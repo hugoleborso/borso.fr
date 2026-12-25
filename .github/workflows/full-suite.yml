@@ -1,14 +1,8 @@
 # The unscoped gate: every application, every suite, mutation included.
 #
-# Pre-push and `ci` are both scoped — pre-push mutates only the pure files a
-# push touches, `ci` tests only the apps a pull request changes. That is what
-# keeps them affordable enough to be run rather than skipped, and it leaves one
-# hole: a change in app A that resurrects a mutant in app B, or in a file the
-# push never touched. This workflow is that hole's backstop. It runs after the
-# merge, on main, where nobody is waiting on it.
-#
-# One job per app, in parallel, so wall-clock is the slowest single app rather
-# than the sum of four.
+# `ci` tests and mutates only what a pull request changes, so a change in app A
+# can bring back a mutant in app B unseen. This runs after the merge, on main,
+# one job per app, where nobody waits on it.
 
 name: full-suite
 
@@ -91,18 +85,12 @@ jobs:
         if: hashFiles(format('apps/{0}/api/**', matrix.app)) != ''
         run: pnpm --filter "@borso-app/$APP" exec vitest run --project back-e2e --project 'back-e2e-*'
 
-      # Stryker's incremental file records, per mutant, the tests that covered
-      # it and the hash of the source it came from. Restoring it means a run
-      # re-tests the mutants whose source or tests moved and reuses the verdict
-      # for the rest. A cache miss simply costs a full run.
+      # Restoring Stryker's incremental file spares a run the mutants already
+      # killed whose source and tests did not move. A cache miss costs a full run.
       #
-      # The verdicts are only as good as the toolchain that produced them, and
-      # the incremental differ hashes sources and tests, never node_modules. So
-      # the key carries the lockfile, the patches and the shared Stryker config:
-      # a Vitest or Stryker bump starts from an empty cache. Without it, the
-      # Vitest 5 bump that made every mutant run zero tests reused every old
-      # "Killed" and stayed green. See
-      # docs/dantotsus/vitest-5-ran-no-test-against-any-mutant.md.
+      # The differ never reads node_modules, so the key carries the lockfile, the
+      # patches and the shared Stryker config: a Vitest or Stryker bump starts from
+      # an empty cache. See docs/dantotsus/vitest-5-ran-no-test-against-any-mutant.md.
       #
       # The second hash covers the code Stryker neither mutates nor diffs: a
       # fixture, helper or config a test imports. A change to one starts from
@@ -117,9 +105,8 @@ jobs:
 
       - name: Mutation testing, every pure file
         run: |
-          pnpm --filter "@borso-app/$APP" exec stryker run \
-            --incremental \
-            --incrementalFile reports/mutation/incremental.json
+          scripts/keep-only-kills.sh "apps/$APP/reports/mutation/incremental.json"
+          pnpm --filter "@borso-app/$APP" exec stryker run --incremental --incrementalFile reports/mutation/incremental.json
 
   # The repository's own tooling, unscoped, for the same reason the applications
   # get this job: pre-push mutates only the pure files a push touches, so a
@@ -143,9 +130,8 @@ jobs:
             stryker-tooling-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ hashFiles('scripts/**/*.ts', 'stryker.config.js', '!**/*.test.ts', '!**/*.core.ts', '!**/*.utils.ts') }}-
       - name: Mutation testing, every pure module under scripts/
         run: |
-          pnpm exec stryker run \
-            --incremental \
-            --incrementalFile reports/mutation/incremental.json
+          scripts/keep-only-kills.sh reports/mutation/incremental.json
+          pnpm exec stryker run --incremental --incrementalFile reports/mutation/incremental.json
 
   # infra/cdk's five pure modules rewrite every migration before it reaches
   # DSQL. Unscoped here for the same reason the applications are: pre-push
@@ -169,9 +155,8 @@ jobs:
             stryker-infra-cdk-${{ hashFiles('pnpm-lock.yaml', 'stryker.shared.js', 'stryker-zero-test-guard.js', 'patches/**') }}-${{ hashFiles('infra/cdk/src/**/*.ts', 'infra/cdk/stryker.config.js', '!**/*.test.ts', '!**/*.utils.ts') }}-
       - name: Mutation testing, every pure module under infra/cdk
         run: |
-          pnpm --filter @borso/infra exec stryker run \
-            --incremental \
-            --incrementalFile reports/mutation/incremental.json
+          scripts/keep-only-kills.sh infra/cdk/reports/mutation/incremental.json
+          pnpm --filter @borso/infra exec stryker run --incremental --incrementalFile reports/mutation/incremental.json
       # packages/shared holds the modules several apps import, so one
       # surviving mutant there reaches each of them.
       - run: pnpm --filter @borso/shared exec vitest run --coverage

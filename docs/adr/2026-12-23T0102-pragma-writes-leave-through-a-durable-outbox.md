@@ -1,6 +1,6 @@
 # ADR-2026-12-23T0102: Pragma keeps every write on the phone until the server answers, and the server applies each one once
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-23
 - **Deciders:** Hugo
 - **Tags:** pragma, offline, data

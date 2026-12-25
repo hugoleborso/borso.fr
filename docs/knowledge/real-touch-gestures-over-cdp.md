@@ -115,7 +115,10 @@ Chromium (friction log `docs/features/pragma/ux-redesign/kaizen.md`):
 - **No safe-area insets without CDP.** agent-browser has no command for
   `Emulation.setSafeAreaInsetsOverride`, so checking `env(safe-area-inset-*)`
   needs a raw client. Clear the override before closing it: one left in place
-  hung the next agent-browser navigation.
+  hung the next agent-browser navigation. Three validators of PR #582 found the
+  override gone after a `page.goto`, and one probe kept it from one `data:` page
+  to the next. So set it after each navigation, before the viewport changes, and
+  read `env(safe-area-inset-top)` back before you measure.
 - **No virtual keyboard.** "Stays visible above the keyboard" can only be
   approximated by shrinking the viewport, which models Android's resize and
   not the iOS overlay.

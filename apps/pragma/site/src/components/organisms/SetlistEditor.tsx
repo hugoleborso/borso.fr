@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { followSaving, whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
+import { whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
@@ -64,9 +64,8 @@ interface OpenEntry {
 
 interface RemovedEntry {
   readonly entry: MinimalSetlistEntry;
-  readonly index: number;
+  readonly precedingIds: readonly string[];
   readonly title: string;
-  readonly putBreaksBack: () => void;
 }
 
 const NO_ROWS: readonly never[] = [];
@@ -167,27 +166,22 @@ export function SetlistEditor({
     const index = setlistEntries.findIndex((entry) => entry.id === entryId);
     const entry = setlistEntries[index];
     if (entry === undefined) return;
+    const precedingIds = breakActions.rememberPlace(entryId);
     const undoBreaks = breakActions.withdrawSong(index);
-    removeEntry.mutate({ setlistId, entryId }, { onError: undoBreaks });
-    const putBreaksBack = breakActions.rememberPlacement(index);
-    removal.present({
-      entry,
-      index,
-      title: findKnown(songsById, entry.songId)?.title ?? '',
-      putBreaksBack,
+    const title = findKnown(songsById, entry.songId)?.title ?? '';
+    const removed = { entry, precedingIds, title };
+    removeEntry.mutateAsync({ setlistId, entryId }).catch(() => {
+      undoBreaks();
+      removal.withdraw(removed);
     });
+    removal.present(removed);
   };
 
   const undoRemoval = (removed: RemovedEntry): void => {
-    removal.withdraw();
-    followSaving(
-      restoreEntry.mutateAsync({ setlistId, entry: removed.entry, index: removed.index }),
-      {
-        onError: () => undefined,
-        onSaved: () => undefined,
-        onSavedAnywhere: removed.putBreaksBack,
-      },
-    );
+    const { entry, precedingIds } = removed;
+    removal.withdraw(removed);
+    const takeBreaksBack = breakActions.returnSong(entry.id, precedingIds);
+    restoreEntry.mutateAsync({ setlistId, entry, precedingIds }).catch(takeBreaksBack);
   };
 
   const saveSetlistEntry = async (entryId: string, patch: SetlistEntryPatch): Promise<void> =>

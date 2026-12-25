@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { KeptChange } from './outbox.core';
 import {
   hasLaterChange,
+  isOvertakenBy,
   selectNextChange,
   selectReplacedRefusals,
   selectSentAgain,
@@ -104,6 +105,33 @@ describe('a change set aside', () => {
     const change = buildKeptChange({ sequence: 2, body: null, ...later });
     return selectNextChange([refused, change], 'member-1', change.root).kind === 'blocked';
   };
+
+  it.each<[string, Partial<KeptChange>]>([
+    ['removed', { method: 'DELETE', path: `/api/setlists/${TWO}/entries/${ONE}` }],
+    ['created', { method: 'POST', path: `/api/setlists/${TWO}/breaks`, body: `{"id":"${ONE}"}` }],
+  ])('lets a song come back after a row %s by a change set aside', (_name, aside) => {
+    const body = `{"id":"${THREE}","precedingIds":["${ONE}"]}`;
+    const path = `/api/setlists/${TWO}/entries`;
+    const comeback = { root: 'setlists', method: 'POST', path, body };
+
+    expect(isHolding({ root: 'setlists', ...aside }, comeback)).toBe(false);
+  });
+
+  it('does not take the removal of a row for overtaken by a song that came back after it', () => {
+    const removal = buildKeptChange({
+      method: 'DELETE',
+      path: `/api/setlists/${TWO}/entries/${ONE}`,
+      body: null,
+    });
+    const comeback = buildKeptChange({
+      sequence: 2,
+      method: 'POST',
+      path: `/api/setlists/${TWO}/entries`,
+      body: `{"id":"${THREE}","precedingIds":["${ONE}"]}`,
+    });
+
+    expect(isOvertakenBy(removal, toDeparture(comeback))).toBe(false);
+  });
 
   it.each<[string, Partial<KeptChange>, Partial<KeptChange>]>([
     ['the same row', { path: `/api/tasks/${ONE}` }, { path: `/api/tasks/${ONE}?from=list` }],

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, api, readFailureBody } from '../api.client';
+import { ApiError, api, readApiError } from '../api.client';
 import {
   readExistingPushSubscription,
   type SavedPushSubscription,
@@ -43,9 +43,7 @@ async function disablePush(): Promise<null> {
   const endpoint = subscription?.endpoint;
   if (endpoint !== undefined) {
     const response = await api.api.push.subscriptions.$delete({ json: { endpoint } });
-    if (!response.ok) {
-      throw new ApiError(response.status, 'push-unsubscription', await readFailureBody(response));
-    }
+    if (!response.ok) throw await readApiError(response, 'push-unsubscription');
   }
   await unsubscribeBrowserFromPush();
   return null;
@@ -89,9 +87,7 @@ export function useSendTestPush() {
   return useMutation({
     mutationFn: async () => {
       const response = await api.api.push.test.$post();
-      if (!response.ok) {
-        throw new ApiError(response.status, 'push-test', await readFailureBody(response));
-      }
+      if (!response.ok) throw await readApiError(response, 'push-test');
       return await response.json();
     },
     onSuccess: (report) => {

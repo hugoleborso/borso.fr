@@ -11,7 +11,7 @@ import {
   selectClaimAnswer,
   type UnclaimedRequestDto,
 } from '../unclaimed-request.utils';
-import { ApiError, api } from '../api';
+import { api, readApiError } from '../api';
 import { registrationKeys } from './registration.queries';
 import { LIVE_STATUS_POLL_INTERVAL_MS } from './standings';
 
@@ -28,7 +28,7 @@ async function lookUpLiveClicks(editionSlug: string): Promise<readonly Unclaimed
       clicks: sent.map(({ requestId, claimToken }) => ({ requestId, claimToken })),
     },
   });
-  if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
+  if (!response.ok) throw await readApiError(response);
   const { unclaimedRequests } = await response.json();
   replaceLookedUpRequests(
     deviceStorage,
@@ -57,7 +57,7 @@ async function claimOneClick(unclaimedRequest: UnclaimedRequestDto) {
     param: { id: unclaimedRequest.requestId },
     json: { claimToken: unclaimedRequest.claimToken },
   });
-  if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
+  if (!response.ok) throw await readApiError(response);
   forgetUnclaimedRequest(deviceStorage, unclaimedRequest.requestId);
   return response.json();
 }

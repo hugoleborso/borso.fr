@@ -249,6 +249,19 @@ describe('validationRunsAsItsAgent on a visual recheck', () => {
     expect(validationRunsAsItsAgent.run(named, world)).toBe(PASS);
   });
 
+  it('refuses a brief that hands over a running server', () => {
+    const input = visualBrief('- dev_url: http://localhost:5174/');
+    expect(validationRunsAsItsAgent.run(input, WORLD)).toEqual({
+      kind: 'refuse',
+      rule: 'validation-runs-as-its-agent',
+      summary: 'a visual brief hands over a server that something else can change',
+      lines: [
+        '[validation-runs-as-its-agent] On PR #582 validators sharing one server deleted each other’s rows, and an edit reloaded their pages.',
+        '[validation-runs-as-its-agent] Replace the dev_url line with app: <folder under apps/>. The validator serves its own worktree.',
+      ],
+    });
+  });
+
   it('lets the first full run through, and a brief with no report_path', () => {
     const input = visualBrief(`${NEXT_REPORT}\nrows_to_check: all`);
     expect(validationRunsAsItsAgent.run(input, worldWithReports(''))).toBe(PASS);

@@ -4,9 +4,9 @@ introduced-at: conception
 detected-at: review
 severity: medium
 related-pr: '#509'
-fix-commits: none (proposal under review)
-eradication-level: 5
-eradication-paths: []
+fix-commits: [self]
+eradication-level: 1
+eradication-paths: [packages/shared/query-cache/later-changes.setup.ts]
 time-to-detect: months
 tags: [react, tanstack-query, optimistic-updates, pragma, talos, last-loop-lepin, blueprints]
 zone: apps/pragma/site/src/lib/queries
@@ -17,7 +17,7 @@ blueprints: [query-optimistic-mutation, query-optimistic-insert]
 
 # A failed write that took the next ones with it
 
-> Proposal. The operator picks an option under *Countermeasure*. PR #509 fixed one mutation, `useUpdateGearItem`.
+> Proposed by the sweep of PR #509 and left without an answer. PR #574's session met it again on Pragma's tasks, so the sweep of that pull request ships option A. The operator accepts it by merging.
 
 ## User impact
 
@@ -28,7 +28,7 @@ A pragma member deletes item A, then item B, on a poor connection. The server re
 | both tapped | no item | no item |
 | A refused, B deleted | A and B (measured, probe on `useDeleteGearItem`, 2026-12-17) | A alone |
 
-The probe is the real hook against a stubbed server. No member reported it.
+The probe is the real hook against a stubbed server. No member reported it. On 2026-12-24 the same loss was measured on an added task: the first is refused, the second is accepted, and the list ends empty (`tasks.queries.test.tsx`, red on the code before this change).
 
 ## Causal chain
 
@@ -59,21 +59,26 @@ The pattern is the one TanStack Query's documentation shows for a single write. 
 
 ## Countermeasure
 
-| Option | What a member sees | Cost |
-| --- | --- | --- |
-| **A. Each failure undoes only its own change** (recommended) | Only the refused change goes back. Later ones stay. | The blueprints, the standard, a lint rule that refuses a snapshot in `onError`, and the mutations of pragma, talos, last-loop-lepin and skull-king. Those applications redeploy. |
-| B. Leave it | After a refused write, later changes can look undone until the next read. | None |
+A refusal followed by another change no longer rolls the screen back. The list stays as shown, and it is read again once every write has settled, so the refused change comes back and the accepted one stays gone. A refusal with nothing after it goes back at once, as before.
+
+Two other ways were tried first and dropped. Comparing the values before, after and now could not tell a later change to the same value from the refused one. A log that replayed the later writes worked, but every hook had to use it, and a lint rule had to check that they did. PR #582 reached the rule above for Pragma alone, in one place per application, so it replaced the log.
 
 ## Eradication
 
-**Type:** knowledge (level 5), while the proposal is open. Option A would make it a DevX check (level 2), the lint rule.
+**Type:** the rule sits in the query client of each application, so no hook can leave it out.
 
-**Reference:** none, the proposal is under review.
+**Reference:** the commit adding this line. Pragma, Talos and Last Loop Lepin pass `keepLaterChanges` to their `MutationCache`. Skull King already drops its own pending edit and did not change.
 
-**Proof it can fail:** the probe above, on `useDeleteGearItem` as merged.
-
-```text
-start ["a","b"] | both tapped [] | DELETE/a | DELETE/b | a failed | b ok | settled ["a","b"]
+```diff
+ new QueryClient({
++  mutationCache: new MutationCache({
++    onError: (_error, _variables, _context, mutation, { client }) =>
++      keepLaterChanges(mutation, client),
++  }),
 ```
 
-**Similar instances:** `grep -rhE '^\s+onMutate' apps/<app>/site/src` counts 60 lines in pragma, 10 in talos, 3 in last-loop-lepin and 1 in skull-king. A delete with no `onSuccess` keeps the wrong row. An update heals when its own answer arrives. Not every one of them was read.
+`@tanstack/react-query` has no option for it. A new application that writes optimistically must add the line, and `docs/standards/06-data-fetching.md` says so. No check refuses its absence.
+
+**Proof it can fail:** `packages/shared/query-cache/later-changes.setup.test.ts`, and one test through the real client in `drafts.queries.test.tsx` of Talos and `punches.test.ts` of Last Loop Lepin.
+
+**Similar instances:** `grep -rn 'onMutate' apps/*/site/src` lists every optimistic write.

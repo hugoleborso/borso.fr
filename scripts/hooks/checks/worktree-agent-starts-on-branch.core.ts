@@ -7,12 +7,10 @@ const GUARD_ADVICE = 'Run each git command alone on its line';
 
 export const GUARD_RULE = `Claude Code's worktree guard reads the text of each Bash call and refuses one that mentions git beside anything else, such as a pipe, a loop, a heredoc or a second command. ${GUARD_ADVICE}, and put multi-step work in a script file you run with \`bash <file>\`.`;
 
-function composeReset(branch: string): string {
-  return `git reset --hard ${branch}`;
-}
+const NAMED_RESET = /`git reset --hard ([^`\s]+)`/u;
 
 export function describeBase(branch: string): string {
-  return `Your worktree starts on main, not on this session's branch ${branch}. Before you read or change anything, run \`${composeReset(branch)}\` in it. You then read the branch's files, and \`scripts/kaizen.sh log\` writes to that branch's log.`;
+  return `Your worktree starts on main, not on this session's branch ${branch}. Before you read or change anything, run \`git reset --hard ${branch}\` in it. You then read the branch's files, and \`scripts/kaizen.sh log\` writes to that branch's log.`;
 }
 
 export const worktreeAgentStartsOnBranch: Check = {
@@ -23,8 +21,10 @@ export const worktreeAgentStartsOnBranch: Check = {
     if (typeof prompt !== 'string' || isolation !== 'worktree') return PASS;
     const git = (...args: string[]) => world.run('git', ['-C', world.projectDirectory, ...args]);
     const branch = git('symbolic-ref', '--short', '-q', 'HEAD').stdout.trim();
+    const base = NAMED_RESET.exec(prompt)?.[1] ?? null;
     const isValidator = String(agentType).endsWith('-validator');
-    const status = isValidator ? git('status', '--porcelain').stdout : '';
+    const status =
+      isValidator && [null, branch].includes(base) ? git('status', '--porcelain').stdout : '';
     const unseen = status
       .split('\n')
       .filter((line) => line !== '' && !line.includes(' docs/kaizen/'));
@@ -36,9 +36,7 @@ export const worktreeAgentStartsOnBranch: Check = {
     }
     const isOnBranch = !['', 'main'].includes(branch);
     const lines = [
-      ...(isOnBranch && !prompt.includes(`\`${composeReset(branch)}\``)
-        ? [describeBase(branch)]
-        : []),
+      ...(isOnBranch && base === null ? [describeBase(branch)] : []),
       ...(prompt.includes(GUARD_ADVICE) ? [] : [GUARD_RULE]),
     ];
     if (lines.length === 0) return PASS;

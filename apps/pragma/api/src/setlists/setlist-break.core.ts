@@ -1,3 +1,4 @@
+import { placeIdAfter } from '@domain/running-order.core';
 import { isReorderOfTheSameIds } from '../helpers/ordering/reorder.core';
 
 export type SetlistItemKind = 'song' | 'break';
@@ -49,6 +50,19 @@ export function arrangeReorder(
   const songIds = items.filter((item) => item.kind === 'song').map((item) => item.id);
   if (!isReorderOfTheSameIds(songIds, requestedIds)) return null;
   return withBreaksInTheirSlots(items, requestedIds);
+}
+
+export type SongPlace = number | readonly string[];
+
+// @FollowsBlueprint core-decision
+export function arrangeReturnedSong(
+  items: readonly SetlistItem[],
+  songEntryId: string,
+  place: SongPlace,
+): string[] {
+  if (typeof place === 'number') return arrangeSongAt(items, songEntryId, place);
+  const itemIds = items.map((item) => item.id);
+  return placeIdAfter(itemIds, songEntryId, place);
 }
 
 // @FollowsBlueprint core-decision

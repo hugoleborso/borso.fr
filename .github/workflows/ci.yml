@@ -1,16 +1,9 @@
 # Continuous integration: typecheck, lint, dead-code, coverage, build
 # on every PR and every push to main.
 #
-# Coverage is enforced for the infra packages and for every `*.utils.ts`
-# / `*.core.ts` file (100% statements/branches/functions/lines, gated by
-# each workspace's vitest config — see CLAUDE.md "Clean code").
-#
-# The main jobs: `build` (typecheck/lint/build/infra-tests/knip), `app-tests`
-# (vitest for every changed app, each with a Postgres of its own for the
-# back-e2e suite), `app-tests (pragma-e2e)` and `app-tests (pragma-assistants)`
-# (pragma's back-e2e and its OAuth and MCP suites, split out of
-# `app-tests (pragma)` to keep each inside the ten-minute budget), and
-# `mutation` and `commitlint` (PR-only).
+# `app-tests` runs one job per changed app, with a Postgres of its own. Pragma's
+# end-to-end suites are jobs apart, to keep each inside the ten-minute budget.
+# `mutation` and `commitlint` run on pull requests only.
 
 name: ci
 
@@ -51,13 +44,8 @@ jobs:
       # `.claude/skills/`, `lint-rules/`). See
       # docs/dantotsus/the-tooling-that-gates-everything-was-checked-by-nothing.md.
       - run: pnpm run typecheck
-      # oxlint over the repository with every rule, the type-aware ones
-      # included: one process for every workspace and the files that belong to
-      # none, e.g. scripts/ and lint-rules/. Defence in depth on top of the
-      # commit and push hooks, catching commits that bypassed them. Warnings
-      # fail it through `denyWarnings` in .oxlintrc.json. Rung-1 eradication,
-      # paired with the hooks, of
-      # docs/dantotsus/biome-lint-was-not-gated-anywhere.md. No cache: the run
+      # oxlint over the repository with every rule, on top of the commit and push
+      # hooks (docs/dantotsus/biome-lint-was-not-gated-anywhere.md). No cache: the run
       # measured 28 s over the repository on 2026-10-25.
       - run: scripts/lint-repository.sh
       # Formatter drift is part of the gate. A commit made with hooks

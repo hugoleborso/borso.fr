@@ -186,10 +186,16 @@ export function useBreaksFollowingEntries(): BreaksFollowingEntries {
     move: (breaks: readonly SetlistBreak[]) => SetlistBreak[],
   ): (() => void) => {
     const key = setlistKeys.breaksOf(setlistId);
+    void queryClient.cancelQueries({ queryKey: key });
     const previous = queryClient.getQueryData<BreaksCache>(key);
     if (previous === undefined) return () => undefined;
     writeKeepingStaleness<BreaksCache>(queryClient, key, { breaks: move(previous.breaks) });
-    return () => writeKeepingStaleness<BreaksCache>(queryClient, key, previous);
+    const moved = queryClient.getQueryData<BreaksCache>(key);
+    return () => {
+      const isLastMove = queryClient.getQueryData<BreaksCache>(key) === moved;
+      if (isLastMove) writeKeepingStaleness<BreaksCache>(queryClient, key, previous);
+      void queryClient.invalidateQueries({ queryKey: key });
+    };
   };
   return {
     followReorder: (setlistId, orderedIds) =>

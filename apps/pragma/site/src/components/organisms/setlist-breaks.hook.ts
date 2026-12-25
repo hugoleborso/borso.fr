@@ -1,7 +1,8 @@
 /** @Feature setlists */
 
 import { useQueryClient } from '@tanstack/react-query';
-import { useReorderSetlist } from '../../lib/queries/setlist-entries.queries';
+import { useRef } from 'react';
+import { placeIdAfter } from '@domain/running-order.core';
 import { setlistKeys } from '../../lib/queries/setlists.queries';
 import type { EntriesCache } from '../../lib/queries/setlists.utils';
 import {
@@ -12,7 +13,12 @@ import {
   useRenameSetlistBreak,
   useSetlistBreaks,
 } from '../../lib/queries/setlist-breaks.queries';
-import { listItemIds, type PlacedBreak, restoreBreakPlacement } from './setlist-breaks.core';
+import {
+  listIdsBefore,
+  listItemIds,
+  type PlacedBreak,
+  type RemovedItem,
+} from './setlist-breaks.core';
 import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
 
 const NO_BREAK: readonly PlacedBreak[] = [];
@@ -27,7 +33,8 @@ export interface SetlistBreakListProps {
 export interface SetlistBreakActions {
   readonly listProps: SetlistBreakListProps;
   readonly withdrawSong: (songIndex: number) => () => void;
-  readonly rememberPlacement: (songIndex: number) => () => void;
+  readonly rememberPlace: (entryId: string) => readonly string[];
+  readonly returnSong: (entryId: string, precedingIds: readonly string[]) => () => void;
 }
 
 export function useSetlistBreakActions(setlistId: string): SetlistBreakActions {
@@ -38,22 +45,17 @@ export function useSetlistBreakActions(setlistId: string): SetlistBreakActions {
   const deleteBreak = useDeleteSetlistBreak();
   const following = useBreaksFollowingEntries();
   const queryClient = useQueryClient();
-  const reorder = useReorderSetlist();
   const breaks = breaksQuery.data?.breaks;
-  const putBreaksBackTo = (placed: readonly PlacedBreak[], songIndex: number) => (): void => {
-    if (placed.length === 0) return;
-    const cached = queryClient.getQueryData<EntriesCache>(setlistKeys.entriesOf(setlistId));
-    const entryIds = (cached?.entries ?? []).map((entry) => entry.id);
-    const currentBreaks =
-      queryClient.getQueryData<{ readonly breaks: readonly SetlistBreak[] }>(
-        setlistKeys.breaksOf(setlistId),
-      )?.breaks ?? placed;
-    const orderedIds = listItemIds(
-      entryIds,
-      restoreBreakPlacement(currentBreaks, placed, songIndex),
+  const removedEarlier = useRef<readonly RemovedItem[]>([]);
+  const listShownIds = (): string[] => {
+    const shown = queryClient.getQueryData<EntriesCache>(setlistKeys.entriesOf(setlistId));
+    const placed = queryClient.getQueryData<{ readonly breaks: readonly SetlistBreak[] }>(
+      setlistKeys.breaksOf(setlistId),
     );
-    const undoBreaks = following.followReorder(setlistId, orderedIds);
-    reorder.mutate({ setlistId, entryIds: orderedIds }, { onError: undoBreaks });
+    return listItemIds(
+      (shown?.entries ?? []).map((entry) => entry.id),
+      placed?.breaks ?? NO_BREAK,
+    );
   };
   return {
     listProps: {
@@ -64,6 +66,12 @@ export function useSetlistBreakActions(setlistId: string): SetlistBreakActions {
       onRemoveBreak: (breakId) => deleteBreak.mutate({ setlistId, breakId }),
     },
     withdrawSong: (songIndex) => following.withdrawSong(setlistId, songIndex),
-    rememberPlacement: (songIndex) => putBreaksBackTo(breaks ?? NO_BREAK, songIndex),
+    rememberPlace: (entryId) => {
+      const precedingIds = listIdsBefore(listShownIds(), entryId, removedEarlier.current);
+      removedEarlier.current = [...removedEarlier.current, { id: entryId, precedingIds }];
+      return precedingIds;
+    },
+    returnSong: (entryId, precedingIds) =>
+      following.followReorder(setlistId, placeIdAfter(listShownIds(), entryId, precedingIds)),
   };
 }

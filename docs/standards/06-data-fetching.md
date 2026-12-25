@@ -95,6 +95,13 @@ will return.
 | It cannot | Pessimistic | No `onMutate`. `onSuccess` invalidates the affected key, and the header says why the optimistic path is refused. `query-pessimistic-mutation`. |
 | No cached query holds the result | Uncached | A `mutationFn` and nothing else, with the header naming whatever does surface the write. `query-uncached-mutation`. |
 
+`onError` puts back the list as it was before its own write, so alone it would
+also take off the screen what the person changed since. Each `QueryClient` whose
+app writes optimistically therefore passes `keepLaterChanges` of
+`@borso/shared/query-cache/later-changes` to its `MutationCache`. When a later
+change stands, it keeps the screen as it is and reads the list again once every
+write has settled. Pragma wraps it in `limitRollback`.
+
 Reach for pessimistic only when the server computes something, e.g., a parsed
 file, a derived timestamp, a generated identifier. A status change, a delete
 and a reorder are all fully determined by the request, so they are optimistic

@@ -26,7 +26,7 @@ const server = vi.hoisted(() => ({
 const cachedRegistration = vi.hoisted(() => ({ isSuccess: false }));
 
 vi.mock('../lib/api', async () => ({
-  ApiError: (await import('../lib/api-error')).ApiError,
+  ...(await import('../lib/api-error')),
   testSeedApi: {},
   api: {
     api: {

@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ApiError, api } from '../api';
+import { api, readApiError } from '../api';
 
 export const LIVE_STATUS_POLL_INTERVAL_MS = 2_000;
 const ARCHIVE_STALE_MS = 60_000;
@@ -20,7 +20,7 @@ export const standingKeys = {
  */
 async function fetchStandings(editionSlug: string) {
   const response = await api.api.standings[':editionSlug'].$get({ param: { editionSlug } });
-  if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
+  if (!response.ok) throw await readApiError(response);
   return response.json();
 }
 
@@ -28,7 +28,7 @@ async function fetchLiveEvents(editionSlug: string) {
   const response = await api.api.standings[':editionSlug'].events.$get({
     param: { editionSlug },
   });
-  if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
+  if (!response.ok) throw await readApiError(response);
   return response.json();
 }
 
@@ -48,8 +48,7 @@ export function useArchivedEditionPodium(editionSlug: string) {
       const response = await api.api.standings[':editionSlug'].podium.$get({
         param: { editionSlug },
       });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     staleTime: ARCHIVE_STALE_MS,
