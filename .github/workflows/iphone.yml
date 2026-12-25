@@ -1,4 +1,5 @@
 name: iphone
+run-name: iphone ${{ inputs.label }}
 
 on:
   workflow_dispatch:
@@ -10,6 +11,10 @@ on:
       device:
         description: 'Simulator to use.'
         default: 'iPhone 17'
+        type: string
+      label:
+        description: 'Name that finds this run again.'
+        default: by hand
         type: string
   push:
     branches: [claude/iphone-simulator]
