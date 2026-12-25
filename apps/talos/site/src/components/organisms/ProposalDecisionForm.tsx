@@ -64,7 +64,7 @@ export function ProposalDecisionForm({
     ),
   };
   return (
-    <div className="flex flex-col gap-3 min-h-0 flex-auto">
+    <div className="flex flex-col gap-3 min-h-0 flex-auto short:gap-2">
       <ContentTabs
         tabs={hasOptions ? [...tabs, choicesTab] : tabs}
         cover={

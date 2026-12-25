@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import type { JSX, ReactNode } from 'react';
 
-const noticeVariants = cva('m-0 rounded-md px-3 py-2.5 text-body-sm', {
+const noticeVariants = cva('m-0 rounded-md px-3 py-2.5 short:py-1.5 text-body-sm', {
   variants: {
     tone: {
       muted: 'bg-sunk text-ink-soft',

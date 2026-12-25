@@ -35,12 +35,15 @@ export function AppShell(): JSX.Element {
   return (
     <div
       className={composeClassName(
-        'min-h-dvh bg-bg text-ink pt-[env(safe-area-inset-top)]',
-        isOnline ? undefined : '[--offline-banner-height:3.25rem]',
+        'min-h-dvh bg-bg text-ink pt-[env(safe-area-inset-top)] [--tab-bar-room:5rem] short:[--tab-bar-room:4.5rem]',
+        '[--screen-frame-height:calc(100svh-var(--tab-bar-room)-var(--offline-banner-height,0px)-env(safe-area-inset-top)-env(safe-area-inset-bottom))]',
+        isOnline
+          ? undefined
+          : '[--offline-banner-height:3.25rem] short:[--offline-banner-height:1.625rem]',
       )}
     >
       {isOnline ? null : <OfflineBanner />}
-      <main className="max-w-[640px] mx-auto px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
+      <main className="max-w-[640px] mx-auto px-4 pb-[calc(var(--tab-bar-room)+env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))]">
         <Suspense
           fallback={
             <div className="flex justify-center py-16">

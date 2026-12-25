@@ -20,12 +20,12 @@ export function PageTitle({
   hasMark = false,
 }: PageTitleProps): JSX.Element {
   return (
-    <header className="pt-4 pb-5">
+    <header className="pt-4 pb-5 short:pt-1.5 short:pb-1">
       {overline === undefined ? null : (
         <p className="m-0 mb-0.5 text-caption text-ink-muted">{overline}</p>
       )}
       <div className="flex items-center justify-between gap-3">
-        <h1 className="flex items-center gap-2 min-w-0 m-0 font-display text-display text-ink">
+        <h1 className="flex items-center gap-2 min-w-0 m-0 font-display text-display short:text-focus text-ink">
           {hasMark ? (
             <img
               src={MARK_SOURCE}
@@ -45,7 +45,9 @@ export function PageTitle({
         )}
       </div>
       {subtitle === undefined ? null : (
-        <p className="m-0 mt-1 text-caption text-ink-muted first-letter:uppercase">{subtitle}</p>
+        <p className="m-0 mt-1 short:mt-0 text-caption text-ink-muted first-letter:uppercase">
+          {subtitle}
+        </p>
       )}
     </header>
   );

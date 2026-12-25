@@ -128,7 +128,10 @@ export function ProposalBoard({ initialView = 'proposals' }: ProposalBoardProps)
         selected={view}
         onSelected={setView}
       />
-      <div data-proposal-list="" className="flex flex-col min-h-0 flex-1 mt-3 pb-3">
+      <div
+        data-proposal-list=""
+        className="flex flex-col min-h-0 flex-1 mt-3 pb-3 short:mt-2 short:pb-0"
+      >
         <ViewBody />
       </div>
     </ScreenFrame>

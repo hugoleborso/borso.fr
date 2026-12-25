@@ -49,7 +49,7 @@ export function BottomTabBar({
                 to={tab.to}
                 aria-current={isActive ? 'page' : undefined}
                 className={composeClassName(
-                  'relative flex flex-col items-center justify-center min-h-11 rounded-full text-[10px] leading-[12px] font-semibold no-underline transition-colors duration-[120ms]',
+                  'relative flex flex-col items-center justify-center min-h-11 rounded-full text-[11px] leading-[12px] font-semibold no-underline transition-colors duration-[120ms]',
                   isActive ? 'bg-on-shell/12 text-on-shell' : 'text-on-shell-muted',
                 )}
               >

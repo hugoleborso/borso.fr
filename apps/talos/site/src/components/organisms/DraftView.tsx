@@ -58,9 +58,9 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
   const status = selectDraftStatusAppearance(draft.status);
   const isReady = isDraftReady(draft.status);
   return (
-    <ScreenFrame className="gap-3 pb-3">
+    <ScreenFrame className="gap-3 pb-3 short:gap-2">
       <BackLink to={DRAFTS_PATH} label={t('common.back')} />
-      <div ref={room.trackFrame} className="flex flex-wrap items-center gap-1.5">
+      <div ref={room.trackFrame} className="flex flex-wrap items-center gap-1.5 short:gap-y-0">
         <Chip tone="patina">
           <Icon name={channel.icon} size={13} />
           {t(channel.labelKey)}
@@ -72,7 +72,7 @@ export function DraftView({ slug }: DraftViewProps): JSX.Element {
         </Chip>
       </div>
       {draft.subject === undefined ? null : (
-        <div className="flex flex-col shrink-0 max-h-[clamp(3rem,calc(var(--screen-frame-height)-29rem),4.5rem)]">
+        <div className="flex flex-col shrink-0 max-h-[clamp(3rem,calc(var(--screen-frame-height)-29rem),4.5rem)] short:max-h-18">
           <LongText
             title={draft.subject}
             titleLine={

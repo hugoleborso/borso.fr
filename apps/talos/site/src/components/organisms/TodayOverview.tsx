@@ -41,7 +41,7 @@ export function TodayOverview(): JSX.Element {
   const [mode, setMode] = useState<DayMode>('today');
   const ModeBody = MODE_BODY[mode];
   return (
-    <ScreenFrame className="gap-3 pb-3">
+    <ScreenFrame className="gap-3 pb-3 short:gap-1.5">
       <DayHeader />
       <SegmentedFilter
         label={t('today.mode.label')}

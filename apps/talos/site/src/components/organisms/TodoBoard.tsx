@@ -50,7 +50,7 @@ export function TodoBoard(): JSX.Element {
         selected={view}
         onSelected={setView}
       />
-      <div data-todo-list="" className="flex flex-col gap-3 min-h-0 flex-1 mt-3 pb-17">
+      <div data-todo-list="" className="flex flex-col gap-3 min-h-0 flex-1 mt-3 pb-17 short:mt-2">
         {failedLists.map(({ name, query }) => (
           <QueryState key={name} isPending={false} onRetry={() => void query.refetch()} />
         ))}

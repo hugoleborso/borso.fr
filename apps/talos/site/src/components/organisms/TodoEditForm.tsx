@@ -22,7 +22,7 @@ export function TodoEditForm({ text, dueDate, onSave, onCancel }: TodoEditFormPr
     },
   });
   return (
-    <li className="py-3 border-b border-line last:border-b-0">
+    <li className="py-3 short:py-2 border-b border-line last:border-b-0">
       <form
         className="flex flex-col gap-2 px-2"
         onSubmit={(event) => {

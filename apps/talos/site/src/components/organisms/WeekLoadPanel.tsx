@@ -32,7 +32,7 @@ export function WeekLoadPanel(): JSX.Element {
     NOTE_SEPARATOR,
   );
   return (
-    <section aria-label={t('today.week.label')} className="flex flex-col gap-3 min-h-0">
+    <section aria-label={t('today.week.label')} className="flex flex-col gap-3 min-h-0 short:gap-1">
       <div className="flex items-center gap-3">
         {week.score === null ? null : (
           <span className="shrink-0 whitespace-nowrap font-mono text-display font-bold tabular-nums text-ink">

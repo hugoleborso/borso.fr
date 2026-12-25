@@ -176,15 +176,21 @@ function placeInColumns(
   ordered: readonly Neighbour[],
   canvas: CanvasSize,
   measureText: MeasureText,
+  pickedId: string | null,
 ): Placement {
   const offset = Math.max(COLUMN_MINIMUM_OFFSET, canvas.width / HALVING - COLUMN_INSET);
   const room = selectLabelRoom({ x: offset, y: 0, angle: 0 }, COLUMNS_ZOOM, canvas);
   const closest = ordered
     .map((neighbour) => ({ neighbour, label: wrapLabel(neighbour, room, measureText) }))
     .toSorted((left, right) => compareCloseness(left.neighbour, right.neighbour));
+  const isPicked = (entry: LabelledNeighbour): boolean => entry.neighbour.id === pickedId;
+  const pickedFirst = closest.toSorted(
+    (left, right) => Number(isPicked(right)) - Number(isPicked(left)),
+  );
   const splitInColumns = (count: number) => {
+    const kept = new Set(pickedFirst.slice(0, count));
     const shown = closest
-      .slice(0, count)
+      .filter((entry) => kept.has(entry))
       .toSorted((left, right) => compareByRole(left.neighbour, right.neighbour));
     const half = Math.ceil(shown.length / COLUMN_COUNT);
     return { left: shown.slice(0, half), right: shown.slice(half) };
@@ -211,10 +217,11 @@ export function placeNeighbours(
   neighbours: readonly Neighbour[],
   canvas: CanvasSize,
   measureText: MeasureText,
+  pickedId: string | null = null,
 ): AroundLayout {
   const ordered = neighbours.toSorted(compareByRole);
   const ring = placeOnRing(ordered, canvas, measureText);
-  const { labelled, radius, zoom } = ring ?? placeInColumns(ordered, canvas, measureText);
+  const { labelled, radius, zoom } = ring ?? placeInColumns(ordered, canvas, measureText, pickedId);
   return {
     placed: labelled.map(({ place }) => place),
     shownIds: new Set(labelled.map(({ place }) => place.id)),

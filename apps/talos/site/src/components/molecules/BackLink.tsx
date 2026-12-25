@@ -17,7 +17,7 @@ export function BackLink({ to, label }: BackLinkProps): JSX.Element {
       className={buttonVariants({
         variant: 'quiet',
         size: 'icon',
-        className: 'self-start shrink-0 -ml-3 mt-2',
+        className: 'self-start shrink-0 -ml-3 mt-2 short:mt-0',
       })}
     >
       <Icon name="back" size={22} />

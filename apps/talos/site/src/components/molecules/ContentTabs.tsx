@@ -26,7 +26,7 @@ export function ContentTabs({
   if (shown === undefined) return null;
   const isAlone = tabs.length === 1;
   return (
-    <div className="flex flex-col gap-3 min-h-0 flex-auto">
+    <div className="flex flex-col gap-3 min-h-0 flex-auto short:gap-2">
       {isAlone ? null : (
         <SegmentedFilter
           label={t('common.tabs')}

@@ -41,7 +41,7 @@ export function CommitmentDetail({ path }: CommitmentDetailProps): JSX.Element {
     },
   });
   return (
-    <ScreenFrame className="gap-3 pt-2 pb-3">
+    <ScreenFrame className="gap-3 pt-2 pb-3 short:gap-2 short:pt-0">
       <div
         {...press.handlers}
         className={composeClassName('flex items-center gap-1 -ml-3', PRESSABLE_CLASS_NAME)}

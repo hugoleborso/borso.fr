@@ -75,13 +75,13 @@ export function AroundView({ today, focus, onCentre }: AroundViewProps): JSX.Ele
     }),
     [loadedGraph],
   );
-  const layout = useMemo(
-    () => placeNeighbours(around.neighbours, size, measureText),
-    [around, size, measureText],
-  );
   const { centreId } = around;
-  const centreNoticeKey = selectCentreNoticeKey(around.centre);
   const pickedId = selectPickedId(pickedState, centreId);
+  const layout = useMemo(
+    () => placeNeighbours(around.neighbours, size, measureText, pickedId),
+    [around, size, measureText, pickedId],
+  );
+  const centreNoticeKey = selectCentreNoticeKey(around.centre);
   const centreNode = loadedGraph.nodes.find((node) => node.id === centreId);
   const pickedNode = loadedGraph.nodes.find((node) => node.id === pickedId);
   const pickedNeighbour = pickedId === null ? undefined : around.neighbourById.get(pickedId);
@@ -183,7 +183,7 @@ export function AroundView({ today, focus, onCentre }: AroundViewProps): JSX.Ele
       ) : (
         <NeighbourList neighbours={around.neighbours} onCentre={centreOn} />
       )}
-      <div className="flex flex-col gap-1.5 pt-2 pb-2 shrink-0">
+      <div className="flex flex-col gap-1.5 pt-2 pb-2 shrink-0 short:pb-0">
         {centreNode === undefined ? null : (
           <GraphChip
             colorVariable={selectNodeColorVariable(centreNode.type)}

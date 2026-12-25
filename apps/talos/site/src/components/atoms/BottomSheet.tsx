@@ -18,7 +18,10 @@ const DIALOG_CLASS_NAME =
 const SHEET_CLASS_NAME =
   'absolute inset-x-0 bottom-0 flex flex-col max-w-[560px] mx-auto rounded-t-lg bg-surface-raised shadow-2 px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]';
 
-const HEIGHT_CLASS_NAME = { content: 'max-h-[85dvh]', full: 'h-[85dvh]' } as const;
+const HEIGHT_CLASS_NAME = {
+  content: 'max-h-[85dvh] short:max-h-[92dvh]',
+  full: 'h-[85dvh] short:h-[92dvh]',
+} as const;
 
 // @FollowsBlueprint atom-plain
 export function BottomSheet({

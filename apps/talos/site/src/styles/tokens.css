@@ -2,6 +2,8 @@
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&text=TALOS&display=swap');
 @import 'tailwindcss';
 
+@custom-variant short (@media (max-height: 41rem));
+
 @theme static {
   --color-*: initial;
   --color-bg: light-dark(#ecd6bb, #111614);
