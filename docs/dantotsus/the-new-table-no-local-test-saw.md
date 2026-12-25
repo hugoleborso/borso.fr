@@ -51,16 +51,19 @@ PR #579 added the two tables to the blocklist, in 24f778d47.
 
 ## Eradication
 
-**Type:** DevX check (level 2). One list, `FILES_THAT_RERUN_EVERY_TEST`, holds the configs and the migrations. Every application and the root config read it, where nine copies stood.
+**Type:** DevX check (level 2). `listFilesThatRerunEveryTest` names the config and the migrations of the folder it is called from. Every application and the root config call it, where nine copies of one list stood.
 
 **Reference:** the commit adding this file.
 
 ```diff
-+export const FILES_THAT_RERUN_EVERY_TEST = [
-+  '**/{vitest,vite}.config.*',
-+  '**/database/migrations/*.sql',
-+];
++export function listFilesThatRerunEveryTest(configUrl: string): string[] {
++  return ['{vitest,vite}.config.*', 'api/src/database/migrations/*.sql'].map((pattern) =>
++    join(fileURLToPath(new URL('.', configUrl)), pattern),
++  );
++}
 ```
+
+The path is absolute because `**` skips a folder that starts with a dot, so `**/migrations/*.sql` matched nothing in `.claude/worktrees/`, where the agents work. The review of this sweep found it in the first version. `scripts/vitest-coverage-gate.test.ts` holds it.
 
 **Proof it works:** with one blank line added to `0006_boards.sql`, `vitest run --project core --changed HEAD` in Mois des Darons printed `No test files found, exiting with code 0` on `main`. With the change it runs 225 files and 1,796 tests (measured).
 

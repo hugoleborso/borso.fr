@@ -1,13 +1,13 @@
 import { defineConfig } from 'vitest/config';
 import {
   coverageGate,
-  FILES_THAT_RERUN_EVERY_TEST,
+  listFilesThatRerunEveryTest,
   PURE_FILES,
 } from './scripts/vitest-coverage-gate';
 
 export default defineConfig({
   test: {
-    forceRerunTriggers: FILES_THAT_RERUN_EVERY_TEST,
+    forceRerunTriggers: listFilesThatRerunEveryTest(import.meta.url),
     include: ['lint-rules/**/*.test.js', 'scripts/**/*.test.ts'],
     environment: 'node',
     setupFiles: ['scripts/git-hook-variables-cleared.setup.ts'],

@@ -1,5 +1,6 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 export const PURE_FILE_SUFFIXES = ['core', 'utils'] as const;
 
@@ -13,10 +14,11 @@ export const PURE_FILES = filesEndingIn(PURE_FILE_SUFFIXES);
 
 const GATED_FILES = filesEndingIn(GATED_FILE_SUFFIXES);
 
-export const FILES_THAT_RERUN_EVERY_TEST = [
-  '**/{vitest,vite}.config.*',
-  '**/database/migrations/*.sql',
-];
+export function listFilesThatRerunEveryTest(configUrl: string): string[] {
+  return ['{vitest,vite}.config.*', 'api/src/database/migrations/*.sql'].map((pattern) =>
+    join(fileURLToPath(new URL('.', configUrl)), pattern),
+  );
+}
 
 const TEXT_REPORT_WITH_FULL_ROWS: ['text', { skipFull: boolean }] = ['text', { skipFull: false }];
 

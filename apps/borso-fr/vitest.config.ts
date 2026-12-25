@@ -1,10 +1,10 @@
 import { defineConfig } from 'vitest/config';
-import { coverageGate, FILES_THAT_RERUN_EVERY_TEST } from '../../scripts/vitest-coverage-gate';
+import { coverageGate, listFilesThatRerunEveryTest } from '../../scripts/vitest-coverage-gate';
 
 // @FollowsBlueprint workspace-test-config
 export default defineConfig({
   test: {
-    forceRerunTriggers: FILES_THAT_RERUN_EVERY_TEST,
+    forceRerunTriggers: listFilesThatRerunEveryTest(import.meta.url),
     maxWorkers: '100%',
     environment: 'node',
     setupFiles: ['./site/src/test-setup.ts'],

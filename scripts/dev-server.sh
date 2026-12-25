@@ -81,7 +81,7 @@ api_answers() {
 case "$ACTION" in
   start)
     for file in "$STATE_DIR"/*.pgid; do
-      [[ "$(readlink "/proc/$(cat "$file")/cwd")" != *' (deleted)' ]] || kill -- "-$(cat "$file")"
+      [[ "$(readlink "/proc/$(cat "$file")/cwd")" != *' (deleted)' ]] || { kill -- "-$(cat "$file")" || true; rm -f "$file"; }
     done 2>/dev/null
     if running_group >/dev/null; then
       [[ "$(head -1 "$LOG_FILE")" == "$COMMAND" ]] || {
