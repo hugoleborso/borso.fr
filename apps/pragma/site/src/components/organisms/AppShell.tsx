@@ -47,7 +47,7 @@ export function AppShell(): JSX.Element {
 
   return (
     <div className="min-h-(--screen-height) has-[[data-fits-screen]]:h-(--screen-height) flex bg-paper text-ink pt-[var(--page-header-height,var(--top-inset))] lg:pt-(--top-inset)">
-      <div className="sticky top-(--failure-notice-height,0px) hidden h-(--screen-height) self-start lg:block">
+      <div className="sticky top-[calc(var(--failure-notice-height,0px)+var(--top-inset))] hidden h-[calc(var(--screen-height)-var(--top-inset))] self-start lg:block">
         <nav className="flex h-full w-[232px] min-w-[232px] flex-col gap-3.5 border-r border-rule bg-sunk px-3.5 py-4">
           <div className="px-2 pt-1.5 pb-1">
             <div className="font-display text-display text-ink">{t('appName')}</div>

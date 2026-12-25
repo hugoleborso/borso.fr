@@ -10,7 +10,7 @@ export interface EmptyStateProps {
 // @FollowsBlueprint molecule-presentational
 export function EmptyState({ icon, children, action }: EmptyStateProps): JSX.Element {
   return (
-    <div className="flex flex-col items-center gap-3 px-4 py-8 text-center text-ink-soft short-screen:py-4">
+    <div className="flex flex-col items-center gap-3 px-4 py-8 text-center text-ink-soft max-sm:short-screen:py-4">
       <Icon name={icon} size="lg" className="text-ink-faint" />
       <p className="m-0 text-meta">{children}</p>
       {action}

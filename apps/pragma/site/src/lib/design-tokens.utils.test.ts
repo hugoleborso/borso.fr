@@ -180,6 +180,9 @@ describe('listTokenUtilityCandidates', () => {
       "{ inbox: 'border-box' }",
       "{ box: 'none', className: 'border-box' }",
       "{ box: null, className: 'border-box' }",
+      "{ box: size });\n element.className = 'border-box';",
+      "{ box: measure(size,\n 'border-box') }",
+      "{ box: measure(at(size,\n 1), 'border-box') }",
       "{ box: measure(size, 1), className: 'border-box' }",
       "{ box: null,\n className: 'border-box' }",
     ]) {

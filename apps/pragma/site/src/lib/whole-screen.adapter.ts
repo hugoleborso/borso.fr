@@ -4,7 +4,7 @@ import { keepScreenWithoutKeyboard } from './page-header-room.utils';
 
 const TYPED_FIELD = ':is(input:not([type=checkbox], [type=radio], [type=range]), textarea):focus';
 
-// @FollowsBlueprint ref-callback-browser-api
+// @FollowsBlueprint browser-edge-module
 export function followWholeScreenHeight(): () => number {
   const page = document.documentElement;
   let screen = { width: page.clientWidth, height: page.clientHeight };
