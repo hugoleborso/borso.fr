@@ -226,6 +226,151 @@ Invariants: `api/src/standings/INVARIANTS.md`
 
 - Code: `StandingsRecord`, `selectRecords`
 
+## Board
+
+A page of charts, numbers, lights and texts a member composes about the month.
+« Tableau » on screen. Its draft, « Ma version », belongs to its author alone.
+
+Lives in: `api/src/boards/`
+
+Invariants: `api/src/boards/INVARIANTS.md`
+
+- Code: `BoardContent`, `BoardView`, `createBoard`
+
+## Version of a board
+
+A frozen copy of a board its author proposed. It waits, « En attente », until an
+admin accepts or refuses it. The accepted one is the published one, « Publié »,
+and a later copy replaces it.
+
+Lives in: `api/src/boards/`
+
+Invariants: `api/src/boards/INVARIANTS.md`
+
+- Code: `boardVersionTable`, `VersionOutcome`, `proposeBoard`, `decideVersion`
+
+Often confused with the **draft**, which changes at each save.
+
+## Component
+
+One piece of a board: a text, a number, a light, shares, bars, a line, bubbles,
+a heat map or 3D bars. It takes one, two or four of the 8 cells of a board.
+
+Lives in: `domain/`
+
+Invariants: `domain/INVARIANTS.md`
+
+- Code: `BoardComponent`, `isBoardComponentAllowed`, `countCells`
+
+## Wishes
+
+Every setting an author gave a component while composing, those its present kind
+cannot show included. They are settled into a component the rules allow, so
+trying another kind loses nothing.
+
+Lives in: `site/src/components/organisms/`
+
+- Code: `ComponentWishes`, `settleComponent`, `BoardDraft`
+
+## Dimension
+
+What a component groups, filters or slides successes by, such as the day, the
+member or the task.
+
+Lives in: `domain/`
+
+Invariants: `domain/INVARIANTS.md`
+
+- Code: `Dimension`, `BoardFilter`
+
+Often confused with a **measure**, the number computed for each group.
+
+## Measure
+
+What a component counts over a group of successes, such as the points or the
+distinct members.
+
+Lives in: `site/src/lib/board-data/`
+
+Invariants: `site/src/lib/board-data/INVARIANTS.md`
+
+- Code: `Measure`, `computeMeasure`, `readFigure`
+
+## Series
+
+The values of one colour of a chart, one per category of its axis. Its colour
+belongs to one value of a dimension, or to « Autres », the values past the 7
+largest.
+
+Lives in: `site/src/lib/board-data/`
+
+Invariants: `site/src/lib/board-data/INVARIANTS.md`
+
+- Code: `BoardSeries`, `ValueGroup`, `composeSeriesFrame`, `readSeries`
+
+Often confused with a **share**, `BoardShare`, one part of a whole and a single
+number.
+
+## Crossing
+
+What each pair of two dimensions counts, such as the points of each member on each
+day of the week. A heat map and 3D bars draw the same one. A pair its slider has not
+reached has no value, which is not 0.
+
+Lives in: `site/src/lib/board-data/`
+
+Invariants: `site/src/lib/board-data/INVARIANTS.md`
+
+- Code: `CrossingFrame`, `composeCrossingFrame`, `readCrossing`
+
+## Bubble
+
+One value of a dimension, such as a member, placed by two measures and sized by a
+third.
+
+Lives in: `site/src/lib/board-data/`
+
+Invariants: `site/src/lib/board-data/INVARIANTS.md`
+
+- Code: `composeBubblesFrame`, `readBubbles`
+
+## Values
+
+The numbers a component draws, as a table under or beside it once it is enlarged.
+A row with a colour or a crossing opens on its own values when it is touched.
+
+Lives in: `site/src/lib/board-data/`
+
+Invariants: `site/src/lib/board-data/INVARIANTS.md`
+
+- Code: `prepareValues`, `ReadValues`, `ValuesTable`
+
+## Slider
+
+The control under a component that walks through one dimension, by hand or by playing.
+Each stop is a **position**. It shows everything up to the position, or the position
+alone.
+
+Lives in: `site/src/lib/board-data/`
+
+Invariants: `site/src/lib/board-data/INVARIANTS.md`
+
+- Code: `BoardSlider`, `SliderCourse`, `composeSliderCourse`, `useSliderPlay`
+
+## Fact
+
+One valid success as a board reads it: its points and its value in each
+dimension.
+
+Lives in: `site/src/lib/board-data/`
+
+Invariants: `site/src/lib/board-data/INVARIANTS.md`
+
+- Code: `BoardFact`, `BoardData`, `buildBoardData`
+
+Often confused with a **success**, which may be refused and names its photo and
+its author.
+
 ## Photo
 
 A JPEG a member uploads, as a proof or as a portrait. The browser sends it

@@ -1,6 +1,7 @@
 /** @DependsOnExternal browser-resize-observer */
 
 import { selectNamePixels } from './name-fit.core';
+import { fitAtEachResize } from './text-room.adapter';
 
 // @FollowsBlueprint ref-callback-browser-api
 export function fitName(name: HTMLElement | null): (() => void) | undefined {
@@ -18,15 +19,5 @@ export function fitName(name: HTMLElement | null): (() => void) | undefined {
     const isShrunk = fitted !== fontPixels;
     if (isShrunk) style.fontSize = `${fitted}px`;
   };
-  fit();
-  const canObserve = typeof window.ResizeObserver === 'function';
-  if (!canObserve) return undefined;
-  const observer = new ResizeObserver(fit);
-  observer.observe(row);
-  observer.observe(name);
-  document.fonts.addEventListener('loadingdone', fit);
-  return () => {
-    observer.disconnect();
-    document.fonts.removeEventListener('loadingdone', fit);
-  };
+  return fitAtEachResize(fit, [row, name]);
 }

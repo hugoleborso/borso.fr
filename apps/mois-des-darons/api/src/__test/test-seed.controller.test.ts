@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { createApp } from '@api/app';
 import { Browser, FIRST_ADMIN_PSEUDO, readMe, signUpAs } from '../../../test/account-utils';
+import { readBoardList } from '../../../test/board-utils';
 import {
   readStandings,
   readSuccesses,
@@ -12,6 +13,7 @@ import { truncateAllTables } from '../../../test/database-utils';
 import { createAppWithLocalPhotos } from '../../../test/photo-utils';
 
 const RUNNING_MONTH = '2027-01-17T12:00:00+01:00';
+const DECEMBER = '2026-12-24T12:00:00+01:00';
 const SEED_PATH = '/api/__test/seed';
 
 const summarySchema = z.strictObject({
@@ -94,6 +96,47 @@ describe('seeding a month', () => {
     expect(photo.status).toBe(200);
     expect(photo.headers.get('content-type')).toBe('image/jpeg');
   });
+
+  it.each([DECEMBER, RUNNING_MONTH])(
+    'gives a board in each state on %s, shown to who may see it',
+    async (now) => {
+      const { password } = await askSeed(new Browser(app), { now });
+      const listAs = async (pseudo: string) => {
+        const { boards } = await readBoardList(await signInAs(pseudo, password));
+        return boards.map((board) => [
+          board.author.pseudo,
+          board.published?.name ?? null,
+          board.waiting?.content.name ?? null,
+          board.draft?.name ?? null,
+          board.isLastVersionRefused,
+        ]);
+      };
+      const publishedForAll = [
+        ['Pantoufle', 'Pantoufle dort-il ?', null, null, false],
+        ['Moustache', 'Le point du matin', null, null, false],
+      ];
+      expect(await listAs('Claquette')).toEqual(publishedForAll);
+      expect(await listAs(FIRST_ADMIN_PSEUDO)).toEqual([
+        ['Grand Daron', null, null, 'Lève-tôt et couche-tard', false],
+        ['Barbecue', null, 'Qui fait quoi le samedi', null, false],
+        ...publishedForAll,
+      ]);
+      expect(await listAs('Tondeuse')).toContainEqual([
+        'Tondeuse',
+        null,
+        null,
+        'Tondeuse, le meilleur de nous tous',
+        true,
+      ]);
+      expect(await listAs('Pantoufle')).toContainEqual([
+        'Pantoufle',
+        'Pantoufle dort-il ?',
+        null,
+        'Pantoufle dort enfin',
+        false,
+      ]);
+    },
+  );
 
   it('seeds around the clock of the browser when no instant is given', async () => {
     const tester = new Browser(app);

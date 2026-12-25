@@ -14,6 +14,7 @@ const MIDDLEWARE_METHOD = 'ALL';
 const SUBTREE_SUFFIX = '/*';
 const ADMIN_RIGHTS_AND_PASSWORDS =
   'Naming admins and giving passwords are rights and credentials, kept to the application.';
+const COMPOSED_BY_EYE = 'A board is composed and judged by eye, on the screen.';
 const NO_IMAGE = 'No tool takes or returns a photo or its address.';
 
 export const TOOL_EXCLUSIONS: Readonly<Record<string, string>> = {
@@ -27,6 +28,8 @@ export const TOOL_EXCLUSIONS: Readonly<Record<string, string>> = {
   'GET /api/members': ADMIN_RIGHTS_AND_PASSWORDS,
   'PUT /api/members/:id/admin': ADMIN_RIGHTS_AND_PASSWORDS,
   'POST /api/members/:id/password': ADMIN_RIGHTS_AND_PASSWORDS,
+  '* /api/boards/*': COMPOSED_BY_EYE,
+  '* /api/board-versions/*': COMPOSED_BY_EYE,
   '* /api/notifications/*': 'A push subscription belongs to one device.',
   '* /api/oauth/*': 'The consent page, which the member answers and never an assistant.',
   '* /api/assistant-grants/*': 'An assistant neither extends nor ends its own access.',

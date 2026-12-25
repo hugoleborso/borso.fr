@@ -4,7 +4,9 @@ import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.t
 import { assertAdminChangeIsAllowed, assertPasswordCanBeReplaced } from './admin-change.core';
 import { findFirstAdminKey } from './first-admin.service';
 import {
+  type BoardMember,
   type MemberView,
+  projectBoardMember,
   projectMember,
   projectTeam,
   projectTeamMember,
@@ -21,7 +23,7 @@ import {
 
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
-export type { MemberView } from './member-view.core';
+export type { BoardMember, MemberView } from './member-view.core';
 
 export interface AdminRightChange {
   readonly actorId: string;
@@ -81,6 +83,11 @@ export async function listTeam(): Promise<readonly TeamMemberView[]> {
   const [rows, firstAdminKey] = await Promise.all([listMemberRows(), findFirstAdminKey()]);
   addWideEventFields({ 'team.member_count': rows.length });
   return projectTeam(rows, firstAdminKey);
+}
+
+export async function listBoardMembers(): Promise<readonly BoardMember[]> {
+  const rows = await listMemberRows();
+  return rows.map(projectBoardMember);
 }
 
 export async function listAdminIds(): Promise<readonly string[]> {

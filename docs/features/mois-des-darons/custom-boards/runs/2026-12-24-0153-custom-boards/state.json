@@ -1,0 +1,47 @@
+{
+  "pilotedByTechLead": true,
+  "specPath": "docs/features/mois-des-darons/custom-boards/spec/spec.md",
+  "stage": "pull-request",
+  "slices": [
+    "Store, propose and decide boards behind the API",
+    "List the boards, create one and open them before January",
+    "Show a board with its texts, numbers and lights",
+    "Draw shares, bars and lines",
+    "Draw bubbles, heat maps and 3D bars",
+    "Move a slider, play it and enlarge a component",
+    "Compose a board and save it",
+    "Propose, accept, refuse and delete a board"
+  ],
+  "slicesDone": 8,
+  "counts": {
+    "technical-conception": 1,
+    "implementation": 10,
+    "technical-validation": 2,
+    "visual-validation": 11
+  },
+  "technical": {
+    "runs": 2,
+    "verdict": "PASS",
+    "report": "docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0614.md",
+    "fixed": false
+  },
+  "disclosures": [
+    "B03 — the colour rule of `domain/INVARIANTS.md` names a test that holds half of it. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
+    "B04 — the filter rule of `domain/INVARIANTS.md` names a test that ignores identifiers. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
+    "B05 — the play rule of `board-data/INVARIANTS.md` names a test that asserts neither stop. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
+    "B06 — a slider keeps its position and its timer when its dimension changes in the editor. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
+    "B07 — two failed saves in a row leave the first one in the list cache as if it were stored. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
+    "B08 — a list read in flight can take a board just created off the screen. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
+    "E04 — two proposals of one board at the same instant have no test. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0520.md)",
+    "D03 — no test fails when an opened board loses the key that takes a slider back to its end. (docs/features/mois-des-darons/custom-boards/validation/technical-validation-2026-12-24-0614.md)",
+    "Note without a row number — an enlarged light keeps its bulb at the left with a small text beside it, and more than half of the sheet is empty at 1280 px; the validator asks whether it should be centred and larger, as an enlarged number is. (docs/features/mois-des-darons/custom-boards/validation/visual-validation-2026-12-24-0621.md)"
+  ],
+  "visual": {
+    "runs": 11,
+    "verdict": "PASS",
+    "report": "docs/features/mois-des-darons/custom-boards/validation/visual-validation-2026-12-24-1240.md",
+    "fixed": true
+  },
+  "outcome": "pr-opened",
+  "url": "https://github.com/hugoleborso/borso.fr/pull/579"
+}

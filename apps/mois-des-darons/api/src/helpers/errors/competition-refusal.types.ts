@@ -25,6 +25,9 @@ const STATUS_BY_CODE: Readonly<Record<CompetitionRefusalCode, CompetitionRefusal
   'member-not-found': 404,
   'own-admin-rights': 409,
   'first-admin-protected': 409,
+  'board-not-found': 404,
+  'board-published': 409,
+  'board-version-decided': 409,
   'authorization-request-invalid': 400,
   'assistant-grant-not-found': 404,
 };

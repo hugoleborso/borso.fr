@@ -6,7 +6,7 @@ import {
 } from '../components/organisms/standings-view.core';
 import { StandingsBoard } from '../components/organisms/StandingsBoard';
 import { openScreen } from '../lib/navigation.core';
-import { navigateTo, replaceWith, usePlace } from '../lib/navigation.store';
+import { navigateTo, openInPlace, replaceWith, usePlace } from '../lib/navigation.store';
 import { useStandings } from '../lib/queries/standings.queries';
 import type { ScreenPageProps } from './screen-page.types';
 
@@ -23,6 +23,9 @@ export function StandingsPage({ member, competition }: ScreenPageProps) {
         waiting={standings.data?.waiting ?? []}
         onOpenTasks={() => {
           navigateTo(openScreen('tasks'));
+        }}
+        onOpenBoards={() => {
+          openInPlace(openScreen('boards'));
         }}
       />
     );
@@ -41,6 +44,9 @@ export function StandingsPage({ member, competition }: ScreenPageProps) {
       }}
       onDeclare={() => {
         navigateTo(openScreen('declare'));
+      }}
+      onOpenBoard={(boardId) => {
+        openInPlace({ ...openScreen('boards'), boardId });
       }}
     />
   );

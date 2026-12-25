@@ -1,4 +1,4 @@
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, asc, eq, isNull } from 'drizzle-orm';
 import { getDatabase } from '../database/client';
 import { authUserTable } from '../database/schema';
 
@@ -27,7 +27,7 @@ export async function findMemberRow(memberId: string): Promise<MemberRow | null>
 }
 
 export async function listMemberRows(): Promise<MemberRow[]> {
-  return await selectMembers();
+  return await selectMembers().orderBy(asc(authUserTable.createdAt), asc(authUserTable.id));
 }
 
 export async function updateGoal(memberId: string, goalPoints: number, now: Date): Promise<void> {

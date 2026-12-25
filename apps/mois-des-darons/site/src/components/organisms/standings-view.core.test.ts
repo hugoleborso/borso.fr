@@ -36,6 +36,7 @@ describe('selectViewLabelKey', () => {
       'standings.days',
       'standings.race',
       'standings.records',
+      'screen.boards',
     ]);
   });
 });
