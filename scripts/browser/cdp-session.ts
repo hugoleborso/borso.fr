@@ -29,7 +29,7 @@ export function closeSession(socket: WebSocket): Promise<void> {
   });
 }
 
-export function createSender(socket: WebSocket): CdpSend {
+export function createSender(socket: Pick<WebSocket, 'send' | 'addEventListener'>): CdpSend {
   let nextId = 0;
   const waiting = new Map<number, (reply: CdpReply) => void>();
   socket.addEventListener('message', (message) => {

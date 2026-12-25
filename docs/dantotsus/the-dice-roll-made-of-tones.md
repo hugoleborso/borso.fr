@@ -52,7 +52,7 @@ Thirteen recordings under CC0 from OpenGameArt, named in `apps/archipel/CREDITS.
 **Reference:** commit [`902a1100d`](https://github.com/hugoleborso/borso.fr/commit/902a1100d) for the recordings, and the commit adding this file for the check.
 
 ```diff
-+const SYNTHESISED_SOUND = /\bcreateOscillator\b/u;
++const SYNTHESISED_SOUND = /\b(?:createOscillator|OscillatorNode)\b/u;
 -function isDrawing(written: string, file: string): boolean {
 +function isMadeByHand(written: string, file: string): boolean {
 ```

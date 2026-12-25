@@ -60,7 +60,7 @@ Any change to a bot changes which seed shows a case. The number says nothing of 
 -const GAME = playBotGame({ …, seed: 1, recordBudget: 2000 });
 +const GAME = playBotGameShowing(
 +  { …, seed: 1, recordBudget: 2000 },
-+  (game) => countHeldAwards(game) === 0 && hasPlayed(game, 'trade-with-bank'),
++  (game) => !hasEverHeldAnAward(game) && hasPlayed(game, 'trade-with-bank'),
 +);
 ```
 

@@ -77,6 +77,11 @@ describe('noHandDrawnArt', () => {
       },
     ],
     [
+      'an Edit that builds the oscillator itself',
+      'Edit',
+      { file_path: SITE_FILE, new_string: 'const tone = new OscillatorNode(context);' },
+    ],
+    [
       'a Bash heredoc into a relative site/src path',
       'Bash',
       {

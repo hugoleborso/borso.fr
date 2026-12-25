@@ -496,6 +496,29 @@ function listAnswersOfAmateurs(game: BotGame, given: number, draw: RandomDraw): 
   );
 }
 
+describe('a bot game a test looks for by what it shows', () => {
+  const options = {
+    settings: makeBotSettings({ seatCount: 2 }),
+    profiles: [BEGINNER],
+    seed: 1,
+    recordBudget: 10,
+  };
+
+  it('is the first one that shows it, from the named seed on', () => {
+    const played: BotGame[] = [];
+    const found = playBotGameShowing(options, (game) => played.push(game) === 3);
+    expect(played).toEqual([1, 2, 3].map((seed) => playBotGame({ ...options, seed })));
+    expect(found).toBe(played[2]);
+    expect(played[0]).not.toEqual(played[1]);
+  });
+
+  it('is refused aloud when none of the games tried shows it', () => {
+    expect(() => playBotGameShowing(options, () => false)).toThrow(
+      'None of 20 bot games from seed 1 shows the case',
+    );
+  });
+});
+
 describe('an Amateur offered extra cards by a partner who could not win', () => {
   it.each([
     { label: 'the base game', settings: {}, seeds: [1, 2, 3] },

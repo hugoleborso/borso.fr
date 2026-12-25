@@ -5,7 +5,7 @@ import { isTestFile } from '../../test-file.core.ts';
 const RULE = 'no-hand-drawn-art';
 const SITE_ART = /(?:^|\/)apps\/[^/]+\/site\/(?:src\/.*\.(?:tsx|ts|svg)|public\/.*\.svg)$/u;
 const PATH_DATA = /\bd(=\{?|: ?)["'`][Mm][^"'`\n]{24,}/u;
-const SYNTHESISED_SOUND = /\bcreateOscillator\b/u;
+const SYNTHESISED_SOUND = /\b(?:createOscillator|OscillatorNode)\b/u;
 const DRAWING_ELEMENT = /<(?:path|circle|rect|ellipse|polygon|polyline|line|text)\b/u;
 const WRITE_TARGETS = [
   /(?<=(?:>|\btee\s+(?:-a\s+)?)\s*['"]?)[^\s'"<>|;&()]+/gu,

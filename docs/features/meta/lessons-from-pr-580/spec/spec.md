@@ -11,8 +11,10 @@ Remove the causes [the inventory](../inventory.md) found, with the code each one
 3. `scripts/mutate-changed.sh` runs nothing, and adds no shard, for a change to `vitest.browser.config.ts`. A change to `vitest.config`, `vitest.mutation.config` or `vitest.timeout.config` still dry-runs its workspace.
 4. `borso/no-french-identifiers` accepts « piece » in every application, and has no `allowedWords` option.
 5. `scripts/phone.sh touch` and `drag` print the browser's own sentence and exit 1 on a selector it cannot parse.
-6. `no-hand-drawn-art` refuses `createOscillator` written into a site with no `@AssetSource`, as it refuses a drawing.
+6. `no-hand-drawn-art` refuses `createOscillator` or `OscillatorNode` written into a site with no `@AssetSource`, as it refuses a drawing.
 7. In a hosted session, Archipel's `test:browser` links the Chromium of the image to the revision Playwright asks for before it starts. Elsewhere it starts as before.
+
+8. The pictures `table-content.browser.test.ts` compares are taken once the fonts, the drawings and the ending animations are done, and the merchant's may differ by 5 of 255 on a channel.
 
 ## Out of scope
 

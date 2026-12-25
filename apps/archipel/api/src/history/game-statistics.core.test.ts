@@ -21,6 +21,14 @@ function countHeldAwards({ final }: BotGame): number {
   return Object.values(final.awards).filter((holder) => holder !== null).length;
 }
 
+function hasEverHeldAnAward({ initial, records }: BotGame): boolean {
+  let state = initial;
+  return records.some((record) => {
+    state = reduceAll(state, [record]);
+    return state.awards.longestRoad !== null || state.awards.largestArmy !== null;
+  });
+}
+
 function hasPlayed(game: BotGame, type: ActionRecord['action']['type']): boolean {
   return game.records.some(({ action }) => action.type === type);
 }
@@ -33,7 +41,7 @@ const GAME = playBotGameShowing(
     seed: 1,
     recordBudget: 2000,
   },
-  (game) => countHeldAwards(game) === 0 && hasPlayed(game, 'trade-with-bank'),
+  (game) => !hasEverHeldAnAward(game) && hasPlayed(game, 'trade-with-bank'),
 );
 
 const LONG_SETTINGS = makeBotSettings({ seatCount: 4, pointTarget: 10 });

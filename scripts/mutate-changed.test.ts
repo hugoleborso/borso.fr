@@ -97,15 +97,18 @@ afterEach(() => {
 });
 
 describe('mutate-changed.sh on a change to the mutation setup alone', () => {
-  it('dry-runs the one workspace whose Vitest config changed', () => {
-    const repository = createRepository();
-    repository.writeFiles({ 'apps/web/vitest.config.ts': 'export default { changed: 1 };\n' });
+  it.each(['vitest.config.ts', 'vitest.mutation.config.ts', 'vitest.timeout.config.ts'])(
+    'dry-runs the one workspace whose %s changed',
+    (config) => {
+      const repository = createRepository();
+      repository.writeFiles({ [`apps/web/${config}`]: 'export default { changed: 1 };\n' });
 
-    const { status, calls } = repository.mutateChanged();
+      const { status, calls } = repository.mutateChanged();
 
-    expect(status).toBe(0);
-    expect(calls).toEqual(['--dir apps/web exec stryker run --dryRunOnly']);
-  });
+      expect(status).toBe(0);
+      expect(calls).toEqual(['--dir apps/web exec stryker run --dryRunOnly']);
+    },
+  );
 
   it.each(['stryker.shared.js', 'stryker-zero-test-guard.js'])(
     "runs every workspace's whole suite when the shared file %s changes",
