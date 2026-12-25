@@ -16,12 +16,22 @@ def master(n):
     fade=Image.radial_gradient('L').resize(im.size).point(lambda v:max(0,min(255,int(255*(.60-v/255*.65*2**.5)/.26)))); cast=ImageChops.multiply(cast,fade)
     a=ImageChops.invert(ImageChops.multiply(ImageChops.invert(cast),ImageChops.invert(halo)))
     im=Image.new('RGBA',im.size,INK); im.putalpha(a); return im
-bpx,spx=480,160; q=int(sys.argv[1]) if len(sys.argv)>1 else 82; PAD=4
+bpx,spx=480,160; q=int(sys.argv[1]) if len(sys.argv)>1 else 82; PAD=4; SEEN=40
 def boxes(names):
     b=None
     for n in names:
         bb=master(n).getbbox(); b=bb if b is None else (min(b[0],bb[0]),min(b[1],bb[1]),max(b[2],bb[2]),max(b[3],bb[3]))
     return b
+def trims(name,box):
+    """How much of each corner of a body's box stays empty, cut at 45 degrees: top left, top right, bottom left, bottom right."""
+    names=[f'{name}-{c}' for c in COL] if name in PIECES else [name+'-white']; w,h=box[2]-box[0],box[3]-box[1]; least=[w]*4
+    for n in names:
+        a=cell(n,box,bpx).getchannel('A').load()
+        for y in range(h):
+            across=[x for x in range(w) if a[x,y]>SEEN]
+            if across:
+                l,r=across[0],w-across[-1]-1; least=[min(k,v) for k,v in zip(least,(l+y,r+y,l+h-1-y,r+h-1-y))]
+    return least
 def cell(name,box,px):
     # resample the whole master so that every colour of a piece lands on the same pixel grid
     im=master(name); k=px/UNIT; full=im.resize((round(624*k),)*2,Image.LANCZOS)
@@ -29,12 +39,12 @@ def cell(name,box,px):
 def scaled(b,px,pad=PAD):
     k=px/UNIT; import math
     return (math.floor(b[0]*k)-pad,math.floor(b[1]*k)-pad,math.ceil(b[2]*k)+pad,math.ceil(b[3]*k)+pad)
-BLOCK=['robber','pirate']
+UNOWNED=['robber','pirate','port-ship']
 rows=[]; y=0; W=0
 for p in PIECES:
     b=scaled(boxes([f'{p}-{c}' for c in COL]),bpx); rows.append((p,b,y)); y+=b[3]-b[1]; W=max(W,6*(b[2]-b[0]))
 x=0;tall=0;extra=[]
-for p in BLOCK:
+for p in UNOWNED:
     b=scaled(boxes([p+'-white']),bpx); extra.append((p,b,x)); x+=b[2]-b[0]; tall=max(tall,b[3]-b[1])
 at=Image.new('RGBA',(W,y+tall))
 for p,b,l in extra:
@@ -43,7 +53,7 @@ for p,b,top in rows[:9]:
     for i,c in enumerate(COL): at.paste(cell(f'{p}-{c}',b,bpx),(i*(b[2]-b[0]),top))
 at.save(f'{ASSETS}/figure-bodies.webp',quality=q,method=6,alpha_quality=90)
 srows=[];x=0;H=0
-for p in PIECES+BLOCK:
+for p in PIECES+UNOWNED:
     b=scaled(boxes([p+'-shadow']),spx); srows.append((p,b,x)); x+=b[2]-b[0]; H=max(H,b[3]-b[1])
 sh=Image.new('RGBA',(x,H))
 for p,b,l in srows: sh.paste(cell(p+'-shadow',b,spx),(l,0))
@@ -51,4 +61,4 @@ sh.save(f'{ASSETS}/figure-shadows.webp',quality=q,method=6,alpha_quality=90)
 print('bodies',at.size,'shadows',sh.size)
 half=lambda px:round(624*px/UNIT)/2
 for (p,b,t),(_,s,l) in zip(rows,srows):
-    print(f"{p}: body left {b[0]-half(bpx):g} top {b[1]-half(bpx):g} w {b[2]-b[0]} h {b[3]-b[1]} at y {t} | shadow left {s[0]-half(spx):g} top {s[1]-half(spx):g} w {s[2]-s[0]} h {s[3]-s[1]} at x {l}")
+    print(f"{p}: body left {b[0]-half(bpx):g} top {b[1]-half(bpx):g} w {b[2]-b[0]} h {b[3]-b[1]} at y {t} | shadow left {s[0]-half(spx):g} top {s[1]-half(spx):g} w {s[2]-s[0]} h {s[3]-s[1]} at x {l} | trims {trims(p,b)}")

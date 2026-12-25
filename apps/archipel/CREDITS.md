@@ -9,8 +9,8 @@ Third-party work that Archipel ships, with its author and its licence.
   `@iconify-json/game-icons`. The registry in
   `site/src/components/atoms/game-icon-paths.core.ts` bundles these, by author:
 
-  - Delapouite: `aqueduct`, `brick-wall`, `cactus`, `card-exchange`, `castle-ruins`, `chest`, `coins-pile`, `cornucopia`, `dice-six-faces-five`, `drakkar`, `fog`, `gold-nuggets`, `house`, `island`, `laurels-trophy`, `military-fort`, `money-stack`, `next-button`, `pay-money`, `podium-winner`, `ram-profile`, `road`, `rolled-cloth`, `spy`, `stone-wall`, `sword-brandish`, `trophy-cup`, `two-coins`, `upgrade`, `vertical-banner`, `village`, `wheelbarrow`.
-  - Lorc: `anchor`, `broken-shield`, `castle`, `checked-shield`, `cloak-dagger`, `cowled`, `crossed-swords`, `crown-coin`, `crystal-ball`, `galleon`, `gift-of-knowledge`, `hood`, `hourglass`, `laurel-crown`, `medal`, `open-book`, `pine-tree`, `poker-hand`, `rally-the-troops`, `rock`, `sands-of-time`, `scroll-unfurled`, `swap-bag`, `trade`, `vintage-robot`, `visored-helm`, `wheat`, `wooden-sign`.
+  - Delapouite: `angry-eyes`, `aqueduct`, `baby-face`, `brick-wall`, `cactus`, `card-exchange`, `castle-ruins`, `chest`, `coins-pile`, `cornucopia`, `dice-six-faces-five`, `dice-six-faces-four`, `dice-six-faces-one`, `dice-six-faces-six`, `dice-six-faces-three`, `dice-six-faces-two`, `drakkar`, `fog`, `gold-nuggets`, `island`, `laurels-trophy`, `military-fort`, `money-stack`, `next-button`, `party-flags`, `pay-money`, `person`, `podium-winner`, `ram-profile`, `road`, `rolled-cloth`, `shaking-hands`, `spy`, `stone-wall`, `sword-brandish`, `thumb-up`, `trophy-cup`, `two-coins`, `upgrade`, `vertical-banner`, `village`, `wheelbarrow`.
+  - Lorc: `anchor`, `brain`, `broken-heart`, `broken-shield`, `castle`, `checked-shield`, `cheerful`, `cloak-dagger`, `cowled`, `crossed-swords`, `crown-coin`, `crowned-skull`, `crystal-ball`, `gift-of-knowledge`, `hood`, `hourglass`, `laurel-crown`, `medal`, `open-book`, `pine-tree`, `poker-hand`, `rally-the-troops`, `rock`, `sands-of-time`, `scroll-unfurled`, `stone-tower`, `surprised`, `swap-bag`, `trade`, `vintage-robot`, `wheat`, `wooden-sign`.
   - Faithtoken: `card-random`, `minerals`, `ore`.
   - Quoting: `card-play`.
   - Skoll: `mounted-knight`.
@@ -27,6 +27,26 @@ Third-party work that Archipel ships, with its author and its licence.
 
 - Interface icons from [Lucide](https://lucide.dev/), under the ISC licence,
   shipped through `lucide-react`.
+
+## Sounds
+
+Recordings from [OpenGameArt](https://opengameart.org/), each under
+[CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The files in
+`site/src/assets/sounds/` are cut, levelled and encoded to MP3 from these:
+
+- `dice.mp3` is `Holzwürfel_auf_Holztisch_3.flac` by Wuzzy, in [Wooden dice on wodden table roll](https://opengameart.org/content/wooden-dice-on-wodden-table-roll).
+- `road.mp3` is `wood_hit_05.ogg` by rubberduck, in [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx).
+- `ship.mp3` is `wood_misc_06.ogg` by rubberduck, in [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx).
+- `settlement.mp3` is `wood2.aif` by Ogrebane, in [Wood and Metal Sound Effects: Volume 2](https://opengameart.org/content/wood-and-metal-sound-effects-volume-2).
+- `city.mp3` is `wood_misc_04.ogg` by rubberduck, in [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx).
+- `card.mp3` is `card-slide-5.ogg` by Kenney, in [54 Casino sound effects](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips).
+- `cards.mp3` is `card-fan-1.ogg` by Kenney, in [54 Casino sound effects](https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips).
+- `trade.mp3` is `handleCoins2.ogg` by Kenney, in [50 RPG sound effects](https://opengameart.org/content/50-rpg-sound-effects).
+- `blocker.mp3` is `wobble02.ogg` by Aidan_Walker, in [Boardgame piece wobbles](https://opengameart.org/content/boardgame-piece-wobbles).
+- `refused.mp3` is `wood_misc_07.ogg` by rubberduck, in [100 CC0 metal and wood SFX](https://opengameart.org/content/100-cc0-metal-and-wood-sfx).
+- `offer.mp3` is `jingles_PIZZA08.ogg` by Kenney, in [85 Short music jingles](https://opengameart.org/content/85-short-music-jingles).
+- `turn.mp3` is `jingles_PIZZA16.ogg` by Kenney, in [85 Short music jingles](https://opengameart.org/content/85-short-music-jingles).
+- `win.mp3` is `jingles_PIZZA10.ogg` by Kenney, in [85 Short music jingles](https://opengameart.org/content/85-short-music-jingles).
 
 ## Code
 

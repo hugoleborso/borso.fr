@@ -3,6 +3,7 @@ import type { ProgressCardKind } from '@domain/cities/cities.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import { TimeSince } from '@site/components/atoms/RunningClock';
 import type { LogSeat } from '@site/components/molecules/LogLine';
+import { BankRow } from '@site/components/organisms/BankRow';
 import { GameSheets, type OpenSheet } from '@site/components/organisms/GameSheets';
 import { listAwayEntries } from '@site/lib/away-entries.core';
 import type { BuildChoice } from '@site/lib/build-choices.core';
@@ -22,6 +23,7 @@ interface GameScreenSheetsProps {
   readonly token: string | null;
   readonly ownPanel: PanelState | null;
   readonly ownPaint: SeatPaint | null;
+  readonly isBankShown: boolean;
   readonly sheet: OpenSheet;
   readonly logLines: readonly LogEntry[];
   readonly nameOf: (seat: SeatIndex) => string;
@@ -50,6 +52,7 @@ export function GameScreenSheets(props: GameScreenSheetsProps) {
       awayLines={listAwayEntries(cache.log, ownPanel?.seat ?? null)}
       ownPanel={countOwnPanel(ownPanel, view)}
       ownPaint={props.ownPaint}
+      bank={props.isBankShown ? <BankRow view={view} /> : null}
       shouldOfferResume={ownPanel?.isTakenOver === true}
       timeAway={awaySince === null ? null : <TimeSince since={awaySince} />}
       isResuming={resumeSeat.isPending}

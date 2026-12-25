@@ -4,6 +4,7 @@ import {
   countRecords,
   lowerPointTarget,
   moveSnapshotOffRevision,
+  rewriteSnapshot,
   runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
@@ -27,17 +28,15 @@ import {
 import * as Sentry from '@sentry/aws-serverless';
 import { z } from 'zod';
 import type { Action } from '@domain/action.types';
+import type { TradeOffer } from '@domain/game-state.types';
 import { CONFLICTED_WRITE_MAX_ATTEMPTS } from '@borso/shared/persistence/database/conflict-abort';
 import { MAXIMUM_SEATS } from '../games/games.service';
 import { pickIndexAtRandom } from './random-outcome.adapter';
 import { usePickIndex } from './random-outcome.setup';
 import { reportGameFailure } from '../helpers/observability/error-reporting.adapter';
 import { enterTable } from '../../../test/socket-utils';
-import {
-  BOT_THINK_MILLISECONDS,
-  StalledGameError,
-  STALL_THRESHOLD_MILLISECONDS,
-} from './due-work.core';
+import { BOT_REST_MILLISECONDS } from './bot-pace.core';
+import { StalledGameError, STALL_THRESHOLD_MILLISECONDS } from './due-work.core';
 
 vi.mock(import('../helpers/observability/error-reporting.adapter'), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -52,6 +51,8 @@ const MILLISECONDS_PER_SECOND = 1000;
 const CONCURRENT_WAKES = 3;
 const BOT_GAME_STEPS = 200;
 const BOT_SEAT = 1;
+const BOT_SETUP_MOVES = 8;
+const LATE_WAKE_MILLISECONDS = 20_000;
 const handSchema = z.record(z.string(), z.number());
 const conflictFieldsSchema = z.looseObject({
   'http.route': z.literal('/api/games/:code/actions'),
@@ -325,9 +326,12 @@ describe('play controller (back-e2e)', () => {
     vi.setSystemTime(
       START_MOMENT.getTime() +
         (TURN_TIMER_SECONDS + 1) * MILLISECONDS_PER_SECOND +
-        BOT_THINK_MILLISECONDS,
+        BOT_REST_MILLISECONDS,
     );
-    const played = await advance(game.code, taken.view.revision, acting.token);
+    const settled = await advance(game.code, taken.view.revision, acting.token);
+    expect(settled.view.revision).toBe(taken.view.revision + 1);
+    vi.setSystemTime(Date.now() + BOT_REST_MILLISECONDS);
+    const played = await advance(game.code, settled.view.revision, acting.token);
     const after = played.log.slice(taken.log.length);
     expect(after.filter((record) => record.actor.kind === 'bot').length).toBeGreaterThan(0);
     expect(after.at(-1)?.action).toStrictEqual({ type: 'seat-resumed', seat });
@@ -452,6 +456,70 @@ describe('play controller (back-e2e)', () => {
     expect(await readGameView(game.code, game.tokens[0])).toStrictEqual(fromSnapshot);
   });
 
+  it('plays one bot move per wake, however late the wake, and dates the next one a rest later', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    const hosted = await hostAGame({
+      settings: { ...CLASSIC_SETTINGS, seatCount: 3 },
+      bots: [
+        { seat: 1, level: 'casual', style: 'merchant' },
+        { seat: 2, level: 'casual', style: 'builder' },
+      ],
+    });
+    const token = readSeatToken(hosted);
+    let answer = await startTheGame(hosted.code, token);
+    while (answer.view.legalActions.length > 0) {
+      const placement = firstLegalAction(answer.view);
+      answer = await readAnswer(await play(hosted.code, token, placement, answer.view.revision));
+    }
+    for (let wake = 0; wake < BOT_SETUP_MOVES; wake += 1) {
+      vi.setSystemTime(Date.now() + LATE_WAKE_MILLISECONDS);
+      const woken = await advance(hosted.code, answer.view.revision, token);
+      expect(woken.log.slice(answer.log.length).map((record) => record.actor.kind)).toStrictEqual([
+        'bot',
+      ]);
+      const again = await advance(hosted.code, woken.view.revision, token);
+      expect(again.view.revision).toBe(woken.view.revision);
+      answer = woken;
+    }
+    expect(answer.view.legalActions.length).toBeGreaterThan(0);
+  });
+
+  it('has two bots answer one offer in the same wake', async () => {
+    const offer: TradeOffer = {
+      id: 1,
+      from: 0,
+      give: { wood: 1 },
+      receive: { ore: 1 },
+      recipients: [1, 2],
+      answers: [],
+      expiresAt: null,
+    };
+    const hosted = await hostAGame({
+      settings: { ...CLASSIC_SETTINGS, seatCount: 3 },
+      bots: [
+        { seat: 1, level: 'casual', style: 'merchant' },
+        { seat: 2, level: 'casual', style: 'builder' },
+      ],
+    });
+    const token = readSeatToken(hosted);
+    const started = await startTheGame(hosted.code, token);
+    await rewriteSnapshot(hosted.code, (state) => ({
+      ...state,
+      phase: 'main',
+      setup: null,
+      turn: { seat: 0, number: 1, hasRolled: true, buildWindow: null },
+      trades: [offer],
+    }));
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(Date.now() + LATE_WAKE_MILLISECONDS);
+    const answered = await advance(hosted.code, started.view.revision, token);
+    expect(answered.log.slice(started.log.length)).toMatchObject([
+      { actor: { kind: 'bot', seat: 1 }, action: { type: 'answer-trade' } },
+      { actor: { kind: 'bot', seat: 2 }, action: { type: 'answer-trade' } },
+    ]);
+  });
+
   it('has a bot answer a trade offered to it', async () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(START_MOMENT);
@@ -465,7 +533,7 @@ describe('play controller (back-e2e)', () => {
     for (let step = 0; step < BOT_GAME_STEPS && !hasOffered; step += 1) {
       const offer = buildOffer(answer.view);
       if (answer.view.legalActions.length === 0) {
-        vi.setSystemTime(Date.now() + BOT_THINK_MILLISECONDS);
+        vi.setSystemTime(Date.now() + BOT_REST_MILLISECONDS);
         answer = await advance(hosted.code, answer.view.revision, token);
       } else if (offer === null) {
         answer = await readAnswer(
@@ -477,7 +545,7 @@ describe('play controller (back-e2e)', () => {
       }
     }
     expect(answer.log.at(-1)?.action).toMatchObject({ type: 'offer-trade' });
-    vi.setSystemTime(Date.now() + BOT_THINK_MILLISECONDS);
+    vi.setSystemTime(Date.now() + BOT_REST_MILLISECONDS);
     const answered = await advance(hosted.code, answer.view.revision, token);
     expect(answered.log.at(-1)).toMatchObject({
       actor: { kind: 'bot', seat: BOT_SEAT },

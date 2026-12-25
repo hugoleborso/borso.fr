@@ -14,7 +14,7 @@ import { readOwnHand, readOwnSeat } from './bot-view.core';
 import { scoreGreedyValue, scoreSpot } from './greedy-value.core';
 
 const LEVEL_OF_BUILDING = { settlement: 1, city: 2 } as const;
-const LEADER_SHARE = 2;
+export const LEADER_SHARE = 2;
 const OWN_LOSS_SHARE = 3;
 
 // @FollowsBlueprint core-decision
@@ -75,7 +75,7 @@ export function readLeader(view: SeatView): SeatIndex | undefined {
     )[0]?.seat;
 }
 
-export function scoreBlockerTile(view: SeatView, tile: TileId): number {
+export function scoreBlockerTile(view: SeatView, tile: TileId, leaderShare: number): number {
   const seat = readOwnSeat(view);
   const leader = readLeader(view);
   const pips = countPips(requireTile(view.board, tile).face);
@@ -84,7 +84,7 @@ export function scoreBlockerTile(view: SeatView, tile: TileId): number {
     .reduce((score, building) => {
       const level = LEVEL_OF_BUILDING[building.kind] * pips;
       if (building.seat === seat) return score - OWN_LOSS_SHARE * level;
-      return score + (building.seat === leader ? LEADER_SHARE * level : level);
+      return score + (building.seat === leader ? leaderShare * level : level);
     }, 0);
 }
 
@@ -124,7 +124,7 @@ export function scoreOption(view: SeatView, option: Action, style: BotStyle): nu
     case 'move-blocker':
       return option.blocker === 'pirate'
         ? scorePirateTile(view, option.tile)
-        : scoreBlockerTile(view, option.tile);
+        : scoreBlockerTile(view, option.tile, LEADER_SHARE);
     case 'steal': {
       const victim = view.seats.find((current) => current.seat === option.victim);
       return victim === undefined

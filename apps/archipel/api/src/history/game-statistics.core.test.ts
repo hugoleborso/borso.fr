@@ -21,7 +21,7 @@ const SETTINGS = makeBotSettings({ seatCount: 3, pointTarget: 6 });
 const GAME = playBotGame({
   settings: SETTINGS,
   profiles: [{ level: 'casual', style: 'builder' }],
-  seed: 7,
+  seed: 1,
   recordBudget: 2000,
 });
 

@@ -133,6 +133,14 @@ and `lg:` for wider screens. See
   and `MemberMark`, the two places a member's stored colour reaches the screen.
   Every value the design uses has a name in `tokens.css`
   ([ADR-2026-10-27T1115](../adr/2026-10-27T1115-pragma-design-system-is-notebook-with-grafts.md)).
+- `oxlint:borso/no-one-sided-stripe` rejects a stripe over 2 px wide on one side
+  of a box, as a class (`border-l-4`, `border-t-[5px]`) or an inline
+  `borderLeft`, and any inline colour set on one side alone. The operator finds
+  the look ugly and foreign to every design system here. Say what the colour
+  said with a name chip, a swatch or a piece, or frame the box on every side. A
+  divider of 2 px or less and a dashed ticket edge pass. The rule is off for
+  mois-des-darons, whose text fields stand on a 3 px ink line that its own design
+  chose before the rule existed.
 - `oxlint:borso/no-vertical-scroll-container` rejects `overflow-auto`,
   `overflow-y-auto`, `overflow-scroll` and `overflow-y-scroll` in every site,
   outside `Sheet` and the files `.oxlintrc.json` lists because they are older

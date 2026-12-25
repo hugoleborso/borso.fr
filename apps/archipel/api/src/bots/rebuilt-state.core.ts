@@ -115,6 +115,7 @@ export function rebuildState(view: SeatView): GameState {
     bank: view.bank,
     awards: view.awards,
     trades: view.trades,
+    declinedTerms: view.declinedTerms,
     pending: view.pending,
     sea:
       view.sea === null ? null : { ...view.sea, hiddenTiles: { terrains: {}, numberTokens: [] } },

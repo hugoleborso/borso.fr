@@ -19,24 +19,22 @@ describe('number tokens', () => {
   });
 
   it('draws one pip per way to roll the number, centred under it', () => {
-    expect(listPipCentres({ x: 0, y: 0 }, 1, 2)).toHaveLength(1);
-    const eight = listPipCentres({ x: 0, y: 0 }, 1, 8);
+    expect(listPipCentres(1, 2)).toHaveLength(1);
+    const eight = listPipCentres(1, 8);
     expect(eight).toHaveLength(5);
     expect(eight[2]?.x).toBeCloseTo(0, PRECISION);
-    const six = listPipCentres({ x: 1, y: 1 }, 2, 6);
-    expect(six[0]?.x).toBeCloseTo(1 - 2 * 2 * 0.22, PRECISION);
-    expect(six[4]?.x).toBeCloseTo(1 + 2 * 2 * 0.22, PRECISION);
-    expect(six.every((pip) => Math.abs(pip.y - (1 + 2 * 0.6)) < 1e-9)).toBe(true);
+    const six = listPipCentres(2, 6);
+    expect(six[0]?.x).toBeCloseTo(-2 * 2 * 0.22, PRECISION);
+    expect(six[4]?.x).toBeCloseTo(2 * 2 * 0.22, PRECISION);
+    expect(six.every((pip) => Math.abs(pip.y - 2 * 0.6) < 1e-9)).toBe(true);
   });
 });
 
 describe('readTokenLook', () => {
   it('raises the six and the eight in red and keeps the others quiet', () => {
-    expect(readTokenLook(8)).toMatchObject({
-      ink: 'var(--color-token-red)',
-      side: 'var(--color-sand-deep)',
-    });
-    expect(readTokenLook(5)).toMatchObject({ ink: 'var(--color-token-ink)', side: null });
+    expect(readTokenLook(8).ink).toBe('var(--color-token-red)');
+    expect(readTokenLook(5).ink).toBe('var(--color-token-ink)');
+    expect(readTokenLook(8).stroke).toBeGreaterThan(readTokenLook(5).stroke);
   });
 
   it('shrinks the numeral of a two digit number', () => {

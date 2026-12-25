@@ -1,4 +1,5 @@
 import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
+import { SEEN_DEPTH } from '@site/lib/board/board-tilt.utils';
 import { outlineFigure } from '@site/lib/board/figure-atlas.core';
 import { describe, expect, it } from 'vitest';
 import type { PlacedFigure } from './board-figures.core';
@@ -52,8 +53,8 @@ describe('outlinePieces', () => {
       figures: NO_FIGURES,
       merchant: { at: { x: 1, y: 1 }, paint },
     });
-    expect(outline?.right).toBeCloseTo(1 + HEX_RADIUS * 0.25, PRECISION);
-    expect(outline?.top).toBeCloseTo(1 - HEX_RADIUS * 0.25, PRECISION);
+    expect(outline?.right).toBeCloseTo(1 + HEX_RADIUS * 0.24, PRECISION);
+    expect(outline?.top).toBeCloseTo(1 - HEX_RADIUS * 0.24 * SEEN_DEPTH, PRECISION);
   });
 });
 

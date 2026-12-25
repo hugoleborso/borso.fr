@@ -11,14 +11,27 @@ const PLAYED_KINDS = IMPROVEMENT_TRACKS.flatMap((track) => PROGRESS_CARDS[track]
 
 // @FollowsBlueprint test-pure-unit
 describe('describeProgressRecord', () => {
-  it('names a played card by its own sentence beside its own drawing', () => {
+  it('names a played card by its own sentence beside the piece it gives', () => {
     expect(
       describeProgressRecord({ type: 'play-progress-card', card: { kind: 'free-roads' } }),
     ).toStrictEqual({
       sentence: 'progress.free-roads',
-      parts: [{ kind: 'icon', concept: 'progress-card.free-roads' }],
+      parts: [{ kind: 'icon', concept: 'action.place-road' }],
       filter: null,
     });
+  });
+
+  it('keeps the drawing of a card that gives no piece, and shows a card taken as one played', () => {
+    const victim = { type: 'play-progress-card', card: { kind: 'spy', victim: 2 } } as const;
+    expect(describeProgressRecord(victim).parts).toEqual([
+      { kind: 'icon', concept: 'progress-card.spy' },
+    ]);
+    expect(
+      describeProgressRecord({ type: 'take-progress-card', card: 'cheaper-city' }).parts,
+    ).toEqual([
+      { kind: 'icon', concept: 'action.take-progress-card' },
+      { kind: 'icon', concept: 'action.place-city' },
+    ]);
   });
 
   it.each(['fr', 'en'])('has one sentence of its own for every played card in %s', (lng) => {

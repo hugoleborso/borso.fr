@@ -9,15 +9,17 @@ import type {
 } from '@domain/board/board.types';
 import { requireTile } from '@domain/board/board-graph.core';
 import { isLandTile, readNumberToken, readTerrain } from '@domain/board/coast.core';
-import { projectCentre } from '@domain/board/hex-grid.core';
-import { measureFigureReach } from './figure-atlas.core';
+import { measureFigureReach, outlineFigure } from './figure-atlas.core';
 import {
   averagePoints,
   HEX_RADIUS,
   normalise,
   placeVertices,
   type Point,
+  projectTileCentre,
 } from './board-geometry.core';
+import { MARK } from './board-proportions.utils';
+import { projectGround, unprojectGround } from './board-tilt.utils';
 
 export type TileLook = Exclude<Terrain, 'sea'> | 'sea' | 'hidden';
 
@@ -72,7 +74,7 @@ export function readTileLook(face: Board['tiles'][number]['face']): TileLook {
 function layOutTile(tile: Board['tiles'][number]): TileLayout {
   return {
     id: tile.id,
-    centre: projectCentre(tile.coordinate),
+    centre: projectTileCentre(tile.coordinate),
     look: readTileLook(tile.face),
     numberToken: readNumberToken(tile.face),
     isLand: tile.face.kind === 'hidden' || isLandTile(tile),
@@ -109,23 +111,40 @@ function anchorPort(
     requirePoint(vertices, port.vertices[0]),
     requirePoint(vertices, port.vertices[1]),
   ] as const;
-  const sea = projectCentre(requireTile(board, port.tile).coordinate);
+  const sea = projectTileCentre(requireTile(board, port.tile).coordinate);
   const coast = averagePoints(corners);
-  const outward = normalise({ x: sea.x - coast.x, y: sea.y - coast.y });
+  const outward = normalise(unprojectGround({ x: sea.x - coast.x, y: sea.y - coast.y }));
   return { tile: port.tile, trade: port.trade, corners, sea, outward };
 }
 
-function frameTiles(tiles: readonly TileLayout[]): Bounds {
+function boxPorts(ports: readonly PortAnchor[]) {
+  const berths = ports.map(({ corners, outward }) => {
+    const coast = averagePoints(corners);
+    const { behind, before } = MARK.port.berth;
+    const { y } = projectGround(outward);
+    const beyond = Math.max(y, 0) * before + Math.min(y, 0) * behind;
+    return outlineFigure('port-ship', { x: coast.x, y: coast.y + beyond });
+  });
+  return {
+    top: Math.min(...berths.map((berth) => berth.top)),
+    bottom: Math.max(...berths.map((berth) => berth.bottom)),
+  };
+}
+
+function frameBoard(tiles: readonly TileLayout[], ports: readonly PortAnchor[]): Bounds {
   const across = tiles.map(({ centre }) => centre.x);
   const down = tiles.map(({ centre }) => centre.y);
   const reach = measureFigureReach();
   const left = Math.min(...across) - HALF_HEX_WIDTH + reach.left;
-  const top = Math.min(...down) - HEX_RADIUS + reach.top;
+  const harbour = boxPorts(ports);
+  const tileReach = projectGround({ x: 0, y: HEX_RADIUS }).y;
+  const top = Math.min(Math.min(...down) - tileReach + reach.top, harbour.top);
+  const bottom = Math.max(Math.max(...down) + tileReach + reach.bottom, harbour.bottom);
   return {
     left,
     top,
     width: Math.max(...across) + HALF_HEX_WIDTH + reach.right - left,
-    height: Math.max(...down) + HEX_RADIUS + reach.bottom - top,
+    height: bottom - top,
   };
 }
 
@@ -133,12 +152,13 @@ export function layOutBoard(board: Board, isSeaDrawn: boolean): BoardLayout {
   const vertices = placeVertices(board);
   const tiles = board.tiles.map(layOutTile);
   const land = tiles.filter((tile) => tile.isLand);
+  const ports = board.ports.map((port) => anchorPort(port, board, vertices));
   return {
     tiles,
     vertices,
     edges: new Map(board.edges.map((edge) => [edge.id, layOutEdge(edge, vertices)])),
-    ports: board.ports.map((port) => anchorPort(port, board, vertices)),
-    bounds: frameTiles(isSeaDrawn ? tiles : land),
+    ports,
+    bounds: frameBoard(isSeaDrawn ? tiles : land, ports),
     landCentres: land.map((tile) => tile.centre),
   };
 }

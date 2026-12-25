@@ -5,6 +5,7 @@ import { readActionSpot } from './refused-spot.core';
 import { REFUSAL_SHOWN_MILLISECONDS, selectLiveRefusal } from './log-order.core';
 import type { RefusalNote } from './log-entries.core';
 import type { PlayOutcome } from './queries/game.queries';
+import { playTableSounds } from './table-sound.adapter';
 
 export interface PlaySender {
   readonly mutate: (
@@ -38,6 +39,7 @@ export function useRefusedSend(
             onDone?.();
             return;
           }
+          playTableSounds(['refused']);
           lastId.current += 1;
           const id = lastId.current;
           setRefusals((current) => [

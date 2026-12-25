@@ -1,14 +1,17 @@
+import type { PlayerColour } from '@domain/game-settings.types';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 import type { BarbarianState } from '@site/lib/cities-screen.core';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 
 interface BarbarianTrackProps {
   readonly barbarians: BarbarianState;
+  readonly colour: PlayerColour | null;
 }
 
 // @FollowsBlueprint organism-presentational
-export function BarbarianTrack({ barbarians }: BarbarianTrackProps) {
+export function BarbarianTrack({ barbarians, colour }: BarbarianTrackProps) {
   const { t } = useTranslation('cities');
   const steps = Array.from({ length: barbarians.length }, (_, step) => step);
   return (
@@ -43,7 +46,7 @@ export function BarbarianTrack({ barbarians }: BarbarianTrackProps) {
             />
           );
         })}
-        <GameIcon concept="refusal.city-required" size={18} className="text-no ml-0.5" />
+        <ConceptIcon concept="refusal.city-required" colour={colour} size={20} className="ml-0.5" />
       </span>
       <span className="flex items-center gap-0.5 text-sm">
         <GameIcon concept="marker.barbarians" size={16} className="text-no" />
@@ -51,7 +54,7 @@ export function BarbarianTrack({ barbarians }: BarbarianTrackProps) {
       </span>
       <span className="text-ink-soft">·</span>
       <span className="flex items-center gap-0.5 text-sm">
-        <GameIcon concept="marker.defender" size={16} className="text-yes" />
+        <ConceptIcon concept="marker.defender" colour={colour} size={20} />
         {barbarians.defense}
       </span>
     </div>

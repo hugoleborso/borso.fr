@@ -25,6 +25,7 @@ export interface ShownBoard {
   readonly shownTypes: ReadonlySet<ActionType> | null;
   readonly plans: readonly PlannedBuild[];
   readonly awaited: Action | null;
+  readonly areHints?: boolean;
 }
 
 export interface HeldSpots {
@@ -41,7 +42,7 @@ export interface ShownScene extends OpenedBoard {
 
 // @FollowsBlueprint hook-stateful-helper
 export function useBoardScene(
-  { view, seatColours, shownTypes, plans, awaited }: ShownBoard,
+  { view, seatColours, shownTypes, plans, awaited, areHints }: ShownBoard,
   { moment, held, choosing }: HeldSpots,
   viewport: Viewport | null,
 ): ShownScene {
@@ -50,6 +51,7 @@ export function useBoardScene(
     seatColours,
     plans,
     awaited,
+    areHints,
   });
   const { board, settings, legalActions } = shown.view;
   const movingFrom = useMemo(

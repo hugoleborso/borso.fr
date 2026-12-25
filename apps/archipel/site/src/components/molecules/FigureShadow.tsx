@@ -14,6 +14,7 @@ interface FigureShadowProps {
   readonly sprite: FigureSprite;
   readonly at: Point;
   readonly isPlanned: boolean;
+  readonly scale?: number;
 }
 
 // @FollowsBlueprint molecule-presentational
@@ -21,13 +22,14 @@ export const FigureShadow = memo(function FigureShadow({
   sprite,
   at,
   isPlanned,
+  scale,
 }: FigureShadowProps) {
   return (
     <g opacity={isPlanned ? MARK.plan.opacity : undefined}>
       <AtlasImage
         source={FIGURE_SHEETS.shadows}
         sheet={SHADOW_SHEET}
-        cut={cutFigureShadow(sprite, at)}
+        cut={cutFigureShadow(sprite, at, scale)}
       />
     </g>
   );

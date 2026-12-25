@@ -1,8 +1,8 @@
 import { selectLogFilterLabelKey, selectReactionLabelKey } from '@site/lib/game-labels.core';
-import type { SeatIndex } from '@domain/game-settings.types';
+import type { PlayerColour, SeatIndex } from '@domain/game-settings.types';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { LogLine, type LogSeat } from '@site/components/molecules/LogLine';
-import type { IconConcept } from '@site/components/atoms/game-icons.core';
+import type { ShownConcept } from '@site/components/atoms/game-icons.core';
 import type { HeardReaction } from '@site/lib/game-cache.core';
 import { type LogEntry, type LogFilter, type LogPart, filterLog } from '@site/lib/log-entries.core';
 import { clsx } from 'clsx';
@@ -13,12 +13,13 @@ export interface LogViewProps {
   readonly entries: readonly LogEntry[];
   readonly pinned: LogEntry | null;
   readonly reactions: readonly HeardReaction[];
+  readonly ownColour: PlayerColour | null;
   readonly seatOf: (seat: SeatIndex) => LogSeat | null;
   readonly sentenceOf: (entry: LogEntry) => string;
   readonly onDismiss: (() => void) | null;
 }
 
-const FILTERS: readonly { readonly filter: LogFilter; readonly concept: IconConcept }[] = [
+const FILTERS: readonly { readonly filter: LogFilter; readonly concept: ShownConcept }[] = [
   { filter: 'all', concept: 'marker.log' },
   { filter: 'dice', concept: 'action.roll' },
   { filter: 'trades', concept: 'action.trade-with-bank' },
@@ -40,6 +41,7 @@ export function LogView({
   entries,
   pinned,
   reactions,
+  ownColour,
   seatOf,
   sentenceOf,
   onDismiss,
@@ -65,6 +67,7 @@ export function LogView({
             key={entry.filter}
             concept={entry.concept}
             label={t(selectLogFilterLabelKey(entry.filter))}
+            figureColour={ownColour}
             tone={entry.filter === filter ? 'chosen' : 'plain'}
             isPressed={entry.filter === filter}
             size="square"

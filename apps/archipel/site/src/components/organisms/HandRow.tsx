@@ -10,11 +10,13 @@ import {
   selectRemainingCount,
 } from '@site/lib/game-hand.core';
 import { selectCardLabelKey, selectStackLabelKey } from '@site/lib/game-labels.core';
+import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 
 interface HandRowProps {
   readonly cards: readonly HandCardState[];
   readonly stack: CardStack;
+  readonly isLit: boolean;
   readonly onCardTap: (card: HandCard) => void;
   readonly onOpenStack: () => void;
 }
@@ -25,11 +27,15 @@ const STACK_ICONS = {
 } as const;
 
 // @FollowsBlueprint organism-presentational
-export function HandRow({ cards, stack, onCardTap, onOpenStack }: HandRowProps) {
+export function HandRow({ cards, stack, isLit, onCardTap, onOpenStack }: HandRowProps) {
   const { t } = useTranslation('game');
   const isEmpty = isStackEmpty(stack);
   return (
-    <div className="flex shrink-0 items-end gap-1 pt-2">
+    <div
+      className={clsx('flex shrink-0 items-end gap-1 pt-2', { 'turn-warmth': isLit })}
+      data-testid="hand"
+      data-lit={isLit}
+    >
       {cards.map((card) => {
         const remaining = selectRemainingCount(card.count, card.lifted);
         return (
@@ -53,8 +59,12 @@ export function HandRow({ cards, stack, onCardTap, onOpenStack }: HandRowProps) 
         className="pressable relative flex min-w-0 flex-1 flex-col"
         data-testid={`${stack.kind}-stack`}
       >
-        <CardFace colour={stack.kind} isDimmed={isEmpty} className="h-12 w-full">
-          <GameIcon concept={STACK_ICONS[stack.kind]} size={24} className="text-on-dark" />
+        <CardFace colour={stack.kind} isDimmed={isEmpty} className="h-12 w-full lg:h-16">
+          <GameIcon
+            concept={STACK_ICONS[stack.kind]}
+            size={24}
+            className="text-on-dark lg:size-8"
+          />
         </CardFace>
         <span className="absolute right-0 -bottom-1.5">
           <CountBadge value={stack.count} />

@@ -6,9 +6,9 @@ import { selectMapSize } from '@domain/board/map-recipe.core';
 import type { SeatIndex } from '@domain/game-settings.types';
 import { DEVELOPMENT_CARDS, type DevelopmentCardCounts } from '@domain/game-state.types';
 import { DEVELOPMENT_DECKS } from '@domain/rules/development-card.core';
-import { readCount } from '@domain/rules/hand.core';
+import { HAND_CARDS, addCards, changeCount, countCards, readCount } from '@domain/rules/hand.core';
 import type { SeatView } from '@domain/views/seat-view.types';
-import { readOwnHand, readPublicState } from './bot-view.core';
+import { listLegalOfType, readOwnHand, readPublicState } from './bot-view.core';
 
 export type ResourceMix = Readonly<Record<Resource, number>>;
 
@@ -59,9 +59,34 @@ export function shareOut<TKey extends string>(
   );
 }
 
+function readPledgedCards(view: SeatView, seat: SeatIndex): HandCardCounts {
+  const confirmable = new Set(
+    listLegalOfType(view, 'confirm-trade')
+      .filter((action) => action.partner === seat)
+      .map((action) => action.offer),
+  );
+  const pledges = view.trades
+    .filter((offer) => confirmable.has(offer.id))
+    .flatMap((offer) =>
+      offer.answers
+        .filter((entry) => entry.seat === seat)
+        .map(({ answer }) => (answer.kind === 'counter' ? answer.give : offer.receive)),
+    );
+  return HAND_CARDS.reduce<HandCardCounts>(
+    (held, card) =>
+      changeCount(held, card, Math.max(0, ...pledges.map((pledge) => readCount(pledge, card)))),
+    {},
+  );
+}
+
 export function estimateHand(view: SeatView, seat: SeatIndex): HandCardCounts {
   const mix = measureResourceMix(view, seat);
-  return shareOut(readPublicState(view, seat).handCount, RESOURCES, (resource) => mix[resource]);
+  const pledged = readPledgedCards(view, seat);
+  const unknown = readPublicState(view, seat).handCount - countCards(pledged);
+  return addCards(
+    shareOut(unknown, RESOURCES, (resource) => mix[resource]),
+    pledged,
+  );
 }
 
 export function measureChanceToHold(view: SeatView, seat: SeatIndex, resource: Resource): number {

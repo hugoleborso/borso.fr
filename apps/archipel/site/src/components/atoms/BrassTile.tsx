@@ -1,6 +1,7 @@
 import { BRASS_FACE_ID, BRASS_GLOW_ID, BRASS_SHEEN_ID } from '@site/components/atoms/BoardDefs';
 import { formatHex } from '@site/lib/board/board-drawing.utils';
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
+import { SEEN_DEPTH } from '@site/lib/board/board-tilt.utils';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 
 interface BrassTileProps {
@@ -35,10 +36,11 @@ export function BrassTile({ centre, isChosen }: BrassTileProps) {
         stroke={`url(#${BRASS_SHEEN_ID})`}
       />
       {isChosen ? (
-        <circle
+        <ellipse
           cx={centre.x}
           cy={centre.y}
-          r={HEX_RADIUS * brassTile.coin}
+          rx={HEX_RADIUS * brassTile.coin}
+          ry={HEX_RADIUS * brassTile.coin * SEEN_DEPTH}
           strokeWidth={HEX_RADIUS * brassTile.coinRim}
           fill={`url(#${BRASS_SHEEN_ID})`}
           className="stroke-brass-edge"

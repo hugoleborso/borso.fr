@@ -1,90 +1,98 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+  loadTableSounds,
   playTableSounds,
-  type SoundContext,
-  TONE_GAIN,
   unlockTableSound,
   unlockTableSoundOnGestures,
 } from './table-sound.adapter';
-import { scheduleTones } from './table-sound.core';
 
-interface Played {
-  readonly calls: string[];
-}
-
-const played: Played = { calls: [] };
-
-function record(call: string): void {
-  played.calls.push(call);
-}
+const EVERY_SOUND_COUNT = 13;
+const calls: string[] = [];
+const speaker = { state: 'suspended', opened: 0 };
+const decoders = { opened: 0 };
 
 async function resumeAudio(): Promise<void> {
-  record('resume');
+  speaker.state = 'running';
   await Promise.resolve();
 }
 
-class FakeAudioContext implements SoundContext {
+class FakeAudioContext {
   readonly currentTime = 1;
   readonly destination = 'speakers';
-  readonly resume = vi.fn(resumeAudio);
+  readonly resume = resumeAudio;
 
-  createOscillator() {
-    const oscillator = {
-      type: '',
-      frequency: { value: 0 },
-      connect: () => {
-        record(`oscillator ${oscillator.type} ${String(oscillator.frequency.value)} -> gain`);
-      },
-      start: (time: number) => {
-        record(`start ${time.toFixed(2)}`);
-      },
-      stop: (time: number) => {
-        record(`stop ${time.toFixed(2)}`);
-      },
-    };
-    return oscillator;
+  constructor() {
+    speaker.opened += 1;
   }
 
-  createGain() {
-    return {
-      gain: {
-        setValueAtTime: (value: number, time: number) => {
-          record(`gain ${String(value)} at ${time.toFixed(2)}`);
-        },
-        linearRampToValueAtTime: (value: number, time: number) => {
-          record(`ramp ${String(value)} at ${time.toFixed(2)}`);
-        },
-      },
-      connect: (destination: unknown) => {
-        record(`gain -> ${String(destination)}`);
-      },
+  get state() {
+    return speaker.state;
+  }
+
+  createBufferSource() {
+    const source = {
+      buffer: null,
+      connect: (target: string) => calls.push(`${String(source.buffer)} -> ${target}`),
+      start: (time: number) => calls.push(`${String(source.buffer)} at ${time.toFixed(2)}`),
     };
+    return source;
   }
 }
 
+class FakeOfflineAudioContext {
+  constructor() {
+    decoders.opened += 1;
+  }
+
+  readonly decodeAudioData = async (encoded: ArrayBuffer) =>
+    await Promise.resolve(new TextDecoder().decode(encoded));
+}
+
+function readSoundName(url: string): string {
+  return /(\w+)\.mp3/.exec(url)?.[1] ?? url;
+}
+
+function answerWithName(url: string): Response {
+  return new Response(readSoundName(url));
+}
+
+function stubFetch(answer: (url: string) => Response) {
+  const fetchStub = vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(
+    async (url) => await Promise.resolve(answer(url)),
+  );
+  vi.stubGlobal('fetch', fetchStub);
+  return fetchStub;
+}
+
+async function settle(): Promise<void> {
+  await new Promise((resolve) => {
+    setTimeout(resolve, 20);
+  });
+}
+
 afterEach(() => {
-  played.calls.length = 0;
+  calls.length = 0;
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 // @FollowsBlueprint test-node-adapter
 describe('table sounds, in order, because a page opens one audio context', () => {
-  it('plays nothing before a gesture has unlocked audio', () => {
-    expect(() => {
-      playTableSounds(['turn']);
-    }).not.toThrow();
-    expect(played.calls).toStrictEqual([]);
+  it('asks for no file on a browser without Web Audio, nor with the sound off', () => {
+    const fetchStub = stubFetch(answerWithName);
+    loadTableSounds(true);
+    vi.stubGlobal('OfflineAudioContext', FakeOfflineAudioContext);
+    loadTableSounds(false);
+    expect(fetchStub).not.toHaveBeenCalled();
   });
 
-  it('opens no audio on a browser without Web Audio', () => {
-    expect(() => {
-      unlockTableSound();
-      playTableSounds(['turn']);
-    }).not.toThrow();
-    expect(played.calls).toStrictEqual([]);
+  it('plays nothing before a gesture has unlocked audio, nor without Web Audio', () => {
+    unlockTableSound();
+    playTableSounds(['turn'], true);
+    expect(calls).toStrictEqual([]);
   });
 
-  it('unlocks audio on the first click, key or touch, then plays each tone once', () => {
+  it('unlocks one audio context on the first click, key or touch, and stays silent rather than late', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
     const listeners = new Map<string, () => void>();
     unlockTableSoundOnGestures({
@@ -94,35 +102,50 @@ describe('table sounds, in order, because a page opens one audio context', () =>
     });
     expect([...listeners.keys()]).toStrictEqual(['click', 'keydown', 'touchend']);
     listeners.get('touchend')?.();
-    expect(played.calls).toStrictEqual(['resume']);
-    played.calls.length = 0;
-    playTableSounds(['dice']);
-    const [first, second] = scheduleTones(['dice'], 1);
-    expect(played.calls).toStrictEqual([
-      `gain ${String(TONE_GAIN)} at 1.00`,
-      `ramp 0 at ${first?.endsAt.toFixed(2) ?? ''}`,
-      'oscillator triangle 196 -> gain',
-      'gain -> speakers',
-      'start 1.00',
-      `stop ${first?.endsAt.toFixed(2) ?? ''}`,
-      `gain ${String(TONE_GAIN)} at ${second?.startsAt.toFixed(2) ?? ''}`,
-      `ramp 0 at ${second?.endsAt.toFixed(2) ?? ''}`,
-      'oscillator triangle 247 -> gain',
-      'gain -> speakers',
-      `start ${second?.startsAt.toFixed(2) ?? ''}`,
-      `stop ${second?.endsAt.toFixed(2) ?? ''}`,
+    listeners.get('click')?.();
+    expect(speaker).toStrictEqual({ state: 'running', opened: 1 });
+    playTableSounds(['dice', 'cards'], true);
+    expect(calls).toStrictEqual([]);
+  });
+
+  it('downloads each recording once, and asks again only for one that failed', async () => {
+    vi.stubGlobal('OfflineAudioContext', FakeOfflineAudioContext);
+    const warn = vi.spyOn(console, 'warn').mockReturnValue();
+    const failing = stubFetch((url) =>
+      readSoundName(url) === 'win' ? new Response(null, { status: 503 }) : answerWithName(url),
+    );
+    loadTableSounds(true);
+    loadTableSounds(true);
+    await settle();
+    expect(failing).toHaveBeenCalledTimes(EVERY_SOUND_COUNT);
+    expect(new Set(failing.mock.calls.map(([url]) => url)).size).toBe(EVERY_SOUND_COUNT);
+    expect(decoders.opened).toBe(1);
+    expect(failing.mock.calls.every(([, init]) => init?.priority === 'low')).toBe(true);
+    expect(warn.mock.calls).toStrictEqual([
+      ['table sound not loaded', 'win', new Error('the sound answered 503')],
+    ]);
+    playTableSounds(['win'], true);
+    expect(calls).toStrictEqual([]);
+    const retried = stubFetch(answerWithName);
+    loadTableSounds(true);
+    await settle();
+    expect(retried.mock.calls.map(([url]) => readSoundName(url))).toStrictEqual(['win']);
+  });
+
+  it('plays the recording of each sound, the second after the first', () => {
+    playTableSounds(['dice', 'win'], true);
+    expect(calls).toStrictEqual([
+      'dice -> speakers',
+      'dice at 1.00',
+      'win -> speakers',
+      'win at 2.00',
     ]);
   });
 
-  it('keeps the one audio context it opened and resumes it on the next gesture', () => {
-    const open = vi.fn(() => new FakeAudioContext());
-    unlockTableSound(open);
-    expect(open).not.toHaveBeenCalled();
-    expect(played.calls).toStrictEqual(['resume']);
-  });
-
-  it('stays silent when the player turned the sound off', () => {
+  it('stays silent while the phone suspends its audio, or once the player turned the sound off', () => {
     playTableSounds(['win'], false);
-    expect(played.calls).toStrictEqual([]);
+    speaker.state = 'suspended';
+    playTableSounds(['win'], true);
+    expect(calls).toStrictEqual([]);
   });
 });

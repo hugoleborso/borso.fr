@@ -1,13 +1,17 @@
 import type { SeatView } from '@domain/views/seat-view.types';
 import type { PaintName } from '@site/styles/player-colours.utils';
 import { describe, expect, it } from 'vitest';
-import { HEX_RADIUS } from '@site/lib/board/board-geometry.core';
+import { averagePoints, HEX_RADIUS, listHexCorners } from '@site/lib/board/board-geometry.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
+import { measureClash } from '@site/lib/board/board-shape.utils';
+import { SEEN_DEPTH } from '@site/lib/board/board-tilt.utils';
+import { outlineFigure, readRoadSprite } from '@site/lib/board/figure-atlas.core';
 import { buildFixtureView } from './board-fixtures.core';
 import {
   type FiguresRequest,
   isLiftedFigure,
   listAfloat,
+  listFarToNear,
   listUpright,
   placeBlocker,
   placeFigures,
@@ -16,6 +20,14 @@ import {
 import { composeBoardScene } from './board-scene.core';
 
 const PAINTS: readonly PaintName[] = ['red', 'blue', 'orange', 'white', 'pink', 'black'];
+
+const CORNER_PIECES = [
+  'settlement',
+  'city',
+  'walled-city',
+  'active-defender',
+  'idle-defender',
+] as const;
 
 function paintSeat(seat: number): PaintName {
   return PAINTS[seat] ?? 'red';
@@ -155,17 +167,28 @@ describe('placeBlocker', () => {
     isLand: true,
   } as const;
 
-  it('stands behind the number token, on the side the merchant leaves free, inside its own tile', () => {
-    const { x, y } = placeBlocker(tile);
-    expect(Math.hypot(x - 1, y - 1)).toBeGreaterThan(MARK.token.radius * HEX_RADIUS);
-    expect(y).toBeLessThan(1);
-    expect(y).toBeGreaterThan(1 - HEX_RADIUS);
-    expect(x).toBeGreaterThan(1);
-    expect(x).toBeLessThan(1.5);
+  it('stands in the middle of its tile, on the number token when there is one', () => {
+    for (const numberToken of [8, null] as const) {
+      const { x, y } = placeBlocker({ ...tile, numberToken });
+      expect(x).toBe(tile.centre.x);
+      expect(Math.abs(y - tile.centre.y)).toBeLessThan(HEX_RADIUS * MARK.token.radius * 0.2);
+    }
   });
 
-  it('stands in the middle of a tile with no token', () => {
-    expect(placeBlocker({ ...tile, look: 'desert', numberToken: null })).toEqual(tile.centre);
+  it('covers no piece on a corner or an edge of its tile, and none covers it', () => {
+    const robber = outlineFigure('blocker', placeBlocker(tile));
+    const corners = listHexCorners(tile.centre, HEX_RADIUS);
+    const edges = corners.map((start, index) => {
+      const end = corners[(index + 1) % corners.length] ?? start;
+      const degrees = (Math.atan2(end.y - start.y, end.x - start.x) * 180) / Math.PI;
+      return { middle: averagePoints([start, end]), sprite: readRoadSprite(degrees) };
+    });
+    const pieces = [
+      ...CORNER_PIECES.flatMap((sprite) => corners.map((corner) => outlineFigure(sprite, corner))),
+      ...edges.map(({ sprite, middle }) => outlineFigure(sprite, middle)),
+    ];
+    expect(pieces).toHaveLength(36);
+    expect(pieces.map((outline) => measureClash(robber, outline))).toEqual(pieces.map(() => 0));
   });
 
   it('stands the pirate off the coast of a port, high in its hex or low when the coast lies below, and in the middle of any other', () => {
@@ -177,7 +200,9 @@ describe('placeBlocker', () => {
       const stand = placePirate(tile, layout.ports);
       const isCoastBelow = port.outward.y < -0.1;
       expect(stand.x).toBeCloseTo(tile.centre.x + HEX_RADIUS * across);
-      expect(stand.y).toBeCloseTo(tile.centre.y + HEX_RADIUS * (isCoastBelow ? below : -above));
+      expect(stand.y).toBeCloseTo(
+        tile.centre.y + HEX_RADIUS * SEEN_DEPTH * (isCoastBelow ? below : -above),
+      );
       return isCoastBelow;
     });
     expect(new Set(shifts)).toEqual(new Set([true, false]));
@@ -216,6 +241,20 @@ describe('placeBlocker', () => {
     });
     const docked = place({ ...view, sea: { ...view.sea, pirate: null } });
     expect(docked.blockers.map((figure) => figure.sprite)).toEqual(['blocker']);
+  });
+});
+
+describe('listFarToNear', () => {
+  it('stands the ship of each port among the pieces, the nearest to the eye last', () => {
+    const { layout, ...figures } = place(buildFixtureView('base', 'midgame'));
+    const ports = layout.ports.map((port) => ({ ...port, ship: port.sea, scale: 1 }));
+    const upright = listUpright(figures);
+    const drawn = listFarToNear(upright, ports);
+    expect(isFarToNear(drawn)).toBe(true);
+    const drawnPorts = drawn.flatMap((one) => (one.kind === 'port' ? [one.port] : []));
+    const drawnFigures = drawn.flatMap((one) => (one.kind === 'figure' ? [one.figure] : []));
+    expect(new Set(drawnPorts)).toEqual(new Set(ports));
+    expect(drawnFigures).toEqual(upright);
   });
 });
 
