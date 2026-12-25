@@ -2,6 +2,8 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createFakeRecordDatabase } from '../fake-record-database.test-utils';
+import { bandChangeApi } from '../api.client';
+import type { BandChangeRequests } from './change-runner.setup';
 import { type FetchStub, jsonResponse, stubFetch } from '../queries/queries.test-utils';
 import { createBandClient, openPhone } from './band.test-utils';
 import { FakeBandServer, MEMBER_ID } from './fake-band-server.test-utils';
@@ -24,6 +26,17 @@ const LOCK_HELD_BY_ANOTHER_TAB: TabLocks = {
     });
   },
 };
+
+const ASKED = {
+  askServer: {
+    written: 'songs',
+    send: async ({ input, options }) =>
+      await bandChangeApi.api.songs[':id'].$put(
+        { param: { id: 'asked' }, json: { ...Object(input) } },
+        options,
+      ),
+  },
+} satisfies BandChangeRequests;
 
 function listTries(network: FetchStub): readonly Request[] {
   return network.calls.filter(({ method }) => method !== 'GET');
@@ -232,6 +245,41 @@ describe('the changes of the band', () => {
     await phone.changes.sendAgain(refusal).answered;
     expect(server.sent.at(-1)?.key === refusal.key).toBe(isSameKey);
     expect(phone.listTitles()).toEqual(['Karma', 'Maniac']);
+    expect(phone.refusals.listOf(MEMBER_ID)).toEqual([]);
+  });
+
+  it('keeps a change that shows no row over a restart, and sends it once with what it asks', async () => {
+    await open({ requests: ASKED });
+    server.isCut = true;
+    const { kept } = phone.changes.change({
+      request: 'askServer',
+      show: null,
+      about: { collection: 'songs', key: 'song-1' },
+      input: { question: 'who' },
+    });
+    expect(await kept).toBe(true);
+    await reopen({ requests: ASKED });
+    server.isCut = false;
+    globalThis.dispatchEvent(new Event('online'));
+    await vi.waitFor(() => expect(phone.database.rows.size).toBe(0));
+    expect(server.sent.map(({ id, body }) => [id, body])).toEqual([['asked', { question: 'who' }]]);
+  });
+
+  it('names the row a refused change is about, and sends that change again', async () => {
+    await open({ requests: ASKED });
+    server.brokenSongs.set('asked', 409);
+    const about = { collection: 'songs', key: 'song-1' } as const;
+    const { answered } = phone.changes.change({ request: 'askServer', show: null, about });
+    await expect(answered).rejects.toMatchObject({ status: 409 });
+    const [refusal] = phone.refusals.listOf(MEMBER_ID);
+    if (refusal === undefined) throw new Error('nothing was refused');
+    expect(refusal).toMatchObject({
+      mutations: [],
+      metadata: { things: [{ ...about, name: 'Creep' }] },
+    });
+    server.brokenSongs.set('asked', 200);
+    await phone.changes.sendAgain(refusal).answered;
+    expect(server.sent).toHaveLength(2);
     expect(phone.refusals.listOf(MEMBER_ID)).toEqual([]);
   });
 

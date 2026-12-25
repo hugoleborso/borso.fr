@@ -115,7 +115,8 @@ function describeChangedRows(
   { input, things }: ChangeMetadata,
 ): KeptMutation[] {
   const earlier = readHandedOver(request, input);
-  return earlier === null ? describeMutations(mutations) : describeEarlierRow(earlier, things);
+  if (earlier !== null) return describeEarlierRow(earlier, things);
+  return describeMutations(mutations.filter(({ collection }) => collection.id !== HANDED_OVER));
 }
 
 async function sendOrWait(

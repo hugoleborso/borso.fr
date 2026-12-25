@@ -238,6 +238,10 @@ function moveRegistrations(reads: readonly EarlierRead[], concertId: string | nu
   return keepList('registrations', [source], { rows: [...rows], sessionId: concertId });
 }
 
+function isOfFriends(read: EarlierRead): boolean {
+  return isUnder(read, REGISTRATIONS_KEY, ONE_FIELD_LEFT);
+}
+
 // @FollowsBlueprint core-persisted-slice-parsed-not-trusted
 export function moveEarlierCopy(text: string | null, now: Date): PersistedClient | null {
   const copy = parseStoredRecord(text, z.custom<PersistedClient>(isEarlierCopy));
@@ -247,14 +251,12 @@ export function moveEarlierCopy(text: string | null, now: Date): PersistedClient
     .catch([])
     .parse(readField(findData(reads, ['sessions', 'list']), 'sessions'));
   const concertId = selectNextConcertId(sessions, now);
-  const isOfPastConcert = (read: EarlierRead): boolean =>
-    isUnder(read, REGISTRATIONS_KEY, ONE_FIELD_LEFT) && readOwnerId(read) !== concertId;
   return {
     ...copy,
     clientState: {
       ...copy.clientState,
       queries: [
-        ...reads.filter((read) => !isOfPastConcert(read)),
+        ...reads.filter((read) => !isOfFriends(read)),
         ...WHOLE_LISTS.flatMap((list) => moveWholeList(reads, list)),
         ...[...new Set(LISTS_BY_OWNER.map(({ name }) => name))].flatMap((name) =>
           moveListByOwner(reads, name),

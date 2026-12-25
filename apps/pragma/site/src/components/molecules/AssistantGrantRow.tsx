@@ -8,7 +8,6 @@ export interface AssistantGrantRowProps {
   readonly clientName: string;
   readonly sinceLabel: string;
   readonly lastUsedLabel: string;
-  readonly isRevoking: boolean;
   readonly onRevoke: () => void;
 }
 
@@ -28,7 +27,6 @@ export function AssistantGrantRow(props: AssistantGrantRowProps): JSX.Element {
         variant="quiet"
         icon="unlink"
         aria-label={t('account.assistants.revokeLabel', { clientName: props.clientName })}
-        disabled={props.isRevoking}
         onClick={props.onRevoke}
       >
         {t('account.assistants.revoke')}

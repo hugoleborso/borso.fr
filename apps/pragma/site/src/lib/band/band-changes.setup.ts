@@ -1,4 +1,3 @@
-import { BAND_COLLECTION_NAMES } from '@domain/read-group.core';
 import { startOfflineExecutor } from '@tanstack/offline-transactions';
 import {
   createCollection,
@@ -6,7 +5,6 @@ import {
   localOnlyCollectionOptions,
 } from '@tanstack/react-db';
 import type { DatabaseFactoryLike } from '../indexed-records.adapter';
-import { BAND_LISTS } from './band-lists.setup';
 import type { OpenedCollections } from './band-collections.setup';
 import { createChangeLeader, type TabLocks } from './change-leader.adapter';
 import {
@@ -15,6 +13,7 @@ import {
   ChangeWaitsError,
   createChangeRunner,
 } from './change-runner.setup';
+import { createThingFinder, type NamedRow } from './changed-things.setup';
 import { createListeners, whenHeard } from '../listeners.utils';
 import {
   type BandChange,
@@ -23,22 +22,13 @@ import {
   type Waiter,
 } from './change-waiter.utils';
 import { openChangeStorage, type StorageFailure } from './change-storage.adapter';
-import {
-  type EarlierChange,
-  HANDED_OVER,
-  listNamedKeys,
-  selectEarlierRequest,
-} from './earlier-change.core';
+import { type EarlierChange, HANDED_OVER, selectEarlierRequest } from './earlier-change.core';
 import { HANDED_OVER_REQUEST } from './earlier-request.setup';
 import { sendFromOtherTab } from './other-tab-send.setup';
 import {
-  type BandDescription,
   type ChangedThing,
   type ChangeMetadata,
-  describeMutations,
   describeNewChange,
-  type KeptMutation,
-  listThings,
   type RefusedChange,
 } from './refused-changes.core';
 
@@ -55,7 +45,8 @@ export interface BandChangesSettings extends ChangeRunnerSettings {
 
 export interface ChangeToMake {
   readonly request: string;
-  readonly show: () => void;
+  readonly show: (() => void) | null;
+  readonly about?: NamedRow;
   readonly input?: unknown;
   readonly noted?: Partial<Pick<ChangeMetadata, 'madeAt' | 'isOverdueReported' | 'things'>>;
 }
@@ -82,14 +73,15 @@ const NOTHING_CHANGED: BandChange = {
 export function startBandChanges(settings: BandChangesSettings): BandChanges {
   const { queryClient, memberId, opened, refusals } = settings;
   const requests = { ...settings.requests, [HANDED_OVER]: HANDED_OVER_REQUEST };
+  const { describeEarlierThings, listThingsBehind } = createThingFinder(opened);
   const run = createChangeRunner({ ...settings, requests });
-  const handedOver = createCollection(
+  const rowless = createCollection(
     localOnlyCollectionOptions({
       id: HANDED_OVER,
       getKey: ({ key }: { readonly key: string }) => key,
     }),
   );
-  const staying = handedOver.subscribeChanges(() => undefined);
+  const staying = rowless.subscribeChanges(() => undefined);
   const waiters = new Map<string, Waiter>();
   const heardKeys = new Set<string>();
   const leader = createChangeLeader(settings.locks);
@@ -101,7 +93,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
   let isStopped = false;
 
   const executor = startOfflineExecutor({
-    collections: { ...opened.collections, [HANDED_OVER]: handedOver },
+    collections: { ...opened.collections, [HANDED_OVER]: rowless },
     mutationFns: Object.fromEntries(
       Object.keys(requests).map((request) => [
         request,
@@ -161,25 +153,6 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
     }
   }
 
-  const band: BandDescription = {
-    findRow: (name, key) => opened.rowsByName.get(name)?.find(key),
-    describe: (name) => BAND_LISTS[name],
-  };
-
-  function describeThings(subject: KeptMutation): readonly ChangedThing[] {
-    const { collection, key, type } = subject;
-    const row = type === 'delete' ? subject.original : subject.modified;
-    return listThings({ collection, key, row }, band);
-  }
-
-  function describeEarlierThings(change: EarlierChange): readonly ChangedThing[] {
-    return listNamedKeys(change).reduce<readonly ChangedThing[]>((things, key) => {
-      const collection = BAND_COLLECTION_NAMES.find((name) => band.findRow(name, key));
-      if (collection === undefined) return things;
-      return listThings({ collection, key, row: band.findRow(collection, key) }, band, things);
-    }, []);
-  }
-
   function openTransaction(request: string, key: string, metadata: ChangeMetadata, waiter: Waiter) {
     if (executor.isOfflineEnabled) {
       return executor.createOfflineTransaction({
@@ -211,7 +184,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
     return transaction;
   }
 
-  function make({ request, show, input, noted }: ChangeToMake, key: string): BandChange {
+  function make({ request, show, about, input, noted }: ChangeToMake, key: string): BandChange {
     const metadata = { ...describeNewChange(memberId, Date.now(), input), ...noted };
     lastNumber += 1;
     const number = lastNumber;
@@ -223,17 +196,16 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
       () => keptNumbers.emit(number),
     );
     const transaction = openTransaction(request, key, metadata, waiter);
-    const shown = transaction.mutate(show);
+    const shown = transaction.mutate(show ?? (() => void rowless.insert({ key })));
     const isNothingChanged = shown.mutations.length === 0;
     if (isNothingChanged) {
       void transaction.commit();
       heardKeys.delete(key);
       return NOTHING_CHANGED;
     }
-    const isNew = request !== HANDED_OVER;
-    if (isNew) {
-      const [things = []] = describeMutations(shown.mutations).map(describeThings);
-      Object.assign(shown.metadata, { things });
+    const isDescribed = request !== HANDED_OVER && (show !== null || about !== undefined);
+    if (isDescribed) {
+      Object.assign(shown.metadata, { things: listThingsBehind(about, shown.mutations) });
     }
     waiters.set(transaction.id, waiter);
     shown.when('settled').catch(waiter.fail);
@@ -241,12 +213,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
     return { kept, answered };
   }
 
-  function showAgain({ request, key, mutations }: RefusedChange): void {
-    const isHandedOver = request === HANDED_OVER;
-    if (isHandedOver) {
-      handedOver.insert({ key });
-      return;
-    }
+  function showAgain({ mutations }: RefusedChange): void {
     for (const mutation of mutations) opened.rowsByName.get(mutation.collection)?.show(mutation);
   }
 
@@ -271,7 +238,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
       make(
         {
           request: HANDED_OVER,
-          show: () => void handedOver.insert({ key: change.key }),
+          show: null,
           input: selectEarlierRequest(change),
           noted: {
             madeAt: change.madeAt,
@@ -283,10 +250,11 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
       ),
     sendAgain: (refused) => {
       const isMaybeApplied = refused.status === SERVER_ERROR_STATUS;
+      const isRowless = refused.request === HANDED_OVER || refused.mutations.length === 0;
       const change = make(
         {
           request: refused.request,
-          show: () => showAgain(refused),
+          show: isRowless ? null : () => showAgain(refused),
           input: refused.metadata.input,
           noted: { things: refused.metadata.things },
         },
@@ -307,7 +275,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
       clearTimeout(wakeUp);
       executor.dispose();
       staying.unsubscribe();
-      void handedOver.cleanup({ dependents: true }).catch(() => undefined);
+      void rowless.cleanup({ dependents: true }).catch(() => undefined);
       for (const waiter of waiters.values()) waiter.fail(new BandStoppedError('the band stopped'));
       await leader.whenReleased();
     },

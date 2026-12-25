@@ -145,7 +145,7 @@ describe('moveEarlierCopy', () => {
       sessionId: 'concert-1',
     });
     expect(copy.find(['concert-registrations', 'registrations', 'concert-0'])).toBeUndefined();
-    expect(copy.find(['concert-registrations', 'registrations', 'concert-1'])).toBeDefined();
+    expect(copy.find(['concert-registrations', 'registrations', 'concert-1'])).toBeUndefined();
   });
 
   it('has no friends to move when nobody opened them, or when they cannot be read', () => {

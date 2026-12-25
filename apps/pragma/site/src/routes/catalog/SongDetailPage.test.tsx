@@ -139,7 +139,7 @@ function answerSongApi(
   if (pathname === '/api/mastery/defaults') return jsonResponse({ defaults: [] });
   if (pathname.startsWith('/api/mastery/')) return jsonResponse({ overrides: [], history: [] });
   if (pathname === '/api/takes') return jsonResponse({ takes: [TAKE] });
-  if (pathname === `/api/takes/${TAKE.id}/comments`) return jsonResponse({ comments: [] });
+  if (pathname === '/api/takes/comments') return jsonResponse({ comments: [] });
   if (pathname === '/api/sessions') return jsonResponse({ sessions: [TAKE_SESSION] });
   return new Response(null, { status: 404 });
 }

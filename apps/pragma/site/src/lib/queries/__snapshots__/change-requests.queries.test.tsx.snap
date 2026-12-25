@@ -67,5 +67,14 @@ exports[`a change of the band > keeps the names that are on the disk of the phon
   "addBandLink",
   "deleteBandLink",
   "saveOutreachTemplate",
+  "deleteTake",
+  "createTakeComment",
+  "deleteTakeComment",
+  "saveAnnouncement",
+  "saveConcertPoster",
+  "removeRegistration",
+  "drawWinners",
+  "setNotificationPreference",
+  "revokeAssistantGrant",
 ]
 `;

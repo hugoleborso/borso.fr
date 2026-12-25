@@ -9,7 +9,12 @@ export const OTHER_READS_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const SONG_PREVIEW_ROOT = songKeys.preview('').slice(0, -1);
 const REMEMBERED_REGISTRATION_ROOT = concertRegistrationKeys.remembered('').slice(0, -1);
-const ROOTS_KEPT_IN_MEMORY: readonly QueryKey[] = [SONG_PREVIEW_ROOT, REMEMBERED_REGISTRATION_ROOT];
+const FRIENDS_OF_ANOTHER_CONCERT_ROOT = concertRegistrationKeys.ofAnotherConcert('').slice(0, -1);
+const ROOTS_KEPT_IN_MEMORY: readonly QueryKey[] = [
+  SONG_PREVIEW_ROOT,
+  REMEMBERED_REGISTRATION_ROOT,
+  FRIENDS_OF_ANOTHER_CONCERT_ROOT,
+];
 
 // @FollowsBlueprint core-decision
 export function isQueryKeyPersisted(queryKey: QueryKey): boolean {

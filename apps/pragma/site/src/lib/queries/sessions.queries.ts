@@ -1,6 +1,8 @@
 /** @Feature sessions */
 
 import { orderSessionsForListing } from '@domain/session-schedule.core';
+import { DEFAULT_CONCERT_PRIZE_ICON } from '@domain/concert-prize.core';
+import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { eq, useLiveQuery } from '@tanstack/react-db';
 import { useMemo } from 'react';
 import type { api } from '../api.client';
@@ -17,6 +19,13 @@ type SessionCreateVariables = Identified<Parameters<typeof api.api.sessions.$pos
 type SessionUpdateVariables = { id: string } & Parameters<
   (typeof api.api.sessions)[':id']['$put']
 >[0]['json'];
+
+const EMPTY_ANNOUNCEMENT = {
+  message: null,
+  posterUrl: null,
+  prizeLabel: null,
+  prizeIcon: DEFAULT_CONCERT_PRIZE_ICON,
+} as const satisfies Partial<BandRow<'announcements'>>;
 
 // @FollowsBlueprint query-band-read
 export function useSessionsList() {
@@ -45,12 +54,14 @@ export function useSession(id: string) {
 
 // @FollowsBlueprint query-band-change
 export function useCreateSession() {
-  const { sessions } = readBand().collections;
+  const { sessions, announcements } = readBand().collections;
   return useBandChange((variables: SessionCreateVariables) =>
     changeBand(
       'createSession',
       () => {
         sessions.insert(buildOptimisticSession(variables.id, variables));
+        const isConcert = variables.kind === CONCERT_KIND;
+        if (isConcert) announcements.insert({ ...EMPTY_ANNOUNCEMENT, sessionId: variables.id });
       },
       selectAskedApart(variables),
     ),

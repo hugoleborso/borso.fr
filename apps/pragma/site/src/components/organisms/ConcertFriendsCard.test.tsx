@@ -1,17 +1,14 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
-import {
-  createIsolatedQueryClient,
-  type FetchStub,
-  jsonResponse,
-  stubFetch,
-} from '../../lib/queries/queries.test-utils';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { stubBand } from '../../lib/band/band-start.test-utils';
+import { createIsolatedQueryClient, type FetchStub } from '../../lib/queries/queries.test-utils';
 import { ConcertFriendsCard } from './ConcertFriendsCard';
 
 const SESSION_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
+const CONCERT = { id: SESSION_ID, kind: 'concert', date: new Date().toISOString() };
 const ARN = { id: 'bbbbbbbb-2222-4222-8222-222222222222', firstName: 'Arn', color: '#2d5fa0' };
 const GUI = { id: 'cccccccc-3333-4333-8333-333333333333', firstName: 'Gui', color: '#5ddf73' };
 
@@ -39,14 +36,12 @@ describe('ConcertFriendsCard', () => {
   let stub: FetchStub | null = null;
 
   beforeEach(() => {
-    stub = stubFetch((request) =>
-      Promise.resolve(
-        new URL(request.url).pathname ===
-          `/api/concert-registrations/concerts/${SESSION_ID}/registrations`
-          ? jsonResponse({ registrations: REGISTRATIONS })
-          : new Response(null, { status: 404 }),
-      ),
-    );
+    stub = stubBand({
+      '/api/sessions': { sessions: [CONCERT] },
+      [`/api/concert-registrations/concerts/${SESSION_ID}/registrations`]: {
+        registrations: REGISTRATIONS,
+      },
+    });
   });
 
   afterEach(() => {
@@ -56,7 +51,7 @@ describe('ConcertFriendsCard', () => {
 
   it("reads each member's registrations against the expected count, then those who chose nobody", async () => {
     render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider client={createIsolatedQueryClient()}>
         <ConcertFriendsCard
           session={{
             id: SESSION_ID,
@@ -65,7 +60,7 @@ describe('ConcertFriendsCard', () => {
           }}
           members={[ARN, GUI]}
         />
-      </QueryClientProvider>,
+      </BandProvider>,
     );
     expect(await screen.findByText('3% · 5/150')).toBeTruthy();
     expect(screen.getByText('5', { selector: 'b' }).parentElement?.textContent).toBe(
@@ -80,12 +75,12 @@ describe('ConcertFriendsCard', () => {
 
   it('lays the members out on two columns, so the card and the gear fit one screen', async () => {
     render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider client={createIsolatedQueryClient()}>
         <ConcertFriendsCard
           session={{ id: SESSION_ID, capacity: null, friendsCountPerMember: {} }}
           members={[ARN, GUI]}
         />
-      </QueryClientProvider>,
+      </BandProvider>,
     );
     const grid = (await screen.findByText('Gui')).closest('.grid-cols-2');
     expect(grid?.contains(screen.getByText('Arn'))).toBe(true);
@@ -94,12 +89,12 @@ describe('ConcertFriendsCard', () => {
 
   it('scrolls the members alone when the band outgrows the screen', async () => {
     render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider client={createIsolatedQueryClient()}>
         <ConcertFriendsCard
           session={{ id: SESSION_ID, capacity: 150, friendsCountPerMember: {} }}
           members={[ARN, GUI]}
         />
-      </QueryClientProvider>,
+      </BandProvider>,
     );
     const list = await screen.findByRole('list', { name: 'Friends per member' });
     expect(list.classList.contains('overflow-y-auto')).toBe(true);
@@ -109,12 +104,12 @@ describe('ConcertFriendsCard', () => {
 
   it('draws no expected outline for a member the band expects nobody for', async () => {
     const { container } = render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider client={createIsolatedQueryClient()}>
         <ConcertFriendsCard
           session={{ id: SESSION_ID, capacity: null, friendsCountPerMember: { [ARN.id]: 3 } }}
           members={[ARN, GUI]}
         />
-      </QueryClientProvider>,
+      </BandProvider>,
     );
     expect(await screen.findByText('Gui')).toBeTruthy();
     const tracks = container.querySelectorAll('div[aria-hidden="true"]');

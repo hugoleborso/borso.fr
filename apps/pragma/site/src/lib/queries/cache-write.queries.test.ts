@@ -1,6 +1,6 @@
 import { QueryObserver } from '@tanstack/react-query';
 import { describe, expect, it, vi } from 'vitest';
-import { writeEachKeepingStaleness, writeKeepingStaleness } from './cache-write.queries';
+import { writeKeepingStaleness } from './cache-write.queries';
 import { createIsolatedQueryClient, flushMicrotasks } from './queries.test-utils';
 
 const LIST_KEY = ['compositions', 'list'] as const;
@@ -98,28 +98,5 @@ describe('writeKeepingStaleness', () => {
     writeKeepingStaleness<ListShape>(queryClient, LIST_KEY, addTitle);
 
     expect(queryClient.getQueryState(LIST_KEY)).toBeUndefined();
-  });
-});
-
-// @FollowsBlueprint test-query-hook
-describe('writeEachKeepingStaleness', () => {
-  it('writes every entry under the prefix and keeps only the stale one stale', async () => {
-    const queryClient = seed();
-    await queryClient.invalidateQueries({ queryKey: LIST_KEY, exact: true });
-
-    writeEachKeepingStaleness<ListShape>(queryClient, ['compositions'], addTitle);
-
-    expect(queryClient.getQueryData(LIST_KEY)).toEqual({ titles: ['Composition 7', 'Repro Y'] });
-    expect(queryClient.getQueryData(OTHER_KEY)).toEqual({ titles: ['Repro Y'] });
-    expect(queryClient.getQueryState(LIST_KEY)?.isInvalidated).toBe(true);
-    expect(queryClient.getQueryState(OTHER_KEY)?.isInvalidated).toBe(false);
-  });
-
-  it('leaves an entry outside the prefix untouched', () => {
-    const queryClient = seed();
-
-    writeEachKeepingStaleness<ListShape>(queryClient, ['setlists'], addTitle);
-
-    expect(queryClient.getQueryData(LIST_KEY)).toEqual({ titles: ['Composition 7'] });
   });
 });

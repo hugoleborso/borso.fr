@@ -4,7 +4,7 @@ import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { useConcertRegistrations } from '../../lib/queries/concert-registrations.queries';
+import { useConcertRegistrations } from '../../lib/queries/concert-friends.queries';
 import {
   computeSharePercent,
   isCapacityKnown,

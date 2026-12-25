@@ -1,23 +1,24 @@
 // @vitest-environment jsdom
-import { startBand, stopBand } from '../band/band.setup';
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
+import { BandProvider } from '../band/band-provider.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../band/fake-band-server.test-utils';
+import { stubBand, whenBandIsRead } from '../band/band-start.test-utils';
 import type { QueuedTake } from '../take-queue.core';
 import {
   createIsolatedQueryClient,
-  createMutateSlot,
-  deferred,
   flushMicrotasks,
   jsonResponse,
-  mountWithClient,
   stubFetch,
 } from './queries.test-utils';
 import {
   createTakeRecord,
   type ListedTake,
   signTakeUpload,
-  takeKeys,
-  useCreateTakeComment,
-  useDeleteTake,
+  useTakeComments,
+  useTakesOfSession,
+  useTakesOfSong,
   writeCreatedTake,
 } from './takes.queries';
 
@@ -41,9 +42,6 @@ function listedTake(id: string, recordedAt: string, commentCount = 0): ListedTak
   };
 }
 
-const NEWER = listedTake('b', '2026-10-18T18:00:00.000Z', 2);
-const OLDER = listedTake('a', '2026-10-02T18:00:00.000Z');
-
 const QUEUED: QueuedTake = {
   id: TAKE_ID,
   songId: SONG_ID,
@@ -60,19 +58,6 @@ const QUEUED: QueuedTake = {
   isFromPracticeMode: false,
 };
 
-type DeleteTake = ReturnType<typeof useDeleteTake>['mutateAsync'];
-type CreateComment = ReturnType<typeof useCreateTakeComment>['mutateAsync'];
-
-function ProbeDelete({ sink }: { readonly sink: (mutate: DeleteTake) => void }): null {
-  sink(useDeleteTake().mutateAsync);
-  return null;
-}
-
-function ProbeComment({ sink }: { readonly sink: (mutate: CreateComment) => void }): null {
-  sink(useCreateTakeComment().mutateAsync);
-  return null;
-}
-
 const activeStubs: ReturnType<typeof stubFetch>[] = [];
 
 function stubTransport(handler: (request: Request) => Promise<Response>) {
@@ -82,133 +67,108 @@ function stubTransport(handler: (request: Request) => Promise<Response>) {
 }
 
 afterEach(() => {
+  cleanup();
   for (const transportStub of activeStubs.splice(0).reverse()) transportStub.restore();
 });
 
+const NEWER = listedTake('b', '2026-10-18T18:00:00.000Z', 9);
+const OLDER = listedTake('a', '2026-10-02T18:00:00.000Z');
+const AT_THE_PRACTICE = {
+  ...listedTake('c', '2026-10-14T18:00:00.000Z'),
+  songId: 'another-song',
+  sessionId: SESSION_ID,
+};
+
+function comment(id: string, takeId: string, createdAt: string) {
+  return {
+    id,
+    takeId,
+    memberId: 'member-1',
+    authorName: 'Hugo',
+    body: id,
+    atSeconds: 1,
+    createdAt,
+  };
+}
+
+const LISTS = {
+  '/api/takes': { takes: [OLDER, NEWER, AT_THE_PRACTICE] },
+  '/api/takes/comments': {
+    comments: [
+      comment('second', 'b', '2026-10-19T18:00:00.000Z'),
+      comment('first', 'b', '2026-10-18T19:00:00.000Z'),
+      comment('elsewhere', 'a', '2026-10-18T19:00:00.000Z'),
+    ],
+  },
+};
+
+async function open<Opened>(useOpened: () => Opened, stub = stubBand(LISTS)) {
+  activeStubs.push(stub);
+  const client = createIsolatedQueryClient();
+  const { result } = renderHook(useOpened, {
+    wrapper: ({ children }: { readonly children: ReactNode }): JSX.Element => (
+      <BandProvider client={client}>{children}</BandProvider>
+    ),
+  });
+  await whenBandIsRead(client);
+  return result;
+}
+
+async function refuseTakes(request: Request): Promise<Response> {
+  const { pathname } = new URL(request.url);
+  if (pathname === '/api/takes') return jsonResponse({ error: 'refused' }, 404);
+  return jsonResponse(EMPTY_BAND_ANSWERS[pathname] ?? {});
+}
+
+function listIds(rows: readonly { readonly id: string }[] | undefined): readonly string[] {
+  return (rows ?? []).map(({ id }) => id);
+}
+
 // @FollowsBlueprint test-query-hook
-describe('useDeleteTake', () => {
-  it('drops the take from its song at once and puts it back when the server refuses', async () => {
-    const queryClient = createIsolatedQueryClient();
-    queryClient.setQueryData(takeKeys.ofSong(SONG_ID), { takes: [NEWER, OLDER] });
-    const pending = deferred<Response>();
-    stubTransport(() => pending.promise);
-    const slot = createMutateSlot<DeleteTake>();
-    const tree = mountWithClient(queryClient, <ProbeDelete sink={slot.sink} />);
-
-    slot
-      .read()({ takeId: 'b', songId: SONG_ID })
-      .catch(() => undefined);
-    await flushMicrotasks();
-    expect(queryClient.getQueryData(takeKeys.ofSong(SONG_ID))).toEqual({ takes: [OLDER] });
-
-    pending.resolve(jsonResponse({ error: 'boom' }, 500));
-    await flushMicrotasks();
-    expect(queryClient.getQueryData(takeKeys.ofSong(SONG_ID))).toEqual({ takes: [NEWER, OLDER] });
-    tree.unmount();
+describe('the takes on the phone', () => {
+  it('lists those of one song from the newest, each with the comments the phone holds', async () => {
+    const takes = await open(() => useTakesOfSong(SONG_ID));
+    expect(takes.current.data?.takes.map(({ id, commentCount }) => [id, commentCount])).toEqual([
+      ['b', 2],
+      ['a', 1],
+    ]);
   });
 
-  it('keeps the take gone once the server confirms, without reading the list again', async () => {
-    const queryClient = createIsolatedQueryClient();
-    queryClient.setQueryData(takeKeys.ofSong(SONG_ID), { takes: [NEWER, OLDER] });
-    queryClient.setQueryData(takeKeys.ofSession(SESSION_ID), { takes: [NEWER, OLDER] });
-    queryClient.setQueryData(takeKeys.ofSession(TAKE_ID), undefined);
-    const stub = stubTransport(() => Promise.resolve(jsonResponse({ id: 'b', deleted: true })));
-    const slot = createMutateSlot<DeleteTake>();
-    const tree = mountWithClient(queryClient, <ProbeDelete sink={slot.sink} />);
-
-    await slot.read()({ takeId: 'b', songId: SONG_ID });
-    await flushMicrotasks();
-
-    expect(queryClient.getQueryData(takeKeys.ofSong(SONG_ID))).toEqual({ takes: [OLDER] });
-    expect(queryClient.getQueryData(takeKeys.ofSession(SESSION_ID))).toEqual({ takes: [OLDER] });
-    expect(stub.calls.map((request) => request.method)).toEqual(['DELETE']);
-    tree.unmount();
-  });
-});
-
-describe('useCreateTakeComment', () => {
-  it('adds the comment the server answered and counts it on the take', async () => {
-    const queryClient = createIsolatedQueryClient();
-    queryClient.setQueryData(takeKeys.ofSong(SONG_ID), { takes: [NEWER] });
-    queryClient.setQueryData(takeKeys.commentsOf('b'), { comments: [] });
-    const comment = {
-      id: 'comment-1',
-      takeId: 'b',
-      memberId: 'member-1',
-      authorName: 'Hugo',
-      body: 'the bass comes in late',
-      atSeconds: 102,
-      createdAt: '2026-10-23T18:00:00.000Z',
-    };
-    const stub = stubTransport((request) =>
-      Promise.resolve(
-        request.method === 'POST'
-          ? jsonResponse({ comment }, 201)
-          : jsonResponse({ error: 'unread' }, 404),
-      ),
+  it('keeps the count of the server while the comments are not read', async () => {
+    const takes = await open(
+      () => useTakesOfSong(SONG_ID),
+      stubBand({ ...LISTS, '/api/takes/comments': {} }),
     );
-    await startBand(queryClient, 'member-1');
-    const slot = createMutateSlot<CreateComment>();
-    const tree = mountWithClient(queryClient, <ProbeComment sink={slot.sink} />);
-
-    await slot.read()({
-      id: 'comment-1',
-      takeId: 'b',
-      songId: SONG_ID,
-      body: comment.body,
-      atSeconds: 102,
-    });
-    await flushMicrotasks();
-
-    expect(queryClient.getQueryData(takeKeys.commentsOf('b'))).toEqual({ comments: [comment] });
-    expect(queryClient.getQueryData(takeKeys.ofSong(SONG_ID))).toEqual({
-      takes: [{ ...NEWER, commentCount: 3 }],
-    });
-    expect(await stub.calls.find(({ method }) => method === 'POST')?.json()).toEqual({
-      id: 'comment-1',
-      body: comment.body,
-      atSeconds: 102,
-    });
-    tree.unmount();
-    stopBand();
-  });
-});
-
-describe('writeCreatedTake', () => {
-  it('places the created take where it was recorded in its song list', () => {
-    const queryClient = createIsolatedQueryClient();
-    queryClient.setQueryData(takeKeys.ofSong(SONG_ID), { takes: [NEWER, OLDER] });
-    const middle = listedTake('c', '2026-10-14T18:00:00.000Z');
-
-    writeCreatedTake(queryClient, middle);
-
-    expect(queryClient.getQueryData(takeKeys.ofSong(SONG_ID))).toEqual({
-      takes: [NEWER, middle, OLDER],
-    });
+    expect(takes.current.data?.takes[0]?.commentCount).toBe(9);
   });
 
-  it('also places a take recorded at a session in that session list', () => {
-    const queryClient = createIsolatedQueryClient();
-    queryClient.setQueryData(takeKeys.ofSession(SESSION_ID), { takes: [OLDER] });
-    const atThePractice = { ...listedTake('c', '2026-10-14T18:00:00.000Z'), sessionId: SESSION_ID };
+  it('lists those of one session alone', async () => {
+    const takes = await open(() => useTakesOfSession(SESSION_ID));
+    expect(listIds(takes.current.data?.takes)).toEqual(['c']);
+  });
 
-    writeCreatedTake(queryClient, atThePractice);
+  it('lists the comments of one take from the first said', async () => {
+    const comments = await open(() => useTakeComments('b'));
+    expect(listIds(comments.current.data?.comments)).toEqual(['first', 'second']);
+  });
 
-    expect(queryClient.getQueryData(takeKeys.ofSession(SESSION_ID))).toEqual({
-      takes: [atThePractice, OLDER],
+  it('places a take the server just created where it was recorded', async () => {
+    const takes = await open(() => useTakesOfSong(SONG_ID));
+    act(() => writeCreatedTake(listedTake('new', '2026-10-14T18:00:00.000Z')));
+    await waitFor(() => expect(listIds(takes.current.data?.takes)).toEqual(['b', 'new', 'a']));
+  });
+
+  it('does not take the list for read when a take is created before it was', async () => {
+    const takes = await open(() => useTakesOfSong(SONG_ID), stubFetch(refuseTakes));
+    await act(async () => {
+      writeCreatedTake(NEWER);
+      await flushMicrotasks();
     });
+    expect(takes.current.data).toBeUndefined();
   });
 
-  it('leaves a session list nobody has read yet unread', () => {
-    const queryClient = createIsolatedQueryClient();
-    writeCreatedTake(queryClient, { ...NEWER, sessionId: SESSION_ID });
-    expect(queryClient.getQueryData(takeKeys.ofSession(SESSION_ID))).toBeUndefined();
-  });
-
-  it('leaves a song list nobody has read yet unread', () => {
-    const queryClient = createIsolatedQueryClient();
-    writeCreatedTake(queryClient, NEWER);
-    expect(queryClient.getQueryData(takeKeys.ofSong(SONG_ID))).toBeUndefined();
+  it('creates a take while nobody is signed in, without failing', () => {
+    expect(() => writeCreatedTake(NEWER)).not.toThrow();
   });
 });
 

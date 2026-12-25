@@ -6,10 +6,11 @@ import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import {
   type ConcertRegistrationEntry,
+  useAreRegistrationsWritten,
   useConcertRegistrations,
+  useDrawWinners,
   useRemoveConcertRegistration,
-} from '../../lib/queries/concert-registrations.queries';
-import { useAreRegistrationsWritten, useDrawWinners } from '../../lib/queries/concert-draw.queries';
+} from '../../lib/queries/concert-friends.queries';
 import { isAlreadyDrawn, selectDrawErrorKey } from '../../lib/queries/draw-refusal.core';
 import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
@@ -108,11 +109,11 @@ export function ConcertRegistrationsCard({
 }: ConcertRegistrationsCardProps): JSX.Element {
   const { t } = useTranslation();
   const registrations = useConcertRegistrations(sessionId);
-  const remove = useRemoveConcertRegistration();
+  const remove = useRemoveConcertRegistration(sessionId);
   const [registrationToRemove, setRegistrationToRemove] = useState<ConcertRegistrationEntry | null>(
     null,
   );
-  const draw = useDrawWinners();
+  const draw = useDrawWinners(sessionId);
   const [isRedrawAsked, setIsRedrawAsked] = useState(false);
   const [isWinnersFilterOn, setIsWinnersFilterOn] = useState(false);
   const [query, setQuery] = useState('');
@@ -145,7 +146,7 @@ export function ConcertRegistrationsCard({
     setIsRedrawAsked(false);
     remove.reset();
     draw.mutate(
-      { sessionId, replacesWinners: isRedraw },
+      { replacesWinners: isRedraw },
       { onSuccess: showWinnersAlone, onError: showWinnersAlreadyDrawn },
     );
   };

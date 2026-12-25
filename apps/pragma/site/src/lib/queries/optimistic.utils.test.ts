@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
+import { replaceEntityById } from './optimistic.utils';
 
 // @FollowsBlueprint test-pure-unit
 describe('replaceEntityById', () => {
@@ -29,32 +29,5 @@ describe('replaceEntityById', () => {
 
   it('leaves an empty list empty', () => {
     expect(replaceEntityById([], 'first', (entity) => entity)).toStrictEqual([]);
-  });
-});
-
-describe('settleTemporaryEntity', () => {
-  const temporary = { id: 'temporary-1', name: 'Le Klub' };
-  const persisted = { id: 'server-1', name: 'Le Klub' };
-
-  it('swaps the temporary row for the row the server returned', () => {
-    expect(settleTemporaryEntity([temporary], 'temporary-1', persisted)).toStrictEqual([persisted]);
-  });
-
-  it('keeps the rows that were already settled', () => {
-    const settled = settleTemporaryEntity(
-      [{ id: 'server-0', name: 'La Cave' }, temporary],
-      'temporary-1',
-      persisted,
-    );
-
-    expect(settled).toStrictEqual([{ id: 'server-0', name: 'La Cave' }, persisted]);
-  });
-
-  it('changes nothing when the temporary row is already gone', () => {
-    expect(settleTemporaryEntity([persisted], 'temporary-1', persisted)).toStrictEqual([persisted]);
-  });
-
-  it('leaves an empty list empty', () => {
-    expect(settleTemporaryEntity([], 'temporary-1', persisted)).toStrictEqual([]);
   });
 });

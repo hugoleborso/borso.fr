@@ -240,7 +240,19 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
     clips: [{ id: idOf(9, 2), laneId: LANE, inspirationId: INSPIRATION, offsetSeconds: 0 }],
   },
   '/api/takes': { takes: TAKES },
-  [`/api/takes/${TAKE}/comments`]: { comments: [] },
+  '/api/takes/comments': {
+    comments: [
+      {
+        id: idOf(1, 9),
+        takeId: TAKE,
+        memberId: BOB,
+        authorName: 'Bo',
+        body: 'The bass is late',
+        atSeconds: 4,
+        createdAt: isoIn(-1),
+      },
+    ],
+  },
   '/api/tasks': {
     tasks: [
       {
@@ -358,6 +370,7 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
   },
   '/api/concert-registrations/upcoming': { concerts: [CONCERT_ANNOUNCED] },
   '/api/concert-registrations/members': { members: MEMBERS },
+  '/api/concert-registrations/announcements': { announcements: [CONCERT_ANNOUNCED] },
   '/api/concert-registrations/fan-wishes': { songIds: [DREAMS] },
   '/api/band-links': {
     bandLinks: [
@@ -379,10 +392,6 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
   ...Object.fromEntries(
     SESSIONS.flatMap((session) => [
       [
-        `/api/concert-registrations/concerts/${session.id}/announcement`,
-        { ...CONCERT_ANNOUNCED, sessionId: session.id },
-      ],
-      [
         `/api/concert-registrations/concerts/${session.id}/registrations`,
         {
           registrations: [
@@ -392,7 +401,8 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
               email: 'grace@example.com',
               comingFor: { memberId: BOB, firstName: 'Bo' },
               wishedSong: null,
-              createdAt: isoIn(-1),
+              registeredAt: isoIn(-1),
+              drawnAt: null,
             },
           ],
         },

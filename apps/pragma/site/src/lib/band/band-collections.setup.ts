@@ -100,6 +100,7 @@ export interface BandRows {
   readonly find: (key: string) => object | undefined;
   readonly show: (mutation: KeptMutation) => void;
   readonly confirm: (mutation: KeptMutation, answer: unknown) => Promise<void>;
+  readonly keepAnswered: (rows: readonly object[]) => Promise<void>;
 }
 
 interface Opening {
@@ -168,6 +169,13 @@ function describeRows<Row extends object>(
     confirm: async (mutation, answer) => {
       confirmedChanges.add();
       await write(mutation, answer);
+      forgetEtag(queryClient, queryKey);
+    },
+    keepAnswered: async (rows) => {
+      confirmedChanges.add();
+      const isRead = readKept() !== undefined;
+      if (!isRead) return;
+      await collection.utils.writeUpsert(rows.filter((row) => isRowOf<Row>(row)));
       forgetEtag(queryClient, queryKey);
     },
   };

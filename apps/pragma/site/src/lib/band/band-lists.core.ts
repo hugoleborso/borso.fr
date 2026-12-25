@@ -69,7 +69,8 @@ export function isListRead(
   owners?: string | readonly string[],
 ): boolean {
   if (list === undefined) return false;
-  const { onlyOf } = list;
+  const { onlyOf, sessionId } = list;
+  if (sessionId !== undefined) return owners === sessionId;
   if (onlyOf === undefined) return true;
   return owners !== undefined && [owners].flat().every((ownerId) => onlyOf.includes(ownerId));
 }

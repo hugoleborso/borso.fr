@@ -24,6 +24,7 @@ describe('isQueryKeyPersisted', () => {
 
   it('keeps the check of a remembered registration off the phone, so each visit asks again', () => {
     expect(isQueryKeyPersisted(concertRegistrationKeys.remembered('registration-1'))).toBe(false);
+    expect(isQueryKeyPersisted(concertRegistrationKeys.ofAnotherConcert('concert-0'))).toBe(false);
     expect(isQueryKeyPersisted(concertRegistrationKeys.upcoming())).toBe(true);
   });
 

@@ -33,7 +33,7 @@ function answerAccountApi(request: Request): Response {
 
 async function renderAccountPage(path = '/account'): Promise<void> {
   render(
-    <BandProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <MemoryRouter initialEntries={[path]}>
         <AccountPage />
       </MemoryRouter>
@@ -114,8 +114,10 @@ describe('the account page', () => {
     expect(await screen.findByText('Claude Code')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Revoke Claude Code' }));
     await waitFor(() => expect(screen.queryByText('Claude Code')).toBeNull());
-    const revocation = stub?.calls.find((call) => call.method === 'DELETE');
-    expect(revocation?.url).toContain(`/api/assistant-grants/${GRANT.id}`);
+    await waitFor(() => {
+      const revocation = stub?.calls.find((call) => call.method === 'DELETE');
+      expect(revocation?.url).toContain(`/api/assistant-grants/${GRANT.id}`);
+    });
   });
 
   it('opens Sign-in on the passkeys, under Quick sign-in', async () => {

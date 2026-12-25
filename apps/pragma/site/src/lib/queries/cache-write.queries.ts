@@ -21,13 +21,3 @@ export function writeKeepingStaleness<Data>(
   if (wasStale) query.invalidate();
   if (failure !== null) query?.setState(failure);
 }
-
-export function writeEachKeepingStaleness<Data>(
-  queryClient: QueryClient,
-  queryKeyPrefix: QueryKey,
-  update: Updater<Data | undefined, Data | undefined>,
-): void {
-  for (const query of queryClient.getQueryCache().findAll({ queryKey: queryKeyPrefix })) {
-    writeKeepingStaleness<Data>(queryClient, query.queryKey, update);
-  }
-}

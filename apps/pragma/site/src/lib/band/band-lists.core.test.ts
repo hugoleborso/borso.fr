@@ -42,6 +42,13 @@ describe('isListRead', () => {
     expect(isListRead(entriesOfOneSetlist, 'set-2')).toBe(false);
     expect(isListRead(entriesOfOneSetlist)).toBe(false);
   });
+
+  it('is true for the friends of the next concert only when they are asked for that concert', () => {
+    const friends = { etag: null, rows: [], sessionId: 'concert-1' };
+    expect(isListRead(friends, 'concert-1')).toBe(true);
+    expect(isListRead(friends, 'concert-0')).toBe(false);
+    expect(isListRead({ ...friends, sessionId: null }, 'concert-1')).toBe(false);
+  });
 });
 
 // @FollowsBlueprint test-pure-unit

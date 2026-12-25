@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { FailureNotice } from './FailureNotice';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +10,8 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 import { NotificationSettings } from './NotificationSettings';
 
 const SAVED_SUBSCRIPTION = {
@@ -62,10 +63,10 @@ async function readAlertText(): Promise<string> {
 
 function renderSettings(): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
       <NotificationSettings />
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -78,6 +79,12 @@ async function answerPreferenceWrite(request: Request): Promise<Response> {
       toggle.category === written.category ? written : toggle,
     ),
   });
+}
+
+function answerRead(request: Request): Response {
+  const { pathname } = new URL(request.url);
+  const isPreferences = pathname === '/api/notifications/preferences';
+  return jsonResponse(isPreferences ? PREFERENCES : (EMPTY_BAND_ANSWERS[pathname] ?? {}));
 }
 
 function answerApi(keyStatus = 200): ReturnType<typeof stubFetch> {
@@ -93,7 +100,7 @@ function answerApi(keyStatus = 200): ReturnType<typeof stubFetch> {
       return Promise.resolve(jsonResponse({ ok: true }, 201));
     }
     if (request.method === 'PUT') return answerPreferenceWrite(request);
-    return Promise.resolve(jsonResponse(PREFERENCES));
+    return Promise.resolve(answerRead(request));
   });
 }
 
@@ -218,13 +225,13 @@ describe('NotificationSettings', () => {
   it('says a toggle could not be saved when the server refuses it, and puts it back', async () => {
     api = stubFetch((request) =>
       Promise.resolve(
-        request.method === 'PUT' ? jsonResponse({ error: 'boom' }, 500) : jsonResponse(PREFERENCES),
+        request.method === 'PUT' ? jsonResponse({ error: 'boom' }, 400) : answerRead(request),
       ),
     );
     renderSettings();
     const takes = await screen.findByRole('checkbox', { name: 'New takes' });
     await userEvent.click(takes);
-    expect(await readAlertText()).toBe('The change could not be saved. Try again.');
+    expect(await readAlertText()).toContain('The server refused a change.');
     expect(isChecked(takes)).toBe(true);
   });
 
@@ -233,7 +240,7 @@ describe('NotificationSettings', () => {
     api = stubFetch((request) => {
       if (request.method === 'POST') return Promise.reject(new TypeError('Failed to fetch'));
       return Promise.resolve(
-        jsonResponse(request.url.includes('vapid') ? { key: 'public-key' } : PREFERENCES),
+        request.url.includes('vapid') ? jsonResponse({ key: 'public-key' }) : answerRead(request),
       );
     });
     renderSettings();

@@ -2,13 +2,14 @@
 import type { BandCollectionName } from '@domain/read-group.core';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listKeptRoutes } from '../../../../test/kept-routes-utils';
 import { BandProvider } from '../band/band-provider.test-utils';
 import { whenBandStarted } from '../band/band-start.test-utils';
 import { readBand } from '../band/band.setup';
 import { EMPTY_BAND_ANSWERS } from '../band/fake-band-server.test-utils';
 import { BAND_CHANGE_REQUESTS, type BandChangeName } from './change-requests.queries';
+import { useRevokeAssistantGrant } from './assistant-grants.queries';
 import { useAddBandLink, useDeleteBandLink } from './band-links.queries';
 import { useCreateBar, useDeleteBar, useUpdateBar } from './bars.queries';
 import {
@@ -17,6 +18,8 @@ import {
   useDeleteComposition,
   useRenameComposition,
 } from './compositions.queries';
+import { useRemoveConcertPoster, useSaveConcertAnnouncement } from './concert-announcement.queries';
+import { useDrawWinners, useRemoveConcertRegistration } from './concert-friends.queries';
 import {
   useCreateImprovement,
   useDeleteImprovement,
@@ -28,6 +31,7 @@ import {
   useDeleteInspiration,
   useUpdateInspiration,
 } from './inspirations.queries';
+import { useSetNotificationPreference } from './notifications.queries';
 import { useSaveOutreachTemplate } from './outreach.queries';
 import {
   useAddSketchLane,
@@ -85,6 +89,7 @@ import {
   useRenameSetlist,
   useUnlinkSetlistFromSession,
 } from './setlists.queries';
+import { useCreateTakeComment, useDeleteTake, useDeleteTakeComment } from './takes.queries';
 import { useCreateTask, useDeleteTask, useUpdateTask } from './tasks.queries';
 import { useSaveTransitionComment } from './transitions.queries';
 import { useCloseVote, useScoreSong, useSetVoteStatus } from './voting.queries';
@@ -212,6 +217,45 @@ const BAND_LINK = {
   createdAt: '2026-10-01',
 };
 
+const TAKE = {
+  id: 'take-1',
+  songId: 'song-1',
+  sessionId: null,
+  memberId: BOB,
+  authorName: 'Bo',
+  objectKey: 'take/song-1/take-1.webm',
+  contentType: 'audio/webm',
+  durationSeconds: 120,
+  recordedAt: '2026-10-18T18:00:00.000Z',
+  createdAt: '2026-10-18T18:00:00.000Z',
+  commentCount: 1,
+};
+const TAKE_COMMENT = {
+  id: 'said-1',
+  takeId: 'take-1',
+  memberId: BOB,
+  authorName: 'Bo',
+  body: 'Late',
+  atSeconds: null,
+  createdAt: '2026-10-19T18:00:00.000Z',
+};
+const ANNOUNCEMENT = {
+  sessionId: 'concert-1',
+  message: 'Free entry',
+  posterUrl: 'https://cdn.example/poster.png',
+  prizeLabel: '3 beers',
+  prizeIcon: 'beer',
+};
+const FRIEND = {
+  id: 'friend-1',
+  firstName: 'Zoe',
+  email: 'zoe@example.com',
+  registeredAt: '2026-11-20T18:00:00.000Z',
+  drawnAt: null,
+  comingFor: null,
+  wishedSong: null,
+};
+
 const ANSWERS: Readonly<Record<string, object>> = {
   ...EMPTY_BAND_ANSWERS,
   '/api/songs': { songs: [SONG] },
@@ -231,6 +275,14 @@ const ANSWERS: Readonly<Record<string, object>> = {
   '/api/bars': { bars: [BAR] },
   '/api/band-links': { bandLinks: [BAND_LINK] },
   '/api/outreach/template': { body: 'Hello' },
+  '/api/takes': { takes: [TAKE] },
+  '/api/takes/comments': { comments: [TAKE_COMMENT] },
+  '/api/concert-registrations/announcements': { announcements: [ANNOUNCEMENT] },
+  '/api/concert-registrations/concerts/concert-1/registrations': { registrations: [FRIEND] },
+  '/api/notifications/preferences': { preferences: [{ category: 'takes', enabled: true }] },
+  '/api/assistant-grants': {
+    grants: [{ id: 'grant-1', clientName: 'Claude', createdAt: '2026-10-01', lastUsedAt: null }],
+  },
   '/api/members': {
     members: [
       { id: ADA, firstName: 'Ada', color: '#111111', phone: null, email: null },
@@ -531,6 +583,34 @@ const CASES: readonly Case[] = [
       },
     },
     shown: [CONCERT, EARLIER_CONCERT, { id: 'gig', venue: 'Glazart', capacity: 90 }],
+  },
+  {
+    request: 'createSession',
+    on: 'a concert, whose public page can be written at once',
+    useChange: () => {
+      const { mutateAsync } = useCreateSession();
+      return () =>
+        mutateAsync({
+          id: 'gig',
+          kind: 'concert',
+          date: CONCERT.date,
+          venue: 'Glazart',
+          capacity: 90,
+        });
+    },
+    list: 'announcements',
+    sent: {
+      route: 'POST /api/sessions',
+      body: {
+        id: 'gig',
+        kind: 'concert',
+        date: CONCERT.date,
+        venue: 'Glazart',
+        capacity: 90,
+        friendsCountPerMember: {},
+      },
+    },
+    shown: [ANNOUNCEMENT, { sessionId: 'gig', message: null, posterUrl: null, prizeLabel: null }],
   },
   {
     request: 'createSession',
@@ -1281,10 +1361,150 @@ const CASES: readonly Case[] = [
     sent: { route: 'PUT /api/outreach/template', body: { body: 'Good evening' } },
     shown: [{ body: 'Good evening' }],
   },
+  {
+    request: 'deleteTake',
+    on: 'a take',
+    useChange: () => {
+      const { mutateAsync } = useDeleteTake();
+      return () => mutateAsync({ takeId: 'take-1' });
+    },
+    list: 'takes',
+    sent: { route: 'DELETE /api/takes/take-1', body: null },
+    shown: [],
+  },
+  {
+    request: 'deleteTake',
+    on: 'a take, whose comments leave with it',
+    useChange: () => {
+      const { mutateAsync } = useDeleteTake();
+      return () => mutateAsync({ takeId: 'take-1' });
+    },
+    list: 'takeComments',
+    sent: { route: 'DELETE /api/takes/take-1', body: null },
+    shown: [],
+  },
+  {
+    request: 'createTakeComment',
+    on: 'a comment pinned to a moment',
+    useChange: () => {
+      const { mutateAsync } = useCreateTakeComment();
+      return () => mutateAsync({ id: 'said-2', takeId: 'take-1', body: 'Slower', atSeconds: 12 });
+    },
+    list: 'takeComments',
+    sent: {
+      route: 'POST /api/takes/take-1/comments',
+      body: { id: 'said-2', body: 'Slower', atSeconds: 12 },
+    },
+    shown: [TAKE_COMMENT, { id: 'said-2', body: 'Slower', memberId: ADA, authorName: 'Ada' }],
+  },
+  {
+    request: 'deleteTakeComment',
+    on: 'a comment',
+    useChange: () => {
+      const { mutateAsync } = useDeleteTakeComment();
+      return () => mutateAsync({ commentId: 'said-1' });
+    },
+    list: 'takeComments',
+    sent: { route: 'DELETE /api/takes/take-1/comments/said-1', body: null },
+    shown: [],
+  },
+  {
+    request: 'saveAnnouncement',
+    on: 'the prize out of a form that holds the message too',
+    useChange: () => {
+      const { mutateAsync } = useSaveConcertAnnouncement();
+      return () =>
+        mutateAsync({
+          sessionId: 'concert-1',
+          message: 'Free entry',
+          prizeLabel: '2 tickets',
+          prizeIcon: 'ticket',
+        });
+    },
+    list: 'announcements',
+    sent: {
+      route: 'PATCH /api/concert-registrations/concerts/concert-1/announcement',
+      body: { prizeLabel: '2 tickets', prizeIcon: 'ticket' },
+    },
+    shown: [{ ...ANNOUNCEMENT, prizeLabel: '2 tickets', prizeIcon: 'ticket' }],
+  },
+  {
+    request: 'saveConcertPoster',
+    on: 'a poster taken off',
+    useChange: () => {
+      const { mutateAsync } = useRemoveConcertPoster();
+      return () => mutateAsync({ sessionId: 'concert-1' });
+    },
+    list: 'announcements',
+    sent: {
+      route: 'PATCH /api/concert-registrations/concerts/concert-1/announcement',
+      body: { posterS3Key: null },
+    },
+    shown: [{ ...ANNOUNCEMENT, posterUrl: null }],
+  },
+  {
+    request: 'removeRegistration',
+    on: 'a friend of the next concert',
+    useChange: () => {
+      const { mutateAsync } = useRemoveConcertRegistration('concert-1');
+      return () => mutateAsync({ sessionId: 'concert-1', registrationId: 'friend-1' });
+    },
+    list: 'registrations',
+    sent: {
+      route: 'DELETE /api/concert-registrations/concerts/concert-1/registrations/friend-1',
+      body: null,
+    },
+    shown: [],
+  },
+  {
+    request: 'drawWinners',
+    on: 'the next concert, whose winners only the server knows',
+    useChange: () => {
+      const { mutateAsync } = useDrawWinners('concert-1');
+      return () => mutateAsync({ replacesWinners: false });
+    },
+    list: 'registrations',
+    sent: {
+      route: 'POST /api/concert-registrations/concerts/concert-1/registrations/draw',
+      body: { replacesWinners: false },
+    },
+    shown: [FRIEND],
+  },
+  {
+    request: 'setNotificationPreference',
+    on: 'one category',
+    useChange: () => {
+      const { mutateAsync } = useSetNotificationPreference();
+      return () => mutateAsync({ category: 'takes', enabled: false });
+    },
+    list: 'notificationPreferences',
+    sent: {
+      route: 'PUT /api/notifications/preferences',
+      body: { category: 'takes', enabled: false },
+    },
+    shown: [{ category: 'takes', enabled: false }],
+  },
+  {
+    request: 'revokeAssistantGrant',
+    on: 'an assistant',
+    useChange: () => {
+      const { mutateAsync } = useRevokeAssistantGrant();
+      return () => mutateAsync({ grantId: 'grant-1' });
+    },
+    list: 'assistantGrants',
+    sent: { route: 'DELETE /api/assistant-grants/grant-1', body: null },
+    shown: [],
+  },
 ];
 
-const NO_SCREEN_WRITES_IT = ['PUT /api/mastery/overrides'];
+const NO_SCREEN_WRITES_IT = [
+  'PATCH /api/takes/:id/comments/:commentId',
+  'PUT /api/mastery/overrides',
+];
 const LEFT_TO_THE_ACCOUNT = ['PATCH /api/me/passkeys/:passkeyId'];
+const CARRIES_THE_TOKEN_OF_A_VISITOR = [
+  'PATCH /api/concert-registrations/registrations/:registrationId',
+];
 const ROOTS_OF_THE_BAND: ReadonlySet<string> = new Set(
   Object.values(BAND_CHANGE_REQUESTS).map(({ written }) => written),
 );
@@ -1324,6 +1544,7 @@ describe('a change of the band', () => {
   let answer = deferred<Response>();
 
   beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-20T12:00:00.000Z') });
     answer = deferred<Response>();
     let isWritten = false;
     stub = stubFetch(async (request) => {
@@ -1340,6 +1561,7 @@ describe('a change of the band', () => {
   afterEach(() => {
     cleanup();
     stub.restore();
+    vi.useRealTimers();
   });
 
   it.each(CASES)(
@@ -1387,6 +1609,10 @@ describe('a change of the band', () => {
     const missing = routes
       .map(({ method, path }) => `${method} ${path}`)
       .filter((route) => !CASES.some(({ sent }) => toPattern(route).test(sent.route)));
-    expect(missing.toSorted()).toEqual([...LEFT_TO_THE_ACCOUNT, ...NO_SCREEN_WRITES_IT]);
+    expect(missing.toSorted()).toEqual([
+      ...CARRIES_THE_TOKEN_OF_A_VISITOR,
+      ...LEFT_TO_THE_ACCOUNT,
+      ...NO_SCREEN_WRITES_IT,
+    ]);
   });
 });

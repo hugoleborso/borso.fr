@@ -91,7 +91,6 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
         createComment.mutateAsync({
           id: newComment.id,
           takeId: take.id,
-          songId: take.songId,
           body: value.body.trim(),
           atSeconds: moment,
         }),
@@ -113,7 +112,7 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
 
   const confirmDelete = (): void => {
     setIsConfirmingDelete(false);
-    deleteTake.mutate({ takeId: take.id, songId: take.songId });
+    deleteTake.mutate({ takeId: take.id });
     onClose();
   };
 
@@ -263,13 +262,7 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
                   icon="trash"
                   variant="danger"
                   label={t('takes.player.deleteComment')}
-                  onClick={() =>
-                    deleteComment.mutate({
-                      takeId: take.id,
-                      songId: take.songId,
-                      commentId: comment.id,
-                    })
-                  }
+                  onClick={() => deleteComment.mutate({ commentId: comment.id })}
                 />
               </li>
             );

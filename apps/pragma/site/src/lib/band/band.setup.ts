@@ -6,6 +6,7 @@ import { BAND_CHANGE_REQUESTS, type BandChangeName } from '../queries/change-req
 import { signedInMemberQueryOptions } from '../queries/signed-in-member.queries';
 import { hasSessionMarker, readSessionMember } from '../session-marker.adapter';
 import { type BandChanges, startBandChanges } from './band-changes.setup';
+import type { NamedRow } from './changed-things.setup';
 import type { BandChange } from './change-waiter.utils';
 import { type BandCollections, startBandCollections } from './band-collections.setup';
 import { askToKeepStorage } from './band-rows.adapter';
@@ -35,6 +36,7 @@ export interface Band {
 export type BandStatus = 'stopped' | 'starting' | 'started';
 
 interface OpenedBand extends Band {
+  readonly keepAnswered: (collection: BandCollectionName, rows: readonly object[]) => Promise<void>;
   readonly handOver: () => Promise<void>;
   readonly close: () => Promise<void>;
 }
@@ -82,6 +84,8 @@ function openBand(
     collections: opened.collections,
     changes,
     refusals,
+    keepAnswered: async (collection, rows) =>
+      await opened.rowsByName.get(collection)?.keepAnswered(rows),
     handOver: async () =>
       await handOverEarlierOutbox({
         factory: readBrowserDatabase(),
@@ -170,6 +174,17 @@ export function readBand(): Band {
 
 export function changeBand(request: BandChangeName, show: () => void, input?: unknown): BandChange {
   return readBand().changes.change({ request, show, input });
+}
+
+export function askBand(request: BandChangeName, about: NamedRow, input: unknown): BandChange {
+  return readBand().changes.change({ request, show: null, about, input });
+}
+
+export async function keepAnsweredRows(
+  collection: BandCollectionName,
+  rows: readonly object[],
+): Promise<void> {
+  await phone.running?.opened?.keepAnswered(collection, rows);
 }
 
 export async function whenNextBandChangeIsKept(): Promise<void> {
