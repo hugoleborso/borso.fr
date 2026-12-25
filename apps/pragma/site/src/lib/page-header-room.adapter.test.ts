@@ -114,11 +114,17 @@ describe('reserveRoomForPageHeader', () => {
     resizeTo(300);
     expect(isScrolledAway()).toBe(false);
     field.blur();
-    resizeTo(301);
+    expect(isScrolledAway()).toBe(true);
+    resizeTo(568);
+    expect(isScrolledAway()).toBe(false);
+    field.type = 'checkbox';
+    field.focus();
+    resizeTo(300);
     expect(isScrolledAway()).toBe(true);
 
     release?.();
     expect(isScrolledAway()).toBe(false);
+    field.blur();
     resizeTo(200);
     expect(readRoom()).toBe('');
   });

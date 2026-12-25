@@ -9,7 +9,7 @@ export const TALL_HEADER_ATTRIBUTE = 'data-tall-header';
 type RoomKeeper = (element: HTMLElement | null) => (() => void) | undefined;
 
 const PAGE = 'html';
-const TYPED_FIELD = ':is(input, textarea):focus';
+const TYPED_FIELD = ':is(input:not([type=checkbox], [type=radio], [type=range]), textarea):focus';
 const SCENE_OR_PAGE = 'dialog, html';
 
 function readHeight(property: string): number {
@@ -42,9 +42,11 @@ function keepRoomIn(property: string, holderSelector: string): RoomKeeper {
     const observer = canObserve ? new ResizeObserver(writeHeight) : null;
     observer?.observe(element, { box: 'border-box' });
     window.addEventListener('resize', writeHeight);
+    document.addEventListener('focusout', writeHeight);
     return () => {
       observer?.disconnect();
       window.removeEventListener('resize', writeHeight);
+      document.removeEventListener('focusout', writeHeight);
       style.removeProperty(property);
       markTallHeader();
     };

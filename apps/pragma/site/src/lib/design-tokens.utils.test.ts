@@ -175,6 +175,11 @@ describe('listTokenUtilityCandidates', () => {
       "={'border-box'}",
       "('border-box')",
       "[ 'border-box' ]",
+      "={isWide ? 'border-box' : null}",
+      "={composeClassName('flex', 'border-box')}",
+      "{ inbox: 'border-box' }",
+      "{ box: 'none', className: 'border-box' }",
+      "{ box: null,\n className: 'border-box' }",
     ]) {
       expect(listTokenUtilityCandidates(classes)).toEqual(['border-box']);
     }

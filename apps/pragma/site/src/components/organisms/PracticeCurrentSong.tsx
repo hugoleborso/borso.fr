@@ -30,8 +30,8 @@ const LOW_SCREEN_TITLE_CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
 };
 const DETAIL_SEPARATOR = ' · ';
 const NOTES_CLASS =
-  'flex flex-col gap-2 empty:hidden sm:gap-3 [@media(height<48rem)]:grid ' +
-  '[@media(height<48rem)]:auto-cols-fr [@media(height<48rem)]:grid-flow-col';
+  'flex flex-col gap-2 empty:hidden sm:gap-3 compact-screen:grid ' +
+  'compact-screen:auto-cols-fr compact-screen:grid-flow-col';
 
 // @FollowsBlueprint organism-presentational
 export function PracticeCurrentSong(props: PracticeCurrentSongProps): JSX.Element {

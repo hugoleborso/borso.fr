@@ -103,7 +103,7 @@ export function readUtilityName(token: string): string {
 
 const GRADIENT_STOP_ROOT = /^-?(?:from|via|to)-/u;
 const GRADIENT_BACKGROUND = /\bbg-(?:linear|radial|conic|gradient)\b/u;
-const OBSERVED_BOX_OPTION = /(?<![=([{] ?)'border-box'/u;
+const OBSERVED_BOX_OPTION = /(?<=\bbox: [^'\n]*)'border-box'/u;
 
 export function listTokenUtilityCandidates(source: string): string[] {
   const hasGradient = GRADIENT_BACKGROUND.test(source);

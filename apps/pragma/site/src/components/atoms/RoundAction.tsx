@@ -21,10 +21,10 @@ export type RoundActionProps = RoundActionCommon &
 
 const ACTION_CLASS =
   'group inline-flex min-w-16 cursor-pointer flex-col items-center gap-1 border-0 bg-transparent p-0 ' +
-  '[@media(height<48rem)]:flex-row [@media(height<48rem)]:gap-2 text-label font-medium text-ink no-underline disabled:cursor-not-allowed disabled:text-ink-faint ' +
+  'compact-screen:flex-row compact-screen:gap-2 text-label font-medium text-ink no-underline disabled:cursor-not-allowed disabled:text-ink-faint ' +
   'focus-visible:outline-3 focus-visible:outline-focus';
 const DISC_CLASS =
-  'inline-flex size-13 [@media(height<48rem)]:size-11 items-center justify-center rounded-pill bg-glass text-accent ' +
+  'inline-flex size-13 compact-screen:size-11 items-center justify-center rounded-pill bg-glass text-accent ' +
   'transition-[background-color,transform] duration-150 group-hover:bg-hover group-active:scale-[0.97] group-data-pressed:scale-[0.97] ' +
   'group-aria-pressed:bg-ink group-aria-pressed:text-paper group-disabled:text-ink-faint';
 
