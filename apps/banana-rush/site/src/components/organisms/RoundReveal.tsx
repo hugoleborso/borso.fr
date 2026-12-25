@@ -21,7 +21,7 @@ export function RoundReveal({ game }: RoundRevealProps) {
       </h2>
       <ul
         key={game.lastRound.roundNumber}
-        className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start gap-1"
+        className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start narrow:grid-cols-1 narrow:gap-2.5 gap-1"
       >
         {stories.map((story) => (
           <RoundStoryRow

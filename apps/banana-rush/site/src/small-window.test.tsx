@@ -1,20 +1,12 @@
 // @vitest-environment jsdom
-import { readFileSync } from 'node:fs';
-import { MONKEY_AVATARS } from '@domain/monkey.core';
-import { ErrorNote } from '@site/components/atoms/ErrorNote';
-import { AppShell } from '@site/components/organisms/AppShell';
 import { CreateGameForm } from '@site/components/organisms/CreateGameForm';
-import { GameBoard } from '@site/components/organisms/GameBoard';
-import { LobbyPanel } from '@site/components/organisms/LobbyPanel';
 import { RulesPanel } from '@site/components/organisms/RulesPanel';
 import { switchLocale } from '@site/i18n/i18n.setup';
-import type { BroadcastGame } from '@site/lib/game-broadcast.core';
 import { CreateGamePage } from '@site/routes/CreateGamePage';
 import { measureClassLength, readShortWindowLimit } from '@site/styles/class-length.test-utils';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { ReactNode } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { MemoryRouter } from 'react-router-dom';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BOARD, draw, LOBBY, STYLESHEET } from './screen-room.test-utils';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 
 const SAFARI = 540;
@@ -26,70 +18,10 @@ const SMALLEST_TEXT = 11;
 const LINE = 16;
 const TINY_LINE = 16.5;
 const ROOT_FONT = 16;
-const STYLESHEET = readFileSync('site/src/styles/tokens.css', 'utf8');
+const HINT_LINE = 12;
+const BID_HINT = 14;
 
 const isShort = (height: number) => height < readShortWindowLimit(STYLESHEET);
-
-const PLAYERS = MONKEY_AVATARS.map((avatar, index) => ({
-  id: `p${index}`,
-  nickname: 'Constantin-Alexi',
-  avatar,
-  stashBananas: 498,
-  isHost: index === 0,
-  hasBid: false,
-}));
-
-const GAME: BroadcastGame = {
-  joinCode: 'WMWM',
-  status: 'playing',
-  maxPlayers: 8,
-  freeSeats: 0,
-  winningScore: 500,
-  roundTimerSeconds: 60,
-  crateBananas: 1498,
-  currentRound: 12,
-  roundOpenedAt: null,
-  players: PLAYERS,
-  lastRound: {
-    roundNumber: 11,
-    crateBefore: 470,
-    crateAfter: 1498,
-    outcomes: PLAYERS.map(({ id }, index) => ({
-      playerId: id,
-      bid: 999,
-      stashBefore: 100,
-      stashAfter: 211,
-      crateWon: index === 0 ? 470 : 0,
-      tariffPaid: 0,
-      tariffReceived: 0,
-      busted: false,
-    })),
-  },
-  rematchJoinCode: null,
-  winnerIds: [],
-  viewerId: 'p0',
-  viewerBid: null,
-};
-
-function draw(screen: ReactNode): HTMLElement {
-  const page = document.createElement('div');
-  page.innerHTML = renderToStaticMarkup(
-    <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter>
-        <AppShell>
-          <ErrorNote code="unexpected-failure" />
-          {screen}
-        </AppShell>
-      </MemoryRouter>
-    </QueryClientProvider>,
-  );
-  return page;
-}
-
-const BOARD = (
-  <GameBoard game={GAME} areYouSeated secondsRemaining={60} submitting={false} onBid={vi.fn()} />
-);
-const LOBBY = <LobbyPanel game={GAME} isHost starting={false} onStart={vi.fn()} />;
 
 function openRuler(page: HTMLElement, height: number) {
   const measure = (selector: string, utility: string): number => {
@@ -108,10 +40,10 @@ function openRuler(page: HTMLElement, height: number) {
 
 function measureFullBid(height: number): number {
   const { measure, measureBox, shell, failure } = openRuler(draw(BOARD), height);
-  const crate = 40;
-  const hint = isShort(height) ? LINE + 2 : LINE + 4;
+  const crate = isShort(height) ? 40 : 41.75;
+  const hint = BID_HINT;
   const title = 13.75;
-  const story = isShort(height) ? 33.75 : 38.75;
+  const story = isShort(height) ? 33.75 : 40.75;
   const pageGap = 8;
   const rowGap = 4;
   const freeGaps = isShort(height) ? 5 * measure('main span.hidden', 'min-h') : 0;
@@ -187,6 +119,28 @@ describe('a small phone in Safari, its bars shown', () => {
   ])('holds %s', (_screen, measureHeight) => {
     expect(measureHeight(SAFARI)).toBeLessThanOrEqual(SAFARI);
     expect(measureHeight(PHONE)).toBeLessThanOrEqual(PHONE);
+  });
+
+  it('spends one tight line on the reason a bid is refused', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    const page = document.createElement('div');
+    document.body.append(page);
+    const root = createRoot(page);
+    await act(async () => root.render(BOARD));
+    const field = page.querySelector<HTMLInputElement>('#amount');
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(
+        field,
+        '1000',
+      );
+      field?.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const hint = page.querySelector('#amount + p')?.className ?? '';
+    await act(async () => root.unmount());
+    page.remove();
+    vi.unstubAllGlobals();
+    expect(hint).toContain('text-xs leading-none');
+    expect(measureClassLength(hint, 'mt', false) + HINT_LINE).toBeLessThanOrEqual(BID_HINT);
   });
 
   it('holds the rules above the way back', () => {

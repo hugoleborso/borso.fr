@@ -40,7 +40,7 @@ export function LobbyPanel({ game, isHost, starting, onStart }: LobbyPanelProps)
             {isTableFull ? fullLabel : seatsLeftLabel}
           </Chip>
         </div>
-        <ul className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start gap-1">
+        <ul className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start narrow:grid-cols-1 gap-1">
           {game.players.map((player) => (
             <PlayerCard
               key={player.id}

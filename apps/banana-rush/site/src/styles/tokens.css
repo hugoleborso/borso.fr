@@ -1,6 +1,7 @@
 @import 'tailwindcss';
 
 @custom-variant short (@media (height < 667px));
+@custom-variant narrow (@media (width < 352px));
 
 @theme {
   --text-tiny: 0.6875rem;
@@ -121,8 +122,6 @@
 
   html,
   body {
-    height: 100%;
-    overflow: hidden;
     overscroll-behavior: none;
   }
 
@@ -132,11 +131,6 @@
     color: var(--color-ink);
     font-family: var(--font-sans);
     touch-action: manipulation;
-  }
-
-  #root {
-    height: 100dvh;
-    overflow: hidden;
   }
 
   button {

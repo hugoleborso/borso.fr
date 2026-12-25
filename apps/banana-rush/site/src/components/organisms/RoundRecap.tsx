@@ -80,7 +80,7 @@ export function RoundRecap({ game, onClose }: RoundRecapProps) {
         </ChunkyButton>
       </section>
 
-      <ul className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start gap-1">
+      <ul className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start narrow:grid-cols-1 narrow:gap-2.5 gap-1">
         {page?.stories.map((story) => (
           <RoundStoryRow
             key={story.playerId}

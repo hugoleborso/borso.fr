@@ -60,7 +60,7 @@ export function GameBoard({
       {isRevealShowing ? (
         <RoundReveal game={game} />
       ) : (
-        <ul className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start gap-1 short:flex-none">
+        <ul className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start narrow:grid-cols-1 gap-1 short:flex-none">
           {sortByStashDescending(game.players).map((player) => (
             <PlayerCard
               key={player.id}

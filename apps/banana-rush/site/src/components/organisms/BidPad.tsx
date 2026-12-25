@@ -91,7 +91,7 @@ export function BidPad({ onBid, submitting }: BidPadProps) {
               className="w-full rounded-chunk border-[3px] border-ink bg-cream px-4 py-2 text-center text-3xl font-black tabular-nums shadow-chunk-sm outline-none focus-visible:bg-peel-soft short:py-0.5"
             />
             {field.state.meta.errors.length > 0 ? (
-              <p className="mt-1 text-xs font-bold text-coral short:mt-0.5">
+              <p className="mt-0.5 text-xs leading-none font-bold text-coral">
                 {field.state.meta.errors.join(' ')}
               </p>
             ) : null}
