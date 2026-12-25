@@ -53,3 +53,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-25 20:20] `hook:validation-runs-as-its-agent` a visual recheck in docs/features/meta/refused-writes/validation does not name its test data (where: Agent)
 - [2026-12-25 20:41] `technical-pragma-2020` console.log of passing tests was not printed, only that of failing ones (where: pnpm --filter @borso-app/pragma exec vitest run --project core --silent=false <file>)
 - [2026-12-25 21:33] `visual-pragma-2055` page.evaluate failed once with 'Execution context was destroyed, most likely because of a navigation' after a goto to /tasks; the same script passed when run again (where: http://localhost:5174/tasks)
+- [2026-12-25 22:00] `main` the links of its FAIL rows miss the folder 2026-12-25-1850 the screenshots were published in, and a committed report cannot be edited (where: docs/features/meta/refused-writes/validation/visual-validation-2026-12-25-1850.md)
