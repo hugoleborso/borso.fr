@@ -25,7 +25,7 @@ async function prepareDevelopmentDatabase(): Promise<void> {
   process.stdout.write(
     `[dev:db] migrations applied, month seeded around ${summary.now}: ${String(summary.tasks)} tasks, ${String(summary.successes)} successes, shared password "${summary.password}"\n` +
       `[dev:db] sign in as an admin: ${composePseudoList(true)}. As a member: ${composePseudoList(false)}\n` +
-      `[dev:db] to live on 17 January, run in the page, then sign in: for (const [path, method] of [['clock', 'PUT'], ['seed', 'POST']]) await fetch('/api/__test/' + path, { method, headers: { 'content-type': 'application/json' }, body: '{"now":"${RUNNING_MONTH}"}' })\n`,
+      `[dev:db] to live on 17 January, run in the page of each browser session, since the clock is a cookie, then sign in: for (const [path, method] of [['clock', 'PUT'], ['seed', 'POST']]) await fetch('/api/__test/' + path, { method, headers: { 'content-type': 'application/json' }, body: '{"now":"${RUNNING_MONTH}"}' })\n`,
   );
 }
 

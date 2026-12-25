@@ -1,8 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
-import { coverageGate } from '../../scripts/vitest-coverage-gate';
-
-const CONFIG_FILES_THAT_RERUN_EVERY_TEST = ['**/{vitest,vite}.config.*'];
+import { coverageGate, FILES_THAT_RERUN_EVERY_TEST } from '../../scripts/vitest-coverage-gate';
 
 const fromHere = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -47,7 +45,7 @@ const workspaceAliases = {
 export default defineConfig({
   resolve: { alias: workspaceAliases },
   test: {
-    forceRerunTriggers: CONFIG_FILES_THAT_RERUN_EVERY_TEST,
+    forceRerunTriggers: FILES_THAT_RERUN_EVERY_TEST,
     coverage: coverageGate(),
     maxWorkers: '100%',
     projects: [

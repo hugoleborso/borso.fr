@@ -13,6 +13,11 @@ export const PURE_FILES = filesEndingIn(PURE_FILE_SUFFIXES);
 
 const GATED_FILES = filesEndingIn(GATED_FILE_SUFFIXES);
 
+export const FILES_THAT_RERUN_EVERY_TEST = [
+  '**/{vitest,vite}.config.*',
+  '**/database/migrations/*.sql',
+];
+
 const TEXT_REPORT_WITH_FULL_ROWS: ['text', { skipFull: boolean }] = ['text', { skipFull: false }];
 
 interface CoverageScope {
