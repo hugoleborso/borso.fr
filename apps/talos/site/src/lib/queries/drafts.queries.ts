@@ -3,7 +3,7 @@ import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tansta
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, readApiError } from '../api.client';
 import { useMutationToasts } from '../toast.hook';
-import { restoreCaches, snapshotCaches } from './cache-snapshot.queries';
+import { restoreCaches, writeOverSnapshot } from './cache-snapshot.queries';
 import {
   removeBySlug,
   replaceBySlug,
@@ -34,38 +34,38 @@ async function overlayDraftStatus(
 ) {
   const listKey = draftKeys.list();
   const overviewKey = todayKeys.overview();
-  const snapshot = await snapshotCaches(queryClient, [listKey, overviewKey]);
-  queryClient.setQueryData<DraftsResponse>(listKey, (old) => {
-    if (old === undefined) return old;
-    return { items: setStatusBySlug(old.items, change.slug, change.status) };
+  return await writeOverSnapshot(queryClient, [listKey, overviewKey], () => {
+    queryClient.setQueryData<DraftsResponse>(listKey, (old) => {
+      if (old === undefined) return old;
+      return { items: setStatusBySlug(old.items, change.slug, change.status) };
+    });
+    queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
+      if (old === undefined) return old;
+      const readyDraftCount = Math.max(
+        0,
+        old.readyDraftCount + selectReadyDraftCountDelta(change.status),
+      );
+      return { ...old, readyDraftCount };
+    });
   });
-  queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
-    if (old === undefined) return old;
-    const readyDraftCount = Math.max(
-      0,
-      old.readyDraftCount + selectReadyDraftCountDelta(change.status),
-    );
-    return { ...old, readyDraftCount };
-  });
-  return snapshot;
 }
 
 async function overlayDraftRemoval(queryClient: QueryClient, slug: string) {
   const listKey = draftKeys.list();
   const overviewKey = todayKeys.overview();
-  const snapshot = await snapshotCaches(queryClient, [listKey, overviewKey]);
-  const removed = queryClient
-    .getQueryData<DraftsResponse>(listKey)
-    ?.items.find((draft) => draft.slug === slug);
-  queryClient.setQueryData<DraftsResponse>(listKey, (old) => {
-    if (old === undefined) return old;
-    return { items: removeBySlug(old.items, slug) };
+  return await writeOverSnapshot(queryClient, [listKey, overviewKey], () => {
+    const removed = queryClient
+      .getQueryData<DraftsResponse>(listKey)
+      ?.items.find((draft) => draft.slug === slug);
+    queryClient.setQueryData<DraftsResponse>(listKey, (old) => {
+      if (old === undefined) return old;
+      return { items: removeBySlug(old.items, slug) };
+    });
+    queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
+      if (old === undefined || removed === undefined || !isDraftReady(removed.status)) return old;
+      return { ...old, readyDraftCount: Math.max(0, old.readyDraftCount - 1) };
+    });
   });
-  queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
-    if (old === undefined || removed === undefined || !isDraftReady(removed.status)) return old;
-    return { ...old, readyDraftCount: Math.max(0, old.readyDraftCount - 1) };
-  });
-  return snapshot;
 }
 
 // @FollowsBlueprint query-module

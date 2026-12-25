@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
+import { indexRows } from '../../lib/found-row.utils';
 import { InstrumentsList } from './InstrumentsList';
 import { SetlistOrderList } from './SetlistOrderList';
+import { VoteClosePanel } from './VoteClosePanel';
 
 const ROW_HEIGHT_PX = 60;
 const NAMES = ['Bass', 'Drums', 'Voice'];
@@ -54,6 +56,23 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+async function dropTheFirstRowSecond(handleName: string): Promise<void> {
+  placeRowsInAColumn();
+  const [handle] = screen.getAllByRole('button', { name: handleName });
+  handle?.focus();
+  for (const code of ['Space', 'ArrowDown', 'Space']) {
+    await act(async () => {
+      handle?.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true }));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+  }
+}
+
+function readShownNames(): (string | undefined)[] {
+  const shown = [...document.querySelectorAll('li')].map((row) => row.textContent);
+  return shown.map((text) => NAMES.find((name) => text.includes(name)));
+}
+
 // @FollowsBlueprint test-component-render
 it.each([
   ['instrument', drawInstruments],
@@ -63,23 +82,31 @@ it.each([
   async (_name, draw) => {
     const onReorder = vi.fn();
     render(draw(onReorder));
-    placeRowsInAColumn();
-    const [handle] = screen.getAllByRole('button', { name: 'Drag to reorder' });
-    handle?.focus();
 
-    for (const code of ['Space', 'ArrowDown', 'Space']) {
-      await act(async () => {
-        handle?.dispatchEvent(new KeyboardEvent('keydown', { code, key: code, bubbles: true }));
-        await new Promise((resolve) => setTimeout(resolve, 0));
-      });
-    }
+    await dropTheFirstRowSecond('Drag to reorder');
 
     expect(onReorder).toHaveBeenCalledExactlyOnceWith(['Drums', 'Bass', 'Voice']);
-    const shown = [...document.querySelectorAll('li')].map((row) => row.textContent);
-    expect(shown.map((text) => NAMES.find((name) => text.includes(name)))).toEqual([
-      'Drums',
-      'Bass',
-      'Voice',
-    ]);
+    expect(readShownNames()).toEqual(['Drums', 'Bass', 'Voice']);
   },
 );
+
+it('closes a vote on the order its songs were dropped in', async () => {
+  const onClose = vi.fn();
+  render(
+    <VoteClosePanel
+      proposal={NAMES.map((songId) => ({ songId, points: 1, voterCount: 1, pointsByMember: {} }))}
+      songsById={indexRows(NAMES.map((title) => ({ id: title, title, artist: '' })))}
+      addableSongs={[]}
+      targetSongCount={NAMES.length}
+      isClosing={false}
+      onClose={onClose}
+      onCancel={() => undefined}
+    />,
+  );
+
+  await dropTheFirstRowSecond('Reorder');
+  fireEvent.click(screen.getByRole('button', { name: 'Make this the setlist' }));
+
+  expect(readShownNames()).toEqual(['Drums', 'Bass', 'Voice']);
+  expect(onClose).toHaveBeenCalledExactlyOnceWith(['Drums', 'Bass', 'Voice']);
+});

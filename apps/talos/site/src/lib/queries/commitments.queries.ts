@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, readApiError } from '../api.client';
 import { useMutationToasts } from '../toast.hook';
-import { restoreCaches, snapshotCaches } from './cache-snapshot.queries';
+import { restoreCaches, writeOverSnapshot } from './cache-snapshot.queries';
 import { removeByPath } from './cache-updates.core';
 import { COMMITMENT_DELETED_TOAST } from './mutation-toasts.core';
 import { todayKeys } from './today.queries';
@@ -48,12 +48,12 @@ export function useDeleteCommitment() {
     },
     onMutate: async (variables) => {
       const listKey = commitmentKeys.open();
-      const snapshot = await snapshotCaches(queryClient, [listKey]);
-      queryClient.setQueryData<CommitmentsResponse>(listKey, (old) => {
-        if (old === undefined) return old;
-        return { items: removeByPath(old.items, variables.path) };
+      return await writeOverSnapshot(queryClient, [listKey], () => {
+        queryClient.setQueryData<CommitmentsResponse>(listKey, (old) => {
+          if (old === undefined) return old;
+          return { items: removeByPath(old.items, variables.path) };
+        });
       });
-      return snapshot;
     },
     onSuccess: () => {
       toasts.confirm(COMMITMENT_DELETED_TOAST);

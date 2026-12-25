@@ -1,6 +1,6 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
-import { ApiError, api, testSeedApi } from '../api';
+import { api, testSeedApi, readApiError } from '../api';
 import { registrationKeys } from './registration.queries';
 
 // @FollowsBlueprint query-module
@@ -33,8 +33,7 @@ export function useSignInConfiguration() {
     queryKey: authKeys.configuration(),
     queryFn: async () => {
       const response = await api.api.auth.config.$get();
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
   });
@@ -45,8 +44,7 @@ export function useSignedInAccount() {
     queryKey: authKeys.signedInAccount(),
     queryFn: async () => {
       const response = await api.api.auth.me.$get();
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
   });
@@ -60,8 +58,7 @@ export function useGoogleSignIn() {
       const response = await api.api.auth.google.$post({
         json: { credential: variables.credential },
       });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onSuccess: async (answer) => {
@@ -84,8 +81,7 @@ export function usePasswordSignIn() {
   return useMutation({
     mutationFn: async (variables: PasswordSignInVariables) => {
       const response = await api.api.auth.password['sign-in'].$post({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onSuccess: async (answer) => {
@@ -100,8 +96,7 @@ export function usePasswordSignUp() {
   return useMutation({
     mutationFn: async (variables: PasswordSignUpVariables) => {
       const response = await api.api.auth.password['sign-up'].$post({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onSuccess: async (answer) => {
@@ -119,8 +114,7 @@ export function usePasswordResetLinkRequest() {
   return useMutation({
     mutationFn: async (variables: PasswordResetLinkVariables) => {
       const response = await api.api.auth.password['reset-request'].$post({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
     },
   });
 }
@@ -135,8 +129,7 @@ export function useNewPassword() {
   return useMutation({
     mutationFn: async (variables: NewPasswordVariables) => {
       const response = await api.api.auth.password.reset.$post({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
     },
     onSuccess: async () => {
       await writeTheSignedInAccount(queryClient, null);
@@ -153,8 +146,7 @@ export function usePasswordReset() {
   return useMutation({
     mutationFn: async (variables: PasswordResetVariables) => {
       const response = await api.api.admin['password-accounts'].reset.$post({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
     },
   });
 }
@@ -165,8 +157,7 @@ export function useTestSignIn() {
   return useMutation({
     mutationFn: async (variables: TestSignInVariables) => {
       const response = await testSeedApi['sign-in'].$post({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: authKeys.all });
@@ -180,8 +171,7 @@ export function useSignOut() {
   return useMutation({
     mutationFn: async () => {
       const response = await api.api.auth.logout.$post();
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
     },
     onSuccess: async () => {
       await writeTheSignedInAccount(queryClient, null);

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, api, readFailureBody } from '../api.client';
+import { ApiError, api, readApiError } from '../api.client';
 import { clearOfflineData } from '../offline-cache.adapter';
 import { useMutationToasts } from '../toast.hook';
 import { isKeptAfterSignOut } from './cache-updates.core';
@@ -33,9 +33,7 @@ export function useSignOut() {
   return useMutation({
     mutationFn: async () => {
       const response = await api.api.auth.logout.$post();
-      if (!response.ok) {
-        throw new ApiError(response.status, 'logout', await readFailureBody(response));
-      }
+      if (!response.ok) throw await readApiError(response, 'logout');
       await clearOfflineData();
       return await response.json();
     },

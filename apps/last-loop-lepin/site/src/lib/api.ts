@@ -3,7 +3,7 @@ import { hc } from 'hono/client';
 import { composeApiOrigin, composeApiUrl, selectApiBase } from './api-base.utils';
 import { readApiBaseSetting } from './environment';
 
-export { ApiError } from './api-error';
+export { ApiError, readApiError } from './api-error';
 
 const API_BASE = selectApiBase(readApiBaseSetting());
 

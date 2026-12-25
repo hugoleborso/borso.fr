@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { ApiError, api } from '../api';
+import { api, readApiError } from '../api';
 
 const POLL_INTERVAL_MS = 2_000;
 
@@ -17,7 +17,7 @@ async function fetchEditionPassages(editionSlug: string) {
   const response = await api.api.editions[':editionSlug'].passages.$get({
     param: { editionSlug },
   });
-  if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
+  if (!response.ok) throw await readApiError(response);
   return response.json();
 }
 
@@ -44,8 +44,7 @@ export function useRecordPassage() {
   return useMutation({
     mutationFn: async (variables: RecordPassageVariables) => {
       const response = await api.api.admin.passages.$post({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
   });
@@ -56,8 +55,7 @@ export function useDeletePassage() {
   return useMutation({
     mutationFn: async (variables: DeletePassageVariables) => {
       const response = await api.api.admin.passages.$delete({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
   });

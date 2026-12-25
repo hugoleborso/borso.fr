@@ -14,6 +14,7 @@ import {
   useSetlistBreaks,
 } from '../../lib/queries/setlist-breaks.queries';
 import {
+  arrangeStored,
   listIdsBefore,
   listItemIds,
   type PlacedBreak,
@@ -34,6 +35,7 @@ export interface SetlistBreakListProps {
 export interface ReturnedSong {
   readonly takeBreaksBack: () => void;
   readonly sendOrder: () => void;
+  readonly settleOrder: () => Promise<void>;
 }
 
 export interface SetlistBreakActions {
@@ -54,6 +56,15 @@ export function useSetlistBreakActions(setlistId: string): SetlistBreakActions {
   const reorder = useReorderSetlist();
   const breaks = breaksQuery.data?.breaks;
   const removedEarlier = useRef<readonly RemovedItem[]>([]);
+  const storeOrder = (entryIds: string[]): void => {
+    const takeBreaksBack = following.followReorder(setlistId, entryIds);
+    reorder.mutateAsync({ setlistId, entryIds }).catch(takeBreaksBack);
+  };
+  const readAgainWhatIsStale = async (): Promise<void> => {
+    const itemKeys = [setlistKeys.entriesOf(setlistId), setlistKeys.breaksOf(setlistId)];
+    const stale = itemKeys.filter((key) => queryClient.getQueryState(key)?.isInvalidated);
+    await Promise.all(stale.map((queryKey) => queryClient.refetchQueries({ queryKey })));
+  };
   const listShownIds = (): string[] => {
     const shown = queryClient.getQueryData<EntriesCache>(setlistKeys.entriesOf(setlistId));
     const placed = queryClient.getQueryData<{ readonly breaks: readonly SetlistBreak[] }>(
@@ -78,15 +89,25 @@ export function useSetlistBreakActions(setlistId: string): SetlistBreakActions {
       removedEarlier.current = [...removedEarlier.current, { id: entryId, precedingIds }];
       return precedingIds;
     },
-    returnSong: (entryId, precedingIds) => ({
-      takeBreaksBack: following.followReorder(
-        setlistId,
-        placeIdAfter(listShownIds(), entryId, precedingIds),
-      ),
-      sendOrder: () => {
-        const hasBreaks = breaks !== undefined && breaks.length > 0;
-        if (hasBreaks) reorder.mutate({ setlistId, entryIds: listShownIds() });
-      },
-    }),
+    returnSong: (entryId, precedingIds) => {
+      const hasBreaks = breaks !== undefined && breaks.length > 0;
+      return {
+        takeBreaksBack: following.followReorder(
+          setlistId,
+          placeIdAfter(listShownIds(), entryId, precedingIds),
+        ),
+        sendOrder: () => {
+          if (hasBreaks) storeOrder(listShownIds());
+        },
+        settleOrder: async () => {
+          const shownIds = listShownIds();
+          await readAgainWhatIsStale();
+          const storedIds = listShownIds();
+          const order = arrangeStored(storedIds, shownIds, removedEarlier.current);
+          const isStoredInPlace = order.every((id, index) => id === storedIds[index]);
+          if (hasBreaks || !isStoredInPlace) storeOrder(order);
+        },
+      };
+    },
   };
 }

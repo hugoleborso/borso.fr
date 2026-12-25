@@ -120,4 +120,30 @@ describe('keepLaterChanges', () => {
 
     expect(client.getQueryState(OTHER_KEY)?.isInvalidated).toBe(false);
   });
+
+  it('reads again after a third change that cut the reading short', async () => {
+    const client = createClient();
+    client.setQueryData(LIST_KEY, ['first', 'second', 'third']);
+    const { send: readServer, settle: answerRead } = holdAnswer();
+    const reads = vi.fn(async () => ['first']);
+    reads.mockImplementationOnce(async () => {
+      await readServer();
+      return ['first', 'third'];
+    });
+    const observer = new QueryObserver(client, {
+      queryKey: LIST_KEY,
+      queryFn: reads,
+      staleTime: Number.POSITIVE_INFINITY,
+    });
+    const unsubscribe = observer.subscribe(() => undefined);
+    await Promise.all([removeItem(client, 'first', refuse), removeItem(client, 'second', accept)]);
+    await vi.waitFor(() => expect(reads).toHaveBeenCalledOnce());
+
+    await client.cancelQueries({ queryKey: LIST_KEY });
+    await removeItem(client, 'third', accept);
+    answerRead('saved');
+
+    await vi.waitFor(() => expect(readList(client)?.data).toEqual(['first']));
+    unsubscribe();
+  });
 });

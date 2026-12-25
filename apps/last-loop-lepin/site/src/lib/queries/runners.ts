@@ -1,6 +1,6 @@
 import type { PhotoContentType } from '@domain/runner-limits.core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, api } from '../api';
+import { api, readApiError } from '../api';
 
 // @FollowsBlueprint query-module
 export const runnerKeys = {
@@ -31,8 +31,7 @@ export function useRunnerRoster(editionSlug: string) {
       const response = await api.api.editions[':editionSlug'].runners.$get({
         param: { editionSlug },
       });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     enabled: editionSlug !== '',
@@ -46,8 +45,7 @@ export function useRunner(editionSlug: string, runnerSlug: string) {
       const response = await api.api.editions[':editionSlug'].runners[':runnerSlug'].$get({
         param: { editionSlug, runnerSlug },
       });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     enabled: editionSlug !== '' && runnerSlug !== '',
@@ -60,8 +58,7 @@ export function useCreateRunner() {
   return useMutation({
     mutationFn: async (variables: CreateRunnerVariables) => {
       const response = await api.api.admin.runners.$post({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onSuccess: (_result, variables) => {
@@ -75,8 +72,7 @@ export function usePresignRunnerPhoto() {
   return useMutation({
     mutationFn: async (variables: PresignRunnerPhotoVariables) => {
       const response = await api.api.admin.media.presign.$post({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
   });

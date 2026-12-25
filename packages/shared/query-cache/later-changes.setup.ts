@@ -11,10 +11,18 @@ function hasLaterChange(mutation: AnyMutation, client: QueryClient): boolean {
 }
 
 function readAgainOnceSettled(client: QueryClient, filters: QueryFilters): void {
-  const unsubscribe = client.getMutationCache().subscribe(() => {
-    if (client.isMutating() > 0) return;
-    unsubscribe();
-    void client.invalidateQueries(filters);
+  const isStillStale = (): boolean =>
+    client.isMutating() > 0 ||
+    client
+      .getQueryCache()
+      .findAll(filters)
+      .some((query) => query.state.isInvalidated);
+  const unsubscribe = client.getMutationCache().subscribe(({ type }) => {
+    if (type !== 'updated' || client.isMutating() > 0) return;
+    void client.invalidateQueries(filters).then(() => {
+      const isReadAgain = !isStillStale();
+      if (isReadAgain) unsubscribe();
+    });
   });
 }
 

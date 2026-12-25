@@ -189,8 +189,10 @@ export function useBreaksFollowingEntries(): BreaksFollowingEntries {
     const previous = queryClient.getQueryData<BreaksCache>(key);
     if (previous === undefined) return () => undefined;
     writeKeepingStaleness<BreaksCache>(queryClient, key, { breaks: move(previous.breaks) });
+    const moved = queryClient.getQueryData<BreaksCache>(key);
     return () => {
-      writeKeepingStaleness<BreaksCache>(queryClient, key, previous);
+      const isLastMove = queryClient.getQueryData<BreaksCache>(key) === moved;
+      if (isLastMove) writeKeepingStaleness<BreaksCache>(queryClient, key, previous);
       void queryClient.invalidateQueries({ queryKey: key });
     };
   };

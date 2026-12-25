@@ -88,6 +88,20 @@ export function placeIdAfter(
   return others.toSpliced(index, 0, placedId);
 }
 
+export function arrangeStored(
+  storedIds: readonly string[],
+  shownIds: readonly string[],
+  removedEarlier: readonly RemovedItem[],
+): string[] {
+  const missingIds = storedIds.filter((id) => !shownIds.includes(id));
+  const arranged = missingIds.reduce<readonly string[]>((ids, id) => {
+    const removed = removedEarlier.findLast((item) => item.id === id);
+    const storedBefore = storedIds.slice(0, storedIds.indexOf(id));
+    return placeIdAfter(ids, id, removed?.precedingIds ?? storedBefore);
+  }, shownIds);
+  return arranged.filter((id) => storedIds.includes(id));
+}
+
 export function listIdsBefore(
   shownIds: readonly string[],
   itemId: string,

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { failureNoticeOf } from '../../lib/failure-notice.store';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   createIsolatedQueryClient,
   createMutateSlot,
@@ -140,10 +140,63 @@ describe('useSetlistBreakActions', () => {
     const slot = createMutateSlot<SetlistBreakActions>();
     const tree = mountWithClient(queryClient, <ProbeBreakActions sink={slot.sink} />);
 
-    slot.read().returnSong('b', []).sendOrder();
+    const { sendOrder, settleOrder } = slot.read().returnSong('b', []);
+    sendOrder();
+    await settleOrder();
     await flushMicrotasks();
 
     expect(stub.calls.some((request) => request.method === 'PUT')).toBe(false);
+    tree.unmount();
+  });
+
+  it('sends the order shown once the song is stored, without reading again', async () => {
+    stub = stubFetch(async () => jsonResponse({ breaks: [INTERMISSION] }));
+    const { slot, tree } = openSetlist(['a', 'b', 'c'], [INTERMISSION]);
+    await flushTasks();
+    const readsBefore = stub.calls.length;
+
+    await slot.read().returnSong('b', ['a']).settleOrder();
+    await flushMicrotasks();
+
+    const [order, ...others] = stub.calls.slice(readsBefore);
+    expect(await order?.clone().json()).toEqual({ entryIds: ['a', 'b', 'p', 'c'] });
+    expect(others).toEqual([]);
+    tree.unmount();
+  });
+
+  it('sends no order when a setlist without breaks is already in order', async () => {
+    stub = stubFetch(async () => jsonResponse({ breaks: [] }));
+    const { slot, tree } = openSetlist(['a', 'b'], []);
+    await flushTasks();
+
+    await slot.read().returnSong('b', ['a']).settleOrder();
+    await flushMicrotasks();
+
+    expect(stub.calls.some((request) => request.method === 'PUT')).toBe(false);
+    tree.unmount();
+  });
+
+  it('reads a stale setlist again, and puts back in place a song it did not show', async () => {
+    const stored = ['b', 'a', 'c'].map((id, position) => makeEntry(id, position));
+    stub = stubFetch(async () => jsonResponse({ breaks: [] }));
+    const { queryClient, showEntries, slot, tree } = openSetlist(['a', 'b', 'c'], []);
+    await flushTasks();
+    slot.read().rememberPlace('a');
+    const queryKey = setlistKeys.entriesOf(SETLIST_ID);
+    const readEntries = vi.fn(async () => await Promise.resolve({ entries: stored }));
+    await queryClient.query({ queryKey, queryFn: readEntries });
+    showEntries(['b', 'c']);
+    await queryClient.invalidateQueries({ queryKey, refetchType: 'none' });
+    const requestsBefore = stub.calls.length;
+    readEntries.mockClear();
+
+    await slot.read().returnSong('b', []).settleOrder();
+    await flushMicrotasks();
+
+    expect(readEntries).toHaveBeenCalledOnce();
+    const [order, ...others] = stub.calls.slice(requestsBefore);
+    expect(await order?.clone().json()).toEqual({ entryIds: ['a', 'b', 'c'] });
+    expect(others).toEqual([]);
     tree.unmount();
   });
 

@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
-import { ApiError, api, readFailureBody } from '../api.client';
+import { ApiError, api, readApiError, readFailureBody } from '../api.client';
 import { startPasskeyLogin, startPasskeyRegistration } from '../passkey.adapter';
 import { useMutationToasts } from '../toast.hook';
-import { restoreCaches, snapshotCaches } from './cache-snapshot.queries';
+import { restoreCaches, writeOverSnapshot } from './cache-snapshot.queries';
 import { removeById } from './cache-updates.core';
 import { PASSKEY_ADDED_TOAST, PASSKEY_REMOVED_TOAST } from './mutation-toasts.core';
 import { SIGNED_IN, sessionKeys } from './session.queries';
@@ -45,9 +45,7 @@ async function registerPasskey(body: RegistrationBody) {
   const response = await api.api.auth.registration.verification.$post({
     json: { response: attestation },
   });
-  if (!response.ok) {
-    throw new ApiError(response.status, 'registration', await readFailureBody(response));
-  }
+  if (!response.ok) throw await readApiError(response, 'registration');
   return await response.json();
 }
 
@@ -62,7 +60,7 @@ async function signInWithPasskey() {
   }
   const assertion = await startPasskeyLogin(await optionsResponse.json());
   const response = await api.api.auth.login.verification.$post({ json: { response: assertion } });
-  if (!response.ok) throw new ApiError(response.status, 'login', await readFailureBody(response));
+  if (!response.ok) throw await readApiError(response, 'login');
   return await response.json();
 }
 
@@ -112,19 +110,17 @@ export function useRemovePasskey() {
     scope: PASSKEY_WRITE_SCOPE,
     mutationFn: async (passkeyId: string) => {
       const response = await api.api.auth.passkeys[':id'].$delete({ param: { id: passkeyId } });
-      if (!response.ok) {
-        throw new ApiError(response.status, 'passkey-removal', await readFailureBody(response));
-      }
+      if (!response.ok) throw await readApiError(response, 'passkey-removal');
       return await response.json();
     },
     onMutate: async (passkeyId) => {
       const listKey = passkeyKeys.list();
-      const snapshot = await snapshotCaches(queryClient, [listKey]);
-      queryClient.setQueryData<PasskeysResponse>(listKey, (old) => {
-        if (old === undefined) return old;
-        return { items: removeById(old.items, passkeyId) };
+      return await writeOverSnapshot(queryClient, [listKey], () => {
+        queryClient.setQueryData<PasskeysResponse>(listKey, (old) => {
+          if (old === undefined) return old;
+          return { items: removeById(old.items, passkeyId) };
+        });
       });
-      return snapshot;
     },
     onSuccess: () => {
       toasts.confirm(PASSKEY_REMOVED_TOAST);

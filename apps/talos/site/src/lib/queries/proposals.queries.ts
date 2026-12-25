@@ -3,7 +3,7 @@ import type { InferResponseType } from 'hono/client';
 import { PENDING_PROPOSAL_STATUS } from '@domain/proposal.core';
 import { ApiError, api, readApiError } from '../api.client';
 import { useMutationToasts } from '../toast.hook';
-import { restoreCaches, snapshotCaches } from './cache-snapshot.queries';
+import { restoreCaches, writeOverSnapshot } from './cache-snapshot.queries';
 import { replaceBySlug, selectPendingCountKey, setStatusBySlug } from './cache-updates.core';
 import { DECISION_CANCELLED_TOAST, selectDecisionToast } from './mutation-toasts.core';
 import { routineKeys } from './routine.queries';
@@ -40,18 +40,18 @@ async function overlayProposalStatus(
 ) {
   const listKey = proposalKeys.list();
   const overviewKey = todayKeys.overview();
-  const snapshot = await snapshotCaches(queryClient, [listKey, overviewKey]);
-  queryClient.setQueryData<ProposalsResponse>(listKey, (old) => {
-    if (old === undefined) return old;
-    return setStatusBySlug(old, change.slug, change.status);
+  return await writeOverSnapshot(queryClient, [listKey, overviewKey], () => {
+    queryClient.setQueryData<ProposalsResponse>(listKey, (old) => {
+      if (old === undefined) return old;
+      return setStatusBySlug(old, change.slug, change.status);
+    });
+    const proposals = queryClient.getQueryData<ProposalsResponse>(listKey);
+    const countKey = selectPendingCountKey(proposals, change.slug);
+    queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
+      if (old === undefined) return old;
+      return { ...old, [countKey]: Math.max(0, old[countKey] + change.pendingCountDelta) };
+    });
   });
-  const proposals = queryClient.getQueryData<ProposalsResponse>(listKey);
-  const countKey = selectPendingCountKey(proposals, change.slug);
-  queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
-    if (old === undefined) return old;
-    return { ...old, [countKey]: Math.max(0, old[countKey] + change.pendingCountDelta) };
-  });
-  return snapshot;
 }
 
 function storeSavedProposal(queryClient: QueryClient, saved: ProposalsResponse[number]): void {
