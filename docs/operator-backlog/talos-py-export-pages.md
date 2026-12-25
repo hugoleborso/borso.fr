@@ -1,6 +1,6 @@
 ---
 status: open
-found-in: 'claude/pensive-gates-gch1fz'
+found-in: '#582'
 right: 'write access to the talos repository'
 ---
 

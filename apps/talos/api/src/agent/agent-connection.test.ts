@@ -9,10 +9,12 @@ import { useSecretReader } from '../helpers/secrets/secrets.setup';
 const HEADERS = { authorization: `Bearer ${TEST_SECRETS['agent-token-mac'] ?? ''}` };
 const DELAY_MILLISECONDS = 40;
 const ANSWER_MILLISECONDS = 5_000;
+const READY_FOR_QUERY = Buffer.from('Z\0\0\0\u0005I', 'latin1');
 const databaseUrl = new URL(process.env.DATABASE_URL ?? '');
 
 interface RelayedConnection {
   readonly client: Socket;
+  isOpen: boolean;
   waits: number;
   isDatabaseNext: boolean;
 }
@@ -31,10 +33,10 @@ function cutEveryConnection(): void {
   for (const { client } of relay.connections) client.destroy();
 }
 
-function relayLate(source: Socket, target: Socket, onArrival: () => void): void {
-  source.on('data', (bytes) => {
+function relayLate(source: Socket, target: Socket, onArrival: (bytes: Buffer) => void): void {
+  source.on('data', (bytes: Buffer) => {
     setTimeout(() => {
-      onArrival();
+      onArrival(bytes);
       if (target.writable) target.write(bytes);
     }, DELAY_MILLISECONDS);
   });
@@ -42,9 +44,13 @@ function relayLate(source: Socket, target: Socket, onArrival: () => void): void 
   source.on('error', () => target.destroy());
 }
 
+function isReadyForQuery(bytes: Buffer): boolean {
+  return bytes.subarray(-READY_FOR_QUERY.length).equals(READY_FOR_QUERY);
+}
+
 function startSlowDatabase(): Server {
   return createServer((client) => {
-    const connection = { client, waits: 0, isDatabaseNext: false };
+    const connection = { client, isOpen: false, waits: 0, isDatabaseNext: false };
     relay.connections.push(connection);
     const database = connect(Number(databaseUrl.port), databaseUrl.hostname);
     client.on('data', () => {
@@ -53,7 +59,11 @@ function startSlowDatabase(): Server {
       if (relay.isCutAtNextRead) cutEveryConnection();
     });
     relayLate(client, database, () => undefined);
-    relayLate(database, client, () => {
+    relayLate(database, client, (bytes) => {
+      if (!connection.isOpen && isReadyForQuery(bytes)) {
+        connection.isOpen = true;
+        connection.waits = 1;
+      }
       connection.isDatabaseNext = false;
     });
   });
@@ -125,7 +135,7 @@ describe('the context read by a container (back-e2e)', () => {
     const releaseSecrets = holdSecretReads();
     const pending = requestContext();
     await vi.waitFor(() => {
-      expect(relay.connections).toMatchObject([{ waits: 2, isDatabaseNext: false }]);
+      expect(relay.connections).toMatchObject([{ isOpen: true, waits: 2, isDatabaseNext: false }]);
     }, 5_000);
     releaseSecrets();
 

@@ -144,6 +144,11 @@ describe('a change set aside', () => {
       { path: '/api/tasks/order', body: `["${ONE}","${TWO}"]` },
       { path: '/api/tasks/order', body: `["${TWO}"]` },
     ],
+    [
+      'the row a body names, with its fields in another order',
+      { path: '/api/tasks/defaults', body: `{"memberId":"${ONE}","instrumentId":"${TWO}"}` },
+      { path: '/api/tasks/defaults', body: `{"instrumentId":"${TWO}","memberId":"${ONE}"}` },
+    ],
   ])('holds back %s', (_case, aside, later) => {
     expect(isHolding(aside, later)).toBe(true);
   });
