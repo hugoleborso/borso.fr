@@ -24,35 +24,50 @@ jobs:
     env:
       DEVICE: ${{ inputs.device || 'iPhone 17' }}
       STEPS: ${{ inputs.steps }}
+      APPIUM: 4.1.0
+      XCUITEST: 13.13.1
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+      - run: echo "APPIUM_HOME=$HOME/iphone-driver/home" >> "$GITHUB_ENV"
+      - name: Restore Appium
+        id: appium
+        uses: actions/cache@v6
+        with:
+          path: ~/iphone-driver
+          key: iphone-driver-${{ runner.arch }}-${{ env.APPIUM }}-${{ env.XCUITEST }}
+      - name: Install Appium
+        if: steps.appium.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$APPIUM_HOME"
+          npm install --prefix ~/iphone-driver "appium@$APPIUM"
+          ~/iphone-driver/node_modules/.bin/appium driver install "xcuitest@$XCUITEST"
+          ~/iphone-driver/node_modules/.bin/appium driver run xcuitest download-wda -- \
+            --outdir="$HOME/iphone-driver/wda" --kind=sim --platform=ios
       - name: Boot the simulator
         run: |
           set -euo pipefail
-          xcrun simctl list devices available
           udid="$(xcrun simctl list devices available --json |
-            jq -er --arg name "$DEVICE" '[.devices[][] | select(.name == $name)] | last.udid')"
+            jq -er --arg name "$DEVICE" '[.devices[][] | select(.name == $name)] | last.udid')" || {
+            echo "::error::no simulator is called '$DEVICE'"
+            xcrun simctl list devices available
+            exit 1
+          }
           echo "UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid"
-      - name: Install Appium
-        run: |
-          set -euo pipefail
-          npm install --global appium@4.1.0
-          appium driver install xcuitest@13.13.1
-          appium driver run xcuitest download-wda -- --outdir="$RUNNER_TEMP/wda" --kind=sim --platform=ios
-          ls -R "$RUNNER_TEMP/wda" | head -20
+          xcrun simctl bootstatus "$udid"
       - name: Drive Safari
         run: |
           set -euo pipefail
-          xcrun simctl bootstatus "$UDID"
-          if [ -n "$STEPS" ]; then printf '%s\n' "$STEPS" > "$RUNNER_TEMP/steps"; else cp trial.steps "$RUNNER_TEMP/steps"; fi
           mkdir -p "$RUNNER_TEMP/iphone"
-          appium --log "$RUNNER_TEMP/iphone/appium.log" --log-level error:debug &
-          for _ in $(seq 60); do curl -sf http://127.0.0.1:4723/status > /dev/null && break; sleep 1; done
-          node scripts/browser/iphone-run.ts "$RUNNER_TEMP/steps" "$RUNNER_TEMP/iphone" "$UDID" "$RUNNER_TEMP/wda/WebDriverAgentRunner-Runner.app"
+          if [ -n "$STEPS" ]; then printf '%s\n' "$STEPS" > "$RUNNER_TEMP/steps"; else cp trial.steps "$RUNNER_TEMP/steps"; fi
+          ~/iphone-driver/node_modules/.bin/appium --log "$RUNNER_TEMP/iphone/appium.log" --log-level error:debug &
+          curl -sf --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:4723/status
+          node scripts/browser/iphone-run.ts "$RUNNER_TEMP/steps" "$RUNNER_TEMP/iphone" "$UDID" \
+            "$HOME/iphone-driver/wda/WebDriverAgentRunner-Runner.app"
       - uses: actions/upload-artifact@v7
         if: always()
         with:

@@ -10,6 +10,8 @@ const ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
 const TARGET_WAIT_MILLISECONDS = 15_000;
 const POLL_MILLISECONDS = 500;
 const SETTLE_MILLISECONDS = 1000;
+const FOCUSED_FIELD = 'hasKeyboardFocus == 1';
+const TIP_CLOSE_BUTTON = "type == 'XCUIElementTypeButton' AND label CONTAINS[c] 'close'";
 
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
@@ -67,22 +69,44 @@ async function getTarget(target: string): Promise<string> {
   throw new Error(`no visible element matches ${target}`);
 }
 
-function shoot(name: string): void {
-  execFileSync('xcrun', ['simctl', 'io', udid, 'screenshot', join(outDirectory, `${name}.png`)]);
+async function shoot(name: string): Promise<void> {
+  const picture = join(outDirectory, `${name}.png`);
+  execFileSync('xcrun', ['simctl', 'io', udid, 'screenshot', picture]);
+  const orientation = await call('GET', `${session}/orientation`);
+  if (orientation === 'LANDSCAPE') execFileSync('sips', ['--rotate', '270', picture]);
 }
 
-async function typeText(text: string): Promise<void> {
+async function inNativeContext(act: () => Promise<unknown>): Promise<void> {
   await call('POST', `${session}/context`, { name: 'NATIVE_APP' });
-  const element = await call('POST', `${session}/element`, {
-    using: '-ios predicate string',
-    value: 'hasKeyboardFocus == 1',
-  });
-  await call('POST', `${session}/element/${String(readField(element, ELEMENT_KEY))}/value`, {
-    text,
-  });
+  await act();
   const contexts = await call('GET', `${session}/contexts`);
   const web = Array.isArray(contexts) ? contexts.at(-1) : undefined;
   await call('POST', `${session}/context`, { name: web });
+}
+
+async function getNativeElement(predicate: string): Promise<string> {
+  const element = await call('POST', `${session}/element`, {
+    using: '-ios predicate string',
+    value: predicate,
+  });
+  return `${session}/element/${String(readField(element, ELEMENT_KEY))}`;
+}
+
+async function closeSafariTip(): Promise<void> {
+  await inNativeContext(() =>
+    getNativeElement(TIP_CLOSE_BUTTON)
+      .then((button) => call('POST', `${button}/click`))
+      .catch(() => {
+        log('no Safari tip to close');
+      }),
+  );
+}
+
+async function typeText(text: string): Promise<void> {
+  await inNativeContext(async () => {
+    const field = await getNativeElement(FOCUSED_FIELD);
+    await call('POST', `${field}/value`, { text });
+  });
 }
 
 async function run(step: IphoneStep): Promise<unknown> {
@@ -107,6 +131,7 @@ async function run(step: IphoneStep): Promise<unknown> {
 }
 
 try {
+  await closeSafariTip();
   for (const step of steps) {
     log(`> ${JSON.stringify(step)}`);
     const value = await run(step);
@@ -115,7 +140,7 @@ try {
   }
 } catch (error) {
   log(`FAILED ${error instanceof Error ? error.message : String(error)}`);
-  shoot('failed');
+  await shoot('failed');
   process.exitCode = 1;
 } finally {
   await call('DELETE', session).catch(() => null);

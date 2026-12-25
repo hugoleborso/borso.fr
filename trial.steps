@@ -1,13 +1,28 @@
 open https://mois-des-darons-pr-579.preview.borso.fr/
+eval fetch('https://mois-des-darons-pr-579-api.preview.borso.fr/api/__test/clock', { method: 'PUT', credentials: 'include', headers: { 'content-type': 'application/json' }, body: '{"now":"2027-01-24T12:00:00+01:00"}' }).then((r) => { window.clock = r.status; }) && null
 pause 3000
-shot 01-start
-eval document.body.innerText.slice(0, 400)
-eval JSON.stringify({ w: innerWidth, h: innerHeight, dpr: devicePixelRatio, ua: navigator.userAgent, coarse: matchMedia('(pointer: coarse)').matches })
-eval [...document.querySelectorAll('button, input, a')].map((e) => e.tagName + ':' + (e.getAttribute('aria-label') || e.innerText || e.type)).join(' | ')
+eval window.clock
+eval fetch('https://mois-des-darons-pr-579-api.preview.borso.fr/api/__test/seed', { method: 'POST', credentials: 'include', headers: { 'content-type': 'application/json' }, body: '{"now":"2027-01-24T12:00:00+01:00"}' }).then((r) => { window.seed = r.status; }) && null
+pause 9000
+eval window.seed
+open https://mois-des-darons-pr-579.preview.borso.fr/?ecran=tableaux
+tap text=Se connecter
+tap [name=pseudo]
+shot 01-keyboard
+type Claquette
+tap [name=password]
+type mois-des-darons-preview
+shot 02-typed
+tap button[type=submit]
+pause 4000
+shot 03-signed-in
+eval document.body.innerText.slice(0, 600)
+open https://mois-des-darons-pr-579.preview.borso.fr/?ecran=tableaux
+pause 2000
+shot 04-boards
+eval document.body.innerText.slice(0, 600)
+eval [...document.querySelectorAll('button, input, a')].map((e) => e.getAttribute('aria-label') || e.innerText || e.type).join(' | ')
 rotate landscape
-shot 02-landscape
+shot 05-boards-landscape
+eval JSON.stringify({ w: innerWidth, h: innerHeight })
 rotate portrait
-tap input
-shot 03-keyboard
-type Bricole
-shot 04-typed
