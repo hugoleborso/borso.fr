@@ -33,4 +33,4 @@ PR #582 rebuilt how Pragma stores its writes while this change was open. Its rul
 - A song removed a second time while its `Undo` is still being stored. The server does not know it under that name yet, so it refuses, the song stays and the message says so, as before.
 - A clip of a sketch refused by an error that is not a conflict. It goes back and the screen says nothing, as before. It needs new wording, which is the operator's call.
 - A break and its song drawn one frame apart on a removal or an `Undo`.
-- Bringing older screens to 375 by 540. The change that touches one does it, as `docs/standards/05-frontend-architecture.md` says.
+- Fitting screens in 375 by 540. PR #574's session does it on a branch of its own.
