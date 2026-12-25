@@ -1,95 +1,140 @@
 # The whole band is on the phone, with or without network
 
-> ⚠️ Draft of 2026-12-25. The operator has ratified nothing yet, and the open questions are in *Questions, Options and Decisions*.
+> Draft of 2026-12-25. Every open question has its answer. The operator has not ratified the whole yet.
 
 ## Perspectives confronted
 
-- [ ] **Client / business**
-- [ ] **Product**
-- [ ] **Tech-lead**
-- [ ] **Developer**
-- [ ] **Designer**
-
-> ⚠️ Missing client, product, tech-lead, developer and designer discussion
+- [x] **Client / business**: two members can work on the same song and neither loses their work, except on the very same field (2026-12-25).
+- [x] **Product**: the sound of the takes needs the network, and everything the band writes does not (2026-12-25).
+- [x] **Tech-lead**: a library carries offline first, for reads and for writes. TanStack DB (2026-12-25).
+- [x] **Developer**: the whole site moves in one pull request, on a release candidate, and the hand-written outbox goes (2026-12-25).
+- [x] **Designer**: what needs the network is greyed with an icon, and the banner dates old data (2026-12-25).
 
 ## Why
 
 For the band, in rehearsal rooms and venues with a poor signal. Today the phone keeps the next session and the pages already opened. At the concert of 2026-12-17 a setlist seemed to be missing, because nothing had loaded it. Each new kind of data needs its own case, and one was forgotten.
 
-The operator asked for an application that is offline first, with standard things reused and little hand-written code.
-
 - **Output metric:** no member finds something missing on stage or in rehearsal.
-- **Input metrics:** each screen in scope opens with no network without having been opened before. A read route in neither group fails a test. An opening where nothing changed receives no list again.
-- **Field observation:** [the setlist missing on stage](../../../../dantotsus/the-setlist-missing-on-stage.md). It reproduces the loss on two production builds.
+- **Input metrics:** each screen in scope opens with no network without having been opened before. A read route in neither group fails a test. The hand-written outbox is gone.
+- **Field observation:** [the setlist missing on stage](../../../../dantotsus/the-setlist-missing-on-stage.md) reproduces the loss on two production builds.
 
-### What the data weighs
-
-Measured in production on 2026-12-25.
-
-| Data | Count | Weight |
-| --- | --- | --- |
-| Songs, with their text charts | 139 | 444,000 characters |
-| Everything else in text, twelve tables | 526 rows | 86,000 characters |
-| Recorded takes, audio | 27 files | 271 MB |
-| Posters | 4 files | 12 MB |
-
-The texts are light. The audio is about five hundred times heavier.
+Measured in production on 2026-12-25: the texts of the thirteen main tables weigh 530,000 characters, the 27 takes 271 MB, the four posters 12 MB.
 
 ## Result
 
-No new screen. The existing screens show what they show today, with no network. *Open: what a screen shows for what stays online only.*
+No new screen. The existing screens show with no network what they show today. Two things are new to the eye: a greyed control with an offline icon, and a date in the offline banner.
 
 - **Audience:** the signed-in members.
 
 ## Use cases / edge cases
 
-*Written as the operator answers.*
+### Reading
 
-Proposed, to confirm with him:
+1. After signing in, the phone loads every session, setlist, entry, break, song with its text charts, transition note, member, instrument, mastery score, gear item, task, composition with its sketch, inspiration, improvement, bar, band link, and the list and comments of every take. No page needs to have been opened.
+2. The list of friends signed up is on the phone for the next concert only. Those of past concerts leave it.
+3. With no network, each of these screens opens and shows its data.
+4. The data stays until the member signs out, however long the app stays closed. Signing out erases it.
+5. A new version of the app erases nothing.
+6. When the network returns, the lists that changed are read again by themselves. A list that did not change is not read again while the live connection is open.
+7. With no network, the banner says "Offline". When the last sync is not from the same day, it adds its date.
 
-- A refused change leaves by itself once a row it depends on is deleted, even when the change does not name that row: the lane of a clip, the song of a setlist entry or of a commented take. The phone holds the links between rows.
-- Each behaviour of [the merged spec](../../writes-survive-the-network/spec/spec.md) still holds. Behaviour 13 widens from the next session to everything.
+### Writing
+
+8. A change made with no network shows at once, survives closing the app, and leaves by itself when the network returns, once, in the order it was made.
+9. Only the fields a member changed leave. When two members changed different fields of one thing, both hold. When both changed the same field, the last to arrive wins, without a message.
+10. A new order of a setlist applies even when somebody added or removed a song meanwhile. The added song stays right after the song it followed, or first when it was first. The removed song stays removed. Between two orders, the last to arrive wins.
+11. A change whose thing was deleted by somebody else gives one message. It names what was deleted, shows what was typed so it can be copied, and leaves by itself once seen. It covers a thing the change depends on without naming it: the lane of a clip, the song of a setlist entry or of a commented take.
+12. Another refusal stays until the member drops it, sends it again or changes the same thing with success.
+13. A change the server answers 500 is set aside after eight tries, about two minutes. It is said to be not saved, and can be sent again or dropped. The changes behind it then leave.
+
+### What needs the network
+
+14. Greyed with an offline icon, and back by themselves with the network: playing a take, the search on Deezer, the search for a bar, free slots, the live vote of the audience, sending a file, the friends of a past concert, passwords, passkeys and calendar feeds.
+15. A phone that says it is online while the network fails still shows them as usable. Pressing one then says it needs the network, as today, and nothing typed is lost.
+16. A recorded take keeps its own queue, as today.
+
+### Against the merged spec
+
+[What a member enters survives the network](../../writes-survive-the-network/spec/spec.md) still holds, with these differences.
+
+| Behaviour there | Difference |
+| --- | --- |
+| 1, kept before it leaves | On a computer with several tabs, only one tab writes to disk. A change made with no network in another tab is lost if that tab closes first. Accepted by the operator, 2026-12-25 |
+| 2, set aside after five answers of 500 over ten minutes | Eight tries, about two minutes, because the others now wait behind it |
+| 4, one line per API root | One line for everything. A later change of a row no longer waits behind one set aside. Sending that one again puts its value back, by the member's own choice |
+| 7, the banner counts every tab | It counts the changes on disk and those of its own tab |
+| 13, the next session is loaded ahead | Everything is |
+| Limits, the copy is forgotten after seven days | It is kept until sign-out |
 
 ## Questions, Options and Decisions
 
 | Question | Options | Decision (date) |
 | --- | --- | --- |
-| Which recorded takes can be heard with no network? | None, the ones already listened to, or every one | open |
-| What does a screen that needs the network show without it? | | open |
-| What happens when two members change the same thing, one of them offline? | Last to arrive wins, as today, or something else | open |
-| What stays online only? | | open |
-| Which library carries it? | [ADR-2026-12-25T1157](../../../../adr/2026-12-25T1157-pragma-holds-the-whole-band-on-the-phone.md), options A to G | open, A recommended |
+| Which recorded takes can be heard with no network? | None, the ones already listened to, or every one | None (operator, 2026-12-25) |
+| Two members change the same thing | Keep both, keep both and warn, or the last form replaces the other | Keep both (operator, 2026-12-25) |
+| Which lists of friends signed up are on the phone? They hold first names and email addresses | The next concert, every concert, or none | The next concert (operator, 2026-12-25) |
+| What does a control that needs the network show without it? | Greyed, normal then a message, or hidden | Greyed with an icon (operator, 2026-12-25) |
+| What does a member see of a change whose thing somebody deleted? | A message once, nothing, or a message to dismiss | A message once (operator, 2026-12-25) |
+| One member reorders a setlist while another adds a song | Keep both, add it at the end, or refuse as today | Keep both (operator, 2026-12-25) |
+| How long does the phone keep the data? | Until sign-out, 30 days, or 7 days as today | Until sign-out (operator, 2026-12-25) |
+| How does a member know the data is old? | The date when older than a day, always, or never | The date when it is not from the same day (operator, 2026-12-25) |
+| Which library carries it? | [ADR-2026-12-25T1157](../../../../adr/2026-12-25T1157-pragma-is-offline-first-through-tanstack-db.md), options A to G | TanStack DB (operator, 2026-12-25) |
+| When is a change answered 500 set aside? | | Eight tries (author, to ratify) |
 
-**Out of scope:** the other applications, and visitors with no account.
+**Out of scope:** the other applications, visitors with no account, the merge of two edits of one text, and changes made by an assistant through MCP.
 
 ## Architectural choices
 
 | ADR | Decision | What it constrains downstream |
 |---|---|---|
-| [ADR-2026-12-25T1157](../../../../adr/2026-12-25T1157-pragma-holds-the-whole-band-on-the-phone.md) | Proposed: keep TanStack Query, load everything, one tag per list, keep the outbox | Every read route is on the phone or a listed exception |
+| [ADR-2026-12-25T1157](../../../../adr/2026-12-25T1157-pragma-is-offline-first-through-tanstack-db.md) | TanStack DB collections and its offline transactions, no hand-written outbox | Every read goes through a collection or a listed exception. Every write sends only the changed fields, with the key of the library |
 
 ## Changes
 
-*After the product answers.*
-
 ### Types / domain model
+
+- **Collection.** One per kind of row of the band, keyed by its identifier. Its links to other collections are declared once, and behaviour 11 reads them.
+- **Refused change, on the phone.** The row, the fields typed, the reason, and whether it can be sent again. It belongs to the member who made it.
+- **Time of the last sync, on the phone.** Read by the banner.
 
 ### Database changes
 
-None expected with option A.
+None. The `idempotent_write` table stays as it is.
 
 ### Records
 
-None expected with option A.
+None. No table is created.
 
 ### Files to change
 
+- `apps/pragma/site/src/lib/queries/`: each module becomes a collection with its live queries.
+- `apps/pragma/site/src/lib/outbox*`, `kept-changes-over-read.core.ts`, `offline-reading.queries.ts`: removed.
+- `apps/pragma/api/src/setlists/`: the order accepts a setlist that changed.
+- `apps/pragma/domain/`: the group of each read route, next to the group of each write route.
+
+Risks the plan must settle first:
+
+- The changes waiting in the old outbox on the day of the new version still leave, once.
+- Safari on an iPhone, in the installed app, keeps the data and the changes after a restart.
+- Whether an unchanged list can be spared at an opening, inside `/api/read-batch`.
+
 ### Test strategy
+
+- **Unit tests** at 100% on the links between rows, the order of a changed setlist, the fields sent, and the date of the banner.
+- **A test of the routes** fails when a read route is neither in a collection nor an exception with its reason.
+- **An offline walk** signs in, closes, cuts the network and opens every screen of behaviour 1, as `concert-without-network.test.tsx` does for the concert.
+- **The tests of the merged spec** (`kept-writes.test.tsx`, `kept-setlist-writes.test.tsx`) keep their cases and change only where the table above says so.
+- **End to end:** two members change one song, and reorder and extend one setlist.
+- **`/visual-validation`** drives behaviours 3, 7, 8, 11, 13 and 14 at 375 px. It proves the input metrics only.
+- **`/technical-validation`** reads the diff against this spec.
 
 ## Production strategy
 
-*After the product answers.*
-
 ### Analytics
 
+- **Input metrics:** the wide event of each write carries how long the change waited on the phone and the number of tries. Target: no change waits over 24 hours with the app in use.
+- **Output metric:** what the members say after each concert. Out of CI.
+
 ### Zero-defect strategy
+
+Sentry hears of a change that could not be written to disk, a change refused after a restart, a change set aside, a change waiting over 24 hours, and a collection that opens empty after having held rows. A network cut that lost nothing stays silent.

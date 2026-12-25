@@ -1,4 +1,4 @@
-# ADR-2026-12-25T1157: Pragma holds the whole band in the TanStack Query cache and reads again only the lists that changed
+# ADR-2026-12-25T1157: Pragma is offline first through TanStack DB and its offline transactions
 
 - **Status:** proposed
 - **Date:** 2026-12-25
@@ -21,36 +21,54 @@ The phone keeps the next session and the pages already opened, so each new kind 
 
 ## Decision
 
-**Keep TanStack Query and its persister, load every read of the band into it, and send a list again only when it changed. Keep the outbox.** One table places every read route in one of two groups, on the phone or an exception with its reason, and a test reads the routes the API mounts, as `kept-write-coverage.test.ts` does for writes. The unit of change is the list, marked by an entity tag the phone sends back. The links between rows are read from the lists on the phone, so a refused change leaves when the row it depends on is gone.
+**Move the band's data to TanStack DB collections, filled by TanStack Query and kept by the persister already installed, and send every change through `@tanstack/offline-transactions`. Remove the hand-written outbox.** The operator chose it on 2026-12-25, after he asked that a library carry the whole of offline first. One table places every read route in a collection or in a list of exceptions with a reason, and a test reads the routes the API mounts. The `Idempotency-Key` gate of the API stays, because the library sends one stable key per change and expects the server to apply it once.
 
-This is the author's recommendation. The operator has not ratified it.
+The first draft recommended option A from the documentation alone. The source and a prototype proved it wrong on two points. The number of tries before a change is set aside is ours to set (`shouldRetry`), and a refused change can be written elsewhere before the library drops it.
+
+## What the prototype showed
+
+Run on 2026-12-25 in Node, versions 1.0.0-rc.1.10, 1.5.5 and 1.2.1, with a stub server and one process per opening.
+
+| Case | Result |
+| --- | --- |
+| Two edits, one creation and one edit of the created row with no network, then the app closes and opens still offline | The four show, and the outbox holds four |
+| The network returns | Each left once, in order, under its own key |
+| Another member changed another field of the edited row meanwhile | Both changes hold, when only the changed fields are sent |
+| Another member deleted the row edited offline | The server refuses, the typed text is kept aside, the others leave |
+| The server answers 500 to one change | Set aside after three tries, as configured, and the next one leaves |
+
+Not tried: Safari on an iPhone, two tabs, and the size of the bundle.
 
 ## Consequences
 
-- `+` No new dependency, no migration of the 26 query modules, no new table.
-- `+` A new kind of data is covered by a test, and no longer by somebody remembering it.
-- `-` One song changed sends the whole song list again, 444,000 characters before compression.
-- `-` The outbox stays code of our own, about 1,600 lines without its tests (measured).
-- `~` An entity tag saves the transfer. The server still reads the database to compute it.
-- `~` Whether the entity tag middleware of Hono works inside `/api/read-batch`, which answers ten reads in one POST, is unknown. The plan checks it first.
+- `+` The storage of changes, their order, the replay after a restart, the retry and the changes shown while they wait come from a library.
+- `+` The hand-written outbox goes, about 1,600 lines without its tests (measured).
+- `+` Links between rows are read from the collections, so a refused change leaves when the row it depends on is gone.
+- `-` Every query module of the site is rewritten, 193 query keys and functions (counted by `grep`).
+- `-` `@tanstack/react-db` is a release candidate. Its API may still change before 1.0.
+- `-` All changes leave in one line. A change the server answers 500 holds the others until it is set aside.
+- `-` A tab that is not the leader sends its changes without writing them to disk. One made there with no network is lost when that tab closes. The operator accepted it on 2026-12-25.
+- `-` The changes waiting in the old outbox when the new version arrives must still leave, so a one-time hand-over reads them.
+- `~` The rows are kept through the TanStack Query persister and IndexedDB. The SQLite persistence of TanStack DB is not used, because it needs OPFS and documents neither Safari nor a fallback.
+- `~` A list is read whole when it changed. Whether an entity tag can spare the transfer inside `/api/read-batch` is unknown, and the plan checks it first.
 
 ## Alternatives considered
 
-### Option A: TanStack Query, everything loaded, one tag per list (chosen)
+### Option A: TanStack Query for the reads, and our outbox for the writes (rejected)
 
 - **Raised by:** author
-- **Summary:** as in *Decision*.
+- **Summary:** load every read of the band into the cache that exists, and keep the outbox.
 - **Strengths:** the [persister](https://tanstack.com/query/latest/docs/framework/react/plugins/persistQueryClient) is installed and already holds the reads. [Hono](https://hono.dev/docs/middleware/builtin/etag) ships the entity tag.
 - **Costs:** the outbox and the rules on links stay ours.
-- **Rationale:** the least new code that covers every kind of data and loses no behaviour.
+- **Rejection rationale:** loses on the criterion the operator weighs most. The writes stay hand-written.
 
-### Option B: TanStack DB with its offline transactions (rejected)
+### Option B: TanStack DB with its offline transactions (chosen)
 
 - **Raised by:** author
-- **Summary:** typed collections filled by TanStack Query, live queries with joins, and an [outbox](https://tanstack.com/db/latest/docs/guides/offline-transactions) in IndexedDB.
-- **Strengths:** the closest library to the need. It gives the outbox, one stable key per change, the replay after a restart and the links between rows.
-- **Costs:** every query module and every optimistic write is rewritten. `@tanstack/react-db` is at 1.0.0-rc.1.10 (npm, 2026-12-25).
-- **Rejection rationale:** four behaviours of the spec are lost. A second tab writes no outbox entry (behaviour 1). All changes leave in one line, so one that waits holds the others (behaviours 2 and 4). A refusal rolls the change back (behaviour 8). Its [SQLite storage](https://tanstack.com/db/latest/docs/guides/sqlite-persistence) needs OPFS and documents neither Safari nor a fallback. It is the option to take if the operator accepts those losses.
+- **Summary:** as in *Decision*, with live queries over typed collections and an [outbox](https://tanstack.com/db/latest/docs/guides/offline-transactions) in IndexedDB.
+- **Strengths:** one library for reads and writes, from the authors of the one installed. It asks nothing of the server but what the API already does.
+- **Costs:** as in *Consequences*.
+- **Rationale:** the only option that carries both halves on DSQL, Lambda and Hono with no new server and no licence fee.
 
 ### Option C: Replicache (rejected)
 
@@ -96,14 +114,14 @@ This is the author's recommendation. The operator has not ratified it.
 
 |             | A | B | C | D | E | F | G |
 |---|---|---|---|---|---|---|---|
-| Provided by a library | reads yes, writes no | ✓ both | ✓ client, ✗ server | ✓ client, ✗ server | ✓ reads | ✓ | ✓ |
+| Provided by a library | reads yes, writes no | ✓ both, proved | ✓ client, ✗ server | ✓ client, ✗ server | ✓ reads | ✓ | ✓ |
 | No case of its own | ✓ by a test | ✓ by a test | ✓ | one route pair each | ✓ | varies | ✗ one default each |
-| Runs on what pragma has | ✓ | Safari unknown | ✓ | ✗ price | ✗ | ✗ Dexie Cloud, others ✓ | ✓ |
-| Merged behaviours hold | ✓ | ✗ 1, 2, 4, 8 | ✗ 8 | ✗ rows, not intentions | ✗ writes | unknown | ✗ 1, 3, 5, 8 |
+| Runs on what pragma has | ✓ | ✓, iPhone to verify | ✓ | ✗ price | ✗ | ✗ Dexie Cloud, others ✓ | ✓ |
+| Merged behaviours hold | ✓ | all but the second tab, and one line instead of one per root | ✗ 8 | ✗ rows, not intentions | ✗ writes | unknown | ✗ 1, 3, 5, 8 |
 | Refusal leaves with its thing | ✓ links on the phone | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ |
 
 ## Implementation pointers
 
 - Spec: `docs/features/pragma/the-whole-band-without-network/spec/spec.md`
-- Files: `apps/pragma/site/src/lib/queries/offline-reading.queries.ts`, `apps/pragma/site/src/lib/outbox-rows.core.ts`, `apps/pragma/api/src/read-batch/`
-- Related ADRs: ADR-2026-11-01T1313 and ADR-2026-12-23T0102, builds on
+- Files: `apps/pragma/site/src/lib/queries/`, `apps/pragma/site/src/lib/outbox*`, `apps/pragma/api/src/idempotent-writes/`
+- Related ADRs: ADR-2026-11-01T1313, builds on. ADR-2026-12-23T0102, replaces its outbox on the phone and keeps its idempotency gate
