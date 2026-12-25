@@ -103,6 +103,10 @@ read behind one.
 - A kept write that carries no key throws in `fetchWatchingSessionEnd`. A write that
   must not be kept is named in `domain/kept-write.core.ts` with its reason.
 - `useQuery` and `useMutation` stay for those exceptions and for the public pages.
+- A control of such an exception takes `needsNetwork` on `Button` or `IconButton`, which
+  greys it with the offline icon while there is no network. A panel shows
+  `OfflineStandIn` instead of its data. Its read is disabled over `useIsOnline`, so
+  no failure notice repeats what the icon says.
 
 A mutation is one of three shapes, and it says which by carrying the marker of
 the blueprint it follows. Ask whether the client can name the row the server

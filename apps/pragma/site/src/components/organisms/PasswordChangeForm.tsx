@@ -73,6 +73,7 @@ export function PasswordChangeForm(props: PasswordChangeFormProps): JSX.Element 
           <Button
             icon="check"
             type="submit"
+            needsNetwork
             variant="secondary"
             disabled={!canSubmit || isSubmitting}
           >

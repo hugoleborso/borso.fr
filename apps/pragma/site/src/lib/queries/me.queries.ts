@@ -58,7 +58,7 @@ export function useSignedInMember() {
 }
 
 // @FollowsBlueprint query-module
-export function usePasskeys() {
+export function usePasskeys(isEnabled: boolean) {
   return useQuery({
     queryKey: meKeys.passkeys(),
     queryFn: async (): Promise<PasskeySummary[]> => {
@@ -67,6 +67,7 @@ export function usePasskeys() {
       const body = await response.json();
       return 'passkeys' in body ? body.passkeys : [];
     },
+    enabled: isEnabled,
   });
 }
 

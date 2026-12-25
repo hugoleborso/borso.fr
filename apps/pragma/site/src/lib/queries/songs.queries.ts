@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { useMemo } from 'react';
 import { ApiError, api } from '../api.client';
+import { useIsOnline } from '../online-status.hook';
 import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead, useBandRow } from '../band/band-read.hook';
@@ -79,6 +80,7 @@ const PREVIEW_GC_MINUTES = 1;
 
 // @FollowsBlueprint query-module
 export function useSongPreview(id: string, isEnabled: boolean) {
+  const isOnline = useIsOnline();
   const { collections } = readBand();
   const { data: sent } = useLiveQuery((query) =>
     query
@@ -94,7 +96,7 @@ export function useSongPreview(id: string, isEnabled: boolean) {
       if (!response.ok) throw new ApiError(response.status, `preview ${response.status}`, null);
       return response.json();
     },
-    enabled: isEnabled && isOnServer,
+    enabled: isEnabled && isOnServer && isOnline,
     staleTime: PREVIEW_STALE_MINUTES * MILLISECONDS_PER_MINUTE,
     gcTime: PREVIEW_GC_MINUTES * MILLISECONDS_PER_MINUTE,
   });

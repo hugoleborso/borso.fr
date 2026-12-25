@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { Icon } from '../atoms/Icon';
+import { OfflineGlyph } from '../atoms/OfflineGlyph';
 import { SongActionRow } from './PickableSongRow';
 
 export interface SongSearchHit {
@@ -17,6 +18,7 @@ export interface SongSearchHitsProps<Hit extends SongSearchHit> {
   readonly typedTitle: string;
   readonly hits: readonly Hit[];
   readonly isDisabled: boolean;
+  readonly isCutOff: boolean;
   readonly onCreateIdea: () => void;
   readonly onPickHit: (hit: Hit) => void;
 }
@@ -43,8 +45,9 @@ export function SongSearchHits<Hit extends SongSearchHit>(
           />
         </li>
       </ul>
-      {props.hits.length === 0 ? null : (
-        <h3 className="m-0 px-1 text-label font-semibold text-ink-soft uppercase">
+      {props.hits.length === 0 && !props.isCutOff ? null : (
+        <h3 className="m-0 flex items-center gap-1.5 px-1 text-label font-semibold text-ink-soft uppercase">
+          {props.isCutOff ? <OfflineGlyph /> : null}
           {t('setlist.addSongsFromService')}
         </h3>
       )}

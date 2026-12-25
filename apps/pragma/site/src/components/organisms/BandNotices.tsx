@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
 import { useBandLastSync, useWaitingChangesCount } from '../../lib/band/band-status.hook';
 import { OfflineBanner } from '../molecules/OfflineBanner';
-import { useIsOnline } from '../molecules/online-status.hook';
+import { useIsOnline } from '../../lib/online-status.hook';
 
 // @FollowsBlueprint molecule-local-state
 export function BandNotices(): JSX.Element {

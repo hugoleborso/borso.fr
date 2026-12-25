@@ -100,7 +100,7 @@ describe('useRenamePasskey', () => {
 });
 
 function ProbeReads(): null {
-  usePasskeys();
+  usePasskeys(true);
   return null;
 }
 

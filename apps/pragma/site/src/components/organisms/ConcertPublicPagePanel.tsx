@@ -6,6 +6,7 @@ import { type JSX, useState } from 'react';
 import { Button as PressableButton, FileTrigger } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { useIsOnline } from '../../lib/online-status.hook';
 import {
   useConcertAnnouncement,
   useRemoveConcertPoster,
@@ -27,6 +28,7 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { FIELD_LABEL_CLASS } from '../atoms/LabelledField';
+import { OfflineGlyph } from '../atoms/OfflineGlyph';
 import { PreviewImage } from '../atoms/PreviewImage';
 import { Textarea } from '../atoms/Textarea';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
@@ -138,6 +140,7 @@ function AnnouncementForm({ initialValues, onSave }: AnnouncementFormProps): JSX
 // @FollowsBlueprint organism-query-owning
 export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProps): JSX.Element {
   const { t } = useTranslation();
+  const isOnline = useIsOnline();
   const announcement = useConcertAnnouncement(sessionId);
   const save = useSaveConcertAnnouncement();
   const sendPoster = useSaveConcertPoster();
@@ -211,10 +214,10 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
               <div className="flex flex-auto flex-col gap-2.5">
                 <FileTrigger acceptedFileTypes={[...POSTER_FILE_TYPES]} onSelect={choosePoster}>
                   <PressableButton
-                    isDisabled={sendPoster.isPending}
+                    isDisabled={sendPoster.isPending || !isOnline}
                     className={POSTER_TRIGGER_CLASS}
                   >
-                    <Icon name="upload" size="md" />
+                    {isOnline ? <Icon name="upload" size="md" /> : <OfflineGlyph size="md" />}
                     {t(posterUrl === null ? 'sessions.posterAdd' : 'sessions.posterReplace')}
                   </PressableButton>
                 </FileTrigger>

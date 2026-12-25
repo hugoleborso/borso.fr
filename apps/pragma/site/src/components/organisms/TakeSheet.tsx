@@ -5,6 +5,7 @@ import { useForm } from '@tanstack/react-form';
 import { type JSX, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { useIsOnline } from '../../lib/online-status.hook';
 import {
   type ListedTake,
   useCreateTakeComment,
@@ -16,6 +17,7 @@ import {
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
+import { OfflineStandIn } from '../atoms/OfflineStandIn';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
@@ -52,6 +54,7 @@ function MomentButton({ atSeconds, onSeek }: MomentButtonProps): JSX.Element {
     <Button
       icon="play"
       variant="quiet"
+      needsNetwork
       className="min-w-11 font-mono"
       onClick={() => onSeek(atSeconds)}
     >
@@ -63,7 +66,10 @@ function MomentButton({ atSeconds, onSeek }: MomentButtonProps): JSX.Element {
 // @FollowsBlueprint organism-query-owning
 export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Element {
   const { t } = useTranslation();
-  const playbackQuery = useTakePlaybackUrl(take.objectKey);
+  const isOnline = useIsOnline();
+  const [isPaused, setIsPaused] = useState(true);
+  const isPlayable = isOnline || !isPaused;
+  const playbackQuery = useTakePlaybackUrl(isPlayable ? take.objectKey : null);
   const commentsQuery = useTakeComments(take.id);
   const createComment = useCreateTakeComment();
   const newComment = useNewRecordId();
@@ -71,7 +77,6 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
   const deleteTake = useDeleteTake();
   const audio = useRef<HTMLAudioElement | null>(null);
   const [currentSeconds, setCurrentSeconds] = useState(0);
-  const [isPaused, setIsPaused] = useState(true);
   const [momentChoice, setMomentChoice] = useState<boolean | null>(null);
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
 
@@ -132,9 +137,11 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
       }
       subheader={
         <div className="flex flex-col gap-3 px-1.5">
-          {playbackQuery.data === undefined ? (
+          {isPlayable && playbackQuery.data === undefined ? (
             <ReadStatus outcome={selectReadOutcome([playbackQuery])} />
-          ) : (
+          ) : null}
+          {isPlayable ? null : <OfflineStandIn />}
+          {isPlayable && playbackQuery.data !== undefined ? (
             // eslint-disable-next-line jsx-a11y/media-has-caption -- a rehearsal recording has no transcript to caption; the thread below is its only text
             <audio
               ref={audio}
@@ -142,11 +149,13 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
               preload="metadata"
               src={playbackQuery.data.getUrl}
               className="w-full"
+              onLoadedMetadata={() => seek(currentSeconds)}
+              onError={() => setIsPaused(true)}
               onTimeUpdate={(event) => setCurrentSeconds(event.currentTarget.currentTime)}
               onPlay={() => setIsPaused(false)}
               onPause={() => setIsPaused(true)}
             />
-          )}
+          ) : null}
 
           <div className="relative h-11" role="group" aria-label={t('takes.player.marks')}>
             <div aria-hidden="true" className="absolute inset-x-0 top-2.5 h-6 rounded-sm bg-sunk">
@@ -172,7 +181,8 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
                     {/* eslint-disable-next-line borso/no-raw-interactive-element -- an invisible tap area laid over the waveform at the comment's moment; the waveform draws the mark, and a Button's icon and fill would hide it */}
                     <button
                       type="button"
-                      className="absolute top-0 h-11 w-11 -ml-5.5 p-0 bg-transparent border-0 cursor-pointer pointer-events-auto"
+                      disabled={!isPlayable}
+                      className="absolute top-0 h-11 w-11 -ml-5.5 p-0 bg-transparent border-0 cursor-pointer pointer-events-auto disabled:cursor-not-allowed"
                       style={{ left: `${mark.offsetInReachPercent}%` }}
                       aria-label={t('takes.player.markAria', {
                         moment: formatDuration(mark.atSeconds),

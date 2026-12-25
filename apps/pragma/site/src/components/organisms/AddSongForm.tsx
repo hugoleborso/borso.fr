@@ -5,6 +5,7 @@ import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
 import { debounce } from '../../lib/debounce.utils';
+import { useIsOnline } from '../../lib/online-status.hook';
 import { focusFieldAboveKeyboard } from '../../lib/keyboard-reveal.adapter';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { selectTakenTrack, type TakenDeezerTrack } from '../../lib/queries/song-save-refusal.core';
@@ -23,6 +24,8 @@ import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
 import { Input } from '../atoms/Input';
+import { OfflineGlyph } from '../atoms/OfflineGlyph';
+import { composeClassName } from '../atoms/class-name.utils';
 import { DeezerTrackTakenNotice } from '../molecules/DeezerTrackTakenNotice';
 import { SongActionRow } from '../molecules/PickableSongRow';
 import { SONG_STATUSES } from '@domain/song-status.core';
@@ -38,6 +41,7 @@ const LABEL_CLASS = 'text-label font-medium tracking-wider text-ink-soft upperca
 // @FollowsBlueprint organism-query-owning
 export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   const { t } = useTranslation();
+  const isOnline = useIsOnline();
   const navigateTo = useNavigateTo();
   const createSong = useCreateSong();
   const { id: newSongId } = useNewRecordId();
@@ -49,8 +53,10 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
     [],
   );
   const isSearching = shouldSearchMusicServiceFor(searchedTitle, draft.pickedTrack);
-  const search = useSongSearch(isSearching ? searchedTitle : '');
+  const search = useSongSearch(isSearching && isOnline ? searchedTitle : '');
   const hits = isSearching ? search.data?.hits : [];
+  const isSearchCutOff = isSearching && !isOnline;
+  const isServiceListed = isSearchCutOff || (hits !== undefined && hits.length > 0);
 
   const changeTitle = (title: string): void => {
     setDraft({ ...draft, title, pickedTrack: null });
@@ -89,11 +95,14 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
           onChange={(event) => changeTitle(event.target.value)}
         />
       </div>
-      {hits === undefined || hits.length === 0 ? null : (
+      {isServiceListed ? (
         <section className="flex flex-col gap-1">
-          <h2 className={LABEL_CLASS}>{t('setlist.addSongsFromService')}</h2>
+          <h2 className={composeClassName(LABEL_CLASS, 'flex items-center gap-1.5')}>
+            {isSearchCutOff ? <OfflineGlyph /> : null}
+            {t('setlist.addSongsFromService')}
+          </h2>
           <ul className="m-0 flex list-none flex-col p-0">
-            {hits.map((hit) => (
+            {hits?.map((hit) => (
               <li key={hit.deezerTrackId}>
                 <SongActionRow
                   title={hit.title}
@@ -106,7 +115,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
             ))}
           </ul>
         </section>
-      )}
+      ) : null}
       <label className={LABEL_CLASS} htmlFor="add-song-artist">
         {t('catalog.artist')}
       </label>

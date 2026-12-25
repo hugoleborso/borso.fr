@@ -11,11 +11,13 @@ import {
   selectExclusionMessageKey,
   selectFreeSlotsView,
 } from '../../lib/free-slots.utils';
+import { useIsOnline } from '../../lib/online-status.hook';
 import { useFreeSlots } from '../../lib/queries/free-slots.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
+import { OfflineStandIn } from '../atoms/OfflineStandIn';
 import { PinnedControls } from '../atoms/PinnedControls';
 import { FreeSlotRow } from '../molecules/FreeSlotRow';
 import { Sheet } from '../molecules/Sheet';
@@ -130,7 +132,8 @@ const VIEW_COMPONENT: Readonly<Record<FreeSlotsView, (props: ViewProps) => JSX.E
 
 // @FollowsBlueprint organism-query-owning
 export function FreeSlotsPanel({ pinnedArea, onBook }: FreeSlotsPanelProps): JSX.Element {
-  const freeSlotsQuery = useFreeSlots();
+  const isOnline = useIsOnline();
+  const freeSlotsQuery = useFreeSlots(isOnline);
   const membersQuery = useMembersList();
   const slots = freeSlotsQuery.data?.slots ?? NO_SLOTS;
   const members = membersQuery.data?.members;
@@ -146,6 +149,7 @@ export function FreeSlotsPanel({ pinnedArea, onBook }: FreeSlotsPanelProps): JSX
   const View = VIEW_COMPONENT[view];
   const isCountShown = exclusions.length > 0 && view !== 'no-calendar-at-all';
 
+  if (!isOnline) return <OfflineStandIn />;
   return (
     <div className="flex flex-col gap-2">
       <ReadStatus outcome={selectReadOutcome(reads)}>

@@ -4,6 +4,7 @@ import { useForm } from '@tanstack/react-form';
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatSessionDate } from '../../lib/formatters.utils';
+import { useIsOnline } from '../../lib/online-status.hook';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 import {
   readAudioDurationMilliseconds,
@@ -13,6 +14,7 @@ import { roundDurationSeconds, type TakeNotSavedReason } from '../../lib/take-qu
 import { queueTake } from '../../lib/take-queue.setup';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
+import { OfflineGlyph } from '../atoms/OfflineGlyph';
 import { Select } from '../atoms/Select';
 import { Sheet } from '../molecules/Sheet';
 import { TAKE_NOT_SAVED_MESSAGE_KEY } from './recording-sheet.core';
@@ -47,6 +49,7 @@ export function TakeUploadForm({
   onClose,
 }: TakeUploadFormProps): JSX.Element {
   const { t, i18n } = useTranslation();
+  const isOnline = useIsOnline();
   const sessionsQuery = useSessionsList();
   const sessions = sessionsQuery.data?.sessions ?? NO_SESSIONS;
   const practices = useMemo(() => selectPracticeOptions(sessions), [sessions]);
@@ -133,16 +136,20 @@ export function TakeUploadForm({
             const message = selectTakeFileMessage(field.state.value);
             return (
               <>
-                <input
-                  id="take-upload-file"
-                  type="file"
-                  accept={AUDIO_ACCEPT}
-                  className="text-meta text-ink min-h-11"
-                  onChange={(event) => {
-                    const picked = event.target.files?.[0];
-                    if (picked !== undefined) chooseFile(picked);
-                  }}
-                />
+                <div className="flex items-center gap-2 text-ink-faint">
+                  {isOnline ? null : <OfflineGlyph size="md" />}
+                  <input
+                    id="take-upload-file"
+                    type="file"
+                    accept={AUDIO_ACCEPT}
+                    disabled={!isOnline}
+                    className="min-h-11 min-w-0 flex-1 text-meta text-ink disabled:cursor-not-allowed disabled:text-ink-faint"
+                    onChange={(event) => {
+                      const picked = event.target.files?.[0];
+                      if (picked !== undefined) chooseFile(picked);
+                    }}
+                  />
+                </div>
                 {message === null ? null : (
                   <p className="text-meta text-danger m-0" role="alert">
                     {t(message.key, message)}

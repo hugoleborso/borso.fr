@@ -6,6 +6,7 @@ import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/
 import { useMemo } from 'react';
 import { z } from 'zod';
 import { ApiError, api, readErrorBody } from '../api.client';
+import { useIsOnline } from '../online-status.hook';
 import { useBandChange } from '../band/band-change.hook';
 import { bandListKey, type KeptList } from '../band/band-lists.core';
 import type { BandRow } from '../band/band-lists.setup';
@@ -82,11 +83,17 @@ function useRegistrationsOfAnotherConcert(sessionId: string, isEnabled: boolean)
   });
 }
 
+export function useAreFriendsOutOfReach(sessionId: string): boolean {
+  const isOnline = useIsOnline();
+  return useRegistrationsPlace(sessionId) === 'on-the-server' && !isOnline;
+}
+
 // @FollowsBlueprint query-band-read
 export function useConcertRegistrations(sessionId: string) {
+  const isOnline = useIsOnline();
   const isOnTheServer = useRegistrationsPlace(sessionId) === 'on-the-server';
   const kept = useRegistrationsOfNextConcert(sessionId);
-  const asked = useRegistrationsOfAnotherConcert(sessionId, isOnTheServer);
+  const asked = useRegistrationsOfAnotherConcert(sessionId, isOnTheServer && isOnline);
   return isOnTheServer ? asked : kept;
 }
 

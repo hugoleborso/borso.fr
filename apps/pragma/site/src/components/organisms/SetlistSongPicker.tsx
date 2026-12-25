@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { followSaving, whenAnsweredOrKept } from '../../lib/saving-follow-up.setup';
 import { useAddSongsDraft } from '../../lib/add-songs-draft.store';
 import { debounce } from '../../lib/debounce.utils';
+import { useIsOnline } from '../../lib/online-status.hook';
 import { useAddSetlistEntries } from '../../lib/queries/setlist-entries.queries';
 import { selectTakenTrack } from '../../lib/queries/song-save-refusal.core';
 import {
@@ -84,6 +85,7 @@ function SetlistSongPickerContent({
   onAdded = onClose,
 }: SetlistSongPickerProps): JSX.Element {
   const { t } = useTranslation();
+  const isOnline = useIsOnline();
   const draft = useAddSongsDraft(setlistId);
   const [query, setQuery] = useState('');
   const [searchedTitle, setSearchedTitle] = useState('');
@@ -106,7 +108,7 @@ function SetlistSongPickerContent({
   );
 
   const isSearchingService = source === 'catalogue' && shouldSearchMusicService(songs, query);
-  const search = useSongSearch(isSearchingService ? searchedTitle : '');
+  const search = useSongSearch(isSearchingService && isOnline ? searchedTitle : '');
   const hits = isSearchingService ? (search.data?.hits ?? []) : [];
   const rows = buildAddSongsRows({
     songs,
@@ -209,6 +211,7 @@ function SetlistSongPickerContent({
               typedTitle={query.trim()}
               hits={hits}
               isDisabled={isBusy}
+              isCutOff={!isOnline}
               onCreateIdea={() =>
                 void checkCreatedSong({ title: query.trim(), status: NEW_SONG_STATUS })
               }

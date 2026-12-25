@@ -7,7 +7,7 @@ import { startSessionBand } from '../../lib/band/band.setup';
 import { useBandStatus } from '../../lib/band/band-status.hook';
 import { useSessionProbe } from '../../lib/queries/auth.queries';
 import { hasSessionMarker } from '../../lib/session-marker.adapter';
-import { useIsOnline } from '../molecules/online-status.hook';
+import { useIsOnline } from '../../lib/online-status.hook';
 import { OpeningScreen } from './OpeningScreen';
 import { useOpeningWait } from './opening-wait.hook';
 import {

@@ -55,6 +55,7 @@ export function PasskeyNameSheet({
           {([canSubmit, isSubmitting]) => (
             <Button
               type="submit"
+              needsNetwork
               variant="primary"
               icon="check"
               disabled={!canSubmit || isSubmitting}

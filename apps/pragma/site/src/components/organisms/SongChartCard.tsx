@@ -156,6 +156,7 @@ export function SongChartCard(props: SongChartCardProps): JSX.Element {
         <IconButton
           variant="secondary"
           icon="camera"
+          needsNetwork
           label={t('catalog.chordsPhoto')}
           disabled={isBusy}
           onClick={() => photoInput.current?.click()}
@@ -163,6 +164,7 @@ export function SongChartCard(props: SongChartCardProps): JSX.Element {
         <IconButton
           variant="secondary"
           icon="upload"
+          needsNetwork
           label={t('catalog.chordsPdf')}
           disabled={isBusy}
           onClick={() => pdfInput.current?.click()}
