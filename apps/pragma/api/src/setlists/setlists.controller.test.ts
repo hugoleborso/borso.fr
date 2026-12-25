@@ -148,20 +148,34 @@ describe('setlists controller (back-e2e)', () => {
     expect(after.entries.map((row) => row.id)).toEqual(reversed);
   });
 
-  it('refuses a reorder payload whose ids do not match the current set', async () => {
+  it('applies an order to a setlist whose songs changed meanwhile, and answers the order it wrote', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();
     const { setlistId, songIds } = await seed(app, cookieHeader);
-    await jsonRequest(app, `/api/setlists/${setlistId}/entries`, {
-      method: 'POST',
-      body: { songId: songIds[0] },
-      cookieHeader,
-    });
-    const stale = await jsonRequest(app, `/api/setlists/${setlistId}/reorder`, {
+    const entryIds: string[] = [];
+    for (const songId of songIds) {
+      const response = await jsonRequest(app, `/api/setlists/${setlistId}/entries`, {
+        method: 'POST',
+        body: { songId },
+        cookieHeader,
+      });
+      entryIds.push((await readJson(response, singleEntryEnvelope)).entry.id);
+    }
+    const [first, second, addedMeanwhile] = entryIds;
+    const reorder = await jsonRequest(app, `/api/setlists/${setlistId}/reorder`, {
       method: 'PUT',
-      body: { entryIds: ['11111111-1111-1111-1111-111111111111'] },
+      body: { entryIds: [UNKNOWN_ID, second, first] },
       cookieHeader,
     });
-    expect(stale.status).toBe(409);
+    expect(reorder.status).toBe(200);
+    const merged = [second, addedMeanwhile, first];
+    expect(await reorder.json()).toEqual({ id: setlistId, entryIds: merged });
+    const after = await readJson(
+      await jsonRequest(app, `/api/setlists/${setlistId}/entries`, { cookieHeader }),
+      entryListEnvelope,
+    );
+    expect(after.entries.map((row) => [row.id, row.position])).toEqual(
+      merged.map((id, position) => [id, position]),
+    );
   });
 
   it('compacts positions after a delete', async () => {

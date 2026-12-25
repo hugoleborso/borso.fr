@@ -594,7 +594,9 @@ Lives in: `site/src/lib/queries/offline-reading.queries.ts`
 
 Up to ten API reads sent as one `POST /api/read-batch`, so one tab never
 needs more of the API's ten seats than it has batches in flight
-(ADR-2026-11-05T0445).
+(ADR-2026-11-05T0445). Each answer carries the version of its list, its `etag`. A
+read that names the version the phone holds gets a 304 with no body when the list
+did not change.
 
 Lives in: `domain/read-batch.core.ts`, `api/src/read-batch/`, `site/src/lib/read-batch.adapter.ts`
 

@@ -7,6 +7,7 @@ import {
   NetworkDropError,
   pairAnswersWithReads,
   readContentType,
+  readEtag,
   splitForRetry,
   takeNextBatch,
   toBatchedRead,
@@ -54,9 +55,11 @@ function fetchFromPlatform(input: RequestInfo | URL, init?: RequestInit): Promis
 }
 
 async function readWholeAnswer(response: Response): Promise<BatchedAnswer> {
+  const etag = readEtag(response);
   return {
     status: response.status,
     contentType: readContentType(response),
+    ...(etag === undefined ? {} : { etag }),
     body: await response.text(),
   };
 }

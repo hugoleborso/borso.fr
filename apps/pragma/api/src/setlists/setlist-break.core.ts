@@ -1,5 +1,3 @@
-import { isReorderOfTheSameIds } from '../helpers/ordering/reorder.core';
-
 export type SetlistItemKind = 'song' | 'break';
 
 export interface SetlistItem {
@@ -40,15 +38,37 @@ function withBreaksInTheirSlots(
 }
 
 // @FollowsBlueprint core-decision
+export function mergeOrder(
+  currentIds: readonly string[],
+  requestedIds: readonly string[],
+): string[] {
+  const existing = new Set(currentIds);
+  const requested = new Set(requestedIds);
+  const merged = [...requested].filter((id) => existing.has(id));
+  for (const [index, id] of currentIds.entries()) {
+    if (requested.has(id)) continue;
+    const followedId = currentIds[index - 1];
+    const slot = followedId === undefined ? 0 : merged.indexOf(followedId) + 1;
+    merged.splice(slot, 0, id);
+  }
+  return merged;
+}
+
+// @FollowsBlueprint core-decision
 export function arrangeReorder(
   items: readonly SetlistItem[],
   requestedIds: readonly string[],
-): string[] | null {
-  const itemIds = items.map((item) => item.id);
-  if (isReorderOfTheSameIds(itemIds, requestedIds)) return [...requestedIds];
+): string[] {
+  const requested = new Set(requestedIds);
+  const isNamingABreak = items.some((item) => item.kind === 'break' && requested.has(item.id));
+  if (isNamingABreak) {
+    return mergeOrder(
+      items.map((item) => item.id),
+      requestedIds,
+    );
+  }
   const songIds = items.filter((item) => item.kind === 'song').map((item) => item.id);
-  if (!isReorderOfTheSameIds(songIds, requestedIds)) return null;
-  return withBreaksInTheirSlots(items, requestedIds);
+  return withBreaksInTheirSlots(items, mergeOrder(songIds, requestedIds));
 }
 
 // @FollowsBlueprint core-decision

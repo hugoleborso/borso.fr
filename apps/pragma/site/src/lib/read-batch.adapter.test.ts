@@ -53,7 +53,9 @@ function batchBody(request: SentRequest): unknown {
   return typeof request.init?.body === 'string' ? JSON.parse(request.init.body) : null;
 }
 
-function batchAnswer(...answers: readonly { status: number; body: string }[]): Response {
+function batchAnswer(
+  ...answers: readonly { status: number; body: string; etag?: string }[]
+): Response {
   return new Response(
     JSON.stringify({
       answers: answers.map((answer) => ({ ...answer, contentType: 'application/json' })),
@@ -568,6 +570,23 @@ describe('the reads of a failed batch, retried by the transport', () => {
     tab.request(1).answer(new Response('[]', { status: 200 }));
     const [songs] = await Promise.all(pending);
     expect(songs?.status).toBe(200);
+  });
+
+  it('hand over the version of the list, alone or in a batch', async () => {
+    const tab = harness();
+    const alone = tab.read('/api/songs');
+    tab.closeTick();
+    tab.request(0).answer(new Response('[]', { status: 200, headers: { etag: '"v1"' } }));
+    expect((await alone).headers.get('etag')).toBe('"v1"');
+
+    const together = ['/api/songs', '/api/me'].map((path) => tab.read(path));
+    tab.closeTick();
+    tab
+      .request(1)
+      .answer(batchAnswer({ status: 304, body: '', etag: '"v1"' }, { status: 200, body: '{}' }));
+    const [songs, me] = await Promise.all(together);
+    expect([songs?.status, songs?.headers.get('etag')]).toStrictEqual([304, '"v1"']);
+    expect(me?.headers.get('etag')).toBeNull();
   });
 
   it.each([

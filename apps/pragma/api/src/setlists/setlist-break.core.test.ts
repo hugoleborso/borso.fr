@@ -4,6 +4,7 @@ import {
   arrangeSongAt,
   countSongsBefore,
   countSongsBeforeEachBreak,
+  mergeOrder,
   mergeSetlistItems,
   placeBreakAfter,
   type SetlistItem,
@@ -54,6 +55,23 @@ describe('arrangeSongAt', () => {
   });
 });
 
+describe('mergeOrder', () => {
+  it.each([
+    ['takes the order as given when nothing changed', 'abc', 'cab', 'cab'],
+    ['leaves out what somebody removed', 'ac', 'cba', 'ca'],
+    ['puts an added item right after the one it followed', 'abxc', 'cba', 'cbxa'],
+    ['puts an item added first first', 'xabc', 'cba', 'xcba'],
+    ['keeps two items added together together', 'axybc', 'cba', 'cbaxy'],
+    ['keeps two items added first in their order', 'xyab', 'ba', 'xyba'],
+    ['holds an addition and a removal at once', 'axc', 'cba', 'cax'],
+    ['counts an item named twice once', 'abc', 'cacb', 'cab'],
+    ['leaves the order alone when none of the named items is left', 'abc', 'yz', 'abc'],
+    ['keeps an emptied setlist empty', '', 'ab', ''],
+  ])('%s', (_case, current, requested, merged) => {
+    expect(mergeOrder(Array.from(current), Array.from(requested))).toEqual(Array.from(merged));
+  });
+});
+
 describe('arrangeReorder', () => {
   it('takes an order naming every song and every break as given', () => {
     expect(arrangeReorder(SET_WITH_PAUSE, ['b', 'c', 'p', 'a'])).toEqual(['b', 'c', 'p', 'a']);
@@ -74,11 +92,13 @@ describe('arrangeReorder', () => {
     expect(arrangeReorder(runningOrder, ['b', 'a'])).toEqual(['p1', 'b', 'a', 'p2']);
   });
 
-  it('refuses an order that names an unknown id, misses one, or repeats one', () => {
-    expect(arrangeReorder(SET_WITH_PAUSE, ['a', 'b', 'x'])).toBeNull();
-    expect(arrangeReorder(SET_WITH_PAUSE, ['a', 'b'])).toBeNull();
-    expect(arrangeReorder(SET_WITH_PAUSE, ['a', 'a', 'b', 'c'])).toBeNull();
-    expect(arrangeReorder(SET_WITH_PAUSE, ['a', 'p', 'b'])).toBeNull();
+  it('keeps every break in its slot when a song joined or left the songs named', () => {
+    expect(arrangeReorder(SET_WITH_PAUSE, ['b', 'a'])).toEqual(['b', 'p', 'c', 'a']);
+    expect(arrangeReorder(SET_WITH_PAUSE, ['c', 'x', 'b', 'a'])).toEqual(['c', 'p', 'b', 'a']);
+  });
+
+  it('puts a song added after a break back after it when the order names the break', () => {
+    expect(arrangeReorder(SET_WITH_PAUSE, ['c', 'p', 'a'])).toEqual(['c', 'p', 'b', 'a']);
   });
 });
 

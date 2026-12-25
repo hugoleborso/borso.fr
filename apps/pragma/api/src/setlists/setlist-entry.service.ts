@@ -193,7 +193,7 @@ export async function removeEntryAndCompact(
   return outcome;
 }
 
-export type ReorderResult = { kind: 'ok' } | { kind: 'stale' } | { kind: 'not-found' };
+export type ReorderResult = { kind: 'ok'; orderedIds: string[] } | { kind: 'not-found' };
 
 export async function reorderEntries(
   setlistId: string,
@@ -206,9 +206,8 @@ export async function reorderEntries(
     if (!isSetlistClaimed) return { kind: 'not-found' };
     const runningOrder = await listItemsWithin(executor, setlistId);
     const orderedIds = arrangeReorder(runningOrder, entryIds);
-    if (orderedIds === null) return { kind: 'stale' };
     await writeItemOrderWithin(executor, runningOrder, orderedIds);
-    return { kind: 'ok' };
+    return { kind: 'ok', orderedIds };
   });
   if (reorder.kind !== 'ok') return reorder;
   await notifySetlistChangedById(setlistId, actor);

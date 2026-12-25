@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { etag } from 'hono/etag';
 import { buildAudienceRouter } from './audience/audience.controller';
 import { buildTestSeedRouter } from './__test/test-seed.controller';
 import { type BuildAuthRouterOptions, buildAuthRouter } from './auth/auth.controller';
@@ -73,6 +74,7 @@ function buildAppRouter(options: CreateAppOptions = {}) {
   return new Hono()
     .use('*', traceRequests)
     .use('*', recordWideEvents)
+    .use('*', etag())
     .use('*', cors())
     .use('*', buildIdempotentWriteGate())
     .use('*', buildWrittenRootsAnnouncer(readStaleBroadcastSettings(options.realtime)))
