@@ -1,3 +1,4 @@
+import { CATALOGUE_SONG_FIELDS } from '@domain/song-origin.core';
 import type { z } from 'zod';
 import type { DatabaseExecutor } from '../database/client';
 import { collapseTracksOfOneSong, type ExternalSongHit } from './deezer.core';
@@ -163,13 +164,11 @@ export async function createSong(
   return { kind: 'ok', song };
 }
 
-const CATALOGUE_SONG_FIELDS = { status: 'idea', origin: 'original' } as const;
-
 export async function createCatalogueSongWithin(
   executor: DatabaseExecutor,
-  title: string,
+  song: { readonly id: string | undefined; readonly title: string },
 ): Promise<SongRow> {
-  const input = songCreateInputSchema.parse({ title, ...CATALOGUE_SONG_FIELDS });
+  const input = songCreateInputSchema.parse({ ...song, ...CATALOGUE_SONG_FIELDS });
   return await insertSongWithin(executor, valuesFromCreate(input));
 }
 

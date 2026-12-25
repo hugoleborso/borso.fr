@@ -14,6 +14,7 @@ import { BLANK_BAR_FORM } from './bar-form.core';
 import { BarsPage } from './BarsPage';
 import { BandProvider } from '../../lib/band/band-provider.test-utils';
 import { whenBandStarted } from '../../lib/band/band-start.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 
 const MEMBER = { id: 'member-1', firstName: 'Ada', color: '#c0392b' };
 const SIGNED_IN = {
@@ -42,7 +43,7 @@ const ONE_PRIMARY = 1;
 
 async function renderBarsPage(): Promise<void> {
   render(
-    <BandProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
       <MemoryRouter initialEntries={['/bars']}>
         <BarsPage />
@@ -62,7 +63,7 @@ function answerBarsApi(request: Request): Response {
   if (request.url.includes('/api/members')) return jsonResponse({ members: [MEMBER] });
   if (request.url.includes('/api/outreach')) return jsonResponse({ body: null });
   if (request.url.includes('/api/me')) return jsonResponse(SIGNED_IN);
-  return new Response(null, { status: 404 });
+  return jsonResponse(EMPTY_BAND_ANSWERS[new URL(request.url).pathname] ?? {});
 }
 
 // @FollowsBlueprint test-component-render
@@ -180,15 +181,16 @@ describe('the bars page', () => {
     fireEvent.change(within(sheet).getByLabelText('Name'), { target: { value: 'Le Zinc' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
 
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'The change could not be saved. Try again.',
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'The server refused a change.',
     );
-    expect(screen.getAllByText('The change could not be saved. Try again.')).toHaveLength(1);
+    expect(screen.getAllByText('The server refused a change.')).toHaveLength(1);
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
-    expect(screen.getByRole('alert').textContent).toBe('The change could not be saved. Try again.');
+    expect(screen.getByRole('alert').textContent).toContain('The server refused a change.');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close this message' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Drop this change' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 
@@ -207,15 +209,16 @@ describe('the bars page', () => {
     });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save the message' }));
 
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'The change could not be saved. Try again.',
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'The server refused a change.',
     );
-    expect(screen.getAllByText('The change could not be saved. Try again.')).toHaveLength(1);
+    expect(screen.getAllByText('The server refused a change.')).toHaveLength(1);
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
-    expect(screen.getByRole('alert').textContent).toBe('The change could not be saved. Try again.');
+    expect(screen.getByRole('alert').textContent).toContain('The server refused a change.');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close this message' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Drop this change' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 

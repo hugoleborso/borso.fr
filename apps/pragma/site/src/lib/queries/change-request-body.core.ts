@@ -55,3 +55,9 @@ export function selectHolding({ row, changes }: SentRow<'gearItems'>) {
   const isHoldingChanged = 'status' in changes || 'memberId' in changes;
   return isHoldingChanged ? { status: row.status, memberId: row.memberId } : {};
 }
+
+// @FollowsBlueprint core-projection
+export function selectPassage({ row, changes }: SentRow<'inspirations'>) {
+  const isPassageChanged = 'startSeconds' in changes || 'endSeconds' in changes;
+  return isPassageChanged ? { startSeconds: row.startSeconds, endSeconds: row.endSeconds } : {};
+}

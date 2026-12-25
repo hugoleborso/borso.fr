@@ -9,6 +9,34 @@ import { whenBandStarted } from '../band/band-start.test-utils';
 import { readBand } from '../band/band.setup';
 import { EMPTY_BAND_ANSWERS } from '../band/fake-band-server.test-utils';
 import { BAND_CHANGE_REQUESTS, type BandChangeName } from './change-requests.queries';
+import { useAddBandLink, useDeleteBandLink } from './band-links.queries';
+import { useCreateBar, useDeleteBar, useUpdateBar } from './bars.queries';
+import {
+  useCatalogueComposition,
+  useCreateComposition,
+  useDeleteComposition,
+  useRenameComposition,
+} from './compositions.queries';
+import {
+  useCreateImprovement,
+  useDeleteImprovement,
+  useUpdateImprovement,
+  useVoteOnImprovement,
+} from './improvements.queries';
+import {
+  useCreateInspiration,
+  useDeleteInspiration,
+  useUpdateInspiration,
+} from './inspirations.queries';
+import { useSaveOutreachTemplate } from './outreach.queries';
+import {
+  useAddSketchLane,
+  useDeleteSketchLane,
+  useMoveSketchClip,
+  usePlaceSketchClip,
+  useRemoveSketchClip,
+  useRenameSketchLane,
+} from './sketches.queries';
 import {
   useCreateInstrument,
   useDeleteInstrument,
@@ -130,6 +158,59 @@ const TASK = {
   dueDate: null,
 };
 const NEW_ID = expect.any(String);
+const COMPOSITION = { id: 'compo-1', title: 'New 7', songId: null, createdAt: '2026-11-13' };
+const LANE = { id: 'lane-1', compositionId: 'compo-1', name: 'Drums', position: 0 };
+const CLIP = { id: 'clip-1', laneId: 'lane-1', inspirationId: 'insp-1', offsetSeconds: 4 };
+const INSPIRATION_FIELDS = {
+  youtubeVideoId: 'dQw4w9WgXcQ',
+  title: 'Call Me Maybe',
+  artist: 'Carly Rae Jepsen',
+  deezerTrackId: null,
+  deezerAlbumId: null,
+  startSeconds: 52,
+  endSeconds: 64,
+  note: 'the trumpet',
+};
+const INSPIRATION = {
+  ...INSPIRATION_FIELDS,
+  id: 'insp-1',
+  authorMemberId: BOB,
+  authorName: 'Bo',
+  createdAt: '2026-11-13',
+  sketchCount: 1,
+};
+const IMPROVEMENT = {
+  id: 'better-1',
+  title: 'Dark mode',
+  details: '',
+  status: 'idea',
+  kind: 'idea',
+  authorMemberId: BOB,
+  createdAt: '2026-10-01',
+  voteCount: 2,
+  votedByViewer: true,
+};
+const UNVOTED = { ...IMPROVEMENT, id: 'better-2', voteCount: 0, votedByViewer: false };
+const BAR = {
+  id: 'bar-1',
+  name: 'Le Zinc',
+  status: 'lead',
+  notes: '',
+  city: null,
+  capacity: null,
+  contactName: null,
+  contactEmail: null,
+  contactPhone: null,
+  ownerMemberId: null,
+  concertMood: null,
+  availableSupport: [],
+};
+const BAND_LINK = {
+  id: 'link-1',
+  label: 'Photos',
+  url: 'https://photos.example.com',
+  createdAt: '2026-10-01',
+};
 
 const ANSWERS: Readonly<Record<string, object>> = {
   ...EMPTY_BAND_ANSWERS,
@@ -142,6 +223,14 @@ const ANSWERS: Readonly<Record<string, object>> = {
   '/api/gear-items': { items: [AMP] },
   '/api/tasks': { tasks: [TASK] },
   '/api/instruments': { instruments: [BASS, DRUMS] },
+  '/api/compositions': { compositions: [COMPOSITION] },
+  '/api/sketches/lanes': { lanes: [LANE] },
+  '/api/sketches/clips': { clips: [CLIP] },
+  '/api/inspirations': { inspirations: [INSPIRATION] },
+  '/api/improvements': { improvements: [IMPROVEMENT, UNVOTED] },
+  '/api/bars': { bars: [BAR] },
+  '/api/band-links': { bandLinks: [BAND_LINK] },
+  '/api/outreach/template': { body: 'Hello' },
   '/api/members': {
     members: [
       { id: ADA, firstName: 'Ada', color: '#111111', phone: null, email: null },
@@ -869,6 +958,328 @@ const CASES: readonly Case[] = [
     list: 'tasks',
     sent: { route: 'DELETE /api/tasks/task-1', body: null },
     shown: [],
+  },
+  {
+    request: 'createComposition',
+    on: 'a composition',
+    useChange: () => {
+      const { mutateAsync } = useCreateComposition();
+      return () => mutateAsync({ id: 'compo-2', title: 'New 8' });
+    },
+    list: 'compositions',
+    sent: { route: 'POST /api/compositions', body: { id: 'compo-2', title: 'New 8' } },
+    shown: [COMPOSITION, { id: 'compo-2', title: 'New 8', songId: null }],
+  },
+  {
+    request: 'renameComposition',
+    on: 'its title',
+    useChange: () => {
+      const { mutateAsync } = useRenameComposition();
+      return () => mutateAsync({ id: 'compo-1', title: 'Avignon' });
+    },
+    list: 'compositions',
+    sent: { route: 'PATCH /api/compositions/compo-1', body: { title: 'Avignon' } },
+    shown: [{ ...COMPOSITION, title: 'Avignon' }],
+  },
+  {
+    request: 'deleteComposition',
+    on: 'a composition, with the clips of its sketch',
+    useChange: () => {
+      const { mutateAsync } = useDeleteComposition();
+      return () => mutateAsync({ id: 'compo-1' });
+    },
+    list: 'sketchClips',
+    sent: { route: 'DELETE /api/compositions/compo-1', body: null },
+    shown: [],
+  },
+  {
+    request: 'catalogueComposition',
+    on: 'a song under the id the phone gives it',
+    useChange: () => {
+      const { mutateAsync } = useCatalogueComposition();
+      return () => mutateAsync({ id: 'compo-1' });
+    },
+    list: 'songs',
+    sent: { route: 'POST /api/compositions/compo-1/catalogue', body: { songId: NEW_ID } },
+    shown: [SONG, { id: NEW_ID, title: 'New 7', status: 'idea', origin: 'original' }],
+  },
+  {
+    request: 'addSketchLane',
+    on: 'a lane',
+    useChange: () => {
+      const { mutateAsync } = useAddSketchLane();
+      return () =>
+        mutateAsync({ compositionId: 'compo-1', id: 'lane-2', name: 'Brass', position: 1 });
+    },
+    list: 'sketchLanes',
+    sent: {
+      route: 'POST /api/sketches/compo-1/lanes',
+      body: { id: 'lane-2', name: 'Brass', position: 1 },
+    },
+    shown: [LANE, { id: 'lane-2', compositionId: 'compo-1', name: 'Brass', position: 1 }],
+  },
+  {
+    request: 'renameSketchLane',
+    on: 'its name',
+    useChange: () => {
+      const { mutateAsync } = useRenameSketchLane();
+      return () => mutateAsync({ compositionId: 'compo-1', laneId: 'lane-1', name: 'Kit' });
+    },
+    list: 'sketchLanes',
+    sent: { route: 'PATCH /api/sketches/compo-1/lanes/lane-1', body: { name: 'Kit' } },
+    shown: [{ ...LANE, name: 'Kit' }],
+  },
+  {
+    request: 'deleteSketchLane',
+    on: 'a lane, with its clips',
+    useChange: () => {
+      const { mutateAsync } = useDeleteSketchLane();
+      return () => mutateAsync({ compositionId: 'compo-1', laneId: 'lane-1' });
+    },
+    list: 'sketchClips',
+    sent: { route: 'DELETE /api/sketches/compo-1/lanes/lane-1', body: null },
+    shown: [],
+  },
+  {
+    request: 'placeSketchClip',
+    on: 'a clip',
+    useChange: () => {
+      const { mutateAsync } = usePlaceSketchClip();
+      return () =>
+        mutateAsync({
+          compositionId: 'compo-1',
+          id: 'clip-2',
+          laneId: 'lane-1',
+          inspirationId: 'insp-1',
+          offsetSeconds: 9,
+        });
+    },
+    list: 'sketchClips',
+    sent: {
+      route: 'POST /api/sketches/compo-1/clips',
+      body: { ...CLIP, id: 'clip-2', offsetSeconds: 9 },
+    },
+    shown: [CLIP, { ...CLIP, id: 'clip-2', offsetSeconds: 9 }],
+  },
+  {
+    request: 'moveSketchClip',
+    on: 'its moment, on the lane it was on',
+    useChange: () => {
+      const { mutateAsync } = useMoveSketchClip();
+      return () =>
+        mutateAsync({
+          compositionId: 'compo-1',
+          clipId: 'clip-1',
+          laneId: 'lane-1',
+          offsetSeconds: 9,
+        });
+    },
+    list: 'sketchClips',
+    sent: { route: 'PATCH /api/sketches/compo-1/clips/clip-1', body: { offsetSeconds: 9 } },
+    shown: [{ ...CLIP, offsetSeconds: 9 }],
+  },
+  {
+    request: 'removeSketchClip',
+    on: 'a clip',
+    useChange: () => {
+      const { mutateAsync } = useRemoveSketchClip();
+      return () => mutateAsync({ compositionId: 'compo-1', clipId: 'clip-1' });
+    },
+    list: 'sketchClips',
+    sent: { route: 'DELETE /api/sketches/compo-1/clips/clip-1', body: null },
+    shown: [],
+  },
+  {
+    request: 'createInspiration',
+    on: 'an inspiration, without its author',
+    useChange: () => {
+      const { mutateAsync } = useCreateInspiration();
+      return () =>
+        mutateAsync({
+          id: 'insp-2',
+          fields: INSPIRATION_FIELDS,
+          author: { memberId: ADA, firstName: 'Ada' },
+        });
+    },
+    list: 'inspirations',
+    sent: { route: 'POST /api/inspirations', body: { ...INSPIRATION_FIELDS, id: 'insp-2' } },
+    shown: [
+      INSPIRATION,
+      {
+        ...INSPIRATION_FIELDS,
+        id: 'insp-2',
+        authorMemberId: ADA,
+        authorName: 'Ada',
+        sketchCount: 0,
+      },
+    ],
+  },
+  {
+    request: 'updateInspiration',
+    on: 'its note, out of a form that holds every field',
+    useChange: () => {
+      const { mutateAsync } = useUpdateInspiration();
+      return () =>
+        mutateAsync({ id: 'insp-1', changes: { ...INSPIRATION_FIELDS, note: 'the bass' } });
+    },
+    list: 'inspirations',
+    sent: { route: 'PATCH /api/inspirations/insp-1', body: { note: 'the bass' } },
+    shown: [{ ...INSPIRATION, note: 'the bass' }],
+  },
+  {
+    request: 'updateInspiration',
+    on: 'the end of its passage, sent with its start',
+    useChange: () => {
+      const { mutateAsync } = useUpdateInspiration();
+      return () =>
+        mutateAsync({ id: 'insp-1', changes: { ...INSPIRATION_FIELDS, endSeconds: 70 } });
+    },
+    list: 'inspirations',
+    sent: { route: 'PATCH /api/inspirations/insp-1', body: { startSeconds: 52, endSeconds: 70 } },
+    shown: [{ ...INSPIRATION, endSeconds: 70 }],
+  },
+  {
+    request: 'deleteInspiration',
+    on: 'an inspiration',
+    useChange: () => {
+      const { mutateAsync } = useDeleteInspiration();
+      return () => mutateAsync({ id: 'insp-1' });
+    },
+    list: 'inspirations',
+    sent: { route: 'DELETE /api/inspirations/insp-1', body: null },
+    shown: [],
+  },
+  {
+    request: 'createImprovement',
+    on: 'an improvement with its title alone',
+    useChange: () => {
+      const { mutateAsync } = useCreateImprovement();
+      return () => mutateAsync({ id: 'better-3', title: 'Louder' });
+    },
+    list: 'improvements',
+    sent: {
+      route: 'POST /api/improvements',
+      body: { id: 'better-3', title: 'Louder', details: '', status: 'idea', kind: 'idea' },
+    },
+    shown: [
+      IMPROVEMENT,
+      UNVOTED,
+      { id: 'better-3', title: 'Louder', authorMemberId: ADA, voteCount: 0 },
+    ],
+  },
+  {
+    request: 'updateImprovement',
+    on: 'its status',
+    useChange: () => {
+      const { mutateAsync } = useUpdateImprovement();
+      return () => mutateAsync({ id: 'better-1', title: 'Dark mode', status: 'shipped' });
+    },
+    list: 'improvements',
+    sent: { route: 'PUT /api/improvements/better-1', body: { status: 'shipped' } },
+    shown: [{ ...IMPROVEMENT, status: 'shipped' }, UNVOTED],
+  },
+  {
+    request: 'deleteImprovement',
+    on: 'an improvement',
+    useChange: () => {
+      const { mutateAsync } = useDeleteImprovement();
+      return () => mutateAsync({ id: 'better-1' });
+    },
+    list: 'improvements',
+    sent: { route: 'DELETE /api/improvements/better-1', body: null },
+    shown: [UNVOTED],
+  },
+  {
+    request: 'voteOnImprovement',
+    on: 'a vote taken back',
+    useChange: () => {
+      const { mutateAsync } = useVoteOnImprovement();
+      return () => mutateAsync({ id: 'better-1', intent: 'withdraw' });
+    },
+    list: 'improvements',
+    sent: { route: 'DELETE /api/improvements/better-1/vote', body: null },
+    shown: [{ ...IMPROVEMENT, votedByViewer: false, voteCount: 1 }, UNVOTED],
+  },
+  {
+    request: 'voteOnImprovement',
+    on: 'a vote',
+    useChange: () => {
+      const { mutateAsync } = useVoteOnImprovement();
+      return () => mutateAsync({ id: 'better-2', intent: 'cast' });
+    },
+    list: 'improvements',
+    sent: { route: 'PUT /api/improvements/better-2/vote', body: null },
+    shown: [IMPROVEMENT, { ...UNVOTED, votedByViewer: true, voteCount: 1 }],
+  },
+  {
+    request: 'createBar',
+    on: 'a bar',
+    useChange: () => {
+      const { mutateAsync } = useCreateBar();
+      return () => mutateAsync({ id: 'bar-2', name: 'La Cave', status: 'lead' });
+    },
+    list: 'bars',
+    sent: { route: 'POST /api/bars', body: { ...BAR, id: 'bar-2', name: 'La Cave' } },
+    shown: [BAR, { id: 'bar-2', name: 'La Cave', status: 'lead', availableSupport: [] }],
+  },
+  {
+    request: 'updateBar',
+    on: 'its status, beside the support it already had',
+    useChange: () => {
+      const { mutateAsync } = useUpdateBar();
+      return () => mutateAsync({ id: 'bar-1', status: 'booked', availableSupport: [] });
+    },
+    list: 'bars',
+    sent: { route: 'PUT /api/bars/bar-1', body: { status: 'booked' } },
+    shown: [{ ...BAR, status: 'booked' }],
+  },
+  {
+    request: 'deleteBar',
+    on: 'a bar',
+    useChange: () => {
+      const { mutateAsync } = useDeleteBar();
+      return () => mutateAsync({ id: 'bar-1' });
+    },
+    list: 'bars',
+    sent: { route: 'DELETE /api/bars/bar-1', body: null },
+    shown: [],
+  },
+  {
+    request: 'addBandLink',
+    on: 'a link',
+    useChange: () => {
+      const { mutateAsync } = useAddBandLink();
+      return () =>
+        mutateAsync({ id: 'link-2', label: 'Videos', url: 'https://videos.example.com' });
+    },
+    list: 'bandLinks',
+    sent: {
+      route: 'POST /api/band-links',
+      body: { id: 'link-2', label: 'Videos', url: 'https://videos.example.com' },
+    },
+    shown: [BAND_LINK, { id: 'link-2', label: 'Videos' }],
+  },
+  {
+    request: 'deleteBandLink',
+    on: 'a link',
+    useChange: () => {
+      const { mutateAsync } = useDeleteBandLink();
+      return () => mutateAsync({ id: 'link-1' });
+    },
+    list: 'bandLinks',
+    sent: { route: 'DELETE /api/band-links/link-1', body: null },
+    shown: [],
+  },
+  {
+    request: 'saveOutreachTemplate',
+    on: 'the message to the bars',
+    useChange: () => {
+      const { mutateAsync } = useSaveOutreachTemplate();
+      return () => mutateAsync({ body: 'Good evening' });
+    },
+    list: 'outreachTemplate',
+    sent: { route: 'PUT /api/outreach/template', body: { body: 'Good evening' } },
+    shown: [{ body: 'Good evening' }],
   },
 ];
 

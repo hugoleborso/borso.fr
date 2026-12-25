@@ -6,7 +6,7 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { type JSX, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { debounce } from '../../lib/debounce.utils';
-import type { InspirationFieldsShape } from '../../lib/queries/inspiration-cache.core';
+import type { InspirationFieldsShape } from '../../lib/queries/inspirations.queries';
 import { useSongSearch } from '../../lib/queries/songs.queries';
 import type { PassagePlayerControl } from '../../lib/youtube-player.adapter';
 import { AlbumCover } from '../atoms/AlbumCover';

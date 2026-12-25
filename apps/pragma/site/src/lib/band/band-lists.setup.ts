@@ -2,7 +2,7 @@ import type { BandCollectionName } from '@domain/read-group.core';
 import type { ClientRequestOptions } from 'hono/client';
 import { api, readErrorBody } from '../api.client';
 
-const ONLY_ROW = 'only';
+export const ONLY_ROW = 'only';
 const KEY_SEPARATOR = ':';
 
 interface ListAnswer {

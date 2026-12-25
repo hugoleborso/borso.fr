@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ChangeToSend } from '../band/change-runner.setup';
-import { describeSessionBody, readSubject, selectHolding } from './change-request-body.core';
+import {
+  describeSessionBody,
+  readSubject,
+  selectHolding,
+  selectPassage,
+} from './change-request-body.core';
 
 const TASK = { id: 'task-1', title: 'Strings' };
 
@@ -83,5 +88,30 @@ describe('selectHolding', () => {
     expect(selectHolding({ id: 'gear-1', row, changes: { memberId: 'ada' } })).toEqual(holding);
     expect(selectHolding({ id: 'gear-1', row, changes: { status: 'have' } })).toEqual(holding);
     expect(selectHolding({ id: 'gear-1', row, changes: { label: 'Amp' } })).toEqual({});
+  });
+});
+
+describe('selectPassage', () => {
+  const row = {
+    id: 'insp-1',
+    youtubeVideoId: 'dQw4w9WgXcQ',
+    title: 'Naima',
+    artist: '',
+    deezerTrackId: null,
+    deezerAlbumId: null,
+    startSeconds: 52,
+    endSeconds: 64,
+    note: '',
+    authorMemberId: null,
+    authorName: null,
+    createdAt: '2026-11-13T10:00:00.000Z',
+    sketchCount: 0,
+  };
+
+  it('sends the start and the end together, once either changed', () => {
+    const passage = { startSeconds: 52, endSeconds: 64 };
+    expect(selectPassage({ id: 'insp-1', row, changes: { startSeconds: 52 } })).toEqual(passage);
+    expect(selectPassage({ id: 'insp-1', row, changes: { endSeconds: 64 } })).toEqual(passage);
+    expect(selectPassage({ id: 'insp-1', row, changes: { note: 'the bass' } })).toEqual({});
   });
 });

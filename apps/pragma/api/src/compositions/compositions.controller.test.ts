@@ -162,6 +162,22 @@ describe('compositions controller (back-e2e)', () => {
     expect(await testDatabase().select({ id: songTable.id }).from(songTable)).toHaveLength(1);
   });
 
+  it('catalogues under the song id a member names, and keeps the first one when another names a second', async () => {
+    const band = await buildAuthenticatedApp();
+    const compositionId = await createComposition(band, 'Avignon Nice');
+    const path = `/api/compositions/${compositionId}/catalogue`;
+    const songId = randomUUID();
+
+    const first = await sendJson(band, 'POST', path, { songId });
+    const second = await sendJson(band, 'POST', path, { songId: randomUUID() });
+
+    expect((await readJson(first, compositionEnvelope)).composition.songId).toBe(songId);
+    expect((await readJson(second, compositionEnvelope)).composition.songId).toBe(songId);
+    expect(await testDatabase().select({ id: songTable.id }).from(songTable)).toEqual([
+      { id: songId },
+    ]);
+  });
+
   it('keeps one composition when two tabs send the same create at the same moment', async () => {
     const band = await buildAuthenticatedApp();
     const compositionId = randomUUID();

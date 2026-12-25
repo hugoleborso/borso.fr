@@ -1,7 +1,6 @@
 /** @Feature inspirations */
 
 import { z } from 'zod';
-import { ApiError } from '../api.client';
 
 export interface SketchUsingInspiration {
   readonly compositionId: string;
@@ -28,13 +27,4 @@ export function readInspirationRefusalBody(body: unknown): InspirationRefusal | 
     return { kind: 'inspiration-in-use', sketches: refusal.data.sketches };
   }
   return { kind: 'inspiration-not-found' };
-}
-
-// @FollowsBlueprint core-failure-code-from-an-untrusted-body
-export function readInspirationRefusal(error: unknown): InspirationRefusal | null {
-  return readInspirationRefusalBody(error instanceof ApiError ? error.body : null);
-}
-
-export function isInspirationDeletedMeanwhile(error: unknown): boolean {
-  return readInspirationRefusal(error)?.kind === 'inspiration-not-found';
 }

@@ -17,8 +17,8 @@ import {
   type InspirationFormValues,
   startInspirationForm,
 } from '../../components/organisms/inspiration-form.core';
-import type { InspirationFieldsShape } from '../../lib/queries/inspiration-cache.core';
 import {
+  type InspirationFieldsShape,
   type InspirationRecord,
   useCreateInspiration,
   useDeleteInspiration,

@@ -3,7 +3,7 @@ import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { compositionTable } from '../compositions/compositions.schema';
 import { sketchClipTable, sketchLaneTable } from './sketches.schema';
 import type {
-  SketchClipPlacement,
+  SketchClipMove,
   SketchClipRow,
   SketchComposition,
   SketchLaneRow,
@@ -198,15 +198,15 @@ export async function findClipOfCompositionWithin(
 
 export async function findMovedClipWithin(
   executor: DatabaseExecutor,
-  compositionId: string,
-  clip: SketchClipPlacement,
+  { compositionId, clipId }: { readonly compositionId: string; readonly clipId: string },
+  move: SketchClipMove,
 ): Promise<SketchClipRow | null> {
   const [moved] = await executor
     .update(sketchClipTable)
-    .set({ laneId: clip.laneId, offsetSeconds: clip.offsetSeconds })
+    .set(move)
     .where(
       and(
-        eq(sketchClipTable.id, clip.id),
+        eq(sketchClipTable.id, clipId),
         inArray(sketchClipTable.laneId, selectLaneIdsOfComposition(executor, compositionId)),
       ),
     )

@@ -148,10 +148,11 @@ export async function moveClip(
     'sketch_clip.id': clipId,
   });
   const outcome = await runInOneSketchTransaction(async (executor): Promise<SketchClipOutcome> => {
-    if (!(await didClaimLaneOfCompositionWithin(executor, compositionId, input.laneId))) {
-      return refuse('lane-not-found');
-    }
-    const moved = await findMovedClipWithin(executor, compositionId, { id: clipId, ...input });
+    const isLaneMissing =
+      input.laneId !== undefined &&
+      !(await didClaimLaneOfCompositionWithin(executor, compositionId, input.laneId));
+    if (isLaneMissing) return refuse('lane-not-found');
+    const moved = await findMovedClipWithin(executor, { compositionId, clipId }, input);
     if (moved === null) return refuse('clip-not-found');
     return { kind: 'ok', clip: moved };
   });

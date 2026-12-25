@@ -1,31 +1,18 @@
 /** @Feature sketches */
 
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { InferResponseType } from 'hono/client';
-import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
-import {
-  type ClipMove,
-  moveClipInSketch,
-  removeClipFromSketch,
-  removeLaneFromSketch,
-  renameLaneInSketch,
-  type SketchShape,
-  settleClipInSketch,
-  settleLaneInSketch,
-} from './sketch-cache.core';
-import { writeKeepingStaleness } from './cache-write.queries';
-import { inspirationKeys } from './inspirations.queries';
-import { readSketchRefusal } from './sketch-refusal.core';
+import { eq, useLiveQuery } from '@tanstack/react-db';
+import { useMemo } from 'react';
+import { useBandChange } from '../band/band-change.hook';
+import type { BandRow } from '../band/band-lists.setup';
+import { useBandRow } from '../band/band-read.hook';
+import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import { type LanesWithClips, selectLanesWithClips } from './sketches.utils';
 
-const SKETCH_WRITE_SCOPE = { id: 'sketch' } as const;
+export interface SketchRecord extends LanesWithClips {
+  readonly composition: BandRow<'compositions'>;
+}
 
-export const sketchKeys = {
-  all: ['sketches'] as const,
-  detail: (compositionId: string) => [...sketchKeys.all, compositionId] as const,
-};
-
-type SketchResponse = InferResponseType<(typeof api.api.sketches)[':compositionId']['$get'], 200>;
-export type SketchRecord = SketchResponse['sketch'];
+export type SketchClipRecord = BandRow<'sketchClips'>;
 
 export interface LaneAddition {
   readonly compositionId: string;
@@ -34,15 +21,13 @@ export interface LaneAddition {
   readonly position: number;
 }
 
-export interface LaneRename {
-  readonly compositionId: string;
-  readonly laneId: string;
-  readonly name: string;
-}
-
 export interface LaneRemoval {
   readonly compositionId: string;
   readonly laneId: string;
+}
+
+export interface LaneRename extends LaneRemoval {
+  readonly name: string;
 }
 
 export interface ClipPlacement {
@@ -53,243 +38,125 @@ export interface ClipPlacement {
   readonly offsetSeconds: number;
 }
 
-export interface ClipMoveVariables extends ClipMove {
-  readonly compositionId: string;
-}
-
 export interface ClipRemoval {
   readonly compositionId: string;
   readonly clipId: string;
 }
 
-interface SketchSnapshot {
-  readonly previous: SketchResponse | undefined;
+export interface ClipMove extends ClipRemoval {
+  readonly laneId: string;
+  readonly offsetSeconds: number;
 }
 
-async function throwUnlessSuccessful(
-  response: { readonly ok: boolean; readonly status: number; json: () => Promise<unknown> },
-  label: string,
-): Promise<void> {
-  if (isResponseSuccessful(response)) return;
-  throw new ApiError(
-    response.status,
-    `${label} ${String(response.status)}`,
-    await readErrorBody(response),
+// @FollowsBlueprint query-band-read
+export function useSketch(compositionId: string) {
+  const { collections } = readBand();
+  const { data: composition } = useLiveQuery((query) =>
+    query
+      .from({ composition: collections.compositions })
+      .where(({ composition: row }) => eq(row.id, compositionId))
+      .findOne(),
+  );
+  const { data: lanes } = useLiveQuery((query) =>
+    query
+      .from({ lane: collections.sketchLanes })
+      .where(({ lane }) => eq(lane.compositionId, compositionId))
+      .orderBy(({ lane }) => lane.position)
+      .orderBy(({ lane }) => lane.id),
+  );
+  const { data: clips } = useLiveQuery((query) =>
+    query
+      .from({ clip: collections.sketchClips })
+      .orderBy(({ clip }) => clip.offsetSeconds)
+      .orderBy(({ clip }) => clip.id),
+  );
+  const sketch = useMemo((): { readonly sketch: SketchRecord } | undefined => {
+    if (composition === undefined) return undefined;
+    return { sketch: { composition, ...selectLanesWithClips(compositionId, lanes, clips) } };
+  }, [compositionId, composition, lanes, clips]);
+  return useBandRow(['compositions', 'sketchLanes', 'sketchClips'], sketch, compositionId);
+}
+
+// @FollowsBlueprint query-band-change
+export function useAddSketchLane() {
+  const { sketchLanes } = readBand().collections;
+  return useBandChange((lane: LaneAddition) =>
+    changeBand('addSketchLane', () => {
+      sketchLanes.insert({ ...lane });
+    }),
   );
 }
 
-// @FollowsBlueprint query-module
-export function useSketch(compositionId: string, isEnabled = true) {
-  return useQuery({
-    queryKey: sketchKeys.detail(compositionId),
-    queryFn: async () => {
-      const response = await api.api.sketches[':compositionId'].$get({ param: { compositionId } });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `sketch ${response.status}`,
-          await readErrorBody(response),
-        );
-      }
-      return response.json();
-    },
-    enabled: isEnabled,
-  });
-}
-
-async function writeSketch(
-  queryClient: QueryClient,
-  compositionId: string,
-  rewrite: (sketch: SketchShape) => SketchShape,
-): Promise<SketchSnapshot> {
-  const key = sketchKeys.detail(compositionId);
-  await queryClient.cancelQueries({ queryKey: key });
-  const previous = queryClient.getQueryData<SketchResponse>(key);
-  settleSketch(queryClient, compositionId, rewrite);
-  return { previous };
-}
-
-function settleSketch(
-  queryClient: QueryClient,
-  compositionId: string,
-  rewrite: (sketch: SketchShape) => SketchShape,
-): void {
-  writeKeepingStaleness<SketchResponse>(queryClient, sketchKeys.detail(compositionId), (old) => {
-    if (old === undefined) return old;
-    return { sketch: rewrite(old.sketch) };
-  });
-}
-
-function refreshSketchCounts(queryClient: QueryClient): void {
-  void queryClient.invalidateQueries({ queryKey: inspirationKeys.all });
-}
-
-function restoreSketch(
-  queryClient: QueryClient,
-  compositionId: string,
-  snapshot: SketchSnapshot | undefined,
-  error: unknown,
-): void {
-  if (snapshot?.previous !== undefined) {
-    writeKeepingStaleness(queryClient, sketchKeys.detail(compositionId), snapshot.previous);
-  }
-  if (readSketchRefusal(error) === null) return;
-  void queryClient.invalidateQueries({ queryKey: sketchKeys.detail(compositionId) });
-}
-
-// @FollowsBlueprint query-optimistic-mutation
-export function useAddSketchLane() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: SKETCH_WRITE_SCOPE,
-    mutationKey: sketchKeys.all,
-    mutationFn: async ({ compositionId, ...lane }: LaneAddition) => {
-      const response = await api.api.sketches[':compositionId'].lanes.$post({
-        param: { compositionId },
-        json: lane,
-      });
-      await throwUnlessSuccessful(response, 'add lane');
-      return response.json();
-    },
-    onMutate: async (variables) =>
-      await writeSketch(queryClient, variables.compositionId, (sketch) =>
-        settleLaneInSketch(sketch, { ...variables }),
-      ),
-    onSuccess: (data, variables) => {
-      if (!('lane' in data)) return;
-      settleSketch(queryClient, variables.compositionId, (sketch) =>
-        settleLaneInSketch(sketch, data.lane),
-      );
-    },
-    onError: (error, variables, context) => {
-      restoreSketch(queryClient, variables.compositionId, context, error);
-    },
-  });
-}
-
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useRenameSketchLane() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: SKETCH_WRITE_SCOPE,
-    mutationKey: sketchKeys.all,
-    mutationFn: async ({ compositionId, laneId, name }: LaneRename) => {
-      const response = await api.api.sketches[':compositionId'].lanes[':laneId'].$patch({
-        param: { compositionId, laneId },
-        json: { name },
-      });
-      await throwUnlessSuccessful(response, 'rename lane');
-      return response.json();
-    },
-    onMutate: async (variables) =>
-      await writeSketch(queryClient, variables.compositionId, (sketch) =>
-        renameLaneInSketch(sketch, variables.laneId, variables.name),
-      ),
-    onError: (error, variables, context) => {
-      restoreSketch(queryClient, variables.compositionId, context, error);
-    },
-  });
+  const { sketchLanes } = readBand().collections;
+  return useBandChange(({ laneId, name }: LaneRename) =>
+    changeBandRow('renameSketchLane', 'sketchLanes', laneId, {
+      patch: { name },
+      draw: () => {
+        sketchLanes.update(laneId, (lane) => {
+          Object.assign(lane, { name });
+        });
+      },
+    }),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useDeleteSketchLane() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: SKETCH_WRITE_SCOPE,
-    mutationKey: sketchKeys.all,
-    mutationFn: async ({ compositionId, laneId }: LaneRemoval) => {
-      const response = await api.api.sketches[':compositionId'].lanes[':laneId'].$delete({
-        param: { compositionId, laneId },
-      });
-      await throwUnlessSuccessful(response, 'delete lane');
-      return response.json();
-    },
-    onMutate: async (variables) =>
-      await writeSketch(queryClient, variables.compositionId, (sketch) =>
-        removeLaneFromSketch(sketch, variables.laneId),
-      ),
-    onSuccess: () => {
-      refreshSketchCounts(queryClient);
-    },
-    onError: (error, variables, context) => {
-      restoreSketch(queryClient, variables.compositionId, context, error);
-    },
-  });
+  const { sketchLanes, sketchClips } = readBand().collections;
+  return useBandChange(({ laneId }: LaneRemoval) =>
+    changeBand('deleteSketchLane', () => {
+      const isListed = sketchLanes.has(laneId);
+      if (!isListed) return;
+      const clips = sketchClips.toArray.filter((clip) => clip.laneId === laneId);
+      sketchLanes.delete(laneId);
+      for (const clip of clips) sketchClips.delete(clip.id);
+    }),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function usePlaceSketchClip() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: SKETCH_WRITE_SCOPE,
-    mutationKey: sketchKeys.all,
-    mutationFn: async ({ compositionId, ...clip }: ClipPlacement) => {
-      const response = await api.api.sketches[':compositionId'].clips.$post({
-        param: { compositionId },
-        json: clip,
-      });
-      await throwUnlessSuccessful(response, 'place clip');
-      return response.json();
-    },
-    onMutate: async ({ compositionId, ...clip }) =>
-      await writeSketch(queryClient, compositionId, (sketch) => settleClipInSketch(sketch, clip)),
-    onSuccess: (data, variables) => {
-      refreshSketchCounts(queryClient);
-      if (!('clip' in data)) return;
-      settleSketch(queryClient, variables.compositionId, (sketch) =>
-        settleClipInSketch(sketch, data.clip),
-      );
-    },
-    onError: (error, variables, context) => {
-      restoreSketch(queryClient, variables.compositionId, context, error);
-    },
-  });
+  const { sketchClips } = readBand().collections;
+  return useBandChange(({ compositionId, ...clip }: ClipPlacement) =>
+    changeBand(
+      'placeSketchClip',
+      () => {
+        sketchClips.insert(clip);
+      },
+      { compositionId },
+    ),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useMoveSketchClip() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: SKETCH_WRITE_SCOPE,
-    mutationKey: sketchKeys.all,
-    mutationFn: async ({ compositionId, clipId, laneId, offsetSeconds }: ClipMoveVariables) => {
-      const response = await api.api.sketches[':compositionId'].clips[':clipId'].$patch({
-        param: { compositionId, clipId },
-        json: { laneId, offsetSeconds },
-      });
-      await throwUnlessSuccessful(response, 'move clip');
-      return response.json();
-    },
-    onMutate: async ({ compositionId, ...move }) =>
-      await writeSketch(queryClient, compositionId, (sketch) => moveClipInSketch(sketch, move)),
-    onError: (error, variables, context) => {
-      restoreSketch(queryClient, variables.compositionId, context, error);
-    },
-  });
+  const { sketchClips } = readBand().collections;
+  return useBandChange(({ compositionId, clipId, laneId, offsetSeconds }: ClipMove) =>
+    changeBandRow('moveSketchClip', 'sketchClips', clipId, {
+      patch: { laneId, offsetSeconds },
+      draw: () => {
+        sketchClips.update(clipId, (clip) => {
+          Object.assign(clip, { laneId, offsetSeconds });
+        });
+      },
+      input: { compositionId },
+    }),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useRemoveSketchClip() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: SKETCH_WRITE_SCOPE,
-    mutationKey: sketchKeys.all,
-    mutationFn: async ({ compositionId, clipId }: ClipRemoval) => {
-      const response = await api.api.sketches[':compositionId'].clips[':clipId'].$delete({
-        param: { compositionId, clipId },
-      });
-      await throwUnlessSuccessful(response, 'remove clip');
-      return response.json();
-    },
-    onMutate: async (variables) =>
-      await writeSketch(queryClient, variables.compositionId, (sketch) =>
-        removeClipFromSketch(sketch, variables.clipId),
-      ),
-    onSuccess: () => {
-      refreshSketchCounts(queryClient);
-    },
-    onError: (error, variables, context) => {
-      restoreSketch(queryClient, variables.compositionId, context, error);
-    },
-  });
+  const { sketchClips } = readBand().collections;
+  return useBandChange(({ compositionId, clipId }: ClipRemoval) =>
+    changeBand(
+      'removeSketchClip',
+      () => {
+        const isListed = sketchClips.has(clipId);
+        if (isListed) sketchClips.delete(clipId);
+      },
+      { compositionId },
+    ),
+  );
 }

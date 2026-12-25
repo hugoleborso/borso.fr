@@ -258,6 +258,25 @@ describe('sketches controller (back-e2e)', () => {
     ]);
   });
 
+  it('holds a move in time and a move onto another lane made by two members', async () => {
+    const band = await buildAuthenticatedApp();
+    const compositionId = await createComposition(band);
+    const drumsId = await createLane(band, compositionId, 'drums');
+    const brassId = await createLane(band, compositionId, 'brass');
+    const inspirationId = await createInspiration(band);
+    const clipId = await placeClip(band, { compositionId, laneId: drumsId, inspirationId });
+    const path = `/api/sketches/${compositionId}/clips/${clipId}`;
+
+    const later = await sendJson(band, 'PATCH', path, { offsetSeconds: 4 });
+    const onBrass = await sendJson(band, 'PATCH', path, { laneId: brassId });
+    const nowhere = await sendJson(band, 'PATCH', path, {});
+
+    expect([later.status, onBrass.status, nowhere.status]).toEqual([200, 200, 400]);
+    expect((await readSketch(band, compositionId)).clips).toEqual([
+      { id: clipId, laneId: brassId, inspirationId, offsetSeconds: 4 },
+    ]);
+  });
+
   it('leaves the clip at one of two moves sent at the same moment', async () => {
     const band = await buildAuthenticatedApp();
     const compositionId = await createComposition(band);

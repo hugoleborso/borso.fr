@@ -17,8 +17,8 @@ import {
   type TimelineClip,
 } from '../../routes/compos/sketch-timeline.core';
 import { projectInspirationCard } from '../../routes/inspirations/inspirations-page.core';
-import type { InspirationFieldsShape } from '../../lib/queries/inspiration-cache.core';
 import {
+  type InspirationFieldsShape,
   type InspirationRecord,
   useCreateInspiration,
 } from '../../lib/queries/inspirations.queries';

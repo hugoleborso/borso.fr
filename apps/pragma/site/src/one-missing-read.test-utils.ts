@@ -233,23 +233,11 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
   '/api/gear-items': { items: GEAR },
   '/api/songs': { songs: SONGS },
   '/api/compositions': { compositions: [COMPOSITION_ROW] },
-  [`/api/sketches/${COMPOSITION}`]: {
-    sketch: {
-      composition: COMPOSITION_ROW,
-      lanes: [{ id: LANE, compositionId: COMPOSITION, name: 'Guitar', position: 0 }],
-      clips: [
-        {
-          id: idOf(9, 2),
-          laneId: LANE,
-          inspirationId: INSPIRATION,
-          startSeconds: 0,
-          position: 0,
-          offsetMs: 0,
-          note: '',
-          text: null,
-        },
-      ],
-    },
+  '/api/sketches/lanes': {
+    lanes: [{ id: LANE, compositionId: COMPOSITION, name: 'Guitar', position: 0 }],
+  },
+  '/api/sketches/clips': {
+    clips: [{ id: idOf(9, 2), laneId: LANE, inspirationId: INSPIRATION, offsetSeconds: 0 }],
   },
   '/api/takes': { takes: TAKES },
   [`/api/takes/${TAKE}/comments`]: { comments: [] },

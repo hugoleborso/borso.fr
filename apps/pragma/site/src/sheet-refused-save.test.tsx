@@ -165,6 +165,7 @@ const SHEETS: readonly {
     drawn: <ImprovementsPage />,
     refuse: async () => {
       await openRow(/^Dark mode/);
+      fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Darker' } });
       press('Save');
     },
   },

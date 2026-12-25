@@ -2,6 +2,7 @@
 import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { onlineManager } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import type { JSX } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -10,15 +11,15 @@ import {
   deferred,
   type FetchStub,
   jsonResponse,
-  stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { sketchKeys } from '../../lib/queries/sketches.queries';
 import { SketchPage } from './SketchPage';
 import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { listWrites, seedBandList, stubBand } from '../../lib/band/band-start.test-utils';
+import { bandListKey } from '../../lib/band/band-lists.core';
 
 const COMPOSITION_ID = '11111111-1111-4111-8111-111111111111';
 const SONG_ID = '22222222-2222-4222-8222-222222222222';
-const SERVER_ERROR_STATUS = 503;
+const REFUSED_STATUS = 422;
 const SIGNED_IN = { memberId: 'member-1', firstName: 'Ada', calendarFeeds: [] };
 
 function compositionWith(songId: string | null) {
@@ -30,38 +31,48 @@ function compositionWith(songId: string | null) {
   };
 }
 
-function answerApi(songId: string | null, catalogueStatus: number) {
-  return (request: Request): Promise<Response> => {
-    const { pathname } = new URL(request.url);
-    if (pathname === `/api/sketches/${COMPOSITION_ID}`) {
-      return Promise.resolve(
-        jsonResponse({ sketch: { composition: compositionWith(songId), lanes: [], clips: [] } }),
-      );
-    }
-    if (pathname === '/api/me') return Promise.resolve(jsonResponse(SIGNED_IN));
-    if (pathname === '/api/inspirations') {
-      return Promise.resolve(jsonResponse({ inspirations: [] }));
-    }
-    if (pathname === `/api/compositions/${COMPOSITION_ID}/catalogue`) {
-      return Promise.resolve(jsonResponse({ error: 'unavailable' }, catalogueStatus));
-    }
-    return Promise.resolve(new Response(null, { status: 404 }));
+const LANE = { id: 'lane-1', compositionId: COMPOSITION_ID, name: 'Voice', position: 0 };
+const CLIP = { id: 'clip-1', laneId: LANE.id, inspirationId: 'unread', offsetSeconds: 0 };
+
+function listsWith(songId: string | null) {
+  return {
+    '/api/compositions': { compositions: [compositionWith(songId)] },
+    '/api/me': SIGNED_IN,
   };
+}
+
+async function refuse(): Promise<Response> {
+  return jsonResponse({ error: 'refused' }, REFUSED_STATUS);
+}
+
+function drawSketchPage(
+  queryClient: ReturnType<typeof createIsolatedQueryClient>,
+  isOpen: boolean,
+): JSX.Element {
+  return (
+    <BandProvider isSendingChanges client={queryClient}>
+      <FailureNotice />
+      {isOpen ? (
+        <MemoryRouter initialEntries={[`/compos/${COMPOSITION_ID}/sketch`]}>
+          <Routes>
+            <Route path="/compos/:compositionId/sketch" element={<SketchPage />} />
+          </Routes>
+        </MemoryRouter>
+      ) : null}
+    </BandProvider>
+  );
+}
+
+function renderSketchPageToLeave(): { readonly leave: () => void } {
+  const queryClient = createIsolatedQueryClient();
+  const { rerender } = render(drawSketchPage(queryClient, true));
+  return { leave: () => rerender(drawSketchPage(queryClient, false)) };
 }
 
 function renderSketchPage(
   queryClient = createIsolatedQueryClient(),
 ): ReturnType<typeof createIsolatedQueryClient> {
-  render(
-    <BandProvider client={queryClient}>
-      <FailureNotice />
-      <MemoryRouter initialEntries={[`/compos/${COMPOSITION_ID}/sketch`]}>
-        <Routes>
-          <Route path="/compos/:compositionId/sketch" element={<SketchPage />} />
-        </Routes>
-      </MemoryRouter>
-    </BandProvider>,
-  );
+  render(drawSketchPage(queryClient, true));
   return queryClient;
 }
 
@@ -81,7 +92,7 @@ describe('the sketch page', () => {
   });
 
   it('offers to add the composition to the catalogue while no song links it, as after its song is deleted', async () => {
-    stub = stubFetch(answerApi(null, SERVER_ERROR_STATUS));
+    stub = stubBand(listsWith(null), refuse);
     renderSketchPage();
 
     expect(await screen.findByRole('button', { name: 'Add to catalogue' })).toBeTruthy();
@@ -90,7 +101,7 @@ describe('the sketch page', () => {
   });
 
   it('opens the catalogue song instead once a song links the composition', async () => {
-    stub = stubFetch(answerApi(SONG_ID, SERVER_ERROR_STATUS));
+    stub = stubBand(listsWith(SONG_ID));
     renderSketchPage();
 
     const songLink = await screen.findByRole('link', { name: 'Open the song' });
@@ -100,12 +111,12 @@ describe('the sketch page', () => {
   });
 
   it('says the composition was not added when the catalogue write fails, and lets the member try again', async () => {
-    stub = stubFetch(answerApi(null, SERVER_ERROR_STATUS));
+    stub = stubBand(listsWith(null), refuse);
     renderSketchPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Add to catalogue' }));
 
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'The change could not be saved. Try again.',
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'The server refused a change.',
     );
     expect(screen.getByRole('button', { name: 'Add to catalogue' })).toHaveProperty(
       'disabled',
@@ -114,38 +125,42 @@ describe('the sketch page', () => {
   });
 
   it("opens the song once another member's catalogue links the composition, after a failed add", async () => {
-    let songId: string | null = null;
-    stub = stubFetch((request) => answerApi(songId, SERVER_ERROR_STATUS)(request));
+    const lists: Record<string, object> = listsWith(null);
+    stub = stubBand(lists, refuse);
     const queryClient = renderSketchPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Add to catalogue' }));
     await screen.findByRole('alert');
 
-    songId = SONG_ID;
-    await queryClient.invalidateQueries({ queryKey: sketchKeys.all });
+    Object.assign(lists, listsWith(SONG_ID));
+    await queryClient.invalidateQueries({ queryKey: bandListKey('compositions') });
 
-    expect(await screen.findByRole('link', { name: 'Open the song' })).toBeTruthy();
+    const songLink = await screen.findByRole('link', { name: 'Open the song' });
+    expect(songLink.getAttribute('href')).toBe(`/catalog/${SONG_ID}`);
+  });
+
+  it('opens the song it adds to the catalogue before the server answers', async () => {
+    const answer = deferred<Response>();
+    stub = stubBand(listsWith(null), async () => await answer.promise);
+    renderSketchPage();
+    fireEvent.click(await screen.findByRole('button', { name: 'Add to catalogue' }));
+
+    const songLink = await screen.findByRole('link', { name: 'Open the song' });
+    await waitFor(() => expect(stub === null ? [] : listWrites(stub)).toHaveLength(1));
+    const sent = stub.calls.find((request) => request.method === 'POST');
+    const body: unknown = await sent?.clone().json();
+    expect(body).toEqual({ songId: songLink.getAttribute('href')?.replace('/catalog/', '') });
   });
 
   it('places a new inspiration on its lane even when the member leaves before the server answers', async () => {
     HTMLDialogElement.prototype.showModal = () => undefined;
     vi.stubGlobal('YT', { Player: SilentPlayer });
     const creation = deferred<Response>();
-    const clipPaths: string[] = [];
-    const lane = { id: 'lane-1', name: 'Voice', position: 0 };
-    stub = stubFetch(async (request) => {
-      const { pathname } = new URL(request.url);
-      if (request.method === 'GET') {
-        return pathname === `/api/sketches/${COMPOSITION_ID}`
-          ? jsonResponse({
-              sketch: { composition: compositionWith(null), lanes: [lane], clips: [] },
-            })
-          : answerApi(null, SERVER_ERROR_STATUS)(request);
-      }
-      if (pathname === '/api/inspirations') return await creation.promise;
-      clipPaths.push(pathname);
-      return jsonResponse({}, 201);
-    });
-    renderSketchPage();
+    stub = stubBand(
+      { ...listsWith(null), '/api/sketches/lanes': { lanes: [LANE] } },
+      async (request) =>
+        request.url.endsWith('/api/inspirations') ? await creation.promise : jsonResponse({}, 201),
+    );
+    const { leave } = renderSketchPageToLeave();
     fireEvent.click(await screen.findByRole('button', { name: 'Add a clip to Voice' }));
     fireEvent.click(await screen.findByRole('button', { name: 'New inspiration' }));
     fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Naima' } });
@@ -154,13 +169,15 @@ describe('the sketch page', () => {
     });
     fireEvent.change(screen.getByLabelText(/^End/), { target: { value: '12' } });
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    await waitFor(() => expect(stub === null ? [] : listWrites(stub)).toHaveLength(1));
+    leave();
+    creation.resolve(jsonResponse({}, 201));
     await waitFor(() =>
-      expect(stub?.calls.some((request) => request.method === 'POST')).toBe(true),
+      expect(stub === null ? [] : listWrites(stub)).toEqual([
+        'POST /api/inspirations',
+        `POST /api/sketches/${COMPOSITION_ID}/clips`,
+      ]),
     );
-    cleanup();
-    creation.resolve(jsonResponse({ inspiration: { id: 'inspiration-1' } }, 201));
-    await waitFor(() => expect(clipPaths).toHaveLength(1));
-    expect(clipPaths[0]).toContain('/clips');
     vi.unstubAllGlobals();
   });
 
@@ -170,10 +187,9 @@ describe('the sketch page', () => {
 
     it('opens a composition it holds, and says that the library of its clips could not be loaded', async () => {
       const queryClient = createIsolatedQueryClient();
-      const clip = { id: 'clip-1', laneId: 'lane-1', inspirationId: 'unread', offsetSeconds: 0 };
-      queryClient.setQueryData(sketchKeys.detail(COMPOSITION_ID), {
-        sketch: { composition: compositionWith(null), lanes: [], clips: [clip] },
-      });
+      seedBandList(queryClient, 'compositions', [compositionWith(null)]);
+      seedBandList(queryClient, 'sketchLanes', [LANE]);
+      seedBandList(queryClient, 'sketchClips', [CLIP]);
       renderSketchPage(queryClient);
       expect(await screen.findByRole('heading', { name: 'Avignon Nice' })).toBeTruthy();
       expect((await screen.findByRole('alert')).textContent).toBe(

@@ -123,6 +123,25 @@ describe('inspirations controller (back-e2e)', () => {
     ]);
   });
 
+  it('holds the edits two members made to different fields of one inspiration', async () => {
+    const band = await buildAuthenticatedApp();
+    const path = `/api/inspirations/${await createInspiration(band)}`;
+
+    const noted = await sendJson(band, 'PATCH', path, { note: 'the bass' });
+    const moved = await sendJson(band, 'PATCH', path, { startSeconds: 10, endSeconds: 20 });
+    const empty = await sendJson(band, 'PATCH', path, {});
+
+    expect([noted.status, moved.status, empty.status]).toEqual([200, 200, 400]);
+    expect(await listInspirations(band)).toEqual([
+      expect.objectContaining({
+        title: 'Call Me Maybe',
+        note: 'the bass',
+        startSeconds: 10,
+        endSeconds: 20,
+      }),
+    ]);
+  });
+
   it('refuses an edit whose passage the create would refuse', async () => {
     const band = await buildAuthenticatedApp();
     const inspirationId = await createInspiration(band);

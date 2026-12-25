@@ -11,15 +11,6 @@ export function replaceEntityById<TEntity extends Identified>(
   return entities.map((entity) => (entity.id === id ? rewrite(entity) : entity));
 }
 
-export function replaceChangedFields<TEntity extends object>(
-  entity: TEntity,
-  source: TEntity,
-  change: object,
-): TEntity {
-  const changed = Object.entries(source).filter(([field]) => field in change);
-  return { ...entity, ...Object.fromEntries(changed) };
-}
-
 /**
  * @Blueprint utils-settle-temporary-entity
  * @BlueprintName Settle A Temporary Entity
