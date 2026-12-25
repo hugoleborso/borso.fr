@@ -8,7 +8,7 @@ import {
   buildEntryBatch,
   buildRestoredEntry,
   type EntriesCache,
-  insertEntryAt,
+  insertEntryAfter,
   type MinimalSetlistEntry,
   type MinimalSetlistSummary,
   removeEntryById,
@@ -358,13 +358,13 @@ describe('settleAppendedEntries', () => {
   });
 });
 
-describe('insertEntryAt', () => {
-  it('puts the entry back at its index and renumbers every position', () => {
+describe('insertEntryAfter', () => {
+  it('puts the entry back after the ones it followed and renumbers every position', () => {
     const cache: EntriesCache = {
       entries: [makeEntry({ id: 'a', position: 0 }), makeEntry({ id: 'c', position: 1 })],
     };
     const restored = makeEntry({ id: 'b', position: 7, notes: 'slow down' });
-    const restoredCache = insertEntryAt(cache, restored, 1);
+    const restoredCache = insertEntryAfter(cache, restored, ['a']);
     expect(restoredCache.entries.map((entry) => [entry.id, entry.position])).toEqual([
       ['a', 0],
       ['b', 1],
@@ -375,7 +375,7 @@ describe('insertEntryAt', () => {
 
   it('does not duplicate an entry the cache already holds', () => {
     const cache: EntriesCache = { entries: [makeEntry({ id: 'a' }), makeEntry({ id: 'b' })] };
-    const restoredCache = insertEntryAt(cache, makeEntry({ id: 'b' }), 0);
+    const restoredCache = insertEntryAfter(cache, makeEntry({ id: 'b' }), []);
     expect(restoredCache.entries.map((entry) => entry.id)).toEqual(['b', 'a']);
   });
 });
@@ -427,7 +427,7 @@ describe('buildEntryBatch', () => {
 describe('buildRestoredEntry', () => {
   it('sends the whole entry and its place, under the identifier it had', () => {
     const entry = makeEntry({ capo: 2, notes: 'Slow', lineupOverride: { m1: ['guitar'] } });
-    expect(buildRestoredEntry(entry, 3)).toEqual({
+    expect(buildRestoredEntry(entry, ['a', 'p'])).toEqual({
       id: 'entry-1',
       songId: 'song-1',
       energy: entry.energy,
@@ -435,7 +435,7 @@ describe('buildRestoredEntry', () => {
       capo: 2,
       notes: 'Slow',
       lineupOverride: { m1: ['guitar'] },
-      index: 3,
+      precedingIds: ['a', 'p'],
     });
   });
 });

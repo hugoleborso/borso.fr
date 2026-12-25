@@ -17,9 +17,10 @@ PR #582 rebuilt how Pragma stores its writes while this change was open. Its rul
 5. A single write refused alone goes back to what it was, as before, in the three applications. No wording changes.
 6. `Fil` in Mois des darons is one list on a phone and on a computer, with each day's band above its successes on a phone. It looks and scrolls as it did, and the `[screen-fits]` hook is silent on it.
 7. In the vote of Mois des darons, a network failure message leaves as soon as the member types another number, and does not come back until another attempt fails.
-8. In a setlist of Pragma, `Undo` after a removal puts the song and every break back where they stood, on the screen and on the server, whichever other removal was refused meanwhile. Pressed before the removal is refused, it adds no second song.
+8. In a setlist of Pragma, `Undo` after a removal puts the song and every break back where they stood, on the screen and on the server, whichever other removal was refused meanwhile. Pressed before the removal is refused, it adds no second song. One request puts the song back: it names the songs and breaks that stood before it, and the server places it after them. A refused removal stops offering its `Undo`.
 9. A row dropped on the order of a setlist, or in the list of instruments, stays where it was dropped, with no jump. The proposal order of a vote being closed does too.
 10. A clip dropped on the timeline of a sketch goes to the lane that is lit, at the time where it was held, and is in view. It stays in view while it is held. The timeline itself scrolls along the time only, and the page scrolls when a lane is off the screen.
+11. On a phone, no row of Pragma shows through the buttons at the bottom of the page.
 
 ## Out of scope
 

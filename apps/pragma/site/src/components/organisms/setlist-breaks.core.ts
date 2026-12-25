@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { placeIdAfter } from '@domain/running-order.core';
 import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import type { OrderRow } from './SetlistOrderList';
 
@@ -76,30 +77,6 @@ export function withdrawSongFromBreaks<TBreak extends PlacedBreak>(
 export interface RemovedItem {
   readonly id: string;
   readonly precedingIds: readonly string[];
-}
-
-export function placeIdAfter(
-  ids: readonly string[],
-  placedId: string,
-  precedingIds: readonly string[],
-): string[] {
-  const others = ids.filter((id) => id !== placedId);
-  const index = others.findLastIndex((id) => precedingIds.includes(id)) + 1;
-  return others.toSpliced(index, 0, placedId);
-}
-
-export function arrangeStored(
-  storedIds: readonly string[],
-  shownIds: readonly string[],
-  removedEarlier: readonly RemovedItem[],
-): string[] {
-  const missingIds = storedIds.filter((id) => !shownIds.includes(id));
-  const arranged = missingIds.reduce<readonly string[]>((ids, id) => {
-    const removed = removedEarlier.findLast((item) => item.id === id);
-    const storedBefore = storedIds.slice(0, storedIds.indexOf(id));
-    return placeIdAfter(ids, id, removed?.precedingIds ?? storedBefore);
-  }, shownIds);
-  return arranged.filter((id) => storedIds.includes(id));
 }
 
 export function listIdsBefore(

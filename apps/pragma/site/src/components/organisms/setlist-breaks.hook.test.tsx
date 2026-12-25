@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { failureNoticeOf } from '../../lib/failure-notice.store';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import {
   createIsolatedQueryClient,
   createMutateSlot,
@@ -70,7 +70,7 @@ describe('useSetlistBreakActions', () => {
     stub = null;
   });
 
-  it('moves a break back at once with its song, then sends the order it shows', async () => {
+  it('moves a break back at once with its song', async () => {
     stub = stubFetch(async () => jsonResponse({ breaks: [INTERMISSION] }));
     const { queryClient, showEntries, slot, tree } = openSetlist(['a', 'b', 'c'], [INTERMISSION]);
     await flushMicrotasks();
@@ -79,14 +79,8 @@ describe('useSetlistBreakActions', () => {
     slot.read().withdrawSong(1);
     showEntries(['a', 'c']);
     expect(readBreaks(queryClient)?.[0]?.songsBefore).toBe(1);
-    const returned = slot.read().returnSong('b', precedingIds);
+    slot.read().returnSong('b', precedingIds);
     expect(readBreaks(queryClient)?.[0]?.songsBefore).toBe(2);
-    showEntries(['a', 'b', 'c']);
-    returned.sendOrder();
-    await flushMicrotasks();
-
-    const order = stub.calls.find((request) => request.method === 'PUT');
-    expect(await order?.clone().json()).toEqual({ entryIds: ['a', 'b', 'p', 'c'] });
     tree.unmount();
   });
 
@@ -96,6 +90,19 @@ describe('useSetlistBreakActions', () => {
 
     slot.read().rememberPlace('a');
     showEntries(['b', 'c']);
+
+    expect(slot.read().rememberPlace('b')).toEqual(['a']);
+    tree.unmount();
+  });
+
+  it('remembers the songs before one while the breaks are not read', () => {
+    stub = stubFetch(() => new Promise(() => undefined));
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData<EntriesCache>(setlistKeys.entriesOf(SETLIST_ID), {
+      entries: [makeEntry('a', 0), makeEntry('b', 1)],
+    });
+    const slot = createMutateSlot<SetlistBreakActions>();
+    const tree = mountWithClient(queryClient, <ProbeBreakActions sink={slot.sink} />);
 
     expect(slot.read().rememberPlace('b')).toEqual(['a']);
     tree.unmount();
@@ -119,48 +126,11 @@ describe('useSetlistBreakActions', () => {
     slot.read().withdrawSong(1);
     showEntries(['a', 'c']);
 
-    const returned = slot.read().returnSong('b', precedingIds);
-    returned.takeBreaksBack();
+    const takeBreaksBack = slot.read().returnSong('b', precedingIds);
+    takeBreaksBack();
 
     expect(readBreaks(queryClient)?.[0]?.songsBefore).toBe(1);
     expect(queryClient.getQueryState(setlistKeys.breaksOf(SETLIST_ID))?.isInvalidated).toBe(true);
-    tree.unmount();
-  });
-
-  it.each([
-    ['held no break', []],
-    ['was not read', undefined],
-  ])('sends no order when the setlist %s', async (_name, breaks) => {
-    stub = stubFetch(() => new Promise(() => undefined));
-    const queryClient = createIsolatedQueryClient();
-    queryClient.setQueryData(
-      setlistKeys.breaksOf(SETLIST_ID),
-      breaks === undefined ? undefined : { breaks },
-    );
-    const slot = createMutateSlot<SetlistBreakActions>();
-    const tree = mountWithClient(queryClient, <ProbeBreakActions sink={slot.sink} />);
-
-    const { sendOrder, settleOrder } = slot.read().returnSong('b', []);
-    sendOrder();
-    await settleOrder();
-    await flushMicrotasks();
-
-    expect(stub.calls.some((request) => request.method === 'PUT')).toBe(false);
-    tree.unmount();
-  });
-
-  it('sends the order shown once the song is stored, without reading again', async () => {
-    stub = stubFetch(async () => jsonResponse({ breaks: [INTERMISSION] }));
-    const { slot, tree } = openSetlist(['a', 'b', 'c'], [INTERMISSION]);
-    await flushTasks();
-    const readsBefore = stub.calls.length;
-
-    await slot.read().returnSong('b', ['a']).settleOrder();
-    await flushMicrotasks();
-
-    const [order, ...others] = stub.calls.slice(readsBefore);
-    expect(await order?.clone().json()).toEqual({ entryIds: ['a', 'b', 'p', 'c'] });
-    expect(others).toEqual([]);
     tree.unmount();
   });
 
@@ -179,42 +149,6 @@ describe('useSetlistBreakActions', () => {
     await flushTasks();
 
     expect(readBreaks(queryClient)?.[0]?.songsBefore).toBe(2);
-    tree.unmount();
-  });
-
-  it('sends no order when a setlist without breaks is already in order', async () => {
-    stub = stubFetch(async () => jsonResponse({ breaks: [] }));
-    const { slot, tree } = openSetlist(['a', 'b'], []);
-    await flushTasks();
-
-    await slot.read().returnSong('b', ['a']).settleOrder();
-    await flushMicrotasks();
-
-    expect(stub.calls.some((request) => request.method === 'PUT')).toBe(false);
-    tree.unmount();
-  });
-
-  it('reads a stale setlist again, and puts back in place a song it did not show', async () => {
-    const stored = ['b', 'a', 'c'].map((id, position) => makeEntry(id, position));
-    stub = stubFetch(async () => jsonResponse({ breaks: [] }));
-    const { queryClient, showEntries, slot, tree } = openSetlist(['a', 'b', 'c'], []);
-    await flushTasks();
-    slot.read().rememberPlace('a');
-    const queryKey = setlistKeys.entriesOf(SETLIST_ID);
-    const readEntries = vi.fn(async () => await Promise.resolve({ entries: stored }));
-    await queryClient.query({ queryKey, queryFn: readEntries });
-    showEntries(['b', 'c']);
-    await queryClient.invalidateQueries({ queryKey, refetchType: 'none' });
-    const requestsBefore = stub.calls.length;
-    readEntries.mockClear();
-
-    await slot.read().returnSong('b', []).settleOrder();
-    await flushMicrotasks();
-
-    expect(readEntries).toHaveBeenCalledOnce();
-    const [order, ...others] = stub.calls.slice(requestsBefore);
-    expect(await order?.clone().json()).toEqual({ entryIds: ['a', 'b', 'c'] });
-    expect(others).toEqual([]);
     tree.unmount();
   });
 
@@ -274,7 +208,6 @@ describe('useSetlistBreakActions', () => {
     ['a new break', (actions) => actions.listProps.onAddBreakAfter('a')],
     ['a rename', (actions) => actions.listProps.onRenameBreak('p', 'Raffle')],
     ['a removal', (actions) => actions.listProps.onRemoveBreak('p')],
-    ['the undo of a song removal', (actions) => actions.returnSong('b', []).sendOrder()],
   ])('has the notice tell when the server refuses %s', async (_name, makeChange) => {
     const queryClient = createIsolatedQueryClient();
     queryClient.setQueryData(setlistKeys.breaksOf(SETLIST_ID), { breaks: [INTERMISSION] });

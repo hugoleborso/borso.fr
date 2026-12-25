@@ -12,8 +12,7 @@ const SETLIST_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
 const BREAK_ID = 'pppppppp';
 const TITLES = ['One', 'Two', 'Three'];
 const REFUSED_CHANGE = 'The change could not be saved. Try again.';
-const orderSchema = z.object({ entryIds: z.array(z.string()) });
-const restorationSchema = z.object({ id: z.string(), index: z.number() });
+const restorationSchema = z.object({ id: z.string(), precedingIds: z.array(z.string()) });
 
 function buildEntry(title: string, position: number) {
   const settings = { energy: null, keyOverride: null, capo: null, notes: '', lineupOverride: null };
@@ -36,12 +35,10 @@ function createServer(answerFirst: AnswerWrite) {
       { id: BREAK_ID, setlistId: SETLIST_ID, label: 'Pause', position, songsBefore: position },
     ];
   };
-  const restore = (id: string, index: number): void => {
-    const slot = runningOrder.indexOf(BREAK_ID);
-    const songs = runningOrder
-      .filter((item) => isSong(item) && item !== id)
-      .toSpliced(index, 0, id);
-    runningOrder = songs.toSpliced(slot, 0, BREAK_ID);
+  const restore = (id: string, precedingIds: readonly string[]): void => {
+    const others = runningOrder.filter((other) => other !== id);
+    const index = others.findLastIndex((other) => precedingIds.includes(other)) + 1;
+    runningOrder = others.toSpliced(index, 0, id);
   };
   const read = (path: string): Response => {
     if (path.endsWith('/entries')) {
@@ -59,15 +56,11 @@ function createServer(answerFirst: AnswerWrite) {
     }
     const body: unknown = await request.json();
     if (request.method === 'POST') {
-      const { id, index } = restorationSchema.parse(body);
-      restore(id, index);
-      return jsonResponse({ entry: buildEntry(id, index) }, 201);
+      const { id, precedingIds } = restorationSchema.parse(body);
+      restore(id, precedingIds);
+      return jsonResponse({ entry: buildEntry(id, 0) }, 201);
     }
-    const { entryIds } = orderSchema.parse(body);
-    const isSameItems = entryIds.toSorted().join() === runningOrder.toSorted().join();
-    if (!isSameItems) return jsonResponse({ error: 'reorder-stale' }, 409);
-    runningOrder = entryIds;
-    return jsonResponse({ id: SETLIST_ID, entryIds });
+    return jsonResponse({ error: 'not-stubbed' }, 404);
   };
   return {
     listIds: () => runningOrder,
@@ -146,21 +139,52 @@ describe('the undo of a song removal', () => {
     await waitFor(() => expect(readShownItems()).toEqual(['One', 'Two', 'this break', 'Three']));
   });
 
-  it('shows the order the server holds when it refuses the one sent after the undo', async () => {
-    const orders = vi.fn();
+  it('puts both back in place in one request, before the removal is answered', async () => {
+    const answer = deferred<null>();
+    const writes = vi.fn();
     const server = createServer(async (write) => {
-      if (write.method !== 'PUT') return null;
-      orders();
-      return jsonResponse({ error: 'refused' }, 409);
+      writes(write.method);
+      return await answer.promise;
     });
     await openSetlist(server);
     await removeSong('Two');
 
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
-    await waitFor(() => expect(orders).toHaveBeenCalled());
+    answer.resolve(null);
 
-    expect(server.listIds()).toEqual(['One', BREAK_ID, 'Two', 'Three']);
-    await waitFor(() => expect(readShownItems()).toEqual(['One', 'this break', 'Two', 'Three']));
+    await waitFor(() => expect(writes.mock.calls).toEqual([['DELETE'], ['POST']]));
+    await waitFor(() => expect(server.listIds()).toEqual(['One', 'Two', BREAK_ID, 'Three']));
+    await waitFor(() => expect(readShownItems()).toEqual(['One', 'Two', 'this break', 'Three']));
+  });
+
+  it('keeps song and break in place when a removal made after the undo is refused', async () => {
+    const refusal = deferred<Response>();
+    const server = createServer(async (write) =>
+      write.url.endsWith('Three') ? await refusal.promise : null,
+    );
+    await openSetlist(server);
+    await removeSong('Two');
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await screen.findByRole('button', { name: 'More for Two' });
+    await removeSong('Three');
+
+    refusal.resolve(jsonResponse({ error: 'refused' }, 409));
+
+    await waitFor(() => expect(readShownItems()).toEqual(['One', 'Two', 'this break', 'Three']));
+    expect(server.listIds()).toEqual(['One', 'Two', BREAK_ID, 'Three']);
+  });
+
+  it('takes song and break back when the server refuses the undo', async () => {
+    const server = createServer(async (write) =>
+      write.method === 'POST' ? jsonResponse({ error: 'refused' }, 409) : null,
+    );
+    await openSetlist(server);
+    await removeSong('Two');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
+    await screen.findByText(REFUSED_CHANGE);
+
+    await waitFor(() => expect(readShownItems()).toEqual(['One', 'this break', 'Three']));
   });
 
   it('keeps the break where a later removal left it when an earlier one is refused', async () => {

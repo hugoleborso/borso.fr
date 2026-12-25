@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { placeIdAfter } from '@domain/running-order.core';
 import { replaceEntityById } from './optimistic.utils';
 import { type Lineup, normalizeLineup, type StoredLineup } from '@domain/lineup.core';
 
@@ -207,14 +208,14 @@ export function settleAppendedEntries<TEntry extends MinimalSetlistEntry>(
 }
 
 // @FollowsBlueprint utils-pure-module
-export function insertEntryAt<TEntry extends MinimalSetlistEntry>(
+export function insertEntryAfter<TEntry extends MinimalSetlistEntry>(
   cache: EntriesCache<TEntry>,
   entry: TEntry,
-  index: number,
+  precedingIds: readonly string[],
 ): EntriesCache<TEntry> {
-  const others = cache.entries.filter((existing) => existing.id !== entry.id);
-  const placed = [...others.slice(0, index), entry, ...others.slice(index)];
-  return { entries: placed.map((current, position) => ({ ...current, position })) };
+  const ids = cache.entries.map(({ id }) => id);
+  const withReturned = [...cache.entries, entry];
+  return reorderEntriesByIds({ entries: withReturned }, placeIdAfter(ids, entry.id, precedingIds));
 }
 
 // @FollowsBlueprint utils-pure-module
@@ -255,12 +256,16 @@ export interface RestoredEntryBody extends Pick<
   MinimalSetlistEntry,
   'id' | 'songId' | 'energy' | 'keyOverride' | 'capo' | 'notes'
 > {
-  readonly index: number;
+  readonly precedingIds: string[];
   readonly lineupOverride: Record<string, string[]> | null;
 }
 
-export function buildRestoredEntry(entry: MinimalSetlistEntry, index: number): RestoredEntryBody {
+export function buildRestoredEntry(
+  entry: MinimalSetlistEntry,
+  precedingIds: readonly string[],
+): RestoredEntryBody {
   const { id, songId, energy, keyOverride, capo, notes } = entry;
   const lineupOverride = toWritableLineup(entry.lineupOverride);
-  return { id, songId, energy, keyOverride, capo, notes, lineupOverride, index };
+  const settings = { energy, keyOverride, capo, notes, lineupOverride };
+  return { id, songId, ...settings, precedingIds: [...precedingIds] };
 }

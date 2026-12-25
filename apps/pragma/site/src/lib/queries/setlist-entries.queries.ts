@@ -6,6 +6,7 @@ import {
   useQueries,
   useQuery,
   useQueryClient,
+  type Query,
 } from '@tanstack/react-query';
 import { selectReadOutcome } from '../read-outcome.utils';
 import { ApiError, api, isResponseSuccessful } from '../api.client';
@@ -16,7 +17,7 @@ import {
   buildEntryBatch,
   buildRestoredEntry,
   type EntriesCache,
-  insertEntryAt,
+  insertEntryAfter,
   type MinimalSetlistEntry,
   removeEntryById,
   reorderEntriesByIds,
@@ -216,10 +217,14 @@ export function useDeleteSetlistEntry() {
   });
 }
 
+function isStale({ state }: Query): boolean {
+  return state.isInvalidated;
+}
+
 export interface RestoreSetlistEntryVariables {
   readonly setlistId: string;
   readonly entry: MinimalSetlistEntry;
-  readonly index: number;
+  readonly precedingIds: readonly string[];
 }
 
 // @FollowsBlueprint query-optimistic-insert
@@ -232,7 +237,7 @@ export function useRestoreSetlistEntry() {
       const { entry } = variables;
       const response = await api.api.setlists[':id'].entries.$post({
         param: { id: variables.setlistId },
-        json: buildRestoredEntry(entry, variables.index),
+        json: buildRestoredEntry(entry, variables.precedingIds),
       });
       if (!isResponseSuccessful(response))
         throw new ApiError(response.status, `restore ${response.status}`, null);
@@ -247,7 +252,7 @@ export function useRestoreSetlistEntry() {
         writeKeepingStaleness<EntriesCache>(
           queryClient,
           key,
-          insertEntryAt(previous, variables.entry, variables.index),
+          insertEntryAfter(previous, variables.entry, variables.precedingIds),
         );
       }
       return { previous };
@@ -262,6 +267,14 @@ export function useRestoreSetlistEntry() {
             ? cache
             : settleRestoredEntry(cache, variables.entry.id, data.restored),
       );
+    },
+    onSettled: () => {
+      const staleSetlists = {
+        queryKey: setlistKeys.all,
+        type: 'active',
+        predicate: isStale,
+      } as const;
+      void queryClient.refetchQueries(staleSetlists);
     },
   });
 }

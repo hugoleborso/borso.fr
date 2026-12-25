@@ -96,3 +96,7 @@
 2026-12-25	worktree-dependencies	context	4
 2026-12-25	screen-fits	context	1
 2026-12-25	screenshot-page-health	context	1
+2026-12-25	agent-work-folder	acted	3
+2026-12-25	knowledge-triggers	context	1
+2026-12-25	validation-runs-as-its-agent	refuse	1
+2026-12-25	worktree-dependencies	context	4

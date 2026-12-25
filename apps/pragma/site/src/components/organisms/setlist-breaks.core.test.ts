@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
-  arrangeStored,
   groupBreaksBySongsBefore,
   interleaveBreaks,
   isBreakLine,
   isSubmitKey,
   listIdsBefore,
   listItemIds,
-  placeIdAfter,
   type PlacedBreak,
   recountSongsBefore,
   selectBreakTitle,
@@ -164,17 +162,6 @@ describe('listItemIds', () => {
   });
 });
 
-describe('placeIdAfter', () => {
-  it.each([
-    ['after the last item it followed', ['a', 'b', 'c', 'n'], ['a', 'b'], ['a', 'b', 'n', 'c']],
-    ['after an item it followed that came back', ['z', 'a', 'c', 'n'], ['a'], ['z', 'a', 'n', 'c']],
-    ['after the ones left when one is gone', ['a', 'c'], ['a', 'gone'], ['a', 'n', 'c']],
-    ['first when it followed nothing', ['a', 'n'], [], ['n', 'a']],
-  ])('places the id %s', (_name, ids, precedingIds, placed) => {
-    expect(placeIdAfter(ids, 'n', precedingIds)).toEqual(placed);
-  });
-});
-
 describe('listIdsBefore', () => {
   it.each([
     ['nothing removed before', ['a', 'b', 'c'], [], ['a']],
@@ -212,28 +199,5 @@ describe('selectInsertedBreakPosition', () => {
 
   it('takes the place after the song when no break is there', () => {
     expect(selectInsertedBreakPosition([OPENING], 3)).toBe(3);
-  });
-});
-
-// @FollowsBlueprint test-pure-unit
-describe('arrangeStored', () => {
-  it.each([
-    ['keeps the order shown when nothing is missing from it', ['b', 'a'], ['a', 'b'], ['a', 'b']],
-    ['leaves a returned song where the member moved it', ['a', 'b'], ['b', 'a'], ['b', 'a']],
-    ['drops what is stored nowhere', ['a'], ['a', 'b'], ['a']],
-    ['puts a song back where it was removed', ['b', 'p', 'a'], ['b', 'p'], ['a', 'b', 'p']],
-    [
-      'puts an unknown one after what is stored before it',
-      ['b', 'x', 'p'],
-      ['b', 'p'],
-      ['b', 'x', 'p'],
-    ],
-  ])('%s', (_name, storedIds, shownIds, expected) => {
-    const removedEarlier = [
-      { id: 'a', precedingIds: ['b', 'p'] },
-      { id: 'a', precedingIds: [] },
-      { id: 'b', precedingIds: ['a'] },
-    ];
-    expect(arrangeStored(storedIds, shownIds, removedEarlier)).toEqual(expected);
   });
 });

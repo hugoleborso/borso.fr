@@ -235,6 +235,24 @@ describe('a create that names the identifier of its row', () => {
     expect(notifyBand).toHaveBeenCalledTimes(1);
   });
 
+  it('puts a returned song after the songs and breaks it followed, one of them gone', async () => {
+    const { path, setlistId, songIds } = await createSetlistOf(['A', 'B', 'C']);
+    const [firstId = '', secondId = '', restoredId = ''] = songIds.map(() => randomUUID());
+    const breakId = randomUUID();
+    await post(`${path}/entries/batch`, {
+      songIds: songIds.slice(0, 2),
+      entryIds: [firstId, secondId],
+    });
+    await post(`${path}/breaks`, { id: breakId, afterEntryId: firstId });
+    const precedingIds = [firstId, breakId, randomUUID()];
+    await post(`${path}/entries`, { id: restoredId, songId: songIds[2], precedingIds });
+
+    expect(await readEntryIds(setlistId)).toStrictEqual([firstId, restoredId, secondId]);
+    const { app, cookieHeader } = session;
+    const breaks = await jsonRequest(app, `${path}/breaks`, { cookieHeader });
+    expect((await readJson(breaks, breaksSchema)).breaks).toMatchObject([{ songsBefore: 1 }]);
+  });
+
   it('puts an entry last when the index is past the end or absent', async () => {
     const { path, setlistId, songIds } = await createSetlistOf(['A', 'B', 'C']);
     const ids = songIds.map(() => randomUUID());

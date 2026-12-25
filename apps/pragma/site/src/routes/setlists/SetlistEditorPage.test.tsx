@@ -147,7 +147,9 @@ describe('the setlist editor page', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     await waitFor(() => expect(restored).toHaveBeenCalled());
 
-    expect(restored).toHaveBeenCalledWith(expect.objectContaining({ index: 1 }));
+    expect(restored).toHaveBeenCalledWith(
+      expect.objectContaining({ precedingIds: [ENTRIES[0]?.id] }),
+    );
     expect(
       screen
         .getAllByRole('button', { name: /^More for/u })

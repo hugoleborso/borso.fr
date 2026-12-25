@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
-import { useReorderSetlist } from '../../lib/queries/setlist-entries.queries';
+import { placeIdAfter } from '@domain/running-order.core';
 import { setlistKeys } from '../../lib/queries/setlists.queries';
 import type { EntriesCache } from '../../lib/queries/setlists.utils';
 import {
@@ -14,11 +14,9 @@ import {
   useSetlistBreaks,
 } from '../../lib/queries/setlist-breaks.queries';
 import {
-  arrangeStored,
   listIdsBefore,
   listItemIds,
   type PlacedBreak,
-  placeIdAfter,
   type RemovedItem,
 } from './setlist-breaks.core';
 import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
@@ -32,17 +30,11 @@ export interface SetlistBreakListProps {
   readonly onRemoveBreak: (breakId: string) => void;
 }
 
-export interface ReturnedSong {
-  readonly takeBreaksBack: () => void;
-  readonly sendOrder: () => void;
-  readonly settleOrder: () => Promise<void>;
-}
-
 export interface SetlistBreakActions {
   readonly listProps: SetlistBreakListProps;
   readonly withdrawSong: (songIndex: number) => () => void;
   readonly rememberPlace: (entryId: string) => readonly string[];
-  readonly returnSong: (entryId: string, precedingIds: readonly string[]) => ReturnedSong;
+  readonly returnSong: (entryId: string, precedingIds: readonly string[]) => () => void;
 }
 
 export function useSetlistBreakActions(setlistId: string): SetlistBreakActions {
@@ -53,18 +45,8 @@ export function useSetlistBreakActions(setlistId: string): SetlistBreakActions {
   const deleteBreak = useDeleteSetlistBreak();
   const following = useBreaksFollowingEntries();
   const queryClient = useQueryClient();
-  const reorder = useReorderSetlist();
   const breaks = breaksQuery.data?.breaks;
   const removedEarlier = useRef<readonly RemovedItem[]>([]);
-  const storeOrder = (entryIds: string[]): void => {
-    const takeBreaksBack = following.followReorder(setlistId, entryIds);
-    reorder.mutateAsync({ setlistId, entryIds }).catch(takeBreaksBack);
-  };
-  const readAgainWhatIsStale = async (): Promise<void> => {
-    const itemKeys = [setlistKeys.entriesOf(setlistId), setlistKeys.breaksOf(setlistId)];
-    const stale = itemKeys.filter((key) => queryClient.getQueryState(key)?.isInvalidated);
-    await Promise.all(stale.map((queryKey) => queryClient.refetchQueries({ queryKey })));
-  };
   const listShownIds = (): string[] => {
     const shown = queryClient.getQueryData<EntriesCache>(setlistKeys.entriesOf(setlistId));
     const placed = queryClient.getQueryData<{ readonly breaks: readonly SetlistBreak[] }>(
@@ -89,25 +71,7 @@ export function useSetlistBreakActions(setlistId: string): SetlistBreakActions {
       removedEarlier.current = [...removedEarlier.current, { id: entryId, precedingIds }];
       return precedingIds;
     },
-    returnSong: (entryId, precedingIds) => {
-      const hasBreaks = breaks !== undefined && breaks.length > 0;
-      return {
-        takeBreaksBack: following.followReorder(
-          setlistId,
-          placeIdAfter(listShownIds(), entryId, precedingIds),
-        ),
-        sendOrder: () => {
-          if (hasBreaks) storeOrder(listShownIds());
-        },
-        settleOrder: async () => {
-          const shownIds = listShownIds();
-          await readAgainWhatIsStale();
-          const storedIds = listShownIds();
-          const order = arrangeStored(storedIds, shownIds, removedEarlier.current);
-          const isStoredInPlace = order.every((id, index) => id === storedIds[index]);
-          if (hasBreaks || !isStoredInPlace) storeOrder(order);
-        },
-      };
-    },
+    returnSong: (entryId, precedingIds) =>
+      following.followReorder(setlistId, placeIdAfter(listShownIds(), entryId, precedingIds)),
   };
 }

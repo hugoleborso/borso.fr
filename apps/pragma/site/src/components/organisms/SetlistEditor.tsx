@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { followAnswer, whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
+import { whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
@@ -180,16 +180,8 @@ export function SetlistEditor({
   const undoRemoval = (removed: RemovedEntry): void => {
     const { entry, precedingIds } = removed;
     removal.withdraw(removed);
-    const index = setlistEntries.findLastIndex(({ id }) => precedingIds.includes(id)) + 1;
-    const { takeBreaksBack, sendOrder, settleOrder } = breakActions.returnSong(
-      entry.id,
-      precedingIds,
-    );
-    followAnswer(restoreEntry.mutateAsync({ setlistId, entry, index }), {
-      onKept: sendOrder,
-      onAnswered: () => void settleOrder(),
-      onRefused: takeBreaksBack,
-    });
+    const takeBreaksBack = breakActions.returnSong(entry.id, precedingIds);
+    restoreEntry.mutateAsync({ setlistId, entry, precedingIds }).catch(takeBreaksBack);
   };
 
   const saveSetlistEntry = async (entryId: string, patch: SetlistEntryPatch): Promise<void> =>

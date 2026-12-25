@@ -50,3 +50,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-25 18:52] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git checkout HEAD -- apps/pragma/site/src apps/talos/site/src)
 - [2026-12-25 18:58] `technical-pragma-1850` the table gives the last Reviewed SHA as base, which holds a merge of main, and the brief asks for the diff against origin/main (where: .claude/agents technical-validator, Rounds table)
 - [2026-12-25 19:18] `visual-pragma-1850` While the validation ran, the served sources changed 13 times and the branch gained commit 74fa552c7. Vite reloaded the page under four drags and one order test, and the undo rows had to be run again. (where: pragma dev server http://localhost:5174, 19:01 to 19:13 UTC)
+- [2026-12-25 20:20] `hook:validation-runs-as-its-agent` a visual recheck in docs/features/meta/refused-writes/validation does not name its test data (where: Agent)
+- [2026-12-25 20:41] `technical-pragma-2020` console.log of passing tests was not printed, only that of failing ones (where: pnpm --filter @borso-app/pragma exec vitest run --project core --silent=false <file>)
