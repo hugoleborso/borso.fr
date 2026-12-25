@@ -11,7 +11,7 @@ With no \`docs/features/<app>/<slug>/spec/spec.md\` yet, run \`/specification\` 
 
 Draw a change over a capture of the real screen (\`scripts/dev-server.sh start <app>\`, then \`agent-browser screenshot\`), uploaded as an asset. Never redraw the rest of the app from memory.
 
-A phone board is one screen, 375 x 667, and a desktop board 1280 x 720, sheets included. Only one list of the same elements may run past it. No unnecessary text, and none over 80 characters. When anything else would make the screen scroll, cut or merge content until it fits, and say what went.
+A phone board is one screen, 375 x 667, whose content also fits 375 x 540 in Safari, and a desktop board 1280 x 720, sheets included. Only one list of the same elements may run past it. No unnecessary text, and none over 80 characters. When anything else would make the screen scroll, cut or merge content until it fits, and say what went.
 
 pragma: draw members and instruments with the app's own marks, never as words. \`pnpm --filter @borso-app/pragma run mockup-kit\` prints each instrument glyph as SVG and a member-mark example to paste.`;
 
