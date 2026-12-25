@@ -58,7 +58,7 @@ const created = await call('POST', '/session', {
       'appium:isHeadless': true,
       'appium:wdaLaunchTimeout': 240_000,
       'appium:simulatorStartupTimeout': 240_000,
-      'appium:webviewConnectTimeout': 60_000,
+      'appium:webviewConnectTimeout': 240_000,
       'appium:newCommandTimeout': 600,
     },
   },
