@@ -102,7 +102,7 @@ export function HomeScreen() {
       </h1>
 
       <ShipWindow>
-        <ScrollList className="grid grid-cols-4 content-start gap-x-1 gap-y-3 scroll-py-4 px-1.25 py-3">
+        <ScrollList className="grid snap-y snap-proximity grid-cols-4 content-start gap-x-1 gap-y-3 scroll-py-4 px-1.25 py-3">
           {accountSeat === null ? null : (
             <RosterMark
               player={accountSeat}
@@ -138,7 +138,7 @@ export function HomeScreen() {
               ))
             : null}
           {canAdd ? (
-            <li className="flex min-h-22.5 flex-col items-center">
+            <li className="flex min-h-22.5 snap-start flex-col items-center">
               <Button
                 variant="dashed"
                 aria-label={t('home.addPlayer')}

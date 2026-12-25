@@ -66,7 +66,7 @@ export function RankingTile({
           />
         </button>
       )}
-      <span className="text-2xl font-extrabold tabular-nums">{total}</span>
+      <span className="text-2xl font-extrabold tabular-nums narrow:text-xl">{total}</span>
       {lastDelta === null ? null : (
         <PointsText
           text={formatSignedPoints(lastDelta)}

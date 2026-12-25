@@ -11,7 +11,7 @@ export interface RosterMarkProps {
 // @FollowsBlueprint molecule-presentational
 export function RosterMark({ player, isSeated, label, onPress }: RosterMarkProps) {
   return (
-    <li className="flex min-w-0 flex-col items-center">
+    <li className="flex min-w-0 snap-start flex-col items-center">
       <button
         type="button"
         aria-label={label}
