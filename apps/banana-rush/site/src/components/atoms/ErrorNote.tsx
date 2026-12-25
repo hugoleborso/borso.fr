@@ -18,9 +18,9 @@ export function ErrorNote({ code }: ErrorNoteProps) {
   return (
     <p
       role="alert"
-      className="flex items-start gap-2 rounded-chunk border-[3px] border-ink bg-coral-soft px-3 py-2 text-sm font-bold"
+      className="flex items-start gap-2 rounded-chunk border-[3px] border-ink bg-coral-soft px-3 py-2 text-sm font-bold short:py-0.5 short:text-xs"
     >
-      <BananaIcon className="mt-0.5 h-4 w-4 shrink-0" />
+      <BananaIcon className="mt-0.5 h-4 w-4 shrink-0 short:mt-0" />
       {t(selectErrorKey(code))}
     </p>
   );

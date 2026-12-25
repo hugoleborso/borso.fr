@@ -3,6 +3,7 @@ import { useForm } from '@tanstack/react-form';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSpeechBid } from '@site/lib/speech-bid.hook';
+import { FreeGap } from '../atoms/FreeGap';
 import { ChunkyButton } from '../atoms/ChunkyButton';
 
 const TIMID_BID = 1;
@@ -51,7 +52,7 @@ export function BidPad({ onBid, submitting }: BidPadProps) {
 
   return (
     <form
-      className="shrink-0 space-y-1.5"
+      className="shrink-0 space-y-1.5 short:contents short:space-y-0"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -87,10 +88,10 @@ export function BidPad({ onBid, submitting }: BidPadProps) {
               onChange={(event) => {
                 field.handleChange(event.target.value);
               }}
-              className="w-full rounded-chunk border-[3px] border-ink bg-cream px-4 py-2 text-center text-3xl font-black tabular-nums shadow-chunk-sm outline-none focus-visible:bg-peel-soft"
+              className="w-full rounded-chunk border-[3px] border-ink bg-cream px-4 py-2 text-center text-3xl font-black tabular-nums shadow-chunk-sm outline-none focus-visible:bg-peel-soft short:py-0.5"
             />
             {field.state.meta.errors.length > 0 ? (
-              <p className="mt-1 text-xs font-bold text-coral">
+              <p className="mt-1 text-xs font-bold text-coral short:mt-0.5">
                 {field.state.meta.errors.join(' ')}
               </p>
             ) : null}
@@ -98,6 +99,7 @@ export function BidPad({ onBid, submitting }: BidPadProps) {
         )}
       </form.Field>
 
+      <FreeGap />
       <div className="grid grid-cols-6 gap-1.5">
         {QUICK_BIDS.map((amount) => (
           <ChunkyButton
@@ -114,6 +116,7 @@ export function BidPad({ onBid, submitting }: BidPadProps) {
         ))}
       </div>
 
+      <FreeGap />
       <div className="flex gap-1.5">
         {speech.isSupported ? (
           <ChunkyButton

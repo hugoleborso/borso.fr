@@ -50,9 +50,7 @@ export function ShareInviteButton({ joinCode }: ShareInviteButtonProps) {
         <LinkIcon className="h-5 w-5" />
         {isCopied ? t('lobby.linkCopied') : t('lobby.shareLink')}
       </ChunkyButton>
-      <p className="truncate text-center text-[0.625rem] font-bold text-ink-soft">
-        {invitationUrl}
-      </p>
+      <p className="truncate text-center text-tiny font-bold text-ink-soft">{invitationUrl}</p>
     </div>
   );
 }

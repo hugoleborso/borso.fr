@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import type { BroadcastGame } from '@site/lib/game-broadcast.core';
 import { sortByStashDescending } from '@site/lib/game-summary.core';
 import { isLastRoundShowing } from '@site/lib/game-phase.core';
+import { FreeGap } from '../atoms/FreeGap';
 import { CrateCard } from '../molecules/CrateCard';
 import { PlayerCard } from '../molecules/PlayerCard';
 import { BidPad } from './BidPad';
@@ -34,7 +35,8 @@ export function GameBoard({
   const isRevealShowing = isLastRoundShowing(game.lastRound !== null, isYouHaveBid);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+    <div className="flex min-h-0 flex-1 flex-col gap-1.5 short:gap-0">
+      <FreeGap />
       <CrateCard
         crateBananas={game.crateBananas}
         roundNumber={game.currentRound}
@@ -42,9 +44,10 @@ export function GameBoard({
         secondsRemaining={secondsRemaining}
       />
 
+      <FreeGap />
       {isYouHaveBid ? (
         <section className="shrink-0 rounded-chunk border-[3px] border-ink bg-leaf-soft px-4 py-2 text-center shadow-chunk">
-          <p className="text-[0.625rem] font-extrabold uppercase tracking-widest text-ink-soft">
+          <p className="text-tiny font-extrabold uppercase tracking-widest text-ink-soft">
             {t('game.yourBid')}
           </p>
           <p className="text-4xl font-black leading-none tabular-nums">{game.viewerBid}</p>
@@ -53,10 +56,11 @@ export function GameBoard({
       ) : null}
       {isBidExpected ? <BidPad onBid={onBid} submitting={submitting} /> : null}
 
+      <FreeGap />
       {isRevealShowing ? (
         <RoundReveal game={game} />
       ) : (
-        <ul className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start gap-1">
+        <ul className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start gap-1 short:flex-none">
           {sortByStashDescending(game.players).map((player) => (
             <PlayerCard
               key={player.id}

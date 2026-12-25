@@ -1,6 +1,10 @@
 @import 'tailwindcss';
 
+@custom-variant short (@media (height < 667px));
+
 @theme {
+  --text-tiny: 0.6875rem;
+
   --color-peel: #ffd23f;
   --color-peel-deep: #f5a623;
   --color-peel-soft: #fff1c2;

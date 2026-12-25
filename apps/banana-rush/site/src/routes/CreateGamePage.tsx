@@ -13,8 +13,8 @@ export function CreateGamePage() {
   const failure = createGame.error;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <h1 className="shrink-0 text-2xl font-black">{t('create.title')}</h1>
+    <div className="flex min-h-0 flex-1 flex-col gap-3 short:gap-1.5">
+      <h1 className="shrink-0 text-2xl font-black short:text-xl">{t('create.title')}</h1>
       <ErrorNote code={readRejectionCode(failure)} />
       <CreateGameForm
         submitting={createGame.isPending}
