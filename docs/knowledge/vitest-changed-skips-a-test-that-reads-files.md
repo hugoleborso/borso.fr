@@ -31,7 +31,7 @@ The lazy glob loads nothing, so the test still reads the content with
 `apps/pragma/site/src/lib/design-tokens.utils.test.ts`.
 
 A `.sql` file is not a module, so a glob does not help there. The shared
-`listFilesThatRerunEveryTest` of `scripts/vitest-coverage-gate.ts` names the
+`listRerunTriggers` of `scripts/vitest-coverage-gate.ts` names the
 migrations instead, and a changed one reruns the whole project of its app
 ([the-new-table-no-local-test-saw](../dantotsus/the-new-table-no-local-test-saw.md)).
 The pre-push runs `test:core` only, so each app's `migrations.audit.test.ts`,

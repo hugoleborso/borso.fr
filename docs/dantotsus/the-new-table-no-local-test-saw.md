@@ -51,12 +51,12 @@ PR #579 added the two tables to the blocklist, in 24f778d47.
 
 ## Eradication
 
-**Type:** DevX check (level 2). `listFilesThatRerunEveryTest` names the config and the migrations of the folder it is called from. Every application and the root config call it, where nine copies of one list stood.
+**Type:** DevX check (level 2). `listRerunTriggers` names the config and the migrations of the folder it is called from. Every application and the root config call it, where nine copies of one list stood.
 
 **Reference:** the commit adding this file.
 
 ```diff
-+export function listFilesThatRerunEveryTest(configUrl: string): string[] {
++export function listRerunTriggers(configUrl: string): string[] {
 +  return ['{vitest,vite}.config.*', 'api/src/database/migrations/*.sql'].map((pattern) =>
 +    join(fileURLToPath(new URL('.', configUrl)), pattern),
 +  );

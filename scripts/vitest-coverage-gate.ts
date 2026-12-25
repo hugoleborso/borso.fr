@@ -12,7 +12,9 @@ function filesEndingIn(suffixes: readonly string[]): string {
 
 export const PURE_FILES = filesEndingIn(PURE_FILE_SUFFIXES);
 
-export function listFilesThatRerunEveryTest(configUrl: string): string[] {
+const GATED_FILES = filesEndingIn(GATED_FILE_SUFFIXES);
+
+export function listRerunTriggers(configUrl: string): string[] {
   return ['{vitest,vite}.config.*', 'api/src/database/migrations/*.sql'].map((pattern) =>
     join(fileURLToPath(new URL('.', configUrl)), pattern),
   );
@@ -25,10 +27,7 @@ interface CoverageScope {
   readonly exclude?: readonly string[];
 }
 
-export function coverageGate({
-  include = [filesEndingIn(GATED_FILE_SUFFIXES)],
-  exclude = [],
-}: CoverageScope = {}) {
+export function coverageGate({ include = [GATED_FILES], exclude = [] }: CoverageScope = {}) {
   return {
     provider: 'v8' as const,
     reporter: [TEXT_REPORT_WITH_FULL_ROWS],
