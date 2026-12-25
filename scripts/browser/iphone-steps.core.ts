@@ -13,9 +13,8 @@ function isTextVerb(verb: string): verb is 'open' | 'tap' | 'type' | 'eval' {
 }
 
 function parseStep(line: string): IphoneStep {
-  const space = line.search(/\s/u);
-  const verb = space === -1 ? line : line.slice(0, space);
-  const argument = space === -1 ? '' : line.slice(space).trim();
+  const verb = line.replace(/\s.*/u, '');
+  const argument = line.slice(verb.length).trim();
   if (argument !== '' && isTextVerb(verb)) return { verb, argument };
   if (verb === 'shot' && SHOT_NAME.test(argument)) return { verb, argument };
   const orientation = ORIENTATIONS.find((known) => known === argument);

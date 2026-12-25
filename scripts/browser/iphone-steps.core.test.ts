@@ -28,6 +28,9 @@ describe('parseSteps', () => {
   it.each([
     'tap',
     'swim far',
+    'swim landscape',
+    'swim 500',
+    'swim',
     'shot ../out',
     'shot',
     'shot a b',
