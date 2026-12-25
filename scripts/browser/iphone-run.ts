@@ -10,7 +10,6 @@ const ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
 const TARGET_WAIT_MILLISECONDS = 15_000;
 const POLL_MILLISECONDS = 500;
 const SETTLE_MILLISECONDS = 1000;
-const FOCUSED_FIELD = 'hasKeyboardFocus == 1';
 const TIP_CLOSE_BUTTON = "type == 'XCUIElementTypeButton' AND label CONTAINS[c] 'close'";
 
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -103,10 +102,15 @@ async function closeSafariTip(): Promise<void> {
 }
 
 async function typeText(text: string): Promise<void> {
-  await inNativeContext(async () => {
-    const field = await getNativeElement(FOCUSED_FIELD);
-    await call('POST', `${field}/value`, { text });
-  });
+  const presses = Array.from(text, (character) => [
+    { type: 'keyDown', value: character },
+    { type: 'keyUp', value: character },
+  ]);
+  await inNativeContext(() =>
+    call('POST', `${session}/actions`, {
+      actions: [{ type: 'key', id: 'keyboard', actions: presses.flat() }],
+    }),
+  );
 }
 
 async function run(step: IphoneStep): Promise<unknown> {

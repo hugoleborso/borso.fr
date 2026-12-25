@@ -34,22 +34,13 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - run: echo "APPIUM_HOME=$HOME/iphone-driver/home" >> "$GITHUB_ENV"
-      - name: Restore Appium
-        id: appium
-        uses: actions/cache@v6
-        with:
-          path: ~/iphone-driver
-          key: iphone-driver-${{ runner.arch }}-${{ env.APPIUM }}-${{ env.XCUITEST }}
       - name: Install Appium
-        if: steps.appium.outputs.cache-hit != 'true'
         run: |
           set -euo pipefail
-          mkdir -p "$APPIUM_HOME"
-          npm install --prefix ~/iphone-driver "appium@$APPIUM"
-          ~/iphone-driver/node_modules/.bin/appium driver install "xcuitest@$XCUITEST"
-          ~/iphone-driver/node_modules/.bin/appium driver run xcuitest download-wda -- \
-            --outdir="$HOME/iphone-driver/wda" --kind=sim --platform=ios
+          npm install --global "appium@$APPIUM"
+          appium driver install "xcuitest@$XCUITEST"
+          appium driver run xcuitest download-wda -- \
+            --outdir="$RUNNER_TEMP/wda" --kind=sim --platform=ios
       - name: Boot the simulator
         run: |
           set -euo pipefail
@@ -67,10 +58,10 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/iphone"
           printf '%s\n' "$STEPS" > "$RUNNER_TEMP/steps"
-          ~/iphone-driver/node_modules/.bin/appium --log "$RUNNER_TEMP/iphone/appium.log" --log-level error:debug &
+          appium --log "$RUNNER_TEMP/iphone/appium.log" --log-level error:debug &
           curl -sf --retry 60 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:4723/status
           node scripts/browser/iphone-run.ts "$RUNNER_TEMP/steps" "$RUNNER_TEMP/iphone" "$UDID" \
-            "$HOME/iphone-driver/wda/WebDriverAgentRunner-Runner.app"
+            "$RUNNER_TEMP/wda/WebDriverAgentRunner-Runner.app"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
