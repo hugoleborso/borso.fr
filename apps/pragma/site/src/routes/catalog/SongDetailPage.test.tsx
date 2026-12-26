@@ -256,6 +256,39 @@ describe('song page', () => {
     expect(await screen.findByText('In Concert')).toBeTruthy();
   });
 
+  it('lists the source tracks of a mashup on Info, and offers no search for its title', async () => {
+    stub?.restore();
+    const sourceTracks = ['Wati by Night', 'Ma direction'].map((title) => ({
+      deezerTrackId: title,
+      deezerAlbumId: null,
+      title,
+      artist: "Sexion D'Assaut",
+      durationSeconds: 249,
+      isrcs: [],
+      spotifyTrackId: null,
+      spotifyCheckedAt: null,
+    }));
+    const mashup = { ...SONG, deezerTrackId: null, links: [], sourceTracks, durationSeconds: 330 };
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        new URL(request.url).pathname === `/api/songs/${SONG.id}`
+          ? jsonResponse({ song: mashup })
+          : answerSongApi(request),
+      ),
+    );
+    renderSongPage();
+    const block = await screen.findByRole('region', { name: 'Source tracks' });
+    expect(within(block).getByText('5:30')).toBeTruthy();
+    expect(within(block).getAllByRole('button')).toHaveLength(2);
+    expect(screen.queryByRole('list', { name: 'Listen' })).toBeNull();
+  });
+
+  it('draws no source track block on a song that has none', async () => {
+    renderSongPage();
+    await screen.findByRole('heading', { name: 'Get Lucky' });
+    expect(screen.queryByRole('region', { name: 'Source tracks' })).toBeNull();
+  });
+
   it('offers no Practised toggle, because opening the app is what lights the flame', async () => {
     renderSongPage();
     await screen.findByRole('heading', { name: 'Get Lucky' });

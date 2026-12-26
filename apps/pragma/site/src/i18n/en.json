@@ -208,6 +208,9 @@
     "searchSong": "Search a song",
     "songNotFound": "This song cannot be found.",
     "songTitle": "Title",
+    "sourceTracks": {
+      "title": "Source tracks"
+    },
     "status": "Status",
     "statusConcertReady": "Concert ready",
     "statusIdea": "Idea",

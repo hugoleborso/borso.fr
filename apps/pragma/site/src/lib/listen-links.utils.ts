@@ -82,6 +82,7 @@ export interface SongListenLink {
 
 export interface SongListenSource extends ListenSubject {
   readonly links: readonly { readonly url: string; readonly provider: SongListenProvider }[];
+  readonly sourceTracks: readonly unknown[];
 }
 
 function collectDistinctLinks(candidates: readonly SongListenLink[]): SongListenLink[] {
@@ -115,7 +116,8 @@ export function selectSongListenLinks(
   const spotify = buildSpotifyTarget(song);
   const storedLinks = song.links.map((link) => ({ provider: link.provider, address: link.url }));
   const hasStoredSpotifyLink = storedLinks.some((link) => link.provider === 'spotify');
-  const isSpotifyLinkShown = spotify.isExact || !hasStoredSpotifyLink;
+  const isSearchWorthOffering = !hasStoredSpotifyLink && song.sourceTracks.length === 0;
+  const isSpotifyLinkShown = spotify.isExact || isSearchWorthOffering;
   const webLinks = collectDistinctLinks([
     ...(deezer.isExact ? [toListenLink(deezer)] : []),
     ...(isSpotifyLinkShown ? [toListenLink(spotify)] : []),

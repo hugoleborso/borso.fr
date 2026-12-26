@@ -208,6 +208,9 @@
     "searchSong": "Chercher un morceau",
     "songNotFound": "Ce morceau est introuvable.",
     "songTitle": "Titre",
+    "sourceTracks": {
+      "title": "Sons d'origine"
+    },
     "status": "Statut",
     "statusConcertReady": "Prêt scène",
     "statusIdea": "Idée",
