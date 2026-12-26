@@ -240,12 +240,21 @@ jobs:
     timeout-minutes: 10
     outputs:
       apps: ${{ steps.compute.outputs.apps }}
+      screens: ${{ steps.screens.outputs.screens }}
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: .github/path-filters.yml
+      - uses: dorny/paths-filter@v4
+        id: measure
+        with:
+          filters: |
+            measure:
+              - 'scripts/screens/**'
+              - 'scripts/screens.sh'
+              - 'scripts/hooks/checks/screen-fits.core.ts'
       - id: compute
         env:
           CHANGES: ${{ steps.filter.outputs.changes }}
@@ -270,6 +279,80 @@ jobs:
           apps=$(jq -c --argjson all "$all_apps" --argjson importers "$importers" \
             '(. + $importers) | unique | map(select(. as $c | $all | index($c)))' <<<"$CHANGES")
           echo "apps=$apps" >> "$GITHUB_OUTPUT"
+      # A change to the measure itself opens the screens of every app. Pragma's
+      # walk is split over three runners, to stay under ten minutes.
+      - id: screens
+        env:
+          APPS: ${{ steps.compute.outputs.apps }}
+          IS_MEASURE_CHANGED: ${{ steps.measure.outputs.measure }}
+        run: |
+          if [ "$IS_MEASURE_CHANGED" = true ]; then
+            APPS=$(find apps -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | jq -R . | jq -sc .)
+          fi
+          screens=$(jq -c '[.[] | . as $app | (if $app == "pragma" then ["1/3", "2/3", "3/3"] else ["1/1"] end)[] | {app: $app, shard: .}]' <<<"$APPS")
+          echo "screens=$screens" >> "$GITHUB_OUTPUT"
+
+  # Every screen of each changed app on the six sizes, in a real Chromium: a
+  # screen that scrolls, cuts or covers something blocks the pull request
+  # (operator, 2026-12-24). See docs/standards/10-testing.md.
+  screens:
+    name: screens (${{ matrix.screens.app }} ${{ matrix.screens.shard }})
+    needs: detect
+    if: needs.detect.outputs.screens != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        screens: ${{ fromJson(needs.detect.outputs.screens) }}
+      fail-fast: false
+    env:
+      APP: ${{ matrix.screens.app }}
+      SHARD: ${{ matrix.screens.shard }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm screens "$APP" --shard "$SHARD" --shots defects
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: screens-${{ matrix.screens.app }}-${{ strategy.job-index }}
+          path: defects
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The measure itself, on small pages that each hold one defect or one design
+  # that is not a defect.
+  screens-measure:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            measure:
+              - 'scripts/screens/**'
+              - 'vitest.screens.config.ts'
+      - uses: pnpm/action-setup@v6
+        if: steps.filter.outputs.measure == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.filter.outputs.measure == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: steps.filter.outputs.measure == 'true'
+      - run: pnpm exec playwright install --with-deps chromium
+        if: steps.filter.outputs.measure == 'true'
+      - run: pnpm exec vitest run --config vitest.screens.config.ts
+        if: steps.filter.outputs.measure == 'true'
 
   # One job per changed app, in parallel, rather than one job running all four
   # in sequence. A pull request touching a single app now pays for that app.

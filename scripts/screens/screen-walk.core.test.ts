@@ -62,6 +62,7 @@ describe('planVisits', () => {
       name: 'home',
       address: '/home',
       landsOn: '/home',
+      now: WALK.now,
       steps: [],
       shows: null,
       device: { session: '1' },
@@ -90,6 +91,7 @@ describe('planVisits', () => {
           name: 'home',
           address: '/home',
           landsOn: '/app',
+          now: '2027-01-02T10:00:00.000Z',
           shows: 'h1',
           steps: ['tab'],
           data: ['usual'],
@@ -106,6 +108,7 @@ describe('planVisits', () => {
     expect(sheet).toMatchObject({
       name: 'home > new',
       landsOn: '/app',
+      now: '2027-01-02T10:00:00.000Z',
       steps: ['tab', 'button'],
       shows: '[role=dialog], [role=alertdialog], dialog[open]',
       device: { session: '1', theme: 'dark' },

@@ -17,6 +17,7 @@ The first run of a feature walks the whole spec, at the end. Every later run is 
 
 ## How this phase works
 
+0. **Run `pnpm screens <app>` until it prints no defect.** Each one it prints is a FAIL row.
 0. **Push the branch first.** A `pre-push` gate that fails once the validator runs means stopping it and starting again.
 1. **Parse the argument.** `spec_path = docs/features/<app>/<slug>/spec/spec.md`. A kaizen sweep passes its `inventory.md` and names in `rows_to_check` each row whose screen it changed.
 2. **Build the run paths**, relative to the repository root, because the agent writes them in its own worktree.

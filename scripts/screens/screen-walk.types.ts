@@ -22,6 +22,7 @@ export interface WalkedScreen {
   readonly steps?: readonly WalkStep[];
   readonly shows?: string;
   readonly landsOn?: string;
+  readonly now?: string;
   readonly answers?: Answers;
   readonly device?: Readonly<Record<string, string>>;
   readonly data?: readonly ScreenData[];

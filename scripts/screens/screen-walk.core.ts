@@ -12,6 +12,7 @@ export interface Visit {
   readonly name: string;
   readonly address: string;
   readonly landsOn: string;
+  readonly now: string;
   readonly steps: readonly WalkStep[];
   readonly shows: string | null;
   readonly answers: Answers;
@@ -63,6 +64,7 @@ function planScreen(walk: ScreenWalk, screen: WalkedScreen): readonly Visit[] {
     name: screen.name,
     address: screen.address,
     landsOn: screen.landsOn ?? screen.address,
+    now: screen.now ?? walk.now,
     steps: screen.steps ?? [],
     shows: screen.shows ?? null,
     answers: { ...walk.answers, ...screen.answers },

@@ -150,7 +150,7 @@ async function openVisit(
     sessionStorage.setItem('walk-kept', '1');
     for (const [name, value] of Object.entries(kept)) localStorage.setItem(name, value);
   }, visit.device);
-  await page.clock.setFixedTime(new Date(walk.now));
+  await page.clock.setFixedTime(new Date(visit.now));
   if (walk.socket !== undefined) {
     const { path, greet, reply } = walk.socket;
     await page.routeWebSocket(
