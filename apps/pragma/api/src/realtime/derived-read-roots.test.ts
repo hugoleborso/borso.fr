@@ -47,6 +47,7 @@ const SLICES_HOLDING_NO_BAND_DATA = new Set([
   'notifications',
   'read-batch',
   'realtime',
+  'spotify',
   'uploads',
 ]);
 

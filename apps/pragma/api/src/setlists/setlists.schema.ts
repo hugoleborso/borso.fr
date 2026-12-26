@@ -35,6 +35,16 @@ export const setlistTable = pgTable('setlist_sheet', {
   kind: text('kind'),
   status: text('status'),
   targetSongCount: integer('target_song_count'),
+  spotifyPlaylistId: text('spotify_playlist_id'),
+  spotifyPlaylistAccountId: text('spotify_playlist_account_id'),
+  spotifyPlaylistExportedAt: timestamp('spotify_playlist_exported_at', {
+    withTimezone: true,
+    mode: 'date',
+  }),
+  spotifyPlaylistClaimedAt: timestamp('spotify_playlist_claimed_at', {
+    withTimezone: true,
+    mode: 'date',
+  }),
 });
 
 export const setlistVoteTable = pgTable(
@@ -143,6 +153,10 @@ export const setlistCreateSchema = z.object({
 
 export const setlistRenameSchema = z.object({
   name: z.string().trim().max(SETLIST_NAME_MAX_LENGTH),
+});
+
+export const setlistSpotifyPlaylistSchema = z.object({
+  name: z.string().trim().min(1).max(SETLIST_NAME_MAX_LENGTH),
 });
 
 export const setlistLinkSchema = z.object({ sessionId: z.guid() });

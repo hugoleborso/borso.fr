@@ -48,9 +48,11 @@ interface SongDecodedColumns {
 
 export type SongRow = Omit<SongTableRow, keyof SongDecodedColumns | 'chart'> & SongDecodedColumns;
 
-export type SongPersistedShape = Partial<Omit<SongRow, 'id' | 'createdAt'>>;
+type SongColumnNoSaveWrites = 'id' | 'createdAt' | 'spotifyCheckedAt';
 
-export type SongInsertShape = Omit<SongRow, 'id' | 'createdAt'> & {
+export type SongPersistedShape = Partial<Omit<SongRow, SongColumnNoSaveWrites>>;
+
+export type SongInsertShape = Omit<SongRow, SongColumnNoSaveWrites> & {
   readonly id?: string | undefined;
 };
 
@@ -71,6 +73,7 @@ const PROJECTION = {
   deezerTrackId: songTable.deezerTrackId,
   deezerAlbumId: songTable.deezerAlbumId,
   spotifyTrackId: songTable.spotifyTrackId,
+  spotifyCheckedAt: songTable.spotifyCheckedAt,
   album: songTable.album,
   durationSeconds: songTable.durationSeconds,
   isrcs: songTable.isrcs,
@@ -116,6 +119,7 @@ function rowToSong(row: SongTableRow): SongRow {
     deezerTrackId: row.deezerTrackId,
     deezerAlbumId: row.deezerAlbumId,
     spotifyTrackId: row.spotifyTrackId,
+    spotifyCheckedAt: row.spotifyCheckedAt,
     album: row.album,
     durationSeconds: row.durationSeconds,
     isrcs: parseJsonArrayColumn(row.isrcs, songIsrcsRowSchema),

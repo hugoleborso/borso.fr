@@ -1,4 +1,5 @@
 import { resolveSetlistStatus, type SetlistStatus } from '@domain/setlist-vote.core';
+import type { SetlistSpotifyPlaylist } from '@domain/spotify-playlist.core';
 import {
   AUDIENCE_CHOICE_SETLIST_KIND,
   DEFAULT_SETLIST_KIND,
@@ -49,6 +50,7 @@ export interface SetlistSummary {
   readonly songCount: number;
   readonly songIds: readonly string[];
   readonly sessionIds: string[];
+  readonly spotifyPlaylist: SetlistSpotifyPlaylist | null;
 }
 
 // @FollowsBlueprint core-projection
@@ -58,6 +60,7 @@ export function buildSetlistSummaries(
     readonly name: string;
     readonly kind: string | null;
     readonly status: string | null;
+    readonly spotifyPlaylist: SetlistSpotifyPlaylist | null;
   }[],
   songCounts: readonly SetlistSongCount[],
   links: readonly { readonly setlistId: string; readonly sessionId: string }[],
@@ -80,6 +83,7 @@ export function buildSetlistSummaries(
     songCount: songCountBySetlistId.get(setlist.id)?.songCount ?? 0,
     songIds: songCountBySetlistId.get(setlist.id)?.songIds ?? [],
     sessionIds: sessionIdsBySetlistId.get(setlist.id) ?? [],
+    spotifyPlaylist: setlist.spotifyPlaylist,
   }));
 }
 

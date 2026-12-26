@@ -55,6 +55,7 @@ const SECRET_TABLES_BLOCKED_ON_PREVIEW = [
   'member_passkey',
   'push_subscription',
   'realtime_connection',
+  'spotify_connection',
   'vapid_key_pair',
   'webauthn_challenge',
 ];

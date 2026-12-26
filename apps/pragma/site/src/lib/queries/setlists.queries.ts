@@ -151,7 +151,14 @@ export function showNewSetlist(
     sessionIds: sessionId === null ? [] : [sessionId],
   };
   writeKeepingStaleness(queryClient, setlistKeys.detail(setlistId), {
-    setlist: { id: setlistId, name, kind: null, status: null, targetSongCount: null },
+    setlist: {
+      id: setlistId,
+      name,
+      kind: null,
+      status: null,
+      targetSongCount: null,
+      spotifyPlaylist: null,
+    },
   });
   writeKeepingStaleness(queryClient, setlistKeys.entriesOf(setlistId), { entries: [] });
   writeKeepingStaleness(queryClient, setlistKeys.breaksOf(setlistId), { breaks: [] });

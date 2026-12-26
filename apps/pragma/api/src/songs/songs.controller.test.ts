@@ -56,6 +56,9 @@ const singleEnvelope = z.object({ song: songSchema });
 const notesEnvelope = z.object({
   song: z.object({ structureNotes: z.string(), gimmickNotes: z.string(), notes: z.string() }),
 });
+const spotifyCheckEnvelope = z.object({
+  song: z.object({ spotifyCheckedAt: z.string().nullable() }),
+});
 const setlistEnvelope = z.object({ setlist: z.object({ id: z.guid() }) });
 const listEnvelope = z.object({ songs: z.array(songSchema) });
 
@@ -278,6 +281,34 @@ describe('songs controller (back-e2e)', () => {
 
     expect(resolved.kind === 'ok' && resolved.song.spotifyTrackId).toBe(RESOLVED_SPOTIFY_TRACK_ID);
     expect(named.kind === 'ok' && named.song.spotifyTrackId).toBe(NAMED_SPOTIFY_TRACK_ID);
+  });
+
+  it('shows when Spotify last answered about a song, and nothing for a song never asked', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const created = await readJson(
+      await jsonRequest(app, '/api/songs', {
+        method: 'POST',
+        body: { title: 'Disparate Youth', status: 'idea' },
+        cookieHeader,
+      }),
+      singleEnvelope,
+    );
+    const readCheckDate = async () =>
+      (
+        await readJson(
+          await jsonRequest(app, `/api/songs/${created.song.id}`, { cookieHeader }),
+          spotifyCheckEnvelope,
+        )
+      ).song.spotifyCheckedAt;
+    expect(await readCheckDate()).toBeNull();
+
+    const checkedAt = new Date('2026-12-26T10:00:00.000Z');
+    await testDatabase()
+      .update(songTable)
+      .set({ spotifyCheckedAt: checkedAt })
+      .where(eq(songTable.id, created.song.id));
+
+    expect(await readCheckDate()).toBe(checkedAt.toISOString());
   });
 
   it('drops the Spotify track of the old Deezer track when a save changes the Deezer track and names none', async () => {
