@@ -6,13 +6,23 @@ export type UndoBarShape = 'row' | 'cell';
 const BAR_CLASS = 'flex items-center border-2 border-ink bg-ink font-mono font-semibold text-paper';
 
 const BAR_CLASS_BY_SHAPE: Readonly<Record<UndoBarShape, string>> = {
-  row: 'mt-auto shrink-0 gap-3 py-0.5 pl-4 pr-0.5 text-[13px]',
-  cell: 'min-w-0 flex-[4] gap-1.5 py-0.5 pl-2 text-[11px]',
+  row: 'mt-auto shrink-0 gap-3 pl-4 pr-0.5 text-[13px]',
+  cell: 'min-w-0 flex-[4] gap-1.5 pl-2 text-[11px]',
 };
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: 'font-body leading-[1.2]',
   long: 'font-display text-[11px] leading-none',
+};
+
+const PADDING_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'py-0.5',
+  long: 'py-0',
+};
+
+const BUTTON_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'px-2 tracking-[0.08em]',
+  long: 'px-0.5',
 };
 
 interface UndoBarProps {
@@ -27,7 +37,7 @@ interface UndoBarProps {
 // @FollowsBlueprint atom-lookup-variants
 export function UndoBar({ shape, name, nameSize, loop, actionLabel, onUndo }: UndoBarProps) {
   return (
-    <div className={clsx(BAR_CLASS, BAR_CLASS_BY_SHAPE[shape])}>
+    <div className={clsx(BAR_CLASS, BAR_CLASS_BY_SHAPE[shape], PADDING_CLASS_BY_SIZE[nameSize])}>
       <span className={clsx('min-w-0 flex-1 break-words', NAME_CLASS_BY_SIZE[nameSize])}>
         <span className="mr-1.5 inline-block font-mono tabular-nums">
           <span aria-hidden>✓</span> <span>{loop}</span>
@@ -36,7 +46,10 @@ export function UndoBar({ shape, name, nameSize, loop, actionLabel, onUndo }: Un
       </span>
       <button
         type="button"
-        className="min-h-11 shrink-0 border-2 border-paper px-2 text-[12px] uppercase tracking-[0.08em]"
+        className={clsx(
+          'min-h-11 shrink-0 border-2 border-paper text-[12px] uppercase',
+          BUTTON_CLASS_BY_SIZE[nameSize],
+        )}
         onClick={onUndo}
       >
         {actionLabel}

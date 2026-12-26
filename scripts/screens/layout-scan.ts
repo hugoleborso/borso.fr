@@ -477,7 +477,9 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       styleOf(row).display === 'contents' ? listRows(row) : isSeen(row) ? [row] : [],
     );
   if (shouldFit) {
-    const lists = [...scope.querySelectorAll(LISTS)].filter(isSeen);
+    const lists = [...scope.querySelectorAll(LISTS)].filter(
+      (list) => isSeen(list) && list.closest('[data-text-viewer]') === null,
+    );
     for (const list of lists) {
       if (lists.some((other) => other !== list && other.contains(list))) continue;
       const rows = [list, ...lists.filter((other) => list.contains(other))].flatMap(listRows);

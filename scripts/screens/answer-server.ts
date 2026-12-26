@@ -31,7 +31,6 @@ const FOUND = 200;
 export interface AnswerServer {
   readonly url: string;
   readonly unanswered: Set<string>;
-  readonly serve: (visit: Visit) => void;
   readonly close: () => void;
 }
 
@@ -39,14 +38,17 @@ function isRefusal(answer: unknown): answer is Refusal {
   return typeof answer === 'object' && answer !== null && 'refusedWith' in answer;
 }
 
-export async function startAnswerServer(folder: string, walk: ScreenWalk): Promise<AnswerServer> {
+export async function startAnswerServer(
+  folder: string,
+  walk: ScreenWalk,
+  visit: Visit,
+): Promise<AnswerServer> {
   const unanswered = new Set<string>();
-  let visit: Visit | null = null;
 
   const read = (method: string, path: string, body: unknown): { status: number; body: string } => {
     const { pathname, searchParams: query } = new URL(path, 'http://answers.test');
-    const found = visit === null ? null : findAnswer(visit.answers, method, pathname);
-    if (visit === null || found === null) {
+    const found = findAnswer(visit.answers, method, pathname);
+    if (found === null) {
       unanswered.add(`${method} ${pathname}`);
       return { status: NOT_FOUND, body: '{"error":"no-answer"}' };
     }
@@ -110,10 +112,6 @@ export async function startAnswerServer(folder: string, walk: ScreenWalk): Promi
   return {
     url: `http://localhost:${String(port)}`,
     unanswered,
-    serve: (next) => {
-      visit = next;
-      unanswered.clear();
-    },
     close: () => {
       server.closeAllConnections();
       server.close();

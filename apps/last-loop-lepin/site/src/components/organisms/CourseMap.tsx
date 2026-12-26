@@ -49,7 +49,7 @@ function centredMarker(
   const half = sizePx * HALF;
   const icon = L.divIcon({
     className: 'bg-transparent border-0',
-    html,
+    html: `<div class="contents" data-floats-over>${html}</div>`,
     iconSize: [sizePx, sizePx],
     iconAnchor: [half, half],
   });

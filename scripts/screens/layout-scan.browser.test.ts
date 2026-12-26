@@ -178,6 +178,10 @@ describe('scanLayout', () => {
       '<div style="position:fixed;inset:0"><p style="margin:0;width:20px;height:900px;clip-path:inset(0 0 860px)">a long text of many short words that goes on and on and on and on until it is far below the end of the screen and then on again and on</p><button data-opens-text aria-label="Read all" style="position:absolute;top:50px;left:200px"></button></div>',
     ],
     [
+      'a list far down a text opened on purpose',
+      '<div data-text-viewer style="height:300px;overflow-y:auto"><p style="height:600px">Terms</p><ul><li>One</li></ul></div>',
+    ],
+    [
       'tight letters whose ink stays in the frame',
       '<p style="height:20px;overflow:hidden;line-height:20px;font-size:19px">Setlist</p>',
     ],

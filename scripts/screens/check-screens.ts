@@ -206,10 +206,9 @@ async function walkEveryScreen(walk: ScreenWalk, visits: readonly Visit[]): Prom
   ];
   const queue = visits.flatMap((visit) => groups.map((sizes) => ({ visit, sizes })));
   const work = async (): Promise<void> => {
-    const server = await startAnswerServer(join('apps', app, 'dist'), walk);
     for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
       const { visit, sizes } = next;
-      server.serve(visit);
+      const server = await startAnswerServer(join('apps', app, 'dist'), walk, visit);
       const context = await browser.newContext({
         locale: 'fr-FR',
         timezoneId: 'Europe/Paris',
@@ -228,8 +227,8 @@ async function walkEveryScreen(walk: ScreenWalk, visits: readonly Visit[]): Prom
         });
       });
       await context.close();
+      server.close();
     }
-    server.close();
   };
   try {
     await Promise.all(Array.from({ length: cpus().length * PAGES_PER_CORE }, work));

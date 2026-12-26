@@ -9,7 +9,12 @@ import { FollowStar } from './FollowStar';
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: 'text-[22px]',
-  long: 'text-[15px] sm:text-[22px]',
+  long: 'text-[13px] sm:text-[22px]',
+};
+
+const EDITION_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'tracking-[0.12em]',
+  long: 'leading-tight',
 };
 
 interface RunnerProfileHeaderProps {
@@ -44,7 +49,10 @@ export function RunnerProfileHeader({
       {listPresent(editionName).map((shown) => (
         <span
           key="edition"
-          className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-paper/70"
+          className={clsx(
+            'font-mono text-[11px] font-semibold uppercase text-paper/70',
+            EDITION_CLASS_BY_SIZE[selectNameSize(shown)],
+          )}
         >
           {shown}
         </span>

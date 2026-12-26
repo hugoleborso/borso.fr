@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { formatCoveredKilometres } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
+import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { RankedRelayTeamDto } from '../../lib/race.types';
 import { composeEditionRunnerPath } from '../../routes/route.core';
@@ -15,6 +16,11 @@ import { FollowStar } from './FollowStar';
 import { filterRunnerList } from './runner-list.core';
 
 const NOBODY: ReadonlySet<string> = new Set();
+
+const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'short:text-[14px]',
+  long: 'text-[12px]',
+};
 
 const ROW_CLASS_BY_TONE = { followed: 'bg-sky', 'not-followed': '' } as const;
 const AVATAR_CLASS_BY_TONE = { followed: 'bg-rust', 'not-followed': 'bg-forest' } as const;
@@ -85,7 +91,12 @@ export function RelayRanking({
                     {initialsAvatar(team.runner.displayName).initials}
                   </span>
                   <span className="flex min-w-0 flex-1 flex-col gap-1 short:gap-0.5">
-                    <span className="break-words font-semibold leading-tight short:text-[14px]">
+                    <span
+                      className={clsx(
+                        'break-words font-semibold leading-tight',
+                        NAME_CLASS_BY_SIZE[selectNameSize(team.runner.displayName)],
+                      )}
+                    >
                       {team.runner.displayName}
                       {listPresent(team.currentRunnerName).map((name) => (
                         <span key="current">{t('live.relay.current-runner', { name })}</span>

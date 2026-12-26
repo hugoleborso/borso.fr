@@ -1,7 +1,9 @@
+import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatRaceDate, formatTimeOfDay } from '../../lib/formatters.utils';
 import { selectLabel } from '../../lib/label.utils';
+import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent, listWhen } from '../../lib/optional.utils';
 import {
   type AdminRegistrationAction,
@@ -34,6 +36,16 @@ import { PasswordResetForm } from './PasswordResetForm';
 import { selectKindLabelKey } from './shotgun-card.core';
 
 const EMPTY_ROWS: readonly AdminRegistrationRowDto[] = [];
+
+const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: '',
+  long: 'text-[11px] leading-none',
+};
+
+const DETAIL_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: '',
+  long: 'text-[11px] leading-none',
+};
 
 interface RegistrationsPanelProps {
   readonly edition: RaceEditionDto;
@@ -114,7 +126,16 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
                   <span className="font-mono text-[13px] font-semibold tabular-nums">
                     {formatRankLabel(row.rank)}
                   </span>
-                  <strong className="min-w-0 flex-[1_1_136px] break-words">
+                  <strong
+                    className={clsx(
+                      'min-w-0 flex-[1_1_136px] break-words',
+                      NAME_CLASS_BY_SIZE[
+                        selectNameSize(
+                          selectRowDisplayName(row, t('admin.registrations.unclaimed')),
+                        )
+                      ],
+                    )}
+                  >
                     {selectRowDisplayName(row, t('admin.registrations.unclaimed'))}
                   </strong>
                   <span className="shrink-0 font-mono text-[11px] uppercase text-ink-3">
@@ -126,9 +147,24 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
                 </div>
                 <div className="flex flex-wrap gap-x-4 gap-y-1 short:gap-x-3 short:gap-y-0 font-mono text-[12px] short:leading-tight text-ink-2">
                   <span>{row.paymentReference}</span>
-                  <span className="min-w-0 break-words">{row.email}</span>
+                  <span
+                    className={clsx(
+                      'min-w-0 break-all',
+                      DETAIL_CLASS_BY_SIZE[selectNameSize(row.email)],
+                    )}
+                  >
+                    {row.email}
+                  </span>
                   {listPresent(row.teamName).map((teamName) => (
-                    <span key="team">{teamName}</span>
+                    <span
+                      key="team"
+                      className={clsx(
+                        'min-w-0 break-words',
+                        DETAIL_CLASS_BY_SIZE[selectNameSize(teamName)],
+                      )}
+                    >
+                      {teamName}
+                    </span>
                   ))}
                   {listPresent(row.teamCompleteness).map((completeness) => (
                     <span key="completeness">

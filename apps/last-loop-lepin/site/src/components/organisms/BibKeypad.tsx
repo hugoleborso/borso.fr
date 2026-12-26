@@ -24,7 +24,7 @@ const FUNCTION_KEY_CLASS = 'bg-bg-elev-2';
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: 'leading-tight',
-  long: 'text-[11px] leading-[1.1]',
+  long: '-my-0.5 text-[11px] leading-none',
 };
 
 interface KeypadKeyView {

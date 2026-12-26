@@ -122,6 +122,7 @@ export function ElevationProfile({
                   background: pastille.backgroundColor,
                 }}
                 data-runner-slug={pastille.runnerSlug}
+                data-floats-over
               >
                 {pastille.initials}
                 <Show when={pastille.photoUrl !== null}>

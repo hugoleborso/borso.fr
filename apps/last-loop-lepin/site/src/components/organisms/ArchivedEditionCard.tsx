@@ -38,7 +38,7 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
             <span className="font-serif text-[17px] italic">
               {formatRaceDate(startsAt, locale)}
             </span>
-            <span className="font-mono text-[12px] uppercase">
+            <span className="min-w-0 max-w-full break-words font-mono text-[12px] uppercase">
               {edition.displayName}
               {' · '}
               {t('archives.loops-and-starters', {
