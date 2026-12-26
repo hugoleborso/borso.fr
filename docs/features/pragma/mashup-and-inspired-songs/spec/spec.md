@@ -114,8 +114,10 @@ listSpotifyTrackIds(song): string[]                // its source tracks' ids in 
 ### Database changes
 
 ```sql
-ALTER TABLE song ADD COLUMN source_tracks text NOT NULL DEFAULT '[]';
+ALTER TABLE "song" ADD COLUMN IF NOT EXISTS "source_tracks" text;
 ```
+
+DSQL refuses `NOT NULL` and `DEFAULT` on `ADD COLUMN`, so the column is nullable. A null reads as an empty list, and every save that names the list stores one.
 
 ### Records
 
