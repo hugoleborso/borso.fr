@@ -118,7 +118,7 @@ export function EntryCorrectionSheet({
         />
         <AbilityStrip
           entry={entry}
-          isBesideBonuses
+          placement="besideBonusesWhenShort"
           isHarryLocked={isHarryLocked(round.entries, entry)}
           isRascalLocked={isRascalLocked(round.entries, entry)}
           onAdjustBid={(picked) => {

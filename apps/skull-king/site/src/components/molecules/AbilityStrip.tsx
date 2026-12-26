@@ -18,9 +18,28 @@ import { formatBidAdjustment, formatRascalBadge } from '@site/lib/round-results.
 import { CardTile } from '../atoms/CardTile';
 import { Stepper } from '../atoms/Stepper';
 
+const PLACEMENTS = {
+  besideBonuses: {
+    strip: 'contents',
+    cards: 'col-start-2 row-span-2 row-start-1 flex-col gap-1',
+    stepper: 'row-start-2',
+  },
+  besideBonusesWhenShort: {
+    strip: 'flex items-center gap-1.5 short:contents',
+    cards:
+      'gap-1.5 short:col-start-2 short:row-span-2 short:row-start-1 short:flex-col short:gap-1',
+    stepper: 'short:row-start-2',
+  },
+  beforeTricksWhenShort: {
+    strip: 'flex items-center gap-1.5 short:contents',
+    cards: 'gap-1.5 short:-order-1 short:gap-1',
+    stepper: '',
+  },
+} as const;
+
 export interface AbilityStripProps {
   readonly entry: GameEntry;
-  readonly isBesideBonuses: boolean;
+  readonly placement: keyof typeof PLACEMENTS;
   readonly isHarryLocked: boolean;
   readonly isRascalLocked: boolean;
   readonly onAdjustBid: (picked: BidAdjustment) => void;
@@ -29,8 +48,7 @@ export interface AbilityStripProps {
 
 // @FollowsBlueprint molecule-local-state
 export function AbilityStrip(props: AbilityStripProps) {
-  const { entry, isBesideBonuses, isHarryLocked, isRascalLocked, onAdjustBid, onStepRascalBet } =
-    props;
+  const { entry, placement, isHarryLocked, isRascalLocked, onAdjustBid, onStepRascalBet } = props;
   const { t } = useTranslation();
   const [openAbility, setOpenAbility] = useState<OpenAbility>(null);
   const adjustment = formatBidAdjustment(entry.bidAdjustment);
@@ -45,15 +63,8 @@ export function AbilityStrip(props: AbilityStripProps) {
   };
 
   return (
-    <div className="flex items-center gap-1.5 short:contents">
-      <div
-        className={clsx(
-          'flex gap-1.5 short:gap-1',
-          isBesideBonuses
-            ? 'short:col-start-2 short:row-span-2 short:row-start-1 short:flex-col'
-            : 'short:-order-1',
-        )}
-      >
+    <div className={PLACEMENTS[placement].strip}>
+      <div className={clsx('flex', PLACEMENTS[placement].cards)}>
         <CardTile
           source={HARRY_CARD_IMAGE}
           size="small"
@@ -79,7 +90,7 @@ export function AbilityStrip(props: AbilityStripProps) {
       </div>
       {openAbility === null ? null : (
         <Stepper
-          className="ml-auto short:row-start-2"
+          className={clsx('ml-auto', PLACEMENTS[placement].stepper)}
           steps={stepsOf[openAbility].map((step) => ({
             text: step.text,
             label: t(step.labelKey),

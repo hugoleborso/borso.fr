@@ -28,6 +28,8 @@ const SMALLEST_TAP_TARGET = 44;
 const HAIRLINE = 1;
 const LINE_ACROSS_THE_SCREEN = 16;
 const CARD_RATIO = 6 / 5;
+const TALL_CARD_RATIO = 7 / 5;
+const WIDEST_SCREEN = 512;
 const STEP = 44;
 const TABS = 44;
 const USUAL_BONUS_GAP = 6;
@@ -44,6 +46,12 @@ const FULL_BONUSES = {
 const stage = prepareStage();
 const STYLESHEET = readFileSync('site/src/styles/tokens.css', 'utf8');
 const isShort = (height: number) => height < readShortWindowLimit(STYLESHEET);
+
+function getClassNames(selector: string): string {
+  const found = document.querySelector(selector);
+  if (found === null) throw new Error(`nothing matches ${selector}`);
+  return found.getAttribute('class') ?? '';
+}
 
 function measure(selector: string, utility: string, from: ParentNode = document): number {
   const found = from.querySelector(selector);
@@ -107,8 +115,46 @@ describe('a small phone in Safari, its bars shown', () => {
     const around = measureHeader() + measureFooter(discard);
     const rows = 2 * resultCard + openStepper + measure('ul', 'gap');
     const abilities = card.querySelector('div:has(> button[aria-label^="Harry"])');
-    expect(abilities?.className).toContain('short:row-span-2');
+    expect(abilities?.classList.contains('row-span-2')).toBe(true);
     expect(around + rows + measureFailure(gap)).toBeLessThanOrEqual(SAFARI);
+  });
+
+  it.each([
+    { width: 375, height: PHONE },
+    { width: 412, height: COMPUTER },
+    { width: WIDEST_SCREEN, height: COMPUTER },
+  ])('shows a player whole over a failure at $width by $height', ({ width, height }) => {
+    const game = makeFullGame('scoring');
+    stage.show(<ScoringScreen game={game} onScores={vi.fn()} onRoundClosed={vi.fn()} />, { game });
+    const read = (selector: string, utility: string): number =>
+      measureClassLength(getClassNames(selector), utility, isShort(height));
+    const pile = read('li [aria-label="Bonus"] button', 'w');
+    const pileGap = read('li [aria-label="Bonus"]', 'gap');
+    const ability = read('li button[aria-label^="Harry"]', 'w');
+    const strips = 'li section > div:last-child';
+    const inner = width - 2 * read('ul', 'px') - 2 * HAIRLINE - 2 * read('li section', 'p');
+    const room = inner - ability - read(strips, 'gap');
+    const lines = Math.ceil(6 / Math.floor((room + pileGap) / (pile + pileGap)));
+    const pileHeight = TALL_CARD_RATIO * pile + read('li [aria-label="Bonus"] > div', 'gap') + STEP;
+    const abilities = 'li div:has(> button[aria-label^="Harry"])';
+    const card =
+      2 * HAIRLINE +
+      2 * read('li section', 'p') +
+      read('li button[aria-pressed]', 'size') +
+      read('li section', 'gap') +
+      Math.max(
+        lines * pileHeight + (lines - 1) * pileGap,
+        2 * TALL_CARD_RATIO * ability + read(abilities, 'gap'),
+      );
+    const title = read('header h1', 'text') + read('header > div', 'gap') + HAIRLINE;
+    const header = read('header', 'pt') + title + read('header', 'pb');
+    const discard = TALL_CARD_RATIO * read('footer button[aria-label="Kraken joué"]', 'w');
+    const footer = HAIRLINE + read('footer', 'pt') + discard + read('footer', 'pb');
+    const failureGap = read('footer', 'gap');
+    expect(getClassNames(strips).split(' ')).toContain('grid');
+    stage.show(<ErrorNote code="unexpected-failure" />);
+    const failure = 2 * read('[role="alert"]', 'py') + 2 * read('[role="alert"]', 'text');
+    expect(header + card + failureGap + failure + footer).toBeLessThanOrEqual(height);
   });
 
   it('sets the abilities of a missed bid beside its tricks, on one line', () => {
@@ -263,7 +309,7 @@ describe('a small phone in Safari, its bars shown', () => {
     expect(Math.min(...heights)).toBeGreaterThanOrEqual(SMALLEST_TAP_TARGET);
   });
 
-  it('keeps the six bonuses on one line in Safari and their usual gap on a taller phone', () => {
+  it('keeps the six bonuses on one line in Safari', () => {
     const game = makeFullGame('scoring');
     stage.show(<ScoringScreen game={game} onScores={vi.fn()} onRoundClosed={vi.fn()} />, { game });
     const names = document.querySelector('li section')?.className ?? '';
@@ -275,8 +321,23 @@ describe('a small phone in Safari, its bars shown', () => {
     const room = 375 - 2 * 16 - 2 * HAIRLINE - 2 * measureClassLength(names, 'px', true);
     const cards = 6 * measureClassLength(card.className, 'w', true);
     expect(cards + 5 * measureClassLength(strip, 'gap', true)).toBeLessThanOrEqual(room);
-    expect(measureClassLength(strip, 'gap', isShort(PHONE))).toBe(USUAL_BONUS_GAP);
     expect(strip).not.toMatch(/\b(?:sm|md|lg):/u);
+  });
+
+  it('leaves the correction of a round as it was on a taller phone', () => {
+    const game = makeFullGame('finished');
+    const [round] = game.rounds;
+    const [player] = game.players;
+    if (round === undefined || player === undefined) throw new Error('the fixture played nothing');
+    stage.show(
+      <EntryCorrectionSheet joinCode="BRIG" round={round} player={player} onClose={vi.fn()} />,
+      { game },
+    );
+    const strip = getNamed('[role="group"]', 'Bonus').className;
+    const abilities = getClassNames('div:has(> button[aria-label^="Harry"])').split(' ');
+    expect(measureClassLength(strip, 'gap', isShort(PHONE))).toBe(USUAL_BONUS_GAP);
+    expect(abilities).toContain('short:flex-col');
+    expect(abilities).not.toContain('flex-col');
   });
 
   it('takes nothing from a taller phone or a computer', () => {

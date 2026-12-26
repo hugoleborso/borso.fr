@@ -1,4 +1,3 @@
-import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { type BidAdjustment, type BonusKind, scoreEntry } from '@domain/scoring.core';
 import type { StepDirection } from '@site/lib/ability-stepper.core';
@@ -73,12 +72,11 @@ export function ResultCard(props: ResultCardProps) {
         </Button>
       </div>
       <div
-        className={clsx(
-          'flex flex-col gap-3 short:gap-1',
+        className={
           isMissed
-            ? 'short:flex-row short:flex-wrap short:items-center'
-            : 'short:grid short:grid-cols-[1fr_auto] short:content-start',
-        )}
+            ? 'flex flex-col gap-3 short:flex-row short:flex-wrap short:items-center short:gap-1'
+            : 'grid grid-cols-[1fr_auto] content-start gap-1'
+        }
       >
         {isMissed ? (
           <CountStepper
@@ -90,13 +88,14 @@ export function ResultCard(props: ResultCardProps) {
         ) : (
           <BonusStrip
             bonuses={entry.bonuses}
+            isBesideAbilities
             onAdd={props.onAddBonus}
             onRemove={props.onRemoveBonus}
           />
         )}
         <AbilityStrip
           entry={entry}
-          isBesideBonuses={!isMissed}
+          placement={isMissed ? 'beforeTricksWhenShort' : 'besideBonuses'}
           isHarryLocked={props.isHarryLocked}
           isRascalLocked={props.isRascalLocked}
           onAdjustBid={props.onAdjustBid}

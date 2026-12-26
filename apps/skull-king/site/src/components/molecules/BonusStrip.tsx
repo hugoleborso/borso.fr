@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { BONUS_KINDS, BONUS_POINTS, type BonusCounts, type BonusKind } from '@domain/scoring.core';
 import { hasBonus, isBonusFull } from '@site/lib/bonus-count.core';
@@ -9,6 +10,7 @@ import { CardTile } from '../atoms/CardTile';
 
 export interface BonusStripProps {
   readonly bonuses: BonusCounts;
+  readonly isBesideAbilities?: boolean;
   readonly onAdd: (kind: BonusKind) => void;
   readonly onRemove: (kind: BonusKind) => void;
 }
@@ -16,13 +18,21 @@ export interface BonusStripProps {
 const MINUS_SIGN = '−';
 
 // @FollowsBlueprint molecule-presentational
-export function BonusStrip({ bonuses, onAdd, onRemove }: BonusStripProps) {
+export function BonusStrip({
+  bonuses,
+  isBesideAbilities = false,
+  onAdd,
+  onRemove,
+}: BonusStripProps) {
   const { t } = useTranslation();
   return (
     <div
       role="group"
       aria-label={t('scoring.bonuses')}
-      className="flex flex-wrap items-start gap-1.5 short:gap-1"
+      className={clsx(
+        'flex flex-wrap items-start',
+        isBesideAbilities ? 'gap-1' : 'gap-1.5 short:gap-1',
+      )}
     >
       {BONUS_KINDS.map((kind) => {
         const card = t(BONUS_KEYS[kind]);
@@ -33,6 +43,7 @@ export function BonusStrip({ bonuses, onAdd, onRemove }: BonusStripProps) {
             <CardTile
               source={BONUS_CARD_IMAGES[kind]}
               label={t('scoring.bonusCount', { card, count: bonuses[kind] })}
+              size={isBesideAbilities ? 'small' : 'regular'}
               isLit={hasCard}
               badge={selectBonusBadge(bonuses[kind], BONUS_POINTS[kind])}
               onPress={() => {
