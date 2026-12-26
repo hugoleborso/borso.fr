@@ -8,6 +8,8 @@ const FALLBACK_FONT_TEXT_HEIGHT_PX = 168;
 const WEB_FONT_TEXT_HEIGHT_PX = 120;
 const TYPED_TEXT_HEIGHT_PX = 216;
 const ANY_CLIENT_HEIGHT_PX = 70;
+const TWO_ROWS_HEIGHT_PX = 64;
+const ONE_LINE_HEIGHT_PX = 42;
 const NOTE = 'Couper la batterie net avant le pont.\nHugo reprend seul.';
 
 const layout = { textHeightPx: FALLBACK_FONT_TEXT_HEIGHT_PX };
@@ -104,5 +106,19 @@ describe('a textarea that grows to fit its text', () => {
     fireEvent.change(notes, { target: { value: `${NOTE}\nTempo 92.` } });
 
     expect(notes.style.height).toBe(`${String(TYPED_TEXT_HEIGHT_PX + BORDER_HEIGHT_PX)}px`);
+  });
+
+  it('stays on one line for a text of one line, when it starts there', () => {
+    Object.defineProperty(HTMLTextAreaElement.prototype, 'scrollHeight', {
+      configurable: true,
+      get(this: HTMLTextAreaElement) {
+        return this.style.height === 'auto' ? TWO_ROWS_HEIGHT_PX : ONE_LINE_HEIGHT_PX;
+      },
+    });
+    render(
+      <AutoGrowTextarea isOneLineAtFirst aria-label="Notes" value="a" onChange={DO_NOTHING} />,
+    );
+    const notes = screen.getByRole('textbox', { name: 'Notes' });
+    expect(notes.style.height).toBe(`${String(ONE_LINE_HEIGHT_PX + BORDER_HEIGHT_PX)}px`);
   });
 });

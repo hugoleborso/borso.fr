@@ -12,6 +12,7 @@ export const ENERGY_MIN = 1;
 export const ENERGY_MAX = 10;
 
 export const SONG_TEXT_FIELD_MAX_LENGTH = 256;
+export const SEARCH_QUERY_MAX_LENGTH = 256;
 export const SONG_TONALITY_MAX_LENGTH = 16;
 export const SONG_NOTE_MAX_LENGTH = 4_096;
 export const CHORDPRO_TEXT_MAX_LENGTH = 64_000;

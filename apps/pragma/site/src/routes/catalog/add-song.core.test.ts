@@ -1,3 +1,4 @@
+import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { describe, expect, it } from 'vitest';
 import {
   applyPickedTrack,
@@ -5,6 +6,7 @@ import {
   buildAddSongPath,
   buildNewSongPayload,
   canAddSong,
+  readSearchedTitle,
   shouldSearchMusicServiceFor,
   shouldSearchOwnTrackFor,
   startAddSongDraft,
@@ -152,5 +154,17 @@ describe('buildAddSongPath', () => {
 
   it('carries the searched title, trimmed and encoded', () => {
     expect(buildAddSongPath(' get lucky & co ')).toBe('/catalog/add?title=get+lucky+%26+co');
+  });
+});
+
+describe('readSearchedTitle', () => {
+  it('reads the searched title, trimmed, and nothing when the address holds none', () => {
+    expect(readSearchedTitle(new URLSearchParams({ title: ' get lucky ' }))).toBe('get lucky');
+    expect(readSearchedTitle(new URLSearchParams())).toBe('');
+  });
+
+  it('keeps no more letters than a title may have', () => {
+    const title = 'a'.repeat(SONG_TEXT_FIELD_MAX_LENGTH);
+    expect(readSearchedTitle(new URLSearchParams({ title: `${title}b` }))).toBe(title);
   });
 });

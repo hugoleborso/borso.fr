@@ -1,3 +1,4 @@
+import { SEARCH_QUERY_MAX_LENGTH } from '@domain/search.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -48,6 +49,7 @@ export function BrainSearch(): JSX.Element {
           />
           <Input
             type="search"
+            maxLength={SEARCH_QUERY_MAX_LENGTH}
             value={search.value}
             onChange={(event) => search.onValueChanged(event.target.value)}
             placeholder={t('brain.search.placeholder')}

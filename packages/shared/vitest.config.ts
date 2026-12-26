@@ -12,6 +12,7 @@ export default defineConfig({
       'observability/**/*.test.ts',
       'query-cache/**/*.test.ts',
       'random/**/*.test.ts',
+      'settled-value/**/*.test.ts',
     ],
     environment: 'jsdom',
     globals: false,
