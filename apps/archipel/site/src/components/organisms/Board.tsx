@@ -64,7 +64,7 @@ export function Board({
   const [choosing, setChoosing] = useState<HeldChoice | null>(null);
   const moment = readDecisionMoment(view);
   const measured = useMeasuredViewport();
-  const { scene, movingFrom, choice, opened, smallestFont, ports } = useBoardScene(
+  const { scene, movingFrom, choice, opened, smallestFont, tokenRadius, ports } = useBoardScene(
     { view, seatColours, shownTypes, plans, awaited, areHints: manner === 'hint' },
     { moment, held, choosing },
     measured.viewport,
@@ -147,6 +147,7 @@ export function Board({
               scene={scene}
               ports={ports}
               smallestFont={smallestFont}
+              tokenRadius={tokenRadius}
               refusal={shownRefusal}
               ownColour={ownColour}
               labelOf={labelOf}

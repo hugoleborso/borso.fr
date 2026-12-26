@@ -5,7 +5,7 @@ import { formatGroundPlane, measureRise } from '@site/lib/board/board-tilt.utils
 import { formatShore } from '@site/lib/board/board-shore.utils';
 
 interface ShorelineProps {
-  readonly landCentres: readonly Point[];
+  readonly shoreCentres: readonly Point[];
 }
 
 const { band } = MARK.shore;
@@ -19,8 +19,8 @@ const LAYERS = [
 ] as const;
 
 // @FollowsBlueprint atom-plain
-export const Shoreline = memo(function Shoreline({ landCentres }: ShorelineProps) {
-  const shore = formatShore(landCentres);
+export const Shoreline = memo(function Shoreline({ shoreCentres }: ShorelineProps) {
+  const shore = formatShore(shoreCentres);
   return (
     <g strokeLinejoin="round">
       {LAYERS.map((layer) => (

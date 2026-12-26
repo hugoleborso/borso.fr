@@ -89,10 +89,6 @@ function promote(...defenders: number[]): Action {
   return { type: 'play-progress-card', card: { kind: 'free-promotions', defenders } };
 }
 
-function readShade(wall: Element | null | undefined): number {
-  return Number(/black (?<share>[\d.]+)%/u.exec(wall?.getAttribute('style') ?? '')?.groups?.share);
-}
-
 // @FollowsBlueprint test-component-render
 describe('Board', () => {
   let container: HTMLDivElement;
@@ -116,7 +112,7 @@ describe('Board', () => {
   }
 
   it.each(['base', 'base-sea', 'large-sea', 'cities'] as const)(
-    'lays two piers from the ship of every port of the %s map over the land, under its numbers',
+    'lays two piers from the sign of every port of the %s map over the land, under its numbers',
     (name) => {
       const view = buildFixtureView(name, 'midgame');
       render(view);
@@ -130,12 +126,12 @@ describe('Board', () => {
       expect(ranks.filter((rank) => rank === 'piers')).toHaveLength(view.board.ports.length);
       expect(ranks.lastIndexOf('tile')).toBeLessThan(ranks.indexOf('piers'));
       expect(ranks.lastIndexOf('piers')).toBeLessThan(ranks.indexOf('token'));
-      for (const piers of document.querySelectorAll('[data-testid=port-piers] path'))
-        expect(piers.getAttribute('d')?.match(/M/gu)).toHaveLength(2);
+      for (const piers of document.querySelectorAll('[data-testid=port-piers]'))
+        expect(piers.querySelectorAll('image')).toHaveLength(2);
     },
   );
 
-  it('moors one ship per port, whose sail carries its rate, and its resource when it has one', () => {
+  it('moors one sign per port, which carries its rate, and its resource when it has one', () => {
     const view = buildFixtureView('base', 'midgame');
     render(view);
     const ports = [...document.querySelectorAll('[data-port]')];
@@ -148,9 +144,9 @@ describe('Board', () => {
     }
   });
 
-  it('lays tiles, coast, numbers and piers on the ground the camera of the pieces sees', () => {
+  it('lays the coast and the piers on the ground the camera of the pieces sees', () => {
     render(buildFixtureView('base', 'midgame'));
-    for (const lying of ['[data-shore]', '[data-token] g', '[data-testid=port-piers] path']) {
+    for (const lying of ['[data-shore]', '[data-testid=port-piers] image']) {
       const parts = [...document.querySelectorAll(lying)];
       expect(parts.length).toBeGreaterThan(0);
       for (const part of parts) {
@@ -158,13 +154,9 @@ describe('Board', () => {
         expect(plane).toContain(`scale(1 ${Number(SEEN_DEPTH.toFixed(4))})`);
       }
     }
-    for (const face of document.querySelectorAll('[data-token] ellipse')) {
-      const [across, down] = ['rx', 'ry'].map((name) => Number(face.getAttribute(name)));
-      expect((down ?? 0) / (across ?? 1)).toBeCloseTo(SEEN_DEPTH);
-    }
   });
 
-  it('lays the sand of all the land under every terrain, and gives every number a side', () => {
+  it('lays the sand of all the land under every terrain, and every number on a token', () => {
     render(buildFixtureView('base', 'midgame'));
     const layers = [...document.querySelectorAll('[data-sand], [data-tile]')].map(
       (part) => part.getAttribute('data-sand') ?? 'terrain',
@@ -178,19 +170,26 @@ describe('Board', () => {
     for (const layer of document.querySelectorAll('[data-sand]'))
       expect(layer.querySelectorAll('image')).toHaveLength(19);
     for (const token of document.querySelectorAll('[data-token]'))
-      expect(token.querySelectorAll('[data-chip-side]')).toHaveLength(1);
+      expect(token.querySelectorAll('image')).toHaveLength(1);
   });
 
-  it('gives a hidden tile a wall to the left lighter than its wall to the right', () => {
-    render(buildFixtureView('large-sea', 'midgame'));
+  it('hides a tile under mist, with no sand, no shore and nothing that tells land from sea', () => {
+    const view = buildFixtureView('large-sea', 'midgame');
+    render(view);
     const hidden = [...document.querySelectorAll('[data-tile=hidden]')];
+    expect(hidden).toHaveLength(
+      view.board.tiles.filter((tile) => tile.face.kind === 'hidden').length,
+    );
     expect(hidden.length).toBeGreaterThan(0);
     for (const tile of hidden) {
-      const [left, right] = ['left', 'right'].map((side) =>
-        tile.querySelector(`[data-wall=${side}]`),
-      );
-      expect(readShade(left)).toBeLessThan(readShade(right));
+      expect(tile.querySelectorAll('image')).toHaveLength(1);
+      expect(tile.querySelector('[class="motion-safe:animate-mist-drift"]')).not.toBeNull();
     }
+    const found = document.querySelectorAll('[data-tile]').length - hidden.length;
+    for (const layer of document.querySelectorAll('[data-sand]'))
+      expect(layer.querySelectorAll('image')).toHaveLength(found);
+    for (const layer of document.querySelectorAll('[data-shore]'))
+      expect(layer.getAttribute('d')?.match(/M/gu)).toHaveLength(found);
   });
 
   it('names each port by its resource and its rate, whether or not its icon fits', () => {
@@ -263,16 +262,9 @@ describe('Board', () => {
     expect(document.querySelectorAll('[data-port]')).toHaveLength(view.board.ports.length);
   });
 
-  it('draws the ships of the ports among the pieces, the nearest to the eye last', () => {
-    const view = buildFixtureView('large-sea', 'midgame');
-    render(view);
-    const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
-    const ships = openBoard(scene, VIEWPORT).ports.map(({ ship }) => ship.y);
-    const furthest = Math.max(...scene.figures.standing.map(({ at }) => at.y));
-    const after = listPortsDrawnAfter(
-      [...document.querySelectorAll('[data-figure]')].at(-1) ?? null,
-    );
-    expect(after).toHaveLength(ships.filter((depth) => depth > furthest).length);
+  it('draws the sign of every port under every piece', () => {
+    render(buildFixtureView('large-sea', 'midgame'));
+    expect(listPortsDrawnAfter(document.querySelector('[data-figure]'))).toEqual([]);
   });
 
   it('keeps the road that waits for its confirmation lit, with nothing left to press', () => {

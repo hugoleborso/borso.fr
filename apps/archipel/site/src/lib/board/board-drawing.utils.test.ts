@@ -4,10 +4,8 @@ import {
   formatDiscSide,
   formatHex,
   formatLift,
-  formatLitEdges,
   formatPoints,
   formatVeil,
-  formatWalls,
   readPortRate,
   roundForSvg,
   toneColour,
@@ -62,26 +60,6 @@ describe('board-wide outlines', () => {
 });
 
 describe('the thickness of what lies on the board', () => {
-  const HEX = [
-    { x: 0, y: -2 },
-    { x: 2, y: -1 },
-    { x: 2, y: 1 },
-    { x: 0, y: 2 },
-    { x: -2, y: 1 },
-    { x: -2, y: -1 },
-  ];
-
-  it('drops a wall from each of the two edges of a tile that face the eye', () => {
-    expect(formatWalls(HEX, 0.5)).toEqual({
-      left: '-2,1 0,2 0,2.5 -2,1.5',
-      right: '0,2 2,1 2,1.5 0,2.5',
-    });
-  });
-
-  it('lights the edges of a tile that face the light, from the lower left to the upper right', () => {
-    expect(formatLitEdges(HEX)).toBe('-2,1 -2,-1 0,-2 2,-1');
-  });
-
   it('drops the side of a disc from its near half', () => {
     expect(formatDiscSide({ x: 2, y: 3 }, 0.5, 0.25)).toBe(
       'M1.5 3v0.25a0.5 0.464 0 0 0 1 0v-0.25Z',

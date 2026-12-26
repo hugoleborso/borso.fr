@@ -1,4 +1,4 @@
-"""The ground of the board: a slab and its scenery per terrain, the sand under the land, and the shade a slab casts on it."""
+"""The ground of the board: a slab and its scenery per terrain, the sand under the land and the shade a slab casts on it, the number token, the signs and the pier of a port, and the mist of a hidden tile."""
 import random
 from common import *
 from blockers import ball
@@ -7,6 +7,7 @@ SCENERY=.85
 # The face of a slab, where pieces and tokens stand. Its picture is placed by the centre of that face.
 TOP=.13; SLAB=.03; SAND=.034; SEABED=-.02
 R=1/math.sqrt(3)
+TOKEN='#f3eee0'
 PAINT=dict(wood='#4db36c',brick='#d8623b',wheat='#f2b62c',wool='#8fcb45',ore='#8790b8',desert='#ecd29a',gold='#ffd34a')
 CANVAS=1.4
 M={}
@@ -23,9 +24,9 @@ def rounded(r,q,n=6):
         for j in range(n+1):
             b=math.radians(a-30+60*j/n); p.append((cx+q*math.cos(b),cy+q*math.sin(b)))
     return p
-def stage(samples=64):
+def stage(name,samples=64):
     """An empty scene under a sun, like the whole board has, seen around the face of the slab."""
-    M.clear(); reset(480,CANVAS,samples); sc=bpy.context.scene
+    M.clear(); reset(480,CANVASES.get(name,CANVAS),samples); sc=bpy.context.scene
     for o in list(sc.objects):
         if o.type=='LIGHT' or 'ground' in o: bpy.data.objects.remove(o)
     sc.camera.location.z+=TOP
@@ -97,4 +98,20 @@ def sand():
     p=rounded(R*1.21-.012/math.cos(math.radians(30)),.188); obj('sand',[(x,y,SAND) for x,y in p],[tuple(range(len(p)))],mat('#f7dda0',.85),bevel=0)
 def shade():
     slab('#ffffff'); bpy.ops.mesh.primitive_plane_add(size=20,location=(0,0,SAND)); g=bpy.context.object; g['ground']=1; g.data.materials.append(mat('#f7dda0',.85))
-PIECES={**{t:(lambda t=t:terrain(t)) for t in TERRAINS},'beach':beach,'sand':sand,'shade':shade}
+def seabed(z=0): bpy.ops.mesh.primitive_plane_add(size=20,location=(0,0,z)); bpy.context.object['ground']=1
+def disc(r,z0,z1,m,bevel): return lathe([(0,z0),(r,z0),(r,z1),(0,z1)],m,bevel=bevel,bseg=4)
+def token(): seabed(TOP); place(disc(.222,0,.042,mat(TOKEN,.5,.1),.010),at=(0,0,TOP))
+def dock(scale): return wood('dock',lin('#a8703f'),rough=.7,coat=0,grain=.2,edge=.3,scale=scale)
+def sign(paint): seabed(); disc(.217,-.02,.05,dock((8,40,40)),.008); disc(.192,.05,.085,mat(paint,.38,.35),.010)
+def pier():
+    """A run of planks along x, seen from straight above under a high sun: the site turns it on the ground towards its corner."""
+    sc=bpy.context.scene; sc.camera.rotation_euler=(0,0,0); sc.camera.location=(0,0,6); sc.objects['s'].rotation_euler=(0,0,0); seabed(); m=dock((8,40,40))
+    for k in range(PLANKS): place(box(.040,.088,.045,.066,m,bevel=.004),at=((k-(PLANKS-1)/2)*PITCH,0,0))
+def mist():
+    seabed(); m=mat('#f4fbfb',.95)
+    for x,y,z,s in ((0,0,.16,1.45),(-.26,.06,.10,1.1),(.27,.04,.11,1.12),(-.12,.27,.09,1.05),(.16,.28,.08,.98),(-.15,-.24,.09,1.08),(.15,-.26,.08,1.0),(-.37,-.10,.05,.72),(.38,-.12,.05,.7),(.02,-.41,.05,.68),(-.33,.24,.05,.72),(.35,.24,.05,.66),(0,.43,.05,.66),(.1,.1,.26,.9),(-.12,.06,.24,.85)): ball(.17*s,m,(x,y,z),(1.08,1,.72))
+PLANKS=30; PITCH=.052; CANVASES=dict(pier=1.62,mist=1.9)
+SIGNS={'sign-generic':TOKEN,**{f'sign-{t}':PAINT[t] for t in ('wood','brick','wheat','wool','ore')}}
+# These cast their own shade, because nothing is laid between them and the ground.
+SHADED={'token':token,**{n:(lambda c=c:sign(c)) for n,c in SIGNS.items()},'pier':pier,'mist':mist}
+PIECES={**{t:(lambda t=t:terrain(t)) for t in TERRAINS},'beach':beach,'sand':sand,'shade':shade,**SHADED}

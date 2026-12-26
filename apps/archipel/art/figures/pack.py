@@ -5,13 +5,16 @@ from PIL import Image, ImageFilter, ImageChops
 HERE=os.path.dirname(os.path.abspath(__file__)); ASSETS=f'{HERE}/../../site/src/assets'
 INK=(30,17,8)
 def pack_tiles(quality):
-    """One cell a picture, five in a row, at the size they were rendered."""
-    names=['wood','brick','wheat','wool','ore','desert','gold','beach','sand','shade']; pad=4; across=5
-    ims={n:Image.open(f'{HERE}/masters/tile-{n}.png').convert('RGBA') for n in names}
+    """One cell a picture, at the size they were rendered."""
+    rows=[['wood','brick','wheat','wool','ore'],['desert','gold','beach','sand','shade'],['mist','token','sign-generic','sign-wood','sign-brick','sign-wheat','sign-wool','sign-ore'],['pier']]
+    # the small ones are drawn far below their size, where the browser would blend a closer neighbour in
+    pads={n:16 if r in rows[2:] else 4 for r in rows for n in r}
+    ims={n:Image.open(f'{HERE}/masters/tile-{n}.png').convert('RGBA') for r in rows for n in r}
     # a shade so thin that nobody sees it would still draw the border of its picture on its neighbours, and none falls beyond the sand
-    thin=ims['shade'].getchannel('A').point(lambda a:round(max(0,a-10)*255/245)); ims['shade'].putalpha(ImageChops.multiply(thin,ims['beach'].getchannel('A')))
-    boxes={n:(lambda b:(b[0]-pad,b[1]-pad,b[2]+pad,b[3]+pad))(i.getbbox()) for n,i in ims.items()}
-    rows=[names[i:i+across] for i in range(0,len(names),across)]; tall=[max(boxes[n][3]-boxes[n][1] for n in r) for r in rows]
+    for n in ['shade']+rows[2]+rows[3]: ims[n].putalpha(ims[n].getchannel('A').point(lambda a:round(max(0,a-10)*255/245)))
+    ims['shade'].putalpha(ImageChops.multiply(ims['shade'].getchannel('A'),ims['beach'].getchannel('A')))
+    boxes={n:(lambda b:(b[0]-pads[n],b[1]-pads[n],b[2]+pads[n],b[3]+pads[n]))(i.getbbox()) for n,i in ims.items()}
+    tall=[max(boxes[n][3]-boxes[n][1] for n in r) for r in rows]
     wide=max(sum(boxes[n][2]-boxes[n][0] for n in r) for r in rows); sheet=Image.new('RGBA',(wide,sum(tall))); y=0
     for r,t in zip(rows,tall):
         x=0

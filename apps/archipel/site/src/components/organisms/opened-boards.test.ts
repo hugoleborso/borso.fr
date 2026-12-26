@@ -14,7 +14,8 @@ import {
   readRoadSprite,
   type StandingSprite,
 } from '@site/lib/board/figure-atlas.core';
-import { traceFrame, traceSail } from '@site/lib/board/port-placing.core';
+import { traceSign } from '@site/lib/board/board-port.utils';
+import { traceFrame } from '@site/lib/board/port-placing.core';
 import { describe, expect, it } from 'vitest';
 import { makeFixtureSettings } from './board-fixtures.core';
 import { placeBlocker, placePirate } from './board-figures.core';
@@ -25,7 +26,7 @@ import {
   isOnTheDrawnBoard,
   listFaults,
   listFrames,
-  listOutlinesBefore,
+  listOutlinesOver,
   standOnServedCorners,
   traceRate,
 } from './board-opening.test-utils';
@@ -150,10 +151,10 @@ describe.each(TABLES)('the board a table of $name opens on', ({ expansions, seat
           const pixels = frame.width / opened.opened.width;
           const isLargeEnough = pixels >= READABLE_PIRATE.fromScale;
           const rate = traceRate(stand, opened.smallestFont);
-          const hiddenRate = listOutlinesBefore(sailed.scene, stand).map((outline) =>
+          const hiddenRate = listOutlinesOver(sailed.scene).map((outline) =>
             measureClash(rate, outline),
           );
-          const hiddenPirate = measureClash(traceSail(stand), sailed.outline);
+          const hiddenPirate = measureClash(traceSign(stand), sailed.outline);
           const most = Math.max(
             Math.max(0, ...hiddenRate) * pixels - READABLE_PIRATE.rateHiddenPixels,
             hiddenPirate * pixels - READABLE_PIRATE.pirateHiddenPixels,

@@ -1,59 +1,65 @@
 import type { PortTrade } from '@domain/board/board.types';
-import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import { selectResourceLabelKey } from '@site/lib/game-labels.core';
-import { toneColour } from './board-drawing.utils';
 import { HEX_RADIUS, type Point } from './board-geometry.core';
 import { MARK } from './board-proportions.utils';
-import type { Box } from './board-shape.utils';
+import { type Shape, traceRoundedBox } from './board-shape.utils';
+import { measureRise, SEEN_DEPTH } from './board-tilt.utils';
+import type { SignPicture } from './tile-atlas.core';
 
-export interface PortSign {
-  readonly glyph: IconConcept;
-  readonly paint: string;
-  readonly ink: string;
+export interface MooredSign {
+  readonly sign: Point;
+  readonly scale: number;
 }
 
-export interface SailLayout {
+export interface SignLayout {
+  readonly face: Point;
   readonly rate: { readonly at: Point; readonly font: number };
-  readonly sign: Box;
+  readonly icon: { readonly at: Point; readonly size: number };
 }
 
 const HALF = 2;
-const LINES_OF_GAP = 3;
 
 // @FollowsBlueprint core-appearance
-export function readPortSign(trade: PortTrade): PortSign | null {
-  if (trade.kind === 'generic') return null;
-  return {
-    glyph: `resource.${trade.resource}`,
-    paint: `var(--color-tile-${trade.resource})`,
-    ink: toneColour(`var(--color-tile-${trade.resource}-side)`, MARK.port.inkTone),
-  };
+export function readSignPicture(trade: PortTrade): SignPicture {
+  return trade.kind === 'generic' ? 'sign-generic' : `sign-${trade.resource}`;
 }
 
 export function selectPortResourceKey(trade: PortTrade) {
   return trade.kind === 'resource' ? selectResourceLabelKey(trade.resource) : null;
 }
 
-export function layOutSail(
-  port: { readonly ship: Point; readonly scale: number; readonly trade: PortTrade },
+export function measureSignRadius(scale: number): number {
+  return HEX_RADIUS * MARK.port.radius * scale;
+}
+
+export function measureNearestBerth(scale: number): number {
+  return measureSignRadius(scale) + HEX_RADIUS * MARK.port.offCoast;
+}
+
+export function traceSign({ sign, scale }: MooredSign): Shape {
+  const radius = measureSignRadius(scale);
+  const top = sign.y + measureRise(HEX_RADIUS * scale * MARK.port.faceDrop) - radius * SEEN_DEPTH;
+  const bottom =
+    sign.y + measureRise(HEX_RADIUS * scale * MARK.port.waterDrop) + radius * SEEN_DEPTH;
+  const centre = { x: sign.x, y: (top + bottom) / HALF };
+  return traceRoundedBox({ centre, width: radius * HALF, height: bottom - top }, radius);
+}
+
+export function layOutSign(
+  { sign, scale, trade }: MooredSign & { readonly trade: PortTrade },
   smallestFont: number,
-): SailLayout {
-  const { sail, font: drawnFont, genericFont, digitHeight, signGap } = MARK.port;
-  const unit = HEX_RADIUS * port.scale;
-  const centre = { x: port.ship.x + unit * sail.shift, y: port.ship.y + unit * sail.drop };
-  const isGeneric = port.trade.kind === 'generic';
-  const font = Math.max(unit * (isGeneric ? genericFont : drawnFont), smallestFont);
-  const gap = unit * signGap;
-  const height = unit * sail.height;
-  const line = font * digitHeight;
-  const signHeight = height - line - gap * LINES_OF_GAP;
-  const bottom = centre.y + height / HALF;
+): SignLayout {
+  const { faceDrop, digitHeight, generic, resource } = MARK.port;
+  const radius = measureSignRadius(scale);
+  const isGeneric = trade.kind === 'generic';
+  const { font: drawnFont, baseline } = isGeneric ? generic : resource;
+  const drawn = radius * drawnFont;
+  const font = Math.max(drawn, smallestFont);
+  const face = { x: sign.x, y: sign.y + measureRise(HEX_RADIUS * scale * faceDrop) };
+  const size = Math.max(0, radius * resource.icon - (font - drawn) * digitHeight);
   return {
-    rate: { at: isGeneric ? centre : { x: centre.x, y: bottom - gap - line / HALF }, font },
-    sign: {
-      centre: { x: centre.x, y: bottom - height + gap + signHeight / HALF },
-      width: unit * sail.width - gap * HALF,
-      height: signHeight,
-    },
+    face,
+    rate: { at: { x: face.x, y: face.y + radius * baseline }, font },
+    icon: { at: { x: face.x - size / HALF, y: face.y - radius * resource.iconTop }, size },
   };
 }

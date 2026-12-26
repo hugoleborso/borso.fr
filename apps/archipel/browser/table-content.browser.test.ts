@@ -364,12 +364,12 @@ describe.each(VIEWPORTS)('what the table holds on a window of $width px', (viewp
     const table = await openStage({ ...alone, buildings: [] }, viewport);
     const disc = '[data-merchant]';
     const { width = 0 } = (await table.page.locator(disc).boundingBox()) ?? {};
-    const clear = await shootInside(table.page, disc, width / 5);
+    const clear = await shootInside(table.page, disc, width / 4);
     for (const first of [0, 1] as const) {
       const revision = table.read().revision + 1;
       await table.show({ ...crowdTheBlocker(opening, first), revision });
       expect(await table.page.locator('[data-figure=walled-city]').count()).toBe(3);
-      const crowded = await shootInside(table.page, disc, width / 5);
+      const crowded = await shootInside(table.page, disc, width / 4);
       expect(await measureDifference(table.page, clear, crowded)).toBeLessThanOrEqual(
         REDRAWN_DIFFERENCE,
       );

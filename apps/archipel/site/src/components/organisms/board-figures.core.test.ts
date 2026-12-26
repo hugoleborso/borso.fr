@@ -11,7 +11,6 @@ import {
   type FiguresRequest,
   isLiftedFigure,
   listAfloat,
-  listFarToNear,
   listUpright,
   placeBlocker,
   placeFigures,
@@ -167,11 +166,12 @@ describe('placeBlocker', () => {
     isLand: true,
   } as const;
 
-  it('stands in the middle of its tile, on the number token when there is one', () => {
+  it('stands in the middle of its tile, a little nearer to the eye, on the number token when there is one', () => {
     for (const numberToken of [8, null] as const) {
       const { x, y } = placeBlocker({ ...tile, numberToken });
       expect(x).toBe(tile.centre.x);
-      expect(Math.abs(y - tile.centre.y)).toBeLessThan(HEX_RADIUS * MARK.token.radius * 0.2);
+      expect(y).toBeGreaterThan(tile.centre.y);
+      expect(y - tile.centre.y).toBeLessThan(HEX_RADIUS * MARK.token.radius * 0.2);
     }
   });
 
@@ -241,20 +241,6 @@ describe('placeBlocker', () => {
     });
     const docked = place({ ...view, sea: { ...view.sea, pirate: null } });
     expect(docked.blockers.map((figure) => figure.sprite)).toEqual(['blocker']);
-  });
-});
-
-describe('listFarToNear', () => {
-  it('stands the ship of each port among the pieces, the nearest to the eye last', () => {
-    const { layout, ...figures } = place(buildFixtureView('base', 'midgame'));
-    const ports = layout.ports.map((port) => ({ ...port, ship: port.sea, scale: 1 }));
-    const upright = listUpright(figures);
-    const drawn = listFarToNear(upright, ports);
-    expect(isFarToNear(drawn)).toBe(true);
-    const drawnPorts = drawn.flatMap((one) => (one.kind === 'port' ? [one.port] : []));
-    const drawnFigures = drawn.flatMap((one) => (one.kind === 'figure' ? [one.figure] : []));
-    expect(new Set(drawnPorts)).toEqual(new Set(ports));
-    expect(drawnFigures).toEqual(upright);
   });
 });
 

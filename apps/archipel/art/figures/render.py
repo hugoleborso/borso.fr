@@ -7,7 +7,7 @@ out=f'{HERE}/masters'; os.makedirs(out,exist_ok=True)
 # No player owns a blocker or a port, so one colour is enough.
 colours=list(lib.PAINTS) if sys.argv[1]=='village' else ['white']
 if sys.argv[1]=='tiles':
-    for name in only: family.stage(); family.PIECES[name](); lib.render(f'{out}/tile-{name}.png',shadow=name=='shade')
+    for name in only: family.stage(name); family.PIECES[name](); lib.render(f'{out}/tile-{name}.png',shadow=name=='shade',shaded=name in family.SHADED)
     sys.exit()
 for name in only:
     lib.reset(480,samples=48); family.PIECES[name](lib.lin('#d7191c'),'')

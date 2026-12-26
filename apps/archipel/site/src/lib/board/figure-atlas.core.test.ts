@@ -100,20 +100,6 @@ describe('the figure atlas', () => {
     expect(shadow.height).toBeCloseTo(118 / 160, PIXEL_DIGITS);
   });
 
-  it('grows a body and its shadow around the foot, from the same cell of the sheet', () => {
-    const foot = { x: 2, y: 3 };
-    for (const [drawn, doubled] of [
-      [cutFigureBody('port-ship', null, foot), cutFigureBody('port-ship', null, foot, 2)],
-      [cutFigureShadow('port-ship', foot), cutFigureShadow('port-ship', foot, 2)],
-    ] as const) {
-      expect(doubled.viewBox).toBe(drawn.viewBox);
-      expect(doubled.x - 2).toBeCloseTo((drawn.x - 2) * 2, PIXEL_DIGITS);
-      expect(doubled.y - 3).toBeCloseTo((drawn.y - 3) * 2, PIXEL_DIGITS);
-      expect(doubled.width).toBeCloseTo(drawn.width * 2, PIXEL_DIGITS);
-      expect(doubled.height).toBeCloseTo(drawn.height * 2, PIXEL_DIGITS);
-    }
-  });
-
   it('keeps every body around its foot, so no figure floats beside its spot', () => {
     for (const sprite of [...SPRITES, ...UNOWNED]) {
       const cut = cutFigureBody(sprite, null, ORIGIN);

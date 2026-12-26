@@ -24,7 +24,7 @@ async function renderTile() {
   ]);
   render(
     <svg>
-      <SandBed landCentres={CENTRES} />
+      <SandBed shoreCentres={CENTRES} />
       <PaintedTile centre={{ x: 0, y: 0 }} look="wood" />
     </svg>,
   );

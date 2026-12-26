@@ -155,11 +155,10 @@ export function cutFigureBody(
   sprite: FigureSprite,
   colour: PaintName | null,
   foot: Point,
-  scale = 1,
 ): AtlasCut {
   return cutCell(ATLAS[sprite].body, {
     foot,
-    pixelsPerUnit: BODY_PIXELS_PER_UNIT / scale,
+    pixelsPerUnit: BODY_PIXELS_PER_UNIT,
     column: colour === null ? 0 : PAINT_COLUMNS[colour],
   });
 }
@@ -177,10 +176,10 @@ export function frameFigures(
   return `${left - (across - width) / HALF} ${top - (side - height) / HALF} ${across} ${side}`;
 }
 
-export function cutFigureShadow(sprite: FigureSprite, foot: Point, scale = 1): AtlasCut {
+export function cutFigureShadow(sprite: FigureSprite, foot: Point): AtlasCut {
   return cutCell(ATLAS[sprite].shadow, {
     foot,
-    pixelsPerUnit: SHADOW_PIXELS_PER_UNIT / scale,
+    pixelsPerUnit: SHADOW_PIXELS_PER_UNIT,
     column: 0,
   });
 }

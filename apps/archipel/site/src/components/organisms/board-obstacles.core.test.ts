@@ -53,8 +53,8 @@ describe('outlinePieces', () => {
       figures: NO_FIGURES,
       merchant: { at: { x: 1, y: 1 }, paint },
     });
-    expect(outline?.right).toBeCloseTo(1 + HEX_RADIUS * 0.24, PRECISION);
-    expect(outline?.top).toBeCloseTo(1 - HEX_RADIUS * 0.24 * SEEN_DEPTH, PRECISION);
+    expect(outline?.right).toBeCloseTo(1 + HEX_RADIUS * 0.22, PRECISION);
+    expect(outline?.top).toBeCloseTo(1 - HEX_RADIUS * 0.22 * SEEN_DEPTH, PRECISION);
   });
 });
 

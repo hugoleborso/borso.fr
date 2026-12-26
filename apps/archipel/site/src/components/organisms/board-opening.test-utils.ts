@@ -2,15 +2,11 @@ import type { Expansion, GameSettings, SeatCount } from '@domain/game-settings.t
 import { createInitialState } from '@domain/rules/initial-state.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import { HEX_RADIUS, measureDistance } from '@site/lib/board/board-geometry.core';
-import {
-  measureNumeralFont,
-  measureTokenRadius,
-  SMALLEST_TEXT_PIXELS,
-} from '@site/lib/board/board-legibility.core';
+import { measureTokenFont, SMALLEST_TEXT_PIXELS } from '@site/lib/board/board-legibility.core';
 import { traceWholePiers } from '@site/lib/board/board-pier.utils';
 import { MARK } from '@site/lib/board/board-proportions.utils';
-import { layOutSail } from '@site/lib/board/board-port.utils';
-import { SEEN_DEPTH, unprojectGround } from '@site/lib/board/board-tilt.utils';
+import { layOutSign, traceSign } from '@site/lib/board/board-port.utils';
+import { unprojectGround } from '@site/lib/board/board-tilt.utils';
 import {
   measureClash,
   measureSpill,
@@ -18,14 +14,11 @@ import {
   traceBox,
   traceGroundDisc,
 } from '@site/lib/board/board-shape.utils';
-import { readTokenLook } from '@site/lib/board/board-token.utils';
 import { outlineFigure, type StandingSprite } from '@site/lib/board/figure-atlas.core';
 import {
   type PortLayout,
   traceCornerRoom,
   traceFrame,
-  traceHull,
-  traceSail,
   traceTile,
 } from '@site/lib/board/port-placing.core';
 import { driveFixtureGame } from './board-fixtures.core';
@@ -72,6 +65,7 @@ const FRAMES_READ_IN_THE_APP = {
 } as const;
 
 const RATE_WIDTH_IN_FONTS = 1.45;
+const HALF = 0.5;
 const INVISIBLE_PIXELS = 0.1;
 const MOST_COVERED_PIXELS = [
   {
@@ -134,20 +128,14 @@ function listCutTiles(scene: BoardScene, frame: Shape): string[] {
 }
 
 function listSmallTexts(scene: BoardScene, opening: OpenedBoard, pixelsPerUnit: number): string[] {
-  const { smallestFont, ports } = opening;
-  const radius = measureTokenRadius(smallestFont);
+  const { smallestFont, tokenRadius, ports } = opening;
   const describeFont = (font: number) => `a text of ${font * pixelsPerUnit}`;
   const isSmall = (font: number) => font * pixelsPerUnit < SMALLEST_TEXT_PIXELS - ROUNDING;
   const numbers = scene.layout.tiles.flatMap(({ numberToken }) =>
-    numberToken === null
-      ? []
-      : [
-          SEEN_DEPTH *
-            Math.max(radius * readTokenLook(numberToken).font, measureNumeralFont(smallestFont)),
-        ],
+    numberToken === null ? [] : [measureTokenFont(tokenRadius, smallestFont)],
   );
-  const rates = ports.map((port) => layOutSail(port, smallestFont).rate.font);
-  const unread = ports.filter((port) => layOutSail(port, smallestFont).sign.height <= 0);
+  const rates = ports.map((port) => layOutSign(port, smallestFont).rate.font);
+  const unread = ports.filter((port) => layOutSign(port, smallestFont).icon.size === 0);
   return [
     ...[...numbers, ...rates].filter(isSmall).map(describeFont),
     ...unread.map(({ tile }) => `the port of tile ${tile} has no room for its resource`),
@@ -165,42 +153,39 @@ function findDeepest(shapes: readonly Shape[], measure: (shape: Shape) => number
 }
 
 export function traceRate(port: PortLayout, smallestFont: number): Shape {
-  const { at, font } = layOutSail(port, smallestFont).rate;
+  const { at, font } = layOutSign(port, smallestFont).rate;
+  const height = font * MARK.port.digitHeight;
   return traceBox({
-    centre: at,
+    centre: { x: at.x, y: at.y - height * HALF },
     width: font * RATE_WIDTH_IN_FONTS,
-    height: font * MARK.port.digitHeight,
+    height,
   });
 }
 
-export function listOutlinesBefore({ figures }: BoardScene, { ship }: PortLayout): Shape[] {
-  return [...figures.standing, ...figures.blockers]
-    .filter(({ at }) => at.y > ship.y)
-    .map((figure) => outlineFigure(figure.sprite, figure.at));
+export function listOutlinesOver({ figures }: BoardScene): Shape[] {
+  return [...figures.standing, ...figures.blockers].map((figure) =>
+    outlineFigure(figure.sprite, figure.at),
+  );
 }
 
 function listPortFaults(scene: BoardScene, opening: OpenedBoard, viewport: Viewport): string[] {
-  const { opened, smallestFont, ports } = opening;
+  const { opened, smallestFont, tokenRadius, ports } = opening;
   const { landCentres } = scene.layout;
   const pixelsPerUnit = viewport.width / opened.width;
   const allowance = readAllowance(pixelsPerUnit);
   const frame = traceFrame(opened);
-  const tokenRadius = measureTokenRadius(smallestFont);
   const numbers = landCentres.map((centre) => traceGroundDisc(centre, tokenRadius));
   const controls = measureControlKeepOuts(opened, viewport);
   const land = landCentres.map(traceTile);
   const corners = ports.flatMap((port) => port.corners.map(traceCornerRoom));
   return ports.flatMap((port: PortLayout, index) => {
-    const sail = traceSail(port);
-    const hull = traceHull(port);
-    const others = ports.slice(index + 1).flatMap((other) => [traceSail(other), traceHull(other)]);
+    const sign = traceSign(port);
+    const others = ports.slice(index + 1).map(traceSign);
     const clashOnto = (shapes: readonly Shape[]) =>
-      findDeepest(shapes, (shape) =>
-        Math.max(measureClash(sail, shape), measureClash(hull, shape)),
-      );
+      findDeepest(shapes, (shape) => measureClash(sign, shape));
     const depths = {
       'leaves the frame': {
-        depth: Math.max(measureSpill(sail, frame), measureSpill(hull, frame)),
+        depth: measureSpill(sign, frame),
         most: allowance.ofFrame,
       },
       'covers a number': { depth: clashOnto(numbers), most: allowance.ofNumber },
@@ -214,13 +199,13 @@ function listPortFaults(scene: BoardScene, opening: OpenedBoard, viewport: Viewp
         ),
         most: INVISIBLE_PIXELS,
       },
-      'has its hull on land': {
-        depth: findDeepest(land, (tile) => measureClash(hull, tile)),
+      'lies on land': {
+        depth: clashOnto(land),
         most: allowance.ofBoard,
       },
       'covers a corner it serves': { depth: clashOnto(corners), most: allowance.ofCorner },
       'has its rate under a piece': {
-        depth: findDeepest(listOutlinesBefore(scene, port), (outline) =>
+        depth: findDeepest(listOutlinesOver(scene), (outline) =>
           measureClash(traceRate(port, smallestFont), outline),
         ),
         most: allowance.ofRate,
@@ -235,7 +220,7 @@ function listPortFaults(scene: BoardScene, opening: OpenedBoard, viewport: Viewp
 }
 
 function listHiddenNumbers(scene: BoardScene, opening: OpenedBoard, viewport: Viewport): string[] {
-  const side = measureTokenRadius(opening.smallestFont) * 2;
+  const side = opening.tokenRadius * 2;
   const controls = measureControlKeepOuts(opening.opened, viewport);
   return scene.layout.landCentres
     .map((centre) => traceBox({ centre, width: side, height: side }))

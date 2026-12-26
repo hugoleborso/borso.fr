@@ -1,68 +1,94 @@
 import { describe, expect, it } from 'vitest';
 import { HEX_RADIUS } from './board-geometry.core';
-import { layOutSail, readPortSign, selectPortResourceKey } from './board-port.utils';
+import {
+  layOutSign,
+  measureNearestBerth,
+  measureSignRadius,
+  readSignPicture,
+  selectPortResourceKey,
+  traceSign,
+} from './board-port.utils';
 import { MARK } from './board-proportions.utils';
+import { measureRise, SEEN_DEPTH } from './board-tilt.utils';
 
 const PRECISION = 9;
 const WOOL = { kind: 'resource', resource: 'wool' } as const;
 const GENERIC = { kind: 'generic' } as const;
-const { sail, font, genericFont, signGap, digitHeight } = MARK.port;
+const { generic, resource, digitHeight, faceDrop, waterDrop, widestFont, offCoast } = MARK.port;
 
 // @FollowsBlueprint test-pure-unit
-describe('readPortSign', () => {
-  it('signs a resource port with its glyph on its tile colour', () => {
-    expect(readPortSign(WOOL)).toEqual({
-      glyph: 'resource.wool',
-      paint: 'var(--color-tile-wool)',
-      ink: 'color-mix(in srgb, var(--color-tile-wool-side), black 50%)',
-    });
+describe('the sign of a port', () => {
+  it('is painted for its resource, or plain for a generic port', () => {
+    expect(readSignPicture(WOOL)).toBe('sign-wool');
+    expect(readSignPicture(GENERIC)).toBe('sign-generic');
   });
 
-  it('leaves the sail of a generic port to its rate alone', () => {
-    expect(readPortSign(GENERIC)).toBeNull();
-  });
-});
-
-describe('selectPortResourceKey', () => {
-  it('names the resource of a port, and nothing for a generic one', () => {
+  it('is named by its resource, and by nothing for a generic port', () => {
     expect(selectPortResourceKey({ kind: 'resource', resource: 'ore' })).toBe('resource.ore');
     expect(selectPortResourceKey(GENERIC)).toBeNull();
   });
+
+  it('floats clear of the coast, whatever its size', () => {
+    expect(measureSignRadius(2)).toBeCloseTo(HEX_RADIUS * MARK.port.radius * 2, PRECISION);
+    for (const scale of [1, 2])
+      expect(measureNearestBerth(scale) - measureSignRadius(scale)).toBeCloseTo(
+        HEX_RADIUS * offCoast,
+        PRECISION,
+      );
+  });
+
+  it('is outlined from the top of its face to the water under it', () => {
+    const outline = traceSign({ sign: { x: 2, y: 3 }, scale: 2 });
+    const radius = measureSignRadius(2);
+    expect(outline.right - 2).toBeCloseTo(radius, PRECISION);
+    expect(2 - outline.left).toBeCloseTo(radius, PRECISION);
+    expect(outline.top).toBeCloseTo(
+      3 + measureRise(HEX_RADIUS * 2 * faceDrop) - radius * SEEN_DEPTH,
+      PRECISION,
+    );
+    expect(outline.bottom).toBeCloseTo(
+      3 + measureRise(HEX_RADIUS * 2 * waterDrop) + radius * SEEN_DEPTH,
+      PRECISION,
+    );
+    expect(outline.points).toHaveLength(8);
+  });
 });
 
-describe('layOutSail', () => {
-  const unit = HEX_RADIUS * 2;
-  const ship = { x: 3, y: 5 };
-  const top = ship.y + unit * (sail.drop - sail.height / 2);
-  const bottom = ship.y + unit * (sail.drop + sail.height / 2);
-  const middle = ship.x + unit * sail.shift;
+describe('layOutSign', () => {
+  const moored = { sign: { x: 3, y: 5 }, scale: 2 };
+  const radius = measureSignRadius(2);
+  const middle = 5 + measureRise(HEX_RADIUS * 2 * faceDrop);
 
-  it('sets the resource above the rate, both inside the sail and apart', () => {
-    const { rate, sign } = layOutSail({ ship, scale: 2, trade: WOOL }, 0);
-    expect(rate.font).toBeCloseTo(unit * font, PRECISION);
-    expect(rate.at.x).toBeCloseTo(middle, PRECISION);
-    expect(sign.centre.x).toBeCloseTo(middle, PRECISION);
-    expect(sign.width).toBeCloseTo(unit * (sail.width - signGap * 2), PRECISION);
-    const line = rate.font * digitHeight;
-    const gap = unit * signGap;
-    expect(sign.centre.y - sign.height / 2).toBeCloseTo(top + gap, PRECISION);
-    expect(rate.at.y + line / 2).toBeCloseTo(bottom - gap, PRECISION);
-    expect(rate.at.y - line / 2).toBeCloseTo(sign.centre.y + sign.height / 2 + gap, PRECISION);
+  it('sets the resource above the rate, both inside the face and apart', () => {
+    const { face, rate, icon } = layOutSign({ ...moored, trade: WOOL }, 0);
+    expect(face.x).toBe(3);
+    expect(face.y).toBeCloseTo(middle, PRECISION);
+    expect(rate.font).toBeCloseTo(radius * resource.font, PRECISION);
+    expect(rate.at.x).toBe(3);
+    expect(rate.at.y).toBeCloseTo(middle + radius * resource.baseline, PRECISION);
+    expect(icon.size).toBeCloseTo(radius * resource.icon, PRECISION);
+    expect(icon.at.x + icon.size / 2).toBeCloseTo(3, PRECISION);
+    expect(icon.at.y).toBeCloseTo(middle - radius * resource.iconTop, PRECISION);
+    expect(icon.at.y + icon.size).toBeLessThan(rate.at.y - rate.font * digitHeight);
   });
 
-  it('sets the rate of a generic port larger, in the middle of the sail', () => {
-    const { rate } = layOutSail({ ship, scale: 2, trade: GENERIC }, 0);
-    expect(rate.font).toBeCloseTo(unit * genericFont, PRECISION);
-    expect(rate.at.x).toBeCloseTo(middle, PRECISION);
-    expect(rate.at.y).toBeCloseTo((top + bottom) / 2, PRECISION);
+  it('writes the rate of a generic port larger, in the middle of the face', () => {
+    const { rate } = layOutSign({ ...moored, trade: GENERIC }, 0);
+    expect(rate.font).toBeCloseTo(radius * generic.font, PRECISION);
+    expect(rate.at.y).toBeCloseTo(middle + radius * generic.baseline, PRECISION);
   });
 
-  it('never writes a rate smaller than the smallest text, and shrinks the sign for it', () => {
-    const wanted = unit * MARK.port.widestFont;
-    const drawn = layOutSail({ ship, scale: 2, trade: WOOL }, 0);
-    const grown = layOutSail({ ship, scale: 2, trade: WOOL }, wanted);
+  it('never writes a rate smaller than the smallest text, and shrinks the resource for it', () => {
+    const wanted = radius * widestFont;
+    const drawn = layOutSign({ ...moored, trade: WOOL }, 0);
+    const grown = layOutSign({ ...moored, trade: WOOL }, wanted);
     expect(grown.rate.font).toBe(wanted);
-    expect(grown.sign.height).toBeLessThan(drawn.sign.height);
-    expect(grown.sign.height).toBeGreaterThan(0);
+    expect(drawn.icon.size - grown.icon.size).toBeCloseTo(
+      (wanted - drawn.rate.font) * digitHeight,
+      PRECISION,
+    );
+    expect(grown.icon.at.y).toBe(drawn.icon.at.y);
+    expect(grown.icon.at.x + grown.icon.size / 2).toBeCloseTo(3, PRECISION);
+    expect(layOutSign({ ...moored, trade: WOOL }, radius * 9).icon.size).toBe(0);
   });
 });

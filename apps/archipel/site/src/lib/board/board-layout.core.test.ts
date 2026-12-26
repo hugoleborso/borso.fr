@@ -2,9 +2,10 @@ import type { Board } from '@domain/board/board.types';
 import { generateBoard } from '@domain/board/board-generation.core';
 import { describe, expect, it } from 'vitest';
 import { HEX_RADIUS, measureDistance, normalise } from './board-geometry.core';
+import { measureNearestBerth, traceSign } from './board-port.utils';
 import { MARK } from './board-proportions.utils';
 import { SEEN_DEPTH, unprojectGround } from './board-tilt.utils';
-import { measureFigureReach, outlineFigure } from './figure-atlas.core';
+import { measureFigureReach } from './figure-atlas.core';
 import { type Bounds, isPaintedTile, layOutBoard, readTileLook } from './board-layout.core';
 
 const PRECISION = 9;
@@ -81,21 +82,56 @@ describe('layOutBoard', () => {
     }
   });
 
-  it('makes room above and below for a ship moored off the furthest port', () => {
+  it.each([
+    ['base', 4, []],
+    ['large', 6, []],
+    ['sea', 4, ['sea']],
+    ['sea', 6, ['sea']],
+  ] as const)(
+    'names a %s board of %i seats, and makes room above and below for its furthest signs',
+    (size, seatCount, expansions) => {
+      const isSeaDrawn = expansions.length > 0;
+      const layout = layOutBoard(makeBoard(seatCount, expansions), isSeaDrawn);
+      expect(layout.size).toBe(size);
+      const scale = MARK.port.scale[size];
+      const signs = layout.ports.map(({ corners, outward }) => {
+        const down = outward.y * SEEN_DEPTH * measureNearestBerth(scale);
+        return traceSign({ sign: { x: 0, y: (corners[0].y + corners[1].y) / 2 + down }, scale });
+      });
+      const highest = Math.min(...signs.map(({ top }) => top));
+      const lowest = Math.max(...signs.map(({ bottom }) => bottom));
+      expect(layout.bounds.top).toBeLessThanOrEqual(highest);
+      expect(layout.bounds.top + layout.bounds.height).toBeGreaterThanOrEqual(lowest - ROUNDING);
+    },
+  );
+
+  it('ends the base board at its lowest sign', () => {
     const { bounds, ports } = layOutBoard(makeBoard(4, []), false);
-    const berths = ports.map(({ corners, outward }) => {
-      const beyond = outward.y > 0 ? MARK.port.berth.before : MARK.port.berth.behind;
-      const down = (corners[0].y + corners[1].y) / 2 + outward.y * SEEN_DEPTH * beyond;
-      return outlineFigure('port-ship', { x: 0, y: down });
-    });
-    expect(bounds.top).toBeCloseTo(Math.min(...berths.map(({ top }) => top)), PRECISION);
-    expect(bounds.top + bounds.height).toBeCloseTo(
-      Math.max(...berths.map(({ bottom }) => bottom)),
-      PRECISION,
+    const lowest = Math.max(
+      ...ports.map(({ corners, outward }) => {
+        const down = outward.y * SEEN_DEPTH * measureNearestBerth(1);
+        const sign = { x: 0, y: (corners[0].y + corners[1].y) / 2 + down };
+        return traceSign({ sign, scale: 1 }).bottom;
+      }),
+    );
+    expect(bounds.top + bounds.height).toBeCloseTo(lowest, PRECISION);
+  });
+
+  it('draws a shore around the land that is found, and none that tells what mist hides', () => {
+    const board = makeBoard(4, ['sea']);
+    const layout = layOutBoard(board, true);
+    const hidden = layout.tiles.filter((tile) => tile.look === 'hidden');
+    expect(hidden.length).toBeGreaterThan(0);
+    for (const { centre } of hidden) {
+      expect(layout.shoreCentres).not.toContainEqual(centre);
+      expect(layout.landCentres).toContainEqual(centre);
+    }
+    expect(layout.shoreCentres).toEqual(
+      layout.tiles.filter(isPaintedTile).map((tile) => tile.centre),
     );
   });
 
-  it('points each port out to its sea tile and keeps the land centres for the ships', () => {
+  it('points each port out to its sea tile and keeps every tile that may be land for the ports', () => {
     const layout = layOutBoard(makeBoard(4, ['sea']), true);
     expect(layout.landCentres).toEqual(
       layout.tiles.filter((tile) => tile.isLand).map((tile) => tile.centre),

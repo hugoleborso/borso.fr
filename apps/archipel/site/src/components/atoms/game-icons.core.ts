@@ -81,7 +81,6 @@ type MarkerConcept =
   | 'merchant'
   | 'gold-field'
   | 'desert'
-  | 'hidden-tile'
   | 'island-bonus'
   | 'victory-point'
   | 'hand'
@@ -233,7 +232,6 @@ export const ICON_OF_CONCEPT: Readonly<Record<IconConcept, IconSource>> = {
   'marker.merchant': game('wooden-sign'),
   'marker.gold-field': game('gold-nuggets'),
   'marker.desert': game('cactus'),
-  'marker.hidden-tile': game('fog'),
   'marker.island-bonus': game('island'),
   'marker.victory-point': game('laurel-crown'),
   'marker.hand': game('poker-hand'),

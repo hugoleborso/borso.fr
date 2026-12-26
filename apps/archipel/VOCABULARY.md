@@ -916,8 +916,8 @@ Lives in: `site/src/lib/board/`, `site/src/components/atoms/`
 
 The one beach the land tiles lie on, drawn whole before any terrain. Each tile
 lays three pictures: the beach with its edge, the flat sand that hides the
-edges of its neighbours, and the shade its slab casts. A hidden tile lies on
-sand like the land, until it is found.
+edges of its neighbours, and the shade its slab casts. A hidden tile lies on no
+sand and has no shoreline, so nothing tells whether it holds land or sea.
 
 Lives in: `site/src/components/molecules/`, `site/src/lib/board/`
 
@@ -934,17 +934,25 @@ Lives in: `site/src/lib/board/`
 
 - Code: `projectGround`, `formatGroundPlane`, `SEEN_DEPTH`
 
-## Port ship
+## Mist
 
-How the board draws a port: a merchant ship moored at sea off its two
-corners, with a wooden pier to each. Its sail carries the resource and the
-rate, or the rate alone when the port takes any resource. It belongs to no
-seat, unlike the ships players build. Ship and rate are one object, placed and
-moved whole.
+How the board draws a hidden tile: a bank of clouds in relief that drifts
+slowly, and stands still for a player who asked for less motion.
 
-Lives in: `site/src/lib/board/`
+Lives in: `site/src/components/molecules/`
 
-- Code: `standPorts`, `PortShip`, `PortPiers`
+- Code: `HiddenTile`, `mist`
+
+## Port sign
+
+How the board draws a port: a round sign on the water off its two corners, with
+a wooden pier to each. It takes the colour of its resource and carries the
+resource and the rate, or the rate alone when the port takes any resource. It
+grows with the size of the board, and with its rate on a small screen.
+
+Lives in: `site/src/lib/board/`, `site/src/components/molecules/`
+
+- Code: `MooredSign`, `standPorts`, `PortSign`, `PortPiers`
 
 ## Seat paint
 

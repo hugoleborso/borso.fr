@@ -1,5 +1,5 @@
 import type { Point } from '@site/lib/board/board-geometry.core';
-import type { Bounds, BoardLayout } from '@site/lib/board/board-layout.core';
+import type { Bounds, BoardLayout, BoardSize } from '@site/lib/board/board-layout.core';
 import {
   measurePortScale,
   measureSmallestFont,
@@ -17,7 +17,7 @@ export const CONTROL_KEEP_OUT_PIXELS = {
   action: { width: 76, height: 96 },
   spectators: { width: 56, height: 44 },
 } as const;
-const SCALE_OF = { whole: 1, smaller: 0.95, smallest: 0.9 };
+const SCALE_OF = { whole: 1, smaller: 0.95, small: 0.9, smallest: 0.85 };
 const OPENING_SCALES = Object.values(SCALE_OF);
 const STEPS_ACROSS_THE_ROOM = 10;
 const CENTRED = 0.5;
@@ -55,9 +55,13 @@ export function measureControlKeepOuts(opened: Bounds, viewport: Viewport): Shap
   ];
 }
 
-export function countHidden(opened: Bounds, centres: readonly Point[], viewport: Viewport): number {
+export function countHidden(
+  opened: Bounds,
+  { size, centres }: { readonly size: BoardSize; readonly centres: readonly Point[] },
+  viewport: Viewport,
+): number {
   const { pixelsPerUnit } = computeFit(opened, viewport);
-  const radius = measureTokenRadius(measureSmallestFont(pixelsPerUnit));
+  const radius = measureTokenRadius(size, measureSmallestFont(pixelsPerUnit));
   const controls = measureControlKeepOuts(opened, viewport);
   return centres.filter((centre) => controls.some((control) => isWithin(centre, radius, control)))
     .length;
@@ -83,15 +87,20 @@ function listOpenings(bounds: Bounds, viewport: Viewport): Bounds[] {
 }
 
 export function frameOpening(
-  { bounds, landCentres, ports }: Pick<BoardLayout, 'bounds' | 'landCentres' | 'ports'>,
+  {
+    size,
+    bounds,
+    landCentres,
+    ports,
+  }: Pick<BoardLayout, 'size' | 'bounds' | 'landCentres' | 'ports'>,
   viewport: Viewport,
 ): Bounds {
   const seaCentres = ports.map((port) => port.sea);
   let best = { opened: bounds, hidden: Infinity };
   for (const opened of listOpenings(bounds, viewport)) {
     const hidden =
-      countHidden(opened, landCentres, viewport) * NUMBER_WEIGHT +
-      countHidden(opened, seaCentres, viewport);
+      countHidden(opened, { size, centres: landCentres }, viewport) * NUMBER_WEIGHT +
+      countHidden(opened, { size, centres: seaCentres }, viewport);
     if (hidden < best.hidden) best = { opened, hidden };
     // Stryker disable next-line ConditionalExpression: equivalent mutant, no later opening can hide less than nothing.
     if (hidden === 0) break;
@@ -102,6 +111,7 @@ export function frameOpening(
 export interface BoardOpening {
   readonly opened: Bounds;
   readonly smallestFont: number;
+  readonly tokenRadius: number;
   readonly controls: readonly Shape[];
 }
 
@@ -111,11 +121,16 @@ export interface OpenedBoard extends BoardOpening {
 
 export function openLayout(layout: BoardLayout, viewport: Viewport | null): BoardOpening {
   const isMeasured = viewport !== null && viewport.width * viewport.height > 0;
-  if (!isMeasured) return { opened: layout.bounds, smallestFont: 0, controls: [] };
+  if (!isMeasured) {
+    const tokenRadius = measureTokenRadius(layout.size, 0);
+    return { opened: layout.bounds, smallestFont: 0, tokenRadius, controls: [] };
+  }
   const opened = frameOpening(layout, viewport);
+  const smallestFont = measureSmallestFont(computeFit(opened, viewport).pixelsPerUnit);
   return {
     opened,
-    smallestFont: measureSmallestFont(computeFit(opened, viewport).pixelsPerUnit),
+    smallestFont,
+    tokenRadius: measureTokenRadius(layout.size, smallestFont),
     controls: measureControlKeepOuts(opened, viewport),
   };
 }
@@ -126,11 +141,11 @@ export function openBoard(
   opening: BoardOpening = openLayout(scene.layout, viewport),
 ): OpenedBoard {
   const { layout } = scene;
-  const { opened, smallestFont, controls } = opening;
+  const { opened, smallestFont, tokenRadius, controls } = opening;
   const ports = standPorts(layout.ports, {
     frame: opened,
-    scale: measurePortScale(smallestFont),
-    tokenRadius: measureTokenRadius(smallestFont),
+    scale: measurePortScale(layout.size, smallestFont),
+    tokenRadius,
     keepsToItsTile: scene.drawsSea,
     landCentres: layout.landCentres,
     pieces: outlinePieces(scene),

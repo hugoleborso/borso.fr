@@ -7,7 +7,6 @@ import { SEEN_DEPTH } from './board-tilt.utils';
 const FULL_PERCENT = 100;
 const DECIMALS = 3;
 const HALF = 2;
-const ORIGIN: Point = { x: 0, y: 0 };
 
 const REACH = MARK.veil.reach;
 const WHOLE_BOARD = `M${-REACH} ${-REACH}H${REACH}V${REACH}H${-REACH}Z`;
@@ -34,28 +33,6 @@ export function formatAroundDiscs(centres: readonly Point[], radius: number): st
       `M${roundForSvg(centre.x - radius)} ${roundForSvg(centre.y)}a${size} ${down} 0 1 0 ${across} 0a${size} ${down} 0 1 0 ${-across} 0Z`,
   );
   return [WHOLE_BOARD, ...discs].join('');
-}
-
-const LOWER_RIGHT_CORNER = 2;
-const LOWER_LEFT_CORNER = 4;
-
-export interface SlabWalls {
-  readonly left: string;
-  readonly right: string;
-}
-
-export function formatWalls(corners: readonly Point[], drop: number): SlabWalls {
-  const [right = ORIGIN, front = ORIGIN, left = ORIGIN] = corners.slice(LOWER_RIGHT_CORNER);
-  const wall = (start: Point, end: Point) =>
-    formatPoints([start, end, { x: end.x, y: end.y + drop }, { x: start.x, y: start.y + drop }]);
-  return { left: wall(left, front), right: wall(front, right) };
-}
-
-export function formatLitEdges(corners: readonly Point[]): string {
-  return formatPoints([
-    ...corners.slice(LOWER_LEFT_CORNER),
-    ...corners.slice(0, LOWER_RIGHT_CORNER),
-  ]);
 }
 
 export function formatDiscSide(centre: Point, radius: number, drop: number): string {

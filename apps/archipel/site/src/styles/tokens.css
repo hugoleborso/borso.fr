@@ -94,12 +94,11 @@
   --color-tile-gold: #ffd34a;
   --color-tile-gold-side: #d7b100;
   --color-tile-gold-edge: #ffe872;
-  --color-tile-hidden: #b7c8c9;
-  --color-tile-hidden-ink: #5b7780;
+  --color-tile-hidden: #f4fbfb;
 
-  --color-token-face: #f3e8ce;
-  --color-token-ink: #4a3520;
-  --color-token-red: #a8261a;
+  --color-token-face: #f3eee0;
+  --color-token-ink: #0d3340;
+  --color-token-red: #b93222;
 
   --color-piece-outline: #2a1808;
   --color-piece-shadow: #1a0e04;
@@ -207,6 +206,16 @@
   --animate-die-shadow: die-shadow 1000ms ease-out both;
   --animate-dice-rest: dice-rest 1700ms ease-in both;
   --animate-dice-arrive: dice-arrive 1700ms linear both;
+  --animate-mist-drift: mist-drift 7s ease-in-out infinite alternate;
+
+  @keyframes mist-drift {
+    from {
+      transform: translate(-0.07px, 0.02px) scale(0.97);
+    }
+    to {
+      transform: translate(0.07px, -0.02px) scale(1.03);
+    }
+  }
 
   @keyframes die-tumble {
     from {

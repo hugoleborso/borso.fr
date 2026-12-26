@@ -7,7 +7,13 @@ import {
   type Point,
 } from './board-geometry.core';
 import type { Bounds, PortAnchor } from './board-layout.core';
-import { tracePiers, traceWholePiers } from './board-pier.utils';
+import { traceWholePiers } from './board-pier.utils';
+import {
+  measureNearestBerth,
+  measureSignRadius,
+  type MooredSign,
+  traceSign,
+} from './board-port.utils';
 import { MARK } from './board-proportions.utils';
 import {
   isWithin,
@@ -16,12 +22,10 @@ import {
   traceBox,
   traceGroundDisc,
   traceShape,
-  traceTrimmedBox,
 } from './board-shape.utils';
 import { projectGround } from './board-tilt.utils';
 import { measureStrain, type Surroundings } from './port-strain.core';
 
-const { port: PROPORTIONS } = MARK;
 const HALF = 2;
 const ORIGIN: Point = { x: 0, y: 0 };
 
@@ -30,14 +34,14 @@ interface Berth {
   readonly aside: number;
 }
 
-const FIRST_BERTH: Berth = { beyond: 0.32, aside: 0 };
+const NEAREST_BERTH: Berth = { beyond: 0, aside: 0 };
 const SWEEP = { beyond: 0.1, stepsBeyond: 10, aside: 0.16, stepsAside: 4 };
 const FINE_STEP: Berth = { beyond: 0.05, aside: 0.08 };
 const DRIFT_WEIGHT: Berth = { beyond: 0.27, aside: 0.5 };
 const SWEPT_SIDES = Array.from({ length: SWEEP.stepsAside }, (_, step) => step + 1);
 const SWEPT_BERTHS: readonly Berth[] = Array.from(
   { length: SWEEP.stepsBeyond },
-  (_, step) => FIRST_BERTH.beyond + step * SWEEP.beyond,
+  (_, step) => step * SWEEP.beyond,
 ).flatMap((beyond) =>
   [0, ...SWEPT_SIDES.flatMap((side) => [side, -side])].map((side) => ({
     beyond,
@@ -45,15 +49,12 @@ const SWEPT_BERTHS: readonly Berth[] = Array.from(
   })),
 );
 
-const FURTHEST_BERTH = Math.hypot(
-  FIRST_BERTH.beyond + (SWEEP.stepsBeyond - 1) * SWEEP.beyond + FINE_STEP.beyond,
-  SWEEP.stepsAside * SWEEP.aside + FINE_STEP.aside,
-);
+const FURTHEST_BERTH: Berth = {
+  beyond: (SWEEP.stepsBeyond - 1) * SWEEP.beyond + FINE_STEP.beyond,
+  aside: SWEEP.stepsAside * SWEEP.aside + FINE_STEP.aside,
+};
 
-export interface PortLayout extends PortAnchor {
-  readonly ship: Point;
-  readonly scale: number;
-}
+export interface PortLayout extends PortAnchor, MooredSign {}
 
 export interface AnchoredPirate {
   readonly tile: TileId;
@@ -71,8 +72,6 @@ export interface PortRoom {
   readonly controls: readonly Shape[];
 }
 
-type Moored = Pick<PortLayout, 'ship' | 'scale'>;
-
 export function traceFrame({ left, top, width, height }: Bounds): Shape {
   return traceBox({ centre: { x: left + width / HALF, y: top + height / HALF }, width, height });
 }
@@ -82,51 +81,23 @@ export function traceTile(centre: Point): Shape {
 }
 
 export function traceCornerRoom(corner: Point): Shape {
-  return traceGroundDisc(corner, HEX_RADIUS * PROPORTIONS.cornerRoom);
+  return traceGroundDisc(corner, HEX_RADIUS * MARK.port.cornerRoom);
 }
 
-function tracePart(
-  { ship, scale }: Moored,
-  part: { readonly drop: number; readonly width: number; readonly height: number },
-  trims: { readonly top: number; readonly bottom: number },
-): Shape {
-  const unit = HEX_RADIUS * scale;
-  return traceTrimmedBox(
-    {
-      centre: { x: ship.x, y: ship.y + unit * part.drop },
-      width: unit * part.width,
-      height: unit * part.height,
-    },
-    {
-      topLeft: unit * trims.top,
-      topRight: unit * trims.top,
-      bottomLeft: unit * trims.bottom,
-      bottomRight: unit * trims.bottom,
-    },
-  );
-}
-
-export function traceSail(moored: Moored): Shape {
-  return tracePart(moored, PROPORTIONS.rig, { top: 0, bottom: 0 });
-}
-
-export function traceHull(moored: Moored): Shape {
-  const { hull } = PROPORTIONS;
-  return tracePart(moored, hull, { top: hull.topTrim, bottom: hull.bottomTrim });
-}
-
-function placeBerth({ corners, outward }: PortAnchor, { beyond, aside }: Berth): Point {
+function placeBerth({ corners, outward }: PortAnchor, scale: number, berth: Berth): Point {
   const coast = averagePoints(corners);
+  const beyond = measureNearestBerth(scale) + berth.beyond;
   const away = projectGround({
-    x: outward.x * beyond - outward.y * aside,
-    y: outward.y * beyond + outward.x * aside,
+    x: outward.x * beyond - outward.y * berth.aside,
+    y: outward.y * beyond + outward.x * berth.aside,
   });
   return { x: coast.x + away.x, y: coast.y + away.y };
 }
 
 function listShapesNear(port: PortAnchor, scale: number, shapes: readonly Shape[]): Shape[] {
   const coast = averagePoints(port.corners);
-  const reach = FURTHEST_BERTH + HEX_RADIUS * scale;
+  const beyond = measureNearestBerth(scale) + FURTHEST_BERTH.beyond;
+  const reach = Math.hypot(beyond, FURTHEST_BERTH.aside) + measureSignRadius(scale);
   return shapes.filter((shape) => isWithin(coast, reach, shape));
 }
 
@@ -138,7 +109,7 @@ function listLandCorners(landCentres: readonly Point[]): Point[] {
 }
 
 function measureDrift({ beyond, aside }: Berth): number {
-  return (beyond - FIRST_BERTH.beyond) * DRIFT_WEIGHT.beyond + Math.abs(aside) * DRIFT_WEIGHT.aside;
+  return beyond * DRIFT_WEIGHT.beyond + Math.abs(aside) * DRIFT_WEIGHT.aside;
 }
 
 function findCalmestBerth(
@@ -147,17 +118,14 @@ function findCalmestBerth(
   around: Surroundings,
   berths: readonly Berth[],
 ): Berth {
-  const sail = traceSail({ ship: ORIGIN, scale });
-  const hull = traceHull({ ship: ORIGIN, scale });
-  let calmest = { strain: Infinity, berth: FIRST_BERTH };
+  const drawn = traceSign({ sign: ORIGIN, scale });
+  let calmest = { strain: Infinity, berth: NEAREST_BERTH };
   for (const berth of berths) {
     const { corners } = port;
-    const ship = placeBerth(port, berth);
+    const sign = placeBerth(port, scale, berth);
     const outline = {
-      sail: moveShape(sail, ship),
-      hull: moveShape(hull, ship),
-      tracePiers: () => tracePiers({ ship, corners }),
-      traceWholePiers: () => traceWholePiers({ ship, corners }),
+      sign: moveShape(drawn, sign),
+      traceWholePiers: () => traceWholePiers({ sign, corners }),
     };
     const drift = measureDrift(berth);
     // Stryker disable next-line ArithmeticOperator: equivalent mutant, a higher limit only counts further a berth already too strained to be the calmest.
@@ -178,7 +146,7 @@ function listBerthsAround({ beyond, aside }: Berth): Berth[] {
 function moorPort(port: PortAnchor, scale: number, around: Surroundings): PortLayout {
   const swept = findCalmestBerth(port, scale, around, SWEPT_BERTHS);
   const berth = findCalmestBerth(port, scale, around, listBerthsAround(swept));
-  return { ...port, ship: placeBerth(port, berth), scale };
+  return { ...port, sign: placeBerth(port, scale, berth), scale };
 }
 
 // @FollowsBlueprint core-view-projection
@@ -192,20 +160,22 @@ export function standPorts(anchors: readonly PortAnchor[], room: PortRoom): Port
     ...room.landCentres.map((centre) => traceGroundDisc(centre, room.tokenRadius)),
   ].filter((shape) => shape !== undefined);
   const frame = traceFrame(room.frame);
-  const moored: PortLayout[] = [];
-  for (const port of anchors) {
+  const moorAmong = (port: PortAnchor, others: readonly PortLayout[]) => {
     const keepNear = (shapes: readonly Shape[]) => listShapesNear(port, scale, shapes);
-    const around = {
+    return moorPort(port, scale, {
       frame,
       shores: room.keepsToItsTile ? [traceTile(port.sea)] : [],
       forbidden: keepNear(forbidden),
-      taken: keepNear(moored.flatMap((other) => [traceSail(other), traceHull(other)])),
-      takenPiers: keepNear(moored.flatMap(traceWholePiers)),
+      taken: keepNear(others.map(traceSign)),
+      takenPiers: keepNear(others.flatMap(traceWholePiers)),
       land: keepNear(land),
       corners: keepNear(corners),
       pieces: keepNear(room.pieces),
-    };
-    moored.push(moorPort(port, scale, around));
-  }
+    });
+  };
+  const moored: PortLayout[] = [];
+  for (const port of anchors) moored.push(moorAmong(port, moored));
+  for (const [index, port] of anchors.entries())
+    moored[index] = moorAmong(port, moored.toSpliced(index, 1));
   return moored;
 }

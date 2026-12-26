@@ -8,7 +8,7 @@ import { TILE_SHEET_SOURCE, useAreTilePicturesReady } from '@site/lib/board/figu
 import { cutTilePicture, type SandPicture, TILE_SHEET } from '@site/lib/board/tile-atlas.core';
 
 interface SandBedProps {
-  readonly landCentres: readonly Point[];
+  readonly shoreCentres: readonly Point[];
 }
 
 const LAYERS: readonly SandPicture[] = ['beach', 'sand', 'shade'];
@@ -16,12 +16,12 @@ const { beach } = MARK.tile;
 const DROP = measureRise(HEX_RADIUS * beach.drop);
 
 // @FollowsBlueprint molecule-presentational
-export const SandBed = memo(function SandBed({ landCentres }: SandBedProps) {
+export const SandBed = memo(function SandBed({ shoreCentres }: SandBedProps) {
   const isPictured = useAreTilePicturesReady();
   if (!isPictured) {
     return (
       <g data-sand="plain" className="fill-sand">
-        {landCentres.map(({ x, y }) => (
+        {shoreCentres.map(({ x, y }) => (
           <polygon
             key={`${x} ${y}`}
             points={formatHex({ x, y: y + DROP }, HEX_RADIUS * beach.radius)}
@@ -32,7 +32,7 @@ export const SandBed = memo(function SandBed({ landCentres }: SandBedProps) {
   }
   return LAYERS.map((layer) => (
     <g key={layer} data-sand={layer}>
-      {landCentres.map((centre) => (
+      {shoreCentres.map((centre) => (
         <AtlasImage
           key={`${centre.x} ${centre.y}`}
           source={TILE_SHEET_SOURCE}
