@@ -1,6 +1,7 @@
 /** @Feature songs */
 
 import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
+import { useForm, useSelector } from '@tanstack/react-form';
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
@@ -44,26 +45,42 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   const navigateTo = useNavigateTo();
   const createSong = useCreateSong();
   const { id: newSongId } = useNewRecordId();
-  const [draft, setDraft] = useState<AddSongDraft>(() => startAddSongDraft(initialTitle));
   const [searchedTitle, setSearchedTitle] = useState(initialTitle.trim());
   const [takenTrack, setTakenTrack] = useState<TakenDeezerTrack | null>(null);
   const publishSearchedTitle = useMemo(
     () => debounce((title: string) => setSearchedTitle(title), SEARCH_DEBOUNCE_MS),
     [],
   );
+  const form = useForm({
+    defaultValues: startAddSongDraft(initialTitle),
+    onSubmit: async ({ value }) => {
+      await addSong(value);
+    },
+  });
+  const draft = useSelector(form.store, (state) => state.values);
   const isSearching = shouldSearchOwnTrackFor(searchedTitle, draft);
   const search = useSongSearch(isSearching ? searchedTitle : '');
   const hits = isSearching ? search.data?.hits : [];
 
+  const writeDraft = (next: AddSongDraft): void => {
+    form.setFieldValue('title', next.title);
+    form.setFieldValue('artist', next.artist);
+    form.setFieldValue('status', next.status);
+    form.setFieldValue('pickedTrack', next.pickedTrack);
+    form.setFieldValue('sourceTracks', next.sourceTracks);
+    form.setFieldValue('durationSeconds', next.durationSeconds);
+    form.setFieldValue('isDurationTyped', next.isDurationTyped);
+  };
+
   const changeTitle = (title: string): void => {
-    setDraft({ ...draft, title, pickedTrack: null });
+    writeDraft({ ...draft, title, pickedTrack: null });
     publishSearchedTitle(title.trim());
   };
 
-  const addSong = async (): Promise<void> => {
+  const addSong = async (value: AddSongDraft): Promise<void> => {
     setTakenTrack(null);
     try {
-      const song = { id: newSongId, ...buildNewSongPayload(draft) };
+      const song = { id: newSongId, ...buildNewSongPayload(value) };
       await whenSaved(lockFormDuring(createSong.mutateAsync(song)), () =>
         navigateTo(`/catalog/${newSongId}`, { replace: true }),
       );
@@ -98,7 +115,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
             type="text"
             value={draft.artist}
             maxLength={SONG_TEXT_FIELD_MAX_LENGTH}
-            onChange={(event) => setDraft({ ...draft, artist: event.target.value })}
+            onChange={(event) => form.setFieldValue('artist', event.target.value)}
           />
         </LabelledField>
       </div>
@@ -118,7 +135,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
                   detail={hit.artist}
                   leading={<AlbumCover title={hit.title} deezerAlbumId={hit.deezerAlbumId} />}
                   isDisabled={createSong.isPending}
-                  onSelect={() => setDraft(applyPickedTrack(draft, hit))}
+                  onSelect={() => writeDraft(applyPickedTrack(draft, hit))}
                 />
               </li>
             ))}
@@ -134,7 +151,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
             <Chip
               key={status}
               pressed={draft.status === status}
-              onPress={() => setDraft({ ...draft, status })}
+              onPress={() => form.setFieldValue('status', status)}
             >
               {t(SONG_STATUS_LABEL_KEY[status])}
             </Chip>
@@ -143,7 +160,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
       </div>
       <SongSourceTracksField
         value={draft}
-        onChange={(next) => setDraft(applySourceTracks(draft, next))}
+        onChange={(next) => writeDraft(applySourceTracks(draft, next))}
       />
       {takenTrack === null ? null : <DeezerTrackTakenNotice takenTrack={takenTrack} />}
       <BottomActions>
@@ -152,7 +169,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
           size="lg"
           icon="plus"
           disabled={!canAddSong(draft) || createSong.isPending}
-          onClick={() => void addSong()}
+          onClick={() => void form.handleSubmit()}
         >
           {t('catalog.addSong')}
         </Button>
