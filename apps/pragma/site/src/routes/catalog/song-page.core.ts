@@ -1,7 +1,7 @@
 /** @Feature songs */
 
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { isDurationTyped, type SourceTrack } from '@domain/source-track.core';
-import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
 
 export interface SetlistOfSong {
   readonly id: string;

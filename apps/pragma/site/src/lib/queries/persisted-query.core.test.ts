@@ -1,13 +1,21 @@
 import { dehydrate, QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
+import { bandListKey } from '../band/band-lists.core';
+import { authKeys } from './auth.queries';
 import {
   fillKeptSongs,
   isQueryKeyPersisted,
   isQueryPersisted,
+  OTHER_READS_MAX_AGE_MS,
   reopenKeptReads,
 } from './persisted-query.core';
 import { concertRegistrationKeys } from './concert-registrations.queries';
 import { songKeys } from './songs.queries';
+
+const SONGS_READ = [...songKeys.all, 'list'] as const;
+const songRead = (id: string) => [...songKeys.all, 'byId', id] as const;
+
+const DAY_MS = 86_400_000;
 
 // @FollowsBlueprint test-pure-unit
 describe('isQueryKeyPersisted', () => {
@@ -17,12 +25,13 @@ describe('isQueryKeyPersisted', () => {
 
   it('keeps the check of a remembered registration off the phone, so each visit asks again', () => {
     expect(isQueryKeyPersisted(concertRegistrationKeys.remembered('registration-1'))).toBe(false);
+    expect(isQueryKeyPersisted(concertRegistrationKeys.ofAnotherConcert('concert-0'))).toBe(false);
     expect(isQueryKeyPersisted(concertRegistrationKeys.upcoming())).toBe(true);
   });
 
   it('keeps every other song read', () => {
-    expect(isQueryKeyPersisted(songKeys.byId('song-1'))).toBe(true);
-    expect(isQueryKeyPersisted(songKeys.list())).toBe(true);
+    expect(isQueryKeyPersisted(songRead('song-1'))).toBe(true);
+    expect(isQueryKeyPersisted(SONGS_READ)).toBe(true);
     expect(isQueryKeyPersisted(['setlists', 'preview', 'x'])).toBe(true);
   });
 });
@@ -30,11 +39,11 @@ describe('isQueryKeyPersisted', () => {
 describe('isQueryPersisted', () => {
   it('saves a successful read and never a preview or an unfinished one', () => {
     const client = new QueryClient();
-    client.setQueryData(songKeys.list(), { songs: [] });
+    client.setQueryData(SONGS_READ, { songs: [] });
     client.setQueryData(songKeys.preview('song-1'), { previewUrl: null });
     const cache = client.getQueryCache();
-    const pending = cache.build(client, { queryKey: songKeys.byId('song-2') });
-    expect(isQueryPersisted(cache.build(client, { queryKey: songKeys.list() }))).toBe(true);
+    const pending = cache.build(client, { queryKey: songRead('song-2') });
+    expect(isQueryPersisted(cache.build(client, { queryKey: SONGS_READ }))).toBe(true);
     expect(isQueryPersisted(cache.build(client, { queryKey: songKeys.preview('song-1') }))).toBe(
       false,
     );
@@ -43,15 +52,15 @@ describe('isQueryPersisted', () => {
 
   it('keeps the copy of a read that failed, so a cut in a concert hall erases nothing', async () => {
     const client = new QueryClient();
-    client.setQueryData(songKeys.list(), { songs: [] });
+    client.setQueryData(SONGS_READ, { songs: [] });
     await client
       .query({
-        queryKey: songKeys.list(),
+        queryKey: SONGS_READ,
         queryFn: () => Promise.reject(new Error('cut')),
         retry: false,
       })
       .catch(() => undefined);
-    const failed = client.getQueryCache().build(client, { queryKey: songKeys.list() });
+    const failed = client.getQueryCache().build(client, { queryKey: SONGS_READ });
     expect(failed.state.status).toBe('error');
     expect(isQueryPersisted(failed)).toBe(true);
   });
@@ -59,29 +68,31 @@ describe('isQueryPersisted', () => {
 
 async function keepReads(build: string) {
   const client = new QueryClient();
-  client.setQueryData(songKeys.list(), { songs: ['read'] });
-  client.setQueryData(songKeys.byId('cut'), { song: 'cut' });
+  client.setQueryData(SONGS_READ, { songs: ['read'] });
+  client.setQueryData(songRead('cut'), { song: 'cut' });
   await client
     .query({
-      queryKey: songKeys.byId('cut'),
+      queryKey: songRead('cut'),
       queryFn: () => Promise.reject(new Error('cut')),
       retry: false,
     })
     .catch(() => undefined);
   const clientState = dehydrate(client, { shouldDehydrateQuery: isQueryPersisted });
-  return reopenKeptReads({ timestamp: 7, buster: 'build-1', clientState }, build);
+  return reopenKeptReads({ timestamp: 7, buster: 'build-1', clientState }, build, Date.now());
 }
 
 describe('fillKeptSongs', () => {
   const OLD_SONG = { id: 'song-1', title: 'Zombie' };
   const FILLED_SONG = { ...OLD_SONG, sourceTracks: [] };
   const MASHUP = { id: 'song-2', sourceTracks: [{ title: 'Thunderstruck' }] };
+  const SONGS_LIST = bandListKey('songs');
 
   it('gives no source track to a song kept before songs had them, and keeps the others', () => {
-    const list = { queryKey: songKeys.list(), state: { data: { songs: [OLD_SONG, MASHUP] } } };
-    expect(fillKeptSongs(list)).toEqual({ songs: [FILLED_SONG, MASHUP] });
-    const one = { queryKey: songKeys.byId('song-1'), state: { data: { song: OLD_SONG } } };
-    expect(fillKeptSongs(one)).toEqual({ song: FILLED_SONG });
+    const kept = { etag: '"songs-1"', rows: [OLD_SONG, MASHUP] };
+    expect(fillKeptSongs({ queryKey: SONGS_LIST, state: { data: kept } })).toEqual({
+      etag: '"songs-1"',
+      rows: [FILLED_SONG, MASHUP],
+    });
   });
 
   it('leaves every other read as it was kept', () => {
@@ -89,16 +100,21 @@ describe('fillKeptSongs', () => {
     expect(fillKeptSongs({ queryKey: songKeys.search('zombie'), state: { data: hits } })).toBe(
       hits,
     );
-    const elsewhere = { songs: [OLD_SONG] };
-    expect(fillKeptSongs({ queryKey: ['sessions'], state: { data: elsewhere } })).toBe(elsewhere);
+    const elsewhere = { etag: null, rows: [OLD_SONG] };
+    expect(fillKeptSongs({ queryKey: bandListKey('setlists'), state: { data: elsewhere } })).toBe(
+      elsewhere,
+    );
+    expect(fillKeptSongs({ queryKey: SONGS_LIST, state: { data: 'unreadable' } })).toBe(
+      'unreadable',
+    );
   });
 
-  it('fills the songs of the reads the phone reopens', () => {
+  it('fills the songs of the list the phone reopens', () => {
     const client = new QueryClient();
-    client.setQueryData(songKeys.list(), { songs: [OLD_SONG] });
+    client.setQueryData(SONGS_LIST, { etag: null, rows: [OLD_SONG] });
     const kept = { timestamp: 7, buster: 'build-1', clientState: dehydrate(client) };
-    const [reopened] = reopenKeptReads(kept, 'build-2').clientState.queries;
-    expect(reopened?.state.data).toEqual({ songs: [FILLED_SONG] });
+    const [reopened] = reopenKeptReads(kept, 'build-2', Date.now()).clientState.queries;
+    expect(reopened?.state.data).toEqual({ etag: null, rows: [FILLED_SONG] });
   });
 });
 
@@ -124,6 +140,23 @@ describe('reopenKeptReads', () => {
     expect(reopened.clientState.queries.map(({ state }) => state.isInvalidated)).toEqual([
       true,
       true,
+    ]);
+  });
+
+  it('keeps the lists of the band and the session until sign-out, and any other read seven days', () => {
+    const client = new QueryClient();
+    const now = Date.now();
+    const readAt = (age: number) => ({ updatedAt: now - age });
+    client.setQueryData(bandListKey('songs'), { etag: null, rows: [] }, readAt(400 * DAY_MS));
+    client.setQueryData(authKeys.session(), { authenticated: true }, readAt(400 * DAY_MS));
+    client.setQueryData(concertRegistrationKeys.upcoming(), {}, readAt(OTHER_READS_MAX_AGE_MS));
+    client.setQueryData(songRead('old'), {}, readAt(8 * DAY_MS));
+    const clientState = dehydrate(client);
+    const reopened = reopenKeptReads({ timestamp: 7, buster: 'a', clientState }, 'a', now);
+    expect(reopened.clientState.queries.map(({ queryKey }) => queryKey)).toEqual([
+      bandListKey('songs'),
+      authKeys.session(),
+      concertRegistrationKeys.upcoming(),
     ]);
   });
 });

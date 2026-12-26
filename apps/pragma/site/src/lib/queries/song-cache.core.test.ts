@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildOptimisticSong, mergeSongUpdate, mergeSpotifyAnswers } from './song-cache.core';
+import { buildOptimisticSong, mergeSongUpdate } from './song-cache.core';
 
 type ExistingSong = Parameters<typeof mergeSongUpdate>[0];
 
@@ -176,35 +176,5 @@ describe('mergeSongUpdate', () => {
 
   it('reads an empty patch as no change at all', () => {
     expect(mergeSongUpdate(EXISTING_SONG, {})).toEqual(EXISTING_SONG);
-  });
-});
-
-describe('mergeSpotifyAnswers', () => {
-  it('dates and links the songs Spotify answered about, and leaves the others as they were', () => {
-    const other = { ...EXISTING_SONG, id: 'song-2' };
-    const answer = {
-      id: 'song-1',
-      spotifyTrackId: 'track-1',
-      spotifyCheckedAt: CREATED_AT,
-      sourceTracks: [],
-    };
-    expect(
-      mergeSpotifyAnswers([EXISTING_SONG, other], [answer, { ...answer, id: 'song-3' }]),
-    ).toStrictEqual([{ ...EXISTING_SONG, ...answer }, other]);
-  });
-
-  it('replaces the source tracks of a song with the ones Spotify answered about', () => {
-    const asked = { ...THUNDERSTRUCK, spotifyTrackId: null, spotifyCheckedAt: null };
-    const answered = { ...asked, spotifyTrackId: 'track-1', spotifyCheckedAt: CREATED_AT };
-    const song = { ...EXISTING_SONG, sourceTracks: [asked] };
-    const answer = {
-      id: 'song-1',
-      spotifyTrackId: null,
-      spotifyCheckedAt: null,
-      sourceTracks: [answered],
-    };
-    expect(mergeSpotifyAnswers([song], [answer])).toStrictEqual([
-      { ...song, sourceTracks: [answered] },
-    ]);
   });
 });

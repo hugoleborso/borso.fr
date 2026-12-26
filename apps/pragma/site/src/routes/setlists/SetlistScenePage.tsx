@@ -34,7 +34,7 @@ import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useSetlistEntries } from '../../lib/queries/setlist-entries.queries';
 import { useSetlist } from '../../lib/queries/setlists.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
-import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { selectChordProCharts, selectChordProText } from '../catalog/chart-kind.utils';
 import { useChartSwitch } from '../catalog/chart-switch.hook';
 import { selectHeldInstrumentIds } from '../catalog/opening-chart.core';

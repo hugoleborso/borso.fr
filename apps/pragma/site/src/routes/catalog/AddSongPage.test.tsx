@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { FailureNotice } from '../../components/organisms/FailureNotice';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -12,6 +11,8 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { AddSongPage } from './AddSongPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { whenBandStarted } from '../../lib/band/band-start.test-utils';
 
 const HIT = {
   deezerTrackId: '67238735',
@@ -37,9 +38,9 @@ function answerSongsApi(request: Request): Response {
   return new Response(null, { status: 404 });
 }
 
-function renderPage(): void {
+async function renderPage(): Promise<void> {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
       <MemoryRouter initialEntries={['/catalog/add?title=get+luck']}>
         <Routes>
@@ -47,8 +48,9 @@ function renderPage(): void {
           <Route path="/catalog/:songId" element={<p>Song page</p>} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
+  await whenBandStarted();
 }
 
 // @FollowsBlueprint test-component-render
@@ -64,15 +66,15 @@ describe('the Add a song page', () => {
     stub?.restore();
   });
 
-  it('is a page of its own, titled Add a song, leading back to the songs', () => {
-    renderPage();
+  it('is a page of its own, titled Add a song, leading back to the songs', async () => {
+    await renderPage();
     expect(screen.getByRole('heading', { level: 1, name: 'Add a song' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Songs' }).getAttribute('href')).toBe('/catalog');
     expect(document.querySelector('dialog')).toBeNull();
   });
 
   it('lists the music service results right under the title and the artist, before the status', async () => {
-    renderPage();
+    await renderPage();
     const serviceTrackRow = await screen.findByRole('button', { name: /Get Lucky/ });
     const status = screen.getByRole('group', { name: 'Status' });
     const title = screen.getByLabelText('Title');
@@ -84,15 +86,15 @@ describe('the Add a song page', () => {
     ).toBeTruthy();
   });
 
-  it('starts on the title, focused, carrying what was searched', () => {
-    renderPage();
+  it('starts on the title, focused, carrying what was searched', async () => {
+    await renderPage();
     const title = screen.getByLabelText('Title');
     expect(title).toHaveProperty('value', 'get luck');
     expect(document.activeElement).toBe(title);
   });
 
   it("fills title and artist from the music service's result and creates the song with its cover", async () => {
-    renderPage();
+    await renderPage();
     fireEvent.click(await screen.findByRole('button', { name: /Get Lucky/ }));
 
     expect(screen.getByLabelText('Title')).toHaveProperty('value', 'Get Lucky');
@@ -113,7 +115,7 @@ describe('the Add a song page', () => {
   });
 
   it('creates a mashup from the tracks picked, with no Deezer track of its own', async () => {
-    renderPage();
+    await renderPage();
     fireEvent.click(await screen.findByRole('button', { name: /Get Lucky/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Add' }));
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'get luck' } });
@@ -124,14 +126,20 @@ describe('the Add a song page', () => {
 
     expect(await screen.findByText('Song page')).toBeTruthy();
     const creation = stub?.calls.find((request) => request.method === 'POST');
-    const saved: unknown = await creation?.clone().json();
-    expect(saved).toEqual({
-      id: expect.any(String),
-      title: 'Get Lucky',
-      artist: 'Daft Punk',
-      status: 'idea',
-      durationSeconds: 369,
-      sourceTracks: [
+    await waitFor(async () => {
+      const saved: unknown = await creation?.clone().json();
+      expect(saved).toMatchObject({
+        id: expect.any(String),
+        title: 'Get Lucky',
+        artist: 'Daft Punk',
+        status: 'idea',
+        durationSeconds: 369,
+        deezerTrackId: null,
+        deezerAlbumId: null,
+        album: null,
+        isrcs: [],
+      });
+      expect(saved).toHaveProperty('sourceTracks', [
         {
           deezerTrackId: '67238735',
           deezerAlbumId: '6575789',
@@ -140,12 +148,12 @@ describe('the Add a song page', () => {
           durationSeconds: 369,
           isrcs: ['USQX91300108'],
         },
-      ],
+      ]);
     });
   });
 
-  it('says the title is missing beside the disabled button, until one is typed', () => {
-    renderPage();
+  it('says the title is missing beside the disabled button, until one is typed', async () => {
+    await renderPage();
     const add = screen.getByRole('button', { name: 'Add a song' });
     expect(screen.queryByText('Give the song a title.')).toBeNull();
 
@@ -167,11 +175,11 @@ describe('the Add a song page', () => {
           : answerSongsApi(request),
       ),
     );
-    renderPage();
+    await renderPage();
     fireEvent.click(await screen.findByRole('button', { name: /Get Lucky/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Add a song' }));
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The change could not be saved. Try again.',
+      'The server refused a change. Songs',
     );
   });
 });

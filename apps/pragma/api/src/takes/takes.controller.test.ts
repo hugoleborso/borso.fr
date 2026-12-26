@@ -334,18 +334,14 @@ describe('takes controller (back-e2e)', () => {
       expect(takes.map((take) => take.id)).toEqual([newerTake, olderTake]);
     });
 
-    it('refuses a list that names neither a song nor a session, or both', async () => {
+    it('refuses a list that names both a song and a session', async () => {
       const band = await buildAuthenticatedApp();
-      const neither = await jsonRequest(band.app, '/api/takes', {
-        cookieHeader: band.cookieHeader,
-      });
       const both = await jsonRequest(
         band.app,
         `/api/takes?songId=${randomUUID()}&sessionId=${randomUUID()}`,
         { cookieHeader: band.cookieHeader },
       );
 
-      expect(neither.status).toBe(400);
       expect(both.status).toBe(400);
     });
 

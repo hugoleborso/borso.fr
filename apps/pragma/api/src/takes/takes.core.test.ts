@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildTakeObjectKey,
   isMomentWithinTake,
-  isExactlyOneTakeFilterNamed,
+  isAtMostOneTakeFilterNamed,
   orderCommentsByTime,
 } from './takes.core';
 
@@ -88,14 +88,17 @@ describe('orderCommentsByTime', () => {
 });
 
 // @FollowsBlueprint test-pure-unit
-describe('isExactlyOneTakeFilterNamed', () => {
+describe('isAtMostOneTakeFilterNamed', () => {
   it('accepts a song alone or a session alone', () => {
-    expect(isExactlyOneTakeFilterNamed({ songId: SONG_ID })).toBe(true);
-    expect(isExactlyOneTakeFilterNamed({ sessionId: TAKE_ID })).toBe(true);
+    expect(isAtMostOneTakeFilterNamed({ songId: SONG_ID })).toBe(true);
+    expect(isAtMostOneTakeFilterNamed({ sessionId: TAKE_ID })).toBe(true);
   });
 
-  it('refuses neither and both', () => {
-    expect(isExactlyOneTakeFilterNamed({})).toBe(false);
-    expect(isExactlyOneTakeFilterNamed({ songId: SONG_ID, sessionId: TAKE_ID })).toBe(false);
+  it('accepts none, which asks for every take of the band', () => {
+    expect(isAtMostOneTakeFilterNamed({})).toBe(true);
+  });
+
+  it('refuses both', () => {
+    expect(isAtMostOneTakeFilterNamed({ songId: SONG_ID, sessionId: TAKE_ID })).toBe(false);
   });
 });

@@ -146,7 +146,7 @@ interface SpotifyConnectionView {
 
 interface SetlistSpotifyPlaylist { id: string; accountId: string; exportedAt: string }
 // every setlist read gains spotifyPlaylist: SetlistSpotifyPlaylist | null
-// PUT /api/setlists/:id/spotify-playlist  body { name: string }  (the name the member sees)
+// PUT /api/setlists/:id/spotify-playlist  body { name: string }  (the name the app shows for a setlist with none; the playlist takes the stored name when there is one)
 //   -> 200 { setlist: Setlist; songs: { id: string; spotifyTrackId: string | null; spotifyCheckedAt: string }[] }
 //   -> 404 setlist-not-found · 502 spotify-refused
 //   -> 409 spotify-not-connected | spotify-connection-expired | export-in-progress | no-song-on-spotify

@@ -116,7 +116,7 @@ export function SessionsPage(): JSX.Element {
       </PageHeader>
 
       <ReadStatus outcome={selectReadOutcome([sessionsQuery])} />
-      {sessionsQuery.isSuccess && listedSessions.length === 0 ? (
+      {sessionsQuery.data !== undefined && listedSessions.length === 0 ? (
         <EmptyState icon="calendar">
           {t(when === PAST_WHEN ? 'sessions.when.noPast' : 'sessions.when.noUpcoming')}
         </EmptyState>

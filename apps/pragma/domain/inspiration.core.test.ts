@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import {
   buildYoutubeSearchUrl,
   buildYoutubeWatchUrl,
+  countSketchesByInspiration,
   isPassageAccepted,
+  isPassageChangeAccepted,
   PASSAGE_LONGEST_SECONDS,
   parseYoutubeVideoId,
   selectPassageRefusal,
@@ -53,6 +55,34 @@ describe('selectPassageRefusal', () => {
 
   it('refuses a passage one second longer than ten minutes', () => {
     expect(selectPassageRefusal({ startSeconds: 10, endSeconds: 611 })).toBe('passage-too-long');
+  });
+});
+
+describe('isPassageChangeAccepted', () => {
+  it('accepts a change that leaves the passage as it is, or gives a whole one', () => {
+    expect(isPassageChangeAccepted({})).toBe(true);
+    expect(isPassageChangeAccepted({ startSeconds: 52, endSeconds: 64 })).toBe(true);
+  });
+
+  it('refuses half a passage, and a whole one a new inspiration could not have', () => {
+    expect(isPassageChangeAccepted({ startSeconds: 0 })).toBe(false);
+    expect(isPassageChangeAccepted({ endSeconds: 64 })).toBe(false);
+    expect(isPassageChangeAccepted({ startSeconds: 64, endSeconds: 64 })).toBe(false);
+  });
+});
+
+describe('countSketchesByInspiration', () => {
+  it('counts two clips of one sketch as one sketch', () => {
+    const counts = countSketchesByInspiration([
+      { inspirationId: 'inspiration-1', compositionId: 'composition-1' },
+      { inspirationId: 'inspiration-1', compositionId: 'composition-1' },
+      { inspirationId: 'inspiration-1', compositionId: 'composition-2' },
+      { inspirationId: 'inspiration-2', compositionId: 'composition-2' },
+    ]);
+    expect([...counts]).toEqual([
+      ['inspiration-1', 2],
+      ['inspiration-2', 1],
+    ]);
   });
 });
 

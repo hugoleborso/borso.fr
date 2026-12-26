@@ -88,9 +88,9 @@ export function HomePage(): JSX.Element {
       ),
     [sessionsQuery.data, nextSession, nowEpochMs],
   );
-  const setlistsQuery = useSetlistsBySession(nextSession?.id ?? '', nextSession !== null);
+  const setlistsQuery = useSetlistsBySession(nextSession?.id ?? '');
   const setlist = setlistsQuery.data?.setlists[0] ?? null;
-  const entriesQuery = useSetlistEntries(setlist?.id ?? '', setlist !== null);
+  const entriesQuery = useSetlistEntries(setlist?.id ?? '');
   const memberId = signedInMember.data?.memberId ?? null;
   const songs = songsQuery.data?.songs;
   const rowLabels = useTaskRowLabels(songs);

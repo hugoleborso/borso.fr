@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  addPendingWrittenRoots,
   advanceLiveConnection,
   buildSocketAddress,
   INITIAL_LIVE_CONNECTION,
+  isConnectionLost,
   isWriteMethod,
   type LiveConnectionEffects,
   type LiveConnectionEvent,
@@ -71,15 +71,30 @@ function answered(generation: number): LiveConnectionEvent {
   return { kind: 'ticket-answered', generation, grant: GRANT, clientId: 'tab-1' };
 }
 
-function opened(generation: number, isMutating = false): LiveConnectionEvent {
-  return { kind: 'socket-opened', generation, isMutating };
+function opened(generation: number): LiveConnectionEvent {
+  return { kind: 'socket-opened', generation };
 }
 
-function message(generation: number, data: unknown, isMutating = false): LiveConnectionEvent {
-  return { kind: 'message-received', generation, data, isMutating };
+function message(generation: number, data: unknown): LiveConnectionEvent {
+  return { kind: 'message-received', generation, data };
 }
 
 const OPEN = replay([WANTED, answered(1), opened(1)]);
+
+// @FollowsBlueprint test-pure-unit
+describe('isConnectionLost', () => {
+  const connecting = replay([WANTED, answered(1)]);
+
+  it('holds when an open connection stops being open', () => {
+    expect(isConnectionLost(OPEN, replay([WANTED, answered(1), opened(1), OFFLINE]))).toBe(true);
+  });
+
+  it('does not hold while the connection stays open, opens, or was never open', () => {
+    expect(isConnectionLost(OPEN, OPEN)).toBe(false);
+    expect(isConnectionLost(connecting, OPEN)).toBe(false);
+    expect(isConnectionLost(connecting, INITIAL_LIVE_CONNECTION)).toBe(false);
+  });
+});
 
 // @FollowsBlueprint test-pure-unit
 describe('advanceLiveConnection, opening', () => {
@@ -145,14 +160,6 @@ describe('advanceLiveConnection, opening', () => {
     expect(advanceLiveConnection(reopening, opened(3))).toStrictEqual({
       state: { ...reopening, phase: 'open', failedAttempts: 0 },
       effects: { ...NO_EFFECTS, writtenRootsToInvalidate: ['all'] },
-    });
-  });
-
-  it('holds the reopening invalidation while a write is pending', () => {
-    const reopening = replay([WANTED, answered(1), opened(1), UNWANTED, WANTED, answered(3)]);
-    expect(advanceLiveConnection(reopening, opened(3, true))).toStrictEqual({
-      state: { ...reopening, phase: 'open', pendingWrittenRoots: ['all'] },
-      effects: NO_EFFECTS,
     });
   });
 });
@@ -308,48 +315,6 @@ describe('advanceLiveConnection, messages', () => {
       advanceLiveConnection(hidden, message(1, '{"kind":"stale","written":["setlists"]}')),
     ).toStrictEqual({ state: hidden, effects: NO_EFFECTS });
   });
-
-  it('holds a message while a write is pending, so an optimistic write is never undone', () => {
-    const holding = advanceLiveConnection(
-      OPEN,
-      message(1, '{"kind":"stale","written":["tasks"]}', true),
-    );
-    expect(holding).toStrictEqual({
-      state: { ...OPEN, pendingWrittenRoots: ['tasks'] },
-      effects: NO_EFFECTS,
-    });
-  });
-
-  it('flushes what it held once no write is pending any more', () => {
-    const holding = replay([
-      WANTED,
-      answered(1),
-      opened(1),
-      message(1, '{"kind":"stale","written":["tasks"]}', true),
-      message(1, '{"kind":"stale","written":["bars"]}', true),
-    ]);
-    expect(
-      advanceLiveConnection(holding, { kind: 'mutations-changed', isMutating: true }),
-    ).toStrictEqual({
-      state: holding,
-      effects: NO_EFFECTS,
-    });
-    expect(
-      advanceLiveConnection(holding, { kind: 'mutations-changed', isMutating: false }),
-    ).toStrictEqual({
-      state: { ...holding, pendingWrittenRoots: [] },
-      effects: { ...NO_EFFECTS, writtenRootsToInvalidate: ['tasks', 'bars'] },
-    });
-  });
-
-  it('flushes nothing when nothing is held', () => {
-    expect(
-      advanceLiveConnection(OPEN, { kind: 'mutations-changed', isMutating: false }),
-    ).toStrictEqual({
-      state: OPEN,
-      effects: NO_EFFECTS,
-    });
-  });
 });
 
 describe('readStaleWrittenRoots', () => {
@@ -378,18 +343,6 @@ describe('readStaleWrittenRoots', () => {
     expect(readStaleWrittenRoots('{"kind":"stale","written":[]}')).toBeNull();
     expect(readStaleWrittenRoots('{"kind":"stale","written":"setlists"}')).toBeNull();
     expect(readStaleWrittenRoots('{"kind":"stale","scope":"setlists"}')).toBeNull();
-  });
-});
-
-describe('addPendingWrittenRoots', () => {
-  it('adds each written root once', () => {
-    expect(addPendingWrittenRoots(['tasks'], ['bars', 'tasks'])).toStrictEqual(['tasks', 'bars']);
-    expect(addPendingWrittenRoots(['tasks'], ['tasks'])).toStrictEqual(['tasks']);
-  });
-
-  it('collapses into everything as soon as one written root is everything', () => {
-    expect(addPendingWrittenRoots(['tasks'], ['all'])).toStrictEqual(['all']);
-    expect(addPendingWrittenRoots(['all'], ['tasks'])).toStrictEqual(['all']);
   });
 });
 

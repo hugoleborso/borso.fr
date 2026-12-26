@@ -6,10 +6,12 @@ import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import {
   type ConcertRegistrationEntry,
+  useAreFriendsOutOfReach,
+  useAreRegistrationsWritten,
   useConcertRegistrations,
+  useDrawWinners,
   useRemoveConcertRegistration,
-} from '../../lib/queries/concert-registrations.queries';
-import { useAreRegistrationsWritten, useDrawWinners } from '../../lib/queries/concert-draw.queries';
+} from '../../lib/queries/concert-friends.queries';
 import { isAlreadyDrawn, selectDrawErrorKey } from '../../lib/queries/draw-refusal.core';
 import { Badge } from '../atoms/Badge';
 import { Button } from '../atoms/Button';
@@ -19,6 +21,7 @@ import { EmailAddress } from '../atoms/EmailAddress';
 import { Icon } from '../atoms/Icon';
 import { allowEmailBreaks } from '../../lib/email-breaks.utils';
 import { Input } from '../atoms/Input';
+import { OfflineStandIn } from '../atoms/OfflineStandIn';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PinnedControls } from '../atoms/PinnedControls';
@@ -108,15 +111,16 @@ export function ConcertRegistrationsCard({
 }: ConcertRegistrationsCardProps): JSX.Element {
   const { t } = useTranslation();
   const registrations = useConcertRegistrations(sessionId);
-  const remove = useRemoveConcertRegistration();
+  const remove = useRemoveConcertRegistration(sessionId);
   const [registrationToRemove, setRegistrationToRemove] = useState<ConcertRegistrationEntry | null>(
     null,
   );
-  const draw = useDrawWinners();
+  const draw = useDrawWinners(sessionId);
   const [isRedrawAsked, setIsRedrawAsked] = useState(false);
   const [isWinnersFilterOn, setIsWinnersFilterOn] = useState(false);
   const [query, setQuery] = useState('');
-  const registeredPeople = registrations.data?.registrations ?? [];
+  const isOutOfReach = useAreFriendsOutOfReach(sessionId);
+  const registeredPeople = isOutOfReach ? [] : (registrations.data?.registrations ?? []);
   const { shown, winnerCount, hasWinners, isWinnersOnly } = selectRegistrationsView(
     registeredPeople,
     query,
@@ -145,7 +149,7 @@ export function ConcertRegistrationsCard({
     setIsRedrawAsked(false);
     remove.reset();
     draw.mutate(
-      { sessionId, replacesWinners: isRedraw },
+      { replacesWinners: isRedraw },
       { onSuccess: showWinnersAlone, onError: showWinnersAlreadyDrawn },
     );
   };
@@ -191,6 +195,7 @@ export function ConcertRegistrationsCard({
             icon="bolt"
             variant="secondary"
             labelDisplay="wide-only"
+            needsNetwork={isOutOfReach}
             className="shrink-0"
             disabled={registeredPeople.length === 0 || isWriting}
             onClick={drawOrAskFirst}
@@ -205,7 +210,8 @@ export function ConcertRegistrationsCard({
           {remove.isError ? t('sessions.registrationRemoveFailed') : null}
         </FailureSentence>
       </PinnedControls>
-      {registeredPeople.length === 0 ? (
+      {isOutOfReach ? <OfflineStandIn /> : null}
+      {registeredPeople.length === 0 && !isOutOfReach ? (
         <ReadStatus outcome={selectReadOutcome([registrations])}>
           <p className="m-0 text-meta text-ink-soft">{t('sessions.registrationsEmpty')}</p>
         </ReadStatus>

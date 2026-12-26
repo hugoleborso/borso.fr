@@ -3,10 +3,13 @@
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { debounce } from '../../lib/debounce.utils';
+import { useIsOnline } from '../../lib/online-status.hook';
 import { type ExternalSongHit, useSongSearch } from '../../lib/queries/songs.queries';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
+import { OfflineGlyph } from '../atoms/OfflineGlyph';
+import { keepEnterFromSubmitting } from '../atoms/enter-key.utils';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { ListRow } from '../molecules/ListRow';
 
@@ -42,6 +45,7 @@ export function SongSearch({
   layout = 'list',
 }: SongSearchProps): JSX.Element {
   const { t } = useTranslation();
+  const isOnline = useIsOnline();
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const publishDebouncedQuery = useMemo(
@@ -62,10 +66,10 @@ export function SongSearch({
     setDebouncedQuery('');
   };
 
-  const search = useSongSearch(debouncedQuery);
+  const search = useSongSearch(isOnline ? debouncedQuery : '');
   const hits = search.data?.hits ?? [];
   const isLoading = search.isFetching;
-  const hasSearched = debouncedQuery.length > 0 && !isLoading && search.error === null;
+  const hasSearched = search.data !== undefined && !isLoading;
 
   const hasAnswer = isLoading || hasSearched || search.error !== null;
 
@@ -73,12 +77,14 @@ export function SongSearch({
     <div className={ROOT_CLASS_BY_LAYOUT[layout]}>
       <div className="relative shrink-0">
         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft pointer-events-none">
-          <Icon name="search" />
+          {isOnline ? <Icon name="search" /> : <OfflineGlyph />}
         </span>
         <Input
           type="search"
           value={query}
+          disabled={!isOnline}
           onChange={(event) => changeQuery(event.target.value)}
+          onKeyDown={keepEnterFromSubmitting}
           placeholder={t('catalog.searchSong')}
           className="pl-9"
           aria-label={t('catalog.searchSong')}

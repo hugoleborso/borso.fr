@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -11,6 +10,9 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { FailureNotice } from './FailureNotice';
 import { BandLinksSection } from './BandLinksSection';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { whenBandStarted } from '../../lib/band/band-start.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 
 const PHOTOS = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -19,6 +21,7 @@ const PHOTOS = {
   createdAt: '2026-11-15T10:00:00.000Z',
 };
 const VIDEOS_ADDRESS = 'https://drive.example.com/drive/folders/videos';
+const ADDED_AT = '2026-11-16T10:00:00.000Z';
 const BAND_LINKS_PATH = '/api/band-links';
 
 interface BandLinkBody {
@@ -33,14 +36,20 @@ function isBandLinkBody(value: unknown): value is BandLinkBody {
 
 const activeStubs: FetchStub[] = [];
 
+function answerRead(path: string): Response {
+  return jsonResponse(
+    path === BAND_LINKS_PATH ? { bandLinks: [PHOTOS] } : (EMPTY_BAND_ANSWERS[path] ?? {}),
+  );
+}
+
 function stubBandLinksApi(): FetchStub {
   const stub = stubFetch(async (request) => {
     const path = new URL(request.url).pathname;
-    if (request.method === 'GET') return jsonResponse({ bandLinks: [PHOTOS] });
+    if (request.method === 'GET') return answerRead(new URL(request.url).pathname);
     if (request.method === 'POST') {
       const body: unknown = await request.clone().json();
       if (!isBandLinkBody(body)) return jsonResponse({ error: 'bad-body' }, 400);
-      return jsonResponse({ bandLink: { ...body, createdAt: PHOTOS.createdAt } }, 201);
+      return jsonResponse({ bandLink: { ...body, createdAt: ADDED_AT } }, 201);
     }
     return jsonResponse({ id: path.split('/').at(-1), deleted: true });
   });
@@ -48,13 +57,14 @@ function stubBandLinksApi(): FetchStub {
   return stub;
 }
 
-function renderSection(): void {
+async function renderSection(): Promise<void> {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
       <BandLinksSection pinnedArea={null} />
-    </QueryClientProvider>,
+    </BandProvider>,
   );
+  await whenBandStarted();
 }
 
 async function findLinkList(): Promise<HTMLElement> {
@@ -72,7 +82,7 @@ describe('BandLinksSection', () => {
 
   it('opens each link in a new tab and names its host', async () => {
     stubBandLinksApi();
-    renderSection();
+    await renderSection();
     const link = within(await findLinkList()).getByRole('link', { name: /Photos/ });
     expect(link.getAttribute('href')).toBe(PHOTOS.url);
     expect(link.getAttribute('target')).toBe('_blank');
@@ -82,7 +92,7 @@ describe('BandLinksSection', () => {
 
   it('adds a named https link from the sheet and lists it after the others', async () => {
     const stub = stubBandLinksApi();
-    renderSection();
+    await renderSection();
     const list = await findLinkList();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add a link' }));
@@ -106,7 +116,7 @@ describe('BandLinksSection', () => {
 
   it('refuses an address that is not https and sends nothing', async () => {
     const stub = stubBandLinksApi();
-    renderSection();
+    await renderSection();
     await findLinkList();
 
     fireEvent.click(screen.getByRole('button', { name: 'Add a link' }));
@@ -124,7 +134,7 @@ describe('BandLinksSection', () => {
 
   it('deletes a link only once the member confirms', async () => {
     const stub = stubBandLinksApi();
-    renderSection();
+    await renderSection();
     const list = await findLinkList();
 
     fireEvent.click(within(list).getByRole('button', { name: 'Delete the link' }));
@@ -145,16 +155,16 @@ describe('BandLinksSection', () => {
   it('sends a refused link again under the same id, and drops the sentence once it is saved', async () => {
     const sentIds: string[] = [];
     const stub = stubFetch(async (request) => {
-      if (request.method === 'GET') return jsonResponse({ bandLinks: [PHOTOS] });
+      if (request.method === 'GET') return answerRead(new URL(request.url).pathname);
       const body: unknown = await request.clone().json();
       if (!isBandLinkBody(body)) return jsonResponse({ error: 'bad-body' }, 400);
       sentIds.push(body.id);
       return sentIds.length === 1
         ? jsonResponse({ error: 'refused' }, 422)
-        : jsonResponse({ bandLink: { ...body, createdAt: PHOTOS.createdAt } }, 201);
+        : jsonResponse({ bandLink: { ...body, createdAt: ADDED_AT } }, 201);
     });
     activeStubs.push(stub);
-    renderSection();
+    await renderSection();
     fireEvent.click(screen.getByRole('button', { name: 'Add a link' }));
     const sheet = screen.getByRole('dialog');
     fireEvent.change(within(sheet).getByLabelText('Name'), { target: { value: 'Videos' } });
@@ -162,7 +172,7 @@ describe('BandLinksSection', () => {
       target: { value: VIDEOS_ADDRESS },
     });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }));
-    expect(await screen.findByText('The change could not be saved. Try again.')).toBeTruthy();
+    expect(await screen.findByText('The server refused a change.')).toBeTruthy();
     fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());

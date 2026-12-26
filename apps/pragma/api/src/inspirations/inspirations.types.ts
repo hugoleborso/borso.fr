@@ -4,7 +4,9 @@ type InspirationTableRow = typeof inspirationTable.$inferSelect;
 
 export type InspirationInsert = typeof inspirationTable.$inferInsert;
 
-export type InspirationChanges = Omit<InspirationInsert, 'id' | 'authorMemberId' | 'createdAt'>;
+export type InspirationChanges = Partial<
+  Omit<InspirationInsert, 'id' | 'authorMemberId' | 'createdAt'>
+>;
 
 export type InspirationRow = InspirationTableRow & { readonly authorName: string | null };
 

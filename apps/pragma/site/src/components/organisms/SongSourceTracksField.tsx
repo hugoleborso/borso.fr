@@ -144,7 +144,12 @@ export function SongSourceTracksField({
       )}
       <div className="flex min-h-11 shrink-0 items-center justify-between gap-3 pt-1.5">
         {isFull ? null : (
-          <Button icon="plus" variant="secondary" onClick={() => setIsSearchOpen(true)}>
+          <Button
+            icon="plus"
+            variant="secondary"
+            needsNetwork
+            onClick={() => setIsSearchOpen(true)}
+          >
             {t('common.add')}
           </Button>
         )}

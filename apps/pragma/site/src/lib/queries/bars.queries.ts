@@ -1,40 +1,27 @@
 /** @Feature bars */
 
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { InferResponseType } from 'hono/client';
-import { ApiError, api, isResponseSuccessful } from '../api.client';
-import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { useLiveQuery } from '@tanstack/react-db';
+import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
+import { ApiError, api } from '../api.client';
+import { useBandChange } from '../band/band-change.hook';
+import type { BandRow } from '../band/band-lists.setup';
+import { useBandRead } from '../band/band-read.hook';
+import { changeBand, changeBandRow, readBand } from '../band/band.setup';
 import type { Identified } from './repeated-creation.core';
-
-const BARS_WRITE_SCOPE = { id: 'bars-writes' } as const;
 
 export const barKeys = {
   all: ['bars'] as const,
-  list: () => [...barKeys.all, 'list'] as const,
-  byId: (id: string) => [...barKeys.all, 'byId', id] as const,
   placeSearch: (query: string) => [...barKeys.all, 'placeSearch', query] as const,
 };
 
-type BarsListResponse = InferResponseType<typeof api.api.bars.$get>;
-type BarRow = BarsListResponse['bars'][number];
+type BarRow = BandRow<'bars'>;
 type BarCreateVariables = Identified<Parameters<typeof api.api.bars.$post>[0]['json']>;
 type BarUpdateVariables = { id: string } & Parameters<
   (typeof api.api.bars)[':id']['$put']
 >[0]['json'];
 
-const NEW_BAR_DEFAULTS: Pick<
-  BarRow,
-  | 'notes'
-  | 'city'
-  | 'capacity'
-  | 'contactName'
-  | 'contactEmail'
-  | 'contactPhone'
-  | 'ownerMemberId'
-  | 'concertMood'
-  | 'availableSupport'
-> = {
+const NEW_BAR_DEFAULTS: Omit<BarRow, 'id' | 'name' | 'status'> = {
   notes: '',
   city: null,
   capacity: null,
@@ -46,19 +33,19 @@ const NEW_BAR_DEFAULTS: Pick<
   availableSupport: [],
 };
 
-function buildOptimisticBar(id: string, input: BarCreateVariables): BarRow {
-  return { ...NEW_BAR_DEFAULTS, ...input, id };
-}
-
+// @FollowsBlueprint query-band-read
 export function useBarsList() {
-  return useQuery({
-    queryKey: barKeys.list(),
-    queryFn: async () => {
-      const response = await api.api.bars.$get();
-      if (!response.ok) throw new ApiError(response.status, `bars ${response.status}`, null);
-      return response.json();
-    },
-  });
+  const { collections } = readBand();
+  const { data: bars } = useLiveQuery((query) =>
+    query
+      .from({ bar: collections.bars })
+      .orderBy(({ bar }) => bar.name, { stringSort: 'locale' })
+      .orderBy(({ bar }) => bar.id),
+  );
+  return useBandRead(
+    ['bars'],
+    useMemo(() => ({ bars }), [bars]),
+  );
 }
 
 // @FollowsBlueprint query-module
@@ -74,121 +61,38 @@ export function useBarPlaceSearch(query: string) {
   });
 }
 
-// @FollowsBlueprint query-optimistic-insert
+// @FollowsBlueprint query-band-change
 export function useCreateBar() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: BARS_WRITE_SCOPE,
-    mutationKey: barKeys.all,
-    mutationFn: async (variables: BarCreateVariables) => {
-      const response = await api.api.bars.$post({ json: variables });
-      if (!isResponseSuccessful(response))
-        throw new ApiError(response.status, `create ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables) => {
-      const listKey = barKeys.list();
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<BarsListResponse>(listKey);
-      const temporaryId = variables.id;
-      writeKeepingStaleness<BarsListResponse>(queryClient, listKey, (old) => {
-        if (old === undefined) return old;
-        const inserted = buildOptimisticBar(temporaryId, variables);
-        const next = [...old.bars, inserted].toSorted((left, right) =>
-          left.name.localeCompare(right.name),
-        );
-        return { bars: next };
-      });
-      return { previousList, temporaryId };
-    },
-    onSuccess: (data, _vars, context) => {
-      writeKeepingStaleness<BarsListResponse>(queryClient, barKeys.list(), (old) => {
-        if (old === undefined) return old;
-        return { bars: settleTemporaryEntity(old.bars, context.temporaryId, data.bar) };
-      });
-    },
-    onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, barKeys.list(), context.previousList);
-      }
-    },
-  });
+  const { bars } = readBand().collections;
+  return useBandChange((variables: BarCreateVariables) =>
+    changeBand('createBar', () => {
+      bars.insert({ ...NEW_BAR_DEFAULTS, ...variables });
+    }),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useUpdateBar() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: BARS_WRITE_SCOPE,
-    mutationKey: barKeys.all,
-    mutationFn: async (variables: BarUpdateVariables) => {
-      const { id, ...rest } = variables;
-      const response = await api.api.bars[':id'].$put({
-        param: { id },
-        json: rest,
-      });
-      if (!response.ok) throw new ApiError(response.status, `update ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables) => {
-      const listKey = barKeys.list();
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<BarsListResponse>(listKey);
-      const { id, ...patch } = variables;
-      writeKeepingStaleness<BarsListResponse>(queryClient, listKey, (old) => {
-        if (old === undefined) return old;
-        return {
-          bars: replaceEntityById(old.bars, id, (bar) => ({ ...bar, ...patch })),
-        };
-      });
-      return { previousList };
-    },
-    onSuccess: ({ bar: savedBar }) => {
-      writeKeepingStaleness<BarsListResponse>(queryClient, barKeys.list(), (old) => {
-        if (old === undefined) return old;
-        return { bars: replaceEntityById(old.bars, savedBar.id, () => savedBar) };
-      });
-    },
-    onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, barKeys.list(), context.previousList);
-      }
-    },
-  });
+  const { bars } = readBand().collections;
+  return useBandChange(({ id, ...patch }: BarUpdateVariables) =>
+    changeBandRow('updateBar', 'bars', id, {
+      patch,
+      draw: () => {
+        bars.update(id, (bar) => {
+          Object.assign(bar, patch);
+        });
+      },
+    }),
+  );
 }
 
-function dropBarFromList(queryClient: QueryClient, barId: string): void {
-  writeKeepingStaleness<BarsListResponse>(queryClient, barKeys.list(), (old) => {
-    if (old === undefined) return old;
-    return { bars: old.bars.filter((bar) => bar.id !== barId) };
-  });
-}
-
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useDeleteBar() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: BARS_WRITE_SCOPE,
-    mutationKey: barKeys.all,
-    mutationFn: async (variables: { id: string }) => {
-      const response = await api.api.bars[':id'].$delete({ param: { id: variables.id } });
-      if (!response.ok) throw new ApiError(response.status, `delete ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables) => {
-      const listKey = barKeys.list();
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<BarsListResponse>(listKey);
-      dropBarFromList(queryClient, variables.id);
-      return { previousList };
-    },
-    onSuccess: (_deleted, variables) => {
-      dropBarFromList(queryClient, variables.id);
-    },
-    onError: (_err, _vars, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, barKeys.list(), context.previousList);
-      }
-    },
-  });
+  const { bars } = readBand().collections;
+  return useBandChange(({ id }: { readonly id: string }) =>
+    changeBand('deleteBar', () => {
+      const isListed = bars.has(id);
+      if (isListed) bars.delete(id);
+    }),
+  );
 }

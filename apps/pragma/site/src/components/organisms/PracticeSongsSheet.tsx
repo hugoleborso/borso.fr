@@ -7,10 +7,10 @@ import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
-import { followSaving } from '../../lib/outbox-saving.setup';
+import { followSaving } from '../../lib/saving-follow-up.setup';
 import { formatSessionDate } from '../../lib/formatters.utils';
 import { buildSetlistIndexRows } from '../../lib/setlist-index.core';
-import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { useSavePracticeSongs } from '../../lib/queries/practice-songs.queries';
 import { type SetlistSummary, useSetlistsList } from '../../lib/queries/setlists.queries';
 import {

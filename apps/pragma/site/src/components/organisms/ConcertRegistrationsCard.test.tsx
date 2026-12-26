@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { FailureNotice } from './FailureNotice';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
@@ -11,6 +11,9 @@ import {
   stubFetch,
   jsonResponse,
 } from '../../lib/queries/queries.test-utils';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { whenBandIsRead } from '../../lib/band/band-start.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 import { ConcertRegistrationsCard } from './ConcertRegistrationsCard';
 
 const A_CONCERT = 'aaaaaaaa-1111-4111-8111-111111111111';
@@ -44,6 +47,8 @@ const ZOE = {
   firstName: 'Zoé',
   email: 'zoe@example.com',
 };
+const DAY_MS = 86_400_000;
+const drawnSchema = z.object({ registrations: z.array(z.unknown()) });
 const DRAWN_AT = '2026-12-17T21:00:00.000Z';
 
 const REMOVAL_NOT_CONFIRMED = 'Removal not confirmed. Look at the list before trying again.';
@@ -56,53 +61,88 @@ function answerRemovalWith(status: number): (request: Request) => Promise<Respon
   return () => Promise.resolve(new Response(null, { status }));
 }
 
-function renderPanel(
-  registrations: readonly StoredRegistration[] = [],
-  answerRemoval = answerRemovalWith(204),
-  pinnedArea: HTMLElement | null = null,
-  answerDraw: () => Response = () => jsonResponse({ registrations }),
-): FetchStub {
-  let stored = registrations;
-  const fetchStub = stubFetch(async (request) => {
-    if (request.method === 'POST') return answerDraw();
-    if (request.method !== 'DELETE') return jsonResponse({ registrations: stored });
-    const answer = await answerRemoval(request);
-    if (answer.status < 500) stored = stored.filter(({ id }) => !request.url.endsWith(id));
-    return answer;
-  });
-  activeStubs.push(fetchStub);
+type Place = 'the next concert' | 'a past concert';
+
+const DAYS_FROM_NOW: Readonly<Record<Place, number>> = {
+  'the next concert': 1,
+  'a past concert': -7,
+};
+
+function answerBand(place: Place, registrations: readonly unknown[], request: Request): Response {
+  const { pathname } = new URL(request.url);
+  const date = new Date(Date.now() + DAYS_FROM_NOW[place] * DAY_MS).toISOString();
+  const lists: Readonly<Record<string, object>> = {
+    ...EMPTY_BAND_ANSWERS,
+    '/api/sessions': { sessions: [{ id: A_CONCERT, kind: 'concert', date, venue: 'La Java' }] },
+    [`/api/concert-registrations/concerts/${A_CONCERT}/registrations`]: { registrations },
+  };
+  return jsonResponse(lists[pathname] ?? {});
+}
+
+function isFriendsRead({ url }: Request): boolean {
+  return url.endsWith('/registrations');
+}
+
+function openCard(stub: FetchStub, pinnedArea: HTMLElement | null = null): void {
+  activeStubs.push(stub);
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
       <ConcertRegistrationsCard sessionId={A_CONCERT} pinnedArea={pinnedArea} />
-    </QueryClientProvider>,
+    </BandProvider>,
   );
+}
+
+interface PanelSettings {
+  readonly place?: Place;
+  readonly answerRemoval?: (request: Request) => Promise<Response>;
+  readonly pinnedArea?: HTMLElement | null;
+  readonly answerDraw?: () => Response;
+}
+
+function renderPanel(
+  registrations: readonly StoredRegistration[] = [],
+  {
+    place = 'the next concert',
+    answerRemoval = answerRemovalWith(204),
+    pinnedArea = null,
+    answerDraw = () => jsonResponse({ registrations }),
+  }: PanelSettings = {},
+): FetchStub {
+  let stored: readonly unknown[] = registrations;
+  const fetchStub = stubFetch(async (request) => {
+    if (request.method === 'POST') {
+      const drawn = answerDraw();
+      if (drawn.ok) stored = drawnSchema.parse(await drawn.clone().json()).registrations;
+      return drawn;
+    }
+    if (request.method !== 'DELETE') return answerBand(place, stored, request);
+    const answer = await answerRemoval(request);
+    const isRemoved = answer.ok || answer.status === 404;
+    if (isRemoved) stored = registrations.filter(({ id }) => !isRemovedBy(fetchStub, id));
+    return answer;
+  });
+  openCard(fetchStub, pinnedArea);
   return fetchStub;
 }
 
-function renderDrawing(
-  registrations: readonly StoredRegistration[],
-  answerDraw: () => Response,
-): FetchStub {
-  return renderPanel(registrations, undefined, null, answerDraw);
+function isRemovedBy({ calls }: FetchStub, id: string): boolean {
+  return calls.some(({ method, url }) => method === 'DELETE' && url.endsWith(id));
 }
 
 function renderDrawSavedBefore(
+  place: Place,
   before: readonly unknown[],
   after: readonly unknown[],
   answerDraw: () => Promise<Response>,
 ): void {
   let stored = before;
-  const stub = stubFetch((request) => {
-    if (request.method !== 'POST') return Promise.resolve(jsonResponse({ registrations: stored }));
-    stored = after;
-    return answerDraw();
-  });
-  activeStubs.push(stub);
-  render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
-      <ConcertRegistrationsCard sessionId={A_CONCERT} pinnedArea={null} />
-    </QueryClientProvider>,
+  openCard(
+    stubFetch((request) => {
+      if (request.method !== 'POST') return Promise.resolve(answerBand(place, stored, request));
+      stored = after;
+      return answerDraw();
+    }),
   );
 }
 
@@ -139,21 +179,29 @@ async function confirmRemovalOf(firstName: string): Promise<void> {
   fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
 }
 
+async function expectOneAlert(sentence: string): Promise<void> {
+  await waitFor(() =>
+    expect(screen.getAllByRole('alert').map(({ textContent }) => textContent)).toEqual([sentence]),
+  );
+}
+
+function closeCard(): void {
+  cleanup();
+  for (const stub of activeStubs.splice(0)) stub.restore();
+}
+
 // @FollowsBlueprint test-component-render
-describe('the sign-ups tab of a concert', () => {
-  afterEach(() => {
-    cleanup();
-    for (const stub of activeStubs.splice(0)) stub.restore();
-  });
+describe.each<Place>(['the next concert', 'a past concert'])('the sign-ups tab of %s', (place) => {
+  afterEach(closeCard);
 
   it('says nobody signed up and offers no search when the list is empty', async () => {
-    renderPanel();
+    renderPanel([], { place });
     expect(await screen.findByText('Nobody has signed up yet.')).toBeTruthy();
     expect(screen.queryByRole('searchbox')).toBeNull();
   });
 
   it('filters the list by first name or email, and says when nobody matches', async () => {
-    renderPanel([LEA, MAX]);
+    renderPanel([LEA, MAX], { place });
     const search = await screen.findByRole('searchbox', {
       name: 'Name or email',
     });
@@ -171,7 +219,7 @@ describe('the sign-ups tab of a concert', () => {
   it('pins the search, the winners filter and the draw button in the area it is given, the list apart', async () => {
     const area = document.createElement('div');
     document.body.append(area);
-    renderPanel([winning(LEA), MAX], undefined, area);
+    renderPanel([winning(LEA), MAX], { place, pinnedArea: area });
     await within(area).findByRole('searchbox');
     expect(within(area).getByRole('button', { name: 'Draw 3 winners' })).toBeTruthy();
     expect(within(area).getByRole('button', { name: /^Winners/ })).toBeTruthy();
@@ -181,7 +229,7 @@ describe('the sign-ups tab of a concert', () => {
   });
 
   it('tags the winners a page opens on, beside their name, with their whole address', async () => {
-    renderPanel([winning(LEA), MAX]);
+    renderPanel([winning(LEA), MAX], { place });
     const address = await screen.findByText('lea@example.com');
     expect(address.innerHTML).toBe('lea<wbr>@example.<wbr>com<wbr>');
     expect(within(rowOf('lea@example.com')).getByText('Winner')).toBeTruthy();
@@ -190,13 +238,13 @@ describe('the sign-ups tab of a concert', () => {
   });
 
   it('offers no winners filter on a concert without a winner', async () => {
-    renderPanel([LEA, MAX]);
+    renderPanel([LEA, MAX], { place });
     await screen.findByText('max@example.com');
     expect(screen.queryByRole('button', { name: /^Winners/ })).toBeNull();
   });
 
   it('filters the list on the winners, searches inside them, and shows everyone again', async () => {
-    renderPanel([winning(LEA), MAX, winning(ZOE)]);
+    renderPanel([winning(LEA), MAX, winning(ZOE)], { place });
     const filter = await screen.findByRole('button', { name: /^Winners\s*2$/ });
     expect(filter.getAttribute('aria-pressed')).toBe('false');
     fireEvent.click(filter);
@@ -215,7 +263,10 @@ describe('the sign-ups tab of a concert', () => {
   });
 
   it('draws on the server without asking, then shows the winners alone, whatever was searched', async () => {
-    const stub = renderDrawing([LEA, MAX, ZOE], drawAnswering([winning(LEA), MAX, winning(ZOE)]));
+    const stub = renderPanel([LEA, MAX, ZOE], {
+      place,
+      answerDraw: drawAnswering([winning(LEA), MAX, winning(ZOE)]),
+    });
     fireEvent.change(await screen.findByRole('searchbox'), { target: { value: 'max' } });
     await clickDraw();
     const filter = await screen.findByRole('button', { name: /^Winners\s*2$/ });
@@ -228,7 +279,10 @@ describe('the sign-ups tab of a concert', () => {
   });
 
   it('asks before a second draw, sends nothing when cancelled, and replaces the winners once confirmed', async () => {
-    const stub = renderDrawing([winning(LEA), MAX], drawAnswering([LEA, winning(MAX)]));
+    const stub = renderPanel([winning(LEA), MAX], {
+      place,
+      answerDraw: drawAnswering([LEA, winning(MAX)]),
+    });
     await screen.findByText('lea@example.com');
     await clickDraw();
     const question = 'The current winners lose their place.';
@@ -247,17 +301,82 @@ describe('the sign-ups tab of a concert', () => {
   });
 
   it('shows the winners another member drew meanwhile, and says the draw was already made', async () => {
-    renderDrawSavedBefore([LEA, MAX], [LEA, winning(MAX)], () =>
+    renderDrawSavedBefore(place, [LEA, MAX], [LEA, winning(MAX)], () =>
       Promise.resolve(jsonResponse({ error: 'already-drawn' }, 409)),
     );
     await screen.findByText('max@example.com');
     await clickDraw();
-    expect((await screen.findByRole('alert')).textContent).toBe('The draw was already made.');
+    await expectOneAlert('The draw was already made.');
     await waitFor(() => expect(listedEmails()).toEqual(['max@example.com']));
   });
 
+  it('removes a registration once confirmed, so it leaves the list', async () => {
+    const fetchStub = renderPanel([LEA, MAX], { place });
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Léa' }));
+    expect(screen.getByText(/^Remove Léa \(lea\u200B@example\.\u200Bcom\)\?$/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(fetchStub.calls.some((call) => call.method === 'DELETE')).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Léa' }));
+    fireEvent.click(
+      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
+    );
+    await waitFor(() => {
+      expect(screen.queryByText('lea@example.com')).toBeNull();
+    });
+    const removal = fetchStub.calls.find((call) => call.method === 'DELETE');
+    expect(removal?.url).toContain(
+      `/api/concert-registrations/concerts/${A_CONCERT}/registrations/${LEA.id}`,
+    );
+  });
+
+  it('says the song stays when the person to remove wished for one', async () => {
+    renderPanel([{ ...LEA, wishedSong: { title: 'Helpless', artist: 'Neil Young' } }], {
+      place,
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Léa' }));
+    expect(
+      within(screen.getByRole('alertdialog')).getByText(/\)\? Their song stays\.$/),
+    ).toBeTruthy();
+  });
+
+  it('counts a sign-up already gone from the server as removed', async () => {
+    renderPanel([LEA, MAX], { place, answerRemoval: answerRemovalWith(404) });
+    await confirmRemovalOf('Léa');
+    await waitFor(() => expect(listedEmails()).toEqual(['max@example.com']));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('takes a removed sign-up off the winners, and shows everyone again once none is left', async () => {
+    renderPanel([winning(LEA), winning(MAX), ZOE], { place });
+    fireEvent.click(await screen.findByRole('button', { name: /^Winners\s*2$/ }));
+    await confirmRemovalOf('Léa');
+    await screen.findByRole('button', { name: /^Winners\s*1$/ });
+    expect(listedEmails()).toEqual(['max@example.com']);
+    await confirmRemovalOf('Max');
+    await waitFor(() => expect(listedEmails()).toEqual(['zoe@example.com']));
+    expect(screen.queryByRole('button', { name: /^Winners/ })).toBeNull();
+  });
+
+  it('waits for the answer to a draw before it takes a removal or another draw', async () => {
+    const answer = deferred<Response>();
+    renderDrawSavedBefore(place, [LEA, MAX], [winning(LEA), MAX], async () => await answer.promise);
+    await clickDraw();
+    const removeMax = screen.getByRole('button', { name: 'Remove Max' });
+    await waitFor(() => expect(removeMax.hasAttribute('disabled')).toBe(true));
+    const drawButton = screen.getByRole('button', { name: 'Draw 3 winners' });
+    expect(drawButton.hasAttribute('disabled')).toBe(true);
+    answer.resolve(new Response(null, { status: 409 }));
+    await waitFor(() => expect(removeMax.hasAttribute('disabled')).toBe(false));
+  });
+});
+
+// @FollowsBlueprint test-component-render
+describe('the sign-ups of a past concert, which need the network', () => {
+  afterEach(closeCard);
+
   it('tags the winners the server saved when the answer of the draw is lost', async () => {
-    renderDrawSavedBefore([winning(LEA), MAX], [LEA, winning(MAX)], () =>
+    renderDrawSavedBefore('a past concert', [winning(LEA), MAX], [LEA, winning(MAX)], () =>
       Promise.reject(new TypeError('Failed to fetch')),
     );
     await screen.findByText('max@example.com');
@@ -265,9 +384,7 @@ describe('the sign-ups tab of a concert', () => {
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Draw again' }),
     );
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Draw not confirmed. Look at the winners before trying again.',
-    );
+    await expectOneAlert('Draw not confirmed. Look at the winners before trying again.');
     await waitFor(() =>
       expect(within(rowOf('max@example.com')).queryByText('Winner')).not.toBeNull(),
     );
@@ -293,24 +410,22 @@ describe('the sign-ups tab of a concert', () => {
         hasDrawn = true;
         return answerDraw();
       }
-      return hasDrawn
+      return hasDrawn && isFriendsRead(request)
         ? readAfterDraw()
-        : Promise.resolve(jsonResponse({ registrations: [LEA, MAX] }));
+        : Promise.resolve(answerBand('a past concert', [LEA, MAX], request));
     });
-    activeStubs.push(stub);
-    render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
-        <ConcertRegistrationsCard sessionId={A_CONCERT} pinnedArea={null} />
-      </QueryClientProvider>,
-    );
+    openCard(stub);
     await screen.findByText('max@example.com');
     await clickDraw();
-    expect((await screen.findByRole('alert')).textContent).toBe(message);
+    await expectOneAlert(message);
     expect(readAfterDraw).toHaveBeenCalled();
   });
 
   it('says a failed draw is not confirmed, and leaves the list as it was', async () => {
-    renderDrawing([winning(LEA), MAX], () => new Response(null, { status: 500 }));
+    renderPanel([winning(LEA), MAX], {
+      place: 'a past concert',
+      answerDraw: () => new Response(null, { status: 500 }),
+    });
     await screen.findByText('max@example.com');
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'max' } });
     await clickDraw();
@@ -327,36 +442,8 @@ describe('the sign-ups tab of a concert', () => {
     );
   });
 
-  it('removes a registration once confirmed, so it leaves the list', async () => {
-    const fetchStub = renderPanel([LEA, MAX]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove Léa' }));
-    expect(screen.getByText(/^Remove Léa \(lea\u200B@example\.\u200Bcom\)\?$/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(fetchStub.calls.some((call) => call.method === 'DELETE')).toBe(false);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Remove Léa' }));
-    fireEvent.click(
-      within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
-    );
-    await waitFor(() => {
-      expect(screen.queryByText('lea@example.com')).toBeNull();
-    });
-    const removal = fetchStub.calls.find((call) => call.method === 'DELETE');
-    expect(removal?.url).toContain(
-      `/api/concert-registrations/concerts/${A_CONCERT}/registrations/${LEA.id}`,
-    );
-  });
-
-  it('says the song stays when the person to remove wished for one', async () => {
-    renderPanel([{ ...LEA, wishedSong: { title: 'Helpless', artist: 'Neil Young' } }]);
-    fireEvent.click(await screen.findByRole('button', { name: 'Remove Léa' }));
-    expect(
-      within(screen.getByRole('alertdialog')).getByText(/\)\? Their song stays\.$/),
-    ).toBeTruthy();
-  });
-
   it('puts a registration back and says so when the removal fails', async () => {
-    renderPanel([LEA], answerRemovalWith(500));
+    renderPanel([LEA], { place: 'a past concert', answerRemoval: answerRemovalWith(500) });
     fireEvent.click(await screen.findByRole('button', { name: 'Remove Léa' }));
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove' }),
@@ -370,57 +457,35 @@ describe('the sign-ups tab of a concert', () => {
 
   it('takes a sign-up off the list when it was removed and only the answer was lost', async () => {
     let stored = [LEA, MAX];
-    activeStubs.push(
-      stubFetch((request) => {
-        if (request.method === 'GET')
-          return Promise.resolve(jsonResponse({ registrations: stored }));
-        stored = [MAX];
-        return Promise.reject(new TypeError('Failed to fetch'));
-      }),
-    );
+    const stub = stubFetch((request) => {
+      if (request.method === 'GET')
+        return Promise.resolve(answerBand('a past concert', stored, request));
+      stored = [MAX];
+      return Promise.reject(new TypeError('Failed to fetch'));
+    });
     const pinnedArea = document.body.appendChild(document.createElement('div'));
-    render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
-        <ConcertRegistrationsCard sessionId={A_CONCERT} pinnedArea={pinnedArea} />
-      </QueryClientProvider>,
-    );
+    openCard(stub, pinnedArea);
     await confirmRemovalOf('Léa');
     expect((await within(pinnedArea).findByRole('alert')).textContent).toBe(REMOVAL_NOT_CONFIRMED);
     await waitFor(() => expect(listedEmails()).toEqual(['max@example.com']));
     pinnedArea.remove();
   });
 
-  it('counts a sign-up already gone from the server as removed', async () => {
-    renderPanel([LEA, MAX], answerRemovalWith(404));
-    await confirmRemovalOf('Léa');
-    await waitFor(() => expect(listedEmails()).toEqual(['max@example.com']));
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
-
   it('waits for the answer to a removal before it takes another one or a draw', async () => {
     const leaRemoval = deferred<Response>();
-    renderPanel([LEA, MAX], async () => await leaRemoval.promise);
+    renderPanel([LEA, MAX], {
+      place: 'a past concert',
+      answerRemoval: async () => await leaRemoval.promise,
+    });
     await confirmRemovalOf('Léa');
     const removeMax = screen.getByRole('button', { name: 'Remove Max' });
     const drawButton = screen.getByRole('button', { name: 'Draw 3 winners' });
     await waitFor(() => expect(removeMax.hasAttribute('disabled')).toBe(true));
     expect(drawButton.hasAttribute('disabled')).toBe(true);
     leaRemoval.resolve(new Response(null, { status: 500 }));
-    expect((await screen.findByRole('alert')).textContent).toBe(REMOVAL_NOT_CONFIRMED);
+    await expectOneAlert(REMOVAL_NOT_CONFIRMED);
     expect(screen.getByRole('button', { name: 'Remove Max' }).hasAttribute('disabled')).toBe(false);
     expect(drawButton.hasAttribute('disabled')).toBe(false);
-  });
-
-  it('waits for the answer to a draw before it takes a removal or another draw', async () => {
-    const answer = deferred<Response>();
-    renderDrawSavedBefore([LEA, MAX], [winning(LEA), MAX], async () => await answer.promise);
-    await clickDraw();
-    const removeMax = screen.getByRole('button', { name: 'Remove Max' });
-    await waitFor(() => expect(removeMax.hasAttribute('disabled')).toBe(true));
-    const drawButton = screen.getByRole('button', { name: 'Draw 3 winners' });
-    expect(drawButton.hasAttribute('disabled')).toBe(true);
-    answer.resolve(new Response(null, { status: 500 }));
-    await waitFor(() => expect(removeMax.hasAttribute('disabled')).toBe(false));
   });
 
   it('still waits for a removal when the tab was left and opened again', async () => {
@@ -429,13 +494,13 @@ describe('the sign-ups tab of a concert', () => {
       stubFetch(async (request) =>
         request.method === 'DELETE'
           ? await leaRemoval.promise
-          : jsonResponse({ registrations: [LEA, MAX] }),
+          : answerBand('a past concert', [LEA, MAX], request),
       ),
     );
     const card = (visit: string) => (
-      <QueryClientProvider client={queryClient}>
+      <BandProvider isSendingChanges client={queryClient}>
         <ConcertRegistrationsCard key={visit} sessionId={A_CONCERT} pinnedArea={null} />
-      </QueryClientProvider>
+      </BandProvider>
     );
     const queryClient = createIsolatedQueryClient();
     const { rerender } = render(card('first'));
@@ -452,40 +517,92 @@ describe('the sign-ups tab of a concert', () => {
     let hasLostAnAnswer = false;
     const secondRead = deferred<Response>();
     let readCount = 0;
-    activeStubs.push(
-      stubFetch(async (request) => {
-        if (request.method === 'GET') {
-          readCount += 1;
-          return readCount === 2
-            ? await secondRead.promise
-            : jsonResponse({ registrations: stored });
-        }
-        stored = stored.filter(({ id }) => !request.url.endsWith(id));
-        if (hasLostAnAnswer) return new Response(null, { status: 204 });
-        hasLostAnAnswer = true;
-        throw new TypeError('Failed to fetch');
-      }),
-    );
-    render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
-        <ConcertRegistrationsCard sessionId={A_CONCERT} pinnedArea={null} />
-      </QueryClientProvider>,
-    );
+    const stub = stubFetch(async (request) => {
+      if (request.method === 'GET' && !isFriendsRead(request)) {
+        return answerBand('a past concert', stored, request);
+      }
+      if (request.method === 'GET') {
+        readCount += 1;
+        return readCount === 2
+          ? await secondRead.promise
+          : answerBand('a past concert', stored, request);
+      }
+      stored = stored.filter(({ id }) => !request.url.endsWith(id));
+      if (hasLostAnAnswer) return new Response(null, { status: 204 });
+      hasLostAnAnswer = true;
+      throw new TypeError('Failed to fetch');
+    });
+    openCard(stub);
     await confirmRemovalOf('Léa');
     await screen.findByRole('alert');
     expect(screen.getByText('lea@example.com')).toBeTruthy();
     await confirmRemovalOf('Max');
     await waitFor(() => expect(listedEmails()).toEqual(['zoe@example.com']));
   });
+});
 
-  it('takes a removed sign-up off the winners, and shows everyone again once none is left', async () => {
-    renderPanel([winning(LEA), winning(MAX), ZOE]);
-    fireEvent.click(await screen.findByRole('button', { name: /^Winners\s*2$/ }));
+// @FollowsBlueprint test-component-render
+describe('the sign-ups of the next concert with no network', () => {
+  let isCut = false;
+  let sent: string[] = [];
+
+  function openCutCard(registrations: readonly StoredRegistration[]) {
+    let stored: readonly StoredRegistration[] = registrations;
+    const client = createIsolatedQueryClient();
+    activeStubs.push(
+      stubFetch(async (request) => {
+        if (isCut) throw new TypeError('Failed to fetch');
+        if (request.method === 'GET') return answerBand('the next concert', stored, request);
+        sent.push(`${request.method} ${String(request.url.split('/').at(-1))}`);
+        if (request.method === 'POST') {
+          stored = stored.map((registration, index) =>
+            index === 0 ? winning(registration) : registration,
+          );
+          return jsonResponse({ registrations: stored });
+        }
+        stored = stored.filter(({ id }) => !request.url.endsWith(id));
+        return new Response(null, { status: 204 });
+      }),
+    );
+    render(
+      <BandProvider isSendingChanges client={client}>
+        <FailureNotice />
+        <ConcertRegistrationsCard sessionId={A_CONCERT} pinnedArea={null} />
+      </BandProvider>,
+    );
+    return client;
+  }
+
+  beforeEach(() => {
+    isCut = false;
+    sent = [];
+  });
+  afterEach(closeCard);
+
+  it('takes several people off at once, then sends each removal in order', async () => {
+    await whenBandIsRead(openCutCard([LEA, MAX, ZOE]));
+    isCut = true;
     await confirmRemovalOf('Léa');
-    await screen.findByRole('button', { name: /^Winners\s*1$/ });
-    expect(listedEmails()).toEqual(['max@example.com']);
     await confirmRemovalOf('Max');
     await waitFor(() => expect(listedEmails()).toEqual(['zoe@example.com']));
-    expect(screen.queryByRole('button', { name: /^Winners/ })).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    isCut = false;
+    globalThis.dispatchEvent(new Event('online'));
+    await waitFor(() => expect(sent).toEqual([`DELETE ${LEA.id}`, `DELETE ${MAX.id}`]));
+    expect(listedEmails()).toEqual(['zoe@example.com']);
+  });
+
+  it('keeps a draw, names no winner before the server does, and shows them once the network is back', async () => {
+    await whenBandIsRead(openCutCard([LEA, MAX]));
+    isCut = true;
+    await clickDraw();
+    const button = screen.getByRole('button', { name: 'Draw 3 winners' });
+    await waitFor(() => expect(button.hasAttribute('disabled')).toBe(true));
+    expect(screen.queryByText('Winner')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    isCut = false;
+    globalThis.dispatchEvent(new Event('online'));
+    await waitFor(() => expect(listedEmails()).toEqual(['lea@example.com']));
+    expect(sent).toEqual(['POST draw']);
   });
 });

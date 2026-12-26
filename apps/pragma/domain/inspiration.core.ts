@@ -64,6 +64,39 @@ export function isPassageAccepted(passage: Passage): boolean {
   return selectPassageRefusal(passage) === null;
 }
 
+export interface PassageChange {
+  readonly startSeconds?: number | undefined;
+  readonly endSeconds?: number | undefined;
+}
+
+// @FollowsBlueprint schema-refine-pure-helper
+export function isPassageChangeAccepted({ startSeconds, endSeconds }: PassageChange): boolean {
+  const isPassageKept = startSeconds === undefined && endSeconds === undefined;
+  if (isPassageKept) return true;
+  const isPassageWhole = startSeconds !== undefined && endSeconds !== undefined;
+  return isPassageWhole && isPassageAccepted({ startSeconds, endSeconds });
+}
+
+interface SketchUse {
+  readonly inspirationId: string;
+  readonly compositionId: string;
+}
+
+// @FollowsBlueprint domain-shared-selection
+export function countSketchesByInspiration(
+  uses: readonly SketchUse[],
+): ReadonlyMap<string, number> {
+  const compositionsByInspiration = new Map<string, Set<string>>();
+  for (const use of uses) {
+    const compositions = compositionsByInspiration.get(use.inspirationId) ?? new Set<string>();
+    compositions.add(use.compositionId);
+    compositionsByInspiration.set(use.inspirationId, compositions);
+  }
+  return new Map(
+    [...compositionsByInspiration].map(([id, compositions]) => [id, compositions.size]),
+  );
+}
+
 export function buildYoutubeSearchUrl(artist: string, title: string): string {
   const searchedWords = [artist.trim(), title.trim()].filter((words) => words.length > 0);
   const address = new URL(YOUTUBE_SEARCH_ADDRESS);

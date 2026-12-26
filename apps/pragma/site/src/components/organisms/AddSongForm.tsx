@@ -4,9 +4,10 @@ import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
 import { debounce } from '../../lib/debounce.utils';
 import { listChangedFields } from '../../lib/form-values.utils';
+import { useIsOnline } from '../../lib/online-status.hook';
 import { focusFieldAboveKeyboard } from '../../lib/keyboard-reveal.adapter';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { selectTakenTrack, type TakenDeezerTrack } from '../../lib/queries/song-save-refusal.core';
@@ -28,6 +29,7 @@ import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Input } from '../atoms/Input';
 import { FIELD_LABEL_CLASS, LabelledField } from '../atoms/LabelledField';
+import { OfflineGlyph } from '../atoms/OfflineGlyph';
 import { DeezerTrackTakenNotice } from '../molecules/DeezerTrackTakenNotice';
 import { SongActionRow } from '../molecules/PickableSongRow';
 import { SONG_STATUSES } from '@domain/song-status.core';
@@ -43,6 +45,7 @@ const SEARCH_DEBOUNCE_MS = 400;
 // @FollowsBlueprint organism-query-owning
 export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   const { t } = useTranslation();
+  const isOnline = useIsOnline();
   const navigateTo = useNavigateTo();
   const createSong = useCreateSong();
   const { id: newSongId } = useNewRecordId();
@@ -60,8 +63,11 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   });
   const draft = useSelector(form.store, (state) => state.values);
   const isSearching = shouldSearchOwnTrackFor(searchedTitle, draft);
-  const search = useSongSearch(isSearching ? searchedTitle : '');
+  const search = useSongSearch(isSearching && isOnline ? searchedTitle : '');
   const hits = isSearching ? search.data?.hits : [];
+  const isSearchCutOff = isSearching && !isOnline;
+  const hasHits = hits !== undefined && hits.length > 0;
+  const isServiceListed = isSearchCutOff || hasHits;
   const isAddable = canAddSong(draft);
 
   const writeDraft = (next: AddSongDraft): void => {
@@ -117,16 +123,22 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
           />
         </LabelledField>
       </div>
-      {hits === undefined || hits.length === 0 ? null : (
-        <section className="flex min-h-19 flex-col gap-1">
-          <h2 className={composeClassName('m-0 shrink-0', FIELD_LABEL_CLASS)}>
+      {isServiceListed ? (
+        <section className={composeClassName('flex flex-col gap-1', hasHits && 'min-h-19')}>
+          <h2
+            className={composeClassName(
+              'm-0 flex shrink-0 items-center gap-1.5',
+              FIELD_LABEL_CLASS,
+            )}
+          >
+            {isSearchCutOff ? <OfflineGlyph /> : null}
             {t('setlist.addSongsFromService')}
           </h2>
           <ul
             // eslint-disable-next-line borso/no-vertical-scroll-container -- the tracks of the music service, the one list of a page that does not scroll
             className="m-0 min-h-0 list-none overflow-y-auto p-0"
           >
-            {hits.map((hit) => (
+            {hits?.map((hit) => (
               <li key={hit.deezerTrackId}>
                 <SongActionRow
                   title={hit.title}
@@ -139,7 +151,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
             ))}
           </ul>
         </section>
-      )}
+      ) : null}
       <div className="flex shrink-0 flex-col gap-1.5">
         <span className={composeClassName(FIELD_LABEL_CLASS, 'max-sm:short-screen:sr-only')}>
           {t('catalog.status')}

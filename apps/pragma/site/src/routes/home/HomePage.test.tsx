@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { QueryClient } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -10,9 +10,11 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { streakKeys } from '../../lib/queries/streaks.queries';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { HomePage } from './HomePage';
+import { bandListKey } from '../../lib/band/band-lists.core';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 
 vi.mock('../../observability/product-event.adapter', () => ({
   recordProductEvent: vi.fn(),
@@ -54,7 +56,8 @@ const SETLIST = {
   name: 'Wednesday',
   status: 'locked',
   songCount: 2,
-  sessionIds: [],
+  sessionIds: ['session-next'],
+  sessionPlaces: [{ sessionId: 'session-next', position: 0 }],
 };
 const SONGS = [
   {
@@ -67,8 +70,8 @@ const SONGS = [
   { id: 'song-b', title: 'Valerie', artist: '', defaultLineup: {}, durationSeconds: 1080 },
 ];
 const ENTRIES = [
-  { id: 'entry-a', songId: 'song-a', position: 0, lineupOverride: null },
-  { id: 'entry-b', songId: 'song-b', position: 1, lineupOverride: null },
+  { id: 'entry-a', setlistId: 'setlist-1', songId: 'song-a', position: 0, lineupOverride: null },
+  { id: 'entry-b', setlistId: 'setlist-1', songId: 'song-b', position: 1, lineupOverride: null },
 ];
 const MY_TASK = {
   id: 'task-1',
@@ -108,27 +111,24 @@ function answerHomeApi(sessions: readonly unknown[], streaksStatus = 200, streak
     const { pathname } = new URL(request.url);
     if (pathname === '/api/streaks') return jsonResponse(streaks, streaksStatus);
     if (pathname === '/api/sessions') return jsonResponse({ sessions });
-    if (pathname.startsWith('/api/setlists/by-session/session-next')) {
-      return jsonResponse({ setlists: [SETLIST] });
-    }
-    if (pathname === `/api/setlists/${SETLIST.id}/entries`)
-      return jsonResponse({ entries: ENTRIES });
+    if (pathname === '/api/setlists') return jsonResponse({ setlists: [SETLIST] });
+    if (pathname === '/api/setlists/entries') return jsonResponse({ entries: ENTRIES });
     if (pathname === '/api/songs') return jsonResponse({ songs: SONGS });
     if (pathname === '/api/instruments') return jsonResponse({ instruments: [GUITAR] });
     if (pathname === '/api/members') return jsonResponse({ members: [MEMBER] });
     if (pathname === '/api/tasks') return jsonResponse({ tasks: [MY_TASK] });
     if (pathname === '/api/me') return jsonResponse(SIGNED_IN);
-    return new Response(null, { status: 404 });
+    return jsonResponse(EMPTY_BAND_ANSWERS[pathname] ?? {});
   };
 }
 
 function renderHomePage(queryClient: QueryClient = createIsolatedQueryClient()): void {
   render(
-    <QueryClientProvider client={queryClient}>
+    <BandProvider client={queryClient}>
       <MemoryRouter>
         <HomePage />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -246,7 +246,7 @@ describe('the home page', () => {
     const answer = answerHomeApi([NEXT_PRACTICE]);
     stub = stubFetch((request) => Promise.resolve(answer(request)));
     renderHomePage();
-    const header = screen.getByRole('banner');
+    const header = await screen.findByRole('banner');
     const chip = await within(header).findByRole('button', {
       name: 'Your flame, 12 days. Band flame, 4 days.',
     });
@@ -272,7 +272,7 @@ describe('the home page', () => {
     stub = stubFetch((request) => Promise.resolve(answer(request)));
     renderHomePage();
     expect(
-      await within(screen.getByRole('banner')).findByRole('button', {
+      await within(await screen.findByRole('banner')).findByRole('button', {
         name: 'Your flame, 1 day. Band flame, 1 day.',
       }),
     ).toBeTruthy();
@@ -283,7 +283,9 @@ describe('the home page', () => {
     stub = stubFetch((request) => Promise.resolve(answer(request)));
     const queryClient = createIsolatedQueryClient();
     renderHomePage(queryClient);
-    await waitFor(() => expect(queryClient.getQueryState(streakKeys.all)?.status).toBe('error'));
+    await waitFor(() =>
+      expect(queryClient.getQueryState(bandListKey('streaks'))?.status).toBe('error'),
+    );
     expect(await screen.findByRole('region', { name: 'Next session' })).toBeTruthy();
     await screen.findByRole('link', { name: 'Open the setlist' });
     expect(screen.queryByRole('button', { name: /flame/ })).toBe(null);

@@ -298,6 +298,25 @@ describe('the gate that answers a repeated write once', () => {
     expect(await listStoredWrites()).toMatchObject([{ status: null }]);
   });
 
+  it('says in the wide event how long the change waited and how often it was sent', async () => {
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    const { app, cookieHeader } = session;
+    await send(app, {
+      key: randomUUID(),
+      cookieHeader,
+      extraHeaders: { 'x-pragma-waited-ms': '86400000', 'x-pragma-tries': '3' },
+    });
+
+    const events = write.mock.calls.map(([line]): unknown => JSON.parse(String(line)));
+    expect(events).toContainEqual(
+      expect.objectContaining({
+        'http.route': TASKS_PATH,
+        'kept_write.waited_ms': 86_400_000,
+        'kept_write.tries': 3,
+      }),
+    );
+  });
+
   it('refuses a key that is not a UUID', async () => {
     const { app, cookieHeader } = session;
     const refused = await send(app, { key: 'not-a-uuid', cookieHeader });
