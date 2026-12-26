@@ -8,7 +8,7 @@ import { Spinner } from '../atoms/Spinner';
 const LAYOUT_CLASS_NAME = {
   stacked: 'flex-col items-start',
   row: 'flex-wrap items-center',
-  'row-when-short': 'flex-col items-start short:flex-row short:flex-wrap short:items-center',
+  rowWhenShort: 'flex-col items-start short:flex-row short:flex-wrap short:items-center',
 } as const;
 
 export interface QueryStateProps {
@@ -19,7 +19,7 @@ export interface QueryStateProps {
 
 // @FollowsBlueprint molecule-presentational
 export function QueryState({
-  layout = 'row-when-short',
+  layout = 'rowWhenShort',
   isPending,
   onRetry,
 }: QueryStateProps): JSX.Element {
