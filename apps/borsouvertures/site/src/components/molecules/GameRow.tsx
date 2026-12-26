@@ -1,9 +1,10 @@
 import { memo, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GameReviewBadge } from '@/components/atoms/GameReviewBadge';
+import { GameWaitingBadge } from '@/components/atoms/GameWaitingBadge';
 import { MiniBoard } from '@/components/atoms/MiniBoard';
 import { formatRecentGameDate } from '@/games/game-date.utils';
-import type { GameReviewKind } from '@/games/game-list.core';
+import { type GameReviewKind, selectSettledReviewKind } from '@/games/game-list.core';
 import { describeGameOpening } from '@/games/game-opening.core';
 import type { PlayedGame } from '@/games/played-game.types';
 import type { OpeningIndex } from '@/openings-lookup/opening-lookup.core';
@@ -18,7 +19,8 @@ interface GameRowProps {
   game: PlayedGame;
   openingIndex: OpeningIndex;
   reviewKind: GameReviewKind;
-  reviewCount: number;
+  blunderCount: number;
+  missCount: number;
   currentYear: number;
   boardStyle: BoardThemeId;
   onOpen: (gameId: string) => void;
@@ -29,13 +31,15 @@ export const GameRow = memo(function GameRow({
   game,
   openingIndex,
   reviewKind,
-  reviewCount,
+  blunderCount,
+  missCount,
   currentYear,
   boardStyle,
   onOpen,
 }: GameRowProps) {
   const { t, i18n } = useTranslation();
   const opening = useMemo(() => describeGameOpening(game, openingIndex), [game, openingIndex]);
+  const settledKind = selectSettledReviewKind(reviewKind);
   return (
     <button
       type="button"
@@ -64,10 +68,11 @@ export const GameRow = memo(function GameRow({
               rating: game.readerRating,
             })}
           </span>
-          <GameReviewBadge
-            kind={reviewKind}
-            label={t(REVIEW_KEY_BY_KIND[reviewKind], { count: reviewCount })}
-          />
+          {settledKind === null ? (
+            <GameWaitingBadge blunderCount={blunderCount} missCount={missCount} />
+          ) : (
+            <GameReviewBadge kind={settledKind} label={t(REVIEW_KEY_BY_KIND[settledKind])} />
+          )}
         </span>
       </span>
     </button>

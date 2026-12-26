@@ -50,3 +50,7 @@
 2026-12-26	npx-runs-pnpm-exec	refuse	1
 2026-12-26	session-start	context	1
 2026-12-26	screens-shown	block	1
+2026-12-26	knowledge-triggers	context	2
+2026-12-26	no-discarding-reset	refuse	1
+2026-12-26	screens-shown	block	1
+2026-12-26	session-start	context	1

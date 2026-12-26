@@ -176,13 +176,12 @@ export function selectGamePageState(
   gameId: string,
   blunders: readonly BlunderView[] | null,
   progress: GameAnalysisProgress,
-  isAsked: boolean,
+  isAnalysisAwaited: boolean,
 ): GamePageState {
-  if (blunders !== null) {
-    return blunders.every(({ isHurried }) => isHurried) ? 'nothing-to-replay' : 'to-replay';
-  }
   const isRunning = progress.status === 'running';
   if (isRunning && progress.gameId === gameId) return 'running';
-  if (isRunning && isAsked) return 'next-in-line';
-  return progress.status === 'failed' && isAsked ? 'failed' : 'not-analysed';
+  if (isRunning && isAnalysisAwaited) return 'next-in-line';
+  if (progress.status === 'failed' && isAnalysisAwaited) return 'failed';
+  if (blunders === null) return 'not-analysed';
+  return blunders.every(({ isHurried }) => isHurried) ? 'nothing-to-replay' : 'to-replay';
 }

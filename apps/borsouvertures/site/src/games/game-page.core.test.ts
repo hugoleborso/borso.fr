@@ -195,7 +195,17 @@ describe('selectGamePageState', () => {
     const blunders = hurries.flatMap((isHurried): BlunderView[] =>
       toReplay === undefined ? [] : [{ ...toReplay, isHurried }],
     );
-    expect(selectGamePageState('this-game', blunders, running, false)).toBe(state);
+    const idle: GameAnalysisProgress = { ...running, status: 'idle', gameId: null };
+    expect(selectGamePageState('this-game', blunders, idle, false)).toBe(state);
+  });
+
+  it('says what the new analysis of a game analysed before is doing', () => {
+    const another = { ...running, gameId: 'another' };
+    expect(selectGamePageState('this-game', [], running, false)).toBe('running');
+    expect(selectGamePageState('this-game', [], another, true)).toBe('next-in-line');
+    expect(selectGamePageState('this-game', [], another, false)).toBe('nothing-to-replay');
+    const failed: GameAnalysisProgress = { ...running, status: 'failed' };
+    expect(selectGamePageState('this-game', [], failed, true)).toBe('failed');
   });
 
   it('tells a running analysis from the other states', () => {

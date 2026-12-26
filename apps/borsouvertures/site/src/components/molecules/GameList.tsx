@@ -71,7 +71,8 @@ export function GameList({
               game={game}
               openingIndex={openingIndex}
               reviewKind={review.kind}
-              reviewCount={review.count}
+              blunderCount={review.blunderCount}
+              missCount={review.missCount}
               currentYear={currentYear}
               boardStyle={boardStyle}
               onOpen={onOpen}

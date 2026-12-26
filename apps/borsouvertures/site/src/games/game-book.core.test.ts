@@ -8,7 +8,13 @@ import {
 } from '@/openings-lookup/openings.test-utils';
 import { formatReplayKey, START_POSITION } from '@/openings-lookup/position-replay.core';
 import type { Side } from '@/state/persistedState.utils';
-import { addDecksToBook, buildGameBook, findBookExit, type GameBook } from './game-book.core';
+import {
+  addDecksToBook,
+  buildGameBook,
+  countBookPlies,
+  findBookExit,
+  type GameBook,
+} from './game-book.core';
 
 const VIENNA = 'e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Qf3 Nc6';
 const GRAND_PRIX = 'e4 c5 Nc3 Nc6 f4 g6 Nf3 Bg7 Bb5';
@@ -108,5 +114,19 @@ describe('findBookExit', () => {
     expect(findBookExit(listMoves('e4 e5'), 'white', buildBook('e4 e5 Nf3'))).toBeNull();
     expect(findBookExit(listMoves('e4 e5'), 'white', buildBook('e4 e5'))).toBeNull();
     expect(findBookExit(listMoves('e4 e5'), 'white', new Map())).toBeNull();
+  });
+});
+
+describe('countBookPlies', () => {
+  it('counts the moves played before the game leaves the book', () => {
+    const book = buildBook('e4 e5 Nf3', 'e4 c5');
+    expect(countBookPlies(listMoves('e4 e5 Nc3 Nc6'), book)).toBe(2);
+    expect(countBookPlies(listMoves('e4 e5 Nf3 Nc6'), book)).toBe(3);
+    expect(countBookPlies(listMoves('e4 e5'), book)).toBe(2);
+    expect(countBookPlies(listMoves('d4 d5'), book)).toBe(0);
+  });
+
+  it('counts none without a book', () => {
+    expect(countBookPlies(listMoves('e4 e5'), new Map())).toBe(0);
   });
 });

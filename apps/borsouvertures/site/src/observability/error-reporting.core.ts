@@ -66,5 +66,5 @@ export type ProductEvent =
     }
   | { name: 'mission_completed'; missionId: string }
   | { name: 'games_imported'; site: GameSite; count: number }
-  | { name: 'game_analysed'; blunderCount: number }
+  | { name: 'game_analysed'; blunderCount: number; missCount: number }
   | { name: 'sync_completed'; pushed: number; pulled: number };

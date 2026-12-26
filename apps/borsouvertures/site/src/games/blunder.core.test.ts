@@ -11,12 +11,7 @@ import { FEN_BEFORE_NF6, SCHOLAR_MATE_UCI } from './games.test-utils';
 
 const GAME = { movesUci: SCHOLAR_MATE_UCI };
 
-function decide(best: number, played: number) {
-  return decideBlunder(GAME, 5, [
-    { moveUci: 'g7g6', winningPercent: best },
-    { moveUci: 'g8f6', winningPercent: played },
-  ]);
-}
+const BLUNDER = { grade: 'blunder', loss: 20 } as const;
 
 // @FollowsBlueprint test-pure-unit
 describe('decideBlunder', () => {
@@ -26,13 +21,19 @@ describe('decideBlunder', () => {
 
   it('records the position, the move played, the best one and those about as good', () => {
     expect(
-      decideBlunder(GAME, 5, [
-        { moveUci: 'g7g6', winningPercent: 47.64 },
-        { moveUci: 'd8e7', winningPercent: 42.64 },
-        { moveUci: 'd8f6', winningPercent: 42.63 },
-        { moveUci: 'g8f6', winningPercent: 0.06 },
-      ]),
+      decideBlunder(
+        GAME,
+        5,
+        [
+          { moveUci: 'g7g6', winningPercent: 47.64 },
+          { moveUci: 'd8e7', winningPercent: 42.64 },
+          { moveUci: 'd8f6', winningPercent: 42.63 },
+          { moveUci: 'g8f6', winningPercent: 0.06 },
+        ],
+        { grade: 'miss', loss: 20 },
+      ),
     ).toEqual({
+      kind: 'miss',
       ply: 5,
       fen: FEN_BEFORE_NF6,
       playedUci: 'g8f6',
@@ -43,20 +44,27 @@ describe('decideBlunder', () => {
     });
   });
 
-  it('starts at a drop of 15 points, from a position not already lost', () => {
-    expect(decide(60, 45)).not.toBeNull();
-    expect(decide(60, 45.1)).toBeNull();
-    expect(decide(20, 5)).not.toBeNull();
-    expect(decide(19.9, 0)).toBeNull();
+  it.each([
+    ['blunder', 'blunder'],
+    ['miss', 'miss'],
+    ['mistake', undefined],
+  ] as const)('makes of a move graded %s a replay of kind %s', (grade, kind) => {
+    const evaluations = [
+      { moveUci: 'g7g6', winningPercent: 60 },
+      { moveUci: 'g8f6', winningPercent: 40 },
+    ];
+    expect(decideBlunder(GAME, 5, evaluations, { grade, loss: 20 })?.kind).toBe(kind);
+  });
+
+  it('answers null without a grade', () => {
+    const evaluations = [{ moveUci: 'g8f6', winningPercent: 40 }];
+    expect(decideBlunder(GAME, 5, evaluations, undefined)).toBeNull();
   });
 
   it('answers null without an evaluation of the move played', () => {
-    expect(decideBlunder(GAME, 5, [{ moveUci: 'g7g6', winningPercent: 60 }])).toBeNull();
-    expect(decideBlunder(GAME, 5, [])).toBeNull();
-  });
-
-  it('answers null for the only legal move', () => {
-    expect(decideBlunder(GAME, 5, [{ moveUci: 'g8f6', winningPercent: 60 }])).toBeNull();
+    const evaluations = [{ moveUci: 'g7g6', winningPercent: 60 }];
+    expect(decideBlunder(GAME, 5, evaluations, BLUNDER)).toBeNull();
+    expect(decideBlunder(GAME, 5, [], BLUNDER)).toBeNull();
   });
 });
 

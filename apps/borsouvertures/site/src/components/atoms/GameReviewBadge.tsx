@@ -1,16 +1,15 @@
-import type { GameReviewKind } from '@/games/game-list.core';
+import type { SettledReviewKind } from '@/games/game-list.core';
 
 interface GameReviewBadgeProps {
-  kind: GameReviewKind;
+  kind: SettledReviewKind;
   label: string;
 }
 
 const BADGE_CLASS = 'shrink-0 text-sm leading-5 whitespace-nowrap';
 
-const CLASS_BY_KIND: Record<GameReviewKind, string> = {
+const CLASS_BY_KIND: Record<SettledReviewKind, string> = {
   'not-analysed': BADGE_CLASS + ' opacity-70',
   'nothing-to-replay': BADGE_CLASS + ' opacity-70',
-  'to-replay': BADGE_CLASS + ' px-2 rounded-badge bg-points text-on-points font-bold',
   replayed: BADGE_CLASS + ' font-bold',
 };
 

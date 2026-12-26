@@ -116,7 +116,7 @@ The operator plays on Chess.com every day and asked for the board to behave like
 
 ### Board mark
 
-`BoardView` draws the mark over the board after the answer and keeps it until *Next*, except in a line, where it leaves with the wrong move after one second. It is an overlay, so the layout does not move. It carries the `img` role and is named *Recalled* or *Missed*. It sits on the top right corner of the square the move lands on, and stays inside the board on the edge squares. A name card draws no move, so a miss sits in the board's top right corner and a right answer in the centre.
+`BoardView` draws the mark over the board after the answer and keeps it until *Next*, except in a line, where it leaves with the wrong move after one second. It is an overlay, so the layout does not move. It carries the `img` role and is named *Recalled* or *Missed*. It sits on the top right corner of the square the move lands on, and stays inside the board on the edge squares. A name card draws no move, so a miss sits in the board's top right corner and a right answer in the centre. On a graded game the same badge names the grade of the move shown, with one sign per grade (`grade-look.core.ts`) and no ring.
 
 ### Prompt line
 

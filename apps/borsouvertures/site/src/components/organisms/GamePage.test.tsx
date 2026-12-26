@@ -8,7 +8,7 @@ import { keepGameAnalyses, readGameAnalysesRequest } from '@/games/game-analyses
 import { analyseGame, stopGameAnalysis } from '@/games/game-analysis.setup';
 import { replaceAnalysisProgress } from '@/games/game-analysis.store';
 import { readGameBookRequest, readOpeningIndexRequest } from '@/games/game-openings.setup';
-import { buildAnalysis, buildPlayedGame } from '@/games/games.test-utils';
+import { buildAnalysis, buildBlunder, buildPlayedGame } from '@/games/games.test-utils';
 import { keepPlayedGames, readPlayedGamesRequest } from '@/games/played-games.store';
 import openingsDocument from '@/openings/openings.json';
 import { buildLine } from '@/openings-lookup/openings.test-utils';
@@ -26,6 +26,7 @@ vi.mock('@/games/game-analysis.setup', () => ({
 }));
 
 const GAME_ID = 'chesscom-live-1001';
+const GRADED_ID = 'chesscom-live-1005';
 const GRUNFELD_ID = 'chesscom-live-1002';
 const VIENNA_ID = 'chesscom-live-1003';
 const CARO_KANN_ID = 'chesscom-live-1004';
@@ -74,6 +75,7 @@ beforeAll(async () => {
   setBoardStyle('nord');
   await keepPlayedGames('invented-reader', [
     buildPlayedGame(),
+    buildPlayedGame({ id: GRADED_ID }),
     buildPlayedGame({ id: GRUNFELD_ID, movesUci: GRUNFELD_EXCHANGE_UCI }),
     buildPlayedGame({ id: VIENNA_ID, movesUci: buildLine(['Vienna', VIENNA]).movesUci }),
     buildPlayedGame({ id: CARO_KANN_ID, movesUci: buildLine(['Caro', CARO_KANN]).movesUci }),
@@ -106,7 +108,7 @@ it('asks for the analysis of the game, shows it running, stops it and retries it
   act(() => {
     replaceAnalysisProgress(progress);
   });
-  screen.getByText('Looking for your blunders...');
+  screen.getByText('Grading the moves...');
   expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('25');
   await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
   expect(stopGameAnalysis).toHaveBeenCalledOnce();
@@ -126,8 +128,11 @@ it('walks through the moves, jumps to a blunder and opens its replay', async () 
 
   screen.getByText('1 blunder in this game');
   expect(listArrowMoves()).toEqual([]);
-  expect(screen.getByRole('button', { name: 'Previous blunder' })).toHaveProperty('disabled', true);
-  await userEvent.click(screen.getByRole('button', { name: 'Next blunder' }));
+  expect(screen.getByRole('button', { name: 'Previous blunder or miss' })).toHaveProperty(
+    'disabled',
+    true,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Next blunder or miss' }));
   screen.getByText('5/7');
   screen.getByText('3. Qh5');
   screen.getByText('You played 3... Nf6');
@@ -138,7 +143,10 @@ it('walks through the moves, jumps to a blunder and opens its replay', async () 
     );
   });
   screen.getByText('You played 3... Nf6. Better: g6');
-  expect(screen.getByRole('button', { name: 'Next blunder' })).toHaveProperty('disabled', true);
+  expect(screen.getByRole('button', { name: 'Next blunder or miss' })).toHaveProperty(
+    'disabled',
+    true,
+  );
   expect(listArrowMoves()).toEqual(['g7-g6']);
   expect(document.querySelector('marker polygon')?.getAttribute('fill')).toBe(
     getBoardAppearance('nord').theme.arrow,
@@ -146,11 +154,56 @@ it('walks through the moves, jumps to a blunder and opens its replay', async () 
 
   await userEvent.click(screen.getByRole('button', { name: 'Next move' }));
   expect(listArrowMoves()).toEqual([]);
-  await userEvent.click(screen.getByRole('button', { name: 'Previous blunder' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Previous blunder or miss' }));
   screen.getByText('5/7');
 
-  await userEvent.click(screen.getByRole('button', { name: 'Replay my blunders' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Replay my moves' }));
   screen.getByText(`{"kind":"training-session","skill":"blunders","gameId":"${GAME_ID}"}`);
+});
+
+const GRADED = buildAnalysis({
+  id: GRADED_ID,
+  blunders: [buildBlunder({ kind: 'miss' })],
+  grades: (['best', 'best', 'great', 'good', 'mistake', 'miss', 'great'] as const).map((grade) => ({
+    grade,
+    loss: 0,
+  })),
+});
+
+it('offers the grades of a game analysed before them, beside its replay', async () => {
+  await keepGameAnalyses([buildAnalysis()]);
+  await showGame(GAME_ID);
+  await userEvent.click(screen.getByRole('button', { name: 'Next move' }));
+  screen.getByText('1/7');
+  expect(screen.queryByRole('img', { name: /Book|Best/ })).toBeNull();
+  screen.getByRole('button', { name: 'Replay my moves' });
+  vi.mocked(analyseGame).mockClear();
+  await userEvent.click(screen.getByRole('button', { name: 'Grade the moves' }));
+  expect(analyseGame).toHaveBeenCalledExactlyOnceWith(GAME_ID);
+});
+
+it('names the grade of the move on the board, and counts his own moves by grade', async () => {
+  await keepGameAnalyses([GRADED]);
+  await showGame(GRADED_ID);
+  expect(screen.queryByRole('button', { name: 'Grade the moves' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^(Great|Brilliant|Blunder):/ })).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Next move' }));
+  screen.getByText('Book · 1/7');
+  await userEvent.click(screen.getByRole('button', { name: 'Miss: 1' }));
+  screen.getByText('Miss · 6/7');
+  screen.getByRole('img', { name: 'Miss' });
+});
+
+it('stops at a miss with the jump buttons, and opens its replay', async () => {
+  await keepGameAnalyses([GRADED]);
+  await showGame(GRADED_ID);
+  await userEvent.click(screen.getByRole('button', { name: 'Next blunder or miss' }));
+  screen.getByText('Book · 5/7');
+  screen.getByText('You played 3... Nf6');
+  await userEvent.click(screen.getByRole('button', { name: 'Replay my moves' }));
+  expect(
+    screen.queryByText(`{"kind":"training-session","skill":"blunders","gameId":"${GRADED_ID}"}`),
+  ).not.toBeNull();
 });
 
 it('writes the whole name of an opening the app does not train', async () => {

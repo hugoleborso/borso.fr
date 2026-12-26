@@ -2,10 +2,17 @@ import { describe, expect, it, vi } from 'vitest';
 import type { StockfishPositionSearch } from '@/opponent/stockfish-evaluation.core';
 import { createGameAnalyser, type GameAnalyserOptions } from './game-analyser.utils';
 import type { GameAnalysisProgress } from './game-analysis.types';
-import { buildPlayedGame, FEN_BEFORE_NF6, SCHOLAR_MATE_UCI } from './games.test-utils';
+import {
+  buildAnalysis,
+  buildBlunder,
+  buildPlayedGame,
+  FEN_BEFORE_NF6,
+  SCHOLAR_MATE_UCI,
+} from './games.test-utils';
 import type { GameAnalysis, PlayedGame } from './played-game.types';
 
 const NOW = new Date('2026-12-22T10:00:00.000Z');
+const EXCELLENT = { grade: 'excellent', loss: 0 } as const;
 const MATED_POSITION_COUNT = SCHOLAR_MATE_UCI.length + 1;
 
 interface SeenByTheAnalyser {
@@ -39,7 +46,9 @@ function answerSearch(search: StockfishPositionSearch): string[] {
       'bestmove g7g6',
     ];
   }
-  const isAfterTheBlunder = readFen(search).startsWith('r1bqkb1r/pppp1ppp/2n2n2');
+  const fen = readFen(search);
+  if (fen.startsWith('r1bqkb1r/pppp1Qpp')) return ['info depth 0 score mate 0', 'bestmove (none)'];
+  const isAfterTheBlunder = fen.startsWith('r1bqkb1r/pppp1ppp/2n2n2');
   return [`info depth 10 score ${isAfterTheBlunder ? 'mate 1' : 'cp 0'} pv a2a3`, 'bestmove a2a3'];
 }
 
@@ -65,6 +74,8 @@ function buildAnalyser(
     },
     listGames: () => games,
     listAnalyses: () => seen.analyses,
+    listAnsweredCardIds: () => new Set(),
+    countBookPlies: () => 0,
     keepAnalysis: async (analysis) => {
       seen.analyses.push(analysis);
       return await Promise.resolve('stored');
@@ -102,6 +113,7 @@ describe('the analysis of a game', () => {
         analysedAt: '2026-12-22T10:00:00.000Z',
         blunders: [
           {
+            kind: 'blunder',
             ply: 5,
             fen: FEN_BEFORE_NF6,
             playedUci: 'g8f6',
@@ -110,6 +122,11 @@ describe('the analysis of a game', () => {
             winningPercentBefore: 50,
             winningPercentAfter: 0,
           },
+        ],
+        grades: [
+          ...Array.from({ length: 5 }, () => EXCELLENT),
+          { grade: 'blunder', loss: 50 },
+          EXCELLENT,
         ],
       },
     ]);
@@ -131,6 +148,85 @@ describe('the analysis of a game', () => {
     });
     await analyser.analyseGame('chesscom-live-1001');
     expect(seen.analyses.map(({ blunders }) => blunders)).toEqual([[]]);
+  });
+
+  it('reads the other moves of a best move, so that the only good one is great', async () => {
+    const { analyser, seen } = buildAnalyser([buildPlayedGame({ movesUci: ['e2e4'] })], {
+      searchPosition: async (search) => {
+        seen.searches.push(search);
+        const isAboutOtherMoves = String(search.commands.at(-1)).includes('searchmoves');
+        const score = isAboutOtherMoves ? 'cp -900 pv d2d4' : 'cp 0 pv e2e4';
+        return await Promise.resolve([
+          `info depth 9 score ${score}`,
+          `info depth 10 score ${score}`,
+          'bestmove e2e4',
+        ]);
+      },
+    });
+    await analyser.analyseGame('chesscom-live-1001');
+    expect(seen.analyses[0]?.grades).toEqual([{ grade: 'great', loss: 0 }]);
+    const others = seen.searches
+      .map(({ commands }) => String(commands.at(-1)))
+      .filter((command) => command.includes('searchmoves'));
+    expect(others).toHaveLength(1);
+    expect(others[0]).toContain(' d2d4');
+    expect(others[0]).not.toContain(' e2e4');
+  });
+
+  it('searches a move once when it was compared with every other', async () => {
+    const { analyser, seen } = buildAnalyser(
+      [buildPlayedGame({ readerSide: 'white', movesUci: ['e2e4'] })],
+      {
+        searchPosition: async (search) => {
+          seen.searches.push(search);
+          const isAfterTheMove = readFen(search).includes(' b ');
+          const score = isAfterTheMove ? 'cp 900 pv e7e5' : 'cp 0 pv e2e4';
+          return await Promise.resolve([`info depth 10 multipv 1 score ${score}`, 'bestmove e2e4']);
+        },
+      },
+    );
+    await analyser.analyseGame('chesscom-live-1001');
+    expect(seen.searches.map(({ commandsAfterSearch }) => commandsAfterSearch?.length)).toEqual([
+      undefined,
+      undefined,
+      1,
+    ]);
+  });
+
+  it('searches no other move where only one is legal', async () => {
+    const { analyser, seen } = buildAnalyser(
+      [buildPlayedGame({ movesUci: ['e2e4', 'e7e5', 'd1h5', 'g8f6', 'h5f7', 'e8f7'] })],
+      {
+        searchPosition: async (search) => {
+          seen.searches.push(search);
+          return await Promise.resolve(['info depth 10 score cp 0 pv e8f7', 'bestmove e8f7']);
+        },
+      },
+    );
+    await analyser.analyseGame('chesscom-live-1001');
+    expect(seen.analyses[0]?.grades?.at(-1)).toEqual({ grade: 'best', loss: 0 });
+    expect(seen.searches).toHaveLength(7);
+  });
+
+  it('spends no slower search on the moves of the book', async () => {
+    const { analyser, seen } = buildAnalyser([buildPlayedGame()], { countBookPlies: () => 6 });
+    await analyser.analyseGame('chesscom-live-1001');
+    expect(seen.searches).toHaveLength(MATED_POSITION_COUNT);
+    expect(seen.analyses[0]?.blunders).toEqual([]);
+  });
+
+  it('grades a game analysed before, and keeps the blunders he answered', async () => {
+    const before = buildAnalysis({
+      blunders: [buildBlunder({ ply: 1 }), buildBlunder({ ply: 3 })],
+    });
+    const { analyser, seen } = buildAnalyser([buildPlayedGame()], {
+      listAnalyses: () => [buildAnalysis({ id: 'another' }), before],
+      listAnsweredCardIds: () => new Set(['blunder:chesscom-live-1001-3'] as const),
+    });
+    await analyser.analyseNextGames();
+    expect(seen.analyses[0]?.blunders.map(({ ply }) => ply)).toEqual([3, 5]);
+    expect(seen.analyses[0]?.grades).toHaveLength(SCHOLAR_MATE_UCI.length);
+    expect(seen.analyses[0]?.analysedAt).toBe(before.analysedAt);
   });
 
   it('publishes each position, then each game', async () => {
@@ -179,7 +275,7 @@ describe('the analysis of a game', () => {
       },
     ]);
     expect(seen.analyses).toEqual([
-      { id: 'only', analysedAt: '2026-12-22T10:00:00.000Z', blunders: [] },
+      { id: 'only', analysedAt: '2026-12-22T10:00:00.000Z', blunders: [], grades: [EXCELLENT] },
     ]);
   });
 });

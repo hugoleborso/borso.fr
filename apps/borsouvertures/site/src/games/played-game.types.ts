@@ -25,7 +25,27 @@ export interface PlayedGame {
   clockSecondsByPly: number[] | null;
 }
 
+export type ReplayKind = 'blunder' | 'miss';
+
+export type EngineGrade =
+  | ReplayKind
+  | 'mistake'
+  | 'inaccuracy'
+  | 'brilliant'
+  | 'great'
+  | 'best'
+  | 'excellent'
+  | 'good';
+
+export type MoveGrade = EngineGrade | 'book';
+
+export interface GradedMove {
+  grade: EngineGrade;
+  loss: number;
+}
+
 export interface GameBlunder {
+  kind: ReplayKind;
   ply: number;
   fen: string;
   playedUci: string;
@@ -39,4 +59,5 @@ export interface GameAnalysis {
   id: string;
   analysedAt: string;
   blunders: GameBlunder[];
+  grades?: GradedMove[] | undefined;
 }

@@ -15,6 +15,7 @@ export const SCREENING_TIME_LIMIT_MILLISECONDS = 300;
 export const COMPARISON_DEPTH = 10;
 export const COMPARISON_TIME_LIMIT_MILLISECONDS = 1000;
 
+const SCREENING_SEARCH = `go depth ${SCREENING_DEPTH} movetime ${SCREENING_TIME_LIMIT_MILLISECONDS}`;
 const EVERY_MOVE_LINE_COUNT = 256;
 const FULL_PERCENT = 100;
 const COMPARED_MOVE_PATTERN = /\bmultipv \d+ .*\bpv ([a-h][1-8][a-h][1-8][bnqr]?)\b/;
@@ -28,19 +29,24 @@ export const COMMANDS_AFTER_A_COMPARISON: readonly string[] = ['setoption name M
 
 // @FollowsBlueprint core-projection
 export function listScreeningCommands(fen: string): string[] {
+  return [...FULL_STRENGTH_COMMANDS, `position fen ${fen}`, SCREENING_SEARCH];
+}
+
+export function listChosenMovesCommands(fen: string, movesUci: readonly string[]): string[] {
   return [
     ...FULL_STRENGTH_COMMANDS,
     `position fen ${fen}`,
-    `go depth ${SCREENING_DEPTH} movetime ${SCREENING_TIME_LIMIT_MILLISECONDS}`,
+    `${SCREENING_SEARCH} searchmoves ${movesUci.join(' ')}`,
   ];
 }
 
-export function listComparisonCommands(fen: string): string[] {
+export function listComparisonCommands(fen: string, movesUci: readonly string[] = []): string[] {
+  const chosenMoves = movesUci.length === 0 ? '' : ` searchmoves ${movesUci.join(' ')}`;
   return [
     ...FULL_STRENGTH_COMMANDS,
     `setoption name MultiPV value ${EVERY_MOVE_LINE_COUNT}`,
     `position fen ${fen}`,
-    `go depth ${COMPARISON_DEPTH} movetime ${COMPARISON_TIME_LIMIT_MILLISECONDS}`,
+    `go depth ${COMPARISON_DEPTH} movetime ${COMPARISON_TIME_LIMIT_MILLISECONDS}${chosenMoves}`,
   ];
 }
 

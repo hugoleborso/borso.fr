@@ -31,7 +31,7 @@ const EXPLANATION_KEY_BY_COST = {
 
 const UNKNOWN_CLOCK_SECONDS = Infinity;
 
-const PROMPT: TextRef = { kind: 'key', key: 'games.blunder.prompt' };
+const BLUNDER_PROMPT: TextRef = { kind: 'key', key: 'games.blunder.prompt' };
 
 export function decideBlunderCost(before: number, after: number): BlunderCost {
   if (before >= WINNING_FROM_PERCENT) {
@@ -60,6 +60,25 @@ function readMove(fen: string, uci: string): LocalizedText {
   return formatLocalizedMove(new Chess(fen).move(uci).san);
 }
 
+function readOpponentError(game: PlayedGame, { ply }: GameBlunder): LocalizedText {
+  const movesBefore = game.movesUci.slice(0, ply);
+  return readMove(replayMoves(movesBefore.slice(0, -1)), String(movesBefore.at(-1)));
+}
+
+function buildMissExplanation(game: PlayedGame, miss: GameBlunder): TextRef {
+  return {
+    kind: 'key',
+    key: 'games.miss.explanation',
+    values: {
+      error: readOpponentError(game, miss),
+      played: readMove(miss.fen, miss.playedUci),
+      better: readMove(miss.fen, miss.bestUci),
+      before: Math.round(miss.winningPercentBefore),
+      after: Math.round(miss.winningPercentAfter),
+    },
+  };
+}
+
 function buildExplanation(blunder: GameBlunder): TextRef {
   const { fen, playedUci, bestUci, winningPercentBefore, winningPercentAfter } = blunder;
   const played = readMove(fen, playedUci);
@@ -79,6 +98,7 @@ function buildExplanation(blunder: GameBlunder): TextRef {
 }
 
 function buildBlunderCard(game: PlayedGame, blunder: GameBlunder): TrainingCard {
+  const isMiss = blunder.kind === 'miss';
   const movesBefore = game.movesUci.slice(0, blunder.ply);
   return {
     cardId: buildBlunderCardId(game.id, blunder.ply),
@@ -93,14 +113,20 @@ function buildBlunderCard(game: PlayedGame, blunder: GameBlunder): TrainingCard 
     steps: [
       {
         kind: 'moves',
-        prompt: PROMPT,
+        prompt: isMiss
+          ? {
+              kind: 'key',
+              key: 'games.miss.prompt',
+              values: { error: readOpponentError(game, blunder) },
+            }
+          : BLUNDER_PROMPT,
         solutionUci: [blunder.bestUci],
         acceptedFirstMovesUci: blunder.acceptedUci,
         feedback: null,
       },
     ],
     get explanation() {
-      return buildExplanation(blunder);
+      return isMiss ? buildMissExplanation(game, blunder) : buildExplanation(blunder);
     },
     sourceUrl: game.url,
   };

@@ -469,7 +469,7 @@
       "words": "Words",
       "vision": "Vision",
       "reflex": "Reflex",
-      "blunders": "Blunders"
+      "blunders": "My games"
     },
     "rating": {
       "known": "{{rating}}",
@@ -573,10 +573,10 @@
       "words": "chess words",
       "vision": "board vision",
       "reflex": "the look before a move",
-      "blunders": "your blunders"
+      "blunders": "your games"
     },
     "mission": {
-      "blunders": "Replay your blunders",
+      "blunders": "Replay your games",
       "tactics": "Solve problems",
       "endgames": "Win endgames",
       "openings": "Name the opening",
@@ -604,8 +604,8 @@
         "third_other": "I can smell smoke. {{count}} more points and your flame burns again."
       },
       "blunders-waiting": {
-        "first_one": "A blunder of yours is waiting. Let us go and shake its hand.",
-        "first_other": "{{count}} of your blunders are waiting. Let us go and shake their hands.",
+        "first_one": "A move of yours is waiting. Let us go and shake its hand.",
+        "first_other": "{{count}} of your moves are waiting. Let us go and shake their hands.",
         "second_one": "You played that move once. Not twice. One position to replay.",
         "second_other": "You played those moves once. Not twice. {{count}} positions to replay.",
         "third_one": "Nothing teaches like your own mistakes. I kept one warm for you.",
@@ -753,6 +753,22 @@
         "worse-to-loss": "You played {{played}}, {{better}} kept you in it. Little hope left: {{before}}% to {{after}}%."
       }
     },
+    "miss": {
+      "prompt": "{{error}} is an error. Take your chance",
+      "explanation": "{{error}} gave you a chance. You played {{played}}, {{better}} took it: {{before}}% became {{after}}%."
+    },
+    "grade": {
+      "book": "Book",
+      "brilliant": "Brilliant",
+      "great": "Great",
+      "best": "Best",
+      "excellent": "Excellent",
+      "good": "Good",
+      "inaccuracy": "Inaccuracy",
+      "mistake": "Mistake",
+      "miss": "Miss",
+      "blunder": "Blunder"
+    },
     "title": "Your games",
     "welcome": "Show me your games: replay your costliest moves. They stay on this device.",
     "opening-results": "My results by opening",
@@ -797,7 +813,9 @@
         "first_one": "Analyse my latest game",
         "first_other": "Analyse my {{count}} latest games",
         "more_one": "Analyse {{count}} more game",
-        "more_other": "Analyse {{count}} more games"
+        "more_other": "Analyse {{count}} more games",
+        "again_one": "Grade the moves of {{count}} game",
+        "again_other": "Grade the moves of {{count}} games"
       },
       "progress": "Game {{position}} of {{total}}",
       "progress-label": "Progress of the analysis",
@@ -832,8 +850,10 @@
       "review": {
         "not-analysed": "Not analysed",
         "nothing-to-replay": "Nothing to replay",
-        "to-replay_one": "{{count}} to replay",
-        "to-replay_other": "{{count}} to replay",
+        "blunders-to-replay_one": "{{count}} blunder to replay",
+        "blunders-to-replay_other": "{{count}} blunders to replay",
+        "misses-to-replay_one": "{{count}} miss to replay",
+        "misses-to-replay_other": "{{count}} misses to replay",
         "replayed": "All replayed"
       }
     },
@@ -851,16 +871,19 @@
       "position": "{{position}}/{{total}}",
       "analyse": "Analyse this game",
       "retry": "Try the analysis again",
-      "replay": "Replay my blunders",
+      "replay": "Replay my moves",
+      "grade-moves": "Grade the moves",
+      "grade-count": "{{grade}}: {{count}}",
+      "graded-position": "{{grade}} · {{position}}/{{total}}",
       "state": {
-        "not-analysed": "I have not looked for the blunders of this game yet.",
+        "not-analysed": "I have not graded the moves of this game yet.",
         "next-in-line": "This game comes right after the current one.",
-        "running": "Looking for your blunders...",
+        "running": "Grading the moves...",
         "failed": "The analysis could not finish. Check your connection, then try again.",
-        "nothing-to-replay": "No blunder to replay in this game."
+        "nothing-to-replay": "Nothing to replay in this game."
       },
-      "previous-blunder": "Previous blunder",
-      "next-blunder": "Next blunder",
+      "previous-blunder": "Previous blunder or miss",
+      "next-blunder": "Next blunder or miss",
       "blunder-count_one": "{{count}} blunder in this game",
       "blunder-count_other": "{{count}} blunders in this game",
       "blunder": "You played {{played}}. Better: {{better}}",

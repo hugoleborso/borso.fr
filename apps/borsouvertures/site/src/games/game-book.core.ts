@@ -112,3 +112,12 @@ export function findBookExit(
   }
   return null;
 }
+
+export function countBookPlies(movesUci: readonly string[], book: GameBook): number {
+  let position = START_POSITION;
+  const firstOut = movesUci.findIndex((uci) => {
+    position = applyReplayMove(position, uci);
+    return !book.has(formatReplayKey(position));
+  });
+  return firstOut === -1 ? movesUci.length : firstOut;
+}

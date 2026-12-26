@@ -469,7 +469,7 @@
       "words": "Lexique",
       "vision": "Vision",
       "reflex": "Réflexe",
-      "blunders": "Gaffes"
+      "blunders": "Mes parties"
     },
     "rating": {
       "known": "{{rating}}",
@@ -573,10 +573,10 @@
       "words": "les mots des échecs",
       "vision": "la vision de l'échiquier",
       "reflex": "le coup d'œil avant de jouer",
-      "blunders": "tes gaffes"
+      "blunders": "tes parties"
     },
     "mission": {
-      "blunders": "Rejoue tes gaffes",
+      "blunders": "Rejoue tes parties",
       "tactics": "Résous des problèmes",
       "endgames": "Gagne des finales",
       "openings": "Nomme l'ouverture",
@@ -604,8 +604,8 @@
         "third_other": "Ça sent le roussi. Encore {{count}} points et ta flamme repart."
       },
       "blunders-waiting": {
-        "first_one": "Une de tes gaffes t'attend. Viens, on va lui régler son compte.",
-        "first_other": "{{count}} de tes gaffes t'attendent. Viens, on va leur régler leur compte.",
+        "first_one": "Un coup de tes parties t'attend. Viens, on va lui régler son compte.",
+        "first_other": "{{count}} coups de tes parties t'attendent. Viens, on va leur régler leur compte.",
         "second_one": "Ce coup, tu l'as joué une fois. Pas deux. Une position à rejouer.",
         "second_other": "Ces coups, tu les as joués une fois. Pas deux. {{count}} positions à rejouer.",
         "third_one": "Rien n'apprend mieux que tes propres erreurs. Je t'en ai gardé une au chaud.",
@@ -753,6 +753,22 @@
         "worse-to-loss": "Tu as joué {{playedInFrench}}, {{betterInFrench}} te laissait en jeu. Peu d'espoir : {{before}} % à {{after}} %."
       }
     },
+    "miss": {
+      "prompt": "{{error}} est une erreur. Saisis ta chance",
+      "explanation": "{{error}} te donnait une chance. Tu as joué {{played}}, {{better}} la saisissait : {{before}} % devient {{after}} %."
+    },
+    "grade": {
+      "book": "Livre",
+      "brilliant": "Brillant",
+      "great": "Très bon",
+      "best": "Meilleur coup",
+      "excellent": "Excellent",
+      "good": "Bon",
+      "inaccuracy": "Imprécision",
+      "mistake": "Erreur",
+      "miss": "Occasion manquée",
+      "blunder": "Gaffe"
+    },
     "title": "Tes parties",
     "welcome": "Montre-moi tes parties : rejoue tes coups les plus chers. Tout reste ici.",
     "opening-results": "Mes résultats par ouverture",
@@ -797,7 +813,9 @@
         "first_one": "Analyser ma dernière partie",
         "first_other": "Analyser mes {{count}} dernières parties",
         "more_one": "Analyser {{count}} partie de plus",
-        "more_other": "Analyser {{count}} parties de plus"
+        "more_other": "Analyser {{count}} parties de plus",
+        "again_one": "Noter les coups de {{count}} partie",
+        "again_other": "Noter les coups de {{count}} parties"
       },
       "progress": "Partie {{position}} sur {{total}}",
       "progress-label": "Avancement de l'analyse",
@@ -832,8 +850,10 @@
       "review": {
         "not-analysed": "Pas analysée",
         "nothing-to-replay": "Rien à rejouer",
-        "to-replay_one": "{{count}} à rejouer",
-        "to-replay_other": "{{count}} à rejouer",
+        "blunders-to-replay_one": "{{count}} gaffe à rejouer",
+        "blunders-to-replay_other": "{{count}} gaffes à rejouer",
+        "misses-to-replay_one": "{{count}} occasion manquée à rejouer",
+        "misses-to-replay_other": "{{count}} occasions manquées à rejouer",
         "replayed": "Tout rejoué"
       }
     },
@@ -851,16 +871,19 @@
       "position": "{{position}}/{{total}}",
       "analyse": "Analyser cette partie",
       "retry": "Réessayer l'analyse",
-      "replay": "Rejouer mes gaffes",
+      "replay": "Rejouer mes coups",
+      "grade-moves": "Noter les coups",
+      "grade-count": "{{grade}} : {{count}}",
+      "graded-position": "{{grade}} · {{position}}/{{total}}",
       "state": {
-        "not-analysed": "Je n'ai pas encore cherché les gaffes de cette partie.",
+        "not-analysed": "Je n'ai pas encore noté les coups de cette partie.",
         "next-in-line": "Cette partie passe juste après celle en cours.",
-        "running": "Je cherche tes gaffes...",
+        "running": "Je note les coups...",
         "failed": "L'analyse n'a pas pu aller au bout. Vérifie ta connexion, puis réessaie.",
-        "nothing-to-replay": "Aucune gaffe à rejouer dans cette partie."
+        "nothing-to-replay": "Rien à rejouer dans cette partie."
       },
-      "previous-blunder": "Gaffe précédente",
-      "next-blunder": "Gaffe suivante",
+      "previous-blunder": "Gaffe ou occasion manquée précédente",
+      "next-blunder": "Gaffe ou occasion manquée suivante",
       "blunder-count_one": "{{count}} gaffe dans cette partie",
       "blunder-count_other": "{{count}} gaffes dans cette partie",
       "blunder": "Tu as joué {{played}}. Mieux : {{better}}",

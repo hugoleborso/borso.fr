@@ -53,11 +53,11 @@ Lives in: `site/src/training/vision/blindfold-cards.core.ts`
 
 ## Blunder
 
-A move of the reader that costs him 15 points of winning chances or more, from a position not already lost.
+A move of the reader that costs him 15 points of winning chances or more, from a position not already lost, and that is not a miss.
 
 Lives in: `site/src/games/blunder.core.ts`, with its cards in `site/src/games/blunder-cards.core.ts`
 
-Not to be confused with: a missed card, which is an answer in training. A blunder was played in a game.
+Not to be confused with: a miss, which lets a chance go, or a missed card, which is an answer in training. A blunder was played in a game.
 
 ## Board stage
 
@@ -243,11 +243,21 @@ Not to be confused with: a recalled card, whose first answer of the session is a
 
 ## Game analysis
 
-The blunders Stockfish found in one played game, kept on the device.
+The blunders and the misses Stockfish found in one played game, and the grade of each move, kept on the device.
+A game analysed before the grades holds none until it is analysed again.
 
 Lives in: `site/src/games/game-analyser.utils.ts`, stored by `site/src/games/game-analysis-store.adapter.ts`
 
 Not to be confused with: an evaluation, which rates one position on the bar and is never stored, or a card analysis, which is a screen.
+
+## Grade
+
+The one word that says how good a move of an analysed game is: book, brilliant, great, best, excellent, good, inaccuracy, mistake, miss or blunder.
+*Book* is read from the book when the page opens, never stored.
+
+Lives in: `site/src/games/move-grade.core.ts`, shown through `site/src/games/game-grades.core.ts`
+
+Not to be confused with: the outcome of a card, which is recalled or missed.
 
 ## Hidden moves
 
@@ -309,6 +319,15 @@ An opening a beginner meets first. It has a recognition sentence, a rating by
 rank, and wrong names picked among the main openings that look most like it.
 
 Lives in: `site/src/training/openings/opening-recognition.utils.ts`
+
+## Miss
+
+A move of the reader that lets go most of what an error of the opponent just gave him, and leaves him about where he stood before that error.
+Its card is worded for the chance, and keeps the `blunder:` kind.
+
+Lives in: `site/src/games/move-grade.core.ts`
+
+Not to be confused with: a blunder, which leaves him worse than before, or a missed card.
 
 ## Mission
 

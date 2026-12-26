@@ -2,6 +2,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { beforeAll, expect, it, vi } from 'vitest';
 import { recordProductEvent } from '@/observability/error-reporting.adapter';
 import { setPlayerName } from '@/state/appState';
+import { stubDecksFetch } from '@/routes/trainer-page.test-utils';
 import { analyseGame } from './game-analysis.setup';
 import { readGameAnalyses } from './game-analyses.store';
 import { buildPlayedGame } from './games.test-utils';
@@ -20,10 +21,11 @@ vi.mock('@/opponent/stockfish-client.setup', () => ({
 
 beforeAll(() => {
   vi.stubGlobal('indexedDB', new IDBFactory());
+  stubDecksFetch([]);
 });
 
 // @FollowsBlueprint test-pure-unit
-it('keeps the analysis of a game, then counts its blunders for the product', async () => {
+it('keeps the analysis of a game, then counts its blunders and its misses for the product', async () => {
   setPlayerName('chesscom', 'invented-reader');
   await keepPlayedGames('invented-reader', [buildPlayedGame()]);
   await analyseGame('chesscom-live-1001');
@@ -31,5 +33,6 @@ it('keeps the analysis of a game, then counts its blunders for the product', asy
   expect(recordProductEvent).toHaveBeenCalledExactlyOnceWith({
     name: 'game_analysed',
     blunderCount: 0,
+    missCount: 0,
   });
 });

@@ -29,6 +29,7 @@ export function buildPlayedGame(change: Partial<PlayedGame> = {}): PlayedGame {
 
 export function buildBlunder(change: Partial<GameBlunder> = {}): GameBlunder {
   return {
+    kind: 'blunder',
     ply: 5,
     fen: FEN_BEFORE_NF6,
     playedUci: 'g8f6',

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   COMMANDS_AFTER_A_COMPARISON,
+  listChosenMovesCommands,
   listComparisonCommands,
   listScreeningCommands,
   readMoveEvaluations,
@@ -21,6 +22,15 @@ describe('the commands of an analysis', () => {
     ]);
   });
 
+  it('search only the moves asked for', () => {
+    expect(listChosenMovesCommands(WHITE_TO_MOVE, ['e2e4', 'd2d4'])).toEqual([
+      'setoption name UCI_LimitStrength value false',
+      'setoption name Skill Level value 20',
+      `position fen ${WHITE_TO_MOVE}`,
+      'go depth 10 movetime 300 searchmoves e2e4 d2d4',
+    ]);
+  });
+
   it('compare every move of a position, then go back to one line', () => {
     expect(listComparisonCommands(WHITE_TO_MOVE)).toEqual([
       'setoption name UCI_LimitStrength value false',
@@ -29,6 +39,9 @@ describe('the commands of an analysis', () => {
       `position fen ${WHITE_TO_MOVE}`,
       'go depth 10 movetime 1000',
     ]);
+    expect(listComparisonCommands(WHITE_TO_MOVE, ['e2e4', 'd2d4']).at(-1)).toBe(
+      'go depth 10 movetime 1000 searchmoves e2e4 d2d4',
+    );
     expect(COMMANDS_AFTER_A_COMPARISON).toEqual(['setoption name MultiPV value 1']);
   });
 });

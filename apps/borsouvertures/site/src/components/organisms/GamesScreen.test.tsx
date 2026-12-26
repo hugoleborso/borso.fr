@@ -187,7 +187,7 @@ describe('a reader with 5,000 games', () => {
     expect(rows).toHaveLength(32);
     expect(rows[0]?.textContent).toContain('opponent-0 (1290)');
     expect(rows[0]?.textContent).toContain('Lost · Blitz · 1310');
-    expect(rows[0]?.textContent).toContain('1 to replay');
+    expect(rows[0]?.textContent).toContain('1 blunder to replay');
     expect(rows[1]?.textContent).toContain('Not analysed');
     expect(rows[0]?.getAttribute('aria-setsize')).toBe('5000');
     expect(refreshRecentGames).toHaveBeenCalledOnce();

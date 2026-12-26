@@ -19,7 +19,7 @@ const TURN_FIELD = 1;
 const EN_PASSANT_FIELD = 3;
 const NO_EN_PASSANT = '-';
 
-const PIECE_VALUES: Record<PieceSymbol, number> = {
+export const PIECE_VALUES: Record<PieceSymbol, number> = {
   p: 1,
   n: 3,
   b: 3,
@@ -38,6 +38,10 @@ const VALUE_BY_SAN_LETTER = new Map([
 ]);
 
 const OPPONENT_COLOR: Record<Color, Color> = { w: 'b', b: 'w' };
+
+export function readTakerValue(san: string): number {
+  return VALUE_BY_SAN_LETTER.get(san.charAt(0)) ?? PAWN_VALUE;
+}
 
 function splitWords(text: string): string[] {
   return text.split(WORD_SEPARATOR).filter((word) => word.length > 0);
@@ -64,9 +68,8 @@ function isInDanger(
 ): boolean {
   const isDefended = game.isAttacked(square, game.turn());
   return opponentMovesSan.some((san) => {
-    const takerValue = VALUE_BY_SAN_LETTER.get(san.charAt(0)) ?? PAWN_VALUE;
     const isTaking = san.includes(`${CAPTURE_SAN_MARK}${square}`);
-    return isTaking && (!isDefended || takerValue < PIECE_VALUES[piece]);
+    return isTaking && (!isDefended || readTakerValue(san) < PIECE_VALUES[piece]);
   });
 }
 
