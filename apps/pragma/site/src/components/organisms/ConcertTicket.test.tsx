@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 
@@ -32,6 +32,12 @@ describe('the concert ticket', () => {
     expect(screen.getByRole('img', { name: /La Cave/ }).getAttribute('src')).toBe(
       `${API_ON_ANOTHER_HOST}${POSTER_URL}`,
     );
+    const poster = screen.getByRole('img', { name: /La Cave/ });
+    expect(poster.classList.contains('p-4')).toBe(false);
+    fireEvent.load(poster);
+    expect(poster.classList.contains('p-4')).toBe(false);
+    fireEvent.error(poster);
+    expect(poster.classList.contains('p-4')).toBe(true);
     expect(screen.getByRole('article').className).toContain(
       'phone-landscape:ticket-stacked:grid-cols-[auto_15rem]',
     );
