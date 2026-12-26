@@ -40,7 +40,7 @@ Changes a reader sees at 375 by 667 or 1280 by 720:
 - Skull King and Banana Rush: no text under 11 px.
 - Skull King: in the results of a round, the ability cards stand beside the bonuses, so a player's result is whole beside an error message.
 - Talos: labels of the tabs and of the map at 11 px. A long offline settings page fits. The subjects of the week are tighter offline or after a failed load, so two show whole.
-- Borsouvertures: each sentence of the coach holds in two lines, and an opening goes by its short name there.
+- Borsouvertures: each sentence of the coach is shorter and holds in two lines, in a wider bubble. On a phone 375 to 416 px wide the coach stands smaller, so the bubble never covers it. At 375 by 667 the sheet of an answer is a little tighter, and at 320 px wide the questions and answers are smaller so they hold.
 - Pragma: a name past 48 characters is cut in a list and keeps its full text as a title. The quick sign-in button of the login page says "Connexion rapide", because its longer label left the button at 375. On the home, the line-up, the order, the setlist tab of a session, and on a phone the gear and channel lists, the header stays and the list alone scrolls. At 1280 by 720 the stage of the gear screen is whole. A name past 48 characters is cut in a list on a computer too. An unknown address leads home. The buttons over the stage are light on dark, and the pressed ones dark on light.
 - borso-fr: the closed settings of Mondrian no longer take the keyboard focus.
 
