@@ -18,6 +18,28 @@ The operator then named six screens for every application, in another pull reque
 
 ## Measured before, and what gives the room
 
+Heights are the page's own, in pixels, in Chromium at 375 wide. A page over 540 scrolled.
+
+| Application | Before | What gives the room |
+| --- | --- | --- |
+| Archipel | the trade tray covered the button that ends the turn | A smaller board under 667 high, one row of opponents with 5 or 6 players, names cut sooner in a replay. A port sign moves when it covers a number |
+| Banana Rush | bidding 577 to 667, create 554 to 628, ranking 570 to 638 | Tighter cards. Texts of 8 and 10 px become 11 px at every size |
+| Skull King | sheets of 560 in 485, one player cut in the results | Ability cards beside the bonuses, card pictures of 53 px in place of 61 |
+| Borsouvertures | Coach 572 to 614, training 569 to 621, import 543 to 617, credits 555 to 657 | Spacing and the coach's size. The two lists of the library go from no visible row to two |
+| borso-fr | the year of the 12 travaux 594, Mondrian 660, the page for the girls 592 | Spacing and the painting's size |
+| Last Loop Lépin | the keypad, sign-up and organiser forms | Gaps that shrink only when the column is full, a tighter header and ticker |
+| Mois des darons | the countdown 791 with eight members | The goals scroll alone, the poster gives up to 23 px |
+| Pragma | 586 to 595 with the install banner or the listening strip | Spacing and the size of titles |
+| Talos | the offline settings, and one whole row in the lists of the day | Spacing, and a map that draws fewer neighbours |
+
+Changes a reader sees at 375 by 667 or 1280 by 720:
+
+- Last Loop Lépin: the steps of "M'alerter", and a new password for a runner, open in a sheet. The runner discs of the elevation chart are 24 px. Four screens cut at 667 are whole. The home page no longer says that no edition is announced before the server has answered.
+- Mois des darons: the goals scroll in their own list before January, and at 1280 by 720 the poster is about 328 px high in place of 432.
+- Skull King and Banana Rush: whole rows at the bottom of a list, and no text under 11 px.
+- Talos: labels of the tabs and of the map at 11 px. A long offline settings page fits.
+- borso-fr: the closed settings of Mondrian no longer take the keyboard focus.
+
 ## Out of scope
 
 - A phone with its keyboard open.
