@@ -1051,7 +1051,7 @@ describe('songs controller (back-e2e)', () => {
     it.each([
       { album: 'Discovery' },
       { deezerAlbumId: '302127' },
-      { isrcs: [ISRC], spotifyTrackId: NAMED_SPOTIFY_TRACK_ID },
+      { isrcs: [ISRC] },
       { spotifyTrackId: NAMED_SPOTIFY_TRACK_ID },
       { deezerTrackId: HELD_DEEZER_TRACK_ID, durationSeconds: null },
     ])(
