@@ -33,7 +33,7 @@ The skills each tier chains, and their order, are in CLAUDE.md's *Feature flow*.
 1. Write `docs/features/<app>/<slug>/spec/spec.md` by hand, before the code: who it is for, each behaviour with its evidence, what is out of scope. The review reads the code against it, and a spec written after the code describes the code.
 2. Read `docs/standards/README.md`, then the standards of the layers you touch.
 3. Implement by walking the spec's *Behaviours* in place of a plan, with one test per behaviour that fails when the behaviour is false. A brief that hands this step to an agent names the spec path and restates no behaviour (`scripts/hooks/checks/spec-brief-runs-a-skill.core.ts`).
-4. Run the affected tests with `pnpm --filter <app> exec vitest run --project core --changed <base>`, without `--project core` on a front-end-only app. Coverage and the whole suites are CI's. `/technical-validation` runs the mutation of what changed.
+4. Run the affected tests with `pnpm --filter <app> exec vitest run --project core --changed <base> --coverage`, without `--project core` on a front-end-only app. The whole suites are CI's. `/technical-validation` runs the mutation of what changed.
 5. Validate and open the pull request as this tier's chain says.
 
 **Tier 2, specified.** New user-visible behaviour, a change crossing back end and front end, or any open decision. The spec walk is the stage that needs the human, so never skip to the plan. Start an ADR with `scripts/adr.sh new <slug>` for each decision matching a trigger: a new third-party dependency, a new secret, a schema column driven by an external service, a cross-cutting structural choice.

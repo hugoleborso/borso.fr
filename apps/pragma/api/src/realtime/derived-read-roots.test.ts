@@ -1,11 +1,16 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type ApiRoot, DERIVED_READ_ROOTS } from '@domain/stale-scope.core';
 import { describe, expect, it } from 'vitest';
 
-const SOURCE_FOLDER = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SOURCE_FOLDER = resolve(HERE, '..');
 const SCANNED_FILE = /\.(service|repository)\.ts$/;
+const SLICE_MODULES = import.meta.glob(['../*/*.ts', '!../*/*.test.ts']);
+const SLICE_FILES = Object.keys(SLICE_MODULES).map((key) =>
+  relative(SOURCE_FOLDER, resolve(HERE, key)).split('/'),
+);
 const SLICE_IMPORT = /^import\s+(?!type\b)[^;]*?from '\.\.\/([\w-]+)\/[^']*';/gm;
 
 const SLICE_API_ROOTS: Readonly<Record<string, readonly [ApiRoot, ...ApiRoot[]]>> = {
@@ -86,15 +91,13 @@ interface SliceImport {
 }
 
 function listSlices(): readonly string[] {
-  return readdirSync(SOURCE_FOLDER, { withFileTypes: true })
-    .filter((entry) => entry.isDirectory())
-    .map((entry) => entry.name);
+  return [...new Set(SLICE_FILES.map(([slice]) => slice ?? ''))];
 }
 
 function listSliceImports(slice: string): readonly SliceImport[] {
   const folder = join(SOURCE_FOLDER, slice);
-  return readdirSync(folder)
-    .filter((file) => SCANNED_FILE.test(file))
+  return SLICE_FILES.filter(([own, file]) => own === slice && SCANNED_FILE.test(file ?? ''))
+    .map(([, file]) => file ?? '')
     .flatMap((file) =>
       [...readFileSync(join(folder, file), 'utf8').matchAll(SLICE_IMPORT)].map((match) => ({
         slice,

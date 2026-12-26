@@ -63,6 +63,16 @@ function verdictSchema(properties, required) {
   };
 }
 
+const LINES = { type: 'array', items: { type: 'string' } };
+const REVIEW_STATE = {
+  runs: { type: 'integer' },
+  verdict: { type: 'string' },
+  report: { type: 'string' },
+  fixed: { type: 'boolean' },
+  disclosures: LINES,
+  findings: LINES,
+};
+
 const START_SCHEMA = {
   type: 'object',
   properties: {
@@ -78,23 +88,12 @@ const START_SCHEMA = {
     counts: { type: 'object', additionalProperties: { type: 'integer' } },
     technical: {
       type: 'object',
-      properties: {
-        runs: { type: 'integer' },
-        verdict: { type: 'string' },
-        report: { type: 'string' },
-        fixed: { type: 'boolean' },
-      },
+      properties: REVIEW_STATE,
     },
     visual: {
       type: 'object',
-      properties: {
-        runs: { type: 'integer' },
-        verdict: { type: 'string' },
-        report: { type: 'string' },
-        fixed: { type: 'boolean' },
-      },
+      properties: REVIEW_STATE,
     },
-    disclosures: { type: 'array', items: { type: 'string' } },
     adrIds: { type: 'array', items: { type: 'string' } },
     blueprints: { type: 'string' },
     isUiInScope: { type: 'boolean' },
@@ -142,9 +141,10 @@ const REVIEW_SCHEMA = verdictSchema(
     sha: { type: 'string' },
     verdict: { type: 'string', enum: ['PASS', 'PASS_EXCEPT_UNVERIFIABLE', 'FAIL'] },
     report: { type: 'string' },
-    disclosures: { type: 'array', items: { type: 'string' } },
+    disclosures: LINES,
+    findings: LINES,
   },
-  ['sha', 'verdict', 'report', 'disclosures'],
+  ['sha', 'verdict', 'report', 'disclosures', 'findings'],
 );
 const SHIP_SCHEMA = verdictSchema({ url: { type: 'string' } }, ['url']);
 
@@ -190,7 +190,7 @@ const start = await agent(
     '',
     'Then return:',
     '- branch, headSha (`git rev-parse HEAD`) and checkout (`git rev-parse --show-toplevel`);',
-    `- the run. If ${featureDir}/runs/*/state.json exists with no outcome set, return its folder as runDir and its stage, slices, slicesDone, counts, technical, visual and disclosures. Otherwise runDir is ${featureDir}/runs/<stamp>-<slug>, the stamp printed by \`date -u +%Y-%m-%d-%H%M\`, stage is plan, slices is empty and slicesDone is 0;`,
+    `- the run. Run \`git fetch origin main\`. If ${featureDir}/runs/*/state.json exists and \`git diff --quiet origin/main -- <that file>\` exits 1, the run is not merged yet: return its folder as runDir and its stage, slices, slicesDone, counts, technical and visual. Otherwise runDir is ${featureDir}/runs/<stamp>-<slug>, the stamp printed by \`date -u +%Y-%m-%d-%H%M\`, stage is plan, slices is empty and slicesDone is 0;`,
     '- adrIds, the ADR ids of the Architectural choices section;',
     '- blueprints. Run `scripts/blueprint.sh list` for the layer names, then `scripts/blueprint.sh show <layer>...` with each layer the spec touches, and return what it prints, unedited;',
     '- isUiInScope, false only when the spec shows a user nothing on a screen;',
@@ -204,7 +204,6 @@ if (!start.ready) return { outcome: 'needs-human-input', question: start.reason,
 
 const runDir = start.runDir;
 const counts = { ...start.counts };
-const disclosures = [...(start.disclosures || [])];
 const reviews = { technical: start.technical || {}, visual: start.visual || {} };
 const firstStage = STAGES.indexOf(start.stage);
 const work = { head: start.headSha, slices: start.slices };
@@ -407,7 +406,7 @@ async function review(kind, run, previousReport) {
           ]
         : []),
     ];
-    found = `the report and its screenshots are in the validator's worktree, which \`git worktree list\` names. Copy ${setup.reportPath} to the same path in yours, and move ${setup.evidenceDir} to the same path under ${start.checkout}, where it is gitignored. Then, from ${start.checkout}, run step 6 of .claude/skills/visual-validation/SKILL.md for each file a FAIL row cites.`;
+    found = `the report and its screenshots are in the validator's worktree, which \`git worktree list\` names. Copy ${setup.reportPath} to the same path in yours, and move ${setup.evidenceDir} to the same path under ${start.checkout}, where it is gitignored. Publish nothing: the agent that opens the pull request does, from that checkout.`;
   }
   await agent(
     [
@@ -429,15 +428,23 @@ async function review(kind, run, previousReport) {
       inWorktree(),
       '',
       `Where it is: ${found}`,
-      `Return verdict (PASS, PASS_EXCEPT_UNVERIFIABLE or FAIL), report (its repository path) and disclosures: each UNVERIFIABLE row and each non-blocking finding, as one line with its row number, its text and the report path. When no report exists, return verdict FAIL, status failed and next.kind escalate with reason "validator-crash".`,
+      `Return verdict (PASS, PASS_EXCEPT_UNVERIFIABLE or FAIL), report (its repository path), disclosures (each UNVERIFIABLE row) and findings (each non-blocking finding, and each defect or question its Notes hold), each as one line with its row number, its text and the report path. When no report exists, return verdict FAIL, status failed and next.kind escalate with reason "validator-crash".`,
       `Map the verdict to status and next with the table "Verdict émis" of .claude/skills/technical-validation/SKILL.md.`,
       '',
       record(label, skill, {
-        [kind]: { runs: run, verdict: '<verdict>', report: '<report>', fixed: false },
+        [kind]: {
+          runs: run,
+          verdict: '<verdict>',
+          report: '<report>',
+          fixed: false,
+          disclosures: '<the disclosures you return>',
+          findings: '<the findings you return>',
+        },
         stage: `<${nextStage} when the verdict is not FAIL, else ${kind}>`,
-        disclosures: '<append the disclosures you return>',
       }),
-      ...(isLastRun ? [] : ['A FAIL here starts one fix round and one more run, the last.']),
+      ...(isLastRun
+        ? []
+        : ['A FAIL or a finding here starts one fix round and one more run, the last.']),
     ].join('\n'),
     {
       label: `${label}-record`,
@@ -446,9 +453,22 @@ async function review(kind, run, previousReport) {
       effort: 'low',
       isolation: 'worktree',
     },
-  )) || { ...NO_VERDICT, verdict: 'FAIL', report: '', disclosures: [] };
+  )) || { ...NO_VERDICT, verdict: 'FAIL', report: '', disclosures: [], findings: [] };
   if (closed.sha) work.head = closed.sha;
   return closed;
+}
+
+function hasOpenWork(reviewed) {
+  return reviewed.verdict === 'FAIL' || (reviewed.findings || []).length > 0;
+}
+
+async function fix(kind, reviewed, patch) {
+  const round = await implement(
+    `Fix round after the ${kind} validation. Take each FAIL row, each finding and each question of the report. Fix it, or dismiss it with a concrete reason in a commit message. The spec, the plan and the gates already answer most questions: return one only for a product call none of them decides. Before editing a file, read that file against the \`reviewer\` bullets of docs/standards/ and fix what else you find, because the next run reads only the commits after this one.`,
+    reviewed.report,
+    { [kind]: { ...reviewed, ...patch } },
+  );
+  return exitFor(round, 'needs-operator');
 }
 
 async function validate(kind) {
@@ -457,30 +477,28 @@ async function validate(kind) {
   let last = reviews[kind];
   let runs = last.runs || 0;
   while (runs < TWO_RUNS) {
-    if (runs === 1 && last.verdict !== 'FAIL') break;
+    if (runs === 1 && !hasOpenWork(last)) break;
     if (runs === 1 && !last.fixed) {
-      const fix = await implement(
-        `Fix round after a FAIL of the ${kind} validation. Take each finding of the report, blocking or not, and fix it, dismiss it with a concrete reason in a commit message, or return a question when it is a product call. Before editing a file, read that file against the \`reviewer\` bullets of docs/standards/ and fix what else you find, because the next run reads only the commits after this one.`,
-        last.report,
-        { [kind]: { ...last, fixed: true } },
-      );
-      const fixExit = exitFor(fix, 'needs-operator');
+      const fixExit = await fix(kind, last, { fixed: true });
       if (fixExit) return leave(fixExit, phaseTitle);
     }
     runs += 1;
     last = await review(kind, runs, runs === 1 ? '' : last.report);
     log(`${kind} validation, run ${runs}: ${last.verdict || last.status}, ${last.summary}`);
     if (!last.verdict) return exitFor(last, 'needs-operator');
-    disclosures.push(...last.disclosures);
     const next = last.next || {};
     if (last.verdict === 'FAIL' && (next.kind === 'escalate' || next.kind === 'replan')) break;
   }
   reviews[kind] = last;
-  if (last.verdict !== 'FAIL') return null;
-  return leave(
-    { outcome: 'needs-operator', report: last.report, summary: last.summary },
-    phaseTitle,
-  );
+  if (last.verdict === 'FAIL') {
+    return leave(
+      { outcome: 'needs-operator', report: last.report, summary: last.summary },
+      phaseTitle,
+    );
+  }
+  if (!hasOpenWork(last)) return null;
+  const closeExit = await fix(kind, last, { findings: [] });
+  return closeExit && leave(closeExit, phaseTitle);
 }
 
 if (firstStage <= STAGES.indexOf('technical')) {
@@ -498,9 +516,10 @@ const integrated = await integrate('Ship');
 if (integrated.status !== 'done') {
   return { outcome: 'needs-operator', report: '', summary: integrated.summary };
 }
-const isDraft = [reviews.technical.verdict, reviews.visual.verdict].includes(
-  'PASS_EXCEPT_UNVERIFIABLE',
-);
+const disclosures = [
+  ...(reviews.technical.disclosures || []),
+  ...(reviews.visual.disclosures || []),
+];
 const shipLabel = labelFor('open-pr');
 const shipped =
   (await agent(
@@ -509,27 +528,16 @@ const shipped =
       '',
       standing(reviews.visual.report || reviews.technical.report),
       '',
-      isDraft
-        ? 'Open it as a draft: a validator answered PASS_EXCEPT_UNVERIFIABLE.'
-        : 'Open it ready for review.',
+      'Open it ready for review. Write no tracked file before the create call, a friction line included: the call is refused over an uncommitted change, and you cannot commit in the shared checkout. First run step 6 of .claude/skills/visual-validation/SKILL.md for each visual report of this feature whose FAIL rows cite a screenshot. It changes no tracked file.',
       `Validation reports: technical ${reviews.technical.report || 'none'} (${reviews.technical.verdict || 'not run'}), visual ${reviews.visual.report || 'none'} (${start.isUiInScope ? reviews.visual.verdict || 'not run' : 'not-applicable, the spec shows the user nothing'}).`,
       'The body carries each of these, as /open-pr places them:',
       ...(disclosures.length === 0
         ? ['- nothing to disclose']
         : disclosures.map((line) => `- ${line}`)),
       'Return url, the URL of the pull request.',
-      '',
-      record(shipLabel, 'open-pr', { stage: 'ship', outcome: 'pr-opened', url: '<the URL>' }),
-      ...(start.isUiInScope
-        ? []
-        : [
-            'Also append to the journal {"event":"verdict","agent":"visual-validation","status":"not-applicable"}.',
-          ]),
-      'You cannot commit in the shared checkout. Leave the run record changed in the working tree: the main session commits it.',
+      `Scratch files go in <scratchpad>/${shipLabel}/. Once the pull request is open, log friction with \`scripts/kaizen.sh log --from ${shipLabel} --where "<command, URL or file:line>" "<what you saw>"\`.`,
     ].join('\n'),
     { label: shipLabel, schema: SHIP_SCHEMA },
   )) || NO_VERDICT;
 
-return (
-  exitFor(shipped, 'needs-operator') || { outcome: 'pr-opened', url: shipped.url, draft: isDraft }
-);
+return exitFor(shipped, 'needs-operator') || { outcome: 'pr-opened', url: shipped.url };

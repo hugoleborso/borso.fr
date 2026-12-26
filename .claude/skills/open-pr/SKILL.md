@@ -29,7 +29,7 @@ The budget, as `scripts/pr/check-pr-body.ts` holds it today:
    gh api repos/{owner}/{repo}/pulls/<pr_number> -X PATCH -F body=@body.md
    ```
 
-5. **Publish the pending screenshots, now that the number exists.** A passing visual run left its screenshots and recordings in `<validation_dir>/.pending-upload/<timestamp>/`, uncommitted. Run `scripts/pr/publish-screenshots.sh --pr <pr_number> <that folder>`. It prints the folder URL, on the orphan branch when the upload is refused, and says what is left to do. Under *Validation*, name the *Screenshots* comment and link that URL, never a file:
+5. **Publish the pending screenshots, now that the number exists.** Each visual run left its screenshots and recordings in a folder `<validation_dir>/.pending-upload/<timestamp>/`, uncommitted. Run `scripts/pr/publish-screenshots.sh --pr <pr_number> <folder>` for each one, and link the last. It prints the folder URL, on the orphan branch when the upload is refused, and says what is left to do. Under *Validation*, name the *Screenshots* comment and link that URL, never a file:
 
    ```markdown
    ### What was checked

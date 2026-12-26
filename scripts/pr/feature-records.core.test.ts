@@ -228,6 +228,12 @@ describe('checkFeatureRecords', () => {
     expect(failures[1]).toContain(`[feature-records]   - ${named}`);
   });
 
+  it('takes the inventory of a kaizen sweep for its spec', () => {
+    const inventory = 'docs/features/meta/lessons-from-pr-588/inventory.md';
+
+    expect(check({ rows: added([ROUTE, inventory, TECHNICAL]) })).toEqual([]);
+  });
+
   it.each([
     ['a spec under another feature layout', 'docs/features/pragma/sign-up/spec/notes/spec.md'],
     ['a spec one folder short', 'docs/features/pragma/spec/spec.md'],
@@ -237,6 +243,13 @@ describe('checkFeatureRecords', () => {
     ['a spec in a nameless feature', 'docs/features/pragma//spec/spec.md'],
     ['a spec of another app', 'docs/features/talos/sign-up/spec/spec.md'],
     ['a spec beside the features of the app', 'docs/features/pragma-old/sign-up/spec/spec.md'],
+    ['an inventory outside a sweep', 'docs/features/pragma/sign-up/inventory.md'],
+    [
+      'a sweep inventory nested deeper',
+      'docs/features/meta/lessons-from-pr-588/notes/inventory.md',
+    ],
+    ['a sweep inventory with a suffix', 'docs/features/meta/lessons-from-pr-588/inventory.md.bak'],
+    ['an inventory of a sweep with no number', 'docs/features/meta/lessons-from-pr-/inventory.md'],
   ])('does not take %s for the spec', (_shape, path) => {
     const failures = check({ rows: added([ROUTE, path, TECHNICAL]) });
 
