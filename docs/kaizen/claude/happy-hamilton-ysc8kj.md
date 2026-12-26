@@ -7,3 +7,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-26 00:32] `spec-playlist` the template sends a subagent to SKILL.md's section 'A piloted subagent cannot ask', and SKILL.md has no section of that name (where: .claude/skills/specification/template.md:15)
 - [2026-12-26 00:32] `spec-playlist` Node's fetch got 400 on the token request with a placeholder Basic header, and curl with the same header got 200 (where: node measure.mjs, fetch to https://accounts.spotify.com/api/token)
 - [2026-12-26 00:32] `spec-playlist` the brief gives the redirect URI on pragma.borso.fr, and the stack names that host legacy and redirects it to pragma-music.fr (where: apps/pragma/cdk/lib/constructs/production-domain.ts:10)
+- [2026-12-26 00:36] `hook:no-swallowed-push` piped git push or git commit without pipefail (where: Bash git push -u origin claude/happy-hamilton-ysc8kj 2>&1 | tail -4)

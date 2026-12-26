@@ -33,12 +33,12 @@ Setlist header menu, 375 px, after "Copier l'ordre":
    dimmed, not tappable
 ```
 
-Under the setlist title, once exported, one row. "Playlist Spotify" opens the playlist on Spotify, where a member follows or shares it. The count shows only when a song is left out, and a tap on it opens a list of the titles left out:
+In the setlist header, once exported, an icon button with no visible text (the Spotify glyph, accessible name "Playlist Spotify") sits beside the menu button. It opens the playlist on Spotify, where a member follows or shares it. Under the title, a count shows only when a song is left out, and a tap on it opens a list of the titles left out:
 
 ```
- ‹ Setlists   Concert du 12 janvier        ⋯
+ ‹ Setlists   Concert du 12 janvier     ♫  ⋯
  24 morceaux · 1 h 32
- ♫ Playlist Spotify ›   2 absents ›
+ 2 absents de Spotify ›
 ```
 
 Band tab, last row of the menu:
@@ -87,7 +87,7 @@ Error cases:
 | When an exported setlist changes | automatic sync · new playlist per export · update on a tap | One playlist per setlist, updated on a tap, nothing sent without one (operator, 2026-12-26) |
 | A song Spotify lacks | refuse the export · export without it | Export without it, count it under the title, a tap lists which (operator, 2026-12-26) |
 | Where the account is connected | Account page · Band tab | A "Spotify" line on the Band tab, and a dimmed menu entry that points to it (operator, 2026-12-26) |
-| Where a member finds the playlist's address to open or share it | a menu entry "Ouvrir la playlist" · a link under the title · shown once after each export | A "Playlist Spotify" link under the title of every exported setlist, on the row that counts the songs left out (operator, 2026-12-26) |
+| Where a member finds the playlist's address to open or share it | a menu entry "Ouvrir la playlist" · a link under the title · shown once after each export | An icon button in the header of every exported setlist, beside the menu button, with no visible text. The operator first chose a line under the title, then corrected it to an icon button (operator, 2026-12-26) |
 | The songs the ISRC does not find, and the songs with no ISRC (7 of the 87 in setlists, measured) | they stay out · a Spotify track address pasted in the song's existing links is used · a search by title and artist | The pasted address. A song with no resolved track and a `spotify` link of the form `open.spotify.com/track/<id>` exports that track. No new field, and no title search, which can pick a cover (operator, 2026-12-26) |
 | Where the refresh token lives | SSM parameter the Lambda rewrites · Secrets Manager · a table | A one-row table, `spotify_connection`, added to `SECRET_TABLES_BLOCKED_ON_PREVIEW`, so no preview and no reader role sees it. `vapid_key_pair` and `calendar_feed` hold secrets the same way. SSM would give the API a write right on parameters (2026-12-26, ADR below) |
 | Where Spotify sends the browser back | a site route that posts the code · an API route | `GET /api/spotify/callback`, public. The session cookie is `SameSite=Strict` (`account-handling.adapter.ts`), so it is absent on a return from Spotify. The `state` carries the member, signed with the `app_config` HMAC key as `realtime-ticket.utils.ts` signs a ticket (2026-12-26, ADR below) |
