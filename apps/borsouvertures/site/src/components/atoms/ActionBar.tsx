@@ -10,11 +10,12 @@ interface ActionBarLook {
 const ROOM_CLASS = 'shrink-0 h-[calc(var(--spacing-action-bar)-2rem)]';
 
 const BAR_CLASS =
-  'absolute inset-x-0 z-10 bottom-[calc(var(--spacing-tab-bar)+env(safe-area-inset-bottom))] flex empty:hidden gap-3 px-4 py-2 bg-page ' +
+  'absolute inset-x-0 z-10 bottom-tab-bar flex empty:hidden gap-3 px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] bg-page ' +
   '[&>*]:flex-1 roomy:[&>*]:flex-none ';
 
 const HELD_BAR_CLASS =
-  BAR_CLASS + 'roomy:max-lg:px-[max(1.5rem,calc(50%-18rem))] lg:px-[max(1.5rem,calc(50%-30.5rem))]';
+  BAR_CLASS +
+  'roomy:inset-x-auto roomy:px-0 roomy:w-[min(36rem,calc(100%-3rem))] lg:w-[min(61rem,calc(100%-3rem))]';
 
 const LOOK_BY_PLACE: Record<ActionBarPlace, ActionBarLook> = {
   inline: {

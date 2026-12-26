@@ -19,7 +19,7 @@ import { TopBar } from './TopBar';
 const SCREEN_CLASS =
   // eslint-disable-next-line borso/no-vertical-scroll-container -- scrolls the one list of a screen, such as the games, while the page itself never scrolls, so a turned iPhone places every bar at once
   'flex flex-col h-full overflow-x-hidden overflow-y-auto overscroll-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] has-[[data-board-stage]]:p-0 outline-none ' +
-  'not-has-[[data-coach-scene],[data-board-stage]]:[scrollbar-gutter:stable_both-edges] ' +
+  'has-[[data-board-stage]]:[&>nav]:hidden ' +
   '[@media(min-height:45rem)]:has-[[data-coach-scene]]:[container:screen/size] ' +
   'max-roomy:has-[[data-coach-scene]]:[container:screen/size] ' +
   'has-[[data-one-screen]]:[container:screen/size]';
@@ -51,7 +51,6 @@ function focusForTheKeyboard(shell: HTMLElement | null): void {
 
 function openTab(tab: AppTab): void {
   openScreen(selectTabScreen(tab));
-  focusForTheKeyboard(document.querySelector<HTMLElement>('[data-app-scroll]'));
 }
 
 const TABS_BY_ROOM: ComponentByFlag<Record<string, never>> = {
@@ -76,8 +75,8 @@ export function TrainerShell() {
             <AppScreens />
           </Suspense>
         </main>
-        <TabsSlot />
       </div>
+      <TabsSlot />
     </div>
   );
 }

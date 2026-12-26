@@ -76,11 +76,11 @@ describe('a phone turned sideways and back', () => {
     await openApplication();
   });
 
-  it('holds the tab bar, the action bar and the sheet to the root, not to what scrolls', async () => {
+  it('holds the tab bar to what scrolls, and the action bar and the sheet to the root', async () => {
     const tabBar = screen.getByRole('navigation');
     expect(getShell().className).toContain('overflow-y-auto');
-    expect(tabBar.className).toMatch(/^absolute /);
-    expect(listHoldersBelowTheRoot(tabBar)).toEqual([]);
+    expect(tabBar.parentElement).toBe(getShell());
+    expect(tabBar.className).toMatch(/^sticky /);
 
     await pressButton('Settings');
     expect(screen.getByRole('dialog').className).toMatch(/^absolute .*backdrop:absolute /);

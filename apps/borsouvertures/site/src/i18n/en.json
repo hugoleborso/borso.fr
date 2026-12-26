@@ -321,7 +321,7 @@
     "lichess": {
       "name": "Lichess chess-openings",
       "licence": "CC0 1.0",
-      "description": "The names and moves of the openings in Explore come from the Lichess chess-openings dataset.",
+      "description": "The names and moves of the openings.",
       "link": "lichess-org/chess-openings on GitHub"
     },
     "wikipedia": {
@@ -333,7 +333,7 @@
     "stockfish": {
       "name": "Stockfish {{version}}",
       "licence": "GPL-3.0",
-      "description": "The Stockfish chess engine checks every move of the decks. Its files are distributed with this application unmodified, as a separate program.",
+      "description": "It checks every move of the decks. Its files are distributed with the application unmodified, as a separate program.",
       "source-link": "Source code at tag {{tag}}",
       "licence-link": "Licence text",
       "digests": "SHA-256 of the distributed files",
@@ -968,7 +968,7 @@
       "puzzles": {
         "name": "Lichess puzzles",
         "licence": "CC0 1.0, public domain",
-        "description": "The problems and their ratings come from the open puzzle database of Lichess.",
+        "description": "The problems and their ratings.",
         "link": "database.lichess.org"
       },
       "tournament": {

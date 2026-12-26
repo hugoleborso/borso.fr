@@ -51,8 +51,6 @@ Measured on 2026-12-26 on the iPhone simulator, with production opened edge to e
 
 - In Safari, outside the installed app, the address bar should no longer fold while a list scrolls (inferred).
 - A tap on the clock no longer brings a list back to its top (inferred). On the simulator the view that scrolls answers `scrollsToTop` false, and the page behind it, which answers true, has nothing to scroll.
-- On a computer, opening a tab gives the focus to the page, so Page Down and the arrows scroll it as before. The next press of Tab then starts from the top of the page and not from the tab bar.
-- A swipe that starts on the tab bar no longer scrolls the list above it (measured in Chromium).
 
 ## How it is proved
 
