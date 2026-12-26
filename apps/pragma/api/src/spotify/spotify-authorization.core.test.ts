@@ -26,6 +26,16 @@ describe('buildAuthorizeAddress', () => {
       show_dialog: 'true',
     });
   });
+
+  it('keeps the path of the origin, which is where the fake Spotify is served', () => {
+    const address = buildAuthorizeAddress({
+      accountsOrigin: 'http://localhost:3008/api/__test/spotify',
+      clientId: 'client-1',
+      redirectUri: 'http://localhost:3008/api/spotify/callback',
+      state: 'claims.signature',
+    });
+    expect(new URL(address).pathname).toBe('/api/__test/spotify/authorize');
+  });
 });
 
 describe('buildBandAddress', () => {

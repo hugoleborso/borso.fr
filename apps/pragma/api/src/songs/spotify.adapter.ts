@@ -10,6 +10,7 @@ import {
   measureOutboundCall,
 } from '../helpers/observability/wide-event.adapter';
 import { readSecureParameter } from '../helpers/secrets/parameter-store.client';
+import { readSpotifyAccountsOrigin, readSpotifyApiOrigin } from '../spotify/spotify.environment';
 import {
   basicAuthorization,
   buildIsrcSearchUrl,
@@ -23,8 +24,8 @@ import {
   type SpotifyToken,
 } from './spotify.core';
 
-const SPOTIFY_TOKEN_URL = 'https://accounts.spotify.com/api/token';
-const SPOTIFY_SEARCH_URL = 'https://api.spotify.com/v1/search';
+const TOKEN_PATH = '/api/token';
+const SEARCH_PATH = '/v1/search';
 const CREDENTIALS_PARAMETER_VARIABLE = 'SPOTIFY_CREDENTIALS_PARAMETER';
 const CREDENTIALS_INLINE_VARIABLE = 'SPOTIFY_CREDENTIALS';
 const SEARCH_LIMIT = 1;
@@ -95,7 +96,7 @@ async function mintToken(
   const response = await measureOutboundCall(
     'spotify',
     async () =>
-      await fetcher(SPOTIFY_TOKEN_URL, {
+      await fetcher(`${readSpotifyAccountsOrigin()}${TOKEN_PATH}`, {
         method: 'POST',
         headers: {
           Authorization: basicAuthorization(credentials),
@@ -153,10 +154,13 @@ async function askSpotifyForTrack(
   const response = await measureOutboundCall(
     'spotify',
     async () =>
-      await fetcher(buildIsrcSearchUrl(SPOTIFY_SEARCH_URL, isrc, SEARCH_LIMIT), {
-        headers: { Authorization: `Bearer ${token.accessToken}`, Accept: 'application/json' },
-        signal: options.signal ?? null,
-      }),
+      await fetcher(
+        buildIsrcSearchUrl(`${readSpotifyApiOrigin()}${SEARCH_PATH}`, isrc, SEARCH_LIMIT),
+        {
+          headers: { Authorization: `Bearer ${token.accessToken}`, Accept: 'application/json' },
+          signal: options.signal ?? null,
+        },
+      ),
   );
   addWideEventFields({ 'spotify.status_code': response.status });
   const body: unknown = response.ok ? await response.json() : null;

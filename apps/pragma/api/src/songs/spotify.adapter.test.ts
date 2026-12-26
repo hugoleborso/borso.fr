@@ -66,6 +66,24 @@ afterEach(() => {
 });
 
 describe('lookUpSpotifyTrack', () => {
+  it('asks the origins the environment names, which is how the dev server reaches its fake', async () => {
+    vi.stubEnv('SPOTIFY_ACCOUNTS_ORIGIN', 'http://localhost:3008/fake');
+    vi.stubEnv('SPOTIFY_API_ORIGIN', 'http://localhost:3008/fake');
+    const fetcher = vi.fn<ExternalFetcher>((url) =>
+      Promise.resolve(
+        url.endsWith('/api/token')
+          ? jsonResponse({ access_token: 'token-1', expires_in: HOUR_IN_SECONDS })
+          : jsonResponse({ tracks: { items: [{ id: TRACK_ID }] } }),
+      ),
+    );
+    const state = { token: null, credentials: { clientId: 'client-1', clientSecret: 'secret-1' } };
+    await lookUpSpotifyTrack([ISRC], { fetcher, state });
+    expect(fetcher.mock.calls.map(([url]) => url)).toStrictEqual([
+      'http://localhost:3008/fake/api/token',
+      `http://localhost:3008/fake/v1/search?q=isrc%3A${ISRC}&type=track&limit=1`,
+    ]);
+  });
+
   it('asks nothing when the song carries no usable ISRC, though it could have', async () => {
     vi.stubEnv('SPOTIFY_CREDENTIALS', 'id-1:secret-1');
     const fetcher = vi.fn(tokenThenSearch([{ id: TRACK_ID }]));

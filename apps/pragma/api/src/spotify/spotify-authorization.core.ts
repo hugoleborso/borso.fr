@@ -17,7 +17,7 @@ export interface AuthorizeAddressParts {
  * @DependsOnExternal spotify
  */
 export function buildAuthorizeAddress(parts: AuthorizeAddressParts): string {
-  const address = new URL(AUTHORIZE_PATH, parts.accountsOrigin);
+  const address = new URL(`${parts.accountsOrigin}${AUTHORIZE_PATH}`);
   address.search = new URLSearchParams({
     response_type: 'code',
     client_id: parts.clientId,
