@@ -14,7 +14,7 @@ describe('the screens that may scroll', () => {
 
   it('lets the page scroll when a window is lower than its content', () => {
     const shell = draw(BOARD).firstElementChild;
-    expect(shell?.classList.contains('min-h-dvh')).toBe(true);
+    expect(shell?.classList.contains('min-h-svh')).toBe(true);
     expect(shell?.className).not.toMatch(/(?:^|\s)(?:h-|max-h-|overflow-)/u);
     expect(STYLESHEET).not.toMatch(/overflow: (?:hidden|clip)/u);
     expect(STYLESHEET).not.toMatch(/\bheight: 100/u);

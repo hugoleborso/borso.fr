@@ -14,7 +14,7 @@ export interface AppShellProps {
 export function AppShell({ children }: AppShellProps) {
   const { t, i18n } = useTranslation();
   return (
-    <div className="flex min-h-dvh flex-col bg-cream pb-[env(safe-area-inset-bottom)]">
+    <div className="flex min-h-svh flex-col bg-cream pb-[env(safe-area-inset-bottom)]">
       <header className="mx-auto flex w-full max-w-lg shrink-0 items-center justify-between gap-2 px-4 pt-3 short:pt-0.5">
         <a href="/" className="flex min-h-11 items-center gap-1.5 text-lg font-black">
           <TreasureIcon className="h-7 w-7" />
