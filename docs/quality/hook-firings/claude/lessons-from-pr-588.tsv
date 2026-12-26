@@ -18,3 +18,5 @@
 2026-12-26	knowledge-triggers	context	1
 2026-12-26	no-discarding-reset	refuse	1
 2026-12-26	worktree-dependencies	context	1
+2026-12-26	api-change-needs-validation	refuse	1
+2026-12-26	no-discarding-reset	refuse	1

@@ -14,7 +14,8 @@ type IsCodeChange = (path: string) => boolean;
 const API_FILE = /^apps\/[^/]+\/api\//u;
 const SITE_FILE = /^apps\/[^/]+\/site\//u;
 const MARKDOWN_FILE = /\.md$/u;
-const SPEC = /^docs\/features\/[^/]+\/[^/]+\/spec\/spec\.md$/u;
+const SPEC =
+  /^docs\/features\/(?:[^/]+\/[^/]+\/spec\/spec|meta\/lessons-from-pr-\d+\/inventory)\.md$/u;
 export const TECHNICAL_REPORT =
   /^docs\/features\/[^/]+\/[^/]+\/validation\/technical-validation-[^/]+\.md$/u;
 export const VISUAL_REPORT =
