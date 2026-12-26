@@ -65,7 +65,7 @@ export function ImprovementRow({ tracks, onImprove }: ImprovementRowProps) {
               />
             ))}
             {hasMetropolis ? (
-              <GameIcon concept="marker.metropolis" size={14} className="text-gold-deep shrink-0" />
+              <GameIcon concept="marker.metropolis" size={14} className="text-sun-deep shrink-0" />
             ) : null}
           </span>
         </button>

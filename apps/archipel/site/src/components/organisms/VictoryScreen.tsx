@@ -54,7 +54,7 @@ export function VictoryScreen({
     <PageShell>
       <div className="flex shrink-0 flex-col items-center gap-1 pt-2">
         <span className="relative flex h-32 w-32 items-center justify-center">
-          <GameIcon concept="ui.winner" size={128} className="text-gold absolute inset-0" />
+          <GameIcon concept="ui.winner" size={128} className="text-sun absolute inset-0" />
           {winner === undefined ? null : (
             <span className="relative">
               <SeatFace colour={winner.colour} isBot={winner.botLevel !== null} size={56} />

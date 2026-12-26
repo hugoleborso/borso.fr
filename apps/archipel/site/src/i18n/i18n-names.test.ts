@@ -109,7 +109,7 @@ describe('the names the catalogues show', () => {
     expect(englishLobby.rules.rushClock).toBe('Rush clock');
   });
 
-  it('address the player as tu in every French catalogue, the home tagline included', () => {
+  it('address the player as tu in every French catalogue', () => {
     const frenchTexts = Object.entries(catalogueByPath)
       .filter(([path]) => path.startsWith('./fr/'))
       .flatMap(([, catalogue]) => listTexts(catalogue));
@@ -117,9 +117,6 @@ describe('the names the catalogues show', () => {
       /\b(?:vous|votre|vos)\b|(?<!\p{L})(?!assez|chez)\p{L}+ez(?!\p{L})/iu.test(text),
     );
     expect(formal).toStrictEqual([]);
-    expect(frenchCommon.app.tagline).toBe(
-      'Colonise des îles entre amis, chacun sur son téléphone.',
-    );
   });
 
   it('carry no title of the published game or of its expansions, in any locale', () => {

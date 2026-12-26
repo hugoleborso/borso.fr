@@ -91,9 +91,9 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
       <>
         {quickSignIn}
         <p className="text-ink-soft text-label flex h-[22px] items-center gap-2">
-          <span aria-hidden="true" className="border-parchment-edge/30 flex-1 border-t" />
+          <span aria-hidden="true" className="border-hairline/30 flex-1 border-t" />
           {t('signIn.or')}
-          <span aria-hidden="true" className="border-parchment-edge/30 flex-1 border-t" />
+          <span aria-hidden="true" className="border-hairline/30 flex-1 border-t" />
         </p>
         <PasswordSignInForm
           {...describeWay('form')}

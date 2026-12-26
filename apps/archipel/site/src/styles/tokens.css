@@ -29,36 +29,23 @@
   --color-robot-rim: #b9c4c6;
   --shade-edge: rgb(6 58 68 / 0.28);
 
-  --color-parchment: var(--color-panel);
-  --color-parchment-light: var(--color-panel);
-  --color-field: var(--color-panel);
-  --color-track: var(--color-pale);
-  --shade-well: var(--color-pale);
   --color-scrim: rgb(10 30 40 / 0.38);
   --color-scrim-medium: rgb(10 30 40 / 0.45);
   --color-scrim-strong: rgb(10 30 40 / 0.5);
-  --shade-highlight: var(--color-sun-pale);
-  --color-parchment-edge: var(--color-hairline);
   --color-ink: #0d3340;
   --color-ink-soft: #48656e;
-  --color-muted: var(--color-ink-soft);
   --color-ink-on-panel: var(--color-ink);
   --color-ink-soft-on-panel: var(--color-ink-soft);
   --color-link-on-panel: var(--color-link);
   --color-no-on-panel: var(--color-no);
   --color-ink-on-sea: #ffffff;
   --color-on-dark: #ffffff;
-  --color-gold: var(--color-sun);
-  --color-gold-deep: #b57a00;
-  --color-gold-ink: var(--color-ink);
-  --color-gold-light: var(--color-sun-pale);
+  --color-sun-deep: #b57a00;
   --color-yes: #2f8f5b;
   --color-yes-ink: #1f6b42;
   --color-off: #d3e0e2;
-  --color-off-ink: var(--color-ink-soft);
   --color-link: #0b6571;
   --color-done: #e2f3e6;
-  --color-done-edge: #2e8f5a;
   --color-done-icon: #1f6b42;
   --color-no: var(--color-destructive);
 
@@ -70,29 +57,14 @@
   --color-foam: #dff5ec;
   --color-frame-wood-light: #a57444;
   --color-sand: #f7d69a;
-  --color-sand-deep: #c29152;
 
   --color-tile-wood: #4db36c;
-  --color-tile-wood-side: #506b27;
-  --color-tile-wood-edge: #7f9966;
   --color-tile-brick: #d8623b;
-  --color-tile-brick-side: #a64e36;
-  --color-tile-brick-edge: #d0866f;
   --color-tile-wheat: #f2b62c;
-  --color-tile-wheat-side: #c7902a;
-  --color-tile-wheat-edge: #f2c77d;
   --color-tile-wool: #8fcb45;
-  --color-tile-wool-side: #9da242;
-  --color-tile-wool-edge: #cdd58c;
   --color-tile-ore: #8790b8;
-  --color-tile-ore-side: #826c62;
-  --color-tile-ore-edge: #ad9e96;
   --color-tile-desert: #ecd29a;
-  --color-tile-desert-side: #c6a572;
-  --color-tile-desert-edge: #f3dab2;
   --color-tile-gold: #ffd34a;
-  --color-tile-gold-side: #d7b100;
-  --color-tile-gold-edge: #ffe872;
   --color-tile-hidden: #f4fbfb;
 
   --color-token-face: #f3eee0;
@@ -101,10 +73,10 @@
 
   --color-piece-outline: #2a1808;
   --color-piece-shadow: #1a0e04;
-  --color-brass-shine: #fff0b8;
-  --color-brass-pale: #f7d780;
-  --color-brass-edge: #5c3d08;
-  --color-brass-glow: #ffe9b0;
+  --color-sun-shine: #fff0b8;
+  --color-sun-soft: #f7d780;
+  --color-sun-rim: #5c3d08;
+  --color-sun-glow: #ffe9b0;
   --color-lamp: #ffe3a0;
   --color-lamp-halo: #ffd98a;
   --color-lamp-face: #fff3cf;
@@ -163,7 +135,6 @@
   --text-display--line-height: 1.15;
 
   --shadow-raised: 0 3px 0 var(--shade-edge);
-  --shadow-raised-sun: 0 3px 0 var(--color-sun-edge);
   --shadow-panel: 0 3px 0 var(--shade-edge);
   --shadow-tile: 0 3px 0 var(--shade-edge);
   --shadow-button: 0 3px 0 var(--shade-edge);
@@ -171,8 +142,6 @@
   --shadow-float: 0 12px 34px rgb(6 30 45 / 0.4);
   --shadow-sheet: 0 -6px 22px rgb(6 30 45 / 0.35);
 
-  --color-paper: var(--color-panel);
-  --color-paper-row: var(--color-pale);
   --color-card-wood: #2f8f5b;
   --color-card-brick: #de6d47;
   --color-card-wheat: #f3bd3a;
@@ -442,7 +411,7 @@
 @utility off-face {
   &:disabled {
     background: var(--color-off);
-    color: var(--color-off-ink);
+    color: var(--color-ink-soft-on-panel);
     box-shadow: none;
   }
 }
@@ -547,7 +516,6 @@
 @utility on-sea {
   --color-ink: var(--color-ink-on-sea);
   --color-ink-soft: var(--color-ink-on-sea);
-  --color-muted: var(--color-ink-on-sea);
   --color-link: var(--color-ink-on-sea);
   --color-no: var(--color-ink-on-sea);
   --well: var(--color-panel);
@@ -559,7 +527,6 @@
 @utility ink-on-panel {
   --color-ink: var(--color-ink-on-panel);
   --color-ink-soft: var(--color-ink-soft-on-panel);
-  --color-muted: var(--color-ink-soft-on-panel);
   --color-link: var(--color-link-on-panel);
   --color-no: var(--color-no-on-panel);
   color: var(--color-ink);
@@ -574,13 +541,13 @@
 @utility bg-well {
   @apply on-panel;
   --quiet-face: var(--quiet-face-on-well, var(--color-panel));
-  background-color: var(--well, var(--shade-well));
+  background-color: var(--well, var(--color-pale));
 }
 
 @utility bg-highlight {
   @apply on-panel;
   --quiet-face: var(--color-panel);
-  background-color: var(--well-highlighted, var(--shade-highlight));
+  background-color: var(--well-highlighted, var(--color-sun-pale));
 }
 
 @utility bg-lagoon {
@@ -592,7 +559,7 @@
   );
 }
 
-@utility bg-parchment {
+@utility bg-panel-face {
   @apply on-panel;
   --well: var(--color-pale);
   --well-highlighted: var(--color-sun-pale);

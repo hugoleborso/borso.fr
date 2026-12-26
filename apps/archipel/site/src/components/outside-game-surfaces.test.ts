@@ -44,8 +44,7 @@ const HEADER_OWNERS = new Set(['molecules/ScreenHeader.tsx', 'organisms/HomeScre
 
 const BANNED_CLASSES: readonly RegExp[] = [
   /\bshadow-button\b/,
-  /\bbg-paper-row\b/,
-  /\bborder-parchment-edge\/(?:40|60)\b/,
+  /\bborder-hairline\/(?:40|60)\b/,
   /\bRAISED_BUTTON_CLASS_BY_TONE\b/,
   /\bsize="(?:wide|tile|round)"/,
 ];

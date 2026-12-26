@@ -79,11 +79,11 @@ describe('RAISED_BUTTON_CLASS_BY_TONE', () => {
     const disabled = readUtility('off-face').split('&:disabled')[1] ?? '';
     expect(readUtility('raised-button')).toContain('@apply off-face;');
     expect(disabled).toContain('background: var(--color-off);');
-    expect(disabled).toContain('color: var(--color-off-ink);');
+    expect(disabled).toContain('color: var(--color-ink-soft-on-panel);');
     expect(disabled).not.toContain('opacity');
-    expect(measureContrast(readToken('off-ink'), readToken('off'))).toBeGreaterThanOrEqual(
-      AA_TEXT_CONTRAST,
-    );
+    expect(
+      measureContrast(readToken('ink-soft-on-panel'), readToken('off')),
+    ).toBeGreaterThanOrEqual(AA_TEXT_CONTRAST);
   });
 
   it.each(PLAYER_COLOURS)(
@@ -108,7 +108,7 @@ describe('RAISED_BUTTON_CLASS_BY_TONE', () => {
   it('turns a quiet button pale inside a white panel, and white again in a pale row of it', () => {
     expect(readUtility('face-quiet')).toContain('--face: var(--quiet-face, var(--color-panel));');
     expect(readUtility('on-panel')).toContain('--quiet-face: var(--color-pale);');
-    expect(readUtility('bg-parchment')).toContain('--quiet-face-on-well: var(--color-panel);');
+    expect(readUtility('bg-panel-face')).toContain('--quiet-face-on-well: var(--color-panel);');
     expect(readUtility('bg-well')).toContain(
       '--quiet-face: var(--quiet-face-on-well, var(--color-panel));',
     );
@@ -140,7 +140,7 @@ describe('RAISED_BUTTON_CLASS_BY_TONE', () => {
   });
 
   it('writes the options left unchosen at 4.5 to 1 or more on their track', () => {
-    expect(measureContrast(readToken('ink'), readToken('track'))).toBeGreaterThanOrEqual(
+    expect(measureContrast(readToken('ink'), readToken('pale'))).toBeGreaterThanOrEqual(
       AA_TEXT_CONTRAST,
     );
   });

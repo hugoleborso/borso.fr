@@ -50,14 +50,14 @@ export const MARK = {
     rim: 0.03,
     thickness: 0.09,
   },
-  brassTile: {
+  sunTile: {
     glow: 0.92,
     fillet: 0.945,
     rim: 0.095,
-    brass: 0.06,
+    band: 0.06,
     chosenFillet: 0.9,
     chosenRim: 0.2,
-    chosenBrass: 0.155,
+    chosenBand: 0.155,
     coin: 0.46,
     coinRim: 0.03,
   },
@@ -71,7 +71,7 @@ export const MARK = {
     rim: 0.93,
     rimStroke: 0.09,
   },
-  litSea: { radius: 0.88, rim: 0.17, brass: 0.12, faceOpacity: 0.3 },
+  litSea: { radius: 0.88, rim: 0.17, band: 0.12, faceOpacity: 0.3 },
   lampEdge: {
     share: 0.72,
     lift: 0.08,

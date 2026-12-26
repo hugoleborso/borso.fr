@@ -55,7 +55,7 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
       <div className="flex flex-1 flex-col gap-[5px]">
         <TableCard>
           <div className="flex items-center gap-2">
-            <GameIcon concept="ui.host" size={22} className="text-gold-deep" />
+            <GameIcon concept="ui.host" size={22} className="text-sun-deep" />
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap gap-x-1 text-base">
                 <span className="max-w-full wrap-anywhere">{selectHostNickname(cache)}</span>
@@ -78,7 +78,7 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
           </div>
           <div className="text-ink-soft flex items-center gap-3 text-sm">
             <span className="flex items-center gap-1">
-              <GameIcon concept="ui.point-target" size={16} className="text-gold-deep" />
+              <GameIcon concept="ui.point-target" size={16} className="text-sun-deep" />
               {settings.pointTarget}
             </span>
             <span className="flex items-center gap-1">

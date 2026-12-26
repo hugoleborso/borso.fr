@@ -1,19 +1,4 @@
 {
-  "app": {
-    "name": "Archipel",
-    "tagline": "Colonise des îles entre amis, chacun sur son téléphone."
-  },
-  "home": {
-    "preparing": "La table se prépare. Les premières parties arrivent bientôt."
-  },
-  "pieces": {
-    "settlement": "Colonie",
-    "city": "Ville",
-    "road": "Route",
-    "developmentCard": "Carte de développement",
-    "blocker": "Voleur",
-    "knight": "Chevalier"
-  },
   "nav": {
     "label": "Navigation",
     "home": "Accueil",

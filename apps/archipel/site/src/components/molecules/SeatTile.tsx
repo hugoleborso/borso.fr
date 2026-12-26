@@ -148,7 +148,7 @@ export function SeatTile({
       aria-current={panel.isActive ? 'true' : undefined}
       data-seat={panel.seat}
       className={clsx(
-        'pressable focus-ring bg-parchment rounded-tile shadow-tile flex min-w-0 items-center text-left',
+        'pressable focus-ring bg-panel-face rounded-tile shadow-tile flex min-w-0 items-center text-left',
         TILE_CLASS[look],
         { 'ring-sun ring-3': isOpen },
         look === 'open' ? openRoom : null,

@@ -22,7 +22,7 @@ export function TurnClock({ deadline, place }: TurnClockProps) {
   return (
     <span
       role="timer"
-      className={clsx('bg-parchment flex items-center leading-none', FACE_BY_PLACE[place])}
+      className={clsx('bg-panel-face flex items-center leading-none', FACE_BY_PLACE[place])}
     >
       {deadline === null ? (
         <GameIcon concept="ui.pause" size={PAUSE_ICON_SIZE} className="text-ink-soft" />

@@ -172,7 +172,7 @@ describe('HeaderChip', () => {
 describe('TableCard', () => {
   it('draws the plain panel without an edge and the highlighted one with the yellow edge', () => {
     expect(classesOf(mount(<TableCard label="Règles">rules</TableCard>))).toEqual(
-      expect.arrayContaining(['bg-parchment', 'rounded-panel', 'shadow-panel', 'gap-2']),
+      expect.arrayContaining(['bg-panel-face', 'rounded-panel', 'shadow-panel', 'gap-2']),
     );
     expect(mount(<TableCard label="Règles">rules</TableCard>).getAttribute('aria-label')).toBe(
       'Règles',
@@ -188,7 +188,7 @@ describe('TableCard', () => {
 describe('segment variants', () => {
   it('fills the picked option with ink and leaves the idle one bare on the track', () => {
     expect(SEGMENT_TRACK_CLASS.split(' ')).toEqual(
-      expect.arrayContaining(['bg-track', 'rounded-full', 'p-[3px]', 'gap-1']),
+      expect.arrayContaining(['bg-pale', 'rounded-full', 'p-[3px]', 'gap-1']),
     );
     expect(SEGMENT_CLASS_BY_STATE.picked.split(' ')).toEqual(
       expect.arrayContaining(['bg-ink', 'text-on-dark', 'rounded-full', 'h-[46px]']),

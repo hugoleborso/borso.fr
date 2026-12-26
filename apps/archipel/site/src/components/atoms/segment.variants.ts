@@ -1,5 +1,5 @@
 // @FollowsBlueprint atom-lookup-variants
-export const SEGMENT_TRACK_CLASS = 'on-panel bg-track rounded-full flex shrink-0 gap-1 p-[3px]';
+export const SEGMENT_TRACK_CLASS = 'on-panel bg-pale rounded-full flex shrink-0 gap-1 p-[3px]';
 
 const SEGMENT_CLASS =
   'pressable focus-ring rounded-full flex h-[46px] min-w-0 flex-1 items-center justify-center gap-1.5 px-1.5 text-sm font-semibold';

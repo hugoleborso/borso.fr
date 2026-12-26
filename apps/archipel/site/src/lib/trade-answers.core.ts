@@ -12,10 +12,6 @@ export function readCounterForProposer(offer: TradeOffer, seat: SeatIndex): Trad
   return readAnswer(offer, seat)?.kind === 'counter' ? requireAgreedTerms(offer, seat) : null;
 }
 
-export function hasCounter(offer: TradeOffer): boolean {
-  return offer.answers.some(({ answer }) => answer.kind === 'counter');
-}
-
 const MOST_KINDS_PER_COLUMN = 4;
 
 export function isLongCounter({ give, receive }: TradeTerms): boolean {

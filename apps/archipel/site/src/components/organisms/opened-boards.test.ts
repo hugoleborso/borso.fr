@@ -171,7 +171,7 @@ describe.each(TABLES)('the board a table of $name opens on', ({ expansions, seat
     expect(faults).toEqual([]);
   });
 
-  it('cuts no piece and no brass disc under a chosen one, wherever it may stand', () => {
+  it('cuts no piece and no yellow disc under a chosen one, wherever it may stand', () => {
     for (const map of maps) {
       const scene = composeOpening(map, 'start');
       const outlines = listOutlinesOfEveryFigure(scene, pieces);

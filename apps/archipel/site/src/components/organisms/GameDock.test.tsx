@@ -266,7 +266,7 @@ describe('GameDock', () => {
     mount(<GameDock {...dockProps({ mode: 'incoming-offer', offer })} />);
     const accept = getButton(translate('trade.accept'));
     expect(accept.getAttribute('aria-pressed')).toBe('true');
-    expect(accept.parentElement?.className).toContain('ring-gold');
+    expect(accept.parentElement?.className).toContain('ring-sun');
     expect(document.querySelector('[data-testid=sent-counter]')).toBeNull();
   });
 

@@ -29,7 +29,7 @@ export function TableCard({
     <section
       aria-label={label}
       className={clsx(
-        'bg-parchment rounded-panel shadow-panel flex flex-col',
+        'bg-panel-face rounded-panel shadow-panel flex flex-col',
         GAP_BY_LAYOUT[layout],
         { 'min-h-0': isShrinkable },
         isHighlighted ? 'border-sun border-3 p-[9px]' : 'px-3 py-[7.5px]',

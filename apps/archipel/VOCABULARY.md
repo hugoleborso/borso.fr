@@ -883,8 +883,8 @@ Lives in: `site/src/lib/board/`, `site/src/components/organisms/`
 
 ## Board mark
 
-What the board draws on a board target. The brass treatment inlays a tile, sets
-a round on an empty corner and a disc under a figure. The lamp treatment dims
+What the board draws on a board target. The sun treatment inlays a tile in
+yellow, sets a yellow round on an empty corner and a yellow disc under a figure. The lamp treatment dims
 the board and keeps lit the edges and the tiles a blocker may go to. The chosen
 spot is the one an open choice, a move in progress or an action awaited names.
 
@@ -1020,7 +1020,7 @@ pan, a little past the edge so a button of the strip never hides a port for good
 
 Lives in: `site/src/components/organisms/`
 
-- Code: `Camera`, `useBoardCamera`, `frameWholeBoard`, `frameLegibly`, `settleCamera`
+- Code: `Camera`, `useBoardCamera`, `frameWholeBoard`, `settleCamera`
 
 ## Opening
 

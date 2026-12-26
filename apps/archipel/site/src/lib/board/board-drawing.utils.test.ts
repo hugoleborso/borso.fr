@@ -8,7 +8,6 @@ import {
   formatVeil,
   readPortRate,
   roundForSvg,
-  toneColour,
 } from './board-drawing.utils';
 
 import { HEX_RADIUS } from './board-geometry.core';
@@ -24,12 +23,6 @@ describe('formatting for SVG', () => {
       ]),
     ).toBe('0,1 2.5,-1');
     expect(formatHex({ x: 0, y: 0 }, 1).split(' ')).toHaveLength(6);
-  });
-
-  it('shades a colour toward black and lights it toward white', () => {
-    expect(toneColour('red', -0.25)).toBe('color-mix(in srgb, red, black 25%)');
-    expect(toneColour('red', 0.4)).toBe('color-mix(in srgb, red, white 40%)');
-    expect(toneColour('red', 0)).toBe('color-mix(in srgb, red, white 0%)');
   });
 });
 

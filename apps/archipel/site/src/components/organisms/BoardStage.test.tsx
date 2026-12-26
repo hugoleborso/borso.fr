@@ -181,7 +181,7 @@ describe('BoardStage', () => {
     const refusal = { id: 4, refusal: 'distance-rule', label: 'close', spot: null } as const;
     mount(<BoardStage {...stageProps({ refusal })} />);
     const badge = findLabelled('close');
-    expect(badge?.className).toContain('bg-parchment-light');
+    expect(badge?.className).toContain('bg-panel');
     expect(badge?.querySelector('[data-figure-icon=settlement]')).not.toBeNull();
   });
 

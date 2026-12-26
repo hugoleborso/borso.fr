@@ -484,7 +484,7 @@ describe('the feel of the table', () => {
     const state = startMain(0);
     mountTable(viewOf({ ...state, awards: { ...state.awards, longestRoad: 1 } }));
     fireEvent.click(document.querySelector('button[data-seat="1"]') ?? document.body);
-    expect(listFigures('[data-seat-detail="1"] .bg-gold')).toEqual(['blue road-rising']);
+    expect(listFigures('[data-seat-detail="1"] .bg-sun')).toEqual(['blue road-rising']);
   });
 
   it('marks a seat that owes an answer out of its turn apart from the seat that plays', () => {

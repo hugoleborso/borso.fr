@@ -1,14 +1,14 @@
-import { BRASS_SHEEN_ID } from '@site/components/atoms/BoardDefs';
+import { SUN_SHEEN_ID } from '@site/components/atoms/BoardDefs';
 import { GroundChip } from '@site/components/atoms/GroundChip';
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 
-interface BrassRoundProps {
+interface SunRoundProps {
   readonly at: Point;
 }
 
 // @FollowsBlueprint atom-plain
-export function BrassRound({ at }: BrassRoundProps) {
+export function SunRound({ at }: SunRoundProps) {
   const { round } = MARK;
   return (
     <g data-corner-mark="open">
@@ -16,9 +16,9 @@ export function BrassRound({ at }: BrassRoundProps) {
         at={at}
         radius={HEX_RADIUS * round.radius}
         thickness={HEX_RADIUS * round.thickness}
-        face={`url(#${BRASS_SHEEN_ID})`}
-        side="var(--color-gold-deep)"
-        stroke="var(--color-brass-edge)"
+        face={`url(#${SUN_SHEEN_ID})`}
+        side="var(--color-sun-deep)"
+        stroke="var(--color-sun-rim)"
         strokeWidth={HEX_RADIUS * round.stroke}
       />
     </g>

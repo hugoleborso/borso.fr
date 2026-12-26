@@ -137,7 +137,7 @@ Outputs are from this tree on 2026-12-26, before any code.
    Base: saved, 1175 by 644 px, two tiles with their sand, scenery and token. `bpy` is 5.3.1.
 5. `pnpm --filter @borso-app/archipel run test:e2e api/src/realtime/socket.service.test.ts api/src/games`, for slices 4 and 11.
    Base: `Test Files 2 passed (2)`, `Tests 57 passed (57)`.
-6. After slice 12, from the root, `git grep -lE "brass|oak-|parchment|gold-light" -- apps/archipel/site`, then the same with `Fraunces|fontsource/fraunces` and with `PortShip|port-ship|harbour`, each on `apps/archipel`. The first two print nothing. The third may print the harbour words of `VOCABULARY.md` and `api/src/bots/casual-trade.core.test.ts`, which are not the picture.
+6. After slice 12, from the root, `git grep -lE "brass|\boak-|parchment|gold-light" -- apps/archipel/site`, then the same with `Fraunces|fontsource/fraunces` and with `PortShip|port-ship|harbour`, each on `apps/archipel`. The first two print nothing. The third may print the harbour words of `VOCABULARY.md` and `api/src/bots/casual-trade.core.test.ts`, which are not the picture.
    Base: 68 files for the first, 4 for the second.
 7. `/technical-validation docs/features/archipel/lagoon-look/spec/spec.md`.
 8. `/visual-validation docs/features/archipel/lagoon-look/spec/spec.md`, at 375 and 1280 px, against the mockups.

@@ -105,7 +105,7 @@ export function GameDock(props: GameDockProps) {
         given={offer.receive}
         sent={
           sent.counter === null ? null : (
-            <span className="border-parchment-edge border-t pt-1.5" data-testid="sent-counter">
+            <span className="border-hairline border-t pt-1.5" data-testid="sent-counter">
               <TermsLine
                 terms={sent.counter}
                 label={t('trade.counterSent', {
@@ -127,7 +127,7 @@ export function GameDock(props: GameDockProps) {
         }
         aside={
           <div className="flex shrink-0 flex-col items-center gap-2">
-            <span className={clsx('rounded-full', { 'ring-gold ring-4': sent.hasAccepted })}>
+            <span className={clsx('rounded-full', { 'ring-sun ring-4': sent.hasAccepted })}>
               <IconButton
                 concept="marker.accept"
                 label={t('trade.accept')}

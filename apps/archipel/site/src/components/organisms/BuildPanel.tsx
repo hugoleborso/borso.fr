@@ -71,7 +71,7 @@ export function BuildPanel({
       <section
         role="dialog"
         aria-label={t('build.title')}
-        className="bg-parchment rounded-panel shadow-float animate-pop absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3"
+        className="bg-panel-face rounded-panel shadow-float animate-pop absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3"
       >
         {content}
       </section>

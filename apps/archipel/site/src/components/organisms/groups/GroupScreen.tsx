@@ -131,7 +131,7 @@ export function GroupScreen({
       {liveGame === null ? null : (
         <button
           type="button"
-          className="on-panel focus-ring bg-gold-light border-gold-deep flex min-h-12 items-center gap-2 rounded-full border-[1.5px] px-4 text-left"
+          className="on-panel focus-ring bg-sun-pale border-sun-deep flex min-h-12 items-center gap-2 rounded-full border-[1.5px] px-4 text-left"
           onClick={() => onOpenGame(liveGame.code)}
         >
           <Radio aria-hidden="true" className="text-yes size-5 shrink-0" />

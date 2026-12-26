@@ -96,7 +96,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
           defaultValue={player.nickname}
         />
         <fieldset>
-          <legend className="text-muted text-sm">{t('profile.colour')}</legend>
+          <legend className="text-ink-soft text-sm">{t('profile.colour')}</legend>
           <div className="grid grid-cols-6 gap-1">
             {PLAYER_COLOURS.map((colour) => (
               <label
@@ -129,7 +129,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
           ))}
         </ul>
         {player.email === null ? null : (
-          <p className="text-muted text-sm wrap-anywhere">{player.email}</p>
+          <p className="text-ink-soft text-sm wrap-anywhere">{player.email}</p>
         )}
         {notice === null ? null : <AccountNotice tone={notice.tone}>{t(notice.key)}</AccountNotice>}
         {choices.canAddPasskey ? (

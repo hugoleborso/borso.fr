@@ -38,7 +38,7 @@ export function LeaderboardItem({ row, winRate, averagePoints }: LeaderboardItem
         className="flex shrink-0 items-center gap-1 text-sm"
         aria-label={t('board.wins', { count: row.wins })}
       >
-        <Crown aria-hidden="true" className="text-gold-deep size-4" />
+        <Crown aria-hidden="true" className="text-sun-deep size-4" />
         <span className="digits min-w-[2ch]">{row.wins}</span>
       </span>
       <span

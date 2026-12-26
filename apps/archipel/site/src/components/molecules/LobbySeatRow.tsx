@@ -30,11 +30,11 @@ export function LobbySeatRow({
   return (
     <li
       className={clsx('bg-well rounded-panel flex min-h-14 items-center gap-1.5 px-2.5', {
-        'border-gold border-2': isOwn,
+        'border-sun border-2': isOwn,
       })}
     >
       {colour === null ? (
-        <span className="border-parchment-edge text-ink-soft inline-flex size-10 items-center justify-center rounded-full border-2 border-dashed">
+        <span className="border-hairline text-ink-soft inline-flex size-10 items-center justify-center rounded-full border-2 border-dashed">
           <GameIcon concept="ui.add-seat" size={18} />
         </span>
       ) : (
@@ -50,7 +50,7 @@ export function LobbySeatRow({
       {botLevel === null ? null : (
         <GameIcon concept={`bot-level.${botLevel}`} size={20} className="text-ink-soft" />
       )}
-      {isHost ? <GameIcon concept="ui.host" size={18} className="text-gold-deep" /> : null}
+      {isHost ? <GameIcon concept="ui.host" size={18} className="text-sun-deep" /> : null}
       {isShownReady ? <GameIcon concept="marker.accept" size={20} className="text-yes" /> : null}
       {isWaiting ? <GameIcon concept="ui.waiting" size={18} className="text-ink-soft" /> : null}
     </li>

@@ -4,7 +4,6 @@ import { HEX_RADIUS, listHexCorners, type Point } from './board-geometry.core';
 import { MARK } from './board-proportions.utils';
 import { SEEN_DEPTH } from './board-tilt.utils';
 
-const FULL_PERCENT = 100;
 const DECIMALS = 3;
 const HALF = 2;
 
@@ -49,12 +48,6 @@ export function formatLift(centre: Point, lift: number, scale: number): string {
   const across = roundForSvg(centre.x * (1 - scale));
   const down = roundForSvg(centre.y * (1 - scale) - lift);
   return `translate(${across} ${down}) scale(${scale})`;
-}
-
-export function toneColour(colour: string, amount: number): string {
-  const share = roundForSvg(Math.abs(amount) * FULL_PERCENT);
-  const towards = amount < 0 ? 'black' : 'white';
-  return `color-mix(in srgb, ${colour}, ${towards} ${share}%)`;
 }
 
 export function readPortRate(trade: PortTrade): number {

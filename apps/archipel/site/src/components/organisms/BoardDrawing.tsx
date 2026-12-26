@@ -2,9 +2,9 @@ import type { PlayerColour } from '@domain/game-settings.types';
 import type { Refusal } from '@domain/action.types';
 import { BoardDefs } from '@site/components/atoms/BoardDefs';
 import { BoardVeil } from '@site/components/atoms/BoardVeil';
-import { BrassDisc } from '@site/components/atoms/BrassDisc';
-import { BrassRound } from '@site/components/atoms/BrassRound';
-import { BrassTile } from '@site/components/atoms/BrassTile';
+import { SunDisc } from '@site/components/atoms/SunDisc';
+import { SunRound } from '@site/components/atoms/SunRound';
+import { SunTile } from '@site/components/atoms/SunTile';
 import { EdgeGlow } from '@site/components/atoms/EdgeGlow';
 import { LampTile } from '@site/components/atoms/LampTile';
 import { LiftedTile } from '@site/components/atoms/LiftedTile';
@@ -76,7 +76,7 @@ export const BoardDrawing = memo(function BoardDrawing({
   labelOf,
 }: BoardDrawingProps) {
   const { figures, marks, merchant } = scene;
-  const brassTiles = marks.tiles.filter((mark) => mark.treatment === 'brass');
+  const sunTiles = marks.tiles.filter((mark) => mark.treatment === 'sun');
   const lampTiles = marks.tiles.filter((mark) => mark.treatment === 'lamp');
   const refusedAt = locateSpot(scene.layout, refusal?.spot ?? null);
   return (
@@ -101,9 +101,9 @@ export const BoardDrawing = memo(function BoardDrawing({
       {ports.map((port) => (
         <PortSign key={port.tile} port={port} smallestFont={smallestFont} />
       ))}
-      {brassTiles.map((mark) => (
+      {sunTiles.map((mark) => (
         <MarkedSpot key={mark.key} target={mark.target} labelOf={labelOf}>
-          <BrassTile centre={mark.tile.centre} isChosen={mark.isChosen} />
+          <SunTile centre={mark.tile.centre} isChosen={mark.isChosen} />
         </MarkedSpot>
       ))}
       {scene.paintedTiles.flatMap((tile) =>
@@ -143,7 +143,7 @@ export const BoardDrawing = memo(function BoardDrawing({
       ))}
       {marks.discs.map((mark) => (
         <MarkedSpot key={mark.key} target={mark.target} labelOf={labelOf}>
-          <BrassDisc at={mark.at} sprite={mark.sprite} isChosen={mark.isChosen} />
+          <SunDisc at={mark.at} sprite={mark.sprite} isChosen={mark.isChosen} />
         </MarkedSpot>
       ))}
       <FigureShadows figures={figures.standing} />
@@ -158,7 +158,7 @@ export const BoardDrawing = memo(function BoardDrawing({
       {merchant === null ? null : <MerchantMark at={merchant.at} paint={merchant.paint} />}
       {marks.rounds.map((mark) => (
         <MarkedSpot key={mark.key} target={mark.target} labelOf={labelOf}>
-          <BrassRound at={mark.at} />
+          <SunRound at={mark.at} />
           {mark.isChosen ? <SpotHint at={mark.at} isChosen /> : null}
         </MarkedSpot>
       ))}

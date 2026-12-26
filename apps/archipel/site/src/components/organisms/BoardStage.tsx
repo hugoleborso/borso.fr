@@ -93,7 +93,7 @@ export function BoardStage(props: BoardStageProps) {
       />
       {isWatched ? (
         <span
-          className="bg-parchment-light/90 text-ink absolute bottom-2 left-2 flex h-8 items-center gap-1 rounded-full px-2 text-sm"
+          className="bg-panel/90 text-ink absolute bottom-2 left-2 flex h-8 items-center gap-1 rounded-full px-2 text-sm"
           role="status"
           aria-label={
             props.isSpectating ? t('spectating') : t('spectators', { count: props.spectatorCount })
@@ -113,7 +113,7 @@ export function BoardStage(props: BoardStageProps) {
       ) : null}
       {isPaused ? (
         <span
-          className="bg-parchment-light shadow-panel pointer-events-none absolute top-3 left-1/2 lg:top-7 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1"
+          className="bg-panel shadow-panel pointer-events-none absolute top-3 left-1/2 lg:top-7 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1"
           role="status"
           aria-label={t('pause')}
           data-pause
@@ -136,7 +136,7 @@ export function BoardStage(props: BoardStageProps) {
             className={clsx(
               'animate-pop flex h-16 w-16 items-center justify-center rounded-full',
               isFigureConcept(`refusal.${refusal.refusal}`)
-                ? 'bg-parchment-light border-no border-4'
+                ? 'bg-panel border-no border-4'
                 : 'bg-no text-on-dark',
               { 'sr-only': refusal.spot !== null },
             )}
@@ -149,7 +149,7 @@ export function BoardStage(props: BoardStageProps) {
       )}
       {reaction === null ? null : (
         <span
-          className="animate-pop bg-parchment-light shadow-panel absolute top-14 left-1/2 lg:top-20 flex -translate-x-1/2 items-center gap-1 rounded-full px-2 py-1"
+          className="animate-pop bg-panel shadow-panel absolute top-14 left-1/2 lg:top-20 flex -translate-x-1/2 items-center gap-1 rounded-full px-2 py-1"
           role="status"
           key={reaction.id}
         >

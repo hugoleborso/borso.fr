@@ -19,7 +19,7 @@ describe('MARK', () => {
     const { radius } = MARK.disc;
     expect(radius.city).toBeGreaterThan(radius.settlement);
     expect(radius['walled-city']).toBeGreaterThan(radius.city);
-    expect(MARK.brassTile.chosenBrass).toBeGreaterThan(MARK.brassTile.brass);
+    expect(MARK.sunTile.chosenBand).toBeGreaterThan(MARK.sunTile.band);
     expect(MARK.lampEdge.chosen.halo).toBeGreaterThan(MARK.lampEdge.occupied.halo);
     expect(MARK.lampEdge.occupied.halo).toBeGreaterThan(MARK.lampEdge.open.halo);
   });

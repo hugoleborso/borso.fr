@@ -25,7 +25,7 @@ export function DiceHistogram({ bars, rollCount }: DiceHistogramProps) {
       <figcaption className="flex items-center justify-between">
         <span className="text-sm">{t('stats.rolls', { count: rollCount })}</span>
         <span className="text-ink-soft flex items-center gap-1.5 text-xs">
-          <span aria-hidden="true" className="border-gold w-5 border-t-2 border-dashed" />
+          <span aria-hidden="true" className="border-sun w-5 border-t-2 border-dashed" />
           {t('stats.expected')}
         </span>
       </figcaption>
@@ -38,7 +38,7 @@ export function DiceHistogram({ bars, rollCount }: DiceHistogramProps) {
           >
             <span
               aria-hidden="true"
-              className="border-gold absolute inset-x-[-3px] border-t-2 border-dashed"
+              className="border-sun absolute inset-x-[-3px] border-t-2 border-dashed"
               style={{ bottom: heightOf(bar.expected) }}
             />
             <span

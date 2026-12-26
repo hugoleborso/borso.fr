@@ -16,6 +16,12 @@ const DRAWN_SURFACE =
 const CANCELLED_OUTLINE = /(?<![\w:-])outline-(?:none|hidden)(?![\w-])/;
 const FOCUS_OUTLINE = /focus[\w-]*:outline-/;
 
+const COLOURS_NAMED_BY_A_TEMPLATE = /^(?:player|tile)-/;
+
+const siteCode = readdirSync(join(COMPONENTS_DIR, '..'), { recursive: true, encoding: 'utf8' })
+  .filter((file) => /\.tsx?$/.test(file) && !file.includes('.test'))
+  .map((file) => readFileSync(join(COMPONENTS_DIR, '..', file), 'utf8'))
+  .join('\n');
 const sources = readdirSync(COMPONENTS_DIR, { recursive: true, encoding: 'utf8' })
   .filter((file) => /\.tsx?$/.test(file) && !file.includes('.test'))
   .map((file) => ({ file, source: readFileSync(join(COMPONENTS_DIR, file), 'utf8') }));
@@ -119,6 +125,18 @@ describe('the look of the lagoon', () => {
     expect(TOKENS.match(/tabular-nums/g)).toHaveLength(1);
     expect(listFilesWriting(/\btabular-nums\b/)).toStrictEqual([]);
     expect(listFilesWriting(/\bfont-clock\b/)).toStrictEqual(['atoms/RunningClock.tsx']);
+  });
+
+  it('declares no colour that neither a style nor a component reads', () => {
+    const colours = [...TOKENS.matchAll(/^ {2}--color-([\w-]+):/gm)].map(([, name = '']) => name);
+    const unread = colours.filter(
+      (name) =>
+        !COLOURS_NAMED_BY_A_TEMPLATE.test(name) &&
+        !TOKENS.includes(`var(--color-${name})`) &&
+        !new RegExp(`(?:bg|text|border|ring|stroke|fill|color)-${name}(?![\\w-])`).test(siteCode),
+    );
+    expect(colours).toContain('sun');
+    expect(unread).toStrictEqual([]);
   });
 
   it('loads the three fonts and no other, from the files that hold the range of letters of each subset', () => {

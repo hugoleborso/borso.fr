@@ -32,7 +32,7 @@ export function SheetPanel({
         role="dialog"
         aria-label={label}
         // eslint-disable-next-line borso/no-vertical-scroll-container -- holds a phone shorter than 667 px, where a sheet that fits at 375 by 667 would lose its last button
-        className="bg-parchment shadow-sheet animate-sheet-up relative flex max-h-[85%] flex-col sm:mx-auto sm:w-full sm:max-w-(--sheet-width,28rem) gap-3 overflow-y-auto rounded-t-panel px-4 pt-2 pb-safe"
+        className="bg-panel-face shadow-sheet animate-sheet-up relative flex max-h-[85%] flex-col sm:mx-auto sm:w-full sm:max-w-(--sheet-width,28rem) gap-3 overflow-y-auto rounded-t-panel px-4 pt-2 pb-safe"
       >
         {isTitled ? (
           <div className="flex shrink-0 items-center justify-between">

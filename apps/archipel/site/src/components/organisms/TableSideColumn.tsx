@@ -54,7 +54,7 @@ export function TableSideColumn({
       {isWide ? (
         <section
           aria-label={t('title')}
-          className="bg-parchment rounded-panel shadow-panel flex min-h-0 flex-1 flex-col gap-2 p-2"
+          className="bg-panel-face rounded-panel shadow-panel flex min-h-0 flex-1 flex-col gap-2 p-2"
         >
           <LogView
             entries={entries}
