@@ -3,6 +3,7 @@
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
+import { RecordName } from '../atoms/RecordName';
 import { Sheet } from '../molecules/Sheet';
 
 export interface SongsOffSpotifySheetProps {
@@ -31,8 +32,8 @@ export function SongsOffSpotifySheet({ songs }: SongsOffSpotifySheetProps): JSX.
         <Sheet title={title} label={title} onClose={() => setIsListOpen(false)}>
           <ul className="m-0 flex list-none flex-col p-0">
             {songs.map((song) => (
-              <li key={song.id} className="border-b border-rule py-3 text-body break-words">
-                {song.title}
+              <li key={song.id} className="border-b border-rule py-3 text-body">
+                <RecordName name={song.title} />
               </li>
             ))}
           </ul>

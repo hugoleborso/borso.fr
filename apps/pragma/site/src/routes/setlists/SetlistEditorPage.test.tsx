@@ -139,9 +139,11 @@ describe('the setlist editor page', () => {
     const title = await screen.findByRole('heading', { level: 1, name: 'Concert' });
     const header = title.closest('header');
     if (header === null) throw new Error('no page header');
-    expect(within(header).getAllByText(/Dec/u)).toEqual([
-      within(header).getByRole('link', { name: /^Concert · .*Dec/u }),
-    ]);
+    expect(
+      within(header)
+        .getAllByText(/Dec/u)
+        .map((name) => name.closest('a')),
+    ).toEqual([within(header).getByRole('link', { name: /^Concert · .*Dec/u })]);
     await waitFor(() => expect(title.nextElementSibling?.textContent).toMatch(/^2\ssongs/u));
   });
 
