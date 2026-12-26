@@ -269,7 +269,7 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       report('off the side', name, `${px(beyond)} px past a ${px(innerWidth)} px screen`);
       return;
     }
-    if (free.Y || (isText && [element, ...frames].some(isInPreview))) return;
+    if (free.Y || isPreviewed || (isText && [element, ...frames].some(isInPreview))) return;
     const isStuck = isFixed || isPageLocked;
     const above = isStuck ? -box.top : -(box.top + root.scrollTop);
     const below = isStuck ? box.bottom - innerHeight : 0;

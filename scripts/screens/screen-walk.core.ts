@@ -25,15 +25,14 @@ export interface Visit {
 const EVERY_DATA: readonly ScreenData[] = ['usual', 'extreme', 'none'];
 const EVERY_CONDITION: readonly Condition[] = ['plain', 'banner', 'offline'];
 const OPEN_SHEET = '[role=dialog], [role=alertdialog], dialog[open]';
-const DECLARED_ROUTE =
-  /<Route\b(?:(?!<Route\b)[\s\S])*?\spath=(?:"([^"]*)"|\{((?:`[^`]*`|[^`{}])+)\})/gu;
+const DECLARED_ROUTE = /<Route\b(?:(?!<Route\b)[\s\S])*?\spath=("[^"]*"|\{(?:`[^`]*`|[^`{}])+\})/gu;
 const WORDS = ' Maximilien-Alexandre Grandchampagne de la Rochefoucauld-Montmorency';
 const ONE_WORD = 'Anticonstitutionnellementhexakosioihexekontahexaphobique';
 
 export function listDeclaredRoutes(sources: readonly string[]): readonly string[] {
   const paths = sources.flatMap((source) =>
-    [...source.matchAll(DECLARED_ROUTE)].flatMap(
-      ([, address, expression]) => address ?? expression ?? [],
+    [...source.matchAll(DECLARED_ROUTE)].flatMap((match) =>
+      match.slice(1).map((quoted) => quoted.slice(1, -1)),
     ),
   );
   return [...new Set(paths)].toSorted();

@@ -186,6 +186,10 @@ describe('scanLayout', () => {
       '<div style="height:80px;overflow:hidden;display:flex;flex-direction:column"><div style="position:relative;overflow:hidden;flex:1;min-height:0"><p style="margin-top:100px">line</p><button data-opens-text aria-label="Read all" style="position:absolute;inset:0;height:80px"></button></div></div>',
     ],
     [
+      'the end of a preview below the screen of a page that stays still',
+      '<div style="position:fixed;inset:0"><div style="position:relative;overflow:hidden;height:80px"><p style="margin-top:700px">line</p><button data-opens-text aria-label="Read all" style="position:absolute;inset:0;height:80px"></button></div></div>',
+    ],
+    [
       'rows that show below tall controls that stay',
       `<div style="position:sticky;top:0;height:300px;background:white">Filters</div><ul>${rows(3, 56)}</ul><div style="height:900px"></div>`,
     ],
