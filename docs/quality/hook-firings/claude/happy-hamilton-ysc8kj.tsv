@@ -38,3 +38,5 @@
 2026-12-26	screens-shown	block	1
 2026-12-26	validation-runs-as-its-agent	refuse	1
 2026-12-26	worktree-dependencies	context	1
+2026-12-26	api-change-needs-validation	refuse	1
+2026-12-26	gh-pr-create	refuse	1
