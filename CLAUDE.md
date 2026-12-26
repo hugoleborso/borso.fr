@@ -5,7 +5,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 ## Principles
 
 - **Restate the goal first.** Your first message, every subagent brief and every PR's Why state the goal and the smallest change that meets it. If the evidence rules out the requested change, show the evidence and stop.
-- **The go is the last thing you ask.** Every question, secret, right and product call of a feature is settled during its spec, and the spec ends on the operator's go. From there the session decides alone, up to production, the kaizen session and its own archive (`/land`). It takes the option closest to the spec, the mockup and the standards, and writes it under the spec's *Decided after the go*. Only two things bring it back to him before production: an act only he can do that the spec missed, and the loss of production data. Each one is a defect of the spec, so log it as friction.
+- **The go is the last thing you ask.** Every question, secret, right and product call of a feature is settled during its spec, and the spec ends on the operator's go. From there the session decides alone, up to production, the kaizen session and the scheduled success check (`/land`). It takes the option closest to the spec, the mockup and the standards, and writes it under the spec's *Decided after the go*. Only two things bring it back to him before production: an act only he can do that the spec missed, and the loss of production data. Each one is a defect of the spec, so log it as friction. Never hand him a step an agent has any path to do.
 - **Never block on the human.** Do reversible work, then present it. Being easy to undo decides whether to ask, never which option to pick: pick the best one. Settle a question whose answer can be observed with a prototype or a command. Before the go, ask only for product calls and irreversible actions (delete, force-push, an external message). Removing, narrowing or adding anything a user sees beyond the ask is a product call, even when it follows from the change asked. List each one in the question. A defect the work finds is not one. Fix it in the same pull request.
 - **Log what you lack the rights for.** A task that needs AWS write, IAM, repository settings, a secret, an operator dispatch or a third-party console goes in its own file under `docs/operator-backlog/`, in the pull request that found it.
 - **Answer a why with its cause.** The operator's whys never blame. They look for the cause so it can be fixed. "No good reason" is never an answer. Name the belief, the misread cost or the instruction that led to the choice.
@@ -27,7 +27,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 
 - Run `/route` before the first change to an app, and on anything else that is not obviously one file.
 - The skills chain here and nowhere else, so the order has one home and a skill never names the next one. Tier 0 edits, tests and runs `/open-pr`. Tier 1 writes its spec by hand, implements, then runs `/technical-validation`, `/visual-validation` when a site changed, and `/open-pr`. Every tier ends with `/land`. Tier 2 starts at `/specification`, the one stage that needs the operator, and `/feature-pipeline` then takes the ratified spec through `/technical-conception`, the implementation, both validations and `/open-pr`. `/land` starts `/after-task-kaizen` in a session of its own, which writes each defect with `/dantotsu` and ships through `/open-pr`. `ls .claude/workflows` lists the chains saved as workflows. The operator opted in once for all of them: run the saved workflow wherever its chain applies, as a Tier 2 runs `/feature-pipeline`.
-- One session and one pull request for the whole ask. Split it only when the operator's own words ask for it, never on a plan a seed prompt carries. The session ends once `/land` has archived it.
+- One session and one pull request for the whole ask. Split it only when the operator's own words ask for it, never on a plan a seed prompt carries. The session ends once `/land` has renamed it and sent the video.
 - The main session orchestrates. It hands each phase (spec, plan, implementation) and each fix round to a fresh subagent with one consolidated brief. It runs `/technical-validation` and `/visual-validation` itself, because only it can dispatch their validator agents.
 - Name the data shape (types, tables, payloads) before writing code.
 - `/technical-validation` is one agent with typed blocking and non-blocking findings, two rounds as a rule. The second round reads only the diff since the reviewed SHA. Code changed after the last review gets one more of what changed, before the pull request opens.
@@ -39,9 +39,9 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 
 - `docs/standards/` wins over any summary here. `head -1 docs/standards/[0-9]*.md` prints each standard's title.
 - Before a new file in `apps/`, run `scripts/blueprint.sh show <layer>`, copy the blueprint that fits, and mark the code `// @FollowsBlueprint <id>`. The commit refuses a new unmarked file in a layer whose files mostly carry one.
-- Read `apps/<app>/VOCABULARY.md` before naming a type, column, function or file, and the `INVARIANTS.md` of each folder you change before changing its rules. Repository terms are in `docs/VOCABULARY.md`.
+- Read `apps/<app>/VOCABULARY.md` before naming a type, column, function or file, and the business rules in the `INVARIANTS.md` of each folder you change before changing them. Repository terms are in `docs/VOCABULARY.md`.
 - A file name ends in its layer's suffix (`.service.ts`, `.core.ts`, `.queries.ts`, the rest in `docs/standards/01-naming.md`).
-- Reuse first. Look in this repo, then installed packages, then a maintained library. A hard problem the industry has already solved, such as offline sync, conflict resolution, queues or scheduling, starts with a search: read the documentation of the installed library for it, then of the libraries built for it, before designing anything. Code of our own only fills the gap they leave, and the ADR names each one read and the need it fails. A new dependency is an ADR decision. When the operator asks for a library, that is his decision, so write the ADR.
+- Reuse first. Look in this repo, then installed packages, then a maintained library. A hard problem the industry has already solved, such as offline sync, conflict resolution, queues or scheduling, starts with a search: read the documentation of the installed library for it, then of the libraries built for it, before designing anything. Code of our own is what needs justifying: it only fills the gap they leave, and the ADR names each one read and the need it fails. A new library passes the threshold of `docs/standards/13-dependencies.md`. The go ratifies the choice the spec page shows, and you write its ADR from it. When the need appears after the go, pick the library, write its ADR and tell him. One under the threshold is his to accept, during the spec only.
 
 ## Hard rules
 
@@ -53,10 +53,11 @@ One operator, many agents in parallel, each shipping one feature in its own sand
   - No unnecessary text, and never a long one.
   - Never any scroll, except through one list of the same elements, or a long text opened on purpose in a dedicated text viewer.
 - Logging invariant, in every app: each request, socket message and scheduled run emits one wide event that tells its whole story, business context included (`docs/standards/04-backend-architecture.md`).
+- Preview invariant, in every app: a preview writes nothing outside itself (same standard).
 - Every page works at 375 px wide. Build mobile first, with `sm:`/`md:`/`lg:` on layout classes.
 - A `refactor:` or `chore:` commit that replaces a mechanism names the property the old one had and the new one drops.
 - Each destructive action gets its own confirmation, never a ride on a related cleanup.
-- No recurring job, scheduled check-in or polling loop the operator did not ask for. Webhooks wake the session, so end the turn to wait.
+- No recurring job, scheduled check-in or polling loop the operator did not ask for. His go asks for the success check. Webhooks wake the session, so end the turn to wait.
 
 The rest of `docs/standards/` is enforced by oxlint, the git hooks and CI. When a gate fails, read its message and the standard it names. An exception goes on the line, as `// eslint-disable-next-line <rule> -- <checkable reason>`.
 
@@ -71,7 +72,7 @@ They cover replies, documents, commits and PR bodies.
 - Lead with impact. Say who the work is for and what changes for them, then what the next maintainer inherits. Name each change by what it does, never by a number or label from your own working list.
 - Every claim carries its evidence or its label in the same sentence, as measured, inferred or guess. Never hand the reader a check you could run.
 - Never fabricate a link, citation or transcript reference. Link only what you produced or read this session.
-- Ask one closed question at a time, in the words the operator sees on the screen, with one concrete example, its options and your recommendation. Each option says what he would see happen day to day once it ships, such as CI running again at every push. He reads no file in the repository: a session, often "Borso Admin", reads them for him, so no option asks him to.
+- Ask one closed question at a time, in the words the operator sees on the screen, with one concrete example, its options and your recommendation. When he says he is available to talk, ask open questions instead, one theme at a time, and agree before building. Each option says what he would see happen day to day once it ships, such as CI running again at every push. He reads no file in the repository: a session, often "Borso Admin", reads them for him, so no option asks him to.
 - Do not narrate what is done. Report the result and what is left.
 - Never document what goes stale or makes writers collide, such as a list of files, entries, apps or a count of them. Say how to find them instead, with `ls` or `grep`. The state of a moment is the same: never write that something has not run, is not tried, is new or is the first, even with a date. Before you repeat such a sentence from a document, check it.
 - Documents for agents also follow `/writing-for-agents`. Markdown is formatted by hand.
@@ -96,7 +97,7 @@ They cover replies, documents, commits and PR bodies.
 
 Log friction as it happens with `scripts/kaizen.sh log --where "<command, URL or file:line>" "<what you saw>"`. Write what you saw and where, never the cause or the fix: the sweep starts from the bare observation, and a cause written in the moment steers it toward the guess you already had. The log is a tracked file of the branch, committed with the rest of the work.
 
-After a merge, `/land` does what is left: the owed `shared-deploy`, the wait for production, the kaizen session and the archive. A hosted sweep session archives itself the same way, once its pull request is merged and the operator has closed the discussion it opened.
+After a merge, `/land` does what is left: the owed `shared-deploy`, the wait for production, the kaizen session, the scheduled success check and the session's new title. A feature session is never archived by an agent. A hosted sweep session archives itself, once its pull request is merged and the operator has closed the discussion it opened.
 
 ## Checking a screen
 

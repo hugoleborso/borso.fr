@@ -118,7 +118,9 @@ function answerByDefault(label: string, count: number): Answer {
       findings: [],
     });
   }
-  if (label.startsWith('open-pr')) return finish({ url: 'https://github.com/o/r/pull/1' });
+  if (label.startsWith('open-pr')) {
+    return finish({ url: 'https://github.com/o/r/pull/1' });
+  }
   return undefined;
 }
 
@@ -182,7 +184,10 @@ describe('the feature-pipeline workflow script', () => {
       }),
     });
 
-    expect(run.outcome).toEqual({ outcome: 'pr-opened', url: 'https://github.com/o/r/pull/1' });
+    expect(run.outcome).toEqual({
+      outcome: 'pr-opened',
+      url: 'https://github.com/o/r/pull/1',
+    });
     expect(run.labels).toEqual([
       'start',
       'technical-conception-01',
@@ -373,7 +378,10 @@ describe('the feature-pipeline workflow script', () => {
     );
     const fix = find(run, 'implementation-03');
 
-    expect(run.outcome).toEqual({ outcome: 'pr-opened', url: 'https://github.com/o/r/pull/1' });
+    expect(run.outcome).toEqual({
+      outcome: 'pr-opened',
+      url: 'https://github.com/o/r/pull/1',
+    });
     expect(run.labels.slice(6)).toEqual([
       'technical-validation-01-record',
       'implementation-03',
@@ -481,6 +489,20 @@ describe('the feature-pipeline workflow script', () => {
 
     expect(run.outcome).toMatchObject(outcome);
     expect(run.labels).not.toContain('implementation-01');
+  });
+
+  it('lets an implementer add a library that passes the threshold, and stops it on a service or a secret', async () => {
+    const { prompt } = find(await replay(SPEC), 'implementation-01');
+
+    expect(prompt).toContain('A library the spec did not foresee does not stop you');
+    expect(prompt).toContain('docs/standards/13-dependencies.md');
+    expect(prompt).toContain('writes its ADR first: a new external service, a new secret');
+  });
+
+  it('starts no run on a spec whose success figure was never read', async () => {
+    expect(find(await replay(SPEC), 'start').prompt).toContain(
+      'its Success table holds a query, a baseline, a threshold and a delay',
+    );
   });
 
   it('lands the commits before it exits on a structural decision with no ADR', async () => {

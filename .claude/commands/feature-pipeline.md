@@ -1,5 +1,5 @@
 ---
-description: Run the saved `feature-pipeline` workflow, which drives a ratified feature spec from plan → opened PR (`/specification` and the ADRs stay in chat; this command starts when those are done).
+description: Run the saved `feature-pipeline` workflow, which drives a ratified feature spec from plan → opened PR (`/specification` stays in chat; this command starts once the go is given and its ADRs are committed).
 argument-hint: docs/features/<app>/<slug>/spec/spec.md
 ---
 
@@ -16,15 +16,16 @@ To pass what the operator said beyond the spec, give `args` as
 
 ## Before the run
 
-The workflow invokes no `/specification` and writes no ADR. Both need the
-operator and stay in chat. Confirm:
+The workflow invokes no `/specification`, which needs the operator and stays in
+chat. Confirm:
 
 - `docs/features/<app>/<slug>/spec/spec.md` exists, every perspective
   checkbox is ticked, the *Q.O.D.* table is filled, and the operator ratified
-  it. Its *Needs from the operator* are proven and its *Go* is dated.
-- Every ADR-trigger candidate from the spec has been ratified by the operator
-  and written from `scripts/adr.sh new <slug>`, and the ADRs are committed
-  under `docs/adr/` and named in the spec's *Architectural choices* section.
+  it. Its *Needs from the operator* are proven, its *Success* query has
+  its baseline and its *Go* is dated.
+- Every row of the spec's *Architectural choices*, which the go ratified, has its
+  ADR, written from `scripts/adr.sh new <slug>`, committed under `docs/adr/` and
+  named in that section.
 - The branch the workflow pushes to is checked out, and its working tree is
   clean.
 
@@ -44,7 +45,7 @@ says how to decide and the two cases that bring him back.
 | `pr-opened` (`url`) | Subscribe to the pull request, then run `/land`. The last agent writes no run record, so nothing is left to commit. |
 | `spec-not-ready` (`reason`) | The spec phase is not finished. Finish it with `/specification`. |
 | `needs-decision` (`question`, `options`) | Decide, write the row under *Decided after the go*, and run the workflow again with the decision appended to `directives`. |
-| `needs-adr` (`trigger`) | Prefer what the repository already holds. Otherwise write the ADR from `scripts/adr.sh new <slug>`, commit it, add the row under *Decided after the go*, and run the workflow again. |
+| `needs-adr` (`trigger`) | An implementer met a new service, a new secret, a new obligation to a third party or a column such a service drives. A library never stops a run. Decide, write the ADR from `scripts/adr.sh new <slug>`, commit it, add the row under *Decided after the go*, and run the workflow again. |
 | `needs-main-session` (`report`) | Blocking findings remain after the second run of a validator, or an agent could not go on. Read the report, write down and test the premise the failed fixes share, fix, and run the validator again on what changed. |
 | `spec-thin-on-tech-surface` | The spec is too thin to plan from. Close each gap from the code, the mockup and the standards, write it under *Decided after the go*, then run the workflow again. |
 

@@ -46,8 +46,8 @@ Rules for the spec:
    metrics are out of scope for `/visual-validation`; never claim a green visual-validation run
    proves the output.
 4. *Production strategy → Analytics* lists the named events / thresholds that surface the input
-   metrics in production. Output-metric measurement (NPS, retention, learning self-reports) is
-   labelled as such — out-of-band of CI, often manual or third-party.
+   metrics in production. *Production strategy → Success* reads the output metric from the
+   production database, as one figure about something people did, checked once after the release.
 
 Reference: [`docs/knowledge/input-vs-output-metrics.md`](../../../docs/knowledge/input-vs-output-metrics.md).
 

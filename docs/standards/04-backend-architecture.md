@@ -273,6 +273,14 @@ apps that carry no identity are listed in
 A function that only runs inside another slice's event is an exception, and it
 says on its line which file adds the field.
 
+## A preview writes nothing outside itself
+
+A preview writes to its own schema, its own buckets and its own logs. It sends
+no mail, no notification and no message, and writes nothing to a vendor account
+or to production. A preview can hold rows copied from production, so one test
+on it would reach real people. The adapter that writes outside is where the stage
+is checked, or the preview's stack withholds the secret the call needs.
+
 ## Enforced by
 
 - `oxlint:borso/api-slice-adds-wide-event-fields` rejects a `*.service.ts`, or a
@@ -284,6 +292,8 @@ says on its line which file adds the field.
   with a branch that goes through neither `runInWideEvent` nor `handle(app)`.
 - `reviewer` checks that no wide-event field can identify a person or open a
   door.
+- `reviewer` checks that an adapter that writes outside the application cannot do
+  it from a preview.
 
 - `oxlint:borso/no-controller-imports-outside-service` keeps a controller to its
   own service, its own schema, and the framework.

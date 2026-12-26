@@ -232,7 +232,7 @@ Merge only on the operator's go for this feature: his dated answer under Go in
 its spec, or his own message in this session.
 A kaizen pull request needs only its label: .github/workflows/kaizen-merge.yml merges it.
 After it lands, go on with /land: an owed shared-deploy, the wait for production,
-the kaizen session, the archive. Read the kaizen rules from ${BASE_BRANCH}, as this branch's
+the kaizen session, the success check, the title. Read the kaizen rules from ${BASE_BRANCH}, as this branch's
 copy can predate them:
 \`git fetch -q origin && git show origin/${BASE_BRANCH}:.claude/skills/after-task-kaizen/SKILL.md\`${movedBase}`;
 }

@@ -19,7 +19,7 @@ The budget, as `scripts/pr/check-pr-body.ts` holds it today:
    - **Decisions**: one row per ADR that a commit on the branch, a comment the diff touches or the plan references, linked from the ADR cell. A decision with no ADR keeps an empty ADR cell and a line in *Notable* saying so.
    - **Flow**: the path the change added or moved, drawn from the diff.
    - **Validation**: what was run and what came back, such as suites, a browser pass or a live API call. On a `PASS_EXCEPT_UNVERIFIABLE` verdict, each unverifiable row gets its own `### Gap: <what>` block with the assertion verbatim, the one-line reason and the report path. A row a test closed after the report is no gap, so name it and its test under *What was checked*.
-   - **Before merge**: the one command the operator runs before merging because the session lacks the rights, and what stays broken until he does. He never tests a preview, so a manual or device check is a gap under *Validation*.
+   - **Before merge**: only an act no agent has a path to and the spec missed, as its one command and what stays broken until he runs it. A manual or device check is a gap under *Validation*.
    - **Notable**: what a reviewer would otherwise find only by reading the diff.
 3. **Check it** with `pnpm exec tsx scripts/pr/check-pr-body.ts body.md --title '<title>'`, and fix every violation it names. The hooks run the same check on the call that posts, and refuse what the GitHub server would strip from the body, such as a `<details>` toggle or an image.
 4. **Post it** with REST, passing the same file. The hooks read the body before the command runs, so its path is literal and the file already exists.
