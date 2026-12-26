@@ -74,4 +74,25 @@ describe('Menu', () => {
     expect(screen.getByRole('menuitem', { name: 'Delete' }).className).toContain('text-danger');
     expect(screen.getByRole('menuitem', { name: 'Rename' }).className).toContain('text-ink');
   });
+
+  it('dims an item that cannot be chosen, and says under it where to go', async () => {
+    const user = userEvent.setup();
+    render(
+      <Menu
+        label="Actions"
+        items={[
+          { label: 'Playlist', icon: 'music', tone: 'default', hint: 'Band › Spotify' },
+          { label: 'Update', icon: 'music', tone: 'default', hint: null },
+        ]}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    const hinted = screen.getByRole('menuitem', { name: 'Playlist' });
+    expect(hinted.textContent).toBe('PlaylistBand › Spotify');
+    expect(hinted.getAttribute('aria-disabled')).toBe('true');
+    expect(hinted.className).toContain('text-ink-faint');
+    expect(screen.getByRole('menuitem', { name: 'Update' }).textContent).toBe('Update');
+    await user.click(hinted);
+    expect(screen.queryByRole('menu')).not.toBe(null);
+  });
 });

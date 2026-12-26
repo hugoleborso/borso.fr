@@ -1,6 +1,6 @@
 /** @Feature band */
 
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api } from '../api.client';
 import { leavePageFor } from '../page-location.adapter';
@@ -15,8 +15,8 @@ const STALE_ON_RETURN_FROM_SPOTIFY_MS = 0;
 export type SpotifyConnectionView = InferResponseType<typeof api.api.spotify.connection.$get, 200>;
 
 // @FollowsBlueprint query-module
-export function useSpotifyConnection() {
-  return useQuery({
+export function spotifyConnectionQueryOptions() {
+  return queryOptions({
     queryKey: spotifyKeys.connection(),
     queryFn: async (): Promise<SpotifyConnectionView> => {
       const response = await api.api.spotify.connection.$get();
@@ -27,6 +27,10 @@ export function useSpotifyConnection() {
     },
     staleTime: STALE_ON_RETURN_FROM_SPOTIFY_MS,
   });
+}
+
+export function useSpotifyConnection() {
+  return useQuery(spotifyConnectionQueryOptions());
 }
 
 // @FollowsBlueprint query-uncached-mutation

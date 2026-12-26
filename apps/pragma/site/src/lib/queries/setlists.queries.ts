@@ -91,13 +91,16 @@ export function useSetlist(setlistId: string, isEnabled = true) {
 type QueryClient = ReturnType<typeof useQueryClient>;
 type SummaryTransform = (cache: SetlistsCache) => SetlistsCache;
 
-function updateListCache(queryClient: QueryClient, transform: SummaryTransform): void {
+export function updateListCache(queryClient: QueryClient, transform: SummaryTransform): void {
   writeKeepingStaleness<SetlistsCache>(queryClient, setlistKeys.list(), (cache) =>
     cache === undefined ? cache : transform(cache),
   );
 }
 
-function updateEverySessionCache(queryClient: QueryClient, transform: SummaryTransform): void {
+export function updateEverySessionCache(
+  queryClient: QueryClient,
+  transform: SummaryTransform,
+): void {
   writeEachKeepingStaleness<SetlistsCache>(queryClient, setlistKeys.bySession(), (cache) =>
     cache === undefined ? cache : transform(cache),
   );

@@ -95,3 +95,14 @@ export function mergeSongUpdate(
   if (patchLineup !== undefined) merged.defaultLineup = normaliseLineup(patchLineup);
   return merged;
 }
+
+export type SpotifyAnswer = Pick<SongRow, 'id' | 'spotifyTrackId' | 'spotifyCheckedAt'>;
+
+// @FollowsBlueprint core-projection
+export function mergeSpotifyAnswers<Song extends SpotifyAnswer>(
+  songs: readonly Song[],
+  answers: readonly SpotifyAnswer[],
+): Song[] {
+  const answersById = new Map(answers.map((answer) => [answer.id, answer]));
+  return songs.map((song) => ({ ...song, ...answersById.get(song.id) }));
+}

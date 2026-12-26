@@ -809,6 +809,21 @@
       "label": "Renommer",
       "save": "Enregistrer"
     },
+    "spotify": {
+      "playlist": "Playlist Spotify",
+      "whereToConnect": "Groupe › Spotify",
+      "create": "Créer la playlist",
+      "update": "Mettre à jour la playlist",
+      "leftOut_one": "{{count}} absent de Spotify",
+      "leftOut_other": "{{count}} absents de Spotify",
+      "leftOutTitle": "Absents de Spotify",
+      "exported": "Playlist à jour !",
+      "refused": "Spotify a refusé la playlist. Réessaie.",
+      "noSong": "Aucun morceau n’est sur Spotify.",
+      "exportInProgress": "Export déjà en cours.",
+      "notConnected": "Spotify n’est pas connecté.",
+      "connectionExpired": "La connexion à Spotify a expiré."
+    },
     "songCount_one": "{{count}} morceau",
     "songCount_other": "{{count}} morceaux",
     "title": "Setlists",

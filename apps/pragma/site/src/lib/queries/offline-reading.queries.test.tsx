@@ -33,6 +33,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
   '/api/instruments': { instruments: [] },
   '/api/me': { memberId: 'member-1' },
   '/api/members': { members: [] },
+  '/api/spotify/connection': { status: 'none', accountId: null, accountName: null },
   '/api/tasks': { tasks: [] },
   '/api/transition-comments': { comments: [] },
 };
@@ -110,6 +111,7 @@ describe('loading what a member reads offline', () => {
       '/api/setlists/setlist-next/breaks',
       '/api/setlists/setlist-next/entries',
       '/api/songs',
+      '/api/spotify/connection',
       '/api/tasks',
       '/api/transition-comments',
     ]);
@@ -236,6 +238,7 @@ describe('loading what a member reads offline', () => {
       '/api/sessions',
       '/api/setlists',
       '/api/songs',
+      '/api/spotify/connection',
       '/api/tasks',
       '/api/transition-comments',
     ]);
@@ -289,6 +292,7 @@ describe('loading what a member reads offline', () => {
         '/api/setlists',
         '/api/setlists/by-session/session-next',
         '/api/songs',
+        '/api/spotify/connection',
         '/api/tasks',
         '/api/transition-comments',
       ]),
@@ -319,6 +323,7 @@ describe('loading what a member reads offline', () => {
         '/api/sessions',
         '/api/setlists',
         '/api/songs',
+        '/api/spotify/connection',
         '/api/tasks',
         '/api/transition-comments',
       ]),

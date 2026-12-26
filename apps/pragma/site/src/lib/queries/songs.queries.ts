@@ -15,7 +15,8 @@ const SONGS_WRITE_SCOPE = { id: 'songs-writes' } as const;
 export const songKeys = {
   all: ['songs'] as const,
   list: () => [...songKeys.all, 'list'] as const,
-  byId: (id: string) => [...songKeys.all, 'byId', id] as const,
+  details: () => [...songKeys.all, 'byId'] as const,
+  byId: (id: string) => [...songKeys.details(), id] as const,
   search: (query: string) => [...songKeys.all, 'search', query] as const,
   preview: (id: string) => [...songKeys.all, 'preview', id] as const,
 };

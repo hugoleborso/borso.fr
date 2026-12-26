@@ -10,6 +10,7 @@ const DEEZER_SEARCH_ORIGIN = 'https://www.deezer.com/search';
 const WEB_SCHEME = 'https://';
 const DEEZER_APP_SCHEME = 'deezer://';
 const SPOTIFY_TRACK_ORIGIN = 'https://open.spotify.com/track';
+const SPOTIFY_PLAYLIST_ORIGIN = 'https://open.spotify.com/playlist';
 const SPOTIFY_SEARCH_ORIGIN = 'https://open.spotify.com/search';
 
 export type ListenProvider = 'deezer' | 'spotify';
@@ -66,6 +67,10 @@ export function buildSpotifyTarget(subject: ListenSubject): ListenTarget {
     address: `${SPOTIFY_SEARCH_ORIGIN}/${encodeURIComponent(buildSearchTerms(subject))}`,
     isExact: false,
   };
+}
+
+export function buildSpotifyPlaylistAddress(playlistId: string): string {
+  return `${SPOTIFY_PLAYLIST_ORIGIN}/${encodeURIComponent(playlistId)}`;
 }
 
 export type SongListenProvider = 'deezer' | 'spotify' | 'youtube' | 'other';

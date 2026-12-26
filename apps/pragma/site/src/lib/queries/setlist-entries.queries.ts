@@ -52,7 +52,7 @@ function restoreEntries(
 }
 
 const ENTRY_MUTATION_KEY = [...setlistKeys.all, 'entry-mutation'] as const;
-const ENTRY_WRITE_SCOPE = { id: 'setlist-entry-writes' } as const;
+export const ENTRY_WRITE_SCOPE = { id: 'setlist-entry-writes' } as const;
 
 async function fetchSetlistEntries(setlistId: string) {
   const response = await api.api.setlists[':id'].entries.$get({ param: { id: setlistId } });

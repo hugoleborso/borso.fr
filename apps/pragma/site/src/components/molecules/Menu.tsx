@@ -5,6 +5,7 @@ import {
   MenuItem as MenuListItem,
   MenuTrigger,
   Popover,
+  Text,
 } from 'react-aria-components';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon, type IconName } from '../atoms/Icon';
@@ -27,7 +28,15 @@ export interface MenuLinkItem {
   readonly opensInNewTab: boolean;
 }
 
-export type MenuEntry = MenuItem | MenuLinkItem;
+export interface MenuDimmedItem {
+  readonly label: string;
+  readonly icon: IconName;
+  readonly tone: 'default';
+  readonly isIconHidden?: boolean;
+  readonly hint: string | null;
+}
+
+export type MenuEntry = MenuItem | MenuLinkItem | MenuDimmedItem;
 
 export interface MenuTriggerLook {
   readonly icon: IconName;
@@ -55,6 +64,8 @@ const ITEM_TONE_CLASS = {
   default: 'text-ink',
   danger: 'text-danger',
 } as const satisfies Readonly<Record<MenuItem['tone'], string>>;
+
+const DIMMED_CLASS = 'cursor-default text-ink-faint hover:bg-transparent';
 
 const GAP_BELOW_THE_BUTTON_PX = 4;
 
@@ -93,10 +104,20 @@ export function Menu({
               className={composeClassName(
                 'flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-sm border-0 bg-transparent px-3 text-left text-meta hover:bg-hover',
                 ITEM_TONE_CLASS[item.tone],
+                'hint' in item && DIMMED_CLASS,
               )}
             >
               <Icon name={item.icon} className={item.isIconHidden ? 'invisible' : undefined} />
-              {item.label}
+              {'hint' in item && item.hint !== null ? (
+                <span className="flex min-w-0 flex-col py-1 leading-tight">
+                  <Text slot="label">{item.label}</Text>
+                  <Text slot="description" className="text-label font-normal">
+                    {item.hint}
+                  </Text>
+                </span>
+              ) : (
+                item.label
+              )}
             </MenuListItem>
           ))}
         </MenuList>

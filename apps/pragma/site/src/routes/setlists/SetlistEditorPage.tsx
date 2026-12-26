@@ -14,6 +14,9 @@ import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SetlistEditor } from '../../components/organisms/SetlistEditor';
 import { SetlistHeaderActions } from '../../components/organisms/SetlistHeaderActions';
+import { SongsOffSpotifySheet } from '../../components/organisms/SongsOffSpotifySheet';
+import { useFailureSaid } from '../../components/molecules/failure-said.hook';
+import { useTimedOffer } from '../../components/molecules/timed-offer.hook';
 import { SetlistViewTabs } from '../../components/molecules/SetlistViewTabs';
 import { VoteInProgressBanner } from '../../components/molecules/VoteInProgressBanner';
 import { formatSessionDate } from '../../lib/formatters.utils';
@@ -27,7 +30,8 @@ import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
 import { useSetlistSessions } from '../../lib/setlist-sessions.hook';
 import { formatSetlistOrder } from '../../components/organisms/setlist-editor.utils';
 import { useCopyText } from '../../lib/copy-text.hook';
-import { buildSetlistHeader } from './setlist-header.core';
+import { buildSetlistHeader, listSongsLeftOut } from './setlist-header.core';
+import { type PlaylistOutcome, selectSetlistNotice } from './setlist-notice.core';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import {
   describeSetlistViewForEvent,
@@ -38,6 +42,7 @@ import {
 } from './setlist-view.core';
 
 const NO_ROWS: readonly never[] = [];
+const PLAYLIST_OUTCOME_MS = 5000;
 const LINE_SEPARATOR = ' · ';
 const TOTAL_DURATION_KEY = {
   minutes: 'home.totalMinutes',
@@ -98,7 +103,11 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
     feedback: copyText.feedback,
     copy: () => copyText.copy(formatSetlistOrder(setlistEntries, songsById)),
   };
-  const copyFeedback = copyOrder.feedback;
+  const playlistOutcome = useTimedOffer<PlaylistOutcome>(PLAYLIST_OUTCOME_MS);
+  const notice = selectSetlistNotice(copyOrder.feedback, playlistOutcome.offered);
+  const noticeLine = useFailureSaid(
+    playlistOutcome.offered?.kind === 'refused' ? playlistOutcome.offered.error : null,
+  );
 
   if (selectReadOutcome([setlistQuery]) === 'loading') {
     return (
@@ -120,6 +129,8 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   }
 
   const displayedName = selectSetlistDisplayName(setlist.name, t('setlist.untitled'));
+  const spotifyPlaylist = setlist.spotifyPlaylist ?? null;
+  const songsLeftOut = listSongsLeftOut(spotifyPlaylist, setlistEntries, songsQuery.data?.songs);
   const isVoting = isSetlistVoting(setlist.status);
   const parent = header.parentSession;
   const parentParts =
@@ -146,7 +157,12 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
       <PageHeader
         back={{ to: header.backTo, label: parentLabel ?? t('setlist.title') }}
         title={displayedName}
-        subtitle={summaryLine}
+        subtitle={
+          <>
+            {summaryLine}
+            <SongsOffSpotifySheet songs={songsLeftOut} />
+          </>
+        }
         className="mb-2 sm:mb-4"
         actions={
           <SetlistHeaderActions
@@ -155,7 +171,9 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
             displayedName={displayedName}
             status={resolveSetlistStatus(setlist.status)}
             isConcert={sessions.some((session) => session.kind === 'concert')}
+            spotifyPlaylist={spotifyPlaylist}
             onCopyOrder={copyOrder.copy}
+            onPlaylistSettled={playlistOutcome.present}
             onDeleted={() => returnTo('/setlists')}
           />
         }
@@ -163,12 +181,9 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
         {isVoting ? <VoteInProgressBanner setlistId={setlist.id} /> : null}
         <SetlistViewTabs value={viewChoice.view} onChange={selectView} />
       </PageHeader>
-      {copyFeedback === null ? null : (
-        <p
-          role={copyFeedback === 'copied' ? 'status' : 'alert'}
-          className="m-0 mb-2 text-meta text-ink-soft"
-        >
-          {copyFeedback === 'copied' ? t('setlist.orderCopied') : t('setlist.failure.copyOrder')}
+      {notice === null ? null : (
+        <p ref={noticeLine} role={notice.role} className="m-0 mb-2 text-meta text-ink-soft">
+          {t(notice.messageKey)}
         </p>
       )}
       <SetlistEditor

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildDeezerTarget,
   buildSearchTerms,
+  buildSpotifyPlaylistAddress,
   buildSpotifyTarget,
   type ListenSubject,
   selectSongListenLinks,
@@ -148,5 +149,12 @@ describe('selectSongListenLinks', () => {
     expect(selectSongListenLinks({ ...song, deezerTrackId: null, links: [] })).toEqual([
       { provider: 'spotify', address: 'https://open.spotify.com/search/Daft%20Punk%20Get%20Lucky' },
     ]);
+  });
+});
+
+describe('buildSpotifyPlaylistAddress', () => {
+  it('points at the playlist, and escapes what would leave its path', () => {
+    expect(buildSpotifyPlaylistAddress('37i9dQ')).toBe('https://open.spotify.com/playlist/37i9dQ');
+    expect(buildSpotifyPlaylistAddress('a/b')).toBe('https://open.spotify.com/playlist/a%2Fb');
   });
 });

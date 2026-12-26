@@ -2,6 +2,11 @@
 
 import { orderSessionsForListing } from '@domain/session-schedule.core';
 import {
+  listSongsOffSpotify,
+  type SetlistSpotifyPlaylist,
+  type SpotifyCheckedSong,
+} from '@domain/spotify-playlist.core';
+import {
   describeTotalDuration,
   sumKnownDurations,
   type TotalDurationLabel,
@@ -41,4 +46,13 @@ export function buildSetlistHeader<TSession extends SetlistHeaderSession>(
     songCount: input.durationsInSeconds.length,
     total: totalSeconds === null ? null : describeTotalDuration(totalSeconds),
   };
+}
+
+// @FollowsBlueprint core-decision
+export function listSongsLeftOut<Song extends SpotifyCheckedSong>(
+  playlist: SetlistSpotifyPlaylist | null,
+  entries: readonly { readonly songId: string }[],
+  songs: readonly Song[] | undefined,
+): readonly Song[] {
+  return playlist === null || songs === undefined ? [] : listSongsOffSpotify(entries, songs);
 }
