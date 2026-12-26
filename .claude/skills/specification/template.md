@@ -64,6 +64,25 @@ Use only when the user knowingly defers the perspective for a follow-up; never a
 - Reference full ADRs (`docs/adr/`) and blueprints rather than duplicating their contents.
 - **Out of scope:** explicit list.
 
+## Needs from the operator
+
+> *Everything the release needs that only he can give: a secret, a console setting, a right, a dispatch, a device. Each row is proven before the go. None? Say so in one line and keep the heading.*
+
+| Need | What it unblocks | Proven by (command, result, date) |
+| --- | --- | --- |
+|  |  |  |
+
+## Go
+
+> *His dated answer to the go question, which covers the merge, the deploy of the named applications, the kaizen session and the archive. Written last.*
+
+## Decided after the go
+
+> *Left empty by the spec. Each decision the session took alone, with the option refused and why. `/land` reports them.*
+
+| Decision | Refused option | Why |
+| --- | --- | --- |
+
 ## Architectural choices
 
 > *One row per decision this feature could not take on its own — a new

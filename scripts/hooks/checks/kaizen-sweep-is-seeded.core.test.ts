@@ -53,7 +53,7 @@ describe('kaizenSweepIsSeeded', () => {
       summary: 'started a kaizen sweep session its branch does not seed',
       lines: [
         '[kaizen-sweep-is-seeded] refused: origin/claude/lessons-from-pr-532 holds no operator-messages.md, and only this session can read its transcript.',
-        '[kaizen-sweep-is-seeded] Cut claude/lessons-from-pr-532 from origin/main, write the output of node_modules/.bin/tsx scripts/kaizen/operator-messages.ts to docs/features/meta/lessons-from-pr-532/operator-messages.md, commit, push, then start the session on that branch.',
+        '[kaizen-sweep-is-seeded] Cut claude/lessons-from-pr-532 from origin/main, read node_modules/.bin/tsx scripts/kaizen/operator-messages.ts, restate each correction in engineering words with no quote, because the repository is public, in docs/features/meta/lessons-from-pr-532/operator-messages.md, commit, push, then start the session on that branch.',
       ],
     });
     expect(calls).toEqual(['git fetch -q origin claude/lessons-from-pr-532']);
@@ -154,7 +154,7 @@ describe('kaizenSweepIsSeeded', () => {
       summary: 'asked the operator whether to run a kaizen sweep',
       lines: [
         '[kaizen-sweep-is-seeded] refused: the operator ordered on 2026-12-14 that a due sweep starts unasked, and complained of this question on 2026-12-24.',
-        "[kaizen-sweep-is-seeded] Decide by /after-task-kaizen's When to invoke. Start the sweep when it is due, say « No kaizen » with the evidence when it is not, then send the box without the question.",
+        "[kaizen-sweep-is-seeded] Decide by /after-task-kaizen's When to invoke. Start the sweep in its own session, then send the box without the question.",
       ],
     });
   });

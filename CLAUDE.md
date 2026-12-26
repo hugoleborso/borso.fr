@@ -5,7 +5,8 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 ## Principles
 
 - **Restate the goal first.** Your first message, every subagent brief and every PR's Why state the goal and the smallest change that meets it. If the evidence rules out the requested change, show the evidence and stop.
-- **Never block on the human.** Do reversible work, then present it. Being easy to undo decides whether to ask, never which option to pick: pick the best one. Settle a question whose answer can be observed with a prototype or a command. Ask only for product calls and irreversible actions (merge, delete, force-push, an external message). Removing, narrowing or adding anything a user sees beyond the ask is a product call, even when it follows from the change asked. List each one in the question. A defect the work finds is not one. Fix it in the same pull request.
+- **The go is the last thing you ask.** Every question, secret, right and product call of a feature is settled during its spec, and the spec ends on the operator's go. From there the session decides alone, up to production, the kaizen session and its own archive (`/land`). It takes the option closest to the spec, the mockup and the standards, and writes it under the spec's *Decided after the go*. Only two things bring it back to him before production: an act only he can do that the spec missed, and the loss of production data. Each one is a defect of the spec, so log it as friction.
+- **Never block on the human.** Do reversible work, then present it. Being easy to undo decides whether to ask, never which option to pick: pick the best one. Settle a question whose answer can be observed with a prototype or a command. Before the go, ask only for product calls and irreversible actions (delete, force-push, an external message). Removing, narrowing or adding anything a user sees beyond the ask is a product call, even when it follows from the change asked. List each one in the question. A defect the work finds is not one. Fix it in the same pull request.
 - **Log what you lack the rights for.** A task that needs AWS write, IAM, repository settings, a secret, an operator dispatch or a third-party console goes in its own file under `docs/operator-backlog/`, in the pull request that found it.
 - **Answer a why with its cause.** The operator's whys never blame. They look for the cause so it can be fixed. "No good reason" is never an answer. Name the belief, the misread cost or the instruction that led to the choice.
 - **Attack the premise.** When two fixes that rest on one premise fail the same gate, write the premise down and test it before a third fix.
@@ -25,12 +26,12 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 ## Feature flow
 
 - Run `/route` before the first change to an app, and on anything else that is not obviously one file.
-- The skills chain here and nowhere else, so the order has one home and a skill never names the next one. Tier 0 edits, tests and runs `/open-pr`. Tier 1 writes its spec by hand, implements, then runs `/technical-validation`, `/visual-validation` when a site changed, and `/open-pr`. Tier 2 starts at `/specification`, the one stage that needs the operator, and `/feature-pipeline` then takes the ratified spec through `/technical-conception`, the implementation, both validations and `/open-pr`. After the merge comes `/after-task-kaizen`, which writes each defect with `/dantotsu` and ships through `/open-pr`. `ls .claude/workflows` lists the chains saved as workflows. The operator opted in once for all of them: run the saved workflow wherever its chain applies, as a Tier 2 runs `/feature-pipeline`.
-- One session and one pull request for the whole ask. Split it only when the operator's own words ask for it, never on a plan a seed prompt carries. The session ends at merge.
+- The skills chain here and nowhere else, so the order has one home and a skill never names the next one. Tier 0 edits, tests and runs `/open-pr`. Tier 1 writes its spec by hand, implements, then runs `/technical-validation`, `/visual-validation` when a site changed, and `/open-pr`. Every tier ends with `/land`. Tier 2 starts at `/specification`, the one stage that needs the operator, and `/feature-pipeline` then takes the ratified spec through `/technical-conception`, the implementation, both validations and `/open-pr`. `/land` starts `/after-task-kaizen` in a session of its own, which writes each defect with `/dantotsu` and ships through `/open-pr`. `ls .claude/workflows` lists the chains saved as workflows. The operator opted in once for all of them: run the saved workflow wherever its chain applies, as a Tier 2 runs `/feature-pipeline`.
+- One session and one pull request for the whole ask. Split it only when the operator's own words ask for it, never on a plan a seed prompt carries. The session ends once `/land` has archived it.
 - The main session orchestrates. It hands each phase (spec, plan, implementation) and each fix round to a fresh subagent with one consolidated brief. It runs `/technical-validation` and `/visual-validation` itself, because only it can dispatch their validator agents.
 - Name the data shape (types, tables, payloads) before writing code.
-- `/technical-validation` is one agent with typed blocking and non-blocking findings, at most two rounds. The second round reads only the diff since the reviewed SHA. Code changed after the last review gets one more of what changed, before the pull request opens.
-- Triage every finding skeptically. Fix it, dismiss it with a concrete reason, or ask.
+- `/technical-validation` is one agent with typed blocking and non-blocking findings, two rounds as a rule. The second round reads only the diff since the reviewed SHA. Code changed after the last review gets one more of what changed, before the pull request opens.
+- Triage every finding skeptically. Fix it, or dismiss it with a concrete reason.
 - The validator runs the core tests plus the e2e files the change touches. The full e2e suite is CI's.
 - `/visual-validation` runs once, at the end.
 
@@ -45,7 +46,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 ## Hard rules
 
 - borso.fr is the operator's personal project, on personal time. The Notion, Slack, Gmail, Google Drive and Calendar connectors belong to their employer. Never write to them from this repo. Read one only when the operator names it, and keep what this repo produces inside this repo.
-- Never merge to `main` unless the operator asked for that pull request. A merge deploys every changed app to prod, in parallel. Two standing exceptions, each once CI is green and `scripts/pr/deploy-fanout.ts` prints no application: label a `kaizen` pull request that leaves the operator no decision before its CI ends (a sweep gets its label from its title, as `/after-task-kaizen` says), and `.github/workflows/kaizen-merge.yml` merges it once clean, and merge a fix the operator ordered, such as "Fix main".
+- Never merge to `main` without the operator's go for that feature, given at the end of its spec or in his own message. A merge deploys every changed app to prod, in parallel. Two standing exceptions, each once CI is green and `scripts/pr/deploy-fanout.ts` prints no application: label a `kaizen` pull request that leaves the operator no decision before its CI ends (a sweep gets its label from its title, as `/after-task-kaizen` says), and `.github/workflows/kaizen-merge.yml` merges it once clean, and merge a fix the operator ordered, such as "Fix main".
 - Never run a deploy locally. Call reserved names through `run` (`pnpm --filter <pkg> run deploy`, same for `destroy`).
 - English in identifiers, schemas, comments, commits and specs. Visible text goes through i18n, in each locale the app's `i18n.setup.ts` declares. Translate the operator's French or slang before it reaches code.
 - Product invariants, on every screen of every app, phone and desktop, mockups and specs included (`docs/standards/05-frontend-architecture.md`):
@@ -89,17 +90,13 @@ They cover replies, documents, commits and PR bodies.
 - On a watched pull request, act on CI results, the merge state and what `hugoleborso`, the operator's login, writes.
 - Once a change is done, front-end above all, open its pull request without asking. The operator never tests a preview. A check only a device can make is a gap under *Validation*, never a task for him.
 - Run `scripts/reports.sh [blueprints|standards|maps|all]` before reading a generated report, because none is committed. The architecture maps build only when the operator dispatches `.github/workflows/architecture.yml`.
-- `infra/shared` deploys only through a `shared-deploy` dispatch, which the session makes after a merge the operator asked for. Do not propose a confirmation step.
+- `infra/shared` deploys only through a `shared-deploy` dispatch, which `/land` makes. Do not propose a confirmation step.
 
 ## Self-improvement loop
 
 Log friction as it happens with `scripts/kaizen.sh log --where "<command, URL or file:line>" "<what you saw>"`. Write what you saw and where, never the cause or the fix: the sweep starts from the bare observation, and a cause written in the moment steers it toward the guess you already had. The log is a tracked file of the branch, committed with the rest of the work.
 
-After a merge, the same reply carries three follow-ups, and says so when one is not needed.
-
-1. If the merge changed `infra/shared/test/unit/__snapshots__/borso-shared.template.json`, dispatch `shared-deploy` on `main` without asking, and report how it ended.
-2. Decide whether a kaizen is worth running, and where, by `/after-task-kaizen`'s *When to invoke*. Its hand-off prompt names the merged PR and the after-task-kaizen skill, and nothing the skill already says. It never opens with `/`, which `create_session` refuses.
-3. Say whether the operator can archive this session: yes once no branch of it holds an unpushed commit or uncommitted change, every pull request it opened is merged or closed, and any sweep runs in a session of its own, named in the reply. Otherwise name what is left. A hosted session started only to run a sweep archives itself on that yes, unless its reply leaves the operator something to decide or do: write the reply first, then call `archive_session` with the id `get_session` returns, as the last act.
+After a merge, `/land` does what is left: the owed `shared-deploy`, the wait for production, the kaizen session and the archive. A hosted sweep session archives itself the same way, once its pull request is merged and the operator has closed the discussion it opened.
 
 ## Checking a screen
 

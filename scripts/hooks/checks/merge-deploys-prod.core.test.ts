@@ -75,15 +75,13 @@ automatically. The merge is the gate, and this call is the merge.
   shared-deploy dispatch owed:     ${shared}
   Checks on the head:              ${checks}
 
-Merge only on an explicit instruction from the operator for THIS pull request.
+Merge only on the operator's go for this feature: his dated answer under Go in
+its spec, or his own message in this session.
 A kaizen pull request needs only its label: .github/workflows/kaizen-merge.yml merges it.
-After it lands, do the post-merge follow-ups of CLAUDE.md's Self-improvement
-loop: dispatch an owed shared-deploy, start a due kaizen without asking, and
-say whether the operator can archive this session. Read
-the kaizen rules from main, as this branch's copy can predate them:
-\`git fetch -q origin && git show origin/main:.claude/skills/after-task-kaizen/SKILL.md\`
-(When to invoke). A sweep's prompt names the pull request and the skill in
-words.${movedBase}`;
+After it lands, go on with /land: an owed shared-deploy, the wait for production,
+the kaizen session, the archive. Read the kaizen rules from main, as this branch's
+copy can predate them:
+\`git fetch -q origin && git show origin/main:.claude/skills/after-task-kaizen/SKILL.md\`${movedBase}`;
 }
 
 const SHARED_OWED =

@@ -13,7 +13,7 @@ The canonical standard this skill enforces lives at [`standard.md`](./standard.m
 
 A plan is **a writing task**, unlike the spec which is a conversation. The decisions have already been made (in the spec); the plan's job is to *project* them onto the codebase.
 
-Ask the user nothing the spec already settled. Ask only when a spec decision turns out ambiguous once projected onto the code, which means the spec is incomplete, or when a code-level choice has several sensible paths the spec is silent on. Bundle those questions in one `AskUserQuestion`.
+Ask the user nothing the spec already settled. Ask only when a spec decision turns out ambiguous once projected onto the code, which means the spec is incomplete, or when a code-level choice has several sensible paths the spec is silent on. Before the go, bundle those questions in one `AskUserQuestion`. After it, decide, and write each one under the spec's *Decided after the go*.
 
 The plan can be ~one screen of dense table per concern. Brevity is a feature: a plan that gets long stops being read.
 

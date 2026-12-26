@@ -43,7 +43,7 @@ The budget, as `scripts/pr/check-pr-body.ts` holds it today:
 
 ## Waiting on the pull request
 
-Once it is open and green, say once that it waits on its reviewers and end the turn. The subscription wakes the session on CI results, reviews, comments and merge-state changes, and each one is work then. It misses only an event GitHub never sends, such as a workflow that was never triggered. Look for that once, when something else wakes the session.
+End the turn. The subscription wakes the session on each event, and `/land` says what to do with them. It misses only an event GitHub never sends, such as a workflow that was never triggered. Look for that once, when something else wakes the session.
 
 ## The reply that reports the pull request
 

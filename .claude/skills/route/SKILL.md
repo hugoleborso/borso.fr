@@ -6,8 +6,6 @@ allowed-tools: Bash(ls ${CLAUDE_PROJECT_DIR}/.claude/workflows)
 
 # Route
 
-Two failures cost about the same. A spec walk on a one-line fix produces a spec nobody reads. Eleven files across three applications without a spec produce a change nobody can review and a decision nobody agreed to.
-
 Pick the tier on evidence, before the work starts. `scripts/hooks/checks/agent-after-route.core.ts` refuses an edit under `apps/` until this skill has run.
 
 ## Size it first
@@ -28,6 +26,8 @@ The skills each tier chains, and their order, are in CLAUDE.md's *Feature flow*.
 
 **Tier 0, do it.** One or two files, no open decision, a blueprint exists, and a test can prove it. No spec, no plan, no task list. A change under `apps/<app>/api/` or `apps/<app>/site/` is Tier 1 at least, whatever its size, because `scripts/pr/check-feature-records.ts` refuses its pull request without a spec and the validation reports that read it.
 
+Tiers 0 and 1 have no spec walk, so ask what is open and the go of `/specification` step 7 in one question before the first change. A message that already orders the change into production is the go.
+
 **Tier 1, chained.** Several files inside one application, no open product decision, precedent exists. Task list:
 
 1. Write `docs/features/<app>/<slug>/spec/spec.md` by hand, before the code: who it is for, each behaviour with its evidence, what is out of scope. The review reads the code against it, and a spec written after the code describes the code.
@@ -47,12 +47,12 @@ The skills each tier chains, and their order, are in CLAUDE.md's *Feature flow*.
 Sizing happens before the work, so it is sometimes wrong. Each signal means stop and route again.
 
 - A fourth file you did not predict: Tier 0 becomes Tier 1.
-- Code you cannot write without a decision the user has not made: any tier becomes Tier 2. Ask, never pick quietly.
+- Code you cannot write without a decision the user has not made: before the go, any tier becomes Tier 2. After it, decide and write it under *Decided after the go*.
 - The same edit needed in another application: Tier 3.
 - A gate failing for a reason unrelated to your change: its own task in the list, sized at its own tier. Folding it into the current task hides it.
 - A Tier 2 whose spec resolves to "add the field and render it" is a Tier 1. Say so and drop the ceremony.
 
-A feature is one branch and one pull request at every tier. Slices are commits on that branch. The operator reviews a feature on one preview and merges it at once, and he rejected the seven stacked pull requests of PR #216 for that reason.
+A feature is one branch and one pull request at every tier. Slices are commits on that branch. The operator rejected the seven stacked pull requests of PR #216 for that reason.
 
 ## Write the task list
 

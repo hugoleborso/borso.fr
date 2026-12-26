@@ -23,7 +23,7 @@ export const kaizenSweepIsSeeded: Check = {
       if (!/kaizen/iu.test(ask) || /\b(merge|fusionne)\b/iu.test(ask)) return PASS;
       return refuse(RULE, 'asked the operator whether to run a kaizen sweep', [
         'refused: the operator ordered on 2026-12-14 that a due sweep starts unasked, and complained of this question on 2026-12-24.',
-        "Decide by /after-task-kaizen's When to invoke. Start the sweep when it is due, say « No kaizen » with the evidence when it is not, then send the box without the question.",
+        "Decide by /after-task-kaizen's When to invoke. Start the sweep in its own session, then send the box without the question.",
       ]);
     }
     const prompt = input.tool_input?.['prompt'];
@@ -40,7 +40,7 @@ export const kaizenSweepIsSeeded: Check = {
     if (pullRequest === undefined || hasOperatorMessages(world, pullRequest)) return PASS;
     return refuse(RULE, 'started a kaizen sweep session its branch does not seed', [
       `refused: origin/claude/lessons-from-pr-${pullRequest} holds no operator-messages.md, and only this session can read its transcript.`,
-      `Cut claude/lessons-from-pr-${pullRequest} from origin/main, write the output of node_modules/.bin/tsx scripts/kaizen/operator-messages.ts to docs/features/meta/lessons-from-pr-${pullRequest}/operator-messages.md, commit, push, then start the session on that branch.`,
+      `Cut claude/lessons-from-pr-${pullRequest} from origin/main, read node_modules/.bin/tsx scripts/kaizen/operator-messages.ts, restate each correction in engineering words with no quote, because the repository is public, in docs/features/meta/lessons-from-pr-${pullRequest}/operator-messages.md, commit, push, then start the session on that branch.`,
     ]);
   },
 };
