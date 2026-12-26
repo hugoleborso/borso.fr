@@ -28,8 +28,14 @@ of each agent, and the outcomes.
   `visual-validator`. Each runs in its own worktree and writes its report
   there. Its brief is the template of its skill, which the script
   names and does not copy.
-- A validator runs twice at most. A FAIL on the second run exits with
-  `needs-operator`.
+- A validator runs twice at most. A FAIL or a finding on the first run starts
+  one fix round and the second run. A FAIL on the second run exits with
+  `needs-operator`, and a finding on it gets one last fix round. So the pull
+  request body carries no finding and no question, only the UNVERIFIABLE rows
+  of each validator's last run.
+- The agent that opens the pull request writes no run record, because the
+  create call is refused over an uncommitted file. It publishes the screenshots
+  a FAIL row cites first, which a recorder in a worktree is refused.
 - The run record lives under `docs/features/<app>/<slug>/runs/<run-id>/`:
   `state.json`, `journal.md.jsonl` and one verdict per agent under `agents/`.
   The runtime has no filesystem, so an agent owns every write. A label

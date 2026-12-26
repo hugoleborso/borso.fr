@@ -54,6 +54,7 @@ import testFileHasSiblingSource from './test-file-has-sibling-source.js';
 import verbPromisesMatchReturnType from './verb-promises-match-return-type.js';
 import apiSliceAddsWideEventFields from './api-slice-adds-wide-event-fields.js';
 import entrypointRunsInWideEvent from './entrypoint-runs-in-wide-event.js';
+import siteTestListsSourcesAsModules from './site-test-lists-sources-as-modules.js';
 
 export const borsoPlugin = {
   meta: { name: 'borso' },
@@ -91,6 +92,7 @@ export const borsoPlugin = {
     'no-scroll-container-on-main': noScrollContainerOnMain,
     'no-french-identifiers': noFrenchIdentifiers,
     'no-hidden-role-query': noHiddenRoleQuery,
+    'site-test-lists-sources-as-modules': siteTestListsSourcesAsModules,
     'no-horizontal-folders-in-api': noHorizontalFoldersInApi,
     'no-impure-calls-in-core-files': noImpureCallsInCoreFiles,
     'no-inline-ref-callback': noInlineRefCallback,

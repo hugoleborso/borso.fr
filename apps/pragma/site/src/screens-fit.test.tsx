@@ -61,14 +61,12 @@ const SMALLEST_COMPONENT_COUNT = 50;
 const LONG_NAME = 'Maximilien-Alexandre';
 const LONG_TITLE = "Don't Stop Believin' (version acoustique longue)";
 
+const COMPONENT_MODULES = import.meta.glob(['./**/*.tsx', '!./**/*.test.tsx']);
+
 function readComponentSources(): [file: string, source: string][] {
-  const sources = import.meta.glob<string>('./**/*.tsx', {
-    query: '?raw',
-    import: 'default',
-    eager: true,
-  });
-  expect(Object.keys(sources).length).toBeGreaterThan(SMALLEST_COMPONENT_COUNT);
-  return Object.entries(sources).filter(([file]) => !file.endsWith('.test.tsx'));
+  const files = Object.keys(COMPONENT_MODULES);
+  expect(files.length).toBeGreaterThan(SMALLEST_COMPONENT_COUNT);
+  return files.map((file) => [file, readFileSync(new URL(file, import.meta.url), 'utf8')]);
 }
 
 function listComponentsMatching(pattern: RegExp): string[] {

@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process';
+import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { SCREENS, SCROLL_SCAN } from '../hooks/checks/screen-fits.core';
 import { pause } from './cdp-session';
@@ -11,6 +12,7 @@ if (folder === '' || folder.startsWith('-')) {
   );
   process.exit(2);
 }
+mkdirSync(resolve(folder), { recursive: true });
 const browse = (...args: string[]) =>
   execFileSync('agent-browser', [...flags, ...args], { encoding: 'utf8' }).trim();
 
@@ -22,5 +24,7 @@ for (const { width, height, fits } of SCREENS) {
   const scan = fits
     ? browse('eval', SCROLL_SCAN)
     : 'may scroll: look that every part can be reached';
-  process.stdout.write(`${size} ${scan === '"[]"' ? 'fits' : scan}\n`);
+  process.stdout.write(
+    `${size} ${scan === '"[]"' ? 'scrolls nowhere but through one list' : scan}\n`,
+  );
 }

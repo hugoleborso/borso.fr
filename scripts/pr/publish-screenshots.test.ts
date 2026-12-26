@@ -98,8 +98,8 @@ const STAMP = '2026-12-08-1016';
 const CDN_URL = `https://screenshots-pr-512.preview.borso.fr/${STAMP}/`;
 
 function pendingFolder(...names: string[]): string {
-  const folder = join(scratch('publish-pending-'), STAMP);
-  execFileSync('mkdir', [folder]);
+  const folder = join(scratch('publish-pending-'), '.pending-upload', STAMP);
+  execFileSync('mkdir', ['-p', folder]);
   for (const name of names) writeFileSync(join(folder, name), name);
   return folder;
 }
@@ -150,6 +150,48 @@ describe('publish-screenshots', () => {
     expect(git(remote, 'show', `${ORPHAN}:${FOLDER}-2/b.png`)).toBe('b.png');
   });
 
+  it('keeps the folder a file has inside its pending run, since every row names its shots after the sizes', () => {
+    const { checkout, remote } = featureCheckout();
+    const run = join(scratch('publish-run-'), '.pending-upload', STAMP);
+    execFileSync('mkdir', ['-p', join(run, 'I1'), join(run, 'I2')]);
+    for (const row of ['I1', 'I2']) writeFileSync(join(run, row, '375x553.png'), row);
+
+    const result = publish(
+      checkout,
+      FOLDER,
+      join(run, 'I1', '375x553.png'),
+      join(run, 'I2', '375x553.png'),
+    );
+
+    expect(result.stdout).toBe(`${URL_BASE}/I1/375x553.png\n${URL_BASE}/I2/375x553.png\n`);
+    expect(git(remote, 'show', `${ORPHAN}:${FOLDER}/I2/375x553.png`)).toBe('I2');
+  });
+
+  it('keeps that folder when the pending run is named from beside it, with no folder before', () => {
+    const { checkout, remote } = featureCheckout();
+    const run = join('.pending-upload', STAMP);
+    for (const row of ['I1', 'I2']) {
+      execFileSync('mkdir', ['-p', join(checkout, run, row)]);
+      writeFileSync(join(checkout, run, row, '375x553.png'), row);
+    }
+
+    publish(checkout, FOLDER, join(run, 'I1', '375x553.png'), join(run, 'I2', '375x553.png'));
+
+    expect(git(remote, 'ls-tree', '-r', '--name-only', ORPHAN)).toBe(
+      `${FOLDER}/I1/375x553.png\n${FOLDER}/I2/375x553.png`,
+    );
+  });
+
+  it('refuses two files that would publish under one name, and pushes neither', () => {
+    const { checkout, remote } = featureCheckout();
+
+    const result = publish(checkout, FOLDER, image('375x553.png'), image('375x553.png'));
+
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('two files would publish as 375x553.png');
+    expect(git(remote, 'branch', '--list', ORPHAN)).toBe('');
+  });
+
   it('refuses to run from main, so no screenshot branch is named after it', () => {
     const { checkout } = featureCheckout();
     git(checkout, 'checkout', '-q', 'main');
@@ -162,6 +204,8 @@ describe('publish-screenshots --pr', () => {
   it('writes a page showing each image and recording, uploads the folder and asks for the comment', () => {
     const { checkout } = featureCheckout();
     const folder = pendingFolder('a.png', 'b.gif', 'c.webm', 'd.mp4', 'notes.txt');
+    execFileSync('mkdir', [join(folder, 'row')]);
+    writeFileSync(join(folder, 'row', 'e.png'), 'e');
     const tools = vendorTools({ aws: AWS_THAT_UPLOADS, gh: 'exit 0' });
 
     const result = publishWith(tools.environment, checkout, '--pr', '512', `${folder}/`);
@@ -176,6 +220,7 @@ describe('publish-screenshots --pr', () => {
       '<figure><figcaption>b.gif</figcaption><img src="b.gif"></figure>',
       '<figure><figcaption>c.webm</figcaption><video src="c.webm" controls loop muted></video></figure>',
       '<figure><figcaption>d.mp4</figcaption><video src="d.mp4" controls loop muted></video></figure>',
+      '<figure><figcaption>row/e.png</figcaption><img src="row/e.png"></figure>',
     ]);
     expect(tools.readCalls()).toStrictEqual([
       'aws ssm get-parameter --name /borso/shared/previews-bucket-name --query Parameter.Value --output text',
@@ -188,13 +233,36 @@ describe('publish-screenshots --pr', () => {
     const { checkout, remote } = featureCheckout();
     const tools = vendorTools({ aws: AWS_THAT_REFUSES_THE_UPLOAD, gh: 'exit 0' });
 
-    const result = publishWith(tools.environment, checkout, '--pr', '512', pendingFolder('a.png'));
+    const folder = pendingFolder('a.png');
+    execFileSync('mkdir', [join(folder, 'row')]);
+    writeFileSync(join(folder, 'row', 'e.png'), 'e');
+
+    const result = publishWith(tools.environment, checkout, '--pr', '512', folder);
 
     expect(result.status).toBe(0);
     expect(result.stdout).toBe(`https://github.com/owner/repo/tree/${ORPHAN}/pr-512/${STAMP}\n`);
     expect(result.stderr).toContain('the CDN upload was refused');
-    expect(git(remote, 'ls-tree', '-r', '--name-only', ORPHAN)).toBe(`pr-512/${STAMP}/a.png`);
+    expect(git(remote, 'ls-tree', '-r', '--name-only', ORPHAN)).toBe(
+      `pr-512/${STAMP}/a.png\npr-512/${STAMP}/row/e.png`,
+    );
     expect(tools.readCalls().some((call) => call.startsWith('gh '))).toBe(false);
+  });
+
+  it('keeps each row of a refused folder that sits outside any pending run', () => {
+    const { checkout, remote } = featureCheckout();
+    const tools = vendorTools({ aws: AWS_THAT_REFUSES_THE_UPLOAD, gh: 'exit 0' });
+    const folder = join(scratch('publish-plain-'), 'run');
+    for (const row of ['I1', 'I2']) {
+      execFileSync('mkdir', ['-p', join(folder, row)]);
+      writeFileSync(join(folder, row, '375x553.png'), row);
+    }
+
+    const result = publishWith(tools.environment, checkout, '--pr', '512', folder);
+
+    expect(result.status).toBe(0);
+    expect(git(remote, 'ls-tree', '-r', '--name-only', ORPHAN)).toBe(
+      'pr-512/run/I1/375x553.png\npr-512/run/I2/375x553.png',
+    );
   });
 
   it('still prints the folder URL when the dispatch is refused, and says the comment is missing', () => {

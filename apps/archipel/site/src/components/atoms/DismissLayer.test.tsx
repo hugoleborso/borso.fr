@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
@@ -99,12 +99,12 @@ describe('DismissLayer', () => {
 const COMPONENTS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BROWN_SCRIM = /^ {2}--color-scrim(-medium|-strong|-deep)?: rgb\(40 20 4 \/ (0\.\d+)\);$/gm;
 
-function listSources(directory = ''): readonly string[] {
-  return readdirSync(join(COMPONENTS_DIR, directory), { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return listSources(path);
-    return entry.name.endsWith('.tsx') && !entry.name.includes('.test.') ? [path] : [];
-  });
+const COMPONENT_MODULES = import.meta.glob(['../**/*.tsx', '!../**/*.test.tsx']);
+
+function listSources(): readonly string[] {
+  return Object.keys(COMPONENT_MODULES).map((path) =>
+    relative(COMPONENTS_DIR, fileURLToPath(new URL(path, import.meta.url))),
+  );
 }
 
 // @FollowsBlueprint test-source-invariant

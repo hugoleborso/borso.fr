@@ -19,11 +19,12 @@ the page says why unless you look at `mergeable_state`.
 
 Observed 2026-08-18 on PR #62. A push landed, `origin/<branch>` matched the
 local head, the pull request's `head.sha` matched it too, and forty minutes
-later:
+later both reads of the head commit came back empty. A hosted session makes
+them with `gh api`, since the GitHub MCP tools that made them then are retired:
 
 ```bash
-mcp__github__pull_request_read method:get_check_runs   # {"total_count": 0}
-mcp__github__pull_request_read method:get_status       # {"state": "pending", "total_count": 0}
+gh api repos/<owner>/<repo>/commits/<head sha>/check-runs   # {"total_count": 0, "check_runs": []}
+gh api repos/<owner>/<repo>/commits/<head sha>/status       # {"state": "pending", "total_count": 0}
 ```
 
 Every reading of that state is misleading. It looks like a dropped webhook, a
@@ -37,7 +38,7 @@ built.
 ## The one field that answers it
 
 ```bash
-mcp__github__pull_request_read method:get   # → "mergeable_state": "dirty"
+gh api repos/<owner>/<repo>/pulls/<n> --jq .mergeable_state   # dirty
 ```
 
 `dirty` means conflicting. The cheap local equivalent, when you would rather not
@@ -66,7 +67,7 @@ in this order:
    against a feeling:
 
    ```bash
-   mcp__github__actions_list method:list_workflow_runs resource_id:ci.yml per_page:2
+   gh api 'repos/<owner>/<repo>/actions/workflows/ci.yml/runs?per_page=2' --jq '.workflow_runs[] | {head_branch, status}'
    ```
 
    Runs from other branches in the last minutes mean Actions is fine and the

@@ -4,10 +4,9 @@ import { agentAfterRoute } from './checks/agent-after-route.core.ts';
 import { agentRunsInWorktree } from './checks/agent-runs-in-worktree.core.ts';
 import { agentWorkFolder } from './checks/agent-work-folder.core.ts';
 import { apiChangeNeedsValidation } from './checks/api-change-needs-validation.core.ts';
-import { emptyChecksMeansConflict } from './checks/empty-checks-means-conflict.core.ts';
+import { unfinishedChecksAreNoVerdict } from './checks/unfinished-checks-are-no-verdict.core.ts';
 import { formatWrite } from './checks/format-write.core.ts';
 import { ghPrCreate } from './checks/gh-pr-create.core.ts';
-import { githubPrBody } from './checks/github-pr-body.core.ts';
 import {
   knowledgeTriggersAfterTool,
   knowledgeTriggersBeforeTool,
@@ -54,7 +53,6 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     npxRunsPnpmExec,
     noSharedCheckoutSwitch,
     subagentNoStaging,
-    githubPrBody,
     validationRunsAsItsAgent,
     knowledgeTriggersBeforeTool,
     noHandDrawnArt,
@@ -74,7 +72,7 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     mockupBeforeNewScreen,
     formatWrite,
     lintWrite,
-    emptyChecksMeansConflict,
+    unfinishedChecksAreNoVerdict,
     knowledgeTriggersAfterTool,
     notificationGetsNoReply,
     screenshotPageHealth,
