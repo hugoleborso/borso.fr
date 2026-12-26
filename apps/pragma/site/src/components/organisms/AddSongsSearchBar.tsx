@@ -10,7 +10,6 @@ import { ADD_SONGS_FILTERS, type AddSongsFilter } from './add-songs.core';
 export interface AddSongsSearchBarProps {
   readonly query: string;
   readonly filter: AddSongsFilter;
-  readonly onSearchMount: () => () => void;
   readonly onQueryChange: (query: string) => void;
   readonly onFilterChange: (filter: AddSongsFilter) => void;
 }
@@ -24,10 +23,7 @@ const FILTER_LABEL_KEY = {
 } as const satisfies Readonly<Record<AddSongsFilter, string>>;
 
 // @FollowsBlueprint molecule-presentational
-export function AddSongsSearchBar({
-  onSearchMount,
-  ...props
-}: AddSongsSearchBarProps): JSX.Element {
+export function AddSongsSearchBar({ ...props }: AddSongsSearchBarProps): JSX.Element {
   const { t } = useTranslation();
   return (
     <>
@@ -36,7 +32,6 @@ export function AddSongsSearchBar({
           <Icon name="search" />
         </span>
         <Input
-          ref={onSearchMount}
           type="search"
           data-sheet-focus
           value={props.query}

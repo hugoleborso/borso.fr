@@ -1,8 +1,8 @@
 /** @Feature songs */
 
-import { type JSX, useMemo, useState } from 'react';
+import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { debounce } from '../../lib/debounce.utils';
+import { useSettledValue } from '../../lib/settled-value.hook';
 import { useIsOnline } from '../../lib/online-status.hook';
 import { type ExternalSongHit, useSongSearch } from '../../lib/queries/songs.queries';
 import { AlbumCover } from '../atoms/AlbumCover';
@@ -48,23 +48,18 @@ export function SongSearch({
   const { t } = useTranslation();
   const isOnline = useIsOnline();
   const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const publishDebouncedQuery = useMemo(
-    () => debounce((nextQuery: string) => setDebouncedQuery(nextQuery), DEBOUNCE_MS),
-    [],
-  );
+  const { settledValue: debouncedQuery, settleLater, settleNow } = useSettledValue('', DEBOUNCE_MS);
 
   const changeQuery = (nextQuery: string): void => {
     setQuery(nextQuery);
-    publishDebouncedQuery(nextQuery.trim());
+    settleLater(nextQuery.trim());
   };
 
   const pickHit = (hit: ExternalSongHit): void => {
     onPick(hit);
     if (layout === 'list') return;
-    publishDebouncedQuery.cancel();
     setQuery('');
-    setDebouncedQuery('');
+    settleNow('');
   };
 
   const search = useSongSearch(isOnline ? debouncedQuery : '');

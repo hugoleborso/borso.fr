@@ -1,10 +1,10 @@
 /** @Feature concert-registrations */
 
 import { useForm } from '@tanstack/react-form';
-import { type JSX, useMemo, useState } from 'react';
+import { type JSX, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
-import { debounce } from '../../lib/debounce.utils';
+import { useSettledValue } from '../../lib/settled-value.hook';
 import { useSuggestionSearch } from '../../lib/queries/audience.queries';
 import {
   useAmendRegistration,
@@ -83,11 +83,7 @@ export function RegistrationFollowUpSheet({
     },
   });
   const [typedQuery, setTypedQuery] = useState('');
-  const [settledQuery, setSettledQuery] = useState('');
-  const publishSettledQuery = useMemo(
-    () => debounce((nextQuery: string) => setSettledQuery(nextQuery), DEBOUNCE_MS),
-    [],
-  );
+  const { settledValue: settledQuery, settleLater, settleNow } = useSettledValue('', DEBOUNCE_MS);
   const search = useSuggestionSearch(settledQuery);
   const hits = search.data?.hits ?? [];
   const outcome = selectSuggestionOutcome({
@@ -102,7 +98,7 @@ export function RegistrationFollowUpSheet({
 
   const changeQuery = (nextQuery: string): void => {
     setTypedQuery(nextQuery);
-    publishSettledQuery(nextQuery.trim());
+    settleLater(nextQuery.trim());
   };
 
   const pickTrack = (trackId: string): void => {
@@ -115,7 +111,7 @@ export function RegistrationFollowUpSheet({
       deezerAlbumId: hit.deezerAlbumId,
     });
     setTypedQuery('');
-    setSettledQuery('');
+    settleNow('');
   };
 
   const send = (): void => {

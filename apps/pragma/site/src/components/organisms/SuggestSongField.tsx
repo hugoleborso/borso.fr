@@ -1,9 +1,9 @@
 /** @Feature audience-voting */
 
-import { type JSX, useMemo, useState } from 'react';
+import { type JSX, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
-import { debounce } from '../../lib/debounce.utils';
+import { useSettledValue } from '../../lib/settled-value.hook';
 import { useSuggestionSearch, useSuggestSong } from '../../lib/queries/audience.queries';
 import { Icon } from '../atoms/Icon';
 import { composeClassName } from '../atoms/class-name.utils';
@@ -27,25 +27,21 @@ export interface SuggestSongFieldProps {
 export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldProps): JSX.Element {
   const { t } = useTranslation();
   const [typedQuery, setTypedQuery] = useState('');
-  const [settledQuery, setSettledQuery] = useState('');
-  const publishSettledQuery = useMemo(
-    () => debounce((nextQuery: string) => setSettledQuery(nextQuery), DEBOUNCE_MS),
-    [],
-  );
+  const { settledValue: settledQuery, settleLater, settleNow } = useSettledValue('', DEBOUNCE_MS);
   const search = useSuggestionSearch(settledQuery);
   const searchFailure = useFailureSaid(search.error);
   const suggestSong = useSuggestSong();
 
   const changeQuery = (nextQuery: string): void => {
     setTypedQuery(nextQuery);
-    publishSettledQuery(nextQuery.trim());
+    settleLater(nextQuery.trim());
   };
 
   const pickResult = (trackId: string): void => {
     if (ballotToken === null) return;
     suggestSong.mutate({ sessionId, trackId, ballotToken });
     setTypedQuery('');
-    setSettledQuery('');
+    settleNow('');
   };
 
   const outcome = selectSuggestionOutcome({

@@ -3,9 +3,9 @@
 import { INSPIRATION_NOTE_MAX_LENGTH, SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { buildYoutubeSearchUrl, parseYoutubeVideoId } from '@domain/inspiration.core';
 import { useForm, useSelector } from '@tanstack/react-form';
-import { type JSX, useCallback, useMemo, useRef, useState } from 'react';
+import { type JSX, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { debounce } from '../../lib/debounce.utils';
+import { useSettledValue } from '../../lib/settled-value.hook';
 import { useIsOnline } from '../../lib/online-status.hook';
 import type { InspirationFieldsShape } from '../../lib/queries/inspirations.queries';
 import { useSongSearch } from '../../lib/queries/songs.queries';
@@ -63,15 +63,11 @@ export function InspirationForm({
   const isOnline = useIsOnline();
   const [step, setStep] = useState<InspirationFormStep>(isNew ? 'song' : 'passage');
   const [refusal, setRefusal] = useState<InspirationFormRefusal | null>(null);
-  const [searchedTitle, setSearchedTitle] = useState('');
+  const { settledValue: searchedTitle, settleLater } = useSettledValue('', SEARCH_DEBOUNCE_MS);
   const playerControl = useRef<PassagePlayerControl | null>(null);
   const rememberPlayerControl = useCallback((control: PassagePlayerControl) => {
     playerControl.current = control;
   }, []);
-  const publishSearchedTitle = useMemo(
-    () => debounce((title: string) => setSearchedTitle(title), SEARCH_DEBOUNCE_MS),
-    [],
-  );
 
   const form = useForm({
     defaultValues: initialValues,
@@ -101,7 +97,7 @@ export function InspirationForm({
 
   const typeTitle = (title: string): void => {
     writeTrackFields(changeTitle(form.state.values, title));
-    publishSearchedTitle(title.trim());
+    settleLater(title.trim());
   };
 
   const pickHit = (hit: PickedDeezerHit): void => {

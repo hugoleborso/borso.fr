@@ -1,9 +1,9 @@
 /** @Feature bars */
 
-import { type JSX, useMemo, useState } from 'react';
+import { type JSX, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
-import { debounce } from '../../lib/debounce.utils';
+import { useSettledValue } from '../../lib/settled-value.hook';
 import { useIsOnline } from '../../lib/online-status.hook';
 import { useBarPlaceSearch } from '../../lib/queries/bars.queries';
 import { Card } from '../atoms/Card';
@@ -39,15 +39,11 @@ export function BarPlaceSearch({ onPick }: BarPlaceSearchProps): JSX.Element {
   const { t } = useTranslation();
   const isOnline = useIsOnline();
   const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const publishDebouncedQuery = useMemo(
-    () => debounce((nextQuery: string) => setDebouncedQuery(nextQuery), DEBOUNCE_MS),
-    [],
-  );
+  const { settledValue: debouncedQuery, settleLater } = useSettledValue('', DEBOUNCE_MS);
 
   const changeQuery = (nextQuery: string): void => {
     setQuery(nextQuery);
-    publishDebouncedQuery(nextQuery.trim());
+    settleLater(nextQuery.trim());
   };
 
   const search = useBarPlaceSearch(isOnline ? debouncedQuery : '');
