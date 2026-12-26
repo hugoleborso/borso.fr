@@ -254,6 +254,8 @@ describe('the concert page', () => {
     const list = await screen.findByRole('list', { name: 'Setlist' });
     expect(await within(list).findByText('Main set')).toBeTruthy();
     expect(within(list).getByText('Encores')).toBeTruthy();
+    expect(list.classList.contains('overflow-y-auto')).toBe(true);
+    expect(list.closest('[data-fits-screen]')).not.toBeNull();
   });
 
   it('names its task list by what the removed heading said', async () => {

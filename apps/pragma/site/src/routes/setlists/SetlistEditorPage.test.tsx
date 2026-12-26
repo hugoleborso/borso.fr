@@ -118,7 +118,9 @@ describe('the setlist editor page', () => {
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
     ).toEqual(['Songs', 'Lineup', 'My part']);
+    expect(document.querySelector('[data-fits-screen]')).toBeNull();
     fireEvent.click(within(header).getByRole('tab', { name: 'Lineup' }));
+    expect(document.querySelector('[data-fits-screen]')).not.toBeNull();
     expect(within(header).getByRole('tab', { name: 'Lineup' }).getAttribute('aria-selected')).toBe(
       'true',
     );

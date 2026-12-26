@@ -70,12 +70,14 @@ const BOARD_CLASS_BY_LAYOUT = {
 const STAGE_CLASS_BY_LAYOUT = {
   alone: 'flex flex-1 flex-col',
   beside:
-    'sticky z-10 self-start lg:top-[calc(var(--below-page-header)+1rem)] lg:h-[calc(100svh-var(--below-page-header)-4.25rem)] stage-landscape:top-(--failure-notice-height,0px) stage-landscape:h-(--screen-height)',
+    'sticky z-10 self-start lg:top-[calc(var(--below-page-header)+1rem)] lg:h-[calc(100svh-var(--below-page-header)-4.25rem)] lg:[html:has([data-top-strip])_&]:h-[calc(100svh-var(--below-page-header)-7.25rem)] stage-landscape:top-(--failure-notice-height,0px) stage-landscape:h-(--screen-height)',
 } as const satisfies Readonly<Record<StageLayout, string>>;
 const COLUMN_CLASS =
-  'flex min-w-0 flex-col gap-3 px-4 py-2 lg:px-0 lg:py-0 stage-landscape:pr-[calc(1rem+env(safe-area-inset-right))]';
+  'flex min-w-0 flex-col gap-3 px-4 py-2 in-data-fits-screen:min-h-0 lg:px-0 lg:py-0 stage-landscape:pr-[calc(1rem+env(safe-area-inset-right))]';
 const CARD_COLUMN_CLASS =
   'sticky top-[calc(var(--below-page-header)+1rem)] flex max-h-[calc(100svh-var(--below-page-header)-4.25rem)] min-w-0 flex-col self-start';
+const GEAR_LIST_CLASS =
+  'relative m-0 list-none p-0 in-data-fits-screen:min-h-11 in-data-fits-screen:overflow-y-auto in-data-fits-screen:overscroll-contain'; // eslint-disable-line borso/no-vertical-scroll-container -- the gear items are one list of like rows, the only thing that scrolls on this screen
 const FULL_SCREEN_STAGE_CLASS =
   'flex min-h-0 min-w-0 flex-1 flex-col portrait:min-h-[calc(11.875rem+env(safe-area-inset-top))]';
 const FULL_SCREEN_CARD_CLASS =
@@ -163,7 +165,7 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
     rows.length === 0 ? (
       <EmptyState icon="clipboard">{t('gear.stage.nothing')}</EmptyState>
     ) : (
-      <ul className="m-0 list-none p-0">
+      <ul className={GEAR_LIST_CLASS}>
         {rows.map((item) => (
           <StageGearRow
             key={item.id}
@@ -257,7 +259,10 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
     <div
       data-gear-stage={isStageShown ? '' : undefined}
       data-fills-screen={isStageShown && isStageAlone ? '' : undefined}
-      className={isStageShown ? BOARD_CLASS_BY_LAYOUT[layout] : 'max-w-[960px]'}
+      data-fits-screen={isStageAlone && !isStageShown ? true : undefined}
+      className={
+        isStageShown ? BOARD_CLASS_BY_LAYOUT[layout] : 'flex min-h-0 max-w-[960px] flex-col'
+      }
     >
       {createPortal(stage, stageHost.element)}
       <div

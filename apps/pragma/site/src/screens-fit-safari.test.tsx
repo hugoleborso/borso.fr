@@ -62,6 +62,7 @@ const TIGHT_HEADER_FILES = [
   './components/organisms/SongEditHeader.tsx',
   './routes/compos/SketchPage.tsx',
   './routes/home/HomePage.tsx',
+  './routes/members/MembersPage.tsx',
   './routes/sessions/SessionsPage.tsx',
   './routes/setlists/SetlistVotePage.tsx',
 ];

@@ -23,9 +23,12 @@ const CHANNEL_TONE_CLASS = {
 // @FollowsBlueprint molecule-presentational
 export function StageChannelList({ rows, note, onSelect }: StageChannelListProps): JSX.Element {
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-h-0 flex-col gap-2">
       {note === null ? null : <p className="m-0 text-meta text-warn">{note}</p>}
-      <ul className="m-0 list-none p-0">
+      <ul
+        // eslint-disable-next-line borso/no-vertical-scroll-container -- the channels are one list of like rows, the only thing that scrolls on this screen
+        className="relative m-0 list-none p-0 in-data-fits-screen:min-h-12 in-data-fits-screen:overflow-y-auto in-data-fits-screen:overscroll-contain"
+      >
         {rows.map((row) => (
           <li
             key={row.channel}

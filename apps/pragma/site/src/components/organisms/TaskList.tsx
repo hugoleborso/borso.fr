@@ -1,6 +1,7 @@
 /** @Feature tasks */
 
 import type { JSX } from 'react';
+import { composeClassName } from '../atoms/class-name.utils';
 import { type TaskAssignee, TaskRow } from '../molecules/TaskRow';
 import type { TaskShape } from '../../routes/band/band-tasks.core';
 
@@ -14,13 +15,17 @@ export interface TaskListProps {
   readonly onToggleDone: (task: TaskShape) => void;
   readonly onOpen: (task: TaskShape) => void;
   readonly onDelete: (task: TaskShape) => void;
+  readonly className?: string;
 }
 
 // @FollowsBlueprint organism-presentational
 export function TaskList(props: TaskListProps): JSX.Element {
   return (
     <ul
-      className="m-0 flex min-w-0 list-none flex-col gap-1.5 p-0 low-phone:gap-1"
+      className={composeClassName(
+        'm-0 flex min-w-0 list-none flex-col gap-1.5 p-0 low-phone:gap-1',
+        props.className,
+      )}
       aria-label={props.label}
     >
       {props.tasks.map((task) => (

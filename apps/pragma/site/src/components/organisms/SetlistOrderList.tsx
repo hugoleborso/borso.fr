@@ -105,7 +105,7 @@ export function SetlistOrderList({
   ]);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-h-0 flex-col gap-2">
       <PinnedControls area={pinnedArea}>
         <div className="flex items-center justify-between gap-2 cramped-room:flex-wrap">
           <Chip pressed={isCurveShown} onPress={() => setIsCurveShown((shown) => !shown)}>
@@ -134,7 +134,10 @@ export function SetlistOrderList({
         onDragCancel={() => setLift(null)}
       >
         <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
-          <ol className="m-0 flex list-none flex-col p-0">
+          <ol
+            // eslint-disable-next-line borso/no-vertical-scroll-container -- the songs are one list of like rows, the only thing that scrolls on this screen
+            className="relative m-0 flex min-h-11 list-none flex-col overflow-y-auto overscroll-contain p-0 *:shrink-0"
+          >
             {rows.map((row) => (
               <SortableOrderRow
                 key={row.id}

@@ -114,6 +114,9 @@ describe('SetlistOrderPage', () => {
     const header = container.querySelector('header');
     expect(header?.textContent).toContain('Energy curve');
     expect(header?.querySelector('li')).toBeNull();
+    const list = container.querySelector('li')?.parentElement;
+    expect(list?.classList.contains('overflow-y-auto')).toBe(true);
+    expect(list?.closest('[data-fits-screen]')).not.toBeNull();
   });
 
   it('offers the way back, neither the saved copy nor a wait, when the order could not be loaded', () => {

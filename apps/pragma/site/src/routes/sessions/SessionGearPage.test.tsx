@@ -406,9 +406,11 @@ describe('the gear page of a concert', () => {
       ]);
       expect(stageTab.getAttribute('aria-selected')).toBe('true');
       expect(screen.queryAllByRole('button', { name: /^Show / })).toEqual([]);
+      expect(document.querySelector('[data-fits-screen]')).toBeNull();
 
       fireEvent.click(screen.getByRole('tab', { name: 'Gear' }));
       expect(readShownRows()).toEqual(['Show Micro voix', 'Show XLR 3', 'Show Console']);
+      expect(document.querySelector('[data-fits-screen]')).not.toBeNull();
     });
 
     it('filters by holder and hides what is installed', async () => {

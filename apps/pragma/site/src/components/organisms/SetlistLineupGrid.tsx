@@ -43,7 +43,10 @@ const RUN_START_CORNERS_CLASS = 'rounded-t-sm';
 const RUN_END_CORNERS_CLASS = 'rounded-b-sm';
 const JOINED_MARK_CLASS = 'text-ink';
 const JOINED_GLYPHS_CLASS = 'opacity-40';
-const COLUMN_HEADS_CLASS = 'sticky top-(--below-page-header) z-10 grid gap-x-1 bg-paper pt-1';
+const COLUMN_HEADS_CLASS =
+  'sticky top-0 z-10 grid gap-x-1 bg-paper pt-1 cramped-room:top-(--below-page-header)';
+const GRID_CLASS =
+  'relative min-h-15 overflow-y-auto overscroll-contain cramped-room:overflow-visible [--title-column:7rem] lg:[--title-column:13rem]'; // eslint-disable-line borso/no-vertical-scroll-container -- the songs are one list of like rows, the only thing that scrolls on this screen
 const HEADER_BUTTON_CLASS = 'min-w-0 flex-col justify-center gap-0 py-0.5';
 
 function columnsClassFor(count: number): string {
@@ -173,7 +176,7 @@ export function SetlistLineupGrid({
   const { t } = useTranslation();
   const columnsClass = columnsClassFor(grid.columns.length);
   return (
-    <div data-lineup-grid className="[--title-column:7rem] lg:[--title-column:13rem]">
+    <div data-lineup-grid className={GRID_CLASS}>
       <div className={composeClassName(COLUMN_HEADS_CLASS, columnsClass)}>
         <span aria-hidden="true" />
         {grid.columns.map((column) => (

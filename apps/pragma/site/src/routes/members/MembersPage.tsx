@@ -181,8 +181,12 @@ export function MembersPage(): JSX.Element {
   };
 
   return (
-    <section className="px-4 sm:px-9 py-3 sm:py-7 max-w-[1280px]">
-      <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('members.title')}>
+    <section className="px-4 sm:px-9 py-3 low-phone:py-1 low-phone-with-strip:py-0 sm:py-7 max-w-[1280px]">
+      <PageHeader
+        isTightOnLowPhone
+        back={{ to: '/band', label: t('band.title') }}
+        title={t('members.title')}
+      >
         <SectionTabs
           label={t('members.viewsLabel')}
           tabs={[

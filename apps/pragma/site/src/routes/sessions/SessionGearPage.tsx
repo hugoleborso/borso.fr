@@ -149,7 +149,7 @@ export function SessionGearPage(): JSX.Element {
     );
 
   return (
-    <section className="has-[[data-fills-screen]]:flex has-[[data-fills-screen]]:flex-1 has-[[data-fills-screen]]:flex-col lg:px-9 lg:py-7">
+    <section className="has-[[data-fits-screen]]:flex has-[[data-fits-screen]]:min-h-0 has-[[data-fits-screen]]:flex-1 has-[[data-fits-screen]]:flex-col has-[[data-fills-screen]]:flex has-[[data-fills-screen]]:flex-1 has-[[data-fills-screen]]:flex-col lg:px-9 lg:py-7">
       <PageHeader
         back={back}
         title={t('gear.title')}

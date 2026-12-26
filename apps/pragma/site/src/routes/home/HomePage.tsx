@@ -156,7 +156,7 @@ export function HomePage(): JSX.Element {
   const panelBySection: Readonly<Record<HomeSection, JSX.Element | null>> = {
     part:
       setlist === null ? null : (
-        <div className="flex flex-col gap-2">
+        <div className="flex min-h-0 flex-col gap-2">
           {memberId === null ? <Overline>{t('home.yourPart')}</Overline> : null}
           <HeldInstrumentList
             label={t('home.yourPart')}
@@ -167,7 +167,7 @@ export function HomePage(): JSX.Element {
       ),
     tasks:
       memberId === null ? null : (
-        <div className="flex flex-col gap-2">
+        <div className="flex min-h-0 flex-col gap-2">
           {isHeldInstrumentListShown ? null : <Overline>{t('home.yourTasks')}</Overline>}
           {view.memberTasks.length === 0 ? (
             <ReadStatus outcome={selectReadOutcome([tasksQuery, signedInMember])}>
@@ -181,6 +181,8 @@ export function HomePage(): JSX.Element {
               onToggleDone={taskSheet.toggleDone}
               onOpen={taskSheet.openTask}
               onDelete={taskSheet.requestDeletion}
+              // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the tab, the tasks of the member, on a page that does not scroll
+              className="relative min-h-15 overflow-y-auto overscroll-contain"
             />
           )}
         </div>
@@ -188,11 +190,14 @@ export function HomePage(): JSX.Element {
   };
 
   return (
-    <section className="flex max-w-[640px] flex-col gap-5 lg:gap-4 px-4 py-4 low-phone:pt-2 low-phone:pb-0.5 low-phone-with-strip:pt-0.5 sm:px-9 sm:py-7">
+    <section
+      data-fits-screen
+      className="flex min-h-0 max-w-[640px] flex-1 flex-col px-4 pt-3 low-phone:pt-2 low-phone-with-strip:pt-0.5 sm:px-9 sm:pt-7 lg:gap-4"
+    >
       <PageHeader
         crumb={greetingName === '' ? null : t('home.greeting', { name: greetingName })}
         title={t('home.title')}
-        className="mb-0 low-phone:pb-0 lg:mb-0"
+        className="mb-0 low-phone:pt-[calc(0.5rem+var(--top-inset))] low-phone:pb-0 low-phone-with-strip:pt-(--top-inset) lg:mb-0"
         isTightOnLowPhone
         actions={
           <>

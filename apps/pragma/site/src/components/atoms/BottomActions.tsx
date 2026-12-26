@@ -11,7 +11,7 @@ const STRIP_CLASS =
   'lg:several-children:rounded-sheet lg:several-children:bg-paper lg:several-children:p-2 lg:several-children:shadow-raised';
 
 const ROOM_CLASS =
-  'h-16 shrink-0 in-data-fits-screen:h-[calc(8rem+env(safe-area-inset-bottom))] lg:h-24 lg:in-data-fits-screen:h-20';
+  'h-16 shrink-0 in-data-fits-screen:h-[calc(8rem+env(safe-area-inset-bottom))] lg:h-24 lg:in-data-fits-screen:h-26';
 
 // @FollowsBlueprint atom-plain
 export function BottomActions({ children }: BottomActionsProps): JSX.Element {
