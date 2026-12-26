@@ -71,6 +71,13 @@ describe('the tasks of the seeded month', () => {
     }
   });
 
+  it('are proposed days before the instant they are seeded in December', () => {
+    const dentist = planAt(DECEMBER).tasks.find(
+      ({ title }) => title === 'Prendre rendez-vous chez le dentiste',
+    );
+    expect(dentist?.submittedAt).toEqual(new Date('2026-12-14T18:00:00+01:00'));
+  });
+
   it('have a first points instant only when an admin gave points', () => {
     const withoutPoints = planAt(RUNNING).tasks.filter((task) => task.firstPointsAt === null);
     expect(withoutPoints.map(({ title }) => title)).toEqual([
