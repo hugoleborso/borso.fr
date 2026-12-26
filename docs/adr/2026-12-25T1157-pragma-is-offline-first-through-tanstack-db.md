@@ -23,7 +23,7 @@ The phone keeps the next session and the pages already opened, so each new kind 
 
 **Move the band's data to TanStack DB collections, filled by TanStack Query and kept by the persister already installed, and send every change through `@tanstack/offline-transactions`. Remove the hand-written outbox.** The operator chose it on 2026-12-25, after he asked that a library carry the whole of offline first. One table places every read route in a collection or in a list of exceptions with a reason, and a test reads the routes the API mounts. The `Idempotency-Key` gate of the API stays, because the library sends one stable key per change and expects the server to apply it once.
 
-The first draft recommended option A from the documentation alone. The source and a prototype proved it wrong on two points. The number of tries before a change is set aside is ours to set (`shouldRetry`), and a refused change can be written elsewhere before the library drops it.
+The library's documentation leaves two points open that its source and a prototype settle. The number of tries before a change is set aside is ours to set (`shouldRetry`), and a refused change can be written elsewhere before the library drops it.
 
 ## What the prototype showed
 
@@ -37,7 +37,7 @@ Run on 2026-12-25 in Node, versions 1.0.0-rc.1.10, 1.5.5 and 1.2.1, with a stub 
 | Another member deleted the row edited offline | The server refuses, the typed text is kept aside, the others leave |
 | The server answers 500 to one change | Set aside after three tries, as configured, and the next one leaves |
 
-Not tried: Safari on an iPhone, two tabs, and the size of the bundle. The prototype awaited a refetch inside the function that sends a change, and never fired the `online` event. The plan found that such a refetch never ends for a change restored after a restart (measured, [trap T1](../features/pragma/the-whole-band-without-network/plan/plan.md)). So that function writes the answer of the server into the collection, and a read starts only once the change is complete.
+The prototype says nothing of Safari on an iPhone, of two tabs, or of the size of the bundle. It awaited a refetch inside the function that sends a change, and never fired the `online` event. The plan found that such a refetch never ends for a change restored after a restart (measured, [trap T1](../features/pragma/the-whole-band-without-network/plan/plan.md)). So that function writes the answer of the server into the collection, and a read starts only once the change is complete.
 
 ## Consequences
 
@@ -45,12 +45,12 @@ Not tried: Safari on an iPhone, two tabs, and the size of the bundle. The protot
 - `+` The hand-written outbox goes, about 1,600 lines without its tests (measured).
 - `+` Links between rows are read from the collections, so a refused change leaves when the row it depends on is gone.
 - `-` Every query module of the site is rewritten, 193 query keys and functions (counted by `grep`).
-- `-` `@tanstack/react-db` is a release candidate. Its API may still change before 1.0.
+- `-` The library is adopted at 1.0.0-rc.1.10, before its authors freeze its API.
 - `-` All changes leave in one line. A change the server answers 500 holds the others until it is set aside.
 - `-` A tab that is not the leader sends its changes without writing them to disk. One made there with no network is lost when that tab closes. The operator accepted it on 2026-12-25.
 - `-` The changes waiting in the old outbox when the new version arrives must still leave, so a one-time hand-over reads them.
 - `~` The rows are kept through the TanStack Query persister and IndexedDB. The SQLite persistence of TanStack DB is not used, because it needs OPFS and documents neither Safari nor a fallback.
-- `~` A list is read whole when it changed. Whether an entity tag can spare the transfer inside `/api/read-batch` is unknown, and the plan checks it first.
+- `~` A list is read whole when it changed. An entity tag could spare the transfer inside `/api/read-batch`, and the plan settles whether it does.
 
 ## Alternatives considered
 
