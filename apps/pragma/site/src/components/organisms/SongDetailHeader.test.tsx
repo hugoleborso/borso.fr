@@ -7,11 +7,22 @@ import { SongDetailHeader, type SongDetailHeaderProps } from './SongDetailHeader
 
 const PREVIEW_URL = 'https://cdnt-preview.dzcdn.net/api/1/1/c/8/a/0/c8a6.mp3?hdnea=exp=1';
 
+const SOURCE_TRACK = {
+  deezerTrackId: '92720046',
+  deezerAlbumId: null,
+  title: 'Thunderstruck',
+  artist: 'AC/DC',
+  durationSeconds: 292,
+  isrcs: [],
+  spotifyTrackId: null,
+  spotifyCheckedAt: null,
+};
 const LONG_ARTIST = 'Journey avec une fin ouverte puis une reprise avec une fin.';
 
 function renderHeader(
   overrides: Partial<Pick<SongDetailHeaderProps, 'previewUrl'>> = {},
   artist = 'Daft Punk',
+  sourceTracks: SongDetailHeaderProps['song']['sourceTracks'] = [],
 ): void {
   render(
     <MemoryRouter>
@@ -19,7 +30,7 @@ function renderHeader(
         song={{
           id: 'song-1',
           title: 'Get Lucky',
-          sourceTracks: [],
+          sourceTracks,
           artist,
           status: 'wip',
           deezerAlbumId: null,
@@ -31,6 +42,10 @@ function renderHeader(
       </SongDetailHeader>
     </MemoryRouter>,
   );
+}
+
+function isBesideCover(): boolean {
+  return screen.getByRole('link', { name: 'Songs' }).className.includes('flex-[0_0_2.75rem]');
 }
 
 // @FollowsBlueprint test-component-render
@@ -63,6 +78,14 @@ describe('SongDetailHeader', () => {
     const status = screen.getByText('In progress');
     expect(status.closest('[class*="line-clamp"]')).toBeNull();
     expect(status.parentElement?.classList.contains('low-phone:shrink-0')).toBe(true);
+  });
+
+  it('puts the back arrow beside the cover of a song with source tracks, and of no other', () => {
+    renderHeader();
+    expect(isBesideCover()).toBe(false);
+    cleanup();
+    renderHeader({}, 'Daft Punk', [SOURCE_TRACK]);
+    expect(isBesideCover()).toBe(true);
   });
 
   it('pins what it is given under the title', () => {

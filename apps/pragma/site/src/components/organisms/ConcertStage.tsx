@@ -126,7 +126,7 @@ export function ConcertStage({
           className="absolute top-2 left-[calc(0.75rem+env(safe-area-inset-left))] z-30 hidden rounded-pill bg-stage-scrim px-3 stage-landscape:block"
           data-stage-controls
         >
-          <BackLink to={back.to} label={back.label} isOnStage />
+          <BackLink to={back.to} label={back.label} place="stage" />
         </div>
       )}
       <div

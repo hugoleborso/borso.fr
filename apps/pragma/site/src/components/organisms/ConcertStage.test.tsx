@@ -53,6 +53,13 @@ describe('ConcertStage', () => {
     }
   });
 
+  it('turns the colours of a pressed button around, so it does not look like the others', () => {
+    renderStage({ cables: true, names: false, musicians: true });
+    const [pressed] = screen.getAllByRole('button', { pressed: true });
+    expect(pressed?.classList.contains('aria-pressed:bg-stage-ink')).toBe(true);
+    expect(pressed?.classList.contains('aria-pressed:text-stage-bg')).toBe(true);
+  });
+
   it('stacks its two rows of buttons in one column, so they never meet on a low stage', () => {
     renderStage({ cables: true, names: true, musicians: true });
     const rows = screen.getAllByRole('group');
