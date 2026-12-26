@@ -24,7 +24,7 @@ export function GameWaitingBadge({ blunderCount, missCount }: GameWaitingBadgePr
       {waiting
         .filter(({ count }) => count > 0)
         .map(({ kind, count }) => (
-          <span key={kind} className="flex items-center gap-1">
+          <span key={kind} className="relative flex items-center gap-1">
             <GradeSign grade={kind} />
             <span aria-hidden="true">{count}</span>
             <span className="sr-only">{t(WAITING_KEY_BY_KIND[kind], { count })}</span>

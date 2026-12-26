@@ -40,8 +40,9 @@ function showSummary(missedAnswers: readonly MissedAnswer[]): void {
   );
 }
 
-function readActionBarClass(): string | undefined {
-  return screen.getByRole('button', { name: 'Done' }).parentElement?.className;
+function readActionBarClass(): string {
+  const bar = screen.getByRole('button', { name: 'Done' }).parentElement;
+  return `${bar?.parentElement?.className ?? ''} ${bar?.className ?? ''}`;
 }
 
 // @FollowsBlueprint test-component-render
@@ -57,10 +58,10 @@ describe('the summary of a training session', () => {
   it('holds its actions in one place at every width, whichever tab is shown', async () => {
     showSummary([buildMissed('fork')]);
     const barOfTheResult = readActionBarClass();
-    expect(barOfTheResult).toMatch(/^fixed /);
+    expect(barOfTheResult).toMatch(/^absolute /);
     expect(barOfTheResult).not.toContain('roomy:static');
     expect(barOfTheResult).toContain('roomy:max-lg:px-[max(1.5rem,calc(50%-18rem))]');
-    expect(barOfTheResult).toContain('lg:px-[max(1.5rem,calc(50%-30.5rem))]');
+    expect(barOfTheResult).toContain('lg:pl-[max(1.5rem,calc(50vw-30.5rem))]');
     await userEvent.click(screen.getByRole('tab', { name: 'To see again' }));
     expect(readActionBarClass()).toBe(barOfTheResult);
   });

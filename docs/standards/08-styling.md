@@ -126,6 +126,8 @@ and `lg:` for wider screens. See
   installed app that offset can stay after the keyboard closes, lifting the
   shell over an empty band. Scroll areas inside dialogs and scenes are `div`s
   and are not affected.
+  borsouvertures scrolls a `div` inside a page locked by `overflow: hidden`
+  instead, because iOS lays a `fixed` bar out late after a turn of the phone.
 - `oxlint:borso/no-arbitrary-tailwind-value (pragma/site)` rejects a
   `text-[`, `bg-[`, `rounded-[` or `shadow-[` class and a raw hex, `rgb(`,
   `rgba(` or `hsl(` colour in a class string, a `*_CLASS` constant or a
