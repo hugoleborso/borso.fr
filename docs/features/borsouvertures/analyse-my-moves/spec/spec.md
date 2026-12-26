@@ -70,3 +70,7 @@ Measured on 2026-12-25 in the local app, in Chromium at 375×812, by recording e
 - The best move of Stockfish written or drawn in the analysis.
 - An analysis of a card that asks for no move, and one opened from the summary at the end of a session.
 - Any change to the games page or the deck review, apart from the motion of the pieces.
+
+## Mockup
+
+The operator chose version A, two tabs *Mes coups* and *Solution*, on 2026-12-26, over both lines on one screen: [Écran d'analyse](https://claude.ai/artifact/PyhLs6QiCFW1WPnkcmpUrF).
