@@ -65,14 +65,18 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
                 {t('join.seats', { seated: countSeated(cache), total: settings.seatCount })}
               </p>
             </div>
-            <span className="flex -space-x-2">
-              {cache.table.map((seated) => (
-                <SeatFace
-                  key={seated.seat}
-                  colour={seated.colour}
-                  isBot={seated.bot !== null}
-                  size={28}
-                />
+            <span className="flex items-start -space-x-2">
+              {cache.table.map(({ seat, colour: seatColour, bot }) => (
+                <span key={seat} data-seated={seat} className="flex flex-col items-center gap-0.5">
+                  <SeatFace colour={seatColour} isBot={bot !== null} size={28} />
+                  {bot === null ? null : (
+                    <GameIcon
+                      concept={`bot-level.${bot.level}`}
+                      size={14}
+                      className="text-ink-soft"
+                    />
+                  )}
+                </span>
               ))}
             </span>
           </div>

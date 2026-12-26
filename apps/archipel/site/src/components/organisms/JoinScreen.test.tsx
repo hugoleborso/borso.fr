@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { BotLevel, SeatIndex } from '@domain/game-settings.types';
+import type { TableSeat } from '@domain/views/live-message.types';
 import '@site/i18n/i18n.setup';
 import { FIXTURE_TABLE, makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';
 import i18next from 'i18next';
@@ -156,5 +158,32 @@ describe('JoinScreen', () => {
     expect(document.body.textContent).toContain(translate('join.watch'));
     const faces = [...document.querySelectorAll<SVGElement>('[data-robot-face]')];
     expect(faces.map((face) => face.dataset.robotFace)).toStrictEqual(['orange']);
+  });
+
+  it('shows the level of each robot under its face, and none under a player', () => {
+    const [host, guest, robot] = FIXTURE_TABLE;
+    if (host === undefined || guest === undefined || robot === undefined) {
+      throw new Error('the fixture table is too short');
+    }
+    const seatRobot = (seat: SeatIndex, level: BotLevel): TableSeat => ({
+      ...robot,
+      seat,
+      bot: { level, style: 'merchant' },
+    });
+    const table = [host, guest, seatRobot(2, 'expert'), seatRobot(3, 'beginner')];
+    const cache = makeFixtureCache({ status: 'lobby', table, view: SPECTATOR });
+    mount(withQueries(<JoinScreen cache={cache} onJoined={vi.fn()} />));
+    const seated = [...document.querySelectorAll('[data-seated]')].map((place) => ({
+      isRobot: place.querySelector('[data-robot-face]') !== null,
+      icons: [...place.querySelectorAll<SVGElement>('[data-icon]')].map(
+        ({ dataset }) => dataset.icon,
+      ),
+    }));
+    expect(seated).toStrictEqual([
+      { isRobot: false, icons: [] },
+      { isRobot: false, icons: [] },
+      { isRobot: true, icons: ['bot-level.expert'] },
+      { isRobot: true, icons: ['bot-level.beginner'] },
+    ]);
   });
 });
