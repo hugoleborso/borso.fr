@@ -89,6 +89,19 @@ describe('a small phone in Safari, its bars shown', () => {
     expect(height).toBeLessThanOrEqual(SAFARI.height);
   });
 
+  it('keeps the band of the poster above its icons on a phone held sideways', () => {
+    renderScreen(<EntrancePage onSignedUp={vi.fn()} />);
+    const poster = getClosest(screen.getByRole('heading', { level: 1 }), 'div');
+    const band = poster.children.item(0);
+    const icons = poster.children.item(3);
+    if (band === null || icons === null) throw new Error('the poster lost a part');
+    const ems = { width: 667, height: 375, fontPixels: 1 };
+    const bandEnd =
+      measureClassLength(band, 'max-lg:landscape:top', ems) + measureClassLength(band, 'h', ems);
+    expect(band.className).toContain('max-lg:landscape:origin-left');
+    expect(bandEnd).toBeLessThanOrEqual(measureClassLength(icons, 'top', ems));
+  });
+
   it('holds a goal refused offline', () => {
     renderScreen(<GoalInvitationPage isLockedAtOnce={false} onLeave={vi.fn()} />);
     const title = screen.getByRole('heading', { level: 2 });

@@ -25,5 +25,5 @@ Sizes are 375 by 667 and 1280 by 720, in French, the only language of the applic
 
 ## Out of scope
 
-- A phone held sideways. The standard does not name that size.
+- A phone held sideways and a 320 px wide phone. `docs/features/meta/screens-fit-safari/spec/spec.md` covers them.
 - The scrolling lists: tasks, the picker of `C'est fait`, `Fil`, the team, the ranking, the records and the goals.

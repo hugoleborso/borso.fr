@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { type ComponentProps } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
+import { measureClassLength, measureCssLength } from '../../styles/css-length.test-utils';
 import { FeedBoard } from './FeedBoard';
 
 const TONDEUSE = {
@@ -89,6 +90,16 @@ describe('FeedBoard', () => {
     const { onOpen } = renderFeed({ successes: [{ ...SUCCESS, proof: 'visible' }] });
     await userEvent.click(screen.getByRole('button', { name: 'Agrandir la preuve de Tondeuse' }));
     expect(onOpen).toHaveBeenCalledWith('s1');
+  });
+
+  it.each([
+    { width: 667, height: 375 },
+    { width: 667, height: 375, hasInstallInvitation: true },
+  ])('keeps a photo whole between the edge and the bar of a phone held sideways', (phone) => {
+    renderFeed({ successes: [{ ...SUCCESS, proof: 'visible' }] });
+    const photo = screen.getByRole('button', { name: 'Agrandir la preuve de Tondeuse' });
+    const bars = measureCssLength('var(--bar-height) + var(--install-height)', phone);
+    expect(measureClassLength(photo, 'max-lg:max-h', phone) + bars).toBeLessThan(phone.height);
   });
 
   it('gives its author the reason of a refusal and the way to declare again', async () => {

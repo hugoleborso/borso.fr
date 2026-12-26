@@ -142,7 +142,7 @@ export function SuccessRow({
           onClick={() => {
             onOpen(id);
           }}
-          className="group relative block aspect-4/3 w-full overflow-hidden bg-sunk lg:aspect-auto lg:min-h-0 lg:flex-auto focus-visible:-outline-offset-3"
+          className="group relative block aspect-4/3 max-lg:max-h-[calc(100svh-var(--install-height)-var(--bar-height)-1rem)] w-full overflow-hidden bg-sunk lg:aspect-auto lg:min-h-0 lg:flex-auto focus-visible:-outline-offset-3"
         >
           <img
             src={getProofAddress(id)}

@@ -27,7 +27,7 @@ export function CountdownPanel({ member, competition, waiting, onOpenTasks }: Co
 
   return (
     <div className="flex flex-auto flex-col overflow-x-clip">
-      <div className="relative flex min-h-[calc(17.5rem-var(--shell-shortage)*0.6)] flex-auto items-center lg:min-h-108">
+      <div className="relative flex min-h-[calc(17.5rem-var(--shell-shortage)*0.6)] flex-auto items-center lg:min-h-[clamp(20rem,100svh-24.5rem,27rem)]">
         <span
           aria-hidden="true"
           className="absolute inset-x-[-10%] top-[58%] h-[calc(11.5rem-var(--shell-shortage)*0.4)] -translate-y-1/2 -rotate-4 bg-brick lg:top-1/2 lg:h-76"

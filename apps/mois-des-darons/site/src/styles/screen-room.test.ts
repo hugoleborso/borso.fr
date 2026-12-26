@@ -4,6 +4,8 @@ import { measureCssLength, readUtilityValue, type Screen } from './css-length.te
 const PHONE = { width: 375, height: 667 };
 const PHONE_IN_SAFARI = { width: 375, height: 540 };
 const TALL_PHONE = { width: 375, height: 812 };
+const PHONE_SIDEWAYS = { width: 667, height: 375 };
+const SMALLEST_PHONE = { width: 320, height: 568 };
 const COMPUTER = { width: 1_280, height: 720 };
 
 const WEEK_COUNT = 5;
@@ -11,8 +13,11 @@ const PHONE_TABS = 44;
 const PHONE_WEEKDAYS = 16.25;
 const PHONE_WEEK_GAPS = 5 * 4;
 const SMALLEST_TAP_TARGET = 44;
+const TWO_SUCCESSES = 2 * 25.6 + 0.5;
 const COMPUTER_AROUND_THE_WEEKS = 376.25;
 
+const SMALLEST_POSTER_TEXT_EMS = 2.4;
+const SMALLEST_TEXT = 11;
 const POSTER_EMS = 39.8;
 const POSTER_BEFORE_THE_ROOM_RAN_OUT = 327;
 const TWO_FIELD_ERRORS_FORM = 718 - POSTER_BEFORE_THE_ROOM_RAN_OUT;
@@ -54,6 +59,14 @@ describe('the room of each screen', () => {
     expect(measurePoster(PHONE) + contentHeight).toBeLessThanOrEqual(PHONE.height);
   });
 
+  it.each([PHONE_IN_SAFARI, SMALLEST_PHONE, PHONE_SIDEWAYS])(
+    'writes the poster at eleven pixels at least on a phone of $width by $height pixels',
+    (phone) => {
+      const text = (SMALLEST_POSTER_TEXT_EMS / POSTER_EMS) * measurePoster(phone);
+      expect(text).toBeGreaterThanOrEqual(SMALLEST_TEXT);
+    },
+  );
+
   it('keeps the full poster on a tall phone', () => {
     expect(measurePoster(TALL_PHONE)).toBeCloseTo(0.49 * TALL_PHONE.height, 0);
   });
@@ -71,6 +84,16 @@ describe('the room of each screen', () => {
       const invited = { ...phone, hasInstallInvitation: true };
       expect(measureCssLength('var(--install-height)', invited)).toBeGreaterThan(0);
       expect(measureDaysOnPhone(invited)).toBeLessThanOrEqual(phone.height);
+    },
+  );
+
+  it.each([PHONE_IN_SAFARI, PHONE, PHONE_SIDEWAYS])(
+    'shows two successes of the chosen day under the install invitation at $width by $height pixels',
+    (phone) => {
+      const invited = { ...phone, hasInstallInvitation: true };
+      expect(measureCssLength('var(--shown-day-height)', invited)).toBeGreaterThanOrEqual(
+        TWO_SUCCESSES,
+      );
     },
   );
 

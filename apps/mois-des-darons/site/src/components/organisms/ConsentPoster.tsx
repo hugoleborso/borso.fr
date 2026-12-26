@@ -27,12 +27,12 @@ export function ConsentPoster({ clientName, returnHost }: ConsentPosterProps) {
     <div className="relative h-[39.8em] shrink-0 overflow-hidden text-poster-phone lg:h-auto lg:min-h-svh lg:text-poster-desktop">
       <span
         aria-hidden="true"
-        className="absolute inset-x-[-4em] top-[13.6em] h-[15.8em] -rotate-4 bg-brick lg:top-[29em] lg:h-[31.8em]"
+        className="absolute inset-x-[-4em] top-[13.6em] h-[15.8em] -rotate-4 bg-brick max-lg:landscape:top-[16.3em] max-lg:landscape:origin-left lg:top-[29em] lg:h-[31.8em]"
       />
       <h1 className="absolute top-[0.375em] left-[0.25em] font-display text-[8em] leading-[1.05] whitespace-nowrap uppercase lg:top-[0.417em] lg:left-[0.333em] lg:text-[16.8em]">
         {t('screen.consent')}
       </h1>
-      <p className="absolute top-[13.6em] right-[1.8em] left-[1.8em] flex h-[15.8em] -rotate-4 items-center text-paper lg:top-[29em] lg:right-[5em] lg:left-[5.2em] lg:h-[31.8em]">
+      <p className="absolute top-[13.6em] right-[1.8em] left-[1.8em] flex h-[15.8em] -rotate-4 items-center text-paper max-lg:landscape:top-[16.3em] max-lg:landscape:origin-left lg:top-[29em] lg:right-[5em] lg:left-[5.2em] lg:h-[31.8em]">
         <span
           className={clsx(
             'line-clamp-2 min-w-0 font-display leading-[1.15] wrap-anywhere uppercase',

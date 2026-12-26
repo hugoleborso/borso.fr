@@ -98,10 +98,13 @@
 }
 
 @utility text-poster-phone {
-  font-size: min(
-    100vw / 37.5,
-    49svh / 39.8,
-    max(36svh, var(--screen-height) - var(--entrance-form-height)) / 39.8
+  font-size: max(
+    0.3rem,
+    min(
+      100vw / 37.5,
+      49svh / 39.8,
+      max(36svh, var(--screen-height) - var(--entrance-form-height)) / 39.8
+    )
   );
 }
 
@@ -121,14 +124,14 @@
     --bar-height: calc(4.5rem - var(--shell-shortage) * 0.126);
     --entrance-form-height: calc(25.25rem - var(--window-shortage) * 0.5);
     --score-height: clamp(
-      8.75rem - var(--shell-shortage) * 0.52,
+      max(4.3rem, min(8.75rem - var(--shell-shortage) * 0.52, var(--screen-height) - 26.4rem)),
       min(var(--screen-height) * 0.2 + 2.6rem, var(--screen-height) - 30.6875rem),
       12.75rem
     );
     --score-name-end: clamp(0rem, (10.6875rem - var(--score-height)) * 100, 8.5rem);
     --burst-size: min(7.75rem, var(--score-height) - 1rem);
     --day-height: clamp(2.75rem, var(--screen-height) * 0.0741 - 0.26rem, 3.5rem);
-    --shown-day-height: calc(4.75rem - var(--shell-shortage) * 0.23);
+    --shown-day-height: max(3.25rem, 4.75rem - var(--shell-shortage) * 0.23);
     --panel-padding: clamp(
       0.625rem - var(--shell-shortage) * 0.04,
       var(--screen-height) * 0.037 - 0.875rem,

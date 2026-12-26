@@ -14,7 +14,7 @@ export function EntrancePoster() {
     <div className="relative h-[39.8em] shrink-0 overflow-hidden text-poster-phone [--poster-burst-size:max(11.6em,5.375rem)] lg:h-auto lg:min-h-svh lg:text-poster-desktop">
       <span
         aria-hidden="true"
-        className="absolute inset-x-[-4em] top-[13.6em] h-[15.8em] -rotate-4 bg-brick lg:top-[29em] lg:h-[31.8em]"
+        className="absolute inset-x-[-4em] top-[13.6em] h-[15.8em] -rotate-4 bg-brick max-lg:landscape:top-[16.3em] max-lg:landscape:origin-left lg:top-[29em] lg:h-[31.8em]"
       />
       <h1 className="font-display uppercase">
         <span className="absolute top-[0.375em] left-[0.25em] text-[8em] leading-[1.05] whitespace-nowrap lg:top-[0.417em] lg:left-[0.333em] lg:text-[16.8em]">
