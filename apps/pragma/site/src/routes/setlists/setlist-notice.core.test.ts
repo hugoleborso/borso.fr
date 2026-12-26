@@ -51,10 +51,12 @@ describe('selectSetlistNotice', () => {
     expect(selectSetlistNotice('copied', REFUSED)).toStrictEqual({
       messageKey: 'setlist.orderCopied',
       role: 'status',
+      brand: null,
     });
     expect(selectSetlistNotice('failed', { kind: 'exported' })).toStrictEqual({
       messageKey: 'setlist.failure.copyOrder',
       role: 'alert',
+      brand: null,
     });
   });
 
@@ -62,6 +64,7 @@ describe('selectSetlistNotice', () => {
     expect(selectSetlistNotice(null, { kind: 'exported' })).toStrictEqual({
       messageKey: 'setlist.spotify.exported',
       role: 'status',
+      brand: 'spotify',
     });
   });
 
@@ -69,6 +72,16 @@ describe('selectSetlistNotice', () => {
     expect(selectSetlistNotice(null, REFUSED)).toStrictEqual({
       messageKey: 'setlist.spotify.refused',
       role: 'alert',
+      brand: 'spotify',
+    });
+  });
+
+  it('shows no logo on a refusal that does not name Spotify', () => {
+    const cut = { kind: 'refused', error: new NetworkDropError(new TypeError('offline')) } as const;
+    expect(selectSetlistNotice(null, cut)).toStrictEqual({
+      messageKey: 'common.needsNetwork',
+      role: 'alert',
+      brand: null,
     });
   });
 });

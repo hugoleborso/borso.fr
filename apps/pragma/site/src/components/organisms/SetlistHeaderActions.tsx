@@ -74,7 +74,7 @@ export function SetlistHeaderActions({
   });
   const exportPlaylist = (): void =>
     exportToSpotify.mutate(
-      { setlistId, name: displayedName },
+      { setlistId, untitledName: t('setlist.untitled') },
       {
         onSuccess: () => onPlaylistSettled({ kind: 'exported' }),
         onError: (error) => onPlaylistSettled({ kind: 'refused', error }),
@@ -83,6 +83,7 @@ export function SetlistHeaderActions({
   const spotifyMenuItem = {
     label: t(spotifyEntry.labelKey),
     icon: 'music',
+    brand: 'spotify',
     tone: 'default',
     ...(spotifyEntry.canExport
       ? { needsNetwork: true, onSelect: exportPlaylist }

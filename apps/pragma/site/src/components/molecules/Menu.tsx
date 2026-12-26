@@ -7,6 +7,7 @@ import {
   Popover,
   Text,
 } from 'react-aria-components';
+import { BrandLogo, type BrandName } from '../atoms/BrandLogo';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon, type IconName } from '../atoms/Icon';
 import { OfflineGlyph } from '../atoms/OfflineGlyph';
@@ -16,6 +17,7 @@ import { isMenuEntryCutOff, readMenuEntryTarget } from './menu-entry.utils';
 export interface MenuItem {
   readonly label: string;
   readonly icon: IconName;
+  readonly brand?: BrandName;
   readonly tone: 'default' | 'danger';
   readonly isIconHidden?: boolean;
   readonly needsNetwork?: boolean;
@@ -25,6 +27,7 @@ export interface MenuItem {
 export interface MenuLinkItem {
   readonly label: string;
   readonly icon: IconName;
+  readonly brand?: BrandName;
   readonly tone: 'default';
   readonly isIconHidden?: boolean;
   readonly href: string;
@@ -34,6 +37,7 @@ export interface MenuLinkItem {
 export interface MenuDimmedItem {
   readonly label: string;
   readonly icon: IconName;
+  readonly brand?: BrandName;
   readonly tone: 'default';
   readonly isIconHidden?: boolean;
   readonly hint: string | null;
@@ -71,6 +75,17 @@ const ITEM_TONE_CLASS = {
 const DIMMED_CLASS = 'cursor-default text-ink-faint hover:bg-transparent';
 
 const GAP_BELOW_THE_BUTTON_PX = 4;
+
+interface MenuItemMarkProps {
+  readonly item: MenuEntry;
+  readonly isCutOff: boolean;
+}
+
+function MenuItemMark({ item, isCutOff }: MenuItemMarkProps): JSX.Element {
+  if (isCutOff) return <OfflineGlyph />;
+  if (item.brand !== undefined) return <BrandLogo brand={item.brand} />;
+  return <Icon name={item.icon} className={item.isIconHidden ? 'invisible' : undefined} />;
+}
 
 // @FollowsBlueprint molecule-presentational
 export function Menu({
@@ -114,11 +129,7 @@ export function Menu({
                   ('hint' in item || isCutOff) && DIMMED_CLASS,
                 )}
               >
-                {isCutOff ? (
-                  <OfflineGlyph />
-                ) : (
-                  <Icon name={item.icon} className={item.isIconHidden ? 'invisible' : undefined} />
-                )}
+                <MenuItemMark item={item} isCutOff={isCutOff} />
                 {'hint' in item && item.hint !== null ? (
                   <span className="flex min-w-0 flex-col py-1 leading-tight">
                     <Text slot="label">{item.label}</Text>

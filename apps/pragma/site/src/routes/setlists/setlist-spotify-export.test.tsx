@@ -117,6 +117,10 @@ function setNetwork(isOnline: boolean): void {
   });
 }
 
+function hasSpotifyLogo(element: HTMLElement): boolean {
+  return element.querySelector('svg[fill="#1ed760"]') !== null;
+}
+
 async function openMenu(): Promise<void> {
   fireEvent.click(await screen.findByRole('button', { name: 'More actions' }));
 }
@@ -143,17 +147,24 @@ describe('the export of a setlist to Spotify', () => {
     expect(screen.queryByRole('button', { name: /not on Spotify/u })).toBeNull();
 
     await tapMenuEntry('Create the playlist');
-    expect((await screen.findByRole('status')).textContent).toBe('Playlist up to date!');
+    const said = await screen.findByRole('status');
+    expect(said.textContent).toBe('Playlist up to date!');
+    expect(hasSpotifyLogo(said)).toBe(true);
     const link = screen.getByRole<HTMLAnchorElement>('link', { name: 'Spotify playlist' });
     expect(link.href).toBe('https://open.spotify.com/playlist/playlist-1');
 
-    fireEvent.click(screen.getByRole('button', { name: '1 not on Spotify' }));
+    const leftOut = screen.getByRole('button', { name: '1 not on Spotify' });
+    expect(hasSpotifyLogo(leftOut)).toBe(true);
+    fireEvent.click(leftOut);
     const sheet = screen.getByRole('dialog', { name: 'Not on Spotify' });
+    expect(hasSpotifyLogo(sheet)).toBe(true);
     expect(within(sheet).getByRole('listitem').textContent).toBe('Afterglow');
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
 
     await openMenu();
-    expect(screen.getByRole('menuitem', { name: 'Update the playlist' })).toBeTruthy();
+    expect(hasSpotifyLogo(screen.getByRole('menuitem', { name: 'Update the playlist' }))).toBe(
+      true,
+    );
   });
 
   it('cannot be tapped twice while Spotify is answering', async () => {
@@ -163,6 +174,7 @@ describe('the export of a setlist to Spotify', () => {
     await openMenu();
     const entry = screen.getByRole('menuitem', { name: 'Create the playlist' });
     expect(entry.getAttribute('aria-disabled')).toBe('true');
+    expect(hasSpotifyLogo(entry)).toBe(true);
     answer.resolve(jsonResponse(EXPORTED));
     expect(await screen.findByText('Playlist up to date!')).toBeTruthy();
   });
@@ -171,7 +183,8 @@ describe('the export of a setlist to Spotify', () => {
     const refusal = jsonResponse({ error: 'spotify-refused' }, 502);
     renderPage({ exportAnswer: Promise.resolve(refusal) });
     await tapMenuEntry('Create the playlist');
-    expect(await screen.findByText('Spotify refused the playlist. Try again.')).toBeTruthy();
+    const refused = await screen.findByText('Spotify refused the playlist. Try again.');
+    expect(hasSpotifyLogo(refused)).toBe(true);
     expect(screen.queryByText('The change could not be saved. Try again.')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Spotify playlist' })).toBeNull();
   });
@@ -182,6 +195,7 @@ describe('the export of a setlist to Spotify', () => {
     const entry = await screen.findByRole('menuitem', { name: 'Spotify playlist' });
     await within(entry).findByText('Band › Spotify');
     expect(entry.getAttribute('aria-disabled')).toBe('true');
+    expect(hasSpotifyLogo(entry)).toBe(true);
   });
 
   it('opens a setlist the phone kept from before playlists existed', async () => {

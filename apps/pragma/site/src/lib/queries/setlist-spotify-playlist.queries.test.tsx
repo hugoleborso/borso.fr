@@ -21,9 +21,10 @@ import {
 } from './queries.test-utils';
 import { useReorderSetlist } from './setlist-entries.queries';
 import { useExportSetlistToSpotify } from './setlist-spotify-playlist.queries';
+import { useRenameSetlist } from './setlists.queries';
 
 const SETLIST_ID = '00000000-0000-4000-8000-000000000001';
-const VARIABLES = { setlistId: SETLIST_ID, name: 'Concert' };
+const VARIABLES = { setlistId: SETLIST_ID, untitledName: 'Untitled setlist' };
 const PLAIN = { status: 'locked', songIds: [], sessionIds: [], sessionPlaces: [] };
 const SETLIST = { ...PLAIN, id: SETLIST_ID, name: 'Concert', spotifyPlaylist: null };
 const OTHER_SETLIST = { ...SETLIST, id: 'setlist-2', name: 'Rappel' };
@@ -79,6 +80,7 @@ async function openSetlist(
     () => ({
       exportSetlist: useExportSetlistToSpotify().mutateAsync,
       reorder: useReorderSetlist().mutateAsync,
+      rename: useRenameSetlist().mutateAsync,
     }),
     { wrapper: Around },
   );
@@ -183,6 +185,36 @@ describe('useExportSetlistToSpotify', () => {
     await act(() => mutations.exportSetlist(VARIABLES));
     expect(await reordering).toMatchObject({ status: 404 });
     expect(listWrites()).toEqual(['reorder', 'spotify-playlist']);
+  });
+
+  it.each([
+    { outcome: 'took', status: 200, sent: 'Rappel du soir' },
+    { outcome: 'refused', status: 400, sent: 'Concert' },
+  ])('gives the playlist the name left by a rename the server $outcome', async (rename) => {
+    const { stub, mutations } = await openSetlist(async (request) =>
+      request.url.endsWith('/spotify-playlist')
+        ? jsonResponse(EXPORTED)
+        : jsonResponse({ setlist: { ...SETLIST, name: 'Rappel du soir' } }, rename.status),
+    );
+    const renaming = readFailure(
+      mutations.rename({ setlistId: SETLIST_ID, name: 'Rappel du soir' }),
+    );
+    await act(() => mutations.exportSetlist(VARIABLES));
+    await renaming;
+    const sent = stub.calls.find(({ url }) => url.endsWith('/spotify-playlist'));
+    expect(await sent?.clone().json()).toStrictEqual({ name: rename.sent });
+  });
+
+  it('gives the playlist the name shown for a setlist with none', async () => {
+    const { stub, mutations } = await openSetlist(async (request) =>
+      request.url.endsWith('/spotify-playlist')
+        ? jsonResponse(EXPORTED)
+        : jsonResponse({ setlist: { ...SETLIST, name: '' } }),
+    );
+    void mutations.rename({ setlistId: SETLIST_ID, name: '' });
+    await act(() => mutations.exportSetlist(VARIABLES));
+    const sent = stub.calls.find(({ url }) => url.endsWith('/spotify-playlist'));
+    expect(await sent?.clone().json()).toStrictEqual({ name: 'Untitled setlist' });
   });
 
   it('says it needs the network, and sends nothing, when the change before it is cut', async () => {
