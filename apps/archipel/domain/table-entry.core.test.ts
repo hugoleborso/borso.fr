@@ -3,19 +3,36 @@ import { buildTableEntryFrame, parseTableEntryFrame } from './table-entry.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('the table entry frame', () => {
-  it('carries the code and the seat token a phone enters with', () => {
-    expect(parseTableEntryFrame(buildTableEntryFrame('KX7PQ', 'seat-token'))).toStrictEqual({
+  it.each(['live', 'still', 'gradient'] as const)(
+    'carries the code, the seat token and a sea drawn %s',
+    (sea) => {
+      expect(parseTableEntryFrame(buildTableEntryFrame('KX7PQ', 'seat-token', sea))).toStrictEqual({
+        kind: 'enter',
+        code: 'KX7PQ',
+        token: 'seat-token',
+        sea,
+      });
+    },
+  );
+
+  it.each([
+    ['an old page sends', '{"kind":"enter","code":"KX7PQ","token":null}'],
+    ['names an unknown sea', '{"kind":"enter","code":"KX7PQ","token":null,"sea":"frozen"}'],
+  ])('still enters with a frame that %s', (_reason, frame) => {
+    expect(parseTableEntryFrame(frame)).toStrictEqual({
       kind: 'enter',
       code: 'KX7PQ',
-      token: 'seat-token',
+      token: null,
+      sea: null,
     });
   });
 
   it('carries no token for a spectator', () => {
-    expect(parseTableEntryFrame(buildTableEntryFrame('KX7PQ', null))).toStrictEqual({
+    expect(parseTableEntryFrame(buildTableEntryFrame('KX7PQ', null, 'live'))).toStrictEqual({
       kind: 'enter',
       code: 'KX7PQ',
       token: null,
+      sea: 'live',
     });
   });
 
@@ -31,6 +48,6 @@ describe('the table entry frame', () => {
   });
 
   it('reads nothing from a frame that is not text, even one holding a valid entry', () => {
-    expect(parseTableEntryFrame([buildTableEntryFrame('KX7PQ', null)])).toBeNull();
+    expect(parseTableEntryFrame([buildTableEntryFrame('KX7PQ', null, null)])).toBeNull();
   });
 });

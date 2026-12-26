@@ -8,6 +8,8 @@ interface BottomNavigationProps {
   readonly onOpen: (screen: Screen) => void;
 }
 
+const OPAQUE_BAR_WOULD_CROP_THE_LIVE_SEA = 'opacity-[.999]';
+
 // @FollowsBlueprint organism-presentational
 export function BottomNavigation({ current, onOpen }: BottomNavigationProps) {
   const { t } = useTranslation('common');
@@ -19,7 +21,10 @@ export function BottomNavigation({ current, onOpen }: BottomNavigationProps) {
       <span
         aria-hidden="true"
         data-page-paper
-        className="bg-paper absolute inset-x-0 bottom-0 -z-10 h-dvh"
+        className={clsx(
+          'bg-paper absolute inset-x-0 bottom-0 -z-10 h-dvh',
+          OPAQUE_BAR_WOULD_CROP_THE_LIVE_SEA,
+        )}
       />
       <ul className="pb-safe-gap flex gap-1.5 px-2 pt-[5px] sm:mx-auto sm:max-w-md">
         {NAVIGATION_TABS.map((entry) => {

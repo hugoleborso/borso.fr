@@ -106,14 +106,15 @@ export function Board({
   const ownColour = selectOwnColour(view, seatColours);
   const light = lightTurn(view, seatColours);
   return (
-    <div className="shadow-frame rounded-panel game-surface bg-frame-wood relative h-full w-full p-1.5">
+    <div className="game-surface relative h-full w-full">
       <div
-        className="bg-sea-frame relative h-full w-full overflow-hidden rounded-xl"
+        className="relative h-full w-full [clip-path:inset(-0.25rem)]"
         data-board
         data-testid="board"
       >
         <BoardFrame
           bounds={opened}
+          land={scene.layout.shoreCentres}
           measured={measured}
           label={t('board.label')}
           onTap={routeTapAt}

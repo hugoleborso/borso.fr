@@ -1,7 +1,7 @@
 import { cva } from 'class-variance-authority';
 import type { ReactNode } from 'react';
 
-const swatch = cva('flex shrink-0 items-center justify-center rounded-full', {
+const swatch = cva('on-panel flex shrink-0 items-center justify-center rounded-full', {
   variants: {
     colour: {
       red: 'bg-player-red',

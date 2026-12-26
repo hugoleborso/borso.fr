@@ -62,7 +62,7 @@ afterEach(() => {
 
 // @FollowsBlueprint test-component-render
 describe('PageShell', () => {
-  it('lays the lined paper with the artboards 3 px inset at the top and above the safe area', () => {
+  it('sits with the artboards 3 px inset at the top and above the safe area', () => {
     const shell = mount(<PageShell>page</PageShell>);
     expect(classesOf(shell)).toEqual(
       expect.arrayContaining(['pt-[3px]', 'px-2', 'gap-[5px]', 'pb-safe-gap', 'h-full']),
@@ -70,24 +70,20 @@ describe('PageShell', () => {
     expect(tokens).toContain('padding-bottom: calc(env(safe-area-inset-bottom) + 3px);');
   });
 
-  it('lays its own paper on the wooden table only, so a paper screen draws one gradient and no seam', () => {
-    const onTable = mount(
-      <ScreenView entrance="none" surface="table">
-        <PageShell>page</PageShell>
-      </ScreenView>,
-    );
-    expect(onTable.getAttribute('data-surface')).toBe('table');
-    const onPaper = mount(
-      <ScreenView entrance="none" surface="paper">
-        <PageShell>page</PageShell>
-      </ScreenView>,
-    );
-    expect(onPaper.getAttribute('data-surface')).toBe('paper');
-    expect(classesOf(onPaper)).toContain('bg-paper');
-    const shell = classesOf(onPaper.querySelector('[data-page-shell]'));
-    expect(shell).toContain('in-data-[surface=table]:bg-paper');
-    expect(shell).not.toContain('bg-paper');
-  });
+  it.each(['table', 'paper'] as const)(
+    'lets the sea show through a %s screen, and writes in the ink of the sea',
+    (surface) => {
+      const view = mount(
+        <ScreenView entrance="none" surface={surface}>
+          <PageShell>page</PageShell>
+        </ScreenView>,
+      );
+      expect(view.getAttribute('data-surface')).toBe(surface);
+      const shell = view.querySelector('[data-page-shell]');
+      expect([...classesOf(view), ...classesOf(shell)].join(' ')).not.toMatch(/bg-/);
+      expect(classesOf(shell)).toContain('on-sea');
+    },
+  );
 
   it('grows with its content when the screen scrolls, so its last rows stay above the bottom bar, and holds a sheet inside itself', () => {
     const shell = mount(<PageShell isScrollable>page</PageShell>);

@@ -6,7 +6,7 @@ import {
   driveFixtureGame,
   makeFixtureSettings,
 } from '@site/components/organisms/board-fixtures.core';
-import { type Browser, chromium, type Page } from 'playwright';
+import type { Browser, Page } from 'playwright';
 import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -18,6 +18,7 @@ import {
   startRush,
   startSite,
   TABLE_COLOURS,
+  launchWithoutLiveSea,
 } from './browser-table.test-utils';
 
 const VIEWPORTS = [
@@ -34,6 +35,7 @@ const UNLIT = '[data-own-tile]{box-shadow:none!important}[data-testid=hand]{filt
 const CHOSEN_TILE =
   '[data-tile-mark=chosen] > g > polygon:last-child, [data-tile-mark=chosen] > polygon:nth-of-type(2)';
 const CORNER_ROUNDING = 2;
+const INSIDE_THE_ROUND_CORNER = 5;
 const UNSEEN_DIFFERENCE = 1;
 const REDRAWN_DIFFERENCE = 5;
 const TURN_MARK_RING = 1;
@@ -271,7 +273,7 @@ async function measureDifference(page: Page, one: string, other: string): Promis
 describe.each(VIEWPORTS)('what the table holds on a window of $width px', (viewport) => {
   beforeAll(async () => {
     stage.site = await startSite();
-    stage.browser = await chromium.launch();
+    stage.browser = await launchWithoutLiveSea();
   });
 
   afterAll(async () => {
@@ -386,11 +388,12 @@ describe.each(VIEWPORTS)('what the table holds on a window of $width px', (viewp
       '[data-testid=hand] .bg-ink-chip',
     ];
     const before: string[] = [];
-    for (const part of parts) before.push(await shootInside(table.page, part, CORNER_ROUNDING));
+    for (const part of parts)
+      before.push(await shootInside(table.page, part, INSIDE_THE_ROUND_CORNER));
     await table.page.addStyleTag({ content: UNLIT });
     const differences: number[] = [];
     for (const [index, part] of parts.entries()) {
-      const unlit = await shootInside(table.page, part, CORNER_ROUNDING);
+      const unlit = await shootInside(table.page, part, INSIDE_THE_ROUND_CORNER);
       differences.push(await measureDifference(table.page, before[index] ?? '', unlit));
     }
     const [ownTile = 0, ...others] = differences;

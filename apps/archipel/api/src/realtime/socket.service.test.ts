@@ -33,6 +33,7 @@ import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
 import { BOT_REST_MILLISECONDS } from '../play/bot-pace.core';
 import { usePickIndex } from '../play/random-outcome.setup';
 import { pickIndexAtRandom } from '../play/random-outcome.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
 import { useConnectionPoster } from './connection-poster.setup';
 import { GONE_STATUS_CODE } from './socket-route.core';
 
@@ -137,6 +138,22 @@ describe('the push-only socket (back-e2e)', () => {
       const [presence] = messagesTo(connectionId, 'presence');
       expect(presenceMessageSchema.parse(presence).connectedSeats).toStrictEqual([0, 1]);
     }
+  });
+
+  it.each([
+    ['live', '"sea":"live"'],
+    [undefined, '"sea":"frozen"'],
+  ])('says %s for the sea in the wide event of an entry carrying %s', async (mode, sea) => {
+    const { code } = await hostAGame();
+    await shakeHands('ana-phone', code, null);
+    const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    const reply = await runInWideEvent({}, () =>
+      sendFrame('ana-phone', `{"kind":"enter","code":"${code}","token":null,${sea}}`),
+    );
+    const line = String(write.mock.calls.at(-1)?.[0]);
+    write.mockRestore();
+    expect(reply.statusCode).toBe(200);
+    expect(z.looseObject({}).parse(JSON.parse(line))['sea.mode']).toBe(mode);
   });
 
   it('enters once when the phone sends its entry twice', async () => {

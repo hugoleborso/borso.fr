@@ -20,7 +20,7 @@ The operator wants waves in relief that move slowly and never jerk. The first mo
 
 ## Decision
 
-**One fragment shader of our own.** When a board appears, the page computes a small map at a quarter of its size, with the distance to the shore and four smooth noises, and hands it to the graphics chip. One shader then draws the relief, the light and the foam for each moment. It draws 30 images per second at most and 1.5 pixels per point at most, stops when the page is hidden, and draws one still image when the device asks for reduced motion. Without WebGL2, or after the context is lost, the sea is a plain CSS gradient. It wins because it is the only option that is smooth on every island.
+**One fragment shader of our own.** When a board appears, the page computes a small map at a quarter of its size, with the distance to the shore and four smooth noises, and hands it to the graphics chip. One shader then draws the relief, the light and the foam for each moment. It draws 30 images per second at most, and one more whenever the board moves, so the foam never leaves the shore. It draws 1.5 pixels per point at most, stops when the page is hidden, and draws one still image when the device asks for reduced motion. Without WebGL2, or after the context is lost, the sea is a plain CSS gradient. It wins because it is the only option that is smooth on every island.
 
 ## Consequences
 

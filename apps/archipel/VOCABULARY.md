@@ -225,7 +225,8 @@ Invariants: `api/src/realtime/INVARIANTS.md`
 
 The one frame a phone sends on its socket, once open, to be registered as
 connected. It carries the game code and the seat token, or no token for a
-spectator. A connection that has not entered is not at the table.
+spectator, and the sea mode of the phone, which goes to the logs alone. A
+connection that has not entered is not at the table.
 
 Lives in: `domain/`, `api/src/realtime/`
 
@@ -902,22 +903,27 @@ Lives in: `site/src/lib/`
 
 - Code: `PlannedBuild`, `listPlanActions`, `listStandingPlans`, `isPlanningTime`, `useBuildPlanning`
 
-## Shoreline
+## Live sea
 
-How the board draws the coast: the foam around the land and the shoals, the
-bands of water that clear as they near the beach. It bends by the place on the
-hex grid alone, so it never moves between two renders. The open sea has no tile.
+The water behind every screen, drawn on one canvas that outlives each change of
+screen. On a board it carries the foam and the pale shallows around the land. It
+measures the land once per island, then follows the board as it is moved, so its
+shape never changes with a zoom. The open sea has no tile.
 
-Lives in: `site/src/lib/board/`, `site/src/components/atoms/`
+It is `live`, or `still` when the device asks for less motion, or a plain
+`gradient` when the phone cannot draw it. That word is its **sea mode**.
 
-- Code: `Shoreline`, `formatShore`, `bendShore`
+Lives in: `site/src/lib/sea/`, `site/src/components/atoms/`,
+`site/src/components/organisms/`
+
+- Code: `LagoonSea`, `SeaScene`, `SeaView`, `SeaMode`, `bakeSeaMap`, `useSeaShore`
 
 ## Sand bed
 
 The one beach the land tiles lie on, drawn whole before any terrain. Each tile
 lays three pictures: the beach with its edge, the flat sand that hides the
 edges of its neighbours, and the shade its slab casts. A hidden tile lies on no
-sand and has no shoreline, so nothing tells whether it holds land or sea.
+sand and has no foam, so nothing tells whether it holds land or sea.
 
 Lives in: `site/src/components/molecules/`, `site/src/lib/board/`
 

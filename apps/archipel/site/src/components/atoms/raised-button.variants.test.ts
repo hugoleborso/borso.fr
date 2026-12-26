@@ -116,11 +116,22 @@ describe('RAISED_BUTTON_CLASS_BY_TONE', () => {
     },
   );
 
-  it.each(['oak-light', 'oak', 'oak-deep', 'parchment-light', 'parchment-deep'])(
-    'keeps the rim of a chosen card at 3 to 1 or more against %s',
-    (surface) => {
-      expect(measureContrast(readToken('ink'), readToken(surface))).toBeGreaterThanOrEqual(
-        AA_STATE_CONTRAST,
+  it.each([
+    ['on-dark', 'lagoon'],
+    ['on-dark', 'lagoon-deep'],
+    ['ink', 'parchment-light'],
+    ['ink', 'parchment-deep'],
+  ])('keeps the %s line of a chosen card at 3 to 1 or more against %s', (line, surface) => {
+    expect(measureContrast(readToken(line), readToken(surface))).toBeGreaterThanOrEqual(
+      AA_STATE_CONTRAST,
+    );
+  });
+
+  it.each(['lagoon', 'lagoon-deep'])(
+    'reads straight on the sea at 4.5 to 1 or more, on %s',
+    (sea) => {
+      expect(measureContrast(readToken('ink-on-sea'), readToken(sea))).toBeGreaterThanOrEqual(
+        AA_TEXT_CONTRAST,
       );
     },
   );

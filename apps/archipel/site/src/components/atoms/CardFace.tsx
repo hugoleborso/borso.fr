@@ -24,7 +24,7 @@ export function CardFace({
         'rounded-card shadow-card relative flex items-center justify-center border-2 border-card-stock text-on-dark',
         CARD_FACE_CLASS[colour],
         { 'opacity-40 saturate-50': isDimmed },
-        { '-translate-y-1.5 outline-2 outline-ink': isRaised },
+        { '-translate-y-1.5 ring-2 ring-on-dark outline-2 outline-offset-2 outline-ink': isRaised },
         className,
       )}
     >

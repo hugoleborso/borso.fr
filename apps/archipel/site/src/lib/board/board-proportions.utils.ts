@@ -2,18 +2,7 @@
 export const MARK = {
   tile: {
     face: 0.935,
-    thickness: 0.21,
     beach: { radius: 1.21, drop: 0.166 },
-  },
-  shore: {
-    radius: 1.1,
-    pointsPerSide: 6,
-    bend: 0.07,
-    swell: {
-      slow: { share: 0.55, along: 3.1, across: 2.3, twist: 1.3 },
-      fast: { share: 0.45, along: 1.7, across: 4.3, start: 2 },
-    },
-    band: { far: 2.1, middle: 1.45, near: 0.9, foam: 0.42 },
   },
   token: {
     radius: 0.3845,

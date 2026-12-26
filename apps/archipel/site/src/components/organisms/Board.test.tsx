@@ -4,6 +4,7 @@ import { isLandTile } from '@domain/board/coast.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import '@site/i18n/i18n.setup';
 import type { Point } from '@site/lib/board/board-geometry.core';
+import { readSeaScene } from '@site/lib/sea/sea-scene.store';
 import { SEEN_DEPTH } from '@site/lib/board/board-tilt.utils';
 import i18next from 'i18next';
 import { act } from 'react';
@@ -144,15 +145,13 @@ describe('Board', () => {
     }
   });
 
-  it('lays the coast and the piers on the ground the camera of the pieces sees', () => {
+  it('lays the piers on the ground the camera of the pieces sees', () => {
     render(buildFixtureView('base', 'midgame'));
-    for (const lying of ['[data-shore]', '[data-testid=port-piers] image']) {
-      const parts = [...document.querySelectorAll(lying)];
-      expect(parts.length).toBeGreaterThan(0);
-      for (const part of parts) {
-        const plane = part.closest('[transform]')?.getAttribute('transform');
-        expect(plane).toContain(`scale(1 ${Number(SEEN_DEPTH.toFixed(4))})`);
-      }
+    const piers = [...document.querySelectorAll('[data-testid=port-piers] image')];
+    expect(piers.length).toBeGreaterThan(0);
+    for (const pier of piers) {
+      const plane = pier.closest('[transform]')?.getAttribute('transform');
+      expect(plane).toContain(`scale(1 ${Number(SEEN_DEPTH.toFixed(4))})`);
     }
   });
 
@@ -188,8 +187,7 @@ describe('Board', () => {
     const found = document.querySelectorAll('[data-tile]').length - hidden.length;
     for (const layer of document.querySelectorAll('[data-sand]'))
       expect(layer.querySelectorAll('image')).toHaveLength(found);
-    for (const layer of document.querySelectorAll('[data-shore]'))
-      expect(layer.getAttribute('d')?.match(/M/gu)).toHaveLength(found);
+    expect(readSeaScene().land).toHaveLength(found);
   });
 
   it('names each port by its resource and its rate, whether or not its icon fits', () => {

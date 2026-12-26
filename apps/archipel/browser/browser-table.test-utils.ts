@@ -14,7 +14,7 @@ import {
   makeFixtureSettings,
 } from '@site/components/organisms/board-fixtures.core';
 import { composeSeatTokenKey } from '@site/lib/device-profile.core';
-import type { Browser, Page, Route } from 'playwright';
+import { type Browser, chromium, type Page, type Route } from 'playwright';
 import { createServer, type ViteDevServer } from 'vite';
 
 export const HAND = { wood: 4, brick: 4, wheat: 4, wool: 4, ore: 4 };
@@ -41,6 +41,10 @@ const NICKNAMES = ['Camille', 'Hugo', 'Inès', 'Maximilien', 'Théo', 'Léa'];
 export interface ViewportSize {
   readonly width: number;
   readonly height: number;
+}
+
+export async function launchWithoutLiveSea(): Promise<Browser> {
+  return await chromium.launch({ args: ['--disable-3d-apis'] });
 }
 
 export async function startSite(): Promise<{ server: ViteDevServer; address: string }> {

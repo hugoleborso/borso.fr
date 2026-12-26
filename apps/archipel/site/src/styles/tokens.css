@@ -5,11 +5,7 @@
 @import '@fontsource/figtree/600.css';
 
 @theme static {
-  --color-oak: #a5703e;
-  --color-oak-light: #b07a45;
   --color-oak-deep: #9a6635;
-  --color-oak-grain-dark: rgb(60 30 8 / 0.1);
-  --color-oak-grain-light: rgb(255 236 200 / 0.08);
   --color-parchment: #f6ebd0;
   --color-parchment-light: #fcf4df;
   --color-parchment-deep: #f2e5c4;
@@ -18,12 +14,12 @@
   --color-track: #d9c69c;
   --color-chip-light: #faf0d6;
   --color-chip: #f0e1bc;
-  --color-well: rgb(122 85 48 / 0.13);
+  --shade-well: rgb(122 85 48 / 0.13);
   --color-scrim: rgb(40 20 4 / 0.38);
   --color-scrim-medium: rgb(40 20 4 / 0.45);
   --color-scrim-strong: rgb(40 20 4 / 0.5);
   --color-scrim-deep: rgb(40 20 4 / 0.55);
-  --color-highlight: rgb(255 210 63 / 0.16);
+  --shade-highlight: rgb(255 210 63 / 0.16);
   --color-parchment-edge: #8f7040;
   --color-parchment-lift: #cdb084;
   --color-parchment-drop: #5a3a1c;
@@ -31,6 +27,11 @@
   --color-ink: #33210f;
   --color-ink-soft: #694a28;
   --color-muted: #694a28;
+  --color-ink-on-panel: var(--color-ink);
+  --color-ink-soft-on-panel: var(--color-ink-soft);
+  --color-link-on-panel: var(--color-link);
+  --color-no-on-panel: var(--color-no);
+  --color-ink-on-sea: #ffffff;
   --color-ink-chip: #4a3018;
   --color-on-dark: #fff6e0;
   --color-gold: #f2c14e;
@@ -62,13 +63,12 @@
   --color-no: #b8352a;
   --color-no-edge: #6e1a12;
 
+  --color-lagoon: #0f7f8c;
+  --color-lagoon-deep: #0c7583;
   --color-sea: #2a7d97;
   --color-sea-deep: #155672;
-  --color-shoal-far: #2f849b;
-  --color-shoal: #3c94a7;
   --color-shoal-near: #61b3ba;
   --color-foam: #dff5ec;
-  --color-frame-wood: #6b4422;
   --color-frame-wood-light: #a57444;
   --color-sand: #f7d69a;
   --color-sand-deep: #c29152;
@@ -165,7 +165,6 @@
   --shadow-tile: 0 2px 0 var(--color-parchment-drop), 0 4px 7px rgb(40 20 4 / 0.3);
   --shadow-field: inset 0 2px 3px rgb(90 58 28 / 0.13);
   --shadow-track: inset 0 2px 4px rgb(60 36 14 / 0.25);
-  --shadow-frame: 0 3px 0 #3e2410, 0 6px 14px rgb(40 20 4 / 0.45);
   --shadow-button: inset 0 1px 0 rgb(255 255 255 / 0.55), 0 3px 0 var(--color-parchment-drop);
   --shadow-button-go: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 3px 0 var(--color-yes-edge);
   --shadow-card: 0 2px 0 rgb(60 36 14 / 0.55);
@@ -455,6 +454,7 @@
 }
 
 @utility bg-chip {
+  @apply on-panel;
   background-color: var(--color-chip);
   background-image: linear-gradient(180deg, var(--color-chip-light) 0%, var(--color-chip) 100%);
 }
@@ -469,6 +469,7 @@
 }
 
 @utility bg-done-raised {
+  @apply on-panel;
   background-color: var(--color-done);
   background-image: linear-gradient(180deg, var(--color-done-light) 0%, var(--color-done) 100%);
 }
@@ -521,6 +522,7 @@
   --face-top: var(--color-ivory);
   --face-foot: var(--color-parchment);
   --face-ink: var(--color-ink);
+  @apply on-panel;
   --face-rim: rgb(138 98 16 / 0.27);
 }
 
@@ -560,10 +562,12 @@
   &:focus-visible {
     outline: 3px solid var(--color-sea-deep);
     outline-offset: 2px;
+    box-shadow: 0 0 0 2px var(--color-on-dark);
   }
 }
 
 @utility field-well {
+  @apply on-panel;
   border: 1.5px solid var(--color-parchment-edge);
   border-radius: var(--radius-field);
   background-color: var(--color-field);
@@ -606,35 +610,54 @@
   }
 }
 
-@utility bg-table {
-  background-color: var(--color-oak);
-  background-image:
-    repeating-linear-gradient(
-      91deg,
-      transparent 0 9px,
-      var(--color-oak-grain-dark) 9px 11px,
-      transparent 11px 27px,
-      var(--color-oak-grain-light) 27px 29px,
-      transparent 29px 43px
-    ),
-    linear-gradient(180deg, var(--color-oak-light) 0%, var(--color-oak-deep) 100%);
+@utility on-sea {
+  --color-ink: var(--color-ink-on-sea);
+  --color-ink-soft: var(--color-ink-on-sea);
+  --color-muted: var(--color-ink-on-sea);
+  --color-link: var(--color-ink-on-sea);
+  --color-no: var(--color-ink-on-sea);
+  --well: var(--color-parchment-light);
+  --well-highlighted: var(--color-gold-light);
+  color: var(--color-ink);
+}
+
+@utility on-panel {
+  --color-ink: var(--color-ink-on-panel);
+  --color-ink-soft: var(--color-ink-soft-on-panel);
+  --color-muted: var(--color-ink-soft-on-panel);
+  --color-link: var(--color-link-on-panel);
+  --color-no: var(--color-no-on-panel);
+  color: var(--color-ink);
+}
+
+@utility bg-well {
+  background-color: var(--well, var(--shade-well));
+  @apply on-panel;
+}
+
+@utility bg-highlight {
+  background-color: var(--well-highlighted, var(--shade-highlight));
+  @apply on-panel;
+}
+
+@utility bg-lagoon {
+  background-color: var(--color-lagoon);
+  background-image: radial-gradient(
+    120% 80% at 50% 40%,
+    var(--color-lagoon) 0%,
+    var(--color-lagoon-deep) 100%
+  );
 }
 
 @utility bg-parchment {
+  --well: var(--shade-well);
+  --well-highlighted: var(--shade-highlight);
+  @apply on-panel;
   background-color: var(--color-parchment);
   background-image: linear-gradient(
     180deg,
     var(--color-parchment-light) 0%,
     var(--color-parchment-deep) 100%
-  );
-}
-
-@utility bg-sea-frame {
-  background-color: var(--color-sea);
-  background-image: radial-gradient(
-    circle at 50% 50%,
-    var(--color-sea) 55%,
-    var(--color-sea-deep) 100%
   );
 }
 
@@ -663,7 +686,10 @@
   html,
   body {
     overscroll-behavior: none;
-    background-color: var(--color-oak-deep);
+  }
+
+  html {
+    @apply bg-lagoon;
   }
 
   body {

@@ -5,7 +5,7 @@ import {
   driveFixtureGame,
   makeFixtureSettings,
 } from '@site/components/organisms/board-fixtures.core';
-import { type Browser, chromium, type Page } from 'playwright';
+import type { Browser, Page } from 'playwright';
 import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -17,6 +17,7 @@ import {
   startMain,
   startRush,
   startSite,
+  launchWithoutLiveSea,
 } from './browser-table.test-utils';
 
 const VIEWPORTS = [
@@ -95,7 +96,7 @@ const pressCard = async (page: Page) =>
 describe.each(VIEWPORTS)('the board on a window of $width px', (viewport) => {
   beforeAll(async () => {
     stage.site = await startSite();
-    stage.browser = await chromium.launch();
+    stage.browser = await launchWithoutLiveSea();
   });
 
   afterAll(async () => {

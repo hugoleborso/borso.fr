@@ -33,6 +33,7 @@ async function admitConnection(route: AdmittingRoute): Promise<SocketReply> {
 }
 
 async function openConnection(route: EnteringRoute, now: Date): Promise<SocketReply> {
+  addWideEventFields({ 'sea.mode': route.sea });
   const subject = await findSocketSubject(route.joinCode, route.token);
   if (subject === null) return refuseUnknownGame();
   const hasEntered = await didEnterConnection({

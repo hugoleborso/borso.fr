@@ -48,6 +48,10 @@ Held by: `socket.service.test.ts` › enters once when the phone sends its entry
 - The same entry arriving several times at once registers one connection and pushes once.
 Held by: `socket.service.test.ts` › enters once when the same entry arrives several times at once
 
+- An entry says how its phone draws the sea, for the logs alone. One that says nothing, or a
+  word nobody knows, still enters.
+Held by: `socket.service.test.ts` › says %s for the sea in the wide event of an entry carrying %s
+
 - A malformed frame, or an entry to a game that does not exist, writes nothing.
 Held by: `socket.service.test.ts` › writes nothing for a malformed frame or an entry to a game that does not exist
 

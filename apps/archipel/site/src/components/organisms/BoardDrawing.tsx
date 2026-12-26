@@ -12,7 +12,6 @@ import { LitSea } from '@site/components/atoms/LitSea';
 import { NumberTokenMark } from '@site/components/molecules/NumberTokenMark';
 import { OffTokensClip } from '@site/components/atoms/OffTokensClip';
 import { ShipFoam } from '@site/components/atoms/ShipFoam';
-import { Shoreline } from '@site/components/atoms/Shoreline';
 import { HiddenTile } from '@site/components/molecules/HiddenTile';
 import { MarkedSpot } from '@site/components/molecules/MarkedSpot';
 import { MerchantMark } from '@site/components/molecules/MerchantMark';
@@ -89,7 +88,6 @@ export const BoardDrawing = memo(function BoardDrawing({
           tile.numberToken === null ? [] : [tile.centre],
         )}
       />
-      <Shoreline shoreCentres={scene.layout.shoreCentres} />
       <SandBed shoreCentres={scene.layout.shoreCentres} />
       {scene.paintedTiles.map((tile) => (
         <PaintedTile key={tile.id} centre={tile.centre} look={tile.look} />
