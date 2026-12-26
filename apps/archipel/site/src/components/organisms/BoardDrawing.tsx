@@ -22,6 +22,7 @@ import { PlacedFigureMark } from '@site/components/molecules/PlacedFigureMark';
 import { FigureShadows } from '@site/components/molecules/FigureShadows';
 import { PortShip } from '@site/components/molecules/PortShip';
 import { RefusedSpotMark } from '@site/components/molecules/RefusedSpotMark';
+import { SandBed } from '@site/components/molecules/SandBed';
 import { SpotHint } from '@site/components/atoms/SpotHint';
 import { TileFace } from '@site/components/molecules/TileFace';
 import { measureTokenRadius } from '@site/lib/board/board-legibility.core';
@@ -89,13 +90,14 @@ export const BoardDrawing = memo(function BoardDrawing({
       <BoardDefs />
       <OffTokensClip
         radius={measureTokenRadius(smallestFont)}
-        tokens={scene.paintedTiles.flatMap(({ tile }) =>
+        tokens={scene.paintedTiles.flatMap((tile) =>
           tile.numberToken === null ? [] : [tile.centre],
         )}
       />
       <Shoreline landCentres={scene.layout.landCentres} />
-      {scene.paintedTiles.map(({ tile, glyph }) => (
-        <PaintedTile key={tile.id} centre={tile.centre} look={tile.look} glyph={glyph} />
+      <SandBed landCentres={scene.layout.landCentres} />
+      {scene.paintedTiles.map((tile) => (
+        <PaintedTile key={tile.id} centre={tile.centre} look={tile.look} />
       ))}
       {scene.hiddenTiles.map((tile) => (
         <HiddenTile key={tile.id} centre={tile.centre} />
@@ -108,7 +110,7 @@ export const BoardDrawing = memo(function BoardDrawing({
           <BrassTile centre={mark.tile.centre} isChosen={mark.isChosen} />
         </MarkedSpot>
       ))}
-      {scene.paintedTiles.flatMap(({ tile }) =>
+      {scene.paintedTiles.flatMap((tile) =>
         tile.numberToken === null
           ? []
           : [

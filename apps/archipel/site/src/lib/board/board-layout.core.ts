@@ -21,7 +21,9 @@ import {
 import { MARK } from './board-proportions.utils';
 import { projectGround, unprojectGround } from './board-tilt.utils';
 
-export type TileLook = Exclude<Terrain, 'sea'> | 'sea' | 'hidden';
+export type TerrainLook = Exclude<Terrain, 'sea'>;
+
+export type TileLook = TerrainLook | 'sea' | 'hidden';
 
 export interface TileLayout {
   readonly id: TileId;
@@ -29,6 +31,10 @@ export interface TileLayout {
   readonly look: TileLook;
   readonly numberToken: NumberToken | null;
   readonly isLand: boolean;
+}
+
+export interface PaintedTileLayout extends TileLayout {
+  readonly look: TerrainLook;
 }
 
 export interface EdgeLayout {
@@ -69,6 +75,10 @@ const HALF_TURN_DEGREES = 180;
 // @FollowsBlueprint utils-geometry
 export function readTileLook(face: Board['tiles'][number]['face']): TileLook {
   return readTerrain(face) ?? 'hidden';
+}
+
+export function isPaintedTile(tile: TileLayout): tile is PaintedTileLayout {
+  return tile.look !== 'sea' && tile.look !== 'hidden';
 }
 
 function layOutTile(tile: Board['tiles'][number]): TileLayout {

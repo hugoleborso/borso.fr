@@ -31,7 +31,8 @@ describe('MARK', () => {
   });
 
   it('keeps every tile layer inside the sand', () => {
-    expect(MARK.tile.face).toBeLessThan(MARK.shore.radius);
+    expect(MARK.tile.face).toBeLessThan(MARK.tile.beach.radius);
+    expect(MARK.tile.beach.drop).toBeLessThan(MARK.tile.thickness);
     expect(MARK.tile.innerLine).toBeLessThan(MARK.tile.face);
   });
 });

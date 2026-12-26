@@ -5,7 +5,7 @@ import { HEX_RADIUS, measureDistance, normalise } from './board-geometry.core';
 import { MARK } from './board-proportions.utils';
 import { SEEN_DEPTH, unprojectGround } from './board-tilt.utils';
 import { measureFigureReach, outlineFigure } from './figure-atlas.core';
-import { type Bounds, layOutBoard, readTileLook } from './board-layout.core';
+import { type Bounds, isPaintedTile, layOutBoard, readTileLook } from './board-layout.core';
 
 const PRECISION = 9;
 const ROUNDING = 1e-9;
@@ -130,5 +130,15 @@ describe('layOutBoard', () => {
     expect(() => layOutBoard({ ...board, ports }, false)).toThrow(
       new RangeError('Vertex 9999 has no position'),
     );
+  });
+});
+
+describe('isPaintedTile', () => {
+  it('has a picture for a terrain, and none for the sea or a hidden tile', () => {
+    const { tiles } = layOutBoard(makeBoard(4, ['sea']), true);
+    const looks = (isPainted: boolean) =>
+      new Set(tiles.filter((tile) => isPaintedTile(tile) === isPainted).map(({ look }) => look));
+    expect(looks(false)).toEqual(new Set(['sea', 'hidden']));
+    expect(looks(true)).toContain('gold');
   });
 });

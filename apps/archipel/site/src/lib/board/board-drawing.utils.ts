@@ -1,41 +1,16 @@
 import type { PortTrade } from '@domain/board/board.types';
 import { GENERIC_PORT_RATE, RESOURCE_PORT_RATE } from '@domain/rules/trade-rate.core';
-import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import { HEX_RADIUS, listHexCorners, type Point } from './board-geometry.core';
-import type { TileLook } from './board-layout.core';
 import { MARK } from './board-proportions.utils';
 import { SEEN_DEPTH } from './board-tilt.utils';
 
-export interface GlyphSpot {
-  readonly at: Point;
-  readonly degrees: number;
-}
-
 const FULL_PERCENT = 100;
 const DECIMALS = 3;
-const HALF_TURN_DEGREES = 180;
-const DEGREES_TO_RADIANS = Math.PI / HALF_TURN_DEGREES;
 const HALF = 2;
 const ORIGIN: Point = { x: 0, y: 0 };
 
 const REACH = MARK.veil.reach;
 const WHOLE_BOARD = `M${-REACH} ${-REACH}H${REACH}V${REACH}H${-REACH}Z`;
-
-const GLYPH_LAYOUT = [
-  { degrees: 270, reach: 0.5, tilt: 0 },
-  { degrees: 30, reach: 0.56, tilt: 10 },
-  { degrees: 150, reach: 0.56, tilt: -10 },
-] as const;
-
-const GLYPH_OF_LOOK: Readonly<Record<Exclude<TileLook, 'sea' | 'hidden'>, IconConcept>> = {
-  wood: 'resource.wood',
-  brick: 'resource.brick',
-  wheat: 'resource.wheat',
-  wool: 'resource.wool',
-  ore: 'resource.ore',
-  desert: 'marker.desert',
-  gold: 'marker.gold-field',
-};
 
 // @FollowsBlueprint utils-geometry
 export function roundForSvg(value: number): number {
@@ -105,25 +80,6 @@ export function toneColour(colour: string, amount: number): string {
   return `color-mix(in srgb, ${colour}, ${towards} ${share}%)`;
 }
 
-export function readGlyphConcept(look: TileLook): IconConcept | null {
-  const isPainted = look !== 'sea' && look !== 'hidden';
-  return isPainted ? GLYPH_OF_LOOK[look] : null;
-}
-
-export function listGlyphSpots(radius: number): GlyphSpot[] {
-  return GLYPH_LAYOUT.map(({ degrees, reach, tilt }) => ({
-    at: {
-      x: Math.cos(degrees * DEGREES_TO_RADIANS) * radius * reach,
-      y: Math.sin(degrees * DEGREES_TO_RADIANS) * radius * reach,
-    },
-    degrees: tilt,
-  }));
-}
-
 export function readPortRate(trade: PortTrade): number {
   return trade.kind === 'resource' ? RESOURCE_PORT_RATE : GENERIC_PORT_RATE;
-}
-
-export function readTileGradientId(look: TileLook): string {
-  return `board-tile-${look}`;
 }

@@ -164,18 +164,33 @@ describe('Board', () => {
     }
   });
 
-  it('gives every tile a wall to the left lighter than its wall to the right, and every number a side', () => {
+  it('lays the sand of all the land under every terrain, and gives every number a side', () => {
     render(buildFixtureView('base', 'midgame'));
-    const tiles = [...document.querySelectorAll('[data-tile]')];
-    expect(tiles).toHaveLength(19);
-    for (const tile of tiles) {
+    const layers = [...document.querySelectorAll('[data-sand], [data-tile]')].map(
+      (part) => part.getAttribute('data-sand') ?? 'terrain',
+    );
+    expect(layers).toEqual([
+      'beach',
+      'sand',
+      'shade',
+      ...Array.from({ length: 19 }, () => 'terrain'),
+    ]);
+    for (const layer of document.querySelectorAll('[data-sand]'))
+      expect(layer.querySelectorAll('image')).toHaveLength(19);
+    for (const token of document.querySelectorAll('[data-token]'))
+      expect(token.querySelectorAll('[data-chip-side]')).toHaveLength(1);
+  });
+
+  it('gives a hidden tile a wall to the left lighter than its wall to the right', () => {
+    render(buildFixtureView('large-sea', 'midgame'));
+    const hidden = [...document.querySelectorAll('[data-tile=hidden]')];
+    expect(hidden.length).toBeGreaterThan(0);
+    for (const tile of hidden) {
       const [left, right] = ['left', 'right'].map((side) =>
         tile.querySelector(`[data-wall=${side}]`),
       );
       expect(readShade(left)).toBeLessThan(readShade(right));
     }
-    for (const token of document.querySelectorAll('[data-token]'))
-      expect(token.querySelectorAll('[data-chip-side]')).toHaveLength(1);
   });
 
   it('names each port by its resource and its rate, whether or not its icon fits', () => {

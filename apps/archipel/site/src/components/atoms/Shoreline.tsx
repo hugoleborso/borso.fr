@@ -8,21 +8,14 @@ interface ShorelineProps {
   readonly landCentres: readonly Point[];
 }
 
-const { band, thickness } = MARK.shore;
-const SEA_LEVEL = measureRise(HEX_RADIUS * MARK.tile.thickness);
+const { band } = MARK.shore;
+const SEA_PLANE = formatGroundPlane({ x: 0, y: measureRise(HEX_RADIUS * MARK.tile.thickness) });
 
 const LAYERS = [
-  { name: 'shoal-far', width: band.far, drop: 0, className: 'fill-shoal-far stroke-shoal-far' },
-  { name: 'shoal', width: band.middle, drop: 0, className: 'fill-shoal stroke-shoal' },
-  { name: 'shoal-near', width: band.near, drop: 0, className: 'fill-shoal-near stroke-shoal-near' },
-  { name: 'foam', width: band.foam, drop: 0, className: 'fill-foam stroke-foam' },
-  {
-    name: 'sand-deep',
-    width: band.sand,
-    drop: thickness,
-    className: 'fill-sand-deep stroke-sand-deep',
-  },
-  { name: 'sand', width: band.sand, drop: 0, className: 'fill-sand stroke-sand' },
+  { name: 'shoal-far', width: band.far, className: 'fill-shoal-far stroke-shoal-far' },
+  { name: 'shoal', width: band.middle, className: 'fill-shoal stroke-shoal' },
+  { name: 'shoal-near', width: band.near, className: 'fill-shoal-near stroke-shoal-near' },
+  { name: 'foam', width: band.foam, className: 'fill-foam stroke-foam' },
 ] as const;
 
 // @FollowsBlueprint atom-plain
@@ -34,10 +27,7 @@ export const Shoreline = memo(function Shoreline({ landCentres }: ShorelineProps
         <path
           key={layer.name}
           d={shore}
-          transform={formatGroundPlane({
-            x: 0,
-            y: SEA_LEVEL + measureRise(HEX_RADIUS * layer.drop),
-          })}
+          transform={SEA_PLANE}
           strokeWidth={HEX_RADIUS * layer.width}
           className={layer.className}
           data-shore={layer.name}

@@ -1,8 +1,27 @@
-"""pack.py [quality]: turns masters/ into the two atlases the site loads, and prints where each piece sits, for figure-atlas.core.ts."""
+"""pack.py [quality]: turns masters/ into the two atlases of the pieces, and prints where each piece sits, for figure-atlas.core.ts.
+pack.py tiles [quality]: does the same with the tiles, for tile-atlas.core.ts."""
 import os, sys
 from PIL import Image, ImageFilter, ImageChops
 HERE=os.path.dirname(os.path.abspath(__file__)); ASSETS=f'{HERE}/../../site/src/assets'
 INK=(30,17,8)
+def pack_tiles(quality):
+    """One cell a picture, five in a row, at the size they were rendered."""
+    names=['wood','brick','wheat','wool','ore','desert','gold','beach','sand','shade']; pad=4; across=5
+    ims={n:Image.open(f'{HERE}/masters/tile-{n}.png').convert('RGBA') for n in names}
+    # a shade so thin that nobody sees it would still draw the border of its picture on its neighbours, and none falls beyond the sand
+    thin=ims['shade'].getchannel('A').point(lambda a:round(max(0,a-10)*255/245)); ims['shade'].putalpha(ImageChops.multiply(thin,ims['beach'].getchannel('A')))
+    boxes={n:(lambda b:(b[0]-pad,b[1]-pad,b[2]+pad,b[3]+pad))(i.getbbox()) for n,i in ims.items()}
+    rows=[names[i:i+across] for i in range(0,len(names),across)]; tall=[max(boxes[n][3]-boxes[n][1] for n in r) for r in rows]
+    wide=max(sum(boxes[n][2]-boxes[n][0] for n in r) for r in rows); sheet=Image.new('RGBA',(wide,sum(tall))); y=0
+    for r,t in zip(rows,tall):
+        x=0
+        for n in r:
+            l,u,e,d=boxes[n]; half=ims[n].width/2; sheet.paste(ims[n].crop(boxes[n]),(x,y))
+            print(f'{n}: sheet x {x} y {y} | from centre x {l-half:g} y {u-half:g} | w {e-l} h {d-u}'); x+=e-l
+        y+=t
+    path=f'{ASSETS}/board-tiles.webp'; sheet.save(path,quality=quality,method=6,alpha_quality=90); print('tiles',sheet.size,os.path.getsize(path),'bytes')
+if sys.argv[1:2]==['tiles']:
+    pack_tiles(int(sys.argv[2]) if len(sys.argv)>2 else 82); sys.exit()
 UNIT=480; COL=['red','blue','orange','white','pink','black']
 PIECES=['road-up','road-left','road-right','colony','city','city-walled','knight','knight-idle','ship']
 def master(n):

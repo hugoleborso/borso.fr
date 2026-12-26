@@ -904,14 +904,24 @@ Lives in: `site/src/lib/`
 
 ## Shoreline
 
-How the board draws the coast: the sand around the land, its foam, and the
-shoals, the bands of water that clear as they near the beach. It bends by the
-place on the hex grid alone, so it never moves between two renders. The open
-sea has no tile. A hidden tile lies on sand like the land, until it is found.
+How the board draws the coast: the foam around the land and the shoals, the
+bands of water that clear as they near the beach. It bends by the place on the
+hex grid alone, so it never moves between two renders. The open sea has no tile.
 
 Lives in: `site/src/lib/board/`, `site/src/components/atoms/`
 
 - Code: `Shoreline`, `formatShore`, `bendShore`
+
+## Sand bed
+
+The one beach the land tiles lie on, drawn whole before any terrain. Each tile
+lays three pictures: the beach with its edge, the flat sand that hides the
+edges of its neighbours, and the shade its slab casts. A hidden tile lies on
+sand like the land, until it is found.
+
+Lives in: `site/src/components/molecules/`, `site/src/lib/board/`
+
+- Code: `SandBed`, `SandPicture`, `cutTilePicture`
 
 ## Board tilt
 

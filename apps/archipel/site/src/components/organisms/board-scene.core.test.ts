@@ -42,8 +42,8 @@ describe('composeBoardScene', () => {
     const scene = compose(view);
     expect(scene.figures.roads).toHaveLength(view.roads.length);
     expect(scene.figures.blockers).toHaveLength(1);
-    expect(scene.paintedTiles.every(({ tile }) => tile.isLand)).toBe(true);
-    expect(scene.layout.landCentres).toEqual(scene.paintedTiles.map(({ tile }) => tile.centre));
+    expect(scene.paintedTiles.every((tile) => tile.isLand)).toBe(true);
+    expect(scene.layout.landCentres).toEqual(scene.paintedTiles.map((tile) => tile.centre));
     expect(scene.hiddenTiles).toEqual([]);
   });
 

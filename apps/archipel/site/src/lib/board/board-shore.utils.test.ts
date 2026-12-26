@@ -62,12 +62,12 @@ describe('traceShore', () => {
     }
   });
 
-  it('keeps sand in sight all round the tile, however the shore bends', () => {
-    const tileCorner = HEX_RADIUS * MARK.tile.face;
+  it('keeps foam in sight all round the beach, however the shore bends', () => {
+    const beachCorner = HEX_RADIUS * MARK.tile.beach.radius;
     const flat = Math.cos(Math.PI / 6);
-    const sand = (HEX_RADIUS * MARK.shore.band.sand) / 2;
+    const foam = (HEX_RADIUS * MARK.shore.band.foam) / 2;
     const nearest = Math.min(...traceShore(CENTRE).map((point) => measureDistance(point, CENTRE)));
-    expect(nearest + sand).toBeGreaterThan(tileCorner * flat);
+    expect(nearest + foam).toBeGreaterThan(beachCorner * flat);
   });
 });
 

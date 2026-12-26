@@ -8,17 +8,12 @@ import {
   formatPoints,
   formatVeil,
   formatWalls,
-  listGlyphSpots,
-  readGlyphConcept,
   readPortRate,
-  readTileGradientId,
   roundForSvg,
   toneColour,
 } from './board-drawing.utils';
 
 import { HEX_RADIUS } from './board-geometry.core';
-
-const PRECISION = 9;
 
 // @FollowsBlueprint test-pure-unit
 describe('formatting for SVG', () => {
@@ -94,31 +89,11 @@ describe('the thickness of what lies on the board', () => {
   });
 });
 
-describe('tile glyphs', () => {
-  it('stamps a glyph on every painted tile and none on the sea or a hidden tile', () => {
-    expect(readGlyphConcept('wood')).toBe('resource.wood');
-    expect(readGlyphConcept('gold')).toBe('marker.gold-field');
-    expect([readGlyphConcept('sea'), readGlyphConcept('hidden')]).toEqual([null, null]);
-  });
-
-  it('spreads three glyphs around the number token', () => {
-    const [top, right, left] = listGlyphSpots(1);
-    expect(top?.at.y).toBeCloseTo(-0.5, PRECISION);
-    expect(right?.at.x).toBeGreaterThan(0);
-    expect(left?.at.x).toBeLessThan(0);
-    expect([top?.degrees, right?.degrees, left?.degrees]).toEqual([0, 10, -10]);
-    expect(formatPoints(listGlyphSpots(3).map((spot) => spot.at))).toBe(
-      '0,-1.5 1.455,0.84 -1.455,0.84',
-    );
-  });
-});
-
 describe('ports', () => {
   it('trades two for one at a resource port and three for one at a generic one', () => {
     expect([
       readPortRate({ kind: 'resource', resource: 'ore' }),
       readPortRate({ kind: 'generic' }),
     ]).toEqual([2, 3]);
-    expect(readTileGradientId('wool')).toBe('board-tile-wool');
   });
 });

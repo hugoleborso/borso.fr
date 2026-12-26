@@ -31,7 +31,7 @@ export interface AtlasCut {
   readonly viewBox: string;
 }
 
-interface AtlasCell {
+export interface AtlasCell {
   readonly sheet: Point;
   readonly fromFoot: Point;
   readonly width: number;
@@ -140,7 +140,7 @@ interface CellPlace {
   readonly column: number;
 }
 
-function cutCell(from: AtlasCell, { foot, pixelsPerUnit, column }: CellPlace): AtlasCut {
+export function cutCell(from: AtlasCell, { foot, pixelsPerUnit, column }: CellPlace): AtlasCut {
   return {
     x: foot.x + from.fromFoot.x / pixelsPerUnit,
     y: foot.y + from.fromFoot.y / pixelsPerUnit,
