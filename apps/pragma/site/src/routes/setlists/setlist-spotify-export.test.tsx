@@ -183,18 +183,15 @@ describe('the export of a setlist to Spotify', () => {
     expect(await screen.findByText('Playlist up to date!')).toBeTruthy();
   });
 
-  it('gives the place of the summary to a notice on a low phone, then gives it back', async () => {
+  it('gives the place of the summary to a notice on a phone, then gives it back', async () => {
     renderPage({
-      setlist: { ...EXPORTED.setlist, status: 'voting' },
+      setlist: EXPORTED.setlist,
       exportAnswer: Promise.resolve(jsonResponse({ error: 'spotify-refused' }, 502)),
     });
     const summary = await screen.findByText(/^2\ssongs/u);
-    const vote = screen.getByText('Vote in progress');
-    expect(summary.classList.contains('low-phone:hidden')).toBe(false);
-    expect(vote.closest('.low-phone-with-strip\\:hidden')).toBeNull();
+    expect(summary.classList.contains('max-sm:hidden')).toBe(false);
     await tapMenuEntry('Update the playlist');
     await screen.findByText('Spotify refused the playlist. Try again.');
-    expect(summary.classList.contains('low-phone:hidden')).toBe(true);
-    expect(vote.closest('.low-phone-with-strip\\:hidden')).not.toBeNull();
+    expect(summary.classList.contains('max-sm:hidden')).toBe(true);
   });
 });

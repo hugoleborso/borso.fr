@@ -10,13 +10,13 @@ import { Sheet } from '../molecules/Sheet';
 
 export interface SongsOffSpotifySheetProps {
   readonly songs: readonly { readonly id: string; readonly title: string }[];
-  readonly isHiddenOnLowPhone?: boolean;
+  readonly isHiddenOnPhone?: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
 export function SongsOffSpotifySheet({
   songs,
-  isHiddenOnLowPhone = false,
+  isHiddenOnPhone = false,
 }: SongsOffSpotifySheetProps): JSX.Element | null {
   const { t } = useTranslation();
   const [isListOpen, setIsListOpen] = useState(false);
@@ -31,7 +31,7 @@ export function SongsOffSpotifySheet({
         iconPosition="end"
         className={composeClassName(
           '-ml-3 flex gap-1 text-ink-soft cramped-room:max-w-none cramped-room:whitespace-nowrap',
-          isHiddenOnLowPhone && 'low-phone:hidden',
+          isHiddenOnPhone && 'max-sm:hidden',
         )}
         onClick={() => setIsListOpen(true)}
       >

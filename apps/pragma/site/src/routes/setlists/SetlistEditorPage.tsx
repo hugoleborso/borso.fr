@@ -161,8 +161,8 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
         title={displayedName}
         subtitle={
           <>
-            <span className={notice === null ? undefined : 'low-phone:hidden'}>{summaryLine}</span>
-            <SongsOffSpotifySheet songs={songsLeftOut} isHiddenOnLowPhone={notice !== null} />
+            <span className={notice === null ? undefined : 'max-sm:hidden'}>{summaryLine}</span>
+            <SongsOffSpotifySheet songs={songsLeftOut} isHiddenOnPhone={notice !== null} />
           </>
         }
         className="mb-2 sm:mb-4"
@@ -180,11 +180,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
           />
         }
       >
-        {isVoting ? (
-          <div className={notice === null ? undefined : 'low-phone-with-strip:hidden'}>
-            <VoteInProgressBanner setlistId={setlist.id} />
-          </div>
-        ) : null}
+        {isVoting ? <VoteInProgressBanner setlistId={setlist.id} /> : null}
         {notice === null ? null : (
           <p
             ref={noticeLine}
