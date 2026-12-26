@@ -1,7 +1,10 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { type CommandResult, type HookInput, type HookWorld, PASS } from '../check.core.ts';
-import { screenshotPageHealth } from './screenshot-page-health.core.ts';
+import {
+  listBrowserFlagsBeforeScreenshots,
+  screenshotPageHealth,
+} from './screenshot-page-health.core.ts';
 
 const THROWN = "✗ TypeError: Cannot read properties of undefined (reading '_leaflet_pos')";
 const BROKEN_SCAN = String.raw`"[\"https://tiles.test/a.png\"]"`;
@@ -61,6 +64,7 @@ interface CoverPlace {
   readonly label?: string;
   readonly listBox?: Partial<Record<'left' | 'right' | 'top' | 'bottom', number>>;
   readonly listOverflow?: string;
+  readonly buttonPosition?: string;
   readonly backgroundColor?: string;
   readonly backgroundImage?: string;
   readonly panelColor?: string;
@@ -106,7 +110,7 @@ function scanCoveredButton(place: CoverPlace): unknown {
       backgroundColor:
         (element === panel ? place.panelColor : place.backgroundColor) ?? 'rgba(0, 0, 0, 0)',
       backgroundImage: place.backgroundImage ?? 'none',
-      position: place.position ?? 'relative',
+      position: (element === button ? place.buttonPosition : place.position) ?? 'relative',
       overflow: element === list ? (place.listOverflow ?? 'auto') : 'visible',
     }),
     document: {
@@ -141,10 +145,21 @@ describe('screenshotPageHealth', () => {
     ]);
   });
 
-  it('scans the session a variable names, as the screenshot did', () => {
-    const { world, runs } = createWorld(HEALTHY);
-    screenshotPageHealth.run(buildInput(`AGENT_BROWSER_SESSION="phone" ${SHOT}`), world);
-    expect(runs[0]).toEqual(['agent-browser', '--session', 'phone', 'eval', '<scan>']);
+  it('says it looked at nothing when a variable names the session', () => {
+    const { world, runs } = createWorld({ scan: BROKEN_SCAN, errors: THROWN });
+    expect(
+      screenshotPageHealth.run(buildInput(`AGENT_BROWSER_SESSION="phone-$N" ${SHOT}`), world),
+    ).toEqual({
+      kind: 'context',
+      text: '[page-health] Nobody looked at the page of that screenshot. The checks read the session from `--session <name>`, not from AGENT_BROWSER_SESSION.',
+    });
+    expect(listBrowserFlagsBeforeScreenshots(`export AGENT_BROWSER_SESSION=a; ${SHOT}`)).toEqual(
+      [],
+    );
+    expect(
+      screenshotPageHealth.run(buildInput('AGENT_BROWSER_SESSION=a agent-browser back'), world),
+    ).toEqual(PASS);
+    expect(runs).toEqual([]);
   });
 
   it('reports a broken image and each thrown error, without the stack lines', () => {
@@ -180,6 +195,11 @@ describe('screenshotPageHealth', () => {
     [
       'names a button past a box that clips nothing',
       { listBox: { bottom: 20 }, listOverflow: 'visible' },
+      [COVERED],
+    ],
+    [
+      'names a fixed button, which no list clips',
+      { listBox: { bottom: 20 }, buttonPosition: 'fixed' },
       [COVERED],
     ],
     ['accepts a button a list scrolled down past', { listBox: { bottom: 20 } }, []],

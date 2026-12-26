@@ -4,7 +4,7 @@ import { listShellCalls } from '../shell-command.core.ts';
 
 const BROWSER = 'agent-browser';
 const SCREENSHOT = 'screenshot';
-const SESSION_VARIABLE = /\bAGENT_BROWSER_SESSION=["']?([\w-]+)/u;
+const SESSION_VARIABLE = 'AGENT_BROWSER_SESSION';
 const PAGE_ERROR_MARK = '✗';
 const IMAGE_SCAN = `(async () => {
   if (location.href === 'about:blank') return JSON.stringify(['the tab in front is blank, see agent-browser tab']);
@@ -18,7 +18,7 @@ const IMAGE_SCAN = `(async () => {
   };
   const isInSight = (element, x, y) => {
     const parent = element.parentElement;
-    if (parent === null) return true;
+    if (parent === null || getComputedStyle(element).position === 'fixed') return true;
     const { left, right, top, bottom } = parent.getBoundingClientRect();
     const isClipped = getComputedStyle(parent).overflow !== 'visible' && (x < left || x > right || y < top || y > bottom);
     return !isClipped && isInSight(parent, x, y);
@@ -38,14 +38,11 @@ const NO_BROKEN_IMAGE = '"[]"';
 const SCAN_RESULT = /^"\[.*\]"$/su;
 
 export function listBrowserFlagsBeforeScreenshots(command: string): string[][] {
-  const session = SESSION_VARIABLE.exec(command)?.[1];
-  const sessionFlags = session === undefined ? [] : ['--session', session];
+  if (command.includes(SESSION_VARIABLE)) return [];
   return listShellCalls(command).flatMap(({ name, words }) => {
     const values = words.map(({ value }) => value);
     const subcommand = values.indexOf(SCREENSHOT);
-    return name === BROWSER && subcommand >= 0
-      ? [[...sessionFlags, ...values.slice(0, subcommand)]]
-      : [];
+    return name === BROWSER && subcommand >= 0 ? [values.slice(0, subcommand)] : [];
   });
 }
 
@@ -64,6 +61,11 @@ export const screenshotPageHealth: Check = {
   run(input, world) {
     const command = input.tool_input?.['command'];
     if (typeof command !== 'string') return PASS;
+    if (command.includes(SESSION_VARIABLE) && command.includes(SCREENSHOT))
+      return {
+        kind: 'context',
+        text: `[page-health] Nobody looked at the page of that screenshot. The checks read the session from \`--session <name>\`, not from ${SESSION_VARIABLE}.`,
+      };
     const problems = listBrowserFlagsBeforeScreenshots(command).flatMap((flags) =>
       readPageHealth(flags, world),
     );

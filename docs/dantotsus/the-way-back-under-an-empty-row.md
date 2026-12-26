@@ -73,4 +73,4 @@ gear as on main ["nobody can tap \"Concert · Sat, Jan 2, 2027 · Le Petit Ba\",
 
 **Similar instances:** the same check over 134 states of Pragma and Archipel reports no other. They are 32 pages, one of them a line-up of 25 songs, at three sizes, then scrolled halfway, and with a menu open where one exists.
 
-**Limit:** it sees the screens somebody shoots. A cover with a background is not reported. A drawing with none is, and it hides the button as well.
+**Limit:** it sees the screens somebody shoots. A cover with a background is not reported. A drawing with none is, and it hides the button as well. An `absolute` button placed outside the box that would clip it is not asked about.
