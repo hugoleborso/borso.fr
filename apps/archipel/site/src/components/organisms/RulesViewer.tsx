@@ -26,7 +26,8 @@ export function RulesViewer({ onClose }: RulesViewerProps) {
     <dialog
       ref={openAsModalDialog}
       aria-label={t('settings.rules.title')}
-      className="bg-lagoon pt-safe px-safe fixed inset-0 h-full max-h-none w-full max-w-none"
+      data-over-sea
+      className="pt-safe px-safe fixed inset-0 h-full max-h-none w-full max-w-none bg-transparent backdrop:bg-transparent"
       onClose={(event) => {
         if (!event.currentTarget.open) onClose();
       }}

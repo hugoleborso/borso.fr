@@ -1,7 +1,7 @@
-import type { Browser } from 'playwright';
+import type { Browser, Page } from 'playwright';
 import type { ViteDevServer } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { launchWithoutLiveSea, startSite } from './browser-table.test-utils';
+import { launchWithoutLiveSea, startSite, waitUntilStill } from './browser-table.test-utils';
 import { measureFit, openScreen, type ScreenFit, SCREENS } from './short-phone.test-utils';
 
 const PHONE_IN_SAFARI = { width: 375, height: 540 };
@@ -18,6 +18,13 @@ const stage: { site: { server: ViteDevServer; address: string } | null; browser:
 function requireStage(): { address: string; browser: Browser } {
   if (stage.browser === null || stage.site === null) throw new Error('nothing is started');
   return { address: stage.site.address, browser: stage.browser };
+}
+
+async function readOpacities(page: Page): Promise<readonly string[]> {
+  await waitUntilStill(page);
+  return await page.evaluate(() =>
+    [...document.querySelectorAll('main, nav')].map((part) => getComputedStyle(part).opacity),
+  );
 }
 
 const measured = new Map<string, ScreenFit>();
@@ -76,3 +83,33 @@ describe.each(SCREENS)('$name, on the smallest phone in Safari', (screen) => {
     expect(heights).toEqual((await measureScreen(screen, taller)).heights);
   });
 });
+
+it.each([PHONE_IN_SAFARI, COMPUTER])(
+  'lays the rules over the sea alone at $width px, and gives the focus back once they close',
+  async (viewport) => {
+    const { address, browser } = requireStage();
+    const page = await openScreen(
+      browser,
+      address,
+      { name: 'the settings', path: 'settings' },
+      viewport,
+    );
+    const opener = page.getByRole('button', { name: 'Règles du jeu' });
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    const rules = page.getByRole('dialog');
+    await rules.waitFor();
+    const painted = await rules.evaluate((viewer) => [
+      getComputedStyle(viewer).backgroundColor,
+      getComputedStyle(viewer).backgroundImage,
+      getComputedStyle(viewer, '::backdrop').backgroundColor,
+    ]);
+    expect(painted).toEqual(['rgba(0, 0, 0, 0)', 'none', 'rgba(0, 0, 0, 0)']);
+    expect(await readOpacities(page)).toEqual(['0', '0']);
+    await page.keyboard.press('Escape');
+    await rules.waitFor({ state: 'detached' });
+    expect(await readOpacities(page)).toEqual(['1', '1']);
+    expect(await opener.evaluate((button) => button === document.activeElement)).toBe(true);
+    await page.context().close();
+  },
+);

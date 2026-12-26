@@ -16,7 +16,7 @@ export function BottomNavigation({ current, onOpen }: BottomNavigationProps) {
   return (
     <nav
       aria-label={t('nav.label')}
-      className="on-panel px-safe fixed inset-x-0 bottom-0 isolate z-20 overflow-hidden"
+      className="on-panel px-safe fixed inset-x-0 bottom-0 isolate z-20 overflow-hidden peer-has-[[data-over-sea][open]]:opacity-0!"
     >
       <span
         aria-hidden="true"
