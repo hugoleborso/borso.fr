@@ -14,7 +14,7 @@ const SCREEN_CLASS =
   'landscape:grid landscape:grid-cols-[auto_minmax(0,26rem)] landscape:justify-center landscape:content-center landscape:gap-x-6';
 
 const ROOM_CLASS =
-  '[--evaluation-bar-size:0px] has-[[data-evaluation-bar]]:[--evaluation-bar-size:1.5rem] ' +
+  '[--evaluation-bar-size:0px] has-[[data-evaluation-bar]]:[--evaluation-bar-size:0.75rem] ' +
   '[--stage-width:calc(100vw_-_env(safe-area-inset-left)_-_env(safe-area-inset-right)_-_var(--evaluation-bar-size))] ' +
   '[--stage-height:calc(100svh_-_env(safe-area-inset-top)_-_env(safe-area-inset-bottom)_-_var(--spacing-stage-header))]';
 

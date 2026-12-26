@@ -57,6 +57,7 @@ describe('listOpeningCards', () => {
         orientation: 'white',
         introMoveUci: 'f1c4',
         arePiecesHidden: false,
+        movesFromStartUci: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4'],
       },
       steps: [],
       explanation: {
@@ -91,6 +92,7 @@ describe('listOpeningCards', () => {
       orientation: 'white',
       introMoveUci: 'c2c4',
       arePiecesHidden: false,
+      movesFromStartUci: ['c2c4'],
     });
   });
 
@@ -296,5 +298,12 @@ describe('listOpeningCards on the shipped book', () => {
       return cardId !== `name:${derivePositionKey(game.fen())}`;
     });
     expect(misplaced).toEqual([]);
+    const misled = cards.filter(({ board }) => {
+      const movesUci = board?.movesFromStartUci ?? [];
+      const before = new Chess();
+      for (const uci of movesUci.slice(0, -1)) before.move(uci);
+      return before.fen().split(' ')[0] !== board?.fen.split(' ')[0];
+    });
+    expect(misled).toEqual([]);
   });
 });

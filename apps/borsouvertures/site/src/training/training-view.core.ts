@@ -128,10 +128,6 @@ export function selectShardCount(combo: number): number {
   return SHARDS_BY_COMBO_TIER[selectComboTier(combo)];
 }
 
-export function isBoardShaken(snapshot: TrainingSnapshot): boolean {
-  return snapshot.wrongSquare !== null || snapshot.wrongMoveUci !== null;
-}
-
 export function countRecalled(snapshot: TrainingSnapshot): number {
   return snapshot.outcomes.filter((outcome) => outcome === 'recalled').length;
 }

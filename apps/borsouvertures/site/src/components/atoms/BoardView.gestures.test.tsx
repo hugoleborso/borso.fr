@@ -140,6 +140,7 @@ function spyOnAnimations() {
         .filter((node): node is HTMLElement => node instanceof HTMLElement)
         .filter((node) => 'boardPiece' in node.dataset)
         .map((node) => node.closest<HTMLElement>('[data-square]')?.dataset.square),
+    listKeyframes: () => animate.mock.calls,
     forget: () => animate.mockClear(),
   };
 }
@@ -465,8 +466,24 @@ describe('the pieces in motion', () => {
     expect(getPiece('g1').style.translate).toBe('-40px -80px');
     rerender(buildBoard({ fen: KNIGHT_OUT }));
     expect(animations.listAnimatedPieces()).toEqual([]);
-    const drawing = getPiece('f3').querySelector<HTMLElement>('[data-drawn-piece]');
-    expect(drawing?.style.animation).toBe('');
+    expect(animations.listKeyframes()).toEqual([]);
+  });
+
+  it('slides a piece straight to its square, and starts nothing else on it', () => {
+    const animations = spyOnAnimations();
+    const { rerender } = render(buildBoard({}));
+    rerender(buildBoard({ fen: KNIGHT_OUT }));
+    expect(animations.listKeyframes()).toEqual([
+      [
+        [
+          { transform: 'translate(100%, 200%)', zIndex: 10 },
+          { transform: 'translate(0, 0)', zIndex: 10 },
+        ],
+        { duration: expect.any(Number), easing: 'cubic-bezier(0.25, 0.6, 0.3, 1)' },
+      ],
+    ]);
+    const drawings = [...getPiece('f3').querySelectorAll<HTMLElement>('*')];
+    expect(drawings.map((drawing) => drawing.style.animation).join('')).toBe('');
   });
 
   it('shows the taken piece while the other one slides onto it', () => {

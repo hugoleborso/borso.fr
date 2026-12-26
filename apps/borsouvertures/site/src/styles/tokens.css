@@ -272,7 +272,6 @@
   --animate-board-mark-in: w-place var(--motion-pop) var(--ease-spring) 320ms both;
   --animate-board-ring: w-ring 900ms ease-out 300ms both;
   --animate-board-ring-late: w-ring 1100ms ease-out 520ms both;
-  --animate-land: w-land 420ms var(--ease-spring);
   --animate-combo-pop: w-place var(--motion-pop) var(--ease-spring) both;
   --animate-combo-leap: w-flare-in 900ms ease-in-out both;
   --animate-choice-in: w-rise 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
@@ -401,15 +400,6 @@
   }
   70% {
     transform: scale(0.92, 0.86);
-  }
-}
-
-@keyframes w-land {
-  0% {
-    transform: translateY(-24%) scale(1.25);
-  }
-  60% {
-    transform: scale(1.06, 0.92);
   }
 }
 
@@ -925,7 +915,6 @@
       --animate-board-mark-in: var(--animate-calm-fade);
       --animate-board-ring: none;
       --animate-board-ring-late: none;
-      --animate-land: none;
       --animate-combo-pop: var(--animate-calm-fade);
       --animate-combo-leap: var(--animate-calm-fade);
       --animate-choice-in: var(--animate-calm-fade);

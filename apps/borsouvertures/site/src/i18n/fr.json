@@ -519,6 +519,17 @@
       "spoken-white": "Les blancs jouent. Trouve le meilleur coup.",
       "spoken-black": "Les noirs jouent. Trouve le meilleur coup."
     },
+    "analysis": {
+      "open": "Analyser",
+      "title": "Analyse",
+      "leave": "Retour à la réponse",
+      "lines": "Ligne sur l'échiquier",
+      "played": "Mes coups",
+      "solution": "Solution",
+      "previous": "Coup précédent",
+      "next": "Coup suivant",
+      "restore": "Remettre la ligne"
+    },
     "read-all": "Tout lire",
     "close-explanation": "Fermer l'explication"
   },

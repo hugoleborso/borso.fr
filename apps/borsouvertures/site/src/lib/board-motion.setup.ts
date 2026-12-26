@@ -3,7 +3,6 @@ import { selectSlideShift } from '@/components/atoms/board-slides.utils';
 import { canAnimate, readDuration, type StopMotion, stopNothing } from './motion.setup';
 
 const SLIDE_DURATION_TOKEN = '--motion-board-move';
-const LIFTING_SHARE = 0.4;
 const SLIDE_EASING = 'cubic-bezier(0.25, 0.6, 0.3, 1)';
 const RETURN_EASING = 'ease-out';
 const ABOVE_THE_BOARD = 10;
@@ -29,29 +28,16 @@ function readSlideShift(node: HTMLElement): BoardPoint | null {
   return selectSlideShift(slides?.pieceSlides ?? '', square, orientation);
 }
 
-function hopToLanding(drawing: HTMLElement, duration: number): void {
-  Object.assign(drawing.style, {
-    animation: 'var(--animate-land)',
-    animationDelay: `${duration}ms`,
-    animationFillMode: 'backwards',
-  });
-  const { transform } = getComputedStyle(drawing);
-  drawing.animate([{ transform: 'none' }, { transform }], { duration: duration * LIFTING_SHARE });
-}
-
 export function slidePieceIn(node: HTMLElement | null): void {
   const shift = node === null ? null : readSlideShift(node);
   if (node === null || shift === null || !canAnimate(node)) return;
-  const duration = readSlideDuration();
   node.animate(
     [
       { transform: `translate(${shift.x}%, ${shift.y}%)`, zIndex: ABOVE_THE_BOARD },
       { transform: 'translate(0, 0)', zIndex: ABOVE_THE_BOARD },
     ],
-    { duration, easing: SLIDE_EASING },
+    { duration: readSlideDuration(), easing: SLIDE_EASING },
   );
-  const drawing = node.querySelector<HTMLElement>('[data-drawn-piece]');
-  if (drawing !== null) hopToLanding(drawing, duration);
 }
 
 export function fadeTakenPiece(node: HTMLElement | null): void {

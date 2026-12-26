@@ -33,6 +33,7 @@ export interface TrainingSnapshot {
   wrongSquare: string | null;
   wrongMoveUci: string | null;
   answerMoveUci: string | null;
+  playedMovesUci: readonly string[];
   cardCount: number;
   outcomes: readonly ReviewOutcome[];
   missedAnswers: readonly MissedAnswer[];
@@ -43,6 +44,17 @@ export interface TrainingSnapshot {
   dailyGoal: DailyGoal;
   isGoalJustReached: boolean;
 }
+
+export type AnsweredStep = Pick<
+  TrainingSnapshot,
+  | 'fen'
+  | 'isBoardMoving'
+  | 'chosenId'
+  | 'wrongSquare'
+  | 'wrongMoveUci'
+  | 'answerMoveUci'
+  | 'playedMovesUci'
+>;
 
 export interface TrainingSessionStart {
   skill: Skill;

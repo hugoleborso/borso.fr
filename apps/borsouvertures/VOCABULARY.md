@@ -108,6 +108,14 @@ Lives in: `site/src/decks/card.core.ts`, with the stored shape in
 Not to be confused with: a line, which is a whole move sequence. A line of 18
 plies holds nine reader moves, so up to nine cards.
 
+## Card analysis
+
+The board screen a reader opens from the verdict of a card that asked for moves. He steps through his moves and the solution, and tries ideas on it. Nothing in it is stored.
+
+Lives in: `site/src/training/card-analysis.core.ts`, shown by `site/src/components/organisms/CardAnalysisScreen.tsx`
+
+Not to be confused with: a game analysis, which is the search for the blunders of a played game.
+
 ## Card ratings
 
 The rating of each card already loaded, by card id. Coach, Progress, the session and the statistics read the same map, so their figures agree.
@@ -238,7 +246,7 @@ The blunders Stockfish found in one played game, kept on the device.
 
 Lives in: `site/src/games/game-analyser.utils.ts`, stored by `site/src/games/game-analysis-store.adapter.ts`
 
-Not to be confused with: an evaluation, which rates one position on the bar and is never stored.
+Not to be confused with: an evaluation, which rates one position on the bar and is never stored, or a card analysis, which is a screen.
 
 ## Hidden moves
 
@@ -387,6 +395,12 @@ Lives in: `site/src/games/played-game.types.ts`, stored by `site/src/games/playe
 
 Not to be confused with: a game on a deck page, which lives in the machine's current run and is never stored.
 
+## Played moves
+
+The moves on the board of a training card since its question, in UCI: the reader's and the replies, the wrong one included. An answer he asked to see is not one of them.
+
+Lives in: `site/src/training/training-machine.types.ts` (`playedMovesUci`)
+
 ## Player name
 
 The name the reader types for a game site. Only the games imported under the current names show.
@@ -452,6 +466,14 @@ A line of the shipped book, or of the untrained openings, with each of its posit
 share the positions they have in common.
 
 Lives in: `site/src/openings-lookup/replayed-lines.core.ts`
+
+## Replay of an opening
+
+The steps back and forward through the moves that lead to an opening card, before the reader names it.
+
+Lives in: `site/src/training/opening-replay.core.ts`
+
+Not to be confused with: a replayed line, which is a line of the book with each of its positions.
 
 ## Retention
 

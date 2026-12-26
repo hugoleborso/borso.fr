@@ -1,6 +1,6 @@
-import type { TrainingCard, TrainingStep } from './training-card.types';
+import type { MovesStep, TrainingCard, TrainingStep } from './training-card.types';
 import { selectFenAfterMove } from './training-line.utils';
-import type { TrainingSnapshot } from './training-machine.types';
+import type { AnsweredStep, TrainingSnapshot } from './training-machine.types';
 
 const EMPTY_BOARD_FEN = '8/8/8/8/8/8/8/8 w - - 0 1';
 
@@ -25,6 +25,7 @@ export const INITIAL_SNAPSHOT: TrainingSnapshot = {
   stepIndex: 0,
   fen: EMPTY_BOARD_FEN,
   cardOutcome: null,
+  playedMovesUci: [],
   cardCount: 0,
   outcomes: [],
   missedAnswers: [],
@@ -65,6 +66,14 @@ export function selectFenBeforeIntro(card: TrainingCard): string {
 
 export function selectQuestionFen(card: TrainingCard): string {
   return selectFenAfterMove(selectFenBeforeIntro(card), card.board?.introMoveUci ?? null);
+}
+
+export function selectRevealedMove(
+  { fen, playedMovesUci }: TrainingSnapshot,
+  step: MovesStep,
+): Pick<AnsweredStep, 'fen' | 'answerMoveUci'> {
+  const answerMoveUci = step.solutionUci[playedMovesUci.length] ?? null;
+  return { fen: selectFenAfterMove(fen, answerMoveUci), answerMoveUci };
 }
 
 export function hasNothingToRead(card: TrainingCard, step: TrainingStep, isLast: boolean): boolean {

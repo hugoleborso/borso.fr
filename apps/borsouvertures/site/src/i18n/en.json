@@ -519,6 +519,17 @@
       "spoken-white": "White to play. Find the best move.",
       "spoken-black": "Black to play. Find the best move."
     },
+    "analysis": {
+      "open": "Analyse",
+      "title": "Analysis",
+      "leave": "Back to the answer",
+      "lines": "Line on the board",
+      "played": "My moves",
+      "solution": "Solution",
+      "previous": "Previous move",
+      "next": "Next move",
+      "restore": "Put the line back"
+    },
     "read-all": "Read all",
     "close-explanation": "Close the explanation"
   },

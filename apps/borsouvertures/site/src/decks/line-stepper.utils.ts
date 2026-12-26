@@ -5,7 +5,7 @@ import type { BuiltDeckLine } from './deck.utils';
 export type LineStepControl = 'first' | 'previous' | 'next' | 'last';
 
 export const LINE_START_POSITION = 0;
-const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+export const STARTING_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const ONE_STEP = 1;
 
 const TARGET_BY_CONTROL = {

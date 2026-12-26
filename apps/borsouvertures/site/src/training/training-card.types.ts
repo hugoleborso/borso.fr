@@ -64,6 +64,7 @@ export interface TrainingBoard {
   introMoveUci: string | null;
   arePiecesHidden: boolean;
   highlightSquares?: readonly string[];
+  movesFromStartUci?: readonly string[];
 }
 
 // @FollowsBlueprint domain-types-module

@@ -178,6 +178,7 @@ function buildOpeningCard(
       orientation: 'white',
       introMoveUci: right.lastPly.moveUci,
       arePiecesHidden: false,
+      movesFromStartUci: right.line.movesUci,
     },
     steps: [
       {

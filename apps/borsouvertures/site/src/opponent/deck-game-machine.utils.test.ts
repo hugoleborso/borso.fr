@@ -80,6 +80,8 @@ describe('the deck game machine before and at the start', () => {
       moveSource: 'book',
       lastOpponentMove: null,
       missedBookMove: null,
+      lastMoveSquares: [],
+      isTakeBackPossible: false,
       ending: null,
     });
     expect(machine.playMove('e2e4')).toBe('ignored');
@@ -101,6 +103,8 @@ describe('the deck game machine before and at the start', () => {
       moveSource: 'book',
       lastOpponentMove: null,
       missedBookMove: null,
+      lastMoveSquares: [],
+      isTakeBackPossible: false,
       ending: null,
     });
   });
@@ -349,6 +353,8 @@ describe('the deck game machine once the deck ends', () => {
       moveSource: 'stockfish',
       lastOpponentMove: { notation: '5. a3', source: 'stockfish' },
       missedBookMove: null,
+      lastMoveSquares: ['a2', 'a3'],
+      isTakeBackPossible: true,
       ending: null,
     });
     expect(driver.reportedErrors).toEqual([]);
@@ -564,6 +570,8 @@ describe('the deck game selectors', () => {
     moveSource: 'book',
     lastOpponentMove: null,
     missedBookMove: null,
+    lastMoveSquares: [],
+    isTakeBackPossible: false,
     ending: null,
   };
 
@@ -615,5 +623,122 @@ describe('the deck game selectors', () => {
     expect(
       selectDeckGameStatus({ ...playing, phase: 'opponent-moving', ending: 'reader-won' }),
     ).toBe('reader-won');
+  });
+});
+
+function readMoves({ fen, lastOpponentMove, moveSource, missedBookMove }: DeckGameSnapshot) {
+  return { fen, lastOpponentMove, moveSource, missedBookMove };
+}
+
+describe('the deck game machine when the reader takes a move back', () => {
+  it('returns to his turn before his last move, down to his first turn', () => {
+    const { driver, machine } = startGame(albinDeck);
+    machine.takeBack();
+    expect(machine.getSnapshot().phase).toBe('opponent-moving');
+    driver.fireNextTimer();
+    const firstTurn = machine.getSnapshot();
+    expect(firstTurn).toMatchObject({ isTakeBackPossible: false, lastMoveSquares: ['d2', 'd4'] });
+    machine.playMove('d7d5');
+    driver.fireNextTimer();
+    const secondTurn = machine.getSnapshot();
+    expect(secondTurn.isTakeBackPossible).toBe(true);
+    machine.playMove('e7e5');
+    driver.fireNextTimer();
+    machine.takeBack();
+    expect(machine.getSnapshot()).toEqual(secondTurn);
+    machine.takeBack();
+    const back = machine.getSnapshot();
+    expect(back).toEqual(firstTurn);
+    machine.takeBack();
+    expect(machine.getSnapshot()).toBe(back);
+  });
+
+  it('takes back only his move while the deck thinks, and its answer never lands', () => {
+    const { driver, machine } = startGame(albinDeck);
+    driver.fireNextTimer();
+    const turn = machine.getSnapshot();
+    machine.playMove('d7d5');
+    machine.takeBack();
+    expect(machine.getSnapshot()).toEqual(turn);
+    driver.fireNextTimer();
+    expect(machine.getSnapshot()).toEqual(turn);
+  });
+
+  it('is back in the deck once the move that left it is taken back, and reports leaving once', async () => {
+    const { driver, machine } = startGame(albinDeck);
+    driver.fireNextTimer();
+    const turn = machine.getSnapshot();
+    machine.playMove('g8f6');
+    const late = driver.takeStockfishMove();
+    machine.takeBack();
+    await late.answer('c2c4');
+    expect(readMoves(machine.getSnapshot())).toEqual(readMoves(turn));
+    machine.playMove('d7d5');
+    driver.fireNextTimer();
+    expect(machine.getSnapshot().lastOpponentMove).toEqual({ notation: '2. c4', source: 'book' });
+    machine.playMove('a7a6');
+    expect(machine.getSnapshot()).toMatchObject({
+      moveSource: 'stockfish',
+      missedBookMove: '2... e5',
+    });
+    const departures = driver.productEvents.filter(({ name }) => name === 'opponent_left_deck');
+    expect(departures).toHaveLength(1);
+  });
+
+  it('stays with Stockfish while a move of Stockfish is left on the board', async () => {
+    const { driver, machine } = startGame(albinDeck);
+    driver.settings.pickIndex = 7;
+    driver.fireNextTimer();
+    await driver.takeStockfishMove().answer('d2d4');
+    machine.playMove('d7d5');
+    machine.takeBack();
+    expect(machine.getSnapshot()).toMatchObject({
+      phase: 'reader-to-move',
+      moveSource: 'stockfish',
+      lastOpponentMove: { notation: '1. d4', source: 'stockfish' },
+    });
+  });
+
+  it('goes on after a mate, given or received', async () => {
+    const won = await playScriptedGame(blackDeckWithoutLines, ['e7e5', 'd8h4'], ['f2f3', 'g2g4']);
+    expect(won.machine.getSnapshot().ending).toBe('reader-won');
+    won.machine.takeBack();
+    expect(won.machine.getSnapshot()).toMatchObject({ phase: 'reader-to-move', ending: null });
+    expect(won.machine.playMove('a7a6')).toBe('accepted');
+    const lost = await playScriptedGame(whiteDeckWithoutLines, ['f2f3', 'g2g4'], ['e7e5', 'd8h4']);
+    expect(lost.machine.getSnapshot().ending).toBe('opponent-won');
+    lost.machine.takeBack();
+    expect(lost.machine.getSnapshot()).toMatchObject({
+      phase: 'reader-to-move',
+      ending: null,
+      lastOpponentMove: { notation: '1... e5', source: 'stockfish' },
+    });
+  });
+
+  it('goes on after a game Stockfish could not answer', async () => {
+    const { driver, machine } = startGame(whiteDeckWithoutLines);
+    machine.playMove('e2e4');
+    await driver.takeStockfishMove().fail(new Error('offline'));
+    expect(machine.getSnapshot().ending).toBe('stockfish-unavailable');
+    machine.takeBack();
+    expect(machine.getSnapshot()).toMatchObject({
+      phase: 'reader-to-move',
+      ending: null,
+      fen: STARTING_FEN,
+      isTakeBackPossible: false,
+    });
+    machine.playMove('d2d4');
+    await driver.takeStockfishMove().answer('d7d5');
+    expect(machine.getSnapshot().lastOpponentMove?.notation).toBe('1... d5');
+  });
+
+  it('has nothing to take back once he left', () => {
+    const { driver, machine } = startGame(albinDeck);
+    driver.fireNextTimer();
+    machine.playMove('d7d5');
+    machine.leave();
+    const idle = machine.getSnapshot();
+    machine.takeBack();
+    expect(machine.getSnapshot()).toBe(idle);
   });
 });

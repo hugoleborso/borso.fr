@@ -15,6 +15,7 @@ interface TrainingVerdictProps {
   answer: string;
   texts: readonly string[];
   sourceUrl: string | null;
+  onAnalyse: (() => void) | null;
   onNext: () => void;
 }
 
@@ -70,6 +71,7 @@ export function TrainingVerdict({
   answer,
   texts,
   sourceUrl,
+  onAnalyse,
   onNext,
 }: TrainingVerdictProps) {
   const { t } = useTranslation();
@@ -110,6 +112,9 @@ export function TrainingVerdict({
             onActivate={() => setIsSheetOpen(true)}
           />
         ) : null}
+        {onAnalyse === null ? null : (
+          <Button label={t('training.analysis.open')} variant="quiet" onActivate={onAnalyse} />
+        )}
         <div className="grid flex-1">
           <Button label={t('training.next')} variant="primary" size="large" onActivate={onNext} />
         </div>

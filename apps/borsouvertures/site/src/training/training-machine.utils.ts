@@ -4,6 +4,7 @@ import { shuffleCardChoices } from './seeded-order.core';
 import type { MovesStep, TrainingCard, TrainingStep } from './training-card.types';
 import { playLineMove, selectFenAfterMove } from './training-line.utils';
 import type {
+  AnsweredStep,
   PlayMoveAnswer,
   TrainingMachine,
   TrainingMachineOptions,
@@ -17,6 +18,7 @@ import {
   selectFenBeforeIntro,
   selectQuestion,
   selectQuestionFen,
+  selectRevealedMove,
   type TrainingQuestion,
   UNANSWERED_STEP,
 } from './training-snapshot.core';
@@ -36,20 +38,13 @@ interface TrainingRun {
   session: TrainingSessionStart;
   queue: QueuedCard[];
   missedStep: TrainingStep | null;
-  playedMoveCount: number;
 }
 
 const IDLE_RUN: TrainingRun = {
   session: { skill: 'tactics', cards: [], seed: '' },
   queue: [],
   missedStep: null,
-  playedMoveCount: 0,
 };
-
-type AnsweredStep = Pick<
-  TrainingSnapshot,
-  'fen' | 'isBoardMoving' | 'chosenId' | 'wrongSquare' | 'wrongMoveUci' | 'answerMoveUci'
->;
 
 // @FollowsBlueprint state-machine-module
 export function createTrainingMachine(options: TrainingMachineOptions): TrainingMachine {
@@ -89,7 +84,6 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
     const introMoveUci = next.card.board?.introMoveUci ?? null;
     const questionFen = selectQuestionFen(next.card);
     run.missedStep = null;
-    run.playedMoveCount = 0;
     publish({
       ...UNANSWERED_STEP,
       card: shuffleCardChoices(next.card, `${run.session.seed}:${askNumber}`),
@@ -99,6 +93,7 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
       fen: selectFenBeforeIntro(next.card),
       isBoardMoving: introMoveUci !== null,
       cardOutcome: null,
+      playedMovesUci: [],
       gainedPoints: 0,
     });
     if (introMoveUci === null) return;
@@ -181,22 +176,18 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
     return phase !== 'asking' || isBoardMoving ? null : selectQuestion(card, stepIndex);
   }
 
-  function selectRevealedMove(step: MovesStep): Pick<AnsweredStep, 'fen' | 'answerMoveUci'> {
-    const answerMoveUci = step.solutionUci[run.playedMoveCount] ?? null;
-    return { fen: selectFenAfterMove(snapshot.fen, answerMoveUci), answerMoveUci };
-  }
-
   function correctWrongMove(
     card: TrainingCard,
     step: MovesStep,
     wrongMoveUci: string,
     fenAfterWrongMove: string,
   ): void {
-    const revealedMove = selectRevealedMove(step);
+    const revealedMove = selectRevealedMove(snapshot, step);
     answerStep(card, step, 'missed', {
       fen: fenAfterWrongMove,
       isBoardMoving: true,
       wrongMoveUci,
+      playedMovesUci: [...snapshot.playedMovesUci, wrongMoveUci],
     });
     scheduleUnlessChanged(() => {
       publish({ ...revealedMove, isBoardMoving: false });
@@ -204,11 +195,15 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
   }
 
   function playOpponentReply(step: MovesStep, fenAfterMove: string): void {
-    const replyUci = step.solutionUci[run.playedMoveCount + 1];
-    run.playedMoveCount += PLIES_PER_TURN;
+    const turnEnd = snapshot.playedMovesUci.length + PLIES_PER_TURN;
+    const playedMovesUci = step.solutionUci.slice(0, turnEnd);
     publish({ fen: fenAfterMove, isBoardMoving: true });
     scheduleUnlessChanged(() => {
-      publish({ fen: selectFenAfterMove(fenAfterMove, replyUci), isBoardMoving: false });
+      publish({
+        fen: selectFenAfterMove(fenAfterMove, playedMovesUci.at(-1)),
+        isBoardMoving: false,
+        playedMovesUci,
+      });
     }, BOARD_MOVE_DELAY_MILLISECONDS);
   }
 
@@ -217,10 +212,11 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
     const move = playLineMove(snapshot.fen, uci);
     if (question?.step.kind !== 'moves' || move === null) return 'refused';
     const { card, step } = question;
-    const isInTheLine = uci === step.solutionUci[run.playedMoveCount];
-    const isLastMove = run.playedMoveCount + PLIES_PER_TURN >= step.solutionUci.length;
+    const { playedMovesUci } = snapshot;
+    const isInTheLine = uci === step.solutionUci[playedMovesUci.length];
+    const isLastMove = playedMovesUci.length + PLIES_PER_TURN >= step.solutionUci.length;
     const isAcceptedFirstMove =
-      run.playedMoveCount === 0 && step.acceptedFirstMovesUci.includes(uci);
+      playedMovesUci.length === 0 && step.acceptedFirstMovesUci.includes(uci);
     if (!isInTheLine && !isAcceptedFirstMove && !move.isCheckmate) {
       correctWrongMove(card, step, uci, move.fenAfter);
       return 'accepted';
@@ -229,7 +225,10 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
       playOpponentReply(step, move.fenAfter);
       return 'accepted';
     }
-    answerStep(card, step, 'recalled', { fen: move.fenAfter });
+    answerStep(card, step, 'recalled', {
+      fen: move.fenAfter,
+      playedMovesUci: [...playedMovesUci, uci],
+    });
     return 'accepted';
   }
 
@@ -257,19 +256,16 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
   function showAnswer(): void {
     const question = readOpenQuestion();
     if (question === null) return;
-    if (question.step.kind === 'moves') {
-      answerStep(question.card, question.step, 'missed', selectRevealedMove(question.step));
-      return;
-    }
-    answerStep(question.card, question.step, 'missed', {});
+    const { card, step } = question;
+    const answer = step.kind === 'moves' ? selectRevealedMove(snapshot, step) : {};
+    answerStep(card, step, 'missed', answer);
   }
 
   function askNextStep({ card, step }: TrainingQuestion): void {
-    run.playedMoveCount = 0;
     publish({
       ...UNANSWERED_STEP,
       stepIndex: snapshot.stepIndex + 1,
-      fen: step.kind === 'moves' ? selectQuestionFen(card) : snapshot.fen,
+      ...(step.kind === 'moves' ? { fen: selectQuestionFen(card), playedMovesUci: [] } : {}),
     });
   }
 

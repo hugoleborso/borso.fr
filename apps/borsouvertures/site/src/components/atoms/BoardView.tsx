@@ -75,6 +75,7 @@ interface BoardViewProps {
   evaluationBar: EvaluationBarView | null;
   isMoveSoundOn: boolean;
   arePiecesHidden?: boolean;
+  boardId?: string;
   celebration?: ReactNode;
   onSquareTap?: (square: string) => void;
 }
@@ -92,6 +93,7 @@ export function BoardView({
   evaluationBar,
   isMoveSoundOn,
   arePiecesHidden = false,
+  boardId = 'bors-board',
   celebration = null,
   onSquareTap = ignoreSquareTap,
 }: BoardViewProps) {
@@ -140,7 +142,7 @@ export function BoardView({
         <div {...boardPointer.handlers}>
           <Chessboard
             options={{
-              id: 'bors-board',
+              id: boardId,
               showNotation: !arePiecesHidden,
               position: fen,
               pieces,

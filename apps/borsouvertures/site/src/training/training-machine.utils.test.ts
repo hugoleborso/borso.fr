@@ -11,6 +11,7 @@ import {
   ROOKS_BEFORE_INTRO,
   say,
 } from './training-machine.test-utils';
+import type { TrainingMachine } from './training-machine.types';
 import { createTrainingMachine } from './training-machine.utils';
 
 const AFTER_FIRST_MOVE = 'r3R1k1/5ppp/8/8/8/8/5PPP/4R1K1 b - - 2 2';
@@ -500,6 +501,55 @@ describe('a step that asks for moves', () => {
     machine.chooseAnswer('attack');
     machine.tapSquare('a3');
     expect(machine.getSnapshot().phase).toBe('asking');
+  });
+});
+
+function readMoves(machine: TrainingMachine): readonly string[] {
+  return machine.getSnapshot().playedMovesUci;
+}
+
+describe('the moves played on a card', () => {
+  const card = buildTrainingCard('one', { steps: [buildMovesStep()] });
+
+  it('holds his moves and the replies in order, and empties on the next card', () => {
+    const { machine, fireNextTimer } = openSession([card, buildTrainingCard('two')]);
+    expect(readMoves(machine)).toEqual([]);
+    machine.playMove('e2e8');
+    fireNextTimer();
+    expect(readMoves(machine)).toEqual(['e2e8', 'a8e8']);
+    machine.playMove('e1e8');
+    expect(readMoves(machine)).toEqual(['e2e8', 'a8e8', 'e1e8']);
+    machine.advance();
+    expect(readMoves(machine)).toEqual([]);
+  });
+
+  it('ends on the wrong move as soon as it is played, and the correction is not one of them', () => {
+    const { machine, fireNextTimer } = openSession([card]);
+    machine.playMove('e2e8');
+    fireNextTimer();
+    machine.playMove('g2g3');
+    expect(readMoves(machine)).toEqual(['e2e8', 'a8e8', 'g2g3']);
+    fireNextTimer();
+    expect(readMoves(machine)).toEqual(['e2e8', 'a8e8', 'g2g3']);
+  });
+
+  it('leaves out an answer he asked to see', () => {
+    const { machine } = openSession([card]);
+    machine.showAnswer();
+    expect(readMoves(machine)).toEqual([]);
+  });
+
+  it('keeps them through a choice, and starts again with a second line of moves', () => {
+    const why = buildChoiceStep();
+    const { machine } = openSession([
+      buildTrainingCard('one', { steps: [buildMovesStep(), why, buildMovesStep()] }),
+    ]);
+    machine.playMove('g2g3');
+    machine.advance();
+    expect(readMoves(machine)).toEqual(['g2g3']);
+    machine.chooseAnswer('attack');
+    machine.advance();
+    expect(readMoves(machine)).toEqual([]);
   });
 });
 

@@ -33,7 +33,6 @@ const PIECE_LABEL_STYLE: CSSProperties = {
 export function drawPiece(pieceType: string): ReactNode {
   return (
     <span
-      data-drawn-piece=""
       className="block w-full aspect-square bg-contain bg-center bg-no-repeat"
       style={{ backgroundImage: `var(${namePieceVariable(pieceType)})` }}
     />

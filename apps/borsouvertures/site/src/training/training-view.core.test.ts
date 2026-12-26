@@ -12,7 +12,6 @@ import { INITIAL_SNAPSHOT } from './training-snapshot.core';
 import {
   countRecalled,
   hasReachedComboTier,
-  isBoardShaken,
   isPointsBurstShown,
   listAnswerArrows,
   listMeterBeads,
@@ -225,14 +224,6 @@ describe('the mark on the board', () => {
     expect(selectTrainingMark(shown)).toBeNull();
     expect(selectTrainingMark({ ...shown, foundSquares: [] })).toBeNull();
     expect(selectTrainingMark({ ...shown, foundSquares: [], stepOutcome: 'recalled' })).toBeNull();
-  });
-});
-
-describe('isBoardShaken', () => {
-  it('shakes on a wrong square or a wrong move, and not when the reader asks for the answer', () => {
-    expect(isBoardShaken(snap({ wrongSquare: 'b3' }))).toBe(true);
-    expect(isBoardShaken(snap({ wrongMoveUci: 'g2g3' }))).toBe(true);
-    expect(isBoardShaken(snap({ stepOutcome: 'missed', answerMoveUci: 'e2e8' }))).toBe(false);
   });
 });
 

@@ -60,6 +60,7 @@ export const PROMOTION_PIECES: readonly PromotionPiece[] = ['q', 'n', 'r', 'b'];
 
 const QUEUED_PROMOTION: PromotionPiece = 'q';
 const NO_SQUARE = '';
+const PLIES_PER_MOVE = 2;
 const FILES = 'abcdefgh';
 const SQUARES_PER_SIDE = 8;
 const FULL_BOARD_PERCENT = 100;
@@ -102,6 +103,11 @@ function isSamePieceMovable(
   );
 }
 
+function readPly(fen: string): number {
+  const fields = fen.split(' ');
+  return Number(fields.at(-1)) * PLIES_PER_MOVE + Number(fields[1] === 'b');
+}
+
 export function selectCurrentPointerState(
   state: BoardPointerState,
   { previousFen, fen }: FenTrail,
@@ -111,12 +117,13 @@ export function selectCurrentPointerState(
   const fresh = buildBoardPointerState(fen);
   if (state.fen !== previousFen) return fresh;
   const { selectedSquare, queuedMove } = state;
+  const isTakenBack = readPly(fen) < readPly(state.fen);
   const isKept = (square: string | undefined | null): boolean =>
     isSamePieceMovable(state, fen, square ?? NO_SQUARE, movableSide);
   return {
     ...fresh,
     selectedSquare: isKept(selectedSquare) ? selectedSquare : null,
-    queuedMove: isKept(queuedMove?.fromSquare) ? queuedMove : null,
+    queuedMove: isTakenBack || !isKept(queuedMove?.fromSquare) ? null : queuedMove,
   };
 }
 

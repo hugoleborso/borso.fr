@@ -1,11 +1,12 @@
-import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
+import { buildHighlightStyles } from '@/components/atoms/board-square-styles.utils';
 import { BoardStage } from '@/components/atoms/BoardStage';
 import { BoardView } from '@/components/atoms/BoardView';
 import { Button } from '@/components/atoms/Button';
 import { StageActions } from '@/components/atoms/StageActions';
 import { StatusBand } from '@/components/atoms/StatusBand';
 import { BoardStageHeader } from '@/components/molecules/BoardStageHeader';
+import { IconButton } from '@/components/molecules/IconButton';
 import type { BuiltDeck } from '@/decks/deck.utils';
 import { useStockfishEvaluation } from '@/lib/queries/stockfish-evaluation.queries';
 import { deckGameMachine } from '@/opponent/deck-game-machine.setup';
@@ -13,15 +14,15 @@ import {
   type DeckGameSnapshot,
   type DeckGameStatus,
   isDeckGameMoveAccepted,
-  type MoveSource,
   selectDeckGameMover,
   selectDeckGameStatus,
 } from '@/opponent/deck-game-machine.utils';
+import type { MoveSource } from '@/opponent/deck-game-moves.utils';
 import { selectShownEvaluationBar } from '@/opponent/stockfish-evaluation.core';
 import { useAppState } from '@/state/appState';
+import { getBoardAppearance } from '@/theme/boardAppearance';
 
 const NO_ARROWS: readonly string[] = [];
-const NO_HIGHLIGHTS: Record<string, CSSProperties> = {};
 
 const STATUS_KEY_BY_STATUS = {
   'reader-to-move': 'opponent.status.reader-to-move',
@@ -79,7 +80,10 @@ export function DeckGame({ deck, deckName, snapshot }: DeckGameProps) {
           onMove={isReaderMoveAccepted}
           mover={selectDeckGameMover(snapshot)}
           arrowMoves={NO_ARROWS}
-          highlightSquares={NO_HIGHLIGHTS}
+          highlightSquares={buildHighlightStyles(
+            snapshot.lastMoveSquares,
+            getBoardAppearance(boardStyle).theme,
+          )}
           boardStyleId={boardStyle}
           mark={null}
           evaluationBar={selectShownEvaluationBar(
@@ -110,6 +114,15 @@ export function DeckGame({ deck, deckName, snapshot }: DeckGameProps) {
             </p>
           </div>
           <StageActions>
+            <div className="flex flex-none!">
+              <IconButton
+                label={t('explore.back')}
+                icon="undo"
+                variant="outlined"
+                isDisabled={!snapshot.isTakeBackPossible}
+                onActivate={deckGameMachine.takeBack}
+              />
+            </div>
             <Button label={t('opponent.new-game')} onActivate={() => deckGameMachine.start(deck)} />
           </StageActions>
         </>
