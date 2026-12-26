@@ -1,0 +1,37 @@
+(() => {
+  const probe = document.createElement('div');
+  probe.style.cssText =
+    'position:fixed;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+  document.documentElement.append(probe);
+  const box = (selector) => {
+    const element = document.querySelector(selector);
+    if (!element) return null;
+    const r = element.getBoundingClientRect();
+    return [r.left, r.top, r.width, r.height].map(Math.round).join(',');
+  };
+  let last = '';
+  const send = (why) => {
+    const c = getComputedStyle(probe);
+    const now = JSON.stringify({
+      in: `${innerWidth}x${innerHeight}`,
+      client: document.documentElement.clientHeight,
+      y: Math.round(scrollY),
+      env: [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].join(' '),
+      header: box('header'),
+      nav: box('nav'),
+      main: box('main'),
+      stage: box('[data-board-stage]'),
+      board: box('[data-square], [data-board]'),
+    });
+    if (now === last) return;
+    last = now;
+    webkit.messageHandlers.log.postMessage(`${Date.now()} ${why} ${now}`);
+  };
+  for (const name of ['resize', 'orientationchange', 'scroll'])
+    addEventListener(name, () => send(name));
+  const tick = () => {
+    send('frame');
+    requestAnimationFrame(tick);
+  };
+  tick();
+})();

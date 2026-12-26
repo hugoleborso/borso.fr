@@ -1,0 +1,4 @@
+'coach'
+document.querySelectorAll('nav button')[1].click()
+document.querySelectorAll('nav button')[3].click()
+document.querySelectorAll('nav button')[1].click(); setTimeout(() => [...document.querySelectorAll('main button')][0].click(), 700); 'training'

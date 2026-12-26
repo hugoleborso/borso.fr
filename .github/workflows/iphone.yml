@@ -46,13 +46,6 @@ jobs:
           if [ -d "/Applications/Xcode_$IOS.app" ]; then
             echo "DEVELOPER_DIR=/Applications/Xcode_$IOS.app/Contents/Developer" >> "$GITHUB_ENV"
           fi
-      - name: Install Appium
-        run: |
-          set -euo pipefail
-          npm install --global "appium@$APPIUM"
-          appium driver install "xcuitest@$XCUITEST"
-          appium driver run xcuitest download-wda -- \
-            --outdir="$RUNNER_TEMP/wda" --kind=sim --platform=ios
       - name: Boot the simulator
         run: |
           set -euo pipefail
@@ -67,17 +60,13 @@ jobs:
           echo "UDID=$udid" >> "$GITHUB_ENV"
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid"
-      - name: Drive Safari
-        # Ends before the job does, so a step that hangs still leaves its pictures and log.
-        timeout-minutes: 20
+      - name: Turn the phone
+        timeout-minutes: 10
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/iphone"
-          printf '%s\n' "$STEPS" > "$RUNNER_TEMP/steps"
-          appium --log "$RUNNER_TEMP/iphone/appium.log" --log-level error:debug &
-          curl -sf --retry 240 --retry-delay 1 --retry-all-errors -o /dev/null http://127.0.0.1:4723/status
-          node scripts/browser/iphone-run.ts "$RUNNER_TEMP/steps" "$RUNNER_TEMP/iphone" "$UDID" \
-            "$RUNNER_TEMP/wda/WebDriverAgentRunner-Runner.app"
+          sw_vers; xcodebuild -version; xcrun simctl list devices booted
+          scripts/browser/turn-shell/run.sh "$STEPS" "$RUNNER_TEMP/iphone" "$UDID"
+          cp "$RUNNER_TEMP/iphone/shell.log" "$RUNNER_TEMP/iphone/run.log"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
