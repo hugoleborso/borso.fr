@@ -18,6 +18,7 @@ export function GameFloats({ children, skip, isSending, onSkip, onCancelAim }: G
     <div
       className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center gap-1 p-2 short:gap-0.5 short:pt-0.5 *:pointer-events-auto"
       data-testid="game-floats"
+      data-floats-over
     >
       {children}
       {skip === null && onCancelAim === null ? null : (

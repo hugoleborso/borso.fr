@@ -240,10 +240,12 @@ one to copy.
 - `banner` raises every banner at once. The walk then measures again offline.
 - `leftOut` names a declared route nobody opens, with its reason.
 
-Three attributes tell the measure what the design decided. `data-text-viewer`
+Four attributes tell the measure what the design decided. `data-text-viewer`
 marks a long text opened on purpose, `data-opens-text` the control that opens
-the whole of a text shown by its first lines, and `data-scrolls-sideways` a time
-axis. None of them silences a defect.
+the whole of a text shown by its first lines, `data-scrolls-sideways` a time
+axis, and `data-floats-over` a layer a spec floats over the board of a game. The
+last one accepts everything under the layer, controls included, so add it only
+with a spec that says so. What the layer itself holds is still measured.
 
 ## Enforced by
 

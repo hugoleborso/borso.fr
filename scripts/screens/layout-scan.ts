@@ -30,7 +30,7 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     'button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[role=link],[role=checkbox],[role=radio],[role=switch],[role=slider],[role=menuitem]';
   const MODALS = '[role=dialog],[role=alertdialog],dialog[open]';
   const POPOVERS =
-    '[role=menu],[role=listbox],[role=tooltip],[role=dialog],[popover],[data-trigger]';
+    '[role=menu],[role=listbox],[role=tooltip],[role=dialog],[popover],[data-trigger],[data-floats-over]';
   const PLAIN_FIELDS = /^(?:checkbox|radio|range|color|file|image|button|submit|reset)$/u;
   const root = document.scrollingElement ?? document.documentElement;
   const canvas = document.createElement('canvas').getContext('2d');
@@ -357,9 +357,27 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     }
     return null;
   };
-  const listPoints = (box: Box, isText: boolean): [number, number][] => {
+  const isTilted = (element: Element | null): boolean => {
+    if (element === null) return false;
+    const { transform, rotate } = styleOf(element);
+    const slant = /^matrix\([^,]+, ([^,]+)/u.exec(transform)?.[1];
+    return rotate !== 'none' || Number(slant ?? 0) !== 0 || isTilted(element.parentElement);
+  };
+  const isUnderItsTile = ({ element, isText }: Target, cover: Element): boolean => {
+    const tile = element.parentElement;
+    if (isText || tile === null || element.textContent.trim() !== '') return false;
+    if (!tile.contains(cover)) return false;
+    const [own, whole] = [element.getBoundingClientRect(), tile.getBoundingClientRect()];
+    return (
+      own.width >= whole.width - EDGE_PX * 2 &&
+      own.height >= whole.height - EDGE_PX * 2 &&
+      styleOf(element).position === 'absolute'
+    );
+  };
+  const listPoints = (box: Box, isText: boolean, isCentreOnly: boolean): [number, number][] => {
     const [width, height] = [widthOf(box), heightOf(box)];
     const [x, y] = [box.left + width / 2, box.top + height / 2];
+    if (isCentreOnly) return [[x, y]];
     if (isText)
       return [
         [box.left + Math.min(EDGE_PX, width / 2), y],
@@ -380,12 +398,13 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       .filter((frame) => styleOf(frame).overflow !== 'visible')
       .map((frame) => frame.getBoundingClientRect())
       .reduce<Box>(intersect, viewport());
-    const points = listPoints(box, target.isText).filter(
+    const points = listPoints(box, target.isText, isTilted(target.element)).filter(
       ([x, y]) => x > seen.left && x < seen.right && y > seen.top && y < seen.bottom,
     );
     const covers = points
       .map(([x, y]) => findCover(target.element, x, y))
-      .filter((cover) => cover !== null);
+      .filter((cover) => cover !== null)
+      .filter((cover) => !isUnderItsTile(target, cover));
     const [cover] = covers;
     return cover === undefined
       ? null

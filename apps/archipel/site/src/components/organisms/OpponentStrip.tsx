@@ -7,6 +7,7 @@ import { layOutPanels } from '@site/lib/panel-layout.core';
 import { listHeldAwards } from '@site/lib/held-awards.core';
 import { useSpokenAwards } from '@site/lib/spoken-names.hook';
 import { clsx } from 'clsx';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface OpponentStripProps {
@@ -36,6 +37,7 @@ export function OpponentStrip({
   isTurnHeld = false,
 }: OpponentStripProps) {
   const { t } = useTranslation('game');
+  const detailId = useId();
   const withAwards = useSpokenAwards();
   const { perRow, isOneRowWhenShort } = layOutPanels(panels.length, { isSpectating, isStacked });
   const opened = panels.find((panel) => panel.seat === openSeat) ?? null;
@@ -63,6 +65,7 @@ export function OpponentStrip({
               listHeldAwards(panel),
             )}
             isOpen={panel.seat === openSeat}
+            detailId={detailId}
             isWide={isStacked}
             isNarrowWhenShort={isOneRowWhenShort}
             isQuiet={isTurnHeld && !panel.isActive}
@@ -71,7 +74,7 @@ export function OpponentStrip({
         ))}
       </div>
       {opened === null ? null : (
-        <div className="animate-pop absolute inset-x-0 top-full z-30 mt-1">
+        <div id={detailId} className="animate-pop absolute inset-x-0 top-full z-30 mt-1">
           <SeatDetail panel={opened} name={nameOf(opened.seat)} />
         </div>
       )}

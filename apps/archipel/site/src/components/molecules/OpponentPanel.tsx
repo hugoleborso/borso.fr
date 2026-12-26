@@ -14,6 +14,7 @@ interface OpponentPanelProps {
   readonly name: string;
   readonly label: string;
   readonly isOpen: boolean;
+  readonly detailId: string;
   readonly isWide: boolean;
   readonly isNarrowWhenShort: boolean;
   readonly isQuiet: boolean;
@@ -29,6 +30,7 @@ export function OpponentPanel({
   name,
   label,
   isOpen,
+  detailId,
   isWide,
   isNarrowWhenShort,
   isQuiet,
@@ -44,6 +46,7 @@ export function OpponentPanel({
       onClick={onPress}
       aria-label={label}
       aria-expanded={isOpen}
+      aria-controls={isOpen ? detailId : undefined}
       aria-current={panel.isActive ? 'true' : undefined}
       data-seat={panel.seat}
       data-quiet={isQuiet}

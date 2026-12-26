@@ -158,6 +158,18 @@ describe('scanLayout', () => {
       '<button style="margin-top:300px" aria-expanded="true" aria-controls="drawer">Close</button><aside id="drawer" style="position:fixed;inset:0 0 auto;height:200px;background:white">Settings</aside><h2 style="position:absolute;top:90px">Composition</h2>',
     ],
     [
+      'a layer the design floats over the board',
+      '<div style="position:relative"><p>12</p><div data-floats-over style="position:absolute;inset:0"><p style="background:white">Offer</p></div></div>',
+    ],
+    [
+      'a tilted text over a tilted band',
+      '<div style="position:relative;height:300px"><span style="position:absolute;left:0;right:0;top:80px;height:120px;background:#b43;transform:rotate(-4deg)"></span><p style="position:absolute;left:60px;top:80px;font-size:40px;line-height:1;color:#fff;transform:rotate(-12deg)">DARONS DAR</p></div>',
+    ],
+    [
+      'a control that fills its tile under the drawing',
+      '<div style="position:relative;width:200px;height:100px"><button aria-label="Enlarge" style="position:absolute;inset:0"></button><div style="position:relative;height:100px;background:white"><p>Who works?</p></div></div>',
+    ],
+    [
       'tight letters whose ink stays in the frame',
       '<p style="height:20px;overflow:hidden;line-height:20px;font-size:19px">Setlist</p>',
     ],
