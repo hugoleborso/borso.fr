@@ -51,7 +51,7 @@ const MEASURE_SCREEN = `window.measureScreen = async (shouldFit) => {
   const measure = async (quietMs) => {
     await ${SETTLE}(quietMs, 3000);
     const scrolls = shouldFit ? ${SCROLL_SCAN} : '[]';
-    return { scrolls: JSON.parse(scrolls), layout: await ${LAYOUT_SCAN}(shouldFit) };
+    return { scrolls: scrolls.startsWith('[') ? JSON.parse(scrolls) : [scrolls], layout: await ${LAYOUT_SCAN}(shouldFit) };
   };
   const quick = await measure(20);
   return quick.scrolls.length + quick.layout.length === 0 ? quick : await measure(300);

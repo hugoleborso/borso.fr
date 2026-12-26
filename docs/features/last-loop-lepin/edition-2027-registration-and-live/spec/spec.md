@@ -8,7 +8,7 @@ Approved by the operator on 2026-12-11: "ok go pour le plan, enchaine jusqu'à l
   - The event is independent, run by private individuals with no association (operator, 2026-12-11).
   - Runners enter solo or as a relay team (operator, 2026-12-11).
   - A signed waiver is wanted, and the PPS is probably not (operator, 2026-12-11). Q.O.D. row 4 holds the legal finding.
-- [x] **Product** — answers so far, all from the operator:
+- [x] **Product** — answers, all from the operator:
   - payment by bank transfer or Wero, made easy (2026-12-11);
   - passage points along the loop in 2027, flexible per edition, with the capture method decided in another session (2026-12-11);
   - a WhatsApp group link for registered runners, and an admin-set bib price (2026-12-11).
@@ -103,7 +103,7 @@ Spectator:  live ─► follow runner ─► push at each passage and finish
 - Two clicks at the same millisecond: the order comes from the stored server timestamp, then the request id.
 - A click with no sign-in within 10 minutes is lost. Its seat goes to the next in line, as when a payment deadline passes.
 - One account keeps one click, its best placed: a held seat before a waitlist place, then the oldest. A paid place is always kept. A person who clicked from several tabs or devices keeps the best rank, and the other clicks are withdrawn when they sign in.
-- A signed-in runner clicks as today: the click goes straight to the account.
+- The click of a signed-in runner goes straight to the account.
 - A runner whose place ended (payment deadline passed, withdrawn, refunded) may click again, signed in or not. The new click ranks from its own time and keeps the account's payment reference.
 - A seat holder misses the payment deadline: the seat frees, the first waitlisted runner gets it, a push, and a new deadline.
 - A runner withdraws:

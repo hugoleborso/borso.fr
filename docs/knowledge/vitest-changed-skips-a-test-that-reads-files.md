@@ -58,3 +58,9 @@ A test that spawns a shell script by path is skipped the same way. On PR #455,
 `scripts/preflight-cloudfront-aliases.test.ts` runs it (measured by the
 technical validator). Run the test that names the script, found with
 `grep -rl <script-name> --include='*.test.ts' .`.
+
+## `--update` takes the word after it
+
+`vitest run --update <file>` reads the file as the value of `--update [type]`
+and runs the whole project (PR #593). Put the file first, or write
+`--update=all <file>`.

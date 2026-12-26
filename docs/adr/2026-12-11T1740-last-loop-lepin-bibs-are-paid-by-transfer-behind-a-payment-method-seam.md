@@ -48,13 +48,13 @@ The organisers are private individuals with no association (operator, 2026-12-11
 - **Costs:** manual checks and refunds.
 - **Rationale:** the operator's choice.
 
-### Option B — Stripe Checkout Sessions with a webhook (rejected for now)
+### Option B — Stripe Checkout Sessions with a webhook (rejected)
 
 - **Raised by:** author
 - **Summary:** A hosted card page, a webhook confirming payment, refunds through the API.
 - **Strengths:** automatic confirmation; Apple Pay and Google Pay.
 - **Costs:** 0.70 € per 30 € bib; 20 € per dispute; two secrets; a session cannot expire before 30 min (docs.stripe.com).
-- **Rejection rationale:** the operator prefers no fees and no provider for now. The seam keeps it one step away.
+- **Rejection rationale:** the operator prefers no fees and no provider while the team keeps thinking. The seam keeps it one step away.
 - **Operator's answer:** "Par sur virement / wero, rend ça facile", 2026-12-11.
 
 ### Option C — Create an association and use HelloAsso (rejected)

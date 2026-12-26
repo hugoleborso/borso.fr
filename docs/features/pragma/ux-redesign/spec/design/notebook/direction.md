@@ -88,7 +88,7 @@ Added by the operator's second review of the redesign (spec, *Operator review 2*
 ### Icons
 
 - Lucide only, at 1.75 stroke. 16 px next to `meta` text, 18 or 20 px in buttons, 24 px in the tab bar. The active tab icon goes up to 2.1 stroke.
-- Brand marks (Deezer, Spotify) stay as today's `BrandLogo`. The bass glyph stays as today's `InstrumentGlyphs`, because Lucide has none.
+- Brand marks (Deezer, Spotify) keep the `BrandLogo` component. The bass glyph keeps `InstrumentGlyphs`, because Lucide has none.
 - No text glyph ever stands in for an icon: no "×", no "+".
 
 ### Where actions go

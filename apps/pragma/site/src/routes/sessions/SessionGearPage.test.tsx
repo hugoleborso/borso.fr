@@ -416,6 +416,15 @@ describe('the gear page of a concert', () => {
       expect(readShownRows()).toEqual(['Show Micro voix', 'Show XLR 3', 'Show Console']);
     });
 
+    it('leaves the notch of a phone on its side out of the width of the list', async () => {
+      stubGearApi({ items: STAGED });
+      renderGearPage();
+      const row = await screen.findByRole('button', { name: 'Show Micro voix' });
+      expect(row.closest('[class*="stage-landscape:grid-cols-"]')?.className).toContain(
+        'calc(20rem+env(safe-area-inset-right))',
+      );
+    });
+
     it('gives the stage its own tab on a phone, so the list never sits under it', async () => {
       stubPhoneScreen();
       stubGearApi({ items: STAGED });

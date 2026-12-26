@@ -388,8 +388,8 @@ run_check_on_files pwa-assets '^apps/[^/]+/site/' scripts/check-pwa-assets.sh
 # A knowledge entry saying a tool is broken carries a date, and every entry
 # declares the moment a hook delivers it. See
 # docs/adr/2026-10-10T0122-knowledge-is-delivered-by-trigger.md.
-run_check_on_files negative-claims-are-dated '^docs/knowledge/.*\.md$' \
-  scripts/check-negative-claims-are-dated.sh
+run_check negative-claims-are-dated '^. docs/knowledge/' scripts/check-negative-claims-are-dated.sh
+run_check docs-state-no-moment '^. (CLAUDE\.md$|(docs|apps|\.claude)/.*\.md$)' scripts/check-docs-state-no-moment.sh
 run_check knowledge-triggers '^. docs/knowledge/' scripts/check-knowledge-triggers.sh
 
 # Each table a spec creates carries the operator's dated answer on what the

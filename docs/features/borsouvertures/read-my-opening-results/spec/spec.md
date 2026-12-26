@@ -20,9 +20,9 @@ One line per opening, with his percentage of wins, a bar of won, drawn and lost,
 1. Each opening he played shows its name, his percentage of wins as a whole number, one bar split in won, drawn and lost, and the number of games. The most played comes first.
 2. The percentage is the games won out of the games shown on that row. A draw is not a win.
 3. The three parts of the bar are told apart without colour alone, and the bar has a text for screen readers with the three counts.
-4. Two rows come first in the same form: all his games, then his last 20 games. As today, a game under 10 moves counts in no row.
+4. Two rows come first in the same form: all his games, then his last 20 games. A game under 10 moves counts in no row.
 5. No row shows a gap, a rating, a scale, the word provisional or a training figure. An opening he trained and never played is not in the list.
-6. The choice of time control, the search and the button that shows every opening work as today. The percentages follow the time control.
+6. The choice of time control, the search and the button that shows every opening do not change. The percentages follow the time control.
 7. Without any game, the list keeps today's invitation to add games.
 8. The link of the *Parties* screen that says *Mes classements d'ouvertures* says *Mes résultats par ouverture*, *My results by opening*.
 9. The advice of the coach keeps the comparison it makes today, since it reads the same numbers in the code and not on this screen.

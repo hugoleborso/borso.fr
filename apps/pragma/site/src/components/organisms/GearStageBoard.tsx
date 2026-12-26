@@ -65,7 +65,7 @@ type StageLayout = 'alone' | 'beside';
 const BOARD_CLASS_BY_LAYOUT = {
   alone: 'flex flex-1 flex-col',
   beside:
-    'lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6 stage-landscape:grid stage-landscape:grid-cols-[minmax(0,1fr)_20rem]',
+    'lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6 stage-landscape:grid stage-landscape:grid-cols-[minmax(0,1fr)_calc(20rem+env(safe-area-inset-right))]',
 } as const satisfies Readonly<Record<StageLayout, string>>;
 const STAGE_CLASS_BY_LAYOUT = {
   alone: 'flex flex-1 flex-col',

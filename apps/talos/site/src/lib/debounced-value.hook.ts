@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { createSettledValue } from '@borso/shared/settled-value/settled-value';
+import { useState, useSyncExternalStore } from 'react';
 
 export interface DebouncedValue<Value> {
   readonly value: Value;
@@ -6,25 +7,21 @@ export interface DebouncedValue<Value> {
   readonly onValueChanged: (value: Value) => void;
 }
 
-// @FollowsBlueprint hook-timer-owned-by-handlers
+// @FollowsBlueprint hook-external-store
 export function useDebouncedValue<Value>(
   initialValue: Value,
   delayMs: number,
 ): DebouncedValue<Value> {
   const [value, setValue] = useState(initialValue);
-  const [settledValue, setSettledValue] = useState(initialValue);
-  const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [store] = useState(() => createSettledValue(initialValue, delayMs));
+  const settledValue = useSyncExternalStore(store.subscribe, store.read);
 
   return {
     value,
     settledValue,
     onValueChanged: (nextValue) => {
       setValue(nextValue);
-      if (pendingTimer.current !== null) clearTimeout(pendingTimer.current);
-      pendingTimer.current = setTimeout(() => {
-        pendingTimer.current = null;
-        setSettledValue(nextValue);
-      }, delayMs);
+      store.settleLater(nextValue);
     },
   };
 }
