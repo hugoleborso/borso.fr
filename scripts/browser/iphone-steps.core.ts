@@ -32,7 +32,8 @@ export function parseSteps(script: string): readonly IphoneStep[] {
     .filter((line) => line !== '' && !line.startsWith('#'))
     .map(parseStep);
   const verbs = steps.map((step) => step.verb);
-  if (verbs.includes('install') && verbs.lastIndexOf('open') > verbs.indexOf('install'))
+  const installIndex = verbs.indexOf('install');
+  if (installIndex !== -1 && verbs.includes('open', installIndex))
     throw new Error('install closes Safari, so every open comes before it');
   return steps;
 }

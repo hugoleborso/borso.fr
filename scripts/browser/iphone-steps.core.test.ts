@@ -58,6 +58,10 @@ describe('parseSteps with install', () => {
   it('takes several opens before the install', () => {
     expect(parseSteps('open https://a.fr\nopen https://b.fr\ninstall B')).toHaveLength(3);
   });
+
+  it('takes a script that ends on an open when nothing is installed', () => {
+    expect(parseSteps('pause 1\nopen https://a.fr')).toHaveLength(2);
+  });
 });
 
 describe('readField', () => {
