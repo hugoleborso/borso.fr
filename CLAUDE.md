@@ -51,7 +51,6 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 - Product invariants, on every screen of every app, phone and desktop, mockups and specs included (`docs/standards/05-frontend-architecture.md`):
   - No unnecessary text, and never a long one.
   - Never any scroll, except through one list of the same elements, or a long text opened on purpose in a dedicated text viewer.
-- Concurrency invariant, in every app: when two people change one thing, both changes are kept where they touch different parts, as git merges. Where they touch the same part, the later one is refused and its author is told. A change never wins in silence (`docs/standards/04-backend-architecture.md`).
 - Logging invariant, in every app: each request, socket message and scheduled run emits one wide event that tells its whole story, business context included (`docs/standards/04-backend-architecture.md`).
 - Every page works at 375 px wide. Build mobile first, with `sm:`/`md:`/`lg:` on layout classes.
 - A `refactor:` or `chore:` commit that replaces a mechanism names the property the old one had and the new one drops.
