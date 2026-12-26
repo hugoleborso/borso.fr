@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useCoachCharacterId } from '@/coach/coach-character.hook';
 import type { CoachMood } from '@/coach/coach-wording.core';
-import { BoardStage, type StagePanelNeed } from '@/components/atoms/BoardStage';
+import { BoardStage } from '@/components/atoms/BoardStage';
 import { BoardView } from '@/components/atoms/BoardView';
 import { CoachAvatar } from '@/components/atoms/CoachAvatar';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
@@ -24,7 +24,7 @@ import { TrainingVerdict } from '@/components/molecules/TrainingVerdict';
 import type { ComponentByKind, ValueByFlag } from '@/lib/componentTable.types';
 import { slideCard } from '@/lib/motion.setup';
 import { useAppState } from '@/state/appState';
-import type { Skill, TextRef, TrainingCard, TrainingStep } from '@/training/training-card.types';
+import type { TextRef, TrainingCard, TrainingStep } from '@/training/training-card.types';
 import { trainingMachine } from '@/training/training-machine.setup';
 import type { TrainingSnapshot } from '@/training/training-machine.types';
 import { selectAskedStep } from '@/training/training-snapshot.core';
@@ -66,18 +66,6 @@ const NAMED_SQUARE_STYLE: CSSProperties = {
 const MOOD_BY_OUTCOME: Record<ReviewOutcome, CoachMood> = {
   recalled: 'happy',
   missed: 'worried',
-};
-
-const PANEL_NEED_BY_SKILL: Record<Skill, StagePanelNeed> = {
-  tactics: 'small',
-  endgames: 'large',
-  openings: 'large',
-  patterns: 'small',
-  strategy: 'small',
-  words: 'medium',
-  vision: 'small',
-  reflex: 'small',
-  blunders: 'small',
 };
 
 const BOARD_CLASS_BY_SHAKEN: ValueByFlag<string> = {
@@ -143,7 +131,6 @@ export function TrainingAskedCard({ card, snapshot, readText, onLeave }: Trainin
   return (
     <BoardStage
       label={t(face.nameKey)}
-      panelNeed={PANEL_NEED_BY_SKILL[card.skill]}
       header={<TrainingHeader face={face} snapshot={snapshot} onLeave={onLeave} />}
       board={
         <div key={`board-${cardKey}`} ref={slideCard} className="relative flex flex-col shrink-0">

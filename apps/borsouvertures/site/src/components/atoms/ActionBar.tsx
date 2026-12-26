@@ -7,8 +7,7 @@ interface ActionBarLook {
   bar: string;
 }
 
-const ROOM_CLASS =
-  'h-[calc(var(--spacing-action-bar)-2rem)] shorter:h-[calc(var(--spacing-action-bar)-1rem)]';
+const ROOM_CLASS = 'h-[calc(var(--spacing-action-bar)-2rem)]';
 
 const BAR_CLASS =
   'fixed inset-x-0 z-10 bottom-[calc(var(--spacing-tab-bar)+env(safe-area-inset-bottom))] flex empty:hidden gap-3 px-4 py-2 bg-page ' +

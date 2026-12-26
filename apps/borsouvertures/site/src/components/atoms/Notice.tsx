@@ -16,7 +16,7 @@ const ACTION_CLASS =
 export function Notice({ message, action }: NoticeProps) {
   return (
     <div
-      className="relative z-1 w-full max-w-xl mx-auto flex items-center justify-between gap-3 px-3 py-2.5 short:py-1.5 short:has-[button]:py-1 shorter:has-[button]:py-0.5 rounded-card bg-signal text-on-signal font-medium"
+      className="relative z-1 w-full max-w-xl mx-auto flex items-center justify-between gap-3 px-3 py-2.5 short:py-1.5 short:has-[button]:py-1 rounded-card bg-signal text-on-signal font-medium"
       role="status"
       data-band
     >

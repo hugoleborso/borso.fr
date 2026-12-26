@@ -1,13 +1,10 @@
 import type { ReactNode } from 'react';
 
-export type StagePanelNeed = 'small' | 'medium' | 'large';
-
 interface BoardStageProps {
   label: string;
   header: ReactNode;
   board: ReactNode;
   panel: ReactNode;
-  panelNeed?: StagePanelNeed;
 }
 
 const SCREEN_CLASS =
@@ -27,23 +24,17 @@ const BOARD_SIZE_CLASS =
 
 const STAGE_CLASS = SCREEN_CLASS + ' ' + ROOM_CLASS + ' ' + BOARD_SIZE_CLASS;
 
-const STAGE_CLASS_BY_NEED: Record<StagePanelNeed, string> = {
-  small: STAGE_CLASS + ' min-[22rem]:portrait:shorter:[--spacing-stage-panel:12rem]',
-  medium: STAGE_CLASS + ' min-[22rem]:portrait:shorter:[--spacing-stage-panel:12.75rem]',
-  large: STAGE_CLASS + ' min-[22rem]:portrait:shorter:[--spacing-stage-panel:14.375rem]',
-};
-
 const HEADER_CLASS =
   'flex items-center shrink-0 w-full max-w-140 h-stage-header pb-board-frame landscape:col-span-2 landscape:max-w-none';
 
 const PANEL_CLASS =
-  'relative flex flex-1 flex-col gap-2 w-full max-w-140 min-h-0 px-4 pt-3 pb-3 portrait:shorter:gap-1 portrait:shorter:pt-2 portrait:shorter:pb-2 ' +
+  'relative flex flex-1 flex-col gap-2 w-full max-w-140 min-h-0 px-4 pt-3 pb-3 ' +
   'landscape:max-w-none landscape:h-(--board-size) landscape:p-0';
 
 // @FollowsBlueprint atom-plain
-export function BoardStage({ label, header, board, panel, panelNeed = 'medium' }: BoardStageProps) {
+export function BoardStage({ label, header, board, panel }: BoardStageProps) {
   return (
-    <section data-board-stage aria-label={label} className={STAGE_CLASS_BY_NEED[panelNeed]}>
+    <section data-board-stage aria-label={label} className={STAGE_CLASS}>
       <div className={HEADER_CLASS}>{header}</div>
       {board}
       <div data-board-stage-panel className={PANEL_CLASS}>

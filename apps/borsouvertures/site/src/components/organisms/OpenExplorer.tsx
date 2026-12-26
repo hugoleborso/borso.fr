@@ -119,7 +119,6 @@ export function OpenExplorer({ lines }: OpenExplorerProps) {
   return (
     <BoardStage
       label={t('explore.title')}
-      panelNeed="large"
       header={
         <BoardStageHeader
           exitLabel={t('explore.leave')}
@@ -157,7 +156,7 @@ export function OpenExplorer({ lines }: OpenExplorerProps) {
       }
       panel={
         <>
-          <div className="flex items-center justify-between gap-3 shrink-0 min-h-11 -mt-3 -mb-4 portrait:shorter:-mt-2">
+          <div className="flex items-center justify-between gap-3 shrink-0 min-h-11 -mt-3 -mb-4">
             <p className={PANEL_LINE_CLASS_BY_IS_NOTICE[`${notice !== null}`]} aria-live="polite">
               {notice ?? movePath}
             </p>

@@ -53,17 +53,6 @@ const SECTION_LABEL_KEY_BY_SECTION = {
 // @FollowsBlueprint component-lookup-table
 const SITE_BY_IS_LICHESS: ValueByFlag<GameSite> = { true: 'lichess', false: 'chesscom' };
 
-const SCREEN_CLASS =
-  'flex flex-col gap-4 shorter:gap-2 shorter:[&>[role=tabpanel]]:gap-2 [[data-band]~main_&]:shorter:pt-1 w-full max-w-xl mx-auto';
-
-// @FollowsBlueprint component-lookup-table
-const SCREEN_CLASS_BY_HAVING_GAMES: ValueByFlag<string> = {
-  true:
-    SCREEN_CLASS +
-    ' shorter:grid shorter:grid-cols-[auto_1fr] shorter:items-center shorter:gap-x-3 shorter:[&>[role=tabpanel]]:col-span-2 shorter:[&>[role=tabpanel]]:min-w-0',
-  false: SCREEN_CLASS,
-};
-
 function openOpeningRatings(): void {
   openScreen({ kind: 'progress' });
 }
@@ -153,16 +142,14 @@ function KnownGames({ games }: GamesProps) {
   const { t } = useTranslation();
   return (
     <>
-      <div className="flex flex-col gap-5 shorter:grid shorter:grid-cols-2 shorter:gap-2 shorter:[&>:only-child]:col-span-2">
-        <GamesAnalysis games={games} />
-        <Card>
-          <TrainingLinkRow
-            icon="progress"
-            label={t('games.opening-ratings')}
-            onOpen={openOpeningRatings}
-          />
-        </Card>
-      </div>
+      <GamesAnalysis games={games} />
+      <Card>
+        <TrainingLinkRow
+          icon="progress"
+          label={t('games.opening-ratings')}
+          onOpen={openOpeningRatings}
+        />
+      </Card>
       <Suspense fallback={<p role="status">{t('games.loading')}</p>}>
         <FilteredGames games={games} />
       </Suspense>
@@ -185,7 +172,7 @@ export function GamesScreen() {
   });
   const isImportShown = !hasGames || section === 'import';
   return (
-    <div className={SCREEN_CLASS_BY_HAVING_GAMES[`${hasGames}`]}>
+    <div className="flex flex-col gap-4 w-full max-w-xl mx-auto">
       <DisplayTitle text={t('games.title')} size="screen" />
       {hasGames ? (
         <SectionTabs

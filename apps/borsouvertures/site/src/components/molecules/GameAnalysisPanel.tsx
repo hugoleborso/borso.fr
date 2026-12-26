@@ -30,7 +30,7 @@ function RunningAnalysis({
   const { t } = useTranslation();
   return (
     <>
-      <div className="flex items-center justify-between gap-3 shorter:flex-col shorter:items-stretch shorter:gap-1 shorter:text-center">
+      <div className="flex items-center justify-between gap-3">
         <p className="font-bold tabular-nums">
           {t('games.analysis.progress', {
             position: selectGamePosition(progress),
@@ -69,9 +69,7 @@ function OfferedAnalysis({
 function AnalysisCard({ children }: { children: ReactNode }) {
   return (
     <Card>
-      <div className="flex flex-col gap-3 py-3 shorter:gap-1 shorter:-mx-3 shorter:my-auto shorter:pt-2 shorter:pb-0.5 shorter:has-[p]:pt-1 shorter:has-[[role=progressbar]]:pb-1 shorter:[&_p]:mb-1 shorter:[&_button>span]:text-base shorter:[&_button>span]:leading-tight shorter:[&_p]:text-sm shorter:[&_p]:text-center shorter:[&_p]:leading-tight">
-        {children}
-      </div>
+      <div className="flex flex-col gap-3 py-3">{children}</div>
     </Card>
   );
 }

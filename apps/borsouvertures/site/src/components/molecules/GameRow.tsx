@@ -56,8 +56,8 @@ export const GameRow = memo(function GameRow({
         <span className="text-sm leading-5 truncate">
           {opening.name ?? t('games.row.no-opening')}
         </span>
-        <span className="flex items-center justify-between gap-2 max-roomy:gap-1">
-          <span className="text-sm leading-5 max-roomy:tracking-tight truncate tabular-nums">
+        <span className="flex items-center justify-between gap-2">
+          <span className="text-sm leading-5 truncate tabular-nums">
             {t('games.row.facts', {
               outcome: t(OUTCOME_KEY_BY_OUTCOME[game.outcome]),
               cadence: t(CADENCE_KEY_BY_TIME_CLASS[game.timeClass]),

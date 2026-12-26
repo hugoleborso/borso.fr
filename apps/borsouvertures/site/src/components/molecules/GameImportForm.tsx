@@ -67,7 +67,7 @@ export function GameImportForm({
   return (
     <Card>
       <form
-        className="flex flex-col gap-3 py-3 shorter:gap-2 shorter:py-2"
+        className="flex flex-col gap-3 py-3"
         onSubmit={(event) => {
           event.preventDefault();
           runAction();

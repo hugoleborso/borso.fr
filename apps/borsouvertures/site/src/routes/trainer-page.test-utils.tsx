@@ -1,16 +1,10 @@
 import { act, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import { readDecksRequest } from '@/decks/decks-resource.setup';
-import { readGameAnalysesRequest } from '@/games/game-analyses.store';
-import { readPlayedGames, readPlayedGamesRequest } from '@/games/played-games.store';
 import { openScreen } from '@/navigation/navigation.store';
 import { readOpeningsRequest } from '@/openings/openingsResource';
 import { readDeckLineLogRequest } from '@/personal-deck/deck-line-log.store';
-import { listAnsweredSkills } from '@/ratings/card-ratings.core';
-import { readCardRatingsRequest } from '@/ratings/card-ratings.setup';
-import { readOpeningIndexRequest } from '@/ratings/opening-index.setup';
-import { canCompareOpenings } from '@/ratings/opening-record.core';
-import { readReviewLog, readReviewLogRequest } from '@/review/review-log.store';
+import { readReviewLogRequest } from '@/review/review-log.store';
 import { reviewMachine } from '@/review/review-machine.setup';
 import { readSchedulerRequest } from '@/review/scheduler-resource.setup';
 import { OpeningTrainerPage } from './OpeningTrainerPage';
@@ -68,13 +62,6 @@ async function settleTheReadsCoachSuspendsOn(): Promise<void> {
     readReviewLogRequest(),
     readDeckLineLogRequest(),
     readSchedulerRequest(),
-    readPlayedGamesRequest(),
-    readGameAnalysesRequest(),
-  ]);
-  const { events } = readReviewLog();
-  await Promise.all([
-    readCardRatingsRequest(listAnsweredSkills(events)),
-    readOpeningIndexRequest(canCompareOpenings(readPlayedGames(), events)),
   ]);
 }
 

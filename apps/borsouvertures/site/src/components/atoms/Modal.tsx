@@ -17,7 +17,7 @@ const DIALOG_CLASS =
 
 const SHEET_CLASS =
   // eslint-disable-next-line borso/no-vertical-scroll-container -- scrolls the one list of the sheet, such as the moves of Explore, or a text opened on purpose
-  'flex flex-col gap-4 shorter:gap-2 max-h-[88dvh] overflow-y-auto px-4 pt-2 shorter:pt-0 ' +
+  'flex flex-col gap-4 max-h-[88dvh] overflow-y-auto px-4 pt-2 ' +
   'pb-[max(1.25rem,env(safe-area-inset-bottom))] rounded-t-3xl bg-page ' +
   'roomy:p-5 roomy:rounded-card';
 

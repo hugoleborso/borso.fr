@@ -19,11 +19,11 @@ export function GameHeader({ game, onBack }: GameHeaderProps) {
   const { t, i18n } = useTranslation();
   return (
     <BoardStageHeader exitLabel={t('games.page.back')} exitIcon="chevron-left" onExit={onBack}>
-      <div className="grid flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-3 min-w-0">
-        <h2 className="col-start-1 row-start-1 text-lg font-heading font-heavy leading-tight truncate">
+      <div className="flex flex-1 flex-col min-w-0">
+        <h2 className="text-lg font-heading font-heavy leading-tight truncate">
           {t('games.row.opponent', { name: game.opponentName, rating: game.opponentRating })}
         </h2>
-        <p className="relative col-span-2 roomy:col-span-1 col-start-1 row-start-2 text-sm leading-5 truncate tabular-nums pointer-events-none">
+        <p className="text-sm leading-5 truncate tabular-nums">
           {t('games.page.facts', {
             outcome: t(OUTCOME_KEY_BY_OUTCOME[game.outcome]),
             cadence: t(CADENCE_KEY_BY_TIME_CLASS[game.timeClass]),
@@ -31,9 +31,9 @@ export function GameHeader({ game, onBack }: GameHeaderProps) {
             date: formatGameDate(game.endedAt, i18n.language),
           })}
         </p>
-        <div className="col-start-2 row-span-2 row-start-1 flex items-center max-roomy:items-start max-roomy:[&>a]:items-start">
-          <ExternalLink href={game.url} label={t(SITE_KEY_BY_SITE[game.site])} />
-        </div>
+      </div>
+      <div className="shrink-0">
+        <ExternalLink href={game.url} label={t(SITE_KEY_BY_SITE[game.site])} />
       </div>
     </BoardStageHeader>
   );

@@ -8,7 +8,7 @@ import {
 import type { TrainingStepBodyProps } from './training-step-body.types';
 
 const ROWS_CLASS =
-  'grid flex-auto auto-rows-[minmax(min-content,1fr)] min-h-0 max-h-80 -mb-1 portrait:short:-mb-1.5 portrait:shorter:-mb-1 landscape:mb-0';
+  'grid flex-auto auto-rows-[minmax(min-content,1fr)] min-h-0 max-h-80 -mb-1 portrait:short:-mb-1.5 landscape:mb-0';
 
 const CLASS_BY_LAYOUT: Record<ChoiceLayout, string> = {
   grid: ROWS_CLASS + ' gap-2 grid-cols-2',
