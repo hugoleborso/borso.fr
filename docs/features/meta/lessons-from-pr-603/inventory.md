@@ -32,12 +32,15 @@ Lines about one wall share a row.
 | 22 | this sweep | A piped commit was refused | `hook:no-swallowed-push` 23:08 | A habit of the shell | row 18 | no-op: same as row 18 |
 | 23 | this sweep | The cost row. The merge added no ADR | `get_session` | none | none | fixed: this pull request, `cost.md` |
 | 24 | after the merge, 23:00 | `ci` on `main` was red on a sign-up test the change does not touch | job 160846819082; a message of the shipping session at 23:08, checked in the job log | The test dated its concert before midnight in Paris, and the API read the clock after | the streaks, draw and audience tests, and one of Talos | dantotsu: the-concert-that-was-yesterday-three-ms-later |
+| 25 | this sweep, 23:36 | On a phone, the undo offer of a title of 256 letters took 17 lines and hid the tabs of the setlist | [visual-validation-2026-12-26-2316](./validation/visual-validation-2026-12-26-2316.md), D1 | The offer had no limit of lines, and the check of screens takes no picture of a notice that lasts 6 s | the same on `main`. The other notices of the page hold sentences of ours, not a title | fixed: this pull request, two lines at most |
+| 26 | this sweep, 23:32 | Two rows of that report had no verdict, because "each search field" named one no screen opens and one that filters its own list | log 23:32 | The sentence of this sweep named no field that asks a server | row 14 | fixed: this pull request, the sentence says which fields |
 
 ## What a member can check
 
 Rows 01 to 03 changed the site of three applications, with no text or layout changed.
 
-1. Each search field of Pragma and the search of Talos start once the typing has stopped, and send nothing once their screen is closed.
+1. Each field of Pragma that asks a server for songs or places, and the search of Talos, start once the typing has stopped, and send nothing once their screen is closed.
 2. In Pragma, the undo offered after a song leaves a setlist shows for 6 seconds, starts again when a second song leaves, and goes at once when it is used. *Copy* says so for 2 seconds. The outcome of a Spotify playlist export shows for 5 seconds.
 3. In Archipel, a refused play shows for 4 seconds, and a second refusal starts its own 4 seconds.
 4. In Talos, a long press on a row opens its action sheet, and opens nothing when the row leaves the screen before the press ends.
+5. In Pragma, the undo offer keeps to two lines, whatever the length of the title.
