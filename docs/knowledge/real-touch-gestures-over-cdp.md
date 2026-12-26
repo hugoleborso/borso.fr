@@ -1,5 +1,5 @@
 ---
-summary: 'A real tap is `scripts/phone.sh touch <selector>`, a real drag between two elements is `scripts/phone.sh drag <from> <to>`; any other swipe is `Input.dispatchTouchEvent` sent yourself over CDP, to the port of `agent-browser get cdp-url`. Overrides end with the CDP session that set them. Headless Chromium scrolls nothing from a touch-source scroll, ignores DPR in a screencast and draws no keyboard.'
+summary: 'A real tap is `scripts/phone.sh touch <selector>`, a real drag between two elements is `scripts/phone.sh drag <from> <to>`; any other swipe is `Input.dispatchTouchEvent` sent yourself over CDP, to the port of `agent-browser get cdp-url`. Size and touch overrides end with their CDP session, safe-area insets outlast it. Headless Chromium ignores a touch-source scroll and draws no keyboard.'
 triggers:
   commands:
     - 'Input\.dispatchTouchEvent'
@@ -80,7 +80,12 @@ Read the result back through `Runtime.evaluate` in the same session. For a
 control inside a scroller, assert both that the page scrolled and that the
 control did not change; either one alone passes for the wrong reason.
 
-## Overrides end with the CDP session that set them
+## Size and touch overrides end with the CDP session that set them
+
+The safe-area insets do not. Set by a client that then exited, `47px 0px 34px`
+still read on the page, until `agent-browser close` (measured on PR #596's
+sweep, 0.45.1). `scripts/browser/screens.ts` refuses to shoot a page that keeps
+them.
 
 Measured 2026-10-25: after the client disconnected, `navigator.maxTouchPoints`
 was back to 0 and `(pointer: coarse)` false. That run used argent's own

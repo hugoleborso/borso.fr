@@ -1,42 +1,39 @@
 ---
-summary: 'A second Vite server built from main in a worktree or archive with symlinked node_modules serves no font, so every text box differs from the branch until server.fs.allow includes the main checkout.'
+summary: 'To compare an app with another ref, add a worktree at that ref, run its own `scripts/ensure-installed.sh worktree`, then its own `scripts/dev-server.sh start <app> --built`. With symlinked `node_modules`, Vite serves no font and every text box differs.'
 triggers:
   commands:
     - '\bgit\s+worktree\s+add\b'
     - '\bgit\s+archive\b'
+    - '\bgit\s+checkout\s+(?!HEAD\b)\S+\s+--\s+\S*apps/'
 ---
 
 # A baseline site from another ref renders in fallback fonts
 
-PR #475's visual validator had to show that a ticket without a poster looks
-the same before and after the change. No tool serves a second copy of an app
-at another ref, so it checked out `origin/main` with `git worktree add` (and
-later `git archive`), symlinked the main checkout's `node_modules`, and ran
-Vite on another port.
+A validator often has to show that a screen looks or behaves the same before
+and after a change. Serve the other ref beside the branch:
 
-## What it saw
+```
+git worktree add --detach <work_dir>/base <sha>
+<work_dir>/base/scripts/ensure-installed.sh worktree
+<work_dir>/base/scripts/dev-server.sh start <app> --built
+```
 
-- The font files resolve through the symlink to the main checkout's
-  `node_modules`, which is outside the worktree's root. Vite refuses them with
-  `outside of Vite serving allow list` and answers 404.
-- `document.fonts` reports Newsreader and Geist as `error`, and the page
-  falls back to system fonts. Every text box is a few pixels off the branch's,
-  so the first diff reported changes that were only the fonts. It cost the
-  agent three attempts (logged at 12:19, 12:37 and 12:50).
+It prints its own URL, and has its own ports and database. On borsouvertures the
+install took 4 s and the start 14 s, and `document.fonts` reported its faces
+`loaded` (measured on PR #596's sweep). Stop it with the same script and
+`stop <app>`, then drop it with `git worktree remove --force <work_dir>/base`.
 
-## What works
+## What goes wrong otherwise
 
-Start the baseline Vite with a config that widens the allow list to the main
-checkout, for example a `vite.base.config.ts` that spreads the app's config
-and sets `server.fs.allow` to both roots. `server.fs.strict: false` also works
-and is broader. Then check `document.fonts` reports every face `loaded` before
-the first measurement.
-
-Start that server with `run_in_background` or keep its pid, and stop it by
-pid. A `pkill -f "vite --port …"` is refused by `no-broad-kill`, which is what
-happened five times in the same run.
+- **The base's files checked out over the branch's.** On PR #596 a reviewer
+  swapped them in and back. Two hooks refused its calls, and a
+  running Vite can hold two copies of an edited module, see
+  [`a-page-script-that-imports-src-drives-a-second-copy.md`](a-page-script-that-imports-src-drives-a-second-copy.md).
+- **A worktree whose `node_modules` is a symlink.** On PR #475 the font files
+  resolved to the main checkout, outside the worktree's root. Vite answered 404
+  with `outside of Vite serving allow list`, the page fell back to system
+  fonts, and the first diff reported changes that were only the fonts.
 
 ## Related
 
-- [`agent-browser-cli-quirks.md`](agent-browser-cli-quirks.md)
-- [`../dantotsus/broad-pkill-killed-another-agents-measurement.md`](../dantotsus/broad-pkill-killed-another-agents-measurement.md)
+- [`a-worktree-with-borrowed-node-modules-builds-the-main-checkout.md`](a-worktree-with-borrowed-node-modules-builds-the-main-checkout.md)
