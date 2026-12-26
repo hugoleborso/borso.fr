@@ -16,6 +16,8 @@ const TAB_BAR_TOP = 484;
 const TIGHTEST_LIST_TOP = 332;
 const COACH_AROUND_THE_SCENE = 356;
 const COACH_SHEET_GAPS = 2;
+const TALLEST_PANEL_BY_NEED = { small: 191, medium: 203, large: 229 };
+const UNUSED_PANEL_PIXELS = 2;
 
 const STYLESHEET = readSource('styles/tokens.css');
 const SOURCES = readdirSync(SOURCE_FOLDER, { recursive: true, encoding: 'utf8' })
@@ -71,6 +73,30 @@ describe('the screens of the smallest phone in Safari', () => {
       readNumber(scene, /relative flex flex-col px-4 .* shorter:pb-([\d.]+)/) * PIXELS_PER_STEP +
       COACH_SHEET_GAPS * readSteps('gap');
     expect(COACH_AROUND_THE_SCENE + sceneHeight).toBeLessThanOrEqual(PHONE_IN_SAFARI);
+  });
+
+  it('never pulls what follows a banner up under it', () => {
+    expect(listMatches(/\bshorter:(\[&>[^\]]+\]:-m[ty]-[\d.]+)/g)).toEqual([]);
+  });
+
+  it.each(Object.entries(TALLEST_PANEL_BY_NEED))(
+    'gives the board all that the tallest state of a %s panel leaves',
+    (need, tallest) => {
+      const reserved =
+        PIXELS_PER_REM *
+        readNumber(
+          readSource('components/atoms/BoardStage.tsx'),
+          new RegExp(`${need}: .*shorter:\\[--spacing-stage-panel:([\\d.]+)rem\\]`),
+        );
+      expect(reserved).toBeGreaterThanOrEqual(tallest);
+      expect(reserved - tallest).toBeLessThanOrEqual(UNUSED_PANEL_PIXELS);
+    },
+  );
+
+  it('sizes the board of a training by its skill, the same in each state', () => {
+    expect(readSource('components/organisms/TrainingAskedCard.tsx')).toMatch(
+      /panelNeed=\{PANEL_NEED_BY_SKILL\[card\.skill\]\}/,
+    );
   });
 
   it('shows two whole games under the tallest header, each easy to tap', () => {

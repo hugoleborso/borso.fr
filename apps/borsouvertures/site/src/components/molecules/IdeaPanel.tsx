@@ -41,7 +41,10 @@ export function IdeaPanel({ idea }: IdeaPanelProps) {
           </div>
         ) : null}
       </div>
-      <p ref={setShownText} className="text-base leading-snug line-clamp-3">
+      <p
+        ref={setShownText}
+        className="text-base leading-snug portrait:shorter:leading-tight line-clamp-3"
+      >
         {text}
       </p>
       {isSheetOpen ? (

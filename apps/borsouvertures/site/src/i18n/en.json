@@ -542,7 +542,7 @@
       "strategy": "strategy",
       "words": "chess words",
       "vision": "board vision",
-      "reflex": "the look before a move",
+      "reflex": "reflexes",
       "blunders": "your blunders"
     },
     "mission": {
@@ -566,79 +566,79 @@
     },
     "advice": {
       "flame-at-risk": {
-        "first_one": "Your flame is at {{days}}. It needs {{count}} more point tonight. Shall we?",
-        "first_other": "Your flame is at {{days}}. It needs {{count}} more points tonight. Shall we?",
-        "second_one": "{{count}} point before bed and the flame lives on. You have done harder.",
-        "second_other": "{{count}} points before bed and the flame lives on. You have done harder.",
-        "third_one": "I can smell smoke. {{count}} more point and your flame burns again.",
-        "third_other": "I can smell smoke. {{count}} more points and your flame burns again."
+        "first_one": "{{count}} more point and your flame lives. Shall we?",
+        "first_other": "{{count}} more points and your flame lives. Shall we?",
+        "second_one": "{{count}} point before bed. You have done harder.",
+        "second_other": "{{count}} points before bed. You have done harder.",
+        "third_one": "I smell smoke. {{count}} more point, quick!",
+        "third_other": "I smell smoke. {{count}} more points, quick!"
       },
       "blunders-waiting": {
-        "first_one": "A blunder of yours is waiting. Let us go and shake its hand.",
-        "first_other": "{{count}} of your blunders are waiting. Let us go and shake their hands.",
-        "second_one": "You played that move once. Not twice. One position to replay.",
-        "second_other": "You played those moves once. Not twice. {{count}} positions to replay.",
-        "third_one": "Nothing teaches like your own mistakes. I kept one warm for you.",
-        "third_other": "Nothing teaches like your own mistakes. I kept {{count}} warm."
+        "first_one": "A blunder is waiting. Come and get even.",
+        "first_other": "{{count}} blunders are waiting. Come and get even.",
+        "second_one": "That move: once, not twice. Come and replay it.",
+        "second_other": "Those {{count}} moves: once, not twice. Replay them.",
+        "third_one": "I kept a blunder warm for you. Dig in.",
+        "third_other": "I kept {{count}} blunders warm for you. Dig in."
       },
       "goal-reached": {
-        "first": "{{points}} points today, the job is done. The rest is dessert.",
-        "second": "Goal reached. Go and play a game, you are warm.",
+        "first": "{{points}} points! The rest is dessert.",
+        "second": "Goal reached. Go and play, you are warm.",
         "third_one": "First day of flame. Same time tomorrow?",
-        "third_other": "{{count}} days in a row. I am starting to brag about you."
+        "third_other": "{{count}} days in a row. I brag about you."
       },
       "training-ahead": {
-        "first": "{{opening}}: you know it here, but your games lag. See where they turn.",
-        "second": "{{opening}}: {{gap}} points better here than in your games. Let us see why."
+        "first": "{{opening}}: dare it in a game!",
+        "second": "{{opening}}: +{{gap}} in theory."
       },
       "games-ahead": {
-        "first": "{{opening}} wins you games by instinct. Learn the lines and it gets nasty.",
-        "second": "{{opening}}: you play it {{gap}} points better than you know it. Theory time."
+        "first": "{{opening}}: now the theory!",
+        "second": "{{opening}}: +{{gap}} in games."
       },
       "both-high": {
-        "first": "{{opening}} is solid here and in your games. That one is yours.",
-        "second": "Your {{opening}} is strong everywhere. I have nothing to add, and that is rare."
+        "first": "{{opening}}: that one is yours.",
+        "second": "{{opening}}: strong all round."
       },
       "gap-closed": {
-        "first": "{{opening}}: your games caught up with your training. That is work.",
-        "second": "A month ago {{opening}} was lopsided. Not any more. Well done."
+        "first": "{{opening}}: gap closed!",
+        "second": "{{opening}}: no more limping."
       },
       "timeouts-in-good-positions": {
-        "first": "{{figure}} games lost on time, no decisive blunder. The clock beat you.",
-        "second": "{{figure}} games lost on time, no decisive blunder. Play good, not perfect."
+        "first": "The clock stole {{figure}} good games from you.",
+        "second": "{{figure}} losses on time. Play good, not perfect."
       },
       "many-timeouts": {
-        "first": "{{figure}} of your last {{total}} rapid and blitz games lost on time. Keep a minute.",
-        "second": "The clock took {{figure}} of your last {{total}} rapid and blitz games. Do quick problems."
+        "first": "{{figure}} of {{total}} games lost on time. Speed up!",
+        "second": "The clock beat you {{figure}} times in {{total}}. Trot!"
       },
       "hasty-blunders": {
-        "first": "{{figure}}% of your blunders come in under five seconds, with time left. Look first.",
-        "second": "You had time, yet {{figure}}% of your blunders left in five seconds. Sit on your hands."
+        "first": "{{figure}}% of your blunders take five seconds. Look!",
+        "second": "You had time! {{figure}}% are five-second blunders."
       },
       "slow-start": {
-        "first": "{{figure}}% of your time goes on the first fifteen moves. Learn the opening.",
-        "second": "After fifteen moves, {{figure}}% of your clock is gone. Let us fix the start."
+        "first": "{{figure}}% of your clock in fifteen moves. Too slow!",
+        "second": "Fifteen moves, {{figure}}% of your clock. Let us fix it."
       },
       "weak-skill": {
-        "first": "Today: $t(coach.skill.{{skill}}). It is {{gap}} points behind the rest.",
-        "second": "Ten minutes on $t(coach.skill.{{skill}}). The easy points are there.",
-        "third": "What holds you back is $t(coach.skill.{{skill}}). Good news, it can be learned."
+        "first": "On the menu: $t(coach.skill.{{skill}}). {{gap}} points behind.",
+        "second": "Ten minutes on $t(coach.skill.{{skill}}). Easy points!",
+        "third": "What slows you: $t(coach.skill.{{skill}}). It can be learned!"
       },
       "welcome": {
-        "first": "Hello, I am your coach. Three small missions and we know where you stand.",
-        "second": "Welcome. Ten minutes a day, no speeches. Shall we start?"
+        "first": "Hello, I am your coach. Three missions?",
+        "second": "Welcome! Ten minutes a day. Shall we start?"
       },
       "comeback": {
-        "first": "Oh, you are back! I dozed off for {{count}} days. Let us start gently.",
-        "second": "{{count}} days without you. The pieces were asking about you.",
-        "third": "Good nap, {{count}} days long. One mission to wake us both up?"
+        "first": "You are back! I dozed for {{count}} days.",
+        "second": "{{count}} days without you! The pieces got bored.",
+        "third": "Good nap, {{count}} days long. Shall we wake up?"
       },
       "greeting": {
-        "first": "Ready? Three missions, ten minutes, and you are better than yesterday.",
-        "second": "I prepared your day. You only have to think.",
+        "first": "Ready? Ten minutes to beat yesterday's you.",
+        "second": "Your day is ready. You only have to think.",
         "third": "Coffee, board, missions. In that order.",
-        "fourth": "Good to see you. We start small and finish strong.",
-        "fifth": "Your next opponent is training right now. So are you."
+        "fourth": "There you are! Start small, finish strong.",
+        "fifth": "Your next opponent is training. So are you."
       }
     },
     "home": {

@@ -1,12 +1,17 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createInstance } from 'i18next';
 import { describe, expect, it } from 'vitest';
 import english from '@/i18n/en.json';
 import french from '@/i18n/fr.json';
+import trainedOpenings from '@/openings/openings.json';
+import untrainedOpenings from '@/openings/untrained-openings.json';
+import { buildTextMeasure } from '@/styles/font-width.test-utils';
 import { MOOD_BY_ADVICE, WORDINGS_BY_ADVICE } from './coach-wording.core';
 
 const VALUES = {
   count: 3,
-  days: 6,
   figure: 4,
   total: 50,
   gap: 120,
@@ -14,6 +19,38 @@ const VALUES = {
   points: 110,
   skill: 'endgames',
 };
+
+const LONGEST_VALUES = { count: 888, figure: 50, total: 50, gap: 1888, points: 8888 };
+const LINES_IN_THE_BUBBLE = 2;
+const PIXELS_PER_STEP = 4;
+const BUBBLE_TEXT_PIXELS = 16;
+
+const OPENING_NAMES = [...trainedOpenings, ...untrainedOpenings].map((opening) => opening.name);
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+
+const measureText = buildTextMeasure(
+  resolve(HERE, '../styles/fonts/alegreya-sans-700.woff2'),
+  BUBBLE_TEXT_PIXELS,
+);
+
+function readBubbleTextWidth(): number {
+  const scene = readFileSync(resolve(HERE, '../components/molecules/CoachScene.tsx'), 'utf8');
+  const [, width, padding] = / mr-4 w-(\d+) px-(\d+) /.exec(scene) ?? [];
+  return PIXELS_PER_STEP * (Number(width) - 2 * Number(padding));
+}
+
+function countLines(sentence: string, width: number): number {
+  let lines = 1;
+  let line = '';
+  for (const word of sentence.split(' ')) {
+    const longer = line === '' ? word : `${line} ${word}`;
+    const isFull = measureText(longer) > width;
+    if (isFull) lines += 1;
+    line = isFull ? word : longer;
+  }
+  return lines;
+}
 
 async function buildTranslator(language: 'en' | 'fr') {
   const instance = createInstance();
@@ -35,10 +72,39 @@ describe('WORDINGS_BY_ADVICE', () => {
     expect(sentences.filter((text) => /\{\{|\$t|^coach\./.test(text))).toEqual([]);
   });
 
+  it.each([
+    ['en', english],
+    ['fr', french],
+  ] as const)(
+    'says every wording in %s in two lines of the bubble, with the longest values',
+    async (lng, catalogue) => {
+      const translator = await buildTranslator(lng);
+      const width = readBubbleTextWidth();
+      const values = [
+        { ...LONGEST_VALUES, count: 1 },
+        ...Object.keys(catalogue.coach.skill).map((skill) => ({ ...LONGEST_VALUES, skill })),
+        ...OPENING_NAMES.map((opening) => ({ ...LONGEST_VALUES, opening })),
+      ].map((value) => ({ skill: 'openings', opening: 'Sicilian Defense', ...value }));
+      const sentences = Object.values(WORDINGS_BY_ADVICE)
+        .flat()
+        .flatMap((key) => values.map((value) => translator.t(key, value)));
+      expect(width).toBeGreaterThan(0);
+      expect(
+        [...new Set(sentences)].filter(
+          (sentence) => countLines(sentence, width) > LINES_IN_THE_BUBBLE,
+        ),
+      ).toEqual([]);
+    },
+  );
+
+  it('names an opening without its variation', () => {
+    expect(OPENING_NAMES.filter((name) => /[:,]/.test(name))).toEqual([]);
+  });
+
   it('names the skill inside the sentence', async () => {
     const translator = await buildTranslator('fr');
     expect(translator.t('coach.advice.weak-skill.second', VALUES)).toBe(
-      'Dix minutes sur les finales. Les points faciles sont là.',
+      'Dix minutes sur les finales. Points faciles !',
     );
   });
 

@@ -33,7 +33,9 @@ export function TrainingPromptRow({ coach, prompt, action, children }: TrainingP
   return (
     <>
       <div className="isolate flex flex-1 items-center justify-center gap-4 min-h-0">
-        <div className="w-26 shrink-0 origin-bottom animate-coach-in">{coach}</div>
+        <div className="w-26 portrait:shorter:w-16 shrink-0 origin-bottom animate-coach-in">
+          {coach}
+        </div>
         <div className={BUBBLE_CLASS}>{prompt}</div>
       </div>
       <div className="flex items-center shrink-0 min-h-11">

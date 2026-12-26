@@ -33,7 +33,7 @@ describe('composeCoachAdvice', () => {
       kind: 'flame-at-risk',
       mood: 'worried',
       textKey: 'coach.advice.flame-at-risk.first',
-      values: { count: 70, days: 6 },
+      values: { count: 70 },
       action: { kind: 'skill', skill: 'words' },
     });
   });

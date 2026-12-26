@@ -25,7 +25,7 @@ interface VerdictLook {
 
 const PANEL_CLASS =
   SHEET_SCOPE_CLASS +
-  ' absolute inset-x-0 bottom-0 top-board-frame landscape:top-0 z-10 flex flex-col gap-2 px-4 pt-2 landscape:pt-3 pb-3 animate-verdict-in ' +
+  ' absolute inset-x-0 bottom-0 top-board-frame landscape:top-0 z-10 flex flex-col gap-2 portrait:short:gap-1.5 px-4 pt-2 portrait:short:pt-1.5 landscape:pt-3 pb-3 portrait:short:pb-2 animate-verdict-in ' +
   'after:absolute after:inset-x-0 after:top-full after:h-16 after:bg-sheet ' +
   'roomy:rounded-card roomy:after:hidden landscape:rounded-card landscape:after:hidden';
 
@@ -50,7 +50,8 @@ const ROW_CLASS_BY_EXPLAINED: ValueByFlag<string> = {
   false: ROW_CLASS + ' my-auto',
 };
 
-const ANSWER_CLASS = 'font-bold leading-snug text-on-verdict-row-muted';
+const ANSWER_CLASS =
+  'font-bold leading-snug portrait:short:leading-tight text-on-verdict-row-muted';
 
 const ANSWER_CLASS_BY_EXPLAINED: ValueByFlag<string> = {
   true: ANSWER_CLASS + ' text-sm',
@@ -83,7 +84,9 @@ export function TrainingVerdict({
   return (
     <section role="status" data-verdict className={PANEL_CLASS}>
       <div className={ROW_CLASS_BY_EXPLAINED[`${isExplained}`]}>
-        <div className="w-15 shrink-0 origin-bottom animate-verdict-coach">{coach}</div>
+        <div className="w-15 portrait:shorter:w-10 shrink-0 origin-bottom animate-verdict-coach">
+          {coach}
+        </div>
         <div className="flex flex-col flex-1 min-w-0 gap-1">
           <h3 className={look.titleClass}>{t(look.titleKey)}</h3>
           <p className={ANSWER_CLASS_BY_EXPLAINED[`${isExplained}`]}>
@@ -97,12 +100,15 @@ export function TrainingVerdict({
       </div>
       {isExplained ? (
         <div className="min-h-0 animate-verdict-text">
-          <p ref={setShownText} className="text-base leading-snug line-clamp-3">
+          <p
+            ref={setShownText}
+            className="text-base leading-snug portrait:shorter:leading-tight line-clamp-3"
+          >
             {texts.join(' ')}
           </p>
         </div>
       ) : null}
-      <div className="flex items-center gap-3 shrink-0 mt-auto">
+      <div className="flex items-center gap-3 shrink-0 mt-auto portrait:shorter:[&_button]:min-h-12">
         {hasMoreToRead ? (
           <Button
             label={t('training.read-all')}

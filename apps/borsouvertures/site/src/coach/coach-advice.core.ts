@@ -81,7 +81,7 @@ function adviseOnFlame(situation: CoachSituation): AdviceChoice | null {
   if (!isAtRisk) return null;
   return {
     kind: 'flame-at-risk',
-    values: { count: countMissingPoints(situation.goal), days: situation.streakDays },
+    values: { count: countMissingPoints(situation.goal) },
     action: buildSkillAction(situation.nextMissionSkill),
   };
 }

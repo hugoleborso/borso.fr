@@ -10,7 +10,7 @@ interface TrainingPromptProps {
 
 const CLASS_BY_SHORT: ValueByFlag<string> = {
   true: DISPLAY_CLASS + ' text-5xl leading-none',
-  false: 'text-lg font-bold leading-tight text-balance',
+  false: 'text-lg max-[22rem]:text-base font-bold leading-tight text-balance',
 };
 
 // @FollowsBlueprint atom-plain

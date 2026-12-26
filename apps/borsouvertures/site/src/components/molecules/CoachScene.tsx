@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import { CampfireScene } from '@/components/atoms/CampfireScene';
 import { CampfireStars } from '@/components/atoms/CampfireStars';
 import { SHEET_SCOPE_CLASS } from '@/components/atoms/display-styles';
-import { type MessageLength, selectMessageLength } from './message-length.core';
 
 interface CoachSceneProps {
   band: ReactNode;
@@ -22,8 +21,8 @@ const STARS_CLASS =
   'absolute inset-0 [body:has([data-band])_&]:hidden [mask-image:linear-gradient(to_bottom,transparent_calc(3rem+env(safe-area-inset-top)),black_calc(4rem+env(safe-area-inset-top)))]';
 
 const BUBBLE_CLASS =
-  'relative z-2 flex flex-col items-start mt-auto self-end mr-4 w-44 px-4 max-[22rem]:px-2.5 pt-3 pb-3.5 ' +
-  'mb-(--bubble-lift) has-[button]:[--bubble-lift:5rem] [body:has([data-band])_&]:hidden max-[22rem]:mb-8 short:mb-8 short:has-[button]:mb-7 short:w-52 max-[22rem]:short:w-48 shorter:w-61 max-[22rem]:shorter:w-50 shorter:pt-2 shorter:pb-2.5 rounded-card bg-bubble shadow-bubble ' +
+  'relative z-2 flex flex-col items-start mt-auto self-end mr-4 w-54 px-4 max-[22rem]:px-2.5 pt-3 pb-3.5 ' +
+  'mb-34 [body:has([data-band])_&]:hidden max-[22rem]:mb-8 short:mb-8 short:has-[button]:mb-7 max-[22rem]:w-44 max-[22rem]:short:w-48 shorter:w-61 max-[22rem]:shorter:w-50 shorter:pt-2 shorter:pb-2.5 rounded-card bg-bubble shadow-bubble ' +
   'font-bold leading-[1.22] text-on-bubble [--color-ink:var(--color-on-bubble)] animate-say ' +
   'before:absolute before:-left-2 before:bottom-7 before:size-5 before:rotate-45 before:rounded-sm before:bg-bubble';
 
@@ -31,7 +30,7 @@ const COACH_ROOM_CLASS =
   'absolute inset-0 z-1 pointer-events-none [container:coach-room/size] [body:has([data-band])_&]:contents';
 
 const COACH_CLASS =
-  'absolute z-1 left-5 bottom-5.5 w-[min(var(--widest-coach),70cqh-1.85rem)] [--widest-coach:10.375rem] short:[--widest-coach:7.5rem] shorter:[--widest-coach:6rem] max-[22rem]:[--widest-coach:6.75rem] max-[22rem]:shorter:[--widest-coach:5.5rem] short:left-3 short:bottom-8 ' +
+  'absolute z-1 left-5 bottom-5.5 w-[min(var(--widest-coach),70cqh-1.85rem)] [--widest-coach:10.375rem] short:[--widest-coach:7.5rem] shorter:[--widest-coach:6rem] max-[22rem]:[--widest-coach:6.75rem] max-[22rem]:shorter:[--widest-coach:5.5rem] short:left-3 short:bottom-8 [@media(min-height:45.0625rem)_and_(22rem<width<=26rem)]:left-1 [@media(min-height:45.0625rem)_and_(22rem<width<=26rem)]:[--widest-coach:8.5rem] ' +
   '[body:has([data-band])_&]:relative [body:has([data-band])_&]:inset-auto [body:has([data-band])_&]:mt-auto [body:has([data-band])_&]:mx-auto [body:has([data-band])_&]:mb-5 [body:has([data-band])_&]:pt-3 [body:has([data-band])_&]:w-27 [body:has([data-band])_&]:shorter:pt-1 [body:has([data-band])_&]:shorter:mb-4 [body:has([data-band])_&]:shorter:w-17 ' +
   '[:is([data-band],:has([data-band]))~main:has([data-band])_&]:short:w-20 [:is([data-band],:has([data-band]))~main:has([data-band])_&]:shorter:w-12 [:is([data-band],:has([data-band]))~main:has([data-band])_&]:shorter:mb-3 [:is([data-band],:has([data-band]))~main:has([data-band])_&]:shorter:pt-0.5' +
   ' [body:has([data-band])_&_*]:animate-none';
@@ -39,15 +38,7 @@ const COACH_CLASS =
 const ACTION_CLASS =
   '-mx-2 short:-mt-2 short:-mb-3 max-w-[calc(100%+1rem)] empty:hidden [&_button]:text-left [&_button]:whitespace-normal';
 
-const MESSAGE_CLASS_BY_LENGTH: Record<MessageLength, string> = {
-  short: 'text-lg text-balance',
-  long: 'text-base text-pretty shorter:leading-tight',
-};
-
-const BUBBLE_CLASS_BY_LENGTH: Record<MessageLength, string> = {
-  short: BUBBLE_CLASS + ' [--bubble-lift:8.5rem]',
-  long: BUBBLE_CLASS + ' [--bubble-lift:5rem]',
-};
+const MESSAGE_CLASS = 'text-base text-balance shorter:leading-tight';
 
 const SHEET_CLASS =
   SHEET_SCOPE_CLASS +
@@ -55,7 +46,6 @@ const SHEET_CLASS =
 
 // @FollowsBlueprint molecule-presentational
 export function CoachScene({ band, coach, message, action, children }: CoachSceneProps) {
-  const length = selectMessageLength(message);
   return (
     <div
       data-coach-scene
@@ -74,8 +64,8 @@ export function CoachScene({ band, coach, message, action, children }: CoachScen
           </div>
         </div>
         <div className="relative flex flex-1 flex-col w-full max-w-xl mx-auto pt-2 short:pt-0">
-          <div key={message} className={BUBBLE_CLASS_BY_LENGTH[length]}>
-            <p className={MESSAGE_CLASS_BY_LENGTH[length]}>{message}</p>
+          <div key={message} className={BUBBLE_CLASS}>
+            <p className={MESSAGE_CLASS}>{message}</p>
             <div className={ACTION_CLASS}>{action}</div>
           </div>
           <div className={COACH_ROOM_CLASS}>
