@@ -2,6 +2,13 @@
 
 import { z } from 'zod';
 import { DEFAULT_SONG_ORIGIN, SONG_ORIGINS, type SongOrigin } from '@domain/song-origin.core';
+import { isDurationTyped, resolveEstimatedDuration } from '@domain/source-track.core';
+import {
+  listSavedSourceTracks,
+  NO_SOURCE_TRACKS,
+  type SavedSourceTrack,
+  type SourceTracksDraft,
+} from '../../components/organisms/source-tracks-field.core';
 import {
   cardsFromCharts,
   chartsFromCards,
@@ -34,6 +41,15 @@ export const linkSchema = z.object({
   comment: z.string().default(''),
 });
 
+const sourceTrackSchema = z.object({
+  deezerTrackId: z.string(),
+  deezerAlbumId: z.string().nullable(),
+  title: z.string(),
+  artist: z.string(),
+  durationSeconds: z.number().nullable(),
+  isrcs: z.array(z.string()),
+});
+
 export const songSchema = z.object({
   id: z.guid(),
   title: z.string(),
@@ -51,6 +67,7 @@ export const songSchema = z.object({
   album: z.string().nullable().default(null),
   durationSeconds: z.number().nullable().default(null),
   isrcs: z.array(z.string()).default([]),
+  sourceTracks: z.array(sourceTrackSchema).default([]),
   tags: z.array(z.string()).default([]),
   structureNotes: z.string().default(''),
   gimmickNotes: z.string().default(''),
@@ -61,7 +78,7 @@ export const singleSongSchema = z.object({ song: songSchema });
 
 export type Song = z.infer<typeof songSchema>;
 
-export interface SongDraftState {
+export interface SongDraftState extends SourceTracksDraft {
   title: string;
   artist: string;
   status: SongStatus;
@@ -75,7 +92,6 @@ export interface SongDraftState {
   deezerAlbumId: string | null;
   spotifyTrackId: string | null;
   album: string;
-  durationSeconds: number | null;
   isrcs: string[];
   tags: string[];
   structureNotes: string;
@@ -98,7 +114,7 @@ export const BLANK_SONG_DRAFT: SongDraftState = {
   deezerAlbumId: null,
   spotifyTrackId: null,
   album: '',
-  durationSeconds: null,
+  ...NO_SOURCE_TRACKS,
   isrcs: [],
   tags: [],
   structureNotes: '',
@@ -108,7 +124,10 @@ export const BLANK_SONG_DRAFT: SongDraftState = {
 };
 
 export function songFromApi(song: Song): SongDraftState {
+  const { sourceTracks } = song;
   return {
+    sourceTracks,
+    isDurationTyped: isDurationTyped(song.durationSeconds, sourceTracks),
     title: song.title,
     artist: song.artist,
     status: song.status,
@@ -122,7 +141,7 @@ export function songFromApi(song: Song): SongDraftState {
     deezerAlbumId: song.deezerAlbumId,
     spotifyTrackId: song.spotifyTrackId,
     album: song.album ?? '',
-    durationSeconds: song.durationSeconds,
+    durationSeconds: resolveEstimatedDuration(song.durationSeconds, sourceTracks),
     isrcs: song.isrcs,
     tags: song.tags,
     structureNotes: song.structureNotes,
@@ -152,6 +171,7 @@ export interface SongSavePayload {
   readonly album: string | null;
   readonly durationSeconds: number | null;
   readonly isrcs: string[];
+  readonly sourceTracks: SavedSourceTrack[];
   readonly tags: string[];
   readonly structureNotes: string;
   readonly gimmickNotes: string;
@@ -180,6 +200,7 @@ export function payloadFromDraft(draft: SongDraftState): SongSavePayload | null 
     album: albumTrimmed.length === 0 ? null : albumTrimmed,
     durationSeconds: draft.durationSeconds,
     isrcs: draft.isrcs,
+    sourceTracks: listSavedSourceTracks(draft.sourceTracks),
     tags: draft.tags,
     structureNotes: draft.structureNotes,
     gimmickNotes: draft.gimmickNotes,
@@ -223,11 +244,29 @@ export function applyExternalIdentityToDraft(
 ): SongDraftState {
   return {
     ...draft,
+    ...NO_SOURCE_TRACKS,
     deezerTrackId: hit.deezerTrackId,
     deezerAlbumId: hit.deezerAlbumId,
     spotifyTrackId: null,
     album: hit.album ?? '',
     durationSeconds: hit.durationSeconds,
     isrcs: [...hit.isrcs],
+  };
+}
+
+// @FollowsBlueprint core-view-projection
+export function applySourceTracksToDraft(
+  draft: SongDraftState,
+  { sourceTracks, durationSeconds, isDurationTyped: isTyped }: SourceTracksDraft,
+): SongDraftState {
+  const written = { ...draft, sourceTracks, durationSeconds, isDurationTyped: isTyped };
+  if (sourceTracks.length === 0) return written;
+  return {
+    ...written,
+    deezerTrackId: null,
+    deezerAlbumId: null,
+    spotifyTrackId: null,
+    album: '',
+    isrcs: [],
   };
 }

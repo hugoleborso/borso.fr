@@ -17,6 +17,7 @@ const DEFAULT_SONG_EDIT_SECTION: SongEditSection = 'identity';
 export type SongLineupDraft = Readonly<Record<string, readonly string[]>>;
 
 const SECTIONS_FILLING_THE_SCREEN: ReadonlySet<SongEditSection> = new Set([
+  'identity',
   'chords',
   'links',
   'notes',

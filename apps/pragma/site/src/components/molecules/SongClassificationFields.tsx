@@ -12,16 +12,14 @@ export interface SongClassificationFieldsProps {
   readonly status: SongStatus;
   readonly origin: SongOrigin;
   readonly onStatusChange: (status: SongStatus) => void;
-  readonly onStatusBlur: () => void;
   readonly onOriginChange: (origin: SongOrigin) => void;
-  readonly onOriginBlur: () => void;
 }
 
 // @FollowsBlueprint molecule-presentational
 export function SongClassificationFields(props: SongClassificationFieldsProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid shrink-0 grid-cols-2 gap-3">
       <div className="flex min-w-0 flex-col gap-1.5">
         <EnumSelectField
           id="song-status"
@@ -31,7 +29,6 @@ export function SongClassificationFields(props: SongClassificationFieldsProps): 
           options={SONG_STATUSES}
           labelOf={(status) => t(SONG_STATUS_LABEL_KEY[status])}
           onChange={props.onStatusChange}
-          onBlur={props.onStatusBlur}
         />
       </div>
       <div className="flex min-w-0 flex-col gap-1.5">
@@ -43,7 +40,6 @@ export function SongClassificationFields(props: SongClassificationFieldsProps): 
           options={SONG_ORIGINS}
           labelOf={(origin) => t(SONG_ORIGIN_LABEL_KEY[origin])}
           onChange={props.onOriginChange}
-          onBlur={props.onOriginBlur}
         />
       </div>
     </div>

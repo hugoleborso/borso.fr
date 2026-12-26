@@ -209,7 +209,12 @@
     "songNotFound": "Ce morceau est introuvable.",
     "songTitle": "Titre",
     "sourceTracks": {
-      "title": "Sons d'origine"
+      "title": "Sons d'origine",
+      "added": "Ajouté",
+      "dragHandle": "Déplacer {{title}}",
+      "estimatedDuration": "Durée estimée",
+      "remove": "Retirer {{title}}",
+      "search": "Ajouter un son d'origine"
     },
     "status": "Statut",
     "statusConcertReady": "Prêt scène",

@@ -4,28 +4,19 @@ import { useForm } from '@tanstack/react-form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { composeClassName } from '../atoms/class-name.utils';
-import { SongSearch } from './SongSearch';
 import { deriveTonality } from '@domain/tonality.core';
 import { convertChordsAboveLyrics } from '../../routes/catalog/chords-above-lyrics.core';
 import { SongChartFields, type SongChartCardsUpdate } from './SongChartFields';
-import { SongDeleteAction } from './SongDeleteAction';
 import { SongExternalLinks } from './SongExternalLinks';
-import { SongClassificationFields } from '../molecules/SongClassificationFields';
+import { SongIdentityFields } from './SongIdentityFields';
 import { SongLinkAdder } from '../molecules/SongLinkAdder';
 import { SongExternalMetadataPanel } from '../molecules/SongExternalMetadataPanel';
 import { SongNotesFields } from '../molecules/SongNotesFields';
 import type { LineupEditorMember } from '../molecules/lineup-editor.core';
 import type { LineupMemberRowInstrument } from '../molecules/LineupMemberRow';
-import { FIELD_LABEL_CLASS } from '../atoms/LabelledField';
 import { SongKeyEnergyFields } from '../molecules/SongKeyEnergyFields';
-import { SongNameFields } from '../molecules/SongNameFields';
 import { SongLineupFields } from '../molecules/SongLineupFields';
-import {
-  applyExternalIdentityToDraft,
-  applyExternalPickToDraft,
-  detectProvider,
-  type SongDraftState,
-} from '../../routes/catalog/song-draft.core';
+import { detectProvider, type SongDraftState } from '../../routes/catalog/song-draft.core';
 import { withChartCardChanged } from '../../routes/catalog/song-chart-cards.core';
 import {
   isSectionFillingScreen,
@@ -52,6 +43,7 @@ interface SongEditFormProps {
 
 const SONG_EDIT_FORM_ID = 'song-edit-form';
 const FILLING_CLASS = 'min-h-0 flex-1';
+const IDENTITY_SECTION_CLASS = 'max-sm:pb-0 max-sm:short-screen:pt-0';
 
 // @FollowsBlueprint route-form
 export function SongEditForm({
@@ -107,52 +99,32 @@ export function SongEditForm({
     form.setFieldValue('links', kept);
   };
 
+  const writeIdentity = (next: SongDraftState): void => {
+    form.setFieldValue('title', next.title);
+    form.setFieldValue('artist', next.artist);
+    form.setFieldValue('status', next.status);
+    form.setFieldValue('origin', next.origin);
+    form.setFieldValue('deezerTrackId', next.deezerTrackId);
+    form.setFieldValue('deezerAlbumId', next.deezerAlbumId);
+    form.setFieldValue('spotifyTrackId', next.spotifyTrackId);
+    form.setFieldValue('album', next.album);
+    form.setFieldValue('isrcs', next.isrcs);
+    form.setFieldValue('sourceTracks', next.sourceTracks);
+    form.setFieldValue('durationSeconds', next.durationSeconds);
+    form.setFieldValue('isDurationTyped', next.isDurationTyped);
+  };
+
   const identityPanel = (
-    <>
-      <SongSearch
-        onPick={(hit) => {
-          form.reset(
-            isNew
-              ? applyExternalPickToDraft(form.state.values, hit)
-              : applyExternalIdentityToDraft(form.state.values, hit),
-          );
-        }}
-      />
-      <form.Field name="title">
-        {(titleField) => (
-          <form.Field name="artist">
-            {(artistField) => (
-              <SongNameFields
-                title={titleField.state.value}
-                artist={artistField.state.value}
-                onTitleChange={titleField.handleChange}
-                onTitleBlur={titleField.handleBlur}
-                onArtistChange={artistField.handleChange}
-                onArtistBlur={artistField.handleBlur}
-              />
-            )}
-          </form.Field>
-        )}
-      </form.Field>
-      <form.Field name="status">
-        {(statusField) => (
-          <form.Field name="origin">
-            {(originField) => (
-              <SongClassificationFields
-                labelClassName={FIELD_LABEL_CLASS}
-                status={statusField.state.value}
-                origin={originField.state.value}
-                onStatusChange={statusField.handleChange}
-                onStatusBlur={statusField.handleBlur}
-                onOriginChange={originField.handleChange}
-                onOriginBlur={originField.handleBlur}
-              />
-            )}
-          </form.Field>
-        )}
-      </form.Field>
-      {isExistingSong ? <SongDeleteAction onDelete={onDelete} /> : null}
-    </>
+    <form.Subscribe selector={(state) => state.values}>
+      {(draft) => (
+        <SongIdentityFields
+          draft={draft}
+          isNew={isNew}
+          onChange={writeIdentity}
+          onDelete={isExistingSong ? onDelete : null}
+        />
+      )}
+    </form.Subscribe>
   );
 
   const linksPanel = (
@@ -166,7 +138,7 @@ export function SongEditForm({
         selector={(state) =>
           [
             state.values.album,
-            state.values.durationSeconds,
+            state.values.sourceTracks.length > 0 ? null : state.values.durationSeconds,
             state.values.deezerTrackId,
             state.values.tags,
             state.values.isrcs,
@@ -271,6 +243,7 @@ export function SongEditForm({
       className={composeClassName(
         'flex max-w-3xl flex-col px-4 py-2 sm:px-9 sm:py-7',
         isFillingScreen ? FILLING_CLASS : null,
+        section === 'identity' ? IDENTITY_SECTION_CLASS : null,
       )}
     >
       <form.Subscribe
@@ -304,7 +277,7 @@ export function SongEditForm({
           void form.handleSubmit();
         }}
         className={composeClassName(
-          'flex flex-col gap-2 sm:gap-3 sm:pt-4',
+          'flex flex-col gap-2 max-sm:short-screen:gap-1 sm:gap-3 sm:pt-4',
           isFillingScreen ? FILLING_CLASS : null,
         )}
       >

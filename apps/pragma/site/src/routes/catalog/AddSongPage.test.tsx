@@ -71,16 +71,16 @@ describe('the Add a song page', () => {
     expect(document.querySelector('dialog')).toBeNull();
   });
 
-  it('lists the music service results right under the title, before the artist', async () => {
+  it('lists the music service results right under the title and the artist, before the status', async () => {
     renderPage();
     const serviceTrackRow = await screen.findByRole('button', { name: /Get Lucky/ });
-    const artist = screen.getByLabelText('Artist');
+    const status = screen.getByRole('group', { name: 'Status' });
     const title = screen.getByLabelText('Title');
     expect(
       title.compareDocumentPosition(serviceTrackRow) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
     expect(
-      serviceTrackRow.compareDocumentPosition(artist) & Node.DOCUMENT_POSITION_FOLLOWING,
+      serviceTrackRow.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 
@@ -109,6 +109,38 @@ describe('the Add a song page', () => {
         status: 'idea',
         deezerAlbumId: '6575789',
       });
+    });
+  });
+
+  it('creates a mashup from the tracks picked, with no Deezer track of its own', async () => {
+    renderPage();
+    fireEvent.click(await screen.findByRole('button', { name: /Get Lucky/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'get luck' } });
+    fireEvent.click(await screen.findByRole('button', { name: /Get Lucky/ }, { timeout: 4_000 }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('heading', { name: 'On Deezer' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Add a song' }));
+
+    expect(await screen.findByText('Song page')).toBeTruthy();
+    const creation = stub?.calls.find((request) => request.method === 'POST');
+    const saved: unknown = await creation?.clone().json();
+    expect(saved).toEqual({
+      id: expect.any(String),
+      title: 'Get Lucky',
+      artist: 'Daft Punk',
+      status: 'idea',
+      durationSeconds: 369,
+      sourceTracks: [
+        {
+          deezerTrackId: '67238735',
+          deezerAlbumId: '6575789',
+          title: 'Get Lucky',
+          artist: 'Daft Punk',
+          durationSeconds: 369,
+          isrcs: ['USQX91300108'],
+        },
+      ],
     });
   });
 

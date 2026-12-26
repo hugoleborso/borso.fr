@@ -12,9 +12,10 @@ import { useCreateSong, useSongSearch } from '../../lib/queries/songs.queries';
 import {
   type AddSongDraft,
   applyPickedTrack,
+  applySourceTracks,
   buildNewSongPayload,
   canAddSong,
-  shouldSearchMusicServiceFor,
+  shouldSearchOwnTrackFor,
   startAddSongDraft,
 } from '../../routes/catalog/add-song.core';
 import { SONG_STATUS_LABEL_KEY } from '../../routes/catalog/song-draft.core';
@@ -22,10 +23,13 @@ import { AlbumCover } from '../atoms/AlbumCover';
 import { BottomActions } from '../atoms/BottomActions';
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
+import { composeClassName } from '../atoms/class-name.utils';
 import { Input } from '../atoms/Input';
+import { FIELD_LABEL_CLASS, LabelledField } from '../atoms/LabelledField';
 import { DeezerTrackTakenNotice } from '../molecules/DeezerTrackTakenNotice';
 import { SongActionRow } from '../molecules/PickableSongRow';
 import { SONG_STATUSES } from '@domain/song-status.core';
+import { SongSourceTracksField } from './SongSourceTracksField';
 import { useNewRecordId } from '../molecules/new-record-id.hook';
 
 export interface AddSongFormProps {
@@ -33,7 +37,6 @@ export interface AddSongFormProps {
 }
 
 const SEARCH_DEBOUNCE_MS = 400;
-const LABEL_CLASS = 'text-label font-medium tracking-wider text-ink-soft uppercase';
 
 // @FollowsBlueprint organism-query-owning
 export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
@@ -48,7 +51,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
     () => debounce((title: string) => setSearchedTitle(title), SEARCH_DEBOUNCE_MS),
     [],
   );
-  const isSearching = shouldSearchMusicServiceFor(searchedTitle, draft.pickedTrack);
+  const isSearching = shouldSearchOwnTrackFor(searchedTitle, draft);
   const search = useSongSearch(isSearching ? searchedTitle : '');
   const hits = isSearching ? search.data?.hits : [];
 
@@ -70,29 +73,44 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <label className={LABEL_CLASS} htmlFor="add-song-title">
-        {t('catalog.songTitle')}
-      </label>
-      <div className="flex items-center gap-3">
-        {draft.pickedTrack === null ? null : (
-          <AlbumCover title={draft.title} deezerAlbumId={draft.pickedTrack.deezerAlbumId} />
-        )}
-        <Input
-          ref={focusFieldAboveKeyboard}
-          id="add-song-title"
-          type="text"
-          enterKeyHint="search"
-          className="scroll-mt-12"
-          value={draft.title}
-          maxLength={SONG_TEXT_FIELD_MAX_LENGTH}
-          onChange={(event) => changeTitle(event.target.value)}
-        />
+    <div className="flex min-h-0 flex-1 flex-col gap-3 max-sm:short-screen:gap-2">
+      <div className="grid shrink-0 grid-cols-2 gap-3">
+        <LabelledField id="add-song-title" label={t('catalog.songTitle')}>
+          <div className="flex items-center gap-2">
+            {draft.pickedTrack === null ? null : (
+              <AlbumCover title={draft.title} deezerAlbumId={draft.pickedTrack.deezerAlbumId} />
+            )}
+            <Input
+              ref={focusFieldAboveKeyboard}
+              id="add-song-title"
+              type="text"
+              enterKeyHint="search"
+              className="scroll-mt-12"
+              value={draft.title}
+              maxLength={SONG_TEXT_FIELD_MAX_LENGTH}
+              onChange={(event) => changeTitle(event.target.value)}
+            />
+          </div>
+        </LabelledField>
+        <LabelledField id="add-song-artist" label={t('catalog.artist')}>
+          <Input
+            id="add-song-artist"
+            type="text"
+            value={draft.artist}
+            maxLength={SONG_TEXT_FIELD_MAX_LENGTH}
+            onChange={(event) => setDraft({ ...draft, artist: event.target.value })}
+          />
+        </LabelledField>
       </div>
       {hits === undefined || hits.length === 0 ? null : (
-        <section className="flex flex-col gap-1">
-          <h2 className={LABEL_CLASS}>{t('setlist.addSongsFromService')}</h2>
-          <ul className="m-0 flex list-none flex-col p-0">
+        <section className="flex min-h-19 flex-col gap-1">
+          <h2 className={composeClassName('m-0 shrink-0', FIELD_LABEL_CLASS)}>
+            {t('setlist.addSongsFromService')}
+          </h2>
+          <ul
+            // eslint-disable-next-line borso/no-vertical-scroll-container -- the tracks of the music service, the one list of a page that does not scroll
+            className="m-0 min-h-0 list-none overflow-y-auto p-0"
+          >
             {hits.map((hit) => (
               <li key={hit.deezerTrackId}>
                 <SongActionRow
@@ -107,28 +125,26 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
           </ul>
         </section>
       )}
-      <label className={LABEL_CLASS} htmlFor="add-song-artist">
-        {t('catalog.artist')}
-      </label>
-      <Input
-        id="add-song-artist"
-        type="text"
-        value={draft.artist}
-        maxLength={SONG_TEXT_FIELD_MAX_LENGTH}
-        onChange={(event) => setDraft({ ...draft, artist: event.target.value })}
-      />
-      <span className={LABEL_CLASS}>{t('catalog.status')}</span>
-      <div role="group" aria-label={t('catalog.status')} className="flex flex-wrap gap-2">
-        {SONG_STATUSES.map((status) => (
-          <Chip
-            key={status}
-            pressed={draft.status === status}
-            onPress={() => setDraft({ ...draft, status })}
-          >
-            {t(SONG_STATUS_LABEL_KEY[status])}
-          </Chip>
-        ))}
+      <div className="flex shrink-0 flex-col gap-1.5">
+        <span className={composeClassName(FIELD_LABEL_CLASS, 'max-sm:short-screen:sr-only')}>
+          {t('catalog.status')}
+        </span>
+        <div role="group" aria-label={t('catalog.status')} className="flex flex-wrap gap-2">
+          {SONG_STATUSES.map((status) => (
+            <Chip
+              key={status}
+              pressed={draft.status === status}
+              onPress={() => setDraft({ ...draft, status })}
+            >
+              {t(SONG_STATUS_LABEL_KEY[status])}
+            </Chip>
+          ))}
+        </div>
       </div>
+      <SongSourceTracksField
+        value={draft}
+        onChange={(next) => setDraft(applySourceTracks(draft, next))}
+      />
       {takenTrack === null ? null : <DeezerTrackTakenNotice takenTrack={takenTrack} />}
       <BottomActions>
         <Button

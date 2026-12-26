@@ -209,7 +209,12 @@
     "songNotFound": "This song cannot be found.",
     "songTitle": "Title",
     "sourceTracks": {
-      "title": "Source tracks"
+      "title": "Source tracks",
+      "added": "Added",
+      "dragHandle": "Move {{title}}",
+      "estimatedDuration": "Estimated duration",
+      "remove": "Remove {{title}}",
+      "search": "Add a source track"
     },
     "status": "Status",
     "statusConcertReady": "Concert ready",

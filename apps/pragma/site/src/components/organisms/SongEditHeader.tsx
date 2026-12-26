@@ -46,7 +46,7 @@ export function SongEditHeader(props: SongEditHeaderProps): JSX.Element {
       back={props.back}
       crumb={props.crumb}
       title={props.title}
-      className="mb-0 sm:mb-0 lg:mb-0"
+      className="mb-0 sm:mb-0 lg:mb-0 max-sm:short-screen:[&_h1]:text-title max-sm:short-screen:[&_h1]:leading-tight"
       actions={
         <Button
           icon="check"
