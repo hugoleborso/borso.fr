@@ -29,7 +29,7 @@ Heights are the page's own, in pixels, in Chromium at 375 wide. A page over 540 
 | borso-fr | the year of the 12 travaux 594, Mondrian 660, the page for the girls 592 | Spacing and the painting's size |
 | Last Loop Lépin | the keypad, sign-up and organiser forms | Gaps that shrink only when the column is full, a tighter header and ticker |
 | Mois des darons | the countdown 791 with eight members | The goals scroll alone, the poster gives up to 23 px |
-| Pragma | 586 to 595 with the install banner or the listening strip | Spacing and the size of titles |
+| Pragma | the member home 541 to 579, other pages 586 to 595 with the install banner or the listening strip | Spacing and the size of titles. The one list of the home, the line-up, the order, the setlist tab and the gear screens scrolls alone |
 | Talos | the offline settings, and one whole row in the lists of the day | Spacing, and a map that draws fewer neighbours |
 
 Changes a reader sees at 375 by 667 or 1280 by 720:
@@ -38,7 +38,7 @@ Changes a reader sees at 375 by 667 or 1280 by 720:
 - Mois des darons: the goals scroll in their own list before January, and at 1280 by 720 the poster is about 328 px high in place of 432.
 - Skull King and Banana Rush: whole rows at the bottom of a list, and no text under 11 px.
 - Talos: labels of the tabs and of the map at 11 px. A long offline settings page fits.
-- Pragma: a name past 48 characters is cut in a list and keeps its full text as a title. The quick sign-in button of the login page says "Connexion rapide", because its longer label left the button at 375.
+- Pragma: a name past 48 characters is cut in a list and keeps its full text as a title. The quick sign-in button of the login page says "Connexion rapide", because its longer label left the button at 375. On the home, the line-up, the order, the setlist tab of a session, and on a phone the gear and channel lists, the header stays and the list alone scrolls.
 - borso-fr: the closed settings of Mondrian no longer take the keyboard focus.
 
 ## Out of scope
