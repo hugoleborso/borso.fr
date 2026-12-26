@@ -153,9 +153,7 @@ it('asks for the analysis of the game, shows it running, stops it and retries it
   act(() => {
     replaceAnalysisProgress({ ...progress, status: 'failed' });
   });
-  expect(
-    readRowOfButton('Try the analysis again').queryByText(/^The analysis could not finish/),
-  ).not.toBeNull();
+  expect(readRowOfButton('Try again').queryByText(/^The analysis failed/)).not.toBeNull();
 });
 
 it('walks through the moves, jumps to a blunder and opens its replay', async () => {

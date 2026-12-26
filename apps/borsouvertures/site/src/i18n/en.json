@@ -654,7 +654,7 @@
         "third": "Learn what slows you: $t(coach.skill.{{skill}})."
       },
       "welcome": {
-        "first": "Hello, I am your coach. Shall we do three missions?",
+        "first": "Hi, I am your coach. Ready for three missions?",
         "second": "Welcome. Ten minutes a day, no speeches."
       },
       "comeback": {
@@ -821,7 +821,7 @@
       "import-label": "Progress of the import",
       "stop": "Stop",
       "stopped": "Analysis stopped. The games already analysed are kept.",
-      "failed": "The analysis could not finish. Check your connection, then try again."
+      "failed": "The analysis failed. Check your connection."
     },
     "time-class": {
       "all": "All time controls ({{count, number}})",
@@ -868,7 +868,7 @@
       "start": "Starting position",
       "position": "{{position}}/{{total}}",
       "analyse": "Analyse this game",
-      "retry": "Try the analysis again",
+      "retry": "Try again",
       "replay": "Replay my moves",
       "grade-moves": "Grade the moves",
       "grade-count": "{{grade}}: {{count}}",
@@ -877,7 +877,7 @@
         "not-analysed": "I have not graded the moves of this game yet.",
         "next-in-line": "This game comes right after the current one.",
         "running": "Grading the moves...",
-        "failed": "The analysis could not finish. Check your connection, then try again.",
+        "failed": "The analysis failed. Check your connection.",
         "nothing-to-replay": "Nothing to replay in this game."
       },
       "previous-blunder": "Previous blunder or miss",

@@ -821,7 +821,7 @@
       "import-label": "Avancement de l'import",
       "stop": "Arrêter",
       "stopped": "Analyse arrêtée. Les parties déjà analysées sont gardées.",
-      "failed": "L'analyse n'a pas pu aller au bout. Vérifie ta connexion, puis réessaie."
+      "failed": "L'analyse a échoué. Vérifie ta connexion."
     },
     "time-class": {
       "all": "Toutes les cadences ({{count, number}})",
@@ -877,7 +877,7 @@
         "not-analysed": "Je n'ai pas encore noté les coups de cette partie.",
         "next-in-line": "Cette partie passe juste après celle en cours.",
         "running": "Je note les coups...",
-        "failed": "L'analyse n'a pas pu aller au bout. Vérifie ta connexion, puis réessaie.",
+        "failed": "L'analyse a échoué. Vérifie ta connexion.",
         "nothing-to-replay": "Rien à rejouer dans cette partie."
       },
       "previous-blunder": "Gaffe ou occasion manquée précédente",

@@ -15,7 +15,7 @@ interface TrainingGoalReachedProps {
 }
 
 const COACH_ROOM_CLASS =
-  'flex flex-col items-center justify-end w-full min-h-0 basis-72 [container-type:size] ' +
+  'flex flex-col items-center justify-end w-full min-h-0 basis-84 [container-type:size] ' +
   'sideways:self-stretch sideways:shrink-0 sideways:basis-54';
 
 const NUMBER_CLASS =
@@ -48,7 +48,7 @@ export function TrainingGoalReached({
       </div>
       <div className="relative flex flex-1 flex-col items-center justify-center min-h-0 px-4 pb-5 pt-[env(safe-area-inset-top)] sideways:flex-row sideways:gap-8 text-center">
         <div className={COACH_ROOM_CLASS}>
-          <div className="w-[min(13.5rem,75cqh)] origin-bottom animate-goal-coach">
+          <div className="w-[min(13.5rem,64cqh)] origin-bottom animate-goal-coach">
             <div className="origin-bottom animate-goal-coach-idle">{coach}</div>
           </div>
         </div>
