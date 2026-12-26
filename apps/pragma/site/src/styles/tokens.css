@@ -57,6 +57,12 @@
   }
 }
 
+@custom-variant upright-phone {
+  @media (width < 40rem) and (orientation: portrait) {
+    @slot;
+  }
+}
+
 @custom-variant low-phone {
   @media (width < 40rem) and (height < 38rem) {
     @slot;

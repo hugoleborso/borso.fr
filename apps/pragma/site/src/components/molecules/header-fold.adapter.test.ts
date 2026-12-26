@@ -61,11 +61,9 @@ describe('the scroll of a list under its header', () => {
     leave?.();
   });
 
-  it('ignores another scroller, a page with no header, and a header that leaves with the page', () => {
+  it('ignores another scroller and a page with no header', () => {
     const other = openPage(HEADER_WITH_TABS);
     scroll(find('p'));
-    find('header').style.position = 'absolute';
-    scroll(find('ol'));
     other.leave?.();
     const headless = openPage('');
     scroll(find('ol'));
@@ -73,6 +71,14 @@ describe('the scroll of a list under its header', () => {
     window.dispatchEvent(new Event('scroll'));
     expect(other.onScroll).not.toHaveBeenCalled();
     expect(headless.onScroll).not.toHaveBeenCalled();
+  });
+
+  it('reads a list at its top under a header that leaves with the page', () => {
+    const { onScroll, leave } = openPage(HEADER_WITH_TABS);
+    find('header').style.position = 'absolute';
+    scroll(document.documentElement, document);
+    expect(onScroll.mock.calls[0]?.[0]).toMatchObject({ scrolledPx: 0, scrollRoomPx: 600 });
+    leave?.();
   });
 
   it('follows nothing once the page is gone', () => {

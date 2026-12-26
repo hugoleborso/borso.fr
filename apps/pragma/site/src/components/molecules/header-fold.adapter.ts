@@ -40,7 +40,8 @@ export function followListUnderHeader(
       const header = page.querySelector(HEADER);
       if (scroller === null || header === null) return;
       const isLeavingWithThePage = getComputedStyle(header).position === 'absolute';
-      if (!isLeavingWithThePage) onScroll(readScroll(scroller, header));
+      const reading = readScroll(scroller, header);
+      onScroll(isLeavingWithThePage ? { ...reading, scrolledPx: 0 } : reading);
     };
     document.addEventListener('scroll', readAnyScroll, true);
     return () => document.removeEventListener('scroll', readAnyScroll, true);

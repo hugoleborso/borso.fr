@@ -37,7 +37,7 @@ const SUBTITLE_LINE_CLASS = 'low-phone-with-strip:order-1 low-phone-with-strip:b
 const BACK_LINE_CLASS_BY_FOLD = {
   open: 'low-phone-with-strip:self-baseline low-phone-with-strip:min-w-0 low-phone-with-strip:max-w-max low-phone-with-strip:flex-[999_1_10rem]',
   folded:
-    'max-sm:whitespace-nowrap low-phone-with-strip:-ml-1 low-phone-with-strip:min-w-0 low-phone-with-strip:flex-[0_0_0rem]',
+    'upright-phone:whitespace-nowrap low-phone-with-strip:-ml-1 low-phone-with-strip:min-w-0 low-phone-with-strip:flex-[0_0_0rem]',
 } as const;
 const TIGHT_WITH_STRIP_CLASS = 'low-phone-with-strip:pt-(--top-inset) low-phone-with-strip:pb-1';
 
@@ -70,7 +70,7 @@ export function PageHeader({
         isTightOnLowPhone && 'low-phone:pt-(--top-inset) low-phone:pb-1',
         TIGHT_WITH_STRIP_CLASS,
         isOnBackLine && ONE_LINE_CLASS.header,
-        isOnBackLine && foldState === 'folded' && 'max-sm:items-center!',
+        isOnBackLine && foldState === 'folded' && 'upright-phone:items-center!',
         className,
       )}
     >
@@ -92,7 +92,7 @@ export function PageHeader({
           isOnBackLine && ONE_LINE_CLASS.group,
           back !== undefined && !isOnBackLine && 'low-phone-with-strip:-mt-2',
           glideClass,
-          isFoldedOnPhone === true && 'max-sm:mt-0! max-sm:items-center',
+          isFoldedOnPhone === true && 'upright-phone:mt-0! upright-phone:items-center',
         )}
       >
         <div
@@ -116,7 +116,7 @@ export function PageHeader({
                 'sm:mb-1',
                 isOnBackLine && ONE_LINE_CLASS.title,
                 isTitleOnOneLine && 'low-phone-with-strip:line-clamp-1',
-                isFoldedOnPhone === true && 'max-sm:line-clamp-1! max-sm:mb-0',
+                isFoldedOnPhone === true && 'upright-phone:line-clamp-1! upright-phone:mb-0',
               )}
               isSmallerOnLowPhone={isTightOnLowPhone}
             />
@@ -161,7 +161,7 @@ export function PageHeader({
           className={composeClassName(
             'mt-2 sm:mt-3',
             glideClass,
-            isFoldedOnPhone === true && 'max-sm:mt-0!',
+            isFoldedOnPhone === true && 'upright-phone:mt-0!',
             isTightOnLowPhone && 'low-phone:mt-1',
             'low-phone-with-strip:mt-0',
             isOnBackLine && 'low-phone-with-strip:order-2 low-phone-with-strip:basis-full',
