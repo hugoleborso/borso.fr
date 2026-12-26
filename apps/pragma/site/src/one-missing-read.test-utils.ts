@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import appSource from './App.tsx?raw';
 import { EMPTY_BAND_ANSWERS } from './lib/band/fake-band-server.test-utils';
 
@@ -19,9 +20,9 @@ const DRUMS = idOf(2, 2);
 const NAIMA = idOf(3, 1);
 const DREAMS = idOf(3, 2);
 const SO_WHAT = idOf(3, 3);
-const CONCERT = idOf(4, 1);
+export const CONCERT = idOf(4, 1);
 const PRACTICE = idOf(4, 2);
-const CONCERT_SETLIST = idOf(5, 1);
+export const CONCERT_SETLIST = idOf(5, 1);
 const PRACTICE_SETLIST = idOf(5, 2);
 const COMPOSITION = idOf(6);
 const INSPIRATION = idOf(7);
@@ -432,8 +433,10 @@ function listExamples(param: string): readonly string[] {
   return examples;
 }
 
-export function listAddresses(): readonly string[] {
-  const paths = [...appSource.matchAll(/<Route\s[^>]*?path="([^"]+)"/g)].map(([, path]) =>
+const SIGNED_IN_ROUTES = appSource.slice(appSource.indexOf('<RequireSession />'));
+
+export function listAddresses(routes: string = appSource): readonly string[] {
+  const paths = [...routes.matchAll(/<Route\s[^>]*?path="([^"]+)"/g)].map(([, path]) =>
     String(path),
   );
   return paths.flatMap((path) => {
@@ -443,6 +446,59 @@ export function listAddresses(): readonly string[] {
   });
 }
 
+export function listSignedInAddresses(): readonly string[] {
+  return listAddresses(SIGNED_IN_ROUTES);
+}
+
 export function readBody(path: string): object | undefined {
   return BODY_BY_PATH[path] ?? EMPTY_BAND_ANSWERS[path];
+}
+
+class SilentObserver {
+  observe(): void {
+    return undefined;
+  }
+  unobserve(): void {
+    return undefined;
+  }
+  disconnect(): void {
+    return undefined;
+  }
+}
+
+// @FollowsBlueprint test-jsdom-gap-stub
+export function stubBrowserMissingFromJsdom(): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  vi.stubGlobal('IntersectionObserver', SilentObserver);
+  vi.stubGlobal('ResizeObserver', SilentObserver);
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+    configurable: true,
+    value: function showModal(this: HTMLDialogElement): void {
+      this.setAttribute('open', '');
+    },
+  });
+}
+
+export function listShownTexts(): readonly string[] {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
+  const shown: string[] = [];
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    if (!(node instanceof Element) || node instanceof HTMLOptionElement) continue;
+    if (node instanceof HTMLSelectElement) {
+      const chosen = node.selectedOptions[0]?.textContent ?? '';
+      if (chosen !== '') shown.push(`${node.ariaLabel ?? node.id}: ${chosen}`);
+      continue;
+    }
+    const ownText = [...node.childNodes]
+      .filter((child) => child.nodeType === Node.TEXT_NODE)
+      .map((child) => child.textContent)
+      .join('');
+    shown.push(ownText.trim(), node.getAttribute('aria-label')?.trim() ?? '');
+  }
+  return shown.filter((text) => text.length > 0);
 }

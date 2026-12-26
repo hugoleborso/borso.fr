@@ -15,6 +15,7 @@ const TASK_DEFAULTS = { status: 'todo', notes: '', dueDate: null };
 interface ServerTask {
   readonly id: string;
   readonly title: string;
+  readonly notes?: string;
 }
 
 const SONG_ID = '0b6f1f5e-3c56-4b8e-9d63-0f5b4b1f2a10';
@@ -38,6 +39,7 @@ function createServer() {
     refusedTitle: '',
     otherLists: new Map<string, object>(),
     stuckTitle: '',
+    brokenTitle: '',
     handle: async (request: Request): Promise<Response> => {
       if (!server.isReachable) throw new TypeError('Failed to fetch');
       const { pathname } = new URL(request.url);
@@ -55,10 +57,11 @@ function createServer() {
       }
       const { title } = readTask(body);
       if (title === server.refusedTitle) return Response.json({ error: 'taken' }, { status: 409 });
+      if (title === server.brokenTitle) return Response.json({ error: 'broken' }, { status: 500 });
       if (title === server.stuckTitle) throw new TypeError('Failed to fetch');
       if (!answers.has(key)) {
         const id = pathname.split('/')[3] ?? readTask(body).id;
-        const task = { ...tasks.get(id), ...readTask(body), id };
+        const task: ServerTask = { ...tasks.get(id), ...Object(body), id };
         if (request.method === 'DELETE') tasks.delete(id);
         else tasks.set(id, task);
         answers.set(key, { task });
@@ -87,7 +90,7 @@ async function openApp(database: FakeRecordDatabase, server: ReturnType<typeof c
   const { BandProvider } = await import('./band/band-provider.test-utils');
   const { EMPTY_BAND_ANSWERS } = await import('./band/fake-band-server.test-utils');
   const { bandListKey } = await import('./band/band-lists.core');
-  const { readBand, onStorageFailure } = await import('./band/band.setup');
+  const { readBand, onStorageFailure, sendBandRefusalAgain } = await import('./band/band.setup');
   const { rememberSessionMarker } = await import('./session-marker.adapter');
   rememberSessionMarker();
   for (const [path, body] of Object.entries(EMPTY_BAND_ANSWERS)) server.otherLists.set(path, body);
@@ -112,6 +115,7 @@ async function openApp(database: FakeRecordDatabase, server: ReturnType<typeof c
     queryClient,
     wrapper,
     onStorageFailure,
+    sendAgain: sendBandRefusalAgain,
     tasksKey: bandListKey('tasks'),
     refusals: () => readBand().refusals.listOf(MEMBER_ID),
     screen: () => {
@@ -289,6 +293,30 @@ describe('a change made on the tasks screen', () => {
     act(() => app.screen().update.mutate({ id: 'task-1', title: 'Refused' }));
     await settle();
     expect(app.titles()).toEqual(['Old title']);
+  });
+
+  it('is set aside after eight answers of 500, lets a later change of its row leave, and puts its value back when sent again', async () => {
+    const app = await openApp(database, server);
+    server.brokenTitle = 'Broken';
+    act(() => {
+      app.screen().update.mutate({ id: 'task-1', title: 'Broken' });
+      app.screen().update.mutate({ id: 'task-1', notes: 'Later' });
+    });
+    await settle(110_000);
+    expect(server.tasks.get('task-1')).toEqual(FIRST_TASK);
+    await settle(40_000);
+    expect(server.received).toHaveLength(9);
+    expect(server.tasks.get('task-1')).toEqual({ ...FIRST_TASK, notes: 'Later' });
+    expect(app.titles()).toEqual(['Old title']);
+    const [setAside] = app.refusals();
+    expect(setAside).toMatchObject({ status: 500 });
+
+    server.brokenTitle = '';
+    app.sendAgain(setAside?.key ?? '');
+    await settle(10_000);
+    expect(server.tasks.get('task-1')).toEqual({ id: 'task-1', title: 'Broken', notes: 'Later' });
+    expect(app.titles()).toEqual(['Broken']);
+    expect(app.refusals()).toEqual([]);
   });
 
   it('leaves nothing of the band in memory when the session ends while it waits', async () => {

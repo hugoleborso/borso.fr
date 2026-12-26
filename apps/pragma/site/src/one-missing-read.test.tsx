@@ -16,7 +16,13 @@ import { BandProvider } from './lib/band/band-provider.test-utils';
 import { whenBandStarted } from './lib/band/band-start.test-utils';
 import { bandListKey } from './lib/band/band-lists.core';
 import { isShownOnScreen } from './lib/failure-notice.core';
-import { ADA, listAddresses, readBody } from './one-missing-read.test-utils';
+import {
+  ADA,
+  listAddresses,
+  listShownTexts,
+  readBody,
+  stubBrowserMissingFromJsdom,
+} from './one-missing-read.test-utils';
 
 const FIRST_VIEW = 'the page as it opens';
 const SETTLE_TURNS = 60;
@@ -60,55 +66,6 @@ type ShownTexts = readonly string[];
 type ShownByView = ReadonlyMap<string, ShownTexts>;
 
 const ADDRESSES = listAddresses();
-
-class SilentObserver {
-  observe(): void {
-    return undefined;
-  }
-  unobserve(): void {
-    return undefined;
-  }
-  disconnect(): void {
-    return undefined;
-  }
-}
-
-// @FollowsBlueprint test-jsdom-gap-stub
-function stubBrowserMissingFromJsdom(): void {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: false,
-    media: query,
-    addEventListener: () => undefined,
-    removeEventListener: () => undefined,
-  }));
-  vi.stubGlobal('IntersectionObserver', SilentObserver);
-  vi.stubGlobal('ResizeObserver', SilentObserver);
-  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-    configurable: true,
-    value: function showModal(this: HTMLDialogElement): void {
-      this.setAttribute('open', '');
-    },
-  });
-}
-
-function listShownTexts(): readonly string[] {
-  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
-  const shown: string[] = [];
-  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
-    if (!(node instanceof Element) || node instanceof HTMLOptionElement) continue;
-    if (node instanceof HTMLSelectElement) {
-      const chosen = node.selectedOptions[0]?.textContent ?? '';
-      if (chosen !== '') shown.push(`${node.ariaLabel ?? node.id}: ${chosen}`);
-      continue;
-    }
-    const ownText = [...node.childNodes]
-      .filter((child) => child.nodeType === Node.TEXT_NODE)
-      .map((child) => child.textContent)
-      .join('');
-    shown.push(ownText.trim(), node.getAttribute('aria-label')?.trim() ?? '');
-  }
-  return shown.filter((text) => text.length > 0);
-}
 
 function listStatements(shown: ShownTexts): readonly string[] {
   return shown.flatMap((text) => text.split(/\s·\s/));
