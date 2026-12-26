@@ -686,23 +686,15 @@
       "level": "Niveau"
     },
     "openings": {
-      "training": "En entraînement",
-      "games": "En partie",
       "recent": "20 dernières parties",
-      "edge-caption": "En partie : écart avec ton classement.",
       "answers_one": "{{count}} réponse",
       "answers_other": "{{count}} réponses",
       "no-answer": "pas encore de réponse",
       "games-count_one": "{{count}} partie",
       "games-count_other": "{{count}} parties",
-      "no-game": "pas encore de partie",
-      "too-few": "il faut 5 parties",
-      "scale": {
-        "rapid": "{{rating}} à l'échelle rapide",
-        "blitz": "{{rating}} à l'échelle blitz",
-        "bullet": "{{rating}} à l'échelle bullet",
-        "daily": "{{rating}} à l'échelle par correspondance"
-      },
+      "no-game": "Pas encore de partie.",
+      "win-percent": "{{percent}} % de victoires",
+      "results": "Gagnées : {{wins}}, nulles : {{draws}}, perdues : {{losses}}",
       "cadence": {
         "label": "Cadence",
         "all": "Toutes les cadences",
@@ -716,7 +708,7 @@
       "other": "Autres ouvertures",
       "show-all": "Voir les {{count}}",
       "empty": "Ajoute tes parties pour voir ce que chaque ouverture te rapporte.",
-      "all": "Toutes les ouvertures"
+      "all": "Toutes les parties"
     }
   },
   "games": {
@@ -733,7 +725,7 @@
     },
     "title": "Tes parties",
     "welcome": "Montre-moi tes parties : rejoue tes coups les plus chers. Tout reste ici.",
-    "opening-ratings": "Mes classements d'ouvertures",
+    "opening-results": "Mes résultats par ouverture",
     "loading": "Je range tes parties...",
     "sections": {
       "aria-label": "Sections de tes parties",

@@ -53,7 +53,7 @@ const SECTION_LABEL_KEY_BY_SECTION = {
 // @FollowsBlueprint component-lookup-table
 const SITE_BY_IS_LICHESS: ValueByFlag<GameSite> = { true: 'lichess', false: 'chesscom' };
 
-function openOpeningRatings(): void {
+function openOpeningResults(): void {
   openScreen({ kind: 'progress' });
 }
 
@@ -146,8 +146,8 @@ function KnownGames({ games }: GamesProps) {
       <Card>
         <TrainingLinkRow
           icon="progress"
-          label={t('games.opening-ratings')}
-          onOpen={openOpeningRatings}
+          label={t('games.opening-results')}
+          onOpen={openOpeningResults}
         />
       </Card>
       <Suspense fallback={<p role="status">{t('games.loading')}</p>}>

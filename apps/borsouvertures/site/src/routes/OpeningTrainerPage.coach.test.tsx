@@ -188,14 +188,13 @@ describe('the coach, opened over a log and played games', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Openings' }));
     expect(screen.queryByRole('progressbar', { name: String(level) })).toBeNull();
     const panel = within(screen.getByRole('tabpanel', { name: 'Openings' }));
-    const [everyOpening, ...openings] = within(panel.getByRole('list')).getAllByRole('listitem');
-    expect(everyOpening?.textContent).toMatch(
-      /^All openings.*Last 20 games.*In games: gap to your own rating\.$/,
-    );
-    expect(openings.length).toBeGreaterThan(0);
+    const rows = within(panel.getByRole('list')).getAllByRole('listitem');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'All games1 game0% wins',
+      'Last 20 games1 game0% wins',
+      'Zukertort Opening1 game0% wins',
+    ]);
     expect(panel.queryByRole('button', { name: 'Add my games' })).toBeNull();
-    expect(panel.getByRole('heading', { name: 'Zukertort Opening' })).toBeTruthy();
-    expect(panel.getAllByText('5 games needed')).toHaveLength(3);
     await userEvent.selectOptions(panel.getByRole('combobox', { name: 'Time control' }), 'rapid');
     expect(panel.queryByRole('heading', { name: 'Zukertort Opening' })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: 'Skills' }));

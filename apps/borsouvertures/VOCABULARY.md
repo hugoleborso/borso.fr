@@ -318,7 +318,7 @@ Lives in: `site/src/openings-lookup/opening-lookup.core.ts`
 
 ## Opening progress
 
-One row per opening: its rating in training, its performance in games and the gap between them.
+One row per opening he played: its games won, drawn and lost, the most played first.
 
 Lives in: `site/src/ratings/opening-progress.core.ts`
 

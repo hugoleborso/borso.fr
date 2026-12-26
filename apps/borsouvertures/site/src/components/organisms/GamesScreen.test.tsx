@@ -229,9 +229,9 @@ describe('a reader with 5,000 games', () => {
     expect(stopGameAnalysis).toHaveBeenCalledOnce();
   });
 
-  it('leads to the opening ratings, which live under Progress', async () => {
+  it('leads to the results by opening, which live under Progress', async () => {
     await showGames();
-    await userEvent.click(screen.getByRole('button', { name: 'My opening ratings' }));
+    await userEvent.click(screen.getByRole('button', { name: 'My results by opening' }));
     expect(screen.queryByText('{"kind":"progress"}')).not.toBeNull();
   });
 

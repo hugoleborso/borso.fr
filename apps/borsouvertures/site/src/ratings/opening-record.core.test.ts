@@ -5,7 +5,6 @@ import { buildLine, buildOpening } from '@/openings-lookup/openings.test-utils';
 import { buildOpeningIndex } from '@/openings-lookup/opening-lookup.core';
 import {
   canCompareOpenings,
-  hasOpeningToName,
   mapOpeningByCardId,
   mapOpeningByGameId,
   mapOpeningNameById,
@@ -53,15 +52,6 @@ function buildAnswers(names: number, others: number) {
     ...Array.from({ length: others }, () => ({ cardId: 'trap:abc' })),
   ];
 }
-
-describe('hasOpeningToName', () => {
-  it('needs a game or an answer to a name card', () => {
-    expect(hasOpeningToName([], buildAnswers(0, 3))).toBe(false);
-    expect(hasOpeningToName([], buildAnswers(1, 0))).toBe(true);
-    expect(hasOpeningToName(buildPlayedGames(1, 'a'), [])).toBe(true);
-    expect(hasOpeningToName([], [{ cardId: 'nonsense' }])).toBe(false);
-  });
-});
 
 describe('canCompareOpenings', () => {
   it('needs 8 games and 8 answers to name cards', () => {

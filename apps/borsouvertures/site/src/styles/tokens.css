@@ -225,6 +225,11 @@
     transparent 48px 81px,
     rgba(185, 98, 42, 0.16) 81px 83px
   );
+  --image-drawn: repeating-linear-gradient(
+    135deg,
+    var(--color-on-card-muted) 0 2px,
+    transparent 2px 5px
+  );
   --image-pawn: url('/pawns/veillee.svg');
   --bead-width: 1.125rem;
   --radius-ground: 26px;

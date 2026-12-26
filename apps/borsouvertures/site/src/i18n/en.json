@@ -686,23 +686,15 @@
       "level": "Level"
     },
     "openings": {
-      "training": "In training",
-      "games": "In games",
       "recent": "Last 20 games",
-      "edge-caption": "In games: gap to your own rating.",
       "answers_one": "{{count}} answer",
       "answers_other": "{{count}} answers",
       "no-answer": "no answer yet",
       "games-count_one": "{{count}} game",
       "games-count_other": "{{count}} games",
-      "no-game": "no game yet",
-      "too-few": "5 games needed",
-      "scale": {
-        "rapid": "{{rating}} on the rapid scale",
-        "blitz": "{{rating}} on the blitz scale",
-        "bullet": "{{rating}} on the bullet scale",
-        "daily": "{{rating}} on the daily scale"
-      },
+      "no-game": "No game yet.",
+      "win-percent": "{{percent}}% wins",
+      "results": "Won {{wins}}, drawn {{draws}}, lost {{losses}}",
       "cadence": {
         "label": "Time control",
         "all": "All time controls",
@@ -716,7 +708,7 @@
       "other": "Other openings",
       "show-all": "Show all {{count}}",
       "empty": "Add your games to see how each opening does for you.",
-      "all": "All openings"
+      "all": "All games"
     }
   },
   "games": {
@@ -733,7 +725,7 @@
     },
     "title": "Your games",
     "welcome": "Show me your games: replay your costliest moves. They stay on this device.",
-    "opening-ratings": "My opening ratings",
+    "opening-results": "My results by opening",
     "loading": "Sorting your games...",
     "sections": {
       "aria-label": "Sections of your games",
