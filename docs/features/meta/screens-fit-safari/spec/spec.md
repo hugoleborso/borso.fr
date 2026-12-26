@@ -34,11 +34,11 @@ Heights are the page's own, in pixels, in Chromium at 375 wide. A page over 540 
 
 Changes a reader sees at 375 by 667 or 1280 by 720:
 
-- Last Loop Lépin: the steps of "M'alerter", and a new password for a runner, open in a sheet. In the archives, the year and the date share a line and the buttons join the card, so an edition is whole. The runner discs of the elevation chart are 24 px. Four screens cut at 667 are whole. The home page no longer says that no edition is announced before the server has answered.
+- Last Loop Lépin: the steps of "M'alerter", and a new password for a runner, open in a sheet. In the archives, the year and the date share a line and the buttons join the card, so an edition is whole. On a phone the birth date calendar sits at the bottom of the window. The runner discs of the elevation chart are 24 px. Four screens cut at 667 are whole. The home page no longer says that no edition is announced before the server has answered.
 - Mois des darons: the goals scroll in their own list before January, and at 1280 by 720 the poster is about 328 px high in place of 432.
 - Banana Rush: whole rows at the bottom of a list.
 - Skull King and Banana Rush: no text under 11 px.
-- Skull King: a player's result is whole beside an error message.
+- Skull King: in the results of a round, the ability cards stand beside the bonuses, so a player's result is whole beside an error message.
 - Talos: labels of the tabs and of the map at 11 px. A long offline settings page fits. The subjects of the week are tighter offline or after a failed load, so two show whole.
 - Borsouvertures: each sentence of the coach holds in two lines, and an opening goes by its short name there.
 - Pragma: a name past 48 characters is cut in a list and keeps its full text as a title. The quick sign-in button of the login page says "Connexion rapide", because its longer label left the button at 375. On the home, the line-up, the order, the setlist tab of a session, and on a phone the gear and channel lists, the header stays and the list alone scrolls. At 1280 by 720 the stage of the gear screen is whole. An unknown address says so and leads home. The camera buttons of the stage are light on dark.
