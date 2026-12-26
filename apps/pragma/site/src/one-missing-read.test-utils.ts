@@ -55,6 +55,7 @@ function buildSong(id: string, title: string, artist: string, baseEnergy: number
     deezerTrackId: null,
     deezerAlbumId: null,
     spotifyTrackId: null,
+    spotifyCheckedAt: null,
     album: null,
     durationSeconds: 200,
     isrcs: [],
@@ -354,6 +355,11 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
   '/api/assistant-grants': {
     grants: [{ id: 'grant-1', clientName: 'Claude', createdAt: isoIn(-9), lastUsedAt: null }],
   },
+  '/api/spotify/connection': {
+    status: 'connected',
+    accountId: 'account-1',
+    accountName: 'Hugo B.',
+  },
   '/api/realtime/ticket': { ticket: 'ticket' },
   '/api/notifications/vapid-public-key': { publicKey: 'key' },
   ...Object.fromEntries(
@@ -412,7 +418,10 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
   ),
   ...Object.fromEntries(
     SETLISTS.flatMap(({ id, name, kind }) => [
-      [`/api/setlists/${id}`, { setlist: { id, name, kind, status: null, targetSongCount: 2 } }],
+      [
+        `/api/setlists/${id}`,
+        { setlist: { id, name, kind, status: null, targetSongCount: 2, spotifyPlaylist: null } },
+      ],
       [`/api/setlists/${id}/entries`, { entries: buildEntries(id) }],
       [
         `/api/setlists/${id}/breaks`,

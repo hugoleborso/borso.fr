@@ -7,8 +7,8 @@ interface TrainingChoiceButtonProps {
 }
 
 const CHOICE_CLASS =
-  'flex items-center justify-center w-full h-full min-h-11 px-3 py-1 rounded-choice ' +
-  'text-[0.9375rem] font-bold leading-[1.15] text-center text-balance ' +
+  'flex items-center justify-center w-full h-full min-h-11 px-3 py-0.5 rounded-choice ' +
+  'text-[min(0.9375rem,4.4vw)] font-bold leading-[1.15] text-center text-balance ' +
   'transition-[background-color,color,opacity,transform] duration-(--motion-press) ease-out-quick';
 
 const CLASS_BY_TONE: Record<ChoiceTone, string> = {

@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { CommandResult, HookInput, HookWorld } from '../check.core.ts';
 import { PASS } from '../check.core.ts';
 import {
-  dumpAssistantInputs,
-  isTruthy,
   shouldShowScreens,
   PENDING_REASON,
   PUSH_REASON,
@@ -28,14 +26,11 @@ const text = (value: unknown): object => ({ type: 'text', text: value });
 const tool = (name: string, input: object = {}): object => ({ type: 'tool_use', name, input });
 const toolResult = user([{ type: 'tool_result', content: 'ok' }]);
 const PUSHED = said(tool('Bash', { command: 'git push origin HEAD' }));
-const OPENED = said(
-  tool('mcp__github__create_pull_request', {
-    owner: 'o',
-    repo: 'r',
-    head: 'feature',
-    base: 'main',
-  }),
-);
+const openedFrom = (head: string): object =>
+  said(tool('mcp__github__create_pull_request', { owner: 'o', repo: 'r', head, base: 'main' }));
+const OPENED = openedFrom('feature');
+
+const PUSHED_ON_A_PULL_REQUEST = [OPENED, user('x'), PUSHED];
 
 function lines(...rows: readonly object[]): string {
   return rows.map((row) => JSON.stringify(row)).join('\n');
@@ -93,20 +88,6 @@ function rowsOf(...rows: readonly object[]): Readonly<Record<string, unknown>>[]
 }
 
 // @FollowsBlueprint test-pure-unit
-describe('isTruthy reads a value as Python does', () => {
-  it('reads an empty list, an empty dict, zero and an empty string as false', () => {
-    expect([[], {}, 0, '', null, undefined].map(isTruthy)).toEqual([
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-    ]);
-    expect([[1], { a: 1 }, 1, 'x', true].map(isTruthy)).toEqual([true, true, true, true, true]);
-  });
-});
-
 describe('readTurn keeps the rows after the last message the person typed', () => {
   it('reads a string or a list without a tool result as a turn start', () => {
     const turn = rowsOf(user('a'), said(text('one')), user([text('b')]), said(text('two')));
@@ -214,16 +195,6 @@ describe('shouldShowScreens', () => {
   });
 });
 
-describe('dumpAssistantInputs dumps what the assistant sent as Python json.dumps did', () => {
-  it('escapes every character past ASCII, so a non-breaking space never reads as a space', () => {
-    const turn = rowsOf(said(text('git push\u007f')), { type: 'assistant' }, toolResult);
-
-    expect(dumpAssistantInputs(turn)).toBe(
-      '[[{"type":"text","text":"git\\u00a0push\\u007f"}],null]',
-    );
-  });
-});
-
 describe('screensShown', () => {
   it('blocks a turn that describes screens it never showed', () => {
     expect(judge(lines(user('x'), said(text('Pixel diffs are zero.'))))).toEqual({
@@ -316,19 +287,33 @@ describe('screensShown', () => {
       diff: 'README.md\napps/pragma/site/src/a.tsx\n',
       shown: { 'new:apps/pragma/site/src/a.tsx': 'export const a = 2;\n' },
     };
-    const fake = createWorld({ ...options, transcript: lines(PUSHED) });
+    const fake = createWorld({ ...options, transcript: lines(...PUSHED_ON_A_PULL_REQUEST) });
 
     expect(
       screensShown.run({ hook_event_name: 'Stop', transcript_path: TRANSCRIPT }, fake.world),
     ).toEqual({ kind: 'block', reason: PUSH_REASON });
     expect(fake.runs).toEqual([
       ['git', 'symbolic-ref', '--quiet', '--short', 'HEAD'],
+      ['find', '-L', './docs/features', '-mindepth', '6', '-maxdepth', '6'],
       ['git', 'reflog', '--format=%H', '-n', '2', 'refs/remotes/origin/feature'],
       ['git', 'diff', '--name-only', 'old', 'new'],
       ['git', 'show', 'new:apps/pragma/site/src/a.tsx'],
       ['git', 'show', 'old:apps/pragma/site/src/a.tsx'],
       ['git', 'show', 'origin/main:apps/pragma/site/src/a.tsx'],
     ]);
+  });
+
+  it('does not take a push named in a tool result for one the assistant sent', () => {
+    const read = user([{ type: 'tool_result', content: 'run git push' }]);
+    const site = 'apps/pragma/site/src/a.tsx';
+
+    expect(judge(lines(OPENED, user('x'), read), { reflog: 'new old', diff: site })).toBe(PASS);
+  });
+
+  it('lets a changed screen be pushed before the branch has a pull request to show it on', () => {
+    const site = 'apps/pragma/site/src/a.tsx';
+
+    expect(judge(lines(PUSHED), { reflog: 'new old', diff: site })).toBe(PASS);
   });
 
   it('blocks a screen change main does not hold, and a screen the branch deleted', () => {
@@ -343,11 +328,15 @@ describe('screensShown', () => {
       [`origin/main:${site}`]: 'export const a = 1;\n',
     };
 
-    expect(judge(lines(PUSHED), { reflog: 'new old', diff: site, shown: changed })).toEqual({
+    expect(
+      judge(lines(...PUSHED_ON_A_PULL_REQUEST), { reflog: 'new old', diff: site, shown: changed }),
+    ).toEqual({
       kind: 'block',
       reason: PUSH_REASON,
     });
-    expect(judge(lines(PUSHED), { reflog: 'new old', diff: site, shown: deleted })).toEqual({
+    expect(
+      judge(lines(...PUSHED_ON_A_PULL_REQUEST), { reflog: 'new old', diff: site, shown: deleted }),
+    ).toEqual({
       kind: 'block',
       reason: PUSH_REASON,
     });
@@ -357,7 +346,7 @@ describe('screensShown', () => {
     const site = 'apps/pragma/site/src/a.tsx';
 
     expect(
-      judge(lines(PUSHED), {
+      judge(lines(...PUSHED_ON_A_PULL_REQUEST), {
         reflog: 'new old',
         diff: site,
         shown: { [`new:${site}`]: '// one\n' },
@@ -375,35 +364,56 @@ describe('screensShown', () => {
 
     const deletedOnMain = { [`old:${site}`]: 'export const a = 1;\n' };
 
-    expect(judge(lines(PUSHED), { reflog: 'new old', diff: site, shown })).toBe(PASS);
-    expect(judge(lines(PUSHED), { reflog: 'new old', diff: site, shown: deletedOnMain })).toBe(
-      PASS,
-    );
+    expect(
+      judge(lines(...PUSHED_ON_A_PULL_REQUEST), { reflog: 'new old', diff: site, shown }),
+    ).toBe(PASS);
+    expect(
+      judge(lines(...PUSHED_ON_A_PULL_REQUEST), {
+        reflog: 'new old',
+        diff: site,
+        shown: deletedOnMain,
+      }),
+    ).toBe(PASS);
   });
 
   it('lets a push end that touched no site source, or has not two upstream moves', () => {
     const site = 'apps/a/site/src/x.ts';
 
-    expect(judge(lines(PUSHED), { reflog: 'new old', diff: 'apps/a/api/src/x.ts' })).toBe(PASS);
     expect(
-      judge(lines(PUSHED), { reflog: 'new old', diff: 'apps/a/site/src/x/INVARIANTS.md' }),
+      judge(lines(...PUSHED_ON_A_PULL_REQUEST), { reflog: 'new old', diff: 'apps/a/api/src/x.ts' }),
     ).toBe(PASS);
-    expect(judge(lines(PUSHED), { reflog: 'new old', diff: 'apps/a/site/src/x.test.tsx' })).toBe(
-      PASS,
-    );
-    expect(judge(lines(PUSHED), { reflog: 'new old', diff: 'apps/a/site/src/x.test.ts' })).toBe(
-      PASS,
-    );
-    expect(judge(lines(PUSHED), { reflog: '', diff: site })).toBe(PASS);
-    expect(judge(lines(PUSHED), { reflog: 'one', diff: site })).toBe(PASS);
-    expect(judge(lines(PUSHED), { reflog: 'a b c', diff: site })).toBe(PASS);
+    expect(
+      judge(lines(...PUSHED_ON_A_PULL_REQUEST), {
+        reflog: 'new old',
+        diff: 'apps/a/site/src/x/INVARIANTS.md',
+      }),
+    ).toBe(PASS);
+    expect(
+      judge(lines(...PUSHED_ON_A_PULL_REQUEST), {
+        reflog: 'new old',
+        diff: 'apps/a/site/src/x.test.tsx',
+      }),
+    ).toBe(PASS);
+    expect(
+      judge(lines(...PUSHED_ON_A_PULL_REQUEST), {
+        reflog: 'new old',
+        diff: 'apps/a/site/src/x.test.ts',
+      }),
+    ).toBe(PASS);
+    expect(judge(lines(...PUSHED_ON_A_PULL_REQUEST), { reflog: '', diff: site })).toBe(PASS);
+    expect(judge(lines(...PUSHED_ON_A_PULL_REQUEST), { reflog: 'one', diff: site })).toBe(PASS);
+    expect(judge(lines(...PUSHED_ON_A_PULL_REQUEST), { reflog: 'a b c', diff: site })).toBe(PASS);
   });
 
   it('reads the pushed branch, never the upstream a restart from main left set, and lets a detached head end', () => {
-    const fake = createWorld({ transcript: lines(PUSHED), branch: 'claude/x', reflog: 'a b' });
+    const fake = createWorld({
+      transcript: lines(openedFrom('claude/x'), user('x'), PUSHED),
+      branch: 'claude/x',
+      reflog: 'a b',
+    });
     screensShown.run({ hook_event_name: 'Stop', transcript_path: TRANSCRIPT }, fake.world);
 
-    expect(fake.runs[1]).toEqual([
+    expect(fake.runs.at(-2)).toEqual([
       'git',
       'reflog',
       '--format=%H',
@@ -412,7 +422,11 @@ describe('screensShown', () => {
       'refs/remotes/origin/claude/x',
     ]);
     expect(
-      judge(lines(PUSHED), { branch: null, reflog: 'new old', diff: 'apps/a/site/src/x.ts' }),
+      judge(lines(...PUSHED_ON_A_PULL_REQUEST), {
+        branch: null,
+        reflog: 'new old',
+        diff: 'apps/a/site/src/x.ts',
+      }),
     ).toBe(PASS);
   });
 
@@ -423,9 +437,11 @@ describe('screensShown', () => {
       [`new:${site}`]: '// two\nexport const a = 1;\n',
     };
 
-    expect(judge(lines(PUSHED), { reflog: 'new old', diff: site, shown })).toBe(PASS);
     expect(
-      judge(lines(PUSHED), {
+      judge(lines(...PUSHED_ON_A_PULL_REQUEST), { reflog: 'new old', diff: site, shown }),
+    ).toBe(PASS);
+    expect(
+      judge(lines(...PUSHED_ON_A_PULL_REQUEST), {
         reflog: 'new old',
         diff: site,
         shown: { ...shown, [`new:${site}`]: 'export const a = 2;\n' },

@@ -39,6 +39,25 @@ const setlistSummaryListEnvelope = z.object({
     }),
   ),
 });
+const spotifyPlaylistSchema = z
+  .strictObject({ id: z.string(), accountId: z.string(), exportedAt: z.string() })
+  .nullable();
+const exportedSetlistEnvelope = z.object({
+  setlist: z.object({ spotifyPlaylist: spotifyPlaylistSchema }),
+});
+const exportedSetlistListEnvelope = z.object({
+  setlists: z.array(z.object({ spotifyPlaylist: spotifyPlaylistSchema })),
+});
+
+function readPlaylists([detail, list]: readonly [string, string]) {
+  return [
+    exportedSetlistEnvelope.parse(JSON.parse(detail)).setlist.spotifyPlaylist,
+    ...exportedSetlistListEnvelope
+      .parse(JSON.parse(list))
+      .setlists.map((setlist) => setlist.spotifyPlaylist),
+  ];
+}
+
 const singleEntryEnvelope = z.object({ entry: entrySchema });
 const entryListEnvelope = z.object({ entries: z.array(entrySchema) });
 const sessionEnvelope = z.object({ session: z.object({ id: z.guid() }) });
@@ -552,6 +571,41 @@ describe('setlists controller (back-e2e)', () => {
     expect(listed.setlists[0]?.songCount).toBe(1);
     expect(listed.setlists[0]?.songIds).toEqual([songIds[0]]);
     expect(listed.setlists[0]?.sessionIds).toHaveLength(1);
+  });
+
+  it('shows the Spotify playlist of an exported setlist in every read, and never the claim', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const { setlistId } = await seed(app, cookieHeader);
+    const readBodies = async (): Promise<readonly [string, string]> => {
+      const detail = await jsonRequest(app, `/api/setlists/${setlistId}`, { cookieHeader });
+      const list = await jsonRequest(app, '/api/setlists', { cookieHeader });
+      return [await detail.text(), await list.text()];
+    };
+    const exportedAt = new Date('2026-12-26T10:00:00.000Z');
+
+    await testDatabase()
+      .update(setlistTable)
+      .set({ spotifyPlaylistClaimedAt: exportedAt })
+      .where(eq(setlistTable.id, setlistId));
+    const claimedBodies = await readBodies();
+    await testDatabase()
+      .update(setlistTable)
+      .set({
+        spotifyPlaylistId: 'playlist-1',
+        spotifyPlaylistAccountId: 'account-1',
+        spotifyPlaylistExportedAt: exportedAt,
+      })
+      .where(eq(setlistTable.id, setlistId));
+    const exportedBodies = await readBodies();
+
+    expect(readPlaylists(claimedBodies)).toEqual([null, null]);
+    const playlist = {
+      id: 'playlist-1',
+      accountId: 'account-1',
+      exportedAt: exportedAt.toISOString(),
+    };
+    expect(readPlaylists(exportedBodies)).toEqual([playlist, playlist]);
+    expect([...claimedBodies, ...exportedBodies].join('\n').toLowerCase()).not.toContain('claimed');
   });
 
   it('renames a setlist', async () => {

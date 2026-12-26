@@ -15,7 +15,7 @@ export function CoachFigures({ progress }: CoachFiguresProps) {
   const { goal, streakDays, level, levelNameKey } = progress;
   const days = t('coach.home.streak', { count: streakDays });
   return (
-    <section className="flex items-center gap-3">
+    <section className="flex items-center gap-3 max-[22rem]:gap-2 sideways:col-span-2">
       <StatBadge
         kind="flame"
         name={t('coach.home.streak-label', { days })}

@@ -14,7 +14,7 @@ export function CampfireScene() {
       className="block size-full overflow-visible"
       aria-hidden="true"
     >
-      <g className="[body:has([data-band])_&]:hidden">
+      <g className="max-[22rem]:translate-y-12 [body:has([data-band])_&]:hidden">
         <circle cx="294" cy="127" r="23" fill="#ffe08a" />
         <circle cx="282" cy="120" r="21" className="fill-page" />
       </g>

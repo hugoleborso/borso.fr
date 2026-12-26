@@ -59,10 +59,8 @@ describe('the opening trainer, loaded over a card recalled when it came due', ()
     expect(screen.getByRole('tab', { name: 'Openings' }).getAttribute('aria-selected')).toBe(
       'true',
     );
-    const [everyOpening] = within(screen.getByRole('list')).getAllByRole('listitem');
-    if (everyOpening === undefined) throw new Error('a first row');
-    within(everyOpening).getByRole('heading', { name: 'All openings' });
-    within(everyOpening).getByRole('button', { name: 'Add my games' });
+    const openings = within(screen.getByRole('tabpanel', { name: 'Openings' }));
+    openings.getByRole('button', { name: 'Add my games' });
     expect(screen.queryByRole('progressbar')).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: 'Level' }));
     expect(screen.queryByRole('list')).toBeNull();

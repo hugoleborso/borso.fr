@@ -37,4 +37,10 @@ describe('readMenuEntryTarget', () => {
       }),
     ).toStrictEqual({ href: '/calendar' });
   });
+
+  it.each([null, 'Band › Spotify'])('keeps a dimmed item from being chosen, hint %s', (hint) => {
+    expect(
+      readMenuEntryTarget({ label: 'Playlist', icon: 'music', tone: 'default', hint }),
+    ).toStrictEqual({ isDisabled: true });
+  });
 });

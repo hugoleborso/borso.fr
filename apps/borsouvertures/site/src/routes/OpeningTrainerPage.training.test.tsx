@@ -122,7 +122,7 @@ describe('training a skill, one visit from the first load', () => {
       'Words',
       'Vision',
       'Reflex',
-      'Blunders',
+      'My games',
       'Opening decks',
       'Explore',
     ]);
@@ -267,14 +267,14 @@ describe('training a skill, one visit from the first load', () => {
       return Promise.resolve();
     });
     expect(await screen.findByText('blunder:game-1-12')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Blunders, question 1 of 1' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'My games, question 1 of 1' })).toBeTruthy();
     await pressButton('Leave the session');
     expect(screen.getByRole('button', { name: 'Games' }).getAttribute('aria-current')).toBe('page');
   });
 
   it('says there is nothing to train when a skill has no card', async () => {
     serve([]);
-    await openSkill('Blunders');
+    await openSkill('My games');
     expect(await screen.findByText('Nothing to train here yet')).toBeTruthy();
   });
 });

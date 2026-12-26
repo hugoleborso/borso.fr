@@ -67,6 +67,7 @@ interface BoardViewProps {
   orientation: Side;
   fen: string;
   onMove: IsMoveAccepted;
+  onQueuedMove?: IsMoveAccepted;
   mover: BoardMover;
   arrowMoves: readonly string[];
   highlightSquares: Record<string, CSSProperties>;
@@ -75,6 +76,7 @@ interface BoardViewProps {
   evaluationBar: EvaluationBarView | null;
   isMoveSoundOn: boolean;
   arePiecesHidden?: boolean;
+  boardId?: string;
   celebration?: ReactNode;
   onSquareTap?: (square: string) => void;
 }
@@ -84,6 +86,7 @@ export function BoardView({
   orientation,
   fen,
   onMove,
+  onQueuedMove = onMove,
   mover,
   arrowMoves,
   highlightSquares,
@@ -92,13 +95,22 @@ export function BoardView({
   evaluationBar,
   isMoveSoundOn,
   arePiecesHidden = false,
+  boardId = 'bors-board',
   celebration = null,
   onSquareTap = ignoreSquareTap,
 }: BoardViewProps) {
   const { t } = useTranslation();
   const { theme } = getBoardAppearance(boardStyleId);
   const pieces = useMemo(() => buildMovingPieces(buildNamedPieces(t)), [t]);
-  const play = useBoardPlay({ fen, orientation, mover, isMoveSoundOn, onMove, onSquareTap });
+  const play = useBoardPlay({
+    fen,
+    orientation,
+    mover,
+    isMoveSoundOn,
+    onMove,
+    onQueuedMove,
+    onSquareTap,
+  });
   const { previousFen, movableSide, pointer, slides, boardPointer } = play;
   const playedSquares = useMemo(() => findPlayedSquares(previousFen, fen), [previousFen, fen]);
   const checkedKingSquares = useMemo(
@@ -140,7 +152,7 @@ export function BoardView({
         <div {...boardPointer.handlers}>
           <Chessboard
             options={{
-              id: 'bors-board',
+              id: boardId,
               showNotation: !arePiecesHidden,
               position: fen,
               pieces,

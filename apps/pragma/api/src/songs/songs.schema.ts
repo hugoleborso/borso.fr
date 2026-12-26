@@ -44,6 +44,7 @@ export const songTable = pgTable(
     deezerTrackId: text('deezer_track_id'),
     deezerAlbumId: text('deezer_album_id'),
     spotifyTrackId: text('spotify_track_id'),
+    spotifyCheckedAt: timestamp('spotify_checked_at', { withTimezone: true, mode: 'date' }),
     album: text('album'),
     durationSeconds: integer('duration_seconds'),
     isrcs: text('isrcs'),

@@ -2,6 +2,7 @@ import { createInstance } from 'i18next';
 import { describe, expect, it } from 'vitest';
 import english from '@/i18n/en.json';
 import french from '@/i18n/fr.json';
+import { SKILLS } from '@/ratings/card-skill.core';
 import { MOOD_BY_ADVICE, WORDINGS_BY_ADVICE } from './coach-wording.core';
 
 const VALUES = {
@@ -14,6 +15,16 @@ const VALUES = {
   points: 110,
   skill: 'endgames',
 };
+
+const LONGEST_VALUES = {
+  days: 365,
+  figure: 100,
+  total: 50,
+  gap: 400,
+  opening: "Queen's Gambit Accepted",
+  points: 1250,
+};
+const LONGEST_SENTENCE = 52;
 
 async function buildTranslator(language: 'en' | 'fr') {
   const instance = createInstance();
@@ -35,10 +46,22 @@ describe('WORDINGS_BY_ADVICE', () => {
     expect(sentences.filter((text) => /\{\{|\$t|^coach\./.test(text))).toEqual([]);
   });
 
+  it.each(['en', 'fr'] as const)('fits two lines of the bubble in %s', async (lng) => {
+    const translator = await buildTranslator(lng);
+    const sentences = Object.values(WORDINGS_BY_ADVICE)
+      .flat()
+      .flatMap((key) =>
+        SKILLS.flatMap((skill) =>
+          [1, 365].map((count) => translator.t(key, { ...LONGEST_VALUES, count, skill })),
+        ),
+      );
+    expect(sentences.filter((text) => text.length > LONGEST_SENTENCE)).toEqual([]);
+  });
+
   it('names the skill inside the sentence', async () => {
     const translator = await buildTranslator('fr');
     expect(translator.t('coach.advice.weak-skill.second', VALUES)).toBe(
-      'Dix minutes sur les finales. Les points faciles sont là.',
+      'Dix minutes payantes : les finales.',
     );
   });
 

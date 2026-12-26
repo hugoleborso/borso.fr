@@ -5,6 +5,18 @@ export const SCHOLAR_MATE_UCI = ['e2e4', 'e7e5', 'f1c4', 'b8c6', 'd1h5', 'g8f6',
 export const FEN_BEFORE_NF6 = 'r1bqkbnr/pppp1ppp/2n5/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR b KQkq - 0 3';
 export const FEN_BEFORE_QH5 = 'r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/8/PPPP1PPP/RNBQK1NR w KQkq - 0 3';
 
+export const GRUNFELD_EXCHANGE_UCI = 'd2d4 g8f6 c2c4 g7g6 b1c3 d7d5 c4d5 f6d5'.split(' ');
+export const BOOK_BLUNDER = {
+  kind: 'blunder',
+  ply: 5,
+  fen: 'rnbqkb1r/pppppp1p/5np1/8/2PP4/2N5/PP2PPPP/R1BQKBNR b KQkq - 1 3',
+  playedUci: 'd7d5',
+  bestUci: 'f8g7',
+  acceptedUci: ['f8g7'],
+  winningPercentBefore: 50,
+  winningPercentAfter: 30,
+} as const satisfies GameBlunder;
+
 export function buildPlayedGame(change: Partial<PlayedGame> = {}): PlayedGame {
   return {
     id: 'chesscom-live-1001',
@@ -29,6 +41,7 @@ export function buildPlayedGame(change: Partial<PlayedGame> = {}): PlayedGame {
 
 export function buildBlunder(change: Partial<GameBlunder> = {}): GameBlunder {
   return {
+    kind: 'blunder',
     ply: 5,
     fen: FEN_BEFORE_NF6,
     playedUci: 'g8f6',

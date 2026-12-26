@@ -5,7 +5,12 @@ import { IDBFactory } from 'fake-indexeddb';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import '@/i18n/i18n';
 import { buildExampleDocument } from '@/decks/deck.test-utils';
-import { openApplication, stubBoardGeometry, stubDecksFetch } from './trainer-page.test-utils';
+import {
+  openApplication,
+  playLineMoves,
+  stubBoardGeometry,
+  stubDecksFetch,
+} from './trainer-page.test-utils';
 
 vi.hoisted(() => {
   window.localStorage.setItem('borsouvertures.language', 'fr');
@@ -25,10 +30,14 @@ describe('the opening trainer in French', () => {
     expect(screen.getByRole('heading', { name: 'Missions du jour' })).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: "M'entraîner" }));
     await userEvent.click(screen.getByRole('button', { name: "Decks d'ouvertures" }));
-    await userEvent.click(screen.getByRole('button', { name: 'Commencer' }));
-    await userEvent.click(await screen.findByRole('button', { name: 'Montrer' }));
-    expect(screen.getByText('French idea 1.')).toBeTruthy();
-    expect(screen.getByText('Manqué. Le coup du livre est 1... d5.')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Contre-gambit Albin · 1/6' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Apprendre' }));
+    expect(screen.getByText('Guidé · 1/4')).toBeTruthy();
+    expect(await screen.findByText('French idea 1.')).toBeTruthy();
+    await playLineMoves(['d7d5', 'e7e5', 'd5d4']);
+    expect(await screen.findByText('4... Cc6', {}, { timeout: 5000 })).toBeTruthy();
+    expect(screen.getByText('Guidé · 4/4')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Quitter la session' }));
+    expect(screen.getByRole('heading', { name: 'Contre-gambit Albin' })).toBeTruthy();
+    expect(screen.getByText('0 / 2 apprises')).toBeTruthy();
   });
 });

@@ -1,4 +1,4 @@
-import { Chess, type Move } from 'chess.js';
+import { Chess } from 'chess.js';
 import type { Opening } from '@/openings/types';
 import { uciFromSquare, uciPromotion, uciToSquare } from '@/openings/uciSquare.utils';
 import {
@@ -8,6 +8,7 @@ import {
 } from '@/openings-lookup/position-replay.core';
 import { formatLocalizedMoves } from '@/training/openings/localized-notation.utils';
 import { hashText } from '@/training/openings/seeded-order.utils';
+import type { LocalizedText } from '@/training/training-card.types';
 
 export interface PlayedLine {
   movesSan: readonly string[];
@@ -18,8 +19,8 @@ export interface PlayedLine {
 export interface HiddenMoves {
   fenBefore: string;
   game: Chess;
-  moves: readonly Move[];
-  values: Readonly<Record<string, string>>;
+  movesUci: readonly string[];
+  text: LocalizedText;
   seed: string;
 }
 
@@ -81,20 +82,17 @@ export function playHiddenMoves(line: PlayedLine, endPly: number): HiddenMoves {
   const start = line.movesUci.slice(0, firstPlyIndex).reduce(applyReplayMove, START_POSITION);
   const fenBefore = formatReplayFen(start);
   const game = new Chess(fenBefore);
-  const moves = line.movesUci
-    .slice(firstPlyIndex, endPly)
+  const movesUci = line.movesUci.slice(firstPlyIndex, endPly);
+  const movesSan = movesUci
     .map((uci) =>
       game.move({ from: uciFromSquare(uci), to: uciToSquare(uci), promotion: uciPromotion(uci) }),
-    );
-  const text = formatLocalizedMoves(
-    moves.map(({ san }) => removeCheckSigns(san)),
-    firstPlyIndex,
-  );
+    )
+    .map(({ san }) => removeCheckSigns(san));
   return {
     fenBefore,
     game,
-    moves,
-    values: { movesEnglish: text.en, movesFrench: text.fr },
+    movesUci,
+    text: formatLocalizedMoves(movesSan, firstPlyIndex),
     seed: String(line.identity),
   };
 }

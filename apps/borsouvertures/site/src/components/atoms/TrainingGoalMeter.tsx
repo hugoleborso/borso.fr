@@ -11,7 +11,7 @@ interface TrainingGoalMeterProps {
 const FULL_PERCENT = 100;
 const BEADS_START_ORDER = 2;
 
-const VALUE_CLASS = DISPLAY_CLASS + ' text-xl leading-none';
+const VALUE_CLASS = DISPLAY_CLASS + ' text-xl max-[22rem]:text-lg leading-none';
 
 const BEAD_CLASS =
   'relative h-full min-w-0 flex-1 max-w-(--meter-bead-width) rounded-meter origin-left';

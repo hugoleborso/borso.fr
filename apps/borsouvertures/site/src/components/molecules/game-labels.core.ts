@@ -1,5 +1,5 @@
 import type { ImportAction, ImportMessage } from '@/games/game-import-view.core';
-import type { AnalysisOfferKind, GameReviewKind, TimeClassFilter } from '@/games/game-list.core';
+import type { AnalysisOfferKind, SettledReviewKind, TimeClassFilter } from '@/games/game-list.core';
 import type { GamePageState } from '@/games/game-page.core';
 import type { GameOutcome, GameSite, TimeClass } from '@/games/played-game.types';
 
@@ -32,9 +32,8 @@ export const OUTCOME_KEY_BY_OUTCOME = {
 export const REVIEW_KEY_BY_KIND = {
   'not-analysed': 'games.row.review.not-analysed',
   'nothing-to-replay': 'games.row.review.nothing-to-replay',
-  'to-replay': 'games.row.review.to-replay',
   replayed: 'games.row.review.replayed',
-} as const satisfies Record<GameReviewKind, string>;
+} as const satisfies Record<SettledReviewKind, string>;
 
 export const IMPORT_ACTION_KEY_BY_ACTION = {
   import: 'games.import.action.import',
@@ -60,6 +59,7 @@ export const IMPORT_MESSAGE_KEY_BY_MESSAGE = {
 export const OFFER_KEY_BY_KIND = {
   first: 'games.analysis.offer.first',
   more: 'games.analysis.offer.more',
+  again: 'games.analysis.offer.again',
 } as const satisfies Record<AnalysisOfferKind, string>;
 
 // @FollowsBlueprint core-label-key

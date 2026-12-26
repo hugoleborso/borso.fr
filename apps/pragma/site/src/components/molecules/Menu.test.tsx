@@ -40,6 +40,14 @@ describe('Menu', () => {
     expect(screen.getByRole('dialog', { name: 'Actions' }).className).toContain('before:bg-scrim');
   });
 
+  it('scrolls its items inside the height the screen leaves it', async () => {
+    const user = renderMenu();
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    const list = screen.getByRole('menu');
+    expect(list.classList.contains('max-h-[inherit]')).toBe(true);
+    expect(list.classList.contains('overflow-y-auto')).toBe(true);
+  });
+
   it('closes when the shadow around it is tapped, and runs no item', async () => {
     const onSelect = vi.fn();
     const user = renderMenu(onSelect);
@@ -73,5 +81,26 @@ describe('Menu', () => {
     await user.click(screen.getByRole('button', { name: 'Actions' }));
     expect(screen.getByRole('menuitem', { name: 'Delete' }).className).toContain('text-danger');
     expect(screen.getByRole('menuitem', { name: 'Rename' }).className).toContain('text-ink');
+  });
+
+  it('dims an item that cannot be chosen, and says under it where to go', async () => {
+    const user = userEvent.setup();
+    render(
+      <Menu
+        label="Actions"
+        items={[
+          { label: 'Playlist', icon: 'music', tone: 'default', hint: 'Band › Spotify' },
+          { label: 'Update', icon: 'music', tone: 'default', hint: null },
+        ]}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    const hinted = screen.getByRole('menuitem', { name: 'Playlist' });
+    expect(hinted.textContent).toBe('PlaylistBand › Spotify');
+    expect(hinted.getAttribute('aria-disabled')).toBe('true');
+    expect(hinted.className).toContain('text-ink-faint');
+    expect(screen.getByRole('menuitem', { name: 'Update' }).textContent).toBe('Update');
+    await user.click(hinted);
+    expect(screen.queryByRole('menu')).not.toBe(null);
   });
 });

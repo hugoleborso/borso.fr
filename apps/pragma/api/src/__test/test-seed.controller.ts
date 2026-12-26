@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { buildFakeSpotifyRouter } from './fake-spotify.controller';
 import {
   answerFixtureFeedRequest,
   isPracticeTodayRequested,
@@ -19,6 +20,7 @@ function waitFor(milliseconds: number): Promise<void> {
 // @FollowsBlueprint controller-dispatch
 export function buildTestSeedRouter() {
   return new Hono()
+    .route('/spotify', buildFakeSpotifyRouter())
     .post('/seed', async (context) => {
       const now = new Date();
       const summary = await seedPreviewFixture(now, new URL(context.req.url).origin);

@@ -1,0 +1,52 @@
+{
+  "pilotedByTechLead": true,
+  "specPath": "docs/features/pragma/setlist-spotify-playlist/spec/spec.md",
+  "stage": "ship",
+  "slices": [
+    "Database, schemas and the two read shapes",
+    "Three-way Spotify lookup and the bounded pass",
+    "Spotify connection slice with its authorization flow",
+    "Setlist export route with its shared domain rule",
+    "Fake Spotify for the test seed and the dev server",
+    "Band tab Spotify row",
+    "Setlist menu entry, playlist icon button, left-out count and outcome line",
+    "Vocabulary, invariants, knowledge entry, operator backlog and ADR status"
+  ],
+  "slicesDone": 8,
+  "counts": {
+    "technical-conception": 1,
+    "implementation": 9,
+    "technical-validation": 1,
+    "visual-validation": 2,
+    "open-pr": 1
+  },
+  "technical": {
+    "runs": 1,
+    "verdict": "PASS",
+    "report": "docs/features/pragma/setlist-spotify-playlist/validation/technical-validation-2026-12-26-0329.md",
+    "fixed": false
+  },
+  "disclosures": [
+    "A35 (non-blocking): GET /api/spotify/callback with no state answers spotify=failed and reports nothing, where the spec reports every failed callback. A test pins the silence. (docs/features/pragma/setlist-spotify-playlist/validation/technical-validation-2026-12-26-0329.md)",
+    "B03 (non-blocking): AnsweredSong is written twice, in setlist-spotify-playlist.core.ts:40 and spotify-lookup-pass.service.ts:14. (docs/features/pragma/setlist-spotify-playlist/validation/technical-validation-2026-12-26-0329.md)",
+    "B04 (non-blocking): setlists.repository.ts derives spotifyPlaylist and formats its date in the repository. (docs/features/pragma/setlist-spotify-playlist/validation/technical-validation-2026-12-26-0329.md)",
+    "B05 (non-blocking): the three new repository-conditional-claim followers call getDatabase() where the blueprint takes an executor. (docs/features/pragma/setlist-spotify-playlist/validation/technical-validation-2026-12-26-0329.md)",
+    "28 (UNVERIFIABLE): A preview is never connected. Its menu shows the dimmed entry. No preview exists in this run, and which of none and unavailable a preview answers was not observed. (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md)",
+    "34 (UNVERIFIABLE): The state is older than ten minutes. Not run: nothing in the app or the fake sets the clock, and the state expiry is inside its signature. (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md)",
+    "Notes (question): with another account connected, the header still shows the icon button to the first account playlist while the menu reads \"Créer la playlist\". Should the icon stay in that state? (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md)",
+    "Notes (question): with no credential, the menu hint reads \"Groupe › Spotify\" and the Band line reads \"Indisponible\" with nothing to tap. Should the hint show in that state? (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md)",
+    "Notes (question): nothing on the Band tab says that a connection was declined or failed. Should a line say it? (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md)",
+    "Notes (question): a 120-W setlist name takes ten lines beside the icon button at 375 px. Should the title be clamped? (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md)",
+    "Notes (question): the left-out count shows only once a setlist is exported. Should it show before the first export? (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md)",
+    "28 (UNVERIFIABLE, run 2): A preview is never connected. Its menu shows the dimmed entry. The branch has no pull request, so no preview exists. The dimmed entry is observed for both none and unavailable, and which one a preview answers was not observed. (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0414.md)",
+    "Notes (question, run 2): a Spotify account name wider than 156 px at 375 px ends in an ellipsis on the Band line, and the whole name is only in the title attribute, which a finger never shows. Should a member on a phone be able to read the whole name? (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0414.md)",
+    "Notes (question, run 2): at 667 x 375 a finger swipe that starts on the open menu scrolls the menu to its end, then the page behind it by 62 px, and the menu follows its button. Should the page stay still while the menu is open? (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0414.md)",
+    "Notes (question, run 2): with no connection, an exported setlist still shows the icon button and \"2 absents de Spotify\". Should they stay? (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0414.md)"
+  ],
+  "visual": {
+    "runs": 2,
+    "verdict": "PASS_EXCEPT_UNVERIFIABLE",
+    "report": "docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0414.md",
+    "fixed": false
+  }
+}

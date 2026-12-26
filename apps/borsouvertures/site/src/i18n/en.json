@@ -28,6 +28,10 @@
     },
     "settings": "Settings",
     "close-settings": "Close settings",
+    "daily-goal": {
+      "label": "Daily goal",
+      "points": "{{points}} points"
+    },
     "evaluation-bar": {
       "label": "Evaluation bar",
       "off": "Hidden",
@@ -71,11 +75,12 @@
     "progress": "Progress"
   },
   "today": {
-    "due": "due",
-    "new_one": "new",
-    "new_other": "new",
+    "lines_one": "line",
+    "lines_other": "lines",
+    "cards_one": "card",
+    "cards_other": "cards",
     "start": "Start",
-    "nothing-left": "Nothing left for today. Open a deck to review it ahead."
+    "nothing-left": "Nothing left for today."
   },
   "stats": {
     "streak": {
@@ -115,9 +120,7 @@
     },
     "status": {
       "opponent-moving": "Opponent's move",
-      "your-move": "Your move",
-      "recalled": "Recalled. You played {{move}}.",
-      "missed": "Missed. The book move is {{move}}."
+      "your-move": "Your move"
     },
     "idea": {
       "title": "Idea",
@@ -132,8 +135,7 @@
     "completed": {
       "title": "Session complete",
       "recalled-share": "{{recalled}} of {{total}} recalled on the first try ({{percent}}%)",
-      "due-tomorrow_one": "{{count}} card due tomorrow",
-      "due-tomorrow_other": "{{count}} cards due tomorrow",
+      "due-tomorrow": "$t(decks.line-count, {\"count\": {{lines}} }) and $t(decks.card-count, {\"count\": {{cards}} }) due tomorrow",
       "back": "Done"
     },
     "progress-not-kept": "This browser cannot keep your progress.",
@@ -173,6 +175,14 @@
       "white": "You play White",
       "black": "You play Black"
     },
+    "line-count_one": "{{count}} line",
+    "line-count_other": "{{count}} lines",
+    "learned-count_one": "{{learned}} / {{count}} learned",
+    "learned-count_other": "{{learned}} / {{count}} learned",
+    "row-learned_one": "{{side}} · {{learned}} / {{count}} learned",
+    "row-learned_other": "{{side}} · {{learned}} / {{count}} learned",
+    "learned": "learned",
+    "learn": "Learn",
     "card-count_one": "{{count}} card",
     "card-count_other": "{{count}} cards",
     "counts_zero": "$t(decks.card-count, {\"count\": {{cards}} }) · {{due}} due",
@@ -184,8 +194,7 @@
     "retention": {
       "measured": "Retention {{percent}}%"
     },
-    "review": "Review this deck",
-    "nothing-to-review": "No card of this deck is due, and today's new cards are used up.",
+    "review": "Review",
     "back": "All opening decks",
     "new-cards-per-day": {
       "label": "New cards per day"
@@ -196,12 +205,21 @@
     },
     "sections": {
       "aria-label": "Deck sections",
-      "review": "Review",
       "lines": "Lines",
+      "traps": "Traps",
       "play": "Play"
     },
+    "line-pass": {
+      "guided": "Guided · {{position}}/{{total}}",
+      "memory": "From memory · {{position}}/{{total}}",
+      "known_one": "You knew {{count}} of {{total}} moves",
+      "known_other": "You knew {{count}} of {{total}} moves",
+      "learned": "Line learned",
+      "step-through": "Replay the line",
+      "next": "Next line"
+    },
     "line-stepper": {
-      "back": "All lines",
+      "back": "Back",
       "start": "Starting position",
       "position": "{{position}} of {{total}}",
       "first": "Start of the line",
@@ -226,7 +244,6 @@
     }
   },
   "opponent": {
-    "title": "Play it against Stockfish",
     "start": "Start a game",
     "new-game": "New game",
     "leave": "Leave the game",
@@ -451,7 +468,7 @@
       "words": "Words",
       "vision": "Vision",
       "reflex": "Reflex",
-      "blunders": "Blunders"
+      "blunders": "My games"
     },
     "rating": {
       "known": "{{rating}}",
@@ -466,6 +483,7 @@
     "choices": "Possible answers",
     "show": "Show",
     "next": "Next",
+    "in-your-head": "In your head",
     "squares-found": "{{found}}/{{total}}",
     "verdict": {
       "recalled": "Right!",
@@ -515,6 +533,17 @@
       "spoken-white": "White to play. Find the best move.",
       "spoken-black": "Black to play. Find the best move."
     },
+    "analysis": {
+      "open": "Analyse",
+      "title": "Analysis",
+      "leave": "Back to the answer",
+      "lines": "Line on the board",
+      "played": "My moves",
+      "solution": "Solution",
+      "previous": "Previous move",
+      "next": "Next move",
+      "restore": "Put the line back"
+    },
     "read-all": "Read all",
     "close-explanation": "Close the explanation"
   },
@@ -543,10 +572,10 @@
       "words": "chess words",
       "vision": "board vision",
       "reflex": "the look before a move",
-      "blunders": "your blunders"
+      "blunders": "your games"
     },
     "mission": {
-      "blunders": "Replay your blunders",
+      "blunders": "Replay your games",
       "tactics": "Solve problems",
       "endgames": "Win endgames",
       "openings": "Name the opening",
@@ -557,7 +586,7 @@
       "reflex": "Look before you move"
     },
     "celebration": {
-      "level-gained": "Level {{level}}, $t({{levelNameKey}})!",
+      "level-gained": "Level {{level}}, $t({{levelNameKey}})!",
       "all-missions-done": "All three missions done!",
       "personal-best": "{{points}} points, your best day ever!",
       "mission-done_one": "Mission done!",
@@ -566,79 +595,79 @@
     },
     "advice": {
       "flame-at-risk": {
-        "first_one": "Your flame is at {{days}}. It needs {{count}} more point tonight. Shall we?",
-        "first_other": "Your flame is at {{days}}. It needs {{count}} more points tonight. Shall we?",
-        "second_one": "{{count}} point before bed and the flame lives on. You have done harder.",
-        "second_other": "{{count}} points before bed and the flame lives on. You have done harder.",
-        "third_one": "I can smell smoke. {{count}} more point and your flame burns again.",
-        "third_other": "I can smell smoke. {{count}} more points and your flame burns again."
+        "first_one": "Flame at {{days}}: {{count}} more point tonight!",
+        "first_other": "Flame at {{days}}: {{count}} more points tonight!",
+        "second_one": "{{count}} point before bed and the flame lives on.",
+        "second_other": "{{count}} points before bed and the flame lives on.",
+        "third_one": "I can smell smoke. {{count}} more point!",
+        "third_other": "I can smell smoke. {{count}} more points!"
       },
       "blunders-waiting": {
-        "first_one": "A blunder of yours is waiting. Let us go and shake its hand.",
-        "first_other": "{{count}} of your blunders are waiting. Let us go and shake their hands.",
-        "second_one": "You played that move once. Not twice. One position to replay.",
-        "second_other": "You played those moves once. Not twice. {{count}} positions to replay.",
-        "third_one": "Nothing teaches like your own mistakes. I kept one warm for you.",
-        "third_other": "Nothing teaches like your own mistakes. I kept {{count}} warm."
+        "first_one": "One of your moves waits. Go shake its hand.",
+        "first_other": "{{count}} of your moves wait. Go shake their hands.",
+        "second_one": "Played once, not twice. One position to replay.",
+        "second_other": "Played once, not twice. {{count}} positions to replay.",
+        "third_one": "Mistakes teach best. I kept one warm for you.",
+        "third_other": "Mistakes teach best. I kept {{count}} warm for you."
       },
       "goal-reached": {
-        "first": "{{points}} points today, the job is done. The rest is dessert.",
-        "second": "Goal reached. Go and play a game, you are warm.",
+        "first": "{{points}} points, job done. The rest is dessert.",
+        "second": "Goal reached. Go play a game, you are warm.",
         "third_one": "First day of flame. Same time tomorrow?",
-        "third_other": "{{count}} days in a row. I am starting to brag about you."
+        "third_other": "{{count}} days in a row. I will brag about you."
       },
       "training-ahead": {
-        "first": "{{opening}}: you know it here, but your games lag. See where they turn.",
-        "second": "{{opening}}: {{gap}} points better here than in your games. Let us see why."
+        "first": "{{opening}}: your games lag behind.",
+        "second": "{{opening}}: {{gap}} points better here."
       },
       "games-ahead": {
-        "first": "{{opening}} wins you games by instinct. Learn the lines and it gets nasty.",
-        "second": "{{opening}}: you play it {{gap}} points better than you know it. Theory time."
+        "first": "{{opening}}: you win by instinct.",
+        "second": "{{opening}}: {{gap}} points better in games."
       },
       "both-high": {
-        "first": "{{opening}} is solid here and in your games. That one is yours.",
-        "second": "Your {{opening}} is strong everywhere. I have nothing to add, and that is rare."
+        "first": "{{opening}}: solid, and all yours.",
+        "second": "{{opening}}: strong everywhere. Rare!"
       },
       "gap-closed": {
-        "first": "{{opening}}: your games caught up with your training. That is work.",
-        "second": "A month ago {{opening}} was lopsided. Not any more. Well done."
+        "first": "{{opening}}: gap closed. That is work.",
+        "second": "{{opening}}: not lopsided any more."
       },
       "timeouts-in-good-positions": {
-        "first": "{{figure}} games lost on time, no decisive blunder. The clock beat you.",
-        "second": "{{figure}} games lost on time, no decisive blunder. Play good, not perfect."
+        "first": "{{figure}} games lost on time, no decisive blunder.",
+        "second": "{{figure}} games lost on time. Play good, not perfect."
       },
       "many-timeouts": {
-        "first": "{{figure}} of your last {{total}} rapid and blitz games lost on time. Keep a minute.",
-        "second": "The clock took {{figure}} of your last {{total}} rapid and blitz games. Do quick problems."
+        "first": "{{figure}} of {{total}} lost on time. Keep a minute.",
+        "second": "The clock took {{figure}} of {{total}}. Do quick problems."
       },
       "hasty-blunders": {
-        "first": "{{figure}}% of your blunders come in under five seconds, with time left. Look first.",
-        "second": "You had time, yet {{figure}}% of your blunders left in five seconds. Sit on your hands."
+        "first": "{{figure}}% of blunders in 5 s, no rush. Look first.",
+        "second": "Sit on your hands: {{figure}}% of blunders in 5 s."
       },
       "slow-start": {
-        "first": "{{figure}}% of your time goes on the first fifteen moves. Learn the opening.",
-        "second": "After fifteen moves, {{figure}}% of your clock is gone. Let us fix the start."
+        "first": "{{figure}}% of the time in 15 moves. Learn the opening.",
+        "second": "{{figure}}% of the clock in 15 moves. Fix the start."
       },
       "weak-skill": {
-        "first": "Today: $t(coach.skill.{{skill}}). It is {{gap}} points behind the rest.",
-        "second": "Ten minutes on $t(coach.skill.{{skill}}). The easy points are there.",
-        "third": "What holds you back is $t(coach.skill.{{skill}}). Good news, it can be learned."
+        "first": "{{gap}} points behind: $t(coach.skill.{{skill}}).",
+        "second": "Ten minutes well spent: $t(coach.skill.{{skill}}).",
+        "third": "Learn what slows you: $t(coach.skill.{{skill}})."
       },
       "welcome": {
-        "first": "Hello, I am your coach. Three small missions and we know where you stand.",
-        "second": "Welcome. Ten minutes a day, no speeches. Shall we start?"
+        "first": "Hi, I am your coach. Ready for three missions?",
+        "second": "Welcome. Ten minutes a day, no speeches."
       },
       "comeback": {
-        "first": "Oh, you are back! I dozed off for {{count}} days. Let us start gently.",
-        "second": "{{count}} days without you. The pieces were asking about you.",
-        "third": "Good nap, {{count}} days long. One mission to wake us both up?"
+        "first": "You are back! I dozed for {{count}} days.",
+        "second": "{{count}} days without you. The pieces asked.",
+        "third": "A {{count}}-day nap. One mission to wake us up?"
       },
       "greeting": {
-        "first": "Ready? Three missions, ten minutes, and you are better than yesterday.",
-        "second": "I prepared your day. You only have to think.",
+        "first": "Ready? Ten minutes and you beat yesterday.",
+        "second": "Your day is ready. You only have to think.",
         "third": "Coffee, board, missions. In that order.",
-        "fourth": "Good to see you. We start small and finish strong.",
-        "fifth": "Your next opponent is training right now. So are you."
+        "fourth": "Good to see you. Small start, strong finish.",
+        "fifth": "Your next rival is training now. So are you."
       }
     },
     "home": {
@@ -686,23 +715,15 @@
       "level": "Level"
     },
     "openings": {
-      "training": "In training",
-      "games": "In games",
       "recent": "Last 20 games",
-      "edge-caption": "In games: gap to your own rating.",
       "answers_one": "{{count}} answer",
       "answers_other": "{{count}} answers",
       "no-answer": "no answer yet",
       "games-count_one": "{{count}} game",
       "games-count_other": "{{count}} games",
-      "no-game": "no game yet",
-      "too-few": "5 games needed",
-      "scale": {
-        "rapid": "{{rating}} on the rapid scale",
-        "blitz": "{{rating}} on the blitz scale",
-        "bullet": "{{rating}} on the bullet scale",
-        "daily": "{{rating}} on the daily scale"
-      },
+      "no-game": "No game yet.",
+      "win-percent": "{{percent}}% wins",
+      "results": "Won {{wins}}, drawn {{draws}}, lost {{losses}}",
       "cadence": {
         "label": "Time control",
         "all": "All time controls",
@@ -716,7 +737,7 @@
       "other": "Other openings",
       "show-all": "Show all {{count}}",
       "empty": "Add your games to see how each opening does for you.",
-      "all": "All openings"
+      "all": "All games"
     }
   },
   "games": {
@@ -731,9 +752,25 @@
         "worse-to-loss": "You played {{played}}, {{better}} kept you in it. Little hope left: {{before}}% to {{after}}%."
       }
     },
+    "miss": {
+      "prompt": "{{error}} is an error. Take your chance",
+      "explanation": "{{error}} gave you a chance. You played {{played}}, {{better}} took it: {{before}}% became {{after}}%."
+    },
+    "grade": {
+      "book": "Book",
+      "brilliant": "Brilliant",
+      "great": "Great",
+      "best": "Best",
+      "excellent": "Excellent",
+      "good": "Good",
+      "inaccuracy": "Inaccuracy",
+      "mistake": "Mistake",
+      "miss": "Miss",
+      "blunder": "Blunder"
+    },
     "title": "Your games",
     "welcome": "Show me your games: replay your costliest moves. They stay on this device.",
-    "opening-ratings": "My opening ratings",
+    "opening-results": "My results by opening",
     "loading": "Sorting your games...",
     "sections": {
       "aria-label": "Sections of your games",
@@ -775,14 +812,16 @@
         "first_one": "Analyse my latest game",
         "first_other": "Analyse my {{count}} latest games",
         "more_one": "Analyse {{count}} more game",
-        "more_other": "Analyse {{count}} more games"
+        "more_other": "Analyse {{count}} more games",
+        "again_one": "Grade the moves of {{count}} game",
+        "again_other": "Grade the moves of {{count}} games"
       },
       "progress": "Game {{position}} of {{total}}",
       "progress-label": "Progress of the analysis",
       "import-label": "Progress of the import",
       "stop": "Stop",
       "stopped": "Analysis stopped. The games already analysed are kept.",
-      "failed": "The analysis could not finish. Check your connection, then try again."
+      "failed": "The analysis failed. Check your connection."
     },
     "time-class": {
       "all": "All time controls ({{count, number}})",
@@ -810,8 +849,10 @@
       "review": {
         "not-analysed": "Not analysed",
         "nothing-to-replay": "Nothing to replay",
-        "to-replay_one": "{{count}} to replay",
-        "to-replay_other": "{{count}} to replay",
+        "blunders-to-replay_one": "{{count}} blunder to replay",
+        "blunders-to-replay_other": "{{count}} blunders to replay",
+        "misses-to-replay_one": "{{count}} miss to replay",
+        "misses-to-replay_other": "{{count}} misses to replay",
         "replayed": "All replayed"
       }
     },
@@ -822,26 +863,35 @@
         "title": "This game is not on this device",
         "message": "Import your games here to find it again."
       },
-      "facts": "{{outcome}} · {{cadence}} · {{rating}} · {{date}}",
       "previous": "Previous move",
       "next": "Next move",
       "start": "Starting position",
       "position": "{{position}}/{{total}}",
       "analyse": "Analyse this game",
-      "retry": "Try the analysis again",
-      "replay": "Replay my blunders",
+      "retry": "Try again",
+      "replay": "Replay my moves",
+      "grade-moves": "Grade the moves",
+      "grade-count": "{{grade}}: {{count}}",
+      "graded-position": "{{grade}} · {{position}}/{{total}}",
       "state": {
-        "not-analysed": "I have not looked for the blunders of this game yet.",
+        "not-analysed": "I have not graded the moves of this game yet.",
         "next-in-line": "This game comes right after the current one.",
-        "running": "Looking for your blunders...",
-        "failed": "The analysis could not finish. Check your connection, then try again.",
-        "nothing-to-replay": "No blunder to replay in this game."
+        "running": "Grading the moves...",
+        "failed": "The analysis failed. Check your connection.",
+        "nothing-to-replay": "Nothing to replay in this game."
       },
-      "previous-blunder": "Previous blunder",
-      "next-blunder": "Next blunder",
+      "previous-blunder": "Previous blunder or miss",
+      "next-blunder": "Next blunder or miss",
       "blunder-count_one": "{{count}} blunder in this game",
       "blunder-count_other": "{{count}} blunders in this game",
-      "blunder": "You played {{played}}. Better: {{better}}"
+      "blunder": "You played {{played}}. Better: {{better}}",
+      "blunder-to-find": "You played {{played}}",
+      "book": {
+        "reader": "You left the book: {{move}}",
+        "opponent": "Your opponent left the book: {{move}}",
+        "end": "The book ends at {{move}}",
+        "moves": "In the book: {{moves}}"
+      }
     }
   },
   "drills": {
@@ -893,25 +943,20 @@
         "spoken-crossing-prompt": "A knight goes from {{departure}} to {{arrival}} in two moves. Tap the square it goes through."
       },
       "blindfold": {
-        "queen": {
-          "prompt-white": "{{movesEnglish}}. Where is the white queen?",
-          "prompt-black": "{{movesEnglish}}. Where is the black queen?",
-          "explanation": "After these moves, the queen is on {{square}}."
-        },
         "check": {
-          "prompt-white": "{{movesEnglish}}. Is the white king in check?",
-          "prompt-black": "{{movesEnglish}}. Is the black king in check?",
+          "prompt-white": "Is the white king in check?",
+          "prompt-black": "Is the black king in check?",
           "explanation-yes": "The king is attacked from {{attackers}}.",
           "explanation-no": "No piece attacks the king."
         },
         "capture": {
-          "prompt-white": "{{movesEnglish}}. Where can White take?",
-          "prompt-black": "{{movesEnglish}}. Where can Black take?",
+          "prompt-white": "Where can White take?",
+          "prompt-black": "Where can Black take?",
           "explanation": "The possible captures are on {{squares}}."
         },
         "find-move": {
-          "prompt-white": "{{movesEnglish}}. Which white move gives check?",
-          "prompt-black": "{{movesEnglish}}. Which black move gives check?",
+          "prompt-white": "Which white move gives check?",
+          "prompt-black": "Which black move gives check?",
           "explanation": "{{moveEnglish}} gives check. The other moves do not attack the king."
         }
       }

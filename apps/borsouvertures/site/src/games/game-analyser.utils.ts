@@ -1,20 +1,33 @@
 import {
   COMMANDS_AFTER_A_COMPARISON,
+  COMMANDS_BEFORE_A_GAME,
   listComparisonCommands,
+  listChosenMovesCommands,
   listScreeningCommands,
+  type MoveEvaluation,
   readMoveEvaluations,
   readWinningPercent,
 } from '@/opponent/stockfish-analysis.core';
-import {
-  STOCKFISH_SEARCH_STOPPED_ERROR_NAME,
-  type StockfishPositionSearch,
-} from '@/opponent/stockfish-evaluation.core';
+import { readSideToMove, type StockfishPositionSearch } from '@/opponent/stockfish-evaluation.core';
+import { parseBestMove } from '@/opponent/uci.utils';
+import type { CardId } from '@domain/review-event.core';
 import { ANALYSIS_BATCH_SIZE, listGamesToAnalyse } from './analysis-order.core';
-import { decideBlunder, listBlunderCandidates, listPositionFens } from './blunder.core';
+import { keepAnsweredBlunders } from './answered-blunders.core';
+import { listPositionFens } from './blunder.core';
 import type { GameAnalysisProgress } from './game-analysis.types';
-import type { GameAnalysis, GameBlunder, PlayedGame } from './played-game.types';
-
-const ATTEMPTS_PER_SEARCH = 3;
+import {
+  type BestOtherMove,
+  gradeGame,
+  type GradedGame,
+  listComparisons,
+  listGapsToConfirm,
+  listOtherMoves,
+  listPliesToReadFurther,
+  listSharpPlies,
+  type MoveComparison,
+  type ScreenedPosition,
+} from './move-grade.core';
+import type { GameAnalysis, PlayedGame } from './played-game.types';
 
 export const IDLE_ANALYSIS_PROGRESS: GameAnalysisProgress = {
   status: 'idle',
@@ -27,9 +40,12 @@ export const IDLE_ANALYSIS_PROGRESS: GameAnalysisProgress = {
 
 export interface GameAnalyserOptions {
   searchPosition: (search: StockfishPositionSearch) => Promise<string[] | null>;
+  releaseEngine: () => void;
   loadGames: () => Promise<void>;
   listGames: () => readonly PlayedGame[];
   listAnalyses: () => readonly GameAnalysis[];
+  listAnsweredCardIds: () => ReadonlySet<CardId>;
+  countBookPlies: (game: PlayedGame) => number;
   keepAnalysis: (analysis: GameAnalysis) => Promise<unknown>;
   readNow: () => Date;
   publish: (progress: GameAnalysisProgress) => void;
@@ -50,10 +66,6 @@ interface AnalysisRun {
 }
 
 class AnalysisStoppedError extends Error {}
-
-function isSearchInterrupted(error: unknown): boolean {
-  return error instanceof Error && error.name === STOCKFISH_SEARCH_STOPPED_ERROR_NAME;
-}
 
 // @FollowsBlueprint utils-pure-module
 export function createGameAnalyser(options: GameAnalyserOptions): GameAnalyser {
@@ -80,57 +92,97 @@ export function createGameAnalyser(options: GameAnalyserOptions): GameAnalyser {
   async function search(
     run: AnalysisRun,
     request: Omit<StockfishPositionSearch, 'signal'>,
-    attemptsLeft = ATTEMPTS_PER_SEARCH,
   ): Promise<string[]> {
-    try {
-      const lines = await options.searchPosition({ ...request, signal: run.controller.signal });
-      if (lines === null) throw new AnalysisStoppedError();
-      return lines;
-    } catch (error) {
-      if (attemptsLeft === 1 || !isSearchInterrupted(error)) throw error;
-      return await search(run, request, attemptsLeft - 1);
-    }
+    const lines = await options.searchPosition({ ...request, signal: run.controller.signal });
+    if (lines === null) throw new AnalysisStoppedError();
+    return lines;
   }
 
   async function screenPositions(
     run: AnalysisRun,
     game: PlayedGame,
     fens: readonly string[],
-  ): Promise<number[]> {
-    const percents: (number | null)[] = [];
-    for (const fen of fens) {
-      const lines = await search(run, { commands: listScreeningCommands(fen) });
-      percents.push(readWinningPercent(lines, fen, game.readerSide));
-      run.publish({ donePositions: percents.length });
+  ): Promise<ScreenedPosition[]> {
+    const screened: ScreenedPosition[] = [];
+    for (const [ply, fen] of fens.entries()) {
+      const commandsBefore = ply === 0 ? COMMANDS_BEFORE_A_GAME : [];
+      const lines = await search(run, {
+        commands: [...commandsBefore, ...listScreeningCommands(fen)],
+      });
+      screened.push({
+        readerPercent: readWinningPercent(lines, fen, game.readerSide),
+        bestUci: parseBestMove(String(lines.at(-1))),
+      });
+      run.publish({ donePositions: screened.length });
     }
-    return listBlunderCandidates(percents, game.readerSide);
+    return screened;
   }
 
-  async function listBlundersOfGame(run: AnalysisRun, game: PlayedGame): Promise<GameBlunder[]> {
-    const fens = listPositionFens(game.movesUci);
-    run.publish({ gameId: game.id, donePositions: 0, totalPositions: fens.length });
-    const candidatePlies = new Set(await screenPositions(run, game, fens));
-    const blunders: (GameBlunder | null)[] = [];
-    for (const [ply, fen] of fens.entries()) {
-      if (!candidatePlies.has(ply)) continue;
+  async function compareMoves(
+    run: AnalysisRun,
+    fens: readonly string[],
+    comparisons: readonly MoveComparison[],
+  ): Promise<Map<number, MoveEvaluation[]>> {
+    const evaluationsByPly = new Map<number, MoveEvaluation[]>();
+    for (const { ply, movesUci } of comparisons) {
+      const fen = String(fens[ply]);
       const lines = await search(run, {
-        commands: listComparisonCommands(fen),
+        commands: listComparisonCommands(fen, movesUci),
         commandsAfterSearch: COMMANDS_AFTER_A_COMPARISON,
       });
-      blunders.push(decideBlunder(game, ply, readMoveEvaluations(lines, fen)));
+      evaluationsByPly.set(ply, readMoveEvaluations(lines, fen));
     }
-    return blunders.filter((blunder) => blunder !== null);
+    return evaluationsByPly;
+  }
+
+  async function readBestOtherMoves(
+    run: AnalysisRun,
+    fens: readonly string[],
+    plies: readonly number[],
+    movesUci: readonly string[],
+  ): Promise<Map<number, BestOtherMove>> {
+    const bestOtherMoveByPly = new Map<number, BestOtherMove>();
+    for (const ply of plies) {
+      const fen = String(fens[ply]);
+      const otherMoves = listOtherMoves(fen, movesUci[ply]);
+      if (otherMoves.length === 0) continue;
+      const lines = await search(run, { commands: listChosenMovesCommands(fen, otherMoves) });
+      bestOtherMoveByPly.set(ply, {
+        moveUci: String(parseBestMove(String(lines.at(-1)))),
+        winningPercent: readWinningPercent(lines, fen, readSideToMove(fen)),
+      });
+    }
+    return bestOtherMoveByPly;
+  }
+
+  async function readGradedGame(run: AnalysisRun, game: PlayedGame): Promise<GradedGame> {
+    const { movesUci } = game;
+    const fens = listPositionFens(movesUci);
+    const bookPlies = options.countBookPlies(game);
+    run.publish({ gameId: game.id, donePositions: 0, totalPositions: fens.length });
+    const screened = await screenPositions(run, game, fens);
+    const comparisons = listComparisons(game, screened, bookPlies);
+    const evaluationsByPly = await compareMoves(run, fens, comparisons);
+    const plies = [
+      ...listSharpPlies(game, screened, bookPlies).filter((ply) => !evaluationsByPly.has(ply)),
+      ...listPliesToReadFurther(game, comparisons, evaluationsByPly, bookPlies),
+    ];
+    const bestOtherMoveByPly = await readBestOtherMoves(run, fens, plies, movesUci);
+    const readings = { game, screened, evaluationsByPly, bestOtherMoveByPly };
+    const confirmationsByPly = await compareMoves(run, fens, listGapsToConfirm(readings));
+    return gradeGame({ ...readings, confirmationsByPly });
   }
 
   async function analyseWaitingGames(run: AnalysisRun): Promise<void> {
     let game = run.waitingGames.shift();
     while (game !== undefined) {
-      const blunders = await listBlundersOfGame(run, game);
-      await options.keepAnalysis({
-        id: game.id,
-        analysedAt: options.readNow().toISOString(),
-        blunders,
-      });
+      const { id } = game;
+      const { blunders, grades } = await readGradedGame(run, game);
+      const found = { id, analysedAt: options.readNow().toISOString(), blunders, grades };
+      const previous = options.listAnalyses().find((analysis) => analysis.id === id);
+      await options.keepAnalysis(
+        keepAnsweredBlunders(previous, found, options.listAnsweredCardIds()),
+      );
       run.publish({ doneGames: run.readProgress().doneGames + 1 });
       game = run.waitingGames.shift();
     }
@@ -152,6 +204,7 @@ export function createGameAnalyser(options: GameAnalyserOptions): GameAnalyser {
       settle(run, error);
     }
     if (holder.run === run) holder.run = null;
+    if (holder.run === null) options.releaseEngine();
   }
 
   async function analyse(

@@ -104,7 +104,8 @@ function readHastyBlunders(
     (game) =>
       analysisByGameId
         .get(game.id)
-        ?.blunders.map((blunder) => findReaderMove(game, blunder.ply))
+        ?.blunders.filter(({ kind }) => kind === 'blunder')
+        .map((blunder) => findReaderMove(game, blunder.ply))
         .filter((move) => move !== null)
         .map((move) => ({ ...move, initialSeconds: game.initialSeconds })) ?? [],
   );

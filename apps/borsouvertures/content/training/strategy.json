@@ -5,7 +5,7 @@
     "rating": 1500,
     "question": {
       "en": "White rushes two pawns at your g6 bishop. What is your plan?",
-      "fr": "Les Blancs lancent deux pions contre ton fou g6. Quel est ton plan ?"
+      "fr": "Les Blancs lancent deux pions contre ton fou g6. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -65,7 +65,7 @@
     "rating": 1400,
     "question": {
       "en": "White stretched his queenside pawns to keep an extra pawn. What is your plan?",
-      "fr": "Les Blancs ont étiré leurs pions de l'aile dame pour garder un pion de plus. Quel est ton plan ?"
+      "fr": "Les Blancs ont étiré leurs pions de l'aile dame pour garder un pion de plus. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -125,7 +125,7 @@
     "rating": 1350,
     "question": {
       "en": "White is about to castle short. What is your plan?",
-      "fr": "Les Blancs vont bientôt faire le petit roque. Quel est ton plan ?"
+      "fr": "Les Blancs vont bientôt faire le petit roque. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -185,7 +185,7 @@
     "rating": 1300,
     "question": {
       "en": "Black has brought out all his knights and bishops. What is your plan?",
-      "fr": "Les Noirs ont sorti tous leurs cavaliers et leurs fous. Quel est ton plan ?"
+      "fr": "Les Noirs ont sorti tous leurs cavaliers et leurs fous. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -245,7 +245,7 @@
     "rating": 1400,
     "question": {
       "en": "Black has just castled short. What is your plan?",
-      "fr": "Les Noirs viennent de faire le petit roque. Quel est ton plan ?"
+      "fr": "Les Noirs viennent de faire le petit roque. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -305,7 +305,7 @@
     "rating": 1100,
     "question": {
       "en": "Black has taken your f4 pawn. What is your plan?",
-      "fr": "Les Noirs ont pris ton pion f4. Quel est ton plan ?"
+      "fr": "Les Noirs ont pris ton pion f4. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -365,7 +365,7 @@
     "rating": 1450,
     "question": {
       "en": "Black has just struck the centre with his d-pawn. What is your plan?",
-      "fr": "Les Noirs viennent de frapper au centre avec leur pion d. Quel est ton plan ?"
+      "fr": "Les Noirs viennent de frapper au centre avec leur pion d. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -425,7 +425,7 @@
     "rating": 1250,
     "question": {
       "en": "Black asks your b5 bishop to choose. What is your plan?",
-      "fr": "Les Noirs demandent à ton fou b5 de choisir. Quel est ton plan ?"
+      "fr": "Les Noirs demandent à ton fou b5 de choisir. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -485,7 +485,7 @@
     "rating": 1150,
     "question": {
       "en": "The black knight has gone back to d7. What is your plan?",
-      "fr": "Le cavalier noir est revenu en d7. Quel est ton plan ?"
+      "fr": "Le cavalier noir est revenu en d7. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -545,7 +545,7 @@
     "rating": 1550,
     "question": {
       "en": "Black dreams of pushing his e-pawn. What is your plan?",
-      "fr": "Les Noirs rêvent de pousser leur pion e. Quel est ton plan ?"
+      "fr": "Les Noirs rêvent de pousser leur pion e. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -605,7 +605,7 @@
     "rating": 1500,
     "question": {
       "en": "Black has weak pawns on a6 and d5. What is your plan?",
-      "fr": "Les Noirs ont des pions faibles en a6 et d5. Quel est ton plan ?"
+      "fr": "Les Noirs ont des pions faibles en a6 et d5. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -665,7 +665,7 @@
     "rating": 1600,
     "question": {
       "en": "Nothing is under attack, and you have time. What is your plan?",
-      "fr": "Rien n'est attaqué, et tu as du temps. Quel est ton plan ?"
+      "fr": "Rien n'est attaqué, et tu as du temps. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -725,7 +725,7 @@
     "rating": 1450,
     "question": {
       "en": "The d5 square is a hole in his position. What is your plan?",
-      "fr": "La case d5 est un trou dans sa position. Quel est ton plan ?"
+      "fr": "La case d5 est un trou dans sa position. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -785,7 +785,7 @@
     "rating": 1250,
     "question": {
       "en": "The queens are still on the board. What is your plan?",
-      "fr": "Les dames sont encore sur l'échiquier. Quel est ton plan ?"
+      "fr": "Les dames sont encore sur l'échiquier. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -845,7 +845,7 @@
     "rating": 1550,
     "question": {
       "en": "His g3 bishop is shut in behind your pawns. What is your plan?",
-      "fr": "Son fou g3 est enfermé derrière tes pions. Quel est ton plan ?"
+      "fr": "Son fou g3 est enfermé derrière tes pions. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -905,7 +905,7 @@
     "rating": 1450,
     "question": {
       "en": "White has castled long and wants to push his h-pawn. What is your plan?",
-      "fr": "Les Blancs ont fait le grand roque et veulent pousser leur pion h. Quel est ton plan ?"
+      "fr": "Les Blancs ont fait le grand roque et veulent pousser leur pion h. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -965,7 +965,7 @@
     "rating": 1500,
     "question": {
       "en": "You gave your h-pawn to open the file. What is your plan?",
-      "fr": "Tu as donné ton pion h pour ouvrir la colonne. Quel est ton plan ?"
+      "fr": "Tu as donné ton pion h pour ouvrir la colonne. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1025,7 +1025,7 @@
     "rating": 1500,
     "question": {
       "en": "White castled long and his g-pawn is coming. What is your plan?",
-      "fr": "Les Blancs ont fait le grand roque et leur pion g arrive. Quel est ton plan ?"
+      "fr": "Les Blancs ont fait le grand roque et leur pion g arrive. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1085,7 +1085,7 @@
     "rating": 1550,
     "question": {
       "en": "Black attacks your e4 pawn twice. What is your plan?",
-      "fr": "Les Noirs attaquent deux fois ton pion e4. Quel est ton plan ?"
+      "fr": "Les Noirs attaquent deux fois ton pion e4. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1145,7 +1145,7 @@
     "rating": 1150,
     "question": {
       "en": "You are a pawn up. What is your plan?",
-      "fr": "Tu as un pion de plus. Quel est ton plan ?"
+      "fr": "Tu as un pion de plus. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1205,7 +1205,7 @@
     "rating": 1600,
     "question": {
       "en": "Black attacks your c3 pawn. What is your plan?",
-      "fr": "Les Noirs attaquent ton pion c3. Quel est ton plan ?"
+      "fr": "Les Noirs attaquent ton pion c3. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1265,7 +1265,7 @@
     "rating": 1200,
     "question": {
       "en": "Only kings and pawns are left. What is your plan?",
-      "fr": "Il ne reste que les rois et les pions. Quel est ton plan ?"
+      "fr": "Il ne reste que les rois et les pions. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1325,7 +1325,7 @@
     "rating": 1300,
     "question": {
       "en": "White wants to win your a5 pawn with b4. What is your plan?",
-      "fr": "Les Blancs veulent gagner ton pion a5 avec b4. Quel est ton plan ?"
+      "fr": "Les Blancs veulent gagner ton pion a5 avec b4. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1385,7 +1385,7 @@
     "rating": 1250,
     "question": {
       "en": "Black attacks your d4 pawn again. What is your plan?",
-      "fr": "Les Noirs attaquent encore ton pion d4. Quel est ton plan ?"
+      "fr": "Les Noirs attaquent encore ton pion d4. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1445,7 +1445,7 @@
     "rating": 1300,
     "question": {
       "en": "White has traded his dark-squared bishop. What is your plan?",
-      "fr": "Les Blancs ont échangé leur fou de cases noires. Quel est ton plan ?"
+      "fr": "Les Blancs ont échangé leur fou de cases noires. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1505,7 +1505,7 @@
     "rating": 1600,
     "question": {
       "en": "Both your rooks are already in place. What is your plan?",
-      "fr": "Tes deux tours sont déjà en place. Quel est ton plan ?"
+      "fr": "Tes deux tours sont déjà en place. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1565,7 +1565,7 @@
     "rating": 1200,
     "question": {
       "en": "White has pawns on d4 and e4. What is your plan?",
-      "fr": "Les Blancs ont des pions en d4 et e4. Quel est ton plan ?"
+      "fr": "Les Blancs ont des pions en d4 et e4. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1625,7 +1625,7 @@
     "rating": 1550,
     "question": {
       "en": "You have an isolated d-pawn and active pieces. What is your plan?",
-      "fr": "Tu as un pion d isolé et des pièces actives. Quel est ton plan ?"
+      "fr": "Tu as un pion d isolé et des pièces actives. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1685,7 +1685,7 @@
     "rating": 1500,
     "question": {
       "en": "You have an isolated d-pawn. What is your plan?",
-      "fr": "Tu as un pion d isolé. Quel est ton plan ?"
+      "fr": "Tu as un pion d isolé. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1745,7 +1745,7 @@
     "rating": 1300,
     "question": {
       "en": "You have a passed pawn on d6. What is your plan?",
-      "fr": "Tu as un pion passé en d6. Quel est ton plan ?"
+      "fr": "Tu as un pion passé en d6. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1805,7 +1805,7 @@
     "rating": 1400,
     "question": {
       "en": "White pushed his g-pawn before castling. What is your plan?",
-      "fr": "Les Blancs ont poussé leur pion g avant de roquer. Quel est ton plan ?"
+      "fr": "Les Blancs ont poussé leur pion g avant de roquer. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1865,7 +1865,7 @@
     "rating": 1450,
     "question": {
       "en": "White has a pawn chain from d4 to e5. What is your plan?",
-      "fr": "Les Blancs ont une chaîne de pions de d4 à e5. Quel est ton plan ?"
+      "fr": "Les Blancs ont une chaîne de pions de d4 à e5. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1925,7 +1925,7 @@
     "rating": 1200,
     "question": {
       "en": "White has just played h4. What is your plan?",
-      "fr": "Les Blancs viennent de jouer h4. Quel est ton plan ?"
+      "fr": "Les Blancs viennent de jouer h4. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -1985,7 +1985,7 @@
     "rating": 1400,
     "question": {
       "en": "Black has just played ...a6. What is your plan?",
-      "fr": "Les Noirs viennent de jouer ...a6. Quel est ton plan ?"
+      "fr": "Les Noirs viennent de jouer ...a6. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -2045,7 +2045,7 @@
     "rating": 1550,
     "question": {
       "en": "White wants to open the h-file. What is your plan?",
-      "fr": "Les Blancs veulent ouvrir la colonne h. Quel est ton plan ?"
+      "fr": "Les Blancs veulent ouvrir la colonne h. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -2105,7 +2105,7 @@
     "rating": 1350,
     "question": {
       "en": "The rooks face each other on the c-file. What is your plan?",
-      "fr": "Les tours se font face sur la colonne c. Quel est ton plan ?"
+      "fr": "Les tours se font face sur la colonne c. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -2165,7 +2165,7 @@
     "rating": 1250,
     "question": {
       "en": "The c-file is half-open for you. What is your plan?",
-      "fr": "La colonne c est semi-ouverte pour toi. Quel est ton plan ?"
+      "fr": "La colonne c est semi-ouverte pour toi. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -2225,7 +2225,7 @@
     "rating": 1250,
     "question": {
       "en": "Your a-pawn is passed. What is your plan?",
-      "fr": "Ton pion a est passé. Quel est ton plan ?"
+      "fr": "Ton pion a est passé. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -2285,7 +2285,7 @@
     "rating": 1050,
     "question": {
       "en": "White has just locked the centre. What is your plan?",
-      "fr": "Les Blancs viennent de bloquer le centre. Quel est ton plan ?"
+      "fr": "Les Blancs viennent de bloquer le centre. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -2345,7 +2345,7 @@
     "rating": 1350,
     "question": {
       "en": "The centre is closed, and White looks at your king. What is your plan?",
-      "fr": "Le centre est fermé, et les Blancs regardent ton roi. Quel est ton plan ?"
+      "fr": "Le centre est fermé, et les Blancs regardent ton roi. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -2405,7 +2405,7 @@
     "rating": 1250,
     "question": {
       "en": "Black's knight attacks your b3 bishop. What is your plan?",
-      "fr": "Le cavalier noir attaque ton fou b3. Quel est ton plan ?"
+      "fr": "Le cavalier noir attaque ton fou b3. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -2465,7 +2465,7 @@
     "rating": 1150,
     "question": {
       "en": "The queens and the bishops are gone. What is your plan?",
-      "fr": "Les dames et les fous ont disparu. Quel est ton plan ?"
+      "fr": "Les dames et les fous ont disparu. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -2525,7 +2525,7 @@
     "rating": 1550,
     "question": {
       "en": "You are a pawn down, and his a-pawn is passed. What is your plan?",
-      "fr": "Tu as un pion de moins, et son pion a est passé. Quel est ton plan ?"
+      "fr": "Tu as un pion de moins, et son pion a est passé. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -2585,7 +2585,7 @@
     "rating": 1200,
     "question": {
       "en": "Your d-pawn is passed. What is your plan?",
-      "fr": "Ton pion d est passé. Quel est ton plan ?"
+      "fr": "Ton pion d est passé. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -2645,7 +2645,7 @@
     "rating": 1100,
     "question": {
       "en": "Black let your e-pawn chase his knight. What is your plan?",
-      "fr": "Les Noirs ont laissé ton pion e chasser leur cavalier. Quel est ton plan ?"
+      "fr": "Les Noirs ont laissé ton pion e chasser leur cavalier. Quel est ton plan ?"
     },
     "plans": [
       {
@@ -2705,7 +2705,7 @@
     "rating": 1400,
     "question": {
       "en": "Black gains space on the queenside. What is your plan?",
-      "fr": "Les Noirs gagnent de l'espace à l'aile dame. Quel est ton plan ?"
+      "fr": "Les Noirs gagnent de l'espace à l'aile dame. Quel est ton plan ?"
     },
     "plans": [
       {

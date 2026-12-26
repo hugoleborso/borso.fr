@@ -49,7 +49,7 @@ describe('projectProgressSnapshot', () => {
       ['2026-03-10', 130],
     ]);
     expect(
-      projectProgressSnapshot({ total: 355, pointsByDay }, [WORDS_OPEN], '2026-03-10'),
+      projectProgressSnapshot({ total: 355, pointsByDay }, [WORDS_OPEN], [], '2026-03-10'),
     ).toEqual({
       level: 3,
       levelNameKey: 'progress.level-name.bishop',
@@ -64,9 +64,21 @@ describe('projectProgressSnapshot', () => {
     const snapshot = projectProgressSnapshot(
       { total: 0, pointsByDay: new Map() },
       [],
+      [],
       '2026-03-10',
     );
     expect(snapshot.bestEarlierDayPoints).toBe(0);
+  });
+
+  it('measures the goal and the flame against the goal he picked', () => {
+    const pointsByDay = new Map([
+      ['2026-03-09', 105],
+      ['2026-03-10', 130],
+    ]);
+    const pickedGoals = [{ fromDay: '2026-03-10', points: 200 }];
+    expect(
+      projectProgressSnapshot({ total: 235, pointsByDay }, [], pickedGoals, '2026-03-10'),
+    ).toMatchObject({ goal: { points: 130, goal: 200, isReached: false }, streakDays: 1 });
   });
 });
 

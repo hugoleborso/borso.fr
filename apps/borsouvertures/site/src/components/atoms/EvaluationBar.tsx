@@ -15,7 +15,8 @@ const FILL_ORIGIN_BY_WHITE_AT_BOTTOM: ValueByFlag<string> = {
 };
 
 const TEXT_BASE =
-  'absolute inset-x-0 text-center text-evaluation font-bold leading-none tabular-nums ' +
+  'absolute left-0 text-evaluation font-bold tabular-nums whitespace-nowrap ' +
+  'leading-(--evaluation-bar-size) [writing-mode:vertical-rl] rotate-180 ' +
   'tracking-[-0.04em]';
 
 const TEXT_CLASS_BY_END = {

@@ -1,101 +1,49 @@
-import type { ReviewEvent } from '@domain/review-event.core';
 import type { PlayedGame } from '@/games/played-game.types';
-import { findCardSkill } from './card-skill.core';
-import type { CardRatings } from './card-ratings.core';
 import {
-  type GamePerformance,
+  type GameResults,
   projectOpeningPerformances,
   type TimeClassView,
 } from './opening-performance.core';
 import { mapOpeningNameById, type OpeningByKey, pickOpeningIds } from './opening-record.core';
-import { projectRatingGaps, type RatingGap } from './rating-gap.core';
-import {
-  projectOpeningRatings,
-  projectSkillRating,
-  type TrainingStanding,
-} from './training-rating.core';
 
 const OTHER_OPENINGS_ID = 'other-openings';
 
 export interface OpeningProgressInput {
   games: readonly PlayedGame[];
-  events: readonly ReviewEvent[];
-  ratingByCardId: CardRatings;
   openingByGameId: OpeningByKey;
-  openingByCardId: OpeningByKey;
   view: TimeClassView;
-  now: Date;
 }
 
 export interface OpeningProgressRow {
   openingId: string;
   openingName: string | null;
-  games: GamePerformance | null;
-  training: TrainingStanding | null;
-  gap: RatingGap | null;
+  results: GameResults;
 }
 
 export interface OpeningProgress {
-  training: TrainingStanding;
-  games: GamePerformance;
-  recentGames: GamePerformance;
+  games: GameResults;
+  recentGames: GameResults;
   rows: OpeningProgressRow[];
-}
-
-function countGames(row: OpeningProgressRow): number {
-  return row.games?.games ?? 0;
-}
-
-function countAnswers(row: OpeningProgressRow): number {
-  return row.training?.answerCount ?? 0;
 }
 
 // @FollowsBlueprint core-projection
 export function projectOpeningProgress(input: OpeningProgressInput): OpeningProgress {
-  const { games, events, ratingByCardId, openingByGameId, openingByCardId, view, now } = input;
+  const { games, openingByGameId, view } = input;
   const openingIdByGameId = pickOpeningIds(openingByGameId);
-  const openingIdByCardId = pickOpeningIds(openingByCardId);
-  const performances = projectOpeningPerformances(
+  const { all, recent, openings } = projectOpeningPerformances(
     games,
     new Map(games.map((game) => [game.id, openingIdByGameId.get(game.id) ?? OTHER_OPENINGS_ID])),
     view,
   );
-  const gamesByOpeningId = new Map(
-    performances.openings.map((performance) => [performance.openingId, performance]),
-  );
-  const trainingByOpeningId = projectOpeningRatings(events, ratingByCardId, openingIdByCardId, now);
-  const gapByOpeningId = new Map(
-    projectRatingGaps({
-      games,
-      openingIdByGameId,
-      events,
-      ratingByCardId,
-      openingIdByCardId,
-      now,
-    }).map((gap) => [gap.openingId, gap]),
-  );
-  const nameById = mapOpeningNameById([openingByGameId, openingByCardId]);
-  const openingIds = [...new Set([...gamesByOpeningId.keys(), ...trainingByOpeningId.keys()])];
+  const nameById = mapOpeningNameById([openingByGameId]);
   return {
-    training: projectSkillRating(
-      events.filter((event) => findCardSkill(event.cardId) === 'openings'),
-      ratingByCardId,
-      now,
-    ),
-    games: performances.all,
-    recentGames: performances.recent,
-    rows: openingIds
-      .map((openingId) => ({
-        openingId,
-        openingName: nameById.get(openingId) ?? null,
-        games: gamesByOpeningId.get(openingId) ?? null,
-        training: trainingByOpeningId.get(openingId) ?? null,
-        gap: gapByOpeningId.get(openingId) ?? null,
-      }))
-      .toSorted(
-        (left, right) =>
-          countGames(right) - countGames(left) || countAnswers(right) - countAnswers(left),
-      ),
+    games: all,
+    recentGames: recent,
+    rows: openings.map((opening) => ({
+      openingId: opening.openingId,
+      openingName: nameById.get(opening.openingId) ?? null,
+      results: opening,
+    })),
   };
 }
 

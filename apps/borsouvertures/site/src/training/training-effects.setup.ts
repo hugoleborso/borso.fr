@@ -7,6 +7,7 @@ import {
   storeSessionAnswer,
   storeSessionReturnFind,
 } from '@/coach/session-progress.setup';
+import { isMotionReduced } from '@/lib/motion.setup';
 import { readCardRatings } from '@/ratings/card-ratings.setup';
 import { findCardSkill } from '@/ratings/card-skill.core';
 import { projectSkillRating } from '@/ratings/training-rating.core';
@@ -32,6 +33,7 @@ export const trainingEffects: TrainingMachineOptions = {
   storeReturnFind: storeSessionReturnFind,
   selectCardPoints: readLastAnswerPoints,
   readDailyGoal: readSessionGoal,
+  isMotionReduced,
 };
 
 interface TrainingSessionInput {

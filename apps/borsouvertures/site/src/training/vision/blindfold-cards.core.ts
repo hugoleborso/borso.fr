@@ -13,8 +13,8 @@ import {
   askCaptures,
   askCheck,
   askCheckingMove,
-  askQueenSquare,
   type BlindfoldQuestion,
+  isAnswerWritten,
 } from './blindfold-questions.core';
 
 interface BlindfoldDrill {
@@ -51,20 +51,9 @@ const BLINDFOLD_DRILLS: readonly BlindfoldDrill[] = [
     ask: askCheck,
   },
   {
-    name: 'queen',
-    rating: 1050,
-    cardCount: 28,
-    pliesAfterQuestion: 0,
-    listLines: ({ whole }) =>
-      whole.filter((line) =>
-        line.movesSan.slice(-countHiddenMoves(line)).some((san) => san.startsWith('Q')),
-      ),
-    ask: askQueenSquare,
-  },
-  {
     name: 'capture',
     rating: 1350,
-    cardCount: 32,
+    cardCount: 26,
     pliesAfterQuestion: 0,
     listLines: ({ whole }) => whole,
     ask: askCaptures,
@@ -72,7 +61,7 @@ const BLINDFOLD_DRILLS: readonly BlindfoldDrill[] = [
   {
     name: 'find-move',
     rating: 1400,
-    cardCount: 32,
+    cardCount: 28,
     pliesAfterQuestion: 1,
     listLines: ({ endingInCheck }) =>
       endingInCheck.filter(({ identity }) => identity % PARITIES === 1),
@@ -83,7 +72,7 @@ const BLINDFOLD_DRILLS: readonly BlindfoldDrill[] = [
 function buildBlindfoldCard(drill: BlindfoldDrill, line: PlayedLine): TrainingCard | null {
   const hidden = playHiddenMoves(line, line.movesUci.length - drill.pliesAfterQuestion);
   const question = drill.ask(hidden, line);
-  if (question === null) return null;
+  if (question === null || isAnswerWritten(question.step, hidden)) return null;
   return {
     cardId: buildTrainingCardId(
       'vision',
@@ -103,13 +92,18 @@ function buildBlindfoldCard(drill: BlindfoldDrill, line: PlayedLine): TrainingCa
   };
 }
 
+function listDrillCards(drill: BlindfoldDrill, lines: BlindfoldLines): TrainingCard[] {
+  const cards: TrainingCard[] = [];
+  for (const line of drill.listLines(lines)) {
+    if (cards.length === drill.cardCount) break;
+    const card = buildBlindfoldCard(drill, line);
+    if (card !== null) cards.push(card);
+  }
+  return cards;
+}
+
 // @FollowsBlueprint core-projection
 export function listBlindfoldCards(openings: readonly Opening[]): TrainingCard[] {
   const lines = buildBlindfoldLines(openings);
-  return BLINDFOLD_DRILLS.flatMap((drill) =>
-    drill
-      .listLines(lines)
-      .slice(0, drill.cardCount)
-      .map((line) => buildBlindfoldCard(drill, line)),
-  ).filter((card) => card !== null);
+  return BLINDFOLD_DRILLS.flatMap((drill) => listDrillCards(drill, lines));
 }

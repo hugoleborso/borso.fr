@@ -3,7 +3,8 @@ import type { DatabaseExecutor } from '../database/client';
 import { collapseTracksOfOneSong, type ExternalSongHit } from './deezer.core';
 import { readDeezerTrack, searchExternal, type SearchExternalOptions } from './deezer.adapter';
 import { findCatalogueMatch } from './song-identity.core';
-import { resolveSpotifyTrackId, type ResolveSpotifyOptions } from './spotify.adapter';
+import { lookUpSpotifyTrack, type SpotifyLookupOptions } from './spotify.adapter';
+import { applySpotifyLookup, type DatedSpotifyTrack } from './spotify.core';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import { isLostInsertRace, isUniqueViolation } from '../helpers/persistence/unique-violation.core';
 import { notifyBand, type WriteActor } from '../notifications/notifications.service';
@@ -12,6 +13,8 @@ import { suggestedSongInput } from './suggested-song.core';
 import { hasLineupChanged } from './song-lineup.core';
 export type { SongRow } from './songs.repository';
 export { didClaimSongWithin, findSongById, findSongByIdWithin } from './songs.repository';
+// @FollowsBlueprint service-facade-reexport
+export { readSpotifyCredentials } from './spotify.adapter';
 import { readSongMasteryForTool } from '../mastery/mastery.service';
 export { writeMasteryOverride } from '../mastery/mastery.service';
 export {
@@ -57,12 +60,14 @@ export type SongToolView = ReturnType<typeof projectSongForTool> & {
 type SongCreateInput = z.infer<typeof songCreateInputSchema>;
 type SongUpdateInput = z.infer<typeof songUpdateInputSchema>;
 
+type SpotifyAnswerDate = Pick<DatedSpotifyTrack, 'spotifyCheckedAt'>;
+
 interface SpotifyResolvable {
   readonly spotifyTrackId?: string | null;
   readonly isrcs?: readonly string[];
 }
 
-function valuesFromCreate(input: SongCreateInput): SongInsertShape {
+function valuesFromCreate(input: SongCreateInput & SpotifyAnswerDate): SongInsertShape {
   return {
     id: input.id,
     title: input.title,
@@ -78,6 +83,7 @@ function valuesFromCreate(input: SongCreateInput): SongInsertShape {
     deezerTrackId: input.deezerTrackId,
     deezerAlbumId: input.deezerAlbumId,
     spotifyTrackId: input.spotifyTrackId,
+    spotifyCheckedAt: input.spotifyCheckedAt ?? null,
     album: input.album,
     durationSeconds: input.durationSeconds,
     isrcs: input.isrcs,
@@ -96,13 +102,13 @@ export async function getSongs(): Promise<SongRow[]> {
 
 async function withResolvedSpotifyTrack<Input extends SpotifyResolvable>(
   input: Input,
-  options: ResolveSpotifyOptions,
-): Promise<Input> {
+  options: SpotifyLookupOptions,
+): Promise<Input & SpotifyAnswerDate> {
   if (input.spotifyTrackId != null) return input;
   if (input.isrcs === undefined || input.isrcs.length === 0) return input;
-  const spotifyTrackId = await resolveSpotifyTrackId(input.isrcs, options);
-  if (spotifyTrackId === null) return input;
-  return { ...input, spotifyTrackId };
+  const lookup = await lookUpSpotifyTrack(input.isrcs, options);
+  const checkedAt = new Date((options.now ?? Date.now)());
+  return { ...input, ...applySpotifyLookup(lookup, checkedAt) };
 }
 
 export interface DeezerTrackTaken {
@@ -130,7 +136,7 @@ type SongInsertOutcome =
 
 export async function insertSongWithoutNotice(
   input: SongCreateInput,
-  options: ResolveSpotifyOptions = {},
+  options: SpotifyLookupOptions = {},
 ): Promise<SongInsertOutcome> {
   const values = valuesFromCreate(await withResolvedSpotifyTrack(input, options));
   try {
@@ -148,7 +154,7 @@ export async function insertSongWithoutNotice(
 export async function createSong(
   input: SongCreateInput,
   actor: WriteActor,
-  options: ResolveSpotifyOptions = {},
+  options: SpotifyLookupOptions = {},
 ): Promise<SongCreateOutcome> {
   const outcome = await insertSongWithoutNotice(input, options);
   if (outcome.kind !== 'ok') return outcome;
@@ -192,7 +198,7 @@ export async function patchSong(
   id: string,
   input: SongUpdateInput,
   actor: WriteActor,
-  options: ResolveSpotifyOptions = {},
+  options: SpotifyLookupOptions = {},
 ): Promise<
   { kind: 'ok'; song: SongRow } | { kind: 'empty' } | { kind: 'not-found' } | DeezerTrackTaken
 > {

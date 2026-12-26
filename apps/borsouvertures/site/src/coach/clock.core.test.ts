@@ -7,6 +7,7 @@ const TIMEOUT = { outcome: 'lost', ending: 'timeout' } as const;
 
 function buildBlunder(ply: number, winningPercentAfter = 40): GameBlunder {
   return {
+    kind: 'blunder',
     ply,
     fen: '',
     playedUci: 'e2e4',
@@ -143,6 +144,16 @@ describe('listClockSignals', () => {
         clock.clockSecondsByPly === null ? null : [...clock.clockSecondsByPly];
       const { games, analyses } = buildTimedBlunders(10, { ...clock, clockSecondsByPly }, ply);
       expect(listClockSignals(games, analyses)).toEqual([]);
+    });
+
+    it('leaves out the misses, which the advice never names', () => {
+      const { games, analyses } = buildTimedBlunders(10, { clockSecondsByPly: [598] }, 0);
+      expect(listClockSignals(games, analyses)).toHaveLength(1);
+      const withMisses = analyses.map((analysis) => ({
+        ...analysis,
+        blunders: analysis.blunders.map((blunder) => ({ ...blunder, kind: 'miss' as const })),
+      }));
+      expect(listClockSignals(games, withMisses)).toEqual([]);
     });
 
     it('asks 10 timed blunders and half of them hasty', () => {

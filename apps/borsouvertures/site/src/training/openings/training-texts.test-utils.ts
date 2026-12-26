@@ -13,9 +13,15 @@ function listPrompts({ prompt }: TrainingStep): TextRef[] {
   return [prompt, { ...prompt, key: prompt.spokenKey }];
 }
 
+function listHiddenMoves(step: TrainingStep): TextRef[] {
+  if (step.kind === 'moves' || step.hiddenMoves === undefined) return [];
+  return [{ kind: 'content', text: step.hiddenMoves.text }];
+}
+
 function listTexts(card: TrainingCard): TextRef[] {
   const stepTexts = card.steps.flatMap((step) => [
     ...listPrompts(step),
+    ...listHiddenMoves(step),
     ...(step.kind === 'choice' ? step.choices.map(({ label }) => label) : []),
   ]);
   return card.explanation === null ? stepTexts : [...stepTexts, card.explanation];

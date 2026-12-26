@@ -4,9 +4,17 @@ import type { BuiltDeck, BuiltDeckLine } from '@/decks/deck.utils';
 import type { ProductEvent } from '@/observability/error-reporting.core';
 import type { BoardMover } from '@/components/atoms/board-gesture.utils';
 import type { Side } from '@/state/persistedState.utils';
+import {
+  type DeckGameMove,
+  describeMoves,
+  findLastReaderMoveIndex,
+  hasStockfishPlayed,
+  listMovesUci,
+  type MoveDescription,
+  type MoveSource,
+} from './deck-game-moves.utils';
 import { listStrengthCommands, type OpponentStrengthId } from './opponent-strength.core';
 
-export type MoveSource = 'book' | 'stockfish';
 export type DeckGamePhase = 'idle' | 'reader-to-move' | 'opponent-moving' | 'ended';
 export type DeckGameEnding =
   | 'reader-won'
@@ -17,19 +25,12 @@ export type DeckGameEnding =
 export type DeckGameStatus = 'reader-to-move' | 'book-moving' | 'stockfish-moving' | DeckGameEnding;
 export type DeckGameMoveResult = 'accepted' | 'rejected' | 'ignored';
 
-export interface OpponentMoveRecord {
-  notation: string;
-  source: MoveSource;
-}
-
-export interface DeckGameSnapshot {
+export interface DeckGameSnapshot extends MoveDescription {
   phase: DeckGamePhase;
   deckId: string | null;
   readerSide: Side;
   fen: string;
   moveSource: MoveSource;
-  lastOpponentMove: OpponentMoveRecord | null;
-  missedBookMove: string | null;
   ending: DeckGameEnding | null;
 }
 
@@ -55,6 +56,7 @@ export interface DeckGameMachine {
   getSnapshot: () => DeckGameSnapshot;
   start: (deck: BuiltDeck) => void;
   playMove: (uci: string) => DeckGameMoveResult;
+  takeBack: () => void;
   leave: () => void;
 }
 
@@ -81,13 +83,15 @@ const INITIAL_SNAPSHOT: DeckGameSnapshot = {
   moveSource: 'book',
   lastOpponentMove: null,
   missedBookMove: null,
+  lastMoveSquares: [],
+  isTakeBackPossible: false,
   ending: null,
 };
 
 interface DeckGameRun {
   deck: BuiltDeck;
   chess: Chess;
-  playedMovesUci: string[];
+  moves: DeckGameMove[];
 }
 
 export function listNextBookMoves(
@@ -124,7 +128,8 @@ export function createDeckGameMachine(options: DeckGameMachineOptions): DeckGame
   let run: DeckGameRun | null = null;
   let snapshot: DeckGameSnapshot = INITIAL_SNAPSHOT;
   const runsThatLeftDeck = new WeakSet<DeckGameRun>();
-  const strengthInUseByRun = new WeakMap<DeckGameRun, OpponentStrengthId>();
+  const gamesThatLeftDeck = new WeakSet<Chess>();
+  const strengthInUseByGame = new WeakMap<Chess, OpponentStrengthId>();
   const listeners = new Set<() => void>();
 
   function publish(change: Partial<DeckGameSnapshot>): void {
@@ -138,27 +143,31 @@ export function createDeckGameMachine(options: DeckGameMachineOptions): DeckGame
   }
 
   function leaveDeck(currentRun: DeckGameRun): void {
-    if (runsThatLeftDeck.has(currentRun)) return;
     runsThatLeftDeck.add(currentRun);
+    if (gamesThatLeftDeck.has(currentRun.chess)) return;
+    gamesThatLeftDeck.add(currentRun.chess);
     options.recordProductEvent({ name: 'opponent_left_deck', deckId: currentRun.deck.id });
   }
 
-  function applyOpponentMove(currentRun: DeckGameRun, move: Move, source: MoveSource): void {
-    const notation = formatMoveNotation(currentRun.playedMovesUci.length, move.san);
+  function addMove(currentRun: DeckGameRun, move: Move, origin: Omit<DeckGameMove, 'uci'>): void {
     currentRun.chess.move(move.san);
-    currentRun.playedMovesUci.push(move.lan);
-    snapshot = { ...snapshot, lastOpponentMove: { notation, source } };
+    currentRun.moves.push({ uci: move.lan, ...origin });
     advance(currentRun);
+  }
+
+  function applyOpponentMove(currentRun: DeckGameRun, move: Move, source: MoveSource): void {
+    const notation = formatMoveNotation(currentRun.moves.length, move.san);
+    addMove(currentRun, move, { opponentMove: { notation, source }, missedBookMove: null });
   }
 
   function restartStockfishOnNewStrength(
     currentRun: DeckGameRun,
     strength: OpponentStrengthId,
   ): void {
-    const strengthInUse = strengthInUseByRun.get(currentRun);
+    const strengthInUse = strengthInUseByGame.get(currentRun.chess);
     const isStrengthChanged = strengthInUse !== undefined && strengthInUse !== strength;
     if (isStrengthChanged) options.stopStockfish();
-    strengthInUseByRun.set(currentRun, strength);
+    strengthInUseByGame.set(currentRun.chess, strength);
   }
 
   function playStockfishMove(currentRun: DeckGameRun): void {
@@ -200,12 +209,13 @@ export function createDeckGameMachine(options: DeckGameMachineOptions): DeckGame
   }
 
   function advance(currentRun: DeckGameRun): void {
-    const { chess, deck } = currentRun;
+    const { chess, deck, moves } = currentRun;
+    snapshot = { ...snapshot, ...describeMoves(moves) };
     if (chess.isGameOver()) {
       end(currentRun, selectEnding(chess, deck.side));
       return;
     }
-    const bookMoves = listNextBookMoves(deck.lines, currentRun.playedMovesUci);
+    const bookMoves = listNextBookMoves(deck.lines, listMovesUci(moves));
     if (bookMoves.length === 0) leaveDeck(currentRun);
     const moveSource: MoveSource = runsThatLeftDeck.has(currentRun) ? 'stockfish' : 'book';
     if (readSideToMove(chess) === deck.side) {
@@ -223,7 +233,7 @@ export function createDeckGameMachine(options: DeckGameMachineOptions): DeckGame
     const nextRun: DeckGameRun = {
       deck,
       chess: new Chess(),
-      playedMovesUci: [],
+      moves: [],
     };
     options.stopStockfish();
     run = nextRun;
@@ -234,12 +244,12 @@ export function createDeckGameMachine(options: DeckGameMachineOptions): DeckGame
   }
 
   function findMissedBookMove(currentRun: DeckGameRun, move: Move): string | null {
-    const { chess, deck, playedMovesUci } = currentRun;
-    const bookMoves = listNextBookMoves(deck.lines, playedMovesUci);
+    const { chess, deck, moves } = currentRun;
+    const bookMoves = listNextBookMoves(deck.lines, listMovesUci(moves));
     const [bookMoveUci] = bookMoves;
     if (bookMoveUci === undefined || bookMoves.includes(move.lan)) return null;
     const bookMoveSan = findExactMove(chess, bookMoveUci)?.san ?? bookMoveUci;
-    return formatMoveNotation(playedMovesUci.length, bookMoveSan);
+    return formatMoveNotation(moves.length, bookMoveSan);
   }
 
   function playMove(uci: string): DeckGameMoveResult {
@@ -249,11 +259,22 @@ export function createDeckGameMachine(options: DeckGameMachineOptions): DeckGame
     const move = findReaderMove(currentRun.chess, uci);
     if (move === null) return 'rejected';
     const missedBookMove = findMissedBookMove(currentRun, move);
-    if (missedBookMove !== null) snapshot = { ...snapshot, missedBookMove };
-    currentRun.chess.move(move.san);
-    currentRun.playedMovesUci.push(move.lan);
-    advance(currentRun);
+    addMove(currentRun, move, { opponentMove: null, missedBookMove });
     return 'accepted';
+  }
+
+  function takeBack(): void {
+    if (run === null) return;
+    const { deck, chess, moves } = run;
+    const lastReaderMoveIndex = findLastReaderMoveIndex(moves);
+    if (lastReaderMoveIndex === -1) return;
+    const keptMoves = moves.slice(0, lastReaderMoveIndex);
+    for (let count = moves.length; count > keptMoves.length; count -= 1) chess.undo();
+    const nextRun: DeckGameRun = { deck, chess, moves: keptMoves };
+    if (hasStockfishPlayed(keptMoves)) runsThatLeftDeck.add(nextRun);
+    run = nextRun;
+    snapshot = { ...snapshot, ending: null };
+    advance(nextRun);
   }
 
   function leave(): void {
@@ -273,6 +294,7 @@ export function createDeckGameMachine(options: DeckGameMachineOptions): DeckGame
     getSnapshot: () => snapshot,
     start,
     playMove,
+    takeBack,
     leave,
   };
 }

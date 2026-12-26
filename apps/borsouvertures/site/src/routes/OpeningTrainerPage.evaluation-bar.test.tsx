@@ -6,8 +6,9 @@ import '@/i18n/i18n';
 import { buildExampleDocument } from '@/decks/deck.test-utils';
 import {
   openApplication,
+  pressButton,
+  selectDecksRow,
   selectExploreTab,
-  startDailyReview,
   stubBoardGeometry,
   stubDecksFetch,
 } from './trainer-page.test-utils';
@@ -23,15 +24,16 @@ describe('the evaluation bar across the screens', () => {
     stubBoardGeometry();
   });
 
-  it('draws the evaluation bar in Explore, and never in a review', async () => {
+  it('draws the evaluation bar in Explore, and never in a pass', async () => {
     await openApplication();
     await selectExploreTab();
     expect(screen.getByRole('img', EVALUATION_BAR)).toBeTruthy();
 
     cleanup();
     await openApplication();
-    await startDailyReview();
-    expect(await screen.findByRole('heading', { name: /^Albin Countergambit · 1\// })).toBeTruthy();
+    await selectDecksRow();
+    await pressButton('Learn');
+    expect(await screen.findByRole('heading', { name: 'Main line' })).toBeTruthy();
     expect(screen.queryByRole('img', EVALUATION_BAR)).toBeNull();
   });
 });

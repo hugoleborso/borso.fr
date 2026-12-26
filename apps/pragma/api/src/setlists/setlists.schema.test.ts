@@ -1,3 +1,4 @@
+import { SETLIST_NAME_MAX_LENGTH } from '@domain/input-limits.core';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import {
@@ -13,6 +14,7 @@ import {
   setlistLinkSchema,
   setlistRenameSchema,
   setlistReorderSchema,
+  setlistSpotifyPlaylistSchema,
   setlistSessionParamSchema,
   sessionSetlistTable,
   setlistCloseSchema,
@@ -131,6 +133,18 @@ describe('setlistRenameSchema', () => {
 
   it('refuses a missing name, which would erase the current one by accident', () => {
     expect(setlistRenameSchema.safeParse({}).success).toBe(false);
+  });
+});
+
+describe('setlistSpotifyPlaylistSchema', () => {
+  it('takes the name the member sees, trimmed and bounded as a setlist name', () => {
+    const longest = 'x'.repeat(SETLIST_NAME_MAX_LENGTH);
+    expect(setlistSpotifyPlaylistSchema.parse({ name: ` ${longest} ` })).toEqual({ name: longest });
+    expect(setlistSpotifyPlaylistSchema.safeParse({ name: `${longest}x` }).success).toBe(false);
+  });
+
+  it('refuses a blank name, which Spotify could not show', () => {
+    expect(setlistSpotifyPlaylistSchema.safeParse({ name: '  ' }).success).toBe(false);
   });
 });
 

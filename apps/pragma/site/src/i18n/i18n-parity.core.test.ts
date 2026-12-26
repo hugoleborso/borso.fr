@@ -15,6 +15,7 @@ const IDENTICAL_BY_DESIGN: readonly IdenticalByDesign[] = [
   { key: 'account.assistants.vibeLabel', readsTheSameBecause: 'Mistral Vibe, a product name' },
   { key: 'appName', readsTheSameBecause: 'the Pragma brand' },
   { key: 'audience.parts.vote', readsTheSameBecause: 'same word, same spelling' },
+  { key: 'band.spotify.title', readsTheSameBecause: 'Spotify, a proper noun' },
   { key: 'bars.contactEmail', readsTheSameBecause: '"Email" is the label French users read too' },
   { key: 'bars.contactName', readsTheSameBecause: 'same word, same spelling' },
   { key: 'bars.formPartBar', readsTheSameBecause: '"un bar" is the same word in French' },

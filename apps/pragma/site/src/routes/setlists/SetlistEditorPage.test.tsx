@@ -14,6 +14,7 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { TEXT_SAVE_PAUSE_MS } from '../../components/molecules/latest-text-save.hook';
+import { sessionKeys } from '../../lib/queries/sessions.queries';
 import { setlistKeys } from '../../lib/queries/setlists.queries';
 import { songKeys } from '../../lib/queries/songs.queries';
 import { SetlistEditorPage } from './SetlistEditorPage';
@@ -124,6 +125,24 @@ describe('the setlist editor page', () => {
     expect(within(header).getByRole('tab', { name: 'Lineup' }).getAttribute('aria-selected')).toBe(
       'true',
     );
+  });
+
+  it('names the concert once, on the way back to it, and not again under the title', async () => {
+    stubSetlistApi();
+    const client = createIsolatedQueryClient();
+    const concert = { id: 'concert-1', kind: 'concert', date: '2026-12-24', venue: null };
+    client.setQueryData(sessionKeys.list(), { sessions: [concert] });
+    client.setQueryData(setlistKeys.list(), {
+      setlists: [{ ...SETLIST, status: 'locked', songCount: 2, sessionIds: [concert.id] }],
+    });
+    renderEditorPage(client);
+    const title = await screen.findByRole('heading', { level: 1, name: 'Concert' });
+    const header = title.closest('header');
+    if (header === null) throw new Error('no page header');
+    expect(within(header).getAllByText(/Dec/u)).toEqual([
+      within(header).getByRole('link', { name: /^Concert · .*Dec/u }),
+    ]);
+    await waitFor(() => expect(title.nextElementSibling?.textContent).toMatch(/^2\ssongs/u));
   });
 
   it('puts a song back after the one before it, whose removal was refused meanwhile', async () => {

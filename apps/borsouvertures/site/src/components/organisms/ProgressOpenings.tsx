@@ -2,11 +2,9 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/atoms/Button';
 import { Card } from '@/components/atoms/Card';
-import { EmptySlot } from '@/components/atoms/EmptySlot';
 import { ProgressSearch } from '@/components/atoms/ProgressSearch';
 import { Select } from '@/components/atoms/Select';
-import { ProgressFigure } from '@/components/atoms/ProgressFigure';
-import { ProgressOpeningRow } from '@/components/molecules/ProgressOpeningRow';
+import { ProgressResultsRow } from '@/components/molecules/ProgressResultsRow';
 import type { ComponentByFlag } from '@/lib/componentTable.types';
 import { openScreen } from '@/navigation/navigation.store';
 import type { TimeClassView } from '@/ratings/opening-performance.core';
@@ -15,8 +13,6 @@ import { useOpeningProgress } from '@/ratings/opening-progress.hook';
 import {
   selectTimeClassView,
   LABEL_KEY_BY_TIME_CLASS_VIEW,
-  readPerformance,
-  readStanding,
   TIME_CLASS_VIEWS,
 } from '@/ratings/progress-wording.core';
 
@@ -25,7 +21,7 @@ const ROWS_SHOWN_FIRST = 5;
 function NoGames() {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 py-3 sideways:flex-row sideways:items-center sideways:justify-between sideways:[&>button]:shrink-0">
       <p>{t('progress.openings.empty')}</p>
       <Button
         label={t('coach.home.add-games')}
@@ -58,57 +54,15 @@ function Cadence({ view, onSelect }: CadenceProps) {
   );
 }
 
-function EdgeCaption() {
+function NoGamesInView() {
   const { t } = useTranslation();
-  return <p className="text-sm text-ink-muted">{t('progress.openings.edge-caption')}</p>;
+  return <p className="py-3">{t('progress.openings.no-game')}</p>;
 }
 
-const CAPTION_BY_HAVING_GAMES: ComponentByFlag<Record<string, never>> = {
-  true: EdgeCaption,
-  false: EmptySlot,
+const NOTHING_BY_HAVING_GAMES: ComponentByFlag<Record<string, never>> = {
+  true: NoGamesInView,
+  false: NoGames,
 };
-
-const INVITATION_BY_NEED: ComponentByFlag<Record<string, never>> = {
-  true: NoGames,
-  false: EmptySlot,
-};
-
-interface AllOpeningsRowProps {
-  progress: OpeningProgress;
-  hasGames: boolean;
-  isNothingFound: boolean;
-}
-
-function AllOpeningsRow({ progress, hasGames, isNothingFound }: AllOpeningsRowProps) {
-  const { t } = useTranslation();
-  const Caption = CAPTION_BY_HAVING_GAMES[`${hasGames}`];
-  const Invitation = INVITATION_BY_NEED[`${!hasGames && !isNothingFound}`];
-  return (
-    <li className="flex flex-col gap-2 py-3 short:py-2 border-b border-rule last:border-b-0">
-      <h3 className="font-heading font-heavy leading-tight">{t('progress.openings.all')}</h3>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-        <ProgressFigure
-          label={t('progress.openings.training')}
-          reading={readStanding(progress.training)}
-        />
-        <ProgressFigure
-          label={t('progress.openings.games')}
-          reading={readPerformance(progress.games)}
-        />
-        <div className="col-start-2">
-          <ProgressFigure
-            label={t('progress.openings.recent')}
-            reading={readPerformance(progress.recentGames)}
-          />
-        </div>
-        <div className="col-start-1 row-start-2">
-          <Caption />
-        </div>
-      </div>
-      <Invitation />
-    </li>
-  );
-}
 
 interface OpeningListProps {
   progress: OpeningProgress;
@@ -119,25 +73,31 @@ function OpeningList({ progress, hasGames }: OpeningListProps) {
   const { t } = useTranslation();
   const [search, setSearch] = useState('');
   const [countShown, setCountShown] = useState(ROWS_SHOWN_FIRST);
-  const { rows } = progress;
+  const { rows, games, recentGames } = progress;
   const namedRows = rows.map((row) => ({
     row,
     name: row.openingName ?? t('progress.openings.other'),
   }));
   const shownRows = selectSearchedRows(namedRows, search, countShown);
-  const hasRows = rows.length > 0;
-  const isNothingFound = hasRows && shownRows.length === 0;
+  const isNothingFound = shownRows.length === 0;
   const canShowMore = search.trim() === '' && rows.length > countShown;
+  if (rows.length === 0) {
+    const Nothing = NOTHING_BY_HAVING_GAMES[`${hasGames}`];
+    return (
+      <Card>
+        <Nothing />
+      </Card>
+    );
+  }
   return (
     <>
-      {hasRows ? (
-        <ProgressSearch label={t('progress.openings.search')} value={search} onSearch={setSearch} />
-      ) : null}
+      <ProgressSearch label={t('progress.openings.search')} value={search} onSearch={setSearch} />
       <Card>
         <ul className="flex flex-col">
-          <AllOpeningsRow progress={progress} hasGames={hasGames} isNothingFound={isNothingFound} />
+          <ProgressResultsRow name={t('progress.openings.all')} results={games} />
+          <ProgressResultsRow name={t('progress.openings.recent')} results={recentGames} />
           {shownRows.map(({ row, name }) => (
-            <ProgressOpeningRow key={row.openingId} name={name} row={row} />
+            <ProgressResultsRow key={row.openingId} name={name} results={row.results} />
           ))}
           {isNothingFound ? (
             <li className="py-3 short:py-2">{t('progress.openings.nothing-found')}</li>

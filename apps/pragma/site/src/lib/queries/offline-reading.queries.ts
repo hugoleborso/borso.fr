@@ -22,6 +22,7 @@ import {
   setlistsOfSessionQueryOptions,
 } from './setlists.queries';
 import { songsListQueryOptions } from './songs.queries';
+import { spotifyConnectionQueryOptions } from './spotify.queries';
 import { tasksListQueryOptions } from './tasks.queries';
 import { transitionCommentsQueryOptions } from './transitions.queries';
 
@@ -38,6 +39,7 @@ const SHARED_LISTS = [
   { ...transitionCommentsQueryOptions(), ...READ_AHEAD },
   { ...setlistsListQueryOptions(), ...READ_AHEAD },
   { ...tasksListQueryOptions(), ...READ_AHEAD },
+  { ...spotifyConnectionQueryOptions(), ...READ_AHEAD },
 ];
 
 function findNextSessionId(sessions: readonly ListedSession[]): string | null {

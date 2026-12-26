@@ -54,6 +54,7 @@ export type ProductEvent =
   | { name: 'card_reviewed'; cardKind: CardKind; outcome: ReviewOutcome }
   | { name: 'new_cards_introduced'; count: number }
   | { name: 'deck_opened'; deckId: string }
+  | { name: 'line_learned'; deckId: string }
   | { name: 'opponent_game_started'; deckId: string }
   | { name: 'opponent_left_deck'; deckId: string }
   | { name: 'training_session_started'; skill: Skill }
@@ -65,5 +66,5 @@ export type ProductEvent =
     }
   | { name: 'mission_completed'; missionId: string }
   | { name: 'games_imported'; site: GameSite; count: number }
-  | { name: 'game_analysed'; blunderCount: number }
+  | { name: 'game_analysed'; blunderCount: number; missCount: number }
   | { name: 'sync_completed'; pushed: number; pulled: number };

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { buildHighlightStyles } from '@/components/atoms/board-square-styles.utils';
 import { BoardStage } from '@/components/atoms/BoardStage';
 import { BoardView } from '@/components/atoms/BoardView';
-import { Button } from '@/components/atoms/Button';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
 import type { IconName } from '@/components/atoms/Icon';
 import { StageActions } from '@/components/atoms/StageActions';
@@ -13,6 +12,7 @@ import { IdeaPanel } from '@/components/molecules/IdeaPanel';
 import { LineStepCaption } from '@/components/molecules/LineStepCaption';
 import { listLineSteps } from '@/decks/card.core';
 import type { BuiltDeck, BuiltDeckLine, Idea } from '@/decks/deck.utils';
+import { formatLineName } from '@/decks/move-notation.utils';
 import {
   isLineStepControlBlocked,
   isReaderStep,
@@ -26,8 +26,6 @@ import {
 import type { ComponentByFlag } from '@/lib/componentTable.types';
 import { useStockfishEvaluation } from '@/lib/queries/stockfish-evaluation.queries';
 import { selectShownEvaluationBar } from '@/opponent/stockfish-evaluation.core';
-import { isPersonalDeck } from '@/personal-deck/personal-deck.core';
-import { recordDeckLineChange } from '@/personal-deck/personal-deck-effects.setup';
 import { useAppState } from '@/state/appState';
 import { getBoardAppearance } from '@/theme/boardAppearance';
 
@@ -56,20 +54,6 @@ const IDEA_BY_READER_STEP: ComponentByFlag<{ idea: Idea | null }> = {
   false: EmptySlot,
 };
 
-interface RemoveLineProps {
-  label: string;
-  onRemove: () => void;
-}
-
-function RemoveLineButton({ label, onRemove }: RemoveLineProps) {
-  return <Button label={label} variant="quiet" onActivate={onRemove} />;
-}
-
-const REMOVE_BY_PERSONAL_DECK: ComponentByFlag<RemoveLineProps> = {
-  true: RemoveLineButton,
-  false: EmptySlot,
-};
-
 function isBoardMoveAccepted(): boolean {
   return false;
 }
@@ -82,7 +66,8 @@ interface DeckLineStepperProps {
 
 // @FollowsBlueprint organism-history-one-page-at-a-time
 export function DeckLineStepper({ deck, line, onClose }: DeckLineStepperProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lineName = formatLineName(line.name, i18n.language);
   const { boardStyle, isEvaluationBarShown, isMoveSoundOn } = useAppState();
   const [position, setPosition] = useState(LINE_START_POSITION);
   const steps = listLineSteps(deck, line);
@@ -91,19 +76,9 @@ export function DeckLineStepper({ deck, line, onClose }: DeckLineStepperProps) {
   const evaluationReading = useStockfishEvaluation(fen, isEvaluationBarShown);
   const { theme } = getBoardAppearance(boardStyle);
   const IdeaSlot = IDEA_BY_READER_STEP[`${isReaderStep(step, deck.side)}`];
-  const RemoveLine = REMOVE_BY_PERSONAL_DECK[`${isPersonalDeck(deck.id)}`];
-  function removeLine(): void {
-    recordDeckLineChange({
-      kind: 'line-removed',
-      side: deck.side,
-      movesUci: line.movesUci,
-      openingName: null,
-    });
-    onClose();
-  }
   return (
     <BoardStage
-      label={line.name}
+      label={lineName}
       header={
         <BoardStageHeader
           exitLabel={t('decks.line-stepper.back')}
@@ -111,9 +86,8 @@ export function DeckLineStepper({ deck, line, onClose }: DeckLineStepperProps) {
           onExit={onClose}
         >
           <h3 className="flex-1 min-w-0 text-base font-bold leading-tight line-clamp-2">
-            {line.name}
+            {lineName}
           </h3>
-          <RemoveLine label={t('decks.line-stepper.remove')} onRemove={removeLine} />
         </BoardStageHeader>
       }
       board={

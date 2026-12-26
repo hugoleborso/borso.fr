@@ -21,6 +21,7 @@ import {
   settleAppendedEntries,
   settleAppendedEntry,
   type SetlistsCache,
+  showPlaylistInCache,
   toEntryPatch,
 } from './setlists.utils';
 
@@ -212,6 +213,12 @@ describe('setlist list cache transforms', () => {
   it('renames one setlist and only that one', () => {
     const renamed = renameSetlistInCache({ setlists: [first, second] }, 'a', 'Rappel');
     expect(renamed.setlists.map((setlist) => setlist.name)).toEqual(['Rappel', 'Set 2']);
+  });
+
+  it('shows the playlist on one setlist and only that one', () => {
+    const playlist = { id: 'p1', accountId: 'account-hugo', exportedAt: '2026-12-26T10:00:00Z' };
+    const shown = showPlaylistInCache({ setlists: [first, second] }, 'a', playlist);
+    expect(shown.setlists).toStrictEqual([{ ...first, spotifyPlaylist: playlist }, second]);
   });
 
   it('records a session that now carries the setlist', () => {

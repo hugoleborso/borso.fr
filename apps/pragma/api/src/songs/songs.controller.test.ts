@@ -22,7 +22,8 @@ import { CHORDPRO_TEXT_MAX_LENGTH, SONG_CHARTS_MAX } from '@domain/input-limits.
 import { setlistEntryTable } from '../setlists/setlists.schema';
 import DEEZER_FIXTURE from './__fixtures__/deezer-sample.json';
 import { songCreateInputSchema, songTable } from './songs.schema';
-import { insertSongWithoutNotice } from './songs.service';
+import { insertSongWithoutNotice, patchSong } from './songs.service';
+import type { SpotifyLookupOptions } from './spotify.adapter';
 
 const chartAssignmentShape = {
   instrumentIds: z.array(z.guid()),
@@ -56,6 +57,9 @@ const singleEnvelope = z.object({ song: songSchema });
 const notesEnvelope = z.object({
   song: z.object({ structureNotes: z.string(), gimmickNotes: z.string(), notes: z.string() }),
 });
+const spotifyCheckEnvelope = z.object({
+  song: z.object({ spotifyCheckedAt: z.string().nullable() }),
+});
 const setlistEnvelope = z.object({ setlist: z.object({ id: z.guid() }) });
 const listEnvelope = z.object({ songs: z.array(songSchema) });
 
@@ -82,6 +86,46 @@ const CONFLICT = 409;
 const ISRC = 'USQX91300108';
 const RESOLVED_SPOTIFY_TRACK_ID = '2Foc5Q5nqNiosCNqttzHof';
 const NAMED_SPOTIFY_TRACK_ID = '5CMjjywI0eZMixPeqNd75R';
+
+const CHECKED_EARLIER = new Date('2026-12-25T10:00:00.000Z');
+const CHECKED_NOW = new Date('2026-12-26T10:00:00.000Z');
+const SERVER_ERROR = 500;
+
+function spotifyAnswering(searchBody: unknown, status = 200): SpotifyLookupOptions {
+  return {
+    now: () => CHECKED_NOW.getTime(),
+    state: { token: null, credentials: { clientId: 'client', clientSecret: 'secret' } },
+    fetcher: (url: string) =>
+      Promise.resolve(
+        url.startsWith('https://accounts.spotify.com')
+          ? Response.json({ access_token: 'token', expires_in: 3_600 })
+          : Response.json(searchBody, { status }),
+      ),
+  };
+}
+
+async function insertCheckedSong(spotifyTrackId: string | null): Promise<string> {
+  const [row] = await testDatabase()
+    .insert(songTable)
+    .values({
+      title: 'Get Lucky',
+      status: 'idea',
+      deezerTrackId: HELD_DEEZER_TRACK_ID,
+      isrcs: JSON.stringify([ISRC]),
+      spotifyTrackId,
+      spotifyCheckedAt: CHECKED_EARLIER,
+    })
+    .returning({ id: songTable.id });
+  return row?.id ?? '';
+}
+
+async function readStoredSpotifyAnswer(songId: string) {
+  const [row] = await testDatabase()
+    .select({ track: songTable.spotifyTrackId, checkedAt: songTable.spotifyCheckedAt })
+    .from(songTable)
+    .where(eq(songTable.id, songId));
+  return row;
+}
 
 async function readStoredCharts() {
   return await testDatabase()
@@ -248,19 +292,7 @@ describe('songs controller (back-e2e)', () => {
   });
 
   it('fills the Spotify track from the ISRC when a save names none, and keeps one it names', async () => {
-    const spotify = {
-      state: { token: null, credentials: { clientId: 'client', clientSecret: 'secret' } },
-      fetcher: (url: string) =>
-        Promise.resolve(
-          new Response(
-            JSON.stringify(
-              url.startsWith('https://accounts.spotify.com')
-                ? { access_token: 'token', expires_in: 3_600 }
-                : { tracks: { items: [{ id: RESOLVED_SPOTIFY_TRACK_ID }] } },
-            ),
-          ),
-        ),
-    };
+    const spotify = spotifyAnswering({ tracks: { items: [{ id: RESOLVED_SPOTIFY_TRACK_ID }] } });
 
     const resolved = await insertSongWithoutNotice(
       songCreateInputSchema.parse({ title: 'Get Lucky', status: 'idea', isrcs: [ISRC] }),
@@ -278,6 +310,101 @@ describe('songs controller (back-e2e)', () => {
 
     expect(resolved.kind === 'ok' && resolved.song.spotifyTrackId).toBe(RESOLVED_SPOTIFY_TRACK_ID);
     expect(named.kind === 'ok' && named.song.spotifyTrackId).toBe(NAMED_SPOTIFY_TRACK_ID);
+    expect(resolved.kind === 'ok' && resolved.song.spotifyCheckedAt).toStrictEqual(CHECKED_NOW);
+    expect(named.kind === 'ok' && named.song.spotifyCheckedAt).toBeNull();
+  });
+
+  it('dates a song Spotify lacks, and leaves undated a song Spotify did not answer about', async () => {
+    const input = songCreateInputSchema.parse({ title: 'Love', status: 'idea', isrcs: [ISRC] });
+
+    const absent = await insertSongWithoutNotice(
+      input,
+      spotifyAnswering({ tracks: { items: [] } }),
+    );
+    const unanswered = await insertSongWithoutNotice(input, spotifyAnswering({}, SERVER_ERROR));
+
+    expect(absent.kind === 'ok' && absent.song).toMatchObject({
+      spotifyTrackId: null,
+      spotifyCheckedAt: CHECKED_NOW,
+    });
+    expect(unanswered.kind === 'ok' && unanswered.song).toMatchObject({
+      spotifyTrackId: null,
+      spotifyCheckedAt: null,
+    });
+  });
+
+  it('dates the new answer when a save changes the Deezer track and Spotify lacks the new one', async () => {
+    const { memberId } = await buildAuthenticatedApp();
+    const songId = await insertCheckedSong(NAMED_SPOTIFY_TRACK_ID);
+
+    await patchSong(
+      songId,
+      { deezerTrackId: OTHER_DEEZER_TRACK_ID, isrcs: ['USQX91300109'] },
+      { memberId, now: CHECKED_NOW },
+      spotifyAnswering({ tracks: { items: [] } }),
+    );
+
+    expect(await readStoredSpotifyAnswer(songId)).toEqual({ track: null, checkedAt: CHECKED_NOW });
+  });
+
+  it('keeps the date of an answer through a save that Spotify does not answer', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const songId = await insertCheckedSong(null);
+
+    await jsonRequest(app, `/api/songs/${songId}`, {
+      method: 'PUT',
+      body: { deezerTrackId: HELD_DEEZER_TRACK_ID, isrcs: [ISRC], spotifyTrackId: null },
+      cookieHeader,
+    });
+
+    expect(await readStoredSpotifyAnswer(songId)).toEqual({
+      track: null,
+      checkedAt: CHECKED_EARLIER,
+    });
+  });
+
+  it.each([
+    ['changes the Deezer track', { deezerTrackId: OTHER_DEEZER_TRACK_ID }, null],
+    ['changes the ISRC', { isrcs: ['USQX91300109'] }, null],
+    ['empties the Spotify track', { spotifyTrackId: null }, NAMED_SPOTIFY_TRACK_ID],
+  ])(
+    'clears the date of the old answer when a save %s and Spotify gives no new answer',
+    async (_change, body, storedTrackId) => {
+      const { app, cookieHeader } = await buildAuthenticatedApp();
+      const songId = await insertCheckedSong(storedTrackId);
+
+      await jsonRequest(app, `/api/songs/${songId}`, { method: 'PUT', body, cookieHeader });
+
+      expect(await readStoredSpotifyAnswer(songId)).toEqual({ track: null, checkedAt: null });
+    },
+  );
+
+  it('shows when Spotify last answered about a song, and nothing for a song never asked', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const created = await readJson(
+      await jsonRequest(app, '/api/songs', {
+        method: 'POST',
+        body: { title: 'Disparate Youth', status: 'idea' },
+        cookieHeader,
+      }),
+      singleEnvelope,
+    );
+    const readCheckDate = async () =>
+      (
+        await readJson(
+          await jsonRequest(app, `/api/songs/${created.song.id}`, { cookieHeader }),
+          spotifyCheckEnvelope,
+        )
+      ).song.spotifyCheckedAt;
+    expect(await readCheckDate()).toBeNull();
+
+    const checkedAt = new Date('2026-12-26T10:00:00.000Z');
+    await testDatabase()
+      .update(songTable)
+      .set({ spotifyCheckedAt: checkedAt })
+      .where(eq(songTable.id, created.song.id));
+
+    expect(await readCheckDate()).toBe(checkedAt.toISOString());
   });
 
   it('drops the Spotify track of the old Deezer track when a save changes the Deezer track and names none', async () => {
@@ -333,6 +460,10 @@ describe('songs controller (back-e2e)', () => {
       }),
       singleEnvelope,
     );
+    await testDatabase()
+      .update(songTable)
+      .set({ spotifyCheckedAt: CHECKED_EARLIER })
+      .where(eq(songTable.id, created.song.id));
     const holdSongRow: LockHold = async (transaction) =>
       await transaction
         .select({ id: songTable.id })
@@ -366,6 +497,7 @@ describe('songs controller (back-e2e)', () => {
       spotify: spotifyTrackOfNewDeezerTrack,
     });
     expect(stored).toHaveLength(1);
+    expect((await readStoredSpotifyAnswer(created.song.id))?.checkedAt).toBeNull();
   });
 
   it('deletes the setlist entries naming a deleted song, and keeps the setlist', async () => {

@@ -1,7 +1,9 @@
+import type { ReviewOutcome } from '@domain/review-event.core';
+import type { MoveGrade } from '@/games/played-game.types';
 import type { Side } from '@/state/persistedState.utils';
 import type { PlayedSquares } from './board-moves.utils';
 
-export type BoardMarkTone = 'recalled' | 'missed';
+export type BoardMarkTone = ReviewOutcome | MoveGrade;
 
 export const PLAYED_SQUARE = 'played';
 

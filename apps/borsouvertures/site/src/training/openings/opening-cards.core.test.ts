@@ -57,15 +57,16 @@ describe('listOpeningCards', () => {
         orientation: 'white',
         introMoveUci: 'f1c4',
         arePiecesHidden: false,
+        movesFromStartUci: ['e2e4', 'e7e5', 'g1f3', 'b8c6', 'f1c4'],
       },
       steps: [],
       explanation: {
         kind: 'key',
         key: 'drills.openings.explanation.named-with-parent',
         values: {
-          movesEnglish: '1. e4 e5 2. Nf3 Nc6 3. Bc4',
-          movesFrench: '1. e4 e5 2. Cf3 Cc6 3. Fc4',
-          parent: 'Alpha',
+          movesEnglish: '1.\u00a0e4 e5 2.\u00a0Nf3 Nc6 3.\u00a0Bc4',
+          movesFrench: '1.\u00a0e4 e5 2.\u00a0Cf3 Cc6 3.\u00a0Fc4',
+          parent: { en: 'Alpha', fr: 'Alpha' },
         },
       },
       sourceUrl: null,
@@ -91,6 +92,7 @@ describe('listOpeningCards', () => {
       orientation: 'white',
       introMoveUci: 'c2c4',
       arePiecesHidden: false,
+      movesFromStartUci: ['c2c4'],
     });
   });
 
@@ -176,6 +178,17 @@ describe('listOpeningCards', () => {
     ]);
   });
 
+  it('writes the move inside a name in the notation of the language', () => {
+    const cards = buildCards([...SMALL_BOOK, ['Alpha: with Nf6', 'e4 e5 Nf3 Nc6 Bb5 Nf6']]);
+    const labels = getChoiceStep(getCard(cards, 'Alpha: with Nf6')).choices.map(
+      ({ label }) => label,
+    );
+    expect(labels).toContainEqual({
+      kind: 'content',
+      text: { en: 'Alpha: with Nf6', fr: 'Alpha: with Cf6' },
+    });
+  });
+
   it('names the closest parent the book knows', () => {
     const cards = buildCards([
       ['Alpha: One', 'e4 e5 Nf3 Nc6 Bc4'],
@@ -185,7 +198,7 @@ describe('listOpeningCards', () => {
       ['Alpha: One, Last', 'e4 e5 Nf3 Nc6 Bc4 g6'],
     ]);
     expect(getCard(cards, 'Alpha: One, Deep, Deeper').explanation).toMatchObject({
-      values: { parent: 'Alpha: One' },
+      values: { parent: { en: 'Alpha: One', fr: 'Alpha: One' } },
     });
   });
 
@@ -220,7 +233,7 @@ describe('listOpeningCards', () => {
     expect(listWrongNames(card)).toEqual(['Ruy Lopez', 'Gamma', 'Delta']);
     expect(getCard(cards, 'Beta').explanation).toMatchObject({
       key: 'drills.openings.explanation.named-with-parent',
-      values: { parent: 'Alpha' },
+      values: { parent: { en: 'Alpha', fr: 'Alpha' } },
     });
   });
 });
@@ -248,8 +261,8 @@ describe('listOpeningCards on the shipped book', () => {
       kind: 'key',
       key: 'drills.openings.explanation.recognised',
       values: {
-        movesEnglish: '1. e4 e5 2. Nf3 Nc6 3. Bc4',
-        movesFrench: '1. e4 e5 2. Cf3 Cc6 3. Fc4',
+        movesEnglish: '1.\u00a0e4 e5 2.\u00a0Nf3 Nc6 3.\u00a0Bc4',
+        movesFrench: '1.\u00a0e4 e5 2.\u00a0Cf3 Cc6 3.\u00a0Fc4',
         recognitionEnglish:
           'The white bishop stands on c4 and looks at f7, the weakest square near the black king.',
         recognitionFrench:
@@ -264,7 +277,7 @@ describe('listOpeningCards on the shipped book', () => {
     ]);
     expect(advance.explanation).toMatchObject({
       key: 'drills.openings.explanation.recognised-with-parent',
-      values: { parent: 'French Defense' },
+      values: { parent: { en: 'French Defense', fr: 'French Defense' } },
     });
   });
 
@@ -296,5 +309,12 @@ describe('listOpeningCards on the shipped book', () => {
       return cardId !== `name:${derivePositionKey(game.fen())}`;
     });
     expect(misplaced).toEqual([]);
+    const misled = cards.filter(({ board }) => {
+      const movesUci = board?.movesFromStartUci ?? [];
+      const before = new Chess();
+      for (const uci of movesUci.slice(0, -1)) before.move(uci);
+      return before.fen().split(' ')[0] !== board?.fen.split(' ')[0];
+    });
+    expect(misled).toEqual([]);
   });
 });

@@ -6,7 +6,7 @@
     "rating": 1000,
     "question": {
       "en": "What is the result with best play?",
-      "fr": "Quel est le résultat avec le meilleur jeu ?"
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -35,7 +35,7 @@
     "answerId": "draw",
     "rule": {
       "en": "Kings face to face, one square between them: the side that must move gives way. Here White must move.",
-      "fr": "Rois face à face, une case entre eux : celui qui doit jouer cède. Ici, ce sont les Blancs."
+      "fr": "Rois face à face, une case entre eux : celui qui doit jouer cède. Ici, ce sont les Blancs."
     }
   },
   {
@@ -45,7 +45,7 @@
     "rating": 1000,
     "question": {
       "en": "What is the result with best play?",
-      "fr": "Quel est le résultat avec le meilleur jeu ?"
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -118,7 +118,7 @@
     "rating": 1550,
     "question": {
       "en": "White wins. Which way does the king go?",
-      "fr": "Les Blancs gagnent. Par où passe le roi ?"
+      "fr": "Les Blancs gagnent. Par où passe le roi ?"
     },
     "kind": "move",
     "solutionUci": ["e1d2"],
@@ -142,7 +142,7 @@
     "acceptedFirstMovesUci": [],
     "rule": {
       "en": "Defending, face the enemy king: take the opposition. The pawn on the seventh then gives only stalemate.",
-      "fr": "En défense, fais face au roi adverse : prends l'opposition. Le pion en septième ne donne alors que le pat."
+      "fr": "En défense, fais face au roi adverse : prends l'opposition. Le pion en septième ne donne alors que le pat."
     }
   },
   {
@@ -176,7 +176,7 @@
     "acceptedFirstMovesUci": [],
     "rule": {
       "en": "King in front of the pawn, opposition taken: the defender must let you through.",
-      "fr": "Roi devant le pion et opposition prise : le défenseur doit te laisser passer."
+      "fr": "Roi devant le pion et opposition prise : le défenseur doit te laisser passer."
     }
   },
   {
@@ -220,7 +220,7 @@
     "rating": 1250,
     "question": {
       "en": "Which squares must the white king reach to force the pawn through?",
-      "fr": "Quelles cases le roi blanc doit-il atteindre pour faire passer le pion ?"
+      "fr": "Quelles cases le roi blanc doit-il atteindre pour faire passer le pion ?"
     },
     "kind": "choice",
     "choices": [
@@ -276,7 +276,7 @@
     "rating": 900,
     "question": {
       "en": "What is the result with best play?",
-      "fr": "Quel est le résultat avec le meilleur jeu ?"
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -315,7 +315,7 @@
     "rating": 900,
     "question": {
       "en": "What is the result with best play?",
-      "fr": "Quel est le résultat avec le meilleur jeu ?"
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -378,7 +378,7 @@
     "acceptedFirstMovesUci": [],
     "rule": {
       "en": "A diagonal walk does two jobs: the king nears the enemy pawn and its own pawn together.",
-      "fr": "Une marche en diagonale fait deux choses : le roi s'approche du pion adverse et du sien à la fois."
+      "fr": "Une marche en diagonale fait deux choses : le roi s'approche du pion adverse et du sien à la fois."
     }
   },
   {
@@ -388,7 +388,7 @@
     "rating": 950,
     "question": {
       "en": "What is the result with best play?",
-      "fr": "Quel est le résultat avec le meilleur jeu ?"
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -444,7 +444,7 @@
     "rating": 1200,
     "question": {
       "en": "What is the result with best play?",
-      "fr": "Quel est le résultat avec le meilleur jeu ?"
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -473,7 +473,7 @@
     "answerId": "draw",
     "rule": {
       "en": "Bishop and rook pawn draw if the bishop does not control the corner and the defender reaches it.",
-      "fr": "Fou et pion de bord : nulle si le fou ne contrôle pas le coin et que le défenseur y arrive."
+      "fr": "Fou et pion de bord : nulle si le fou ne contrôle pas le coin et que le défenseur y arrive."
     }
   },
   {
@@ -483,7 +483,7 @@
     "rating": 1150,
     "question": {
       "en": "What is the result with best play?",
-      "fr": "Quel est le résultat avec le meilleur jeu ?"
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -556,7 +556,7 @@
     "rating": 1400,
     "question": {
       "en": "Your king stands in front of its pawn. Which plan wins?",
-      "fr": "Ton roi est devant son pion. Quel plan gagne ?"
+      "fr": "Ton roi est devant son pion. Quel plan gagne ?"
     },
     "kind": "choice",
     "choices": [
@@ -585,7 +585,7 @@
     "answerId": "build-a-bridge",
     "rule": {
       "en": "Lucena: rook to the fourth rank, king out, then the rook blocks the last check. That is the bridge.",
-      "fr": "Lucena : tour en quatrième rangée, le roi sort, puis la tour bloque le dernier échec. C'est le pont."
+      "fr": "Lucena : tour en quatrième rangée, le roi sort, puis la tour bloque le dernier échec. C'est le pont."
     }
   },
   {
@@ -595,7 +595,7 @@
     "rating": 1400,
     "question": {
       "en": "Which plan draws?",
-      "fr": "Quel plan annule ?"
+      "fr": "Quel plan annule ?"
     },
     "kind": "choice",
     "choices": [
@@ -624,7 +624,7 @@
     "answerId": "rook-to-the-sixth",
     "rule": {
       "en": "Philidor: keep the enemy king off your third rank with the rook. When the pawn lands there, check from behind.",
-      "fr": "Philidor : ta tour interdit ta troisième rangée au roi. Quand le pion y arrive, donne échec par-derrière."
+      "fr": "Philidor : ta tour interdit ta troisième rangée au roi. Quand le pion y arrive, donne échec par-derrière."
     }
   },
   {
@@ -634,7 +634,7 @@
     "rating": 1450,
     "question": {
       "en": "The pawn has reached e6. How does Black draw?",
-      "fr": "Le pion est arrivé en e6. Comment les Noirs annulent-ils ?"
+      "fr": "Le pion est arrivé en e6. Comment les Noirs annulent-ils ?"
     },
     "kind": "move",
     "solutionUci": ["b6b1"],
@@ -651,7 +651,7 @@
     "rating": 1350,
     "question": {
       "en": "What is the result with best play?",
-      "fr": "Quel est le résultat avec le meilleur jeu ?"
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -690,7 +690,7 @@
     "rating": 1500,
     "question": {
       "en": "What is the result with best play?",
-      "fr": "Quel est le résultat avec le meilleur jeu ?"
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -729,7 +729,7 @@
     "rating": 1300,
     "question": {
       "en": "What is the result with best play?",
-      "fr": "Quel est le résultat avec le meilleur jeu ?"
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -768,14 +768,14 @@
     "rating": 1500,
     "question": {
       "en": "White threatens to play the rook to h8. How does Black draw?",
-      "fr": "Les Blancs menacent de jouer la tour en h8. Comment les Noirs annulent-ils ?"
+      "fr": "Les Blancs menacent de jouer la tour en h8. Comment les Noirs annulent-ils ?"
     },
     "kind": "move",
     "solutionUci": ["f7g7"],
     "acceptedFirstMovesUci": ["a2a1"],
     "rule": {
       "en": "Rook on a8, pawn on a7: keep your king on g7 or h7, or a skewer on h7 wins your rook.",
-      "fr": "Tour en a8, pion en a7 : garde ton roi en g7 ou h7, sinon une enfilade en h7 prend ta tour."
+      "fr": "Tour en a8, pion en a7 : garde ton roi en g7 ou h7, sinon une enfilade en h7 prend ta tour."
     }
   },
   {
@@ -785,7 +785,7 @@
     "rating": 1150,
     "question": {
       "en": "Where does your rook best support the a-pawn?",
-      "fr": "Où ta tour soutient-elle le mieux le pion a ?"
+      "fr": "Où ta tour soutient-elle le mieux le pion a ?"
     },
     "kind": "choice",
     "choices": [
@@ -831,7 +831,7 @@
     "acceptedFirstMovesUci": [],
     "rule": {
       "en": "Rook against pawn: cut the king off on your fifth rank. If the pawn runs alone, the rook picks it up.",
-      "fr": "Tour contre pion : coupe le roi sur ta cinquième rangée. Si le pion part seul, la tour le ramasse."
+      "fr": "Tour contre pion : coupe le roi sur ta cinquième rangée. Si le pion part seul, la tour le ramasse."
     }
   },
   {
@@ -892,7 +892,7 @@
     "rating": 1450,
     "question": {
       "en": "What is the result with best play?",
-      "fr": "Quel est le résultat avec le meilleur jeu ?"
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -938,7 +938,7 @@
     "acceptedFirstMovesUci": [],
     "rule": {
       "en": "Outflank the king: walk forward on the side it does not cover, and leave the pawn where it is.",
-      "fr": "Déborde le roi : avance par le côté qu'il ne couvre pas, et laisse le pion où il est."
+      "fr": "Déborde le roi : avance par le côté qu'il ne couvre pas, et laisse le pion où il est."
     }
   },
   {
@@ -955,7 +955,7 @@
     "acceptedFirstMovesUci": [],
     "rule": {
       "en": "Pawn on your sixth rank: put the king beside it. A pawn that then reaches the seventh without check wins.",
-      "fr": "Pion sur ta sixième rangée : mets ton roi à côté. Si le pion arrive en septième sans donner échec, il gagne."
+      "fr": "Pion sur ta sixième rangée : mets ton roi à côté. Si le pion arrive en septième sans donner échec, il gagne."
     }
   },
   {
@@ -965,7 +965,7 @@
     "rating": 1300,
     "question": {
       "en": "What is the result with best play?",
-      "fr": "Quel est le résultat avec le meilleur jeu ?"
+      "fr": "Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -994,7 +994,7 @@
     "answerId": "white-wins",
     "rule": {
       "en": "Queen against a b-, d-, e- or g-pawn on the seventh wins: checks force the king in front, then yours comes.",
-      "fr": "Dame contre pion b, d, e ou g en septième : gagné. Les échecs forcent le roi devant, le tien approche."
+      "fr": "Dame contre pion b, d, e ou g en septième : gagné. Les échecs forcent le roi devant, le tien approche."
     }
   },
   {
@@ -1004,7 +1004,7 @@
     "rating": 1500,
     "question": {
       "en": "The white king is far. What is the result?",
-      "fr": "Le roi blanc est loin. Quel est le résultat ?"
+      "fr": "Le roi blanc est loin. Quel est le résultat ?"
     },
     "kind": "choice",
     "choices": [
@@ -1043,7 +1043,7 @@
     "rating": 1450,
     "question": {
       "en": "The white king is far. What is the result?",
-      "fr": "Le roi blanc est loin. Quel est le résultat ?"
+      "fr": "Le roi blanc est loin. Quel est le résultat ?"
     },
     "kind": "choice",
     "choices": [
@@ -1072,7 +1072,7 @@
     "answerId": "draw",
     "rule": {
       "en": "Against a rook pawn on the seventh, the king in the corner is almost stalemated, so the queen gains no time.",
-      "fr": "Contre un pion de bord en septième, le roi dans le coin frôle le pat : la dame ne gagne pas de temps."
+      "fr": "Contre un pion de bord en septième, le roi dans le coin frôle le pat : la dame ne gagne pas de temps."
     }
   },
   {
@@ -1099,7 +1099,7 @@
     "rating": 800,
     "question": {
       "en": "How do you start to mate with king and queen?",
-      "fr": "Comment commencer le mat avec roi et dame ?"
+      "fr": "Comment commencer le mat avec roi et dame ?"
     },
     "kind": "choice",
     "choices": [
@@ -1138,7 +1138,7 @@
     "rating": 800,
     "question": {
       "en": "White has just put the queen on f7. What is the result?",
-      "fr": "Les Blancs viennent de jouer la dame en f7. Quel est le résultat ?"
+      "fr": "Les Blancs viennent de jouer la dame en f7. Quel est le résultat ?"
     },
     "kind": "choice",
     "choices": [
@@ -1184,7 +1184,7 @@
     "acceptedFirstMovesUci": [],
     "rule": {
       "en": "Rook mate: kings face to face at the edge, then the rook checks along the edge.",
-      "fr": "Mat de la tour : rois face à face au bord, puis la tour donne échec le long du bord."
+      "fr": "Mat de la tour : rois face à face au bord, puis la tour donne échec le long du bord."
     }
   },
   {
@@ -1228,7 +1228,7 @@
     "rating": 1350,
     "question": {
       "en": "How do you mate with king and two bishops?",
-      "fr": "Comment mater avec roi et deux fous ?"
+      "fr": "Comment mater avec roi et deux fous ?"
     },
     "kind": "choice",
     "choices": [
@@ -1274,7 +1274,7 @@
     "acceptedFirstMovesUci": [],
     "rule": {
       "en": "With two bishops, mate comes in the corner: one takes the flight square, the other gives check.",
-      "fr": "Avec deux fous, le mat se donne dans le coin : l'un prend la case de fuite, l'autre donne échec."
+      "fr": "Avec deux fous, le mat se donne dans le coin : l'un prend la case de fuite, l'autre donne échec."
     }
   },
   {
@@ -1284,7 +1284,7 @@
     "rating": 1450,
     "question": {
       "en": "White is two pawns up. What is the result with best play?",
-      "fr": "Les Blancs ont deux pions de plus. Quel est le résultat avec le meilleur jeu ?"
+      "fr": "Les Blancs ont deux pions de plus. Quel est le résultat avec le meilleur jeu ?"
     },
     "kind": "choice",
     "choices": [
@@ -1313,7 +1313,7 @@
     "answerId": "draw",
     "rule": {
       "en": "With opposite-coloured bishops, two extra pawns may not win. Block them on the colour of your bishop.",
-      "fr": "Fous de couleurs opposées : deux pions de plus ne suffisent pas toujours. Bloque-les sur la couleur de ton fou."
+      "fr": "Fous de couleurs opposées : deux pions de plus ne suffisent pas toujours. Bloque-les sur la couleur de ton fou."
     }
   },
   {
@@ -1408,14 +1408,14 @@
     "rating": 1700,
     "question": {
       "en": "A queen on c8 leads to stalemate after the rook check on c4. How does White win?",
-      "fr": "Une dame en c8 mène au pat après l'échec de la tour en c4. Comment gagner ?"
+      "fr": "Une dame en c8 mène au pat après l'échec de la tour en c4. Comment gagner ?"
     },
     "kind": "move",
     "solutionUci": ["c7c8r", "d4a4", "c2b3"],
     "acceptedFirstMovesUci": ["c2b3", "c2c3"],
     "rule": {
       "en": "When a queen allows stalemate, promote to a rook. Then use a double threat: mate and the enemy rook.",
-      "fr": "Quand la dame permet un pat, fais une tour. Puis crée une double menace : le mat et la tour adverse."
+      "fr": "Quand la dame permet un pat, fais une tour. Puis crée une double menace : le mat et la tour adverse."
     }
   }
 ]

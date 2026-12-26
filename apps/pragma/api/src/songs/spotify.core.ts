@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 const MILLIS_PER_SECOND = 1_000;
 const TOKEN_EXPIRY_SAFETY_SECONDS = 60;
+const HTTP_OK = 200;
 
 const tokenResponseSchema = z.object({
   access_token: z.string().min(1),
@@ -13,7 +14,7 @@ const trackSchema = z.object({
 });
 
 const searchResponseSchema = z.object({
-  tracks: z.object({ items: z.array(trackSchema).default([]) }).optional(),
+  tracks: z.object({ items: z.array(trackSchema) }),
 });
 
 export interface SpotifyToken {
@@ -37,28 +38,33 @@ export function isTokenUsable(token: SpotifyToken | null, nowMillis: number): bo
   return token.expiresAtMillis > nowMillis;
 }
 
+export type SpotifyLookup =
+  | { readonly kind: 'found'; readonly trackId: string }
+  | { readonly kind: 'absent' }
+  | { readonly kind: 'unanswered' };
+
 /**
+ * @FollowsBlueprint core-parse-untrusted
  * @DependsOnExternal spotify
  */
-export function readFirstTrackId(payload: unknown): string | null {
-  const searchAnswer = searchResponseSchema.safeParse(payload);
-  if (!searchAnswer.success) return null;
-  return searchAnswer.data.tracks?.items[0]?.id ?? null;
+export function readSpotifyLookup(status: number, body: unknown): SpotifyLookup {
+  if (status !== HTTP_OK) return { kind: 'unanswered' };
+  const searchAnswer = searchResponseSchema.safeParse(body);
+  if (!searchAnswer.success) return { kind: 'unanswered' };
+  const track = searchAnswer.data.tracks.items[0];
+  return track === undefined ? { kind: 'absent' } : { kind: 'found', trackId: track.id };
 }
 
-const ISRC_PATTERN = /^[A-Za-z]{2}[A-Za-z0-9]{3}\d{7}$/;
-
-export function asSearchableIsrc(candidate: string): string | null {
-  const trimmed = candidate.trim();
-  return ISRC_PATTERN.test(trimmed) ? trimmed.toUpperCase() : null;
+export interface DatedSpotifyTrack {
+  readonly spotifyTrackId?: string;
+  readonly spotifyCheckedAt?: Date;
 }
 
-export function selectResolvableIsrc(isrcs: readonly string[]): string | null {
-  for (const candidate of isrcs) {
-    const searchable = asSearchableIsrc(candidate);
-    if (searchable !== null) return searchable;
-  }
-  return null;
+// @FollowsBlueprint core-projection
+export function applySpotifyLookup(lookup: SpotifyLookup, checkedAt: Date): DatedSpotifyTrack {
+  if (lookup.kind === 'unanswered') return {};
+  if (lookup.kind === 'absent') return { spotifyCheckedAt: checkedAt };
+  return { spotifyTrackId: lookup.trackId, spotifyCheckedAt: checkedAt };
 }
 
 export interface SpotifyCredentials {

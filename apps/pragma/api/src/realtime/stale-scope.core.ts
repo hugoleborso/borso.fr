@@ -19,6 +19,7 @@ export const SILENT_WRITE_PATHS: readonly (readonly string[])[] = [
   ['api', 'notifications'],
   ['api', 'oauth'],
   ['api', 'read-batch'],
+  ['api', 'spotify'],
   ['api', 'takes', 'sign'],
   ['api', 'uploads'],
   ['api', '__test'],

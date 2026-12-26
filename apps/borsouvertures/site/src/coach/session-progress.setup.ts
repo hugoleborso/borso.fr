@@ -1,13 +1,13 @@
 import type { CardId, ReviewEvent } from '@domain/review-event.core';
-import { readGameAnalyses } from '@/games/game-analyses.store';
 import { readPlayedGames } from '@/games/played-games.store';
+import { readReplayableAnalyses } from '@/games/replayable-analyses.setup';
 import { recordProductEvent } from '@/observability/error-reporting.adapter';
 import { readCardRatings } from '@/ratings/card-ratings.setup';
-import { type DailyGoal, DAILY_POINTS_GOAL } from '@/ratings/daily-goal.core';
+import { type DailyGoal, DEFAULT_DAILY_GOAL } from '@/ratings/daily-goal.core';
 import { readNow, readUtcOffsetMinutes, storeReturnFind } from '@/review/review-effects.setup';
 import { appendReviewEvent, readReviewLog } from '@/review/review-log.store';
 import type { CardState, Scheduler } from '@/review/scheduler.core';
-import { readFoundOnReturn } from '@/state/appState';
+import { readFoundOnReturn, readPickedGoals } from '@/state/appState';
 import {
   type Celebration,
   listMissionsJustDone,
@@ -30,9 +30,10 @@ function readProgressNow(statesBeforeToday: ReadonlyMap<CardId, CardState>): Pro
   return projectCoachDay({
     events: readReviewLog().events,
     foundOnReturn: readFoundOnReturn(),
+    pickedGoals: readPickedGoals(),
     ratingByCardId: readCardRatings(),
     games: readPlayedGames(),
-    analyses: readGameAnalyses(),
+    analyses: readReplayableAnalyses(),
     statesBeforeToday,
     now: readNow(),
     utcOffsetMinutes: readUtcOffsetMinutes(),
@@ -72,7 +73,7 @@ export function storeSessionReturnFind(cardId: CardId): void {
 }
 
 export function readSessionGoal(): DailyGoal {
-  return session.progress?.now.goal ?? { points: 0, goal: DAILY_POINTS_GOAL, isReached: false };
+  return session.progress?.now.goal ?? { points: 0, goal: DEFAULT_DAILY_GOAL, isReached: false };
 }
 
 export function readLastAnswerPoints(): number {

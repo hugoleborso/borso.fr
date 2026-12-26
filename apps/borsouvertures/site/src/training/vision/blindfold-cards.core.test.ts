@@ -2,7 +2,7 @@ import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import { parseCardId } from '@domain/review-event.core';
 import { buildOpening, readShippedOpenings } from '@/openings-lookup/openings.test-utils';
-import type { TrainingCard } from '@/training/training-card.types';
+import type { StepHiddenMoves, TrainingCard } from '@/training/training-card.types';
 import { listBlindfoldCards } from './blindfold-cards.core';
 import { buildBlindfoldLines, countHiddenMoves } from './blindfold-lines.core';
 
@@ -15,12 +15,17 @@ function countCardsByDrill(cards: readonly TrainingCard[]): Record<string, numbe
   return counts;
 }
 
+function readHiddenMoves(card: TrainingCard): StepHiddenMoves {
+  const [step] = card.steps;
+  if (step.kind === 'moves' || step.hiddenMoves === undefined) {
+    throw new TypeError('a blindfold question gives moves to imagine');
+  }
+  return step.hiddenMoves;
+}
+
 function playPrompt(card: TrainingCard): Chess {
   const game = new Chess(card.board?.fen);
-  const [{ prompt }] = card.steps;
-  const spoken = prompt?.kind === 'key' ? prompt.values?.movesEnglish : undefined;
-  if (typeof spoken !== 'string') throw new TypeError('a blindfold prompt speaks its moves');
-  const moves = spoken.replaceAll(/\d+\.+ /g, '');
+  const moves = readHiddenMoves(card).text.en.replaceAll(/\d+\.+\s/g, '');
   for (const san of moves.split(' ')) game.move(san);
   return game;
 }
@@ -28,10 +33,18 @@ function playPrompt(card: TrainingCard): Chess {
 const LOWEST_RATING_BY_DRILL = [
   ['check', 1000],
   ['no-check', 1000],
-  ['queen', 1050],
   ['capture', 1350],
   ['find-move', 1400],
 ] as const;
+
+const FILLED_CAPTURES = [
+  'vision:blindfold-capture-1demnp',
+  'vision:blindfold-capture-1jio7n',
+  'vision:blindfold-capture-1k791x',
+  'vision:blindfold-capture-1ms3sd',
+  'vision:blindfold-capture-1nhm8j',
+  'vision:blindfold-capture-1qhtgp',
+];
 
 describe('listBlindfoldCards', () => {
   it('asks nothing when the book could not load', () => {
@@ -60,7 +73,7 @@ describe('listBlindfoldCards', () => {
     );
   });
 
-  it('asks five kinds of question on the shipped book, under ids the review log accepts', () => {
+  it('asks four kinds of question on the shipped book, under ids the review log accepts', () => {
     const cards = listBlindfoldCards(readShippedOpenings());
     expect(countCardsByDrill(cards)).toMatchInlineSnapshot(`
       {
@@ -68,7 +81,6 @@ describe('listBlindfoldCards', () => {
         "check": 24,
         "find-move": 28,
         "no-check": 24,
-        "queen": 28,
       }
     `);
     expect(new Set(cards.map(({ cardId }) => cardId)).size).toBe(cards.length);
@@ -123,22 +135,25 @@ describe('listBlindfoldCards', () => {
     ).toEqual([]);
   });
 
-  it('hides the queen move it asks about', () => {
-    const cards = listBlindfoldCards(readShippedOpenings()).filter(({ cardId }) =>
-      cardId.startsWith('vision:blindfold-queen-'),
-    );
-    const isMisplaced = cards.map((card) => {
-      const [step] = card.steps;
-      if (step.kind !== 'choice') throw new Error('a queen question asks one choice');
+  it('fills each drill with the next lines, past the ones whose moves write the answer', () => {
+    const captures = listBlindfoldCards(readShippedOpenings())
+      .map(({ cardId }) => cardId)
+      .filter((cardId) => cardId.startsWith('vision:blindfold-capture-'));
+    expect(captures.slice(-6)).toEqual(FILLED_CAPTURES);
+  });
+
+  it('gives the board the moves it writes, then the checking move it asks for', () => {
+    const cards = listBlindfoldCards(readShippedOpenings());
+    const isWrong = cards.filter((card) => {
       const game = playPrompt(card);
-      return [
-        ...game.findPiece({ type: 'q', color: 'w' }),
-        ...game.findPiece({ type: 'q', color: 'b' }),
-      ]
-        .map(String)
-        .includes(step.answerId);
+      const [step] = card.steps;
+      const isMoveAsked = card.cardId.startsWith('vision:blindfold-find-move-');
+      if (isMoveAsked && step.kind === 'choice') game.move(step.answerId);
+      const board = new Chess(card.board?.fen);
+      for (const uci of readHiddenMoves(card).playedAfterAnswerUci) board.move(uci);
+      return board.fen() !== game.fen();
     });
-    expect(isMisplaced).not.toContain(false);
+    expect(isWrong).toEqual([]);
   });
 
   it('asks a checking move that chess.js can play', () => {

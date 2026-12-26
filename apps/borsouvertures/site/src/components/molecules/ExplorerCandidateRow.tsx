@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { MiniBoard } from '@/components/atoms/MiniBoard';
 import { formatMoveNotation } from '@/decks/card.core';
+import { formatLineName, formatNotation } from '@/decks/move-notation.utils';
 import { type ExplorerCandidate, selectShownNames } from '@/explorer/explorer.core';
 import type { Side } from '@/state/persistedState.utils';
 import type { BoardThemeId } from '@/theme/boardThemes.utils';
@@ -21,7 +22,7 @@ export function ExplorerCandidateRow({
   boardStyle,
   onPlay,
 }: ExplorerCandidateRowProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const names = selectShownNames(candidate);
   const more = names.hasHiddenNames ? ` ${t('explore.more', { count: names.hiddenCount })}` : '';
   return (
@@ -33,10 +34,10 @@ export function ExplorerCandidateRow({
       <MiniBoard fen={candidate.fenAfter} boardStyleId={boardStyle} orientation={side} />
       <span className="flex flex-col flex-auto min-w-0">
         <span className="font-mono font-bold">
-          {formatMoveNotation(plyIndex, candidate.moveSan)}
+          {formatNotation(formatMoveNotation(plyIndex, candidate.moveSan), i18n.language)}
         </span>
         <span className="h-10 text-sm leading-5 line-clamp-2">
-          {names.shown.join(' · ')}
+          {formatLineName(names.shown.join(' · '), i18n.language)}
           <span className="text-ink-muted">{more}</span>
         </span>
       </span>

@@ -16,6 +16,7 @@ export interface IdeasFile {
 
 export const IDEA_MAXIMUM_LENGTH = 280;
 
+const BREAKABLE_SPACES = /[ \t\r\n]+/g;
 const FRONT_MATTER_FENCE = '---';
 const SECTION_PREFIX = '## ';
 const TITLE_PREFIX = '# ';
@@ -55,7 +56,7 @@ function foldBody(lines: readonly string[]): string {
   return lines
     .join('\n')
     .split(/\n\s*\n/)
-    .map((paragraph) => paragraph.replaceAll(/\s+/g, ' ').trim())
+    .map((paragraph) => paragraph.replaceAll(BREAKABLE_SPACES, ' ').trim())
     .filter((paragraph) => paragraph.length > 0)
     .join(PARAGRAPH_BREAK);
 }

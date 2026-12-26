@@ -33,6 +33,7 @@ export interface TrainingSnapshot {
   wrongSquare: string | null;
   wrongMoveUci: string | null;
   answerMoveUci: string | null;
+  playedMovesUci: readonly string[];
   cardCount: number;
   outcomes: readonly ReviewOutcome[];
   missedAnswers: readonly MissedAnswer[];
@@ -44,10 +45,32 @@ export interface TrainingSnapshot {
   isGoalJustReached: boolean;
 }
 
+export type AnsweredStep = Pick<
+  TrainingSnapshot,
+  | 'fen'
+  | 'isBoardMoving'
+  | 'chosenId'
+  | 'wrongSquare'
+  | 'wrongMoveUci'
+  | 'answerMoveUci'
+  | 'playedMovesUci'
+>;
+
 export interface TrainingSessionStart {
   skill: Skill;
   cards: readonly TrainingCard[];
   seed: string;
+}
+
+interface QueuedCard {
+  card: TrainingCard;
+  isReturn: boolean;
+}
+
+export interface TrainingRun {
+  session: TrainingSessionStart;
+  queue: QueuedCard[];
+  missedStep: TrainingStep | null;
 }
 
 export interface TrainingMachineOptions {
@@ -61,6 +84,7 @@ export interface TrainingMachineOptions {
   scheduleTimeout: (callback: () => void, delayMilliseconds: number) => void;
   selectCardPoints: (card: TrainingCard, combo: number) => number;
   readDailyGoal: () => DailyGoal;
+  isMotionReduced: () => boolean;
 }
 
 // @FollowsBlueprint domain-types-module
@@ -69,6 +93,7 @@ export interface TrainingMachine {
   getSnapshot: () => TrainingSnapshot;
   start: (session: TrainingSessionStart) => void;
   playMove: (uci: string) => PlayMoveAnswer;
+  playQueuedMove: (uci: string) => PlayMoveAnswer;
   chooseAnswer: (choiceId: string) => void;
   tapSquare: (square: string) => void;
   showAnswer: () => void;

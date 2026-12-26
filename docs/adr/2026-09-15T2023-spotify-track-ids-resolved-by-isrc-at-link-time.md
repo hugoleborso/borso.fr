@@ -226,3 +226,28 @@ template that a Lambda environment variable would publish in plaintext.
   the opposite conclusion for a machine credential and explains why the
   precedent does not transfer. ADR-2026-08-15T0234 puts every outbound call in an
   `.adapter.ts`, which is where the Spotify calls land.
+
+## Revisions
+
+### Revision 2026-12-26 — Spotify ids are also resolved after link time, and the answer is dated
+
+What changed: a song with an ISRC that Spotify was never asked about is
+resolved in a bounded pass, at the end of a Spotify connection and at the start
+of every playlist export. A new column, `song.spotify_checked_at`, dates
+Spotify's answer, so "Spotify does not carry it" differs from "never asked". A
+failed call leaves the date empty. The decision drops two properties it had:
+one Spotify call per song for its whole life, and no backfill.
+
+Why: the parameter `/pragma/spotify-credentials` did not exist until
+2026-12-26, so production held 132 songs with an ISRC and none with a Spotify
+id (measured that day). Nothing in the data told "not configured" from "not
+found". With a real token the ISRC search resolved 128 of the 132, and 40
+lookups, four at a time, all answered 200 in 2.8 s (measured 2026-12-26). The
+operator asked that existing songs get their id with nothing for him to do
+(his answer, 2026-12-26), which rules out re-linking each song and a script
+that needs production write. The playlist export
+([spec](../features/pragma/setlist-spotify-playlist/spec/spec.md)) needs the
+ids.
+
+Implication for the original decision: still valid. The match is still by
+ISRC, the id is still stored on the song, and the credential is still in SSM.

@@ -10,6 +10,18 @@
   }
 }
 
+@custom-variant tight {
+  @container screen (max-height: 39rem) and (max-width: 37.5rem) {
+    @slot;
+  }
+}
+
+@custom-variant sideways {
+  @media (min-width: 601px) and (max-height: 41.25rem) {
+    @slot;
+  }
+}
+
 @font-face {
   font-family: 'Caprasimo';
   src: url('./fonts/caprasimo.woff2') format('woff2');
@@ -159,6 +171,26 @@
   --color-on-skill-reflex: #3a1a2f;
   --color-skill-blunders: #e3b0cb;
   --color-on-skill-blunders: #3a1a2f;
+  --color-grade-book: #7a4526;
+  --color-on-grade-book: #fff6e0;
+  --color-grade-brilliant: #0f6f73;
+  --color-on-grade-brilliant: #ffffff;
+  --color-grade-great: #3b5f94;
+  --color-on-grade-great: #ffffff;
+  --color-grade-best: #2f6b52;
+  --color-on-grade-best: #fff6e0;
+  --color-grade-excellent: #2f6b52;
+  --color-on-grade-excellent: #fff6e0;
+  --color-grade-good: #8ec5a4;
+  --color-on-grade-good: #3a1a2f;
+  --color-grade-inaccuracy: #ffe08a;
+  --color-on-grade-inaccuracy: #3a1a2f;
+  --color-grade-mistake: #f2784b;
+  --color-on-grade-mistake: #3a1a2f;
+  --color-grade-miss: #8c4269;
+  --color-on-grade-miss: #ffffff;
+  --color-grade-blunder: #a8385a;
+  --color-on-grade-blunder: #fff6e0;
   --color-summary-perfect: #ffb05c;
   --color-on-summary-perfect: #3a1a2f;
   --color-summary-good: #fbecc8;
@@ -225,6 +257,11 @@
     transparent 48px 81px,
     rgba(185, 98, 42, 0.16) 81px 83px
   );
+  --image-drawn: repeating-linear-gradient(
+    135deg,
+    var(--color-on-card-muted) 0 2px,
+    transparent 2px 5px
+  );
   --image-pawn: url('/pawns/veillee.svg');
   --bead-width: 1.125rem;
   --radius-ground: 26px;
@@ -261,7 +298,6 @@
   --animate-board-mark-in: w-place var(--motion-pop) var(--ease-spring) 320ms both;
   --animate-board-ring: w-ring 900ms ease-out 300ms both;
   --animate-board-ring-late: w-ring 1100ms ease-out 520ms both;
-  --animate-land: w-land 420ms var(--ease-spring);
   --animate-combo-pop: w-place var(--motion-pop) var(--ease-spring) both;
   --animate-combo-leap: w-flare-in 900ms ease-in-out both;
   --animate-choice-in: w-rise 420ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
@@ -390,15 +426,6 @@
   }
   70% {
     transform: scale(0.92, 0.86);
-  }
-}
-
-@keyframes w-land {
-  0% {
-    transform: translateY(-24%) scale(1.25);
-  }
-  60% {
-    transform: scale(1.06, 0.92);
   }
 }
 
@@ -914,7 +941,6 @@
       --animate-board-mark-in: var(--animate-calm-fade);
       --animate-board-ring: none;
       --animate-board-ring-late: none;
-      --animate-land: none;
       --animate-combo-pop: var(--animate-calm-fade);
       --animate-combo-leap: var(--animate-calm-fade);
       --animate-choice-in: var(--animate-calm-fade);

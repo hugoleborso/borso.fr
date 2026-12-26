@@ -70,10 +70,12 @@ describe('the summary of a training session', () => {
     screen.getByText('The coach');
     screen.getByRole('progressbar');
     expect(screen.queryByRole('list', { name: 'To see again' })).toBeNull();
+    expect(document.querySelector('[data-one-screen]')).not.toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: 'To see again' }));
     const missed = within(screen.getByRole('list', { name: 'To see again' }));
     expect(missed.getAllByRole('listitem')).toHaveLength(2);
     expect(screen.queryByRole('progressbar')).toBeNull();
+    expect(document.querySelector('[data-one-screen]')).toBeNull();
     screen.getByRole('button', { name: 'Done' });
     screen.getByRole('button', { name: 'Again' });
   });

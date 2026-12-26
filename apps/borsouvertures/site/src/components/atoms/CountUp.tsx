@@ -23,5 +23,5 @@ export function CountUp({ value, startFrom = value, format }: CountUpProps) {
   const [trail, setTrail] = useState({ from: startFrom, to: value });
   const isNewValue = trail.to !== value;
   if (isNewValue) setTrail({ from: trail.to, to: value });
-  return <CountUpRun key={trail.to} from={trail.from} to={trail.to} format={format} />;
+  return <CountUpRun key={format(trail.to)} from={trail.from} to={trail.to} format={format} />;
 }

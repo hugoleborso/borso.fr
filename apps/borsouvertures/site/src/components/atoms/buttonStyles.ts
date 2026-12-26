@@ -5,7 +5,7 @@ const FACE_BASE =
   DISPLAY_CLASS +
   ' ';
 
-const DISABLED_CLASS = 'disabled:cursor-not-allowed disabled:opacity-60 ';
+export const DISABLED_CLASS = 'disabled:cursor-not-allowed disabled:opacity-60 ';
 
 const DEFAULT_COLOUR_CLASS = 'bg-button text-on-button';
 const PRIMARY_COLOUR_CLASS = 'bg-primary bg-(image:--image-primary) text-on-primary';

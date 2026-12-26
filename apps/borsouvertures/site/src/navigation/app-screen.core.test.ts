@@ -8,6 +8,7 @@ import {
   INITIAL_SCREEN,
   readScreenDeckId,
   readScreenGameId,
+  readScreenLineName,
   readScreenSkill,
   selectActiveTab,
   selectAppScreenView,
@@ -30,6 +31,11 @@ const GAME_TRAINING: AppScreen = {
 const REVIEW: AppScreen = { kind: 'review-session', deckId: null };
 const DECKS: AppScreen = { kind: 'decks' };
 const DECK: AppScreen = { kind: 'deck', deckId: 'albin-countergambit' };
+const LINE: AppScreen = {
+  kind: 'line-session',
+  deckId: 'albin-countergambit',
+  lineName: 'Main line',
+};
 const EXPLORE: AppScreen = { kind: 'explore' };
 const CREDITS: AppScreen = { kind: 'credits' };
 
@@ -48,6 +54,7 @@ describe('the tabs', () => {
     [PROGRESS, 'progress'],
     [TRAINING, 'train'],
     [REVIEW, 'train'],
+    [LINE, 'train'],
     [DECKS, 'train'],
     [DECK, 'train'],
     [EXPLORE, 'train'],
@@ -74,7 +81,10 @@ describe('leaving a session', () => {
 });
 
 describe('what a screen names', () => {
-  it('is a deck, a skill, a game, or nothing', () => {
+  it('is a deck, a line, a skill, a game, or nothing', () => {
+    expect(readScreenDeckId(LINE)).toBe('albin-countergambit');
+    expect(readScreenLineName(LINE)).toBe('Main line');
+    expect(readScreenLineName(DECK)).toBeNull();
     expect(readScreenDeckId(DECK)).toBe('albin-countergambit');
     expect(readScreenDeckId(REVIEW)).toBeNull();
     expect(readScreenDeckId(COACH)).toBeNull();
@@ -90,18 +100,32 @@ describe('what a screen names', () => {
 describe('selectAppScreenView', () => {
   const deckIds = ['albin-countergambit'];
 
-  it.each([COACH, TRAIN, GAMES, GAME, PROGRESS, TRAINING, REVIEW, DECKS, DECK, EXPLORE, CREDITS])(
-    'draws the screen asked when the decks loaded: %o',
-    (screen) => {
-      expect(selectAppScreenView(screen, true, deckIds)).toBe(screen.kind);
-    },
-  );
-
-  it('falls back to the list for a deck that is gone', () => {
-    expect(selectAppScreenView({ kind: 'deck', deckId: 'gone' }, true, deckIds)).toBe('decks');
+  it.each([
+    COACH,
+    TRAIN,
+    GAMES,
+    GAME,
+    PROGRESS,
+    TRAINING,
+    REVIEW,
+    LINE,
+    DECKS,
+    DECK,
+    EXPLORE,
+    CREDITS,
+  ])('draws the screen asked when the decks loaded: %o', (screen) => {
+    expect(selectAppScreenView(screen, true, deckIds)).toBe(screen.kind);
   });
 
-  it.each([COACH, PROGRESS, REVIEW, DECKS, DECK])(
+  it.each<AppScreen>([
+    { kind: 'deck', deckId: 'gone' },
+    { kind: 'review-session', deckId: 'gone' },
+    { kind: 'line-session', deckId: 'gone', lineName: null },
+  ])('falls back to the list for a deck that is gone: %o', (screen) => {
+    expect(selectAppScreenView(screen, true, deckIds)).toBe('decks');
+  });
+
+  it.each([COACH, PROGRESS, REVIEW, LINE, DECKS, DECK])(
     'shows the failure on a screen that reads decks: %o',
     (screen) => {
       expect(selectAppScreenView(screen, false, [])).toBe('decks-load-failure');
@@ -121,7 +145,7 @@ describe('the room on a screen', () => {
     expect(hasRoomForABand(screen)).toBe(true);
   });
 
-  it.each([GAME, TRAINING, REVIEW, DECK, EXPLORE])(
+  it.each([GAME, TRAINING, REVIEW, LINE, DECK, EXPLORE])(
     'keeps a band off %o, whose board fills the phone',
     (screen) => {
       expect(hasRoomForABand(screen)).toBe(false);

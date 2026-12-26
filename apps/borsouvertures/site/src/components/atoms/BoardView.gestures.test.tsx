@@ -32,6 +32,7 @@ interface BoardOptions {
   fen?: string;
   mover?: BoardMover;
   onMove?: (uci: string) => boolean;
+  onQueuedMove?: (uci: string) => boolean;
   onSquareTap?: (square: string) => void;
 }
 
@@ -39,6 +40,7 @@ function buildBoard({
   fen = START,
   mover = 'white',
   onMove = () => true,
+  onQueuedMove = onMove,
   onSquareTap = () => undefined,
 }: BoardOptions) {
   return (
@@ -46,6 +48,7 @@ function buildBoard({
       orientation="white"
       fen={fen}
       onMove={onMove}
+      onQueuedMove={onQueuedMove}
       mover={mover}
       arrowMoves={[]}
       highlightSquares={{}}
@@ -140,6 +143,7 @@ function spyOnAnimations() {
         .filter((node): node is HTMLElement => node instanceof HTMLElement)
         .filter((node) => 'boardPiece' in node.dataset)
         .map((node) => node.closest<HTMLElement>('[data-square]')?.dataset.square),
+    listKeyframes: () => animate.mock.calls,
     forget: () => animate.mockClear(),
   };
 }
@@ -381,6 +385,17 @@ describe('a move played while the opponent answers', () => {
     expect(onMove.mock.calls).toEqual([['b1c3']]);
   });
 
+  it('reaches the queued handler of a board that gives one, and not the other', () => {
+    vi.useFakeTimers();
+    const onMove = vi.fn(() => true);
+    const onQueuedMove = vi.fn(() => true);
+    const { rerender } = render(buildBoard({ fen: KNIGHT_OUT, onMove, onQueuedMove }));
+    flick('b1', locate('c3'));
+    answer(rerender, { fen: KNIGHTS_OUT, onMove, onQueuedMove });
+    expect(onQueuedMove.mock.calls).toEqual([['b1c3']]);
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
   it('keeps the piece selected through the answer', () => {
     const onMove = vi.fn(() => true);
     const { rerender } = render(buildBoard({ fen: KNIGHT_OUT, onMove }));
@@ -465,8 +480,24 @@ describe('the pieces in motion', () => {
     expect(getPiece('g1').style.translate).toBe('-40px -80px');
     rerender(buildBoard({ fen: KNIGHT_OUT }));
     expect(animations.listAnimatedPieces()).toEqual([]);
-    const drawing = getPiece('f3').querySelector<HTMLElement>('[data-drawn-piece]');
-    expect(drawing?.style.animation).toBe('');
+    expect(animations.listKeyframes()).toEqual([]);
+  });
+
+  it('slides a piece straight to its square, and starts nothing else on it', () => {
+    const animations = spyOnAnimations();
+    const { rerender } = render(buildBoard({}));
+    rerender(buildBoard({ fen: KNIGHT_OUT }));
+    expect(animations.listKeyframes()).toEqual([
+      [
+        [
+          { transform: 'translate(100%, 200%)', zIndex: 10 },
+          { transform: 'translate(0, 0)', zIndex: 10 },
+        ],
+        { duration: expect.any(Number), easing: 'cubic-bezier(0.25, 0.6, 0.3, 1)' },
+      ],
+    ]);
+    const drawings = [...getPiece('f3').querySelectorAll<HTMLElement>('*')];
+    expect(drawings.map((drawing) => drawing.style.animation).join('')).toBe('');
   });
 
   it('shows the taken piece while the other one slides onto it', () => {

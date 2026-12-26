@@ -1,5 +1,9 @@
 import { resolveSetlistStatus, type SetlistStatus } from '@domain/setlist-vote.core';
 import {
+  resolveSetlistSpotifyPlaylist,
+  type SetlistSpotifyPlaylist,
+} from '@domain/spotify-playlist.core';
+import {
   AUDIENCE_CHOICE_SETLIST_KIND,
   DEFAULT_SETLIST_KIND,
   type SetlistKind,
@@ -41,6 +45,30 @@ export function tallySongsPerSetlist(
   });
 }
 
+interface StoredPlaylistColumns {
+  readonly spotifyPlaylistId: string | null;
+  readonly spotifyPlaylistAccountId: string | null;
+  readonly spotifyPlaylistExportedAt: Date | null;
+}
+
+export type Setlist<Row extends StoredPlaylistColumns> = Omit<Row, keyof StoredPlaylistColumns> & {
+  readonly spotifyPlaylist: SetlistSpotifyPlaylist | null;
+};
+
+// @FollowsBlueprint core-projection
+export function projectSetlist<Row extends StoredPlaylistColumns>(row: Row): Setlist<Row> {
+  const { spotifyPlaylistId, spotifyPlaylistAccountId, spotifyPlaylistExportedAt, ...columns } =
+    row;
+  return {
+    ...columns,
+    spotifyPlaylist: resolveSetlistSpotifyPlaylist({
+      id: spotifyPlaylistId,
+      accountId: spotifyPlaylistAccountId,
+      exportedAt: spotifyPlaylistExportedAt,
+    }),
+  };
+}
+
 export interface SetlistSummary {
   readonly id: string;
   readonly name: string;
@@ -49,6 +77,7 @@ export interface SetlistSummary {
   readonly songCount: number;
   readonly songIds: readonly string[];
   readonly sessionIds: string[];
+  readonly spotifyPlaylist: SetlistSpotifyPlaylist | null;
 }
 
 // @FollowsBlueprint core-projection
@@ -58,6 +87,7 @@ export function buildSetlistSummaries(
     readonly name: string;
     readonly kind: string | null;
     readonly status: string | null;
+    readonly spotifyPlaylist: SetlistSpotifyPlaylist | null;
   }[],
   songCounts: readonly SetlistSongCount[],
   links: readonly { readonly setlistId: string; readonly sessionId: string }[],
@@ -80,6 +110,7 @@ export function buildSetlistSummaries(
     songCount: songCountBySetlistId.get(setlist.id)?.songCount ?? 0,
     songIds: songCountBySetlistId.get(setlist.id)?.songIds ?? [],
     sessionIds: sessionIdsBySetlistId.get(setlist.id) ?? [],
+    spotifyPlaylist: setlist.spotifyPlaylist,
   }));
 }
 

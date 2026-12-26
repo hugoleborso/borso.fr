@@ -7,11 +7,13 @@ import { Icon } from '../../components/atoms/Icon';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SectionTabs } from '../../components/molecules/SectionTabs';
 import { BandLinksSection } from '../../components/organisms/BandLinksSection';
+import { BandSpotifyRow } from '../../components/organisms/BandSpotifyRow';
 import { BAND_DESTINATIONS } from './band-destinations.core';
 import { BAND_PAGE_PART_PARAM, type BandPagePart, readBandPagePart } from './band-page.core';
 
 const ROW_CLASS =
-  'flex min-h-11 items-center gap-3 py-3 text-body text-ink no-underline hover:bg-hover ' +
+  'flex min-h-11 items-center gap-3 border-b border-rule py-3 text-body text-ink no-underline ' +
+  'group-last:border-b-0 hover:bg-hover short-screen:py-2 ' +
   'focus-visible:outline-3 focus-visible:outline-focus';
 
 // @FollowsBlueprint route-list-page
@@ -27,9 +29,9 @@ export function BandPage(): JSX.Element {
   const contentByPart: Readonly<Record<BandPagePart, JSX.Element>> = {
     menu: (
       <nav aria-label={t('band.linksLabel')}>
-        <ul className="m-0 list-none divide-y divide-rule p-0">
+        <ul className="m-0 list-none p-0">
           {BAND_DESTINATIONS.map((destination) => (
-            <li key={destination.to}>
+            <li key={destination.to} className="group">
               <Link to={destination.to} className={ROW_CLASS}>
                 <Icon name={destination.icon} className="text-accent" />
                 {t(destination.labelKey)}
@@ -37,6 +39,9 @@ export function BandPage(): JSX.Element {
               </Link>
             </li>
           ))}
+          <li className="group">
+            <BandSpotifyRow className={ROW_CLASS} />
+          </li>
         </ul>
       </nav>
     ),
@@ -44,8 +49,11 @@ export function BandPage(): JSX.Element {
   };
 
   return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">
-      <PageHeader title={t('band.title')}>
+    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px] short-screen:pt-1 short-screen:pb-0">
+      <PageHeader
+        title={t('band.title')}
+        className="short-screen:pt-(--top-inset) short-screen:pb-0"
+      >
         <SectionTabs
           label={t('band.partsLabel')}
           tabs={[
