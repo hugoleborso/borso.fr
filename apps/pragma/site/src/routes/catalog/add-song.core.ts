@@ -1,5 +1,6 @@
 /** @Feature songs */
 
+import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import type { SongStatus } from '@domain/song-status.core';
 import {
   listSavedSourceTracks,
@@ -110,4 +111,10 @@ export function buildAddSongPath(searchedTitle: string): string {
   const title = searchedTitle.trim();
   if (title.length === 0) return ADD_SONG_PATH;
   return `${ADD_SONG_PATH}?${new URLSearchParams({ [ADD_SONG_TITLE_PARAMETER]: title }).toString()}`;
+}
+
+// @FollowsBlueprint core-decision
+export function readSearchedTitle(searchParams: URLSearchParams): string {
+  const title = searchParams.get(ADD_SONG_TITLE_PARAMETER) ?? '';
+  return title.trim().slice(0, SONG_TEXT_FIELD_MAX_LENGTH);
 }

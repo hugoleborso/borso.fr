@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -203,5 +204,10 @@ describe('the inspiration form', () => {
     expect(screen.getByRole('link', { name: /Search on YouTube/ }).getAttribute('href')).toBe(
       'https://www.youtube.com/results?search_query=Carly+Rae+Jepsen+Call+Me+Maybe',
     );
+  });
+
+  it('takes no title longer than the search accepts', () => {
+    renderForm();
+    expect(screen.getByLabelText('Title')).toHaveProperty('maxLength', SONG_TEXT_FIELD_MAX_LENGTH);
   });
 });
