@@ -2,7 +2,7 @@
 
 Tier 1, one application and the iPhone script, no table, no dependency.
 
-**State on 2026-12-26: behaviours 1 to 4, 8 and 9 are delivered, 5 to 7 are not.** The strip against the blur ships unproved, because the operator asked for it that day after reading that no simulator run could show it. His phone is the proof. The jump after a turn is still open, and *What was tried* says why.
+**State on 2026-12-26: behaviours 1 to 4, 8 and 9 are in production, 5 to 7 and 10 to 12 are this change.** The strip against the blur shipped unproved, because the operator asked for it that day after reading that no simulator run could show it. His phone is the proof.
 
 ## Who it is for and what changes
 
@@ -28,6 +28,20 @@ The operator, on the app installed on his iPhone. The top of every screen is sha
 7. A rotation during a session loses nothing: the card, the answer and the line being played stay.
 8. *Coach* fits a phone held sideways with no scroll. It is 572 px high in 390 at 844×390 (measured on 2026-12-26), so a turn there also moves the page.
 9. The layout of [one-glance-screens](../../one-glance-screens/spec/spec.md), behaviours 6 to 11, does not change.
+
+10. After a turn, the tab bar and every other bar held to an edge take their final place and width in the first layout. No layout in between shows them at the size of the other orientation. An open sheet and the goal screen follow the same rule.
+11. The app never moves the page after a turn to put it back. The operator refused that on 2026-12-26: « Juste après c'est déjà ce qu'il se passe mais c'est moche j'aimerais éviter ce bug tt court ».
+12. The long list of games still scrolls under the tab bar, still draws only the rows near the screen, and still comes back to its place after a game is closed.
+
+## Why the page jumps
+
+Measured on 2026-12-26 on the iPhone simulator, with production opened edge to edge in a small app, filmed, and its positions read at each frame.
+
+- On every turn back to portrait of a page left as it is, WebKit first lays the tab bar out 874 px wide on a 402 px screen, then lays it out again at 402 px. Only two of the four tabs fit until then. On a turn to landscape its height is the stale side, 702 or 798 px instead of 326.
+- The header and the content, which are in the flow, are right in the first layout. Only `position: fixed` elements are late.
+- The second layout usually follows within about 150 ms. When the phone is busy it came up to 1.9 s later, and the film shows the wide tab bar all that time.
+- With the scroll moved from the document to one element inside `#root`, and the tab bar `absolute` in `#root`, the wrong layout never appeared, in 18 turns back to portrait. A tab bar still `fixed` but sized in viewport units showed it in 2 turns out of 8.
+- Once, the film also showed the whole *Train* page in its landscape drawing for about 1.7 s after a turn, while its positions were already right. That is a late drawing, not a wrong layout. Whether the change removes it is not known.
 
 ## How it is proved
 
