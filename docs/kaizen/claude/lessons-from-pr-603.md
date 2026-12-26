@@ -8,3 +8,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-26 23:32] `visual-lessons-from-pr-603-2026-12-26-2316` 'Each search field of Pragma' covers fields that filter a local list at each letter and one no screen opens, so two rows had no verdict (where: docs/features/meta/lessons-from-pr-603/inventory.md, What a member can check, item 1)
 - [2026-12-26 23:32] `visual-lessons-from-pr-603-2026-12-26-2316` the seed holds no channel, so the copy button of the channels never shows without a database edit (where: http://localhost:5174/sessions/<concert>/gear, Channels)
 - [2026-12-26 23:34] `technical-lessons-from-pr-603-2026-12-26-2316` the hook's pnpm printed Unsupported engine: wanted node >=24, current v22.24.0, while node in Bash is v24.24.0 (where: PreToolUse hook output on the first git call in the worktree)
+- [2026-12-26 23:35] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
+- [2026-12-26 23:35] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
