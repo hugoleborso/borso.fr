@@ -45,18 +45,19 @@ function ScreenTabs() {
   return <TabBar activeTab={selectActiveTab(screen)} onSelect={openTab} />;
 }
 
+function focusForTheKeyboard(shell: HTMLElement | null): void {
+  shell?.focus({ preventScroll: true });
+}
+
 function openTab(tab: AppTab): void {
   openScreen(selectTabScreen(tab));
+  focusForTheKeyboard(document.querySelector<HTMLElement>('[data-app-scroll]'));
 }
 
 const TABS_BY_ROOM: ComponentByFlag<Record<string, never>> = {
   true: ScreenTabs,
   false: EmptySlot,
 };
-
-function focusForTheKeyboard(shell: HTMLDivElement | null): void {
-  shell?.focus({ preventScroll: true });
-}
 
 // @FollowsBlueprint organism-shell
 export function TrainerShell() {

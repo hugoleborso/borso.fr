@@ -20,7 +20,7 @@ interface DeckLineRowProps {
 function LearnedLineMark() {
   const { t } = useTranslation();
   return (
-    <span className="shrink-0 text-accent">
+    <span className="relative shrink-0 text-accent">
       <Icon name="check" />
       <span className="sr-only">{t('decks.learned')}</span>
     </span>

@@ -101,15 +101,22 @@ describe('the palette', () => {
 
 describe('the page', () => {
   it('never scrolls itself, and holds each bar in its root', () => {
-    for (const selector of [':root', 'body', '#root']) {
+    for (const selector of [':root', 'body']) {
       expect(readBaseRule(selector)).toContain('overflow: hidden;');
     }
+    expect(readBaseRule('#root')).toContain('overflow: clip;');
     expect(readBaseRule('#root')).toContain('position: relative;');
     expect(readBaseRule('#root')).toContain('height: 100svh;');
   });
 
-  it('fixes nothing to the window but the points in flight, because iOS places it late after a turn', () => {
-    const fixing = SOURCES.filter(({ content }) => /(?<![\w-])fixed(?![\w-])/.test(content));
+  it('fixes nothing to the window but the points in flight and the unseen strip of the top, because iOS places it late after a turn', () => {
+    const page = {
+      path: 'index.html',
+      content: PAGE_SHELL.replace(/<div\s+data-top-strip[^>]*>/, ''),
+    };
+    const fixing = [...SOURCES, page].filter(({ content }) =>
+      /(?<![\w-])fixed(?![\w-])/.test(content),
+    );
     expect(fixing.map(({ path }) => path)).toEqual(['lib/motion.setup.ts']);
   });
 });

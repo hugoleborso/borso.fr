@@ -980,7 +980,7 @@
   #root {
     position: relative;
     height: 100svh;
-    overflow: hidden;
+    overflow: clip;
   }
 
   ::selection {
