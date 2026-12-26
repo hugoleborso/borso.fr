@@ -1,4 +1,5 @@
 import type { BandCollectionName } from '@domain/read-group.core';
+import { sumSourceDurations } from '@domain/source-track.core';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { z } from 'zod';
 import { toLineupPayload } from '../../components/molecules/lineup-editor.core';
@@ -81,4 +82,20 @@ export function describeSongBody({ row }: SentRow<'songs'>) {
 export function selectSourceTracks({ changes }: SentRow<'songs'>) {
   const tracks = sentSourceTracks.safeParse(changes.sourceTracks);
   return tracks.success ? { sourceTracks: tracks.data } : {};
+}
+
+function selectTypedDuration({ row, changes }: SentRow<'songs'>, wasDurationTyped: unknown) {
+  const tracks = sentSourceTracks.safeParse(row.sourceTracks);
+  const isSeen = typeof wasDurationTyped === 'boolean';
+  if (!('durationSeconds' in changes) || !isSeen || !tracks.success) return {};
+  const isSourced = 'sourceTracks' in changes || tracks.data.length > 0;
+  const isSum = row.durationSeconds === sumSourceDurations(tracks.data);
+  if (!isSourced || !isSum) return {};
+  return { durationSeconds: wasDurationTyped ? null : undefined };
+}
+
+// @FollowsBlueprint core-projection
+export function selectSongChanges(song: SentRow<'songs'>, wasDurationTyped: unknown) {
+  const duration = selectTypedDuration(song, wasDurationTyped);
+  return { ...song.changes, ...selectSourceTracks(song), ...duration };
 }

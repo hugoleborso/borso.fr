@@ -11,6 +11,7 @@ import {
   readSubject,
   selectHolding,
   selectPassage,
+  selectSongChanges,
   selectSourceTracks,
 } from './change-request-body.core';
 
@@ -215,5 +216,105 @@ describe('the source tracks a song change sends', () => {
     expect({ ...unreadable.changes, ...selectSourceTracks(unreadable) }).toStrictEqual({
       sourceTracks: 'none',
     });
+  });
+});
+
+function sendSongChange(
+  original: Record<string, unknown>,
+  changes: Record<string, unknown>,
+  input: unknown,
+): unknown {
+  const mutation = {
+    collection: 'songs',
+    type: 'update',
+    key: 'song-1',
+    original,
+    modified: { ...original, ...changes },
+    changes,
+  } as const;
+  const song = readSubject({ mutations: [mutation], input, options: { headers: {} } }, 'songs');
+  const sent: unknown = JSON.parse(JSON.stringify(selectSongChanges(song, input)));
+  return sent;
+}
+
+describe('the duration a song change sends', () => {
+  const [first, second, third] = [200, 292, 108].map((durationSeconds, index) => ({
+    deezerTrackId: `deezer-${index}`,
+    deezerAlbumId: null,
+    title: 'Thunderstruck',
+    artist: 'AC/DC',
+    durationSeconds,
+    isrcs: [],
+  }));
+  const shorter = [first, second];
+  const mashup = {
+    id: 'song-1',
+    title: 'Mashup',
+    durationSeconds: 600,
+    sourceTracks: [first, second, third],
+  };
+  const ownTrack = { ...mashup, durationSeconds: 250, sourceTracks: [] };
+  const typed = { ...mashup, durationSeconds: 330 };
+  const wasSumSeen = false;
+  const wasTypedSeen = true;
+
+  it('leaves the sum to the server when a member who saw no typed duration changes the source tracks', () => {
+    const removed = sendSongChange(
+      mashup,
+      { sourceTracks: shorter, durationSeconds: 492 },
+      wasSumSeen,
+    );
+    const emptied = sendSongChange(mashup, { sourceTracks: [], durationSeconds: null }, wasSumSeen);
+    const sourced = sendSongChange(
+      ownTrack,
+      { sourceTracks: shorter, durationSeconds: 492 },
+      wasSumSeen,
+    );
+    expect(removed).toEqual({ sourceTracks: shorter });
+    expect(emptied).toEqual({ sourceTracks: [] });
+    expect(sourced).toEqual({ sourceTracks: shorter });
+  });
+
+  it('sends the duration a member typed', () => {
+    const alone = { durationSeconds: 330 };
+    const withTracks = { sourceTracks: shorter, durationSeconds: 330 };
+    const withoutTracks = { sourceTracks: [], durationSeconds: 330 };
+    const retyped = { durationSeconds: 400 };
+    expect(sendSongChange(mashup, alone, wasSumSeen)).toEqual(alone);
+    expect(sendSongChange(mashup, withTracks, wasSumSeen)).toEqual(withTracks);
+    expect(sendSongChange(mashup, withoutTracks, wasSumSeen)).toEqual(withoutTracks);
+    expect(sendSongChange(typed, retyped, wasTypedSeen)).toEqual(retyped);
+  });
+
+  it('sends an emptied duration when a member takes a typed one back to the sum', () => {
+    const alone = sendSongChange(typed, { durationSeconds: 600 }, wasTypedSeen);
+    const withTracks = sendSongChange(
+      typed,
+      { sourceTracks: shorter, durationSeconds: 492 },
+      wasTypedSeen,
+    );
+    expect(alone).toEqual({ durationSeconds: null });
+    expect(withTracks).toEqual({ sourceTracks: shorter, durationSeconds: null });
+  });
+
+  it('sends the duration of a song that holds no source track as it is', () => {
+    const picked = { durationSeconds: 292 };
+    const unknown = { durationSeconds: null };
+    const { sourceTracks: _none, ...earlier } = ownTrack;
+    expect(sendSongChange(ownTrack, picked, wasSumSeen)).toEqual(picked);
+    expect(sendSongChange(ownTrack, unknown, wasSumSeen)).toEqual(unknown);
+    expect(sendSongChange(earlier, picked, wasSumSeen)).toEqual(picked);
+  });
+
+  it('sends a change an earlier version kept with the sum that version sent', () => {
+    const kept = { sourceTracks: shorter, durationSeconds: 492 };
+    expect(sendSongChange(mashup, kept, undefined)).toEqual(kept);
+  });
+
+  it('says nothing of a duration that did not change, and leaves one beside a list it cannot read', () => {
+    const renamed = { title: 'Struck' };
+    const unreadable = { sourceTracks: 'none', durationSeconds: 492 };
+    expect(sendSongChange(mashup, renamed, wasSumSeen)).toEqual(renamed);
+    expect(sendSongChange(mashup, unreadable, wasSumSeen)).toEqual(unreadable);
   });
 });

@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listKeptRoutes } from '../../../../test/kept-routes-utils';
 import { BandProvider } from '../band/band-provider.test-utils';
 import { whenBandStarted } from '../band/band-start.test-utils';
-import { readBand } from '../band/band.setup';
+import { useBandChange } from '../band/band-change.hook';
+import { changeBandRow, readBand } from '../band/band.setup';
 import { EMPTY_BAND_ANSWERS } from '../band/fake-band-server.test-utils';
 import { BAND_CHANGE_REQUESTS, type BandChangeName } from './change-requests.queries';
 import { useRevokeAssistantGrant } from './assistant-grants.queries';
@@ -118,6 +119,7 @@ const PICKED_TRACK = {
   isrcs: ['AUAP09000014'],
 };
 const DRAWN_TRACK = { ...PICKED_TRACK, spotifyTrackId: null, spotifyCheckedAt: null };
+const SUMMED_TRACKS = { durationSeconds: 292, sourceTracks: [DRAWN_TRACK] };
 const HOME_FEED = { id: 'feed-1', label: 'home' };
 const WORK_FEED = { id: 'feed-2', label: 'work' };
 
@@ -415,6 +417,50 @@ const CASES: readonly Case[] = [
       body: { deezerTrackId: null, sourceTracks: [PICKED_TRACK] },
     },
     shown: [{ ...SONG, deezerTrackId: null, sourceTracks: [DRAWN_TRACK] }],
+  },
+  {
+    request: 'updateSong',
+    on: 'source tracks whose sum the form computed',
+    useChange: () => {
+      const { mutateAsync } = useUpdateSong();
+      return () =>
+        mutateAsync({
+          id: 'song-1',
+          deezerTrackId: null,
+          durationSeconds: PICKED_TRACK.durationSeconds,
+          sourceTracks: [PICKED_TRACK],
+        });
+    },
+    list: 'songs',
+    sent: {
+      route: 'PUT /api/songs/song-1',
+      body: { deezerTrackId: null, sourceTracks: [PICKED_TRACK] },
+    },
+    shown: [{ ...SONG, deezerTrackId: null, durationSeconds: 292, sourceTracks: [DRAWN_TRACK] }],
+  },
+  {
+    request: 'updateSong',
+    on: 'a change an earlier version kept, with the sum its form computed',
+    useChange: () => {
+      const { songs } = readBand().collections;
+      const { mutateAsync } = useBandChange((patch: typeof SUMMED_TRACKS) =>
+        changeBandRow('updateSong', 'songs', 'song-1', {
+          patch,
+          draw: () => {
+            songs.update('song-1', (song) => {
+              Object.assign(song, patch);
+            });
+          },
+        }),
+      );
+      return () => mutateAsync(SUMMED_TRACKS);
+    },
+    list: 'songs',
+    sent: {
+      route: 'PUT /api/songs/song-1',
+      body: { ...SUMMED_TRACKS, sourceTracks: [PICKED_TRACK] },
+    },
+    shown: [{ ...SONG, ...SUMMED_TRACKS }],
   },
   {
     request: 'deleteSong',

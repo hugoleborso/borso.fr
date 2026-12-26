@@ -54,6 +54,14 @@ Held by: `songs.controller.test.ts` › keeps the source tracks alone when a sav
 - A save emptying the duration of a song that holds source tracks brings their
   sum back.
 Held by: `songs.controller.test.ts` › brings the sum back when a save empties the duration and names nothing else
+- A duration a member typed stays until a save empties it. A save that names
+  source tracks and no duration keeps it, and one that names an emptied
+  duration takes the sum of the tracks it names.
+Held by: `songs.controller.test.ts` › keeps a duration one member typed when another, who never saw it, removes a source track
+- A save from the site never names a sum the form computed. It names a typed
+  duration, an emptied one when the member takes back to the sum a typed one
+  the phone held, and none otherwise.
+Held by: `site/src/lib/queries/change-request-body.core.test.ts` › leaves the sum to the server when a member who saw no typed duration changes the source tracks
 - A song holds 12 source tracks at most, and never one twice.
 Held by: `songs.controller.test.ts` › refuses a save naming %s
 - A source track can be the own track of another song, or one of its source

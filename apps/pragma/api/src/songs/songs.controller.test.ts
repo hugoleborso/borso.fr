@@ -1183,6 +1183,21 @@ describe('songs controller (back-e2e)', () => {
       expect((await readSong(plain.id)).durationSeconds).toBeNull();
     });
 
+    it('keeps a duration one member typed when another, who never saw it, removes a source track', async () => {
+      const { createSourced, put, readSong } = await openSourcedCatalogue();
+      const third = { ...THUNDERSTRUCK, deezerTrackId: '3135556', durationSeconds: 108 };
+      const mashup = await createSourced({ sourceTracks: [THUNDERSTRUCK, TOUT_DONNER, third] });
+
+      await put(mashup.id, { durationSeconds: 330 });
+      await put(mashup.id, { sourceTracks: [THUNDERSTRUCK, TOUT_DONNER] });
+      const kept = (await readSong(mashup.id)).durationSeconds;
+      await put(mashup.id, { durationSeconds: null, sourceTracks: [TOUT_DONNER] });
+
+      expect(mashup.durationSeconds).toBe(600);
+      expect(kept).toBe(330);
+      expect((await readSong(mashup.id)).durationSeconds).toBe(200);
+    });
+
     it('says on the wide event how many source tracks a save stored, and whether its duration was typed', async () => {
       const { createSourced, put } = await openSourcedCatalogue();
       const readCreateEvents = captureWideEvents();
