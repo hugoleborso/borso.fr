@@ -123,7 +123,7 @@ export function ConcertStage({
       )}
       {isFullScreen ? null : (
         <div
-          className="absolute top-2 left-[calc(0.75rem+env(safe-area-inset-left))] z-30 hidden rounded-pill bg-stage-scrim px-3 stage-landscape:block"
+          className="absolute top-2 left-[calc(0.75rem+env(safe-area-inset-left))] z-30 hidden rounded-pill bg-stage-scrim stage-landscape:block"
           data-stage-controls
         >
           <BackLink to={back.to} label={back.label} place="stage" />

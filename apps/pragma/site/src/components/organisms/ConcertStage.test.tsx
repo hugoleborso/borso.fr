@@ -67,6 +67,14 @@ describe('ConcertStage', () => {
     expect(topRow?.classList.contains('*:pointer-events-auto')).toBe(true);
   });
 
+  it('gives the way back the whole width of its disc', () => {
+    renderStage({ cables: true, names: true, musicians: true });
+    const link = screen.getByRole('link', { name: 'Sessions' });
+    expect(link.classList.contains('w-11')).toBe(true);
+    expect(link.classList.contains('min-h-11')).toBe(true);
+    expect(link.parentElement?.className).not.toMatch(/(^| )p[xlr]?-/);
+  });
+
   it('stacks its two rows of buttons in one column, so they never meet on a low stage', () => {
     renderStage({ cables: true, names: true, musicians: true });
     const rows = screen.getAllByRole('group');

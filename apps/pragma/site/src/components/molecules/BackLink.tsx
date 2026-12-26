@@ -12,12 +12,12 @@ export interface BackLinkProps {
 }
 
 const CLASS_BY_PLACE = {
-  page: 'text-ink-soft hover:text-ink',
-  stage: 'text-stage-ink',
+  page: '-ml-1 px-1 text-ink-soft hover:text-ink',
+  stage: 'w-11 justify-center text-stage-ink',
   titleLine:
-    'text-ink-soft hover:text-ink low-phone-with-strip:self-baseline low-phone-with-strip:min-w-0 low-phone-with-strip:max-w-max low-phone-with-strip:flex-[999_1_10rem]',
+    '-ml-1 px-1 text-ink-soft hover:text-ink low-phone-with-strip:self-baseline low-phone-with-strip:min-w-0 low-phone-with-strip:max-w-max low-phone-with-strip:flex-[999_1_10rem]',
   besideCover:
-    'text-ink-soft hover:text-ink low-phone-with-strip:-ml-4 low-phone-with-strip:pl-5.5 low-phone-with-strip:flex-[0_0_2.75rem] low-phone-with-strip:self-center low-phone-with-strip:overflow-hidden low-phone-with-strip:whitespace-pre',
+    '-ml-1 px-1 text-ink-soft hover:text-ink low-phone-with-strip:-ml-4 low-phone-with-strip:pl-5.5 low-phone-with-strip:flex-[0_0_2.75rem] low-phone-with-strip:self-center low-phone-with-strip:overflow-hidden low-phone-with-strip:whitespace-pre',
 } as const;
 
 // @FollowsBlueprint molecule-presentational
@@ -29,7 +29,7 @@ export function BackLink({ to, label, place = 'page' }: BackLinkProps): JSX.Elem
       replace
       onClick={stepBackToParent}
       className={composeClassName(
-        'inline-flex self-start items-center min-h-11 -ml-1 px-1 text-meta wrap-anywhere transition-colors no-underline',
+        'inline-flex self-start items-center min-h-11 text-meta wrap-anywhere transition-colors no-underline',
         CLASS_BY_PLACE[place],
       )}
     >

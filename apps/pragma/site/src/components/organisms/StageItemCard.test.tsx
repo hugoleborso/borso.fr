@@ -61,6 +61,12 @@ describe('StageItemCard', () => {
     expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
   });
 
+  it('stacks a field under its label on a phone on its side, so the name of a holder is never cut in two', () => {
+    renderCard({ ...LIGHTS, stageObject: 'lead-voice-mic' });
+    const field = screen.getByText('Who has it').parentElement;
+    expect(field?.classList.contains('stage-landscape:flex-col')).toBe(true);
+  });
+
   it('does not say that nobody has an object whose holder it cannot name', () => {
     renderCard({ ...LIGHTS, stageObject: 'lead-voice-mic', status: 'have', memberId: 'member-1' });
     const holder = screen.getByRole<HTMLSelectElement>('combobox');
