@@ -24,12 +24,11 @@ function removeAccents(text: string): string {
 }
 
 function listWordRoots(title: string): readonly string[] {
-  const words =
-    title
-      .normalize('NFC')
-      .toLowerCase()
-      .match(/[\p{Letter}\p{Number}]+/gu) ?? [];
-  const roots = words
+  const words = title
+    .normalize('NFC')
+    .toLowerCase()
+    .matchAll(/[\p{Letter}\p{Number}]+/gu);
+  const roots = Array.from(words, ([word]) => word)
     .filter((word) => !IGNORED_WORDS.has(removeAccents(word)))
     .map((word) => removeAccents(stemmer(word)));
   return [...new Set(roots)];

@@ -27,6 +27,7 @@ describe('selectSimilarTasks', () => {
     ['Degivrer le congelateur', 'Dégivrer le congélateur'],
     ['Préparer sa déclaration'.normalize('NFD'), "Préparer sa déclaration d'impôt"],
     ["Aller chez l'ophtalmologue", "Aller chez l'ophtalmo"],
+    ["Aller chez l'ophta", "Aller chez l'ophtalmo"],
     ['Congélo à dégivrer', 'Dégivrer le congélateur'],
     ['Aller chez le médecin', 'Aller chez le médecin généraliste pour un check-up'],
     ['Nettoyer le frigo et nettoyer le four', 'Nettoyer derrière le frigo'],
@@ -40,6 +41,7 @@ describe('selectSimilarTasks', () => {
     'Ouvrir un livret A',
     'Nettoyer les vitres',
     'Trier une carte',
+    'Cartes',
     'Aller chez soi',
     '!',
   ])('does not find a task for « %s »', (typed) => {

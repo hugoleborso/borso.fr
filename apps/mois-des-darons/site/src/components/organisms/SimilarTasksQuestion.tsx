@@ -34,7 +34,7 @@ export function SimilarTasksQuestion({
       <p role="status" className="text-[1.0625rem] leading-tight font-bold">
         {t('tasks.proposal.similar')}
       </p>
-      <ul>
+      <ul className="-mx-5 border-t border-line">
         {similarTasks.map((task) => (
           <TaskRow
             key={task.id}
