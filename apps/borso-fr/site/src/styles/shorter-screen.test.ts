@@ -20,8 +20,15 @@ const MONTH_AROUND_THE_LISTS = 193;
 const TWO_WRITTEN_CHALLENGES = 208;
 
 const STYLESHEET = readSource('src/styles/tokens.css');
-const SOURCE_MODULES = import.meta.glob(['../../**/*.{ts,tsx,html}', '!../../**/*.test.{ts,tsx}']);
-const SOURCES = Object.keys(SOURCE_MODULES).map((file) => {
+const SOURCE_MODULES = import.meta.glob(['../../**/*.{ts,tsx}', '!../../**/*.test.{ts,tsx}']);
+const PAGE_FILES = [
+  '../../index.html',
+  '../../12-travaux/index.html',
+  '../../art/mondrian/index.html',
+  '../../family/les-filles.html',
+  '../../family/mom.html',
+];
+const SOURCES = [...PAGE_FILES, ...Object.keys(SOURCE_MODULES)].map((file) => {
   const path = relative(SITE_FOLDER, resolve(import.meta.dirname, file));
   return { path, content: readSource(path) };
 });
