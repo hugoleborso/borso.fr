@@ -1,5 +1,7 @@
 /** @Feature practice-mode */
 
+import { composeClassName } from '../../components/atoms/class-name.utils';
+import { hasExtremeName } from '../../lib/title-size.utils';
 import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
 import { sayWhenGone } from '../../lib/missing-record.utils';
@@ -264,7 +266,9 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
           <p className="m-0 shrink-0 text-meta text-ink-soft">
             <RecordName
               name={t('practice.next', { song: nextLine })}
-              className="low-phone-with-strip:line-clamp-1"
+              className={composeClassName(
+                hasExtremeName(nextLine) && 'low-phone-with-strip:line-clamp-1',
+              )}
             />
           </p>
         )}

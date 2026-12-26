@@ -162,7 +162,7 @@ export function VoteDeck({
             <div className="min-w-0">
               {isNewSong ? <Badge tone="accent">{t('voting.newSong')}</Badge> : null}
               <p className="text-label tracking-wider uppercase text-ink-soft m-0">
-                <RecordName name={song.artist} lowPhoneLines="one" />
+                <RecordName name={song.artist} keptLines="one" />
               </p>
               <h2 className="font-display text-title leading-tight text-ink m-0">
                 <RecordName name={song.title} />

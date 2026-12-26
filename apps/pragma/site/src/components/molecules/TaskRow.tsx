@@ -61,11 +61,7 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
           {props.assignee === undefined || props.assignee === null ? null : (
             <span className="inline-flex min-w-0 items-center gap-1 text-meta text-ink-soft low-phone:max-w-max low-phone:flex-[1_1_5.5rem]">
               <MemberMark shape="dot" color={props.assignee.color} />
-              <RecordName
-                name={props.assignee.name}
-                lowPhoneLines="one"
-                className="wrap-anywhere"
-              />
+              <RecordName name={props.assignee.name} keptLines="one" className="wrap-anywhere" />
             </span>
           )}
           <Badge tone="mono" size="sm">
@@ -81,7 +77,7 @@ export function TaskRow(props: TaskRowProps): JSX.Element {
                   'max-sm:compact-screen:max-w-max max-sm:compact-screen:flex-[1_1_5rem]',
               )}
             >
-              <RecordName name={props.songTitle} lowPhoneLines="one" />
+              <RecordName name={props.songTitle} keptLines="one" />
             </Badge>
           )}
           {props.dueLabel === null ? null : (

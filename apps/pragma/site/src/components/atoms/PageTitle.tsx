@@ -29,7 +29,6 @@ export function PageTitle({
         isSmallerOnLowPhone && size === 'regular' && 'low-phone:text-heading',
         size === 'regular' &&
           'low-phone-with-strip:text-title low-phone-with-strip:tracking-[-0.03em]',
-        size !== 'regular' && 'low-phone:line-clamp-2',
         isExtremeName(title) && 'max-sm:compact-screen:line-clamp-2',
         className,
       )}

@@ -146,7 +146,7 @@ function RowTitle({ row }: { readonly row: LineupGridRow }): JSX.Element {
         <span className="shrink-0 font-mono text-ink-faint">
           {String(row.position).padStart(POSITION_DIGITS, '0')}
         </span>
-        <RecordName name={row.title} lowPhoneLines="three" className="font-medium" />
+        <RecordName name={row.title} keptLines="three" className="font-medium" />
       </p>
       {isBadgeShown ? (
         <span

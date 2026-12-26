@@ -25,7 +25,7 @@ export function InspirationCard({ card, onEdit, onDelete }: InspirationCardProps
       <AlbumCover title={card.title} deezerAlbumId={card.deezerAlbumId} />
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <h2 className="m-0 text-body font-medium text-ink">
-          <RecordName name={card.title} lowPhoneLines="one" />
+          <RecordName name={card.title} keptLines="one" />
         </h2>
         <p className={DETAIL_CLASS}>
           <RecordName name={card.detailLabel} />

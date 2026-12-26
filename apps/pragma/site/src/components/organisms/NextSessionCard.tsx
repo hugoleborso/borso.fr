@@ -53,7 +53,7 @@ export function NextSessionCard(props: NextSessionCardProps): JSX.Element {
           <Icon name="chevR" className="shrink-0 text-ink-faint" />
         </Link>
         {props.venue === null ? null : (
-          <RecordName name={props.venue} lowPhoneLines="one" className="text-meta text-ink-soft" />
+          <RecordName name={props.venue} keptLines="one" className="text-meta text-ink-soft" />
         )}
         {props.setlistName === null ? (
           <ReadStatus outcome={props.setlistOutcome}>
@@ -62,7 +62,7 @@ export function NextSessionCard(props: NextSessionCardProps): JSX.Element {
         ) : (
           <div className="flex min-w-0 items-center gap-2 border-t border-rule pt-2 low-phone:pt-1 text-meta text-ink">
             <Icon name="setlist" className="shrink-0 text-ink-soft" />
-            <RecordName name={props.setlistName} lowPhoneLines="one" className="font-medium" />
+            <RecordName name={props.setlistName} keptLines="one" className="font-medium" />
             <span className="shrink-0 text-ink-soft">{setlistFacts.join(' · ')}</span>
           </div>
         )}

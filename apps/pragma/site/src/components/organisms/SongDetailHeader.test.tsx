@@ -55,10 +55,10 @@ describe('SongDetailHeader', () => {
     expect(screen.getByText('Daft Punk').classList.contains('text-body')).toBe(true);
   });
 
-  it('cuts only a long artist on a low phone, never the status beside it', () => {
+  it('cuts only an artist past 48 characters, never the status beside it', () => {
     renderHeader({}, LONG_ARTIST);
     const artist = screen.getByTitle(LONG_ARTIST);
-    expect(artist.classList.contains('low-phone:line-clamp-1')).toBe(true);
+    expect(artist.classList.contains('max-sm:compact-screen:line-clamp-1')).toBe(true);
     const status = screen.getByText('In progress');
     expect(status.closest('[class*="line-clamp"]')).toBeNull();
     expect(status.parentElement?.classList.contains('low-phone:shrink-0')).toBe(true);

@@ -1,4 +1,5 @@
 import type { JSX } from 'react';
+import { isExtremeName } from '../../lib/title-size.utils';
 import { composeClassName } from './class-name.utils';
 import { RecordName } from './RecordName';
 
@@ -17,8 +18,14 @@ export function RecordNameWithFact({
   className,
 }: RecordNameWithFactProps): JSX.Element {
   return (
-    <span className={composeClassName('block min-w-0 low-phone:flex', className)}>
-      <RecordName name={name} lowPhoneLines="one" className="inline" />
+    <span
+      className={composeClassName(
+        'block min-w-0',
+        isExtremeName(name) && 'low-phone:flex',
+        className,
+      )}
+    >
+      <RecordName name={name} keptLines="one" className="inline" />
       <span className="low-phone:shrink-0 low-phone:whitespace-pre">
         {FACT_SEPARATOR}
         {fact}

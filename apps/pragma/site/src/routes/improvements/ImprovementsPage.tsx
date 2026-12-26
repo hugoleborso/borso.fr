@@ -195,7 +195,7 @@ export function ImprovementsPage(): JSX.Element {
                 <ListRow onClick={() => editImprovement(row)} className="w-auto text-meta">
                   <RecordName
                     name={row.title}
-                    lowPhoneLines="three"
+                    keptLines="three"
                     className="wrap-anywhere low-phone:leading-tight"
                   />
                 </ListRow>

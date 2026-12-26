@@ -22,7 +22,7 @@ function SongLines({ title, detail }: SongLinesProps): JSX.Element {
   return (
     <span className="min-w-0 flex-1">
       <RecordName name={title} className="font-display text-title text-ink" />
-      <RecordName name={detail} lowPhoneLines="one" className="text-meta text-ink-soft" />
+      <RecordName name={detail} keptLines="one" className="text-meta text-ink-soft" />
     </span>
   );
 }

@@ -13,3 +13,7 @@ export function selectTitleSize(title: string): TitleSize {
 export function isExtremeName(name: string): boolean {
   return name.length > LONGEST_NAME_SHOWN_WHOLE;
 }
+
+export function hasExtremeName(factsLine: string): boolean {
+  return factsLine.split(/\s·\s/).some(isExtremeName);
+}

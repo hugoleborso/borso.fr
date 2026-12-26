@@ -2,7 +2,7 @@
 
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
+import { isExtremeName, selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
 import { type HolderTile, NOBODY_HOLDER_KEY } from '../../routes/sessions/gear-stage.core';
 import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
@@ -54,11 +54,11 @@ export function HolderTileGroup({
           >
             <span
               className={composeClassName(
-                'low-phone:flex low-phone:items-baseline low-phone:gap-1',
+                isExtremeName(name) && 'low-phone:flex low-phone:items-baseline low-phone:gap-1',
                 NAME_CLASS_BY_SIZE[selectTitleSize(name)],
               )}
             >
-              <RecordName name={name} lowPhoneLines="one" className="inline" />{' '}
+              <RecordName name={name} keptLines="one" className="inline" />{' '}
               <span className="font-mono tabular-nums low-phone:shrink-0">
                 {tile.installedCount}/{tile.totalCount}
               </span>

@@ -19,8 +19,6 @@ const LINE_SHARING_CLASS_PATTERN =
   /^(flex|flex-wrap|grid|grid-cols-\[minmax\(0,1fr\)_auto\]|col-span-full|col-start-2|row-start-1|min-w-0|flex-auto|flex-\[[\d_.]+rem\]|items-baseline|self-baseline|self-center|items-center|flex-row|w-auto|contents|basis-(full|24)|order-[12]|max-w-(max|full)|whitespace-pre|break-all)$/;
 const NAME_CUTTING_CLASS_PATTERN = /^(line-clamp-[123]|truncate)$/;
 const FILES_CUTTING_A_NAME = [
-  './components/atoms/PageTitle.tsx',
-  './components/atoms/RecordName.tsx',
   './components/molecules/BackLink.tsx',
   './components/molecules/PageHeader.tsx',
   './components/organisms/SessionSetlistPreview.tsx',
@@ -44,6 +42,12 @@ const FILES_WITH_A_LIST_OF_NAMES = [
   './routes/sessions/SessionsPage.tsx',
 ];
 const LONG_NAME = 'Set principal avec une fin ouverte puis une reprise avec un.';
+const LONGEST_WHOLE_NAME = LONG_NAME.slice(0, 48);
+const CUT_ON_A_PHONE_PATTERN = /(low-phone(-with-strip)?|compact-screen):(line-clamp|truncate)/;
+const CUT_ON_A_LOW_PHONE_LITERAL_PATTERN =
+  /['"`][^'"`\n]*low-phone(?:-with-strip)?:(?:line-clamp-\d|truncate)/g;
+const CUT_OF_AN_EXTREME_NAME_PATTERN =
+  /(?:(?:isExtremeName|hasExtremeName)\([\w.]+\)|isSubtitleCut|isTitleOnOneLine) &&\s*$|const LOW_PHONE_CUT_CLASS = $/;
 const HIDING_PATTERN = /sr-only|hidden/;
 const HEIGHT_LIMITED_FILES = [
   './components/molecules/sheet.variants.ts',
@@ -58,6 +62,7 @@ const TIGHT_HEADER_FILES = [
   './components/organisms/SongEditHeader.tsx',
   './routes/compos/SketchPage.tsx',
   './routes/home/HomePage.tsx',
+  './routes/sessions/SessionsPage.tsx',
   './routes/setlists/SetlistVotePage.tsx',
 ];
 const TIGHT_LIST_FILES = [
@@ -147,20 +152,55 @@ describe('screens in Safari on a small phone', () => {
   it.each([
     ['one', 'max-sm:compact-screen:line-clamp-1'],
     ['two', 'max-sm:compact-screen:line-clamp-2'],
+    ['three', 'max-sm:compact-screen:line-clamp-3'],
   ] as const)(
-    'cuts a name past 48 characters to %s on any phone under 768 px high, never a shorter one',
+    'cuts a name past 48 characters to %s on any phone under 768 px high, and keeps it as a title',
     (lines, cut) => {
-      const shorter = LONG_NAME.slice(0, 48);
-      render(
-        <>
-          <RecordName name={LONG_NAME} lowPhoneLines={lines} />
-          <RecordName name={shorter} lowPhoneLines={lines} />
-        </>,
-      );
+      render(<RecordName name={LONG_NAME} keptLines={lines} />);
       expect(screen.getByTitle(LONG_NAME).classList.contains(cut)).toBe(true);
-      expect(screen.getByTitle(shorter).className).not.toContain('compact-screen');
     },
   );
+
+  it('never cuts a short name for the date written before it', () => {
+    const line = `sam. 2 janv. · ${'v'.repeat(48)}`;
+    render(<RecordName name={line} />);
+    expect(screen.getByTitle(line).className).not.toContain('line-clamp');
+  });
+
+  it('never cuts a name of 48 characters or fewer, at any height', () => {
+    const { container } = render(
+      <MemoryRouter>
+        <RecordName name={LONGEST_WHOLE_NAME} keptLines="one" />
+        <RecordNameWithFact name={LONGEST_WHOLE_NAME} fact="16 songs" />
+        <PageTitle title={LONGEST_WHOLE_NAME} />
+        <PageHeader
+          title={LONGEST_WHOLE_NAME}
+          subtitle={`${LONGEST_WHOLE_NAME} · ${LONGEST_WHOLE_NAME}`}
+          back={{ to: '/band', label: LONGEST_WHOLE_NAME }}
+        />
+        <PageHeader
+          title="Compte"
+          back={{ to: '/band', label: `Concert · ${LONGEST_WHOLE_NAME}` }}
+        />
+      </MemoryRouter>,
+    );
+    const cutClasses = [...container.querySelectorAll('[class]')]
+      .map((element) => element.className)
+      .filter((className) => CUT_ON_A_PHONE_PATTERN.test(className));
+    expect(cutClasses).toEqual([]);
+  });
+
+  it('cuts on a low phone only behind the rule of 48 characters', () => {
+    const unguarded = Object.entries(SOURCES).flatMap(([file, source]) =>
+      [...source.matchAll(CUT_ON_A_LOW_PHONE_LITERAL_PATTERN)]
+        .filter(({ index }) => !CUT_OF_AN_EXTREME_NAME_PATTERN.test(source.slice(0, index)))
+        .map(([literal]) => `${file} ${literal}`),
+    );
+    expect(unguarded).toEqual([]);
+    const preview = SOURCES['./components/organisms/SessionSetlistPreview.tsx'] ?? '';
+    expect(preview.match(/isExtremeName\([\w.]+\) && LOW_PHONE_CUT_CLASS/g)).toHaveLength(2);
+    expect(preview.match(/LOW_PHONE_CUT_CLASS/g)).toHaveLength(3);
+  });
 
   it('gives each text of a guest the whole width on a low phone, under the name and the button', () => {
     const classes = listLowPhoneClasses('./components/organisms/ConcertRegistrationsCard.tsx');
@@ -177,24 +217,22 @@ describe('screens in Safari on a small phone', () => {
     );
   });
 
-  it('cuts a long name, and keeps all of it to be read', () => {
-    render(<RecordName name={LONG_NAME} />);
-    const name = screen.getByText(LONG_NAME);
-    expect(name.classList.contains('low-phone:line-clamp-2')).toBe(true);
-    expect(name.getAttribute('title')).toBe(LONG_NAME);
-  });
-
   it('cuts the name and never the fact written after it', () => {
     render(<RecordNameWithFact name={LONG_NAME} fact="16 songs" />);
-    expect(screen.getByText(LONG_NAME).classList.contains('low-phone:line-clamp-1')).toBe(true);
+    expect(
+      screen.getByText(LONG_NAME).classList.contains('max-sm:compact-screen:line-clamp-1'),
+    ).toBe(true);
     const fact = screen.getByText(/16 songs/);
     expect(fact.classList.contains('low-phone:shrink-0')).toBe(true);
     expect(fact.closest('[class*="line-clamp"]')).toBeNull();
   });
 
-  it.each(FILES_WITH_A_LIST_OF_NAMES)('cuts the long names of %s, so two rows show', (file) => {
-    expect(SOURCES[file]).toContain('<RecordName');
-  });
+  it.each(FILES_WITH_A_LIST_OF_NAMES)(
+    'holds the names of %s to the rule of 48 characters',
+    (file) => {
+      expect(SOURCES[file]).toContain('<RecordName');
+    },
+  );
 
   it('puts the back link and a short title on one line while a banner shows', () => {
     render(

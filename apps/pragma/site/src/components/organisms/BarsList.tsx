@@ -79,7 +79,7 @@ export function BarsList({ bars, statusLabel, onSelect, onRemove }: BarsListProp
             />
             <RecordName
               name={joinSummaryItems([row.original.ownerName, row.original.moodLabel])}
-              lowPhoneLines="one"
+              keptLines="one"
               className="md:hidden text-meta text-ink-soft"
             />
           </ListRow>

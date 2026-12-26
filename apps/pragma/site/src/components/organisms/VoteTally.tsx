@@ -45,10 +45,7 @@ export function VoteTally({ tallies, songsById, membersById }: VoteTallyProps): 
               <RecordName name={findKnown(songsById, tally.songId)?.title ?? ''} />
             </p>
             <p className="text-meta text-ink-soft m-0">
-              <RecordName
-                name={findKnown(songsById, tally.songId)?.artist ?? ''}
-                lowPhoneLines="one"
-              />
+              <RecordName name={findKnown(songsById, tally.songId)?.artist ?? ''} keptLines="one" />
             </p>
           </div>
           <div className="flex items-center gap-1">

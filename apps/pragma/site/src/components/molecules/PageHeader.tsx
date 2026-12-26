@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { selectTitleSize } from '../../lib/title-size.utils';
+import { hasExtremeName, isExtremeName, selectTitleSize } from '../../lib/title-size.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { PageTitle } from '../atoms/PageTitle';
 import { Overline } from '../atoms/Overline';
@@ -50,8 +50,8 @@ export function PageHeader({
     leading === undefined &&
     inline === undefined &&
     selectTitleSize(title) === 'regular';
-  const isTitleOnOneLine =
-    subtitle !== undefined && leading === undefined && selectTitleSize(title) !== 'regular';
+  const isTitleOnOneLine = subtitle !== undefined && leading === undefined && isExtremeName(title);
+  const isSubtitleCut = typeof subtitle === 'string' && hasExtremeName(subtitle);
   return (
     <PinnedHeader
       className={composeClassName(
@@ -104,8 +104,8 @@ export function PageHeader({
                 title={typeof subtitle === 'string' ? subtitle : undefined}
                 className={composeClassName(
                   'text-meta text-ink-soft',
-                  typeof subtitle === 'string' && 'low-phone:line-clamp-2',
-                  isTitleOnOneLine && 'low-phone-with-strip:line-clamp-1',
+                  isSubtitleCut && 'low-phone:line-clamp-2',
+                  isSubtitleCut && isTitleOnOneLine && 'low-phone-with-strip:line-clamp-1',
                   isOnBackLine && 'low-phone-with-strip:order-1 low-phone-with-strip:basis-full',
                 )}
               >

@@ -3,7 +3,7 @@
 import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SongRecord } from '../../lib/queries/songs.queries';
-import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
+import { isExtremeName, selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { composeClassName } from '../atoms/class-name.utils';
 import { ButtonLink } from '../atoms/ButtonLink';
@@ -50,11 +50,16 @@ export function SongDetailHeader({
       }
       title={song.title}
       subtitle={
-        <span className="mt-1 block low-phone:flex low-phone:items-center low-phone:gap-1">
+        <span
+          className={composeClassName(
+            'mt-1 block',
+            isExtremeName(song.artist) && 'low-phone:flex low-phone:items-center low-phone:gap-1',
+          )}
+        >
           {song.artist.length > 0 ? (
             <RecordName
               name={song.artist}
-              lowPhoneLines="one"
+              keptLines="one"
               className={composeClassName(
                 'inline',
                 ARTIST_CLASS_BY_SIZE[selectTitleSize(song.artist)],

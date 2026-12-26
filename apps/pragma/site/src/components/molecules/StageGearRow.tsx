@@ -45,7 +45,7 @@ export function StageGearRow({
         >
           <RecordName
             name={item.label}
-            lowPhoneLines="one"
+            keptLines="one"
             className="text-body wrap-anywhere stage-landscape:line-clamp-2"
           />
         </ListRow>

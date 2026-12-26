@@ -93,6 +93,7 @@ export function SessionsPage(): JSX.Element {
     <section className="px-4 sm:px-9 py-4 low-phone-with-strip:pt-0 sm:py-7 max-w-[960px]">
       <PageHeader
         title={t('sessions.title')}
+        isTightOnLowPhone
         actions={
           <ButtonLink to="/sessions/slots" variant="secondary" size="sm" icon="calendar">
             {t('freeSlots.open')}
@@ -164,7 +165,7 @@ export function SessionsPage(): JSX.Element {
                   {session.venue === null ? null : (
                     <RecordName
                       name={session.venue}
-                      lowPhoneLines="one"
+                      keptLines="one"
                       className="text-meta text-ink-soft mt-0.5"
                     />
                   )}

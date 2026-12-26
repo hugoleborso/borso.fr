@@ -75,7 +75,7 @@ function RegistrationDetails({ registration }: RegistrationDetailsProps): JSX.El
   return (
     <>
       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium text-ink">
-        <RecordName name={registration.firstName} lowPhoneLines="one" />
+        <RecordName name={registration.firstName} keptLines="one" />
         {hasWon ? (
           <Badge tone="accent" size="md">
             {t('sessions.winner')}
@@ -84,7 +84,7 @@ function RegistrationDetails({ registration }: RegistrationDetailsProps): JSX.El
       </span>
       <RecordName
         name={registration.email}
-        lowPhoneLines="one"
+        keptLines="one"
         className="text-meta text-ink-soft low-phone:col-span-full low-phone:break-all"
       >
         <EmailAddress address={registration.email} />
@@ -92,7 +92,7 @@ function RegistrationDetails({ registration }: RegistrationDetailsProps): JSX.El
       {registration.comingFor === null ? null : (
         <RecordName
           name={t('sessions.comingFor', { name: registration.comingFor.firstName })}
-          lowPhoneLines="one"
+          keptLines="one"
           className="text-meta text-ink-soft low-phone:col-span-full"
         />
       )}
@@ -102,7 +102,7 @@ function RegistrationDetails({ registration }: RegistrationDetailsProps): JSX.El
             title: registration.wishedSong.title,
             artist: registration.wishedSong.artist,
           })}
-          lowPhoneLines="one"
+          keptLines="one"
           className="text-meta text-ink-soft low-phone:col-span-full"
         />
       )}

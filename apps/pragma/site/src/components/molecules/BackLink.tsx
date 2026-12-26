@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 import { Link } from 'react-router-dom';
+import { hasExtremeName } from '../../lib/title-size.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { useStepBackTo } from './step-back.hook';
@@ -39,7 +40,8 @@ export function BackLink({
         <Icon name="chevL" size="sm" className="self-center" />
         <span
           className={composeClassName(
-            isOnTitleLine && 'min-w-0 low-phone-with-strip:truncate',
+            isOnTitleLine && 'min-w-0',
+            isOnTitleLine && hasExtremeName(label) && 'low-phone-with-strip:truncate',
             !isLabelShown && 'sr-only',
           )}
         >

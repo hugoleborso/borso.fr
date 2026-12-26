@@ -1,6 +1,8 @@
 /** @Feature setlists */
 
 import type { JSX, ReactNode } from 'react';
+import { composeClassName } from '../atoms/class-name.utils';
+import { isExtremeName } from '../../lib/title-size.utils';
 import { useTranslation } from 'react-i18next';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { MemberMark } from '../atoms/MemberMark';
@@ -88,7 +90,7 @@ export function SetlistEntryRow(props: SetlistEntryRowProps): JSX.Element {
               </span>
               <AlbumCover title={props.title} deezerAlbumId={props.deezerAlbumId} size="sm" />
               <span className="block min-w-0 flex-auto">
-                <RecordName name={props.title} lowPhoneLines="one" className={TITLE_CLASS} />
+                <RecordName name={props.title} keptLines="one" className={TITLE_CLASS} />
                 <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-label text-ink-soft">
                   {props.isMemberView ? null : (
                     <span
@@ -98,8 +100,13 @@ export function SetlistEntryRow(props: SetlistEntryRowProps): JSX.Element {
                       <LineupSlots column={props.lineupColumn} />
                     </span>
                   )}
-                  <span className="min-w-0 flex-1 basis-28 break-words low-phone:flex low-phone:basis-24">
-                    <RecordName name={props.artist} lowPhoneLines="one" className="inline" />
+                  <span
+                    className={composeClassName(
+                      'min-w-0 flex-1 basis-28 break-words low-phone:basis-24',
+                      isExtremeName(props.artist) && 'low-phone:flex',
+                    )}
+                  >
+                    <RecordName name={props.artist} keptLines="one" className="inline" />
                     {keyParts.length === 0 ? null : (
                       <span className="font-mono low-phone:shrink-0 low-phone:whitespace-pre">{` · ${keyParts.join(' · ')}`}</span>
                     )}

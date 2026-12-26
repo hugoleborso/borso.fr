@@ -52,7 +52,7 @@ export function PoolSongRow({
             </Chip>
           )}
         </span>
-        <RecordName name={artist} lowPhoneLines="one" className="text-meta text-ink-soft" />
+        <RecordName name={artist} keptLines="one" className="text-meta text-ink-soft" />
       </span>
       <Badge
         tone={isChosenByThisBallot ? 'solid' : 'mono'}

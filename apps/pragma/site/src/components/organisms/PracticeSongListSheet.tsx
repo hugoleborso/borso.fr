@@ -53,7 +53,7 @@ export function PracticeSongListSheet(props: PracticeSongListSheetProps): JSX.El
                   />
                   <RecordName
                     name={song.setlistName}
-                    lowPhoneLines="one"
+                    keptLines="one"
                     className="text-label text-ink-soft"
                   />
                 </span>

@@ -30,7 +30,7 @@ export function StandingSongRow({
           <RecordName name={title} className="font-medium text-body" />
           {notConcertReadyLabelKey === null ? null : <Chip>{t(notConcertReadyLabelKey)}</Chip>}
         </span>
-        <RecordName name={artist} lowPhoneLines="one" className="text-meta text-ink-soft" />
+        <RecordName name={artist} keptLines="one" className="text-meta text-ink-soft" />
       </span>
       <Badge
         tone="mono"

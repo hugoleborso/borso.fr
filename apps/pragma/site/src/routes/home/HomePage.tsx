@@ -188,7 +188,7 @@ export function HomePage(): JSX.Element {
   };
 
   return (
-    <section className="flex max-w-[640px] flex-col gap-5 lg:gap-4 px-4 py-4 low-phone:py-0.5 sm:px-9 sm:py-7">
+    <section className="flex max-w-[640px] flex-col gap-5 lg:gap-4 px-4 py-4 low-phone:pt-2 low-phone:pb-0.5 low-phone-with-strip:pt-0.5 sm:px-9 sm:py-7">
       <PageHeader
         crumb={greetingName === '' ? null : t('home.greeting', { name: greetingName })}
         title={t('home.title')}

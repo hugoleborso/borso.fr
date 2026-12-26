@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, useSyncExternalStore } from 'react';
 import { followAnswer } from '../../lib/outbox-saving.setup';
 import {
   buildLatestTextSaveState,
@@ -36,16 +36,18 @@ export interface LatestTextSaveOutcome {
 export function useLatestTextSave(options: LatestTextSaveOptions): LatestTextSave {
   const state = useRef<LatestTextSaveState>(buildLatestTextSaveState(options.savedText));
   const pendingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const [status, setStatus] = useState<LatestTextSaveStatus>('saved');
+  const flushPending = useRef<(() => void) | null>(null);
+  const showStatus = useRef<(() => void) | null>(null);
 
   const apply = (event: LatestTextSaveEvent): void => {
     state.current = reduceLatestTextSave(state.current, event);
-    setStatus(selectLatestTextSaveStatus(state.current));
+    showStatus.current?.();
   };
 
   const clearPending = (): void => {
     clearTimeout(pendingTimer.current);
     pendingTimer.current = undefined;
+    flushPending.current = null;
   };
 
   const send = (text: string | null): void => {
@@ -65,19 +67,31 @@ export function useLatestTextSave(options: LatestTextSaveOptions): LatestTextSav
     });
   };
 
+  const flush = (): void => {
+    clearPending();
+    send(selectUntriedText(state.current));
+  };
+
+  const [subscribe] = useState(() => (onStatusChange: () => void) => {
+    showStatus.current = onStatusChange;
+    return () => {
+      showStatus.current = null;
+      flushPending.current?.();
+    };
+  });
+  const status = useSyncExternalStore(subscribe, () => selectLatestTextSaveStatus(state.current));
+
   return {
     type: (text) => {
       apply({ kind: 'typed', text });
       clearPending();
+      flushPending.current = flush;
       pendingTimer.current = setTimeout(() => {
-        pendingTimer.current = undefined;
+        clearPending();
         send(planNextSave(state.current));
       }, options.pauseMs ?? TEXT_SAVE_PAUSE_MS);
     },
-    flush: () => {
-      clearPending();
-      send(selectUntriedText(state.current));
-    },
+    flush,
     retry: () => {
       clearPending();
       send(selectUnsentText(state.current));

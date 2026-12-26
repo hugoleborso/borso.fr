@@ -103,8 +103,8 @@ function isWrittenWhole(text: string): boolean {
   const isWrapping = written.classList.contains('break-words');
   const isCutOnEveryScreen =
     written.closest('[class^="line-clamp"], [class*=" line-clamp"], [class*="truncate"]') !== null;
-  const isCutOnALowPhone = written.className.includes('low-phone:line-clamp');
-  return isWrapping && !isCutOnEveryScreen && (!isCutOnALowPhone || written.title.includes(text));
+  const isCutOnAPhone = /compact-screen:line-clamp|low-phone:line-clamp/.test(written.className);
+  return isWrapping && !isCutOnEveryScreen && (!isCutOnAPhone || written.title.includes(text));
 }
 
 // @FollowsBlueprint test-component-render
