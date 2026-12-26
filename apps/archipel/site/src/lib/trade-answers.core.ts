@@ -22,6 +22,20 @@ export function isLongCounter({ give, receive }: TradeTerms): boolean {
   return [give, receive].some((cards) => listShownCards(cards).length > MOST_KINDS_PER_COLUMN);
 }
 
+const MOST_MARKS_ON_SEPARATE_ROWS = 5;
+
+export function isDenseCounter({ give, receive }: TradeTerms): boolean {
+  const cards = [give, receive].flatMap(listShownCards);
+  const counts = cards.filter(({ isSeveral }) => isSeveral);
+  return cards.length + counts.length > MOST_MARKS_ON_SEPARATE_ROWS;
+}
+
+const MOST_KINDS_OF_A_BASE_GAME = 5;
+
+export function hasManyKinds({ give, receive }: TradeTerms): boolean {
+  return [give, receive].flatMap(listShownCards).length > MOST_KINDS_OF_A_BASE_GAME;
+}
+
 export interface SentAnswer {
   readonly counter: TradeTerms | null;
   readonly hasAccepted: boolean;

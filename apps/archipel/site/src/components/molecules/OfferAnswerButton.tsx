@@ -37,15 +37,15 @@ export function OfferAnswerButton({ answer, name, paint, label, onPress }: Offer
       aria-label={label}
       onClick={onPress}
       data-answer={answer.mark}
-      className="pressable rounded-tile shadow-button bg-parchment flex min-h-14 min-w-0 flex-col overflow-hidden off-face"
+      className="pressable rounded-tile shadow-button bg-parchment flex min-h-14 cramped-twice:min-h-11 min-w-0 flex-col overflow-hidden off-face"
     >
       <span
-        className="truncate px-1.5 text-sm"
+        className="truncate px-1.5 text-sm cramped:px-1 cramped:text-xs"
         style={{ backgroundColor: paint?.body, color: paint?.ink }}
       >
         {shortenNickname(name)}
       </span>
-      <span className="flex flex-1 items-center justify-center gap-1 py-0.5 text-sm">
+      <span className="flex flex-1 items-center justify-center gap-1 py-0.5 text-sm cramped:flex-col cramped:gap-0.5 cramped:py-0">
         {answer.counter === null ? (
           <GameIcon
             concept={MARK_ICON[answer.mark]}

@@ -14,6 +14,7 @@ import {
   readPickedCard,
   readProgressAim,
   requiresPicker,
+  requiresTallTable,
   selectLastEventDie,
   selectSkipDecision,
 } from './cities-screen.core';
@@ -340,5 +341,14 @@ describe('readAimMoment', () => {
     expect(readAimMoment(voted)).toBe(readAimMoment(live));
     const other = [{ kind: 'choose-aqueduct-resource', seat: 1 }] as const;
     expect(readAimMoment({ ...live, pending: other })).toBe(readAimMoment(live));
+  });
+});
+
+describe('requiresTallTable', () => {
+  it('holds only for the table with both the sea map and the rows of the cities', () => {
+    expect(requiresTallTable([])).toBe(false);
+    expect(requiresTallTable(['sea'])).toBe(false);
+    expect(requiresTallTable(['cities'])).toBe(false);
+    expect(requiresTallTable(['cities', 'sea'])).toBe(true);
   });
 });

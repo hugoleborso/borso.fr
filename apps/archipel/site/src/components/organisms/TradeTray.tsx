@@ -42,13 +42,18 @@ export function TradeTray({
   const receivedCards = listTrayCards(received, offered);
   return (
     <div
-      className="bg-parchment-light rounded-panel shadow-tile flex w-full shrink-0 flex-col gap-2 px-3 py-2 lg:mt-auto lg:max-w-md"
+      className="bg-parchment-light rounded-panel shadow-tile flex w-full shrink-0 flex-col gap-2 px-3 py-2 cramped:gap-1 cramped:py-1 narrow:cramped:py-0.5 lg:mt-auto lg:max-w-md"
       role={label === undefined ? undefined : 'group'}
       aria-label={label}
       data-testid="trade-tray"
     >
       <div className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div
+          className={clsx('flex min-w-0 flex-1 flex-col gap-2', {
+            'short:flex-row short:flex-wrap short:gap-x-4 cramped-twice:flex-row cramped-twice:flex-wrap cramped-twice:gap-x-4':
+              !hasDropSlot,
+          })}
+        >
           <div
             className={clsx('flex items-center gap-1.5', rowWrap)}
             aria-label={t('trade.receive')}

@@ -10,6 +10,7 @@ import {
   type ProgressCardPlay,
 } from '@domain/cities/cities.types';
 import { TOP_IMPROVEMENT_LEVEL, TRACK_COMMODITIES } from '@domain/cities/improvement.core';
+import type { Expansion } from '@domain/game-settings.types';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { type CardRefusal, explainProgressRefusal } from './card-refusal.core';
 import { listOfferedOfType, isOwingDecision, selectOwnSeat } from './game-screen.core';
@@ -205,4 +206,8 @@ function isDeclinedRelocation(action: Action): boolean {
 
 export function selectSkipDecision(view: SeatView): Action | null {
   return view.legalActions.find(isDeclinedRelocation) ?? null;
+}
+
+export function requiresTallTable(expansions: readonly Expansion[]): boolean {
+  return expansions.includes('sea') && expansions.includes('cities');
 }

@@ -31,8 +31,8 @@ export function AccountField({
   const hasHint = hint !== undefined;
 
   return (
-    <div className="flex flex-col gap-1 text-left">
-      <label htmlFor={inputId} className="text-ink-soft text-label">
+    <div className="flex flex-col gap-1 short:relative short:gap-0 text-left">
+      <label htmlFor={inputId} className="text-ink-soft text-label short:leading-4">
         {label}
       </label>
       <span
@@ -56,7 +56,10 @@ export function AccountField({
         {trailing}
       </span>
       {hasHint ? (
-        <span id={hintId} className="text-ink-soft text-caption">
+        <span
+          id={hintId}
+          className="text-ink-soft text-caption short:absolute short:top-0 short:right-0 short:leading-4"
+        >
           {hint}
         </span>
       ) : null}

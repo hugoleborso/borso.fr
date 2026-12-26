@@ -62,10 +62,23 @@ describe('bot names outside the game screen', () => {
     const wordsOf = (text: string) =>
       [...document.querySelectorAll('p span')].findLast((part) => part.textContent === text)
         ?.classList;
-    expect(wordsOf('Léa')).toContain('wrap-anywhere');
     const label = wordsOf(i18next.t('replay:log.roll'));
     expect(label).toBeDefined();
     expect(label).not.toContain('truncate');
+  });
+
+  it('cuts a long name of a replay line as the live log does, and still says it whole', () => {
+    mount(
+      <RecordLogLine
+        line={{ revision: 5, seat: 0, actionType: 'roll', label: 'roll', dice: [3, 4] }}
+        seat={{ nickname: 'Maximilienne-Alexandrine', botLevel: null, colour: 'red' }}
+      />,
+    );
+    const shown = document.querySelector('p [title]');
+    expect(shown?.textContent).toBe('Maximilien…');
+    expect(shown?.getAttribute('title')).toBe('Maximilienne-Alexandrine');
+    expect(shown?.classList).toContain('truncate');
+    expect(document.querySelector('p .sr-only')?.textContent).toBe('Maximilienne-Alexandrine');
   });
 
   it('names the bot that won a group game with its level', () => {

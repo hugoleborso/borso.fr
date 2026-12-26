@@ -38,7 +38,7 @@ export function SignUpForm({ nickname, isLatestTried, onTry, onSignedUp }: SignU
   }
 
   return (
-    <form className="flex flex-col gap-[5px]" onSubmit={submit}>
+    <form className="flex flex-col gap-[5px] short:gap-[3px]" onSubmit={submit}>
       <AccountField
         label={t('signIn.nickname')}
         name="nickname"

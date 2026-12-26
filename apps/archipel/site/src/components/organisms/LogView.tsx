@@ -61,7 +61,7 @@ export function LogView({
   );
   return (
     <>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 narrow:gap-1">
         {FILTERS.map((entry) => (
           <IconButton
             key={entry.filter}

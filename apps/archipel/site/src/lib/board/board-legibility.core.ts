@@ -3,6 +3,7 @@ import { MARK } from './board-proportions.utils';
 import { SEEN_DEPTH } from './board-tilt.utils';
 
 export const SMALLEST_TEXT_PIXELS = 12;
+export const SMALLEST_RATE_PIXELS = 11;
 const DRAWN_TOKEN_RADIUS = HEX_RADIUS * MARK.token.radius;
 const WIDEST_PORT_FONT = HEX_RADIUS * MARK.port.widestFont;
 const WIDEST_TOKEN_RADIUS = 0.36;

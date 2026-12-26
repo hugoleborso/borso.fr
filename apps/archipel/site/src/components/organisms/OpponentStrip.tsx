@@ -3,7 +3,7 @@ import { DismissLayer } from '@site/components/atoms/DismissLayer';
 import { OpponentPanel } from '@site/components/molecules/OpponentPanel';
 import { SeatDetail } from '@site/components/molecules/SeatDetail';
 import type { PanelState } from '@site/lib/game-screen.core';
-import { selectPanelsPerRow } from '@site/lib/panel-layout.core';
+import { layOutPanels } from '@site/lib/panel-layout.core';
 import { listHeldAwards } from '@site/lib/held-awards.core';
 import { useSpokenAwards } from '@site/lib/spoken-names.hook';
 import { clsx } from 'clsx';
@@ -19,6 +19,12 @@ interface OpponentStripProps {
   readonly isTurnHeld?: boolean;
 }
 
+const PANEL_COLUMNS: Readonly<Record<number, string>> = {
+  1: 'grid-cols-1',
+  2: 'grid-cols-2',
+  3: 'grid-cols-3',
+};
+
 // @FollowsBlueprint organism-presentational
 export function OpponentStrip({
   panels,
@@ -31,7 +37,7 @@ export function OpponentStrip({
 }: OpponentStripProps) {
   const { t } = useTranslation('game');
   const withAwards = useSpokenAwards();
-  const perRow = isStacked ? 1 : selectPanelsPerRow(panels.length, isSpectating);
+  const { perRow, isOneRowWhenShort } = layOutPanels(panels.length, { isSpectating, isStacked });
   const opened = panels.find((panel) => panel.seat === openSeat) ?? null;
   return (
     <div className={clsx('relative shrink-0', { 'z-30': opened !== null })}>
@@ -39,10 +45,9 @@ export function OpponentStrip({
         <DismissLayer tone="light" reach="screen" onDismiss={() => onToggle(opened.seat)} />
       )}
       <div
-        className="relative z-10 grid gap-1"
-        style={{
-          gridTemplateColumns: `repeat(${Math.min(perRow, panels.length)}, minmax(0, 1fr))`,
-        }}
+        className={clsx('relative z-10 grid gap-1', PANEL_COLUMNS[perRow], {
+          'short:auto-cols-fr short:grid-flow-col short:grid-cols-none': isOneRowWhenShort,
+        })}
       >
         {panels.map((panel) => (
           <OpponentPanel
@@ -59,6 +64,7 @@ export function OpponentStrip({
             )}
             isOpen={panel.seat === openSeat}
             isWide={isStacked}
+            isNarrowWhenShort={isOneRowWhenShort}
             isQuiet={isTurnHeld && !panel.isActive}
             onPress={() => onToggle(panel.seat)}
           />

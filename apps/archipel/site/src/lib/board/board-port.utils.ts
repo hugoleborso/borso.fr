@@ -38,11 +38,12 @@ export function layOutSail(
   port: { readonly ship: Point; readonly scale: number; readonly trade: PortTrade },
   smallestFont: number,
 ): SailLayout {
-  const { sail, font: drawnFont, genericFont, digitHeight, signGap } = MARK.port;
+  const { sail, font: drawnFont, genericFont, widestFont, digitHeight, signGap } = MARK.port;
   const unit = HEX_RADIUS * port.scale;
   const centre = { x: port.ship.x + unit * sail.shift, y: port.ship.y + unit * sail.drop };
   const isGeneric = port.trade.kind === 'generic';
-  const font = Math.max(unit * (isGeneric ? genericFont : drawnFont), smallestFont);
+  const leastFont = Math.min(smallestFont, unit * widestFont);
+  const font = Math.max(unit * (isGeneric ? genericFont : drawnFont), leastFont);
   const gap = unit * signGap;
   const height = unit * sail.height;
   const line = font * digitHeight;

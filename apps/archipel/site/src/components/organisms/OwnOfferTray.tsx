@@ -37,50 +37,56 @@ export function OwnOfferTray({
   const { t } = useTranslation('game');
   const spokenTerms = useSpokenTerms();
   const answers = projectOfferAnswers(offer);
+  const hasTwoRows = answers.length > MOST_ANSWERS_PER_ROW;
   return (
-    <TradeTray
-      label={t('trade.ownOffer', spokenTerms(offer))}
-      received={offer.receive}
-      given={offer.give}
-      onCycleReceived={onCycleReceived}
-      onDropGiven={onDropGiven}
-      hasDropSlot={false}
-      aside={
-        <IconButton
-          concept="marker.refuse"
-          label={t('trade.withdraw')}
-          tone="stop"
-          size="round"
-          isDisabled={isSending}
-          onPress={onWithdraw}
-        />
-      }
-      footer={
-        <div
-          className={clsx(
-            'grid gap-1',
-            answers.length > MOST_ANSWERS_PER_ROW ? 'grid-cols-3' : 'auto-cols-fr grid-flow-col',
-          )}
-        >
-          {answers.map((answer) => (
-            <OfferAnswerButton
-              key={answer.seat}
-              answer={answer}
-              name={nameOf(answer.seat)}
-              paint={paintOf(answer.seat)}
-              label={
-                answer.counter === null
-                  ? t('trade.confirmWith', { name: nameOf(answer.seat) })
-                  : t('trade.confirmCounterWith', {
-                      name: nameOf(answer.seat),
-                      ...spokenTerms(answer.counter),
-                    })
-              }
-              onPress={() => onConfirmWith(answer.seat)}
-            />
-          ))}
-        </div>
-      }
-    />
+    <div className="pointer-events-none! flex min-h-0 w-full flex-1 flex-col items-center [container-type:size] *:pointer-events-auto">
+      <TradeTray
+        label={t('trade.ownOffer', spokenTerms(offer))}
+        received={offer.receive}
+        given={offer.give}
+        onCycleReceived={onCycleReceived}
+        onDropGiven={onDropGiven}
+        hasDropSlot={false}
+        aside={
+          <IconButton
+            concept="marker.refuse"
+            label={t('trade.withdraw')}
+            tone="stop"
+            size="round"
+            isDisabled={isSending}
+            onPress={onWithdraw}
+          />
+        }
+        footer={
+          <div
+            className={clsx(
+              'grid gap-1',
+              hasTwoRows
+                ? 'grid-cols-3 cramped:auto-cols-fr cramped:grid-flow-col cramped:grid-cols-none'
+                : 'auto-cols-fr grid-flow-col',
+            )}
+            data-rows={hasTwoRows ? 'two' : 'one'}
+          >
+            {answers.map((answer) => (
+              <OfferAnswerButton
+                key={answer.seat}
+                answer={answer}
+                name={nameOf(answer.seat)}
+                paint={paintOf(answer.seat)}
+                label={
+                  answer.counter === null
+                    ? t('trade.confirmWith', { name: nameOf(answer.seat) })
+                    : t('trade.confirmCounterWith', {
+                        name: nameOf(answer.seat),
+                        ...spokenTerms(answer.counter),
+                      })
+                }
+                onPress={() => onConfirmWith(answer.seat)}
+              />
+            ))}
+          </div>
+        }
+      />
+    </div>
   );
 }

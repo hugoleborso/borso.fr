@@ -16,7 +16,7 @@ export function GameFloats({ children, skip, isSending, onSkip, onCancelAim }: G
   const { t } = useTranslation('game');
   return (
     <div
-      className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center gap-1 p-2 *:pointer-events-auto"
+      className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center gap-1 p-2 short:gap-0.5 short:pt-0.5 *:pointer-events-auto"
       data-testid="game-floats"
     >
       {children}

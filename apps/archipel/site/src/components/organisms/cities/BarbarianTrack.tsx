@@ -16,7 +16,7 @@ export function BarbarianTrack({ barbarians, colour }: BarbarianTrackProps) {
   const steps = Array.from({ length: barbarians.length }, (_, step) => step);
   return (
     <div
-      className="bg-parchment-light rounded-full shadow-tile flex h-8 shrink-0 items-center gap-1.5 px-3"
+      className="bg-parchment-light rounded-full shadow-tile flex h-8 short:h-7 shrink-0 items-center gap-1.5 px-3"
       role="img"
       aria-label={t('barbarians.label', {
         position: barbarians.position,

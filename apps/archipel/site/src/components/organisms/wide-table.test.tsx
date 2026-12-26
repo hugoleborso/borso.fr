@@ -204,7 +204,7 @@ describe('GameScreen on a wide window', () => {
     expect(listShownSeats()).toEqual(['1', '2', '3']);
     const [panel] = document.querySelectorAll<HTMLElement>('button[data-seat]');
     expect(panel?.textContent).toContain(LONG_NICKNAME);
-    expect(panel?.parentElement?.style.gridTemplateColumns).toBe('repeat(1, minmax(0px, 1fr))');
+    expect(panel?.parentElement?.classList).toContain('grid-cols-1');
   });
 
   it('stacks every seat for a spectator, who gets the log and the reactions but no hand', () => {
@@ -433,7 +433,7 @@ describe('GameScreen on a wide window', () => {
     expect(findOpenLog()).toBeNull();
     const [panel] = document.querySelectorAll<HTMLElement>('button[data-seat]');
     expect(panel?.textContent).toContain('Maximilien…');
-    expect(panel?.parentElement?.style.gridTemplateColumns).toBe('repeat(3, minmax(0px, 1fr))');
+    expect(panel?.parentElement?.classList).toContain('grid-cols-3');
     const strip = getLabelled(translate('logStrip'));
     const reactions = getLabelled(translate('reaction.open'));
     expect(reactions.parentElement).toBe(strip.parentElement);

@@ -62,7 +62,7 @@ export function ReplayControls({
           onChange={(event) => onSeek(Number(event.target.value))}
         />
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 narrow:gap-1">
         <TableButton tone="paper" size="square" label={t('first')} onPress={() => onSeek(0)}>
           <SkipBack aria-hidden="true" className="size-[22px]" />
         </TableButton>

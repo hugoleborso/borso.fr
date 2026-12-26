@@ -1,0 +1,21 @@
+import { clsx } from 'clsx';
+import type { ReactNode } from 'react';
+
+interface TableColumnProps {
+  readonly children: ReactNode;
+  readonly isTall: boolean;
+}
+
+// @FollowsBlueprint atom-plain
+export function TableColumn({ children, isTall }: TableColumnProps) {
+  return (
+    <div
+      className={clsx(
+        'flex h-full min-h-135 shrink-0 flex-col gap-1 p-1 pb-safe short:max-lg:gap-0.5 short:max-lg:pt-0.5 sm:mx-auto sm:w-full sm:max-w-lg lg:max-w-none lg:flex-row-reverse [--sheet-width:32rem]',
+        { 'narrow:min-h-152': isTall },
+      )}
+    >
+      {children}
+    </div>
+  );
+}

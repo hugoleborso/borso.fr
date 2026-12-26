@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { HEX_RADIUS, type Point } from './board-geometry.core';
 import type { PortAnchor } from './board-layout.core';
+import { SMALLEST_RATE_PIXELS, SMALLEST_TEXT_PIXELS } from './board-legibility.core';
 import { tracePiers } from './board-pier.utils';
 import { MARK } from './board-proportions.utils';
 import {
@@ -32,6 +33,7 @@ const { rig, hull, cornerRoom } = MARK.port;
 
 const FINE_STEP = 0.05;
 const LAST_SWEEP = 1.22;
+const SEEN_CLASH = 0.0026;
 const COASTS = [0, 60, 120, 180, 240, 300];
 
 function placeOffCoast(degrees: number, beyond: number, aside: number): Point {
@@ -101,6 +103,11 @@ function traceWallOut(degrees: number): Shape {
     placeOffCoast(degrees, 2.5, 0.05),
     placeOffCoast(degrees, 0, 0.05),
   ]);
+}
+
+function wallSlot(share: number): Shape[] {
+  const half = (HEX_RADIUS * hull.width * share) / 2;
+  return [-1, 1].map((side) => boxAround({ x: side * (half + 2), y: 0 }, 4, 12));
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -257,6 +264,32 @@ describe('standPorts', () => {
     if (first === undefined || second === undefined) throw new Error('no port');
     expect(measureCover(second, traceSail(first))).toBe(0);
     expect(measureCover(second, traceHull(first))).toBe(0);
+  });
+
+  it('moves a ship already moored aside when the next one finds no free berth', () => {
+    const wall = traceWallOut(90);
+    const crowd = [faceCoast(0, 1), faceCoast(30, 2), faceCoast(60, 3), faceCoast(330, 4)];
+    const token = traceGroundDisc({ x: 1.1, y: 0 }, 0.3);
+    const ports = moor(crowd, { controls: [wall, token], scale: 1.3 });
+    for (const [index, port] of ports.entries()) {
+      const others = ports.toSpliced(index, 1);
+      const shapes = [
+        wall,
+        token,
+        ...others.flatMap((other) => [traceSail(other), traceHull(other)]),
+      ];
+      expect(Math.max(...shapes.map((shape) => measureCover(port, shape)))).toBeLessThan(
+        SEEN_CLASH,
+      );
+    }
+  });
+
+  it('shrinks the ships to the smallest rate only where no berth is free at full size', () => {
+    const wide = moorOne(FACING_DOWN, { controls: wallSlot(1.02) });
+    const narrow = moorOne(FACING_DOWN, { controls: wallSlot(0.96) });
+    expect(wide.scale).toBe(1);
+    expect(narrow.scale).toBeCloseTo(SMALLEST_RATE_PIXELS / SMALLEST_TEXT_PIXELS, PRECISION);
+    for (const wall of wallSlot(0.96)) expect(measureCover(narrow, wall)).toBeLessThan(SEEN_CLASH);
   });
 
   it('faces its own coast and stays by it when nothing pushes it away', () => {

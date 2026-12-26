@@ -51,7 +51,7 @@ function AwardLine({
   const seat =
     holder === null ? undefined : answer.seats.find((candidate) => candidate.seat === holder.seat);
   return (
-    <li className="flex min-h-11 items-center gap-2">
+    <li className="flex min-h-11 short:min-h-9 items-center gap-2">
       <AwardIcon concept={`award.${award}`} colour={seat?.colour ?? null} size={22} />
       <span className="flex-1">{t(AWARD_KEY[award])}</span>
       {holder === null || seat === undefined ? (
@@ -88,7 +88,7 @@ function StatisticsBody({
         <TableCard>
           <DiceHistogram bars={statistics.dice} rollCount={statistics.rollCount} />
         </TableCard>
-        <h2 className="text-ink-soft text-label">{t('stats.received')}</h2>
+        <h2 className="text-ink-soft text-label short:leading-4">{t('stats.received')}</h2>
         <TableCard>
           <SeatCountsTable
             caption={t('stats.received')}
@@ -106,7 +106,7 @@ function StatisticsBody({
   if (tab === 'cards') {
     return (
       <>
-        <h2 className="text-ink-soft text-label">{t('stats.exchanges')}</h2>
+        <h2 className="text-ink-soft text-label short:leading-4">{t('stats.exchanges')}</h2>
         <TableCard>
           <SeatCountsTable
             caption={t('stats.exchanges')}
@@ -143,7 +143,7 @@ function StatisticsBody({
             ))}
           </ul>
         </TableCard>
-        <h2 className="text-ink-soft text-label">{t('stats.awards')}</h2>
+        <h2 className="text-ink-soft text-label short:leading-4">{t('stats.awards')}</h2>
         <TableCard>
           <ul className="flex flex-col">
             <AwardLine answer={answer} award="longest-road" />
@@ -175,7 +175,7 @@ export function StatisticsScreen({ code, onBack }: StatisticsScreenProps) {
   const statistics = useGameStatistics(code);
   const [tab, setTab] = useState<StatisticsTab>('dice');
   return (
-    <PageShell isScrollable>
+    <PageShell isScrollable canTighten>
       <ScreenHeader title={t('stats.title')} backLabel={t('back')} onBack={onBack} />
       <SegmentedTabs
         label={t('stats.tabs')}
