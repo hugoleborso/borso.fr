@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -20,9 +20,11 @@ const MONTH_AROUND_THE_LISTS = 193;
 const TWO_WRITTEN_CHALLENGES = 208;
 
 const STYLESHEET = readSource('src/styles/tokens.css');
-const SOURCES = readdirSync(SITE_FOLDER, { recursive: true, encoding: 'utf8' })
-  .filter((path) => /\.(tsx?|html)$/.test(path) && !path.includes('.test.'))
-  .map((path) => ({ path, content: readSource(path) }));
+const SOURCE_MODULES = import.meta.glob(['../../**/*.{ts,tsx,html}', '!../../**/*.test.{ts,tsx}']);
+const SOURCES = Object.keys(SOURCE_MODULES).map((file) => {
+  const path = relative(SITE_FOLDER, resolve(import.meta.dirname, file));
+  return { path, content: readSource(path) };
+});
 
 function readSource(path: string): string {
   return readFileSync(resolve(SITE_FOLDER, path), 'utf8');
