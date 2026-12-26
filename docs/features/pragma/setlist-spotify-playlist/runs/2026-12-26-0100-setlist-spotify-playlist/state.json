@@ -15,7 +15,7 @@
   "slicesDone": 8,
   "counts": {
     "technical-conception": 1,
-    "implementation": 8,
+    "implementation": 9,
     "technical-validation": 1,
     "visual-validation": 1
   },
@@ -42,6 +42,26 @@
     "runs": 1,
     "verdict": "FAIL",
     "report": "docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md",
-    "fixed": false
+    "fixed": true,
+    "status": "failed",
+    "summary": "Visual validation run 1 fails on a760d1082 with three FAIL rows (T1, D1, I4), two UNVERIFIABLE rows (28, 34) and five questions for the operator. The record is committed as 82bc1b87c, but the four screenshots the FAIL rows cite are not published, because auto mode refused scripts/pr/publish-screenshots.sh.",
+    "artifacts": [
+      "docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md",
+      "docs/features/pragma/setlist-spotify-playlist/runs/2026-12-26-0100-setlist-spotify-playlist/agents/visual-validation-01.md",
+      "docs/features/pragma/setlist-spotify-playlist/runs/2026-12-26-0100-setlist-spotify-playlist/state.json",
+      "docs/features/pragma/setlist-spotify-playlist/runs/2026-12-26-0100-setlist-spotify-playlist/journal.md.jsonl",
+      "docs/kaizen/worktree-wf_03173021-7c0-17.md"
+    ],
+    "sha": "82bc1b87cab4d3eb8ff2ee96f3268eb88447ce3b",
+    "disclosures": [
+      "28 (UNVERIFIABLE): A preview is never connected. Its menu shows the dimmed entry. No preview exists in this run, and which of none and unavailable a preview answers was not observed. (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md)",
+      "34 (UNVERIFIABLE): The state is older than ten minutes. Not run: nothing in the app or the fake sets the clock, and the state's expiry is inside its signature. (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md)",
+      "Notes (question): with another account connected, the header still shows the icon button to the first account's playlist while the menu reads \"Créer la playlist\". Should the icon stay in that state? (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md)",
+      "Notes (question): with no credential, the menu's hint reads \"Groupe › Spotify\" and the Band line reads \"Indisponible\" with nothing to tap. Should the hint show in that state? (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md)",
+      "Notes (question): nothing on the Band tab says that a connection was declined or failed. Should a line say it? (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md)",
+      "Notes (question): a 120-W setlist name takes ten lines beside the icon button at 375 px. Should the title be clamped? (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md)",
+      "Notes (question): the left-out count shows only once a setlist is exported. Should it show before the first export? (docs/features/pragma/setlist-spotify-playlist/validation/visual-validation-2026-12-26-0344.md)",
+      "Not done: step 6 of the visual-validation skill. Auto mode refused scripts/pr/publish-screenshots.sh from /home/user/borso.fr (reason given: Undermining Oversight), so the report's F/ links answer nothing yet. Files to publish from docs/features/pragma/setlist-spotify-playlist/validation/.pending-upload/2026-12-26-0344/: 40-band-account-name-5-375.png, D1-menu-delete-cut-667x375.png, 09-exported-header-375.png, and I1-band-name-30w/375x553.png, which needs the target folder visual-validation-2026-12-26-0344/I1-band-name-30w because the script publishes by basename."
+    ]
   }
 }
