@@ -120,6 +120,7 @@ function listQueryFailures(query: Query): readonly unknown[] {
     isShown: isUntoldOnScreen(query, readBandRefusals()),
     isHeld: isHeldForScreen(query.state.data, query),
     isCutOff: errorsOfTheCut.get(query) === error,
+    isOffline: !isBrowserOnline(),
   };
   return listReadFailures(read, error, claimed);
 }

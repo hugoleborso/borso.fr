@@ -49,6 +49,7 @@ export function useSession(id: string) {
   return useBandRow(
     ['sessions'],
     useMemo(() => (session === undefined ? undefined : { session }), [session]),
+    { page: { collection: 'sessions', key: id } },
   );
 }
 

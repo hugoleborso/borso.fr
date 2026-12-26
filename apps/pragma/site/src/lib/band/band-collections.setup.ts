@@ -18,7 +18,9 @@ import {
   type KeptList,
   type KeptSession,
   selectNextConcertId,
+  WITH_ROWS_HELD_BEFORE,
 } from './band-lists.core';
+import { stayOpenThroughFailedFirstRead } from './failed-first-read.utils';
 import { rememberLeftRows } from './left-rows.utils';
 import { type KeptMutation, selectAnsweredFields } from './refused-changes.core';
 
@@ -189,24 +191,26 @@ function openCollection<Row extends object>(
   const told = reportFailure === undefined ? {} : { reportFailure };
   const confirmedChanges = countConfirmedChanges();
   queryClient.setQueryDefaults(queryKey, { persister: undefined, meta: told });
-  const collection = createCollection(
-    queryCollectionOptions({
-      id: name,
-      queryClient,
-      queryKey: [...queryKey],
-      queryFn: async ({ signal }): Promise<KeptList<Row>> =>
-        await readWithEveryConfirmedChange(confirmedChanges, async () => await readRows(signal)),
-      select: (kept: KeptList<Row>) => kept.rows,
-      getKey: list.keyOf,
-      refetchOnMount: 'always',
-      gcTime: Number.POSITIVE_INFINITY,
-      meta: { ...told, isReadAhead: true },
-    }),
-  );
+  const options = queryCollectionOptions({
+    id: name,
+    queryClient,
+    queryKey: [...queryKey],
+    queryFn: async ({ signal }): Promise<KeptList<Row>> =>
+      await readWithEveryConfirmedChange(confirmedChanges, async () => await readRows(signal)),
+    select: (kept: KeptList<Row>) => kept.rows,
+    getKey: list.keyOf,
+    refetchOnMount: 'always',
+    gcTime: Number.POSITIVE_INFINITY,
+    meta: { ...told, isReadAhead: true },
+  });
+  const collection = createCollection({
+    ...options,
+    sync: stayOpenThroughFailedFirstRead(options.sync),
+  });
   const { findLeft, noteChanges } = rememberLeftRows(list.keyOf);
   const rows = describeRows(queryClient, queryKey, list, collection, confirmedChanges);
   rowsByName.set(name, { ...rows, findLeft });
-  const staying = collection.subscribeChanges(noteChanges);
+  const staying = collection.subscribeChanges(noteChanges, WITH_ROWS_HELD_BEFORE);
   closings.push(() => {
     staying.unsubscribe();
     void collection.cleanup({ dependents: true }).catch(() => undefined);
@@ -297,8 +301,9 @@ export function startBandCollections(queryClient: QueryClient): OpenedCollection
   const closings: (() => void)[] = [];
   const rowsByName = new Map<BandCollectionName, BandRows>();
   const collections = openBandCollections({ queryClient, closings, rowsByName });
-  const following = collections.sessions.subscribeChanges(() =>
-    readAgainForAnotherConcert(queryClient),
+  const following = collections.sessions.subscribeChanges(
+    () => readAgainForAnotherConcert(queryClient),
+    WITH_ROWS_HELD_BEFORE,
   );
   return {
     collections,

@@ -94,6 +94,25 @@ describe('the refusals told to the member', () => {
     expect(readBandRefusals()).toMatchObject([{ deleted: { name: 'Creep' } }]);
   });
 
+  it.each([
+    ['the same thing is changed with success', async () => await rename('song-1', 'Allowed')],
+    [
+      'they are sent again with success',
+      async () => {
+        sendBandRefusalAgain(readBandRefusals()[0]?.key ?? '');
+        await Promise.resolve();
+      },
+    ],
+  ])('leave after the app was reopened, once %s', async (_when, succeed) => {
+    server.brokenSongs.set('song-1', 409);
+    await rename('song-1', 'Taken');
+    await reopen();
+    expect(readBandRefusals()).toMatchObject([{ typedTexts: ['Taken'] }]);
+    server.brokenSongs.clear();
+    await succeed();
+    await vi.waitFor(() => expect(readBandRefusals()).toEqual([]));
+  });
+
   it('never say that a song was deleted while the member deletes it', async () => {
     server.brokenSongs.set('song-1', 409);
     await rename('song-1', 'Taken');

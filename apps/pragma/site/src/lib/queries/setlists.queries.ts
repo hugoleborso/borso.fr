@@ -66,6 +66,7 @@ export function useSetlist(setlistId: string) {
   return useBandRow(
     ['setlists'],
     useMemo(() => (setlist === undefined ? undefined : { setlist }), [setlist]),
+    { page: { collection: 'setlists', key: setlistId } },
   );
 }
 

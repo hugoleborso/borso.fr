@@ -11,7 +11,13 @@ import { App } from '../App';
 import { i18next } from '../i18n/i18n.setup';
 import { bandRowsStorage } from '../lib/band/band-rows.adapter';
 import { bandListKey, readBandListName } from '../lib/band/band-lists.core';
-import { readBandStatus, startSessionBand, stopBand } from '../lib/band/band.setup';
+import {
+  changeBand,
+  readBand,
+  readBandStatus,
+  startSessionBand,
+  stopBand,
+} from '../lib/band/band.setup';
 import { EMPTY_BAND_ANSWERS } from '../lib/band/fake-band-server.test-utils';
 import { createFakeRecordDatabase } from '../lib/fake-record-database.test-utils';
 import {
@@ -56,6 +62,31 @@ const LEAVES_WITH_THE_NETWORK: ReadonlySet<string> = new Set([
   i18next.t('gear.stage.loading'),
   i18next.t('catalog.fullScreen'),
 ]);
+
+const READ_FAILED = i18next.t('common.readFailed');
+const SETLIST_GONE = i18next.t('setlist.notFound');
+const SAID_WHEN_GONE: ReadonlySet<string> = new Set([
+  SETLIST_GONE,
+  i18next.t('catalog.songNotFound'),
+  i18next.t('sessions.sessionNotFound'),
+  i18next.t('sketch.notFound'),
+]);
+const PAGES_OF_A_ROW = [
+  '/catalog/:songId',
+  '/catalog/:songId/edit',
+  '/catalog/:songId/scene',
+  '/sessions/:sessionId',
+  '/sessions/:sessionId/setlist',
+  '/sessions/:sessionId/practice',
+  '/sessions/:sessionId/audience',
+  '/sessions/:sessionId/gear',
+  '/setlists/:setlistId',
+  '/setlists/:setlistId/order',
+  '/setlists/:setlistId/vote',
+  '/setlists/:setlistId/audience',
+  '/setlists/:setlistId/scene',
+  '/compos/:compositionId/sketch',
+];
 
 type ShownByView = ReadonlyMap<string, readonly string[]>;
 
@@ -192,11 +223,16 @@ async function signIn(): Promise<void> {
   await waitFor(() => expect(location.pathname).toBe('/app'));
 }
 
+function listKeptRows(copy: PersistedClient, name: 'sessions' | 'setlists'): object[] {
+  const listHash = hashKey(bandListKey(name));
+  const kept = copy.clientState.queries.find(({ queryHash }) => queryHash === listHash);
+  const rows: object[] = Object(kept?.state.data).rows;
+  return rows;
+}
+
 function addLaterConcert(disk: string): string {
   const copy: PersistedClient = JSON.parse(disk);
-  const sessionsHash = hashKey(bandListKey('sessions'));
-  const kept = copy.clientState.queries.find(({ queryHash }) => queryHash === sessionsHash);
-  const { rows } = Object(kept?.state.data);
+  const rows = listKeptRows(copy, 'sessions');
   const concert: unknown = [rows].flat().find((row) => Object(row).id === CONCERT);
   rows.push({ ...Object(concert), id: 'later-concert', date: new Date(Date.now() + 30 * DAY_MS) });
   return JSON.stringify(copy);
@@ -272,6 +308,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
   });
 
   afterEach(() => {
+    act(() => void window.dispatchEvent(new Event('online')));
     closeApp();
     phone.network?.restore();
     phone.network = null;
@@ -290,8 +327,80 @@ describe('the band on a phone that signed in, then lost the network', () => {
 
       expect(listMissing(shownOnline.get(address) ?? new Map(), offline)).toEqual([]);
       expect(listReadsWithNothingToShow()).toEqual([]);
+      expect(listShownTexts()).not.toContain(READ_FAILED);
     },
   );
+
+  it.each(PAGES_OF_A_ROW)(
+    'says on %s that a row made since the last sync could not be loaded, and never that it is gone',
+    async (address) => {
+      await openOffline(address.replaceAll(/:\w+/gu, 'made-since'));
+      const texts = listShownTexts();
+
+      expect(texts).toContain(READ_FAILED);
+      expect(texts.filter((text) => SAID_WHEN_GONE.has(text))).toEqual([]);
+    },
+  );
+
+  it('says the same when the network left after the app was opened', async () => {
+    connect();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    await openOffline('/setlists');
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    cutNetwork();
+    act(() => void window.dispatchEvent(new Event('offline')));
+    act(() => {
+      history.pushState(null, '', '/setlists/made-since');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    await settle(false);
+    expect(listShownTexts()).toContain(READ_FAILED);
+    expect(listShownTexts()).not.toContain(SETLIST_GONE);
+  });
+
+  it('does not say that it is gone while the lists are read again, once the network is back', async () => {
+    await openOffline('/setlists/made-since');
+    await waitFor(() => expect(hasFailedRead()).toBe(true), { timeout: DISK_TIMEOUT_MS });
+    phone.network?.restore();
+    phone.network = stubFetch(() => new Promise<never>(() => undefined));
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    act(() => void window.dispatchEvent(new Event('online')));
+    await settle(false);
+
+    expect(listShownTexts()).toContain(READ_FAILED);
+    expect(listShownTexts()).not.toContain(SETLIST_GONE);
+  });
+
+  it('says that a setlist is gone once the phone saw it leave', async () => {
+    await openOffline(SETLIST_ADDRESS);
+    act(() => void readBand().collections.setlists.utils.writeDelete(CONCERT_SETLIST));
+    await settle(false);
+
+    expect(listShownTexts()).toContain(SETLIST_GONE);
+    expect(listShownTexts()).not.toContain(READ_FAILED);
+    await waitFor(
+      async () => {
+        const rows = listKeptRows(JSON.parse(await readDisk()), 'setlists');
+        expect(JSON.stringify(rows)).not.toContain(CONCERT_SETLIST);
+      },
+      { timeout: DISK_TIMEOUT_MS },
+    );
+  });
+
+  it('says that a setlist deleted with no network is gone, even after the app was opened again', async () => {
+    vi.stubGlobal('indexedDB', createFakeRecordDatabase('key'));
+    await openOffline('/setlists');
+    await act(async () => {
+      await changeBand('deleteSetlist', () => {
+        readBand().collections.setlists.delete(CONCERT_SETLIST);
+      }).kept;
+    });
+    closeApp();
+    await openOffline(SETLIST_ADDRESS);
+
+    expect(listShownTexts()).toContain(SETLIST_GONE);
+    expect(listShownTexts()).not.toContain(READ_FAILED);
+  });
 
   it('opens the search for a free slot, which says that it needs the network', async () => {
     await openOffline('/sessions/slots');
@@ -355,6 +464,35 @@ describe('the band on a phone that signed in, then lost the network', () => {
     expect(document.body.textContent).toContain('Dreams');
     expect(document.body.textContent).toContain('Swap');
   });
+
+  it.each([
+    ['the network was cut', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['the server answered 503', () => Promise.resolve(jsonResponse({}, 503))],
+  ])(
+    'fills an open screen by itself after the very first reads failed, when %s',
+    async (_why, fail) => {
+      await bandRowsStorage.removeItem(PERSISTED_CACHE_KEY);
+      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+      phone.network?.restore();
+      phone.network = stubFetch(fail);
+      openApp('/setlists');
+      await waitFor(() => expect(hasFailedRead()).toBe(true), { timeout: DISK_TIMEOUT_MS });
+      const said = new Set<string>();
+      const watching = new MutationObserver(() =>
+        listShownTexts().forEach((text) => said.add(text)),
+      );
+      watching.observe(document.body, { childList: true, subtree: true, characterData: true });
+      connect();
+
+      const setlist = `a[href="${SETLIST_ADDRESS}"]`;
+      await waitFor(() => expect(document.querySelector(setlist)).not.toBeNull(), {
+        timeout: DISK_TIMEOUT_MS,
+      });
+      watching.disconnect();
+      expect([...said]).not.toContain(i18next.t('setlist.indexEmpty'));
+    },
+    10_000,
+  );
 
   it('opens the note of a transition, ready to be changed', async () => {
     await openOffline(SETLIST_ADDRESS);

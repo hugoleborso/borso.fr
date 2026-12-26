@@ -17,6 +17,8 @@ export interface KeptSession {
   readonly date: string;
 }
 
+export const WITH_ROWS_HELD_BEFORE = { includeInitialState: false } as const;
+
 export type BandListKey = readonly [root: string, name: BandCollectionName];
 
 // @FollowsBlueprint core-lookup-table

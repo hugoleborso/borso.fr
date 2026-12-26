@@ -2,13 +2,17 @@
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { deferred } from '../queries/queries.test-utils';
 import { isRecordGone } from '../missing-record.utils';
 import { selectReadOutcome } from '../read-outcome.utils';
 import { bandListKey } from './band-lists.core';
 import { useBandRead, useBandRow } from './band-read.hook';
 import { createBandClient } from './band.test-utils';
+
+vi.mock('./band.setup', () => ({
+  isBandRowLacking: ({ key }: { readonly key: string }) => key !== 'left',
+}));
 
 const SONGS = bandListKey('songs');
 const ROWS = [{ id: 'song-1' }];
@@ -128,5 +132,32 @@ describe('useBandRead', () => {
     const gone = readRow(undefined);
     expect(gone.data).toBeUndefined();
     expect(isRecordGone(gone.error)).toBe(true);
+  });
+
+  it.each([
+    ['of no page, with no network', undefined, false, false, true, false],
+    ['of a page with no key, with no network', '', false, false, true, false],
+    ['the phone saw leave, with no network', 'left', false, false, true, false],
+    ['the phone lacks, with no network', 'made-since', false, false, false, true],
+    ['the phone lacks, online', 'made-since', true, false, true, true],
+    ['the phone lacks, online after a failed read', 'made-since', true, true, false, true],
+  ])('judges a row %s', (_what, key, isOnline, hasFailedRead, isGone, isPartMissing) => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(isOnline);
+    queryClient.setQueryData(SONGS, { etag: null, rows: ROWS });
+    queryClient.setQueryData(bandListKey('bars'), { etag: null, rows: [] });
+    const failure = { status: 'error', error: new Error('cut') } as const;
+    if (hasFailedRead) readSongList()?.setState(failure);
+    const page = key === undefined ? {} : { page: { collection: 'songs', key } as const };
+    const read = show(() => useBandRow(['bars', 'songs'], undefined, page)).current;
+    expect(isRecordGone(read.error)).toBe(isGone);
+    expect(selectReadOutcome([read])).toBe('unread');
+    expect(readSongList()?.meta?.isPartMissing).toBe(isPartMissing);
+    vi.restoreAllMocks();
+  });
+
+  it('marks no part missing in a list read whole', () => {
+    queryClient.setQueryData(SONGS, { etag: null, rows: ROWS });
+    show(() => useBandRead(['songs'], ROWS));
+    expect(readSongList()?.meta?.isPartMissing).toBe(false);
   });
 });

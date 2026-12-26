@@ -20,6 +20,7 @@ export interface ShownRead extends ReadProgress {
   readonly isShown: boolean;
   readonly isHeld: boolean;
   readonly isCutOff: boolean;
+  readonly isOffline: boolean;
 }
 
 export interface SentChange {
@@ -110,8 +111,9 @@ export function listReadFailures(
   said: SaidFailures,
 ): readonly unknown[] {
   const isLeftToOfflineBanner = read.isHeld && read.isCutOff;
-  const isQuiet =
-    isLeftToOfflineBanner || !read.isShown || !isReadUnanswered(read) || said.has(error);
+  const isPartOutOfReach = read.status === 'success' && !read.isHeld && read.isOffline;
+  const isUnanswered = isReadUnanswered(read) || isPartOutOfReach;
+  const isQuiet = isLeftToOfflineBanner || !read.isShown || !isUnanswered || said.has(error);
   return isQuiet ? [] : [error];
 }
 

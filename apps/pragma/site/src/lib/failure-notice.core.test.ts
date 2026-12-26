@@ -31,6 +31,7 @@ const FAILED_READ = {
   isShown: true,
   isHeld: false,
   isCutOff: false,
+  isOffline: false,
 } as const;
 
 function sent(mutationId: number, variables: unknown, scopeId = 'songs'): SentChange {
@@ -91,6 +92,23 @@ describe('listReadFailures', () => {
   ])('with data held %s and the network gone %s, tells %o', (isHeld, isCutOff, told) => {
     const read = { ...FAILED_READ, isHeld, isCutOff };
     expect(listReadFailures(read, REFUSAL, NOTHING_SAID)).toEqual(told);
+  });
+
+  it.each([
+    [false, true, [undefined]],
+    [false, false, []],
+    [true, true, []],
+  ])(
+    'with an answer whole for the screen %s and no network %s, tells %o',
+    (isHeld, isOffline, told) => {
+      const read = { ...FAILED_READ, status: 'success', isHeld, isOffline } as const;
+      expect(listReadFailures(read, undefined, NOTHING_SAID)).toEqual(told);
+    },
+  );
+
+  it('waits for the first try of a read, even with no network', () => {
+    const read = { ...FAILED_READ, ...FRESH_READ, isOffline: true };
+    expect(listReadFailures(read, undefined, NOTHING_SAID)).toEqual([]);
   });
 
   it('stays quiet only for the very error a sentence said', () => {

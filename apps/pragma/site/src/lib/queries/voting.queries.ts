@@ -30,7 +30,7 @@ export function useVoteBoard(setlistId: string) {
       () => (setlist === undefined ? undefined : buildVoteBoard(setlist, votes, memberId)),
       [setlist, votes, memberId],
     ),
-    setlistId,
+    { page: { collection: 'setlists', key: setlistId }, ownerId: setlistId },
   );
 }
 

@@ -22,7 +22,7 @@ export function useConcertAnnouncement(sessionId: string) {
       .where(({ announcement: row }) => eq(row.sessionId, sessionId))
       .findOne(),
   );
-  return useBandRow(['announcements'], announcement, sessionId);
+  return useBandRow(['announcements'], announcement, { ownerId: sessionId });
 }
 
 type AnnouncementEdit = Pick<Announcement, 'sessionId' | 'message' | 'prizeLabel' | 'prizeIcon'>;

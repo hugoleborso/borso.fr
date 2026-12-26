@@ -58,6 +58,7 @@ export function useSong(id: string) {
   return useBandRow(
     ['songs'],
     useMemo(() => (song === undefined ? undefined : { song }), [song]),
+    { page: { collection: 'songs', key: id } },
   );
 }
 

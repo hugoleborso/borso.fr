@@ -1,7 +1,7 @@
 import { type QueryClient, replaceEqualDeep } from '@tanstack/react-query';
 import { createListeners } from '../listeners.utils';
 import type { OpenedCollections } from './band-collections.setup';
-import { isBandListRead } from './band-lists.core';
+import { isBandListRead, WITH_ROWS_HELD_BEFORE } from './band-lists.core';
 import type { BandChangeRequests } from './change-runner.setup';
 import { selectDeletedThing } from './deleted-things.core';
 import { HANDED_OVER } from './earlier-change.core';
@@ -73,7 +73,7 @@ export function followBandRefusals(settings: TellingSettings): Telling {
     if (isNews) tell(current);
   };
 
-  const following = refusals.collection.subscribeChanges(read);
+  const following = refusals.collection.subscribeChanges(read, WITH_ROWS_HELD_BEFORE);
   const stopReading = queryClient.getQueryCache().subscribe((event) => {
     const hasRefusals = refusals.collection.size > 0;
     const isWorthReading = isBandListRead(event) && hasRefusals;

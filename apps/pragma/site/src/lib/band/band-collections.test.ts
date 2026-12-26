@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { BAND_COLLECTION_NAMES } from '@domain/read-group.core';
+import { createLiveQueryCollection } from '@tanstack/react-db';
 import { dehydrate, hydrate } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { type FetchStub, stubFetch } from '../queries/queries.test-utils';
@@ -71,6 +72,36 @@ describe('the collections of the band', () => {
     expect(network.calls).toHaveLength(0);
     server.isCut = false;
     await vi.waitFor(() => expect(network.calls.length).toBeGreaterThan(0));
+  });
+
+  it('fill the lists already on the screen once a first read that failed succeeds', async () => {
+    server.isCut = true;
+    const queryClient = createBandClient();
+    const { collections } = (opened = startBandCollections(queryClient));
+    const shown = createLiveQueryCollection((query) => query.from({ song: collections.songs }));
+    const showing = shown.subscribeChanges(() => undefined);
+    await vi.waitFor(
+      () => expect(queryClient.getQueryState(bandListKey('songs'))?.status).toBe('error'),
+      { timeout: 5_000 },
+    );
+    server.isCut = false;
+    await queryClient.refetchQueries({ queryKey: bandListKey('songs') });
+    await vi.waitFor(() =>
+      expect(shown.toArray.map(({ title }) => title).toSorted()).toEqual(['Creep', 'Maniac']),
+    );
+    showing.unsubscribe();
+  });
+
+  it('remember a row of the disk that left', async () => {
+    const queryClient = createBandClient();
+    queryClient.setQueryData(bandListKey('songs'), { etag: null, rows: server.songs });
+    const { rowsByName } = (opened = startBandCollections(queryClient));
+    server.songs = server.songs.filter(({ id }) => id !== 'song-1');
+    expect(rowsByName.get('songs')?.findLeft('song-1')).toBeUndefined();
+    await vi.waitFor(() =>
+      expect(rowsByName.get('songs')?.findLeft('song-1')).toMatchObject({ title: 'Creep' }),
+    );
+    expect(rowsByName.get('songs')?.findLeft('song-2')).toBeUndefined();
   });
 
   it('spare a list that did not change, and read whole a list written meanwhile', async () => {
@@ -163,5 +194,24 @@ describe('the collections of the band', () => {
       expect(collections.registrations.toArray.map(({ id }) => id)).toEqual(['of-near']),
     );
     expect(queryClient.getQueryData(REGISTRATIONS)).toMatchObject({ sessionId: 'near' });
+  });
+
+  it('read the friends of the following concert once the next one, held on the disk, is deleted', async () => {
+    const following = buildConcert('far', '2099-06-20T19:00:00.000Z');
+    const next = buildConcert('near', '2099-01-20T19:00:00.000Z');
+    server.answers[registrationsPath('far')] = { registrations: [{ id: 'of-far' }] };
+    server.answers[registrationsPath('near')] = { registrations: [{ id: 'of-near' }] };
+    const queryClient = createBandClient();
+    server.answers['/api/sessions'] = { sessions: [following, next] };
+    queryClient.setQueryData(bandListKey('sessions'), { etag: null, rows: [following, next] });
+    const { collections } = (opened = startBandCollections(queryClient));
+    await whenEveryListIsRead(queryClient);
+    await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(collections.registrations.toArray.map(({ id }) => id)).toEqual(['of-near']);
+    server.answers['/api/sessions'] = { sessions: [following] };
+    await queryClient.invalidateQueries({ queryKey: bandListKey('sessions') });
+    await vi.waitFor(() =>
+      expect(collections.registrations.toArray.map(({ id }) => id)).toEqual(['of-far']),
+    );
   });
 });

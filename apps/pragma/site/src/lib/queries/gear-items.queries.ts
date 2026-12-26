@@ -67,7 +67,7 @@ export function useGearChecklist(sessionId: string) {
   return useBandRow(
     ['gearItems', 'sessions'],
     useMemo(() => buildChecklist(concert, sessions, gear), [concert, sessions, gear]),
-    sessionId,
+    { page: { collection: 'sessions', key: sessionId }, ownerId: sessionId },
   );
 }
 

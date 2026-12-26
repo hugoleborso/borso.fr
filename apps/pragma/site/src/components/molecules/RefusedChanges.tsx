@@ -6,6 +6,8 @@ import { RefusedChangeActions } from './RefusedChangeActions';
 import { RefusedChangeNotice, type RefusedChangeNoticeProps } from './RefusedChangeNotice';
 import { RefusedChangePlace } from './RefusedChangePlace';
 import { RefusalReason } from './RefusalReason';
+import { useIsContentCut } from './cut-content.hook';
+import { isCutBelow } from './cut-content.utils';
 import { hasMoreToShow, hasRefusalReason, selectRefusalSentenceKey } from './refused-change.core';
 
 export interface RefusedChangesProps extends Omit<
@@ -22,12 +24,19 @@ const LIST_CLASS =
 export function RefusedChanges({ refused, ...controls }: RefusedChangesProps): JSX.Element | null {
   const { t } = useTranslation();
   const [isUnfolded, setIsUnfolded] = useState(false);
+  const [place, setPlace] = useState<HTMLElement | null>(null);
+  const isPlaceCut = useIsContentCut(place, isCutBelow);
   const [first, ...others] = refused;
   if (first === undefined) return null;
   const isAlone = others.length === 0;
-  const isWholeAbove = isAlone && !hasMoreToShow(first);
+  const isWholeAbove = isAlone && !isPlaceCut && !hasMoreToShow(first);
   const lines = refused.map((change) => (
-    <RefusedChangeNotice key={change.key} change={change} isToldAbove={isAlone} {...controls} />
+    <RefusedChangeNotice
+      key={change.key}
+      change={change}
+      isToldAbove={isAlone && !isPlaceCut}
+      {...controls}
+    />
   ));
   const isReasonTold = isAlone && first.deleted === null && hasRefusalReason(first.refusedWith);
   return (
@@ -47,7 +56,7 @@ export function RefusedChanges({ refused, ...controls }: RefusedChangesProps): J
               {t(selectRefusalSentenceKey(first, isAlone), {
                 count: refused.length,
               })}{' '}
-              {isAlone ? <RefusedChangePlace change={first} /> : null}
+              {isAlone ? <RefusedChangePlace change={first} shortenedRef={setPlace} /> : null}
             </>
           )}
         </p>

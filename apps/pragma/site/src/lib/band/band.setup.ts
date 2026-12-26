@@ -44,6 +44,7 @@ interface OpenedBand extends Band {
   readonly dismissRefusal: (key: string) => void;
   readonly noteStillInSync: () => void;
   readonly nameLeftRow: (row: NamedRow) => string | null;
+  readonly isRowLacking: (row: NamedRow) => boolean;
   readonly keepAnswered: (collection: BandCollectionName, rows: readonly object[]) => Promise<void>;
   readonly handOver: () => Promise<void>;
   readonly close: () => Promise<void>;
@@ -110,6 +111,11 @@ function openBand(
     dismissRefusal: telling.dismiss,
     noteStillInSync: syncNotes.noteStillInSync,
     nameLeftRow: createThingFinder(opened).nameLeftRow,
+    isRowLacking: ({ collection, key }) => {
+      const rows = opened.rowsByName.get(collection);
+      const isKept = rows?.presenceOf(key) === 'held';
+      return !isKept && rows?.find(key) === undefined && rows?.findLeft(key) === undefined;
+    },
     keepAnswered: async (collection, rows) =>
       await opened.rowsByName.get(collection)?.keepAnswered(rows),
     handOver: async () =>
@@ -236,6 +242,10 @@ export function changeBandRow(
     return refuseChangeOfGoneRow(refusals, memberId, change);
   }
   return changeBand(request, draw, input);
+}
+
+export function isBandRowLacking(row: NamedRow): boolean {
+  return phone.running?.opened?.isRowLacking(row) === true;
 }
 
 export function dismissBandRefusal(key: string): void {

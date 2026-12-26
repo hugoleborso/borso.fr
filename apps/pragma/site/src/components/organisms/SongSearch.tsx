@@ -9,6 +9,7 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { OfflineGlyph } from '../atoms/OfflineGlyph';
+import { keepEnterFromSubmitting } from '../atoms/enter-key.utils';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { ListRow } from '../molecules/ListRow';
 
@@ -53,6 +54,7 @@ export function SongSearch({ onPick, className }: SongSearchProps): JSX.Element 
           value={query}
           disabled={!isOnline}
           onChange={(event) => changeQuery(event.target.value)}
+          onKeyDown={keepEnterFromSubmitting}
           placeholder={t('catalog.searchSong')}
           className="pl-9"
           aria-label={t('catalog.searchSong')}

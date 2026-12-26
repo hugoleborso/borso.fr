@@ -74,7 +74,10 @@ export function useSketch(compositionId: string) {
     if (composition === undefined) return undefined;
     return { sketch: { composition, ...selectLanesWithClips(compositionId, lanes, clips) } };
   }, [compositionId, composition, lanes, clips]);
-  return useBandRow(['compositions', 'sketchLanes', 'sketchClips'], sketch, compositionId);
+  return useBandRow(['compositions', 'sketchLanes', 'sketchClips'], sketch, {
+    page: { collection: 'compositions', key: compositionId },
+    ownerId: compositionId,
+  });
 }
 
 // @FollowsBlueprint query-band-change

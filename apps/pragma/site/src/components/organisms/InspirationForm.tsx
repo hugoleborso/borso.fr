@@ -18,6 +18,7 @@ import { Icon } from '../atoms/Icon';
 import { HintText } from '../atoms/HintText';
 import { Input } from '../atoms/Input';
 import { OfflineGlyph } from '../atoms/OfflineGlyph';
+import { keepEnterFromSubmitting } from '../atoms/enter-key.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { PassageSecondField } from '../molecules/PassageSecondField';
 import { SongActionRow } from '../molecules/PickableSongRow';
@@ -175,6 +176,7 @@ export function InspirationForm({
                   maxLength={SONG_TEXT_FIELD_MAX_LENGTH}
                   enterKeyHint="search"
                   onChange={(event) => typeTitle(event.target.value)}
+                  onKeyDown={keepEnterFromSubmitting}
                 />
               </span>
             </label>

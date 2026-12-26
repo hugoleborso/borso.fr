@@ -3,6 +3,8 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
+import type { ToldRefusal } from '../../lib/band/told-refusals.core';
+import { stubLayout } from './layout.test-utils';
 import { RefusedChangeNotice } from './RefusedChangeNotice';
 import { RefusedChanges } from './RefusedChanges';
 
@@ -194,4 +196,47 @@ describe('the notice of a refused change', () => {
       expect(controls.onDismiss).toHaveBeenCalledExactlyOnceWith('key-2');
     },
   );
+
+  describe('about a deleted thing whose title is very long', () => {
+    const title = 'W'.repeat(256);
+    const deletion: ToldRefusal = {
+      ...REFUSAL,
+      isDeletion: true,
+      typedTexts: [],
+      deleted: { name: title },
+    };
+    const restores: (() => void)[] = [];
+
+    afterEach(() => {
+      for (const restore of restores.splice(0)) restore();
+    });
+
+    function showAlone(change: ToldRefusal): void {
+      render(
+        <RefusedChanges
+          refused={[change]}
+          onDismiss={vi.fn()}
+          onSendAgain={vi.fn()}
+          onShown={vi.fn()}
+        />,
+      );
+    }
+
+    it('cuts the title after two lines, and gives it whole behind Show', () => {
+      restores.push(stubLayout({ clientHeight: 40, scrollHeight: 200 }));
+      showAlone(deletion);
+      const [shortened] = screen.getAllByText(`Tasks · ${title}`);
+      expect(shortened?.classList.contains('line-clamp-2')).toBe(true);
+      fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+      const [, whole] = screen.getAllByText(`Tasks · ${title}`);
+      expect(whole?.className).not.toContain('line-clamp');
+    });
+
+    it('does not repeat behind Show a title told whole above', () => {
+      restores.push(stubLayout({ clientHeight: 40, scrollHeight: 40 }));
+      showAlone({ ...deletion, typedTexts: ['Strings'] });
+      fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+      expect(screen.getAllByText(`Tasks · ${title}`)).toHaveLength(1);
+    });
+  });
 });

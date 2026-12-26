@@ -11,6 +11,7 @@ import {
   rememberSessionMember,
 } from '../session-marker.adapter';
 import {
+  isBandRowLacking,
   onBandStatusChange,
   onStorageFailure,
   readBand,
@@ -108,6 +109,29 @@ describe('the band of the signed-in member', () => {
     await Promise.all([first, second]);
     expect(readBand().memberId).toBe('chloe');
     expect(readBand().collections.songs.size).toBe(0);
+  });
+
+  it('lacks a row it never held, and never one a waiting deletion took off before the list came', async () => {
+    const list = { etag: null, rows: server.songs };
+    server.isCut = true;
+    expect(isBandRowLacking({ collection: 'songs', key: 'song-1' })).toBe(false);
+    queryClient.setQueryData(bandListKey('songs'), list);
+    await startBand(queryClient, MEMBER_ID, TEST_CHANGES);
+    const { changes, collections } = readBand();
+    const show = (): void => void collections.songs.delete('song-1');
+    await changes.change({ request: 'deleteSong', show }).kept;
+    stopBand();
+    await startBand(queryClient, MEMBER_ID, TEST_CHANGES);
+    await vi.waitFor(async () =>
+      expect(await readBand().changes.listWaitingKeys()).toHaveLength(1),
+    );
+    queryClient.setQueryData(bandListKey('songs'), list);
+
+    expect(readBand().collections.songs.toArray.map(({ id }) => id)).toEqual(['song-2']);
+    const lacking = ['song-1', 'song-2', 'made-since'].filter((key) =>
+      isBandRowLacking({ collection: 'songs', key }),
+    );
+    expect(lacking).toEqual(['made-since']);
   });
 
   it('starts although the disk cannot be read, and says so', async () => {

@@ -17,6 +17,12 @@ describe('the banner of the waiting changes', () => {
     expect(screen.queryByRole('status')).toBeNull();
   });
 
+  it('keeps its dot round beside a long sentence', () => {
+    render(<OfflineBanner isOnline={false} waitingCount={0} {...SYNCED_TODAY} />);
+    const dot = screen.getByRole('status').querySelector('[aria-hidden]');
+    expect(dot?.classList.contains('shrink-0')).toBe(true);
+  });
+
   it('says how many changes wait, online and offline', () => {
     render(<OfflineBanner isOnline waitingCount={1} {...SYNCED_TODAY} />);
     expect(screen.getByRole('status').textContent).toBe('1 change waiting to be sent');
