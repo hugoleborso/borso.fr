@@ -7,6 +7,7 @@ import type { ReadOutcome } from '../../lib/read-outcome.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
+import { RecordName } from '../atoms/RecordName';
 import { ListRow } from '../molecules/ListRow';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { formatDuration } from '../molecules/song-duration.utils';
@@ -90,12 +91,12 @@ export function TakeList({
                   leading={<Icon name="play" className="text-ink-soft" />}
                   onClick={() => onSelect(row.id)}
                 >
-                  <span className="min-w-0 break-words">{summary}</span>
+                  <RecordName name={summary} />
                 </ListRow>
               ) : (
                 <span className="flex flex-1 min-w-0 items-center gap-2 min-h-11 text-meta text-ink-soft">
                   <Icon name="cloudOff" size="sm" />
-                  <span className="min-w-0 break-words">{summary}</span>
+                  <RecordName name={summary} />
                 </span>
               )}
               {view.isPending ? (

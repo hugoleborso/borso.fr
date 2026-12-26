@@ -170,7 +170,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
                 instruments={instruments}
                 heldInstrumentIds={selectHeldInstrumentIds(song.defaultLineup, signedInMember.data)}
                 surface="song"
-                previewClassName="min-h-40 computer-with-strip:min-h-38 grow basis-0"
+                previewClassName="min-h-40 low-phone:min-h-34 computer-with-strip:min-h-38 grow basis-0"
                 action={
                   <ButtonLink
                     to={`/catalog/${song.id}/scene`}

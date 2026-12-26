@@ -46,7 +46,7 @@ export function WrappingEmailField({
         }}
         onKeyDown={submitOnEnter}
         onBlur={onBlur}
-        className="min-h-11"
+        className="max-h-17 min-h-11"
       />
     </LabelledField>
   );

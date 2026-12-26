@@ -16,10 +16,12 @@ export function OfflineBanner({ isOnline, waitingCount }: OfflineBannerProps): J
       data-top-strip
       role="status"
       aria-live="polite"
-      className="flex items-center gap-2.5 border-b border-rule bg-warn-soft px-4 py-2 text-meta text-ink"
+      className="flex items-center gap-2.5 border-b border-rule bg-warn-soft px-4 py-2 low-phone:py-1 text-meta text-ink low-phone:text-label"
     >
       <PulsingDot tone="warn" />
-      {isOnline ? null : <span className="font-medium">{t('common.offlineTitle')}</span>}
+      {isOnline ? null : (
+        <span className="font-medium low-phone:shrink-0">{t('common.offlineTitle')}</span>
+      )}
       <span className="min-w-0">
         {hasChangesWaiting
           ? t('common.waitingChanges', { count: waitingCount })

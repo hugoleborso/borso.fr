@@ -8,6 +8,7 @@ import {
   type StageGearItem,
   type StageMember,
 } from '../../routes/sessions/gear-stage.core';
+import { RecordName } from '../atoms/RecordName';
 import { HolderSelect } from './HolderSelect';
 import { InstalledCheckbox } from './InstalledCheckbox';
 import { ListRow } from './ListRow';
@@ -42,7 +43,11 @@ export function StageGearRow({
           onClick={onSelect}
           className="min-h-0"
         >
-          <span className="min-w-0 text-body wrap-anywhere">{item.label}</span>
+          <RecordName
+            name={item.label}
+            lowPhoneLines="one"
+            className="text-body wrap-anywhere stage-landscape:line-clamp-2"
+          />
         </ListRow>
         <ReadableText
           name={item.label}

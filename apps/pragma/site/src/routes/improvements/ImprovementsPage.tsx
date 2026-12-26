@@ -10,6 +10,7 @@ import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { Chip } from '../../components/atoms/Chip';
 import { Icon, type IconName } from '../../components/atoms/Icon';
+import { RecordName } from '../../components/atoms/RecordName';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { ImprovementKindBadge } from '../../components/molecules/ImprovementKindBadge';
 import { FilterMenu } from '../../components/molecules/FilterMenu';
@@ -176,7 +177,7 @@ export function ImprovementsPage(): JSX.Element {
         {visibleImprovements.map((row) => (
           <li
             key={row.id}
-            className="flex items-start gap-3 bg-leaf border border-rule rounded-md px-3 py-2 hover:border-rule-strong transition-colors"
+            className="flex items-start gap-3 bg-leaf border border-rule rounded-md px-3 py-2 low-phone:py-1 hover:border-rule-strong transition-colors"
           >
             <Chip
               pressed={row.votedByViewer}
@@ -190,12 +191,13 @@ export function ImprovementsPage(): JSX.Element {
               <span className="font-medium">{row.voteCount}</span>
             </Chip>
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap">
-                <ListRow
-                  onClick={() => editImprovement(row)}
-                  className="w-auto text-meta wrap-anywhere"
-                >
-                  {row.title}
+              <div className="flex items-center gap-2 low-phone:gap-1 flex-wrap">
+                <ListRow onClick={() => editImprovement(row)} className="w-auto text-meta">
+                  <RecordName
+                    name={row.title}
+                    lowPhoneLines="three"
+                    className="wrap-anywhere low-phone:leading-tight"
+                  />
                 </ListRow>
                 <ImprovementKindBadge kind={row.kind} />
                 <Badge tone={row.status === 'shipped' ? 'accent' : 'default'}>

@@ -1,0 +1,300 @@
+// @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import './i18n/i18n.setup';
+import { PageTitle } from './components/atoms/PageTitle';
+import { RecordName } from './components/atoms/RecordName';
+import { RecordNameWithFact } from './components/atoms/RecordNameWithFact';
+import { ConfirmDialog } from './components/molecules/ConfirmDialog';
+import { PageHeader } from './components/molecules/PageHeader';
+import { sheetVariants } from './components/molecules/sheet.variants';
+import { TaskForm } from './components/organisms/TaskForm';
+
+const LOW_PHONE_CLASS_PATTERN = /\blow-phone(?:-with-strip)?:([^\s'"`]+)/g;
+const ROOM_GIVING_CLASS_PATTERN =
+  /^(-?m[tblxy]?-|p[tbxy]?-|gap(-[xy])?-|leading-|text-(heading|title|label)$|tracking-|shrink-0$|max-h-|min-h-34$|min-h-19$|not-sr-only$)/;
+const LINE_SHARING_CLASS_PATTERN =
+  /^(flex|flex-wrap|grid|grid-cols-\[minmax\(0,1fr\)_auto\]|col-span-full|col-start-2|row-start-1|min-w-0|flex-auto|flex-\[[\d_.]+rem\]|items-baseline|self-baseline|self-center|items-center|flex-row|w-auto|contents|basis-(full|24)|order-[12]|max-w-(max|full)|whitespace-pre|break-all)$/;
+const NAME_CUTTING_CLASS_PATTERN = /^(line-clamp-[123]|truncate)$/;
+const FILES_CUTTING_A_NAME = [
+  './components/atoms/PageTitle.tsx',
+  './components/atoms/RecordName.tsx',
+  './components/molecules/BackLink.tsx',
+  './components/molecules/PageHeader.tsx',
+  './components/organisms/SessionSetlistPreview.tsx',
+  './routes/sessions/PracticeModePage.tsx',
+];
+const FILES_WITH_A_LIST_OF_NAMES = [
+  './components/molecules/InspirationCard.tsx',
+  './components/molecules/PickableSongRow.tsx',
+  './components/molecules/StageGearRow.tsx',
+  './components/molecules/TaskRow.tsx',
+  './components/molecules/VoteCatalogRow.tsx',
+  './components/organisms/BarsList.tsx',
+  './components/organisms/ConcertRegistrationsCard.tsx',
+  './components/organisms/HeldInstrumentList.tsx',
+  './components/organisms/SetlistEntryRow.tsx',
+  './components/organisms/SetlistLineupGrid.tsx',
+  './components/organisms/SongCard.tsx',
+  './components/organisms/VoteProposalRow.tsx',
+  './components/organisms/VoteTally.tsx',
+  './routes/improvements/ImprovementsPage.tsx',
+  './routes/sessions/SessionsPage.tsx',
+];
+const LONG_NAME = 'Set principal avec une fin ouverte puis une reprise avec un.';
+const HIDING_PATTERN = /sr-only|hidden/;
+const HEIGHT_LIMITED_FILES = [
+  './components/molecules/sheet.variants.ts',
+  './components/organisms/PracticeTakes.tsx',
+  './components/organisms/SongDetail.tsx',
+  './components/organisms/YoutubePassagePlayer.tsx',
+];
+const TIGHT_HEADER_FILES = [
+  './components/organisms/AccountSettings.tsx',
+  './components/organisms/SessionDetail.tsx',
+  './components/organisms/SongDetailHeader.tsx',
+  './components/organisms/SongEditHeader.tsx',
+  './routes/compos/SketchPage.tsx',
+  './routes/home/HomePage.tsx',
+  './routes/setlists/SetlistVotePage.tsx',
+];
+const TIGHT_LIST_FILES = [
+  './components/molecules/TaskRow.tsx',
+  './components/organisms/TaskList.tsx',
+  './components/organisms/VoteClosePanel.tsx',
+  './components/organisms/VoteProposalRow.tsx',
+  './components/organisms/VoteTally.tsx',
+];
+const PUBLIC_LANDING_FILES = [
+  './components/atoms/PreviewImage.tsx',
+  './components/organisms/ConcertTicket.tsx',
+  './routes/concerts/ConcertsLandingPage.tsx',
+];
+const LOW_PHONE_VARIANT =
+  /@custom-variant low-phone \{\s*@media \(width < 40rem\) and \(height < 38rem\) \{\s*@slot;\s*\}\s*\}/;
+
+const SOURCES = import.meta.glob<string>(['./**/*.{ts,tsx}', '!./**/*.test.{ts,tsx}'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+function listLowPhoneClasses(file: string): string[] {
+  const source = SOURCES[file];
+  if (source === undefined) throw new Error(`${file} is not a source file`);
+  return [...source.matchAll(LOW_PHONE_CLASS_PATTERN)].map(([, utility]) => utility ?? '');
+}
+
+// @FollowsBlueprint test-component-render
+describe('screens in Safari on a small phone', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it('gives the page the room of its header, on every page that was too tall', () => {
+    render(
+      <MemoryRouter>
+        <PageHeader title="Compte" isTightOnLowPhone>
+          <p>Profil</p>
+        </PageHeader>
+      </MemoryRouter>,
+    );
+    const header = screen.getByRole('banner');
+    expect(header.classList.contains('low-phone:pt-(--top-inset)')).toBe(true);
+    expect(header.classList.contains('low-phone:pb-1')).toBe(true);
+    expect(
+      screen.getByRole('heading', { level: 1 }).classList.contains('low-phone:text-heading'),
+    ).toBe(true);
+    const tightFiles = Object.keys(SOURCES)
+      .filter((file) => /\n\s+isTightOnLowPhone\n/.test(SOURCES[file] ?? ''))
+      .toSorted();
+    expect(tightFiles).toEqual(TIGHT_HEADER_FILES);
+  });
+
+  it('lets a sheet use the whole height before it scrolls', () => {
+    expect(sheetVariants({ size: 'sheet' })).toContain('low-phone:max-h-[calc(100dvh-0.5rem)]');
+  });
+
+  it.each(TIGHT_LIST_FILES)('tightens the rows of %s, so two of them show whole', (file) => {
+    expect(listLowPhoneClasses(file)).not.toEqual([]);
+  });
+
+  it('gives the room by spacing, title size and frame height, never by hiding', () => {
+    const utilities = Object.keys(SOURCES).flatMap(listLowPhoneClasses);
+    const allowed = [
+      ROOM_GIVING_CLASS_PATTERN,
+      LINE_SHARING_CLASS_PATTERN,
+      NAME_CUTTING_CLASS_PATTERN,
+    ];
+    expect(utilities).not.toEqual([]);
+    expect(
+      utilities.filter((utility) => !allowed.some((pattern) => pattern.test(utility))),
+    ).toEqual([]);
+  });
+
+  it('cuts a name only where its whole text is kept as a title', () => {
+    const cuttingFiles = Object.keys(SOURCES)
+      .filter((file) =>
+        listLowPhoneClasses(file).some((utility) => NAME_CUTTING_CLASS_PATTERN.test(utility)),
+      )
+      .toSorted();
+    expect(cuttingFiles).toEqual(FILES_CUTTING_A_NAME);
+    for (const file of cuttingFiles) expect(SOURCES[file]).toMatch(/title=\{|<RecordName/);
+  });
+
+  it.each([
+    ['one', 'max-sm:compact-screen:line-clamp-1'],
+    ['two', 'max-sm:compact-screen:line-clamp-2'],
+  ] as const)(
+    'cuts a name past 48 characters to %s on any phone under 768 px high, never a shorter one',
+    (lines, cut) => {
+      const shorter = LONG_NAME.slice(0, 48);
+      render(
+        <>
+          <RecordName name={LONG_NAME} lowPhoneLines={lines} />
+          <RecordName name={shorter} lowPhoneLines={lines} />
+        </>,
+      );
+      expect(screen.getByTitle(LONG_NAME).classList.contains(cut)).toBe(true);
+      expect(screen.getByTitle(shorter).className).not.toContain('compact-screen');
+    },
+  );
+
+  it('gives each text of a guest the whole width on a low phone, under the name and the button', () => {
+    const classes = listLowPhoneClasses('./components/organisms/ConcertRegistrationsCard.tsx');
+    expect(classes.filter((utility) => utility === 'col-span-full')).toHaveLength(3);
+  });
+
+  it('cuts the title of a page past 48 characters on any phone, and shortens the song of a task', () => {
+    render(<PageTitle title={LONG_NAME} />);
+    expect(
+      screen.getByRole('heading').classList.contains('max-sm:compact-screen:line-clamp-2'),
+    ).toBe(true);
+    expect(SOURCES['./components/molecules/TaskRow.tsx']).toContain(
+      'max-sm:compact-screen:flex-[1_1_5rem]',
+    );
+  });
+
+  it('cuts a long name, and keeps all of it to be read', () => {
+    render(<RecordName name={LONG_NAME} />);
+    const name = screen.getByText(LONG_NAME);
+    expect(name.classList.contains('low-phone:line-clamp-2')).toBe(true);
+    expect(name.getAttribute('title')).toBe(LONG_NAME);
+  });
+
+  it('cuts the name and never the fact written after it', () => {
+    render(<RecordNameWithFact name={LONG_NAME} fact="16 songs" />);
+    expect(screen.getByText(LONG_NAME).classList.contains('low-phone:line-clamp-1')).toBe(true);
+    const fact = screen.getByText(/16 songs/);
+    expect(fact.classList.contains('low-phone:shrink-0')).toBe(true);
+    expect(fact.closest('[class*="line-clamp"]')).toBeNull();
+  });
+
+  it.each(FILES_WITH_A_LIST_OF_NAMES)('cuts the long names of %s, so two rows show', (file) => {
+    expect(SOURCES[file]).toContain('<RecordName');
+  });
+
+  it('puts the back link and a short title on one line while a banner shows', () => {
+    render(
+      <MemoryRouter>
+        <PageHeader back={{ to: '/band', label: 'Groupe' }} title="Compte" />
+      </MemoryRouter>,
+    );
+    const header = screen.getByRole('banner');
+    expect(header.classList.contains('low-phone-with-strip:flex')).toBe(true);
+    expect(header.classList.contains('low-phone-with-strip:items-baseline')).toBe(true);
+    const backLink = within(header).getByRole('link', { name: 'Groupe' });
+    expect(backLink.parentElement).toBe(header);
+    expect(backLink.classList.contains('low-phone-with-strip:self-baseline')).toBe(true);
+    expect(within(backLink).getByTitle('Groupe').classList.contains('items-baseline')).toBe(true);
+    let group = within(header).getByRole('heading', { level: 1 }).parentElement;
+    while (group !== null && group !== header) {
+      expect(group.classList.contains('low-phone-with-strip:contents')).toBe(true);
+      group = group.parentElement;
+    }
+  });
+
+  it('leaves a long title on lines of its own', () => {
+    render(
+      <MemoryRouter>
+        <PageHeader back={{ to: '/band', label: 'Groupe' }} title={LONG_NAME} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('banner').classList.contains('low-phone-with-strip:flex')).toBe(false);
+  });
+
+  it('shows the four labels of a task at every height', () => {
+    render(
+      <TaskForm
+        draftKey="new"
+        values={{
+          title: '',
+          notes: '',
+          status: 'todo',
+          assigneeId: null,
+          songId: null,
+          sessionId: null,
+          dueDate: '',
+        }}
+        isEditing={false}
+        members={[]}
+        songs={[]}
+        sessions={[]}
+        onSubmit={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    for (const label of ['Status', 'Song', 'Session']) {
+      expect(screen.getByText(label).className).not.toMatch(HIDING_PATTERN);
+    }
+    const [stacked, inline] = screen.getAllByText('Assignee');
+    expect(stacked?.className).toContain('[@media(height<41rem)]:hidden');
+    expect(inline?.className).toContain('[@media(height<41rem)]:flex');
+  });
+
+  it('cuts a question that is too long and keeps all of it to be read', () => {
+    render(
+      <ConfirmDialog
+        question={LONG_NAME}
+        confirmLabel="Retirer"
+        onConfirm={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+    const question = screen.getByText(LONG_NAME);
+    expect(question.classList.contains('line-clamp-6')).toBe(true);
+    expect(question.getAttribute('title')).toBe(LONG_NAME);
+  });
+
+  it('keeps the title of the takes of a rehearsal on the screen', () => {
+    expect(listLowPhoneClasses('./components/organisms/PracticeTakes.tsx')).toContain(
+      'not-sr-only',
+    );
+  });
+
+  it('keeps each card of the account clear of the banner, and the alerts from scrolling', () => {
+    expect(listLowPhoneClasses('./components/organisms/AccountSettings.tsx')).toContain('pt-1.5');
+    expect(SOURCES['./components/organisms/NotificationSettings.tsx']).not.toMatch(/overflow-/);
+  });
+
+  it('sets a height only on a sheet, a list of takes, a chord preview and a video, never on a button or a link', () => {
+    const limitedFiles = Object.keys(SOURCES)
+      .filter((file) =>
+        listLowPhoneClasses(file).some((utility) => /^(min-|max-)?(h|size)-/.test(utility)),
+      )
+      .toSorted();
+    expect(limitedFiles).toEqual(HEIGHT_LIMITED_FILES);
+  });
+
+  it('changes nothing at 375 by 667 or on a computer', () => {
+    expect(readFileSync(`${import.meta.dirname}/styles/tokens.css`, 'utf8')).toMatch(
+      LOW_PHONE_VARIANT,
+    );
+  });
+
+  it.each(PUBLIC_LANDING_FILES)('leaves %s of the public landing as it was', (file) => {
+    expect(listLowPhoneClasses(file)).toEqual([]);
+  });
+});

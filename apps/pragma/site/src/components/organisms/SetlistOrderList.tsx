@@ -107,12 +107,12 @@ export function SetlistOrderList({
   return (
     <div className="flex flex-col gap-2">
       <PinnedControls area={pinnedArea}>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 cramped-room:flex-wrap">
           <Chip pressed={isCurveShown} onPress={() => setIsCurveShown((shown) => !shown)}>
             <Icon name="chart" />
             {t('setlist.energyCurve')}
           </Chip>
-          <span className="break-words text-meta text-ink-soft">{summary}</span>
+          <span className="min-w-0 break-words text-meta text-ink-soft">{summary}</span>
         </div>
         {isCurveShown ? <EnergyCurve bars={bars} liftedId={lift?.liftedId ?? null} /> : null}
       </PinnedControls>

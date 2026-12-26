@@ -16,8 +16,9 @@ const CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
 export function SceneTitle({ title }: SceneTitleProps): JSX.Element {
   return (
     <h2
+      title={title}
       className={composeClassName(
-        'm-0 font-display break-words text-stage-ink',
+        'm-0 font-display break-words text-stage-ink phone-landscape:line-clamp-2',
         CLASS_BY_SIZE[selectTitleSize(title)],
       )}
     >

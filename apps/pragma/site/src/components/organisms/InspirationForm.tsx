@@ -232,7 +232,7 @@ export function InspirationForm({
         </form.Field>
       </div>
       <div
-        className="flex flex-col gap-2"
+        className="flex flex-col gap-2 low-phone:gap-1"
         hidden={step !== 'passage'}
         onInvalidCapture={() => setStep('passage')}
       >

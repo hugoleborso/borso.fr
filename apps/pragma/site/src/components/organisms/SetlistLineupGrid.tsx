@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { MemberMark } from '../atoms/MemberMark';
+import { RecordName } from '../atoms/RecordName';
 import { ListRow } from '../molecules/ListRow';
 import { MemberChip } from '../molecules/MemberChip';
 import {
@@ -145,7 +146,7 @@ function RowTitle({ row }: { readonly row: LineupGridRow }): JSX.Element {
         <span className="shrink-0 font-mono text-ink-faint">
           {String(row.position).padStart(POSITION_DIGITS, '0')}
         </span>
-        <span className="min-w-0 break-words font-medium">{row.title}</span>
+        <RecordName name={row.title} lowPhoneLines="three" className="font-medium" />
       </p>
       {isBadgeShown ? (
         <span

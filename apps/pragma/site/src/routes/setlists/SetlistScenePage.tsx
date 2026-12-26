@@ -10,9 +10,9 @@ import { useParams } from 'react-router-dom';
 import { resolveLineup } from '@domain/lineup.core';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { SceneStage } from '../../components/atoms/SceneStage';
+import { SceneFacts } from '../../components/molecules/SceneFacts';
 import { SceneTitle } from '../../components/atoms/SceneTitle';
 import { Button } from '../../components/atoms/Button';
-import { Icon } from '../../components/atoms/Icon';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { SongNotes } from '../../components/molecules/SongNotes';
 import { ChordChartSwitcher } from '../../components/organisms/ChordChartSwitcher';
@@ -55,7 +55,8 @@ const FOCUS_WITHOUT_SCROLLING: FocusOptions = { preventScroll: true };
 
 const NO_ROWS: readonly never[] = [];
 const NO_LINEUP = {};
-const CAPTION_CLASS = 'text-label tracking-[0.18em] uppercase text-stage-ink-dim m-0';
+const CAPTION_CLASS =
+  'text-label tracking-[0.18em] uppercase text-stage-ink-dim m-0 phone-landscape:line-clamp-1';
 
 export function SetlistScenePage(): JSX.Element {
   const { setlistId } = useParams<{ setlistId: string }>();
@@ -189,7 +190,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
             {t('scene.leave')}
           </Button>
           <div className="min-w-0">
-            <p className={CAPTION_CLASS}>
+            <p className={CAPTION_CLASS} title={setlistName}>
               {[
                 ...(entriesQuery.data === undefined
                   ? []
@@ -198,21 +199,7 @@ function SetlistScene({ setlistId }: { readonly setlistId: string }): JSX.Elemen
               ].join(' · ')}
             </p>
             <SceneTitle title={headline.title ?? (isSongGone ? t('scene.unknownSong') : '')} />
-            <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-stage-ink-dim m-0 mt-1">
-              {headline.artist === '' ? null : <span className="min-w-0">{headline.artist}</span>}
-              {headline.tonalityLabel === null ? null : (
-                <span className="font-mono text-stage-ink">{headline.tonalityLabel}</span>
-              )}
-              {headline.capo === null ? null : (
-                <span className="font-mono">{t('scene.capo', { fret: headline.capo })}</span>
-              )}
-              {headline.energy === null ? null : (
-                <span className="inline-flex items-center gap-1">
-                  <Icon name="bolt" size="sm" />
-                  {headline.energy}
-                </span>
-              )}
-            </p>
+            <SceneFacts headline={headline} />
             <ChordChartSwitcher
               charts={chordProCharts}
               instruments={instruments}

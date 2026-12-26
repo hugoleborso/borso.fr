@@ -16,6 +16,8 @@ import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
+import { RecordName } from '../atoms/RecordName';
+import { RecordNameWithFact } from '../atoms/RecordNameWithFact';
 import { ListRow } from '../molecules/ListRow';
 import { joinSummaryItems } from '../molecules/summary-line.utils';
 
@@ -69,13 +71,17 @@ export function BarsList({ bars, statusLabel, onSelect, onRemove }: BarsListProp
             className={ROW_OPENING_BUTTON_CLASS}
             onClick={() => onSelect(row.original.id)}
           >
-            {row.original.name}
-            <span className="md:hidden text-meta font-mono text-ink-soft">
-              {row.original.city ?? ''} · {formatCapacity(row.original.capacity)}
-            </span>
-            <span className="md:hidden text-meta text-ink-soft">
-              {joinSummaryItems([row.original.ownerName, row.original.moodLabel])}
-            </span>
+            <RecordName name={row.original.name} className="wrap-anywhere" />
+            <RecordNameWithFact
+              name={row.original.city ?? ''}
+              fact={formatCapacity(row.original.capacity)}
+              className="md:hidden text-meta font-mono text-ink-soft low-phone:max-w-full"
+            />
+            <RecordName
+              name={joinSummaryItems([row.original.ownerName, row.original.moodLabel])}
+              lowPhoneLines="one"
+              className="md:hidden text-meta text-ink-soft"
+            />
           </ListRow>
         ),
         enableSorting: true,

@@ -44,8 +44,8 @@ export interface TaskFormProps {
 }
 
 const LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
-const PLAIN_LABEL_CLASS = `${LABEL_CLASS} [@media(height<41rem)]:sr-only`;
-const FIELD_CLASS = 'flex min-w-0 flex-col gap-1';
+const FIELD_CLASS = 'flex min-w-0 flex-col gap-1 low-phone:gap-0';
+const INLINE_LABEL_CLASS = 'hidden min-h-11 items-center pr-1 [@media(height<41rem)]:flex';
 const NO_LINK_VALUE = '';
 const TASK_STATUS_ICON = {
   todo: 'tasks',
@@ -109,7 +109,10 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
         </form.Subscribe>
       }
     >
-      <div data-fits-sheet className="flex min-h-0 flex-col gap-2 [@media(height<41rem)]:gap-1">
+      <div
+        data-fits-sheet
+        className="flex min-h-0 flex-col gap-2 [@media(height<41rem)]:gap-1 low-phone:gap-0.5"
+      >
         <div className={FIELD_CLASS}>
           <label className={LABEL_CLASS} htmlFor="task-title">
             {t('tasks.titleField')}
@@ -134,7 +137,9 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
             'min-h-20 shrink! [@media(height<41rem)]:min-h-14',
           )}
         >
-          <span className={PLAIN_LABEL_CLASS}>{t('tasks.assignee')}</span>
+          <span className={composeClassName(LABEL_CLASS, '[@media(height<41rem)]:hidden')}>
+            {t('tasks.assignee')}
+          </span>
           <form.Field name="assigneeId">
             {(field) => (
               <ul
@@ -142,6 +147,12 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
                 // eslint-disable-next-line borso/no-vertical-scroll-container -- the members, the one list of the sheet, whose fields stay in place
                 className="m-0 flex min-h-0 list-none flex-wrap gap-1 overflow-y-auto p-0"
               >
+                <li
+                  aria-hidden="true"
+                  className={composeClassName(LABEL_CLASS, INLINE_LABEL_CLASS)}
+                >
+                  {t('tasks.assignee')}
+                </li>
                 <li>
                   <Chip
                     pressed={field.state.value === null}
@@ -172,8 +183,13 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
             )}
           </form.Field>
         </div>
-        <div className={FIELD_CLASS}>
-          <span className={PLAIN_LABEL_CLASS}>{t('tasks.status')}</span>
+        <div
+          className={composeClassName(
+            FIELD_CLASS,
+            '[@media(height<41rem)]:flex-row [@media(height<41rem)]:items-center [@media(height<41rem)]:gap-2',
+          )}
+        >
+          <span className={LABEL_CLASS}>{t('tasks.status')}</span>
           <form.Field name="status">
             {(field) => (
               <div className="flex flex-wrap gap-1" role="group">
@@ -194,7 +210,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
         <div className="grid grid-cols-2 gap-3">
           {songs === undefined ? null : (
             <div className={FIELD_CLASS}>
-              <label className={PLAIN_LABEL_CLASS} htmlFor="task-song">
+              <label className={LABEL_CLASS} htmlFor="task-song">
                 {t('tasks.linkedSong')}
               </label>
               <form.Field name="songId">
@@ -214,7 +230,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
           )}
           {sessions === undefined ? null : (
             <div className={FIELD_CLASS}>
-              <label className={PLAIN_LABEL_CLASS} htmlFor="task-session">
+              <label className={LABEL_CLASS} htmlFor="task-session">
                 {t('tasks.linkedSession')}
               </label>
               <form.Field name="sessionId">

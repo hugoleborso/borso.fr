@@ -149,6 +149,7 @@ export function SetlistVotePage(): JSX.Element {
       <IconButton
         icon="close"
         label={t('voting.backToVote')}
+        className="low-phone-with-strip:-my-2"
         onClick={() => setIsClosingOpen(false)}
       />
     ),
@@ -166,17 +167,20 @@ export function SetlistVotePage(): JSX.Element {
     <section
       data-fits-screen={isCardAlone ? true : undefined}
       className={composeClassName(
-        'flex flex-col gap-4',
-        isCardAlone ? 'min-h-0 flex-1 short-screen:gap-2' : 'pb-8',
+        'flex flex-col gap-4 low-phone:gap-2',
+        isCardAlone
+          ? 'min-h-0 flex-1 short-screen:gap-2 low-phone:gap-1 low-phone-with-strip:gap-0'
+          : 'pb-8',
       )}
     >
       <PageHeader
-        className="mx-0 mb-0 sm:mx-0 sm:mb-0 lg:mx-0 lg:mt-0 lg:mb-0"
+        className="mx-0 mb-0 low-phone-with-strip:pb-0 sm:mx-0 sm:mb-0 lg:mx-0 lg:mt-0 lg:mb-0"
+        isTightOnLowPhone
         back={{ to: `/setlists/${setlistId}`, label: displayedName }}
         title={t('voting.pageTitle')}
         actions={headerExtraByKind[headerAction]}
       >
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-2 low-phone:gap-0.5 low-phone-with-strip:gap-0">
           {isVoting ? (
             <SectionTabs
               label={t('voting.panelLabel')}

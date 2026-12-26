@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge } from '../atoms/Badge';
 import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
+import { RecordName } from '../atoms/RecordName';
 import { ListRow } from './ListRow';
 import { selectNotConcertReadyLabelKey } from './pool-song-row.core';
 
@@ -44,14 +45,14 @@ export function PoolSongRow({
     >
       <span className="flex-1 min-w-0 flex flex-col gap-1">
         <span className="flex items-center gap-2 flex-wrap">
-          <span className="font-medium text-body break-words">{title}</span>
+          <RecordName name={title} className="font-medium text-body" />
           {notConcertReadyLabelKey === null ? null : (
             <Chip tone={isChosenByThisBallot ? 'solid' : 'default'}>
               {t(notConcertReadyLabelKey)}
             </Chip>
           )}
         </span>
-        <span className="break-words text-meta text-ink-soft">{artist}</span>
+        <RecordName name={artist} lowPhoneLines="one" className="text-meta text-ink-soft" />
       </span>
       <Badge
         tone={isChosenByThisBallot ? 'solid' : 'mono'}

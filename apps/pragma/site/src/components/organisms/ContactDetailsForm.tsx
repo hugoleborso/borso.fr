@@ -38,7 +38,7 @@ export function ContactDetailsForm(props: ContactDetailsFormProps): JSX.Element 
         event.stopPropagation();
         void form.handleSubmit().catch(() => undefined);
       }}
-      className="flex flex-col gap-2"
+      className="flex flex-col gap-2 low-phone-with-strip:gap-1"
     >
       <label className={FIELD_LABEL_CLASS} htmlFor="account-phone">
         {t('account.phone')}

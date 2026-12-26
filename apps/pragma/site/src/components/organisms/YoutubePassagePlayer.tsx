@@ -61,7 +61,7 @@ export function YoutubePassagePlayer({
         data-end-seconds={endSeconds ?? undefined}
         className={composeClassName(
           'aspect-video w-full overflow-hidden rounded-md bg-ink',
-          isCompact && 'max-h-44',
+          isCompact && 'max-h-44 low-phone:max-h-30',
         )}
       />
       {isBlocked ? (

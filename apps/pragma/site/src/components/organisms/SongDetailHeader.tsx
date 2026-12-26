@@ -5,7 +5,9 @@ import { useTranslation } from 'react-i18next';
 import type { SongRecord } from '../../lib/queries/songs.queries';
 import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
 import { AlbumCover } from '../atoms/AlbumCover';
+import { composeClassName } from '../atoms/class-name.utils';
 import { ButtonLink } from '../atoms/ButtonLink';
+import { RecordName } from '../atoms/RecordName';
 import { PageHeader } from '../molecules/PageHeader';
 import { SongPreviewButton } from '../molecules/SongPreviewButton';
 import { StatusChip } from '../molecules/StatusChip';
@@ -32,6 +34,7 @@ export function SongDetailHeader({
 
   return (
     <PageHeader
+      isTightOnLowPhone
       className="mb-0 sm:mb-0 lg:mb-0 computer-with-strip:pt-0 computer-with-strip:pb-0"
       back={{ to: '/catalog', label: t('catalog.title') }}
       leading={
@@ -47,13 +50,22 @@ export function SongDetailHeader({
       }
       title={song.title}
       subtitle={
-        <span className="mt-1 block">
+        <span className="mt-1 block low-phone:flex low-phone:items-center low-phone:gap-1">
           {song.artist.length > 0 ? (
-            <span className={ARTIST_CLASS_BY_SIZE[selectTitleSize(song.artist)]}>
+            <RecordName
+              name={song.artist}
+              lowPhoneLines="one"
+              className={composeClassName(
+                'inline',
+                ARTIST_CLASS_BY_SIZE[selectTitleSize(song.artist)],
+              )}
+            >
               {song.artist}{' '}
-            </span>
+            </RecordName>
           ) : null}
-          <StatusChip status={song.status} />
+          <span className="low-phone:shrink-0">
+            <StatusChip status={song.status} />
+          </span>
         </span>
       }
       actions={
@@ -67,7 +79,9 @@ export function SongDetailHeader({
         </ButtonLink>
       }
     >
-      <div className="flex flex-col gap-2 computer-with-strip:gap-1">{children}</div>
+      <div className="flex flex-col gap-2 low-phone:gap-0.5 computer-with-strip:gap-1">
+        {children}
+      </div>
     </PageHeader>
   );
 }

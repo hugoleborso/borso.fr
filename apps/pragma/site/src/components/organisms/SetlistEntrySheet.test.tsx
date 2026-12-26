@@ -122,7 +122,7 @@ describe('the entry sheet', () => {
     const props = buildProps();
     renderSheet({ ...props, song: { ...props.song, title } });
     const heading = screen.getByRole('heading', { name: new RegExp('version acoustique longue') });
-    expect(within(heading).getByText(title).className).not.toMatch(/truncate|line-clamp/);
+    expect(within(heading).getByTitle(title).textContent).toBe(title);
     expect(heading.classList.contains('text-body')).toBe(true);
     cleanup();
     renderSheet(props);

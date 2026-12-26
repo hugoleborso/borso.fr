@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
 import { stubLayout } from './layout.test-utils';
@@ -20,6 +20,32 @@ describe('ReadableText', () => {
     restoreLayout = stubLayout({ clientHeight: 40, scrollHeight: 40 });
     render(<ReadableText name="Note" text={NOTE} />);
     expect(screen.getByText(NOTE)).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('gives the text its lines back when it fits once its font is there', () => {
+    let isFontThere = false;
+    const fonts = new EventTarget();
+    Object.defineProperty(document, 'fonts', { configurable: true, value: fonts });
+    Object.defineProperties(HTMLElement.prototype, {
+      clientHeight: { configurable: true, get: () => 40 },
+      scrollHeight: {
+        configurable: true,
+        get(this: HTMLElement) {
+          const isNarrowed = this.classList.contains('pr-6') && this.style.paddingRight === '';
+          return isFontThere && !isNarrowed ? 40 : 60;
+        },
+      },
+    });
+    restoreLayout = () => {
+      Reflect.deleteProperty(HTMLElement.prototype, 'clientHeight');
+      Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight');
+      Reflect.deleteProperty(document, 'fonts');
+    };
+    render(<ReadableText name="Note" text={NOTE} />);
+    expect(screen.getByRole('button', { name: 'Read it all: Note' })).toBeTruthy();
+    isFontThere = true;
+    act(() => void fonts.dispatchEvent(new Event('loadingdone')));
     expect(screen.queryByRole('button')).toBeNull();
   });
 

@@ -21,8 +21,8 @@ export function SketchHeaderActions({
 }: SketchHeaderActionsProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-wrap items-start gap-2">
-      <Button icon="edit" variant="quiet" size="md" onClick={onRename}>
+    <div className="flex flex-wrap items-start gap-2 low-phone:gap-x-0">
+      <Button icon="edit" variant="quiet" size="md" className="low-phone:-ml-4" onClick={onRename}>
         {t('compos.rename')}
       </Button>
       {songId === null ? (

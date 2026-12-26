@@ -4,6 +4,7 @@ import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { MemberMark } from '../atoms/MemberMark';
+import { RecordName } from '../atoms/RecordName';
 import { LineupSlots } from '../molecules/LineupSlots';
 import { ListRow } from '../molecules/ListRow';
 import { ReadableText } from '../molecules/ReadableText';
@@ -12,7 +13,7 @@ import { HeldInstrumentGlyphs, type HeldInstrumentGlyph } from '../molecules/Hel
 import { Menu, type MenuItem } from '../molecules/Menu';
 
 const POSITION_DIGITS = 2;
-const TITLE_CLASS = 'block break-words font-display text-title text-ink';
+const TITLE_CLASS = 'font-display text-title text-ink';
 const CHANGE_CLASS =
   'inline-flex flex-wrap items-center gap-x-3 gap-y-1 rounded-sm bg-highlight px-1.5 py-0.5';
 const CHANGE_SEPARATOR = ' · ';
@@ -87,7 +88,7 @@ export function SetlistEntryRow(props: SetlistEntryRowProps): JSX.Element {
               </span>
               <AlbumCover title={props.title} deezerAlbumId={props.deezerAlbumId} size="sm" />
               <span className="block min-w-0 flex-auto">
-                <span className={TITLE_CLASS}>{props.title}</span>
+                <RecordName name={props.title} lowPhoneLines="one" className={TITLE_CLASS} />
                 <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-label text-ink-soft">
                   {props.isMemberView ? null : (
                     <span
@@ -97,10 +98,10 @@ export function SetlistEntryRow(props: SetlistEntryRowProps): JSX.Element {
                       <LineupSlots column={props.lineupColumn} />
                     </span>
                   )}
-                  <span className="min-w-0 flex-1 basis-28 break-words">
-                    {props.artist}
+                  <span className="min-w-0 flex-1 basis-28 break-words low-phone:flex low-phone:basis-24">
+                    <RecordName name={props.artist} lowPhoneLines="one" className="inline" />
                     {keyParts.length === 0 ? null : (
-                      <span className="font-mono">{` · ${keyParts.join(' · ')}`}</span>
+                      <span className="font-mono low-phone:shrink-0 low-phone:whitespace-pre">{` · ${keyParts.join(' · ')}`}</span>
                     )}
                   </span>
                 </span>

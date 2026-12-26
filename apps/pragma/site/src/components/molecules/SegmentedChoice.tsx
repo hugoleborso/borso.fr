@@ -33,7 +33,7 @@ export function SegmentedChoice<TValue extends string>({
       orientation="horizontal"
       className="m-0 min-w-0 border-0 p-0"
     >
-      <div className="inline-flex rounded-pill bg-glass">
+      <div className="inline-flex max-w-full flex-wrap rounded-pill bg-glass cramped-room:rounded-sheet">
         {options.map((option) => (
           <RadioField key={option.value} value={option.value}>
             <RadioButton

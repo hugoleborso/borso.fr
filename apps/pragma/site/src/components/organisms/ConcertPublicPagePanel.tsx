@@ -73,7 +73,7 @@ function AnnouncementForm({ initialValues, isSaving, onSave }: AnnouncementFormP
   });
   return (
     <form
-      className="flex min-h-0 flex-1 flex-col gap-2 [@media(height<45rem)]:gap-1"
+      className="flex min-h-0 flex-1 flex-col gap-2 [@media(height<45rem)]:gap-1 low-phone:gap-0.5!"
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -172,7 +172,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5 low-phone:gap-1">
       <SegmentedChoice
         legend={t('sessions.view.public')}
         options={[
@@ -238,7 +238,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
         <Card
           className={composeClassName(
             PANEL_CARD_CLASS,
-            'min-h-0 flex-1 py-3 [@media(height<45rem)]:py-2',
+            'min-h-0 flex-1 py-3 [@media(height<45rem)]:py-2 low-phone:py-1!',
           )}
         >
           {announcement.data === undefined ? null : (

@@ -72,7 +72,7 @@ function InstrumentPanel({
   const EmptyNotice = EMPTY_NOTICE_BY_LIST_STATE[selectInstrumentListState(instruments)];
   const listedInstruments = areInstrumentsRead ? instruments : [];
   return (
-    <fieldset className="border border-rule rounded-md p-3 mt-2">
+    <fieldset className="border border-rule rounded-md p-3 mt-2 low-phone:mt-0 low-phone:py-1">
       <legend className="text-label tracking-wider uppercase text-ink-soft px-2">
         {t('members.instrumentsAssigned')}
       </legend>
@@ -158,7 +158,7 @@ export function MemberEditForm({
         </form.Subscribe>
       }
     >
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2.5 low-phone:gap-1.5">
         <div className="grid grid-cols-[1fr_auto] gap-3">
           <div className={FIELD_CLASS}>
             <label className={FIELD_LABEL_CLASS} htmlFor="member-first-name">

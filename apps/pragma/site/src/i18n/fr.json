@@ -72,7 +72,7 @@
     "newPasswordLabel": "Nouveau mot de passe",
     "notBootstrapped": "L'application n'est pas encore initialisée.",
     "passkeyFailed": "La connexion rapide n'a pas fonctionné.",
-    "passkeyLogin": "Se connecter avec la connexion rapide",
+    "passkeyLogin": "Connexion rapide",
     "passwordLabel": "Mot de passe",
     "rateLimited": "Trop de tentatives — réessaie dans quelques minutes.",
     "recoverLink": "Mot de passe oublié ?",

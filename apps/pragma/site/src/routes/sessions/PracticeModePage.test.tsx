@@ -195,8 +195,8 @@ describe('practice mode', () => {
     renderPracticeMode();
     const next = await screen.findByText(/^Next: Valerie/);
     expect(next.classList.contains('break-words')).toBe(true);
-    expect(next.className).not.toContain('line-clamp');
-    expect(next.parentElement?.querySelector(':scope > button')).toBeNull();
+    expect(next.title).toBe(next.textContent);
+    expect(next.parentElement?.parentElement?.querySelector(':scope > button')).toBeNull();
     const takes = screen.getByRole('region', { name: 'Takes of this song at this practice' });
     expect(takes.contains(next)).toBe(false);
   });

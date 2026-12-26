@@ -17,6 +17,7 @@ import { IconButton } from '../atoms/IconButton';
 import { BottomActions } from '../atoms/BottomActions';
 import { useDroppedOrder } from '../molecules/shown-drop.hook';
 import { useLongPressDragSensors } from '../molecules/drag-sensors.hook';
+import { RecordName } from '../atoms/RecordName';
 import { SectionTabs } from '../molecules/SectionTabs';
 import type { TallySong } from './VoteTally';
 import { VoteProposalRow } from './VoteProposalRow';
@@ -57,8 +58,8 @@ export function VoteClosePanel({
   const leftOutSongs = addableSongs.filter((song) => !keptSongIds.includes(song.id));
 
   return (
-    <section className="flex flex-col gap-3 px-4 sm:px-9">
-      <div className="sticky top-(--below-page-header) z-10 flex flex-col gap-2 bg-paper pt-4 lg:-mt-4">
+    <section className="flex flex-col gap-3 px-4 low-phone:gap-1 sm:px-9">
+      <div className="sticky top-(--below-page-header) z-10 flex flex-col gap-2 bg-paper pt-4 low-phone:gap-1 low-phone:pt-1 low-phone-with-strip:gap-0 low-phone-with-strip:pt-0 lg:-mt-4">
         <header className="flex items-baseline justify-between">
           <h2 className="text-body text-ink m-0">{t('voting.closeTitle')}</h2>
           <span className="text-meta tabular-nums text-ink-soft">
@@ -66,7 +67,10 @@ export function VoteClosePanel({
           </span>
         </header>
         {isOverTarget ? (
-          <p className="text-meta text-ink-soft m-0" role="status">
+          <p
+            className="text-meta text-ink-soft m-0 low-phone-with-strip:leading-tight"
+            role="status"
+          >
             {t('voting.closeOverTarget')}
           </p>
         ) : null}
@@ -93,7 +97,7 @@ export function VoteClosePanel({
           kept: (
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop}>
               <SortableContext items={[...keptSongIds]} strategy={verticalListSortingStrategy}>
-                <ol className="list-none p-0 m-0 flex flex-col gap-2">
+                <ol className="list-none p-0 m-0 flex flex-col gap-2 low-phone:gap-1">
                   {keptSongIds.map((songId, position) => (
                     <VoteProposalRow
                       key={songId}
@@ -121,7 +125,7 @@ export function VoteClosePanel({
                   key={song.id}
                   className="flex items-center gap-2 rounded-lg border border-dashed border-rule px-3 py-2"
                 >
-                  <span className="flex-1 min-w-0 break-words text-ink-soft">{song.title}</span>
+                  <RecordName name={song.title} className="flex-1 text-ink-soft" />
                   <IconButton
                     icon="plus"
                     label={t('voting.addToProposal')}

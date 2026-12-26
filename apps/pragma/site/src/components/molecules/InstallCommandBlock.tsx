@@ -33,9 +33,9 @@ export function InstallCommandBlock(props: InstallCommandBlockProps): JSX.Elemen
 
   return (
     <li className="flex flex-col gap-1 py-2">
-      <div className="flex min-h-11 items-center gap-3">
+      <div className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1">
         <BrandLogo brand={props.brand} size={LOGO_SIZE_PX} />
-        <span className="min-w-0 flex-1 text-ink">{props.label}</span>
+        <span className="min-w-0 flex-[1_1_min-content] text-ink">{props.label}</span>
         <Button
           type="button"
           size="sm"

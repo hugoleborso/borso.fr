@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../atoms/Icon';
+import { RecordName } from '../atoms/RecordName';
 import { HeldInstrumentGlyphs } from '../molecules/HeldInstrumentGlyphs';
 import type { HeldInstrumentEntryRow } from '../../routes/home/home.core';
 
@@ -25,7 +26,7 @@ export function HeldInstrumentList({ label, rows, path }: HeldInstrumentListProp
             to={path}
             className="flex min-h-11 items-center gap-3 px-4 py-2.5 text-body text-ink no-underline hover:bg-hover"
           >
-            <span className="min-w-0 flex-1 break-words">{row.songTitle}</span>
+            <RecordName name={row.songTitle} lowPhoneLines="one" className="flex-1" />
             <HeldInstrumentGlyphs instruments={row.instruments} size="sm" />
             <Icon name="chevR" className="shrink-0 text-ink-faint" />
           </Link>

@@ -22,6 +22,7 @@ import { Input } from '../atoms/Input';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PinnedControls } from '../atoms/PinnedControls';
+import { RecordName } from '../atoms/RecordName';
 import {
   isWinner,
   selectRegistrationsView,
@@ -46,14 +47,14 @@ function RegistrationRow({
 }: RegistrationRowProps): JSX.Element {
   const { t } = useTranslation();
   return (
-    <li className="flex items-start gap-2 border-t border-rule py-2 first:border-t-0">
-      <div className="flex min-w-0 flex-auto flex-col gap-0.5">
+    <li className="flex items-start gap-2 border-t border-rule py-2 low-phone:grid low-phone:grid-cols-[minmax(0,1fr)_auto] low-phone:items-center low-phone:gap-y-0.5 low-phone:py-1 first:border-t-0">
+      <div className="flex min-w-0 flex-auto flex-col gap-0.5 low-phone:contents">
         <RegistrationDetails registration={registration} />
       </div>
       <Button
         icon="trash"
         variant="quiet"
-        className="shrink-0 text-danger"
+        className="shrink-0 text-danger low-phone:col-start-2 low-phone:row-start-1"
         disabled={!isRemovable}
         aria-label={t('sessions.registrationRemoveLabel', { name: registration.firstName })}
         onClick={() => onRemove(registration)}
@@ -74,28 +75,36 @@ function RegistrationDetails({ registration }: RegistrationDetailsProps): JSX.El
   return (
     <>
       <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5 font-medium text-ink">
-        <span className="min-w-0 break-words">{registration.firstName}</span>
+        <RecordName name={registration.firstName} lowPhoneLines="one" />
         {hasWon ? (
           <Badge tone="accent" size="md">
             {t('sessions.winner')}
           </Badge>
         ) : null}
       </span>
-      <span className="break-words text-meta text-ink-soft">
+      <RecordName
+        name={registration.email}
+        lowPhoneLines="one"
+        className="text-meta text-ink-soft low-phone:col-span-full low-phone:break-all"
+      >
         <EmailAddress address={registration.email} />
-      </span>
+      </RecordName>
       {registration.comingFor === null ? null : (
-        <span className="text-meta text-ink-soft">
-          {t('sessions.comingFor', { name: registration.comingFor.firstName })}
-        </span>
+        <RecordName
+          name={t('sessions.comingFor', { name: registration.comingFor.firstName })}
+          lowPhoneLines="one"
+          className="text-meta text-ink-soft low-phone:col-span-full"
+        />
       )}
       {registration.wishedSong === null ? null : (
-        <span className="text-meta text-ink-soft">
-          {t('sessions.wishedSong', {
+        <RecordName
+          name={t('sessions.wishedSong', {
             title: registration.wishedSong.title,
             artist: registration.wishedSong.artist,
           })}
-        </span>
+          lowPhoneLines="one"
+          className="text-meta text-ink-soft low-phone:col-span-full"
+        />
       )}
     </>
   );
@@ -216,7 +225,7 @@ export function ConcertRegistrationsCard({
         </p>
       ) : null}
       {shown.length === 0 ? null : (
-        <Card className="px-4 py-2">
+        <Card className="px-4 py-2 low-phone-with-strip:py-0">
           <ul
             aria-label={t('sessions.registrationsListLabel')}
             className="m-0 flex list-none flex-col p-0"

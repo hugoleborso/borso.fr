@@ -16,6 +16,7 @@ import { useSessionsList } from '../../lib/queries/sessions.queries';
 import { isPracticeSetlist } from '../../lib/setlist-index.core';
 import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
 import { Icon } from '../atoms/Icon';
+import { RecordName } from '../atoms/RecordName';
 import { ListRow } from '../molecules/ListRow';
 import { Sheet } from '../molecules/Sheet';
 
@@ -85,9 +86,10 @@ export function AttachSetlistDialog({
                 leading={<Icon name="setlist" className="text-ink-soft" />}
                 className="rounded-md px-3 py-2.5 hover:bg-hover disabled:opacity-60"
               >
-                <span className="min-w-0 flex-1 break-words text-ink">
-                  {selectSetlistDisplayName(setlist.name, t('setlist.untitled'))}
-                </span>
+                <RecordName
+                  name={selectSetlistDisplayName(setlist.name, t('setlist.untitled'))}
+                  className="flex-1 text-ink"
+                />
                 <span className="text-meta text-ink-soft">
                   {t('setlist.songCount', { count: setlist.songCount })}
                 </span>

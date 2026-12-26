@@ -153,7 +153,7 @@ export function BarForm({
       }
     >
       <div
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-3 low-phone:-mb-2 low-phone:gap-1"
         hidden={part !== 'bar'}
         onInvalidCapture={() => setPart('bar')}
       >

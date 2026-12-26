@@ -11,6 +11,7 @@ import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
+import { RecordName } from '../../components/atoms/RecordName';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { EmptyState } from '../../components/molecules/EmptyState';
 import { buildLineupColumn } from '../../components/molecules/lineup-slots.core';
@@ -216,7 +217,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
     <>
       <section
         data-fits-screen
-        className="flex min-h-0 max-w-[720px] flex-1 flex-col gap-2 px-4 pt-2 computer-with-strip:gap-2 computer-with-strip:pt-2 short-screen:gap-1 short-screen:pt-0 sm:gap-4 sm:px-9 sm:pt-7"
+        className="flex min-h-0 max-w-[720px] flex-1 flex-col gap-2 px-4 pt-2 computer-with-strip:gap-2 computer-with-strip:pt-2 short-screen:gap-1 short-screen:pt-0 low-phone:gap-0.5 sm:gap-4 sm:px-9 sm:pt-7"
       >
         <PracticeHeader
           sessionPath={sessionPath}
@@ -260,8 +261,11 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
         />
 
         {nextLine === null ? null : (
-          <p className="m-0 shrink-0 text-meta break-words text-ink-soft">
-            {t('practice.next', { song: nextLine })}
+          <p className="m-0 shrink-0 text-meta text-ink-soft">
+            <RecordName
+              name={t('practice.next', { song: nextLine })}
+              className="low-phone-with-strip:line-clamp-1"
+            />
           </p>
         )}
 

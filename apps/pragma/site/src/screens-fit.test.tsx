@@ -26,8 +26,21 @@ import { TransitionStrip } from './components/organisms/TransitionStrip';
 
 const CUTTING_PATTERN = /\b(truncate|line-clamp-\w+|text-ellipsis)\b/;
 const FILES_CUTTING_A_LONG_TEXT = [
+  './components/atoms/PageTitle.tsx',
+  './components/atoms/RecordName.tsx',
+  './components/atoms/SceneTitle.tsx',
   './components/atoms/Select.tsx',
+  './components/molecules/BackLink.tsx',
+  './components/molecules/ConfirmDialog.tsx',
+  './components/molecules/PageHeader.tsx',
   './components/molecules/ReadableText.tsx',
+  './components/molecules/SceneFacts.tsx',
+  './components/molecules/SketchClipBlock.tsx',
+  './components/molecules/StageGearRow.tsx',
+  './components/organisms/SessionSetlistPreview.tsx',
+  './components/organisms/SketchTimeline.tsx',
+  './routes/sessions/PracticeModePage.tsx',
+  './routes/setlists/SetlistScenePage.tsx',
 ];
 const READABLE_TEXT_PATTERN = /<ReadableText\b[^>]*?\stext=\{(.+?)\}(?=\s)/gs;
 const FREE_TEXTS_CUT_UNTIL_READ = [
@@ -88,15 +101,17 @@ function listTextsCutUntilRead(): string[] {
 function isWrittenWhole(text: string): boolean {
   const written = screen.getByText(text);
   const isWrapping = written.classList.contains('break-words');
-  const isCut = written.closest('[class*="truncate"], [class*="line-clamp"]') !== null;
-  return isWrapping && !isCut;
+  const isCutOnEveryScreen =
+    written.closest('[class^="line-clamp"], [class*=" line-clamp"], [class*="truncate"]') !== null;
+  const isCutOnALowPhone = written.className.includes('low-phone:line-clamp');
+  return isWrapping && !isCutOnEveryScreen && (!isCutOnALowPhone || written.title.includes(text));
 }
 
 // @FollowsBlueprint test-component-render
 describe('every pragma screen shows its names whole', () => {
   afterEach(cleanup);
 
-  it('cuts no name in any component but the closed select', () => {
+  it('cuts a name only in the closed select and where its whole text stays one step away', () => {
     expect(listComponentsMatching(CUTTING_PATTERN)).toEqual(FILES_CUTTING_A_LONG_TEXT);
   });
 
@@ -139,9 +154,8 @@ describe('every pragma screen shows its names whole', () => {
         ]}
       />,
     );
-    const name = screen.getByText(LONG_NAME);
     expect(isWrittenWhole(LONG_NAME)).toBe(true);
-    expect(within(name).getByText('1/2')).toBeTruthy();
+    expect(within(screen.getByRole('button')).getByText('1/2')).toBeTruthy();
     expect(screen.getByRole('group').classList.contains('grid-cols-3')).toBe(true);
     expect(screen.getByRole('button').classList.contains('whitespace-normal')).toBe(true);
   });

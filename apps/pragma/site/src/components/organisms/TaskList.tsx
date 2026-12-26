@@ -19,7 +19,10 @@ export interface TaskListProps {
 // @FollowsBlueprint organism-presentational
 export function TaskList(props: TaskListProps): JSX.Element {
   return (
-    <ul className="m-0 flex min-w-0 list-none flex-col gap-1.5 p-0" aria-label={props.label}>
+    <ul
+      className="m-0 flex min-w-0 list-none flex-col gap-1.5 p-0 low-phone:gap-1"
+      aria-label={props.label}
+    >
       {props.tasks.map((task) => (
         <TaskRow
           key={task.id}

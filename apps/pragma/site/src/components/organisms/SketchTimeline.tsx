@@ -119,7 +119,9 @@ export function SketchTimeline({
               aria-label={t('sketch.renameLane', { name: lane.name })}
               onClick={() => onLaneOpened(lane.id)}
             >
-              <span className="min-w-0 break-words">{lane.name}</span>
+              <span title={lane.name} className="line-clamp-2 min-w-0 break-words">
+                {lane.name}
+              </span>
             </Button>
             <IconButton
               icon="plus"

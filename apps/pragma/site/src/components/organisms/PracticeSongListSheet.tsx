@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
+import { RecordName } from '../atoms/RecordName';
 import { ListRow } from '../molecules/ListRow';
 import { Sheet } from '../molecules/Sheet';
 
@@ -43,15 +44,18 @@ export function PracticeSongListSheet(props: PracticeSongListSheetProps): JSX.El
                   {String(index + 1).padStart(POSITION_DIGITS, '0')}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span
+                  <RecordName
+                    name={song.title}
                     className={composeClassName(
-                      'break-words font-display text-body',
+                      'font-display text-body',
                       isCurrent ? 'font-semibold text-ink' : 'text-ink',
                     )}
-                  >
-                    {song.title}
-                  </span>
-                  <span className="break-words text-label text-ink-soft">{song.setlistName}</span>
+                  />
+                  <RecordName
+                    name={song.setlistName}
+                    lowPhoneLines="one"
+                    className="text-label text-ink-soft"
+                  />
                 </span>
                 {isCurrent ? (
                   <span className="flex items-center gap-1 text-label text-ink-soft">

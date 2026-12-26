@@ -30,7 +30,7 @@ export function StreakSheet({ view, onClose }: StreakSheetProps): JSX.Element {
       label={title}
       onClose={onClose}
       subheader={
-        <div className="flex flex-col gap-2">
+        <div data-scrolls-when-cramped className="flex flex-col gap-2">
           <FlameHero scope="personal" tone={selectFlameTone(view.mine)} days={view.mine.days} />
           <FlameWeek cells={buildWeekCells(view.mine.week, view.today, i18n.language)} />
           <JokersCard

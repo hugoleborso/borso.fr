@@ -188,11 +188,12 @@ export function HomePage(): JSX.Element {
   };
 
   return (
-    <section className="flex max-w-[640px] flex-col gap-5 lg:gap-4 px-4 py-4 sm:px-9 sm:py-7">
+    <section className="flex max-w-[640px] flex-col gap-5 lg:gap-4 px-4 py-4 low-phone:py-0.5 sm:px-9 sm:py-7">
       <PageHeader
         crumb={greetingName === '' ? null : t('home.greeting', { name: greetingName })}
         title={t('home.title')}
-        className="mb-0 lg:mb-0"
+        className="mb-0 low-phone:pb-0 lg:mb-0"
+        isTightOnLowPhone
         actions={
           <>
             {streaks === undefined ? null : (
@@ -213,7 +214,7 @@ export function HomePage(): JSX.Element {
         }
       >
         {nextSession === null ? undefined : (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-2 low-phone:gap-0.5">
             <NextSessionCard
               isConcert={nextSession.kind === 'concert'}
               dateLabel={formatSessionDateTime(nextSession.date, i18n.language)}

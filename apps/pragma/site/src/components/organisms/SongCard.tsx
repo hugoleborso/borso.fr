@@ -3,6 +3,7 @@
 import { Link } from 'react-router-dom';
 import { AlbumCover } from '../atoms/AlbumCover';
 import { Icon } from '../atoms/Icon';
+import { RecordName } from '../atoms/RecordName';
 import type { ChartKindTag } from '../../routes/catalog/chart-kind.utils';
 import { ChartKindIcon } from '../molecules/ChartKindIcon';
 import { HeldInstrumentGlyphs, type HeldInstrumentGlyph } from '../molecules/HeldInstrumentGlyphs';
@@ -41,12 +42,12 @@ export function SongCard({
     >
       <AlbumCover title={title} deezerAlbumId={deezerAlbumId} />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="break-words font-display text-title leading-tight">{title}</span>
+        <RecordName name={title} className="font-display text-title leading-tight" />
         <span className="flex min-w-0 items-center gap-2 text-meta text-ink-soft">
           {instruments.length > 0 ? (
             <HeldInstrumentGlyphs instruments={instruments} size="sm" />
           ) : null}
-          <span className="min-w-0 break-words">{detail}</span>
+          <RecordName name={detail} />
         </span>
       </span>
       {chartKind === null ? null : <ChartKindIcon kind={chartKind} />}

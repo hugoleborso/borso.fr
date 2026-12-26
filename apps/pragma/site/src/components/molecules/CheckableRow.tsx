@@ -4,6 +4,7 @@ import type { JSX, ReactNode } from 'react';
 import { CheckboxButton, CheckboxField } from 'react-aria-components';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
+import { RecordName } from '../atoms/RecordName';
 
 export interface CheckableRowProps {
   readonly title: string;
@@ -30,8 +31,8 @@ export function CheckableRow(props: CheckableRowProps): JSX.Element {
       <CheckboxButton className={ROW_CLASS}>
         {props.leading}
         <span className="min-w-0 flex-1">
-          <span className="block break-words font-display text-title text-ink">{props.title}</span>
-          <span className="block break-words text-meta text-ink-soft">{props.detail}</span>
+          <RecordName name={props.title} className="font-display text-title text-ink" />
+          <RecordName name={props.detail} lowPhoneLines="one" className="text-meta text-ink-soft" />
         </span>
         <span
           aria-hidden="true"

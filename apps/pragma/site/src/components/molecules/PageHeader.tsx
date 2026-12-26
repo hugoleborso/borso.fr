@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { selectTitleSize } from '../../lib/title-size.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { PageTitle } from '../atoms/PageTitle';
 import { Overline } from '../atoms/Overline';
@@ -20,7 +21,16 @@ export interface PageHeaderProps {
   leading?: ReactNode;
   children?: ReactNode;
   className?: string;
+  isTightOnLowPhone?: boolean;
 }
+
+const ONE_LINE_CLASS = {
+  header:
+    'low-phone-with-strip:flex low-phone-with-strip:flex-wrap low-phone-with-strip:items-baseline low-phone-with-strip:gap-x-1',
+  group: 'low-phone-with-strip:contents',
+  title: 'low-phone-with-strip:flex-auto',
+} as const;
+const TIGHT_WITH_STRIP_CLASS = 'low-phone-with-strip:pt-(--top-inset) low-phone-with-strip:pb-1';
 
 // @FollowsBlueprint molecule-presentational
 export function PageHeader({
@@ -33,27 +43,74 @@ export function PageHeader({
   leading,
   children,
   className,
+  isTightOnLowPhone = false,
 }: PageHeaderProps): JSX.Element {
+  const isOnBackLine =
+    back !== undefined &&
+    leading === undefined &&
+    inline === undefined &&
+    selectTitleSize(title) === 'regular';
+  const isTitleOnOneLine =
+    subtitle !== undefined && leading === undefined && selectTitleSize(title) !== 'regular';
   return (
-    <PinnedHeader className={className}>
-      {back === undefined ? null : <BackLink to={back.to} label={back.label} />}
+    <PinnedHeader
+      className={composeClassName(
+        isTightOnLowPhone && 'low-phone:pt-(--top-inset) low-phone:pb-1',
+        TIGHT_WITH_STRIP_CLASS,
+        isOnBackLine && ONE_LINE_CLASS.header,
+        className,
+      )}
+    >
+      {back === undefined ? null : (
+        <BackLink to={back.to} label={back.label} isOnTitleLine={isOnBackLine} />
+      )}
       {crumb !== undefined && crumb !== null && (
         <Overline className="mb-2 hidden sm:block">{crumb}</Overline>
       )}
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
+      <div
+        className={composeClassName(
+          'flex flex-wrap items-start justify-between gap-x-3 gap-y-2',
+          isTightOnLowPhone && 'low-phone:gap-y-1',
+          isOnBackLine && ONE_LINE_CLASS.group,
+          back !== undefined && !isOnBackLine && 'low-phone-with-strip:-mt-2',
+        )}
+      >
         <div
           className={composeClassName(
             'flex min-w-0 flex-1 basis-40 items-start gap-3',
             inline !== undefined && 'items-center sm:gap-6',
+            isOnBackLine && ONE_LINE_CLASS.group,
           )}
         >
           {leading}
           <div
-            className={composeClassName('min-w-0', inline === undefined ? 'flex-1' : 'shrink-0')}
+            className={composeClassName(
+              'min-w-0',
+              inline === undefined ? 'flex-1' : 'shrink-0',
+              isOnBackLine && ONE_LINE_CLASS.group,
+            )}
           >
-            <PageTitle title={title} className="sm:mb-1" />
+            <PageTitle
+              title={title}
+              className={composeClassName(
+                'sm:mb-1',
+                isOnBackLine && ONE_LINE_CLASS.title,
+                isTitleOnOneLine && 'low-phone-with-strip:line-clamp-1',
+              )}
+              isSmallerOnLowPhone={isTightOnLowPhone}
+            />
             {subtitle !== undefined && subtitle !== null && (
-              <div className="text-meta text-ink-soft">{subtitle}</div>
+              <div
+                title={typeof subtitle === 'string' ? subtitle : undefined}
+                className={composeClassName(
+                  'text-meta text-ink-soft',
+                  typeof subtitle === 'string' && 'low-phone:line-clamp-2',
+                  isTitleOnOneLine && 'low-phone-with-strip:line-clamp-1',
+                  isOnBackLine && 'low-phone-with-strip:order-1 low-phone-with-strip:basis-full',
+                )}
+              >
+                {subtitle}
+              </div>
             )}
           </div>
           {inline === undefined ? null : (
@@ -61,11 +118,26 @@ export function PageHeader({
           )}
         </div>
         {actions !== undefined && actions !== null && (
-          <div className="flex max-w-full shrink-0 flex-wrap items-center gap-2">{actions}</div>
+          <div
+            className={composeClassName(
+              'flex max-w-full shrink-0 flex-wrap items-center gap-2',
+              isOnBackLine && 'low-phone-with-strip:ml-auto low-phone-with-strip:self-center',
+            )}
+          >
+            {actions}
+          </div>
         )}
       </div>
       {children === undefined ? null : (
-        <div data-page-header-children className="mt-2 sm:mt-3">
+        <div
+          data-page-header-children
+          className={composeClassName(
+            'mt-2 sm:mt-3',
+            isTightOnLowPhone && 'low-phone:mt-1',
+            'low-phone-with-strip:mt-0',
+            isOnBackLine && 'low-phone-with-strip:order-2 low-phone-with-strip:basis-full',
+          )}
+        >
           {children}
         </div>
       )}

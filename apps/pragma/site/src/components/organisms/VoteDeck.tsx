@@ -27,6 +27,7 @@ import {
 import { AlbumCover } from '../atoms/AlbumCover';
 import { Badge } from '../atoms/Badge';
 import { PointsBadge } from '../atoms/PointsBadge';
+import { RecordName } from '../atoms/RecordName';
 
 export interface DeckSong {
   readonly id: string;
@@ -160,8 +161,12 @@ export function VoteDeck({
             <AlbumCover title={song.title} deezerAlbumId={song.deezerAlbumId} size="lg" />
             <div className="min-w-0">
               {isNewSong ? <Badge tone="accent">{t('voting.newSong')}</Badge> : null}
-              <p className="text-label tracking-wider uppercase text-ink-soft m-0">{song.artist}</p>
-              <h2 className="font-display text-title leading-tight text-ink m-0">{song.title}</h2>
+              <p className="text-label tracking-wider uppercase text-ink-soft m-0">
+                <RecordName name={song.artist} lowPhoneLines="one" />
+              </p>
+              <h2 className="font-display text-title leading-tight text-ink m-0">
+                <RecordName name={song.title} />
+              </h2>
             </div>
           </div>
           <div className="flex items-center justify-between">

@@ -17,6 +17,7 @@ import {
 import { reportSetlistBatchAddFailed } from '../../observability/error-reporting.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { Button } from '../atoms/Button';
+import { RecordName } from '../atoms/RecordName';
 import { AddSongsRowList } from './AddSongsRowList';
 import { AddSongsSearchBar } from './AddSongsSearchBar';
 import { SectionTabs } from '../molecules/SectionTabs';
@@ -242,11 +243,11 @@ function SetlistSongPickerContent({
   return (
     <Sheet
       size="full"
-      title={t('setlist.addSongsTitle', { name: setlistName })}
+      title={<RecordName name={t('setlist.addSongsTitle', { name: setlistName })} />}
       label={t('setlist.addSongsTitle', { name: setlistName })}
       onClose={onClose}
       subheader={
-        <div className="flex flex-col gap-2">
+        <div data-scrolls-when-cramped className="flex flex-col gap-2">
           <SectionTabs
             label={t('setlist.addSongsSourceLabel')}
             tabs={[

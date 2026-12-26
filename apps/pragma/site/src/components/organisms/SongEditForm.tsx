@@ -269,7 +269,7 @@ export function SongEditForm({
     <section
       data-fits-screen={isFillingScreen ? true : undefined}
       className={composeClassName(
-        'flex max-w-3xl flex-col px-4 py-2 sm:px-9 sm:py-7',
+        'flex max-w-3xl flex-col px-4 py-2 low-phone:pb-0 sm:px-9 sm:py-7',
         isFillingScreen ? FILLING_CLASS : null,
       )}
     >
@@ -304,7 +304,7 @@ export function SongEditForm({
           void form.handleSubmit();
         }}
         className={composeClassName(
-          'flex flex-col gap-2 sm:gap-3 sm:pt-4',
+          'flex flex-col gap-2 low-phone:gap-1 sm:gap-3 sm:pt-4',
           isFillingScreen ? FILLING_CLASS : null,
         )}
       >

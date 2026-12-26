@@ -5,6 +5,8 @@ import { useTranslation } from 'react-i18next';
 import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
 import { type HolderTile, NOBODY_HOLDER_KEY } from '../../routes/sessions/gear-stage.core';
 import { Chip } from '../atoms/Chip';
+import { composeClassName } from '../atoms/class-name.utils';
+import { RecordName } from '../atoms/RecordName';
 
 export interface HolderTileGroupProps {
   readonly tiles: readonly HolderTile[];
@@ -50,9 +52,14 @@ export function HolderTileGroup({
             })}
             className="min-w-0 flex-col items-stretch gap-1 rounded-md px-2 py-1.5 text-left leading-tight whitespace-normal"
           >
-            <span className={NAME_CLASS_BY_SIZE[selectTitleSize(name)]}>
-              {name}{' '}
-              <span className="font-mono tabular-nums">
+            <span
+              className={composeClassName(
+                'low-phone:flex low-phone:items-baseline low-phone:gap-1',
+                NAME_CLASS_BY_SIZE[selectTitleSize(name)],
+              )}
+            >
+              <RecordName name={name} lowPhoneLines="one" className="inline" />{' '}
+              <span className="font-mono tabular-nums low-phone:shrink-0">
                 {tile.installedCount}/{tile.totalCount}
               </span>
             </span>

@@ -43,6 +43,7 @@ export function SongEditHeader(props: SongEditHeaderProps): JSX.Element {
   const { t } = useTranslation();
   return (
     <PageHeader
+      isTightOnLowPhone
       back={props.back}
       crumb={props.crumb}
       title={props.title}

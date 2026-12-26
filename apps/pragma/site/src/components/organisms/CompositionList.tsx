@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import type { CompositionRecord } from '../../lib/queries/compositions.queries';
 import { Badge } from '../atoms/Badge';
 import { Icon } from '../atoms/Icon';
+import { RecordName } from '../atoms/RecordName';
 
 export interface CompositionListProps {
   readonly compositions: readonly CompositionRecord[];
@@ -23,7 +24,7 @@ export function CompositionList({ compositions }: CompositionListProps): JSX.Ele
       {compositions.map((composition) => (
         <li key={composition.id}>
           <Link to={`/compos/${composition.id}/sketch`} className={ROW_CLASS}>
-            <span className="min-w-0 flex-1 break-words text-body">{composition.title}</span>
+            <RecordName name={composition.title} className="flex-1 text-body" />
             {composition.songId === null ? null : (
               <Badge tone="accent">{t('compos.inCatalogue')}</Badge>
             )}

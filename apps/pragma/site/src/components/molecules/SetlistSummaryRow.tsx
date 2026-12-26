@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
 import { Badge } from '../atoms/Badge';
 import { Icon } from '../atoms/Icon';
+import { RecordName } from '../atoms/RecordName';
 
 interface SetlistSummaryRowProps {
   readonly id: string;
@@ -34,9 +35,10 @@ export function SetlistSummaryRow({
         <Icon name="setlist" size="md" className="text-ink-soft" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="font-display text-title text-ink leading-tight min-w-0 break-words">
-              {selectSetlistDisplayName(name, t('setlist.untitled'))}
-            </span>
+            <RecordName
+              name={selectSetlistDisplayName(name, t('setlist.untitled'))}
+              className="font-display text-title text-ink leading-tight"
+            />
             {isVoting ? (
               <Badge tone="accent" size="md" className="shrink-0">
                 {t('setlist.voting')}

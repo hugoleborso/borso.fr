@@ -36,7 +36,7 @@ export function SetlistAudiencePage(): JSX.Element {
       : selectSetlistDisplayName(setlist.data.setlist.name, t('setlist.untitled'));
 
   return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px] flex flex-col">
+    <section className="px-4 sm:px-9 py-4 low-phone:pb-1 sm:py-7 max-w-[960px] flex flex-col">
       <PageHeader
         back={{ to: `/setlists/${setlistId}`, label: setlistName }}
         title={t('audience.panelTitle')}

@@ -7,6 +7,7 @@ import { AlbumCover } from '../atoms/AlbumCover';
 import { Badge } from '../atoms/Badge';
 import { IconButton } from '../atoms/IconButton';
 import { PointsBadge } from '../atoms/PointsBadge';
+import { RecordName } from '../atoms/RecordName';
 
 export interface VoteCatalogRowProps {
   readonly title: string;
@@ -33,10 +34,8 @@ export function VoteCatalogRow({
     <li className="flex min-h-12 items-center gap-2 border-b border-rule px-1 py-1">
       <AlbumCover title={title} deezerAlbumId={deezerAlbumId} size="sm" />
       <span className="min-w-0 flex-1">
-        <span className="block break-words text-ink">{title}</span>
-        <span className="block break-words text-label uppercase tracking-wider text-ink-soft">
-          {artist}
-        </span>
+        <RecordName name={title} className="text-ink" />
+        <RecordName name={artist} className="text-label uppercase tracking-wider text-ink-soft" />
       </span>
       {isNew ? <Badge tone="accent">{t('voting.newSong')}</Badge> : null}
       <IconButton

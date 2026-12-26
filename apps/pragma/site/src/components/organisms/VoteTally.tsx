@@ -5,6 +5,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SongTally } from '../../lib/queries/voting.utils';
 import { PointsBadge } from '../atoms/PointsBadge';
+import { RecordName } from '../atoms/RecordName';
 import { MemberChip } from '../molecules/MemberChip';
 
 export interface TallyMember {
@@ -32,17 +33,22 @@ export function VoteTally({ tallies, songsById, membersById }: VoteTallyProps): 
     return <p className="text-meta text-ink-soft px-4 sm:px-9">{t('voting.tallyEmpty')}</p>;
   }
   return (
-    <ol className="list-none p-0 m-0 flex flex-col gap-2 px-4 sm:px-9">
+    <ol className="list-none p-0 m-0 flex flex-col gap-2 px-4 low-phone:gap-1 sm:px-9">
       {tallies.map((tally, rank) => (
         <li
           key={tally.songId}
-          className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 rounded-lg border border-rule bg-leaf px-3 py-2"
+          className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 rounded-lg border border-rule bg-leaf px-3 py-2 low-phone:py-1"
         >
           <span className="w-6 text-right tabular-nums text-ink-soft">{rank + 1}</span>
-          <div className="min-w-0 flex-1 basis-36">
-            <p className="text-ink m-0 break-words">{findKnown(songsById, tally.songId)?.title}</p>
-            <p className="text-meta text-ink-soft m-0 break-words">
-              {findKnown(songsById, tally.songId)?.artist}
+          <div className="min-w-0 flex-1 basis-36 low-phone:basis-24">
+            <p className="text-ink m-0">
+              <RecordName name={findKnown(songsById, tally.songId)?.title ?? ''} />
+            </p>
+            <p className="text-meta text-ink-soft m-0">
+              <RecordName
+                name={findKnown(songsById, tally.songId)?.artist ?? ''}
+                lowPhoneLines="one"
+              />
             </p>
           </div>
           <div className="flex items-center gap-1">

@@ -34,11 +34,11 @@ export function VoteBudgetBar({ total, remaining, isExhausted }: VoteBudgetBarPr
     <div>
       <div className="flex items-baseline justify-between gap-3">
         <Overline>{t('voting.budgetLabel')}</Overline>
-        <span className="font-sans font-semibold tabular-nums text-ink">
+        <span className="font-sans font-semibold tabular-nums text-ink low-phone-with-strip:leading-tight">
           {shownRemaining} / {total}
         </span>
       </div>
-      <div className="mt-1 h-1.5 w-full rounded-full bg-rule overflow-hidden">
+      <div className="mt-1 low-phone-with-strip:mt-0.5 h-1.5 w-full rounded-full bg-rule overflow-hidden">
         <div className="h-full bg-accent" style={{ width: `${String(spentShare)}%` }} />
       </div>
       {notice === null ? null : (

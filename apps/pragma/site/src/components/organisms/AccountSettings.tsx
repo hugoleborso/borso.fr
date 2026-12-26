@@ -76,11 +76,12 @@ export function AccountSettings(): JSX.Element {
   const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
   const Content = SECTION_CONTENT[section];
   return (
-    <section className="flex max-w-[640px] flex-col gap-3 px-4 py-4 sm:px-9 sm:py-7 short-screen:gap-2 short-screen:py-2">
+    <section className="flex max-w-[640px] flex-col gap-3 px-4 py-4 sm:px-9 sm:py-7 short-screen:gap-2 short-screen:py-2 low-phone:gap-1.5 low-phone:py-1 low-phone-with-strip:pt-1.5 low-phone-with-strip:pb-0">
       <PageHeader
         back={{ to: '/band', label: t('band.title') }}
         title={t('account.title')}
         className="mb-0 sm:mb-0 lg:mb-0"
+        isTightOnLowPhone
       >
         <SectionTabs
           label={t('account.sections.label')}
