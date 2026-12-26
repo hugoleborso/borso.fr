@@ -291,7 +291,7 @@ Then:
 ### 12.5 Why not a stronger setup
 
 - **Bootstrap key + Secrets Manager / Vault**: worth it once compliance matters, multiple people have edit access on the Claude project, or the read scope grows beyond truly read-only. Single-developer scope doesn't earn the complexity yet.
-- **STS-issued short-lived creds via a hosted endpoint**: would need to host a tiny Lambda that issues 1 h sessions; a 90-day rotation cadence on a static key is a simpler trade for now.
+- **STS-issued short-lived creds via a hosted endpoint**: would need to host a tiny Lambda that issues 1 h sessions; a 90-day rotation cadence on a static key is a simpler trade.
 
 ### 12.6 Let a session publish validation screenshots
 
@@ -423,8 +423,8 @@ denied for table` from Postgres, which is the database half of the same rule.
 
 If a command fails with `AccessDeniedException` naming an explicit deny, the `lambda:Invoke*`
 entry is still in a statement with `Resource: "*"`. If it is refused with *the deployed stack
-carries no `AgentReaderFunctionName` output*, that application's production deploy has not run
-since ADR-2026-10-28T2126 landed.
+carries no `AgentReaderFunctionName` output*, that application's last production deploy is older
+than ADR-2026-10-28T2126.
 
 ### 12.8 The admin user for operator tasks
 

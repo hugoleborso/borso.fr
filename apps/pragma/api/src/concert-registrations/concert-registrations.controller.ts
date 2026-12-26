@@ -25,14 +25,17 @@ import {
   REGISTRATION_TOKEN_HEADER,
 } from './concert-registrations.service';
 import { listAnnouncements } from './concert-announcements.service';
+import { readPoster } from './concert-poster.service';
 import { readConcertCalendar } from './concert-calendar.service';
 import { checkRegistration } from './concert-registration-check.service';
 import { drawWinners } from './concert-registration-draw.service';
 import { removeRegistration } from './concert-registration-removal.service';
 import {
+  CONCERT_POSTER_READ_BUDGET,
   CONCERT_REGISTRATION_READ_BUDGET,
   CONCERT_REGISTRATION_WRITE_BUDGET,
   type ConcertRegistrationRefusal,
+  POSTER_ADDRESS_KEPT_SECONDS,
 } from './concert-registrations.types';
 
 const STATUS_BY_REFUSAL = {
@@ -45,6 +48,7 @@ const STATUS_BY_REFUSAL = {
   'unknown-member': 422,
   'unknown-track': 422,
   'foreign-poster-key': 422,
+  'no-poster': 404,
   'external-search-unavailable': 503,
   'already-drawn': 409,
 } as const satisfies Record<ConcertRegistrationRefusal, number>;
@@ -52,10 +56,12 @@ const STATUS_BY_REFUSAL = {
 const ABSENT_TOKEN = '';
 const CALENDAR_CONTENT_TYPE = 'text/calendar; charset=utf-8';
 const NO_CONTENT = 204;
+const POSTER_CACHE_CONTROL = `private, max-age=${POSTER_ADDRESS_KEPT_SECONDS}`;
 
 // @FollowsBlueprint controller-public-and-gated-routers
 export function buildConcertRegistrationsRouter() {
   const limitReads = buildAudienceRateLimiter(CONCERT_REGISTRATION_READ_BUDGET);
+  const limitPosterReads = buildAudienceRateLimiter(CONCERT_POSTER_READ_BUDGET);
   const limitWrites = buildAudienceRateLimiter(CONCERT_REGISTRATION_WRITE_BUDGET);
   const publicRouter = new Hono()
     .get('/upcoming', limitReads, async (context) => {
@@ -80,6 +86,20 @@ export function buildConcertRegistrationsRouter() {
         context.header('content-type', CALENDAR_CONTENT_TYPE);
         context.header('content-disposition', `attachment; filename="${outcome.fileName}"`);
         return context.body(outcome.calendar);
+      },
+    )
+    .get(
+      '/concerts/:sessionId/poster',
+      limitPosterReads,
+      zValidator('param', concertParamSchema),
+      async (context) => {
+        const { sessionId } = context.req.valid('param');
+        const outcome = await readPoster(sessionId, new Date());
+        if (outcome.kind === 'refused') {
+          return context.json({ error: outcome.reason }, STATUS_BY_REFUSAL[outcome.reason]);
+        }
+        context.header('cache-control', POSTER_CACHE_CONTROL);
+        return context.redirect(outcome.signedUrl);
       },
     )
     .post(
@@ -139,7 +159,7 @@ export function buildConcertRegistrationsRouter() {
 
   const gatedRouter = new Hono()
     .get('/announcements', requireMemberSession, async (context) => {
-      const announcements = await listAnnouncements(new Date());
+      const announcements = await listAnnouncements();
       return context.json({ announcements });
     })
     .get(
@@ -148,7 +168,7 @@ export function buildConcertRegistrationsRouter() {
       zValidator('param', concertParamSchema),
       async (context) => {
         const { sessionId } = context.req.valid('param');
-        const outcome = await readAnnouncement(sessionId, new Date());
+        const outcome = await readAnnouncement(sessionId);
         if (outcome.kind === 'refused') {
           return context.json({ error: outcome.reason }, STATUS_BY_REFUSAL[outcome.reason]);
         }
@@ -163,7 +183,7 @@ export function buildConcertRegistrationsRouter() {
       async (context) => {
         const { sessionId } = context.req.valid('param');
         const changes = context.req.valid('json');
-        const outcome = await patchAnnouncement({ sessionId, ...changes, now: new Date() });
+        const outcome = await patchAnnouncement({ sessionId, ...changes });
         if (outcome.kind === 'refused') {
           return context.json({ error: outcome.reason }, STATUS_BY_REFUSAL[outcome.reason]);
         }

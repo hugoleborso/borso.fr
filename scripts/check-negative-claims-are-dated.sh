@@ -38,26 +38,7 @@ unquoted() {
   sed -E 's/`[^`]*`//g; s/"[^"]*"//g; s/“[^”]*”//g' "$1"
 }
 
-# With paths as arguments, the knowledge entries among them; pre-commit passes
-# the staged files. With none, every entry. One grep picks the candidates first,
-# because a sed and a grep per entry was most of a second over two hundred.
-list_candidates() {
-  local entries=()
-  if [ "$#" -eq 0 ]; then
-    entries=(docs/knowledge/*.md)
-  else
-    for candidate in "$@"; do
-      case "$candidate" in
-        docs/knowledge/*.md) [ -f "$candidate" ] && entries+=("$candidate") ;;
-      esac
-    done
-  fi
-  [ "${#entries[@]}" -gt 0 ] || return 0
-  grep -liE "$NEGATIVE_CLAIM_PATTERN" -- "${entries[@]}" || true
-}
-
 while IFS= read -r doc; do
-  [ -f "$doc" ] || continue
   unquoted "$doc" | grep -qiE "$NEGATIVE_CLAIM_PATTERN" || continue
 
   if ! grep -qE "$MARKER_PATTERN" "$doc"; then
@@ -66,7 +47,7 @@ while IFS= read -r doc; do
     grep -inE "$NEGATIVE_CLAIM_PATTERN" "$doc" | head -2 | sed 's/^/    /'
     failed=1
   fi
-done < <(list_candidates "$@")
+done < <(grep -liE "$NEGATIVE_CLAIM_PATTERN" -- docs/knowledge/*.md)
 
 if [ "$failed" -ne 0 ]; then
   printf '\nAdd a line saying when the claim was last checked, and how:\n'

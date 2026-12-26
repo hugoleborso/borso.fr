@@ -371,7 +371,7 @@ because the evidence lives in two files at once:
 | `check-app-registration.sh` | a new application is missing its path filter or its commitlint scope, so it never deploys and nothing says so; or it owns migrations that `pnpm dev` never applies, so its API answers 500 on every route; or it deploys a prod bucket under a short name another AWS account may own |
 | `check-pwa-assets.sh` | a web app manifest names an icon that does not ship |
 | `check-negative-claims-are-dated.sh` | a knowledge entry says a tool does not work and carries no date |
-| `check-docs-state-no-moment.sh` | a line added to a living document, a spec or a plan states a moment, such as `for now` or `as today` |
+| `check-docs-state-no-moment.sh` | a living document, a spec or a plan states a moment, such as `for now` or `as today` |
 | `check-knowledge-triggers.sh` | a knowledge entry declares no `summary:` or no trigger a hook can match, or a trigger pattern that does not compile |
 
 `check-frontend-env-vars.sh` and `check-pure-modules-have-callers.sh` each

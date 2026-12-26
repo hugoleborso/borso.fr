@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
 # A document never states a moment: that something has not run, was not tried,
 # holds "for now" or stays "as today". Nobody comes back to the line the day it
-# stops being true. Reads the lines a commit adds, or a branch adds over the
-# base ref given. Quoted text and dated records (docs/dantotsus/, inventories,
+# stops being true. Quoted text and dated records (docs/dantotsus/, inventories,
 # validation/, runs/) pass: they tell what was true that day.
 #
 # Earning the run: its scope matched 82 of 100 commits and one run takes 0.01 s,
@@ -19,11 +18,7 @@ DOCUMENTS=(CLAUDE.md ':(glob).claude/**/*.md' ':(glob)apps/*/*.md' ':(glob)apps/
   ':(glob)docs/features/**/spec/**' ':(glob)docs/features/**/plan/**'
   ':(exclude).claude/skills/impeccable')
 
-range=(--cached)
-[ "$#" -eq 0 ] || range=("$(git merge-base "$1" HEAD)" HEAD)
-
-found="$(git diff --unified=0 --no-color --no-ext-diff "${range[@]}" -- "${DOCUMENTS[@]}" |
-  awk '/^\+\+\+ /{ file = substr($0, 7); next } /^\+/{ print file ": " substr($0, 2) }' |
+found="$(git ls-files -z -- "${DOCUMENTS[@]}" | xargs -0 grep -niE "$MOMENT" -- /dev/null |
   sed -E 's/`[^`]*`//g; s/"[^"]*"//g; s/“[^”]*”//g' | grep -iE "$MOMENT" || true)"
 [ -n "$found" ] || exit 0
 

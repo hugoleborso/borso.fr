@@ -6,7 +6,6 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 const GATE = 'check-docs-state-no-moment.sh';
 const RUNBOOK = 'docs/knowledge/a-runbook.md';
-const LINE_ALREADY_THERE = 'The script has not run once.\n';
 
 const repositories: string[] = [];
 
@@ -25,17 +24,12 @@ function makeRepository(): string {
   mkdirSync(join(directory, 'scripts'));
   copyFileSync(resolve(import.meta.dirname, GATE), join(directory, 'scripts', GATE));
   git(directory, 'init', '-q', '-b', 'main');
-  git(directory, 'config', 'user.email', 'gate@example.invalid');
-  git(directory, 'config', 'user.name', 'gate');
-  write(directory, RUNBOOK, LINE_ALREADY_THERE);
-  git(directory, 'add', '.');
-  git(directory, 'commit', '-qm', 'start');
   return directory;
 }
 
-function runGate(directory: string, ...args: string[]): string {
+function runGate(directory: string): string {
   try {
-    execFileSync(join(directory, 'scripts', GATE), args, { cwd: directory, stdio: 'pipe' });
+    execFileSync(join(directory, 'scripts', GATE), [], { cwd: directory, stdio: 'pipe' });
     return '';
   } catch (error) {
     if (error instanceof Error && 'stderr' in error) return String(error.stderr);
@@ -45,7 +39,7 @@ function runGate(directory: string, ...args: string[]): string {
 
 function judgeStaged(path: string, line: string): string {
   const directory = makeRepository();
-  write(directory, path, `${path === RUNBOOK ? LINE_ALREADY_THERE : ''}${line}\n`);
+  write(directory, path, `# A title\n\n${line}\n`);
   git(directory, 'add', '.');
   return runGate(directory);
 }
@@ -63,7 +57,7 @@ describe('check-docs-state-no-moment', () => {
     ['docs/architecture/a.md', 'The route is not used yet.'],
     ['docs/adr/2099-01-01T0000-a.md', 'The form answers as it does today.'],
   ])('refuses a moment added to %s', (path, line) => {
-    expect(judgeStaged(path, line)).toContain(`${path}: ${line}`);
+    expect(judgeStaged(path, line)).toContain(`${path}:3:${line}`);
   });
 
   it.each([
@@ -75,15 +69,5 @@ describe('check-docs-state-no-moment', () => {
     ['docs/features/pragma/a/validation/report.md', 'Not tried on Safari.'],
   ])('accepts, in %s, %s', (path, line) => {
     expect(judgeStaged(path, line)).toBe('');
-  });
-
-  it('reads what a branch adds over the base it is given', () => {
-    const directory = makeRepository();
-    git(directory, 'checkout', '-qb', 'work');
-    write(directory, 'docs/standards/a.md', 'The gate is off for now.\n');
-    git(directory, 'add', '.');
-    git(directory, 'commit', '-qm', 'work');
-    expect(runGate(directory, 'main')).toContain('docs/standards/a.md');
-    expect(runGate(directory)).toBe('');
   });
 });

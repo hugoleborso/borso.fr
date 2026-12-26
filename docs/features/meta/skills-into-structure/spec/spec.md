@@ -39,7 +39,7 @@ An agent that works on this repository follows a rule when a gate refuses the mi
 
 | Question | Options | Decision (date) |
 | --- | --- | --- |
-| Which skills stay? | all, or only those holding a counter-intuitive method | `dantotsu`, `after-task-kaizen` and `writing-for-agents` stay as method skills. The validation, specification, conception, route and open-pr skills stay for now (operator, 2026-12-13) |
+| Which skills stay? | all, or only those holding a counter-intuitive method | `dantotsu`, `after-task-kaizen` and `writing-for-agents` stay as method skills. The validation, specification, conception, route and open-pr skills stay (operator, 2026-12-13) |
 | Do the validators stay agents? | script only, or agents | Agents stay. A judgement on a diff is not a script (operator, 2026-12-13) |
 | Do the Claude hooks stay? | remove, or keep | Keep (operator, 2026-12-13) |
 | One `pnpm check` for everything? | yes, or no | No. End-to-end tests are too slow for local work (operator, 2026-12-13) |

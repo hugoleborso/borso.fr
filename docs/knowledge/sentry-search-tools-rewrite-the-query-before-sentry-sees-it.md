@@ -49,7 +49,7 @@ later session, against the same organization, same tag, same minute:
 | `borso-fr` | ok | ok |
 | `last-loop-lepin` | ok | ok |
 | `banana-rush` | **400**, twice | ok, twice |
-| `pragma`, `talos`, `borsouvertures` | ok | not tried |
+| `pragma`, `talos`, `borsouvertures` | ok | not measured |
 
 The session that first hit it saw the exact opposite pair fail:
 `last-loop-lepin` and `borso-fr` returned 400 while `banana-rush` succeeded.

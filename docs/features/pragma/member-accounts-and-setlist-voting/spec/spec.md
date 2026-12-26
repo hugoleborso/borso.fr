@@ -126,7 +126,7 @@ member                       app                                   database
   `enrolment-closed`.
 - A cookie issued before this change carries no member and is rejected as `session-invalid`,
   so everyone signs in once after the deploy.
-- Login attempts stay rate limited per hashed client IP, as today.
+- Login attempts stay rate limited per hashed client IP.
 
 ## Questions, Options and Decisions
 

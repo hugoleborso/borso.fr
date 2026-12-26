@@ -1,6 +1,6 @@
 # A closeness scale from 0 to 5, with a name for each level of a person
 
-The owner decided on 2026-11-11 that the closeness of a person runs from 0 to 5, and that each level has a name he sees in the PWA. Until now the scale ran from 1 to 5, a 0 was refused on write, and several places read a 0 as "not scored".
+The owner decided on 2026-11-11 that the closeness of a person runs from 0 to 5, and that each level has a name he sees in the PWA. Before that decision the scale ran from 1 to 5, a 0 was refused on write, and several places read a 0 as "not scored".
 
 ## The scale, for persons
 
@@ -39,7 +39,7 @@ The owner validated these six names on 2026-11-11. The field keeps its name `pro
 
 - S1.1 `entity.upsert` accepts `closeness` from 0 to 5 for an entity of any kind.
 - S1.2 No kind is refused a 0. The refusal the first version made for a non-person is removed, with its error.
-- S1.3 A `closeness` below 0 or above 5, or not an integer, is refused as today.
+- S1.3 A `closeness` below 0 or above 5, or not an integer, is refused.
 
 ## S2. A 0 is a score, not an absence
 

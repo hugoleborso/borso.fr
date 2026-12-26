@@ -57,7 +57,7 @@ The operator asked to see transitions in Scene Mode, and picked mockup B opening
 
 ## Out of scope
 
-- Solos written as `[Solo]` or as a bare "Solo" line (6 songs, measured). They keep rendering as today. The member can rewrite them as `{comment: Solo}`.
+- Solos written as `[Solo]` or as a bare "Solo" line (6 songs, measured). This feature does not change how they render. The member can rewrite them as `{comment: Solo}`.
 - A member who plays the current song and not the next one shows nothing.
 - Editing a transition note from Scene Mode. The note is written in the setlist editor.
 - Editing a note from Scene Mode itself. Notes are written in the chart editor.

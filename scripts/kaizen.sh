@@ -134,6 +134,13 @@ case "${1:-}" in
       grep -vE "	($not_counted)\$" |
       awk '{ added += $1; if ($3 !~ "^[.]claude/(skills|agents)/") removed += $2 }
         END { print added + 0, removed + 0 }')
+    asked="$(git -C "$REPO_ROOT" diff --unified=0 "$merge_base" -- 'docs/features/meta/lessons-*/inventory.md' |
+      grep -E '^\+\|.*\| question[^|]*\|$' || true)"
+    [ -z "$asked" ] || {
+      printf 'A sweep fixes the defects it finds and asks him nothing about them, even when the fix deploys an application. He merges it then. Fix these rows, or ask a product call before the sweep ships and write his answer.\n' >&2
+      printf '%s\n' "$asked"
+      exit 1
+    }
     printf 'Balance: added %s, removed %s outside what a sweep does not count\n' "$added" "$removed"
     if grep -qE '	docs/features/meta/lessons-[^/]+/balance-waiver[.]md$' <<< "$numstat"; then
       printf 'Waived by the operator: see the sweep'"'"'s balance-waiver.md\n'

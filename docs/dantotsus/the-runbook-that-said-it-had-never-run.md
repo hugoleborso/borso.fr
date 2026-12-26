@@ -52,11 +52,11 @@ moment to the rule in CLAUDE.md. This sweep cut the examples there, because the 
 
 ## Eradication
 
-**Type:** DevX check (level 2). The commit and CI refuse a line added to a rule,
+**Type:** DevX check (level 2). The commit and CI refuse a rule,
 a skill, an ADR, a knowledge entry, a standard, a spec or a plan that states a
 moment. Dated records stay free, because they tell what was true on their day.
 Vale and textlint were set aside: each adds a dependency and a rule file to match
-one expression on the added lines.
+one expression.
 
 **Reference:** the commit adding this file.
 
@@ -64,14 +64,12 @@ one expression on the added lines.
 + run_check docs-state-no-moment '^. (CLAUDE\.md$|(docs|apps|\.claude)/.*\.md$)' scripts/check-docs-state-no-moment.sh
 ```
 
-**Proof it can fail:** its test stages the runbook's line, the ADR's two and the
+**Proof it can fail:** its test writes the runbook's line, the ADR's two and the
 spec's "as today", and each is refused. Over the 12,188 lines added to these
 documents since 10 December, the first draft of the expression matched 16, among
 them every line named above. Wordings that are true whatever the day, such as
 "at the moment", "for the first time" and "no session has", left the expression.
 
-**Similar instances:** `git ls-files docs/knowledge docs/standards .claude apps | xargs grep -nE`
-with the expression found nine lines outside the decks. Five are rewritten here.
-The others are a measured table cell, a definition in the talos contract, the
-rule itself and a line that carries its reason. Older ADRs and specs keep theirs,
-because the gate reads added lines only.
+**Similar instances:** the gate itself, run over every document, listed 116 lines in 72
+files, most of them "as today" in specs. All are reworded in this pull request, and the
+gate reads whole files, so an old line has no way to stay.

@@ -17,8 +17,8 @@ triggers:
 # The production database is out of reach of a hosted session, except through one read path
 
 _Last verified: 2026-09-17, on claude.ai/code as `AI-Dev-ReadOnly`, for the admin token.
-The read path below was written on 2026-10-25 and had not run end to end when this was
-written, because it needs each application's production deploy and the manual IAM step first._
+The read path below was written on 2026-10-25. It needs each application's production
+deploy and the manual IAM step first._
 
 A hosted session can read most of AWS. It cannot open a production DSQL
 database as `admin`, and the refusal does not come from IAM.
