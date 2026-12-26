@@ -38,6 +38,7 @@ Changes a reader sees at 375 by 667 or 1280 by 720:
 - Mois des darons: the goals scroll in their own list before January, and at 1280 by 720 the poster is about 328 px high in place of 432.
 - Skull King and Banana Rush: whole rows at the bottom of a list, and no text under 11 px.
 - Talos: labels of the tabs and of the map at 11 px. A long offline settings page fits.
+- Pragma: a name past 48 characters is cut in a list and keeps its full text as a title. The quick sign-in button of the login page says "Connexion rapide", because its longer label left the button at 375.
 - borso-fr: the closed settings of Mondrian no longer take the keyboard focus.
 
 ## Out of scope
