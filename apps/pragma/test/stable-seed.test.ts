@@ -1,19 +1,20 @@
 import { seedWithStableIds } from '@borso/shared/persistence/database/local-schema';
 import { sql } from 'drizzle-orm';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { seedTodayPractice } from '../api/src/__test/test-seed-edge-cases.service';
 import { seedPreviewFixture } from '../api/src/__test/test-seed.service';
 import { testDatabase } from './database-utils';
+import { setup as applyMigrations } from './setup-postgres';
 
 const FEED_ORIGIN = 'http://localhost:3008';
-const COUNTING_DEFAULT = 'stable_';
 const COUNTED_ID_PREFIX = '00000000-0000-4000-8000-';
 
 const idColumnsSchema = z.array(z.object({ table_name: z.string(), column_name: z.string() }));
 const idsSchema = z.array(z.object({ id: z.string().nullable() }));
 
-async function seedAndListIds(): Promise<readonly string[]> {
+async function startAndListIds(): Promise<readonly string[]> {
+  await applyMigrations();
   await seedWithStableIds('pragma', async () => {
     const now = new Date();
     await seedPreviewFixture(now, FEED_ORIGIN);
@@ -37,15 +38,13 @@ async function seedAndListIds(): Promise<readonly string[]> {
   return listed;
 }
 
+afterAll(applyMigrations);
+
 describe('the local seed', () => {
-  it('gives each row the same id at every start, and leaves the database drawing its own', async () => {
-    const first = await seedAndListIds();
+  it('gives each row the same id at every start, and leaves the application drawing its own', async () => {
+    const first = await startAndListIds();
     expect(first.length).toBeGreaterThan(0);
-    expect(await seedAndListIds()).toEqual(first);
-    const defaults = await testDatabase().execute(sql`
-      select 1 from information_schema.columns
-      where column_default like ${`%${COUNTING_DEFAULT}%`}`);
-    expect([...defaults]).toEqual([]);
+    expect(await startAndListIds()).toEqual(first);
     expect(crypto.randomUUID()).not.toContain(COUNTED_ID_PREFIX);
   });
 });

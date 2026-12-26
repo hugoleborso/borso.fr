@@ -93,18 +93,10 @@ export async function seedWithStableIds<Answer>(
       select table_name as table, column_name as column from information_schema.columns
       where table_schema = 'public' and column_default = 'gen_random_uuid()'`;
     for (const { table, column } of columns) {
-      await sql.unsafe(`CREATE SEQUENCE "stable_${table}"`);
-      await sql.unsafe(`ALTER TABLE "${table}" ALTER COLUMN "${column}" SET DEFAULT
+      await sql.unsafe(`CREATE SEQUENCE "stable_${table}"; ALTER TABLE "${table}" ALTER COLUMN "${column}" SET DEFAULT
         overlay(overlay(md5('${table}' || nextval('"stable_${table}"')) placing '4' from 13) placing '8' from 17)::uuid`);
     }
-    const answer = await countInsteadOfDrawing(seed);
-    for (const { table, column } of columns) {
-      await sql.unsafe(
-        `ALTER TABLE "${table}" ALTER COLUMN "${column}" SET DEFAULT gen_random_uuid()`,
-      );
-      await sql.unsafe(`DROP SEQUENCE "stable_${table}"`);
-    }
-    return answer;
+    return await countInsteadOfDrawing(seed);
   });
 }
 

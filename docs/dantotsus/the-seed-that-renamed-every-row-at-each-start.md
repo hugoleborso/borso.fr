@@ -45,7 +45,8 @@ folder as arguments. The ids stayed inside, because the seed was taken as fixed.
 ## Countermeasure
 
 `seedWithStableIds` runs the seed while nothing draws: each random column default
-and `randomUUID` count instead, then both get their own behaviour back. The seed
+and `randomUUID` count instead. `randomUUID` then draws again, and the columns go on
+counting, so the rows a script adds keep their ids too. The seed
 files are unchanged.
 
 ## Eradication

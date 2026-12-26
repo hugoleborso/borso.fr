@@ -55,7 +55,7 @@ const COUPON_CLASS =
   'block p-2 bg-highlight text-on-highlight ticket-split:rounded-bl-none ticket-split:rounded-br-sheet-inset';
 const STACKED_PART_CLASS = 'ticket-stacked:contain-inline-size phone-landscape:col-span-full';
 const POSTER_PART_CLASS =
-  'flex overflow-hidden bg-stage-bg text-stage-ink ticket-split:h-0 ticket-split:min-h-full ' +
+  'flex overflow-hidden bg-stage-bg text-stage-ink phone-landscape:rounded-tr-none ticket-split:h-0 ticket-split:min-h-full ' +
   OPENING_CLASS;
 const STACKED_WIDTH_CLASS = {
   loading: {
@@ -83,7 +83,7 @@ const LOOK_BY_LAYOUT = {
     split: 'lg',
     ticket:
       'flex flex-col ticket-stacked:max-w-full ticket-stacked:self-center ' +
-      'phone-landscape:ticket-stacked:grid phone-landscape:ticket-stacked:w-fit! phone-landscape:ticket-stacked:grid-cols-[auto_15rem] ' +
+      'phone-landscape:ticket-stacked:grid phone-landscape:ticket-stacked:w-max! phone-landscape:ticket-stacked:grid-cols-[auto_15rem] ' +
       'ticket-split:grid ticket-split:w-fit ticket-split:max-w-full ticket-split:grid-cols-[auto_28rem]',
     band:
       'flex flex-wrap items-center gap-x-3.5 gap-y-1 bg-stage-bg px-4.5 py-3.5 text-stage-ink phone-landscape:col-auto! phone-landscape:rounded-tr-lg-inset phone-landscape:content-center ' +

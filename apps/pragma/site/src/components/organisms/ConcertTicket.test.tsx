@@ -12,7 +12,7 @@ afterEach(() => {
 });
 
 describe('the concert ticket', () => {
-  it('loads the poster from the host of the API, as on a preview', async () => {
+  it('loads the poster from the host of the API, beside the date on a sideways phone', async () => {
     vi.stubEnv('VITE_API_BASE', API_ON_ANOTHER_HOST);
     vi.resetModules();
     const { ConcertTicket } = await import('./ConcertTicket');
@@ -31,6 +31,9 @@ describe('the concert ticket', () => {
     );
     expect(screen.getByRole('img', { name: /La Cave/ }).getAttribute('src')).toBe(
       `${API_ON_ANOTHER_HOST}${POSTER_URL}`,
+    );
+    expect(screen.getByRole('article').className).toContain(
+      'phone-landscape:ticket-stacked:grid-cols-[auto_15rem]',
     );
   });
 });
