@@ -18,12 +18,13 @@ const YESTERDAY = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
 // @FollowsBlueprint test-component-render
 describe('the opening trainer, loaded over reviews made on an earlier visit', () => {
   beforeAll(async () => {
-    const [firstCard, secondCard] = buildExampleDeck().cards;
+    const [firstCard, secondCard, ...otherCards] = buildExampleDeck().cards;
     if (firstCard === undefined || secondCard === undefined) throw new Error('two cards');
     const factory = new IDBFactory();
     await putStoredReviewEvents(factory, [buildReviewEvent(1, firstCard.cardId, YESTERDAY)]);
     await putStoredReviewEvents(factory, [
       buildReviewEvent(2, secondCard.cardId, YESTERDAY, 'missed'),
+      ...otherCards.map((card, index) => buildReviewEvent(index + 3, card.cardId, YESTERDAY)),
     ]);
     window.localStorage.clear();
     stubDecksFetch(buildExampleDocument());
@@ -43,8 +44,8 @@ describe('the opening trainer, loaded over reviews made on an earlier visit', ()
   it('finds the same progress after a reload', async () => {
     await selectDecksRow();
     expect(screen.getByRole('tabpanel', { name: 'Today' })).toBeTruthy();
-    expect(readCount('due')).toBe('1');
-    expect(readCount('new')).toBe('4');
+    expect(readCount('line')).toBe('1');
+    expect(readCount('cards')).toBe('0');
     expect(screen.queryByRole('status')).toBeNull();
   });
 });

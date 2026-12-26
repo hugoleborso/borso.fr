@@ -5,19 +5,25 @@ import { IDBFactory } from 'fake-indexeddb';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n/i18n';
 import { buildExampleDocument } from '@/decks/deck.test-utils';
-import { listStoredReviewEvents } from '@/review/review-event-store.adapter';
+import type { DecksDocument } from '@/decks/deck.utils';
 import { readReviewLog } from '@/review/review-log.store';
 import { setNewCardsPerDay } from '@/state/appState';
 import {
+  buildShortDocument,
   openApplication,
-  playMove,
+  playLineMoves,
   readCount,
   selectDecksRow,
   selectExploreTab,
-  startDailyReview,
   stubBoardGeometry,
   stubDecksFetch,
 } from './trainer-page.test-utils';
+
+function buildDocumentWithNames(): DecksDocument {
+  const document = buildExampleDocument();
+  const nameDecks = buildShortDocument({ nameCount: 6 }).decks.slice(document.decks.length);
+  return { ...document, decks: [...document.decks, ...nameDecks] };
+}
 
 function pickThreeNewCardsPerDay(): void {
   act(() => {
@@ -39,7 +45,7 @@ describe('the opening trainer, one visit from the first load', () => {
 
   beforeAll(async () => {
     window.localStorage.clear();
-    stubDecksFetch(buildExampleDocument());
+    stubDecksFetch(buildDocumentWithNames());
     vi.stubGlobal('indexedDB', new IDBFactory());
     stubBoardGeometry();
   });
@@ -71,8 +77,8 @@ describe('the opening trainer, one visit from the first load', () => {
     const today = await screen.findByRole('tabpanel', { name: 'Today' });
     expect(within(today).queryByRole('heading')).toBeNull();
     expect(screen.getByRole('tablist').parentElement?.className).toContain('pt-2');
-    expect(readCount('due')).toBe('0');
-    expect(readCount('new')).toBe('6');
+    expect(readCount('lines')).toBe('0');
+    expect(readCount('cards')).toBe('6');
     expect(screen.getByRole('button', { name: 'Start' })).toHaveProperty('disabled', false);
     expect(screen.queryByRole('heading', { name: 'Opening decks' })).toBeNull();
     await userEvent.click(screen.getByRole('tab', { name: 'Decks' }));
@@ -98,18 +104,21 @@ describe('the opening trainer, one visit from the first load', () => {
 
     await userEvent.click(
       screen.getByRole('button', {
-        name: /Albin Countergambit.*Black · 6 cards · 0 due · 6 new$/,
+        name: /Albin Countergambit.*Black · 0 \/ 2 learned$/,
       }),
     );
     expect(screen.getByRole('heading', { name: 'Albin Countergambit' })).toBeTruthy();
     expect(screen.getByText('You play Black')).toBeTruthy();
 
-    await userEvent.click(screen.getByRole('tab', { name: 'Lines' }));
+    expect(screen.getByRole('tab', { name: 'Lines' }).getAttribute('aria-selected')).toBe('true');
     const lines = within(screen.getByRole('tabpanel', { name: 'Lines' }));
     expect(lines.queryByRole('heading')).toBeNull();
-    expect(lines.getAllByRole('listitem')).toHaveLength(lines.getAllByRole('button').length);
+    expect(lines.getAllByRole('listitem')).toHaveLength(2);
     await userEvent.click(screen.getByRole('button', { name: 'Main line' }));
     expect(screen.queryByRole('heading', { name: 'Albin Countergambit' })).toBeNull();
+    const mainLineMoves = ['d7d5', 'e7e5', 'd5d4', 'b8c6'];
+    await playLineMoves([...mainLineMoves, ...mainLineMoves]);
+    await userEvent.click(screen.getByRole('button', { name: 'Replay the line' }));
     const line = within(screen.getByRole('region', { name: 'Main line' }));
     expect(line.getByText('Starting position')).toBeTruthy();
     expect(line.getByText('0 of 8')).toBeTruthy();
@@ -129,12 +138,11 @@ describe('the opening trainer, one visit from the first load', () => {
     expect(line.getByText('white knight on g1 goes to f3')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Start of the line' }));
     expect(line.getByText('Starting position')).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'All lines' }));
-    expect(screen.getByRole('button', { name: 'Lasker Trap' })).toBeTruthy();
-    await userEvent.click(screen.getByRole('tab', { name: 'Review' }));
-
-    await userEvent.click(screen.getByRole('button', { name: 'Review this deck' }));
-    expect(await screen.findByRole('heading', { name: 'Albin Countergambit · 1/6' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByText('You knew 4 of 4 moves')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Next line' }));
+    expect(screen.getByRole('heading', { name: 'Lasker Trap' })).toBeTruthy();
+    expect(screen.getByText('Guided · 1/5')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: 'Leave the session' }));
     expect(screen.getByRole('heading', { name: 'Albin Countergambit' })).toBeTruthy();
 
@@ -149,20 +157,21 @@ describe('the opening trainer, one visit from the first load', () => {
       await screen.findByRole('combobox', { name: 'New cards per day' }),
       '3',
     );
-    expect(readCount('new')).toBe('3');
+    expect(readCount('cards')).toBe('3');
   });
 
-  it('leaves the due and new counts unchanged after time spent in Explore', async () => {
+  it('leaves the counts of the day unchanged after time spent in Explore', async () => {
     pickThreeNewCardsPerDay();
+    const answersBefore = readReviewLog().events;
     await selectExploreTab();
     expect(screen.getByRole('region', { name: 'Explore' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Train' }).getAttribute('aria-current')).toBe('page');
     await userEvent.click(screen.getByRole('button', { name: /^1\. e4/ }));
     expect(screen.getByText('1. e4')).toBeTruthy();
     await selectDecksRow();
-    expect(readCount('due')).toBe('0');
-    expect(readCount('new')).toBe('3');
-    expect(readReviewLog().events).toEqual([]);
+    expect(readCount('lines')).toBe('0');
+    expect(readCount('cards')).toBe('3');
+    expect(readReviewLog().events).toEqual(answersBefore);
   });
 
   it('names its sources on Credits, and opens the digests in a viewer of their own', async () => {
@@ -189,68 +198,5 @@ describe('the opening trainer, one visit from the first load', () => {
     const artwork = within(screen.getByRole('list', { name: 'Artwork' }));
     expect(artwork.getAllByRole('listitem')).toHaveLength(5);
     expect(screen.getByRole('button', { name: 'Coach' }).getAttribute('aria-current')).toBeNull();
-  });
-
-  it('recalls a card and shows its idea, misses a card through Show, and ends with the recalled share', async () => {
-    pickThreeNewCardsPerDay();
-    await startDailyReview();
-    expect(await screen.findByRole('heading', { name: 'Albin Countergambit · 1/3' })).toBeTruthy();
-    expect(screen.getByText('White played 1. d4')).toBeTruthy();
-    expect(screen.queryByText('English idea 1.')).toBeNull();
-    expect(screen.getByRole('button', { name: 'Next' })).toHaveProperty('disabled', true);
-    await screen.findByText('Your move');
-    expect(screen.queryByRole('img', { name: 'Recalled' })).toBeNull();
-
-    playMove('d7d5');
-    expect(screen.getByRole('img', { name: 'Recalled' })).toBeTruthy();
-    expect(screen.queryByText('Your move')).toBeNull();
-    expect(
-      screen.getByText('black pawn on d7 goes to d5').closest('[role="status"]')?.textContent,
-    ).toBe('1... d5black pawn on d7 goes to d5Recalled. You played 1... d5.');
-    expect(screen.getByText('English idea 1.')).toBeTruthy();
-    expect(screen.getByRole('heading', { name: 'Albin Countergambit · 1/3' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Show' })).toHaveProperty('disabled', true);
-
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByRole('heading', { name: 'Albin Countergambit · 2/3' })).toBeTruthy();
-    expect(screen.getByText('White played 2. c4')).toBeTruthy();
-    expect(screen.queryByText('English idea 2.')).toBeNull();
-    expect(screen.queryByRole('img', { name: 'Recalled' })).toBeNull();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Show' }));
-    expect(screen.getByRole('img', { name: 'Missed' })).toBeTruthy();
-    expect(
-      screen.getByText('black pawn on e7 goes to e5').closest('[role="status"]')?.textContent,
-    ).toBe('2... e5black pawn on e7 goes to e5Missed. The book move is 2... e5.');
-    expect(screen.getByText('English idea 2.')).toBeTruthy();
-
-    await vi.waitFor(async () => {
-      const stored = await listStoredReviewEvents(globalThis.indexedDB);
-      expect(stored.map((event) => event.outcome).toSorted()).toEqual(['missed', 'recalled']);
-    });
-
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    await screen.findByText('Your move');
-    playMove('d5d4');
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-    expect(screen.getByRole('heading', { name: 'Albin Countergambit · 3/3' })).toBeTruthy();
-    await screen.findByText('Your move');
-    playMove('e7e5');
-    await userEvent.click(screen.getByRole('button', { name: 'Next' }));
-
-    expect(await screen.findByRole('heading', { name: 'Session complete' })).toBeTruthy();
-    expect(screen.getByText('2 of 3 recalled on the first try (67%)')).toBeTruthy();
-    expect(screen.getByText('1 card due tomorrow')).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Done' }));
-    expect(screen.getByRole('heading', { name: "Today's missions" })).toBeTruthy();
-    expect(screen.getByRole('progressbar', { name: 'Today' }).getAttribute('aria-valuenow')).toBe(
-      '10',
-    );
-    await selectDecksRow();
-    expect(screen.getByRole('button', { name: 'Start' })).toHaveProperty('disabled', true);
-    expect(
-      screen.getByText('Nothing left for today. Open a deck to review it ahead.'),
-    ).toBeTruthy();
-    expect(readCount('new')).toBe('0');
   });
 });

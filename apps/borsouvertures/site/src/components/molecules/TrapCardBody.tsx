@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { PromptLine } from '@/components/atoms/PromptLine';
 import { readAnswerMoveFacts } from '@/decks/card.core';
+import { formatNotation } from '@/decks/move-notation.utils';
 import type { ReviewStatus } from '@/review/review-machine.utils';
 import type { Side } from '@/state/persistedState.utils';
 import type { CardBodyProps } from './card-body.types';
@@ -21,15 +22,16 @@ const SIDE_KEY_BY_SIDE = {
 
 // @FollowsBlueprint molecule-presentational
 export function TrapCardBody({ reviewCard, status }: CardBodyProps) {
-  const { t } = useTranslation();
-  const { opponentMove, bookMoveNotation } = reviewCard;
+  const { t, i18n } = useTranslation();
+  const { opponentMove } = reviewCard;
   if (opponentMove === null) return null;
+  const bookMoveNotation = formatNotation(reviewCard.bookMoveNotation, i18n.language);
   const statusText = t(STATUS_KEY_BY_STATUS[status], { moves: bookMoveNotation });
   const prompt = selectReviewPrompt(status, {
     question: statusText,
     context: t('cards.trap.opponent-played', {
       side: t(SIDE_KEY_BY_SIDE[opponentMove.side]),
-      move: opponentMove.notation,
+      move: formatNotation(opponentMove.notation, i18n.language),
     }),
     notation: bookMoveNotation,
     words: describeMoveInWords(t, readAnswerMoveFacts(reviewCard)),

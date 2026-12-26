@@ -86,7 +86,8 @@ Primary is the strongest colour, default is quieter, quiet is underlined text. A
 ### Mini boards
 
 - **The preview rule (operator, 2026-11-13).** Wherever an opening, deck, line or variation is named, a small board shows its position beside the name: deck rows, the deck page header, each line, Progress rows and each book move in Explore, which shows the position after the move from the side he plays. A name card's choices show none, because the preview would give the answer away.
-- A deck row reads the deck's side and counts, then its retention over the last 30 days.
+- A deck row reads the deck's side and how many of its lines are learned, or its card counts when it has no line, then its retention over the last 30 days. On the deck page a check marks each learned line, and the one button under the list is *Learn* until every line is learned, then *Review*.
+- A line session names the line, then the pass and the reader's move count (*Guided · 4/8*). The guided pass keeps the last move and its idea on screen while the opponent moves. Its board leads on by itself, so it has no button.
 - `MiniBoard` is a static 8 × 8 grid of squares and the bundled piece SVGs, 56 px on a phone and 64 px from 601 px, never a live chessboard. A deck shows its first line after six plies, a line shows its last position, both from the reader's side.
 
 ### Board (operator, 2026-11-14)
@@ -115,7 +116,7 @@ The operator plays on Chess.com every day and asked for the board to behave like
 
 ### Board mark
 
-`BoardView` draws the mark over the board after the answer and keeps it until *Next*. It is an overlay, so the layout does not move. It carries the `img` role and is named *Recalled* or *Missed*. It sits on the top right corner of the square the move lands on, and stays inside the board on the edge squares. A name card draws no move, so a miss sits in the board's top right corner and a right answer in the centre.
+`BoardView` draws the mark over the board after the answer and keeps it until *Next*, except in a line, where it leaves with the wrong move after one second. It is an overlay, so the layout does not move. It carries the `img` role and is named *Recalled* or *Missed*. It sits on the top right corner of the square the move lands on, and stays inside the board on the edge squares. A name card draws no move, so a miss sits in the board's top right corner and a right answer in the centre.
 
 ### Prompt line
 

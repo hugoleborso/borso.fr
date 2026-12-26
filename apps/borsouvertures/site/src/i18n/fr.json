@@ -75,11 +75,12 @@
     "progress": "Progrès"
   },
   "today": {
-    "due": "à revoir",
-    "new_one": "nouvelle",
-    "new_other": "nouvelles",
+    "lines_one": "ligne",
+    "lines_other": "lignes",
+    "cards_one": "carte",
+    "cards_other": "cartes",
     "start": "Commencer",
-    "nothing-left": "Plus rien pour aujourd'hui. Ouvre un deck pour le revoir en avance."
+    "nothing-left": "Plus rien pour aujourd'hui."
   },
   "stats": {
     "streak": {
@@ -119,9 +120,7 @@
     },
     "status": {
       "opponent-moving": "À l'adversaire",
-      "your-move": "À toi",
-      "recalled": "Retenu. Tu as joué {{move}}.",
-      "missed": "Manqué. Le coup du livre est {{move}}."
+      "your-move": "À toi"
     },
     "idea": {
       "title": "Idée",
@@ -135,9 +134,8 @@
     "leave": "Quitter la session",
     "completed": {
       "title": "Session terminée",
-      "recalled-share": "{{recalled}} sur {{total}} retenues du premier coup ({{percent}} %)",
-      "due-tomorrow_one": "{{count}} carte à revoir demain",
-      "due-tomorrow_other": "{{count}} cartes à revoir demain",
+      "recalled-share": "{{recalled}} sur {{total}} du premier coup ({{percent}} %)",
+      "due-tomorrow": "$t(decks.line-count, {\"count\": {{lines}} }) et $t(decks.card-count, {\"count\": {{cards}} }) à revoir demain",
       "back": "Terminer"
     },
     "progress-not-kept": "Ce navigateur ne garde pas ta progression.",
@@ -168,7 +166,7 @@
     "title": "Decks d'ouvertures",
     "names": {
       "albin-countergambit": "Contre-gambit Albin",
-      "scandinavian-qa5": "Scandinave avec 3...Qa5",
+      "scandinavian-qa5": "Scandinave avec 3...Da5",
       "caro-kann-two-knights": "Caro-Kann, attaque des deux cavaliers",
       "vienna-game": "Partie viennoise",
       "grand-prix-attack": "Attaque Grand Prix"
@@ -177,6 +175,14 @@
       "white": "Tu joues les Blancs",
       "black": "Tu joues les Noirs"
     },
+    "line-count_one": "{{count}} ligne",
+    "line-count_other": "{{count}} lignes",
+    "learned-count_one": "{{learned}} / {{count}} apprise",
+    "learned-count_other": "{{learned}} / {{count}} apprises",
+    "row-learned_one": "{{side}} · {{learned}} / {{count}} apprise",
+    "row-learned_other": "{{side}} · {{learned}} / {{count}} apprises",
+    "learned": "apprise",
+    "learn": "Apprendre",
     "card-count_one": "{{count}} carte",
     "card-count_other": "{{count}} cartes",
     "counts_zero": "$t(decks.card-count, {\"count\": {{cards}} }) · {{due}} à revoir",
@@ -188,8 +194,7 @@
     "retention": {
       "measured": "Rétention {{percent}} %"
     },
-    "review": "Revoir ce deck",
-    "nothing-to-review": "Rien à revoir dans ce deck, et plus de nouvelle carte aujourd'hui.",
+    "review": "Réviser",
     "back": "Tous les decks d'ouvertures",
     "new-cards-per-day": {
       "label": "Nouvelles cartes par jour"
@@ -200,12 +205,21 @@
     },
     "sections": {
       "aria-label": "Sections du deck",
-      "review": "Réviser",
       "lines": "Lignes",
+      "traps": "Pièges",
       "play": "Jouer"
     },
+    "line-pass": {
+      "guided": "Guidé · {{position}}/{{total}}",
+      "memory": "De mémoire · {{position}}/{{total}}",
+      "known_one": "Tu savais {{count}} coup sur {{total}}",
+      "known_other": "Tu savais {{count}} coups sur {{total}}",
+      "learned": "Ligne apprise",
+      "step-through": "Revoir la ligne",
+      "next": "Ligne suivante"
+    },
     "line-stepper": {
-      "back": "Toutes les lignes",
+      "back": "Retour",
       "start": "Position de départ",
       "position": "{{position}} sur {{total}}",
       "first": "Début de la ligne",

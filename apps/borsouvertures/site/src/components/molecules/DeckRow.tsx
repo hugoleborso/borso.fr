@@ -34,16 +34,25 @@ export function DeckRow({ deck, progress, retention, boardStyle, onOpen }: DeckR
     i18n.getResource(i18n.language, 'translation', deck.nameKey),
     deck.nameKey,
   );
+  const side = t(SIDE_KEY_BY_SIDE[deck.side]);
+  const meta =
+    progress.lines.length === 0
+      ? t('decks.row-counts', {
+          side,
+          cards: progress.cardIds.length,
+          due: progress.dueCardIds.length,
+          count: progress.newCardIds.length,
+        })
+      : t('decks.row-learned', {
+          side,
+          learned: progress.learnedLineCount,
+          count: progress.lines.length,
+        });
   const retentionKey = RETENTION_KEY_BY_KIND[retention.kind];
   return (
     <SelectorCard
       label={name}
-      meta={t('decks.row-counts', {
-        side: t(SIDE_KEY_BY_SIDE[deck.side]),
-        cards: progress.cardCount,
-        due: progress.dueCount,
-        count: progress.newCount,
-      })}
+      meta={meta}
       detail={retentionKey === null ? undefined : t(retentionKey, { percent: retention.percent })}
       board={
         <MiniBoard

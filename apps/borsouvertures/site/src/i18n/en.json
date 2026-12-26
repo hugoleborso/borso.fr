@@ -75,11 +75,12 @@
     "progress": "Progress"
   },
   "today": {
-    "due": "due",
-    "new_one": "new",
-    "new_other": "new",
+    "lines_one": "line",
+    "lines_other": "lines",
+    "cards_one": "card",
+    "cards_other": "cards",
     "start": "Start",
-    "nothing-left": "Nothing left for today. Open a deck to review it ahead."
+    "nothing-left": "Nothing left for today."
   },
   "stats": {
     "streak": {
@@ -119,9 +120,7 @@
     },
     "status": {
       "opponent-moving": "Opponent's move",
-      "your-move": "Your move",
-      "recalled": "Recalled. You played {{move}}.",
-      "missed": "Missed. The book move is {{move}}."
+      "your-move": "Your move"
     },
     "idea": {
       "title": "Idea",
@@ -136,8 +135,7 @@
     "completed": {
       "title": "Session complete",
       "recalled-share": "{{recalled}} of {{total}} recalled on the first try ({{percent}}%)",
-      "due-tomorrow_one": "{{count}} card due tomorrow",
-      "due-tomorrow_other": "{{count}} cards due tomorrow",
+      "due-tomorrow": "$t(decks.line-count, {\"count\": {{lines}} }) and $t(decks.card-count, {\"count\": {{cards}} }) due tomorrow",
       "back": "Done"
     },
     "progress-not-kept": "This browser cannot keep your progress.",
@@ -177,6 +175,14 @@
       "white": "You play White",
       "black": "You play Black"
     },
+    "line-count_one": "{{count}} line",
+    "line-count_other": "{{count}} lines",
+    "learned-count_one": "{{learned}} / {{count}} learned",
+    "learned-count_other": "{{learned}} / {{count}} learned",
+    "row-learned_one": "{{side}} · {{learned}} / {{count}} learned",
+    "row-learned_other": "{{side}} · {{learned}} / {{count}} learned",
+    "learned": "learned",
+    "learn": "Learn",
     "card-count_one": "{{count}} card",
     "card-count_other": "{{count}} cards",
     "counts_zero": "$t(decks.card-count, {\"count\": {{cards}} }) · {{due}} due",
@@ -188,8 +194,7 @@
     "retention": {
       "measured": "Retention {{percent}}%"
     },
-    "review": "Review this deck",
-    "nothing-to-review": "No card of this deck is due, and today's new cards are used up.",
+    "review": "Review",
     "back": "All opening decks",
     "new-cards-per-day": {
       "label": "New cards per day"
@@ -200,12 +205,21 @@
     },
     "sections": {
       "aria-label": "Deck sections",
-      "review": "Review",
       "lines": "Lines",
+      "traps": "Traps",
       "play": "Play"
     },
+    "line-pass": {
+      "guided": "Guided · {{position}}/{{total}}",
+      "memory": "From memory · {{position}}/{{total}}",
+      "known_one": "You knew {{count}} of {{total}} moves",
+      "known_other": "You knew {{count}} of {{total}} moves",
+      "learned": "Line learned",
+      "step-through": "Replay the line",
+      "next": "Next line"
+    },
     "line-stepper": {
-      "back": "All lines",
+      "back": "Back",
       "start": "Starting position",
       "position": "{{position}} of {{total}}",
       "first": "Start of the line",

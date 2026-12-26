@@ -4,7 +4,6 @@ import {
   findCard,
   findDeck,
   findIdea,
-  findOpponentMove,
   formatMoveNotation,
   formatNumberedLine,
   isExpectedMove,
@@ -133,91 +132,7 @@ describe('notation', () => {
   });
 });
 
-describe('findOpponentMove', () => {
-  it('gives the position before the opponent moved, the move and who played it', () => {
-    expect(findOpponentMove(deck, getCard('d4'))).toEqual({
-      fenBefore: 'rnbqkbnr/ppp2ppp/8/3pp3/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3',
-      notation: '3. dxe5',
-      side: 'white',
-    });
-    expect(findOpponentMove(deck, getCard('d5'))).toEqual({
-      fenBefore: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
-      notation: '1. d4',
-      side: 'white',
-    });
-  });
-
-  it('reads a card of the second line off the second line', () => {
-    expect(findOpponentMove(deck, getCard('dxe3'))?.notation).toBe('5. Bd2');
-  });
-
-  it('names Black as the opponent of a white deck', () => {
-    const afterBlackReply: MoveCard = {
-      kind: 'move',
-      cardId: 'x',
-      deckId: 'vienna-game',
-      positionKey: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq -',
-      fen: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2',
-      opponentMoveUci: 'e7e5',
-      bookMoveUci: 'b1c3',
-      bookMoveSan: 'Nc3',
-      ideaPositionKey: 'x',
-    };
-    expect(findOpponentMove(WHITE_DECK, afterBlackReply)).toEqual({
-      fenBefore: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
-      notation: '1... e5',
-      side: 'black',
-    });
-  });
-
-  it('answers nothing for the first move of a white deck and for a card no line reaches', () => {
-    const [firstMove] = listMoveCards(WHITE_DECK.cards);
-    if (firstMove === undefined) throw new Error('the white deck holds one card');
-    expect(findOpponentMove(WHITE_DECK, firstMove)).toBeNull();
-    expect(findOpponentMove(WHITE_DECK, getCard('e5'))).toBeNull();
-  });
-});
-
 describe('buildReviewCard and listReviewCards', () => {
-  it('gathers what the session shows for a card', () => {
-    const card = getCard('d4');
-    expect(buildReviewCard(deck, card)).toEqual({
-      card,
-      deckId: 'albin-countergambit',
-      deckNameKey: 'decks.names.albin-countergambit',
-      readerSide: 'black',
-      idea: findIdea(deck, card.ideaPositionKey),
-      opponentMove: findOpponentMove(deck, card),
-      answerFen: 'rnbqkbnr/ppp2ppp/8/4P3/2Pp4/8/PP2PPPP/RNBQKBNR w KQkq - 0 4',
-      bookMoveNotation: '3... d4',
-      steps: [
-        {
-          fen: card.fen,
-          moveUci: 'd5d4',
-          answerFen: 'rnbqkbnr/ppp2ppp/8/4P3/2Pp4/8/PP2PPPP/RNBQKBNR w KQkq - 0 4',
-        },
-      ],
-    });
-  });
-
-  it('numbers a white book move and applies a promotion to the answer position', () => {
-    const [firstMove] = listMoveCards(WHITE_DECK.cards);
-    if (firstMove === undefined) throw new Error('the white deck holds one card');
-    const whiteCard = buildReviewCard(WHITE_DECK, firstMove);
-    expect(whiteCard.bookMoveNotation).toBe('1. e4');
-    expect(whiteCard.idea).toBeNull();
-    expect(whiteCard.opponentMove).toBeNull();
-    const promotion: MoveCard = {
-      ...firstMove,
-      fen: '4k3/8/8/8/8/8/4Kp2/6N1 b - - 0 7',
-      bookMoveUci: 'f2g1n',
-      bookMoveSan: 'fxg1=N+',
-    };
-    const promoted = buildReviewCard(WHITE_DECK, promotion);
-    expect(promoted.answerFen).toBe('4k3/8/8/8/8/8/4K3/6n1 w - - 0 8');
-    expect(promoted.bookMoveNotation).toBe('7... fxg1=N+');
-  });
-
   it('gathers a name card: its position, the moves to show and no step on the board', () => {
     const nameDeck = buildNameDeck([EXAMPLE_NAME_CARD]);
     expect(buildReviewCard(nameDeck, EXAMPLE_NAME_CARD)).toEqual({
@@ -275,18 +190,33 @@ describe('buildReviewCard and listReviewCards', () => {
     expect(reviewCard.bookMoveNotation).toBe('2. Nf3 Nc6 3. Bc4');
   });
 
-  it('keeps the order asked and skips an id no deck holds', () => {
-    const cardIds = [getCard('Nc6').cardId, 'move:gone:nowhere', getCard('d5').cardId];
+  it('writes the promotion of a trap and plays it', () => {
+    const promotion = {
+      ...EXAMPLE_TRAP_CARD,
+      fen: '4k3/8/8/8/8/8/3K1p2/6N1 w - - 0 7',
+      opponentMoveUci: 'd2e2',
+      solutionUci: ['f2g1n'],
+    };
+    const promoted = buildReviewCard(deck, promotion);
+    expect(promoted.answerFen).toBe('4k3/8/8/8/8/8/4K3/6n1 w - - 0 8');
+    expect(promoted.bookMoveNotation).toBe('7... fxg1=N+');
+  });
+
+  it('keeps the order asked, and skips a move card and an id no deck holds', () => {
+    const otherTrap = { ...EXAMPLE_TRAP_CARD, cardId: 'trap:other' };
+    const trapDeck = { ...deck, cards: [getCard('d5'), EXAMPLE_TRAP_CARD, otherTrap] };
+    const cardIds = ['trap:other', 'trap:gone', getCard('d5').cardId, EXAMPLE_TRAP_CARD.cardId];
     expect(
-      listMoveCards(listReviewCards([deck], cardIds).map((reviewCard) => reviewCard.card)).map(
-        (card) => card.bookMoveSan,
-      ),
-    ).toEqual(['Nc6', 'd5']);
+      listReviewCards([trapDeck], cardIds).map((reviewCard) => reviewCard.card.cardId),
+    ).toEqual(['trap:other', EXAMPLE_TRAP_CARD.cardId]);
   });
 
   it('skips a card whose deck is not loaded', () => {
-    const orphan: BuiltDeck = { ...WHITE_DECK, cards: [{ ...getCard('d5'), deckId: 'gone' }] };
-    expect(listReviewCards([orphan], [getCard('d5').cardId])).toEqual([]);
+    const orphan: BuiltDeck = {
+      ...WHITE_DECK,
+      cards: [{ ...EXAMPLE_TRAP_CARD, deckId: 'gone' }],
+    };
+    expect(listReviewCards([orphan], [EXAMPLE_TRAP_CARD.cardId])).toEqual([]);
   });
 });
 
@@ -319,6 +249,9 @@ describe('listLineSteps', () => {
     const capture = steps[4];
     const knightMove = steps[6];
     expect(capture).toMatchObject({
+      plyIndex: 4,
+      uci: 'd4e5',
+      fenBefore: 'rnbqkbnr/ppp2ppp/8/3pp3/2PP4/8/PP2PPPP/RNBQKBNR w KQkq - 0 3',
       fromSquare: 'd4',
       toSquare: 'e5',
       piece: 'wP',
@@ -372,16 +305,6 @@ describe('listLineSteps', () => {
 });
 
 describe('readAnswerMoveFacts', () => {
-  it('reads the book move of a move card: its piece, squares, kind and mover', () => {
-    expect(readAnswerMoveFacts(buildReviewCard(deck, getCard('d5')))).toEqual({
-      fromSquare: 'd7',
-      toSquare: 'd5',
-      piece: 'bP',
-      kind: 'move',
-      mover: 'black',
-    });
-  });
-
   it('reads the last reader move of a trap, the one the board draws', () => {
     expect(readAnswerMoveFacts(buildReviewCard(deck, EXAMPLE_TRAP_CARD))).toEqual({
       fromSquare: 'g4',
@@ -392,10 +315,9 @@ describe('readAnswerMoveFacts', () => {
     });
   });
 
-  it('reads a white move for a deck played as White', () => {
-    const [firstMove] = listMoveCards(WHITE_DECK.cards);
-    if (firstMove === undefined) throw new Error('the white deck holds one card');
-    expect(readAnswerMoveFacts(buildReviewCard(WHITE_DECK, firstMove))?.mover).toBe('white');
+  it('reads the only move of a trap won at once', () => {
+    const oneMoveTrap = { ...EXAMPLE_TRAP_CARD, solutionUci: ['e5d3'] };
+    expect(readAnswerMoveFacts(buildReviewCard(deck, oneMoveTrap))?.toSquare).toBe('d3');
   });
 
   it('reads nothing for a name card, which plays no move', () => {

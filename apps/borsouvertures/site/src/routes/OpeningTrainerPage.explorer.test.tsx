@@ -7,6 +7,7 @@ import '@/i18n/i18n';
 import { buildExampleDocument } from '@/decks/deck.test-utils';
 import { replaceExplorerMoves } from '@/explorer/explorer.store';
 import { listStoredDeckLineEvents } from '@/personal-deck/deck-line-event-store.adapter';
+import { linePassMachine } from '@/review/line-pass-machine.setup';
 import { readReviewLog } from '@/review/review-log.store';
 import { setSide } from '@/state/appState';
 import {
@@ -140,13 +141,12 @@ describe('the open explorer and the personal deck', () => {
     await selectDecksRow();
     await userEvent.click(screen.getByRole('tab', { name: 'Decks' }));
     const myLines = screen.getByRole('button', { name: /^My lines/ });
-    expect(myLines.textContent).toContain('3 cards');
+    expect(myLines.textContent).toContain('0 / 1 learned');
     const shipped = screen.getByRole('button', { name: /^Albin Countergambit/ });
     expect(shipped.compareDocumentPosition(myLines)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     await userEvent.click(myLines);
-    await userEvent.click(screen.getByRole('tab', { name: 'Lines' }));
+    expect(screen.queryByRole('tab', { name: 'Traps' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Classical' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Next move' }));
     expect(
       within(screen.getByRole('region', { name: 'Opening' })).getByText('Classical'),
     ).toBeTruthy();
@@ -155,6 +155,7 @@ describe('the open explorer and the personal deck', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
     await userEvent.click(screen.getByRole('tab', { name: 'Decks' }));
     expect(screen.getByRole('heading', { name: 'Opening decks' })).toBeTruthy();
+    expect(linePassMachine.getSnapshot().phase).toBe('idle');
     expect(screen.queryByRole('button', { name: /^My lines/ })).toBeNull();
     await vi.waitFor(async () => {
       const storedKinds = (await listStoredDeckLineEvents(factory)).map((event) => event.kind);

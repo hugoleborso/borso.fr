@@ -1,10 +1,18 @@
 import { act, render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
+import {
+  buildExampleDocument,
+  buildNameDeck,
+  EXAMPLE_NAME_CARD,
+  EXAMPLE_TRAP_CARD,
+} from '@/decks/deck.test-utils';
+import type { DecksDocument, NameCard } from '@/decks/deck.utils';
 import { readDecksRequest } from '@/decks/decks-resource.setup';
 import { openScreen } from '@/navigation/navigation.store';
 import { readOpeningsRequest } from '@/openings/openingsResource';
 import { readDeckLineLogRequest } from '@/personal-deck/deck-line-log.store';
 import { readReviewLogRequest } from '@/review/review-log.store';
+import { linePassMachine } from '@/review/line-pass-machine.setup';
 import { reviewMachine } from '@/review/review-machine.setup';
 import { readSchedulerRequest } from '@/review/scheduler-resource.setup';
 import { OpeningTrainerPage } from './OpeningTrainerPage';
@@ -112,6 +120,61 @@ export function playMove(uci: string): void {
   });
 }
 
+const PASS_PHASES_THAT_TAKE_A_MOVE = new Set(['asking', 'correcting']);
+
+export async function playLineMoves(moves: readonly string[]): Promise<void> {
+  for (const uci of moves) {
+    await vi.waitFor(() => {
+      const { phase } = linePassMachine.getSnapshot();
+      if (!PASS_PHASES_THAT_TAKE_A_MOVE.has(phase)) throw new Error(`the pass is ${phase}`);
+    }, PASS_WAIT);
+    act(() => {
+      linePassMachine.playMove(uci);
+    });
+  }
+}
+
+const PASS_WAIT = { timeout: 5000, interval: 20 };
+const SHORT_LINE_PLIES = 4;
+
+export const SHORT_LINE_MOVES = ['d7d5', 'e7e5'];
+
+function buildNameCards(count: number): NameCard[] {
+  return Array.from({ length: count }, (_card, index) => ({
+    ...EXAMPLE_NAME_CARD,
+    cardId: `${EXAMPLE_NAME_CARD.cardId.slice(0, -1)}${'abcdefgh'[index] ?? ''}3`,
+  }));
+}
+
+interface ShortDocumentSetup {
+  nameCount?: number;
+  hasTrap?: boolean;
+}
+
+export function buildShortDocument({
+  nameCount = 0,
+  hasTrap = false,
+}: ShortDocumentSetup = {}): DecksDocument {
+  const document = buildExampleDocument();
+  const decks = document.decks.map((deck) => ({
+    ...deck,
+    lines: deck.lines.slice(0, 1).flatMap((line) =>
+      ['Main line', 'Second line'].map((name) => ({
+        name,
+        movesSan: line.movesSan.slice(0, SHORT_LINE_PLIES),
+        movesUci: line.movesUci.slice(0, SHORT_LINE_PLIES),
+      })),
+    ),
+    cards: hasTrap ? [...deck.cards, EXAMPLE_TRAP_CARD] : deck.cards,
+  }));
+  const names = nameCount === 0 ? [] : [buildNameDeck(buildNameCards(nameCount))];
+  return { ...document, decks: [...decks, ...names] };
+}
+
 export function readCount(label: string): string | null {
   return screen.getByText(label).nextElementSibling?.textContent ?? null;
+}
+
+export function readLineEnd(): string | null | undefined {
+  return screen.getByText(/^You knew/).closest('[role="status"]')?.textContent;
 }

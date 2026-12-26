@@ -191,8 +191,8 @@ describe('a game against Stockfish on a deck page', () => {
     await playMainLineToItsEnd();
     await screen.findByText('Stockfish played 5. a3');
     await openDeckList();
-    expect(readCount('due')).toBe('0');
-    expect(readCount('new')).toBe('6');
+    expect(readCount('lines')).toBe('0');
+    expect(readCount('cards')).toBe('0');
     expect(readReviewLog().events).toEqual([]);
   });
 

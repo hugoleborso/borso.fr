@@ -6,6 +6,7 @@ import {
   type AppScreenView,
   readScreenDeckId,
   readScreenGameId,
+  readScreenLineName,
   readScreenSkill,
   selectAppScreenView,
 } from '@/navigation/app-screen.core';
@@ -18,6 +19,7 @@ import { DecksScreen } from './DecksScreen';
 import { ExploreScreen } from './ExploreScreen';
 import { GamePage } from './GamePage';
 import { GamesScreen } from './GamesScreen';
+import { LineSession } from './LineSession';
 import { ProgressScreen } from './ProgressScreen';
 import { ReviewSession } from './ReviewSession';
 import type { AppScreenProps } from './screen.types';
@@ -32,6 +34,7 @@ const SCREEN_BY_VIEW: ComponentByKind<AppScreenView, AppScreenProps> = {
   progress: ProgressScreen,
   'training-session': TrainingSession,
   'review-session': ReviewSession,
+  'line-session': LineSession,
   decks: DecksScreen,
   deck: DeckPage,
   explore: ExploreScreen,
@@ -55,6 +58,7 @@ export function AppScreens() {
     <Screen
       decks={decks}
       deckId={readScreenDeckId(screen)}
+      lineName={readScreenLineName(screen)}
       skill={readScreenSkill(screen)}
       gameId={readScreenGameId(screen)}
     />

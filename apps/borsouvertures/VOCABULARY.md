@@ -166,14 +166,15 @@ Lives in: `site/src/ratings/daily-goal.core.ts`
 
 ## Daily plan
 
-The cards a reader is asked today: the due cards, then the new cards.
+What a reader is asked today: the learned lines that hold a due move, each played whole, then the traps
+and names due, then new ones up to *New cards per day*.
 
 Lives in: `site/src/review/daily-plan.core.ts`
 
 ## Deck
 
 A hand-written set of lines for one side, with one idea per reader move, that a
-reader reviews card by card.
+reader learns line by line, with traps to review.
 
 Lives in: `content/decks/`, built by `scripts/decks/deck-build.core.ts` and
 read through `site/src/decks/deck.utils.ts`
@@ -194,9 +195,9 @@ Invariants: `domain/INVARIANTS.md`
 
 ## Due
 
-The state of a card whose scheduled day has come.
+The state of a card whose scheduled day has come. A line is due when one of its moves is.
 
-Lives in: `site/src/review/daily-plan.core.ts`, with the schedule in
+Lives in: `site/src/review/due.core.ts`, with the schedule in
 `site/src/review/scheduler.core.ts`
 
 ## ECO code
@@ -261,6 +262,12 @@ A move the reader played with under 10 seconds on his clock when his turn came. 
 
 Lives in: `site/src/games/blunder-cards.core.ts`
 
+## Guided pass
+
+The first run through a line, with an arrow, the move and its idea at each reader move. It stores no answer.
+
+Lives in: `site/src/review/line-pass-machine.utils.ts`
+
 ## Idea
 
 The short text that explains one reader move: which piece goes where, and why.
@@ -273,6 +280,13 @@ Lives in: `site/src/decks/idea.utils.ts`, parsed by
 What an import has already read for one site and one player name, so the next one reads only the rest.
 
 Lives in: `site/src/games/import-cursor.core.ts`
+
+## Learned line
+
+A deck line whose reader moves have each been answered once, right or wrong. It is read from the review
+events and never stored.
+
+Lives in: `site/src/review/line-progress.core.ts`
 
 ## Level
 
@@ -311,7 +325,7 @@ Lives in: `site/src/openings/uciSquare.utils.ts`
 
 ## New
 
-The state of a card that has no review event yet.
+The state of a trap or a name that has no review event yet. A move is never new, its line is not learned.
 
 Lives in: `site/src/review/daily-plan.core.ts`
 
@@ -358,6 +372,13 @@ Lives in: `domain/review-event.core.ts`, decided in
 
 Not to be confused with: out of book, which is the state of a position in
 Explore. A review has an outcome, an explored position does not.
+
+## Pass from memory
+
+A run through a whole line with no arrow. It stores the first answer of the day to each move, and every
+miss, and asks the missed moves again at the end.
+
+Lives in: `site/src/review/line-pass-machine.utils.ts`
 
 ## Personal deck
 
@@ -501,10 +522,10 @@ Invariants: `domain/INVARIANTS.md`
 
 ## Session
 
-One mounted board asking cards, from the moment its machine starts until the
+One mounted board asking lines or cards, from the moment its machine starts until the
 component unmounts.
 
-Lives in: `site/src/components/organisms/ReviewSession.tsx`, with the mount hook
+Lives in: `site/src/components/organisms/LineSession.tsx` and `ReviewSession.tsx`, with the mount hook
 in `site/src/lib/session-start.hook.ts`
 
 ## Side

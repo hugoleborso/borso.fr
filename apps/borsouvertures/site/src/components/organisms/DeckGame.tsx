@@ -8,6 +8,7 @@ import { StatusBand } from '@/components/atoms/StatusBand';
 import { BoardStageHeader } from '@/components/molecules/BoardStageHeader';
 import { IconButton } from '@/components/molecules/IconButton';
 import type { BuiltDeck } from '@/decks/deck.utils';
+import { formatNotation } from '@/decks/move-notation.utils';
 import { useStockfishEvaluation } from '@/lib/queries/stockfish-evaluation.queries';
 import { deckGameMachine } from '@/opponent/deck-game-machine.setup';
 import {
@@ -57,7 +58,7 @@ function isReaderMoveAccepted(uci: string): boolean {
 
 // @FollowsBlueprint organism-presentational
 export function DeckGame({ deck, deckName, snapshot }: DeckGameProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { boardStyle, isEvaluationBarShown, isMoveSoundOn } = useAppState();
   const evaluationReading = useStockfishEvaluation(snapshot.fen, isEvaluationBarShown);
   const { lastOpponentMove, missedBookMove } = snapshot;
@@ -101,7 +102,9 @@ export function DeckGame({ deck, deckName, snapshot }: DeckGameProps) {
               label={
                 missedBookMove === null
                   ? t(SOURCE_KEY_BY_SOURCE[snapshot.moveSource])
-                  : t('opponent.source.left-deck', { move: missedBookMove })
+                  : t('opponent.source.left-deck', {
+                      move: formatNotation(missedBookMove, i18n.language),
+                    })
               }
               value={t(STATUS_KEY_BY_STATUS[selectDeckGameStatus(snapshot)])}
             />
@@ -109,7 +112,7 @@ export function DeckGame({ deck, deckName, snapshot }: DeckGameProps) {
               {lastOpponentMove === null
                 ? null
                 : t(LAST_MOVE_KEY_BY_SOURCE[lastOpponentMove.source], {
-                    move: lastOpponentMove.notation,
+                    move: formatNotation(lastOpponentMove.notation, i18n.language),
                   })}
             </p>
           </div>

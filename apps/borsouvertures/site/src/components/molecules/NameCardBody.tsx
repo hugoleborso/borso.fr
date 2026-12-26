@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { DisplayTitle } from '@/components/atoms/DisplayTitle';
 import { TrainingChoiceButton } from '@/components/atoms/TrainingChoiceButton';
+import { formatNotation } from '@/decks/move-notation.utils';
 import type { ComponentByFlag } from '@/lib/componentTable.types';
 import {
   isAnswerShown,
@@ -41,9 +42,9 @@ function AskedNames({ reviewCard, onChooseName }: CardBodyProps) {
 }
 
 function AnsweredName({ reviewCard, status }: CardBodyProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const openingName = selectOpeningName(reviewCard);
-  const moves = reviewCard.bookMoveNotation;
+  const moves = formatNotation(reviewCard.bookMoveNotation, i18n.language);
   return (
     <div role="status" aria-live="polite" className="flex flex-col gap-1">
       <DisplayTitle text={openingName} size="section" />

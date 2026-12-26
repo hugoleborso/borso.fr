@@ -3,15 +3,7 @@ import { derivePositionKey } from '@domain/position-key.core';
 import type { CardId } from '@domain/review-event.core';
 import { uciFromSquare, uciPromotion, uciToSquare } from '@/openings/uciSquare.utils';
 import type { Side } from '@/state/persistedState.utils';
-import type {
-  BuiltDeck,
-  BuiltDeckLine,
-  Card,
-  Idea,
-  MoveCard,
-  NameCard,
-  TrapCard,
-} from './deck.utils';
+import type { BuiltDeck, BuiltDeckLine, Card, Idea, NameCard, TrapCard } from './deck.utils';
 
 export type { Card };
 
@@ -28,7 +20,7 @@ export interface ReviewStep {
 }
 
 export interface ReviewCard {
-  card: Card;
+  card: NameCard | TrapCard;
   deckId: string;
   deckNameKey: string;
   readerSide: Side;
@@ -69,6 +61,12 @@ export interface LineStep extends MoveFacts {
   idea: Idea | null;
 }
 
+export interface PlayedLineStep extends LineStep {
+  plyIndex: number;
+  uci: string;
+  fenBefore: string;
+}
+
 const PLIES_PER_FULL_MOVE = 2;
 const SQUARE_PAIR_LENGTH = 4;
 const SIDE_BY_TURN: Record<'w' | 'b', Side> = { w: 'white', b: 'black' };
@@ -76,7 +74,9 @@ const MOVE_SEPARATOR = ' ';
 export const DECK_CARDS_PER_NAME_CARD = 4;
 
 // @FollowsBlueprint core-projection
-export function listDeckCards(decks: readonly BuiltDeck[]): Card[] {
+export function listDeckCards<DeckCard extends Card>(
+  decks: readonly { cards: readonly DeckCard[] }[],
+): DeckCard[] {
   const cards = decks.flatMap((deck) => deck.cards);
   const nameCards = cards.filter((card) => card.kind === 'name');
   const deckCards = cards.filter((card) => card.kind !== 'name');
@@ -118,26 +118,6 @@ export function formatNumberedLine(movesSan: readonly string[]): string {
     .join(' ');
 }
 
-interface LineMove {
-  plyIndex: number;
-  uci: string;
-  notation: string;
-  mover: Side;
-}
-
-function selectMover(plyIndex: number): Side {
-  return plyIndex % PLIES_PER_FULL_MOVE === 0 ? 'white' : 'black';
-}
-
-function listLineMoves(line: BuiltDeckLine): LineMove[] {
-  return line.movesUci.map((uci, plyIndex) => ({
-    plyIndex,
-    uci,
-    notation: formatMoveNotation(plyIndex, line.movesSan[plyIndex] ?? uci),
-    mover: selectMover(plyIndex),
-  }));
-}
-
 function applyUciMove(game: Chess, uci: string): Move {
   return game.move({
     from: uciFromSquare(uci),
@@ -154,43 +134,6 @@ function readFullMovePlyIndex(fen: string): number {
   const game = new Chess(fen);
   const sideOffset = game.turn() === 'w' ? 0 : 1;
   return (game.moveNumber() - 1) * PLIES_PER_FULL_MOVE + sideOffset;
-}
-
-function findOpponentMoveInLine(line: BuiltDeckLine, card: MoveCard): OpponentMove | null {
-  const game = new Chess();
-  for (const move of listLineMoves(line)) {
-    const fenBefore = game.fen();
-    applyUci(game, move.uci);
-    if (derivePositionKey(game.fen()) === card.positionKey) {
-      return { fenBefore, notation: move.notation, side: move.mover };
-    }
-  }
-  return null;
-}
-
-export function findOpponentMove(deck: BuiltDeck, card: MoveCard): OpponentMove | null {
-  for (const line of deck.lines) {
-    const opponentMove = findOpponentMoveInLine(line, card);
-    if (opponentMove !== null) return opponentMove;
-  }
-  return null;
-}
-
-function buildMoveReviewCard(deck: BuiltDeck, card: MoveCard): ReviewCard {
-  const game = new Chess(card.fen);
-  applyUci(game, card.bookMoveUci);
-  const answerFen = game.fen();
-  return {
-    card,
-    deckId: deck.id,
-    deckNameKey: deck.nameKey,
-    readerSide: deck.side,
-    idea: findIdea(deck, card.ideaPositionKey),
-    opponentMove: findOpponentMove(deck, card),
-    answerFen,
-    bookMoveNotation: formatMoveNotation(readFullMovePlyIndex(card.fen), card.bookMoveSan),
-    steps: [{ fen: card.fen, moveUci: card.bookMoveUci, answerFen }],
-  };
 }
 
 function buildNameReviewCard(deck: BuiltDeck, card: NameCard): ReviewCard {
@@ -240,8 +183,7 @@ function buildTrapReviewCard(deck: BuiltDeck, card: TrapCard): ReviewCard {
   };
 }
 
-export function buildReviewCard(deck: BuiltDeck, card: Card): ReviewCard {
-  if (card.kind === 'move') return buildMoveReviewCard(deck, card);
+export function buildReviewCard(deck: BuiltDeck, card: NameCard | TrapCard): ReviewCard {
   if (card.kind === 'name') return buildNameReviewCard(deck, card);
   return buildTrapReviewCard(deck, card);
 }
@@ -253,7 +195,7 @@ export function listReviewCards(
   const reviewCards: ReviewCard[] = [];
   for (const cardId of cardIds) {
     const card = findCard(listDeckCards(decks), cardId);
-    if (card === null) continue;
+    if (card === null || card.kind === 'move') continue;
     const deck = findDeck(decks, card.deckId);
     if (deck === null) continue;
     reviewCards.push(buildReviewCard(deck, card));
@@ -282,14 +224,17 @@ function readMoveFacts(move: Move): MoveFacts {
   };
 }
 
-export function listLineSteps(deck: BuiltDeck, line: BuiltDeckLine): LineStep[] {
+export function listLineSteps(deck: BuiltDeck, line: BuiltDeckLine): PlayedLineStep[] {
   const game = new Chess();
-  return listLineMoves(line).map((lineMove) => {
-    const move = applyUciMove(game, lineMove.uci);
+  return line.movesUci.map((uci, plyIndex) => {
+    const move = applyUciMove(game, uci);
     return {
       ...readMoveFacts(move),
+      plyIndex,
+      uci,
+      fenBefore: move.before,
       fen: move.after,
-      notation: lineMove.notation,
+      notation: formatMoveNotation(plyIndex, line.movesSan[plyIndex] ?? uci),
       idea: findIdea(deck, derivePositionKey(move.after)),
     };
   });

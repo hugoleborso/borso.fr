@@ -16,8 +16,7 @@ import { readSchedulerRequest } from '@/review/scheduler-resource.setup';
 import { stubBoardGeometry } from '@/routes/trainer-page.test-utils';
 import { ReviewSession } from './ReviewSession';
 
-const MOVE_DECK = buildExampleDeck();
-const TRAP_DECK: BuiltDeck = { ...MOVE_DECK, cards: [EXAMPLE_TRAP_CARD] };
+const TRAP_DECK: BuiltDeck = { ...buildExampleDeck(), cards: [EXAMPLE_TRAP_CARD] };
 
 // @FollowsBlueprint test-jsdom-gap-stub
 beforeAll(async () => {
@@ -50,10 +49,7 @@ it('shows the four names of a name card while he looks, then the name and the mo
   expect(screen.queryByRole('region', { name: 'Idea' })).toBeNull();
 });
 
-it.each([
-  ['a move card', MOVE_DECK],
-  ['a trap card', TRAP_DECK],
-])('says it is the opponent who moves on %s', async (_label, deck) => {
-  await openReview(deck);
+it('says it is the opponent who moves on a trap card', async () => {
+  await openReview(TRAP_DECK);
   expect(screen.getByText("Opponent's move")).toBeTruthy();
 });
