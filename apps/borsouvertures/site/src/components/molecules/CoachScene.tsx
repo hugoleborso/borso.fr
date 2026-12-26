@@ -23,8 +23,8 @@ const STARS_CLASS =
 
 const BUBBLE_CLASS =
   'relative z-2 flex flex-col items-start mt-auto self-end mr-4 w-50 px-3.5 max-[22rem]:px-2.5 pt-3 pb-3.5 tight:py-2 ' +
-  'mb-34 has-[button]:mb-20 [body:has([data-band])_&]:hidden max-[22rem]:mb-8 short:mb-8 short:has-[button]:mb-7 tight:has-[button]:mb-7 short:w-52 max-[22rem]:short:w-48 rounded-card bg-bubble shadow-bubble ' +
-  'sideways:w-[calc(100%-7.5rem)] ' +
+  'mb-34 has-[button]:mb-20 [body:has([data-band])_&]:hidden max-[22rem]:mb-9 short:mb-9 short:has-[button]:mb-9 tight:has-[button]:mb-9 sideways:has-[button]:mb-7 tight:has-[button]:pt-1.5 tight:has-[button]:pb-0.5 short:w-52 max-[22rem]:short:w-48 rounded-card bg-bubble shadow-bubble ' +
+  'sideways:w-[calc(100%-7.5rem)] sideways:leading-tight ' +
   'text-base text-pretty font-bold tight:leading-tight text-on-bubble [--color-ink:var(--color-on-bubble)] animate-say ' +
   'before:absolute before:-left-2 before:bottom-7 tight:before:bottom-4.5 before:size-5 before:rotate-45 before:rounded-sm before:bg-bubble';
 
@@ -44,8 +44,7 @@ const ACTION_CLASS =
 
 const SHEET_CLASS =
   SHEET_SCOPE_CLASS +
-  ' relative flex flex-col px-4 pt-4 pb-3 short:pt-3 tight:pt-2 tight:pb-1.5 -mt-(--ground-lift) rounded-t-ground ' +
-  '[:is([data-band],:has([data-band]))~main:has([data-band])_&]:tight:pt-1 ' +
+  ' relative flex flex-col px-4 pt-4 pb-3 short:pt-3 tight:pt-1 tight:pb-1.5 -mt-(--ground-lift) rounded-t-ground ' +
   'sideways:col-start-2 sideways:row-start-1 sideways:row-span-2 sideways:mt-0 sideways:justify-center sideways:py-1.5 sideways:pr-[max(1rem,env(safe-area-inset-right))] sideways:rounded-tr-none';
 
 const SCENE_CLASS =
@@ -57,8 +56,7 @@ const BAND_CLASS =
   'sideways:col-start-1 sideways:row-start-1 sideways:pl-[max(1rem,env(safe-area-inset-left))]';
 
 const CONTENT_CLASS =
-  'flex flex-col gap-4 short:gap-2.5 tight:gap-1.5 w-full max-w-xl mx-auto ' +
-  '[:is([data-band],:has([data-band]))~main:has([data-band])_&]:tight:gap-1 ' +
+  'flex flex-col gap-4 short:gap-2.5 tight:gap-1 w-full max-w-xl mx-auto ' +
   'sideways:grid sideways:grid-cols-[fit-content(42%)_minmax(0,1fr)] sideways:items-center sideways:gap-x-5 sideways:gap-y-1.5 sideways:max-w-none';
 
 // @FollowsBlueprint molecule-presentational
