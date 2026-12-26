@@ -28,8 +28,10 @@ const ROOT_CLASS_BY_LAYOUT = {
 } as const;
 
 const ANSWER_CLASS_BY_LAYOUT = {
+  // eslint-disable-next-line borso/no-vertical-scroll-container -- the search hits, the one list of a sheet whose body does not scroll
   list: 'min-h-0 flex-1 overflow-y-auto',
   dropdown:
+    // eslint-disable-next-line borso/no-vertical-scroll-container -- the search hits, one list laid over a page that keeps its height
     'absolute inset-x-0 top-full z-10 mt-1 max-h-[40dvh] overflow-y-auto rounded-md bg-raised p-1 shadow-overlay',
 } as const;
 
