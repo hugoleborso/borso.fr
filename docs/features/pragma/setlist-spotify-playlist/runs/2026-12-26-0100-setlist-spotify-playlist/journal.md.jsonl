@@ -28,3 +28,5 @@
 {"event":"dispatch","agent":"visual-validation-02","at":"2026-12-26T04:29:20Z"}
 {"event":"verdict","agent":"visual-validation-02","status":"done","at":"2026-12-26T04:29:39Z"}
 {"event":"transition","to":"ship"}
+{"event":"dispatch","agent":"open-pr-01","at":"2026-12-26T04:30:15Z"}
+{"event":"verdict","agent":"open-pr-01","status":"blocked","at":"2026-12-26T04:34:26Z"}

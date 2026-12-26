@@ -10,3 +10,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-26 00:36] `hook:no-swallowed-push` piped git push or git commit without pipefail (where: Bash git push -u origin claude/happy-hamilton-ysc8kj 2>&1 | tail -4)
 - [2026-12-26 00:51] `hook:spec-brief-runs-a-skill` a brief names a spec but not what to walk in it (where: Agent)
 - [2026-12-26 00:52] `hook:spec-brief-runs-a-skill` a brief names a spec but not what to walk in it (where: Agent)
+- [2026-12-26 04:32] `hook:open-pr` opened a pull request over uncommitted changes (where: Bash gh api repos/hugoleborso/borso.fr/pulls -X POST -f head=claude/happy-hamilton-ysc8kj -f base=main -f … e -F body=@/tmp/claude-0/s/215088170120/scratchpad/open-pr-01/body.md --jq '{number,html_url,draft}')
+- [2026-12-26 04:34] `open-pr-01` the workflow brief had me append a dispatch line to docs/features/pragma/setlist-spotify-playlist/runs/2026-12-26-0100-setlist-spotify-playlist/journal.md.jsonl and forbids me to commit, and the open-pr hook then refused the create call because that file is uncommitted (where: gh api repos/hugoleborso/borso.fr/pulls -X POST, hook gh-pr-create)

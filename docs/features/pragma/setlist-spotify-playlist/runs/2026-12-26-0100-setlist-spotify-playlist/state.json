@@ -17,7 +17,8 @@
     "technical-conception": 1,
     "implementation": 9,
     "technical-validation": 1,
-    "visual-validation": 2
+    "visual-validation": 2,
+    "open-pr": 1
   },
   "technical": {
     "runs": 1,
