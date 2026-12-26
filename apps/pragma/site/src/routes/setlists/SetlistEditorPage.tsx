@@ -133,16 +133,14 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   const songsLeftOut = listSongsLeftOut(spotifyPlaylist, setlistEntries, songsQuery.data?.songs);
   const isVoting = isSetlistVoting(setlist.status);
   const parent = header.parentSession;
-  const parentParts =
+  const backLabel =
     parent === null
-      ? []
+      ? t('setlist.title')
       : [
           t(parent.kind === 'concert' ? SESSION_KIND_KEY.concert : SESSION_KIND_KEY.practice),
           formatSessionDate(parent.date, i18n.language),
-        ];
-  const parentLabel = parent === null ? null : parentParts.join(LINE_SEPARATOR);
+        ].join(LINE_SEPARATOR);
   const summaryLine = joinSummaryItems([
-    ...parentParts,
     entriesQuery.data === undefined ? null : t('setlist.songCount', { count: header.songCount }),
     header.total === null
       ? null
@@ -155,7 +153,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   return (
     <section className="flex max-w-[960px] flex-col px-4 pt-1 pb-4 sm:px-9 sm:py-7">
       <PageHeader
-        back={{ to: header.backTo, label: parentLabel ?? t('setlist.title') }}
+        back={{ to: header.backTo, label: backLabel }}
         title={displayedName}
         subtitle={
           <>

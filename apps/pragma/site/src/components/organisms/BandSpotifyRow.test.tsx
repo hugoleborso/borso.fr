@@ -66,6 +66,14 @@ describe('the Spotify row of the Band tab', () => {
     expect((await screen.findByRole('button')).textContent).toBe('SpotifyHugo B.Change');
   });
 
+  it('keeps a long account name on one line, and whole in its tooltip', async () => {
+    const accountName = 'W'.repeat(60);
+    renderRow({ ...CONNECTED, accountName });
+    const name = await screen.findByTitle(accountName);
+    expect(name.textContent).toBe(accountName);
+    expect(name.classList.contains('truncate')).toBe(true);
+  });
+
   it('says the connection expired and offers to reconnect', async () => {
     renderRow({ ...CONNECTED, status: 'expired' });
     expect((await screen.findByRole('button')).textContent).toBe('SpotifyExpiredReconnect');

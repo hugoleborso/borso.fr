@@ -94,7 +94,8 @@ export function Menu({
       >
         <MenuList
           aria-label={label}
-          className="m-0 min-w-44 list-none rounded-md bg-raised p-1 text-ink shadow-raised"
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- the entries, the one list of a popover the library caps to the room left on the screen
+          className="m-0 max-h-[inherit] min-w-44 list-none overflow-y-auto overscroll-contain rounded-md bg-raised p-1 text-ink shadow-raised"
         >
           {items.map((item) => (
             <MenuListItem

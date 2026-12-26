@@ -40,6 +40,14 @@ describe('Menu', () => {
     expect(screen.getByRole('dialog', { name: 'Actions' }).className).toContain('before:bg-scrim');
   });
 
+  it('scrolls its items inside the height the screen leaves it', async () => {
+    const user = renderMenu();
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    const list = screen.getByRole('menu');
+    expect(list.classList.contains('max-h-[inherit]')).toBe(true);
+    expect(list.classList.contains('overflow-y-auto')).toBe(true);
+  });
+
   it('closes when the shadow around it is tapped, and runs no item', async () => {
     const onSelect = vi.fn();
     const user = renderMenu(onSelect);

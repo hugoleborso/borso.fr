@@ -15,7 +15,7 @@ export interface BandSpotifyRowProps {
   readonly className: string;
 }
 
-const DETAIL_CLASS = 'min-w-0 flex-1 text-right text-meta leading-tight break-words text-ink-soft';
+const DETAIL_CLASS = 'min-w-0 flex-1 truncate text-right text-meta text-ink-soft';
 
 // @FollowsBlueprint organism-query-owning
 export function BandSpotifyRow({ className }: BandSpotifyRowProps): JSX.Element {
@@ -28,7 +28,9 @@ export function BandSpotifyRow({ className }: BandSpotifyRowProps): JSX.Element 
     <>
       <BrandLogo brand="spotify" />
       {t('band.spotify.title')}
-      <span className={DETAIL_CLASS}>{detail}</span>
+      <span className={DETAIL_CLASS} title={detail ?? undefined}>
+        {detail}
+      </span>
     </>
   );
 
