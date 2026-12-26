@@ -37,9 +37,9 @@ interface GameBottomRowProps {
 }
 
 const SETUP_STEP_CLASS = {
-  done: 'bg-parchment/60 opacity-40',
-  current: 'brass-fill',
-  next: 'bg-parchment/60',
+  done: 'bg-panel/60 opacity-40',
+  current: 'bg-panel turn-glow',
+  next: 'bg-panel/60',
 } as const;
 
 const CLASSIC_TILE_COUNT = 4;
@@ -73,7 +73,7 @@ function DraftControls(props: GameBottomRowProps) {
           <GameIcon concept="action.trade-with-bank" size={22} />
           {props.bankRate === null ? null : (
             <span
-              className="border-on-dark rounded-card bg-yes-edge/60 border-2 px-1.5 text-base leading-6"
+              className="rounded-full bg-panel px-2 text-base leading-6"
               data-testid="bank-rate"
             >
               {t('board.portRate', { rate: props.bankRate })}

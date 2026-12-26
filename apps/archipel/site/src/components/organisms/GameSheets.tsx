@@ -4,6 +4,7 @@ import type { SeatIndex } from '@domain/game-settings.types';
 import type { Reaction } from '@domain/views/live-message.types';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import { RobotFace } from '@site/components/atoms/RobotFace';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { LogLine } from '@site/components/molecules/LogLine';
@@ -149,13 +150,13 @@ export function GameSheets(props: GameSheetsProps) {
       {isResumeShown ? (
         <SheetPanel dim="deep" label={t('resume.title')}>
           <div className="flex items-center gap-3">
-            <GameIcon concept="marker.bot" size={40} />
+            <RobotFace colour={ownPanel?.colour ?? null} size={48} />
             <GameIcon concept="ui.next" size={24} />
             {ownPaint === null ? null : (
               <ColourDisc fill={ownPaint.body} ink={ownPaint.ink} size={44} />
             )}
             {props.timeAway === null ? null : (
-              <span className="ml-auto flex items-center gap-1 text-lg tabular-nums">
+              <span className="ml-auto flex items-center gap-1 text-lg">
                 <GameIcon concept="marker.clock" size={22} />
                 {props.timeAway}
               </span>

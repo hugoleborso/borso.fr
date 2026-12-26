@@ -219,11 +219,11 @@ describe('AccountScreen', () => {
     expect(onBack).not.toHaveBeenCalled();
   });
 
-  it('draws the primary action as the raised green button and the links in the artboard ink', async () => {
+  it('draws the primary action as the raised yellow button and the links in their own ink', async () => {
     serve(STRANGER);
     showAccount();
     const submit = await screen.findByRole('button', { name: translate('signIn.submit') });
-    expect(submit.className).toContain('face-go');
+    expect(submit.className).toContain('face-main');
     expect(submit.className).toContain('h-14');
     expect(submit.className).not.toContain('bg-sea');
     const forgot = screen.getByRole('button', { name: translate('signIn.forgot') });

@@ -1,10 +1,10 @@
 import { ActionRow } from '@site/components/atoms/ActionRow';
-import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { PageShell } from '@site/components/atoms/PageShell';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { ScoreRow } from '@site/components/molecules/ScoreRow';
+import { SeatFace } from '@site/components/molecules/SeatFace';
 import { CreateGroupForm } from '@site/components/organisms/groups/CreateGroupForm';
 import type { GameCache } from '@site/lib/game-cache.core';
 import {
@@ -19,7 +19,6 @@ import { measureGameLength } from '@site/lib/rush-screen.core';
 import { countMinutes } from '@site/lib/history/history-format.utils';
 import { measureRecordedSeconds } from '@domain/views/record-view.core';
 import { usePlayerNames } from '@site/lib/player-name.hook';
-import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -47,7 +46,6 @@ export function VictoryScreen({
   const { view } = cache;
   const ranked = rankSeats(projectPanels(cache), view.winner);
   const winner = ranked.find((panel) => panel.seat === view.winner) ?? ranked[0];
-  const paint = winner === undefined ? null : paintPlayerColour(winner.colour);
   const length = measureGameLength(view);
   const isRush = length.unit === 'rolls';
   const minutes = countMinutes(measureRecordedSeconds(cache.log));
@@ -57,9 +55,9 @@ export function VictoryScreen({
       <div className="flex shrink-0 flex-col items-center gap-1 pt-2">
         <span className="relative flex h-32 w-32 items-center justify-center">
           <GameIcon concept="ui.winner" size={128} className="text-gold absolute inset-0" />
-          {paint === null ? null : (
+          {winner === undefined ? null : (
             <span className="relative">
-              <ColourDisc fill={paint.body} ink={paint.ink} size={56} />
+              <SeatFace colour={winner.colour} isBot={winner.botLevel !== null} size={56} />
             </span>
           )}
         </span>
@@ -85,6 +83,7 @@ export function VictoryScreen({
             rank={index + 1}
             name={nameOf(panel.seat)}
             colour={panel.colour}
+            isBot={panel.botLevel !== null}
             points={panel.points}
             settlementsBuilt={countBuildings(view, panel.seat, 'settlement')}
             citiesBuilt={countBuildings(view, panel.seat, 'city')}

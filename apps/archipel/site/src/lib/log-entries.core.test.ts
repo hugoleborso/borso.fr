@@ -143,7 +143,7 @@ describe('projectLogEntry', () => {
     ]);
     expect(describeAction({ type: 'seat-taken-over', seat: 2, reason: 'absent' }).parts).toEqual([
       { kind: 'seat', seat: 2 },
-      { kind: 'icon', concept: 'marker.bot' },
+      { kind: 'robot', seat: 2 },
     ]);
     expect(describeAction({ type: 'seat-resumed', seat: 2 }).parts).toEqual([
       { kind: 'seat', seat: 2 },

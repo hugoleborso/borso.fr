@@ -2,6 +2,7 @@ import { clsx } from 'clsx';
 import type { PlayerColour } from '@domain/game-settings.types';
 import { CardFace } from '@site/components/atoms/CardFace';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import { RobotFace } from '@site/components/atoms/RobotFace';
 import { selectCardConcept } from '@site/lib/game-hand.core';
 import type { LogPart } from '@site/lib/log-entries.core';
 import { shortenNickname } from '@site/lib/nickname.utils';
@@ -49,7 +50,7 @@ function renderSeatName(seat: LogSeat | null, place: NamePlace) {
   return (
     <span className={clsx('inline-flex items-center gap-1', SEAT_CLASS_BY_PLACE[place])}>
       <span
-        className="border-piece-outline inline-block h-2.5 w-2.5 shrink-0 rounded-full border"
+        className="border-ink-on-panel/20 inline-block size-3 shrink-0 rounded-full border"
         style={{ backgroundColor: paintPlayerColour(seat.colour).body }}
       />
       <span className={NAME_CLASS_BY_PLACE[place]}>{NAME_WRITER_BY_PLACE[place](seat.name)}</span>
@@ -67,6 +68,8 @@ function renderPart(
     return <ConceptIcon concept={part.concept} colour={actor?.colour ?? null} size={18} />;
   if (part.kind === 'dice')
     return <DiceFaces dice={part.dice} size={16} label={String(part.dice[0] + part.dice[1])} />;
+  if (part.kind === 'robot')
+    return <RobotFace colour={seatOf(part.seat)?.colour ?? null} size={20} />;
   if (part.kind === 'swap') return <GameIcon concept="action.trade-with-bank" size={14} />;
   if (part.kind === 'seat') return renderSeatName(seatOf(part.seat), isCompact ? 'bar' : 'log');
   if (part.kind === 'gain') {
@@ -113,7 +116,7 @@ export function LogLine({
           ? 'max-h-10.5 gap-x-1 overflow-hidden text-sm'
           : 'gap-x-1.5 rounded-card px-2 py-1.5 text-base',
         { 'bg-no/15': isRefusal && !isCompact },
-        { 'bg-paper-row/60': !isRefusal && !isCompact },
+        { 'bg-pale': !isRefusal && !isCompact },
       )}
       title={sentence}
     >

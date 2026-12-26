@@ -3,19 +3,23 @@ interface LetterWidth {
   readonly letters: string;
 }
 
-const FRAUNCES_WIDTHS: readonly LetterWidth[] = [
-  { ems: 0.35, letters: " '’.,:;|![ijl" },
-  { ems: 0.45, letters: '"()]ft-I{}' },
-  { ems: 0.5, letters: '/1\\^_rsz' },
-  { ems: 0.55, letters: '7<>?Jce' },
-  { ems: 0.6, letters: '+35=agovxy' },
-  { ems: 0.65, letters: '$*24689FLSZbdhknpqu~' },
-  { ems: 0.7, letters: '#0EPTY' },
-  { ems: 0.75, letters: 'ABCVX' },
-  { ems: 0.8, letters: '%&DGKNOQRU' },
-  { ems: 0.9, letters: 'wH' },
-  { ems: 1, letters: '@Mm' },
-  { ems: 1.15, letters: 'W`' },
+const PAYTONE_ONE_WIDTHS: readonly LetterWidth[] = [
+  { ems: 0.2, letters: ' ' },
+  { ems: 0.25, letters: "'" },
+  { ems: 0.3, letters: ',.:;|’' },
+  { ems: 0.35, letters: '!Ij' },
+  { ems: 0.4, letters: '-fil' },
+  { ems: 0.45, letters: '"()1J[]rt' },
+  { ems: 0.5, letters: '*/?\\_csz{}' },
+  { ems: 0.55, letters: '$2357LZ' },
+  { ems: 0.6, letters: '#+689<=>CEFSTY^`evx~' },
+  { ems: 0.65, letters: '4PXkou' },
+  { ems: 0.7, letters: '0GRVabdhnpqy' },
+  { ems: 0.75, letters: '&ABDKg' },
+  { ems: 0.8, letters: 'HNOQU' },
+  { ems: 0.9, letters: '%@Mw' },
+  { ems: 1, letters: 'W' },
+  { ems: 1.05, letters: 'm' },
 ];
 const WIDEST_LETTER_EMS = 1.25;
 const ACCENTS = /\p{M}/gu;
@@ -25,7 +29,7 @@ function listLetterWidths(text: string): readonly number[] {
   return Array.from(
     text.normalize('NFD').replace(ACCENTS, ''),
     (letter) =>
-      FRAUNCES_WIDTHS.find(({ letters }) => letters.includes(letter))?.ems ?? WIDEST_LETTER_EMS,
+      PAYTONE_ONE_WIDTHS.find(({ letters }) => letters.includes(letter))?.ems ?? WIDEST_LETTER_EMS,
   );
 }
 

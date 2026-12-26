@@ -39,9 +39,7 @@ export function CornerButton({
         data-corner={concept}
         className={clsx(
           'pressable flex h-16 w-16 items-center justify-center rounded-full lg:h-22 lg:w-22',
-          onPress === undefined
-            ? 'off-face'
-            : 'border-gold bg-go-raised text-go-ink shadow-button-go border-4',
+          onPress === undefined ? 'off-face' : 'bg-sun text-ink-on-panel shadow-raised-sun',
         )}
       >
         <span className="flex flex-col items-center leading-none">
@@ -58,7 +56,7 @@ export function CornerButton({
         </span>
       </button>
       {clock === null ? null : (
-        <span className="bg-gold text-gold-ink rounded-chip px-1.5 text-sm leading-5 font-semibold">
+        <span className="bg-panel text-ink-on-panel shadow-raised rounded-full px-2 text-base leading-6">
           {clock}
         </span>
       )}

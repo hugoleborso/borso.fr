@@ -142,8 +142,8 @@ describe('GameBottomRow', () => {
   });
 
   it.each([
-    { chosenBuild: null, edge: 'border-parchment-edge/40' },
-    { chosenBuild: 'road', edge: 'border-brass-rim' },
+    { chosenBuild: null, edge: 'border-hairline' },
+    { chosenBuild: 'road', edge: 'border-ink' },
   ] as const)(
     'draws the dashed edge of a planned build in $edge when $chosenBuild is chosen',
     ({ chosenBuild, edge }) => {
@@ -154,10 +154,10 @@ describe('GameBottomRow', () => {
     },
   );
 
-  it('rims a build in brass only once it is chosen', () => {
+  it('rims a build in yellow only once it is chosen', () => {
     mount(<GameBottomRow {...rowProps({ canPlan: () => false, chosenBuild: 'road' })} />);
-    expect(getButton(translate('build.road')).className).toContain('brass-fill');
-    expect(getButton(translate('build.city')).className).not.toContain('brass');
+    expect(getButton(translate('build.road')).className).toContain('turn-glow');
+    expect(getButton(translate('build.city')).className).not.toContain('turn-glow');
   });
 
   it('turns off a build on the flat face, with no fading', () => {

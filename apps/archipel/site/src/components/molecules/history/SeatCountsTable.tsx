@@ -49,7 +49,7 @@ export function SeatCountsTable({ caption, columns, rows }: SeatCountsTableProps
               <td key={column.key} className="text-sm">
                 <span className="flex items-center gap-1">
                   {column.icon}
-                  {row.counts[column.key] ?? 0}
+                  <span className="digits min-w-[2ch]">{row.counts[column.key] ?? 0}</span>
                 </span>
               </td>
             ))}

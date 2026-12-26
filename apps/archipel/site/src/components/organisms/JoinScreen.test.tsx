@@ -154,5 +154,7 @@ describe('JoinScreen', () => {
       ),
     );
     expect(document.body.textContent).toContain(translate('join.watch'));
+    const faces = [...document.querySelectorAll<SVGElement>('[data-robot-face]')];
+    expect(faces.map((face) => face.dataset.robotFace)).toStrictEqual(['orange']);
   });
 });

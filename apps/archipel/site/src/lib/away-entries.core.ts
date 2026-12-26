@@ -32,7 +32,10 @@ export function listAwayEntries(
     .map((record) => {
       const entry = projectLogEntry(record);
       return record.actor.kind === 'bot'
-        ? { ...entry, parts: [{ kind: 'icon', concept: 'marker.bot' } as const, ...entry.parts] }
+        ? {
+            ...entry,
+            parts: [{ kind: 'robot', seat: record.actor.seat } as const, ...entry.parts],
+          }
         : entry;
     });
 }

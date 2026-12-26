@@ -97,7 +97,7 @@ describe('DismissLayer', () => {
 });
 
 const COMPONENTS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
-const BROWN_SCRIM = /^ {2}--color-scrim(-medium|-strong|-deep)?: rgb\(40 20 4 \/ (0\.\d+)\);$/gm;
+const SCRIM = /^ {2}--color-scrim(-medium|-strong|-deep)?: rgb\(10 30 40 \/ (0\.\d+)\);$/gm;
 
 function listSources(directory = ''): readonly string[] {
   return readdirSync(join(COMPONENTS_DIR, directory), { withFileTypes: true }).flatMap((entry) => {
@@ -109,12 +109,9 @@ function listSources(directory = ''): readonly string[] {
 
 // @FollowsBlueprint test-source-invariant
 describe('the dimming layer of every sheet', () => {
-  it('is drawn in the brown of the artboards at their four strengths', () => {
+  it('is drawn in the night blue of the mockups at its four strengths', () => {
     const tokens = readFileSync(join(COMPONENTS_DIR, '../styles/tokens.css'), 'utf8');
-    const strengths = [...tokens.matchAll(BROWN_SCRIM)].map(([, name, alpha]) => [
-      name ?? '',
-      alpha,
-    ]);
+    const strengths = [...tokens.matchAll(SCRIM)].map(([, name, alpha]) => [name ?? '', alpha]);
     expect(strengths).toStrictEqual([
       ['', '0.38'],
       ['-medium', '0.45'],

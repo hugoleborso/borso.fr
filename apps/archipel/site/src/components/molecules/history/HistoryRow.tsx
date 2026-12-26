@@ -68,7 +68,7 @@ export function HistoryRow({ entry, moment, name, onOpen }: HistoryRowProps) {
           </span>
         )}
         {ownWinningPoints === null ? null : (
-          <span className="bg-gold text-gold-ink flex size-[26px] shrink-0 items-center justify-center rounded-full font-display text-sm font-semibold">
+          <span className="bg-sun text-ink flex size-[26px] shrink-0 items-center justify-center rounded-full font-display text-sm">
             {ownWinningPoints}
           </span>
         )}

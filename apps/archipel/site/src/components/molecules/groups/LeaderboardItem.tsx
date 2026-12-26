@@ -39,14 +39,14 @@ export function LeaderboardItem({ row, winRate, averagePoints }: LeaderboardItem
         aria-label={t('board.wins', { count: row.wins })}
       >
         <Crown aria-hidden="true" className="text-gold-deep size-4" />
-        {row.wins}
+        <span className="digits min-w-[2ch]">{row.wins}</span>
       </span>
       <span
         className="flex w-11 shrink-0 items-center justify-end gap-1 text-sm"
         aria-label={t('board.points', { count: row.totalPoints })}
       >
         <GameIcon concept="marker.victory-point" size={16} />
-        {row.totalPoints}
+        <span className="digits">{row.totalPoints}</span>
       </span>
     </li>
   );

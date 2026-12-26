@@ -19,13 +19,13 @@ export function SwitchTrack({ isOn, label, onToggle }: SwitchTrackProps) {
       <span
         className={clsx(
           'rounded-full relative h-[30px] w-[50px] border-[1.5px] transition-colors',
-          isOn ? 'bg-yes border-yes-edge' : 'bg-track shadow-track border-parchment-edge',
+          isOn ? 'bg-ink border-ink' : 'bg-pale border-hairline',
         )}
       >
         <span
           className={clsx(
-            'shadow-card absolute top-[2px] size-[23px] rounded-full bg-white transition-all',
-            isOn ? 'left-[22px]' : 'left-[2px]',
+            'absolute top-[2px] size-[23px] rounded-full transition-all',
+            isOn ? 'left-[22px] bg-panel' : 'bg-ink-soft left-[2px]',
           )}
         />
       </span>

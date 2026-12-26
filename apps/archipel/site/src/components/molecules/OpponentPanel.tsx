@@ -1,6 +1,7 @@
 import { clsx } from 'clsx';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { PointsCoin } from '@site/components/atoms/PointsCoin';
+import { RobotFace } from '@site/components/atoms/RobotFace';
 import { HeldAwardIcons } from '@site/components/molecules/HeldAwardIcons';
 import { TurnMark } from '@site/components/molecules/TurnMark';
 import type { PanelState } from '@site/lib/game-screen.core';
@@ -60,7 +61,7 @@ export function OpponentPanel({
         style={{ backgroundColor: paint.body, color: paint.ink }}
       >
         {panel.botLevel === null ? null : (
-          <GameIcon concept="marker.bot" size={12} className="shrink-0" />
+          <RobotFace colour={panel.colour} size={16} className="shrink-0" />
         )}
         <span className="min-w-0 flex-1 truncate">{isWide ? name : shortenNickname(name)}</span>
         <span className="flex size-4 shrink-0" data-status-slot>

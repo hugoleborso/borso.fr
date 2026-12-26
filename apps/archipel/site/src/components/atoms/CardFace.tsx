@@ -1,6 +1,6 @@
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
-import { CARD_FACE_CLASS, type CardColour } from './card-face.variants';
+import { CARD_FACE_CLASS, type CardColour, EMPTY_CARD_CLASS } from './card-face.variants';
 
 interface CardFaceProps {
   readonly colour: CardColour;
@@ -21,10 +21,9 @@ export function CardFace({
   return (
     <span
       className={clsx(
-        'rounded-card shadow-card relative flex items-center justify-center border-2 border-card-stock text-on-dark',
-        CARD_FACE_CLASS[colour],
-        { 'opacity-40 saturate-50': isDimmed },
-        { '-translate-y-1.5 ring-2 ring-on-dark outline-2 outline-offset-2 outline-ink': isRaised },
+        'rounded-card relative flex items-center justify-center',
+        isDimmed ? EMPTY_CARD_CLASS : CARD_FACE_CLASS[colour],
+        { '-translate-y-2 outline-3 outline-sun': isRaised },
         className,
       )}
     >

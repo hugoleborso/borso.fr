@@ -9,6 +9,7 @@ import { GameIcon } from '@site/components/atoms/GameIcon';
 import { ActionRow } from '@site/components/atoms/ActionRow';
 import { HeaderChip } from '@site/components/atoms/HeaderChip';
 import { PageShell } from '@site/components/atoms/PageShell';
+import { RobotFace } from '@site/components/atoms/RobotFace';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { TableCard } from '@site/components/atoms/TableCard';
@@ -216,7 +217,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
               size="side"
               onPress={() => setBotDraft(draftFromLobby(settings, cache.table))}
             >
-              <GameIcon concept="marker.bot" size={22} />
+              <RobotFace colour={null} size={24} />
               {t('bots')}
             </TableButton>
           ) : null}

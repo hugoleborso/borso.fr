@@ -86,7 +86,6 @@ type MarkerConcept =
   | 'hand'
   | 'road-length'
   | 'barbarians'
-  | 'bot'
   | 'clock'
   | 'turn'
   | 'harvest-sort'
@@ -236,7 +235,6 @@ export const ICON_OF_CONCEPT: Readonly<Record<IconConcept, IconSource>> = {
   'marker.victory-point': game('laurel-crown'),
   'marker.hand': game('poker-hand'),
   'marker.barbarians': game('drakkar'),
-  'marker.bot': game('vintage-robot'),
   'marker.clock': game('sands-of-time'),
   'marker.turn': lucide('play'),
   'marker.harvest-sort': game('podium-winner'),

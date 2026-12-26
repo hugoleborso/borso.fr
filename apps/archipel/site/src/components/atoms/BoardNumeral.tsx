@@ -19,7 +19,7 @@ export function BoardNumeral({ baseline, font, children }: BoardNumeralProps) {
       transform={`translate(${roundForSvg(baseline.x)} ${roundForSvg(baseline.y)}) scale(${scale})`}
       textAnchor="middle"
       fontSize={FONT_SAFARI_DRAWS_WHOLE}
-      className="font-display font-semibold"
+      className="font-display"
     >
       {children}
     </text>

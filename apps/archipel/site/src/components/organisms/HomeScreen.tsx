@@ -1,22 +1,22 @@
 import { ColourSwatch } from '@site/components/atoms/account/ColourSwatch';
-import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { PageShell } from '@site/components/atoms/PageShell';
 import { PointsCoin } from '@site/components/atoms/PointsCoin';
+import { RobotFace } from '@site/components/atoms/RobotFace';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { TableCard } from '@site/components/atoms/TableCard';
 import { TextField } from '@site/components/atoms/TextField';
 import { HomeTile } from '@site/components/molecules/HomeTile';
+import { SeatFace } from '@site/components/molecules/SeatFace';
 import { useMe } from '@site/lib/account/account.queries';
 import { loadProfile, loadSeatToken } from '@site/lib/device-profile.store';
 import { isCompleteJoinCode, normalizeJoinCode } from '@domain/join-code.core';
-import { composeSoloBody, DEFAULT_BOT_LEVEL } from '@site/lib/game-draft.core';
+import { composeSoloBody } from '@site/lib/game-draft.core';
 import { resetDraft } from '@site/lib/game-draft.store';
 import { selectResumableGame } from '@site/lib/home-screen.core';
 import { navigateTo } from '@site/lib/navigation.store';
 import { useCreateGame, useGame } from '@site/lib/queries/game.queries';
-import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -51,14 +51,12 @@ export function HomeScreen() {
     <PageShell>
       <header className="flex h-16 shrink-0 items-center gap-3">
         <GameIcon concept="marker.island-bonus" size={40} className="text-gold" />
-        <h1 className="font-display flex-1 text-[1.875rem] leading-12 font-semibold">
-          {t('title')}
-        </h1>
+        <h1 className="font-display flex-1 text-[1.875rem] leading-12">{t('title')}</h1>
         <button
           type="button"
           aria-label={t('account')}
           onClick={() => navigateTo({ name: 'account', search: '' })}
-          className="brass-button face-paper flex size-12 shrink-0 items-center justify-center rounded-full"
+          className="raised-button face-quiet flex size-12 shrink-0 items-center justify-center rounded-full"
         >
           <ColourSwatch colour={signedInPlayer.data?.colour ?? 'none'} size="profile">
             <GameIcon concept="ui.account" size={28} />
@@ -84,10 +82,9 @@ export function HomeScreen() {
             ) : null}
           </div>
           <div className="flex items-center gap-1">
-            {resumable.colours.map((colour) => {
-              const paint = paintPlayerColour(colour);
-              return <ColourDisc key={colour} fill={paint.body} ink={paint.ink} size={28} />;
-            })}
+            {resumable.seats.map(({ colour, isBot }) => (
+              <SeatFace key={colour} colour={colour} isBot={isBot} size={28} />
+            ))}
             <span className="flex-1" />
             <PointsCoin points={resumable.points} size="score" />
             <span className="text-ink-soft text-sm">{`/ ${resumable.pointTarget}`}</span>
@@ -114,17 +111,11 @@ export function HomeScreen() {
         <HomeTile concept="ui.join" label={t('join')} onPress={() => setTypedCode('')} />
       </div>
       <TableButton tone="paper" size="row" onPress={playSolo} isBusy={createGame.isPending}>
-        <GameIcon concept="marker.bot" size={30} />
-        <span className="flex-1 text-center text-base">{t('solo')}</span>
-        <span className="flex -space-x-2">
-          {SOLO_PREVIEW_COLOURS.map((colour) => {
-            const paint = paintPlayerColour(colour);
-            return (
-              <ColourDisc key={colour} fill={paint.body} ink={paint.ink} size={26} isDashed>
-                <GameIcon concept={`bot-level.${DEFAULT_BOT_LEVEL}`} size={14} />
-              </ColourDisc>
-            );
-          })}
+        <span className="flex-1 text-left text-base">{t('solo')}</span>
+        <span className="flex gap-2">
+          {SOLO_PREVIEW_COLOURS.map((colour) => (
+            <RobotFace key={colour} colour={colour} size={30} />
+          ))}
         </span>
         <GameIcon concept="ui.more" size={20} />
       </TableButton>

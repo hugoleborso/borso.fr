@@ -4,13 +4,13 @@ import {
   PLAYER_COLOURS,
   type PlayerColour,
 } from '@domain/game-settings.types';
-import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { PageShell } from '@site/components/atoms/PageShell';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { TableCard } from '@site/components/atoms/TableCard';
 import { TextField } from '@site/components/atoms/TextField';
 import { ColourChoice } from '@site/components/molecules/ColourChoice';
+import { SeatFace } from '@site/components/molecules/SeatFace';
 import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { loadProfile } from '@site/lib/device-profile.store';
 import { canOpenLobby } from '@site/lib/game-draft.core';
@@ -23,7 +23,6 @@ import {
 } from '@site/lib/lobby-screen.core';
 import { goBack } from '@site/lib/navigation.store';
 import { useJoinGame } from '@site/lib/queries/game.queries';
-import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -67,22 +66,14 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
               </p>
             </div>
             <span className="flex -space-x-2">
-              {cache.table.map((seated) => {
-                const paint = paintPlayerColour(seated.colour);
-                return (
-                  <ColourDisc
-                    key={seated.seat}
-                    fill={paint.body}
-                    ink={paint.ink}
-                    size={26}
-                    isDashed={seated.bot !== null}
-                  >
-                    {seated.bot === null ? null : (
-                      <GameIcon concept={`bot-level.${seated.bot.level}`} size={14} />
-                    )}
-                  </ColourDisc>
-                );
-              })}
+              {cache.table.map((seated) => (
+                <SeatFace
+                  key={seated.seat}
+                  colour={seated.colour}
+                  isBot={seated.bot !== null}
+                  size={28}
+                />
+              ))}
             </span>
           </div>
           <div className="text-ink-soft flex items-center gap-3 text-sm">

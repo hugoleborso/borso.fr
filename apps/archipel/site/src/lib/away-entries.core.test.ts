@@ -53,8 +53,8 @@ describe('listAwayEntries', () => {
       'record-5',
       'record-3',
     ]);
-    expect(away.at(-1)?.parts[0]).toEqual({ kind: 'icon', concept: 'marker.bot' });
-    expect(away[2]?.parts[0]).not.toEqual({ kind: 'icon', concept: 'marker.bot' });
+    expect(away.at(-1)?.parts[0]).toEqual({ kind: 'robot', seat: 2 });
+    expect(away[2]?.parts[0]?.kind).not.toBe('robot');
   });
 
   it('starts after the latest takeover of that seat, and lists nothing without one or for a spectator', () => {

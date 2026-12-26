@@ -385,7 +385,7 @@ describe.each(VIEWPORTS)('what the table holds on a window of $width px', (viewp
       '[data-own-tile]',
       '[data-board]',
       '[data-planning]',
-      '[data-testid=hand] .bg-ink-chip',
+      '[data-testid=hand] [data-count-badge]',
     ];
     const before: string[] = [];
     for (const part of parts)

@@ -10,12 +10,12 @@ const swatch = cva('on-panel flex shrink-0 items-center justify-center rounded-f
       white: 'bg-player-white',
       green: 'bg-player-pink',
       purple: 'bg-player-black-body',
-      none: 'bg-shoal-near',
+      none: 'bg-panel',
     },
     size: {
-      large: 'border-oak-deep size-14 border-2',
+      large: 'size-14',
       profile: 'size-full',
-      small: 'border-oak-deep size-8 border-2',
+      small: 'size-8',
     },
   },
 });

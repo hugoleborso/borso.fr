@@ -1,17 +1,17 @@
 import type { Mode, PlayerColour } from '@domain/game-settings.types';
 import type { GameCache } from './game-cache.core';
-import {
-  countOwnPoints,
-  listSeatColours,
-  selectActiveSeat,
-  selectOwnSeat,
-} from './game-screen.core';
+import { countOwnPoints, projectPanels, selectActiveSeat, selectOwnSeat } from './game-screen.core';
+
+interface ResumableSeat {
+  readonly colour: PlayerColour;
+  readonly isBot: boolean;
+}
 
 export interface ResumableGame {
   readonly code: string;
   readonly status: 'lobby' | 'live';
   readonly mode: Mode;
-  readonly colours: readonly PlayerColour[];
+  readonly seats: readonly ResumableSeat[];
   readonly points: number;
   readonly pointTarget: number;
   readonly isOwnTurn: boolean;
@@ -27,8 +27,13 @@ export function selectResumableGame(cache: GameCache | undefined): ResumableGame
     code: cache.code,
     status: cache.status,
     mode: view.settings.mode,
-    colours:
-      cache.status === 'lobby' ? cache.table.map((entry) => entry.colour) : listSeatColours(cache),
+    seats:
+      cache.status === 'lobby'
+        ? cache.table.map(({ colour, bot }) => ({ colour, isBot: bot !== null }))
+        : projectPanels(cache).map(({ colour, botLevel }) => ({
+            colour,
+            isBot: botLevel !== null,
+          })),
     points: countOwnPoints(view),
     pointTarget: view.settings.pointTarget,
     isOwnTurn: cache.status === 'live' && selectActiveSeat(view) === own,

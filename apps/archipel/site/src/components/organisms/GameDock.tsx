@@ -54,7 +54,7 @@ export function GameDock(props: GameDockProps) {
   if (mode === 'confirm' && pending !== null) {
     return (
       <div
-        className="bg-parchment-light shadow-tile mt-auto flex h-16 w-44 shrink-0 items-center gap-2 rounded-full pr-2 pl-5 lg:h-18 lg:w-52"
+        className="on-panel bg-panel shadow-tile mt-auto flex h-16 w-44 shrink-0 items-center gap-2 rounded-full pr-2 pl-5 lg:h-18 lg:w-52"
         data-testid="confirm-bar"
       >
         <ConceptIcon concept={`action.${pending.type}`} colour={props.ownColour} size={30} />

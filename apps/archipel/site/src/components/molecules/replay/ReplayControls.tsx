@@ -34,13 +34,10 @@ export function ReplayControls({
   return (
     <div className="flex flex-col gap-3 pb-2">
       <div className="relative flex h-11 items-center">
+        <span aria-hidden="true" className="bg-pale absolute inset-x-0 h-1.5 rounded-full" />
         <span
           aria-hidden="true"
-          className="bg-parchment-edge absolute inset-x-0 h-1.5 rounded-full"
-        />
-        <span
-          aria-hidden="true"
-          className="bg-gold absolute left-0 h-1.5 rounded-full"
+          className="bg-sun absolute left-0 h-1.5 rounded-full"
           style={{ width: shareOf(applied) }}
         />
         {marks.map((mark) => (
@@ -58,7 +55,7 @@ export function ReplayControls({
           step={1}
           value={applied}
           aria-label={t('scrubber', { applied, total: recordCount })}
-          className="relative h-11 w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:size-7 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-brass-rim [&::-moz-range-thumb]:bg-parchment-light [&::-webkit-slider-thumb]:size-7 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-brass-rim [&::-webkit-slider-thumb]:bg-parchment-light"
+          className="relative h-11 w-full cursor-pointer appearance-none bg-transparent [&::-moz-range-thumb]:size-7 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-ink [&::-moz-range-thumb]:bg-parchment-light [&::-webkit-slider-thumb]:size-7 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-ink [&::-webkit-slider-thumb]:bg-parchment-light"
           onChange={(event) => onSeek(Number(event.target.value))}
         />
       </div>

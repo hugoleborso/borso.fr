@@ -43,7 +43,7 @@ export function ImprovementRow({ tracks, onImprove }: ImprovementRowProps) {
               top: track.top,
             })}
             data-track={track.track}
-            className="brass-button face-paper flex h-9 min-w-0 flex-1 items-center gap-1 rounded-full px-2"
+            className="raised-button face-quiet flex h-9 min-w-0 flex-1 items-center gap-1 rounded-full px-2"
           >
             <GameIcon
               concept={`track.${track.track}`}
@@ -56,7 +56,7 @@ export function ImprovementRow({ tracks, onImprove }: ImprovementRowProps) {
                   key={level}
                   className={clsx(
                     'h-2.5 min-w-0 flex-1 rounded-sm',
-                    level < track.level ? TRACK_FILL[track.track] : 'bg-parchment-edge/30',
+                    level < track.level ? TRACK_FILL[track.track] : 'bg-faint',
                   )}
                 />
               ))}

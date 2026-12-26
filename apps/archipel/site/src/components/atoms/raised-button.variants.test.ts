@@ -8,12 +8,12 @@ import { RAISED_BUTTON_CLASS_BY_TONE, type RaisedButtonTone } from './raised-but
 
 const AA_TEXT_CONTRAST = 4.5;
 const AA_STATE_CONTRAST = 3;
-const PAPER_TONES = ['parchment-light', 'parchment-deep', 'paper-light', 'paper-deep', 'track'];
+const PANEL_TONES = ['panel', 'pale'];
 const FACE_OF_EACH_TONE: readonly (readonly [RaisedButtonTone, string])[] = [
-  ['go', 'face-go'],
-  ['paper', 'face-paper'],
-  ['stop', 'face-stop'],
-  ['chosen', 'face-brass'],
+  ['go', 'face-main'],
+  ['paper', 'face-quiet'],
+  ['stop', 'face-destructive'],
+  ['chosen', 'face-chosen'],
 ];
 
 const tokens = readFileSync(
@@ -28,7 +28,9 @@ function readFirst(pattern: RegExp, source: string): string {
 }
 
 function readToken(name: string): string {
-  return readFirst(new RegExp(`--color-${name}: (#[0-9a-f]{6});`), tokens);
+  const value = readFirst(new RegExp(`--color-${name}: ([^;]+);`), tokens);
+  const isLiteral = value.startsWith('#');
+  return isLiteral ? value : readTokenOf(value);
 }
 
 function readTokenOf(variable: string): string {
@@ -39,10 +41,9 @@ function readUtility(name: string): string {
   return readFirst(new RegExp(`@utility ${name} \\{([\\s\\S]*?)\\n\\}`), tokens);
 }
 
-function readFacePart(face: string, part: string): string {
-  return readToken(
-    readFirst(new RegExp(`--face-${part}: var\\(--color-([a-z-]+)\\)`), readUtility(face)),
-  );
+function listFacesOf(face: string): readonly string[] {
+  const drawn = readFirst(/--face: ([^;]+);/, readUtility(face));
+  return face === 'face-quiet' ? PANEL_TONES.map((tone) => readToken(tone)) : [readTokenOf(drawn)];
 }
 
 function measureLuminance(hex: string): number {
@@ -63,21 +64,20 @@ function measureContrast(first: string, second: string): number {
 // @FollowsBlueprint test-pure-unit
 describe('RAISED_BUTTON_CLASS_BY_TONE', () => {
   it.each(FACE_OF_EACH_TONE)(
-    'draws the %s button with the brass rim and writes its label at 4.5 to 1 or more on both ends of its face',
+    'raises the %s button and writes its label at 4.5 to 1 or more on every face it takes',
     (tone, face) => {
       const classes = RAISED_BUTTON_CLASS_BY_TONE[tone].split(' ');
-      expect(classes).toEqual(expect.arrayContaining(['brass-button', face]));
-      for (const end of ['top', 'foot']) {
-        expect(
-          measureContrast(readFacePart(face, 'ink'), readFacePart(face, end)),
-        ).toBeGreaterThanOrEqual(AA_TEXT_CONTRAST);
+      expect(classes).toEqual(expect.arrayContaining(['raised-button', face]));
+      const ink = readTokenOf(readFirst(/--face-ink: ([^;]+);/, readUtility(face)));
+      for (const drawn of listFacesOf(face)) {
+        expect(measureContrast(ink, drawn)).toBeGreaterThanOrEqual(AA_TEXT_CONTRAST);
       }
     },
   );
 
   it('writes a disabled label at 4.5 to 1 or more, on a flat face and with no fading', () => {
     const disabled = readUtility('off-face').split('&:disabled')[1] ?? '';
-    expect(readUtility('brass-button')).toContain('@apply off-face;');
+    expect(readUtility('raised-button')).toContain('@apply off-face;');
     expect(disabled).toContain('background: var(--color-off);');
     expect(disabled).toContain('color: var(--color-off-ink);');
     expect(disabled).not.toContain('opacity');
@@ -96,7 +96,7 @@ describe('RAISED_BUTTON_CLASS_BY_TONE', () => {
     },
   );
 
-  it.each(['field', ...PAPER_TONES.filter((tone) => tone !== 'track')])(
+  it.each(PANEL_TONES)(
     'draws the focus mark of a field at 3 to 1 or more against %s',
     (surface) => {
       expect(measureContrast(readToken('sea'), readToken(surface))).toBeGreaterThanOrEqual(
@@ -105,27 +105,24 @@ describe('RAISED_BUTTON_CLASS_BY_TONE', () => {
     },
   );
 
-  it.each(['brass-fill', 'gold', ...PAPER_TONES])(
-    'keeps the rim that says « chosen » at 3 to 1 or more against %s',
+  it('turns a quiet button pale inside a white panel, and white again in a pale row of it', () => {
+    expect(readUtility('face-quiet')).toContain('--face: var(--quiet-face, var(--color-panel));');
+    expect(readUtility('on-panel')).toContain('--quiet-face: var(--color-pale);');
+    expect(readUtility('bg-parchment')).toContain('--quiet-face-on-well: var(--color-panel);');
+    expect(readUtility('bg-well')).toContain(
+      '--quiet-face: var(--quiet-face-on-well, var(--color-panel));',
+    );
+  });
+
+  it.each([...PANEL_TONES, 'sun-pale'])(
+    'fills a chosen option at 3 to 1 or more against %s',
     (surface) => {
-      expect(readUtility('brass-fill')).toContain('var(--color-brass-rim)');
-      expect(readUtility('face-brass')).toContain('--face-rim: var(--color-brass-rim);');
-      expect(measureContrast(readToken('brass-rim'), readToken(surface))).toBeGreaterThanOrEqual(
+      expect(readUtility('face-chosen')).toContain('--face: var(--color-ink-on-panel);');
+      expect(measureContrast(readToken('ink'), readToken(surface))).toBeGreaterThanOrEqual(
         AA_STATE_CONTRAST,
       );
     },
   );
-
-  it.each([
-    ['on-dark', 'lagoon'],
-    ['on-dark', 'lagoon-deep'],
-    ['ink', 'parchment-light'],
-    ['ink', 'parchment-deep'],
-  ])('keeps the %s line of a chosen card at 3 to 1 or more against %s', (line, surface) => {
-    expect(measureContrast(readToken(line), readToken(surface))).toBeGreaterThanOrEqual(
-      AA_STATE_CONTRAST,
-    );
-  });
 
   it.each(['lagoon', 'lagoon-deep'])(
     'reads straight on the sea at 4.5 to 1 or more, on %s',
@@ -143,7 +140,7 @@ describe('RAISED_BUTTON_CLASS_BY_TONE', () => {
   });
 
   it('writes the options left unchosen at 4.5 to 1 or more on their track', () => {
-    expect(measureContrast(readToken('ink-chip'), readToken('track'))).toBeGreaterThanOrEqual(
+    expect(measureContrast(readToken('ink'), readToken('track'))).toBeGreaterThanOrEqual(
       AA_TEXT_CONTRAST,
     );
   });

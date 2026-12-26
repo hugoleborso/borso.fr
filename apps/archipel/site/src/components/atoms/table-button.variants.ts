@@ -38,7 +38,7 @@ export const TABLE_BUTTON_CLASS_BY_TONE: Readonly<Record<TableButtonTone, string
   paper: RAISED_BUTTON_CLASS_BY_TONE.paper,
   choice: RAISED_BUTTON_CLASS_BY_TONE.paper,
   picked: RAISED_BUTTON_CLASS_BY_TONE.chosen,
-  link: 'pressable focus-ring rounded-full text-link text-sm font-semibold disabled:text-ink-soft',
+  link: 'pressable focus-ring rounded-full text-link font-display text-sm disabled:text-ink-soft',
   bare: 'pressable focus-ring text-ink',
   danger: RAISED_BUTTON_CLASS_BY_TONE.stop,
   go: RAISED_BUTTON_CLASS_BY_TONE.go,

@@ -7,6 +7,15 @@ import {
 } from './game-cache.test-utils';
 import { selectResumableGame } from './home-screen.core';
 
+const LOBBY_SEATS = [
+  { colour: 'red', isBot: false },
+  { colour: 'blue', isBot: false },
+];
+const EVERY_SEAT = [
+  ...LOBBY_SEATS,
+  { colour: 'orange', isBot: true },
+  { colour: 'white', isBot: false },
+];
 const TURN = { seat: 0, number: 5, hasRolled: false, buildWindow: null };
 
 // @FollowsBlueprint test-pure-unit
@@ -26,7 +35,7 @@ describe('selectResumableGame', () => {
       code: FIXTURE_CODE,
       status: 'lobby',
       mode: 'classic',
-      colours: ['red', 'blue'],
+      seats: LOBBY_SEATS,
       points: 0,
       pointTarget: 10,
       isOwnTurn: false,
@@ -39,7 +48,7 @@ describe('selectResumableGame', () => {
     });
     expect(selectResumableGame(live)).toMatchObject({
       status: 'live',
-      colours: ['red', 'blue', 'orange', 'white'],
+      seats: EVERY_SEAT,
       isOwnTurn: true,
     });
     const other = makeFixtureCache({
@@ -49,11 +58,16 @@ describe('selectResumableGame', () => {
   });
 });
 
-describe('selectResumableGame colours', () => {
-  it('shows the colours seated so far in a lobby and every seat in a live game', () => {
-    const lobby = makeFixtureCache({ status: 'lobby', table: FIXTURE_TABLE.slice(0, 2) });
-    expect(selectResumableGame(lobby)?.colours).toEqual(['red', 'blue']);
-    const live = makeFixtureCache({ table: FIXTURE_TABLE.slice(0, 2) });
-    expect(selectResumableGame(live)?.colours).toHaveLength(4);
+describe('selectResumableGame seats', () => {
+  it('shows the seats taken so far in a lobby, its robots told apart', () => {
+    const lobby = makeFixtureCache({ status: 'lobby', table: FIXTURE_TABLE.slice(0, 3) });
+    expect(selectResumableGame(lobby)?.seats).toStrictEqual([
+      ...LOBBY_SEATS,
+      { colour: 'orange', isBot: true },
+    ]);
+  });
+
+  it('shows every seat of a live game, its robots told apart', () => {
+    expect(selectResumableGame(makeFixtureCache())?.seats).toStrictEqual(EVERY_SEAT);
   });
 });

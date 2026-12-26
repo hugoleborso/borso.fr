@@ -10,9 +10,9 @@ interface TimeSinceProps {
 
 // @FollowsBlueprint atom-plain
 export function TimeLeft({ deadline }: TimeLeftProps) {
-  return useCountdown(deadline);
+  return <span className="font-clock">{useCountdown(deadline)}</span>;
 }
 
 export function TimeSince({ since }: TimeSinceProps) {
-  return useElapsed(since);
+  return <span className="font-clock">{useElapsed(since)}</span>;
 }

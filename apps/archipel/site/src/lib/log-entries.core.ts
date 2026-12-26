@@ -14,6 +14,7 @@ export type LogPart =
   | { readonly kind: 'dice'; readonly dice: DicePair }
   | { readonly kind: 'cards'; readonly cards: HandCardCounts }
   | { readonly kind: 'seat'; readonly seat: SeatIndex }
+  | { readonly kind: 'robot'; readonly seat: SeatIndex }
   | {
       readonly kind: 'gain';
       readonly seat: SeatIndex | null;
@@ -209,7 +210,10 @@ function describeRecord(record: ActionRecord): Described {
     case 'seat-taken-over':
       return {
         sentence: action.type,
-        parts: [{ kind: 'seat', seat: action.seat }, icon('marker.bot')],
+        parts: [
+          { kind: 'seat', seat: action.seat },
+          { kind: 'robot', seat: action.seat },
+        ],
         filter: null,
       };
     case 'seat-resumed':

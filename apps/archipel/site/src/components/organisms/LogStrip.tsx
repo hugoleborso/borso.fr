@@ -33,7 +33,7 @@ export function LogStrip({
         onClick={onOpenLog}
         aria-label={t('logStrip')}
         className={clsx(
-          'brass-button face-paper rounded-3xl flex h-12 min-w-0 flex-1 items-center gap-2 overflow-hidden px-3.5',
+          'raised-button face-quiet rounded-3xl flex h-12 min-w-0 flex-1 items-center gap-2 overflow-hidden px-3.5',
           { 'animate-shake': isRefusal },
         )}
         key={shakeKey}

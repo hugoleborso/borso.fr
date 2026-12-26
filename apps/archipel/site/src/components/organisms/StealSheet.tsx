@@ -1,10 +1,9 @@
 import type { SeatIndex } from '@domain/game-settings.types';
 import { CardFace } from '@site/components/atoms/CardFace';
-import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import type { PanelState } from '@site/lib/game-screen.core';
-import { paintPlayerColour } from '@site/styles/player-colours.utils';
+import { SeatFace } from '@site/components/molecules/SeatFace';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 
@@ -37,7 +36,6 @@ export function StealSheet({ victims, nameOf, onSteal }: StealSheetProps) {
         }}
       >
         {victims.map((victim) => {
-          const paint = paintPlayerColour(victim.colour);
           return (
             <button
               key={victim.seat}
@@ -47,9 +45,9 @@ export function StealSheet({ victims, nameOf, onSteal }: StealSheetProps) {
                 cards: t('panel.cards', { count: victim.handCount }),
               })}
               onClick={() => onSteal(victim.seat)}
-              className="pressable bg-parchment rounded-panel shadow-panel flex min-h-40 flex-col items-center gap-2 overflow-hidden px-1 py-2"
+              className="pressable panel-row rounded-panel flex min-h-40 flex-col items-center gap-2 overflow-hidden px-1 py-2"
             >
-              <ColourDisc fill={paint.body} ink={paint.ink} size={52} />
+              <SeatFace colour={victim.colour} isBot={victim.botLevel !== null} size={52} />
               <span
                 className={clsx(
                   'max-w-full wrap-anywhere',

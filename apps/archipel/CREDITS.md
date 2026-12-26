@@ -10,15 +10,20 @@ Third-party work that Archipel ships, with its author and its licence.
   `site/src/components/atoms/game-icon-paths.core.ts` bundles these, by author:
 
   - Delapouite: `angry-eyes`, `aqueduct`, `baby-face`, `brick-wall`, `cactus`, `card-exchange`, `castle-ruins`, `chest`, `coins-pile`, `cornucopia`, `dice-six-faces-five`, `dice-six-faces-four`, `dice-six-faces-one`, `dice-six-faces-six`, `dice-six-faces-three`, `dice-six-faces-two`, `drakkar`, `gold-nuggets`, `island`, `laurels-trophy`, `military-fort`, `money-stack`, `next-button`, `party-flags`, `pay-money`, `person`, `podium-winner`, `ram-profile`, `road`, `rolled-cloth`, `shaking-hands`, `spy`, `stone-wall`, `sword-brandish`, `thumb-up`, `trophy-cup`, `two-coins`, `upgrade`, `vertical-banner`, `village`, `wheelbarrow`.
-  - Lorc: `anchor`, `brain`, `broken-heart`, `broken-shield`, `castle`, `checked-shield`, `cheerful`, `cloak-dagger`, `cowled`, `crossed-swords`, `crown-coin`, `crowned-skull`, `crystal-ball`, `gift-of-knowledge`, `hood`, `hourglass`, `laurel-crown`, `medal`, `open-book`, `pine-tree`, `poker-hand`, `rally-the-troops`, `rock`, `sands-of-time`, `scroll-unfurled`, `stone-tower`, `surprised`, `swap-bag`, `trade`, `vintage-robot`, `wheat`, `wooden-sign`.
+  - Lorc: `anchor`, `brain`, `broken-heart`, `broken-shield`, `castle`, `checked-shield`, `cheerful`, `cloak-dagger`, `cowled`, `crossed-swords`, `crown-coin`, `crowned-skull`, `crystal-ball`, `gift-of-knowledge`, `hood`, `hourglass`, `laurel-crown`, `medal`, `open-book`, `pine-tree`, `poker-hand`, `rally-the-troops`, `rock`, `sands-of-time`, `scroll-unfurled`, `stone-tower`, `surprised`, `swap-bag`, `trade`, `wheat`, `wooden-sign`.
   - Faithtoken: `card-random`, `minerals`, `ore`.
   - Quoting: `card-play`.
   - Skoll: `mounted-knight`.
 
-- Title font [Fraunces](https://fonts.google.com/specimen/Fraunces), copyright 2020
-  The Fraunces Project Authors, under the
+- Font of titles, buttons and digits [Paytone One](https://fonts.google.com/specimen/Paytone+One),
+  copyright 2011 The Paytone Project Authors, under the
   [SIL Open Font License 1.1](https://openfontlicense.org/), shipped through
-  `@fontsource/fraunces`.
+  `@fontsource/paytone-one`.
+
+- Font of clocks [Oxanium](https://fonts.google.com/specimen/Oxanium), copyright 2019
+  The Oxanium Project Authors, under the
+  [SIL Open Font License 1.1](https://openfontlicense.org/), shipped through
+  `@fontsource/oxanium`.
 
 - Text font [Figtree](https://fonts.google.com/specimen/Figtree), copyright 2022
   The Figtree Project Authors, under the

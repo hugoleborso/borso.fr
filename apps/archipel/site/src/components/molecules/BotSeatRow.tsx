@@ -6,6 +6,7 @@ import {
 } from '@domain/game-settings.types';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import { RobotFace } from '@site/components/atoms/RobotFace';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { IconButton } from './IconButton';
 
@@ -43,7 +44,7 @@ export function BotSeatRow({
 }: BotSeatRowProps) {
   const paint = paintPlayerColour(colour);
   return (
-    <li className="bg-parchment rounded-panel shadow-panel flex min-h-16 items-center gap-1 overflow-hidden py-1.5 pr-2 pl-2.5">
+    <li className="panel-row rounded-panel flex min-h-16 items-center gap-1 overflow-hidden py-1.5 pr-2 pl-2.5">
       <button
         type="button"
         aria-label={toggleLabel}
@@ -55,9 +56,7 @@ export function BotSeatRow({
             <GameIcon concept="ui.add-seat" size={20} />
           </ColourDisc>
         ) : (
-          <ColourDisc fill={paint.body} ink={paint.ink} size={40} isDashed>
-            <GameIcon concept="marker.bot" size={22} />
-          </ColourDisc>
+          <RobotFace colour={colour} size={40} />
         )}
       </button>
       {level === null ? (
