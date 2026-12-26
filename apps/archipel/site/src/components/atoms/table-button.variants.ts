@@ -27,6 +27,7 @@ export type TableButtonSize =
   | 'play'
   | 'wide'
   | 'band'
+  | 'band-round'
   | 'tile'
   | 'square'
   | 'round'
@@ -63,6 +64,7 @@ export const TABLE_BUTTON_CLASS_BY_SIZE: Readonly<Record<TableButtonSize, string
   play: 'size-15 shrink-0 rounded-full',
   wide: 'min-h-14 w-full rounded-full px-4 text-lg',
   band: 'h-11.5 rounded-full px-4 text-base whitespace-nowrap lg:h-14.5 lg:text-lg',
+  'band-round': 'size-11.5 shrink-0 rounded-full lg:size-14.5',
   tile: 'size-14 shrink-0 rounded-full',
   square: 'h-11 w-11 shrink-0 rounded-full',
   round: 'h-12 w-12 shrink-0 rounded-full lg:size-14 lg:[&>svg]:size-7',

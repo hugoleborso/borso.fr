@@ -258,6 +258,44 @@ describe('the feel of the table', () => {
     }
   });
 
+  it.each([PHONE, WIDE])(
+    'takes the end of the turn away while a draft is open, and gives it back once it is closed, at %i px',
+    (width) => {
+      stubWindowWidth(width);
+      mountTable(viewOf(startMain(0)));
+      const findEnd = () => screen.queryByRole('button', { name: translate('corner.end-turn') });
+      expect(findEnd()).not.toBeNull();
+      pressCard('wood');
+      expect(findEnd()).toBeNull();
+      const tray = within(screen.getByTestId('trade-tray'));
+      expect(tray.queryByRole('button', { name: translate('trade.send') })).not.toBeNull();
+      expect(
+        tray.queryByRole('button', { name: translate('trade.bankAtRate', { rate: 4 }) }),
+      ).not.toBeNull();
+      fireEvent.click(tray.getByRole('button', { name: translate('cancel') }));
+      expect(findEnd()).not.toBeNull();
+    },
+  );
+
+  it('takes the end of the turn away too when a draft starts under a purchase to confirm', () => {
+    mountTable(viewOf(startMain(0)));
+    openBuild();
+    fireEvent.click(screen.getByRole('button', { name: translate('build.development-card') }));
+    pressCard('wood');
+    expect(screen.queryByTestId('confirm-bar')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: translate('corner.end-turn') })).toBeNull();
+  });
+
+  it('gives a card pressed on the line of the draft', () => {
+    mountTable(viewOf(startMain(0)));
+    pressCard('wood');
+    const wool = { card: translate('resource.wool') };
+    fireEvent.click(screen.getByRole('button', { name: translate('trade.liftCard', wool) }));
+    expect(
+      screen.queryByRole('button', { name: translate('trade.giveCard', wool) }),
+    ).not.toBeNull();
+  });
+
   it('refuses an offer in one press, which hides it before the server answers and for good', async () => {
     const offered = offerFrom(1);
     const { show } = mountTable(viewOf(offered));

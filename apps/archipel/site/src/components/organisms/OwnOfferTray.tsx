@@ -44,7 +44,6 @@ export function OwnOfferTray({
       given={offer.give}
       onCycleReceived={onCycleReceived}
       onDropGiven={onDropGiven}
-      hasDropSlot={false}
       aside={
         <IconButton
           concept="marker.refuse"

@@ -52,7 +52,7 @@ describe('selectBuildAccess', () => {
     expect(selectBuildAccess(viewDuring(0), rowOf({ isPanelAsked: true })).isPanelOpen).toBe(true);
   });
 
-  it.each(['setup', 'draft', 'counter'] as const)('builds nothing during %s', (mode) => {
+  it.each(['setup', 'draft'] as const)('builds nothing during %s', (mode) => {
     const row = rowOf({ mode, isPanelAsked: true });
     expect(selectBuildAccess(viewDuring(0), row)).toStrictEqual(CLOSED);
   });

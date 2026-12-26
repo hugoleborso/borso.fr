@@ -82,15 +82,8 @@ function rowProps(
     chosenBuild: null,
     setupStep: 0,
     ownColour: 'red',
-    canSend: true,
-    canTradeWithBank: false,
-    bankRate: null,
     onToggleBuild: vi.fn(),
     onCorner: vi.fn(),
-    onCancelDraft: vi.fn(),
-    onSendCounter: vi.fn(),
-    onTradeWithBank: vi.fn(),
-    onSendOffer: vi.fn(),
     ...change,
   };
 }
@@ -136,15 +129,12 @@ describe('GameActionRow', () => {
     expect(findLabelled(translate('logStrip'))).not.toBeNull();
   });
 
-  it('leaves the room of its label and of the bank to the sentence of a refusal', () => {
+  it('leaves the room of its label to the sentence of a refusal', () => {
     const log = { ...LOG, shape: 'refusal' } as const;
     const corner = { kind: 'vote-done', action: VOTE, tally: TALLY } as const;
     mount(<GameActionRow {...rowProps({ corner, log })} />);
     expect(findMain()?.querySelector('.sr-only')?.textContent).toBe(translate('corner.vote-done'));
     expect(document.querySelector('[data-testid=action-tally]')?.textContent).toBe('1/3');
-    mount(<GameActionRow {...rowProps({ mode: 'draft', log })} />);
-    expect(findLabelled(translate('trade.bank'))).toBeNull();
-    expect(findLabelled(translate('trade.send'))).not.toBeNull();
   });
 
   it('draws no log button on a wide table, where the log is always open', () => {
@@ -177,72 +167,22 @@ describe('GameActionRow', () => {
     expect(document.querySelector('[data-testid=build-button]')).toBeNull();
   });
 
-  it('offers the trade moves a draft allows', () => {
-    const props = rowProps({ mode: 'draft' });
-    mount(<GameActionRow {...props} />);
-    expect(getButton(translate('trade.bank')).disabled).toBe(true);
-    press(translate('trade.send'));
-    press(translate('cancel'));
-    expect(props.onSendOffer).toHaveBeenCalledOnce();
-    expect(props.onCancelDraft).toHaveBeenCalledOnce();
-  });
-
-  it('shows on the trade button the rate a draft reached at a port or the bank', () => {
-    const props = rowProps({ mode: 'draft', canTradeWithBank: true, bankRate: 2 });
-    mount(<GameActionRow {...props} />);
-    expect(document.querySelector('[data-testid=bank-rate]')?.textContent).toBe('2:1');
-    press(translate('trade.bankAtRate', { rate: 2 }));
-    expect(props.onTradeWithBank).toHaveBeenCalledOnce();
-    mount(<GameActionRow {...rowProps({ mode: 'draft' })} />);
-    expect(document.querySelector('[data-testid=bank-rate]')).toBeNull();
-  });
-
-  it('sends a counter-offer, with no bank beside it', () => {
-    const props = rowProps({ mode: 'counter' });
-    mount(<GameActionRow {...props} />);
-    expect(findLabelled(translate('trade.bank'))).toBeNull();
-    press(translate('trade.counter'));
-    expect(props.onSendCounter).toHaveBeenCalledOnce();
-  });
-
-  it('sends a counter-offer only once it is complete', () => {
-    mount(<GameActionRow {...rowProps({ mode: 'counter', canSend: false })} />);
-    expect(getButton(translate('trade.counter')).disabled).toBe(true);
-  });
+  it.each([
+    { corner: { kind: 'end-turn', action: { type: 'end-turn' } } },
+    { corner: { kind: 'vote-done', action: VOTE, tally: TALLY } },
+  ] as const)(
+    'keeps the log alone during a draft, with no « $corner.kind » to press',
+    ({ corner }) => {
+      mount(<GameActionRow {...rowProps({ mode: 'draft', corner })} />);
+      expect([...document.querySelectorAll('button')].map((button) => button.ariaLabel)).toEqual([
+        translate('logStrip'),
+      ]);
+      expect(document.querySelector('[data-testid=action-row]')).not.toBeNull();
+    },
+  );
 
   it('shows the setup steps during the opening placement', () => {
     mount(<GameActionRow {...rowProps({ mode: 'setup', setupStep: 1 })} />);
     expect(findLabelled(translate('setup.label'))?.children).toHaveLength(4);
-  });
-
-  it.each(['draft', 'counter'] as const)(
-    'cancels the %s a lifted card opened on Escape, as « Annuler » does',
-    (mode) => {
-      const onCancelDraft = vi.fn();
-      mount(<GameActionRow {...rowProps({ mode, onCancelDraft })} />);
-      act(() => {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      });
-      expect(onCancelDraft).toHaveBeenCalledOnce();
-      act(() => {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-      });
-      expect(onCancelDraft).toHaveBeenCalledOnce();
-    },
-  );
-
-  it('leaves the offer to a layer that took the Escape first, and cancels nothing outside a draft', () => {
-    const onCancelDraft = vi.fn();
-    mount(<GameActionRow {...rowProps({ mode: 'draft', onCancelDraft })} />);
-    const taken = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
-    taken.preventDefault();
-    act(() => {
-      document.dispatchEvent(taken);
-    });
-    mount(<GameActionRow {...rowProps({ mode: 'build', onCancelDraft })} />);
-    act(() => {
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    });
-    expect(onCancelDraft).not.toHaveBeenCalled();
   });
 });

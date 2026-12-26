@@ -1,3 +1,4 @@
+import type { HandCard } from '@domain/board/board.types';
 import type { TradeOffer } from '@domain/game-state.types';
 import type {
   CitiesPublicState,
@@ -14,8 +15,10 @@ import {
   selectAwaitedAction,
   projectHandCards,
   projectOfferAnswers,
+  selectBankRate,
   selectBottomMode,
   selectCardConcept,
+  selectGivenPress,
   selectHandStack,
   selectDockMode,
   isStackEmpty,
@@ -280,12 +283,47 @@ describe('selectDockMode', () => {
 });
 
 describe('selectBottomMode', () => {
-  it('keeps the trade modes and picks setup or build otherwise', () => {
-    expect(selectBottomMode('own-offer', false)).toBe('build');
-    expect(selectBottomMode('counter', false)).toBe('counter');
-    expect(selectBottomMode('draft', false)).toBe('draft');
-    expect(selectBottomMode('log', true)).toBe('setup');
-    expect(selectBottomMode('confirm', false)).toBe('build');
+  it('gives way to any started draft, and picks setup or build otherwise', () => {
+    expect(selectBottomMode(EMPTY_DRAFT, false)).toBe('build');
+    expect(selectBottomMode(EMPTY_DRAFT, true)).toBe('setup');
+    expect(selectBottomMode(STARTED, false)).toBe('draft');
+    expect(selectBottomMode({ give: {}, receive: { ore: 1 } }, false)).toBe('draft');
+  });
+});
+
+const held = (card: HandCard, lifted: number, rate: number | null) => ({
+  card,
+  count: 4,
+  lifted,
+  rate,
+});
+
+describe('selectGivenPress', () => {
+  const hand = [held('wood', 0, 4), { ...held('ore', 0, 4), count: 0 }];
+
+  it('takes a given card back, and gives another only when the hand holds it', () => {
+    expect(selectGivenPress({ card: 'wood', count: 1, isHeld: true }, [])).toBe('drop');
+    expect(selectGivenPress({ card: 'wood', count: 0, isHeld: false }, hand)).toBe('lift');
+    expect(selectGivenPress({ card: 'ore', count: 0, isHeld: false }, hand)).toBeNull();
+    expect(selectGivenPress({ card: 'wool', count: 0, isHeld: false }, hand)).toBeNull();
+  });
+});
+
+describe('selectBankRate', () => {
+  it('reads the rate of the one card given, before the trade is whole', () => {
+    expect(selectBankRate([held('wood', 1, 4), held('brick', 0, 2)], null)).toBe(4);
+    expect(selectBankRate([held('wood', 0, 4), held('brick', 1, 2)], null)).toBe(2);
+    expect(selectBankRate([held('wood', 1, null)], null)).toBeNull();
+  });
+
+  it('gives no rate for no card, nor for two that may each have their own', () => {
+    expect(selectBankRate([held('wood', 0, 4)], null)).toBeNull();
+    expect(selectBankRate([held('wood', 1, 4), held('brick', 1, 2)], null)).toBeNull();
+  });
+
+  it('takes the rate of the bank trade once there is one', () => {
+    const bankTrade = { type: 'trade-with-bank', give: { wood: 2 }, receive: { ore: 1 } } as const;
+    expect(selectBankRate([held('wood', 2, 4)], bankTrade)).toBe(2);
   });
 });
 

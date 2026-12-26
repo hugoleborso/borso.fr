@@ -6,8 +6,9 @@ import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { TermsLine } from '@site/components/molecules/TermsLine';
 import { OwnOfferTray } from '@site/components/organisms/OwnOfferTray';
+import { TradeActions } from '@site/components/organisms/TradeActions';
 import { TradeTray } from '@site/components/organisms/TradeTray';
-import type { DockMode } from '@site/lib/game-hand.core';
+import { type DockMode, type HandCardState, selectBankRate } from '@site/lib/game-hand.core';
 import { shortenNickname } from '@site/lib/nickname.utils';
 import { useSpokenTerms } from '@site/lib/spoken-names.hook';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
@@ -42,7 +43,13 @@ interface GameDockProps {
   readonly onRefuseOffer: () => void;
   readonly onWithdraw: () => void;
   readonly onConfirmWith: (seat: SeatIndex) => void;
-  readonly offered: readonly HandCard[];
+  readonly hand: readonly HandCardState[];
+  readonly canSend: boolean;
+  readonly bankTrade: Action | null;
+  readonly onLiftGiven: (card: HandCard) => void;
+  readonly onCancelDraft: () => void;
+  readonly onSendDraft: () => void;
+  readonly onTradeWithBank: () => void;
 }
 
 // @FollowsBlueprint organism-one-band-answering-the-moment
@@ -88,17 +95,6 @@ export function GameDock(props: GameDockProps) {
         onDropGiven={props.onDropGiven}
         onWithdraw={props.onWithdraw}
         onConfirmWith={props.onConfirmWith}
-      />
-    );
-  }
-  if (mode === 'counter') {
-    return (
-      <TradeTray
-        received={draft.receive}
-        given={draft.give}
-        onCycleReceived={props.onCycleReceived}
-        onDropGiven={props.onDropGiven}
-        offered={props.offered}
       />
     );
   }
@@ -155,14 +151,26 @@ export function GameDock(props: GameDockProps) {
       />
     );
   }
-  if (mode === 'draft') {
+  if (mode === 'draft' || mode === 'counter') {
     return (
       <TradeTray
         received={draft.receive}
         given={draft.give}
+        hand={props.hand}
         onCycleReceived={props.onCycleReceived}
         onDropGiven={props.onDropGiven}
-        offered={props.offered}
+        onLiftGiven={props.onLiftGiven}
+        footer={
+          <TradeActions
+            isCounter={mode === 'counter'}
+            canSend={props.canSend}
+            canTradeWithBank={props.bankTrade !== null && !props.isSending}
+            bankRate={selectBankRate(props.hand, props.bankTrade)}
+            onCancel={props.onCancelDraft}
+            onSend={props.onSendDraft}
+            onTradeWithBank={props.onTradeWithBank}
+          />
+        }
       />
     );
   }

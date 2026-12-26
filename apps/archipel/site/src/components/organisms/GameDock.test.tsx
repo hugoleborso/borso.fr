@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import type { TradeOffer } from '@domain/game-state.types';
-import { RESOURCES } from '@domain/board/board.types';
+import { type HandCard, type HandCardCounts, RESOURCES } from '@domain/board/board.types';
 import { HAND_CARDS } from '@domain/rules/hand.core';
 import '@site/i18n/i18n.setup';
+import type { HandCardState } from '@site/lib/game-hand.core';
 import { EMPTY_DRAFT } from '@site/lib/trade-draft.core';
 import i18next from 'i18next';
 import { act, type ComponentProps, type ReactNode } from 'react';
@@ -70,6 +71,10 @@ const CITIES_OFFER: TradeOffer = {
   receive: { wheat: 1, cloth: 1, coin: 1 },
 };
 
+function handOf(cards: readonly HandCard[], lifted: HandCardCounts = {}): HandCardState[] {
+  return cards.map((card) => ({ card, count: 1, lifted: lifted[card] ?? 0, rate: 4 }));
+}
+
 function listLine(label: 'trade.give' | 'trade.receive'): (string | undefined)[] {
   return [
     ...document.querySelectorAll<HTMLElement>(`[aria-label="${translate(label)}"] [data-card]`),
@@ -99,7 +104,13 @@ function dockProps(
     onConfirmPending: vi.fn(),
     onAcceptOffer: vi.fn(),
     onRefuseOffer: vi.fn(),
-    offered: RESOURCES,
+    hand: handOf(RESOURCES),
+    canSend: true,
+    bankTrade: null,
+    onLiftGiven: vi.fn(),
+    onCancelDraft: vi.fn(),
+    onSendDraft: vi.fn(),
+    onTradeWithBank: vi.fn(),
     ...change,
   };
 }
@@ -206,13 +217,49 @@ describe('GameDock', () => {
     'shows the commodities given in a %s, and offers commodities to receive in a cities game only',
     (mode) => {
       const draft = { give: { wood: 1, paper: 1 }, receive: {} };
-      mount(<GameDock {...dockProps({ mode, draft, offered: HAND_CARDS })} />);
-      expect(listLine('trade.give')).toEqual(['wood', 'paper']);
+      mount(<GameDock {...dockProps({ mode, draft, hand: handOf(HAND_CARDS) })} />);
+      expect(listLine('trade.give')).toEqual([...HAND_CARDS]);
       expect(listLine('trade.receive')).toEqual([...HAND_CARDS]);
-      mount(<GameDock {...dockProps({ mode, draft: EMPTY_DRAFT, offered: RESOURCES })} />);
+      mount(<GameDock {...dockProps({ mode, draft: EMPTY_DRAFT, hand: handOf(RESOURCES) })} />);
+      expect(listLine('trade.give')).toEqual([...RESOURCES]);
       expect(listLine('trade.receive')).toEqual([...RESOURCES]);
     },
   );
+
+  it('sends, cancels or takes a draft to the bank from its own panel', () => {
+    const props = dockProps({
+      mode: 'draft',
+      hand: handOf(RESOURCES, { wood: 2 }),
+      bankTrade: { type: 'trade-with-bank', give: { wood: 2 }, receive: { ore: 1 } },
+    });
+    mount(<GameDock {...props} />);
+    press(translate('trade.send'));
+    press(translate('trade.bankAtRate', { rate: 2 }));
+    press(translate('cancel'));
+    press(translate('trade.liftCard', { card: translate('resource.wool') }));
+    expect(props.onSendDraft).toHaveBeenCalledOnce();
+    expect(props.onTradeWithBank).toHaveBeenCalledOnce();
+    expect(props.onCancelDraft).toHaveBeenCalledOnce();
+    expect(props.onLiftGiven).toHaveBeenCalledWith('wool');
+  });
+
+  it('keeps the bank off until the draft is a trade it takes, and while an action is under way', () => {
+    const draft = { mode: 'draft', hand: handOf(RESOURCES, { wood: 1 }) } as const;
+    const label = translate('trade.bankAtRate', { rate: 4 });
+    mount(<GameDock {...dockProps(draft)} />);
+    expect(getButton(label).disabled).toBe(true);
+    const bankTrade = { type: 'trade-with-bank', give: { wood: 4 }, receive: { ore: 1 } } as const;
+    mount(<GameDock {...dockProps({ ...draft, bankTrade, isSending: true })} />);
+    expect(getButton(label).disabled).toBe(true);
+  });
+
+  it('sends a counter-offer with no bank beside it', () => {
+    const props = dockProps({ mode: 'counter' });
+    mount(<GameDock {...props} />);
+    expect(() => getButton(translate('trade.bank'))).toThrow('no button');
+    press(translate('trade.counter'));
+    expect(props.onSendDraft).toHaveBeenCalledOnce();
+  });
 
   it('marks the button of a sent acceptance', () => {
     const offer = { ...OFFER, answers: [{ seat: 0, answer: { kind: 'accept' as const } }] };

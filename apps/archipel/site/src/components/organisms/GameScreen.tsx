@@ -79,11 +79,10 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const logLines = projectLog(shown.log, refusals, shown.harvest);
   const skip = cities.selectSkipDecision(view);
   const dock = skip === null ? hand.selectDockMode(desk.moment, draft, pending !== null) : 'log';
-  const mode = hand.selectBottomMode(dock, setup !== null && !isSpectating);
+  const mode = hand.selectBottomMode(draft, setup !== null && !isSpectating);
   const logShape = isWide ? null : selectLogButtonShape(view, lastRefusal);
   const isPanelAsked = sheet === 'build';
   const build = selectBuildAccess(view, { mode, log: logShape, chosenBuild, isPanelAsked });
-  const bankTrade = trade.findBankTrade(draft, view.legalActions);
   const handCards = hand.projectHandCards({ ...table, ownHand: shown.view.ownHand }, draft);
   const handStack = hand.selectHandStack(shown.view);
 
@@ -142,17 +141,10 @@ export function GameScreen({ cache, token }: GameScreenProps) {
       onToggleBuild={() => setSheet(build.isPanelOpen ? null : 'build')}
       setupStep={setup?.current ?? 0}
       ownColour={ownColour}
-      canSend={desk.canSend}
-      canTradeWithBank={bankTrade !== null}
-      bankRate={trade.readBankRate(bankTrade)}
       onCorner={() => {
         const cornerAction = screen.readCornerAction(corner);
         if (cornerAction !== null) send(cornerAction, () => setChosenBuild(null));
       }}
-      onCancelDraft={desk.cancel}
-      onSendCounter={() => desk.sendOnOffer((offerId) => trade.composeCounter(draft, offerId))}
-      onTradeWithBank={() => desk.tradeWithBank(bankTrade)}
-      onSendOffer={desk.sendDraft}
     />
   );
 
@@ -228,11 +220,17 @@ export function GameScreen({ cache, token }: GameScreenProps) {
               draft={draft}
               isSending={play.isPending}
               canAccept={offer !== null && rush.canAcceptOffer(view, offer)}
-              offered={handCards.map((card) => card.card)}
+              hand={handCards}
+              canSend={desk.canSend}
+              bankTrade={desk.bankTrade}
               nameOf={nameOf}
               paintOf={paintOf}
               onCycleReceived={desk.cycleReceived}
               onDropGiven={desk.dropGiven}
+              onLiftGiven={desk.liftCard}
+              onCancelDraft={desk.cancel}
+              onSendDraft={desk.sendDraft}
+              onTradeWithBank={desk.tradeWithBank}
               onWithdraw={desk.withdraw}
               onConfirmWith={(partner) =>
                 desk.sendOnOffer((offerId) => trade.composeConfirm(offerId, partner))

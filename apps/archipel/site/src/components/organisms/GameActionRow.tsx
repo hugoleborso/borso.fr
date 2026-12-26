@@ -1,14 +1,11 @@
 import type { PlayerColour } from '@domain/game-settings.types';
-import { GameIcon } from '@site/components/atoms/GameIcon';
 import type { ShownConcept } from '@site/components/atoms/game-icons.core';
-import { TableButton } from '@site/components/atoms/TableButton';
 import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 import { BuildButton } from '@site/components/molecules/BuildButton';
 import { MainActionButton } from '@site/components/molecules/MainActionButton';
 import { LogButton, type LogButtonProps } from '@site/components/organisms/LogButton';
 import type { BuildAccess } from '@site/lib/build-access.core';
 import type { BuildChoice } from '@site/lib/build-choices.core';
-import { useEscapeKey } from '@site/lib/escape-key.hook';
 import { type BottomMode, selectSetupStepState } from '@site/lib/game-hand.core';
 import { selectCornerLabelKey } from '@site/lib/game-labels.core';
 import {
@@ -30,15 +27,8 @@ interface GameActionRowProps {
   readonly chosenBuild: BuildChoice | null;
   readonly setupStep: number;
   readonly ownColour: PlayerColour | null;
-  readonly canSend: boolean;
-  readonly canTradeWithBank: boolean;
-  readonly bankRate: number | null;
   readonly onToggleBuild: () => void;
   readonly onCorner: () => void;
-  readonly onCancelDraft: () => void;
-  readonly onSendCounter: () => void;
-  readonly onTradeWithBank: () => void;
-  readonly onSendOffer: () => void;
 }
 
 const CORNER_CONCEPTS = {
@@ -59,49 +49,9 @@ const SETUP_STEP_CLASS = {
 } as const;
 
 const STEP_ICON_SIZE = 24;
-const TRADE_ICON_SIZE = 22;
 
-function DraftBand(props: GameActionRowProps) {
-  const { t } = useTranslation('game');
-  const { log, bankRate } = props;
-  const isCounter = props.mode === 'counter';
-  const isRefused = log?.shape === 'refusal';
-  return (
-    <>
-      <TableButton tone="stop" size="square" label={t('cancel')} onPress={props.onCancelDraft}>
-        <GameIcon concept="marker.refuse" size={TRADE_ICON_SIZE} />
-      </TableButton>
-      {log === null ? null : <LogButton {...log} />}
-      {isCounter || isRefused ? null : (
-        <TableButton
-          label={bankRate === null ? t('trade.bank') : t('trade.bankAtRate', { rate: bankRate })}
-          tone="paper"
-          size="band"
-          className="min-w-0 flex-1"
-          isDisabled={!props.canTradeWithBank}
-          onPress={props.onTradeWithBank}
-        >
-          <GameIcon concept="action.trade-with-bank" size={TRADE_ICON_SIZE} />
-          {bankRate === null ? null : (
-            <span data-testid="bank-rate">{t('board.portRate', { rate: bankRate })}</span>
-          )}
-        </TableButton>
-      )}
-      <TableButton
-        label={isCounter ? t('trade.counter') : t('trade.send')}
-        tone="go"
-        size="band"
-        className={isCounter || isRefused ? 'ml-auto shrink-0' : 'min-w-0 flex-1'}
-        isDisabled={!props.canSend}
-        onPress={isCounter ? props.onSendCounter : props.onSendOffer}
-      >
-        <GameIcon
-          concept={isCounter ? 'action.offer-trade' : 'ui.send-offer'}
-          size={TRADE_ICON_SIZE}
-        />
-      </TableButton>
-    </>
-  );
+function DraftBand({ log }: GameActionRowProps) {
+  return log === null ? null : <LogButton {...log} />;
 }
 
 function SetupSteps({ setupStep: current, ownColour, log }: GameActionRowProps) {
@@ -172,7 +122,6 @@ function MomentBand(props: GameActionRowProps) {
 }
 
 const BAND: Readonly<Record<BottomMode, ComponentType<GameActionRowProps>>> = {
-  counter: DraftBand,
   draft: DraftBand,
   setup: MomentBand,
   build: MomentBand,
@@ -180,10 +129,7 @@ const BAND: Readonly<Record<BottomMode, ComponentType<GameActionRowProps>>> = {
 
 // @FollowsBlueprint organism-one-band-answering-the-moment
 export function GameActionRow(props: GameActionRowProps) {
-  const { mode } = props;
-  const Band = BAND[mode];
-  const isDraftOpen = mode === 'draft' || mode === 'counter';
-  useEscapeKey(isDraftOpen ? props.onCancelDraft : null, 'band');
+  const Band = BAND[props.mode];
   return (
     <div
       className="@container flex h-12 shrink-0 items-start gap-2 px-1.5 lg:h-15.5 lg:w-92 lg:justify-end lg:gap-3 lg:pr-3"

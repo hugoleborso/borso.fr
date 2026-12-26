@@ -27,6 +27,10 @@ const VIEWPORTS = [
   { width: 1024, height: 768 },
   { width: 375, height: 667 },
 ];
+const TIGHT_VIEWPORTS = [
+  { width: 320, height: 568 },
+  { width: 667, height: 375 },
+];
 const GAMES = ['base', 'cities'] as const;
 const WIDE_TABLE_WIDTH = 1024;
 const LEAST_ICON_SIZE = 32;
@@ -95,17 +99,54 @@ async function readClippedLine(page: Page): Promise<string | null> {
 const pressCard = async (page: Page) =>
   await page.locator('[data-testid=hand] [data-card=wood]').first().click();
 
+beforeAll(async () => {
+  stage.site = await startSite();
+  stage.browser = await launchWithoutLiveSea();
+});
+
+afterAll(async () => {
+  await stage.browser?.close();
+  await stage.site?.server.close();
+});
+
+describe.each([...VIEWPORTS, ...TIGHT_VIEWPORTS])(
+  'a draft on a window of $width x $height px',
+  (viewport) => {
+    it.each(GAMES)('holds its actions whole, above the hand, in a %s game', async (name) => {
+      const table = await openStage(startMain(name, 0), viewport);
+      await pressCard(table.page);
+      await waitUntilStill(table.page);
+      const { tray, hand, actions } = await table.page.evaluate(() => {
+        // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
+        const boxOf = (selector: string) => {
+          const box = document.querySelector(selector)?.getBoundingClientRect();
+          if (box === undefined) throw new Error(`nothing is drawn as ${selector}`);
+          return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+        };
+        const buttons = document.querySelectorAll('[data-testid=trade-actions] button');
+        return {
+          tray: boxOf('[data-testid=trade-tray]'),
+          hand: boxOf('[data-testid=hand]'),
+          actions: [...buttons].map((button) => {
+            const { left, right, top, bottom } = button.getBoundingClientRect();
+            const isCut = button.scrollWidth > button.clientWidth;
+            return { left, right, top, bottom, isCut };
+          }),
+        };
+      });
+      expect(tray.bottom).toBeLessThanOrEqual(hand.top);
+      expect(actions).toHaveLength(3);
+      for (const { left, right, top, bottom, isCut } of actions) {
+        expect(isCut).toBe(false);
+        expect([left >= tray.left, right <= tray.right]).toEqual([true, true]);
+        expect([top >= tray.top, bottom <= tray.bottom]).toEqual([true, true]);
+      }
+      await table.close();
+    });
+  },
+);
+
 describe.each(VIEWPORTS)('the board on a window of $width px', (viewport) => {
-  beforeAll(async () => {
-    stage.site = await startSite();
-    stage.browser = await launchWithoutLiveSea();
-  });
-
-  afterAll(async () => {
-    await stage.browser?.close();
-    await stage.site?.server.close();
-  });
-
   it.each(GAMES)('fills a window that never scrolls, in a %s game', async (name) => {
     const table = await openStage(startMain(name, 0), viewport);
     const { scrolled, zoom } = await measureTable(table.page);

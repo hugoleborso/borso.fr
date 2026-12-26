@@ -985,6 +985,19 @@ Lives in: `site/src/components/organisms/`
 
 - Code: `GameActionRow`, `MainActionButton`, `LogButton`, `selectLogButtonShape`
 
+## Trade panel
+
+The offer a player drafts, over the board. « Tu donnes » and « Tu reçois » show
+every card, and a press gives or asks for one. It holds its own actions: close,
+the bank with the rate of the card given, and « Proposer », or « Contre-offre »
+on a received offer. While a draft is open the row of actions holds the log
+button alone, so nobody ends a turn with an offer unsent. The same tray shows a
+received offer and the player's own once sent.
+
+Lives in: `site/src/components/organisms/`, `site/src/lib/`
+
+- Code: `TradeTray`, `TradeActions`, `useTradeDesk`, `TradeDraft`, `selectBankRate`
+
 ## Build panel
 
 The pieces of the player, opened from « Construire »: the improvements of a

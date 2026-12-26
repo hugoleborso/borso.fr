@@ -12,12 +12,16 @@ interface ResourceCardProps {
   readonly isDimmed?: boolean;
   readonly isRaised?: boolean;
   readonly onPress?: () => void;
-  readonly size?: 'hand' | 'small';
+  readonly size?: 'hand' | 'small' | 'tray';
 }
 
-const ICON_CLASS = { hand: 'lg:size-9', small: '' } as const;
-const ICON_SIZE = { hand: 28, small: 20 } as const;
-const FACE_SIZE = { hand: 'shadow-raised h-12 w-full lg:h-16', small: 'h-10 w-full' } as const;
+const ICON_CLASS = { hand: 'lg:size-9', small: '', tray: '' } as const;
+const ICON_SIZE = { hand: 28, small: 20, tray: 24 } as const;
+const FACE_SIZE = {
+  hand: 'shadow-raised h-12 w-full lg:h-16',
+  small: 'h-10 w-full',
+  tray: 'aspect-square w-full',
+} as const;
 
 // @FollowsBlueprint molecule-presentational
 export function ResourceCard({

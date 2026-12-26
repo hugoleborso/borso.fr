@@ -303,7 +303,7 @@ const TURN_ACTION_CONTROLS: {
     },
   },
   'offer-trade': {
-    control: 'GameActionRow',
+    control: 'TradeActions',
     sends: (offered) =>
       composeOffer({ give: offered.give, receive: offered.receive }, offered.recipients),
   },
@@ -321,7 +321,7 @@ const TURN_ACTION_CONTROLS: {
     sends: (offered) => composeWithdraw(offered.offer),
   },
   'trade-with-bank': {
-    control: 'GameActionRow',
+    control: 'TradeActions',
     sends: (offered) => findBankTrade({ give: offered.give, receive: offered.receive }, [offered]),
   },
   'improve-city': {

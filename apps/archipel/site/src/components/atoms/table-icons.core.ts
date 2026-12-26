@@ -36,6 +36,7 @@ export type InterfaceConcept =
   | 'reset'
   | 'auto-pick'
   | 'send-offer'
+  | 'bank'
   | 'winner'
   | 'host'
   | 'spectator'
@@ -115,6 +116,7 @@ export const TABLE_ICON_OF_CONCEPT: Readonly<Record<TableConcept, IconSource>> =
   'ui.reset': lucide('rotate-ccw'),
   'ui.auto-pick': lucide('wand-sparkles'),
   'ui.send-offer': lucide('send'),
+  'ui.bank': lucide('landmark'),
   'ui.winner': game('laurel-crown'),
   'ui.host': lucide('crown'),
   'ui.spectator': lucide('eye'),

@@ -29,6 +29,7 @@ export const LUCIDE_ICON_NAMES = [
   'history',
   'hourglass',
   'house',
+  'landmark',
   'languages',
   'link-2-off',
   'lock',
