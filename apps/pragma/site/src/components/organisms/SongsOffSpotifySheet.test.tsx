@@ -21,7 +21,9 @@ describe('the songs left out of the Spotify playlist', () => {
   it('counts them, names a source track with its song on a tap, and closes', () => {
     render(<SongsOffSpotifySheet tracks={TRACKS} />);
     expect(screen.queryByRole('dialog')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: '2 not on Spotify' }));
+    const count = screen.getByRole('button', { name: '2 not on Spotify' });
+    expect(count.querySelector('svg[fill="#1ed760"]')).not.toBeNull();
+    fireEvent.click(count);
     const sheet = screen.getByRole('dialog', { name: 'Not on Spotify' });
     expect(
       within(sheet)

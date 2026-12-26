@@ -6,7 +6,7 @@ severity: low
 related-pr: '#63'
 fix-commits: [957846c4d2]
 eradication-level: 2
-eradication-paths: [scripts/check-tailwind-arbitrary-variants.sh]
+eradication-paths: [scripts/check-tailwind-classes-generate.ts]
 time-to-detect: 25 minutes
 tags: [tailwind, frontend, css, tooling]
 zone: apps/borso-fr/site/index.html
@@ -83,35 +83,14 @@ stylesheet, not only the dev server's.
 
 **Reference:** commit [`957846c4d`](https://github.com/hugoleborso/borso.fr/commit/957846c4d2), PR #71, the kaizen of PR #63.
 
-`scripts/check-tailwind-arbitrary-variants.sh` runs in pre-commit on any
-`apps/*/site/` change, and in CI. It refuses a bracket that opens on a letter
-and holds an `&` with no literal space:
-
-```bash
-readonly PATTERN='\[[A-Za-z][^] ]*&[^] ]*\]:'
-```
-
-The `&` keeps attribute variants such as `aria-[hidden=false]:` out. The
-no-space rule keeps TypeScript mapped types out, such as
-`[Segment in keyof Tree & string]:`, which is how the first version of the
-gate failed.
-
-It covers one spelling of a wider class. The same PR hit a second utility
-Tailwind drops in silence, a `var()` inside an `@theme` entry, which resolves
-against `:root` and bakes in the fallback. This grep cannot see that one.
-
-**Proposed:** check the class, not the spelling. A script would collect every
-class candidate under `apps/*/site`, load each site's stylesheet into
-Tailwind's design system, and fail on any candidate that yields no CSS.
-`@tailwindcss/node` 4.3.4 is installed and exports
-`__unstable__loadDesignSystem` (read in its `dist/index.d.ts` this session).
-The API is marked unstable, so the script would pin that version. A dropped
-utility of any spelling would then fail at commit, and the grep could be
-deleted.
+The first gate was a grep for this one spelling. It said nothing of the two
+classes of PR #589, so
+[the-silent-class-left-as-a-proposal](./the-silent-class-left-as-a-proposal.md)
+replaced it with `scripts/check-tailwind-classes-generate.ts`, which asks
+Tailwind for the rule of every class.
 
 **Proof it can fail:** reintroducing `[body.jumping_&]:opacity-0` into
-`index.html` made the check exit 1 and name both lines, when the entry was
+`index.html` made that grep exit 1 and name both lines, when the entry was
 written. The clean tree exits 0.
 
-**Similar instances:** `grep -rnE '\[[A-Za-z][^] ]*&[^] ]*\]:' --include='*.html' --include='*.ts' --include='*.tsx' apps/*/site`
-is the check itself, and finds nothing on the clean tree.
+**Similar instances:** the check itself finds none on the clean tree, on 2026-12-26.

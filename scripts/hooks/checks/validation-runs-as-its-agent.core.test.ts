@@ -245,8 +245,16 @@ describe('validationRunsAsItsAgent on a visual recheck', () => {
       ],
     });
     expect(calls).toEqual([['grep', '-l', '^## Test data', '-r', FOLDER]]);
-    const named = visualBrief(`${recheck}\ntest_data:  ${first}`);
-    expect(validationRunsAsItsAgent.run(named, world)).toBe(PASS);
+    for (const written of [
+      `test_data:  ${first}`,
+      `- test_data:    ${first}, then /tmp/run-1 whose scripts create the rows`,
+      `test_data: \`${first}\` and its work_dir`,
+    ]) {
+      const named = visualBrief(`${recheck}\n${written}`);
+      expect(validationRunsAsItsAgent.run(named, world)).toBe(PASS);
+    }
+    const elsewhere = visualBrief(`${recheck}\ntest_data: none\nspec: ${first}`);
+    expect(validationRunsAsItsAgent.run(elsewhere, world).kind).toBe('refuse');
   });
 
   it('refuses a brief that hands over a running server', () => {

@@ -152,9 +152,8 @@ and `lg:` for wider screens. See
   from the list when its screen fits.
 - `test:design-tokens.utils.test.ts` reads pragma's `tokens.css`, fails on a
   listed text pair under 4.5:1 in either scheme, and compiles every colour,
-  text, radius and shadow utility found under `site/src` through Tailwind: a
-  class naming a token the stylesheet does not define generates nothing, and the
-  test names the file. That is how `bg-surface` shipped unnoticed.
+  text, radius and shadow utility in any string under `site/src`, a lone class
+  outside `className` included.
 - `script:scripts/check-stylesheet-contents.sh` fails an application that ships
   more than one `.css` file under its site directory, or whose site reads a
   `--name` nothing declares. It reads that one file and rejects
@@ -162,13 +161,11 @@ and `lg:` for wider screens. See
   written outside `@layer`. The last one matters because unlayered CSS outranks
   every utility Tailwind emits, so a top-level `body { … }` silently beats the
   classes on the element it targets.
-- `script:scripts/check-tailwind-arbitrary-variants.sh` rejects an arbitrary
-  variant whose bracket opens on a bare word, e.g. `[body.jumping_&]:opacity-0`.
-  Tailwind reads that as an attribute selector, the attribute name is invalid,
-  and the utility is dropped without an error — no rule, no warning, and a class
-  in the markup that looks correct. It runs over `.html` as well as `.tsx`,
-  because half the class attributes in this repository are in an entry point no
-  linter opens.
+- `script:scripts/check-tailwind-classes-generate.ts` gives each app's classes,
+  `.html` pages included, to the Tailwind that builds the app, with its own
+  `tokens.css`. It rejects a class that yields no rule, such as `gap-1.125`, and
+  one whose rule a browser drops, such as a `not-` variant of a query with two
+  conditions. Tailwind reports neither.
 - `reviewer` checks that a size in the page's flow is built on `svh`, never
   `dvh`. `dvh` follows Safari's toolbar, which collapses and expands while the
   page scrolls, so an element in the flow sized on it grows and shrinks under

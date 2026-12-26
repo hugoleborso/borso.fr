@@ -9,7 +9,7 @@ const DISCARDING_RESET_MODES: ReadonlySet<string> = new Set(['--hard', '--merge'
 const STAGED_FLAGS: ReadonlySet<string> = new Set(['--staged', '-S']);
 const WORKTREE_FLAGS: ReadonlySet<string> = new Set(['--worktree', '-W']);
 const SOURCE_FLAGS: ReadonlySet<string> = new Set(['--source', '-s']);
-const LONE_DISCARDS: ReadonlySet<string> = new Set(['reset', 'checkout', 'restore']);
+const LITERAL_PATH = /^[\w./@+-]+$/u;
 const GIT_OPTIONS_WITH_A_VALUE: ReadonlySet<string> = new Set(['-C', '-c']);
 
 interface Discard {
@@ -91,8 +91,16 @@ function saveDiscards(command: string, spans: readonly CommandSpan[]): string {
 }
 
 function hasNothingToDiscard(spans: readonly CommandSpan[], world: HookWorld): boolean {
-  if (!LONE_DISCARDS.has(spans.map(({ words }) => words[1]).join())) return false;
-  const tracked = world.run('git', ['status', '--porcelain', '--untracked-files=no']);
+  const [lone, ...others] = spans.map(({ words }) => readDiscard(words));
+  if (lone?.gitOptions.length !== 0 || others.length > 0) return false;
+  const { paths } = lone;
+  if (!paths.every((path) => LITERAL_PATH.test(path))) return false;
+  const tracked = world.run('git', [
+    'status',
+    '--porcelain',
+    '--untracked-files=no',
+    ...(paths.length > 0 ? ['--', ...paths] : []),
+  ]);
   return tracked.status === 0 && tracked.stdout === '';
 }
 

@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
+import { BrandLogo } from '../../components/atoms/BrandLogo';
 import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SetlistEditor } from '../../components/organisms/SetlistEditor';
@@ -177,13 +178,18 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
         }
       >
         {isVoting ? <VoteInProgressBanner setlistId={setlist.id} /> : null}
+        {notice === null ? null : (
+          <p
+            ref={noticeLine}
+            role={notice.role}
+            className="m-0 mb-2 flex items-center gap-1 text-meta text-ink-soft"
+          >
+            {notice.brand === null ? null : <BrandLogo brand={notice.brand} size={14} />}
+            {t(notice.messageKey)}
+          </p>
+        )}
         <SetlistViewTabs value={viewChoice.view} onChange={selectView} />
       </PageHeader>
-      {notice === null ? null : (
-        <p ref={noticeLine} role={notice.role} className="m-0 mb-2 text-meta text-ink-soft">
-          {t(notice.messageKey)}
-        </p>
-      )}
       <SetlistEditor
         setlistId={setlist.id}
         setlistName={displayedName}

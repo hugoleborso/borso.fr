@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import i18next from 'i18next';
@@ -158,13 +158,13 @@ const ARTBOARD_DIM_BY_SHEET: Readonly<Record<string, readonly (readonly [string,
   'organisms/history/GameSummaryScreen.tsx': [['light', 'no artboard, the token scrim']],
 };
 
-function listSheetOwners(directory = ''): readonly string[] {
-  return readdirSync(join(COMPONENTS_DIR, directory), { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return listSheetOwners(path);
-    if (!entry.name.endsWith('.tsx') || entry.name.includes('.test.')) return [];
-    return readFileSync(join(COMPONENTS_DIR, path), 'utf8').includes('<SheetPanel') ? [path] : [];
-  });
+const COMPONENT_MODULES = import.meta.glob(['../**/*.tsx', '!../**/*.test.tsx']);
+
+function listSheetOwners(): readonly string[] {
+  return Object.keys(COMPONENT_MODULES)
+    .map((path) => relative(COMPONENTS_DIR, fileURLToPath(new URL(path, import.meta.url))))
+    .filter((path) => readFileSync(join(COMPONENTS_DIR, path), 'utf8').includes('<SheetPanel'))
+    .toSorted();
 }
 
 // @FollowsBlueprint test-source-invariant

@@ -30,9 +30,6 @@ const PENDING_SCREENSHOT =
   /^[^/.][^/]*\/[^/.][^/]*\/validation\/\.pending-upload\/[^/.][^/]*\/[^/.][^/]*$/u;
 const FEATURES = 'docs/features';
 const LINE_BREAK = /\r\n|\r|\n/u;
-const NOT_ASCII_PRINTABLE = /[^\0-~]/gu;
-const HEX = 16;
-const ESCAPE_WIDTH = 4;
 
 export const REASON =
   '[screens-shown] This turn describes how screens compare but shows none of them. ' +
@@ -47,16 +44,6 @@ export const PENDING_REASON =
   'still wait in .pending-upload/. Publish them with scripts/pr/publish-screenshots.sh --pr <number> <folder>, then delete the folder.';
 
 class NotATranscript extends Error {}
-
-export function isTruthy(value: unknown): boolean {
-  if (Array.isArray(value)) return value.length > 0;
-  if (isRecord(value)) return Object.keys(value).length > 0;
-  return Boolean(value);
-}
-
-function readStopHookActive(input: HookInput): unknown {
-  return Object.entries(input).find(([key]) => key === 'stop_hook_active')?.[1];
-}
 
 function readMessage(row: Row): Row {
   if (!('message' in row)) return {};
@@ -78,7 +65,7 @@ function isToolResult(block: unknown): boolean {
 }
 
 function isTurnStart(row: Row): boolean {
-  if (row['type'] !== 'user' || isTruthy(row['isMeta'])) return false;
+  if (row['type'] !== 'user' || row['isMeta'] === true) return false;
   const content = readMessage(row)['content'];
   if (typeof content === 'string') return true;
   return Array.isArray(content) && !content.some(isToolResult);
@@ -109,7 +96,7 @@ export function shouldShowScreens(turn: readonly Row[]): boolean {
   // Stryker disable next-line ArrayDeclaration: equivalent mutant, because the placeholder joins as a line of its own and holds no claim, quote, bracket or link, so no pattern below reads it.
   const textParts: (string | undefined)[] = [];
   for (const row of turn) {
-    if (row['type'] !== 'assistant' || isTruthy(row['isSidechain'])) continue;
+    if (row['type'] !== 'assistant' || row['isSidechain'] === true) continue;
     for (const block of readBlocks(row)) {
       if (!isRecord(block)) continue;
       if (block['type'] === 'tool_use' && SHOWING_TOOLS.has(String(block['name']))) return false;
@@ -120,21 +107,14 @@ export function shouldShowScreens(turn: readonly Row[]): boolean {
   return VISUAL_CLAIM.test(text.replace(QUOTED_SPAN, '')) && !SHOWN_IN_TEXT.test(text);
 }
 
-function escapeNonAscii(character: string): string {
-  return `\\u${character.charCodeAt(0).toString(HEX).padStart(ESCAPE_WIDTH, '0')}`;
-}
-
-export function dumpAssistantInputs(turn: readonly Row[]): string {
+function dumpAssistantInputs(turn: readonly Row[]): string {
   const contents = turn
     .filter((row) => row['type'] === 'assistant')
-    .map((row) => readMessage(row)['content'] ?? null);
-  return JSON.stringify(contents).replace(NOT_ASCII_PRINTABLE, escapeNonAscii);
+    .map((row) => readMessage(row)['content']);
+  return JSON.stringify(contents);
 }
 
-function hasPushedAScreenUnshown(inputs: string, world: HookWorld): boolean {
-  if (!PUSH.test(inputs) || SCREENSHOTS_TAKEN.test(inputs)) return false;
-  const branch = readBranch(world);
-  if (branch === null) return false;
+function hasPushedAScreenUnshown(branch: string, world: HookWorld): boolean {
   const moves = world
     .run('git', ['reflog', '--format=%H', '-n', '2', `refs/remotes/origin/${branch}`])
     .stdout.split(/\s/u)
@@ -167,45 +147,32 @@ function listCreatedHeads(rows: readonly Row[], world: HookWorld): readonly stri
   );
 }
 
-function readBranch(world: HookWorld): string | null {
-  const branch = world.run('git', ['symbolic-ref', '--quiet', '--short', 'HEAD']);
-  return branch.status === 0 ? branch.stdout.trim() : null;
+function readPullRequestBranch(session: readonly Row[], world: HookWorld): string | null {
+  const head = world.run('git', ['symbolic-ref', '--quiet', '--short', 'HEAD']).stdout.trim();
+  return listCreatedHeads(session, world).includes(head) ? head : null;
 }
 
-function isBranchPullRequestOpen(session: readonly Row[], world: HookWorld): boolean {
-  const heads = listCreatedHeads(session, world);
-  const branch = heads.length === 0 ? null : readBranch(world);
-  // Stryker disable next-line ConditionalExpression: equivalent mutant, because the heads are strings and never hold null, so a detached head matches none of them either way; the guard is for the type checker.
-  return branch !== null && heads.includes(branch);
-}
-
-function hasLeftScreenshotsUnpublished(
-  turn: readonly Row[],
-  inputs: string,
-  session: readonly Row[],
-  root: string,
-  world: HookWorld,
-): boolean {
-  const isOpenedThisTurn = listCreatedHeads(turn, world).length > 0;
-  if (!isOpenedThisTurn && !(PUSH.test(inputs) && isBranchPullRequestOpen(session, world)))
-    return false;
+function hasPendingScreenshots(root: string, world: HookWorld): boolean {
   const features = `${root}/${FEATURES}`;
   const found = world.run('find', ['-L', features, '-mindepth', '6', '-maxdepth', '6']).stdout;
   return found.split('\n').some((path) => PENDING_SCREENSHOT.test(path.slice(features.length + 1)));
 }
 
 function judgeTurn(input: HookInput, world: HookWorld): Verdict {
-  if (isTruthy(readStopHookActive(input)) || input.transcript_path === undefined) return PASS;
+  if (input.stop_hook_active === true || input.transcript_path === undefined) return PASS;
   const transcript = world.readText(input.transcript_path);
   // Stryker disable next-line ConditionalExpression: equivalent mutant, because readTurn(null) throws and run turns every throw into PASS; the guard stays for the type checker.
   if (transcript === null) return PASS;
   const turn = readTurn(transcript);
   if (shouldShowScreens(turn)) return { kind: 'block', reason: REASON };
   const inputs = dumpAssistantInputs(turn);
-  if (hasLeftScreenshotsUnpublished(turn, inputs, readRows(transcript), input.cwd ?? '.', world)) {
+  const pushed = PUSH.test(inputs) ? readPullRequestBranch(readRows(transcript), world) : null;
+  const isShownLater = pushed === null && listCreatedHeads(turn, world).length === 0;
+  if (!isShownLater && hasPendingScreenshots(input.cwd ?? '.', world)) {
     return { kind: 'block', reason: PENDING_REASON };
   }
-  if (hasPushedAScreenUnshown(inputs, world)) return { kind: 'block', reason: PUSH_REASON };
+  if (pushed !== null && !SCREENSHOTS_TAKEN.test(inputs) && hasPushedAScreenUnshown(pushed, world))
+    return { kind: 'block', reason: PUSH_REASON };
   return PASS;
 }
 

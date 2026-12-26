@@ -83,6 +83,7 @@ export function SetlistHeaderActions({
   const spotifyMenuItem = {
     label: t(spotifyEntry.labelKey),
     icon: 'music',
+    brand: 'spotify',
     tone: 'default',
     ...(spotifyEntry.canExport
       ? { onSelect: exportPlaylist }
