@@ -1,0 +1,9 @@
+# Friction log of claude/happy-hamilton-ysc8kj
+
+Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merge.
+
+- [2026-12-26 00:23] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-26 00:32] `spec-playlist` the brief's reading list names this file and it does not exist; the band route folder has no INVARIANTS.md (where: apps/pragma/site/src/routes/band/INVARIANTS.md)
+- [2026-12-26 00:32] `spec-playlist` the template sends a subagent to SKILL.md's section 'A piloted subagent cannot ask', and SKILL.md has no section of that name (where: .claude/skills/specification/template.md:15)
+- [2026-12-26 00:32] `spec-playlist` Node's fetch got 400 on the token request with a placeholder Basic header, and curl with the same header got 200 (where: node measure.mjs, fetch to https://accounts.spotify.com/api/token)
+- [2026-12-26 00:32] `spec-playlist` the brief gives the redirect URI on pragma.borso.fr, and the stack names that host legacy and redirects it to pragma-music.fr (where: apps/pragma/cdk/lib/constructs/production-domain.ts:10)
