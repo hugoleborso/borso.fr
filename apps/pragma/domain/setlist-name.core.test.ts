@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { selectSetlistDisplayName } from './setlist-name.utils';
+import { selectSetlistDisplayName } from './setlist-name.core';
 
 describe('selectSetlistDisplayName', () => {
   it('shows the name the band gave the setlist', () => {

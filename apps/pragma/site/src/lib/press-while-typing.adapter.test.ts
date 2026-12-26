@@ -44,6 +44,23 @@ describe('holdLayoutThroughPress', () => {
     expect(isHeld()).toBe(false);
   });
 
+  it.each(['checkbox', 'radio', 'range', 'file'])(
+    'holds nothing when the focus is on a %s, which opens no keyboard',
+    (type) => {
+      document.body.innerHTML = `<input type="${type}">`;
+      document.querySelector('input')?.focus();
+      fire('pointerdown');
+      expect(isHeld()).toBe(false);
+    },
+  );
+
+  it('holds the layout when the focus is in an input of text', () => {
+    document.body.innerHTML = '<input type="search">';
+    document.querySelector('input')?.focus();
+    fire('pointerdown');
+    expect(isHeld()).toBe(true);
+  });
+
   it('lets go when the press becomes a scroll', () => {
     fire('pointerdown');
     fire('pointercancel');

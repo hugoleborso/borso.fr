@@ -44,7 +44,7 @@ import {
   type VotePanel,
 } from './setlist-vote.core';
 import { DEFAULT_VOTE_MODE, isDeckMode, selectShuffledDeck, type VoteMode } from './vote-deck.core';
-import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 

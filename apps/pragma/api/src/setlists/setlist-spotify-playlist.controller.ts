@@ -16,7 +16,7 @@ export function buildSetlistSpotifyPlaylistRouter(options: BuildSpotifyRoutersOp
     async (context) => {
       const outcome = await exportSetlistToSpotify({
         setlistId: context.req.valid('param').id,
-        name: context.req.valid('json').name,
+        untitledName: context.req.valid('json').name,
         now: new Date((options.now ?? Date.now)()),
         options,
         reportFailure: options.reportFailure,

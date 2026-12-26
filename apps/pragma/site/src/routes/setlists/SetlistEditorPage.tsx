@@ -27,7 +27,7 @@ import { useSetlistEntries } from '../../lib/queries/setlist-entries.queries';
 import { useSetlist } from '../../lib/queries/setlists.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
 import { joinSummaryItems } from '../../components/molecules/summary-line.utils';
-import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { useSetlistSessions } from '../../lib/setlist-sessions.hook';
 import { formatSetlistOrder } from '../../components/organisms/setlist-editor.utils';
 import { useCopyText } from '../../lib/copy-text.hook';

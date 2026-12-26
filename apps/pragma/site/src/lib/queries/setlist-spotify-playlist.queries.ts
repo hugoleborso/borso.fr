@@ -4,8 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { ApiError, api, readErrorBody } from '../api.client';
 import { bandListKey } from '../band/band-lists.core';
-import { mergeAnsweredFields, readBand, whenWaitingBandChangesLeft } from '../band/band.setup';
-import { selectSetlistDisplayName } from '../setlist-name.utils';
+import { mergeAnsweredFields, whenWaitingBandChangesLeft } from '../band/band.setup';
 
 type ExportRoute = (typeof api.api.setlists)[':id']['spotify-playlist']['$put'];
 
@@ -25,11 +24,9 @@ export function useExportSetlistToSpotify() {
   return useMutation({
     mutationFn: async ({ setlistId, untitledName }: ExportSetlistVariables) => {
       await whenWaitingBandChangesLeft();
-      const kept = readBand().collections.setlists.get(setlistId);
-      const name = selectSetlistDisplayName(kept?.name ?? '', untitledName);
       const response = await api.api.setlists[':id']['spotify-playlist'].$put({
         param: { id: setlistId },
-        json: { name },
+        json: { name: untitledName },
       });
       if (!response.ok) {
         throw new ApiError(

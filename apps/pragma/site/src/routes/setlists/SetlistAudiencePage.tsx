@@ -9,7 +9,7 @@ import { VotingRoundPanel } from '../../components/organisms/VotingRoundPanel';
 import { isRecordGone } from '../../lib/missing-record.utils';
 import { useSetlist } from '../../lib/queries/setlists.queries';
 import { selectConcertSessionId } from '../../lib/setlist-index.core';
-import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { useSetlistSessions } from '../../lib/setlist-sessions.hook';
 
 // @FollowsBlueprint route-detail-page
