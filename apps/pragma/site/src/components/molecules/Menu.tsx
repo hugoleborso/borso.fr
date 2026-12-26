@@ -7,6 +7,7 @@ import {
   Popover,
   Text,
 } from 'react-aria-components';
+import { BrandLogo, type BrandName } from '../atoms/BrandLogo';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon, type IconName } from '../atoms/Icon';
 import { readMenuEntryTarget } from './menu-entry.utils';
@@ -14,6 +15,7 @@ import { readMenuEntryTarget } from './menu-entry.utils';
 export interface MenuItem {
   readonly label: string;
   readonly icon: IconName;
+  readonly brand?: BrandName;
   readonly tone: 'default' | 'danger';
   readonly isIconHidden?: boolean;
   readonly onSelect: () => void;
@@ -22,6 +24,7 @@ export interface MenuItem {
 export interface MenuLinkItem {
   readonly label: string;
   readonly icon: IconName;
+  readonly brand?: BrandName;
   readonly tone: 'default';
   readonly isIconHidden?: boolean;
   readonly href: string;
@@ -31,6 +34,7 @@ export interface MenuLinkItem {
 export interface MenuDimmedItem {
   readonly label: string;
   readonly icon: IconName;
+  readonly brand?: BrandName;
   readonly tone: 'default';
   readonly isIconHidden?: boolean;
   readonly hint: string | null;
@@ -108,7 +112,11 @@ export function Menu({
                 'hint' in item && DIMMED_CLASS,
               )}
             >
-              <Icon name={item.icon} className={item.isIconHidden ? 'invisible' : undefined} />
+              {item.brand === undefined ? (
+                <Icon name={item.icon} className={item.isIconHidden ? 'invisible' : undefined} />
+              ) : (
+                <BrandLogo brand={item.brand} />
+              )}
               {'hint' in item && item.hint !== null ? (
                 <span className="flex min-w-0 flex-col py-1 leading-tight">
                   <Text slot="label">{item.label}</Text>
