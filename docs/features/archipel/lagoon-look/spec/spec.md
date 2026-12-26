@@ -1,6 +1,6 @@
 # Archipel looks like its own icon, and every screen says what is happening
 
-> ⚠️ Missing Product discussion: the wide table, five and six seats, and the sea, cities and rush games have no mockup yet.
+> ⚠️ Missing Product discussion: five and six seats, and the sea, cities and rush games have no mockup yet.
 > ⚠️ Missing Tech-lead discussion: the live sea has no prototype yet.
 > ⚠️ Missing Developer discussion.
 
@@ -35,7 +35,7 @@ Mockups: <https://claude.ai/artifact/Ptq2vdoPHXj9Pa6vXAzERX>, page « Lagon ». 
 
 1. The sea of the app icon is the background of every screen. Panels are plain white and very round. One yellow marks the main action, and red marks a destructive one.
 2. The home screen shows the island in the shape of an A, the app's real logo, above the name « Archipel » in Paytone One with a sand-coloured edge.
-3. Titles, buttons and every digit are in Paytone One. Every other text is in Figtree.
+3. Titles, buttons and every digit are in Paytone One, except the clocks, which have a font of their own whose digits share one width. Every other text is in Figtree.
 4. A bot is shown by a round robot face in the colour of its seat.
 
 ### The board
@@ -48,7 +48,7 @@ Mockups: <https://claude.ai/artifact/Ptq2vdoPHXj9Pa6vXAzERX>, page « Lagon ». 
 
 ### Playing
 
-10. The build pieces leave the bottom of the phone's screen. A « Construire » button opens a panel with each piece and its price, where a missing card is an empty outline. Pressing a buildable spot of the board still works as today.
+10. The build pieces leave the bottom of the screen, at every width. A « Construire » button opens a panel with each piece and its price, where a missing card is an empty outline. On the wide table the panel opens over the log, so the board stays whole. Pressing a buildable spot of the board still works as today.
 11. The trade panel holds its own actions: close, the bank with its rate, and « Proposer ». « Finir le tour » is hidden while a draft is open.
 12. The seat being played opens with its whole name, or « À toi » on the viewer's turn. The others show their colour, points and cards.
 13. The log opens from a round button.
@@ -57,7 +57,7 @@ Mockups: <https://claude.ai/artifact/Ptq2vdoPHXj9Pa6vXAzERX>, page « Lagon ». 
 ### Edge cases
 
 - A nickname of 24 characters fits the open seat on two lines.
-- The digits of Paytone One have different widths (444 to 679 thousandths of the font size, measured 2026-12-26). A running clock or a column of counts gives each digit a slot of one width, so nothing moves.
+- The digits of Paytone One have different widths (444 to 679 thousandths of the font size, measured 2026-12-26). A running clock in it would shake, which is why clocks have their own font. A column of counts is aligned on its right edge.
 - A robot that played several turns and received nothing shows no empty row.
 
 ## Questions, Options and Decisions
@@ -71,7 +71,8 @@ Mockups: <https://claude.ai/artifact/Ptq2vdoPHXj9Pa6vXAzERX>, page « Lagon ». 
 | Probability dots | arc, tight line, none | Arc (operator, 2026-12-26) |
 | Title of the home screen | eight fonts compared | Paytone One (operator, 2026-12-26) |
 | Reach of Paytone One | everywhere, or titles, buttons and digits | Titles, buttons and digits, Figtree elsewhere (operator, 2026-12-26) |
-| Build pieces on the wide table | behind « Construire » as on the phone, or always visible | Open |
+| Build pieces on the wide table | behind « Construire » as on the phone, or always visible | Behind « Construire » at every width (operator, 2026-12-26) |
+| Clocks | Paytone One with fixed slots, or a font of their own | A font of their own (operator, 2026-12-26), which one is open |
 | Summary after several turns away | as in the mockup, or the whole list | Open |
 | How the sea moves | drawn live by the graphics chip, or a looped image | Open, after a prototype measured on a phone |
 
