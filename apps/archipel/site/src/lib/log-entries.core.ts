@@ -3,6 +3,7 @@ import { type HandCard, type HandCardCounts } from '@domain/board/board.types';
 import { HAND_CARDS } from '@domain/rules/hand.core';
 import type { DicePair } from '@domain/dice.types';
 import type { SeatIndex } from '@domain/game-settings.types';
+import { readActorSeat } from '@domain/views/record-view.core';
 import { showCardByFigure } from '@site/components/atoms/figure-icons.core';
 import type { ShownConcept } from '@site/components/atoms/game-icons.core';
 import type { RollHarvest } from './game-cache.core';
@@ -84,10 +85,6 @@ export interface RefusalNote {
   readonly refusal: Refusal;
   readonly spot: RefusedSpot | null;
   readonly revision: number;
-}
-
-export function readActorSeat(record: ActionRecord): SeatIndex | null {
-  return record.actor.kind === 'clock' ? null : record.actor.seat;
 }
 
 const icon = (concept: ShownConcept): LogPart => ({

@@ -220,6 +220,26 @@ describe('foldAbsence', () => {
     expect(sumUp(initial, [])).toBeNull();
   });
 
+  it('keeps a theft whole when the same card comes back later', () => {
+    const holding = withHand(AT_FOREST, OWN, { wood: 1 });
+    const initial = withDevelopmentCards(atRollOf(NEXT, holding), NEXT, { monopoly: 1 });
+    const summary = sumUp(initial, [
+      takeOver(OWN),
+      played(NEXT, {
+        type: 'play-development-card',
+        card: { kind: 'monopoly', resource: 'wood' },
+      }),
+      played(NEXT, { type: 'roll' }, FOREST_ROLL),
+    ]);
+    expect(summary).toMatchObject({ stolen: { wood: 1 }, received: { wood: 1 } });
+  });
+
+  it('goes on when the server closes the build window of the seat', () => {
+    const initial = makeMainPhase(OWN, { seatCount: 6 });
+    const closed: Move = [CLOCK, { type: 'build-window-closed', seat: OWN }];
+    expect(sumUp(initial, [takeOver(OWN), own({ type: 'end-turn' }), closed])).toEqual(NOTHING);
+  });
+
   it('counts every shared roll of a rush as a turn', () => {
     const initial = makeRushWith([]);
     const start = initial.rush.interval;

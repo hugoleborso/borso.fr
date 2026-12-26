@@ -111,6 +111,7 @@ describe('the label keys', () => {
       isTranslated('game', (['absent', 'turn-timer'] as const).map(selectTakeoverLabelKey)),
     ).toBe(true);
     expect(isTranslated('game', BUILT_PIECES.map(selectBuiltLabelKey))).toBe(true);
+    expect(selectBuiltLabelKey('road')).toBe(selectBuildLabelKey('road'));
     expect(isTranslated('game', EXPANSION_CORNERS.map(selectCornerLabelKey))).toBe(true);
     expect(isTranslated('game', [...RESOURCES, ...COMMODITIES].map(selectCardLabelKey))).toBe(true);
     expect(isTranslated('game', EVENT_DIE_FACES.map(selectEventDieLabelKey))).toBe(true);

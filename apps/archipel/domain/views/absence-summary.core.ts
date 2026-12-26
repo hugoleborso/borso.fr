@@ -1,6 +1,5 @@
 import type { ActionRecord } from '../action.types';
 import type { HandCardCounts } from '../board/board.types';
-import { IMPROVEMENT_TRACKS } from '../cities/cities.types';
 import type { SeatIndex } from '../game-settings.types';
 import type { DiceRoll, GameState, TakeoverReason } from '../game-state.types';
 import { reduceAll } from '../reduce.core';
@@ -9,6 +8,7 @@ import { addCards, HAND_CARDS, readCount } from '../rules/hand.core';
 import { createInitialState } from '../rules/initial-state.core';
 import { countVictoryPoints } from '../rules/victory.core';
 import { type AbsenceSummary, BUILT_PIECES, type BuiltPiece } from './live-message.types';
+import { readActorSeat } from './record-view.core';
 import type { ReplayLog } from './replay-view.types';
 import type { Viewer } from './seat-view.types';
 
@@ -58,27 +58,21 @@ function findCurrentTakeover(records: readonly ActionRecord[], seat: SeatIndex):
 
 function selectGainedCards(before: HandCardCounts, after: HandCardCounts): HandCardCounts {
   return Object.fromEntries(
-    HAND_CARDS.map(
-      (card) => [card, readCount(after, card) - readCount(before, card)] as const,
-    ).filter(([, gain]) => gain > 0),
+    HAND_CARDS.map((card) => [card, Math.max(0, readCount(after, card) - readCount(before, card))]),
   );
 }
 
-function countPieces(state: GameState, seat: SeatIndex): PieceCounts {
-  const { cities } = state;
-  const buildings = state.buildings.filter((building) => building.seat === seat);
-  const improvements = cities?.seats.find((entry) => entry.seat === seat)?.improvements;
+function countPiecesOnBoard({ roads, buildings, sea, cities }: GameState): PieceCounts {
   return {
-    road: state.roads.filter((road) => road.seat === seat).length,
-    ship: state.sea?.ships.filter((ship) => ship.seat === seat).length ?? 0,
+    road: roads.length,
+    ship: sea?.ships.length ?? 0,
     settlement: buildings.length,
     city: buildings.filter((building) => building.kind === 'city').length,
-    'city-wall': buildings.filter((building) => cities?.cityWalls.includes(building.vertex)).length,
-    defender: cities?.defenders.filter((defender) => defender.seat === seat).length ?? 0,
-    improvement: IMPROVEMENT_TRACKS.reduce(
-      (total, track) => total + (improvements?.[track] ?? 0),
-      0,
-    ),
+    'city-wall': cities?.cityWalls.length ?? 0,
+    defender: cities?.defenders.length ?? 0,
+    improvement: (cities?.seats ?? [])
+      .flatMap(({ improvements }) => Object.values(improvements))
+      .reduce((total, level) => total + level, 0),
   };
 }
 
@@ -92,13 +86,9 @@ function addBuiltPieces(built: PieceCounts, before: PieceCounts, after: PieceCou
   );
 }
 
-function isPlayedBy(record: ActionRecord, seat: SeatIndex): boolean {
-  return record.actor.kind !== 'clock' && record.actor.seat === seat;
-}
-
 function isTurnOf(record: ActionRecord, seat: SeatIndex): boolean {
   if (record.action.type === 'rush-rolled') return true;
-  return record.action.type === 'roll' && isPlayedBy(record, seat);
+  return record.action.type === 'roll' && readActorSeat(record) === seat;
 }
 
 function tallyRecord(tally: AbsenceTally, record: ActionRecord, seat: SeatIndex): AbsenceTally {
@@ -107,7 +97,7 @@ function tallyRecord(tally: AbsenceTally, record: ActionRecord, seat: SeatIndex)
   const state = reduceAll(before, [record]);
   const handBefore = requireSeat(before, seat).hand;
   const handAfter = requireSeat(state, seat).hand;
-  const isOwn = isPlayedBy(record, seat);
+  const isOwn = readActorSeat(record) === seat;
   return {
     state,
     rolls: isTurnOf(record, seat) ? [...tally.rolls, ...state.diceHistory.slice(-1)] : tally.rolls,
@@ -120,7 +110,7 @@ function tallyRecord(tally: AbsenceTally, record: ActionRecord, seat: SeatIndex)
         : addCards(tally.stolen, selectGainedCards(handAfter, handBefore)),
     built:
       isOwn && type !== 'relocate-defender'
-        ? addBuiltPieces(tally.built, countPieces(before, seat), countPieces(state, seat))
+        ? addBuiltPieces(tally.built, countPiecesOnBoard(before), countPiecesOnBoard(state))
         : tally.built,
   };
 }
@@ -165,6 +155,7 @@ export function buildAbsenceSummary(
   log: Pick<ReplayLog, 'settings' | 'records'>,
   viewer: Viewer,
 ): AbsenceSummary | null {
+  // Stryker disable next-line ConditionalExpression: equivalent mutant, a reader without a seat reads undefined, which no takeover names.
   if (viewer.kind !== 'seat') return null;
   return foldAbsence(() => createInitialState(log.settings), log.records, viewer.seat);
 }
