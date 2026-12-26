@@ -659,7 +659,7 @@ Lives in: `api/src/auth/` (`auth_passkey`), verified through Better Auth in
 ## Deezer track
 
 The entry in Deezer's catalogue that a song is linked to. It is what the
-search fills in, what the listen dialog opens, and the one identifier a
+search fills in, what the listen row opens, and the one identifier a
 member can also type by hand on the song form
 (`SongDeezerTrackIdField.tsx`).
 
@@ -838,11 +838,27 @@ Not to be confused with: a **take**, which is audio the band recorded.
 
 ## Song
 
-One piece of music the band has in its catalogue.
+One piece of music the band has in its catalogue. It is linked to one
+**Deezer track** of its own, or made from **source tracks**, or neither.
 
 Lives in: `api/src/songs/`
 
 Invariants: `api/src/songs/INVARIANTS.md`
+
+## Source track
+
+A Deezer track a song is made from, kept in the song's ordered list. One
+makes an inspired song, two or more a mashup, and no kind is stored. On
+screen it is a *son d'origine*.
+
+Lives in: `api/src/songs/`, with its rules in `domain/source-track.core.ts`
+
+Invariants: `api/src/songs/INVARIANTS.md`
+
+Not to be confused with: an **inspiration**, which is a passage of a
+YouTube video, nor the song's own **Deezer track**, which a song with
+source tracks does not have. A source track is not a **song**: it takes
+no vote and enters no setlist on its own.
 
 ## Study queue
 
@@ -1023,9 +1039,10 @@ to.
 - **token** for the permission itself: a grant holds tokens, and revoking
   ends the grant, not one token.
 - **track**, **piste** for a row of a sketch: it is a **sketch lane**.
-  *track* names only a Deezer or Spotify track. **reference**, **sample**
-  and **extract** for a passage in the library: it is an **inspiration**,
-  and once placed on a lane it is a **sketch clip**.
+  *track* names only a Deezer or Spotify track, a **source track**
+  included. **reference**, **sample** and **extract** for a passage in the
+  library: it is an **inspiration**, and once placed on a lane it is a
+  **sketch clip**.
 - **musician**, **bandmate**: the person is a **member**. **player**
   names a member only in relation to one instrument (an instrument's
   `players`, `InstrumentPlayerLink`), and in `takes.player` it is the

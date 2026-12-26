@@ -208,6 +208,14 @@
     "searchSong": "Search a song",
     "songNotFound": "This song cannot be found.",
     "songTitle": "Title",
+    "sourceTracks": {
+      "title": "Source tracks",
+      "added": "Added",
+      "dragHandle": "Move {{title}}",
+      "estimatedDuration": "Estimated duration",
+      "remove": "Remove {{title}}",
+      "search": "Add a source track"
+    },
     "status": "Status",
     "statusConcertReady": "Concert ready",
     "statusIdea": "Idea",
@@ -215,6 +223,7 @@
     "statusToPlay": "To play",
     "statusWip": "In progress",
     "tags": "Tags",
+    "titleMissing": "Give the song a title.",
     "title": "Songs",
     "tonalityEnd": "Key — end",
     "tonalityStart": "Key — start",

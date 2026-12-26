@@ -24,6 +24,7 @@ export interface PageHeaderProps {
   className?: string;
   isTightOnLowPhone?: boolean;
   isFoldedOnPhone?: boolean | undefined;
+  isBackBesideCover?: boolean;
 }
 
 const ONE_LINE_CLASS = {
@@ -31,6 +32,12 @@ const ONE_LINE_CLASS = {
     'low-phone-with-strip:flex low-phone-with-strip:flex-wrap low-phone-with-strip:items-baseline low-phone-with-strip:gap-x-1',
   group: 'low-phone-with-strip:contents',
   title: 'low-phone-with-strip:flex-auto',
+} as const;
+const BESIDE_COVER_CLASS = {
+  header:
+    'low-phone-with-strip:flex low-phone-with-strip:flex-wrap low-phone-with-strip:items-center low-phone-with-strip:gap-x-1 low-phone-with-strip:pt-[calc(0.25rem+var(--top-inset))]',
+  group: 'low-phone-with-strip:min-w-0 low-phone-with-strip:flex-[1_1_10rem]',
+  children: 'low-phone-with-strip:order-1 low-phone-with-strip:basis-full',
 } as const;
 const GLIDE_CLASS = 'transition-[margin] duration-200 motion-reduce:transition-none';
 const SUBTITLE_LINE_CLASS = 'low-phone-with-strip:order-1 low-phone-with-strip:basis-full';
@@ -53,6 +60,7 @@ export function PageHeader({
   className,
   isTightOnLowPhone = false,
   isFoldedOnPhone,
+  isBackBesideCover = false,
 }: PageHeaderProps): JSX.Element {
   const isOnBackLine =
     back !== undefined &&
@@ -68,6 +76,7 @@ export function PageHeader({
         isTightOnLowPhone && 'low-phone:pt-(--top-inset) low-phone:pb-1',
         TIGHT_WITH_STRIP_CLASS,
         isOnBackLine && ONE_LINE_CLASS.header,
+        isBackBesideCover && BESIDE_COVER_CLASS.header,
         isOnBackLine && isFoldedOnPhone === true && 'upright-phone:items-center!',
         className,
       )}
@@ -80,7 +89,12 @@ export function PageHeader({
             isOnBackLine && isFoldedOnPhone === true && FOLDED_BACK_LINE_CLASS,
           )}
         >
-          <BackLink to={back.to} label={back.label} isOnTitleLine={isOnBackLine} />
+          <BackLink
+            to={back.to}
+            label={back.label}
+            isOnTitleLine={isOnBackLine}
+            isBesideCover={isBackBesideCover}
+          />
         </FoldOnPhone>
       )}
       {crumb !== undefined && crumb !== null && (
@@ -91,7 +105,8 @@ export function PageHeader({
           'flex flex-wrap items-start justify-between gap-x-3 gap-y-2',
           isTightOnLowPhone && 'low-phone:gap-y-1',
           isOnBackLine && ONE_LINE_CLASS.group,
-          back !== undefined && !isOnBackLine && 'low-phone-with-strip:-mt-2',
+          back !== undefined && !isOnBackLine && !isBackBesideCover && 'low-phone-with-strip:-mt-2',
+          isBackBesideCover && BESIDE_COVER_CLASS.group,
           glideClass,
           isFoldedOnPhone === true && 'upright-phone:mt-0! upright-phone:items-center',
         )}
@@ -166,6 +181,7 @@ export function PageHeader({
             isTightOnLowPhone && 'low-phone:mt-1',
             'low-phone-with-strip:mt-0',
             isOnBackLine && 'low-phone-with-strip:order-2 low-phone-with-strip:basis-full',
+            isBackBesideCover && BESIDE_COVER_CLASS.children,
           )}
         >
           {children}

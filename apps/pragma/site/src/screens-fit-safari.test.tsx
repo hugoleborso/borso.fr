@@ -14,9 +14,9 @@ import { TaskForm } from './components/organisms/TaskForm';
 
 const LOW_PHONE_CLASS_PATTERN = /\blow-phone(?:-with-strip)?:([^\s'"`]+)/g;
 const ROOM_GIVING_CLASS_PATTERN =
-  /^(-?m[tblxy]?-|p[tbxy]?-|gap(-[xy])?-|leading-|text-(heading|title|label)$|tracking-|shrink-0$|max-h-|min-h-34$|min-h-19$|not-sr-only$)/;
+  /^(?:\[&_h1\]:)?(-?m[tblxy]?-|p[tblxy]?-|gap(-[xy])?-|leading-|text-(heading|title|body|meta|label)$|tracking-|shrink-0$|max-h-|min-h-34$|min-h-19$|size-1[14]$|not-sr-only$)/;
 const LINE_SHARING_CLASS_PATTERN =
-  /^(flex|flex-wrap|grid|grid-cols-\[minmax\(0,1fr\)_auto\]|col-span-full|col-start-2|row-start-1|min-w-0|flex-auto|flex-\[[\d_.]+rem\]|items-baseline|self-baseline|self-center|items-center|flex-row|w-auto|contents|basis-(full|24)|order-[12]|max-w-(max|full)|whitespace-pre|break-all)$/;
+  /^(flex|flex-wrap|grid|grid-cols-\[minmax\(0,1fr\)_auto\]|col-span-full|col-start-2|row-start-1|min-w-0|flex-auto|flex-\[[\d_.]+rem\]|items-baseline|self-baseline|self-center|items-center|flex-row|w-auto|contents|basis-(full|24)|order-[12]|max-w-(max|full)|whitespace-pre|overflow-hidden|break-all)$/;
 const NAME_CUTTING_CLASS_PATTERN = /^(line-clamp-[123]|truncate)$/;
 const FILES_CUTTING_A_NAME = [
   './components/molecules/BackLink.tsx',
@@ -55,6 +55,8 @@ const NAMES_OUTSIDE_A_LIST_OF_RECORDS = [
   './components/organisms/SongDetailHeader.tsx song.artist',
   './components/organisms/SongSearch.tsx hit.artist',
   './components/organisms/SongSearch.tsx hit.title',
+  './components/organisms/SongSourceTracks.tsx title',
+  './components/organisms/SongSourceTracksField.tsx title',
   './components/organisms/StageItemCard.tsx item.label',
   './components/organisms/StageItemCard.tsx name',
   './components/organisms/TransitionCommentModal.tsx songATitle',
@@ -74,6 +76,7 @@ const HEIGHT_LIMITED_FILES = [
   './components/molecules/sheet.variants.ts',
   './components/organisms/PracticeTakes.tsx',
   './components/organisms/SongDetail.tsx',
+  './components/organisms/SongDetailHeader.tsx',
   './components/organisms/YoutubePassagePlayer.tsx',
 ];
 const TIGHT_HEADER_FILES = [
@@ -380,7 +383,7 @@ describe('screens in Safari on a small phone', () => {
     expect(SOURCES['./components/organisms/NotificationSettings.tsx']).not.toMatch(/overflow-/);
   });
 
-  it('sets a height only on a sheet, a list of takes, a chord preview and a video, never on a button or a link', () => {
+  it('sets a height only on a sheet, a list of takes, a chord preview, a song cover and a video, never on a button or a link', () => {
     const limitedFiles = Object.keys(SOURCES)
       .filter((file) =>
         listLowPhoneClasses(file).some((utility) => /^(min-|max-)?(h|size)-/.test(utility)),

@@ -2,6 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { OffSpotifyTrack } from '@domain/spotify-playlist.core';
 import { BrandLogo } from '../atoms/BrandLogo';
 import { Button } from '../atoms/Button';
 import { composeClassName } from '../atoms/class-name.utils';
@@ -9,18 +10,18 @@ import { RecordName } from '../atoms/RecordName';
 import { Sheet } from '../molecules/Sheet';
 
 export interface SongsOffSpotifySheetProps {
-  readonly songs: readonly { readonly id: string; readonly title: string }[];
+  readonly tracks: readonly OffSpotifyTrack[];
   readonly isHiddenOnPhone?: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
 export function SongsOffSpotifySheet({
-  songs,
+  tracks,
   isHiddenOnPhone = false,
 }: SongsOffSpotifySheetProps): JSX.Element | null {
   const { t } = useTranslation();
   const [isListOpen, setIsListOpen] = useState(false);
-  if (songs.length === 0) return null;
+  if (tracks.length === 0) return null;
   const heading = t('setlist.spotify.leftOutTitle');
   return (
     <>
@@ -36,7 +37,7 @@ export function SongsOffSpotifySheet({
         onClick={() => setIsListOpen(true)}
       >
         <BrandLogo brand="spotify" size={14} />
-        {t('setlist.spotify.leftOut', { count: songs.length })}
+        {t('setlist.spotify.leftOut', { count: tracks.length })}
       </Button>
       {isListOpen ? (
         <Sheet
@@ -50,9 +51,16 @@ export function SongsOffSpotifySheet({
           onClose={() => setIsListOpen(false)}
         >
           <ul className="m-0 flex list-none flex-col p-0">
-            {songs.map((song) => (
-              <li key={song.id} className="border-b border-rule py-3 text-body">
-                <RecordName name={song.title} />
+            {tracks.map((track) => (
+              <li key={track.key} className="border-b border-rule py-3 text-body">
+                {track.trackTitle === null ? (
+                  <RecordName name={track.songTitle} />
+                ) : (
+                  <>
+                    <RecordName name={track.trackTitle} />
+                    <RecordName name={track.songTitle} className="text-meta text-ink-soft" />
+                  </>
+                )}
               </li>
             ))}
           </ul>

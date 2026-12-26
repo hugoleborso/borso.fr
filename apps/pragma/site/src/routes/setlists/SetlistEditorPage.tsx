@@ -33,7 +33,7 @@ import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { useSetlistSessions } from '../../lib/setlist-sessions.hook';
 import { formatSetlistOrder } from '../../components/organisms/setlist-editor.utils';
 import { useCopyText } from '../../lib/copy-text.hook';
-import { buildSetlistHeader, listSongsLeftOut } from './setlist-header.core';
+import { buildSetlistHeader, listTracksLeftOut } from './setlist-header.core';
 import { type PlaylistOutcome, selectSetlistNotice } from './setlist-notice.core';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import {
@@ -137,7 +137,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
 
   const displayedName = selectSetlistDisplayName(setlist.name, t('setlist.untitled'));
   const spotifyPlaylist = setlist.spotifyPlaylist ?? null;
-  const songsLeftOut = listSongsLeftOut(
+  const tracksLeftOut = listTracksLeftOut(
     viewChoice.view === 'songs' ? spotifyPlaylist : null,
     setlistEntries,
     songsQuery.data?.songs,
@@ -173,7 +173,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
         subtitle={
           <>
             <span className={notice === null ? undefined : 'max-sm:hidden'}>{summaryLine}</span>
-            <SongsOffSpotifySheet songs={songsLeftOut} isHiddenOnPhone={notice !== null} />
+            <SongsOffSpotifySheet tracks={tracksLeftOut} isHiddenOnPhone={notice !== null} />
           </>
         }
         className="mb-2 sm:mb-4"

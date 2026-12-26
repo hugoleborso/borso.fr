@@ -96,4 +96,25 @@ describe('PageHeader', () => {
   it('changes nothing but the upright phone when it folds, so a phone on its side keeps it whole', () => {
     expect(listClassesOutsideUpright(true)).toEqual(listClassesOutsideUpright(false));
   });
+
+  it('puts the back arrow beside the cover on a low phone with a banner', () => {
+    render(
+      <MemoryRouter>
+        <PageHeader
+          title="Slow Burn"
+          back={{ to: '/catalog', label: 'Songs' }}
+          leading={<span />}
+          isBackBesideCover
+        >
+          <p>Tabs</p>
+        </PageHeader>
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('banner').className).toContain('low-phone-with-strip:flex-wrap');
+    const back = screen.getByRole('link', { name: 'Songs' });
+    expect(back.className).toContain('low-phone-with-strip:flex-[0_0_2.75rem]');
+    expect(screen.getByText('Tabs').parentElement?.className).toContain(
+      'low-phone-with-strip:basis-full',
+    );
+  });
 });

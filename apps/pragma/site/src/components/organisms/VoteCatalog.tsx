@@ -59,6 +59,7 @@ export function VoteCatalog({
             title={song.title}
             artist={song.artist}
             deezerAlbumId={song.deezerAlbumId}
+            sourceTracks={song.sourceTracks}
             points={points}
             remainingPoints={remainingPoints}
             isNew={isSongNewSinceLastScore(song, lastScoredAt, points)}

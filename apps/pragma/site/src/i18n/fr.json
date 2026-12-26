@@ -208,6 +208,14 @@
     "searchSong": "Chercher un morceau",
     "songNotFound": "Ce morceau est introuvable.",
     "songTitle": "Titre",
+    "sourceTracks": {
+      "title": "Sons d'origine",
+      "added": "Ajouté",
+      "dragHandle": "Déplacer {{title}}",
+      "estimatedDuration": "Durée estimée",
+      "remove": "Retirer {{title}}",
+      "search": "Ajouter un son d'origine"
+    },
     "status": "Statut",
     "statusConcertReady": "Prêt scène",
     "statusIdea": "Idée",
@@ -215,6 +223,7 @@
     "statusToPlay": "À jouer",
     "statusWip": "En travail",
     "tags": "Tags",
+    "titleMissing": "Donne un titre au morceau.",
     "title": "Morceaux",
     "tonalityEnd": "Tonalité — fin",
     "tonalityStart": "Tonalité — début",

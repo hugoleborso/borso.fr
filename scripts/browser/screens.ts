@@ -5,6 +5,13 @@ import { SCREENS, SCROLL_SCAN } from '../hooks/checks/screen-fits.core';
 import { pause } from './cdp-session';
 
 const SETTLE_MILLISECONDS = 600;
+const PAGE_LAYOUT = `(() => {
+  const probe = document.documentElement.appendChild(document.createElement('i'));
+  probe.style.cssText = 'position:fixed;margin:' + ['top', 'right', 'bottom', 'left'].map((side) => 'env(safe-area-inset-' + side + ')').join(' ');
+  const insets = getComputedStyle(probe).margin;
+  probe.remove();
+  return innerWidth + 'x' + innerHeight + ' with insets of ' + insets;
+})()`;
 const [folder = '', ...flags] = process.argv.slice(2);
 if (folder === '' || folder.startsWith('-')) {
   process.stderr.write(
@@ -20,6 +27,11 @@ for (const { width, height, fits } of SCREENS) {
   const size = `${String(width)}x${String(height)}`;
   browse('set', 'viewport', String(width), String(height));
   await pause(SETTLE_MILLISECONDS);
+  const layout = browse('eval', PAGE_LAYOUT);
+  if (layout !== `"${size} with insets of 0px"`)
+    throw new Error(
+      `asked for ${size} with no inset, and the page is laid out at ${layout}. Another script changed this browser, and its insets stay after it ends: close the session and open the page again`,
+    );
   browse('screenshot', join(resolve(folder), `${size}.png`));
   const scan = fits
     ? browse('eval', SCROLL_SCAN)

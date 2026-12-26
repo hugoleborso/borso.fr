@@ -55,7 +55,7 @@ function InstrumentRow(
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={composeClassName(
         'relative flex min-h-11 items-center gap-2 rounded-md border border-rule bg-leaf px-2 py-1.5 transition-colors hover:border-rule-strong sm:gap-3 sm:px-3',
-        isDragging && 'opacity-40',
+        isDragging && 'z-20 shadow-cover',
       )}
     >
       <IconButton

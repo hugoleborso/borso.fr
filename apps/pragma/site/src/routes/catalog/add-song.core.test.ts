@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyPickedTrack,
+  applySourceTracks,
   buildAddSongPath,
   buildNewSongPayload,
   canAddSong,
   shouldSearchMusicServiceFor,
+  shouldSearchOwnTrackFor,
   startAddSongDraft,
 } from './add-song.core';
 
@@ -18,6 +20,22 @@ const TRACK = {
   isrcs: ['USQX91300108'],
 };
 
+const SOURCES = {
+  sourceTracks: [
+    {
+      deezerTrackId: '92720046',
+      deezerAlbumId: null,
+      title: 'Thunderstruck',
+      artist: 'AC/DC',
+      durationSeconds: 292,
+      isrcs: ['AUAP09000014'],
+    },
+  ],
+  durationSeconds: 330,
+  isDurationTyped: true,
+};
+const NO_SOURCES = { sourceTracks: [], durationSeconds: null, isDurationTyped: false };
+
 describe('startAddSongDraft', () => {
   it('starts from the typed title, as an idea with no artist', () => {
     expect(startAddSongDraft('Get')).toEqual({
@@ -25,6 +43,7 @@ describe('startAddSongDraft', () => {
       artist: '',
       status: 'idea',
       pickedTrack: null,
+      ...NO_SOURCES,
     });
   });
 });
@@ -37,7 +56,40 @@ describe('applyPickedTrack', () => {
       artist: 'Daft Punk',
       status: 'wip',
       pickedTrack: TRACK,
+      ...NO_SOURCES,
     });
+  });
+
+  it('drops a duration typed for source tracks taken away since', () => {
+    const draft = { ...startAddSongDraft(''), durationSeconds: 330, isDurationTyped: true };
+    expect(applyPickedTrack(draft, TRACK)).toMatchObject(NO_SOURCES);
+  });
+});
+
+describe('applySourceTracks', () => {
+  const picked = applyPickedTrack(startAddSongDraft(''), TRACK);
+
+  it('removes the picked track once a source track is there, and keeps the name', () => {
+    expect(applySourceTracks(picked, SOURCES)).toEqual({
+      title: 'Get Lucky',
+      artist: 'Daft Punk',
+      status: 'idea',
+      pickedTrack: null,
+      ...SOURCES,
+    });
+  });
+
+  it('keeps the picked track beside an empty list', () => {
+    expect(applySourceTracks(picked, NO_SOURCES)).toEqual(picked);
+  });
+});
+
+describe('shouldSearchOwnTrackFor', () => {
+  it('searches a typed title until a track is picked or a source track is added', () => {
+    const draft = startAddSongDraft('Get Lucky');
+    expect(shouldSearchOwnTrackFor('Get Lucky', draft)).toBe(true);
+    expect(shouldSearchOwnTrackFor('Get Lucky', applyPickedTrack(draft, TRACK))).toBe(false);
+    expect(shouldSearchOwnTrackFor('Get Lucky', applySourceTracks(draft, SOURCES))).toBe(false);
   });
 });
 
@@ -63,6 +115,19 @@ describe('buildNewSongPayload', () => {
       title: 'Riff',
       artist: 'Us',
       status: 'idea',
+      durationSeconds: null,
+      sourceTracks: [],
+    });
+  });
+
+  it('carries the source tracks and the estimated duration, and no Deezer track of its own', () => {
+    const draft = applySourceTracks(applyPickedTrack(startAddSongDraft(''), TRACK), SOURCES);
+    expect(buildNewSongPayload(draft)).toEqual({
+      title: 'Get Lucky',
+      artist: 'Daft Punk',
+      status: 'idea',
+      durationSeconds: 330,
+      sourceTracks: SOURCES.sourceTracks,
     });
   });
 

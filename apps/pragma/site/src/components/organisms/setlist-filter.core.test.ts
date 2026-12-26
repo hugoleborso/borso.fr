@@ -22,7 +22,7 @@ function buildSong(
   id: string,
   defaultLineup: Record<string, readonly string[]>,
 ): SetlistEditorSong {
-  return { id, title: id, artist: '', defaultLineup };
+  return { id, title: id, sourceTracks: [], artist: '', defaultLineup };
 }
 
 function buildEntry(

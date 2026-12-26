@@ -105,8 +105,19 @@ const SONG = {
   status: 'idea',
   notes: '',
   defaultLineup: { [ADA]: ['bass'] },
+  deezerTrackId: '3135556',
+  sourceTracks: [],
   createdAt: '2026-10-01T00:00:00.000Z',
 };
+const PICKED_TRACK = {
+  deezerTrackId: '92719900',
+  deezerAlbumId: '9410086',
+  title: 'Thunderstruck',
+  artist: 'AC/DC',
+  durationSeconds: 292,
+  isrcs: ['AUAP09000014'],
+};
+const DRAWN_TRACK = { ...PICKED_TRACK, spotifyTrackId: null, spotifyCheckedAt: null };
 const HOME_FEED = { id: 'feed-1', label: 'home' };
 const WORK_FEED = { id: 'feed-2', label: 'work' };
 
@@ -346,11 +357,64 @@ const CASES: readonly Case[] = [
           status: 'idea',
           notes: '',
           defaultLineup: { [ADA]: ['bass'] },
+          deezerTrackId: '3135556',
+          sourceTracks: [],
         });
     },
     list: 'songs',
     sent: { route: 'PUT /api/songs/song-1', body: { artist: 'John Coltrane' } },
     shown: [{ ...SONG, artist: 'John Coltrane' }],
+  },
+  {
+    request: 'createSong',
+    on: 'a new song made of source tracks',
+    useChange: () => {
+      const { mutateAsync } = useCreateSong();
+      return () =>
+        mutateAsync({
+          id: 'song-2',
+          title: 'Pragma Struck',
+          status: 'idea',
+          defaultLineup: {},
+          durationSeconds: 292,
+          sourceTracks: [PICKED_TRACK],
+        });
+    },
+    list: 'songs',
+    sent: {
+      route: 'POST /api/songs',
+      body: expect.objectContaining({
+        id: 'song-2',
+        deezerTrackId: null,
+        durationSeconds: 292,
+        sourceTracks: [PICKED_TRACK],
+      }),
+    },
+    shown: [SONG, { id: 'song-2', title: 'Pragma Struck', sourceTracks: [DRAWN_TRACK] }],
+  },
+  {
+    request: 'updateSong',
+    on: 'the first source track of a song that had its own track',
+    useChange: () => {
+      const { mutateAsync } = useUpdateSong();
+      return () =>
+        mutateAsync({
+          id: 'song-1',
+          title: 'Naima',
+          artist: 'Coltrane',
+          status: 'idea',
+          notes: '',
+          defaultLineup: { [ADA]: ['bass'] },
+          deezerTrackId: null,
+          sourceTracks: [PICKED_TRACK],
+        });
+    },
+    list: 'songs',
+    sent: {
+      route: 'PUT /api/songs/song-1',
+      body: { deezerTrackId: null, sourceTracks: [PICKED_TRACK] },
+    },
+    shown: [{ ...SONG, deezerTrackId: null, sourceTracks: [DRAWN_TRACK] }],
   },
   {
     request: 'deleteSong',

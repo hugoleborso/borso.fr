@@ -1,6 +1,6 @@
 import {
-  listSongsOffSpotify,
-  selectSpotifyTrackId,
+  listSpotifyTrackIds,
+  listTracksOffSpotify,
   type SpotifyCheckedSong,
 } from '@domain/spotify-playlist.core';
 import type { AnsweredSong } from '../songs/spotify-lookup-pass.core';
@@ -20,13 +20,12 @@ export function projectPlaylistContent(
   entries: readonly { readonly songId: string }[],
   songs: readonly SpotifyCheckedSong[],
 ): PlaylistContent {
-  const trackIdsBySongId = new Map(songs.map((song) => [song.id, selectSpotifyTrackId(song)]));
+  const trackIdsBySongId = new Map(songs.map((song) => [song.id, listSpotifyTrackIds(song)]));
   return {
-    trackUris: entries.flatMap(({ songId }) => {
-      const trackId = trackIdsBySongId.get(songId) ?? null;
-      return trackId === null ? [] : [`spotify:track:${trackId}`];
-    }),
-    missingCount: listSongsOffSpotify(entries, songs).length,
+    trackUris: entries
+      .flatMap(({ songId }) => trackIdsBySongId.get(songId) ?? [])
+      .map((trackId) => `spotify:track:${trackId}`),
+    missingCount: listTracksOffSpotify(entries, songs).length,
   };
 }
 
@@ -39,14 +38,13 @@ export function chunkTrackUris(trackUris: readonly string[]): string[][] {
 }
 
 // @FollowsBlueprint core-projection
-export function listAnsweredSongs(
-  songs: readonly {
-    readonly id: string;
-    readonly spotifyTrackId: string | null;
-    readonly spotifyCheckedAt: Date | null;
-  }[],
-): AnsweredSong[] {
-  return songs.flatMap(({ id, spotifyTrackId, spotifyCheckedAt }) =>
-    spotifyCheckedAt === null ? [] : [{ id, spotifyTrackId, spotifyCheckedAt }],
-  );
+export function listAnsweredSongs(songs: readonly AnsweredSong[]): AnsweredSong[] {
+  return songs
+    .filter((song) => [song, ...song.sourceTracks].some((track) => track.spotifyCheckedAt !== null))
+    .map(({ id, spotifyTrackId, spotifyCheckedAt, sourceTracks }) => ({
+      id,
+      spotifyTrackId,
+      spotifyCheckedAt,
+      sourceTracks,
+    }));
 }

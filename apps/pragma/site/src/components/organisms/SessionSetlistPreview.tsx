@@ -13,12 +13,12 @@ import { useMembersList } from '../../lib/queries/members.queries';
 import { useSetlistEntries } from '../../lib/queries/setlist-entries.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
 import { buildSetlistPreview } from '../../routes/sessions/session-page.core';
-import { AlbumCover } from '../atoms/AlbumCover';
 import { LineupSlots } from '../molecules/LineupSlots';
 import { buildLineupColumn } from '../molecules/lineup-slots.core';
 import { Menu, type MenuItem } from '../molecules/Menu';
 import { describeTotalDuration } from '../molecules/song-duration.utils';
 import { joinSummaryItems } from '../molecules/summary-line.utils';
+import { SongCover } from '../molecules/SongCover';
 
 export interface SessionSetlistPreviewProps {
   readonly setlistId: string;
@@ -90,7 +90,12 @@ export function SessionSetlistPreview({
         <ul className="m-0 flex list-none flex-col divide-y divide-rule border-t border-rule p-0">
           {shownRows.map((row) => (
             <li key={row.entryId} className="flex min-h-14 items-center gap-3 px-4 py-2">
-              <AlbumCover title={row.title} deezerAlbumId={row.deezerAlbumId} size="sm" />
+              <SongCover
+                title={row.title}
+                deezerAlbumId={row.deezerAlbumId}
+                sourceTracks={row.sourceTracks}
+                size="sm"
+              />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span
                   title={row.title}

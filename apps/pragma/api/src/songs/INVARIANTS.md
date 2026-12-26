@@ -31,6 +31,44 @@ Held by: `spotify-lookup-pass.service.test.ts` › stores a track or a dated abs
   about the old one.
 Held by: `songs.controller.test.ts` › never pairs the old Deezer track with the Spotify track of the new one when two saves race
 
+## Source track
+
+- A song holds source tracks or a Deezer track of its own, never both. A save
+  naming both is refused.
+Held by: `songs.controller.test.ts` › refuses a save naming %s
+- A save naming source tracks alone removes the song's own track, with its
+  album, its ISRCs and its Spotify track.
+Held by: `songs.controller.test.ts` › removes the own track of a song when a save names source tracks only
+- A save naming an own track alone on a song that holds source tracks is
+  refused.
+Held by: `songs.controller.test.ts` › refuses an own track alone on a song that holds source tracks, and takes it with an emptied list
+- So is a save naming only the album, the ISRCs or the Spotify track of an own
+  track.
+Held by: `songs.controller.test.ts` › refuses %o alone on a song that holds source tracks, and takes it on one that holds none
+- Two saves at once, one of each kind, leave the song with its source tracks
+  alone.
+Held by: `songs.controller.test.ts` › keeps the source tracks alone when a save of $kind waits for a save of the other kind
+- A save emptying the duration of a song that holds source tracks brings their
+  sum back.
+Held by: `songs.controller.test.ts` › brings the sum back when a save empties the duration and names nothing else
+- A song holds 12 source tracks at most, and never one twice.
+Held by: `songs.controller.test.ts` › refuses a save naming %s
+- A source track can be the own track of another song, or one of its source
+  tracks.
+Held by: `songs.controller.test.ts` › takes a source track that is the own track of a song or a source track of another
+- A save keeps Spotify's answer about each source track it keeps, even an
+  answer written while the save waits.
+Held by: `songs.controller.test.ts` › keeps a Spotify answer written while the save waits for the song
+- The pass that fills in Spotify tracks never asks again about a source track
+  Spotify answered about, found or not.
+Held by: `spotify-lookup-pass.service.test.ts` › stores an answer on each source track of a song, and asks none of them again
+- An answer about a source track lands on that track only, even when a save
+  reorders or replaces the list while Spotify answers.
+Held by: `spotify-lookup-pass.service.test.ts` › puts an answer on its own track when a save reorders and replaces tracks meanwhile
+- An answer about a song's own track is dropped when the song took source
+  tracks meanwhile.
+Held by: `spotify-lookup-pass.service.test.ts` › drops an answer about the own track of a song that took source tracks meanwhile
+
 ## Song
 
 - Deleting a song deletes its scores.

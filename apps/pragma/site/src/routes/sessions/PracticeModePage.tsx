@@ -236,6 +236,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
           title={current.title}
           artist={current.artist}
           deezerAlbumId={current.deezerAlbumId}
+          sourceTracks={current.sourceTracks}
           keyLabel={current.keyLabel}
           capo={current.entry.capo}
           lineupColumn={buildLineupColumn({

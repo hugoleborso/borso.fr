@@ -59,6 +59,20 @@ const QUERY_ROOT_BY_COLLECTION = {
   spotifyConnection: 'spotify',
 } as const satisfies Readonly<Record<BandCollectionName, keyof typeof QUERY_READ_ROOTS>>;
 
+type AddedFields = () => Readonly<Record<string, unknown>>;
+
+// @FollowsBlueprint core-lookup-table
+const FIELDS_ADDED_SINCE_KEPT: Readonly<Record<string, AddedFields | undefined>> = {
+  songs: () => ({ sourceTracks: [] }),
+} satisfies Partial<Record<BandCollectionName, AddedFields>>;
+
+// @FollowsBlueprint core-projection
+export function fillFieldsAddedSince<Row extends object>(collection: string, row: Row): Row {
+  const added = FIELDS_ADDED_SINCE_KEPT[collection]?.() ?? {};
+  const isComplete = Object.keys(added).every((field) => Object.hasOwn(row, field));
+  return isComplete ? row : { ...added, ...row };
+}
+
 export function bandListKey(name: BandCollectionName): BandListKey {
   return [QUERY_ROOT_BY_COLLECTION[name], name];
 }

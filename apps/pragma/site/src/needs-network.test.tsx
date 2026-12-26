@@ -19,6 +19,8 @@ import { PasswordChangeAction } from './components/organisms/PasswordChangeActio
 import { SetlistSongPicker } from './components/organisms/SetlistSongPicker';
 import { SongChartCard } from './components/organisms/SongChartCard';
 import { SongSearch } from './components/organisms/SongSearch';
+import { SongSourceTracksField } from './components/organisms/SongSourceTracksField';
+import { NO_SOURCE_TRACKS } from './components/organisms/source-tracks-field.core';
 import { TakeList } from './components/organisms/TakeList';
 import { TakeSheet } from './components/organisms/TakeSheet';
 import { TakeUploadAction } from './components/organisms/TakeUploadAction';
@@ -145,6 +147,12 @@ const DISABLED_CASES: readonly GreyedCase[] = [
     what: 'the search of a song on Deezer',
     element: <SongSearch onPick={ignorePress} />,
     findControls: () => screen.getAllByRole('searchbox'),
+  },
+  {
+    what: 'the search of a source track on Deezer',
+    element: <SongSourceTracksField value={NO_SOURCE_TRACKS} onChange={ignorePress} />,
+    findControls: () =>
+      screen.getAllByRole('button', { name: new RegExp(`${i18next.t('common.add')}$`) }),
   },
   {
     what: 'the search for a bar',

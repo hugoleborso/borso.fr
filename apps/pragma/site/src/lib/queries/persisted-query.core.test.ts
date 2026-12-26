@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { bandListKey } from '../band/band-lists.core';
 import { authKeys } from './auth.queries';
 import {
+  fillKeptSongs,
   isQueryKeyPersisted,
   isQueryPersisted,
   OTHER_READS_MAX_AGE_MS,
@@ -79,6 +80,43 @@ async function keepReads(build: string) {
   const clientState = dehydrate(client, { shouldDehydrateQuery: isQueryPersisted });
   return reopenKeptReads({ timestamp: 7, buster: 'build-1', clientState }, build, Date.now());
 }
+
+describe('fillKeptSongs', () => {
+  const OLD_SONG = { id: 'song-1', title: 'Zombie' };
+  const FILLED_SONG = { ...OLD_SONG, sourceTracks: [] };
+  const MASHUP = { id: 'song-2', sourceTracks: [{ title: 'Thunderstruck' }] };
+  const SONGS_LIST = bandListKey('songs');
+
+  it('gives no source track to a song kept before songs had them, and keeps the others', () => {
+    const kept = { etag: '"songs-1"', rows: [OLD_SONG, MASHUP] };
+    expect(fillKeptSongs({ queryKey: SONGS_LIST, state: { data: kept } })).toEqual({
+      etag: '"songs-1"',
+      rows: [FILLED_SONG, MASHUP],
+    });
+  });
+
+  it('leaves every other read as it was kept', () => {
+    const hits = { hits: [OLD_SONG] };
+    expect(fillKeptSongs({ queryKey: songKeys.search('zombie'), state: { data: hits } })).toBe(
+      hits,
+    );
+    const elsewhere = { etag: null, rows: [OLD_SONG] };
+    expect(fillKeptSongs({ queryKey: bandListKey('setlists'), state: { data: elsewhere } })).toBe(
+      elsewhere,
+    );
+    expect(fillKeptSongs({ queryKey: SONGS_LIST, state: { data: 'unreadable' } })).toBe(
+      'unreadable',
+    );
+  });
+
+  it('fills the songs of the list the phone reopens', () => {
+    const client = new QueryClient();
+    client.setQueryData(SONGS_LIST, { etag: null, rows: [OLD_SONG] });
+    const kept = { timestamp: 7, buster: 'build-1', clientState: dehydrate(client) };
+    const [reopened] = reopenKeptReads(kept, 'build-2', Date.now()).clientState.queries;
+    expect(reopened?.state.data).toEqual({ etag: null, rows: [FILLED_SONG] });
+  });
+});
 
 describe('reopenKeptReads', () => {
   it('opens a failed read on its copy, to be read again', async () => {

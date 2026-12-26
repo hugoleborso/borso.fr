@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { describeTotalDuration, formatDuration, sumKnownDurations } from './song-duration.utils';
+import {
+  describeTotalDuration,
+  formatDuration,
+  maskDurationText,
+  parseDurationText,
+  sumKnownDurations,
+} from './song-duration.utils';
 
 // @FollowsBlueprint test-pure-unit
 describe('formatDuration', () => {
@@ -25,6 +31,37 @@ describe('formatDuration', () => {
 
   it('carries past an hour into the minutes', () => {
     expect(formatDuration(3_661)).toBe('61:01');
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('maskDurationText', () => {
+  it.each([
+    ['', ''],
+    ['5', '5'],
+    ['53', '53'],
+    ['530', '5:30'],
+    ['5:300', '53:00'],
+    ['a5 m 30', '5:30'],
+    ['1234567', '123:45'],
+  ])('writes %j as %j', (typed, masked) => {
+    expect(maskDurationText(typed)).toBe(masked);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('parseDurationText', () => {
+  it.each([
+    ['5:30', 330],
+    ['11:55', 715],
+    ['5', 300],
+    ['5:75', 375],
+  ])('reads %j as %i seconds', (text, seconds) => {
+    expect(parseDurationText(text)).toBe(seconds);
+  });
+
+  it.each(['', '5:3', ':30', '5:300', '5 min', 'x5:30'])('reads no duration in %j', (text) => {
+    expect(parseDurationText(text)).toBeNull();
   });
 });
 
