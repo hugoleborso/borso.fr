@@ -157,7 +157,10 @@ describe('screenshotPageHealth', () => {
       [],
     );
     expect(
-      screenshotPageHealth.run(buildInput('AGENT_BROWSER_SESSION=a agent-browser back'), world),
+      screenshotPageHealth.run(
+        buildInput('echo "AGENT_BROWSER_SESSION=a agent-browser screenshot"'),
+        world,
+      ),
     ).toEqual(PASS);
     expect(runs).toEqual([]);
   });

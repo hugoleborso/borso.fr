@@ -37,13 +37,16 @@ const IMAGE_SCAN = `(async () => {
 const NO_BROKEN_IMAGE = '"[]"';
 const SCAN_RESULT = /^"\[.*\]"$/su;
 
-export function listBrowserFlagsBeforeScreenshots(command: string): string[][] {
-  if (command.includes(SESSION_VARIABLE)) return [];
+function listScreenshotFlags(command: string): string[][] {
   return listShellCalls(command).flatMap(({ name, words }) => {
     const values = words.map(({ value }) => value);
     const subcommand = values.indexOf(SCREENSHOT);
     return name === BROWSER && subcommand >= 0 ? [values.slice(0, subcommand)] : [];
   });
+}
+
+export function listBrowserFlagsBeforeScreenshots(command: string): string[][] {
+  return command.includes(SESSION_VARIABLE) ? [] : listScreenshotFlags(command);
 }
 
 function readPageHealth(flags: readonly string[], world: HookWorld): string[] {
@@ -61,7 +64,7 @@ export const screenshotPageHealth: Check = {
   run(input, world) {
     const command = input.tool_input?.['command'];
     if (typeof command !== 'string') return PASS;
-    if (command.includes(SESSION_VARIABLE) && command.includes(SCREENSHOT))
+    if (command.includes(SESSION_VARIABLE) && listScreenshotFlags(command).length > 0)
       return {
         kind: 'context',
         text: `[page-health] Nobody looked at the page of that screenshot. The checks read the session from \`--session <name>\`, not from ${SESSION_VARIABLE}.`,
