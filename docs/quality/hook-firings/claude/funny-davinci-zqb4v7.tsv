@@ -64,3 +64,7 @@
 2026-12-26	no-discarding-reset	refuse	1
 2026-12-26	session-start	context	1
 2026-12-26	knowledge-triggers	context	1
+2026-12-26	agent-work-folder	acted	3
+2026-12-26	npx-runs-pnpm-exec	refuse	1
+2026-12-26	session-start	context	1
+2026-12-26	worktree-dependencies	context	3
