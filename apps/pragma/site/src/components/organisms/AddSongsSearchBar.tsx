@@ -23,7 +23,7 @@ const FILTER_LABEL_KEY = {
 } as const satisfies Readonly<Record<AddSongsFilter, string>>;
 
 // @FollowsBlueprint molecule-presentational
-export function AddSongsSearchBar({ ...props }: AddSongsSearchBarProps): JSX.Element {
+export function AddSongsSearchBar(props: AddSongsSearchBarProps): JSX.Element {
   const { t } = useTranslation();
   return (
     <>

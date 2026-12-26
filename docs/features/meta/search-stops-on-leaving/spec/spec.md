@@ -1,0 +1,21 @@
+# A search stops when its form closes
+
+## Goal
+
+`main` stays green, and a member who closes a form never triggers the search they left. The smallest change is one timer that every search field shares and that ends with the form.
+
+## Why
+
+The `full-suite` run of `127b2139a` failed on Pragma with every test passing (run 51980739745). `InspirationForm` waited 400 ms before searching, the test ended first, and the timer then wrote to a form that was gone. Seven fields of Pragma carried a copy of that timer, and the search of Talos carried its own. Only `SetlistSongPicker` stopped it.
+
+## Behaviour
+
+1. A search starts once the typing has stopped for the delay of its field. The delays do not change.
+2. When the form, the sheet or the page that holds the field closes, a search that was waiting never starts.
+3. A tab that hides the field while its form stays open keeps the typed text, so it keeps the search too. A member who comes back sees the results of the text in the field. The *Add songs* sheet lost that search before.
+4. The seven fields of Pragma and the search of Talos hold behaviours 1 to 3 through `packages/shared/settled-value/`, which is the one place that owns the timer.
+
+## Out of scope
+
+- The look, the texts and the delays of the fields.
+- The timers of `debounce.utils.ts` in Pragma's adapters, which live as long as the page.

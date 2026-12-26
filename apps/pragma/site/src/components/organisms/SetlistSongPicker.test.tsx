@@ -299,4 +299,19 @@ describe('the Add songs sheet', () => {
       vi.useRealTimers();
     }
   });
+
+  it('shows the search of the typed title when another tab was opened before it started', () => {
+    render(<SetlistSongPicker {...buildProps()} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Psycho Chicken' } });
+    const [catalogueTab, setlistsTab] = screen.getAllByRole('tab');
+    if (catalogueTab === undefined || setlistsTab === undefined) throw new Error('two tabs');
+    fireEvent.click(setlistsTab);
+    act(() => {
+      vi.advanceTimersByTime(SEARCH_PAUSE_MS);
+    });
+    expect(songSearch.useSongSearch).toHaveBeenLastCalledWith('');
+    fireEvent.click(catalogueTab);
+    expect(screen.getByRole('searchbox')).toHaveProperty('value', 'Psycho Chicken');
+    expect(songSearch.useSongSearch).toHaveBeenLastCalledWith('Psycho Chicken');
+  });
 });
