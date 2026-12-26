@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildChoiceStep,
+  buildHiddenMoves,
+  buildMovesStep,
   buildSquaresStep,
   buildTrainingCard,
   ROOKS_ASKED,
@@ -12,6 +14,8 @@ import {
   INITIAL_SNAPSHOT,
   isLastStep,
   selectAskedStep,
+  selectHiddenMoves,
+  selectHiddenMovesReplay,
   selectQuestionFen,
 } from './training-snapshot.core';
 
@@ -58,5 +62,37 @@ describe('hasNothingToRead', () => {
     expect(hasNothingToRead(plain, stepWithFeedback, true)).toBe(false);
     expect(hasNothingToRead(explained, step, true)).toBe(false);
     expect(hasNothingToRead(explained, step, false)).toBe(true);
+  });
+});
+
+describe('the moves to imagine', () => {
+  const step = buildChoiceStep({ hiddenMoves: buildHiddenMoves() });
+  const final = '4R1k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 3';
+
+  it('are something to read', () => {
+    expect(hasNothingToRead(buildTrainingCard('one'), step, true)).toBe(false);
+  });
+
+  it('are on a choice or on squares that carry them, never on moves to play', () => {
+    expect(selectHiddenMoves(step)).toEqual(buildHiddenMoves());
+    expect(selectHiddenMoves(buildSquaresStep({ hiddenMoves: buildHiddenMoves() }))).toEqual(
+      buildHiddenMoves(),
+    );
+    expect(selectHiddenMoves(buildChoiceStep())).toBeNull();
+    expect(selectHiddenMoves(buildMovesStep())).toBeNull();
+  });
+
+  it('are replayed one position at a time, or as the last one when motion is reduced', () => {
+    const replay = selectHiddenMovesReplay(ROOKS_ASKED, step, false);
+    expect(replay.fen).toBe(ROOKS_ASKED);
+    expect(replay.laterFens).toHaveLength(3);
+    expect(replay.laterFens.at(-1)).toBe(final);
+    expect(selectHiddenMovesReplay(ROOKS_ASKED, step, true)).toEqual({ fen: final, laterFens: [] });
+  });
+
+  it('leave the board as it is when there is none', () => {
+    const still = { fen: ROOKS_ASKED, laterFens: [] };
+    expect(selectHiddenMovesReplay(ROOKS_ASKED, buildChoiceStep(), false)).toEqual(still);
+    expect(selectHiddenMovesReplay(ROOKS_ASKED, buildChoiceStep(), true)).toEqual(still);
   });
 });

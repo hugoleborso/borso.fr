@@ -1,6 +1,6 @@
-import type { MovesStep, TrainingCard, TrainingStep } from './training-card.types';
-import { selectFenAfterMove } from './training-line.utils';
-import type { AnsweredStep, TrainingSnapshot } from './training-machine.types';
+import type { MovesStep, StepHiddenMoves, TrainingCard, TrainingStep } from './training-card.types';
+import { listLineMoves, selectFenAfterMove } from './training-line.utils';
+import type { AnsweredStep, TrainingRun, TrainingSnapshot } from './training-machine.types';
 
 const EMPTY_BOARD_FEN = '8/8/8/8/8/8/8/8 w - - 0 1';
 
@@ -37,9 +37,20 @@ export const INITIAL_SNAPSHOT: TrainingSnapshot = {
   isGoalJustReached: false,
 };
 
+export const IDLE_RUN: TrainingRun = {
+  session: { skill: 'tactics', cards: [], seed: '' },
+  queue: [],
+  missedStep: null,
+};
+
 export interface TrainingQuestion {
   card: TrainingCard;
   step: TrainingStep;
+}
+
+export interface HiddenMovesReplay {
+  fen: string;
+  laterFens: readonly string[];
 }
 
 // @FollowsBlueprint core-view-projection
@@ -76,6 +87,21 @@ export function selectRevealedMove(
   return { fen: selectFenAfterMove(fen, answerMoveUci), answerMoveUci };
 }
 
+export function selectHiddenMoves(step: TrainingStep): StepHiddenMoves | null {
+  return step.kind === 'moves' ? null : (step.hiddenMoves ?? null);
+}
+
+export function selectHiddenMovesReplay(
+  fen: string,
+  step: TrainingStep,
+  isMotionReduced: boolean,
+): HiddenMovesReplay {
+  const movesUci = selectHiddenMoves(step)?.playedAfterAnswerUci ?? [];
+  const laterFens = listLineMoves(fen, movesUci).map(({ fenAfter }) => fenAfter);
+  return isMotionReduced ? { fen: laterFens.at(-1) ?? fen, laterFens: [] } : { fen, laterFens };
+}
+
 export function hasNothingToRead(card: TrainingCard, step: TrainingStep, isLast: boolean): boolean {
+  if (selectHiddenMoves(step) !== null) return false;
   return step.feedback === null && !(isLast && card.explanation !== null);
 }

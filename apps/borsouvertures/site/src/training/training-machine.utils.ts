@@ -13,9 +13,11 @@ import type {
 } from './training-machine.types';
 import {
   hasNothingToRead,
+  IDLE_RUN,
   INITIAL_SNAPSHOT,
   isLastStep,
   selectFenBeforeIntro,
+  selectHiddenMovesReplay,
   selectQuestion,
   selectQuestionFen,
   selectRevealedMove,
@@ -26,25 +28,9 @@ import {
 export const BOARD_MOVE_DELAY_MILLISECONDS = 450;
 export const MOVE_ON_DELAY_MILLISECONDS = 900;
 export const WRONG_MOVE_SHOWN_MILLISECONDS = 700;
+export const HIDDEN_MOVE_DELAY_MILLISECONDS = 700;
 
 const PLIES_PER_TURN = 2;
-
-interface QueuedCard {
-  card: TrainingCard;
-  isReturn: boolean;
-}
-
-interface TrainingRun {
-  session: TrainingSessionStart;
-  queue: QueuedCard[];
-  missedStep: TrainingStep | null;
-}
-
-const IDLE_RUN: TrainingRun = {
-  session: { skill: 'tactics', cards: [], seed: '' },
-  queue: [],
-  missedStep: null,
-};
 
 // @FollowsBlueprint state-machine-module
 export function createTrainingMachine(options: TrainingMachineOptions): TrainingMachine {
@@ -152,6 +138,14 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
     };
   }
 
+  function playHiddenMoves([fen, ...laterFens]: readonly string[]): void {
+    if (fen === undefined) return;
+    scheduleUnlessChanged(() => {
+      publish({ fen, isBoardMoving: laterFens.length > 0 });
+      playHiddenMoves(laterFens);
+    }, HIDDEN_MOVE_DELAY_MILLISECONDS);
+  }
+
   function answerStep(
     card: TrainingCard,
     step: TrainingStep,
@@ -160,14 +154,18 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
   ): void {
     const isLast = isLastStep(snapshot);
     const isMovingOnAlone = stepOutcome === 'recalled' && hasNothingToRead(card, step, isLast);
+    const replay = selectHiddenMovesReplay(snapshot.fen, step, options.isMotionReduced());
     if (stepOutcome === 'missed') run.missedStep ??= step;
     publish({
+      fen: replay.fen,
+      isBoardMoving: replay.laterFens.length > 0,
       ...answer,
       ...(isLast ? settleCard(card) : {}),
       phase: 'answered',
       stepOutcome,
       isMovingOnAlone,
     });
+    playHiddenMoves(replay.laterFens);
     if (isMovingOnAlone) scheduleUnlessChanged(advance, MOVE_ON_DELAY_MILLISECONDS);
   }
 

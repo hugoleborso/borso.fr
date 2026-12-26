@@ -47,7 +47,7 @@ and the timer in `site/src/openings/machineEffects.ts`
 ## Blindfold drill
 
 A vision card whose board shows an opening before its last one to three moves.
-The moves are written, never played, and the question is about where they lead.
+The question is about where the moves lead, and none writes its own answer in them. The board plays them after the answer.
 
 Lives in: `site/src/training/vision/blindfold-cards.core.ts`
 
@@ -250,7 +250,7 @@ Not to be confused with: an evaluation, which rates one position on the bar and 
 
 ## Hidden moves
 
-The one to three moves a blindfold drill writes without playing them. Their
+The one to three moves a blindfold drill asks the reader to play in his head. Their
 check signs are removed, because a sign would give the answer away.
 
 Lives in: `site/src/training/vision/blindfold-lines.core.ts`

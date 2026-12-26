@@ -470,6 +470,7 @@
     "choices": "Possible answers",
     "show": "Show",
     "next": "Next",
+    "in-your-head": "In your head",
     "squares-found": "{{found}}/{{total}}",
     "verdict": {
       "recalled": "Right!",
@@ -907,25 +908,20 @@
         "spoken-crossing-prompt": "A knight goes from {{departure}} to {{arrival}} in two moves. Tap the square it goes through."
       },
       "blindfold": {
-        "queen": {
-          "prompt-white": "{{movesEnglish}}. Where is the white queen?",
-          "prompt-black": "{{movesEnglish}}. Where is the black queen?",
-          "explanation": "After these moves, the queen is on {{square}}."
-        },
         "check": {
-          "prompt-white": "{{movesEnglish}}. Is the white king in check?",
-          "prompt-black": "{{movesEnglish}}. Is the black king in check?",
+          "prompt-white": "Is the white king in check?",
+          "prompt-black": "Is the black king in check?",
           "explanation-yes": "The king is attacked from {{attackers}}.",
           "explanation-no": "No piece attacks the king."
         },
         "capture": {
-          "prompt-white": "{{movesEnglish}}. Where can White take?",
-          "prompt-black": "{{movesEnglish}}. Where can Black take?",
+          "prompt-white": "Where can White take?",
+          "prompt-black": "Where can Black take?",
           "explanation": "The possible captures are on {{squares}}."
         },
         "find-move": {
-          "prompt-white": "{{movesEnglish}}. Which white move gives check?",
-          "prompt-black": "{{movesEnglish}}. Which black move gives check?",
+          "prompt-white": "Which white move gives check?",
+          "prompt-black": "Which black move gives check?",
           "explanation": "{{moveEnglish}} gives check. The other moves do not attack the king."
         }
       }

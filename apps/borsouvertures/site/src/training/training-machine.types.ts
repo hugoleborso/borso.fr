@@ -62,6 +62,17 @@ export interface TrainingSessionStart {
   seed: string;
 }
 
+interface QueuedCard {
+  card: TrainingCard;
+  isReturn: boolean;
+}
+
+export interface TrainingRun {
+  session: TrainingSessionStart;
+  queue: QueuedCard[];
+  missedStep: TrainingStep | null;
+}
+
 export interface TrainingMachineOptions {
   readNow: () => Date;
   readUtcOffsetMinutes: () => number;
@@ -73,6 +84,7 @@ export interface TrainingMachineOptions {
   scheduleTimeout: (callback: () => void, delayMilliseconds: number) => void;
   selectCardPoints: (card: TrainingCard, combo: number) => number;
   readDailyGoal: () => DailyGoal;
+  isMotionReduced: () => boolean;
 }
 
 // @FollowsBlueprint domain-types-module

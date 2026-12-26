@@ -7,7 +7,12 @@ import type { Side } from '@/state/persistedState.utils';
 import type { LocalizedText, TextRef, TrainingCard, TrainingStep } from './training-card.types';
 import { describeLine } from './training-line.utils';
 import type { TrainingSnapshot } from './training-machine.types';
-import { selectAskedStep, selectQuestion, selectQuestionFen } from './training-snapshot.core';
+import {
+  selectAskedStep,
+  selectHiddenMoves,
+  selectQuestion,
+  selectQuestionFen,
+} from './training-snapshot.core';
 
 export type ChoiceTone = 'open' | 'right' | 'wrong' | 'faded';
 export type ChoiceLayout = 'grid' | 'list';
@@ -20,6 +25,7 @@ export type StepTextTranslator = (key: string, values: Record<string, string | n
 export type PromptSize = 'display' | 'regular' | 'long';
 
 export interface PromptView {
+  hiddenMoves: string | null;
   text: string | null;
   spoken: string | null;
   turnSide: Side | null;
@@ -52,6 +58,7 @@ const SHARDS_BY_COMBO_TIER: Record<ComboTier, number> = {
   hot: 26,
   blazing: 36,
 };
+const HIDDEN_MOVES_END = '. ';
 const GOOD_SHARE = 0.6;
 const PERCENT = 100;
 const METER_BEAD_COUNT = 10;
@@ -235,6 +242,11 @@ function selectSpokenRef(prompt: TextRef | null, side: Side): TextRef | null {
   return { ...prompt, key: prompt.spokenKey };
 }
 
+function readHiddenMoves(step: TrainingStep, readText: (ref: TextRef) => string): string | null {
+  const hiddenMoves = selectHiddenMoves(step);
+  return hiddenMoves === null ? null : readText({ kind: 'content', text: hiddenMoves.text });
+}
+
 export function selectPromptView(
   card: TrainingCard,
   step: TrainingStep,
@@ -244,6 +256,7 @@ export function selectPromptView(
   const spoken = selectSpokenRef(step.prompt, side);
   const text = step.prompt === null ? null : readText(step.prompt);
   return {
+    hiddenMoves: readHiddenMoves(step, readText),
     text,
     spoken: spoken === null ? null : readText(spoken),
     turnSide: selectShownTurn(card, step),
@@ -261,7 +274,12 @@ export function selectMissedQuestion(
   step: TrainingStep,
   readText: (ref: TextRef) => string,
 ): string {
-  return readText(step.prompt ?? { kind: 'key', key: TURN_KEY_BY_SIDE[selectReaderSide(card)] });
+  const question = readText(
+    step.prompt ?? { kind: 'key', key: TURN_KEY_BY_SIDE[selectReaderSide(card)] },
+  );
+  return [readHiddenMoves(step, readText), question]
+    .filter((text) => text !== null)
+    .join(HIDDEN_MOVES_END);
 }
 
 export function listMeterBeads(percent: number): MeterBead[] {

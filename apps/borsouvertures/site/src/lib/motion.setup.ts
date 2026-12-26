@@ -28,8 +28,12 @@ export function stopNothing(): void {
   return undefined;
 }
 
+export function isMotionReduced(): boolean {
+  return !('matchMedia' in window) || window.matchMedia(CALM_QUERY).matches;
+}
+
 export function canAnimate(node: Element): boolean {
-  return 'animate' in node && 'matchMedia' in window && !window.matchMedia(CALM_QUERY).matches;
+  return 'animate' in node && !isMotionReduced();
 }
 
 export function readToken(name: string): string {

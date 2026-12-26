@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { TextRef } from './training-card.types';
 import {
   buildChoiceStep,
+  buildHiddenMoves,
   buildMovesStep,
   buildSquaresStep,
   buildTrainingCard,
@@ -48,6 +49,10 @@ function readKind(ref: TextRef): string {
 
 function readEnglish(ref: TextRef): string {
   return selectTrainingText(ref, 'en', (key) => key);
+}
+
+function readFrench(ref: TextRef): string {
+  return selectTrainingText(ref, 'fr', (key) => key);
 }
 
 function translate(key: string, values: Record<string, string | number>): string {
@@ -316,6 +321,7 @@ describe('the prompt of a step', () => {
   it('says only whose turn it is for a move with no question, and speaks a whole sentence', () => {
     const step = { ...buildMovesStep(), prompt: null };
     expect(selectPromptView(blackCard, step, readEnglish)).toEqual({
+      hiddenMoves: null,
       text: null,
       spoken: 'training.turn.spoken-black',
       turnSide: 'black',
@@ -341,6 +347,22 @@ describe('the prompt of a step', () => {
     );
     expect(selectPromptView(squaresCard, buildSquaresStep(), readEnglish).turnSide).toBeNull();
     expect(selectMissedQuestion(blackCard, step, readEnglish)).toBe('Who wins?');
+  });
+
+  it('keeps the moves to imagine apart from the question, in the notation of the language', () => {
+    const step = buildSquaresStep({ hiddenMoves: buildHiddenMoves() });
+    expect(selectPromptView(squaresCard, step, readEnglish)).toMatchObject({
+      hiddenMoves: '2. Re8 Rxe8 3. Rxe8',
+      text: 'Where does the knight go?',
+    });
+    expect(selectPromptView(squaresCard, step, readFrench).hiddenMoves).toBe('2. Te8 Txe8 3. Txe8');
+  });
+
+  it('writes the moves to imagine before a missed question', () => {
+    const step = buildSquaresStep({ hiddenMoves: buildHiddenMoves() });
+    expect(selectMissedQuestion(squaresCard, step, readEnglish)).toBe(
+      '2. Re8 Rxe8 3. Rxe8. Where does the knight go?',
+    );
   });
 
   it('reads the turn from the catalogue', () => {

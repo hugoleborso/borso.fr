@@ -31,6 +31,11 @@ export interface TrainingChoice {
   label: TextRef;
 }
 
+export interface StepHiddenMoves {
+  text: LocalizedText;
+  playedAfterAnswerUci: readonly string[];
+}
+
 export interface ChoiceStep {
   kind: 'choice';
   prompt: TextRef;
@@ -38,6 +43,7 @@ export interface ChoiceStep {
   answerId: string;
   feedback: TextRef | null;
   isTurnShown?: boolean;
+  hiddenMoves?: StepHiddenMoves;
 }
 
 export interface MovesStep {
@@ -54,6 +60,7 @@ export interface SquaresStep {
   answerSquares: string[];
   feedback: TextRef | null;
   isTurnShown?: boolean;
+  hiddenMoves?: StepHiddenMoves;
 }
 
 export type TrainingStep = ChoiceStep | MovesStep | SquaresStep;

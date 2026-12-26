@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useSyncExternalStore } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,6 +10,8 @@ import { stubBoardGeometry } from '@/routes/trainer-page.test-utils';
 import { setEvaluationBarShown } from '@/state/appState';
 import type { TrainingCard } from '@/training/training-card.types';
 import {
+  buildChoiceStep,
+  buildHiddenMoves,
   buildMovesStep,
   buildTrainingCard,
   buildTrainingDriver,
@@ -131,6 +133,17 @@ function readPawns(): string[] {
   return ['e2', 'e4', 'c7', 'c5'].filter(
     (square) => document.querySelector(`#bors-board-square-${square} [data-piece]`) !== null,
   );
+}
+
+function readRooks(): string[] {
+  return ['a8', 'e8', 'e2', 'e1'].filter(
+    (square) => document.querySelector(`#bors-board-square-${square} [data-piece$=R]`) !== null,
+  );
+}
+
+function readBoard(): string | undefined {
+  const board = document.querySelector('[data-board-side]');
+  return board?.innerHTML.replaceAll(/Dnd\w+-\d+/g, '');
 }
 
 function isDisabled(name: string): boolean {
@@ -388,4 +401,60 @@ describe('a wrong answer', () => {
     expect(board).not.toBeNull();
     expect(board?.closest('.animate-shake')).toBeNull();
   });
+});
+
+describe('a question on moves to imagine', () => {
+  const card = buildTrainingCard('imagine', {
+    skill: 'vision',
+    steps: [buildChoiceStep({ prompt: say('Who wins?'), hiddenMoves: buildHiddenMoves() })],
+    explanation: say('White mates.'),
+  });
+
+  it('reads the label, the moves on a line of their own, then the question', () => {
+    openCard(card);
+    const label = screen.getByText('In your head');
+    const moves = screen.getByText('2. Re8 Rxe8 3. Rxe8');
+    const question = screen.getByText('Who wins?');
+    const { DOCUMENT_POSITION_FOLLOWING: isBefore } = Node;
+    expect(label.compareDocumentPosition(moves)).toBe(isBefore);
+    expect(moves.compareDocumentPosition(question)).toBe(isBefore);
+  });
+
+  it('draws the board as it draws it on a question with no such move', () => {
+    openCard(card);
+    const board = readBoard();
+    cleanup();
+    openCard(buildTrainingCard('plain', { explanation: say('Because') }));
+    expect(board).toBeTruthy();
+    expect(readBoard()).toBe(board);
+  });
+
+  it('writes the label and the moves in French', async () => {
+    await i18next.changeLanguage('fr');
+    openCard(card);
+    expect(screen.getByText('De tête')).toBeTruthy();
+  });
+
+  it('shows no such line on another question', () => {
+    openCard(buildTrainingCard('plan', { explanation: say('Because') }));
+    expect(screen.queryByText('In your head')).toBeNull();
+  });
+
+  it.each(['Attack', 'Trade', 'Show'])(
+    'plays the moves on the board after %s, and keeps them beside the explanation',
+    async (name) => {
+      const { fireNextTimer, pendingTimers } = openCard(card);
+      expect(readRooks()).toEqual(['a8', 'e2', 'e1']);
+      await press(name);
+      const verdict = within(
+        screen.getByRole('heading', { level: 3 }).closest('section') ?? document.body,
+      );
+      expect(verdict.getByText('2. Re8 Rxe8 3. Rxe8')).toBeTruthy();
+      expect(verdict.getByText('White mates.')).toBeTruthy();
+      fireNextTimer();
+      expect(readRooks()).toEqual(['a8', 'e8', 'e1']);
+      while (pendingTimers.length > 0) fireNextTimer();
+      expect(readRooks()).toEqual(['e8']);
+    },
+  );
 });

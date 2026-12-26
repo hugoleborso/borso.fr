@@ -13,6 +13,7 @@ interface TrainingVerdictProps {
   outcome: ReviewOutcome;
   gainedPoints: number;
   answer: string;
+  hiddenMoves: string | null;
   texts: readonly string[];
   sourceUrl: string | null;
   onAnalyse: (() => void) | null;
@@ -69,6 +70,7 @@ export function TrainingVerdict({
   outcome,
   gainedPoints,
   answer,
+  hiddenMoves,
   texts,
   sourceUrl,
   onAnalyse,
@@ -99,6 +101,9 @@ export function TrainingVerdict({
       </div>
       {isExplained ? (
         <div className="min-h-0 animate-verdict-text">
+          {hiddenMoves === null ? null : (
+            <p className="font-mono text-base leading-6 font-bold">{hiddenMoves}</p>
+          )}
           <p ref={setShownText} className="text-base leading-snug line-clamp-3">
             {texts.join(' ')}
           </p>

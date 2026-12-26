@@ -9,6 +9,7 @@ import { BoardView } from '@/components/atoms/BoardView';
 import { CoachAvatar } from '@/components/atoms/CoachAvatar';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
 import { ShardBurst } from '@/components/atoms/ShardBurst';
+import { TrainingHiddenMoves } from '@/components/atoms/TrainingHiddenMoves';
 import { TrainingPointsBurst } from '@/components/atoms/TrainingPointsBurst';
 import { SpokenText } from '@/components/atoms/SpokenText';
 import { TrainingPoster } from '@/components/atoms/TrainingPoster';
@@ -205,6 +206,12 @@ export function TrainingAskedCard({ card, snapshot, readText, onLeave }: Trainin
                 inert={verdictOutcome !== null}
                 className="flex flex-col flex-1 gap-2 min-h-0 transition-opacity inert:opacity-0"
               >
+                {prompt.hiddenMoves === null ? null : (
+                  <TrainingHiddenMoves
+                    label={t('training.in-your-head')}
+                    moves={prompt.hiddenMoves}
+                  />
+                )}
                 <TrainingPromptRow
                   coach={step.kind === 'choice' ? null : coach}
                   prompt={
@@ -234,6 +241,7 @@ export function TrainingAskedCard({ card, snapshot, readText, onLeave }: Trainin
                   outcome={verdictOutcome}
                   gainedPoints={snapshot.gainedPoints}
                   answer={selectAnswerText(card, step, readText)}
+                  hiddenMoves={prompt.hiddenMoves}
                   texts={listVerdictTexts(snapshot, readText)}
                   sourceUrl={card.sourceUrl}
                   onAnalyse={analysedCard === null ? null : () => setIsAnalysing(true)}

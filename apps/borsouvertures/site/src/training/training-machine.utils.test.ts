@@ -3,6 +3,7 @@ import { buildEventId, PHONE } from '@/review/review.test-utils';
 import type { TrainingCard } from './training-card.types';
 import {
   buildChoiceStep,
+  buildHiddenMoves,
   buildMovesStep,
   buildSquaresStep,
   buildTrainingCard,
@@ -582,5 +583,73 @@ describe('a card with no board', () => {
       fen: '8/8/8/8/8/8/8/8 w - - 0 1',
       isBoardMoving: false,
     });
+  });
+});
+
+describe('a question on moves to imagine', () => {
+  const card = buildTrainingCard('one', {
+    steps: [buildChoiceStep({ hiddenMoves: buildHiddenMoves() })],
+    explanation: say('Because'),
+  });
+
+  it.each(['attack', 'trade', 'show'])(
+    'keeps the board still, then plays the moves one by one after %s',
+    (answer) => {
+      const { machine, fireNextTimer, pendingTimers } = openSession([card]);
+      expect(pendingTimers).toEqual([]);
+      expect(machine.getSnapshot()).toMatchObject({ fen: ROOKS_ASKED, isBoardMoving: false });
+      if (answer === 'show') machine.showAnswer();
+      else machine.chooseAnswer(answer);
+      const steps = [AFTER_FIRST_MOVE, AFTER_REPLY, AFTER_MATE].map((fen) => {
+        expect(machine.getSnapshot()).toMatchObject({ phase: 'answered', isBoardMoving: true });
+        expect(pendingTimers.map((timer) => timer.delayMilliseconds)).toEqual([700]);
+        fireNextTimer();
+        return machine.getSnapshot().fen === fen;
+      });
+      expect(steps).toEqual([true, true, true]);
+      expect(machine.getSnapshot()).toMatchObject({ phase: 'answered', isBoardMoving: false });
+      expect(pendingTimers).toEqual([]);
+    },
+  );
+
+  it.each([0, 1, 2])('goes on after %i moves, and plays nothing on the next card', (played) => {
+    const { machine, fireNextTimer, pendingTimers } = openSession([card, buildTrainingCard('two')]);
+    machine.chooseAnswer('attack');
+    for (let move = 0; move < played; move += 1) fireNextTimer();
+    machine.advance();
+    const nextCard = machine.getSnapshot();
+    expect(nextCard).toMatchObject({
+      phase: 'asking',
+      askNumber: 2,
+      fen: ROOKS_ASKED,
+      isBoardMoving: false,
+    });
+    while (pendingTimers.length > 0) fireNextTimer();
+    expect(machine.getSnapshot()).toBe(nextCard);
+  });
+
+  it('goes straight to the last position when motion is reduced', () => {
+    const { machine, motion, pendingTimers } = openSession([card]);
+    motion.isReduced = true;
+    machine.chooseAnswer('trade');
+    expect(machine.getSnapshot()).toMatchObject({
+      phase: 'answered',
+      fen: AFTER_MATE,
+      isBoardMoving: false,
+    });
+    expect(pendingTimers).toEqual([]);
+  });
+
+  it('plays them on a question that asks for squares too', () => {
+    const { machine, fireNextTimer } = openSession([
+      buildTrainingCard('one', {
+        steps: [buildSquaresStep({ hiddenMoves: buildHiddenMoves() })],
+      }),
+    ]);
+    machine.tapSquare('a3');
+    expect(machine.getSnapshot()).toMatchObject({ phase: 'asking', fen: ROOKS_ASKED });
+    machine.tapSquare('c3');
+    fireNextTimer();
+    expect(machine.getSnapshot().fen).toBe(AFTER_FIRST_MOVE);
   });
 });

@@ -470,6 +470,7 @@
     "choices": "Réponses possibles",
     "show": "Montrer",
     "next": "Suivant",
+    "in-your-head": "De tête",
     "squares-found": "{{found}}/{{total}}",
     "verdict": {
       "recalled": "Bien vu !",
@@ -907,25 +908,20 @@
         "spoken-crossing-prompt": "Un cavalier va de {{departure}} à {{arrival}} en deux coups. Touche la case par où il passe."
       },
       "blindfold": {
-        "queen": {
-          "prompt-white": "{{movesFrench}}. Où est la dame blanche ?",
-          "prompt-black": "{{movesFrench}}. Où est la dame noire ?",
-          "explanation": "Après ces coups, la dame est en {{square}}."
-        },
         "check": {
-          "prompt-white": "{{movesFrench}}. Le roi blanc est-il en échec ?",
-          "prompt-black": "{{movesFrench}}. Le roi noir est-il en échec ?",
+          "prompt-white": "Le roi blanc est-il en échec ?",
+          "prompt-black": "Le roi noir est-il en échec ?",
           "explanation-yes": "Le roi est attaqué depuis {{attackers}}.",
           "explanation-no": "Aucune pièce n'attaque le roi."
         },
         "capture": {
-          "prompt-white": "{{movesFrench}}. Où les Blancs peuvent-ils prendre ?",
-          "prompt-black": "{{movesFrench}}. Où les Noirs peuvent-ils prendre ?",
+          "prompt-white": "Où les Blancs peuvent-ils prendre ?",
+          "prompt-black": "Où les Noirs peuvent-ils prendre ?",
           "explanation": "Les prises possibles sont en {{squares}}."
         },
         "find-move": {
-          "prompt-white": "{{movesFrench}}. Quel coup blanc donne échec ?",
-          "prompt-black": "{{movesFrench}}. Quel coup noir donne échec ?",
+          "prompt-white": "Quel coup blanc donne échec ?",
+          "prompt-black": "Quel coup noir donne échec ?",
           "explanation": "{{moveFrench}} donne échec. Les autres coups n'attaquent pas le roi."
         }
       }
