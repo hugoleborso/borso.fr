@@ -30,6 +30,13 @@ The lazy glob loads nothing, so the test still reads the content with
 `readFileSync` on the glob's keys. See
 `apps/pragma/site/src/lib/design-tokens.utils.test.ts`.
 
+A key is the path from the test file. A pattern that climbs, such as
+`../*/*.ts`, gives the files of the test's own folder back as `./name.ts` and
+the others as `../slice/name.ts`. The sweep of PR #588 read the first part of
+each key as a folder and listed thirteen file names as slices. Resolve each
+key against the test's folder before reading a folder name from it, as
+`apps/pragma/api/src/realtime/derived-read-roots.test.ts` does.
+
 On PR #588 a fix round added `truncate` to a component, its `--changed` run
 passed, and `screens-fit.test.tsx` failed first in CI, 26 minutes later. That
 test used the eager `?raw` glob inside a function. The sweep converted it and
