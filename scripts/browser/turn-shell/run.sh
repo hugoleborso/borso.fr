@@ -12,7 +12,7 @@ recorder=$!
 sleep 2
 echo "RECORD $(python3 -c 'import time; print(time.time()*1000)')" > "$2/shell.log"
 SIMCTL_CHILD_PAGE_URL="$1" xcrun simctl launch --console-pty "$3" fr.borso.shell >> "$2/shell.log" 2>&1 &
-for _ in $(seq 170); do sleep 1; ! grep -q 'MARK .* end' "$2/shell.log" || break; done
+for _ in $(seq 240); do sleep 1; ! grep -q 'MARK .* end' "$2/shell.log" || break; done
 kill -INT "$recorder"; wait "$recorder" || true
 xcrun simctl terminate "$3" fr.borso.shell || true
 grep -q 'MARK .* end' "$2/shell.log"
