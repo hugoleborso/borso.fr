@@ -37,7 +37,7 @@ Use only when the user knowingly defers the perspective for a follow-up; never a
 
 > *Include the final result: Figma / proof-of-concept / wireframes / API endpoints / CSV dashboard.*
 
-- The final, visible result. Embed mockups, screenshots, or before/after diagrams inline. A new screen links the mockup the operator chose, as `Mockups: <claude.ai artifact URL>`, before its code.
+- The final, visible result. Embed mockups, screenshots, or before/after diagrams inline. A new screen links the mockup the operator chose, as `Mockups: <claude.ai artifact URL>`, before its code. A text sketch names the icon each of its glyphs stands for, by the name the application gives it, and lists each place a rule that says "wherever" reaches.
 - For backend-only features, show the endpoint shape or the dashboard row that did not exist before.
 - "No visible result" is a red flag — name it.
 - **Audience:** who can open the result, and where it lives. A page, a report or a dashboard published where the repository's other outputs go is public by default; say so, or say why it is not.

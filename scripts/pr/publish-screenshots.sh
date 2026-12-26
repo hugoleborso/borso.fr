@@ -73,10 +73,16 @@ write_gallery_page() {
   } > "$folder/index.html"
 }
 
-# A file keeps the path it has inside its run's pending folder: screens.ts
-# writes one folder per row, and every row's files are named after the sizes.
+# A file keeps the path it has inside its run's folder: screens.ts writes one
+# folder per row, and every row's files are named after the sizes. The folder
+# is $run_folder when the caller gave one, else the file's pending run.
+run_folder=''
 published_name() {
-  printf '%s' "$1" | sed -E 's#^.*/\.pending-upload/[^/]+/##; t; s#^.*/##'
+  if [ -n "$run_folder" ]; then
+    printf '%s' "${1#"$run_folder"/}"
+  else
+    printf '%s' "$1" | sed -E 's#^(.*/)?\.pending-upload/[^/]+/##; t; s#^.*/##'
+  fi
 }
 
 index_file=$(mktemp)
@@ -87,8 +93,13 @@ trap 'rm -f "$index_file"' EXIT
 # ours is retried on the new tip: each writer adds files under its own folder,
 # so the retry never conflicts.
 publish_to_branch() {
-  local target="$1" delay parent file blob tree commit
+  local target="$1" delay parent file blob tree commit twice
   shift
+  twice=$(for file in "$@"; do published_name "$file"; echo; done | sort | uniq -d)
+  [ -z "$twice" ] || {
+    echo "[publish-screenshots] two files would publish as $twice. Give each its path inside one run's folder." >&2
+    exit 2
+  }
   for delay in 2 4 8 0; do
     parent=''
     if git ls-remote --exit-code --heads origin "$orphan_branch" >/dev/null 2>&1; then
@@ -130,6 +141,7 @@ publish_to_cdn() {
       --recursive --only-show-errors; then
     rm "$folder/index.html"
     mapfile -t pending < <(find "$folder" -type f | sort)
+    run_folder="$folder"
     publish_to_branch "pr-$number/$stamp" "${pending[@]}"
     echo "[publish-screenshots] the CDN upload was refused, for the reason above, so the files are on $orphan_branch. Link the URL below under Validation, say the upload was denied, and delete $folder once the body reads back." >&2
     printf 'https://github.com/%s/tree/%s/%s\n' "$repository" "$orphan_branch" "pr-$number/$stamp"

@@ -203,6 +203,30 @@ describe('the feature-pipeline workflow script', () => {
     expect(find(run, 'open-pr-01').prompt).not.toContain('journal.md.jsonl');
   });
 
+  it('tells a run still open from a merged one by its record against main, since no agent writes an outcome', async () => {
+    const { prompt } = find(await replay(SPEC), 'start');
+
+    expect(prompt).toContain(
+      'runs/*/state.json exists and `git diff --quiet origin/main -- <that file>` exits 1, the run is not merged yet',
+    );
+    expect(prompt).not.toContain('outcome');
+  });
+
+  it('leaves the FAIL screenshots to the agent that opens the pull request, which writes no tracked file first', async () => {
+    const run = await replay(SPEC);
+    const recorder = find(run, 'visual-validation-01-record').prompt;
+    const opener = find(run, 'open-pr-01').prompt;
+
+    expect(recorder).toContain('Publish nothing: the agent that opens the pull request does');
+    expect(recorder).not.toContain('step 6');
+    expect(opener).toContain(
+      'First run step 6 of .claude/skills/visual-validation/SKILL.md for each visual report of this feature whose FAIL rows cite a screenshot.',
+    );
+    expect(opener).toContain(
+      'Write no tracked file before the create call, a friction line included',
+    );
+  });
+
   it('runs a fix round and a second run on a PASS that leaves a finding, and keeps it out of the body', async () => {
     const run = await replay(SPEC, {
       start: { ...START, isUiInScope: false },

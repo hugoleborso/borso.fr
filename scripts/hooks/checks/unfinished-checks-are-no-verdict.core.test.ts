@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type HookInput, type HookWorld, PASS } from '../check.core.ts';
-import { emptyChecksMeansConflict } from './empty-checks-means-conflict.core.ts';
+import { unfinishedChecksAreNoVerdict } from './unfinished-checks-are-no-verdict.core.ts';
 
 const UNUSED_WORLD: HookWorld = {
   projectDirectory: '/repo',
@@ -23,7 +23,7 @@ function checksRead(page: unknown, command: unknown = READ): HookInput {
 }
 
 function contextOf(input: HookInput): string | null {
-  const verdict = emptyChecksMeansConflict.run(input, UNUSED_WORLD);
+  const verdict = unfinishedChecksAreNoVerdict.run(input, UNUSED_WORLD);
   return verdict.kind === 'context' ? verdict.text : null;
 }
 
@@ -31,10 +31,10 @@ const completed = (name: string) => ({ name, status: 'completed' });
 const running = (name: string) => ({ name, status: 'in_progress' });
 
 // @FollowsBlueprint test-pure-unit
-describe('emptyChecksMeansConflict', () => {
+describe('unfinishedChecksAreNoVerdict', () => {
   it('answers Bash only', () => {
-    expect(emptyChecksMeansConflict.tools?.test('Bash')).toBe(true);
-    expect(emptyChecksMeansConflict.tools?.test('mcp__github__pull_request_read')).toBe(false);
+    expect(unfinishedChecksAreNoVerdict.tools?.test('Bash')).toBe(true);
+    expect(unfinishedChecksAreNoVerdict.tools?.test('mcp__github__pull_request_read')).toBe(false);
   });
 
   it('names the runs still going', () => {
@@ -44,6 +44,16 @@ describe('emptyChecksMeansConflict', () => {
     };
 
     expect(contextOf(checksRead(page))).toBe(`${HEADER}\n${STILL_RUNNING}`);
+  });
+
+  it.each([
+    'gh api -H "Accept: application/vnd.github+json" repos/o/r/commits/abc/check-runs',
+    'gh api --paginate -X GET repos/o/r/commits/abc/check-runs?per_page=100',
+    'cd /work && gh  api "repos/o/r/commits/abc/check-runs"',
+  ])('names them wherever the path sits among the arguments: %s', (command) => {
+    const page = { total_count: 1, check_runs: [running('build')] };
+
+    expect(contextOf(checksRead(page, command))).toContain('Still running: build.');
   });
 
   it('names a page that leaves runs out, alongside the runs still going', () => {
@@ -60,8 +70,10 @@ describe('emptyChecksMeansConflict', () => {
   it('stays silent when every run on the page completed and the page holds them all', () => {
     const whole = { total_count: 2, check_runs: [completed('lint'), completed('build')] };
 
-    expect(emptyChecksMeansConflict.run(checksRead(whole), UNUSED_WORLD)).toBe(PASS);
-    expect(emptyChecksMeansConflict.run(checksRead({ check_runs: [] }), UNUSED_WORLD)).toBe(PASS);
+    expect(unfinishedChecksAreNoVerdict.run(checksRead(whole), UNUSED_WORLD)).toBe(PASS);
+    expect(unfinishedChecksAreNoVerdict.run(checksRead({ check_runs: [] }), UNUSED_WORLD)).toBe(
+      PASS,
+    );
     expect(
       contextOf(checksRead({ total_count: 2, check_runs: [null, running('build')] })),
     ).toContain('Still running: build.');
@@ -70,17 +82,35 @@ describe('emptyChecksMeansConflict', () => {
   it('stays silent on another command, and on a read it cannot parse as a page of runs', () => {
     const page = { total_count: 1, check_runs: [running('build')] };
 
+    for (const other of [
+      'gh api repos/o/r/pulls/1',
+      'gh api repos/o/r/pulls/1 | grep /check-runs',
+      'gh apis repos/o/r/commits/abc/check-runs',
+      'gh api repos/o/r/commits/abc/check-runsets',
+    ]) {
+      expect(unfinishedChecksAreNoVerdict.run(checksRead(page, other), UNUSED_WORLD)).toBe(PASS);
+    }
+    expect(unfinishedChecksAreNoVerdict.run(checksRead(page, null), UNUSED_WORLD)).toBe(PASS);
     expect(
-      emptyChecksMeansConflict.run(checksRead(page, 'gh api repos/o/r/pulls/1'), UNUSED_WORLD),
+      unfinishedChecksAreNoVerdict.run(
+        { ...checksRead(page), tool_input: undefined },
+        UNUSED_WORLD,
+      ),
     ).toBe(PASS);
-    expect(emptyChecksMeansConflict.run(checksRead(page, null), UNUSED_WORLD)).toBe(PASS);
-    expect(emptyChecksMeansConflict.run(checksRead('build in_progress'), UNUSED_WORLD)).toBe(PASS);
-    expect(emptyChecksMeansConflict.run(checksRead({ check_runs: 'none' }), UNUSED_WORLD)).toBe(
+    expect(unfinishedChecksAreNoVerdict.run(checksRead('build in_progress'), UNUSED_WORLD)).toBe(
       PASS,
     );
-    expect(emptyChecksMeansConflict.run(checksRead([running('build')]), UNUSED_WORLD)).toBe(PASS);
+    expect(unfinishedChecksAreNoVerdict.run(checksRead({ check_runs: 'none' }), UNUSED_WORLD)).toBe(
+      PASS,
+    );
+    expect(unfinishedChecksAreNoVerdict.run(checksRead([running('build')]), UNUSED_WORLD)).toBe(
+      PASS,
+    );
     expect(
-      emptyChecksMeansConflict.run({ ...checksRead(page), tool_response: undefined }, UNUSED_WORLD),
+      unfinishedChecksAreNoVerdict.run(
+        { ...checksRead(page), tool_response: undefined },
+        UNUSED_WORLD,
+      ),
     ).toBe(PASS);
   });
 

@@ -167,6 +167,31 @@ describe('publish-screenshots', () => {
     expect(git(remote, 'show', `${ORPHAN}:${FOLDER}/I2/375x553.png`)).toBe('I2');
   });
 
+  it('keeps that folder when the pending run is named from beside it, with no folder before', () => {
+    const { checkout, remote } = featureCheckout();
+    const run = join('.pending-upload', STAMP);
+    for (const row of ['I1', 'I2']) {
+      execFileSync('mkdir', ['-p', join(checkout, run, row)]);
+      writeFileSync(join(checkout, run, row, '375x553.png'), row);
+    }
+
+    publish(checkout, FOLDER, join(run, 'I1', '375x553.png'), join(run, 'I2', '375x553.png'));
+
+    expect(git(remote, 'ls-tree', '-r', '--name-only', ORPHAN)).toBe(
+      `${FOLDER}/I1/375x553.png\n${FOLDER}/I2/375x553.png`,
+    );
+  });
+
+  it('refuses two files that would publish under one name, and pushes neither', () => {
+    const { checkout, remote } = featureCheckout();
+
+    const result = publish(checkout, FOLDER, image('375x553.png'), image('375x553.png'));
+
+    expect(result.status).toBe(2);
+    expect(result.stderr).toContain('two files would publish as 375x553.png');
+    expect(git(remote, 'branch', '--list', ORPHAN)).toBe('');
+  });
+
   it('refuses to run from main, so no screenshot branch is named after it', () => {
     const { checkout } = featureCheckout();
     git(checkout, 'checkout', '-q', 'main');
@@ -221,6 +246,23 @@ describe('publish-screenshots --pr', () => {
       `pr-512/${STAMP}/a.png\npr-512/${STAMP}/row/e.png`,
     );
     expect(tools.readCalls().some((call) => call.startsWith('gh '))).toBe(false);
+  });
+
+  it('keeps each row of a refused folder that sits outside any pending run', () => {
+    const { checkout, remote } = featureCheckout();
+    const tools = vendorTools({ aws: AWS_THAT_REFUSES_THE_UPLOAD, gh: 'exit 0' });
+    const folder = join(scratch('publish-plain-'), 'run');
+    for (const row of ['I1', 'I2']) {
+      execFileSync('mkdir', ['-p', join(folder, row)]);
+      writeFileSync(join(folder, row, '375x553.png'), row);
+    }
+
+    const result = publishWith(tools.environment, checkout, '--pr', '512', folder);
+
+    expect(result.status).toBe(0);
+    expect(git(remote, 'ls-tree', '-r', '--name-only', ORPHAN)).toBe(
+      'pr-512/run/I1/375x553.png\npr-512/run/I2/375x553.png',
+    );
   });
 
   it('still prints the folder URL when the dispatch is refused, and says the comment is missing', () => {

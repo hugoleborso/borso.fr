@@ -46,6 +46,8 @@ const APP_EDIT: HookInput = {
   transcript_path: '/t.jsonl',
 };
 
+const run = (transcript: string) => agentAfterRoute.run(APP_EDIT, fakeWorld({ transcript }));
+
 const NOT_ROUTED = fakeWorld({ transcript: '{"type":"user"}' });
 
 // @FollowsBlueprint test-pure-unit
@@ -89,6 +91,19 @@ describe('agentAfterRoute', () => {
     expect(agentAfterRoute.run(APP_EDIT, called)).toBe(PASS);
     expect(agentAfterRoute.run(APP_EDIT, calledSpaced)).toBe(PASS);
     expect(agentAfterRoute.run(APP_EDIT, typed)).toBe(PASS);
+  });
+
+  it('asks again for what changes after the session merged a pull request, until a skill frames it', () => {
+    const routed = '{"name":"Skill","input":{"skill":"route"}}\n';
+    const merged =
+      '{"name":"Bash","input":{"command":"gh api repos/o/r/pulls/588/merge -X PUT"}}\n';
+
+    expect(run(routed + merged).kind).toBe('refuse');
+    expect(run(routed + merged + merged.replace('588', '591')).kind).toBe('refuse');
+    expect(run(routed + merged + routed)).toBe(PASS);
+    expect(run(merged + routed + merged + routed)).toBe(PASS);
+    expect(run(`${routed}{"command":"gh api repos/o/r/pulls/588/merged"}`)).toBe(PASS);
+    expect(run(`${routed}{"text":"gh api repos/o/r/pulls/588/merge"}`)).toBe(PASS);
   });
 
   it('does not count a skill whose name only starts like a framing one', () => {

@@ -9,11 +9,13 @@ const MESSAGE =
 
 const TEST_FILE_PATTERN = /\.test\.tsx?$/;
 const isNamed = (node, name) => node.type === 'Identifier' && node.name === name;
-const isQuery = (property) => property.type === 'Property' && isNamed(property.key, 'query');
+const isQuery = ({ type, key }) =>
+  type === 'Property' && (isNamed(key, 'query') || key.value === 'query');
 
 function isGlobOutsideTheGraph(node) {
   const { callee, parent } = node;
-  if (callee.type !== 'MemberExpression' || callee.object.type !== 'MetaProperty') return false;
+  const isGlob = callee.type === 'MemberExpression' && isNamed(callee.property, 'glob');
+  if (!isGlob || callee.object.type !== 'MetaProperty') return false;
   const hasQuery = node.arguments.some((argument) => argument.properties?.some(isQuery));
   return (
     hasQuery || parent.type !== 'VariableDeclarator' || parent.parent.parent.type !== 'Program'

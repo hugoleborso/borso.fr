@@ -1,17 +1,16 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, type HookInput, type HookWorld, PASS } from '../check.core.ts';
-import { checkFeatureRecords } from '../../pr/feature-records.core.ts';
-import { PULL_REQUEST_TOOLS, readPullRequestCall } from '../pull-request-call.core.ts';
+import { type Check, PASS } from '../check.core.ts';
+import { checkFeatureRecords, type RunGit } from '../../pr/feature-records.core.ts';
+import {
+  PULL_REQUEST_TOOLS,
+  readPullRequestCall,
+  runGitWhereCalled,
+} from '../pull-request-call.core.ts';
 
-function readHeadToCompare(input: HookInput, world: HookWorld): string | null {
-  const call = readPullRequestCall(input, world);
-  return call?.kind === 'create' ? call.head : null;
-}
-
-function resolveComparedHead(head: string, world: HookWorld): string {
+function resolveComparedHead(head: string, git: RunGit): string {
   if (head === '') return 'HEAD';
-  world.run('git', ['fetch', '-q', 'origin', 'main', head]);
-  const verified = world.run('git', ['rev-parse', '-q', '--verify', `origin/${head}`]);
+  git(['fetch', '-q', 'origin', 'main', head]);
+  const verified = git(['rev-parse', '-q', '--verify', `origin/${head}`]);
   return verified.status === 0 ? `origin/${head}` : 'HEAD';
 }
 
@@ -19,12 +18,10 @@ export const apiChangeNeedsValidation: Check = {
   name: 'api-change-needs-validation',
   tools: PULL_REQUEST_TOOLS,
   run(input, world) {
-    const head = readHeadToCompare(input, world);
-    if (head === null) return PASS;
-    const comparedHead = resolveComparedHead(head, world);
-    const missing = checkFeatureRecords('origin/main', comparedHead, (args) =>
-      world.run('git', args),
-    );
+    const call = readPullRequestCall(input, world);
+    if (call?.kind !== 'create') return PASS;
+    const git = runGitWhereCalled(call, world);
+    const missing = checkFeatureRecords('origin/main', resolveComparedHead(call.head, git), git);
     if (missing.length === 0) return PASS;
     return {
       kind: 'refuse',

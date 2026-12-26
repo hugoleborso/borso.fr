@@ -13,6 +13,7 @@ createRuleTester('apps/pragma/site/src/screens-fit.test.tsx').run(
       "const CATALOGUES = import.meta.glob<unknown>('./*/*.json', { eager: true });",
       "import { readFileSync } from 'node:fs';\nreadFileSync('tokens.css', 'utf8');",
       'const glob = other.glob("./**/*.tsx", { query: "?raw" });',
+      "it('resolves', () => {\n  const inner = import.meta.resolve('./App');\n});",
     ],
     invalid: [
       {
@@ -22,6 +23,10 @@ createRuleTester('apps/pragma/site/src/screens-fit.test.tsx').run(
       { code: "import fs from 'node:fs';\nfs.readdirSync('.');", errors: ERRORS },
       {
         code: "const SOURCES = import.meta.glob<string>('./**/*.tsx', { query: '?raw', import: 'default', eager: true });",
+        errors: ERRORS,
+      },
+      {
+        code: "const SOURCES = import.meta.glob('./**/*.tsx', { 'query': '?raw', eager: true });",
         errors: ERRORS,
       },
       {

@@ -1,7 +1,7 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, PASS, isRecord } from '../check.core.ts';
 
-const CHECK_RUNS_READ = /\bgh\s+api\s+\S*\/check-runs\b/u;
+const CHECK_RUNS_READ = /\bgh\s+api\s[^|;&]*\/check-runs\b/u;
 
 interface ChecksPage {
   readonly runs: readonly unknown[];
@@ -10,9 +10,8 @@ interface ChecksPage {
 
 function parseChecksPage(response: unknown): ChecksPage | null {
   const text = isRecord(response) ? response['stdout'] : response;
-  if (typeof text !== 'string') return null;
   try {
-    const parsed: unknown = JSON.parse(text);
+    const parsed: unknown = JSON.parse(String(text));
     if (!isRecord(parsed) || !Array.isArray(parsed['check_runs'])) return null;
     return { runs: parsed['check_runs'], total: Number(parsed['total_count'] ?? 0) };
   } catch {
@@ -20,8 +19,8 @@ function parseChecksPage(response: unknown): ChecksPage | null {
   }
 }
 
-export const emptyChecksMeansConflict: Check = {
-  name: 'empty-checks-means-conflict',
+export const unfinishedChecksAreNoVerdict: Check = {
+  name: 'unfinished-checks-are-no-verdict',
   tools: /^Bash$/u,
   run: (input) => {
     if (!CHECK_RUNS_READ.test(String(input.tool_input?.['command']))) return PASS;
