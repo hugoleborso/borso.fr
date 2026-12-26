@@ -1,36 +1,49 @@
 import { type CalendarDay, deriveCalendarDay, shiftCalendarDay } from '@domain/calendar-day.core';
-import type { CardId, ReviewEvent } from '@domain/review-event.core';
-import { type Card, listDeckCards } from '@/decks/card.core';
-import type { BuiltDeck } from '@/decks/deck.utils';
+import {
+  type CardId,
+  listReviewEventsInReplayOrder,
+  type ReviewEvent,
+} from '@domain/review-event.core';
+import { listDeckCards } from '@/decks/card.core';
+import type { BuiltDeck, Card, NameCard, TrapCard } from '@/decks/deck.utils';
+import { readDueInstant } from './due.core';
+import {
+  type LineProgress,
+  type LineRef,
+  projectLineProgress,
+  selectLinesToReview,
+  selectNextLineToLearn,
+} from './line-progress.core';
 import { type CardState, replayCardStates, type Scheduler } from './scheduler.core';
 
-export interface DailyPlan {
-  day: CalendarDay;
+export type AskedCard = NameCard | TrapCard;
+
+export interface CardsToAsk {
   dueCardIds: CardId[];
   newCardIds: CardId[];
 }
 
-export interface DailyPlanInput {
-  cards: readonly Card[];
-  states: ReadonlyMap<CardId, CardState>;
-  events: readonly ReviewEvent[];
-  today: CalendarDay;
-  utcOffsetMinutes: number;
-  newCardsPerDay: number;
+export interface DailyPlan extends CardsToAsk {
+  day: CalendarDay;
+  lines: LineRef[];
 }
 
-export interface DeckProgress {
+export interface DeckProgress extends CardsToAsk {
   deckId: string;
+  lines: LineProgress[];
+  learnedLineCount: number;
+  cardIds: CardId[];
+}
+
+export interface DayCounts {
+  lineCount: number;
   cardCount: number;
-  dueCount: number;
-  newCount: number;
-  sessionCardIds: CardId[];
 }
 
 export interface TrainerProgress {
   plan: DailyPlan;
-  sessionCardIds: CardId[];
-  dueTomorrowCount: number;
+  tomorrow: DayCounts;
+  nextLine: LineRef | null;
   deckProgress: DeckProgress[];
 }
 
@@ -43,41 +56,41 @@ export interface TrainerProgressInput {
   newCardsPerDay: number;
 }
 
-const START_OF_DAY = 'T00:00:00.000Z';
-
-function readScheduledDay(card: Card): CalendarDay | null {
-  // Stryker disable next-line ConditionalExpression: equivalent mutant, only a move card ever carries dueFromDay, so reading it on a name or trap card also answers null.
-  return card.kind === 'move' ? (card.dueFromDay ?? null) : null;
+export interface CardSession {
+  cardIds: CardId[];
+  newCardCount: number;
 }
 
-function readFirstDueInstant(card: Card, day: CalendarDay): string | null {
-  const scheduledDay = readScheduledDay(card);
-  if (scheduledDay === null || scheduledDay > day) return null;
-  return `${scheduledDay}${START_OF_DAY}`;
+function isAskedCard(card: Card): card is AskedCard {
+  return card.kind !== 'move';
 }
 
-function readDueInstant(
-  card: Card,
-  state: CardState | undefined,
+interface CardSchedule {
+  states: ReadonlyMap<CardId, CardState>;
+  utcOffsetMinutes: number;
+}
+
+function listDueCardIds(
+  cards: readonly AskedCard[],
+  { states, utcOffsetMinutes }: CardSchedule,
   day: CalendarDay,
-  utcOffsetMinutes: number,
-): string | null {
-  if (state === undefined) return readFirstDueInstant(card, day);
-  const isDue = deriveCalendarDay(new Date(state.dueAt), utcOffsetMinutes) <= day;
-  return isDue ? state.dueAt : null;
+): CardId[] {
+  return cards
+    .map(({ cardId }) => ({
+      cardId,
+      dueAt: readDueInstant(states.get(cardId), day, utcOffsetMinutes),
+    }))
+    .filter((due): due is { cardId: CardId; dueAt: string } => due.dueAt !== null)
+    .toSorted(
+      (left, right) =>
+        left.dueAt.localeCompare(right.dueAt, 'en') ||
+        left.cardId.localeCompare(right.cardId, 'en'),
+    )
+    .map((due) => due.cardId);
 }
 
-function isDueOn(
-  card: Card,
-  state: CardState | undefined,
-  day: CalendarDay,
-  utcOffsetMinutes: number,
-): boolean {
-  return readDueInstant(card, state, day, utcOffsetMinutes) !== null;
-}
-
-function isNewInTheDailyLimit(card: Card, states: ReadonlyMap<CardId, CardState>): boolean {
-  return !states.has(card.cardId) && readScheduledDay(card) === null;
+function listNewCardIds(cards: readonly AskedCard[], { states }: CardSchedule): CardId[] {
+  return cards.map((card) => card.cardId).filter((cardId) => !states.has(cardId));
 }
 
 export function countCardsIntroducedOn(events: readonly ReviewEvent[], day: CalendarDay): number {
@@ -89,96 +102,87 @@ export function countCardsIntroducedOn(events: readonly ReviewEvent[], day: Cale
   return [...firstDayByCard.values()].filter((firstDay) => firstDay === day).length;
 }
 
-export function countCardsDueOn(
-  cards: readonly Card[],
-  states: ReadonlyMap<CardId, CardState>,
-  day: CalendarDay,
-  utcOffsetMinutes: number,
-): number {
-  return cards.filter((card) => isDueOn(card, states.get(card.cardId), day, utcOffsetMinutes))
-    .length;
-}
-
-// @FollowsBlueprint core-view-projection
-export function buildDailyPlan(input: DailyPlanInput): DailyPlan {
-  const { cards, states, today, utcOffsetMinutes } = input;
-  const deckCardIds = new Set(cards.map((card) => card.cardId));
-  const deckEvents = input.events.filter((event) => deckCardIds.has(event.cardId));
-  const dueCardIds = cards
-    .map((card) => ({
-      cardId: card.cardId,
-      dueAt: readDueInstant(card, states.get(card.cardId), today, utcOffsetMinutes),
-    }))
-    .filter((due): due is { cardId: CardId; dueAt: string } => due.dueAt !== null)
-    .toSorted(
-      (left, right) =>
-        left.dueAt.localeCompare(right.dueAt, 'en') ||
-        left.cardId.localeCompare(right.cardId, 'en'),
-    )
-    .map((due) => due.cardId);
-  const remainingNewCards = Math.max(
-    0,
-    input.newCardsPerDay - countCardsIntroducedOn(deckEvents, today),
+export function listDailyCards(
+  decks: readonly BuiltDeck[],
+  startedDeckIds: ReadonlySet<string>,
+): AskedCard[] {
+  return listDeckCards(
+    decks.map((deck) => ({
+      cards: deck.cards
+        .filter(isAskedCard)
+        .filter((card) => card.kind === 'name' || startedDeckIds.has(deck.id)),
+    })),
   );
-  const newCardIds = cards
-    .filter((card) => isNewInTheDailyLimit(card, states))
-    .slice(0, remainingNewCards)
-    .map((card) => card.cardId);
-  return { day: today, dueCardIds, newCardIds };
-}
-
-export function selectDeckSessionCardIds(
-  deck: BuiltDeck,
-  plan: DailyPlan,
-  states: ReadonlyMap<CardId, CardState>,
-): CardId[] {
-  const deckCardIds = new Set(deck.cards.map((card) => card.cardId));
-  const planned = [...plan.dueCardIds, ...plan.newCardIds].filter((cardId) =>
-    deckCardIds.has(cardId),
-  );
-  if (planned.length > 0) return planned;
-  return deck.cards
-    .filter((card) => states.has(card.cardId) || readScheduledDay(card) !== null)
-    .map((card) => card.cardId);
 }
 
 function projectDeckProgress(
   deck: BuiltDeck,
-  plan: DailyPlan,
-  states: ReadonlyMap<CardId, CardState>,
+  allLines: readonly LineProgress[],
+  schedule: CardSchedule,
+  today: CalendarDay,
 ): DeckProgress {
-  const deckCardIds = new Set(deck.cards.map((card) => card.cardId));
+  const cards = deck.cards.filter(isAskedCard);
+  const lines = allLines.filter((line) => line.deckId === deck.id);
   return {
     deckId: deck.id,
-    cardCount: deck.cards.length,
-    dueCount: plan.dueCardIds.filter((cardId) => deckCardIds.has(cardId)).length,
-    newCount: deck.cards.filter((card) => !states.has(card.cardId)).length,
-    sessionCardIds: selectDeckSessionCardIds(deck, plan, states),
+    lines,
+    learnedLineCount: lines.filter((line) => line.isLearned).length,
+    cardIds: cards.map((card) => card.cardId),
+    dueCardIds: listDueCardIds(cards, schedule, today),
+    newCardIds: listNewCardIds(cards, schedule),
   };
 }
 
+function findLastPlayedDeckId(input: TrainerProgressInput): string | null {
+  const deckIdByCard = new Map(
+    listDeckCards(input.decks)
+      .filter((card) => card.kind !== 'name')
+      .map((card) => [card.cardId, card.deckId]),
+  );
+  return (
+    listReviewEventsInReplayOrder(input.events, input.now)
+      .map((event) => deckIdByCard.get(event.cardId))
+      .findLast((deckId) => deckId !== undefined) ?? null
+  );
+}
+
+// @FollowsBlueprint core-view-projection
 export function projectTrainerProgress(input: TrainerProgressInput): TrainerProgress {
-  const cards = listDeckCards(input.decks);
-  const states = replayCardStates(input.events, input.scheduler, input.now);
-  const today = deriveCalendarDay(input.now, input.utcOffsetMinutes);
-  const plan = buildDailyPlan({
-    cards,
-    states,
-    events: input.events,
+  const { decks, events, utcOffsetMinutes } = input;
+  const states = replayCardStates(events, input.scheduler, input.now);
+  const schedule: CardSchedule = { states, utcOffsetMinutes };
+  const today = deriveCalendarDay(input.now, utcOffsetMinutes);
+  const tomorrow = shiftCalendarDay(today, 1);
+  const lineInput = { decks, events, states, utcOffsetMinutes };
+  const lines = projectLineProgress({ ...lineInput, day: today });
+  const linesTomorrow = projectLineProgress({ ...lineInput, day: tomorrow });
+  const deckProgress = decks.map((deck) => projectDeckProgress(deck, lines, schedule, today));
+  const startedDeckIds = new Set(lines.filter((line) => line.isLearned).map((line) => line.deckId));
+  const dailyCards = listDailyCards(decks, startedDeckIds);
+  const askedCardIds = new Set(deckProgress.flatMap((deck) => deck.cardIds));
+  const introducedToday = countCardsIntroducedOn(
+    events.filter((event) => askedCardIds.has(event.cardId)),
     today,
-    utcOffsetMinutes: input.utcOffsetMinutes,
-    newCardsPerDay: input.newCardsPerDay,
-  });
+  );
+  const lastPlayedDeckId = findLastPlayedDeckId(input);
   return {
-    plan,
-    sessionCardIds: [...plan.dueCardIds, ...plan.newCardIds],
-    dueTomorrowCount: countCardsDueOn(
-      cards,
-      states,
-      shiftCalendarDay(today, 1),
-      input.utcOffsetMinutes,
-    ),
-    deckProgress: input.decks.map((deck) => projectDeckProgress(deck, plan, states)),
+    plan: {
+      day: today,
+      lines: selectLinesToReview(lines, today),
+      dueCardIds: listDueCardIds(dailyCards, schedule, today),
+      newCardIds: listNewCardIds(dailyCards, schedule).slice(
+        0,
+        Math.max(0, input.newCardsPerDay - introducedToday),
+      ),
+    },
+    tomorrow: {
+      lineCount: selectLinesToReview(linesTomorrow, tomorrow).length,
+      cardCount: listDueCardIds(dailyCards, schedule, tomorrow).length,
+    },
+    nextLine:
+      selectNextLineToLearn(lines.filter((line) => line.deckId === lastPlayedDeckId)) ??
+      selectNextLineToLearn(lines),
+    deckProgress,
   };
 }
 
@@ -186,11 +190,22 @@ export function findDeckProgress(progress: TrainerProgress, deckId: string): Dec
   return progress.deckProgress.find((deck) => deck.deckId === deckId) ?? null;
 }
 
-export function selectSessionCardIds(progress: TrainerProgress, deckId: string | null): CardId[] {
-  if (deckId === null) return progress.sessionCardIds;
-  return findDeckProgress(progress, deckId)?.sessionCardIds ?? [];
+export function countDailyCards({ dueCardIds, newCardIds }: CardsToAsk): number {
+  return dueCardIds.length + newCardIds.length;
 }
 
-export function countNewCards(plan: DailyPlan, cardIds: readonly CardId[]): number {
-  return cardIds.filter((cardId) => plan.newCardIds.includes(cardId)).length;
+export function isPlanEmpty(plan: DailyPlan): boolean {
+  return plan.lines.length + countDailyCards(plan) === 0;
+}
+
+function buildCardSession({ dueCardIds, newCardIds }: CardsToAsk): CardSession {
+  return { cardIds: [...dueCardIds, ...newCardIds], newCardCount: newCardIds.length };
+}
+
+export function selectCardSession(progress: TrainerProgress, deckId: string | null): CardSession {
+  if (deckId === null) return buildCardSession(progress.plan);
+  const deck = findDeckProgress(progress, deckId);
+  if (deck === null) return { cardIds: [], newCardCount: 0 };
+  if (countDailyCards(deck) > 0) return buildCardSession(deck);
+  return { cardIds: deck.cardIds, newCardCount: 0 };
 }

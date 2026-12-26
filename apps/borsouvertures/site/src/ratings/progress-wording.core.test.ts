@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { GamePerformance } from './opening-performance.core';
 import {
-  formatEdge,
   LABEL_KEY_BY_TIME_CLASS_VIEW,
-  readPerformance,
   readStanding,
   selectTileRating,
   selectTimeClassView,
@@ -12,38 +9,12 @@ import {
 
 const PROVISIONAL = { key: 'progress.provisional', values: {} };
 const NO_ANSWER = { value: null, notes: [{ key: 'progress.openings.no-answer', values: {} }] };
-const NO_GAME = { value: null, notes: [{ key: 'progress.openings.no-game', values: {} }] };
 
 function countAnswers(count: number) {
   return { key: 'progress.openings.answers', values: { count } };
 }
 
-function countGames(count: number) {
-  return { key: 'progress.openings.games-count', values: { count } };
-}
-
-function buildPerformance(change: Partial<GamePerformance> = {}): GamePerformance {
-  return {
-    games: 20,
-    wins: 10,
-    draws: 0,
-    losses: 10,
-    performance: 1345,
-    performanceMinusOwnRating: 45,
-    anchorTimeClass: 'rapid',
-    hasMixedTimeClasses: false,
-    isProvisional: false,
-    ...change,
-  };
-}
-
 // @FollowsBlueprint test-pure-unit
-describe('formatEdge', () => {
-  it('signs a gain and a loss, and leaves zero bare', () => {
-    expect([12, 0, -7].map(formatEdge)).toEqual(['+12', '0', '-7']);
-  });
-});
-
 describe('selectTimeClassView', () => {
   it('reads each cadence, and all of them for anything else', () => {
     expect(TIME_CLASS_VIEWS.map(selectTimeClassView)).toEqual([
@@ -72,36 +43,6 @@ describe('readStanding', () => {
     expect(readStanding({ rating: 1240, answerCount: 5 })).toEqual({
       value: '1240',
       notes: [countAnswers(5)],
-    });
-  });
-});
-
-describe('readPerformance', () => {
-  const scale = { key: 'progress.openings.scale.rapid', values: { rating: 1345 } };
-
-  it('has no figure before the first game', () => {
-    expect(readPerformance(null)).toEqual(NO_GAME);
-    expect(readPerformance(buildPerformance({ games: 0 }))).toEqual(NO_GAME);
-  });
-
-  it.each([{ performance: null }, { performanceMinusOwnRating: null }, { anchorTimeClass: null }])(
-    'counts the games when they are too few for a figure, %o',
-    (change) => {
-      expect(readPerformance(buildPerformance({ games: 3, ...change }))).toEqual({
-        value: null,
-        notes: [countGames(3), { key: 'progress.openings.too-few', values: { count: 5 } }],
-      });
-    },
-  );
-
-  it('gives the edge first, then the rating and its scale', () => {
-    expect(readPerformance(buildPerformance())).toEqual({
-      value: '+45',
-      notes: [countGames(20), scale],
-    });
-    expect(readPerformance(buildPerformance({ games: 6, isProvisional: true }))).toEqual({
-      value: '+45',
-      notes: [countGames(6), PROVISIONAL, scale],
     });
   });
 });

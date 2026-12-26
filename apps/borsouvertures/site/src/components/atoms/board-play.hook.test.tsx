@@ -14,6 +14,7 @@ function renderPlay(onMove: BoardPlayOptions['onMove'] = () => true) {
       mover: 'white',
       isMoveSoundOn: false,
       onMove,
+      onQueuedMove: onMove,
       onSquareTap: () => undefined,
     }),
   ).result;

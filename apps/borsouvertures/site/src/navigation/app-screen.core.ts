@@ -10,6 +10,7 @@ export type AppScreen =
   | { kind: 'progress' }
   | { kind: 'training-session'; skill: Skill; gameId: string | null }
   | { kind: 'review-session'; deckId: string | null }
+  | { kind: 'line-session'; deckId: string; lineName: string | null }
   | { kind: 'decks' }
   | { kind: 'deck'; deckId: string }
   | { kind: 'explore' }
@@ -28,6 +29,7 @@ const TAB_BY_SCREEN_KIND: Record<AppScreenKind, AppTab | null> = {
   progress: 'progress',
   'training-session': 'train',
   'review-session': 'train',
+  'line-session': 'train',
   decks: 'train',
   deck: 'train',
   explore: 'train',
@@ -62,6 +64,10 @@ export function readScreenDeckId(screen: AppScreen): string | null {
   return 'deckId' in screen ? screen.deckId : null;
 }
 
+export function readScreenLineName(screen: AppScreen): string | null {
+  return 'lineName' in screen ? screen.lineName : null;
+}
+
 export function readScreenSkill(screen: AppScreen): Skill | null {
   return 'skill' in screen ? screen.skill : null;
 }
@@ -76,6 +82,7 @@ const KINDS_THAT_READ_DECKS: ReadonlySet<AppScreenKind> = new Set([
   'coach',
   'progress',
   'review-session',
+  'line-session',
   'decks',
   'deck',
 ]);
@@ -86,7 +93,8 @@ export function selectAppScreenView(
   deckIds: readonly string[],
 ): AppScreenView {
   if (!areDecksLoaded && KINDS_THAT_READ_DECKS.has(screen.kind)) return 'decks-load-failure';
-  if (screen.kind === 'deck' && !deckIds.includes(screen.deckId)) return 'decks';
+  const deckId = readScreenDeckId(screen);
+  if (deckId !== null && !deckIds.includes(deckId)) return 'decks';
   return screen.kind;
 }
 

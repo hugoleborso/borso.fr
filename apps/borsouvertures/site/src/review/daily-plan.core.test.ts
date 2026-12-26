@@ -1,381 +1,345 @@
 import { DefaultScheduler } from 'ts-fsrs';
-import { describe, expect, it } from 'vitest';
-import { buildExampleDeck } from '@/decks/deck.test-utils';
-import type { BuiltDeck, Card } from '@/decks/deck.utils';
+import { beforeAll, describe, expect, it } from 'vitest';
+import type { ReviewEvent } from '@domain/review-event.core';
 import {
-  buildDailyPlan,
-  countCardsDueOn,
+  buildExampleDeck,
+  buildNameDeck,
+  EXAMPLE_NAME_CARD,
+  EXAMPLE_TRAP_CARD,
+} from '@/decks/deck.test-utils';
+import type { BuiltDeck, NameCard, TrapCard } from '@/decks/deck.utils';
+import {
   countCardsIntroducedOn,
-  countNewCards,
+  countDailyCards,
   findDeckProgress,
+  isPlanEmpty,
+  listDailyCards,
   projectTrainerProgress,
-  selectDeckSessionCardIds,
-  selectSessionCardIds,
+  selectCardSession,
+  type TrainerProgress,
 } from './daily-plan.core';
 import { buildReviewEvent, LAPTOP } from './review.test-utils';
-import { type CardState, type Scheduler, SCHEDULER_CONFIGURATION } from './scheduler.core';
+import { type Scheduler, SCHEDULER_CONFIGURATION } from './scheduler.core';
 
-const deck = buildExampleDeck();
-const [first, second, third, fourth, fifth, sixth] = deck.cards.map((card) => card.cardId);
+const NOW = new Date('2026-01-10T12:00:00.000Z');
 const PARIS_WINTER_OFFSET_MINUTES = 60;
+const LONG_AGO = '2026-01-01T08:00:00.000Z';
+const THIS_MORNING = '2026-01-10T08:00:00.000Z';
 
-if (
-  first === undefined ||
-  second === undefined ||
-  third === undefined ||
-  fourth === undefined ||
-  fifth === undefined ||
-  sixth === undefined
-) {
-  throw new Error('the example deck holds six cards');
-}
+const resources: { scheduler: Scheduler | null } = { scheduler: null };
 
-function buildState(cardId: string, dueAt: string): [string, CardState] {
-  return [cardId, { cardId, dueAt, stability: 2, difficulty: 2, lapses: 0 }];
-}
-
-const scheduler: Scheduler = await DefaultScheduler({
-  ...SCHEDULER_CONFIGURATION,
-  learningSteps: [],
-  relearningSteps: [],
+beforeAll(async () => {
+  resources.scheduler = await DefaultScheduler({
+    ...SCHEDULER_CONFIGURATION,
+    learningSteps: [],
+    relearningSteps: [],
+  });
 });
+
+function buildTrap(cardId: string, deckId = 'albin-countergambit'): TrapCard {
+  return { ...EXAMPLE_TRAP_CARD, cardId, deckId };
+}
+
+function buildName(cardId: string): NameCard {
+  return { ...EXAMPLE_NAME_CARD, cardId };
+}
+
+function buildDeckWithTraps(trapIds: readonly string[]): BuiltDeck {
+  const deck = buildExampleDeck();
+  return { ...deck, cards: [...deck.cards, ...trapIds.map((trapId) => buildTrap(trapId))] };
+}
+
+function answerLine(deck: BuiltDeck, moveCount: number, reviewedAt: string): ReviewEvent[] {
+  return deck.cards
+    .slice(0, moveCount)
+    .map((card, index) => buildReviewEvent(100 + index, card.cardId, reviewedAt));
+}
+
+interface ProjectionSetup {
+  decks: readonly BuiltDeck[];
+  events?: readonly ReviewEvent[];
+  newCardsPerDay?: number;
+  now?: Date;
+  utcOffsetMinutes?: number;
+}
+
+function project({
+  decks,
+  events = [],
+  newCardsPerDay = 10,
+  now = NOW,
+  utcOffsetMinutes = 0,
+}: ProjectionSetup): TrainerProgress {
+  const { scheduler } = resources;
+  if (scheduler === null) throw new Error('the scheduler is loaded before the tests');
+  return projectTrainerProgress({
+    decks,
+    events,
+    scheduler,
+    now,
+    utcOffsetMinutes,
+    newCardsPerDay,
+  });
+}
 
 // @FollowsBlueprint test-pure-unit
-describe('buildDailyPlan', () => {
-  it('offers the first new cards in deck order, up to the limit, when nothing was reviewed', () => {
-    expect(
-      buildDailyPlan({
-        cards: deck.cards,
-        states: new Map(),
-        events: [],
-        today: '2026-01-10',
-        utcOffsetMinutes: 0,
-        newCardsPerDay: 4,
-      }),
-    ).toEqual({ day: '2026-01-10', dueCardIds: [], newCardIds: [first, second, third, fourth] });
-  });
-
-  it('offers no new card at a limit of 0 and every card at a limit of 30', () => {
-    const input = {
-      cards: deck.cards,
-      states: new Map<string, CardState>(),
-      events: [],
-      today: '2026-01-10',
-      utcOffsetMinutes: 0,
-    };
-    expect(buildDailyPlan({ ...input, newCardsPerDay: 0 }).newCardIds).toEqual([]);
-    expect(buildDailyPlan({ ...input, newCardsPerDay: 30 }).newCardIds).toHaveLength(6);
-  });
-
-  it('puts due cards first, by due instant then by id, and leaves out a card due later', () => {
-    const states = new Map([
-      buildState(fourth, '2026-01-09T08:00:00.000Z'),
-      buildState(second, '2026-01-10T07:00:00.000Z'),
-      buildState(third, '2026-01-09T08:00:00.000Z'),
-      buildState(first, '2026-01-11T00:00:00.000Z'),
-      buildState(fifth, '2026-01-12T00:00:00.000Z'),
-    ]);
-    const plan = buildDailyPlan({
-      cards: deck.cards,
-      states,
-      events: [],
-      today: '2026-01-10',
-      utcOffsetMinutes: 0,
-      newCardsPerDay: 10,
+describe('the plan of a day', () => {
+  it('asks a new reader for no line, and shows the first line to learn', () => {
+    const deck = buildDeckWithTraps(['trap:a']);
+    const { plan, tomorrow, nextLine, deckProgress } = project({ decks: [deck] });
+    expect(plan).toEqual({ day: '2026-01-10', lines: [], dueCardIds: [], newCardIds: [] });
+    expect(isPlanEmpty(plan)).toBe(true);
+    expect(tomorrow).toEqual({ lineCount: 0, cardCount: 0 });
+    expect(nextLine).toEqual({ deckId: deck.id, lineName: 'Main line' });
+    expect(deckProgress).toHaveLength(1);
+    expect(deckProgress[0]).toMatchObject({
+      deckId: deck.id,
+      learnedLineCount: 0,
+      cardIds: ['trap:a'],
+      dueCardIds: [],
+      newCardIds: ['trap:a'],
     });
-    expect(plan.dueCardIds).toEqual([
-      ...[third, fourth].toSorted((left, right) => left.localeCompare(right, 'en')),
-      second,
+    expect(deckProgress[0]?.lines.map((line) => line.lineName)).toEqual([
+      'Main line',
+      'Lasker Trap',
     ]);
-    expect(plan.newCardIds).toEqual([sixth]);
   });
 
-  it('counts a card as due on the calendar day of the device, not at the instant', () => {
-    const states = new Map([buildState(first, '2026-01-10T23:30:00.000Z')]);
-    const input = { cards: deck.cards, states, events: [], newCardsPerDay: 0 };
-    expect(
-      buildDailyPlan({ ...input, today: '2026-01-10', utcOffsetMinutes: 0 }).dueCardIds,
-    ).toEqual([first]);
-    expect(
-      buildDailyPlan({
-        ...input,
-        today: '2026-01-10',
-        utcOffsetMinutes: PARIS_WINTER_OFFSET_MINUTES,
-      }).dueCardIds,
-    ).toEqual([]);
-    expect(
-      buildDailyPlan({
-        ...input,
-        today: '2026-01-11',
-        utcOffsetMinutes: PARIS_WINTER_OFFSET_MINUTES,
-      }).dueCardIds,
-    ).toEqual([first]);
+  it('asks a learned line whole once one of its moves is due, and no line half learned', () => {
+    const deck = buildExampleDeck();
+    const { plan, deckProgress } = project({
+      decks: [deck],
+      events: answerLine(deck, 5, LONG_AGO),
+    });
+    expect(plan.lines).toEqual([{ deckId: deck.id, lineName: 'Main line' }]);
+    expect(countDailyCards(plan)).toBe(0);
+    expect(isPlanEmpty(plan)).toBe(false);
+    expect(isPlanEmpty({ ...plan, newCardIds: ['trap:a'] })).toBe(false);
+    expect(deckProgress[0]?.learnedLineCount).toBe(1);
   });
 
-  it('takes the cards introduced today off the limit', () => {
-    const events = [
-      buildReviewEvent(1, first, '2026-01-10T08:00:00.000Z'),
-      buildReviewEvent(2, second, '2026-01-10T08:01:00.000Z'),
-      buildReviewEvent(3, third, '2026-01-09T08:00:00.000Z'),
-    ];
-    const states = new Map([
-      buildState(first, '2026-01-13T08:00:00.000Z'),
-      buildState(second, '2026-01-13T08:00:00.000Z'),
-      buildState(third, '2026-01-12T08:00:00.000Z'),
-    ]);
-    const input = { cards: deck.cards, states, events, today: '2026-01-10', utcOffsetMinutes: 0 };
-    expect(buildDailyPlan({ ...input, newCardsPerDay: 3 }).newCardIds).toEqual([fourth]);
-    expect(buildDailyPlan({ ...input, newCardsPerDay: 2 }).newCardIds).toEqual([]);
-    expect(buildDailyPlan({ ...input, newCardsPerDay: 1 }).newCardIds).toEqual([]);
+  it('does not ask again today a line whose due moves were played this morning', () => {
+    const deck = buildExampleDeck();
+    const { plan } = project({
+      decks: [deck],
+      events: [...answerLine(deck, 4, LONG_AGO), ...answerLine(deck, 4, THIS_MORNING)],
+    });
+    expect(plan.lines).toEqual([]);
   });
 
-  it('leaves the limit alone when the day went into a training card', () => {
-    const events = [buildReviewEvent(1, 'tactic:00sHx', '2026-01-10T08:00:00.000Z')];
-    const states = new Map([buildState('tactic:00sHx', '2026-01-13T08:00:00.000Z')]);
-    expect(
-      buildDailyPlan({
-        cards: deck.cards,
-        states,
-        events,
-        today: '2026-01-10',
-        utcOffsetMinutes: 0,
-        newCardsPerDay: 1,
-      }).newCardIds,
-    ).toEqual([first]);
+  it('says how many lines and cards come tomorrow', () => {
+    const deck = buildDeckWithTraps(['trap:a', 'trap:b']);
+    const { plan, tomorrow } = project({
+      decks: [deck],
+      events: [
+        ...answerLine(deck, 4, THIS_MORNING).map((event) => ({
+          ...event,
+          outcome: 'missed' as const,
+        })),
+        buildReviewEvent(1, 'trap:a', THIS_MORNING, 'missed'),
+      ],
+      newCardsPerDay: 0,
+    });
+    expect(plan.lines).toEqual([]);
+    expect(tomorrow).toEqual({ lineCount: 1, cardCount: 1 });
+  });
+
+  it('reads the day on the device', () => {
+    const now = new Date('2026-01-10T23:30:00.000Z');
+    const decks = [buildExampleDeck()];
+    expect(project({ decks, now }).plan.day).toBe('2026-01-10');
+    expect(project({ decks, now, utcOffsetMinutes: PARIS_WINTER_OFFSET_MINUTES }).plan.day).toBe(
+      '2026-01-11',
+    );
+  });
+
+  it('ignores the answers of a deck that is no longer loaded', () => {
+    const { plan, tomorrow } = project({
+      decks: [buildNameDeck([buildName('name:a')])],
+      events: [buildReviewEvent(1, 'trap:removed', LONG_AGO)],
+      newCardsPerDay: 1,
+    });
+    expect(plan.dueCardIds).toEqual([]);
+    expect(tomorrow.cardCount).toBe(0);
   });
 });
 
-describe('the cards of a line he added to My lines', () => {
-  const [firstCard, secondCard, thirdCard] = deck.cards;
-  if (firstCard?.kind !== 'move' || secondCard?.kind !== 'move' || thirdCard === undefined) {
-    throw new Error('the example deck starts with two move cards');
-  }
-  const addedYesterday = { ...firstCard, dueFromDay: '2026-01-10' };
-  const addedToday = { ...secondCard, dueFromDay: '2026-01-11' };
-  const trapCard: Card = {
-    kind: 'trap',
-    cardId: 'trap:abc12',
-    deckId: deck.id,
-    fen: thirdCard.fen,
-    opponentMoveUci: 'e2e4',
-    solutionUci: ['e7e5'],
-  };
-  const cards = [addedYesterday, addedToday, trapCard];
-
-  it('come up from the day after the line was added, outside the new card limit', () => {
-    const input = {
-      cards,
-      states: new Map(),
-      events: [],
-      utcOffsetMinutes: 0,
-      newCardsPerDay: 0,
-    };
-    expect(buildDailyPlan({ ...input, today: '2026-01-10' })).toEqual({
-      day: '2026-01-10',
-      dueCardIds: [addedYesterday.cardId],
-      newCardIds: [],
-    });
-    expect(buildDailyPlan({ ...input, today: '2026-01-09' }).dueCardIds).toEqual([]);
-    expect(buildDailyPlan({ ...input, today: '2026-01-11', newCardsPerDay: 5 })).toEqual({
-      day: '2026-01-11',
-      dueCardIds: [addedYesterday.cardId, addedToday.cardId],
-      newCardIds: [trapCard.cardId],
-    });
+describe('the traps and the names of a day', () => {
+  it('takes the traps of a deck once one of its lines is learned, and names at once', () => {
+    const started = buildDeckWithTraps(['trap:a']);
+    const other: BuiltDeck = { ...buildExampleDeck(), id: 'other', lines: [], cards: [] };
+    const untouched = { ...other, cards: [buildTrap('trap:other', 'other')] };
+    const decks = [started, untouched, buildNameDeck([buildName('name:a')])];
+    expect(project({ decks }).plan.newCardIds).toEqual(['name:a']);
+    expect(
+      project({ decks, events: answerLine(started, 4, THIS_MORNING) }).plan.newCardIds,
+    ).toEqual(['trap:a', 'name:a']);
   });
 
-  it('follow the schedule once reviewed, like any card', () => {
-    const states = new Map([buildState(addedYesterday.cardId, '2026-01-20T08:00:00.000Z')]);
-    expect(countCardsDueOn(cards, states, '2026-01-12', 0)).toBe(1);
-    expect(countCardsDueOn(cards, states, '2026-01-20', 0)).toBe(2);
-  });
-
-  it('can be reviewed ahead from the deck page on the day they were added', () => {
-    const personalDeck = { ...deck, cards: [addedToday] };
-    const emptyPlan = { day: '2026-01-10', dueCardIds: [], newCardIds: [] };
-    expect(selectDeckSessionCardIds(personalDeck, emptyPlan, new Map())).toEqual([
-      addedToday.cardId,
+  it('slips a name after every four traps, move cards left out of the count', () => {
+    const deck = buildDeckWithTraps(['trap:a', 'trap:b', 'trap:c', 'trap:d', 'trap:e']);
+    const cards = listDailyCards(
+      [deck, buildNameDeck([buildName('name:a'), buildName('name:b')])],
+      new Set([deck.id]),
+    );
+    expect(cards.map((card) => card.cardId)).toEqual([
+      'trap:a',
+      'trap:b',
+      'trap:c',
+      'trap:d',
+      'name:a',
+      'trap:e',
+      'name:b',
     ]);
+  });
+
+  it('asks due cards by due instant then by id, then the new ones up to the limit', () => {
+    const names = ['name:d', 'name:c', 'name:b', 'name:a', 'name:new', 'name:later'];
+    const { plan } = project({
+      decks: [buildNameDeck(names.map(buildName))],
+      events: [
+        buildReviewEvent(1, 'name:d', '2026-01-01T08:00:00.000Z'),
+        buildReviewEvent(2, 'name:c', '2026-01-02T08:00:00.000Z'),
+        buildReviewEvent(3, 'name:a', '2026-01-02T08:00:00.000Z'),
+        buildReviewEvent(4, 'name:b', THIS_MORNING),
+      ],
+      newCardsPerDay: 2,
+    });
+    expect(plan.dueCardIds).toEqual(['name:d', 'name:a', 'name:c']);
+    expect(plan.newCardIds).toEqual(['name:new']);
+    expect(countDailyCards(plan)).toBe(4);
+    expect(isPlanEmpty(plan)).toBe(false);
+  });
+
+  it('spends the limit on cards only, never on the moves of a line', () => {
+    const deck = buildDeckWithTraps(['trap:a', 'trap:b']);
+    const learnedToday = answerLine(deck, 4, THIS_MORNING);
+    const input = { decks: [deck], newCardsPerDay: 1 };
+    expect(project({ ...input, events: learnedToday }).plan.newCardIds).toEqual(['trap:a']);
+    const withTwoTraps = [
+      ...learnedToday,
+      buildReviewEvent(1, 'trap:a', THIS_MORNING),
+      buildReviewEvent(2, 'trap:b', THIS_MORNING),
+    ];
+    const threeTraps = { decks: [buildDeckWithTraps(['trap:a', 'trap:b', 'trap:c'])] };
+    expect(
+      project({ ...threeTraps, newCardsPerDay: 1, events: withTwoTraps }).plan.newCardIds,
+    ).toEqual([]);
+    expect(
+      project({ ...threeTraps, newCardsPerDay: 3, events: withTwoTraps }).plan.newCardIds,
+    ).toEqual(['trap:c']);
+  });
+});
+
+describe('the next line to learn', () => {
+  it('stays in the deck played last, whatever name card came after', () => {
+    const first = buildExampleDeck();
+    const second: BuiltDeck = {
+      ...first,
+      id: 'second',
+      cards: first.cards.map((card) => ({ ...card, deckId: 'second', cardId: `2:${card.cardId}` })),
+    };
+    const names = buildNameDeck([buildName('name:a')]);
+    expect(
+      project({ decks: [first, second] }).deckProgress.map((deck) =>
+        deck.lines.map((line) => line.deckId),
+      ),
+    ).toEqual([
+      [first.id, first.id],
+      ['second', 'second'],
+    ]);
+    const decks = [first, second, names];
+    const events = [
+      ...answerLine(first, 1, '2026-01-02T08:00:00.000Z'),
+      ...answerLine(second, 4, '2026-01-03T08:00:00.000Z').map((event) => ({
+        ...event,
+        id: event.id.replace('aaaaaaaa', 'bbbbbbbb'),
+      })),
+      buildReviewEvent(1, 'name:a', '2026-01-04T08:00:00.000Z'),
+    ];
+    expect(project({ decks, events }).nextLine).toEqual({
+      deckId: 'second',
+      lineName: 'Lasker Trap',
+    });
+  });
+
+  it('moves to the first deck with a line left, and to none once all are learned', () => {
+    const deck = buildExampleDeck();
+    const twin: BuiltDeck = { ...deck, id: 'twin', cards: [], lines: [] };
+    const events = answerLine(deck, 6, THIS_MORNING);
+    expect(project({ decks: [twin, deck], events }).nextLine).toBeNull();
+    const untouched: BuiltDeck = {
+      ...deck,
+      id: 'untouched',
+      side: 'white',
+      lines: deck.lines.slice(1),
+      cards: [],
+    };
+    expect(project({ decks: [deck, untouched], events }).nextLine).toEqual({
+      deckId: 'untouched',
+      lineName: 'Lasker Trap',
+    });
   });
 });
 
 describe('countCardsIntroducedOn', () => {
   it('counts a card on the day of its first review only, whichever device made it', () => {
     const events = [
-      buildReviewEvent(1, first, '2026-01-10T08:00:00.000Z'),
-      buildReviewEvent(2, first, '2026-01-09T08:00:00.000Z', 'recalled', { deviceId: LAPTOP }),
-      buildReviewEvent(3, second, '2026-01-10T08:00:00.000Z'),
-      buildReviewEvent(4, second, '2026-01-10T09:00:00.000Z'),
-      buildReviewEvent(5, third, '2026-01-09T08:00:00.000Z'),
-      buildReviewEvent(6, third, '2026-01-10T08:00:00.000Z'),
+      buildReviewEvent(1, 'a', '2026-01-10T08:00:00.000Z'),
+      buildReviewEvent(2, 'a', '2026-01-09T08:00:00.000Z', 'recalled', { deviceId: LAPTOP }),
+      buildReviewEvent(3, 'b', '2026-01-10T08:00:00.000Z'),
+      buildReviewEvent(4, 'b', '2026-01-10T09:00:00.000Z'),
+      buildReviewEvent(5, 'c', '2026-01-09T08:00:00.000Z'),
+      buildReviewEvent(6, 'c', '2026-01-10T08:00:00.000Z'),
     ];
     expect(countCardsIntroducedOn(events, '2026-01-10')).toBe(1);
     expect(countCardsIntroducedOn(events, '2026-01-09')).toBe(2);
     expect(countCardsIntroducedOn(events, '2026-01-08')).toBe(0);
-    expect(countCardsIntroducedOn([], '2026-01-10')).toBe(0);
   });
 });
 
-describe('countCardsDueOn', () => {
-  it('counts the cards due on or before a day', () => {
-    const states = new Map([
-      buildState(first, '2026-01-10T08:00:00.000Z'),
-      buildState(second, '2026-01-11T08:00:00.000Z'),
-      buildState(third, '2026-01-12T08:00:00.000Z'),
-    ]);
-    expect(countCardsDueOn(deck.cards, states, '2026-01-11', 0)).toBe(2);
-    expect(countCardsDueOn(deck.cards, states, '2026-01-09', 0)).toBe(0);
-    expect(countCardsDueOn(deck.cards.slice(1), states, '2026-01-12', 0)).toBe(2);
-  });
-});
-
-describe('selectDeckSessionCardIds', () => {
-  const plan = { day: '2026-01-10', dueCardIds: [second, 'move:other:x'], newCardIds: [fifth] };
-
-  it('takes the deck share of the plan, due cards first', () => {
-    expect(selectDeckSessionCardIds(deck, plan, new Map())).toEqual([second, fifth]);
+describe('selectCardSession', () => {
+  it('asks the cards of the plan from Today', () => {
+    const progress = project({
+      decks: [buildNameDeck([buildName('name:a'), buildName('name:b')])],
+      events: [buildReviewEvent(1, 'name:b', LONG_AGO)],
+    });
+    expect(selectCardSession(progress, null)).toEqual({
+      cardIds: ['name:b', 'name:a'],
+      newCardCount: 1,
+    });
   });
 
-  it('reviews the seen cards of the deck ahead when the plan holds none of its cards', () => {
-    const emptyPlan = { day: '2026-01-10', dueCardIds: ['move:other:x'], newCardIds: [] };
-    const states = new Map([
-      buildState(third, '2026-02-01T08:00:00.000Z'),
-      buildState(first, '2026-02-01T08:00:00.000Z'),
-    ]);
-    expect(selectDeckSessionCardIds(deck, emptyPlan, states)).toEqual([first, third]);
-    expect(selectDeckSessionCardIds(deck, emptyPlan, new Map())).toEqual([]);
-  });
-});
-
-describe('projectTrainerProgress', () => {
-  const now = new Date('2026-01-10T12:00:00.000Z');
-
-  it('starts a new reader on the first new cards of the first deck', () => {
-    const progress = projectTrainerProgress({
+  it('asks from a deck page all its due and new cards, whatever the daily limit', () => {
+    const deck = buildDeckWithTraps(['trap:a', 'trap:b']);
+    const progress = project({
       decks: [deck],
-      events: [],
-      scheduler,
-      now,
-      utcOffsetMinutes: 0,
-      newCardsPerDay: 2,
-    });
-    expect(progress).toEqual({
-      plan: { day: '2026-01-10', dueCardIds: [], newCardIds: [first, second] },
-      sessionCardIds: [first, second],
-      dueTomorrowCount: 0,
-      deckProgress: [
-        {
-          deckId: 'albin-countergambit',
-          cardCount: 6,
-          dueCount: 0,
-          newCount: 6,
-          sessionCardIds: [first, second],
-        },
-      ],
-    });
-  });
-
-  it('replays the log into due cards, tomorrow and the deck counts', () => {
-    const events = [
-      buildReviewEvent(1, first, '2026-01-07T08:00:00.000Z'),
-      buildReviewEvent(2, second, '2026-01-10T08:00:00.000Z', 'missed'),
-      buildReviewEvent(3, third, '2026-01-10T08:00:00.000Z'),
-    ];
-    const progress = projectTrainerProgress({
-      decks: [deck],
-      events,
-      scheduler,
-      now,
-      utcOffsetMinutes: 0,
-      newCardsPerDay: 3,
-    });
-    expect(progress.plan).toEqual({
-      day: '2026-01-10',
-      dueCardIds: [first],
-      newCardIds: [fourth],
-    });
-    expect(progress.sessionCardIds).toEqual([first, fourth]);
-    expect(progress.dueTomorrowCount).toBe(2);
-    expect(progress.deckProgress[0]).toMatchObject({ dueCount: 1, newCount: 3, cardCount: 6 });
-  });
-
-  it('counts a due card for the deck that holds it and for no other', () => {
-    const [otherCard] = deck.cards;
-    if (otherCard === undefined) throw new Error('the example deck holds cards');
-    const twin: BuiltDeck = {
-      ...deck,
-      id: 'vienna-game',
-      cards: [
-        { ...otherCard, cardId: 'move:vienna-game:8/8/8/8/8/8/8/K6k w - -', deckId: 'vienna-game' },
-      ],
-    };
-    const progress = projectTrainerProgress({
-      decks: [deck, twin],
-      events: [
-        buildReviewEvent(1, 'move:vienna-game:8/8/8/8/8/8/8/K6k w - -', '2026-01-01T08:00:00.000Z'),
-      ],
-      scheduler,
-      now,
-      utcOffsetMinutes: 0,
+      events: [buildReviewEvent(1, 'trap:b', LONG_AGO)],
       newCardsPerDay: 0,
     });
-    expect(progress.deckProgress.map((deckProgress) => deckProgress.dueCount)).toEqual([0, 1]);
-    expect(progress.deckProgress.map((deckProgress) => deckProgress.newCount)).toEqual([6, 0]);
-  });
-
-  it('reads the day on the device', () => {
-    const lateEvening = new Date('2026-01-10T23:30:00.000Z');
-    const input = { decks: [deck], events: [], scheduler, now: lateEvening, newCardsPerDay: 1 };
-    expect(projectTrainerProgress({ ...input, utcOffsetMinutes: 0 }).plan.day).toBe('2026-01-10');
-    expect(
-      projectTrainerProgress({ ...input, utcOffsetMinutes: PARIS_WINTER_OFFSET_MINUTES }).plan.day,
-    ).toBe('2026-01-11');
-  });
-
-  it('ignores the events of a deck that is no longer loaded', () => {
-    const progress = projectTrainerProgress({
-      decks: [deck],
-      events: [
-        buildReviewEvent(
-          1,
-          'move:removed-deck:8/8/8/8/8/8/8/K6k w - -',
-          '2026-01-01T08:00:00.000Z',
-        ),
-      ],
-      scheduler,
-      now,
-      utcOffsetMinutes: 0,
-      newCardsPerDay: 1,
+    expect(selectCardSession(progress, deck.id)).toEqual({
+      cardIds: ['trap:b', 'trap:a'],
+      newCardCount: 1,
     });
-    expect(progress.plan.dueCardIds).toEqual([]);
-    expect(progress.dueTomorrowCount).toBe(0);
   });
-});
 
-describe('session selection', () => {
-  const otherDeck: BuiltDeck = { ...deck, id: 'vienna-game', cards: [] };
-  const progress = {
-    plan: { day: '2026-01-10', dueCardIds: [second], newCardIds: [fifth, sixth] },
-    sessionCardIds: [second, fifth, sixth],
-    dueTomorrowCount: 0,
-    deckProgress: [
-      { deckId: deck.id, cardCount: 6, dueCount: 1, newCount: 2, sessionCardIds: [second, fifth] },
-      { deckId: otherDeck.id, cardCount: 0, dueCount: 0, newCount: 0, sessionCardIds: [] },
-    ],
-  };
+  it('plays every card of a deck again when none is due or new', () => {
+    const progress = project({
+      decks: [buildNameDeck([buildName('name:a'), buildName('name:b')])],
+      events: [
+        buildReviewEvent(1, 'name:a', THIS_MORNING),
+        buildReviewEvent(2, 'name:b', THIS_MORNING),
+      ],
+    });
+    expect(selectCardSession(progress, 'opening-names')).toEqual({
+      cardIds: ['name:a', 'name:b'],
+      newCardCount: 0,
+    });
+  });
 
-  it('finds the progress of a deck, or nothing', () => {
-    expect(findDeckProgress(progress, 'vienna-game')?.cardCount).toBe(0);
+  it('asks nothing for a deck that is gone', () => {
+    const progress = project({ decks: [buildExampleDeck()] });
     expect(findDeckProgress(progress, 'gone')).toBeNull();
-  });
-
-  it('asks the whole plan from Today and the share of a deck from its page', () => {
-    expect(selectSessionCardIds(progress, null)).toEqual([second, fifth, sixth]);
-    expect(selectSessionCardIds(progress, deck.id)).toEqual([second, fifth]);
-    expect(selectSessionCardIds(progress, 'gone')).toEqual([]);
-  });
-
-  it('counts the new cards among the cards asked', () => {
-    expect(countNewCards(progress.plan, [second, fifth, sixth])).toBe(2);
-    expect(countNewCards(progress.plan, [second])).toBe(0);
+    expect(selectCardSession(progress, 'gone')).toEqual({ cardIds: [], newCardCount: 0 });
   });
 });

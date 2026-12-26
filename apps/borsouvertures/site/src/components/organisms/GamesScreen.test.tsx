@@ -11,9 +11,16 @@ import { IDLE_ANALYSIS_PROGRESS } from '@/games/game-analyser.utils';
 import { refreshRecentGames, startGameImport, stopGameImport } from '@/games/game-import.setup';
 import { replaceImportProgress } from '@/games/game-import.store';
 import type { GameImportProgress } from '@/games/game-import.types';
-import { readOpeningIndexRequest } from '@/games/game-openings.setup';
-import { buildAnalysis, buildPlayedGame } from '@/games/games.test-utils';
+import { readGameBookRequest, readOpeningIndexRequest } from '@/games/game-openings.setup';
+import {
+  BOOK_BLUNDER,
+  buildAnalysis,
+  buildPlayedGame,
+  GRUNFELD_EXCHANGE_UCI,
+} from '@/games/games.test-utils';
 import { keepPlayedGames, readPlayedGamesRequest } from '@/games/played-games.store';
+import { readDecksRequest } from '@/decks/decks-resource.setup';
+import { readDeckLineLogRequest } from '@/personal-deck/deck-line-log.store';
 import { useAppScreen } from '@/navigation/navigation.store';
 import { readReviewLogRequest } from '@/review/review-log.store';
 import { stubDecksFetch } from '@/routes/trainer-page.test-utils';
@@ -59,6 +66,9 @@ async function showGames(): Promise<void> {
     readGameAnalysesRequest(),
     readReviewLogRequest(),
     readOpeningIndexRequest(),
+    readGameBookRequest(),
+    readDecksRequest(),
+    readDeckLineLogRequest(),
   ]);
   await act(() => {
     render(
@@ -173,30 +183,38 @@ describe('a reader with 5,000 games', () => {
           opponentName: `opponent-${index}`,
           endedAt: new Date(FIRST_GAME_AT - index * ONE_HOUR).toISOString(),
           timeClass: index % 2 === 0 ? 'blitz' : 'bullet',
+          ...(index === 1 ? { movesUci: GRUNFELD_EXCHANGE_UCI } : {}),
         }),
       ),
     );
-    await keepGameAnalyses([buildAnalysis({ id: 'game-0' })]);
+    await keepGameAnalyses([
+      buildAnalysis({ id: 'game-0' }),
+      buildAnalysis({ id: 'game-1', blunders: [BOOK_BLUNDER], grades: [] }),
+    ]);
   });
 
   it('draws the newest ones only, and looks for new games', async () => {
     await showGames();
-    const rows = within(screen.getByRole('list', { name: 'List of your games' })).getAllByRole(
-      'listitem',
-    );
+    const list = await screen.findByRole('list', { name: 'List of your games' });
+    const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(32);
     expect(rows[0]?.textContent).toContain('opponent-0 (1290)');
     expect(rows[0]?.textContent).toContain('Lost · Blitz · 1310');
-    expect(rows[0]?.textContent).toContain('1 to replay');
-    expect(rows[1]?.textContent).toContain('Not analysed');
+    expect(rows[0]?.textContent).toContain('1 blunder to replay');
+    expect(rows[1]?.textContent).toContain('Nothing to replay');
+    expect(rows[2]?.textContent).toContain('Not analysed');
     expect(rows[0]?.getAttribute('aria-setsize')).toBe('5000');
     expect(refreshRecentGames).toHaveBeenCalledOnce();
   });
 
-  it('cuts a long name before the rating, never the rating', async () => {
+  it('cuts a long name, never the rating, the result or the time control', async () => {
     await showGames();
     expect(screen.getByText('opponent-0').className).toBe('truncate');
     expect(screen.getAllByText('(1290)')[0]?.className).toContain('shrink-0');
+    expect(
+      screen.getByText('opponent-0').closest('li')?.querySelectorAll('.truncate'),
+    ).toHaveLength(2);
+    expect(screen.getAllByText('Lost · Blitz · 1310')[0]?.className).not.toContain('truncate');
   });
 
   it('opens a game, and finds the filter again on the way back', async () => {
@@ -229,9 +247,9 @@ describe('a reader with 5,000 games', () => {
     expect(stopGameAnalysis).toHaveBeenCalledOnce();
   });
 
-  it('leads to the opening ratings, which live under Progress', async () => {
+  it('leads to the results by opening, which live under Progress', async () => {
     await showGames();
-    await userEvent.click(screen.getByRole('button', { name: 'My opening ratings' }));
+    await userEvent.click(screen.getByRole('button', { name: 'My results by opening' }));
     expect(screen.queryByText('{"kind":"progress"}')).not.toBeNull();
   });
 

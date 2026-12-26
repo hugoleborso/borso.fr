@@ -106,6 +106,7 @@ describe('TopBar', () => {
     expect(screen.queryByRole('group', { name: 'Board' })).toBeNull();
     const settings = within(screen.getByRole('tabpanel', { name: 'General' }));
     settings.getByRole('button', { name: 'Interface language' });
+    settings.getByRole('combobox', { name: 'Daily goal' });
     settings.getByRole('combobox', { name: 'Stockfish strength' });
     settings.getByRole('button', { name: 'Evaluation bar' });
     settings.getByRole('button', { name: 'Move sound' });

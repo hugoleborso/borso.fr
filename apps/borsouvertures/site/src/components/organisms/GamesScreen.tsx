@@ -33,6 +33,7 @@ import {
 } from '@/games/game-list-place.store';
 import type { GameSite, PlayedGame } from '@/games/played-game.types';
 import { readPlayedGamesRequest, usePlayedGames } from '@/games/played-games.store';
+import { useReplayableAnalyses } from '@/games/replayable-analyses.hook';
 import type { ValueByFlag } from '@/lib/componentTable.types';
 import { useSessionStart } from '@/lib/session-start.hook';
 import { openScreen } from '@/navigation/navigation.store';
@@ -53,7 +54,25 @@ const SECTION_LABEL_KEY_BY_SECTION = {
 // @FollowsBlueprint component-lookup-table
 const SITE_BY_IS_LICHESS: ValueByFlag<GameSite> = { true: 'lichess', false: 'chesscom' };
 
-function openOpeningRatings(): void {
+const SHORT_FIRST_IMPORT_CLASS = 'short:gap-2 short:-mb-6 short:[&_form]:py-1';
+
+const FORM_BESIDE_THE_REST_CLASS =
+  'sideways:grid-cols-2 sideways:grid-rows-[auto_auto_1fr] sideways:gap-x-6 sideways:max-w-none ' +
+  'sideways:[&>[role=tabpanel]>:last-child]:col-start-2 sideways:[&>[role=tabpanel]>:last-child]:row-start-1 sideways:[&>[role=tabpanel]>:last-child]:row-span-3';
+
+const FIRST_IMPORT_CLASS =
+  'grid gap-4 w-full max-w-xl mx-auto [&>[role=tabpanel]]:contents [&>[role=tabpanel]>button]:justify-self-start ' +
+  SHORT_FIRST_IMPORT_CLASS +
+  ' ' +
+  FORM_BESIDE_THE_REST_CLASS;
+
+// @FollowsBlueprint component-lookup-table
+const SCREEN_CLASS_BY_GAMES: ValueByFlag<string> = {
+  true: 'flex flex-col gap-4 w-full max-w-xl mx-auto',
+  false: FIRST_IMPORT_CLASS,
+};
+
+function openOpeningResults(): void {
   openScreen({ kind: 'progress' });
 }
 
@@ -102,7 +121,7 @@ function FilteredGames({ games }: GamesProps) {
   const { t } = useTranslation();
   const { boardStyle } = useAppState();
   const { events } = useReviewLog();
-  const analyses = useGameAnalyses();
+  const analyses = useReplayableAnalyses();
   const [timeClass, setTimeClass] = useState(readGameListFilter);
   const shownGames = useMemo(() => filterGames(games, timeClass), [games, timeClass]);
   const recalledCardIds = useMemo(() => selectRecalledCardIds(events), [events]);
@@ -146,8 +165,8 @@ function KnownGames({ games }: GamesProps) {
       <Card>
         <TrainingLinkRow
           icon="progress"
-          label={t('games.opening-ratings')}
-          onOpen={openOpeningRatings}
+          label={t('games.opening-results')}
+          onOpen={openOpeningResults}
         />
       </Card>
       <Suspense fallback={<p role="status">{t('games.loading')}</p>}>
@@ -172,7 +191,7 @@ export function GamesScreen() {
   });
   const isImportShown = !hasGames || section === 'import';
   return (
-    <div className="flex flex-col gap-4 w-full max-w-xl mx-auto">
+    <div className={SCREEN_CLASS_BY_GAMES[`${hasGames}`]}>
       <DisplayTitle text={t('games.title')} size="screen" />
       {hasGames ? (
         <SectionTabs

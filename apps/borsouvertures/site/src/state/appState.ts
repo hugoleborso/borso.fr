@@ -3,6 +3,7 @@ import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage
 import type { CoachCharacterId } from '@/coach/coach-character.core';
 import type { GameSite } from '@/games/played-game.types';
 import type { OpponentStrengthId } from '@/opponent/opponent-strength.core';
+import { pickGoal, type PickedGoal } from '@/ratings/daily-goal.core';
 import type { BoardThemeId } from '@/theme/boardThemes.utils';
 import type { PieceSetId } from '@/theme/piece-sets.utils';
 import { drawPieceSet } from '@/theme/piece-drawings.setup';
@@ -103,6 +104,14 @@ export function keepReturnFind(find: ReturnFind): void {
 
 export function readFoundOnReturn(): FoundOnReturn | null {
   return store.state.foundOnReturn;
+}
+
+export function keepPickedGoal(picked: PickedGoal): void {
+  update({ pickedGoals: pickGoal(store.state.pickedGoals, picked) });
+}
+
+export function readPickedGoals(): readonly PickedGoal[] {
+  return store.state.pickedGoals;
 }
 
 export function drawStoredPieceSet(): void {

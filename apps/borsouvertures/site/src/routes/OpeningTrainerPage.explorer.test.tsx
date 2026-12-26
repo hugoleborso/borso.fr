@@ -7,6 +7,7 @@ import '@/i18n/i18n';
 import { buildExampleDocument } from '@/decks/deck.test-utils';
 import { replaceExplorerMoves } from '@/explorer/explorer.store';
 import { listStoredDeckLineEvents } from '@/personal-deck/deck-line-event-store.adapter';
+import { linePassMachine } from '@/review/line-pass-machine.setup';
 import { readReviewLog } from '@/review/review-log.store';
 import { setSide } from '@/state/appState';
 import {
@@ -19,7 +20,7 @@ import {
 
 const factory = new IDBFactory();
 const ARROW_ID_PREFIX = /^bors-board-arrowhead-\d+-/;
-const CLASSICAL_LINE = [/^1\. e4/, /^1\.\.\. e5/, /^2\. Nf3/, /^2\.\.\. Nc6/, /^3\. Bc4/];
+const CLASSICAL_LINE = [/^1\.\se4/, /^1\.\.\.\se5/, /^2\.\sNf3/, /^2\.\.\.\sNc6/, /^3\.\sBc4/];
 
 async function openExplore(): Promise<void> {
   await selectExploreTab();
@@ -84,27 +85,27 @@ describe('the open explorer and the personal deck', () => {
   it('refuses a line that holds no move of the side he plays', async () => {
     await openExplore();
     await userEvent.click(screen.getByRole('button', { name: 'Side you play' }));
-    await playCandidate(/^1\. e4/);
+    await playCandidate(/^1\.\se4/);
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(screen.getByText('This line holds no move of yours')).toBeTruthy();
   });
 
   it('keeps the moves played while the reader visits another tab', async () => {
     await openExplore();
-    await playCandidate(/^1\. e4/);
+    await playCandidate(/^1\.\se4/);
     await selectDecksRow();
     await openExplore();
     expect(screen.getByRole('button', { name: 'Take back the last move' })).toHaveProperty(
       'disabled',
       false,
     );
-    expect(screen.getByRole('button', { name: /^1\.\.\. e5/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^1\.\.\.\se5/ })).toBeTruthy();
   });
 
   it('draws an arrow for every move the book knows', async () => {
     await openExplore();
     expect(listArrowMoves()).toEqual(['e2-e4']);
-    await playCandidate(/^1\. e4/);
+    await playCandidate(/^1\.\se4/);
     expect(listArrowMoves()).toEqual(['e7-e5']);
   });
 
@@ -140,13 +141,12 @@ describe('the open explorer and the personal deck', () => {
     await selectDecksRow();
     await userEvent.click(screen.getByRole('tab', { name: 'Decks' }));
     const myLines = screen.getByRole('button', { name: /^My lines/ });
-    expect(myLines.textContent).toContain('3 cards');
+    expect(myLines.textContent).toContain('0 / 1 learned');
     const shipped = screen.getByRole('button', { name: /^Albin Countergambit/ });
     expect(shipped.compareDocumentPosition(myLines)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     await userEvent.click(myLines);
-    await userEvent.click(screen.getByRole('tab', { name: 'Lines' }));
+    expect(screen.queryByRole('tab', { name: 'Traps' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Classical' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Next move' }));
     expect(
       within(screen.getByRole('region', { name: 'Opening' })).getByText('Classical'),
     ).toBeTruthy();
@@ -155,6 +155,7 @@ describe('the open explorer and the personal deck', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
     await userEvent.click(screen.getByRole('tab', { name: 'Decks' }));
     expect(screen.getByRole('heading', { name: 'Opening decks' })).toBeTruthy();
+    expect(linePassMachine.getSnapshot().phase).toBe('idle');
     expect(screen.queryByRole('button', { name: /^My lines/ })).toBeNull();
     await vi.waitFor(async () => {
       const storedKinds = (await listStoredDeckLineEvents(factory)).map((event) => event.kind);

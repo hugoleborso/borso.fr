@@ -1,43 +1,31 @@
 import type { PlayedGame, TimeClass } from '@/games/played-game.types';
 import { groupByKnownKey } from './group-by-key.utils';
 
-export const KNOWN_PERFORMANCE_GAMES = 5;
-export const SETTLED_PERFORMANCE_GAMES = 15;
 export const RECENT_GAMES = 20;
 
 const FEWEST_MOVES_TO_COUNT = 10;
 const PLIES_PER_MOVE = 2;
 const VIRTUAL_DRAWS = 4;
 const POINTS_PER_WIN_SHARE = 400;
-
-const TIME_CLASSES_BY_ANCHOR_PREFERENCE: readonly TimeClass[] = [
-  'rapid',
-  'blitz',
-  'daily',
-  'bullet',
-];
+const FULL_PERCENT = 100;
 
 export type TimeClassView = TimeClass | 'all';
 
-export interface GamePerformance {
+export interface GameResults {
   games: number;
   wins: number;
   draws: number;
   losses: number;
-  performance: number | null;
-  performanceMinusOwnRating: number | null;
-  anchorTimeClass: TimeClass | null;
-  hasMixedTimeClasses: boolean;
-  isProvisional: boolean;
 }
 
-export interface OpeningPerformance extends GamePerformance {
+export interface OpeningPerformance extends GameResults {
   openingId: string;
+  performanceMinusOwnRating: number;
 }
 
 export interface OpeningPerformances {
-  all: GamePerformance;
-  recent: GamePerformance;
+  all: GameResults;
+  recent: GameResults;
   openings: OpeningPerformance[];
 }
 
@@ -56,40 +44,25 @@ function computeAverage(games: readonly PlayedGame[], read: (game: PlayedGame) =
   return games.reduce((sum, game) => sum + read(game), 0) / games.length;
 }
 
-function listTimeClassGroups(games: readonly PlayedGame[]) {
-  return TIME_CLASSES_BY_ANCHOR_PREFERENCE.map((timeClass) => ({
-    timeClass,
-    games: games.filter((game) => game.timeClass === timeClass),
-  }))
-    .filter((group) => group.games.length > 0)
-    .toSorted((left, right) => right.games.length - left.games.length);
-}
-
-export function projectGamePerformance(games: readonly PlayedGame[]): GamePerformance {
+function countResults(games: readonly PlayedGame[]): GameResults {
   const wins = games.filter((game) => game.outcome === 'won').length;
   const losses = games.filter((game) => game.outcome === 'lost').length;
-  const groups = listTimeClassGroups(games);
-  const anchor = games.length < KNOWN_PERFORMANCE_GAMES ? undefined : groups[0];
-  const record = {
-    games: games.length,
-    wins,
-    draws: games.length - wins - losses,
-    losses,
-    hasMixedTimeClasses: groups.length > 1,
-    isProvisional: games.length < SETTLED_PERFORMANCE_GAMES,
-  };
-  if (anchor === undefined) {
-    return { ...record, performance: null, performanceMinusOwnRating: null, anchorTimeClass: null };
-  }
+  return { games: games.length, wins, draws: games.length - wins - losses, losses };
+}
+
+export function computeWinPercent({ wins, games }: GameResults): number {
+  return Math.round((FULL_PERCENT * wins) / games);
+}
+
+function projectOpeningPerformance(
+  openingId: string,
+  games: readonly PlayedGame[],
+): OpeningPerformance {
+  const counts = countResults(games);
   const edge =
     computeAverage(games, (game) => game.opponentRating - game.readerRating) +
-    (POINTS_PER_WIN_SHARE * (wins - losses)) / (games.length + VIRTUAL_DRAWS);
-  return {
-    ...record,
-    performance: Math.round(computeAverage(anchor.games, (game) => game.readerRating) + edge),
-    performanceMinusOwnRating: Math.round(edge),
-    anchorTimeClass: anchor.timeClass,
-  };
+    (POINTS_PER_WIN_SHARE * (counts.wins - counts.losses)) / (games.length + VIRTUAL_DRAWS);
+  return { openingId, ...counts, performanceMinusOwnRating: Math.round(edge) };
 }
 
 // @FollowsBlueprint core-projection
@@ -103,14 +76,14 @@ export function projectOpeningPerformances(
   );
   const gamesByOpeningId = groupByKnownKey(counted, (game) => openingIdByGameId.get(game.id));
   const openings = [...gamesByOpeningId]
-    .map(([openingId, openingGames]) => ({ openingId, ...projectGamePerformance(openingGames) }))
+    .map(([openingId, openingGames]) => projectOpeningPerformance(openingId, openingGames))
     .toSorted(
       (left, right) =>
         right.games - left.games || left.openingId.localeCompare(right.openingId, 'en'),
     );
   return {
-    all: projectGamePerformance(counted),
-    recent: projectGamePerformance(counted.slice(0, RECENT_GAMES)),
+    all: countResults(counted),
+    recent: countResults(counted.slice(0, RECENT_GAMES)),
     openings,
   };
 }

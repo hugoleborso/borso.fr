@@ -1,13 +1,14 @@
 import { type Chess, type Color, SQUARES } from 'chess.js';
 import { formatLocalizedMove } from '@/training/openings/localized-notation.utils';
 import { listInSeededOrder, placeAnswer } from '@/training/openings/seeded-order.utils';
-import type { TextRef, TrainingStep } from '@/training/training-card.types';
+import type { ChoiceStep, SquaresStep, TextRef } from '@/training/training-card.types';
 import { type HiddenMoves, type PlayedLine, removeCheckSigns } from './blindfold-lines.core';
-import { ALL_SQUARES, measureGap } from './board-geometry.core';
-import { buildPlainChoices, selectYesNo, YES_NO_CHOICES } from './square-cards.core';
+import { selectYesNo, YES_NO_CHOICES } from './square-cards.core';
+
+type BlindfoldStep = ChoiceStep | SquaresStep;
 
 export interface BlindfoldQuestion {
-  step: TrainingStep;
+  step: BlindfoldStep;
   explanation: TextRef;
 }
 
@@ -21,13 +22,11 @@ const OPPONENT_BY_COLOR = { w: 'b', b: 'w' } as const satisfies Record<Color, Co
 
 const TURN_KEYS = {
   w: {
-    queen: 'drills.vision.blindfold.queen.prompt-white',
     check: 'drills.vision.blindfold.check.prompt-white',
     capture: 'drills.vision.blindfold.capture.prompt-white',
     findMove: 'drills.vision.blindfold.find-move.prompt-white',
   },
   b: {
-    queen: 'drills.vision.blindfold.queen.prompt-black',
     check: 'drills.vision.blindfold.check.prompt-black',
     capture: 'drills.vision.blindfold.capture.prompt-black',
     findMove: 'drills.vision.blindfold.find-move.prompt-black',
@@ -35,44 +34,20 @@ const TURN_KEYS = {
 } as const satisfies Record<Color, Record<string, string>>;
 
 function buildQuestion(
-  step: TrainingStep,
+  step: BlindfoldStep,
   explanationKey: string,
   values: Record<string, string>,
 ): BlindfoldQuestion {
   return { step, explanation: { kind: 'key', key: explanationKey, values } };
 }
 
+function listAnswerTexts(step: BlindfoldStep): readonly string[] {
+  return step.kind === 'squares' ? step.answerSquares : [removeCheckSigns(step.answerId)];
+}
+
 // @FollowsBlueprint core-decision
-export function askQueenSquare({
-  game,
-  moves,
-  values,
-  seed,
-}: HiddenMoves): BlindfoldQuestion | null {
-  const queenMove = moves.findLast(({ piece }) => piece === 'q');
-  if (queenMove === undefined) return null;
-  const { color, from: departure } = queenMove;
-  const [square, ...otherSquares] = game.findPiece({ type: 'q', color });
-  if (square === undefined || otherSquares.length > 0) return null;
-  const neighbours = ALL_SQUARES.filter((candidate) => {
-    const { files, ranks } = measureGap(square, candidate);
-    return Math.max(files, ranks) === 1 && candidate !== departure;
-  });
-  const wrongSquares = [departure, ...listInSeededOrder(neighbours, seed)].slice(
-    0,
-    WRONG_ANSWER_COUNT,
-  );
-  return buildQuestion(
-    {
-      kind: 'choice',
-      prompt: { kind: 'key', key: TURN_KEYS[color].queen, values },
-      choices: buildPlainChoices(placeAnswer(square, wrongSquares, seed)),
-      answerId: square,
-      feedback: null,
-    },
-    'drills.vision.blindfold.queen.explanation',
-    { square },
-  );
+export function isAnswerWritten(step: BlindfoldStep, { text }: HiddenMoves): boolean {
+  return listAnswerTexts(step).every((answer) => text.en.includes(answer));
 }
 
 function listCheckingSquares(game: Chess): string[] {
@@ -82,15 +57,16 @@ function listCheckingSquares(game: Chess): string[] {
     .flatMap((square) => game.attackers(square, OPPONENT_BY_COLOR[readerColor]));
 }
 
-export function askCheck({ game, values }: HiddenMoves): BlindfoldQuestion {
+export function askCheck({ game, text, movesUci }: HiddenMoves): BlindfoldQuestion {
   const isInCheck = game.inCheck();
   return buildQuestion(
     {
       kind: 'choice',
-      prompt: { kind: 'key', key: TURN_KEYS[game.turn()].check, values },
+      prompt: { kind: 'key', key: TURN_KEYS[game.turn()].check },
       choices: YES_NO_CHOICES,
       answerId: selectYesNo(isInCheck),
       feedback: null,
+      hiddenMoves: { text, playedAfterAnswerUci: movesUci },
     },
     isInCheck
       ? 'drills.vision.blindfold.check.explanation-yes'
@@ -99,7 +75,7 @@ export function askCheck({ game, values }: HiddenMoves): BlindfoldQuestion {
   );
 }
 
-export function askCaptures({ game, values }: HiddenMoves): BlindfoldQuestion | null {
+export function askCaptures({ game, text, movesUci }: HiddenMoves): BlindfoldQuestion | null {
   const captures = game.moves().map((san) => CAPTURE_SQUARE.exec(san)?.[1]);
   const squares = [...new Set(captures)].filter((square) => square !== undefined).toSorted();
   const isAskable =
@@ -108,9 +84,10 @@ export function askCaptures({ game, values }: HiddenMoves): BlindfoldQuestion | 
   return buildQuestion(
     {
       kind: 'squares',
-      prompt: { kind: 'key', key: TURN_KEYS[game.turn()].capture, values },
+      prompt: { kind: 'key', key: TURN_KEYS[game.turn()].capture },
       answerSquares: squares,
       feedback: null,
+      hiddenMoves: { text, playedAfterAnswerUci: movesUci },
     },
     'drills.vision.blindfold.capture.explanation',
     { squares: squares.join(SQUARE_SEPARATOR) },
@@ -118,11 +95,12 @@ export function askCaptures({ game, values }: HiddenMoves): BlindfoldQuestion | 
 }
 
 export function askCheckingMove(
-  { game, values, seed }: HiddenMoves,
+  { game, text, movesUci, seed }: HiddenMoves,
   line: PlayedLine,
 ): BlindfoldQuestion | null {
   const answer = String(line.movesSan.at(-1));
-  const departure = String(line.movesUci.at(-1)).slice(0, SQUARE_LENGTH);
+  const answerUci = String(line.movesUci.at(-1));
+  const departure = answerUci.slice(0, SQUARE_LENGTH);
   const wrongMoves = listInSeededOrder(
     SQUARES.filter((square) => square === departure)
       .flatMap((square) => game.moves({ square }))
@@ -134,13 +112,14 @@ export function askCheckingMove(
   return buildQuestion(
     {
       kind: 'choice',
-      prompt: { kind: 'key', key: TURN_KEYS[game.turn()].findMove, values },
+      prompt: { kind: 'key', key: TURN_KEYS[game.turn()].findMove },
       choices: placeAnswer(answer, wrongMoves, seed).map((san) => ({
         id: san,
         label: { kind: 'content', text: formatLocalizedMove(removeCheckSigns(san)) },
       })),
       answerId: answer,
       feedback: null,
+      hiddenMoves: { text, playedAfterAnswerUci: [...movesUci, answerUci] },
     },
     'drills.vision.blindfold.find-move.explanation',
     { moveEnglish: move.en, moveFrench: move.fr },

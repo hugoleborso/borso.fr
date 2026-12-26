@@ -75,6 +75,21 @@ describe('the palette', () => {
   it('colours the bar of the phone like the page', () => {
     expect(PAGE_SHELL).toContain(`<meta name="theme-color" content="${String(PALETTE.page)}" />`);
   });
+
+  it('gives the installed app a top strip iOS reads the page colour from, and nobody sees', () => {
+    const [, classes = ''] = /data-top-strip[^>]*class="([^"]*)"/.exec(PAGE_SHELL) ?? [];
+    expect(classes.split(' ')).toEqual(
+      expect.arrayContaining([
+        'hidden',
+        '[@media(display-mode:standalone)]:block',
+        'fixed',
+        'top-0',
+        'bg-page',
+        'bg-clip-text',
+        'pointer-events-none',
+      ]),
+    );
+  });
 });
 
 describe('the variables of the site', () => {

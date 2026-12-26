@@ -13,8 +13,10 @@ interface TrainingVerdictProps {
   outcome: ReviewOutcome;
   gainedPoints: number;
   answer: string;
+  hiddenMoves: string | null;
   texts: readonly string[];
   sourceUrl: string | null;
+  onAnalyse: (() => void) | null;
   onNext: () => void;
 }
 
@@ -25,7 +27,7 @@ interface VerdictLook {
 
 const PANEL_CLASS =
   SHEET_SCOPE_CLASS +
-  ' absolute inset-x-0 bottom-0 top-board-frame landscape:top-0 z-10 flex flex-col gap-2 px-4 pt-2 landscape:pt-3 pb-3 animate-verdict-in ' +
+  ' absolute inset-x-0 bottom-0 top-board-frame landscape:top-0 z-10 flex flex-col gap-2 portrait:short:gap-1 px-4 pt-2 portrait:short:pt-1 landscape:pt-3 pb-3 animate-verdict-in ' +
   'after:absolute after:inset-x-0 after:top-full after:h-16 after:bg-sheet ' +
   'roomy:rounded-card roomy:after:hidden landscape:rounded-card landscape:after:hidden';
 
@@ -62,14 +64,19 @@ const POINTS_CLASS =
   ' inline-flex items-center justify-center shrink-0 min-w-13 min-h-(--points-height) px-2 rounded-points text-2xl leading-none tabular-nums ' +
   'bg-points text-on-points shadow-points animate-points-in';
 
+const ACTIONS_CLASS =
+  'flex items-center gap-3 @max-[18.5rem]:-ml-1 @max-[18.5rem]:gap-1 @max-[18.5rem]:[&>button]:px-1 @max-[18.5rem]:[&>div_span]:px-2';
+
 // @FollowsBlueprint molecule-local-state
 export function TrainingVerdict({
   coach,
   outcome,
   gainedPoints,
   answer,
+  hiddenMoves,
   texts,
   sourceUrl,
+  onAnalyse,
   onNext,
 }: TrainingVerdictProps) {
   const { t } = useTranslation();
@@ -97,21 +104,29 @@ export function TrainingVerdict({
       </div>
       {isExplained ? (
         <div className="min-h-0 animate-verdict-text">
+          {hiddenMoves === null ? null : (
+            <p className="font-mono text-base leading-6 font-bold">{hiddenMoves}</p>
+          )}
           <p ref={setShownText} className="text-base leading-snug line-clamp-3">
             {texts.join(' ')}
           </p>
         </div>
       ) : null}
-      <div className="flex items-center gap-3 shrink-0 mt-auto">
-        {hasMoreToRead ? (
-          <Button
-            label={t('training.read-all')}
-            variant="quiet"
-            onActivate={() => setIsSheetOpen(true)}
-          />
-        ) : null}
-        <div className="grid flex-1">
-          <Button label={t('training.next')} variant="primary" size="large" onActivate={onNext} />
+      <div className="shrink-0 mt-auto @container">
+        <div className={ACTIONS_CLASS}>
+          {hasMoreToRead ? (
+            <Button
+              label={t('training.read-all')}
+              variant="quiet"
+              onActivate={() => setIsSheetOpen(true)}
+            />
+          ) : null}
+          {onAnalyse === null ? null : (
+            <Button label={t('training.analysis.open')} variant="quiet" onActivate={onAnalyse} />
+          )}
+          <div className="grid flex-1">
+            <Button label={t('training.next')} variant="primary" size="large" onActivate={onNext} />
+          </div>
         </div>
       </div>
       {isSheetOpen ? (

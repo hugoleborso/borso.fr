@@ -14,7 +14,7 @@ interface MissionRowProps {
 }
 
 const ROW_CLASS =
-  'flex items-center gap-3 w-full min-h-13.5 short:min-h-11.5 text-left font-bold text-lg leading-tight touch-manipulation ' +
+  'flex items-center gap-3 w-full min-h-13.5 short:min-h-11.5 tight:min-h-11 sideways:min-h-11 text-left font-bold text-lg sideways:text-base leading-tight touch-manipulation ' +
   'transition-transform duration-(--motion-press) ease-press active:[transform:var(--transform-tap)]';
 
 const ROW_CLASS_BY_DONE: ValueByFlag<string> = {
@@ -23,7 +23,7 @@ const ROW_CLASS_BY_DONE: ValueByFlag<string> = {
 };
 
 const MEDAL_CLASS =
-  'inline-flex items-center justify-center size-10 short:size-9 shrink-0 rounded-medal shadow-medal';
+  'inline-flex items-center justify-center size-10 short:size-9 tight:size-8 shrink-0 rounded-medal shadow-medal';
 
 const PROGRESS_CLASS = DISPLAY_CLASS + ' text-xl tabular-nums';
 

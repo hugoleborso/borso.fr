@@ -24,7 +24,16 @@ describe('listGamesToAnalyse', () => {
 
   it('leaves out the games already analysed', () => {
     const left = buildPlayedGame({ id: 'left' });
-    expect(listGamesToAnalyse([buildPlayedGame(), left], [buildAnalysis()])).toEqual([left]);
+    expect(listGamesToAnalyse([buildPlayedGame(), left], [buildAnalysis({ grades: [] })])).toEqual([
+      left,
+    ]);
+  });
+
+  it('takes the games analysed before the grades after the ones never analysed', () => {
+    const never = buildGame('bullet', '2026-01-05T00:00:00.000Z');
+    const ungraded = buildGame('rapid', '2026-12-21T00:00:00.000Z');
+    const analyses = [buildAnalysis({ id: ungraded.id })];
+    expect(listGamesToAnalyse([ungraded, never], analyses)).toEqual([never, ungraded]);
   });
 
   it('is offered 20 games at a time', () => {

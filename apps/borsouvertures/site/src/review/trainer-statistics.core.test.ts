@@ -26,6 +26,7 @@ describe('projectTrainerStatistics', () => {
       decks: [deck],
       events: [],
       ratingByCardId: new Map(),
+      pickedGoals: [],
       scheduler,
       now: new Date('2026-01-05T08:00:00.000Z'),
       utcOffsetMinutes: 0,
@@ -51,15 +52,19 @@ describe('projectTrainerStatistics', () => {
         calendarDay: '2026-01-05',
       }),
     ];
-    const statistics = projectTrainerStatistics({
+    const input = {
       decks: [deck],
       events,
       ratingByCardId: new Map(),
+      pickedGoals: [],
       scheduler,
       now: new Date('2026-01-04T23:30:00.000Z'),
       utcOffsetMinutes: PARIS_WINTER_OFFSET_MINUTES,
-    });
+    };
+    const statistics = projectTrainerStatistics(input);
     expect(statistics.streakDays).toBe(1);
+    const pickedGoals = [{ fromDay: '2026-01-04', points: 500 }];
+    expect(projectTrainerStatistics({ ...input, pickedGoals }).streakDays).toBe(0);
     expect(statistics.recentRetention).toEqual([
       { deckId: deck.id, kind: 'measured', reviews: 2, recalled: 1, percent: 50 },
     ]);

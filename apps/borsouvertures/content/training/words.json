@@ -44,7 +44,7 @@
     },
     "definition": {
       "en": "The attacked piece shields its own king, so moving it is illegal.",
-      "fr": "La pièce attaquée protège son propre roi : la bouger est illégal."
+      "fr": "La pièce attaquée protège son propre roi : la bouger est illégal."
     },
     "example": {
       "fen": "4k3/pppp1ppp/8/4n3/8/8/PPP2PPP/4R1K1 b - - 0 1",
@@ -428,7 +428,7 @@
     },
     "definition": {
       "en": "A piece with no safe square left, wherever it goes it is lost.",
-      "fr": "Une pièce qui n'a plus aucune case sûre : où qu'elle aille, elle est perdue."
+      "fr": "Une pièce qui n'a plus aucune case sûre : où qu'elle aille, elle est perdue."
     },
     "example": {
       "fen": "6k1/5ppp/8/8/8/1P6/bKP5/8 b - - 0 1",
@@ -756,7 +756,7 @@
     },
     "definition": {
       "en": "It has no friendly pawn on either neighbouring file, so only pieces can defend it.",
-      "fr": "Il n'a aucun pion ami sur les colonnes voisines : seules des pièces peuvent le défendre."
+      "fr": "Il n'a aucun pion ami sur les colonnes voisines : seules des pièces peuvent le défendre."
     },
     "example": {
       "fen": "r4rk1/pp3ppp/4p3/8/3P4/2N5/PP3PPP/R4RK1 w - - 0 1",
@@ -828,7 +828,7 @@
     },
     "definition": {
       "en": "No enemy pawn can stop it, and a friendly pawn defends it, so the king cannot take it.",
-      "fr": "Aucun pion adverse ne peut l'arrêter et un pion ami le défend : le roi ne peut pas le prendre."
+      "fr": "Aucun pion adverse ne peut l'arrêter et un pion ami le défend : le roi ne peut pas le prendre."
     },
     "example": {
       "fen": "6k1/5ppp/8/3P4/4P3/8/5PPP/6K1 w - - 0 1",
@@ -1062,7 +1062,7 @@
     },
     "definition": {
       "en": "There is no pawn of either colour on it, so rooks love it.",
-      "fr": "Il n'y a plus aucun pion dessus, ni blanc ni noir : les tours l'adorent."
+      "fr": "Il n'y a plus aucun pion dessus, ni blanc ni noir : les tours l'adorent."
     },
     "example": {
       "fen": "r4rk1/ppp1pppp/8/8/8/8/PPP1PPPP/3R1RK1 w - - 0 1",
@@ -1098,7 +1098,7 @@
     },
     "definition": {
       "en": "A heavy piece deep in enemy land: it attacks unmoved pawns and shuts the king in.",
-      "fr": "Une pièce lourde chez l'adversaire : elle attaque les pions restés chez eux et enferme le roi."
+      "fr": "Une pièce lourde chez l'adversaire : elle attaque les pions restés chez eux et enferme le roi."
     },
     "example": {
       "fen": "6k1/1p1R1pp1/7p/8/8/8/5PPP/6K1 w - - 0 1",
@@ -1334,7 +1334,7 @@
     },
     "definition": {
       "en": "Rook ending: the king is in front of its pawn on the seventh, and it wins by building a bridge.",
-      "fr": "Finale de tours : le roi est devant son pion en septième, et on gagne en construisant un pont."
+      "fr": "Finale de tours : le roi est devant son pion en septième, et on gagne en construisant un pont."
     },
     "example": {
       "fen": "1K6/1P2k3/8/8/8/8/r7/3R4 w - - 0 1",
@@ -1352,7 +1352,7 @@
     },
     "definition": {
       "en": "Rook ending: the defender's rook holds his third rank, then checks from behind once the pawn gets there.",
-      "fr": "Finale de tours : ta tour tient ta troisième rangée, puis donne échec par-derrière quand le pion y arrive."
+      "fr": "Finale de tours : ta tour tient ta troisième rangée, puis donne échec par-derrière quand le pion y arrive."
     },
     "example": {
       "fen": "4k3/7R/r7/3KP3/8/8/8/8 w - - 0 1",
@@ -1514,7 +1514,7 @@
     },
     "definition": {
       "en": "Same position, same player to move, for the third time: a draw can be claimed.",
-      "fr": "Même position, même joueur au trait, pour la troisième fois : on peut demander la nulle."
+      "fr": "Même position, même joueur au trait, pour la troisième fois : on peut demander la nulle."
     },
     "example": null,
     "distractorIds": ["fifty-move-rule", "stalemate", "perpetual-check"]

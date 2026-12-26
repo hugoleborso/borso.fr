@@ -1,10 +1,11 @@
-import { ACTIVE_BUTTON_CLASS, BUTTON_CLASS } from '@/components/atoms/buttonStyles';
+import { ACTIVE_BUTTON_CLASS, BUTTON_CLASS, DISABLED_CLASS } from '@/components/atoms/buttonStyles';
 import { Icon, type IconName } from '@/components/atoms/Icon';
 
 export type IconButtonVariant = 'plain' | 'outlined' | 'primary';
 
 const CLASS_BY_VARIANT = {
   plain:
+    DISABLED_CLASS +
     'inline-flex items-center justify-center size-12 shrink-0 rounded-control text-ink hover:bg-surface',
   outlined: BUTTON_CLASS,
   primary: ACTIVE_BUTTON_CLASS,
