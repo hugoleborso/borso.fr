@@ -62,9 +62,9 @@
     "session-expired": "Session expirée.",
     "refusal": {
       "invalid-credentials": "Mot de passe incorrect.",
-      "rate-limited": "Trop de tentatives. Réessayez plus tard.",
+      "rate-limited": "Trop de tentatives. Réessaie plus tard.",
       "auth-not-bootstrapped": "La connexion n'est pas encore configurée sur ce serveur.",
-      "unavailable": "Le serveur est injoignable. Réessayez plus tard."
+      "unavailable": "Le serveur est injoignable. Réessaie plus tard."
     }
   },
   "tab-bar": {
@@ -351,7 +351,7 @@
   },
   "load-failure": {
     "title": "Impossible de charger les ouvertures",
-    "message": "Le jeu de données des ouvertures n'a pas pu être chargé. Rechargez la page."
+    "message": "Le jeu de données des ouvertures n'a pas pu être chargé. Recharge la page."
   },
   "board": {
     "piece": {

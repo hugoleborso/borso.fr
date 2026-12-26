@@ -90,3 +90,6 @@
 2026-12-26	agent-work-folder	acted	6
 2026-12-26	validation-runs-as-its-agent	refuse	3
 2026-12-26	worktree-dependencies	context	3
+2026-12-26	agent-work-folder	acted	1
+2026-12-26	no-broad-kill	refuse	1
+2026-12-26	worktree-dependencies	context	1

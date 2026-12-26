@@ -5,7 +5,7 @@ sourceUrl: https://en.wikipedia.org/wiki/Albin_Countergambit
 
 ## 1. d4 d5
 
-Prenez votre part du centre. Contre 2. c4, le gambit arrive au coup suivant. Contre les systèmes tranquilles, les Noirs construisent un seul schéma simple : cavalier en f6, pion en c5, cavalier en c6.
+Prends ta part du centre. Contre 2. c4, le gambit arrive au coup suivant. Contre les systèmes tranquilles, les Noirs construisent un seul schéma simple : cavalier en f6, pion en c5, cavalier en c6.
 
 ## 1. d4 d5 2. c4 e5
 
@@ -229,7 +229,7 @@ Proposer l'échange des fous. Si les Blancs prennent, la dame reprend et les Noi
 
 ## 1. d4 d5 2. Bf4 Nf6 3. e3 c5 4. c3 Nc6 5. Nd2 e6 6. Ngf3 Bd6 7. Bg3 O-O
 
-Roquer. Ne pas prendre en g3 tant que les Blancs n'ont pas roqué : après hxg3, la tour h1 regarde droit vers votre roi.
+Roquer. Ne pas prendre en g3 tant que les Blancs n'ont pas roqué : après hxg3, la tour h1 regarde droit vers ton roi.
 
 ## 1. d4 d5 2. Bf4 Nf6 3. e3 c5 4. c3 Nc6 5. Nd2 e6 6. Ngf3 Bd6 7. Bg3 O-O 8. Bd3 b6
 
