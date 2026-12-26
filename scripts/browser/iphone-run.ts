@@ -249,6 +249,7 @@ async function didInstalledPageAnswer(): Promise<boolean> {
 
 async function openFromHomeScreen(name: string, launchesLeft = MOST_LAUNCHES): Promise<void> {
   const icon = `type == 'XCUIElementTypeIcon' AND label == ${JSON.stringify(name)} AND visible == 1`;
+  await runMobile('activateApp', { bundleId: HOME_SCREEN });
   await runMobile('pressButton', { name: 'home' });
   await tapNative(icon, buildHomeScreenWalk());
   await pause(UNINSPECTED_LAUNCH_MILLISECONDS);
@@ -258,7 +259,6 @@ async function openFromHomeScreen(name: string, launchesLeft = MOST_LAUNCHES): P
   await shoot(`blank-launch-${launchesLeft}`).catch(() => null);
   if (launchesLeft === 1) throw new Error(`${name} opened from the home screen and showed no page`);
   await runMobile('terminateApp', { bundleId: HOME_SCREEN_APP }).catch(() => null);
-  await runMobile('activateApp', { bundleId: HOME_SCREEN });
   await openFromHomeScreen(name, launchesLeft - 1);
 }
 
