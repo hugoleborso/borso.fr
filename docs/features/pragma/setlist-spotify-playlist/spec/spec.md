@@ -117,9 +117,9 @@ Error cases:
 
 | ADR | Decision | What it constrains downstream |
 |---|---|---|
-| `pragma-keeps-the-band-spotify-refresh-token-in-a-blocked-table` (to write) | A third party's user refresh token is stored in `spotify_connection`, plain, in a table no preview and no reader role can read | The stack's blocked-table list, the wide event (no token, no code, no account name), the rotation write |
-| `pragma-connects-spotify-with-the-authorization-code-flow` (to write) | An app that only used client credentials gains a user flow with a public callback and a signed `state` | One more public route, the redirect address registered at Spotify, the scope `playlist-modify-public` alone |
-| Revision of `2026-09-15T2023` | Spotify ids are also resolved after link time, and the answer is dated | Drops "one Spotify call per song ever" and "there is no backfill" |
+| [ADR-2026-12-26T0053](../../../../adr/2026-12-26T0053-pragma-keeps-the-band-spotify-refresh-token-in-a-blocked-table.md) | A third party's user refresh token is stored in `spotify_connection`, plain, in a table no preview and no reader role can read | The stack's blocked-table list, the wide event (no token, no code, no account name), the rotation write |
+| [ADR-2026-12-26T0054](../../../../adr/2026-12-26T0054-pragma-connects-spotify-with-the-authorization-code-flow.md) | An app that only used client credentials gains a user flow with a public callback and a signed `state` | One more public route, the redirect address registered at Spotify, the scope `playlist-modify-public` alone |
+| [ADR-2026-09-15T2023](../../../../adr/2026-09-15T2023-spotify-track-ids-resolved-by-isrc-at-link-time.md), revision of 2026-12-26 | Spotify ids are also resolved after link time, and the answer is dated | Drops "one Spotify call per song ever" and "there is no backfill" |
 
 No new dependency. The adapter calls Spotify with `fetch`.
 
