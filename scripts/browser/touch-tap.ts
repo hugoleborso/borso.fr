@@ -13,6 +13,7 @@ import { FIRST_VISIBLE_SCRIPT } from './first-visible';
 import {
   judgeTouchTap,
   parseTapPoint,
+  type TapPoint,
   parseTouchTapArguments,
   readReportedEvent,
   type RecordedInputEvent,
@@ -29,10 +30,10 @@ const USAGE = [
   'the control (button, link, label, role) around the innermost element whose aria-label',
   'or text, as written or as rendered (CSS uppercase), is exactly <name>, a control before a',
   'heading of the same name. It scrolls only to a target off screen, and waits until nothing',
-  "covers the target's centre, then taps with a real touch",
+  "covers the target's centre, or else takes a point where the target shows, then taps with a real touch",
   'through CDP Input.dispatchTouchEvent on --socket (phone.sh passes its active tab),',
   'with touch emulation at the current viewport, and prints which events reached it.',
-  'coverBeforeScroll is what covered the target where the page stood, null when nothing did.',
+  'coverBeforeScroll is what covered the target where the page stood.',
   'Exits 1 when the tap did not arrive as touch on the element. A longer --hold is a long',
   'press: it prints the page during the hold too, and needs no click on the element.',
   '',
@@ -42,7 +43,6 @@ const PAGE_LEFT = 'the tap navigated away before the page could be read';
 const SETTLE_MILLISECONDS = 300;
 const TOUCH_RADIUS = 12;
 const TAP_TARGET_GLOBAL = '__borsoTapTarget';
-const COVER_BEFORE_SCROLL_GLOBAL = '__borsoCoverBeforeScroll';
 const COVER_WAIT_MILLISECONDS = 5000;
 const COVER_POLL_MILLISECONDS = 100;
 
@@ -52,7 +52,7 @@ function buildPreparationScript(selector: string): string {
     const target = firstVisible(${JSON.stringify(selector)});
     if (target === undefined) return null;
     window.${TAP_TARGET_GLOBAL} = target;
-    window.${COVER_BEFORE_SCROLL_GLOBAL} = ${COVER_SCRIPT};
+    const coverBeforeScroll = ${COVER_SCRIPT};
     const { top, height } = target.getBoundingClientRect();
     const centre = top + height / 2;
     if (centre < 0 || centre > innerHeight) target.scrollIntoView({ block: 'center' });
@@ -66,10 +66,18 @@ function buildPreparationScript(selector: string): string {
         }));
       }, { capture: true, signal: ${PROBE_SIGNAL} });
     }
-    const box = target.getBoundingClientRect();
-    return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    return coverBeforeScroll ?? 'nothing';
   })()`;
 }
+
+const FIND_BARE_POINT_SCRIPT = `(() => {
+  const target = window.${TAP_TARGET_GLOBAL};
+  const box = target.getBoundingClientRect();
+  const shares = [0.5, 0.25, 0.75, 0.04, 0.96];
+  return shares
+    .flatMap((down) => shares.map((across) => ({ x: box.left + box.width * across, y: box.top + box.height * down })))
+    .find(({ x, y }) => target.contains(document.elementFromPoint(x, y))) ?? null;
+})()`;
 
 const COVER_SCRIPT = `(() => {
   const target = window.${TAP_TARGET_GLOBAL};
@@ -80,14 +88,18 @@ const COVER_SCRIPT = `(() => {
   return hit === null ? 'the edge of the screen: its centre is outside' : hit.outerHTML.slice(0, 160);
 })()`;
 
-async function waitUntilUncovered(send: CdpSend): Promise<void> {
+async function getPointToTap(send: CdpSend): Promise<TapPoint> {
   let cover: unknown = null;
   for (let waited = 0; waited <= COVER_WAIT_MILLISECONDS; waited += COVER_POLL_MILLISECONDS) {
     cover = await send('Runtime.evaluate', { expression: COVER_SCRIPT, returnByValue: true });
-    if (cover === null) return;
+    if (cover === null) break;
     await pause(COVER_POLL_MILLISECONDS);
   }
-  throw new Error(`the target's centre stayed covered by ${String(cover)}`);
+  const point = parseTapPoint(
+    await send('Runtime.evaluate', { expression: FIND_BARE_POINT_SCRIPT, returnByValue: true }),
+  );
+  if (point !== null) return point;
+  throw new Error(`the whole target stayed covered, its centre by ${String(cover)}`);
 }
 
 async function didTapArriveAsTouch(options: TouchTapOptions): Promise<boolean> {
@@ -98,30 +110,24 @@ async function didTapArriveAsTouch(options: TouchTapOptions): Promise<boolean> {
       () => PAGE_LEFT,
     );
   const isLongPress = options.holdMilliseconds > TAP_HOLD_MILLISECONDS;
-  const reported: RecordedInputEvent[] = [];
+  const events: RecordedInputEvent[] = [];
   socket.addEventListener('message', (message) => {
     const event = readReportedEvent(String(message.data));
-    if (event !== null) reported.push(event);
+    if (event !== null) events.push(event);
   });
   try {
     await send('Runtime.enable');
     await send('Runtime.addBinding', { name: TOUCH_TAP_BINDING });
     await emulateTouch(send);
-    const point = parseTapPoint(
-      await send('Runtime.evaluate', {
-        expression: buildPreparationScript(options.selector),
-        returnByValue: true,
-      }),
-    );
-    if (point === null)
+    const coverBeforeScroll = await send('Runtime.evaluate', {
+      expression: buildPreparationScript(options.selector),
+      returnByValue: true,
+    });
+    if (coverBeforeScroll === null)
       throw new Error(
         `no visible element matches ${options.selector}; a match in a closed <details> or under display: none is hidden, one below the fold is scrolled to`,
       );
-    const coverBeforeScroll = await send('Runtime.evaluate', {
-      expression: `window.${COVER_BEFORE_SCROLL_GLOBAL}`,
-      returnByValue: true,
-    });
-    await waitUntilUncovered(send);
+    const point = await getPointToTap(send);
     const touchPoint = { ...point, radiusX: TOUCH_RADIUS, radiusY: TOUCH_RADIUS, force: 1 };
     await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [touchPoint] });
     await pause(options.holdMilliseconds);
@@ -129,16 +135,9 @@ async function didTapArriveAsTouch(options: TouchTapOptions): Promise<boolean> {
     await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await pause(SETTLE_MILLISECONDS);
     const page = await readPage();
-    const verdict = judgeTouchTap(reported, isLongPress);
-    const printed = {
-      ...options,
-      coverBeforeScroll,
-      point,
-      pageDuringHold,
-      page,
-      events: reported,
-    };
-    process.stdout.write(`${JSON.stringify({ ...printed, verdict }, null, 2)}\n`);
+    const verdict = judgeTouchTap(events, isLongPress);
+    const report = { ...options, coverBeforeScroll, point, pageDuringHold, page, events, verdict };
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     return verdict.isRealTouch;
   } finally {
     await closeSession(socket);

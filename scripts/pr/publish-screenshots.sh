@@ -101,7 +101,7 @@ publish_to_branch() {
     commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} \
       -m "docs: screenshots of $feature_branch in $target")
 
-    git push --quiet origin "$commit:refs/heads/$orphan_branch" && return
+    git -c push.negotiate=false push --quiet origin "$commit:refs/heads/$orphan_branch" && return
     sleep "$delay"
   done
   echo "[publish-screenshots] every push to $orphan_branch failed" >&2

@@ -251,6 +251,20 @@ describe('the feature-pipeline workflow script', () => {
     expect(visual.prompt).toContain('row 0');
   });
 
+  it('tells the recorder where the technical report is, and each slice to meet the gates', async () => {
+    const run = await replay(SPEC);
+
+    expect(find(run, 'technical-validation-01-record').prompt).toContain(
+      'at docs/features/pragma/sign-up/validation/technical-validation-2026-12-13-1700.md',
+    );
+    expect(find(run, 'implementation-02').prompt).toContain(
+      '--changed implementation-01-sha --coverage',
+    );
+    expect(find(run, 'implementation-02').prompt).toContain(
+      'scripts/mutate-changed.sh implementation-01-sha',
+    );
+  });
+
   it('runs one fix round and a second technical round after a FAIL, then ships', async () => {
     const run = await replay(
       { specPath: SPEC, goal: 'let a member sign up', directives: ['keep the form to one field'] },

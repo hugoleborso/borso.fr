@@ -30,9 +30,12 @@ The lazy glob loads nothing, so the test still reads the content with
 `readFileSync` on the glob's keys. See
 `apps/pragma/site/src/lib/design-tokens.utils.test.ts`.
 
-Tests that read migrations with `readdirSync`, such as each app's
-`migrations.audit.test.ts`, still run only in CI's full suite when a `.sql`
-file changes. A `.sql` file is not a module, so a glob does not help there.
+A `.sql` file is not a module, so a glob does not help there. The shared
+`listRerunTriggers` of `scripts/vitest-coverage-gate.ts` names the
+migrations instead, and a changed one reruns the whole project of its app
+([the-new-table-no-local-test-saw](../dantotsus/the-new-table-no-local-test-saw.md)).
+The pre-push runs `test:core` only, so each app's `migrations.audit.test.ts`,
+a back-end test, still runs first in CI.
 
 A test that spawns a shell script by path is skipped the same way. On PR #455,
 `pnpm exec vitest run --changed <sha>` at the repository root printed
