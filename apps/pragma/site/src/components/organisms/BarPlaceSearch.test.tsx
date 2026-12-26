@@ -24,7 +24,7 @@ describe('the search of a bar on the map', () => {
   afterEach(cleanup);
 
   it('asks once, for the whole text, when the typing stops', async () => {
-    const stub = stubFetch(() => Promise.resolve(jsonResponse({ places: [] })));
+    const stub = stubFetch(() => Promise.resolve(jsonResponse({ hits: [] })));
     renderSearch();
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Le Tru' } });
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Le Truskel' } });

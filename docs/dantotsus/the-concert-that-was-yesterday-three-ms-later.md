@@ -54,7 +54,7 @@ The product rule is right, so no product code changes. The tests no longer run a
 
 **Reference:** the commit adding this file, in the kaizen pull request of PR #603.
 
-A setup file of `@borso/shared` runs before each database test of Pragma and Talos. When midnight in Paris is less than 30 s away, the longest a test may run there, it waits 30 s. No test of these suites can hold two days.
+A setup file of `@borso/shared` runs before each database test of Pragma and Talos. When midnight in Paris is less than 30 s away, the time these suites give a test, it waits 30 s. Two tests of Talos (`agent-connection.test.ts`) ask for 60 s, and neither reads the day.
 
 ```diff
 +  setupFiles: ['@borso/shared/build/clear-of-midnight'],
