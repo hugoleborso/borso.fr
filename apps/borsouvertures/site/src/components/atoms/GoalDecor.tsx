@@ -1,12 +1,15 @@
 import { listDecorBits } from '@/lib/decor-bits.core';
 
-const STARS = listDecorBits({
-  count: 34,
-  seed: 13,
-  area: { left: 0, top: 0, width: 375, height: 560 },
-  size: 2.5,
-  delayMs: { start: 300, spread: 0, step: 36 },
-});
+const STARS = [
+  { edge: 'top', count: 14, seed: 13, area: { left: 0, top: 0, width: 375, height: 160 } },
+  { edge: 'left', count: 6, seed: 29, area: { left: 0, top: 165, width: 30, height: 395 } },
+  { edge: 'right', count: 6, seed: 41, area: { left: 350, top: 165, width: 25, height: 395 } },
+].flatMap(({ edge, ...spec }) =>
+  listDecorBits({ ...spec, size: 2.5, delayMs: { start: 300, spread: 600, step: 60 } }).map(
+    (star) => ({ ...star, id: `${edge}-${star.id}` }),
+  ),
+);
+
 const LANTERNS = [
   { id: 'left-1', x: 4, y: 58, size: 1.2, delay: '1000ms' },
   { id: 'left-2', x: 14, y: 156, size: 0.7, delay: '1450ms' },

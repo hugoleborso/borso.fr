@@ -45,6 +45,7 @@ const ACTION_CLASS =
 const SHEET_CLASS =
   SHEET_SCOPE_CLASS +
   ' relative flex flex-col px-4 pt-4 pb-3 short:pt-3 tight:pt-2 tight:pb-1.5 -mt-(--ground-lift) rounded-t-ground ' +
+  '[:is([data-band],:has([data-band]))~main:has([data-band])_&]:tight:pt-1 ' +
   'sideways:col-start-2 sideways:row-start-1 sideways:row-span-2 sideways:mt-0 sideways:justify-center sideways:py-1.5 sideways:pr-[max(1rem,env(safe-area-inset-right))] sideways:rounded-tr-none';
 
 const SCENE_CLASS =
@@ -57,6 +58,7 @@ const BAND_CLASS =
 
 const CONTENT_CLASS =
   'flex flex-col gap-4 short:gap-2.5 tight:gap-1.5 w-full max-w-xl mx-auto ' +
+  '[:is([data-band],:has([data-band]))~main:has([data-band])_&]:tight:gap-1 ' +
   'sideways:grid sideways:grid-cols-[fit-content(42%)_minmax(0,1fr)] sideways:items-center sideways:gap-x-5 sideways:gap-y-1.5 sideways:max-w-none';
 
 // @FollowsBlueprint molecule-presentational
