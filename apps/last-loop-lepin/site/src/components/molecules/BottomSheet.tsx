@@ -3,7 +3,7 @@ import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 import { Icon } from '../atoms/Icon';
 
 const DIALOG_CLASS =
-  'fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end justify-center border-0 bg-scrim p-0 backdrop:bg-transparent sm:items-center';
+  'fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-end-safe justify-center border-0 bg-scrim p-0 backdrop:bg-transparent sm:items-center-safe';
 
 interface BottomSheetProps {
   readonly title: string;

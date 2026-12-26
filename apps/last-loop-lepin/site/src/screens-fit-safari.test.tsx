@@ -217,11 +217,22 @@ describe('screens-fit-safari', () => {
     );
   });
 
-  it('11. scrolls the page under a floor on the smallest phone and on a phone held sideways', () => {
+  it('7. scrolls the page under a floor on the smallest phone and on a phone held sideways', () => {
     const app = SOURCES.find(([name]) => name === './App.tsx')?.[1];
     expect(app).toMatch(/h-svh min-h-\[540px\][^"]*max-\[374px\]:min-h-\[770px\]/);
     expect(CALENDAR_DAY_CLASS).toContain('sideways:h-9');
     expect(tokens).toContain('scroll-padding-bottom: 68px');
     expect(tokens).toContain('@custom-variant sideways (@media (height < 30rem))');
+  });
+
+  it('7. keeps the title and the close button of a sheet taller than the window in reach', () => {
+    show(
+      <HomeScreenHint title="Titre" steps={['Une étape']} closeLabel="Fermer" onClose={vi.fn()} />,
+    );
+    const alignments = screen
+      .getByRole('dialog', { name: 'Titre' })
+      .className.split(' ')
+      .filter((className) => /(^|:)items-/.test(className));
+    expect(alignments).toEqual(['items-end-safe', 'sm:items-center-safe']);
   });
 });
