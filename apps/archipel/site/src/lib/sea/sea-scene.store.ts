@@ -10,6 +10,7 @@ export interface SeaView {
 
 export interface SeaScene {
   readonly land: readonly Point[];
+  readonly widerSand: number;
   readonly locate: () => SeaView;
 }
 
@@ -21,7 +22,11 @@ const OPEN_SEA_VIEW: SeaView = {
   pixelsPerUnit: PIXELS_PER_UNIT_WITHOUT_LAND,
   openedPixelsPerUnit: PIXELS_PER_UNIT_WITHOUT_LAND,
 };
-export const OPEN_SEA: SeaScene = { land: NO_LAND, locate: () => OPEN_SEA_VIEW };
+export const OPEN_SEA: SeaScene = {
+  land: NO_LAND,
+  widerSand: 0,
+  locate: () => OPEN_SEA_VIEW,
+};
 
 const listeners = new Set<() => void>();
 let shownScene = OPEN_SEA;

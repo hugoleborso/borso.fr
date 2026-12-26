@@ -49,7 +49,7 @@ export function attachLagoonSea(canvas: HTMLCanvasElement): () => void {
     if (isDue) {
       const scene = readSeaScene();
       const isShoreNew = isLandNew(scene.land, bakedLand);
-      if (isShoreNew) painter.loadShore(bakeSeaMap(scene.land));
+      if (isShoreNew) painter.loadShore(bakeSeaMap(scene.land, scene.widerSand));
       bakedLand = scene.land;
       painter.paint(scene.locate(), pickWaveMoment(mode, now));
       paintedAt = now;

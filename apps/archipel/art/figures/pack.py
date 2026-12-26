@@ -1,5 +1,6 @@
 """pack.py [quality]: turns masters/ into the two atlases of the pieces, and prints where each piece sits, for figure-atlas.core.ts.
-pack.py tiles [quality]: does the same with the tiles, for tile-atlas.core.ts."""
+pack.py tiles [quality]: does the same with the tiles, for tile-atlas.core.ts.
+pack.py logo [quality]: writes the island of the large logo alone, and prints where it sits, for logo-land.utils.ts."""
 import os, sys
 from PIL import Image, ImageFilter, ImageChops
 HERE=os.path.dirname(os.path.abspath(__file__)); ASSETS=f'{HERE}/../../site/src/assets'
@@ -23,8 +24,13 @@ def pack_tiles(quality):
             print(f'{n}: sheet x {x} y {y} | from centre x {l-half:g} y {u-half:g} | w {e-l} h {d-u}'); x+=e-l
         y+=t
     path=f'{ASSETS}/board-tiles.webp'; sheet.save(path,quality=quality,method=6,alpha_quality=90); print('tiles',sheet.size,os.path.getsize(path),'bytes')
-if sys.argv[1:2]==['tiles']:
-    pack_tiles(int(sys.argv[2]) if len(sys.argv)>2 else 82); sys.exit()
+def pack_logo(quality):
+    """Half the size it was rendered: three pixels a point on the widest phone."""
+    im=Image.open(f'{HERE}/masters/tile-logo.png').convert('RGBA').reduce(2); im.putalpha(im.getchannel('A').point(lambda a:round(max(0,a-10)*255/245)))
+    l,u,r,d=im.getbbox(); path=f'{ASSETS}/logo-island.webp'; im.crop((l,u,r,d)).save(path,quality=quality,method=6,alpha_quality=90)
+    print(f'logo: from centre x {l-im.width/2:g} y {u-im.height/2:g} | w {r-l} h {d-u}',os.path.getsize(path),'bytes')
+if sys.argv[1:2] in (['tiles'],['logo']):
+    dict(tiles=pack_tiles,logo=pack_logo)[sys.argv[1]](int(sys.argv[2]) if len(sys.argv)>2 else 82); sys.exit()
 UNIT=480; COL=['red','blue','orange','white','pink','black']
 PIECES=['road-up','road-left','road-right','colony','city','city-walled','knight','knight-idle','ship']
 def master(n):

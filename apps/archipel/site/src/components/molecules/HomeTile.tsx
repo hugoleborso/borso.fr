@@ -12,9 +12,9 @@ interface HomeTileProps {
 // @FollowsBlueprint molecule-presentational
 export function HomeTile({ concept, label, onPress, isDisabled = false }: HomeTileProps) {
   return (
-    <TableButton tone="paper" size="tile-large" onPress={onPress} isDisabled={isDisabled}>
-      <GameIcon concept={concept} size={30} />
-      <span className="text-base">{label}</span>
+    <TableButton tone="paper" size="action" onPress={onPress} isDisabled={isDisabled}>
+      <GameIcon concept={concept} size={20} className="shrink-0" />
+      <span className="text-action">{label}</span>
     </TableButton>
   );
 }

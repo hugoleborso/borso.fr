@@ -158,6 +158,8 @@
   --text-code: 2.5rem;
   --text-code--line-height: 4rem;
   --text-code--font-weight: 600;
+  --text-logo: 3.625rem;
+  --text-logo--line-height: 3.5rem;
   --text-display: 2.25rem;
   --text-display--line-height: 1.15;
 
@@ -508,6 +510,21 @@
 @utility font-clock {
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+@custom-variant wide-room (@container room (min-aspect-ratio: 1 / 1));
+
+@utility room {
+  container: room / size;
+}
+
+@utility title-sand {
+  text-shadow:
+    0 1px 0 #f6dfa6,
+    0 2px 0 #f0cf8a,
+    0 3px 0 #e2b96c,
+    0 4px 0 #cf9f52,
+    0 9px 14px rgb(4 50 60 / 0.45);
 }
 
 @utility digits {

@@ -908,7 +908,9 @@ Lives in: `site/src/lib/`
 The water behind every screen, drawn on one canvas that outlives each change of
 screen. On a board it carries the foam and the pale shallows around the land. It
 measures the land once per island, then follows the board as it is moved, so its
-shape never changes with a zoom. The open sea has no tile.
+shape never changes with a zoom. The open sea has no tile. On the home screen the
+island is the **large logo**, the A of the app's icon in the terrains of the board,
+whose beach is wider than a board's.
 
 It is `live`, or `still` when the device asks for less motion, or a plain
 `gradient` when the phone cannot draw it. That word is its **sea mode**.
@@ -916,7 +918,7 @@ It is `live`, or `still` when the device asks for less motion, or a plain
 Lives in: `site/src/lib/sea/`, `site/src/components/atoms/`,
 `site/src/components/organisms/`
 
-- Code: `LagoonSea`, `SeaScene`, `SeaView`, `SeaMode`, `bakeSeaMap`, `useSeaShore`
+- Code: `LagoonSea`, `SeaScene`, `SeaView`, `SeaMode`, `bakeSeaMap`, `useSeaShore`, `LogoIsland`, `LOGO_LAND`
 
 ## Sand bed
 

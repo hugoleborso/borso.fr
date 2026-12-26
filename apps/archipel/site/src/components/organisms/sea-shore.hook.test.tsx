@@ -17,7 +17,7 @@ function makeFrame(left: number): Element {
 }
 
 function shoreOf(frame: Element | null, land = [{ x: 0, y: 0 }]) {
-  return { land, whole: { ...WHOLE }, visible: { ...VISIBLE }, frame };
+  return { land, widerSand: 0.1, whole: { ...WHOLE }, visible: { ...VISIBLE }, frame };
 }
 
 afterEach(cleanup);
@@ -28,6 +28,7 @@ describe('useSeaShore', () => {
     const frame = makeFrame(20);
     renderHook(useSeaShore, { initialProps: shoreOf(frame) });
     expect(readSeaScene().land).toEqual([{ x: 0, y: 0 }]);
+    expect(readSeaScene().widerSand).toBe(0.1);
     expect(readSeaScene().locate()).toStrictEqual({
       left: 120,
       top: 300,
@@ -55,6 +56,33 @@ describe('useSeaShore', () => {
     expect(readSeaScene().land).toBe(land);
     expect(readSeaScene().locate().pixelsPerUnit).toBe(50);
     stop();
+  });
+
+  it('tells the sea again when the board changes size, so a still sea follows it too', () => {
+    const resizes: (() => void)[] = [];
+    const observe = vi.fn();
+    const disconnect = vi.fn();
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        readonly observe = observe;
+        readonly disconnect = disconnect;
+        constructor(onResize: () => void) {
+          resizes.push(onResize);
+        }
+      },
+    );
+    const frame = makeFrame(20);
+    const { unmount } = renderHook(useSeaShore, { initialProps: shoreOf(frame) });
+    expect(observe).toHaveBeenCalledExactlyOnceWith(frame);
+    const onScene = vi.fn();
+    const stop = subscribeToSeaScene(onScene);
+    resizes.forEach((resize) => resize());
+    expect(onScene).toHaveBeenCalledOnce();
+    stop();
+    unmount();
+    expect(disconnect).toHaveBeenCalledOnce();
+    vi.unstubAllGlobals();
   });
 
   it('takes the land away with the screen', () => {

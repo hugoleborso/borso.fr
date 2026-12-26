@@ -7,7 +7,7 @@ import * as painters from './sea-painter.adapter';
 import { OPEN_SEA, publishSeaScene, readSeaMode, type SeaScene } from './sea-scene.store';
 
 const VIEW = { left: 1, top: 2, pixelsPerUnit: 3, openedPixelsPerUnit: 4 };
-const ISLAND: SeaScene = { land: [{ x: 0, y: 0 }], locate: () => VIEW };
+const ISLAND: SeaScene = { land: [{ x: 0, y: 0 }], widerSand: 0.1, locate: () => VIEW };
 
 const paint = vi.fn();
 const loadShore = vi.fn();
@@ -101,9 +101,9 @@ describe('attachLagoonSea', () => {
     attach();
     runFrame(0);
     runFrame(40);
-    expect(loadShore).toHaveBeenCalledExactlyOnceWith(bakeSeaMap(ISLAND.land));
+    expect(loadShore).toHaveBeenCalledExactlyOnceWith(bakeSeaMap(ISLAND.land, 0.1));
     expect(paint).toHaveBeenLastCalledWith(VIEW, 0.004);
-    publishSeaScene({ land: ISLAND.land, locate: () => ({ ...VIEW, left: 9 }) });
+    publishSeaScene({ ...ISLAND, locate: () => ({ ...VIEW, left: 9 }) });
     runFrame(41);
     expect(loadShore).toHaveBeenCalledOnce();
     expect(paint).toHaveBeenLastCalledWith({ ...VIEW, left: 9 }, 0.0041);

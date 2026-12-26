@@ -35,7 +35,7 @@ export function BoardFrame({
 }: BoardFrameProps) {
   const { visible, gestureHandlers } = useBoardCamera(bounds, measured.viewport, onTap);
   const { viewport } = measured;
-  useSeaShore({ land, whole: bounds, visible, frame: measured.frame });
+  useSeaShore({ land, widerSand: 0, whole: bounds, visible, frame: measured.frame });
   const activateOnKey = (event: KeyboardEvent<SVGSVGElement>) => {
     const spot = event.target instanceof SVGElement ? event.target.dataset.spotKey : undefined;
     if (spot === undefined || !isActivationKey(event.key)) return;

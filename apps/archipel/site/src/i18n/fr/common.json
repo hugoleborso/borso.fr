@@ -16,10 +16,10 @@
   },
   "nav": {
     "label": "Navigation",
-    "home": "accueil",
-    "groups": "groupes",
-    "history": "historique",
-    "settings": "réglages"
+    "home": "Accueil",
+    "groups": "Groupes",
+    "history": "Historique",
+    "settings": "Réglages"
   },
   "settings": {
     "title": "Réglages",

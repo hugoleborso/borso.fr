@@ -1,4 +1,4 @@
-"""The ground of the board: a slab and its scenery per terrain, the sand under the land and the shade a slab casts on it, the number token, the signs and the pier of a port, and the mist of a hidden tile."""
+"""The ground of the board: a slab and its scenery per terrain, the sand under the land and the shade a slab casts on it, the number token, the signs and the pier of a port, the mist of a hidden tile, and the island of the large logo."""
 import random
 from common import *
 from blockers import ball
@@ -41,12 +41,12 @@ def sheep(x,y,yaw,s=1):
     q+=[ball(.042,w,(0,0,.075),(1.25,.9,.8)),ball(.024,k,(.076,0,.072),(1.2,.8,.95)),ball(.009,k,(.066,.022,.082),(1,1.5,.6)),ball(.009,k,(.066,-.022,.082),(1,1.5,.6))]
     q+=[place(lathe([(0,0),(.008,0),(.008,.04),(0,.04)],k,seg=10,bevel=0),at=(a,b,0)) for a in (-.03,.03) for b in (-.02,.02)]
     group(q,(x,y,TOP),yaw,s*SCENERY)
-def bricks(x,y,yaw,m,m2):
+def bricks(x,y,yaw,m,m2,s=1):
     q=[]
     for z,row in enumerate(((-.056,0,.056),(-.028,.028),(0,))):
         for a in row:
             for b in (-.03,.03) if z==0 else (0,): q.append(place(box(.052,.052 if z==0 else .06,0,.036,m if (z+round(a*100))%2 else m2,bevel=.005),at=(a,b,z*.038)))
-    group(q,(x,y,TOP),yaw,1.42*SCENERY)
+    group(q,(x,y,TOP),yaw,1.42*s*SCENERY)
 def sheaf(x,y,s,m,b):
     s*=SCENERY; place(lathe(curve_pts([(.040,0),(.030,.035),(.017,.062),(.034,.105),(.050,.145)])+[(0,.165)],m,seg=26,bevel=0),at=(x,y,TOP),scale=s)
     place(lathe([(.019,.052),(.025,.058),(.025,.068),(.019,.074)],b,seg=20,bevel=0,caps=False),at=(x,y,TOP),scale=s)
@@ -89,7 +89,7 @@ def desert():
 def gold():
     for x,y,s in ((-.22,.26,1.1),(-.1,.33,.8),(.21,.27,1.2),(.24,-.23,1),(-.21,-.25,1.15),(-.08,-.33,.75),(.1,-.32,.8)): ball(.06*s*SCENERY,mat('#e09a12',.28,0,.5),(x,y,TOP),(1.2,.9,.8))
 TERRAINS=dict(wood=wood_,brick=brick,wheat=wheat,wool=wool,ore=ore,desert=desert,gold=gold)
-def slab(paint): prism_z(rounded(R*.955,.07),SLAB,TOP,mat(paint,.38,.35),bevel=.03,seg=5,angle=50)
+def slab(paint,x=0,y=0): return place(prism_z(rounded(R*.955,.07),SLAB,TOP,mat(paint,.38,.35),bevel=.03,seg=5,angle=50),at=(x,y,0))
 def terrain(name):
     random.seed(7); slab(PAINT[name]); TERRAINS[name]()
 def beach(): prism_z(rounded(R*1.21,.2),SEABED,SAND,mat('#f7dda0',.85),bevel=.012,seg=3)
@@ -110,8 +110,33 @@ def pier():
 def mist():
     seabed(); m=mat('#f4fbfb',.95)
     for x,y,z,s in ((0,0,.16,1.45),(-.26,.06,.10,1.1),(.27,.04,.11,1.12),(-.12,.27,.09,1.05),(.16,.28,.08,.98),(-.15,-.24,.09,1.08),(.15,-.26,.08,1.0),(-.37,-.10,.05,.72),(.38,-.12,.05,.7),(.02,-.41,.05,.68),(-.33,.24,.05,.72),(.35,.24,.05,.66),(0,.43,.05,.66),(.1,.1,.26,.9),(-.12,.06,.24,.85)): ball(.17*s,m,(x,y,z),(1.08,1,.72))
-PLANKS=30; PITCH=.052; CANVASES=dict(pier=1.62,mist=1.9)
+# The large logo: the A of the app's icon, row by row, and the terrain of each of its tiles from the top left.
+LOGO_ROWS=('1','11','111','1111','11011','110011','1111111','11000011','110000011')
+LOGO_TERRAINS='wood wool ore wheat brick wool brick ore wood wheat wool wheat brick ore wood ore wheat brick wool brick wood wool ore wood wheat wheat wood wool brick ore wool wheat ore'.split()
+LOGO_PIXELS=160
+def logo_wood(x,y,rr):
+    for a,b,s in ((-.02,.22,1.75),(-.23,-.02,1.9),(.22,.02,2),(0,-.2,1.75)): tree(x+a+rr(-.02,.02),y+b,s,mat('#1d7a45'),mat('#7a4d2c',.8))
+def logo_wool(x,y,rr):
+    sheep(x-.12,y+.14,rr(-25,25),2.1); sheep(x+.13,y-.17,180+rr(-25,25),2.1)
+def logo_brick(x,y,rr): bricks(x,y-.02,rr(-22,22),mat('#a93f24'),mat('#f3946a'),2.1)
+def logo_wheat(x,y,rr):
+    c=PAINT['wheat']
+    for j in range(-3,4): b=j*.13; place(ball(.026,mat(toned(c,.88),.8),(0,0,0)),at=(x,y+b,TOP-.006),scale=(min(.42,(R*.9-abs(b))*math.sqrt(3))/.027,1.3,.75))
+    for a,b in ((0,.16),(-.2,-.12),(.2,-.12)): sheaf(x+a,y+b,2.5,mat(c,.75),mat(toned(c,.62),.8))
+def logo_ore(x,y,rr):
+    for a,b,r,h in ((.10,.12,.29,.50),(-.2,0,.22,.34),(.17,-.18,.19,.25)): peak(x+a,y+b,r,h,mat('#6d76a3',.75),mat('#ffffff',.6))
+LOGO_SCENERY=dict(wood=logo_wood,wool=logo_wool,brick=logo_brick,wheat=logo_wheat,ore=logo_ore)
+def logo():
+    """Fewer and bigger things on each tile, so that they read at the size of the home screen, on a wider beach."""
+    r=bpy.context.scene.render; r.resolution_x=r.resolution_y=int(CANVASES['logo']*LOGO_PIXELS); random.seed(7); seabed(); terrains=iter(LOGO_TERRAINS)
+    for row,cells in enumerate(LOGO_ROWS):
+        for i,cell in enumerate(cells):
+            if cell=='0': continue
+            t=next(terrains); x,y=i-(len(cells)-1)/2,(4-row)*1.5*R
+            # each beach a hair above the last one, or two faces at one height would flicker
+            place(prism_z(rounded(R*1.42,.2),SEABED,SAND+(4*row+i)*.0002,mat('#f7dda0',.85),bevel=.015,seg=3),at=(x,y,0)); slab(PAINT[t],x,y); LOGO_SCENERY[t](x,y,random.uniform)
+PLANKS=30; PITCH=.052; CANVASES=dict(pier=1.62,mist=1.9,logo=10.4)
 SIGNS={'sign-generic':TOKEN,**{f'sign-{t}':PAINT[t] for t in ('wood','brick','wheat','wool','ore')}}
 # These cast their own shade, because nothing is laid between them and the ground.
-SHADED={'token':token,**{n:(lambda c=c:sign(c)) for n,c in SIGNS.items()},'pier':pier,'mist':mist}
+SHADED={'token':token,**{n:(lambda c=c:sign(c)) for n,c in SIGNS.items()},'pier':pier,'mist':mist,'logo':logo}
 PIECES={**{t:(lambda t=t:terrain(t)) for t in TERRAINS},'beach':beach,'sand':sand,'shade':shade,**SHADED}

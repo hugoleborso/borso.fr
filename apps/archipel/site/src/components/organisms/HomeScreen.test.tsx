@@ -4,6 +4,8 @@ import '@site/i18n/i18n.setup';
 import { saveProfile, saveSeatToken } from '@site/lib/device-profile.store';
 import { makeFixtureCache } from '@site/lib/game-cache.test-utils';
 import { composeScreenPath } from '@site/lib/navigation.core';
+import { LOGO_LAND, LOGO_WIDER_SAND } from '@site/lib/sea/logo-land.utils';
+import { readSeaScene } from '@site/lib/sea/sea-scene.store';
 import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -169,8 +171,10 @@ describe('HomeScreen', () => {
     vi.stubGlobal('fetch', answerWith(200, { code, status, hostSeat, table, view, log: [] }));
     mount(withQueries(<HomeScreen />));
     await settle();
-    expect(getButton(translate('resume')).className).toContain(RAISED_BUTTON_CLASS_BY_TONE.go);
-    press(translate('resume'));
+    expect(getButton(translate('resume.ownTurn')).className).toContain(
+      RAISED_BUTTON_CLASS_BY_TONE.go,
+    );
+    press(translate('resume.ownTurn'));
     expect(window.location.pathname).toBe(composeScreenPath({ name: 'game', code }));
   });
 
@@ -182,7 +186,16 @@ describe('HomeScreen', () => {
     vi.stubGlobal('fetch', answerWith(200, lobby));
     mount(withQueries(<HomeScreen />));
     await settle();
-    expect(document.body.textContent).toContain(translate('lobbyOpen'));
+    expect(document.body.textContent).toContain(translate('resume.lobby'));
+  });
+
+  it('shows the large logo as the only land of the sea, its foam past the wider beach', () => {
+    mount(withQueries(<HomeScreen />));
+    const logo = document.querySelector('header img');
+    expect(logo?.getAttribute('alt')).toBe('');
+    expect(logo?.nextElementSibling?.textContent).toBe(translate('title'));
+    expect(readSeaScene().land).toEqual(LOGO_LAND);
+    expect(readSeaScene().widerSand).toBe(LOGO_WIDER_SAND);
   });
 
   it('starts the game creation from the create tile', () => {
@@ -195,7 +208,7 @@ describe('HomeScreen', () => {
     mount(withQueries(<HomeScreen />));
     const account = getButton(translate('account'));
     expect(account.className.split(' ')).toEqual(
-      expect.arrayContaining(['size-12', 'shrink-0', 'rounded-full', 'raised-button']),
+      expect.arrayContaining(['size-12', 'rounded-full', 'raised-button']),
     );
     const disc = account.firstElementChild;
     expect(disc?.className.split(' ')).toContain('size-full');

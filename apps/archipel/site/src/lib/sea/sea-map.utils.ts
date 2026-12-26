@@ -49,7 +49,7 @@ function blend(distance: number): number {
 }
 
 // @FollowsBlueprint utils-geometry
-export function bakeSeaMap(land: readonly Point[]): SeaMap {
+export function bakeSeaMap(land: readonly Point[], widerSand: number): SeaMap {
   if (land.length === 0) return OPEN_SEA;
   const tiles = land.map(unprojectGround);
   const across = tiles.map(({ x }) => x);
@@ -68,7 +68,7 @@ export function bakeSeaMap(land: readonly Point[]): SeaMap {
         y: top + (Math.floor(texel / columns) + MIDDLE_OF_TEXEL) / TEXELS_PER_UNIT,
       };
       let nearest = OPEN_SEA_DISTANCE;
-      for (const tile of tiles) nearest = Math.min(nearest, measure(point, tile));
+      for (const tile of tiles) nearest = Math.min(nearest, measure(point, tile) - widerSand);
       return nearest;
     }),
   });

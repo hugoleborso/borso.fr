@@ -18,7 +18,6 @@ export type TableButtonSize =
   | 'bar'
   | 'block'
   | 'side'
-  | 'tile-large'
   | 'row'
   | 'inline'
   | 'line'
@@ -54,7 +53,6 @@ export const TABLE_BUTTON_CLASS_BY_SIZE: Readonly<Record<TableButtonSize, string
     'relative mx-auto h-10 w-full max-w-100 rounded-full px-4 before:absolute before:inset-x-0 before:-inset-y-[4.5px]',
   block: 'size-13 shrink-0 rounded-full',
   side: 'h-13 w-30 shrink-0 rounded-full px-3',
-  'tile-large': 'h-28 min-w-0 flex-1 flex-col gap-3 rounded-field',
   row: 'h-16 w-full rounded-full gap-3 px-5',
   inline: 'h-11 shrink-0 rounded-full px-4',
   line: 'h-11 w-full px-3',

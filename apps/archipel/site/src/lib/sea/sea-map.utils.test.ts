@@ -15,7 +15,7 @@ function measureAt(map: SeaMap, { x, y }: Point): number {
 // @FollowsBlueprint test-pure-unit
 describe('bakeSeaMap', () => {
   it('covers the land and four units of water on each side, on the ground and not as it is seen', () => {
-    const alone = bakeSeaMap([TILE]);
+    const alone = bakeSeaMap([TILE], 0);
     expect(alone.left).toBeCloseTo(2 - HEX_RADIUS - 4, 6);
     expect(alone.top).toBeCloseTo(3 - HEX_RADIUS - 4, 6);
     expect(alone.columns).toBe(Math.ceil((2 * HEX_RADIUS + 8) * TEXELS_PER_UNIT));
@@ -26,9 +26,9 @@ describe('bakeSeaMap', () => {
   });
 
   it('widens with the land', () => {
-    const alone = bakeSeaMap([TILE]);
-    const both = bakeSeaMap([NEIGHBOUR, TILE]);
-    const down = bakeSeaMap([TILE, { x: 2, y: 7 * SEEN_DEPTH }]);
+    const alone = bakeSeaMap([TILE], 0);
+    const both = bakeSeaMap([NEIGHBOUR, TILE], 0);
+    const down = bakeSeaMap([TILE, { x: 2, y: 7 * SEEN_DEPTH }], 0);
     expect(both.left).toBe(alone.left);
     expect(both.columns).toBe(Math.ceil((4 + 2 * HEX_RADIUS + 8) * TEXELS_PER_UNIT));
     expect(both.rows).toBe(alone.rows);
@@ -37,7 +37,7 @@ describe('bakeSeaMap', () => {
   });
 
   it('follows the straight sides of a tile near the shore', () => {
-    const alone = bakeSeaMap([TILE]);
+    const alone = bakeSeaMap([TILE], 0);
     expect(measureAt(alone, { x: 2 + 0.5, y: 3 })).toBeCloseTo(0, 1);
     expect(measureAt(alone, { x: 2 + 0.7, y: 3 })).toBeCloseTo(0.2, 1);
     expect(measureAt(alone, { x: 2 - 0.7, y: 3 })).toBeCloseTo(0.2, 1);
@@ -48,7 +48,7 @@ describe('bakeSeaMap', () => {
   });
 
   it('rounds the island far from the shore', () => {
-    const alone = bakeSeaMap([TILE]);
+    const alone = bakeSeaMap([TILE], 0);
     const across = measureAt(alone, { x: 2 + 3, y: 3 });
     const down = measureAt(alone, { x: 2, y: 3 - 3 });
     const aslant = measureAt(alone, { x: 2 - 3 / Math.SQRT2, y: 3 + 3 / Math.SQRT2 });
@@ -56,7 +56,7 @@ describe('bakeSeaMap', () => {
   });
 
   it('never falls while it moves from the straight sides to the round ones', () => {
-    const alone = bakeSeaMap([TILE]);
+    const alone = bakeSeaMap([TILE], 0);
     const walk = Array.from({ length: 60 }, (_, step) =>
       measureAt(alone, { x: 2.5 + step / TEXELS_PER_UNIT, y: 3 }),
     );
@@ -65,7 +65,7 @@ describe('bakeSeaMap', () => {
   });
 
   it('leaves the straight sides little by little past the point of a tile', () => {
-    const alone = bakeSeaMap([TILE]);
+    const alone = bakeSeaMap([TILE], 0);
     for (const [away, distance] of [
       [1, 0.387],
       [1.2, 0.676],
@@ -75,14 +75,25 @@ describe('bakeSeaMap', () => {
   });
 
   it('measures to the nearest tile', () => {
-    const both = bakeSeaMap([TILE, NEIGHBOUR]);
+    const both = bakeSeaMap([TILE, NEIGHBOUR], 0);
     expect(measureAt(both, { x: 6.7, y: 3 })).toBeCloseTo(0.2, 1);
     expect(measureAt(both, { x: 2.7, y: 3 })).toBeCloseTo(0.2, 1);
     expect(measureAt(both, { x: 4, y: 3 })).toBeLessThan(1.6);
   });
 
+  it('starts further out around a wider beach, near the shore and far from it', () => {
+    const alone = bakeSeaMap([TILE], 0);
+    const wider = bakeSeaMap([TILE], 0.1);
+    for (const away of [0.7, 3])
+      expect(measureAt(wider, { x: 2 + away, y: 3 })).toBeCloseTo(
+        measureAt(alone, { x: 2 + away, y: 3 }) - 0.1,
+        1.5,
+      );
+    expect(wider.columns).toBe(alone.columns);
+  });
+
   it('is one far point of open sea with no land', () => {
-    expect(bakeSeaMap([])).toStrictEqual({
+    expect(bakeSeaMap([], 0)).toStrictEqual({
       left: 0,
       top: 0,
       width: 1,

@@ -52,7 +52,7 @@ Water readWater(vec2 spot) {
   float surf = 1. - smoothstep(edge - 1., edge + .6, distance);
   float backwash = edge + size * (9. + noise.b * 6. + 1.6 * sin(TAU * (beat - .2)));
   float line = (1. - smoothstep(.7, 2., abs(distance - backwash)))
-    * smoothstep(-.1, .02, (noise.a + noise.b) * .5);
+    * smoothstep(-.1, .02, (noise.a + noise.b) * .5) * smoothstep(.5, .62, size);
   return Water(swell + surf * 1.7 + line * 1.2, distance + noise.r * 14., clamp(surf + line * .9, 0., 1.));
 }
 

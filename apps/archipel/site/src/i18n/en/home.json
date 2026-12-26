@@ -1,12 +1,13 @@
 {
   "title": "Archipel",
-  "lobbyOpen": "Lobby open",
-  "gameLive": "Game in progress",
-  "yourTurn": "your turn",
-  "resume": "Resume",
+  "resume": {
+    "lobby": "Back to the lobby",
+    "game": "Resume the game",
+    "ownTurn": "Resume the game, your turn"
+  },
   "create": "Create",
   "join": "Join",
-  "solo": "Quick solo",
+  "solo": "Solo against 3 bots",
   "failed": "Could not create the game. Try again.",
   "joinTitle": "Enter the code",
   "code": "Game code",

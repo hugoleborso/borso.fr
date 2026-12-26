@@ -218,7 +218,6 @@ describe('table button variants', () => {
     expect(TABLE_BUTTON_CLASS_BY_SIZE.side).toContain('h-13');
     expect(TABLE_BUTTON_CLASS_BY_SIZE.block).toContain('size-13');
     expect(TABLE_BUTTON_CLASS_BY_SIZE.side).toContain('w-30');
-    expect(TABLE_BUTTON_CLASS_BY_SIZE['tile-large']).toContain('h-28');
     expect(TABLE_BUTTON_CLASS_BY_SIZE.row).toContain('h-16');
     expect(TABLE_BUTTON_CLASS_BY_SIZE.play).toContain('size-15');
     expect(TABLE_BUTTON_CLASS_BY_SIZE.speed).toEqual(expect.stringContaining('w-23'));
