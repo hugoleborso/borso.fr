@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import {
   buildExampleDocument,
@@ -99,11 +100,7 @@ export async function openApplication(): Promise<void> {
 }
 
 export async function pressButton(name: string | RegExp): Promise<void> {
-  const button = screen.getByRole('button', { name });
-  await act(() => {
-    button.click();
-    return Promise.resolve();
-  });
+  await act(() => userEvent.click(screen.getByRole('button', { name })));
 }
 
 const HOLDS_A_BAR =
@@ -133,9 +130,7 @@ export async function selectDecksRow(): Promise<void> {
 
 export async function openDeckList(): Promise<void> {
   await selectDecksRow();
-  act(() => {
-    screen.getByRole('tab', { name: 'Decks' }).click();
-  });
+  await act(() => userEvent.click(screen.getByRole('tab', { name: 'Decks' })));
 }
 
 export function playMove(uci: string): void {

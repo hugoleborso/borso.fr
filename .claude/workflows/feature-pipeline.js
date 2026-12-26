@@ -14,7 +14,10 @@ export const meta = {
       detail: 'one fresh agent per plan slice, and one per fix round',
       model: 'opus',
     },
-    { title: 'Validate (technical)', detail: 'technical-validator, two rounds at most' },
+    {
+      title: 'Validate (technical)',
+      detail: 'technical-validator, two rounds, then what changed since',
+    },
     { title: 'Validate (visual)', detail: 'visual-validator, once, with one re-run after a fix' },
     { title: 'Ship', detail: '/open-pr' },
   ],
@@ -157,6 +160,7 @@ const NO_VERDICT = {
 const ADR_TRIGGER = 'adr-trigger';
 const STAGES = ['plan', 'implement', 'technical', 'visual', 'ship'];
 const TWO_RUNS = 2;
+const MOST_TECHNICAL_RUNS = 4;
 
 function exitFor(verdict, whenBlocked) {
   const next = verdict.next || {};
@@ -206,7 +210,7 @@ const runDir = start.runDir;
 const counts = { ...start.counts };
 const reviews = { technical: start.technical || {}, visual: start.visual || {} };
 const firstStage = STAGES.indexOf(start.stage);
-const work = { head: start.headSha, slices: start.slices };
+const work = { head: start.headSha, slices: start.slices, isReviewed: !reviews.visual.fixed };
 
 function labelFor(skill) {
   counts[skill] = (counts[skill] || 0) + 1;
@@ -364,6 +368,7 @@ async function review(kind, run, previousReport) {
   const { phaseTitle, skill, agentType, nextStage } = VALIDATIONS[kind];
   const integrated = await integrate(phaseTitle);
   if (integrated.status !== 'done') return integrated;
+  if (kind === 'technical') work.isReviewed = true;
   const label = labelFor(skill);
   const validationDir = `${featureDir}/validation`;
   const technicalReport = `${validationDir}/technical-validation-${integrated.stamp}.md`;
@@ -418,7 +423,7 @@ async function review(kind, run, previousReport) {
     ].join('\n'),
     { label, phase: phaseTitle, agentType, isolation: 'worktree' },
   );
-  const isLastRun = run === TWO_RUNS;
+  const isLastRun = run >= TWO_RUNS;
   const closed = (await agent(
     [
       `Record the ${skill} report of run ${run} on the branch. Read its verdict and its lists of findings, and nothing else of it.`,
@@ -463,6 +468,7 @@ function hasOpenWork(reviewed) {
 }
 
 async function fix(kind, reviewed, patch) {
+  work.isReviewed = false;
   const round = await implement(
     `Fix round after the ${kind} validation. Take each FAIL row, each finding and each question of the report. Fix it, or dismiss it with a concrete reason in a commit message. The spec, the plan and the gates already answer most questions: return one only for a product call none of them decides. Before editing a file, read that file against the \`reviewer\` bullets of docs/standards/ and fix what else you find, because the next run reads only the commits after this one.`,
     reviewed.report,
@@ -489,6 +495,11 @@ async function validate(kind) {
     const next = last.next || {};
     if (last.verdict === 'FAIL' && (next.kind === 'escalate' || next.kind === 'replan')) break;
   }
+  return conclude(kind, last);
+}
+
+async function conclude(kind, last) {
+  const { phaseTitle } = VALIDATIONS[kind];
   reviews[kind] = last;
   if (last.verdict === 'FAIL') {
     return leave(
@@ -508,6 +519,17 @@ if (firstStage <= STAGES.indexOf('technical')) {
 
 if (start.isUiInScope && firstStage <= STAGES.indexOf('visual')) {
   const exit = await validate('visual');
+  if (exit) return exit;
+}
+
+for (let run = TWO_RUNS + 1; !work.isReviewed; run += 1) {
+  if (run > MOST_TECHNICAL_RUNS) {
+    const summary = 'each review of the last changes left more to fix';
+    return { outcome: 'needs-operator', report: reviews.technical.report, summary };
+  }
+  const last = await review('technical', run, reviews.technical.report);
+  if (!last.verdict) return exitFor(last, 'needs-operator');
+  const exit = await conclude('technical', last);
   if (exit) return exit;
 }
 

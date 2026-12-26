@@ -76,8 +76,17 @@ describe('agentAfterRoute', () => {
   });
 
   it('refuses a subagent too, since it reads the same session transcript', () => {
-    expect(agentAfterRoute.run({ ...APP_EDIT, agent_id: 'a1' }, NOT_ROUTED).kind).toBe('refuse');
+    const agent = { ...APP_EDIT, agent_id: 'a1', agent_type: 'general-purpose' };
+    expect(agentAfterRoute.run(agent, NOT_ROUTED).kind).toBe('refuse');
   });
+
+  it.each(['technical-validator', 'visual-validator'])(
+    'passes a %s, which has no Skill tool and hands no application file back',
+    (agentType) => {
+      const validator = { ...APP_EDIT, agent_id: 'a1', agent_type: agentType };
+      expect(agentAfterRoute.run(validator, NOT_ROUTED)).toBe(PASS);
+    },
+  );
 
   it('passes while no file under apps/ has changed', () => {
     expect(agentAfterRoute.run(APP_EDIT, fakeWorld({ changedApps: '' }))).toBe(PASS);
@@ -126,6 +135,49 @@ describe('agentAfterRoute', () => {
     const routed = '{"name":"Skill","input":{"skill":"route"}}\n';
 
     expect(run(routed + JSON.stringify({ name: 'Bash', input: { command } }))).toBe(PASS);
+  });
+
+  it('does not count a merge a command only quotes, in a heredoc or a string', () => {
+    const routed = '{"name":"Skill","input":{"skill":"route"}}\n';
+    const merge = 'gh api -X PUT repos/o/r/pulls/588/merge';
+
+    for (const command of [`cat > n.md <<'EOF'\n${merge}\nEOF`, `echo "${merge}"`]) {
+      expect(run(routed + JSON.stringify({ name: 'Bash', input: { command } }))).toBe(PASS);
+    }
+  });
+
+  it('reads main again after a merge, so the spec that merge carried frames nothing new', () => {
+    const world = fakeWorld({
+      transcript: '{"command":"gh api -X PUT repos/o/r/pulls/588/merge"}',
+      addedSpecs: 'docs/features/pragma/x/spec/spec.md\n',
+    });
+    let isMainFresh = false;
+    const behind: HookWorld = {
+      ...world,
+      run: (command, args) => {
+        if ([command, ...args].join(' ') === 'git fetch -q origin main') isMainFresh = true;
+        return isMainFresh && args[0] === 'diff'
+          ? { status: 0, stdout: '', stderr: '' }
+          : world.run(command, args);
+      },
+    };
+
+    expect(agentAfterRoute.run(APP_EDIT, behind).kind).toBe('refuse');
+  });
+
+  it('fetches nothing while the session has merged nothing', () => {
+    const calls: string[] = [];
+    const world = fakeWorld({ addedSpecs: 'docs/features/pragma/x/spec/spec.md\n' });
+    const watched: HookWorld = {
+      ...world,
+      run: (command, args) => {
+        calls.push(args[0] ?? '');
+        return world.run(command, args);
+      },
+    };
+
+    expect(agentAfterRoute.run(APP_EDIT, watched)).toBe(PASS);
+    expect(calls).not.toContain('fetch');
   });
 
   it('does not count a skill whose name only starts like a framing one', () => {

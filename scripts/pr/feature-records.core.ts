@@ -73,6 +73,7 @@ function readStamp(report: string): string {
 }
 
 function checkReviewedCommit(
+  codeToReview: readonly string[],
   records: readonly string[],
   folder: string,
   head: string,
@@ -94,7 +95,16 @@ function checkReviewedCommit(
     ];
   }
   const sha = String(reviewed[1]);
-  if (run(['merge-base', '--is-ancestor', sha, head]).status === 0) return [];
+  if (run(['merge-base', '--is-ancestor', sha, head]).status === 0) {
+    const isCodeChange = changesCode(sha, head, run);
+    const unreviewed = codeToReview.filter(
+      (path) => readFileAt(sha, path, run) !== readFileAt(head, path, run) && isCodeChange(path),
+    );
+    if (unreviewed.length === 0) return [];
+    return [
+      `${RULE}   - a review of the last changes. ${newest} reviewed ${sha}, and ${String(unreviewed.length)} file(s) changed since: ${composeFirstFiles(unreviewed)}. Run /technical-validation again. It reads only what changed.`,
+    ];
+  }
   return [
     `${RULE}   - a review of this branch. ${newest} reviewed ${sha}, which is not an ancestor of ${head}, so the branch was rewritten after the review or the report belongs to other work. Run /technical-validation again.`,
   ];
@@ -107,6 +117,7 @@ function checkApp(
   records: readonly string[],
   head: string,
   run: RunGit,
+  isOpening: boolean,
 ): string[] {
   const folder = `docs/features/${app}/<slug>`;
   const missing = [
@@ -115,7 +126,13 @@ function checkApp(
       : [
           `${RULE}   - a spec. Write ${folder}/spec/spec.md, by hand on a /route Tier 1 change or with /specification.`,
         ]),
-    ...checkReviewedCommit(records, folder, head, run),
+    ...checkReviewedCommit(
+      isOpening ? [...apiFiles, ...siteFiles] : [],
+      records,
+      folder,
+      head,
+      run,
+    ),
     ...(siteFiles.length === 0 || records.some((path) => VISUAL_REPORT.test(path))
       ? []
       : [
@@ -130,7 +147,12 @@ function checkApp(
   ];
 }
 
-export function checkFeatureRecords(base: string, head: string, run: RunGit): string[] {
+export function checkFeatureRecords(
+  base: string,
+  head: string,
+  run: RunGit,
+  isOpening = false,
+): string[] {
   const mergeBase = run(['merge-base', '--end-of-options', base, head]);
   if (mergeBase.status !== 0) {
     return [
@@ -160,6 +182,7 @@ export function checkFeatureRecords(base: string, head: string, run: RunGit): st
       ),
       head,
       run,
+      isOpening,
     ),
   );
 }

@@ -660,19 +660,7 @@ function buildShellJourney(
   for (const screen of ownScreens) {
     if (screen.componentFile === null) continue;
     const screenId = `screen:${screen.path}`;
-    nodes.push({
-      id: screenId,
-      label: screen.path,
-      kind: 'step-screen',
-      detail: `${screen.component} renders at ${screen.path}`,
-      group: 'screen',
-      blueprints: [],
-      followsBlueprints: [],
-      fileCount: 0,
-      layer: 'screen',
-      icon: '\u{1F517}',
-      lines: ['screen'],
-    });
+    nodes.push(screenNode(screen));
     edges.push({
       from: `ui:${router?.path ?? entry.path}`,
       to: screenId,
@@ -851,19 +839,7 @@ export function buildJourneys(
         for (const screen of screensReaching(trigger.path, screens, importersOf)) {
           reachingScreens.set(screen.path, screen);
           const screenId = `screen:${screen.path}`;
-          nodes.push({
-            id: screenId,
-            label: screen.path,
-            kind: 'step-screen',
-            detail: `${screen.component} renders at ${screen.path}`,
-            group: 'screen',
-            blueprints: [],
-            followsBlueprints: [],
-            fileCount: 0,
-            layer: 'screen',
-            icon: '\u{1F517}',
-            lines: ['screen'],
-          });
+          nodes.push(screenNode(screen));
           if (screen.componentFile !== null && screen.componentFile !== trigger.path) {
             const pageId = `ui:${screen.componentFile}`;
             edges.push({ from: screenId, to: pageId, label: 'renders', kind: 'import' });

@@ -67,12 +67,12 @@ describe('apiChangeNeedsValidation', () => {
     expect(verdict).toEqual({
       kind: 'refuse',
       rule: 'feature-records',
-      summary: 'opened a pull request without the records CI asks of each app it changes',
+      summary: 'opened a pull request without the records each app it changes needs',
       lines: [
         ...checkFeatureRecords('origin/main', 'origin/topic', (args) =>
           buildWorld([ROUTE]).run('git', args),
         ),
-        '[feature-records] Commit them, then open the pull request. A branch gets two validation rounds, so run them on finished work. If the work needs its preview first, ask the operator.',
+        '[feature-records] Commit them, then open the pull request. Each change to the code after a review asks for another one, so run it on finished work. If the work needs its preview first, ask the operator.',
       ],
     });
   });
@@ -84,6 +84,24 @@ describe('apiChangeNeedsValidation', () => {
       kind: 'refuse',
       lines: expect.arrayContaining([expect.stringContaining('apps/pragma changes 1 API file')]),
     });
+  });
+
+  it('refuses code changed after its review, where CI lets it through', () => {
+    const base = buildWorld([ROUTE, ...listRecords('pragma')]);
+    const world: HookWorld = {
+      ...base,
+      run: (command, args) =>
+        args[0] === 'show' && String(args[1]).endsWith(ROUTE)
+          ? { status: 0, stdout: `export const a = '${String(args[1])}';`, stderr: '' }
+          : base.run(command, args),
+    };
+    const runGit = (args: readonly string[]) => world.run('git', args);
+
+    expect(apiChangeNeedsValidation.run(buildPullRequestInput('topic'), world)).toMatchObject({
+      kind: 'refuse',
+      lines: expect.arrayContaining([expect.stringContaining('a review of the last changes.')]),
+    });
+    expect(checkFeatureRecords('origin/main', 'origin/topic', runGit)).toEqual([]);
   });
 
   it('reads a named head from origin, because the shared checkout HEAD can be anyone', () => {
