@@ -23,7 +23,7 @@ const ROW_CLASS_BY_DONE: ValueByFlag<string> = {
 };
 
 const MEDAL_CLASS =
-  'inline-flex items-center justify-center size-10 short:size-9 shrink-0 rounded-medal shadow-medal';
+  'inline-flex items-center justify-center size-10 short:size-9 tight:size-8 shrink-0 rounded-medal shadow-medal';
 
 const PROGRESS_CLASS = DISPLAY_CLASS + ' text-xl tabular-nums';
 
