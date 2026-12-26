@@ -24,10 +24,19 @@ Lines about one wall share a row.
 | 14 | 20:42, 21:24 | No screen opens the follow-up sheet, which cost three unverifiable rows, then a rewrite of the served module in two runs | log, three lines; `ConcertSignUpCard.tsx:41` | The operator paused the sheet in PR #431 and kept it, behind a constant | none | no-op: keeping it is his choice, written in `docs/features/pragma/hide-sign-up-follow-up/spec/spec.md`. Both runs that opened it found it sound or fixed it |
 | 15 | 21:17 | One constant in `input-limits.core.ts` selected 70 e2e files, 452 s | log `technical-…-2105` | Each of those tests builds the whole API (`buildAuthenticatedApp`), so any schema reaches them all | PR #593 row 27 | no-op: splitting the file of limits would select the same tests, since each still imports every schema |
 | 16 | 20:18 | The coverage table read `Unknown% (0/0)` | log `technical-…-2035`; three later reports | The change held no file the gate covers | `vitest-hides-full-coverage-rows-from-agents` | no-op, already covered: that entry is printed on this output, and the reports name the tests that ran |
-| 17 | 19:57 | Eight files of Pragma changed before `/route` ran | `hook:agent-after-route` | The session went from a red `main` to the fix, and took it for one file | PR #523 row 03 | no-op: the refusal came at the first call, and it sized the work that became a spec |
+| 17 | 19:57 | Pragma changed before `/route` ran | `hook:agent-after-route` | The session went from a red `main` to the fix, and took it for one file | PR #523 row 03 | no-op: the refusal came at the first call, and it sized the work that became a spec |
 | 18 | 19:58, 19:59, 20:02 | `npx`, a checkout over changed files, and an agent started before the commit were refused | three hook lines | Habits of the shell, and a worktree that starts from a commit | PR #596 row 19, PR #602 rows 31 to 33 | no-op: the ways to remove each cause were measured in PRs #573 and #580, and fail |
 | 19 | CI, 22:10 | `dashboard-page` was cancelled after ten minutes inside `actions/checkout` | job 160829357099, 22:10:29 to 22:20:26. The second attempt passed | A fetch with no limit on a silent connection | PR #593 row 38, PR #602 row 56 | merge into PR #602, whose `ci.yml` gives git a limit |
 | 20 | operator, 20:01 | « Tu as merge right ? » | his message | Not known: the turns before it were not read | none | no-op: PR #595 had merged at 18:48, and the merge reply of #603 says what is live and what is still running |
 | 21 | operator, 18:56 | He found the artifact on screen tests unclear, with no concrete solution | his message | It is about the tool of row 07, not about this pull request | row 07 | merge into PR #602 row 34 |
 | 22 | this sweep | A piped commit was refused | `hook:no-swallowed-push` 23:08 | A habit of the shell | row 18 | no-op: same as row 18 |
 | 23 | this sweep | The cost row. The merge added no ADR | `get_session` | none | none | fixed: this pull request, `cost.md` |
+
+## What a member can check
+
+Rows 01 to 03 changed the site of three applications, with no text or layout changed.
+
+1. Each search field of Pragma and the search of Talos start once the typing has stopped, and send nothing once their screen is closed.
+2. In Pragma, the undo offered after a song leaves a setlist shows for 6 seconds, starts again when a second song leaves, and goes at once when it is used. *Copy* says so for 2 seconds. The outcome of a Spotify playlist export shows for 5 seconds.
+3. In Archipel, a refused play shows for 4 seconds, and a second refusal starts its own 4 seconds.
+4. In Talos, a long press on a row opens its action sheet, and opens nothing when the row leaves the screen before the press ends.
