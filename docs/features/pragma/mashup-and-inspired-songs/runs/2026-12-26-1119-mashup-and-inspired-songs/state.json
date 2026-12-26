@@ -13,7 +13,7 @@
   "slicesDone": 6,
   "counts": {
     "technical-conception": 1,
-    "implementation": 8,
+    "implementation": 9,
     "technical-validation": 2,
     "visual-validation": 1
   },
@@ -38,7 +38,7 @@
     "runs": 1,
     "verdict": "FAIL",
     "report": "docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md",
-    "fixed": false,
+    "fixed": true,
     "disclosures": [
       "07 — UNVERIFIABLE. The cover atom is shared, and four surfaces were checked. Home, sessions, practice mode, the vote page and scene mode also draw song covers and were not opened with a song that has source tracks. (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md)",
       "I7 — UNVERIFIABLE. The setlist header gained the \"absents de Spotify\" line and its sheet. Both were seen at 375 × 812 with two absent tracks, and were not shot on the six screens or with a long list. (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md)"
@@ -51,6 +51,15 @@
       "I4 — FAIL. The edit header repeats the title in its back link and in its heading, both unwrapped to any length. At 375 × 553 and 390 × 650 the Identité fields start below the fold and the page scrolls to reach them. Same age as I2. (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md)",
       "Notes question 1 — board A writes the first source track as \"Tout donner (Pilule violette)\", and the app writes \"Tout donner\". The Deezer hit carries \"(Pilule violette)\" as a separate version label, which the row drops. Two versions of one song, such as \"Thunderstruck\" and its live recording, then read the same in the list. Should the row show the version label? (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md)",
       "Notes question 2 — the spec's test strategy says the Spotify export is not walked because no local server holds a Spotify connection. The local server has a fake Spotify (`/api/__test/spotify/connection`), and rows 15, U4 and E8 were walked on it. Should the spec say so? (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md)"
-    ]
+    ],
+    "status": "failed",
+    "summary": "Visual validation run 1 on 796daacb9 is FAIL, with five failed rows (D1, D2, D3, I2, I4), two UNVERIFIABLE rows (07, I7) and two questions in its Notes.",
+    "artifacts": [
+      "docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md",
+      "docs/features/pragma/mashup-and-inspired-songs/runs/2026-12-26-1119-mashup-and-inspired-songs/agents/visual-validation-01.md",
+      "docs/features/pragma/mashup-and-inspired-songs/runs/2026-12-26-1119-mashup-and-inspired-songs/state.json",
+      "docs/features/pragma/mashup-and-inspired-songs/runs/2026-12-26-1119-mashup-and-inspired-songs/journal.md.jsonl"
+    ],
+    "sha": "2526b7a58304358a0d0ae996dfa5af3635b8eacc"
   }
 }
