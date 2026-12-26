@@ -37,7 +37,7 @@ const SUBTITLE_LINE_CLASS = 'low-phone-with-strip:order-1 low-phone-with-strip:b
 const BACK_LINE_CLASS_BY_FOLD = {
   open: 'low-phone-with-strip:self-baseline low-phone-with-strip:min-w-0 low-phone-with-strip:max-w-max low-phone-with-strip:flex-[999_1_10rem]',
   folded:
-    'max-sm:whitespace-nowrap low-phone-with-strip:min-w-0 low-phone-with-strip:flex-[0_0_0rem]',
+    'max-sm:whitespace-nowrap low-phone-with-strip:-ml-1 low-phone-with-strip:min-w-0 low-phone-with-strip:flex-[0_0_0rem]',
 } as const;
 const TIGHT_WITH_STRIP_CLASS = 'low-phone-with-strip:pt-(--top-inset) low-phone-with-strip:pb-1';
 
@@ -70,6 +70,7 @@ export function PageHeader({
         isTightOnLowPhone && 'low-phone:pt-(--top-inset) low-phone:pb-1',
         TIGHT_WITH_STRIP_CLASS,
         isOnBackLine && ONE_LINE_CLASS.header,
+        isOnBackLine && foldState === 'folded' && 'max-sm:items-center!',
         className,
       )}
     >
@@ -144,6 +145,7 @@ export function PageHeader({
         </div>
         {actions !== undefined && actions !== null && (
           <div
+            data-page-header-actions
             className={composeClassName(
               'flex max-w-full shrink-0 flex-wrap items-center gap-2',
               isOnBackLine && 'low-phone-with-strip:ml-auto low-phone-with-strip:self-center',

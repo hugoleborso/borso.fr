@@ -93,6 +93,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
     requestedMemberId: searchParams.get(MEMBER_FILTER_PARAM),
     signedInMemberId: signedInMember.data?.memberId ?? null,
   });
+  const isLineupShown = viewChoice.view === 'lineup';
   const headerFold = useHeaderFold(LINEUP_LIST);
   const showView = (view: SetlistView, memberId: string | null): void => {
     headerFold.unfold();
@@ -162,7 +163,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
 
   return (
     <section
-      onScrollCapture={headerFold.followScroll}
+      ref={isLineupShown ? headerFold.followList : undefined}
       data-fits-screen={viewChoice.view === 'lineup' ? true : undefined}
       className="flex max-w-[960px] flex-col px-4 pt-1 pb-4 low-phone-with-strip:pt-0 low-phone-with-strip:pb-0 data-[fits-screen]:min-h-0 data-[fits-screen]:flex-1 data-[fits-screen]:pb-0 sm:px-9 sm:py-7"
     >
@@ -176,7 +177,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
           </>
         }
         className="mb-2 sm:mb-4"
-        isFoldedOnPhone={viewChoice.view === 'lineup' ? headerFold.isFolded : undefined}
+        isFoldedOnPhone={isLineupShown ? headerFold.isFolded : undefined}
         actions={
           <SetlistHeaderActions
             setlistId={setlistId}
