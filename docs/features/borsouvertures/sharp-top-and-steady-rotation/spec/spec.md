@@ -50,12 +50,13 @@ Measured on 2026-12-26 on the iPhone simulator, with production opened edge to e
 ## What the new shape changes besides
 
 - In Safari, outside the installed app, the address bar should no longer fold while a list scrolls (inferred).
-- A tap on the clock may no longer bring a list back to its top (not checked yet, see the validation).
+- A tap on the clock no longer brings a list back to its top (inferred). On the simulator the view that scrolls answers `scrollsToTop` false, and the page behind it, which answers true, has nothing to scroll.
 - A swipe that starts on the tab bar no longer scrolls the list above it (measured in Chromium).
 
 ## How it is proved
 
 - `scripts/iphone.sh` gains a step that adds the open page to the home screen and starts it from there. The same steps run on production before the fix, where they must show the blur and the jump, and on the preview after it.
+- The turn was filmed and measured on 2026-12-26 in a small app that shows the page edge to edge, production beside the built branch, on *Coach*, *Train*, *Games* and an open *Settings* sheet. Back in portrait, production laid the tab bar out at the landscape width in 12 turns out of 12, up to 1.6 s, and the sheet in 3 out of 3. The branch did in none of 11, and its sheet in none of 3. The twelfth turn of the branch came before the page had loaded.
 - When the simulator does not show the defect before the fix, the check proves nothing, and the report says so.
 
 ## What was tried

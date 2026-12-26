@@ -1,5 +1,5 @@
 ---
-summary: 'On the iPhone simulator of `scripts/iphone.sh`, a web app added to the home screen opened on a blank white page on iOS 27.2, and the runs on iOS 27.0 stopped earlier. A defect that only an installed app shows cannot be checked there yet.'
+summary: 'On the iPhone simulator of `scripts/iphone.sh`, a web app added to the home screen opened on a blank white page on iOS 27.2, and the runs on iOS 27.0 stopped earlier. Open the page edge to edge in a small Swift app instead, which showed a jump after a rotation that Chromium does not.'
 triggers:
   commands:
     - 'scripts/iphone.sh'
@@ -16,6 +16,17 @@ a jump after a rotation. The page works in Safari on the same simulator.
   screen, so it proves nothing about the other app.
 - iOS 27.0: one run stopped before the app loaded. Three got no Mac.
 
-The cause of the blank page is unknown. A check in Safari itself is not a
-substitute: both defects were reported in the installed app only. Say in the
-pull request that such a defect is not reproduced, and ship no fix for it.
+The cause of the blank page is unknown.
+
+What works instead is a small Swift app whose only view is a `WKWebView` over
+the whole screen, insets included. The same day it showed the tab bar of
+borsouvertures laid out at the landscape width after each turn back to
+portrait, which Chromium does not show. It turns the phone with
+`requestGeometryUpdate`, opens the keyboard, reads the positions at each frame
+and films the screen. Its files are under `scripts/browser/turn-shell/` in
+commit `f0aa42dfffa188c49d22667044339236701194b1`, with the workflow step that runs them in
+`.github/workflows/iphone.yml`. Fetch that commit, copy them on a branch, and
+run `IPHONE_REF=<branch> scripts/iphone.sh`.
+
+It is not the installed app. `display-mode: standalone` was not checked in it,
+and the blur iOS adds at the top of installed apps was not looked for there.
