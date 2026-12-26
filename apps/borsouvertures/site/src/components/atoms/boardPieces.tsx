@@ -35,6 +35,7 @@ export function drawPiece(pieceType: string): ReactNode {
     <span
       className="block w-full aspect-square bg-contain bg-center bg-no-repeat"
       style={{ backgroundImage: `var(${namePieceVariable(pieceType)})` }}
+      data-floats-over
     />
   );
 }

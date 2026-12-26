@@ -12,8 +12,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 browsers="$(scripts/browser/playwright-browsers.sh)"
 if [[ -n "$browsers" ]]; then export PLAYWRIGHT_BROWSERS_PATH="$browsers"; fi
 
-config="apps/${1:-}/tsconfig.json"
-if [[ ! -f "$config" ]]; then config=tsconfig.json; fi
+config="$PWD/apps/${1:-}/tsconfig.json"
+if [[ ! -f "$config" ]]; then config="$PWD/tsconfig.json"; fi
 
 # One walk fills every core, so two at once make each other's screens time out.
 lock="${TMPDIR:-/tmp}/borso-screens.lock"

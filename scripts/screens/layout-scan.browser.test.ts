@@ -182,6 +182,14 @@ describe('scanLayout', () => {
       '<div data-text-viewer style="height:300px;overflow-y:auto"><p style="height:600px">Terms</p><ul><li>One</li></ul></div>',
     ],
     [
+      'a preview another frame cuts too',
+      '<div style="height:80px;overflow:hidden;display:flex;flex-direction:column"><div style="position:relative;overflow:hidden;flex:1;min-height:0"><p style="margin-top:100px">line</p><button data-opens-text aria-label="Read all" style="position:absolute;inset:0;height:80px"></button></div></div>',
+    ],
+    [
+      'rows that show below tall controls that stay',
+      `<div style="position:sticky;top:0;height:300px;background:white">Filters</div><ul>${rows(3, 56)}</ul><div style="height:900px"></div>`,
+    ],
+    [
       'tight letters whose ink stays in the frame',
       '<p style="height:20px;overflow:hidden;line-height:20px;font-size:19px">Setlist</p>',
     ],

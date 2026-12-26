@@ -17,3 +17,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-26 22:06] `walk-lepin` A full walk took about 140 s but the call waited on another agent's lock and crossed the 600 s foreground limit several times (where: scripts/screens.sh lock)
 - [2026-12-26 22:44] `walk-pragma` covered-by-header defects appear on some runs and not on others with no change to the site (where: pnpm screens pragma, /sessions/slots and registrations under banner)
 - [2026-12-26 22:44] `walk-pragma` three setlists shared the same entry ids, so the walk opened a setlist with zero songs and every entry step found nothing while the plain screen passed (where: apps/pragma/test/screens/band.fixture.ts readEntries)
+- [2026-12-26 23:07] `walk-borsouvertures` the build fails with Cannot resolve tsconfig at path: apps/borsouvertures/apps/borsouvertures/tsconfig.json (where: pnpm screens borsouvertures (without --skip-build))
+- [2026-12-26 23:07] `walk-borsouvertures` covered: every board coordinate, by span, under a piece image whose corner is transparent (where: pnpm screens borsouvertures, any board screen)

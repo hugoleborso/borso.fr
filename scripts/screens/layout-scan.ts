@@ -24,6 +24,7 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
   const TALL_LIST = 0.45;
   const OPAQUE = 0.5;
   const LONGEST_NAME = 40;
+  const PLACES_TO_READ = ['center', 'end', 'start'] as const;
   const LISTS =
     'ul,ol,tbody,[role=list],[role=listbox],[role=feed],[role=grid],[role=table],[role=rowgroup]';
   const CONTROLS =
@@ -74,7 +75,8 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
         element.getAttribute('placeholder') ||
         element.getAttribute('name') ||
         element.getAttribute('data-testid') ||
-        element.id);
+        element.id ||
+        element.className.toString().split(' ').slice(0, 3).join(' '));
     return `${element.tagName.toLowerCase()} "${words.replaceAll(/\s+/gu, ' ').trim().slice(0, LONGEST_NAME)}"`;
   };
   const drawn = new Map<Element | null, boolean>([[null, true]]);
@@ -219,9 +221,11 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     if (widthOf(box) <= 0 || heightOf(box) <= 0) return;
     const { frames, isFixed } = readFrames(element);
     const free = { X: false, Y: false };
+    let isPreviewed = false;
     for (const frame of isText ? [element, ...frames] : frames) {
       free.X ||= isScrollable(frame, 'X') && frame.scrollWidth > frame.clientWidth;
       free.Y ||= isScrollable(frame, 'Y') && frame.scrollHeight > frame.clientHeight;
+      isPreviewed ||= isPreview(frame);
       const outer = frame.getBoundingClientRect();
       const { borderTopWidth, borderLeftWidth } = styleOf(frame);
       if (outer.width < DRAWN_PX || outer.height < DRAWN_PX) return;
@@ -235,7 +239,7 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       const right = left + (frame.clientWidth || outer.width) * zoomX;
       const bottom = top + (frame.clientHeight || outer.height) * zoomY;
       const isCutAcross = !free.X && isClipping(frame, 'X');
-      const isCutDown = !free.Y && isClipping(frame, 'Y') && !isPreview(frame);
+      const isCutDown = !free.Y && isClipping(frame, 'Y') && !isPreviewed;
       if (isCutAcross && (box.right <= left || box.left >= right)) return;
       const across = isCutAcross ? Math.max(left - box.left, box.right - right) : 0;
       const down = isCutDown ? Math.max(top - box.top, box.bottom - bottom) : 0;
@@ -538,10 +542,14 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
   }
   restore();
   for (const target of suspects) {
-    target.element.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
-    const covered = readCover(target);
-    restore();
-    if (covered === null) continue;
+    const covers = PLACES_TO_READ.map((block) => {
+      target.element.scrollIntoView({ block, inline: 'center', behavior: 'instant' });
+      const cover = readCover(target);
+      restore();
+      return cover;
+    });
+    const [covered] = covers;
+    if (covered === undefined || covered === null || covers.includes(null)) continue;
     report('covered', target.name, covered.share, covered.cover);
   }
   if (places.length > 0)

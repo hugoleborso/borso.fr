@@ -244,9 +244,11 @@ one to copy.
 Four attributes tell the measure what the design decided. `data-text-viewer`
 marks a long text opened on purpose, `data-opens-text` the control that opens
 the whole of a text shown by its first lines, `data-scrolls-sideways` a time
-axis, and `data-floats-over` a layer a spec floats over the board of a game,
-a point its data places on a map or a chart, or an answer to a tap that the reader closes. The last one accepts everything under
-the layer, controls included, so a banner that stays never carries it. What the layer itself holds is still measured.
+axis, and `data-floats-over` a layer a spec floats over the board of a game, a
+point its data places on a map, a chart or a board, or an answer to a tap that
+the reader closes. The last one accepts everything under the layer, controls
+included, so a banner that stays never carries it. What the layer itself holds
+is still measured.
 
 ## Enforced by
 
