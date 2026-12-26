@@ -108,3 +108,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-26 01:34] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/funny-davinci-zqb4v7)
 - [2026-12-26 01:43] `main` blocked three turns that had sent the changed screens with SendUserFile in the same turn as the push, before any pull request existed (where: scripts/hooks/checks/screens-shown.core.ts hasPushedAScreenUnshown)
 - [2026-12-26 02:42] `technical-learn-a-line-2026-12-26-0226` the hook's pnpm install warned: wanted node >=24, current v22.24.0 (where: git reset --hard in a validator worktree)
+- [2026-12-26 02:47] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/funny-davinci-zqb4v7)
+- [2026-12-26 02:53] `main` with the page's animations off, Safari was closed one second after the tap on Add, and the icon never reached the home screen (where: scripts/browser/iphone-run.ts install)

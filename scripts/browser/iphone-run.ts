@@ -206,8 +206,9 @@ async function install(name: string): Promise<void> {
     await tapNative(ADD_TO_HOME_SCREEN, showMoreActions);
     await tapNative(CONFIRM_BUTTON);
     await pause(SETTLE_MILLISECONDS);
-    await runMobile('terminateApp', { bundleId: SAFARI });
+    await runMobile('pressButton', { name: 'home' });
     await tapNative(icon, buildHomeScreenWalk());
+    await runMobile('terminateApp', { bundleId: SAFARI });
     await pause(SETTLE_MILLISECONDS);
   });
   if ((await evaluate("return matchMedia('(display-mode: standalone)').matches;")) !== true)
