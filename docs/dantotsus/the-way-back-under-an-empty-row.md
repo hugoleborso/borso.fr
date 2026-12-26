@@ -41,7 +41,7 @@ The visual check of this sweep measured it with a real touch and a mouse, on the
 
 *Thought the empty part of a row lets a tap through, actually a box takes every tap in its bounds, painted or not.*
 
-CSS says so of `pointer-events: auto`, its initial value: the element behaves as if the property were not specified, and hit testing reads boxes and not colours. Only `none` lets the tap reach what lies below.
+Measured in Chromium: `document.elementFromPoint` answers the row on every point sampled in the disc of the arrow, at three sizes, although nothing is drawn there. With `pointer-events: none` on the row, the same tap reached the arrow.
 
 ## Detection failure causes
 
