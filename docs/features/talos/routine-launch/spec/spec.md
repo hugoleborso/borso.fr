@@ -35,9 +35,9 @@ Fire text: `<secret-phrase>\n<trigger>: <subject or message>`. For a message it 
 
 ## R2. A decision keeps its conversation
 
-- R2.1 A decision on a proposal fires the routine as today. When the fire succeeds, the API stores a routine run with trigger `proposition` and the memory slug as subject.
+- R2.1 A decision on a proposal fires the routine. When the fire succeeds, the API stores a routine run with trigger `proposition` and the memory slug as subject.
 - R2.2 The decision's answer and status are unchanged, whatever the fire does. A failure to store the run never fails the decision.
-- R2.3 Cancelling a decision fires nothing and stores nothing, as today.
+- R2.3 Cancelling a decision fires nothing and stores nothing.
 
 ## R3. The owner finds the conversation again
 

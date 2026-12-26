@@ -12,4 +12,4 @@ Closed: 2026-11-14.
 
 ## Evidence
 
-A `Borso-Admin` session, at the operator's request, moved the reader statements into the managed policy `AI-Dev-ReadOnly-prod-agent-readers`, now covering four readers, and deleted the inline `Prod-db-read` (`docs/aws-setup.md`). `iam simulate-principal-policy` answers `allowed` for `lambda:InvokeFunction` on each reader, bare and `:$LATEST`, and `explicitDeny` on `borsouvertures-prod-api` and for `UpdateFunctionCode` on a reader (measured). Not run yet: `APP=borsouvertures scripts/db-read.sh` from a read-only session.
+A `Borso-Admin` session, at the operator's request, moved the reader statements into the managed policy `AI-Dev-ReadOnly-prod-agent-readers`, now covering four readers, and deleted the inline `Prod-db-read` (`docs/aws-setup.md`). `iam simulate-principal-policy` answers `allowed` for `lambda:InvokeFunction` on each reader, bare and `:$LATEST`, and `explicitDeny` on `borsouvertures-prod-api` and for `UpdateFunctionCode` on a reader (measured). The proof is that simulation, not a run of `APP=borsouvertures scripts/db-read.sh` from a read-only session.

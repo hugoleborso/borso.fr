@@ -196,6 +196,8 @@ gagner", and an icon among beer, gift, ticket and shirt.
 
 Lives in: `api/src/concert-registrations/` (`session.poster_s3_key`, `session.public_message`, `session.prize_label`, `session.prize_icon`) and `domain/concert-prize.core.ts`
 
+Invariants: `api/src/concert-registrations/INVARIANTS.md`
+
 ## Concert sign-up page
 
 The public page at `/`, open to anyone signed in or not, where a visitor

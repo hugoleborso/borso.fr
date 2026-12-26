@@ -69,7 +69,7 @@ The direction's figure of 302 KB included Geist Mono. Spec question Q4 keeps Jet
 
 ### Option D — Keep Instrument Serif (rejected)
 
-- **Summary:** Do not add a font. Notebook's titles and notes use Instrument Serif 400 as today.
+- **Summary:** Do not add a font. Notebook's titles and notes keep Instrument Serif 400.
 - **Strengths:**
   - No new dependency and no byte change; no file changes its font class.
 - **Costs:**
@@ -100,7 +100,7 @@ The direction's figure of 302 KB included Geist Mono. Spec question Q4 keeps Jet
 | Fidelity to the ratified screens | ✓ drawn with it | ✓ same family | ✗ never drawn | ✗ the face Notebook replaces | ✗ differs per phone |
 | Readability, 14 to 30 px, two weights | ✓ optical sizes, weights 200 to 800 | ✗ one drawing for all sizes | ✓ optical sizes | ✗ one weight, display drawing | ✗ unknown per phone |
 | Bytes on first load | ✗ 278,872 B | ✓ 122,604 B | ✗ 223,260 or 252,548 B | ✓ 43,160 B | ✓ 0 B |
-| New dependency surface | ✓ OFL, Fontsource, as today | ✓ same | ✓ same | ✓ none | ✓ none |
+| New dependency surface | ✓ OFL, Fontsource, like Instrument Serif | ✓ same | ✓ same | ✓ none | ✓ none |
 
 ## Implementation pointers
 

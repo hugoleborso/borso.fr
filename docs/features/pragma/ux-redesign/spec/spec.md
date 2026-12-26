@@ -51,7 +51,7 @@ The next session, practice or concert, whichever comes first: kind, date, place,
 
 ### Order screen (`/setlists/:id/order`, mockup `after-order.png`)
 
-Reached from **Order**. On top, the energy curve, one bar per song, with the average energy and the total time; an **Energy curve** chip hides it. Below, one 44 px row per song: a 44x44 drag handle, the number, the title, a five-step energy meter and the length. While a row is lifted its bar turns blue and the curve redraws at the drop position. The order saves on each drop, as today. Footer: **Done** (`check`) and **Copy order** (`copy`). (D7)
+Reached from **Order**. On top, the energy curve, one bar per song, with the average energy and the total time; an **Energy curve** chip hides it. Below, one 44 px row per song: a 44x44 drag handle, the number, the title, a five-step energy meter and the length. While a row is lifted its bar turns blue and the curve redraws at the drop position. The order saves on each drop. Footer: **Done** (`check`) and **Copy order** (`copy`). (D7)
 
 ### Add songs sheet (mockup `after-add-songs.png`, `design/notebook/add-songs-study.png`)
 
@@ -92,7 +92,7 @@ In order: cover, title, artist, status; a row of listening links (Deezer, Spotif
 
 ### Chords by paste, photo or PDF (mockup `after-chords.png`)
 
-On the song's edit page, on its **Music** tab (operator review 6, W5), the chord chart section offers three buttons: **Paste text** (`clipboard`), **Photo** (`camera`), **PDF** (`upload`). Pasted text in the "chords above lyrics" layout that chord websites give is converted to ChordPro, with the preview under the text box, never above it, and the song's tonality filled from the result. The person never types ChordPro syntax. A photo is stored as today's `image` chart. A PDF that carries a text layer goes through the same converter and preview, read in the browser by `pdfjs-dist` ([ADR-2026-10-27T1118](../../../../adr/2026-10-27T1118-chord-text-from-paste-and-pdf-text-layer-photos-stay-images.md), accepted, Q6), and a scanned PDF is stored as a `pdf` chart. No scraping and no audio detection. (D9)
+On the song's edit page, on its **Music** tab (operator review 6, W5), the chord chart section offers three buttons: **Paste text** (`clipboard`), **Photo** (`camera`), **PDF** (`upload`). Pasted text in the "chords above lyrics" layout that chord websites give is converted to ChordPro, with the preview under the text box, never above it, and the song's tonality filled from the result. The person never types ChordPro syntax. A photo is stored as an `image` chart. A PDF that carries a text layer goes through the same converter and preview, read in the browser by `pdfjs-dist` ([ADR-2026-10-27T1118](../../../../adr/2026-10-27T1118-chord-text-from-paste-and-pdf-text-layer-photos-stay-images.md), accepted, Q6), and a scanned PDF is stored as a `pdf` chart. No scraping and no audio detection. (D9)
 
 ### Songs tab (`/catalog`)
 
@@ -189,7 +189,7 @@ flowchart LR
 - Dark mode: every screen, sheet and token in both schemes. A member's colour is the same in both schemes; only the column tint mixes it into each scheme's `paper`.
 - Practice mode, phone locked or app sent to the background during a recording: today's takes behaviour holds. What was recorded until then is kept as the take, and the sheet says the recording was cut. On return, practice mode is on the same song.
 - Practice mode, page reloaded or app closed and reopened the same day: it resumes on the song it was on, read from the device. On the next day the stored position is ignored and the session page offers no practice mode.
-- Practice mode, no network in the practice room: takes are queued on the device and upload when the network is back, on the browser's `online` event or the next time the app opens, as today; the session, its setlists and its songs come from the query cache already loaded when the practice started. A note typed offline shows "Not saved" with its retry and keeps its text.
+- Practice mode, no network in the practice room: takes are queued on the device and upload when the network is back, on the browser's `online` event or the next time the app opens; the session, its setlists and its songs come from the query cache already loaded when the practice started. A note typed offline shows "Not saved" with its retry and keeps its text.
 - Practice mode, two members recording the same song on two phones: two takes, both kept, each with its own author, as takes work today.
 - Practice mode, the setlist changes during the practice (a song added or reordered on another phone): the order is read again when the screen regains focus; the current song stays current, and if it was removed, the following song becomes current.
 - Practice mode, a session with several setlists: the songs follow one another across setlists; the header names the setlist when it changes.
@@ -198,8 +198,8 @@ flowchart LR
 - Adding songs fails: the sheet stays open with the checked songs still checked and an error line; nothing is half added (see Q5).
 - An entry note save fails: the field keeps the text and shows "Not saved" with a retry button (`refresh`).
 - A photo or PDF upload fails or exceeds the existing upload limits: the error the uploads route returns today, shown under the button.
-- Practice mode, microphone refused: the recording sheet says so and offers the upload form instead, as today; practice mode stays on the same song.
-- Practice mode, the device storage is full when a take is queued: the take is offered as a download, as today.
+- Practice mode, microphone refused: the recording sheet says so and offers the upload form instead; practice mode stays on the same song.
+- Practice mode, the device storage is full when a take is queued: the take is offered as a download.
 
 ## Questions, Options and Decisions
 
@@ -222,7 +222,7 @@ flowchart LR
 | Q3 Seven or more members in the Lineup grid | (a) pin the title line and scroll the member columns sideways; (b) show the members who play in this setlist only, and fall back to (a) | Neither (operator, 2026-10-27): the band has five members. The grid is designed for up to six with no sideways scroll, and more than six is a known limit, not handled. |
 | Q4 Monospace face | Keep JetBrains Mono; switch to Geist Mono | Keep JetBrains Mono (2026-10-27, spec review): no new dependency, and the mono face is only for chord symbols. |
 | Q5 Adding several songs at once | (a) one request per song; (b) one new route adding a list in one transaction | (b) (2026-10-27, spec review; an implementation choice): today's `setlistEntryCreateSchema` takes one song, and one transaction keeps positions in pick order and makes a failure all or nothing. |
-| Q6 Text from PDFs | (a) store every PDF as a file; (b) read a PDF's text layer in the browser with `pdfjs-dist`, a new dependency | (b) (operator, 2026-10-27, [ADR-2026-10-27T1118](../../../../adr/2026-10-27T1118-chord-text-from-paste-and-pdf-text-layer-photos-stay-images.md) accepted). Photos are stored as today. |
+| Q6 Text from PDFs | (a) store every PDF as a file; (b) read a PDF's text layer in the browser with `pdfjs-dist`, a new dependency | (b) (operator, 2026-10-27, [ADR-2026-10-27T1118](../../../../adr/2026-10-27T1118-chord-text-from-paste-and-pdf-text-layer-photos-stay-images.md) accepted). Photos are stored as `image` charts. |
 | Q7 YouTube mark | `BrandLogo.tsx` holds Deezer and Spotify only | Use YouTube's official mark from its brand resources, never a redrawn one, under the same `BrandLogo` atom. |
 | Q8 "My part" | The vocabulary refuses **part** for what a member holds | The screen label stays "My part" (the existing i18n key `myPart`); identifiers say member and lineup, following `filterEntriesForMember`. |
 | Q9 Measuring harness | Keep it in the session scratchpad; move it into the repository | It must move in slice 1: today it hard-codes a scratchpad path, and every acceptance number below depends on rerunning it. The copy to start from is `../audit/task-metrics/` in this feature folder. |

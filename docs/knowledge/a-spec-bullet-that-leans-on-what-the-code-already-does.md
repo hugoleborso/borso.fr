@@ -111,3 +111,13 @@ skull-king had no production reader (its stack maps one), that the Better
 Auth instance belonged in a `.adapter.ts` (two gates refused it), that
 `previewable-app.ts` changed (only its test did), and a log field the spec
 named differently. Cite the `file:line` a plan claim about the code rests on.
+
+## A control or a sentence the spec takes for granted
+
+The spec of PR #593 said "Signing out erases it", and pragma has no control
+that signs out. It also said a press "says it needs the network, as today",
+and quoted no sentence, while the screens say something else. Five visual
+reports carried the first as UNVERIFIABLE and three wrote a note on the second.
+Before a bullet names a control or a message, `grep` the site and its locale
+files for it, then quote the text or say the control is to be built.
+`scripts/check-docs-state-no-moment.sh` refuses "as today".

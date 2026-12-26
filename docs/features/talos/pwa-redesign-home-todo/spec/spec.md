@@ -154,7 +154,7 @@ No new table and no migration. The three states live in `memory_state`, the attr
 | # | Assertion | Evidence a reviewer looks for |
 |---|---|---|
 | A1 | `GET /api/day-plan` reads the state `aujourdhui` through `readContentFile`, as `readRelations` and `readFreshness` do. `STATE_FILES` maps `etat/aujourdhui.json` to the key `aujourdhui`, `etat/semaine.json` to `semaine` and `etat/sujets.json` to `sujets`. | `memory-files.core.ts` diff, a `*.service.ts` of a few lines per state, controller test with a seeded state |
-| A2 | The day plan answers `{ plan: null }` when the state is missing, is not JSON, has no valid `date`, or its `date` is not today in Europe/Paris. A stale plan reads as no plan, so yesterday's meetings and todos never show as today's. | Core tests for each of the four cases, with `formatParisDate(now)` as today |
+| A2 | The day plan answers `{ plan: null }` when the state is missing, is not JSON, has no valid `date`, or its `date` is not the current day in Europe/Paris. A stale plan reads as no plan, so yesterday's meetings and todos never show as the current day's. | Core tests for each of the four cases, with `formatParisDate(now)` as the current day |
 | A3 | A meeting without a `debut` that parses as a date with an offset, or without a `titre`, is dropped. `compte` other than `true` reads as `matters: false`. An absent or empty `prepa` reads as `prepPage: null`. A non-string entry of `taches` is dropped. | Core tests |
 | A4 | `GET /api/week-load` answers `{ week: null }` when the state is missing or unreadable, or when today (Europe/Paris) is before `du` or after `au`. | Core tests, including today equal to `du` and to `au` |
 | A5 | A `note` that is not an integer from 1 to 5 reads as `score: null`. An unknown `verdict` reads as `null`. A day without a valid ISO `date` is dropped. A non-numeric or negative `heures_reunion` reads as 0. An unknown `charge` reads as `load: null`. Days are sorted by date. | Core tests |
@@ -173,7 +173,7 @@ Seen at 375 by 812 CSS pixels, the viewport the talos validation reports use.
 
 | # | Assertion | Evidence a reviewer looks for |
 |---|---|---|
-| H1.1 | The header shows `place` in small muted text, then the long date as the title (« Lundi 7 décembre »). Without a plan, the place line is absent and the date is today's. The settings icon stays on the right of the header, as today, since it is the only door to Réglages (`TodayOverview.tsx:39`, and `grep '/settings'` finds no other) and Réglages now holds the scan line (R1). | Screenshot, DOM order, a tap on the icon opens `/settings` |
+| H1.1 | The header shows `place` in small muted text, then the long date as the title (« Lundi 7 décembre »). Without a plan, the place line is absent and the date is today's. The settings icon stays on the right of the header, since it is the only door to Réglages (`TodayOverview.tsx:39`, and `grep '/settings'` finds no other) and Réglages now holds the scan line (R1). | Screenshot, DOM order, a tap on the icon opens `/settings` |
 | H1.2 | Under it, a block labelled « Prochaine réunion qui compte » (next meeting that matters). | Screenshot |
 | H1.3 | The block shows the first meeting of `meetings`, by `startsAt`, whose `matters` is true and whose start is after now. It shows the time large in the mono face, as the hours and minutes written in `debut` (« 14:00 »), then its title. | Pure core test with a fixed now, screenshot of the seeded plan |
 | H1.4 | Under the title, « +N autres réunions aujourd'hui » (+N other meetings today), where N is the number of meetings of the plan minus one, whatever their `matters` and their time. The line is absent when N is 0, and the wording follows the plural. | Core test, i18n key with `count` |
@@ -302,7 +302,7 @@ Seen at 375 by 812. Today it shows the title « Second brain », « En retard ·
 | D2.2 | « Aujourd'hui » holds the todos due today or earlier, overdue ones first, earliest first. « Cette semaine » holds those due after today up to the Sunday of the current week, in Europe/Paris. « Plus tard » holds those due after that Sunday. « Sans date » holds the rest. Inside a group, todos follow their due date, then their position. | Pure core test with a fixed today, including a Sunday |
 | D2.3 | The whole list is drawn on the meander line. The line is terracotta (`meander-now`) through « Aujourd'hui » and quiet (`meander`) elsewhere. | Computed colour of the rail in two groups |
 | D2.4 | An overdue todo wears the red ring and a line « en retard · <short day> » (overdue) in the danger colour, such as « en retard · mer. 2 déc. ». A todo due today wears the terracotta ring. | Screenshot |
-| D2.5 | Rows of « Cette semaine » and « Plus tard » keep their due day as today's `TodoRow` shows it. | Screenshot |
+| D2.5 | Rows of « Cette semaine » and « Plus tard » keep their due day in the form `TodoRow` gives it. | Screenshot |
 | D2.6 | Under a todo whose `topic` names a topic of the state, that topic's title shows in small muted text. A `topic` the state does not hold shows nothing. | Screenshot |
 | D2.7 | A done todo shows only when it was done today (`doneOn` equal to today). It stays struck through in its group with a filled station until the day ends, and does not count. A todo done on an earlier day does not show. | Core test, a check then a reload |
 
@@ -362,7 +362,7 @@ Why the done rule. The done filter is gone, and today's default hid a checked to
 
 The six questions the draft asked, and where each answer now stands.
 
-- Q1, the doors the old « Jour » held. The six screens move to the « Mémoire » tab, in the block « Ailleurs dans Talos » (M1 to M6, H6.2). Réglages, the seventh door the question listed, got no answer, so its settings icon stays on the « Jour » header as it is today (H1.1).
+- Q1, the doors the old « Jour » held. The six screens move to the « Mémoire » tab, in the block « Ailleurs dans Talos » (M1 to M6, H6.2). Réglages, the seventh door the question listed, got no answer, so its settings icon stays on the « Jour » header (H1.1).
 - Q2, the five things the mockup drops. The scan line moves to Réglages (R1). The notifications offer, the birthdays, « Activité · N » and focus editing leave « Jour » (H6.1, H6.3). The focus is read only on « Jour » until the Focus lot.
 - Q3, the lists of the Todo screen. One merged list of personal and work todos, a work todo wearing « taff », the quick add writing to the personal list (D1.3, D1.4, H4.4).
 - Q4, the ready step and tagging an existing todo. Two pairs `pret_lien` and `pret_recap`, and an optional `extra` on `todo.update` merged into the existing pairs (Data shape, A7, A10, A11, V4, V5).

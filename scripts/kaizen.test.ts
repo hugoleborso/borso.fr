@@ -93,6 +93,16 @@ describe('kaizen.sh balance', () => {
     expect(status).toBe(1);
   });
 
+  it('refuses a sweep whose inventory leaves the operator a question', () => {
+    const sweep = {
+      [INVENTORY]: '| 18 | the poster | read | a signed address | question for him |\n',
+    };
+    const { status, stdout } = kaizenAfter([{ [ENTRY]: lines(1) }, sweep], 'balance', 'HEAD^');
+
+    expect(stdout).toContain('| 18 | the poster');
+    expect(status).toBe(1);
+  });
+
   it("lets a sweep through that commits the operator's waiver", () => {
     const sweep = {
       'scripts/new.ts': lines(5),
