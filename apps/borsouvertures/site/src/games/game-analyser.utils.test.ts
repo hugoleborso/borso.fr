@@ -21,16 +21,13 @@ interface SeenByTheAnalyser {
   errors: unknown[];
   analyses: GameAnalysis[];
   loadCount: number;
+  releaseCount: number;
 }
 
 async function settle(): Promise<void> {
   await new Promise((resolve) => {
     setTimeout(resolve, 0);
   });
-}
-
-function buildStoppedSearch(): Error {
-  return Object.assign(new Error('stopped'), { name: 'StockfishSearchStoppedError' });
 }
 
 function readFen(search: StockfishPositionSearch): string {
@@ -62,11 +59,15 @@ function buildAnalyser(
     errors: [],
     analyses: [],
     loadCount: 0,
+    releaseCount: 0,
   };
   const analyser = createGameAnalyser({
     searchPosition: async (search) => {
       seen.searches.push(search);
       return await Promise.resolve(answerSearch(search));
+    },
+    releaseEngine: () => {
+      seen.releaseCount += 1;
     },
     loadGames: async () => {
       seen.loadCount += 1;
@@ -133,8 +134,18 @@ describe('the analysis of a game', () => {
     expect(seen.searches).toHaveLength(MATED_POSITION_COUNT + 1);
     expect(seen.searches.at(-1)?.commandsAfterSearch).toEqual(['setoption name MultiPV value 1']);
     expect(seen.searches.at(-1)?.commands).toContain('setoption name MultiPV value 256');
-    expect(seen.searches[0]?.commands.at(-1)).toBe('go depth 10 movetime 300');
+    expect(seen.searches[0]?.commands.at(-1)).toBe('go depth 10 nodes 200000');
     expect(seen.errors).toEqual([]);
+  });
+
+  it('empties the memory of the engine before the first search of each game, and only there', async () => {
+    const { analyser, seen } = buildAnalyser(buildGames(2));
+    await analyser.analyseNextGames();
+    const starts = seen.searches.map(({ commands }) => commands.indexOf('ucinewgame'));
+    expect(starts).toEqual([0, -1, 0, -1]);
+    expect(seen.searches[1]?.commands).toEqual(seen.searches[3]?.commands);
+    expect(seen.searches[1]?.commands).toHaveLength(4);
+    expect(seen.releaseCount).toBe(1);
   });
 
   it('keeps no blunder when the slower search does not confirm it', async () => {
@@ -166,11 +177,57 @@ describe('the analysis of a game', () => {
     await analyser.analyseGame('chesscom-live-1001');
     expect(seen.analyses[0]?.grades).toEqual([{ grade: 'great', loss: 0 }]);
     const others = seen.searches
+      .filter(({ commandsAfterSearch }) => commandsAfterSearch === undefined)
       .map(({ commands }) => String(commands.at(-1)))
       .filter((command) => command.includes('searchmoves'));
     expect(others).toHaveLength(1);
     expect(others[0]).toContain(' d2d4');
     expect(others[0]).not.toContain(' e2e4');
+  });
+
+  it('takes a gap two searches made up for no great move, once one search held both', async () => {
+    const { analyser, seen } = buildAnalyser([buildPlayedGame({ movesUci: ['e2e4'] })], {
+      searchPosition: async (search) => {
+        seen.searches.push(search);
+        if (search.commandsAfterSearch !== undefined) {
+          return await Promise.resolve([
+            'info depth 10 multipv 1 score cp 0 pv e2e4',
+            'info depth 10 multipv 2 score cp -30 pv d2d4',
+            'bestmove e2e4',
+          ]);
+        }
+        const isAboutOtherMoves = String(search.commands.at(-1)).includes('searchmoves');
+        return await Promise.resolve(
+          isAboutOtherMoves
+            ? [
+                'info depth 9 score cp -300 pv a2a3',
+                'info depth 10 score cp -300 pv d2d4',
+                'bestmove d2d4',
+              ]
+            : ['info depth 10 score cp 0 pv e2e4', 'bestmove e2e4'],
+        );
+      },
+    });
+    await analyser.analyseGame('chesscom-live-1001');
+    expect(seen.analyses[0]?.grades).toEqual([{ grade: 'best', loss: 0 }]);
+    expect(seen.searches.at(-1)?.commands.at(-1)).toMatch(/searchmoves e2e4 d2d4$/);
+  });
+
+  it('confirms no gap when the search of the other moves gave no score', async () => {
+    const { analyser, seen } = buildAnalyser([buildPlayedGame({ movesUci: ['e2e4'] })], {
+      searchPosition: async (search) => {
+        seen.searches.push(search);
+        const isAboutOtherMoves = String(search.commands.at(-1)).includes('searchmoves');
+        return await Promise.resolve(
+          isAboutOtherMoves
+            ? ['bestmove d2d4']
+            : ['info depth 10 score cp 0 pv e2e4', 'bestmove e2e4'],
+        );
+      },
+    });
+    await analyser.analyseGame('chesscom-live-1001');
+    expect(seen.analyses[0]?.grades).toEqual([{ grade: 'best', loss: 0 }]);
+    expect(seen.searches).toHaveLength(3);
   });
 
   it('searches a move once when it was compared with every other', async () => {
@@ -194,33 +251,36 @@ describe('the analysis of a game', () => {
   });
 
   it.each([
-    ['great', 'the engine named it, and each other move is lost', 'e2e4', -900],
-    ['best', 'it beats the move the engine named, and a third one is as good', 'd2d4', 300],
-  ])('grades a compared move of the opponent %s when %s', async (grade, _case, bestUci, others) => {
-    const { analyser, seen } = buildAnalyser([buildPlayedGame({ movesUci: ['e2e4'] })], {
-      searchPosition: async (search) => {
-        seen.searches.push(search);
-        if (search.commandsAfterSearch !== undefined) {
+    ['great', 'the engine named it, and each other move is lost', 'e2e4', -900, 5],
+    ['best', 'it beats the move the engine named, and a third one is as good', 'd2d4', 300, 4],
+  ])(
+    'grades a compared move of the opponent %s when %s',
+    async (grade, _case, bestUci, others, searchCount) => {
+      const { analyser, seen } = buildAnalyser([buildPlayedGame({ movesUci: ['e2e4'] })], {
+        searchPosition: async (search) => {
+          seen.searches.push(search);
+          if (search.commandsAfterSearch !== undefined) {
+            return await Promise.resolve([
+              'info depth 10 multipv 1 score cp 300 pv e2e4',
+              ...(bestUci === 'e2e4' ? [] : [`info depth 10 multipv 2 score cp 0 pv ${bestUci}`]),
+              'bestmove e2e4',
+            ]);
+          }
+          const isAboutOtherMoves = String(search.commands.at(-1)).includes('searchmoves');
+          const isAfterTheMove = readFen(search).includes(' b ');
+          const score = isAboutOtherMoves ? others : Number(isAfterTheMove) * 400;
           return await Promise.resolve([
-            'info depth 10 multipv 1 score cp 300 pv e2e4',
-            ...(bestUci === 'e2e4' ? [] : [`info depth 10 multipv 2 score cp 0 pv ${bestUci}`]),
-            'bestmove e2e4',
+            `info depth 10 score cp ${score} pv ${bestUci}`,
+            `bestmove ${bestUci}`,
           ]);
-        }
-        const isAboutOtherMoves = String(search.commands.at(-1)).includes('searchmoves');
-        const isAfterTheMove = readFen(search).includes(' b ');
-        const score = isAboutOtherMoves ? others : Number(isAfterTheMove) * 400;
-        return await Promise.resolve([
-          `info depth 10 score cp ${score} pv ${bestUci}`,
-          `bestmove ${bestUci}`,
-        ]);
-      },
-    });
-    await analyser.analyseGame('chesscom-live-1001');
-    expect(seen.analyses[0]?.grades).toEqual([{ grade, loss: 0 }]);
-    expect(seen.searches).toHaveLength(4);
-    expect(seen.searches.at(-1)?.commands.at(-1)).toMatch(/searchmoves (?!.*e2e4).*c2c4/);
-  });
+        },
+      });
+      await analyser.analyseGame('chesscom-live-1001');
+      expect(seen.analyses[0]?.grades).toEqual([{ grade, loss: 0 }]);
+      expect(seen.searches).toHaveLength(searchCount);
+      expect(seen.searches[3]?.commands.at(-1)).toMatch(/searchmoves (?!.*e2e4).*c2c4/);
+    },
+  );
 
   it('searches no other move where only one is legal', async () => {
     const { analyser, seen } = buildAnalyser(
@@ -412,38 +472,22 @@ describe('an analysis that does not end', () => {
     const newer = analyser.analyseNextGames(1);
     await finishNext();
     await older;
+    expect(seen.releaseCount).toBe(0);
     await analyser.analyseNextGames(1);
     expect(seen.progress.at(-1)).toMatchObject({ status: 'running', totalGames: 2 });
     analyser.stop();
     await finishNext();
     await newer;
-  });
-
-  it('asks again for a search the worker was stopped in, three times in all', async () => {
-    const failure = buildStoppedSearch();
-    const calls = { count: 0, failing: 2 };
-    const { analyser, seen } = buildAnalyser(buildGames(1), {
-      searchPosition: async (search) => {
-        calls.count += 1;
-        if (calls.count <= calls.failing) throw failure;
-        return await Promise.resolve(answerSearch(search));
-      },
-    });
-    await analyser.analyseNextGames();
-    expect(seen.progress.at(-1)?.status).toBe('done');
-    expect(calls.count).toBe(4);
-    seen.analyses.length = 0;
-    calls.count = 0;
-    calls.failing = 3;
-    await analyser.analyseNextGames();
-    expect(seen.progress.at(-1)?.status).toBe('failed');
-    expect(calls.count).toBe(3);
-    expect(seen.errors).toEqual([failure]);
+    expect(seen.releaseCount).toBe(1);
   });
 
   it.each([
     ['an error', new Error('offline')],
     ['anything else thrown', { name: 'StockfishSearchStoppedError' }],
+    [
+      'a stopped worker, whose memory is lost',
+      Object.assign(new Error('stopped'), { name: 'StockfishSearchStoppedError' }),
+    ],
   ])('fails at once and reports %s', async (_label, failure) => {
     const searchPosition = vi.fn().mockRejectedValue(failure);
     const { analyser, seen } = buildAnalyser(buildGames(2), { searchPosition });
@@ -451,5 +495,6 @@ describe('an analysis that does not end', () => {
     expect(searchPosition).toHaveBeenCalledTimes(1);
     expect(seen.errors).toEqual([failure]);
     expect(seen.progress.at(-1)?.status).toBe('failed');
+    expect(seen.releaseCount).toBe(1);
   });
 });

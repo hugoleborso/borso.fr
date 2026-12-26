@@ -45,11 +45,17 @@ export interface ScreenedPosition {
   bestUci: string | null;
 }
 
+export interface BestOtherMove {
+  moveUci: string;
+  winningPercent: number | null;
+}
+
 export interface GameReadings {
   game: Pick<PlayedGame, 'movesUci' | 'readerSide'>;
   screened: readonly ScreenedPosition[];
   evaluationsByPly: ReadonlyMap<number, readonly MoveEvaluation[]>;
-  bestOtherMoveByPly: ReadonlyMap<number, number | null>;
+  bestOtherMoveByPly: ReadonlyMap<number, BestOtherMove>;
+  confirmationsByPly: ReadonlyMap<number, readonly MoveEvaluation[]>;
 }
 
 export interface MoveComparison {
@@ -167,6 +173,10 @@ function gradeBigLoss(
   return after >= readChancesBeforeError(opponentMove) - MISS_MARGIN ? 'miss' : 'blunder';
 }
 
+function isOnlyGoodMove({ before, isBest, bestOtherMove }: Omit<MoveReading, 'after'>): boolean {
+  return isBest && bestOtherMove !== null && before - bestOtherMove >= ONLY_GOOD_MOVE_GAP;
+}
+
 function gradeSmallLoss(
   { before, isBest, bestOtherMove }: MoveReading,
   loss: number,
@@ -180,7 +190,7 @@ function gradeSmallLoss(
     before - loss >= NOT_WORSE_FROM_PERCENT;
   if (isSharp && isSacrifice()) return 'brilliant';
   if (!isBest) return 'excellent';
-  return bestOtherMove !== null && before - bestOtherMove >= ONLY_GOOD_MOVE_GAP ? 'great' : 'best';
+  return isOnlyGoodMove({ before, isBest, bestOtherMove }) ? 'great' : 'best';
 }
 
 // @FollowsBlueprint core-decision
@@ -197,24 +207,52 @@ export function gradeMove(
   return { grade: gradeSmallLoss(reading, loss, isSacrifice), loss: roundedLoss };
 }
 
-export function gradeGame({
+function confirmGap(
+  reading: MoveReading,
+  confirmation: readonly MoveEvaluation[],
+  playedUci: string,
+): MoveReading {
+  const played = confirmation.find(({ moveUci }) => moveUci === playedUci);
+  const other = confirmation.find(({ moveUci }) => moveUci !== playedUci);
+  if (played === undefined || other === undefined) return reading;
+  const gap = played.winningPercent - other.winningPercent;
+  return { ...reading, bestOtherMove: reading.before - gap };
+}
+
+function readMoves({
   game,
   screened,
   evaluationsByPly,
   bestOtherMoveByPly,
-}: GameReadings): GradedGame {
+  confirmationsByPly,
+}: GameReadings): MoveReading[] {
+  return game.movesUci.map((uci, ply) => {
+    const bestOtherMove = bestOtherMoveByPly.get(ply)?.winningPercent ?? null;
+    const compared = evaluationsByPly.get(ply);
+    const reading =
+      (compared && readComparedMove(compared, uci, bestOtherMove)) ??
+      readScreenedMove(game, screened, ply, bestOtherMove);
+    const confirmation = confirmationsByPly.get(ply);
+    return confirmation === undefined ? reading : confirmGap(reading, confirmation, uci);
+  });
+}
+
+export function listGapsToConfirm(
+  gameReadings: Omit<GameReadings, 'confirmationsByPly'>,
+): MoveComparison[] {
+  const { game, bestOtherMoveByPly } = gameReadings;
+  const readings = readMoves({ ...gameReadings, confirmationsByPly: new Map() });
+  return readings.flatMap((reading, ply) => {
+    const bestOther = bestOtherMoveByPly.get(ply);
+    if (bestOther === undefined || !isOnlyGoodMove(reading)) return [];
+    return [{ ply, movesUci: [String(game.movesUci[ply]), bestOther.moveUci] }];
+  });
+}
+
+export function gradeGame(gameReadings: GameReadings): GradedGame {
+  const { game, evaluationsByPly } = gameReadings;
   const { movesUci, readerSide } = game;
-  const comparedByPly = new Map(
-    [...evaluationsByPly].map(([ply, evaluations]) => [
-      ply,
-      readComparedMove(evaluations, String(movesUci[ply]), bestOtherMoveByPly.get(ply) ?? null),
-    ]),
-  );
-  const readings = movesUci.map(
-    (_uci, ply) =>
-      comparedByPly.get(ply) ??
-      readScreenedMove(game, screened, ply, bestOtherMoveByPly.get(ply) ?? null),
-  );
+  const readings = readMoves(gameReadings);
   const grades = readings.map((reading, ply) =>
     gradeMove(reading, readings[ply - 1], () =>
       isPieceSacrificed(replayMoves(movesUci.slice(0, ply)), String(movesUci[ply])),

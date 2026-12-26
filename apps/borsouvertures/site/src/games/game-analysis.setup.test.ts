@@ -13,8 +13,10 @@ vi.mock('@/observability/error-reporting.adapter', async (importOriginal) => ({
   recordProductEvent: vi.fn(),
 }));
 
-vi.mock('@/opponent/stockfish-client.setup', () => ({
-  stockfishClient: {
+vi.mock('@/opponent/stockfish-client.setup', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  gameAnalysisStockfishClient: {
+    stop: vi.fn(),
     searchPosition: () => Promise.resolve(['info depth 10 score cp 0 pv a2a3', 'bestmove a2a3']),
   },
 }));

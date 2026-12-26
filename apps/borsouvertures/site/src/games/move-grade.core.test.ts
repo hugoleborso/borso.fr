@@ -1,10 +1,12 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { MoveEvaluation } from '@/opponent/stockfish-analysis.core';
 import { SCHOLAR_MATE_UCI } from './games.test-utils';
 import {
   type GameReadings,
   gradeGame,
   gradeMove,
   listComparisons,
+  listGapsToConfirm,
   listOtherMoves,
   listPliesToReadFurther,
   listSharpPlies,
@@ -315,7 +317,8 @@ describe('gradeGame', () => {
       game: { movesUci: SCHOLAR_MATE_UCI, readerSide: 'black' },
       screened,
       evaluationsByPly: new Map([[5, comparison]]),
-      bestOtherMoveByPly: new Map([[6, 40]]),
+      bestOtherMoveByPly: new Map([[6, { moveUci: 'c4f7', winningPercent: 40 }]]),
+      confirmationsByPly: new Map(),
     });
     expect(grades.map(({ grade }) => grade)).toEqual([
       'best',
@@ -335,21 +338,23 @@ describe('gradeGame', () => {
       screened: [...screened.slice(0, 6), fallen, fallen],
       evaluationsByPly: new Map([[5, comparison]]),
       bestOtherMoveByPly: new Map(),
+      confirmationsByPly: new Map(),
     });
     expect(grades[5]).toEqual({ grade: 'blunder', loss: 50 });
     expect(blunders).toEqual([]);
   });
 
   it('grades a compared move on every other move once they were read', () => {
-    const gradeWith = (bestOtherMoveByPly: ReadonlyMap<number, number>) =>
+    const gradeWith = (bestOtherMoveByPly: GameReadings['bestOtherMoveByPly']) =>
       gradeGame({
         game: { movesUci: SCHOLAR_MATE_UCI, readerSide: 'white' },
         screened: [...screened.slice(0, 6), fallen, fallen],
         evaluationsByPly: new Map([[5, [{ moveUci: 'g8f6', winningPercent: 50 }]]]),
         bestOtherMoveByPly,
+        confirmationsByPly: new Map(),
       }).grades[5]?.grade;
     expect(gradeWith(new Map())).toBe('best');
-    expect(gradeWith(new Map([[5, 0]]))).toBe('great');
+    expect(gradeWith(new Map([[5, { moveUci: 'g7g6', winningPercent: 0 }]]))).toBe('great');
   });
 
   it('reads the error of the opponent just before a miss', () => {
@@ -371,6 +376,7 @@ describe('gradeGame', () => {
         ],
       ]),
       bestOtherMoveByPly: new Map(),
+      confirmationsByPly: new Map(),
     });
     expect(missed.grades[4]?.grade).toBe('blunder');
     expect(missed.blunders.map(({ kind }) => kind)).toEqual(['miss']);
@@ -382,8 +388,55 @@ describe('gradeGame', () => {
       game: { movesUci: legal, readerSide: 'white' },
       screened: [...legal, null].map((bestUci) => ({ readerPercent: 60, bestUci })),
       evaluationsByPly: new Map(),
-      bestOtherMoveByPly: new Map([[8, 50]]),
+      bestOtherMoveByPly: new Map([[8, { moveUci: 'd2d4', winningPercent: 50 }]]),
+      confirmationsByPly: new Map(),
     });
     expect(grades.at(-1)?.grade).toBe('brilliant');
+  });
+});
+
+function evaluate(moveUci: string, winningPercent: number): MoveEvaluation {
+  return { moveUci, winningPercent };
+}
+
+describe('the gap of a great move', () => {
+  const readings = {
+    game: GAME,
+    screened: buildLevelScreening(50),
+    evaluationsByPly: new Map(),
+    bestOtherMoveByPly: new Map([
+      [0, evaluate('d2d4', 40)],
+      [1, evaluate('c7c5', 40.1)],
+      [2, evaluate('b1c3', 0)],
+    ]),
+  };
+
+  function gradeWith(confirmation: MoveEvaluation[]) {
+    return gradeGame({ ...readings, confirmationsByPly: new Map([[0, confirmation]]) }).grades[0];
+  }
+
+  it('is confirmed for the best move alone, from 10 points', () => {
+    expect(listGapsToConfirm(readings)).toEqual([{ ply: 0, movesUci: ['e2e4', 'd2d4'] }]);
+    expect(listGapsToConfirm({ ...readings, bestOtherMoveByPly: new Map() })).toEqual([]);
+  });
+
+  it('is not confirmed again where every move was compared in one search', () => {
+    const evaluationsByPly = new Map([[0, [evaluate('e2e4', 60), evaluate('d2d4', 20)]]]);
+    const compared = { ...readings, evaluationsByPly, bestOtherMoveByPly: new Map() };
+    expect(listGapsToConfirm(compared)).toEqual([]);
+    expect(gradeGame({ ...compared, confirmationsByPly: new Map() }).grades[0]?.grade).toBe(
+      'great',
+    );
+  });
+
+  it('comes from the search that held both moves, whatever the two before said', () => {
+    const best = { grade: 'best', loss: 0 };
+    const great = { grade: 'great', loss: 0 };
+    expect(gradeWith([evaluate('e2e4', 70), evaluate('d2d4', 60)])).toEqual(great);
+    expect(gradeWith([evaluate('e2e4', 70), evaluate('d2d4', 60.1)])).toEqual(best);
+    expect(gradeWith([evaluate('d2d4', 71), evaluate('e2e4', 70)])).toEqual(best);
+    expect(gradeWith([evaluate('e2e4', 70)])).toEqual(great);
+    expect(gradeWith([evaluate('d2d4', 70)])).toEqual(great);
+    expect(gradeWith([])).toEqual(great);
   });
 });

@@ -1,6 +1,6 @@
 import { recordProductEvent, reportTaggedError } from '@/observability/error-reporting.adapter';
 import { readErrorTags } from '@/observability/error-reporting.core';
-import { stockfishClient } from '@/opponent/stockfish-client.setup';
+import { gameAnalysisStockfishClient } from '@/opponent/stockfish-client.setup';
 import { readReviewLog, readReviewLogRequest } from '@/review/review-log.store';
 import { createGameAnalyser } from './game-analyser.utils';
 import { keepGameAnalyses, readGameAnalyses, readGameAnalysesRequest } from './game-analyses.store';
@@ -17,7 +17,8 @@ function reportAnalysisError(error: unknown): void {
 }
 
 const analyser = createGameAnalyser({
-  searchPosition: stockfishClient.searchPosition,
+  searchPosition: gameAnalysisStockfishClient.searchPosition,
+  releaseEngine: gameAnalysisStockfishClient.stop,
   loadGames: async () => {
     const [book] = await Promise.all([
       loadCurrentBook(),

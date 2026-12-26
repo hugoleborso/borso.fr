@@ -13,12 +13,24 @@ const BLACK_TO_MOVE = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 
 
 // @FollowsBlueprint test-pure-unit
 describe('the commands of an analysis', () => {
+  it('bound a search by its depth and its nodes, never by the clock', () => {
+    const searches = [
+      listScreeningCommands(WHITE_TO_MOVE),
+      listChosenMovesCommands(WHITE_TO_MOVE, ['e2e4']),
+      listComparisonCommands(WHITE_TO_MOVE),
+    ].map((commands) => commands.at(-1));
+    for (const search of searches) {
+      expect(search).toMatch(/^go depth 10 nodes \d+/);
+      expect(search).not.toContain('movetime');
+    }
+  });
+
   it('screen a position at full strength', () => {
     expect(listScreeningCommands(WHITE_TO_MOVE)).toEqual([
       'setoption name UCI_LimitStrength value false',
       'setoption name Skill Level value 20',
       `position fen ${WHITE_TO_MOVE}`,
-      'go depth 10 movetime 300',
+      'go depth 10 nodes 200000',
     ]);
   });
 
@@ -27,7 +39,7 @@ describe('the commands of an analysis', () => {
       'setoption name UCI_LimitStrength value false',
       'setoption name Skill Level value 20',
       `position fen ${WHITE_TO_MOVE}`,
-      'go depth 10 movetime 300 searchmoves e2e4 d2d4',
+      'go depth 10 nodes 200000 searchmoves e2e4 d2d4',
     ]);
   });
 
@@ -37,10 +49,10 @@ describe('the commands of an analysis', () => {
       'setoption name Skill Level value 20',
       'setoption name MultiPV value 256',
       `position fen ${WHITE_TO_MOVE}`,
-      'go depth 10 movetime 1000',
+      'go depth 10 nodes 400000',
     ]);
     expect(listComparisonCommands(WHITE_TO_MOVE, ['e2e4', 'd2d4']).at(-1)).toBe(
-      'go depth 10 movetime 1000 searchmoves e2e4 d2d4',
+      'go depth 10 nodes 400000 searchmoves e2e4 d2d4',
     );
     expect(COMMANDS_AFTER_A_COMPARISON).toEqual(['setoption name MultiPV value 1']);
   });
