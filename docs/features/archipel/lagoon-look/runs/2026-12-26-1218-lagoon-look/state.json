@@ -19,6 +19,25 @@
   "slicesDone": 12,
   "counts": {
     "technical-conception": 1,
-    "implementation": 12
+    "implementation": 12,
+    "technical-validation": 1
+  },
+  "technical": {
+    "runs": 1,
+    "verdict": "FAIL",
+    "report": "docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md",
+    "fixed": false,
+    "disclosures": [],
+    "findings": [
+      "A24 — the rules open on a flat gradient instead of the live sea. (docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md)",
+      "B04 — the core spec says both « one row » and « a 2 x 2 grid » for the seats a spectator sees. (docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md)",
+      "B05 — two entries of `VOCABULARY.md` are wrapped badly. (docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md)",
+      "Notes: A25 can be read another way. Behaviour 4 changes how a bot is shown, and the level icon stood inside the disc it replaces. If the operator wants the level gone from the invitation, the spec should say so, and both blocking rows fall. (docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md)",
+      "Notes: On a wide table a refusal is pinned at the top of the log. Can an open « Construire » panel cover it? For /visual-validation. (docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md)",
+      "Notes: While a refusal is live on the phone, « Construire » leaves the row and is reached from the own seat. Is that wanted for these seconds? The spec does not say. (docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md)",
+      "Notes: The « Construire » panel stays asked while a draft or an owed decision hides it, so it opens again afterwards. Is that wanted? The spec does not say. (docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md)",
+      "Notes: The least time between two frames is 32 ms, which allows 31.25 images a second on a screen whose period divides 32 ms, such as 125 Hz. Does « 30 at most » need to be that exact? (docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md)",
+      "Notes: The cost of the sea on a phone's battery is not measured. The spec accepts it. (docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md)"
+    ]
   }
 }
