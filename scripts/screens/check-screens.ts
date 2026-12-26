@@ -245,6 +245,10 @@ if (!options['skip-build'])
   execFileSync('pnpm', ['--filter', `./apps/${app}`, 'run', 'build'], {
     stdio: ['ignore', 'ignore', 'inherit'],
   });
+if (!existsSync(join('apps', app, 'dist', 'index.html'))) {
+  process.stderr.write(`${app} has no build to open, so run the command without --skip-build\n`);
+  process.exit(1);
+}
 const { screenWalk }: { screenWalk: ScreenWalk } = await import(resolve(walkFile));
 const declared = listDeclaredRoutes(
   listSourceFiles(join('apps', app, 'site', 'src'), '**/*.tsx')
