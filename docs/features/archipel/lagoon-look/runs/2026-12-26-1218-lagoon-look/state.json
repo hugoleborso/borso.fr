@@ -1,0 +1,23 @@
+{
+  "pilotedByTechLead": true,
+  "specPath": "docs/features/archipel/lagoon-look/spec/spec.md",
+  "stage": "implement",
+  "slices": [
+    "Turn the camera to 22 degrees and render the pieces again",
+    "Draw the terrains and their sand from rendered pictures",
+    "Draw the tokens, the ports and the mist of hidden tiles",
+    "Draw the live sea behind every screen",
+    "Give the shared parts the Lagoon look",
+    "Put the large logo on the home screen and bring the other screens to the look",
+    "Rebuild the row of seats and the strip above the board",
+    "Rebuild the row of actions and the log",
+    "Open the pieces from « Construire »",
+    "Give the trade panel its own actions",
+    "Sum up an absence",
+    "Remove what the new look replaced"
+  ],
+  "slicesDone": 0,
+  "counts": {
+    "technical-conception": 1
+  }
+}
