@@ -1,6 +1,6 @@
 ---
 status: open
-found-in: 'claude/happy-hamilton-ysc8kj'
+found-in: '#588'
 right: 'the Spotify developer dashboard of the account that owns the pragma app'
 ---
 
