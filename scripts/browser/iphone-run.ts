@@ -28,6 +28,7 @@ const BRING_IN_SIGHT_SCRIPT = `((element) => {
 const SAFARI_TIP = "label BEGINSWITH 'View Bookmarks'";
 const TIP_CLOSE_BUTTON = "type == 'XCUIElementTypeButton' AND label CONTAINS[c] 'close'";
 const SAFARI = 'com.apple.mobilesafari';
+const HOME_SCREEN = 'com.apple.springboard';
 const HOME_SCREEN_APP = 'com.apple.webapp';
 const SHARE_BUTTON =
   "type == 'XCUIElementTypeButton' AND (name == 'ShareButton' OR label == 'Share') AND visible == 1";
@@ -114,6 +115,12 @@ async function getTarget(target: string): Promise<string> {
     await pause(POLL_MILLISECONDS);
   }
   throw new Error(`no visible element matches ${target}`);
+}
+
+function keepDeviceLog(name: string): void {
+  execFileSync('/bin/sh', ['-c', DEVICE_LOG_COMMAND], {
+    env: { ...process.env, UDID: udid, LOG_FILE: join(outDirectory, `${name}.log`) },
+  });
 }
 
 async function shoot(name: string): Promise<void> {
@@ -244,9 +251,11 @@ async function openFromHomeScreen(name: string, launchesLeft = MOST_LAUNCHES): P
   await runMobile('pressButton', { name: 'home' });
   await tapNative(icon, buildHomeScreenWalk());
   if (await didInstalledPageAnswer()) return;
+  keepDeviceLog(`blank-launch-${launchesLeft}`);
   await shoot(`blank-launch-${launchesLeft}`).catch(() => null);
   if (launchesLeft === 1) throw new Error(`${name} opened from the home screen and showed no page`);
   await runMobile('terminateApp', { bundleId: HOME_SCREEN_APP }).catch(() => null);
+  await runMobile('activateApp', { bundleId: HOME_SCREEN });
   await openFromHomeScreen(name, launchesLeft - 1);
 }
 
@@ -325,14 +334,8 @@ async function run(step: IphoneStep): Promise<unknown> {
 }
 
 async function recordFailure(position: number): Promise<void> {
+  keepDeviceLog(`failed-step-${position}`);
   await shoot(`failed-step-${position}`);
-  execFileSync('/bin/sh', ['-c', DEVICE_LOG_COMMAND], {
-    env: {
-      ...process.env,
-      UDID: udid,
-      LOG_FILE: join(outDirectory, `failed-step-${position}.log`),
-    },
-  });
   const screen = await runMobile('source', { format: 'description' });
   writeFileSync(join(outDirectory, `failed-step-${position}.txt`), String(screen));
 }
