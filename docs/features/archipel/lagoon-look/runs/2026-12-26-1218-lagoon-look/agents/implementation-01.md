@@ -25,6 +25,7 @@ Measured on this tree:
 - Before any change, the settlement rendered at 38 degrees fell on the same box as the shipped atlas, so this Blender draws like the previous one.
 - `figure-bodies.webp` went from 176,976 to 174,266 bytes and `figure-shadows.webp` from 34,712 to 35,296 bytes.
 - 1,297 changed core tests and 130 browser tests pass. The mutation score of the changed files is 100.
-- The five fixture boards were looked at, at 375 and 1280 px, in Chromium. The page check of `agent-browser` printed nothing at either width.
+- The five fixture boards were looked at in Chromium at 375 and 1280 px, with a weight of 0.28. With the final 0.27, only the large sea board was looked at, at both widths, and the page check of `agent-browser` printed nothing.
+- No fixture board shows the pirate at sea. Its new picture was looked at alone, before packing.
 
-Six test scenarios of `port-placing.core.test.ts` moved with the camera. The one on the last sweep now pushes the ship with a control, because no port goes that far for its piers any more.
+Five test scenarios of `port-placing.core.test.ts` moved with the camera. The one on the last sweep now pushes the ship with a control, because no port goes that far for its piers any more.
