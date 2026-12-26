@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -14,9 +14,11 @@ const TAB_BAR_TOP = 484;
 const TIGHTEST_LIST_TOP = 332;
 
 const STYLESHEET = readSource('styles/tokens.css');
-const SOURCES = readdirSync(SOURCE_FOLDER, { recursive: true, encoding: 'utf8' })
-  .filter((path) => /\.tsx?$/.test(path) && !path.includes('.test.'))
-  .map((path) => ({ path, content: readSource(path) }));
+const SOURCE_MODULES = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}']);
+const SOURCES = Object.keys(SOURCE_MODULES).map((file) => {
+  const path = relative(SOURCE_FOLDER, resolve(import.meta.dirname, file));
+  return { path, content: readSource(path) };
+});
 
 function readSource(path: string): string {
   return readFileSync(resolve(SOURCE_FOLDER, path), 'utf8');
