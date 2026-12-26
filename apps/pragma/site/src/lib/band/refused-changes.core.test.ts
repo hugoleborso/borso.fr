@@ -12,6 +12,7 @@ import {
   readRefusedChanges,
   type RefusedChange,
   selectAnsweredFields,
+  selectCarriedChanges,
   selectReplacedRefusals,
 } from './refused-changes.core';
 
@@ -219,5 +220,39 @@ describe('nameSubject', () => {
       BAND,
     );
     expect(nameSubject(things, 'Karma').map(({ name }) => name)).toEqual(['Karma', 'Creep']);
+  });
+});
+
+describe('selectCarriedChanges', () => {
+  const carried = { id: 'song-3', title: 'Zombie' };
+  const insert = {
+    collection: 'songs' as const,
+    type: 'insert' as const,
+    key: 'song-3',
+    original: {},
+    modified: carried,
+    changes: carried,
+  };
+  const kept = [insert];
+  const redraw = (key: string, collection: string) => ({
+    type: 'insert',
+    key,
+    original: {},
+    modified: { sourceTracks: [], ...carried },
+    changes: { sourceTracks: [], ...carried },
+    collection: { id: collection },
+  });
+
+  it('keeps of a change shown again the fields its first send carried, in their order', () => {
+    const changes = selectCarriedChanges(redraw('song-3', 'songs'), kept);
+    expect(JSON.stringify(changes)).toBe(JSON.stringify(carried));
+  });
+
+  it('keeps the field an update had before the change, and every field of a row it never kept', () => {
+    const update = [{ ...insert, type: 'update' as const, original: { sourceTracks: [] } }];
+    const whole = { sourceTracks: [], ...carried };
+    expect(selectCarriedChanges(redraw('song-3', 'songs'), update)).toEqual(whole);
+    expect(selectCarriedChanges(redraw('song-4', 'songs'), kept)).toEqual(whole);
+    expect(selectCarriedChanges(redraw('song-3', 'tasks'), kept)).toEqual(whole);
   });
 });

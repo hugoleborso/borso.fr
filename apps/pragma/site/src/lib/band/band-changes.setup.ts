@@ -6,7 +6,6 @@ import {
 } from '@tanstack/react-db';
 import type { DatabaseFactoryLike } from '../indexed-records.adapter';
 import type { OpenedCollections } from './band-collections.setup';
-import { fillFieldsAddedSince } from './band-lists.core';
 import { createChangeLeader, type TabLocks } from './change-leader.adapter';
 import {
   type ChangeAttempt,
@@ -34,6 +33,7 @@ import {
   describeNewChange,
   type RefusedChange,
 } from './refused-changes.core';
+import { showRefusedAgain } from './refused-changes.setup';
 
 const STORED_KEY_PREFIX = 'tx:';
 const SERVER_ERROR_STATUS = 500;
@@ -232,13 +232,6 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
     return { kept, answered };
   }
 
-  function showAgain({ mutations }: RefusedChange): void {
-    for (const mutation of mutations) {
-      const modified = fillFieldsAddedSince(mutation.collection, mutation.modified);
-      opened.rowsByName.get(mutation.collection)?.show({ ...mutation, modified });
-    }
-  }
-
   return {
     whenReady: async () => {
       await executor.waitForInit();
@@ -286,7 +279,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
       const change = make(
         {
           request: refused.request,
-          show: isRowless ? null : () => showAgain(refused),
+          show: isRowless ? null : () => showRefusedAgain(opened.rowsByName, refused),
           input: refused.metadata.input,
           noted: { things: refused.metadata.things },
         },

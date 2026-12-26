@@ -49,7 +49,7 @@ export interface MutationToKeep {
   readonly key: unknown;
   readonly original: unknown;
   readonly modified: unknown;
-  readonly changes: unknown;
+  readonly changes: object;
   readonly collection: { readonly id: string };
 }
 
@@ -82,6 +82,16 @@ export function describeMutations(mutations: readonly MutationToKeep[]): KeptMut
       changes,
     }),
   );
+}
+
+// @FollowsBlueprint core-projection
+export function selectCarriedChanges(shown: MutationToKeep, kept: readonly KeptMutation[]) {
+  const first = kept.find(
+    (sent) => sent.collection === shown.collection.id && sent.key === shown.key,
+  );
+  const isCarried = ([field]: [string, unknown]) =>
+    first === undefined || field in first.original || field in first.changes;
+  return Object.fromEntries(Object.entries(shown.changes).filter(isCarried));
 }
 
 export interface ThingToDescribe {
