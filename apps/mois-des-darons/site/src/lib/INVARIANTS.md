@@ -15,3 +15,10 @@ Held by: `navigation.store.test.tsx` › adds one history entry per screen, and 
 Held by: `navigation.store.test.tsx` › opens a task over its list without moving the list, and closes it like the back button
 - An address that names no known screen opens the ranking.
 Held by: `navigation.core.test.ts` › falls back to the ranking for an address that names no known screen
+
+## Similar task
+
+- Two titles that share only a verb such as « aller » or « faire » are not alike.
+Held by: `similar-tasks.core.test.ts` › does not find a task for « %s »
+- A similar task never prevents a proposal. The member may send it anyway.
+Held by: `site/src/routes/TasksPage.test.tsx` › sends the proposal as typed when the member insists

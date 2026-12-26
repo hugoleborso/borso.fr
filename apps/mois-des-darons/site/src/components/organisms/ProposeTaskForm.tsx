@@ -4,33 +4,77 @@ import { INPUT_BOUNDS } from '@domain/input-bounds.core';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useProposeTask } from '../../lib/queries/tasks.queries';
+import { useProposeTask, type Task } from '../../lib/queries/tasks.queries';
+import { selectSimilarTasks } from '../../lib/similar-tasks.core';
 import { Button } from '../atoms/Button';
 import { FailureNote } from '../atoms/FailureNote';
 import { TextField } from '../atoms/TextField';
 import { TaskLimitChoice } from '../molecules/TaskLimitChoice';
-import { EMPTY_TASK_PROPOSAL, readTaskProposal } from './propose-task-form.core';
+import {
+  EMPTY_TASK_PROPOSAL,
+  readTaskProposal,
+  type TaskProposalValues,
+} from './propose-task-form.core';
+import { SimilarTasksQuestion } from './SimilarTasksQuestion';
 
 const DETAIL_ROWS = 3;
 
 interface ProposeTaskFormProps {
+  readonly tasks: readonly Task[];
+  readonly doneTaskIds: ReadonlySet<string>;
+  readonly now: Date;
+  readonly onOpenTask: (taskId: string) => void;
+  readonly onGiveUp: () => void;
   readonly onProposed: () => void;
 }
 
+interface ProposalDoubt {
+  readonly proposal: TaskProposalValues;
+  readonly similarTasks: readonly Task[];
+}
+
 // @FollowsBlueprint organism-form
-export function ProposeTaskForm({ onProposed }: ProposeTaskFormProps) {
+export function ProposeTaskForm({
+  tasks,
+  doneTaskIds,
+  now,
+  onOpenTask,
+  onGiveUp,
+  onProposed,
+}: ProposeTaskFormProps) {
   const { t } = useTranslation();
   const proposeTask = useProposeTask(onProposed);
   const [isRefused, setIsRefused] = useState(false);
+  const [doubt, setDoubt] = useState<ProposalDoubt | null>(null);
   const form = useForm({
     defaultValues: EMPTY_TASK_PROPOSAL,
     onSubmit: ({ value }) => {
       const proposal = readTaskProposal(value);
       setIsRefused(proposal === null);
-      if (proposal !== null) proposeTask.mutate(proposal);
+      if (proposal === null) return;
+      const similarTasks = selectSimilarTasks(tasks, proposal.title);
+      if (similarTasks.length > 0) setDoubt({ proposal, similarTasks });
+      else proposeTask.mutate(proposal);
     },
   });
   const values = useSelector(form.store, (state) => state.values);
+
+  if (doubt !== null) {
+    return (
+      <SimilarTasksQuestion
+        similarTasks={doubt.similarTasks}
+        doneTaskIds={doneTaskIds}
+        now={now}
+        failure={proposeTask.error}
+        isSending={proposeTask.isPending}
+        onOpenTask={onOpenTask}
+        onGiveUp={onGiveUp}
+        onProposeAnyway={() => {
+          proposeTask.mutate(doubt.proposal);
+        }}
+      />
+    );
+  }
 
   return (
     <form

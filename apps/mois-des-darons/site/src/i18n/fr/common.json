@@ -308,7 +308,10 @@
       "title": "Titre",
       "title-missing": "Il manque un titre",
       "detail": "Détail (facultatif)",
-      "submit": "Proposer"
+      "submit": "Proposer",
+      "similar": "Elle existe peut-être déjà",
+      "give-up": "Ne pas proposer",
+      "submit-anyway": "Proposer quand même"
     }
   },
   "me": {

@@ -118,6 +118,17 @@ Invariants: `domain/INVARIANTS.md`
 
 Often confused with **success**, one member having done the task once.
 
+## Similar task
+
+A task whose title has the words of the one being proposed. The screen shows it
+before the proposal is sent. « Elle existe peut-être déjà » introduces it.
+
+Lives in: `site/src/lib/`
+
+Invariants: `site/src/lib/INVARIANTS.md`
+
+- Code: `selectSimilarTasks`, `SimilarTasksQuestion`
+
 ## Limit
 
 How often one member may score a task: once, once a day, once a week, or as

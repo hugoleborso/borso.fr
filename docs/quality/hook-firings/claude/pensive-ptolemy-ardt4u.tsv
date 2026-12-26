@@ -1,0 +1,7 @@
+2026-12-25	session-env	acted	1
+2026-12-25	session-start	context	1
+2026-12-26	knowledge-triggers	context	8
+2026-12-26	no-swallowed-push	refuse	1
+2026-12-26	npx-runs-pnpm-exec	refuse	1
+2026-12-26	session-start	context	1
+2026-12-26	knowledge-triggers	context	1

@@ -1,0 +1,6 @@
+# Friction log of claude/pensive-ptolemy-ardt4u
+
+Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merge.
+
+- [2026-12-26 23:31] `hook:npx-runs-pnpm-exec` ran npx, which downloads a tool the workspace does not install (where: Bash cd /home/user/borso.fr; mkdir -p docs/features/mois-des-darons/similar-task/spec cat > docs/features … mpares-task-titles-by-their-word-roots; cat docs/adr/template.md; git log -3 --format=%s -- docs/adr)
+- [2026-12-26 23:33] `hook:no-swallowed-push` piped git push or git commit without pipefail (where: Bash cd /home/user/borso.fr F=docs/adr/2026-12-26T2331-mois-des-darons-compares-task-titles-by-their-word … bk E git commit -F /tmp/claude-0/s/031053386872/scratchpad/msg 2>&1 | tail -40; git log -1 --oneline)

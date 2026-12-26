@@ -103,6 +103,15 @@ function openTask(taskId: string): void {
   replaceWith({ ...openScreen('tasks'), view: 'au-vote', taskId });
 }
 
+async function proposeTitle(title: string) {
+  await userEvent.click((await screen.findAllByRole('button', { name: 'Proposer une tâche' }))[0]!);
+  await screen.findByRole('button', { name: /Trier ses papiers/u });
+  await userEvent.type(screen.getByLabelText('Titre'), title);
+  await userEvent.type(screen.getByLabelText('Détail (facultatif)'), 'Au garage');
+  await userEvent.click(screen.getByRole('button', { name: 'Proposer' }));
+  return within(screen.getByRole('dialog'));
+}
+
 // @FollowsBlueprint test-jsdom-gap-stub
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -273,6 +282,48 @@ describe('TasksPage', () => {
     expect(readSentBody('POST')).toBe('{"title":"Appeler la mutuelle","detail":"","limit":"once"}');
     expect(window.location.search).toBe('?ecran=taches&vue=au-vote');
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('shows the task a proposal looks like, and sends nothing when the member gives up', async () => {
+    const { readSentBody } = visitTasks();
+    const sheet = await proposeTitle('Tri des papiers');
+    expect(sheet.getByRole('status').textContent).toBe('Elle existe peut-être déjà');
+    expect(sheet.getByRole('button', { name: /Trier ses papiers.*25/u })).toBeTruthy();
+    expect(sheet.queryByRole('button', { name: /draps|foot/u })).toBeNull();
+    await userEvent.click(sheet.getByRole('button', { name: 'Ne pas proposer' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(readSentBody('POST')).toBeUndefined();
+  });
+
+  it('opens the task a proposal looks like', async () => {
+    const { readSentBody } = visitTasks();
+    const sheet = await proposeTitle('Tri des papiers');
+    await userEvent.click(sheet.getByRole('button', { name: /Trier ses papiers/u }));
+    expect(screen.getByRole('dialog', { name: 'Trier ses papiers' })).toBeTruthy();
+    expect(screen.getAllByRole('dialog')).toHaveLength(1);
+    expect(readSentBody('POST')).toBeUndefined();
+  });
+
+  it('sends the proposal as typed when the member insists', async () => {
+    const proposed = { ...VOTING, id: 'new', title: 'Tri des papiers' };
+    const { readSentBody } = visitTasks({
+      answers: { 'POST /api/tasks': [201, { task: proposed }] },
+    });
+    const sheet = await proposeTitle('Tri des papiers');
+    await userEvent.click(sheet.getByRole('button', { name: 'Proposer quand même' }));
+    expect(await screen.findByRole('button', { name: /Tri des papiers/u })).toBeTruthy();
+    expect(readSentBody('POST')).toBe(
+      '{"title":"Tri des papiers","detail":"Au garage","limit":"once"}',
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('says in the sheet that the insisted proposal did not go through', async () => {
+    visitTasks({ answers: { 'POST /api/tasks': [500, {}] } });
+    const sheet = await proposeTitle('Tri des papiers');
+    await userEvent.click(sheet.getByRole('button', { name: 'Proposer quand même' }));
+    expect(await sheet.findByRole('alert')).toBeTruthy();
+    expect(sheet.getByRole('button', { name: 'Proposer quand même' })).toBeTruthy();
   });
 
   it('keeps the form filled when the proposal does not go through', async () => {
