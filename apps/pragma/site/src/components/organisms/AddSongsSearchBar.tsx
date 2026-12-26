@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../atoms/Icon';
@@ -33,6 +34,7 @@ export function AddSongsSearchBar(props: AddSongsSearchBarProps): JSX.Element {
         </span>
         <Input
           type="search"
+          maxLength={SONG_TEXT_FIELD_MAX_LENGTH}
           data-sheet-focus
           value={props.query}
           onChange={(event) => props.onQueryChange(event.target.value)}

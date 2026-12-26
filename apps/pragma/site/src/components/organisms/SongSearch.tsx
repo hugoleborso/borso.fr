@@ -1,5 +1,6 @@
 /** @Feature songs */
 
+import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSettledValue } from '../../lib/settled-value.hook';
@@ -77,6 +78,7 @@ export function SongSearch({
         </span>
         <Input
           type="search"
+          maxLength={SEARCH_QUERY_MAX_LENGTH}
           value={query}
           disabled={!isOnline}
           onChange={(event) => changeQuery(event.target.value)}

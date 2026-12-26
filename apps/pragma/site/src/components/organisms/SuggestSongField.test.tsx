@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -82,5 +83,11 @@ describe('the field that asks for a song the band does not have', () => {
     const write = fetchStub?.calls.find((call) => call.method === 'POST');
     expect(write?.headers.get('x-ballot-token')).toBe(A_BALLOT);
     expect(await write?.json()).toEqual({ trackId: 'dz-1' });
+  });
+
+  it('takes no more letters than the search accepts, and repeats no title of its sheet', () => {
+    renderField(() => Promise.resolve(jsonResponse({ hits: [] })));
+    expect(screen.getByRole('searchbox')).toHaveProperty('maxLength', SEARCH_QUERY_MAX_LENGTH);
+    expect(screen.queryByRole('heading')).toBeNull();
   });
 });

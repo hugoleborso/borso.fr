@@ -1,5 +1,6 @@
 /** @Feature concert-registrations */
 
+import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
 import { useForm } from '@tanstack/react-form';
 import { type JSX, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
@@ -209,6 +210,7 @@ export function RegistrationFollowUpSheet({
                       <Icon name="search" />
                     </span>
                     <Input
+                      maxLength={SEARCH_QUERY_MAX_LENGTH}
                       placeholder={t('concerts.wishPlaceholder')}
                       className={SEARCH_INPUT_CLASS}
                     />

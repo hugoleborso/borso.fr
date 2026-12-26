@@ -14,8 +14,15 @@ The `full-suite` run of `127b2139a` failed on Pragma with every test passing (ru
 2. When the form, the sheet or the page that holds the field closes, a search that was waiting never starts.
 3. A typed text and its search stay together or leave together, when a tab hides the field while its form stays open. The *Add songs* sheet and the inspiration form keep both, so a member who comes back sees the results of the text in the field. The *Add songs* sheet lost the search alone before. The form that edits a song drops both, as before.
 4. The seven fields of Pragma and the search of Talos hold behaviours 1 to 3 through `packages/shared/settled-value/`, which is the one place that owns the timer.
+5. A search field takes no more letters than its API accepts. Before, a longer text was refused with a message that asked to try again.
+6. The sheet that asks for a song on the vote page shows its title once.
+7. Under a banner at 375 by 553, the inspiration form scrolls nowhere but through its list of results.
+8. The two fields of the *Passage* step stay level when a label wraps, at 320 px wide.
+9. The *Sur Deezer* heading of the *Add songs* sheet lines up with the songs under it.
+
+Behaviours 5 to 9 fix what the visual validation of 2026-12-26 found on the screens this change touches.
 
 ## Out of scope
 
-- The look, the texts and the delays of the fields.
+- The look and the delays of the fields, apart from behaviours 6 to 9.
 - The timers of `debounce.utils.ts` in Pragma's adapters, which live as long as the page.

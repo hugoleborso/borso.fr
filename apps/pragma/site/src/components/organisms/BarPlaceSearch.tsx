@@ -1,5 +1,6 @@
 /** @Feature bars */
 
+import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
 import { type JSX, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
@@ -58,7 +59,11 @@ export function BarPlaceSearch({ onPick }: BarPlaceSearchProps): JSX.Element {
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft pointer-events-none">
             {isOnline ? <Icon name="search" /> : <OfflineGlyph />}
           </span>
-          <Input placeholder={t('bars.searchPlaceholder')} className={SEARCH_INPUT_CLASS} />
+          <Input
+            maxLength={SEARCH_QUERY_MAX_LENGTH}
+            placeholder={t('bars.searchPlaceholder')}
+            className={SEARCH_INPUT_CLASS}
+          />
         </SearchField>
         {search.error === null ? null : (
           <FailureSentence error={search.error} className="mt-3">

@@ -46,7 +46,7 @@ export function SongSearchHits<Hit extends SongSearchHit>(
         </li>
       </ul>
       {props.hits.length === 0 && !props.isCutOff ? null : (
-        <h3 className="m-0 flex items-center gap-1.5 px-1 text-label font-semibold text-ink-soft uppercase">
+        <h3 className="m-0 flex items-center gap-1.5 text-label font-semibold text-ink-soft uppercase">
           {props.isCutOff ? <OfflineGlyph /> : null}
           {t('setlist.addSongsFromService')}
         </h3>

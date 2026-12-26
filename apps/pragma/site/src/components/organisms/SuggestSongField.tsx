@@ -1,5 +1,6 @@
 /** @Feature audience-voting */
 
+import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
 import { type JSX, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
@@ -53,7 +54,6 @@ export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldPro
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="font-display text-title text-ink m-0">{t('audience.suggestTitle')}</h2>
       <Autocomplete inputValue={typedQuery} onInputChange={changeQuery} disableAutoFocusFirst>
         <SearchField
           aria-label={t('audience.suggestTitle')}
@@ -63,7 +63,11 @@ export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldPro
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft pointer-events-none">
             <Icon name="search" />
           </span>
-          <Input placeholder={t('audience.suggestPlaceholder')} className={SEARCH_INPUT_CLASS} />
+          <Input
+            maxLength={SEARCH_QUERY_MAX_LENGTH}
+            placeholder={t('audience.suggestPlaceholder')}
+            className={SEARCH_INPUT_CLASS}
+          />
         </SearchField>
         {outcome.messageKey === null ? null : (
           <p

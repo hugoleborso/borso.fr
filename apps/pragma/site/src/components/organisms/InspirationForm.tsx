@@ -152,7 +152,7 @@ export function InspirationForm({
       }
     >
       <div
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-3 low-phone-with-strip:gap-1.5"
         hidden={step !== 'song'}
         onInvalidCapture={() => setStep('song')}
       >
@@ -290,9 +290,10 @@ export function InspirationForm({
         </div>
         <form.Field name="note">
           {(field) => (
-            <label className={FIELD_CLASS}>
+            <label className={composeClassName(FIELD_CLASS, 'low-phone-with-strip:min-h-0')}>
               {t('inspirations.fields.note')}
               <AutoGrowTextarea
+                className="low-phone-with-strip:h-11 low-phone-with-strip:min-h-11"
                 value={field.state.value}
                 maxLength={INSPIRATION_NOTE_MAX_LENGTH}
                 onChange={(event) => field.handleChange(event.target.value)}
