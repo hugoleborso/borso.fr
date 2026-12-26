@@ -23,7 +23,7 @@ const STARS_CLASS =
 
 const BUBBLE_CLASS =
   'relative z-2 flex flex-col items-start mt-auto self-end mr-4 w-50 px-3.5 max-[22rem]:px-2.5 pt-3 pb-3.5 tight:py-2 ' +
-  'mb-34 has-[button]:mb-20 [body:has([data-band])_&]:hidden max-[22rem]:mb-9 short:mb-9 short:has-[button]:mb-9 tight:has-[button]:mb-9 sideways:has-[button]:mb-7 tight:has-[button]:pt-1.5 tight:has-[button]:pb-0.5 short:w-52 max-[22rem]:short:w-48 rounded-card bg-bubble shadow-bubble ' +
+  'mb-34 has-[button]:mb-20 [body:has([data-band])_&]:hidden max-[22rem]:mb-9 short:mb-9 short:has-[button]:mb-9 tight:has-[button]:mb-9 sideways:has-[button]:mb-7 tight:has-[button]:pt-1 tight:has-[button]:pb-2 sideways:has-[button]:pb-5 short:w-52 max-[22rem]:short:w-48 rounded-card bg-bubble shadow-bubble ' +
   'sideways:w-[calc(100%-7.5rem)] sideways:leading-tight ' +
   'text-base text-pretty font-bold tight:leading-tight text-on-bubble [--color-ink:var(--color-on-bubble)] animate-say ' +
   'before:absolute before:-left-2 before:bottom-7 tight:before:bottom-4.5 before:size-5 before:rotate-45 before:rounded-sm before:bg-bubble';
@@ -40,7 +40,7 @@ const COACH_CLASS =
   '[:is([data-band],:has([data-band]))~main:has([data-band])_&]:tight:w-[min(5rem,86cqh-1.75rem)] [body:has([data-band])_&]:tight:w-[min(5rem,86cqh-1.75rem)]';
 
 const ACTION_CLASS =
-  '-mx-2 short:-mt-2 sideways:mt-0 short:-mb-3 max-w-[calc(100%+1rem)] empty:hidden [&_button]:text-left [&_button]:whitespace-normal';
+  '-mx-2 short:-mt-2 tight:-mt-3 sideways:mt-0 short:-mb-3 max-w-[calc(100%+1rem)] empty:hidden [&_button]:text-left [&_button]:whitespace-normal';
 
 const SHEET_CLASS =
   SHEET_SCOPE_CLASS +
