@@ -59,15 +59,25 @@ describe('the berths of a port', () => {
     expect(around).toContainEqual({ beyond: 0.975, aside: 0.025 });
   });
 
-  it('are tried first beside the berth the ship already holds, never on the land side', () => {
-    const held = { beyond: 1, aside: 0.4 };
-    const beside = listBerthsBeside(PORT, placeBerth(PORT, held));
-    const reaches = beside.map(({ beyond, aside }) =>
-      Math.max(Math.abs(beyond - held.beyond), Math.abs(aside - held.aside)),
-    );
-    expect(Math.min(...reaches)).toBeCloseTo(0, PRECISION);
-    expect(Math.max(...reaches)).toBeCloseTo(0.3, PRECISION);
-    const onShore = listBerthsBeside(PORT, placeBerth(PORT, { beyond: 0.1, aside: 0 }));
-    expect(Math.min(...onShore.map(({ beyond }) => beyond))).toBeGreaterThanOrEqual(0);
+  it.each([0, 60, 135, 250])(
+    'are tried first beside the one the ship holds, from the shore out, on a coast that faces %i degrees',
+    (degrees) => {
+      const angle = (degrees * Math.PI) / 180;
+      const port = { ...PORT, outward: { x: Math.cos(angle), y: Math.sin(angle) } };
+      const beside = listBerthsBeside(port, placeBerth(port, { beyond: 1, aside: 0.4 }));
+      expect(beside).toHaveLength(169);
+      const [first, second] = [beside[0], beside[1]];
+      expect(first?.beyond).toBeCloseTo(0.7, PRECISION);
+      expect(first?.aside).toBeCloseTo(0.1, PRECISION);
+      expect(second?.beyond).toBeCloseTo(0.7, PRECISION);
+      expect(second?.aside).toBeCloseTo(0.15, PRECISION);
+      expect(beside.at(-1)?.beyond).toBeCloseTo(1.3, PRECISION);
+      expect(beside.at(-1)?.aside).toBeCloseTo(0.7, PRECISION);
+    },
+  );
+
+  it('are never tried on the land side, while the coast itself may be', () => {
+    const onCoast = listBerthsBeside(PORT, placeBerth(PORT, { beyond: 0, aside: 0 }));
+    expect(Math.min(...onCoast.map(({ beyond }) => beyond))).toBe(0);
   });
 });

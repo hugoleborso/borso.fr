@@ -73,5 +73,7 @@ describe('the strain of a stand', () => {
     expect(measureStrain(OUTLINE, { ...OPEN, forbidden: BOTH }, 40)).toBeCloseTo(50, PRECISION);
     const best = measureStrain(OUTLINE, { ...OPEN, taken: BOTH });
     expect(measureStrain(OUTLINE, around, best)).toBe(best);
+    const lone = measureStrain(OUTLINE, { ...OPEN, forbidden: [UNDER_THE_SAIL] });
+    expect(measureStrain(OUTLINE, { ...OPEN, forbidden: BOTH }, lone)).toBe(lone);
   });
 });

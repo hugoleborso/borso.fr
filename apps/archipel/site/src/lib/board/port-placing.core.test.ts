@@ -105,9 +105,9 @@ function traceWallOut(degrees: number): Shape {
   ]);
 }
 
-function wallSlot(share: number): Shape[] {
+function wallSlot(share: number, middle = 0): Shape[] {
   const half = (HEX_RADIUS * hull.width * share) / 2;
-  return [-1, 1].map((side) => boxAround({ x: side * (half + 2), y: 0 }, 4, 12));
+  return [-1, 1].map((side) => boxAround({ x: middle + side * (half + 2), y: 0 }, 4, 12));
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -173,8 +173,16 @@ describe('standPorts', () => {
   );
 
   it('slides to the left when both sides are as calm, so the same board moors the same way', () => {
-    const { ship } = moorOne(FACING_DOWN, { controls: [traceWallOut(90)] });
-    expect(ship.x).toBeLessThan(-0.1);
+    const mirrored = {
+      ...FACING_DOWN,
+      corners: [
+        { x: -HEX_RADIUS / 2, y: 0 },
+        { x: HEX_RADIUS / 2, y: 0 },
+      ],
+      outward: { x: 0, y: 1 },
+    } as const;
+    const wall = boxAround({ x: 0, y: 1 }, 0.1, 4);
+    expect(moorOne(mirrored, { controls: [wall] }).ship.x).toBeLessThan(-0.1);
   });
 
   it('sails a little further out rather than slide along the coast', () => {
@@ -282,6 +290,13 @@ describe('standPorts', () => {
         SEEN_CLASH,
       );
     }
+  });
+
+  it('finds at full size a passage that falls between the berths it tries first', () => {
+    const walls = wallSlot(1.04, 0.12);
+    const port = moorOne(FACING_DOWN, { controls: walls });
+    expect(port.scale).toBe(1);
+    for (const wall of walls) expect(measureCover(port, wall)).toBeLessThan(SEEN_CLASH);
   });
 
   it('shrinks the ships to the smallest rate only where no berth is free at full size', () => {

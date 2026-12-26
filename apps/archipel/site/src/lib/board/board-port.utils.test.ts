@@ -65,4 +65,9 @@ describe('layOutSail', () => {
     expect(grown.sign.height).toBeLessThan(drawn.sign.height);
     expect(grown.sign.height).toBeGreaterThan(0);
   });
+
+  it('never writes a rate wider than the sail holds, whatever the smallest text', () => {
+    const { rate } = layOutSail({ ship, scale: 2, trade: WOOL }, unit * 10);
+    expect(rate.font).toBeCloseTo(unit * MARK.port.widestFont, PRECISION);
+  });
 });

@@ -12,8 +12,6 @@ import { tracePiers, traceWholePiers } from './board-pier.utils';
 import { MARK } from './board-proportions.utils';
 import {
   isWithin,
-  measureClash,
-  measureSpill,
   moveShape,
   type Shape,
   traceBox,
@@ -36,13 +34,12 @@ import {
   WIDEST_BERTH,
 } from './port-berth.utils';
 import { FORBIDDEN_WEIGHT, measureStrain, type Surroundings } from './port-strain.core';
+import { measureTangle, settleFleet, type ShipOutline } from './port-tangle.core';
 
 const { port: PROPORTIONS } = MARK;
 const HALF = 2;
 const ORIGIN: Point = { x: 0, y: 0 };
 
-const UNTANGLING_ROUNDS = 4;
-const SEEN_CLASH = 0.0025;
 const TIGHT_SHARE = SMALLEST_RATE_PIXELS / SMALLEST_TEXT_PIXELS;
 
 export interface PortLayout extends PortAnchor {
@@ -64,22 +61,6 @@ export interface PortRoom {
   readonly pieces: readonly Shape[];
   readonly pirate: AnchoredPirate | null;
   readonly controls: readonly Shape[];
-}
-
-interface Bay {
-  readonly frame: Shape;
-  readonly forbidden: readonly Shape[];
-}
-
-type StrictMooring = (
-  port: PortLayout,
-  others: readonly PortLayout[],
-  isFarFirst: boolean,
-) => PortLayout;
-
-interface Attempt {
-  readonly ports: readonly PortLayout[];
-  readonly tangle: number;
 }
 
 type Moored = Pick<PortLayout, 'ship' | 'scale'>;
@@ -183,65 +164,8 @@ function traceShip(moored: Moored): Shape[] {
   return [traceSail(moored), traceHull(moored)];
 }
 
-function keepSeen(depth: number): number {
-  return depth > SEEN_CLASH ? depth : 0;
-}
-
-function measureDeepest(parts: readonly Shape[], shapes: readonly Shape[]): number {
-  let deepest = 0;
-  for (const part of parts)
-    for (const shape of shapes) deepest = Math.max(deepest, measureClash(part, shape));
-  return keepSeen(deepest);
-}
-
-function measureTangle(
-  port: PortLayout,
-  { frame, forbidden }: Bay,
-  others: readonly PortLayout[],
-): number {
-  const spills = traceShip(port).map((part) => measureSpill(part, frame));
-  return (
-    keepSeen(Math.max(...spills)) +
-    measureDeepest(traceShip(port), [...forbidden, ...others.flatMap(traceShip)]) +
-    measureDeepest(traceWholePiers(port), others.flatMap(traceWholePiers))
-  );
-}
-
-function untangle(
-  { ports: moored, tangle: firstTangle }: Attempt,
-  bay: Bay,
-  moorStrictly: StrictMooring,
-): Attempt {
-  const ports = [...moored];
-  const listOthers = (index: number) => ports.toSpliced(index, 1);
-  const measureAt = (index: number, port: PortLayout) =>
-    measureTangle(port, bay, listOthers(index));
-  let calmest: Attempt = { ports: moored, tangle: firstTangle };
-  let isFarFirst = false;
-  for (let round = 0; round < UNTANGLING_ROUNDS && calmest.tangle > 0; round += 1) {
-    for (const [index, port] of ports.entries()) {
-      if (measureAt(index, port) === 0) continue;
-      const beside = moorStrictly(port, listOthers(index), isFarFirst);
-      const isFree = measureAt(index, beside) === 0;
-      const chosen = isFree ? beside : moorStrictly(port, [], isFarFirst);
-      ports[index] = chosen;
-      for (const [other, bumped] of ports.entries())
-        if (other !== index && measureTangle(bumped, bay, [chosen]) > 0)
-          ports[other] = moorStrictly(bumped, listOthers(other), isFarFirst);
-    }
-    const tangle = sumTangles(ports, bay);
-    if (tangle < calmest.tangle) calmest = { ports: [...ports], tangle };
-    else if (isFarFirst) break;
-    else isFarFirst = true;
-  }
-  return calmest;
-}
-
-function sumTangles(ports: readonly PortLayout[], bay: Bay): number {
-  return ports.reduce(
-    (sum, port, index) => sum + measureTangle(port, bay, ports.toSpliced(index, 1)),
-    0,
-  );
+function outline(port: PortLayout): ShipOutline {
+  return { body: traceShip(port), piers: traceWholePiers(port) };
 }
 
 // @FollowsBlueprint core-view-projection
@@ -254,8 +178,12 @@ export function standPorts(anchors: readonly PortAnchor[], room: PortRoom): Port
     ...room.landCentres.map((centre) => traceGroundDisc(centre, room.tokenRadius)),
   ].filter((shape) => shape !== undefined);
   const frame = traceFrame(room.frame);
-  const bay = { frame, forbidden };
-  const surround = (port: PortAnchor, reach: number, others: readonly PortLayout[]) => {
+  const surround = (
+    port: PortAnchor,
+    { scale, furthest }: { readonly scale: number; readonly furthest: number },
+    others: readonly PortLayout[],
+  ) => {
+    const reach = furthest + HEX_RADIUS * scale;
     const keepNear = (shapes: readonly Shape[]) => listShapesNear(port, reach, shapes);
     return {
       frame,
@@ -269,42 +197,39 @@ export function standPorts(anchors: readonly PortAnchor[], room: PortRoom): Port
       pieces: keepNear(room.pieces),
     };
   };
-  const moorStrictly: StrictMooring = (port, others, isFarFirst) => {
-    const {
-      forbidden: closed,
-      taken,
-      ...around
-    } = surround(port, WIDEST_BERTH + HEX_RADIUS * port.scale, others);
-    const strict = {
-      ...around,
-      forbidden: [...closed, ...taken],
-      forbiddenWeight: FORBIDDEN_WEIGHT.strict,
-      taken: [],
-    };
-    const moorAmong = (berths: readonly Berth[]) =>
-      moorPort(port, port.scale, strict, { berths, step: FINEST_STEP });
-    if (isFarFirst) return moorAmong(WIDE_BERTHS);
-    const beside = moorAmong(listBerthsBeside(port, port.ship));
-    return measureTangle(beside, bay, others) === 0 ? beside : moorAmong(WIDE_BERTHS);
-  };
-  const measureAll = (ports: readonly PortLayout[]) => sumTangles(ports, bay);
-  const moorInTurn = (scale: number): PortLayout[] => {
+  const moorInTurn = (scale: number) => {
     const ports: PortLayout[] = [];
+    const search = { berths: SWEPT_BERTHS, step: FINE_STEP };
     for (const port of anchors)
       ports.push(
-        moorPort(port, scale, surround(port, FURTHEST_BERTH + HEX_RADIUS * scale, ports), {
-          berths: SWEPT_BERTHS,
-          step: FINE_STEP,
-        }),
+        moorPort(port, scale, surround(port, { scale, furthest: FURTHEST_BERTH }, ports), search),
       );
     return ports;
   };
-  const moored = moorInTurn(room.scale);
-  const tangle = measureAll(moored);
-  if (tangle === 0) return moored;
-  const wanted = untangle({ ports: moored, tangle }, bay, moorStrictly);
-  if (wanted.tangle === 0) return [...wanted.ports];
-  const closer = moorInTurn(room.scale * TIGHT_SHARE);
-  const tight = untangle({ ports: closer, tangle: measureAll(closer) }, bay, moorStrictly);
-  return [...(tight.tangle < wanted.tangle ? tight : wanted).ports];
+  const moorStrictly = (
+    port: PortLayout,
+    others: readonly PortLayout[],
+    berths: readonly Berth[],
+  ) => {
+    const around = surround(port, { scale: port.scale, furthest: WIDEST_BERTH }, others);
+    const strict = {
+      ...around,
+      forbidden: [...around.forbidden, ...around.taken],
+      forbiddenWeight: FORBIDDEN_WEIGHT.strict,
+      taken: [],
+    };
+    return moorPort(port, port.scale, strict, { berths, step: FINEST_STEP });
+  };
+  return [
+    ...settleFleet<PortLayout>(
+      { wanted: room.scale, smallest: room.scale * TIGHT_SHARE },
+      {
+        moorInTurn,
+        moorBeside: (port, others) => moorStrictly(port, others, listBerthsBeside(port, port.ship)),
+        moorAnywhere: (port, others) => moorStrictly(port, others, WIDE_BERTHS),
+        measure: (port, others) =>
+          measureTangle(outline(port), { frame, forbidden }, others.map(outline)),
+      },
+    ),
+  ];
 }
