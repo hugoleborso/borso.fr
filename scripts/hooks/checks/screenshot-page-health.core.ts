@@ -4,6 +4,7 @@ import { listShellCalls } from '../shell-command.core.ts';
 
 const BROWSER = 'agent-browser';
 const SCREENSHOT = 'screenshot';
+const SESSION_VARIABLE = /\bAGENT_BROWSER_SESSION=["']?([\w-]+)/u;
 const PAGE_ERROR_MARK = '✗';
 const IMAGE_SCAN = `(async () => {
   if (location.href === 'about:blank') return JSON.stringify(['the tab in front is blank, see agent-browser tab']);
@@ -15,12 +16,21 @@ const IMAGE_SCAN = `(async () => {
     const { backgroundColor, backgroundImage, position } = getComputedStyle(element);
     return !/fixed|sticky/.test(position) && backgroundColor === 'rgba(0, 0, 0, 0)' && backgroundImage === 'none' && isClearOver(element.parentElement, control);
   };
+  const isInSight = (element, x, y) => {
+    const parent = element.parentElement;
+    if (parent === null) return true;
+    const { left, right, top, bottom } = parent.getBoundingClientRect();
+    const isClipped = getComputedStyle(parent).overflow !== 'visible' && (x < left || x > right || y < top || y > bottom);
+    return !isClipped && isInSight(parent, x, y);
+  };
   const covered = [...document.querySelectorAll('a[href],button')].flatMap((control) => {
     const box = control.getBoundingClientRect();
-    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    const x = box.left + box.width / 2;
+    const y = box.top + box.height / 2;
+    const hit = document.elementFromPoint(x, y);
     if (hit === null || control.contains(hit) || hit.contains(control) || hit.closest('a,button,label') || !isClearOver(hit, control)) return [];
-    if (hit.getBoundingClientRect().height >= innerHeight || !control.checkVisibility({ visibilityProperty: true })) return [];
-    return ['nobody can tap "' + (control.getAttribute('aria-label') || control.textContent).trim().slice(0, 40) + '", under an invisible ' + hit.tagName.toLowerCase()];
+    if (hit.getBoundingClientRect().height >= innerHeight || !isInSight(control, x, y) || !control.checkVisibility({ visibilityProperty: true })) return [];
+    return ['nobody can tap "' + (control.getAttribute('aria-label') || control.textContent).trim().slice(0, 40) + '", which a ' + hit.tagName.toLowerCase() + ' with no background covers'];
   });
   return JSON.stringify([...tags, ...decodes.flat(), ...covered]);
 })()`;
@@ -28,10 +38,14 @@ const NO_BROKEN_IMAGE = '"[]"';
 const SCAN_RESULT = /^"\[.*\]"$/su;
 
 export function listBrowserFlagsBeforeScreenshots(command: string): string[][] {
+  const session = SESSION_VARIABLE.exec(command)?.[1];
+  const sessionFlags = session === undefined ? [] : ['--session', session];
   return listShellCalls(command).flatMap(({ name, words }) => {
     const values = words.map(({ value }) => value);
     const subcommand = values.indexOf(SCREENSHOT);
-    return name === BROWSER && subcommand >= 0 ? [values.slice(0, subcommand)] : [];
+    return name === BROWSER && subcommand >= 0
+      ? [[...sessionFlags, ...values.slice(0, subcommand)]]
+      : [];
   });
 }
 

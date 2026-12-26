@@ -55,7 +55,12 @@ function scanTab(href: string): unknown {
   });
 }
 
+const COVERED = 'nobody can tap "Back", which a div with no background covers';
+
 interface CoverPlace {
+  readonly label?: string;
+  readonly listBox?: Partial<Record<'left' | 'right' | 'top' | 'bottom', number>>;
+  readonly listOverflow?: string;
   readonly backgroundColor?: string;
   readonly backgroundImage?: string;
   readonly panelColor?: string;
@@ -77,9 +82,19 @@ function scanCoveredButton(place: CoverPlace): unknown {
     closest: () => (place.isInControl === true ? {} : null),
     getBoundingClientRect: () => ({ height: place.height ?? 52 }),
   };
+  const page = {
+    parentElement: null,
+    getBoundingClientRect: () => ({ left: 0, right: 375, top: 0, bottom: 667 }),
+  };
+  const list = {
+    parentElement: page,
+    getBoundingClientRect: () => ({ ...page.getBoundingClientRect(), ...place.listBox }),
+  };
+  const row = { parentElement: list, getBoundingClientRect: page.getBoundingClientRect };
   const button = {
+    parentElement: row,
     textContent: ' Back ',
-    getAttribute: () => null,
+    getAttribute: () => place.label ?? null,
     contains: () => place.isInside === true,
     checkVisibility: () => place.isShown ?? true,
     getBoundingClientRect: () => ({ left: 12, top: 8, width: 44, height: 40 }),
@@ -92,6 +107,7 @@ function scanCoveredButton(place: CoverPlace): unknown {
         (element === panel ? place.panelColor : place.backgroundColor) ?? 'rgba(0, 0, 0, 0)',
       backgroundImage: place.backgroundImage ?? 'none',
       position: place.position ?? 'relative',
+      overflow: element === list ? (place.listOverflow ?? 'auto') : 'visible',
     }),
     document: {
       querySelectorAll: (selector: string) => (selector === 'a[href],button' ? [button] : []),
@@ -125,6 +141,12 @@ describe('screenshotPageHealth', () => {
     ]);
   });
 
+  it('scans the session a variable names, as the screenshot did', () => {
+    const { world, runs } = createWorld(HEALTHY);
+    screenshotPageHealth.run(buildInput(`AGENT_BROWSER_SESSION="phone" ${SHOT}`), world);
+    expect(runs[0]).toEqual(['agent-browser', '--session', 'phone', 'eval', '<scan>']);
+  });
+
   it('reports a broken image and each thrown error, without the stack lines', () => {
     const { world } = createWorld({
       scan: BROKEN_SCAN,
@@ -152,11 +174,18 @@ describe('screenshotPageHealth', () => {
   });
 
   it.each([
+    ['names a button under a clear box', {}, [COVERED]],
+    ['names the button by its label', { label: 'Close' }, [COVERED.replace('Back', 'Close')]],
+    ['names a button inside a list that shows it', { listBox: {} }, [COVERED]],
     [
-      'names a button under an invisible box',
-      {},
-      ['nobody can tap "Back", under an invisible div'],
+      'names a button past a box that clips nothing',
+      { listBox: { bottom: 20 }, listOverflow: 'visible' },
+      [COVERED],
     ],
+    ['accepts a button a list scrolled down past', { listBox: { bottom: 20 } }, []],
+    ['accepts a button a list scrolled up past', { listBox: { top: 30 } }, []],
+    ['accepts a button a list scrolled left of', { listBox: { right: 30 } }, []],
+    ['accepts a button a list scrolled right of', { listBox: { left: 40 } }, []],
     ['accepts a button under a painted box', { backgroundColor: 'rgb(0, 0, 0)' }, []],
     ['accepts a button under a picture', { backgroundImage: 'url(a.png)' }, []],
     ['accepts a button under a clear row of a painted panel', { panelColor: 'rgb(0, 0, 0)' }, []],

@@ -55,7 +55,7 @@ The row lets taps through, and its buttons take theirs. A tap at the arrow on th
 
 ## Eradication
 
-**Type:** DevX check (level 2). After each typed screenshot, the page check asks what lies on the middle of every link and button in sight. It reports one covered by a box with nothing painted. A painted panel, a bar pinned to the window, the backdrop of a menu and another control are left out, because each covers on purpose.
+**Type:** DevX check (level 2). After each typed screenshot, the page check asks what lies on the middle of every link and button in sight. It reports one covered by a box with nothing painted. A painted panel, a bar pinned to the window, the backdrop of a menu and another control are left out, because each covers on purpose. A button its own list has scrolled out of sight is left out too, after a review met it on Pragma's order page.
 
 **Reference:** the commit adding this file.
 
@@ -68,9 +68,9 @@ The row lets taps through, and its buttons take theirs. A tap at the arrow on th
 
 ```text
 gear fixed []
-gear as on main ["nobody can tap \"Concert · Sat, Jan 2, 2027 · Le Petit Ba\", under an invisible div"]
+gear as on main ["nobody can tap \"Concert · Sat, Jan 2, 2027 · Le Petit Ba\", which a div with no background covers"]
 ```
 
-**Similar instances:** the same check over 88 states of Pragma and Archipel, 28 pages at three sizes and with a menu open where one exists, reports no other.
+**Similar instances:** the same check over 134 states of Pragma and Archipel reports no other. They are 32 pages, one of them a line-up of 25 songs, at three sizes, then scrolled halfway, and with a menu open where one exists.
 
-**Limit:** it sees the screens somebody shoots. A cover that paints something is not reported.
+**Limit:** it sees the screens somebody shoots. A cover with a background is not reported. A drawing with none is, and it hides the button as well.
