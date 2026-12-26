@@ -22,7 +22,9 @@ const SCREEN_CLASS =
 
 const SHELL_CLASS =
   'flex flex-col flex-1 w-full max-w-5xl mx-auto px-4 pb-[calc(var(--spacing-tab-bar)+1.5rem)] roomy:px-6 ' +
-  'has-[[data-board-stage]]:max-w-none has-[[data-board-stage]]:p-0! has-[[data-board-stage]]:[&>:not(main)]:hidden';
+  'has-[[data-board-stage]]:max-w-none has-[[data-board-stage]]:p-0! has-[[data-board-stage]]:[&>:not(main)]:hidden ' +
+  'sideways:has-[[data-coach-scene]]:[&>[data-band]]:z-11 sideways:has-[[data-coach-scene]]:[&>[data-band]]:w-fit sideways:has-[[data-coach-scene]]:[&>[data-band]]:h-11 ' +
+  'sideways:has-[[data-coach-scene]]:[&>[data-band]]:py-0 sideways:has-[[data-coach-scene]]:[&>[data-band]]:-mt-11.5 sideways:has-[[data-coach-scene]]:[&>[data-band]]:mb-0.5 sideways:has-[[data-coach-scene]]:[&>[data-band]]:mr-14';
 
 const SHELL_CLASS_BY_ROOM: ValueByFlag<string> = {
   true: SHELL_CLASS,

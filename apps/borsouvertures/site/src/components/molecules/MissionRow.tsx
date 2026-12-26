@@ -14,7 +14,7 @@ interface MissionRowProps {
 }
 
 const ROW_CLASS =
-  'flex items-center gap-3 w-full min-h-13.5 short:min-h-11.5 text-left font-bold text-lg leading-tight touch-manipulation ' +
+  'flex items-center gap-3 w-full min-h-13.5 short:min-h-11.5 sideways:min-h-11 text-left font-bold text-lg leading-tight touch-manipulation ' +
   'transition-transform duration-(--motion-press) ease-press active:[transform:var(--transform-tap)]';
 
 const ROW_CLASS_BY_DONE: ValueByFlag<string> = {

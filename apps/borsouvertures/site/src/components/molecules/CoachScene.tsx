@@ -13,7 +13,8 @@ interface CoachSceneProps {
 }
 
 const GROUND_CLASS =
-  'relative flex flex-1 flex-col min-h-47 short:min-h-42 [body:has([data-band])_&]:min-h-0';
+  'relative flex flex-1 flex-col min-h-47 short:min-h-42 [body:has([data-band])_&]:min-h-0 ' +
+  'sideways:col-start-1 sideways:row-start-1 sideways:row-span-2 sideways:min-h-0 sideways:pl-[env(safe-area-inset-left)]';
 
 const SKY_CLASS =
   'absolute inset-x-0 bottom-0 -top-[calc(3rem+env(safe-area-inset-top))] [clip-path:inset(-20rem_0_0_0)]';
@@ -24,6 +25,7 @@ const STARS_CLASS =
 const BUBBLE_CLASS =
   'relative z-2 flex flex-col items-start mt-auto self-end mr-4 w-44 px-4 max-[22rem]:px-2.5 pt-3 pb-3.5 ' +
   'mb-(--bubble-lift) has-[button]:[--bubble-lift:5rem] [body:has([data-band])_&]:hidden max-[22rem]:mb-8 short:mb-8 short:has-[button]:mb-7 short:w-52 max-[22rem]:short:w-48 rounded-card bg-bubble shadow-bubble ' +
+  'sideways:w-[calc(100%-7.5rem)] ' +
   'font-bold leading-[1.22] text-on-bubble [--color-ink:var(--color-on-bubble)] animate-say ' +
   'before:absolute before:-left-2 before:bottom-7 before:size-5 before:rotate-45 before:rounded-sm before:bg-bubble';
 
@@ -31,13 +33,13 @@ const COACH_ROOM_CLASS =
   'absolute inset-0 z-1 pointer-events-none [container:coach-room/size] [body:has([data-band])_&]:contents';
 
 const COACH_CLASS =
-  'absolute z-1 left-5 bottom-5.5 w-[min(var(--widest-coach),70cqh-1.85rem)] [--widest-coach:10.375rem] short:[--widest-coach:7.5rem] max-[22rem]:[--widest-coach:6.75rem] short:left-3 short:bottom-8 ' +
+  'absolute z-1 left-5 bottom-5.5 w-[min(var(--widest-coach),70cqh-1.85rem)] [--widest-coach:10.375rem] short:[--widest-coach:7.5rem] max-[22rem]:[--widest-coach:6.75rem] short:left-3 short:bottom-8 sideways:[--widest-coach:5.5rem] ' +
   '[body:has([data-band])_&]:relative [body:has([data-band])_&]:inset-auto [body:has([data-band])_&]:mt-auto [body:has([data-band])_&]:mx-auto [body:has([data-band])_&]:mb-5 [body:has([data-band])_&]:pt-3 [body:has([data-band])_&]:w-27 ' +
   '[:is([data-band],:has([data-band]))~main:has([data-band])_&]:short:w-20' +
   ' [body:has([data-band])_&_*]:animate-none';
 
 const ACTION_CLASS =
-  '-mx-2 short:-mt-2 short:-mb-3 max-w-[calc(100%+1rem)] empty:hidden [&_button]:text-left [&_button]:whitespace-normal';
+  '-mx-2 short:-mt-2 sideways:mt-0 short:-mb-3 max-w-[calc(100%+1rem)] empty:hidden [&_button]:text-left [&_button]:whitespace-normal';
 
 const MESSAGE_CLASS_BY_LENGTH: Record<MessageLength, string> = {
   short: 'text-lg text-balance',
@@ -51,19 +53,27 @@ const BUBBLE_CLASS_BY_LENGTH: Record<MessageLength, string> = {
 
 const SHEET_CLASS =
   SHEET_SCOPE_CLASS +
-  ' relative flex flex-col px-4 pt-4 pb-3 short:pt-3 -mt-(--ground-lift) rounded-t-ground';
+  ' relative flex flex-col px-4 pt-4 pb-3 short:pt-3 -mt-(--ground-lift) rounded-t-ground ' +
+  'sideways:col-start-2 sideways:row-start-1 sideways:row-span-2 sideways:mt-0 sideways:justify-center sideways:py-1.5 sideways:pr-[max(1rem,env(safe-area-inset-right))] sideways:rounded-tr-none';
+
+const SCENE_CLASS =
+  'flex flex-1 flex-col overflow-x-clip -mx-[calc(50vw-50%)] -mb-6 ' +
+  'sideways:grid sideways:grid-cols-[minmax(17rem,2fr)_minmax(0,3fr)] sideways:grid-rows-[auto_1fr]';
+
+const BAND_CLASS =
+  'relative z-3 w-full max-w-156 mx-auto px-4 roomy:px-6 [:is([data-band],:has([data-band]))~main:has([data-band])_&]:pt-2 ' +
+  'sideways:col-start-1 sideways:row-start-1 sideways:pl-[max(1rem,env(safe-area-inset-left))]';
+
+const CONTENT_CLASS =
+  'flex flex-col gap-4 short:gap-2.5 w-full max-w-xl mx-auto ' +
+  'sideways:grid sideways:grid-cols-[fit-content(42%)_minmax(0,1fr)] sideways:items-center sideways:gap-x-5 sideways:gap-y-1.5 sideways:max-w-none';
 
 // @FollowsBlueprint molecule-presentational
 export function CoachScene({ band, coach, message, action, children }: CoachSceneProps) {
   const length = selectMessageLength(message);
   return (
-    <div
-      data-coach-scene
-      className="flex flex-1 flex-col overflow-x-clip -mx-[calc(50vw-50%)] -mb-6"
-    >
-      <div className="relative z-3 w-full max-w-156 mx-auto px-4 roomy:px-6 [:is([data-band],:has([data-band]))~main:has([data-band])_&]:pt-2">
-        {band}
-      </div>
+    <div data-coach-scene className={SCENE_CLASS}>
+      <div className={BAND_CLASS}>{band}</div>
       <div className={GROUND_CLASS}>
         <div className={SKY_CLASS}>
           <div className={STARS_CLASS}>
@@ -86,7 +96,7 @@ export function CoachScene({ band, coach, message, action, children }: CoachScen
         </div>
       </div>
       <div className={SHEET_CLASS}>
-        <div className="flex flex-col gap-4 short:gap-2.5 w-full max-w-xl mx-auto">{children}</div>
+        <div className={CONTENT_CLASS}>{children}</div>
       </div>
     </div>
   );
