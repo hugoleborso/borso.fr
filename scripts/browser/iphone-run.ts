@@ -186,9 +186,17 @@ async function showMoreActions(): Promise<void> {
   await pause(SETTLE_MILLISECONDS);
 }
 
-async function turnHomeScreenPage(): Promise<void> {
-  await runMobile('swipe', { direction: 'left' });
-  await pause(SETTLE_MILLISECONDS);
+function buildHomeScreenWalk(): () => Promise<void> {
+  const moves = [
+    () => runMobile('pressButton', { name: 'home' }),
+    () => runMobile('swipe', { direction: 'left' }),
+  ];
+  let taken = 0;
+  return async () => {
+    await moves[taken % moves.length]?.();
+    taken += 1;
+    await pause(SETTLE_MILLISECONDS);
+  };
 }
 
 async function install(name: string): Promise<void> {
@@ -199,7 +207,7 @@ async function install(name: string): Promise<void> {
     await tapNative(CONFIRM_BUTTON);
     await pause(SETTLE_MILLISECONDS);
     await runMobile('terminateApp', { bundleId: SAFARI });
-    await tapNative(icon, turnHomeScreenPage);
+    await tapNative(icon, buildHomeScreenWalk());
     await pause(SETTLE_MILLISECONDS);
   });
   if ((await evaluate("return matchMedia('(display-mode: standalone)').matches;")) !== true)
