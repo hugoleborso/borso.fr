@@ -62,7 +62,7 @@ const POSTER_FRAME = {
     'max-md:ticket-stacked:w-[min(100%,calc((var(--screen-height)-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))] ' +
     'md:ticket-stacked:w-[min(100%,calc((var(--screen-height)-232px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
   poster:
-    'ticket-stacked:w-full phone-landscape:ticket-stacked:h-(--sideways-poster-height)! phone-landscape:ticket-stacked:w-auto!',
+    'object-contain ticket-stacked:w-full phone-landscape:ticket-stacked:h-(--sideways-poster-height)! phone-landscape:ticket-stacked:w-auto!',
 } as const;
 const STACKED_WIDTH_CLASS = {
   loading: POSTER_FRAME,
@@ -107,8 +107,7 @@ const LOOK_BY_LAYOUT = {
     band:
       'flex flex-col gap-3.5 bg-stage-bg px-5.5 pt-5.5 pb-3.5 text-stage-ink ' +
       OPENING_CLASS +
-      ' ' +
-      'ticket-split:min-h-[calc(35rem-var(--failure-notice-height,0px))] ticket-split:w-105 ticket-split:shrink-0 ticket-split:justify-center ticket-split:gap-6 ticket-split:px-10 ticket-split:py-12',
+      ' ticket-split:min-h-[calc(35rem-var(--failure-notice-height,0px))] ticket-split:w-105 ticket-split:shrink-0 ticket-split:justify-center ticket-split:gap-6 ticket-split:px-10 ticket-split:py-12',
     dayRow:
       'flex items-center gap-4 ticket-split:flex-col ticket-split:items-start ticket-split:gap-6',
     day: 'text-ticket-day-hero ticket-split:text-ticket-day-giant',
@@ -254,8 +253,11 @@ export function ConcertTicket({ concert, actions }: ConcertTicketProps): JSX.Ele
   const band = <DateBand concert={concert} look={look} />;
   const isMessageAfterCoupon = layout === 'poster' && concert.message !== null;
   const isVenueLast = concert.message === null && concert.prize === null;
-  const [posterState, setPosterState] = useState<keyof typeof STACKED_WIDTH_CLASS>('loading');
-  const stackedWidth = STACKED_WIDTH_CLASS[posterState];
+  const [isPosterLoaded, setPosterLoaded] = useState(false);
+  const [failedPosterUrl, setFailedPosterUrl] = useState<string | null>(null);
+  if (concert.posterUrl === null && isPosterLoaded) setPosterLoaded(false);
+  const awaitedLook = failedPosterUrl === concert.posterUrl ? 'failed' : 'loading';
+  const stackedWidth = STACKED_WIDTH_CLASS[isPosterLoaded ? 'loaded' : awaitedLook];
   return (
     <article
       data-ticket-split={look.split}
@@ -273,8 +275,11 @@ export function ConcertTicket({ concert, actions }: ConcertTicketProps): JSX.Ele
             source={`${API_BASE}${concert.posterUrl}`}
             alternativeText={t('concerts.posterAlt', { venue: concert.venue ?? '' })}
             className={composeClassName(POSTER_IMAGE_CLASS, stackedWidth.poster)}
-            onLoad={() => setPosterState('loaded')}
-            onError={() => setPosterState('failed')}
+            onLoad={() => setPosterLoaded(true)}
+            onError={() => {
+              setPosterLoaded(false);
+              setFailedPosterUrl(concert.posterUrl);
+            }}
           />
         </div>
       )}
