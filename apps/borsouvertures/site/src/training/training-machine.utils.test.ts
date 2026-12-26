@@ -653,3 +653,45 @@ describe('a question on moves to imagine', () => {
     expect(machine.getSnapshot().fen).toBe(AFTER_FIRST_MOVE);
   });
 });
+
+describe('a move played before the opponent answered', () => {
+  const KNIGHT_MATES_FEN = '8/8/8/8/8/8/5p2/k1K3R1 b - - 0 1';
+
+  function openPromotion(solutionUci: string[], acceptedFirstMovesUci: string[] = []) {
+    return openSession([
+      buildTrainingCard('promotion', {
+        board: {
+          fen: KNIGHT_MATES_FEN,
+          orientation: 'black',
+          introMoveUci: null,
+          arePiecesHidden: false,
+        },
+        steps: [buildMovesStep({ solutionUci, acceptedFirstMovesUci })],
+      }),
+    ]);
+  }
+
+  it('is asked again, and stores nothing, when only the piece it took is wrong', () => {
+    const { machine, storedEvents } = openPromotion(['f2g1n']);
+    expect(machine.playQueuedMove('f2g1q')).toBe('refused');
+    expect(machine.getSnapshot()).toMatchObject({ phase: 'asking', fen: KNIGHT_MATES_FEN });
+    expect(storedEvents).toEqual([]);
+    machine.playMove('f2g1n');
+    expect(storedEvents.map(({ outcome }) => outcome)).toEqual(['recalled']);
+  });
+
+  it('plays like any other when it is right or on other squares', () => {
+    const right = openPromotion(['f2g1n'], ['f2g1q']);
+    expect(right.machine.playQueuedMove('f2g1q')).toBe('accepted');
+    expect(right.machine.getSnapshot().stepOutcome).toBe('recalled');
+    const wrong = openPromotion(['f2g1n']);
+    expect(wrong.machine.playQueuedMove('f2f1q')).toBe('accepted');
+    expect(wrong.machine.getSnapshot().stepOutcome).toBe('missed');
+  });
+
+  it('is a miss once the reader chose the wrong piece', () => {
+    const { machine } = openPromotion(['f2g1n']);
+    expect(machine.playMove('f2g1q')).toBe('accepted');
+    expect(machine.getSnapshot().stepOutcome).toBe('missed');
+  });
+});

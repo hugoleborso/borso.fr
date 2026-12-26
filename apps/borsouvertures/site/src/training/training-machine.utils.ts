@@ -16,6 +16,10 @@ import {
   IDLE_RUN,
   INITIAL_SNAPSHOT,
   isLastStep,
+  isOnlyPieceMissing,
+  isReplyDue,
+  isRightMove,
+  PLIES_PER_TURN,
   selectFenBeforeIntro,
   selectHiddenMovesReplay,
   selectQuestion,
@@ -29,8 +33,6 @@ export const BOARD_MOVE_DELAY_MILLISECONDS = 450;
 export const MOVE_ON_DELAY_MILLISECONDS = 900;
 export const WRONG_MOVE_SHOWN_MILLISECONDS = 700;
 export const HIDDEN_MOVE_DELAY_MILLISECONDS = 700;
-
-const PLIES_PER_TURN = 2;
 
 // @FollowsBlueprint state-machine-module
 export function createTrainingMachine(options: TrainingMachineOptions): TrainingMachine {
@@ -210,24 +212,23 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
     const move = playLineMove(snapshot.fen, uci);
     if (question?.step.kind !== 'moves' || move === null) return 'refused';
     const { card, step } = question;
-    const { playedMovesUci } = snapshot;
-    const isInTheLine = uci === step.solutionUci[playedMovesUci.length];
-    const isLastMove = playedMovesUci.length + PLIES_PER_TURN >= step.solutionUci.length;
-    const isAcceptedFirstMove =
-      playedMovesUci.length === 0 && step.acceptedFirstMovesUci.includes(uci);
-    if (!isInTheLine && !isAcceptedFirstMove && !move.isCheckmate) {
+    if (!isRightMove(snapshot, step, uci)) {
       correctWrongMove(card, step, uci, move.fenAfter);
       return 'accepted';
     }
-    if (isInTheLine && !isLastMove) {
+    if (isReplyDue(snapshot, step, uci)) {
       playOpponentReply(step, move.fenAfter);
       return 'accepted';
     }
     answerStep(card, step, 'recalled', {
       fen: move.fenAfter,
-      playedMovesUci: [...playedMovesUci, uci],
+      playedMovesUci: [...snapshot.playedMovesUci, uci],
     });
     return 'accepted';
+  }
+
+  function playQueuedMove(uci: string): PlayMoveAnswer {
+    return isOnlyPieceMissing(snapshot, uci) ? 'refused' : playMove(uci);
   }
 
   function chooseAnswer(choiceId: string): void {
@@ -314,6 +315,7 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
     getSnapshot: () => snapshot,
     start,
     playMove,
+    playQueuedMove,
     chooseAnswer,
     tapSquare,
     showAnswer,

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useSyncExternalStore } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -22,6 +22,7 @@ import { createTrainingMachine } from '@/training/training-machine.utils';
 import { TrainingAskedCard } from './TrainingAskedCard';
 
 const SQUARE_PX = 40 / 8;
+const QUEUED_MOVE = '[data-queued-move]';
 const EVALUATION_BAR = { name: /^Evaluation/ };
 const ALL_MOVES = { name: /^[KQRBN]?[a-h]?x?[a-h][1-8][+#]?$/ };
 
@@ -48,7 +49,7 @@ function buildMovesCard(overrides: Partial<TrainingCard> = {}): TrainingCard {
   });
 }
 
-function openCard(card = buildMovesCard()) {
+function openCard(card = buildMovesCard(), isIntroPlayed = true) {
   const driver = buildTrainingDriver();
   const machine = createTrainingMachine(driver.options);
   session.current.machine = machine;
@@ -78,7 +79,7 @@ function openCard(card = buildMovesCard()) {
       <AskedCard />
     </QueryClientProvider>,
   );
-  if (driver.pendingTimers.length > 0) fireNextTimer();
+  if (isIntroPlayed && driver.pendingTimers.length > 0) fireNextTimer();
   return { ...driver, fireNextTimer, machine };
 }
 
@@ -92,20 +93,22 @@ async function press(name: string): Promise<void> {
   await userEvent.click(screen.getByRole('button', { name }));
 }
 
+function tapSquare(boardId: string, square: string): void {
+  const element = document.querySelector(`#${boardId}-square-${square}`);
+  if (element === null) throw new Error(`no square ${square}`);
+  const finger = {
+    pointerId: 1,
+    isPrimary: true,
+    button: 0,
+    clientX: ('abcdefgh'.indexOf(square.charAt(0)) + 0.5) * SQUARE_PX,
+    clientY: (8.5 - Number(square.charAt(1))) * SQUARE_PX,
+  };
+  fireEvent.pointerDown(element, finger);
+  fireEvent.pointerUp(element, finger);
+}
+
 function moveOnBoard(from: string, target: string): void {
-  for (const square of [from, target]) {
-    const element = document.querySelector(`#analysis-board-square-${square}`);
-    if (element === null) throw new Error(`no square ${square}`);
-    const finger = {
-      pointerId: 1,
-      isPrimary: true,
-      button: 0,
-      clientX: ('abcdefgh'.indexOf(square.charAt(0)) + 0.5) * SQUARE_PX,
-      clientY: (8.5 - Number(square.charAt(1))) * SQUARE_PX,
-    };
-    fireEvent.pointerDown(element, finger);
-    fireEvent.pointerUp(element, finger);
-  }
+  for (const square of [from, target]) tapSquare('analysis-board', square);
 }
 
 function listMoves(): string[] {
@@ -457,4 +460,27 @@ describe('a question on moves to imagine', () => {
       expect(readRooks()).toEqual(['e8']);
     },
   );
+});
+
+describe('a promotion played before the opponent has moved', () => {
+  it('is asked again, and is no miss, when the answer takes another piece', async () => {
+    const lasker = buildMovesCard({
+      board: {
+        fen: 'rn1qkbnr/pp3Ppp/8/1bp5/4p3/8/PPP2PPP/RNBQK1NR b KQkq - 0 7',
+        orientation: 'white',
+        introMoveUci: 'e8e7',
+        arePiecesHidden: false,
+      },
+      steps: [buildMovesStep({ solutionUci: ['f7g8n'] })],
+    });
+    const { machine, storedEvents, fireNextTimer } = openCard(lasker, false);
+    for (const square of ['f7', 'g8']) tapSquare('bors-board', square);
+    fireNextTimer();
+    expect(document.querySelector(QUEUED_MOVE)).not.toBeNull();
+    await waitFor(() => {
+      expect(document.querySelector(QUEUED_MOVE)).toBeNull();
+    });
+    expect(machine.getSnapshot()).toMatchObject({ phase: 'asking', stepOutcome: null });
+    expect(storedEvents).toEqual([]);
+  });
 });

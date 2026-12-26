@@ -29,7 +29,7 @@ type DeckSection = 'lines' | 'traps' | 'play';
 
 const DECK_TABS_ID = 'deck';
 
-const PAGE_CLASS = 'flex flex-col gap-4 w-full max-w-xl mx-auto lg:max-w-none';
+const PAGE_CLASS = 'flex flex-col gap-4 sideways:gap-1.5 w-full max-w-xl mx-auto lg:max-w-none';
 
 const DECK_SECTIONS = ['lines', 'traps', 'play'] as const satisfies readonly DeckSection[];
 
@@ -122,14 +122,14 @@ function DeckLines({ deck, progress, day }: DeckLinesProps) {
     openScreen({ kind: 'line-session', deckId: deck.id, lineName });
   }
   return (
-    <>
+    <div className="flex flex-col gap-5 sideways:grid sideways:grid-cols-[1fr_auto] sideways:items-center sideways:gap-0 sideways:pt-1">
       <p className="text-lg font-bold tabular-nums">
         {t('decks.learned-count', {
           learned: progress.learnedLineCount,
           count: progress.lines.length,
         })}
       </p>
-      <ul className="flex flex-col">
+      <ul className="flex flex-col sideways:col-span-2 sideways:row-start-2 sideways:-mt-1">
         {deck.lines.map((line, index) => (
           <li key={line.name}>
             <DeckLineRow
@@ -142,14 +142,14 @@ function DeckLines({ deck, progress, day }: DeckLinesProps) {
           </li>
         ))}
       </ul>
-      <ActionBar place="held">
+      <ActionBar place="held-upright">
         <Button
           label={t(ACTION_LABEL_KEY_BY_KIND[kind])}
           variant="primary"
           onActivate={() => openLine(null)}
         />
       </ActionBar>
-    </>
+    </div>
   );
 }
 

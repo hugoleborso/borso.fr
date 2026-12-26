@@ -1,7 +1,9 @@
+import { isOnlyPieceWrong } from '@/decks/card.core';
 import type { MovesStep, StepHiddenMoves, TrainingCard, TrainingStep } from './training-card.types';
-import { listLineMoves, selectFenAfterMove } from './training-line.utils';
+import { listLineMoves, playLineMove, selectFenAfterMove } from './training-line.utils';
 import type { AnsweredStep, TrainingRun, TrainingSnapshot } from './training-machine.types';
 
+export const PLIES_PER_TURN = 2;
 const EMPTY_BOARD_FEN = '8/8/8/8/8/8/8/8 w - - 0 1';
 
 export const UNANSWERED_STEP = {
@@ -67,6 +69,12 @@ export function selectAskedStep(snapshot: TrainingSnapshot): TrainingStep | null
   return selectQuestion(snapshot.card, snapshot.stepIndex)?.step ?? null;
 }
 
+function listExpectedMoves(playedMovesUci: readonly string[], step: MovesStep): string[] {
+  const playedCount = playedMovesUci.length;
+  const lineMoves = step.solutionUci.slice(playedCount, playedCount + 1);
+  return playedCount === 0 ? [...lineMoves, ...step.acceptedFirstMovesUci] : lineMoves;
+}
+
 export function isLastStep(snapshot: TrainingSnapshot): boolean {
   return snapshot.stepIndex + 1 === snapshot.card?.steps.length;
 }
@@ -77,6 +85,34 @@ export function selectFenBeforeIntro(card: TrainingCard): string {
 
 export function selectQuestionFen(card: TrainingCard): string {
   return selectFenAfterMove(selectFenBeforeIntro(card), card.board?.introMoveUci ?? null);
+}
+
+export function isRightMove(
+  { fen, playedMovesUci }: TrainingSnapshot,
+  step: MovesStep,
+  uci: string,
+): boolean {
+  return (
+    listExpectedMoves(playedMovesUci, step).includes(uci) ||
+    playLineMove(fen, uci)?.isCheckmate === true
+  );
+}
+
+export function isReplyDue(
+  { playedMovesUci }: TrainingSnapshot,
+  { solutionUci }: MovesStep,
+  uci: string,
+): boolean {
+  const playedCount = playedMovesUci.length;
+  return uci === solutionUci[playedCount] && playedCount + PLIES_PER_TURN < solutionUci.length;
+}
+
+export function isOnlyPieceMissing(snapshot: TrainingSnapshot, uci: string): boolean {
+  const step = selectAskedStep(snapshot);
+  if (step?.kind !== 'moves' || isRightMove(snapshot, step, uci)) return false;
+  return listExpectedMoves(snapshot.playedMovesUci, step).some((expectedUci) =>
+    isOnlyPieceWrong(expectedUci, uci),
+  );
 }
 
 export function selectRevealedMove(

@@ -179,6 +179,7 @@ export function TrainingAskedCard({ card, snapshot, readText, onLeave }: Trainin
                   orientation={board.orientation}
                   fen={replay.fen}
                   onMove={(uci) => trainingMachine.playMove(uci) === 'accepted'}
+                  onQueuedMove={(uci) => trainingMachine.playQueuedMove(uci) === 'accepted'}
                   mover={selectBoardMover(snapshot)}
                   arrowMoves={listAnswerArrows(snapshot)}
                   highlightSquares={highlightSquares}

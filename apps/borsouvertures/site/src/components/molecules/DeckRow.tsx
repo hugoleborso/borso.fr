@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { MiniBoard } from '@/components/atoms/MiniBoard';
 import { SelectorCard } from '@/components/atoms/SelectorCard';
+import { hasMovesToPlay } from '@/decks/card.core';
 import type { BuiltDeck } from '@/decks/deck.utils';
 import { selectDeckName } from '@/decks/idea.utils';
 import { buildDeckPreviewFen } from '@/openings/previews.utils';
@@ -35,9 +36,10 @@ export function DeckRow({ deck, progress, retention, boardStyle, onOpen }: DeckR
     deck.nameKey,
   );
   const side = t(SIDE_KEY_BY_SIDE[deck.side]);
+  const countsKey = hasMovesToPlay(deck) ? 'decks.row-counts' : 'decks.counts';
   const meta =
     progress.lines.length === 0
-      ? t('decks.row-counts', {
+      ? t(countsKey, {
           side,
           cards: progress.cardIds.length,
           due: progress.dueCardIds.length,

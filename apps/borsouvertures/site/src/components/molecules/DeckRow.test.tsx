@@ -2,6 +2,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { i18next } from '@/i18n/i18n';
+import { buildNameDeck, EXAMPLE_NAME_CARD, EXAMPLE_TRAP_CARD } from '@/decks/deck.test-utils';
 import type { BuiltDeck } from '@/decks/deck.utils';
 import type { DeckProgress } from '@/review/daily-plan.core';
 import type { LineProgress } from '@/review/line-progress.core';
@@ -13,14 +14,14 @@ const DECK: BuiltDeck = {
   nameKey: 'decks.my-lines',
   side: 'black',
   lines: [],
-  cards: [],
+  cards: [EXAMPLE_TRAP_CARD],
   ideas: [],
 };
 
-function showDeck(progress: Partial<DeckProgress>): void {
+function showDeck(progress: Partial<DeckProgress>, deck = DECK): void {
   render(
     <DeckRow
-      deck={DECK}
+      deck={deck}
       progress={{
         deckId: DECK.id,
         lines: [],
@@ -67,6 +68,16 @@ describe('the counts of a deck', () => {
   ])('agree in %s for %i cards and %i new', async (language, cardCount, newCount, counts) => {
     await act(() => i18next.changeLanguage(language));
     showDeck({ cardIds: listIds(cardCount), newCardIds: listIds(newCount) });
+    expect(screen.queryByText(counts)).not.toBeNull();
+  });
+
+  it.each([
+    ['fr', '25 cartes · 0 à revoir · 3 nouvelles'],
+    ['en', '25 cards · 0 due · 3 new'],
+  ])('tell no side in %s on a deck that only asks names', async (language, counts) => {
+    await act(() => i18next.changeLanguage(language));
+    const names = buildNameDeck([EXAMPLE_NAME_CARD]);
+    showDeck({ cardIds: listIds(25), newCardIds: listIds(3) }, names);
     expect(screen.queryByText(counts)).not.toBeNull();
   });
 

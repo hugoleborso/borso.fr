@@ -93,6 +93,7 @@ export interface TrainingMachine {
   getSnapshot: () => TrainingSnapshot;
   start: (session: TrainingSessionStart) => void;
   playMove: (uci: string) => PlayMoveAnswer;
+  playQueuedMove: (uci: string) => PlayMoveAnswer;
   chooseAnswer: (choiceId: string) => void;
   tapSquare: (square: string) => void;
   showAnswer: () => void;
