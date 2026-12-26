@@ -56,8 +56,39 @@ the list [A, B].
 12. The wide event of the update says `song.source_tracks_merged` and
     `song.source_tracks_conflict`.
 
+## The two other places, aligned on the operator's word
+
+The operator, 2026-12-26: « oui aligne ». It replaces the sentence "Between two
+orders, the last to arrive wins" of behaviour 10 of
+`docs/features/pragma/the-whole-band-without-network/spec/spec.md`.
+
+An update names what its author saw of each part it changes, and the data
+shape is the implementer's to name before the code, on the model of
+`sourceTracksSeen`. A body that names nothing seen comes from the earlier
+bundle or from an assistant, and is treated as today.
+
+13. Two orders of one setlist. Ada and Bob both saw the order [A, B, C] and
+    reorder it differently: the later change is refused with 409 and the stored
+    order is left as it is. An order and an addition or a removal still merge,
+    as today.
+14. An order whose author saw the stored order is applied as it is sent.
+15. The same field of one row, for every list of the band. Ada and Bob both
+    saw the artist "Volt" on a song and each types another: the later change is
+    refused with 409 and the stored value is left as it is.
+16. Two different fields of one row are both kept, as today.
+17. A change that types the value the row already holds is applied, and
+    nobody is told.
+18. A refused change of 13 and 15 reaches its author through the notice of a
+    refused change, with the name of the thing and what they had typed. No new
+    sentence.
+19. A change waiting on the disk carries what its author saw when they saved.
+20. The tools of the assistants that update a row take what the assistant read,
+    the same way.
+21. The wide event of a refused update says which part conflicted.
+
 ## Out of scope
 
-- Two orders of one setlist, and two edits of one field of a row. They do not
-  meet the invariant yet and wait for the operator's answer.
-- The merge of two edits of one text.
+- The merge of two edits of one text: two members who change one text field
+  conflict, by behaviour 15.
+- The other applications. Each takes the rule into its invariants when a test
+  holds it there.
