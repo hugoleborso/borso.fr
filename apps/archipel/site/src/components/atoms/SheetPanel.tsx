@@ -35,7 +35,7 @@ export function SheetPanel({
         className="bg-parchment shadow-sheet animate-sheet-up relative flex max-h-[85%] flex-col sm:mx-auto sm:w-full sm:max-w-(--sheet-width,28rem) gap-3 overflow-y-auto rounded-t-panel px-4 pt-2 pb-safe"
       >
         {isTitled ? (
-          <header className="flex shrink-0 items-center justify-between">
+          <div className="flex shrink-0 items-center justify-between">
             <h2 className="font-display text-2xl">{label}</h2>
             <TableButton
               tone="bare"
@@ -46,7 +46,7 @@ export function SheetPanel({
             >
               <GameIcon concept="marker.refuse" size={CLOSE_ICON_SIZE} />
             </TableButton>
-          </header>
+          </div>
         ) : null}
         {hasGrip ? <span className="bg-faint mx-auto h-1 w-12 shrink-0 rounded-full" /> : null}
         {children}
