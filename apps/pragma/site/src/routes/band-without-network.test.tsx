@@ -29,6 +29,7 @@ import {
   CONCERT_SETLIST,
   listShownTexts,
   listSignedInAddresses,
+  PRACTICE_SETLIST,
   readBody,
   stubBrowserMissingFromJsdom,
 } from '../one-missing-read.test-utils';
@@ -324,6 +325,21 @@ describe('the band on a phone that signed in, then lost the network', () => {
     closeApp();
     await openOffline(SETLIST_ADDRESS);
     expect(document.body.textContent).toContain('Dreams');
+  });
+
+  it.each([
+    ['says nothing of a setlist the earlier copy holds', CONCERT_SETLIST, false],
+    ['says that a setlist the earlier copy lacks could not be loaded', PRACTICE_SETLIST, true],
+  ])('%s', async (_what, setlistId, isToldUnread) => {
+    await bandRowsStorage.removeItem(PERSISTED_CACHE_KEY);
+    localStorage.setItem(PERSISTED_CACHE_KEY, buildCopyOfEarlierVersion());
+    await openOffline(`/setlists/${setlistId}`);
+    await waitFor(() => expect(hasFailedRead()).toBe(true), { timeout: DISK_TIMEOUT_MS });
+    await settle(false);
+
+    const readFailed = i18next.t('common.readFailed');
+    expect(listShownTexts().includes(readFailed)).toBe(isToldUnread);
+    expect(listShownTexts().includes('Dreams')).toBe(!isToldUnread);
   });
 
   it('still shows the setlist when the app is opened again, after reads the network cut', async () => {

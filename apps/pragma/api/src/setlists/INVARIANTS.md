@@ -63,3 +63,11 @@ Held by: `setlist-breaks.controller.test.ts` › deletes the breaks of a deleted
 Held by: `voting.controller.test.ts` › deletes the votes of a member with the member
 - A vote is deleted with the song it names.
 Held by: `voting.controller.test.ts` › deletes the votes of a song with the song
+- A member never passes their budget, even when two devices score at the same
+  moment.
+Held by: `voting.controller.test.ts` › refuses one of two scores sent at the same moment that pass the budget together
+- A vote closes once. Of two closes sent at the same moment, one applies whole
+  and the other is refused.
+Held by: `voting.controller.test.ts` › applies one of two closes sent at the same moment, and refuses the other
+- A change of the number of songs alone never reopens a closed vote.
+Held by: `voting.controller.test.ts` › keeps a vote closed when only its number of songs changes afterwards

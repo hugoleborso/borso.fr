@@ -112,5 +112,7 @@ describe('selectDeletedThing', () => {
     expect(select(refuse(things, null), ['prepared'])).toBeUndefined();
     const earlier = refuse(things, null, { request: HANDED_OVER });
     expect(select(earlier, ['prepared'])).toBe('prepared');
+    const earlierWithRow = refuse(things, EDIT, { request: HANDED_OVER });
+    expect(select(earlierWithRow, ['prepared'])).toBeUndefined();
   });
 });

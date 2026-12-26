@@ -77,7 +77,7 @@ export function readKeptRefusals(errors: readonly object[]): string[] {
 
 export interface WatchedRead {
   readonly observers: readonly {
-    readonly options: { readonly meta?: { isReadAhead?: boolean } };
+    readonly options: { readonly meta?: { isReadAhead?: boolean; isPartMissing?: boolean } };
   }[];
   readonly isActive: () => boolean;
 }
@@ -85,6 +85,13 @@ export interface WatchedRead {
 export function isShownOnScreen(read: WatchedRead): boolean {
   const isReadByScreen = read.observers.some(({ options }) => options.meta?.isReadAhead !== true);
   return isReadByScreen && read.isActive();
+}
+
+// @FollowsBlueprint core-decision
+export function isHeldForScreen(data: unknown, { observers }: WatchedRead): boolean {
+  return (
+    data !== undefined && !observers.some(({ options }) => options.meta?.isPartMissing === true)
+  );
 }
 
 export function isUntoldOnScreen(

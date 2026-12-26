@@ -204,16 +204,23 @@ export async function deleteSessionLink(
   return selectDeletionOutcome(deleted.length);
 }
 
+export async function claimSetlistWithin(
+  executor: DatabaseExecutor,
+  setlistId: string,
+): Promise<SetlistRow | null> {
+  const [claimed] = await executor
+    .update(setlistTable)
+    .set({ name: sql`${setlistTable.name}` })
+    .where(eq(setlistTable.id, setlistId))
+    .returning(SETLIST_PROJECTION);
+  return claimed ?? null;
+}
+
 export async function didClaimSetlistWithin(
   executor: DatabaseExecutor,
   setlistId: string,
 ): Promise<boolean> {
-  const claimed = await executor
-    .update(setlistTable)
-    .set({ name: sql`${setlistTable.name}` })
-    .where(eq(setlistTable.id, setlistId))
-    .returning({ id: setlistTable.id });
-  return claimed.length > 0;
+  return (await claimSetlistWithin(executor, setlistId)) !== null;
 }
 
 export async function insertAudienceChoiceSetlistWithin(

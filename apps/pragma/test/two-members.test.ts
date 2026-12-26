@@ -12,6 +12,7 @@ import {
   useSetlistEntries,
   useUpdateSetlistEntry,
 } from '@site/lib/queries/setlist-entries.queries';
+import { useSetVoteStatus, useVoteBoard } from '@site/lib/queries/voting.queries';
 import { readBandRefusals } from '@site/lib/band/told-refusals.store';
 import { useCreateSong, useSongsList, useUpdateSong } from '@site/lib/queries/songs.queries';
 import { rememberSessionMarker } from '@site/lib/session-marker.adapter';
@@ -40,6 +41,7 @@ const entryEnvelope = z.object({ entry: z.object({ id: z.guid() }) });
 const entryListEnvelope = z.object({
   entries: z.array(z.object({ id: z.guid(), songId: z.guid() })),
 });
+const boardSchema = z.object({ status: z.string(), targetSongCount: z.number() });
 const ANSWER_TIMEOUT_MS = 10_000;
 
 function buildChart(text: string) {
@@ -262,6 +264,40 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     setlist.findNetworkAgain();
 
     await setlist.expectOrder([third.songId, second.songId, first.songId, songId]);
+  });
+
+  it('keeps the vote one closed and the number of songs the other changed', async () => {
+    const created = await askAsBoris('/api/setlists', { method: 'POST', body: { name: 'Set' } });
+    const setlistId = (await readJson(created, setlistEnvelope)).setlist.id;
+    const songId = await createSong('Creep');
+    const path = `/api/setlists/${setlistId}`;
+    const opening = { status: 'voting', targetSongCount: 8 };
+    await askAsBoris(`${path}/vote-status`, { method: 'PUT', body: opening });
+    await askAsBoris(`${path}/votes/${songId}`, { method: 'PUT', body: { points: 3 } });
+    const phone = await openPhone(anna);
+    const { result } = renderHook(
+      () => ({ board: useVoteBoard(setlistId), change: useSetVoteStatus(setlistId) }),
+      { wrapper: phone.wrapper },
+    );
+    const boardOnPhone = () => result.current.board.data;
+    await waitFor(() => expect(boardOnPhone()).toMatchObject(opening), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+    phone.leaveNetwork();
+    act(() => result.current.change.mutate({ status: 'voting', targetSongCount: 10 }));
+    await waitFor(() => expect(boardOnPhone()?.targetSongCount).toBe(10));
+    await askAsBoris(`${path}/close`, { method: 'POST', body: { songIds: [songId] } });
+
+    phone.findNetworkAgain();
+
+    const both = { status: 'locked', targetSongCount: 10 };
+    await waitFor(
+      async () =>
+        expect(await readJson(await askAsBoris(`${path}/votes`), boardSchema)).toEqual(both),
+      { timeout: ANSWER_TIMEOUT_MS },
+    );
+    await waitFor(() => expect(boardOnPhone()).toMatchObject(both), { timeout: ANSWER_TIMEOUT_MS });
+    expect(phone.refusals()).toEqual([]);
   });
 
   it('says once that the song was deleted, with the note typed on it', async () => {

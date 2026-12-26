@@ -6,8 +6,8 @@ const NOT_FOUND_STATUS = 404;
 
 export type FindPresence = (thing: ChangedThing) => RowPresence;
 
-function isNeverCreated(thing: ChangedThing, refusals: readonly RefusedChange[]): boolean {
-  return refusals.some(({ mutations }) =>
+function wasCreated(thing: ChangedThing, refusals: readonly RefusedChange[]): boolean {
+  return !refusals.some(({ mutations }) =>
     mutations.some((mutation) => mutation.type === 'insert' && isSameThing(mutation, thing)),
   );
 }
@@ -30,7 +30,7 @@ export function selectDeletedThing(
   const gone = refused.metadata.things.filter((thing) => {
     const presence = findPresence(thing);
     const isAnsweredGone = presence === 'out-of-view' && refused.status === NOT_FOUND_STATUS;
-    return (presence === 'gone' || isAnsweredGone) && !isNeverCreated(thing, refusals);
+    return (presence === 'gone' || isAnsweredGone) && wasCreated(thing, refusals);
   });
   const isNeeded = gone.some((thing) => requiresThing(refused, thing));
   return gone.findLast(() => isNeeded) ?? null;

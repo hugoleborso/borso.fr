@@ -73,7 +73,16 @@ export function isListRead(
   const { onlyOf, sessionId } = list;
   if (sessionId !== undefined) return owners === sessionId;
   if (onlyOf === undefined) return true;
+  // Stryker disable next-line ConditionalExpression: equivalent mutant, a list of known owners never holds the undefined one.
   return owners !== undefined && [owners].flat().every((ownerId) => onlyOf.includes(ownerId));
+}
+
+// @FollowsBlueprint core-decision
+export function isPartMissing(
+  list: KeptList<unknown> | undefined,
+  owners?: string | readonly string[],
+): boolean {
+  return owners !== undefined && list?.onlyOf !== undefined && !isListRead(list, owners);
 }
 
 export interface BandRows {

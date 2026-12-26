@@ -1,7 +1,7 @@
 import type { BandCollectionName } from '@domain/read-group.core';
-import { queryOptions, useQueries } from '@tanstack/react-query';
+import { queryOptions, useQueries, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../api.client';
-import { bandListKey, isListRead, type KeptList } from './band-lists.core';
+import { bandListKey, isListRead, isPartMissing, type KeptList } from './band-lists.core';
 
 const NOT_FOUND_STATUS = 404;
 const ROW_GONE = new ApiError(NOT_FOUND_STATUS, 'the row is not in its list', null);
@@ -19,11 +19,19 @@ export function useBandRead<Rows>(
   rows: Rows | undefined,
   owners?: string | readonly string[],
 ): BandRead<Rows> {
+  const queryClient = useQueryClient();
   const lists = useQueries({
     // eslint-disable-next-line borso/no-request-fan-out-in-site -- each query is disabled and watches a list the band already reads, so no request leaves
-    queries: names.map((name) =>
-      queryOptions<KeptList<unknown>>({ queryKey: bandListKey(name), enabled: false }),
-    ),
+    queries: names.map((name) => {
+      const queryKey = bandListKey(name);
+      const kept = queryClient.getQueryData<KeptList<unknown>>(queryKey);
+      const { meta } = queryClient.getQueryDefaults(queryKey);
+      return queryOptions<KeptList<unknown>>({
+        queryKey,
+        enabled: false,
+        meta: { ...meta, isPartMissing: isPartMissing(kept, owners) },
+      });
+    }),
   });
   const missing = lists.filter(({ data }) => !isListRead(data, owners));
   return {

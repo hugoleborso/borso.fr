@@ -12,6 +12,8 @@ import { ConcertRegistrationsCard } from './components/organisms/ConcertRegistra
 import { FailureNotice } from './components/organisms/FailureNotice';
 import { FileDrop } from './components/organisms/FileDrop';
 import { FreeSlotsPanel } from './components/organisms/FreeSlotsPanel';
+import { EMPTY_INSPIRATION_FORM } from './components/organisms/inspiration-form.core';
+import { InspirationForm } from './components/organisms/InspirationForm';
 import { PasskeysCard } from './components/organisms/PasskeysCard';
 import { PasswordChangeAction } from './components/organisms/PasswordChangeAction';
 import { SetlistSongPicker } from './components/organisms/SetlistSongPicker';
@@ -338,6 +340,17 @@ describe('a control that needs the network', () => {
         onClose={ignorePress}
       />,
       'setlist.addSongsFromService',
+    ],
+    [
+      'an inspiration',
+      <InspirationForm
+        key="inspiration"
+        isNew
+        initialValues={EMPTY_INSPIRATION_FORM}
+        onSave={vi.fn()}
+        onClose={ignorePress}
+      />,
+      'inspirations.searchResults',
     ],
   ] as const)('greys Deezer alone in the form of %s', async (_form, element, heading) => {
     await open(element);

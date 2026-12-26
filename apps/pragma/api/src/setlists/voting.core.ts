@@ -5,13 +5,6 @@ export function selectScoreWriteIntent(points: number): ScoreWriteIntent {
   return points === 0 ? 'remove' : 'store';
 }
 
-export function selectTargetSongCount(
-  requested: number | null,
-  stored: number | null,
-): number | null {
-  return requested ?? stored;
-}
-
 export type WriteOutcome = 'written' | 'missing';
 
 export function selectWriteOutcome(updatedRowCount: number): WriteOutcome {

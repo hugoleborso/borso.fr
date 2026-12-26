@@ -897,7 +897,7 @@ const CASES: readonly Case[] = [
     list: 'setlists',
     sent: {
       route: 'PUT /api/setlists/set-1/vote-status',
-      body: { status: 'locked', targetSongCount: null },
+      body: { status: 'locked' },
     },
     shown: [{ ...SETLIST, status: 'locked' }],
   },
@@ -911,7 +911,7 @@ const CASES: readonly Case[] = [
     list: 'setlists',
     sent: {
       route: 'PUT /api/setlists/set-1/vote-status',
-      body: { status: 'voting', targetSongCount: 12 },
+      body: { targetSongCount: 12 },
     },
     shown: [{ ...SETLIST, targetSongCount: 12 }],
   },

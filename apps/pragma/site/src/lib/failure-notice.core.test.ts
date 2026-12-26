@@ -6,6 +6,7 @@ import {
   type ChangeOutcome,
   type FailedChange,
   listReadFailures,
+  isHeldForScreen,
   isUntoldOnScreen,
   isReadUnanswered,
   listUnsaid,
@@ -107,6 +108,19 @@ function watched(id: unknown, isActive = true) {
     isActive: () => isActive,
   };
 }
+
+describe('isHeldForScreen', () => {
+  const known = { options: { meta: { isPartMissing: false } } };
+  const missing = { options: { meta: { isPartMissing: true } } };
+
+  it.each([
+    ['data every reader finds whole', [], [{ options: {} }, known], true],
+    ['data that lacks the part one reader asks for', [], [known, missing], false],
+    ['no data', undefined, [known], false],
+  ])('judges %s', (_what, data, observers, isHeld) => {
+    expect(isHeldForScreen(data, { observers, isActive: () => true })).toBe(isHeld);
+  });
+});
 
 describe('isUntoldOnScreen', () => {
   const refusals = [{}, { createdId: SONG_ID }];

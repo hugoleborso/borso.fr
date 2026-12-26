@@ -4,6 +4,7 @@ import {
   bandListKey,
   isBandListRead,
   isListRead,
+  isPartMissing,
   judgePresence,
   readBandListName,
   selectNextConcertId,
@@ -59,6 +60,25 @@ describe('isListRead', () => {
 });
 
 // @FollowsBlueprint test-pure-unit
+describe('isPartMissing', () => {
+  const entriesOfOneSetlist = { etag: null, rows: [], onlyOf: ['set-1'] };
+
+  it('holds only for a part that a list known in part lacks', () => {
+    expect(isPartMissing(entriesOfOneSetlist, 'set-2')).toBe(true);
+    expect(isPartMissing(entriesOfOneSetlist, ['set-1', 'set-2'])).toBe(true);
+    expect(isPartMissing(entriesOfOneSetlist, 'set-1')).toBe(false);
+  });
+
+  it('is false for a read that names no part, and for a list not known in part', () => {
+    expect(isPartMissing(entriesOfOneSetlist)).toBe(false);
+    expect(isPartMissing(undefined, 'set-1')).toBe(false);
+    expect(isPartMissing({ etag: null, rows: [] }, 'set-1')).toBe(false);
+    const friends = { etag: null, rows: [], sessionId: 'concert-1' };
+    expect(isPartMissing(friends, 'concert-0')).toBe(false);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
 describe('selectNextConcertId', () => {
   const concert = { id: 'concert-1', kind: 'concert', date: '2026-12-25T19:30:00.000Z' };
   const rehearsal = { id: 'rehearsal-1', kind: 'rehearsal', date: '2026-12-25T09:00:00.000Z' };
@@ -78,7 +98,8 @@ describe('isBandListRead', () => {
     const action = { type: 'success' };
     expect(isBandListRead({ type: 'updated', query, action })).toBe(true);
     expect(isBandListRead({ type: 'updated', query, action: { type: 'fetch' } })).toBe(false);
-    expect(isBandListRead({ type: 'added', query })).toBe(false);
+    expect(isBandListRead({ type: 'updated', query })).toBe(false);
+    expect(isBandListRead({ type: 'added', query, action })).toBe(false);
     const other = { queryKey: ['auth', 'session'] };
     expect(isBandListRead({ type: 'updated', query: other, action })).toBe(false);
   });

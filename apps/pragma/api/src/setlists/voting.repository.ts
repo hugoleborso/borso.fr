@@ -26,8 +26,14 @@ const VOTE_PROJECTION = {
 
 // @FollowsBlueprint repository-query
 export async function listVotesOfSetlist(setlistId: string): Promise<VoteRow[]> {
-  const database = getDatabase();
-  return await database
+  return await listVotesOfSetlistWithin(getDatabase(), setlistId);
+}
+
+export async function listVotesOfSetlistWithin(
+  executor: DatabaseExecutor,
+  setlistId: string,
+): Promise<VoteRow[]> {
+  return await executor
     .select(VOTE_PROJECTION)
     .from(setlistVoteTable)
     .where(eq(setlistVoteTable.setlistId, setlistId));
@@ -46,22 +52,22 @@ export async function listAllVotes(): Promise<VoteRow[]> {
 }
 
 export async function listVotesOfMember(setlistId: string, memberId: string): Promise<VoteRow[]> {
-  const database = getDatabase();
-  return await database
+  return await listVotesOfMemberWithin(getDatabase(), setlistId, memberId);
+}
+
+export async function listVotesOfMemberWithin(
+  executor: DatabaseExecutor,
+  setlistId: string,
+  memberId: string,
+): Promise<VoteRow[]> {
+  return await executor
     .select(VOTE_PROJECTION)
     .from(setlistVoteTable)
     .where(and(eq(setlistVoteTable.setlistId, setlistId), eq(setlistVoteTable.memberId, memberId)));
 }
 
-export async function upsertVote(values: {
-  setlistId: string;
-  memberId: string;
-  songId: string;
-  points: number;
-  updatedAt: Date;
-}): Promise<void> {
-  const database = getDatabase();
-  await database
+export async function upsertVoteWithin(executor: DatabaseExecutor, values: VoteRow): Promise<void> {
+  await executor
     .insert(setlistVoteTable)
     .values(values)
     .onConflictDoUpdate({
@@ -70,13 +76,13 @@ export async function upsertVote(values: {
     });
 }
 
-export async function deleteVote(
+export async function deleteVoteWithin(
+  executor: DatabaseExecutor,
   setlistId: string,
   memberId: string,
   songId: string,
 ): Promise<void> {
-  const database = getDatabase();
-  await database
+  await executor
     .delete(setlistVoteTable)
     .where(
       and(
@@ -104,33 +110,35 @@ interface ProposedEntry {
   readonly position: number;
 }
 
-export async function replaceEntriesWithProposal(
+export async function replaceEntriesWithProposalWithin(
+  executor: DatabaseExecutor,
   setlistId: string,
   proposed: readonly ProposedEntry[],
   status: string,
 ): Promise<void> {
-  const database = getDatabase();
-  await database.transaction(async (transaction) => {
-    await transaction.delete(setlistEntryTable).where(eq(setlistEntryTable.setlistId, setlistId));
-    await transaction.delete(setlistBreakTable).where(eq(setlistBreakTable.setlistId, setlistId));
-    if (proposed.length > 0) {
-      await transaction
-        .insert(setlistEntryTable)
-        .values(proposed.map((entry) => ({ ...entry, setlistId })));
-    }
-    await transaction.update(setlistTable).set({ status }).where(eq(setlistTable.id, setlistId));
-  });
+  await executor.delete(setlistEntryTable).where(eq(setlistEntryTable.setlistId, setlistId));
+  await executor.delete(setlistBreakTable).where(eq(setlistBreakTable.setlistId, setlistId));
+  if (proposed.length > 0) {
+    await executor
+      .insert(setlistEntryTable)
+      .values(proposed.map((entry) => ({ ...entry, setlistId })));
+  }
+  await executor.update(setlistTable).set({ status }).where(eq(setlistTable.id, setlistId));
 }
 
-export async function updateVoteStatus(
+export interface VoteSettings {
+  readonly status?: string | undefined;
+  readonly targetSongCount?: number | undefined;
+}
+
+export async function updateVoteSettings(
   setlistId: string,
-  status: string,
-  targetSongCount: number | null,
+  settings: VoteSettings,
 ): Promise<number> {
   const database = getDatabase();
   const updated = await database
     .update(setlistTable)
-    .set({ status, targetSongCount })
+    .set(settings)
     .where(eq(setlistTable.id, setlistId))
     .returning({ id: setlistTable.id });
   return updated.length;

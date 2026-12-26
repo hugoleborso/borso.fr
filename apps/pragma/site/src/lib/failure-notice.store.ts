@@ -18,6 +18,7 @@ import {
   listUnsaid,
   readKeptRefusals,
   recordOutcome,
+  isHeldForScreen,
   isUntoldOnScreen,
   type FailedReadKey,
   type SaidFailures,
@@ -117,7 +118,7 @@ function listQueryFailures(query: Query): readonly unknown[] {
   const read = {
     ...query.state,
     isShown: isUntoldOnScreen(query, readBandRefusals()),
-    isHeld: query.state.data !== undefined,
+    isHeld: isHeldForScreen(query.state.data, query),
     isCutOff: errorsOfTheCut.get(query) === error,
   };
   return listReadFailures(read, error, claimed);

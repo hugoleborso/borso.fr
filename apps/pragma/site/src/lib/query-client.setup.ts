@@ -40,6 +40,7 @@ declare module '@tanstack/query-db-collection' {
   interface QueryCollectionMeta {
     readonly reportFailure?: (error: Error) => void;
     readonly isReadAhead?: boolean;
+    readonly isPartMissing?: boolean;
   }
 }
 

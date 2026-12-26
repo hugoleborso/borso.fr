@@ -191,10 +191,9 @@ export const SETLIST_CHANGE_REQUESTS = {
   setVoteStatus: {
     written: 'setlists',
     send: async (change) => {
-      const { id, row, changes } = readSubject(change, 'setlists');
-      const targetSongCount = 'targetSongCount' in changes ? row.targetSongCount : null;
+      const { id, changes } = readSubject(change, 'setlists');
       return await api.api.setlists[':id']['vote-status'].$put(
-        { param: { id }, json: { status: row.status, targetSongCount } },
+        { param: { id }, json: { ...changes } },
         change.options,
       );
     },
