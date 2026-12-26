@@ -19,6 +19,8 @@ import {
   GRUNFELD_EXCHANGE_UCI,
 } from '@/games/games.test-utils';
 import { keepPlayedGames, readPlayedGamesRequest } from '@/games/played-games.store';
+import { readDecksRequest } from '@/decks/decks-resource.setup';
+import { readDeckLineLogRequest } from '@/personal-deck/deck-line-log.store';
 import { useAppScreen } from '@/navigation/navigation.store';
 import { readReviewLogRequest } from '@/review/review-log.store';
 import { stubDecksFetch } from '@/routes/trainer-page.test-utils';
@@ -65,6 +67,8 @@ async function showGames(): Promise<void> {
     readReviewLogRequest(),
     readOpeningIndexRequest(),
     readGameBookRequest(),
+    readDecksRequest(),
+    readDeckLineLogRequest(),
   ]);
   await act(() => {
     render(

@@ -11,6 +11,7 @@ const TARGET_WAIT_MILLISECONDS = 15_000;
 const POLL_MILLISECONDS = 500;
 const MOST_LOST_TAPS = 5;
 const MOST_LAUNCHES = 3;
+const UNINSPECTED_LAUNCH_MILLISECONDS = 30_000;
 const INSTALLED_PAGE_WAIT_MILLISECONDS = 60_000;
 const LONGEST_IOS_WAIT_MILLISECONDS = 120_000;
 const LONGEST_CALL_MILLISECONDS = 300_000;
@@ -250,6 +251,8 @@ async function openFromHomeScreen(name: string, launchesLeft = MOST_LAUNCHES): P
   const icon = `type == 'XCUIElementTypeIcon' AND label == ${JSON.stringify(name)} AND visible == 1`;
   await runMobile('pressButton', { name: 'home' });
   await tapNative(icon, buildHomeScreenWalk());
+  await pause(UNINSPECTED_LAUNCH_MILLISECONDS);
+  await shoot(`launch-${launchesLeft}`).catch(() => null);
   if (await didInstalledPageAnswer()) return;
   keepDeviceLog(`blank-launch-${launchesLeft}`);
   await shoot(`blank-launch-${launchesLeft}`).catch(() => null);
