@@ -1,3 +1,4 @@
+import ObjectiveC
 import UIKit
 import WebKit
 
@@ -23,6 +24,9 @@ final class Page: UIViewController, WKScriptMessageHandler {
     web.isInspectable = true
     web.isOpaque = true
     web.load(URLRequest(url: URL(string: ProcessInfo.processInfo.environment["PAGE_URL"]!)!))
+    NotificationCenter.default.addObserver(forName: UIResponder.keyboardDidShowNotification, object: nil, queue: .main) { note in
+      print("KEYBOARD \(note.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] ?? "")")
+    }
     Task { await play() }
   }
   func userContentController(_ c: WKUserContentController, didReceive message: WKScriptMessage) {
@@ -38,18 +42,49 @@ final class Page: UIViewController, WKScriptMessageHandler {
     view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { print("REFUSED \($0)") }
     await wait(2.5)
   }
+  func measure() async -> String {
+    let read = "JSON.stringify({ y: scrollY, view: [visualViewport.offsetTop, visualViewport.height, visualViewport.pageTop], root: document.getElementById('root').getBoundingClientRect().top, header: document.querySelector('header')?.getBoundingClientRect().top, nav: document.querySelector('nav')?.getBoundingClientRect().top, field: document.querySelector('input')?.getBoundingClientRect().top })"
+    let page = try? await web.evaluateJavaScript(read)
+    return "\(String(describing: page)) native \(web.scrollView.contentOffset) \(web.scrollView.adjustedContentInset)"
+  }
+  func allowFocusFromScript() {
+    let name = sel_getUid("_elementDidFocus:userIsInteracting:blurPreviousNode:activityStateChanges:userObject:")
+    guard let view = NSClassFromString("WKContentView"), let method = class_getInstanceMethod(view, name) else {
+      print("NOFOCUS"); return
+    }
+    typealias Focus = @convention(c) (UnsafeRawPointer, Selector, UnsafeRawPointer, Bool, Bool, UInt, UnsafeRawPointer?) -> Void
+    let original = unsafeBitCast(method_getImplementation(method), to: Focus.self)
+    let block: @convention(block) (UnsafeRawPointer, UnsafeRawPointer, Bool, Bool, UInt, UnsafeRawPointer?) -> Void = {
+      original($0, name, $1, true, $3, $4, $5)
+    }
+    method_setImplementation(method, imp_implementationWithBlock(block))
+  }
   func play() async {
     let environment = ProcessInfo.processInfo.environment
     let styles = environment["PAGE_CSS"] ?? ""
     await wait(3)
     let add = "(() => { const s = document.createElement('style'); s.textContent = `\(styles)`; document.head.append(s) })()"
     _ = try? await web.evaluateJavaScript(add)
-    for tab in [0, 1] {
-      _ = try? await web.evaluateJavaScript("document.querySelectorAll('nav button')[\(tab)].click()")
-      mark("screen \(environment["PAGE_WAY"] ?? "")-\(tab)")
-      await wait(1.5)
-      await turn(.landscapeRight, "landscape")
-      await turn(.portrait, "portrait")
+    let way = environment["PAGE_WAY"] ?? ""
+    _ = try? await web.evaluateJavaScript("document.querySelectorAll('nav button')[1].click()")
+    mark("screen \(way)-train")
+    await wait(1.5)
+    await turn(.landscapeRight, "landscape")
+    await turn(.portrait, "portrait")
+    allowFocusFromScript()
+    _ = try? await web.evaluateJavaScript("document.querySelectorAll('nav button')[2].click()")
+    await wait(1.5)
+    let open = "(() => { if (!document.querySelector('input')) [...document.querySelectorAll('main button')].find((b) => /chess|import|add/i.test(b.textContent))?.click(); return document.querySelector('main')?.innerText })()"
+    mark("games \(String(describing: try? await web.evaluateJavaScript(open)))")
+    await wait(1.5)
+    for round in 1...2 {
+      let focus = "(() => { const i = document.querySelector('input'); if (!i) return 'no field'; i.focus(); const r = i.getBoundingClientRect(); return 'field ' + Math.round(r.top) + ' active ' + (document.activeElement === i) })()"
+      mark("screen \(way)-focus\(round) \(String(describing: try? await web.evaluateJavaScript(focus)))")
+      await wait(2.5)
+      mark("open \(await measure())")
+      web.endEditing(true)
+      await wait(2)
+      mark("closed \(await measure())")
     }
     mark("end")
   }
