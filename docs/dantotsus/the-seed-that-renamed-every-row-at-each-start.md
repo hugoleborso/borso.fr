@@ -69,5 +69,5 @@ assistant grant, and the technical review found them. Two starts now give the sa
 **Similar instances:** `grep -rlnE 'defaultRandom\(\)|randomUUID' apps/*/api/src apps/*/test`
 finds the other seeds. banana-rush and last-loop-lepin seed no row, and a game of
 skull-king opens by its fixed code. The seed of mois-des-darons signs its members up
-in parallel, so counting leaves 33 of its 164 ids moving (measured), and the seed of
+in parallel, so counting leaves some of its 164 ids moving, 33 in one probe and 45 in another, and the seed of
 talos keeps its own draws. No friction line names a row of either.

@@ -6,7 +6,7 @@
 # validation/, runs/) pass: they tell what was true that day.
 #
 # Earning the run: its scope matched 82 of 100 commits and one run takes 0.01 s,
-# against 179 commits to these documents from 1 to 26 December 2026.
+# against 428 commits to these documents from 1 to 26 December 2026.
 #
 # See docs/dantotsus/the-runbook-that-said-it-had-never-run.md.
 set -euo pipefail
