@@ -30,6 +30,7 @@ const SLICE_API_ROOTS: Readonly<Record<string, readonly [ApiRoot, ...ApiRoot[]]>
   setlists: ['setlists'],
   sketches: ['sketches'],
   songs: ['songs'],
+  spotify: ['spotify'],
   streaks: ['streaks'],
   studies: ['studies'],
   takes: ['takes'],
@@ -47,7 +48,6 @@ const SLICES_HOLDING_NO_BAND_DATA = new Set([
   'notifications',
   'read-batch',
   'realtime',
-  'spotify',
   'uploads',
 ]);
 
@@ -68,6 +68,7 @@ const WRITES_INTO: Readonly<Record<string, readonly string[]>> = {
   ],
   sessions: ['concert-registrations', 'gear-items', 'setlists', 'takes', 'tasks'],
   songs: ['compositions', 'mastery', 'setlists', 'takes', 'tasks'],
+  spotify: ['songs'],
 };
 
 const CONTACT_ONLY_WRITES: Readonly<Record<string, readonly string[]>> = {

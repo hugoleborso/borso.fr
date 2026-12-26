@@ -414,6 +414,17 @@ describe('pragma app stack', () => {
     expect(readParameterReadGrant('prod')).toContain(':parameter/pragma/spotify-credentials');
   });
 
+  it('names the address Spotify returns to on production alone, and never moves Spotify elsewhere', () => {
+    expect(readApiVariables('prod').SPOTIFY_REDIRECT_URI).toBe(
+      'https://pragma-music.fr/api/spotify/callback',
+    );
+    expect(readApiVariables('preview')).not.toHaveProperty('SPOTIFY_REDIRECT_URI');
+    for (const stage of ['prod', 'preview'] as const) {
+      expect(readApiVariables(stage)).not.toHaveProperty('SPOTIFY_ACCOUNTS_ORIGIN');
+      expect(readApiVariables(stage)).not.toHaveProperty('SPOTIFY_API_ORIGIN');
+    }
+  });
+
   it('grants reading exactly the Spotify parameter, and names no VAPID parameter', () => {
     for (const stage of ['prod', 'preview'] as const) {
       const grant = readParameterReadGrant(stage);

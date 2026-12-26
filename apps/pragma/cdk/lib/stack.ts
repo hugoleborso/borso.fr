@@ -28,6 +28,7 @@ import { STREAK_REMINDER_JOB } from '../../domain/scheduled-job.core.js';
 
 const API_TIMEOUT_SECONDS = 20;
 const APP_SLUG = 'pragma';
+const SPOTIFY_CALLBACK_PATH = '/api/spotify/callback';
 const SPOTIFY_CREDENTIALS_PARAMETER = `/${APP_SLUG}/spotify-credentials`;
 
 const SECRET_TABLES_REPLACED_ON_PREVIEW = ['app_config', 'member_credential', 'auth_account'];
@@ -222,6 +223,7 @@ export function buildPragmaAppStack(props: BuildPragmaAppStackProps): void {
   });
 
   const siteOrigin = readSiteOrigin(props);
+  const publicApiOrigin = apiPublicOrigin(readNameContext(props), props.domainName);
   const productionUploadsBucket = isProduction
     ? undefined
     : Bucket.fromBucketName(
@@ -247,9 +249,12 @@ export function buildPragmaAppStack(props: BuildPragmaAppStackProps): void {
         UPLOADS_BUCKET: uploadsBucket.bucketName,
         WEBAUTHN_RELYING_PARTY_ID: siteOrigin.relyingPartyId,
         WEBAUTHN_ORIGIN: siteOrigin.origin,
-        OAUTH_ISSUER: apiPublicOrigin(readNameContext(props), props.domainName),
+        OAUTH_ISSUER: publicApiOrigin,
         OAUTH_CONSENT_ORIGIN: siteOrigin.origin,
         SPOTIFY_CREDENTIALS_PARAMETER,
+        ...(isProduction
+          ? { SPOTIFY_REDIRECT_URI: `${publicApiOrigin}${SPOTIFY_CALLBACK_PATH}` }
+          : {}),
         ...(productionUploadsBucket === undefined
           ? {}
           : { PRODUCTION_UPLOADS_BUCKET: productionUploadsBucket.bucketName }),

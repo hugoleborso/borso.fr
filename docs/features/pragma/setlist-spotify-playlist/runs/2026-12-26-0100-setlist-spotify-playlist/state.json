@@ -12,9 +12,9 @@
     "Setlist menu entry, playlist icon button, left-out count and outcome line",
     "Vocabulary, invariants, knowledge entry, operator backlog and ADR status"
   ],
-  "slicesDone": 2,
+  "slicesDone": 3,
   "counts": {
     "technical-conception": 1,
-    "implementation": 2
+    "implementation": 3
   }
 }

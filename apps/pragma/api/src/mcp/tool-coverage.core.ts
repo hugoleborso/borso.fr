@@ -39,6 +39,8 @@ export const TOOL_EXCLUSIONS: Readonly<Record<string, string>> = Object.freeze({
   '* /api/me/passkeys/*': 'Passkeys are credentials bound to one device.',
   '* /api/me/calendar-feeds/*':
     'The secret address of the calendar of the member is a credential to a third-party service.',
+  '* /api/spotify/*':
+    'The Spotify connection of the band is a credential to a third-party service, approved in the browser.',
   '* /api/notifications/subscriptions': 'A push subscription belongs to one browser.',
   'GET /api/notifications/vapid-public-key': 'Read by a browser to subscribe to push.',
   'POST /api/read-batch':

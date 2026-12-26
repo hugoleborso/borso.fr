@@ -32,6 +32,7 @@ import { buildSessionsRouter } from './sessions/sessions.controller';
 import { buildSetlistsRouter } from './setlists/setlists.controller';
 import { buildSketchesRouter } from './sketches/sketches.controller';
 import { buildSongsRouter } from './songs/songs.controller';
+import { type BuildSpotifyRoutersOptions, buildSpotifyRouters } from './spotify/spotify.controller';
 import { buildStreaksRouter } from './streaks/streaks.controller';
 import { buildStudiesRouter } from './studies/studies.controller';
 import { buildTakesRouter } from './takes/takes.controller';
@@ -44,6 +45,7 @@ export interface CreateAppOptions {
   readonly auth?: BuildAuthRouterOptions;
   readonly oauth?: BuildOAuthRoutersOptions;
   readonly mcp?: BuildMcpRouterOptions;
+  readonly spotify?: BuildSpotifyRoutersOptions;
   readonly realtime?: Partial<StaleBroadcastSettings>;
 }
 
@@ -68,6 +70,7 @@ function buildAppRouter(options: CreateAppOptions = {}) {
   const { publicRouter, bootstrapRouter, rotateRouter } = buildAuthRouter(options.auth ?? {});
   const audience = buildAudienceRouter();
   const concertRegistrations = buildConcertRegistrationsRouter();
+  const spotify = buildSpotifyRouters(options.spotify);
   const oauth = buildOAuthRouters(options.oauth ?? {});
   return new Hono()
     .use('*', traceRequests)
@@ -108,6 +111,8 @@ function buildAppRouter(options: CreateAppOptions = {}) {
     .route('/api/audience', audience.gatedRouter)
     .route('/api/concert-registrations', concertRegistrations.publicRouter)
     .route('/api/concert-registrations', concertRegistrations.gatedRouter)
+    .route('/api/spotify', spotify.publicRouter)
+    .route('/api/spotify', spotify.gatedRouter)
     .route('/api/oauth', oauth.consentRouter)
     .route('/api/assistant-grants', oauth.grantsRouter)
     .route('/mcp', buildMcpRouter(options.mcp ?? {}))

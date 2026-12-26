@@ -30,6 +30,7 @@ export const UNANNOUNCED_API_ROOTS = [
   'free-slots',
   'notifications',
   'oauth',
+  'spotify',
   'streaks',
   'studies',
 ] as const;
@@ -84,7 +85,7 @@ export const DERIVED_READ_ROOTS: Readonly<Partial<Record<ApiRoot, readonly ApiRo
   sessions: ['instruments', 'songs'],
   setlists: ['instruments', 'members', 'sessions', 'songs'],
   sketches: ['compositions', 'inspirations'],
-  songs: ['compositions', 'instruments', 'members'],
+  songs: ['compositions', 'instruments', 'members', 'spotify'],
   streaks: ['members', 'sessions'],
   studies: ['instruments', 'mastery', 'members', 'sessions', 'setlists', 'songs'],
   takes: ['members', 'sessions', 'songs'],
