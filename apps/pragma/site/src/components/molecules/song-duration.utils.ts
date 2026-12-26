@@ -23,7 +23,7 @@ export function maskDurationText(text: string): string {
 export function parseDurationText(text: string): number | null {
   const parts = DURATION_TEXT_PATTERN.exec(text);
   if (parts === null) return null;
-  const [, minutes, seconds = '0'] = parts;
+  const [, minutes, seconds = 0] = parts;
   return Number(minutes) * SECONDS_PER_MINUTE + Number(seconds);
 }
 
