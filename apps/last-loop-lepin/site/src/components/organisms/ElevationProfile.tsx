@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { formatElevationMetres } from '../../lib/formatters.utils';
 import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
-import { MAP_AVATAR_CLASS } from '../../lib/runner-avatar.utils';
+import { PROFILE_AVATAR_CLASS } from '../../lib/runner-avatar.utils';
 import { Show } from '../atoms/Show';
 import { indexTrack } from './course-map.utils';
 import { hasElevationSamples, listElevationPastilles } from './elevation-pastilles.core';
@@ -22,7 +22,7 @@ const VIEWBOX_HEIGHT = 440;
 const PERCENT = 100;
 const GRADIENT_ID = 'elevation-fill';
 const PASTILLE_CLASS =
-  'absolute size-6 -translate-x-1/2 -translate-y-1/2 transition-[left,top] duration-[600ms] ease-out';
+  'absolute size-6 font-body -translate-x-1/2 -translate-y-1/2 transition-[left,top] duration-[600ms] ease-out';
 const EMPTY_ELEVATIONS: readonly number[] = [];
 
 function formatShare(position: number, length: number): string {
@@ -102,7 +102,7 @@ export function ElevationProfile({
             {geometry.gridlines.map((gridline) => (
               <span
                 key={gridline.altitudeMetres}
-                className="absolute left-1 leading-tight [text-shadow:0_0_2px_var(--color-bg-elev),0_0_2px_var(--color-bg-elev)]"
+                className="absolute left-[max(-2.125rem,calc((100%-100cqw)/2+2px))] leading-tight tracking-tighter [text-shadow:0_0_2px_var(--color-bg-elev),0_0_2px_var(--color-bg-elev)]"
                 style={{
                   top: `max(0px, calc(${formatShare(gridline.y, VIEWBOX_HEIGHT)} - 1.25em))`,
                 }}
@@ -115,7 +115,7 @@ export function ElevationProfile({
             {pastilles.map((pastille) => (
               <span
                 key={pastille.runnerKey}
-                className={clsx(MAP_AVATAR_CLASS, PASTILLE_CLASS)}
+                className={clsx(PROFILE_AVATAR_CLASS, PASTILLE_CLASS)}
                 style={{
                   left: formatShare(pastille.centerX, VIEWBOX_WIDTH),
                   top: formatShare(pastille.centerY, VIEWBOX_HEIGHT),

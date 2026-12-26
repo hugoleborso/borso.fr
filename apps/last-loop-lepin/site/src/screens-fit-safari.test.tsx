@@ -32,9 +32,10 @@ const TOUCH_TARGET_PX = 44;
 const SMALLEST_TEXT_PX = 11;
 const SCREEN_WIDTHS: readonly ScreenWidth[] = ['form', 'cards', 'full'];
 
-const SOURCES = Object.entries(
-  import.meta.glob<string>('./**/*.{ts,tsx}', { query: '?raw', import: 'default', eager: true }),
-).filter(([file]) => !file.includes('.test.'));
+const SOURCE_MODULES = import.meta.glob(['./**/*.{ts,tsx}', '!./**/*.test.{ts,tsx}']);
+const SOURCES = Object.keys(SOURCE_MODULES).map(
+  (file) => [file, readFileSync(path.join(import.meta.dirname, file), 'utf8')] as const,
+);
 
 function listShortClasses(source: string): readonly string[] {
   return [...source.matchAll(/(?<![\w-])short:[^\s'"`]+/g)].map(([className]) => className);

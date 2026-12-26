@@ -20,7 +20,9 @@ export const RUNNER_AVATAR_PHOTO_CLASS = `${AVATAR_FRAME_CLASS} block object-cov
 
 export const RUNNER_AVATAR_INITIALS_CLASS = `${AVATAR_FRAME_CLASS} inline-flex items-center justify-center font-bold uppercase text-[12px] text-bg`;
 
-export const MAP_AVATAR_CLASS = `${RUNNER_AVATAR_INITIALS_CLASS} font-display border-2 border-bg shadow-[0_1px_4px_rgba(0,0,0,0.25)]`;
+export const PROFILE_AVATAR_CLASS = `${RUNNER_AVATAR_INITIALS_CLASS} border-2 border-bg shadow-[0_1px_4px_rgba(0,0,0,0.25)]`;
+
+export const MAP_AVATAR_CLASS = `${PROFILE_AVATAR_CLASS} font-display`;
 
 export const MAP_AVATAR_PHOTO_CLASS = 'block object-cover object-center';
 
