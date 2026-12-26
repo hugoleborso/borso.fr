@@ -51,6 +51,20 @@ describe('BottomSheet', () => {
     expect(screen.getByRole('dialog').querySelector('.h-\\[85dvh\\]')).not.toBeNull();
   });
 
+  it('keeps a full sheet tall enough for its actions, and scrolls the dialog on a lower screen', () => {
+    render(
+      <BottomSheet title="Un correctif" closeLabel="Fermer" height="full" onClose={vi.fn()}>
+        <p>Un mot</p>
+      </BottomSheet>,
+    );
+    const dialog = screen.getByRole('dialog');
+    const sheet = dialog.querySelector('.h-\\[85dvh\\]');
+    expect(sheet?.className).toMatch(/\bmin-h-\[\d+rem\]/u);
+    expect(sheet?.classList.contains('shrink-0')).toBe(true);
+    expect(sheet?.classList.contains('absolute')).toBe(false);
+    expect(dialog.classList.contains('overflow-y-auto')).toBe(true);
+  });
+
   it('closes on its close button', async () => {
     const { onClose } = renderSheet();
     await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));

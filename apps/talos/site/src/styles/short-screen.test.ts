@@ -42,6 +42,11 @@ function listFilesMatching(pattern: RegExp): string[] {
   return SOURCES.filter(([, source]) => pattern.test(source)).map(([file]) => file);
 }
 
+function readPixels(name: string, pattern: RegExp): number {
+  const source = SOURCES.find(([file]) => file.endsWith(`/${name}`))?.[1] ?? '';
+  return Number(pattern.exec(source)?.groups?.rems) * 16;
+}
+
 function measureBanner(screen: Screen): number {
   return measureVariable(
     { file: 'organisms/AppShell.tsx', name: '--offline-banner-height' },
@@ -214,6 +219,34 @@ describe('the smallest phone in Safari', () => {
     );
     expect(readTextTokens().length).toBeGreaterThan(0);
     expect(Math.min(...readTextTokens())).toBeGreaterThanOrEqual(SMALLEST_TEXT);
+  });
+});
+
+describe('a screen lower than the phone in Safari', () => {
+  const FLOOR_PATTERN = /--screen-frame-height:max\((?<rems>[\d.]+)rem,calc\(100svh/u;
+  const CHAINING_PATTERN = /max-height:(?<rems>[\d.]+)rem\)\]:overscroll-auto/u;
+
+  it('keeps a floor under each full-height screen, which the phone in Safari never reaches', () => {
+    const floor = readPixels('AppShell.tsx', FLOOR_PATTERN);
+    const room =
+      PHONE_IN_SAFARI.height - measureTabBarRoom(PHONE_IN_SAFARI) - measureBanner(PHONE_IN_SAFARI);
+    expect(floor).toBeGreaterThanOrEqual(DAY_WITH_TWO_TODOS);
+    expect(floor).toBeLessThanOrEqual(room);
+  });
+
+  it('lets a drag on a list go on to the page once the page itself scrolls', () => {
+    const lowest = readPixels('ScrollingList.tsx', CHAINING_PATTERN);
+    const floor = readPixels('AppShell.tsx', FLOOR_PATTERN);
+    expect(lowest).toBeLessThan(PHONE_IN_SAFARI.height);
+    expect(lowest).toBeGreaterThanOrEqual(
+      floor + measureTabBarRoom(PHONE_IN_SAFARI) + measureBanner(PHONE_IN_SAFARI),
+    );
+  });
+
+  it('scrolls the menu of a long press instead of cutting its first rows', () => {
+    const menu = SOURCES.find(([file]) => file.endsWith('/ActionSheet.tsx'))?.[1] ?? '';
+    expect(menu).toMatch(/'fixed inset-0 [^']*\boverflow-y-auto\b/u);
+    expect(menu).toMatch(/'relative shrink-0 mt-auto /u);
   });
 });
 

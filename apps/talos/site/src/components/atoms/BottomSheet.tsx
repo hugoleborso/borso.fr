@@ -13,14 +13,15 @@ export interface BottomSheetProps {
 }
 
 const DIALOG_CLASS_NAME =
-  'fixed inset-0 m-0 p-0 w-full max-w-none h-dvh max-h-none bg-transparent text-ink backdrop:bg-transparent';
+  // eslint-disable-next-line borso/no-vertical-scroll-container -- a full sheet is taller than a phone held sideways, and its actions are at its end.
+  'fixed inset-0 m-0 p-0 w-full max-w-none h-dvh max-h-none open:flex flex-col overflow-y-auto bg-transparent text-ink backdrop:bg-transparent';
 
 const SHEET_CLASS_NAME =
-  'absolute inset-x-0 bottom-0 flex flex-col max-w-[560px] mx-auto rounded-t-lg bg-surface-raised shadow-2 px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]';
+  'relative flex flex-col shrink-0 w-full max-w-[560px] mt-auto mx-auto rounded-t-lg bg-surface-raised shadow-2 px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]';
 
 const HEIGHT_CLASS_NAME = {
   content: 'max-h-[85dvh] short:max-h-[92dvh]',
-  full: 'h-[85dvh] short:h-[92dvh]',
+  full: 'h-[85dvh] short:h-[92dvh] min-h-[27rem]',
 } as const;
 
 // @FollowsBlueprint atom-plain
@@ -47,7 +48,7 @@ export function BottomSheet({
         aria-hidden="true"
         data-sheet-scrim=""
         onClick={onClose}
-        className="absolute inset-0 w-full h-full bg-scrim border-0 cursor-default"
+        className="fixed inset-0 w-full h-full bg-scrim border-0 cursor-default"
       />
       <div className={composeClassName(SHEET_CLASS_NAME, HEIGHT_CLASS_NAME[height])}>
         <div className="relative flex justify-end">
