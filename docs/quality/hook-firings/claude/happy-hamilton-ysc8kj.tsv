@@ -40,3 +40,6 @@
 2026-12-26	worktree-dependencies	context	1
 2026-12-26	api-change-needs-validation	refuse	1
 2026-12-26	gh-pr-create	refuse	1
+2026-12-26	knowledge-triggers	context	1
+2026-12-26	notification-gets-no-reply	context	3
+2026-12-26	session-start	context	1
