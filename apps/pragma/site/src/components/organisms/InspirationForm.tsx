@@ -293,7 +293,7 @@ export function InspirationForm({
             <label className={composeClassName(FIELD_CLASS, 'min-h-0')}>
               {t('inspirations.fields.note')}
               <AutoGrowTextarea
-                className="h-11 min-h-11!"
+                isOneLineAtFirst
                 value={field.state.value}
                 maxLength={INSPIRATION_NOTE_MAX_LENGTH}
                 onChange={(event) => field.handleChange(event.target.value)}
