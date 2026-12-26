@@ -1,5 +1,6 @@
 ---
-status: open
+status: done
+closed: 2026-12-26
 found-in: '#588'
 right: 'the Spotify developer dashboard of the account that owns the pragma app'
 ---
@@ -34,3 +35,9 @@ The playlist feature is deployed, and the "Spotify" row of the Band tab on
 answers near 128, the count the ISRC search resolved on 2026-12-26 (measured).
 A lower count can mean the first pass met its time budget. The next export asks
 about the songs left.
+
+## Evidence
+
+The operator registered the address. A production read on 2026-12-26 returned
+`{"exported":"1"}` for the setlists whose `spotify_playlist_exported_at` is set,
+and an export only ends once Spotify has sent a member back to that address.
