@@ -5,7 +5,7 @@ import { useSyncExternalStore } from 'react';
 const ONLINE_EVENT = 'online';
 const OFFLINE_EVENT = 'offline';
 
-function subscribeToOnlineStatus(onStoreChange: () => void): () => void {
+export function subscribeToOnlineStatus(onStoreChange: () => void): () => void {
   window.addEventListener(ONLINE_EVENT, onStoreChange);
   window.addEventListener(OFFLINE_EVENT, onStoreChange);
   return () => {
@@ -14,7 +14,7 @@ function subscribeToOnlineStatus(onStoreChange: () => void): () => void {
   };
 }
 
-function isBrowserOnline(): boolean {
+export function isBrowserOnline(): boolean {
   return navigator.onLine;
 }
 

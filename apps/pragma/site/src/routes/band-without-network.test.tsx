@@ -331,6 +331,8 @@ describe('the band on a phone that signed in, then lost the network', () => {
     await waitFor(() => expect(hasFailedRead()).toBe(true), {
       timeout: DISK_TIMEOUT_MS,
     });
+    await settle(false);
+    expect(listShownTexts()).not.toContain(i18next.t('common.readFailed'));
     closeApp();
     await openOffline(SETLIST_ADDRESS);
 

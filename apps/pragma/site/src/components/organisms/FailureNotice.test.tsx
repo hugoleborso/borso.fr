@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../lib/api.client';
 import { i18next } from '../../i18n/i18n.setup';
 import { RefusedChangeError } from '../../lib/band/change-runner.setup';
@@ -127,6 +127,42 @@ describe('FailureNotice', () => {
     client.setQueryData(SONGS_KEY, [], { updatedAt: 1 });
     render(around(client, <SongsScreen read={refuseRead} />));
     expect(await screen.findByText(READ_FAILED)).toBeTruthy();
+  });
+
+  describe('with no network', () => {
+    const network = vi.spyOn(navigator, 'onLine', 'get');
+
+    function setNetwork(isOnline: boolean): void {
+      network.mockReturnValue(isOnline);
+      act(() => void window.dispatchEvent(new Event(isOnline ? 'online' : 'offline')));
+    }
+
+    afterEach(() => setNetwork(true));
+
+    it('leaves a failed read over held data to the offline banner, also as the network returns', async () => {
+      client.setQueryData(SONGS_KEY, []);
+      await client.invalidateQueries({ queryKey: SONGS_KEY });
+      const readAgain = deferred<Promise<never>>();
+      const read = vi.fn<() => Promise<unknown>>(refuseRead);
+      render(around(client, <SongsScreen read={read} />));
+      expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
+
+      read.mockReturnValue(readAgain.promise);
+      setNetwork(false);
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+      setNetwork(true);
+      await act(flushTasks);
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      readAgain.resolve(refuseRead());
+      expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
+    });
+
+    it('tells a failed read when the phone holds nothing of it', async () => {
+      setNetwork(false);
+      render(around(client, <SongsScreen read={refuseRead} />));
+      expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
+    });
   });
 
   it('keeps telling a failed read when a change is written over the saved copy, until a read is answered', async () => {

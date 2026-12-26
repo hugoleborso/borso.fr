@@ -22,7 +22,7 @@ Measured in production on 2026-12-25: the texts of the thirteen main tables weig
 
 ## Result
 
-No new screen. The existing screens show with no network what they show today. Two things are new to the eye: a greyed control with an offline icon, and a date in the offline banner.
+No new screen. The existing screens show with no network what they show today. Three things change to the eye: a greyed control with an offline icon, a date in the offline banner, and no red line over data the phone holds.
 
 - **Audience:** the signed-in members.
 
@@ -36,7 +36,7 @@ No new screen. The existing screens show with no network what they show today. T
 4. The data stays until the member signs out, however long the app stays closed. Signing out erases it.
 5. A new version of the app erases nothing.
 6. When the network returns, the lists that changed are read again by themselves. A list that did not change is not read again while the live connection is open.
-7. With no network, the banner says "Offline". When the last sync is not from the same day, it adds its date.
+7. With no network, the banner says "Offline". When the last sync is not from the same day, it adds its date. The red line about data that could not be loaded stays away while the screen shows data the phone holds. It comes for data the phone does not hold, and for a read that fails with the network there.
 
 ### Writing
 
@@ -78,6 +78,7 @@ No new screen. The existing screens show with no network what they show today. T
 | One member reorders a setlist while another adds a song | Keep both, add it at the end, or refuse as today | Keep both (operator, 2026-12-25) |
 | How long does the phone keep the data? | Until sign-out, 30 days, or 7 days as today | Until sign-out (operator, 2026-12-25) |
 | How does a member know the data is old? | The date when older than a day, always, or never | The date when it is not from the same day (operator, 2026-12-25) |
+| Does the red line about data that could not be loaded show with no network over a screen that has its data? | Remove it there, or keep it | Remove it (operator, 2026-12-26) |
 | Which library carries it? | [ADR-2026-12-25T1157](../../../../adr/2026-12-25T1157-pragma-is-offline-first-through-tanstack-db.md), options A to G | TanStack DB (operator, 2026-12-25) |
 | When is a change answered 500 set aside? | Eight tries, or ten minutes as today | Eight tries, about two minutes (operator, 2026-12-25) |
 

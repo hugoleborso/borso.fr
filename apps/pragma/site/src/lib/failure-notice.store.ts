@@ -8,6 +8,7 @@ import {
 import { dismissBandRefusal } from './band/band.setup';
 import type { ToldRefusal } from './band/told-refusals.core';
 import { onBandRefusalsChange, readBandRefusals } from './band/told-refusals.store';
+import { isBrowserOnline, subscribeToOnlineStatus } from './online-status.hook';
 import { isRefusalQuiet, keepRefusalQuiet, letRefusalBeTold } from './kept-refusal.store';
 import {
   type ChangeOutcome,
@@ -46,6 +47,7 @@ const claimed: SaidFailures = {
 };
 let sceneNoticeCount = 0;
 const lastErrors = new WeakMap<object, unknown>();
+const errorsOfTheCut = new WeakMap<object, unknown>();
 
 export function standInForPageNotice(): () => void {
   sceneNoticeCount += 1;
@@ -111,13 +113,25 @@ export function readToldRefusals(): readonly ToldRefusal[] {
 }
 
 function listQueryFailures(query: Query): readonly unknown[] {
-  const read = { ...query.state, isShown: isUntoldOnScreen(query, readBandRefusals()) };
-  return listReadFailures(read, query.state.error ?? lastErrors.get(query), claimed);
+  const error: unknown = query.state.error ?? lastErrors.get(query);
+  const read = {
+    ...query.state,
+    isShown: isUntoldOnScreen(query, readBandRefusals()),
+    isHeld: query.state.data !== undefined,
+    isCutOff: errorsOfTheCut.get(query) === error,
+  };
+  return listReadFailures(read, error, claimed);
+}
+
+function leaveCutToOfflineBanner(query: object): void {
+  if (isBrowserOnline()) return;
+  errorsOfTheCut.set(query, lastErrors.get(query));
 }
 
 function noteRead({ query }: QueryCacheNotifyEvent): void {
   const error: unknown = query.state.error ?? lastErrors.get(query);
   lastErrors.set(query, error);
+  leaveCutToOfflineBanner(query);
   tellListeners();
 }
 
@@ -137,6 +151,10 @@ function createFailureNoticeStore(client: QueryClient): FailureNoticeStore {
   };
 
   client.getQueryCache().subscribe(noteRead);
+  subscribeToOnlineStatus(() => {
+    for (const query of client.getQueryCache().getAll()) leaveCutToOfflineBanner(query);
+    tellListeners();
+  });
   client.getMutationCache().subscribe(noteChange);
 
   return {

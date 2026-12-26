@@ -18,6 +18,8 @@ export interface ReadProgress {
 
 export interface ShownRead extends ReadProgress {
   readonly isShown: boolean;
+  readonly isHeld: boolean;
+  readonly isCutOff: boolean;
 }
 
 export interface SentChange {
@@ -100,8 +102,10 @@ export function listReadFailures(
   error: unknown,
   said: SaidFailures,
 ): readonly unknown[] {
-  const isTold = !read.isShown || !isReadUnanswered(read) || said.has(error);
-  return isTold ? [] : [error];
+  const isLeftToOfflineBanner = read.isHeld && read.isCutOff;
+  const isQuiet =
+    isLeftToOfflineBanner || !read.isShown || !isReadUnanswered(read) || said.has(error);
+  return isQuiet ? [] : [error];
 }
 
 // @FollowsBlueprint core-decision

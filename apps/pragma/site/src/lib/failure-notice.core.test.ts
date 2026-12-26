@@ -28,6 +28,8 @@ const FAILED_READ = {
   fetchStatus: 'idle',
   errorUpdateCount: 1,
   isShown: true,
+  isHeld: false,
+  isCutOff: false,
 } as const;
 
 function sent(mutationId: number, variables: unknown, scopeId = 'songs'): SentChange {
@@ -79,6 +81,15 @@ describe('listReadFailures', () => {
     const answered = { ...FAILED_READ, status: 'success' } as const;
     expect(listReadFailures(hidden, REFUSAL, NOTHING_SAID)).toEqual([]);
     expect(listReadFailures(answered, REFUSAL, NOTHING_SAID)).toEqual([]);
+  });
+
+  it.each([
+    [true, true, []],
+    [true, false, [REFUSAL]],
+    [false, true, [REFUSAL]],
+  ])('with data held %s and the network gone %s, tells %o', (isHeld, isCutOff, told) => {
+    const read = { ...FAILED_READ, isHeld, isCutOff };
+    expect(listReadFailures(read, REFUSAL, NOTHING_SAID)).toEqual(told);
   });
 
   it('stays quiet only for the very error a sentence said', () => {
