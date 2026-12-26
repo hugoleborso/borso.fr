@@ -57,3 +57,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-26 09:57] `fix-borsouvertures` The visual check measured the coach with the name 'Queen's Gambit Declined: Albin Countergambit, Lasker Trap'. No name the coach receives holds a colon or a comma. (where: apps/borsouvertures/site/src/openings/openings.json)
 - [2026-12-26 09:57] `fix-borsouvertures` In Ouvertures, an answer of three lines pushed the explanation under the Suivant button. The visual check did not list it. (where: apps/borsouvertures/site/src/components/molecules/TrainingVerdict.tsx at 375x540)
 - [2026-12-26 09:57] `fix-borsouvertures` The class not-short:left-1 produced no style and no error. (where: apps/borsouvertures/site/src/styles/tokens.css @custom-variant short)
+- [2026-12-26 10:09] `hook:validation-runs-as-its-agent` a visual recheck in docs/features/meta/screens-fit-safari/validation does not name its test data (where: Agent)
+- [2026-12-26 10:10] `main` The brief named the report followed by a comma, and the hook answered that no test data was named. (where: scripts/hooks/checks (validation-runs-as-its-agent) test_data regex)
