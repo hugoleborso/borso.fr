@@ -1,0 +1,334 @@
+import { PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
+import { stretchTexts } from '../../../../scripts/screens/screen-walk.core';
+import {
+  type Answers,
+  refuse,
+  type ScreenData,
+  type ScreenWalk,
+  type WalkedScreen,
+  type WalkedSheet,
+  type WalkStep,
+} from '../../../../scripts/screens/screen-walk.types';
+import {
+  account,
+  type Game,
+  makeGame,
+  makeRegulars,
+  myGames,
+  SOCKET_PATH,
+  type Table,
+  TODAY,
+} from './table.fixture';
+
+const TABLES: readonly Table[] = [
+  { code: 'INVA', phase: 'bidding', seats: 8, round: 1 },
+  { code: 'WWWW', phase: 'bidding', seats: 3, round: 10, areWide: true },
+  { code: 'BIDA', phase: 'bidding', seats: 8, round: 10, entries: 'unbid' },
+  { code: 'BIDB', phase: 'bidding', seats: 3, round: 1 },
+  { code: 'BIDW', phase: 'bidding', seats: 8, round: 10, areWide: true },
+  { code: 'SCOA', phase: 'scoring', seats: 8, round: 10, entries: 'mixed' },
+  { code: 'SCOB', phase: 'scoring', seats: 3, round: 4 },
+  { code: 'SCOW', phase: 'scoring', seats: 8, round: 10, entries: 'mixed', areWide: true },
+  { code: 'RANK', phase: 'bidding', seats: 8, round: 8 },
+  { code: 'ODDS', phase: 'bidding', seats: 8, round: 6, entries: 'unbalanced' },
+  { code: 'DONE', phase: 'finished', seats: 8, round: 10 },
+  { code: 'DONW', phase: 'finished', seats: 8, round: 10, areWide: true },
+  { code: 'DONS', phase: 'finished', seats: 3, round: 10 },
+  { code: 'NEWB', phase: 'bidding', seats: 8, round: 1 },
+];
+const GAMES = new Map(TABLES.map((table) => [table.code, makeGame(table)]));
+const LONGEST_TEXTS = { name: PLAYER_NAME_MAX_LENGTH };
+const WITH_ROWS = ['usual', 'extreme'] as const;
+const AS_WRITTEN = ['usual'] as const;
+const NOT_FOUND = 404;
+const REFUSED = 409;
+const FAILED = 500;
+
+const button = (name: string): string => `role=button[name="${name}"]`;
+const buttonLike = (name: string): string => `role=button[name=/${name}/][disabled=false] >> nth=0`;
+const tab = (name: string): string => `role=tab[name=/^${name}/]`;
+const sheet = (name: string, ...steps: readonly WalkStep[]): WalkedSheet => ({
+  name,
+  steps,
+  data: WITH_ROWS,
+});
+const failure = (name: string, answers: Answers, ...steps: readonly WalkStep[]): WalkedSheet => ({
+  name,
+  steps,
+  answers,
+  shows: 'role=alert',
+  data: AS_WRITTEN,
+});
+
+function gameOf(code: string | undefined): Game | undefined {
+  return code === undefined ? undefined : GAMES.get(code);
+}
+
+const SIGNED_IN: Answers = {
+  'GET /api/accounts/me': () => ({ account }),
+  'GET /api/accounts/me/games': () => ({ games: myGames }),
+};
+
+const regulars = (count: number, areWide = false): Readonly<Record<string, string>> => ({
+  'skull-king.regulars': JSON.stringify(makeRegulars(count, areWide)),
+});
+
+const seatRegulars = (count: number, areWide = false): readonly WalkStep[] =>
+  makeRegulars(count, areWide).map(({ name }) => button(`Ajouter ${name}`));
+
+const TYPED_NAME: readonly WalkStep[] = [
+  button('Ajouter un joueur'),
+  { field: 'role=textbox[name="Nom"]', text: 'Constantinopolis' },
+  { key: 'Enter' },
+];
+
+const PIRATE: readonly WalkStep[] = [...TYPED_NAME, button('Modifier Constantinopolis')];
+
+const HOME_SCREENS: readonly WalkedScreen[] = [
+  {
+    name: 'home, signed out',
+    address: '/',
+    sheets: [
+      {
+        name: 'naming',
+        steps: [button('Ajouter un joueur')],
+        shows: 'role=textbox[name="Nom"]',
+        data: WITH_ROWS,
+      },
+      sheet('pirate', ...PIRATE),
+      sheet('pirate, colors', ...PIRATE, tab('Couleurs')),
+      sheet('account', button('Compte')),
+      sheet('account creation', button('Compte'), button('Créer un compte')),
+      failure(
+        'sign in refused',
+        { 'POST /api/accounts/sign-in/options': () => refuse(FAILED, {}) },
+        button('Compte'),
+        button('Se connecter avec une clé d’accès'),
+      ),
+      failure(
+        'registration refused',
+        { 'POST /api/accounts/registration/options': () => refuse(FAILED, {}) },
+        button('Compte'),
+        button('Créer un compte'),
+        { field: 'role=dialog >> role=textbox[name="Nom"]', text: 'Constantinopolis' },
+        button('Créer le compte avec une clé d’accès'),
+      ),
+    ],
+  },
+  ...[3, 8, 16].map((count) => ({
+    name: `home, ${String(count)} regulars`,
+    address: '/',
+    device: regulars(count),
+    data: WITH_ROWS,
+  })),
+  {
+    name: 'home, wide regulars',
+    address: '/',
+    device: regulars(16, true),
+    data: AS_WRITTEN,
+    steps: seatRegulars(8, true),
+  },
+  {
+    name: 'home, three seated',
+    address: '/',
+    device: regulars(3),
+    data: AS_WRITTEN,
+    steps: seatRegulars(3),
+    sheets: [
+      failure(
+        'creation refused',
+        { 'POST /api/games': () => refuse(REFUSED, { error: 'value-out-of-range' }) },
+        button('Jouer'),
+      ),
+      failure('creation failed', { 'POST /api/games': () => refuse(FAILED, {}) }, button('Jouer')),
+    ],
+  },
+  {
+    name: 'home, signed in',
+    address: '/',
+    answers: SIGNED_IN,
+    device: regulars(16),
+    keptFull: ['GET /api/accounts/me'],
+    sheets: [sheet('account', button('Compte')), sheet('my games', button('Mes parties'))],
+  },
+  {
+    name: 'unknown code',
+    address: '/?game=NONE',
+    steps: [{ run: 'new Promise((resolve) => setTimeout(resolve, 9000))' }],
+    shows: 'role=alert',
+    data: AS_WRITTEN,
+  },
+];
+
+const game = (name: string, address: string, screen: Partial<WalkedScreen> = {}): WalkedScreen => ({
+  name,
+  address,
+  data: WITH_ROWS,
+  ...screen,
+});
+
+const INVITE_SCREENS: readonly WalkedScreen[] = [
+  game('invite, eight', '/?game=INVA&view=invite', {
+    sheets: [
+      sheet('pirate', buttonLike('^Modifier ')),
+      sheet('pirate, colors', buttonLike('^Modifier '), tab('Couleurs')),
+      failure(
+        'rename refused',
+        { 'PATCH /api/games/:code/players/:playerId': () => refuse(FAILED, {}) },
+        buttonLike('^Modifier '),
+        tab('Couleurs'),
+        button('Indigo'),
+        button('Terminé'),
+      ),
+    ],
+  }),
+  game('invite, three wide', '/?game=WWWW&view=invite'),
+  game('invite, signed in', '/?game=INVA&view=invite', {
+    answers: SIGNED_IN,
+    sheets: [
+      sheet('claim', buttonLike('^Modifier ')),
+      failure(
+        'claim refused',
+        {
+          'POST /api/games/:code/players/:playerId/claim': () =>
+            refuse(REFUSED, { error: 'seat-taken' }),
+        },
+        buttonLike('^Modifier '),
+        button('Cette place, c’est moi'),
+      ),
+    ],
+  }),
+];
+
+const oneMore = 'role=button[name="Un de plus"][disabled=false] >> nth=0';
+
+const BIDDING_SCREENS: readonly WalkedScreen[] = [
+  game('bidding, eight', '/?game=BIDA', {
+    sheets: [
+      failure(
+        'bid refused',
+        {
+          'PUT /api/games/:code/rounds/:round/entries/:playerId': () =>
+            refuse(REFUSED, { error: 'value-out-of-range' }),
+        },
+        oneMore,
+      ),
+    ],
+  }),
+  game('bidding, three', '/?game=BIDB'),
+  game('bidding, eight wide', '/?game=BIDW', { data: AS_WRITTEN }),
+];
+
+const OPEN_HARRY = buttonLike('^Harry le Géant');
+const OPEN_RASCAL = buttonLike('^Rascal de Roatan');
+const STEP_SHOWN = 'role=button[name=/^(Harry|Rascal) :/] >> nth=0';
+
+const SCORING_SCREENS: readonly WalkedScreen[] = [
+  game('scoring, eight', '/?game=SCOA', {
+    sheets: [
+      { name: 'harry', steps: [OPEN_HARRY], shows: STEP_SHOWN, data: WITH_ROWS },
+      { name: 'rascal', steps: [OPEN_RASCAL], shows: STEP_SHOWN, data: WITH_ROWS },
+      failure(
+        'kraken refused',
+        { 'PUT /api/games/:code/rounds/:round': () => refuse(FAILED, {}) },
+        button('Kraken joué'),
+      ),
+    ],
+  }),
+  game('scoring, three', '/?game=SCOB', {
+    sheets: [{ name: 'harry', steps: [OPEN_HARRY], shows: STEP_SHOWN, data: WITH_ROWS }],
+  }),
+  game('scoring, eight wide', '/?game=SCOW', { data: AS_WRITTEN }),
+];
+
+const CELL = 'role=button[name=/, manche 1, .*Corriger/] >> nth=0';
+const MISSED_CELL = 'role=button[name=/, manche 10, .*Corriger/] >> nth=1';
+const ROUNDS = tab('Manches');
+const roundsTab = (data: readonly ScreenData[] = WITH_ROWS): WalkedSheet => ({
+  name: 'rounds',
+  steps: [ROUNDS],
+  shows: 'role=tabpanel[name="Manches"]',
+  data,
+});
+
+const SCORES_SCREENS: readonly WalkedScreen[] = [
+  game('ranking, running', '/?game=RANK&view=scores', {
+    sheets: [
+      roundsTab(),
+      sheet('correction', ROUNDS, CELL),
+      sheet('correction, harry', ROUNDS, CELL, `role=dialog >> ${OPEN_HARRY}`),
+      sheet('correction, rascal', ROUNDS, CELL, `role=dialog >> ${OPEN_RASCAL}`),
+      failure(
+        'correction refused',
+        {
+          'PUT /api/games/:code/rounds/:round/entries/:playerId': () =>
+            refuse(REFUSED, { error: 'round-not-played' }),
+        },
+        ROUNDS,
+        CELL,
+        'role=dialog >> role=button[name="Un de moins"][disabled=false] >> nth=0',
+      ),
+    ],
+  }),
+  game('ranking, mid round', '/?game=SCOA&view=scores', {
+    sheets: [roundsTab(), sheet('correction, missed', ROUNDS, MISSED_CELL)],
+  }),
+  game('ranking, running, signed in', '/?game=RANK&view=scores', { answers: SIGNED_IN }),
+  game('ranking, unbalanced', '/?game=ODDS&view=scores', {
+    sheets: [roundsTab()],
+  }),
+  game('ranking, finished', '/?game=DONE', {
+    sheets: [
+      roundsTab(),
+      failure(
+        'rematch refused',
+        { 'POST /api/games/:code/rematch': () => refuse(FAILED, {}) },
+        button('Rejouer'),
+      ),
+    ],
+  }),
+  game('ranking, finished, signed in', '/?game=DONE', { answers: SIGNED_IN }),
+  game('ranking, finished, wide', '/?game=DONW', {
+    data: AS_WRITTEN,
+    sheets: [roundsTab(AS_WRITTEN)],
+  }),
+  game('ranking, finished, three', '/?game=DONS', {
+    sheets: [roundsTab(), sheet('correction', ROUNDS, CELL)],
+  }),
+];
+
+function broadcast(data: ScreenData, address: string): readonly unknown[] {
+  const found = gameOf(new URL(address).searchParams.get('code') ?? undefined);
+  if (found === undefined) return [];
+  const shown = data === 'extreme' ? stretchTexts(found, LONGEST_TEXTS) : found;
+  return [{ kind: 'game', game: shown }];
+}
+
+// @FollowsBlueprint test-screen-walk
+export const screenWalk: ScreenWalk = {
+  now: TODAY,
+  screens: [
+    ...HOME_SCREENS,
+    ...INVITE_SCREENS,
+    ...BIDDING_SCREENS,
+    ...SCORING_SCREENS,
+    ...SCORES_SCREENS,
+  ].map((screen) => ({
+    ...screen,
+    keptFull: ['GET /api/games/:code', ...(screen.keptFull ?? [])],
+  })),
+  leftOut: [
+    { route: '*', because: 'the one route, whose screens the walk lists by their address' },
+  ],
+  answers: {
+    'GET /api/config': () => ({ websocketUrl: `wss://socket.test${SOCKET_PATH}` }),
+    'GET /api/accounts/me': () => ({ account: null }),
+    'GET /api/games/:code': ({ params }) => {
+      const found = gameOf(params.code);
+      return found === undefined ? refuse(NOT_FOUND, { error: 'game-not-found' }) : { game: found };
+    },
+  },
+  socket: { path: SOCKET_PATH, greet: broadcast },
+  wrongScreens: ['main >> role=link[name="Recharger"]'],
+  longestTexts: LONGEST_TEXTS,
+};

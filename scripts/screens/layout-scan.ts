@@ -335,6 +335,13 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       });
     });
   };
+  const drawers = [...document.querySelectorAll('[aria-expanded=true][aria-controls]')].flatMap(
+    (control) => document.getElementById(control.getAttribute('aria-controls') ?? '') ?? [],
+  );
+  const isOpenedOver = (hit: Element, element: Element): boolean =>
+    [hit.closest(POPOVERS), ...drawers.filter((drawer) => drawer.contains(hit))].some(
+      (opened) => opened !== null && !opened.contains(element),
+    );
   const findCover = (element: Element, x: number, y: number): Element | null => {
     const pile = document.elementsFromPoint(x, y);
     const own = pile.findIndex((hit) => hit === element || element.contains(hit));
@@ -345,8 +352,7 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
         continue;
       }
       if (hit.closest('label')?.contains(element) === true) continue;
-      const popover = hit.closest(POPOVERS);
-      if (popover !== null && !popover.contains(element)) continue;
+      if (isOpenedOver(hit, element)) continue;
       if (isPaintedAt(hit, x, y)) return hit;
     }
     return null;

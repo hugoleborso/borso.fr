@@ -14,7 +14,7 @@ import type { LayoutDefect } from './layout-scan';
 import { listDeclaredRoutes, listRouteFaults, planVisits, type Visit } from './screen-walk.core';
 import type { Condition, ScreenWalk, WalkStep } from './screen-walk.types';
 
-const STEP_TIMEOUT_MS = 4000;
+const STEP_TIMEOUT_MS = 10_000;
 const PAGES_PER_CORE = 2;
 const PHONE_WIDTH_LIMIT = 1000;
 const LAUNCH_ARGUMENTS = [

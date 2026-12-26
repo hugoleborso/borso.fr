@@ -154,6 +154,10 @@ describe('scanLayout', () => {
       '<button>Go</button><div role="menu" style="position:absolute;top:0;background:white">Rename</div>',
     ],
     [
+      'a drawer its button opened',
+      '<button style="margin-top:300px" aria-expanded="true" aria-controls="drawer">Close</button><aside id="drawer" style="position:fixed;inset:0 0 auto;height:200px;background:white">Settings</aside><h2 style="position:absolute;top:90px">Composition</h2>',
+    ],
+    [
       'tight letters whose ink stays in the frame',
       '<p style="height:20px;overflow:hidden;line-height:20px;font-size:19px">Setlist</p>',
     ],

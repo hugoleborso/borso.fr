@@ -14,4 +14,12 @@ if [[ -n "$browsers" ]]; then export PLAYWRIGHT_BROWSERS_PATH="$browsers"; fi
 
 config="apps/${1:-}/tsconfig.json"
 if [[ ! -f "$config" ]]; then config=tsconfig.json; fi
+
+# One walk fills every core, so two at once make each other's screens time out.
+lock="${TMPDIR:-/tmp}/borso-screens.lock"
+if command -v flock > /dev/null; then
+  exec 9> "$lock"
+  flock --nonblock 9 || { echo '[screens] another walk runs on this machine, waiting for it' >&2; flock 9; }
+fi
+
 exec pnpm exec tsx --tsconfig "$config" scripts/screens/check-screens.ts "$@"

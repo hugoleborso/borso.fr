@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Announcer } from '../../components/atoms/Announcer';
 import { CompositionStage } from '../../components/organisms/CompositionStage';
-import { StudioRail } from '../../components/organisms/StudioRail';
+import { STUDIO_RAIL_ID, StudioRail } from '../../components/organisms/StudioRail';
 import { type AnimationMode, isCascadeMode } from './animation.core';
 import { applyCascade } from './cascade-timer';
 import { changePaletteInUrl, composeNewSeed, useCompositionState } from './composition-url';
@@ -87,6 +87,7 @@ export function App() {
           setIsRailOpen((wasOpen) => !wasOpen);
         }}
         aria-expanded={isRailOpen}
+        aria-controls={STUDIO_RAIL_ID}
       >
         {t(selectRailToggleLabelKey(isRailOpen))}
       </button>

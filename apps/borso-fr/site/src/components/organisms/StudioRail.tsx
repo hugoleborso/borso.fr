@@ -72,6 +72,8 @@ interface StudioRailProps {
   onDownload: () => void;
 }
 
+export const STUDIO_RAIL_ID = 'studio-rail';
+
 // @FollowsBlueprint organism-presentational
 export function StudioRail({
   isRailOpen,
@@ -99,6 +101,7 @@ export function StudioRail({
 
   return (
     <aside
+      id={STUDIO_RAIL_ID}
       className={clsx(RAIL_CLASS_NAME, selectRailClassName(isRailOpen))}
       aria-label={t('mondrian.rail.label')}
     >
