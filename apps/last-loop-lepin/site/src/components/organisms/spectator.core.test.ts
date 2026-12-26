@@ -219,15 +219,15 @@ describe('selectRacingEdition', () => {
 });
 
 describe('isShowingAnnouncement', () => {
-  it('is false when the edition request failed', () => {
-    expect(isShowingAnnouncement(true, null)).toBe(false);
+  it('is false until the edition is read', () => {
+    expect(isShowingAnnouncement(false, null)).toBe(false);
   });
 
   it('is true when there is no edition and the request succeeded', () => {
-    expect(isShowingAnnouncement(false, null)).toBe(true);
+    expect(isShowingAnnouncement(true, null)).toBe(true);
   });
 
   it('is false once the edition is live', () => {
-    expect(isShowingAnnouncement(false, buildEdition())).toBe(false);
+    expect(isShowingAnnouncement(true, buildEdition())).toBe(false);
   });
 });

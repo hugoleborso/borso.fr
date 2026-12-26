@@ -89,9 +89,9 @@ export function selectRacingEdition(edition: RaceEditionDto | null): RaceEdition
 }
 
 export function isShowingAnnouncement(
-  hasEditionFailed: boolean,
+  hasReadEdition: boolean,
   edition: RaceEditionDto | null,
 ): boolean {
-  if (hasEditionFailed) return false;
+  if (!hasReadEdition) return false;
   return selectSpectatorView(edition) === 'waiting';
 }
