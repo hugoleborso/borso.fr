@@ -99,6 +99,7 @@ it('moves a mission by one for a card missed then found on its return, and store
 });
 
 it('ends the mission of a training session on the card found on its return', async () => {
+  const answersBefore = listTodaysAnswers().length;
   expect(readMission('Know the words')).toBe('Know the words0/8');
   await pressButton(/^Know the words/);
   await answerWord('Trade');
@@ -108,7 +109,7 @@ it('ends the mission of a training session on the card found on its return', asy
   await vi.waitFor(() => {
     expect(readSessionCelebrations()).toContainEqual({ kind: 'mission-done', count: 1 });
   });
-  expect(listTodaysAnswers()).toHaveLength(1 + WORDS_MISSION_COUNT);
+  expect(listTodaysAnswers()).toHaveLength(answersBefore + WORDS_MISSION_COUNT);
   await pressButton('Done');
   await pressButton('Coach');
   expect(readMission('Know the words')).toBe('Know the words8/8');
