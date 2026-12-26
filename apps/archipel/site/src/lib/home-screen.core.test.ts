@@ -68,6 +68,8 @@ describe('selectResumableGame seats', () => {
   });
 
   it('shows every seat of a live game, its robots told apart', () => {
+    const live = makeFixtureCache({ table: FIXTURE_TABLE.slice(0, 2) });
+    expect(selectResumableGame(live)?.seats).toHaveLength(4);
     expect(selectResumableGame(makeFixtureCache())?.seats).toStrictEqual(EVERY_SEAT);
   });
 });
