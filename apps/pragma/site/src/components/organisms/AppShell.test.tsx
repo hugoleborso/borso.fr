@@ -11,6 +11,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { api } from '../../lib/api.client';
 import { requestRealtimeTicket } from '../../lib/queries/realtime.queries';
 import { BottomActions } from '../atoms/BottomActions';
 import { PageHeader } from '../molecules/PageHeader';
@@ -178,6 +179,27 @@ describe('the application shell', () => {
     stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'down' }, 500)));
     await act(async () => await queryClient.refetchQueries());
     await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
+  });
+
+  it('says it is offline no more once the server answers one read, while the others wait for their retry', async () => {
+    stub?.restore();
+    stub = stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
+    const queryClient = createIsolatedQueryClient();
+    render(
+      <BandProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/']}>
+          <AppShell />
+        </MemoryRouter>
+      </BandProvider>,
+    );
+    expect(await screen.findByRole('status', { name: 'Offline' }, { timeout: 5_000 })).toBeTruthy();
+    stub.restore();
+    stub = stubFetch((request) => Promise.resolve(answerShellApi(request)));
+    await act(async () => await api.api.songs.$get());
+    expect(screen.queryByRole('status')).toBeNull();
+    const active = queryClient.getQueryCache().findAll({ type: 'active' });
+    const waiting = active.filter(({ state }) => state.status === 'error');
+    expect(waiting.length).toBeGreaterThan(0);
   });
 
   it('draws no install offer over the player of a song, and draws it on its other tabs', async () => {

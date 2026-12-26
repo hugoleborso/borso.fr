@@ -5,7 +5,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
 import { useBandLastSync, useWaitingChangesCount } from '../../lib/band/band-status.hook';
-import { failureNoticeOf, subscribeFailures } from '../../lib/failure-notice.store';
+import { failureNoticeOf, subscribeNetworkFailing } from '../../lib/failure-notice.store';
 import { createOfflinePillPlace } from '../../lib/offline-pill-place.adapter';
 import { useIsOnline } from '../../lib/online-status.hook';
 import { OfflineBanner } from '../molecules/OfflineBanner';
@@ -14,7 +14,7 @@ import { OfflineBanner } from '../molecules/OfflineBanner';
 export function BandNotices(): JSX.Element {
   const [place] = useState(createOfflinePillPlace);
   const { isNetworkFailing } = failureNoticeOf(useQueryClient());
-  const isFailing = useSyncExternalStore(subscribeFailures, isNetworkFailing);
+  const isFailing = useSyncExternalStore(subscribeNetworkFailing, isNetworkFailing);
   const isOnline = useIsOnline() && !isFailing;
   const waitingCount = useWaitingChangesCount(isOnline);
   const lastSyncAt = useBandLastSync();

@@ -11,7 +11,7 @@ import { onBandRefusalsChange, readBandRefusals } from './band/told-refusals.sto
 import { isBrowserOnline, subscribeToOnlineStatus } from './online-status.hook';
 import { isCutByNetwork } from './needs-network.utils';
 import { isRefusalQuiet, keepRefusalQuiet, letRefusalBeTold } from './kept-refusal.store';
-import { isServerSilent, onServerSilenceChange } from './server-silence.store';
+import { isServerSilentSince, onServerSilenceChange, readTicketCut } from './server-silence.store';
 import {
   type ChangeOutcome,
   type FailedChange,
@@ -21,7 +21,6 @@ import {
   readKeptRefusals,
   recordOutcome,
   isHeldForScreen,
-  isNetworkSilent,
   isUntoldOnScreen,
   type FailedReadKey,
   type SaidFailures,
@@ -51,6 +50,7 @@ const claimed: SaidFailures = {
   has: (error) => [...claims].some((errors) => errors.includes(error)),
 };
 let sceneNoticeCount = 0;
+let memberScreenCount = 0;
 const lastErrors = new WeakMap<object, unknown>();
 const errorsOfTheCut = new WeakMap<object, unknown>();
 
@@ -59,6 +59,15 @@ export function standInForPageNotice(): () => void {
   tellListeners();
   return () => {
     sceneNoticeCount -= 1;
+    tellListeners();
+  };
+}
+
+export function noteMemberScreen(): () => void {
+  memberScreenCount += 1;
+  tellListeners();
+  return () => {
+    memberScreenCount -= 1;
     tellListeners();
   };
 }
@@ -74,10 +83,17 @@ function tellListeners(): void {
 export function subscribeFailures(listener: () => void): () => void {
   listeners.add(listener);
   const leaveBand = onBandRefusalsChange(listener);
-  const leaveServer = onServerSilenceChange(listener);
   return () => {
     listeners.delete(listener);
     leaveBand();
+  };
+}
+
+export function subscribeNetworkFailing(listener: () => void): () => void {
+  const leaveFailures = subscribeFailures(listener);
+  const leaveServer = onServerSilenceChange(listener);
+  return () => {
+    leaveFailures();
     leaveServer();
   };
 }
@@ -131,6 +147,7 @@ function listQueryFailures(query: Query): readonly unknown[] {
     isHeld: isHeldForScreen(query.state.data, query),
     isCutOff: errorsOfTheCut.get(query) === error,
     isOffline: !isBrowserOnline(),
+    isOnMemberScreen: memberScreenCount > 0,
   };
   return listReadFailures(read, error, claimed);
 }
@@ -171,13 +188,10 @@ function createFailureNoticeStore(client: QueryClient): FailureNoticeStore {
 
   return {
     isNetworkFailing: () =>
-      isNetworkSilent(
-        isServerSilent(),
-        client
-          .getQueryCache()
-          .findAll({ type: 'active' })
-          .map((query) => ({ state: query.state, error: readLastError(query) })),
-      ),
+      [
+        readTicketCut(),
+        ...client.getQueryCache().findAll({ type: 'active' }).map(readLastError),
+      ].some(isServerSilentSince),
     readFailedRead: () =>
       selectFailedReadKey(client.getQueryCache().getAll().flatMap(listQueryFailures)),
     readFailedChange: () => selectUntoldChange(failedChanges, saidChanges),

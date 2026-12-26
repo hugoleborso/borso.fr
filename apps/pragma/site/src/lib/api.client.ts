@@ -7,6 +7,7 @@ import { createListeners } from './listeners.utils';
 import { isWriteMethod } from './live-invalidation.core';
 import { NetworkDropError } from './read-batch.core';
 import { createReadTransport, type ReadBatchFailure } from './read-batch.adapter';
+import { noteWhetherAnswered } from './server-silence.store';
 import { canAnswerEndedSession, isEndedSessionBody } from './session-end.core';
 
 const RAW_API_BASE: unknown = import.meta.env.VITE_API_BASE;
@@ -83,7 +84,7 @@ const serverAnswers = createListeners<Response>();
 export const onServerAnswer = serverAnswers.add;
 
 async function sendToServer(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const response = await readTransport.send(input, init);
+  const response = await noteWhetherAnswered(() => readTransport.send(input, init));
   serverAnswers.emit(response);
   return response;
 }

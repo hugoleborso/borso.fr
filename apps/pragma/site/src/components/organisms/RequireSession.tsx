@@ -5,6 +5,7 @@ import { type AnimationEvent, type JSX, useState } from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { startSessionBand } from '../../lib/band/band.setup';
 import { useBandStatus } from '../../lib/band/band-status.hook';
+import { noteMemberScreen } from '../../lib/failure-notice.store';
 import { useSessionProbe } from '../../lib/queries/auth.queries';
 import { hasSessionMarker } from '../../lib/session-marker.adapter';
 import { useIsOnline } from '../../lib/online-status.hook';
@@ -70,7 +71,7 @@ function GatedRoute({ gateState }: GatedRouteProps): JSX.Element {
 
   return (
     <>
-      <div inert={routeLook.isInert} className={routeLook.className}>
+      <div ref={noteMemberScreen} inert={routeLook.isInert} className={routeLook.className}>
         {isBandStarted ? <Outlet /> : null}
       </div>
       {overlay === null ? null : (

@@ -18,6 +18,7 @@ import {
   deferred,
   flushTasks,
 } from '../../lib/queries/queries.test-utils';
+import { noteMemberScreen } from '../../lib/failure-notice.store';
 import { NOTICE_HEIGHT_PROPERTY } from '../../lib/page-header-room.adapter';
 import { NetworkDropError } from '../../lib/read-batch.core';
 import { FailureSentence } from '../molecules/FailureSentence';
@@ -78,6 +79,14 @@ function around(client: QueryClient, screenShown: ReactNode): JSX.Element {
       <FailureNotice />
       {screenShown}
     </QueryClientProvider>
+  );
+}
+
+function MemberScreen({ read }: SongsScreenProps): JSX.Element {
+  return (
+    <div ref={noteMemberScreen}>
+      <SongsScreen read={read} />
+    </div>
   );
 }
 
@@ -148,7 +157,7 @@ describe('FailureNotice', () => {
       await client.invalidateQueries({ queryKey: SONGS_KEY });
       const readAgain = deferred<Promise<never>>();
       const read = vi.fn<() => Promise<unknown>>(refuseRead);
-      render(around(client, <SongsScreen read={read} />));
+      render(around(client, <MemberScreen read={read} />));
       expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
 
       read.mockReturnValue(readAgain.promise);
@@ -173,12 +182,22 @@ describe('FailureNotice', () => {
     it('leaves the cut read over held data to the offline pill, until the server answers an error', async () => {
       client.setQueryData(SONGS_KEY, [], { updatedAt: 1 });
       const read = vi.fn<() => Promise<unknown>>(cutRead);
-      render(around(client, <SongsScreen read={read} />));
+      render(around(client, <MemberScreen read={read} />));
       await screen.findByText('error');
       await act(flushTasks);
       expect(readAlerts()).toEqual([]);
       read.mockImplementation(refuseRead);
       act(() => void client.refetchQueries({ queryKey: SONGS_KEY }));
+      expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
+    });
+
+    it('tells a visitor the cut read over held data, and no more once a member screen shows it', async () => {
+      client.setQueryData(SONGS_KEY, [], { updatedAt: 1 });
+      const view = render(around(client, <SongsScreen read={cutRead} />));
+      expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
+      view.rerender(around(client, <MemberScreen read={cutRead} />));
+      await waitFor(() => expect(readAlerts()).toEqual([]));
+      view.rerender(around(client, <SongsScreen read={cutRead} />));
       expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
     });
 

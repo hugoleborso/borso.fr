@@ -2,7 +2,7 @@ import type { ParseKeys } from 'i18next';
 import { RefusedChangeError } from './band/change-runner.setup';
 import { BandStoppedError } from './band/change-waiter.utils';
 import { isRecordGone } from './missing-record.utils';
-import { isCutByNetwork, selectUnkeptFailureKey } from './needs-network.utils';
+import { selectUnkeptFailureKey } from './needs-network.utils';
 import { PasskeyPromptClosedError } from './passkey-prompt.utils';
 
 const IDENTIFIER = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/giu;
@@ -21,6 +21,7 @@ export interface ShownRead extends ReadProgress {
   readonly isHeld: boolean;
   readonly isCutOff: boolean;
   readonly isOffline: boolean;
+  readonly isOnMemberScreen: boolean;
 }
 
 export interface SentChange {
@@ -43,17 +44,6 @@ export interface FailedChange {
 export function isReadUnanswered(read: ReadProgress): boolean {
   if (read.status !== 'pending') return read.status === 'error';
   return read.errorUpdateCount > 0 || read.fetchStatus === 'paused';
-}
-
-function isReadCutByNetwork(read: ReadProgress, error: unknown): boolean {
-  return isReadUnanswered(read) && isCutByNetwork(error);
-}
-
-export function isNetworkSilent(
-  isServerSilent: boolean,
-  shownReads: readonly { readonly state: ReadProgress; readonly error: unknown }[],
-): boolean {
-  return isServerSilent || shownReads.some(({ state, error }) => isReadCutByNetwork(state, error));
 }
 
 export function identifyChange({ scopeId, variables }: SentChange): string {
@@ -121,9 +111,10 @@ export function listReadFailures(
   error: unknown,
   said: SaidFailures,
 ): readonly unknown[] {
-  const isLeftToOfflineBanner = read.isHeld && read.isCutOff;
+  const isLeftToOfflineBanner = read.isOnMemberScreen && read.isHeld && read.isCutOff;
   const isPartOutOfReach = read.status === 'success' && !read.isHeld && read.isOffline;
-  const isUnanswered = isReadUnanswered(read) || isPartOutOfReach;
+  const isFrozenForVisitor = !read.isOnMemberScreen && read.fetchStatus === 'paused';
+  const isUnanswered = isReadUnanswered(read) || isPartOutOfReach || isFrozenForVisitor;
   const isQuiet = isLeftToOfflineBanner || !read.isShown || !isUnanswered || said.has(error);
   return isQuiet ? [] : [error];
 }

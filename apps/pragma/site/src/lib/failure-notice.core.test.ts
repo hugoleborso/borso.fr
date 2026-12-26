@@ -7,7 +7,6 @@ import {
   type FailedChange,
   listReadFailures,
   isHeldForScreen,
-  isNetworkSilent,
   isUntoldOnScreen,
   isReadUnanswered,
   listUnsaid,
@@ -33,6 +32,7 @@ const FAILED_READ = {
   isHeld: false,
   isCutOff: false,
   isOffline: false,
+  isOnMemberScreen: true,
 } as const;
 
 function sent(mutationId: number, variables: unknown, scopeId = 'songs'): SentChange {
@@ -73,22 +73,6 @@ describe('isReadUnanswered', () => {
   });
 });
 
-describe('isNetworkSilent', () => {
-  const answered = { state: FRESH_READ, error: undefined };
-
-  it.each([
-    ['a read the network cut', FAILED_READ, new NetworkDropError('cut'), true],
-    ['a read the server refused', FAILED_READ, new ApiError(500, 'songs 500', null), false],
-    ['a cut read answered since', FRESH_READ, new NetworkDropError('cut'), false],
-  ] as const)('for %s', (_case, state, error, isSilent) => {
-    expect(isNetworkSilent(false, [answered, { state, error }])).toBe(isSilent);
-  });
-
-  it('for a server the live connection gets no answer from, whatever the reads say', () => {
-    expect(isNetworkSilent(true, [answered])).toBe(true);
-  });
-});
-
 describe('listReadFailures', () => {
   it('tells the failure of a read the shown screen waits for, by default', () => {
     expect(listReadFailures(FAILED_READ, REFUSAL, NOTHING_SAID)).toEqual([REFUSAL]);
@@ -119,6 +103,25 @@ describe('listReadFailures', () => {
     'with an answer whole for the screen %s and no network %s, tells %o',
     (isHeld, isOffline, told) => {
       const read = { ...FAILED_READ, status: 'success', isHeld, isOffline } as const;
+      expect(listReadFailures(read, undefined, NOTHING_SAID)).toEqual(told);
+    },
+  );
+
+  it('tells a visitor the cut read over held data, which no pill dates for them', () => {
+    const read = { ...FAILED_READ, isHeld: true, isCutOff: true, isOnMemberScreen: false };
+    expect(listReadFailures(read, REFUSAL, NOTHING_SAID)).toEqual([REFUSAL]);
+  });
+
+  it.each([
+    [false, 'success', 'paused', [undefined]],
+    [false, 'success', 'fetching', []],
+    [false, 'pending', 'fetching', []],
+    [true, 'success', 'paused', []],
+  ] as const)(
+    'on a member screen %s, tells a %s read that is %s as %o',
+    (isOnMemberScreen, status, fetchStatus, told) => {
+      const progress = { ...FRESH_READ, status, fetchStatus };
+      const read = { ...FAILED_READ, ...progress, isHeld: true, isOffline: true, isOnMemberScreen };
       expect(listReadFailures(read, undefined, NOTHING_SAID)).toEqual(told);
     },
   );

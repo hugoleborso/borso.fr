@@ -1,6 +1,9 @@
 // @vitest-environment jsdom
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { onlineManager } from '@tanstack/react-query';
+import { waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { FailureNotice } from '../../components/organisms/FailureNotice';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
@@ -60,12 +63,17 @@ function openRoundState(ownVotes: readonly string[]) {
   };
 }
 
+const LONGEST_POLL_AND_RETRY_MS = 5_000;
 const FLUSH_ATTEMPTS_MAX = 8;
 const WRITES_OF_ONE_RETRIED_VOTE = 2;
 
 function findButtonByText(container: HTMLElement, text: string): HTMLButtonElement | null {
   const buttons = [...container.querySelectorAll('button')];
   return buttons.find((button) => button.textContent.includes(text)) ?? null;
+}
+
+function readAlert(): string | null {
+  return document.querySelector('[role=alert]')?.textContent ?? null;
 }
 
 async function flushUntil(hasSettled: () => boolean): Promise<void> {
@@ -88,6 +96,7 @@ describe('the public vote page', () => {
   });
 
   afterEach(() => {
+    onlineManager.setOnline(true);
     tree?.unmount();
     tree = null;
     fetchStub?.restore();
@@ -99,6 +108,7 @@ describe('the public vote page', () => {
     tree = mountWithClient(
       createIsolatedQueryClient(),
       <MemoryRouter initialEntries={[`/vote/${A_CONCERT}`]}>
+        <FailureNotice />
         <Routes>
           <Route path="/vote/:sessionId" element={<VotePage />} />
         </Routes>
@@ -206,6 +216,30 @@ describe('the public vote page', () => {
     await flushUntil(() => voteRow()?.textContent.includes('3') === true);
     expect(voteRow()?.textContent).toContain('3');
   });
+
+  it.each([true, false])(
+    'says that the round shown is no longer read once the network is gone, on a phone that says online is %s',
+    async (isPhoneOnline) => {
+      localStorage.setItem(BALLOT_STORAGE_KEY, A_BALLOT);
+      await renderVotePage(() => Promise.resolve(jsonResponse(openRoundState([]))));
+      await flushUntil(() => voteRow() !== null);
+      expect(readAlert()).toBeNull();
+
+      fetchStub?.restore();
+      fetchStub = stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
+      onlineManager.setOnline(isPhoneOnline);
+      await waitFor(() => expect(readAlert()).toContain('could not be loaded'), {
+        timeout: LONGEST_POLL_AND_RETRY_MS,
+      });
+      expect(voteRow()).not.toBeNull();
+
+      fetchStub.restore();
+      fetchStub = stubFetch(() => Promise.resolve(jsonResponse(openRoundState([]))));
+      onlineManager.setOnline(true);
+      await waitFor(() => expect(readAlert()).toBeNull(), { timeout: LONGEST_POLL_AND_RETRY_MS });
+    },
+    2 * LONGEST_POLL_AND_RETRY_MS,
+  );
 
   it('mints a fresh ballot and sends the vote again when the server refuses the remembered one', async () => {
     localStorage.setItem(BALLOT_STORAGE_KEY, A_STALE_BALLOT);
