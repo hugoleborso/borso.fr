@@ -1,40 +1,49 @@
 ---
-summary: 'pragma''s Spotify credential lives in one SSM parameter per stage, and a missing one looks exactly like a song Spotify does not carry.'
+summary: 'pragma''s Spotify credential lives in one SSM parameter every stage reads, the account connects on production only, and an empty `spotify_checked_at` means Spotify never answered about a song.'
 triggers:
   paths:
     - 'apps/pragma/api/src/songs/spotify*.ts'
+    - 'apps/pragma/api/src/spotify/**'
   commands:
     - 'open\.spotify\.com|api\.spotify\.com'
 ---
 
 # Spotify credentials for pragma
 
-pragma resolves a song's Spotify track once, from the ISRC Deezer returned, and
-stores the id. The call needs a Spotify client id and secret. This page is how
-they are created and where they go. The decision behind the shape is
-[ADR-2026-09-15T2023](../adr/2026-09-15T2023-spotify-track-ids-resolved-by-isrc-at-link-time.md).
+pragma uses one Spotify application in two ways. As itself, it finds a song's
+Spotify track from the ISRC Deezer returned
+([ADR-2026-09-15T2023](../adr/2026-09-15T2023-spotify-track-ids-resolved-by-isrc-at-link-time.md)).
+For the band's account, it writes the playlist of a setlist, with an approval a
+member gives from the Band tab
+([ADR-2026-12-26T0054](../adr/2026-12-26T0054-pragma-connects-spotify-with-the-authorization-code-flow.md)).
+Both need the client id and secret. This page is how they are created and where
+they go.
 
-## The credential does nothing until it is seeded, and says nothing when it is missing
+## Tell a missing credential from a missing song
 
-A stage with no parameter resolves no Spotify ids. Songs still save, the listen
-dialog still opens, and the Spotify entry silently falls back to a search
-address. That is the same thing a member sees for a song Spotify genuinely does
-not carry, so **nothing in the interface distinguishes "not configured" from
-"not found"**. Seed the parameter before concluding that a song has no Spotify
-track.
+- `song.spotify_checked_at` is the date Spotify answered about the song. A date
+  with no `spotify_track_id` means Spotify does not carry it. No date and no
+  track means Spotify has not answered about the song as it is now, or the song
+  has no ISRC to ask with.
+- On production, the "Spotify" row of the Band tab reads "Indisponible" when
+  the credential is missing. A preview always reads so, because Spotify knows no
+  preview address, so the row says nothing about the credential there.
+
+A song still saves without the credential, and its Spotify entry in the listen
+dialog opens a search.
 
 ## 1. Create the Spotify application
 
 1. Sign in at <https://developer.spotify.com/dashboard> with the band's account.
+   It needs Spotify Premium, and only its owner and five users he lists can
+   connect ([access tiers](https://developer.spotify.com/documentation/web-api/concepts/access-tiers),
+   read 2026-12-26).
 2. *Create app*. The name and description are free text. The redirect URI is
-   required by the form but never used: this application speaks the
-   client-credentials flow, which has no user to redirect, so any valid URL
-   (`https://pragma-music.fr`) is fine.
+   `https://pragma-music.fr/api/spotify/callback`. Spotify compares it exactly
+   with the `SPOTIFY_REDIRECT_URI` that `apps/pragma/cdk/lib/stack.ts` sets on
+   production, so any other host or path ends the connection at Spotify.
 3. In the app's settings, copy the **Client ID** and reveal the **Client
    secret**.
-
-The client-credentials flow reaches the search endpoint and nothing that
-belongs to a person, which is all this feature needs.
 
 ## 2. Write the parameter
 
@@ -64,28 +73,32 @@ template; only the name does.
 
 ## 3. Rotating
 
-`put-parameter --overwrite` with the new value, and nothing else. No deploy, no
-CDK change. A warm Lambda keeps the old credential until it is recycled, so a
-rotation takes effect within minutes rather than instantly — which is fine for a
-credential that only reads a public search endpoint.
+`put-parameter --overwrite` with the new value. No deploy, no CDK change. A warm
+Lambda keeps the old credential until it is recycled. The secret also refreshes
+the connected account's token, so an export can answer `spotify-refused` until
+then (inferred from the code). Whether Spotify keeps an approval given under the
+old secret is unknown. If it does not, a member reconnects from the Band tab.
 
 ## Running it locally
 
-`SPOTIFY_CREDENTIALS` short-circuits the parameter read, so a developer never
-needs AWS credentials to work on this:
+`pnpm dev` and `scripts/dev-server.sh start pragma` use a fake Spotify and need
+no credential (`apps/pragma/api/src/main.dev.ts`). `SPOTIFY_CREDENTIALS` replaces
+the fake, and wins over the parameter:
 
-```bash
-SPOTIFY_CREDENTIALS="<client-id>:<client-secret>" pnpm dev
-```
-
-The inline variable wins over the parameter when both are set. With neither, the
-resolution returns null and every song keeps the search address, which is a
-perfectly workable state for front-end work.
+- `SPOTIFY_CREDENTIALS="<client-id>:<client-secret>" pnpm dev` asks the real
+  Spotify about ISRCs. The Band row reads "Indisponible", because no return
+  address is set.
+- `SPOTIFY_CREDENTIALS= pnpm dev` runs with no credential at all.
 
 ## What to expect of the coverage
 
-Deezer and Spotify do not carry identical catalogues. A song whose ISRC Spotify
-never ingested resolves to nothing and keeps its search address forever, or
-until someone re-links it after Spotify's catalogue changes. This is ordinary,
-not a fault, and there is no backfill to run: re-picking the song from the
-Deezer search re-resolves it.
+Deezer and Spotify do not carry identical catalogues. On 2026-12-26, Spotify
+found 128 of the 132 production songs that had an ISRC (measured).
+
+Existing songs need no script. A bounded pass asks Spotify about each song it
+never answered about, at the end of a connection and at the start of every
+playlist export. It never asks twice about a song Spotify answered about. A save
+that sends the song's ISRC and no Spotify track asks again, so picking the song
+again in the Deezer search does. A member can also paste the track's
+`open.spotify.com/track/<id>` address in the song's listening links, and the
+export uses it.

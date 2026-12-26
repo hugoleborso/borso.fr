@@ -38,6 +38,7 @@ describe('isKeptWrite', () => {
     ['POST', '/api/uploads/sign'],
     ['POST', '/api/takes/sign'],
     ['POST', '/api/takes'],
+    ['PUT', `/api/setlists/${SESSION_ID}/spotify-playlist`],
     ['POST', '/api/read-batch'],
   ])('leaves %s %s to the network', (method, path) => {
     expect(isKeptWrite(method, path)).toBe(false);
@@ -64,6 +65,12 @@ describe('findUnkeptWrite', () => {
     });
     expect(findUnkeptWrite('POST', '/oauth/token')?.reason).toBe('holds-a-secret');
     expect(findUnkeptWrite('POST', '/api/__test/seed')?.reason).toBe('needs-the-network-now');
+    expect(findUnkeptWrite('POST', '/api/spotify/authorization')?.reason).toBe(
+      'needs-the-network-now',
+    );
+    expect(findUnkeptWrite('PUT', '/api/setlists/:id/spotify-playlist')?.reason).toBe(
+      'needs-the-network-now',
+    );
   });
 
   it('matches the pattern of a mounted route as well as a real path', () => {

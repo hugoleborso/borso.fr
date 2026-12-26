@@ -54,6 +54,12 @@ Held by: `setlist-breaks.controller.test.ts` › keeps every position distinct w
 - Deleting a setlist deletes its breaks.
 Held by: `setlist-breaks.controller.test.ts` › deletes the breaks of a deleted setlist
 
+## Setlist playlist
+
+- A setlist keeps one playlist, even when two members export it at the same
+  moment.
+Held by: `setlist-spotify-playlist.controller.test.ts` › creates one playlist when two members export the setlist at the same moment
+
 ## Vote
 
 - A vote is deleted with the member who cast it.

@@ -95,6 +95,7 @@ const ANSWERS: Readonly<Record<string, unknown>> = {
   '/api/sessions/concert-1': { session: CONCERT },
   '/api/gear-items/concert-1': { items: [], copySource: null },
   '/api/setlists/by-session/concert-1': { setlists: [SETLIST] },
+  '/api/spotify/connection': { status: 'none', accountId: null, accountName: null },
   '/api/tasks': { tasks: [] },
   '/api/setlists': { setlists: [SETLIST] },
   '/api/setlists/setlist-1': { setlist: SETLIST },

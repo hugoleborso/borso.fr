@@ -28,6 +28,7 @@ export const QUERY_READ_ROOTS: Readonly<Record<string, readonly ApiRoot[]>> = {
   setlists: ['setlists'],
   sketches: ['sketches'],
   songs: ['songs', 'concert-registrations'],
+  spotify: ['spotify'],
   streaks: ['streaks'],
   studies: ['studies', 'mastery'],
   takes: ['takes'],

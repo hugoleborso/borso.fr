@@ -1,6 +1,7 @@
 /** @Feature setlists */
 
 import { placeIdAfter } from '@domain/running-order.core';
+import type { SetlistSpotifyPlaylist } from '@domain/spotify-playlist.core';
 import { replaceEntityById } from './optimistic.utils';
 import { type Lineup, normalizeLineup, type StoredLineup } from '@domain/lineup.core';
 
@@ -135,6 +136,18 @@ export function renameSetlistInCache<TSetlist extends MinimalSetlistSummary>(
   return {
     setlists: cache.setlists.map((setlist) =>
       setlist.id === setlistId ? { ...setlist, name } : setlist,
+    ),
+  };
+}
+
+export function showPlaylistInCache<TSetlist extends MinimalSetlistSummary>(
+  cache: SetlistsCache<TSetlist>,
+  setlistId: string,
+  spotifyPlaylist: SetlistSpotifyPlaylist | null,
+): SetlistsCache<TSetlist> {
+  return {
+    setlists: cache.setlists.map((setlist) =>
+      setlist.id === setlistId ? { ...setlist, spotifyPlaylist } : setlist,
     ),
   };
 }

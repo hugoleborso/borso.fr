@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildOptimisticSong, mergeSongUpdate } from './song-cache.core';
+import { buildOptimisticSong, mergeSongUpdate, mergeSpotifyAnswers } from './song-cache.core';
 
 type ExistingSong = Parameters<typeof mergeSongUpdate>[0];
 
@@ -21,6 +21,7 @@ const EXISTING_SONG = {
   deezerTrackId: null,
   deezerAlbumId: null,
   spotifyTrackId: null,
+  spotifyCheckedAt: null,
   album: null,
   durationSeconds: null,
   isrcs: [],
@@ -48,6 +49,7 @@ describe('buildOptimisticSong', () => {
       defaultLineup: {},
       baseEnergy: null,
       charts: [],
+      spotifyCheckedAt: null,
     });
   });
 
@@ -121,5 +123,15 @@ describe('mergeSongUpdate', () => {
 
   it('reads an empty patch as no change at all', () => {
     expect(mergeSongUpdate(EXISTING_SONG, {})).toEqual(EXISTING_SONG);
+  });
+});
+
+describe('mergeSpotifyAnswers', () => {
+  it('dates and links the songs Spotify answered about, and leaves the others as they were', () => {
+    const other = { ...EXISTING_SONG, id: 'song-2' };
+    const answer = { id: 'song-1', spotifyTrackId: 'track-1', spotifyCheckedAt: CREATED_AT };
+    expect(
+      mergeSpotifyAnswers([EXISTING_SONG, other], [answer, { ...answer, id: 'song-3' }]),
+    ).toStrictEqual([{ ...EXISTING_SONG, ...answer }, other]);
   });
 });

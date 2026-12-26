@@ -1,5 +1,6 @@
 import { serve } from '@hono/node-server';
 import { type WebSocket, WebSocketServer } from 'ws';
+import { buildFakeSpotifyEnvironment } from './__test/fake-spotify.core';
 import { createApp } from './app';
 import { useConnectionPoster } from './realtime/connection-poster.setup';
 import { isSocketReplyAccepted, sendWhenOpen } from './realtime/local-socket.core';
@@ -45,6 +46,10 @@ socketServer.on('connection', (socket, request) => {
 });
 
 process.env.WEBSOCKET_CLIENT_URL = `ws://localhost:${socketPort}`;
+
+if (process.env.SPOTIFY_CREDENTIALS === undefined) {
+  Object.assign(process.env, buildFakeSpotifyEnvironment(`http://localhost:${apiPort}`));
+}
 
 // @FollowsBlueprint api-dev-entrypoint
 const app = createApp();

@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { getDatabase } from '../database/client';
 import * as schema from '../database/schema';
 import { assistantGrantUseTable } from '../oauth/oauth.schema';
+import type { FakeConnectionRow } from './fake-spotify.core';
 import { PRODUCTION_SCHEMA, readErrorCode } from './schema-boundary.core';
 
 const TABLES_THE_SEED_KEEPS: ReadonlySet<unknown> = new Set([
@@ -34,6 +35,19 @@ export async function insertSeedAssistantGrant(rows: SeedAssistantGrantRows): Pr
   await database.insert(schema.authOAuthAccessTokenTable).values(rows.accessToken);
   await database.insert(schema.authOAuthConsentTable).values(rows.consent);
   await database.insert(assistantGrantUseTable).values(rows.use);
+}
+
+const BAND_CONNECTION_ID = 1;
+
+export async function replaceSpotifyConnection(
+  connection: FakeConnectionRow | null,
+): Promise<void> {
+  const database = getDatabase();
+  await database.delete(schema.spotifyConnectionTable);
+  if (connection === null) return;
+  await database
+    .insert(schema.spotifyConnectionTable)
+    .values({ id: BAND_CONNECTION_ID, ...connection });
 }
 
 export async function tryReadingProductionMembers(): Promise<string | null> {

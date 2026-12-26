@@ -23,6 +23,8 @@ const SECTION_PATHS = [
   '/account',
 ];
 
+const NOT_CONNECTED = { status: 'none', accountId: null, accountName: null };
+
 function renderBandPage(): void {
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
@@ -38,7 +40,11 @@ describe('the band page', () => {
   let stub: FetchStub | null = null;
 
   beforeEach(() => {
-    stub = stubFetch(() => Promise.resolve(jsonResponse({ bandLinks: [] })));
+    stub = stubFetch(({ url }) =>
+      Promise.resolve(
+        jsonResponse(url.includes('/api/spotify/') ? NOT_CONNECTED : { bandLinks: [] }),
+      ),
+    );
   });
 
   afterEach(() => {
@@ -52,6 +58,12 @@ describe('the band page', () => {
     const links = within(menu).getAllByRole('link');
     expect(links.map((link) => link.getAttribute('href'))).toEqual(SECTION_PATHS);
     expect(links[0]?.textContent).toBe('Tasks');
+  });
+
+  it('ends its menu with the Spotify row', async () => {
+    renderBandPage();
+    const connect = await screen.findByRole('button', { name: /Spotify/ });
+    expect(screen.getAllByRole('listitem').at(-1)?.contains(connect)).toBe(true);
   });
 
   it('shows the menu or the band links, chosen from two tabs in its fixed header', async () => {
