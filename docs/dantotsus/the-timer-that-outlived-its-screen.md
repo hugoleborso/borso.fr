@@ -91,4 +91,4 @@ The three new tests fail on the former hooks, with one timer left in Pragma and 
 
 **Library considered:** `usehooks-ts` 3.1.1 and `use-debounce` 10.1.3, both read in their npm package. Each cancels its debounce when the component unmounts, through an effect of its own. `useTimedOffer` and `useRefusedSend` need a value that settles, not a debounced call, and the store that does it is 38 lines this repository already had, so neither replaces it.
 
-**Similar instances:** `grep -rnE "setTimeout\(|setInterval\(|debounce\(" apps/*/site/src`, each read or passed by the rule. What is left calls out of React or a store with listeners, which does nothing once nobody listens.
+**Similar instances:** `grep -rnE "setTimeout\(|setInterval\(|debounce\(" apps/*/site/src`, each read or passed by the rule. What is left calls out of React or a store with listeners, which does nothing once nobody listens, apart from the slider of Mois des darons (`slider-play.hook.ts`), whose `setInterval` sets state and is cleared when its element leaves, held by a test.

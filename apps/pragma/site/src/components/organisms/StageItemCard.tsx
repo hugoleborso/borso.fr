@@ -48,7 +48,7 @@ interface DetailProps {
 }
 
 const FIELD_CLASS =
-  'flex min-w-0 flex-col gap-1 short-screen:flex-row short-screen:items-center short-screen:gap-2';
+  'flex min-w-0 flex-col gap-1 portrait:short-screen:min-[22.5rem]:flex-row portrait:short-screen:min-[22.5rem]:items-center portrait:short-screen:min-[22.5rem]:gap-2';
 const NAME_CLASS_BY_SIZE = {
   regular: 'text-title',
   long: 'text-body leading-tight font-medium',

@@ -40,7 +40,7 @@ export function measureClassLength(
       .filter((name) => name.startsWith(prefix))
       .flatMap((name) => readPixels(name.slice(prefix.length)) ?? []);
   const shortened = isWindowShort ? readAll(`short:${utility}-`) : [];
-  const [length] = [...shortened, ...readAll(`${utility}-`)];
+  const length = [...shortened, ...readAll(`${utility}-`)].at(0);
   if (length === undefined) throw new Error(`no ${utility} length in "${classNames}"`);
   return length;
 }

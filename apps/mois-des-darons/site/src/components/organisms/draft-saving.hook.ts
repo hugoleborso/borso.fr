@@ -16,7 +16,7 @@ export interface DraftSaving {
 /**
  * @Blueprint hook-timer-owned-by-handlers
  * @BlueprintName Hook Whose Timer Is Started And Cleared By Its Own Handlers
- * @BlueprintUsage Use for a timer that begins on one call and ends on another and whose end calls out of React, such as a save. A timer that ends by changing what React shows is `useSettledValue` of `@borso/shared`.
+ * @BlueprintUsage Use for a timer that begins on one call and ends on another and whose end calls out of React, such as a save, or for a step that repeats. A single timer that ends by changing what React shows is `useSettledValue` of `@borso/shared`.
  * @BlueprintDescription Holds the pending timer in a ref and clears it before each new start, so a second call is never ended by the first one's timer. A ref dies with its component and a timer does not, so the hook also returns the callback its element runs when it leaves the screen, which here saves what was waiting.
  */
 export function useDraftSaving(boardId: string): DraftSaving {

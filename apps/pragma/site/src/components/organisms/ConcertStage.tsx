@@ -123,17 +123,17 @@ export function ConcertStage({
       )}
       {isFullScreen ? null : (
         <div
-          className="absolute top-2 left-[calc(0.75rem+env(safe-area-inset-left))] z-30 hidden rounded-pill bg-stage-scrim px-3 stage-landscape:block"
+          className="absolute top-2 left-[calc(0.75rem+env(safe-area-inset-left))] z-30 hidden rounded-pill bg-stage-scrim stage-landscape:block"
           data-stage-controls
         >
-          <BackLink to={back.to} label={back.label} isOnStage />
+          <BackLink to={back.to} label={back.label} place="stage" />
         </div>
       )}
       <div
         role="group"
         aria-label={t('gear.stage.layersLabel')}
         data-stage-controls
-        className="relative z-30 flex flex-wrap justify-end gap-1.5 px-2 pt-2"
+        className="pointer-events-none relative z-30 flex flex-wrap justify-end gap-1.5 px-2 pt-2 *:pointer-events-auto"
       >
         {isToggleShown ? (
           <IconButton

@@ -292,6 +292,7 @@ describe('the Add songs sheet', () => {
     try {
       render(<SetlistSongPicker {...buildProps()} />);
       fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Psycho Chicken' } });
+      expect(songSearch.useSongSearch).toHaveBeenLastCalledWith('');
       act(() => {
         vi.advanceTimersByTime(SEARCH_PAUSE_MS);
       });

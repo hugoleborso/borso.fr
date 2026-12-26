@@ -16,7 +16,7 @@ const LEAST_WIDTH = Math.min(...FITTING.map(({ width }) => width));
 const LEAST_HEIGHT = Math.min(...FITTING.map(({ height }) => height));
 
 export const SCROLL_SCAN = `(() => {
-  if (innerWidth < ${String(LEAST_WIDTH)} || innerHeight < ${String(LEAST_HEIGHT)}) return '[]';
+  if (innerWidth < ${String(LEAST_WIDTH)} || innerHeight < ${String(LEAST_HEIGHT)}) return 'not judged, a window under ${String(LEAST_WIDTH)}x${String(LEAST_HEIGHT)} may scroll';
   const LISTS = 'ul,ol,tbody,[role=list],[role=listbox],[role=feed],[role=grid],[role=table]';
   const ROOT = document.scrollingElement;
   const scrolls = (value) => value === 'auto' || value === 'scroll';
@@ -53,7 +53,10 @@ export const SCROLL_SCAN = `(() => {
     return [describe(element) + ' scrolls ' + axis.name + ': ' + content + ' px in ' + view + ' px, ' + Math.round(rows) + ' px of it one list'];
   });
   const inner = [...document.body.querySelectorAll('*')].filter((element) => element !== ROOT && !element.matches('textarea,select,[data-text-viewer]') && isScroller(element));
-  return JSON.stringify([ROOT, ...inner].flatMap(inspect));
+  const findings = [ROOT, ...inner].flatMap(inspect);
+  const hidden = Math.max(...[ROOT, document.body].map((element) => element.scrollHeight - element.clientHeight));
+  if (findings.length === 0 && isLocked('Y') && hidden > 1) return 'not judged, the page is locked with ' + hidden + ' px under the window';
+  return JSON.stringify(findings);
 })()`;
 const FINDINGS = /^"\[.+\]"$/su;
 

@@ -107,7 +107,8 @@ A timer outlives the component that started it. A `setTimeout` or a `debounce`
 whose callback calls a state setter fires after the screen has closed, and in a
 test it fires after jsdom is gone and fails the whole run. Hold the value in
 `useSettledValue` of `@borso/shared/settled-value/settled-value.hook`, whose
-timer ends with its last reader
+timer ends with its last reader. A step that repeats, such as a slider that
+plays, is a `setInterval` its element clears when it leaves
 ([dantotsu](../dantotsus/the-timer-that-outlived-its-screen.md)).
 
 ```ts

@@ -3,6 +3,7 @@ summary: 'A pragma preview clones production''s credentials; an agent signs in o
 triggers:
   commands:
     - 'pragma-pr-\d+(-api)?\.preview\.borso\.fr'
+    - 'scripts/iphone\.sh'
 ---
 
 # A pragma preview cannot be signed into
@@ -51,6 +52,10 @@ dependency bump is most likely to break:
 That was enough to validate the hono, zod-validator and drizzle upgrades in
 PR #95 on the preview. The authenticated **screens** were not covered there,
 and were driven locally instead.
+
+A steps file for `scripts/iphone.sh` hits the same wall. On PR #595 two runs
+typed the fixture password into the preview, and every signed-in step failed.
+In Safari, a Pragma preview shows its public pages only.
 
 ## If you need the authenticated screens
 

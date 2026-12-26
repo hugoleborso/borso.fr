@@ -67,6 +67,8 @@ export function PageHeader({
     leading === undefined &&
     inline === undefined &&
     selectTitleSize(title) === 'regular';
+  const placeWithoutCover = isOnBackLine ? 'titleLine' : 'page';
+  const backPlace = isBackBesideCover ? 'besideCover' : placeWithoutCover;
   const glideClass = isFoldedOnPhone === undefined ? undefined : GLIDE_CLASS;
   const isTitleOnOneLine = subtitle !== undefined && leading === undefined && isExtremeName(title);
   const isSubtitleCut = typeof subtitle === 'string' && hasExtremeName(subtitle);
@@ -89,12 +91,7 @@ export function PageHeader({
             isOnBackLine && isFoldedOnPhone === true && FOLDED_BACK_LINE_CLASS,
           )}
         >
-          <BackLink
-            to={back.to}
-            label={back.label}
-            isOnTitleLine={isOnBackLine}
-            isBesideCover={isBackBesideCover}
-          />
+          <BackLink to={back.to} label={back.label} place={backPlace} />
         </FoldOnPhone>
       )}
       {crumb !== undefined && crumb !== null && (
