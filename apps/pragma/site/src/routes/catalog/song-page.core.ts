@@ -1,6 +1,6 @@
 /** @Feature songs */
 
-import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 
 export interface SetlistOfSong {
   readonly id: string;

@@ -107,6 +107,11 @@ describe('a create that names the identifier of its row', () => {
     });
   }
 
+  async function put(path: string, body: unknown): Promise<Response> {
+    const { app, cookieHeader } = session;
+    return await jsonRequest(app, path, { method: 'PUT', body, cookieHeader });
+  }
+
   async function createRow(path: string, name: string, body: object): Promise<string> {
     const created = await readJson(await post(path, body), createdSchema);
     return rowSchema.parse(created[name]).id;
@@ -318,6 +323,39 @@ describe('a create that names the identifier of its row', () => {
       expect(await response.json()).toStrictEqual(ID_TAKEN);
     }
     expect(await readEntryIds(mine.setlistId)).toStrictEqual([ownEntryId]);
+  });
+
+  it('closes a vote into the songs it lists, under the identifiers it names', async () => {
+    const { setlistId, songIds, path } = await createSetlistOf(['A', 'B']);
+    const entryIds = songIds.map(() => randomUUID());
+    await put(`${path}/vote-status`, { status: 'voting', targetSongCount: 2 });
+    await put(`${path}/votes/${songIds[0] ?? ''}`, { points: 3 });
+
+    const unevenlyNamed = await post(`${path}/close`, { songIds, entryIds: entryIds.slice(1) });
+    const closed = await post(`${path}/close`, { songIds, entryIds });
+
+    expect([unevenlyNamed.status, closed.status]).toStrictEqual([400, 200]);
+    expect(await readEntryIds(setlistId)).toStrictEqual(entryIds);
+  });
+
+  it('copies gear under the identifiers it names, and names the item it left out', async () => {
+    const [from, to] = [randomUUID(), randomUUID()];
+    const concert = { kind: 'concert', venue: 'La Java', capacity: 80 };
+    await post('/api/sessions', { ...concert, id: from, date: '2099-03-01T19:00:00Z' });
+    await post('/api/sessions', { ...concert, id: to, date: '2099-04-01T19:00:00Z' });
+    const itemIds: readonly string[] = [randomUUID(), randomUUID()];
+    for (const id of itemIds) await post(`/api/gear-items/${from}`, { id, label: 'Amp' });
+    const named = { itemId: itemIds[0], id: randomUUID() };
+
+    const copied = await post(`/api/gear-items/${to}/copy`, {
+      fromSessionId: from,
+      copies: [named],
+    });
+
+    const { items } = await readJson(copied, z.object({ items: z.array(rowSchema) }));
+    expect(items).toHaveLength(itemIds.length);
+    expect(items.map(({ id }) => id)).toContain(named.id);
+    expect(items.some(({ id }) => itemIds.includes(id))).toBe(false);
   });
 
   it('writes one comment under it, and refuses one that belongs to another take', async () => {

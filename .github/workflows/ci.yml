@@ -522,6 +522,46 @@ jobs:
       - run: pnpm --filter @borso-app/archipel run test:browser
         if: steps.filter.outputs.table == 'true'
 
+  # The band's rows and its waiting changes in real engines: they survive a
+  # browser that closes with no network, which jsdom has no disk to show. WebKit
+  # is the engine of the iPhones, and no agent container holds it. The filter
+  # sits on the steps, as above.
+  pragma-band:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            band:
+              - 'apps/pragma/site/**'
+              - 'apps/pragma/domain/**'
+              - 'apps/pragma/browser/**'
+              - 'apps/pragma/*.config.ts'
+              - 'apps/pragma/package.json'
+              - 'pnpm-workspace.yaml'
+      - uses: pnpm/action-setup@v6
+        if: steps.filter.outputs.band == 'true'
+      - uses: actions/setup-node@v7
+        if: steps.filter.outputs.band == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: steps.filter.outputs.band == 'true'
+      - run: pnpm --filter @borso-app/pragma exec playwright install --with-deps ${{ matrix.engine }}
+        if: steps.filter.outputs.band == 'true'
+      - run: pnpm --filter @borso-app/pragma run test:browser
+        if: steps.filter.outputs.band == 'true'
+        env:
+          PRAGMA_BROWSER_ENGINE: ${{ matrix.engine }}
+
   deck-content:
     runs-on: ubuntu-latest
     timeout-minutes: 10

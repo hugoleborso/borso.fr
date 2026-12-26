@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import '../../i18n/i18n.setup';
+import { i18next } from '../../i18n/i18n.setup';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { seedBandList } from '../../lib/band/band-start.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 import {
   createIsolatedQueryClient,
   deferred,
@@ -10,7 +12,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { type SpotifyConnectionView, spotifyKeys } from '../../lib/queries/spotify.queries';
+import type { SpotifyConnectionView } from '../../lib/queries/spotify.queries';
 import { BandSpotifyRow } from './BandSpotifyRow';
 
 const AUTHORIZE_URL = 'https://accounts.spotify.com/authorize?state=signed';
@@ -30,20 +32,23 @@ vi.mock('../../lib/page-location.adapter', () => ({
 const installedStubs: FetchStub[] = [];
 
 function renderRow(
-  connection: SpotifyConnectionView,
+  connection: SpotifyConnectionView | Promise<SpotifyConnectionView>,
   authorization: Promise<Response> = Promise.resolve(jsonResponse({ authorizeUrl: AUTHORIZE_URL })),
   kept?: SpotifyConnectionView,
 ): FetchStub {
   const queryClient = createIsolatedQueryClient();
-  if (kept !== undefined) queryClient.setQueryData(spotifyKeys.connection(), kept);
-  const stub = stubFetch((request) =>
-    request.method === 'POST' ? authorization : Promise.resolve(jsonResponse(connection)),
-  );
+  if (kept !== undefined) seedBandList(queryClient, 'spotifyConnection', [kept]);
+  const stub = stubFetch(async ({ method, url }) => {
+    if (method === 'POST') return await authorization;
+    const { pathname } = new URL(url);
+    const isConnection = pathname === '/api/spotify/connection';
+    return jsonResponse(isConnection ? await connection : EMPTY_BAND_ANSWERS[pathname]);
+  });
   installedStubs.push(stub);
   render(
-    <QueryClientProvider client={queryClient}>
+    <BandProvider client={queryClient}>
       <BandSpotifyRow className="" />
-    </QueryClientProvider>,
+    </BandProvider>,
   );
   return stub;
 }
@@ -52,7 +57,15 @@ afterEach(() => {
   cleanup();
   for (const stub of installedStubs.splice(0)) stub.restore();
   leavePageFor.mockClear();
+  vi.restoreAllMocks();
 });
+
+function setNetwork(isOnline: boolean): void {
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(isOnline);
+  act(() => {
+    globalThis.dispatchEvent(new Event(isOnline ? 'online' : 'offline'));
+  });
+}
 
 // @FollowsBlueprint test-component-render
 describe('the Spotify row of the Band tab', () => {
@@ -86,8 +99,10 @@ describe('the Spotify row of the Band tab', () => {
   });
 
   it('reads the connection again over a kept answer, as on the return from Spotify', async () => {
-    renderRow(CONNECTED, undefined, NOT_CONNECTED);
-    expect(screen.getByRole('button').textContent).toBe('SpotifyConnect');
+    const answer = deferred<SpotifyConnectionView>();
+    renderRow(answer.promise, undefined, NOT_CONNECTED);
+    expect((await screen.findByRole('button')).textContent).toBe('SpotifyConnect');
+    answer.resolve(CONNECTED);
     expect(await screen.findByText('Hugo B.')).toBeTruthy();
   });
 
@@ -108,5 +123,26 @@ describe('the Spotify row of the Band tab', () => {
     refusal.resolve(jsonResponse({ error: 'spotify-unavailable' }, 409));
     await waitFor(() => expect(row.disabled).toBe(false));
     expect(leavePageFor).not.toHaveBeenCalled();
+  });
+
+  it('is greyed with the offline icon without the network, still names the account, then comes back', async () => {
+    renderRow(CONNECTED);
+    const row = await screen.findByRole<HTMLButtonElement>('button');
+    setNetwork(false);
+    expect(row.disabled).toBe(true);
+    expect(row.textContent).toBe('SpotifyHugo B.Change');
+    expect(row.className).toContain('text-ink-faint');
+    expect(screen.getByRole('img', { name: i18next.t('common.needsNetwork') })).toBeTruthy();
+    setNetwork(true);
+    expect(row.disabled).toBe(false);
+    expect(row.className).not.toContain('text-ink-faint');
+    expect(screen.queryByRole('img')).toBeNull();
+  });
+
+  it('shows no offline icon where Spotify cannot be reached with the network either', async () => {
+    renderRow({ ...NOT_CONNECTED, status: 'unavailable' });
+    await screen.findByText('Unavailable');
+    setNetwork(false);
+    expect(screen.queryByRole('img')).toBeNull();
   });
 });

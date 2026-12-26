@@ -84,7 +84,29 @@ export function useRunner(runnerId: string) {
 }
 ```
 
-Reads use `useQuery`, and writes use `useMutation`.
+Reads use `useQuery`, and writes use `useMutation`. The data of the band in
+pragma follows the next section instead.
+
+## pragma holds the band on the phone
+
+A read of the band goes through a TanStack DB collection, and a change of it
+leaves through `@tanstack/offline-transactions`
+([ADR-2026-12-25T1157](../adr/2026-12-25T1157-pragma-is-offline-first-through-tanstack-db.md)).
+The library stores the changes, orders them, sends them again and draws them over
+the rows. So no code of ours keeps a queue of writes, rolls one back or holds a
+read behind one.
+
+- A read follows `query-band-read`, over `useBandRead`. `domain/read-group.core.ts`
+  places each read route in a collection or names it an exception with its reason.
+- A change follows `query-band-change`. `changeBand` names the request, and the
+  request table sends only the fields that changed, under the key of the library.
+- A kept write that carries no key throws in `fetchWatchingSessionEnd`. A write that
+  must not be kept is named in `domain/kept-write.core.ts` with its reason.
+- `useQuery` and `useMutation` stay for those exceptions and for the public pages.
+- A control of such an exception takes `needsNetwork` on `Button` or `IconButton`, which
+  greys it with the offline icon while there is no network. A panel shows
+  `OfflineStandIn` instead of its data. Its read is disabled over `useIsOnline`, so
+  no failure notice repeats what the icon says.
 
 A mutation is one of three shapes, and it says which by carrying the marker of
 the blueprint it follows. Ask whether the client can name the row the server
@@ -222,15 +244,16 @@ study log and undo, which both answered the member's flames.
 
 ## A write keeps another member's staleness
 
-In pragma, a cache write goes through `writeKeepingStaleness` or
-`writeEachKeepingStaleness` in `lib/queries/cache-write.queries.ts`, never
-through `setQueryData` or `setQueriesData` directly.
+In pragma, a write to the cache of a plain query goes through
+`writeKeepingStaleness` in `lib/queries/cache-write.queries.ts`, never through
+`setQueryData` or `setQueriesData` directly. Its rollback goes through
+`rollBackWrite`, which puts nothing back once the session ended.
 
 The reason is that `setQueryData` records a successful fetch. It clears the
 invalidation a live-invalidation stale message set, and it stamps the entry as
 just loaded. The persisted cache keeps that freshness across a reload. So when
 Marc changes a song and Hugo then edits a setlist, Hugo's own write can hide
-Marc's change. The helpers write the data, then mark the entry stale again when
+Marc's change. The helper writes the data, then marks the entry stale again when
 it already was, without refetching it.
 
 A write to a key no stale message can have reached yet is allowed with an inline

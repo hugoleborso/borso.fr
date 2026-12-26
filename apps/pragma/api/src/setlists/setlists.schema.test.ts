@@ -186,6 +186,12 @@ describe('setlist voting schemas', () => {
     });
   });
 
+  it('takes a target song count alone, and refuses a change of nothing', () => {
+    expect(setlistVoteStatusSchema.parse({ targetSongCount: 12 })).toEqual({ targetSongCount: 12 });
+    expect(setlistVoteStatusSchema.safeParse({}).success).toBe(false);
+    expect(setlistVoteStatusSchema.safeParse({ targetSongCount: null }).success).toBe(false);
+  });
+
   it('refuses a status the application does not know', () => {
     expect(setlistVoteStatusSchema.safeParse({ status: 'counting' }).success).toBe(false);
   });

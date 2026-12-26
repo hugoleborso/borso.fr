@@ -41,6 +41,6 @@ export interface TakeListFilter {
 }
 
 // @FollowsBlueprint schema-refine-pure-helper
-export function isExactlyOneTakeFilterNamed(filter: TakeListFilter): boolean {
-  return (filter.songId === undefined) !== (filter.sessionId === undefined);
+export function isAtMostOneTakeFilterNamed(filter: TakeListFilter): boolean {
+  return filter.songId === undefined || filter.sessionId === undefined;
 }

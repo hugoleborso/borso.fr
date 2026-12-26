@@ -26,6 +26,7 @@ export function PasskeyList(props: PasskeyListProps): JSX.Element {
               <Button
                 icon="trash"
                 type="button"
+                needsNetwork
                 variant="quiet"
                 onClick={() => props.onRemove(passkey.id)}
               >
@@ -38,6 +39,7 @@ export function PasskeyList(props: PasskeyListProps): JSX.Element {
       <Button
         icon="fingerprint"
         type="button"
+        needsNetwork
         variant="secondary"
         disabled={props.isAdding}
         onClick={props.onAdd}

@@ -2,7 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';

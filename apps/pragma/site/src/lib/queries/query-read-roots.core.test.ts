@@ -1,9 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  selectQueryRootsDerivedFrom,
-  selectStaleQueryRoots,
-  selectWrittenRootsBehind,
-} from './query-read-roots.core';
+import { selectStaleQueryRoots, selectWrittenRootsBehind } from './query-read-roots.core';
 
 const TABLE = {
   studies: ['studies', 'mastery'],
@@ -52,21 +48,12 @@ describe('selectStaleQueryRoots', () => {
   });
 });
 
-describe('selectQueryRootsDerivedFrom', () => {
-  it('names every other query root that reads the written root, leaving the writer its own', () => {
-    expect(selectQueryRootsDerivedFrom('setlists', 'setlists', TABLE)).toStrictEqual([
-      'studies',
-      'voting',
-    ]);
-    expect(selectQueryRootsDerivedFrom('outreach', 'setlists', TABLE)).toStrictEqual([]);
+describe('the lists a write of another part of the band makes stale', () => {
+  it('holds the inspirations after a member write, since a card names its author', () => {
+    expect(selectStaleQueryRoots(['members'])).toContain('inspirations');
   });
 
-  it('makes the inspirations stale after a member write, since a card names its author', () => {
-    expect(selectQueryRootsDerivedFrom('members', 'members')).toContain('inspirations');
-    expect(selectQueryRootsDerivedFrom('members', 'members')).not.toContain('members');
-  });
-
-  it('makes the songs list stale after a fan wish, since a wish can add an idea song', () => {
+  it('holds the songs after a fan wish, since a wish can add an idea song', () => {
     expect(selectStaleQueryRoots(['concert-registrations'])).toContain('songs');
   });
 });
@@ -86,6 +73,6 @@ describe('selectWrittenRootsBehind', () => {
   });
 
   it('reads the table of the application by default', () => {
-    expect(selectWrittenRootsBehind('voting')).toContain('setlists');
+    expect(selectWrittenRootsBehind('audience')).toContain('setlists');
   });
 });

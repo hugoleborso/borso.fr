@@ -1,22 +1,32 @@
 // @vitest-environment jsdom
-import { QueryClientProvider, useMutation } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
-import { api, outbox } from '../../lib/api.client';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { stubBand, whenBandStarted } from '../../lib/band/band-start.test-utils';
+import { readBandRefusals } from '../../lib/band/told-refusals.store';
 import {
   createIsolatedQueryClient,
   type FetchStub,
   flushTasks,
   jsonResponse,
-  stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { forgetSessionMember, rememberSessionMember } from '../../lib/session-marker.adapter';
+import { useUpdateTask } from '../../lib/queries/tasks.queries';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { Sheet } from '../molecules/Sheet';
 import { FailureNotice } from './FailureNotice';
 
+const TASKS = ['task-1', 'task-2'].map((id) => ({
+  id,
+  title: 'Old title',
+  notes: '',
+  status: 'todo',
+  assigneeId: null,
+  songId: null,
+  sessionId: null,
+  dueDate: null,
+}));
 const REFUSED = 'The server refused a change.';
 
 interface RenameFormProps {
@@ -25,14 +35,19 @@ interface RenameFormProps {
 }
 
 function RenameForm({ title, sentence }: RenameFormProps): JSX.Element {
-  const rename = useMutation({
-    mutationFn: (taskId: string) =>
-      api.api.tasks[':id'].$put({ param: { id: taskId }, json: { title } }),
-  });
+  const rename = useUpdateTask();
   return (
     <>
-      <input aria-label={title} type="button" onClick={() => rename.mutate('task-1')} />
-      <input aria-label={`${title} 2`} type="button" onClick={() => rename.mutate('task-2')} />
+      <input
+        aria-label={title}
+        type="button"
+        onClick={() => rename.mutate({ id: 'task-1', title })}
+      />
+      <input
+        aria-label={`${title} 2`}
+        type="button"
+        onClick={() => rename.mutate({ id: 'task-2', title })}
+      />
       {rename.error === null || sentence === undefined ? null : (
         <FailureSentence error={rename.error}>{sentence}</FailureSentence>
       )}
@@ -40,15 +55,16 @@ function RenameForm({ title, sentence }: RenameFormProps): JSX.Element {
   );
 }
 
-function show(screenShown: ReactNode) {
+async function show(screenShown: ReactNode) {
   const client = createIsolatedQueryClient();
   const around = (shown: ReactNode): JSX.Element => (
-    <QueryClientProvider client={client}>
+    <BandProvider isSendingChanges client={client}>
       <FailureNotice />
       {shown}
-    </QueryClientProvider>
+    </BandProvider>
   );
   const view = render(around(screenShown));
+  await whenBandStarted();
   return { replaceBy: (next: ReactNode) => view.rerender(around(next)) };
 }
 
@@ -62,25 +78,24 @@ function press(name: string): void {
 }
 
 // @FollowsBlueprint test-component-render
-describe('the refusals of the outbox in the failure notice', () => {
+describe('the refused changes in the failure notice', () => {
   let stub: FetchStub;
   let status = 400;
 
   beforeEach(() => {
     status = 400;
-    rememberSessionMember('member-1');
-    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, status)));
+    stub = stubBand({ '/api/tasks': { tasks: TASKS } }, () =>
+      Promise.resolve(jsonResponse({ error: 'refused' }, status)),
+    );
   });
 
-  afterEach(async () => {
+  afterEach(() => {
     cleanup();
-    await Promise.all(outbox.read().refused.map(({ key }) => outbox.dismissRefusal(key)));
-    forgetSessionMember();
     stub.restore();
   });
 
   it('names a refused change and shows what was typed, over an open sheet, once', async () => {
-    show(
+    await show(
       <Sheet title="Edit" label="Edit" onClose={() => undefined}>
         <RenameForm title="Strings" />
       </Sheet>,
@@ -99,7 +114,7 @@ describe('the refusals of the outbox in the failure notice', () => {
   });
 
   it('keeps the words of a form that closed before the answer', async () => {
-    const view = show(<RenameForm title="Strings" sentence="Not saved." />);
+    const view = await show(<RenameForm title="Strings" sentence="Not saved." />);
     press('Strings');
     view.replaceBy(null);
     await screen.findByRole('alert');
@@ -109,11 +124,11 @@ describe('the refusals of the outbox in the failure notice', () => {
   it('leaves a refusal to the form that says it, with no flash, and tells its words once it closes', async () => {
     const shown: string[] = [];
     const watch = new MutationObserver(() => shown.push(document.body.textContent));
-    const view = show(<RenameForm title="Strings" sentence="Not saved." />);
+    const view = await show(<RenameForm title="Strings" sentence="Not saved." />);
     watch.observe(document.body, { childList: true, subtree: true });
     press('Strings');
     await screen.findByText('Not saved.');
-    await waitFor(() => expect(outbox.read().refused).toHaveLength(1));
+    await waitFor(() => expect(readBandRefusals()).toHaveLength(1));
     await flushTasks();
     watch.disconnect();
     expect(shown.some((text) => text.includes('Not saved.'))).toBe(true);
@@ -123,11 +138,11 @@ describe('the refusals of the outbox in the failure notice', () => {
     const alert = await screen.findByRole('alert');
     expect(alert.textContent).toContain(REFUSED);
     expect(readUnfolded()).toContain('Strings');
-    expect(outbox.read().refused).toHaveLength(1);
+    expect(readBandRefusals()).toHaveLength(1);
   });
 
   it('drops the sentence once the same change goes through', async () => {
-    show(<RenameForm title="Strings" />);
+    await show(<RenameForm title="Strings" />);
     press('Strings');
     await screen.findByRole('alert');
     status = 200;
@@ -137,7 +152,7 @@ describe('the refusals of the outbox in the failure notice', () => {
 
   it('says as much whatever was typed, and shows the whole text on demand', async () => {
     const typed = 'A very long text. '.repeat(20).trim();
-    show(<RenameForm title={typed} />);
+    await show(<RenameForm title={typed} />);
     press(typed);
     expect((await screen.findByRole('alert')).textContent).toBe(`${REFUSED} Tasks`);
     const unfolded = readUnfolded();
@@ -147,7 +162,7 @@ describe('the refusals of the outbox in the failure notice', () => {
   });
 
   it('folds several refusals into one line until the member asks for them', async () => {
-    show(<RenameForm title="Strings" />);
+    await show(<RenameForm title="Strings" />);
     press('Strings');
     press('Strings 2');
     expect(await screen.findByText('2 changes were not saved.')).toBeTruthy();

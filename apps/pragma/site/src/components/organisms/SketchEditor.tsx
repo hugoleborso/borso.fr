@@ -6,7 +6,7 @@ import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { type ScreenRead, selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
 import {
   type ClipPosition,
   findLaneName,
@@ -17,13 +17,13 @@ import {
   type TimelineClip,
 } from '../../routes/compos/sketch-timeline.core';
 import { projectInspirationCard } from '../../routes/inspirations/inspirations-page.core';
-import type { InspirationFieldsShape } from '../../lib/queries/inspiration-cache.core';
 import {
+  type InspirationFieldsShape,
   type InspirationRecord,
   useCreateInspiration,
 } from '../../lib/queries/inspirations.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
-import { moveClipInSketch } from '../../lib/queries/sketch-cache.core';
+import { moveClipInSketch } from '../../lib/queries/sketches.utils';
 import {
   type SketchRecord,
   useAddSketchLane,

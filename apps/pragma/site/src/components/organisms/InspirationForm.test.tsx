@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
@@ -80,6 +81,16 @@ describe('the inspiration form', () => {
     stub?.restore();
     vi.unstubAllGlobals();
     vi.useRealTimers();
+  });
+
+  it('searches on Enter in the title, and saves nothing', async () => {
+    const { onSave } = renderForm();
+    await userEvent.type(screen.getByLabelText('Title'), 'Call me{Enter}', {
+      advanceTimers: vi.advanceTimersByTimeAsync,
+    });
+    expect(await screen.findByRole('button', { name: /Call Me Maybe/ })).toBeTruthy();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(onSave).not.toHaveBeenCalled();
   });
 
   it('fills the title, artist and Deezer ids from a picked hit, and keeps a hand-typed title when nothing is picked', async () => {

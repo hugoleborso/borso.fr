@@ -1,4 +1,6 @@
+import { vi } from 'vitest';
 import appSource from './App.tsx?raw';
+import { EMPTY_BAND_ANSWERS } from './lib/band/fake-band-server.test-utils';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -11,17 +13,17 @@ function idOf(kind: number, row = 1): string {
   return `${String(kind).repeat(8)}-1111-4111-8111-${String(row).padStart(12, '0')}`;
 }
 
-const ADA = idOf(1, 1);
+export const ADA = idOf(1, 1);
 const BOB = idOf(1, 2);
 const BASS = idOf(2, 1);
 const DRUMS = idOf(2, 2);
 const NAIMA = idOf(3, 1);
 const DREAMS = idOf(3, 2);
 const SO_WHAT = idOf(3, 3);
-const CONCERT = idOf(4, 1);
+export const CONCERT = idOf(4, 1);
 const PRACTICE = idOf(4, 2);
-const CONCERT_SETLIST = idOf(5, 1);
-const PRACTICE_SETLIST = idOf(5, 2);
+export const CONCERT_SETLIST = idOf(5, 1);
+export const PRACTICE_SETLIST = idOf(5, 2);
 const COMPOSITION = idOf(6);
 const INSPIRATION = idOf(7);
 const TAKE = idOf(8);
@@ -102,6 +104,9 @@ function buildSetlist(id: string, name: string, sessionId: string) {
     songCount: 3,
     songIds: [NAIMA, DREAMS, SO_WHAT],
     sessionIds: [sessionId],
+    targetSongCount: 2,
+    spotifyPlaylist: null,
+    sessionPlaces: [{ sessionId, position: 0 }],
   };
 }
 
@@ -110,12 +115,14 @@ const SETLISTS = [
   buildSetlist(PRACTICE_SETLIST, 'Warm up', PRACTICE),
 ];
 
+const BREAK_POSITION = 2;
+
 function buildEntries(setlistId: string) {
   return [NAIMA, DREAMS, SO_WHAT].map((songId, position) => ({
-    id: `${setlistId.slice(0, -1)}${String(position + 5)}`,
+    id: `${setlistId.slice(0, -2)}${setlistId.slice(-1)}${String(position)}`,
     setlistId,
     songId,
-    position,
+    position: songId === SO_WHAT ? BREAK_POSITION + 1 : position,
     lineupOverride: songId === SO_WHAT ? { [ADA]: [DRUMS], [BOB]: [] } : null,
     energy: null,
     keyOverride: null,
@@ -124,16 +131,27 @@ function buildEntries(setlistId: string) {
   }));
 }
 
-const BOARD = {
-  status: 'voting',
-  targetSongCount: 2,
-  budget: { total: 10, spent: 4, remaining: 6 },
-  tallies: [
-    { songId: DREAMS, points: 4, voterCount: 2, pointsByMember: { [ADA]: 3, [BOB]: 1 } },
-    { songId: NAIMA, points: 1, voterCount: 1, pointsByMember: { [ADA]: 1 } },
-  ],
-  lastScoredAt: isoIn(-1),
-};
+function buildVotes(setlistId: string) {
+  return [
+    { songId: DREAMS, memberId: ADA, points: 3 },
+    { songId: DREAMS, memberId: BOB, points: 1 },
+    { songId: NAIMA, memberId: ADA, points: 1 },
+  ].map((vote) => ({ ...vote, setlistId, updatedAt: isoIn(-1) }));
+}
+
+const GEAR = SESSIONS.map((session, index) => ({
+  id: idOf(1, 40 + index),
+  sessionId: session.id,
+  label: 'Bass amp',
+  status: 'have',
+  memberId: BOB,
+  position: 0,
+  isInstalled: false,
+  stageObject: 'bass-di',
+  model: null,
+  placement: null,
+  note: null,
+}));
 const COMPOSITION_ROW = {
   id: COMPOSITION,
   title: 'Runaway Sun',
@@ -179,8 +197,12 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
     passkeys: [{ id: 'key-1', name: 'Phone', createdAt: isoIn(-9), lastUsedAt: null }],
   },
   '/api/members': { members: MEMBERS },
-  [`/api/members/${ADA}/instruments`]: { instruments: [INSTRUMENTS[0]] },
-  [`/api/members/${BOB}/instruments`]: { instruments: [INSTRUMENTS[1]] },
+  '/api/members/instruments': {
+    memberInstruments: [
+      { memberId: ADA, instrumentId: BASS },
+      { memberId: BOB, instrumentId: DRUMS },
+    ],
+  },
   '/api/bars': {
     bars: ['lead', 'contacted', 'booked', 'played', 'cold'].map((status, index) => ({
       id: idOf(1, 10 + index),
@@ -200,28 +222,40 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
   },
   '/api/sessions': { sessions: SESSIONS },
   '/api/setlists': { setlists: SETLISTS },
+  '/api/setlists/entries': { entries: SETLISTS.flatMap(({ id }) => buildEntries(id)) },
+  '/api/setlists/breaks': {
+    breaks: SETLISTS.map(({ id }) => ({
+      id: `${id}-b`,
+      setlistId: id,
+      label: 'Interval',
+      songsBefore: 2,
+      position: BREAK_POSITION,
+    })),
+  },
+  '/api/setlists/votes': { votes: SETLISTS.flatMap(({ id }) => buildVotes(id)) },
+  '/api/gear-items': { items: GEAR },
   '/api/songs': { songs: SONGS },
   '/api/compositions': { compositions: [COMPOSITION_ROW] },
-  [`/api/sketches/${COMPOSITION}`]: {
-    sketch: {
-      composition: COMPOSITION_ROW,
-      lanes: [{ id: LANE, compositionId: COMPOSITION, name: 'Guitar', position: 0 }],
-      clips: [
-        {
-          id: idOf(9, 2),
-          laneId: LANE,
-          inspirationId: INSPIRATION,
-          startSeconds: 0,
-          position: 0,
-          offsetMs: 0,
-          note: '',
-          text: null,
-        },
-      ],
-    },
+  '/api/sketches/lanes': {
+    lanes: [{ id: LANE, compositionId: COMPOSITION, name: 'Guitar', position: 0 }],
+  },
+  '/api/sketches/clips': {
+    clips: [{ id: idOf(9, 2), laneId: LANE, inspirationId: INSPIRATION, offsetSeconds: 0 }],
   },
   '/api/takes': { takes: TAKES },
-  [`/api/takes/${TAKE}/comments`]: { comments: [] },
+  '/api/takes/comments': {
+    comments: [
+      {
+        id: idOf(1, 9),
+        takeId: TAKE,
+        memberId: BOB,
+        authorName: 'Bo',
+        body: 'The bass is late',
+        atSeconds: 4,
+        createdAt: isoIn(-1),
+      },
+    ],
+  },
   '/api/tasks': {
     tasks: [
       {
@@ -339,6 +373,7 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
   },
   '/api/concert-registrations/upcoming': { concerts: [CONCERT_ANNOUNCED] },
   '/api/concert-registrations/members': { members: MEMBERS },
+  '/api/concert-registrations/announcements': { announcements: [CONCERT_ANNOUNCED] },
   '/api/concert-registrations/fan-wishes': { songIds: [DREAMS] },
   '/api/band-links': {
     bandLinks: [
@@ -364,36 +399,6 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
   '/api/notifications/vapid-public-key': { publicKey: 'key' },
   ...Object.fromEntries(
     SESSIONS.flatMap((session) => [
-      [`/api/sessions/${session.id}`, { session }],
-      [
-        `/api/setlists/by-session/${session.id}`,
-        { setlists: SETLISTS.filter(({ sessionIds }) => sessionIds.includes(session.id)) },
-      ],
-      [
-        `/api/gear-items/${session.id}`,
-        {
-          items: [
-            {
-              id: idOf(1, 4),
-              sessionId: session.id,
-              label: 'Bass amp',
-              status: 'have',
-              memberId: BOB,
-              position: 0,
-              isInstalled: false,
-              stageObject: session.kind === 'concert' ? 'bass-amp' : null,
-              model: null,
-              placement: null,
-              note: null,
-            },
-          ],
-          copySource: null,
-        },
-      ],
-      [
-        `/api/concert-registrations/concerts/${session.id}/announcement`,
-        { ...CONCERT_ANNOUNCED, sessionId: session.id },
-      ],
       [
         `/api/concert-registrations/concerts/${session.id}/registrations`,
         {
@@ -404,7 +409,8 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
               email: 'grace@example.com',
               comingFor: { memberId: BOB, firstName: 'Bo' },
               wishedSong: null,
-              createdAt: isoIn(-1),
+              registeredAt: isoIn(-1),
+              drawnAt: null,
             },
           ],
         },
@@ -417,29 +423,7 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
     ]),
   ),
   ...Object.fromEntries(
-    SETLISTS.flatMap(({ id, name, kind }) => [
-      [
-        `/api/setlists/${id}`,
-        { setlist: { id, name, kind, status: null, targetSongCount: 2, spotifyPlaylist: null } },
-      ],
-      [`/api/setlists/${id}/entries`, { entries: buildEntries(id) }],
-      [
-        `/api/setlists/${id}/breaks`,
-        {
-          breaks: [
-            { id: `${id}-b`, setlistId: id, label: 'Interval', songsBefore: 2, position: 0 },
-          ],
-        },
-      ],
-      [`/api/setlists/${id}/votes`, BOARD],
-      [`/api/setlists/${id}/closing-proposal`, { proposal: BOARD.tallies }],
-    ]),
-  ),
-  ...Object.fromEntries(
-    SONGS.flatMap((song) => [
-      [`/api/songs/${song.id}`, { song }],
-      [`/api/songs/${song.id}/preview`, { previewUrl: null }],
-    ]),
+    SONGS.flatMap((song) => [[`/api/songs/${song.id}/preview`, { previewUrl: null }]]),
   ),
 };
 
@@ -456,8 +440,10 @@ function listExamples(param: string): readonly string[] {
   return examples;
 }
 
-export function listAddresses(): readonly string[] {
-  const paths = [...appSource.matchAll(/<Route\s[^>]*?path="([^"]+)"/g)].map(([, path]) =>
+const SIGNED_IN_ROUTES = appSource.slice(appSource.indexOf('<RequireSession />'));
+
+export function listAddresses(routes: string = appSource): readonly string[] {
+  const paths = [...routes.matchAll(/<Route\s[^>]*?path="([^"]+)"/g)].map(([, path]) =>
     String(path),
   );
   return paths.flatMap((path) => {
@@ -467,6 +453,59 @@ export function listAddresses(): readonly string[] {
   });
 }
 
+export function listSignedInAddresses(): readonly string[] {
+  return listAddresses(SIGNED_IN_ROUTES);
+}
+
 export function readBody(path: string): object | undefined {
-  return BODY_BY_PATH[path];
+  return BODY_BY_PATH[path] ?? EMPTY_BAND_ANSWERS[path];
+}
+
+class SilentObserver {
+  observe(): void {
+    return undefined;
+  }
+  unobserve(): void {
+    return undefined;
+  }
+  disconnect(): void {
+    return undefined;
+  }
+}
+
+// @FollowsBlueprint test-jsdom-gap-stub
+export function stubBrowserMissingFromJsdom(): void {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: false,
+    media: query,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  }));
+  vi.stubGlobal('IntersectionObserver', SilentObserver);
+  vi.stubGlobal('ResizeObserver', SilentObserver);
+  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+    configurable: true,
+    value: function showModal(this: HTMLDialogElement): void {
+      this.setAttribute('open', '');
+    },
+  });
+}
+
+export function listShownTexts(): readonly string[] {
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT);
+  const shown: string[] = [];
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    if (!(node instanceof Element) || node instanceof HTMLOptionElement) continue;
+    if (node instanceof HTMLSelectElement) {
+      const chosen = node.selectedOptions[0]?.textContent ?? '';
+      if (chosen !== '') shown.push(`${node.ariaLabel ?? node.id}: ${chosen}`);
+      continue;
+    }
+    const ownText = [...node.childNodes]
+      .filter((child) => child.nodeType === Node.TEXT_NODE)
+      .map((child) => child.textContent)
+      .join('');
+    shown.push(ownText.trim(), node.getAttribute('aria-label')?.trim() ?? '');
+  }
+  return shown.filter((text) => text.length > 0);
 }

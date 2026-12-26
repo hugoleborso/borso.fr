@@ -10,8 +10,10 @@ import {
   isFileDropItem,
 } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
+import { useIsOnline } from '../../lib/online-status.hook';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
+import { OfflineGlyph } from '../atoms/OfflineGlyph';
 import { FILE_DROP_MAX_MEBIBYTES } from './file-drop.utils';
 
 type DropEvent = Parameters<NonNullable<DropZoneProps['onDrop']>>[0];
@@ -30,6 +32,7 @@ export interface FileDropZoneProps {
  */
 export function FileDropZone({ isBusy, onFileChosen }: FileDropZoneProps): JSX.Element {
   const { t } = useTranslation();
+  const isOnline = useIsOnline();
 
   const takeDroppedFile = async (event: DropEvent): Promise<void> => {
     const dropped = event.items.find(isFileDropItem);
@@ -38,13 +41,14 @@ export function FileDropZone({ isBusy, onFileChosen }: FileDropZoneProps): JSX.E
 
   return (
     <DropZone
+      isDisabled={!isOnline}
       onDrop={(event) => void takeDroppedFile(event)}
       className={({ isDropTarget }) =>
         composeClassName(
           'rounded-md border-2 border-dashed transition-colors',
           isDropTarget
             ? 'border-accent bg-accent/5'
-            : 'border-rule text-ink-soft hover:border-ink hover:text-ink',
+            : 'border-rule text-ink-soft not-data-disabled:hover:border-ink not-data-disabled:hover:text-ink',
         )
       }
     >
@@ -55,8 +59,11 @@ export function FileDropZone({ isBusy, onFileChosen }: FileDropZoneProps): JSX.E
           if (picked !== undefined) onFileChosen(picked);
         }}
       >
-        <Button className="flex w-full flex-col items-center justify-center gap-2 border-0 bg-transparent px-6 py-8 text-start cursor-pointer outline-none data-focus-visible:outline-3 data-focus-visible:outline-focus">
-          <Icon name="upload" size="md" />
+        <Button
+          isDisabled={!isOnline}
+          className="flex w-full flex-col items-center justify-center gap-2 border-0 bg-transparent px-6 py-8 text-start cursor-pointer outline-none disabled:cursor-not-allowed disabled:text-ink-faint data-focus-visible:outline-3 data-focus-visible:outline-focus"
+        >
+          {isOnline ? <Icon name="upload" size="md" /> : <OfflineGlyph size="md" />}
           <span className="text-meta font-medium">
             {isBusy ? t('catalog.uploadInProgress') : t('catalog.uploadPrompt')}
           </span>

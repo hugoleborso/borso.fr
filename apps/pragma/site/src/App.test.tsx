@@ -10,7 +10,7 @@ import {
   jsonResponse,
   stubFetch,
 } from './lib/queries/queries.test-utils';
-import { authKeys } from './lib/queries/auth.queries';
+import { BandProvider } from './lib/band/band-provider.test-utils';
 import { rememberSessionMarker } from './lib/session-marker.adapter';
 
 // @FollowsBlueprint test-component-render
@@ -41,23 +41,6 @@ describe('the application shell', () => {
     });
     expect(screen.queryByLabelText(/password/i)).toBe(null);
     expect(fetchStub.calls.every((call) => !call.url.includes('/api/instruments'))).toBe(true);
-  });
-
-  it('reads the concert ahead for a signed-in member, on a screen that shows none of it', async () => {
-    rememberSessionMarker();
-    const queryClient = createIsolatedQueryClient();
-    queryClient.setQueryData(authKeys.session(), { authenticated: true });
-    const stub = stubFetch(() => Promise.resolve(jsonResponse({ sessionId: null })));
-    fetchStub = stub;
-    render(
-      <QueryClientProvider client={queryClient}>
-        <App />
-      </QueryClientProvider>,
-    );
-    await waitFor(() => {
-      const paths = stub.calls.map((call) => new URL(call.url).pathname);
-      expect(paths).toContain('/api/transition-comments');
-    });
   });
 
   it('opens the concert sign-up page at the root for a signed-in member too, without checking the session', async () => {
@@ -171,9 +154,9 @@ describe('the application shell', () => {
         : Promise.resolve(jsonResponse({ clientName: 'Claude', memberFirstName: 'Ada' })),
     );
     render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider client={createIsolatedQueryClient()}>
         <App />
-      </QueryClientProvider>,
+      </BandProvider>,
     );
     fireEvent.click(await screen.findByRole('button', { name: i18next.t('consent.allow') }));
     expect((await screen.findByRole('alert')).textContent).toBe(i18next.t('common.needsNetwork'));
@@ -186,9 +169,9 @@ describe('the application shell', () => {
       Promise.resolve(jsonResponse({ clientName: 'Claude', memberFirstName: 'Ada' })),
     );
     render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider client={createIsolatedQueryClient()}>
         <App />
-      </QueryClientProvider>,
+      </BandProvider>,
     );
     const allow = await screen.findByRole('button', { name: i18next.t('consent.allow') });
     const original = i18next.language;

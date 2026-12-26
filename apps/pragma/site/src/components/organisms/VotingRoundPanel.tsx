@@ -2,6 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useIsOnline } from '../../lib/online-status.hook';
 import { type ReadOutcome, selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import {
@@ -13,6 +14,7 @@ import type { PoolEntryView } from '../../lib/queries/audience.utils';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { FailureSentence } from '../molecules/FailureSentence';
+import { OfflineStandIn } from '../atoms/OfflineStandIn';
 import { PinnedControls } from '../atoms/PinnedControls';
 import { type SectionTab, SectionTabs } from '../molecules/SectionTabs';
 import { StandingSongRow } from '../molecules/StandingSongRow';
@@ -22,9 +24,11 @@ import {
   buildVoteAddress,
   hasAnyRoundOpened,
   isRoundAlreadyOpen,
+  isVotePartReachable,
   type RoundOutcome,
   selectParticipation,
   selectRoundHistoryLines,
+  type VotePart,
 } from './voting-round-panel.core';
 
 export interface VotingRoundPanelProps {
@@ -32,8 +36,6 @@ export interface VotingRoundPanelProps {
   readonly pinnedArea: HTMLElement | null;
   readonly openRoundVariant?: 'primary' | 'secondary';
 }
-
-type VotePart = 'vote' | 'standing' | 'rounds';
 
 const LIST_CLASS = 'm-0 flex list-none flex-col gap-1.5 p-0';
 
@@ -44,8 +46,9 @@ export function VotingRoundPanel({
   openRoundVariant = 'primary',
 }: VotingRoundPanelProps): JSX.Element {
   const { t, i18n } = useTranslation();
-  const voteState = useConcertVoteState(sessionId, null);
-  const history = useRoundHistory(sessionId);
+  const isOnline = useIsOnline();
+  const voteState = useConcertVoteState(sessionId, null, isOnline);
+  const history = useRoundHistory(sessionId, isOnline);
   const openRound = useOpenRound();
   const isAlreadyOpen = isRoundAlreadyOpen(openRound.error);
   const [part, setPart] = useState<VotePart>('vote');
@@ -53,7 +56,7 @@ export function VotingRoundPanel({
   // eslint-disable-next-line borso/no-default-on-unread-data -- a past round is only ever drawn, no sentence says there was none
   const pastRounds = history.data?.rounds ?? [];
   const round = voteState.data?.state.round ?? null;
-  const isRoundOpen = round?.isOpen === true;
+  const isRoundOpen = isOnline && round?.isOpen === true;
   const voteAddress = buildVoteAddress(globalThis.location.origin, sessionId);
   const shortVoteAddress = buildShortVoteAddress(globalThis.location.origin);
   const participation = selectParticipation(
@@ -64,7 +67,9 @@ export function VotingRoundPanel({
   const standing = voteState.data?.state.pool ?? [];
   const outcome = selectReadOutcome([voteState]);
   const isResultShown = hasAnyRoundOpened(round, pastRounds.length);
-  const isParticipationShown = isResultShown && outcome === 'read';
+  const isParticipationShown = isOnline && isResultShown && outcome === 'read';
+
+  const isPartReachable = isVotePartReachable(part, isOnline);
 
   const parts: readonly SectionTab<VotePart>[] = [
     { value: 'vote', label: t('audience.parts.vote'), icon: 'audience' },
@@ -89,12 +94,15 @@ export function VotingRoundPanel({
           />
         ) : (
           <ReadStatus outcome={outcome}>
-            <p className="text-meta text-ink-soft m-0">{t('audience.panelIdle')}</p>
+            {isOnline ? (
+              <p className="text-meta text-ink-soft m-0">{t('audience.panelIdle')}</p>
+            ) : null}
           </ReadStatus>
         )}
         <Button
           variant={openRoundVariant}
           onClick={() => openRound.mutate({ sessionId })}
+          needsNetwork
           disabled={isRoundOpen || openRound.isPending}
           icon="play"
         >
@@ -154,7 +162,7 @@ export function VotingRoundPanel({
           />
         </PinnedControls>
       ) : null}
-      {panelByPart[part]}
+      {isPartReachable ? panelByPart[part] : <OfflineStandIn />}
     </section>
   );
 }

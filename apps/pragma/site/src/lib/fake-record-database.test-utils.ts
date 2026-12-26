@@ -10,6 +10,7 @@ export interface FakeRecordDatabase {
   readonly createdStores: string[];
   readonly openings: string[];
   readonly fail: (failures: FakeFailures) => void;
+  readonly closeConnections: () => void;
   readonly goSilent: () => void;
   readonly answerAgain: () => void;
   readonly open: (name: string, version: number) => FakeRequest<FakeConnection>;
@@ -58,6 +59,7 @@ export function createFakeRecordDatabase(keyPath: string): FakeRecordDatabase {
   const createdStores: string[] = [];
   const openings: string[] = [];
   let failures: FakeFailures = {};
+  let closedOpenings = 0;
   let isSilent = false;
   let unanswered: (() => void)[] = [];
 
@@ -114,6 +116,9 @@ export function createFakeRecordDatabase(keyPath: string): FakeRecordDatabase {
     fail: (next) => {
       failures = next;
     },
+    closeConnections: () => {
+      closedOpenings = openings.length;
+    },
     goSilent: () => {
       isSilent = true;
     },
@@ -124,7 +129,14 @@ export function createFakeRecordDatabase(keyPath: string): FakeRecordDatabase {
     },
     open: (name, version) => {
       openings.push(`${name}@${version}`);
-      const request = new FakeRequest(connection);
+      const opening = openings.length;
+      const request = new FakeRequest<FakeConnection>({
+        ...connection,
+        transaction: (store, mode) => {
+          if (opening <= closedOpenings) throw new DOMException('closed', 'InvalidStateError');
+          return connection.transaction(store, mode);
+        },
+      });
       if (openings.length === 1)
         queueMicrotask(() => request.dispatchEvent(new Event('upgradeneeded')));
       settle(request, 'success', failures.open);

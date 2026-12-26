@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, renderHook } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import type { JSX, ReactNode } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -9,9 +8,14 @@ import {
   type FakeRecordDatabase,
 } from './fake-record-database.test-utils';
 
+const MEMBER_ID = 'member-1';
+const TASKS_PATH = '/api/tasks';
+const TASK_DEFAULTS = { status: 'todo', notes: '', dueDate: null };
+
 interface ServerTask {
   readonly id: string;
   readonly title: string;
+  readonly notes?: string;
 }
 
 const SONG_ID = '0b6f1f5e-3c56-4b8e-9d63-0f5b4b1f2a10';
@@ -33,11 +37,17 @@ function createServer() {
     isLosingAnswers: false,
     answersInProgress: 0,
     refusedTitle: '',
+    otherLists: new Map<string, object>(),
     stuckTitle: '',
+    brokenTitle: '',
     handle: async (request: Request): Promise<Response> => {
       if (!server.isReachable) throw new TypeError('Failed to fetch');
-      if (request.method === 'GET') return Response.json({ tasks: [...tasks.values()] });
       const { pathname } = new URL(request.url);
+      if (request.method === 'GET') {
+        const listed = [...tasks.values()].map((task) => ({ ...TASK_DEFAULTS, ...task }));
+        const body = pathname === TASKS_PATH ? { tasks: listed } : server.otherLists.get(pathname);
+        return Response.json(body ?? {});
+      }
       const key = request.headers.get('idempotency-key') ?? crypto.randomUUID();
       const body: unknown = request.method === 'DELETE' ? null : await request.json();
       server.received.push(`${request.method} ${pathname}`);
@@ -47,10 +57,11 @@ function createServer() {
       }
       const { title } = readTask(body);
       if (title === server.refusedTitle) return Response.json({ error: 'taken' }, { status: 409 });
+      if (title === server.brokenTitle) return Response.json({ error: 'broken' }, { status: 500 });
       if (title === server.stuckTitle) throw new TypeError('Failed to fetch');
       if (!answers.has(key)) {
         const id = pathname.split('/')[3] ?? readTask(body).id;
-        const task = { ...tasks.get(id), ...readTask(body), id };
+        const task: ServerTask = { ...tasks.get(id), ...Object(body), id };
         if (request.method === 'DELETE') tasks.delete(id);
         else tasks.set(id, task);
         answers.set(key, { task });
@@ -76,30 +87,42 @@ async function openApp(database: FakeRecordDatabase, server: ReturnType<typeof c
   const { queryClient } = await import('./query-client.setup');
   const taskQueries = await import('./queries/tasks.queries');
   const { stubFetch } = await import('./queries/queries.test-utils');
-  const { outbox } = await import('./api.client');
-  const { rememberSessionMarker, rememberSessionMember } = await import('./session-marker.adapter');
+  const { BandProvider } = await import('./band/band-provider.test-utils');
+  const { EMPTY_BAND_ANSWERS } = await import('./band/fake-band-server.test-utils');
+  const { bandListKey } = await import('./band/band-lists.core');
+  const { readBand, onStorageFailure, sendBandRefusalAgain } = await import('./band/band.setup');
+  const { rememberSessionMarker } = await import('./session-marker.adapter');
   rememberSessionMarker();
-  rememberSessionMember('member-1');
+  for (const [path, body] of Object.entries(EMPTY_BAND_ANSWERS)) server.otherLists.set(path, body);
   stubFetch((request) => server.handle(request));
   const wrapper = ({ children }: { readonly children: ReactNode }): JSX.Element => (
-    <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    <BandProvider isSendingChanges client={queryClient} memberId={MEMBER_ID}>
+      {children}
+    </BandProvider>
   );
-  const { result, unmount } = renderHook(
-    () => ({
-      list: taskQueries.useTasksList(),
-      create: taskQueries.useCreateTask(),
-      update: taskQueries.useUpdateTask(),
-      remove: taskQueries.useDeleteTask(),
-    }),
+  const useTasksScreen = () => ({
+    list: taskQueries.useTasksList(),
+    create: taskQueries.useCreateTask(),
+    update: taskQueries.useUpdateTask(),
+    remove: taskQueries.useDeleteTask(),
+  });
+  const { result, unmount } = renderHook<ReturnType<typeof useTasksScreen> | null, unknown>(
+    useTasksScreen,
     { wrapper },
   );
-  void outbox.load();
-  await settle();
+  await settle(20);
   return {
-    outbox,
     queryClient,
-    screen: () => result.current,
-    titles: () => result.current.list.data?.tasks.map((task) => task.title),
+    wrapper,
+    onStorageFailure,
+    sendAgain: sendBandRefusalAgain,
+    tasksKey: bandListKey('tasks'),
+    refusals: () => readBand().refusals.listOf(MEMBER_ID),
+    screen: () => {
+      if (result.current === null) throw new Error('the band is not started');
+      return result.current;
+    },
+    titles: () => result.current?.list.data?.tasks.map((task) => task.title),
     close: () => {
       unmount();
       queryClient.clear();
@@ -144,22 +167,20 @@ describe('a change made on the tasks screen', () => {
     expect(database.rows.size).toBe(0);
   });
 
-  it('tells Sentry of a full disk once the server answers a read, though the write is still cut', async () => {
+  it('says that a full disk did not keep it, and still sends it once the network is back', async () => {
     const app = await openApp(database, server);
     const heard: string[] = [];
-    app.outbox.onAlert((alert) => heard.push(alert.kind));
+    app.onStorageFailure((failure) => heard.push(failure.kind));
     database.fail({ write: new DOMException('full', 'QuotaExceededError') });
     server.isReachable = false;
-    server.stuckTitle = 'New title';
     act(() => app.screen().update.mutate({ id: 'task-1', title: 'New title' }));
-    await settle(60_000);
-    expect(heard).toEqual([]);
+    await settle(5_000);
+    expect(new Set(heard)).toEqual(new Set(['not-kept']));
+    expect(app.titles()).toEqual(['New title']);
 
     server.isReachable = true;
-    const { api } = await import('./api.client');
-    void api.api.tasks.$get({ query: {} });
-    await settle(1_000);
-    expect(heard).toEqual(['not-kept']);
+    await settle(60_000);
+    expect(server.tasks.get('task-1')?.title).toBe('New title');
   });
 
   it('survives the application being closed with three writes of one scope waiting', async () => {
@@ -212,7 +233,7 @@ describe('a change made on the tasks screen', () => {
     await settle(10 * 60_000);
 
     expect(server.received).toHaveLength(8);
-    expect(app.outbox.read().refused).toEqual([]);
+    expect(app.refusals()).toEqual([]);
     expect(app.titles()).toEqual(['Old title', 'Strings']);
   });
 
@@ -225,17 +246,18 @@ describe('a change made on the tasks screen', () => {
       app.screen().create.mutate({ id: crypto.randomUUID(), title: 'Dropped' });
     });
     await settle();
-    const [, kept, dropped] = app.screen().list.data?.tasks ?? [];
+    const idOf = (title: string): string =>
+      app.screen().list.data?.tasks.find((task) => task.title === title)?.id ?? '';
     act(() => {
-      app.screen().update.mutate({ id: kept?.id ?? '', title: 'Renamed' });
-      app.screen().remove.mutate({ id: dropped?.id ?? '' });
+      app.screen().update.mutate({ id: idOf('Kept'), title: 'Renamed' });
+      app.screen().remove.mutate({ id: idOf('Dropped') });
     });
     await settle();
     expect(app.titles()).toEqual(['Old title', 'Renamed']);
 
     setOnline(true);
     server.isReachable = true;
-    app.outbox.resume();
+    window.dispatchEvent(new Event('online'));
     await settle(1_000);
 
     expect([...server.tasks.values()].map((task) => task.title)).toEqual(['Old title', 'Renamed']);
@@ -273,14 +295,37 @@ describe('a change made on the tasks screen', () => {
     expect(app.titles()).toEqual(['Old title']);
   });
 
+  it('is set aside after eight answers of 500, lets a later change of its row leave, and puts its value back when sent again', async () => {
+    const app = await openApp(database, server);
+    server.brokenTitle = 'Broken';
+    act(() => {
+      app.screen().update.mutate({ id: 'task-1', title: 'Broken' });
+      app.screen().update.mutate({ id: 'task-1', notes: 'Later' });
+    });
+    await settle(110_000);
+    expect(server.tasks.get('task-1')).toEqual(FIRST_TASK);
+    await settle(40_000);
+    expect(server.received).toHaveLength(9);
+    expect(server.tasks.get('task-1')).toEqual({ ...FIRST_TASK, notes: 'Later' });
+    expect(app.titles()).toEqual(['Old title']);
+    const [setAside] = app.refusals();
+    expect(setAside).toMatchObject({ status: 500 });
+
+    server.brokenTitle = '';
+    app.sendAgain(setAside?.key ?? '');
+    await settle(10_000);
+    expect(server.tasks.get('task-1')).toEqual({ id: 'task-1', title: 'Broken', notes: 'Later' });
+    expect(app.titles()).toEqual(['Broken']);
+    expect(app.refusals()).toEqual([]);
+  });
+
   it('leaves nothing of the band in memory when the session ends while it waits', async () => {
     const app = await openApp(database, server);
     server.handle = async () => Response.json({ error: 'session-required' }, { status: 401 });
     act(() => app.screen().update.mutate({ id: 'task-1', title: 'New title' }));
     await settle(1_000);
 
-    const { taskKeys } = await import('./queries/tasks.queries');
-    expect(app.queryClient.getQueryData(taskKeys.list())).toBeUndefined();
+    expect(app.queryClient.getQueryData(app.tasksKey)).toBeUndefined();
   });
 
   it('is not painted over by a read made while it waits', async () => {
@@ -311,11 +356,10 @@ describe('a change made on the tasks screen', () => {
         await new Promise((resolve) => setTimeout(resolve, isRead ? readTakes : changeTakes));
         return answer ?? (await handle(request));
       };
-      const { taskKeys } = await import('./queries/tasks.queries');
       act(() => app.screen().remove.mutate({ id: 'task-1' }));
       await settle();
-      act(() => void app.queryClient.resetQueries({ queryKey: taskKeys.list() }));
-      expect(app.queryClient.getQueryData(taskKeys.list())).toBeUndefined();
+      act(() => void app.queryClient.resetQueries({ queryKey: app.tasksKey }));
+      expect(app.queryClient.getQueryData(app.tasksKey)).toBeUndefined();
       await settle(10_000);
 
       expect(server.tasks.size).toBe(0);
@@ -366,7 +410,7 @@ describe('a change made on the tasks screen', () => {
       const isRead = request.method === 'GET';
       const read = isRead ? await handle(request) : null;
       await new Promise((resolve) => setTimeout(resolve, isRead ? 300 : 100));
-      answers.push(request.method);
+      if (new URL(request.url).pathname === TASKS_PATH) answers.push(request.method);
       return read ?? (await handle(request));
     };
     const reopened = await openApp(database, server);
@@ -380,7 +424,7 @@ describe('a change made on the tasks screen', () => {
     ['accepted', 201],
     ['refused', 400],
   ])('never says that a new song was deleted, once late and %s', async (_answer, status) => {
-    const { queryClient } = await openApp(database, server);
+    const { queryClient, wrapper } = await openApp(database, server);
     const { useCreateSong, useSongPreview } = await import('./queries/songs.queries');
     const { failureNoticeOf } = await import('./failure-notice.store');
     const handle = server.handle;
@@ -388,6 +432,9 @@ describe('a change made on the tasks screen', () => {
     let isCreated = false;
     server.handle = async (request) => {
       const isPreview = request.url.endsWith('/preview');
+      if (request.url.endsWith('/api/songs') && request.method === 'GET') {
+        return Response.json({ songs: isCreated ? [{ id: SONG_ID, title: 'New' }] : [] });
+      }
       if (request.method === 'GET' && !isPreview) return await handle(request);
       if (isPreview) {
         previews.push(isCreated ? 200 : 404);
@@ -397,10 +444,9 @@ describe('a change made on the tasks screen', () => {
       isCreated = status === 201;
       return Response.json({ song: { id: SONG_ID, title: 'New' } }, { status });
     };
+    void queryClient.invalidateQueries();
+    await settle(100);
     const said = new Set<string | null>();
-    const wrapper = ({ children }: { readonly children: ReactNode }): JSX.Element => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    );
     const form = renderHook(() => useCreateSong(), { wrapper });
     act(() => form.result.current.mutate({ id: SONG_ID, title: 'New', status: 'idea' }));
     await settle();
@@ -409,20 +455,23 @@ describe('a change made on the tasks screen', () => {
       await settle(500);
       said.add(failureNoticeOf(queryClient).readFailedRead());
     }
-    expect(previews.length).toBeGreaterThan(0);
+    expect(previews).toEqual(status === 201 ? [200] : []);
     expect([...said]).toEqual([null]);
   });
 
   it('opens the page of a refused new song without saying that the song was deleted', async () => {
-    const { queryClient } = await openApp(database, server);
+    const { queryClient, wrapper } = await openApp(database, server);
     await import('../i18n/i18n.setup');
     const { useCreateSong } = await import('./queries/songs.queries');
     const { SongDetailPage } = await import('../routes/catalog/SongDetailPage');
     server.handle = (request) =>
-      Promise.resolve(new Response(null, { status: request.method === 'GET' ? 404 : 400 }));
-    const wrapper = ({ children }: { readonly children: ReactNode }): JSX.Element => (
-      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-    );
+      Promise.resolve(
+        request.url.endsWith('/api/songs') && request.method === 'GET'
+          ? Response.json({ songs: [] })
+          : new Response(null, { status: request.method === 'GET' ? 404 : 400 }),
+      );
+    void queryClient.invalidateQueries();
+    await settle(100);
     const form = renderHook(() => useCreateSong(), { wrapper });
     act(() => form.result.current.mutate({ id: SONG_ID, title: 'New', status: 'idea' }));
     await settle();
@@ -440,19 +489,18 @@ describe('a change made on the tasks screen', () => {
   });
 
   it('is on the first answer of its list, which opens after one read', async () => {
-    const app = await openApp(database, server);
     server.tasks.set('task-2', { id: 'task-2', title: 'Strings' });
+    const app = await openApp(database, server);
     const handle = server.handle;
     server.handle = async (request) => {
       if (request.method !== 'GET') await new Promise((resolve) => setTimeout(resolve, 60_000));
       return await handle(request);
     };
-    const { taskKeys } = await import('./queries/tasks.queries');
     act(() => app.screen().remove.mutate({ id: 'task-1' }));
     act(() => app.screen().update.mutate({ id: 'task-2', title: 'New strings' }));
     await settle();
-    act(() => void app.queryClient.resetQueries({ queryKey: taskKeys.list() }));
-    await settle();
+    act(() => void app.queryClient.resetQueries({ queryKey: app.tasksKey }));
+    await settle(20);
 
     expect(server.tasks.size).toBe(2);
     expect(app.titles()).toEqual(['New strings']);
@@ -482,14 +530,14 @@ describe('a change made on the tasks screen', () => {
     server.isReachable = false;
     void app.queryClient.invalidateQueries();
     await settle(5_000);
-    expect(app.screen().list.isError).toBe(true);
+    expect(app.queryClient.getQueryState(app.tasksKey)?.status).toBe('error');
     expect(app.titles()).toEqual(['Old title']);
 
     server.tasks.set('task-2', { id: 'task-2', title: 'Added elsewhere' });
     server.isReachable = true;
     await settle(60_000);
 
-    expect(app.titles()).toEqual(['Old title', 'Added elsewhere']);
+    expect(app.titles()).toEqual(['Added elsewhere', 'Old title']);
   });
 
   it('reads again by itself after a dropped read, even when a change was saved in between', async () => {
@@ -502,7 +550,7 @@ describe('a change made on the tasks screen', () => {
     act(() => app.screen().update.mutate({ id: 'task-1', title: 'New title' }));
     await settle(60_000);
 
-    expect(app.screen().list.isError).toBe(false);
-    expect(app.titles()).toEqual(['New title', 'Added elsewhere']);
+    expect(app.queryClient.getQueryState(app.tasksKey)?.status).toBe('success');
+    expect(app.titles()).toEqual(['Added elsewhere', 'New title']);
   });
 });

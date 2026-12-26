@@ -1,0 +1,130 @@
+import { BAND_COLLECTION_NAMES, type BandCollectionName } from '@domain/read-group.core';
+import { selectNextSession } from '@domain/session-schedule.core';
+import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
+import type { QUERY_READ_ROOTS } from '../queries/query-read-roots.core';
+import type { KeptMutation } from './refused-changes.core';
+
+export interface KeptList<Row> {
+  readonly etag: string | null;
+  readonly rows: Row[];
+  readonly sessionId?: string | null;
+  readonly onlyOf?: readonly string[];
+}
+
+export interface KeptSession {
+  readonly id: string;
+  readonly kind: string;
+  readonly date: string;
+}
+
+export const WITH_ROWS_HELD_BEFORE = { includeInitialState: false } as const;
+
+export type BandListKey = readonly [root: string, name: BandCollectionName];
+
+// @FollowsBlueprint core-lookup-table
+const QUERY_ROOT_BY_COLLECTION = {
+  sessions: 'sessions',
+  setlists: 'setlists',
+  setlistEntries: 'setlists',
+  setlistBreaks: 'setlists',
+  setlistVotes: 'setlists',
+  songs: 'songs',
+  transitionNotes: 'transition-comments',
+  members: 'members',
+  memberInstruments: 'members',
+  instruments: 'instruments',
+  masteryDefaults: 'mastery',
+  masteryOverrides: 'mastery',
+  masteryChanges: 'mastery',
+  gearItems: 'gear-items',
+  tasks: 'tasks',
+  compositions: 'compositions',
+  sketchLanes: 'sketches',
+  sketchClips: 'sketches',
+  inspirations: 'inspirations',
+  improvements: 'improvements',
+  bars: 'bars',
+  bandLinks: 'band-links',
+  takes: 'takes',
+  takeComments: 'takes',
+  announcements: 'concert-registrations',
+  registrations: 'concert-registrations',
+  fanWishes: 'concert-registrations',
+  outreachTemplate: 'outreach',
+  me: 'me',
+  streaks: 'streaks',
+  studies: 'studies',
+  notificationPreferences: 'notifications',
+  assistantGrants: 'assistant-grants',
+  spotifyConnection: 'spotify',
+} as const satisfies Readonly<Record<BandCollectionName, keyof typeof QUERY_READ_ROOTS>>;
+
+export function bandListKey(name: BandCollectionName): BandListKey {
+  return [QUERY_ROOT_BY_COLLECTION[name], name];
+}
+
+export function selectNextConcertId(sessions: readonly KeptSession[], now: Date): string | null {
+  const concerts = sessions.filter(({ kind }) => kind === CONCERT_KIND);
+  return selectNextSession(concerts, now)?.id ?? null;
+}
+
+export function isListRead(
+  list: KeptList<unknown> | undefined,
+  owners?: string | readonly string[],
+): boolean {
+  if (list === undefined) return false;
+  const { onlyOf, sessionId } = list;
+  if (sessionId !== undefined) return owners === sessionId;
+  if (onlyOf === undefined) return true;
+  // Stryker disable next-line ConditionalExpression: equivalent mutant, a list of known owners never holds the undefined one.
+  return owners !== undefined && [owners].flat().every((ownerId) => onlyOf.includes(ownerId));
+}
+
+// @FollowsBlueprint core-decision
+export function isPartMissing(
+  list: KeptList<unknown> | undefined,
+  owners?: string | readonly string[],
+): boolean {
+  return owners !== undefined && list?.onlyOf !== undefined && !isListRead(list, owners);
+}
+
+export interface AnsweredFields {
+  readonly id: string;
+}
+
+export interface BandRows {
+  readonly presenceOf: (key: string) => RowPresence;
+  readonly find: (key: string) => object | undefined;
+  readonly findLeft: (key: string) => object | undefined;
+  readonly show: (mutation: KeptMutation) => void;
+  readonly confirm: (mutation: KeptMutation, answer: unknown) => Promise<void>;
+  readonly keepAnswered: (rows: readonly object[]) => Promise<void>;
+  readonly mergeAnswered: (fields: readonly AnsweredFields[]) => Promise<void>;
+}
+
+export interface CacheNews {
+  readonly type: string;
+  readonly query: { readonly queryKey: readonly unknown[] };
+  readonly action?: { readonly type: string };
+}
+
+// @FollowsBlueprint core-decision
+export function isBandListRead({ type, query, action }: CacheNews): boolean {
+  const isRead = type === 'updated' && action?.type === 'success';
+  return isRead && readBandListName(query.queryKey) !== null;
+}
+
+export type RowPresence = 'held' | 'gone' | 'out-of-view' | 'unknown';
+
+// @FollowsBlueprint core-decision
+export function judgePresence(list: KeptList<unknown> | undefined, isHeld: boolean): RowPresence {
+  if (list === undefined || list.onlyOf !== undefined) return 'unknown';
+  if (isHeld) return 'held';
+  return list.sessionId === undefined ? 'gone' : 'out-of-view';
+}
+
+export function readBandListName(queryKey: readonly unknown[]): BandCollectionName | null {
+  const [root, second] = queryKey;
+  const name = BAND_COLLECTION_NAMES.find((known) => known === second);
+  return name !== undefined && QUERY_ROOT_BY_COLLECTION[name] === root ? name : null;
+}

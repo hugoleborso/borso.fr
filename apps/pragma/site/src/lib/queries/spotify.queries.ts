@@ -1,36 +1,32 @@
 /** @Feature band */
 
-import { queryOptions, useMutation, useQuery } from '@tanstack/react-query';
-import type { InferResponseType } from 'hono/client';
+import { useLiveQuery } from '@tanstack/react-db';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { ApiError, api } from '../api.client';
+import { bandListKey } from '../band/band-lists.core';
+import type { BandRow } from '../band/band-lists.setup';
+import { useBandRead } from '../band/band-read.hook';
+import { readBand } from '../band/band.setup';
 import { leavePageFor } from '../page-location.adapter';
+import { STALE_ON_EVERY_VISIT_MS } from './network-retry.core';
 
-export const spotifyKeys = {
-  all: ['spotify'] as const,
-  connection: () => [...spotifyKeys.all, 'connection'] as const,
-};
+export type SpotifyConnectionView = BandRow<'spotifyConnection'>;
 
-const STALE_ON_RETURN_FROM_SPOTIFY_MS = 0;
-
-export type SpotifyConnectionView = InferResponseType<typeof api.api.spotify.connection.$get, 200>;
-
-// @FollowsBlueprint query-module
-export function spotifyConnectionQueryOptions() {
-  return queryOptions({
-    queryKey: spotifyKeys.connection(),
-    queryFn: async (): Promise<SpotifyConnectionView> => {
-      const response = await api.api.spotify.connection.$get();
-      if (!response.ok) {
-        throw new ApiError(response.status, `spotify-connection ${response.status}`, null);
-      }
-      return response.json();
-    },
-    staleTime: STALE_ON_RETURN_FROM_SPOTIFY_MS,
+function useReadAgainAtEveryVisit(): void {
+  useQuery({
+    queryKey: bandListKey('spotifyConnection'),
+    staleTime: STALE_ON_EVERY_VISIT_MS,
   });
 }
 
+// @FollowsBlueprint query-band-read
 export function useSpotifyConnection() {
-  return useQuery(spotifyConnectionQueryOptions());
+  const { collections } = readBand();
+  useReadAgainAtEveryVisit();
+  const { data: connection } = useLiveQuery((query) =>
+    query.from({ connection: collections.spotifyConnection }).findOne(),
+  );
+  return useBandRead(['spotifyConnection'], connection);
 }
 
 // @FollowsBlueprint query-uncached-mutation

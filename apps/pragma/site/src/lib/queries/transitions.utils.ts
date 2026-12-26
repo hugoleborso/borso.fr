@@ -10,15 +10,6 @@ function isSamePair(row: TransitionPair, songAId: string | undefined, songBId: s
 }
 
 // @FollowsBlueprint utils-pure-module
-export function upsertTransitionComment<Row extends TransitionPair>(
-  rows: readonly Row[],
-  next: Row,
-): Row[] {
-  const wasPresent = rows.some((row) => isSamePair(row, next.songAId, next.songBId));
-  const replaced = rows.map((row) => (isSamePair(row, next.songAId, next.songBId) ? next : row));
-  return wasPresent ? replaced : [...replaced, next];
-}
-
 export function findTransitionNote(
   rows: readonly (TransitionPair & { readonly comment: string })[],
   songAId: string | undefined,

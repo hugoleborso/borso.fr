@@ -9,6 +9,8 @@ import {
   masterySongIdParamSchema,
 } from './mastery.schema';
 import {
+  getAllMasteryOverrides,
+  getAllScoreChanges,
   getMasteryDefaults,
   getMasteryOverridesForSong,
   getScoreHistoryOfSong,
@@ -45,6 +47,12 @@ export function buildMasteryRouter() {
         return context.json({ memberId, instrumentId, deleted: true });
       },
     )
+    .get('/overrides', async (context) => {
+      return context.json({ overrides: await getAllMasteryOverrides() });
+    })
+    .get('/history', async (context) => {
+      return context.json({ changes: await getAllScoreChanges() });
+    })
     .get('/overrides/:songId', zValidator('param', masterySongIdParamSchema), async (context) => {
       const { songId } = context.req.valid('param');
       const overrides = await getMasteryOverridesForSong(songId);

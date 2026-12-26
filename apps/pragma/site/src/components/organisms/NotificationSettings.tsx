@@ -1,5 +1,6 @@
 /** @Feature notifications */
 
+import type { NotificationCategory } from '@domain/notification-category.core';
 import type { ParseKeys } from 'i18next';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,11 +11,10 @@ import {
   readNotificationPermission,
 } from '../../lib/push-subscription.adapter';
 import {
-  type NotificationCategory,
   useEnablePush,
   useNotificationPreferences,
   usePushSubscription,
-  useUpdateNotificationPreference,
+  useSetNotificationPreference,
 } from '../../lib/queries/notifications.queries';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
@@ -71,7 +71,7 @@ function EnableOnThisDevice(): JSX.Element {
 function CategoryToggles(): JSX.Element {
   const { t } = useTranslation();
   const preferences = useNotificationPreferences();
-  const updatePreference = useUpdateNotificationPreference();
+  const setPreference = useSetNotificationPreference();
   return (
     <fieldset className="m-0 mt-2 p-0 border-0 flex flex-col">
       <legend className="text-label tracking-wider uppercase text-ink-soft">
@@ -88,7 +88,7 @@ function CategoryToggles(): JSX.Element {
             className="size-5 accent-accent"
             checked={toggle.enabled}
             onChange={(event) =>
-              updatePreference.mutate({ category: toggle.category, enabled: event.target.checked })
+              setPreference.mutate({ category: toggle.category, enabled: event.target.checked })
             }
           />
         </label>

@@ -80,6 +80,15 @@ export async function listGearItemsOfSessions(
   return rows.map(toGearItemRow);
 }
 
+// @FollowsBlueprint repository-query
+export async function listAllGearItems(): Promise<GearItemRow[]> {
+  const rows = await getDatabase()
+    .select(PROJECTION)
+    .from(gearItemTable)
+    .orderBy(asc(gearItemTable.sessionId), ...LIST_ORDER);
+  return rows.map(toGearItemRow);
+}
+
 export async function countBandGearPerSession(): Promise<ReadonlyMap<string, number>> {
   const rows = await getDatabase()
     .select({ sessionId: gearItemTable.sessionId, itemCount: count() })

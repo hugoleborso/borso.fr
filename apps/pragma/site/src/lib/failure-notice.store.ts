@@ -5,9 +5,13 @@ import {
   type QueryCacheNotifyEvent,
   type QueryClient,
 } from '@tanstack/react-query';
-import { outbox } from './api.client';
+import { dismissBandRefusal } from './band/band.setup';
+import type { ToldRefusal } from './band/told-refusals.core';
+import { onBandRefusalsChange, readBandRefusals } from './band/told-refusals.store';
+import { isBrowserOnline, subscribeToOnlineStatus } from './online-status.hook';
+import { isCutByNetwork } from './needs-network.utils';
 import { isRefusalQuiet, keepRefusalQuiet, letRefusalBeTold } from './kept-refusal.store';
-import type { RefusedChange } from './outbox.core';
+import { isServerSilentSince, onServerSilenceChange, readTicketCut } from './server-silence.store';
 import {
   type ChangeOutcome,
   type FailedChange,
@@ -16,6 +20,7 @@ import {
   listUnsaid,
   readKeptRefusals,
   recordOutcome,
+  isHeldForScreen,
   isUntoldOnScreen,
   type FailedReadKey,
   type SaidFailures,
@@ -24,6 +29,7 @@ import {
 } from './failure-notice.core';
 
 export interface FailureNoticeStore {
+  readonly isNetworkFailing: () => boolean;
   readonly readFailedRead: () => FailedReadKey | null;
   readonly readFailedChange: () => FailedChangeKey | null;
   readonly dismissFailedChanges: () => void;
@@ -44,13 +50,24 @@ const claimed: SaidFailures = {
   has: (error) => [...claims].some((errors) => errors.includes(error)),
 };
 let sceneNoticeCount = 0;
+let memberScreenCount = 0;
 const lastErrors = new WeakMap<object, unknown>();
+const errorsOfTheCut = new WeakMap<object, unknown>();
 
 export function standInForPageNotice(): () => void {
   sceneNoticeCount += 1;
   tellListeners();
   return () => {
     sceneNoticeCount -= 1;
+    tellListeners();
+  };
+}
+
+export function noteMemberScreen(): () => void {
+  memberScreenCount += 1;
+  tellListeners();
+  return () => {
+    memberScreenCount -= 1;
     tellListeners();
   };
 }
@@ -65,10 +82,19 @@ function tellListeners(): void {
 
 export function subscribeFailures(listener: () => void): () => void {
   listeners.add(listener);
-  const leaveOutbox = outbox.subscribe(listener);
+  const leaveBand = onBandRefusalsChange(listener);
   return () => {
     listeners.delete(listener);
-    leaveOutbox();
+    leaveBand();
+  };
+}
+
+export function subscribeNetworkFailing(listener: () => void): () => void {
+  const leaveFailures = subscribeFailures(listener);
+  const leaveServer = onServerSilenceChange(listener);
+  return () => {
+    leaveFailures();
+    leaveServer();
   };
 }
 
@@ -94,14 +120,14 @@ export function claimFailures(sentence: object, errors: unknown): () => void {
 export function dropFailure(error: unknown): void {
   const dropped = listUnsaid(error, NOTHING_SAID);
   for (const failure of dropped) saidChanges.add(failure);
-  for (const key of readKeptRefusals(dropped)) void outbox.dismissRefusal(key);
+  for (const key of readKeptRefusals(dropped)) dismissBandRefusal(key);
   tellListenersNow();
 }
 
-let toldRefusals: readonly RefusedChange[] = [];
+let toldRefusals: readonly ToldRefusal[] = [];
 
-export function readToldRefusals(): readonly RefusedChange[] {
-  const told = outbox.read().refused.filter(({ key }) => !isRefusalQuiet(key));
+export function readToldRefusals(): readonly ToldRefusal[] {
+  const told = readBandRefusals().filter(({ key }) => !isRefusalQuiet(key));
   const isUnchanged =
     told.length === toldRefusals.length &&
     told.every((refusal, index) => refusal === toldRefusals[index]);
@@ -109,14 +135,32 @@ export function readToldRefusals(): readonly RefusedChange[] {
   return toldRefusals;
 }
 
+function readLastError(query: { readonly state: { readonly error: unknown } }): unknown {
+  return query.state.error ?? lastErrors.get(query);
+}
+
 function listQueryFailures(query: Query): readonly unknown[] {
-  const read = { ...query.state, isShown: isUntoldOnScreen(query, outbox.read().refused) };
-  return listReadFailures(read, query.state.error ?? lastErrors.get(query), claimed);
+  const error = readLastError(query);
+  const read = {
+    ...query.state,
+    isShown: isUntoldOnScreen(query, readBandRefusals()),
+    isHeld: isHeldForScreen(query.state.data, query),
+    isCutOff: errorsOfTheCut.get(query) === error,
+    isOffline: !isBrowserOnline(),
+    isOnMemberScreen: memberScreenCount > 0,
+  };
+  return listReadFailures(read, error, claimed);
+}
+
+function leaveCutToOfflineBanner(query: object): void {
+  const error = lastErrors.get(query);
+  if (isBrowserOnline() && !isCutByNetwork(error)) return;
+  errorsOfTheCut.set(query, error);
 }
 
 function noteRead({ query }: QueryCacheNotifyEvent): void {
-  const error: unknown = query.state.error ?? lastErrors.get(query);
-  lastErrors.set(query, error);
+  lastErrors.set(query, readLastError(query));
+  leaveCutToOfflineBanner(query);
   tellListeners();
 }
 
@@ -136,9 +180,18 @@ function createFailureNoticeStore(client: QueryClient): FailureNoticeStore {
   };
 
   client.getQueryCache().subscribe(noteRead);
+  subscribeToOnlineStatus(() => {
+    for (const query of client.getQueryCache().getAll()) leaveCutToOfflineBanner(query);
+    tellListeners();
+  });
   client.getMutationCache().subscribe(noteChange);
 
   return {
+    isNetworkFailing: () =>
+      [
+        readTicketCut(),
+        ...client.getQueryCache().findAll({ type: 'active' }).map(readLastError),
+      ].some(isServerSilentSince),
     readFailedRead: () =>
       selectFailedReadKey(client.getQueryCache().getAll().flatMap(listQueryFailures)),
     readFailedChange: () => selectUntoldChange(failedChanges, saidChanges),

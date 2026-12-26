@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { FailureNotice } from '../../components/organisms/FailureNotice';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, within, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -12,6 +11,7 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { MembersPage } from './MembersPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
 
 const MEMBERS = [
   { id: 'member-ada', firstName: 'Ada', color: '#c0392b' },
@@ -22,9 +22,7 @@ const MEMBERS = [
 function answerApi(request: Request): Response {
   const { pathname } = new URL(request.url);
   if (pathname === '/api/members') return jsonResponse({ members: MEMBERS });
-  if (pathname.endsWith('/instruments') && pathname.startsWith('/api/members/')) {
-    return jsonResponse({ instruments: [] });
-  }
+  if (pathname === '/api/members/instruments') return jsonResponse({ memberInstruments: [] });
   if (pathname === '/api/instruments') return jsonResponse({ instruments: [] });
   if (pathname.startsWith('/api/mastery')) return jsonResponse({ cells: [], mastery: [] });
   return new Response(null, { status: 404 });
@@ -32,12 +30,12 @@ function answerApi(request: Request): Response {
 
 function renderMembersPage(): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
       <MemoryRouter initialEntries={['/members']}>
         <MembersPage />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -115,14 +113,15 @@ describe('the members page', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The change could not be saved. Try again.',
+      'The server refused a change. Members',
     );
-    expect(screen.getAllByText('The change could not be saved. Try again.')).toHaveLength(1);
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
-    expect(screen.getByRole('alert').textContent).toBe('The change could not be saved. Try again.');
+    expect(screen.getByRole('alert').textContent).toBe('The server refused a change. Members');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Close this message' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Drop this change' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 

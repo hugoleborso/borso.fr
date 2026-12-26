@@ -87,19 +87,39 @@ export async function listAllMasteryOverrides(): Promise<MasteryOverrideRow[]> {
       songId: masteryOverrideTable.songId,
       score: masteryOverrideTable.score,
     })
-    .from(masteryOverrideTable);
+    .from(masteryOverrideTable)
+    .orderBy(
+      asc(masteryOverrideTable.songId),
+      asc(masteryOverrideTable.memberId),
+      asc(masteryOverrideTable.instrumentId),
+    );
+}
+
+// @FollowsBlueprint repository-projection
+const SCORE_CHANGE_PROJECTION = {
+  memberId: masteryScoreChangeTable.memberId,
+  instrumentId: masteryScoreChangeTable.instrumentId,
+  songId: masteryScoreChangeTable.songId,
+  score: masteryScoreChangeTable.score,
+  changedAt: masteryScoreChangeTable.changedAt,
+} as const;
+
+export async function listAllScoreChanges(): Promise<MasteryScoreChangeRow[]> {
+  return await getDatabase()
+    .select(SCORE_CHANGE_PROJECTION)
+    .from(masteryScoreChangeTable)
+    .orderBy(
+      asc(masteryScoreChangeTable.changedAt),
+      asc(masteryScoreChangeTable.songId),
+      asc(masteryScoreChangeTable.memberId),
+      asc(masteryScoreChangeTable.instrumentId),
+    );
 }
 
 export async function listScoreChangesForSong(songId: string): Promise<MasteryScoreChangeRow[]> {
   const database = getDatabase();
   return await database
-    .select({
-      memberId: masteryScoreChangeTable.memberId,
-      instrumentId: masteryScoreChangeTable.instrumentId,
-      songId: masteryScoreChangeTable.songId,
-      score: masteryScoreChangeTable.score,
-      changedAt: masteryScoreChangeTable.changedAt,
-    })
+    .select(SCORE_CHANGE_PROJECTION)
     .from(masteryScoreChangeTable)
     .where(eq(masteryScoreChangeTable.songId, songId))
     .orderBy(asc(masteryScoreChangeTable.changedAt));

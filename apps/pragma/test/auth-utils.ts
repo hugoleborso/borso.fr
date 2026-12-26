@@ -164,8 +164,9 @@ export async function jsonRequest(
   path: string,
   options: JsonRequestOptions = {},
 ): Promise<Response> {
+  const hasBody = options.body !== undefined;
   const headers: Record<string, string> = {
-    'content-type': 'application/json',
+    ...(hasBody ? { 'content-type': 'application/json' } : {}),
     ...options.extraHeaders,
   };
   if (options.cookieHeader !== undefined) headers.cookie = options.cookieHeader;
@@ -173,7 +174,7 @@ export async function jsonRequest(
     method: options.method ?? 'GET',
     headers,
   };
-  if (options.body !== undefined) {
+  if (hasBody) {
     init.body = JSON.stringify(options.body);
   }
   return app.request(

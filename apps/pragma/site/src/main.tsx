@@ -11,6 +11,7 @@ import { AppErrorBoundary } from './components/organisms/AppErrorBoundary';
 import './i18n/i18n.setup';
 import './styles/tokens.css';
 import { captureInstallPrompt } from './lib/install-prompt.adapter';
+import { startSessionBand } from './lib/band/band.setup';
 import { startLiveInvalidation } from './lib/live-invalidation.setup';
 import {
   queryCachePersistOptions,
@@ -18,7 +19,6 @@ import {
   readAgainWhenMemberReturns,
 } from './lib/query-client.setup';
 import { holdLayoutThroughPress } from './lib/press-while-typing.adapter';
-import { startOutbox } from './lib/outbox.setup';
 import { startTakeQueue } from './lib/take-queue.setup';
 import { keepFocusedFieldAboveKeyboard } from './lib/keyboard-reveal.adapter';
 import { watchScreenPlacement } from './lib/screen-placement.adapter';
@@ -26,7 +26,6 @@ import { pinBottomBarsToVisualViewport } from './lib/visual-viewport.adapter';
 import { registerServiceWorker } from './sw/service-worker.setup';
 
 registerServiceWorker();
-startOutbox();
 startTakeQueue();
 captureInstallPrompt();
 startLiveInvalidation();
@@ -35,6 +34,10 @@ pinBottomBarsToVisualViewport();
 keepFocusedFieldAboveKeyboard();
 holdLayoutThroughPress();
 watchScreenPlacement();
+
+function openBand(): void {
+  startSessionBand(queryClient);
+}
 
 /**
  * @Blueprint site-entrypoint
@@ -50,7 +53,12 @@ if (rootElement === null) {
 createRoot(rootElement).render(
   <StrictMode>
     <AppErrorBoundary>
-      <PersistQueryClientProvider client={queryClient} persistOptions={queryCachePersistOptions}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={queryCachePersistOptions}
+        onSuccess={openBand}
+        onError={openBand}
+      >
         <App />
       </PersistQueryClientProvider>
     </AppErrorBoundary>

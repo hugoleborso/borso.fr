@@ -1,17 +1,34 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { FailureNotice } from '../../components/organisms/FailureNotice';
-import { createFakeRecordDatabase } from '../../lib/fake-record-database.test-utils';
-import { deferred, jsonResponse, stubFetch } from '../../lib/queries/queries.test-utils';
+import '../../i18n/i18n.setup';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
+import {
+  createIsolatedQueryClient,
+  deferred,
+  type FetchStub,
+  jsonResponse,
+  stubFetch,
+} from '../../lib/queries/queries.test-utils';
+import { SetlistEditorPage } from './SetlistEditorPage';
 
 const SETLIST_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
 const BREAK_ID = 'pppppppp';
+const SETLIST = {
+  id: SETLIST_ID,
+  name: 'Concert',
+  status: 'locked',
+  songCount: 3,
+  songIds: [],
+  sessionIds: [],
+  sessionPlaces: [],
+};
 const TITLES = ['One', 'Two', 'Three'];
-const REFUSED_CHANGE = 'The change could not be saved. Try again.';
+const REFUSED_CHANGE = 'The server refused a change.';
 const restorationSchema = z.object({ id: z.string(), precedingIds: z.array(z.string()) });
 
 function buildEntry(title: string, position: number) {
@@ -35,19 +52,19 @@ function createServer(answerFirst: AnswerWrite) {
       { id: BREAK_ID, setlistId: SETLIST_ID, label: 'Pause', position, songsBefore: position },
     ];
   };
+  const listEntries = () =>
+    runningOrder.filter(isSong).map((id) => buildEntry(id, runningOrder.indexOf(id)));
   const restore = (id: string, precedingIds: readonly string[]): void => {
     const others = runningOrder.filter((other) => other !== id);
     const index = others.findLastIndex((other) => precedingIds.includes(other)) + 1;
     runningOrder = others.toSpliced(index, 0, id);
   };
   const read = (path: string): Response => {
-    if (path.endsWith('/entries')) {
-      return jsonResponse({ entries: runningOrder.filter(isSong).map(buildEntry) });
-    }
-    if (path.endsWith('/breaks')) return jsonResponse({ breaks: listBreaks() });
+    if (path === '/api/setlists') return jsonResponse({ setlists: [SETLIST] });
+    if (path === '/api/setlists/entries') return jsonResponse({ entries: listEntries() });
+    if (path === '/api/setlists/breaks') return jsonResponse({ breaks: listBreaks() });
     if (path === '/api/songs') return jsonResponse({ songs: TITLES.map(buildSong) });
-    if (path !== `/api/setlists/${SETLIST_ID}`) return jsonResponse({ error: 'not-stubbed' }, 404);
-    return jsonResponse({ setlist: { id: SETLIST_ID, name: 'Concert', status: null } });
+    return jsonResponse(EMPTY_BAND_ANSWERS[path] ?? {});
   };
   const write = async (request: Request): Promise<Response> => {
     if (request.method === 'DELETE') {
@@ -58,7 +75,7 @@ function createServer(answerFirst: AnswerWrite) {
     if (request.method === 'POST') {
       const { id, precedingIds } = restorationSchema.parse(body);
       restore(id, precedingIds);
-      return jsonResponse({ entry: buildEntry(id, 0) }, 201);
+      return jsonResponse({ entry: buildEntry(id, runningOrder.indexOf(id)) }, 201);
     }
     return jsonResponse({ error: 'not-stubbed' }, 404);
   };
@@ -71,28 +88,19 @@ function createServer(answerFirst: AnswerWrite) {
   };
 }
 
+const activeStubs: FetchStub[] = [];
+
 async function openSetlist(server: ReturnType<typeof createServer>) {
-  vi.resetModules();
-  vi.stubGlobal('indexedDB', createFakeRecordDatabase('key'));
-  await import('../../i18n/i18n.setup');
-  const { queryClient } = await import('../../lib/query-client.setup');
-  const { outbox } = await import('../../lib/api.client');
-  const { rememberSessionMarker, rememberSessionMember } =
-    await import('../../lib/session-marker.adapter');
-  const { SetlistEditorPage } = await import('./SetlistEditorPage');
-  rememberSessionMarker();
-  rememberSessionMember('member-1');
-  stubFetch(server.handle);
-  void outbox.load();
+  activeStubs.push(stubFetch(server.handle));
   render(
-    <QueryClientProvider client={queryClient}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
       <MemoryRouter initialEntries={[`/setlists/${SETLIST_ID}`]}>
         <Routes>
           <Route path="/setlists/:setlistId" element={<SetlistEditorPage />} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
   await screen.findByRole('textbox', { name: 'Break label' });
 }
@@ -114,13 +122,9 @@ function readShownItems(): (string | undefined)[] {
 
 // @FollowsBlueprint test-component-render
 describe('the undo of a song removal', () => {
-  const originalFetch = globalThis.fetch;
-
   afterEach(() => {
     cleanup();
-    globalThis.fetch = originalFetch;
-    vi.unstubAllGlobals();
-    localStorage.clear();
+    for (const stub of activeStubs.splice(0)) stub.restore();
   });
 
   it('puts song and break back in place when an earlier removal is refused after the tap', async () => {
@@ -134,6 +138,21 @@ describe('the undo of a song removal', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
     refusal.resolve(jsonResponse({ error: 'refused' }, 409));
+
+    await waitFor(() => expect(server.listIds()).toEqual(['One', 'Two', BREAK_ID, 'Three']));
+    await waitFor(() => expect(readShownItems()).toEqual(['One', 'Two', 'this break', 'Three']));
+  });
+
+  it('puts song and break back after the song whose removal was refused before the tap', async () => {
+    const server = createServer(async (write) =>
+      write.url.endsWith('One') ? jsonResponse({ error: 'refused' }, 409) : null,
+    );
+    await openSetlist(server);
+    await removeSong('One');
+    await removeSong('Two');
+    await screen.findByRole('button', { name: 'More for One' });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }));
 
     await waitFor(() => expect(server.listIds()).toEqual(['One', 'Two', BREAK_ID, 'Three']));
     await waitFor(() => expect(readShownItems()).toEqual(['One', 'Two', 'this break', 'Three']));
@@ -187,7 +206,7 @@ describe('the undo of a song removal', () => {
     await waitFor(() => expect(readShownItems()).toEqual(['One', 'this break', 'Three']));
   });
 
-  it('keeps the break where a later removal left it when an earlier one is refused', async () => {
+  it('shows a refused song again and keeps the break where the later removal left it', async () => {
     const refusal = deferred<Response>();
     const pending = deferred<Response>();
     const server = createServer(async (write) =>
@@ -201,7 +220,7 @@ describe('the undo of a song removal', () => {
     await screen.findByText(REFUSED_CHANGE);
     expect(screen.queryByText(/“Two” removed/u)).not.toBeNull();
 
-    expect(readShownItems()).toEqual(['this break', 'Three']);
+    expect(readShownItems()).toEqual(['One', 'this break', 'Three']);
   });
 
   it('puts song and break back, and offers no undo, when the server refuses the removal', async () => {

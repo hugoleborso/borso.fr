@@ -6,7 +6,7 @@ const PARAMETER_PREFIX = ':';
 const EVERY_PATH_BELOW = '*';
 const EVERY_WRITE_METHOD = 'ANY';
 
-const KEPT_API_ROOTS = [...WRITTEN_API_ROOTS, 'assistant-grants', 'notifications'] as const;
+export const KEPT_API_ROOTS = [...WRITTEN_API_ROOTS, 'assistant-grants', 'notifications'] as const;
 
 export type UnkeptWriteReason =
   | 'holds-a-secret'
@@ -26,6 +26,8 @@ export const UNKEPT_WRITES: readonly UnkeptWrite[] = [
   { method: 'PUT', path: '/api/me/password', reason: 'holds-a-secret' },
   { method: 'POST', path: '/api/me/passkeys', reason: 'holds-a-secret' },
   { method: 'POST', path: '/api/me/passkeys/options', reason: 'holds-a-secret' },
+  { method: 'PATCH', path: '/api/me/passkeys/:passkeyId', reason: 'needs-the-network-now' },
+  { method: 'DELETE', path: '/api/me/passkeys/:passkeyId', reason: 'needs-the-network-now' },
   { method: 'POST', path: '/api/me/calendar-feeds', reason: 'holds-a-secret' },
   { method: 'ANY', path: '/api/notifications/subscriptions', reason: 'holds-a-secret' },
   { method: 'ANY', path: '/api/oauth/*', reason: 'holds-a-secret' },

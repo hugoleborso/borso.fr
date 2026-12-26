@@ -33,6 +33,9 @@ Held by: `setlists.controller.test.ts` › gives each of two entries appended at
 - Of two reorders sent to one setlist at the same moment, one applies whole,
   never a mix of both.
 Held by: `setlists.controller.test.ts` › applies one of two reorders sent at the same moment whole, never a mix of both
+- An order applies to a setlist that changed meanwhile. A song it does not name
+  stays right after the item it followed, and a song that is gone stays gone.
+Held by: `setlists.controller.test.ts` › applies an order to a setlist whose songs changed meanwhile, and answers the order it wrote
 - An append and a reorder landing at the same moment still leave every entry
   a position of its own.
 Held by: `setlists.controller.test.ts` › keeps positions distinct when an append and a reorder land at the same moment
@@ -66,3 +69,11 @@ Held by: `setlist-spotify-playlist.controller.test.ts` › creates one playlist 
 Held by: `voting.controller.test.ts` › deletes the votes of a member with the member
 - A vote is deleted with the song it names.
 Held by: `voting.controller.test.ts` › deletes the votes of a song with the song
+- A score that would pass the budget of its member is refused, even when two
+  devices score at the same moment.
+Held by: `voting.controller.test.ts` › refuses one of two scores sent at the same moment that pass the budget together
+- A vote closes once. Of two closes sent at the same moment, one applies whole
+  and the other is refused.
+Held by: `voting.controller.test.ts` › applies one of two closes sent at the same moment, and refuses the other
+- A change of the number of songs alone never reopens a closed vote.
+Held by: `voting.controller.test.ts` › keeps a vote closed when only its number of songs changes afterwards

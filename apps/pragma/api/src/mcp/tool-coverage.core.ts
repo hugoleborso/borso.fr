@@ -17,6 +17,9 @@ const NOT_FOR_ASSISTANTS = 'operator 2026-10-29: not for assistants';
 const SKETCHING_HAS_NO_TOOL_YET =
   'Compositions, inspirations and sketches have no assistant tool yet; a later feature can add them.';
 
+const READS_THE_WHOLE_BAND =
+  'A list of the whole band, for the phone that keeps it; an assistant reads one setlist, song, take or concert at a time.';
+
 export const TOOL_EXCLUSIONS: Readonly<Record<string, string>> = Object.freeze({
   'GET /api/health': 'A liveness probe for the platform; it carries no band data.',
   '* /api/auth/*':
@@ -50,6 +53,14 @@ export const TOOL_EXCLUSIONS: Readonly<Record<string, string>> = Object.freeze({
   '* /mcp': 'The transport the tools are served through.',
   '* /oauth/*': 'The authorization server an assistant connects with.',
   '* /.well-known/*': 'The discovery documents an assistant reads before connecting.',
+  'GET /api/setlists/entries': READS_THE_WHOLE_BAND,
+  'GET /api/setlists/breaks': READS_THE_WHOLE_BAND,
+  'GET /api/setlists/votes': NOT_FOR_ASSISTANTS,
+  'GET /api/gear-items': READS_THE_WHOLE_BAND,
+  'GET /api/takes/comments': READS_THE_WHOLE_BAND,
+  'GET /api/mastery/overrides': READS_THE_WHOLE_BAND,
+  'GET /api/mastery/history': READS_THE_WHOLE_BAND,
+  'GET /api/members/instruments': READS_THE_WHOLE_BAND,
   '* /api/improvements/:id/vote': NOT_FOR_ASSISTANTS,
   'GET /api/setlists/:id/votes': NOT_FOR_ASSISTANTS,
   '* /api/setlists/:id/votes/*': NOT_FOR_ASSISTANTS,

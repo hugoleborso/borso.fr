@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   recordTakeBreadcrumb,
-  reportKeptChangeAtRisk,
+  reportBandAlert,
+  reportChangeStorageFailed,
   reportReadBatchFailed,
   reportRenderFailure,
   reportEntryNoteSaveFailed,
@@ -14,13 +15,14 @@ import {
   startErrorReporting,
 } from './error-reporting.adapter';
 import { ApiError } from '../lib/api.client';
-import { describeAlert } from '../lib/outbox.core';
 import { NetworkDropError } from '../lib/read-batch.core';
 
 const ROUTER_TRACING = { name: 'reactRouterBrowserTracing' };
 
 const sentry = vi.hoisted(() => ({
-  init: vi.fn(),
+  makeBrowserOfflineTransport: vi.fn(() => Object),
+  makeFetchTransport: 'fetch-transport',
+  init: vi.fn<(settings: unknown) => void>(),
   captureReactException: vi.fn(),
   captureMessage: vi.fn(),
   captureException: vi.fn(),
@@ -90,6 +92,7 @@ describe('startErrorReporting', () => {
         httpBodies: [],
         urlQueryParams: false,
       },
+      transport: expect.any(Function),
       tracesSampleRate: 1,
       tracePropagationTargets: [API_ONLY],
       integrations: [ROUTER_TRACING],
@@ -102,6 +105,24 @@ describe('startErrorReporting', () => {
         matchRoutes: expect.any(Function),
       }),
     );
+  });
+});
+
+describe('a report raised with no network', () => {
+  it('waits on the phone and leaves at a later opening, and leaves the place to no trace', () => {
+    displayStandalone(false);
+    startErrorReporting({
+      dsn: DSN,
+      environment: 'prod',
+      tracesSampleRate: 1,
+      tracePropagationTargets: [],
+    });
+    const settings: unknown = sentry.init.mock.lastCall?.[0];
+    const { flushAtStartup, shouldStore, url } = Object(settings).transport({ url: 'sentry' });
+    expect(sentry.makeBrowserOfflineTransport).toHaveBeenCalledWith('fetch-transport');
+    expect({ flushAtStartup, url }).toEqual({ flushAtStartup: true, url: 'sentry' });
+    expect(shouldStore([{}, [[{ type: 'event' }, {}]]])).toBe(true);
+    expect(shouldStore([{}, [[{ type: 'transaction' }, {}]]])).toBe(false);
   });
 });
 
@@ -258,64 +279,60 @@ describe('screen placement', () => {
   });
 });
 
-describe('reportKeptChangeAtRisk', () => {
-  const change = {
-    key: 'secret-key',
-    memberId: 'secret-member',
-    root: 'tasks',
-    sequence: 1,
-    method: 'PUT',
-    path: '/api/tasks/secret-task',
-    body: '{"title":"secret words"}',
-    headers: {},
-    madeAt: 1,
-    state: 'waiting',
-    canSendAgain: false,
-    serverErrors: null,
-    isOverdueReported: false,
-  } as const;
+describe('a disk that fails under the changes of a member', () => {
+  beforeEach(() => sentry.captureMessage.mockClear());
 
+  it.each([
+    ['not-kept', 'KeptChangeNotWritten'],
+    ['not-read', 'KeptChangesNotRead'],
+  ] as const)('reports %s, without what the error says', (kind, name) => {
+    const error = new DOMException('secret words', 'QuotaExceededError');
+    reportChangeStorageFailed({ kind, key: 'tx:secret', error });
+
+    expect(sentry.captureMessage).toHaveBeenCalledWith(name, {
+      level: 'error',
+      tags: { 'change.error': 'QuotaExceededError' },
+    });
+    expect(JSON.stringify(sentry.captureMessage.mock.calls)).not.toContain('secret');
+  });
+
+  it('names no error when the browser gave none', () => {
+    sentry.captureMessage.mockClear();
+    reportChangeStorageFailed({ kind: 'not-kept', key: 'tx:1', error: 'refused' });
+    expect(sentry.captureMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), {
+      level: 'error',
+      tags: { 'change.error': 'none' },
+    });
+  });
+});
+
+describe('data of the band at risk', () => {
   beforeEach(() => sentry.captureMessage.mockClear());
 
   it.each([
     [
-      { kind: 'not-kept', change, error: new DOMException('secret', 'QuotaExceededError') },
-      'KeptChangeNotWritten',
-      'none',
-      'QuotaExceededError',
+      { kind: 'set-aside', request: 'updateSong', status: 500 },
+      'KeptChangeSetAside',
+      { 'change.request': 'updateSong', 'change.status': '500' },
     ],
-    [{ kind: 'refused', change, status: 409 }, 'KeptChangeRefusedAfterRestart', '409', 'none'],
-    [{ kind: 'overdue', change }, 'KeptChangeStillWaiting', 'none', 'none'],
-  ] as const)(
-    'reports %o without what was written nor who wrote it',
-    (cause, name, status, error) => {
-      reportKeptChangeAtRisk(describeAlert(cause));
-
-      expect(sentry.captureMessage).toHaveBeenCalledWith(name, {
-        level: 'error',
-        tags: {
-          'outbox.root': 'tasks',
-          'outbox.method': 'PUT',
-          'outbox.status': status,
-          'outbox.error': error,
-        },
-      });
-      expect(JSON.stringify(sentry.captureMessage.mock.calls)).not.toContain('secret');
-    },
-  );
-
-  it('reports that the kept changes could not be read', () => {
-    const error = new DOMException('secret', 'UnknownError');
-    reportKeptChangeAtRisk(describeAlert({ kind: 'not-read', error }));
-
-    expect(sentry.captureMessage).toHaveBeenCalledWith('KeptChangesNotRead', {
-      level: 'error',
-      tags: {
-        'outbox.root': 'none',
-        'outbox.method': 'none',
-        'outbox.status': 'none',
-        'outbox.error': 'UnknownError',
-      },
-    });
+    [
+      { kind: 'refused-after-restart', request: 'updateSong', status: 409 },
+      'KeptChangeRefusedAfterRestart',
+      { 'change.request': 'updateSong', 'change.status': '409' },
+    ],
+    [
+      { kind: 'overdue', request: 'updateSong' },
+      'KeptChangeStillWaiting',
+      { 'change.request': 'updateSong', 'change.status': 'none' },
+    ],
+    [
+      { kind: 'opened-empty', collections: ['songs', 'tasks'] },
+      'BandListsOpenedEmpty',
+      { 'band.lists': 'songs tasks' },
+    ],
+    [{ kind: 'opened-empty', collections: [] }, 'BandListsOpenedEmpty', { 'band.lists': 'none' }],
+  ] as const)('reports %o', (alert, name, tags) => {
+    reportBandAlert(alert);
+    expect(sentry.captureMessage).toHaveBeenCalledExactlyOnceWith(name, { level: 'error', tags });
   });
 });

@@ -1,10 +1,11 @@
 import type { ParseKeys } from 'i18next';
-import { KeptRefusalError } from './api.client';
-import { ChangeSetAsideError } from './change-set-aside.utils';
+import { RefusedChangeError } from './band/change-runner.setup';
+import { BandStoppedError } from './band/change-waiter.utils';
 import { isRecordGone } from './missing-record.utils';
 import { selectUnkeptFailureKey } from './needs-network.utils';
-import { readIdentifiers } from './outbox-rows.core';
 import { PasskeyPromptClosedError } from './passkey-prompt.utils';
+
+const IDENTIFIER = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/giu;
 
 export type FailedReadKey = Extract<ParseKeys, 'common.readFailed' | 'common.readGone'>;
 export type FailedChangeKey = Extract<ParseKeys, 'common.writeFailed' | 'common.needsNetwork'>;
@@ -17,6 +18,10 @@ export interface ReadProgress {
 
 export interface ShownRead extends ReadProgress {
   readonly isShown: boolean;
+  readonly isHeld: boolean;
+  readonly isCutOff: boolean;
+  readonly isOffline: boolean;
+  readonly isOnMemberScreen: boolean;
 }
 
 export interface SentChange {
@@ -50,7 +55,9 @@ export function identifyChange({ scopeId, variables }: SentChange): string {
   return JSON.stringify([
     scopeId,
     fields.map(([name]) => name),
-    naming.flatMap(([, value]) => (typeof value === 'string' ? readIdentifiers(value) : [])),
+    naming.flatMap(([, value]) =>
+      typeof value === 'string' ? (value.match(IDENTIFIER) ?? []) : [],
+    ),
   ]);
 }
 
@@ -67,12 +74,12 @@ export function listUnsaid(errors: unknown, said: SaidFailures): object[] {
 }
 
 export function readKeptRefusals(errors: readonly object[]): string[] {
-  return errors.flatMap((error) => (error instanceof KeptRefusalError ? error.refusalKey : []));
+  return errors.flatMap((error) => (error instanceof RefusedChangeError ? error.refusalKey : []));
 }
 
 export interface WatchedRead {
   readonly observers: readonly {
-    readonly options: { readonly meta?: { isReadAhead?: boolean } };
+    readonly options: { readonly meta?: { isReadAhead?: boolean; isPartMissing?: boolean } };
   }[];
   readonly isActive: () => boolean;
 }
@@ -80,6 +87,13 @@ export interface WatchedRead {
 export function isShownOnScreen(read: WatchedRead): boolean {
   const isReadByScreen = read.observers.some(({ options }) => options.meta?.isReadAhead !== true);
   return isReadByScreen && read.isActive();
+}
+
+// @FollowsBlueprint core-decision
+export function isHeldForScreen(data: unknown, { observers }: WatchedRead): boolean {
+  return (
+    data !== undefined && !observers.some(({ options }) => options.meta?.isPartMissing === true)
+  );
 }
 
 export function isUntoldOnScreen(
@@ -97,8 +111,12 @@ export function listReadFailures(
   error: unknown,
   said: SaidFailures,
 ): readonly unknown[] {
-  const isTold = !read.isShown || !isReadUnanswered(read) || said.has(error);
-  return isTold ? [] : [error];
+  const isLeftToOfflineBanner = read.isOnMemberScreen && read.isHeld && read.isCutOff;
+  const isPartOutOfReach = read.status === 'success' && !read.isHeld && read.isOffline;
+  const isFrozenForVisitor = !read.isOnMemberScreen && read.fetchStatus === 'paused';
+  const isUnanswered = isReadUnanswered(read) || isPartOutOfReach || isFrozenForVisitor;
+  const isQuiet = isLeftToOfflineBanner || !read.isShown || !isUnanswered || said.has(error);
+  return isQuiet ? [] : [error];
 }
 
 // @FollowsBlueprint core-decision
@@ -116,9 +134,14 @@ export function selectUntoldChange(
   return selectUnkeptFailureKey(untold.error, 'common.writeFailed');
 }
 
+const ERRORS_TOLD_ELSEWHERE = [
+  RefusedChangeError,
+  BandStoppedError,
+  PasskeyPromptClosedError,
+] as const;
+
 function isLeftToTheNotice(error: unknown): boolean {
-  const isToldByOutbox = error instanceof ChangeSetAsideError || error instanceof KeptRefusalError;
-  return !isToldByOutbox && !(error instanceof PasskeyPromptClosedError);
+  return !ERRORS_TOLD_ELSEWHERE.some((told) => error instanceof told);
 }
 
 function rememberFailure(

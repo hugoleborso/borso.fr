@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -11,6 +10,8 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { AccountPage } from './AccountPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { whenBandStarted } from '../../lib/band/band-start.test-utils';
 
 const PASSKEY = { id: 'passkey-1', label: 'iPhone', createdAt: '2026-10-29T10:00:00.000Z' };
 const GRANT = {
@@ -30,14 +31,15 @@ function answerAccountApi(request: Request): Response {
   return new Response(null, { status: 404 });
 }
 
-function renderAccountPage(path = '/account'): void {
+async function renderAccountPage(path = '/account'): Promise<void> {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <MemoryRouter initialEntries={[path]}>
         <AccountPage />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
+  await whenBandStarted();
 }
 
 // @FollowsBlueprint test-component-render
@@ -60,8 +62,8 @@ describe('the account page', () => {
     stub?.restore();
   });
 
-  it('splits the account into tabs in a fixed header that links back to Band', () => {
-    renderAccountPage();
+  it('splits the account into tabs in a fixed header that links back to Band', async () => {
+    await renderAccountPage();
     const header = screen.getByRole('heading', { level: 1, name: 'Account' }).closest('header');
     if (header === null) throw new Error('no page header');
     expect(header.classList.contains('fixed')).toBe(true);
@@ -74,30 +76,30 @@ describe('the account page', () => {
     expect(screen.getByRole('tab', { name: 'Profile' }).getAttribute('aria-selected')).toBe('true');
   });
 
-  it('shows the language switch only on its own tab', () => {
-    renderAccountPage();
+  it('shows the language switch only on its own tab', async () => {
+    await renderAccountPage();
     expect(screen.queryByRole('button', { name: 'FR' })).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Language' }));
     expect(screen.getByRole('button', { name: 'FR' })).toBeTruthy();
   });
 
-  it('opens the calendar tab from the address free slots link to', () => {
-    renderAccountPage('/account?view=calendar');
+  it('opens the calendar tab from the address free slots link to', async () => {
+    await renderAccountPage('/account?view=calendar');
     expect(screen.getByRole('tab', { name: 'Calendar' }).getAttribute('aria-selected')).toBe(
       'true',
     );
   });
 
-  it('opens the password form in a sheet, off the profile until asked', () => {
-    renderAccountPage();
+  it('opens the password form in a sheet, off the profile until asked', async () => {
+    await renderAccountPage();
     expect(document.querySelector('input[type=password]')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Change the password' }));
     const sheet = screen.getByRole('dialog', { name: 'Change the password' });
     expect(sheet.querySelectorAll('input[type=password]').length).toBeGreaterThan(0);
   });
 
-  it('shows the assistants to connect or the connected ones, one list at a time', () => {
-    renderAccountPage('/account?view=sign-in');
+  it('shows the assistants to connect or the connected ones, one list at a time', async () => {
+    await renderAccountPage('/account?view=sign-in');
     fireEvent.click(screen.getByRole('radio', { name: 'Connect' }));
     expect(screen.getAllByRole('list').map((list) => list.getAttribute('aria-label'))).toEqual([
       'Connect an assistant',
@@ -107,26 +109,28 @@ describe('the account page', () => {
   });
 
   it('lists the assistants with access under Connected, and revokes one', async () => {
-    renderAccountPage('/account?view=sign-in');
+    await renderAccountPage('/account?view=sign-in');
     fireEvent.click(screen.getByRole('radio', { name: 'Connected' }));
     expect(await screen.findByText('Claude Code')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Revoke Claude Code' }));
     await waitFor(() => expect(screen.queryByText('Claude Code')).toBeNull());
-    const revocation = stub?.calls.find((call) => call.method === 'DELETE');
-    expect(revocation?.url).toContain(`/api/assistant-grants/${GRANT.id}`);
+    await waitFor(() => {
+      const revocation = stub?.calls.find((call) => call.method === 'DELETE');
+      expect(revocation?.url).toContain(`/api/assistant-grants/${GRANT.id}`);
+    });
   });
 
   it('opens Sign-in on the passkeys, under Quick sign-in', async () => {
     vi.stubGlobal('PublicKeyCredential', vi.fn());
-    renderAccountPage('/account?view=sign-in');
+    await renderAccountPage('/account?view=sign-in');
     expect(screen.getByRole('radio', { name: 'Quick sign-in' })).toHaveProperty('checked', true);
     expect(await screen.findByText('iPhone')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: 'Connect' }));
     expect(screen.queryByText('iPhone')).toBeNull();
   });
 
-  it('repeats no tab as a heading of its section', () => {
-    renderAccountPage();
+  it('repeats no tab as a heading of its section', async () => {
+    await renderAccountPage();
     for (const label of ['Profile', 'Sign-in', 'Calendar', 'Alerts', 'Language']) {
       fireEvent.click(screen.getByRole('tab', { name: label }));
       expect(screen.queryByRole('heading', { name: label })).toBeNull();

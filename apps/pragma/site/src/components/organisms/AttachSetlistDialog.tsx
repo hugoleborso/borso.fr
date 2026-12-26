@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { followSaving } from '../../lib/outbox-saving.setup';
+import { followSaving } from '../../lib/saving-follow-up.setup';
 import {
   type SetlistSummary,
   useLinkSetlistToSession,
@@ -14,7 +14,7 @@ import {
 import { selectSetlistsNotOnSession } from '../../lib/queries/setlists.utils';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 import { isPracticeSetlist } from '../../lib/setlist-index.core';
-import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { Icon } from '../atoms/Icon';
 import { ListRow } from '../molecules/ListRow';
 import { Sheet } from '../molecules/Sheet';
@@ -44,7 +44,7 @@ export function AttachSetlistDialog({
   );
 
   const attach = (setlist: SetlistSummary): void => {
-    followSaving(linkSetlist.mutateAsync({ setlist, sessionId }), {
+    followSaving(linkSetlist.mutateAsync({ setlistId: setlist.id, sessionId }), {
       onSaved: onClose,
       onError: () => undefined,
     });

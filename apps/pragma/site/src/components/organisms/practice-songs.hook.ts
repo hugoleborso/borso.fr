@@ -3,9 +3,10 @@
 import { useMemo } from 'react';
 import { findKnown, indexRows, type RowsById } from '../../lib/found-row.utils';
 import type { ReadOutcome } from '../../lib/read-outcome.utils';
-import { followSaving } from '../../lib/outbox-saving.setup';
+import { followSaving } from '../../lib/saving-follow-up.setup';
 import { useNavigateTo } from '../../lib/navigation.hook';
-import { selectOwnSetlistId, useSavePracticeSongs } from '../../lib/queries/practice-songs.queries';
+import { selectOwnSetlistId } from '../../lib/queries/practice-setlist.core';
+import { useSavePracticeSongs } from '../../lib/queries/practice-songs.queries';
 import { useEntriesOfSetlists } from '../../lib/queries/setlist-entries.queries';
 import { type LabelledSession, useSessionLabel } from '../../lib/session-label.hook';
 import {

@@ -21,6 +21,7 @@ const UNTYPED_FIELDS_BY_REASON = {
   ],
   'identifiers of members and instruments': ['defaultLineup', 'lineupOverride'],
   'a date picked in a calendar': ['date', 'dueDate'],
+  'a moment the phone notes': ['createdAt', 'updatedAt'],
   'a secret': ['password', 'newPassword', 'token', 'address'],
 } as const;
 
@@ -77,12 +78,4 @@ export function listTypedNumbers(body: object): readonly TypedNumbers[] {
     const values = listNumbers(field);
     return values.length === 0 ? [] : [{ name, values }];
   });
-}
-
-export function selectNamingFields(body: object): Readonly<Record<string, unknown>> {
-  return Object.fromEntries(
-    Object.entries(body)
-      .filter(([name, value]) => typeof value === 'string' && !isTypedField(name))
-      .toSorted(([left], [right]) => left.localeCompare(right)),
-  );
 }

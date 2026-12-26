@@ -1,19 +1,21 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { RefusedChange } from '../../lib/outbox.core';
+import type { ToldRefusal } from '../../lib/band/told-refusals.core';
 import { selectSectionLabelKey } from './refused-change.core';
 
 export interface RefusedChangePlaceProps {
-  readonly change: RefusedChange;
+  readonly change: ToldRefusal;
 }
 
 // @FollowsBlueprint molecule-presentational
 export function RefusedChangePlace({ change }: RefusedChangePlaceProps): JSX.Element {
   const { t } = useTranslation();
   const section = t(selectSectionLabelKey(change.root));
+  const deletion = change.isDeletion ? t('common.delete') : null;
+  const detail = change.deleted === null ? deletion : change.deleted.name;
   return (
-    <span className="font-medium text-ink">
-      {change.isDeletion ? `${section} · ${t('common.delete')}` : section}
+    <span className="font-medium text-ink wrap-anywhere">
+      {[section, detail].filter((part) => part !== null).join(' · ')}
     </span>
   );
 }

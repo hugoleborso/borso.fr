@@ -12,6 +12,7 @@ const MOST_READS_PER_BATCH = 10;
 const answerSchema = z.strictObject({
   status: z.number().int(),
   contentType: z.string().nullable(),
+  etag: z.string().optional(),
   body: z.string(),
 });
 const readBatchAnswerEnvelope = z.strictObject({ answers: z.array(answerSchema) });
@@ -78,6 +79,48 @@ describe('read batch controller (back-e2e)', () => {
     const directBodies = await Promise.all(paths.map((path) => readText(app, path, cookieHeader)));
     expect(answers.map((answer) => answer.body)).toStrictEqual(directBodies);
     expect(answers[0]?.body).toContain('Guitar');
+  });
+
+  it('answers 304 with no body for the lists that did not change, and the one that did whole', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const paths = ['/api/instruments', '/api/songs'];
+    const readAll = async (etags: readonly (string | undefined)[]) => {
+      const reads = paths.map((path, index) =>
+        read(path, { 'if-none-match': etags[index] ?? '"none"' }),
+      );
+      const response = await sendBatch(app, reads, cookieHeader);
+      return (await readJson(response, readBatchAnswerEnvelope)).answers;
+    };
+    const first = await readAll([]);
+    const etags = first.map((answer) => answer.etag);
+
+    const second = await readAll(etags);
+    await jsonRequest(app, '/api/instruments', {
+      method: 'POST',
+      body: { name: 'Guitar', family: 'harmonic' },
+      cookieHeader,
+    });
+    const third = await readAll(etags);
+
+    expect(first.map((answer) => answer.status)).toStrictEqual([200, 200]);
+    expect(second.map(({ status, body, etag }) => ({ status, body, etag }))).toStrictEqual(
+      etags.map((etag) => ({ status: 304, body: '', etag })),
+    );
+    expect(third.map((answer) => answer.status)).toStrictEqual([200, 304]);
+    expect(third[0]?.body).toContain('Guitar');
+  });
+
+  it('answers a list signed out with 401, whatever version of it the phone holds', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const signedIn = await sendBatch(app, [read('/api/songs')], cookieHeader);
+    const { answers } = await readJson(signedIn, readBatchAnswerEnvelope);
+
+    const signedOut = await sendBatch(app, [
+      read('/api/songs', { 'if-none-match': answers[0]?.etag ?? '' }),
+    ]);
+
+    const refused = await readJson(signedOut, readBatchAnswerEnvelope);
+    expect(refused.answers[0]?.status).toBe(401);
   });
 
   it('answers ten reads at once, as many as the database pool holds', async () => {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   describeRequest,
   describeVisitor,
+  describeWait,
   isFinalAnswer,
   judgeStoredWrite,
   selectOldestKeptMoment,
@@ -81,6 +82,22 @@ describe('selectSentKey', () => {
     expect(selectSentKey(kept)).toBe('key');
     expect(selectSentKey({ ...kept, key: undefined })).toBeNull();
     expect(selectSentKey({ ...kept, path: '/api/auth/login' })).toBeNull();
+  });
+});
+
+describe('describeWait', () => {
+  it('reads the wait and the tries as numbers', () => {
+    expect(describeWait({ waitedMilliseconds: '1500', tries: '2' })).toStrictEqual({
+      'kept_write.waited_ms': 1500,
+      'kept_write.tries': 2,
+    });
+  });
+
+  it.each([undefined, '', '-1', '1.5', 'soon', '1'.repeat(16)])('leaves out %s', (header) => {
+    expect(describeWait({ waitedMilliseconds: header, tries: header })).toStrictEqual({
+      'kept_write.waited_ms': undefined,
+      'kept_write.tries': undefined,
+    });
   });
 });
 

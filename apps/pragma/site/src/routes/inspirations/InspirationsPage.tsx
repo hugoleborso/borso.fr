@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../../components/molecules/ReadStatus';
-import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { HintText } from '../../components/atoms/HintText';
@@ -17,8 +17,8 @@ import {
   type InspirationFormValues,
   startInspirationForm,
 } from '../../components/organisms/inspiration-form.core';
-import type { InspirationFieldsShape } from '../../lib/queries/inspiration-cache.core';
 import {
+  type InspirationFieldsShape,
   type InspirationRecord,
   useCreateInspiration,
   useDeleteInspiration,

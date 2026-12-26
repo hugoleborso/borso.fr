@@ -153,7 +153,9 @@
         "domain/**/*.core.test.ts",
         "site/src/**/*.utils.test.ts",
         "site/src/**/*.core.test.ts",
-        "test/**/*.ts"
+        "test/**/*.ts",
+        "browser/**/*.browser.test.ts",
+        "browser/band-page.setup.ts"
       ],
       "project": [
         "cdk/**/*.ts",
@@ -162,7 +164,8 @@
         "site/src/**/*.tsx",
         "site/src/**/*.css",
         "api/src/**/*.ts",
-        "test/**/*.ts"
+        "test/**/*.ts",
+        "browser/**/*.ts"
       ]
     },
     "apps/talos": {

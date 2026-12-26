@@ -25,6 +25,12 @@ describe('the sketch input', () => {
     ).toBe(false);
   });
 
+  it('moves a clip in time or onto a lane alone, and refuses a move that says neither', () => {
+    expect(sketchClipMoveSchema.safeParse({ offsetSeconds: 4 }).success).toBe(true);
+    expect(sketchClipMoveSchema.safeParse({ laneId: randomUUID() }).success).toBe(true);
+    expect(sketchClipMoveSchema.safeParse({}).success).toBe(false);
+  });
+
   it('places a clip only with its id, lane, inspiration and a whole offset', () => {
     const clip = {
       id: randomUUID(),

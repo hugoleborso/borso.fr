@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { guessDeviceName } from '../../lib/device.utils';
+import { useIsOnline } from '../../lib/online-status.hook';
 import { isPasskeySupported } from '../../lib/passkey.adapter';
 import {
   type PasskeySummary,
@@ -18,7 +19,7 @@ import { PasskeyNameSheet } from './PasskeyNameSheet';
 // @FollowsBlueprint organism-query-owning
 export function PasskeysCard(): JSX.Element | null {
   const { t } = useTranslation();
-  const passkeys = usePasskeys();
+  const passkeys = usePasskeys(useIsOnline());
   const registerPasskey = useRegisterPasskey();
   const removePasskey = useRemovePasskey();
   const [createdPasskey, setCreatedPasskey] = useState<PasskeySummary | null>(null);

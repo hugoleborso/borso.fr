@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -10,6 +9,8 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 import { SetlistAudiencePage } from './SetlistAudiencePage';
 
 const SETLIST_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
@@ -20,25 +21,20 @@ const PRACTICE = { id: PRACTICE_ID, kind: 'practice', date: '2026-12-01T19:00:00
 function openAudiencePage(setlists: readonly (typeof SETLIST)[]): FetchStub {
   const stub = stubFetch((request) => {
     const { pathname } = new URL(request.url);
-    const [setlist] = setlists;
     if (pathname === '/api/setlists') return Promise.resolve(jsonResponse({ setlists }));
     if (pathname === '/api/sessions') {
       return Promise.resolve(jsonResponse({ sessions: [PRACTICE] }));
     }
-    return Promise.resolve(
-      setlist === undefined
-        ? jsonResponse({ error: 'setlist-not-found' }, 404)
-        : jsonResponse({ setlist }),
-    );
+    return Promise.resolve(jsonResponse(EMPTY_BAND_ANSWERS[pathname] ?? {}));
   });
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider client={createIsolatedQueryClient()}>
       <MemoryRouter initialEntries={[`/setlists/${SETLIST_ID}/audience`]}>
         <Routes>
           <Route path="/setlists/:setlistId/audience" element={<SetlistAudiencePage />} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
   return stub;
 }

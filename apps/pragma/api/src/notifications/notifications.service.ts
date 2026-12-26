@@ -2,6 +2,7 @@
  * @DependsOnExternal web-push
  */
 
+import type { NotificationCategory } from '@domain/notification-category.core';
 import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
 import {
   addWideEventFields,
@@ -23,7 +24,6 @@ import {
   type CategoryPreference,
   type CategoryToggle,
   countDelivered,
-  type NotificationCategory,
   type NotificationEvent,
   type NotificationPayload,
   type PersonalPushOutcome,

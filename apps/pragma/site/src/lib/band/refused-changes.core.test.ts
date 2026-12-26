@@ -1,0 +1,203 @@
+import type { BandCollectionName } from '@domain/read-group.core';
+import { describe, expect, it } from 'vitest';
+import {
+  type BandDescription,
+  describeMutations,
+  type KeptMutation,
+  listThings,
+  nameSubject,
+  nameThing,
+  readChangeMetadata,
+  readRefusedChanges,
+  type RefusedChange,
+  selectAnsweredFields,
+  selectReplacedRefusals,
+} from './refused-changes.core';
+
+const METADATA = {
+  memberId: 'anna',
+  madeAt: 10,
+  serverErrors: 0,
+  tries: 0,
+  isOverdueReported: false,
+  things: [],
+};
+
+const RENAMING: KeptMutation = {
+  collection: 'songs',
+  type: 'update',
+  key: 'song-1',
+  original: { id: 'song-1', title: 'Creep' },
+  modified: { id: 'song-1', title: 'Karma' },
+  changes: { title: 'Karma' },
+};
+
+function buildRefusal(over: Partial<RefusedChange> = {}): RefusedChange {
+  return {
+    key: 'key-1',
+    memberId: 'anna',
+    request: 'renameSong',
+    metadata: METADATA,
+    mutations: [RENAMING],
+    status: 409,
+    body: null,
+    refusedAt: 20,
+    ...over,
+  };
+}
+
+// @FollowsBlueprint test-pure-unit
+describe('readChangeMetadata', () => {
+  it('reads what the library saved with the change', () => {
+    expect(readChangeMetadata({ ...METADATA, input: ['a'] })).toEqual({
+      ...METADATA,
+      input: ['a'],
+    });
+    expect(() => readChangeMetadata({})).toThrow();
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('describeMutations', () => {
+  it('keeps the row and its changed fields, without the collection itself', () => {
+    const { collection, ...mutation } = RENAMING;
+    expect(describeMutations([{ ...mutation, collection: { id: collection } }])).toEqual([
+      RENAMING,
+    ]);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('readRefusedChanges', () => {
+  it('reads those of one member and skips what it cannot read', () => {
+    const own = buildRefusal();
+    const changes = [own, buildRefusal({ memberId: 'ben' }), { key: 'broken' }];
+    expect(readRefusedChanges(changes, 'anna')).toEqual([own]);
+  });
+});
+
+const ROWS: Partial<Record<BandCollectionName, Record<string, object>>> = {
+  takes: { 'take-1': { songId: 'song-1', sessionId: null } },
+  songs: { 'song-1': { title: 'Creep', twinId: 'song-1' } },
+};
+
+const DESCRIPTIONS: Partial<Record<BandCollectionName, ReturnType<BandDescription['describe']>>> = {
+  takeComments: { links: { takeId: 'takes' }, nameField: null, namedBy: 'takeId' },
+  takes: {
+    links: { songId: 'songs', sessionId: 'sessions', memberId: undefined },
+    nameField: null,
+    namedBy: 'songId',
+  },
+  songs: { links: { twinId: 'songs' }, nameField: 'title', namedBy: null },
+};
+
+const BAND: BandDescription = {
+  findRow: (collection, key) => ROWS[collection]?.[key],
+  describe: (collection) =>
+    DESCRIPTIONS[collection] ?? { links: {}, nameField: 'name', namedBy: null },
+};
+
+// @FollowsBlueprint test-pure-unit
+describe('listThings', () => {
+  it('follows the links in turn, from a comment to its take and to the song of that take', () => {
+    const row = { takeId: 'take-1', body: 'too fast' };
+    expect(listThings({ collection: 'takeComments', key: 'comment-1', row }, BAND)).toEqual([
+      { collection: 'takeComments', key: 'comment-1', name: 'Creep' },
+      { collection: 'takes', key: 'take-1', name: 'Creep' },
+      { collection: 'songs', key: 'song-1', name: 'Creep' },
+    ]);
+  });
+
+  it('names a thing it no longer finds by its key alone', () => {
+    const row = { takeId: 'gone' };
+    expect(listThings({ collection: 'takeComments', key: 'c', row }, BAND)[1]).toEqual({
+      collection: 'takes',
+      key: 'gone',
+      name: null,
+    });
+  });
+
+  it('leaves the name empty when nothing says which thing names it', () => {
+    const band = { ...BAND, describe: () => ({ links: {}, nameField: null, namedBy: null }) };
+    expect(nameThing({ collection: 'streaks', key: 'only', row: {} }, band)).toBeNull();
+    const broken = { ...band, describe: () => ({ links: {}, nameField: null, namedBy: 'songId' }) };
+    const thing = { collection: 'takes', key: 't', row: { songId: 'song-1' } } as const;
+    expect(nameThing(thing, broken)).toBeNull();
+    expect(nameThing({ ...thing, row: { songId: null } }, BAND)).toBeNull();
+  });
+
+  it('leaves the name empty when the field holds no text', () => {
+    expect(listThings({ collection: 'songs', key: 's', row: { title: 3 } }, BAND)).toEqual([
+      { collection: 'songs', key: 's', name: null },
+    ]);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('selectReplacedRefusals', () => {
+  const accepted = { memberId: 'anna', madeAt: 10, subject: RENAMING };
+
+  it('drops the refusal once the same fields of the same thing were changed with success', () => {
+    const refusal = buildRefusal();
+    expect(selectReplacedRefusals([refusal], accepted)).toEqual([refusal]);
+  });
+
+  it.each<[string, Partial<RefusedChange>]>([
+    ['of another member', { memberId: 'ben' }],
+    ['made later', { metadata: { ...METADATA, madeAt: 11 } }],
+    ['on another thing', { mutations: [{ ...RENAMING, key: 'song-2' }] }],
+    ['in another collection', { mutations: [{ ...RENAMING, collection: 'bars' }] }],
+    ['of another kind', { mutations: [{ ...RENAMING, type: 'delete' }] }],
+    [
+      'with a field the success did not send',
+      {
+        mutations: [{ ...RENAMING, changes: { title: 'Karma', notes: 'slow' } }],
+      },
+    ],
+    ['with no thing', { mutations: [] }],
+  ])('keeps a refusal %s', (_case, over) => {
+    expect(selectReplacedRefusals([buildRefusal(over)], accepted)).toEqual([]);
+  });
+
+  it('drops every refusal that depended on a thing the member then deleted', () => {
+    const things = [{ collection: 'songs' as const, key: 'song-1', name: 'Creep' }];
+    const refusal = buildRefusal({ mutations: [], metadata: { ...METADATA, things } });
+    const subject = { ...RENAMING, type: 'delete' as const };
+    expect(selectReplacedRefusals([refusal, buildRefusal()], { ...accepted, subject })).toEqual([
+      refusal,
+    ]);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('selectAnsweredFields', () => {
+  const row = { id: 'song-1', title: 'Creep' };
+  const isSameRow = (candidate: object): boolean => Reflect.get(candidate, 'id') === row.id;
+
+  it('takes the fields of the row the server answered, whether alone or under a name', () => {
+    const answered = { id: 'song-1', title: 'Karma', secret: 'unknown field' };
+    const fields = { id: 'song-1', title: 'Karma' };
+    expect(selectAnsweredFields(answered, row, isSameRow)).toEqual(fields);
+    expect(selectAnsweredFields({ count: 2, song: answered }, row, isSameRow)).toEqual(fields);
+    const listed = { songs: [{ id: 'song-2', title: 'Other' }, answered] };
+    expect(selectAnsweredFields(listed, row, isSameRow)).toEqual(fields);
+  });
+
+  it.each([null, 'text', { song: null }, { song: { id: 'song-2', title: 'Other' } }])(
+    'takes nothing from an answer that holds no such row: %j',
+    (body) => {
+      expect(selectAnsweredFields(body, row, isSameRow)).toEqual({});
+    },
+  );
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('nameSubject', () => {
+  it('names the row of the change and leaves what it depends on', () => {
+    const things = listThings(
+      { collection: 'takes', key: 'take-1', row: { songId: 'song-1' } },
+      BAND,
+    );
+    expect(nameSubject(things, 'Karma').map(({ name }) => name)).toEqual(['Karma', 'Creep']);
+  });
+});

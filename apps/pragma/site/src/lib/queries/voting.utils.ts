@@ -1,59 +1,52 @@
-import { compareSongTallies } from '@domain/setlist-vote.core';
-import type { InferResponseType } from 'hono/client';
-import { api } from '../api.client';
+import {
+  computeBudget,
+  proposeClosing,
+  resolveTargetSongCount,
+  tally,
+  type SongTally,
+} from '@domain/setlist-tally.core';
+import { resolveSetlistStatus } from '@domain/setlist-vote.core';
+import type { BandRow } from '../band/band-lists.setup';
 
-type VoteBoardResponse = InferResponseType<(typeof api.api.setlists)[':id']['votes']['$get']>;
+export type { SongTally } from '@domain/setlist-tally.core';
 
-export type VoteBoard = Extract<VoteBoardResponse, { status: string }>;
-export type SongTally = VoteBoard['tallies'][number];
+type Vote = BandRow<'setlistVotes'>;
 
-function withoutMember(
-  pointsByMember: Readonly<Record<string, number>>,
-  memberId: string,
-): Record<string, number> {
-  const kept: Record<string, number> = {};
-  for (const [candidate, points] of Object.entries(pointsByMember)) {
-    if (candidate !== memberId) kept[candidate] = points;
-  }
-  return kept;
-}
-
-function rebuildTally(tally: SongTally, pointsByMember: Record<string, number>): SongTally {
-  const values = Object.values(pointsByMember);
-  return {
-    songId: tally.songId,
-    points: values.reduce((running, points) => running + points, 0),
-    voterCount: values.length,
-    pointsByMember,
-  };
+export interface VoteBoard {
+  readonly status: 'voting' | 'locked';
+  readonly targetSongCount: number;
+  readonly budget: { readonly total: number; readonly spent: number; readonly remaining: number };
+  readonly tallies: readonly SongTally[];
+  readonly lastScoredAt: string | null;
 }
 
 export function readMemberPoints(board: VoteBoard, memberId: string, songId: string): number {
-  const tally = board.tallies.find((candidate) => candidate.songId === songId);
-  return tally?.pointsByMember[memberId] ?? 0;
+  const found = board.tallies.find((candidate) => candidate.songId === songId);
+  return found?.pointsByMember[memberId] ?? 0;
 }
 
 // @FollowsBlueprint utils-pure-module
-export function applyScoreToBoard(
-  board: VoteBoard,
+export function buildVoteBoard(
+  setlist: Pick<BandRow<'setlists'>, 'status' | 'targetSongCount'>,
+  votes: readonly Vote[],
   memberId: string,
-  songId: string,
-  points: number,
 ): VoteBoard {
-  const previousPoints = readMemberPoints(board, memberId, songId);
-  const existing = board.tallies.find((candidate) => candidate.songId === songId);
-  const kept = withoutMember(existing?.pointsByMember ?? {}, memberId);
-  const pointsByMember = points > 0 ? { ...kept, [memberId]: points } : kept;
-  const rebuilt = rebuildTally(
-    existing ?? { songId, points: 0, voterCount: 0, pointsByMember: {} },
-    pointsByMember,
-  );
-  const others = board.tallies.filter((candidate) => candidate.songId !== songId);
-  const tallies = rebuilt.voterCount === 0 ? others : [...others, rebuilt];
-  const spent = board.budget.spent - previousPoints + points;
+  const own = votes.filter((vote) => vote.memberId === memberId && vote.points > 0);
   return {
-    ...board,
-    budget: { total: board.budget.total, spent, remaining: board.budget.total - spent },
-    tallies: tallies.toSorted(compareSongTallies),
+    status: resolveSetlistStatus(setlist.status),
+    targetSongCount: resolveTargetSongCount(setlist.targetSongCount),
+    budget: computeBudget(setlist.targetSongCount, own),
+    tallies: tally(votes),
+    lastScoredAt:
+      own
+        .map((vote) => vote.updatedAt)
+        .toSorted()
+        .at(-1) ?? null,
   };
+}
+
+// @FollowsBlueprint utils-pure-module
+export function selectClosingProposal(board: VoteBoard | undefined) {
+  const hasVotes = board !== undefined && board.tallies.length > 0;
+  return hasVotes ? proposeClosing(board.tallies, board.targetSongCount) : undefined;
 }

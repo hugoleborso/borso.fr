@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, KeptRefusalError } from './api.client';
-import { ChangeSetAsideError } from './change-set-aside.utils';
+import { ApiError } from './api.client';
+import { RefusedChangeError } from './band/change-runner.setup';
+import { buildRefusedChange } from './band/refused-changes.test-utils';
 import {
   type ChangeOutcome,
   type FailedChange,
   listReadFailures,
+  isHeldForScreen,
   isUntoldOnScreen,
   isReadUnanswered,
   listUnsaid,
@@ -27,6 +29,10 @@ const FAILED_READ = {
   fetchStatus: 'idle',
   errorUpdateCount: 1,
   isShown: true,
+  isHeld: false,
+  isCutOff: false,
+  isOffline: false,
+  isOnMemberScreen: true,
 } as const;
 
 function sent(mutationId: number, variables: unknown, scopeId = 'songs'): SentChange {
@@ -80,6 +86,51 @@ describe('listReadFailures', () => {
     expect(listReadFailures(answered, REFUSAL, NOTHING_SAID)).toEqual([]);
   });
 
+  it.each([
+    [true, true, []],
+    [true, false, [REFUSAL]],
+    [false, true, [REFUSAL]],
+  ])('with data held %s and the network gone %s, tells %o', (isHeld, isCutOff, told) => {
+    const read = { ...FAILED_READ, isHeld, isCutOff };
+    expect(listReadFailures(read, REFUSAL, NOTHING_SAID)).toEqual(told);
+  });
+
+  it.each([
+    [false, true, [undefined]],
+    [false, false, []],
+    [true, true, []],
+  ])(
+    'with an answer whole for the screen %s and no network %s, tells %o',
+    (isHeld, isOffline, told) => {
+      const read = { ...FAILED_READ, status: 'success', isHeld, isOffline } as const;
+      expect(listReadFailures(read, undefined, NOTHING_SAID)).toEqual(told);
+    },
+  );
+
+  it('tells a visitor the cut read over held data, which no pill dates for them', () => {
+    const read = { ...FAILED_READ, isHeld: true, isCutOff: true, isOnMemberScreen: false };
+    expect(listReadFailures(read, REFUSAL, NOTHING_SAID)).toEqual([REFUSAL]);
+  });
+
+  it.each([
+    [false, 'success', 'paused', [undefined]],
+    [false, 'success', 'fetching', []],
+    [false, 'pending', 'fetching', []],
+    [true, 'success', 'paused', []],
+  ] as const)(
+    'on a member screen %s, tells a %s read that is %s as %o',
+    (isOnMemberScreen, status, fetchStatus, told) => {
+      const progress = { ...FRESH_READ, status, fetchStatus };
+      const read = { ...FAILED_READ, ...progress, isHeld: true, isOffline: true, isOnMemberScreen };
+      expect(listReadFailures(read, undefined, NOTHING_SAID)).toEqual(told);
+    },
+  );
+
+  it('waits for the first try of a read, even with no network', () => {
+    const read = { ...FAILED_READ, ...FRESH_READ, isOffline: true };
+    expect(listReadFailures(read, undefined, NOTHING_SAID)).toEqual([]);
+  });
+
   it('stays quiet only for the very error a sentence said', () => {
     const said = new WeakSet([REFUSAL]);
     const other = new Error('update 422');
@@ -95,6 +146,19 @@ function watched(id: unknown, isActive = true) {
     isActive: () => isActive,
   };
 }
+
+describe('isHeldForScreen', () => {
+  const known = { options: { meta: { isPartMissing: false } } };
+  const missing = { options: { meta: { isPartMissing: true } } };
+
+  it.each([
+    ['data every reader finds whole', [], [{ options: {} }, known], true],
+    ['data that lacks the part one reader asks for', [], [known, missing], false],
+    ['no data', undefined, [known], false],
+  ])('judges %s', (_what, data, observers, isHeld) => {
+    expect(isHeldForScreen(data, { observers, isActive: () => true })).toBe(isHeld);
+  });
+});
 
 describe('isUntoldOnScreen', () => {
   const refusals = [{}, { createdId: SONG_ID }];
@@ -120,10 +184,10 @@ describe('listUnsaid', () => {
 });
 
 describe('readKeptRefusals', () => {
-  it('names the changes the outbox still holds', () => {
-    expect(readKeptRefusals([REFUSAL, new KeptRefusalError('key-1', 400, null)])).toEqual([
-      'key-1',
-    ]);
+  it('names the changes the phone still holds', () => {
+    expect(
+      readKeptRefusals([REFUSAL, new RefusedChangeError(buildRefusedChange(), false)]),
+    ).toEqual(['key-1']);
   });
 });
 
@@ -146,8 +210,8 @@ describe('recordOutcome', () => {
   });
 
   it.each([
-    ['a change set aside, which the outbox names', new ChangeSetAsideError()],
-    ['a refusal the outbox kept', new KeptRefusalError('key-1', 400, null)],
+    ['a change set aside', new RefusedChangeError(buildRefusedChange({ status: 500 }), true)],
+    ['a refusal the phone kept', new RefusedChangeError(buildRefusedChange(), false)],
     ['a passkey prompt the member closed', new PasskeyPromptClosedError()],
   ])('leaves alone %s', (_case, error) => {
     expect(recordOutcome([], sent(1, {}), refused({ error }))).toEqual([]);

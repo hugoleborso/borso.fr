@@ -4,7 +4,7 @@ import {
   selectNextItemPosition,
   type SetlistItem,
   type SetlistItemKind,
-} from './setlist-break.core';
+} from '@domain/setlist-order.core';
 import { listBreakPositionsWithin, setBreakPositionWithin } from './setlist-break.repository';
 import { listEntryPositionsWithin, setEntryPositionWithin } from './setlist-entry.repository';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';

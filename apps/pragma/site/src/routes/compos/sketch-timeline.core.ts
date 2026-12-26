@@ -4,7 +4,7 @@ import { clamp } from '../../lib/clamp.utils';
 import type { Modifier } from '@dnd-kit/core';
 import { selectTimelineLengthSeconds, snapOffsetSeconds } from '@domain/sketch.core';
 import { formatDuration } from '../../components/molecules/song-duration.utils';
-import type { SketchClipShape, SketchShape } from '../../lib/queries/sketch-cache.core';
+import type { SketchClipRecord, SketchRecord } from '../../lib/queries/sketches.queries';
 import { DETAIL_SEPARATOR, formatPassageRange } from '../inspirations/inspirations-page.core';
 
 export const PIXELS_PER_SECOND = 8;
@@ -56,7 +56,7 @@ function toPixels(seconds: number): number {
   return seconds * PIXELS_PER_SECOND;
 }
 
-function projectClip(clip: SketchClipShape, passage: PassageSource): TimelineClip {
+function projectClip(clip: SketchClipRecord, passage: PassageSource): TimelineClip {
   return {
     id: clip.id,
     laneId: clip.laneId,
@@ -78,7 +78,7 @@ function listTicks(lengthSeconds: number): TimelineTick[] {
 
 // @FollowsBlueprint core-view-projection-joining-two-lists
 export function projectSketchTimeline(
-  sketch: SketchShape,
+  sketch: SketchRecord,
   passages: readonly PassageSource[],
 ): SketchTimelineView {
   const passageById = new Map(passages.map((passage) => [passage.id, passage]));
@@ -148,7 +148,7 @@ export interface PlayedPassage {
 }
 
 export function selectPlayedPassage(
-  sketch: SketchShape,
+  sketch: SketchRecord,
   inspirations: readonly PlayableInspiration[],
   clipId: string | null,
 ): PlayedPassage | null {
@@ -166,7 +166,7 @@ export function selectPlayedPassage(
   };
 }
 
-export function findLaneName(sketch: SketchShape, laneId: string | null): string | null {
+export function findLaneName(sketch: SketchRecord, laneId: string | null): string | null {
   return sketch.lanes.find((lane) => lane.id === laneId)?.name ?? null;
 }
 

@@ -1,4 +1,7 @@
-import type { OptimisticSongAppend } from './setlists.utils';
+export interface OptimisticSongAppend {
+  readonly temporaryId: string;
+  readonly songId: string;
+}
 
 const appendByBatchAndSong = new Map<string, OptimisticSongAppend>();
 

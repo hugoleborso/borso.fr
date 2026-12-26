@@ -1,3 +1,4 @@
+import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { REALTIME_CLIENT_HEADER } from '@domain/stale-scope.core';
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -5,12 +6,9 @@ import {
   api,
   onReadBatchFailed,
   onSessionEnded,
-  outbox,
   readTransport,
   REALTIME_CLIENT_ID,
 } from './api.client';
-import { ChangeSetAsideError } from './change-set-aside.utils';
-import { buildSetAsideAnswer } from './outbox.core';
 
 function readSentHeader(): string | null {
   const [, init] = vi.mocked(fetch).mock.calls[0] ?? [];
@@ -29,7 +27,10 @@ describe('the tab id on API calls', () => {
       vi.fn(() => Promise.resolve(new Response('{}', { status: 200 }))),
     );
 
-    await api.api.tasks.$post({ json: { title: 'Restring the bass' } });
+    await api.api.tasks.$post(
+      { json: { title: 'Restring the bass' } },
+      { headers: { [PRAGMA_REQUEST_HEADERS.idempotencyKey]: 'key-1' } },
+    );
 
     expect(readSentHeader()).toBe(REALTIME_CLIENT_ID);
     expect(REALTIME_CLIENT_ID).toMatch(/^[0-9a-f-]{36}$/);
@@ -62,20 +63,41 @@ describe('a write that is never kept', () => {
   });
 });
 
-const removeSong = () => api.api.songs[':id'].$delete({ param: { id: 'song-1' } });
+const removeSong = async (headers: Record<string, string>) =>
+  await api.api.songs[':id'].$delete({ param: { id: 'song-1' } }, { headers });
 
-describe('a write the outbox kept', () => {
-  afterEach(() => vi.restoreAllMocks());
-
-  it('fails with an error of its own once the outbox set it aside', async () => {
-    vi.spyOn(outbox, 'leave').mockReturnValue(Promise.resolve(buildSetAsideAnswer()));
-    await expect(removeSong()).rejects.toBeInstanceOf(ChangeSetAsideError);
+describe('a write the phone must keep', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
   });
 
-  it('gives back the answer of the server when it refused', async () => {
-    const refusal = Response.json({ error: 'not-found' }, { status: 404 });
-    vi.spyOn(outbox, 'leave').mockReturnValue(Promise.resolve(refusal));
-    expect((await removeSong()).status).toBe(404);
+  it('never leaves without the key of the change it belongs to', async () => {
+    const send = vi.fn(() => Promise.resolve(new Response('{}')));
+    vi.stubGlobal('fetch', send);
+
+    await expect(removeSong({})).rejects.toThrow(
+      'DELETE /api/songs/song-1 is a kept write, so it leaves through changeBand',
+    );
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it('leaves when it carries the key of a change', async () => {
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response('{}')));
+
+    const answer = await removeSong({ [PRAGMA_REQUEST_HEADERS.idempotencyKey]: 'key-1' });
+    expect(answer.status).toBe(200);
+  });
+
+  it('keeps nothing of a visitor, whose token must not reach the disk', async () => {
+    const send = vi.fn(() => Promise.resolve(new Response('{}')));
+    const open = vi.fn();
+    vi.stubGlobal('fetch', send);
+    vi.stubGlobal('indexedDB', { open });
+
+    await removeSong({ [PRAGMA_REQUEST_HEADERS.ballotToken]: 'token' });
+    await removeSong({ [PRAGMA_REQUEST_HEADERS.registrationToken]: 'token' });
+    expect(send).toHaveBeenCalledTimes(2);
+    expect(open).not.toHaveBeenCalled();
   });
 });
 

@@ -1,4 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { bandRowsStorage } from './band/band-rows.adapter';
+import { createFakeRecordDatabase } from './fake-record-database.test-utils';
 import { discardCachesAndReload, reload } from './recovery.adapter';
 
 function stubLocationReload(): ReturnType<typeof vi.fn> {
@@ -40,10 +42,13 @@ describe('recovery.adapter', () => {
       });
 
       vi.stubGlobal('window', { localStorage: { removeItem } });
+      vi.stubGlobal('indexedDB', createFakeRecordDatabase('key'));
+      await bandRowsStorage.setItem('pragma.query-cache', 'a copy that breaks the screen');
 
       await discardCachesAndReload();
 
-      expect(removeItem.mock.calls).toEqual([['pragma.query-cache']]);
+      expect(removeItem.mock.calls).toEqual([['pragma.query-cache'], ['pragma.held-lists']]);
+      expect(await bandRowsStorage.getItem('pragma.query-cache')).toBeNull();
       expect(deleteCache.mock.calls).toEqual([['pragma-v3-shell'], ['pragma-v3-data']]);
       expect(firstUnregister).toHaveBeenCalledTimes(1);
       expect(secondUnregister).toHaveBeenCalledTimes(1);

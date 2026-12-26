@@ -1,23 +1,22 @@
-/** @DependsOnExternal browser-local-storage */
-
+import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { hashKey, type Query, QueryCache, QueryClient } from '@tanstack/react-query';
+import { hashKey, MutationCache, type Query, QueryCache, QueryClient } from '@tanstack/react-query';
 import type {
   PersistedClient,
   PersistQueryClientProviderProps,
 } from '@tanstack/react-query-persist-client';
 import { isBandDataQuery } from '../components/organisms/session-gate.core';
-import { PERSISTED_CACHE_KEY } from './recovery.adapter';
-import { onSessionEnded, outbox } from './api.client';
-import { readWrittenRoot, selectInvalidationFilters } from './live-invalidation.core';
-import { readMemberPresence } from './member-presence.setup';
+import { bandRowsStorage } from './band/band-rows.adapter';
+import { moveEarlierCopy } from './band/earlier-copy.core';
+import { forgetLastSync } from './band/last-sync.adapter';
+import { raiseBandAlert, startSessionBand, stopBand } from './band/band.setup';
 import { limitRollback } from './rollback-limits.setup';
-import { MutationCacheInFiringOrder } from './mutation-order.setup';
-import { readAgainWhenLeftUnread, waitForKeptChanges } from './outbox-reads.setup';
-import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
+import { discardKeptReads, PERSISTED_CACHE_KEY } from './recovery.adapter';
+import { onSessionEnded } from './api.client';
+import { readMemberPresence } from './member-presence.setup';
 import { authKeys, isSignedIn, type SessionProbeResult } from './queries/auth.queries';
-import { meKeys } from './queries/me.queries';
-import { selectProfileMemberId } from './queries/offline-reading.utils';
+import { signedInMemberKeys } from './queries/signed-in-member.queries';
+import { selectProfileMemberId } from './queries/signed-in-member.utils';
 import {
   forgetSessionMarker,
   hasSessionMarker,
@@ -25,20 +24,23 @@ import {
   rememberSessionMember,
 } from './session-marker.adapter';
 import { writeKeepingStaleness } from './queries/cache-write.queries';
+import { isLeftUnread } from './queries/read-failure.core';
 import { isReadAgainOnReturn, selectNetworkRetryDelay } from './queries/network-retry.core';
-import { isQueryPersisted, reopenKeptReads } from './queries/persisted-query.core';
+import {
+  isQueryPersisted,
+  OTHER_READS_MAX_AGE_MS,
+  reopenKeptReads,
+} from './queries/persisted-query.core';
 
 const DEFAULT_STALE_TIME_MS = 300_000;
-const PERSISTED_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const ENDED_SESSION: SessionProbeResult = { authenticated: false };
 
-declare module '@tanstack/react-query' {
-  interface Register {
-    queryMeta: {
-      readonly reportFailure?: (error: Error) => void;
-      readonly isReadAhead?: boolean;
-    };
+declare module '@tanstack/query-db-collection' {
+  interface QueryCollectionMeta {
+    readonly reportFailure?: (error: Error) => void;
+    readonly isReadAhead?: boolean;
+    readonly isPartMissing?: boolean;
   }
 }
 
@@ -50,7 +52,7 @@ export const queryClient = new QueryClient({
       query.setState({ ...query.state, errorUpdateCount: 0 });
     },
   }),
-  mutationCache: new MutationCacheInFiringOrder({
+  mutationCache: new MutationCache({
     onError: (_error, _variables, _context, mutation, { client }) => {
       limitRollback(mutation, client);
     },
@@ -58,9 +60,8 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: DEFAULT_STALE_TIME_MS,
-      gcTime: PERSISTED_CACHE_MAX_AGE_MS,
+      gcTime: OTHER_READS_MAX_AGE_MS,
       retry: 0,
-      persister: waitForKeptChanges,
       refetchInterval: (query) => selectNetworkRetryDelay(query, readMemberPresence().isPresent()),
     },
     mutations: { retry: 0, networkMode: 'always' },
@@ -81,13 +82,26 @@ export function readAgainWhenMemberReturns(): void {
 }
 
 const queryCachePersister = createAsyncStoragePersister({
-  storage: deviceStorage,
+  storage: bandRowsStorage,
   key: PERSISTED_CACHE_KEY,
 });
 
+async function takeOverEarlierCopy(): Promise<PersistedClient | undefined> {
+  const earlier = deviceStorage.getItem(PERSISTED_CACHE_KEY);
+  const moved = moveEarlierCopy(earlier, new Date());
+  if (moved === null) {
+    if (earlier !== null) raiseBandAlert({ kind: 'opened-empty', collections: [] });
+    return undefined;
+  }
+  await bandRowsStorage.setItem(PERSISTED_CACHE_KEY, JSON.stringify(moved));
+  const isOnDisk = (await bandRowsStorage.getItem(PERSISTED_CACHE_KEY)) !== null;
+  if (isOnDisk) deviceStorage.removeItem(PERSISTED_CACHE_KEY);
+  return moved;
+}
+
 async function restoreKeptReads(): Promise<PersistedClient | undefined> {
-  const kept = await queryCachePersister.restoreClient();
-  return kept === undefined ? undefined : reopenKeptReads(kept, __BUILD_VERSION__);
+  const kept = (await queryCachePersister.restoreClient()) ?? (await takeOverEarlierCopy());
+  return kept === undefined ? undefined : reopenKeptReads(kept, __BUILD_VERSION__, Date.now());
 }
 
 function isMutationPersisted(): boolean {
@@ -96,7 +110,7 @@ function isMutationPersisted(): boolean {
 
 export const queryCachePersistOptions = {
   persister: { ...queryCachePersister, restoreClient: restoreKeptReads },
-  maxAge: PERSISTED_CACHE_MAX_AGE_MS,
+  maxAge: Number.POSITIVE_INFINITY,
   buster: __BUILD_VERSION__,
   dehydrateOptions: {
     shouldDehydrateMutation: isMutationPersisted,
@@ -104,7 +118,7 @@ export const queryCachePersistOptions = {
   },
 } satisfies PersistQueryClientProviderProps['persistOptions'];
 
-const PROFILE_QUERY_HASH = hashKey(meKeys.profile());
+const PROFILE_QUERY_HASH = hashKey(signedInMemberKeys.profile());
 
 queryClient.getQueryCache().subscribe((event) => {
   if (event.type !== 'added' && event.type !== 'updated') return;
@@ -113,15 +127,16 @@ queryClient.getQueryCache().subscribe((event) => {
   const isNews = memberId !== null && hasSessionMarker() && readSessionMember() !== memberId;
   if (!isNews) return;
   rememberSessionMember(memberId);
-  outbox.resume();
+  startSessionBand(queryClient);
 });
 
-readAgainWhenLeftUnread(queryClient);
-
-outbox.onRootOutdated((root) => {
-  for (const filter of selectInvalidationFilters([readWrittenRoot(root)])) {
-    void queryClient.invalidateQueries(filter);
-  }
+queryClient.getQueryCache().subscribe(({ type, query: { queryHash, state } }) => {
+  if (type !== 'updated' || !isLeftUnread(state)) return;
+  const leftUnread = {
+    type: 'active',
+    predicate: (query: Query) => query.queryHash === queryHash && isLeftUnread(query.state),
+  } as const;
+  void Promise.resolve().then(async () => await queryClient.refetchQueries(leftUnread));
 });
 
 function isBandDataInCache(query: Query): boolean {
@@ -129,8 +144,11 @@ function isBandDataInCache(query: Query): boolean {
 }
 
 onSessionEnded(() => {
+  const memberId = readSessionMember();
+  if (memberId !== null) forgetLastSync(memberId);
   forgetSessionMarker();
+  stopBand();
   queryClient.removeQueries({ predicate: isBandDataInCache });
   writeKeepingStaleness<SessionProbeResult>(queryClient, authKeys.session(), ENDED_SESSION);
-  void queryCachePersister.removeClient();
+  void discardKeptReads();
 });

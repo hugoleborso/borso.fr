@@ -49,7 +49,12 @@ export const gearItemCreateSchema = z
 
 export const gearItemUpdateSchema = z.object(gearItemFieldShape).strict().partial();
 
-export const gearItemCopySchema = z.object({ fromSessionId: z.guid() }).strict();
+export const gearItemCopySchema = z
+  .object({
+    fromSessionId: z.guid(),
+    copies: z.array(z.object({ itemId: z.guid(), id: z.guid() })).optional(),
+  })
+  .strict();
 
 export const gearSessionParamSchema = z.object({ sessionId: z.guid() });
 
@@ -66,5 +71,7 @@ export const gearItemSaveToolInputSchema = z.object({
 export const gearItemToolCreateSchema = z.object({ label: gearItemFieldShape.label });
 
 export type GearItemCreateInput = z.infer<typeof gearItemCreateSchema>;
+
+export type GearItemCopyInput = z.infer<typeof gearItemCopySchema>;
 
 export type GearItemUpdateInput = z.infer<typeof gearItemUpdateSchema>;

@@ -1,97 +1,111 @@
 // @vitest-environment jsdom
+import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it } from 'vitest';
-import {
-  type SavePracticeSongsVariables,
-  selectOwnSetlistId,
-  useSavePracticeSongs,
-} from './practice-songs.queries';
+import { BandProvider } from '../band/band-provider.test-utils';
+import { listWrites, stubBand, whenBandIsRead } from '../band/band-start.test-utils';
+import { failureNoticeOf, readToldRefusals } from '../failure-notice.store';
+import type { SavePracticeSongsVariables } from './practice-setlist.core';
+import { useSavePracticeSongs } from './practice-songs.queries';
 import {
   createIsolatedQueryClient,
-  createMutateSlot,
   deferred,
-  flushMicrotasks,
+  type FetchStub,
   jsonResponse,
-  mountWithClient,
-  stubFetch,
 } from './queries.test-utils';
-import { setlistKeys } from './setlists.queries';
+import { useEntriesOfSetlists } from './setlist-entries.queries';
+import { useSetlistsBySession } from './setlists.queries';
 
-type Save = ReturnType<typeof useSavePracticeSongs>['mutateAsync'];
-
-function ProbeSave({ sink }: { readonly sink: (save: Save) => void }): null {
-  sink(useSavePracticeSongs().mutateAsync);
-  return null;
-}
-
+const PLAN = {
+  ownSetlistId: null,
+  addSongIds: ['s1', 's2'],
+  removedEntries: [{ setlistId: 'other', entryId: 'entry-9' }],
+  unlinkedSetlistIds: ['shared'],
+};
 const NEW_SETLIST: SavePracticeSongsVariables = {
   id: 'saving-1',
   practiceId: 'practice-1',
   setlistName: 'Practice',
-  plan: {
-    ownSetlistId: null,
-    addSongIds: ['s1', 's2'],
-    removedEntries: [{ setlistId: 'other', entryId: 'entry-9' }],
-    unlinkedSetlistIds: ['shared'],
+  plan: PLAN,
+};
+
+function buildSetlist(id: string, sessionIds: string[]) {
+  const sessionPlaces = sessionIds.map((sessionId, position) => ({ sessionId, position }));
+  return { id, name: id, status: 'locked', songCount: 0, songIds: [], sessionIds, sessionPlaces };
+}
+
+const LISTS = {
+  '/api/setlists': {
+    setlists: [buildSetlist('other', ['practice-1']), buildSetlist('shared', ['practice-1'])],
+  },
+  '/api/setlists/entries': {
+    entries: [{ id: 'entry-9', setlistId: 'other', songId: 's9', position: 0 }],
   },
 };
 
 // @FollowsBlueprint test-query-hook
 describe('useSavePracticeSongs', () => {
-  let stub: ReturnType<typeof stubFetch> | null = null;
-  afterEach(() => stub?.restore());
+  let stub: FetchStub | null = null;
 
-  it('shows the songs of the new setlist at once, under the identifiers it sends', async () => {
-    const queryClient = createIsolatedQueryClient();
-    queryClient.setQueryData(setlistKeys.bySessionId('practice-1'), {
-      setlists: [
-        { id: 'shared', name: 'Gala', status: 'locked', songCount: 0, songIds: [], sessionIds: [] },
-      ],
-    });
-    queryClient.setQueryData(setlistKeys.entriesOf('other'), { entries: [{ id: 'entry-9' }] });
-    const answer = deferred<Response>();
-    stub = stubFetch(() => answer.promise);
-    const slot = createMutateSlot<Save>();
-    const tree = mountWithClient(queryClient, <ProbeSave sink={slot.sink} />);
-
-    const saving = slot.read()(NEW_SETLIST);
-    await flushMicrotasks();
-
-    const ownSetlistId = selectOwnSetlistId(NEW_SETLIST) ?? '';
-    expect(queryClient.getQueryData(setlistKeys.entriesOf(ownSetlistId))).toMatchObject({
-      entries: [{ songId: 's1' }, { songId: 's2' }],
-    });
-    expect(queryClient.getQueryData(setlistKeys.entriesOf('other'))).toEqual({ entries: [] });
-    expect(queryClient.getQueryData(setlistKeys.bySessionId('practice-1'))).toMatchObject({
-      setlists: [{ id: ownSetlistId, name: 'Practice' }],
-    });
-    answer.resolve(jsonResponse({}, 201));
-    await saving;
-    tree.unmount();
+  afterEach(() => {
+    cleanup();
+    stub?.restore();
   });
 
-  it('creates the setlist before it adds songs to it', async () => {
-    stub = stubFetch(async () => jsonResponse({}, 201));
-    const slot = createMutateSlot<Save>();
-    const tree = mountWithClient(createIsolatedQueryClient(), <ProbeSave sink={slot.sink} />);
+  async function openPractice(answerWrite: (request: Request) => Promise<Response>) {
+    stub = stubBand(LISTS, answerWrite);
+    const client = createIsolatedQueryClient();
+    const notice = failureNoticeOf(client);
+    const { result } = renderHook(
+      () => ({
+        save: useSavePracticeSongs(),
+        setlists: useSetlistsBySession('practice-1').data?.setlists.map(({ id }) => id),
+        entries: useEntriesOfSetlists(['saving-1', 'other']).entriesBySetlistId,
+      }),
+      {
+        wrapper: ({ children }: { readonly children: ReactNode }): JSX.Element => (
+          <BandProvider isSendingChanges client={client}>
+            {children}
+          </BandProvider>
+        ),
+      },
+    );
+    await whenBandIsRead(client);
+    return { result, notice, stub };
+  }
 
-    await slot.read()(NEW_SETLIST);
+  it('shows the songs of the new setlist at once, and sends each step in order', async () => {
+    const answer = deferred<Response>();
+    const practice = await openPractice(async () => (await answer.promise).clone());
+    let saving: Promise<unknown> = Promise.resolve();
+    act(() => {
+      saving = practice.result.current.save.mutateAsync(NEW_SETLIST);
+    });
 
-    const ownSetlistId = selectOwnSetlistId(NEW_SETLIST) ?? '';
-    expect(stub.calls.map((call) => `${call.method} ${new URL(call.url).pathname}`)).toEqual([
+    await waitFor(() => expect(practice.result.current.setlists).toEqual(['other', 'saving-1']));
+    const { entries } = practice.result.current;
+    expect(entries['saving-1']).toMatchObject([{ songId: 's1' }, { songId: 's2' }]);
+    expect(entries.other).toBeUndefined();
+
+    answer.resolve(jsonResponse({}, 201));
+    await act(async () => await saving);
+    expect(listWrites(practice.stub)).toEqual([
       'POST /api/setlists',
-      `POST /api/setlists/${ownSetlistId}/entries/batch`,
+      'POST /api/setlists/saving-1/entries/batch',
       'DELETE /api/setlists/other/entries/entry-9',
       'DELETE /api/setlists/shared/sessions/practice-1',
     ]);
-    expect(await stub.calls[0]?.json()).toMatchObject({ id: ownSetlistId });
-    tree.unmount();
   });
 
-  it('keeps the setlist the practice has, and none when no song is added', () => {
-    const { plan } = NEW_SETLIST;
-    const own = { ...NEW_SETLIST, plan: { ...plan, ownSetlistId: 'own' } };
-    const empty = { ...NEW_SETLIST, plan: { ...plan, addSongIds: [] } };
-    expect(selectOwnSetlistId(own)).toBe('own');
-    expect(selectOwnSetlistId(empty)).toBeNull();
+  it('tells each step the server refuses, and not the first one alone', async () => {
+    const practice = await openPractice(async () => jsonResponse({ error: 'not-found' }, 404));
+    await act(async () => {
+      await expect(practice.result.current.save.mutateAsync(NEW_SETLIST)).rejects.toMatchObject({
+        status: 404,
+      });
+    });
+    const steps = listWrites(practice.stub).length;
+    await waitFor(() => expect(readToldRefusals()).toHaveLength(steps));
+    expect(practice.notice.readFailedChange()).toBeNull();
   });
 });

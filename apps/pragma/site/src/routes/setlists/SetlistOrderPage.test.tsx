@@ -19,20 +19,14 @@ interface SeededSong {
 
 const order = vi.hoisted(() => ({
   songs: new Array<SeededSong>(),
-  entries: {
-    data: {
-      entries: [
-        { id: 'entry-1', setlistId: 'set-1', songId: 'song-1', position: 0, energy: null },
-        { id: 'entry-2', setlistId: 'set-1', songId: 'song-2', position: 1, energy: null },
-      ],
-    },
-    status: 'success',
-    fetchStatus: 'idle',
-    errorUpdateCount: 0,
-    isFetchedAfterMount: false,
-  },
-  updateEntry: vi.fn<(variables: unknown, options: { onError: () => void }) => void>(),
-  reorder: vi.fn<(variables: unknown, options: { onError: () => void }) => void>(),
+  isRead: true,
+  isLoading: false,
+  entries: [
+    { id: 'entry-1', setlistId: 'set-1', songId: 'song-1', position: 0, energy: null },
+    { id: 'entry-2', setlistId: 'set-1', songId: 'song-2', position: 1, energy: null },
+  ],
+  updateEntry: vi.fn<(variables: unknown) => void>(),
+  reorder: vi.fn<(variables: unknown) => void>(),
 }));
 
 vi.mock('../../lib/queries/setlists.queries', () => ({
@@ -40,14 +34,17 @@ vi.mock('../../lib/queries/setlists.queries', () => ({
 }));
 
 vi.mock('../../lib/queries/setlist-entries.queries', () => ({
-  useSetlistEntriesToReorder: () => order.entries,
+  useSetlistEntries: () => ({
+    data: order.isRead ? { entries: order.entries } : undefined,
+    isLoading: order.isLoading,
+    errorUpdateCount: 0,
+  }),
   useReorderSetlist: () => ({ mutate: order.reorder }),
   useUpdateSetlistEntry: () => ({ mutate: order.updateEntry }),
 }));
 
 vi.mock('../../lib/queries/setlist-breaks.queries', () => ({
   useSetlistBreaks: () => ({ data: { breaks: [] } }),
-  useBreaksFollowingEntries: () => ({ followReorder: () => vi.fn() }),
 }));
 
 vi.mock('../../lib/queries/songs.queries', () => ({
@@ -77,8 +74,8 @@ describe('SetlistOrderPage', () => {
   afterEach(() => {
     act(() => root.unmount());
     container.remove();
-    order.entries.status = 'success';
-    order.entries.isFetchedAfterMount = false;
+    order.isRead = true;
+    order.isLoading = false;
     order.updateEntry.mockReset();
     order.reorder.mockReset();
     order.songs = [];
@@ -97,27 +94,26 @@ describe('SetlistOrderPage', () => {
     });
   }
 
-  it('offers no row to drag while the order on screen is a saved copy the server has not confirmed', () => {
+  it('waits for an order nobody read yet, and offers the one the phone holds at once', () => {
+    order.isRead = false;
+    order.isLoading = true;
     renderPage();
+    expect(container.textContent).toContain('Loading');
     expect(container.querySelectorAll('li')).toHaveLength(0);
-  });
-
-  it('offers the rows once the server answered after the page opened', () => {
-    order.entries.isFetchedAfterMount = true;
+    order.isRead = true;
     renderPage();
     expect(container.querySelectorAll('li')).toHaveLength(2);
   });
 
   it('pins the energy curve in the header, so the rows alone scroll', () => {
-    order.entries.isFetchedAfterMount = true;
     renderPage();
     const header = container.querySelector('header');
     expect(header?.textContent).toContain('Energy curve');
     expect(header?.querySelector('li')).toBeNull();
   });
 
-  it('offers the way back, neither the saved copy nor a wait, when the order could not be loaded', () => {
-    order.entries.status = 'error';
+  it('offers the way back, not a wait, when the order could not be loaded', () => {
+    order.isRead = false;
     renderPage();
     expect(container.querySelector('a[href="/setlists/set-1"]')).not.toBeNull();
     expect(container.textContent).not.toContain('Loading');
@@ -130,7 +126,6 @@ describe('SetlistOrderPage', () => {
   }
 
   it('leaves to the setlist, or to the session that opened the screen', () => {
-    order.entries.isFetchedAfterMount = true;
     renderPage();
     expect(new Set(readExitPaths())).toEqual(new Set(['/setlists/set-1']));
     act(() => root.unmount());
@@ -140,7 +135,6 @@ describe('SetlistOrderPage', () => {
   });
 
   it('steps back to the session it came from on Done, keeping the view chosen there', () => {
-    order.entries.isFetchedAfterMount = true;
     vi.stubGlobal('navigation', {
       currentEntry: { index: 1 },
       entries: () => [
@@ -175,7 +169,6 @@ describe('SetlistOrderPage', () => {
   });
 
   it('writes the new order through the reorder route as soon as a row is dropped', async () => {
-    order.entries.isFetchedAfterMount = true;
     vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function placeRow(
       this: Element,
     ) {
@@ -201,14 +194,13 @@ describe('SetlistOrderPage', () => {
         await new Promise((resolve) => setTimeout(resolve, 0));
       });
     }
-    expect(order.reorder).toHaveBeenCalledExactlyOnceWith(
-      { setlistId: 'set-1', entryIds: ['entry-2', 'entry-1'] },
-      expect.objectContaining({ onError: expect.any(Function) }),
-    );
+    expect(order.reorder).toHaveBeenCalledExactlyOnceWith({
+      setlistId: 'set-1',
+      entryIds: ['entry-2', 'entry-1'],
+    });
   });
 
   it('saves the energy changed on a row', () => {
-    order.entries.isFetchedAfterMount = true;
     renderPage();
     const meter = container.querySelector('[role="slider"]');
     act(() => {
@@ -227,7 +219,6 @@ describe('SetlistOrderPage', () => {
       { id: 'song-1', title: 'Take Five', artist: 'Dave Brubeck', tonalityStart: 'Ebm' },
       { id: 'song-2', title: 'So What', artist: 'Miles Davis', tonalityStart: null },
     ];
-    order.entries.isFetchedAfterMount = true;
     renderPage();
     const copy = [...container.querySelectorAll('button')].find(
       (button) => button.textContent === 'Copy order',

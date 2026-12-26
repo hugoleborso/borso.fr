@@ -20,6 +20,7 @@ import { setlistBreakTable, setlistEntryTable, setlistTable } from './setlists.s
 const NOW = Date.parse('2026-12-26T10:00:00.000Z');
 const CHECKED_AT = new Date('2026-12-20T10:00:00.000Z');
 const PLAYLIST_NAME = 'Concert du 12 janvier';
+const UNTITLED_NAME = 'Untitled setlist';
 const CLAIM_LIFETIME = 20_000;
 
 const exportSchema = z.strictObject({
@@ -58,7 +59,7 @@ async function storeSongs(...seeds: SongSeed[]): Promise<string[]> {
 async function storeSetlist(songIds: readonly string[]): Promise<string> {
   const [setlist] = await testDatabase()
     .insert(setlistTable)
-    .values({ name: 'stored name' })
+    .values({ name: PLAYLIST_NAME })
     .returning({ id: setlistTable.id });
   const setlistId = setlist?.id ?? '';
   if (songIds.length === 0) return setlistId;
@@ -90,14 +91,14 @@ async function openBand(overrides: Partial<FakeSpotifyAnswers> = {}) {
   const app = createApp({
     spotify: { ...spotify.options, now: () => clock.now, reportFailure },
   });
-  const exportSetlist = async (setlistId: string, name = PLAYLIST_NAME) =>
+  const exportSetlist = async (setlistId: string, untitledName = UNTITLED_NAME) =>
     await jsonRequest(app, `/api/setlists/${setlistId}/spotify-playlist`, {
       method: 'PUT',
       cookieHeader,
-      body: { name },
+      body: { name: untitledName },
     });
-  const readExport = async (setlistId: string, name?: string) => {
-    const answer = await exportSetlist(setlistId, name);
+  const readExport = async (setlistId: string) => {
+    const answer = await exportSetlist(setlistId);
     expect(answer.status).toBe(200);
     return exportSchema.parse(await answer.json());
   };
@@ -198,7 +199,12 @@ describe('PUT /api/setlists/:id/spotify-playlist (back-e2e)', () => {
     }
     band.clock.now = NOW + 60_000;
 
-    const { setlist } = await band.readExport(setlistId, 'New name');
+    await testDatabase()
+      .update(setlistTable)
+      .set({ name: 'New name' })
+      .where(eq(setlistTable.id, setlistId));
+
+    const { setlist } = await band.readExport(setlistId);
 
     expect(setlist.spotifyPlaylist).toStrictEqual({
       id: 'playlist-1',
@@ -208,6 +214,17 @@ describe('PUT /api/setlists/:id/spotify-playlist (back-e2e)', () => {
     expect([...band.spotify.playlists.values()]).toStrictEqual([
       { name: 'New name', isPublic: true, uris: ['spotify:track:two', 'spotify:track:one'] },
     ]);
+  });
+
+  it.each(['', '   '])('names the playlist as the app shows a setlist named "%s"', async (name) => {
+    await connect();
+    const band = await openBand();
+    const setlistId = await storeSetlistOfTracks('one');
+    await testDatabase().update(setlistTable).set({ name }).where(eq(setlistTable.id, setlistId));
+
+    await band.readExport(setlistId);
+
+    expect([...band.spotify.playlists.values()]).toMatchObject([{ name: UNTITLED_NAME }]);
   });
 
   it('sends more than 100 songs in order, by chunks', async () => {
@@ -330,7 +347,12 @@ describe('PUT /api/setlists/:id/spotify-playlist (back-e2e)', () => {
     await band.readExport(setlistId);
     await connect('account-2');
     await connect('account-1');
-    const { setlist } = await band.readExport(setlistId, 'New name');
+    await testDatabase()
+      .update(setlistTable)
+      .set({ name: 'New name' })
+      .where(eq(setlistTable.id, setlistId));
+
+    const { setlist } = await band.readExport(setlistId);
     expect(setlist.spotifyPlaylist.id).toBe('playlist-1');
     expect(band.spotify.playlists.size).toBe(1);
   });
@@ -339,11 +361,15 @@ describe('PUT /api/setlists/:id/spotify-playlist (back-e2e)', () => {
     await connect();
     const band = await openBand();
     const setlistId = await storeSetlistOfTracks('one');
-    await band.readExport(setlistId, 'First');
+    await band.readExport(setlistId);
+    await testDatabase()
+      .update(setlistTable)
+      .set({ name: 'Second' })
+      .where(eq(setlistTable.id, setlistId));
     await connect('account-2');
-    const { setlist } = await band.readExport(setlistId, 'Second');
+    const { setlist } = await band.readExport(setlistId);
     expect(setlist.spotifyPlaylist).toMatchObject({ id: 'playlist-2', accountId: 'account-2' });
-    expect(band.spotify.playlists.get('playlist-1')).toMatchObject({ name: 'First' });
+    expect(band.spotify.playlists.get('playlist-1')).toMatchObject({ name: PLAYLIST_NAME });
   });
 
   it('refuses a setlist nobody stored before it calls Spotify', async () => {

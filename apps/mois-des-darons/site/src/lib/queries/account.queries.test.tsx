@@ -29,7 +29,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-// @FollowsBlueprint test-query-hook
+/**
+ * @Blueprint test-query-hook
+ * @BlueprintName Query Hook Test
+ * @BlueprintUsage Use for testing a query or mutation hook against the answers a server can give.
+ * @BlueprintDescription Mounts a probe component that does nothing but publish what the hook returns, under a query client created for this test alone so no cache leaks between cases. The transport is a stubbed `fetch`, so the hook runs its real request and its real parsing, and each case names one answer and what the hook makes of it, a failure included.
+ */
 describe('useMe', () => {
   it('reads the signed-in member', async () => {
     renderMe(200, JSON.stringify({ member: { pseudo: 'Papa Perceuse' } }));

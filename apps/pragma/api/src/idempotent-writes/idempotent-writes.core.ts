@@ -88,6 +88,23 @@ export function selectSentKey(request: {
   return isKeptWrite(request.method, request.path) ? request.key : null;
 }
 
+const WHOLE_NUMBER = /^\d{1,15}$/;
+
+function readWholeNumber(header: string | undefined): number | undefined {
+  return header !== undefined && WHOLE_NUMBER.test(header) ? Number(header) : undefined;
+}
+
+// @FollowsBlueprint core-projection
+export function describeWait(sent: {
+  readonly waitedMilliseconds: string | undefined;
+  readonly tries: string | undefined;
+}) {
+  return {
+    'kept_write.waited_ms': readWholeNumber(sent.waitedMilliseconds),
+    'kept_write.tries': readWholeNumber(sent.tries),
+  };
+}
+
 export function describeVisitor(tokens: readonly (string | undefined)[]): string | null {
   const isAnonymous = tokens.every((token) => token === undefined || token.length === 0);
   return isAnonymous ? null : JSON.stringify(tokens);

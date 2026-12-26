@@ -15,7 +15,8 @@ import {
   type TaskToolView,
 } from './task-tool.core';
 import type { DatabaseExecutor } from '../database/client';
-import { describeTaskCreatedEvent, sortTasksByUrgency } from './tasks.core';
+import { sortTasksByUrgency } from '@domain/task-urgency.core';
+import { describeTaskCreatedEvent } from './tasks.core';
 import {
   deleteTask,
   detachDeletedSessionFromTasks,

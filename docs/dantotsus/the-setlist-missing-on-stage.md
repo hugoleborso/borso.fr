@@ -6,7 +6,7 @@ severity: high
 related-pr: '#247'
 fix-commits: [self]
 eradication-level: 4
-eradication-paths: [apps/pragma/site/src/routes/concert-without-network.test.tsx, apps/pragma/site/src/lib/queries/persisted-query.core.ts, apps/pragma/site/public/sw.js]
+eradication-paths: [apps/pragma/site/src/routes/band-without-network.test.tsx, apps/pragma/site/src/lib/queries/persisted-query.core.ts, apps/pragma/site/public/sw.js]
 time-to-detect: weeks
 tags: [react, tanstack-query, service-worker, pragma]
 zone: apps/pragma/site/src/lib/queries/persisted-query.core.ts
@@ -78,7 +78,7 @@ Verified with the same two runs on the new builds: the stage view and the setlis
 
 **Reference:** the commit adding this file.
 
-`concert-without-network.test.tsx` preloads as the app does, closes it, cuts the network, opens the concert's screens and lists every read a screen makes that the phone cannot answer. A screen that starts to read something new fails it until the preload loads it too.
+`band-without-network.test.tsx` signs in, closes the app, cuts the network, then opens every screen behind the sign-in and compares each of its views with what it shows with the network. A new screen is walked as soon as its route exists, and one that reads something the phone does not hold fails.
 
 ```diff
 -  return query.state.status === SUCCESS_STATUS && isQueryKeyPersisted(query.queryKey);

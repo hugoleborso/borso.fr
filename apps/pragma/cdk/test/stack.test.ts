@@ -11,6 +11,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { ABANDONED_CLAIM_SECONDS } from '@api/idempotent-writes/idempotent-writes.core';
 import { PRAGMA_REQUEST_HEADER_NAMES } from '@domain/request-headers.core';
+import { LONGEST_ANSWER_WAIT_MS } from '../../site/src/lib/band/deadline.utils';
 import { buildPragmaAppStack } from '../lib/stack.js';
 
 const corsHeadersSchema = z.object({
@@ -244,6 +245,17 @@ describe('pragma preview schema cloning', () => {
   });
 });
 
+function listApiTimeouts(): readonly number[] {
+  const functions = synthAppStack('prod').findResources('AWS::Lambda::Function', {
+    Properties: { FunctionName: Match.stringLikeRegexp('api') },
+  });
+  return Object.values(functions).map(
+    (resource) =>
+      z.object({ Properties: z.object({ Timeout: z.number() }) }).parse(resource).Properties
+        .Timeout,
+  );
+}
+
 describe('pragma app stack', () => {
   it('gives the API 20 seconds, enough to read every calendar feed in turn', () => {
     synthAppStack('prod').hasResourceProperties('AWS::Lambda::Function', {
@@ -253,16 +265,15 @@ describe('pragma app stack', () => {
   });
 
   it('waits longer than the API may run before it takes a write for abandoned', () => {
-    const functions = synthAppStack('prod').findResources('AWS::Lambda::Function', {
-      Properties: { FunctionName: Match.stringLikeRegexp('api') },
-    });
-    const timeouts = Object.values(functions).map(
-      (resource) =>
-        z.object({ Properties: z.object({ Timeout: z.number() }) }).parse(resource).Properties
-          .Timeout,
-    );
+    const timeouts = listApiTimeouts();
     expect(timeouts).not.toHaveLength(0);
     expect(ABANDONED_CLAIM_SECONDS).toBeGreaterThan(Math.max(...timeouts));
+  });
+
+  it('waits longer than the API may run before the phone takes an answer for lost', () => {
+    const timeouts = listApiTimeouts();
+    expect(timeouts).not.toHaveLength(0);
+    expect(LONGEST_ANSWER_WAIT_MS / 1000).toBeGreaterThan(Math.max(...timeouts));
   });
 
   it('declares no Secrets Manager resources — auth state lives in the DB (ADR-2026-05-19T1955)', () => {

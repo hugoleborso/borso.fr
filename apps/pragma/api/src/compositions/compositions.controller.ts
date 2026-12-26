@@ -2,6 +2,7 @@ import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { requireMemberSession } from '../auth/member-session.middleware';
 import {
+  compositionCatalogueSchema,
   compositionCreateSchema,
   compositionPathSchema,
   compositionRenameSchema,
@@ -52,9 +53,17 @@ export function buildCompositionsRouter() {
         return context.json({ error: outcome.kind }, NOT_FOUND_STATUS);
       return context.json({ id, deleted: true });
     })
-    .post('/:id/catalogue', zValidator('param', compositionPathSchema), async (context) => {
-      const outcome = await catalogueComposition(context.req.valid('param').id);
-      if (outcome.kind !== 'ok') return context.json({ error: outcome.kind }, NOT_FOUND_STATUS);
-      return context.json({ composition: outcome.composition });
-    });
+    .post(
+      '/:id/catalogue',
+      zValidator('param', compositionPathSchema),
+      zValidator('json', compositionCatalogueSchema),
+      async (context) => {
+        const outcome = await catalogueComposition(
+          context.req.valid('param').id,
+          context.req.valid('json'),
+        );
+        if (outcome.kind !== 'ok') return context.json({ error: outcome.kind }, NOT_FOUND_STATUS);
+        return context.json({ composition: outcome.composition });
+      },
+    );
 }

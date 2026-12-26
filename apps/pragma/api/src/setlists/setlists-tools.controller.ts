@@ -211,7 +211,6 @@ export const SETLIST_TOOLS = [
       const outcome = await reorderEntriesForTool(setlistId, references, actor);
       if (outcome.kind === 'empty') return { kind: 'refused', body: { error: 'empty-update' } };
       if (outcome.kind === 'not-found') return NOT_FOUND;
-      if (outcome.kind === 'stale') return { kind: 'refused', body: { error: 'reorder-stale' } };
       return { kind: 'answered', body: { order: await readEntryTitlesInOrder(setlistId) } };
     },
   }),

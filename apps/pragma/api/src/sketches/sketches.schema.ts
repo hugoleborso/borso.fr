@@ -2,6 +2,7 @@ import { SKETCH_LANE_NAME_MAX_LENGTH } from '@domain/input-limits.core';
 import { SKETCH_OFFSET_LAST_SECOND, SKETCH_TIMELINE_START_SECONDS } from '@domain/sketch.core';
 import { index, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { hasAnyField } from '../helpers/persistence/partial-update.utils';
 
 const LANE_POSITION_LAST = 1_000;
 
@@ -30,6 +31,8 @@ export const sketchClipTable = pgTable(
     index('sketch_clip_inspiration_idx').on(table.inspirationId),
   ],
 );
+
+const NOTHING_CHANGED_MESSAGE = 'empty-update';
 
 const laneNameSchema = z.string().trim().min(1).max(SKETCH_LANE_NAME_MAX_LENGTH);
 const offsetSecondsSchema = z
@@ -63,7 +66,9 @@ export const sketchClipCreateSchema = z
 
 export const sketchClipMoveSchema = z
   .object({ laneId: z.guid(), offsetSeconds: offsetSecondsSchema })
-  .strict();
+  .strict()
+  .partial()
+  .refine(hasAnyField, { message: NOTHING_CHANGED_MESSAGE });
 
 export type SketchLaneCreateInput = z.infer<typeof sketchLaneCreateSchema>;
 export type SketchLaneRenameInput = z.infer<typeof sketchLaneRenameSchema>;
