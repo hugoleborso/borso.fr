@@ -8,11 +8,12 @@ import {
 import type { TrainingStepBodyProps } from './training-step-body.types';
 
 const ROWS_CLASS =
-  'grid flex-auto auto-rows-[minmax(min-content,1fr)] min-h-0 max-h-80 -mb-1 portrait:short:-mb-1.5 landscape:mb-0';
+  'grid flex-auto auto-rows-[minmax(min-content,1fr)] min-h-0 max-h-80 -mb-1 portrait:short:-mb-2.25 landscape:mb-0';
 
 const CLASS_BY_LAYOUT: Record<ChoiceLayout, string> = {
-  grid: ROWS_CLASS + ' gap-2 grid-cols-2',
-  list: ROWS_CLASS + ' gap-1.5 grid-cols-1 portrait:short:gap-1.25 portrait:short:not-first:-mt-1',
+  grid: ROWS_CLASS + ' gap-2 grid-cols-2 portrait:short:not-first:-mt-1',
+  list:
+    ROWS_CLASS + ' gap-1.5 grid-cols-1 portrait:short:gap-1.25 portrait:short:not-first:-mt-1.5',
 };
 
 // @FollowsBlueprint molecule-presentational

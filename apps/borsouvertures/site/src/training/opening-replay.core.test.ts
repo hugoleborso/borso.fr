@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { STARTING_FEN } from '@/decks/line-stepper.utils';
-import { selectReplayView } from './opening-replay.core';
+import { selectLandedStep, selectReplayView } from './opening-replay.core';
 import { buildTrainingCard } from './training-machine.test-utils';
 import type { TrainingSnapshot } from './training-machine.types';
 import { INITIAL_SNAPSHOT } from './training-snapshot.core';
@@ -36,12 +36,17 @@ describe('selectReplayView', () => {
     expect(selectReplayView(ask({ isBoardMoving: true }), null)).toEqual({
       fen: CARD_FEN,
       leadingSquares: [],
-      arrows: { previousPosition: null, nextPosition: null },
+      arrows: { previousPosition: null, nextPosition: null, isLastMoveLanding: false },
     });
     expect(selectReplayView(ask(), null)).toEqual({
       fen: CARD_FEN,
       leadingSquares: ['c7', 'c5'],
-      arrows: { previousPosition: 1, nextPosition: null },
+      arrows: { previousPosition: null, nextPosition: null, isLastMoveLanding: true },
+    });
+    expect(selectReplayView(ask(), selectLandedStep(ask()))).toEqual({
+      fen: CARD_FEN,
+      leadingSquares: ['c7', 'c5'],
+      arrows: { previousPosition: 1, nextPosition: null, isLastMoveLanding: false },
     });
   });
 
@@ -49,12 +54,12 @@ describe('selectReplayView', () => {
     expect(selectReplayView(ask(), { askNumber: 3, position: 1 })).toEqual({
       fen: AFTER_E4,
       leadingSquares: ['e2', 'e4'],
-      arrows: { previousPosition: 0, nextPosition: 2 },
+      arrows: { previousPosition: 0, nextPosition: 2, isLastMoveLanding: false },
     });
     expect(selectReplayView(ask(), { askNumber: 3, position: 0 })).toEqual({
       fen: STARTING_FEN,
       leadingSquares: [],
-      arrows: { previousPosition: null, nextPosition: 1 },
+      arrows: { previousPosition: null, nextPosition: 1, isLastMoveLanding: false },
     });
   });
 
@@ -67,6 +72,23 @@ describe('selectReplayView', () => {
   });
 
   it('forgets the step of the question before', () => {
-    expect(selectReplayView(ask(), { askNumber: 2, position: 0 }).fen).toBe(CARD_FEN);
+    expect(selectReplayView(ask(), { askNumber: 2, position: 0 })).toEqual(
+      selectReplayView(ask(), null),
+    );
+  });
+});
+
+describe('selectLandedStep', () => {
+  it('is the last move of the card of this question', () => {
+    expect(selectLandedStep(ask())).toEqual({ askNumber: 3, position: 2 });
+  });
+
+  it('is the start of a card with no moves from the start, and of no card', () => {
+    const start = { askNumber: 3, position: 0 };
+    expect(selectLandedStep(ask({ card: buildTrainingCard('plan') }))).toEqual(start);
+    expect(selectLandedStep(ask({ card: buildTrainingCard('word', { board: null }) }))).toEqual(
+      start,
+    );
+    expect(selectLandedStep(ask({ card: null }))).toEqual(start);
   });
 });

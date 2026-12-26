@@ -95,7 +95,7 @@ export async function openApplication(): Promise<void> {
     render(<OpeningTrainerPage />);
     return Promise.resolve();
   });
-  await screen.findByRole('button', { name: /^(Let's go!|C'est parti !|Reload|Recharger)$/ });
+  await screen.findByRole('button', { name: /^(Let's go!|C'est parti\s!|Reload|Recharger)$/ });
 }
 
 export async function pressButton(name: string | RegExp): Promise<void> {

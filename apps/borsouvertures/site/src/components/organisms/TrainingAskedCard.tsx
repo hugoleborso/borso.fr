@@ -29,7 +29,11 @@ import { slideCard } from '@/lib/motion.setup';
 import { useAppState } from '@/state/appState';
 import { getBoardAppearance } from '@/theme/boardAppearance';
 import { selectAnalysedCard } from '@/training/card-analysis.core';
-import { type ReplayStep, selectReplayView } from '@/training/opening-replay.core';
+import {
+  type ReplayStep,
+  selectLandedStep,
+  selectReplayView,
+} from '@/training/opening-replay.core';
 import type { TextRef, TrainingCard, TrainingStep } from '@/training/training-card.types';
 import { trainingMachine } from '@/training/training-machine.setup';
 import type { TrainingSnapshot } from '@/training/training-machine.types';
@@ -77,6 +81,17 @@ const MOOD_BY_OUTCOME: Record<ReviewOutcome, CoachMood> = {
 const STAGE_STYLE_BY_COVERED: ValueByFlag<CSSProperties> = {
   true: { visibility: 'hidden' },
   false: {},
+};
+
+const QUESTION_CLASS =
+  'flex flex-col flex-1 gap-2 min-h-0 transition-opacity inert:opacity-0 portrait:short:-mt-5 ' +
+  "portrait:short:before:basis-3 portrait:short:before:shrink-999 portrait:short:before:content-['']";
+
+const SCREEN_CLASS_BY_LONG_NAMES: ValueByFlag<string> = {
+  true:
+    'relative ' +
+    'portrait:[--spacing-stage-panel:calc(15rem_+_max(0px,23.4375rem_-_100vw)_*_0.8)]',
+  false: 'relative',
 };
 
 interface TrainingAskedCardProps {
@@ -130,6 +145,8 @@ export function TrainingAskedCard({ card, snapshot, readText, onLeave }: Trainin
         <ReplayArrows
           previousPosition={arrows.previousPosition}
           nextPosition={arrows.nextPosition}
+          isLastMoveLanding={arrows.isLastMoveLanding}
+          onLanded={() => setReplayStep(selectLandedStep(snapshot))}
           onShow={(position) => setReplayStep({ askNumber: snapshot.askNumber, position })}
         />
       )}
@@ -154,7 +171,7 @@ export function TrainingAskedCard({ card, snapshot, readText, onLeave }: Trainin
       />
     );
   return (
-    <div className="relative">
+    <div className={SCREEN_CLASS_BY_LONG_NAMES[`${card.skill === 'openings'}`]}>
       <div style={STAGE_STYLE_BY_COVERED[`${isAnalysing}`]}>
         <BoardStage
           label={t(face.nameKey)}
@@ -205,7 +222,7 @@ export function TrainingAskedCard({ card, snapshot, readText, onLeave }: Trainin
                 key={`body-${cardKey}`}
                 ref={slideCard}
                 inert={verdictOutcome !== null}
-                className="flex flex-col flex-1 gap-2 min-h-0 transition-opacity inert:opacity-0"
+                className={QUESTION_CLASS}
               >
                 {prompt.hiddenMoves === null ? null : (
                   <TrainingHiddenMoves

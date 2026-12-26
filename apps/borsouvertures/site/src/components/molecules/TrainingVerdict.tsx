@@ -27,7 +27,7 @@ interface VerdictLook {
 
 const PANEL_CLASS =
   SHEET_SCOPE_CLASS +
-  ' absolute inset-x-0 bottom-0 top-board-frame landscape:top-0 z-10 flex flex-col gap-2 px-4 pt-2 landscape:pt-3 pb-3 animate-verdict-in ' +
+  ' absolute inset-x-0 bottom-0 top-board-frame landscape:top-0 z-10 flex flex-col gap-2 portrait:short:gap-1 px-4 pt-2 portrait:short:pt-1 landscape:pt-3 pb-3 animate-verdict-in ' +
   'after:absolute after:inset-x-0 after:top-full after:h-16 after:bg-sheet ' +
   'roomy:rounded-card roomy:after:hidden landscape:rounded-card landscape:after:hidden';
 

@@ -8,7 +8,7 @@ Le cavalier protège e4 et surveille d5. Surtout, le pion f reste libre d'avance
 
 ## 1. e4 c5 2. Nc3 Nc6 3. f4
 
-L'attaque Grand Prix. Le pion f gagne de l'espace à l'aile roi et ira plus tard en f5. La suite obéit à un seul schéma : Cf3, sortie du fou, roque, d3, puis la dame en e1.
+L'attaque Grand Prix. Le pion f gagne de l'espace à l'aile roi et ira plus tard en f5. La suite obéit à un seul schéma : Cf3, sortie du fou, roque, d3, puis la dame en e1.
 
 ## 1. e4 c5 2. Nc3 Nc6 3. f4 g6 4. Nf3
 
@@ -16,7 +16,7 @@ Développez en contrôlant d4 et e5. Ce cavalier sautera en g5 quand l'attaque d
 
 ## 1. e4 c5 2. Nc3 Nc6 3. f4 g6 4. Nf3 Bg7 5. Bc4
 
-Le fou vise f7, à côté du roi noir. Fb5 est l'autre grand coup, mais depuis c4 le fou sert le même plan dans toutes les lignes : roque, d3, De1, f5, Dh4.
+Le fou vise f7, à côté du roi noir. Fb5 est l'autre grand coup, mais depuis c4 le fou sert le même plan dans toutes les lignes : roque, d3, De1, f5, Dh4.
 
 ## 1. e4 c5 2. Nc3 Nc6 3. f4 g6 4. Nf3 Bg7 5. Bc4 d6 6. O-O
 
@@ -56,11 +56,11 @@ Soutenez e4 pour pouvoir répondre à ...d5 sans céder le centre. Prendre en d5
 
 ## 1. e4 c5 2. Nc3 Nc6 3. f4 g6 4. Nf3 Bg7 5. Bc4 e6 6. O-O Nge7 7. d3 O-O 8. Bb3
 
-Reculez avant que ...d5 n'arrive avec gain de temps. En b3 le fou est à l'abri et regarde toujours d5 et e6. Règle du paquet : dès que les Noirs ont joué ...e6, le fou c4 se replie en b3.
+Reculez avant que ...d5 n'arrive avec gain de temps. En b3 le fou est à l'abri et regarde toujours d5 et e6. Règle du paquet : dès que les Noirs ont joué ...e6, le fou c4 se replie en b3.
 
 ## 1. e4 c5 2. Nc3 Nc6 3. f4 g6 4. Nf3 Bg7 5. Bc4 e6 6. O-O Nge7 7. d3 O-O 8. Bb3 d5 9. e5
 
-Fermez le centre. Le fou g7 bute maintenant sur votre pion e5, et les pièces noires manquent de cases. Deuxième règle : à ...d5 on répond e5, jamais par un échange. Viennent ensuite Ce2 et c3.
+Fermez le centre. Le fou g7 bute maintenant sur votre pion e5, et les pièces noires manquent de cases. Deuxième règle : à ...d5 on répond e5, jamais par un échange. Viennent ensuite Ce2 et c3.
 
 ## 1. e4 c5 2. Nc3 Nc6 3. f4 g6 4. Nf3 Bg7 5. Bc4 e6 6. O-O Nge7 7. d3 O-O 8. Bb3 d5 9. e5 Nf5 10. Ne2
 
@@ -96,11 +96,11 @@ Les Noirs jouent le fianchetto, le fou va donc en c4 comme dans la ligne princip
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nf6 4. Nf3 g6 5. Bc4 Bg7 6. O-O
 
-Roquez. Le dispositif est le même que contre 2...Cc6 : la tour sur la colonne f, puis d3 et De1.
+Roquez. Le dispositif est le même que contre 2...Cc6 : la tour sur la colonne f, puis d3 et De1.
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nf6 4. Nf3 g6 5. Bc4 Bg7 6. O-O O-O 7. d3
 
-Protégez e4 et c4 et ouvrez la route de h6 au fou c1. Après ...Cc6 vous retrouvez la ligne principale : un seul plan couvre les deux ordres de coups.
+Protégez e4 et c4 et ouvrez la route de h6 au fou c1. Après ...Cc6 vous retrouvez la ligne principale : un seul plan couvre les deux ordres de coups.
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nf6 4. Nf3 g6 5. Bc4 Bg7 6. O-O O-O 7. d3 Nc6 8. Qe1 Bg4 9. f5
 
@@ -124,7 +124,7 @@ Les Noirs ferment la diagonale et préparent ...d5. Reculez maintenant, tant que
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nc6 4. Nf3 g6 5. Bc4 Bg7 6. O-O Nf6 7. d3 O-O 8. Qe1 e6 9. Bb3 d5 10. e5
 
-Gagnez de l'espace en attaquant le cavalier f6. Il doit aller en d7 ou en e8, d'où il ne protège plus le roi. Le centre est fermé : Dh4 et l'attaque à l'aile roi suivent.
+Gagnez de l'espace en attaquant le cavalier f6. Il doit aller en d7 ou en e8, d'où il ne protège plus le roi. Le centre est fermé : Dh4 et l'attaque à l'aile roi suivent.
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nc6 4. Nf3 g6 5. Bc4 Bg7 6. O-O e6 7. d3
 
@@ -136,7 +136,7 @@ La même règle que dans la ligne principale. Contre ...e6 le fou se replie en b
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nc6 4. Nf3 g6 5. Bc4 Bg7 6. O-O e6 7. d3 Nge7 8. Bb3 O-O 9. Qe1
 
-La dame se dirige vers h4, comme toujours. Avec un cavalier en e7 et non en f6, h7 a un défenseur de moins : f5 suivi de Fh6 devient dangereux.
+La dame se dirige vers h4, comme toujours. Avec un cavalier en e7 et non en f6, h7 a un défenseur de moins : f5 suivi de Fh6 devient dangereux.
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nc6 4. Nf3 g6 5. Bc4 Bg7 6. O-O e6 7. d3 Nge7 8. Bb3 O-O 9. Qe1 a6 10. Qh4
 
@@ -148,11 +148,11 @@ Les Noirs n'ont pas encore joué ...e6, le fou va donc toujours en c4. Si ...g6 
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nc6 4. Nf3 Nf6 5. Bc4 e6 6. O-O
 
-Les Noirs construisent un petit centre avec ...e6 et développeront le fou en e7. Roquez et gardez l'ordre habituel : d3, repli du fou en b3, De1.
+Les Noirs construisent un petit centre avec ...e6 et développeront le fou en e7. Roquez et gardez l'ordre habituel : d3, repli du fou en b3, De1.
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nc6 4. Nf3 Nf6 5. Bc4 e6 6. O-O Be7 7. d3
 
-Tenez e4 et ouvrez le fou c1. Il n'y a pas de fou en g7 à échanger ici : la dame visera g3, et les pions e5 ou f5.
+Tenez e4 et ouvrez le fou c1. Il n'y a pas de fou en g7 à échanger ici : la dame visera g3, et les pions e5 ou f5.
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nc6 4. Nf3 Nf6 5. Bc4 e6 6. O-O Be7 7. d3 O-O 8. Bb3
 
@@ -160,7 +160,7 @@ Encore le repli, avant que ...d5 ou ...Ca5 ne gagne un temps sur le fou. Si les 
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nc6 4. Nf3 Nf6 5. Bc4 e6 6. O-O Be7 7. d3 O-O 8. Bb3 d5 9. e5
 
-La même réponse à ...d5 : avancez, n'échangez pas. Le cavalier f6 est chassé loin du roi, et vos pions e5 et f4 s'emparent de l'aile roi.
+La même réponse à ...d5 : avancez, n'échangez pas. Le cavalier f6 est chassé loin du roi, et vos pions e5 et f4 s'emparent de l'aile roi.
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nc6 4. Nf3 Nf6 5. Bc4 e6 6. O-O Be7 7. d3 O-O 8. Bb3 d5 9. e5 Nd7 10. Qe1
 
@@ -168,7 +168,7 @@ La dame va en g3 et l'attaque a une cible, puisque le cavalier noir a quitté f6
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nf6 4. Nf3 e6 5. Bb5+
 
-Les Noirs ont joué ...e6 avant la sortie de votre fou : en c4 il buterait sur un mur. Donnez l'échec. La règle : pas encore de ...e6, fou en c4. Avec ...e6 déjà joué, fou en b5.
+Les Noirs ont joué ...e6 avant la sortie de votre fou : en c4 il buterait sur un mur. Donnez l'échec. La règle : pas encore de ...e6, fou en c4. Avec ...e6 déjà joué, fou en b5.
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nf6 4. Nf3 e6 5. Bb5+ Bd7 6. Bxd7+
 
@@ -176,7 +176,7 @@ Les Noirs ont joué ...e6 avant la sortie de votre fou : en c4 il buterait sur u
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nf6 4. Nf3 e6 5. Bb5+ Bd7 6. Bxd7+ Qxd7 7. O-O
 
-Roquez et placez la tour sur la colonne f. La structure est simple : d3 ensuite, puis De1 et une rupture de pion par e5 ou f5.
+Roquez et placez la tour sur la colonne f. La structure est simple : d3 ensuite, puis De1 et une rupture de pion par e5 ou f5.
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nf6 4. Nf3 e6 5. Bb5+ Bd7 6. Bxd7+ Qxd7 7. O-O Nc6 8. d3
 
@@ -196,7 +196,7 @@ Les Noirs s'interposent du cavalier, prenez-le donc. Les pions c doublés sont u
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nf6 4. Nf3 e6 5. Bb5+ Nc6 6. Bxc6+ bxc6 7. O-O
 
-Roquez. Vous avez donné la paire de fous pour une meilleure structure, gardez donc la position fermée : d3 ensuite, puis De1.
+Roquez. Vous avez donné la paire de fous pour une meilleure structure, gardez donc la position fermée : d3 ensuite, puis De1.
 
 ## 1. e4 c5 2. Nc3 d6 3. f4 Nf6 4. Nf3 e6 5. Bb5+ Nc6 6. Bxc6+ bxc6 7. O-O Be7 8. d3
 
@@ -224,7 +224,7 @@ Les Noirs ont joué ...e6, le fou va donc en b5 et cloue le cavalier. Il libère
 
 ## 1. e4 c5 2. Nc3 e6 3. f4 d5 4. Nf3 dxe4 5. Nxe4 Nc6 6. Bb5 Bd7 7. O-O
 
-Le roi à l'abri, la tour sur la colonne f. La position est égale et facile à jouer : d3, De1, et le fou c1 en d2 ou en e3.
+Le roi à l'abri, la tour sur la colonne f. La position est égale et facile à jouer : d3, De1, et le fou c1 en d2 ou en e3.
 
 ## 1. e4 c5 2. Nc3 e6 3. f4 d5 4. Nf3 dxe4 5. Nxe4 Nc6 6. Bb5 Bd7 7. O-O Nf6 8. d3
 
@@ -236,7 +236,7 @@ Le cavalier va en e2. De là il peut gagner g3, et il soutient c3 contre le pion
 
 ## 1. e4 c5 2. Nc3 e6 3. f4 d5 4. Nf3 d4 5. Ne2 Nc6 6. d3
 
-Fixez la structure. Les Noirs ont de l'espace à l'aile dame, vous prenez l'aile roi. Votre dispositif devient une attaque est-indienne : g3, Fg2, roque.
+Fixez la structure. Les Noirs ont de l'espace à l'aile dame, vous prenez l'aile roi. Votre dispositif devient une attaque est-indienne : g3, Fg2, roque.
 
 ## 1. e4 c5 2. Nc3 e6 3. f4 d5 4. Nf3 d4 5. Ne2 Nc6 6. d3 Nf6 7. g3
 
@@ -300,7 +300,7 @@ Prenez le fou. Les Noirs doivent reprendre du pion b et gardent un pion a isolé
 
 ## 1. e4 c5 2. Nc3 Nc6 3. f4 e6 4. Nf3 d5 5. Bb5 Ne7 6. exd5 Nxd5 7. Ne5 Bd7 8. Bxc6 Bxc6 9. Nxc6 bxc6 10. O-O
 
-Roquez. Le matériel est égal, mais vos pions sont plus sains et votre plan est clair : d3, Ce4 et b3 pour surveiller les pions c, puis jouer contre eux.
+Roquez. Le matériel est égal, mais vos pions sont plus sains et votre plan est clair : d3, Ce4 et b3 pour surveiller les pions c, puis jouer contre eux.
 
 ## 1. e4 c5 2. Nc3 Nc6 3. f4 e6 4. Nf3 d5 5. Bb5 Nf6 6. e5
 
@@ -332,7 +332,7 @@ Protégez e4 contre le fou b7, et contre ...b4, qui chasserait le cavalier défe
 
 ## 1. e4 c5 2. Nc3 a6 3. f4 b5 4. Nf3 Bb7 5. d3 e6 6. Be2
 
-Une case modeste, parce que c4 et b5 sont contrôlées. Le plan ne change pas : roque, De1, Dg3.
+Une case modeste, parce que c4 et b5 sont contrôlées. Le plan ne change pas : roque, De1, Dg3.
 
 ## 1. e4 c5 2. Nc3 a6 3. f4 b5 4. Nf3 Bb7 5. d3 e6 6. Be2 Nc6 7. O-O
 
@@ -360,7 +360,7 @@ Les Noirs veulent ...b5 pour chasser le fou. Empêchez-le avant de roquer. Ce co
 
 ## 1. e4 c5 2. Nc3 g6 3. f4 Bg7 4. Nf3 Nc6 5. Bc4 a6 6. a4 e6 7. O-O
 
-Les Noirs passent au dispositif ...e6 et ...Cge7. Vos coups sont les mêmes que sans les coups de pions a : roque, d3, repli du fou, et e5 contre ...d5.
+Les Noirs passent au dispositif ...e6 et ...Cge7. Vos coups sont les mêmes que sans les coups de pions a : roque, d3, repli du fou, et e5 contre ...d5.
 
 ## 1. e4 c5 2. Nc3 g6 3. f4 Bg7 4. Nf3 Nc6 5. Bc4 a6 6. a4 e6 7. O-O Nge7 8. d3
 

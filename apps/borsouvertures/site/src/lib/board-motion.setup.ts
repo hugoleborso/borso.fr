@@ -59,6 +59,29 @@ export function buildCallAfterSlide(
   };
 }
 
+async function waitForSlidingPieces(): Promise<void> {
+  const pieces = [...document.querySelectorAll('[data-board-piece]')].filter(canAnimate);
+  const slides = pieces.flatMap((piece) => piece.getAnimations());
+  await Promise.allSettled(slides.map(({ finished }) => finished));
+}
+
+export function buildCallOnceLanded(
+  callback: () => void,
+): (node: HTMLElement | null) => StopMotion {
+  return (node) => {
+    const wait = { isStopped: false };
+    async function callOnceStill(): Promise<void> {
+      await waitForSlidingPieces();
+      if (!wait.isStopped) callback();
+    }
+    const stopTimer = buildCallAfterSlide(() => void callOnceStill())(node);
+    return () => {
+      wait.isStopped = true;
+      stopTimer();
+    };
+  };
+}
+
 function putDown(piece: HTMLElement): void {
   Object.assign(piece.style, PUT_DOWN_STYLE);
 }

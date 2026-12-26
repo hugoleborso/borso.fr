@@ -5,7 +5,7 @@ sourceUrl: https://en.wikipedia.org/wiki/Albin_Countergambit
 
 ## 1. d4 d5
 
-Prenez votre part du centre. Contre 2. c4, le gambit arrive au coup suivant. Contre les systèmes tranquilles, les Noirs construisent un seul schéma simple : cavalier en f6, pion en c5, cavalier en c6.
+Prenez votre part du centre. Contre 2. c4, le gambit arrive au coup suivant. Contre les systèmes tranquilles, les Noirs construisent un seul schéma simple : cavalier en f6, pion en c5, cavalier en c6.
 
 ## 1. d4 d5 2. c4 e5
 
@@ -149,7 +149,7 @@ Le coup clé. Depuis c4, la dame empêche les Blancs de roquer et garde la press
 
 ## 1. d4 d5 2. c4 e5 3. e3 exd4
 
-Les Blancs refusent. Prendre en d4 : après 4. exd4 les pions sont symétriques et les Noirs n'ont aucun problème.
+Les Blancs refusent. Prendre en d4 : après 4. exd4 les pions sont symétriques et les Noirs n'ont aucun problème.
 
 ## 1. d4 d5 2. c4 e5 3. e3 exd4 4. exd4 Nf6
 
@@ -165,7 +165,7 @@ Le roi à l'abri d'abord. La tour utilisera la colonne e ouverte.
 
 ## 1. d4 d5 2. c4 e5 3. e3 exd4 4. exd4 Nf6 5. Nc3 Bb4 6. Nf3 O-O 7. Be2 dxc4
 
-Prendre maintenant que le fou a joué une fois : il doit rejouer pour reprendre. Les Blancs gardent un pion d isolé.
+Prendre maintenant que le fou a joué une fois : il doit rejouer pour reprendre. Les Blancs gardent un pion d isolé.
 
 ## 1. d4 d5 2. c4 e5 3. e3 exd4 4. exd4 Nf6 5. Nc3 Bb4 6. Nf3 O-O 7. Be2 dxc4 8. Bxc4 Re8+
 
@@ -173,7 +173,7 @@ Prendre maintenant que le fou a joué une fois : il doit rejouer pour reprendre.
 
 ## 1. d4 d5 2. Nf3 Nf6
 
-Pas d'Albin ici : le cavalier blanc contrôle e5. Développer le cavalier et garder le pion c libre. 2...Cc6 le bloquerait, et les Noirs ont besoin de ...c5 ou ...c6 contre tous les systèmes tranquilles.
+Pas d'Albin ici : le cavalier blanc contrôle e5. Développer le cavalier et garder le pion c libre. 2...Cc6 le bloquerait, et les Noirs ont besoin de ...c5 ou ...c6 contre tous les systèmes tranquilles.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. c4 e6
 
@@ -181,7 +181,7 @@ Le gambit dame refusé. Soutenir d5 avec un pion. Le plan est ...Fe7, le roque, 
 
 ## 1. d4 d5 2. Nf3 Nf6 3. c4 e6 4. Nc3 Be7
 
-Défaire le clouage avant qu'il existe : Fg5 arrive. Ensuite, roquer.
+Défaire le clouage avant qu'il existe : Fg5 arrive. Ensuite, roquer.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. c4 e6 4. Nc3 Be7 5. Bg5 O-O
 
@@ -217,7 +217,7 @@ Attaquer d4 et ouvrir la route de la dame vers b6, d'où elle attaque le pion b2
 
 ## 1. d4 d5 2. Bf4 Nf6 3. e3 c5 4. c3 Nc6
 
-Encore de la pression sur d4. Cavaliers en f6 et c6, pions en d5 et c5 : c'est le schéma contre tous les systèmes tranquilles.
+Encore de la pression sur d4. Cavaliers en f6 et c6, pions en d5 et c5 : c'est le schéma contre tous les systèmes tranquilles.
 
 ## 1. d4 d5 2. Bf4 Nf6 3. e3 c5 4. c3 Nc6 5. Nd2 e6
 
@@ -229,7 +229,7 @@ Proposer l'échange des fous. Si les Blancs prennent, la dame reprend et les Noi
 
 ## 1. d4 d5 2. Bf4 Nf6 3. e3 c5 4. c3 Nc6 5. Nd2 e6 6. Ngf3 Bd6 7. Bg3 O-O
 
-Roquer. Ne pas prendre en g3 tant que les Blancs n'ont pas roqué : après hxg3, la tour h1 regarde droit vers votre roi.
+Roquer. Ne pas prendre en g3 tant que les Blancs n'ont pas roqué : après hxg3, la tour h1 regarde droit vers votre roi.
 
 ## 1. d4 d5 2. Bf4 Nf6 3. e3 c5 4. c3 Nc6 5. Nd2 e6 6. Ngf3 Bd6 7. Bg3 O-O 8. Bd3 b6
 
@@ -253,7 +253,7 @@ La poussée libératrice. Les Noirs prennent de l'espace au centre et le fou c8 
 
 ## 1. d4 d5 2. Nf3 Nf6 3. Bf4 c5
 
-Le système de Londres avec le cavalier déjà en f3. Même réponse : ...c5, avec ...Db6 en tête.
+Le système de Londres avec le cavalier déjà en f3. Même réponse : ...c5, avec ...Db6 en tête.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. Bf4 c5 4. e3 Nc6
 
@@ -269,7 +269,7 @@ Gagner de l'espace en attaquant la dame. Si les Blancs échangent en b6, la colo
 
 ## 1. d4 d5 2. Nf3 Nf6 3. Bf4 c5 4. e3 Nc6 5. c3 Qb6 6. Qb3 c4 7. Qxb6 axb6
 
-Reprendre avec le pion a. Les pions doublés sont forts ici : la tour a8 a une colonne ouverte, et ...b5 puis ...b4 vont casser l'aile dame blanche.
+Reprendre avec le pion a. Les pions doublés sont forts ici : la tour a8 a une colonne ouverte, et ...b5 puis ...b4 vont casser l'aile dame blanche.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. Bf4 c5 4. e3 Nc6 5. c3 Qb6 6. Qb3 c4 7. Qxb6 axb6 8. Nbd2 b5
 
@@ -281,7 +281,7 @@ Les Blancs gardent le fou c1 derrière ses pions. Développer, et attendre de vo
 
 ## 1. d4 d5 2. e3 Nf6 3. Bd3 c5
 
-Le même schéma, ...c5 et ...Cc6. Garder le fou c8 libre : il veut sortir avant ...e6.
+Le même schéma, ...c5 et ...Cc6. Garder le fou c8 libre : il veut sortir avant ...e6.
 
 ## 1. d4 d5 2. e3 Nf6 3. Bd3 c5 4. c3 Nc6
 
@@ -321,7 +321,7 @@ Un centre solide, avec le fou déjà dehors. Ensuite ...Fd6 et le roque.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. e3 c5 4. Bd3 Nc6 5. c3 Bg4 6. Nbd2 e6 7. O-O Bd6
 
-Contrôler e5 et se préparer à roquer. Si les Blancs poussent e4, échanger les pions en d4 et en e4 : ils gardent un pion d isolé.
+Contrôler e5 et se préparer à roquer. Si les Blancs poussent e4, échanger les pions en d4 et en e4 : ils gardent un pion d isolé.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. e3 c5 4. Bd3 Nc6 5. c3 Bg4 6. Nbd2 e6 7. O-O Bd6 8. Re1 O-O
 

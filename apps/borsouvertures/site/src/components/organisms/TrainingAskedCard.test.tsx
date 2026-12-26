@@ -153,6 +153,12 @@ function isDisabled(name: string): boolean {
   return screen.getByRole('button', { name }).hasAttribute('disabled');
 }
 
+async function waitForLanding(): Promise<void> {
+  await waitFor(() => {
+    expect(isDisabled('Previous move')).toBe(false);
+  });
+}
+
 beforeEach(async () => {
   await i18next.changeLanguage('en');
   stubBoardGeometry();
@@ -349,8 +355,27 @@ describe('an opening to name', () => {
     explanation: say('The Sicilian.'),
   });
 
+  async function openLandedCard() {
+    const opened = openCard(openingCard);
+    await waitForLanding();
+    return opened;
+  }
+
+  it('waits for the last move to land before an arrow works', async () => {
+    openCard(openingCard);
+    expect(isDisabled('Previous move')).toBe(true);
+    await waitForLanding();
+    expect(isDisabled('Next move')).toBe(true);
+  });
+
+  it('fades an arrow that does nothing, as the step buttons of the analysis fade', async () => {
+    await openLandedCard();
+    const arrow = screen.getByRole('button', { name: 'Next move' });
+    expect(arrow.className).toContain('disabled:opacity-60');
+  });
+
   it('goes back and forward one move per tap, and stops at each end', async () => {
-    const { machine } = openCard(openingCard);
+    const { machine } = await openLandedCard();
     const asked = machine.getSnapshot();
     expect(readPawns()).toEqual(['e4', 'c5']);
     expect(isDisabled('Next move')).toBe(true);
@@ -366,7 +391,7 @@ describe('an opening to name', () => {
   });
 
   it.each(['Attack', 'Show'])('shows the card again when he taps %s from a step', async (name) => {
-    const { machine } = openCard(openingCard);
+    const { machine } = await openLandedCard();
     await press('Previous move');
     await press(name);
     expect(readPawns()).toEqual(['e4', 'c5']);
@@ -375,7 +400,7 @@ describe('an opening to name', () => {
   });
 
   it('starts on its position when it is asked again', async () => {
-    const { machine, fireNextTimer } = openCard(openingCard);
+    const { machine, fireNextTimer } = await openLandedCard();
     await press('Previous move');
     await press('Show');
     await press('Next');
@@ -386,6 +411,7 @@ describe('an opening to name', () => {
     expect(machine.getSnapshot().isReturn).toBe(true);
     expect(isDisabled('Previous move')).toBe(true);
     while (machine.getSnapshot().isBoardMoving) fireNextTimer();
+    await waitForLanding();
     expect(readPawns()).toEqual(['e4', 'c5']);
     expect(isDisabled('Next move')).toBe(true);
   });

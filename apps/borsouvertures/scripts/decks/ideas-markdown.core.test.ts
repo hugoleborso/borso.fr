@@ -47,6 +47,11 @@ describe('parseIdeasMarkdown', () => {
     ]);
   });
 
+  it('keeps a space that must not break, as before a French colon', () => {
+    const file = parseIdeasMarkdown('## d4 d5\n\nUn plan\u00A0:  roquer\t\r\npuis f5.\n');
+    expect(file.sections[0]?.body).toBe('Un plan\u00A0: roquer puis f5.');
+  });
+
   it('keeps two paragraphs separated by one empty line', () => {
     expect(parseIdeasMarkdown('## d4 d5\n\nFirst.\n\nSecond.\n').sections[0]?.body).toBe(
       'First.\n\nSecond.',

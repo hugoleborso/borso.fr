@@ -25,7 +25,7 @@ export function TrainingPromptRow({ coach, prompt, action, children }: TrainingP
     return (
       <>
         {prompt === null ? null : (
-          <div className="flex items-center gap-3 basis-11 shrink-999">
+          <div className="flex items-center gap-3 shrink-0 min-h-11">
             <div className={PROMPT_CLASS}>{prompt}</div>
             {action}
           </div>

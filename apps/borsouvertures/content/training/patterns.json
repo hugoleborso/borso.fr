@@ -8,7 +8,7 @@
     },
     "idea": {
       "en": "A d-pawn stands alone, with no friendly pawn on the c or e file to protect it.",
-      "fr": "Un pion d est seul : aucun pion ami sur les colonnes c et e pour le protéger."
+      "fr": "Un pion d est seul : aucun pion ami sur les colonnes c et e pour le protéger."
     },
     "plansForReader": {
       "en": "With it, keep the pieces, attack, or push it at the right moment. Against it, block the square in front, trade minor pieces, then attack it.",
@@ -120,7 +120,7 @@
     },
     "plansForReader": {
       "en": "Throw your pawns at his king and open a file there. Each tempo counts, so do not push the pawns in front of your own king without need.",
-      "fr": "Lance tes pions contre son roi et ouvre une colonne. Chaque temps compte : ne bouge pas sans raison les pions devant ton roi."
+      "fr": "Lance tes pions contre son roi et ouvre une colonne. Chaque temps compte : ne bouge pas sans raison les pions devant ton roi."
     },
     "positions": [
       {
@@ -392,7 +392,7 @@
     },
     "idea": {
       "en": "A wall of pawns: d5, e6, f5 and c6 for Black, or d4, e3, f4 and c3 for White.",
-      "fr": "Un mur de pions : d5, e6, f5 et c6 pour les Noirs, ou d4, e3, f4 et c3 pour les Blancs."
+      "fr": "Un mur de pions : d5, e6, f5 et c6 pour les Noirs, ou d4, e3, f4 et c3 pour les Blancs."
     },
     "plansForReader": {
       "en": "With it, use the strong central square for a knight and attack the king. Against it, trade its good bishop and take the hole in the wall.",
