@@ -194,7 +194,7 @@ Other shared modules, each with its sibling test:
 
 | Public URL (unchanged) | Handled by | Notes |
 |---|---|---|
-| `GET /.well-known/oauth-authorization-server`, `/oauth-protected-resource`, `/oauth-protected-resource/mcp` | the app's existing discovery router and `describeAuthorizationServer` | Same document as today, so clients see no change. Better Auth's own metadata is not served. |
+| `GET /.well-known/oauth-authorization-server`, `/oauth-protected-resource`, `/oauth-protected-resource/mcp` | the app's existing discovery router and `describeAuthorizationServer` | Same document as before the switch, so clients see no change. Better Auth's own metadata is not served. |
 | `GET /oauth/authorize` | alias → `auth.handler` at `/oauth2/authorize` | `offline_access` appended to `scope`. With no session (pragma and talos cookies are `SameSite=Strict`, so a navigation from claude.ai carries none), Better Auth redirects to `loginPage`, which is the consent page. |
 | `POST /oauth/token` | alias → `/oauth2/token` | talos: an `invalid_grant` whose presented token hash matches a revoked `auth_oauth_refresh_token` row is reported as a replay, as `reportFailure` does today. pragma: every `invalid_grant` is reported with the `oauth.client` tag. |
 | `POST /oauth/register` | app rate limit and redirect-URI check, then alias → `/oauth2/register` | `offline_access` appended to `scope`. talos runs its client sweep first, on `auth_oauth_client` rows with no refresh token. |
@@ -223,7 +223,7 @@ Consent assertion in talos stays its own. Better Auth's passkey plugin reads `re
 | Q talos owner | One owner user | copy migration inserts `owner`; bootstrap registration resolves to it | back-e2e "registers the first passkey with the bootstrap code" |
 | Use case 1 | pragma username + password | `auth.controller.ts` `/login` → rate limit → `auth.api.signInUsername` | back-e2e |
 | Use case 2 | Passkey sign-in, counter advances | pragma `passkey.service.ts`, skull-king `accounts.service.ts`, talos `auth.service.ts` → `auth.api.generatePasskeyAuthenticationOptions` / `verifyPasskeyAuthentication` | back-e2e asserts `auth_passkey.counter` rose |
-| Use case 3 | last-loop-lepin Google | `auth.service.ts` verifies the token with `google-identity.adapter.ts` as today, ensures the account (create, takeover, refresh) in one repository transaction, then `auth.api.signInSocial({ body: { provider: 'google', idToken: { token } } })` | back-e2e "keeps the account id of a Google sign-in made before the switch" |
+| Use case 3 | last-loop-lepin Google | `auth.service.ts` verifies the token with `google-identity.adapter.ts`, ensures the account (create, takeover, refresh) in one repository transaction, then `auth.api.signInSocial({ body: { provider: 'google', idToken: { token } } })` | back-e2e "keeps the account id of a Google sign-in made before the switch" |
 | Use case 4 | last-loop-lepin email + password | `password-account.service.ts`: failure window → `auth.api.signInEmail` → failure count on refusal | back-e2e |
 | Use case 5 | Connector refresh | alias `/oauth/token` | back-e2e in pragma and talos |
 | Edge shared-password recovery | Still works | pragma `/api/auth/recover-password`: verify `app_config` hash, set the new hash on `auth_account`, delete the member's sessions and grants, then `auth.api.signInUsername` with the new password for the cookie | existing test "drops the sessions the member had open elsewhere when they recover" passes |

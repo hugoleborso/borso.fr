@@ -120,6 +120,7 @@ export const READ_GROUPS: Readonly<Record<string, ReadGroup>> = {
   '/api/concert-registrations/upcoming': exception('public-page'),
   '/api/concert-registrations/members': exception('public-page'),
   '/api/concert-registrations/concerts/:sessionId/calendar': exception('public-page'),
+  '/api/concert-registrations/concerts/:sessionId/poster': exception('public-page'),
   '/api/concert-registrations/registrations/:registrationId': exception('public-page'),
   '/api/audience/live': exception('live-vote'),
   '/api/audience/search': exception('live-vote'),

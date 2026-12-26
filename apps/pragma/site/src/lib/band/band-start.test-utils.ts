@@ -1,3 +1,4 @@
+import { isKeptWrite } from '@domain/kept-write.core';
 import type { BandCollectionName } from '@domain/read-group.core';
 import type { QueryClient } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
@@ -40,12 +41,12 @@ export function stubBand(
 ): FetchStub {
   let isOutdatedByAWrite = false;
   return stubFetch(async (request) => {
+    const { pathname } = new URL(request.url);
     if (request.method !== 'GET') {
       const answer = await answerWrite(request);
-      isOutdatedByAWrite ||= answer.ok;
+      isOutdatedByAWrite ||= answer.ok && isKeptWrite(request.method, pathname);
       return answer;
     }
-    const { pathname } = new URL(request.url);
     const isListOfTheBand = pathname in EMPTY_BAND_ANSWERS;
     if (isOutdatedByAWrite && isListOfTheBand) return await new Promise<never>(() => undefined);
     const body = lists[pathname] ?? EMPTY_BAND_ANSWERS[pathname];

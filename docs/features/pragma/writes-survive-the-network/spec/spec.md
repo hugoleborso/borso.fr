@@ -73,7 +73,7 @@ The operator added this on 2026-12-24, after the concert of 2026-12-17: the setl
 
 ## Limits
 
-- Two members who edit the same field while one is offline: the last one to arrive wins, as today.
+- Two members who edit the same field while one is offline: the last one to arrive wins.
 - Safari erases the storage of a site after 7 days of Safari use without a gesture on it. An application installed on the home screen is exempt ([WebKit](https://webkit.org/tracking-prevention/), read on 2026-12-23).
 - A change made by an assistant through MCP does not go through the phone, so it is out of scope.
 - Files, such as posters and chart PDFs, need the network at the moment they are chosen. Recorded takes keep their own queue.

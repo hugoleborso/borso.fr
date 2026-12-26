@@ -19,7 +19,7 @@ Owns `apps/pragma/api`, `apps/pragma/domain`, `apps/pragma/cdk` and the migratio
 | Same | Serves a stored answer to the same member, or the same visitor on a public route, for the same fingerprint | A key bypasses the session gate. A test replays it signed out and as another member |
 | Same | A claim without an answer, left by a Lambda that died | A change is lost or applied twice. A test leaves such a claim, and the residual case is written in the folder's `INVARIANTS.md` |
 | Same | A 429 or a 5xx is not an answer | A transient failure is replayed for ever. A test fails once then sends again |
-| Same | A request without the header works as today | MCP and tabs opened before the deploy break. The existing suites hold it |
+| Same | This slice does not change a request without the header | MCP and tabs opened before the deploy break. The existing suites hold it |
 | Create routes | Insert with the given `id`, and answer the existing row on conflict | A private row of another member is revealed. A test tries it |
 | `kept-write.core.ts` | Exceptions: a body that holds a secret, or a request that needs the network at that moment | A route in neither group. A test walks the mounted routes, as `stale-scope-coverage.test.ts` does |
 | Realtime announcements | A replay announces nothing | A test counts the announcements |
@@ -39,7 +39,7 @@ Owns `apps/pragma/site`. Behaviours 1 to 4, 6 to 9, 11 and 12.
 | Callers that await `mutateAsync` | Usable with no network, no form stuck, no lost navigation | `grep -rn "mutateAsync(" site/src` lists them, each is read |
 | Reads while changes wait | No old server value painted over a waiting change, after a restart included | `live-invalidation.setup.ts` already holds invalidations during a write: reuse it |
 | Session end | Changes wait for the same member | `onSessionEnded` clears band data. A test signs out, signs in as another, then as the first |
-| No IndexedDB, or full | The write leaves as today and Sentry hears it | A test with a storage that refuses |
+| No IndexedDB, or full | The write leaves without being stored first, and Sentry hears it | A test with a storage that refuses |
 | Several tabs | No change out of order | Web Locks where they exist, and the key makes a double send harmless |
 | `OfflineBanner` and the existing notice | Count of waiting changes, refusals | Texts of 80 characters at most, no new scroll area, 375 px |
 | `read-batch.adapter.ts` | A dropped read starts again when the network returns | The screen stays on an error |

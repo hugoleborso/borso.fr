@@ -67,12 +67,12 @@ Happy path:
 Edge cases:
 - A pragma member recovers a password with the band's shared password. Still works.
 - A password change in pragma ends the member's other sessions and assistant grants, as `session_epoch` does today.
-- A Google sign-in on a last-loop-lepin password account removes the password, as today (`0014`).
+- A Google sign-in on a last-loop-lepin password account removes the password (`0014`).
 - A last-loop-lepin organiser stays an organiser: the rule still reads `edition_settings.organiser_emails` and Google sign-in.
 - A skull-king guest plays without an account. Unchanged.
 - talos consent still asks for a fresh passkey, not the cookie.
 - Deleting an account removes its passkeys. Better Auth does not, without a hook (measured, prototype `pk.ts.txt`).
-- A replayed refresh token revokes its chain, as today (measured, prototype `oauth-flow.ts.txt`). Exception: a token already rotated before the switch is unknown to the new tables, because the old servers kept only the current hash, so its replay revokes nothing (read in the old schema by the plan, 2026-12-19).
+- A replayed refresh token revokes its chain (measured, prototype `oauth-flow.ts.txt`). Exception: a token already rotated before the switch is unknown to the new tables, because the old servers kept only the current hash, so its replay revokes nothing (read in the old schema by the plan, 2026-12-19).
 
 Error cases:
 - Better Auth returns an error code. Each API maps it to the error its site already reads, so the site shows the message it shows today for that case, in each locale its `i18n.setup.ts` declares, never Better Auth's English text.

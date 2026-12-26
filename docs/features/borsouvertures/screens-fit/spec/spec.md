@@ -68,7 +68,7 @@ Every *Video path* starts on `http://localhost:5175/`, in French, with the inven
    *Video path:* tap *M'entraîner*, *Decks d'ouvertures*, *Decks* (after only), *Partie viennoise*, *Lignes*, then scroll to the end. The picture does not change, so the proof is the scan reading one list.
 7. **Settings sheet.** *Look* holds the coach and the boards. *Pieces* holds the pieces. *General* holds the language, the Stockfish strength, the evaluation bar, the move sound, Credits and the account. No tab scrolls. The name of each control stays, and `TopBar.test.tsx` and `DeckGame.test.tsx` open the tab that holds it.
    *Video path:* tap the gear, try to scroll, tap *Pièces*, tap *Général*.
-8. **Signing in.** *Sign in* replaces the *General* tab with the title, the hint, the password, the button and *Close*, which leads back to the tab. A refusal fits too. The *Sign in* of the session-expired band opens this view directly, as it does today.
+8. **Signing in.** *Sign in* replaces the *General* tab with the title, the hint, the password, the button and *Close*, which leads back to the tab. A refusal fits too. The *Sign in* of the session-expired band opens this view directly.
    *Video path:* tap the gear, tap *Général* (after only), tap *Se connecter*, type a wrong password, send it, try to scroll.
 9. **Games, Import.** A switch shows *Chess.com* or *Lichess*, and one form. The form fits when idle, while it reads and after any failure. An import goes on when the other site is shown. `GamesScreen.test.tsx` reads both *Import my games* buttons at once, so it switches site between them.
    *Video path:* tap *Parties*, *Importer*, try to scroll, tap *Lichess*.

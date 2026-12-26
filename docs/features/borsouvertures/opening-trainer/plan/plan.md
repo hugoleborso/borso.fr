@@ -652,7 +652,7 @@ No `LICHESS_TOKEN` exists, so this slice is not built. Nothing above depends on 
 
 **What the pull request's preview is, slice by slice.**
 
-- After slices 1 to 5 the app is still a `StaticSite`. The preview deploys as it does today, and `preview.yml` skips the seed for an app with no `api/` folder (read).
+- After slices 1 to 5 the app is still a `StaticSite`. These slices do not change how the preview deploys, and `preview.yml` skips the seed for an app with no `api/` folder (read).
 - Slice 6a alone would turn the preview job red. The folder `api/src/__test` then exists while no API is deployed, so the seed step posts to a host that does not answer and exits 1 after the site has deployed (read at lines 346 to 401, the outcome inferred). For that reason 6a and 6b are pushed together.
 - After 6b the preview is a `PreviewableApp`. Its site is at `borsouvertures-pr-<n>.preview.borso.fr` and its API at `borsouvertures-pr-<n>-api.preview.borso.fr` (read in `docs/knowledge/preview-api-cross-origin.md`). `preview.yml` already sets `VITE_API_BASE` for every app (read).
 
@@ -740,11 +740,11 @@ Slice 6b adds these to `docs/operator-backlog.md`. The first three are the spec'
 
 | State | External system | Call | When |
 |---|---|---|---|
-| Settings | localStorage `borsouvertures.v1` | `getItem`, then `setItem` on each change | Module load of `appState.ts`, as today |
+| Settings | localStorage `borsouvertures.v1` | `getItem`, then `setItem` on each change | Module load of `appState.ts` |
 | Device id | localStorage `borsouvertures.device-id` | `getItem`, `setItem` once | First review |
 | Review log | IndexedDB `borsouvertures-review` | `open`, `getAll` | Start, before Today shows a count |
 | Decks | `GET /decks.json` | `fetch` | Start, under `Suspense` |
-| Service worker | `registerSW()` | | `main.tsx`, as today |
+| Service worker | `registerSW()` | | `main.tsx` |
 | Session (slice 6a) | `GET /api/auth/session` | TanStack Query | First render of the top bar |
 | Sync (slice 6a) | `POST` and `GET /api/review-events` | `sync.setup.ts` | Start, each appended event, each `online` event, only when signed in |
 

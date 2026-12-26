@@ -24,7 +24,7 @@ Four constraints narrow the choice before any trade-off:
 
 - **Site:** `@sentry/react` 11.6.0. It traces route-named page loads and navigations through `reactRouterBrowserTracingIntegration` and `wrapReactRouterRouting`. It sends `sentry-trace` and `baggage` only to `<api origin>/api/`. That origin is the page's own origin in prod, and the preview's separate `-api` host on a preview.
 - **API:** `@sentry/aws-serverless` 11.6.0. A Hono middleware continues the incoming trace and wraps each request in one `http.server` span, named after the matched route rather than the path. `onError` reports every failure that becomes a 500. The middleware then flushes before the Lambda freezes.
-- **When it runs:** both sides start only when a DSN is configured and the stage is `preview`, `integ` or `prod`. A deploy made before the project exists runs as it does today.
+- **When it runs:** both sides start only when a DSN is configured and the stage is `preview`, `integ` or `prod`. A deploy made before the project exists runs without Sentry.
 - **Sampling:** the sample rate is 1.0 everywhere (see the rubric).
 - **Source maps:** the site's source maps are uploaded at build time when `SENTRY_AUTH_TOKEN` is present, then deleted from `dist/`. The Lambda gets `NODE_OPTIONS=--enable-source-maps` so its stack traces point at the TypeScript sources.
 - **Release:** the commit SHA on both sides.

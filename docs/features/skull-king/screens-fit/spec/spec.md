@@ -75,7 +75,7 @@ The names `common.scores`, `common.done`, `account.openGame` and `scores.cell` d
 - **« Scores » opens on the ranking.** You see who leads first, and the detail of the rounds after one tap. Rejected: opening on the table, which has no total.
 - **The winner is crowned on the tile.** You no longer see the large portrait at the end. Rejected: keeping it above the tiles. It takes 156 px where about 100 are left, and a tie of three winners takes a second row.
 - **The parts of the pirate come first.** The sheet opens on « Traits », because the colour already differs for each player. Rejected: one tab without the names of the parts, where you would guess what an arrow changes.
-- **The results keep one card per player.** You scroll eight cards, as today. Rejected: one player at a time. The table announces its results in any order.
+- **The results keep one card per player.** You scroll eight cards. Rejected: one player at a time. The table announces its results in any order.
 
 ## Out of scope
 
