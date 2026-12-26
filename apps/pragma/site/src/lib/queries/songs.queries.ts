@@ -2,7 +2,6 @@
 
 import { and, eq, useLiveQuery } from '@tanstack/react-db';
 import { useQuery } from '@tanstack/react-query';
-import { isDurationTyped } from '@domain/source-track.core';
 import type { InferResponseType } from 'hono/client';
 import { useMemo } from 'react';
 import { ApiError, api } from '../api.client';
@@ -120,10 +119,6 @@ export function useUpdateSong() {
   return useBandChange(({ id, ...patch }: SongUpdateVariables) =>
     changeBandRow('updateSong', 'songs', id, {
       patch,
-      input: isDurationTyped(
-        songs.get(id)?.durationSeconds ?? null,
-        songs.get(id)?.sourceTracks ?? [],
-      ),
       draw: () => {
         songs.update(id, (song) => {
           Object.assign(song, mergeSongUpdate(song, patch));

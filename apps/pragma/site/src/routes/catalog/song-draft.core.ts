@@ -6,6 +6,7 @@ import { isDurationTyped, resolveEstimatedDuration } from '@domain/source-track.
 import {
   listSavedSourceTracks,
   NO_SOURCE_TRACKS,
+  type SavedSourceTrack,
   type SourceTracksDraft,
 } from '../../components/organisms/source-tracks-field.core';
 import {
@@ -154,8 +155,32 @@ export function chartsFromDraft(draft: SongDraftState): SongChart[] {
   return chartsFromCards(draft.charts);
 }
 
+export interface SongSavePayload {
+  readonly title: string;
+  readonly artist: string;
+  readonly status: SongStatus;
+  readonly origin: SongOrigin;
+  readonly tonalityStart: string | null;
+  readonly tonalityEnd: string | null;
+  readonly baseEnergy: number | null;
+  readonly charts: SongChart[];
+  readonly links: SongExternalLinkValue[];
+  readonly deezerTrackId: string | null;
+  readonly deezerAlbumId: string | null;
+  readonly spotifyTrackId: string | null;
+  readonly album: string | null;
+  readonly durationSeconds: number | null;
+  readonly isrcs: string[];
+  readonly sourceTracks: SavedSourceTrack[];
+  readonly tags: string[];
+  readonly structureNotes: string;
+  readonly gimmickNotes: string;
+  readonly notes: string;
+  readonly defaultLineup: Record<string, string[]>;
+}
+
 // @FollowsBlueprint core-form-schema
-export function payloadFromDraft(draft: SongDraftState) {
+export function payloadFromDraft(draft: SongDraftState): SongSavePayload | null {
   const titleTrimmed = draft.title.trim();
   if (titleTrimmed.length === 0) return null;
   const albumTrimmed = draft.album.trim();
