@@ -42,6 +42,15 @@ Held by: `songs.controller.test.ts` › removes the own track of a song when a s
 - A save naming an own track alone on a song that holds source tracks is
   refused.
 Held by: `songs.controller.test.ts` › refuses an own track alone on a song that holds source tracks, and takes it with an emptied list
+- So is a save naming only the album, the ISRCs or the Spotify track of an own
+  track.
+Held by: `songs.controller.test.ts` › refuses %o alone on a song that holds source tracks, and takes it on one that holds none
+- Two saves at once, one of each kind, leave the song with its source tracks
+  alone.
+Held by: `songs.controller.test.ts` › keeps the source tracks alone when a save of $kind waits for a save of the other kind
+- A save emptying the duration of a song that holds source tracks brings their
+  sum back.
+Held by: `songs.controller.test.ts` › brings the sum back when a save empties the duration and names nothing else
 - A song holds 12 source tracks at most, and never one twice.
 Held by: `songs.controller.test.ts` › refuses a save naming %s
 - A source track can be the own track of another song, or one of its source

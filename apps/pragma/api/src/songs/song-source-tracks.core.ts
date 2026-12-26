@@ -24,7 +24,6 @@ const NO_OWN_TRACK: NoOwnTrack = {
 };
 
 interface SourcedSave {
-  readonly deezerTrackId?: string | null | undefined;
   readonly sourceTracks?: readonly SourceTrackInput[] | undefined;
 }
 
@@ -36,9 +35,33 @@ export function clearOwnTrackOfSourcedSave<Save extends SourcedSave>(
   return isSourced ? { ...save, ...NO_OWN_TRACK } : save;
 }
 
+const OWN_TRACK_FIELDS = [
+  'deezerTrackId',
+  'deezerAlbumId',
+  'album',
+  'isrcs',
+  'spotifyTrackId',
+] as const;
+
+type OwnTrackSave = SourcedSave &
+  Readonly<
+    Partial<
+      Record<(typeof OWN_TRACK_FIELDS)[number], string | readonly string[] | null | undefined>
+    >
+  >;
+
 // @FollowsBlueprint core-decision
-export function isOwnTrackOnlySave(save: SourcedSave): boolean {
-  return save.deezerTrackId != null && save.sourceTracks === undefined;
+export function isOwnTrackOnlySave(save: OwnTrackSave): boolean {
+  if (save.sourceTracks !== undefined) return false;
+  return OWN_TRACK_FIELDS.some((field) => (save[field] ?? '').length > 0);
+}
+
+// @FollowsBlueprint core-decision
+export function isSaveMergedWithStoredTracks(save: {
+  readonly durationSeconds?: number | null | undefined;
+  readonly sourceTracks?: readonly unknown[] | undefined;
+}): boolean {
+  return save.sourceTracks !== undefined || save.durationSeconds === null;
 }
 
 interface TimedSong {

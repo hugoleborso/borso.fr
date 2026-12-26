@@ -1,7 +1,11 @@
 import { and, type AnyColumn, eq, isNotNull, isNull, or, type SQL, sql } from 'drizzle-orm';
 import { keepSpotifyAnswers, type SourceTrackInput } from '@domain/source-track.core';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
-import { isOwnTrackOnlySave, resolveSavedDuration } from './song-source-tracks.core';
+import {
+  isOwnTrackOnlySave,
+  isSaveMergedWithStoredTracks,
+  resolveSavedDuration,
+} from './song-source-tracks.core';
 import {
   encodeUpdate,
   findSongByIdWithin,
@@ -82,15 +86,20 @@ export async function didClaimSongWithin(
 // @FollowsBlueprint repository-conditional-claim
 export async function updateSong(id: string, updates: SongUpdateShape): Promise<SongRow | null> {
   const { sourceTracks, ...otherUpdates } = updates;
-  if (sourceTracks === undefined) return await writeSongWithin(getDatabase(), id, otherUpdates);
+  if (!isSaveMergedWithStoredTracks(updates)) {
+    return await writeSongWithin(getDatabase(), id, otherUpdates);
+  }
   return await getDatabase().transaction(async (transaction) => {
     if (!(await didClaimSongWithin(transaction, id))) return null;
     const stored = await findSongByIdWithin(transaction, id);
     if (stored === null) return null;
     return await writeSongWithin(transaction, id, {
       ...otherUpdates,
-      durationSeconds: resolveSavedDuration({ ...otherUpdates, sourceTracks }, stored),
-      sourceTracks: keepSpotifyAnswers(stored.sourceTracks, sourceTracks),
+      durationSeconds: resolveSavedDuration(
+        { ...otherUpdates, sourceTracks: sourceTracks ?? stored.sourceTracks },
+        stored,
+      ),
+      sourceTracks: sourceTracks && keepSpotifyAnswers(stored.sourceTracks, sourceTracks),
     });
   });
 }

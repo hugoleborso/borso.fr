@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   clearOwnTrackOfSourcedSave,
   isOwnTrackOnlySave,
+  isSaveMergedWithStoredTracks,
   resolveSavedDuration,
 } from './song-source-tracks.core';
 
@@ -43,11 +44,29 @@ describe('clearOwnTrackOfSourcedSave', () => {
 });
 
 describe('isOwnTrackOnlySave', () => {
-  it('is a save that names an own track and says nothing of source tracks', () => {
-    expect(isOwnTrackOnlySave({ deezerTrackId: '1' })).toBe(true);
-    expect(isOwnTrackOnlySave({ deezerTrackId: '1', sourceTracks: [] })).toBe(false);
-    expect(isOwnTrackOnlySave({ deezerTrackId: null })).toBe(false);
+  it.each([
+    { deezerTrackId: '1' },
+    { deezerAlbumId: '302127' },
+    { album: 'Discovery' },
+    { isrcs: ['USQX91300108'] },
+    { spotifyTrackId: '5CMjjywI0eZMixPeqNd75R' },
+  ])('is a save that names %o and says nothing of source tracks', (ownTrack) => {
+    expect(isOwnTrackOnlySave(ownTrack)).toBe(true);
+    expect(isOwnTrackOnlySave({ ...ownTrack, sourceTracks: [] })).toBe(false);
+  });
+
+  it('is not a save that empties the own track or names none of it', () => {
+    expect(isOwnTrackOnlySave({ deezerTrackId: null, album: null, isrcs: [] })).toBe(false);
     expect(isOwnTrackOnlySave({})).toBe(false);
+  });
+});
+
+describe('isSaveMergedWithStoredTracks', () => {
+  it('is a save that names source tracks or empties the duration', () => {
+    expect(isSaveMergedWithStoredTracks({ sourceTracks: [] })).toBe(true);
+    expect(isSaveMergedWithStoredTracks({ durationSeconds: null })).toBe(true);
+    expect(isSaveMergedWithStoredTracks({ durationSeconds: 330 })).toBe(false);
+    expect(isSaveMergedWithStoredTracks({})).toBe(false);
   });
 });
 

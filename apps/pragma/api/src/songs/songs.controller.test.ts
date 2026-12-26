@@ -1048,6 +1048,67 @@ describe('songs controller (back-e2e)', () => {
       });
     });
 
+    it.each([
+      { album: 'Discovery' },
+      { deezerAlbumId: '302127' },
+      { isrcs: [ISRC], spotifyTrackId: NAMED_SPOTIFY_TRACK_ID },
+      { spotifyTrackId: NAMED_SPOTIFY_TRACK_ID },
+      { deezerTrackId: HELD_DEEZER_TRACK_ID, durationSeconds: null },
+    ])(
+      'refuses %o alone on a song that holds source tracks, and takes it on one that holds none',
+      async (ownTrack) => {
+        const { createSourced, put, readSong } = await openSourcedCatalogue();
+        const mashup = await createSourced({ sourceTracks: [THUNDERSTRUCK] });
+        const plain = await createSourced({ title: 'Plain' });
+
+        const refused = await put(mashup.id, ownTrack);
+
+        expect(refused.status).toBe(400);
+        expect(await readSong(mashup.id)).toEqual(mashup);
+        expect((await put(plain.id, ownTrack)).status).toBe(200);
+        expect(await readSong(plain.id)).toMatchObject(ownTrack);
+      },
+    );
+
+    it.each([
+      {
+        kind: 'an own track',
+        waiting: { deezerTrackId: HELD_DEEZER_TRACK_ID },
+        meanwhile: { sourceTracks: JSON.stringify([{ ...THUNDERSTRUCK, ...NEVER_ASKED }]) },
+        status: 400,
+      },
+      {
+        kind: 'source tracks',
+        waiting: { sourceTracks: [THUNDERSTRUCK] },
+        meanwhile: { deezerTrackId: HELD_DEEZER_TRACK_ID },
+        status: 200,
+      },
+    ])(
+      'keeps the source tracks alone when a save of $kind waits for a save of the other kind',
+      async ({ waiting, meanwhile, status }) => {
+        const { createSourced, put, readSong } = await openSourcedCatalogue();
+        const song = await createSourced({});
+
+        const answer = await runWhileWaitingOnHold(
+          async (transaction) =>
+            await transaction
+              .select({ id: songTable.id })
+              .from(songTable)
+              .where(eq(songTable.id, song.id))
+              .for('update'),
+          async () => await put(song.id, waiting),
+          async (transaction) =>
+            await transaction.update(songTable).set(meanwhile).where(eq(songTable.id, song.id)),
+        );
+
+        expect(answer.status).toBe(status);
+        expect(await readSong(song.id)).toMatchObject({
+          deezerTrackId: null,
+          sourceTracks: [THUNDERSTRUCK],
+        });
+      },
+    );
+
     it('answers 404 to a save of source tracks or of an own track on a missing song', async () => {
       const { put } = await openSourcedCatalogue();
 
@@ -1105,6 +1166,21 @@ describe('songs controller (back-e2e)', () => {
 
       expect(summed).toBe(492);
       expect(await readDuration()).toBe(330);
+    });
+
+    it('brings the sum back when a save empties the duration and names nothing else', async () => {
+      const { createSourced, put, readSong } = await openSourcedCatalogue();
+      const mashup = await createSourced({ sourceTracks: [THUNDERSTRUCK], durationSeconds: 330 });
+      const plain = await createSourced({ title: 'Plain', durationSeconds: 330 });
+
+      await put(mashup.id, { durationSeconds: null });
+      await put(plain.id, { durationSeconds: null });
+
+      expect(await readSong(mashup.id)).toEqual({
+        ...mashup,
+        durationSeconds: THUNDERSTRUCK.durationSeconds,
+      });
+      expect((await readSong(plain.id)).durationSeconds).toBeNull();
     });
 
     it('says on the wide event how many source tracks a save stored, and whether its duration was typed', async () => {
