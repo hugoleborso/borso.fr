@@ -215,7 +215,7 @@ export function ShotgunForm({
 
   return (
     <form
-      className="contents"
+      className="contents max-sm:*:aria-hidden:basis-1"
       onSubmit={(event) => {
         event.preventDefault();
         if (canSubmit) void form.handleSubmit();

@@ -16,6 +16,8 @@ import { HomeScreenHint } from './components/molecules/HomeScreenHint';
 import { BibKeypad } from './components/organisms/BibKeypad';
 import { RegistrationSettingsForm } from './components/organisms/RegistrationSettingsForm';
 import { RunnerList } from './components/organisms/RunnerList';
+import { OPENING_SHOTGUN_CHOICE } from './components/organisms/shotgun-card.core';
+import { ShotgunForm } from './components/organisms/ShotgunForm';
 import { SignInStep } from './components/organisms/SignInStep';
 import { i18next } from './i18n/i18n';
 import type { EditionSettingsDto, RankedRunnerDto } from './lib/race.types';
@@ -71,6 +73,10 @@ const SETTINGS: EditionSettingsDto = {
   whatsappUrl: null,
 };
 
+function readSteps(element: Element | null | undefined, pattern: RegExp): number {
+  return Number(pattern.exec(element?.className ?? '')?.[1]);
+}
+
 function show(children: ReactNode): void {
   render(<QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>);
 }
@@ -115,6 +121,34 @@ describe('screens-fit-safari', () => {
       ([file]) => path.basename(file, '.tsx'),
     );
     expect(users).toEqual(expect.arrayContaining(pages));
+  });
+
+  it('5. keeps the 8 pixels between the fields of the shotgun on a taller phone', () => {
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Screen>
+          <ShotgunForm
+            editionSlug="lepin-2027"
+            settings={{ ...SETTINGS, soloSeatsLeft: 20, relaySeatsLeft: 4 }}
+            profile={null}
+            waiverVersion="1"
+            isOpen
+            isSignedIn={false}
+            card={null}
+            choice={{ ...OPENING_SHOTGUN_CHOICE, kind: 'relay' }}
+            onChoiceChange={vi.fn()}
+          />
+        </Screen>
+      </QueryClientProvider>,
+    );
+    const form = container.querySelector('form');
+    const gaps = [...(form?.querySelectorAll('[aria-hidden="true"].min-h-0') ?? [])];
+    const between = 2 * readSteps(form?.parentElement, /(?:^|\s)gap-(\d+)/);
+    const basis = readSteps(form, /max-sm:\*:aria-hidden:basis-(\d+)/);
+    const pulled = readSteps(gaps[0], /-mt-(\d+)/) + readSteps(gaps[0], /-mb-(\d+)/);
+    expect(gaps.length).toBeGreaterThan(3);
+    expect(gaps.every((gap) => gap.parentElement === form)).toBe(true);
+    expect((between + basis - pulled) * SPACING_STEP_PX).toBe(8);
   });
 
   it('1. tightens a taller phone too while a refusal adds its messages', async () => {
