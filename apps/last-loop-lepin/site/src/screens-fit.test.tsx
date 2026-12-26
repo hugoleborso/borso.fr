@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -34,6 +35,7 @@ vi.mock('./observability/sentry', () => ({ recordAnalyticsEvent: () => undefined
 
 const { App } = await import('./App');
 
+const COMPONENT_MODULES = import.meta.glob(['./**/*.tsx', '!./**/*.test.tsx']);
 const HOUR_MS = 3_600_000;
 const LONGEST_TEXT = 80;
 const SLUG = 'lepin-2027';
@@ -603,16 +605,13 @@ describe('screens-fit', () => {
   });
 
   it('5. cuts no name in any component', () => {
-    const sources = import.meta.glob<string>('./**/*.tsx', {
-      query: '?raw',
-      import: 'default',
-      eager: true,
-    });
-    const cutting = Object.entries(sources)
-      .filter(([file]) => !file.endsWith('.test.tsx'))
-      .filter(([, source]) => /\b(truncate|line-clamp-\w+|text-ellipsis)\b/.test(source))
-      .map(([file]) => file);
-    expect(Object.keys(sources).length).toBeGreaterThan(50);
+    const files = Object.keys(COMPONENT_MODULES);
+    const cutting = files.filter((file) =>
+      /\b(truncate|line-clamp-\w+|text-ellipsis)\b/.test(
+        readFileSync(new URL(file, import.meta.url), 'utf8'),
+      ),
+    );
+    expect(files.length).toBeGreaterThan(50);
     expect(cutting).toEqual([]);
   });
 

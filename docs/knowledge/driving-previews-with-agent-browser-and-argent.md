@@ -93,6 +93,16 @@ as `text=Colette Marchand100 j`. A toast that leaves after a few seconds can
 be gone before the next `phone.sh` call taps it, as the undo toast of PR #465
 was. Run the action and the tap from one script file, so no model turn sits
 between them.
+`touch` taps only a point where the page answers with the target or with
+something inside it (`scripts/browser/touch-tap.ts`). An icon inside a button
+can answer with the button, and the tap then exits 1 with « the whole target
+stayed covered, its centre by `<button …>` », as the logo of PR #591 did. Aim
+at the button the message names, which is what takes the tap.
+`scripts/browser/screens.ts` sets each of its six sizes in turn, waits 600 ms
+and shoots, so a state that leaves on a timer is gone before the last one: on
+PR #591 a notice that stays 5 s was. Shoot such a state one size per action,
+from a script file that sets the size, runs the action and takes the
+screenshot.
 Two validators of PR #380 tagged elements with data attributes at runtime
 before this existed.
 

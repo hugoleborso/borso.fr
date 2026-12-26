@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -30,8 +30,10 @@ const TITLE_AND_BIG_NUMBER_OWNERS = [
   'organisms/history/GameSummaryScreen.tsx',
 ];
 
-const sources = readdirSync(COMPONENTS_DIR, { recursive: true, encoding: 'utf8' })
-  .filter((file) => /\.tsx?$/.test(file) && !file.includes('.test'))
+const SOURCE_MODULES = import.meta.glob('./**/*.{ts,tsx}');
+const sources = Object.keys(SOURCE_MODULES)
+  .map((path) => path.slice('./'.length))
+  .filter((file) => !file.includes('.test'))
   .map((file) => ({ file, source: readFileSync(join(COMPONENTS_DIR, file), 'utf8') }));
 const components = sources.filter(({ file }) => file.endsWith('.tsx'));
 

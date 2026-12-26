@@ -61,16 +61,28 @@ write_gallery_page() {
     printf '<style>body{margin:0;padding:2rem;background:#111;color:#eee;'
     printf 'font:14px system-ui}figure{margin:0 0 2rem}img,video{max-width:100%%;'
     printf 'border:1px solid #333}figcaption{padding:.5rem 0}</style>'
-    for file in "$folder"/*; do
-      name=$(basename "$file")
+    while IFS= read -r file; do
+      name=${file#"$folder"/}
       case "$name" in
         *.png | *.gif) tag="<img src=\"$name\">" ;;
         *.webm | *.mp4) tag="<video src=\"$name\" controls loop muted></video>" ;;
         *) continue ;;
       esac
       printf '<figure><figcaption>%s</figcaption>%s</figure>' "$name" "$tag"
-    done
+    done < <(find "$folder" -type f | sort)
   } > "$folder/index.html"
+}
+
+# A file keeps the path it has inside its run's folder: screens.ts writes one
+# folder per row, and every row's files are named after the sizes. The folder
+# is $run_folder when the caller gave one, else the file's pending run.
+run_folder=''
+published_name() {
+  if [ -n "$run_folder" ]; then
+    printf '%s' "${1#"$run_folder"/}"
+  else
+    printf '%s' "$1" | sed -E 's#^(.*/)?\.pending-upload/[^/]+/##; t; s#^.*/##'
+  fi
 }
 
 index_file=$(mktemp)
@@ -81,8 +93,13 @@ trap 'rm -f "$index_file"' EXIT
 # ours is retried on the new tip: each writer adds files under its own folder,
 # so the retry never conflicts.
 publish_to_branch() {
-  local target="$1" delay parent file blob tree commit
+  local target="$1" delay parent file blob tree commit twice
   shift
+  twice=$(for file in "$@"; do published_name "$file"; echo; done | sort | uniq -d)
+  [ -z "$twice" ] || {
+    echo "[publish-screenshots] two files would publish as $twice. Give each its path inside one run's folder." >&2
+    exit 2
+  }
   for delay in 2 4 8 0; do
     parent=''
     if git ls-remote --exit-code --heads origin "$orphan_branch" >/dev/null 2>&1; then
@@ -95,7 +112,7 @@ publish_to_branch() {
     for file in "$@"; do
       blob=$(git hash-object -w -- "$file")
       GIT_INDEX_FILE="$index_file" git update-index --add \
-        --cacheinfo "100644,$blob,$target/$(basename "$file")"
+        --cacheinfo "100644,$blob,$target/$(published_name "$file")"
     done
     tree=$(GIT_INDEX_FILE="$index_file" git write-tree)
     commit=$(git commit-tree "$tree" ${parent:+-p "$parent"} \
@@ -123,7 +140,9 @@ publish_to_cdn() {
     ! aws s3 cp "$folder" "s3://$bucket/screenshots/pr-$number/$stamp/" \
       --recursive --only-show-errors; then
     rm "$folder/index.html"
-    publish_to_branch "pr-$number/$stamp" "$folder"/*
+    mapfile -t pending < <(find "$folder" -type f | sort)
+    run_folder="$folder"
+    publish_to_branch "pr-$number/$stamp" "${pending[@]}"
     echo "[publish-screenshots] the CDN upload was refused, for the reason above, so the files are on $orphan_branch. Link the URL below under Validation, say the upload was denied, and delete $folder once the body reads back." >&2
     printf 'https://github.com/%s/tree/%s/%s\n' "$repository" "$orphan_branch" "pr-$number/$stamp"
     exit 0
@@ -161,5 +180,5 @@ shift
 publish_to_branch "$folder" "$@"
 
 for file in "$@"; do
-  printf '%s/%s\n' "$(folder_url "$folder")" "$(basename "$file")"
+  printf '%s/%s\n' "$(folder_url "$folder")" "$(published_name "$file")"
 done

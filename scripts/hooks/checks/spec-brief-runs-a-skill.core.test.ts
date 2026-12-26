@@ -47,12 +47,18 @@ describe('specBriefRunsASkill', () => {
         '[spec-brief-runs-a-skill] Name the plan beside it instead, docs/features/<app>/<slug>/plan/plan.md, or the skill that reads the spec, for example "/technical-conception docs/features/<app>/<slug>/spec/spec.md".',
         '[spec-brief-runs-a-skill] A /route Tier 1 change has no plan. Its brief says "Walk the Behaviours of <spec path> in place of a plan, one test per behaviour that fails when the behaviour is false."',
         '[spec-brief-runs-a-skill] The brief keeps the goal, the work folder and the kaizen line, and leaves behaviour to the spec and the plan.',
+        '[spec-brief-runs-a-skill] A brief that writes an ADR builds nothing from the spec. It names `scripts/adr.sh new <slug>`, which starts the file.',
       ],
     });
   });
 
   it.each([
     ['a brief that runs /technical-conception', `/technical-conception ${SPEC}`, undefined],
+    [
+      'a brief that writes an ADR of the spec',
+      `Start the ADR with scripts/adr.sh new keeps-a-token, from the decisions of ${SPEC}.`,
+      'general-purpose',
+    ],
     [
       'an implementer brief that names the plan',
       `Implement ${PLAN} for ${SPEC}.`,

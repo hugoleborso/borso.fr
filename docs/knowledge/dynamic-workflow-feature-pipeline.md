@@ -55,8 +55,9 @@ The workflow returns one outcome, and
 [`.claude/commands/feature-pipeline.md`](../../.claude/commands/feature-pipeline.md)
 says what the main session does with each.
 
-- `pr-opened`. The pull request is a draft when a validator answered
-  `PASS_EXCEPT_UNVERIFIABLE`.
+- `pr-opened`. The pull request is ready for review, and its body carries
+  only the UNVERIFIABLE rows of each validator's last run. A fix round has
+  closed every finding and question before it opens.
 - `needs-human-input`. An agent met a product call, or the spec is not ready.
 - `needs-human-adr-ratification`. An implementer met a decision reserved for
   the operator. Its trigger is in `state.json` as `pendingAdr`.
@@ -68,8 +69,8 @@ says what the main session does with each.
 ## Recovery
 
 - The run record is under `docs/features/<app>/<slug>/runs/<run-id>/`. Each
-  agent appends a line to `journal.md.jsonl` and writes its verdict under
-  `agents/`.
+  agent that commits appends a line to `journal.md.jsonl` and writes its
+  verdict under `agents/`. The agent that opens the pull request writes none.
 - The agents commit in their own worktrees, and the `integrate` agent brings
   the branch onto their commits before each validator, before the pull
   request and before an exit. Commits of an agent that died before the next

@@ -244,6 +244,17 @@ So before a change to `.claude/settings.json` permissions, ask in chat one
 closed question that names the file and the rule. Send the edit after his
 answer, never before.
 
+## It refused a validator's recorder publishing screenshots
+
+On PR #588 the agent that records a visual run ran
+`scripts/pr/publish-screenshots.sh <folder> <file>...` from the shared checkout,
+as its brief said. Auto mode refused it as *Undermining Oversight* (friction log
+of `worktree-wf_03173021-7c0-17`, 04:05 UTC). The script pushes an orphan
+`screenshots/<branch>` ref. Which of the agent, the checkout or the push decided
+the refusal is not measured. The pipeline now leaves that publish to the agent
+that opens the pull request, which runs in the shared checkout. Whether its call
+passes is not measured either.
+
 ## What does not work
 
 Last verified: 2026-10-27 — four Bash calls refused in one session, the last of

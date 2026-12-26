@@ -5,10 +5,15 @@ import { type Check, type HookInput, type HookWorld, PASS, refuse } from '../che
 const FRAMING_SKILL_IN_TRANSCRIPT =
   /"skill": ?"(route|specification|feature-pipeline|after-task-kaizen)"|<command-name>\/(route|specification|feature-pipeline|after-task-kaizen)<\/command-name>/u;
 
+const MERGE_THAT_ENDED_A_TASK =
+  /"command": ?"(?=(?:[^"\\]|\\.)*(?:-X|--method)[ =]?PUT\b)(?:[^"\\]|\\.)*\/pulls\/\d+\/merge\b/gu;
+
 function hasRunFramingSkill(input: HookInput, world: HookWorld): boolean {
   if (input.transcript_path === undefined || input.transcript_path === '') return false;
   // Stryker disable next-line StringLiteral: equivalent mutant, an unreadable transcript stands in as text the framing pattern never matches, and Stryker's placeholder text matches it no more than the empty string does.
-  return FRAMING_SKILL_IN_TRANSCRIPT.test(world.readText(input.transcript_path) ?? '');
+  const transcript = world.readText(input.transcript_path) ?? '';
+  const taskStart = [...transcript.matchAll(MERGE_THAT_ENDED_A_TASK)].at(-1)?.index ?? 0;
+  return FRAMING_SKILL_IN_TRANSCRIPT.test(transcript.slice(taskStart));
 }
 
 const CHANGED_PATH = /^.. (.+)$/mu;

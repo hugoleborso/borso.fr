@@ -202,13 +202,19 @@ describe('readPullRequestCall on gh pr', () => {
       read(`${written}gh pr create --body-file body.md`, { '/work/out/body.md': 'Stale.' }),
     ).toMatchObject({ body: { text: 'Written here.\n' } });
     expect(read("cat > $(mktemp) <<'EOF'\nx\nEOF\ngh pr create -F body.md")).toMatchObject({
-      body: { unreadable: expect.stringMatching(/missing path: body\.md/u) },
+      body: {
+        unreadable: expect.stringMatching(/an earlier part of this command names: body\.md/u),
+      },
     });
     expect(read("gh pr create -F body.md; cat > body.md <<'EOF'\nLate.\nEOF")).toMatchObject({
-      body: { unreadable: expect.stringMatching(/missing path: body\.md/u) },
+      body: {
+        unreadable: expect.stringMatching(/an earlier part of this command names: body\.md/u),
+      },
     });
-    expect(read('echo text > body.md; gh pr create -F body.md')).toMatchObject({
-      body: { unreadable: expect.stringMatching(/missing path: body\.md/u) },
+    expect(
+      read('echo text > body.md; gh pr create -F body.md', { '/work/body.md': 'Stale.' }),
+    ).toMatchObject({
+      body: { unreadable: expect.stringMatching(/an earlier part of this command names/u) },
     });
   });
 
@@ -222,7 +228,7 @@ describe('readPullRequestCall on gh pr', () => {
     expect(read('gh pr create --body-file missing.md')).toMatchObject({
       body: {
         unreadable:
-          '--body-file points at a missing path: missing.md. This hook reads it before the command runs, so write it in an earlier call',
+          '--body-file points at a path that is missing, or that an earlier part of this command names: missing.md. This hook reads it before the command runs, so write it in an earlier call and post it in a call of its own',
       },
     });
     expect(read('gh pr create --body-file $BODY')).toMatchObject({
@@ -361,6 +367,33 @@ describe('readPullRequestCall on gh api', () => {
     });
   });
 
+  it('reads no body file an earlier part of the same command names, but for the checker', () => {
+    const files = { '/s/body.md': 'B' };
+    const edited = 'B=/s/body.md && sed -i \'s|a|b|\' "$B" && gh api repos/o/r/pulls/3 -X PATCH';
+
+    expect(read(`${edited} -F body=@"$B"`, files)).toMatchObject({
+      body: {
+        unreadable: expect.stringMatching(
+          /^the body field points at a path that is missing, or that an earlier part of this command names: \/s\/body\.md\. .* post it in a call of its own$/u,
+        ),
+      },
+    });
+    expect(
+      read('cd /s && cp draft.md body.md && gh pr create --body-file body.md', files),
+    ).toMatchObject({
+      body: { unreadable: expect.stringMatching(/command names: body\.md\./u) },
+    });
+    expect(
+      read(
+        'pnpm exec tsx scripts/pr/check-pr-body.ts /s/body.md && gh pr create -F /s/body.md',
+        files,
+      ),
+    ).toMatchObject({ body: { text: 'B' } });
+    expect(read('cat other.md; gh pr create -F /s/body.md', files)).toMatchObject({
+      body: { text: 'B' },
+    });
+  });
+
   it('reads a body file named through a variable the same command assigned', () => {
     expect(
       read('B=/s/body.md && gh api repos/o/r/pulls -F body=@$B', { '/s/body.md': 'B' }),
@@ -379,7 +412,9 @@ describe('readPullRequestCall on gh api', () => {
     });
     expect(read('gh api repos/o/r/pulls -F body=@gone.md')).toMatchObject({
       body: {
-        unreadable: expect.stringMatching(/^the body field points at a missing path: gone\.md\./u),
+        unreadable: expect.stringMatching(
+          /^the body field points at a path that is missing, or that an earlier part of this command names: gone\.md\./u,
+        ),
       },
     });
   });
@@ -427,7 +462,11 @@ describe('readPullRequestCall on gh api', () => {
 
   it('names an --input that cannot be read or holds no JSON object', () => {
     expect(read('gh api repos/o/r/pulls --input gone.json')).toMatchObject({
-      body: { unreadable: expect.stringMatching(/^--input points at a missing path/u) },
+      body: {
+        unreadable: expect.stringMatching(
+          /^--input points at a path that is missing, or that an earlier part of this command names/u,
+        ),
+      },
     });
     for (const content of ['not json', '[1]', 'null', '"text"', '3']) {
       expect(read('gh api repos/o/r/pulls --input in.json', { '/work/in.json': content })).toEqual({

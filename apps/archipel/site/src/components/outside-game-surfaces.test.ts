@@ -1,4 +1,4 @@
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -57,12 +57,10 @@ function readStripped(file: string): string {
     .join('\n');
 }
 
-function listComponentFiles(directory = ''): readonly string[] {
-  return readdirSync(join(COMPONENTS_DIR, directory), { withFileTypes: true }).flatMap((entry) => {
-    const path = join(directory, entry.name);
-    if (entry.isDirectory()) return listComponentFiles(path);
-    return entry.name.endsWith('.tsx') && !entry.name.includes('.test.') ? [path] : [];
-  });
+const COMPONENT_MODULES = import.meta.glob(['./**/*.tsx', '!./**/*.test.tsx']);
+
+function listComponentFiles(): readonly string[] {
+  return Object.keys(COMPONENT_MODULES).map((path) => path.slice('./'.length));
 }
 
 function resolveImport(from: string, specifier: string): string | null {
