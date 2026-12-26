@@ -4,19 +4,24 @@ import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BrandLogo } from '../atoms/BrandLogo';
 import { Button } from '../atoms/Button';
+import { composeClassName } from '../atoms/class-name.utils';
 import { RecordName } from '../atoms/RecordName';
 import { Sheet } from '../molecules/Sheet';
 
 export interface SongsOffSpotifySheetProps {
   readonly songs: readonly { readonly id: string; readonly title: string }[];
+  readonly isHiddenOnLowPhone?: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
-export function SongsOffSpotifySheet({ songs }: SongsOffSpotifySheetProps): JSX.Element | null {
+export function SongsOffSpotifySheet({
+  songs,
+  isHiddenOnLowPhone = false,
+}: SongsOffSpotifySheetProps): JSX.Element | null {
   const { t } = useTranslation();
   const [isListOpen, setIsListOpen] = useState(false);
   if (songs.length === 0) return null;
-  const title = t('setlist.spotify.leftOutTitle');
+  const heading = t('setlist.spotify.leftOutTitle');
   return (
     <>
       <Button
@@ -24,7 +29,10 @@ export function SongsOffSpotifySheet({ songs }: SongsOffSpotifySheetProps): JSX.
         size="sm"
         icon="chevR"
         iconPosition="end"
-        className="-ml-3 flex gap-1 text-ink-soft"
+        className={composeClassName(
+          '-ml-3 flex gap-1 text-ink-soft cramped-room:max-w-none cramped-room:whitespace-nowrap',
+          isHiddenOnLowPhone && 'low-phone:hidden',
+        )}
         onClick={() => setIsListOpen(true)}
       >
         <BrandLogo brand="spotify" size={14} />
@@ -35,10 +43,10 @@ export function SongsOffSpotifySheet({ songs }: SongsOffSpotifySheetProps): JSX.
           title={
             <span className="flex items-center gap-2">
               <BrandLogo brand="spotify" />
-              {title}
+              {heading}
             </span>
           }
-          label={title}
+          label={heading}
           onClose={() => setIsListOpen(false)}
         >
           <ul className="m-0 flex list-none flex-col p-0">

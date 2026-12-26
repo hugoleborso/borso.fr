@@ -18,6 +18,10 @@ const ROOM_GIVING_CLASS_PATTERN =
 const LINE_SHARING_CLASS_PATTERN =
   /^(flex|flex-wrap|grid|grid-cols-\[minmax\(0,1fr\)_auto\]|col-span-full|col-start-2|row-start-1|min-w-0|flex-auto|flex-\[[\d_.]+rem\]|items-baseline|self-baseline|self-center|items-center|flex-row|w-auto|contents|basis-(full|24)|order-[12]|max-w-(max|full)|whitespace-pre|break-all)$/;
 const NAME_CUTTING_CLASS_PATTERN = /^(line-clamp-[123]|truncate)$/;
+const FILES_A_NOTICE_TAKES_THE_PLACE_OF = new Set([
+  './components/organisms/SongsOffSpotifySheet.tsx',
+  './routes/setlists/SetlistEditorPage.tsx',
+]);
 const FILES_CUTTING_A_NAME = [
   './components/molecules/BackLink.tsx',
   './components/molecules/PageHeader.tsx',
@@ -154,8 +158,12 @@ describe('screens in Safari on a small phone', () => {
     expect(listLowPhoneClasses(file)).not.toEqual([]);
   });
 
-  it('gives the room by spacing, title size and frame height, never by hiding', () => {
-    const utilities = Object.keys(SOURCES).flatMap(listLowPhoneClasses);
+  it('gives the room by spacing, title size and frame height, and hides only behind a notice', () => {
+    const utilities = Object.keys(SOURCES).flatMap((file) =>
+      listLowPhoneClasses(file).filter(
+        (utility) => utility !== 'hidden' || !FILES_A_NOTICE_TAKES_THE_PLACE_OF.has(file),
+      ),
+    );
     const allowed = [
       ROOM_GIVING_CLASS_PATTERN,
       LINE_SHARING_CLASS_PATTERN,

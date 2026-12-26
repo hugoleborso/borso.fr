@@ -44,7 +44,7 @@ const RUN_END_CORNERS_CLASS = 'rounded-b-sm';
 const JOINED_MARK_CLASS = 'text-ink';
 const JOINED_GLYPHS_CLASS = 'opacity-40';
 const COLUMN_HEADS_CLASS =
-  'sticky top-0 z-10 grid gap-x-1 bg-paper pt-1 cramped-room:top-(--below-page-header)';
+  'sticky top-0 z-10 grid gap-x-1 bg-paper pt-1 low-phone-with-strip:pt-0 cramped-room:top-(--below-page-header)';
 const GRID_CLASS =
   'relative min-h-15 overflow-y-auto overscroll-contain cramped-room:overflow-visible [--title-column:7rem] lg:[--title-column:13rem]'; // eslint-disable-line borso/no-vertical-scroll-container -- the songs are one list of like rows, the only thing that scrolls on this screen
 const HEADER_BUTTON_CLASS = 'min-w-0 flex-col justify-center gap-0 py-0.5';
@@ -191,7 +191,7 @@ export function SetlistLineupGrid({
           </ListRow>
         ))}
       </div>
-      <ol className="m-0 flex list-none flex-col p-0">
+      <ol className="m-0 flex list-none flex-col p-0 pb-1">
         {grid.rows.map((row) => (
           <li
             key={row.entryId}

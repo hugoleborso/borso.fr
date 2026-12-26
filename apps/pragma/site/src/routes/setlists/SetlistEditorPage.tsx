@@ -154,15 +154,15 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   return (
     <section
       data-fits-screen={viewChoice.view === 'lineup' ? true : undefined}
-      className="flex max-w-[960px] flex-col px-4 pt-1 pb-4 data-[fits-screen]:min-h-0 data-[fits-screen]:flex-1 data-[fits-screen]:pb-0 sm:px-9 sm:py-7"
+      className="flex max-w-[960px] flex-col px-4 pt-1 pb-4 low-phone-with-strip:pt-0 low-phone-with-strip:pb-0 data-[fits-screen]:min-h-0 data-[fits-screen]:flex-1 data-[fits-screen]:pb-0 sm:px-9 sm:py-7"
     >
       <PageHeader
         back={{ to: header.backTo, label: backLabel }}
         title={displayedName}
         subtitle={
           <>
-            {summaryLine}
-            <SongsOffSpotifySheet songs={songsLeftOut} />
+            <span className={notice === null ? undefined : 'low-phone:hidden'}>{summaryLine}</span>
+            <SongsOffSpotifySheet songs={songsLeftOut} isHiddenOnLowPhone={notice !== null} />
           </>
         }
         className="mb-2 sm:mb-4"
@@ -180,7 +180,11 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
           />
         }
       >
-        {isVoting ? <VoteInProgressBanner setlistId={setlist.id} /> : null}
+        {isVoting ? (
+          <div className={notice === null ? undefined : 'low-phone-with-strip:hidden'}>
+            <VoteInProgressBanner setlistId={setlist.id} />
+          </div>
+        ) : null}
         {notice === null ? null : (
           <p
             ref={noticeLine}
