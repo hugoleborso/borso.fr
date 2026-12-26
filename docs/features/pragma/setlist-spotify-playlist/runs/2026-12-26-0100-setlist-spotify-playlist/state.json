@@ -1,7 +1,7 @@
 {
   "pilotedByTechLead": true,
   "specPath": "docs/features/pragma/setlist-spotify-playlist/spec/spec.md",
-  "stage": "technical",
+  "stage": "visual",
   "slices": [
     "Database, schemas and the two read shapes",
     "Three-way Spotify lookup and the bounded pass",
@@ -15,6 +15,19 @@
   "slicesDone": 8,
   "counts": {
     "technical-conception": 1,
-    "implementation": 8
-  }
+    "implementation": 8,
+    "technical-validation": 1
+  },
+  "technical": {
+    "runs": 1,
+    "verdict": "PASS",
+    "report": "docs/features/pragma/setlist-spotify-playlist/validation/technical-validation-2026-12-26-0329.md",
+    "fixed": false
+  },
+  "disclosures": [
+    "A35 (non-blocking): GET /api/spotify/callback with no state answers spotify=failed and reports nothing, where the spec reports every failed callback. A test pins the silence. (docs/features/pragma/setlist-spotify-playlist/validation/technical-validation-2026-12-26-0329.md)",
+    "B03 (non-blocking): AnsweredSong is written twice, in setlist-spotify-playlist.core.ts:40 and spotify-lookup-pass.service.ts:14. (docs/features/pragma/setlist-spotify-playlist/validation/technical-validation-2026-12-26-0329.md)",
+    "B04 (non-blocking): setlists.repository.ts derives spotifyPlaylist and formats its date in the repository. (docs/features/pragma/setlist-spotify-playlist/validation/technical-validation-2026-12-26-0329.md)",
+    "B05 (non-blocking): the three new repository-conditional-claim followers call getDatabase() where the blueprint takes an executor. (docs/features/pragma/setlist-spotify-playlist/validation/technical-validation-2026-12-26-0329.md)"
+  ]
 }
