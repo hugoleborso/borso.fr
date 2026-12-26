@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { isTokenUsable, readSpotifyToken, type SpotifyToken } from '../songs/spotify.core';
 
 const HTTP_OK = 200;
+const HTTP_CREATED = 201;
 const HTTP_BAD_REQUEST = 400;
+const HTTP_NOT_FOUND = 404;
 
 const refreshTokenSchema = z.object({ refresh_token: z.string().min(1) });
 const refusedGrantSchema = z.object({ error: z.literal('invalid_grant') });
@@ -11,6 +13,8 @@ const profileSchema = z.object({
   id: z.string().min(1).nullish(),
   display_name: z.string().min(1).nullish().catch(null),
 });
+
+const playlistSchema = z.object({ id: z.string().min(1) });
 
 export interface VendorAnswer {
   readonly status: number;
@@ -64,4 +68,29 @@ export function readProfileAnswer(answer: VendorAnswer): ProfileAnswer {
   const accountId = profile.data.account_id ?? profile.data.id ?? null;
   if (accountId === null) return { kind: 'refused' };
   return { kind: 'ok', accountId, accountName: profile.data.display_name ?? null };
+}
+
+function isAccepted(status: number): boolean {
+  return status === HTTP_OK || status === HTTP_CREATED;
+}
+
+export type PlaylistCreation =
+  | { readonly kind: 'ok'; readonly playlistId: string }
+  | { readonly kind: 'refused' };
+
+// @FollowsBlueprint core-parse-untrusted
+export function readPlaylistCreation(answer: VendorAnswer): PlaylistCreation {
+  const playlist = playlistSchema.safeParse(answer.body);
+  if (!isAccepted(answer.status) || !playlist.success) return { kind: 'refused' };
+  return { kind: 'ok', playlistId: playlist.data.id };
+}
+
+export interface PlaylistEdit {
+  readonly kind: 'ok' | 'gone' | 'refused';
+}
+
+// @FollowsBlueprint core-decision
+export function readPlaylistEdit(status: number): PlaylistEdit {
+  if (isAccepted(status)) return { kind: 'ok' };
+  return { kind: status === HTTP_NOT_FOUND ? 'gone' : 'refused' };
 }

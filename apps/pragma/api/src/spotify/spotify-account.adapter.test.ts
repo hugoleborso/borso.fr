@@ -8,11 +8,15 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
 import type { ExternalFetcher } from '../songs/spotify.adapter';
 import {
+  addPlaylistItems,
+  createPlaylist,
   exchangeCode,
   findHeldAccessToken,
   holdAccessToken,
   readProfile,
   refreshAccessToken,
+  renamePlaylist,
+  replacePlaylistItems,
   type SpotifyAccountState,
 } from './spotify-account.adapter';
 
@@ -134,6 +138,115 @@ describe('readProfile', () => {
 
   it('refuses an answer that is not JSON', async () => {
     expect(await readProfile('access-1', { fetcher: answerWithAPage })).toStrictEqual(REFUSED);
+  });
+});
+
+function readCall(fetcher: ReturnType<typeof answerWith>) {
+  const [url, init] = fetcher.mock.calls[0] ?? [];
+  const body: unknown = JSON.parse(typeof init?.body === 'string' ? init.body : 'null');
+  return { url, method: init?.method, headers: init?.headers, body };
+}
+
+const BEARER_HEADERS = {
+  Authorization: 'Bearer access-1',
+  Accept: 'application/json',
+  'Content-Type': 'application/json',
+};
+
+describe('createPlaylist', () => {
+  it('creates a public playlist, as the bearer of the access token', async () => {
+    const fetcher = answerWith({ id: 'playlist-1' }, 201);
+    expect(await createPlaylist('Concert', 'access-1', { fetcher })).toStrictEqual({
+      kind: 'ok',
+      playlistId: 'playlist-1',
+    });
+    expect(readCall(fetcher)).toStrictEqual({
+      url: 'https://api.spotify.com/v1/me/playlists',
+      method: 'POST',
+      headers: BEARER_HEADERS,
+      body: { name: 'Concert', public: true },
+    });
+  });
+
+  it('refuses when the call fails', async () => {
+    expect(await createPlaylist('Concert', 'access-1', { fetcher: failToAnswer })).toStrictEqual(
+      REFUSED,
+    );
+  });
+});
+
+async function rename(fetcher: ExternalFetcher) {
+  return await renamePlaylist({ id: 'playlist-1', name: 'Concert' }, 'access-1', { fetcher });
+}
+
+describe('the edits of a playlist', () => {
+  const oneTrack = { playlistId: 'play/list', trackUris: ['spotify:track:one'] };
+
+  it('renames it, and reads the empty answer Spotify gives', async () => {
+    const fetcher = vi.fn<ExternalFetcher>(() => Promise.resolve(new Response(null)));
+    const { answer, writtenEvent } = await recordEvent(
+      async () =>
+        await renamePlaylist({ id: 'play/list', name: 'Concert' }, 'access-1', { fetcher }),
+    );
+    expect(answer).toStrictEqual({ kind: 'ok' });
+    expect(readCall(fetcher)).toStrictEqual({
+      url: 'https://api.spotify.com/v1/playlists/play%2Flist',
+      method: 'PUT',
+      headers: BEARER_HEADERS,
+      body: { name: 'Concert' },
+    });
+    expect(writtenEvent).toMatchObject({ 'spotify.calls': 1, 'spotify.status_code': 200 });
+  });
+
+  it('replaces the items with a PUT and adds more with a POST', async () => {
+    const url = 'https://api.spotify.com/v1/playlists/play%2Flist/items';
+    const body = { uris: ['spotify:track:one'] };
+    const replacing = answerWith({}, 201);
+    expect(await replacePlaylistItems(oneTrack, 'access-1', { fetcher: replacing })).toStrictEqual({
+      kind: 'ok',
+    });
+    expect(readCall(replacing)).toMatchObject({ url, method: 'PUT', body });
+    const adding = answerWith({}, 201);
+    expect(await addPlaylistItems(oneTrack, 'access-1', { fetcher: adding })).toStrictEqual({
+      kind: 'ok',
+    });
+    expect(readCall(adding)).toMatchObject({ url, method: 'POST', body });
+  });
+
+  it('reads the whole answer, so the connection is free for the next call', async () => {
+    const response = Response.json({ snapshot_id: 'snapshot-1' });
+    await rename(() => Promise.resolve(response));
+    expect(response.bodyUsed).toBe(true);
+  });
+
+  it('tells a removed playlist from a refusal and from a failed call', async () => {
+    expect(
+      await rename(() => Promise.resolve(new Response('gone', { status: 404 }))),
+    ).toStrictEqual({ kind: 'gone' });
+    expect(await rename(answerWith({}, 429))).toStrictEqual(REFUSED);
+    expect(await rename(failToAnswer)).toStrictEqual(REFUSED);
+  });
+});
+
+describe('the limit of a call', () => {
+  it('is cut by the budget the caller hands in', async () => {
+    const budget = new AbortController();
+    const fetcher = answerWith({ id: 'user-1' });
+    await readProfile('access-1', { fetcher, signal: budget.signal });
+    const signal = fetcher.mock.calls[0]?.[1].signal;
+    expect(signal?.aborted).toBe(false);
+    budget.abort();
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it('is cut by its own timeout too, whatever is left of the budget', async () => {
+    const timeout = new AbortController();
+    const limit = vi.spyOn(AbortSignal, 'timeout').mockReturnValue(timeout.signal);
+    const fetcher = answerWith({ id: 'user-1' });
+    await readProfile('access-1', { fetcher, signal: new AbortController().signal });
+    timeout.abort();
+    expect(limit).toHaveBeenCalledWith(4_000);
+    expect(fetcher.mock.calls[0]?.[1].signal?.aborted).toBe(true);
   });
 });
 

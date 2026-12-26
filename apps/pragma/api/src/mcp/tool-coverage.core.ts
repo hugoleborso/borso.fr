@@ -56,6 +56,8 @@ export const TOOL_EXCLUSIONS: Readonly<Record<string, string>> = Object.freeze({
   'PUT /api/setlists/:id/vote-status': NOT_FOR_ASSISTANTS,
   'GET /api/setlists/:id/closing-proposal': NOT_FOR_ASSISTANTS,
   'POST /api/setlists/:id/close': NOT_FOR_ASSISTANTS,
+  'PUT /api/setlists/:id/spotify-playlist':
+    'Nothing goes to Spotify unless a member taps the export of the setlist.',
   '* /api/notifications/preferences': NOT_FOR_ASSISTANTS,
   'POST /api/takes/:id/comments': NOT_FOR_ASSISTANTS,
   '* /api/takes/:id/comments/:commentId': NOT_FOR_ASSISTANTS,

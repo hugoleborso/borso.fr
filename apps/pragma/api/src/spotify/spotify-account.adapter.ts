@@ -11,7 +11,11 @@ import type { ExternalFetcher } from '../songs/spotify.adapter';
 import { basicAuthorization, type SpotifyCredentials } from '../songs/spotify.core';
 import {
   type HeldAccessToken,
+  type PlaylistCreation,
+  type PlaylistEdit,
   type ProfileAnswer,
+  readPlaylistCreation,
+  readPlaylistEdit,
   readProfileAnswer,
   readTokenAnswer,
   selectHeldAccessToken,
@@ -34,12 +38,23 @@ export interface SpotifyAccountOptions {
   readonly fetcher?: ExternalFetcher;
   readonly now?: () => number;
   readonly accountState?: SpotifyAccountState;
+  readonly signal?: AbortSignal;
 }
 
 interface VendorCall {
   readonly url: string;
   readonly init: RequestInit;
   readonly statusField: string;
+  readonly readBody: (response: Response) => Promise<unknown>;
+}
+
+function limitCall(signal: AbortSignal | undefined): AbortSignal {
+  const callLimit = AbortSignal.timeout(CALL_TIMEOUT_MILLISECONDS);
+  return signal === undefined ? callLimit : AbortSignal.any([callLimit, signal]);
+}
+
+async function readJsonBody(response: Response): Promise<unknown> {
+  return await response.json();
 }
 
 async function callSpotify(
@@ -53,11 +68,11 @@ async function callSpotify(
       async () =>
         await fetcher(call.url, {
           ...call.init,
-          signal: AbortSignal.timeout(CALL_TIMEOUT_MILLISECONDS),
+          signal: limitCall(options.signal),
         }),
     );
     addWideEventFields({ [call.statusField]: response.status });
-    const body: unknown = await response.json();
+    const body = await call.readBody(response);
     return { status: response.status, body };
   } catch (error) {
     const failure = describeThrownValue(error);
@@ -88,6 +103,7 @@ async function askForTokens(
         body: new URLSearchParams(grant).toString(),
       },
       statusField: TOKEN_STATUS_FIELD,
+      readBody: readJsonBody,
     },
     options,
   );
@@ -137,10 +153,116 @@ export async function readProfile(
       url: `${readSpotifyApiOrigin()}/v1/me`,
       init: { headers: { Authorization: `Bearer ${accessToken}`, Accept: 'application/json' } },
       statusField: STATUS_FIELD,
+      readBody: readJsonBody,
     },
     options,
   );
   return answer === null ? { kind: 'refused' } : readProfileAnswer(answer);
+}
+
+interface PlaylistWrite {
+  readonly method: 'POST' | 'PUT';
+  readonly path: string;
+  readonly body: Readonly<Record<string, unknown>>;
+  readonly accessToken: string;
+}
+
+async function writePlaylist(
+  write: PlaylistWrite,
+  readBody: VendorCall['readBody'],
+  options: SpotifyAccountOptions,
+): Promise<VendorAnswer | null> {
+  return await callSpotify(
+    {
+      url: `${readSpotifyApiOrigin()}/v1${write.path}`,
+      init: {
+        method: write.method,
+        headers: {
+          Authorization: `Bearer ${write.accessToken}`,
+          Accept: 'application/json',
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(write.body),
+      },
+      statusField: STATUS_FIELD,
+      readBody,
+    },
+    options,
+  );
+}
+
+export async function createPlaylist(
+  name: string,
+  accessToken: string,
+  options: SpotifyAccountOptions,
+): Promise<PlaylistCreation> {
+  const answer = await writePlaylist(
+    { method: 'POST', path: '/me/playlists', body: { name, public: true }, accessToken },
+    readJsonBody,
+    options,
+  );
+  return answer === null ? { kind: 'refused' } : readPlaylistCreation(answer);
+}
+
+async function readTextBody(response: Response): Promise<unknown> {
+  return await response.text();
+}
+
+async function editPlaylist(
+  write: PlaylistWrite,
+  options: SpotifyAccountOptions,
+): Promise<PlaylistEdit> {
+  const answer = await writePlaylist(write, readTextBody, options);
+  return answer === null ? { kind: 'refused' } : readPlaylistEdit(answer.status);
+}
+
+function pathOfPlaylist(playlistId: string): string {
+  return `/playlists/${encodeURIComponent(playlistId)}`;
+}
+
+export async function renamePlaylist(
+  playlist: { readonly id: string; readonly name: string },
+  accessToken: string,
+  options: SpotifyAccountOptions,
+): Promise<PlaylistEdit> {
+  return await editPlaylist(
+    {
+      method: 'PUT',
+      path: pathOfPlaylist(playlist.id),
+      body: { name: playlist.name },
+      accessToken,
+    },
+    options,
+  );
+}
+
+export interface PlaylistItems {
+  readonly playlistId: string;
+  readonly trackUris: readonly string[];
+}
+
+export async function replacePlaylistItems(
+  items: PlaylistItems,
+  accessToken: string,
+  options: SpotifyAccountOptions,
+): Promise<PlaylistEdit> {
+  const path = `${pathOfPlaylist(items.playlistId)}/items`;
+  return await editPlaylist(
+    { method: 'PUT', path, body: { uris: items.trackUris }, accessToken },
+    options,
+  );
+}
+
+export async function addPlaylistItems(
+  items: PlaylistItems,
+  accessToken: string,
+  options: SpotifyAccountOptions,
+): Promise<PlaylistEdit> {
+  const path = `${pathOfPlaylist(items.playlistId)}/items`;
+  return await editPlaylist(
+    { method: 'POST', path, body: { uris: items.trackUris }, accessToken },
+    options,
+  );
 }
 
 export function holdAccessToken(held: HeldAccessToken, options: SpotifyAccountOptions): void {

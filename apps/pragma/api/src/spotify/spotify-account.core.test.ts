@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { readProfileAnswer, readTokenAnswer, selectHeldAccessToken } from './spotify-account.core';
+import {
+  readPlaylistCreation,
+  readPlaylistEdit,
+  readProfileAnswer,
+  readTokenAnswer,
+  selectHeldAccessToken,
+} from './spotify-account.core';
 
 const NOW = 1_700_000_000_000;
 const GRANT = { access_token: 'access-1', expires_in: 3_600 };
@@ -78,5 +84,38 @@ describe('readProfileAnswer', () => {
       { status: 200, body: null },
     ];
     for (const answer of answers) expect(readProfileAnswer(answer)).toStrictEqual(REFUSED);
+  });
+});
+
+describe('readPlaylistCreation', () => {
+  it('names the created playlist', () => {
+    for (const status of [200, 201]) {
+      expect(readPlaylistCreation({ status, body: { id: 'playlist-1' } })).toStrictEqual({
+        kind: 'ok',
+        playlistId: 'playlist-1',
+      });
+    }
+  });
+
+  it('refuses another status, and an answer that names no playlist', () => {
+    expect(readPlaylistCreation({ status: 403, body: { id: 'playlist-1' } })).toStrictEqual(
+      REFUSED,
+    );
+    for (const body of [null, {}, { id: '' }]) {
+      expect(readPlaylistCreation({ status: 201, body })).toStrictEqual(REFUSED);
+    }
+  });
+});
+
+describe('readPlaylistEdit', () => {
+  it.each([
+    [200, 'ok'],
+    [201, 'ok'],
+    [404, 'gone'],
+    [401, 'refused'],
+    [429, 'refused'],
+    [500, 'refused'],
+  ])('reads %i as %s', (status, kind) => {
+    expect(readPlaylistEdit(status)).toStrictEqual({ kind });
   });
 });

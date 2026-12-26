@@ -83,7 +83,7 @@ export const DERIVED_READ_ROOTS: Readonly<Partial<Record<ApiRoot, readonly ApiRo
   notifications: ['members'],
   oauth: ['members'],
   sessions: ['instruments', 'songs'],
-  setlists: ['instruments', 'members', 'sessions', 'songs'],
+  setlists: ['instruments', 'members', 'sessions', 'songs', 'spotify'],
   sketches: ['compositions', 'inspirations'],
   songs: ['compositions', 'instruments', 'members', 'spotify'],
   streaks: ['members', 'sessions'],

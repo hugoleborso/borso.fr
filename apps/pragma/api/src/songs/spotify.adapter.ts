@@ -3,6 +3,7 @@
  * @DependsOnExternal aws-ssm
  */
 
+import { selectResolvableIsrc } from '@domain/isrc.core';
 import { describeThrownValue, listKnownTexts } from '@borso/shared/observability/thrown-value';
 import {
   addWideEventFields,
@@ -17,7 +18,6 @@ import {
   readCredentials,
   readSpotifyLookup,
   readSpotifyToken,
-  selectResolvableIsrc,
   type SpotifyCredentials,
   type SpotifyLookup,
   type SpotifyToken,

@@ -1,4 +1,5 @@
-import { asSearchableIsrc, type SpotifyLookup } from './spotify.core';
+import { selectResolvableIsrc } from '@domain/isrc.core';
+import type { SpotifyLookup } from './spotify.core';
 
 export const LOOKUP_PASS_BUDGET_MILLISECONDS = 10_000;
 export const LOOKUPS_AT_A_TIME = 4;
@@ -10,9 +11,9 @@ interface LookupCandidate {
   readonly spotifyCheckedAt: Date | null;
 }
 
-function isStillToAsk(song: LookupCandidate): boolean {
+export function isStillToAsk(song: LookupCandidate): boolean {
   if (song.spotifyTrackId !== null || song.spotifyCheckedAt !== null) return false;
-  return song.isrcs.some((isrc) => asSearchableIsrc(isrc) !== null);
+  return selectResolvableIsrc(song.isrcs) !== null;
 }
 
 // @FollowsBlueprint core-decision

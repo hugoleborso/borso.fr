@@ -29,6 +29,7 @@ import type { StaleBroadcastSettings } from './realtime/realtime.service';
 import { buildWrittenRootsAnnouncer } from './realtime/stale-scope.middleware';
 import { READ_BATCH_PATH } from '@domain/read-batch.core';
 import { buildSessionsRouter } from './sessions/sessions.controller';
+import { buildSetlistSpotifyPlaylistRouter } from './setlists/setlist-spotify-playlist.controller';
 import { buildSetlistsRouter } from './setlists/setlists.controller';
 import { buildSketchesRouter } from './sketches/sketches.controller';
 import { buildSongsRouter } from './songs/songs.controller';
@@ -92,6 +93,7 @@ function buildAppRouter(options: CreateAppOptions = {}) {
     .route('/api/sessions', buildSessionsRouter())
     .route('/api/free-slots', buildFreeSlotsRouter())
     .route('/api/setlists', buildSetlistsRouter())
+    .route('/api/setlists', buildSetlistSpotifyPlaylistRouter(options.spotify))
     .route('/api/transition-comments', buildTransitionCommentsRouter())
     .route('/api/bars', buildBarsRouter())
     .route('/api/band-links', buildBandLinksRouter())
