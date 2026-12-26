@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { TEST_FILE_PATTERN } from '../test-file.core';
+import { isTestFile, TEST_FILE_PATTERN } from '../test-file.core';
 
 export const SHARED_PACKAGE_NAME = '@borso/shared';
 export const MINIMUM_IMPORTING_APPS = 2;
@@ -34,15 +34,22 @@ export function selectUnderusedModules(
   specifiers: readonly string[],
   sources: readonly AppSource[],
 ): readonly UnderusedModule[] {
-  const importsBySource = sources
-    .filter(({ path }) => !TEST_FILE_PATTERN.test(path))
-    .map(({ app, text }) => ({ app, imported: readImportedSpecifiers(text) }));
+  const importsBySource = sources.map(({ app, path, text }) => ({
+    app,
+    isTest: TEST_FILE_PATTERN.test(path),
+    imported: readImportedSpecifiers(text),
+  }));
   return specifiers
     .map((specifier) => ({
       specifier,
       importingApps: [
         ...new Set(
-          importsBySource.filter(({ imported }) => imported.has(specifier)).map(({ app }) => app),
+          importsBySource
+            .filter(
+              ({ isTest, imported }) =>
+                imported.has(specifier) && (!isTest || isTestFile(`${specifier}.ts`)),
+            )
+            .map(({ app }) => app),
         ),
       ],
     }))

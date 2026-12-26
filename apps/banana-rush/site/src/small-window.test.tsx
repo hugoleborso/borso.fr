@@ -3,7 +3,10 @@ import { CreateGameForm } from '@site/components/organisms/CreateGameForm';
 import { RulesPanel } from '@site/components/organisms/RulesPanel';
 import { switchLocale } from '@site/i18n/i18n.setup';
 import { CreateGamePage } from '@site/routes/CreateGamePage';
-import { measureClassLength, readShortWindowLimit } from '@site/styles/class-length.test-utils';
+import {
+  measureClassLength,
+  readShortWindowLimit,
+} from '@borso/shared/styles/class-length.test-utils';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BOARD, draw, LOBBY, STYLESHEET } from './screen-room.test-utils';

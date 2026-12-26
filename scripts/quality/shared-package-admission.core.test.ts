@@ -114,6 +114,15 @@ describe('selectUnderusedModules', () => {
       ),
     ).toStrictEqual([{ specifier: STORAGE, importingApps: ['talos'] }]);
   });
+  it('admits a test helper two apps import from their test files, which nothing else may import', () => {
+    const helper = '@borso/shared/styles/class-length.test-utils';
+    const listTestsOf = (apps: readonly string[]) =>
+      apps.map((app) => sourceIn(app, helper, `apps/${app}/site/src/small-window.test.tsx`));
+    expect(selectUnderusedModules([helper], listTestsOf(['talos', 'pragma']))).toStrictEqual([]);
+    expect(selectUnderusedModules([helper], listTestsOf(['talos']))).toStrictEqual([
+      { specifier: helper, importingApps: ['talos'] },
+    ]);
+  });
   it('admits a module two apps import from their shared test helpers', () => {
     expect(
       selectUnderusedModules(

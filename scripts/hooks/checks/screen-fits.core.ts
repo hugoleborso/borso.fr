@@ -16,7 +16,7 @@ const LEAST_WIDTH = Math.min(...FITTING.map(({ width }) => width));
 const LEAST_HEIGHT = Math.min(...FITTING.map(({ height }) => height));
 
 export const SCROLL_SCAN = `(() => {
-  if (innerWidth < ${String(LEAST_WIDTH)} || innerHeight < ${String(LEAST_HEIGHT)}) return '[]';
+  if (innerWidth < ${String(LEAST_WIDTH)} || innerHeight < ${String(LEAST_HEIGHT)}) return 'not judged, a window under ${String(LEAST_WIDTH)}x${String(LEAST_HEIGHT)} may scroll';
   const LISTS = 'ul,ol,tbody,[role=list],[role=listbox],[role=feed],[role=grid],[role=table]';
   const ROOT = document.scrollingElement;
   const scrolls = (value) => value === 'auto' || value === 'scroll';
@@ -52,8 +52,15 @@ export const SCROLL_SCAN = `(() => {
     if (content - rows <= view && rows * 2 >= view) return [];
     return [describe(element) + ' scrolls ' + axis.name + ': ' + content + ' px in ' + view + ' px, ' + Math.round(rows) + ' px of it one list'];
   });
+  const cut = isLocked('Y')
+    ? [...document.body.querySelectorAll('a[href],button,input,select,textarea,[role=button]')].flatMap((control) => {
+        const end = Math.round(control.getBoundingClientRect().bottom);
+        const isCut = end > innerHeight + 1 && nearestScroller(control) === ROOT && control.checkVisibility({ visibilityProperty: true });
+        return isCut ? [describe(control) + ' is out of reach: it ends at ' + end + ' px in a locked page of ' + innerHeight + ' px'] : [];
+      })
+    : [];
   const inner = [...document.body.querySelectorAll('*')].filter((element) => element !== ROOT && !element.matches('textarea,select,[data-text-viewer]') && isScroller(element));
-  return JSON.stringify([ROOT, ...inner].flatMap(inspect));
+  return JSON.stringify([...[ROOT, ...inner].flatMap(inspect), ...cut]);
 })()`;
 const FINDINGS = /^"\[.+\]"$/su;
 
@@ -69,7 +76,7 @@ export const screenFits: Check = {
     if (findings.length === 0) return PASS;
     return {
       kind: 'context',
-      text: `[screen-fits] The screen in that screenshot scrolls, and no single list of like items explains it:
+      text: `[screen-fits] The screen in that screenshot scrolls where no single list of like items explains it, or holds a control nothing reaches:
 
 ${findings.join('\n')}
 

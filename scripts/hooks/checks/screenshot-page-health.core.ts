@@ -6,6 +6,7 @@ const BROWSER = 'agent-browser';
 const SCREENSHOT = 'screenshot';
 const PAGE_ERROR_MARK = '✗';
 const IMAGE_SCAN = `(async () => {
+  if (location.href === 'about:blank') return JSON.stringify(['the tab in front is blank, see agent-browser tab']);
   const tags = [...document.querySelectorAll('img')].filter((img) => img.complete && img.naturalWidth === 0).map((img) => img.src.slice(0, 120));
   const sources = new Set([...document.querySelectorAll('image')].map((image) => image.getAttribute('href') || image.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || '').filter((source) => source !== ''));
   const decodes = await Promise.all([...sources].map((source) => Object.assign(new Image(), { src: source }).decode().then(() => [], () => [source.slice(0, 120)])));
@@ -28,7 +29,7 @@ function readPageHealth(flags: readonly string[], world: HookWorld): string[] {
   world.run(BROWSER, [...flags, 'errors', '--clear']);
   const thrown = errors.filter((line) => line.startsWith(PAGE_ERROR_MARK));
   const isScanBroken = SCAN_RESULT.test(scan) && scan !== NO_BROKEN_IMAGE;
-  return [...(isScanBroken ? [`These images did not render: ${scan}`] : []), ...thrown];
+  return [...(isScanBroken ? [`This did not render: ${scan}`] : []), ...thrown];
 }
 
 export const screenshotPageHealth: Check = {

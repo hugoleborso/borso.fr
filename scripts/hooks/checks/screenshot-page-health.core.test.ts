@@ -66,7 +66,7 @@ describe('screenshotPageHealth', () => {
     });
     expect(screenshotPageHealth.run(buildInput(SHOT), world)).toEqual({
       kind: 'context',
-      text: `${HEADER}\n\nThese images did not render: ${BROKEN_SCAN}\n${THROWN}`,
+      text: `${HEADER}\n\nThis did not render: ${BROKEN_SCAN}\n${THROWN}`,
     });
   });
 

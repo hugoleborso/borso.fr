@@ -18,7 +18,10 @@ import {
   prepareStage,
   press,
 } from '@site/lib/screen-stage.test-utils';
-import { measureClassLength, readShortWindowLimit } from '@site/styles/class-length.test-utils';
+import {
+  measureClassLength,
+  readShortWindowLimit,
+} from '@borso/shared/styles/class-length.test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 const SAFARI = 540;

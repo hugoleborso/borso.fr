@@ -1,7 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { type HookInput, type HookWorld, PASS } from '../check.core.ts';
-import { screenFits } from './screen-fits.core.ts';
+import { SCROLL_SCAN, screenFits } from './screen-fits.core.ts';
 
 const TALL = '"[\\"the page scrolls down: 1200 px in 667 px, 0 px of it one list\\"]"';
 
@@ -119,7 +119,54 @@ function scanPageHolding(
       return { overflowX: overflow, overflowY: overflow };
     },
   });
-  return typeof answer === 'string' ? JSON.parse(answer) : answer;
+  return readAnswer(answer);
+}
+
+function readAnswer(answer: unknown): unknown {
+  return typeof answer === 'string' && answer.startsWith('[') ? JSON.parse(answer) : answer;
+}
+
+function scanControl({
+  bottom,
+  isShown = true,
+  overflow = 'visible',
+  pageOverflow = 'hidden',
+}: {
+  bottom: number;
+  isShown?: boolean;
+  overflow?: string;
+  pageOverflow?: string;
+}): unknown {
+  const root = {
+    scrollHeight: VIEW_PX,
+    clientHeight: VIEW_PX,
+    scrollWidth: 375,
+    clientWidth: 375,
+    parentElement: null,
+    querySelectorAll: () => [],
+  };
+  const box = { parentElement: root };
+  const control = {
+    parentElement: box,
+    tagName: 'BUTTON',
+    textContent: 'Open',
+    getAttribute: () => null,
+    checkVisibility: () => isShown,
+    getBoundingClientRect: () => ({ bottom }),
+  };
+  const body = {
+    querySelectorAll: (selector: string) => (selector === '*' ? [] : [control]),
+  };
+  const answer: unknown = runInNewContext(SCROLL_SCAN, {
+    innerWidth: 375,
+    innerHeight: VIEW_PX,
+    document: { scrollingElement: root, body },
+    getComputedStyle: (element: unknown) => {
+      const value = element === box ? overflow : pageOverflow;
+      return { overflowX: value, overflowY: value };
+    },
+  });
+  return readAnswer(answer);
 }
 
 describe('the scan, on a page that holds one list', () => {
@@ -155,8 +202,27 @@ describe('the scan, on a page that holds one list', () => {
   it.each([
     ['held sideways', { innerWidth: 667, innerHeight: 375 }],
     ['narrower than 375 px', { innerWidth: 320, innerHeight: 568 }],
-  ])('says nothing on a phone %s, where the rule asks only that all is reached', (_shape, size) => {
-    expect(scanPageHolding(SHORT_LIST, 676, size)).toEqual([]);
+  ])(
+    'says it judged nothing on a phone %s, where the rule asks only that all is reached',
+    (_shape, size) => {
+      expect(scanPageHolding(SHORT_LIST, 676, size)).toBe(
+        'not judged, a window under 375x553 may scroll',
+      );
+    },
+  );
+
+  it.each([
+    [
+      'ends under a locked window',
+      { bottom: 700 },
+      ['button "Open" is out of reach: it ends at 700 px in a locked page of 667 px'],
+    ],
+    ['ends on the last pixel', { bottom: 668 }, []],
+    ['is hidden', { bottom: 700, isShown: false }, []],
+    ['a scroller brings back', { bottom: 700, overflow: 'auto' }, []],
+    ['a page that scrolls brings back', { bottom: 700, pageOverflow: 'visible' }, []],
+  ])('reads a control that %s', (_shape, control, findings) => {
+    expect(scanControl(control)).toEqual(findings);
   });
 
   it('reports a scroll on the lowest phone that must hold a screen whole', () => {
