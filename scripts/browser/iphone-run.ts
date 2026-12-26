@@ -10,6 +10,7 @@ const ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
 const TARGET_WAIT_MILLISECONDS = 15_000;
 const POLL_MILLISECONDS = 500;
 const FEWEST_NATIVE_LOOKS = 4;
+const LONGEST_APP_START_MILLISECONDS = 120_000;
 const LONGEST_CALL_MILLISECONDS = 300_000;
 const SETTLE_MILLISECONDS = 1000;
 const CALIBRATION_ATTEMPTS = 5;
@@ -123,9 +124,19 @@ async function inNativeContext(act: () => Promise<unknown>): Promise<void> {
 }
 
 async function returnToPage(): Promise<void> {
-  const contexts = await call('GET', `${session}/contexts`);
-  const web = Array.isArray(contexts) ? contexts.at(-1) : undefined;
-  await call('POST', `${session}/context`, { name: web });
+  const deadline = Date.now() + LONGEST_APP_START_MILLISECONDS;
+  for (;;) {
+    const contexts = await call('GET', `${session}/contexts`);
+    const page = Array.isArray(contexts)
+      ? contexts.findLast((context) => String(context).startsWith('WEBVIEW'))
+      : undefined;
+    if (page !== undefined) {
+      await call('POST', `${session}/context`, { name: page });
+      return;
+    }
+    if (Date.now() > deadline) throw new Error('no page of Safari or of an installed app answers');
+    await pause(POLL_MILLISECONDS);
+  }
 }
 
 async function getNativeElement(predicate: string): Promise<string> {
