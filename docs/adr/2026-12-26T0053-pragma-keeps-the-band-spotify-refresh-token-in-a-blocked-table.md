@@ -120,7 +120,7 @@ Spotify bounds that loss.
 ## Implementation pointers
 
 - Spec: `docs/features/pragma/setlist-spotify-playlist/spec/spec.md`, *Database changes*
-- Plan: not written yet
+- Plan: `docs/features/pragma/setlist-spotify-playlist/plan/plan.md`
 - Commit: stamped by `/after-task-kaizen` on merge
 - Files: `apps/pragma/cdk/lib/stack.ts` (the blocked list)
 - Related ADRs: ADR-2026-09-15T2023 keeps the client credentials in SSM and

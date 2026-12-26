@@ -114,7 +114,7 @@ the code with the client secret and stores the token
 ## Implementation pointers
 
 - Spec: `docs/features/pragma/setlist-spotify-playlist/spec/spec.md`, *Types / domain model*
-- Plan: not written yet
+- Plan: `docs/features/pragma/setlist-spotify-playlist/plan/plan.md`
 - Commit: stamped by `/after-task-kaizen` on merge
 - Files: `apps/pragma/api/src/realtime/realtime-ticket.utils.ts` (the signature to follow)
 - Related ADRs: ADR-2026-12-26T0053 stores the token this flow obtains.

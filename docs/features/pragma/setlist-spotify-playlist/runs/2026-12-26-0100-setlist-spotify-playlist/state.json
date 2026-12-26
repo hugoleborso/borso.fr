@@ -1,0 +1,19 @@
+{
+  "pilotedByTechLead": true,
+  "specPath": "docs/features/pragma/setlist-spotify-playlist/spec/spec.md",
+  "stage": "implement",
+  "slices": [
+    "Database, schemas and the two read shapes",
+    "Three-way Spotify lookup and the bounded pass",
+    "Spotify connection slice with its authorization flow",
+    "Setlist export route with its shared domain rule",
+    "Fake Spotify for the test seed and the dev server",
+    "Band tab Spotify row",
+    "Setlist menu entry, playlist icon button, left-out count and outcome line",
+    "Vocabulary, invariants, knowledge entry, operator backlog and ADR status"
+  ],
+  "slicesDone": 0,
+  "counts": {
+    "technical-conception": 1
+  }
+}
