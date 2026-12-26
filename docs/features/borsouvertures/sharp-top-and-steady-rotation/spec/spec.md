@@ -2,7 +2,7 @@
 
 Tier 1, one application and the iPhone script, no table, no dependency.
 
-**State on 2026-12-26: only behaviours 8 and 9 are delivered.** Behaviours 1 to 7 are neither reproduced nor fixed, and *What was tried* says why.
+**State on 2026-12-26: behaviours 1 to 4, 8 and 9 are delivered, 5 to 7 are not.** The strip against the blur ships unproved, because the operator asked for it that day after reading that no simulator run could show it. His phone is the proof. The jump after a turn is still open, and *What was tried* says why.
 
 ## Who it is for and what changes
 
@@ -38,7 +38,8 @@ The operator, on the app installed on his iPhone. The top of every screen is sha
 
 - On the iOS 27.2 simulator the installed app opened on a blank white screen, with and without the inspector attached. The cause is unknown. A second installed app of the repository, tried as a control, never showed its icon, so it says nothing.
 - On iOS 27.0 the run for the blur stopped before the app loaded, and three runs for the rotation got no Mac.
-- So neither the blur nor the jump was seen, and by *How it is proved* nothing ships for them. A strip at the top and a rewrite of the viewport tag after a turn were written and left out, because no run could show that they work.
+- So neither the blur nor the jump was seen. The strip at the top is the one of skip-bo 350, invisible on the page. Comment 6 of WebKit 324438 saw no change from an opaque toolbar, but that one started under the status bar and not at the top edge.
+- A rewrite of the viewport tag after a turn was written and dropped. It put the page back 300 ms after the turn. The operator says the page already comes back by itself, and wants no jump at all.
 - What would settle it is the iOS version of his phone. From 27.3 on, Apple's fix for the blur applies, by the comment on WebKit 324438.
 
 ## Out of scope
