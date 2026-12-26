@@ -7,6 +7,7 @@ import { MonoNote } from '../components/atoms/MonoNote';
 import { PageHeading } from '../components/atoms/PageHeading';
 import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
+import { ShrinkingGap } from '../components/atoms/ShrinkingGap';
 import { StubTicket } from '../components/atoms/StubTicket';
 import { ActionLink } from '../components/molecules/ActionLink';
 import {
@@ -108,6 +109,7 @@ export function TeamJoinPage({ teamCode }: TeamJoinPageProps) {
               />
             </Show>
             <Show when={canFillSeat}>
+              <ShrinkingGap />
               {listPresent(settings.data?.registration).map((registrationSettings) =>
                 listPresent(waiver.data?.waiver.version).map((waiverVersion) => (
                   <TeamJoinForm

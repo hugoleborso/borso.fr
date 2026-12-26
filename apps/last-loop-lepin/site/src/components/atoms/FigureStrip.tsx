@@ -9,7 +9,7 @@ export interface StripFigure {
 }
 
 const CELL_CLASS_BY_SIZE: Readonly<Record<FigureStripSize, string>> = {
-  compact: 'py-2',
+  compact: 'py-2 short:py-1',
   large: 'py-3',
 };
 
@@ -19,7 +19,7 @@ const VALUE_CLASS_BY_SIZE: Readonly<Record<FigureStripSize, string>> = {
 };
 
 const UNIT_CLASS_BY_SIZE: Readonly<Record<FigureStripSize, string>> = {
-  compact: 'text-[10px]',
+  compact: 'text-[11px]',
   large: 'text-[11px]',
 };
 

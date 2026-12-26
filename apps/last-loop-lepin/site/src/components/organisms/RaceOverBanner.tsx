@@ -10,7 +10,7 @@ interface RaceOverBannerProps {
 export function RaceOverBanner({ editionSlug }: RaceOverBannerProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex shrink-0 items-center justify-between gap-3 border-2 border-ink bg-card py-1 pl-3 pr-1 font-mono text-[12px]">
+    <div className="flex shrink-0 items-center justify-between gap-3 border-2 border-ink bg-card py-1 short:py-0 pl-3 pr-1 font-mono text-[12px]">
       <span>{t('spectator.race-over')}</span>
       <ButtonLink
         size="small"

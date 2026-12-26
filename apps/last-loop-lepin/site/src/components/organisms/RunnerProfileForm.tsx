@@ -7,6 +7,7 @@ import { listPresent } from '../../lib/optional.utils';
 import { useReplaceProfile } from '../../lib/queries/registration.queries';
 import type { RunnerProfileDto } from '../../lib/race.types';
 import { ErrorText } from '../atoms/ErrorText';
+import { ShrinkingGap } from '../atoms/ShrinkingGap';
 import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
 import { FormGapsNote } from './FormGapsNote';
 import { deriveProfileFormGaps, hasNoGap } from './form-gaps.core';
@@ -50,16 +51,17 @@ export function RunnerProfileForm({
 
   return (
     <form
-      className="flex flex-col gap-3"
+      className="contents"
       data-testid="runner-profile-form"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
       }}
     >
-      <h2 className="m-0 font-display text-[28px] font-black uppercase leading-none">
+      <h2 className="m-0 font-display text-[28px] short:text-[22px] font-black uppercase leading-none">
         {t('shotgun.profile.title')}
       </h2>
+      <ShrinkingGap />
       <RunnerProfileFields
         idPrefix={ID_PREFIX}
         values={values}
@@ -71,7 +73,9 @@ export function RunnerProfileForm({
       {listPresent(failure).map((key) => (
         <ErrorText key={key}>{t(key)}</ErrorText>
       ))}
+      <ShrinkingGap />
       <FormGapsNote gaps={gaps} />
+      <ShrinkingGap />
       <button
         type="submit"
         disabled={!hasNoGap(gaps) || isSubmitting}

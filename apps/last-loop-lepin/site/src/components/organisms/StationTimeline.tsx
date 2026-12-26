@@ -26,8 +26,8 @@ const TEXT_CLASS_BY_STATE: Readonly<Record<TimelineNodeState, string>> = {
 };
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
-  regular: 'font-mono text-[11px] leading-tight',
-  long: 'font-display text-[11px] leading-[1.1]',
+  regular: 'font-mono text-[11px] leading-tight short:leading-none',
+  long: 'font-display text-[11px] leading-[1.1] short:leading-none',
 };
 
 const HIDDEN_POINT_CLASS = 'min-w-1 shrink-[9999] basis-2';
@@ -59,7 +59,7 @@ export function StationTimeline({ nodes, loopIndex }: StationTimelineProps) {
         <li
           key={node.key}
           className={clsx(
-            'relative flex flex-col items-center gap-1 text-center',
+            'relative flex flex-col items-center gap-1 short:gap-0.5 text-center',
             selectLabel(areAllShown || isAroundRunner, NAMED_POINT_CLASS, HIDDEN_POINT_CLASS),
           )}
         >

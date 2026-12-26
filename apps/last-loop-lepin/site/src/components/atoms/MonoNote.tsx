@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 export type MonoNoteTracking = 'normal' | 'wide';
 
-const MONO_NOTE_CLASS = 'font-mono tabular-nums text-[11px] text-ink-3';
+const MONO_NOTE_CLASS = 'font-mono tabular-nums text-[11px] text-ink-3 short:leading-tight';
 
 const CLASS_BY_TRACKING: Readonly<Record<MonoNoteTracking, string>> = {
   normal: '',

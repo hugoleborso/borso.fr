@@ -1,6 +1,8 @@
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { formatElevationMetres } from '../../lib/formatters.utils';
 import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
+import { MAP_AVATAR_CLASS } from '../../lib/runner-avatar.utils';
 import { Show } from '../atoms/Show';
 import { indexTrack } from './course-map.utils';
 import { hasElevationSamples, listElevationPastilles } from './elevation-pastilles.core';
@@ -17,16 +19,15 @@ const NO_OBSERVATIONS: ReadonlyMap<string, number> = new Map();
 
 const VIEWBOX_WIDTH = 480;
 const VIEWBOX_HEIGHT = 440;
-const AVATAR_RADIUS_PX = 12;
-const RADII_PER_DIAMETER = 2;
-const AVATAR_DIAMETER_PX = AVATAR_RADIUS_PX * RADII_PER_DIAMETER;
-const AVATAR_FONT_PX = 13;
-const GRIDLINE_LABEL_FONT_PX = 15;
-const GRIDLINE_LABEL_INSET_PX = 6;
-const GRIDLINE_LABEL_LIFT_PX = 5;
+const PERCENT = 100;
 const GRADIENT_ID = 'elevation-fill';
-const PASTILLE_SHADOW_ID = 'elevation-pastille-shadow';
+const PASTILLE_CLASS =
+  'absolute size-6 -translate-x-1/2 -translate-y-1/2 transition-[left,top] duration-[600ms] ease-out';
 const EMPTY_ELEVATIONS: readonly number[] = [];
+
+function formatShare(position: number, length: number): string {
+  return `${(position / length) * PERCENT}%`;
+}
 
 // @FollowsBlueprint organism-presentational
 export function ElevationProfile({
@@ -60,108 +61,81 @@ export function ElevationProfile({
         </div>
       </Show>
       <Show when={hasSamples}>
-        <svg
-          role="img"
-          aria-label={t('elevation.aria-label')}
-          viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
-          preserveAspectRatio="xMidYMid meet"
-          width="100%"
-          height="100%"
-          className="block"
-        >
-          <defs>
-            <linearGradient id={GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="var(--color-accent)" stopOpacity="0.6" />
-              <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0" />
-            </linearGradient>
-            <filter id={PASTILLE_SHADOW_ID} x="-50%" y="-50%" width="200%" height="200%">
-              <feDropShadow dx="0" dy="1" stdDeviation="1.2" floodOpacity="0.35" />
-            </filter>
-          </defs>
-          {geometry.gridlines.map((gridline) => (
-            <line
-              key={gridline.altitudeMetres}
-              x1={0}
-              x2={VIEWBOX_WIDTH}
-              y1={gridline.y}
-              y2={gridline.y}
-              stroke="var(--color-line)"
-              strokeWidth="1"
-              strokeDasharray="4 4"
-            />
-          ))}
-          <polygon points={geometry.areaPolygonPoints} fill={`url(#${GRADIENT_ID})`} />
-          {geometry.gridlines.map((gridline) => (
-            <text
-              key={gridline.altitudeMetres}
-              x={GRIDLINE_LABEL_INSET_PX}
-              y={gridline.y - GRIDLINE_LABEL_LIFT_PX}
-              fontSize={GRIDLINE_LABEL_FONT_PX}
-              className="font-mono tabular-nums"
-              fill="var(--color-ink-3)"
-              stroke="var(--color-bg-elev)"
-              strokeWidth="3"
-              paintOrder="stroke"
+        <div className="flex min-h-0 flex-1 items-center justify-center [container-type:size]">
+          <div
+            role="img"
+            aria-label={t('elevation.aria-label')}
+            className="relative aspect-[12/11] w-[min(100cqw,calc(100cqh*12/11))] font-mono text-[11px] text-ink-3 tabular-nums"
+          >
+            <svg
+              viewBox={`0 0 ${VIEWBOX_WIDTH} ${VIEWBOX_HEIGHT}`}
+              className="absolute inset-0 h-full w-full"
             >
-              {t('elevation.altitude', { metres: formatElevationMetres(gridline.altitudeMetres) })}
-            </text>
-          ))}
-          <polyline
-            points={geometry.linePolylinePoints}
-            fill="none"
-            stroke="var(--color-accent)"
-            strokeWidth="2"
-            strokeLinejoin="round"
-            strokeLinecap="round"
-          />
-          {pastilles.map((pastille) => (
-            <g
-              key={pastille.runnerKey}
-              className="transition-transform duration-[600ms] ease-out"
-              transform={`translate(${pastille.centerX} ${pastille.centerY})`}
-              filter={`url(#${PASTILLE_SHADOW_ID})`}
-            >
-              <circle
-                cx={0}
-                cy={0}
-                r={AVATAR_RADIUS_PX}
-                fill={pastille.backgroundColor}
-                stroke="var(--color-bg)"
+              <defs>
+                <linearGradient id={GRADIENT_ID} x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--color-accent)" stopOpacity="0.6" />
+                  <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              {geometry.gridlines.map((gridline) => (
+                <line
+                  key={gridline.altitudeMetres}
+                  x1={0}
+                  x2={VIEWBOX_WIDTH}
+                  y1={gridline.y}
+                  y2={gridline.y}
+                  stroke="var(--color-line)"
+                  strokeWidth="1"
+                  strokeDasharray="4 4"
+                />
+              ))}
+              <polygon points={geometry.areaPolygonPoints} fill={`url(#${GRADIENT_ID})`} />
+              <polyline
+                points={geometry.linePolylinePoints}
+                fill="none"
+                stroke="var(--color-accent)"
                 strokeWidth="2"
-                data-runner-slug={pastille.runnerSlug}
+                strokeLinejoin="round"
+                strokeLinecap="round"
               />
-              <text
-                x={0}
-                y={0}
-                textAnchor="middle"
-                dominantBaseline="central"
-                fontSize={AVATAR_FONT_PX}
-                fontWeight="700"
-                fill="var(--color-accent-ink)"
+            </svg>
+            {geometry.gridlines.map((gridline) => (
+              <span
+                key={gridline.altitudeMetres}
+                className="absolute left-1 leading-tight [text-shadow:0_0_2px_var(--color-bg-elev),0_0_2px_var(--color-bg-elev)]"
+                style={{
+                  top: `max(0px, calc(${formatShare(gridline.y, VIEWBOX_HEIGHT)} - 1.25em))`,
+                }}
+              >
+                {t('elevation.altitude', {
+                  metres: formatElevationMetres(gridline.altitudeMetres),
+                })}
+              </span>
+            ))}
+            {pastilles.map((pastille) => (
+              <span
+                key={pastille.runnerKey}
+                className={clsx(MAP_AVATAR_CLASS, PASTILLE_CLASS)}
+                style={{
+                  left: formatShare(pastille.centerX, VIEWBOX_WIDTH),
+                  top: formatShare(pastille.centerY, VIEWBOX_HEIGHT),
+                  background: pastille.backgroundColor,
+                }}
+                data-runner-slug={pastille.runnerSlug}
               >
                 {pastille.initials}
-              </text>
-              <Show when={pastille.photoUrl !== null}>
-                <defs>
-                  <clipPath id={`profile-avatar-clip-${pastille.runnerKey}`}>
-                    <circle cx={0} cy={0} r={AVATAR_RADIUS_PX} />
-                  </clipPath>
-                </defs>
-                <image
-                  href={pastille.photoUrl ?? ''}
-                  x={-AVATAR_RADIUS_PX}
-                  y={-AVATAR_RADIUS_PX}
-                  width={AVATAR_DIAMETER_PX}
-                  height={AVATAR_DIAMETER_PX}
-                  clipPath={`url(#profile-avatar-clip-${pastille.runnerKey})`}
-                  preserveAspectRatio="xMidYMid slice"
-                  data-runner-slug={pastille.runnerSlug}
-                  data-surface="profile"
-                />
-              </Show>
-            </g>
-          ))}
-        </svg>
+                <Show when={pastille.photoUrl !== null}>
+                  <img
+                    src={pastille.photoUrl ?? ''}
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover"
+                    data-surface="profile"
+                  />
+                </Show>
+              </span>
+            ))}
+          </div>
+        </div>
       </Show>
     </div>
   );

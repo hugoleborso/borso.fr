@@ -6,6 +6,7 @@ import { ErrorText } from '../atoms/ErrorText';
 import { MonoNote } from '../atoms/MonoNote';
 import { PageHeading } from '../atoms/PageHeading';
 import { Show } from '../atoms/Show';
+import { ShrinkingGap } from '../atoms/ShrinkingGap';
 import { GoogleSignInButton } from './GoogleSignInButton';
 import { PasswordAccess } from './PasswordAccess';
 import { SIGN_IN_ERROR_VALUES, selectSignInErrorKey } from './sign-in-errors.core';
@@ -44,7 +45,7 @@ export function SignInPanel({ place, onSignedIn }: SignInPanelProps) {
   const failure = googleSignIn.error ?? testSignIn.error;
 
   return (
-    <section aria-label={t('account.password.sign-in')} className="flex flex-col gap-3">
+    <section aria-label={t('account.password.sign-in')} className="contents">
       {listPresent(textKeys.heading).map((heading) => (
         <PageHeading key="heading" eyebrow={t(heading.eyebrow)} title={t(heading.title)} />
       ))}
@@ -57,6 +58,7 @@ export function SignInPanel({ place, onSignedIn }: SignInPanelProps) {
             }}
           />
           <Show when={textKeys.offersPassword}>
+            <ShrinkingGap />
             <div
               aria-hidden="true"
               className="flex items-center gap-3 font-mono text-[12px] font-semibold uppercase tracking-[2px] text-ink-3"
@@ -80,6 +82,7 @@ export function SignInPanel({ place, onSignedIn }: SignInPanelProps) {
         </ErrorText>
       ))}
       <Show when={textKeys.offersPassword}>
+        <ShrinkingGap />
         <PasswordAccess onSignedIn={onSignedIn} />
       </Show>
       <Show when={isTestSignInOpen}>

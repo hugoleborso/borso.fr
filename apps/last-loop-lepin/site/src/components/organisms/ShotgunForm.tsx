@@ -1,6 +1,6 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import clsx from 'clsx';
-import { type ReactNode, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import { Icon } from '../atoms/Icon';
 import { useTranslation } from 'react-i18next';
 import { navigate } from '../../lib/navigation';
@@ -13,6 +13,7 @@ import {
 import type { PublicRegistrationSettingsDto, RunnerProfileDto } from '../../lib/race.types';
 import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
+import { ShrinkingGap } from '../atoms/ShrinkingGap';
 import { StubTicket } from '../atoms/StubTicket';
 import { FormField } from '../molecules/FormField';
 import {
@@ -49,7 +50,7 @@ const ID_PREFIX = 'shotgun';
 const PAYMENT_PATH = '/paiement';
 
 const KIND_TAB_CLASS =
-  'flex min-h-12 flex-1 items-center justify-center gap-2 border-2 border-ink font-display text-[18px] font-black uppercase';
+  'flex min-h-12 short:min-h-11 flex-1 items-center justify-center gap-2 border-2 border-ink font-display text-[18px] font-black uppercase';
 
 const KIND_TAB_CLASS_BY_STATE = {
   active: 'bg-ink text-paper',
@@ -57,7 +58,7 @@ const KIND_TAB_CLASS_BY_STATE = {
 } as const;
 
 const SUBMIT_CLASS =
-  'flex min-h-12 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50';
+  'flex min-h-12 short:min-h-11 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50';
 
 interface ShotgunFormProps {
   readonly editionSlug: string;
@@ -154,6 +155,7 @@ export function ShotgunForm({
     <>
       {card}
       <Show when={listOfferedKinds(settings).length > 1}>
+        <ShrinkingGap />
         <div className="flex" role="group" aria-label={t('shotgun.kind-label')}>
           {listOfferedKinds(settings).map((kind) => (
             <button
@@ -179,11 +181,13 @@ export function ShotgunForm({
         </div>
       </Show>
       <Show when={choice.kind === 'relay'}>
-        <p className="m-0 font-mono text-[12px] text-ink-3">
+        <ShrinkingGap />
+        <p className="m-0 font-mono text-[12px] short:leading-tight text-ink-3">
           {t('shotgun.relay-team-size', { size: settings.relayTeamSize })}
         </p>
       </Show>
       <Show when={isChosenKindFull && !areOfferedKindsFull(settings)}>
+        <ShrinkingGap />
         <StubTicket
           testId="shotgun-full"
           title={t('shotgun.full.title')}
@@ -194,7 +198,10 @@ export function ShotgunForm({
         />
       </Show>
       {listPresent(failure).map((key) => (
-        <ErrorText key={key}>{t(key)}</ErrorText>
+        <Fragment key={key}>
+          <ShrinkingGap />
+          <ErrorText>{t(key)}</ErrorText>
+        </Fragment>
       ))}
     </>
   );
@@ -208,7 +215,7 @@ export function ShotgunForm({
 
   return (
     <form
-      className="flex min-h-0 flex-col gap-2 sm:gap-3"
+      className="contents"
       onSubmit={(event) => {
         event.preventDefault();
         if (canSubmit) void form.handleSubmit();
@@ -222,6 +229,7 @@ export function ShotgunForm({
           details={
             <>
               {teamName}
+              <ShrinkingGap />
               <RunnerProfileFields
                 idPrefix={ID_PREFIX}
                 values={values}
@@ -230,6 +238,7 @@ export function ShotgunForm({
                   form.setFieldValue(name, value);
                 }}
               />
+              <ShrinkingGap />
               <FormGapsNote gaps={gaps} />
             </>
           }
@@ -244,8 +253,13 @@ export function ShotgunForm({
       </Show>
       <Show when={!isSignedIn}>
         {ticket}
+        <Show when={choice.kind === 'relay'}>
+          <ShrinkingGap />
+        </Show>
         {teamName}
+        <ShrinkingGap />
         <FormGapsNote gaps={gaps} />
+        <ShrinkingGap />
         <button type="submit" disabled={!canSubmit} className={SUBMIT_CLASS}>
           {submitLabel}
         </button>

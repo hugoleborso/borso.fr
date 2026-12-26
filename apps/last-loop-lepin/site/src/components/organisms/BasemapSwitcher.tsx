@@ -97,7 +97,7 @@ export function BasemapSwitcher({ selected, center, onSelect }: BasemapSwitcherP
               >
                 <BasemapThumbnail basemap={basemap} center={center} />
               </span>
-              <span className="font-mono text-[10px] font-semibold uppercase">
+              <span className="font-mono text-[11px] font-semibold uppercase">
                 {t(LABEL_KEY_BY_BASEMAP[basemap])}
               </span>
             </button>

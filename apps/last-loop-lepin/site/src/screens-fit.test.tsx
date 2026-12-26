@@ -901,7 +901,9 @@ describe('screens-fit', () => {
     const unsigned = screen.getByRole<HTMLButtonElement>('button', { name: 'Signe la décharge' });
     expect(unsigned.disabled).toBe(true);
     const waiver = screen.getByRole('checkbox', { name: 'Je signe la décharge' });
-    expect(unsigned.previousElementSibling?.contains(waiver)).toBe(true);
+    const gap = unsigned.previousElementSibling;
+    expect(gap?.getAttribute('aria-hidden')).toBe('true');
+    expect(gap?.previousElementSibling?.contains(waiver)).toBe(true);
     await userEvent.click(waiver);
     await tap('button', 'Mon dossard');
     await waitFor(() => {

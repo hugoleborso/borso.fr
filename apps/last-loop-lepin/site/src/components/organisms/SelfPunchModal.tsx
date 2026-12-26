@@ -88,7 +88,7 @@ export function SelfPunchModal({ runner, editionSlug, loopIndex, onClose }: Self
         aria-label={t('self-punch.dismiss')}
         onClick={onClose}
       />
-      <div className="relative z-1 flex w-full flex-col gap-4 border-2 border-ink bg-paper px-5 pt-5 pb-7 text-ink sm:max-w-[480px]">
+      <div className="relative z-1 flex max-h-full w-full flex-col gap-4 *:not-[[role=radiogroup]]:shrink-0 border-2 border-ink bg-paper px-5 pt-5 pb-7 short:pt-4 short:pb-5 sideways:gap-2 sideways:pt-2 sideways:pb-2 text-ink sm:max-w-[480px]">
         <SelfPunchBody
           runner={runner}
           editionSlug={editionSlug}

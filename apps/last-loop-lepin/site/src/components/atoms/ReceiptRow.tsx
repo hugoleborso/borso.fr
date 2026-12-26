@@ -4,7 +4,7 @@ interface ReceiptRowProps {
 }
 
 const ROW_CLASS =
-  'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-line py-2 last:border-b-0';
+  'flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b border-line py-2 short:py-1 last:border-b-0';
 
 // @FollowsBlueprint atom-plain
 export function ReceiptRow({ label, value }: ReceiptRowProps) {

@@ -21,6 +21,7 @@ import {
   listKindsPricedOnCard,
   selectSeatTally,
   type ShotgunCardPlace,
+  type ShotgunPhase,
   selectShotgunPhase,
   splitCountdown,
 } from './shotgun-card.core';
@@ -51,11 +52,23 @@ const TITLE_CLASS_BY_PLACE: Readonly<Record<ShotgunCardPlace, string>> = {
 };
 
 const SEATS_CLASS =
-  'flex flex-col whitespace-nowrap font-mono text-[12px] font-semibold uppercase sm:flex-row sm:flex-wrap sm:gap-x-4 sm:tracking-[0.1em]';
+  'flex flex-col whitespace-nowrap font-mono text-[12px] short:leading-tight font-semibold uppercase sm:flex-row sm:flex-wrap sm:gap-x-4 sm:tracking-[0.1em]';
 
 const SEATS_CLASS_BY_PLACE: Readonly<Record<ShotgunCardPlace, string>> = {
   home: 'lg:justify-end lg:text-right',
   shotgun: 'text-right sm:justify-end',
+};
+
+const CARD_CLASS =
+  'flex flex-col gap-2 border-2 border-ink bg-forest p-3 text-paper sm:gap-3 sm:p-4';
+
+const COUNTDOWN_CARD_CLASS = 'short:gap-1 short:p-1.5';
+
+const CARD_CLASS_BY_PLACE: Readonly<
+  Record<ShotgunCardPlace, Readonly<Record<ShotgunPhase, string>>>
+> = {
+  home: { unscheduled: '', 'before-opening': 'short:p-2', open: '' },
+  shotgun: { unscheduled: '', 'before-opening': COUNTDOWN_CARD_CLASS, open: 'short:p-2' },
 };
 
 interface ShotgunCardProps {
@@ -81,14 +94,14 @@ export function ShotgunCard({ settings, nowMs, locale, place }: ShotgunCardProps
 
   return (
     <section
-      className="flex flex-col gap-2 border-2 border-ink bg-forest p-3 text-paper sm:gap-3 sm:p-4"
+      className={clsx(CARD_CLASS, CARD_CLASS_BY_PLACE[place][phase])}
       aria-labelledby="shotgun-card-title"
     >
       <div className={clsx(TITLE_ROW_CLASS, TITLE_ROW_CLASS_BY_PLACE[place])}>
         <Title
           id="shotgun-card-title"
           className={clsx(
-            'm-0 font-display text-[34px] font-black uppercase leading-none',
+            'm-0 font-display text-[34px] short:text-[26px] font-black uppercase leading-none',
             TITLE_CLASS_BY_PLACE[place],
           )}
         >
@@ -111,7 +124,7 @@ export function ShotgunCard({ settings, nowMs, locale, place }: ShotgunCardProps
         {opensAt.map((instant) => (
           <p
             key="opens-at"
-            className="m-0 flex items-center gap-2 font-mono text-[11px] uppercase sm:text-[13px]"
+            className="m-0 flex items-center gap-2 font-mono text-[11px] uppercase short:leading-none short:*:size-4 sm:text-[13px]"
           >
             <Icon name="calendar" />
             {t('shotgun.opens-at', {
@@ -128,12 +141,12 @@ export function ShotgunCard({ settings, nowMs, locale, place }: ShotgunCardProps
           {COUNTDOWN_UNITS.map((unit) => (
             <div
               key={unit.part}
-              className="flex items-baseline justify-center gap-1 border-2 border-paper/60 py-1"
+              className="flex items-baseline justify-center gap-1 border-2 border-paper/60 py-1 short:py-0.5"
             >
               <span className="font-display text-[26px] font-black tabular-nums leading-none">
                 {countdown[unit.part]}
               </span>
-              <span className="font-mono text-[10px] uppercase tracking-[0.1em]">
+              <span className="font-mono text-[11px] uppercase tracking-[0.1em]">
                 {t(unit.labelKey)}
               </span>
             </div>

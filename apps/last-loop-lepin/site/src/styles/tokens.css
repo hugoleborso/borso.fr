@@ -1,5 +1,20 @@
 @import 'tailwindcss';
 
+@custom-variant short {
+  @media (height < 41.6875rem) and (width < 64rem) {
+    @slot;
+  }
+  @media (height >= 41.6875rem) and (width < 64rem) {
+    &:where([data-tight='true'], [data-tight='true'] *) {
+      @slot;
+    }
+  }
+}
+@custom-variant snug (@media (height < 50rem) and (width < 64rem));
+@custom-variant foot (@media ((height < 50rem) and (width < 64rem)) or (height < 45rem));
+@custom-variant sideways (@media (height < 30rem));
+@custom-variant low (@media (height < 50rem));
+
 @theme static {
   --size-touch-target-floor: 44px;
 
@@ -110,6 +125,12 @@
     height: 100%;
   }
 
+  @media (width < 48rem) {
+    html {
+      scroll-padding-bottom: 68px;
+    }
+  }
+
   body {
     background: var(--color-bg);
     color: var(--color-ink);
@@ -197,7 +218,7 @@
   align-items: center;
   background: color-mix(in oklch, var(--color-bg-elev) 92%, transparent);
   color: var(--color-ink-3);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .course-map .leaflet-control-attribution a {

@@ -74,7 +74,7 @@ export function RunnerList({
   const shown = filterRunnerList(ranked, { filter, search, followedSlugs });
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col gap-3">
+    <section className="flex min-h-0 flex-1 flex-col gap-3 short:gap-0.5">
       <label className="flex min-h-12 items-center gap-2 border-2 border-ink bg-card px-3">
         <Icon name="search" />
         <input
@@ -141,14 +141,14 @@ export function RunnerList({
                 <li
                   key={entry.runner.slug}
                   className={clsx(
-                    'flex min-h-14 items-center gap-2 border-b border-line pl-3 last:border-b-0',
+                    'flex min-h-14 items-center gap-2 border-b border-line pl-3 last:border-b-0 short:min-h-15 short:gap-1',
                     follow === null && 'pr-3',
                     ROW_CLASS_BY_TONE[tone],
                   )}
                 >
                   <a
                     href={composeEditionRunnerPath(editionSlug, entry.runner.slug)}
-                    className="flex min-w-0 flex-1 items-center gap-3 py-2 text-ink"
+                    className="flex min-w-0 flex-1 items-center gap-3 py-2 short:gap-1.5 short:self-stretch short:py-0.5 text-ink"
                   >
                     <span className="w-7 shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
                       {formatRank(entry.rank, t('common.ex-aequo'))}
@@ -161,8 +161,8 @@ export function RunnerList({
                     >
                       {initialsAvatar(entry.runner.displayName).initials}
                     </span>
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <span className="break-words font-semibold leading-tight">
+                    <span className="flex min-w-0 flex-1 flex-col gap-1 short:gap-0.5">
+                      <span className="break-words font-semibold leading-tight short:text-[14px]">
                         {entry.runner.displayName}
                       </span>
                       {listPresent(progress).map((fraction) => (

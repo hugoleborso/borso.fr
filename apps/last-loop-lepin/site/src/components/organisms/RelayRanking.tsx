@@ -64,14 +64,14 @@ export function RelayRanking({
               <li
                 key={team.runner.slug}
                 className={clsx(
-                  'flex items-center gap-2 border-b border-line pl-3 last:border-b-0',
+                  'flex items-center gap-2 border-b border-line pl-3 last:border-b-0 short:gap-1',
                   follow === null && 'pr-3',
                   ROW_CLASS_BY_TONE[tone],
                 )}
               >
                 <a
                   href={composeEditionRunnerPath(editionSlug, team.runner.slug)}
-                  className="flex min-h-14 min-w-0 flex-1 items-center gap-3 py-2 text-ink"
+                  className="flex min-h-14 short:min-h-15 min-w-0 flex-1 items-center gap-3 py-2 short:gap-1.5 short:py-0.5 text-ink"
                 >
                   <span className="w-7 shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
                     {formatRank(team.rank, t('common.ex-aequo'))}
@@ -84,8 +84,8 @@ export function RelayRanking({
                   >
                     {initialsAvatar(team.runner.displayName).initials}
                   </span>
-                  <span className="flex min-w-0 flex-1 flex-col gap-1">
-                    <span className="break-words font-semibold leading-tight">
+                  <span className="flex min-w-0 flex-1 flex-col gap-1 short:gap-0.5">
+                    <span className="break-words font-semibold leading-tight short:text-[14px]">
                       {team.runner.displayName}
                       {listPresent(team.currentRunnerName).map((name) => (
                         <span key="current">{t('live.relay.current-runner', { name })}</span>

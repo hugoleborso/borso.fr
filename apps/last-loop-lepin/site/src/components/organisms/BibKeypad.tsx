@@ -24,7 +24,7 @@ const FUNCTION_KEY_CLASS = 'bg-bg-elev-2';
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: 'leading-tight',
-  long: 'text-[10px] leading-[1.1]',
+  long: 'text-[11px] leading-[1.1]',
 };
 
 interface KeypadKeyView {
@@ -60,6 +60,7 @@ export function BibKeypad({ tiles, isPending, onPunch, lastMark }: BibKeypadProp
     tiles.map((tile) => ({ bib: tile.entry.runner.bib, tile })),
     selectTypedBib(keypad),
   );
+  const isNobodyLeft = tiles.length === 0;
   const typed = formatTypedBib(keypad);
   const shownName = match?.tile.entry.runner.displayName ?? t('common.empty-value');
   const canPunch = match !== null && !match.tile.isPunched && !isPending;
@@ -75,11 +76,26 @@ export function BibKeypad({ tiles, isPending, onPunch, lastMark }: BibKeypadProp
   }
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-1.5">
+    <div
+      className={clsx(
+        'flex min-h-0 flex-1 flex-col gap-1.5',
+        isNobodyLeft ? 'short:gap-0.5' : 'short:gap-1 short:pb-1',
+      )}
+    >
       <div className="flex shrink-0 items-stretch border-2 border-ink">
-        <div className="flex flex-none items-center gap-3 px-4 py-1 sm:flex-1">
+        <div
+          className={clsx(
+            'flex flex-none items-center gap-3 px-4 py-1 sm:flex-1',
+            isNobodyLeft && 'short:py-0',
+          )}
+        >
           <span className="font-mono text-[11px] tracking-[0.12em] text-ink-3">#</span>
-          <span className="min-w-20 font-display text-[40px] leading-none tabular-nums text-ink">
+          <span
+            className={clsx(
+              'min-w-20 font-display text-[40px] leading-none tabular-nums text-ink',
+              isNobodyLeft ? 'short:text-[24px]' : 'short:text-[32px]',
+            )}
+          >
             {typed === '' ? t('common.empty-value') : typed}
           </span>
         </div>
@@ -98,7 +114,7 @@ export function BibKeypad({ tiles, isPending, onPunch, lastMark }: BibKeypadProp
           <Show when={match !== null}>
             <span
               className={clsx(
-                'font-mono text-[10px] tracking-[0.08em]',
+                'font-mono text-[11px] tracking-[0.08em]',
                 match?.tile.isPunched === true ? 'text-accent' : 'text-forest',
               )}
             >
@@ -110,13 +126,18 @@ export function BibKeypad({ tiles, isPending, onPunch, lastMark }: BibKeypadProp
             </span>
           </Show>
           <Show when={match === null && typed !== ''}>
-            <span className="font-mono text-[10px] tracking-[0.08em] text-ink-3">
+            <span className="font-mono text-[11px] tracking-[0.08em] text-ink-3">
               {t('admin.punch.keypad.unknown-bib')}
             </span>
           </Show>
         </div>
       </div>
-      <div className="grid min-h-[188px] max-h-80 flex-1 grid-cols-3 grid-rows-4 gap-1">
+      <div
+        className={clsx(
+          'grid min-h-[188px] max-h-80 flex-1 grid-cols-3 grid-rows-4 gap-1',
+          isNobodyLeft ? 'short:min-h-44 short:gap-y-0' : 'short:gap-y-0.5',
+        )}
+      >
         {KEYPAD_KEYS.map((view) => (
           <button
             type="button"

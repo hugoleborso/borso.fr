@@ -39,7 +39,7 @@ export function GpxFileField({
     t('admin.setup.gpx-file-summary', { name, kilobytes: formatKilobytes(size) }),
   );
   return (
-    <div className="flex flex-col gap-1.5">
+    <div className="flex flex-col gap-1.5 short:gap-0.5 short:in-data-[tight=true]:gap-0">
       <Label htmlFor={id}>{label}</Label>
       <FileInput
         id={id}

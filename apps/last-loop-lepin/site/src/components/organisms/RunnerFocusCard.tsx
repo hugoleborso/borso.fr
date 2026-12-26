@@ -56,7 +56,7 @@ export function RunnerFocusCard({
     language: i18n.language,
   });
   return (
-    <section className="flex flex-col gap-1.5 px-3 py-1.5">
+    <section className="flex flex-col gap-1.5 px-3 py-1.5 short:gap-1 short:py-1">
       <div className="flex items-center gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center bg-forest font-display text-[16px] font-black uppercase text-paper">
           {initialsAvatar(runner.displayName).initials}
@@ -99,7 +99,7 @@ export function RunnerFocusCard({
         .map((arrival) => (
           <dl
             key="arrival"
-            className="m-0 grid grid-cols-[auto_minmax(0,1fr)] border-t-2 border-ink pt-1.5"
+            className="m-0 grid grid-cols-[auto_minmax(0,1fr)] border-t-2 border-ink pt-1.5 short:pt-0.5"
           >
             <div className={FIGURE_CLASS}>
               <dt className={FIGURE_LABEL_CLASS}>

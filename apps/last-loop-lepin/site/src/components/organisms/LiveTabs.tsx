@@ -39,7 +39,7 @@ export function LiveTabs({ panels }: LiveTabsProps) {
   const { t } = useTranslation();
   const [selected, setSelected] = useState<LiveTab>('map');
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
+    <div className="flex min-h-0 flex-1 flex-col gap-3 short:gap-0.5">
       <div className="shrink-0 lg:hidden">
         <TabStrip
           idPrefix={ID_PREFIX}
@@ -57,7 +57,7 @@ export function LiveTabs({ panels }: LiveTabsProps) {
             id={`${ID_PREFIX}-panel-${tab}`}
             aria-labelledby={`${ID_PREFIX}-tab-${tab}`}
             className={clsx(
-              'min-h-0 min-w-0 flex-1 flex-col gap-3',
+              'min-h-0 min-w-0 flex-1 flex-col gap-3 short:gap-0.5',
               PANEL_CLASS_BY_STATE[stateOf(tab, selected)],
               PANEL_PLACE_CLASS[tab],
             )}

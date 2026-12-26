@@ -12,7 +12,7 @@ interface WaiverConsentProps {
 export function WaiverConsent({ id, isChecked, onCheckedChange }: WaiverConsentProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex items-center justify-between gap-2 border-2 border-ink bg-bg-elev px-3 py-1">
+    <div className="flex items-center justify-between gap-2 border-2 border-ink bg-bg-elev px-3 py-1 short:py-0">
       <label
         htmlFor={id}
         className="flex min-h-11 items-center gap-2 text-[14px] font-semibold leading-tight"

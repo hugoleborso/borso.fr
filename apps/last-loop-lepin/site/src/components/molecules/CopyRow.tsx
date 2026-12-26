@@ -14,12 +14,12 @@ export function CopyRow({ label, value }: CopyRowProps) {
   const [hasCopied, setHasCopied] = useState(false);
 
   return (
-    <div className="flex shrink-0 items-center justify-between gap-2 border-2 border-ink bg-bg-elev py-0.5 pl-3">
+    <div className="flex shrink-0 items-center justify-between gap-2 border-2 border-ink bg-bg-elev py-0.5 short:py-0 pl-3">
       <div className="flex min-w-0 flex-col">
-        <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-ink-3">
+        <span className="font-mono text-[11px] short:leading-none font-semibold uppercase tracking-[0.12em] text-ink-3">
           {label}
         </span>
-        <span className="min-w-0 font-mono text-[14px] font-semibold leading-tight tabular-nums [overflow-wrap:anywhere]">
+        <span className="min-w-0 font-mono text-[14px] font-semibold leading-tight short:leading-none tabular-nums [overflow-wrap:anywhere]">
           {value}
         </span>
       </div>

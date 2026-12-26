@@ -7,6 +7,7 @@ import type { EditionSettingsDto } from '../../lib/race.types';
 import { ErrorText } from '../atoms/ErrorText';
 import { MonoNote } from '../atoms/MonoNote';
 import { Show } from '../atoms/Show';
+import { ShrinkingGap } from '../atoms/ShrinkingGap';
 import { TabPanel } from '../atoms/TabPanel';
 import { DatePickerField } from '../molecules/DatePickerField';
 import { FormField } from '../molecules/FormField';
@@ -84,6 +85,7 @@ export function RegistrationSettingsForm({
   return (
     <form
       className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col gap-3"
+      data-tight={invalidFields.size > 0}
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -100,6 +102,7 @@ export function RegistrationSettingsForm({
         selected={selectedTab}
         onSelect={setSelectedTab}
       />
+      <ShrinkingGap />
       <TabPanel idPrefix={ID_PREFIX} value={selectedTab}>
         <Show when={selectedTab === 'shotgun'}>
           <DatePickerField
@@ -112,18 +115,20 @@ export function RegistrationSettingsForm({
             }}
           />
           <Show when={invalidFields.has('shotgunOpensAt')}>
-            <ErrorText>{t('admin.config.invalid-date')}</ErrorText>
+            <ShrinkingGap />
+            <ErrorText className="short:-my-1">{t('admin.config.invalid-date')}</ErrorText>
           </Show>
-          <div className="grid grid-cols-2 items-end gap-3">
+          <ShrinkingGap />
+          <div className="grid grid-cols-2 items-end gap-3 short:gap-1">
             {COUNTERS.map((counter) => (
-              <div key={counter.name} className="flex flex-col gap-1.5">
-                <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3">
+              <div key={counter.name} className="flex flex-col gap-1.5 short:gap-0.5">
+                <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight">
                   {t(counter.labelKey)}
                 </span>
                 <div className="flex items-stretch border-2 border-ink">
                   <button
                     type="button"
-                    className="min-h-12 min-w-12 font-display text-[24px] font-black"
+                    className="min-h-12 min-w-12 short:min-h-11 font-display text-[24px] font-black"
                     aria-label={t('admin.config.decrease', { label: t(counter.labelKey) })}
                     onClick={() => {
                       form.setFieldValue(
@@ -143,7 +148,7 @@ export function RegistrationSettingsForm({
                   </span>
                   <button
                     type="button"
-                    className="min-h-12 min-w-12 font-display text-[24px] font-black"
+                    className="min-h-12 min-w-12 short:min-h-11 font-display text-[24px] font-black"
                     aria-label={t('admin.config.increase', { label: t(counter.labelKey) })}
                     onClick={() => {
                       form.setFieldValue(
@@ -161,11 +166,11 @@ export function RegistrationSettingsForm({
                 </div>
               </div>
             ))}
-            <label htmlFor="config-pps" className="flex flex-col gap-1.5">
-              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3">
+            <label htmlFor="config-pps" className="flex flex-col gap-1.5 short:gap-0.5">
+              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight">
                 {t('admin.config.requires-licence')}
               </span>
-              <span className="flex min-h-13 items-center justify-center border-2 border-ink bg-bg-elev">
+              <span className="flex min-h-13 short:min-h-12 items-center justify-center border-2 border-ink bg-bg-elev">
                 <input
                   id="config-pps"
                   type="checkbox"
@@ -182,7 +187,7 @@ export function RegistrationSettingsForm({
           </div>
         </Show>
         <Show when={selectedTab === 'payment'}>
-          <div className="grid grid-cols-2 items-end gap-3">
+          <div className="grid grid-cols-2 items-end gap-3 short:gap-1">
             <FormField
               id="config-price"
               label={t('admin.config.price')}
@@ -201,8 +206,10 @@ export function RegistrationSettingsForm({
             />
           </div>
           <Show when={isPriceInvalid}>
-            <ErrorText>{t('admin.config.invalid-price')}</ErrorText>
+            <ShrinkingGap />
+            <ErrorText className="short:-my-1">{t('admin.config.invalid-price')}</ErrorText>
           </Show>
+          <ShrinkingGap />
           <FormField
             id="config-iban"
             label={t('admin.config.iban')}
@@ -213,9 +220,11 @@ export function RegistrationSettingsForm({
             }}
           />
           <Show when={invalidFields.has('payeeIban')}>
-            <ErrorText>{t('admin.config.invalid-iban')}</ErrorText>
+            <ShrinkingGap />
+            <ErrorText className="short:-my-1">{t('admin.config.invalid-iban')}</ErrorText>
           </Show>
-          <div className="grid grid-cols-2 items-end gap-3">
+          <ShrinkingGap />
+          <div className="grid grid-cols-2 items-end gap-3 short:gap-1">
             <FormField
               id="config-wero"
               label={t('admin.config.wero')}
@@ -237,7 +246,8 @@ export function RegistrationSettingsForm({
             />
           </div>
           <Show when={invalidFields.has('whatsappUrl')}>
-            <ErrorText>{t('admin.config.invalid-whatsapp')}</ErrorText>
+            <ShrinkingGap />
+            <ErrorText className="short:-my-1">{t('admin.config.invalid-whatsapp')}</ErrorText>
           </Show>
         </Show>
         <Show when={selectedTab === 'stations'}>
@@ -260,11 +270,14 @@ export function RegistrationSettingsForm({
         </Show>
       </TabPanel>
       <Show when={outcome === 'saved'}>
+        <ShrinkingGap />
         <MonoNote>{t('admin.config.saved')}</MonoNote>
       </Show>
       <Show when={outcome === 'failed'}>
+        <ShrinkingGap />
         <ErrorText>{t('admin.config.save-failed')}</ErrorText>
       </Show>
+      <ShrinkingGap />
       <button
         type="submit"
         disabled={invalidFields.size > 0 || replaceSettings.isPending}

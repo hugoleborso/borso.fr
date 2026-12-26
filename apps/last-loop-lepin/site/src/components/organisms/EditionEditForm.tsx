@@ -100,7 +100,7 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
   return (
     <Card label={t('admin.setup.edit-title')}>
       <form
-        className="flex flex-col gap-2 px-3 py-2 sm:gap-3 sm:px-5 sm:py-3"
+        className="flex flex-col gap-2 px-3 py-2 short:gap-1 short:px-2 short:py-1 sm:gap-3 sm:px-5 sm:py-3"
         onSubmit={(event) => {
           event.preventDefault();
           void form.handleSubmit();
@@ -172,9 +172,11 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
           gpxErrorKey={gpx.errorKey}
         />
         <Show when={failure !== null}>
-          <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
+          <ErrorText className="short:-my-1">
+            {t(failure?.key ?? 'common.error-detail', failure?.parameters)}
+          </ErrorText>
         </Show>
-        <div className="grid grid-cols-3 gap-2 sm:flex">
+        <div className="grid grid-cols-3 gap-2 short:grid-cols-[auto_auto_auto] short:gap-1 sm:flex">
           <Button type="submit" variant="primary" size="small" disabled={isBusy}>
             {t(
               selectLabel(

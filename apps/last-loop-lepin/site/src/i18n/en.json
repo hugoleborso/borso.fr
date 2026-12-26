@@ -404,8 +404,7 @@
       "done": "Temporary password set for {{email}}.",
       "not-found": "No password account for this email.",
       "failed": "Cannot reset. Try again.",
-      "row-action": "New password",
-      "cancel": "Cancel"
+      "row-action": "New password"
     }
   },
   "account": {

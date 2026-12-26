@@ -21,7 +21,7 @@ const TEAM_PATH = '/equipe';
 const RECEIPT_PATH = '/recu';
 
 const ROW_CLASS =
-  'flex items-baseline justify-between gap-3 border-b border-line py-2 last:border-b-0';
+  'flex items-baseline justify-between gap-3 border-b border-line py-2 short:py-1 last:border-b-0';
 const ROW_LABEL_CLASS = 'font-mono text-[11px] uppercase tracking-[0.1em] text-ink-3';
 const ROW_VALUE_CLASS = 'm-0 text-right text-[15px] font-semibold';
 
@@ -95,7 +95,7 @@ export function RegistrationSummary({
 }: RegistrationSummaryProps) {
   const { t } = useTranslation();
   return (
-    <section className="flex flex-col gap-2 border-2 border-ink bg-card p-3">
+    <section className="flex flex-col gap-2 border-2 border-ink bg-card p-3 short:p-2">
       <Show when={registration === null}>
         <p className="m-0 text-[15px] text-ink-3">{t('account.registration.none')}</p>
         <ActionLink href={selectRegistrationPath(null)}>
@@ -103,7 +103,7 @@ export function RegistrationSummary({
         </ActionLink>
       </Show>
       {listPresent(registration).map((current) => (
-        <div key={current.requestId} className="flex flex-col gap-2">
+        <div key={current.requestId} className="flex flex-col gap-2 short:gap-1.5">
           {listPresent(selectPaidAmountCents(current)).map((paidCents) => (
             <PaidTicket
               key="paid"

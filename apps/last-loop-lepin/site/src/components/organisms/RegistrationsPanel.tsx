@@ -13,6 +13,7 @@ import { Button } from '../atoms/Button';
 import { ErrorText } from '../atoms/ErrorText';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
+import { BottomSheet } from '../molecules/BottomSheet';
 import {
   type RegistrationErrorKey,
   selectRegistrationErrorKey,
@@ -90,7 +91,7 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
         <PasswordResetCard place="tab" />
       </Show>
       <Show when={view === 'list'}>
-        <p className="m-0 shrink-0 font-mono text-[11px] uppercase tabular-nums text-ink-3">
+        <p className="m-0 shrink-0 font-mono text-[11px] short:leading-tight uppercase tabular-nums text-ink-3">
           {t('admin.registrations.counts', { ...counts })}
         </p>
         <Show when={registrations.isSuccess && rows.length === 0}>
@@ -107,9 +108,9 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
             {rows.map((row) => (
               <li
                 key={row.requestId}
-                className="flex flex-col gap-2 border-b border-line-soft px-4 py-3 last:border-b-0"
+                className="flex flex-col gap-2 border-b border-line-soft px-4 py-3 short:gap-1 short:px-3 short:py-1 last:border-b-0"
               >
-                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 short:gap-y-0 short:leading-tight">
                   <span className="font-mono text-[13px] font-semibold tabular-nums">
                     {formatRankLabel(row.rank)}
                   </span>
@@ -123,7 +124,7 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
                     {t(selectSeatStatusLabelKey(row.status))}
                   </span>
                 </div>
-                <div className="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[12px] text-ink-2">
+                <div className="flex flex-wrap gap-x-4 gap-y-1 short:gap-x-3 short:gap-y-0 font-mono text-[12px] short:leading-tight text-ink-2">
                   <span>{row.paymentReference}</span>
                   <span className="min-w-0 break-words">{row.email}</span>
                   {listPresent(row.teamName).map((teamName) => (
@@ -168,54 +169,62 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
                     <span key="bib">{t('admin.registrations.bib', { bib: bibLabel })}</span>
                   ))}
                 </div>
-                <Show when={row.usesPassword}>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      size="small"
-                      onClick={() => {
-                        setResettingRequestId(
-                          resettingRequestId === row.requestId ? null : row.requestId,
-                        );
-                      }}
-                    >
-                      {t(
-                        selectLabel(
-                          resettingRequestId === row.requestId,
-                          'admin.password-reset.cancel',
-                          'admin.password-reset.row-action',
-                        ),
-                      )}
-                    </Button>
-                  </div>
-                  <Show when={resettingRequestId === row.requestId}>
-                    <PasswordResetForm
-                      idPrefix={`password-reset-${row.requestId}`}
-                      email={row.email}
-                      asksEmail={false}
-                    />
-                  </Show>
-                </Show>
-                <Show when={listRowActions(row).length > 0}>
-                  <div className="flex flex-wrap gap-2">
-                    {listRowActions(row).map((action) => (
+                <div className="flex flex-col gap-2 empty:hidden short:flex-row short:flex-wrap short:gap-1 short:**:[button]:px-2">
+                  <Show when={row.usesPassword}>
+                    <div className="flex flex-wrap gap-2">
                       <Button
-                        key={action}
                         size="small"
-                        variant={selectActionVariant(action)}
-                        disabled={mutationByAction[action].isPending}
                         onClick={() => {
-                          runAction(action, row);
+                          setResettingRequestId(row.requestId);
                         }}
                       >
-                        {t(selectActionLabelKey(action))}
+                        {t('admin.password-reset.row-action')}
                       </Button>
-                    ))}
-                  </div>
-                </Show>
+                    </div>
+                  </Show>
+                  <Show when={listRowActions(row).length > 0}>
+                    <div className="flex flex-wrap gap-2 short:gap-1">
+                      {listRowActions(row).map((action) => (
+                        <Button
+                          key={action}
+                          size="small"
+                          variant={selectActionVariant(action)}
+                          disabled={mutationByAction[action].isPending}
+                          onClick={() => {
+                            runAction(action, row);
+                          }}
+                        >
+                          {t(selectActionLabelKey(action))}
+                        </Button>
+                      ))}
+                    </div>
+                  </Show>
+                </div>
               </li>
             ))}
           </ul>
         </Show>
+        {rows
+          .filter((row) => row.requestId === resettingRequestId)
+          .map((row) => (
+            <BottomSheet
+              key={row.requestId}
+              title={t('admin.password-reset.row-action')}
+              closeLabel={t('common.action.close')}
+              onClose={() => {
+                setResettingRequestId(null);
+              }}
+            >
+              <p className="m-0 font-semibold">
+                {selectRowDisplayName(row, t('admin.registrations.unclaimed'))}
+              </p>
+              <PasswordResetForm
+                idPrefix={`password-reset-${row.requestId}`}
+                email={row.email}
+                asksEmail={false}
+              />
+            </BottomSheet>
+          ))}
       </Show>
     </>
   );

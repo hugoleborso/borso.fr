@@ -11,6 +11,7 @@ import {
 } from '../../lib/queries/registration.queries';
 import type { RunnerProfileDto } from '../../lib/race.types';
 import { ErrorText } from '../atoms/ErrorText';
+import { ShrinkingGap } from '../atoms/ShrinkingGap';
 import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
 import { FormGapsNote } from './FormGapsNote';
 import {
@@ -80,7 +81,7 @@ export function TeamJoinForm({
 
   return (
     <form
-      className="flex min-h-0 flex-1 flex-col gap-3"
+      className="contents"
       onSubmit={(event) => {
         event.preventDefault();
         if (canSubmit) void form.handleSubmit();
@@ -107,6 +108,7 @@ export function TeamJoinForm({
                 form.setFieldValue(name, value);
               }}
             />
+            <ShrinkingGap />
             <FormGapsNote gaps={gaps} />
           </>
         }
