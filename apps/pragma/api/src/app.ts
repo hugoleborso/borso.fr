@@ -30,10 +30,12 @@ import type { StaleBroadcastSettings } from './realtime/realtime.service';
 import { buildWrittenRootsAnnouncer } from './realtime/stale-scope.middleware';
 import { READ_BATCH_PATH } from '@domain/read-batch.core';
 import { buildSessionsRouter } from './sessions/sessions.controller';
+import { buildSetlistSpotifyPlaylistRouter } from './setlists/setlist-spotify-playlist.controller';
 import { buildSetlistsRouter } from './setlists/setlists.controller';
 import { buildWholeBandSetlistsRouter } from './setlists/whole-band-setlists.controller';
 import { buildSketchesRouter } from './sketches/sketches.controller';
 import { buildSongsRouter } from './songs/songs.controller';
+import { type BuildSpotifyRoutersOptions, buildSpotifyRouters } from './spotify/spotify.controller';
 import { buildStreaksRouter } from './streaks/streaks.controller';
 import { buildStudiesRouter } from './studies/studies.controller';
 import { buildTakesRouter } from './takes/takes.controller';
@@ -46,6 +48,7 @@ export interface CreateAppOptions {
   readonly auth?: BuildAuthRouterOptions;
   readonly oauth?: BuildOAuthRoutersOptions;
   readonly mcp?: BuildMcpRouterOptions;
+  readonly spotify?: BuildSpotifyRoutersOptions;
   readonly realtime?: Partial<StaleBroadcastSettings>;
 }
 
@@ -70,6 +73,7 @@ function buildAppRouter(options: CreateAppOptions = {}) {
   const { publicRouter, bootstrapRouter, rotateRouter } = buildAuthRouter(options.auth ?? {});
   const audience = buildAudienceRouter();
   const concertRegistrations = buildConcertRegistrationsRouter();
+  const spotify = buildSpotifyRouters(options.spotify);
   const oauth = buildOAuthRouters(options.oauth ?? {});
   return new Hono()
     .use('*', traceRequests)
@@ -93,6 +97,7 @@ function buildAppRouter(options: CreateAppOptions = {}) {
     .route('/api/free-slots', buildFreeSlotsRouter())
     .route('/api/setlists', buildWholeBandSetlistsRouter())
     .route('/api/setlists', buildSetlistsRouter())
+    .route('/api/setlists', buildSetlistSpotifyPlaylistRouter(options.spotify))
     .route('/api/transition-comments', buildTransitionCommentsRouter())
     .route('/api/bars', buildBarsRouter())
     .route('/api/band-links', buildBandLinksRouter())
@@ -112,6 +117,8 @@ function buildAppRouter(options: CreateAppOptions = {}) {
     .route('/api/audience', audience.gatedRouter)
     .route('/api/concert-registrations', concertRegistrations.publicRouter)
     .route('/api/concert-registrations', concertRegistrations.gatedRouter)
+    .route('/api/spotify', spotify.publicRouter)
+    .route('/api/spotify', spotify.gatedRouter)
     .route('/api/oauth', oauth.consentRouter)
     .route('/api/assistant-grants', oauth.grantsRouter)
     .route('/mcp', buildMcpRouter(options.mcp ?? {}))

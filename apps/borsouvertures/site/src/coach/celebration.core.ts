@@ -1,5 +1,5 @@
 import type { CalendarDay } from '@domain/calendar-day.core';
-import { type DailyGoal, readDailyGoal } from '@/ratings/daily-goal.core';
+import { type DailyGoal, type PickedGoal, readDailyGoal } from '@/ratings/daily-goal.core';
 import { type LevelNameKey, projectLevel } from '@/ratings/level.core';
 import type { PointsProjection } from '@/ratings/points.core';
 import { countGoalDays } from '@/review/streak.core';
@@ -40,6 +40,7 @@ export const BURST_BY_CELEBRATION = {
 export function projectProgressSnapshot(
   projection: PointsProjection,
   missions: readonly Mission[],
+  pickedGoals: readonly PickedGoal[],
   today: CalendarDay,
 ): ProgressSnapshot {
   const level = projectLevel(projection.total);
@@ -49,8 +50,8 @@ export function projectProgressSnapshot(
   return {
     level: level.level,
     levelNameKey: level.nameKey,
-    goal: readDailyGoal(projection, today),
-    streakDays: countGoalDays(projection, today),
+    goal: readDailyGoal(projection, pickedGoals, today),
+    streakDays: countGoalDays(projection, pickedGoals, today),
     bestEarlierDayPoints: Math.max(0, ...earlierPoints),
     missions,
   };

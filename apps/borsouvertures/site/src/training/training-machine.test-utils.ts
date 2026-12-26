@@ -5,6 +5,7 @@ import type {
   ChoiceStep,
   MovesStep,
   SquaresStep,
+  StepHiddenMoves,
   TextRef,
   TrainingCard,
 } from './training-card.types';
@@ -23,6 +24,7 @@ interface TrainingDriver {
   pendingTimers: ScheduledCallback[];
   fireNextTimer: () => void;
   dailyGoal: { current: DailyGoal };
+  motion: { isReduced: boolean };
 }
 
 const POINTS_PER_COMBO = 10;
@@ -67,6 +69,14 @@ export function buildSquaresStep(overrides: Partial<SquaresStep> = {}): SquaresS
   };
 }
 
+export function buildHiddenMoves(overrides: Partial<StepHiddenMoves> = {}): StepHiddenMoves {
+  return {
+    text: { en: '2. Re8 Rxe8 3. Rxe8', fr: '2. Te8 Txe8 3. Txe8' },
+    playedAfterAnswerUci: ['e2e8', 'a8e8', 'e1e8'],
+    ...overrides,
+  };
+}
+
 export const ROOKS_BEFORE_INTRO = '1r4k1/5ppp/8/8/8/8/4RPPP/4R1K1 b - - 0 1';
 export const ROOKS_ASKED = 'r5k1/5ppp/8/8/8/8/4RPPP/4R1K1 w - - 1 2';
 
@@ -98,6 +108,7 @@ export function buildTrainingDriver(): TrainingDriver {
   const productEvents: ProductEvent[] = [];
   const pendingTimers: ScheduledCallback[] = [];
   const dailyGoal = { current: { points: 0, goal: 100, isReached: false } };
+  const motion = { isReduced: false };
   const sequence = { next: 1 };
   return {
     storedEvents,
@@ -105,6 +116,7 @@ export function buildTrainingDriver(): TrainingDriver {
     productEvents,
     pendingTimers,
     dailyGoal,
+    motion,
     fireNextTimer: () => {
       const next = pendingTimers.shift();
       if (!next) throw new Error('no pending timer');
@@ -133,6 +145,7 @@ export function buildTrainingDriver(): TrainingDriver {
       },
       selectCardPoints: (_card, combo) => combo * POINTS_PER_COMBO,
       readDailyGoal: () => dailyGoal.current,
+      isMotionReduced: () => motion.isReduced,
     },
   };
 }

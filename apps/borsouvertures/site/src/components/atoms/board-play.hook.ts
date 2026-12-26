@@ -40,6 +40,7 @@ export interface BoardPlayOptions {
   mover: BoardMover;
   isMoveSoundOn: boolean;
   onMove: (uci: string) => boolean;
+  onQueuedMove: (uci: string) => boolean;
   onSquareTap: (square: string) => void;
 }
 
@@ -76,6 +77,7 @@ export function useBoardPlay({
   mover,
   isMoveSoundOn,
   onMove,
+  onQueuedMove,
   onSquareTap,
 }: BoardPlayOptions): BoardPlay {
   const [storedTrail, setTrail] = useState<FenTrail>({ previousFen: null, fen });
@@ -88,10 +90,10 @@ export function useBoardPlay({
   const [dropped, setDropped] = useState<DroppedPiece | null>(null);
   const slides = listShownSlides(trail.previousFen, fen, dropped);
 
-  function isStepPlayed(step: BoardPointerStep): boolean {
+  function isStepPlayed(step: BoardPointerStep, isMoveAccepted = onMove): boolean {
     setPointer(step.state);
     const { move } = step;
-    const isAccepted = move !== null && onMove(move.uci);
+    const isAccepted = move !== null && isMoveAccepted(move.uci);
     const isSoundDue = isAccepted && isMoveSoundOn;
     if (isSoundDue) playMoveSound(move.isCapture);
     return isAccepted;
@@ -153,7 +155,7 @@ export function useBoardPlay({
     },
     isQueuedMoveReady: isQueuedMoveDue(pointer, movableSide),
     playQueuedMove: () => {
-      isStepPlayed(selectQueuedStep(pointer));
+      isStepPlayed(selectQueuedStep(pointer), onQueuedMove);
     },
     choosePromotion: (piece) => {
       const isPlayed = isStepPlayed(selectPromotionStep(pointer, piece));

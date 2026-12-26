@@ -31,6 +31,11 @@ const whiteDeckWithoutLines: BuiltDeck = {
 };
 const blackDeckWithoutLines: BuiltDeck = { ...albinDeck, id: 'black-deck', lines: [] };
 
+const STALEMATE_MOVES = [
+  ['e2e3', 'd1h5', 'h5a5', 'h2h4', 'a5c7', 'c7d7', 'd7b7', 'b7b8', 'b8c8', 'c8e6'],
+  ['a7a5', 'a8a6', 'h7h5', 'a6h6', 'f7f6', 'e8f7', 'd8d3', 'd3h7', 'f7g6'],
+] as const;
+
 function startGame(deck: BuiltDeck) {
   const driver = buildDeckGameDriver();
   const machine = createDeckGameMachine(driver.options);
@@ -80,6 +85,8 @@ describe('the deck game machine before and at the start', () => {
       moveSource: 'book',
       lastOpponentMove: null,
       missedBookMove: null,
+      lastMoveSquares: [],
+      isTakeBackPossible: false,
       ending: null,
     });
     expect(machine.playMove('e2e4')).toBe('ignored');
@@ -101,6 +108,8 @@ describe('the deck game machine before and at the start', () => {
       moveSource: 'book',
       lastOpponentMove: null,
       missedBookMove: null,
+      lastMoveSquares: [],
+      isTakeBackPossible: false,
       ending: null,
     });
   });
@@ -113,7 +122,7 @@ describe('the deck game machine before and at the start', () => {
       phase: 'reader-to-move',
       fen: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1',
       moveSource: 'book',
-      lastOpponentMove: { notation: '1. d4', source: 'book' },
+      lastOpponentMove: { notation: '1.\u00a0d4', source: 'book' },
     });
   });
 
@@ -153,7 +162,10 @@ describe('the deck game machine while the game is in the deck', () => {
     expect(machine.playMove('d7d5')).toBe('accepted');
     expect(machine.getSnapshot()).toMatchObject({ phase: 'opponent-moving', moveSource: 'book' });
     driver.fireNextTimer();
-    expect(machine.getSnapshot().lastOpponentMove).toEqual({ notation: '2. c4', source: 'book' });
+    expect(machine.getSnapshot().lastOpponentMove).toEqual({
+      notation: '2.\u00a0c4',
+      source: 'book',
+    });
     machine.playMove('e7e5');
     driver.fireNextTimer();
     machine.playMove('d5d4');
@@ -162,7 +174,7 @@ describe('the deck game machine while the game is in the deck', () => {
     expect(machine.getSnapshot()).toMatchObject({
       phase: 'reader-to-move',
       moveSource: 'book',
-      lastOpponentMove: { notation: '4. e3', source: 'book' },
+      lastOpponentMove: { notation: '4.\u00a0e3', source: 'book' },
     });
     expect(driver.stockfishCalls).toEqual(['stop', 'warm-up']);
     expect(driver.productEvents).toHaveLength(1);
@@ -189,13 +201,13 @@ describe('the deck game machine when the reader leaves the deck', () => {
     const { driver, machine } = startGame(albinDeck);
     driver.fireNextTimer();
     machine.playMove('g8f6');
-    expect(machine.getSnapshot().missedBookMove).toBe('1... d5');
+    expect(machine.getSnapshot().missedBookMove).toBe('1...\u00a0d5');
     await driver.takeStockfishMove().answer('c2c4');
     machine.playMove('e7e6');
     await driver.takeStockfishMove().answer('b1c3');
     expect(machine.getSnapshot()).toMatchObject({
       moveSource: 'stockfish',
-      missedBookMove: '1... d5',
+      missedBookMove: '1...\u00a0d5',
     });
     machine.start(albinDeck);
     expect(machine.getSnapshot().missedBookMove).toBeNull();
@@ -230,7 +242,7 @@ describe('the deck game machine when the reader leaves the deck', () => {
     const { driver, machine } = startGame(unplayableReaderMove);
     driver.fireNextTimer();
     machine.playMove('g8f6');
-    expect(machine.getSnapshot().missedBookMove).toBe('1... d7d4');
+    expect(machine.getSnapshot().missedBookMove).toBe('1...\u00a0d7d4');
   });
 });
 
@@ -241,7 +253,7 @@ describe('the deck game machine over every line of the shipped decks', () => {
     .filter((deck) => deck.lines.length > 0)
     .flatMap((deck) => deck.lines.map((line) => ({ deck, line })));
 
-  it('weighs the book pick by the lines through each move: 2. c4 in 7 of the 13 Albin lines', () => {
+  it('weighs the book pick by the lines through each move: 2.\u00a0c4 in 7 of the 13 Albin lines', () => {
     const albin = shippedDecks.find((deck) => deck.id === 'albin-countergambit');
     const bookMoves = listNextBookMoves(albin?.lines ?? [], ['d2d4', 'd7d5']);
     expect(bookMoves).toHaveLength(13);
@@ -320,7 +332,7 @@ describe('the deck game machine once the deck ends', () => {
       phase: 'opponent-moving',
       moveSource: 'stockfish',
       fen: MAIN_LINE_END_FEN,
-      lastOpponentMove: { notation: '4. Nf3', source: 'book' },
+      lastOpponentMove: { notation: '4.\u00a0Nf3', source: 'book' },
     });
     expect(driver.pendingTimers).toEqual([]);
     expect(driver.pendingStockfishMoves.map((pending) => pending.request)).toEqual([
@@ -347,8 +359,10 @@ describe('the deck game machine once the deck ends', () => {
       readerSide: 'black',
       fen: 'r1bqkbnr/ppp2ppp/2n5/4P3/2Pp4/P4N2/1P2PPPP/RNBQKB1R b KQkq - 0 5',
       moveSource: 'stockfish',
-      lastOpponentMove: { notation: '5. a3', source: 'stockfish' },
+      lastOpponentMove: { notation: '5.\u00a0a3', source: 'stockfish' },
       missedBookMove: null,
+      lastMoveSquares: ['a2', 'a3'],
+      isTakeBackPossible: true,
       ending: null,
     });
     expect(driver.reportedErrors).toEqual([]);
@@ -422,7 +436,7 @@ describe('the deck game machine when Stockfish fails', () => {
       phase: 'ended',
       ending: 'stockfish-unavailable',
       fen: MAIN_LINE_END_FEN,
-      lastOpponentMove: { notation: '4. Nf3', source: 'book' },
+      lastOpponentMove: { notation: '4.\u00a0Nf3', source: 'book' },
     });
     expect(driver.reportedErrors).toEqual([loadFailure]);
     expect(driver.stockfishCalls.at(-1)).toBe('stop');
@@ -526,16 +540,12 @@ describe('the deck game machine at the end of a game', () => {
     expect(machine.getSnapshot()).toMatchObject({
       phase: 'ended',
       ending: 'opponent-won',
-      lastOpponentMove: { notation: '2... Qh4#', source: 'stockfish' },
+      lastOpponentMove: { notation: '2...\u00a0Qh4#', source: 'stockfish' },
     });
   });
 
   it('ends on a draw when the opponent has no move and is not in check', async () => {
-    const { machine } = await playScriptedGame(
-      whiteDeckWithoutLines,
-      ['e2e3', 'd1h5', 'h5a5', 'h2h4', 'a5c7', 'c7d7', 'd7b7', 'b7b8', 'b8c8', 'c8e6'],
-      ['a7a5', 'a8a6', 'h7h5', 'a6h6', 'f7f6', 'e8f7', 'd8d3', 'd3h7', 'f7g6'],
-    );
+    const { machine } = await playScriptedGame(whiteDeckWithoutLines, ...STALEMATE_MOVES);
     expect(machine.getSnapshot()).toMatchObject({ phase: 'ended', ending: 'draw' });
   });
 
@@ -564,6 +574,8 @@ describe('the deck game selectors', () => {
     moveSource: 'book',
     lastOpponentMove: null,
     missedBookMove: null,
+    lastMoveSquares: [],
+    isTakeBackPossible: false,
     ending: null,
   };
 
@@ -615,5 +627,137 @@ describe('the deck game selectors', () => {
     expect(
       selectDeckGameStatus({ ...playing, phase: 'opponent-moving', ending: 'reader-won' }),
     ).toBe('reader-won');
+  });
+});
+
+function readMoves({ fen, lastOpponentMove, moveSource, missedBookMove }: DeckGameSnapshot) {
+  return { fen, lastOpponentMove, moveSource, missedBookMove };
+}
+
+describe('the deck game machine when the reader takes a move back', () => {
+  it('returns to his turn before his last move, down to his first turn', () => {
+    const { driver, machine } = startGame(albinDeck);
+    machine.takeBack();
+    expect(machine.getSnapshot().phase).toBe('opponent-moving');
+    driver.fireNextTimer();
+    const firstTurn = machine.getSnapshot();
+    expect(firstTurn).toMatchObject({ isTakeBackPossible: false, lastMoveSquares: ['d2', 'd4'] });
+    machine.playMove('d7d5');
+    driver.fireNextTimer();
+    const secondTurn = machine.getSnapshot();
+    expect(secondTurn.isTakeBackPossible).toBe(true);
+    machine.playMove('e7e5');
+    driver.fireNextTimer();
+    machine.takeBack();
+    expect(machine.getSnapshot()).toEqual(secondTurn);
+    machine.takeBack();
+    const back = machine.getSnapshot();
+    expect(back).toEqual(firstTurn);
+    machine.takeBack();
+    expect(machine.getSnapshot()).toBe(back);
+  });
+
+  it('takes back only his move while the deck thinks, and its answer never lands', () => {
+    const { driver, machine } = startGame(albinDeck);
+    driver.fireNextTimer();
+    const turn = machine.getSnapshot();
+    machine.playMove('d7d5');
+    machine.takeBack();
+    expect(machine.getSnapshot()).toEqual(turn);
+    driver.fireNextTimer();
+    expect(machine.getSnapshot()).toEqual(turn);
+  });
+
+  it('is back in the deck once the move that left it is taken back, and reports leaving once', async () => {
+    const { driver, machine } = startGame(albinDeck);
+    driver.fireNextTimer();
+    const turn = machine.getSnapshot();
+    machine.playMove('g8f6');
+    const late = driver.takeStockfishMove();
+    machine.takeBack();
+    await late.answer('c2c4');
+    expect(readMoves(machine.getSnapshot())).toEqual(readMoves(turn));
+    machine.playMove('d7d5');
+    driver.fireNextTimer();
+    expect(machine.getSnapshot().lastOpponentMove).toEqual({
+      notation: '2.\u00a0c4',
+      source: 'book',
+    });
+    machine.playMove('a7a6');
+    expect(machine.getSnapshot()).toMatchObject({
+      moveSource: 'stockfish',
+      missedBookMove: '2...\u00a0e5',
+    });
+    const departures = driver.productEvents.filter(({ name }) => name === 'opponent_left_deck');
+    expect(departures).toHaveLength(1);
+  });
+
+  it('stays with Stockfish while a move of Stockfish is left on the board', async () => {
+    const { driver, machine } = startGame(albinDeck);
+    driver.settings.pickIndex = 7;
+    driver.fireNextTimer();
+    await driver.takeStockfishMove().answer('d2d4');
+    machine.playMove('d7d5');
+    machine.takeBack();
+    expect(machine.getSnapshot()).toMatchObject({
+      phase: 'reader-to-move',
+      moveSource: 'stockfish',
+      lastOpponentMove: { notation: '1.\u00a0d4', source: 'stockfish' },
+    });
+  });
+
+  it('goes on after a mate, given or received', async () => {
+    const won = await playScriptedGame(blackDeckWithoutLines, ['e7e5', 'd8h4'], ['f2f3', 'g2g4']);
+    expect(won.machine.getSnapshot().ending).toBe('reader-won');
+    won.machine.takeBack();
+    expect(won.machine.getSnapshot()).toMatchObject({ phase: 'reader-to-move', ending: null });
+    expect(won.machine.playMove('a7a6')).toBe('accepted');
+    const lost = await playScriptedGame(whiteDeckWithoutLines, ['f2f3', 'g2g4'], ['e7e5', 'd8h4']);
+    expect(lost.machine.getSnapshot().ending).toBe('opponent-won');
+    lost.machine.takeBack();
+    expect(lost.machine.getSnapshot()).toMatchObject({
+      phase: 'reader-to-move',
+      ending: null,
+      lastOpponentMove: { notation: '1...\u00a0e5', source: 'stockfish' },
+    });
+  });
+
+  it('goes on after a draw', async () => {
+    const { machine } = await playScriptedGame(whiteDeckWithoutLines, ...STALEMATE_MOVES);
+    expect(machine.getSnapshot().ending).toBe('draw');
+    machine.takeBack();
+    expect(machine.getSnapshot()).toMatchObject({
+      phase: 'reader-to-move',
+      ending: null,
+      lastOpponentMove: { notation: '9...\u00a0Kg6', source: 'stockfish' },
+    });
+    expect(machine.playMove('c8d8')).toBe('accepted');
+  });
+
+  it('goes on after a game Stockfish could not answer', async () => {
+    const { driver, machine } = startGame(whiteDeckWithoutLines);
+    machine.playMove('e2e4');
+    await driver.takeStockfishMove().fail(new Error('offline'));
+    expect(machine.getSnapshot().ending).toBe('stockfish-unavailable');
+    machine.takeBack();
+    expect(machine.getSnapshot()).toMatchObject({
+      phase: 'reader-to-move',
+      ending: null,
+      fen: STARTING_FEN,
+      isTakeBackPossible: false,
+    });
+    machine.playMove('d2d4');
+    await driver.takeStockfishMove().answer('d7d5');
+    expect(machine.getSnapshot().lastOpponentMove?.notation).toBe('1...\u00a0d5');
+  });
+
+  it('has nothing to take back once he left', () => {
+    const { driver, machine } = startGame(albinDeck);
+    driver.fireNextTimer();
+    machine.playMove('d7d5');
+    machine.leave();
+    const idle = machine.getSnapshot();
+    machine.takeBack();
+    expect(machine.getSnapshot()).toBe(idle);
   });
 });

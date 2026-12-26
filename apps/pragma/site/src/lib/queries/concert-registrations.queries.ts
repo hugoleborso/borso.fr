@@ -10,6 +10,7 @@ import {
   rememberFirstRegistration,
   type StoredRegistration,
 } from '../registration-token.adapter';
+import { STALE_ON_EVERY_VISIT_MS } from './network-retry.core';
 import { isRegistrationGone } from '../../routes/concerts/concert-sign-up.core';
 
 export const concertRegistrationKeys = {
@@ -24,7 +25,6 @@ export const concertRegistrationKeys = {
 
 const concertRegistrationsApi = api.api['concert-registrations'];
 
-const STALE_ON_EVERY_VISIT_MS = 0;
 const CHECKED_ONCE_PER_VISIT = Infinity;
 
 type UpcomingConcertsResponse = InferResponseType<typeof concertRegistrationsApi.upcoming.$get>;

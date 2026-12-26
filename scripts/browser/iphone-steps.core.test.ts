@@ -11,6 +11,7 @@ describe('parseSteps', () => {
       'type mot de passe',
       'press Not Now',
       'eval innerHeight',
+      'install My App',
       'rotate landscape',
       'pause 500',
       'shot 01-start',
@@ -21,6 +22,7 @@ describe('parseSteps', () => {
       { verb: 'type', argument: 'mot de passe' },
       { verb: 'press', argument: 'Not Now' },
       { verb: 'eval', argument: 'innerHeight' },
+      { verb: 'install', argument: 'My App' },
       { verb: 'rotate', orientation: 'landscape' },
       { verb: 'pause', milliseconds: 500 },
       { verb: 'shot', argument: '01-start' },
@@ -29,6 +31,7 @@ describe('parseSteps', () => {
 
   it.each([
     'tap',
+    'install',
     'swim far',
     'swim landscape',
     'swim 500',
@@ -42,6 +45,22 @@ describe('parseSteps', () => {
     'pause a5',
   ])('refuses the step "%s", with its line', (line) => {
     expect(() => parseSteps(line)).toThrow(`cannot read the step: ${line}`);
+  });
+});
+
+describe('parseSteps with install', () => {
+  it('refuses to open a page once the app runs from the home screen', () => {
+    expect(() => parseSteps('open https://a.fr\ninstall A\nopen https://b.fr')).toThrow(
+      'install closes Safari, so every open comes before it',
+    );
+  });
+
+  it('takes several opens before the install', () => {
+    expect(parseSteps('open https://a.fr\nopen https://b.fr\ninstall B')).toHaveLength(3);
+  });
+
+  it('takes a script that ends on an open when nothing is installed', () => {
+    expect(parseSteps('pause 1\nopen https://a.fr')).toHaveLength(2);
   });
 });
 

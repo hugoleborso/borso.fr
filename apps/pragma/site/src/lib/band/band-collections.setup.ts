@@ -136,6 +136,13 @@ function describeRows<Row extends object>(
     const isRow = isRowOf<Row>(modified);
     if (isRow) collection.insert(modified);
   };
+  const keepAnswered = async (rows: readonly object[]): Promise<void> => {
+    confirmedChanges.add();
+    const isRead = readKept() !== undefined;
+    if (!isRead) return;
+    await collection.utils.writeUpsert(rows.filter((row) => isRowOf<Row>(row)));
+    forgetEtag(queryClient, queryKey);
+  };
   return {
     presenceOf: (key) => judgePresence(readKept(), findKept(key) !== undefined),
     find: (key) => collection.get(key),
@@ -145,13 +152,14 @@ function describeRows<Row extends object>(
       await write(mutation, answer);
       forgetEtag(queryClient, queryKey);
     },
-    keepAnswered: async (rows) => {
-      confirmedChanges.add();
-      const isRead = readKept() !== undefined;
-      if (!isRead) return;
-      await collection.utils.writeUpsert(rows.filter((row) => isRowOf<Row>(row)));
-      forgetEtag(queryClient, queryKey);
-    },
+    keepAnswered,
+    mergeAnswered: async (answers) =>
+      await keepAnswered(
+        answers.flatMap((answer) => {
+          const kept = findKept(answer.id);
+          return kept === undefined ? [] : [{ ...kept, ...answer }];
+        }),
+      ),
   };
 }
 
@@ -260,6 +268,7 @@ function openBandCollections(opening: Opening) {
     studies: open('studies', BAND_LISTS.studies),
     notificationPreferences: open('notificationPreferences', BAND_LISTS.notificationPreferences),
     assistantGrants: open('assistantGrants', BAND_LISTS.assistantGrants),
+    spotifyConnection: open('spotifyConnection', BAND_LISTS.spotifyConnection),
   } satisfies Record<BandCollectionName, unknown>;
 }
 

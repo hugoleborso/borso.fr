@@ -125,7 +125,8 @@ describe('a game against Stockfish on a deck page', () => {
   });
 
   it('offers the game with the 2000 step selected, and starts no worker before a game', () => {
-    expect(screen.getByRole('heading', { name: 'Play it against Stockfish' })).toBeTruthy();
+    const play = screen.getByRole('tabpanel', { name: 'Play' });
+    expect(within(play).queryByRole('heading')).toBeNull();
     const strength = screen.getByRole('combobox', { name: 'Stockfish strength' });
     expect(strength).toHaveProperty('value', 'elo-2000');
     expect(Array.from(strength.querySelectorAll('option'), (option) => option.textContent)).toEqual(
@@ -191,8 +192,8 @@ describe('a game against Stockfish on a deck page', () => {
     await playMainLineToItsEnd();
     await screen.findByText('Stockfish played 5. a3');
     await openDeckList();
-    expect(readCount('due')).toBe('0');
-    expect(readCount('new')).toBe('6');
+    expect(readCount('lines')).toBe('0');
+    expect(readCount('cards')).toBe('0');
     expect(readReviewLog().events).toEqual([]);
   });
 
@@ -247,6 +248,21 @@ describe('a game against Stockfish on a deck page', () => {
     expect(await screen.findByText('Stockfish played 2. a3')).toBeTruthy();
     expect(screen.getByText('You left the deck, which plays 1... d5')).toBeTruthy();
     expect(screen.queryByText('The deck has ended, Stockfish plays')).toBeNull();
+  });
+
+  it('takes his move back with the undo button, beside a new game', async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'Start a game' }));
+    await screen.findByText('The deck played 1. d4');
+    const undo = screen.getByRole('button', { name: 'Take back the last move' });
+    expect(undo).toHaveProperty('disabled', true);
+    playReaderMove('g8f6');
+    await screen.findByText('Stockfish played 2. a3');
+    await userEvent.click(undo);
+    expect(screen.getByText('The deck played 1. d4')).toBeTruthy();
+    expect(screen.queryByText('You left the deck, which plays 1... d5')).toBeNull();
+    expect(undo).toHaveProperty('disabled', true);
+    expect(document.querySelector('[data-square="g8"] [data-piece="bN"]')).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'New game' })).toBeTruthy();
   });
 
   it('stops the worker and offers a new game when the reader leaves', async () => {

@@ -1,6 +1,7 @@
 import { use, useMemo } from 'react';
-import { readGameAnalysesRequest, useGameAnalyses } from '@/games/game-analyses.store';
+import { readGameAnalysesRequest } from '@/games/game-analyses.store';
 import { readPlayedGamesRequest, usePlayedGames } from '@/games/played-games.store';
+import { useReplayableAnalyses } from '@/games/replayable-analyses.hook';
 import { useCardRatings } from '@/ratings/card-ratings.hook';
 import { readOpeningIndexRequest } from '@/ratings/opening-index.setup';
 import {
@@ -27,11 +28,11 @@ export function useCoachDay(): CoachDayView {
   const ratingByCardId = useCardRatings();
   const scheduler = use(readSchedulerRequest());
   const { events } = useReviewLog();
-  const { foundOnReturn } = useAppState();
+  const { foundOnReturn, pickedGoals } = useAppState();
   use(readPlayedGamesRequest());
   use(readGameAnalysesRequest());
   const games = usePlayedGames();
-  const analyses = useGameAnalyses();
+  const analyses = useReplayableAnalyses();
   const index = use(readOpeningIndexRequest(canCompareOpenings(games, events)));
   return useMemo(() => {
     const now = readNow();
@@ -39,6 +40,7 @@ export function useCoachDay(): CoachDayView {
     const input = {
       events,
       foundOnReturn,
+      pickedGoals,
       ratingByCardId,
       games,
       analyses,
@@ -54,5 +56,5 @@ export function useCoachDay(): CoachDayView {
       advice: composeCoachAdvice(projectCoachSituation(input, day)),
       hasGames: games.length > 0,
     };
-  }, [events, foundOnReturn, ratingByCardId, games, analyses, scheduler, index]);
+  }, [events, foundOnReturn, pickedGoals, ratingByCardId, games, analyses, scheduler, index]);
 }

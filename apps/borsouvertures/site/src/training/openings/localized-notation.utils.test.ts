@@ -19,15 +19,15 @@ describe('formatLocalizedMove', () => {
 describe('formatLocalizedMoves', () => {
   it('numbers the moves from the start of the game', () => {
     expect(formatLocalizedMoves(['e4', 'e5', 'Nf3'], 0)).toEqual({
-      en: '1. e4 e5 2. Nf3',
-      fr: '1. e4 e5 2. Cf3',
+      en: '1.\u00a0e4 e5 2.\u00a0Nf3',
+      fr: '1.\u00a0e4 e5 2.\u00a0Cf3',
     });
   });
 
   it('marks a first move that belongs to Black', () => {
     expect(formatLocalizedMoves(['Nc6', 'Bb5', 'a6'], 3)).toEqual({
-      en: '2... Nc6 3. Bb5 a6',
-      fr: '2... Cc6 3. Fb5 a6',
+      en: '2...\u00a0Nc6 3.\u00a0Bb5 a6',
+      fr: '2...\u00a0Cc6 3.\u00a0Fb5 a6',
     });
   });
 });

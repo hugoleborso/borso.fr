@@ -23,6 +23,7 @@ const NEW_SONG_DEFAULTS: Pick<
   | 'deezerTrackId'
   | 'deezerAlbumId'
   | 'spotifyTrackId'
+  | 'spotifyCheckedAt'
   | 'album'
   | 'durationSeconds'
   | 'isrcs'
@@ -42,6 +43,7 @@ const NEW_SONG_DEFAULTS: Pick<
   deezerTrackId: null,
   deezerAlbumId: null,
   spotifyTrackId: null,
+  spotifyCheckedAt: null,
   album: null,
   durationSeconds: null,
   isrcs: [],

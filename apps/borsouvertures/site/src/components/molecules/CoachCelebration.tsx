@@ -7,6 +7,11 @@ import {
 import type { CoachCharacterId } from '@/coach/coach-character.core';
 import { CelebrationBurst } from '@/components/atoms/CelebrationBurst';
 import { CoachAvatar } from '@/components/atoms/CoachAvatar';
+import {
+  COACH_FIT_CLASS,
+  COACH_ROOM_CLASS,
+  COACH_STAGE_CLASS,
+} from '@/components/atoms/coach-stage-styles';
 
 interface CoachCelebrationProps {
   celebration: Celebration;
@@ -15,7 +20,8 @@ interface CoachCelebrationProps {
   onNext: () => void;
 }
 
-const STAGE_CLASS = 'flex w-full flex-col items-center gap-3 text-center';
+const STAGE_CLASS =
+  'flex w-full min-h-0 flex-col items-center gap-3 tight:gap-1 sideways:gap-1 text-center';
 const HINT_CLASS = 'text-sm font-semibold underline underline-offset-4';
 
 // @FollowsBlueprint molecule-presentational
@@ -27,10 +33,12 @@ export function CoachCelebration({
 }: CoachCelebrationProps) {
   const { t } = useTranslation();
   const scene = (
-    <span key={celebration.kind} className={STAGE_CLASS}>
-      <span className="relative block w-36">
-        <CelebrationBurst kind={BURST_BY_CELEBRATION[celebration.kind]} />
-        <CoachAvatar characterId={characterId} mood="proud" />
+    <span key={celebration.kind} className={COACH_STAGE_CLASS}>
+      <span className={COACH_ROOM_CLASS}>
+        <span className={COACH_FIT_CLASS}>
+          <CelebrationBurst kind={BURST_BY_CELEBRATION[celebration.kind]} />
+          <CoachAvatar characterId={characterId} mood="proud" />
+        </span>
       </span>
       <span className="text-lg font-bold leading-tight text-balance motion-safe:animate-coach-enter-calm">
         {t(TITLE_KEY_BY_CELEBRATION[celebration.kind], { ...celebration })}

@@ -9,6 +9,8 @@ import {
   listBlunderCards,
 } from './blunder-cards.core';
 import english from '@/i18n/en.json';
+import french from '@/i18n/fr.json';
+import { BLUNDERS_PAY_LESS_FROM_DAY, computeCardPoints } from '@/ratings/points.core';
 import { buildAnalysis, buildBlunder, buildPlayedGame, FEN_BEFORE_QH5 } from './games.test-utils';
 
 // @FollowsBlueprint test-pure-unit
@@ -50,6 +52,51 @@ describe('listBlunderCards', () => {
       },
     ]);
   });
+
+  it('words a miss with the error of the opponent, never as a blunder, under the same id', () => {
+    const miss = buildBlunder({ kind: 'miss' });
+    const [card] = listBlunderCards([buildPlayedGame()], [buildAnalysis({ blunders: [miss] })]);
+    const error = { en: 'Qh5', fr: 'Dh5' };
+    expect(card?.cardId).toBe('blunder:chesscom-live-1001-5');
+    expect(card?.steps[0]).toMatchObject({
+      prompt: { kind: 'key', key: 'games.miss.prompt', values: { error } },
+      acceptedFirstMovesUci: ['g7g6', 'd8e7'],
+    });
+    expect(card?.explanation).toEqual({
+      kind: 'key',
+      key: 'games.miss.explanation',
+      values: {
+        error,
+        played: { en: 'Nf6', fr: 'Cf6' },
+        better: { en: 'g6', fr: 'g6' },
+        before: 48,
+        after: 0,
+      },
+    });
+  });
+
+  it('pays a miss the 10 points of a blunder', () => {
+    const replays = [buildBlunder(), buildBlunder({ ply: 3, kind: 'miss' })];
+    const cards = listBlunderCards([buildPlayedGame()], [buildAnalysis({ blunders: replays })]);
+    const points = cards.map(({ cardId }) =>
+      computeCardPoints({
+        cardId,
+        cardRating: null,
+        skillRating: 1200,
+        day: BLUNDERS_PAY_LESS_FROM_DAY,
+      }),
+    );
+    expect(points).toEqual([10, 10]);
+  });
+
+  it.each([english.games.miss, french.games.miss])(
+    'never calls a miss a blunder in %o',
+    (texts) => {
+      expect(JSON.stringify(texts)).not.toMatch(/blunder|gaffe/iu);
+      expect(texts.prompt).toContain('{{error}}');
+      expect(texts.explanation).toContain('{{error}}');
+    },
+  );
 
   it('shows no move of the opponent before the first move of the game', () => {
     const [card] = listBlunderCards(

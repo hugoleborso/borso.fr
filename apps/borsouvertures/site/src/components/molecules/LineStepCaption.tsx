@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import type { LineStep } from '@/decks/card.core';
+import { formatNotation } from '@/decks/move-notation.utils';
 import { describeMoveInWords } from './move-words.utils';
 
 interface LineStepCaptionProps {
@@ -10,8 +11,9 @@ interface LineStepCaptionProps {
 
 // @FollowsBlueprint molecule-presentational
 export function LineStepCaption({ step, position, stepCount }: LineStepCaptionProps) {
-  const { t } = useTranslation();
-  const notation = step?.notation ?? t('decks.line-stepper.start');
+  const { t, i18n } = useTranslation();
+  const notation =
+    step === null ? t('decks.line-stepper.start') : formatNotation(step.notation, i18n.language);
   const words = describeMoveInWords(t, step);
   return (
     <div className="flex flex-col min-h-11" aria-live="polite">

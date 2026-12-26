@@ -11,6 +11,7 @@ import { ExplorerMoveRow } from '@/components/atoms/ExplorerMoveRow';
 import { ExplorerMovesSheet } from '@/components/molecules/ExplorerMovesSheet';
 import { IconButton } from '@/components/molecules/IconButton';
 import { formatNumberedLine } from '@/decks/card.core';
+import { formatLineName, formatNotation } from '@/decks/move-notation.utils';
 import {
   applyExplorerMove,
   type ExplorerLine,
@@ -65,7 +66,7 @@ interface OpenExplorerProps {
 
 // @FollowsBlueprint organism-history-one-page-at-a-time
 export function OpenExplorer({ lines }: OpenExplorerProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { side, boardStyle, isEvaluationBarShown, isMoveSoundOn } = useAppState();
   const playedMovesUci = useExplorerMoves();
   const personalLines = usePersonalLines();
@@ -81,9 +82,14 @@ export function OpenExplorer({ lines }: OpenExplorerProps) {
   const isAddBlocked =
     playedMovesUci.length === 0 || (!addCheck.ok && addCheck.reason === 'already-in-deck');
   const isAtStart = playedMovesUci.length === 0;
-  const openingName = position.lastNamed?.name ?? t(TITLE_KEY_BY_IS_AT_START[`${isAtStart}`]);
+  const openingName = formatLineName(
+    position.lastNamed?.name ?? t(TITLE_KEY_BY_IS_AT_START[`${isAtStart}`]),
+    i18n.language,
+  );
   const movePath =
-    position.movesSan.length === 0 ? t('explore.start') : formatNumberedLine(position.movesSan);
+    position.movesSan.length === 0
+      ? t('explore.start')
+      : formatNotation(formatNumberedLine(position.movesSan), i18n.language);
   const highlightSquares = buildHighlightStyles(selectLastMoveSquares(playedMovesUci), theme);
   const candidateMoves = listCandidateMoves(position);
   const hasMoreMoves = hasMoreCandidates(position);
@@ -104,7 +110,8 @@ export function OpenExplorer({ lines }: OpenExplorerProps) {
 
   function addLine(): void {
     if (!addCheck.ok) {
-      setNotice(t(REFUSAL_KEY_BY_REASON[addCheck.reason], { move: addCheck.conflictingMoveSan }));
+      const move = formatNotation(addCheck.conflictingMoveSan ?? '', i18n.language);
+      setNotice(t(REFUSAL_KEY_BY_REASON[addCheck.reason], { move }));
       return;
     }
     recordDeckLineChange({

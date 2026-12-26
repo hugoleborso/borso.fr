@@ -65,6 +65,7 @@ export {
 } from '../setlists/setlists.schema';
 export { sketchClipTable, sketchLaneTable } from '../sketches/sketches.schema';
 export { songTable } from '../songs/songs.schema';
+export { spotifyConnectionTable } from '../spotify/spotify.schema';
 export { presenceTable } from '../streaks/streaks.schema';
 export { takeCommentTable, takeTable } from '../takes/takes.schema';
 export { taskTable } from '../tasks/tasks.schema';

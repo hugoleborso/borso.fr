@@ -32,6 +32,7 @@ export const BAND_COLLECTION_NAMES = [
   'studies',
   'notificationPreferences',
   'assistantGrants',
+  'spotifyConnection',
 ] as const;
 
 export type BandCollectionName = (typeof BAND_COLLECTION_NAMES)[number];
@@ -107,6 +108,7 @@ export const READ_GROUPS: Readonly<Record<string, ReadGroup>> = {
   '/api/studies/overview': onThePhone('studies'),
   '/api/notifications/preferences': onThePhone('notificationPreferences'),
   '/api/assistant-grants': onThePhone('assistantGrants'),
+  '/api/spotify/connection': onThePhone('spotifyConnection'),
   '/api/songs/search': exception('needs-the-network-now'),
   '/api/songs/:id/preview': exception('needs-the-network-now'),
   '/api/bars/search': exception('needs-the-network-now'),
@@ -124,6 +126,7 @@ export const READ_GROUPS: Readonly<Record<string, ReadGroup>> = {
   '/api/audience/concerts/:sessionId/state': exception('live-vote'),
   '/api/audience/concerts/:sessionId/rounds': exception('live-vote'),
   '/api/health': exception('not-band-data'),
+  '/api/spotify/callback': exception('not-band-data'),
   '/mcp': exception('not-band-data'),
   '/oauth/authorize': exception('not-band-data'),
   '/.well-known/oauth-authorization-server': exception('not-band-data'),
@@ -131,4 +134,8 @@ export const READ_GROUPS: Readonly<Record<string, ReadGroup>> = {
   '/.well-known/oauth-protected-resource/mcp': exception('not-band-data'),
   '/api/__test/production-boundary': exception('not-band-data'),
   '/api/__test/calendar-feeds/:fileName': exception('not-band-data'),
+  '/api/__test/spotify/authorize': exception('not-band-data'),
+  '/api/__test/spotify/v1/me': exception('not-band-data'),
+  '/api/__test/spotify/v1/search': exception('not-band-data'),
+  '/api/__test/spotify/playlists': exception('not-band-data'),
 };

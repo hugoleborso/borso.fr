@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { describeLine, playLineMove, selectFenAfterMove } from './training-line.utils';
+import {
+  describeLine,
+  listLineMoves,
+  playLineMove,
+  selectFenAfterMove,
+} from './training-line.utils';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const AFTER_E4 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
@@ -33,6 +38,15 @@ describe('selectFenAfterMove', () => {
     expect(selectFenAfterMove(START, 'e2e4')).toBe(AFTER_E4);
     expect(selectFenAfterMove(START, null)).toBe(START);
     expect(selectFenAfterMove(START, 'e2e5')).toBe(START);
+  });
+});
+
+describe('listLineMoves', () => {
+  it('gives the position after each move', () => {
+    expect(listLineMoves(START, ['e2e4', 'e2e4'])).toEqual([
+      { san: 'e4', fenAfter: AFTER_E4 },
+      { san: 'e2e4', fenAfter: AFTER_E4 },
+    ]);
   });
 });
 

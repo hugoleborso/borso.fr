@@ -5,6 +5,7 @@ import {
   projectGameReview,
   selectAnalysisOffer,
   selectRecalledCardIds,
+  selectSettledReviewKind,
   toTimeClassFilter,
 } from './game-list.core';
 import { buildAnalysis, buildBlunder, buildPlayedGame } from './games.test-utils';
@@ -52,15 +53,37 @@ describe('projectGameReview', () => {
   it('says a game is not analysed', () => {
     expect(projectGameReview(game, undefined, new Set())).toEqual({
       kind: 'not-analysed',
-      count: 0,
+      blunderCount: 0,
+      missCount: 0,
     });
   });
 
-  it('counts the blunders not recalled yet', () => {
-    expect(projectGameReview(game, analysis, new Set())).toEqual({ kind: 'to-replay', count: 2 });
+  it('counts the blunders and the misses not recalled yet, apart', () => {
+    const mixed = buildAnalysis({
+      blunders: [buildBlunder(), buildBlunder({ ply: 7 }), buildBlunder({ ply: 9, kind: 'miss' })],
+    });
+    expect(projectGameReview(game, mixed, new Set())).toEqual({
+      kind: 'to-replay',
+      blunderCount: 2,
+      missCount: 1,
+    });
     expect(
-      projectGameReview(game, analysis, new Set(['blunder:chesscom-live-1001-5'] as const)),
-    ).toEqual({ kind: 'to-replay', count: 1 });
+      projectGameReview(game, mixed, new Set(['blunder:chesscom-live-1001-5'] as const)),
+    ).toEqual({ kind: 'to-replay', blunderCount: 1, missCount: 1 });
+  });
+
+  it('is replayed only once the misses are too', () => {
+    const mixed = buildAnalysis({
+      blunders: [buildBlunder(), buildBlunder({ ply: 7, kind: 'miss' })],
+    });
+    const blunderOnly = new Set(['blunder:chesscom-live-1001-5'] as const);
+    expect(projectGameReview(game, mixed, blunderOnly)).toEqual({
+      kind: 'to-replay',
+      blunderCount: 0,
+      missCount: 1,
+    });
+    const both = new Set(['blunder:chesscom-live-1001-5', 'blunder:chesscom-live-1001-7'] as const);
+    expect(projectGameReview(game, mixed, both).kind).toBe('replayed');
   });
 
   it('says every blunder was replayed', () => {
@@ -68,14 +91,25 @@ describe('projectGameReview', () => {
       'blunder:chesscom-live-1001-5',
       'blunder:chesscom-live-1001-7',
     ] as const);
-    expect(projectGameReview(game, analysis, recalled)).toEqual({ kind: 'replayed', count: 0 });
+    expect(projectGameReview(game, analysis, recalled)).toEqual({
+      kind: 'replayed',
+      blunderCount: 0,
+      missCount: 0,
+    });
   });
 
   it('has nothing to replay without a blunder, or when each one was hurried', () => {
-    const nothing = { kind: 'nothing-to-replay', count: 0 };
+    const nothing = { kind: 'nothing-to-replay', blunderCount: 0, missCount: 0 };
     expect(projectGameReview(game, buildAnalysis({ blunders: [] }), new Set())).toEqual(nothing);
     const hurried = buildPlayedGame({ clockSecondsByPly: [60, 60, 50, 9, 40, 5, 30] });
     expect(projectGameReview(hurried, buildAnalysis(), new Set())).toEqual(nothing);
+  });
+});
+
+describe('selectSettledReviewKind', () => {
+  it('is any kind but a game that waits', () => {
+    expect(selectSettledReviewKind('to-replay')).toBeNull();
+    expect(selectSettledReviewKind('replayed')).toBe('replayed');
   });
 });
 
@@ -94,16 +128,29 @@ describe('selectRecalledCardIds', () => {
 describe('selectAnalysisOffer', () => {
   it('offers the latest games first, then more, then nothing', () => {
     expect(selectAnalysisOffer(GAMES, [])).toEqual({ kind: 'first', count: 3 });
-    expect(selectAnalysisOffer(GAMES, [buildAnalysis({ id: 'b' })])).toEqual({
+    expect(selectAnalysisOffer(GAMES, [buildAnalysis({ id: 'b', grades: [] })])).toEqual({
       kind: 'more',
       count: 2,
     });
     expect(
       selectAnalysisOffer(
         GAMES,
-        ['a', 'b', 'c'].map((id) => buildAnalysis({ id })),
+        ['a', 'b', 'c'].map((id) => buildAnalysis({ id, grades: [] })),
       ),
     ).toBeNull();
+  });
+
+  it('counts the games analysed before the grades, and says so when only they wait', () => {
+    expect(selectAnalysisOffer(GAMES, [buildAnalysis({ id: 'b' })])).toEqual({
+      kind: 'more',
+      count: 3,
+    });
+    const analyses = [
+      buildAnalysis({ id: 'a' }),
+      buildAnalysis({ id: 'b' }),
+      buildAnalysis({ id: 'c', grades: [] }),
+    ];
+    expect(selectAnalysisOffer(GAMES, analyses)).toEqual({ kind: 'again', count: 2 });
   });
 
   it('offers at most 20 games, and ignores the analysis of a game not shown', () => {

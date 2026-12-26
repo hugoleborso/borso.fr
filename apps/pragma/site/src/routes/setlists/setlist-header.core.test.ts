@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildSetlistHeader } from './setlist-header.core';
+import { buildSetlistHeader, listSongsLeftOut } from './setlist-header.core';
 
 const NOW = new Date('2026-10-28T10:00:00Z');
 const PAST = { id: 'past', kind: 'practice', date: '2026-10-01T18:00:00Z', venue: null };
@@ -39,5 +39,29 @@ describe('buildSetlistHeader', () => {
     expect(header.parentSession).toBeNull();
     expect(header.backTo).toBe('/setlists');
     expect(header.total).toEqual({ kind: 'minutes', hours: 0, minutes: '2' });
+  });
+});
+
+describe('listSongsLeftOut', () => {
+  const PLAYLIST = { id: 'p1', accountId: 'account-hugo', exportedAt: '2026-12-26T10:00:00Z' };
+  const ABSENT = {
+    id: 'absent',
+    spotifyTrackId: null,
+    links: [],
+    isrcs: ['FRZ039800212'],
+    spotifyCheckedAt: '2026-12-26T10:00:00Z',
+  };
+  const ENTRIES = [{ songId: 'absent' }];
+
+  it('lists the songs Spotify lacks once the setlist has a playlist', () => {
+    expect(listSongsLeftOut(PLAYLIST, ENTRIES, [ABSENT])).toEqual([ABSENT]);
+  });
+
+  it('lists none on a setlist never exported', () => {
+    expect(listSongsLeftOut(null, ENTRIES, [ABSENT])).toEqual([]);
+  });
+
+  it('lists none while the songs are not read', () => {
+    expect(listSongsLeftOut(PLAYLIST, ENTRIES, undefined)).toEqual([]);
   });
 });

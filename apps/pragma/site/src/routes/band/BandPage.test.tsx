@@ -51,6 +51,12 @@ describe('the band page', () => {
     expect(links[0]?.textContent).toBe('Tasks');
   });
 
+  it('ends its menu with the Spotify row', async () => {
+    await renderBandPage();
+    const connect = await screen.findByRole('button', { name: /Spotify/ });
+    expect(screen.getAllByRole('listitem').at(-1)?.contains(connect)).toBe(true);
+  });
+
   it('shows the menu or the band links, chosen from two tabs in its fixed header', async () => {
     await renderBandPage();
     const header = screen.getByRole('heading', { level: 1, name: 'Band' }).closest('header');

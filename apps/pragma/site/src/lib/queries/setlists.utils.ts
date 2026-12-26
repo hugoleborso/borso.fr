@@ -65,10 +65,10 @@ export function summarizeSetlists<Setlist extends SetlistRow>(
   setlists: readonly Setlist[],
   knownEntries: readonly Pick<EntryRow, 'setlistId' | 'songId'>[] | undefined,
 ): Setlist[] {
-  const grouped = groupEntriesBySetlist(knownEntries ?? []);
+  const grouped = knownEntries === undefined ? null : groupEntriesBySetlist(knownEntries);
   return setlists.map((setlist) => {
     const status = resolveSetlistStatus(setlist.status);
-    if (knownEntries === undefined) return { ...setlist, status };
+    if (grouped === null) return { ...setlist, status };
     const songIds = (grouped[setlist.id] ?? []).map((entry) => entry.songId);
     return { ...setlist, status, songIds, songCount: songIds.length };
   });

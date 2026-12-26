@@ -7,7 +7,9 @@ import {
   buildSetlistSummaries,
   isSetlistRenamable,
   placeSetlistsInSessions,
+  projectSetlist,
   resolveSetlistKind,
+  type Setlist,
   type SetlistCatalogueRow,
   type SetlistSummary,
   tallySongsPerSetlist,
@@ -43,6 +45,8 @@ import { addWideEventFields } from '../helpers/observability/wide-event.adapter'
 
 type SetlistCreateInput = z.infer<typeof setlistCreateSchema>;
 
+export type SetlistAnswer = Setlist<SetlistRow>;
+
 export type LinkOutcome = { kind: 'ok' } | { kind: 'not-found' };
 
 async function notifySetlistChanged(
@@ -67,7 +71,7 @@ export async function notifySetlistChangedById(
 }
 
 async function readSetlistCatalogue() {
-  const setlists = await listSetlists();
+  const setlists = (await listSetlists()).map((row) => projectSetlist(row));
   addWideEventFields({ 'setlist.listed': setlists.length });
   const setlistIds = setlists.map((setlist) => setlist.id);
   const [entryOwners, links] = await Promise.all([
@@ -90,7 +94,7 @@ export async function getSetlistCatalogue(): Promise<SetlistCatalogueRow[]> {
 }
 
 export async function getSetlistsOfSession(sessionId: string): Promise<SetlistSummary[]> {
-  const setlists = await listSetlistsOfSession(sessionId);
+  const setlists = (await listSetlistsOfSession(sessionId)).map((row) => projectSetlist(row));
   addWideEventFields({ 'session.id': sessionId, 'setlist.listed': setlists.length });
   const setlistIds = setlists.map((setlist) => setlist.id);
   const entryOwners = await listEntryOwners(setlistIds);
@@ -101,9 +105,10 @@ export async function getSetlistsOfSession(sessionId: string): Promise<SetlistSu
   );
 }
 
-export async function findSetlist(setlistId: string): Promise<SetlistRow | null> {
+export async function findSetlist(setlistId: string): Promise<SetlistAnswer | null> {
   addWideEventFields({ 'setlist.id': setlistId });
-  return await findSetlistById(setlistId);
+  const setlist = await findSetlistById(setlistId);
+  return setlist === null ? null : projectSetlist(setlist);
 }
 
 async function attachToSessionWithin(
@@ -121,7 +126,7 @@ async function attachToSessionWithin(
 export async function createSetlist(
   input: SetlistCreateInput,
   actor: WriteActor,
-): Promise<{ kind: 'ok'; setlist: SetlistRow } | { kind: 'session-not-found' }> {
+): Promise<{ kind: 'ok'; setlist: SetlistAnswer } | { kind: 'session-not-found' }> {
   const { id, name, sessionId } = input;
   const written = await runInOneSetlistTransaction(async (executor) => {
     const isSessionMissing =
@@ -134,7 +139,7 @@ export async function createSetlist(
     return inserted;
   });
   if (written === null) return { kind: 'session-not-found' };
-  const setlist = written.row;
+  const setlist = projectSetlist(written.row);
   addWideEventFields({ 'setlist.id': setlist.id, 'session.id': sessionId });
   if (!written.isNew) return { kind: 'ok', setlist };
   await notifySetlistChanged(setlist, actor);
@@ -142,7 +147,7 @@ export async function createSetlist(
 }
 
 export type RenameOutcome =
-  | { kind: 'ok'; setlist: SetlistRow }
+  | { kind: 'ok'; setlist: SetlistAnswer }
   | { kind: 'not-found' }
   | { kind: 'not-renamable' };
 
@@ -159,7 +164,7 @@ export async function renameSetlist(
   const setlist = await updateSetlistName(setlistId, name);
   if (setlist === null) return { kind: 'not-found' };
   await notifySetlistChanged(setlist, actor);
-  return { kind: 'ok', setlist };
+  return { kind: 'ok', setlist: projectSetlist(setlist) };
 }
 
 export async function getManualSetlistSongIdsOfSession(sessionId: string): Promise<string[]> {

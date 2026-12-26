@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
+import { QueryClient } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { audienceKeys, useCastVote } from './audience.queries';
+import { audienceKeys, useCastVote, useConcertVoteState } from './audience.queries';
 import type { ConcertStateCache } from './audience.utils';
 import {
   createIsolatedQueryClient,
@@ -61,6 +62,27 @@ describe('two votes sent one after the other', () => {
     acceptance?.resolve(jsonResponse({ roundId: 'round-1', songId: 'second' }, 201));
     await flushMicrotasks();
     expect(readVotes()).toEqual(['second']);
+    tree.unmount();
+  });
+});
+
+function ProbeRound(): string {
+  return useConcertVoteState(CONCERT_ID, 'ballot').data?.state.round?.id ?? 'no round';
+}
+
+describe('the state of the vote on a phone that opens the page again', () => {
+  let stub: ReturnType<typeof stubFetch> | null = null;
+  afterEach(() => stub?.restore());
+
+  it('shows the round open now over the kept answer of a settled one', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 300_000 } } });
+    queryClient.setQueryData(audienceKeys.state(CONCERT_ID), buildState());
+    const round = { id: 'round-2', openedAt: '', closesAt: '', settledAt: null };
+    const answer = { state: { ...buildState().state, round } };
+    stub = stubFetch(async () => jsonResponse(answer));
+    const tree = mountWithClient(queryClient, <ProbeRound />);
+    expect(tree.container.textContent).toBe('no round');
+    await vi.waitFor(() => expect(tree.container.textContent).toBe('round-2'));
     tree.unmount();
   });
 });

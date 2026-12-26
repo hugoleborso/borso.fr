@@ -29,6 +29,7 @@ export { isPracticeTodayRequested } from './test-seed.core';
 import { seedPresences } from './test-seed-presences.service';
 import { seedFormerMemberInspiration } from './test-seed-edge-cases.service';
 import { SEED_TASKS } from './test-seed-task-board.core';
+import { readSeedRecording } from './test-seed-spotify.core';
 import { seedConcertGear } from './test-seed-gear.service';
 import {
   buildSeedCharts,
@@ -46,6 +47,10 @@ const CONCERT_PUBLIC_MESSAGE = 'Portes à 20 h, premier morceau à 20 h 30.';
 const SEED_ADMIN_PASSWORD = 'pragma-preview';
 const SEED_SETLIST_NAME = 'Set principal';
 
+const SPOTIFY_ANSWERS_NOTHING = {
+  fetcher: async () => await Promise.resolve(new Response(null, { status: 503 })),
+};
+
 type SongCreateInput = Parameters<typeof insertSongWithoutNotice>[0];
 
 function buildSongInput(
@@ -54,11 +59,11 @@ function buildSongInput(
   instrumentIdByName: ReadonlyMap<string, string>,
 ): SongCreateInput {
   return {
+    ...readSeedRecording(song.title),
     title: song.title,
     artist: song.artist,
     status: song.status,
     origin: song.origin,
-    links: [],
     charts: buildSeedCharts(song, instrumentIdByName),
     tonalityStart: song.tonalityStart,
     tonalityEnd: null,
@@ -69,7 +74,6 @@ function buildSongInput(
     spotifyTrackId: null,
     album: null,
     durationSeconds: null,
-    isrcs: [],
     tags: [],
     structureNotes: song.structureNotes,
     gimmickNotes: song.gimmickNotes,
@@ -149,7 +153,10 @@ async function seedSongs(
   const songIds: string[] = [];
   for (const seed of SEED_SONGS) {
     const lineup = buildSeedLineup(seed.lineup, memberIdByName, instrumentIdByName);
-    const created = await insertSongWithoutNotice(buildSongInput(seed, lineup, instrumentIdByName));
+    const created = await insertSongWithoutNotice(
+      buildSongInput(seed, lineup, instrumentIdByName),
+      SPOTIFY_ANSWERS_NOTHING,
+    );
     if (created.kind !== 'ok') throw new Error(`seed song ${seed.title} names a taken track`);
     songIds.push(created.song.id);
   }

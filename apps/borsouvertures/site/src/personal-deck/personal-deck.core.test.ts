@@ -209,8 +209,8 @@ describe('buildPersonalDecks', () => {
       },
       {
         positionKey: 'rnbqkbnr/pppp1ppp/4p3/8/3PP3/8/PPP2PPP/RNBQKBNR b KQkq -',
-        en: '1. e4 e6 2. d4',
-        fr: '1. e4 e6 2. d4',
+        en: '1.\u00a0e4 e6 2.\u00a0d4',
+        fr: '1.\u00a0e4 e6 2.\u00a0d4',
         source: 'opening-name',
       },
     ]);
@@ -228,10 +228,10 @@ describe('buildPersonalDecks', () => {
       'Sicilian Defense: Closed',
       'Sicilian Defense: Closed (2)',
       'Sicilian Defense: Closed (3)',
-      '1. e4 e6 2. d4',
+      '1.\u00a0e4 e6 2.\u00a0d4',
     ]);
     expect(white?.lines[3]).toEqual({
-      name: '1. e4 e6 2. d4',
+      name: '1.\u00a0e4 e6 2.\u00a0d4',
       movesSan: ['e4', 'e6', 'd4'],
       movesUci: FRENCH,
     });

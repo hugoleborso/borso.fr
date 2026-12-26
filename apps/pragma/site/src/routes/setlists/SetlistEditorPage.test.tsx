@@ -30,6 +30,7 @@ const SETLIST = {
   songIds: [],
   sessionIds: [],
   sessionPlaces: [],
+  spotifyPlaylist: null,
 };
 
 function song(id: string, title: string, artist: string, tonalityStart: string | null) {
@@ -69,10 +70,12 @@ const activeStubs: FetchStub[] = [];
 function stubSetlistApi(
   answerWrite: (write: Request) => Promise<Response> = () =>
     Promise.resolve(jsonResponse({ error: 'not-stubbed' }, 404)),
+  lists: Readonly<Record<string, object>> = {},
 ): void {
   const stub = stubFetch(async (request) => {
     if (request.method !== 'GET') return await answerWrite(request);
     const path = new URL(request.url).pathname;
+    if (lists[path] !== undefined) return jsonResponse(lists[path]);
     if (path === '/api/setlists') return jsonResponse({ setlists: [SETLIST] });
     if (path === '/api/setlists/entries') return jsonResponse({ entries: ENTRIES });
     if (path === '/api/songs') return jsonResponse({ songs: SONGS });
@@ -131,6 +134,21 @@ describe('the setlist editor page', () => {
     expect(within(header).getByRole('tab', { name: 'Lineup' }).getAttribute('aria-selected')).toBe(
       'true',
     );
+  });
+
+  it('names the concert once, on the way back to it, and not again under the title', async () => {
+    const concert = { id: 'concert-1', kind: 'concert', date: '2026-12-24', venue: null };
+    stubSetlistApi(undefined, {
+      '/api/sessions': { sessions: [concert] },
+      '/api/setlists': { setlists: [{ ...SETLIST, sessionIds: [concert.id] }] },
+    });
+    renderEditorPage();
+    const title = await screen.findByRole('heading', { level: 1, name: 'Concert' });
+    const header = title.closest('header');
+    if (header === null) throw new Error('no page header');
+    const back = await within(header).findByRole('link', { name: /^Concert · .*Dec/u });
+    expect(within(header).getAllByText(/Dec/u)).toEqual([back]);
+    await waitFor(() => expect(title.nextElementSibling?.textContent).toMatch(/^2\ssongs/u));
   });
 
   it('copies the running order with each key, and says so', async () => {

@@ -73,12 +73,12 @@ describe('playHiddenMoves', () => {
     for (const san of ['Qe7', 'Qxh8', 'Qxe4+']) before.move(san);
     expect(hidden.game.fen()).toBe(before.fen());
     expect({
-      moves: hidden.moves.map(({ lan }) => lan),
-      values: hidden.values,
+      movesUci: hidden.movesUci,
+      text: hidden.text,
       seed: hidden.seed,
     }).toEqual({
-      moves: ['d8e7', 'e5h8', 'e7e4'],
-      values: { movesEnglish: '3... Qe7 4. Qxh8 Qxe4', movesFrench: '3... De7 4. Dxh8 Dxe4' },
+      movesUci: ['d8e7', 'e5h8', 'e7e4'],
+      text: { en: '3...\u00a0Qe7 4.\u00a0Qxh8 Qxe4', fr: '3...\u00a0De7 4.\u00a0Dxh8 Dxe4' },
       seed: '5',
     });
   });
@@ -88,7 +88,7 @@ describe('playHiddenMoves', () => {
       ...buildLine(['Alpha', LONG_LINE.split(' ').slice(0, 9).join(' ')]),
       identity: 3,
     };
-    expect(playHiddenMoves(line, 8).moves.map(({ san }) => san)).toEqual(['Bxc3']);
+    expect(playHiddenMoves(line, 8).text.en).toBe('4...\u00a0Bxc3');
   });
 
   it('promotes a hidden pawn', () => {

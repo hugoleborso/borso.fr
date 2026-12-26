@@ -148,6 +148,18 @@ describe('composeCoachAdvice', () => {
     });
   });
 
+  it.each([
+    ['in the day', {}],
+    ['in the evening, with a flame', { localHour: 20, streakDays: 3 }],
+    ['with something to say', { gap: GAP, clockSignal: CLOCK, weakSkill: WEAK }],
+  ])('never says the day is over %s, when the missions are done and not the goal', (_when, now) => {
+    const goal = { points: 130, goal: 300, isReached: false };
+    const situation = buildSituation({ ...now, goal, nextMissionSkill: null });
+    expect(composeCoachAdvice(situation).kind).not.toBe('goal-reached');
+    const reached = { ...goal, goal: 100, isReached: true };
+    expect(composeCoachAdvice({ ...situation, goal: reached }).kind).toBe('goal-reached');
+  });
+
   it('never says the same words two days in a row', () => {
     const today = composeCoachAdvice(buildSituation());
     const tomorrow = composeCoachAdvice(buildSituation({ today: '1970-01-02' }));

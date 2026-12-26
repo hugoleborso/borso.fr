@@ -50,6 +50,8 @@ export const UNKEPT_WRITES: readonly UnkeptWrite[] = [
   },
   { method: 'ANY', path: '/api/uploads/*', reason: 'needs-the-network-now' },
   { method: 'POST', path: '/api/takes/sign', reason: 'needs-the-network-now' },
+  { method: 'POST', path: '/api/spotify/authorization', reason: 'needs-the-network-now' },
+  { method: 'PUT', path: '/api/setlists/:id/spotify-playlist', reason: 'needs-the-network-now' },
   { method: 'ANY', path: '/mcp', reason: 'needs-the-network-now' },
   { method: 'ANY', path: '/api/__test/*', reason: 'needs-the-network-now' },
   { method: 'POST', path: '/api/takes', reason: 'has-its-own-queue' },

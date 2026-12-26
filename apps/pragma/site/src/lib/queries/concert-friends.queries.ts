@@ -15,8 +15,8 @@ import { askBand, changeBand, keepAnsweredRows, readBand } from '../band/band.se
 import { rollBackWrite, writeKeepingStaleness } from './cache-write.queries';
 import { CONCERT_CHANGE_REQUESTS } from './concert-change-requests.queries';
 import { concertRegistrationKeys } from './concert-registrations.queries';
+import { STALE_ON_EVERY_VISIT_MS } from './network-retry.core';
 
-const STALE_ON_EVERY_VISIT_MS = 0;
 const FIRST_REFUSED_STATUS = 400;
 const REGISTRATIONS_WRITE_SCOPE = { id: 'concert-registrations-writes' } as const;
 

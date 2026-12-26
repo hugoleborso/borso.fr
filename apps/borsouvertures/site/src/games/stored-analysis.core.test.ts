@@ -32,6 +32,40 @@ describe('listValidAnalyses', () => {
     expect(listValidAnalyses([broken, buildAnalysis(), null])).toEqual([buildAnalysis()]);
   });
 
+  it('reads an analysis kept before the misses as blunders without grades', () => {
+    const { kind, ...before } = buildBlunder();
+    expect(kind).toBe('blunder');
+    const [analysis] = listValidAnalyses([{ ...buildAnalysis(), blunders: [before] }]);
+    expect(analysis).toEqual(buildAnalysis());
+    expect(analysis?.grades).toBeUndefined();
+  });
+
+  it('keeps a miss and the grade of each move', () => {
+    const analysis = buildAnalysis({
+      blunders: [buildBlunder({ kind: 'miss' })],
+      grades: [
+        { grade: 'brilliant', loss: 0 },
+        { grade: 'great', loss: 0 },
+        { grade: 'best', loss: 0 },
+        { grade: 'excellent', loss: 1.2 },
+        { grade: 'good', loss: 5 },
+        { grade: 'inaccuracy', loss: 9.9 },
+        { grade: 'mistake', loss: 12 },
+        { grade: 'miss', loss: 30 },
+        { grade: 'blunder', loss: 100 },
+      ],
+    });
+    expect(listValidAnalyses([analysis])).toEqual([analysis]);
+  });
+
+  it.each([
+    { grade: 'book', loss: 0 },
+    { grade: 'superb', loss: 0 },
+    { grade: 'best', loss: -1 },
+  ])('drops an analysis that holds the grade %o', (grade) => {
+    expect(listValidAnalyses([{ ...buildAnalysis(), grades: [grade] }])).toEqual([]);
+  });
+
   it('drops an analysis without a date', () => {
     expect(listValidAnalyses([buildAnalysis({ analysedAt: 'soon' })])).toEqual([]);
   });

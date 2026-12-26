@@ -1,12 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildReviewCard, listReviewCards, type ReviewCard } from '@/decks/card.core';
+import { buildReviewCard, type ReviewCard } from '@/decks/card.core';
 import {
   buildExampleDeck,
   buildNameDeck,
   EXAMPLE_NAME_CARD,
   EXAMPLE_TRAP_CARD,
 } from '@/decks/deck.test-utils';
-import type { MoveCard } from '@/decks/deck.utils';
 import { buildReviewDriver } from './review-machine.test-utils';
 import {
   createReviewMachine,
@@ -25,22 +24,29 @@ import {
 import { buildEventId, PHONE } from './review.test-utils';
 
 const deck = buildExampleDeck();
-const reviewCards = listReviewCards(
-  [deck],
-  deck.cards.map((card) => card.cardId),
-);
-const [firstCard, secondCard] = reviewCards;
-if (firstCard === undefined || secondCard === undefined) throw new Error('the example has cards');
+const [EXAMPLE_IDEA = null] = deck.ideas;
 
-function readMoveCard(reviewCard: ReviewCard): MoveCard {
-  if (reviewCard.card.kind !== 'move') throw new Error('the example holds move cards');
-  return reviewCard.card;
-}
+const firstCard = buildReviewCard(deck, {
+  ...EXAMPLE_TRAP_CARD,
+  cardId: 'trap:first',
+  fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1',
+  opponentMoveUci: 'd2d4',
+  solutionUci: ['d7d5'],
+});
+const secondCard = buildReviewCard(deck, {
+  ...EXAMPLE_TRAP_CARD,
+  cardId: 'trap:second',
+  fen: 'rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2',
+  opponentMoveUci: 'c2c4',
+  solutionUci: ['e7e5'],
+});
 
-const WHITE_FIRST_MOVE: ReviewCard = {
+const FIRST_ASKED_FEN = firstCard.steps[0]?.fen;
+
+const CARD_WITH_NO_OPPONENT_MOVE: ReviewCard = {
   ...firstCard,
   opponentMove: null,
-  card: { ...readMoveCard(firstCard), cardId: 'move:vienna-game:start', opponentMoveUci: null },
+  card: { ...firstCard.card, cardId: 'trap:start' },
 };
 
 const NAME_CARD = buildReviewCard(buildNameDeck([EXAMPLE_NAME_CARD]), EXAMPLE_NAME_CARD);
@@ -105,7 +111,7 @@ describe('the review machine before and at the start', () => {
     driver.fireNextTimer();
     expect(machine.getSnapshot()).toMatchObject({
       phase: 'asking',
-      fen: firstCard.card.fen,
+      fen: FIRST_ASKED_FEN,
       isOpponentMovePending: false,
     });
   });
@@ -118,21 +124,18 @@ describe('the review machine before and at the start', () => {
   });
 
   it('asks at once, with no timer, when the reader moves first', () => {
-    const { driver, machine } = startSession([WHITE_FIRST_MOVE]);
+    const { driver, machine } = startSession([CARD_WITH_NO_OPPONENT_MOVE]);
     expect(driver.pendingTimers).toEqual([]);
     expect(machine.getSnapshot()).toMatchObject({
-      fen: WHITE_FIRST_MOVE.card.fen,
+      fen: CARD_WITH_NO_OPPONENT_MOVE.card.fen,
       isOpponentMovePending: false,
     });
     expect(machine.playMove('d7d5')).toBe('recalled');
   });
 
-  it('records the start, and the new cards only when there are some', () => {
-    expect(startSession([firstCard], 0).driver.productEvents).toEqual([
-      { name: 'review_session_started' },
-    ]);
+  it('records the new cards only when there are some', () => {
+    expect(startSession([firstCard], 0).driver.productEvents).toEqual([]);
     expect(startSession([firstCard], 3).driver.productEvents).toEqual([
-      { name: 'review_session_started' },
       { name: 'new_cards_introduced', count: 3 },
     ]);
   });
@@ -144,10 +147,7 @@ describe('the review machine before and at the start', () => {
       current: null,
       cardCount: 0,
     });
-    expect(driver.productEvents).toEqual([
-      { name: 'review_session_started' },
-      { name: 'review_session_completed' },
-    ]);
+    expect(driver.productEvents).toEqual([{ name: 'review_session_completed' }]);
   });
 });
 
@@ -178,7 +178,7 @@ describe('answering a card', () => {
     ]);
     expect(driver.productEvents.at(-1)).toEqual({
       name: 'card_reviewed',
-      cardKind: 'move',
+      cardKind: 'trap',
       outcome: 'recalled',
     });
   });
@@ -216,7 +216,7 @@ describe('answering a card', () => {
   });
 
   it('leaves the next card alone when the reader does not wait for the book move', () => {
-    const { driver, machine } = startSession([WHITE_FIRST_MOVE, secondCard]);
+    const { driver, machine } = startSession([CARD_WITH_NO_OPPONENT_MOVE, secondCard]);
     machine.playMove('g8f6');
     machine.advance();
     const nextCard = machine.getSnapshot();
@@ -332,10 +332,10 @@ describe('moving through a session', () => {
   });
 
   it('hands over a missed card once it is found on its return', () => {
-    const { driver, machine } = startSession([NAME_CARD, WHITE_FIRST_MOVE]);
+    const { driver, machine } = startSession([NAME_CARD, CARD_WITH_NO_OPPONENT_MOVE]);
     machine.chooseName('Scotch Game');
     machine.advance();
-    machine.playMove(WHITE_FIRST_MOVE.steps[0]?.moveUci ?? '');
+    machine.playMove(CARD_WITH_NO_OPPONENT_MOVE.steps[0]?.moveUci ?? '');
     machine.advance();
     machine.chooseName('Ruy Lopez');
     machine.advance();
@@ -366,7 +366,7 @@ describe('moving through a session', () => {
     expect(machine.getSnapshot()).toBe(asking);
     driver.fireNextTimer();
     expect(machine.getSnapshot()).toMatchObject({
-      fen: secondCard.card.fen,
+      fen: secondCard.steps[0]?.fen,
       isOpponentMovePending: false,
     });
   });
@@ -427,9 +427,9 @@ describe('what the screen reads off a snapshot', () => {
   });
 
   it('gives the recalled share as a whole percent', () => {
-    expect(selectRecalledPercent(asking)).toBe(0);
-    expect(selectRecalledPercent({ ...asking, answeredCount: 3, recalledCount: 2 })).toBe(67);
-    expect(selectRecalledPercent({ ...asking, answeredCount: 4, recalledCount: 4 })).toBe(100);
+    expect(selectRecalledPercent(0, 0)).toBe(0);
+    expect(selectRecalledPercent(2, 3)).toBe(67);
+    expect(selectRecalledPercent(4, 4)).toBe(100);
   });
 
   it('names the status of the card', () => {
@@ -630,14 +630,11 @@ describe('what the screen reads off a trap card or a name card', () => {
     expect(listAnswerMoves({ ...answered, current: NAME_CARD })).toEqual([]);
   });
 
-  it('shows the idea of a move card once answered, and of another kind when it has one', () => {
-    expect(isIdeaShown({ ...answered, current: firstCard })).toBe(true);
-    expect(isIdeaShown({ ...answered, current: { ...firstCard, idea: null } })).toBe(true);
-    expect(isIdeaShown({ ...answered, current: firstCard, phase: 'asking' })).toBe(false);
+  it('shows the idea of a card that has one, once answered', () => {
+    const cardWithIdea = { ...NAME_CARD, idea: EXAMPLE_IDEA };
+    expect(isIdeaShown({ ...answered, current: cardWithIdea })).toBe(true);
+    expect(isIdeaShown({ ...answered, current: cardWithIdea, phase: 'asking' })).toBe(false);
     expect(isIdeaShown(answered)).toBe(false);
-    expect(isIdeaShown({ ...answered, current: { ...NAME_CARD, idea: firstCard.idea } })).toBe(
-      true,
-    );
     expect(isIdeaShown({ ...answered, current: null })).toBe(false);
   });
 

@@ -6,7 +6,8 @@ import { bandListKey, type KeptList, selectNextConcertId } from './band-lists.co
 
 type EarlierRead = PersistedClient['clientState']['queries'][number];
 type Rows = readonly object[] | null;
-type ReadRows = (data: unknown, ownerId: string) => Rows;
+type ReadRows = (data: unknown) => Rows;
+type ReadRowsOfOwner = (data: unknown, ownerId: string) => Rows;
 
 const ONE_FIELD_LEFT = 1;
 const REGISTRATIONS_KEY = ['concert-registrations', 'registrations'] as const;
@@ -32,7 +33,7 @@ function isEarlierCopy(value: unknown): value is PersistedClient {
 }
 
 function isEarlierRead(read: EarlierRead): boolean {
-  return earlierReadSchema.safeParse(read).success && read.state.data !== undefined;
+  return earlierReadSchema.safeParse(read).success;
 }
 
 function readField(data: unknown, field: string): unknown {
@@ -60,16 +61,16 @@ const readFanWishes: ReadRows = (data) => {
   return songIds.success ? songIds.data.map((songId) => ({ songId })) : null;
 };
 
-const readMemberInstruments: ReadRows = (data, memberId) =>
+const readMemberInstruments: ReadRowsOfOwner = (data, memberId) =>
   readRows(readField(data, 'instruments'))?.map((instrument) => ({
     memberId,
     instrumentId: readField(instrument, 'id'),
   })) ?? null;
 
-const readAnnouncement: ReadRows = (data, sessionId) =>
-  readOnlyRow(data, sessionId)?.map((announcement) => ({ ...announcement, sessionId })) ?? null;
+const readAnnouncement: ReadRowsOfOwner = (data, sessionId) =>
+  readOnlyRow(data)?.map((announcement) => ({ ...announcement, sessionId })) ?? null;
 
-const readVotes: ReadRows = (data, setlistId) => {
+const readVotes: ReadRowsOfOwner = (data, setlistId) => {
   const tallies = talliesSchema.safeParse(readField(data, 'tallies'));
   if (!tallies.success) return null;
   const updatedAt = readField(data, 'lastScoredAt');
@@ -84,10 +85,10 @@ const readVotes: ReadRows = (data, setlistId) => {
   );
 };
 
-interface EarlierList {
+interface EarlierList<Read = ReadRows> {
   readonly name: BandCollectionName;
   readonly key: readonly string[];
-  readonly rowsOf: ReadRows;
+  readonly rowsOf: Read;
 }
 
 // @FollowsBlueprint core-lookup-table
@@ -116,10 +117,11 @@ const WHOLE_LISTS: readonly EarlierList[] = [
     rowsOf: rowsIn('preferences'),
   },
   { name: 'assistantGrants', key: ['assistant-grants', 'list'], rowsOf: readRows },
+  { name: 'spotifyConnection', key: ['spotify', 'connection'], rowsOf: readOnlyRow },
 ];
 
 // @FollowsBlueprint core-lookup-table
-const LISTS_BY_OWNER: readonly EarlierList[] = [
+const LISTS_BY_OWNER: readonly EarlierList<ReadRowsOfOwner>[] = [
   { name: 'setlistEntries', key: ['setlists', 'entries'], rowsOf: rowsIn('entries') },
   { name: 'setlistBreaks', key: ['setlists', 'breaks'], rowsOf: rowsIn('breaks') },
   { name: 'setlistVotes', key: ['voting', 'board'], rowsOf: readVotes },
@@ -159,6 +161,7 @@ function placeInSessions(reads: readonly EarlierRead[], setlist: object): object
   const detail = readField(findData(reads, ['setlists', 'detail', String(id)]), 'setlist');
   const sessionPlaces = sessionIds.map((sessionId) => {
     const ofSession = findData(reads, ['setlists', 'bySession', sessionId]);
+    // Stryker disable next-line ArrayDeclaration: equivalent mutant, a list that holds no setlist gives the first place too.
     const listed = readRows(readField(ofSession, 'setlists')) ?? [];
     const position = listed.findIndex((candidate) => readField(candidate, 'id') === id);
     return { sessionId, position: Math.max(0, position) };
@@ -202,12 +205,15 @@ function keepList(
 }
 
 function moveWholeList(reads: readonly EarlierRead[], { name, key, rowsOf }: EarlierList) {
-  const source = reads.find((read) => isUnder(read, key));
-  const rows = source === undefined ? null : rowsOf(source.state.data, '');
-  if (source === undefined || rows === null) return [];
-  const complete =
-    name === 'setlists' ? rows.map((setlist) => placeInSessions(reads, setlist)) : [...rows];
-  return keepList(name, [source], { rows: complete });
+  return reads
+    .filter((read) => isUnder(read, key))
+    .flatMap((source) => {
+      const rows = rowsOf(source.state.data);
+      if (rows === null) return [];
+      const complete =
+        name === 'setlists' ? rows.map((setlist) => placeInSessions(reads, setlist)) : [...rows];
+      return keepList(name, [source], { rows: complete });
+    });
 }
 
 function moveListByOwner(reads: readonly EarlierRead[], name: BandCollectionName) {
@@ -232,10 +238,13 @@ function moveListByOwner(reads: readonly EarlierRead[], name: BandCollectionName
 
 function moveRegistrations(reads: readonly EarlierRead[], concertId: string | null) {
   if (concertId === null) return [];
-  const source = reads.find((read) => isUnder(read, [...REGISTRATIONS_KEY, concertId]));
-  const rows = readRows(readField(source?.state.data, 'registrations'));
-  if (source === undefined || rows === null) return [];
-  return keepList('registrations', [source], { rows: [...rows], sessionId: concertId });
+  return reads
+    .filter((read) => isUnder(read, [...REGISTRATIONS_KEY, concertId]))
+    .flatMap((source) => {
+      const rows = readRows(readField(source.state.data, 'registrations'));
+      if (rows === null) return [];
+      return keepList('registrations', [source], { rows: [...rows], sessionId: concertId });
+    });
 }
 
 function isOfFriends(read: EarlierRead): boolean {
@@ -247,9 +256,9 @@ export function moveEarlierCopy(text: string | null, now: Date): PersistedClient
   const copy = parseStoredRecord(text, z.custom<PersistedClient>(isEarlierCopy));
   if (copy === null) return null;
   const reads = copy.clientState.queries.filter(isEarlierRead);
-  const sessions = sessionsSchema
-    .catch([])
-    .parse(readField(findData(reads, ['sessions', 'list']), 'sessions'));
+  const listedSessions = readField(findData(reads, ['sessions', 'list']), 'sessions');
+  // Stryker disable next-line ArrayDeclaration: equivalent mutant, a session of no kind is no concert.
+  const sessions = sessionsSchema.catch([]).parse(listedSessions);
   const concertId = selectNextConcertId(sessions, now);
   return {
     ...copy,

@@ -9,6 +9,7 @@ import { derivePositionKey, type PositionKey } from '@domain/position-key.core';
 import { buildMoveCardId } from '@domain/review-event.core';
 import { formatNumberedLine } from '@/decks/card.core';
 import type { BuiltDeck, BuiltDeckLine, Idea, MoveCard } from '@/decks/deck.utils';
+import { formatLineName } from '@/decks/move-notation.utils';
 import { uciFromSquare, uciPromotion, uciToSquare } from '@/openings/uciSquare.utils';
 import type { Side } from '@/state/persistedState.utils';
 
@@ -51,6 +52,8 @@ export const PERSONAL_DECK_ID_BY_SIDE = {
   white: 'my-lines-white',
   black: 'my-lines-black',
 } as const satisfies Record<Side, string>;
+
+const FRENCH = 'fr';
 
 export const PERSONAL_DECK_NAME_KEY = 'decks.my-lines';
 
@@ -207,7 +210,7 @@ function buildPersonalDeck(side: Side, lines: readonly PersonalLine[]): BuiltDec
         ideas.set(move.ideaPositionKey, {
           positionKey: move.ideaPositionKey,
           en: name,
-          fr: name,
+          fr: formatLineName(name, FRENCH),
           source: 'opening-name',
         });
       }

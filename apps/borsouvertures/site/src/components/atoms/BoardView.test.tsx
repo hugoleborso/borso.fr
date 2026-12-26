@@ -9,6 +9,7 @@ import {
   type EvaluationBarView,
   selectEvaluationBarView,
 } from '@/opponent/stockfish-evaluation.core';
+import { BoardStage } from './BoardStage';
 import { BoardView } from './BoardView';
 import type { BoardMark } from './board-mark.utils';
 import { buildNamedPieces } from './boardPieces';
@@ -256,6 +257,24 @@ describe('BoardView evaluation bar', () => {
     expect(bar.textContent).toBe('+0.6');
     expect(bar.className).toContain('w-(--evaluation-bar-size)');
     expect(bar.matches('[data-evaluation-bar]')).toBe(true);
+  });
+
+  it('keeps 12 px for the bar, and writes the longest reading along it on one line', () => {
+    render(<BoardStage label="Stage" header={null} board={null} panel={null} />);
+    expect(document.querySelector('[data-board-stage]')?.className).toContain(
+      'has-[[data-evaluation-bar]]:[--evaluation-bar-size:0.75rem]',
+    );
+    renderPlayableBoard({
+      evaluationBar: selectEvaluationBarView(
+        { evaluation: { kind: 'mate', winner: 'black', moveCount: 12 }, hasFailed: false },
+        'white',
+      ),
+    });
+    const { className } = screen.getByText('-M12');
+    expect(className).toContain('[writing-mode:vertical-rl]');
+    expect(className).toContain('whitespace-nowrap');
+    expect(className).not.toContain('inset-');
+    expect(className).toContain('text-evaluation');
   });
 
   it('keeps the place of a bar Stockfish could not fill, and hides it', () => {

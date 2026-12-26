@@ -21,6 +21,7 @@ const EXISTING_SONG = {
   deezerTrackId: null,
   deezerAlbumId: null,
   spotifyTrackId: null,
+  spotifyCheckedAt: null,
   album: null,
   durationSeconds: null,
   isrcs: [],
@@ -48,6 +49,7 @@ describe('buildOptimisticSong', () => {
       defaultLineup: {},
       baseEnergy: null,
       charts: [],
+      spotifyCheckedAt: null,
     });
   });
 

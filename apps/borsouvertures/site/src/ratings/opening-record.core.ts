@@ -41,13 +41,6 @@ function countNameAnswers(events: readonly Pick<ReviewEvent, 'cardId'>[]): numbe
   return events.filter((event) => parseCardId(event.cardId)?.kind === 'name').length;
 }
 
-export function hasOpeningToName(
-  games: readonly PlayedGame[],
-  events: readonly Pick<ReviewEvent, 'cardId'>[],
-): boolean {
-  return games.length > 0 || countNameAnswers(events) > 0;
-}
-
 export function canCompareOpenings(
   games: readonly PlayedGame[],
   events: readonly Pick<ReviewEvent, 'cardId'>[],

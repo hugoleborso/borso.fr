@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { BandRow } from '../band/band-lists.setup';
 import {
+  buildPlainEntry,
   buildRestoredEntry,
   groupEntriesBySetlist,
   linkToSession,
@@ -42,11 +43,19 @@ function makeSetlist(id: string, places: Record<string, number> = {}): BandRow<'
     songIds: ['listed'],
     sessionIds: Object.keys(places),
     targetSongCount: null,
+    spotifyPlaylist: null,
     sessionPlaces,
   };
 }
 
 // @FollowsBlueprint test-pure-unit
+describe('buildPlainEntry', () => {
+  it('gives a song that joins a setlist no setting of its own', () => {
+    const named = { id: 'entry-1', setlistId: 'a', songId: 'song-1', position: 3 };
+    expect(buildPlainEntry(named)).toStrictEqual({ ...makeEntry({ position: 3 }), setlistId: 'a' });
+  });
+});
+
 describe('summarizeSetlists', () => {
   it('counts the songs the phone holds, those not sent yet included', () => {
     const heldEntries = [

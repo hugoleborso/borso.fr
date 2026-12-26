@@ -254,6 +254,7 @@ function buildCopyOfEarlierVersion(): string {
     { queryKey: ['instruments', 'list'], data: readBody('/api/instruments') },
     { queryKey: ['transition-comments', 'list'], data: readBody('/api/transition-comments') },
     { queryKey: ['me', 'profile'], data: readBody('/api/me') },
+    { queryKey: ['spotify', 'connection'], data: readBody('/api/spotify/connection') },
     { queryKey: ['sessions', 'list'], data: readBody('/api/sessions') },
     { queryKey: ['setlists', 'list'], data: readBody('/api/setlists') },
     { queryKey: ['setlists', 'detail', CONCERT_SETLIST], data: { setlist } },

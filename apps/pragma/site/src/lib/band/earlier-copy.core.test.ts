@@ -7,7 +7,7 @@ const NOW = new Date('2026-12-25T20:00:00.000Z');
 const CONCERT = { id: 'concert-1', kind: 'concert', date: '2026-12-26T19:30:00.000Z' };
 const PAST = { id: 'concert-0', kind: 'concert', date: '2026-12-17T19:30:00.000Z' };
 
-type EarlierRead = readonly [queryKey: readonly string[], data: unknown, readAt?: number];
+type EarlierRead = readonly [queryKey: readonly (string | null)[], data: unknown, readAt?: number];
 
 function writeCopy(reads: readonly EarlierRead[]): string {
   const client = new QueryClient();
@@ -24,6 +24,7 @@ function move(reads: readonly EarlierRead[]) {
     queries.find((query) => query.queryHash === JSON.stringify(queryKey));
   return {
     find,
+    keys: queries.map((query) => query.queryKey),
     list: (name: Parameters<typeof bandListKey>[0]) => find(bandListKey(name))?.state.data,
   };
 }
@@ -61,6 +62,7 @@ describe('moveEarlierCopy', () => {
     ['studies', ['studies', 'overview'], { studies: [] }, [{ studies: [] }]],
     ['notificationPreferences', ['notifications', 'preferences'], { preferences: [] }, []],
     ['assistantGrants', ['assistant-grants', 'list'], [{ id: 'a' }], [{ id: 'a' }]],
+    ['spotifyConnection', ['spotify', 'connection'], { status: 'none' }, [{ status: 'none' }]],
   ] as const)('moves the whole list of %s', (name, queryKey, data, rows) => {
     expect(move([[queryKey, data]]).list(name)).toEqual(whole([...rows]));
   });
@@ -184,6 +186,57 @@ describe('moveEarlierCopy', () => {
     ['setlistVotes', ['voting', 'board', 'set-1'], {}],
   ] as const)('never says that %s are none when it cannot read them', (name, queryKey, data) => {
     expect(move([[queryKey, data]]).list(name)).toBeUndefined();
+  });
+
+  it('adds nothing for the lists it does not hold', () => {
+    expect(move([[['auth', 'session'], { authenticated: true }]]).keys).toEqual([
+      ['auth', 'session'],
+    ]);
+  });
+
+  it('adds nothing for the lists it cannot read, and keeps the part it can', () => {
+    const copy = move([
+      [['sessions', 'list'], { sessions: [CONCERT] }],
+      [['songs', 'list'], { songs: 'none' }],
+      [['concert-registrations', 'registrations', 'concert-1'], { registrations: 'none' }],
+      [['members', 'instruments', 'anna'], {}],
+      [['members', 'instruments', 'bob'], { instruments: [{ id: 'bass' }, { id: 'voice' }] }],
+    ]);
+    expect(copy.keys).toEqual([
+      ['sessions', 'list'],
+      ['songs', 'list'],
+      ['members', 'instruments', 'anna'],
+      ['members', 'instruments', 'bob'],
+      bandListKey('sessions'),
+      bandListKey('memberInstruments'),
+    ]);
+    expect(copy.list('memberInstruments')).toEqual({
+      etag: null,
+      rows: [
+        { memberId: 'bob', instrumentId: 'bass' },
+        { memberId: 'bob', instrumentId: 'voice' },
+      ],
+      onlyOf: ['bob'],
+    });
+  });
+
+  it('does not take a longer key for the one of a list', () => {
+    expect(move([[['streaks', 'of-anna'], { band: 3 }]]).list('streaks')).toBeUndefined();
+  });
+
+  it('keeps no friends when no concert is coming', () => {
+    const friends = { registrations: [{ id: 'friend' }] };
+    const copy = move([[['concert-registrations', 'registrations', null], friends]]);
+    expect(copy.list('registrations')).toBeUndefined();
+  });
+
+  it('leaves out a read that is no read, and one that holds nothing', () => {
+    const state = { data: { authenticated: true }, dataUpdatedAt: 1 };
+    const kept = { queryKey: ['auth', 'session'], queryHash: 'a', state };
+    const queries = [{ ...kept, queryKey: 'auth' }, { ...kept, state: { dataUpdatedAt: 1 } }, kept];
+    const clientState = { mutations: [], queries };
+    const text = JSON.stringify({ buster: 'earlier', timestamp: 1, clientState });
+    expect(moveEarlierCopy(text, NOW)?.clientState.queries).toEqual([kept]);
   });
 
   it.each([[null], ['{'], ['{"clientState":{}}']])('has nothing to move in %j', (text) => {

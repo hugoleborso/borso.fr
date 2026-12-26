@@ -4,6 +4,7 @@ import { buildBlunderCardId, listBlundersToReplay } from '@/games/blunder-cards.
 import type { GameAnalysis, PlayedGame } from '@/games/played-game.types';
 import type { CardRatings } from '@/ratings/card-ratings.core';
 import { findCardSkill, SKILLS } from '@/ratings/card-skill.core';
+import type { PickedGoal } from '@/ratings/daily-goal.core';
 import { groupByKnownKey } from '@/ratings/group-by-key.utils';
 import {
   mapOpeningNameById,
@@ -31,6 +32,7 @@ const MILLISECONDS_PER_MINUTE = 60 * 1000;
 export interface CoachDayInput {
   events: readonly ReviewEvent[];
   foundOnReturn: FoundOnReturn | null;
+  pickedGoals: readonly PickedGoal[];
   ratingByCardId: CardRatings;
   games: readonly PlayedGame[];
   analyses: readonly GameAnalysis[];
@@ -94,6 +96,7 @@ export function projectCoachDay(input: CoachDayInput): CoachDay {
     progress: projectProgressSnapshot(
       projectPoints(events, ratingByCardId, now),
       projectMissions(missionInput),
+      input.pickedGoals,
       today,
     ),
   };

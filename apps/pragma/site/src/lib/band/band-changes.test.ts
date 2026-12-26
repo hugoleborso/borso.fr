@@ -6,8 +6,9 @@ import { api } from '../api.client';
 import type { BandChangeRequests } from './change-runner.setup';
 import { type FetchStub, jsonResponse, stubFetch } from '../queries/queries.test-utils';
 import { createBandClient, openPhone } from './band.test-utils';
-import { FakeBandServer, MEMBER_ID } from './fake-band-server.test-utils';
+import { FakeBandServer, MEMBER_ID, TEST_CHANGES } from './fake-band-server.test-utils';
 import { bandListKey } from './band-lists.core';
+import { NetworkDropError } from '../read-batch.core';
 import type { TabLocks } from './change-leader.adapter';
 
 const DAY_MS = 86_400_000;
@@ -36,6 +37,10 @@ const ASKED = {
         options,
       ),
   },
+} satisfies BandChangeRequests;
+
+const HELD_CHANGE = {
+  askForever: { written: 'songs', send: () => new Promise<never>(() => undefined) },
 } satisfies BandChangeRequests;
 
 function listTries(network: FetchStub): readonly Request[] {
@@ -394,6 +399,69 @@ describe('the changes of the band', () => {
     await leading.editSong('song-1', { title: 'Three' }).kept;
     await vi.waitFor(() => expect(phone.changes.countWaiting(false)).toBe(3));
     await leading.close();
+  });
+
+  it('says when the changes waiting now have left, whatever is made after them', async () => {
+    await open({ requests: { ...TEST_CHANGES, ...HELD_CHANGE } });
+    await phone.changes.whenWaitingLeft();
+    phone.editSong('song-1', { title: 'One' });
+    const left = phone.changes.whenWaitingLeft();
+    phone.changes.change({
+      request: 'askForever',
+      show: null,
+      about: { collection: 'songs', key: 'song-2' },
+    });
+    await left;
+    expect(server.sent.map(({ body }) => body)).toEqual([{ title: 'One' }]);
+    expect(phone.changes.countWaiting(false)).toBe(1);
+  });
+
+  it('waits for the changes kept before a restart too', async () => {
+    await open();
+    server.isCut = true;
+    await phone.editSong('song-1', { title: 'One' }).kept;
+    server.isCut = false;
+    await reopen();
+    await phone.changes.whenWaitingLeft();
+    expect(server.sent.map(({ body }) => body)).toEqual([{ title: 'One' }]);
+  });
+
+  it('tries at once after a cut, and says it when the network still cuts', async () => {
+    await open();
+    server.isCut = true;
+    await phone.editSong('song-1', { title: 'One' }).kept;
+    await pass(60_000);
+    const stillCut = phone.changes.whenWaitingLeft().catch((error: unknown) => error);
+    await pass(100);
+    expect(await stillCut).toBeInstanceOf(NetworkDropError);
+    server.isCut = false;
+    const left = phone.changes.whenWaitingLeft();
+    await pass(100);
+    await left;
+    expect(server.sent.map(({ body }) => body)).toEqual([{ title: 'One' }]);
+  });
+
+  it('keeps waiting through the answers of 500, until the change is set aside', async () => {
+    await open();
+    server.brokenSongs.set('song-1', 500);
+    phone.editSong('song-1', { title: 'Broken' }).answered.catch(() => undefined);
+    const whenLeft = vi.fn();
+    const left = phone.changes.whenWaitingLeft().then(whenLeft);
+    await pass(100_000);
+    expect(whenLeft).not.toHaveBeenCalled();
+    await pass(35_000);
+    await left;
+    expect(phone.refusals.listOf(MEMBER_ID)).toHaveLength(1);
+  });
+
+  it('waits and hears of a cut in a tab that does not lead', async () => {
+    await open({ locks: LOCK_HELD_BY_ANOTHER_TAB });
+    phone.editSong('song-1', { title: 'One' });
+    await phone.changes.whenWaitingLeft();
+    expect(server.sent.map(({ body }) => body)).toEqual([{ title: 'One' }]);
+    server.isCut = true;
+    void phone.editSong('song-1', { title: 'Two' });
+    await expect(phone.changes.whenWaitingLeft()).rejects.toBeInstanceOf(NetworkDropError);
   });
 
   it('reports a change this version cannot read, and does not count it', async () => {

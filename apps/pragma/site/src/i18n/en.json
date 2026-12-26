@@ -813,6 +813,21 @@
       "label": "Rename",
       "save": "Save"
     },
+    "spotify": {
+      "playlist": "Spotify playlist",
+      "whereToConnect": "Band › Spotify",
+      "create": "Create the playlist",
+      "update": "Update the playlist",
+      "leftOut_one": "{{count}} not on Spotify",
+      "leftOut_other": "{{count}} not on Spotify",
+      "leftOutTitle": "Not on Spotify",
+      "exported": "Playlist up to date!",
+      "refused": "Spotify refused the playlist. Try again.",
+      "noSong": "No song is on Spotify.",
+      "exportInProgress": "Export already under way.",
+      "notConnected": "Spotify is not connected.",
+      "connectionExpired": "The Spotify connection has expired."
+    },
     "songCount_one": "{{count}} song",
     "songCount_other": "{{count}} songs",
     "title": "Setlists",
@@ -1170,7 +1185,15 @@
     "myTasks": "My tasks",
     "everyone": "Everyone",
     "noTaskOfMine": "Nothing on my list.",
-    "linksLabel": "The band"
+    "linksLabel": "The band",
+    "spotify": {
+      "title": "Spotify",
+      "connect": "Connect",
+      "change": "Change",
+      "reconnect": "Reconnect",
+      "expired": "Expired",
+      "unavailable": "Unavailable"
+    }
   },
   "bandLinks": {
     "title": "Links",

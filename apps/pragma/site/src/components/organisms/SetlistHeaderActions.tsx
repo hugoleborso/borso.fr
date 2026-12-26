@@ -1,18 +1,24 @@
 /** @Feature setlists */
 
 import type { SetlistStatus } from '@domain/setlist-vote.core';
+import type { SetlistSpotifyPlaylist } from '@domain/spotify-playlist.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { followSaving } from '../../lib/saving-follow-up.setup';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useDeleteSetlist, useRenameSetlist } from '../../lib/queries/setlists.queries';
+import { useExportSetlistToSpotify } from '../../lib/queries/setlist-spotify-playlist.queries';
+import { useSpotifyConnection } from '../../lib/queries/spotify.queries';
 import { useSetVoteStatus } from '../../lib/queries/voting.queries';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
 import { Input } from '../atoms/Input';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { Menu } from '../molecules/Menu';
+import { SpotifyPlaylistLink } from '../molecules/SpotifyPlaylistLink';
+import type { PlaylistOutcome } from '../../routes/setlists/setlist-notice.core';
+import { selectSetlistSpotifyEntry } from './setlist-spotify-entry.core';
 
 interface SetlistHeaderActionsProps {
   readonly setlistId: string;
@@ -20,7 +26,9 @@ interface SetlistHeaderActionsProps {
   readonly displayedName: string;
   readonly status: SetlistStatus;
   readonly isConcert: boolean;
+  readonly spotifyPlaylist: SetlistSpotifyPlaylist | null;
   readonly onCopyOrder: () => void;
+  readonly onPlaylistSettled: (outcome: PlaylistOutcome) => void;
   readonly onDeleted: () => void;
 }
 
@@ -35,7 +43,9 @@ export function SetlistHeaderActions({
   displayedName,
   status,
   isConcert,
+  spotifyPlaylist,
   onCopyOrder,
+  onPlaylistSettled,
   onDeleted,
 }: SetlistHeaderActionsProps): JSX.Element {
   const { t } = useTranslation();
@@ -55,6 +65,30 @@ export function SetlistHeaderActions({
   const [draftName, setDraftName] = useState<string | null>(null);
   const [isConfirmingDeletion, setIsConfirmingDeletion] = useState(false);
 
+  const connection = useSpotifyConnection();
+  const exportToSpotify = useExportSetlistToSpotify();
+  const spotifyEntry = selectSetlistSpotifyEntry({
+    connection: connection.data,
+    playlist: spotifyPlaylist,
+    isExporting: exportToSpotify.isPending,
+  });
+  const exportPlaylist = (): void =>
+    exportToSpotify.mutate(
+      { setlistId, name: displayedName },
+      {
+        onSuccess: () => onPlaylistSettled({ kind: 'exported' }),
+        onError: (error) => onPlaylistSettled({ kind: 'refused', error }),
+      },
+    );
+  const spotifyMenuItem = {
+    label: t(spotifyEntry.labelKey),
+    icon: 'music',
+    tone: 'default',
+    ...(spotifyEntry.canExport
+      ? { needsNetwork: true, onSelect: exportPlaylist }
+      : { hint: spotifyEntry.hintKey === null ? null : t(spotifyEntry.hintKey) }),
+  } as const;
+
   const saveName = (): void => {
     if (draftName === null) return;
     renameSetlist.mutate({ setlistId, name: draftName.trim() });
@@ -73,51 +107,57 @@ export function SetlistHeaderActions({
   return (
     <>
       {draftName === null ? (
-        <Menu
-          label={t('setlist.moreActions')}
-          items={[
-            {
-              label: t('scene.title'),
-              icon: 'play',
-              tone: 'default',
-              onSelect: () => navigateTo(`/setlists/${setlistId}/scene`),
-            },
-            {
-              label: t(VOTE_LABEL_BY_STATUS[status]),
-              icon: 'vote',
-              tone: 'default',
-              onSelect: voteActionByStatus[status],
-            },
-            ...(isConcert
-              ? [
-                  {
-                    label: t('audience.panelTitle'),
-                    icon: 'audience',
-                    tone: 'default',
-                    onSelect: () => navigateTo(`/setlists/${setlistId}/audience`),
-                  } as const,
-                ]
-              : []),
-            {
-              label: t('setlist.copyOrder'),
-              icon: 'copy',
-              tone: 'default',
-              onSelect: onCopyOrder,
-            },
-            {
-              label: t('setlist.rename.label'),
-              icon: 'edit',
-              tone: 'default',
-              onSelect: () => setDraftName(name),
-            },
-            {
-              label: t('setlist.delete.button'),
-              icon: 'trash',
-              tone: 'danger',
-              onSelect: () => setIsConfirmingDeletion(true),
-            },
-          ]}
-        />
+        <>
+          {spotifyPlaylist === null ? null : (
+            <SpotifyPlaylistLink playlistId={spotifyPlaylist.id} />
+          )}
+          <Menu
+            label={t('setlist.moreActions')}
+            items={[
+              {
+                label: t('scene.title'),
+                icon: 'play',
+                tone: 'default',
+                onSelect: () => navigateTo(`/setlists/${setlistId}/scene`),
+              },
+              {
+                label: t(VOTE_LABEL_BY_STATUS[status]),
+                icon: 'vote',
+                tone: 'default',
+                onSelect: voteActionByStatus[status],
+              },
+              ...(isConcert
+                ? [
+                    {
+                      label: t('audience.panelTitle'),
+                      icon: 'audience',
+                      tone: 'default',
+                      onSelect: () => navigateTo(`/setlists/${setlistId}/audience`),
+                    } as const,
+                  ]
+                : []),
+              {
+                label: t('setlist.copyOrder'),
+                icon: 'copy',
+                tone: 'default',
+                onSelect: onCopyOrder,
+              },
+              spotifyMenuItem,
+              {
+                label: t('setlist.rename.label'),
+                icon: 'edit',
+                tone: 'default',
+                onSelect: () => setDraftName(name),
+              },
+              {
+                label: t('setlist.delete.button'),
+                icon: 'trash',
+                tone: 'danger',
+                onSelect: () => setIsConfirmingDeletion(true),
+              },
+            ]}
+          />
+        </>
       ) : (
         <div className="flex flex-1 items-center gap-2 min-w-0">
           <Input

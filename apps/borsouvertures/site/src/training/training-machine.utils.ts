@@ -4,6 +4,7 @@ import { shuffleCardChoices } from './seeded-order.core';
 import type { MovesStep, TrainingCard, TrainingStep } from './training-card.types';
 import { playLineMove, selectFenAfterMove } from './training-line.utils';
 import type {
+  AnsweredStep,
   PlayMoveAnswer,
   TrainingMachine,
   TrainingMachineOptions,
@@ -12,11 +13,18 @@ import type {
 } from './training-machine.types';
 import {
   hasNothingToRead,
+  IDLE_RUN,
   INITIAL_SNAPSHOT,
   isLastStep,
+  isOnlyPieceMissing,
+  isReplyDue,
+  isRightMove,
+  PLIES_PER_TURN,
   selectFenBeforeIntro,
+  selectHiddenMovesReplay,
   selectQuestion,
   selectQuestionFen,
+  selectRevealedMove,
   type TrainingQuestion,
   UNANSWERED_STEP,
 } from './training-snapshot.core';
@@ -24,32 +32,7 @@ import {
 export const BOARD_MOVE_DELAY_MILLISECONDS = 450;
 export const MOVE_ON_DELAY_MILLISECONDS = 900;
 export const WRONG_MOVE_SHOWN_MILLISECONDS = 700;
-
-const PLIES_PER_TURN = 2;
-
-interface QueuedCard {
-  card: TrainingCard;
-  isReturn: boolean;
-}
-
-interface TrainingRun {
-  session: TrainingSessionStart;
-  queue: QueuedCard[];
-  missedStep: TrainingStep | null;
-  playedMoveCount: number;
-}
-
-const IDLE_RUN: TrainingRun = {
-  session: { skill: 'tactics', cards: [], seed: '' },
-  queue: [],
-  missedStep: null,
-  playedMoveCount: 0,
-};
-
-type AnsweredStep = Pick<
-  TrainingSnapshot,
-  'fen' | 'isBoardMoving' | 'chosenId' | 'wrongSquare' | 'wrongMoveUci' | 'answerMoveUci'
->;
+export const HIDDEN_MOVE_DELAY_MILLISECONDS = 700;
 
 // @FollowsBlueprint state-machine-module
 export function createTrainingMachine(options: TrainingMachineOptions): TrainingMachine {
@@ -89,7 +72,6 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
     const introMoveUci = next.card.board?.introMoveUci ?? null;
     const questionFen = selectQuestionFen(next.card);
     run.missedStep = null;
-    run.playedMoveCount = 0;
     publish({
       ...UNANSWERED_STEP,
       card: shuffleCardChoices(next.card, `${run.session.seed}:${askNumber}`),
@@ -99,6 +81,7 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
       fen: selectFenBeforeIntro(next.card),
       isBoardMoving: introMoveUci !== null,
       cardOutcome: null,
+      playedMovesUci: [],
       gainedPoints: 0,
     });
     if (introMoveUci === null) return;
@@ -157,6 +140,14 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
     };
   }
 
+  function playHiddenMoves([fen, ...laterFens]: readonly string[]): void {
+    if (fen === undefined) return;
+    scheduleUnlessChanged(() => {
+      publish({ fen, isBoardMoving: laterFens.length > 0 });
+      playHiddenMoves(laterFens);
+    }, HIDDEN_MOVE_DELAY_MILLISECONDS);
+  }
+
   function answerStep(
     card: TrainingCard,
     step: TrainingStep,
@@ -165,14 +156,18 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
   ): void {
     const isLast = isLastStep(snapshot);
     const isMovingOnAlone = stepOutcome === 'recalled' && hasNothingToRead(card, step, isLast);
+    const replay = selectHiddenMovesReplay(snapshot.fen, step, options.isMotionReduced());
     if (stepOutcome === 'missed') run.missedStep ??= step;
     publish({
+      fen: replay.fen,
+      isBoardMoving: replay.laterFens.length > 0,
       ...answer,
       ...(isLast ? settleCard(card) : {}),
       phase: 'answered',
       stepOutcome,
       isMovingOnAlone,
     });
+    playHiddenMoves(replay.laterFens);
     if (isMovingOnAlone) scheduleUnlessChanged(advance, MOVE_ON_DELAY_MILLISECONDS);
   }
 
@@ -181,22 +176,18 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
     return phase !== 'asking' || isBoardMoving ? null : selectQuestion(card, stepIndex);
   }
 
-  function selectRevealedMove(step: MovesStep): Pick<AnsweredStep, 'fen' | 'answerMoveUci'> {
-    const answerMoveUci = step.solutionUci[run.playedMoveCount] ?? null;
-    return { fen: selectFenAfterMove(snapshot.fen, answerMoveUci), answerMoveUci };
-  }
-
   function correctWrongMove(
     card: TrainingCard,
     step: MovesStep,
     wrongMoveUci: string,
     fenAfterWrongMove: string,
   ): void {
-    const revealedMove = selectRevealedMove(step);
+    const revealedMove = selectRevealedMove(snapshot, step);
     answerStep(card, step, 'missed', {
       fen: fenAfterWrongMove,
       isBoardMoving: true,
       wrongMoveUci,
+      playedMovesUci: [...snapshot.playedMovesUci, wrongMoveUci],
     });
     scheduleUnlessChanged(() => {
       publish({ ...revealedMove, isBoardMoving: false });
@@ -204,11 +195,15 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
   }
 
   function playOpponentReply(step: MovesStep, fenAfterMove: string): void {
-    const replyUci = step.solutionUci[run.playedMoveCount + 1];
-    run.playedMoveCount += PLIES_PER_TURN;
+    const turnEnd = snapshot.playedMovesUci.length + PLIES_PER_TURN;
+    const playedMovesUci = step.solutionUci.slice(0, turnEnd);
     publish({ fen: fenAfterMove, isBoardMoving: true });
     scheduleUnlessChanged(() => {
-      publish({ fen: selectFenAfterMove(fenAfterMove, replyUci), isBoardMoving: false });
+      publish({
+        fen: selectFenAfterMove(fenAfterMove, playedMovesUci.at(-1)),
+        isBoardMoving: false,
+        playedMovesUci,
+      });
     }, BOARD_MOVE_DELAY_MILLISECONDS);
   }
 
@@ -217,20 +212,23 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
     const move = playLineMove(snapshot.fen, uci);
     if (question?.step.kind !== 'moves' || move === null) return 'refused';
     const { card, step } = question;
-    const isInTheLine = uci === step.solutionUci[run.playedMoveCount];
-    const isLastMove = run.playedMoveCount + PLIES_PER_TURN >= step.solutionUci.length;
-    const isAcceptedFirstMove =
-      run.playedMoveCount === 0 && step.acceptedFirstMovesUci.includes(uci);
-    if (!isInTheLine && !isAcceptedFirstMove && !move.isCheckmate) {
+    if (!isRightMove(snapshot, step, uci)) {
       correctWrongMove(card, step, uci, move.fenAfter);
       return 'accepted';
     }
-    if (isInTheLine && !isLastMove) {
+    if (isReplyDue(snapshot, step, uci)) {
       playOpponentReply(step, move.fenAfter);
       return 'accepted';
     }
-    answerStep(card, step, 'recalled', { fen: move.fenAfter });
+    answerStep(card, step, 'recalled', {
+      fen: move.fenAfter,
+      playedMovesUci: [...snapshot.playedMovesUci, uci],
+    });
     return 'accepted';
+  }
+
+  function playQueuedMove(uci: string): PlayMoveAnswer {
+    return isOnlyPieceMissing(snapshot, uci) ? 'refused' : playMove(uci);
   }
 
   function chooseAnswer(choiceId: string): void {
@@ -257,19 +255,16 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
   function showAnswer(): void {
     const question = readOpenQuestion();
     if (question === null) return;
-    if (question.step.kind === 'moves') {
-      answerStep(question.card, question.step, 'missed', selectRevealedMove(question.step));
-      return;
-    }
-    answerStep(question.card, question.step, 'missed', {});
+    const { card, step } = question;
+    const answer = step.kind === 'moves' ? selectRevealedMove(snapshot, step) : {};
+    answerStep(card, step, 'missed', answer);
   }
 
   function askNextStep({ card, step }: TrainingQuestion): void {
-    run.playedMoveCount = 0;
     publish({
       ...UNANSWERED_STEP,
       stepIndex: snapshot.stepIndex + 1,
-      fen: step.kind === 'moves' ? selectQuestionFen(card) : snapshot.fen,
+      ...(step.kind === 'moves' ? { fen: selectQuestionFen(card), playedMovesUci: [] } : {}),
     });
   }
 
@@ -320,6 +315,7 @@ export function createTrainingMachine(options: TrainingMachineOptions): Training
     getSnapshot: () => snapshot,
     start,
     playMove,
+    playQueuedMove,
     chooseAnswer,
     tapSquare,
     showAnswer,

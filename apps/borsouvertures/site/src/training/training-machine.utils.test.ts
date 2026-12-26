@@ -3,6 +3,7 @@ import { buildEventId, PHONE } from '@/review/review.test-utils';
 import type { TrainingCard } from './training-card.types';
 import {
   buildChoiceStep,
+  buildHiddenMoves,
   buildMovesStep,
   buildSquaresStep,
   buildTrainingCard,
@@ -11,6 +12,7 @@ import {
   ROOKS_BEFORE_INTRO,
   say,
 } from './training-machine.test-utils';
+import type { TrainingMachine } from './training-machine.types';
 import { createTrainingMachine } from './training-machine.utils';
 
 const AFTER_FIRST_MOVE = 'r3R1k1/5ppp/8/8/8/8/5PPP/4R1K1 b - - 2 2';
@@ -503,6 +505,55 @@ describe('a step that asks for moves', () => {
   });
 });
 
+function readMoves(machine: TrainingMachine): readonly string[] {
+  return machine.getSnapshot().playedMovesUci;
+}
+
+describe('the moves played on a card', () => {
+  const card = buildTrainingCard('one', { steps: [buildMovesStep()] });
+
+  it('holds his moves and the replies in order, and empties on the next card', () => {
+    const { machine, fireNextTimer } = openSession([card, buildTrainingCard('two')]);
+    expect(readMoves(machine)).toEqual([]);
+    machine.playMove('e2e8');
+    fireNextTimer();
+    expect(readMoves(machine)).toEqual(['e2e8', 'a8e8']);
+    machine.playMove('e1e8');
+    expect(readMoves(machine)).toEqual(['e2e8', 'a8e8', 'e1e8']);
+    machine.advance();
+    expect(readMoves(machine)).toEqual([]);
+  });
+
+  it('ends on the wrong move as soon as it is played, and the correction is not one of them', () => {
+    const { machine, fireNextTimer } = openSession([card]);
+    machine.playMove('e2e8');
+    fireNextTimer();
+    machine.playMove('g2g3');
+    expect(readMoves(machine)).toEqual(['e2e8', 'a8e8', 'g2g3']);
+    fireNextTimer();
+    expect(readMoves(machine)).toEqual(['e2e8', 'a8e8', 'g2g3']);
+  });
+
+  it('leaves out an answer he asked to see', () => {
+    const { machine } = openSession([card]);
+    machine.showAnswer();
+    expect(readMoves(machine)).toEqual([]);
+  });
+
+  it('keeps them through a choice, and starts again with a second line of moves', () => {
+    const why = buildChoiceStep();
+    const { machine } = openSession([
+      buildTrainingCard('one', { steps: [buildMovesStep(), why, buildMovesStep()] }),
+    ]);
+    machine.playMove('g2g3');
+    machine.advance();
+    expect(readMoves(machine)).toEqual(['g2g3']);
+    machine.chooseAnswer('attack');
+    machine.advance();
+    expect(readMoves(machine)).toEqual([]);
+  });
+});
+
 describe('a step that asks for squares', () => {
   it('ends when every square is found, and counts a square once', () => {
     const { machine } = openSession([buildTrainingCard('one', { steps: [buildSquaresStep()] })]);
@@ -532,5 +583,115 @@ describe('a card with no board', () => {
       fen: '8/8/8/8/8/8/8/8 w - - 0 1',
       isBoardMoving: false,
     });
+  });
+});
+
+describe('a question on moves to imagine', () => {
+  const card = buildTrainingCard('one', {
+    steps: [buildChoiceStep({ hiddenMoves: buildHiddenMoves() })],
+    explanation: say('Because'),
+  });
+
+  it.each(['attack', 'trade', 'show'])(
+    'keeps the board still, then plays the moves one by one after %s',
+    (answer) => {
+      const { machine, fireNextTimer, pendingTimers } = openSession([card]);
+      expect(pendingTimers).toEqual([]);
+      expect(machine.getSnapshot()).toMatchObject({ fen: ROOKS_ASKED, isBoardMoving: false });
+      if (answer === 'show') machine.showAnswer();
+      else machine.chooseAnswer(answer);
+      const steps = [AFTER_FIRST_MOVE, AFTER_REPLY, AFTER_MATE].map((fen) => {
+        expect(machine.getSnapshot()).toMatchObject({ phase: 'answered', isBoardMoving: true });
+        expect(pendingTimers.map((timer) => timer.delayMilliseconds)).toEqual([700]);
+        fireNextTimer();
+        return machine.getSnapshot().fen === fen;
+      });
+      expect(steps).toEqual([true, true, true]);
+      expect(machine.getSnapshot()).toMatchObject({ phase: 'answered', isBoardMoving: false });
+      expect(pendingTimers).toEqual([]);
+    },
+  );
+
+  it.each([0, 1, 2])('goes on after %i moves, and plays nothing on the next card', (played) => {
+    const { machine, fireNextTimer, pendingTimers } = openSession([card, buildTrainingCard('two')]);
+    machine.chooseAnswer('attack');
+    for (let move = 0; move < played; move += 1) fireNextTimer();
+    machine.advance();
+    const nextCard = machine.getSnapshot();
+    expect(nextCard).toMatchObject({
+      phase: 'asking',
+      askNumber: 2,
+      fen: ROOKS_ASKED,
+      isBoardMoving: false,
+    });
+    while (pendingTimers.length > 0) fireNextTimer();
+    expect(machine.getSnapshot()).toBe(nextCard);
+  });
+
+  it('goes straight to the last position when motion is reduced', () => {
+    const { machine, motion, pendingTimers } = openSession([card]);
+    motion.isReduced = true;
+    machine.chooseAnswer('trade');
+    expect(machine.getSnapshot()).toMatchObject({
+      phase: 'answered',
+      fen: AFTER_MATE,
+      isBoardMoving: false,
+    });
+    expect(pendingTimers).toEqual([]);
+  });
+
+  it('plays them on a question that asks for squares too', () => {
+    const { machine, fireNextTimer } = openSession([
+      buildTrainingCard('one', {
+        steps: [buildSquaresStep({ hiddenMoves: buildHiddenMoves() })],
+      }),
+    ]);
+    machine.tapSquare('a3');
+    expect(machine.getSnapshot()).toMatchObject({ phase: 'asking', fen: ROOKS_ASKED });
+    machine.tapSquare('c3');
+    fireNextTimer();
+    expect(machine.getSnapshot().fen).toBe(AFTER_FIRST_MOVE);
+  });
+});
+
+describe('a move played before the opponent answered', () => {
+  const KNIGHT_MATES_FEN = '8/8/8/8/8/8/5p2/k1K3R1 b - - 0 1';
+
+  function openPromotion(solutionUci: string[], acceptedFirstMovesUci: string[] = []) {
+    return openSession([
+      buildTrainingCard('promotion', {
+        board: {
+          fen: KNIGHT_MATES_FEN,
+          orientation: 'black',
+          introMoveUci: null,
+          arePiecesHidden: false,
+        },
+        steps: [buildMovesStep({ solutionUci, acceptedFirstMovesUci })],
+      }),
+    ]);
+  }
+
+  it('is asked again, and stores nothing, when only the piece it took is wrong', () => {
+    const { machine, storedEvents } = openPromotion(['f2g1n']);
+    expect(machine.playQueuedMove('f2g1q')).toBe('refused');
+    expect(machine.getSnapshot()).toMatchObject({ phase: 'asking', fen: KNIGHT_MATES_FEN });
+    expect(storedEvents).toEqual([]);
+    machine.playMove('f2g1n');
+    expect(storedEvents.map(({ outcome }) => outcome)).toEqual(['recalled']);
+  });
+
+  it('plays like any other when it is right or on other squares', () => {
+    const right = openPromotion(['f2g1n'], ['f2g1q']);
+    expect(right.machine.playQueuedMove('f2g1q')).toBe('accepted');
+    expect(right.machine.getSnapshot().stepOutcome).toBe('recalled');
+    const wrong = openPromotion(['f2g1n']);
+    expect(wrong.machine.playQueuedMove('f2f1q')).toBe('accepted');
+    expect(wrong.machine.getSnapshot().stepOutcome).toBe('missed');
+  });
+
+  it('is a miss once the reader chose the wrong piece', () => {
+    const { machine } = openPromotion(['f2g1n']);
+    expect(machine.playMove('f2g1q')).toBe('accepted');
+    expect(machine.getSnapshot().stepOutcome).toBe('missed');
   });
 });

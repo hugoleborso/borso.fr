@@ -23,6 +23,7 @@ function buildInput(change: Partial<CoachSituationInput> = {}): CoachSituationIn
   return {
     events: [],
     foundOnReturn: null,
+    pickedGoals: [],
     ratingByCardId: new Map(),
     games: [],
     analyses: [],
@@ -80,6 +81,12 @@ describe('projectCoachDay', () => {
     expect(progress.goal).toEqual({ points: 70, goal: 100, isReached: false });
     expect(progress.level).toBe(2);
     expect(progress.missions).toHaveLength(3);
+  });
+
+  it('counts them against the goal he picked', () => {
+    const pickedGoals = [{ fromDay: '2026-12-12', points: 250 }];
+    const { progress } = projectCoachDay(buildInput({ pickedGoals }));
+    expect(progress.goal).toEqual({ points: 0, goal: 250, isReached: false });
   });
 
   it('gives the bonus of the shared card ratings', () => {

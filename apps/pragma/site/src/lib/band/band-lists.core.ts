@@ -56,6 +56,7 @@ const QUERY_ROOT_BY_COLLECTION = {
   studies: 'studies',
   notificationPreferences: 'notifications',
   assistantGrants: 'assistant-grants',
+  spotifyConnection: 'spotify',
 } as const satisfies Readonly<Record<BandCollectionName, keyof typeof QUERY_READ_ROOTS>>;
 
 export function bandListKey(name: BandCollectionName): BandListKey {
@@ -87,6 +88,10 @@ export function isPartMissing(
   return owners !== undefined && list?.onlyOf !== undefined && !isListRead(list, owners);
 }
 
+export interface AnsweredFields {
+  readonly id: string;
+}
+
 export interface BandRows {
   readonly presenceOf: (key: string) => RowPresence;
   readonly find: (key: string) => object | undefined;
@@ -94,6 +99,7 @@ export interface BandRows {
   readonly show: (mutation: KeptMutation) => void;
   readonly confirm: (mutation: KeptMutation, answer: unknown) => Promise<void>;
   readonly keepAnswered: (rows: readonly object[]) => Promise<void>;
+  readonly mergeAnswered: (fields: readonly AnsweredFields[]) => Promise<void>;
 }
 
 export interface CacheNews {

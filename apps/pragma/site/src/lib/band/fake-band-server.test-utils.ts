@@ -70,6 +70,7 @@ export const EMPTY_BAND_ANSWERS: Readonly<Record<string, object>> = {
   '/api/studies/overview': { studies: [] },
   '/api/notifications/preferences': { preferences: [] },
   '/api/assistant-grants': { grants: [] },
+  '/api/spotify/connection': { status: 'none', accountId: null, accountName: null },
 };
 
 export class FakeBandServer {

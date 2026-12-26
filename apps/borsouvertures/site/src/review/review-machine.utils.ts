@@ -181,7 +181,6 @@ export function createReviewMachine(options: ReviewMachineOptions): ReviewMachin
     };
     run = nextRun;
     snapshot = { ...INITIAL_SNAPSHOT, cardCount: session.cards.length };
-    options.recordProductEvent({ name: 'review_session_started' });
     if (session.newCardCount > 0) {
       options.recordProductEvent({ name: 'new_cards_introduced', count: session.newCardCount });
     }
@@ -262,9 +261,9 @@ export function selectSessionPosition(snapshot: ReviewSnapshot): number {
   return Math.max(1, Math.min(snapshot.answeredCount + askedAhead, snapshot.cardCount));
 }
 
-export function selectRecalledPercent(snapshot: ReviewSnapshot): number {
-  if (snapshot.answeredCount === 0) return 0;
-  return Math.round((snapshot.recalledCount / snapshot.answeredCount) * PERCENT);
+export function selectRecalledPercent(recalledCount: number, answeredCount: number): number {
+  if (answeredCount === 0) return 0;
+  return Math.round((recalledCount / answeredCount) * PERCENT);
 }
 
 export function isMoveAccepted(result: PlayMoveResult): boolean {
@@ -289,7 +288,7 @@ export function listAnswerMoves(snapshot: ReviewSnapshot): string[] {
 
 export function isIdeaShown({ phase, current }: ReviewSnapshot): boolean {
   if (phase !== 'answered' || current === null) return false;
-  return current.card.kind === 'move' || current.idea !== null;
+  return current.idea !== null;
 }
 
 export function isAnswerShown(status: ReviewStatus): boolean {

@@ -57,6 +57,7 @@ function buildSong(id: string, title: string, artist: string, baseEnergy: number
     deezerTrackId: null,
     deezerAlbumId: null,
     spotifyTrackId: null,
+    spotifyCheckedAt: null,
     album: null,
     durationSeconds: 200,
     isrcs: [],
@@ -104,6 +105,7 @@ function buildSetlist(id: string, name: string, sessionId: string) {
     songIds: [NAIMA, DREAMS, SO_WHAT],
     sessionIds: [sessionId],
     targetSongCount: 2,
+    spotifyPlaylist: null,
     sessionPlaces: [{ sessionId, position: 0 }],
   };
 }
@@ -387,6 +389,11 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
   '/api/oauth/consent': { client: { name: 'Claude' }, scopes: [] },
   '/api/assistant-grants': {
     grants: [{ id: 'grant-1', clientName: 'Claude', createdAt: isoIn(-9), lastUsedAt: null }],
+  },
+  '/api/spotify/connection': {
+    status: 'connected',
+    accountId: 'account-1',
+    accountName: 'Hugo B.',
   },
   '/api/realtime/ticket': { ticket: 'ticket' },
   '/api/notifications/vapid-public-key': { publicKey: 'key' },

@@ -9,6 +9,8 @@ import { type BandChanges, startBandChanges } from './band-changes.setup';
 import { createThingFinder, type NamedRow } from './changed-things.setup';
 import type { BandChange } from './change-waiter.utils';
 import { type BandCollections, startBandCollections } from './band-collections.setup';
+import type { AnsweredFields } from './band-lists.core';
+import type { BandRow } from './band-lists.setup';
 import { askToKeepStorage } from './band-rows.adapter';
 import { readTabLocks } from './change-leader.adapter';
 import type { BandChangeRequests } from './change-runner.setup';
@@ -47,6 +49,10 @@ interface OpenedBand extends Band {
   readonly nameLeftRow: (row: NamedRow) => string | null;
   readonly isRowLacking: (row: NamedRow) => boolean;
   readonly keepAnswered: (collection: BandCollectionName, rows: readonly object[]) => Promise<void>;
+  readonly mergeAnswered: (
+    collection: BandCollectionName,
+    fields: readonly AnsweredFields[],
+  ) => Promise<void>;
   readonly handOver: () => Promise<void>;
   readonly close: () => Promise<void>;
 }
@@ -120,6 +126,8 @@ function openBand(
     },
     keepAnswered: async (collection, rows) =>
       await opened.rowsByName.get(collection)?.keepAnswered(rows),
+    mergeAnswered: async (collection, fields) =>
+      await opened.rowsByName.get(collection)?.mergeAnswered(fields),
     handOver: async () =>
       await handOverEarlierOutbox({
         factory: readBrowserDatabase(),
@@ -223,6 +231,17 @@ export async function keepAnsweredRows(
   rows: readonly object[],
 ): Promise<void> {
   await phone.running?.opened?.keepAnswered(collection, rows);
+}
+
+export async function mergeAnsweredFields<Name extends 'setlists' | 'songs'>(
+  collection: Name,
+  fields: readonly (AnsweredFields & Partial<BandRow<Name>>)[],
+): Promise<void> {
+  await phone.running?.opened?.mergeAnswered(collection, fields);
+}
+
+export async function whenWaitingBandChangesLeft(): Promise<void> {
+  await readBand().changes.whenWaitingLeft();
 }
 
 export async function whenNextBandChangeIsKept(): Promise<void> {

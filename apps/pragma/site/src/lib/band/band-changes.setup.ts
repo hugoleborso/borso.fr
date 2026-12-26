@@ -10,10 +10,10 @@ import { createChangeLeader, type TabLocks } from './change-leader.adapter';
 import {
   type ChangeAttempt,
   type ChangeRunnerSettings,
-  ChangeWaitsError,
   createChangeRunner,
 } from './change-runner.setup';
 import { createThingFinder, type NamedRow } from './changed-things.setup';
+import { createChangeWake } from './change-wake.setup';
 import { createListeners, whenHeard } from '../listeners.utils';
 import {
   type BandChange,
@@ -36,7 +36,6 @@ import {
 
 const STORED_KEY_PREFIX = 'tx:';
 const SERVER_ERROR_STATUS = 500;
-const PAUSE_AGAINST_ANSWERS_READ_BY_THE_WAKE_ITSELF_MS = 5_000;
 
 export interface BandChangesSettings extends ChangeRunnerSettings {
   readonly opened: OpenedCollections;
@@ -60,6 +59,7 @@ export interface BandChanges {
   readonly listWaitingKeys: () => Promise<readonly string[]>;
   readonly countWaiting: (isOnline: boolean) => number;
   readonly onWaitingChange: (listener: () => void) => () => void;
+  readonly whenWaitingLeft: () => Promise<void>;
   readonly canWriteOnDisk: () => boolean;
   readonly describeEarlierThings: (change: EarlierChange) => readonly ChangedThing[];
   readonly handOver: (change: EarlierChange) => BandChange;
@@ -95,9 +95,6 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
   const leader = createChangeLeader(settings.locks);
   const keptNumbers = createListeners<number>();
   let lastNumber = 0;
-  let wakeUp: ReturnType<typeof setTimeout> | undefined;
-  let wasCut = false;
-  let nextWakeAt = 0;
   let isStopped = false;
 
   const storage = openChangeStorage({
@@ -152,20 +149,17 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
     },
   });
 
-  function wake(): void {
-    executor.getOnlineDetector().notifyOnline();
-  }
+  const changeWake = createChangeWake({
+    wake: () => executor.getOnlineDetector().notifyOnline(),
+    onCut: waiting.giveUp,
+  });
 
   async function attemptInLine(attempt: ChangeAttempt): Promise<void> {
-    clearTimeout(wakeUp);
+    changeWake.cancel();
     try {
       await run(attempt);
     } catch (error) {
-      if (error instanceof ChangeWaitsError) {
-        wasCut ||= error.isCut;
-        const { waitMilliseconds } = error;
-        if (waitMilliseconds !== null && !isStopped) wakeUp = setTimeout(wake, waitMilliseconds);
-      }
+      changeWake.noteFailure(error);
       throw error;
     }
   }
@@ -195,7 +189,11 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
           settle: waiter.settle,
         };
         await sendFromOtherTab(queryClient, async () => {
-          if (!isStopped) await run(attempt);
+          if (isStopped) return;
+          await run(attempt).catch((error: unknown) => {
+            changeWake.noteCut(error);
+            throw error;
+          });
         });
       },
     });
@@ -244,6 +242,11 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
     },
     countWaiting: waiting.count,
     onWaitingChange: waiting.onChange,
+    whenWaitingLeft: async () => {
+      const whenLeft = waiting.whenLeft();
+      changeWake.tryNowAfterCut();
+      await whenLeft;
+    },
     change: (change) => {
       const key = crypto.randomUUID();
       heardKeys.add(key);
@@ -288,21 +291,17 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
       refusals.drop(refused.key);
       return change;
     },
-    noteServerAnswer: () => {
-      const isTooSoon = Date.now() < nextWakeAt;
-      if (!wasCut || isTooSoon) return;
-      wasCut = false;
-      nextWakeAt = Date.now() + PAUSE_AGAINST_ANSWERS_READ_BY_THE_WAKE_ITSELF_MS;
-      wake();
-    },
+    noteServerAnswer: changeWake.noteServerAnswer,
     stop: async () => {
       isStopped = true;
-      clearTimeout(wakeUp);
+      const stopped = new BandStoppedError('the band stopped');
+      waiting.giveUp(stopped);
+      changeWake.stop();
       executor.dispose();
       tabNews.close();
       staying.unsubscribe();
       void rowless.cleanup({ dependents: true }).catch(() => undefined);
-      for (const waiter of waiters.values()) waiter.fail(new BandStoppedError('the band stopped'));
+      for (const waiter of waiters.values()) waiter.fail(stopped);
       await leader.whenReleased();
     },
   };

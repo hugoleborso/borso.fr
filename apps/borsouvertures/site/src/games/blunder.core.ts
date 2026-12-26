@@ -1,7 +1,13 @@
 import type { MoveEvaluation } from '@/opponent/stockfish-analysis.core';
 import type { Side } from '@/state/persistedState.utils';
 import { replayMoves, selectSideOfPly } from './move-replay.core';
-import type { GameBlunder, PlayedGame } from './played-game.types';
+import type {
+  EngineGrade,
+  GameBlunder,
+  GradedMove,
+  PlayedGame,
+  ReplayKind,
+} from './played-game.types';
 
 export const BLUNDER_DROP = 15;
 export const LOST_BELOW_PERCENT = 20;
@@ -16,11 +22,14 @@ interface Drop {
   after: number;
 }
 
-function isDropOf(drop: Drop, minimumDrop: number, lostBelow: number): boolean {
-  return drop.before >= lostBelow && drop.before - drop.after >= minimumDrop;
+function isWorthComparing({ before, after }: Drop): boolean {
+  return (
+    before >= LOST_BELOW_PERCENT - SCREENING_TOLERANCE &&
+    before - after >= BLUNDER_DROP - SCREENING_TOLERANCE
+  );
 }
 
-function roundPercent(percent: number): number {
+export function roundPercent(percent: number): number {
   return Math.round(percent * PERCENT_ROUNDING) / PERCENT_ROUNDING;
 }
 
@@ -41,30 +50,28 @@ export function listBlunderCandidates(
       before: before ?? NO_DROP_FROM_PERCENT,
       after: readerPercents[ply + 1] ?? NO_DROP_TO_PERCENT,
     }))
-    .filter(
-      ({ ply, ...drop }) =>
-        selectSideOfPly(ply) === readerSide &&
-        isDropOf(
-          drop,
-          BLUNDER_DROP - SCREENING_TOLERANCE,
-          LOST_BELOW_PERCENT - SCREENING_TOLERANCE,
-        ),
-    )
+    .filter(({ ply, ...drop }) => selectSideOfPly(ply) === readerSide && isWorthComparing(drop))
     .map(({ ply }) => ply);
+}
+
+function isReplayKind(grade: EngineGrade | undefined): grade is ReplayKind {
+  return grade === 'blunder' || grade === 'miss';
 }
 
 export function decideBlunder(
   game: Pick<PlayedGame, 'movesUci'>,
   ply: number,
   evaluations: readonly MoveEvaluation[],
+  graded: GradedMove | undefined,
 ): GameBlunder | null {
   const playedUci = game.movesUci[ply];
   const played = evaluations.find((evaluation) => evaluation.moveUci === playedUci);
-  if (played === undefined) return null;
+  const grade = graded?.grade;
+  if (played === undefined || !isReplayKind(grade)) return null;
   const [best = played] = evaluations;
   const drop = { before: best.winningPercent, after: played.winningPercent };
-  if (!isDropOf(drop, BLUNDER_DROP, LOST_BELOW_PERCENT)) return null;
   return {
+    kind: grade,
     ply,
     fen: replayMoves(game.movesUci.slice(0, ply)),
     playedUci: played.moveUci,

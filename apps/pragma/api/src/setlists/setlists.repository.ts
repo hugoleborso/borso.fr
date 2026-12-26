@@ -13,8 +13,6 @@ import {
   setlistTable,
 } from './setlists.schema';
 
-export type SetlistRow = typeof setlistTable.$inferSelect;
-
 // @FollowsBlueprint repository-projection
 const SETLIST_PROJECTION = {
   id: setlistTable.id,
@@ -22,7 +20,12 @@ const SETLIST_PROJECTION = {
   kind: setlistTable.kind,
   status: setlistTable.status,
   targetSongCount: setlistTable.targetSongCount,
+  spotifyPlaylistId: setlistTable.spotifyPlaylistId,
+  spotifyPlaylistAccountId: setlistTable.spotifyPlaylistAccountId,
+  spotifyPlaylistExportedAt: setlistTable.spotifyPlaylistExportedAt,
 } as const;
+
+export type SetlistRow = Pick<typeof setlistTable.$inferSelect, keyof typeof SETLIST_PROJECTION>;
 
 // @FollowsBlueprint repository-owned-transaction
 export async function runInOneSetlistTransaction<Result>(
@@ -33,11 +36,7 @@ export async function runInOneSetlistTransaction<Result>(
 
 export async function listSetlists(): Promise<SetlistRow[]> {
   const database = getDatabase();
-  const rows = await database
-    .select(SETLIST_PROJECTION)
-    .from(setlistTable)
-    .orderBy(asc(setlistTable.id));
-  return rows;
+  return await database.select(SETLIST_PROJECTION).from(setlistTable).orderBy(asc(setlistTable.id));
 }
 
 export async function findSetlistById(setlistId: string): Promise<SetlistRow | null> {
@@ -53,19 +52,17 @@ async function findSetlistByIdWithin(
     .from(setlistTable)
     .where(eq(setlistTable.id, setlistId))
     .limit(1);
-  const row = rows[0];
-  return row ?? null;
+  return rows[0] ?? null;
 }
 
 export async function listSetlistsOfSession(sessionId: string): Promise<SetlistRow[]> {
   const database = getDatabase();
-  const rows = await database
+  return await database
     .select(SETLIST_PROJECTION)
     .from(sessionSetlistTable)
     .innerJoin(setlistTable, eq(setlistTable.id, sessionSetlistTable.setlistId))
     .where(eq(sessionSetlistTable.sessionId, sessionId))
     .orderBy(asc(sessionSetlistTable.position));
-  return rows;
 }
 
 export async function findAudienceChoiceSetlistOfSession(
@@ -83,8 +80,7 @@ export async function findAudienceChoiceSetlistOfSession(
       ),
     )
     .limit(1);
-  const row = rows[0];
-  return row ?? null;
+  return rows[0] ?? null;
 }
 
 export async function listManualSetlistSongIdsOfSession(sessionId: string): Promise<string[]> {

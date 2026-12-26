@@ -14,6 +14,10 @@ interface TrainingGoalReachedProps {
   onContinue: () => void;
 }
 
+const COACH_ROOM_CLASS =
+  'flex flex-col items-center justify-end w-full min-h-0 basis-84 [container-type:size] ' +
+  'sideways:self-stretch sideways:shrink-0 sideways:basis-54';
+
 const NUMBER_CLASS =
   DISPLAY_CLASS +
   ' relative z-1 -mt-3 text-giant tabular-nums text-on-goal-number animate-goal-number';
@@ -42,42 +46,46 @@ export function TrainingGoalReached({
       <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
         <GoalDecor />
       </div>
-      <div className="relative flex flex-1 flex-col items-center justify-center min-h-0 px-4 pt-[env(safe-area-inset-top)] text-center">
-        <div className="w-54 origin-bottom animate-goal-coach">
-          <div className="origin-bottom animate-goal-coach-idle">{coach}</div>
+      <div className="relative flex flex-1 flex-col items-center justify-center min-h-0 px-4 pb-5 pt-[env(safe-area-inset-top)] sideways:flex-row sideways:gap-8 text-center">
+        <div className={COACH_ROOM_CLASS}>
+          <div className="w-[min(13.5rem,64cqh)] origin-bottom animate-goal-coach">
+            <div className="origin-bottom animate-goal-coach-idle">{coach}</div>
+          </div>
         </div>
-        <p className={NUMBER_CLASS}>
-          <span className="sr-only">
-            {t('training.goal.value', { points: dailyGoal.points, goal: dailyGoal.goal })}
-          </span>
-          <span aria-hidden="true">{dailyGoal.points}</span>
-        </p>
-        <h2 className={TITLE_CLASS}>
-          <span className="sr-only">{title}</span>
-          <span aria-hidden="true">
-            {listTitleWords(title).map((word) => (
-              <span key={word.id} className="inline-block whitespace-nowrap mx-[0.12em]">
-                {word.letters.map((letter) => (
-                  <span
-                    key={letter.id}
-                    className="inline-block animate-goal-letter"
-                    style={{
-                      animationDelay: `calc(var(--motion-letter-start) + var(--motion-letter) * ${String(letter.order)})`,
-                    }}
-                  >
-                    {letter.letter}
-                  </span>
-                ))}
-              </span>
-            ))}
-          </span>
-        </h2>
-        <p className={FLAME_CLASS}>
-          <span className="size-7">
-            <FlameArt />
-          </span>
-          {t('looks.flame-days', { count: streakDays })}
-        </p>
+        <div className="flex flex-col items-center">
+          <p className={NUMBER_CLASS}>
+            <span className="sr-only">
+              {t('training.goal.value', { points: dailyGoal.points, goal: dailyGoal.goal })}
+            </span>
+            <span aria-hidden="true">{dailyGoal.points}</span>
+          </p>
+          <h2 className={TITLE_CLASS}>
+            <span className="sr-only">{title}</span>
+            <span aria-hidden="true">
+              {listTitleWords(title).map((word) => (
+                <span key={word.id} className="inline-block whitespace-nowrap mx-[0.12em]">
+                  {word.letters.map((letter) => (
+                    <span
+                      key={letter.id}
+                      className="inline-block animate-goal-letter"
+                      style={{
+                        animationDelay: `calc(var(--motion-letter-start) + var(--motion-letter) * ${String(letter.order)})`,
+                      }}
+                    >
+                      {letter.letter}
+                    </span>
+                  ))}
+                </span>
+              ))}
+            </span>
+          </h2>
+          <p className={FLAME_CLASS}>
+            <span className="size-7">
+              <FlameArt />
+            </span>
+            {t('looks.flame-days', { count: streakDays })}
+          </p>
+        </div>
       </div>
       <div className="relative grid w-full max-w-xl mx-auto px-5 pb-[calc(env(safe-area-inset-bottom)+1.5rem)] animate-goal-button">
         <Button

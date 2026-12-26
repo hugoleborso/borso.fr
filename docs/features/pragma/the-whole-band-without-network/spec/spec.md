@@ -30,12 +30,12 @@ No new screen. The existing screens show with no network what they show today. T
 
 ### Reading
 
-1. After signing in, the phone loads every session, setlist, entry, break, song with its text charts, transition note, member, instrument, mastery score, gear item, task, composition with its sketch, inspiration, improvement, bar, band link, and the list and comments of every take. No page needs to have been opened.
+1. After signing in, the phone loads every session, setlist, entry, break, song with its text charts, transition note, member, instrument, mastery score, gear item, task, composition with its sketch, inspiration, improvement, bar, band link, the state of the Spotify connection, and the list and comments of every take. No page needs to have been opened.
 2. The list of friends signed up is on the phone for the next concert only. Those of past concerts leave it.
 3. With no network, each of these screens opens and shows its data.
 4. The data stays until the member signs out, however long the app stays closed. Signing out erases it.
 5. A new version of the app erases nothing.
-6. When the network returns, the lists that changed are read again by themselves. While the live connection is open, no list is read as long as nobody changes anything. When somebody changes something, the lists that may depend on it are asked again, because one change can touch rows of several lists. One that did not change is not downloaded again: the server answers 304. Checking that the member is signed in is a request apart, which asks for the instruments and always gets them whole.
+6. When the network returns, the lists that changed are read again by themselves. While the live connection is open, no list is read as long as nobody changes anything. When somebody changes something, the lists that may depend on it are asked again, because one change can touch rows of several lists. One that did not change is not downloaded again: the server answers 304. Checking that the member is signed in is a request apart, which asks for the instruments and always gets them whole. The Spotify connection is asked at each visit of a screen that shows it, because no live message says that it changed.
 7. With no network, a pill says "Offline". The two stage views, of a setlist and of a song, show no pill. When the last sync is not from the same day, it adds its short date. It adds the number of changes waiting, and shows that number alone while online. It stands at the top right, on the line of the title or of the way back, on a phone and on a desktop. When that line has no room, it stands on another line of the header, or before a button. It takes no height from the page, never wraps, and never covers a title, a text or a control. Where no line has room for all of it, it drops the word "waiting", then the number, then keeps only its dot in the margin. A screen reader always gets the whole sentence. The red line about data that could not be loaded stays away while the screen shows data the phone holds. It comes for data the phone does not hold, and for a read the server answers with an error. A phone that says it is online while its reads get no answer counts as a phone with no network here: the pill says "Offline" and the red line stays away over held data, until the server answers a request again. A request left without an answer does not count while the server answers another one. A page open to a visitor with no account shows no pill. There the red line comes when a read is cut or waits for the network, even over data already shown, such as a round of the audience vote.
 
 ### Writing
@@ -49,7 +49,7 @@ No new screen. The existing screens show with no network what they show today. T
 
 ### What needs the network
 
-14. Greyed with an offline icon, and back by themselves with the network: playing a take, the search on Deezer, the search for a bar, free slots, the live vote of the audience, sending a file, the friends of a past concert, passwords, passkeys and calendar feeds.
+14. Greyed with an offline icon, and back by themselves with the network: playing a take, the search on Deezer, the search for a bar, free slots, the live vote of the audience, sending a file, the friends of a past concert, passwords, passkeys, calendar feeds, connecting the Spotify account and exporting a setlist to Spotify. An export leaves once the changes made before it have left. When one of them is cut, the export says that it needs the network and is not sent.
 15. A phone that says it is online while the network fails still shows them as usable. Pressing one then says it needs the network, as today, and nothing typed is lost.
 16. A recorded take keeps its own queue, as today.
 

@@ -35,5 +35,6 @@ exports[`bandListKey > keeps the names that are on the phones, so a change waiti
   "studies/studies",
   "notifications/notificationPreferences",
   "assistant-grants/assistantGrants",
+  "spotify/spotifyConnection",
 ]
 `;

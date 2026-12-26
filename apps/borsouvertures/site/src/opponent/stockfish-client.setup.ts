@@ -1,6 +1,7 @@
 import { scheduleTimeoutCallback } from '@/openings/machineEffects';
 import {
   createStockfishClient,
+  type StockfishOptions,
   type StockfishProcess,
   type StockfishProcessListeners,
 } from './stockfish.adapter';
@@ -26,9 +27,12 @@ function startStockfishWorker(
   };
 }
 
-// @FollowsBlueprint machine-singleton
-export const stockfishClient = createStockfishClient({
+const BROWSER_OPTIONS: StockfishOptions = {
   startProcess: startStockfishWorker,
   scheduleTimeout: scheduleTimeoutCallback,
   readIsOnline: () => navigator.onLine,
-});
+};
+
+// @FollowsBlueprint machine-singleton
+export const stockfishClient = createStockfishClient(BROWSER_OPTIONS);
+export const gameAnalysisStockfishClient = createStockfishClient(BROWSER_OPTIONS);

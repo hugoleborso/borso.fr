@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  computeWinPercent,
   listGamesNewestFirst,
-  projectGamePerformance,
   projectOpeningPerformances,
 } from './opening-performance.core';
 import { buildMovesUci, buildPlayedGame, buildPlayedGames } from './played-game.test-utils';
@@ -24,77 +24,13 @@ function findOpenings(games: readonly { id: string }[]) {
 }
 
 // @FollowsBlueprint test-pure-unit
-describe('projectGamePerformance', () => {
-  it('has no rating under 5 games, with the count', () => {
-    expect(projectGamePerformance(buildPlayedGames(4, 'a'))).toEqual({
-      games: 4,
-      wins: 4,
-      draws: 0,
-      losses: 0,
-      performance: null,
-      performanceMinusOwnRating: null,
-      anchorTimeClass: null,
-      hasMixedTimeClasses: false,
-      isProvisional: true,
-    });
-    expect(projectGamePerformance([]).performance).toBeNull();
+describe('computeWinPercent', () => {
+  it('counts the wins out of the games, so a draw is not a win', () => {
+    expect(computeWinPercent({ games: 4, wins: 1, draws: 3, losses: 0 })).toBe(25);
   });
 
-  it('reads 5 straight wins as 222 points over his level, and as provisional', () => {
-    expect(projectGamePerformance(buildPlayedGames(5, 'a', { opponentRating: 1310 }))).toEqual({
-      games: 5,
-      wins: 5,
-      draws: 0,
-      losses: 0,
-      performance: 1532,
-      performanceMinusOwnRating: 232,
-      anchorTimeClass: 'rapid',
-      hasMixedTimeClasses: false,
-      isProvisional: true,
-    });
-  });
-
-  it('is settled from 15 games, and counts wins, draws and losses', () => {
-    const games = [
-      ...buildPlayedGames(4, 'won'),
-      ...buildPlayedGames(3, 'drawn', { outcome: 'drawn' }),
-      ...buildPlayedGames(8, 'lost', { outcome: 'lost' }),
-    ];
-    const performance = projectGamePerformance(games);
-    expect(performance).toMatchObject({ games: 15, wins: 4, draws: 3, losses: 8 });
-    expect(performance).toMatchObject({ performance: 1216, performanceMinusOwnRating: -84 });
-    expect(performance.isProvisional).toBe(false);
-    expect(projectGamePerformance(games.slice(1)).isProvisional).toBe(true);
-  });
-
-  it('anchors mixed cadences to the most played one', () => {
-    const games = [
-      ...buildPlayedGames(2, 'rapid', { outcome: 'drawn' }),
-      ...buildPlayedGames(4, 'bullet', {
-        timeClass: 'bullet',
-        outcome: 'drawn',
-        readerRating: 1000,
-        opponentRating: 1060,
-      }),
-    ];
-    expect(projectGamePerformance(games)).toMatchObject({
-      performance: 1040,
-      performanceMinusOwnRating: 40,
-      anchorTimeClass: 'bullet',
-      hasMixedTimeClasses: true,
-    });
-  });
-
-  it.each([
-    ['rapid', 'blitz'],
-    ['blitz', 'daily'],
-    ['daily', 'bullet'],
-  ] as const)('prefers %s to %s when both are played as much', (preferred, other) => {
-    const games = [
-      ...buildPlayedGames(3, other, { timeClass: other }),
-      ...buildPlayedGames(3, preferred, { timeClass: preferred }),
-    ];
-    expect(projectGamePerformance(games).anchorTimeClass).toBe(preferred);
+  it('is a whole number', () => {
+    expect(computeWinPercent({ games: 3, wins: 2, draws: 0, losses: 1 })).toBe(67);
   });
 });
 
@@ -119,6 +55,25 @@ describe('projectOpeningPerformances', () => {
     expect(openings[0]).toMatchObject({ losses: 5, performanceMinusOwnRating: -222 });
     expect(all).toMatchObject({ games: 24, wins: 4, draws: 15, losses: 5 });
     expect(recent).toMatchObject({ games: 20, wins: 4, draws: 15, losses: 1 });
+  });
+
+  it('adds the gap to the opponents to what the results are worth', () => {
+    const games = [
+      ...buildPlayedGames(4, 'french', { opponentRating: 1310 }),
+      ...buildPlayedGames(3, 'french-drawn', { opponentRating: 1310, outcome: 'drawn' }),
+      ...buildPlayedGames(8, 'french-lost', { opponentRating: 1310, outcome: 'lost' }),
+    ];
+    const openingIds = new Map(games.map((game) => [game.id, 'french']));
+    expect(projectOpeningPerformances(games, openingIds, 'all').openings).toEqual([
+      {
+        openingId: 'french',
+        games: 15,
+        wins: 4,
+        draws: 3,
+        losses: 8,
+        performanceMinusOwnRating: -74,
+      },
+    ]);
   });
 
   it('leaves out a game under 10 moves', () => {

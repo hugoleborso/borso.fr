@@ -15,7 +15,8 @@ interface StatBadgeProps {
 
 type StatBadgeFaceProps = Omit<StatBadgeProps, 'kind'>;
 
-const BADGE_CLASS = 'inline-flex items-center justify-center shrink-0 min-h-13.5 animate-arrive';
+const BADGE_CLASS =
+  'inline-flex items-center justify-center shrink-0 min-h-13.5 tight:min-h-12 animate-arrive';
 
 const FLAME_CLASS = BADGE_CLASS + ' gap-1';
 const FLAME_VALUE_CLASS = DISPLAY_CLASS + ' text-3xl leading-none';

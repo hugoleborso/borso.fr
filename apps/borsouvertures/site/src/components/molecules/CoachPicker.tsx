@@ -21,7 +21,7 @@ export function CoachPicker() {
             isChosen={character.id === chosenId}
             onChoose={() => setCoachCharacter(character.id)}
           >
-            <span aria-hidden="true" className="w-16">
+            <span aria-hidden="true" className="w-16 short:w-12">
               <CoachAvatar characterId={character.id} mood="calm" />
             </span>
           </PictureOption>

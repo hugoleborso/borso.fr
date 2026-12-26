@@ -43,6 +43,7 @@ function buildSong(overrides: Partial<SongRow>): SongRow {
     deezerTrackId: null,
     deezerAlbumId: null,
     spotifyTrackId: null,
+    spotifyCheckedAt: null,
     album: null,
     durationSeconds: null,
     isrcs: [],

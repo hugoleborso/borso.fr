@@ -26,6 +26,7 @@ import {
   withRoundAppended,
 } from './audience.utils';
 import { writeKeepingStaleness } from './cache-write.queries';
+import { STALE_ON_EVERY_VISIT_MS } from './network-retry.core';
 
 const AUDIENCE_WRITE_SCOPE = { id: 'audience-writes' } as const;
 
@@ -133,6 +134,7 @@ export function useConcertVoteState(
     },
     refetchInterval: (query) =>
       selectPollInterval(query.state.data?.state.round, pendingWriteCount),
+    staleTime: STALE_ON_EVERY_VISIT_MS,
     enabled: isEnabled && sessionId !== '',
   });
 }

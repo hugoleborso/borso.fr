@@ -262,6 +262,11 @@ export const BAND_LISTS = {
     rowsOf: async (answer) => (await answer.json()).grants,
     keyOf: (row) => row.id,
   })({ nameField: 'clientName' }),
+  spotifyConnection: declareList({
+    ask: async (options) => await api.api.spotify.connection.$get({}, options),
+    rowsOf: async (answer) => [await answer.json()],
+    keyOf: () => ONLY_ROW,
+  })(),
 };
 
 export type BandRow<Name extends BandCollectionName> =

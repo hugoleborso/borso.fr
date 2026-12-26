@@ -5,35 +5,52 @@ import { BoardStage } from '@/components/atoms/BoardStage';
 import { BoardView } from '@/components/atoms/BoardView';
 import { Button } from '@/components/atoms/Button';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
+import { GameOpeningNote } from '@/components/atoms/GameOpeningNote';
 import { GameProgressBar } from '@/components/atoms/GameProgressBar';
+import { GameStatus } from '@/components/atoms/GameStatus';
+import { selectGradeLook } from '@/components/atoms/grade-look.core';
 import { Panel } from '@/components/atoms/Panel';
 import { StageActions } from '@/components/atoms/StageActions';
+import { GameBlunders } from '@/components/molecules/GameBlunders';
 import { GameHeader } from '@/components/molecules/GameHeader';
 import { StepRow } from '@/components/molecules/StepRow';
 import { PAGE_STATE_KEY_BY_STATE } from '@/components/molecules/game-labels.core';
 import { moveLineStepPosition } from '@/decks/line-stepper.utils';
+import type { BuiltDeck } from '@/decks/deck.utils';
 import { readGameAnalysesRequest, useGameAnalyses } from '@/games/game-analyses.store';
 import { analyseGame, stopGameAnalysis } from '@/games/game-analysis.setup';
 import { useGameAnalysisProgress } from '@/games/game-analysis.store';
 import { selectGameShare } from '@/games/game-analysis-view.core';
 import {
-  type BlunderView,
-  findBlunderPosition,
+  describeBookExit,
   isAnalysisRunning,
   type GamePageState,
+  listBlundersOutOfBook,
   listBlunderViews,
   listGameStepSquares,
   listGameSteps,
+  selectAnsweredCardIds,
+  selectArrowMoves,
   selectGamePageState,
   selectGameStep,
   selectPositionFen,
 } from '@/games/game-page.core';
+import { addDecksToBook, countBookPlies, findBookExit } from '@/games/game-book.core';
+import {
+  isGradingOffered,
+  listGradeCounts,
+  projectShownGrades,
+  selectShownGrade,
+} from '@/games/game-grades.core';
+import { formatLineName } from '@/decks/move-notation.utils';
 import { describeGameOpening } from '@/games/game-opening.core';
-import { readOpeningIndexRequest } from '@/games/game-openings.setup';
+import { readGameBookRequest, readOpeningIndexRequest } from '@/games/game-openings.setup';
+import { dropBookBlunders } from '@/games/replayable-analyses.core';
 import type { PlayedGame } from '@/games/played-game.types';
 import { readPlayedGamesRequest, usePlayedGames } from '@/games/played-games.store';
 import type { ComponentByKind } from '@/lib/componentTable.types';
 import { openScreen } from '@/navigation/navigation.store';
+import { readReviewLogRequest, useReviewLog } from '@/review/review-log.store';
 import { useAppState } from '@/state/appState';
 import { getBoardAppearance } from '@/theme/boardAppearance';
 import { selectLocalizedText } from '@/training/training-view.core';
@@ -67,6 +84,11 @@ function StopAction() {
   return <Button label={t('games.analysis.stop')} onActivate={stopGameAnalysis} />;
 }
 
+function GradeAction({ onAnalyse }: Pick<GameActionProps, 'onAnalyse'>) {
+  const { t } = useTranslation();
+  return <Button label={t('games.page.grade-moves')} onActivate={onAnalyse} />;
+}
+
 function ReplayAction({ gameId }: GameActionProps) {
   const { t } = useTranslation();
   return (
@@ -88,65 +110,47 @@ const ACTION_BY_STATE: ComponentByKind<GamePageState, GameActionProps> = {
   'to-replay': ReplayAction,
 };
 
-interface GameBlundersProps {
-  blunders: readonly BlunderView[];
-  position: number;
-  onShow: (position: number) => void;
+interface ShownGameProps {
+  game: PlayedGame;
+  decks: readonly BuiltDeck[];
 }
 
-function GameBlunders({ blunders, position, onShow }: GameBlundersProps) {
-  const { t, i18n } = useTranslation();
-  const shownBlunder = blunders.find(({ ply }) => ply === position);
-  const previousPosition = findBlunderPosition(blunders, position, 'previous');
-  const nextPosition = findBlunderPosition(blunders, position, 'next');
-  return (
-    <StepRow
-      previous={{
-        label: t('games.page.previous-blunder'),
-        icon: 'chevrons-left',
-        isDisabled: previousPosition === null,
-        onActivate: () => onShow(previousPosition ?? position),
-      }}
-      next={{
-        label: t('games.page.next-blunder'),
-        icon: 'chevrons-right',
-        isDisabled: nextPosition === null,
-        onActivate: () => onShow(nextPosition ?? position),
-      }}
-    >
-      <p role="status" className="font-bold leading-tight text-balance">
-        {shownBlunder === undefined
-          ? t('games.page.blunder-count', { count: blunders.length })
-          : t('games.page.blunder', {
-              played: selectLocalizedText(shownBlunder.played, i18n.language),
-              better: selectLocalizedText(shownBlunder.better, i18n.language),
-            })}
-      </p>
-    </StepRow>
-  );
-}
-
-function ShownGame({ game }: { game: PlayedGame }) {
+function ShownGame({ game, decks }: ShownGameProps) {
   const { t, i18n } = useTranslation();
   const { boardStyle, isMoveSoundOn } = useAppState();
   const progress = useGameAnalysisProgress();
+  const { events } = useReviewLog();
+  const listsBook = use(readGameBookRequest());
   const analysis = useGameAnalyses().find(({ id }) => id === game.id);
   const [position, setPosition] = useState(0);
   const [isAsked, setIsAsked] = useState(false);
   const opening = describeGameOpening(game, use(readOpeningIndexRequest()));
   const steps = useMemo(() => listGameSteps(game.movesUci), [game.movesUci]);
-  const blunders = useMemo(() => listBlunderViews(game, analysis), [game, analysis]);
+  const book = useMemo(() => addDecksToBook(listsBook, decks), [listsBook, decks]);
+  const bookPlies = useMemo(() => countBookPlies(game.movesUci, book), [game, book]);
+  const replays = useMemo(() => {
+    const answeredCardIds = selectAnsweredCardIds(events);
+    const replayable = analysis && dropBookBlunders(game, analysis, book, answeredCardIds);
+    return listBlunderViews(game, replayable, answeredCardIds);
+  }, [game, analysis, book, events]);
+  const blunders = useMemo(
+    () => listBlundersOutOfBook(replays, analysis, bookPlies),
+    [replays, analysis, bookPlies],
+  );
+  const exit = useMemo(() => findBookExit(game.movesUci, game.readerSide, book), [game, book]);
+  const grades = useMemo(() => projectShownGrades(analysis, bookPlies), [analysis, bookPlies]);
+  const bookExit = useMemo(() => describeBookExit(exit, steps, blunders), [exit, steps, blunders]);
   const state = selectGamePageState(
     game.id,
-    analysis === undefined ? null : blunders,
+    analysis === undefined ? null : replays,
     progress,
-    isAsked,
+    isAsked && grades === null,
   );
   const isRunning = isAnalysisRunning(state);
   const step = selectGameStep(steps, position);
-  const betterMoves = blunders
-    .filter(({ ply }) => ply === position)
-    .map(({ betterUci }) => betterUci);
+  const grade = selectShownGrade(grades, position);
+  const gradeCounts = listGradeCounts(grades, game.readerSide, position);
+  const isGradingWaiting = isGradingOffered(state, grades);
   const { theme } = getBoardAppearance(boardStyle);
   const Action = ACTION_BY_STATE[state];
   const stateKey = PAGE_STATE_KEY_BY_STATE[state];
@@ -170,10 +174,10 @@ function ShownGame({ game }: { game: PlayedGame }) {
           fen={selectPositionFen(steps, position)}
           onMove={isBoardMoveAccepted}
           mover="none"
-          arrowMoves={betterMoves}
+          arrowMoves={selectArrowMoves(blunders, bookExit, position)}
           highlightSquares={buildHighlightStyles(listGameStepSquares(step), theme)}
           boardStyleId={boardStyle}
-          mark={null}
+          mark={step === null || grade === null ? null : { tone: grade, square: step.toSquare }}
           evaluationBar={null}
           isMoveSoundOn={isMoveSoundOn}
         />
@@ -201,31 +205,46 @@ function ShownGame({ game }: { game: PlayedGame }) {
                   : selectLocalizedText(step.notation, i18n.language)}
               </span>
               <span className="text-sm leading-5 text-ink-muted tabular-nums">
-                {t('games.page.position', { position, total: steps.length })}
+                {grade === null
+                  ? t('games.page.position', { position, total: steps.length })
+                  : t('games.page.graded-position', {
+                      grade: t(selectGradeLook(grade).labelKey),
+                      position,
+                      total: steps.length,
+                    })}
               </span>
             </p>
           </StepRow>
-          {blunders.length === 0 ? null : (
-            <GameBlunders blunders={blunders} position={position} onShow={setPosition} />
-          )}
-          {stateKey === null ? null : (
-            <p role="status" className="leading-snug">
-              {t(stateKey)}
-            </p>
-          )}
-          {isRunning ? (
-            <GameProgressBar
-              label={t('games.analysis.progress-label')}
-              share={selectGameShare(progress)}
-            />
-          ) : null}
+          <GameBlunders
+            blunders={blunders}
+            counts={gradeCounts}
+            position={position}
+            onShow={setPosition}
+          />
           <div className="mt-auto">
-            <p className="text-sm leading-tight text-ink-muted text-pretty">
-              {opening.name ?? t('games.row.no-opening')}
-            </p>
+            <GameOpeningNote
+              name={formatLineName(opening.name ?? t('games.row.no-opening'), i18n.language)}
+              bookExit={bookExit}
+              position={position}
+              onShow={setPosition}
+            />
           </div>
           <StageActions>
+            {stateKey === null ? null : (
+              <GameStatus
+                text={t(stateKey)}
+                variant={state === 'not-analysed' ? 'spoken' : 'shown'}
+              >
+                {isRunning ? (
+                  <GameProgressBar
+                    label={t('games.analysis.progress-label')}
+                    share={selectGameShare(progress)}
+                  />
+                ) : null}
+              </GameStatus>
+            )}
             <Action gameId={game.id} onAnalyse={askForAnalysis} />
+            {isGradingWaiting ? <GradeAction onAnalyse={askForAnalysis} /> : null}
           </StageActions>
         </>
       }
@@ -234,10 +253,11 @@ function ShownGame({ game }: { game: PlayedGame }) {
 }
 
 // @FollowsBlueprint organism-table-dispatch
-export function GamePage({ gameId }: AppScreenProps) {
+export function GamePage({ decks, gameId }: AppScreenProps) {
   const { t } = useTranslation();
   use(readPlayedGamesRequest());
   use(readGameAnalysesRequest());
+  use(readReviewLogRequest());
   const game = usePlayedGames().find(({ id }) => id === gameId);
   if (game === undefined) {
     return (
@@ -247,5 +267,5 @@ export function GamePage({ gameId }: AppScreenProps) {
       </Panel>
     );
   }
-  return <ShownGame key={game.id} game={game} />;
+  return <ShownGame key={game.id} game={game} decks={decks} />;
 }

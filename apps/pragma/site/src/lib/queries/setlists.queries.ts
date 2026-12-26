@@ -96,6 +96,7 @@ export function createSetlist({ id, name, sessionId }: Identified<NewSetlist>): 
       sessionIds: sessionPlaces.map((place) => place.sessionId),
       targetSongCount: null,
       sessionPlaces,
+      spotifyPlaylist: null,
     });
   });
 }

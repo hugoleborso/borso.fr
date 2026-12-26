@@ -28,6 +28,10 @@
     },
     "settings": "Réglages",
     "close-settings": "Fermer les réglages",
+    "daily-goal": {
+      "label": "Objectif quotidien",
+      "points": "{{points}} points"
+    },
     "evaluation-bar": {
       "label": "Barre d'évaluation",
       "off": "Masquée",
@@ -58,9 +62,9 @@
     "session-expired": "Session expirée.",
     "refusal": {
       "invalid-credentials": "Mot de passe incorrect.",
-      "rate-limited": "Trop de tentatives. Réessayez plus tard.",
+      "rate-limited": "Trop de tentatives. Réessaie plus tard.",
       "auth-not-bootstrapped": "La connexion n'est pas encore configurée sur ce serveur.",
-      "unavailable": "Le serveur est injoignable. Réessayez plus tard."
+      "unavailable": "Le serveur est injoignable. Réessaie plus tard."
     }
   },
   "tab-bar": {
@@ -71,11 +75,12 @@
     "progress": "Progrès"
   },
   "today": {
-    "due": "à revoir",
-    "new_one": "nouvelle",
-    "new_other": "nouvelles",
+    "lines_one": "ligne",
+    "lines_other": "lignes",
+    "cards_one": "carte",
+    "cards_other": "cartes",
     "start": "Commencer",
-    "nothing-left": "Plus rien pour aujourd'hui. Ouvre un deck pour le revoir en avance."
+    "nothing-left": "Plus rien pour aujourd'hui."
   },
   "stats": {
     "streak": {
@@ -85,7 +90,7 @@
     },
     "recent-retention": {
       "title": "Rétention, 30 derniers jours",
-      "measured": "{{percent}} % · révisions dues retenues : {{recalled}}/{{reviews}}",
+      "measured": "{{percent}} % · révisions dues retenues : {{recalled}}/{{reviews}}",
       "empty": "Aucune révision due pour l'instant"
     },
     "retention": {
@@ -94,13 +99,13 @@
       "oldest-week_other": "Il y a {{count}} semaines",
       "latest-week": "Cette semaine",
       "week": {
-        "measured": "Semaine du {{weekStart}} : {{percent}} %, révisions dues retenues : {{recalled}}/{{reviews}}",
-        "empty": "Semaine du {{weekStart}} : aucune révision due"
+        "measured": "Semaine du {{weekStart}} : {{percent}} %, révisions dues retenues : {{recalled}}/{{reviews}}",
+        "empty": "Semaine du {{weekStart}} : aucune révision due"
       }
     },
     "accuracy": {
       "title": "Précision par deck",
-      "measured": "{{percent}} % · révisions retenues : {{recalled}}/{{reviews}}",
+      "measured": "{{percent}} % · révisions retenues : {{recalled}}/{{reviews}}",
       "empty": "Aucune révision pour l'instant"
     },
     "measure": "Mesure"
@@ -115,9 +120,7 @@
     },
     "status": {
       "opponent-moving": "À l'adversaire",
-      "your-move": "À toi",
-      "recalled": "Retenu. Tu as joué {{move}}.",
-      "missed": "Manqué. Le coup du livre est {{move}}."
+      "your-move": "À toi"
     },
     "idea": {
       "title": "Idée",
@@ -131,9 +134,8 @@
     "leave": "Quitter la session",
     "completed": {
       "title": "Session terminée",
-      "recalled-share": "{{recalled}} sur {{total}} retenues du premier coup ({{percent}} %)",
-      "due-tomorrow_one": "{{count}} carte à revoir demain",
-      "due-tomorrow_other": "{{count}} cartes à revoir demain",
+      "recalled-share": "{{recalled}} sur {{total}} du premier coup ({{percent}} %)",
+      "due-tomorrow": "$t(decks.line-count, {\"count\": {{lines}} }) et $t(decks.card-count, {\"count\": {{cards}} }) à revoir demain",
       "back": "Terminer"
     },
     "progress-not-kept": "Ce navigateur ne garde pas ta progression.",
@@ -142,7 +144,7 @@
   "cards": {
     "name-deck": "Noms d'ouvertures",
     "name": {
-      "question": "Quelle ouverture ?",
+      "question": "Quelle ouverture ?",
       "choices": "Noms d'ouvertures proposés",
       "status": {
         "asking": "Choisis l'un des quatre noms",
@@ -164,7 +166,7 @@
     "title": "Decks d'ouvertures",
     "names": {
       "albin-countergambit": "Contre-gambit Albin",
-      "scandinavian-qa5": "Scandinave avec 3...Qa5",
+      "scandinavian-qa5": "Scandinave avec 3...Da5",
       "caro-kann-two-knights": "Caro-Kann, attaque des deux cavaliers",
       "vienna-game": "Partie viennoise",
       "grand-prix-attack": "Attaque Grand Prix"
@@ -173,6 +175,14 @@
       "white": "Tu joues les Blancs",
       "black": "Tu joues les Noirs"
     },
+    "line-count_one": "{{count}} ligne",
+    "line-count_other": "{{count}} lignes",
+    "learned-count_one": "{{learned}} / {{count}} apprise",
+    "learned-count_other": "{{learned}} / {{count}} apprises",
+    "row-learned_one": "{{side}} · {{learned}} / {{count}} apprise",
+    "row-learned_other": "{{side}} · {{learned}} / {{count}} apprises",
+    "learned": "apprise",
+    "learn": "Apprendre",
     "card-count_one": "{{count}} carte",
     "card-count_other": "{{count}} cartes",
     "counts_zero": "$t(decks.card-count, {\"count\": {{cards}} }) · {{due}} à revoir",
@@ -182,10 +192,9 @@
     "row-counts_one": "{{side}} · $t(decks.card-count, {\"count\": {{cards}} }) · {{due}} à revoir · {{count}} nouvelle",
     "row-counts_other": "{{side}} · $t(decks.card-count, {\"count\": {{cards}} }) · {{due}} à revoir · {{count}} nouvelles",
     "retention": {
-      "measured": "Rétention {{percent}} %"
+      "measured": "Rétention {{percent}} %"
     },
-    "review": "Revoir ce deck",
-    "nothing-to-review": "Rien à revoir dans ce deck, et plus de nouvelle carte aujourd'hui.",
+    "review": "Réviser",
     "back": "Tous les decks d'ouvertures",
     "new-cards-per-day": {
       "label": "Nouvelles cartes par jour"
@@ -196,12 +205,21 @@
     },
     "sections": {
       "aria-label": "Sections du deck",
-      "review": "Réviser",
       "lines": "Lignes",
+      "traps": "Pièges",
       "play": "Jouer"
     },
+    "line-pass": {
+      "guided": "Guidé · {{position}}/{{total}}",
+      "memory": "De mémoire · {{position}}/{{total}}",
+      "known_one": "Tu savais {{count}} coup sur {{total}}",
+      "known_other": "Tu savais {{count}} coups sur {{total}}",
+      "learned": "Ligne apprise",
+      "step-through": "Revoir la ligne",
+      "next": "Ligne suivante"
+    },
     "line-stepper": {
-      "back": "Toutes les lignes",
+      "back": "Retour",
       "start": "Position de départ",
       "position": "{{position}} sur {{total}}",
       "first": "Début de la ligne",
@@ -226,7 +244,6 @@
     }
   },
   "opponent": {
-    "title": "Jouer ce deck contre Stockfish",
     "start": "Commencer une partie",
     "new-game": "Nouvelle partie",
     "leave": "Quitter la partie",
@@ -334,7 +351,7 @@
   },
   "load-failure": {
     "title": "Impossible de charger les ouvertures",
-    "message": "Le jeu de données des ouvertures n'a pas pu être chargé. Rechargez la page."
+    "message": "Le jeu de données des ouvertures n'a pas pu être chargé. Recharge la page."
   },
   "board": {
     "piece": {
@@ -363,79 +380,79 @@
       "cancel": "Annuler la promotion"
     },
     "evaluation": {
-      "pending": "Évaluation : Stockfish cherche",
-      "equal": "Évaluation : égalité",
-      "white-ahead": "Évaluation : les Blancs ont {{amount}} d'avance",
-      "black-ahead": "Évaluation : les Noirs ont {{amount}} d'avance",
-      "white-mates": "Évaluation : les Blancs matent en {{moveCount}}",
-      "black-mates": "Évaluation : les Noirs matent en {{moveCount}}",
-      "white-won": "Évaluation : les Blancs ont gagné",
-      "black-won": "Évaluation : les Noirs ont gagné"
+      "pending": "Évaluation : Stockfish cherche",
+      "equal": "Évaluation : égalité",
+      "white-ahead": "Évaluation : les Blancs ont {{amount}} d'avance",
+      "black-ahead": "Évaluation : les Noirs ont {{amount}} d'avance",
+      "white-mates": "Évaluation : les Blancs matent en {{moveCount}}",
+      "black-mates": "Évaluation : les Noirs matent en {{moveCount}}",
+      "white-won": "Évaluation : les Blancs ont gagné",
+      "black-won": "Évaluation : les Noirs ont gagné"
     }
   },
   "written": {
     "strategy": {
-      "why": "Pourquoi ce plan ?"
+      "why": "Pourquoi ce plan ?"
     },
     "pattern": {
-      "question": "Quelle structure ?"
+      "question": "Quelle structure ?"
     }
   },
   "puzzles": {
     "reflex": {
       "checks": {
-        "prompt": "Tes échecs ?",
-        "found": "Tes échecs : {{found}}. À voir en premier : ils laissent peu de réponses.",
+        "prompt": "Tes échecs ?",
+        "found": "Tes échecs : {{found}}. À voir en premier : ils laissent peu de réponses.",
         "none": "Tu n'as aucun échec ici. Maintenant tu le sais, et tu peux chercher ailleurs.",
-        "spoken-prompt": "Combien d'échecs peux-tu donner ?"
+        "spoken-prompt": "Combien d'échecs peux-tu donner ?"
       },
       "captures": {
-        "prompt": "Tes prises ?",
-        "found": "Tes prises : {{found}}. Chaque prise compte, même une mauvaise.",
+        "prompt": "Tes prises ?",
+        "found": "Tes prises : {{found}}. Chaque prise compte, même une mauvaise.",
         "none": "Tu ne peux rien prendre ici.",
-        "spoken-prompt": "Combien de prises peux-tu faire ?"
+        "spoken-prompt": "Combien de prises peux-tu faire ?"
       },
       "danger": {
-        "prompt": "Tes pièces en danger ?",
-        "found": "En danger : {{found}}. Sans défense, ou prenables par moins cher.",
-        "none": "Rien n'est en danger : tout est défendu, et rien de moins cher n'attaque.",
-        "spoken-prompt": "Combien de tes pièces et de tes pions sont en danger ?"
+        "prompt": "Tes pièces en danger ?",
+        "found": "En danger : {{found}}. Sans défense, ou prenables par moins cher.",
+        "none": "Rien n'est en danger : tout est défendu, et rien de moins cher n'attaque.",
+        "spoken-prompt": "Combien de tes pièces et de tes pions sont en danger ?"
       },
-      "play": "Et maintenant ?"
+      "play": "Et maintenant ?"
     },
     "theme": {
-      "mateIn1": "Mat en un coup. Essaie chaque échec : reste-t-il une case au roi ?",
+      "mateIn1": "Mat en un coup. Essaie chaque échec : reste-t-il une case au roi ?",
       "mateIn2": "Mat en deux coups. Trouve l'échec qui ne laisse qu'une réponse, puis le mat.",
       "mateIn3": "Mat en trois coups. Échec après échec, enlève au roi toutes ses cases.",
-      "backRankMate": "Mat du couloir. Ses pions enferment le roi : échec sur la dernière rangée.",
-      "smotheredMate": "Mat à l'étouffée. Ses pièces entourent le roi : un échec de cavalier suffit.",
+      "backRankMate": "Mat du couloir. Ses pions enferment le roi : échec sur la dernière rangée.",
+      "smotheredMate": "Mat à l'étouffée. Ses pièces entourent le roi : un échec de cavalier suffit.",
       "fork": "Une fourchette. Cherche la case d'où une pièce attaque deux cibles.",
-      "pin": "Un clouage. Une pièce qui couvre son roi ou sa dame est coincée : attaque-la.",
-      "skewer": "Une enfilade. Attaque la grosse pièce : elle s'écarte, prends celle derrière.",
-      "discoveredAttack": "Une découverte. Bouge la pièce de devant : celle de derrière attaque aussi.",
-      "discoveredCheck": "Un échec à la découverte. Le roi doit répondre : ta pièce va où elle veut.",
-      "doubleCheck": "Un échec double. Rien n'arrête deux échecs à la fois : le roi doit bouger.",
+      "pin": "Un clouage. Une pièce qui couvre son roi ou sa dame est coincée : attaque-la.",
+      "skewer": "Une enfilade. Attaque la grosse pièce : elle s'écarte, prends celle derrière.",
+      "discoveredAttack": "Une découverte. Bouge la pièce de devant : celle de derrière attaque aussi.",
+      "discoveredCheck": "Un échec à la découverte. Le roi doit répondre : ta pièce va où elle veut.",
+      "doubleCheck": "Un échec double. Rien n'arrête deux échecs à la fois : le roi doit bouger.",
       "hangingPiece": "Une pièce sans défense. Vois ce que son dernier coup ne garde plus, prends-le.",
-      "trappedPiece": "Une pièce enfermée. Elle n'a plus de case sûre : attaque-la, elle est à toi.",
+      "trappedPiece": "Une pièce enfermée. Elle n'a plus de case sûre : attaque-la, elle est à toi.",
       "deflection": "Une déviation. Trouve la pièce qui garde quelque chose et force-la à partir.",
       "attraction": "Une attraction. Donne du matériel pour attirer une pièce là où tu frappes.",
-      "capturingDefender": "La prise du défenseur. Un seul défenseur ? Enlève-le d'abord.",
-      "interference": "Une interception. Glisse une pièce entre deux autres : la défense est coupée.",
+      "capturingDefender": "La prise du défenseur. Un seul défenseur ? Enlève-le d'abord.",
+      "interference": "Une interception. Glisse une pièce entre deux autres : la défense est coupée.",
       "intermezzo": "Un coup intermédiaire. Avant de reprendre, cherche un échec ou une menace.",
       "xRayAttack": "Une attaque à travers une pièce. Ta ligne compte encore derrière elle.",
-      "clearance": "Un dégagement. Ta propre pièce te gêne : bouge-la avec une menace.",
-      "sacrifice": "Un sacrifice. Il vaut le coup si tout est forcé : calcule jusqu'au bout.",
-      "quietMove": "Un coup calme. Ni échec ni prise : cherche la menace impossible à arrêter.",
+      "clearance": "Un dégagement. Ta propre pièce te gêne : bouge-la avec une menace.",
+      "sacrifice": "Un sacrifice. Il vaut le coup si tout est forcé : calcule jusqu'au bout.",
+      "quietMove": "Un coup calme. Ni échec ni prise : cherche la menace impossible à arrêter.",
       "defensiveMove": "Un coup de défense. Vois ce qu'il menace, puis trouve le coup qui pare tout.",
-      "advancedPawn": "Un pion très avancé. Il occupe les pièces adverses : pousse-le ou dégage-le.",
+      "advancedPawn": "Un pion très avancé. Il occupe les pièces adverses : pousse-le ou dégage-le.",
       "zugzwang": "Tous les coups perdent. Trouve le coup d'attente qui ne lui laisse rien de bon.",
       "promotion": "Un pion qui devient dame. Compte ses coups, puis enlève ce qui l'arrête.",
       "pawnEndgame": "Une finale de pions. Avance d'abord ton roi, puis compte qui fait dame.",
-      "rookEndgame": "Une finale de tours. Garde-la active : derrière les pions ou face au roi.",
+      "rookEndgame": "Une finale de tours. Garde-la active : derrière les pions ou face au roi.",
       "bishopEndgame": "Une finale de fous. Mets roi et pions sur la couleur que son fou ne voit pas.",
       "knightEndgame": "Une finale de cavaliers. Lents face au pion du bord. Cherche les fourchettes.",
       "queenEndgame": "Finale de dames. Vois les échecs, les siens aussi, surtout ceux qui attaquent.",
-      "queenRookEndgame": "Dames et tours. Les rois sont à découvert : le premier échec fort gagne souvent."
+      "queenRookEndgame": "Dames et tours. Les rois sont à découvert : le premier échec fort gagne souvent."
     }
   },
   "train": {
@@ -451,7 +468,7 @@
       "words": "Lexique",
       "vision": "Vision",
       "reflex": "Réflexe",
-      "blunders": "Gaffes"
+      "blunders": "Mes parties"
     },
     "rating": {
       "known": "{{rating}}",
@@ -466,11 +483,12 @@
     "choices": "Réponses possibles",
     "show": "Montrer",
     "next": "Suivant",
+    "in-your-head": "De tête",
     "squares-found": "{{found}}/{{total}}",
     "verdict": {
-      "recalled": "Bien vu !",
+      "recalled": "Bien vu !",
       "missed": "Pas cette fois",
-      "answer": "Réponse : {{answer}}"
+      "answer": "Réponse : {{answer}}"
     },
     "gain": "+{{points}}",
     "source": "Voir la source",
@@ -485,15 +503,15 @@
       "back": "Retour"
     },
     "goal": {
-      "title": "Objectif atteint !",
+      "title": "Objectif atteint !",
       "continue": "Continuer",
       "label": "Aujourd'hui",
       "value": "{{points}}/{{goal}} points"
     },
     "summary": {
       "title": {
-        "perfect": "Parfait !",
-        "good": "Bien joué !",
+        "perfect": "Parfait !",
+        "good": "Bien joué !",
         "practice": "Bon entraînement"
       },
       "share": "{{recalled}}/{{total}}",
@@ -514,6 +532,17 @@
       "black": "Aux Noirs",
       "spoken-white": "Les blancs jouent. Trouve le meilleur coup.",
       "spoken-black": "Les noirs jouent. Trouve le meilleur coup."
+    },
+    "analysis": {
+      "open": "Analyser",
+      "title": "Analyse",
+      "leave": "Retour à la réponse",
+      "lines": "Ligne sur l'échiquier",
+      "played": "Mes coups",
+      "solution": "Solution",
+      "previous": "Coup précédent",
+      "next": "Coup suivant",
+      "restore": "Remettre la ligne"
     },
     "read-all": "Tout lire",
     "close-explanation": "Fermer l'explication"
@@ -542,11 +571,11 @@
       "strategy": "la stratégie",
       "words": "les mots des échecs",
       "vision": "la vision de l'échiquier",
-      "reflex": "le coup d'œil avant de jouer",
-      "blunders": "tes gaffes"
+      "reflex": "le coup d'œil",
+      "blunders": "tes parties"
     },
     "mission": {
-      "blunders": "Rejoue tes gaffes",
+      "blunders": "Rejoue tes parties",
       "tactics": "Résous des problèmes",
       "endgames": "Gagne des finales",
       "openings": "Nomme l'ouverture",
@@ -557,101 +586,101 @@
       "reflex": "Regarde avant de jouer"
     },
     "celebration": {
-      "level-gained": "Niveau {{level}}, $t({{levelNameKey}}) !",
-      "all-missions-done": "Les trois missions sont faites !",
-      "personal-best": "{{points}} points, ta meilleure journée !",
-      "mission-done_one": "Mission accomplie !",
-      "mission-done_other": "{{count}} missions accomplies !",
+      "level-gained": "Niveau {{level}}, $t({{levelNameKey}}) !",
+      "all-missions-done": "Les trois missions sont faites !",
+      "personal-best": "{{points}} points, ta meilleure journée !",
+      "mission-done_one": "Mission accomplie !",
+      "mission-done_other": "{{count}} missions accomplies !",
       "next": "Touche pour continuer"
     },
     "advice": {
       "flame-at-risk": {
-        "first_one": "Ta flamme est à {{days}}. Il lui manque {{count}} point ce soir. On y va ?",
-        "first_other": "Ta flamme est à {{days}}. Il lui manque {{count}} points ce soir. On y va ?",
-        "second_one": "{{count}} point avant de dormir et la flamme tient. Tu as déjà fait plus dur.",
-        "second_other": "{{count}} points avant de dormir et la flamme tient. Tu as déjà fait plus dur.",
-        "third_one": "Ça sent le roussi. Encore {{count}} point et ta flamme repart.",
-        "third_other": "Ça sent le roussi. Encore {{count}} points et ta flamme repart."
+        "first_one": "Flamme à {{days}} : encore {{count}} point ce soir !",
+        "first_other": "Flamme à {{days}} : encore {{count}} points ce soir !",
+        "second_one": "{{count}} point avant le lit et ta flamme tient.",
+        "second_other": "{{count}} points avant le lit et ta flamme tient.",
+        "third_one": "Ça sent le roussi. Encore {{count}} point !",
+        "third_other": "Ça sent le roussi. Encore {{count}} points !"
       },
       "blunders-waiting": {
-        "first_one": "Une de tes gaffes t'attend. Viens, on va lui régler son compte.",
-        "first_other": "{{count}} de tes gaffes t'attendent. Viens, on va leur régler leur compte.",
-        "second_one": "Ce coup, tu l'as joué une fois. Pas deux. Une position à rejouer.",
-        "second_other": "Ces coups, tu les as joués une fois. Pas deux. {{count}} positions à rejouer.",
-        "third_one": "Rien n'apprend mieux que tes propres erreurs. Je t'en ai gardé une au chaud.",
-        "third_other": "Rien n'apprend mieux que tes erreurs. J'en ai gardé {{count}} au chaud."
+        "first_one": "Viens régler son compte à un de tes coups.",
+        "first_other": "Viens régler leur compte à {{count}} de tes coups.",
+        "second_one": "Joué une fois, pas deux. Une position à rejouer.",
+        "second_other": "Joués une fois, pas deux. {{count}} positions à rejouer.",
+        "third_one": "Rien ne vaut tes erreurs. J'en garde une au chaud.",
+        "third_other": "Rien ne vaut tes erreurs. J'en garde {{count}} au chaud."
       },
       "goal-reached": {
-        "first": "{{points}} points aujourd'hui, le boulot est fait. Le reste, c'est du dessert.",
-        "second": "Objectif atteint. Va jouer une partie, tu es chaud.",
-        "third_one": "Premier jour de flamme. Même heure demain ?",
-        "third_other": "{{count}} jours d'affilée. Je commence à me vanter de toi."
+        "first": "{{points}} points, boulot fait. Le reste, du dessert.",
+        "second": "Objectif atteint. Joue une partie, tu es chaud.",
+        "third_one": "Premier jour de flamme. Même heure demain ?",
+        "third_other": "{{count}} jours d'affilée. Je vais me vanter de toi."
       },
       "training-ahead": {
-        "first": "{{opening}} : tu connais, mais tes parties suivent mal. Vois où ça tourne.",
-        "second": "{{opening}} : {{gap}} points de plus ici que dans tes parties. Voyons pourquoi."
+        "first": "{{opening}} : tes parties suivent mal.",
+        "second": "{{opening}} : {{gap}} points de mieux ici."
       },
       "games-ahead": {
-        "first": "{{opening}} : tu gagnes à l'instinct. Apprends les lignes et ça va faire mal.",
-        "second": "{{opening}} : tu joues ça {{gap}} points mieux que tu ne le connais. Théorie !"
+        "first": "{{opening}} : tu gagnes à l'instinct.",
+        "second": "{{opening}} : +{{gap}} points en partie."
       },
       "both-high": {
-        "first": "{{opening}} : solide ici et dans tes parties. Ça, c'est à toi.",
-        "second": "{{opening}} : fort partout. Je n'ai rien à dire, et c'est rare."
+        "first": "{{opening}} : solide, elle est à toi.",
+        "second": "{{opening}} : fort partout. C'est rare !"
       },
       "gap-closed": {
-        "first": "{{opening}} : tes parties ont rejoint ton entraînement. C'est ça, le travail.",
-        "second": "Il y a un mois, ça boitait sur {{opening}}. C'est fini. Bravo."
+        "first": "{{opening}} : écart comblé, bien joué.",
+        "second": "{{opening}} : ça ne boite plus. Bravo."
       },
       "timeouts-in-good-positions": {
-        "first": "{{figure}} parties perdues au temps, sans gaffe décisive. La pendule t'a battu.",
-        "second": "{{figure}} parties perdues au temps, sans gaffe décisive. Joue bien, pas parfait."
+        "first": "{{figure}} défaites au temps, sans gaffe décisive.",
+        "second": "{{figure}} défaites au temps. Joue bien, pas parfait."
       },
       "many-timeouts": {
-        "first": "{{figure}} de tes {{total}} dernières rapides et blitz perdues au temps. Garde une minute.",
-        "second": "La pendule t'a pris {{figure}} de tes {{total}} dernières rapides et blitz. Fais des problèmes."
+        "first": "{{figure}} sur {{total}} perdues au temps. Garde une minute.",
+        "second": "Battu au temps {{figure}} fois sur {{total}}. Fais des problèmes."
       },
       "hasty-blunders": {
-        "first": "{{figure}} % de tes gaffes partent en moins de cinq secondes, sans urgence. Regarde.",
-        "second": "Tu avais le temps, et {{figure}} % de tes gaffes partent en cinq secondes. Ralentis."
+        "first": "{{figure}} % de tes gaffes en 5 s, sans urgence. Regarde.",
+        "second": "Tu avais le temps : {{figure}} % de gaffes en 5 s."
       },
       "slow-start": {
-        "first": "{{figure}} % de ton temps part dans les quinze premiers coups. Apprends l'ouverture.",
-        "second": "Après quinze coups, {{figure}} % de ta pendule est partie. On règle le début."
+        "first": "{{figure}} % du temps en 15 coups. Apprends l'ouverture.",
+        "second": "{{figure}} % de pendule en 15 coups. On règle le début."
       },
       "weak-skill": {
-        "first": "Aujourd'hui : $t(coach.skill.{{skill}}). {{gap}} points de retard sur le reste.",
-        "second": "Dix minutes sur $t(coach.skill.{{skill}}). Les points faciles sont là.",
-        "third": "Ce qui te freine, c'est $t(coach.skill.{{skill}}). Bonne nouvelle, ça s'apprend."
+        "first": "Retard de {{gap}} points : $t(coach.skill.{{skill}}).",
+        "second": "Dix minutes payantes : $t(coach.skill.{{skill}}).",
+        "third": "Ton frein, ça s'apprend : $t(coach.skill.{{skill}})."
       },
       "welcome": {
-        "first": "Salut, je suis ton coach. Trois petites missions et on sait où tu en es.",
-        "second": "Bienvenue. Dix minutes par jour, pas de grands discours. On commence ?"
+        "first": "Salut, je suis ton coach. On fait trois missions ?",
+        "second": "Bienvenue. Dix minutes par jour, sans discours."
       },
       "comeback": {
-        "first": "Oh, te revoilà ! J'ai dormi {{count}} jours. On reprend en douceur.",
-        "second": "{{count}} jours sans toi. Les pièces demandaient de tes nouvelles.",
-        "third": "Bonne sieste de {{count}} jours. Une mission pour nous réveiller tous les deux ?"
+        "first": "Oh, te revoilà ! J'ai dormi {{count}} jours.",
+        "second": "{{count}} jours sans toi. Tu manquais aux pièces.",
+        "third": "{{count}} jours de sieste. Une mission au réveil ?"
       },
       "greeting": {
-        "first": "Prêt ? Trois missions, dix minutes, et tu es meilleur qu'hier.",
-        "second": "Je t'ai préparé ta journée. Tu n'as plus qu'à réfléchir.",
+        "first": "Prêt ? Dix minutes et tu es meilleur qu'hier.",
+        "second": "Ta journée est prête. Tu n'as plus qu'à réfléchir.",
         "third": "Café, échiquier, missions. Dans cet ordre.",
-        "fourth": "Content de te voir. On commence petit et on finit fort.",
-        "fifth": "Ton prochain adversaire s'entraîne en ce moment. Toi aussi."
+        "fourth": "Content de te voir. Petit début, grande fin.",
+        "fifth": "Ton rival s'entraîne en ce moment. Toi aussi."
       }
     },
     "home": {
       "streak_one": "{{count}} jour",
       "streak_other": "{{count}} jours",
-      "streak-label": "Flamme : {{days}}",
+      "streak-label": "Flamme : {{days}}",
       "today": "Aujourd'hui",
       "today-points": "{{points}}/{{goal}}",
       "level": "Niveau",
       "level-label": "Niveau {{level}}, {{name}}",
       "missions": "Missions du jour",
       "mission-count": "{{done}}/{{total}}",
-      "start": "C'est parti !",
+      "start": "C'est parti !",
       "add-games": "Ajouter mes parties"
     }
   },
@@ -686,23 +715,15 @@
       "level": "Niveau"
     },
     "openings": {
-      "training": "En entraînement",
-      "games": "En partie",
       "recent": "20 dernières parties",
-      "edge-caption": "En partie : écart avec ton classement.",
       "answers_one": "{{count}} réponse",
       "answers_other": "{{count}} réponses",
       "no-answer": "pas encore de réponse",
       "games-count_one": "{{count}} partie",
       "games-count_other": "{{count}} parties",
-      "no-game": "pas encore de partie",
-      "too-few": "il faut 5 parties",
-      "scale": {
-        "rapid": "{{rating}} à l'échelle rapide",
-        "blitz": "{{rating}} à l'échelle blitz",
-        "bullet": "{{rating}} à l'échelle bullet",
-        "daily": "{{rating}} à l'échelle par correspondance"
-      },
+      "no-game": "Pas encore de partie.",
+      "win-percent": "{{percent}} % de victoires",
+      "results": "Gagnées : {{wins}}, nulles : {{draws}}, perdues : {{losses}}",
       "cadence": {
         "label": "Cadence",
         "all": "Toutes les cadences",
@@ -716,24 +737,40 @@
       "other": "Autres ouvertures",
       "show-all": "Voir les {{count}}",
       "empty": "Ajoute tes parties pour voir ce que chaque ouverture te rapporte.",
-      "all": "Toutes les ouvertures"
+      "all": "Toutes les parties"
     }
   },
   "games": {
     "blunder": {
       "prompt": "Trouve mieux",
       "cost": {
-        "win-to-smaller-win": "Tu as joué {{playedInFrench}}, {{betterInFrench}} était meilleur. Encore devant, mais {{before}} % devient {{after}} %.",
-        "win-to-even": "Tu as joué {{playedInFrench}}, {{betterInFrench}} te gardait devant. Avance rendue : {{before}} % à {{after}} %.",
-        "win-to-loss": "Tu as joué {{playedInFrench}}, {{betterInFrench}} te gardait devant. Il mène : {{before}} % à {{after}} %.",
-        "even-to-worse": "Tu as joué {{playedInFrench}}, {{betterInFrench}} gardait l'égalité. Plus dur : {{before}} % à {{after}} %.",
-        "even-to-loss": "Tu as joué {{playedInFrench}}, {{betterInFrench}} gardait l'égalité. Presque perdu : {{before}} % à {{after}} %.",
-        "worse-to-loss": "Tu as joué {{playedInFrench}}, {{betterInFrench}} te laissait en jeu. Peu d'espoir : {{before}} % à {{after}} %."
+        "win-to-smaller-win": "Tu as joué {{playedInFrench}}, {{betterInFrench}} était meilleur. Encore devant, mais {{before}} % devient {{after}} %.",
+        "win-to-even": "Tu as joué {{playedInFrench}}, {{betterInFrench}} te gardait devant. Avance rendue : {{before}} % à {{after}} %.",
+        "win-to-loss": "Tu as joué {{playedInFrench}}, {{betterInFrench}} te gardait devant. Il mène : {{before}} % à {{after}} %.",
+        "even-to-worse": "Tu as joué {{playedInFrench}}, {{betterInFrench}} gardait l'égalité. Plus dur : {{before}} % à {{after}} %.",
+        "even-to-loss": "Tu as joué {{playedInFrench}}, {{betterInFrench}} gardait l'égalité. Presque perdu : {{before}} % à {{after}} %.",
+        "worse-to-loss": "Tu as joué {{playedInFrench}}, {{betterInFrench}} te laissait en jeu. Peu d'espoir : {{before}} % à {{after}} %."
       }
     },
+    "miss": {
+      "prompt": "{{error}} est une erreur. Saisis ta chance",
+      "explanation": "{{error}} te donnait une chance. Tu as joué {{played}}, {{better}} la saisissait : {{before}} % devient {{after}} %."
+    },
+    "grade": {
+      "book": "Livre",
+      "brilliant": "Brillant",
+      "great": "Très bon",
+      "best": "Meilleur coup",
+      "excellent": "Excellent",
+      "good": "Bon",
+      "inaccuracy": "Imprécision",
+      "mistake": "Erreur",
+      "miss": "Occasion manquée",
+      "blunder": "Gaffe"
+    },
     "title": "Tes parties",
-    "welcome": "Montre-moi tes parties : rejoue tes coups les plus chers. Tout reste ici.",
-    "opening-ratings": "Mes classements d'ouvertures",
+    "welcome": "Montre-moi tes parties : rejoue tes coups les plus chers. Tout reste ici.",
+    "opening-results": "Mes résultats par ouverture",
     "loading": "Je range tes parties...",
     "sections": {
       "aria-label": "Sections de tes parties",
@@ -765,7 +802,7 @@
         "stopped": "Import arrêté. Ce qui est déjà lu est gardé.",
         "unknown-player": "{{site}} ne connaît pas ce nom. Vérifie l'orthographe, puis réessaie.",
         "refused": "{{site}} demande une pause. Ce qui est lu est gardé. Réessaie dans une heure.",
-        "offline": "Pas de connexion. L'import a besoin du réseau : reconnecte-toi, puis réessaie.",
+        "offline": "Pas de connexion. L'import a besoin du réseau : reconnecte-toi, puis réessaie.",
         "unreadable": "Réponse de {{site}} illisible. Ce qui est lu est gardé. Réessaie plus tard."
       },
       "site": "Site d'où importer"
@@ -775,14 +812,16 @@
         "first_one": "Analyser ma dernière partie",
         "first_other": "Analyser mes {{count}} dernières parties",
         "more_one": "Analyser {{count}} partie de plus",
-        "more_other": "Analyser {{count}} parties de plus"
+        "more_other": "Analyser {{count}} parties de plus",
+        "again_one": "Noter les coups de {{count}} partie",
+        "again_other": "Noter les coups de {{count}} parties"
       },
       "progress": "Partie {{position}} sur {{total}}",
       "progress-label": "Avancement de l'analyse",
       "import-label": "Avancement de l'import",
       "stop": "Arrêter",
       "stopped": "Analyse arrêtée. Les parties déjà analysées sont gardées.",
-      "failed": "L'analyse n'a pas pu aller au bout. Vérifie ta connexion, puis réessaie."
+      "failed": "L'analyse a échoué. Vérifie ta connexion."
     },
     "time-class": {
       "all": "Toutes les cadences ({{count, number}})",
@@ -810,8 +849,10 @@
       "review": {
         "not-analysed": "Pas analysée",
         "nothing-to-replay": "Rien à rejouer",
-        "to-replay_one": "{{count}} à rejouer",
-        "to-replay_other": "{{count}} à rejouer",
+        "blunders-to-replay_one": "{{count}} gaffe à rejouer",
+        "blunders-to-replay_other": "{{count}} gaffes à rejouer",
+        "misses-to-replay_one": "{{count}} occasion manquée à rejouer",
+        "misses-to-replay_other": "{{count}} occasions manquées à rejouer",
         "replayed": "Tout rejoué"
       }
     },
@@ -822,36 +863,45 @@
         "title": "Cette partie n'est pas sur cet appareil",
         "message": "Importe tes parties ici pour la retrouver."
       },
-      "facts": "{{outcome}} · {{cadence}} · {{rating}} · {{date}}",
       "previous": "Coup précédent",
       "next": "Coup suivant",
       "start": "Position de départ",
       "position": "{{position}}/{{total}}",
       "analyse": "Analyser cette partie",
       "retry": "Réessayer l'analyse",
-      "replay": "Rejouer mes gaffes",
+      "replay": "Rejouer mes coups",
+      "grade-moves": "Noter les coups",
+      "grade-count": "{{grade}} : {{count}}",
+      "graded-position": "{{grade}} · {{position}}/{{total}}",
       "state": {
-        "not-analysed": "Je n'ai pas encore cherché les gaffes de cette partie.",
+        "not-analysed": "Je n'ai pas encore noté les coups de cette partie.",
         "next-in-line": "Cette partie passe juste après celle en cours.",
-        "running": "Je cherche tes gaffes...",
-        "failed": "L'analyse n'a pas pu aller au bout. Vérifie ta connexion, puis réessaie.",
-        "nothing-to-replay": "Aucune gaffe à rejouer dans cette partie."
+        "running": "Je note les coups...",
+        "failed": "L'analyse a échoué. Vérifie ta connexion.",
+        "nothing-to-replay": "Rien à rejouer dans cette partie."
       },
-      "previous-blunder": "Gaffe précédente",
-      "next-blunder": "Gaffe suivante",
+      "previous-blunder": "Gaffe ou occasion manquée précédente",
+      "next-blunder": "Gaffe ou occasion manquée suivante",
       "blunder-count_one": "{{count}} gaffe dans cette partie",
       "blunder-count_other": "{{count}} gaffes dans cette partie",
-      "blunder": "Tu as joué {{played}}. Mieux : {{better}}"
+      "blunder": "Tu as joué {{played}}. Mieux : {{better}}",
+      "blunder-to-find": "Tu as joué {{played}}",
+      "book": {
+        "reader": "Tu sors du livre : {{move}}",
+        "opponent": "Ton adversaire sort du livre : {{move}}",
+        "end": "Le livre s'arrête à {{move}}",
+        "moves": "Dans le livre : {{moves}}"
+      }
     }
   },
   "drills": {
     "openings": {
-      "prompt": "Quelle ouverture ?",
+      "prompt": "Quelle ouverture ?",
       "explanation": {
         "named": "{{movesFrench}}",
-        "named-with-parent": "{{movesFrench}}. Elle vient de : {{parent}}.",
+        "named-with-parent": "{{movesFrench}}. Elle vient de : {{parent}}.",
         "recognised": "{{recognitionFrench}} {{movesFrench}}",
-        "recognised-with-parent": "{{recognitionFrench}} {{movesFrench}}. Elle vient de : {{parent}}."
+        "recognised-with-parent": "{{recognitionFrench}} {{movesFrench}}. Elle vient de : {{parent}}."
       }
     },
     "vision": {
@@ -864,54 +914,49 @@
         "spoken-prompt": "Touche la case {{square}}"
       },
       "name": {
-        "prompt": "Quelle case ?"
+        "prompt": "Quelle case ?"
       },
       "color": {
-        "prompt": "{{square}}, claire ou foncée ?",
+        "prompt": "{{square}}, claire ou foncée ?",
         "light": "Claire",
         "dark": "Foncée",
         "explanation": {
-          "dark": "{{square}} est foncée. {{letter}} est la colonne {{file}}, {{file}} + {{rank}} = {{total}}. Pair : foncée.",
-          "light": "{{square}} est claire. {{letter}} est la colonne {{file}}, {{file}} + {{rank}} = {{total}}. Impair : claire."
+          "dark": "{{square}} est foncée. {{letter}} est la colonne {{file}}, {{file}} + {{rank}} = {{total}}. Pair : foncée.",
+          "light": "{{square}} est claire. {{letter}} est la colonne {{file}}, {{file}} + {{rank}} = {{total}}. Impair : claire."
         }
       },
       "knight-move": {
-        "prompt": "Cavalier {{departure}} → {{arrival}} ?",
-        "explanation": "Colonnes : {{files}}. Rangées : {{ranks}}. Un cavalier fait 2 d'un côté, 1 de l'autre.",
-        "spoken-prompt": "Un cavalier peut-il aller de {{departure}} à {{arrival}} en un coup ?"
+        "prompt": "Cavalier {{departure}} → {{arrival}} ?",
+        "explanation": "Colonnes : {{files}}. Rangées : {{ranks}}. Un cavalier fait 2 d'un côté, 1 de l'autre.",
+        "spoken-prompt": "Un cavalier peut-il aller de {{departure}} à {{arrival}} en un coup ?"
       },
       "bishop-move": {
-        "prompt": "Fou {{departure}} → {{arrival}} ?",
-        "explanation": "Colonnes : {{files}}. Rangées : {{ranks}}. Un fou en traverse autant des deux.",
-        "spoken-prompt": "Échiquier vide. Un fou peut-il aller de {{departure}} à {{arrival}} en un coup ?"
+        "prompt": "Fou {{departure}} → {{arrival}} ?",
+        "explanation": "Colonnes : {{files}}. Rangées : {{ranks}}. Un fou en traverse autant des deux.",
+        "spoken-prompt": "Échiquier vide. Un fou peut-il aller de {{departure}} à {{arrival}} en un coup ?"
       },
       "knight-route": {
-        "count-prompt": "Cavalier {{departure}} → {{arrival}}, combien de coups ?",
-        "crossing-prompt": "Cavalier {{departure}} → {{arrival}}, par où ?",
-        "explanation": "Un des chemins les plus courts : {{route}}.",
-        "spoken-count-prompt": "Échiquier vide. En combien de coups au minimum un cavalier va-t-il de {{departure}} à {{arrival}} ?",
+        "count-prompt": "Cavalier {{departure}} → {{arrival}}, combien de coups ?",
+        "crossing-prompt": "Cavalier {{departure}} → {{arrival}}, par où ?",
+        "explanation": "Un des chemins les plus courts : {{route}}.",
+        "spoken-count-prompt": "Échiquier vide. En combien de coups au minimum un cavalier va-t-il de {{departure}} à {{arrival}} ?",
         "spoken-crossing-prompt": "Un cavalier va de {{departure}} à {{arrival}} en deux coups. Touche la case par où il passe."
       },
       "blindfold": {
-        "queen": {
-          "prompt-white": "{{movesFrench}}. Où est la dame blanche ?",
-          "prompt-black": "{{movesFrench}}. Où est la dame noire ?",
-          "explanation": "Après ces coups, la dame est en {{square}}."
-        },
         "check": {
-          "prompt-white": "{{movesFrench}}. Le roi blanc est-il en échec ?",
-          "prompt-black": "{{movesFrench}}. Le roi noir est-il en échec ?",
+          "prompt-white": "Le roi blanc est-il en échec ?",
+          "prompt-black": "Le roi noir est-il en échec ?",
           "explanation-yes": "Le roi est attaqué depuis {{attackers}}.",
           "explanation-no": "Aucune pièce n'attaque le roi."
         },
         "capture": {
-          "prompt-white": "{{movesFrench}}. Où les Blancs peuvent-ils prendre ?",
-          "prompt-black": "{{movesFrench}}. Où les Noirs peuvent-ils prendre ?",
+          "prompt-white": "Où les Blancs peuvent-ils prendre ?",
+          "prompt-black": "Où les Noirs peuvent-ils prendre ?",
           "explanation": "Les prises possibles sont en {{squares}}."
         },
         "find-move": {
-          "prompt-white": "{{movesFrench}}. Quel coup blanc donne échec ?",
-          "prompt-black": "{{movesFrench}}. Quel coup noir donne échec ?",
+          "prompt-white": "Quel coup blanc donne échec ?",
+          "prompt-black": "Quel coup noir donne échec ?",
           "explanation": "{{moveFrench}} donne échec. Les autres coups n'attaquent pas le roi."
         }
       }

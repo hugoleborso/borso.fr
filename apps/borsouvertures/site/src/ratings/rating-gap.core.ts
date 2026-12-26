@@ -62,17 +62,16 @@ function measureOpeningEdges(input: RatingGapInput): OpeningEdges[] {
   const performances = projectOpeningPerformances(input.games, input.openingIdByGameId, 'all');
   return performances.openings.flatMap(({ openingId, games, performanceMinusOwnRating }) => {
     const training = ratings.get(openingId);
-    const gameEdge = games < FEWEST_GAMES_FOR_A_GAP ? null : performanceMinusOwnRating;
     if (
       training === undefined ||
-      gameEdge === null ||
+      games < FEWEST_GAMES_FOR_A_GAP ||
       training.answerCount < FEWEST_ANSWERS_FOR_A_GAP
     ) {
       return [];
     }
     return {
       openingId,
-      gameEdge,
+      gameEdge: performanceMinusOwnRating,
       trainingEdge: training.rating - overall.rating,
     };
   });

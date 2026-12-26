@@ -5,7 +5,6 @@ import { Panel } from '@/components/atoms/Panel';
 import { SectionTabs } from '@/components/atoms/SectionTabs';
 import { TabPanel } from '@/components/atoms/TabPanel';
 import { DeckRow } from '@/components/molecules/DeckRow';
-import { NewCardsPerDaySelect } from '@/components/molecules/NewCardsPerDaySelect';
 import { openScreen } from '@/navigation/navigation.store';
 import { recordProductEvent } from '@/observability/error-reporting.adapter';
 import { useTrainerProgress } from '@/review/trainer-progress.hook';
@@ -35,7 +34,7 @@ export function DecksScreen({ decks }: AppScreenProps) {
   const { t } = useTranslation();
   const progress = useTrainerProgress(decks);
   const statistics = useTrainerStatistics(decks);
-  const { newCardsPerDay, boardStyle } = useAppState();
+  const { boardStyle } = useAppState();
   const [shownSection, setShownSection] = useState<DecksSection>('today');
   return (
     <div className="flex flex-col gap-4 pt-2 w-full max-w-xl mx-auto">
@@ -50,8 +49,7 @@ export function DecksScreen({ decks }: AppScreenProps) {
         onSelect={setShownSection}
       />
       <TabPanel idPrefix={DECKS_TABS_ID} tabId="today" isSelected={shownSection === 'today'}>
-        <DeckDailyReview progress={progress} />
-        <NewCardsPerDaySelect newCardsPerDay={newCardsPerDay} />
+        <DeckDailyReview decks={decks} progress={progress} />
       </TabPanel>
       <TabPanel idPrefix={DECKS_TABS_ID} tabId="decks" isSelected={shownSection === 'decks'}>
         <Panel title={t('decks.title')}>

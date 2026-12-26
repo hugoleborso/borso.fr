@@ -1,4 +1,4 @@
-import { desc, eq, type SQL, sql } from 'drizzle-orm';
+import { type AnyColumn, desc, eq, isNotNull, or, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { compositionTable } from '../compositions/compositions.schema';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
@@ -48,9 +48,11 @@ interface SongDecodedColumns {
 
 export type SongRow = Omit<SongTableRow, keyof SongDecodedColumns | 'chart'> & SongDecodedColumns;
 
-export type SongPersistedShape = Partial<Omit<SongRow, 'id' | 'createdAt'>>;
+type SongColumnNoSaveWrites = 'id' | 'createdAt';
 
-export type SongInsertShape = Omit<SongRow, 'id' | 'createdAt'> & {
+export type SongPersistedShape = Partial<Omit<SongRow, SongColumnNoSaveWrites>>;
+
+export type SongInsertShape = Omit<SongRow, SongColumnNoSaveWrites> & {
   readonly id?: string | undefined;
 };
 
@@ -71,6 +73,7 @@ const PROJECTION = {
   deezerTrackId: songTable.deezerTrackId,
   deezerAlbumId: songTable.deezerAlbumId,
   spotifyTrackId: songTable.spotifyTrackId,
+  spotifyCheckedAt: songTable.spotifyCheckedAt,
   album: songTable.album,
   durationSeconds: songTable.durationSeconds,
   isrcs: songTable.isrcs,
@@ -116,6 +119,7 @@ function rowToSong(row: SongTableRow): SongRow {
     deezerTrackId: row.deezerTrackId,
     deezerAlbumId: row.deezerAlbumId,
     spotifyTrackId: row.spotifyTrackId,
+    spotifyCheckedAt: row.spotifyCheckedAt,
     album: row.album,
     durationSeconds: row.durationSeconds,
     isrcs: parseJsonArrayColumn(row.isrcs, songIsrcsRowSchema),
@@ -146,6 +150,7 @@ function encodeInsert(values: SongInsertShape): SongInsertEncoded {
     deezerTrackId: values.deezerTrackId,
     deezerAlbumId: values.deezerAlbumId,
     spotifyTrackId: values.spotifyTrackId,
+    spotifyCheckedAt: values.spotifyCheckedAt,
     album: values.album,
     durationSeconds: values.durationSeconds,
     isrcs: JSON.stringify(values.isrcs),
@@ -172,6 +177,7 @@ function encodeUpdate(updates: SongPersistedShape): SongUpdateEncoded {
   if ('deezerTrackId' in updates) encoded.deezerTrackId = updates.deezerTrackId;
   if ('deezerAlbumId' in updates) encoded.deezerAlbumId = updates.deezerAlbumId;
   if ('spotifyTrackId' in updates) encoded.spotifyTrackId = updates.spotifyTrackId;
+  if ('spotifyCheckedAt' in updates) encoded.spotifyCheckedAt = updates.spotifyCheckedAt;
   if ('album' in updates) encoded.album = updates.album;
   if ('durationSeconds' in updates) encoded.durationSeconds = updates.durationSeconds;
   if ('isrcs' in updates) encoded.isrcs = JSON.stringify(updates.isrcs ?? []);
@@ -259,10 +265,33 @@ function spotifyTrackOfTheStoredDeezerTrack(updates: SongPersistedShape): {
   };
 }
 
+function movesColumn(column: AnyColumn, written: string | null | undefined): SQL | undefined {
+  return written === undefined ? undefined : sql`${column} IS DISTINCT FROM ${written}`;
+}
+
+function dateOfTheStoredSpotifyAnswer(encoded: SongUpdateEncoded): {
+  readonly spotifyCheckedAt?: SQL;
+} {
+  const isAnswerOutdated = or(
+    movesColumn(songTable.deezerTrackId, encoded.deezerTrackId),
+    movesColumn(songTable.isrcs, encoded.isrcs),
+    encoded.spotifyTrackId === null ? isNotNull(songTable.spotifyTrackId) : undefined,
+  );
+  if (encoded.spotifyCheckedAt !== undefined || isAnswerOutdated === undefined) return {};
+  return {
+    spotifyCheckedAt: sql`CASE WHEN ${isAnswerOutdated} THEN NULL ELSE ${songTable.spotifyCheckedAt} END`,
+  };
+}
+
 export async function updateSong(id: string, updates: SongPersistedShape): Promise<SongRow | null> {
+  const encoded = encodeUpdate(updates);
   const [row] = await getDatabase()
     .update(songTable)
-    .set({ ...encodeUpdate(updates), ...spotifyTrackOfTheStoredDeezerTrack(updates) })
+    .set({
+      ...encoded,
+      ...spotifyTrackOfTheStoredDeezerTrack(updates),
+      ...dateOfTheStoredSpotifyAnswer(encoded),
+    })
     .where(eq(songTable.id, id))
     .returning(PROJECTION);
   return row === undefined ? null : rowToSong(row);

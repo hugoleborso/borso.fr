@@ -47,17 +47,17 @@ and the timer in `site/src/openings/machineEffects.ts`
 ## Blindfold drill
 
 A vision card whose board shows an opening before its last one to three moves.
-The moves are written, never played, and the question is about where they lead.
+The question is about where the moves lead, and none writes its own answer in them. The board plays them after the answer.
 
 Lives in: `site/src/training/vision/blindfold-cards.core.ts`
 
 ## Blunder
 
-A move of the reader that costs him 15 points of winning chances or more, from a position not already lost.
+A move that costs the side that plays it 15 points of winning chances or more, from a position not already lost, and that is not a miss.
 
 Lives in: `site/src/games/blunder.core.ts`, with its cards in `site/src/games/blunder-cards.core.ts`
 
-Not to be confused with: a missed card, which is an answer in training. A blunder was played in a game.
+Not to be confused with: a miss, which lets a chance go, or a missed card, which is an answer in training. A blunder was played in a game.
 
 ## Board stage
 
@@ -78,9 +78,15 @@ two names are the same thing.
 ## Book
 
 The lines of the openings dataset the explorer matches the moves played
-against.
+against. The page of a game adds the lines of the reader's decks and the openings the app does not train.
 
-Lives in: `site/src/explorer/explorer.core.ts`
+Lives in: `site/src/explorer/explorer.core.ts`, and `site/src/games/game-book.core.ts` for the page of a game
+
+## Book exit
+
+The first move of a game that reaches a position the book does not hold, with who played it. When no line goes further, the book ends and nobody left it.
+
+Lives in: `site/src/games/game-book.core.ts`
 
 ## Book move
 
@@ -101,6 +107,14 @@ Lives in: `site/src/decks/card.core.ts`, with the stored shape in
 
 Not to be confused with: a line, which is a whole move sequence. A line of 18
 plies holds nine reader moves, so up to nine cards.
+
+## Card analysis
+
+The board screen a reader opens from the verdict of a card that asked for moves. He steps through his moves and the solution, and tries ideas on it. Nothing in it is stored.
+
+Lives in: `site/src/training/card-analysis.core.ts`, shown by `site/src/components/organisms/CardAnalysisScreen.tsx`
+
+Not to be confused with: a game analysis, which is the search for the blunders of a played game.
 
 ## Card ratings
 
@@ -146,20 +160,21 @@ Lives in: `site/src/training/training-view.core.ts`
 
 ## Daily goal
 
-The points a reader earns in a day to keep the flame. Reaching it stops the session for one celebration.
+The points a reader earns in a day to keep the flame, 100 until he picks another in the settings. Reaching it stops the session for one celebration.
 
 Lives in: `site/src/ratings/daily-goal.core.ts`
 
 ## Daily plan
 
-The cards a reader is asked today: the due cards, then the new cards.
+What a reader is asked today: the learned lines that hold a due move, each played whole, then the traps
+and names due, then new ones up to *New cards per day*.
 
 Lives in: `site/src/review/daily-plan.core.ts`
 
 ## Deck
 
 A hand-written set of lines for one side, with one idea per reader move, that a
-reader reviews card by card.
+reader learns line by line, with traps to review.
 
 Lives in: `content/decks/`, built by `scripts/decks/deck-build.core.ts` and
 read through `site/src/decks/deck.utils.ts`
@@ -180,9 +195,9 @@ Invariants: `domain/INVARIANTS.md`
 
 ## Due
 
-The state of a card whose scheduled day has come.
+The state of a card whose scheduled day has come. A line is due when one of its moves is.
 
-Lives in: `site/src/review/daily-plan.core.ts`, with the schedule in
+Lives in: `site/src/review/due.core.ts`, with the schedule in
 `site/src/review/scheduler.core.ts`
 
 ## ECO code
@@ -228,15 +243,25 @@ Not to be confused with: a recalled card, whose first answer of the session is a
 
 ## Game analysis
 
-The blunders Stockfish found in one played game, kept on the device.
+The blunders and the misses Stockfish found in one played game, and the grade of each move, kept on the device.
+A game analysed before the grades holds none until it is analysed again.
 
 Lives in: `site/src/games/game-analyser.utils.ts`, stored by `site/src/games/game-analysis-store.adapter.ts`
 
-Not to be confused with: an evaluation, which rates one position on the bar and is never stored.
+Not to be confused with: an evaluation, which rates one position on the bar and is never stored, or a card analysis, which is a screen.
+
+## Grade
+
+The one word that says how good a move of an analysed game is: book, brilliant, great, best, excellent, good, inaccuracy, mistake, miss or blunder.
+*Book* is read from the book when the page opens, never stored.
+
+Lives in: `site/src/games/move-grade.core.ts`, shown through `site/src/games/game-grades.core.ts`
+
+Not to be confused with: the outcome of a card, which is recalled or missed.
 
 ## Hidden moves
 
-The one to three moves a blindfold drill writes without playing them. Their
+The one to three moves a blindfold drill asks the reader to play in his head. Their
 check signs are removed, because a sign would give the answer away.
 
 Lives in: `site/src/training/vision/blindfold-lines.core.ts`
@@ -246,6 +271,12 @@ Lives in: `site/src/training/vision/blindfold-lines.core.ts`
 A move the reader played with under 10 seconds on his clock when his turn came. Its blunder makes no card.
 
 Lives in: `site/src/games/blunder-cards.core.ts`
+
+## Guided pass
+
+The first run through a line, with an arrow, the move and its idea at each reader move. It stores no answer.
+
+Lives in: `site/src/review/line-pass-machine.utils.ts`
 
 ## Idea
 
@@ -259,6 +290,13 @@ Lives in: `site/src/decks/idea.utils.ts`, parsed by
 What an import has already read for one site and one player name, so the next one reads only the rest.
 
 Lives in: `site/src/games/import-cursor.core.ts`
+
+## Learned line
+
+A deck line whose reader moves have each been answered once, right or wrong. It is read from the review
+events and never stored.
+
+Lives in: `site/src/review/line-progress.core.ts`
 
 ## Level
 
@@ -282,6 +320,15 @@ rank, and wrong names picked among the main openings that look most like it.
 
 Lives in: `site/src/training/openings/opening-recognition.utils.ts`
 
+## Miss
+
+A move that lets go most of what an error of the other side just gave the side that plays it, and leaves it about where it stood before that error.
+Only a miss of the reader makes a card, worded for the chance, which keeps the `blunder:` kind.
+
+Lives in: `site/src/games/move-grade.core.ts`
+
+Not to be confused with: a blunder, which leaves its side worse than before, or a missed card.
+
 ## Mission
 
 One of the three things asked today: a skill and a number of cards to recall. A missed
@@ -297,7 +344,7 @@ Lives in: `site/src/openings/uciSquare.utils.ts`
 
 ## New
 
-The state of a card that has no review event yet.
+The state of a trap or a name that has no review event yet. A move is never new, its line is not learned.
 
 Lives in: `site/src/review/daily-plan.core.ts`
 
@@ -318,7 +365,7 @@ Lives in: `site/src/openings-lookup/opening-lookup.core.ts`
 
 ## Opening progress
 
-One row per opening: its rating in training, its performance in games and the gap between them.
+One row per opening he played: its games won, drawn and lost, the most played first.
 
 Lives in: `site/src/ratings/opening-progress.core.ts`
 
@@ -345,6 +392,13 @@ Lives in: `domain/review-event.core.ts`, decided in
 Not to be confused with: out of book, which is the state of a position in
 Explore. A review has an outcome, an explored position does not.
 
+## Pass from memory
+
+A run through a whole line with no arrow. It stores the first answer of the day to each move, and every
+miss, and asks the missed moves again at the end.
+
+Lives in: `site/src/review/line-pass-machine.utils.ts`
+
 ## Personal deck
 
 A deck the reader builds in Explore, shown as "My lines", one per side.
@@ -353,6 +407,12 @@ Lives in: `site/src/personal-deck/`
 
 Not to be confused with: a deck, which is a content file. The two build the same
 `BuiltDeck`.
+
+## Picked goal
+
+A daily goal the reader picked, with the day it counts from. A day keeps the last goal picked on it or before it.
+
+Lives in: `site/src/ratings/daily-goal.core.ts` (`PickedGoal`)
 
 ## Piece in danger
 
@@ -375,6 +435,12 @@ Lives in: `site/src/games/played-game.types.ts`, stored by `site/src/games/playe
 
 Not to be confused with: a game on a deck page, which lives in the machine's current run and is never stored.
 
+## Played moves
+
+The moves on the board of a training card since its question, in UCI: the reader's and the replies, the wrong one included. An answer he asked to see is not one of them.
+
+Lives in: `site/src/training/training-machine.types.ts` (`playedMovesUci`)
+
 ## Player name
 
 The name the reader types for a game site. Only the games imported under the current names show.
@@ -389,7 +455,7 @@ Lives in: `site/src/decks/card.core.ts`
 
 ## Points
 
-What a recalled card pays, from the seconds it is guessed to take and how far it sits above the reader's rating.
+What a recalled card pays, from the seconds it is guessed to take and how far it sits above the reader's rating. An answer pays by the rule of its own day.
 
 Lives in: `site/src/ratings/points.core.ts`
 
@@ -441,6 +507,14 @@ share the positions they have in common.
 
 Lives in: `site/src/openings-lookup/replayed-lines.core.ts`
 
+## Replay of an opening
+
+The steps back and forward through the moves that lead to an opening card, before the reader names it.
+
+Lives in: `site/src/training/opening-replay.core.ts`
+
+Not to be confused with: a replayed line, which is a line of the book with each of its positions.
+
 ## Retention
 
 The share of due cards recalled on the first try, per deck and per week.
@@ -467,10 +541,10 @@ Invariants: `domain/INVARIANTS.md`
 
 ## Session
 
-One mounted board asking cards, from the moment its machine starts until the
+One mounted board asking lines or cards, from the moment its machine starts until the
 component unmounts.
 
-Lives in: `site/src/components/organisms/ReviewSession.tsx`, with the mount hook
+Lives in: `site/src/components/organisms/LineSession.tsx` and `ReviewSession.tsx`, with the mount hook
 in `site/src/lib/session-start.hook.ts`
 
 ## Side

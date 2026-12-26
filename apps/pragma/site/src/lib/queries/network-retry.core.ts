@@ -3,6 +3,8 @@ import { readBandListName } from '../band/band-lists.core';
 import { isRetryableStatus, NetworkDropError } from '../read-batch.core';
 import { selectRetryDelay } from '../live-invalidation.core';
 
+export const STALE_ON_EVERY_VISIT_MS = 0;
+
 export interface ReadState {
   readonly queryKey: readonly unknown[];
   readonly state: { readonly error: unknown; readonly errorUpdateCount: number };

@@ -190,6 +190,33 @@ describe('the collections of the band', () => {
     expect(opened.collections.songs.get('song-1')?.title).toBe('Creep');
   });
 
+  it('take the fields the server answered about rows they hold, add none, and are read whole next', async () => {
+    const queryClient = createBandClient();
+    opened = startBandCollections(queryClient);
+    await whenEveryListIsRead(queryClient);
+    const songs = opened.rowsByName.get('songs');
+    const answer = { id: 'song-1', spotifyTrackId: 'track-1' };
+    await songs?.mergeAnswered([answer, { ...answer, id: 'song-the-phone-lacks' }]);
+    expect(queryClient.getQueryData(bandListKey('songs'))).toMatchObject({
+      etag: null,
+      rows: [
+        { id: 'song-1', title: 'Creep', notes: '', spotifyTrackId: 'track-1' },
+        { id: 'song-2', title: 'Maniac', notes: '' },
+      ],
+    });
+  });
+
+  it('keep the answered fields when a read that left before them arrives after', async () => {
+    const queryClient = createBandClient();
+    opened = startBandCollections(queryClient);
+    await whenEveryListIsRead(queryClient);
+    const reading = queryClient.refetchQueries({ queryKey: bandListKey('songs') });
+    const answer = { id: 'song-1', spotifyTrackId: 'track-1' };
+    await opened.rowsByName.get('songs')?.mergeAnswered([answer]);
+    await reading;
+    expect(opened.collections.songs.get('song-1')).toMatchObject(answer);
+  });
+
   it('leave nothing behind when they close', async () => {
     const queryClient = createBandClient();
     opened = startBandCollections(queryClient);

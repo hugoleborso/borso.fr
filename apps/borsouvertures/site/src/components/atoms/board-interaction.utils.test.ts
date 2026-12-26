@@ -359,6 +359,27 @@ describe('a move played before the opponent has answered', () => {
     });
   });
 
+  it('is kept on another position of the same ply', () => {
+    const otherAnswer = KNIGHT_OUT.replace('/pppp', '/ppp1');
+    const samePly = { previousFen: KNIGHT_OUT, fen: otherAnswer };
+    expect(selectCurrentPointerState(queued, samePly, 'white').queuedMove).toEqual(
+      queued.queuedMove,
+    );
+  });
+
+  it('is dropped when the move before it is taken back', () => {
+    const takenBack = { previousFen: KNIGHT_OUT, fen: AFTER_E4_E5 };
+    expect(selectCurrentPointerState(queued, takenBack, 'white')).toEqual(stateAt(AFTER_E4_E5));
+    const waitingWithBlack = stateAt(AFTER_E4_E5, {
+      queuedMove: { fromSquare: 'b8', toSquare: 'c6' },
+    });
+    const backToBlack = {
+      previousFen: AFTER_E4_E5,
+      fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1',
+    };
+    expect(selectCurrentPointerState(waitingWithBlack, backToBlack, 'black').queuedMove).toBeNull();
+  });
+
   it('keeps a selected piece through the answer of the opponent', () => {
     const answered = { previousFen: KNIGHT_OUT, fen: KNIGHTS_OUT };
     expect(selectCurrentPointerState(waiting, answered, 'white')).toEqual(
@@ -381,6 +402,7 @@ describe('a move played before the opponent has answered', () => {
     expect(selectCurrentPointerState(knight, taken, 'white')).toEqual(stateAt(KNIGHT_TAKEN));
     const nextCard = { previousFen: KNIGHTS_OUT, fen: AFTER_E4_E5 };
     expect(selectCurrentPointerState(queued, nextCard, 'white')).toEqual(stateAt(AFTER_E4_E5));
+    expect(selectCurrentPointerState(waiting, nextCard, 'white')).toEqual(stateAt(AFTER_E4_E5));
   });
 
   it('plays nothing once the answer made it illegal', () => {

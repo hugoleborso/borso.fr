@@ -73,7 +73,7 @@ export function CoachScreen() {
           />
         ))}
       </MissionList>
-      <div className="grid">
+      <div className="grid tight:mt-1 tight:[&>button]:min-h-12">
         <Button
           label={t('coach.home.start')}
           variant="primary"
