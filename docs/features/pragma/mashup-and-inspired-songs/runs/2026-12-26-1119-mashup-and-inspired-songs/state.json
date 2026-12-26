@@ -1,0 +1,17 @@
+{
+  "pilotedByTechLead": true,
+  "specPath": "docs/features/pragma/mashup-and-inspired-songs/spec/spec.md",
+  "stage": "implement",
+  "slices": [
+    "Domain rules of a source track, and the vocabulary",
+    "API: store source tracks on a song and refuse the three bad saves",
+    "API: the lookup pass and the playlist export read source tracks",
+    "Site: the composed cover everywhere a song's cover shows, and the off-Spotify list by track",
+    "Site: the \"Sons d'origine\" block of the song page with its listen sheet",
+    "Site: the source list, the search sheet and the estimated duration on the add and edit forms"
+  ],
+  "slicesDone": 0,
+  "counts": {
+    "technical-conception": 1
+  }
+}
