@@ -24,6 +24,7 @@ import {
   selectPassMover,
   selectPassPosition,
   selectShownMove,
+  selectTurnPrompt,
 } from '@/review/line-pass-view.core';
 import { useAppState } from '@/state/appState';
 import { DeckLineStepper } from './DeckLineStepper';
@@ -98,6 +99,7 @@ export function LinePassStage({
           orientation={deck.side}
           fen={snapshot.fen}
           onMove={(uci) => isLineMoveKept(linePassMachine.playMove(uci))}
+          onQueuedMove={(uci) => isLineMoveKept(linePassMachine.playQueuedMove(uci))}
           mover={selectPassMover(snapshot)}
           arrowMoves={listPassArrows(snapshot)}
           highlightSquares={NO_HIGHLIGHTS}
@@ -123,8 +125,7 @@ export function LinePassStage({
             mode={pass.mode}
             shownMove={selectShownMove(snapshot)}
             opponentMove={selectOpponentMove(current)}
-            isAsking={snapshot.phase === 'asking'}
-            isOpponentMoving={snapshot.phase === 'opponent-moving'}
+            turnPrompt={selectTurnPrompt(snapshot)}
             onShow={linePassMachine.showMove}
           />
         )

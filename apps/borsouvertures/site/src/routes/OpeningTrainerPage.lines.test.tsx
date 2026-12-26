@@ -141,6 +141,7 @@ describe('learning the lines of a deck, one visit', () => {
     await pressButton(/^Opening names/);
     expect(screen.queryByRole('tablist')).toBeNull();
     expect(screen.getByText('2 cards · 0 due · 2 new')).toBeTruthy();
+    expect(screen.queryByText(/^You play/)).toBeNull();
     await pressButton('Review');
     expect(screen.getByRole('heading', { name: 'Opening names · 1/2' })).toBeTruthy();
   });

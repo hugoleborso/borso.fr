@@ -1,9 +1,8 @@
 import { deriveCalendarDay } from '@domain/calendar-day.core';
 import type { CardId, ReviewOutcome } from '@domain/review-event.core';
-import { isExpectedMove } from '@/decks/card.core';
+import { isExpectedMove, isOnlyPieceWrong } from '@/decks/card.core';
 import type { LineMove } from '@/decks/line-moves.core';
 import { STARTING_FEN } from '@/decks/line-stepper.utils';
-import { uciFromSquare, uciToSquare } from '@/openings/uciSquare.utils';
 import { selectFenAfterMove } from '@/training/training-line.utils';
 import { type LineRef, recordFinishedLine } from './line-progress.core';
 import { buildPreparedLineRef, type PreparedLine } from './prepared-line.core';
@@ -63,6 +62,7 @@ export interface LinePassMachine {
   getSnapshot: () => LinePassSnapshot;
   start: (session: LinePassStart) => void;
   playMove: (uci: string) => LineMoveResult;
+  playQueuedMove: (uci: string) => LineMoveResult;
   showMove: () => void;
   advance: () => void;
   leave: () => void;
@@ -104,13 +104,6 @@ function buildPass(mode: LinePassMode): LinePass {
     returningPlies: [],
     isReturning: false,
   };
-}
-
-function isSameSquares(expectedUci: string, uci: string): boolean {
-  return (
-    uciFromSquare(expectedUci) === uciFromSquare(uci) &&
-    uciToSquare(expectedUci) === uciToSquare(uci)
-  );
 }
 
 function isMemoryQuestion(asked: AskedMove, phase: LinePassPhase): boolean {
@@ -282,9 +275,15 @@ export function createLinePassMachine(options: ReviewMachineOptions): LinePassMa
       goOn(asked);
       return 'played';
     }
-    if (!isQuestion || isSameSquares(asked.move.uci, uci)) return 'refused';
+    if (!isQuestion) return 'refused';
     missOnWrongMove(asked, uci);
     return 'played';
+  }
+
+  function playQueuedMove(uci: string): LineMoveResult {
+    const { asked } = snapshot;
+    if (asked !== null && isOnlyPieceWrong(asked.move.uci, uci)) return 'refused';
+    return playMove(uci);
   }
 
   function showMove(): void {
@@ -331,6 +330,7 @@ export function createLinePassMachine(options: ReviewMachineOptions): LinePassMa
     getSnapshot: () => snapshot,
     start,
     playMove,
+    playQueuedMove,
     showMove,
     advance,
     leave,

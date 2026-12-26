@@ -6,8 +6,9 @@ import { StageActions } from '@/components/atoms/StageActions';
 import type { Idea } from '@/decks/deck.utils';
 import type { LineMove } from '@/decks/line-moves.core';
 import { formatNotation } from '@/decks/move-notation.utils';
-import type { ComponentByFlag, ValueByFlag } from '@/lib/componentTable.types';
+import type { ComponentByFlag } from '@/lib/componentTable.types';
 import type { LinePassMode } from '@/review/line-pass-machine.utils';
+import type { TurnPrompt } from '@/review/line-pass-view.core';
 import type { Side } from '@/state/persistedState.utils';
 import { IdeaPanel } from './IdeaPanel';
 import { describeMoveInWords } from './move-words.utils';
@@ -16,15 +17,15 @@ interface LinePassQuestionProps {
   mode: LinePassMode;
   shownMove: LineMove | null;
   opponentMove: LineMove | null;
-  isAsking: boolean;
-  isOpponentMoving: boolean;
+  turnPrompt: TurnPrompt;
   onShow: () => void;
 }
 
-const LEAD_KEY_BY_OPPONENT_MOVING = {
-  true: 'review.status.opponent-moving',
-  false: 'review.status.your-move',
-} as const satisfies ValueByFlag<string>;
+const LEAD_KEY_BY_TURN_PROMPT = {
+  'opponent-moving': 'review.status.opponent-moving',
+  'your-move': 'review.status.your-move',
+  none: null,
+} as const satisfies Record<TurnPrompt, string | null>;
 
 const SIDE_KEY_BY_SIDE = {
   white: 'review.side.white',
@@ -61,13 +62,14 @@ export function LinePassQuestion({
   mode,
   shownMove,
   opponentMove,
-  isAsking,
-  isOpponentMoving,
+  turnPrompt,
   onShow,
 }: LinePassQuestionProps) {
   const { t, i18n } = useTranslation();
   const IdeaSlot = IDEA_BY_SHOWN[`${shownMove !== null}`];
   const Action = ACTION_BY_MODE[mode];
+  const leadKey = LEAD_KEY_BY_TURN_PROMPT[turnPrompt];
+  const isAsking = turnPrompt === 'your-move';
   const context =
     opponentMove === null
       ? t('review.first-move')
@@ -80,8 +82,8 @@ export function LinePassQuestion({
       <div role="status" aria-live="polite">
         {shownMove === null ? (
           <PromptLine
-            lead={t(LEAD_KEY_BY_OPPONENT_MOVING[`${isOpponentMoving}`])}
-            detail={context}
+            lead={leadKey === null ? '' : t(leadKey)}
+            detail={isAsking ? context : ''}
             leadFont="text"
           />
         ) : (

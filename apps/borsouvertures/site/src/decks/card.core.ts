@@ -96,6 +96,10 @@ export function findDeck(decks: readonly BuiltDeck[], deckId: string): BuiltDeck
   return decks.find((deck) => deck.id === deckId) ?? null;
 }
 
+export function hasMovesToPlay({ lines, cards }: BuiltDeck): boolean {
+  return lines.length > 0 || cards.some((card) => card.kind !== 'name');
+}
+
 export function findIdea(deck: BuiltDeck, positionKey: string): Idea | null {
   return deck.ideas.find((idea) => idea.positionKey === positionKey) ?? null;
 }
@@ -103,6 +107,12 @@ export function findIdea(deck: BuiltDeck, positionKey: string): Idea | null {
 export function isExpectedMove(expectedUci: string, uci: string): boolean {
   if (uci.length > SQUARE_PAIR_LENGTH) return uci === expectedUci;
   return uci.length === SQUARE_PAIR_LENGTH && expectedUci.startsWith(uci);
+}
+
+export function isOnlyPieceWrong(expectedUci: string, uci: string): boolean {
+  const isSameSquares =
+    expectedUci.slice(0, SQUARE_PAIR_LENGTH) === uci.slice(0, SQUARE_PAIR_LENGTH);
+  return isSameSquares && !isExpectedMove(expectedUci, uci);
 }
 
 export function formatMoveNotation(plyIndex: number, san: string): string {

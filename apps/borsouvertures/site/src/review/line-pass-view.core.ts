@@ -16,6 +16,19 @@ const PHASES_WITH_A_FREE_BOARD: ReadonlySet<LinePassPhase> = new Set([
   'correcting',
 ]);
 
+export type TurnPrompt = 'opponent-moving' | 'your-move' | 'none';
+
+const TURN_PROMPT_BY_PHASE: Record<LinePassPhase, TurnPrompt> = {
+  idle: 'none',
+  'opponent-moving': 'opponent-moving',
+  asking: 'your-move',
+  'wrong-shown': 'none',
+  correcting: 'none',
+  pausing: 'none',
+  'line-ended': 'none',
+  completed: 'none',
+};
+
 // @FollowsBlueprint core-view-projection
 export function selectPassPosition({ prepared, pass }: CurrentLine): number {
   const readerMoves = listReaderMoves(prepared);
@@ -25,6 +38,10 @@ export function selectPassPosition({ prepared, pass }: CurrentLine): number {
 
 export function isLineEnded({ phase }: LinePassSnapshot): boolean {
   return phase === 'line-ended';
+}
+
+export function selectTurnPrompt({ phase }: LinePassSnapshot): TurnPrompt {
+  return TURN_PROMPT_BY_PHASE[phase];
 }
 
 export function isLineMoveKept(result: LineMoveResult): boolean {

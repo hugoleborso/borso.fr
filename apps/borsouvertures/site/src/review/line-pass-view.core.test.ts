@@ -11,6 +11,7 @@ import {
   selectPassMover,
   selectPassPosition,
   selectShownMove,
+  selectTurnPrompt,
 } from './line-pass-view.core';
 
 type StartedPass = ReturnType<typeof startLinePass>;
@@ -34,6 +35,11 @@ function readCurrent({ machine }: StartedPass): CurrentLine {
   const { current } = machine.getSnapshot();
   if (current === null) throw new Error('a line is being played');
   return current;
+}
+
+function readTurn({ machine }: StartedPass): string[] {
+  const { phase } = machine.getSnapshot();
+  return [phase, selectTurnPrompt(machine.getSnapshot())];
 }
 
 function readShown(snapshot: LinePassSnapshot): (string | null)[] {
@@ -91,6 +97,35 @@ describe('what the pass from memory shows', () => {
     pass.driver.fireNextTimer();
     expect(readShown(pass.machine.getSnapshot())).toEqual(['1... d5', 'd7d5']);
     expect(selectPassMark(pass.machine.getSnapshot())).toBeNull();
+  });
+});
+
+describe('whose turn the panel says it is', () => {
+  it('says it is his only while a move is asked, and nothing under a wrong mark or a correction', () => {
+    const pass = startFromMemory();
+    expect(readTurn(pass)).toEqual(['opponent-moving', 'opponent-moving']);
+    pass.playUntilAsked();
+    expect(readTurn(pass)).toEqual(['asking', 'your-move']);
+    pass.machine.playMove('g8f6');
+    expect(readTurn(pass)).toEqual(['wrong-shown', 'none']);
+    pass.driver.fireNextTimer();
+    expect(readTurn(pass)).toEqual(['correcting', 'none']);
+    pass.machine.playMove('d7d5');
+    expect(readTurn(pass)).toEqual(['opponent-moving', 'opponent-moving']);
+  });
+
+  it('says nothing after the last move, nor after a move asked again', () => {
+    const pass = startFromMemory();
+    playMoves(pass, ['g8f6', 'd7d5', 'e7e5', 'd5d4', 'b8c6']);
+    expect(readTurn(pass)).toEqual(['pausing', 'none']);
+    pass.playUntilAsked();
+    expect(readTurn(pass)).toEqual(['asking', 'your-move']);
+    pass.machine.playMove('d7d5');
+    expect(readTurn(pass)).toEqual(['line-ended', 'none']);
+    pass.machine.advance();
+    expect(readTurn(pass)).toEqual(['completed', 'none']);
+    pass.machine.leave();
+    expect(readTurn(pass)).toEqual(['idle', 'none']);
   });
 });
 

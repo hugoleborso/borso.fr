@@ -32,6 +32,7 @@ interface BoardOptions {
   fen?: string;
   mover?: BoardMover;
   onMove?: (uci: string) => boolean;
+  onQueuedMove?: (uci: string) => boolean;
   onSquareTap?: (square: string) => void;
 }
 
@@ -39,6 +40,7 @@ function buildBoard({
   fen = START,
   mover = 'white',
   onMove = () => true,
+  onQueuedMove = onMove,
   onSquareTap = () => undefined,
 }: BoardOptions) {
   return (
@@ -46,6 +48,7 @@ function buildBoard({
       orientation="white"
       fen={fen}
       onMove={onMove}
+      onQueuedMove={onQueuedMove}
       mover={mover}
       arrowMoves={[]}
       highlightSquares={{}}
@@ -380,6 +383,17 @@ describe('a move played while the opponent answers', () => {
       vi.runAllTimers();
     });
     expect(onMove.mock.calls).toEqual([['b1c3']]);
+  });
+
+  it('reaches the queued handler of a board that gives one, and not the other', () => {
+    vi.useFakeTimers();
+    const onMove = vi.fn(() => true);
+    const onQueuedMove = vi.fn(() => true);
+    const { rerender } = render(buildBoard({ fen: KNIGHT_OUT, onMove, onQueuedMove }));
+    flick('b1', locate('c3'));
+    answer(rerender, { fen: KNIGHTS_OUT, onMove, onQueuedMove });
+    expect(onQueuedMove.mock.calls).toEqual([['b1c3']]);
+    expect(onMove).not.toHaveBeenCalled();
   });
 
   it('keeps the piece selected through the answer', () => {

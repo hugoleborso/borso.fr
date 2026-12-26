@@ -125,7 +125,8 @@ describe('a game against Stockfish on a deck page', () => {
   });
 
   it('offers the game with the 2000 step selected, and starts no worker before a game', () => {
-    expect(screen.getByRole('heading', { name: 'Play it against Stockfish' })).toBeTruthy();
+    const play = screen.getByRole('tabpanel', { name: 'Play' });
+    expect(within(play).queryByRole('heading')).toBeNull();
     const strength = screen.getByRole('combobox', { name: 'Stockfish strength' });
     expect(strength).toHaveProperty('value', 'elo-2000');
     expect(Array.from(strength.querySelectorAll('option'), (option) => option.textContent)).toEqual(

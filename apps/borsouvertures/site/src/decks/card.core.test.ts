@@ -6,7 +6,9 @@ import {
   findIdea,
   formatMoveNotation,
   formatNumberedLine,
+  hasMovesToPlay,
   isExpectedMove,
+  isOnlyPieceWrong,
   listDeckCards,
   listLineSteps,
   listReviewCards,
@@ -105,6 +107,15 @@ describe('finding cards, decks and ideas', () => {
   });
 });
 
+describe('hasMovesToPlay', () => {
+  it('is true for a deck of lines or of traps, and false for one that only asks names', () => {
+    expect(hasMovesToPlay({ ...deck, cards: [] })).toBe(true);
+    expect(hasMovesToPlay({ ...deck, lines: [], cards: [EXAMPLE_TRAP_CARD] })).toBe(true);
+    expect(hasMovesToPlay(buildNameDeck([EXAMPLE_NAME_CARD]))).toBe(false);
+    expect(hasMovesToPlay(buildNameDeck([]))).toBe(false);
+  });
+});
+
 describe('isExpectedMove', () => {
   it('accepts the expected move, its two squares, and nothing else', () => {
     expect(isExpectedMove('e5d3', 'e5d3')).toBe(true);
@@ -115,6 +126,15 @@ describe('isExpectedMove', () => {
     expect(isExpectedMove('e5d3', 'e5d3q')).toBe(false);
     expect(isExpectedMove('f2g1n', 'f2g1n')).toBe(true);
     expect(isExpectedMove('f2g1q', 'f2g1n')).toBe(false);
+  });
+});
+
+describe('isOnlyPieceWrong', () => {
+  it('is true for a promotion on the expected squares to another piece only', () => {
+    expect(isOnlyPieceWrong('f2g1n', 'f2g1q')).toBe(true);
+    expect(isOnlyPieceWrong('f2g1n', 'f2g1n')).toBe(false);
+    expect(isOnlyPieceWrong('f2g1n', 'f2f1q')).toBe(false);
+    expect(isOnlyPieceWrong('f2g1n', 'e2g1q')).toBe(false);
   });
 });
 

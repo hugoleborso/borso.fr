@@ -25,7 +25,7 @@ const BOARD_SIZE_CLASS =
 const STAGE_CLASS = SCREEN_CLASS + ' ' + ROOM_CLASS + ' ' + BOARD_SIZE_CLASS;
 
 const HEADER_CLASS =
-  'flex items-center shrink-0 w-full max-w-140 h-stage-header pb-board-frame landscape:col-span-2 landscape:max-w-none';
+  'flex items-center shrink-0 w-full max-w-140 h-stage-header pb-board-frame landscape:col-span-2 landscape:max-w-none landscape:contain-inline-size';
 
 const PANEL_CLASS =
   'relative flex flex-1 flex-col gap-2 w-full max-w-140 min-h-0 px-4 pt-3 pb-3 ' +

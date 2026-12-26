@@ -243,15 +243,46 @@ describe('the pass from memory', () => {
     expect(pass.machine.getSnapshot()).toBe(waiting);
   });
 
-  it('puts back another promotion on the right squares instead of missing it', () => {
+  it('misses a promotion to the wrong piece, shows it, then gives the right one', () => {
+    const pass = startLinePass([buildPromotionLine(true)]);
+    expect(pass.machine.playMove('f2g1q')).toBe('played');
+    expect(pass.machine.getSnapshot()).toMatchObject({
+      phase: 'wrong-shown',
+      shownWrongMoveUci: 'f2g1q',
+      fen: '4k3/8/8/8/8/8/4K3/6q1 w - - 0 8',
+    });
+    expect(listOutcomes(pass)).toEqual(['missed']);
+    pass.driver.fireNextTimer();
+    expect(pass.machine.getSnapshot()).toMatchObject({
+      phase: 'correcting',
+      asked: { move: { uci: 'f2g1n' } },
+    });
+  });
+
+  it('asks a queued promotion again when only the piece is wrong, since he chose none', () => {
     const pass = startLinePass([buildPromotionLine(true)]);
     const asking = pass.machine.getSnapshot();
-    expect(asking.phase).toBe('asking');
+    expect(pass.machine.playQueuedMove('f2g1q')).toBe('refused');
+    expect(pass.machine.getSnapshot()).toBe(asking);
+    expect(pass.driver.storedEvents).toEqual([]);
+    expect(pass.machine.playQueuedMove('f2f1q')).toBe('played');
+    expect(listOutcomes(pass)).toEqual(['missed']);
+  });
+
+  it('plays a queued move that is the right one, and none while nothing is asked', () => {
+    const pass = startLinePass([prepareExampleLine('Main line')]);
+    expect(pass.machine.playQueuedMove('d7d5')).toBe('refused');
+    pass.playUntilAsked();
+    expect(pass.machine.playQueuedMove('d7d5')).toBe('played');
+    expect(listOutcomes(pass)).toEqual(['recalled']);
+  });
+
+  it('refuses a promotion to the wrong piece in the guided pass, and stores nothing', () => {
+    const pass = startLinePass([buildPromotionLine(false)]);
+    const asking = pass.machine.getSnapshot();
     expect(pass.machine.playMove('f2g1q')).toBe('refused');
     expect(pass.machine.getSnapshot()).toBe(asking);
     expect(pass.driver.storedEvents).toEqual([]);
-    expect(pass.machine.playMove('f2f1q')).toBe('played');
-    expect(listOutcomes(pass)).toEqual(['missed']);
   });
 
   it('counts a move that shares only its arrival square as wrong', () => {

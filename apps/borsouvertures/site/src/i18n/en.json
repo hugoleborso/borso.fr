@@ -244,7 +244,6 @@
     }
   },
   "opponent": {
-    "title": "Play it against Stockfish",
     "start": "Start a game",
     "new-game": "New game",
     "leave": "Leave the game",

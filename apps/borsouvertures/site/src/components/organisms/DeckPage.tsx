@@ -9,7 +9,7 @@ import { TabPanel } from '@/components/atoms/TabPanel';
 import { DeckLineRow } from '@/components/molecules/DeckLineRow';
 import { IconButton } from '@/components/molecules/IconButton';
 import type { CalendarDay } from '@domain/calendar-day.core';
-import { findDeck } from '@/decks/card.core';
+import { findDeck, hasMovesToPlay } from '@/decks/card.core';
 import type { BuiltDeck } from '@/decks/deck.utils';
 import { selectDeckName } from '@/decks/idea.utils';
 import { openScreen } from '@/navigation/navigation.store';
@@ -57,6 +57,7 @@ interface DeckHeaderProps {
 function DeckHeader({ deck, name }: DeckHeaderProps) {
   const { t } = useTranslation();
   const { boardStyle } = useAppState();
+  const isSideTold = hasMovesToPlay(deck);
   return (
     <div className="flex items-center gap-3 pt-1">
       <IconButton
@@ -71,7 +72,9 @@ function DeckHeader({ deck, name }: DeckHeaderProps) {
       />
       <div className="flex flex-col min-w-0">
         <DisplayTitle text={name} size="section" />
-        <p className="text-sm text-ink-muted">{t(SIDE_KEY_BY_SIDE[deck.side])}</p>
+        {isSideTold ? (
+          <p className="text-sm text-ink-muted">{t(SIDE_KEY_BY_SIDE[deck.side])}</p>
+        ) : null}
       </div>
     </div>
   );
@@ -139,7 +142,7 @@ function DeckLines({ deck, progress, day }: DeckLinesProps) {
           </li>
         ))}
       </ul>
-      <ActionBar>
+      <ActionBar place="held">
         <Button
           label={t(ACTION_LABEL_KEY_BY_KIND[kind])}
           variant="primary"
