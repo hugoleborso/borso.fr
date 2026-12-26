@@ -28,6 +28,12 @@ export function projectMember(member: StoredMember, firstAdminKey: string | null
   };
 }
 
+export type BoardMember = Pick<MemberView, 'id' | 'pseudo' | 'goalPoints'>;
+
+export function projectBoardMember(member: StoredMember): BoardMember {
+  return { id: member.id, pseudo: member.name, goalPoints: member.goalPoints };
+}
+
 export interface TeamMemberView extends MemberView {
   readonly isFirstAdmin: boolean;
 }

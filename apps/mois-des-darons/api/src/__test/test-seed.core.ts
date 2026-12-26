@@ -1,6 +1,7 @@
 import { COMPETITION_ENDS_AT, COMPETITION_STARTS_AT } from '@domain/competition-phase.core';
 import type { TaskLimit, Vote } from '@domain/competition.types';
 import { buildPhotoKey } from '../photos/photo-key.core';
+import { planSeedBoards, type SeedBoards } from './test-seed-boards.core';
 import { CLOSED_TASKS, OPEN_TASKS, type SeedTask } from './test-seed-fixture.core';
 import { HABITS, type SeedHabit, type SeedProof, type SeedRefusal } from './test-seed-habits.core';
 import type { SeedPhoto } from './test-seed-photos.core';
@@ -52,7 +53,7 @@ export interface SeedProofPhoto {
   readonly photo: SeedPhoto;
 }
 
-export interface SeedMonth {
+export interface SeedMonth extends SeedBoards {
   readonly tasks: readonly SeedTaskRow[];
   readonly votes: readonly SeedVoteRow[];
   readonly successes: readonly SeedSuccessRow[];
@@ -77,10 +78,14 @@ function selectEarliest(left: Date, right: Date): Date {
   return new Date(Math.min(left.getTime(), right.getTime()));
 }
 
+function getSeededId(idByName: ReadonlyMap<string, string>, name: string): string {
+  const id = idByName.get(name);
+  if (id === undefined) throw new Error(`${name} is not in the seeded month`);
+  return id;
+}
+
 function getMemberId({ memberIdByPseudo }: SeedMonthRequest, pseudo: string): string {
-  const memberId = memberIdByPseudo.get(pseudo);
-  if (memberId === undefined) throw new Error(`${pseudo} has no account in the seeded month`);
-  return memberId;
+  return getSeededId(memberIdByPseudo, pseudo);
 }
 
 function planTask(request: SeedMonthRequest, task: SeedTask, submittedAt: Date): PlannedTask {
@@ -186,7 +191,7 @@ function planClosedTasks(request: SeedMonthRequest) {
     const successes = HABITS.filter((habit) => habit.task === name).flatMap((habit) =>
       planHabit(request, habit, planned.row.id),
     );
-    return { ...planned, successes };
+    return { ...planned, name, successes };
   });
 }
 
@@ -195,7 +200,15 @@ export function planSeedMonth(request: SeedMonthRequest): SeedMonth {
   const closedTasks = planClosedTasks(request);
   const tasks = [...closedTasks, ...planOpenTasks(request)];
   const successes = closedTasks.flatMap((task) => task.successes);
+  const taskIdByName = new Map(closedTasks.map(({ name, row }) => [name, row.id]));
+  const boards = planSeedBoards({
+    proposedBefore: selectEarliest(request.now, COMPETITION_ENDS_AT),
+    drawId: request.drawId,
+    getMemberId: (pseudo) => getMemberId(request, pseudo),
+    getTaskId: (name) => getSeededId(taskIdByName, name),
+  });
   return {
+    ...boards,
     tasks: tasks.map(({ row }) => row),
     votes: tasks.flatMap(({ votes }) => votes),
     successes: successes.map(({ row }) => row),

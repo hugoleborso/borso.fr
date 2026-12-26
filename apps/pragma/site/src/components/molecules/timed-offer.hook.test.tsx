@@ -52,13 +52,22 @@ describe('useTimedOffer', () => {
       result.current.present('first');
     });
     act(() => {
-      result.current.withdraw();
+      result.current.withdraw('first');
     });
     expect(result.current.offered).toBeNull();
     act(() => {
       vi.advanceTimersByTime(OFFER_MS);
     });
     expect(result.current.offered).toBeNull();
-    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('keeps the offer shown when an older one is withdrawn', () => {
+    const { result } = renderHook(() => useTimedOffer<string>(OFFER_MS));
+    act(() => {
+      result.current.present('first');
+      result.current.present('second');
+      result.current.withdraw('first');
+    });
+    expect(result.current.offered).toBe('second');
   });
 });

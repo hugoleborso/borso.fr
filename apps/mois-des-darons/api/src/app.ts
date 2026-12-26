@@ -3,6 +3,7 @@ import { cors } from 'hono/cors';
 import { buildTestClockRouter } from './__test/test-clock.controller';
 import { buildTestSeedRouter } from './__test/test-seed.controller';
 import { buildAccountsRouter } from './accounts/accounts.controller';
+import { buildBoardRouters } from './boards/boards.controller';
 import { isTestClockAllowed } from './helpers/clock/request-clock.environment';
 import { selectErrorResponse, translateUnreadableBody } from './helpers/errors/error-response.core';
 import { selectAllowedOrigin } from './helpers/http/allowed-origin.core';
@@ -24,6 +25,7 @@ import { buildTaskAdminRouter } from './tasks/votes.controller';
 // @FollowsBlueprint api-composition-root-with-one-error-translation
 function buildAppRouter(readAssistantNow: () => Date) {
   const successRouters = buildSuccessRouters();
+  const boardRouters = buildBoardRouters();
   const notificationRouters = buildNotificationRouters();
   const oauthRouters = buildOAuthRouters();
   return new Hono()
@@ -55,6 +57,8 @@ function buildAppRouter(readAssistantNow: () => Date) {
     .route('/api/successes', successRouters.adminRouter)
     .route('/api/successes', successRouters.memberRouter)
     .route('/api/standings', buildStandingsRouter())
+    .route('/api/boards', boardRouters.memberRouter)
+    .route('/api/board-versions', boardRouters.adminRouter)
     .route('/api/oauth', oauthRouters.consentRouter)
     .route('/api/assistant-grants', oauthRouters.grantsRouter)
     .route('/mcp', buildMcpRouter(readAssistantNow))

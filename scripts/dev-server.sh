@@ -1,19 +1,18 @@
 #!/usr/bin/env bash
-# Start and stop one app's dev server without touching anyone else's.
+# Start and stop one app's local server without touching anyone else's.
 #
-#   scripts/dev-server.sh start <app> [--as <label>]   prints the site URL once site and API answer
-#   scripts/dev-server.sh stop  <app> [--as <label>]   stops that server and every child it started
+#   scripts/dev-server.sh start <app> [--built]   prints the site URL once site and API answer
+#   scripts/dev-server.sh stop  <app>             stops that server and every child it started
 #
-# Agents share this machine. A server started with `pnpm dev &` shares the
-# caller's process group, so the only way left to stop it was a name pattern,
-# and `scripts/hooks/checks/no-broad-kill.core.ts` refused that 86 times across the archived
-# friction logs by 2026-11-16. This script starts the server as the leader of
-# its own process group and keeps that id, so `stop` kills exactly its group.
-# A label tells two agents running the same app apart. In the same checkout the
-# second one gets its own site on the API already running. In another checkout it
-# gets a whole app: a git worktree has API ports of its own, derived from its
-# path as its local database is (scripts/local-postgres.sh). Without --as, the
-# label is the checkout's folder name.
+# Agents share this machine, and a server started with `pnpm dev &` could only be
+# stopped by a name pattern. This script starts it as the leader of its own
+# process group and keeps that id, so `stop` kills exactly its group.
+# A checkout has one server per app. A git worktree has API ports of its own,
+# derived from its path as its local database is (scripts/local-postgres.sh), so
+# two agents share neither rows nor code. A start first stops the servers whose
+# worktree is gone, which kept the usual ports. --built serves the production build:
+# one page is a few files instead of a request per module, the service worker
+# runs, and an edit reloads nothing.
 #
 # See docs/dantotsus/the-dev-server-nobody-could-stop.md.
 
@@ -22,10 +21,9 @@ set -euo pipefail
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STATE_DIR="${TMPDIR:-/tmp}/borso-dev-servers"
 START_TIMEOUT_SECONDS=180
-SITE_ALONE='pnpm dev:site'
 
 usage() {
-  echo "usage: scripts/dev-server.sh start|stop <app> [--as <label>]" >&2
+  echo "usage: scripts/dev-server.sh start <app> [--built] | stop <app>" >&2
   exit 2
 }
 
@@ -38,7 +36,16 @@ fi
 ACTION="$1"
 APP="$2"
 LABEL="$(basename "$REPO_ROOT")"
-if [[ $# -eq 4 && "$3" == "--as" ]]; then LABEL="$4"; elif [[ $# -ne 2 ]]; then usage; fi
+COMMAND='pnpm dev'
+if [[ "$ACTION $#" == 'start 3' && "$3" == --built ]]; then
+  # The usual port of the site is the one its passkeys are signed for.
+  SITE="pnpm preview --port $(sed -nE 's/.*(LOCAL_SITE_PORT = |port: )([0-9]+).*/\2/p' "$REPO_ROOT/apps/$APP/vite.config.ts" | head -1)"
+  COMMAND="pnpm build && $SITE"
+  [[ ! -d "$REPO_ROOT/apps/$APP/api" ]] ||
+    COMMAND="pnpm build && pnpm dev:db && pnpm exec concurrently -k -n api,site 'pnpm dev:api' '$SITE'"
+elif [[ $# -ne 2 ]]; then
+  usage
+fi
 [[ -f "$REPO_ROOT/apps/$APP/package.json" ]] || {
   echo "[dev-server] no app named $APP: ls -d apps/*/" >&2
   exit 2
@@ -62,50 +69,31 @@ running_group() {
 }
 
 site_url() {
-  grep -aoE 'Local:[[:space:]]+http://localhost:[0-9]+/' "${1:-$LOG_FILE}" 2>/dev/null |
+  grep -aoE 'Local:[[:space:]]+http://localhost:[0-9]+/' "$LOG_FILE" 2>/dev/null |
     tail -1 | grep -oE 'http://localhost:[0-9]+/'
-}
-
-serves_site_alone() {
-  grep -aqx "$SITE_ALONE" "$1"
-}
-
-started_from_this_checkout() {
-  grep -aqx "checkout $REPO_ROOT" "$1"
 }
 
 api_answers() {
   [[ ! -d "$REPO_ROOT/apps/$APP/api" ]] ||
-    grep -aqE '^\[api\] .*listening on http' "${WHOLE_APP_LOG:-$LOG_FILE}"
+    grep -aqE '^\[api\] .*listening on http' "$LOG_FILE"
 }
 
 case "$ACTION" in
   start)
-    command='pnpm dev'
-    for other in "$STATE_DIR/$APP".*.pgid; do
-      [[ -d "$REPO_ROOT/apps/$APP/api" && "$other" != "$GROUP_FILE" ]] && GROUP_FILE="$other" running_group >/dev/null || continue
-      serves_site_alone "${other%.pgid}.log" && continue
-      started_from_this_checkout "${other%.pgid}.log" || continue
-      command="$SITE_ALONE"
-      WHOLE_APP_LOG="${other%.pgid}.log"
-      for ((waited = 0; waited < START_TIMEOUT_SECONDS; waited++)); do
-        site_url "$WHOLE_APP_LOG" >/dev/null || ! GROUP_FILE="$other" running_group >/dev/null && break
-        sleep 1
-      done
-      echo "[dev-server] $APP already runs at $(site_url "${other%.pgid}.log"), from this checkout. This starts a second site on that API. A passkey made there works on that first site only." >&2
-      grep -aE '^\[dev:db\]' "${other%.pgid}.log" >&2 || true
-    done
-    if group="$(running_group)" && [[ "$(head -1 "$LOG_FILE")" != "$command" ]]; then
-      echo "[dev-server] the server whose API $APP ($LABEL) used has stopped, so this starts the whole app." >&2
-      kill -- "-$group"
-    fi
-    if [[ "$(head -1 "$LOG_FILE" 2>/dev/null)" == "$command" ]] && running_group >/dev/null; then
+    for file in "$STATE_DIR"/*.pgid; do
+      [[ "$(readlink "/proc/$(cat "$file")/cwd")" != *' (deleted)' ]] || { kill -- "-$(cat "$file")" || true; rm -f "$file"; }
+    done 2>/dev/null
+    if running_group >/dev/null; then
+      [[ "$(head -1 "$LOG_FILE")" == "$COMMAND" ]] || {
+        echo "[dev-server] $APP ($LABEL) runs as \`$(head -1 "$LOG_FILE")\`. Stop it first." >&2
+        exit 1
+      }
       echo "[dev-server] $APP ($LABEL) already runs, log $LOG_FILE. Its seed loaded when it started, so stop then start to load a changed seed." >&2
     else
       rm -f "$GROUP_FILE"
-      printf '%s\ncheckout %s\n' "$command" "$REPO_ROOT" >"$LOG_FILE"
+      printf '%s\n' "$COMMAND" >"$LOG_FILE"
       set -m
-      bash -c 'cd "$1" && exec $2' _ "$REPO_ROOT/apps/$APP" "$command" >>"$LOG_FILE" 2>&1 </dev/null &
+      bash -c 'cd "$1" && eval "$2"' _ "$REPO_ROOT/apps/$APP" "$COMMAND" >>"$LOG_FILE" 2>&1 </dev/null &
       set +m
       echo "$!" >"$GROUP_FILE"
     fi

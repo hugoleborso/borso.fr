@@ -795,7 +795,7 @@ const CASES: readonly Case[] = [
         mutateAsync({
           setlistId: 'set-1',
           entry: { ...OPENER, id: 'entry-3', notes: 'Slow', lineupOverride: { [ADA]: ['bass'] } },
-          index: 1,
+          precedingIds: ['entry-1', 'break-1'],
         });
     },
     list: 'setlistEntries',
@@ -807,7 +807,7 @@ const CASES: readonly Case[] = [
         songId: 'song-1',
         notes: 'Slow',
         lineupOverride: { [ADA]: ['bass'] },
-        index: 1,
+        precedingIds: ['entry-1', 'break-1'],
       },
     },
     shown: [OPENER, { id: 'entry-3', position: 2, notes: 'Slow' }, { ...CLOSER, position: 3 }],

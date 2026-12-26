@@ -1,15 +1,6 @@
 /** @Feature sketches */
 
-import {
-  DndContext,
-  type DragEndEvent,
-  KeyboardSensor,
-  MouseSensor,
-  TouchSensor,
-  useDroppable,
-  useSensor,
-  useSensors,
-} from '@dnd-kit/core';
+import { DndContext, type DragEndEvent, useDroppable } from '@dnd-kit/core';
 import type { JSX, RefObject } from 'react';
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -17,6 +8,7 @@ import {
   buildClipDragAnnouncements,
   type ClipPosition,
   isTapRightAfterDrag,
+  keepOnTimeline,
   NEVER_DRAGGED_AT_MS,
   type SketchTimelineView,
   selectDroppedClip,
@@ -26,6 +18,7 @@ import {
 import { Button } from '../atoms/Button';
 import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
+import { useLongPressDragSensors } from '../molecules/drag-sensors.hook';
 import { SketchClipBlock } from '../molecules/SketchClipBlock';
 
 export interface SketchTimelineProps {
@@ -38,11 +31,10 @@ export interface SketchTimelineProps {
   readonly onAddClip: (laneId: string) => void;
 }
 
-const DRAG_ACTIVATION_DISTANCE_PX = 6;
-const DRAG_TOUCH_DELAY_MS = 200;
-const DRAG_TOUCH_TOLERANCE_PX = 8;
 const ROW_CLASS = 'border-t border-rule';
+const LANE_LABEL_CLASS = `flex scroll-mb-[calc(7.25rem+env(safe-area-inset-bottom))] items-center gap-0.5 lg:scroll-mb-21 ${ROW_CLASS}`;
 const LANE_ROWS_CLASS = 'row-span-full grid grid-rows-subgrid';
+const DRAG_MODIFIERS = [keepOnTimeline];
 const KEYBOARD_DRAG_CODES = { start: ['Space'], cancel: ['Escape'], end: ['Space'] };
 
 interface SketchLaneTrackProps {
@@ -87,23 +79,16 @@ export function SketchTimeline({
 }: SketchTimelineProps): JSX.Element {
   const { t } = useTranslation();
   const lastDragEndedAt = useRef(NEVER_DRAGGED_AT_MS);
-  const sensors = useSensors(
-    useSensor(MouseSensor, { activationConstraint: { distance: DRAG_ACTIVATION_DISTANCE_PX } }),
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: DRAG_TOUCH_DELAY_MS, tolerance: DRAG_TOUCH_TOLERANCE_PX },
-    }),
-    useSensor(KeyboardSensor, { keyboardCodes: KEYBOARD_DRAG_CODES }),
-  );
-  const clipById = new Map(
-    timeline.lanes.flatMap((lane) => lane.clips).map((clip) => [clip.id, clip]),
-  );
+  const sensors = useLongPressDragSensors({ keyboardCodes: KEYBOARD_DRAG_CODES });
 
   const dropClip = (event: DragEndEvent): void => {
     lastDragEndedAt.current = Date.now();
-    const clip = clipById.get(String(event.active.id));
+    const clips = timeline.lanes.flatMap((lane) => lane.clips);
+    const clip = clips.find((candidate) => candidate.id === event.active.id);
     if (clip === undefined) return;
-    const overLaneId = event.over === null ? null : String(event.over.id);
-    const position = selectDroppedClip(clip, event.delta.x, overLaneId);
+    const laneId = String(event.over?.id ?? clip.laneId);
+    document.getElementById(laneId)?.scrollIntoView({ block: 'nearest' });
+    const position = selectDroppedClip(clip, event.delta.x, laneId);
     if (position === null) return;
     onClipMoved(clip.id, position);
   };
@@ -125,7 +110,7 @@ export function SketchTimeline({
       >
         <li aria-hidden="true" />
         {timeline.lanes.map((lane) => (
-          <li key={lane.id} className={composeClassName('flex items-center gap-0.5', ROW_CLASS)}>
+          <li key={lane.id} id={lane.id} className={LANE_LABEL_CLASS}>
             <Button
               icon="edit"
               variant="quiet"
@@ -156,7 +141,7 @@ export function SketchTimeline({
         )}
       >
         <div
-          className={composeClassName('min-w-full', LANE_ROWS_CLASS)}
+          className={composeClassName('min-w-full overflow-x-clip', LANE_ROWS_CLASS)}
           style={{ width: timeline.widthPixels }}
         >
           <div className="relative h-6" aria-hidden="true">
@@ -172,6 +157,7 @@ export function SketchTimeline({
           </div>
           <DndContext
             sensors={sensors}
+            modifiers={DRAG_MODIFIERS}
             accessibility={{
               announcements: buildClipDragAnnouncements(timeline, (key, { clip, lane }) =>
                 t(key, { clip, lane }),

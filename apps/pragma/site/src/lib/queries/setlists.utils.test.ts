@@ -147,7 +147,7 @@ describe('toWritableLineup', () => {
 describe('buildRestoredEntry', () => {
   it('sends the whole entry and its place, under the identifier it had', () => {
     const entry = makeEntry({ capo: 2, notes: 'Slow', lineupOverride: { m1: ['guitar'] } });
-    expect(buildRestoredEntry(entry, 3)).toEqual({
+    expect(buildRestoredEntry(entry, ['a', 'p'])).toEqual({
       id: 'entry-1',
       songId: 'song-1',
       energy: entry.energy,
@@ -155,7 +155,7 @@ describe('buildRestoredEntry', () => {
       capo: 2,
       notes: 'Slow',
       lineupOverride: { m1: ['guitar'] },
-      index: 3,
+      precedingIds: ['a', 'p'],
     });
   });
 });

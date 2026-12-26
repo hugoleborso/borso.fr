@@ -1,8 +1,9 @@
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { PENDING_PROPOSAL_STATUS } from '@domain/proposal.core';
-import { ApiError, api, readFailureBody } from '../api.client';
+import { ApiError, api, readApiError } from '../api.client';
 import { useMutationToasts } from '../toast.hook';
+import { restoreCaches, writeOverSnapshot } from './cache-snapshot.queries';
 import { replaceBySlug, selectPendingCountKey, setStatusBySlug } from './cache-updates.core';
 import { DECISION_CANCELLED_TOAST, selectDecisionToast } from './mutation-toasts.core';
 import { routineKeys } from './routine.queries';
@@ -33,43 +34,24 @@ export function useProposals() {
   });
 }
 
-interface ProposalCacheSnapshot {
-  readonly previousList: ProposalsResponse | undefined;
-  readonly previousOverview: TodayResponse | undefined;
-}
-
 async function overlayProposalStatus(
   queryClient: QueryClient,
   change: { slug: string; status: string; pendingCountDelta: number },
-): Promise<ProposalCacheSnapshot> {
+) {
   const listKey = proposalKeys.list();
-  await queryClient.cancelQueries({ queryKey: listKey });
   const overviewKey = todayKeys.overview();
-  await queryClient.cancelQueries({ queryKey: overviewKey });
-  const previousList = queryClient.getQueryData<ProposalsResponse>(listKey);
-  const previousOverview = queryClient.getQueryData<TodayResponse>(overviewKey);
-  queryClient.setQueryData<ProposalsResponse>(listKey, (old) => {
-    if (old === undefined) return old;
-    return setStatusBySlug(old, change.slug, change.status);
+  return await writeOverSnapshot(queryClient, [listKey, overviewKey], () => {
+    queryClient.setQueryData<ProposalsResponse>(listKey, (old) => {
+      if (old === undefined) return old;
+      return setStatusBySlug(old, change.slug, change.status);
+    });
+    const proposals = queryClient.getQueryData<ProposalsResponse>(listKey);
+    const countKey = selectPendingCountKey(proposals, change.slug);
+    queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
+      if (old === undefined) return old;
+      return { ...old, [countKey]: Math.max(0, old[countKey] + change.pendingCountDelta) };
+    });
   });
-  const countKey = selectPendingCountKey(previousList, change.slug);
-  queryClient.setQueryData<TodayResponse>(overviewKey, (old) => {
-    if (old === undefined) return old;
-    return { ...old, [countKey]: Math.max(0, old[countKey] + change.pendingCountDelta) };
-  });
-  return { previousList, previousOverview };
-}
-
-function restoreProposalCaches(
-  queryClient: QueryClient,
-  snapshot: ProposalCacheSnapshot | undefined,
-): void {
-  if (snapshot?.previousList !== undefined) {
-    queryClient.setQueryData(proposalKeys.list(), snapshot.previousList);
-  }
-  if (snapshot?.previousOverview !== undefined) {
-    queryClient.setQueryData(todayKeys.overview(), snapshot.previousOverview);
-  }
 }
 
 function storeSavedProposal(queryClient: QueryClient, saved: ProposalsResponse[number]): void {
@@ -92,13 +74,7 @@ export function useDecideProposal() {
         param: { slug },
         json: body,
       });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `decision ${response.status}`,
-          await readFailureBody(response),
-        );
-      }
+      if (!response.ok) throw await readApiError(response, 'decision');
       return await response.json();
     },
     onMutate: async (variables) =>
@@ -117,7 +93,7 @@ export function useDecideProposal() {
     },
     onError: (failure, _variables, snapshot) => {
       toasts.fail(failure, 'proposals.error');
-      restoreProposalCaches(queryClient, snapshot);
+      restoreCaches(queryClient, snapshot);
     },
   });
 }
@@ -132,13 +108,7 @@ export function useCancelProposalDecision() {
       const response = await api.api.proposals[':slug'].decision.$delete({
         param: { slug: variables.slug },
       });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `decision cancellation ${response.status}`,
-          await readFailureBody(response),
-        );
-      }
+      if (!response.ok) throw await readApiError(response, 'decision cancellation');
       return await response.json();
     },
     onMutate: async (variables) =>
@@ -153,7 +123,7 @@ export function useCancelProposalDecision() {
     },
     onError: (failure, _variables, snapshot) => {
       toasts.fail(failure, 'proposals.cancel-error');
-      restoreProposalCaches(queryClient, snapshot);
+      restoreCaches(queryClient, snapshot);
     },
   });
 }

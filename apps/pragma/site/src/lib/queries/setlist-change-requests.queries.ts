@@ -13,7 +13,7 @@ const restoredEntryInput = z.object({
   capo: z.number().nullable(),
   notes: z.string(),
   lineupOverride: z.record(z.string(), z.array(z.string())).nullable(),
-  index: z.number(),
+  precedingIds: z.array(z.string()),
 });
 const setlistOrderInput = z.object({ setlistId: z.string(), entryIds: z.array(z.string()) });
 const insertedBreakInput = z.object({ afterEntryId: z.string() });

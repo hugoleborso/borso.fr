@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listInspirationUses, selectLanesWithClips } from './sketches.utils';
+import { listInspirationUses, moveClipInSketch, selectLanesWithClips } from './sketches.utils';
 
 const DRUMS = { id: 'lane-a', compositionId: 'composition-1', name: 'drums', position: 0 };
 const BRASS = { id: 'lane-b', compositionId: 'composition-2', name: 'brass', position: 0 };
@@ -22,5 +22,12 @@ describe('the lanes and clips of the band', () => {
       { inspirationId: 'maybe', compositionId: 'composition-1' },
       { inspirationId: 'maybe', compositionId: 'composition-2' },
     ]);
+  });
+
+  it('moves one clip and leaves the others where they are', () => {
+    const move = { clipId: 'clip-1', laneId: 'lane-b', offsetSeconds: 8 };
+    expect(moveClipInSketch({ clips: [ON_DRUMS, ON_BRASS] }, move)).toEqual({
+      clips: [{ ...ON_DRUMS, laneId: 'lane-b', offsetSeconds: 8 }, ON_BRASS],
+    });
   });
 });

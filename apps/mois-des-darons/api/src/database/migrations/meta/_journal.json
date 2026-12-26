@@ -43,6 +43,13 @@
       "when": 1798105049280,
       "tag": "0005_first_points",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798107654214,
+      "tag": "0006_boards",
+      "breakpoints": true
     }
   ]
 }

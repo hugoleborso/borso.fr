@@ -103,8 +103,20 @@ describe('worktreeAgentStartsOnBranch', () => {
     ).toBe(PASS);
   });
 
-  it('refuses a brief that resets onto a branch whose name only begins the same', () => {
-    const prompt = `Run \`git reset --hard claude/feature-2\`.\n${GUARD_RULE}`;
+  it('passes a brief that resets onto another branch, whatever this checkout holds', () => {
+    const prompt = `Review.\n${describeBase('claude/other')}\n${GUARD_RULE}`;
+    const dirty = worldOn({ status: 0, stdout: 'claude/feature\n', stderr: '' }, ' M a.ts\n');
+
+    expect(
+      worktreeAgentStartsOnBranch.run(
+        agentCall({ prompt, isolation: 'worktree', subagent_type: 'visual-validator' }),
+        dirty,
+      ),
+    ).toBe(PASS);
+  });
+
+  it('refuses a reset that names no branch', () => {
+    const prompt = `Run \`git reset --hard \`.\n${GUARD_RULE}`;
 
     expect(
       worktreeAgentStartsOnBranch.run(agentCall({ prompt, isolation: 'worktree' }), ON_FEATURE),

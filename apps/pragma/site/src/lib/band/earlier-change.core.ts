@@ -12,6 +12,7 @@ const PATH_SEPARATOR = '/';
 const QUERY_START = '?';
 const ROW_PATH = /^\/api\/[^/]+\/([^/]+)$/;
 const JSON_TEXT = /"([^"\\]+)"/g;
+const ROWS_BEFORE_IT = /"precedingIds":\[[^\]]*\]/u;
 
 const earlierRequestSchema = z.object({
   root: z.string(),
@@ -109,7 +110,8 @@ function readPathname(path: string): string {
 // @FollowsBlueprint core-projection
 export function listNamedKeys({ path, body }: EarlierRequest): string[] {
   const inPath = readPathname(path).split(PATH_SEPARATOR);
-  const inBody = [...(body ?? '').matchAll(JSON_TEXT)].map((match) => String(match[1]));
+  const written = (body ?? '').replace(ROWS_BEFORE_IT, '');
+  const inBody = [...written.matchAll(JSON_TEXT)].map((match) => String(match[1]));
   return [...new Set([...inPath, ...inBody])];
 }
 

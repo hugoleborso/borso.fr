@@ -22,4 +22,24 @@ describe('INPUT_BOUNDS', () => {
   it('takes a photo of 5 MiB at most, and never an empty one', () => {
     expect(INPUT_BOUNDS.photoBytes).toEqual({ minimum: 1, maximum: 5_242_880 });
   });
+
+  it('gives a board a name of 1 to 40 characters and 1 to 8 cells', () => {
+    expect(INPUT_BOUNDS.boardNameLength).toEqual({ minimum: 1, maximum: 40 });
+    expect(INPUT_BOUNDS.boardCells).toEqual({ minimum: 1, maximum: 8 });
+  });
+
+  it('lets every text of a component be empty', () => {
+    expect(INPUT_BOUNDS.componentTitleLength).toEqual({ minimum: 0, maximum: 60 });
+    expect(INPUT_BOUNDS.componentTextLength).toEqual({ minimum: 0, maximum: 120 });
+    expect(INPUT_BOUNDS.lightTextLength).toEqual({ minimum: 0, maximum: 24 });
+  });
+
+  it('compares a light with a number from 0 to 99,999', () => {
+    expect(INPUT_BOUNDS.lightThreshold).toEqual({ minimum: 0, maximum: 99_999 });
+  });
+
+  it('keeps 1 to 100 values in a filter, each of 64 characters at most', () => {
+    expect(INPUT_BOUNDS.filterValues).toEqual({ minimum: 1, maximum: 100 });
+    expect(INPUT_BOUNDS.filterValueLength).toEqual({ minimum: 1, maximum: 64 });
+  });
 });

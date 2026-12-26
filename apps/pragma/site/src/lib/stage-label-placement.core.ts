@@ -1,3 +1,5 @@
+import { clamp } from './clamp.utils';
+
 export interface LabelBox {
   readonly left: number;
   readonly top: number;
@@ -57,10 +59,6 @@ export function selectLabelFrame({ width, height }: FrameSize, insets: LabelBox)
   };
 }
 
-function keepBetween(value: number, lowest: number, highest: number): number {
-  return Math.max(lowest, Math.min(value, highest));
-}
-
 function placePinnedLabel(
   box: LabelBox,
   frame: LabelBox,
@@ -68,8 +66,8 @@ function placePinnedLabel(
 ): LabelBox | null {
   const width = box.right - box.left;
   const height = box.bottom - box.top;
-  const left = keepBetween(box.left, frame.left, frame.right - width);
-  const top = keepBetween(box.top, frame.top, frame.bottom - height);
+  const left = clamp(box.left, frame.left, frame.right - width);
+  const top = clamp(box.top, frame.top, frame.bottom - height);
   const placeAt = (placedTop: number): LabelBox => ({
     left,
     top: placedTop,

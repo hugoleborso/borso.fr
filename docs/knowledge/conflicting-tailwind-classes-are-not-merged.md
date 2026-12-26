@@ -33,3 +33,9 @@ action's `text-ink-700` and rendered grey.
 [ADR-2026-10-12T0032](../adr/2026-10-12T0032-tailwind-merge-resolves-class-conflicts.md) has the
 alternatives. An application that composes classes some other way still has
 the old behaviour: a later class does not override an earlier one.
+
+A variant is not a priority either. On PR #579, `low-tile:line-clamp-1`, a
+`@custom-variant` of Mois des Darons, lost to
+`[@container(min-height:6rem)]:line-clamp-3` on the same element, and a title
+kept two lines at 1024 x 480. No jsdom test can see it, because no stylesheet
+applies there. The fix was `low-tile:line-clamp-1!`.

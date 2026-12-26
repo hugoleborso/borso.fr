@@ -1,3 +1,5 @@
+import { placeIdAfter } from './running-order.core';
+
 export type SetlistItemKind = 'song' | 'break';
 
 export interface SetlistItem {
@@ -69,6 +71,19 @@ export function arrangeReorder(
   }
   const songIds = items.filter((item) => item.kind === 'song').map((item) => item.id);
   return withBreaksInTheirSlots(items, mergeOrder(songIds, requestedIds));
+}
+
+export type SongPlace = number | readonly string[];
+
+// @FollowsBlueprint core-decision
+export function arrangeReturnedSong(
+  items: readonly SetlistItem[],
+  songEntryId: string,
+  place: SongPlace,
+): string[] {
+  if (typeof place === 'number') return arrangeSongAt(items, songEntryId, place);
+  const itemIds = items.map((item) => item.id);
+  return placeIdAfter(itemIds, songEntryId, place);
 }
 
 // @FollowsBlueprint core-decision

@@ -1,8 +1,9 @@
 import type { TodoListName } from '@domain/todo-list.core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
-import { ApiError, api, isResponseSuccessful, readFailureBody } from '../api.client';
+import { ApiError, api, readApiError, isResponseSuccessful } from '../api.client';
 import { toIsoDay } from '../calendar-day.utils';
+import { restoreCaches, writeOverSnapshot } from './cache-snapshot.queries';
 import {
   applyTodoPatch,
   buildPendingTodo,
@@ -70,16 +71,11 @@ export function useCreateTodo(list: TodoListName) {
     scope: TODOS_WRITE_SCOPE,
     mutationFn: async (variables: TodoCreation) => {
       const response = await selectTodoEndpoint(list).$post({ json: variables });
-      const { status } = response;
-      if (!isResponseSuccessful(response)) {
-        throw new ApiError(status, `todo ${status}`, await readFailureBody(response));
-      }
+      if (!isResponseSuccessful(response)) throw await readApiError(response, 'todo');
       return await response.json();
     },
     onMutate: async (variables) => {
       const listKey = todoKeys.list(list);
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<TodosResponse>(listKey);
       const temporaryId = crypto.randomUUID();
       const pendingTodo = buildPendingTodo(
         temporaryId,
@@ -87,11 +83,13 @@ export function useCreateTodo(list: TodoListName) {
         variables.dueDate,
         toIsoDay(new Date()),
       );
-      queryClient.setQueryData<TodosResponse>(listKey, (old) => {
-        if (old === undefined) return old;
-        return { items: [...old.items, pendingTodo] };
+      const snapshot = await writeOverSnapshot(queryClient, [listKey], () => {
+        queryClient.setQueryData<TodosResponse>(listKey, (old) => {
+          if (old === undefined) return old;
+          return { items: [...old.items, pendingTodo] };
+        });
       });
-      return { previousList, temporaryId };
+      return { snapshot, temporaryId };
     },
     onSuccess: (savedTodo, _variables, context) => {
       toasts.confirm(TODO_ADDED_TOAST);
@@ -102,9 +100,7 @@ export function useCreateTodo(list: TodoListName) {
     },
     onError: (failure, _variables, context) => {
       toasts.fail(failure, 'todo.error');
-      if (context?.previousList !== undefined) {
-        queryClient.setQueryData(todoKeys.list(list), context.previousList);
-      }
+      restoreCaches(queryClient, context?.snapshot);
     },
   });
 }
@@ -123,26 +119,19 @@ export function useUpdateTodo(list: TodoListName) {
     mutationFn: async (variables: { id: string } & TodoPatch) => {
       const { id, ...patch } = variables;
       const response = await selectTodoEndpoint(list)[':id'].$patch({ param: { id }, json: patch });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `todo ${response.status}`,
-          await readFailureBody(response),
-        );
-      }
+      if (!response.ok) throw await readApiError(response, 'todo');
       return await response.json();
     },
     onMutate: async (variables) => {
       const listKey = todoKeys.list(list);
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<TodosResponse>(listKey);
-      const { id, ...patch } = variables;
-      const today = toIsoDay(new Date());
-      queryClient.setQueryData<TodosResponse>(listKey, (old) => {
-        if (old === undefined) return old;
-        return { items: applyTodoPatch(old.items, id, patch, today) };
+      return await writeOverSnapshot(queryClient, [listKey], () => {
+        const { id, ...patch } = variables;
+        const today = toIsoDay(new Date());
+        queryClient.setQueryData<TodosResponse>(listKey, (old) => {
+          if (old === undefined) return old;
+          return { items: applyTodoPatch(old.items, id, patch, today) };
+        });
       });
-      return { previousList };
     },
     onSuccess: (savedTodo, variables) => {
       const reversal = selectTodoReversal(variables);
@@ -157,11 +146,9 @@ export function useUpdateTodo(list: TodoListName) {
         return { items: replaceTodo(old.items, variables.id, savedTodo) };
       });
     },
-    onError: (failure, _variables, context) => {
+    onError: (failure, _variables, snapshot) => {
       toasts.fail(failure, 'todo.error');
-      if (context?.previousList !== undefined) {
-        queryClient.setQueryData(todoKeys.list(list), context.previousList);
-      }
+      restoreCaches(queryClient, snapshot);
     },
   });
   return updateTodo;
@@ -175,10 +162,7 @@ export function useRestoreTodo(list: TodoListName) {
       const response = await selectTodoEndpoint(list).restorations.$post({
         json: { line: variables.line, position: variables.position },
       });
-      const { status } = response;
-      if (!isResponseSuccessful(response)) {
-        throw new ApiError(status, `todo ${status}`, await readFailureBody(response));
-      }
+      if (!isResponseSuccessful(response)) throw await readApiError(response, 'todo');
       return await response.json();
     },
     onSuccess: (restoredTodo, variables) => {
@@ -205,24 +189,17 @@ export function useDeleteTodo(list: TodoListName) {
       const response = await selectTodoEndpoint(list)[':id'].$delete({
         param: { id: variables.id },
       });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `todo ${response.status}`,
-          await readFailureBody(response),
-        );
-      }
+      if (!response.ok) throw await readApiError(response, 'todo');
       return await response.json();
     },
     onMutate: async (variables) => {
       const listKey = todoKeys.list(list);
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<TodosResponse>(listKey);
-      queryClient.setQueryData<TodosResponse>(listKey, (old) => {
-        if (old === undefined) return old;
-        return { items: removeById(old.items, variables.id) };
+      return await writeOverSnapshot(queryClient, [listKey], () => {
+        queryClient.setQueryData<TodosResponse>(listKey, (old) => {
+          if (old === undefined) return old;
+          return { items: removeById(old.items, variables.id) };
+        });
       });
-      return { previousList };
     },
     onSuccess: (removal) => {
       toasts.confirm(TODO_DELETED_TOAST, {
@@ -235,11 +212,9 @@ export function useDeleteTodo(list: TodoListName) {
         },
       });
     },
-    onError: (failure, _variables, context) => {
+    onError: (failure, _variables, snapshot) => {
       toasts.fail(failure, 'todo.error');
-      if (context?.previousList !== undefined) {
-        queryClient.setQueryData(todoKeys.list(list), context.previousList);
-      }
+      restoreCaches(queryClient, snapshot);
     },
   });
 }

@@ -2,7 +2,7 @@ import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { pickThrottledRetryDelay, shouldRetryThrottledClick } from '../throttled-click.utils';
 import { keepUnclaimedRequest, type UnclaimedRequestDto } from '../unclaimed-request.utils';
-import { ApiError, api } from '../api';
+import { api, readApiError } from '../api';
 import { editionSettingsKeys } from './edition-settings.queries';
 
 // @FollowsBlueprint query-module
@@ -37,8 +37,7 @@ export function useMyRegistration(editionSlug: string, isEnabled = true) {
     queryKey: registrationKeys.mine(editionSlug),
     queryFn: async () => {
       const response = await api.api.me.registration.$get({ query: { editionSlug } });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     enabled: isEnabled && editionSlug !== '',
@@ -50,8 +49,7 @@ export function useMyProfile(isEnabled = true) {
     queryKey: registrationKeys.profile(),
     queryFn: async () => {
       const response = await api.api.me.profile.$get();
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     enabled: isEnabled,
@@ -63,8 +61,7 @@ export function useCurrentWaiver() {
     queryKey: registrationKeys.waiver(),
     queryFn: async () => {
       const response = await api.api.waiver.current.$get();
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     staleTime: Number.POSITIVE_INFINITY,
@@ -76,8 +73,7 @@ export function useTeamByCode(code: string, isEnabled = true) {
     queryKey: registrationKeys.team(code),
     queryFn: async () => {
       const response = await api.api.teams[':code'].$get({ param: { code } });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     enabled: isEnabled && code !== '',
@@ -90,8 +86,7 @@ export function useAdminRegistrations(editionSlug: string) {
     queryKey: registrationKeys.admin(editionSlug),
     queryFn: async () => {
       const response = await api.api.admin.registrations.$get({ query: { editionSlug } });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     enabled: editionSlug !== '',
@@ -104,8 +99,7 @@ export function useReplaceProfile() {
   return useMutation({
     mutationFn: async (variables: ProfileVariables) => {
       const response = await api.api.me.profile.$put({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onSuccess: (answer) => {
@@ -120,8 +114,7 @@ export function useRequestSeat() {
   return useMutation({
     mutationFn: async (variables: ShotgunRequestVariables) => {
       const response = await api.api['shotgun-requests'].$post({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     retry: shouldRetryThrottledClick,
@@ -154,8 +147,7 @@ export function useAcceptWaiver() {
   return useMutation({
     mutationFn: async (variables: WaiverVariables) => {
       const response = await api.api.me.waiver.$post({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onSuccess: () => {
@@ -172,8 +164,7 @@ export function useDeclareTransferSent() {
       const response = await api.api.me.registration['transfer-declared'].$post({
         json: { editionSlug },
       });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onSuccess: (answer, editionSlug) => {
@@ -188,8 +179,7 @@ export function useWithdrawMyRegistration() {
   return useMutation({
     mutationFn: async (editionSlug: string) => {
       const response = await api.api.me.registration.withdraw.$post({ json: { editionSlug } });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onSuccess: (answer, editionSlug) => {
@@ -204,8 +194,7 @@ export function useJoinTeam() {
   return useMutation({
     mutationFn: async (code: string) => {
       const response = await api.api.teams[':code'].members.$post({ param: { code } });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onSuccess: () => {
@@ -231,8 +220,7 @@ export function useAdminRegistrationAction(editionSlug: string, action: AdminReg
   return useMutation({
     mutationFn: async (variables: AdminRegistrationActionVariables) => {
       const response = await ADMIN_ACTION_BY_NAME[action](variables.requestId);
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onSettled: () => {

@@ -33,6 +33,9 @@ const LABEL_KEY_BY_CODE: {
   'member-not-found': 'refusal.member-not-found',
   'own-admin-rights': 'refusal.own-admin-rights',
   'first-admin-protected': 'refusal.first-admin-protected',
+  'board-not-found': 'refusal.board-not-found',
+  'board-published': 'refusal.board-published',
+  'board-version-decided': 'refusal.board-version-decided',
   'authorization-request-invalid': 'refusal.authorization-request-invalid',
   'assistant-grant-not-found': 'refusal.assistant-grant-not-found',
 };

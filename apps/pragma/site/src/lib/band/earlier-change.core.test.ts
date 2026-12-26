@@ -108,6 +108,14 @@ describe('listNamedKeys', () => {
     ]);
     expect(listNamedKeys(build({ path: '/api/tasks/a', body: null })).at(-1)).toBe('a');
   });
+
+  it('leaves out the songs a returned song only follows', () => {
+    const body = '{"id":"entry-2","precedingIds":["entry-1","break-1"],"songId":"song-2"}';
+    const keys = listNamedKeys(build({ path: '/api/setlists/set-1/entries', body }));
+    expect(keys).toEqual(expect.arrayContaining(['entry-2', 'song-2']));
+    expect(keys).not.toContain('entry-1');
+    expect(keys).not.toContain('break-1');
+  });
 });
 
 // @FollowsBlueprint test-pure-unit

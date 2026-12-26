@@ -64,6 +64,58 @@ beforeAll(async () => {
   readAgainWhenMemberReturns();
 });
 
+describe('an optimistic write the server refuses', () => {
+  const NUMBERS = ['numbers'];
+
+  function write(added: number) {
+    return queryClient.getMutationCache().build(queryClient, {
+      mutationFn: async () => await Promise.reject(new Error('refused')),
+      onMutate: () => {
+        const before = queryClient.getQueryData<number[]>(NUMBERS);
+        queryClient.setQueryData(NUMBERS, [...(before ?? []), added]);
+        return before;
+      },
+      onError: (_error, _variables, before) => {
+        queryClient.setQueryData(NUMBERS, before);
+      },
+    });
+  }
+
+  beforeEach(() => {
+    rememberSessionMarker();
+    queryClient.setQueryData(NUMBERS, [0]);
+  });
+
+  afterEach(() => {
+    queryClient.clear();
+    localStorage.clear();
+  });
+
+  it('leaves the screen when nothing came after it', async () => {
+    await expect(write(1).execute(undefined)).rejects.toThrow('refused');
+    expect(queryClient.getQueryData(NUMBERS)).toEqual([0]);
+  });
+
+  it('takes no later write off the screen with it, and has the list read again', async () => {
+    const refused = write(1).execute(undefined);
+    const later = queryClient.getMutationCache().build(queryClient, {
+      mutationFn: async () => await Promise.resolve(2),
+      onMutate: () => queryClient.setQueryData(NUMBERS, [0, 1, 2]),
+    });
+    await Promise.all([expect(refused).rejects.toThrow('refused'), later.execute(undefined)]);
+    expect(queryClient.getQueryData(NUMBERS)).toEqual([0, 1, 2]);
+    expect(queryClient.getQueryState(NUMBERS)?.isInvalidated).toBe(true);
+  });
+
+  it('brings back no data of the band once the session has ended', async () => {
+    const refused = write(1).execute(undefined);
+    localStorage.clear();
+    queryClient.removeQueries({ queryKey: NUMBERS });
+    await expect(refused).rejects.toThrow('refused');
+    expect(queryClient.getQueryData(NUMBERS)).toBeUndefined();
+  });
+});
+
 describe('a session the server stops accepting', () => {
   beforeEach(() => {
     localStorage.clear();

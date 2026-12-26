@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { arrayMove } from '@dnd-kit/sortable';
 import { ENERGY_MAX } from '@domain/input-limits.core';
 import { isEnergyStored, resolveEnergyLevel } from './setlist-entry-energy.core';
 
@@ -46,9 +47,7 @@ export function projectOrder(
   const fromIndex = orderedIds.indexOf(liftedId);
   const toIndex = orderedIds.indexOf(targetId ?? liftedId);
   if (fromIndex === -1 || toIndex === -1) return [...orderedIds];
-  const projected = orderedIds.filter((id) => id !== liftedId);
-  projected.splice(toIndex, 0, liftedId);
-  return projected;
+  return arrayMove([...orderedIds], fromIndex, toIndex);
 }
 
 export function arrangeByIds<Row extends { readonly id: string }>(

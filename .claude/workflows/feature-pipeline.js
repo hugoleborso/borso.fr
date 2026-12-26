@@ -127,7 +127,7 @@ const INTEGRATE_SCHEMA = verdictSchema({ sha: { type: 'string' }, stamp: { type:
 ]);
 const VISUAL_SETUP_SCHEMA = verdictSchema(
   {
-    devUrl: { type: 'string' },
+    app: { type: 'string' },
     reportPath: { type: 'string' },
     evidenceDir: { type: 'string' },
     failUrl: { type: 'string' },
@@ -135,7 +135,7 @@ const VISUAL_SETUP_SCHEMA = verdictSchema(
     testData: { type: 'string' },
     designPath: { type: 'string' },
   },
-  ['devUrl', 'reportPath', 'evidenceDir', 'failUrl', 'rowsToCheck'],
+  ['app', 'reportPath', 'evidenceDir', 'failUrl', 'rowsToCheck'],
 );
 const REVIEW_SCHEMA = verdictSchema(
   {
@@ -193,7 +193,7 @@ const start = await agent(
     `- the run. If ${featureDir}/runs/*/state.json exists with no outcome set, return its folder as runDir and its stage, slices, slicesDone, counts, technical, visual and disclosures. Otherwise runDir is ${featureDir}/runs/<stamp>-<slug>, the stamp printed by \`date -u +%Y-%m-%d-%H%M\`, stage is plan, slices is empty and slicesDone is 0;`,
     '- adrIds, the ADR ids of the Architectural choices section;',
     '- blueprints. Run `scripts/blueprint.sh list` for the layer names, then `scripts/blueprint.sh show <layer>...` with each layer the spec touches, and return what it prints, unedited;',
-    '- isUiInScope, false when the section "What the user sees / does" is absent or empty;',
+    '- isUiInScope, false only when the spec shows a user nothing on a screen;',
     `- hasDesignBundle, true when a design-bundle/ directory exists under ${featureDir}/spec/.`,
   ].join('\n'),
   { label: 'start', schema: START_SCHEMA, effort: 'low' },
@@ -277,7 +277,7 @@ async function implement(task, previousReport, patch) {
       '- before writing code, name the goal, the smallest change that meets it, and the data shape with its organising structure;',
       '- before a new file, run `scripts/blueprint.sh show <id>` with the blueprint id the plan names for it, copy that shape and mark the code `// @FollowsBlueprint <id>`. The commit refuses a new unmarked file under apps/ in a layer whose files mostly carry a marker;',
       '- a hook checks the page after each `agent-browser screenshot` of changed UI. When it prints `[page-health]`, the slice is not done;',
-      `- test only what changed, with \`pnpm --filter ${workspace} exec vitest run --project core --changed ${work.head}\` and, for an api/ or domain/ change, \`pnpm --filter ${workspace} run test:e2e --changed ${work.head}\`;`,
+      `- test only what changed, with \`pnpm --filter ${workspace} exec vitest run --project core --changed ${work.head} --coverage\` and, for an api/ or domain/ change, \`pnpm --filter ${workspace} run test:e2e --changed ${work.head}\`. Then kill each survivor of \`scripts/mutate-changed.sh ${work.head}\`;`,
       '- the lint gate has two halves and you run both on the files you changed: `pnpm exec oxlint --type-aware <files>` and `node_modules/.bin/oxfmt --check <files>`.',
       '',
       `A decision reserved for the operator stops you: a new third-party dependency or external service, a new secret, a new obligation to a third party visible in prod, a schema column driven by an external service, or any scope beyond the ratified spec. Commit what is done, write the trigger to state.json as pendingAdr, and return status blocked with next.kind escalate and next.reason "${ADR_TRIGGER}: <the decision>".`,
@@ -367,21 +367,22 @@ async function review(kind, run, previousReport) {
   if (integrated.status !== 'done') return integrated;
   const label = labelFor(skill);
   const validationDir = `${featureDir}/validation`;
+  const technicalReport = `${validationDir}/technical-validation-${integrated.stamp}.md`;
   let inputs = [
     `- spec_path: ${specPath}`,
     `- plan_path: ${planPath}`,
     `- app_pkg: ${workspace}`,
-    `- report_path: ${validationDir}/technical-validation-${integrated.stamp}.md`,
+    `- report_path: ${technicalReport}`,
     `- work_dir: <scratchpad>/${label}`,
   ];
-  let found = `the report is in the validator's worktree, which \`git worktree list\` names, at the report_path above. Copy it to the same path in yours.`;
+  let found = `the report is in the validator's worktree, which \`git worktree list\` names, at ${technicalReport}. Copy it to the same path in yours.`;
   if (kind === 'visual') {
     const setup =
       (await agent(
         [
-          `Prepare the visual validation of ${specPath}, in the shared checkout ${start.checkout}. Follow steps 2 to 4 of .claude/skills/visual-validation/SKILL.md and dispatch nothing.`,
+          `Prepare the visual validation of ${specPath}, in the shared checkout ${start.checkout}. Follow steps 2 and 3 of .claude/skills/visual-validation/SKILL.md and dispatch nothing.`,
           '',
-          `- Start the dev server of each app the spec asserts on, with \`scripts/dev-server.sh start <app> --as ${label}\`. Return as devUrl every URL it prints with the seeded sign-in.`,
+          '- Return as app the folder under apps/ of each app the spec asserts on. Start none of them.',
           `- Build the run paths under ${validationDir} with a stamp printed by \`date -u +%Y-%m-%d-%H%M\`. Return reportPath and evidenceDir relative to the repository root, and failUrl. Create neither: the validator writes them in its own worktree.`,
           `- Return rowsToCheck. It is \`all\` when ${validationDir} holds no visual-validation-*.md at ${work.head}. Otherwise derive the rows as "One full run, then rechecks" of that skill says, and ask nobody. Then also return testData, the report under ${validationDir} that holds a "## Test data" section.`,
           '- When the spec links a design artifact, save it and return designPath.',
@@ -392,7 +393,7 @@ async function review(kind, run, previousReport) {
     if (setup.status !== 'done') return setup;
     inputs = [
       `- spec_path: ${specPath}`,
-      `- dev_url: ${setup.devUrl}`,
+      `- app: ${setup.app}`,
       `- report_path: ${setup.reportPath}`,
       `- evidence_dir: ${setup.evidenceDir}`,
       `- work_dir: <scratchpad>/${label}`,
@@ -406,7 +407,7 @@ async function review(kind, run, previousReport) {
           ]
         : []),
     ];
-    found = `the report and its screenshots are in the validator's worktree, which \`git worktree list\` names. Copy ${setup.reportPath} to the same path in yours, and move ${setup.evidenceDir} to the same path under ${start.checkout}, where it is gitignored. Then, from ${start.checkout}, run \`scripts/dev-server.sh stop <app> --as ${label}\` for each app it started and step 7 of .claude/skills/visual-validation/SKILL.md for each file a FAIL row cites.`;
+    found = `the report and its screenshots are in the validator's worktree, which \`git worktree list\` names. Copy ${setup.reportPath} to the same path in yours, and move ${setup.evidenceDir} to the same path under ${start.checkout}, where it is gitignored. Then, from ${start.checkout}, run step 6 of .claude/skills/visual-validation/SKILL.md for each file a FAIL row cites.`;
   }
   await agent(
     [

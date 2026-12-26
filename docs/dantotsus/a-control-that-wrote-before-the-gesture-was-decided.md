@@ -65,7 +65,7 @@ Machine. The commit's own header comment shows the belief: "`touch-pan-y` leaves
 
 Commit `3b7b123` made the bar track the gesture it captured. Nothing is written on `pointerdown`. A slide writes once it has travelled further sideways than down (`isDragIntent`), a tap writes on `pointerup`, and `pointercancel` drops the gesture without writing. `levelFromPointerRatio` returns `null` instead of the minimum when the bar cannot measure itself. `EnergyBar.test.tsx` replays each sequence, the scroll-then-cancel one included, against a real React tree.
 
-Commit `de91fdfe8` (PR #216) later deleted `EnergyBar.tsx`. Its successor, `EnergyMeter.tsx`, takes `touch-none`, so the page never scrolls over it, and writes only on a `pointermove` that has travelled (read this session).
+Commit `de91fdfe8` (PR #216) later deleted `EnergyBar.tsx`. Its successor, `EnergyMeter.tsx`, takes `touch-pan-y` since PR #582, so a vertical swipe scrolls the page, and writes only on a `pointermove` that has travelled.
 
 ## Eradication
 
@@ -87,4 +87,4 @@ The same standard also explains why React Aria's `Slider` is not the fix: it "ma
 
 **Proof it can fail:** `EnergyBar.test.tsx` replayed the scroll-then-cancel sequence and failed before `3b7b123`. That file went with `EnergyBar.tsx`. No check refuses the defect today.
 
-**Similar instances:** `grep -rln "onPointerDown\|onPointerMove" apps/*/site/src --include=*.tsx | grep -v test` finds four files. `EnergyMeter.tsx` writes only after travel and takes `touch-none`. `VoteDeck.tsx` writes on release. `BidPad.tsx` starts listening on press, which is its purpose. `Galaxy.tsx` (borso-fr) reads `pointermove` for a visual effect and writes nothing. None repeats the defect today, each by its own hand-written logic. [`dnd-kit-pointersensor-loses-touch-to-page-scroll.md`](../knowledge/dnd-kit-pointersensor-loses-touch-to-page-scroll.md) is the mirror image: a control that should claim the gesture lost it to the page.
+**Similar instances:** `grep -rln "onPointerDown\|onPointerMove" apps/*/site/src --include=*.tsx | grep -v test` finds four files. `EnergyMeter.tsx` writes only after travel and takes `touch-pan-y`. `VoteDeck.tsx` writes on release. `BidPad.tsx` starts listening on press, which is its purpose. `Galaxy.tsx` (borso-fr) reads `pointermove` for a visual effect and writes nothing. None repeats the defect today, each by its own hand-written logic. [`dnd-kit-pointersensor-loses-touch-to-page-scroll.md`](../knowledge/dnd-kit-pointersensor-loses-touch-to-page-scroll.md) is the mirror image: a control that should claim the gesture lost it to the page.

@@ -26,6 +26,8 @@ Held by: `setlists.controller.test.ts` › leaves no link to a setlist deleted w
 
 - Deleting an entry closes the gap, so positions always run without a hole.
 Held by: `setlists.controller.test.ts` › compacts positions after a delete
+- A removed song put back returns after the songs and breaks it followed.
+Held by: `api/src/idempotent-writes/given-ids.controller.test.ts` › puts a returned song after the songs and breaks it followed, one of them gone
 - Two entries appended to one setlist at the same moment get a position each.
 Held by: `setlists.controller.test.ts` › gives each of two entries appended at the same moment a position of its own
 - Of two reorders sent to one setlist at the same moment, one applies whole,

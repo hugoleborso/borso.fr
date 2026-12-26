@@ -109,6 +109,7 @@ const setlistEntryFieldShape = {
 export const setlistEntryCreateSchema = z.object({
   id: z.guid().optional(),
   index: z.number().int().min(0).optional(),
+  precedingIds: z.array(z.guid()).optional(),
   ...setlistEntryFieldShape,
   energy: setlistEntryFieldShape.energy.default(null),
   lineupOverride: setlistEntryFieldShape.lineupOverride.default(null),

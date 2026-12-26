@@ -100,7 +100,7 @@ function answerByDefault(label: string, count: number): Answer {
   if (label.startsWith('implementation')) return finish({ sha: `${label}-sha` });
   if (label.endsWith('-setup')) {
     return finish({
-      devUrl: 'http://localhost:5180/',
+      app: 'pragma',
       reportPath: 'docs/features/pragma/sign-up/validation/visual-validation-2026-12-13-1701.md',
       evidenceDir: 'docs/features/pragma/sign-up/validation/.pending-upload/2026-12-13-1701',
       rowsToCheck: 'all',
@@ -247,8 +247,22 @@ describe('the feature-pipeline workflow script', () => {
       '- report_path: docs/features/pragma/sign-up/validation/visual-validation-2026-12-13-1701.md',
     );
     expect(visual.prompt).toContain('git reset --hard');
-    expect(visual.prompt).toContain('- dev_url: http://localhost:5180/');
+    expect(visual.prompt).toContain('- app: pragma');
     expect(visual.prompt).toContain('row 0');
+  });
+
+  it('tells the recorder where the technical report is, and each slice to meet the gates', async () => {
+    const run = await replay(SPEC);
+
+    expect(find(run, 'technical-validation-01-record').prompt).toContain(
+      'at docs/features/pragma/sign-up/validation/technical-validation-2026-12-13-1700.md',
+    );
+    expect(find(run, 'implementation-02').prompt).toContain(
+      '--changed implementation-01-sha --coverage',
+    );
+    expect(find(run, 'implementation-02').prompt).toContain(
+      'scripts/mutate-changed.sh implementation-01-sha',
+    );
   });
 
   it('runs one fix round and a second technical round after a FAIL, then ships', async () => {

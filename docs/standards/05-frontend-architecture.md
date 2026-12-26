@@ -40,8 +40,8 @@ otherwise.
    draws are the exceptions, listed with their reason in `LONG_BY_DESIGN` of
    `scripts/pr/copy-length.core.ts`.
 2. **No scroll, except through one list of the same elements.** The page, a
-   sheet, a dialog and a form all fit, down and sideways, at 375 by 667 pixels
-   and at 1280 by 720. Songs, runners or games in a list may scroll. Two
+   sheet, a dialog and a form all fit, down and sideways, on the screens below
+   marked *fits*. Songs, runners or games in a list may scroll. Two
    sections, a form, a chart or a paragraph may not.
 
    One other thing may scroll: a long text the reader opens on purpose, in a
@@ -53,6 +53,25 @@ otherwise.
 One screen is exempt from the second rule: the concert ticket of pragma's public
 landing, which scrolls under its large poster. The operator designed it that way
 and refused the version that fits (2026-12-23). Do not shrink the poster.
+
+Every application covers these six screens and is checked on no other (operator,
+2026-12-25). `SCREENS` in `scripts/hooks/checks/screen-fits.core.ts` holds them.
+
+| Screen | What it stands for | Asked |
+| --- | --- | --- |
+| 375 x 553 | iPhone SE in Safari | fits |
+| 390 x 650 | a current iPhone in Safari | fits |
+| 412 x 720 | a current Android phone | fits |
+| 1280 x 720 | a small laptop | fits |
+| 320 x 568 | the smallest phone | every part can be reached, and the page may scroll |
+| 667 x 375 | a phone held sideways | the same |
+
+The list is the exam, never the design. A layout ties what must fit to the room
+it has, and holds no rule for one height. A defect on a size outside the list can
+reach production, which is the price of a check that ends.
+`pnpm exec tsx scripts/browser/screens.ts <folder>` shoots the page open in
+`agent-browser` on the six, and says which ones scroll. Run it on each screen you
+change, before the validator does.
 
 Both rules serve the same reader, who opens the application to do one thing and
 should see it without reading or searching.

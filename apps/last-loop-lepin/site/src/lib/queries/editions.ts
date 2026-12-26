@@ -1,7 +1,7 @@
 import { selectCurrentEdition } from '@domain/edition-selection.core';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
-import { ApiError, api } from '../api';
+import { api, readApiError } from '../api';
 import { replaceEntityBySlug, rewriteEntityWithSlug } from './optimistic.utils';
 
 const EDITIONS_WRITE_SCOPE = { id: 'editions-writes' } as const;
@@ -78,8 +78,7 @@ export function useCurrentEdition() {
     queryKey: editionKeys.current(),
     queryFn: async () => {
       const response = await api.api.editions.current.$get();
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
   });
@@ -90,8 +89,7 @@ export function useEdition(slug: string) {
     queryKey: editionKeys.detail(slug),
     queryFn: async () => {
       const response = await api.api.editions[':slug'].$get({ param: { slug } });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     enabled: slug !== '',
@@ -103,8 +101,7 @@ export function useEditionList() {
     queryKey: editionKeys.list(),
     queryFn: async () => {
       const response = await api.api.editions.$get();
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
   });
@@ -116,8 +113,7 @@ export function useCreateEdition() {
   return useMutation({
     mutationFn: async (variables: CreateEditionVariables) => {
       const response = await api.api.admin.editions.$post({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onSuccess: () => {
@@ -133,8 +129,7 @@ export function useReplaceEdition() {
     mutationFn: async (variables: ReplaceEditionVariables) => {
       const { slug, ...body } = variables;
       const response = await api.api.admin.editions[':slug'].$put({ param: { slug }, json: body });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onSuccess: () => {
@@ -153,8 +148,7 @@ export function useDeleteEdition() {
       const response = await api.api.admin.editions[':slug'].$delete({
         param: { slug: variables.slug },
       });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onMutate: async (variables) => {
@@ -188,8 +182,7 @@ export function useTransitionEditionStatus() {
         param: { slug: variables.slug },
         json: { status: variables.status },
       });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onMutate: async (variables) => {

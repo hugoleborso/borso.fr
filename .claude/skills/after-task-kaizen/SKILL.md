@@ -18,7 +18,7 @@ The sweep first reads `gh api repos/hugoleborso/borso.fr/pulls/<N>`, and stops w
 
 ## 1. Build the inventory before any solution
 
-Naming three lessons is the failure this skill prevents. Write one row per moment of friction in `docs/features/meta/lessons-from-pr-<N>/inventory.md`, and classify nothing until the table is whole. Under ten rows on a non-trivial task, you are skimming.
+Write one row per moment of friction in `docs/features/meta/lessons-from-pr-<N>/inventory.md`, and classify nothing until the table is whole. Under ten rows on a non-trivial task, you are skimming.
 
 Its columns are #, When, Friction, Sources / evidence, Cause, Elsewhere and Decision.
 
@@ -27,7 +27,7 @@ Read each source whole:
 - The friction log, which is what `git diff <merge-sha>^ <merge-sha> -- docs/kaizen` adds. Every line is a row, and an empty log is a row too.
 - Every operator message of the shipping session, which `scripts/kaizen/operator-messages.ts` prints there, or here given its id, once more before you ship. A hosted hand-off commits them as `operator-messages.md` on `claude/lessons-from-pr-<N>`, the branch to use. Each is a request the first brief could have carried, a correction, a question the session should have asked, or direction.
 - The shipping session's own turns when the sweep runs there, hook refusals included. One that read only its log lines missed 17 rows of 29.
-- The inventory of each open `kaizen` pull request. A row one already eradicates is `merge into PR #<n>`.
+- Every open pull request: its files, and a `kaizen` one's inventory. A row one already eradicates, or whose files it rebuilds, is `merge into PR #<n>`.
 - The pull request's conversation, commits, red CI runs, validation reports and tooling surprises.
 
 **Start from the bare observation.** A line is what its writer saw and where. The writer already held a guess about the cause, so go to the place, look again, and ask why from there. A cause a line states is a hypothesis. Several writers at one wall call for a change to what they all read.

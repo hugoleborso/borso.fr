@@ -144,12 +144,16 @@ export interface RestoredEntryBody extends Pick<
   MinimalSetlistEntry,
   'id' | 'songId' | 'energy' | 'keyOverride' | 'capo' | 'notes'
 > {
-  readonly index: number;
+  readonly precedingIds: string[];
   readonly lineupOverride: Record<string, string[]> | null;
 }
 
-export function buildRestoredEntry(entry: MinimalSetlistEntry, index: number): RestoredEntryBody {
+export function buildRestoredEntry(
+  entry: MinimalSetlistEntry,
+  precedingIds: readonly string[],
+): RestoredEntryBody {
   const { id, songId, energy, keyOverride, capo, notes } = entry;
   const lineupOverride = toWritableLineup(entry.lineupOverride);
-  return { id, songId, energy, keyOverride, capo, notes, lineupOverride, index };
+  const settings = { energy, keyOverride, capo, notes, lineupOverride };
+  return { id, songId, ...settings, precedingIds: [...precedingIds] };
 }

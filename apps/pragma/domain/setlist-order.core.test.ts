@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   arrangeReorder,
+  arrangeReturnedSong,
   arrangeSongAt,
   countSongsBefore,
   countSongsBeforeEachBreak,
@@ -41,6 +42,17 @@ describe('mergeSetlistItems', () => {
     );
 
     expect(merged.map((item) => item.id)).toEqual(['p', 'y', 'z']);
+  });
+});
+
+describe('arrangeReturnedSong', () => {
+  it('puts the song after the last song or break it followed', () => {
+    expect(arrangeReturnedSong(SET_WITH_PAUSE, 'c', ['a', 'p'])).toEqual(['a', 'p', 'c', 'b']);
+    expect(arrangeReturnedSong(SET_WITH_PAUSE, 'c', ['a'])).toEqual(['a', 'c', 'p', 'b']);
+  });
+
+  it('counts songs only when it is given a number, as older pages send', () => {
+    expect(arrangeReturnedSong(SET_WITH_PAUSE, 'c', 0)).toEqual(['c', 'p', 'a', 'b']);
   });
 });
 

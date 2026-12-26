@@ -4,6 +4,9 @@ const SCREEN_PARAMETER = 'ecran';
 const VIEW_PARAMETER = 'vue';
 const TASK_PARAMETER = 'tache';
 const SUCCESS_PARAMETER = 'succes';
+const BOARD_PARAMETER = 'tableau';
+const BOARD_VERSION_PARAMETER = 'version';
+const COMPONENT_PARAMETER = 'composant';
 
 const ADDRESS_NAME_BY_SCREEN = {
   standings: 'classement',
@@ -12,6 +15,7 @@ const ADDRESS_NAME_BY_SCREEN = {
   feed: 'fil',
   me: 'moi',
   assistant: 'assistant',
+  boards: 'tableaux',
 } as const;
 
 export type ScreenName = keyof typeof ADDRESS_NAME_BY_SCREEN;
@@ -23,6 +27,7 @@ const SCREEN_NAMES = [
   'feed',
   'me',
   'assistant',
+  'boards',
 ] as const satisfies readonly ScreenName[];
 
 const CONSENT_PARAMETERS = ['client_id', 'sig'] as const;
@@ -34,6 +39,9 @@ export interface Place {
   readonly view: string | null;
   readonly taskId: string | null;
   readonly successId: string | null;
+  readonly boardId: string | null;
+  readonly boardVersion: string | null;
+  readonly componentId: string | null;
 }
 
 // @FollowsBlueprint route-table
@@ -46,6 +54,9 @@ export function parsePlace(search: string): Place {
     view: parameters.get(VIEW_PARAMETER),
     taskId: parameters.get(TASK_PARAMETER),
     successId: parameters.get(SUCCESS_PARAMETER),
+    boardId: parameters.get(BOARD_PARAMETER),
+    boardVersion: parameters.get(BOARD_VERSION_PARAMETER),
+    componentId: parameters.get(COMPONENT_PARAMETER),
   };
 }
 
@@ -62,6 +73,9 @@ export function composePlaceAddress(place: Place): string {
     [VIEW_PARAMETER, place.view],
     [TASK_PARAMETER, place.taskId],
     [SUCCESS_PARAMETER, place.successId],
+    [BOARD_PARAMETER, place.boardId],
+    [BOARD_VERSION_PARAMETER, place.boardVersion],
+    [COMPONENT_PARAMETER, place.componentId],
   ] as const;
   for (const [name, value] of optionalParameters) {
     if (value !== null) parameters.set(name, value);
@@ -76,7 +90,15 @@ export function isOpenedInPlace(historyState: unknown): boolean {
 }
 
 export function openScreen(screen: ScreenName): Place {
-  return { screen, view: null, taskId: null, successId: null };
+  return {
+    screen,
+    view: null,
+    taskId: null,
+    successId: null,
+    boardId: null,
+    boardVersion: null,
+    componentId: null,
+  };
 }
 
 const TITLE_KEY_BY_SCREEN = {
@@ -86,6 +108,7 @@ const TITLE_KEY_BY_SCREEN = {
   feed: 'screen.feed',
   me: 'screen.me',
   assistant: 'screen.assistant',
+  boards: 'screen.boards',
 } as const satisfies Readonly<Record<ScreenName, string>>;
 
 type ScreenTitleKey = (typeof TITLE_KEY_BY_SCREEN)[ScreenName] | 'screen.honours-board';
@@ -103,6 +126,16 @@ export function selectRailScreens(phase: CompetitionPhase): readonly RailScreen[
   return RAIL_SCREENS.filter((screen) => screen !== 'declare' || phase !== 'over');
 }
 
+const RAIL_SCREEN_BY_SCREEN: Readonly<Record<ScreenName, RailScreen>> = {
+  standings: 'standings',
+  tasks: 'tasks',
+  declare: 'declare',
+  feed: 'feed',
+  me: 'me',
+  assistant: 'me',
+  boards: 'standings',
+};
+
 export function selectRailScreen(screen: ScreenName): RailScreen {
-  return screen === 'assistant' ? 'me' : screen;
+  return RAIL_SCREEN_BY_SCREEN[screen];
 }

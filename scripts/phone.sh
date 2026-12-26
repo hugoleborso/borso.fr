@@ -14,7 +14,8 @@
 #   scripts/phone.sh stop                          close the session
 #
 # PHONE_SESSION=<your label> in front of each call gives you a session of your
-# own when another agent on the machine drives a phone too.
+# own when another agent on the machine drives a phone too. PHONE_HEIGHT=540
+# in front of start gives a shorter window, such as Safari with its bars.
 
 set -euo pipefail
 
@@ -22,7 +23,8 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 SESSION="${PHONE_SESSION:-phone}"
 PHONE_WIDTH=375
-PHONE_HEIGHT=812
+DESKTOP_WIDTH=1280
+PHONE_HEIGHT="${PHONE_HEIGHT:-812}"
 
 fail() {
   printf '[phone] %s\n' "$1" >&2
@@ -30,11 +32,14 @@ fail() {
 }
 
 active_tab_socket() {
-  local browser tab
+  local browser tab width
   browser="$(agent-browser --session "$SESSION" get cdp-url 2>/dev/null)" &&
     tab="$(agent-browser --session "$SESSION" tab list --json |
       jq -er '.data.tabs[] | select(.active).targetId')" ||
     fail "no '$SESSION' session — scripts/phone.sh start <url>"
+  width="$(agent-browser --session "$SESSION" eval 'window.innerWidth')"
+  [ "$width" -lt "$DESKTOP_WIDTH" ] ||
+    fail "the page is $width px wide, a desktop — agent-browser --session $SESSION set viewport $PHONE_WIDTH $PHONE_HEIGHT"
   printf '%s/devtools/page/%s' "${browser%%/devtools/*}" "$tab"
 }
 

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { followSaving, whenAnsweredOrKept } from '../../lib/saving-follow-up.setup';
+import { whenAnsweredOrKept } from '../../lib/saving-follow-up.setup';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
@@ -64,9 +64,8 @@ interface OpenEntry {
 
 interface RemovedEntry {
   readonly entry: MinimalSetlistEntry;
-  readonly index: number;
+  readonly precedingIds: readonly string[];
   readonly title: string;
-  readonly putBreaksBack: () => void;
 }
 
 const NO_ROWS: readonly never[] = [];
@@ -164,29 +163,21 @@ export function SetlistEditor({
   };
 
   const removeSetlistEntry = (entryId: string): void => {
-    const index = setlistEntries.findIndex((entry) => entry.id === entryId);
-    const entry = setlistEntries[index];
+    const entry = setlistEntries.find((candidate) => candidate.id === entryId);
     if (entry === undefined) return;
-    removeEntry.mutate({ setlistId, entryId });
-    const putBreaksBack = breakActions.rememberPlacement(index);
-    removal.present({
-      entry,
-      index,
-      title: findKnown(songsById, entry.songId)?.title ?? '',
-      putBreaksBack,
+    const precedingIds = breakActions.rememberPlace(entryId);
+    const title = findKnown(songsById, entry.songId)?.title ?? '';
+    const removed = { entry, precedingIds, title };
+    removeEntry.mutateAsync({ setlistId, entryId }).catch(() => {
+      removal.withdraw(removed);
     });
+    removal.present(removed);
   };
 
   const undoRemoval = (removed: RemovedEntry): void => {
-    removal.withdraw();
-    followSaving(
-      restoreEntry.mutateAsync({ setlistId, entry: removed.entry, index: removed.index }),
-      {
-        onError: () => undefined,
-        onSaved: () => undefined,
-        onSavedAnywhere: removed.putBreaksBack,
-      },
-    );
+    const { entry, precedingIds } = removed;
+    removal.withdraw(removed);
+    restoreEntry.mutate({ setlistId, entry, precedingIds });
   };
 
   const saveSetlistEntry = async (entryId: string, patch: SetlistEntryPatch): Promise<void> =>

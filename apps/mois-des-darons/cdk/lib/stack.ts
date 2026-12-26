@@ -32,6 +32,8 @@ const READER_TABLE_BLOCKLIST = [
   'auth_session',
   'auth_signing_secret',
   'auth_verification',
+  'board',
+  'board_version',
   'push_subscription',
   'vapid_key_pair',
 ];

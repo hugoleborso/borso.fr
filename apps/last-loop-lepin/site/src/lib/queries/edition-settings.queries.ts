@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getCurrentTime } from '../../clock-store';
 import { selectScheduleRefetchIntervalMs } from '../../components/organisms/shotgun-card.core';
-import { ApiError, api } from '../api';
+import { api, readApiError } from '../api';
 
 // @FollowsBlueprint query-module
 export const editionSettingsKeys = {
@@ -18,7 +18,7 @@ async function fetchPublicRegistrationSettings(editionSlug: string) {
   const response = await api.api.editions[':slug'].registration.$get({
     param: { slug: editionSlug },
   });
-  if (!response.ok) throw new ApiError(response.status, await response.json().catch(() => null));
+  if (!response.ok) throw await readApiError(response);
   return response.json();
 }
 
@@ -48,8 +48,7 @@ export function useAdminEditionSettings(editionSlug: string) {
       const response = await api.api.admin.editions[':slug'].settings.$get({
         param: { slug: editionSlug },
       });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     enabled: editionSlug !== '',
@@ -65,8 +64,7 @@ export function useReplaceEditionSettings(editionSlug: string) {
         param: { slug: editionSlug },
         json: variables,
       });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onSuccess: (answer) => {

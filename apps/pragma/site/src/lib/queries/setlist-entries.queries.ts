@@ -1,6 +1,10 @@
 /** @Feature setlists */
 
-import { arrangeReorder, arrangeSongAt, selectNextItemPosition } from '@domain/setlist-order.core';
+import {
+  arrangeReorder,
+  arrangeReturnedSong,
+  selectNextItemPosition,
+} from '@domain/setlist-order.core';
 import { eq, useLiveQuery } from '@tanstack/react-db';
 import { useMemo } from 'react';
 import type { api } from '../api.client';
@@ -122,13 +126,13 @@ export function useDeleteSetlistEntry() {
 export interface RestoreSetlistEntryVariables {
   readonly setlistId: string;
   readonly entry: MinimalSetlistEntry;
-  readonly index: number;
+  readonly precedingIds: readonly string[];
 }
 
 // @FollowsBlueprint query-band-change
 export function useRestoreSetlistEntry() {
   const { setlistEntries } = readBand().collections;
-  return useBandChange(({ setlistId, entry, index }: RestoreSetlistEntryVariables) =>
+  return useBandChange(({ setlistId, entry, precedingIds }: RestoreSetlistEntryVariables) =>
     changeBand(
       'restoreSetlistEntry',
       () => {
@@ -136,9 +140,9 @@ export function useRestoreSetlistEntry() {
         const position = selectNextItemPosition(listSetlistItems(setlistId));
         const restored = { energy, keyOverride, capo, notes, lineupOverride };
         setlistEntries.insert({ id, setlistId, songId, position, ...restored });
-        placeSetlistItems(arrangeSongAt(listSetlistItems(setlistId), id, index));
+        placeSetlistItems(arrangeReturnedSong(listSetlistItems(setlistId), id, precedingIds));
       },
-      buildRestoredEntry(entry, index),
+      buildRestoredEntry(entry, precedingIds),
     ),
   );
 }

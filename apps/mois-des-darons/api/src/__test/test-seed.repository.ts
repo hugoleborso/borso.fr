@@ -28,6 +28,15 @@ export async function insertSeedMonth(month: SeedMonth): Promise<void> {
   const database = getDatabase();
   await database.insert(schema.taskTable).values([...month.tasks]);
   await database.insert(schema.taskVoteTable).values([...month.votes]);
+  await database
+    .insert(schema.boardTable)
+    .values(month.boards.map((board) => ({ ...board, draft: JSON.stringify(board.draft) })));
+  await database.insert(schema.boardVersionTable).values(
+    month.boardVersions.map((version) => ({
+      ...version,
+      content: JSON.stringify(version.content),
+    })),
+  );
   if (month.successes.length === 0) return;
   await database.insert(schema.successTable).values([...month.successes]);
 }

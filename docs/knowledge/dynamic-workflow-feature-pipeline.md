@@ -82,6 +82,15 @@ says what the main session does with each.
 - The runtime caps a run at 1000 agents. This script runs its agents one at a
   time.
 
+## Which hooks read a workflow's agents
+
+The agents with no `isolation`, such as `start` and `integrate`, run in the
+shared checkout, so `agent-runs-in-worktree` does not refuse an `agent()` call
+of a workflow. The hooks on Bash do read those agents: `no-broad-kill` refused
+a command of `implementation-05` in the run recorded under
+`docs/features/mois-des-darons/custom-boards/runs/`. So a rule on how an agent
+is dispatched belongs in the script itself, because no hook reads the dispatch.
+
 ## See also
 
 - [ADR-2026-06-05T2337](../adr/2026-06-05T2337-dynamic-workflows-for-orchestration.md)

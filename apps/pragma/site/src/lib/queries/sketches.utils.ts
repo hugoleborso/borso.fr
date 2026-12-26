@@ -35,3 +35,20 @@ export function listInspirationUses(
     return compositionId === undefined ? [] : [{ inspirationId, compositionId }];
   });
 }
+
+export interface ClipMove {
+  readonly clipId: string;
+  readonly laneId: string;
+  readonly offsetSeconds: number;
+}
+
+// @FollowsBlueprint utils-pure-module
+export function moveClipInSketch<Sketch extends { readonly clips: readonly SketchClip[] }>(
+  sketch: Sketch,
+  { clipId, laneId, offsetSeconds }: ClipMove,
+): Sketch {
+  const clips = sketch.clips.map((clip) =>
+    clip.id === clipId ? { ...clip, laneId, offsetSeconds } : clip,
+  );
+  return { ...sketch, clips };
+}

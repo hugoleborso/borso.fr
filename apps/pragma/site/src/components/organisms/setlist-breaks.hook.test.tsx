@@ -88,48 +88,49 @@ describe('useSetlistBreakActions', () => {
     return screen;
   }
 
-  async function removeAndPutBack({ result, readBreaks }: Awaited<ReturnType<typeof open>>) {
-    const putBreaksBack = result.current.actions.rememberPlacement(1);
+  async function removeSong({ result, readBreaks }: Awaited<ReturnType<typeof open>>) {
+    const precedingIds = result.current.actions.rememberPlace('b');
     act(() => result.current.remove.mutate({ setlistId: SETLIST_ID, entryId: 'b' }));
     await waitFor(() => expect(result.current.entries).toEqual(['a', 'c']));
     expect(readBreaks()).toContainEqual(['p', 1]);
     return async (): Promise<void> => {
-      act(() => result.current.restore.mutate({ setlistId: SETLIST_ID, entry: REMOVED, index: 1 }));
+      act(() =>
+        result.current.restore.mutate({ setlistId: SETLIST_ID, entry: REMOVED, precedingIds }),
+      );
       await waitFor(() => expect(result.current.entries).toEqual(['a', 'b', 'c']));
-      act(putBreaksBack);
     };
   }
 
-  it('puts a break back after the song before it, once that song is restored', async () => {
-    const screen = await open(async (request) =>
-      request.url.endsWith('/reorder') ? await neverAnswer() : jsonResponse({}),
-    );
-    const undo = await removeAndPutBack(screen);
+  it('moves a break back at once with its song, in one request', async () => {
+    const screen = await open(async () => jsonResponse({}));
+    const undo = await removeSong(screen);
     await undo();
-    await waitFor(() => expect(screen.readBreaks()).toEqual([['p', 2]]));
+    expect(screen.readBreaks()).toEqual([['p', 2]]);
     await waitFor(() =>
-      expect(listWrites(screen.server)).toContain(`PUT /api/setlists/${SETLIST_ID}/reorder`),
+      expect(listWrites(screen.server)).toEqual([
+        `DELETE /api/setlists/${SETLIST_ID}/entries/b`,
+        `POST /api/setlists/${SETLIST_ID}/entries`,
+      ]),
     );
-    const reorder = screen.server.calls.find(({ method }) => method === 'PUT');
-    expect(await reorder?.clone().json()).toEqual({ entryIds: ['a', 'b', 'p', 'c'] });
+    const restoration = screen.server.calls.find(({ method }) => method === 'POST');
+    expect(await restoration?.clone().json()).toMatchObject({ id: 'b', precedingIds: ['a'] });
   });
 
-  it('keeps a break added between the removal and the undo where it was added', async () => {
+  it('keeps a break added between the removal and the undo right after its song', async () => {
     const screen = await open(neverAnswer);
-    const undo = await removeAndPutBack(screen);
+    const undo = await removeSong(screen);
     act(() => screen.result.current.actions.listProps.onAddBreakAfter('a'));
     await waitFor(() => expect(screen.readBreaks()).toHaveLength(2));
     await undo();
-    await waitFor(() => expect(screen.readBreaks()).toContainEqual(['p', 2]));
-    expect(screen.readBreaks()).toContainEqual([expect.not.stringMatching(/^p$/u), 1]);
+    expect(screen.readBreaks()).toContainEqual(['p', 2]);
   });
 
-  it('sends no reorder when the setlist held no break', async () => {
-    const screen = await open(async () => jsonResponse({}), {
-      '/api/setlists/breaks': { breaks: [] },
-    });
-    act(() => screen.result.current.actions.rememberPlacement(0)());
-    expect(listWrites(screen.server)).toEqual([]);
+  it('remembers a song already removed before the one it is asked about', async () => {
+    const { result } = await open(neverAnswer);
+    result.current.actions.rememberPlace('a');
+    act(() => result.current.remove.mutate({ setlistId: SETLIST_ID, entryId: 'a' }));
+    await waitFor(() => expect(result.current.entries).toEqual(['b', 'c']));
+    expect(result.current.actions.rememberPlace('b')).toEqual(['a']);
   });
 
   it('shows a new break after its song before the server answers, and takes it back on a refusal', async () => {

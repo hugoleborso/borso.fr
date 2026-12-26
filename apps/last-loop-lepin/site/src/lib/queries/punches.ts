@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
-import { ApiError, api, isResponseSuccessful } from '../api';
+import { api, isResponseSuccessful, readApiError } from '../api';
 
 const PUNCHES_WRITE_SCOPE = { id: 'punches-writes' } as const;
 
@@ -45,8 +45,7 @@ export function useRunnerPunches(editionSlug: string, runnerSlug: string, isEnab
       const response = await api.api.editions[':editionSlug'].runners[':runnerSlug'].punches.$get({
         param: { editionSlug, runnerSlug },
       });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     enabled: isEnabled && editionSlug !== '' && runnerSlug !== '',
@@ -58,8 +57,7 @@ export function useRegisterPunch() {
   return useMutation({
     mutationFn: async (variables: RegisterPunchVariables) => {
       const response = await api.api.admin.punches.$post({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
   });
@@ -75,8 +73,7 @@ export function useVoidPunch() {
       const response = await api.api.admin.punches[':id'].$delete({
         param: { id: variables.punchId },
       });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onMutate: async (variables) => {
@@ -108,8 +105,7 @@ export function useCorrectPunch() {
         param: { id: variables.punchId },
         json: { finishedAt: variables.finishedAt },
       });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onSuccess: (_result, variables) => {
@@ -126,8 +122,7 @@ export function useCatchupPunch() {
   return useMutation({
     mutationFn: async (variables: CatchupPunchVariables) => {
       const response = await api.api.admin.punches.catchup.$post({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
     onSuccess: (_result, variables) => {
@@ -144,7 +139,7 @@ export function useRecordDidNotFinish() {
     mutationFn: async (variables: RecordDidNotFinishVariables) => {
       const response = await api.api.admin.dnfs.$post({ json: variables });
       if (!isResponseSuccessful(response)) {
-        throw new ApiError(response.status, await response.json().catch(() => null));
+        throw await readApiError(response);
       }
       return response.json();
     },
@@ -161,8 +156,7 @@ export function useSelfPunch() {
   return useMutation({
     mutationFn: async (variables: SelfPunchVariables) => {
       const response = await api.api['self-punches'].$post({ json: variables });
-      if (!response.ok)
-        throw new ApiError(response.status, await response.json().catch(() => null));
+      if (!response.ok) throw await readApiError(response);
       return response.json();
     },
   });

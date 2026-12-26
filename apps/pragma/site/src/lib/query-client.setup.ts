@@ -1,6 +1,6 @@
 import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import { hashKey, type Query, QueryCache, QueryClient } from '@tanstack/react-query';
+import { hashKey, MutationCache, type Query, QueryCache, QueryClient } from '@tanstack/react-query';
 import type {
   PersistedClient,
   PersistQueryClientProviderProps,
@@ -10,6 +10,7 @@ import { bandRowsStorage } from './band/band-rows.adapter';
 import { moveEarlierCopy } from './band/earlier-copy.core';
 import { forgetLastSync } from './band/last-sync.adapter';
 import { raiseBandAlert, startSessionBand, stopBand } from './band/band.setup';
+import { limitRollback } from './rollback-limits.setup';
 import { discardKeptReads, PERSISTED_CACHE_KEY } from './recovery.adapter';
 import { onSessionEnded } from './api.client';
 import { readMemberPresence } from './member-presence.setup';
@@ -48,6 +49,11 @@ export const queryClient = new QueryClient({
     onSuccess: (_data, query) => {
       if (query.state.errorUpdateCount === 0) return;
       query.setState({ ...query.state, errorUpdateCount: 0 });
+    },
+  }),
+  mutationCache: new MutationCache({
+    onError: (_error, _variables, _context, mutation, { client }) => {
+      limitRollback(mutation, client);
     },
   }),
   defaultOptions: {

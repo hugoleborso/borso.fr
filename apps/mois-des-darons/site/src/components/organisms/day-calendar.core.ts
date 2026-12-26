@@ -5,17 +5,8 @@ import {
   selectMondayOfWeek,
   selectParisDay,
 } from '@domain/paris-calendar.core';
+import { type HeatStep, selectHeatStep } from '../../lib/heat-step.core';
 import type { StandingsDay } from '../../lib/queries/standings.queries';
-
-export type HeatStep = 'none' | 'faint' | 'light' | 'medium' | 'strong' | 'darkest';
-
-const STEPS_BELOW_THE_BUSIEST = [
-  { heatStep: 'none', highestShare: 0 },
-  { heatStep: 'faint', highestShare: 0.2 },
-  { heatStep: 'light', highestShare: 0.4 },
-  { heatStep: 'medium', highestShare: 0.6 },
-  { heatStep: 'strong', highestShare: 0.8 },
-] as const satisfies readonly { readonly heatStep: HeatStep; readonly highestShare: number }[];
 
 const FIRST_DAY = selectParisDay(COMPETITION_STARTS_AT);
 const LAST_DAY = selectParisDay(new Date(COMPETITION_ENDS_AT.getTime() - 1));
@@ -43,13 +34,6 @@ export type CalendarCell =
       readonly points: number;
       readonly heatStep: HeatStep;
     };
-
-function selectHeatStep(points: number, busiestPoints: number): HeatStep {
-  const share = points / Math.max(busiestPoints, 1);
-  return (
-    STEPS_BELOW_THE_BUSIEST.find(({ highestShare }) => share <= highestShare)?.heatStep ?? 'darkest'
-  );
-}
 
 // @FollowsBlueprint core-view-projection
 export function layOutCalendarCells(days: readonly StandingsDay[]): readonly CalendarCell[] {

@@ -5,7 +5,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 ## Principles
 
 - **Restate the goal first.** Your first message, every subagent brief and every PR's Why state the goal and the smallest change that meets it. If the evidence rules out the requested change, show the evidence and stop.
-- **Never block on the human.** Do reversible work, then present it. Settle a question whose answer can be observed with a prototype or a command. Ask only for product calls and irreversible actions (merge, delete, force-push, an external message). Removing, narrowing or adding anything a user sees beyond the ask is a product call, even when it follows from the change asked. List each one in the question. A defect the work finds is not one. Fix it in the same pull request.
+- **Never block on the human.** Do reversible work, then present it. Being easy to undo decides whether to ask, never which option to pick: pick the best one. Settle a question whose answer can be observed with a prototype or a command. Ask only for product calls and irreversible actions (merge, delete, force-push, an external message). Removing, narrowing or adding anything a user sees beyond the ask is a product call, even when it follows from the change asked. List each one in the question. A defect the work finds is not one. Fix it in the same pull request.
 - **Log what you lack the rights for.** A task that needs AWS write, IAM, repository settings, a secret, an operator dispatch or a third-party console goes in its own file under `docs/operator-backlog/`, in the pull request that found it.
 - **Answer a why with its cause.** The operator's whys never blame. They look for the cause so it can be fixed. "No good reason" is never an answer. Name the belief, the misread cost or the instruction that led to the choice.
 - **Attack the premise.** When two fixes that rest on one premise fail the same gate, write the premise down and test it before a third fix.
@@ -106,6 +106,7 @@ After a merge, the same reply carries three follow-ups, and says so when one is 
 - `scripts/dev-server.sh start <app>` runs the whole app here: site, API and a seeded local Postgres. It prints the URL and the seeded sign-in, and `stop <app>` stops exactly that server. Uploads need a preview, because no bucket runs locally. Reproduce a screen bug there, never on a copied DOM.
 - `agent-browser` checks layout, styles, contrast and content. Call it directly; it needs no flag here. Never run `agent-browser install`.
 - `scripts/phone.sh touch '<selector>'` checks a tap on a phone, `scripts/phone.sh touch '<selector>' 900` a long press, and `scripts/phone.sh drag '<from>' '<to>'` a drag. A click is neither. Traps are in `docs/knowledge/driving-previews-with-agent-browser-and-argent.md`.
+- `scripts/iphone.sh <steps file> <output folder>` opens a preview in Safari on an iPhone simulator, for the notch, the address bar, the keyboard and the sideways screen.
 
 ## AWS and production data
 

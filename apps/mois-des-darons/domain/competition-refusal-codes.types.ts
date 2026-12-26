@@ -22,5 +22,8 @@ export type CompetitionRefusalCode =
   | 'member-not-found'
   | 'own-admin-rights'
   | 'first-admin-protected'
+  | 'board-not-found'
+  | 'board-published'
+  | 'board-version-decided'
   | 'authorization-request-invalid'
   | 'assistant-grant-not-found';
