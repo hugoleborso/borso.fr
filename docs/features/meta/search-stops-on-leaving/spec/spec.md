@@ -12,7 +12,7 @@ The `full-suite` run of `127b2139a` failed on Pragma with every test passing (ru
 
 1. A search starts once the typing has stopped for the delay of its field. The delays do not change.
 2. When the form, the sheet or the page that holds the field closes, a search that was waiting never starts.
-3. A tab that hides the field while its form stays open keeps the typed text, so it keeps the search too. A member who comes back sees the results of the text in the field. The *Add songs* sheet lost that search before.
+3. A typed text and its search stay together or leave together, when a tab hides the field while its form stays open. The *Add songs* sheet and the inspiration form keep both, so a member who comes back sees the results of the text in the field. The *Add songs* sheet lost the search alone before. The form that edits a song drops both, as before.
 4. The seven fields of Pragma and the search of Talos hold behaviours 1 to 3 through `packages/shared/settled-value/`, which is the one place that owns the timer.
 
 ## Out of scope

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
@@ -249,6 +249,24 @@ describe('SongEditForm', () => {
     expect(screen.getByText(HIT.deezerTrackId)).toBeDefined();
     expect(screen.queryByText(DEEZER_TRACK_ID)).toBeNull();
     stub.restore();
+  });
+
+  it('drops the typed search and its text together when another tab opens', async () => {
+    const stub = stubFetch(() => Promise.resolve(jsonResponse({ hits: [HIT] })));
+    vi.useFakeTimers();
+    try {
+      const showSection = renderForm(null);
+      fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'thunder' } });
+      showSection('links');
+      await act(() => vi.advanceTimersByTimeAsync(PAST_THE_TYPING_PAUSE.timeout));
+      showSection('identity');
+      await act(() => vi.advanceTimersByTimeAsync(PAST_THE_TYPING_PAUSE.timeout));
+      expect(screen.getByRole('searchbox')).toHaveProperty('value', '');
+      expect(stub.calls).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+      stub.restore();
+    }
   });
 
   it('gives the song a source track in place of its own track, and its search back after', async () => {

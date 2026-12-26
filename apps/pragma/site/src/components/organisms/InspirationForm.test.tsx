@@ -130,6 +130,18 @@ describe('the inspiration form', () => {
     );
   });
 
+  it('shows the results of the typed title when the passage was opened before the search started', async () => {
+    renderForm();
+    type('Title', 'Call me');
+    fireEvent.click(screen.getByRole('tab', { name: 'Passage' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'Song' }));
+    expect(readValue('Title')).toBe('Call me');
+    expect(await screen.findByRole('button', { name: /Call Me Maybe/ })).toBeTruthy();
+  });
+
   it('keeps the message of a refused save out of the part that scrolls', async () => {
     renderForm();
     type('Title', 'Call me');
