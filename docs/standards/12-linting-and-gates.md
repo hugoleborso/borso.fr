@@ -476,7 +476,9 @@ review.
   unvalidated work in a hosted container that is lost when it stops. The hook
   `scripts/hooks/checks/api-change-needs-validation.core.ts` refuses the
   missing report when Claude Code opens the pull request, and both read
-  `scripts/pr/feature-records.core.ts`. The check reads no verdict, because a
+  `scripts/pr/feature-records.core.ts`. The hook also refuses code changed
+  since the reviewed commit, which CI lets through, so a fix pushed on an open
+  pull request waits for no review. The check reads no verdict, because a
   branch gets two rounds and the operator decides what a second FAIL becomes.
 - `script:scripts/check-no-racy-pipelines.sh` fails a `set -o pipefail` script
   that pipes a directory walk into `head` or `grep -q`. The consumer closes the

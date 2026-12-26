@@ -78,13 +78,13 @@ describe('the lines of a label', () => {
       ['role', 'ami·e'],
       ['role', '2020'],
     ]);
-    [0, 12.65, 25.3, 36.225].forEach((top, index) => {
+    [0, 12.65, 25.3, 37.95].forEach((top, index) => {
       expect(lines[index]?.top).toBeCloseTo(top);
     });
   });
 
   it('take the height of all of them and the width of the widest one', () => {
-    expect(measureLabelHeight(label)).toBeCloseTo(47.15);
+    expect(measureLabelHeight(label)).toBeCloseTo(50.6);
     expect(measureLabelWidth(label, measureText)).toBe(90);
     expect(measureLabelWidth({ titleLines: ['Al'], roleLines: ['employeur'] }, measureText)).toBe(
       45,
@@ -119,6 +119,6 @@ describe('the words and the font of a label', () => {
 
   it('keep their size on the screen at any zoom', () => {
     expect(buildLabelFont('title', 1)).toMatch(/^600 11px 'Atkinson Hyperlegible Next'/);
-    expect(buildLabelFont('role', 2)).toMatch(/^400 4.75px /);
+    expect(buildLabelFont('role', 2)).toMatch(/^400 5.5px /);
   });
 });

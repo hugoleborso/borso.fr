@@ -126,9 +126,7 @@ describe('learning the lines of a deck, one visit', () => {
 
   it('starts the traps of the deck from their tab, whatever the daily limit', async () => {
     await openDeck(DECK_ID);
-    act(() => {
-      screen.getByRole('tab', { name: 'Traps' }).click();
-    });
+    await userEvent.click(screen.getByRole('tab', { name: 'Traps' }));
     expect(screen.getByText('1 card · 0 due · 1 new')).toBeTruthy();
     await pressButton('Start');
     expect(screen.getByRole('heading', { name: 'Albin Countergambit · 1/1' })).toBeTruthy();

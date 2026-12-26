@@ -5,7 +5,7 @@ import {
   projectSongForTool,
   summarizeSongs,
 } from './song-tool.core';
-import type { SongRow } from './songs.repository';
+import type { SongRow } from './song-row.repository';
 
 const NAMES = {
   members: [{ id: 'member-hugo', name: 'Hugo' }],
@@ -48,6 +48,7 @@ function buildSong(overrides: Partial<SongRow>): SongRow {
     durationSeconds: null,
     isrcs: [],
     tags: [],
+    sourceTracks: [],
     structureNotes: '',
     gimmickNotes: '',
     notes: '',
@@ -144,6 +145,26 @@ describe('projectSongForTool', () => {
 
   it('answers no chart for a song without one', () => {
     expect(projectSongForTool(SLOW_BURN, NAMES, false).charts).toEqual([]);
+  });
+
+  it('names each source track, and gives in detail the fields a save takes', () => {
+    const saved = {
+      deezerTrackId: 'deezer-1',
+      deezerAlbumId: null,
+      title: 'Thunderstruck',
+      artist: 'AC/DC',
+      durationSeconds: 292,
+      isrcs: ['AUAP09000014'],
+    };
+    const song = buildSong({
+      sourceTracks: [{ ...saved, spotifyTrackId: 'spotify-1', spotifyCheckedAt: null }],
+    });
+
+    expect(projectSongForTool(song, NAMES, false).sourceTracks).toStrictEqual([
+      { title: 'Thunderstruck', artist: 'AC/DC' },
+    ]);
+    expect(projectSongForTool(song, NAMES, true).sourceTracks).toStrictEqual([saved]);
+    expect(projectSongForTool(SLOW_BURN, NAMES, true).sourceTracks).toBeUndefined();
   });
 
   it('adds each chart itself, the links and the streaming identifiers in detail', () => {

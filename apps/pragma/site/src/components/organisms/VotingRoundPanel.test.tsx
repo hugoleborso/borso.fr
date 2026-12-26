@@ -210,6 +210,24 @@ describe('the panel the band watches from the stage', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(message);
   });
 
+  it('wraps the name of the song a round chose, even one word wider than the phone', async () => {
+    const winner = { winningSongId: 'song-1', winningSongTitle: 'Supercali'.repeat(12) };
+    fetchStub = stubFetch((request) => {
+      if (!request.url.includes('/rounds')) return Promise.resolve(jsonResponse(stateWith([])));
+      const settled = { ...openRound(), ...winner, isOpen: false, isSettled: true };
+      return Promise.resolve(jsonResponse({ rounds: [settled] }));
+    });
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <VotingRoundPanel sessionId={A_CONCERT} pinnedArea={null} />
+      </QueryClientProvider>,
+    );
+    fireEvent.click(await screen.findByRole('tab', { name: i18next.t('audience.parts.rounds') }));
+    const { classList } = await screen.findByText(new RegExp(winner.winningSongTitle));
+    expect(classList.contains('break-words')).toBe(true);
+    expect(classList.contains('min-w-0')).toBe(true);
+  });
+
   it('says that the state of the vote could not be loaded, never that nothing runs and nobody voted', async () => {
     onlineManager.setOnline(false);
     const queryClient = createIsolatedQueryClient();

@@ -12,7 +12,7 @@ The block-quoted prompt under each heading is guidance for the author; delete it
 
 ## Perspectives confronted
 
-> *Hard gate: every checkbox below must be ticked **and** carry a one-line justification before any other section is drafted. A box may be ticked only after the user has answered at least one question from that perspective, OR has explicitly confirmed that the perspective is degenerate for this feature. The main session asks with `AskUserQuestion`. A subagent has no such tool, so it returns the question to its caller, as SKILL.md's *A piloted subagent cannot ask* says, and ticks the box once the answer comes back in its brief. Silent self-reported "N/A" is the failure mode this gate is built to prevent.*
+> *Hard gate: every checkbox below must be ticked **and** carry a one-line justification before any other section is drafted. A box may be ticked only after the user has answered at least one question from that perspective, OR has explicitly confirmed that the perspective is degenerate for this feature. The main session asks with `AskUserQuestion`. A subagent has no such tool, so it returns the question to its caller and ticks the box once the answer comes back in its brief. Silent self-reported "N/A" is the failure mode this gate is built to prevent.*
 
 - [ ] **Client / business** — <one-line: what was confirmed; or "user confirmed degenerate because <reason>">
 - [ ] **Product** — <one-line>
@@ -37,7 +37,7 @@ Use only when the user knowingly defers the perspective for a follow-up; never a
 
 > *Include the final result: Figma / proof-of-concept / wireframes / API endpoints / CSV dashboard.*
 
-- The final, visible result. Embed mockups, screenshots, or before/after diagrams inline. A new screen links the mockup the operator chose, as `Mockups: <claude.ai artifact URL>`, before its code.
+- The final, visible result. Embed mockups, screenshots, or before/after diagrams inline. A new screen links the mockup the operator chose, as `Mockups: <claude.ai artifact URL>`, before its code. A text sketch names the icon each of its glyphs stands for, by the name the application gives it, and lists each place a rule that says "wherever" reaches.
 - For backend-only features, show the endpoint shape or the dashboard row that did not exist before.
 - "No visible result" is a red flag — name it.
 - **Audience:** who can open the result, and where it lives. A page, a report or a dashboard published where the repository's other outputs go is public by default; say so, or say why it is not.

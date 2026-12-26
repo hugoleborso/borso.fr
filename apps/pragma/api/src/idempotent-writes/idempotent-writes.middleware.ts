@@ -9,6 +9,7 @@ import { addWideEventFields } from '../helpers/observability/wide-event.adapter'
 import {
   describeRequest,
   describeVisitor,
+  describeWait,
   selectSentKey,
   type WriteAnswer,
   type WriteOwner,
@@ -77,6 +78,12 @@ export function buildIdempotentWriteGate(clock: () => Date = () => new Date()): 
     }
     const key = idempotencyKeySchema.safeParse(sentKey);
     if (!key.success) return context.json({ error: 'idempotency-key-invalid' }, 400);
+    addWideEventFields(
+      describeWait({
+        waitedMilliseconds: context.req.header(PRAGMA_REQUEST_HEADERS.waitedMilliseconds),
+        tries: context.req.header(PRAGMA_REQUEST_HEADERS.tries),
+      }),
+    );
     const owner = await readWriteOwner(context);
     if (owner === null) {
       await next();

@@ -48,10 +48,10 @@ export function ConfirmedBibCard({
   };
 
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-[18px] short:gap-2">
       <PageHeading eyebrow={t('confirmation.eyebrow')} title={t('confirmation.title')} />
       <div className="flex flex-col border-2 border-ink">
-        <div className="flex items-center justify-between gap-3 bg-bg-elev p-4">
+        <div className="flex items-center justify-between gap-3 bg-bg-elev p-4 short:py-2">
           <div className="flex min-w-0 flex-col gap-1">
             <span className="font-mono text-[11px] uppercase text-ink-3">
               {t('confirmation.runner')}

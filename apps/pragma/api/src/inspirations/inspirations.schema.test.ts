@@ -53,6 +53,16 @@ describe('the inspiration input', () => {
     ).toBe(false);
   });
 
+  it('takes one changed field alone, but not half a passage nor nothing at all', () => {
+    expect(inspirationUpdateSchema.parse({ note: 'the bass' })).toEqual({ note: 'the bass' });
+    expect(inspirationUpdateSchema.safeParse({ startSeconds: 52 }).success).toBe(false);
+    expect(inspirationUpdateSchema.safeParse({}).success).toBe(false);
+    const { note: _note, ...withoutNote } = CHANGES;
+    expect(inspirationCreateSchema.safeParse({ id: randomUUID(), ...withoutNote }).success).toBe(
+      false,
+    );
+  });
+
   it('refuses a field the inspiration does not have, such as its author', () => {
     expect(inspirationUpdateSchema.safeParse({ ...CHANGES, authorMemberId: null }).success).toBe(
       false,

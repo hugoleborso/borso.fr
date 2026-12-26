@@ -1,3 +1,4 @@
+import { CATALOGUE_SONG_FIELDS } from '@domain/song-origin.core';
 import type { z } from 'zod';
 import type { DatabaseExecutor } from '../database/client';
 import { collapseTracksOfOneSong, type ExternalSongHit } from './deezer.core';
@@ -11,8 +12,13 @@ import { notifyBand, type WriteActor } from '../notifications/notifications.serv
 import { deleteAudioOfDeletedSong } from '../takes/takes.service';
 import { suggestedSongInput } from './suggested-song.core';
 import { hasLineupChanged } from './song-lineup.core';
-export type { SongRow } from './songs.repository';
-export { didClaimSongWithin, findSongById, findSongByIdWithin } from './songs.repository';
+import { isDurationTyped } from '@domain/source-track.core';
+import { clearOwnTrackOfSourcedSave, isOwnTrackOnlySave } from './song-source-tracks.core';
+import { valuesFromCreate } from './song-values.core';
+export type { SongRow } from './song-row.repository';
+export { findSongById } from './songs.repository';
+export { findSongByIdWithin } from './song-row.repository';
+export { didClaimSongWithin } from './song-update.repository';
 // @FollowsBlueprint service-facade-reexport
 export { readSpotifyCredentials } from './spotify.adapter';
 import { readSongMasteryForTool } from '../mastery/mastery.service';
@@ -42,10 +48,9 @@ import {
   insertSong,
   insertSongWithin,
   listSongsNewestFirst,
-  type SongInsertShape,
-  type SongRow,
-  updateSong,
 } from './songs.repository';
+import type { SongRow } from './song-row.repository';
+import { updateSong } from './song-update.repository';
 import { songCreateInputSchema, type songUpdateInputSchema } from './songs.schema';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 export { buildSongCreate, buildSongUpdate } from './song-tool-input.service';
@@ -65,33 +70,6 @@ type SpotifyAnswerDate = Pick<DatedSpotifyTrack, 'spotifyCheckedAt'>;
 interface SpotifyResolvable {
   readonly spotifyTrackId?: string | null;
   readonly isrcs?: readonly string[];
-}
-
-function valuesFromCreate(input: SongCreateInput & SpotifyAnswerDate): SongInsertShape {
-  return {
-    id: input.id,
-    title: input.title,
-    artist: input.artist,
-    status: input.status,
-    origin: input.origin,
-    links: input.links,
-    charts: input.charts,
-    tonalityStart: input.tonalityStart,
-    tonalityEnd: input.tonalityEnd,
-    defaultLineup: input.defaultLineup,
-    baseEnergy: input.baseEnergy,
-    deezerTrackId: input.deezerTrackId,
-    deezerAlbumId: input.deezerAlbumId,
-    spotifyTrackId: input.spotifyTrackId,
-    spotifyCheckedAt: input.spotifyCheckedAt ?? null,
-    album: input.album,
-    durationSeconds: input.durationSeconds,
-    isrcs: input.isrcs,
-    tags: input.tags,
-    structureNotes: input.structureNotes,
-    gimmickNotes: input.gimmickNotes,
-    notes: input.notes,
-  };
 }
 
 export async function getSongs(): Promise<SongRow[]> {
@@ -138,7 +116,9 @@ export async function insertSongWithoutNotice(
   input: SongCreateInput,
   options: SpotifyLookupOptions = {},
 ): Promise<SongInsertOutcome> {
-  const values = valuesFromCreate(await withResolvedSpotifyTrack(input, options));
+  const values = valuesFromCreate(
+    await withResolvedSpotifyTrack(clearOwnTrackOfSourcedSave(input), options),
+  );
   try {
     const { row: song, isNew } = await insertSong(values);
     addWideEventFields({ 'song.id': song.id, 'song.origin': song.origin });
@@ -150,6 +130,13 @@ export async function insertSongWithoutNotice(
   }
 }
 
+function recordSourceTracks(song: SongRow): void {
+  addWideEventFields({
+    'song.source_track_count': song.sourceTracks.length,
+    'song.duration_typed': isDurationTyped(song.durationSeconds, song.sourceTracks),
+  });
+}
+
 // @FollowsBlueprint service-orchestration
 export async function createSong(
   input: SongCreateInput,
@@ -159,6 +146,7 @@ export async function createSong(
   const outcome = await insertSongWithoutNotice(input, options);
   if (outcome.kind !== 'ok') return outcome;
   const { song, isNew } = outcome;
+  recordSourceTracks(song);
   if (!isNew) return { kind: 'ok', song };
   await notifyBand({
     kind: 'song-created',
@@ -169,13 +157,11 @@ export async function createSong(
   return { kind: 'ok', song };
 }
 
-const CATALOGUE_SONG_FIELDS = { status: 'idea', origin: 'original' } as const;
-
 export async function createCatalogueSongWithin(
   executor: DatabaseExecutor,
-  title: string,
+  song: { readonly id: string | undefined; readonly title: string },
 ): Promise<SongRow> {
-  const input = songCreateInputSchema.parse({ title, ...CATALOGUE_SONG_FIELDS });
+  const input = songCreateInputSchema.parse({ ...song, ...CATALOGUE_SONG_FIELDS });
   return await insertSongWithin(executor, valuesFromCreate(input));
 }
 
@@ -193,25 +179,37 @@ async function notifyIfLineupChanged(
   });
 }
 
+type SongPatchOutcome =
+  | { readonly kind: 'ok'; readonly song: SongRow }
+  | { readonly kind: 'empty' }
+  | { readonly kind: 'not-found' }
+  | { readonly kind: 'holds-source-tracks' }
+  | DeezerTrackTaken;
+
+async function explainUnwrittenSong(id: string, input: SongUpdateInput): Promise<SongPatchOutcome> {
+  const isRefusedOwnTrack = isOwnTrackOnlySave(input) && (await findSongById(id)) !== null;
+  return { kind: isRefusedOwnTrack ? 'holds-source-tracks' : 'not-found' };
+}
+
 // @FollowsBlueprint service-crud-update
 export async function patchSong(
   id: string,
   input: SongUpdateInput,
   actor: WriteActor,
   options: SpotifyLookupOptions = {},
-): Promise<
-  { kind: 'ok'; song: SongRow } | { kind: 'empty' } | { kind: 'not-found' } | DeezerTrackTaken
-> {
+): Promise<SongPatchOutcome> {
   addWideEventFields({ 'song.id': id, 'song.changed': Object.keys(input) });
   if (Object.keys(input).length === 0) return { kind: 'empty' };
   const previous = input.defaultLineup === undefined ? null : await findSongById(id);
   let song: SongRow | null;
   try {
-    song = await updateSong(id, await withResolvedSpotifyTrack(input, options));
+    const save = clearOwnTrackOfSourcedSave(input);
+    song = await updateSong(id, await withResolvedSpotifyTrack(save, options));
   } catch (error) {
     return await refuseTakenDeezerTrack(error, input.deezerTrackId, id);
   }
-  if (song === null) return { kind: 'not-found' };
+  if (song === null) return await explainUnwrittenSong(id, input);
+  recordSourceTracks(song);
   await notifyIfLineupChanged(previous, song, actor);
   return { kind: 'ok', song };
 }

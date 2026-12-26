@@ -59,6 +59,10 @@ function check(branch: Branch): string[] {
   return checkFeatureRecords('origin/main', 'HEAD', buildGit(branch).run);
 }
 
+function open(rows: readonly string[], shown: Readonly<Record<string, string>>): string[] {
+  return checkFeatureRecords('origin/main', 'HEAD', buildGit({ rows, shown }).run, true);
+}
+
 // @FollowsBlueprint test-pure-unit
 describe('the report patterns', () => {
   it.each([
@@ -228,6 +232,12 @@ describe('checkFeatureRecords', () => {
     expect(failures[1]).toContain(`[feature-records]   - ${named}`);
   });
 
+  it('takes the inventory of a kaizen sweep for its spec', () => {
+    const inventory = 'docs/features/meta/lessons-from-pr-588/inventory.md';
+
+    expect(check({ rows: added([ROUTE, inventory, TECHNICAL]) })).toEqual([]);
+  });
+
   it.each([
     ['a spec under another feature layout', 'docs/features/pragma/sign-up/spec/notes/spec.md'],
     ['a spec one folder short', 'docs/features/pragma/spec/spec.md'],
@@ -237,6 +247,13 @@ describe('checkFeatureRecords', () => {
     ['a spec in a nameless feature', 'docs/features/pragma//spec/spec.md'],
     ['a spec of another app', 'docs/features/talos/sign-up/spec/spec.md'],
     ['a spec beside the features of the app', 'docs/features/pragma-old/sign-up/spec/spec.md'],
+    ['an inventory outside a sweep', 'docs/features/pragma/sign-up/inventory.md'],
+    [
+      'a sweep inventory nested deeper',
+      'docs/features/meta/lessons-from-pr-588/notes/inventory.md',
+    ],
+    ['a sweep inventory with a suffix', 'docs/features/meta/lessons-from-pr-588/inventory.md.bak'],
+    ['an inventory of a sweep with no number', 'docs/features/meta/lessons-from-pr-/inventory.md'],
   ])('does not take %s for the spec', (_shape, path) => {
     const failures = check({ rows: added([ROUTE, path, TECHNICAL]) });
 
@@ -322,6 +339,43 @@ describe('checkFeatureRecords', () => {
     expect(failures[1]).toBe(
       `[feature-records]   - the commit ${report} reviewed. It carries no "- Reviewed: <sha>" line, which the technical-validator agent writes. Run /technical-validation again.`,
     );
+  });
+
+  describe('when the pull request opens', () => {
+    const REVIEWED_APP = added([ROUTE, PAGE, ...WHOLE_CHAIN]);
+
+    it('refuses the code changed since the review, and names it', () => {
+      const shown = {
+        [`${REVIEWED}:${ROUTE}`]: 'export const a = 1;\n',
+        [`HEAD:${ROUTE}`]: 'export const a = 2;\n',
+        [`HEAD:${PAGE}`]: 'export const Page = 1;\n',
+      };
+
+      expect(open(REVIEWED_APP, shown)).toEqual([
+        '[feature-records] apps/pragma changes 1 API file(s) and 1 site file(s), and this branch does not add or change, under docs/features/pragma/ or docs/features/meta/:',
+        `[feature-records]   - a review of the last changes. ${TECHNICAL} reviewed ${REVIEWED}, and 2 file(s) changed since: apps/pragma/api/src/a.ts apps/pragma/site/src/Page.tsx . Run /technical-validation again. It reads only what changed.`,
+        '[feature-records]   First files: apps/pragma/api/src/a.ts apps/pragma/site/src/Page.tsx ',
+      ]);
+      expect(check({ rows: REVIEWED_APP, shown })).toEqual([]);
+    });
+
+    it('passes code that stayed as reviewed, or whose comments alone changed since', () => {
+      expect(
+        open(REVIEWED_APP, {
+          [`${REVIEWED}:${ROUTE}`]: 'export const a = 1; // one\n',
+          [`HEAD:${ROUTE}`]: 'export const a = 1; // two\n',
+          [`${REVIEWED}:${PAGE}`]: 'export const Page = 1;\n',
+          [`HEAD:${PAGE}`]: 'export const Page = 1;\n',
+        }),
+      ).toEqual([]);
+    });
+
+    it('passes a file both sides hold no more, and one no parser reads that stayed as reviewed', () => {
+      const style = 'apps/pragma/site/src/a.css';
+      const rows = added([style, PAGE, ...WHOLE_CHAIN]);
+
+      expect(open(rows, { [`${REVIEWED}:${style}`]: 'a{}', [`HEAD:${style}`]: 'a{}' })).toEqual([]);
+    });
   });
 
   it('stops with the command to run when the two histories share no commit', () => {

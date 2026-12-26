@@ -36,6 +36,7 @@ function buildProps(overrides: Partial<SetlistEntryRowProps> = {}): SetlistEntry
     position: 2,
     entryId: 'entry-1',
     title: 'Superstition',
+    sourceTracks: [],
     artist: 'Stevie Wonder',
     deezerAlbumId: null,
     keyLabel: null,
@@ -197,8 +198,13 @@ describe('a setlist row', () => {
   });
 
   it('writes the artist and the key whole, on a line of their own when the lineup leaves no room', () => {
-    renderRow(buildProps({ artist: 'Mark Ronson feat. Bruno Mars', keyLabel: 'Em → G' }));
-    const line = screen.getByText(/Mark Ronson feat. Bruno Mars/);
+    renderRow(
+      buildProps({ sourceTracks: [], artist: 'Mark Ronson feat. Bruno Mars', keyLabel: 'Em → G' }),
+    );
+    const artist = screen.getByText('Mark Ronson feat. Bruno Mars');
+    const line = artist.parentElement;
+    if (line === null) throw new Error('the artist has no line');
+    expect(artist.title).toBe('Mark Ronson feat. Bruno Mars');
     expect(line.textContent).toBe('Mark Ronson feat. Bruno Mars · Em → G');
     expect(line.className).not.toMatch(/truncate|line-clamp/);
     expect(line.classList.contains('basis-28')).toBe(true);

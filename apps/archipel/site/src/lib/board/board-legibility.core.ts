@@ -4,6 +4,7 @@ import { measureSignRadius } from './board-port.utils';
 import { MARK } from './board-proportions.utils';
 
 export const SMALLEST_TEXT_PIXELS = 12;
+export const SMALLEST_RATE_PIXELS = 11;
 const WIDEST_TOKEN_RADIUS = 0.36;
 
 // @FollowsBlueprint utils-geometry

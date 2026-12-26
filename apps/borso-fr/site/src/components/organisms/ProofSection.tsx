@@ -5,8 +5,8 @@ import { ProofChip } from '../molecules/ProofChip';
 import { ProofMedia } from '../molecules/ProofMedia';
 
 const SECTION_CLASS_NAME: Readonly<Record<ProofSectionKind, string>> = {
-  media: 'm-0 mt-2 flex list-none flex-wrap gap-2 p-0',
-  chip: 'm-0 mt-2 flex list-none flex-wrap gap-1.5 p-0',
+  media: 'm-0 mt-2 max-labours-stack:shorter:mt-1 flex list-none flex-wrap gap-2 p-0',
+  chip: 'm-0 mt-2 max-labours-stack:shorter:mt-1 flex list-none flex-wrap gap-1.5 p-0',
 };
 
 const PROOF_COMPONENT: Readonly<Record<ProofSectionKind, ComponentType<{ proof: Proof }>>> = {

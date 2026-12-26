@@ -311,7 +311,7 @@ describe('the canvas of the map', () => {
         textBaseline: 'top',
         lineWidth: 1.75,
         strokeStyle: 'var(--color-bg)',
-        font: expect.stringMatching(index % 3 === 2 ? /^400 4.75px / : /^600 5.5px /),
+        font: expect.stringMatching(index % 3 === 2 ? /^400 5.5px / : /^600 5.5px /),
       });
     });
     expect(texts.slice(3).map((stroke) => stroke.style.fillStyle)).toEqual([

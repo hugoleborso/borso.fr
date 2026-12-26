@@ -2,7 +2,8 @@
 
 import { orderSessionsForListing } from '@domain/session-schedule.core';
 import {
-  listSongsOffSpotify,
+  listTracksOffSpotify,
+  type OffSpotifyTrack,
   type SetlistSpotifyPlaylist,
   type SpotifyCheckedSong,
 } from '@domain/spotify-playlist.core';
@@ -49,10 +50,11 @@ export function buildSetlistHeader<TSession extends SetlistHeaderSession>(
 }
 
 // @FollowsBlueprint core-decision
-export function listSongsLeftOut<Song extends SpotifyCheckedSong>(
+export function listTracksLeftOut(
   playlist: SetlistSpotifyPlaylist | null,
   entries: readonly { readonly songId: string }[],
-  songs: readonly Song[] | undefined,
-): readonly Song[] {
-  return playlist === null || songs === undefined ? [] : listSongsOffSpotify(entries, songs);
+  songs: readonly SpotifyCheckedSong[] | undefined,
+): readonly OffSpotifyTrack[] {
+  if (playlist === null || songs === undefined) return [];
+  return listTracksOffSpotify(entries, songs);
 }

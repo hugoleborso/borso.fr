@@ -1,5 +1,6 @@
 import type { Action } from '@domain/action.types';
 import type { SeatIndex } from '@domain/game-settings.types';
+import { TableColumn } from '@site/components/atoms/TableColumn';
 import { RollHold } from '@site/components/atoms/RollHold';
 import { BoardStage } from '@site/components/organisms/BoardStage';
 import { BuildPanel } from '@site/components/organisms/BuildPanel';
@@ -149,7 +150,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   );
 
   return (
-    <div className="flex h-full flex-col gap-1 p-1 pb-[max(env(safe-area-inset-bottom),0.5rem)] sm:mx-auto sm:w-full sm:max-w-lg lg:max-w-none lg:flex-row-reverse [--sheet-width:32rem]">
+    <TableColumn isTall={cities.requiresTallTable(view.settings.expansions)}>
       {tumbling === null ? null : <RollHold key={tumbling} onRest={settle} />}
       <TableSideColumn
         view={shown.view}
@@ -293,6 +294,6 @@ export function GameScreen({ cache, token }: GameScreenProps) {
           aim.aim(kind);
         }}
       />
-    </div>
+    </TableColumn>
   );
 }

@@ -1,6 +1,6 @@
 import { boolean, integer, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { NOTIFICATION_CATEGORIES } from './notifications.core';
+import { NOTIFICATION_CATEGORIES } from '@domain/notification-category.core';
 
 const ENDPOINT_MAX_LENGTH = 2000;
 const DEVICE_KEY_MAX_LENGTH = 500;

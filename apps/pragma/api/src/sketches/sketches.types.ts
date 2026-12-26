@@ -7,7 +7,7 @@ export type { SketchRefusal } from '@domain/sketch.core';
 export type SketchLaneRow = typeof sketchLaneTable.$inferSelect;
 export type SketchClipRow = typeof sketchClipTable.$inferSelect;
 export type SketchComposition = typeof compositionTable.$inferSelect;
-export type SketchClipPlacement = Omit<SketchClipRow, 'inspirationId'>;
+export type SketchClipMove = Partial<Pick<SketchClipRow, 'laneId' | 'offsetSeconds'>>;
 
 export interface SketchView {
   readonly composition: SketchComposition;

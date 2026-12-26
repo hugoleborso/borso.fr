@@ -212,17 +212,26 @@ describe('describePracticePosition', () => {
   });
 });
 
+const SOURCE_TRACKS = [{ deezerTrackId: '1', deezerAlbumId: '11', title: 'Thunderstruck' }];
+
 const SONGS_BY_ID = {
   'song-a': {
     id: 'song-a',
     title: 'Psycho Killer',
+    sourceTracks: SOURCE_TRACKS,
     artist: 'Talking Heads',
     deezerAlbumId: '7',
     tonalityStart: 'A',
     defaultLineup: { 'member-1': ['bass'], 'member-2': [] },
   },
-  'song-b': { id: 'song-b', title: 'Zombie', artist: 'The Cranberries', defaultLineup: {} },
-  'song-c': { id: 'song-c', title: 'Encore', artist: 'Band', defaultLineup: {} },
+  'song-b': {
+    id: 'song-b',
+    title: 'Zombie',
+    sourceTracks: [],
+    artist: 'The Cranberries',
+    defaultLineup: {},
+  },
+  'song-c': { id: 'song-c', title: 'Encore', sourceTracks: [], artist: 'Band', defaultLineup: {} },
 };
 
 function screenEntry(id: string, songId: string) {
@@ -250,19 +259,28 @@ describe('buildPracticeScreen', () => {
       entry: ENTRIES_BY_ID['entry-a'],
       setlistId: 'set-1',
       title: 'Psycho Killer',
+      sourceTracks: SOURCE_TRACKS,
       artist: 'Talking Heads',
       deezerAlbumId: '7',
       keyLabel: 'A',
       lineup: { 'member-1': ['bass'] },
       transitionNote: 'straight in, no count',
     });
-    expect(screen.next).toEqual({ title: 'Zombie', artist: 'The Cranberries', setlistName: null });
+    expect(screen.next).toEqual({
+      title: 'Zombie',
+      artist: 'The Cranberries',
+      setlistName: null,
+    });
   });
 
   it('prefers tonight’s key and names the setlist the next song opens', () => {
     const screen = buildPracticeScreen({ ...input, index: 1 });
     expect(screen.current).toMatchObject({ keyLabel: 'Em', transitionNote: '' });
-    expect(screen.next).toEqual({ title: 'Encore', artist: 'Band', setlistName: 'Encore' });
+    expect(screen.next).toEqual({
+      title: 'Encore',
+      artist: 'Band',
+      setlistName: 'Encore',
+    });
   });
 
   it('has no next song and no transition on the last song', () => {
@@ -273,7 +291,12 @@ describe('buildPracticeScreen', () => {
 
   it('shows empty names for songs the catalogue has not loaded yet', () => {
     const screen = buildPracticeScreen({ ...input, songsById: {} });
-    expect(screen.current).toMatchObject({ title: '', artist: '', deezerAlbumId: null });
+    expect(screen.current).toMatchObject({
+      title: '',
+      sourceTracks: [],
+      artist: '',
+      deezerAlbumId: null,
+    });
     expect(screen.next).toMatchObject({ title: '', artist: '' });
   });
 
@@ -294,7 +317,11 @@ describe('formatPracticeNextLine', () => {
       'Valerie',
     );
     expect(
-      formatPracticeNextLine({ title: 'Valerie', artist: 'Amy Winehouse', setlistName: 'Encore' }),
+      formatPracticeNextLine({
+        title: 'Valerie',
+        artist: 'Amy Winehouse',
+        setlistName: 'Encore',
+      }),
     ).toBe('Valerie · Amy Winehouse · Encore');
   });
 });

@@ -1,7 +1,8 @@
+import type { NotificationCategory } from '@domain/notification-category.core';
 import { eq, inArray } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { memberTable } from '../members/members.schema';
-import type { CategoryPreference, NotificationCategory } from './notifications.core';
+import type { CategoryPreference } from './notifications.core';
 import {
   notificationDispatchTable,
   notificationPreferenceTable,

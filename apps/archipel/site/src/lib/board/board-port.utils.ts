@@ -49,14 +49,14 @@ export function layOutSign(
   { sign, scale, trade }: MooredSign & { readonly trade: PortTrade },
   smallestFont: number,
 ): SignLayout {
-  const { faceDrop, digitHeight, generic, resource } = MARK.port;
+  const { faceDrop, digitHeight, widestFont, generic, resource } = MARK.port;
   const radius = measureSignRadius(scale);
   const isGeneric = trade.kind === 'generic';
   const { font: drawnFont, baseline } = isGeneric ? generic : resource;
   const drawn = radius * drawnFont;
-  const font = Math.max(drawn, smallestFont);
+  const font = Math.max(drawn, Math.min(smallestFont, radius * widestFont));
   const face = { x: sign.x, y: sign.y + measureRise(HEX_RADIUS * scale * faceDrop) };
-  const size = Math.max(0, radius * resource.icon - (font - drawn) * digitHeight);
+  const size = radius * resource.icon - (font - drawn) * digitHeight;
   return {
     face,
     rate: { at: { x: face.x, y: face.y + radius * baseline }, font },

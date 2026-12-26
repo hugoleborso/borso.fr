@@ -32,7 +32,7 @@ export function RankingTile({
         .filter((part) => part !== null)
         .join(', ')}
       className={clsx(
-        'relative flex flex-col items-center gap-1 rounded-tile px-1 py-3 panel',
+        'relative flex flex-col items-center gap-1 rounded-tile px-1 py-3 panel short:gap-0.5 short:py-1.5',
         isLeader && 'ring-2 ring-inset ring-accent',
       )}
     >
@@ -66,7 +66,7 @@ export function RankingTile({
           />
         </button>
       )}
-      <span className="text-2xl font-extrabold tabular-nums">{total}</span>
+      <span className="text-2xl font-extrabold tabular-nums narrow:text-xl">{total}</span>
       {lastDelta === null ? null : (
         <PointsText
           text={formatSignedPoints(lastDelta)}

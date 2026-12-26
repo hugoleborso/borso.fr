@@ -39,14 +39,15 @@ The workflow returns one outcome. Act on it:
 
 | Outcome | What the main session does |
 | --- | --- |
-| `pr-opened` (`url`, `draft`) | Commit and push the run record the last agent left changed under `docs/features/<app>/<slug>/runs/`, then give the operator the URL. |
+| `pr-opened` (`url`) | Give the operator the URL. The last agent writes no run record, so nothing is left to commit. |
 | `needs-human-input` (`question`, `options`) | Ask the operator that question, then run the workflow again with his answer appended to `directives`. |
 | `needs-human-adr-ratification` (`trigger`) | Have the operator ratify the decision, write the ADR from `scripts/adr.sh new <slug>`, commit it, and run the workflow again. |
 | `needs-operator` (`report`) | Blocking findings remain after the second run of a validator, or an agent could not go on. Give the operator the report path and its findings. He decides each one. |
 | `spec-thin-on-tech-surface` | The spec is too thin to plan from. Deepen it with `/specification`, then run the workflow again. |
 
-A second run resumes from `state.json` in the run folder. It starts at the
-stage the last finished agent recorded.
+A second run resumes from `state.json` in the run folder, as long as `main`
+does not hold that file as it is. It starts at the stage the last finished
+agent recorded.
 
 ## Verdict front matter
 

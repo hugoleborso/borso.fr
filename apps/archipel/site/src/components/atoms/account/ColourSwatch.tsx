@@ -13,7 +13,7 @@ const swatch = cva('on-panel flex shrink-0 items-center justify-center rounded-f
       none: 'bg-panel',
     },
     size: {
-      large: 'size-14',
+      large: 'size-14 short:size-10',
       profile: 'size-full',
       small: 'size-8',
     },

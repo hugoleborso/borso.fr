@@ -24,10 +24,10 @@ import {
 } from './correction-panel.core';
 
 const PUNCH_ROW_CLASS =
-  'grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 min-w-0 px-3 py-2.5 border-b border-line-soft sm:grid-cols-[32px_minmax(0,1fr)_auto_auto] sm:px-5';
+  'grid grid-cols-[32px_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 min-w-0 px-3 py-2.5 short:grid-cols-[24px_minmax(0,1fr)_auto_auto] short:gap-x-1 short:px-0 short:py-1 border-b border-line-soft sm:grid-cols-[32px_minmax(0,1fr)_auto_auto] sm:px-5';
 
 const PUNCH_TIME_CELL_CLASS =
-  'col-span-2 col-start-2 row-start-2 sm:col-span-1 sm:col-start-auto sm:row-start-auto';
+  'col-span-2 col-start-2 row-start-2 short:col-span-1 short:col-start-auto short:row-start-auto sm:col-span-1 sm:col-start-auto sm:row-start-auto max-[374px]:col-span-3! max-[374px]:col-start-2! max-[374px]:row-start-2!';
 
 interface CorrectionPanelProps {
   readonly edition: RaceEditionDto;
@@ -81,7 +81,7 @@ function PunchTimeField({
   }
 
   return (
-    <span className={clsx('flex min-w-0 items-center gap-2', PUNCH_TIME_CELL_CLASS)}>
+    <span className={clsx('flex min-w-0 items-center gap-2 short:gap-1', PUNCH_TIME_CELL_CLASS)}>
       <TimeOfDayField
         label={t('admin.corrections.time-label', { loop: loopIndex })}
         value={timeOfDay}
@@ -126,9 +126,11 @@ function RunnerPunches({
   }
 
   return (
-    <li className="flex flex-col gap-2">
+    <li className="flex flex-col gap-2 short:gap-0">
       <Button onClick={onToggle} justify="between">
-        <span className="min-w-0 break-words text-left">{runner.displayName}</span>
+        <span className="min-w-0 break-words text-left short:leading-tight">
+          {runner.displayName}
+        </span>
         <span className="shrink-0 font-mono tabular-nums text-ink-3">
           {t('admin.corrections.loop-count', { count: validLoopCount })}
         </span>
@@ -204,7 +206,7 @@ export function CorrectionPanel({ edition }: CorrectionPanelProps) {
 
   return (
     <Card label={t('admin.corrections.title')}>
-      <CardBody className="gap-3">
+      <CardBody className="gap-3 short:gap-1 short:px-1 short:py-1">
         <Show when={failure !== null}>
           <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
         </Show>
@@ -214,7 +216,7 @@ export function CorrectionPanel({ edition }: CorrectionPanelProps) {
         <Show when={runners.length > 0}>
           <ul
             // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners are the one list of this screen.
-            className="m-0 flex min-h-0 list-none flex-col gap-3 overflow-y-auto p-0"
+            className="m-0 flex min-h-0 list-none flex-col gap-3 short:gap-1 overflow-y-auto p-0"
           >
             {runners.map((runner) => (
               <RunnerPunches

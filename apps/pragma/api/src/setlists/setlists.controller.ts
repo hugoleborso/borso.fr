@@ -23,8 +23,8 @@ import {
 } from './setlists.schema';
 import {
   createSetlist,
-  getAllSetlists,
   getEntries,
+  getSetlistCatalogue,
   findSetlist,
   getSetlistsOfSession,
   linkSetlistToSession,
@@ -62,7 +62,7 @@ export function buildSetlistsRouter() {
   return new Hono()
     .use('*', requireMemberSession)
     .get('/', async (context) => {
-      const setlists = await getAllSetlists();
+      const setlists = await getSetlistCatalogue();
       return context.json({ setlists });
     })
     .get(
@@ -135,8 +135,7 @@ export function buildSetlistsRouter() {
       zValidator('json', setlistCloseSchema),
       async (context) => {
         const { id } = context.req.valid('param');
-        const { songIds } = context.req.valid('json');
-        const outcome = await closeVote({ setlistId: id, songIds });
+        const outcome = await closeVote({ setlistId: id, ...context.req.valid('json') });
         if (outcome.kind === 'setlist-not-found') return context.json({ error: 'not-found' }, 404);
         if (outcome.kind === 'not-voting') return context.json({ error: 'not-voting' }, 409);
         if (outcome.kind === 'no-votes') return context.json({ error: 'no-votes' }, 409);
@@ -255,8 +254,7 @@ export function buildSetlistsRouter() {
         const { entryIds } = context.req.valid('json');
         const updated = await reorderEntries(id, entryIds, readActor(context));
         if (updated.kind === 'not-found') return context.json({ error: 'not-found' }, 404);
-        if (updated.kind === 'stale') return context.json({ error: 'reorder-stale' }, 409);
-        return context.json({ id, entryIds });
+        return context.json({ id, entryIds: updated.orderedIds });
       },
     )
     .get('/:id/breaks', zValidator('param', setlistIdParamSchema), async (context) => {

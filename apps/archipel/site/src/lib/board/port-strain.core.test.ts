@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { type Shape, traceBox } from './board-shape.utils';
-import { measureStrain, type Surroundings } from './port-strain.core';
+import { FORBIDDEN_WEIGHT, measureStrain, type Surroundings } from './port-strain.core';
 
 const PRECISION = 9;
 const boxAt = (across: number, down: number, width = 2, height = 2): Shape =>
@@ -9,6 +9,7 @@ const OPEN: Surroundings = {
   frame: boxAt(0, 0, 40, 40),
   shores: [],
   forbidden: [],
+  forbiddenWeight: FORBIDDEN_WEIGHT.eased,
   taken: [],
   takenPiers: [],
   land: [],
@@ -33,6 +34,7 @@ describe('the strain of a stand', () => {
     expect(measure({})).toBe(0);
     for (const [around, strain] of [
       [{ forbidden: BOTH }, 90],
+      [{ forbidden: BOTH, forbiddenWeight: FORBIDDEN_WEIGHT.strict }, 900],
       [{ taken: BOTH }, 36],
       [{ corners: BOTH }, 1.8],
       [{ land: BOTH }, 0.9],
@@ -61,7 +63,10 @@ describe('the strain of a stand', () => {
     const around = { ...OPEN, taken: BOTH, pieces: BOTH };
     expect(measureStrain(OUTLINE, around, 36.5)).toBeCloseTo(72, PRECISION);
     expect(measureStrain(OUTLINE, around, 30)).toBeCloseTo(36, PRECISION);
+    expect(measureStrain(OUTLINE, { ...OPEN, forbidden: BOTH }, 40)).toBeCloseTo(50, PRECISION);
     const best = measureStrain(OUTLINE, { ...OPEN, taken: BOTH });
     expect(measureStrain(OUTLINE, around, best)).toBe(best);
+    const lone = measureStrain(OUTLINE, { ...OPEN, forbidden: [BESIDE] });
+    expect(measureStrain(OUTLINE, { ...OPEN, forbidden: BOTH }, lone)).toBe(lone);
   });
 });

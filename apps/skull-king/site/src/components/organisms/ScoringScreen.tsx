@@ -61,7 +61,7 @@ export function ScoringScreen({ game, onScores, onRoundClosed }: ScoringScreenPr
 
   return (
     <div className="mx-auto flex h-svh w-full max-w-lg flex-col">
-      <header className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
+      <header className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 short:pt-[max(0.25rem,env(safe-area-inset-top))] short:pb-0.5">
         <ScreenHeader title={t('common.round', { number: roundNumber })}>
           <div className="flex gap-2">
             <Button
@@ -80,7 +80,7 @@ export function ScoringScreen({ game, onScores, onRoundClosed }: ScoringScreenPr
         </ScreenHeader>
       </header>
 
-      <ScrollList className="flex flex-1 flex-col gap-2 px-4 pt-0 pb-2">
+      <ScrollList className="flex flex-1 flex-col gap-2 px-4 pt-0 pb-2 short:gap-1.5 short:px-2 short:pb-1">
         {game.players.map((player, seat) => {
           const entry = roundEntries[seat];
           if (entry === undefined) return null;
@@ -151,7 +151,7 @@ export function ScoringScreen({ game, onScores, onRoundClosed }: ScoringScreenPr
         })}
       </ScrollList>
 
-      <footer className="flex flex-col gap-3 border-t border-outline px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks">
+      <footer className="flex flex-col gap-3 border-t border-outline px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks short:gap-1 short:pt-1 short:pb-[max(0.25rem,env(safe-area-inset-bottom))]">
         <ErrorNote
           code={readRejectionCode(writeEntry.error ?? writeRound.error ?? movePhase.error)}
         />
@@ -173,6 +173,7 @@ export function ScoringScreen({ game, onScores, onRoundClosed }: ScoringScreenPr
             variant="primary"
             aria-label={check.isBalanced ? t('scoring.close') : t('scoring.closeBlocked')}
             disabled={!check.isBalanced}
+            size="snugAction"
             className="flex-1"
             onClick={() => {
               movePhase.mutate(selectClosingMove(roundNumber));

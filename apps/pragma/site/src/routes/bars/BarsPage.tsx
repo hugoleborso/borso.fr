@@ -5,7 +5,7 @@ import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import type { JSX } from 'react';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { followSaving, lockFormDuring } from '../../lib/outbox-saving.setup';
+import { followSaving, lockFormDuring } from '../../lib/saving-follow-up.setup';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';

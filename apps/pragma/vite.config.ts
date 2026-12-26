@@ -27,6 +27,31 @@ function readBuildSetting(name: string): string | undefined {
   return value === undefined || value === '' ? undefined : value;
 }
 
+const BAND_DATA_PACKAGES = '/node_modules/@tanstack/';
+const STAGE_SCENE_MODULE = fromHere('./site/src/lib/stage-scene.adapter.ts');
+
+function selectBandDataChunk(moduleId: string): string | undefined {
+  return moduleId.includes(BAND_DATA_PACKAGES) ? 'band-data' : undefined;
+}
+
+function nameStageSceneInEntryPoint(): PluginOption {
+  return {
+    name: 'pragma-name-stage-scene-in-entry-point',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (_html, { bundle }) => {
+        const stageScene = Object.values(bundle ?? {}).find(
+          (file) => file.type === 'chunk' && file.facadeModuleId === STAGE_SCENE_MODULE,
+        );
+        if (stageScene === undefined) throw new Error('the build has no stage-scene file');
+        const href = `/${stageScene.fileName}`;
+        return [{ tag: 'link', attrs: { rel: 'prefetch', href }, injectTo: 'head' }];
+      },
+    },
+  };
+}
+
 const sentryAuthToken = readBuildSetting('SENTRY_AUTH_TOKEN');
 const LOCAL_BUILD_VERSION = 'local';
 const buildVersion = readBuildSetting('GITHUB_SHA') ?? LOCAL_BUILD_VERSION;
@@ -62,11 +87,13 @@ export default defineConfig({
     target: OLDEST_SUPPORTED_BROWSERS,
     cssTarget: OLDEST_SUPPORTED_BROWSERS,
     cssMinify: 'lightningcss',
+    rollupOptions: { output: { manualChunks: selectBandDataChunk } },
     sourcemap: sentryAuthToken === undefined ? false : 'hidden',
   },
   plugins: [
     react(),
     tailwindcss(),
+    nameStageSceneInEntryPoint(),
     ...(sentryAuthToken === undefined ? [] : [buildSourceMapUpload(sentryAuthToken)]),
   ],
   server: {

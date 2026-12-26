@@ -1,4 +1,4 @@
-import { eq, isNotNull, sql } from 'drizzle-orm';
+import { asc, eq, isNotNull, sql } from 'drizzle-orm';
 import { deleteCredentialsOfMember } from '../auth/credentials.service';
 import { deleteCalendarFeedOfMember } from '../calendar-feeds/calendar-feeds.service';
 import { deleteVotesOfDeletedMember } from '../setlists/voting.service';
@@ -219,6 +219,19 @@ export async function listInstrumentsForMember(memberId: string): Promise<Member
     .innerJoin(instrumentTable, eq(memberInstrumentTable.instrumentId, instrumentTable.id))
     .where(eq(memberInstrumentTable.memberId, memberId));
   return rows.map((row) => rowToMemberInstrument(row));
+}
+
+export type MemberInstrumentLink = typeof memberInstrumentTable.$inferSelect;
+
+// @FollowsBlueprint repository-query
+export async function listAllMemberInstruments(): Promise<MemberInstrumentLink[]> {
+  return await getDatabase()
+    .select({
+      memberId: memberInstrumentTable.memberId,
+      instrumentId: memberInstrumentTable.instrumentId,
+    })
+    .from(memberInstrumentTable)
+    .orderBy(asc(memberInstrumentTable.memberId), asc(memberInstrumentTable.instrumentId));
 }
 
 export type MemberInstrumentsReplacement = 'replaced' | 'member-not-found' | 'instrument-not-found';

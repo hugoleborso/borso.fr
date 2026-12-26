@@ -3,6 +3,8 @@
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { composeClassName } from '../atoms/class-name.utils';
+import { isExtremeName } from '../../lib/title-size.utils';
 import { indexRows } from '../../lib/found-row.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
@@ -11,12 +13,12 @@ import { useMembersList } from '../../lib/queries/members.queries';
 import { useSetlistEntries } from '../../lib/queries/setlist-entries.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
 import { buildSetlistPreview } from '../../routes/sessions/session-page.core';
-import { AlbumCover } from '../atoms/AlbumCover';
 import { LineupSlots } from '../molecules/LineupSlots';
 import { buildLineupColumn } from '../molecules/lineup-slots.core';
 import { Menu, type MenuItem } from '../molecules/Menu';
 import { describeTotalDuration } from '../molecules/song-duration.utils';
 import { joinSummaryItems } from '../molecules/summary-line.utils';
+import { SongCover } from '../molecules/SongCover';
 
 export interface SessionSetlistPreviewProps {
   readonly setlistId: string;
@@ -24,6 +26,7 @@ export interface SessionSetlistPreviewProps {
   readonly menuItems: readonly MenuItem[];
 }
 
+const LOW_PHONE_CUT_CLASS = 'low-phone:line-clamp-1';
 const NO_ROWS: readonly never[] = [];
 const TOTAL_DURATION_KEY = {
   minutes: 'home.totalMinutes',
@@ -68,7 +71,15 @@ export function SessionSetlistPreview({
           to={`/setlists/${setlistId}`}
           className="flex min-h-11 min-w-0 flex-1 flex-col justify-center py-2 text-ink no-underline"
         >
-          <span className="break-words font-display text-title">{setlistName}</span>
+          <span
+            title={setlistName}
+            className={composeClassName(
+              'line-clamp-2 break-words font-display text-title',
+              isExtremeName(setlistName) && LOW_PHONE_CUT_CLASS,
+            )}
+          >
+            {setlistName}
+          </span>
           <ReadStatus outcome={outcome}>
             <span className="text-meta text-ink-soft">{summary}</span>
           </ReadStatus>
@@ -79,9 +90,22 @@ export function SessionSetlistPreview({
         <ul className="m-0 flex list-none flex-col divide-y divide-rule border-t border-rule p-0">
           {shownRows.map((row) => (
             <li key={row.entryId} className="flex min-h-14 items-center gap-3 px-4 py-2">
-              <AlbumCover title={row.title} deezerAlbumId={row.deezerAlbumId} size="sm" />
+              <SongCover
+                title={row.title}
+                deezerAlbumId={row.deezerAlbumId}
+                sourceTracks={row.sourceTracks}
+                size="sm"
+              />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="break-words font-display text-body text-ink">{row.title}</span>
+                <span
+                  title={row.title}
+                  className={composeClassName(
+                    'line-clamp-2 break-words font-display text-body text-ink',
+                    isExtremeName(row.title) && LOW_PHONE_CUT_CLASS,
+                  )}
+                >
+                  {row.title}
+                </span>
                 <LineupSlots
                   column={buildLineupColumn({ instruments, lineup: row.lineup, members })}
                 />

@@ -11,7 +11,7 @@ export interface WrappedLabel {
 
 export const LABEL_FONT = {
   title: { weight: 600, size: 11 },
-  role: { weight: 400, size: 9.5 },
+  role: { weight: 400, size: 11 },
 } as const satisfies Record<LabelPart, { readonly weight: number; readonly size: number }>;
 
 const FONT_FAMILY = "'Atkinson Hyperlegible Next', -apple-system, system-ui, sans-serif";

@@ -29,7 +29,7 @@ export function QuickSignIn({ isLatestTried, onTry, onSignedIn }: QuickSignInPro
   const canUsePasskey = isPasskeySupported();
 
   return (
-    <div className="mt-0.5 mb-1 flex flex-col gap-[9px]">
+    <div className="mt-0.5 mb-1 short:my-0 flex flex-col gap-[9px]">
       {googleClientId === null ? null : (
         <GoogleButton
           clientId={googleClientId}

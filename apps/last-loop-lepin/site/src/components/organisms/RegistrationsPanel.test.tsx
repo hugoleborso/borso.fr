@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { cleanup, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { i18next } from '../../i18n/i18n';
+import type { AdminRegistrationRowDto, RaceEditionDto } from '../../lib/race.types';
+
+const EDITION: RaceEditionDto = {
+  slug: 'lepin-2027',
+  displayName: 'Last Loop Lépin 2027',
+  startsAt: '2027-06-13T04:00:00.000Z',
+  endsAt: '2027-06-13T20:00:00.000Z',
+  sunriseAt: '2027-06-13T03:45:00.000Z',
+  sunsetAt: '2027-06-13T19:45:00.000Z',
+  intervalMinutes: 60,
+  status: 'setup',
+  gpx: {
+    distanceMeters: 5_800,
+    elevationGainMeters: 250,
+    trackJson: { points: [] },
+    startLatLng: { lat: 45.55, lng: 5.78 },
+  },
+};
+
+const ROW: AdminRegistrationRowDto = {
+  requestId: 'request-1',
+  kind: 'solo',
+  status: 'confirmed',
+  rank: 1,
+  requestedAt: '2027-05-01T10:00:00.000Z',
+  deadline: null,
+  displayName: 'Alice Martin',
+  email: 'alice@example.test',
+  usesPassword: true,
+  teamName: null,
+  teamCompleteness: null,
+  paymentReference: '3L-7K2Q',
+  paymentStatus: 'paid',
+  transferDeclaredAt: null,
+  paidAt: null,
+  refundedAt: null,
+  hasSignedWaiver: true,
+  bibLabel: '1',
+};
+
+vi.mock('../../lib/queries/registration.queries', () => ({
+  useAdminRegistrations: () => ({ data: { registrations: [ROW] }, isSuccess: true }),
+  useAdminRegistrationAction: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
+const { RegistrationsPanel } = await import('./RegistrationsPanel');
+
+// @FollowsBlueprint test-component-render
+describe('RegistrationsPanel', () => {
+  beforeAll(async () => {
+    await i18next.changeLanguage('fr');
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+      this.open = false;
+    };
+  });
+
+  afterEach(cleanup);
+
+  it('asks for the new password in a sheet, so the rows of the list keep their height', async () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RegistrationsPanel edition={EDITION} locale="fr" />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Nouveau mot de passe' }));
+    const sheet = screen.getByRole('dialog', { name: 'Nouveau mot de passe' });
+    expect(within(sheet).getByLabelText('Mot de passe provisoire')).toBeDefined();
+    expect(within(sheet).getByText('Alice Martin')).toBeDefined();
+    expect(screen.getByRole('list').querySelector('input')).toBeNull();
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Fermer' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+});

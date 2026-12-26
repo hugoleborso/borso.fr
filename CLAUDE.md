@@ -29,7 +29,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 - One session and one pull request for the whole ask. Split it only when the operator's own words ask for it, never on a plan a seed prompt carries. The session ends at merge.
 - The main session orchestrates. It hands each phase (spec, plan, implementation) and each fix round to a fresh subagent with one consolidated brief. It runs `/technical-validation` and `/visual-validation` itself, because only it can dispatch their validator agents.
 - Name the data shape (types, tables, payloads) before writing code.
-- `/technical-validation` is one agent with typed blocking and non-blocking findings, at most two rounds. The second round reads only the diff since the reviewed SHA.
+- `/technical-validation` is one agent with typed blocking and non-blocking findings, at most two rounds. The second round reads only the diff since the reviewed SHA. Code changed after the last review gets one more of what changed, before the pull request opens.
 - Triage every finding skeptically. Fix it, dismiss it with a concrete reason, or ask.
 - The validator runs the core tests plus the e2e files the change touches. The full e2e suite is CI's.
 - `/visual-validation` runs once, at the end.
@@ -72,7 +72,7 @@ They cover replies, documents, commits and PR bodies.
 - Never fabricate a link, citation or transcript reference. Link only what you produced or read this session.
 - Ask one closed question at a time, in the words the operator sees on the screen, with one concrete example, its options and your recommendation. Each option says what he would see happen day to day once it ships, such as CI running again at every push. He reads no file in the repository: a session, often "Borso Admin", reads them for him, so no option asks him to.
 - Do not narrate what is done. Report the result and what is left.
-- Never document what goes stale or makes writers collide, such as a list of files, entries, apps or a count of them. Say how to find them instead, with `ls` or `grep`.
+- Never document what goes stale or makes writers collide, such as a list of files, entries, apps or a count of them. Say how to find them instead, with `ls` or `grep`. The state of a moment is the same: never write that something has not run, is not tried, is new or is the first, even with a date. Before you repeat such a sentence from a document, check it.
 - Documents for agents also follow `/writing-for-agents`. Markdown is formatted by hand.
 
 ## Parallel agents

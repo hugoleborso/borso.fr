@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   applyExternalPickToDraft,
+  applySourceTracksToDraft,
   BLANK_SONG_DRAFT,
   chartsFromDraft,
   detectProvider,
@@ -16,7 +17,17 @@ import { BLANK_CHART_CARD, type SongChartCardDraft } from './song-chart-cards.co
 
 const GUITAR_ID = 'instrument-guitar';
 
+const SOURCE_TRACK = {
+  deezerTrackId: '92720046',
+  deezerAlbumId: '9410086',
+  title: 'Thunderstruck',
+  artist: 'AC/DC',
+  durationSeconds: 292,
+  isrcs: ['AUAP09000014'],
+};
+
 const API_SONG: Song = {
+  sourceTracks: [],
   id: '00000000-0000-4000-8000-000000000000',
   deezerAlbumId: null,
   spotifyTrackId: null,
@@ -61,6 +72,7 @@ describe('songSchema', () => {
       links: [],
       isrcs: [],
       tags: [],
+      sourceTracks: [],
       deezerTrackId: null,
       album: null,
     });
@@ -90,6 +102,8 @@ describe('songFromApi', () => {
       deezerTrackId: 'deezerTrackId-1',
       album: 'Embers',
       durationSeconds: 210,
+      sourceTracks: [],
+      isDurationTyped: false,
       isrcs: ['ISRC1'],
       tags: ['rock'],
       structureNotes: 'intro ×4',
@@ -98,6 +112,22 @@ describe('songFromApi', () => {
       defaultLineup: { 'member-1': ['bass'] },
     });
   });
+
+  it.each([
+    { stored: 330, shown: 330, isDurationTyped: true },
+    { stored: 292, shown: 292, isDurationTyped: false },
+    { stored: null, shown: 292, isDurationTyped: false },
+  ])(
+    'opens on $shown seconds for a source track of 292 and a stored $stored',
+    ({ stored, shown, isDurationTyped }) => {
+      const song = { ...API_SONG, durationSeconds: stored, sourceTracks: [SOURCE_TRACK] };
+      expect(songFromApi(song)).toMatchObject({
+        sourceTracks: [SOURCE_TRACK],
+        durationSeconds: shown,
+        isDurationTyped,
+      });
+    },
+  );
 
   it('maps each chart into its own card, keeping its instruments and label', () => {
     const draft = songFromApi({
@@ -225,12 +255,25 @@ describe('payloadFromDraft', () => {
       album: 'Embers',
       durationSeconds: null,
       isrcs: [],
+      sourceTracks: [],
       structureNotes: '',
       gimmickNotes: '',
       notes: '',
       tags: [],
       defaultLineup: {},
     });
+  });
+
+  it('carries the source tracks in order with the duration of the form', () => {
+    const second = { ...SOURCE_TRACK, deezerTrackId: '3135556' };
+    expect(
+      payloadFromDraft({
+        ...filled,
+        sourceTracks: [second, SOURCE_TRACK],
+        durationSeconds: 330,
+        isDurationTyped: true,
+      }),
+    ).toMatchObject({ sourceTracks: [second, SOURCE_TRACK], durationSeconds: 330 });
   });
 
   it('reads whitespace-only optional fields as blank', () => {
@@ -280,6 +323,8 @@ describe('applyExternalPickToDraft', () => {
       tonalityStart: 'Am',
       tags: ['kept'],
       spotifyTrackId: 'stale-from-the-previous-track',
+      durationSeconds: 330,
+      isDurationTyped: true,
     };
     expect(
       applyExternalPickToDraft(draft, {
@@ -300,8 +345,37 @@ describe('applyExternalPickToDraft', () => {
       spotifyTrackId: null,
       album: '',
       durationSeconds: 180,
+      isDurationTyped: false,
       isrcs: ['ISRC2'],
       tags: ['kept'],
     });
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('applySourceTracksToDraft', () => {
+  const linked: SongDraftState = {
+    ...BLANK_SONG_DRAFT,
+    title: 'Pragma Struck',
+    deezerTrackId: 'track-1',
+    deezerAlbumId: 'album-1',
+    spotifyTrackId: 'spotify-1',
+    album: 'Embers',
+    durationSeconds: 180,
+    isrcs: ['ISRC1'],
+  };
+  const sources = { sourceTracks: [SOURCE_TRACK], durationSeconds: 292, isDurationTyped: false };
+
+  it('removes everything the song had of its own Deezer track', () => {
+    expect(applySourceTracksToDraft(linked, sources)).toEqual({
+      ...BLANK_SONG_DRAFT,
+      title: 'Pragma Struck',
+      ...sources,
+    });
+  });
+
+  it('removes nothing with an empty list', () => {
+    const none = { sourceTracks: [], durationSeconds: null, isDurationTyped: false };
+    expect(applySourceTracksToDraft(linked, none)).toEqual({ ...linked, ...none });
   });
 });

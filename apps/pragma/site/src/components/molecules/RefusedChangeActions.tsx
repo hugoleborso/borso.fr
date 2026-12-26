@@ -1,11 +1,11 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { RefusedChange } from '../../lib/outbox.core';
+import type { ToldRefusal } from '../../lib/band/told-refusals.core';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
 
 export interface RefusedChangeActionsProps {
-  readonly change: RefusedChange;
+  readonly change: ToldRefusal;
   readonly onSendAgain: (key: string) => void;
   readonly onDismiss: (key: string) => void;
 }
@@ -28,7 +28,7 @@ export function RefusedChangeActions(props: RefusedChangeActionsProps): JSX.Elem
       ) : null}
       <IconButton
         icon="close"
-        label={t('common.dropChange')}
+        label={t(change.deleted === null ? 'common.dropChange' : 'common.closeFailure')}
         onClick={() => props.onDismiss(change.key)}
       />
     </div>

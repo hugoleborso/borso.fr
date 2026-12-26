@@ -10,7 +10,11 @@ import type { ValueByFlag } from '@/lib/componentTable.types';
 import type { BoardThemeId } from '@/theme/boardThemes.utils';
 import { GameRow } from './GameRow';
 
-const ROW_HEIGHT_REM = 5.5;
+const LIST_CLASS = 'relative [--game-row-height:5.5rem] shorter:[--game-row-height:4.5rem]';
+
+function measureRows(rowCount: number): string {
+  return `calc(var(--game-row-height) * ${String(rowCount)})`;
+}
 
 const ROW_CLASS = 'absolute inset-x-0 top-0';
 
@@ -51,8 +55,8 @@ export function GameList({
     <ul
       ref={placeList}
       aria-label={t('games.list')}
-      className="relative"
-      style={{ height: `${String(games.length * ROW_HEIGHT_REM)}rem` }}
+      className={LIST_CLASS}
+      style={{ height: measureRows(games.length) }}
     >
       {games.slice(start, end).map((game, offset) => {
         const review = projectGameReview(game, analysisByGameId.get(game.id), recalledCardIds);
@@ -63,8 +67,8 @@ export function GameList({
             aria-posinset={start + offset + 1}
             className={ROW_CLASS_BY_LAST[`${start + offset === games.length - 1}`]}
             style={{
-              height: `${String(ROW_HEIGHT_REM)}rem`,
-              transform: `translateY(${String((start + offset) * ROW_HEIGHT_REM)}rem)`,
+              height: measureRows(1),
+              transform: `translateY(${measureRows(start + offset)})`,
             }}
           >
             <GameRow

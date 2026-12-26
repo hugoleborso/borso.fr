@@ -1,200 +1,96 @@
 /** @Feature sessions */
 
-import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { InferResponseType } from 'hono/client';
-import { ApiError, api, isResponseSuccessful } from '../api.client';
-import { buildOptimisticSession } from './optimistic-session.core';
-import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
-import { setlistKeys } from './setlists.queries';
-import type { SetlistsCache } from './setlists.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
+import { orderSessionsForListing } from '@domain/session-schedule.core';
+import { DEFAULT_CONCERT_PRIZE_ICON } from '@domain/concert-prize.core';
+import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
+import { eq, useLiveQuery } from '@tanstack/react-db';
+import { useMemo } from 'react';
+import type { api } from '../api.client';
+import { useBandChange } from '../band/band-change.hook';
+import type { BandRow } from '../band/band-lists.setup';
+import { useBandRead, useBandRow } from '../band/band-read.hook';
+import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import { buildOptimisticSession, selectAskedApart } from './optimistic-session.core';
 import type { Identified } from './repeated-creation.core';
 
-const SESSIONS_WRITE_SCOPE = { id: 'sessions-writes' } as const;
+export type SessionRecord = BandRow<'sessions'>;
+export type ListedSession = SessionRecord;
+type SessionCreateVariables = Identified<Parameters<typeof api.api.sessions.$post>[0]['json']>;
+type SessionUpdateVariables = { id: string } & Parameters<
+  (typeof api.api.sessions)[':id']['$put']
+>[0]['json'];
 
-type SessionsListShape = InferResponseType<typeof api.api.sessions.$get>;
-type SessionByIdShape = InferResponseType<(typeof api.api.sessions)[':id']['$get']>;
-export type SessionRecord = InferResponseType<
-  (typeof api.api.sessions)[':id']['$get'],
-  200
->['session'];
-export type ListedSession = InferResponseType<
-  typeof api.api.sessions.$get,
-  200
->['sessions'][number];
+const EMPTY_ANNOUNCEMENT = {
+  message: null,
+  posterUrl: null,
+  prizeLabel: null,
+  prizeIcon: DEFAULT_CONCERT_PRIZE_ICON,
+} as const satisfies Partial<BandRow<'announcements'>>;
 
-export const sessionKeys = {
-  all: ['sessions'] as const,
-  list: () => [...sessionKeys.all, 'list'] as const,
-  byId: (id: string) => [...sessionKeys.all, 'byId', id] as const,
-};
-
-export function sessionsListQueryOptions() {
-  return queryOptions({
-    queryKey: sessionKeys.list(),
-    queryFn: async () => {
-      const response = await api.api.sessions.$get();
-      if (!response.ok) throw new ApiError(response.status, `sessions ${response.status}`, null);
-      return response.json();
-    },
-  });
-}
-
+// @FollowsBlueprint query-band-read
 export function useSessionsList() {
-  return useQuery(sessionsListQueryOptions());
+  const { collections } = readBand();
+  const { data: rows } = useLiveQuery((query) => query.from({ session: collections.sessions }));
+  return useBandRead(
+    ['sessions'],
+    useMemo(() => ({ sessions: orderSessionsForListing(rows, new Date()) }), [rows]),
+  );
 }
 
-export function sessionQueryOptions(id: string) {
-  return queryOptions({
-    queryKey: sessionKeys.byId(id),
-    queryFn: async () => {
-      const response = await api.api.sessions[':id'].$get({ param: { id } });
-      if (!response.ok) throw new ApiError(response.status, `session ${response.status}`, null);
-      return response.json();
-    },
-  });
+// @FollowsBlueprint query-band-read
+export function useSession(id: string) {
+  const { collections } = readBand();
+  const { data: session } = useLiveQuery((query) =>
+    query
+      .from({ session: collections.sessions })
+      .where(({ session: row }) => eq(row.id, id))
+      .findOne(),
+  );
+  return useBandRow(
+    ['sessions'],
+    useMemo(() => (session === undefined ? undefined : { session }), [session]),
+    { page: { collection: 'sessions', key: id } },
+  );
 }
 
-export function useSession(id: string, isEnabled = true) {
-  return useQuery({ ...sessionQueryOptions(id), enabled: isEnabled });
-}
-
-// @FollowsBlueprint query-optimistic-insert
+// @FollowsBlueprint query-band-change
 export function useCreateSession() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: SESSIONS_WRITE_SCOPE,
-    mutationKey: sessionKeys.all,
-    mutationFn: async (
-      variables: Identified<Parameters<typeof api.api.sessions.$post>[0]['json']>,
-    ) => {
-      const response = await api.api.sessions.$post({ json: variables });
-      if (!isResponseSuccessful(response))
-        throw new ApiError(response.status, `create ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables) => {
-      const key = sessionKeys.list();
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<SessionsListShape>(key);
-      const temporaryId = variables.id;
-      const optimistic = buildOptimisticSession(temporaryId, variables);
-      writeKeepingStaleness<SessionsListShape>(queryClient, key, (old) =>
-        old === undefined ? old : { ...old, sessions: [...old.sessions, optimistic] },
-      );
-      writeKeepingStaleness<SessionByIdShape>(queryClient, sessionKeys.byId(temporaryId), {
-        session: optimistic,
-      });
-      writeKeepingStaleness<SetlistsCache>(queryClient, setlistKeys.bySessionId(temporaryId), {
-        setlists: [],
-      });
-      return { previous, temporaryId };
-    },
-    onSuccess: (data, _vars, context) => {
-      writeKeepingStaleness<SessionByIdShape>(queryClient, sessionKeys.byId(data.session.id), {
-        session: data.session,
-      });
-      writeKeepingStaleness<SessionsListShape>(queryClient, sessionKeys.list(), (old) =>
-        old === undefined
-          ? old
-          : {
-              ...old,
-              sessions: settleTemporaryEntity(old.sessions, context.temporaryId, data.session),
-            },
-      );
-    },
-    onError: (_err, variables, context) => {
-      const sessionId = variables.id;
-      queryClient.removeQueries({ queryKey: sessionKeys.byId(sessionId) });
-      queryClient.removeQueries({ queryKey: setlistKeys.bySessionId(sessionId) });
-      if (context?.previous !== undefined) {
-        writeKeepingStaleness(queryClient, sessionKeys.list(), context.previous);
-      }
-    },
-  });
+  const { sessions, announcements } = readBand().collections;
+  return useBandChange((variables: SessionCreateVariables) =>
+    changeBand(
+      'createSession',
+      () => {
+        sessions.insert(buildOptimisticSession(variables.id, variables));
+        const isConcert = variables.kind === CONCERT_KIND;
+        if (isConcert) announcements.insert({ ...EMPTY_ANNOUNCEMENT, sessionId: variables.id });
+      },
+      selectAskedApart(variables),
+    ),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useUpdateSession() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: SESSIONS_WRITE_SCOPE,
-    mutationKey: sessionKeys.all,
-    mutationFn: async (
-      variables: { id: string } & Parameters<(typeof api.api.sessions)[':id']['$put']>[0]['json'],
-    ) => {
-      const { id, ...rest } = variables;
-      const response = await api.api.sessions[':id'].$put({
-        param: { id },
-        json: rest,
-      });
-      if (!response.ok) throw new ApiError(response.status, `update ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables) => {
-      const listKey = sessionKeys.list();
-      const byIdKey = sessionKeys.byId(variables.id);
-      await queryClient.cancelQueries({ queryKey: listKey });
-      await queryClient.cancelQueries({ queryKey: byIdKey });
-      const previousList = queryClient.getQueryData<SessionsListShape>(listKey);
-      const previousById = queryClient.getQueryData<SessionByIdShape>(byIdKey);
-      const { id, ...patch } = variables;
-      writeKeepingStaleness<SessionsListShape>(queryClient, listKey, (old) =>
-        old === undefined
-          ? old
-          : {
-              ...old,
-              sessions: replaceEntityById(old.sessions, id, (session) => ({
-                ...session,
-                ...patch,
-              })),
-            },
-      );
-      writeKeepingStaleness<SessionByIdShape>(queryClient, byIdKey, (old) => {
-        if (old === undefined) return old;
-        if (!('session' in old)) return old;
-        return { session: { ...old.session, ...patch } };
-      });
-      return { previousList, previousById };
-    },
-    onError: (_err, variables, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, sessionKeys.list(), context.previousList);
-      }
-      if (context?.previousById !== undefined) {
-        writeKeepingStaleness(queryClient, sessionKeys.byId(variables.id), context.previousById);
-      }
-    },
-  });
+  const { sessions } = readBand().collections;
+  return useBandChange(({ id, ...patch }: SessionUpdateVariables) =>
+    changeBandRow('updateSession', 'sessions', id, {
+      patch,
+      draw: () => {
+        sessions.update(id, (session) => {
+          Object.assign(session, patch);
+        });
+      },
+    }),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useDeleteSession() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: SESSIONS_WRITE_SCOPE,
-    mutationKey: sessionKeys.all,
-    mutationFn: async ({ id }: { id: string }) => {
-      const response = await api.api.sessions[':id'].$delete({ param: { id } });
-      if (!response.ok) throw new ApiError(response.status, `delete ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async ({ id }) => {
-      const key = sessionKeys.list();
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = queryClient.getQueryData<SessionsListShape>(key);
-      writeKeepingStaleness<SessionsListShape>(queryClient, key, (old) =>
-        old === undefined
-          ? old
-          : { ...old, sessions: old.sessions.filter((session) => session.id !== id) },
-      );
-      queryClient.removeQueries({ queryKey: sessionKeys.byId(id) });
-      return { previous };
-    },
-    onError: (_err, _vars, context) => {
-      if (context?.previous !== undefined) {
-        writeKeepingStaleness(queryClient, sessionKeys.list(), context.previous);
-      }
-    },
-  });
+  const { sessions } = readBand().collections;
+  return useBandChange(({ id }: { readonly id: string }) =>
+    changeBand('deleteSession', () => {
+      const isListed = sessions.has(id);
+      if (isListed) sessions.delete(id);
+    }),
+  );
 }

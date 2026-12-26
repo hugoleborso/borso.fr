@@ -4,7 +4,10 @@ import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { useConcertRegistrations } from '../../lib/queries/concert-registrations.queries';
+import {
+  useAreFriendsOutOfReach,
+  useConcertRegistrations,
+} from '../../lib/queries/concert-friends.queries';
 import {
   computeSharePercent,
   isCapacityKnown,
@@ -14,6 +17,8 @@ import {
 import { Card } from '../atoms/Card';
 import { composeClassName } from '../atoms/class-name.utils';
 import { MemberMark } from '../atoms/MemberMark';
+import { RecordName } from '../atoms/RecordName';
+import { OfflineStandIn } from '../atoms/OfflineStandIn';
 
 export interface ConcertFriendsCardMember {
   readonly id: string;
@@ -58,7 +63,8 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
       }),
     [members, session, registrations],
   );
-  const outcome = selectReadOutcome([registrationsQuery]);
+  const isOutOfReach = useAreFriendsOutOfReach(session.id);
+  const outcome = isOutOfReach ? 'unread' : selectReadOutcome([registrationsQuery]);
   const isCounted = outcome === 'read';
   const isVenueFillShown = isCapacityKnown(capacity);
   return (
@@ -90,6 +96,7 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
           </span>
         ) : null}
       </div>
+      {isOutOfReach ? <OfflineStandIn className="flex-1" /> : null}
       <ReadStatus outcome={outcome}>
         <ul
           aria-label={t('sessions.friendsCountPerMember')}
@@ -100,7 +107,7 @@ export function ConcertFriendsCard({ session, members }: ConcertFriendsCardProps
             <li key={member.id} className={composeClassName(ROW_CLASS, MEMBER_ROW_CLASS)}>
               <span className={composeClassName(NAME_CLASS, 'basis-full')}>
                 <MemberMark color={member.color} shape="dot" />
-                <span className="min-w-0 break-words">{member.firstName}</span>
+                <RecordName name={member.firstName} keptLines="one" />
               </span>
               <div className={TRACK_CLASS} aria-hidden="true">
                 {row.isExpectedShown ? (

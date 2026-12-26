@@ -2,13 +2,14 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../atoms/Icon';
 import { Show } from '../atoms/Show';
+import { ShrinkingGap } from '../atoms/ShrinkingGap';
 import { TabPanel } from '../atoms/TabPanel';
 import { TabStrip } from '../molecules/TabStrip';
 import { WaiverConsent } from './WaiverConsent';
 import { countGaps, type FormGaps, hasNoGap, type RegistrationFormTab } from './form-gaps.core';
 
 const SUBMIT_CLASS =
-  'flex min-h-12 shrink-0 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50';
+  'flex min-h-12 short:min-h-11 shrink-0 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50';
 
 interface RegistrationFormTabsProps {
   readonly idPrefix: string;
@@ -51,14 +52,17 @@ export function RegistrationFormTabs({
         selected={selected}
         onSelect={onSelect}
       />
+      <ShrinkingGap />
       <Show when={selected === 'main'}>
         <TabPanel idPrefix={idPrefix} value="main">
           {main}
+          <ShrinkingGap />
           <WaiverConsent
             id={`${idPrefix}-waiver`}
             isChecked={hasAcceptedWaiver}
             onCheckedChange={onWaiverChange}
           />
+          <ShrinkingGap />
           <Show when={hasNoGap(gaps)}>
             <button
               type="submit"

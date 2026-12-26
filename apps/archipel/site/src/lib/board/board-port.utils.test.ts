@@ -89,6 +89,11 @@ describe('layOutSign', () => {
     );
     expect(grown.icon.at.y).toBe(drawn.icon.at.y);
     expect(grown.icon.at.x + grown.icon.size / 2).toBeCloseTo(3, PRECISION);
-    expect(layOutSign({ ...moored, trade: WOOL }, radius * 9).icon.size).toBe(0);
+  });
+
+  it('never writes a rate wider than the face holds, whatever the smallest text', () => {
+    const { rate, icon } = layOutSign({ ...moored, trade: WOOL }, radius * 9);
+    expect(rate.font).toBeCloseTo(radius * widestFont, PRECISION);
+    expect(icon.size).toBeGreaterThan(0);
   });
 });

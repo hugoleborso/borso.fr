@@ -28,7 +28,7 @@ export function ReadyDraftCard({
   const [isConfirming, setIsConfirming] = useState(false);
   return (
     <li>
-      <Card>
+      <Card className="short:px-3 short:py-2.5">
         <p className="flex items-center gap-1.5 m-0 text-caption font-semibold text-patina">
           <Icon name={channelIcon} size={14} />
           <span className="min-w-0 truncate">{labelLine}</span>
@@ -50,7 +50,7 @@ export function ReadyDraftCard({
             </Button>
           </div>
         ) : (
-          <div className="flex gap-2 mt-3">
+          <div className="flex gap-2 mt-3 short:mt-2">
             <Link
               to={href}
               className={buttonVariants({ variant: 'primary', className: 'flex-1 no-underline' })}

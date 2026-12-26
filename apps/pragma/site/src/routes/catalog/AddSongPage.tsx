@@ -12,7 +12,10 @@ export function AddSongPage(): JSX.Element {
   const { t } = useTranslation();
   const [searchParams] = useSearchParams();
   return (
-    <section className="flex max-w-3xl flex-col gap-2 px-4 py-4 sm:px-9 sm:py-7">
+    <section
+      data-fits-screen
+      className="flex min-h-0 max-w-3xl flex-1 flex-col gap-2 px-4 pt-2 low-phone:pt-1 sm:px-9 sm:pt-7"
+    >
       <PageHeader
         back={{ to: '/catalog', label: t('catalog.title') }}
         title={t('catalog.addSongTitle')}

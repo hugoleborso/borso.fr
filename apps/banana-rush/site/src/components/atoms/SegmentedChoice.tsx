@@ -27,7 +27,7 @@ export function SegmentedChoice<TValue extends string | number>({
 }: SegmentedChoiceProps<TValue>) {
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-1 text-xs font-extrabold uppercase tracking-wide text-ink-soft">
+      <legend className="mb-1 short:mb-0.5 text-xs font-extrabold uppercase tracking-wide text-ink-soft">
         {legend}
       </legend>
       <div className="flex flex-wrap gap-1.5">

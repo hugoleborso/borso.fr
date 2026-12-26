@@ -2,7 +2,11 @@ import type { GameSettings } from '@domain/game-settings.types';
 import { createInitialState } from '@domain/rules/initial-state.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import { HEX_RADIUS, measureDistance } from '@site/lib/board/board-geometry.core';
-import { measureTokenFont, SMALLEST_TEXT_PIXELS } from '@site/lib/board/board-legibility.core';
+import {
+  measureTokenFont,
+  SMALLEST_RATE_PIXELS,
+  SMALLEST_TEXT_PIXELS,
+} from '@site/lib/board/board-legibility.core';
 import { traceWholePiers } from '@site/lib/board/board-pier.utils';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 import { layOutSign, traceSign } from '@site/lib/board/board-port.utils';
@@ -30,21 +34,38 @@ const ROUNDING = 1e-9;
 
 const FRAMES_READ_IN_THE_APP = {
   classic: [
+    [312, 392],
+    [367, 358],
+    [367, 364],
+    [367, 377],
     [367, 483],
+    [367, 543],
+    [367, 628],
+    [382, 474],
     [382, 579],
     [382, 660],
-    [367, 543],
-    [367, 390],
+    [404, 536],
+    [504, 358],
+    [504, 364],
     [724, 674],
     [916, 626],
     [1076, 806],
   ],
   cities: [
+    [312, 362],
+    [312, 402],
+    [367, 328],
+    [367, 334],
+    [367, 347],
     [367, 447],
+    [367, 507],
+    [367, 592],
+    [382, 444],
     [382, 543],
     [382, 624],
-    [367, 507],
-    [367, 354],
+    [404, 500],
+    [504, 328],
+    [504, 334],
     [724, 674],
     [916, 626],
     [1076, 806],
@@ -57,16 +78,23 @@ const INVISIBLE_PIXELS = 0.1;
 const MOST_COVERED_PIXELS = [
   {
     fromScale: 30,
-    ofNumber: 0.5,
+    ofPort: INVISIBLE_PIXELS,
     ofRate: 4.3,
     ofFrame: INVISIBLE_PIXELS,
     ofCorner: 12.5,
     ofBoard: 8,
   },
-  { fromScale: 25, ofNumber: 3.6, ofRate: 4.3, ofFrame: 6, ofCorner: 12.5, ofBoard: 8 },
+  {
+    fromScale: 24,
+    ofPort: INVISIBLE_PIXELS,
+    ofRate: 4.3,
+    ofFrame: 6,
+    ofCorner: 12.5,
+    ofBoard: 8,
+  },
 ] as const;
 const TOO_SMALL_TO_CLEAR = {
-  ofNumber: Infinity,
+  ofPort: Infinity,
   ofRate: Infinity,
   ofFrame: Infinity,
   ofCorner: Infinity,
@@ -116,14 +144,15 @@ function listCutTiles(scene: BoardScene, frame: Shape): string[] {
 function listSmallTexts(scene: BoardScene, opening: OpenedBoard, pixelsPerUnit: number): string[] {
   const { smallestFont, tokenRadius, ports } = opening;
   const describeFont = (font: number) => `a text of ${font * pixelsPerUnit}`;
-  const isSmall = (font: number) => font * pixelsPerUnit < SMALLEST_TEXT_PIXELS - ROUNDING;
+  const isSmall = (font: number, least: number) => font * pixelsPerUnit < least - ROUNDING;
   const numbers = scene.layout.tiles.flatMap(({ numberToken }) =>
     numberToken === null ? [] : [measureTokenFont(tokenRadius, smallestFont)],
   );
   const rates = ports.map((port) => layOutSign(port, smallestFont).rate.font);
   const unread = ports.filter((port) => layOutSign(port, smallestFont).icon.size === 0);
   return [
-    ...[...numbers, ...rates].filter(isSmall).map(describeFont),
+    ...numbers.filter((font) => isSmall(font, SMALLEST_TEXT_PIXELS)).map(describeFont),
+    ...rates.filter((font) => isSmall(font, SMALLEST_RATE_PIXELS)).map(describeFont),
     ...unread.map(({ tile }) => `the port of tile ${tile} has no room for its resource`),
   ];
 }
@@ -174,9 +203,9 @@ function listPortFaults(scene: BoardScene, opening: OpenedBoard, viewport: Viewp
         depth: measureSpill(sign, frame),
         most: allowance.ofFrame,
       },
-      'covers a number': { depth: clashOnto(numbers), most: allowance.ofNumber },
+      'covers a number': { depth: clashOnto(numbers), most: allowance.ofPort },
       'lies under a control': { depth: clashOnto(controls), most: INVISIBLE_PIXELS },
-      'covers another port': { depth: clashOnto(others), most: allowance.ofBoard },
+      'covers another port': { depth: clashOnto(others), most: allowance.ofPort },
       'crosses the piers of another port': {
         depth: findDeepest(traceWholePiers(port), (pier) =>
           findDeepest(ports.slice(index + 1).flatMap(traceWholePiers), (other) =>

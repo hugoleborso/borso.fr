@@ -110,7 +110,7 @@ export function SpectatorPage() {
           </Card>
         </div>
       </Show>
-      <Show when={isShowingAnnouncement(currentEdition.isError, edition)}>
+      <Show when={isShowingAnnouncement(currentEdition.isSuccess, edition)}>
         <EditionAnnouncement
           edition={edition}
           settings={registrationSettings.data?.registration}

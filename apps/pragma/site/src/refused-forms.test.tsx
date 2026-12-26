@@ -1,10 +1,8 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './i18n/i18n.setup';
 import { App } from './App';
-import { outbox } from './lib/api.client';
 import { buildBody, listKeptRoutes } from '../../test/kept-routes-utils';
 import {
   createIsolatedQueryClient,
@@ -18,7 +16,9 @@ import {
   rememberSessionMember,
 } from './lib/session-marker.adapter';
 import { listTypedTexts } from './lib/typed-texts.core';
-import { readBody } from './one-missing-read.test-utils';
+import { BandProvider } from './lib/band/band-provider.test-utils';
+import { whenBandStarted } from './lib/band/band-start.test-utils';
+import { ADA, readBody } from './one-missing-read.test-utils';
 
 interface Form {
   readonly address: string;
@@ -39,8 +39,8 @@ const FORMS: readonly Form[] = [
   { address: `/sessions/${CONCERT}?view=public` },
   { address: `/sessions/${PRACTICE}/practice`, open: ['Note'] },
   { address: `/sessions/${PRACTICE}/practice`, open: ['· Bo'] },
-  { address: `/sessions/${PRACTICE}/gear`, open: ['Edit Bass amp'] },
-  { address: `/sessions/${PRACTICE}/gear`, open: ['Add an item'] },
+  { address: `/sessions/${CONCERT}/gear`, open: ['Show Bass amp', 'Edit'] },
+  { address: `/sessions/${CONCERT}/gear`, open: ['Add an item'] },
   { address: '/setlists', open: ['New setlist'] },
   { address: `/setlists/${SETLIST}`, open: ['More actions', 'Rename'] },
   { address: `/setlists/${SETLIST}`, open: ['Coltrane'] },
@@ -67,7 +67,6 @@ const FORMS: readonly Form[] = [
   { address: '/account' },
 ];
 const WHY_NOT_WALKED: Readonly<Record<string, string>> = {
-  'PATCH /api/me/passkeys/:passkeyId': 'its sheet opens only after a phone creates a passkey',
   'POST /api/setlists/:id/entries': 'puts back a removed song, with nothing to type',
   'POST /api/setlists/:id/breaks': 'adds a break with no label yet',
   'PATCH /api/takes/:id/comments/:commentId': 'no screen edits a comment',
@@ -151,12 +150,11 @@ describe('a form whose change the server refuses', () => {
     vi.stubGlobal('IntersectionObserver', SilentObserver);
     vi.stubGlobal('ResizeObserver', SilentObserver);
     rememberSessionMarker();
-    rememberSessionMember('11111111-1111-4111-8111-000000000001');
+    rememberSessionMember(ADA);
   });
 
-  afterEach(async () => {
+  afterEach(() => {
     cleanup();
-    await Promise.all(outbox.read().refused.map(({ key }) => outbox.dismissRefusal(key)));
     forgetSessionMember();
     stub?.restore();
     vi.unstubAllGlobals();
@@ -180,10 +178,11 @@ describe('a form whose change the server refuses', () => {
       });
       history.replaceState(null, '', address);
       render(
-        <QueryClientProvider client={createIsolatedQueryClient()}>
+        <BandProvider isSendingChanges client={createIsolatedQueryClient()} memberId={ADA}>
           <App />
-        </QueryClientProvider>,
+        </BandProvider>,
       );
+      await whenBandStarted();
       await settle();
       for (const name of open) {
         press(name);

@@ -1,5 +1,6 @@
 /** @Feature notifications */
 
+import type { NotificationCategory } from '@domain/notification-category.core';
 import type { ParseKeys } from 'i18next';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -10,11 +11,10 @@ import {
   readNotificationPermission,
 } from '../../lib/push-subscription.adapter';
 import {
-  type NotificationCategory,
   useEnablePush,
   useNotificationPreferences,
   usePushSubscription,
-  useUpdateNotificationPreference,
+  useSetNotificationPreference,
 } from '../../lib/queries/notifications.queries';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
@@ -51,12 +51,12 @@ function EnableOnThisDevice(): JSX.Element {
   const enablePush = useEnablePush();
   const isDenied = isPermissionRefusal(enablePush.error);
   return (
-    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+    <div className="flex flex-col gap-2 low-phone-with-strip:flex-row low-phone-with-strip:items-center sm:flex-row sm:items-center">
       <Button
         variant="secondary"
         disabled={enablePush.isPending}
         onClick={() => enablePush.mutate()}
-        className="w-full sm:w-auto"
+        className="w-full low-phone-with-strip:w-auto low-phone-with-strip:shrink-0 sm:w-auto"
         icon="bolt"
       >
         {t('notifications.enable')}
@@ -71,9 +71,9 @@ function EnableOnThisDevice(): JSX.Element {
 function CategoryToggles(): JSX.Element {
   const { t } = useTranslation();
   const preferences = useNotificationPreferences();
-  const updatePreference = useUpdateNotificationPreference();
+  const setPreference = useSetNotificationPreference();
   return (
-    <fieldset className="m-0 mt-2 p-0 border-0 flex flex-col">
+    <fieldset className="m-0 mt-2 low-phone:mt-1 low-phone-with-strip:mt-0 p-0 border-0 flex flex-col">
       <legend className="text-label tracking-wider uppercase text-ink-soft">
         {t('notifications.categoriesTitle')}
       </legend>
@@ -88,7 +88,7 @@ function CategoryToggles(): JSX.Element {
             className="size-5 accent-accent"
             checked={toggle.enabled}
             onChange={(event) =>
-              updatePreference.mutate({ category: toggle.category, enabled: event.target.checked })
+              setPreference.mutate({ category: toggle.category, enabled: event.target.checked })
             }
           />
         </label>
@@ -113,7 +113,7 @@ export function NotificationSettings(): JSX.Element {
   const isEnableShown = isEnableOffered(offer);
   const offerMessageKey = OFFER_MESSAGE_KEY[offer];
   return (
-    <Card className="px-4 py-2 sm:px-6 sm:py-4">
+    <Card className="px-4 py-2 low-phone:py-1 low-phone-with-strip:py-1 sm:px-6 sm:py-4">
       {offerMessageKey === null ? null : (
         <p className="text-meta text-ink-soft mt-0 mb-2" role="status">
           {t(offerMessageKey)}

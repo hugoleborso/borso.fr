@@ -34,6 +34,7 @@ describe('SongCard', () => {
           detail={toLearn.detail}
           instruments={toLearn.instruments}
           deezerAlbumId={null}
+          sourceTracks={[]}
           status="wip"
           chartKind={null}
         />

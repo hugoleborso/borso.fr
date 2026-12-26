@@ -11,7 +11,11 @@ import {
   listCompositionsNewestFirst,
   runInOneCompositionTransaction,
 } from './compositions.repository';
-import type { CompositionCreateInput, CompositionRenameInput } from './compositions.schema';
+import type {
+  CompositionCatalogueInput,
+  CompositionCreateInput,
+  CompositionRenameInput,
+} from './compositions.schema';
 import type { CompositionDeletion, CompositionOutcome, CompositionRow } from './compositions.types';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
@@ -72,14 +76,17 @@ export async function removeComposition(id: string): Promise<CompositionDeletion
   });
 }
 
-export async function catalogueComposition(id: string): Promise<CompositionOutcome> {
+export async function catalogueComposition(
+  id: string,
+  { songId }: CompositionCatalogueInput,
+): Promise<CompositionOutcome> {
   addWideEventFields({ 'composition.id': id });
   const cataloguing = await runInOneCompositionTransaction(
     async (executor): Promise<Cataloguing> => {
       const claimed = await findClaimedCompositionWithin(executor, id);
       if (claimed === null) return NOT_FOUND;
       if (claimed.songId !== null) return { kind: 'ok', composition: claimed, isNewSong: false };
-      const song = await createCatalogueSongWithin(executor, claimed.title);
+      const song = await createCatalogueSongWithin(executor, { id: songId, title: claimed.title });
       await linkCompositionToSongWithin(executor, id, song.id);
       return { kind: 'ok', composition: { ...claimed, songId: song.id }, isNewSong: true };
     },

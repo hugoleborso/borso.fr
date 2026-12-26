@@ -10,6 +10,7 @@ import {
   jsonResponse,
   stubFetch,
 } from './lib/queries/queries.test-utils';
+import { BandProvider } from './lib/band/band-provider.test-utils';
 import { authKeys } from './lib/queries/auth.queries';
 import { rememberSessionMarker } from './lib/session-marker.adapter';
 
@@ -43,21 +44,32 @@ describe('the application shell', () => {
     expect(fetchStub.calls.every((call) => !call.url.includes('/api/instruments'))).toBe(true);
   });
 
-  it('reads the concert ahead for a signed-in member, on a screen that shows none of it', async () => {
+  it('leads a member at an unknown address home, never to a blank page', async () => {
     rememberSessionMarker();
+    globalThis.history.replaceState({}, '', '/zzz-nowhere');
     const queryClient = createIsolatedQueryClient();
     queryClient.setQueryData(authKeys.session(), { authenticated: true });
-    const stub = stubFetch(() => Promise.resolve(jsonResponse({ sessionId: null })));
-    fetchStub = stub;
+    fetchStub = stubFetch(() => Promise.resolve(jsonResponse({ sessionId: null })));
     render(
-      <QueryClientProvider client={queryClient}>
+      <BandProvider client={queryClient}>
+        <App />
+      </BandProvider>,
+    );
+    await waitFor(() => {
+      expect(globalThis.location.pathname).toBe('/app');
+    });
+  });
+
+  it('asks a visitor at an unknown address to sign in, never a blank page', async () => {
+    globalThis.history.replaceState({}, '', '/zzz-nowhere');
+    fetchStub = stubFetch(() => Promise.resolve(jsonResponse({})));
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
         <App />
       </QueryClientProvider>,
     );
-    await waitFor(() => {
-      const paths = stub.calls.map((call) => new URL(call.url).pathname);
-      expect(paths).toContain('/api/transition-comments');
-    });
+    expect(await screen.findByLabelText('Password')).toBeTruthy();
+    expect(globalThis.location.pathname).toBe('/login');
   });
 
   it('opens the concert sign-up page at the root for a signed-in member too, without checking the session', async () => {
@@ -171,9 +183,9 @@ describe('the application shell', () => {
         : Promise.resolve(jsonResponse({ clientName: 'Claude', memberFirstName: 'Ada' })),
     );
     render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider client={createIsolatedQueryClient()}>
         <App />
-      </QueryClientProvider>,
+      </BandProvider>,
     );
     fireEvent.click(await screen.findByRole('button', { name: i18next.t('consent.allow') }));
     expect((await screen.findByRole('alert')).textContent).toBe(i18next.t('common.needsNetwork'));
@@ -186,9 +198,9 @@ describe('the application shell', () => {
       Promise.resolve(jsonResponse({ clientName: 'Claude', memberFirstName: 'Ada' })),
     );
     render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider client={createIsolatedQueryClient()}>
         <App />
-      </QueryClientProvider>,
+      </BandProvider>,
     );
     const allow = await screen.findByRole('button', { name: i18next.t('consent.allow') });
     const original = i18next.language;

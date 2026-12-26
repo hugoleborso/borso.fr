@@ -4,6 +4,7 @@ import { ErrorText } from '../components/atoms/ErrorText';
 import { MonoNote } from '../components/atoms/MonoNote';
 import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
+import { ShrinkingGap } from '../components/atoms/ShrinkingGap';
 import { TabPanel } from '../components/atoms/TabPanel';
 import { ActionLink } from '../components/molecules/ActionLink';
 import { PageHeading } from '../components/atoms/PageHeading';
@@ -103,14 +104,17 @@ export function PaymentPage() {
           />
         ))}
         {listPresent(declareFailure).map((key) => (
-          <div key={key} className="flex flex-col gap-3">
-            <ErrorText>{t(key)}</ErrorText>
-            <Show when={isRunnerProfileRefusal(key)}>
-              <ActionLink href={SHOTGUN_PATH} variant="secondary">
-                {t('payment.runner-details')}
-              </ActionLink>
-            </Show>
-          </div>
+          <Fragment key={key}>
+            <ShrinkingGap />
+            <div className="flex flex-col gap-3 short:grid short:grid-cols-[3fr_4fr] short:items-center short:gap-2">
+              <ErrorText>{t(key)}</ErrorText>
+              <Show when={isRunnerProfileRefusal(key)}>
+                <ActionLink href={SHOTGUN_PATH} variant="secondary">
+                  {t('payment.runner-details')}
+                </ActionLink>
+              </Show>
+            </div>
+          </Fragment>
         ))}
         <Show when={current.paymentInstructions === null}>
           <MonoNote>{t('payment.details-pending')}</MonoNote>
@@ -132,7 +136,7 @@ export function PaymentPage() {
       />
     );
     return (
-      <Fragment key={current.requestId}>
+      <div key={current.requestId} className="contents" data-tight={declareFailure !== null}>
         <PageHeading size="compact" title={t(selectSeatStatusLabelKey(current.status))} />
         <Show when={step === 'waitlisted'}>
           <dl className="m-0 flex items-baseline justify-between gap-3 border-2 border-ink bg-sky px-4 py-3">
@@ -147,6 +151,7 @@ export function PaymentPage() {
             <PushAlertToggle scope="my-registration" />
           </div>
         </Show>
+        <ShrinkingGap />
         <Show when={view === 'transfer-and-waiver'}>
           <TabStrip
             idPrefix={ID_PREFIX}
@@ -158,6 +163,7 @@ export function PaymentPage() {
             selected={selectedTab}
             onSelect={setSelectedTab}
           />
+          <ShrinkingGap />
           <TabPanel idPrefix={ID_PREFIX} value={selectedTab}>
             {{ transfer, waiver }[selectedTab]}
           </TabPanel>
@@ -173,18 +179,20 @@ export function PaymentPage() {
         </Show>
         <Show when={view === 'waiver'}>{waiver}</Show>
         <Show when={hasSignedCurrentWaiver(current.waiver)}>
+          <ShrinkingGap />
           <MonoNote tracking="wide">{t('payment.waiver-signed')}</MonoNote>
         </Show>
         {listPresent(failure).map((key) => (
           <ErrorText key={key}>{t(key)}</ErrorText>
         ))}
+        <ShrinkingGap />
         <PaymentActions
           hasTeam={current.team !== null}
           canWithdraw={canWithdraw(current)}
           isWithdrawing={withdraw.isPending}
           onWithdraw={withdrawAfterConfirmation}
         />
-      </Fragment>
+      </div>
     );
   }
 

@@ -13,7 +13,7 @@ import { PageHeader } from '../../components/molecules/PageHeader';
 import { SearchBar } from '../../components/molecules/SearchBar';
 import { CatalogList } from '../../components/organisms/CatalogList';
 import type { SongCardProps } from '../../components/organisms/SongCard';
-import { useFanWishSongIds } from '../../lib/queries/concert-registrations.queries';
+import { useFanWishSongIds } from '../../lib/queries/concert-friends.queries';
 import { indexRows } from '../../lib/found-row.utils';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
@@ -65,7 +65,7 @@ export function CatalogPage(): JSX.Element {
   const filter = parseCatalogFilter(searchParams.get(CATALOG_FILTER_PARAMETER));
   const isToLearn = filter === TO_LEARN_FILTER;
   const isFanWishes = filter === FAN_WISHES_FILTER;
-  const fanWishesQuery = useFanWishSongIds(isFanWishes);
+  const fanWishesQuery = useFanWishSongIds();
   const fanWishedSongIds = fanWishesQuery.data?.songIds ?? NO_ROWS;
 
   const listReads = [

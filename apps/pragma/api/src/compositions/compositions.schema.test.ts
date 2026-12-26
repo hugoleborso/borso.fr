@@ -2,6 +2,7 @@ import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import {
+  compositionCatalogueSchema,
   compositionCreateSchema,
   compositionRenameSchema,
   compositionTable,
@@ -33,6 +34,14 @@ describe('composition input schemas', () => {
       compositionCreateSchema.safeParse({ id: COMPOSITION_ID, title: 'New 7', songId: null })
         .success,
     ).toBe(false);
+  });
+
+  it('takes the id of the catalogue song, or none', () => {
+    expect(compositionCatalogueSchema.parse({ songId: COMPOSITION_ID })).toEqual({
+      songId: COMPOSITION_ID,
+    });
+    expect(compositionCatalogueSchema.safeParse({}).success).toBe(true);
+    expect(compositionCatalogueSchema.safeParse({ songId: 'naima' }).success).toBe(false);
   });
 
   it('indexes compositions by the song they became, so a song delete finds its link', () => {

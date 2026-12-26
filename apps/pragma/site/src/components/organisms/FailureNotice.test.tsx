@@ -7,16 +7,18 @@ import {
 } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { JSX, ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../../lib/api.client';
 import { i18next } from '../../i18n/i18n.setup';
-import { ChangeSetAsideError } from '../../lib/change-set-aside.utils';
+import { RefusedChangeError } from '../../lib/band/change-runner.setup';
+import { buildRefusedChange } from '../../lib/band/refused-changes.test-utils';
 import { writeKeepingStaleness } from '../../lib/queries/cache-write.queries';
 import {
   createIsolatedQueryClient,
   deferred,
   flushTasks,
 } from '../../lib/queries/queries.test-utils';
+import { noteMemberScreen } from '../../lib/failure-notice.store';
 import { NOTICE_HEIGHT_PROPERTY } from '../../lib/page-header-room.adapter';
 import { NetworkDropError } from '../../lib/read-batch.core';
 import { FailureSentence } from '../molecules/FailureSentence';
@@ -80,8 +82,20 @@ function around(client: QueryClient, screenShown: ReactNode): JSX.Element {
   );
 }
 
+function MemberScreen({ read }: SongsScreenProps): JSX.Element {
+  return (
+    <div ref={noteMemberScreen}>
+      <SongsScreen read={read} />
+    </div>
+  );
+}
+
 function refuseRead(): Promise<never> {
   return Promise.reject(new Error('songs 500'));
+}
+
+function cutRead(): Promise<never> {
+  return Promise.reject(new NetworkDropError('songs'));
 }
 
 function readDeletedSong(): Promise<never> {
@@ -126,6 +140,71 @@ describe('FailureNotice', () => {
     client.setQueryData(SONGS_KEY, [], { updatedAt: 1 });
     render(around(client, <SongsScreen read={refuseRead} />));
     expect(await screen.findByText(READ_FAILED)).toBeTruthy();
+  });
+
+  describe('with no network', () => {
+    const network = vi.spyOn(navigator, 'onLine', 'get');
+
+    function setNetwork(isOnline: boolean): void {
+      network.mockReturnValue(isOnline);
+      act(() => void window.dispatchEvent(new Event(isOnline ? 'online' : 'offline')));
+    }
+
+    afterEach(() => setNetwork(true));
+
+    it('leaves a failed read over held data to the offline banner, also as the network returns', async () => {
+      client.setQueryData(SONGS_KEY, []);
+      await client.invalidateQueries({ queryKey: SONGS_KEY });
+      const readAgain = deferred<Promise<never>>();
+      const read = vi.fn<() => Promise<unknown>>(refuseRead);
+      render(around(client, <MemberScreen read={read} />));
+      expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
+
+      read.mockReturnValue(readAgain.promise);
+      setNetwork(false);
+      await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+      setNetwork(true);
+      await act(flushTasks);
+      expect(screen.queryByRole('alert')).toBeNull();
+
+      readAgain.resolve(refuseRead());
+      expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
+    });
+
+    it('tells a failed read when the phone holds nothing of it', async () => {
+      setNetwork(false);
+      render(around(client, <SongsScreen read={refuseRead} />));
+      expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
+    });
+  });
+
+  describe('with a network that fails while the phone says it is online', () => {
+    it('leaves the cut read over held data to the offline pill, until the server answers an error', async () => {
+      client.setQueryData(SONGS_KEY, [], { updatedAt: 1 });
+      const read = vi.fn<() => Promise<unknown>>(cutRead);
+      render(around(client, <MemberScreen read={read} />));
+      await screen.findByText('error');
+      await act(flushTasks);
+      expect(readAlerts()).toEqual([]);
+      read.mockImplementation(refuseRead);
+      act(() => void client.refetchQueries({ queryKey: SONGS_KEY }));
+      expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
+    });
+
+    it('tells a visitor the cut read over held data, and no more once a member screen shows it', async () => {
+      client.setQueryData(SONGS_KEY, [], { updatedAt: 1 });
+      const view = render(around(client, <SongsScreen read={cutRead} />));
+      expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
+      view.rerender(around(client, <MemberScreen read={cutRead} />));
+      await waitFor(() => expect(readAlerts()).toEqual([]));
+      view.rerender(around(client, <SongsScreen read={cutRead} />));
+      expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
+    });
+
+    it('tells the cut read of data the phone does not hold', async () => {
+      render(around(client, <SongsScreen read={cutRead} />));
+      expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
+    });
   });
 
   it('keeps telling a failed read when a change is written over the saved copy, until a read is answered', async () => {
@@ -235,7 +314,7 @@ describe('FailureNotice', () => {
 
   it('says that a change cut by the network needs it, and nothing for one set aside', async () => {
     const answers = [
-      () => Promise.reject(new ChangeSetAsideError()),
+      () => Promise.reject(new RefusedChangeError(buildRefusedChange(), true)),
       () => Promise.reject(new NetworkDropError('songs')),
     ];
     render(around(client, <SaveSheet save={async () => await answers.shift()?.()} />));

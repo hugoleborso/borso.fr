@@ -28,11 +28,11 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
   const startsAt = new Date(edition.startsAt);
 
   return (
-    <article className="flex flex-col gap-3">
+    <article className="flex flex-col gap-3 snug:gap-0 snug:-space-y-0.5">
       <div className="flex flex-col border-2 border-ink bg-card text-ink">
         <div className="flex">
-          <header className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3.5">
-            <h2 className="m-0 font-display text-[64px] font-black leading-[0.92]">
+          <header className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3.5 snug:flex-row snug:flex-wrap snug:items-baseline snug:gap-x-2 snug:gap-y-0 snug:py-1 snug:leading-tight">
+            <h2 className="m-0 font-display text-[64px] snug:text-[32px] font-black leading-[0.92]">
               {startsAt.getFullYear()}
             </h2>
             <span className="font-serif text-[17px] italic">
@@ -47,14 +47,16 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
               })}
             </span>
           </header>
-          <div className="flex w-24 shrink-0 flex-col items-center justify-center gap-0.5 border-l-2 border-dashed border-ink bg-sky">
-            <span className="text-rust">
+          <div className="flex w-24 shrink-0 flex-col items-center justify-center gap-0.5 snug:flex-row snug:flex-wrap snug:content-center snug:gap-x-1.5 snug:gap-y-0 border-l-2 border-dashed border-ink bg-sky">
+            <span className="text-rust snug:*:size-7">
               <Icon name="course" size={STANDING_ICON_SIZE_PX} />
             </span>
-            <span className="font-display text-[34px] font-black leading-none tabular-nums">
+            <span className="font-display text-[34px] snug:text-[28px] font-black leading-none tabular-nums">
               {archive.data?.standingCount ?? 0}
             </span>
-            <span className="font-mono text-[10px] uppercase">{t('archives.standing')}</span>
+            <span className="font-mono text-[11px] uppercase snug:w-full snug:text-center snug:leading-tight">
+              {t('archives.standing')}
+            </span>
           </div>
         </div>
         <Show when={archive.isError}>
@@ -97,7 +99,7 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
       <ButtonLink href={composeArchivedRacePath(edition.slug)} variant="primary">
         {`▶ ${t('archives.replay')}`}
       </ButtonLink>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-3 snug:gap-0 snug:-space-x-0.5 snug:*:leading-none">
         <ButtonLink
           size="small"
           href={apiUrl(`/api/standings/${encodeURIComponent(edition.slug)}/csv`)}

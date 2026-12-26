@@ -83,6 +83,7 @@ function fail(report: string, extra: Readonly<Record<string, unknown>> = {}): An
     verdict: 'FAIL',
     report,
     disclosures: [],
+    findings: [],
     ...extra,
   };
 }
@@ -109,7 +110,13 @@ function answerByDefault(label: string, count: number): Answer {
     });
   }
   if (label.endsWith('-record')) {
-    return finish({ sha: `${label}-sha`, verdict: 'PASS', report: `${label}.md`, disclosures: [] });
+    return finish({
+      sha: `${label}-sha`,
+      verdict: 'PASS',
+      report: `${label}.md`,
+      disclosures: [],
+      findings: [],
+    });
   }
   if (label.startsWith('open-pr')) return finish({ url: 'https://github.com/o/r/pull/1' });
   return undefined;
@@ -164,21 +171,18 @@ describe('the feature-pipeline workflow script', () => {
     });
   });
 
-  it('drives a spec from plan to a draft pull request when a validator could not verify a row', async () => {
+  it('drives a spec from plan to a pull request that is ready, whatever a validator could not verify', async () => {
     const run = await replay(SPEC, {
       'visual-validation-01-record': finish({
         sha: 'visual',
         verdict: 'PASS_EXCEPT_UNVERIFIABLE',
         report: 'v.md',
         disclosures: ['row 3 unverifiable'],
+        findings: [],
       }),
     });
 
-    expect(run.outcome).toEqual({
-      outcome: 'pr-opened',
-      url: 'https://github.com/o/r/pull/1',
-      draft: true,
-    });
+    expect(run.outcome).toEqual({ outcome: 'pr-opened', url: 'https://github.com/o/r/pull/1' });
     expect(run.labels).toEqual([
       'start',
       'technical-conception-01',
@@ -195,7 +199,101 @@ describe('the feature-pipeline workflow script', () => {
       'open-pr-01',
     ]);
     expect(find(run, 'open-pr-01').prompt).toContain('row 3 unverifiable');
-    expect(find(run, 'open-pr-01').prompt).toContain('Open it as a draft');
+    expect(find(run, 'open-pr-01').prompt).toContain('Open it ready for review');
+    expect(find(run, 'open-pr-01').prompt).not.toContain('journal.md.jsonl');
+  });
+
+  it('tells a run still open from a merged one by its record against main, since no agent writes an outcome', async () => {
+    const { prompt } = find(await replay(SPEC), 'start');
+
+    expect(prompt).toContain(
+      'runs/*/state.json exists and `git diff --quiet origin/main -- <that file>` exits 1, the run is not merged yet',
+    );
+    expect(prompt).not.toContain('outcome');
+  });
+
+  it('leaves the FAIL screenshots to the agent that opens the pull request, which writes no tracked file first', async () => {
+    const run = await replay(SPEC);
+    const recorder = find(run, 'visual-validation-01-record').prompt;
+    const opener = find(run, 'open-pr-01').prompt;
+
+    expect(recorder).toContain('Publish nothing: the agent that opens the pull request does');
+    expect(recorder).not.toContain('step 6');
+    expect(opener).toContain(
+      'First run step 6 of .claude/skills/visual-validation/SKILL.md for each visual report of this feature whose FAIL rows cite a screenshot.',
+    );
+    expect(opener).toContain(
+      'Write no tracked file before the create call, a friction line included',
+    );
+  });
+
+  it('runs a fix round and a second run on a PASS that leaves a finding, and keeps it out of the body', async () => {
+    const run = await replay(SPEC, {
+      start: { ...START, isUiInScope: false },
+      'technical-validation-01-record': finish({
+        sha: 'reviewed',
+        verdict: 'PASS',
+        report: 'round-1.md',
+        disclosures: ['row 9 unverifiable in round 1'],
+        findings: ['B03 a type written twice'],
+      }),
+    });
+
+    expect(run.labels.slice(6)).toEqual([
+      'technical-validation-01-record',
+      'implementation-03',
+      'integrate-02',
+      'technical-validation-02',
+      'technical-validation-02-record',
+      'integrate-03',
+      'open-pr-01',
+    ]);
+    expect(find(run, 'implementation-03').prompt).toContain('each question of the report');
+    expect(find(run, 'open-pr-01').prompt).toContain('- nothing to disclose');
+  });
+
+  it('closes what the second run leaves open before the pull request, and asks a product call', async () => {
+    const leftOpen = finish({
+      sha: 'visual-2',
+      verdict: 'PASS_EXCEPT_UNVERIFIABLE',
+      report: 'visual-2.md',
+      disclosures: ['row 28 unverifiable'],
+      findings: ['Question: should the page stay still?'],
+    });
+    const answers = {
+      'visual-validation-01-record': fail('visual-1.md', { disclosures: ['row 34 unverifiable'] }),
+      'visual-validation-02-record': leftOpen,
+    };
+    const closed = await replay(SPEC, answers);
+    const asked = await replay(SPEC, {
+      ...answers,
+      'implementation-04': {
+        status: 'question',
+        summary: 'q',
+        artifacts: [],
+        sha: 'h4',
+        next: { kind: 'answer-needed', question: 'Still or not?', options: ['Still', 'Not'] },
+      },
+    });
+
+    expect(closed.labels.slice(-6)).toEqual([
+      'implementation-04',
+      'integrate-04',
+      'technical-validation-02',
+      'technical-validation-02-record',
+      'integrate-05',
+      'open-pr-01',
+    ]);
+    expect(find(closed, 'implementation-04').prompt).toContain('Previous report: visual-2.md');
+    expect(find(closed, 'open-pr-01').prompt).toContain('- row 28 unverifiable');
+    expect(find(closed, 'open-pr-01').prompt).not.toContain('row 34');
+    expect(find(closed, 'open-pr-01').prompt).not.toContain('Question:');
+    expect(asked.outcome).toEqual({
+      outcome: 'needs-human-input',
+      question: 'Still or not?',
+      options: ['Still', 'Not'],
+    });
+    expect(asked.labels).not.toContain('open-pr-01');
   });
 
   it('pastes the printed blueprints and the ADR ids into the planner brief', async () => {
@@ -275,11 +373,7 @@ describe('the feature-pipeline workflow script', () => {
     );
     const fix = find(run, 'implementation-03');
 
-    expect(run.outcome).toEqual({
-      outcome: 'pr-opened',
-      url: 'https://github.com/o/r/pull/1',
-      draft: false,
-    });
+    expect(run.outcome).toEqual({ outcome: 'pr-opened', url: 'https://github.com/o/r/pull/1' });
     expect(run.labels.slice(6)).toEqual([
       'technical-validation-01-record',
       'implementation-03',
@@ -330,6 +424,38 @@ describe('the feature-pipeline workflow script', () => {
     expect(run.outcome).toMatchObject({ outcome: 'pr-opened' });
     expect(run.labels).toContain('visual-validation-02');
     expect(run.labels).not.toContain('visual-validation-03');
+  });
+
+  it('has the code a visual fix changed reviewed before the pull request, and not twice', async () => {
+    const run = await replay(SPEC, { 'visual-validation-01-record': fail('visual-1.md') });
+    const untouched = await replay(SPEC);
+
+    expect(run.labels.slice(-4)).toEqual([
+      'technical-validation-02',
+      'technical-validation-02-record',
+      'integrate-05',
+      'open-pr-01',
+    ]);
+    expect(untouched.labels).not.toContain('technical-validation-02');
+  });
+
+  it('hands the run to the operator when the review of the last changes fails, or never ends', async () => {
+    const visual = { 'visual-validation-01-record': fail('visual-1.md') };
+    const finding = finish({ verdict: 'PASS', report: 'r.md', findings: ['B01'], sha: 's' });
+    const failed = await replay(SPEC, {
+      ...visual,
+      'technical-validation-02-record': fail('last.md'),
+    });
+    const endless = await replay(SPEC, {
+      ...visual,
+      'technical-validation-02-record': finding,
+      'technical-validation-03-record': finding,
+    });
+
+    expect(failed.outcome).toMatchObject({ outcome: 'needs-operator', report: 'last.md' });
+    expect(endless.outcome).toMatchObject({ outcome: 'needs-operator', report: 'r.md' });
+    expect(endless.labels).not.toContain('technical-validation-04');
+    expect(endless.labels).not.toContain('open-pr-01');
   });
 
   it.each([

@@ -75,6 +75,7 @@ function buildSongInput(
     album: null,
     durationSeconds: null,
     tags: [],
+    sourceTracks: [],
     structureNotes: song.structureNotes,
     gimmickNotes: song.gimmickNotes,
     notes: song.notes,

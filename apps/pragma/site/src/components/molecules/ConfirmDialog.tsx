@@ -39,7 +39,9 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p className="m-0 text-body text-ink">{question}</p>
+      <p title={question} className="m-0 line-clamp-6 text-body text-ink">
+        {question}
+      </p>
     </Sheet>
   );
 }

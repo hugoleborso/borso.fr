@@ -1,4 +1,5 @@
 import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import {
   buildExampleDocument,
@@ -99,11 +100,21 @@ export async function openApplication(): Promise<void> {
 }
 
 export async function pressButton(name: string | RegExp): Promise<void> {
-  const button = screen.getByRole('button', { name });
-  await act(() => {
-    button.click();
-    return Promise.resolve();
-  });
+  await act(() => userEvent.click(screen.getByRole('button', { name })));
+}
+
+const HOLDS_A_BAR =
+  /(?:^|[\s:])-?(?:relative|absolute|sticky|transform|translate|scale|rotate|animate|filter|backdrop|perspective|will-change|contain|@container|\[container|\[transform)/;
+
+export function listHoldersBelowTheRoot(bar: Element | null): string[] {
+  const holders: string[] = [];
+  let parent = bar?.parentElement;
+  while (parent?.matches('[data-app-scroll]') === false) {
+    if (HOLDS_A_BAR.test(parent.className)) holders.push(parent.className);
+    parent = parent.parentElement;
+  }
+  if (!parent) throw new Error('the bar is outside the shell');
+  return holders;
 }
 
 export async function selectExploreTab(): Promise<void> {
@@ -119,9 +130,7 @@ export async function selectDecksRow(): Promise<void> {
 
 export async function openDeckList(): Promise<void> {
   await selectDecksRow();
-  act(() => {
-    screen.getByRole('tab', { name: 'Decks' }).click();
-  });
+  await act(() => userEvent.click(screen.getByRole('tab', { name: 'Decks' })));
 }
 
 export function playMove(uci: string): void {

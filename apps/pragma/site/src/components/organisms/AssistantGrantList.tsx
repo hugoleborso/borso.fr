@@ -46,7 +46,6 @@ export function AssistantGrantList(): JSX.Element {
                       timeAgo: formatTimeAgo(grant.lastUsedAt, nowEpochMs, i18n.language),
                     })
               }
-              isRevoking={revokeGrant.isPending && revokeGrant.variables.grantId === grant.id}
               onRevoke={() => revokeGrant.mutate({ grantId: grant.id })}
             />
           ))}

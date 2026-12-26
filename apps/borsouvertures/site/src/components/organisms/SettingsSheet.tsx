@@ -124,7 +124,7 @@ export function SettingsSheet({ isOpenedOnSignIn, onClose }: SettingsSheetProps)
         idPrefix={SETTINGS_TABS_ID}
         onSelect={setShownSection}
       />
-      <div className="flex flex-col basis-100 sideways:basis-52 [&>[role=tabpanel]]:flex-1">
+      <div className="flex flex-col basis-100 shorter:basis-82 shorter:[&>[role=tabpanel]]:gap-3 sideways:basis-52 [&>[role=tabpanel]]:flex-1">
         <TabPanel idPrefix={SETTINGS_TABS_ID} tabId="look" isSelected={shownSection === 'look'}>
           <div className={SECTION_CLASS}>
             <CoachPicker />

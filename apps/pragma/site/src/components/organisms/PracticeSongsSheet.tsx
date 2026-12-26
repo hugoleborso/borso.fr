@@ -7,10 +7,10 @@ import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
-import { followSaving } from '../../lib/outbox-saving.setup';
+import { followSaving } from '../../lib/saving-follow-up.setup';
 import { formatSessionDate } from '../../lib/formatters.utils';
 import { buildSetlistIndexRows } from '../../lib/setlist-index.core';
-import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { useSavePracticeSongs } from '../../lib/queries/practice-songs.queries';
 import { type SetlistSummary, useSetlistsList } from '../../lib/queries/setlists.queries';
 import {
@@ -22,7 +22,6 @@ import {
   poolPickedSongIds,
   togglePickedId,
 } from '../../routes/sessions/practice-songs.core';
-import { AlbumCover } from '../atoms/AlbumCover';
 import { Button } from '../atoms/Button';
 import { Icon, type IconName } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
@@ -32,6 +31,7 @@ import { Sheet } from '../molecules/Sheet';
 import type { PracticeListedSong } from './PracticeSongList';
 import type { PracticeSongs } from './practice-songs.hook';
 import { useNewRecordId } from '../molecules/new-record-id.hook';
+import { SongCover } from '../molecules/SongCover';
 
 export interface PracticeSongsConcert {
   readonly id: string;
@@ -256,7 +256,14 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
               <CheckableRow
                 title={song.title}
                 detail={song.artist}
-                leading={<AlbumCover title={song.title} deezerAlbumId={song.deezerAlbumId} />}
+                leading={
+                  <SongCover
+                    title={song.title}
+                    deezerAlbumId={song.deezerAlbumId}
+                    sourceTracks={song.sourceTracks}
+                    size="sm"
+                  />
+                }
                 isChecked={tickedSongIds.includes(songId)}
                 isDisabled={saveSongs.isPending}
                 onToggle={() => setTickedSongIds((ticked) => togglePickedId(ticked, songId))}

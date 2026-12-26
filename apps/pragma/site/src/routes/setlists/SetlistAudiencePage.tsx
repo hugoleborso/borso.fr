@@ -9,7 +9,7 @@ import { VotingRoundPanel } from '../../components/organisms/VotingRoundPanel';
 import { isRecordGone } from '../../lib/missing-record.utils';
 import { useSetlist } from '../../lib/queries/setlists.queries';
 import { selectConcertSessionId } from '../../lib/setlist-index.core';
-import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { useSetlistSessions } from '../../lib/setlist-sessions.hook';
 
 // @FollowsBlueprint route-detail-page
@@ -36,7 +36,7 @@ export function SetlistAudiencePage(): JSX.Element {
       : selectSetlistDisplayName(setlist.data.setlist.name, t('setlist.untitled'));
 
   return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px] flex flex-col">
+    <section className="px-4 sm:px-9 py-4 low-phone:pb-1 sm:py-7 max-w-[960px] flex flex-col">
       <PageHeader
         back={{ to: `/setlists/${setlistId}`, label: setlistName }}
         title={t('audience.panelTitle')}

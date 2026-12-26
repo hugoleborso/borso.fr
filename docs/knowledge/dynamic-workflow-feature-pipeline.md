@@ -15,9 +15,7 @@ The substrate choice is in
 The script is
 [`.claude/workflows/feature-pipeline.js`](../../.claude/workflows/feature-pipeline.js),
 and [`.claude/workflows/README.md`](../../.claude/workflows/README.md) says
-how it is built. The ADR planned to save the script a first run generated.
-Nobody did, so the script was written by hand from the contract on
-2026-12-13.
+how it is built.
 
 ## Launch
 
@@ -55,8 +53,9 @@ The workflow returns one outcome, and
 [`.claude/commands/feature-pipeline.md`](../../.claude/commands/feature-pipeline.md)
 says what the main session does with each.
 
-- `pr-opened`. The pull request is a draft when a validator answered
-  `PASS_EXCEPT_UNVERIFIABLE`.
+- `pr-opened`. The pull request is ready for review, and its body carries
+  only the UNVERIFIABLE rows of each validator's last run. A fix round has
+  closed every finding and question before it opens.
 - `needs-human-input`. An agent met a product call, or the spec is not ready.
 - `needs-human-adr-ratification`. An implementer met a decision reserved for
   the operator. Its trigger is in `state.json` as `pendingAdr`.
@@ -68,8 +67,8 @@ says what the main session does with each.
 ## Recovery
 
 - The run record is under `docs/features/<app>/<slug>/runs/<run-id>/`. Each
-  agent appends a line to `journal.md.jsonl` and writes its verdict under
-  `agents/`.
+  agent that commits appends a line to `journal.md.jsonl` and writes its
+  verdict under `agents/`. The agent that opens the pull request writes none.
 - The agents commit in their own worktrees, and the `integrate` agent brings
   the branch onto their commits before each validator, before the pull
   request and before an exit. Commits of an agent that died before the next
@@ -83,17 +82,15 @@ says what the main session does with each.
 - A workflow counts toward the plan's usage like any session.
 - The runtime caps a run at 1000 agents. This script runs its agents one at a
   time.
-- Run it on a small feature first to see what it costs.
 
 ## Which hooks read a workflow's agents
 
-Settled by the run that built PR #579 on 2026-12-24, whose record is in
-`docs/features/mois-des-darons/custom-boards/runs/`. The agents with no
-`isolation`, such as `start` and `integrate`, ran in the shared checkout, so
-`agent-runs-in-worktree` does not refuse an `agent()` call of a workflow. The
-hooks on Bash do read those agents: `no-broad-kill` refused a command of
-`implementation-05` and logged it. So a rule on how an agent is dispatched
-belongs in the script itself, because no hook reads the dispatch.
+The agents with no `isolation`, such as `start` and `integrate`, run in the
+shared checkout, so `agent-runs-in-worktree` does not refuse an `agent()` call
+of a workflow. The hooks on Bash do read those agents: `no-broad-kill` refused
+a command of `implementation-05` in the run recorded under
+`docs/features/mois-des-darons/custom-boards/runs/`. So a rule on how an agent
+is dispatched belongs in the script itself, because no hook reads the dispatch.
 
 ## See also
 
