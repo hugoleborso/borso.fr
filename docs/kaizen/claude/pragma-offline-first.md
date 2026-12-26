@@ -32,3 +32,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-26 08:42] `fix-round-5` a survivor on a line the branch had added earlier in read-batch.adapter.ts (the etag spread) showed only once this round changed the same file (where: scripts/mutate-changed.sh HEAD apps/pragma)
 - [2026-12-26 08:42] `fix-round-5` it reopens the page just before it restores the network, so its 'restored: no pill' line is read on a page whose reads had not yet waited long enough to raise the pill (where: visual-the-whole-band-without-network-2026-12-26-0718/hang.mjs)
 - [2026-12-26 08:50] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard HEAD)
+- [2026-12-26 09:31] `visual-the-whole-band-without-network-2026-12-26-0857` the seeded rows get new random ids in each worktree, so every id in the reused scripts had to be replaced by hand before they ran (where: previous work_dir scripts)
