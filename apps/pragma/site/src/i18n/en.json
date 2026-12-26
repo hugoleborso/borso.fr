@@ -223,6 +223,7 @@
     "statusToPlay": "To play",
     "statusWip": "In progress",
     "tags": "Tags",
+    "titleMissing": "Give the song a title.",
     "title": "Songs",
     "tonalityEnd": "Key — end",
     "tonalityStart": "Key — start",

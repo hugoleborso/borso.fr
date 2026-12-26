@@ -144,6 +144,20 @@ describe('the Add a song page', () => {
     });
   });
 
+  it('says the title is missing beside the disabled button, until one is typed', () => {
+    renderPage();
+    const add = screen.getByRole('button', { name: 'Add a song' });
+    expect(screen.queryByText('Give the song a title.')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: ' ' } });
+    expect(screen.getByRole('status').textContent).toBe('Give the song a title.');
+    expect(add).toHaveProperty('disabled', true);
+
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'One More Time' } });
+    expect(screen.queryByText('Give the song a title.')).toBeNull();
+    expect(add).toHaveProperty('disabled', false);
+  });
+
   it('says a refused creation in a sentence', async () => {
     stub?.restore();
     stub = stubFetch((request) =>

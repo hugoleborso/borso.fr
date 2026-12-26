@@ -16,6 +16,7 @@ import type { LineupEditorMember } from '../molecules/lineup-editor.core';
 import type { LineupMemberRowInstrument } from '../molecules/LineupMemberRow';
 import { SongKeyEnergyFields } from '../molecules/SongKeyEnergyFields';
 import { SongLineupFields } from '../molecules/SongLineupFields';
+import { listChangedFields } from '../../lib/form-values.utils';
 import { detectProvider, type SongDraftState } from '../../routes/catalog/song-draft.core';
 import { withChartCardChanged } from '../../routes/catalog/song-chart-cards.core';
 import {
@@ -100,18 +101,9 @@ export function SongEditForm({
   };
 
   const writeIdentity = (next: SongDraftState): void => {
-    form.setFieldValue('title', next.title);
-    form.setFieldValue('artist', next.artist);
-    form.setFieldValue('status', next.status);
-    form.setFieldValue('origin', next.origin);
-    form.setFieldValue('deezerTrackId', next.deezerTrackId);
-    form.setFieldValue('deezerAlbumId', next.deezerAlbumId);
-    form.setFieldValue('spotifyTrackId', next.spotifyTrackId);
-    form.setFieldValue('album', next.album);
-    form.setFieldValue('isrcs', next.isrcs);
-    form.setFieldValue('sourceTracks', next.sourceTracks);
-    form.setFieldValue('durationSeconds', next.durationSeconds);
-    form.setFieldValue('isDurationTyped', next.isDurationTyped);
+    for (const field of listChangedFields(form.state.values, next)) {
+      form.setFieldValue(field, next[field]);
+    }
   };
 
   const identityPanel = (

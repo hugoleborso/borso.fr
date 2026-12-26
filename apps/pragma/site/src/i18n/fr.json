@@ -223,6 +223,7 @@
     "statusToPlay": "À jouer",
     "statusWip": "En travail",
     "tags": "Tags",
+    "titleMissing": "Donne un titre au morceau.",
     "title": "Morceaux",
     "tonalityEnd": "Tonalité — fin",
     "tonalityStart": "Tonalité — début",

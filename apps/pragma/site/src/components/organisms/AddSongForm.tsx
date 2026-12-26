@@ -6,6 +6,7 @@ import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
 import { debounce } from '../../lib/debounce.utils';
+import { listChangedFields } from '../../lib/form-values.utils';
 import { focusFieldAboveKeyboard } from '../../lib/keyboard-reveal.adapter';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { selectTakenTrack, type TakenDeezerTrack } from '../../lib/queries/song-save-refusal.core';
@@ -61,15 +62,12 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   const isSearching = shouldSearchOwnTrackFor(searchedTitle, draft);
   const search = useSongSearch(isSearching ? searchedTitle : '');
   const hits = isSearching ? search.data?.hits : [];
+  const isAddable = canAddSong(draft);
 
   const writeDraft = (next: AddSongDraft): void => {
-    form.setFieldValue('title', next.title);
-    form.setFieldValue('artist', next.artist);
-    form.setFieldValue('status', next.status);
-    form.setFieldValue('pickedTrack', next.pickedTrack);
-    form.setFieldValue('sourceTracks', next.sourceTracks);
-    form.setFieldValue('durationSeconds', next.durationSeconds);
-    form.setFieldValue('isDurationTyped', next.isDurationTyped);
+    for (const field of listChangedFields(form.state.values, next)) {
+      form.setFieldValue(field, next[field]);
+    }
   };
 
   const changeTitle = (title: string): void => {
@@ -164,11 +162,16 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
       />
       {takenTrack === null ? null : <DeezerTrackTakenNotice takenTrack={takenTrack} />}
       <BottomActions>
+        {isAddable ? null : (
+          <p className="m-0 text-meta text-ink-soft" role="status">
+            {t('catalog.titleMissing')}
+          </p>
+        )}
         <Button
           variant="primary"
           size="lg"
           icon="plus"
-          disabled={!canAddSong(draft) || createSong.isPending}
+          disabled={!isAddable || createSong.isPending}
           onClick={() => void form.handleSubmit()}
         >
           {t('catalog.addSong')}
