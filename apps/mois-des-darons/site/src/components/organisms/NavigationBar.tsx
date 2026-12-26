@@ -52,7 +52,7 @@ export function NavigationBar({ current, phase, onOpen }: NavigationBarProps) {
   return (
     <nav
       aria-label={t('nav.label')}
-      className="fixed inset-x-0 bottom-0 z-20 bg-butter pb-[env(safe-area-inset-bottom)] lg:relative lg:flex lg:shrink-0 lg:items-center lg:pb-0 lg:pl-10"
+      className="fixed inset-x-0 bottom-0 z-20 bg-butter px-safe pb-[env(safe-area-inset-bottom)] beside-sideways-board:hidden lg:relative lg:flex lg:shrink-0 lg:items-center lg:pb-0 lg:pl-10"
     >
       <span className="hidden lg:block">
         <Wordmark />

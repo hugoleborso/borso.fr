@@ -22,6 +22,7 @@
     "feed": "Fil",
     "me": "Moi",
     "assistant": "Assistant",
+    "boards": "Tableaux",
     "consent": "Autoriser"
   },
   "entrance": {
@@ -70,6 +71,9 @@
     "member-not-found": "Ce membre n'existe pas.",
     "own-admin-rights": "Tu ne peux pas changer tes propres droits d'admin.",
     "first-admin-protected": "Le premier admin ne peut pas être modifié.",
+    "board-not-found": "Ce tableau n'existe pas.",
+    "board-published": "Un tableau publié ne se supprime pas.",
+    "board-version-decided": "Cette proposition a changé entre-temps.",
     "authorization-request-invalid": "La demande a expiré. Recommence depuis Claude.",
     "assistant-grant-not-found": "Cet assistant est déjà déconnecté.",
     "unexpected-failure": "Ça n'a pas marché. Réessaie.",
@@ -122,6 +126,137 @@
     },
     "shared-with_one": "et {{count}} autre",
     "shared-with_other": "et {{count}} autres"
+  },
+  "boards": {
+    "create": "Créer",
+    "new": "Nouveau tableau",
+    "name": "Nom",
+    "name-missing": "Il manque un nom",
+    "unnamed": "Sans nom",
+    "empty": "Aucun tableau",
+    "state": {
+      "waiting": "En attente",
+      "refused": "Refusé",
+      "draft": "Brouillon",
+      "published": "Publié"
+    },
+    "versions": "Versions",
+    "version": {
+      "published": "Publié",
+      "waiting": "En attente",
+      "draft": "Ma version"
+    },
+    "measure": {
+      "points": "Points",
+      "successes": "Réussites",
+      "goal-share": "Part de l'objectif",
+      "points-per-success": "Points par réussite",
+      "members": "Darons",
+      "tasks": "Tâches différentes",
+      "active-days": "Jours actifs"
+    },
+    "grouping": {
+      "day": "jour",
+      "weekday": "jour de la semaine",
+      "hour": "heure",
+      "member": "daron",
+      "task": "tâche",
+      "limit": "limite",
+      "proof": "photo",
+      "proposer": "auteur de tâche"
+    },
+    "proof": {
+      "with": "Avec photo",
+      "without": "Sans photo"
+    },
+    "title": {
+      "grouped": "{{subject}} par {{grouping}}",
+      "crossed": "{{subject}} et par {{grouping}}",
+      "cumulative": "cumul",
+      "proposed-by": "tâches de {{names}}",
+      "shortened_one": "{{name}} et {{count}} autre",
+      "shortened_other": "{{name}} et {{count}} autres"
+    },
+    "no-goal": "Sans objectif",
+    "no-success": "Aucune réussite",
+    "others": "Autres",
+    "bubble-size": "taille : {{measure}}",
+    "view-angle": "Angle de vue",
+    "rest_one": "et {{count}} autre",
+    "rest_other": "et {{count}} autres",
+    "enlarge": "Agrandir {{title}}",
+    "kind": {
+      "text": "Texte",
+      "number": "Nombre",
+      "light": "Voyant",
+      "shares": "Parts",
+      "bars": "Barres",
+      "line": "Courbe",
+      "bubbles": "Bulles",
+      "heat": "Chaleur",
+      "bars-3d": "Barres 3D"
+    },
+    "play": "Lecture",
+    "pause": "Pause",
+    "until": {
+      "day": "Jusqu'au {{name}}",
+      "hour": "Jusqu'à {{name}}"
+    },
+    "share": "Part",
+    "add": "Ajouter un composant",
+    "edit": "Modifier {{title}}",
+    "move-earlier": "Avancer {{title}}",
+    "move-later": "Reculer {{title}}",
+    "component-title": "Titre",
+    "remove-component": "Supprimer ce composant",
+    "remove-question": "Supprimer ce composant ?",
+    "delete": "Supprimer ce tableau",
+    "delete-question": "Supprimer ce tableau ?",
+    "propose": "Proposer",
+    "accept": "Accepter",
+    "refuse": "Refuser",
+    "remove": "Supprimer",
+    "settings": "Réglages",
+    "tab": {
+      "kind": "Type",
+      "data": "Données",
+      "filters": "Filtres",
+      "filters-count": "Filtres ({{count}})",
+      "slider": "Curseur"
+    },
+    "size": {
+      "legend": "Taille",
+      "small": "Petit",
+      "medium": "Moyen",
+      "large": "Grand"
+    },
+    "field": {
+      "shares-by": "Une part par",
+      "bubbles-by": "Une bulle par",
+      "x": "En X",
+      "y": "En Y",
+      "size": "Taille",
+      "color": "Couleur",
+      "height": "Hauteur",
+      "shown": "Montrer",
+      "tested": "Si",
+      "condition": "Est",
+      "threshold": "Seuil",
+      "on-text": "Allumé",
+      "off-text": "Éteint",
+      "cumulative": "Cumuler",
+      "poster": "En affiche",
+      "filtered": "Garder par",
+      "slid": "Faire défiler"
+    },
+    "no-color": "Aucune",
+    "no-slider": "Rien",
+    "keep-all": "Tout",
+    "slider-mode": {
+      "legend": "Position",
+      "until": "Jusqu'à",
+      "only": "Seulement"
+    }
   },
   "tasks": {
     "views": "Listes",

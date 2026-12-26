@@ -16,8 +16,8 @@ The script is
 [`.claude/workflows/feature-pipeline.js`](../../.claude/workflows/feature-pipeline.js),
 and [`.claude/workflows/README.md`](../../.claude/workflows/README.md) says
 how it is built. The ADR planned to save the script a first run generated.
-Nobody did, so the script was written by hand from the contract on 2026-12-13
-and no run had executed it on that date.
+Nobody did, so the script was written by hand from the contract on
+2026-12-13.
 
 ## Launch
 
@@ -85,17 +85,15 @@ says what the main session does with each.
   time.
 - Run it on a small feature first to see what it costs.
 
-## Not proven: which hooks read a workflow's agents
+## Which hooks read a workflow's agents
 
-The rewritten script has not run once since PR #495 merged it (measured on
-2026-12-19, no run in that session's transcript). Four of its agents, `start`,
-`integrate`, the visual setup and `open-pr`, carry no `isolation` and no
-read-only agent type (`grep -n "isolation" .claude/workflows/feature-pipeline.js`).
-Nothing in this repository shows whether a `PreToolUse` hook sees an `agent()`
-call of a workflow. So it is unknown whether `agent-runs-in-worktree` refuses
-those four, or whether `subagent-no-staging` and the brief checks guard any of
-them. The first run settles it. Read its first agent's result for a hook
-refusal before trusting the rest, and write here what it showed.
+Settled by the run that built PR #579 on 2026-12-24, whose record is in
+`docs/features/mois-des-darons/custom-boards/runs/`. The agents with no
+`isolation`, such as `start` and `integrate`, ran in the shared checkout, so
+`agent-runs-in-worktree` does not refuse an `agent()` call of a workflow. The
+hooks on Bash do read those agents: `no-broad-kill` refused a command of
+`implementation-05` and logged it. So a rule on how an agent is dispatched
+belongs in the script itself, because no hook reads the dispatch.
 
 ## See also
 

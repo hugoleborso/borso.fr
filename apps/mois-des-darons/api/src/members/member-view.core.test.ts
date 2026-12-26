@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { projectMember, projectTeam, type StoredMember } from './member-view.core';
+import {
+  projectBoardMember,
+  projectMember,
+  projectTeam,
+  type StoredMember,
+} from './member-view.core';
 
 const MEMBER: StoredMember = {
   id: 'member-1',
@@ -39,6 +44,16 @@ describe('projectMember', () => {
 
   it('makes an admin of nobody when the deployment names no one', () => {
     expect(projectMember(MEMBER, null).isAdmin).toBe(false);
+  });
+});
+
+describe('projectBoardMember', () => {
+  it('names a member and their goal, and neither their sign-in name nor their rights', () => {
+    expect(projectBoardMember({ ...MEMBER, isAdmin: true })).toEqual({
+      id: 'member-1',
+      pseudo: 'Papa Poule',
+      goalPoints: 300,
+    });
   });
 });
 

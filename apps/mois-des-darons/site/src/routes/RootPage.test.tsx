@@ -68,6 +68,15 @@ const SCORED = {
   ],
 };
 
+const BOARD = {
+  id: 'b1',
+  author: { memberId: 'm2', pseudo: 'Moustache' },
+  published: { name: 'Le point du matin', components: [] },
+  waiting: null,
+  draft: null,
+  isLastVersionRefused: false,
+};
+
 function renderVisit(answers: Readonly<Record<string, unknown>>) {
   vi.stubGlobal(
     'fetch',
@@ -96,6 +105,7 @@ function visitAs(competition: unknown, standings: unknown = NOBODY) {
     '/api/me': { member: MEMBER, competition },
     '/api/standings': standings,
     '/api/tasks': { tasks: [{ id: 't1', status: { kind: 'adopted' } }] },
+    '/api/boards': { boards: [BOARD], members: [] },
   });
 }
 
@@ -143,6 +153,24 @@ describe('RootPage', () => {
     expect(await screen.findByText('J-9')).toBeTruthy();
     await userEvent.click(screen.getByRole('button', { name: /Tâche prête/u }));
     expect(window.location.search).toBe('?ecran=taches');
+  });
+
+  it('opens the boards from the countdown, under the lit ranking, and comes back', async () => {
+    visitAs(BEFORE);
+    await userEvent.click(await screen.findByRole('button', { name: /^Tableaux ?1$/u }));
+    expect(window.location.search).toBe('?ecran=tableaux');
+    expect(screen.getByText('Le point du matin')).toBeTruthy();
+    expect(screen.getByRole('button', { current: 'page' }).textContent).toBe('Classement');
+    await userEvent.click(screen.getByRole('button', { name: 'Retour' }));
+    expect(await screen.findByText('J-9')).toBeTruthy();
+  });
+
+  it('opens a board from the tab of the ranking', async () => {
+    visitAs(RUNNING, SCORED);
+    await userEvent.click((await screen.findAllByRole('radio', { name: 'Tableaux' }))[0]!);
+    expect(window.location.search).toBe('?ecran=classement&vue=tableaux');
+    await userEvent.click(await screen.findByRole('button', { name: /Le point du matin/u }));
+    expect(window.location.search).toBe('?ecran=tableaux&tableau=b1');
   });
 
   it('names the goal of each member before the month', async () => {

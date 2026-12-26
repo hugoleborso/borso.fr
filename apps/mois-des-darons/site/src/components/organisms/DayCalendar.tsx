@@ -4,6 +4,7 @@ import { clsx } from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatMonthDay, formatWeekday, formatWeekdayInitial } from '../../lib/day-label.utils';
+import type { HeatStep } from '../../lib/heat-step.core';
 import type { StandingsDay } from '../../lib/queries/standings.queries';
 import { Panel } from '../atoms/Panel';
 import {
@@ -12,7 +13,6 @@ import {
   type DayFigureSize,
   DAYS_BEFORE_THE_FIRST,
   DAYS_OF_A_WEEK,
-  type HeatStep,
   selectDayFigureSize,
   selectShownDay,
 } from './day-calendar.core';

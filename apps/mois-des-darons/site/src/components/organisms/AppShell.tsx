@@ -16,7 +16,7 @@ interface AppShellProps {
 // @FollowsBlueprint organism-shell
 export function AppShell({ screen, phase, children }: AppShellProps) {
   return (
-    <div className="flex min-h-svh flex-col pt-safe pb-bar lg:pb-0">
+    <div className="flex min-h-svh flex-col px-safe pt-safe pb-bar lg:pb-0">
       <NavigationBar
         current={screen}
         phase={phase}

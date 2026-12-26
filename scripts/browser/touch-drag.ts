@@ -3,12 +3,12 @@ import {
   createSender,
   emulateTouch,
   openSession,
-  FIRST_VISIBLE_SCRIPT,
   pause,
   PROBE_SIGNAL,
   READ_PAGE_SCRIPT,
   RESET_PROBE_SCRIPT,
 } from './cdp-session';
+import { FIRST_VISIBLE_SCRIPT } from './first-visible';
 import {
   interpolateDragPath,
   resolveDragEnd,

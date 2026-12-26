@@ -1,11 +1,13 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createApp } from '@api/app';
 import { Browser, FIRST_ADMIN_PSEUDO, readRefusal, signUpAs } from './account-utils';
+import { buildBoardContent } from './board-content-utils';
 import { truncateAllTables } from './database-utils';
 import { buildSubscription } from './push-utils';
 
 const PARIS_MIDNIGHT_OF_FEBRUARY = '2027-02-01T00:00:00+01:00';
 const SOME_ID = '0b6f3c1e-6a53-4f0e-9d57-5a3f0a1c2b4d';
+const BOARD_CONTENT = buildBoardContent();
 const MIDDLEWARE_METHOD = 'ALL';
 
 type Audience = 'anyone' | 'member' | 'admin' | 'assistant';
@@ -65,6 +67,15 @@ const GATES: Readonly<Record<string, RouteGate>> = {
     frozenWrite: { body: { reason: 'Photo floue' } },
   },
   'GET /api/standings': { audience: 'member' },
+  'GET /api/boards': { audience: 'member' },
+  'POST /api/boards': { audience: 'member', frozenWrite: { body: BOARD_CONTENT } },
+  'PUT /api/boards/:id': { audience: 'member', frozenWrite: { body: BOARD_CONTENT } },
+  'DELETE /api/boards/:id': { audience: 'member', frozenWrite: { body: undefined } },
+  'POST /api/boards/:id/versions': { audience: 'member', frozenWrite: { body: BOARD_CONTENT } },
+  'POST /api/board-versions/:id/decision': {
+    audience: 'admin',
+    frozenWrite: { body: { isAccepted: true } },
+  },
   'GET /api/oauth/consent': { audience: 'member' },
   'POST /api/oauth/consent': { audience: 'member' },
   'GET /api/assistant-grants': { audience: 'member' },

@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  formatDayNumber,
+  formatShortWeekdayName,
+  formatWeekdayNameInitial,
   formatHour,
+  formatHourOfDay,
   formatMonthDay,
   formatShortWeekday,
   formatWeekday,
   formatWeekdayInitial,
+  formatWeekdayName,
 } from './day-label.utils';
 
 // @FollowsBlueprint test-pure-unit
@@ -39,5 +44,36 @@ describe('formatWeekdayInitial', () => {
       'J',
       'D',
     ]);
+  });
+});
+
+describe('formatWeekdayName', () => {
+  it('names the seven days, 1 for Monday', () => {
+    expect(['1', '2', '3', '4', '5', '6', '7'].map(formatWeekdayName)).toEqual([
+      'lundi',
+      'mardi',
+      'mercredi',
+      'jeudi',
+      'vendredi',
+      'samedi',
+      'dimanche',
+    ]);
+  });
+});
+
+describe('shorter names of a day', () => {
+  it('shortens a day of the week, down to its initial', () => {
+    expect(['3', '6'].map(formatShortWeekdayName)).toEqual(['mer.', 'sam.']);
+    expect(['3', '6'].map(formatWeekdayNameInitial)).toEqual(['M', 'S']);
+  });
+
+  it('keeps the number of a day of the month', () => {
+    expect(['2027-01-05', '2027-01-31'].map(formatDayNumber)).toEqual(['5', '31']);
+  });
+});
+
+describe('formatHourOfDay', () => {
+  it('reads an hour with its unit', () => {
+    expect(['0', '18'].map(formatHourOfDay)).toEqual(['0\u{202F}h', '18\u{202F}h']);
   });
 });
