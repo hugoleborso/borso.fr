@@ -8,6 +8,7 @@ import { Icon } from '../components/atoms/Icon';
 import { MonoNote } from '../components/atoms/MonoNote';
 import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
+import { ShrinkingGap } from '../components/atoms/ShrinkingGap';
 import { ActionLink } from '../components/molecules/ActionLink';
 import {
   isPlaceLive,
@@ -107,14 +108,15 @@ export function ShotgunPage() {
           <MonoNote>{t('shotgun.no-edition')}</MonoNote>
         </Show>
         {listPresent(myRegistration).map((existing) => (
-          <section key={existing.requestId} className="flex flex-col gap-3">
-            <p className="m-0 text-[16px]">
+          <section key={existing.requestId} className="contents">
+            <p className="m-0 text-[16px] short:text-[13px] short:leading-tight">
               {t('shotgun.already-requested', {
                 status: t(selectSeatStatusLabelKey(existing.status)),
               })}
             </p>
             {listWhen(isPlaceLive(existing.status), existing).map((live) => (
               <Fragment key="live-place">
+                <ShrinkingGap />
                 {profileToComplete.map((incomplete) => (
                   <RunnerProfileForm
                     key="runner-profile"
@@ -123,6 +125,7 @@ export function ShotgunPage() {
                     nextPath={selectRegistrationPath(live)}
                   />
                 ))}
+                <ShrinkingGap />
                 <ActionLink href={selectRegistrationPath(live)}>
                   {t('shotgun.see-my-registration')}
                 </ActionLink>
@@ -169,6 +172,7 @@ export function ShotgunPage() {
           ),
         )}
         <Show when={isSignedOut && claimableRequests.length === 0}>
+          <ShrinkingGap />
           <Button onClick={askToSignIn}>
             <Icon name="account" />
             {t('account.password.sign-in')}

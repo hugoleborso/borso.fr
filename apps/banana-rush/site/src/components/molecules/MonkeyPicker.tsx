@@ -16,7 +16,7 @@ export function MonkeyPicker({ value, taken, onChange, legend }: MonkeyPickerPro
   const { t } = useTranslation();
   return (
     <fieldset>
-      <legend className="mb-1 text-xs font-extrabold uppercase tracking-wide text-ink-soft">
+      <legend className="mb-1 short:mb-0.5 text-xs font-extrabold uppercase tracking-wide text-ink-soft">
         {legend}
       </legend>
       <div className="grid grid-cols-8 gap-1">

@@ -1,3 +1,9 @@
+import { requireSeat } from '@domain/rules/game-access.core';
+import {
+  type AbsenceSummary,
+  BUILT_PIECES,
+  type TableSeat,
+} from '@domain/views/live-message.types';
 import { fileURLToPath } from 'node:url';
 import type { Action, ActionRecord, RandomOutcome } from '@domain/action.types';
 import type { HandCardCounts } from '@domain/board/board.types';
@@ -6,7 +12,6 @@ import type { GameState } from '@domain/game-state.types';
 import { reduceRecord } from '@domain/reduce.core';
 import { act, makeRecord, withHand } from '@domain/rules/game-fixture.test-utils';
 import { scheduleRushRoll } from '@domain/rush/rush-clock.core';
-import type { TableSeat } from '@domain/views/live-message.types';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import {
   type BoardFixtureName,
@@ -37,6 +42,17 @@ export const TABLE_COLOURS: readonly PlayerColour[] = [
   'orange',
 ];
 const NICKNAMES = ['Camille', 'Hugo', 'Inès', 'Maximilienne Wilhelmine', 'Théo', 'Léa'];
+
+const EVERY_CARD = { wood: 9, brick: 9, wheat: 9, wool: 9, ore: 9, paper: 9, cloth: 9, coin: 9 };
+const LONGEST_ABSENCE: AbsenceSummary = {
+  reason: 'turn-timer',
+  turns: 12,
+  dice: null,
+  received: EVERY_CARD,
+  stolen: EVERY_CARD,
+  built: BUILT_PIECES.map((piece) => ({ piece, count: 2 })),
+  points: { before: 4, after: 9 },
+};
 
 export interface ViewportSize {
   readonly width: number;
@@ -116,6 +132,7 @@ export async function openTable(
       state.seats.map(({ seat }) => seat),
     ),
     log,
+    absence: requireSeat(state, OWN_SEAT).controller.kind === 'taken-over' ? LONGEST_ABSENCE : null,
   });
   const playSent = async (route: Route) => {
     const { action }: { action: Action } = route.request().postDataJSON();
@@ -205,4 +222,59 @@ export function startRush(): GameState {
 export function offer(from: SeatIndex): Action {
   const recipients = ([0, 1, 2, 3] as const).filter((seat) => seat !== from);
   return { type: 'offer-trade', ...TERMS, recipients };
+}
+
+export async function measureSeats(page: Page) {
+  return await page.evaluate(() => {
+    const seats = [...document.querySelectorAll('button[data-seat]')];
+    return seats.map((seat) => {
+      const frame = seat.getBoundingClientRect();
+      const parts = [
+        ...seat.querySelectorAll(
+          '[data-seat-face], [data-seat-name], [data-points], [data-hand-count]',
+        ),
+      ].map((part) => {
+        const text = document.createRange();
+        text.selectNodeContents(part);
+        const { top, bottom } = part.getBoundingClientRect();
+        const { left, right } = text.getBoundingClientRect();
+        return {
+          name: part
+            .getAttributeNames()
+            .filter((key) => key.startsWith('data-'))
+            .join(' '),
+          left,
+          right,
+          top,
+          bottom,
+        };
+      });
+      const spilled = parts.filter(
+        ({ left, right, top, bottom }) =>
+          left < frame.left || right > frame.right || top < frame.top || bottom > frame.bottom,
+      );
+      const overlaps = parts.flatMap((one, index) =>
+        parts
+          .slice(index + 1)
+          .filter(
+            (other) =>
+              one.left < other.right &&
+              other.left < one.right &&
+              one.top < other.bottom &&
+              other.top < one.bottom,
+          )
+          .map((other) => `${one.name} over ${other.name}`),
+      );
+      return {
+        seat: Number(seat.getAttribute('data-seat')),
+        isOpen: seat.getAttribute('aria-current') === 'true',
+        top: frame.top,
+        height: frame.height,
+        isInside: frame.left >= 0 && frame.right <= innerWidth,
+        cards: Number(seat.querySelector('[data-hand-count]')?.textContent),
+        points: Number(seat.querySelector('[data-points]')?.textContent),
+        faults: [...spilled.map(({ name }) => `${name} spills`), ...overlaps],
+      };
+    });
+  });
 }

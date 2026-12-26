@@ -77,6 +77,10 @@ createRuleTester().run('no-vertical-scroll-container', rule, {
       errors: [{ messageId: 'verticalScroll', data: { token: 'overflow-scroll' } }],
     },
     {
+      code: 'const BODY_CLASS_BY_LAYOUT = { list: "min-h-0 overflow-y-auto", none: "shrink-0" };',
+      errors: [{ messageId: 'verticalScroll', data: { token: 'overflow-y-auto' } }],
+    },
+    {
       code: 'const preview = <div className={composeClassName("p-4", "overflow-auto")} />;',
       errors: [{ messageId: 'verticalScroll', data: { token: 'overflow-auto' } }],
     },

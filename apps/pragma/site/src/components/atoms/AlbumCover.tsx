@@ -20,12 +20,13 @@ export function AlbumCover({
   const [hasArtFailed, setHasArtFailed] = useState<boolean>(false);
   const artUrl = buildCoverArtUrl(deezerAlbumId);
   const composed = composeClassName(albumCoverVariants({ size }), className);
+  const isTile = size === 'tile';
   const tint: CSSProperties = { backgroundColor: selectCoverColor(title) };
 
   if (artUrl === null || hasArtFailed) {
     return (
       <span aria-hidden="true" className={composed} style={tint}>
-        {selectCoverInitials(title)}
+        {isTile ? null : selectCoverInitials(title)}
       </span>
     );
   }

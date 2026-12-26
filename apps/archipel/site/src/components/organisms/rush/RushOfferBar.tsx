@@ -37,7 +37,7 @@ export function RushOfferBar({
   const hasManyOffers = offerCount > 1;
   return (
     <div
-      className="on-panel bg-panel mt-auto flex min-h-14.5 w-full shrink-0 items-center gap-1.5 rounded-[18px] py-1.5 pr-2 pl-2.5 shadow-[0_8px_22px_rgb(6_30_45/0.35)] lg:w-82.5 lg:self-end [[data-testid=confirm-bar]~&]:mt-0 lg:[[data-testid=trade-tray]~&]:mt-0"
+      className="on-panel bg-panel mt-auto flex min-h-14.5 short:min-h-13 w-full shrink-0 items-center gap-1.5 rounded-[18px] py-1.5 pr-2 pl-2.5 shadow-[0_8px_22px_rgb(6_30_45/0.35)] lg:w-82.5 lg:self-end [[data-testid=confirm-bar]~&]:mt-0 lg:[[data-testid=trade-tray]~&]:mt-0"
       role="group"
       aria-label={t('offer.label', {
         name: proposer?.name ?? '',

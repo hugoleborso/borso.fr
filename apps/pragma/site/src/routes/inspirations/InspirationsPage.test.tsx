@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
@@ -12,9 +11,9 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { FailureNotice } from '../../components/organisms/FailureNotice';
-import { outbox } from '../../lib/api.client';
-import { forgetSessionMember, rememberSessionMember } from '../../lib/session-marker.adapter';
 import { InspirationsPage } from './InspirationsPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 
 const CALL_ME_MAYBE = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -30,6 +29,16 @@ const CALL_ME_MAYBE = {
   authorName: null,
   createdAt: '2026-11-13T10:00:00.000Z',
   sketchCount: 1,
+};
+
+const READS: Readonly<Record<string, object>> = {
+  ...EMPTY_BAND_ANSWERS,
+  '/api/sketches/lanes': {
+    lanes: [{ id: 'lane-1', compositionId: 'composition-1', name: 'Brass', position: 0 }],
+  },
+  '/api/sketches/clips': {
+    clips: [{ id: 'clip-1', laneId: 'lane-1', inspirationId: CALL_ME_MAYBE.id, offsetSeconds: 0 }],
+  },
 };
 
 class SilentPlayer {
@@ -53,17 +62,18 @@ function answerApi(request: Request): Response {
       409,
     );
   }
-  return new Response(null, { status: 404 });
+  if (pathname === '/api/me') return jsonResponse({ memberId: 'member-1', firstName: 'Ada' });
+  return jsonResponse(READS[pathname] ?? {});
 }
 
 function renderInspirationsPage(): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
       <MemoryRouter initialEntries={['/inspirations']}>
         <InspirationsPage />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -124,11 +134,6 @@ describe('the inspirations page', () => {
   });
 
   it('names the sketch that refuses the deletion and keeps the card', async () => {
-    rememberSessionMember('member-1');
-    onTestFinished(async () => {
-      await Promise.all(outbox.read().refused.map(({ key }) => outbox.dismissRefusal(key)));
-      forgetSessionMember();
-    });
     renderInspirationsPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Delete Call Me Maybe' }));
     fireEvent.click(
@@ -143,11 +148,6 @@ describe('the inspirations page', () => {
   });
 
   it('tells an edit refused because the inspiration is gone, though its sheet closed first', async () => {
-    rememberSessionMember('member-1');
-    onTestFinished(async () => {
-      await Promise.all(outbox.read().refused.map(({ key }) => outbox.dismissRefusal(key)));
-      forgetSessionMember();
-    });
     const answer = deferred<Response>();
     stub?.restore();
     stub = stubFetch(async (request) =>
@@ -155,6 +155,9 @@ describe('the inspirations page', () => {
     );
     renderInspirationsPage();
     fireEvent.click(await screen.findByRole('button', { name: /^Edit/ }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Note' }), {
+      target: { value: 'the bass' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -163,6 +166,6 @@ describe('the inspirations page', () => {
       'This inspiration cannot be found.',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
-    expect(document.querySelector('[data-failure-notice]')?.textContent).toContain('Call Me Maybe');
+    expect(document.querySelector('[data-failure-notice]')?.textContent).toContain('the bass');
   });
 });

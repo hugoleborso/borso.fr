@@ -48,7 +48,8 @@ export function SessionSetlistPreviews({
       {setlists.length === 0 ? null : (
         <ul
           aria-label={t('sessions.view.setlist')}
-          className="m-0 flex list-none flex-col gap-5 p-0"
+          // eslint-disable-next-line borso/no-vertical-scroll-container -- the setlists are one list of like rows, the only thing that scrolls on this screen
+          className="relative m-0 flex min-h-15 list-none flex-col gap-5 overflow-y-auto overscroll-contain p-0"
         >
           {setlists.map((setlist) => (
             <li key={setlist.id}>

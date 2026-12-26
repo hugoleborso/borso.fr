@@ -38,6 +38,7 @@ describe('suggestedSongInput', () => {
       durationSeconds: 193,
       isrcs: ['USUM71116290'],
       tags: [],
+      sourceTracks: [],
       structureNotes: '',
       gimmickNotes: '',
       notes: '',

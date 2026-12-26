@@ -1,5 +1,6 @@
+import clsx from 'clsx';
 import { useForm } from '@tanstack/react-form';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { MINIMUM_PASSWORD_LENGTH } from '@domain/account-limits.core';
 import { listPresent } from '../../lib/optional.utils';
@@ -8,6 +9,7 @@ import { Button } from '../atoms/Button';
 import { ErrorText } from '../atoms/ErrorText';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
+import { ShrinkingGap } from '../atoms/ShrinkingGap';
 import { TextButton } from '../atoms/TextButton';
 import { FormField } from '../molecules/FormField';
 import {
@@ -17,6 +19,7 @@ import {
   isNewPasswordAsked,
   PASSWORD_FORM_MODES,
   type PasswordFormMode,
+  type PasswordFormStep,
   type PasswordFormValues,
   selectPasswordFormStep,
 } from './password-form.core';
@@ -26,6 +29,17 @@ const EMAIL_ID = 'password-sign-in-email';
 const PASSWORD_ID = 'password-sign-in-password';
 const DISPLAY_NAME_ID = 'password-sign-in-name';
 const NEW_PASSWORD_ID = 'password-sign-in-new-password';
+
+const CREDENTIALS_CLASS =
+  'contents short:in-data-under-back:grid short:in-data-under-back:items-end short:in-data-under-back:gap-2 short:in-data-under-back:*:aria-hidden:hidden';
+
+const CREDENTIALS_CLASS_BY_STEP: Readonly<Record<PasswordFormStep, string>> = {
+  'sign-in':
+    'short:in-data-under-back:grid-cols-[3fr_2fr] short:in-data-under-back:*:last:col-span-2',
+  'sign-up': 'short:in-data-under-back:grid-cols-[3fr_2fr]',
+  'new-password':
+    'short:grid short:gap-2 short:*:aria-hidden:hidden short:items-end short:grid-cols-2 short:*:first:col-span-2',
+};
 
 const MODE_LABEL_KEYS = {
   'sign-in': 'account.password.sign-in',
@@ -69,7 +83,7 @@ export function PasswordSignInForm({
 
   return (
     <form
-      className="flex flex-col gap-3"
+      className="contents"
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -89,6 +103,7 @@ export function PasswordSignInForm({
         }}
       />
       <Show when={view.asksDisplayName}>
+        <ShrinkingGap />
         <form.Field name="displayName">
           {(field) => (
             <FormField
@@ -103,66 +118,74 @@ export function PasswordSignInForm({
           )}
         </form.Field>
       </Show>
-      <form.Field name="email">
-        {(field) => (
-          <FormField
-            id={EMAIL_ID}
-            label={t('account.password.email')}
-            type="email"
-            value={field.state.value}
-            onValueChange={field.handleChange}
-            onBlur={field.handleBlur}
-            autoComplete="email"
-            required
-          />
-        )}
-      </form.Field>
-      <form.Field name="password">
-        {(field) => (
-          <FormField
-            id={PASSWORD_ID}
-            label={t('account.password.password')}
-            type="password"
-            value={field.state.value}
-            onValueChange={field.handleChange}
-            onBlur={field.handleBlur}
-            autoComplete={view.passwordAutoComplete}
-            minimumLength={view.passwordMinimumLength}
-            required
-          />
-        )}
-      </form.Field>
-      <Show when={view.offersForgottenPassword}>
-        <TextButton
-          onClick={() => {
-            onForgotten(form.state.values.email);
-          }}
-        >
-          {t('account.forgotten-password.link')}
-        </TextButton>
-      </Show>
-      <Show when={view.asksNewPassword}>
-        <form.Field name="newPassword">
+      <ShrinkingGap />
+      <div className={clsx(CREDENTIALS_CLASS, CREDENTIALS_CLASS_BY_STEP[step])}>
+        <form.Field name="email">
           {(field) => (
             <FormField
-              id={NEW_PASSWORD_ID}
-              label={t('account.password.new-password')}
-              type="password"
+              id={EMAIL_ID}
+              label={t('account.password.email')}
+              type="email"
               value={field.state.value}
               onValueChange={field.handleChange}
               onBlur={field.handleBlur}
-              autoComplete="new-password"
-              minimumLength={MINIMUM_PASSWORD_LENGTH}
+              autoComplete="email"
               required
             />
           )}
         </form.Field>
-      </Show>
+        <ShrinkingGap />
+        <form.Field name="password">
+          {(field) => (
+            <FormField
+              id={PASSWORD_ID}
+              label={t('account.password.password')}
+              type="password"
+              value={field.state.value}
+              onValueChange={field.handleChange}
+              onBlur={field.handleBlur}
+              autoComplete={view.passwordAutoComplete}
+              minimumLength={view.passwordMinimumLength}
+              required
+            />
+          )}
+        </form.Field>
+        <Show when={view.offersForgottenPassword}>
+          <ShrinkingGap />
+          <TextButton
+            onClick={() => {
+              onForgotten(form.state.values.email);
+            }}
+          >
+            {t('account.forgotten-password.link')}
+          </TextButton>
+        </Show>
+        <Show when={view.asksNewPassword}>
+          <ShrinkingGap />
+          <form.Field name="newPassword">
+            {(field) => (
+              <FormField
+                id={NEW_PASSWORD_ID}
+                label={t('account.password.new-password')}
+                type="password"
+                value={field.state.value}
+                onValueChange={field.handleChange}
+                onBlur={field.handleBlur}
+                autoComplete="new-password"
+                minimumLength={MINIMUM_PASSWORD_LENGTH}
+                required
+              />
+            )}
+          </form.Field>
+        </Show>
+      </div>
       {listPresent(failure).map((error) => (
-        <ErrorText key="password-sign-in-error">
-          {t(selectSignInErrorKey(error), SIGN_IN_ERROR_VALUES)}
-        </ErrorText>
+        <Fragment key="password-sign-in-error">
+          <ShrinkingGap />
+          <ErrorText>{t(selectSignInErrorKey(error), SIGN_IN_ERROR_VALUES)}</ErrorText>
+        </Fragment>
       ))}
+      <ShrinkingGap />
       <Button
         type="submit"
         variant="primary"

@@ -4,12 +4,13 @@ import type { JSX } from 'react';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
-import { followSaving, lockFormDuring } from '../../lib/outbox-saving.setup';
+import { followSaving, lockFormDuring } from '../../lib/saving-follow-up.setup';
 import { Avatar } from '../../components/atoms/Avatar';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { IconButton } from '../../components/atoms/IconButton';
 import { memberInitial } from '../../components/atoms/member-palette.utils';
+import { RecordName } from '../../components/atoms/RecordName';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { ListRow } from '../../components/molecules/ListRow';
 import { PageHeader } from '../../components/molecules/PageHeader';
@@ -76,7 +77,7 @@ export function MembersPage(): JSX.Element {
     setSelected(null);
   };
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
-  const selectedInstruments = useMemberInstruments(selected?.id ?? '', selected !== null);
+  const selectedInstruments = useMemberInstruments(selected?.id ?? '');
 
   const members = useMemo<readonly MemberRow[]>(
     () => membersQuery.data?.members ?? NO_MEMBERS,
@@ -89,12 +90,7 @@ export function MembersPage(): JSX.Element {
   const sortedMembers = useMemo(() => sortMembersByFirstName(members), [members]);
   const sortedInstruments = useMemo(() => sortInstrumentsByName(instruments), [instruments]);
 
-  const assignedInstrumentIds = useMemo<readonly string[]>(
-    () =>
-      selectedInstruments.data?.instruments.map((instrument) => instrument.id) ??
-      NO_ASSIGNED_INSTRUMENTS,
-    [selectedInstruments.data],
-  );
+  const assignedInstrumentIds = selectedInstruments.data?.instrumentIds ?? NO_ASSIGNED_INSTRUMENTS;
 
   const saveMember = (values: MemberFormValues): void => {
     const followUp = {
@@ -153,7 +149,7 @@ export function MembersPage(): JSX.Element {
                 })
               }
             >
-              {member.firstName}
+              <RecordName name={member.firstName} keptLines="one" />
             </ListRow>
             <IconButton
               variant="danger"
@@ -181,8 +177,12 @@ export function MembersPage(): JSX.Element {
   };
 
   return (
-    <section className="px-4 sm:px-9 py-3 sm:py-7 max-w-[1280px]">
-      <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('members.title')}>
+    <section className="px-4 sm:px-9 py-3 low-phone:py-1 low-phone-with-strip:py-0 sm:py-7 max-w-[1280px]">
+      <PageHeader
+        isTightOnLowPhone
+        back={{ to: '/band', label: t('band.title') }}
+        title={t('members.title')}
+      >
         <SectionTabs
           label={t('members.viewsLabel')}
           tabs={[

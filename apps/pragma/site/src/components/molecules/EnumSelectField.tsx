@@ -11,7 +11,6 @@ export interface EnumSelectFieldProps<Value extends string> {
   readonly options: readonly Value[];
   readonly labelOf: (option: Value) => string;
   readonly onChange: (value: Value) => void;
-  readonly onBlur: () => void;
 }
 
 // @FollowsBlueprint molecule-presentational
@@ -23,7 +22,6 @@ export function EnumSelectField<Value extends string>({
   options,
   labelOf,
   onChange,
-  onBlur,
 }: EnumSelectFieldProps<Value>): JSX.Element {
   return (
     <>
@@ -38,7 +36,6 @@ export function EnumSelectField<Value extends string>({
           const chosen = options.find((option) => option === picked);
           if (chosen !== undefined) onChange(chosen);
         }}
-        onBlur={onBlur}
       />
     </>
   );

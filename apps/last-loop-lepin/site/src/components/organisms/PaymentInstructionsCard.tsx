@@ -43,12 +43,12 @@ export function PaymentInstructionsCard({
   const deadline = new Date(instructions.deadline);
 
   return (
-    <section className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2 font-mono text-[12px] font-semibold uppercase tracking-[0.1em]">
+    <section className="flex flex-col gap-2 short:gap-0 short:-space-y-0.5">
+      <div className="flex items-center justify-between gap-2 short:pb-0.5 font-mono text-[12px] font-semibold uppercase tracking-[0.1em]">
         <Show when={place === 'page'}>
           <span>{t('payment.transfer')}</span>
         </Show>
-        <span className="bg-ink px-2.5 py-1 text-paper">
+        <span className="bg-ink px-2.5 py-1 short:py-0 short:leading-tight text-paper">
           {t('payment.deadline', {
             date: formatDayMonthNumber(deadline),
             time: formatHourMinute(deadline),
@@ -56,27 +56,29 @@ export function PaymentInstructionsCard({
         </span>
       </div>
       <div className="flex items-stretch border-2 border-ink bg-card">
-        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-4 py-1.5">
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-1 px-4 py-1.5 short:flex-row short:flex-wrap short:items-baseline short:justify-start short:gap-x-2 short:gap-y-0 short:px-3 short:py-0.5">
           <span className="font-mono text-[12px] font-semibold uppercase tracking-[2px]">
             {t('payment.edition', { year: editionYear })}
           </span>
-          <span className="font-display text-[26px] font-black uppercase leading-none">
+          <span className="font-display text-[26px] short:text-[22px] font-black uppercase leading-none">
             {t(KIND_TITLE_KEY_BY_KIND[kind])}
           </span>
         </div>
         <div className="flex w-28 shrink-0 items-center justify-center border-l-2 border-dashed border-ink bg-rust text-on-rust">
-          <span className="font-display text-[28px] font-black leading-none">
+          <span className="font-display text-[28px] short:text-[24px] font-black leading-none">
             {formatEuros(instructions.amountCents, locale)}
           </span>
         </div>
       </div>
-      <CopyRow label={t('payment.iban')} value={instructions.iban} />
-      <CopyRow label={t('payment.reference')} value={instructions.reference} />
-      {listPresent(instructions.weroHandle).map((handle) => (
-        <CopyRow key="wero" label={t('payment.wero')} value={handle} />
-      ))}
+      <div className="flex flex-col gap-2 short:gap-0 short:-space-y-0.5">
+        <CopyRow label={t('payment.iban')} value={instructions.iban} />
+        <CopyRow label={t('payment.reference')} value={instructions.reference} />
+        {listPresent(instructions.weroHandle).map((handle) => (
+          <CopyRow key="wero" label={t('payment.wero')} value={handle} />
+        ))}
+      </div>
       {listPresent(transferDeclaredAt).map((declaredAt) => (
-        <p key="declared" className="m-0 font-mono text-[12px] uppercase text-forest">
+        <p key="declared" className="m-0 short:pt-1.5 font-mono text-[12px] uppercase text-forest">
           {t('payment.declared', { date: formatRaceDate(new Date(declaredAt), locale) })}
         </p>
       ))}

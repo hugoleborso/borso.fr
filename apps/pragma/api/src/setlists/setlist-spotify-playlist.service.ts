@@ -1,3 +1,4 @@
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { selectPlaylistAction, type SetlistSpotifyPlaylist } from '@domain/spotify-playlist.core';
 import {
   reportTaggedFailure,
@@ -5,7 +6,7 @@ import {
 } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { getSongs } from '../songs/songs.service';
-import { type AnsweredSong, isStillToAsk } from '../songs/spotify-lookup-pass.core';
+import { type AnsweredSong, listLookupTargets } from '../songs/spotify-lookup-pass.core';
 import { runSpotifyLookupPass } from '../songs/spotify-lookup-pass.service';
 import { openConnectionAccess, type SpotifyOptions } from '../spotify/spotify-access.service';
 import {
@@ -36,7 +37,7 @@ const CLAIM_LIFETIME_MILLISECONDS = API_TIMEOUT_MILLISECONDS;
 
 export interface ExportSetlistParams {
   readonly setlistId: string;
-  readonly name: string;
+  readonly untitledName: string;
   readonly now: Date;
   readonly options: SpotifyOptions;
   readonly reportFailure: ((failure: TaggedFailure) => void) | undefined;
@@ -147,8 +148,9 @@ async function preparePlaylist(
   const songIds = new Set(setlistEntries.map((entry) => entry.songId));
   await runSpotifyLookupPass({ firstSongIds: [...songIds], now, options });
   const songs = await getSongs();
-  const isUnanswered = songs.some((song) => songIds.has(song.id) && isStillToAsk(song));
-  if (isUnanswered) return { kind: 'spotify-refused', step: 'lookup' };
+  const setlistSongs = songs.filter((song) => songIds.has(song.id));
+  if (listLookupTargets(setlistSongs, []).length > 0)
+    return { kind: 'spotify-refused', step: 'lookup' };
   const { trackUris, missingCount } = projectPlaylistContent(setlistEntries, songs);
   addWideEventFields({
     'spotify_playlist.track_count': trackUris.length,
@@ -159,10 +161,11 @@ async function preparePlaylist(
 }
 
 async function exportWithinBudget(params: ExportSetlistParams): Promise<SetlistExport> {
-  const { setlistId, name, now } = params;
+  const { setlistId, untitledName, now } = params;
   const options = { ...params.options, signal: AbortSignal.timeout(EXPORT_BUDGET_MILLISECONDS) };
   const setlist = await findSetlistById(setlistId);
   if (setlist === null) return { kind: 'setlist-not-found' };
+  const name = selectSetlistDisplayName(setlist.name, untitledName);
   const access = await openConnectionAccess({ now, options });
   if (access.kind === 'spotify-refused') return { kind: access.kind, step: 'connection' };
   if (access.kind !== 'open') return access;

@@ -12,7 +12,6 @@ import {
   signTakeUpload,
   writeCreatedTake,
 } from './queries/takes.queries';
-import { queryClient } from './query-client.setup';
 import { readBrowserTakeQueueStorage } from './take-queue.adapter';
 import { buildQueuedTake, type QueueTakeOutcome, type TakeDraft } from './take-queue.core';
 import { createTakeQueue, type TakeTransportResult } from './take-queue.store';
@@ -35,7 +34,7 @@ function waitFor(milliseconds: number): Promise<void> {
 export const takeQueue = createTakeQueue<ListedTake>({
   storage: readBrowserTakeQueueStorage(),
   transport: { sign: signTakeUpload, put: putTakeAudio, create: createTakeRecord },
-  onCreated: (take) => writeCreatedTake(queryClient, take),
+  onCreated: writeCreatedTake,
   onExhausted: (failure) => reportTakeUploadFailed(failure),
   onRetry: () => recordTakeBreadcrumb('take_upload_retried'),
   wait: waitFor,

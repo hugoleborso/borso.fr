@@ -32,5 +32,8 @@ Held by: `sketches.controller.test.ts` › leaves no orphan clip when its inspir
 Held by: `sketches.controller.test.ts` › answers the same clip when a placement is retried with the same id
 - A placement never takes over a clip of another composition.
 Held by: `sketches.controller.test.ts` › refuses a placement whose clip id is already a clip of another composition, and leaves that clip
+- A clip moved in time by one member and onto another lane by another holds
+  both moves.
+Held by: `sketches.controller.test.ts` › holds a move in time and a move onto another lane made by two members
 - Two moves of one clip at the same moment leave it at one of the two places.
 Held by: `sketches.controller.test.ts` › leaves the clip at one of two moves sent at the same moment

@@ -23,7 +23,7 @@ export function PasswordChangeAction(): JSX.Element {
   };
   return (
     <>
-      <Button icon="edit" variant="secondary" className="self-start" onClick={open}>
+      <Button icon="edit" variant="secondary" needsNetwork className="self-start" onClick={open}>
         {t('account.changePassword')}
       </Button>
       {isOpen ? (

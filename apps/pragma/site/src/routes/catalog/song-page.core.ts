@@ -1,6 +1,7 @@
 /** @Feature songs */
 
-import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
+import { isDurationTyped, type SourceTrack } from '@domain/source-track.core';
 
 export interface SetlistOfSong {
   readonly id: string;
@@ -43,4 +44,13 @@ export function describeSetlistsOfSong(
   return names.length > LONGEST_NAMES_WRITTEN_ON_THE_PAGE
     ? { kind: 'counted', setlists: holding }
     : { kind: 'written', messageKey: 'catalog.inSetlists', names };
+}
+
+// @FollowsBlueprint core-decision
+export function selectSourceTracksDuration(
+  durationSeconds: number | null,
+  tracks: readonly Pick<SourceTrack, 'durationSeconds'>[],
+): number | null {
+  const isSaidByItsOnlyRow = tracks.length === 1 && !isDurationTyped(durationSeconds, tracks);
+  return isSaidByItsOnlyRow ? null : durationSeconds;
 }

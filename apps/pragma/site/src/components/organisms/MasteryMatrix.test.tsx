@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { FailureNotice } from './FailureNotice';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -11,6 +10,7 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { MasteryMatrix, type MasteryMatrixInstrument } from './MasteryMatrix';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
 
 const MEMBERS = [
   { id: 'member-ada', firstName: 'Ada', color: '#c0392b' },
@@ -29,10 +29,10 @@ const DEFAULTS = [
 
 function renderMatrix(): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
       <MasteryMatrix members={MEMBERS} instruments={INSTRUMENTS} outcome="read" />
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -122,7 +122,7 @@ describe('MasteryMatrix', () => {
     fireEvent.change(score, { target: { value: '3' } });
     fireEvent.blur(score);
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The change could not be saved. Try again.',
+      'The server refused a change. Mastery',
     );
   });
 });

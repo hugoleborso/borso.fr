@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -8,8 +8,11 @@ const SITE_FOLDER = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const STYLESHEET = readFileSync(resolve(SITE_FOLDER, 'src/styles/tokens.css'), 'utf8');
 const PAGE_SHELL = readFileSync(resolve(SITE_FOLDER, 'index.html'), 'utf8');
 
-const SOURCES = readdirSync(resolve(SITE_FOLDER, 'src'), { recursive: true, encoding: 'utf8' })
-  .filter((path) => /\.tsx?$/.test(path) && !path.includes('.test.'))
+const SOURCE_MODULES = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}']);
+const SOURCES = Object.keys(SOURCE_MODULES)
+  .map((path) =>
+    relative(resolve(SITE_FOLDER, 'src'), fileURLToPath(new URL(path, import.meta.url))),
+  )
   .map((path) => ({ path, content: readFileSync(resolve(SITE_FOLDER, 'src', path), 'utf8') }));
 
 const VARIABLE_READ = /\((?:[a-z]+:)?--([\w-]+)(?=[)\s,_])/g;
@@ -60,6 +63,10 @@ function listNames(content: string, pattern: RegExp): string[] {
   return Array.from(content.matchAll(pattern), (found) => String(found[1]));
 }
 
+function readBaseRule(selector: string): string | undefined {
+  return new RegExp(`^  ${selector} \\{([^}]*)\\}`, 'm').exec(STYLESHEET)?.[1];
+}
+
 // @FollowsBlueprint test-pure-unit
 describe('the palette', () => {
   it('keeps every text readable on its ground', () => {
@@ -89,6 +96,28 @@ describe('the palette', () => {
         'pointer-events-none',
       ]),
     );
+  });
+});
+
+describe('the page', () => {
+  it('never scrolls itself, and holds each bar in its root', () => {
+    for (const selector of [':root', 'body']) {
+      expect(readBaseRule(selector)).toContain('overflow: hidden;');
+    }
+    expect(readBaseRule('#root')).toContain('overflow: clip;');
+    expect(readBaseRule('#root')).toContain('position: relative;');
+    expect(readBaseRule('#root')).toContain('height: 100svh;');
+  });
+
+  it('fixes nothing to the window but the points in flight and the unseen strip of the top, because iOS places it late after a turn', () => {
+    const page = {
+      path: 'index.html',
+      content: PAGE_SHELL.replace(/<div\s+data-top-strip[^>]*>/, ''),
+    };
+    const fixing = [...SOURCES, page].filter(({ content }) =>
+      /(?<![\w-])fixed(?![\w-])/.test(content),
+    );
+    expect(fixing.map(({ path }) => path)).toEqual(['lib/motion.setup.ts']);
   });
 });
 

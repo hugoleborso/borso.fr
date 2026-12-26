@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import {
   dealTo,
   HAND,
+  measureSeats,
   offer,
   openBuild,
   openTable,
@@ -130,60 +131,6 @@ async function listSpills(page: Page): Promise<string[]> {
         return !isInside || bottom > innerHeight;
       });
       return spilled.map((part) => `${tile.ariaLabel ?? ''}: ${part.outerHTML.slice(0, 80)}`);
-    });
-  });
-}
-
-async function measureSeats(page: Page) {
-  return await page.evaluate(() => {
-    const seats = [...document.querySelectorAll('button[data-seat]')];
-    return seats.map((seat) => {
-      const frame = seat.getBoundingClientRect();
-      const parts = [
-        ...seat.querySelectorAll(
-          '[data-seat-face], [data-seat-name], [data-points], [data-hand-count]',
-        ),
-      ].map((part) => {
-        const text = document.createRange();
-        text.selectNodeContents(part);
-        const { top, bottom } = part.getBoundingClientRect();
-        const { left, right } = text.getBoundingClientRect();
-        return {
-          name: part
-            .getAttributeNames()
-            .filter((key) => key.startsWith('data-'))
-            .join(' '),
-          left,
-          right,
-          top,
-          bottom,
-        };
-      });
-      const spilled = parts.filter(
-        ({ left, right, top, bottom }) =>
-          left < frame.left || right > frame.right || top < frame.top || bottom > frame.bottom,
-      );
-      const overlaps = parts.flatMap((one, index) =>
-        parts
-          .slice(index + 1)
-          .filter(
-            (other) =>
-              one.left < other.right &&
-              other.left < one.right &&
-              one.top < other.bottom &&
-              other.top < one.bottom,
-          )
-          .map((other) => `${one.name} over ${other.name}`),
-      );
-      return {
-        seat: Number(seat.getAttribute('data-seat')),
-        isOpen: seat.getAttribute('aria-current') === 'true',
-        height: frame.height,
-        isInside: frame.left >= 0 && frame.right <= innerWidth,
-        cards: Number(seat.querySelector('[data-hand-count]')?.textContent),
-        points: Number(seat.querySelector('[data-points]')?.textContent),
-        faults: [...spilled.map(({ name }) => `${name} spills`), ...overlaps],
-      };
     });
   });
 }

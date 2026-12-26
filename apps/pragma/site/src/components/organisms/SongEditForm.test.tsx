@@ -1,12 +1,16 @@
 // @vitest-environment jsdom
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import '../../i18n/i18n.setup';
 import { ApiError } from '../../lib/api.client';
-import { createIsolatedQueryClient } from '../../lib/queries/queries.test-utils';
+import {
+  createIsolatedQueryClient,
+  jsonResponse,
+  stubFetch,
+} from '../../lib/queries/queries.test-utils';
 import { SONG_CHARTS_MAX } from '@domain/input-limits.core';
 import { BLANK_SONG_DRAFT, type SongDraftState } from '../../routes/catalog/song-draft.core';
 import {
@@ -72,6 +76,18 @@ const LINKS: SongDraftState['links'] = [
 ];
 
 const DEEZER_TRACK_ID = '67238735';
+const PAST_THE_TYPING_PAUSE = { timeout: 4_000 };
+const HIT = {
+  deezerTrackId: '92720046',
+  title: 'Thunderstruck',
+  artist: 'AC/DC',
+  album: 'The Razors Edge',
+  deezerAlbumId: null,
+  durationSeconds: 292,
+  durationLabel: '4:52',
+  titleVersion: null,
+  isrcs: [],
+};
 
 interface RenderOptions {
   readonly section?: SongEditSection;
@@ -218,6 +234,54 @@ describe('SongEditForm', () => {
       artist: 'The Embers',
       defaultLineup: { 'member-lea': ['bass'] },
     });
+  });
+
+  it('keeps a track picked for the song when another tab opens', async () => {
+    const stub = stubFetch(() => Promise.resolve(jsonResponse({ hits: [HIT] })));
+    const showSection = renderForm(null);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'thunder' } });
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Thunderstruck/ }, PAST_THE_TYPING_PAUSE),
+    );
+
+    showSection('links');
+
+    expect(screen.getByText(HIT.deezerTrackId)).toBeDefined();
+    expect(screen.queryByText(DEEZER_TRACK_ID)).toBeNull();
+    stub.restore();
+  });
+
+  it('gives the song a source track in place of its own track, and its search back after', async () => {
+    const user = userEvent.setup();
+    const stub = stubFetch(() => Promise.resolve(jsonResponse({ hits: [HIT] })));
+    const onSubmit = vi.fn<(value: SongDraftState) => Promise<void>>().mockResolvedValue();
+    const showSection = renderForm(null, { onSubmit });
+    await user.click(screen.getByRole('button', { name: 'Add' }));
+    fireEvent.change(within(screen.getByRole('dialog')).getByRole('searchbox'), {
+      target: { value: 'thunder' },
+    });
+    fireEvent.click(
+      await screen.findByRole('button', { name: /Thunderstruck/ }, PAST_THE_TYPING_PAUSE),
+    );
+    await user.click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(screen.queryByRole('searchbox')).toBeNull();
+    showSection('links');
+    expect(screen.queryByText('Deezer metadata')).toBeNull();
+    showSection('identity');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+    expect(onSubmit.mock.calls[0]?.[0]).toMatchObject({
+      title: 'Slow Burn',
+      deezerTrackId: null,
+      durationSeconds: 292,
+      isDurationTyped: false,
+      sourceTracks: [{ deezerTrackId: HIT.deezerTrackId, title: 'Thunderstruck' }],
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Remove Thunderstruck' }));
+    expect(screen.getByRole('searchbox')).toBeDefined();
+    stub.restore();
   });
 
   it('turns pasted chords above lyrics into a preview in the viewer, with no ChordPro typed', async () => {

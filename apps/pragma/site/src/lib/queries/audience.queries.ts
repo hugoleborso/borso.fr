@@ -14,7 +14,6 @@ import {
   readStoredBallotToken,
   writeBallotToken,
 } from '../ballot-token.adapter';
-import { setlistKeys } from './setlists.queries';
 import {
   addSuggestedSongToPool,
   applyVoteToState,
@@ -27,10 +26,13 @@ import {
   withRoundAppended,
 } from './audience.utils';
 import { writeKeepingStaleness } from './cache-write.queries';
+import { STALE_ON_EVERY_VISIT_MS } from './network-retry.core';
 
 const AUDIENCE_WRITE_SCOPE = { id: 'audience-writes' } as const;
 
 const BALLOT_REJECTED_STATUS = 401;
+
+const SETLISTS_OF_THE_BAND = ['setlists'] as const;
 
 export const audienceKeys = {
   all: ['audience'] as const,
@@ -132,6 +134,7 @@ export function useConcertVoteState(
     },
     refetchInterval: (query) =>
       selectPollInterval(query.state.data?.state.round, pendingWriteCount),
+    staleTime: STALE_ON_EVERY_VISIT_MS,
     enabled: isEnabled && sessionId !== '',
   });
 }
@@ -179,20 +182,16 @@ export function useCastVote() {
     onMutate: async (variables) => {
       const stateKey = audienceKeys.state(variables.sessionId);
       await queryClient.cancelQueries({ queryKey: stateKey });
-      const previousState = queryClient.getQueryData<ConcertStateCache>(stateKey);
       writeKeepingStaleness<ConcertStateCache>(queryClient, stateKey, (old) =>
         applyVoteToState(old, variables.songId, 'cast'),
       );
-      return { previousState };
     },
-    onError: (_error, variables, context) => {
-      if (context?.previousState !== undefined) {
-        writeKeepingStaleness(
-          queryClient,
-          audienceKeys.state(variables.sessionId),
-          context.previousState,
-        );
-      }
+    onError: (_error, variables) => {
+      writeKeepingStaleness<ConcertStateCache>(
+        queryClient,
+        audienceKeys.state(variables.sessionId),
+        (shown) => applyVoteToState(shown, variables.songId, 'retract'),
+      );
     },
   });
 }
@@ -220,20 +219,16 @@ export function useRetractVote() {
     onMutate: async (variables) => {
       const stateKey = audienceKeys.state(variables.sessionId);
       await queryClient.cancelQueries({ queryKey: stateKey });
-      const previousState = queryClient.getQueryData<ConcertStateCache>(stateKey);
       writeKeepingStaleness<ConcertStateCache>(queryClient, stateKey, (old) =>
         applyVoteToState(old, variables.songId, 'retract'),
       );
-      return { previousState };
     },
-    onError: (_error, variables, context) => {
-      if (context?.previousState !== undefined) {
-        writeKeepingStaleness(
-          queryClient,
-          audienceKeys.state(variables.sessionId),
-          context.previousState,
-        );
-      }
+    onError: (_error, variables) => {
+      writeKeepingStaleness<ConcertStateCache>(
+        queryClient,
+        audienceKeys.state(variables.sessionId),
+        (shown) => applyVoteToState(shown, variables.songId, 'cast'),
+      );
     },
   });
 }
@@ -293,7 +288,7 @@ export function useRoundHistory(sessionId: string, isEnabled = true) {
         queryClient.getQueryData<RoundHistoryCache>(audienceKeys.rounds(sessionId)),
       );
       if (isFreshlySettled) {
-        await queryClient.invalidateQueries({ queryKey: setlistKeys.bySessionId(sessionId) });
+        await queryClient.invalidateQueries({ queryKey: SETLISTS_OF_THE_BAND });
       }
       return fetched;
     },

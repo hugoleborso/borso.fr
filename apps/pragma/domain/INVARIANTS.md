@@ -19,6 +19,15 @@ Held by: `api/src/realtime/derived-read-roots.test.ts` › lists in a slice’s 
   refreshes the screens that read that part.
 Held by: `api/src/realtime/derived-read-roots.test.ts` › lists the writer in the row of every slice a write cascades into
 
+## Read group
+
+- Every read route is kept on the phone or is an exception with its reason, so
+  a new feature cannot ship data that goes missing without network.
+Held by: `api/src/read-batch/read-group-coverage.test.ts` › puts every read route in one group, so a new slice cannot ship without choosing
+- Every collection of the band is read whole in one request, except the
+  registrations, which hold addresses and are read for one concert.
+Held by: `api/src/read-batch/read-group-coverage.test.ts` › reads every collection whole in one request, except the registrations of one concert
+
 ## Written root
 
 - Every write route says what it writes, so a new feature cannot ship writes

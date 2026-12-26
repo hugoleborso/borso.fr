@@ -80,6 +80,9 @@ export function buildSongsRouter() {
         });
         if (updatedSong.kind === 'empty') return context.json({ error: 'empty-update' }, 400);
         if (updatedSong.kind === 'not-found') return context.json({ error: 'not-found' }, 404);
+        if (updatedSong.kind === 'holds-source-tracks') {
+          return context.json({ error: 'song-holds-source-tracks' }, 400);
+        }
         if (updatedSong.kind === 'deezer-track-taken') {
           return context.json(
             {

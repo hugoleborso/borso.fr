@@ -15,18 +15,3 @@ export function selectOrderExitPath(setlistId: string, requestedBack: string | n
 export function buildOrderAddressFromSession(setlistId: string, sessionId: string): string {
   return `/setlists/${setlistId}/order?${new URLSearchParams({ [ORDER_BACK_PARAM]: `/sessions/${sessionId}` }).toString()}`;
 }
-
-const SETLISTS_ROOT = 'setlists';
-
-export interface OrderKnowledge {
-  readonly isFetchedAfterMount: boolean;
-  readonly hasKnownOrder: boolean;
-  readonly isOnline: boolean;
-  readonly waitingRoots: readonly string[];
-}
-
-export function isOrderReadyToEdit(knowledge: OrderKnowledge): boolean {
-  if (knowledge.isFetchedAfterMount) return true;
-  if (!knowledge.hasKnownOrder) return false;
-  return !knowledge.isOnline || knowledge.waitingRoots.includes(SETLISTS_ROOT);
-}

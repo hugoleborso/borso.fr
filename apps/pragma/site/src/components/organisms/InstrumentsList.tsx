@@ -13,6 +13,7 @@ import type { JSX } from 'react';
 import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
 import { Icon } from '../atoms/Icon';
+import { RecordName } from '../atoms/RecordName';
 import { INSTRUMENT_ICON_GLYPH } from '../molecules/lineup-slots.core';
 import { useLongPressDragSensors } from '../molecules/drag-sensors.hook';
 import { useDroppedOrder } from '../molecules/shown-drop.hook';
@@ -54,7 +55,7 @@ function InstrumentRow(
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={composeClassName(
         'relative flex min-h-11 items-center gap-2 rounded-md border border-rule bg-leaf px-2 py-1.5 transition-colors hover:border-rule-strong sm:gap-3 sm:px-3',
-        isDragging && 'opacity-40',
+        isDragging && 'z-20 shadow-cover',
       )}
     >
       <IconButton
@@ -74,7 +75,7 @@ function InstrumentRow(
         onClick={() => props.onSelect(props.row.id)}
       >
         <span className="flex min-w-0 flex-col">
-          <span className="break-words text-body leading-tight text-ink">{props.row.name}</span>
+          <RecordName name={props.row.name} className="text-body leading-tight text-ink" />
           <span className="break-words text-label text-ink-soft">{props.row.familyLabel}</span>
         </span>
       </ListRow>

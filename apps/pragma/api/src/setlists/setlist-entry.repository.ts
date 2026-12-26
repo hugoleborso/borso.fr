@@ -111,6 +111,19 @@ export async function listEntriesOfSetlists(
   return rows.map((row) => rowToEntry(row));
 }
 
+// @FollowsBlueprint repository-query
+export async function listAllEntries(): Promise<SetlistEntryRow[]> {
+  const rows = await getDatabase()
+    .select(ENTRY_PROJECTION)
+    .from(setlistEntryTable)
+    .orderBy(
+      asc(setlistEntryTable.setlistId),
+      asc(setlistEntryTable.position),
+      asc(setlistEntryTable.id),
+    );
+  return rows.map((row) => rowToEntry(row));
+}
+
 export async function updateEntry(
   setlistId: string,
   entryId: string,

@@ -5,24 +5,17 @@ import {
   DEFAULT_IMPROVEMENT_STATUS,
   rankImprovements,
 } from '@domain/improvement.core';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { InferResponseType } from 'hono/client';
-import { ApiError, api, isResponseSuccessful } from '../api.client';
+import { useLiveQuery } from '@tanstack/react-db';
+import { useMemo } from 'react';
+import type { api } from '../api.client';
+import { useBandChange } from '../band/band-change.hook';
+import type { BandRow } from '../band/band-lists.setup';
+import { useBandRead } from '../band/band-read.hook';
+import { changeBand, changeBandRow, readBand } from '../band/band.setup';
 import { applyVoteIntent, type VoteIntent } from './improvements.utils';
-import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
-import { readSessionMember } from '../session-marker.adapter';
 import type { Identified } from './repeated-creation.core';
 
-const IMPROVEMENTS_WRITE_SCOPE = { id: 'improvements-writes' } as const;
-
-export const improvementKeys = {
-  all: ['improvements'] as const,
-  list: () => [...improvementKeys.all, 'list'] as const,
-};
-
-type ImprovementsListResponse = InferResponseType<typeof api.api.improvements.$get>;
-export type ImprovementRow = ImprovementsListResponse['improvements'][number];
+export type ImprovementRow = BandRow<'improvements'>;
 type ImprovementCreateVariables = Identified<
   Parameters<typeof api.api.improvements.$post>[0]['json']
 >;
@@ -38,165 +31,77 @@ const NEW_IMPROVEMENT_DEFAULTS = {
   votedByViewer: false,
 } as const satisfies Partial<ImprovementRow>;
 
-async function listImprovements() {
-  const response = await api.api.improvements.$get();
-  if (!response.ok) throw new ApiError(response.status, `improvements ${response.status}`, null);
-  return response.json();
-}
-
+// @FollowsBlueprint query-band-read
 export function useImprovementsList() {
-  return useQuery({
-    queryKey: improvementKeys.list(),
-    queryFn: listImprovements,
-  });
+  const { collections } = readBand();
+  const { data: rows } = useLiveQuery((query) =>
+    query
+      .from({ improvement: collections.improvements })
+      .orderBy(({ improvement }) => improvement.id),
+  );
+  return useBandRead(
+    ['improvements'],
+    useMemo(() => ({ improvements: rankImprovements(rows) }), [rows]),
+  );
 }
 
-function writeList(
-  queryClient: ReturnType<typeof useQueryClient>,
-  rewrite: (improvements: readonly ImprovementRow[]) => ImprovementRow[],
-): void {
-  writeKeepingStaleness<ImprovementsListResponse>(queryClient, improvementKeys.list(), (old) => {
-    if (old === undefined) return old;
-    return { improvements: rankImprovements(rewrite(old.improvements)) };
-  });
-}
-
+// @FollowsBlueprint query-band-change
 export function useCreateImprovement() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: IMPROVEMENTS_WRITE_SCOPE,
-    mutationKey: improvementKeys.all,
-    mutationFn: async (variables: ImprovementCreateVariables) => {
-      const response = await api.api.improvements.$post({ json: variables });
-      if (!isResponseSuccessful(response))
-        throw new ApiError(response.status, `create ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables) => {
-      const listKey = improvementKeys.list();
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<ImprovementsListResponse>(listKey);
-      const inserted: ImprovementRow = {
+  const { collections, memberId } = readBand();
+  return useBandChange((variables: ImprovementCreateVariables) =>
+    changeBand('createImprovement', () => {
+      collections.improvements.insert({
         ...NEW_IMPROVEMENT_DEFAULTS,
         ...variables,
-        id: variables.id,
-        authorMemberId: readSessionMember() ?? '',
+        authorMemberId: memberId,
         createdAt: new Date().toISOString(),
-      };
-      writeList(queryClient, (improvements) => [...improvements, inserted]);
-      return { previousList };
-    },
-    onSuccess: (data, variables) => {
-      writeList(queryClient, (improvements) =>
-        settleTemporaryEntity(improvements, variables.id, data.improvement),
-      );
-    },
-    onError: (_error, _variables, context) => {
-      if (context?.previousList === undefined) return;
-      writeKeepingStaleness(queryClient, improvementKeys.list(), context.previousList);
-    },
-  });
+      });
+    }),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useUpdateImprovement() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: IMPROVEMENTS_WRITE_SCOPE,
-    mutationKey: improvementKeys.all,
-    mutationFn: async (variables: ImprovementUpdateVariables) => {
-      const { id, ...rest } = variables;
-      const response = await api.api.improvements[':id'].$put({ param: { id }, json: rest });
-      if (!response.ok) throw new ApiError(response.status, `update ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables) => {
-      const listKey = improvementKeys.list();
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<ImprovementsListResponse>(listKey);
-      const { id, ...patch } = variables;
-      writeList(queryClient, (improvements) =>
-        replaceEntityById(improvements, id, (improvement) => ({ ...improvement, ...patch })),
-      );
-      return { previousList };
-    },
-    onError: (_error, _variables, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, improvementKeys.list(), context.previousList);
-      }
-    },
-  });
+  const { improvements } = readBand().collections;
+  return useBandChange(({ id, ...patch }: ImprovementUpdateVariables) =>
+    changeBandRow('updateImprovement', 'improvements', id, {
+      patch,
+      draw: () => {
+        improvements.update(id, (improvement) => {
+          Object.assign(improvement, patch);
+        });
+      },
+    }),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useDeleteImprovement() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: IMPROVEMENTS_WRITE_SCOPE,
-    mutationKey: improvementKeys.all,
-    mutationFn: async (variables: { id: string }) => {
-      const response = await api.api.improvements[':id'].$delete({ param: { id: variables.id } });
-      if (!response.ok) throw new ApiError(response.status, `delete ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables) => {
-      const listKey = improvementKeys.list();
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<ImprovementsListResponse>(listKey);
-      writeList(queryClient, (improvements) =>
-        improvements.filter((improvement) => improvement.id !== variables.id),
-      );
-      return { previousList };
-    },
-    onError: (_error, _variables, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, improvementKeys.list(), context.previousList);
-      }
-    },
-  });
+  const { improvements } = readBand().collections;
+  return useBandChange(({ id }: { readonly id: string }) =>
+    changeBand('deleteImprovement', () => {
+      const isListed = improvements.has(id);
+      if (isListed) improvements.delete(id);
+    }),
+  );
 }
-
-const VOTE_REQUEST_BY_INTENT = {
-  cast: (id: string) => api.api.improvements[':id'].vote.$put({ param: { id } }),
-  withdraw: (id: string) => api.api.improvements[':id'].vote.$delete({ param: { id } }),
-} as const satisfies Record<VoteIntent, (id: string) => Promise<Response>>;
 
 export interface VoteVariables {
   readonly id: string;
   readonly intent: VoteIntent;
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useVoteOnImprovement() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: IMPROVEMENTS_WRITE_SCOPE,
-    mutationKey: improvementKeys.all,
-    mutationFn: async (variables: VoteVariables) => {
-      const response = await VOTE_REQUEST_BY_INTENT[variables.intent](variables.id);
-      if (!response.ok) throw new ApiError(response.status, `vote ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables) => {
-      const listKey = improvementKeys.list();
-      await queryClient.cancelQueries({ queryKey: listKey });
-      const previousList = queryClient.getQueryData<ImprovementsListResponse>(listKey);
-      writeList(queryClient, (improvements) =>
-        replaceEntityById(improvements, variables.id, (improvement) =>
-          applyVoteIntent(improvement, variables.intent),
-        ),
-      );
-      return { previousList };
-    },
-    onSuccess: (data) => {
-      writeList(queryClient, (improvements) =>
-        replaceEntityById(improvements, data.improvement.id, () => data.improvement),
-      );
-    },
-    onError: (_error, _variables, context) => {
-      if (context?.previousList !== undefined) {
-        writeKeepingStaleness(queryClient, improvementKeys.list(), context.previousList);
-      }
-    },
-  });
+  const { improvements } = readBand().collections;
+  return useBandChange(({ id, intent }: VoteVariables) =>
+    changeBandRow('voteOnImprovement', 'improvements', id, {
+      patch: {},
+      draw: () => {
+        improvements.update(id, (improvement) => {
+          Object.assign(improvement, applyVoteIntent(improvement, intent));
+        });
+      },
+    }),
+  );
 }

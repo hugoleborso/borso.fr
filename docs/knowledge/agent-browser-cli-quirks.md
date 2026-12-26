@@ -1,5 +1,5 @@
 ---
-summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clicks and fills, stale refs, lost routes, leaky offline mode, `networkidle` under Vite, relative screenshot paths, `find` and CSS uppercase, `--name` substrings, `tab` ids, `addinitscript` refused, an empty `::after` blocking a click, empty WebGL recordings, clipboard grant, Playwright `pages()[0]`.'
+summary: 'agent-browser traps: ignored launch flags, wedged sessions, no-op clicks and fills, stale refs, lost routes, leaky offline mode, `networkidle` under Vite, relative screenshot paths, `find` and CSS uppercase, `tab` ids, `addinitscript` refused, an empty `::after` blocking a click, empty WebGL recordings, clipboard grant, Playwright `pages()[0]`.'
 triggers:
   commands:
     - '\bagent-browser\b'
@@ -442,17 +442,6 @@ times, with `VALIDER`, `RUNNERS` and `KEYPAD`. Take the spelling from the i18n
 catalogue or from `get text`, or target a CSS selector such as `[role=tab]`.
 `scripts/phone.sh touch 'text=…'` also compares the rendered text since PR
 #493's kaizen, so it accepts either spelling (measured on the same page).
-
-## `find role … --name` clicks the first substring match
-
-The accessible name matches as a case-insensitive substring by default, and
-`find` acts on the first match without saying how many there were (measured
-on 0.45.0: `find role button text --name LL` returned `Suivre Camille Martin`).
-On PR #493 this tapped a runner's follow button instead of the `LL` marker,
-and `--name 'Marquer payé'` on a list confirmed the first row's runner, not the
-one intended. Pass `--exact`, which makes the name an exact, case-sensitive
-match, and take the ref of the intended row from `snapshot` when several rows
-carry the same button.
 
 ## Traps seen on PR #493 (2026-12-11 to 2026-12-15)
 

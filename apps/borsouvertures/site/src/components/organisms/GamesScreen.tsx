@@ -54,7 +54,8 @@ const SECTION_LABEL_KEY_BY_SECTION = {
 // @FollowsBlueprint component-lookup-table
 const SITE_BY_IS_LICHESS: ValueByFlag<GameSite> = { true: 'lichess', false: 'chesscom' };
 
-const SHORT_FIRST_IMPORT_CLASS = 'short:gap-2 short:-mb-6 short:[&_form]:py-1';
+const SHORT_FIRST_IMPORT_CLASS =
+  'short:gap-2 shorter:gap-1.5 shorter:[&>[role=tabpanel]]:gap-1.5 short:-mb-6 short:[&_form]:py-1';
 
 const FORM_BESIDE_THE_REST_CLASS =
   'sideways:grid-cols-2 sideways:grid-rows-[auto_auto_1fr] sideways:gap-x-6 sideways:max-w-none ' +
@@ -68,7 +69,9 @@ const FIRST_IMPORT_CLASS =
 
 // @FollowsBlueprint component-lookup-table
 const SCREEN_CLASS_BY_GAMES: ValueByFlag<string> = {
-  true: 'flex flex-col gap-4 w-full max-w-xl mx-auto',
+  true:
+    'flex flex-col gap-4 shorter:gap-2 shorter:[&>[role=tabpanel]]:gap-2 [[data-band]~main_&]:shorter:pt-1 w-full max-w-xl mx-auto ' +
+    'shorter:grid shorter:grid-cols-[auto_1fr] shorter:items-center shorter:gap-x-3 shorter:[&>[role=tabpanel]]:col-span-2 shorter:[&>[role=tabpanel]]:min-w-0',
   false: FIRST_IMPORT_CLASS,
 };
 
@@ -161,14 +164,16 @@ function KnownGames({ games }: GamesProps) {
   const { t } = useTranslation();
   return (
     <>
-      <GamesAnalysis games={games} />
-      <Card>
-        <TrainingLinkRow
-          icon="progress"
-          label={t('games.opening-results')}
-          onOpen={openOpeningResults}
-        />
-      </Card>
+      <div className="flex flex-col gap-5 shorter:grid shorter:grid-cols-2 shorter:gap-2 shorter:[&>:only-child]:col-span-2">
+        <GamesAnalysis games={games} />
+        <Card>
+          <TrainingLinkRow
+            icon="progress"
+            label={t('games.opening-results')}
+            onOpen={openOpeningResults}
+          />
+        </Card>
+      </div>
       <Suspense fallback={<p role="status">{t('games.loading')}</p>}>
         <FilteredGames games={games} />
       </Suspense>

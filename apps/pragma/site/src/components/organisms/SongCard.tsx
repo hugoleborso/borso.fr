@@ -1,13 +1,15 @@
 /** @Feature songs */
 
+import type { CoverTile } from '@domain/source-track.core';
 import { Link } from 'react-router-dom';
-import { AlbumCover } from '../atoms/AlbumCover';
 import { Icon } from '../atoms/Icon';
+import { RecordName } from '../atoms/RecordName';
 import type { ChartKindTag } from '../../routes/catalog/chart-kind.utils';
 import { ChartKindIcon } from '../molecules/ChartKindIcon';
 import { HeldInstrumentGlyphs, type HeldInstrumentGlyph } from '../molecules/HeldInstrumentGlyphs';
 import type { SongStatus } from '@domain/song-status.core';
 import { StatusChip } from '../molecules/StatusChip';
+import { SongCover } from '../molecules/SongCover';
 
 export interface SongCardProps {
   readonly id: string;
@@ -15,6 +17,7 @@ export interface SongCardProps {
   readonly detail: string;
   readonly instruments: readonly HeldInstrumentGlyph[];
   readonly deezerAlbumId: string | null;
+  readonly sourceTracks: readonly CoverTile[];
   readonly status: SongStatus;
   readonly chartKind: ChartKindTag;
 }
@@ -31,6 +34,7 @@ export function SongCard({
   detail,
   instruments,
   deezerAlbumId,
+  sourceTracks,
   status,
   chartKind,
 }: SongCardProps): JSX.Element {
@@ -39,14 +43,19 @@ export function SongCard({
       to={`/catalog/${id}`}
       className="flex h-full min-h-14 items-center gap-3 border-b border-rule py-1.5 text-ink no-underline hover:bg-hover lg:rounded-md lg:border lg:bg-leaf lg:px-3 lg:py-2.5 lg:hover:border-rule-strong"
     >
-      <AlbumCover title={title} deezerAlbumId={deezerAlbumId} />
+      <SongCover
+        title={title}
+        deezerAlbumId={deezerAlbumId}
+        sourceTracks={sourceTracks}
+        size="sm"
+      />
       <span className="flex min-w-0 flex-1 flex-col">
-        <span className="break-words font-display text-title leading-tight">{title}</span>
+        <RecordName name={title} className="font-display text-title leading-tight" />
         <span className="flex min-w-0 items-center gap-2 text-meta text-ink-soft">
           {instruments.length > 0 ? (
             <HeldInstrumentGlyphs instruments={instruments} size="sm" />
           ) : null}
-          <span className="min-w-0 break-words">{detail}</span>
+          <RecordName name={detail} />
         </span>
       </span>
       {chartKind === null ? null : <ChartKindIcon kind={chartKind} />}

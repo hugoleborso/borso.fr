@@ -1,5 +1,6 @@
 /** @Feature setlist-voting */
 
+import type { CoverTile } from '@domain/source-track.core';
 import clsx from 'clsx';
 import type { JSX, PointerEvent as ReactPointerEvent } from 'react';
 import { useState } from 'react';
@@ -24,15 +25,17 @@ import {
   selectZoneForOffset,
   SCORING_ZONES,
 } from '../../routes/setlists/vote-deck.core';
-import { AlbumCover } from '../atoms/AlbumCover';
 import { Badge } from '../atoms/Badge';
 import { PointsBadge } from '../atoms/PointsBadge';
+import { RecordName } from '../atoms/RecordName';
+import { SongCover } from '../molecules/SongCover';
 
 export interface DeckSong {
   readonly id: string;
   readonly title: string;
   readonly artist: string;
   readonly deezerAlbumId: string | null;
+  readonly sourceTracks: readonly CoverTile[];
   readonly createdAt: string;
 }
 
@@ -157,11 +160,20 @@ export function VoteDeck({
           onPointerCancel={dropDrag}
         >
           <div className="flex items-start gap-3 min-w-0">
-            <AlbumCover title={song.title} deezerAlbumId={song.deezerAlbumId} size="lg" />
+            <SongCover
+              title={song.title}
+              deezerAlbumId={song.deezerAlbumId}
+              sourceTracks={song.sourceTracks}
+              size="lg"
+            />
             <div className="min-w-0">
               {isNewSong ? <Badge tone="accent">{t('voting.newSong')}</Badge> : null}
-              <p className="text-label tracking-wider uppercase text-ink-soft m-0">{song.artist}</p>
-              <h2 className="font-display text-title leading-tight text-ink m-0">{song.title}</h2>
+              <p className="text-label tracking-wider uppercase text-ink-soft m-0">
+                <RecordName name={song.artist} keptLines="one" isInList={false} />
+              </p>
+              <h2 className="font-display text-title leading-tight text-ink m-0">
+                <RecordName name={song.title} isInList={false} />
+              </h2>
             </div>
           </div>
           <div className="flex items-center justify-between">

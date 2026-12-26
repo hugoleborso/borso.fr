@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { HEX_RADIUS, type Point } from './board-geometry.core';
 import type { PortAnchor } from './board-layout.core';
+import { SMALLEST_RATE_PIXELS, SMALLEST_TEXT_PIXELS } from './board-legibility.core';
 import { measureNearestBerth, measureSignRadius, traceSign } from './board-port.utils';
 import { MARK } from './board-proportions.utils';
 import {
@@ -31,6 +32,7 @@ const { cornerRoom } = MARK.port;
 
 const FINE_STEP = 0.05;
 const OVERLAP = 0.03;
+const SEEN_CLASH = 0.0026;
 const LAST_SWEEP = NEAREST + 0.9;
 const COASTS = [0, 60, 120, 180, 240, 300];
 
@@ -98,6 +100,20 @@ function traceWallOut(degrees: number): Shape {
   ]);
 }
 
+const MIRRORED = {
+  ...FACING_DOWN,
+  corners: [
+    { x: -HEX_RADIUS / 2, y: 0 },
+    { x: HEX_RADIUS / 2, y: 0 },
+  ],
+  outward: { x: 0, y: 1 },
+} as const;
+
+function wallSlot(share: number, middle = 0): Shape[] {
+  const half = measureSignRadius(1) * share;
+  return [-1, 1].map((side) => boxAround({ x: middle + side * (half + 2), y: 0 }, 4, 12));
+}
+
 // @FollowsBlueprint test-pure-unit
 describe('the outlines of a port', () => {
   it('traces the frame, a tile and the room of a corner as they are seen on the board', () => {
@@ -143,8 +159,8 @@ describe('standPorts', () => {
   );
 
   it('slides to the left when both sides are as calm, so the same board moors the same way', () => {
-    const { sign } = moorOne(FACING_DOWN, { controls: [traceWallOut(90)] });
-    expect(sign.x).toBeLessThan(-0.1);
+    const wall = boxAround({ x: 0, y: 1 }, 0.1, 4);
+    expect(moorOne(MIRRORED, { controls: [wall] }).sign.x).toBeLessThan(-0.1);
   });
 
   it('sails a little further out rather than slide along the coast', () => {
@@ -235,6 +251,41 @@ describe('standPorts', () => {
     const [first, second] = moor([FACING_RIGHT, { ...FACING_RIGHT, tile: 3 }], { scale: 0.6 });
     if (first === undefined || second === undefined) throw new Error('no port');
     expect(measureCover(second, traceSign(first))).toBe(0);
+  });
+
+  it('takes the left side of a piece when both sides cost the same', () => {
+    const pieces = [boxAround({ x: 0, y: 1 }, 1, 4)];
+    const { sign } = moorOne(MIRRORED, { pieces });
+    expect(sign.x).toBeLessThan(-0.1);
+  });
+
+  it('moves a sign already moored aside when the next one finds no free berth', () => {
+    const wall = traceWallOut(90);
+    const crowd = [faceCoast(0, 1), faceCoast(30, 2), faceCoast(60, 3), faceCoast(330, 4)];
+    const token = traceGroundDisc({ x: 1.1, y: 0 }, 0.3);
+    const ports = moor(crowd, { controls: [wall, token], scale: 1.3 });
+    for (const [index, port] of ports.entries()) {
+      const others = ports.toSpliced(index, 1);
+      const shapes = [wall, token, ...others.map(traceSign)];
+      expect(Math.max(...shapes.map((shape) => measureCover(port, shape)))).toBeLessThan(
+        SEEN_CLASH,
+      );
+    }
+  });
+
+  it('finds at full size a passage that falls between the berths it tries first', () => {
+    const walls = wallSlot(1.04, 0.12);
+    const port = moorOne(FACING_DOWN, { controls: walls });
+    expect(port.scale).toBe(1);
+    for (const wall of walls) expect(measureCover(port, wall)).toBeLessThan(SEEN_CLASH);
+  });
+
+  it('shrinks the signs to the smallest rate only where no berth is free at full size', () => {
+    const wide = moorOne(FACING_DOWN, { controls: wallSlot(1.02) });
+    const narrow = moorOne(FACING_DOWN, { controls: wallSlot(0.96) });
+    expect(wide.scale).toBe(1);
+    expect(narrow.scale).toBeCloseTo(SMALLEST_RATE_PIXELS / SMALLEST_TEXT_PIXELS, PRECISION);
+    for (const wall of wallSlot(0.96)) expect(measureCover(narrow, wall)).toBeLessThan(SEEN_CLASH);
   });
 
   it('faces its own coast and stays by it when nothing pushes it away', () => {

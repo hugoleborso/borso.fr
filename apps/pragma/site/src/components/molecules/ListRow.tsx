@@ -11,7 +11,7 @@ export interface ListRowProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const ROW_CLASS =
   'flex w-full min-h-11 cursor-pointer items-center gap-3 border-0 bg-transparent p-0 text-left text-ink ' +
-  'disabled:cursor-not-allowed focus-visible:outline-3 focus-visible:outline-focus';
+  'disabled:cursor-not-allowed focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-focus';
 
 const COVERING_CLASS = 'after:absolute after:inset-0 after:z-1';
 

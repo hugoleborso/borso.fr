@@ -1,9 +1,8 @@
 /** @Feature setlists */
 
-import { placeIdAfter } from '@domain/running-order.core';
-import type { SetlistSpotifyPlaylist } from '@domain/spotify-playlist.core';
-import { replaceEntityById } from './optimistic.utils';
 import { type Lineup, normalizeLineup, type StoredLineup } from '@domain/lineup.core';
+import { resolveSetlistStatus } from '@domain/setlist-vote.core';
+import type { BandRow } from '../band/band-lists.setup';
 
 export interface MinimalSetlistEntry {
   readonly id: string;
@@ -16,70 +15,22 @@ export interface MinimalSetlistEntry {
   readonly lineupOverride: Lineup | null;
 }
 
-export interface EntriesCache<TEntry extends MinimalSetlistEntry = MinimalSetlistEntry> {
-  readonly entries: readonly TEntry[];
-}
-
-export function applyEntryPatch<TEntry extends MinimalSetlistEntry>(
-  cache: EntriesCache<TEntry>,
-  entryId: string,
-  patch: Partial<TEntry>,
-): EntriesCache<TEntry> {
-  return {
-    entries: cache.entries.map((entry) => (entry.id === entryId ? { ...entry, ...patch } : entry)),
-  };
-}
-
-export function removeEntryById<TEntry extends MinimalSetlistEntry>(
-  cache: EntriesCache<TEntry>,
-  entryId: string,
-): EntriesCache<TEntry> {
-  return {
-    entries: cache.entries.filter((entry) => entry.id !== entryId),
-  };
-}
-
-export function reorderEntriesByIds<TEntry extends MinimalSetlistEntry>(
-  cache: EntriesCache<TEntry>,
-  entryIds: readonly string[],
-): EntriesCache<TEntry> {
-  const byId = new Map<string, TEntry>();
-  for (const entry of cache.entries) byId.set(entry.id, entry);
-  const reordered: TEntry[] = [];
-  for (const [index, entryId] of entryIds.entries()) {
-    const found = byId.get(entryId);
-    if (found === undefined) continue;
-    reordered.push({ ...found, position: index });
-  }
-  return { entries: reordered };
-}
-
-export interface OptimisticAppendInput {
-  readonly id: string;
-  readonly songId: string;
-  readonly energy?: number | null;
-  readonly keyOverride?: string | null;
-  readonly capo?: number | null;
-  readonly notes?: string;
-  readonly lineupOverride?: StoredLineup | null;
-}
+type EntryRow = BandRow<'setlistEntries'>;
+type SetlistRow = BandRow<'setlists'>;
+type SessionPlace = SetlistRow['sessionPlaces'][number];
 
 // @FollowsBlueprint utils-pure-module
-export function appendOptimisticEntry(
-  cache: EntriesCache,
-  input: OptimisticAppendInput,
-): EntriesCache {
-  const placeholder: MinimalSetlistEntry = {
-    id: input.id,
-    songId: input.songId,
-    position: cache.entries.length,
-    energy: input.energy ?? null,
-    keyOverride: input.keyOverride ?? null,
-    capo: input.capo ?? null,
-    notes: input.notes ?? '',
-    lineupOverride: input.lineupOverride == null ? null : normalizeLineup(input.lineupOverride),
+export function buildPlainEntry(
+  named: Pick<EntryRow, 'id' | 'setlistId' | 'songId' | 'position'>,
+): EntryRow {
+  return {
+    ...named,
+    energy: null,
+    keyOverride: null,
+    capo: null,
+    notes: '',
+    lineupOverride: null,
   };
-  return { entries: [...cache.entries, placeholder] };
 }
 
 export interface EntryPatchInput {
@@ -100,149 +51,85 @@ export function toEntryPatch(input: EntryPatchInput): Partial<MinimalSetlistEntr
   };
 }
 
-export interface MinimalSetlistSummary {
-  readonly id: string;
-  readonly name: string;
-  readonly status: 'voting' | 'locked';
-  readonly songCount: number;
-  readonly songIds: readonly string[];
-  readonly sessionIds: readonly string[];
-}
-
-export interface SetlistsCache<TSetlist extends MinimalSetlistSummary = MinimalSetlistSummary> {
-  readonly setlists: readonly TSetlist[];
-}
-
-export function appendSetlistToCache<TSetlist extends MinimalSetlistSummary>(
-  cache: SetlistsCache<TSetlist>,
-  setlist: TSetlist,
-): SetlistsCache<TSetlist> {
-  if (cache.setlists.some((existing) => existing.id === setlist.id)) return cache;
-  return { setlists: [...cache.setlists, setlist] };
-}
-
-export function removeSetlistFromCache<TSetlist extends MinimalSetlistSummary>(
-  cache: SetlistsCache<TSetlist>,
-  setlistId: string,
-): SetlistsCache<TSetlist> {
-  return { setlists: cache.setlists.filter((setlist) => setlist.id !== setlistId) };
-}
-
-export function renameSetlistInCache<TSetlist extends MinimalSetlistSummary>(
-  cache: SetlistsCache<TSetlist>,
-  setlistId: string,
-  name: string,
-): SetlistsCache<TSetlist> {
-  return {
-    setlists: cache.setlists.map((setlist) =>
-      setlist.id === setlistId ? { ...setlist, name } : setlist,
-    ),
-  };
-}
-
-export function showPlaylistInCache<TSetlist extends MinimalSetlistSummary>(
-  cache: SetlistsCache<TSetlist>,
-  setlistId: string,
-  spotifyPlaylist: SetlistSpotifyPlaylist | null,
-): SetlistsCache<TSetlist> {
-  return {
-    setlists: cache.setlists.map((setlist) =>
-      setlist.id === setlistId ? { ...setlist, spotifyPlaylist } : setlist,
-    ),
-  };
-}
-
-export function applySessionLinkInCache<TSetlist extends MinimalSetlistSummary>(
-  cache: SetlistsCache<TSetlist>,
-  setlistId: string,
-  sessionId: string,
-  isLinked: boolean,
-): SetlistsCache<TSetlist> {
-  return {
-    setlists: cache.setlists.map((setlist) => {
-      if (setlist.id !== setlistId) return setlist;
-      const withoutSession = setlist.sessionIds.filter((id) => id !== sessionId);
-      return {
-        ...setlist,
-        sessionIds: isLinked ? [...withoutSession, sessionId] : withoutSession,
-      };
-    }),
-  };
-}
-
-export function selectSetlistsNotOnSession<TSetlist extends MinimalSetlistSummary>(
-  setlists: readonly TSetlist[],
-  sessionId: string,
-): TSetlist[] {
-  return setlists.filter((setlist) => !setlist.sessionIds.includes(sessionId));
+// @FollowsBlueprint utils-pure-module
+export function groupEntriesBySetlist<Entry extends { readonly setlistId: string }>(
+  rows: readonly Entry[],
+): Record<string, Entry[]> {
+  const grouped: Record<string, Entry[]> = {};
+  for (const row of rows) (grouped[row.setlistId] ??= []).push(row);
+  return grouped;
 }
 
 // @FollowsBlueprint utils-pure-module
-export function settleAppendedEntry<TEntry extends MinimalSetlistEntry>(
-  cache: EntriesCache<TEntry>,
-  temporaryId: string,
-  settled: { readonly id: string; readonly position: number },
-): EntriesCache<TEntry> {
-  return {
-    entries: cache.entries.map((entry) =>
-      entry.id === temporaryId ? { ...entry, id: settled.id, position: settled.position } : entry,
-    ),
-  };
+export function summarizeSetlists<Setlist extends SetlistRow>(
+  setlists: readonly Setlist[],
+  knownEntries: readonly Pick<EntryRow, 'setlistId' | 'songId'>[] | undefined,
+): Setlist[] {
+  const grouped = knownEntries === undefined ? null : groupEntriesBySetlist(knownEntries);
+  return setlists.map((setlist) => {
+    const status = resolveSetlistStatus(setlist.status);
+    if (grouped === null) return { ...setlist, status };
+    const songIds = (grouped[setlist.id] ?? []).map((entry) => entry.songId);
+    return { ...setlist, status, songIds, songCount: songIds.length };
+  });
 }
 
-export interface OptimisticSongAppend {
-  readonly temporaryId: string;
-  readonly songId: string;
+function findPlace(
+  { sessionPlaces }: Pick<SetlistRow, 'sessionPlaces'>,
+  sessionId: string,
+): SessionPlace | undefined {
+  return sessionPlaces.find((place) => place.sessionId === sessionId);
 }
 
 // @FollowsBlueprint utils-pure-module
-export function appendOptimisticSongs(
-  cache: EntriesCache,
-  appends: readonly OptimisticSongAppend[],
-): EntriesCache {
-  return appends.reduce(
-    (current, append) =>
-      appendOptimisticEntry(current, { id: append.temporaryId, songId: append.songId }),
-    cache,
+export function selectSetlistsOfSession<Setlist extends SetlistRow>(
+  setlists: readonly Setlist[],
+  sessionId: string,
+): Setlist[] {
+  return setlists
+    .flatMap((setlist) => {
+      const place = findPlace(setlist, sessionId);
+      return place === undefined ? [] : [{ setlist, position: place.position }];
+    })
+    .toSorted((left, right) => left.position - right.position)
+    .map(({ setlist }) => setlist);
+}
+
+export function selectNextSessionPlace(
+  setlists: readonly SetlistRow[],
+  sessionId: string,
+): SessionPlace {
+  const position = setlists.reduce(
+    (next, setlist) => Math.max(next, (findPlace(setlist, sessionId)?.position ?? -1) + 1),
+    0,
   );
+  return { sessionId, position };
 }
 
-// @FollowsBlueprint utils-settle-temporary-entity
-export function settleAppendedEntries<TEntry extends MinimalSetlistEntry>(
-  cache: EntriesCache<TEntry>,
-  temporaryIds: readonly string[],
-  settledEntries: readonly { readonly id: string; readonly position: number }[],
-): EntriesCache<TEntry> {
-  return temporaryIds.reduce((current, temporaryId, index) => {
-    const settled = settledEntries[index];
-    if (settled === undefined) return current;
-    return settleAppendedEntry(current, temporaryId, settled);
-  }, cache);
-}
+type SessionLinks = Pick<SetlistRow, 'sessionIds' | 'sessionPlaces'>;
 
-// @FollowsBlueprint utils-pure-module
-export function insertEntryAfter<TEntry extends MinimalSetlistEntry>(
-  cache: EntriesCache<TEntry>,
-  entry: TEntry,
-  precedingIds: readonly string[],
-): EntriesCache<TEntry> {
-  const ids = cache.entries.map(({ id }) => id);
-  const withReturned = [...cache.entries, entry];
-  return reorderEntriesByIds({ entries: withReturned }, placeIdAfter(ids, entry.id, precedingIds));
-}
-
-// @FollowsBlueprint utils-pure-module
-export function settleRestoredEntry<TEntry extends MinimalSetlistEntry>(
-  cache: EntriesCache<TEntry>,
-  placeholderId: string,
-  restored: TEntry,
-): EntriesCache<TEntry> {
+export function unlinkFromSession(
+  { sessionIds, sessionPlaces }: SessionLinks,
+  sessionId: string,
+): SessionLinks {
   return {
-    entries: replaceEntityById(cache.entries, placeholderId, ({ position }) => ({
-      ...restored,
-      position,
-    })),
+    sessionIds: sessionIds.filter((id) => id !== sessionId),
+    sessionPlaces: sessionPlaces.filter((place) => place.sessionId !== sessionId),
   };
+}
+
+export function linkToSession(links: SessionLinks, place: SessionPlace): SessionLinks {
+  if (findPlace(links, place.sessionId) !== undefined) return links;
+  return {
+    sessionIds: [...links.sessionIds, place.sessionId],
+    sessionPlaces: [...links.sessionPlaces, place],
+  };
+}
+
+export function selectSetlistsNotOnSession<
+  TSetlist extends { readonly sessionIds: readonly string[] },
+>(setlists: readonly TSetlist[], sessionId: string): TSetlist[] {
+  return setlists.filter((setlist) => !setlist.sessionIds.includes(sessionId));
 }
 
 // @FollowsBlueprint utils-pure-module
@@ -251,18 +138,6 @@ export function toWritableLineup(lineup: Lineup | null): Record<string, string[]
   return Object.fromEntries(
     Object.entries(lineup).map(([memberId, instrumentIds]) => [memberId, [...instrumentIds]]),
   );
-}
-
-export interface EntryBatch {
-  readonly songIds: string[];
-  readonly entryIds: string[];
-}
-
-export function buildEntryBatch(appends: readonly OptimisticSongAppend[]): EntryBatch {
-  return {
-    songIds: appends.map((append) => append.songId),
-    entryIds: appends.map((append) => append.temporaryId),
-  };
 }
 
 export interface RestoredEntryBody extends Pick<

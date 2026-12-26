@@ -40,7 +40,7 @@ export function RunnerProfileHeader({
 }: RunnerProfileHeaderProps) {
   const { t } = useTranslation();
   return (
-    <header className="flex shrink-0 flex-col gap-1 border-2 border-ink bg-forest px-4 py-3 text-paper">
+    <header className="flex shrink-0 flex-col gap-1 short:gap-0.5 border-2 border-ink bg-forest px-4 py-3 short:py-1.5 text-paper">
       {listPresent(editionName).map((shown) => (
         <span
           key="edition"

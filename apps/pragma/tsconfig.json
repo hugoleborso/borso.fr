@@ -29,8 +29,10 @@
     "cdk/test/**/*.ts",
     "test/**/*.ts",
     "scripts/**/*.ts",
+    "browser/**/*.ts",
     "vite.config.ts",
     "vitest.config.ts",
+    "vitest.browser.config.ts",
     "drizzle.config.ts"
   ]
 }

@@ -6,6 +6,7 @@ import {
   mergeIdenticalReads,
   pairAnswersWithReads,
   readContentType,
+  readEtag,
   readIdentity,
   splitForRetry,
   takeNextBatch,
@@ -42,6 +43,15 @@ describe('which calls ride a read batch', () => {
     const init = { method: 'get', headers: new Headers({ 'X-Ballot-Token': 'ballot-1' }) };
 
     expect(toBatchedRead('/api/audience/votes', init, '')).toStrictEqual(BALLOT);
+  });
+
+  it('carries the version of the list the phone holds', () => {
+    const init = { headers: { 'If-None-Match': '"v1"' } };
+
+    expect(toBatchedRead('/api/songs', init, '')).toStrictEqual({
+      path: '/api/songs',
+      headers: { 'if-none-match': '"v1"' },
+    });
   });
 
   it.each([
@@ -164,6 +174,7 @@ describe('the answers of a batch', () => {
     ['a status that is not whole', { answers: [answered, { ...answered, status: 200.5 }] }],
     ['a status as text', { answers: [answered, { ...answered, status: '200' }] }],
     ['a content type that is a number', { answers: [answered, { ...answered, contentType: 1 }] }],
+    ['a version that is not text', { answers: [answered, { ...answered, etag: 1 }] }],
     ['a body that is not text', { answers: [answered, { ...answered, body: {} }] }],
   ])('refuses an answer with %s', (_, answer) => {
     expect(pairAnswersWithReads(['songs', 'missing'], answer)).toBeNull();
@@ -190,6 +201,16 @@ describe('the response each caller receives', () => {
     expect(response.status).toBe(401);
     expect(readContentType(response)).toBe('application/json');
     expect(await response.json()).toStrictEqual({ error: 'session-invalid' });
+  });
+
+  it('carries the version of the list, on a whole answer and on an unchanged one', () => {
+    const answered = { contentType: null, body: '', etag: '"v1"' };
+
+    expect(readEtag(toCallerResponse({ ...answered, status: 200 }))).toBe('"v1"');
+    expect(readEtag(toCallerResponse({ ...answered, status: 304 }))).toBe('"v1"');
+    expect(readEtag(toCallerResponse({ status: 200, contentType: null, body: '' }))).toBe(
+      undefined,
+    );
   });
 
   it('sets no content type when the read had none', () => {

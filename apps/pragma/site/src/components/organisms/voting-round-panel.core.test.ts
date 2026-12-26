@@ -4,6 +4,7 @@ import {
   buildShortVoteAddress,
   hasAnyRoundOpened,
   isRoundAlreadyOpen,
+  isVotePartReachable,
   buildVoteAddress,
   selectParticipation,
   selectRoundHistoryLines,
@@ -173,5 +174,18 @@ describe('isRoundAlreadyOpen', () => {
     expect(isRoundAlreadyOpen(new ApiError(409, 'open-round 409', null))).toBe(true);
     expect(isRoundAlreadyOpen(new ApiError(404, 'open-round 404', null))).toBe(false);
     expect(isRoundAlreadyOpen(new Error('offline'))).toBe(false);
+  });
+});
+
+describe('isVotePartReachable', () => {
+  it.each([
+    ['vote', true, true],
+    ['vote', false, true],
+    ['standing', true, true],
+    ['standing', false, false],
+    ['rounds', true, true],
+    ['rounds', false, false],
+  ] as const)('answers for the %s part with the network at %s: %s', (part, isOnline, expected) => {
+    expect(isVotePartReachable(part, isOnline)).toBe(expected);
   });
 });

@@ -4,7 +4,18 @@ export const PRESS_WHILE_TYPING_ATTRIBUTE = 'data-press-while-typing';
 export const CLICK_FOLLOWS_WITHIN_MS = 400;
 
 const IN_CAPTURE: AddEventListenerOptions = { capture: true };
-const FOCUSED_FIELD_SELECTOR = 'input:focus, textarea:focus, [contenteditable="true"]:focus';
+const INPUT_TYPES_WITHOUT_KEYBOARD = [
+  'checkbox',
+  'radio',
+  'range',
+  'button',
+  'submit',
+  'reset',
+  'file',
+  'color',
+] as const;
+const TYPED_INPUT_SELECTOR = `input:not(${INPUT_TYPES_WITHOUT_KEYBOARD.map((type) => `[type="${type}"]`).join()})`;
+const FOCUSED_FIELD_SELECTOR = `:is(${TYPED_INPUT_SELECTOR}, textarea, [contenteditable="true"]):focus`;
 
 // @FollowsBlueprint injected-browser-api
 export function holdLayoutThroughPress(host: Window = window): void {

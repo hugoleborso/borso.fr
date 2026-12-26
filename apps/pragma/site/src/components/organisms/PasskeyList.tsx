@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { PasskeySummary } from '../../lib/queries/me.queries';
 import { Button } from '../atoms/Button';
+import { RecordName } from '../atoms/RecordName';
 
 export interface PasskeyListProps {
   readonly passkeys: readonly PasskeySummary[];
@@ -22,10 +23,11 @@ export function PasskeyList(props: PasskeyListProps): JSX.Element {
         <ul className="list-none p-0 m-0 mb-4 flex flex-col gap-2">
           {props.passkeys.map((passkey) => (
             <li key={passkey.id} className="flex items-center justify-between gap-3">
-              <span className="text-ink">{passkey.label}</span>
+              <RecordName name={passkey.label} className="text-ink" />
               <Button
                 icon="trash"
                 type="button"
+                needsNetwork
                 variant="quiet"
                 onClick={() => props.onRemove(passkey.id)}
               >
@@ -38,6 +40,7 @@ export function PasskeyList(props: PasskeyListProps): JSX.Element {
       <Button
         icon="fingerprint"
         type="button"
+        needsNetwork
         variant="secondary"
         disabled={props.isAdding}
         onClick={props.onAdd}

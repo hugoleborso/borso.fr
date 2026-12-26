@@ -3,37 +3,58 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
+import { STAGE_VIEW_KEYS } from '../../lib/stage-geometry.core';
 import { STAGE_CONTROLS_ATTRIBUTE } from '../../lib/stage-scene.adapter';
+import { STAGE_LAYERS, type StageLayers } from '../../routes/sessions/gear-stage.core';
 import { ConcertStage } from './ConcertStage';
+
+const THEMED_INK_PATTERN = /(^|:)(text|bg)-(ink|paper|glass|hover)/;
+
+function renderStage(layers: StageLayers): void {
+  render(
+    <MemoryRouter>
+      <ConcertStage
+        bridge={{ attach: () => undefined, show: vi.fn(), fly: vi.fn() }}
+        load="ready"
+        scenery={{
+          selected: null,
+          litObjects: null,
+          listedObjects: [],
+          areCablesShown: true,
+          areMusiciansShown: true,
+          isBriefVisit: false,
+        }}
+        labels={[]}
+        layers={layers}
+        back={{ to: '/sessions', label: 'Sessions' }}
+        isFullScreen={false}
+        onPick={vi.fn()}
+        onLayerToggle={vi.fn()}
+        onFullScreenToggle={vi.fn()}
+      />
+    </MemoryRouter>,
+  );
+}
 
 // @FollowsBlueprint test-component-render
 describe('ConcertStage', () => {
   afterEach(cleanup);
 
+  it('writes every control over the stage in the ink of the stage, whatever the theme of the phone', () => {
+    renderStage({ cables: true, names: false, musicians: true });
+    const controls = [
+      ...screen.getAllByRole('button').filter((button) => button.textContent !== ''),
+      screen.getByRole('link', { name: 'Sessions' }),
+    ];
+    expect(controls).toHaveLength(STAGE_LAYERS.length + STAGE_VIEW_KEYS.length + 1);
+    for (const { classList } of controls) {
+      expect(classList.contains('text-stage-ink')).toBe(true);
+      expect([...classList].filter((name) => THEMED_INK_PATTERN.test(name))).toEqual([]);
+    }
+  });
+
   it('stacks its two rows of buttons in one column, so they never meet on a low stage', () => {
-    render(
-      <MemoryRouter>
-        <ConcertStage
-          bridge={{ attach: () => undefined, show: vi.fn(), fly: vi.fn() }}
-          load="ready"
-          scenery={{
-            selected: null,
-            litObjects: null,
-            listedObjects: [],
-            areCablesShown: true,
-            areMusiciansShown: true,
-            isBriefVisit: false,
-          }}
-          labels={[]}
-          layers={{ cables: true, names: true, musicians: true }}
-          back={{ to: '/sessions', label: 'Sessions' }}
-          isFullScreen={false}
-          onPick={vi.fn()}
-          onLayerToggle={vi.fn()}
-          onFullScreenToggle={vi.fn()}
-        />
-      </MemoryRouter>,
-    );
+    renderStage({ cables: true, names: true, musicians: true });
     const rows = screen.getAllByRole('group');
     expect(rows).toHaveLength(2);
     expect(new Set(rows.map((row) => row.parentElement)).size).toBe(1);

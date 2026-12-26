@@ -43,27 +43,35 @@ export interface BodyProps {
 function RelayRunnerPicker({ relayMembers, ranBySlotIndex, onPickRunner }: BodyProps) {
   const { t } = useTranslation();
   return (
-    <fieldset className="flex flex-col gap-2 border-0 p-0 m-0">
-      <legend className="mb-2 font-mono text-[12px] font-semibold uppercase tracking-[2px]">
+    <div
+      role="radiogroup"
+      aria-label={t('self-punch.relay-runner-question')}
+      className="flex min-h-24 shrink flex-col gap-2"
+    >
+      <p className="m-0 shrink-0 font-mono text-[12px] font-semibold uppercase tracking-[2px]">
         {t('self-punch.relay-runner-question')}
-      </legend>
-      {relayMembers.map((member) => (
-        <label
-          key={member.slotIndex}
-          className="flex min-h-11 cursor-pointer items-center gap-3 border-2 border-ink bg-card px-3"
-        >
-          <input
-            type="radio"
-            name="relay-runner"
-            checked={ranBySlotIndex === member.slotIndex}
-            onChange={() => {
-              onPickRunner(member.slotIndex);
-            }}
-          />
-          <span>{member.displayName}</span>
-        </label>
-      ))}
-    </fieldset>
+      </p>
+      <ul
+        // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners of the team are the one list of this sheet.
+        className="m-0 grid min-h-0 list-none auto-rows-max gap-2 overflow-y-auto p-0 sideways:grid-cols-2"
+      >
+        {relayMembers.map((member) => (
+          <li key={member.slotIndex}>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 border-2 border-ink bg-card px-3">
+              <input
+                type="radio"
+                name="relay-runner"
+                checked={ranBySlotIndex === member.slotIndex}
+                onChange={() => {
+                  onPickRunner(member.slotIndex);
+                }}
+              />
+              <span>{member.displayName}</span>
+            </label>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -77,7 +85,7 @@ function PunchTicket({ runner, loopIndex }: PunchTicketProps) {
   return (
     <div className="flex border-2 border-ink bg-card">
       <div className="flex min-w-0 flex-1 flex-col px-4 py-3">
-        <span className="font-display text-[56px] font-black uppercase leading-[0.92]">
+        <span className="font-display text-[56px] max-[374px]:text-[40px] sideways:text-[34px] font-black uppercase leading-[0.92]">
           {t('self-punch.ticket-loop', { loop: loopIndex })}
         </span>
         <span

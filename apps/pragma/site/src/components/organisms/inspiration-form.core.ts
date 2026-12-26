@@ -7,7 +7,7 @@ import {
   selectPassageRefusal,
 } from '@domain/inspiration.core';
 import type { ParseKeys } from 'i18next';
-import type { InspirationFieldsShape } from '../../lib/queries/inspiration-cache.core';
+import type { InspirationFieldsShape } from '../../lib/queries/inspirations.queries';
 import { shouldSearchMusicServiceFor } from '../../routes/catalog/add-song.core';
 
 export interface InspirationFormValues {

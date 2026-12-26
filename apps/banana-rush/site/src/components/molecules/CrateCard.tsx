@@ -23,9 +23,9 @@ export function CrateCard({
 }: CrateCardProps) {
   const { t } = useTranslation();
   return (
-    <section className="flex shrink-0 items-center justify-between gap-2 rounded-chunk border-[3px] border-ink bg-peel px-3 py-2 shadow-chunk">
+    <section className="flex shrink-0 items-center justify-between gap-2 rounded-chunk border-[3px] border-ink bg-peel px-3 py-2 shadow-chunk short:py-0.5">
       <span className="flex flex-col items-start gap-0.5">
-        <span className="text-[0.625rem] font-extrabold uppercase leading-tight tracking-widest text-ink-soft">
+        <span className="text-tiny font-extrabold uppercase leading-tight tracking-widest text-ink-soft">
           {t('game.round', { number: roundNumber })}
         </span>
         <RoundCountdown secondsRemaining={secondsRemaining} />
@@ -34,7 +34,7 @@ export function CrateCard({
         <BananaIcon className="h-7 w-7" />
         <span className="text-4xl font-black leading-none tabular-nums">{crateBananas}</span>
       </span>
-      <span className="text-[0.625rem] font-extrabold uppercase leading-tight tracking-widest text-ink-soft">
+      <span className="text-tiny font-extrabold uppercase leading-tight tracking-widest text-ink-soft">
         {t('game.target', { score: winningScore })}
       </span>
     </section>

@@ -58,7 +58,7 @@ const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) =>
   registrations: ({ edition, locale }) => <RegistrationsPanel edition={edition} locale={locale} />,
   runners: ({ edition }) => <RunnerAdminPanel edition={edition} />,
   punch: ({ edition, ranked, now, isFinishPrompted }) => (
-    <div className="contents" data-hides-bottom-navigation>
+    <div className="contents short:*:gap-0.5" data-hides-bottom-navigation>
       <PunchPanel edition={edition} ranked={ranked} now={now} isFinishPrompted={isFinishPrompted} />
     </div>
   ),

@@ -8,7 +8,7 @@ const CARD_CLASS = 'flex min-h-0 flex-col border-2 border-ink bg-bg-elev';
 const CARD_BODY_CLASS = 'flex min-h-0 flex-1 flex-col';
 
 const CLASS_BY_PADDING: Readonly<Record<CardBodyPadding, string>> = {
-  default: 'px-5 py-4',
+  default: 'px-5 py-4 short:py-2',
   none: 'p-0',
   even: 'p-5',
 };

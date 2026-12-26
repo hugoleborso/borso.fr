@@ -3,10 +3,13 @@
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatSessionDate } from '../../lib/formatters.utils';
+import { useIsOnline } from '../../lib/online-status.hook';
 import type { ReadOutcome } from '../../lib/read-outcome.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
+import { RecordName } from '../atoms/RecordName';
+import { OfflineGlyph } from '../atoms/OfflineGlyph';
 import { ListRow } from '../molecules/ListRow';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { formatDuration } from '../molecules/song-duration.utils';
@@ -45,6 +48,7 @@ export function TakeList({
   onRetry,
 }: TakeListProps): JSX.Element {
   const { t, i18n } = useTranslation();
+  const isOnline = useIsOnline();
   const isSessionNamed = isSessionNamedInRow(page);
 
   if (rows.length === 0) {
@@ -87,15 +91,21 @@ export function TakeList({
                   className="min-w-0 flex-1 gap-2 text-meta"
                   aria-pressed={isSelected}
                   isChevronShown={false}
-                  leading={<Icon name="play" className="text-ink-soft" />}
+                  leading={
+                    isOnline ? (
+                      <Icon name="play" className="text-ink-soft" />
+                    ) : (
+                      <OfflineGlyph className="text-ink-faint" />
+                    )
+                  }
                   onClick={() => onSelect(row.id)}
                 >
-                  <span className="min-w-0 break-words">{summary}</span>
+                  <RecordName name={summary} />
                 </ListRow>
               ) : (
                 <span className="flex flex-1 min-w-0 items-center gap-2 min-h-11 text-meta text-ink-soft">
                   <Icon name="cloudOff" size="sm" />
-                  <span className="min-w-0 break-words">{summary}</span>
+                  <RecordName name={summary} />
                 </span>
               )}
               {view.isPending ? (

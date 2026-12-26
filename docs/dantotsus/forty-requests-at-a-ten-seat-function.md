@@ -6,10 +6,10 @@ severity: high
 related-pr: none (the per-song preload predates pull requests, from d7be0d9ac on 2026-05-20, and moved into the query cache in #247)
 fix-commits: [06abedfd9, self]
 eradication-level: 1
-eradication-paths: [apps/pragma/site/src/lib/queries/offline-reading.queries.test.ts, apps/pragma/site/src/lib/read-batch.adapter.ts, apps/pragma/site/src/lib/read-batch.core.ts, apps/pragma/api/src/read-batch/read-batch.controller.ts, lint-rules/no-request-fan-out-in-site.js]
+eradication-paths: [apps/pragma/site/src/lib/band/band-lists.setup.ts, apps/pragma/site/src/lib/read-batch.adapter.ts, apps/pragma/site/src/lib/read-batch.core.ts, apps/pragma/api/src/read-batch/read-batch.controller.ts, lint-rules/no-request-fan-out-in-site.js]
 time-to-detect: 17 days
 tags: [pragma, lambda, concurrency, api-gateway, offline, tanstack-query, monitoring]
-zone: apps/pragma/site/src/lib/queries/offline-reading.queries.ts
+zone: apps/pragma/site/src/lib/band/band-lists.setup.ts
 recurs: none (rate-limits-keyed-on-a-header-the-client-writes shares lambda and api-gateway, but its class is a forgeable rate-limit key, not a client burst against a concurrency cap)
 ---
 
@@ -103,6 +103,8 @@ Verified by the test `takes the songs the catalogue list already carries instead
  FAIL  |core| site/src/lib/queries/offline-reading.queries.test.ts > loading what a member reads offline > takes the songs the catalogue list already carries instead of fetching each one
 AssertionError: expected [ '/api/offline-manifest', …(6) ] to not include '/api/songs/song-held'
 ```
+
+That preload is gone since [ADR-2026-12-25T1157](../adr/2026-12-25T1157-pragma-is-offline-first-through-tanstack-db.md). Each list of the band is read in one request (`band-lists.setup.ts`).
 
 The screen's own ten cold calls stayed at the ceiling (inferred from the
 17:48 logs), which is why the read batch below followed.

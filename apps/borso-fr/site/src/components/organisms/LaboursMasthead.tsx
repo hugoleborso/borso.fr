@@ -19,8 +19,8 @@ export function LaboursMasthead({
 }: LaboursMastheadProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between border-b border-labours-rule pb-2.5">
+    <div className="flex flex-col gap-3 max-labours-stack:shorter:gap-2">
+      <div className="flex items-center justify-between border-b border-labours-rule pb-2.5 max-labours-stack:shorter:pb-2">
         <BrandWordmark />
         <div className="flex">
           {availableYears.map((candidateYear) => (

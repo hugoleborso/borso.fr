@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import type { CoverTile } from '@domain/source-track.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
@@ -7,7 +8,7 @@ import { ReadStatus } from '../molecules/ReadStatus';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 import { useSetlistsList } from '../../lib/queries/setlists.queries';
 import { buildSetlistIndexRows } from '../../lib/setlist-index.core';
-import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { Icon } from '../atoms/Icon';
 import { CheckableRow } from '../molecules/CheckableRow';
 import { PickableSongRow } from '../molecules/PickableSongRow';
@@ -23,6 +24,7 @@ export interface SourceSong {
   readonly title: string;
   readonly artist: string;
   readonly deezerAlbumId: string | null;
+  readonly sourceTracks: readonly CoverTile[];
 }
 
 export interface SetlistSourcesPanelProps {
@@ -104,6 +106,7 @@ export function SetlistSourcesPanel(props: SetlistSourcesPanelProps): JSX.Elemen
                   title={row.song.title}
                   detail={row.song.artist}
                   deezerAlbumId={row.song.deezerAlbumId}
+                  sourceTracks={row.song.sourceTracks}
                   pickNumber={row.pickNumber}
                   isAlreadyIn={false}
                   isDisabled={props.isDisabled}

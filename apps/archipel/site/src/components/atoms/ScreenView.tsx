@@ -19,7 +19,8 @@ const ENTRANCE_CLASS: Readonly<Record<ScreenEntrance, string>> = {
 const SURFACE_CLASS: Readonly<Record<ScreenViewProps['surface'], string>> = {
   // eslint-disable-next-line borso/no-vertical-scroll-container -- scrolls the list of the groups screen, and keeps the last button within reach on a phone shorter than 667 px
   paper: 'overflow-y-auto',
-  table: 'overflow-hidden',
+  // eslint-disable-next-line borso/no-vertical-scroll-container -- scrolls nothing at 375 by 540 and above, and keeps the hand within reach of a phone held sideways
+  table: 'overflow-x-hidden overflow-y-auto',
 };
 
 // @FollowsBlueprint atom-lookup-variants

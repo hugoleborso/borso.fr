@@ -36,7 +36,7 @@ export function AbsenceSheet({ summary, colour, isResuming, onResume }: AbsenceS
   return (
     <div className="contents landscape:max-lg:[--sheet-width:44rem]">
       <SheetPanel dim="medium" label={title} hasGrip={false}>
-        <div className="flex flex-col gap-3 landscape:max-lg:grid landscape:max-lg:grid-cols-2 landscape:max-lg:items-center">
+        <div className="flex flex-col gap-3 short:gap-2 landscape:max-lg:grid landscape:max-lg:grid-cols-2 landscape:max-lg:items-center">
           <header className="flex items-center gap-3.5 pt-2.5">
             <RobotFace colour={colour} size={FACE_SIZE} className="shrink-0" />
             <div className="flex min-w-0 flex-col gap-1">
@@ -53,7 +53,7 @@ export function AbsenceSheet({ summary, colour, isResuming, onResume }: AbsenceS
               )}
             </div>
           </header>
-          <ul className="grid gap-2 empty:hidden landscape:max-lg:order-last landscape:max-lg:col-span-2 landscape:max-lg:grid-cols-2">
+          <ul className="grid gap-2 short:gap-1.5 empty:hidden landscape:max-lg:order-last landscape:max-lg:col-span-2 landscape:max-lg:grid-cols-2">
             {dice === null ? null : (
               <AbsenceRow label={t('resume.dice')}>{dice.join(' + ')}</AbsenceRow>
             )}

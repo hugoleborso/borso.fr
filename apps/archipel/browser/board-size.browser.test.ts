@@ -26,6 +26,7 @@ const VIEWPORTS = [
   { width: 1440, height: 900 },
   { width: 1024, height: 768 },
   { width: 375, height: 667 },
+  { width: 375, height: 540 },
 ];
 const TIGHT_VIEWPORTS = [
   { width: 320, height: 568 },
@@ -146,7 +147,7 @@ describe.each([...VIEWPORTS, ...TIGHT_VIEWPORTS])(
   },
 );
 
-describe.each(VIEWPORTS)('the board on a window of $width px', (viewport) => {
+describe.each(VIEWPORTS)('the board on a window of $width by $height px', (viewport) => {
   it.each(GAMES)('fills a window that never scrolls, in a %s game', async (name) => {
     const table = await openStage(startMain(name, 0), viewport);
     const { scrolled, zoom } = await measureTable(table.page);

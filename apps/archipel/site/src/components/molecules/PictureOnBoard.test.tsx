@@ -116,9 +116,12 @@ describe('the pictures of the mist, the tokens and the ports', () => {
     expect(countIn('[data-port]', 'svg')).toEqual([0, 1]);
   });
 
-  it('write no number and no rate below the smallest font', async () => {
-    await renderPictures({ smallestFont: 0.4 });
-    for (const text of ['8', '3:1', '2:1']) expect(readScaleOf(text)).toBeCloseTo(0.4, 5);
+  it.each([
+    { smallestFont: 0.4, texts: ['8'] },
+    { smallestFont: 0.2, texts: ['3:1', '2:1'] },
+  ])('write $texts no smaller than the smallest font', async ({ smallestFont, texts }) => {
+    await renderPictures({ smallestFont });
+    for (const text of texts) expect(readScaleOf(text)).toBeCloseTo(smallestFont, 5);
   });
 
   it('starts the drift of each mist at a moment of its own', async () => {

@@ -23,7 +23,8 @@ describe('readSongEditSection', () => {
 });
 
 describe('isSectionFillingScreen', () => {
-  it('gives the room left to the chart and the notes, whose text field scrolls, and to the links', () => {
+  it('gives the room left to the source tracks, the chart, the notes and the links', () => {
+    expect(isSectionFillingScreen('identity')).toBe(true);
     expect(isSectionFillingScreen('chords')).toBe(true);
     expect(isSectionFillingScreen('links')).toBe(true);
     expect(isSectionFillingScreen('notes')).toBe(true);

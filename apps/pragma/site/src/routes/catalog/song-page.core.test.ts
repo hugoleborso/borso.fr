@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { describeSetlistsOfSong, selectSetlistsOfSong } from './song-page.core';
+import {
+  describeSetlistsOfSong,
+  selectSetlistsOfSong,
+  selectSourceTracksDuration,
+} from './song-page.core';
 
 const UNTITLED = 'Untitled setlist';
 
@@ -71,5 +75,18 @@ describe('describeSetlistsOfSong', () => {
       messageKey: 'catalog.inNoSetlist',
       names: '',
     });
+  });
+});
+
+describe('selectSourceTracksDuration', () => {
+  it.each([
+    ['of several tracks, their sum included', 715, [203, 512], 715],
+    ['of one track, when a member typed another', 330, [292], 330],
+    ['of one track Deezer gives no duration', 330, [null], 330],
+    ['of one track of that same duration, never twice', 292, [292], null],
+    ['of a song that has none', null, [203, 512], null],
+  ])('says the duration %s', (_case, durationSeconds, trackDurations, expected) => {
+    const tracks = trackDurations.map((seconds) => ({ durationSeconds: seconds }));
+    expect(selectSourceTracksDuration(durationSeconds, tracks)).toBe(expected);
   });
 });

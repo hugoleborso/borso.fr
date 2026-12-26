@@ -11,7 +11,7 @@ export const freeSlotsKeys = {
 export type FreeSlotsResponse = InferResponseType<(typeof api.api)['free-slots']['$get'], 200>;
 
 // @FollowsBlueprint query-module
-export function useFreeSlots() {
+export function useFreeSlots(isEnabled: boolean) {
   return useQuery({
     queryKey: freeSlotsKeys.all,
     queryFn: async (): Promise<FreeSlotsResponse> => {
@@ -19,5 +19,6 @@ export function useFreeSlots() {
       if (!response.ok) throw new ApiError(response.status, `free-slots ${response.status}`, null);
       return await response.json();
     },
+    enabled: isEnabled,
   });
 }

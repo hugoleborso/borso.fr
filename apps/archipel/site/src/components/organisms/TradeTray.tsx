@@ -95,13 +95,17 @@ export function TradeTray({
   };
   return (
     <div
-      className="on-panel bg-panel rounded-panel shadow-float flex w-full shrink-0 flex-col gap-3 px-3 pt-3 pb-3.5 landscape:max-lg:flex-row landscape:max-lg:items-center lg:mt-auto lg:max-w-md"
+      className="on-panel bg-panel rounded-panel shadow-float flex w-full shrink-0 flex-col gap-3 px-3 pt-3 pb-3.5 cramped:gap-1 cramped:py-1 narrow:cramped:py-0.5 landscape:max-lg:flex-row landscape:max-lg:items-center lg:mt-auto lg:max-w-md"
       role={label === undefined ? undefined : 'group'}
       aria-label={label}
       data-testid="trade-tray"
     >
       <div className="flex items-center gap-2 landscape:max-lg:min-w-0 landscape:max-lg:flex-1">
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div
+          className={clsx('flex min-w-0 flex-1 flex-col gap-3', {
+            'short:flex-row short:flex-wrap short:gap-x-4 short:gap-y-2': !isDraft,
+          })}
+        >
           <TrayRow
             label={t('trade.give')}
             cards={listTrayCards(given, offered)}

@@ -14,6 +14,7 @@ export interface HookInput {
   readonly transcript_path?: string;
   readonly cwd?: string;
   readonly agent_id?: string;
+  readonly agent_type?: string;
   readonly session_id?: string;
   readonly source?: string;
   readonly stop_hook_active?: boolean;
@@ -58,6 +59,8 @@ export interface HookOutcome {
 }
 
 export const PASS: Verdict = { kind: 'pass' };
+
+export const VALIDATORS: ReadonlySet<string> = new Set(['technical-validator', 'visual-validator']);
 
 export const ACTED: Verdict = { kind: 'pass', acted: true };
 

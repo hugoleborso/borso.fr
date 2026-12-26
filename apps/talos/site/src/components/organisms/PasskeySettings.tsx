@@ -28,9 +28,13 @@ export function PasskeySettings(): JSX.Element {
   const title = t('settings.passkeys.title');
   if (passkeys.data === undefined) {
     return (
-      <Card>
+      <Card className="py-(--room)">
         <SectionTitle>{title}</SectionTitle>
-        <QueryState isPending={passkeys.isPending} onRetry={() => void passkeys.refetch()} />
+        <QueryState
+          layout="row"
+          isPending={passkeys.isPending}
+          onRetry={() => void passkeys.refetch()}
+        />
       </Card>
     );
   }

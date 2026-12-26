@@ -1,6 +1,12 @@
 /** @Feature songs */
 
 import type { SongStatus } from '@domain/song-status.core';
+import {
+  listSavedSourceTracks,
+  NO_SOURCE_TRACKS,
+  type SavedSourceTrack,
+  type SourceTracksDraft,
+} from '../../components/organisms/source-tracks-field.core';
 
 export type NewSongStatus = SongStatus;
 
@@ -14,7 +20,7 @@ export interface PickedServiceTrack {
   readonly isrcs: readonly string[];
 }
 
-export interface AddSongDraft {
+export interface AddSongDraft extends SourceTracksDraft {
   readonly title: string;
   readonly artist: string;
   readonly status: NewSongStatus;
@@ -30,18 +36,37 @@ export interface NewSongPayload {
   readonly deezerAlbumId?: string | null;
   readonly durationSeconds?: number | null;
   readonly isrcs?: string[];
+  readonly sourceTracks?: SavedSourceTrack[];
 }
 
 const DEFAULT_NEW_SONG_STATUS: NewSongStatus = 'idea';
 const SERVICE_SEARCH_MIN_LENGTH = 2;
 
 export function startAddSongDraft(title: string): AddSongDraft {
-  return { title, artist: '', status: DEFAULT_NEW_SONG_STATUS, pickedTrack: null };
+  return {
+    title,
+    artist: '',
+    status: DEFAULT_NEW_SONG_STATUS,
+    pickedTrack: null,
+    ...NO_SOURCE_TRACKS,
+  };
 }
 
 // @FollowsBlueprint core-view-projection
 export function applyPickedTrack(draft: AddSongDraft, track: PickedServiceTrack): AddSongDraft {
-  return { ...draft, title: track.title, artist: track.artist, pickedTrack: track };
+  return {
+    ...draft,
+    ...NO_SOURCE_TRACKS,
+    title: track.title,
+    artist: track.artist,
+    pickedTrack: track,
+  };
+}
+
+// @FollowsBlueprint core-view-projection
+export function applySourceTracks(draft: AddSongDraft, next: SourceTracksDraft): AddSongDraft {
+  const pickedTrack = next.sourceTracks.length === 0 ? draft.pickedTrack : null;
+  return { ...draft, ...next, pickedTrack };
 }
 
 export function canAddSong(draft: AddSongDraft): boolean {
@@ -55,16 +80,25 @@ export function shouldSearchMusicServiceFor(
   return pickedTrack === null && title.trim().length >= SERVICE_SEARCH_MIN_LENGTH;
 }
 
+// @FollowsBlueprint core-decision
+export function shouldSearchOwnTrackFor(title: string, draft: AddSongDraft): boolean {
+  return draft.sourceTracks.length === 0 && shouldSearchMusicServiceFor(title, draft.pickedTrack);
+}
+
 export function buildNewSongPayload(draft: AddSongDraft): NewSongPayload {
   const named = { title: draft.title.trim(), artist: draft.artist.trim(), status: draft.status };
   const track = draft.pickedTrack;
+  if (track === null) {
+    const { durationSeconds, sourceTracks } = draft;
+    return { ...named, durationSeconds, sourceTracks: listSavedSourceTracks(sourceTracks) };
+  }
   return {
     ...named,
-    album: track?.album,
-    deezerTrackId: track?.deezerTrackId,
-    deezerAlbumId: track?.deezerAlbumId,
-    durationSeconds: track?.durationSeconds,
-    isrcs: track === null ? undefined : [...track.isrcs],
+    album: track.album,
+    deezerTrackId: track.deezerTrackId,
+    deezerAlbumId: track.deezerAlbumId,
+    durationSeconds: track.durationSeconds,
+    isrcs: [...track.isrcs],
   };
 }
 

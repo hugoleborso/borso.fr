@@ -22,10 +22,11 @@ import {
 const SHEET_ROW_CLASS_NAME = 'w-full justify-start min-h-13 px-4 text-body';
 
 const DIALOG_CLASS_NAME =
-  'fixed inset-0 m-0 p-0 w-full max-w-none h-dvh max-h-none bg-transparent text-ink backdrop:bg-transparent';
+  // eslint-disable-next-line borso/no-vertical-scroll-container -- a menu taller than a phone held sideways scrolls, or its first rows are lost above the screen.
+  'fixed inset-0 m-0 p-0 w-full max-w-none h-dvh max-h-none open:flex flex-col overflow-y-auto bg-transparent text-ink backdrop:bg-transparent';
 
 const PANEL_CLASS_NAME =
-  'absolute inset-x-0 bottom-0 max-w-[560px] w-full mx-auto rounded-t-lg bg-surface-raised shadow-2 px-3 pt-2 pb-[max(12px,env(safe-area-inset-bottom))]';
+  'relative shrink-0 mt-auto max-w-[560px] w-full mx-auto rounded-t-lg bg-surface-raised shadow-2 px-3 pt-2 pb-[max(12px,env(safe-area-inset-bottom))]';
 
 // @FollowsBlueprint organism-query-owning
 export function ActionSheet(): JSX.Element | null {
@@ -61,7 +62,7 @@ export function ActionSheet(): JSX.Element | null {
       <button
         type="button"
         aria-label={t('toast.close')}
-        className="absolute inset-0 w-full h-full bg-scrim border-0 cursor-default"
+        className="fixed inset-0 w-full h-full bg-scrim border-0 cursor-default"
         onClick={closeActionSheet}
       />
       <div className={PANEL_CLASS_NAME}>

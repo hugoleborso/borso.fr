@@ -42,7 +42,8 @@ function RatedSkillTiles() {
   return <SkillTiles ratings={useSkillRatings()} />;
 }
 
-const SCREEN_CLASS = 'flex flex-1 flex-col gap-3 w-full max-w-xl mx-auto pt-2 -mb-2';
+const SCREEN_CLASS =
+  'flex flex-1 flex-col gap-3 short:gap-2 w-full max-w-xl mx-auto pt-2 short:pt-0 -mb-2 shorter:mb-0';
 
 // @FollowsBlueprint organism-presentational
 export function TrainScreen() {

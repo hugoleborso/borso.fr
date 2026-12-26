@@ -11,7 +11,7 @@ import { ACCENT } from '../../theme/twelve-labours.theme';
 import { ChallengeBarStrip } from '../atoms/ChallengeBarStrip';
 
 const CARD_CLASS_NAME =
-  'min-w-0 min-h-11 cursor-pointer appearance-none border px-2 py-1.5 text-left transition-all duration-150';
+  'min-w-0 min-h-11 cursor-pointer appearance-none border px-2 py-1.5 max-labours-stack:shorter:px-1 max-labours-stack:shorter:py-1 text-left transition-all duration-150';
 
 const CURRENT_MONTH_DOT_BACKGROUND: Readonly<Record<`${boolean}`, string>> = {
   true: ACCENT,
@@ -39,7 +39,7 @@ export function FilmstripCard({ month, isActive, isCurrentMonth, onSelect }: Fil
       style={{ background: colors.background, color: colors.color }}
       aria-pressed={isActive}
     >
-      <div className="mb-1 flex items-center justify-between font-labours-sans text-[10px] font-semibold tracking-[0.08em]">
+      <div className="mb-1 flex items-center justify-between font-labours-sans text-[11px] leading-[13px] font-semibold tracking-[0.08em] max-labours-stack:shorter:leading-none max-labours-stack:shorter:tracking-[-0.02em]">
         <span style={{ opacity: colors.secondaryOpacity }}>
           {formatMonthNumber(month.monthNumber)}
         </span>
@@ -51,7 +51,7 @@ export function FilmstripCard({ month, isActive, isCurrentMonth, onSelect }: Fil
           {formatScore(score.completed)}/{score.total}
         </span>
       </div>
-      <div className="mb-1.5 font-labours-serif text-[17px] leading-none tracking-[-0.01em] labours-display:text-[20px]">
+      <div className="mb-1.5 font-labours-serif text-[17px] max-labours-stack:shorter:text-[13px] leading-none tracking-[-0.01em] labours-display:text-[20px]">
         {t(month.nameKey)}
       </div>
       <ChallengeBarStrip challenges={month.challenges} isActive={isActive} />
