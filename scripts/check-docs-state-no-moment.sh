@@ -23,6 +23,5 @@ found="$(git ls-files -z -- "${DOCUMENTS[@]}" | xargs -0 grep -niE "$MOMENT" -- 
 [ -n "$found" ] || exit 0
 
 printf '[docs-state-no-moment] a document states a moment, which goes stale:\n%s\n' "$found" >&2
-printf '[docs-state-no-moment] Say what holds whatever the day, name the command that answers, or drop the line.\n' >&2
-printf '[docs-state-no-moment] For "as today", write the behaviour or the sentence itself.\n' >&2
+printf '[docs-state-no-moment] Say what holds whatever the day, name the command that answers, or write the behaviour in place of "as today".\n' >&2
 exit 1
