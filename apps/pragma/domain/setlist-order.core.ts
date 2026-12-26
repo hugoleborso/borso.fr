@@ -13,7 +13,7 @@ interface PositionedRow {
   readonly position: number;
 }
 
-function compareItems(left: SetlistItem, right: SetlistItem): number {
+function compareItems(left: PositionedRow, right: PositionedRow): number {
   if (left.position !== right.position) return left.position - right.position;
   return left.id.localeCompare(right.id);
 }
@@ -131,18 +131,12 @@ export function countSongsBefore<BreakRow extends RowOfSetlist>(
   entries: readonly RowOfSetlist[],
   breaks: readonly BreakRow[],
 ): (BreakRow & { readonly songsBefore: number })[] {
-  const setlistIds = [...new Set(breaks.map((row) => row.setlistId))];
-  const songsBefore = new Map(
-    setlistIds.flatMap((setlistId) => {
-      const isOfSetlist = (row: RowOfSetlist) => row.setlistId === setlistId;
-      const runningOrder = mergeSetlistItems(
-        entries.filter(isOfSetlist),
-        breaks.filter(isOfSetlist),
-      );
-      return [...countSongsBeforeEachBreak(runningOrder)];
-    }),
-  );
-  return breaks.map((row) => ({ ...row, songsBefore: songsBefore.get(row.id) ?? 0 }));
+  const isPlayedBefore = (entry: RowOfSetlist, row: RowOfSetlist): boolean =>
+    entry.setlistId === row.setlistId && compareItems(entry, row) < 0;
+  return breaks.map((row) => ({
+    ...row,
+    songsBefore: entries.filter((entry) => isPlayedBefore(entry, row)).length,
+  }));
 }
 
 const FIRST_POSITION = 0;

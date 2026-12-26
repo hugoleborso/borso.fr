@@ -295,6 +295,15 @@ describe('a disk that fails under the changes of a member', () => {
     });
     expect(JSON.stringify(sentry.captureMessage.mock.calls)).not.toContain('secret');
   });
+
+  it('names no error when the browser gave none', () => {
+    sentry.captureMessage.mockClear();
+    reportChangeStorageFailed({ kind: 'not-kept', key: 'tx:1', error: 'refused' });
+    expect(sentry.captureMessage).toHaveBeenCalledExactlyOnceWith(expect.any(String), {
+      level: 'error',
+      tags: { 'change.error': 'none' },
+    });
+  });
 });
 
 describe('data of the band at risk', () => {

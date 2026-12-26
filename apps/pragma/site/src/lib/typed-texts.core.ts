@@ -79,11 +79,3 @@ export function listTypedNumbers(body: object): readonly TypedNumbers[] {
     return values.length === 0 ? [] : [{ name, values }];
   });
 }
-
-export function selectNamingFields(body: object): Readonly<Record<string, unknown>> {
-  return Object.fromEntries(
-    Object.entries(body)
-      .filter(([name, value]) => typeof value === 'string' && !isTypedField(name))
-      .toSorted(([left], [right]) => left.localeCompare(right)),
-  );
-}
