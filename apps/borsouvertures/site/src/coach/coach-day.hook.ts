@@ -27,7 +27,7 @@ export function useCoachDay(): CoachDayView {
   const ratingByCardId = useCardRatings();
   const scheduler = use(readSchedulerRequest());
   const { events } = useReviewLog();
-  const { foundOnReturn } = useAppState();
+  const { foundOnReturn, pickedGoals } = useAppState();
   use(readPlayedGamesRequest());
   use(readGameAnalysesRequest());
   const games = usePlayedGames();
@@ -39,6 +39,7 @@ export function useCoachDay(): CoachDayView {
     const input = {
       events,
       foundOnReturn,
+      pickedGoals,
       ratingByCardId,
       games,
       analyses,
@@ -54,5 +55,5 @@ export function useCoachDay(): CoachDayView {
       advice: composeCoachAdvice(projectCoachSituation(input, day)),
       hasGames: games.length > 0,
     };
-  }, [events, foundOnReturn, ratingByCardId, games, analyses, scheduler, index]);
+  }, [events, foundOnReturn, pickedGoals, ratingByCardId, games, analyses, scheduler, index]);
 }

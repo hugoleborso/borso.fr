@@ -28,6 +28,10 @@
     },
     "settings": "Settings",
     "close-settings": "Close settings",
+    "daily-goal": {
+      "label": "Daily goal",
+      "points": "{{points}} points"
+    },
     "evaluation-bar": {
       "label": "Evaluation bar",
       "off": "Hidden",
@@ -833,7 +837,14 @@
       "next-blunder": "Next blunder",
       "blunder-count_one": "{{count}} blunder in this game",
       "blunder-count_other": "{{count}} blunders in this game",
-      "blunder": "You played {{played}}. Better: {{better}}"
+      "blunder": "You played {{played}}. Better: {{better}}",
+      "blunder-to-find": "You played {{played}}",
+      "book": {
+        "reader": "You left the book: {{move}}",
+        "opponent": "Your opponent left the book: {{move}}",
+        "end": "The book ends at {{move}}",
+        "moves": "In the book: {{moves}}"
+      }
     }
   },
   "drills": {

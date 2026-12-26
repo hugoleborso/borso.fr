@@ -16,6 +16,7 @@ Measured on 2026-12-25 with a script over `openings.json` and `untrained-opening
 - Grand Prix, 1. e4 c5 2. Nc3 Nc6 3. f4 g6 4. Nf3 Bg7 5. Bb5. White leaves with 5. Bb5, and the book has 5. Bc4.
 - Caro-Kann, 1. e4 c6 2. d4 d5 3. e5 Bf5 4. Nf3 e6. No line goes further than 4. Nf3, so the book ends there and nobody played wrong.
 - Albin, 5. a3 is not in the Lichess lists, and it is the name of a line of his own deck. The lists alone would call it a mistake against his deck.
+- The first three games were measured on the two lists alone. His Vienna deck holds 5. Qf3 Nc6, so on his screen that game is still in the book at that move.
 
 ## Behaviours
 

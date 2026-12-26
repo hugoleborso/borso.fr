@@ -1,11 +1,14 @@
 import { Chess } from 'chess.js';
 import { formatLocalizedMove } from '@/training/openings/localized-notation.utils';
 import type { LocalizedText } from '@/training/training-card.types';
-import { isPlayedInAHurry } from './blunder-cards.core';
+import type { CardId, ReviewEvent } from '@domain/review-event.core';
+import { buildBlunderCardId, isPlayedInAHurry } from './blunder-cards.core';
+import type { BookExit, BookLeaver } from './game-book.core';
 import type { GameAnalysisProgress } from './game-analysis.types';
-import type { GameAnalysis, PlayedGame } from './played-game.types';
+import type { GameAnalysis, GameBlunder, PlayedGame } from './played-game.types';
 
 const NO_BREAK_SPACE = '\u00A0';
+const MOVE_SEPARATOR = ', ';
 const PLIES_PER_MOVE = 2;
 const STARTING_FEN = new Chess().fen();
 
@@ -16,12 +19,24 @@ export interface GameStep {
   notation: LocalizedText;
 }
 
+export interface BetterMove {
+  uci: string;
+  notation: LocalizedText;
+}
+
 export interface BlunderView {
   ply: number;
-  betterUci: string;
   played: LocalizedText;
-  better: LocalizedText;
+  better: BetterMove | null;
   isHurried: boolean;
+}
+
+export interface BookExitView {
+  ply: number;
+  by: BookLeaver;
+  move: LocalizedText;
+  moves: string[];
+  movesText: LocalizedText | null;
 }
 
 export type BlunderDirection = 'previous' | 'next';
@@ -67,18 +82,77 @@ export function listGameStepSquares(step: GameStep | null): string[] {
   return step === null ? [] : [step.fromSquare, step.toSquare];
 }
 
+function selectBetterMove(
+  game: PlayedGame,
+  { ply, fen, bestUci }: GameBlunder,
+  answeredCardIds: ReadonlySet<CardId>,
+): BetterMove | null {
+  const isAnswered = answeredCardIds.has(buildBlunderCardId(game.id, ply));
+  if (!isAnswered && !isPlayedInAHurry(game, ply)) return null;
+  return { uci: bestUci, notation: formatLocalizedMove(new Chess(fen).move(bestUci).san) };
+}
+
+export function selectAnsweredCardIds(
+  events: readonly Pick<ReviewEvent, 'cardId'>[],
+): ReadonlySet<CardId> {
+  return new Set(events.map(({ cardId }) => cardId));
+}
+
 // @FollowsBlueprint core-projection
 export function listBlunderViews(
   game: PlayedGame,
   analysis: GameAnalysis | undefined,
+  answeredCardIds: ReadonlySet<CardId>,
 ): BlunderView[] {
   return (analysis?.blunders ?? []).map((blunder) => ({
     ply: blunder.ply,
-    betterUci: blunder.bestUci,
     played: numberMove(blunder.ply, new Chess(blunder.fen).move(blunder.playedUci).san),
-    better: formatLocalizedMove(new Chess(blunder.fen).move(blunder.bestUci).san),
+    better: selectBetterMove(game, blunder, answeredCardIds),
     isHurried: isPlayedInAHurry(game, blunder.ply),
   }));
+}
+
+function nameBookMoves(fen: string, ply: number, moves: readonly string[]): LocalizedText | null {
+  const named = moves.map((uci, order) => {
+    const { san } = new Chess(fen).move(uci);
+    return order === 0 ? numberMove(ply, san) : formatLocalizedMove(san);
+  });
+  if (named.length === 0) return null;
+  return {
+    en: named.map(({ en }) => en).join(MOVE_SEPARATOR),
+    fr: named.map(({ fr }) => fr).join(MOVE_SEPARATOR),
+  };
+}
+
+function selectNamedPosition({ ply, by }: BookExit): number {
+  return by === 'book-end' ? ply : ply + 1;
+}
+
+export function describeBookExit(
+  exit: BookExit | null,
+  steps: readonly GameStep[],
+  blunders: readonly BlunderView[],
+): BookExitView | null {
+  if (exit === null) return null;
+  const step = selectGameStep(steps, selectNamedPosition(exit));
+  if (step === null) return null;
+  const { ply, by } = exit;
+  const isAnswerWaiting = blunders.some(
+    (blunder) => blunder.ply === ply && blunder.better === null,
+  );
+  const moves = isAnswerWaiting ? [] : exit.moves;
+  const movesText = nameBookMoves(selectPositionFen(steps, ply), ply, moves);
+  return { ply, by, move: step.notation, moves, movesText };
+}
+
+export function selectArrowMoves(
+  blunders: readonly BlunderView[],
+  bookExit: BookExitView | null,
+  position: number,
+): string[] {
+  const better = blunders.find(({ ply }) => ply === position)?.better;
+  if (better !== null && better !== undefined) return [better.uci];
+  return bookExit?.ply === position ? bookExit.moves : [];
 }
 
 export function findBlunderPosition(

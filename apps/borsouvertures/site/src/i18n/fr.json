@@ -28,6 +28,10 @@
     },
     "settings": "Réglages",
     "close-settings": "Fermer les réglages",
+    "daily-goal": {
+      "label": "Objectif quotidien",
+      "points": "{{points}} points"
+    },
     "evaluation-bar": {
       "label": "Barre d'évaluation",
       "off": "Masquée",
@@ -833,7 +837,14 @@
       "next-blunder": "Gaffe suivante",
       "blunder-count_one": "{{count}} gaffe dans cette partie",
       "blunder-count_other": "{{count}} gaffes dans cette partie",
-      "blunder": "Tu as joué {{played}}. Mieux : {{better}}"
+      "blunder": "Tu as joué {{played}}. Mieux : {{better}}",
+      "blunder-to-find": "Tu as joué {{played}}",
+      "book": {
+        "reader": "Tu sors du livre : {{move}}",
+        "opponent": "Ton adversaire sort du livre : {{move}}",
+        "end": "Le livre s'arrête à {{move}}",
+        "moves": "Dans le livre : {{moves}}"
+      }
     }
   },
   "drills": {

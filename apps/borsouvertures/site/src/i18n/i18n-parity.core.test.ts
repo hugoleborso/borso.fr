@@ -54,6 +54,7 @@ const IDENTICAL_VALUE_REASON_BY_KEY: Readonly<Record<string, string>> = {
   'top-bar.board-style.theme.chesscom': 'the Chess.com brand, a proper noun',
   'top-bar.board-style.theme.lichess': 'the Lichess brand, a proper noun',
   'top-bar.brand': 'the Borsouvertures brand',
+  'top-bar.daily-goal.points': 'a figure and « points », spelled the same in both languages',
   'top-bar.language.english': 'the EN language tag',
   'top-bar.language.french': 'the FR language tag',
   'train.rating.known': 'a number',

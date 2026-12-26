@@ -78,9 +78,15 @@ two names are the same thing.
 ## Book
 
 The lines of the openings dataset the explorer matches the moves played
-against.
+against. The page of a game adds the lines of the reader's decks and the openings the app does not train.
 
-Lives in: `site/src/explorer/explorer.core.ts`
+Lives in: `site/src/explorer/explorer.core.ts`, and `site/src/games/game-book.core.ts` for the page of a game
+
+## Book exit
+
+The first move of a game that reaches a position the book does not hold, with who played it. When no line goes further, the book ends and nobody left it.
+
+Lives in: `site/src/games/game-book.core.ts`
 
 ## Book move
 
@@ -146,7 +152,7 @@ Lives in: `site/src/training/training-view.core.ts`
 
 ## Daily goal
 
-The points a reader earns in a day to keep the flame. Reaching it stops the session for one celebration.
+The points a reader earns in a day to keep the flame, 100 until he picks another in the settings. Reaching it stops the session for one celebration.
 
 Lives in: `site/src/ratings/daily-goal.core.ts`
 
@@ -354,6 +360,12 @@ Lives in: `site/src/personal-deck/`
 Not to be confused with: a deck, which is a content file. The two build the same
 `BuiltDeck`.
 
+## Picked goal
+
+A daily goal the reader picked, with the day it counts from. A day keeps the last goal picked on it or before it.
+
+Lives in: `site/src/ratings/daily-goal.core.ts` (`PickedGoal`)
+
 ## Piece in danger
 
 A piece or a pawn the opponent can legally take, when nothing defends it or
@@ -389,7 +401,7 @@ Lives in: `site/src/decks/card.core.ts`
 
 ## Points
 
-What a recalled card pays, from the seconds it is guessed to take and how far it sits above the reader's rating.
+What a recalled card pays, from the seconds it is guessed to take and how far it sits above the reader's rating. An answer pays by the rule of its own day.
 
 Lives in: `site/src/ratings/points.core.ts`
 

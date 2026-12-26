@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { buildReviewEvent } from '@/review/review.test-utils';
-import { computeCardPoints, projectPoints } from './points.core';
+import { BLUNDERS_PAY_LESS_FROM_DAY, computeCardPoints, projectPoints } from './points.core';
 
 const POSITION_KEY = 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq -';
+const DAY_BEFORE = '2026-12-26';
 const NOW = new Date('2026-03-20T12:00:00.000Z');
 
 // @FollowsBlueprint test-pure-unit
@@ -22,7 +23,9 @@ describe('computeCardPoints', () => {
     ['game:a', 30],
     ['unknown', 0],
   ])('pays %s its base points when its rating is unknown', (cardId, points) => {
-    expect(computeCardPoints({ cardId, cardRating: null, skillRating: 1200 })).toBe(points);
+    expect(
+      computeCardPoints({ cardId, cardRating: null, skillRating: 1200, day: DAY_BEFORE }),
+    ).toBe(points);
   });
 
   it.each([
@@ -32,7 +35,22 @@ describe('computeCardPoints', () => {
     [1600, 40],
     [2400, 40],
   ])('pays a card rated %i against a 1200 reader %i points', (cardRating, points) => {
-    expect(computeCardPoints({ cardId: 'blunder:a', cardRating, skillRating: 1200 })).toBe(points);
+    const input = { cardId: 'blunder:a', cardRating, skillRating: 1200, day: DAY_BEFORE };
+    expect(computeCardPoints(input)).toBe(points);
+  });
+
+  it.each([
+    ['blunder:a', null, 10],
+    ['blunder:a', 1400, 15],
+    ['blunder:a', 2400, 20],
+    ['game:a', null, 0],
+    ['game:a', 2400, 0],
+    ['tactic:a', null, 15],
+    ['unknown', null, 0],
+  ])('pays %s rated %s less, from the day blunders pay less, %i points', (...paid) => {
+    const [cardId, cardRating, points] = paid;
+    const day = BLUNDERS_PAY_LESS_FROM_DAY;
+    expect(computeCardPoints({ cardId, cardRating, skillRating: 1200, day })).toBe(points);
   });
 });
 
@@ -64,6 +82,25 @@ describe('projectPoints', () => {
     const withGames = new Map(events.map((event) => [event.cardId, 1400]));
     expect(projectPoints(events, withGames, NOW)).toEqual(projectPoints(events, new Map(), NOW));
     expect(projectPoints(events, withGames, NOW).total).toBe(80);
+  });
+
+  it('pays an answer by the rule of its own day, whenever it is synced', () => {
+    const late = new Date('2026-12-30T12:00:00.000Z');
+    const events = [
+      buildReviewEvent(1, 'blunder:a', '2026-12-26T08:00:00.000Z', 'recalled', {
+        receivedAt: '2026-12-29T08:00:00.000Z',
+      }),
+      buildReviewEvent(2, 'game:x', '2026-12-26T08:01:00.000Z'),
+      buildReviewEvent(3, 'blunder:b', '2026-12-27T08:00:00.000Z'),
+      buildReviewEvent(4, 'game:y', '2026-12-27T08:01:00.000Z'),
+    ];
+    expect(projectPoints(events, new Map(), late)).toEqual({
+      total: 60,
+      pointsByDay: new Map([
+        ['2026-12-26', 50],
+        ['2026-12-27', 10],
+      ]),
+    });
   });
 
   it('pays a replayed game once ever, on the day of its first event', () => {

@@ -7,6 +7,7 @@ import { TabPanel } from '@/components/atoms/TabPanel';
 import { AccountLink } from '@/components/molecules/AccountLink';
 import { BoardPicker } from '@/components/molecules/BoardPicker';
 import { CoachPicker } from '@/components/molecules/CoachPicker';
+import { DailyGoalSelect } from '@/components/molecules/DailyGoalSelect';
 import { LanguageSwitcher } from '@/components/molecules/LanguageSwitcher';
 import { OpponentStrengthSelect } from '@/components/molecules/OpponentStrengthSelect';
 import { PiecePicker } from '@/components/molecules/PiecePicker';
@@ -37,6 +38,9 @@ const SECTION_LABEL_KEY_BY_SECTION = {
 // @FollowsBlueprint component-lookup-table
 const FIRST_SECTION_BY_SIGN_IN: ValueByFlag<SettingsSection> = { true: 'general', false: 'look' };
 
+const SECTION_CLASS =
+  'flex flex-col gap-5 sideways:grid sideways:grid-cols-2 sideways:gap-x-8 sideways:gap-y-3';
+
 interface GeneralSettingsProps {
   onSignIn: () => void;
   onLeave: () => void;
@@ -48,8 +52,11 @@ function GeneralSettings({ onSignIn, onLeave }: GeneralSettingsProps) {
   const session = useAccountSession();
   const signOut = useSignOut();
   return (
-    <>
-      <LanguageSwitcher />
+    <div className={SECTION_CLASS}>
+      <div className="flex">
+        <LanguageSwitcher />
+      </div>
+      <DailyGoalSelect />
       <OpponentStrengthSelect strength={opponentStrength} />
       <SettingSwitch
         label={t('top-bar.evaluation-bar.label')}
@@ -65,7 +72,7 @@ function GeneralSettings({ onSignIn, onLeave }: GeneralSettingsProps) {
         onLabel={t('top-bar.move-sound.on')}
         onToggle={setMoveSoundOn}
       />
-      <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-rule">
+      <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-rule sideways:pt-0 sideways:border-t-0">
         <Button
           label={t('credits.link')}
           onActivate={() => {
@@ -81,7 +88,7 @@ function GeneralSettings({ onSignIn, onLeave }: GeneralSettingsProps) {
           }}
         />
       </div>
-    </>
+    </div>
   );
 }
 
@@ -98,7 +105,12 @@ export function SettingsSheet({ isOpenedOnSignIn, onClose }: SettingsSheetProps)
   );
   const [isSignInOpen, setIsSignInOpen] = useState(isOpenedOnSignIn);
   return (
-    <Modal title={t('top-bar.settings')} closeLabel={t('top-bar.close-settings')} onClose={onClose}>
+    <Modal
+      title={t('top-bar.settings')}
+      closeLabel={t('top-bar.close-settings')}
+      isWideSideways
+      onClose={onClose}
+    >
       <SectionTabs
         tabs={SETTINGS_SECTIONS.map((section) => ({
           id: section,
@@ -109,10 +121,12 @@ export function SettingsSheet({ isOpenedOnSignIn, onClose }: SettingsSheetProps)
         idPrefix={SETTINGS_TABS_ID}
         onSelect={setShownSection}
       />
-      <div className="min-h-100">
+      <div className="min-h-100 sideways:min-h-52">
         <TabPanel idPrefix={SETTINGS_TABS_ID} tabId="look" isSelected={shownSection === 'look'}>
-          <CoachPicker />
-          <BoardPicker />
+          <div className={SECTION_CLASS}>
+            <CoachPicker />
+            <BoardPicker />
+          </div>
         </TabPanel>
         <TabPanel idPrefix={SETTINGS_TABS_ID} tabId="pieces" isSelected={shownSection === 'pieces'}>
           <PiecePicker />

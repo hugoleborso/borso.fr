@@ -22,6 +22,10 @@ const VALID_STATE: PersistedState = {
   pieceSet: 'toy',
   coachCharacter: 'crown',
   foundOnReturn: { day: '2026-12-22', cardIds: ['word:fork'] },
+  pickedGoals: [
+    { fromDay: '2026-12-20', points: 150 },
+    { fromDay: '2026-12-22', points: 500 },
+  ],
 };
 
 const OTHER_VALID_STATE: PersistedState = {
@@ -35,6 +39,7 @@ const OTHER_VALID_STATE: PersistedState = {
   pieceSet: 'paper',
   coachCharacter: 'grenadine',
   foundOnReturn: null,
+  pickedGoals: [],
 };
 
 // @FollowsBlueprint test-pure-unit
@@ -65,6 +70,7 @@ describe('parsePersistedState', () => {
       pieceSet: 'veillee',
       coachCharacter: 'flame',
       foundOnReturn: null,
+      pickedGoals: [],
     });
   });
 
@@ -204,6 +210,22 @@ describe('parsePersistedState', () => {
       { foundOnReturn: { day: '2026-12-22', cardIds: [7] } },
       { foundOnReturn: null },
     ],
+    [
+      'a goal this version does not offer',
+      { pickedGoals: [{ fromDay: '2026-12-22', points: 175 }] },
+      { pickedGoals: [{ fromDay: '2026-12-22', points: 100 }] },
+    ],
+    [
+      'a goal picked on no day',
+      {
+        pickedGoals: [
+          { fromDay: 'soon', points: 300 },
+          { fromDay: '2026-12-22', points: 200 },
+        ],
+      },
+      { pickedGoals: [{ fromDay: '2026-12-22', points: 200 }] },
+    ],
+    ['goals that are not a list', { pickedGoals: 300 }, { pickedGoals: [] }],
     ['a count of new cards out of range', { newCardsPerDay: 31 }, { newCardsPerDay: 10 }],
   ])('keeps every other setting of a record holding %s', (_label, outdated, fallback) => {
     expect(parsePersistedState(JSON.stringify({ ...VALID_STATE, ...outdated }))).toEqual({

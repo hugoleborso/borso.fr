@@ -7,9 +7,13 @@ import '@/i18n/i18n';
 import { keepGameAnalyses, readGameAnalysesRequest } from '@/games/game-analyses.store';
 import { analyseGame, stopGameAnalysis } from '@/games/game-analysis.setup';
 import { replaceAnalysisProgress } from '@/games/game-analysis.store';
-import { readOpeningIndexRequest } from '@/games/game-openings.setup';
+import { readGameBookRequest, readOpeningIndexRequest } from '@/games/game-openings.setup';
 import { buildAnalysis, buildPlayedGame } from '@/games/games.test-utils';
 import { keepPlayedGames, readPlayedGamesRequest } from '@/games/played-games.store';
+import openingsDocument from '@/openings/openings.json';
+import { buildLine } from '@/openings-lookup/openings.test-utils';
+import { appendReviewEvent, readReviewLogRequest } from '@/review/review-log.store';
+import { buildReviewEvent } from '@/review/review.test-utils';
 import { openScreen, useAppScreen } from '@/navigation/navigation.store';
 import { stubBoardGeometry, stubDecksFetch } from '@/routes/trainer-page.test-utils';
 import { setBoardStyle, setPlayerName } from '@/state/appState';
@@ -23,6 +27,10 @@ vi.mock('@/games/game-analysis.setup', () => ({
 
 const GAME_ID = 'chesscom-live-1001';
 const GRUNFELD_ID = 'chesscom-live-1002';
+const VIENNA_ID = 'chesscom-live-1003';
+const CARO_KANN_ID = 'chesscom-live-1004';
+const VIENNA = 'e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Qf3 Nc6';
+const CARO_KANN = 'e4 c6 d4 d5 e5 Bf5 Nf3 e6';
 const GRUNFELD_EXCHANGE_UCI = 'd2d4 g8f6 c2c4 g7g6 b1c3 d7d5 c4d5 f6d5'.split(' ');
 
 function ScreenKind() {
@@ -48,6 +56,8 @@ async function showGame(gameId: string): Promise<void> {
       readPlayedGamesRequest(),
       readGameAnalysesRequest(),
       readOpeningIndexRequest(),
+      readGameBookRequest(),
+      readReviewLogRequest(),
     ]);
   });
 }
@@ -55,12 +65,18 @@ async function showGame(gameId: string): Promise<void> {
 beforeAll(async () => {
   vi.stubGlobal('indexedDB', new IDBFactory());
   stubDecksFetch([]);
+  const readStubbed = globalThis.fetch;
+  vi.stubGlobal('fetch', (url: string) =>
+    url === '/openings.json' ? Promise.resolve(Response.json(openingsDocument)) : readStubbed(url),
+  );
   stubBoardGeometry();
   setPlayerName('chesscom', 'invented-reader');
   setBoardStyle('nord');
   await keepPlayedGames('invented-reader', [
     buildPlayedGame(),
     buildPlayedGame({ id: GRUNFELD_ID, movesUci: GRUNFELD_EXCHANGE_UCI }),
+    buildPlayedGame({ id: VIENNA_ID, movesUci: buildLine(['Vienna', VIENNA]).movesUci }),
+    buildPlayedGame({ id: CARO_KANN_ID, movesUci: buildLine(['Caro', CARO_KANN]).movesUci }),
   ]);
 });
 
@@ -114,6 +130,13 @@ it('walks through the moves, jumps to a blunder and opens its replay', async () 
   await userEvent.click(screen.getByRole('button', { name: 'Next blunder' }));
   screen.getByText('5/7');
   screen.getByText('3. Qh5');
+  screen.getByText('You played 3... Nf6');
+  expect(listArrowMoves()).toEqual([]);
+  act(() => {
+    appendReviewEvent(
+      buildReviewEvent(1, `blunder:${GAME_ID}-5`, '2026-12-26T08:00:00.000Z', 'missed'),
+    );
+  });
   screen.getByText('You played 3... Nf6. Better: g6');
   expect(screen.getByRole('button', { name: 'Next blunder' })).toHaveProperty('disabled', true);
   expect(listArrowMoves()).toEqual(['g7-g6']);
@@ -133,4 +156,20 @@ it('walks through the moves, jumps to a blunder and opens its replay', async () 
 it('writes the whole name of an opening the app does not train', async () => {
   await showGame(GRUNFELD_ID);
   expect(screen.queryByText('Grünfeld Defense: Exchange Variation')).not.toBeNull();
+});
+
+it('says who left the book, and leads to the position with the moves that stayed in it', async () => {
+  await showGame(VIENNA_ID);
+  await userEvent.click(screen.getByRole('button', { name: 'You left the book: 5...\u00A0Nc6' }));
+  screen.getByText('9/10');
+  screen.getByText('In the book: 5... f5');
+  expect(listArrowMoves()).toEqual(['f7-f5']);
+});
+
+it('says where the book ends, and names no move', async () => {
+  await showGame(CARO_KANN_ID);
+  await userEvent.click(screen.getByRole('button', { name: 'The book ends at 4.\u00A0Nf3' }));
+  screen.getByText('7/8');
+  expect(screen.queryByText(/In the book/)).toBeNull();
+  expect(listArrowMoves()).toEqual([]);
 });

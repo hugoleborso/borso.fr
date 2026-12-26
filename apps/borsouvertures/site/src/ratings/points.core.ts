@@ -20,6 +20,15 @@ export const GUESSED_SECONDS_BY_KIND = {
   game: 120,
 } as const satisfies Record<CardKind, number>;
 
+export const BLUNDERS_PAY_LESS_FROM_DAY: CalendarDay = '2026-12-27';
+
+const REDUCED_BLUNDER_POINTS = 10;
+
+const POINTS_SINCE_BLUNDERS_PAY_LESS: ReadonlyMap<CardKind, number> = new Map([
+  ['blunder', REDUCED_BLUNDER_POINTS],
+  ['game', 0],
+]);
+
 const RATING_LEAD_THAT_DOUBLES = 400;
 const HIGHEST_BONUS_SHARE = 1;
 
@@ -27,6 +36,7 @@ export interface CardPointsInput {
   cardId: CardId;
   cardRating: number | null;
   skillRating: number;
+  day: CalendarDay;
 }
 
 export interface PointsProjection {
@@ -39,10 +49,16 @@ function measureDifficultyBonus(cardRating: number | null, skillRating: number):
   return Math.min(HIGHEST_BONUS_SHARE, lead / RATING_LEAD_THAT_DOUBLES);
 }
 
+function selectBasePoints(kind: CardKind, day: CalendarDay): number {
+  const guessedPoints = GUESSED_SECONDS_BY_KIND[kind] / GUESSED_SECONDS_PER_POINT;
+  if (day < BLUNDERS_PAY_LESS_FROM_DAY) return guessedPoints;
+  return POINTS_SINCE_BLUNDERS_PAY_LESS.get(kind) ?? guessedPoints;
+}
+
 export function computeCardPoints(input: CardPointsInput): number {
   const kind = findCardKind(input.cardId);
   if (kind === null) return 0;
-  const basePoints = GUESSED_SECONDS_BY_KIND[kind] / GUESSED_SECONDS_PER_POINT;
+  const basePoints = selectBasePoints(kind, input.day);
   return Math.round(basePoints * (1 + measureDifficultyBonus(input.cardRating, input.skillRating)));
 }
 
@@ -52,6 +68,7 @@ function computeAnswerPoints(answer: ReplayedAnswer): number {
     cardId: answer.event.cardId,
     cardRating: answer.cardRating,
     skillRating: answer.standingBefore.rating,
+    day: answer.event.calendarDay,
   });
 }
 

@@ -26,7 +26,7 @@ describe('RETIRED_CARD_RATINGS', () => {
     const withContent = projectPoints(EVENTS, RETIRED_CARD_RATINGS, NOW).total;
     expect(projectPoints(EVENTS, new Map(), NOW).total).toBe(withContent);
     expect(withContent).toBe(111);
-    expect(countStreakDays(EVENTS, new Map(), '2026-03-20', NOW)).toBe(1);
+    expect(countStreakDays(EVENTS, new Map(), [], '2026-03-20', NOW)).toBe(1);
     expect(projectSkillRatings(EVENTS, new Map(), NOW).get('strategy')).toEqual({
       rating: 1347,
       answerCount: 6,

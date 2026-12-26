@@ -24,7 +24,8 @@ The operator, on the app installed on his iPhone. The top of every screen is sha
 5. After portrait, landscape, then portrait, every screen is where it was before: the same position of the header, the board, the panel and the tab bar, the same height, no band, no scroll left over. The same holds after two turns in a row and after a turn during a move or an open sheet.
 6. A tap after a rotation reaches what is under the finger.
 7. A rotation during a session loses nothing: the card, the answer and the line being played stay.
-8. The layout of [one-glance-screens](../../one-glance-screens/spec/spec.md), behaviours 6 to 11, does not change.
+8. *Coach* fits a phone held sideways with no scroll. It is 572 px high in 390 at 844×390 (measured on 2026-12-26), so a turn there also moves the page.
+9. The layout of [one-glance-screens](../../one-glance-screens/spec/spec.md), behaviours 6 to 11, does not change.
 
 ## How it is proved
 

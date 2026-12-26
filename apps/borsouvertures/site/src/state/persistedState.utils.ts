@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CalendarDay } from '@domain/calendar-day.core';
+import { type CalendarDay, isCalendarDay } from '@domain/calendar-day.core';
 import type { CardId } from '@domain/review-event.core';
 import { parseStoredRecord } from '@borso/shared/persistence/browser/stored-value';
 import {
@@ -12,6 +12,7 @@ import {
   isOpponentStrengthId,
   type OpponentStrengthId,
 } from '@/opponent/opponent-strength.core';
+import { DEFAULT_DAILY_GOAL, isDailyGoalChoice } from '@/ratings/daily-goal.core';
 import { type BoardThemeId, isBoardThemeId } from '@/theme/boardThemes.utils';
 import { isPieceSetId, type PieceSetId } from '@/theme/piece-sets.utils';
 
@@ -51,6 +52,16 @@ function nameCoachOfRetiredLook(stored: unknown): unknown {
 
 const foundOnReturnSchema = z.object({ day: z.string(), cardIds: z.array(z.string()) });
 
+const pickedGoalSchema = z.object({
+  fromDay: z.string().refine(isCalendarDay),
+  points: z.custom<number>(isDailyGoalChoice).catch(DEFAULT_DAILY_GOAL),
+});
+
+const pickedGoalsSchema = z
+  .array(pickedGoalSchema.nullable().catch(null))
+  .catch([])
+  .transform((goals) => goals.filter((goal) => goal !== null));
+
 const settingsSchema = z.object({
   side: sideSchema.catch(DEFAULT_SIDE),
   boardStyle: z.custom<BoardThemeId>(isBoardThemeId).catch(DEFAULT_BOARD_STYLE),
@@ -66,6 +77,7 @@ const settingsSchema = z.object({
   pieceSet: z.custom<PieceSetId>(isPieceSetId).catch(DEFAULT_PIECE_SET),
   coachCharacter: z.custom<CoachCharacterId>(isCoachCharacterId).catch(DEFAULT_COACH_CHARACTER_ID),
   foundOnReturn: foundOnReturnSchema.nullable().catch(null),
+  pickedGoals: pickedGoalsSchema,
 });
 
 const persistedStateSchema = z.preprocess(nameCoachOfRetiredLook, settingsSchema);

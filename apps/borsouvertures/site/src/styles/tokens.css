@@ -10,6 +10,12 @@
   }
 }
 
+@custom-variant sideways {
+  @media (min-width: 601px) and (max-height: 41.25rem) {
+    @slot;
+  }
+}
+
 @font-face {
   font-family: 'Caprasimo';
   src: url('./fonts/caprasimo.woff2') format('woff2');
