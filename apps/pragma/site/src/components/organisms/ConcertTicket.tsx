@@ -53,22 +53,26 @@ const ACTIONS_CLASS =
   'pb-[max(28px,env(safe-area-inset-bottom))] ticket-split:static ticket-split:mt-auto ticket-split:flex-wrap ticket-split:bg-none ticket-split:px-12 ticket-split:pt-9 ticket-split:pb-9 md:ticket-stacked:mx-auto md:ticket-stacked:max-w-120';
 const COUPON_CLASS =
   'block p-2 bg-highlight text-on-highlight ticket-split:rounded-bl-none ticket-split:rounded-br-sheet-inset';
-const STACKED_PART_CLASS = 'ticket-stacked:contain-inline-size';
+const STACKED_PART_CLASS = 'ticket-stacked:contain-inline-size phone-landscape:col-span-full';
 const POSTER_PART_CLASS =
-  'flex overflow-hidden bg-stage-bg ticket-split:h-0 ticket-split:min-h-full ' + OPENING_CLASS;
+  'flex overflow-hidden bg-stage-bg text-stage-ink ticket-split:h-0 ticket-split:min-h-full ' +
+  OPENING_CLASS;
 const STACKED_WIDTH_CLASS = {
   loading: {
     ticket:
-      'max-md:ticket-stacked:w-[min(100%,calc(max(300px,var(--screen-height)-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))] ' +
-      'md:ticket-stacked:w-[min(100%,calc(max(300px,var(--screen-height)-232px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
-    poster: 'ticket-stacked:w-full',
+      'max-md:ticket-stacked:w-[min(100%,calc((var(--screen-height)-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))] ' +
+      'md:ticket-stacked:w-[min(100%,calc((var(--screen-height)-232px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
+    poster:
+      'ticket-stacked:w-full phone-landscape:ticket-stacked:h-(--sideways-poster-height)! phone-landscape:ticket-stacked:w-auto!',
   },
   loaded: { ticket: 'ticket-stacked:w-fit', poster: 'ticket-stacked:w-auto' },
 } as const;
 const POSTER_IMAGE_CLASS =
   'block aspect-[auto_210/297] max-w-full ticket-stacked:h-auto ' +
-  'max-md:ticket-stacked:max-h-[max(300px,calc(var(--screen-height)-200px-max(28px,env(safe-area-inset-bottom))))] ' +
-  'md:ticket-stacked:max-h-[max(300px,calc(var(--screen-height)-232px-max(28px,env(safe-area-inset-bottom))))] ' +
+  '[--sideways-poster-height:calc(var(--screen-height)-140px-max(28px,env(safe-area-inset-bottom)))] md:[--sideways-poster-height:calc(var(--screen-height)-172px-max(28px,env(safe-area-inset-bottom)))] ' +
+  'phone-landscape:ticket-stacked:max-h-(--sideways-poster-height)! phone-landscape:ticket-stacked:max-w-[calc(100vw-20rem)] ' +
+  'max-md:ticket-stacked:max-h-[calc(var(--screen-height)-200px-max(28px,env(safe-area-inset-bottom)))] ' +
+  'md:ticket-stacked:max-h-[calc(var(--screen-height)-232px-max(28px,env(safe-area-inset-bottom)))] ' +
   'ticket-split:h-full ticket-split:w-auto ticket-split:max-w-none';
 const COUPON_STUB_CLASS =
   'flex items-center gap-3.5 rounded-stub border-[1.5px] border-dashed border-ink px-3 py-2 ' +
@@ -79,9 +83,10 @@ const LOOK_BY_LAYOUT = {
     split: 'lg',
     ticket:
       'flex flex-col ticket-stacked:max-w-full ticket-stacked:self-center ' +
+      'phone-landscape:ticket-stacked:grid phone-landscape:ticket-stacked:w-fit! phone-landscape:ticket-stacked:grid-cols-[auto_15rem] ' +
       'ticket-split:grid ticket-split:w-fit ticket-split:max-w-full ticket-split:grid-cols-[auto_28rem]',
     band:
-      'flex flex-wrap items-center gap-x-3.5 gap-y-1 bg-stage-bg px-4.5 py-3.5 text-stage-ink ' +
+      'flex flex-wrap items-center gap-x-3.5 gap-y-1 bg-stage-bg px-4.5 py-3.5 text-stage-ink phone-landscape:col-auto! phone-landscape:rounded-tr-lg-inset phone-landscape:content-center ' +
       'ticket-split:flex-col ticket-split:items-start ticket-split:gap-4.5 ticket-split:bg-transparent ticket-split:px-12 ticket-split:pt-11 ticket-split:pb-0 ticket-split:text-ink',
     dayRow: 'flex items-center gap-3.5 ticket-split:gap-4.5',
     day: 'text-ticket-day ticket-split:text-ticket-day-wide',
@@ -199,7 +204,10 @@ function VerticalPerforation(): JSX.Element {
 
 function HorizontalPerforation(): JSX.Element {
   return (
-    <div aria-hidden="true" className="relative z-1 h-0 ticket-split:hidden">
+    <div
+      aria-hidden="true"
+      className="relative z-1 h-0 phone-landscape:col-span-full ticket-split:hidden"
+    >
       <div
         className={composeClassName(NOTCH_CLASS, '-top-2.25 -left-2.5 border-t-ink border-r-ink')}
       />
