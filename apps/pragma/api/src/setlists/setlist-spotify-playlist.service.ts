@@ -1,3 +1,4 @@
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { selectPlaylistAction, type SetlistSpotifyPlaylist } from '@domain/spotify-playlist.core';
 import {
   reportTaggedFailure,
@@ -36,7 +37,7 @@ const CLAIM_LIFETIME_MILLISECONDS = API_TIMEOUT_MILLISECONDS;
 
 export interface ExportSetlistParams {
   readonly setlistId: string;
-  readonly name: string;
+  readonly untitledName: string;
   readonly now: Date;
   readonly options: SpotifyOptions;
   readonly reportFailure: ((failure: TaggedFailure) => void) | undefined;
@@ -159,10 +160,11 @@ async function preparePlaylist(
 }
 
 async function exportWithinBudget(params: ExportSetlistParams): Promise<SetlistExport> {
-  const { setlistId, name, now } = params;
+  const { setlistId, untitledName, now } = params;
   const options = { ...params.options, signal: AbortSignal.timeout(EXPORT_BUDGET_MILLISECONDS) };
   const setlist = await findSetlistById(setlistId);
   if (setlist === null) return { kind: 'setlist-not-found' };
+  const name = selectSetlistDisplayName(setlist.name, untitledName);
   const access = await openConnectionAccess({ now, options });
   if (access.kind === 'spotify-refused') return { kind: access.kind, step: 'connection' };
   if (access.kind !== 'open') return access;

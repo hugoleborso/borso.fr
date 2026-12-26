@@ -1,3 +1,4 @@
+import { countSketchesByInspiration } from '@domain/inspiration.core';
 import type {
   InspirationDeletionDecision,
   InspirationRow,
@@ -15,21 +16,7 @@ function listSketchesOf(usages: readonly InspirationUsage[]): SketchUsingInspira
     .toSorted((first, second) => first.title.localeCompare(second.title));
 }
 
-// @FollowsBlueprint core-decision
-export function countSketchesByInspiration(
-  usages: readonly InspirationUsage[],
-): ReadonlyMap<string, number> {
-  const compositionsByInspiration = new Map<string, Set<string>>();
-  for (const usage of usages) {
-    const compositions = compositionsByInspiration.get(usage.inspirationId) ?? new Set<string>();
-    compositions.add(usage.compositionId);
-    compositionsByInspiration.set(usage.inspirationId, compositions);
-  }
-  return new Map(
-    [...compositionsByInspiration].map(([id, compositions]) => [id, compositions.size]),
-  );
-}
-
+// @FollowsBlueprint core-projection
 export function projectInspirationViews(
   rows: readonly InspirationRow[],
   usages: readonly InspirationUsage[],

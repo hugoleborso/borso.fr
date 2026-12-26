@@ -2,7 +2,7 @@
 
 import type { ParseKeys } from 'i18next';
 import { formatDuration } from '../../components/molecules/song-duration.utils';
-import type { InspirationShape } from '../../lib/queries/inspiration-cache.core';
+import type { InspirationRecord } from '../../lib/queries/inspirations.queries';
 import type {
   InspirationRefusal,
   SketchUsingInspiration,
@@ -42,7 +42,7 @@ export function formatPassageRange(passage: {
 }
 
 // @FollowsBlueprint core-view-projection
-export function projectInspirationCard(inspiration: InspirationShape): InspirationCardView {
+export function projectInspirationCard(inspiration: InspirationRecord): InspirationCardView {
   const rangeLabel = formatPassageRange(inspiration);
   const detailParts = [inspiration.artist, rangeLabel].filter((part) => part.length > 0);
   return {

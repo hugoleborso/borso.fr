@@ -24,6 +24,7 @@ import {
   register,
   REGISTRATION_TOKEN_HEADER,
 } from './concert-registrations.service';
+import { listAnnouncements } from './concert-announcements.service';
 import { readConcertCalendar } from './concert-calendar.service';
 import { checkRegistration } from './concert-registration-check.service';
 import { drawWinners } from './concert-registration-draw.service';
@@ -137,6 +138,10 @@ export function buildConcertRegistrationsRouter() {
     );
 
   const gatedRouter = new Hono()
+    .get('/announcements', requireMemberSession, async (context) => {
+      const announcements = await listAnnouncements(new Date());
+      return context.json({ announcements });
+    })
     .get(
       '/concerts/:sessionId/announcement',
       requireMemberSession,

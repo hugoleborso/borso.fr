@@ -42,7 +42,6 @@ async function preparePoster(file: File): Promise<PosterFile> {
 }
 
 // @FollowsBlueprint query-module
-export async function savePoster(sessionId: string, poster: File | null | undefined) {
-  if (poster === undefined || poster === null) return poster;
+export async function savePoster(sessionId: string, poster: File): Promise<string> {
   return await uploadPoster(sessionId, await preparePoster(poster));
 }

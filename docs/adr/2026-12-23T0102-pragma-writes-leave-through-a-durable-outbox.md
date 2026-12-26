@@ -78,4 +78,4 @@ A change made in pragma lives in memory until the server answers. A network cut 
 
 - Spec: `docs/features/pragma/writes-survive-the-network/spec/spec.md`
 - Files: `apps/pragma/site/src/lib/api.client.ts`, `apps/pragma/api/src/app.ts`
-- Related ADRs: ADR-2026-11-01T1313, builds on
+- Related ADRs: ADR-2026-11-01T1313, builds on. ADR-2026-12-25T1157 replaces the outbox on the phone and keeps the idempotency gate

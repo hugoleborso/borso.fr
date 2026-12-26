@@ -1,9 +1,15 @@
 import { INSPIRATION_NOTE_MAX_LENGTH, SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
-import { isPassageAccepted, YOUTUBE_VIDEO_ID_PATTERN } from '@domain/inspiration.core';
+import {
+  isPassageAccepted,
+  isPassageChangeAccepted,
+  YOUTUBE_VIDEO_ID_PATTERN,
+} from '@domain/inspiration.core';
 import { integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { hasAnyField } from '../helpers/persistence/partial-update.utils';
 
 const PASSAGE_REFUSED_MESSAGE = 'passage-refused';
+const NOTHING_CHANGED_MESSAGE = 'empty-update';
 
 // @FollowsBlueprint schema-table-and-input
 export const inspirationTable = pgTable('inspiration', {
@@ -42,7 +48,9 @@ export const inspirationCreateSchema = z
 export const inspirationUpdateSchema = z
   .object(inspirationFieldsShape)
   .strict()
-  .refine(isPassageAccepted, { message: PASSAGE_REFUSED_MESSAGE });
+  .partial()
+  .refine(hasAnyField, { message: NOTHING_CHANGED_MESSAGE })
+  .refine(isPassageChangeAccepted, { message: PASSAGE_REFUSED_MESSAGE });
 
 export const inspirationPathSchema = z.object({ id: z.guid() });
 

@@ -1,22 +1,19 @@
 /** @Feature auth */
 
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { InferRequestType, InferResponseType } from 'hono/client';
+import { useLiveQuery } from '@tanstack/react-db';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import type { InferRequestType } from 'hono/client';
 import { ApiError, api } from '../api.client';
+import { useBandChange } from '../band/band-change.hook';
+import { useBandRead } from '../band/band-read.hook';
+import { changeBand, readBand } from '../band/band.setup';
 import { leavePageFor } from '../page-location.adapter';
-import { writeKeepingStaleness } from './cache-write.queries';
 
 export const assistantGrantKeys = {
   all: ['assistant-grants'] as const,
-  list: () => [...assistantGrantKeys.all, 'list'] as const,
   consent: (authorizationSearch: string) =>
     [...assistantGrantKeys.all, 'consent', authorizationSearch] as const,
 };
-
-export type AssistantGrantSummary = InferResponseType<
-  (typeof api.api)['assistant-grants']['$get'],
-  200
->['grants'][number];
 
 export type AuthorizationQuery = InferRequestType<typeof api.api.oauth.consent.$get>['query'];
 
@@ -30,47 +27,30 @@ async function throwOnFailure(response: Response, label: string): Promise<void> 
   throw new ApiError(response.status, `${label} ${String(response.status)}`, failureBody);
 }
 
-function withoutGrant(
-  grants: readonly AssistantGrantSummary[],
-  grantId: string,
-): AssistantGrantSummary[] {
-  return grants.filter((grant) => grant.id !== grantId);
+// @FollowsBlueprint query-band-read
+export function useAssistantGrants() {
+  const { collections } = readBand();
+  const { data: grants } = useLiveQuery((query) =>
+    query
+      .from({ grant: collections.assistantGrants })
+      .orderBy(({ grant }) => grant.createdAt, 'desc')
+      .orderBy(({ grant }) => grant.id),
+  );
+  return useBandRead(['assistantGrants'], grants);
 }
 
-function forgetRevokedGrant(queryClient: QueryClient, grantId: string): void {
-  writeKeepingStaleness<AssistantGrantSummary[]>(queryClient, assistantGrantKeys.list(), (grants) =>
-    grants === undefined ? grants : withoutGrant(grants, grantId),
+// @FollowsBlueprint query-band-change
+export function useRevokeAssistantGrant() {
+  const { assistantGrants } = readBand().collections;
+  return useBandChange(({ grantId }: { readonly grantId: string }) =>
+    changeBand('revokeAssistantGrant', () => {
+      const isListed = assistantGrants.has(grantId);
+      if (isListed) assistantGrants.delete(grantId);
+    }),
   );
 }
 
 // @FollowsBlueprint query-module
-export function useAssistantGrants() {
-  return useQuery({
-    queryKey: assistantGrantKeys.list(),
-    queryFn: async (): Promise<AssistantGrantSummary[]> => {
-      const response = await api.api['assistant-grants'].$get();
-      await throwOnFailure(response, 'assistant-grants');
-      const body = await response.json();
-      return 'grants' in body ? body.grants : [];
-    },
-  });
-}
-
-// @FollowsBlueprint query-pessimistic-mutation
-export function useRevokeAssistantGrant() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (variables: { grantId: string }) => {
-      const response = await api.api['assistant-grants'][':grantId'].$delete({
-        param: { grantId: variables.grantId },
-      });
-      await throwOnFailure(response, 'assistant-grant-revoke');
-      return variables.grantId;
-    },
-    onSuccess: (grantId) => forgetRevokedGrant(queryClient, grantId),
-  });
-}
-
 export function useConsentDescription(query: AuthorizationQuery, authorizationSearch: string) {
   return useQuery({
     queryKey: assistantGrantKeys.consent(authorizationSearch),

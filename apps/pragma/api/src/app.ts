@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { etag } from 'hono/etag';
 import { buildAudienceRouter } from './audience/audience.controller';
 import { buildTestSeedRouter } from './__test/test-seed.controller';
 import { type BuildAuthRouterOptions, buildAuthRouter } from './auth/auth.controller';
@@ -31,6 +32,7 @@ import { READ_BATCH_PATH } from '@domain/read-batch.core';
 import { buildSessionsRouter } from './sessions/sessions.controller';
 import { buildSetlistSpotifyPlaylistRouter } from './setlists/setlist-spotify-playlist.controller';
 import { buildSetlistsRouter } from './setlists/setlists.controller';
+import { buildWholeBandSetlistsRouter } from './setlists/whole-band-setlists.controller';
 import { buildSketchesRouter } from './sketches/sketches.controller';
 import { buildSongsRouter } from './songs/songs.controller';
 import { type BuildSpotifyRoutersOptions, buildSpotifyRouters } from './spotify/spotify.controller';
@@ -76,6 +78,7 @@ function buildAppRouter(options: CreateAppOptions = {}) {
   return new Hono()
     .use('*', traceRequests)
     .use('*', recordWideEvents)
+    .use('*', etag())
     .use('*', cors())
     .use('*', buildIdempotentWriteGate())
     .use('*', buildWrittenRootsAnnouncer(readStaleBroadcastSettings(options.realtime)))
@@ -92,6 +95,7 @@ function buildAppRouter(options: CreateAppOptions = {}) {
     .route('/api/mastery', buildMasteryRouter())
     .route('/api/sessions', buildSessionsRouter())
     .route('/api/free-slots', buildFreeSlotsRouter())
+    .route('/api/setlists', buildWholeBandSetlistsRouter())
     .route('/api/setlists', buildSetlistsRouter())
     .route('/api/setlists', buildSetlistSpotifyPlaylistRouter(options.spotify))
     .route('/api/transition-comments', buildTransitionCommentsRouter())

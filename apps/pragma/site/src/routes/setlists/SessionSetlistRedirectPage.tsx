@@ -9,7 +9,7 @@ import { useSetlistsBySession } from '../../lib/queries/setlists.queries';
 export function SessionSetlistRedirectPage(): JSX.Element {
   const { sessionId } = useParams<{ sessionId: string }>();
   const { t } = useTranslation();
-  const setlistsQuery = useSetlistsBySession(sessionId ?? '', sessionId !== undefined);
+  const setlistsQuery = useSetlistsBySession(sessionId ?? '');
 
   if (sessionId === undefined) return <Navigate to="/setlists" replace />;
   if (selectReadOutcome([setlistsQuery]) === 'loading') {

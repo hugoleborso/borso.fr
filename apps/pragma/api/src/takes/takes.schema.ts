@@ -7,7 +7,7 @@ import {
 } from '@domain/take-upload.core';
 import { index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { isExactlyOneTakeFilterNamed } from './takes.core';
+import { isAtMostOneTakeFilterNamed } from './takes.core';
 import { pageInputShape, referenceSchema } from '../mcp/tool-input.schema';
 
 const OBJECT_KEY_MAX_LENGTH = 512;
@@ -70,7 +70,7 @@ export const takeCreateSchema = z
 
 export const takeListQuerySchema = z
   .object({ songId: z.guid().optional(), sessionId: z.guid().optional() })
-  .refine(isExactlyOneTakeFilterNamed, { message: 'one-of-song-or-session' });
+  .refine(isAtMostOneTakeFilterNamed, { message: 'song-or-session-not-both' });
 
 export const takePathSchema = z.object({ id: z.guid() });
 

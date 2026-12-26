@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
@@ -12,13 +11,12 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { outbox } from '../../lib/api.client';
-import { forgetSessionMember, rememberSessionMember } from '../../lib/session-marker.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { songKeys } from '../../lib/queries/songs.queries';
 import { SongEditPage } from './SongEditPage';
 import { SongDetailPage } from './SongDetailPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
 
 vi.mock('../../observability/product-event.adapter', () => ({
   recordProductEvent: vi.fn(),
@@ -69,6 +67,10 @@ const SETLISTS = [
     songIds: ['song-2'],
     sessionIds: [],
   },
+];
+const SETLIST_ENTRIES = [
+  { id: 'entry-1', setlistId: 'setlist-1', songId: 'song-1', position: 0 },
+  { id: 'entry-2', setlistId: 'setlist-2', songId: 'song-2', position: 0 },
 ];
 const OVERVIEW = {
   today: '2026-10-28',
@@ -121,10 +123,11 @@ function answerSongApi(
 ): Response {
   const { pathname } = new URL(request.url);
   if (pathname === '/api/compositions') return jsonResponse({ compositions });
-  if (pathname === `/api/songs/${SONG.id}`) return jsonResponse({ song: SONG });
+  if (pathname === '/api/songs') return jsonResponse({ songs: [SONG] });
   if (pathname === `/api/songs/${SONG.id}/preview`)
     return jsonResponse({ previewUrl: PREVIEW_URL });
   if (pathname === '/api/setlists') return jsonResponse({ setlists: SETLISTS });
+  if (pathname === '/api/setlists/entries') return jsonResponse({ entries: SETLIST_ENTRIES });
   if (pathname === '/api/me') return jsonResponse({ memberId: 'member-1', firstName: 'Hugo' });
   if (pathname === '/api/studies/overview') return jsonResponse(OVERVIEW);
   if (pathname === '/api/members') {
@@ -136,7 +139,7 @@ function answerSongApi(
   if (pathname === '/api/mastery/defaults') return jsonResponse({ defaults: [] });
   if (pathname.startsWith('/api/mastery/')) return jsonResponse({ overrides: [], history: [] });
   if (pathname === '/api/takes') return jsonResponse({ takes: [TAKE] });
-  if (pathname === `/api/takes/${TAKE.id}/comments`) return jsonResponse({ comments: [] });
+  if (pathname === '/api/takes/comments') return jsonResponse({ comments: [] });
   if (pathname === '/api/sessions') return jsonResponse({ sessions: [TAKE_SESSION] });
   return new Response(null, { status: 404 });
 }
@@ -147,7 +150,7 @@ function renderSongPage(
   editPage = <p>Song edit form</p>,
 ): void {
   render(
-    <QueryClientProvider client={client}>
+    <BandProvider isSendingChanges client={client}>
       <MemoryRouter initialEntries={[`/catalog/${SONG.id}${search}`]}>
         <FailureNotice />
         <Routes>
@@ -155,7 +158,7 @@ function renderSongPage(
           <Route path="/catalog/:songId/edit" element={editPage} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -170,6 +173,7 @@ describe('song page', () => {
   afterEach(() => {
     cleanup();
     stub?.restore();
+    localStorage.clear();
     vi.unstubAllGlobals();
   });
 
@@ -395,31 +399,48 @@ describe('song page', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   });
 
-  it('tells a refresh answered 404 while the page still shows the saved song', async () => {
+  it('says that the song cannot be found once another member deleted it', async () => {
+    const client = createIsolatedQueryClient();
+    renderSongPage('', client);
+    await screen.findByRole('heading', { name: SONG.title });
     stub?.restore();
     stub = stubFetch((request) =>
       Promise.resolve(
-        new URL(request.url).pathname === `/api/songs/${SONG.id}`
-          ? jsonResponse({ error: 'song-not-found' }, 404)
+        new URL(request.url).pathname === '/api/songs'
+          ? jsonResponse({ songs: [] })
           : answerSongApi(request),
       ),
     );
+    void client.invalidateQueries({ queryKey: songKeys.all });
+    expect(await screen.findByText('This song cannot be found.')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: SONG.title })).toBeNull();
+  });
+
+  it('keeps the form of a song another member deletes, and the words typed in it', async () => {
     const client = createIsolatedQueryClient();
-    client.setQueryData(songKeys.byId(SONG.id), { song: SONG });
-    renderSongPage('', client);
-    void client.invalidateQueries({ queryKey: songKeys.byId(SONG.id) });
-    expect(
-      await screen.findByText('Something on this page cannot be found. It may have been deleted.'),
-    ).toBeTruthy();
-    expect(screen.getByRole('heading', { name: SONG.title })).toBeTruthy();
+    let songs: readonly unknown[] = [SONG];
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        new URL(request.url).pathname === '/api/songs'
+          ? jsonResponse({ songs })
+          : answerSongApi(request),
+      ),
+    );
+    renderSongPage('/edit', client, <SongEditPage />);
+    fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Lucky' } });
+    songs = [];
+    await act(async () => await client.invalidateQueries({ queryKey: songKeys.all }));
+    expect(screen.getByLabelText('Title')).toHaveProperty('value', 'Lucky');
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    const told = await screen.findByText(/A change was not saved. Deleted:/);
+    expect(told.textContent).toContain(`Songs · ${SONG.title}`);
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(document.querySelector('[data-failure-notice]')?.textContent).toContain('Lucky');
+    expect(stub.calls.some(({ method }) => method === 'PUT')).toBe(false);
   });
 
   it('says once that an edited song took a track another song holds, on the page it lands on', async () => {
-    rememberSessionMember('member-1');
-    onTestFinished(async () => {
-      await Promise.all(outbox.read().refused.map(({ key }) => outbox.dismissRefusal(key)));
-      forgetSessionMember();
-    });
     const answer = deferred<Response>();
     stub?.restore();
     stub = stubFetch(async (request) =>

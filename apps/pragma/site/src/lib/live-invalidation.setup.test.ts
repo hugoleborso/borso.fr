@@ -27,8 +27,10 @@ function buildHarness(options: { readonly grant?: RealtimeTicketGrant | null } =
   const requestTicket = vi.fn(() =>
     Promise.resolve(options.grant === undefined ? GRANT : options.grant),
   );
+  const onLiveConnectionLost = vi.fn<() => void>();
   const settings: LiveInvalidationSettings = {
     queryClient,
+    onLiveConnectionLost,
     clientId: 'tab-1',
     requestTicket,
     openSocket: (address, listeners) => {
@@ -67,6 +69,7 @@ function buildHarness(options: { readonly grant?: RealtimeTicketGrant | null } =
     sockets,
     waits,
     requestTicket,
+    onLiveConnectionLost,
     signIn: () => {
       queryClient.setQueryData<SessionProbeResult>(authKeys.session(), { authenticated: true });
     },
@@ -160,6 +163,24 @@ describe('the live invalidation of one tab', () => {
     expect(isInvalidated(harness.queryClient, ['songs', 'list'])).toBe(true);
   });
 
+  it('says once that the band was in sync until then, when an open connection is lost', async () => {
+    const harness = buildHarness();
+    harness.signIn();
+    await vi.waitFor(() => {
+      expect(harness.sockets).toHaveLength(1);
+    });
+    harness.setOnline(false);
+    expect(harness.onLiveConnectionLost).not.toHaveBeenCalled();
+    harness.setOnline(true);
+    await vi.waitFor(() => {
+      expect(harness.sockets).toHaveLength(2);
+    });
+    lastSocket(harness.sockets).listeners.onOpen();
+    harness.setOnline(false);
+    lastSocket(harness.sockets).listeners.onClose();
+    expect(harness.onLiveConnectionLost).toHaveBeenCalledTimes(1);
+  });
+
   it('lets go of the socket once the member left, and reads everything again on return', async () => {
     const harness = buildHarness();
     harness.queryClient.setQueryData(['songs', 'list'], []);
@@ -207,7 +228,7 @@ describe('the live invalidation of one tab', () => {
     expect(isInvalidated(harness.queryClient, ['songs', 'list'])).toBe(true);
   });
 
-  it('holds an invalidation while a write is pending and flushes it once the write settles', async () => {
+  it('invalidates at once while a write is pending, because the band draws its changes over the answer', async () => {
     const harness = buildHarness();
     harness.queryClient.setQueryData(['setlists', 'list'], []);
     harness.signIn();
@@ -216,22 +237,12 @@ describe('the live invalidation of one tab', () => {
     });
     const socket = lastSocket(harness.sockets);
     socket.listeners.onOpen();
-    const settle = { resolve: (): void => undefined };
-    const pendingWrite = new Promise<null>((resolve) => {
-      settle.resolve = () => {
-        resolve(null);
-      };
-    });
     const write = harness.queryClient
       .getMutationCache()
-      .build(harness.queryClient, { mutationFn: () => pendingWrite });
-    const writing = write.execute(undefined);
+      .build(harness.queryClient, { mutationFn: () => new Promise(() => undefined) });
+    void write.execute(undefined);
 
     socket.listeners.onMessage('{"kind":"stale","written":["setlists"]}');
-    expect(isInvalidated(harness.queryClient, ['setlists', 'list'])).toBe(false);
-
-    settle.resolve();
-    await writing;
     expect(isInvalidated(harness.queryClient, ['setlists', 'list'])).toBe(true);
   });
 

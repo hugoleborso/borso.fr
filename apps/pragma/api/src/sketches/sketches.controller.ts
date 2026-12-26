@@ -12,6 +12,8 @@ import {
 } from './sketches.schema';
 import {
   createLane,
+  getAllClips,
+  getAllLanes,
   readSketch,
   moveClip,
   placeClip,
@@ -26,6 +28,12 @@ const NOT_FOUND_STATUS = 404;
 export function buildSketchesRouter() {
   return new Hono()
     .use('*', requireMemberSession)
+    .get('/lanes', async (context) => {
+      return context.json({ lanes: await getAllLanes() });
+    })
+    .get('/clips', async (context) => {
+      return context.json({ clips: await getAllClips() });
+    })
     .get('/:compositionId', zValidator('param', sketchPathSchema), async (context) => {
       const outcome = await readSketch(context.req.valid('param').compositionId);
       if (outcome.kind === 'refused')

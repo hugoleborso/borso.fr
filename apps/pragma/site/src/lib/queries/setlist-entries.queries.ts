@@ -1,98 +1,63 @@
 /** @Feature setlists */
 
 import {
-  queryOptions,
-  useMutation,
-  useQueries,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
-import { selectReadOutcome } from '../read-outcome.utils';
-import { ApiError, api, isResponseSuccessful } from '../api.client';
-import { setlistKeys } from './setlists.queries';
+  arrangeReorder,
+  arrangeReturnedSong,
+  selectNextItemPosition,
+} from '@domain/setlist-order.core';
+import { eq, useLiveQuery } from '@tanstack/react-db';
+import { useMemo } from 'react';
+import type { api } from '../api.client';
+import { useBandChange } from '../band/band-change.hook';
+import type { BandRow } from '../band/band-lists.setup';
+import { useBandRead } from '../band/band-read.hook';
+import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import type { BandChange } from '../band/change-waiter.utils';
+import { type ReadOutcome, selectReadOutcome } from '../read-outcome.utils';
+import { readEntryAppends } from './entry-appends.store';
+import { listSetlistItems, placeSetlistItems } from './setlist-items.queries';
 import {
-  appendOptimisticSongs,
-  applyEntryPatch,
-  buildEntryBatch,
+  buildPlainEntry,
   buildRestoredEntry,
-  type EntriesCache,
-  insertEntryAfter,
+  groupEntriesBySetlist,
   type MinimalSetlistEntry,
-  removeEntryById,
-  reorderEntriesByIds,
-  settleAppendedEntries,
-  settleRestoredEntry,
   toEntryPatch,
 } from './setlists.utils';
-import { writeKeepingStaleness } from './cache-write.queries';
-import { readEntryAppends } from './entry-appends.store';
 
-interface OptimisticContext {
-  readonly previous: EntriesCache | undefined;
-}
-
-function snapshotEntries(
-  queryClient: ReturnType<typeof useQueryClient>,
-  setlistId: string,
-): EntriesCache | undefined {
-  return queryClient.getQueryData<EntriesCache>(setlistKeys.entriesOf(setlistId));
-}
-
-function restoreEntries(
-  queryClient: ReturnType<typeof useQueryClient>,
-  variables: { readonly setlistId: string },
-  context: OptimisticContext | undefined,
-): void {
-  if (context?.previous === undefined) return;
-  writeKeepingStaleness<EntriesCache>(
-    queryClient,
-    setlistKeys.entriesOf(variables.setlistId),
-    context.previous,
+// @FollowsBlueprint query-band-read
+export function useSetlistEntries(setlistId: string) {
+  const { collections } = readBand();
+  const { data: rows } = useLiveQuery((query) =>
+    query
+      .from({ entry: collections.setlistEntries })
+      .where(({ entry }) => eq(entry.setlistId, setlistId))
+      .orderBy(({ entry }) => entry.position)
+      .orderBy(({ entry }) => entry.id),
+  );
+  return useBandRead(
+    ['setlistEntries'],
+    useMemo(() => ({ entries: rows }), [rows]),
+    setlistId,
   );
 }
 
-const ENTRY_MUTATION_KEY = [...setlistKeys.all, 'entry-mutation'] as const;
-export const ENTRY_WRITE_SCOPE = { id: 'setlist-entry-writes' } as const;
-
-async function fetchSetlistEntries(setlistId: string) {
-  const response = await api.api.setlists[':id'].entries.$get({ param: { id: setlistId } });
-  if (!response.ok) throw new ApiError(response.status, `entries ${response.status}`, null);
-  return response.json();
+export interface EntriesOfSetlists {
+  readonly entriesBySetlistId: Readonly<Record<string, readonly BandRow<'setlistEntries'>[]>>;
+  readonly outcome: ReadOutcome;
 }
 
-export function setlistEntriesQueryOptions(setlistId: string) {
-  return queryOptions({
-    queryKey: setlistKeys.entriesOf(setlistId),
-    queryFn: () => fetchSetlistEntries(setlistId),
-  });
-}
-
-export function useSetlistEntries(setlistId: string, isEnabled = true) {
-  return useQuery({ ...setlistEntriesQueryOptions(setlistId), enabled: isEnabled });
-}
-
-export function useSetlistEntriesToReorder(setlistId: string) {
-  return useQuery({ ...setlistEntriesQueryOptions(setlistId), refetchOnMount: 'always' });
-}
-
-export function mapEntriesOfSetlists<Mapped>(
-  setlistIds: readonly string[],
-  mapQuery: (options: ReturnType<typeof setlistEntriesQueryOptions>) => Mapped,
-): Mapped[] {
-  // eslint-disable-next-line borso/no-request-fan-out-in-site -- one read per setlist of one session; production holds at most 1 per session (measured)
-  return setlistIds.map((setlistId) => mapQuery(setlistEntriesQueryOptions(setlistId)));
-}
-
-export function useEntriesOfSetlists(setlistIds: readonly string[]) {
-  return useQueries({
-    queries: mapEntriesOfSetlists(setlistIds, (options) => options),
-    combine: (results) => ({
-      entriesBySetlistId: Object.fromEntries(
-        setlistIds.map((setlistId, index) => [setlistId, results[index]?.data?.entries ?? []]),
-      ),
-      outcome: selectReadOutcome(results),
-    }),
-  });
+// @FollowsBlueprint query-band-read
+export function useEntriesOfSetlists(setlistIds: readonly string[]): EntriesOfSetlists {
+  const { collections } = readBand();
+  const { data: rows } = useLiveQuery((query) =>
+    query
+      .from({ entry: collections.setlistEntries })
+      .orderBy(({ entry }) => entry.position)
+      .orderBy(({ entry }) => entry.id),
+  );
+  const read = useBandRead(['setlistEntries'], rows, setlistIds);
+  const entriesBySetlistId = useMemo(() => groupEntriesBySetlist(rows), [rows]);
+  return { entriesBySetlistId, outcome: selectReadOutcome([read]) };
 }
 
 export interface AddSetlistEntriesVariables {
@@ -101,119 +66,61 @@ export interface AddSetlistEntriesVariables {
   readonly songIds: readonly string[];
 }
 
-// @FollowsBlueprint query-optimistic-insert
-export function useAddSetlistEntries() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: ENTRY_WRITE_SCOPE,
-    mutationKey: ENTRY_MUTATION_KEY,
-    mutationFn: async (variables: AddSetlistEntriesVariables) => {
-      const response = await api.api.setlists[':id'].entries.batch.$post({
-        param: { id: variables.setlistId },
-        json: buildEntryBatch(readEntryAppends(variables.id, variables.songIds)),
-      });
-      if (!isResponseSuccessful(response))
-        throw new ApiError(response.status, `add ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables): Promise<OptimisticContext> => {
-      const key = setlistKeys.entriesOf(variables.setlistId);
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = snapshotEntries(queryClient, variables.setlistId);
-      if (previous !== undefined) {
-        writeKeepingStaleness<EntriesCache>(
-          queryClient,
-          key,
-          appendOptimisticSongs(previous, readEntryAppends(variables.id, variables.songIds)),
-        );
-      }
-      return { previous };
-    },
-    onError: (_error, variables, context) => restoreEntries(queryClient, variables, context),
-    onSuccess: (data, variables) => {
-      writeKeepingStaleness<EntriesCache>(
-        queryClient,
-        setlistKeys.entriesOf(variables.setlistId),
-        (cache) =>
-          cache === undefined
-            ? cache
-            : settleAppendedEntries(
-                cache,
-                readEntryAppends(variables.id, variables.songIds).map(
-                  (append) => append.temporaryId,
-                ),
-                data.entries,
-              ),
-      );
-    },
+// @FollowsBlueprint query-band-change
+export function addSetlistEntries(variables: AddSetlistEntriesVariables): BandChange {
+  const { setlistEntries } = readBand().collections;
+  const { id: batchId, setlistId, songIds } = variables;
+  return changeBand('addSetlistEntries', () => {
+    const firstPosition = selectNextItemPosition(listSetlistItems(setlistId));
+    for (const [offset, { songId, temporaryId }] of readEntryAppends(batchId, songIds).entries()) {
+      const position = firstPosition + offset;
+      setlistEntries.insert(buildPlainEntry({ id: temporaryId, setlistId, songId, position }));
+    }
   });
+}
+
+export function useAddSetlistEntries() {
+  return useBandChange(addSetlistEntries);
 }
 
 export type SetlistEntryPatch = Parameters<
   (typeof api.api.setlists)[':id']['entries'][':entryId']['$put']
 >[0]['json'];
 
-// @FollowsBlueprint query-optimistic-mutation
+interface NamedEntry {
+  readonly setlistId: string;
+  readonly entryId: string;
+}
+
+// @FollowsBlueprint query-band-change
 export function useUpdateSetlistEntry() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: ENTRY_WRITE_SCOPE,
-    mutationKey: ENTRY_MUTATION_KEY,
-    mutationFn: async (variables: { setlistId: string; entryId: string } & SetlistEntryPatch) => {
-      const { setlistId, entryId, ...rest } = variables;
-      const response = await api.api.setlists[':id'].entries[':entryId'].$put({
-        param: { id: setlistId, entryId },
-        json: rest,
+  const { setlistEntries } = readBand().collections;
+  return useBandChange(
+    ({ setlistId: _setlistId, entryId, ...fields }: NamedEntry & SetlistEntryPatch) => {
+      const patch = toEntryPatch(fields);
+      return changeBandRow('updateSetlistEntry', 'setlistEntries', entryId, {
+        patch,
+        draw: () => {
+          setlistEntries.update(entryId, (entry) => {
+            Object.assign(entry, patch);
+          });
+        },
       });
-      if (!response.ok) throw new ApiError(response.status, `update ${response.status}`, null);
-      return response.json();
     },
-    onMutate: async (variables): Promise<OptimisticContext> => {
-      const key = setlistKeys.entriesOf(variables.setlistId);
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = snapshotEntries(queryClient, variables.setlistId);
-      if (previous !== undefined) {
-        const { setlistId: _setlistId, entryId, ...patch } = variables;
-        writeKeepingStaleness<EntriesCache>(
-          queryClient,
-          key,
-          applyEntryPatch(previous, entryId, toEntryPatch(patch)),
-        );
-      }
-      return { previous };
-    },
-    onError: (_error, variables, context) => restoreEntries(queryClient, variables, context),
+  );
+}
+
+// @FollowsBlueprint query-band-change
+export function removeSetlistEntry({ entryId }: NamedEntry): BandChange {
+  const { setlistEntries } = readBand().collections;
+  return changeBand('deleteSetlistEntry', () => {
+    const isListed = setlistEntries.has(entryId);
+    if (isListed) setlistEntries.delete(entryId);
   });
 }
 
-// @FollowsBlueprint query-optimistic-mutation
 export function useDeleteSetlistEntry() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: ENTRY_MUTATION_KEY,
-    scope: ENTRY_WRITE_SCOPE,
-    mutationFn: async (variables: { setlistId: string; entryId: string }) => {
-      const response = await api.api.setlists[':id'].entries[':entryId'].$delete({
-        param: { id: variables.setlistId, entryId: variables.entryId },
-      });
-      if (!response.ok) throw new ApiError(response.status, `delete ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables): Promise<OptimisticContext> => {
-      const key = setlistKeys.entriesOf(variables.setlistId);
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = snapshotEntries(queryClient, variables.setlistId);
-      if (previous !== undefined) {
-        writeKeepingStaleness<EntriesCache>(
-          queryClient,
-          key,
-          removeEntryById(previous, variables.entryId),
-        );
-      }
-      return { previous };
-    },
-    onError: (_error, variables, context) => restoreEntries(queryClient, variables, context),
-  });
+  return useBandChange(removeSetlistEntry);
 }
 
 export interface RestoreSetlistEntryVariables {
@@ -222,77 +129,36 @@ export interface RestoreSetlistEntryVariables {
   readonly precedingIds: readonly string[];
 }
 
-// @FollowsBlueprint query-optimistic-insert
+// @FollowsBlueprint query-band-change
 export function useRestoreSetlistEntry() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationKey: ENTRY_MUTATION_KEY,
-    scope: ENTRY_WRITE_SCOPE,
-    mutationFn: async (variables: RestoreSetlistEntryVariables) => {
-      const { entry } = variables;
-      const response = await api.api.setlists[':id'].entries.$post({
-        param: { id: variables.setlistId },
-        json: buildRestoredEntry(entry, variables.precedingIds),
-      });
-      if (!isResponseSuccessful(response))
-        throw new ApiError(response.status, `restore ${response.status}`, null);
-      const { entry: restored } = await response.json();
-      return { restored };
-    },
-    onMutate: async (variables): Promise<OptimisticContext> => {
-      const key = setlistKeys.entriesOf(variables.setlistId);
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = snapshotEntries(queryClient, variables.setlistId);
-      if (previous !== undefined) {
-        writeKeepingStaleness<EntriesCache>(
-          queryClient,
-          key,
-          insertEntryAfter(previous, variables.entry, variables.precedingIds),
-        );
-      }
-      return { previous };
-    },
-    onError: (_error, variables, context) => restoreEntries(queryClient, variables, context),
-    onSuccess: (data, variables) => {
-      writeKeepingStaleness<EntriesCache>(
-        queryClient,
-        setlistKeys.entriesOf(variables.setlistId),
-        (cache) =>
-          cache === undefined
-            ? cache
-            : settleRestoredEntry(cache, variables.entry.id, data.restored),
-      );
-    },
-  });
+  const { setlistEntries } = readBand().collections;
+  return useBandChange(({ setlistId, entry, precedingIds }: RestoreSetlistEntryVariables) =>
+    changeBand(
+      'restoreSetlistEntry',
+      () => {
+        const { id, songId, energy, keyOverride, capo, notes, lineupOverride } = entry;
+        const position = selectNextItemPosition(listSetlistItems(setlistId));
+        const restored = { energy, keyOverride, capo, notes, lineupOverride };
+        setlistEntries.insert({ id, setlistId, songId, position, ...restored });
+        placeSetlistItems(arrangeReturnedSong(listSetlistItems(setlistId), id, precedingIds));
+      },
+      buildRestoredEntry(entry, precedingIds),
+    ),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+interface NewOrder {
+  readonly setlistId: string;
+  readonly entryIds: readonly string[];
+}
+
+// @FollowsBlueprint query-band-change
 export function useReorderSetlist() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: ENTRY_WRITE_SCOPE,
-    mutationKey: ENTRY_MUTATION_KEY,
-    mutationFn: async (variables: { setlistId: string; entryIds: string[] }) => {
-      const response = await api.api.setlists[':id'].reorder.$put({
-        param: { id: variables.setlistId },
-        json: { entryIds: variables.entryIds },
-      });
-      if (!response.ok) throw new ApiError(response.status, `reorder ${response.status}`, null);
-      return response.json();
-    },
-    onMutate: async (variables): Promise<OptimisticContext> => {
-      const key = setlistKeys.entriesOf(variables.setlistId);
-      await queryClient.cancelQueries({ queryKey: key });
-      const previous = snapshotEntries(queryClient, variables.setlistId);
-      if (previous !== undefined) {
-        writeKeepingStaleness<EntriesCache>(
-          queryClient,
-          key,
-          reorderEntriesByIds(previous, variables.entryIds),
-        );
-      }
-      return { previous };
-    },
-    onError: (_error, variables, context) => restoreEntries(queryClient, variables, context),
-  });
+  return useBandChange((order: NewOrder) =>
+    changeBand(
+      'reorderSetlist',
+      () => placeSetlistItems(arrangeReorder(listSetlistItems(order.setlistId), order.entryIds)),
+      order,
+    ),
+  );
 }

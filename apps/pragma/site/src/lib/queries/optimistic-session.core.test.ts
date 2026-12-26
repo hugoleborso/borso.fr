@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildOptimisticSession } from './optimistic-session.core';
+import { buildOptimisticSession, selectAskedApart } from './optimistic-session.core';
 
 const CONCERT_DATE = '2026-05-01T20:00:00.000Z';
 const PRACTICE_DATE = '2026-04-28T18:30:00.000Z';
@@ -70,5 +70,17 @@ describe('buildOptimisticSession', () => {
       buildOptimisticSession('optimistic-id', { kind: 'practice', date: PRACTICE_DATE })
         .preparedConcertId,
     ).toBeNull();
+  });
+});
+
+describe('selectAskedApart', () => {
+  it('keeps where a practice came from, and nothing for a concert', () => {
+    expect(selectAskedApart({ kind: 'practice', date: PRACTICE_DATE })).toEqual({ origin: null });
+    expect(
+      selectAskedApart({ kind: 'practice', date: PRACTICE_DATE, origin: 'free_slot' }),
+    ).toEqual({ origin: 'free_slot' });
+    expect(
+      selectAskedApart({ kind: 'concert', date: CONCERT_DATE, venue: 'La Cave', capacity: 40 }),
+    ).toBeUndefined();
   });
 });

@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { type GearPlacement, UNPLACED_GEAR } from '@domain/stage-plot.core';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { JSX } from 'react';
 import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
@@ -20,6 +19,8 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { SessionGearPage } from './SessionGearPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 
 const scene = vi.hoisted(() => ({
   open: vi.fn<typeof openStageScene>(),
@@ -66,19 +67,17 @@ const activeStubs: FetchStub[] = [];
 
 function stubGearApi(
   items: readonly object[] = STAGED,
-  answerWrite = (): Promise<Response> => Promise.resolve(jsonResponse({ error: 'boom' }, 500)),
+  answerWrite = (): Promise<Response> => Promise.resolve(jsonResponse({ error: 'boom' }, 409)),
 ): void {
   activeStubs.push(
     stubFetch(async (request) => {
       const path = new URL(request.url).pathname;
       if (request.method !== 'GET') return await answerWrite();
-      if (path === `/api/sessions/${CONCERT_ID}`) return jsonResponse({ session: CONCERT });
-      if (path === `/api/gear-items/${CONCERT_ID}`) {
-        return jsonResponse({ items, copySource: null });
-      }
+      if (path === '/api/gear-items') return jsonResponse({ items });
       if (path === '/api/members') return jsonResponse({ members: [BORSO] });
       if (path === '/api/me') return jsonResponse({ memberId: BORSO.id });
-      return jsonResponse({ sessions: [CONCERT] });
+      if (path === '/api/sessions') return jsonResponse({ sessions: [CONCERT] });
+      return jsonResponse(EMPTY_BAND_ANSWERS[path] ?? {});
     }),
   );
 }
@@ -94,7 +93,7 @@ function BackGesture(): JSX.Element {
 
 function renderAt(entry: string): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges memberId={BORSO.id} client={createIsolatedQueryClient()}>
       <FailureNotice />
       <MemoryRouter initialEntries={['/sessions', entry]} initialIndex={1}>
         <Routes>
@@ -103,7 +102,7 @@ function renderAt(entry: string): void {
         </Routes>
         <BackGesture />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -258,6 +257,7 @@ describe('the stage of the gear page in full screen', () => {
     pickMicOnStage();
     fireEvent.click(await within(dialog).findByRole('button', { name: 'Edit' }));
     const sheet = await within(dialog).findByRole('dialog', { name: 'Edit the item' });
+    fireEvent.change(within(sheet).getByLabelText('Item'), { target: { value: 'SM58' } });
     const save = within(sheet).getByRole('button', { name: 'Save' });
     save.focus();
     fireEvent.click(save);
@@ -282,7 +282,7 @@ describe('the stage of the gear page in full screen', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Delete' }));
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Stage in 3D' })).toBeNull());
     expect(screen.getByRole('dialog', { name: 'Edit the item' })).toBe(sheet);
-    answer.resolve(jsonResponse({ error: 'boom' }, 500));
+    answer.resolve(jsonResponse({ error: 'boom' }, 409));
     const stageAgain = await screen.findByRole('dialog', { name: 'Stage in 3D' });
     expect(within(stageAgain).getByRole('dialog', { name: 'Edit the item' })).toBe(sheet);
     expect(await screen.findByRole('alert')).toBeTruthy();
@@ -302,7 +302,7 @@ describe('the stage of the gear page in full screen', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }));
     const stage = await screen.findByRole('dialog', { name: 'Stage in 3D' });
     expect(within(stage).getByRole('dialog', { name: 'Add an item' })).toBe(sheet);
-    answer.resolve(jsonResponse({ error: 'boom' }, 500));
+    answer.resolve(jsonResponse({ error: 'boom' }, 409));
     expect(await screen.findByRole('alert')).toBeTruthy();
     expect(screen.queryByRole('dialog', { name: 'Stage in 3D' })).toBeNull();
     expect(screen.getByRole('dialog', { name: 'Add an item' })).toBe(sheet);

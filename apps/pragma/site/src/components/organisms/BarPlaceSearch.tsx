@@ -4,9 +4,11 @@ import { type JSX, useMemo, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
 import { debounce } from '../../lib/debounce.utils';
+import { useIsOnline } from '../../lib/online-status.hook';
 import { useBarPlaceSearch } from '../../lib/queries/bars.queries';
 import { Card } from '../atoms/Card';
 import { Icon } from '../atoms/Icon';
+import { OfflineGlyph } from '../atoms/OfflineGlyph';
 import { inputVariants } from '../atoms/input.variants';
 import { composeClassName } from '../atoms/class-name.utils';
 import { FailureSentence } from '../molecules/FailureSentence';
@@ -34,6 +36,7 @@ export interface BarPlaceSearchProps {
 // @FollowsBlueprint organism-query-owning
 export function BarPlaceSearch({ onPick }: BarPlaceSearchProps): JSX.Element {
   const { t } = useTranslation();
+  const isOnline = useIsOnline();
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const publishDebouncedQuery = useMemo(
@@ -46,17 +49,17 @@ export function BarPlaceSearch({ onPick }: BarPlaceSearchProps): JSX.Element {
     publishDebouncedQuery(nextQuery.trim());
   };
 
-  const search = useBarPlaceSearch(debouncedQuery);
+  const search = useBarPlaceSearch(isOnline ? debouncedQuery : '');
   const hits = search.data?.hits ?? [];
-  const hasSearched = debouncedQuery.length > 0 && !search.isFetching && search.error === null;
+  const hasSearched = search.data !== undefined && !search.isFetching;
 
   return (
     <Card className="mb-5">
       <h3 className="font-display text-title text-ink m-0 mb-3">{t('bars.searchTitle')}</h3>
       <Autocomplete inputValue={query} onInputChange={changeQuery} disableAutoFocusFirst>
-        <SearchField aria-label={t('bars.searchTitle')} className="relative">
+        <SearchField aria-label={t('bars.searchTitle')} isDisabled={!isOnline} className="relative">
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft pointer-events-none">
-            <Icon name="search" />
+            {isOnline ? <Icon name="search" /> : <OfflineGlyph />}
           </span>
           <Input placeholder={t('bars.searchPlaceholder')} className={SEARCH_INPUT_CLASS} />
         </SearchField>

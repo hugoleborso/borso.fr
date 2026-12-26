@@ -40,7 +40,12 @@ export type NamedTodo = ReturnType<
 type TodoCreation = Parameters<typeof api.api.todos.$post>[0]['json'];
 type TodoRestoration = Parameters<typeof api.api.todos.restorations.$post>[0]['json'];
 
-// @FollowsBlueprint query-module
+/**
+ * @Blueprint query-module
+ * @BlueprintName Query Module
+ * @BlueprintUsage Use for every call from a front end to its own API. One module per domain, holding the key factory and the hooks.
+ * @BlueprintDescription Declares the query keys of the to-do lists in one typed factory so no caller invents a key, and wraps each call in useQuery or useMutation over the Hono client, so the request and response types come from the API router type rather than a hand-written fetcher. Mutations reconcile from the mutation response and roll back in onError. A list pragma keeps on the phone is read through `query-band-read` instead.
+ */
 export function useTodos(list: TodoListName) {
   return useQuery({
     queryKey: todoKeys.list(list),
@@ -53,7 +58,12 @@ export function useTodos(list: TodoListName) {
   });
 }
 
-// @FollowsBlueprint query-optimistic-insert
+/**
+ * @Blueprint query-optimistic-insert
+ * @BlueprintName Optimistic Insert
+ * @BlueprintUsage Use for an insert, where the only thing the client cannot predict is the identifier the server assigns.
+ * @BlueprintDescription Writes the row under an identifier the client generates, keeps that identifier in the mutation context, and swaps the row for the one the response carries in `onSuccess`, so the insert settles from its own answer. That is what lets it drop the `onSettled` refetch every other write dropped: a `GET` fired straight after the `POST` can be served by another connection that has not seen the commit, and it would take the new row back out of the list it was just added to.
+ */
 export function useCreateTodo(list: TodoListName) {
   const queryClient = useQueryClient();
   const toasts = useMutationToasts();
@@ -95,7 +105,12 @@ export function useCreateTodo(list: TodoListName) {
   });
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+/**
+ * @Blueprint query-optimistic-mutation
+ * @BlueprintName Optimistic Mutation
+ * @BlueprintUsage Use for a write whose new state the client can predict, so the change shows before the server answers.
+ * @BlueprintDescription Cancels the in flight reads for the key it is about to touch, snapshots it, writes the predicted rows, and returns the snapshot as the mutation context so `onError` can put it back verbatim. `onSuccess` then overwrites the row with the one the response carries, which is not the same thing as refetching: a `GET` fired at this moment can be served by a connection that has not seen the commit and would undo the write the user is looking at, whereas the response is the commit. It declares the file's write `scope`, so a second write waits for the first answer instead of racing it to the database, while its `onMutate` still runs at once.
+ */
 export function useUpdateTodo(list: TodoListName) {
   const queryClient = useQueryClient();
   const toasts = useMutationToasts();

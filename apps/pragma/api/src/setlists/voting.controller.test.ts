@@ -1,3 +1,4 @@
+import { getTableName } from 'drizzle-orm';
 import type { Hono } from 'hono';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -11,8 +12,12 @@ import {
   readJson,
   SESSION_COOKIE_NAME,
 } from '../../../test/auth-utils';
-import { testDatabase, truncateAllTables } from '../../../test/database-utils';
-import { setlistVoteTable } from './setlists.schema';
+import {
+  runWithWritesToTableHeld,
+  testDatabase,
+  truncateAllTables,
+} from '../../../test/database-utils';
+import { setlistEntryTable, setlistTable, setlistVoteTable } from './setlists.schema';
 
 const boardSchema = z.object({
   status: z.enum(['voting', 'locked']),
@@ -123,6 +128,30 @@ describe('setlist voting (back-e2e)', () => {
     expect(refused.status).toBe(409);
     const body = await readJson(refused, z.object({ error: z.string() }));
     expect(body.error).toBe('budget-exhausted');
+  });
+
+  it('refuses one of two scores sent at the same moment that pass the budget together', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const setlistId = await createVotingSetlist(app, cookieHeader, 1);
+    const first = await createSong(app, cookieHeader, 'Première');
+    const second = await createSong(app, cookieHeader, 'Deuxième');
+
+    const scored = await runWithWritesToTableHeld(
+      getTableName(setlistVoteTable),
+      2,
+      async () =>
+        await Promise.all(
+          [first, second].map(
+            async (songId) => await score(app, cookieHeader, setlistId, songId, 3),
+          ),
+        ),
+    );
+
+    expect(scored.map(({ status }) => status).toSorted((left, right) => left - right)).toEqual([
+      200, 409,
+    ]);
+    const votes = await testDatabase().select().from(setlistVoteTable);
+    expect(votes.map(({ points }) => points)).toEqual([3]);
   });
 
   it('takes a song back off when it is scored zero', async () => {
@@ -250,6 +279,65 @@ describe('setlist voting (back-e2e)', () => {
     expect(board.tallies).toHaveLength(2);
   });
 
+  it('applies one of two closes sent at the same moment, and refuses the other', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const setlistId = await createVotingSetlist(app, cookieHeader, 2);
+    const first = await createSong(app, cookieHeader, 'Première');
+    const second = await createSong(app, cookieHeader, 'Deuxième');
+    await score(app, cookieHeader, setlistId, first, 3);
+    const proposals = [[first], [second, first]];
+
+    const closes = await runWithWritesToTableHeld(
+      getTableName(setlistTable),
+      proposals.length,
+      async () =>
+        await Promise.all(
+          proposals.map(
+            async (songIds) =>
+              await jsonRequest(app, `/api/setlists/${setlistId}/close`, {
+                method: 'POST',
+                body: { songIds },
+                cookieHeader,
+              }),
+          ),
+        ),
+    );
+
+    expect(closes.map(({ status }) => status).toSorted((left, right) => left - right)).toEqual([
+      200, 409,
+    ]);
+    const applied = proposals[closes.findIndex(({ status }) => status === 200)];
+    const runningOrder = await testDatabase()
+      .select()
+      .from(setlistEntryTable)
+      .orderBy(setlistEntryTable.position);
+    expect(runningOrder.map(({ songId }) => songId)).toEqual(applied);
+  });
+
+  it('keeps a vote closed when only its number of songs changes afterwards', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const setlistId = await createVotingSetlist(app, cookieHeader, 8);
+    const change = async (body: object): Promise<number> =>
+      (
+        await jsonRequest(app, `/api/setlists/${setlistId}/vote-status`, {
+          method: 'PUT',
+          body,
+          cookieHeader,
+        })
+      ).status;
+    const readBoard = async () =>
+      await readJson(
+        await jsonRequest(app, `/api/setlists/${setlistId}/votes`, { cookieHeader }),
+        boardSchema,
+      );
+
+    expect(await change({ status: 'locked' })).toBe(200);
+    expect(await change({ targetSongCount: 10 })).toBe(200);
+    expect(await readBoard()).toMatchObject({ status: 'locked', targetSongCount: 10 });
+    expect(await change({ status: 'voting', targetSongCount: 12 })).toBe(200);
+    expect(await readBoard()).toMatchObject({ status: 'voting', targetSongCount: 12 });
+  });
+
   it('drops the breaks of a setlist whose vote closes again', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();
     const setlistId = await createVotingSetlist(app, cookieHeader, 2);
@@ -374,5 +462,11 @@ describe('setlist voting (back-e2e)', () => {
     expect(
       (await jsonRequest(app, `/api/setlists/${missing}/votes`, { cookieHeader })).status,
     ).toBe(404);
+    const locked = await jsonRequest(app, `/api/setlists/${missing}/vote-status`, {
+      method: 'PUT',
+      body: { status: 'locked' },
+      cookieHeader,
+    });
+    expect(locked.status).toBe(404);
   });
 });

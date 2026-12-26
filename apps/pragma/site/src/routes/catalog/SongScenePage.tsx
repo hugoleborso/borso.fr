@@ -40,7 +40,7 @@ export function SongScenePage(): JSX.Element {
   const returnTo = useReturnTo();
   const { songId } = useParams<{ songId: string }>();
   const [searchParams] = useSearchParams();
-  const songQuery = useSong(songId ?? '', songId !== undefined);
+  const songQuery = useSong(songId ?? '');
   const preferences = useScenePreferences(songId);
   const [isAutoScrolling, setIsAutoScrolling] = useState(false);
 

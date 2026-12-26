@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -13,6 +12,8 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { SongScenePage } from '../catalog/SongScenePage';
 import { SetlistScenePage } from './SetlistScenePage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 
 const WRITE_FAILED = 'The change could not be saved. Try again.';
 const SONG = {
@@ -40,12 +41,17 @@ const ENTRY = {
   notes: '',
 };
 const BODY_BY_PATH: Readonly<Record<string, object>> = {
-  '/api/setlists/set-1': { setlist: { id: 'set-1', name: 'Concert', status: null } },
-  '/api/setlists/set-1/entries': { entries: [ENTRY] },
-  '/api/songs/song-1': { song: SONG },
+  ...EMPTY_BAND_ANSWERS,
+  '/api/setlists': {
+    setlists: [
+      { id: 'set-1', name: 'Concert', status: 'locked', sessionIds: [], sessionPlaces: [] },
+    ],
+  },
+  '/api/setlists/entries': { entries: [ENTRY] },
   '/api/songs': { songs: [SONG] },
   '/api/members': { members: [] },
   '/api/instruments': { instruments: [] },
+  '/api/transition-comments': { comments: [] },
   '/api/me': { memberId: 'member-1', firstName: 'Ada' },
 };
 
@@ -85,14 +91,14 @@ describe('the failure notice over a scene, which is a modal dialog', () => {
   ])('is inside the dialog of %s, once', async (_case, address, path, page) => {
     const client = createIsolatedQueryClient();
     render(
-      <QueryClientProvider client={client}>
+      <BandProvider client={client}>
         <FailureNotice />
         <MemoryRouter initialEntries={[address]}>
           <Routes>
             <Route path={path} element={page} />
           </Routes>
         </MemoryRouter>
-      </QueryClientProvider>,
+      </BandProvider>,
     );
     const scene = await screen.findByRole('dialog');
     await within(scene).findAllByText('Naima');

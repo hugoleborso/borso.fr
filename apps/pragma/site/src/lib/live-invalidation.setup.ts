@@ -6,10 +6,12 @@ import { REALTIME_CLIENT_ID } from './api.client';
 import {
   advanceLiveConnection,
   INITIAL_LIVE_CONNECTION,
+  isConnectionLost,
   type LiveConnectionEffects,
   type LiveConnectionEvent,
   selectInvalidationFilters,
 } from './live-invalidation.core';
+import { noteBandStillInSync } from './band/band.setup';
 import { readMemberPresence } from './member-presence.setup';
 import { isSignedIn } from './queries/auth.queries';
 import { type RealtimeTicketGrant, requestRealtimeTicket } from './queries/realtime.queries';
@@ -40,6 +42,7 @@ export interface LiveInvalidationSettings {
   readonly onConnectivityChange: (listener: () => void) => void;
   readonly isMemberPresent: () => boolean;
   readonly onPresenceChange: (listener: () => void) => void;
+  readonly onLiveConnectionLost: () => void;
   readonly wait: (milliseconds: number, callback: () => void) => () => void;
 }
 
@@ -64,15 +67,10 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
   function open(generation: number, address: string): void {
     socket = settings.openSocket(address, {
       onOpen: () => {
-        dispatch({ kind: 'socket-opened', generation, isMutating: client.isMutating() > 0 });
+        dispatch({ kind: 'socket-opened', generation });
       },
       onMessage: (data) => {
-        dispatch({
-          kind: 'message-received',
-          generation,
-          data,
-          isMutating: client.isMutating() > 0,
-        });
+        dispatch({ kind: 'message-received', generation, data });
       },
       onClose: () => {
         dispatch({ kind: 'socket-closed', generation });
@@ -109,7 +107,9 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
 
   function dispatch(event: LiveConnectionEvent): void {
     const step = advanceLiveConnection(state, event);
+    const isLost = isConnectionLost(state, step.state);
     state = step.state;
+    if (isLost) settings.onLiveConnectionLost();
     apply(step.effects);
   }
 
@@ -124,9 +124,6 @@ export function createLiveInvalidation(settings: LiveInvalidationSettings): Live
   }
 
   client.getQueryCache().subscribe(refresh);
-  client.getMutationCache().subscribe(() => {
-    dispatch({ kind: 'mutations-changed', isMutating: client.isMutating() > 0 });
-  });
   settings.onPageVisibilityChange(refresh);
   settings.onConnectivityChange(refresh);
   settings.onPresenceChange(refresh);
@@ -178,6 +175,7 @@ export function startLiveInvalidation(): void {
     onConnectivityChange: listenToConnectivity,
     isMemberPresent: presence.isPresent,
     onPresenceChange: presence.onChange,
+    onLiveConnectionLost: noteBandStillInSync,
     wait: waitInBrowser,
   }).refresh();
 }

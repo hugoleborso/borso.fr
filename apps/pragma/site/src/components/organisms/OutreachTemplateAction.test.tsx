@@ -1,18 +1,17 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { stubBand, whenBandIsRead } from '../../lib/band/band-start.test-utils';
 import { useSaveOutreachTemplate } from '../../lib/queries/outreach.queries';
 import {
   createIsolatedQueryClient,
   deferred,
   type FetchStub,
   jsonResponse,
-  stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { forgetSessionMember, rememberSessionMember } from '../../lib/session-marker.adapter';
 import { OutreachTemplateAction } from './OutreachTemplateAction';
 
 const KEPT = 'Kept on this phone, not sent yet';
@@ -21,7 +20,7 @@ function OpenAction(): JSX.Element {
   const saving = useSaveOutreachTemplate();
   return (
     <OutreachTemplateAction
-      template="Hello"
+      template="Good evening"
       isOpen
       onOpenChange={() => undefined}
       saving={saving}
@@ -34,23 +33,24 @@ describe('the outreach message sheet', () => {
   let stub: FetchStub | null = null;
   let answer = deferred<Response>();
 
-  beforeEach(() => {
-    vi.useFakeTimers();
-    rememberSessionMember('member-1');
+  beforeEach(async () => {
     answer = deferred<Response>();
-    stub = stubFetch(() => answer.promise);
+    const written = answer.promise;
+    stub = stubBand({ '/api/outreach/template': { body: 'Hello' } }, async () => await written);
+    const client = createIsolatedQueryClient();
     render(
-      <QueryClientProvider client={createIsolatedQueryClient()}>
+      <BandProvider isSendingChanges client={client}>
         <OpenAction />
-      </QueryClientProvider>,
+      </BandProvider>,
     );
+    await whenBandIsRead(client);
+    vi.useFakeTimers();
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     cleanup();
     stub?.restore();
-    forgetSessionMember();
-    vi.useRealTimers();
   });
 
   it.each([
@@ -60,7 +60,7 @@ describe('the outreach message sheet', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save the message' }));
     await act(() => vi.advanceTimersByTimeAsync(3_000));
     expect(screen.getByText(KEPT)).toBeTruthy();
-    answer.resolve(jsonResponse({ body: 'Hello' }, status));
+    answer.resolve(jsonResponse({ body: 'Good evening' }, status));
     await act(() => vi.advanceTimersByTimeAsync(100));
     expect(screen.queryByText(KEPT)).toBeNull();
     expect(screen.queryByText('Message saved.')?.textContent ?? null).toBe(said);

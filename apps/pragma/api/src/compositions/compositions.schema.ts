@@ -24,5 +24,8 @@ export const compositionCreateSchema = z
 
 export const compositionRenameSchema = z.object({ title: compositionTitleSchema }).strict();
 
+export const compositionCatalogueSchema = z.object({ songId: z.guid().optional() }).strict();
+
 export type CompositionCreateInput = z.infer<typeof compositionCreateSchema>;
 export type CompositionRenameInput = z.infer<typeof compositionRenameSchema>;
+export type CompositionCatalogueInput = z.infer<typeof compositionCatalogueSchema>;

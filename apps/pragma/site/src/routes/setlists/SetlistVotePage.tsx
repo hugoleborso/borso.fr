@@ -6,7 +6,7 @@ import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
-import { followSaving } from '../../lib/outbox-saving.setup';
+import { followSaving } from '../../lib/saving-follow-up.setup';
 import { useReturnTo } from '../../components/molecules/step-back.hook';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
@@ -27,12 +27,11 @@ import { useSetlist } from '../../lib/queries/setlists.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
 import {
   useCloseVote,
-  useClosingProposal,
   useScoreSong,
   useSetVoteStatus,
   useVoteBoard,
 } from '../../lib/queries/voting.queries';
-import { readMemberPoints } from '../../lib/queries/voting.utils';
+import { readMemberPoints, selectClosingProposal } from '../../lib/queries/voting.utils';
 import {
   DEFAULT_VOTE_PANEL,
   isBallotShown,
@@ -45,7 +44,7 @@ import {
   type VotePanel,
 } from './setlist-vote.core';
 import { DEFAULT_VOTE_MODE, isDeckMode, selectShuffledDeck, type VoteMode } from './vote-deck.core';
-import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 
@@ -60,7 +59,7 @@ export function SetlistVotePage(): JSX.Element {
   const setlist = useSetlist(setlistId);
   const songs = useSongsList();
   const members = useMembersList();
-  const scoreSong = useScoreSong(setlistId, memberId);
+  const scoreSong = useScoreSong(setlistId);
   const setVoteStatus = useSetVoteStatus(setlistId);
   const closeVote = useCloseVote(setlistId);
   const [isClosingOpen, setIsClosingOpen] = useState<boolean>(false);
@@ -70,7 +69,7 @@ export function SetlistVotePage(): JSX.Element {
   const [voteMode, setVoteMode] = useState<VoteMode>(DEFAULT_VOTE_MODE);
   const [votePanel, setVotePanel] = useState<VotePanel>(DEFAULT_VOTE_PANEL);
   const [deckSeed] = useState<string>(() => crypto.randomUUID());
-  const proposal = useClosingProposal(setlistId, isClosingOpen);
+  const proposal = isClosingOpen ? selectClosingProposal(board.data) : undefined;
 
   const isVoting = isVotingPageState(
     board.data?.status ?? 'locked',
@@ -89,8 +88,8 @@ export function SetlistVotePage(): JSX.Element {
   const isTallyVisible = isTallyShown(pageState, votePanel);
   const namesOutcome = selectReadOutcome([songs]);
   const isShowingClosing =
-    pageState === 'closing' && proposal.data !== undefined && namesOutcome === 'read';
-  const proposedSongIds = (proposal.data ?? []).map((tally) => tally.songId).join(',');
+    pageState === 'closing' && proposal !== undefined && namesOutcome === 'read';
+  const proposedSongIds = (proposal ?? []).map((tally) => tally.songId).join(',');
   const songList = songs.data?.songs ?? [];
   const deckSongs = selectShuffledDeck(songList, deckSeed);
   const boardData = board.data;
@@ -220,7 +219,7 @@ export function SetlistVotePage(): JSX.Element {
       {isShowingClosing ? (
         <VoteClosePanel
           key={proposedSongIds}
-          proposal={proposal.data}
+          proposal={proposal}
           songsById={songsById}
           addableSongs={songList}
           targetSongCount={board.data?.targetSongCount ?? 0}

@@ -9,6 +9,9 @@ is relative to `apps/pragma/`.
 - A composition enters the catalogue as one song, even when two members add it
   at the same moment.
 Held by: `compositions.controller.test.ts` › creates one song when two members add the same composition at the same moment
+- The song may take the id the phone gave it, so it opens before the server
+  answers. When two phones give two ids, the first to arrive holds.
+Held by: `compositions.controller.test.ts` › catalogues under the song id a member names, and keeps the first one when another names a second
 - Deleting a composition deletes its sketch and keeps its catalogue song and
   the inspirations.
 Held by: `compositions.controller.test.ts` › deletes a composition with its lanes and clips, and keeps its song and the inspirations

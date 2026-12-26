@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { stubBand, whenBandStarted } from '../../lib/band/band-start.test-utils';
 import { createIsolatedQueryClient } from '../../lib/queries/queries.test-utils';
 import type { RecordingOutcome, RecordingStart } from '../../lib/recorder.core';
 import { RecordingSheet } from './RecordingSheet';
@@ -33,22 +34,27 @@ function startedWith(outcome: RecordingOutcome): RecordingStart {
   };
 }
 
-function renderSheet(): void {
+async function renderSheet(): Promise<void> {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider client={createIsolatedQueryClient()}>
       <RecordingSheet songId="song-1" songTitle="Seven Nation Army" sessionId="session-1" />
-    </QueryClientProvider>,
+    </BandProvider>,
   );
+  await whenBandStarted();
 }
 
 // @FollowsBlueprint test-component-render
 describe('RecordingSheet', () => {
+  const server = { stub: stubBand({}) };
+
   beforeEach(() => {
+    server.stub = stubBand({});
     Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:take'), revokeObjectURL: vi.fn() });
   });
 
   afterEach(() => {
     cleanup();
+    server.stub.restore();
     vi.clearAllMocks();
   });
 
@@ -56,7 +62,7 @@ describe('RecordingSheet', () => {
     const user = userEvent.setup();
     recorder.startRecording.mockResolvedValue(startedWith(RECORDED));
     queue.queueTake.mockResolvedValue('queued');
-    renderSheet();
+    await renderSheet();
 
     await user.click(screen.getByRole('button', { name: 'Record a take of Seven Nation Army' }));
     expect(await screen.findByText('screen kept awake')).toBeTruthy();
@@ -82,7 +88,7 @@ describe('RecordingSheet', () => {
   it('says the microphone is refused and offers Upload instead', async () => {
     const user = userEvent.setup();
     recorder.startRecording.mockResolvedValue({ kind: 'denied' });
-    renderSheet();
+    await renderSheet();
 
     await user.click(screen.getByRole('button', { name: 'Record a take of Seven Nation Army' }));
 
@@ -101,7 +107,7 @@ describe('RecordingSheet', () => {
       },
     );
     queue.queueTake.mockResolvedValue('queued');
-    renderSheet();
+    await renderSheet();
 
     await user.click(screen.getByRole('button', { name: 'Record a take of Seven Nation Army' }));
     await screen.findByText('screen kept awake');
@@ -115,7 +121,7 @@ describe('RecordingSheet', () => {
     const user = userEvent.setup();
     recorder.startRecording.mockResolvedValue(startedWith({ ...RECORDED, audio: new Blob([]) }));
     queue.queueTake.mockResolvedValue('empty');
-    renderSheet();
+    await renderSheet();
 
     await user.click(screen.getByRole('button', { name: 'Record a take of Seven Nation Army' }));
     await user.click(await screen.findByRole('button', { name: 'Stop' }));
@@ -130,7 +136,7 @@ describe('RecordingSheet', () => {
     const user = userEvent.setup();
     recorder.startRecording.mockResolvedValue(startedWith(RECORDED));
     queue.queueTake.mockResolvedValue('quota-exceeded');
-    renderSheet();
+    await renderSheet();
 
     await user.click(screen.getByRole('button', { name: 'Record a take of Seven Nation Army' }));
     await user.click(await screen.findByRole('button', { name: 'Stop' }));

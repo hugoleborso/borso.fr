@@ -161,24 +161,29 @@ export const setlistSpotifyPlaylistSchema = z.object({
 
 export const setlistLinkSchema = z.object({ sessionId: z.guid() });
 
-export const setlistVoteStatusSchema = z.object({
-  status: z.enum(SETLIST_STATUSES),
-  targetSongCount: z
-    .number()
-    .int()
-    .min(TARGET_SONG_COUNT_MIN)
-    .max(TARGET_SONG_COUNT_MAX)
-    .nullable()
-    .default(null),
-});
+export const setlistVoteStatusSchema = z
+  .object({
+    status: z.enum(SETLIST_STATUSES).optional(),
+    targetSongCount: z
+      .number()
+      .int()
+      .min(TARGET_SONG_COUNT_MIN)
+      .max(TARGET_SONG_COUNT_MAX)
+      .nullable()
+      .default(null),
+  })
+  .refine(({ status, targetSongCount }) => status !== undefined || targetSongCount !== null);
 
 export const setlistVoteScoreSchema = z.object({
   points: z.number().int().min(0).max(MAX_POINTS_PER_SONG),
 });
 
-export const setlistCloseSchema = z.object({
-  songIds: z.array(z.guid()).min(1),
-});
+export const setlistCloseSchema = z
+  .object({
+    songIds: z.array(z.guid()).min(1),
+    entryIds: z.array(z.guid()).refine(hasNoDuplicate).optional(),
+  })
+  .refine(isEveryEntryNamed);
 
 export const setlistSongParamSchema = z.object({
   id: z.guid(),
