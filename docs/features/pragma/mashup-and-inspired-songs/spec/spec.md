@@ -2,50 +2,59 @@
 
 ## Perspectives confronted
 
-> *Hard gate: every checkbox below must be ticked **and** carry a one-line justification before any other section is drafted. A box may be ticked only after the user has answered at least one question from that perspective, OR has explicitly confirmed that the perspective is degenerate for this feature. The main session asks with `AskUserQuestion`. A subagent has no such tool, so it returns the question to its caller, as SKILL.md's *A piloted subagent cannot ask* says, and ticks the box once the answer comes back in its brief. Silent self-reported "N/A" is the failure mode this gate is built to prevent.*
-
-- [ ] **Client / business** — <one-line: what was confirmed; or "user confirmed degenerate because <reason>">
-- [ ] **Product** — <one-line>
-- [ ] **Tech-lead** — <one-line>
-- [ ] **Developer** — <one-line>
-- [ ] **Designer** — <one-line>
-
-<!-- Optional fallback if a perspective is genuinely missing despite a confront attempt:
-> ⚠️ Missing <perspective> discussion
-Use only when the user knowingly defers the perspective for a follow-up; never as a substitute for the checklist. -->
+- [x] **Client / business**: the operator chose one mechanism for both needs. Any song takes source tracks, one makes an inspired song, two or more a mashup (2026-12-26).
+- [x] **Product**: the operator answered what the duration is (the sum, asked as an estimated duration on the creation screen, editable), what the Spotify export does (every source track, in order) and that a song holds source tracks or its own Deezer track, never both (2026-12-26).
+- [x] **Tech-lead**: the operator answered both record questions. A source track is part of its song and is not a catalogue song, and the add-song and edit-song screens create it (2026-12-26).
+- [x] **Developer**: the operator set the cap at 12 source tracks (2026-12-26). Every rule below is a pure function with a unit test, a controller test, or a row the visual validator walks.
+- [x] **Designer**: the operator saw four boards and chose A, the grid mosaic with the list inline on the form (2026-12-26).
 
 ## Why
 
-> *Describe what is requested. Describe how it contributes to the business or user value. Level 2: relate it to your product's critical performances.*
+The band plays mashups and songs written on top of a published one. pragma knows a song as one Deezer track, so these songs are second-class today.
 
-- Operator's ask (2026-12-26): a "mashup" kind of song, made of as many tracks as wanted picked from the search, in an order, shown with a cover composed from theirs. The same for a song that has an inspiration, such as "Pragma Struck" for "Thunderstruck".
-- Gemba (production read, 2026-12-26): the catalogue already holds three such songs as plain rows: "Mashup : Tout donner / Wati by Night / Ma direction", "Killing Me Softly / Mourir sur scène" and "Pragma Struck". None has a Deezer track, a cover, a duration or a Spotify track, so each shows initials on a colour, counts for nothing in a setlist's duration and is left out of the Spotify playlist.
-- **Output metric** (lagging, the end-state we care about): one measurable objective — revenue / quality / lead time / productivity / adoption / learning. A wish-list of four objectives means none of them. Output metrics are *not* asserted by `/visual-validation`.
-- **Input metric(s)** (leading, controllable, observable): the behaviour(s) that — when consistently executed — produce the output metric. Each is a named flow or numeric threshold that a future Claude session can drive via `/visual-validation` or measure via analytics. See [`input-vs-output-metrics`](../../../../../.claude/skills/specification/standard.md#input-vs-output-metrics-amazon-flywheel) for the framing.
-- Any field observation (Gemba) that validates the **problem** exists, not just that the solution is wanted.
+- **Operator's ask (2026-12-26):** a "mashup" kind of song, made of as many tracks as wanted picked from the search, in an order, shown with a cover composed from theirs. The same for a song that has an inspiration, such as "Pragma Struck" for "Thunderstruck".
+- **Gemba (production read, 2026-12-26):** the catalogue holds three such songs as plain rows: "Mashup : Tout donner / Wati by Night / Ma direction", "Killing Me Softly / Mourir sur scène" and "Pragma Struck". None has a Deezer track, a cover, a duration or a Spotify track. Each shows initials on a colour, counts for nothing in a setlist's duration and is left out of the Spotify playlist.
+- **Output metric:** a setlist's duration and its playlist are right when it holds a mashup. The operator observes it at the next concert's setlist.
+- **Input metrics:** songs with at least one source track (`scripts/db-read.sh`, `source_tracks <> '[]'`), and of those the ones with a `duration_seconds`. The three songs above reach both once a member fills them.
 
 ## Result
 
-> *Include the final result: Figma / proof-of-concept / wireframes / API endpoints / CSV dashboard.*
+Mockups: https://claude.ai/artifact/CGpK4Ec4RxYjaUGFBLJvEw, board A "Mosaïque en grille", chosen by the operator on 2026-12-26.
 
-- The final, visible result. Embed mockups, screenshots, or before/after diagrams inline. A new screen links the mockup the operator chose, as `Mockups: <claude.ai artifact URL>`, before its code.
-- For backend-only features, show the endpoint shape or the dashboard row that did not exist before.
-- "No visible result" is a red flag — name it.
-- **Audience:** who can open the result, and where it lives. A page, a report or a dashboard published where the repository's other outputs go is public by default; say so, or say why it is not.
+- **Composed cover**, wherever a song's cover shows. One source track draws its cover. Two draw two halves. Three draw one tall half and two quarters. Four draw a 2x2 grid. Five or more draw the first three and a "+N" tile.
+- **Song page**, Info tab: a "Sons d'origine" block lists the source tracks in order, each with its cover, title, artist and duration, and the estimated duration on the block's heading row. A tap on a row opens the existing listen dialog for that track.
+- **Add-song and edit-song form**, Identité section: a "Sons d'origine" list with a drag handle and a remove button per row, an "Ajouter" control that opens the existing Deezer search, and a "Durée estimée" field on the same row as "Ajouter".
+- **Setlist**: the song counts its estimated duration, and the export sends its source tracks.
+
+Audience: signed-in members. Every text exists in `fr` and `en`.
 
 ## Use cases / edge cases
 
-> *Use a visual interface to explain how the feature will work: BPMN / sequence diagram / domain modelling (DDD) / database changes.*
+Happy path:
+1. A member opens "Ajouter un morceau", types the title "Mashup Sexion d'Assaut", taps "Ajouter" under "Sons d'origine" and picks three tracks from the Deezer search. "Durée estimée" shows the sum of the three.
+2. The member drags the third track first, types 5:30 in "Durée estimée" and saves. The catalogue row shows the mosaic of the three covers, in the new order.
+3. The member opens "Pragma Struck", taps edit, adds "Thunderstruck" as its one source track and saves. The song shows the Thunderstruck cover and a duration of 4:52.
+4. A setlist holding both songs counts 5:30 and 4:52 in its duration. Its Spotify export puts the three tracks, then Thunderstruck, where the two songs stand.
 
-- **Visual first.** BPMN / sequence diagram / domain model. Plain text only when a visual is genuinely overkill.
-- Numbered happy path.
-- Bulleted edge cases.
-- Bulleted error cases.
-- If a case is not listed here, it does not exist for this iteration.
+Edge cases:
+- "Durée estimée" follows the sum until a member types in it. From then on adding, removing or reordering a source track leaves it alone. Emptying the field brings the sum back.
+- A source track with no duration on Deezer adds nothing to the sum.
+- Adding the first source track to a song that has its own Deezer track removes that track, its album, its ISRCs and its Spotify track from the form. Removing the last source track brings the Deezer search for the song's own track back.
+- The twelfth source track hides "Ajouter".
+- A track already in the list is shown as added in the search and cannot be added twice.
+- A track that is a catalogue song of its own, or a source track of another song, can still be added. One track per catalogue song stays the rule for a song's own track only.
+- The source list is the form section's one scrolling element at 375 px. Title, artist, status and origin stay in place.
+- A source track Spotify lacks, or that has no ISRC, is left out of the playlist. The setlist's "absents de Spotify" list names it with its song. The song's other source tracks are exported.
+- The existing lookup pass asks Spotify about source tracks as it does about songs, once each.
+- A cover Deezer fails to serve leaves its tile tinted, as a single cover falls back today.
+- The three existing songs are not changed by the release. A member adds their source tracks from the edit screen.
+
+Error cases:
+- A save naming both source tracks and an own Deezer track: 400.
+- A save with more than 12 source tracks, or the same Deezer track twice: 400.
+- Offline: the save is kept and sent later, as any song save. The search needs the network.
 
 ## Questions, Options and Decisions
-
-> *List the hard points you need to solve. This part is needed to help your team understand your way of crafting the feature. Empower your reflection with LLM. Include ADRs, POCs, blueprints considered as support, and what has been put out of scope.*
 
 | Question | Options | Decision (date) |
 | --- | --- | --- |
@@ -57,83 +66,96 @@ Use only when the user knowingly defers the perspective for a follow-up; never a
 | Which screens add and order source tracks? | Add and edit · edit only · the song page itself | The add-song and edit-song screens both (operator, 2026-12-26). |
 | How many source tracks can one song hold? | 12 · 30 · 6 | 12, and the add control leaves at the twelfth (operator, 2026-12-26). |
 | Can a song with source tracks keep a Deezer track of its own? | One or the other · both, source tracks first · both, own track first | One or the other. Adding a source track on the form removes the song's own Deezer track, so cover, estimated duration, listening and playlist always come from the source tracks (operator, 2026-12-26). |
+| How is the composed cover drawn, and where does the list sit? | A grid mosaic, list inline · B diagonal strips, a "Sons" tab · C fanned sleeves, a sheet · D first cover and a count pill | A. It is the one that still reads as several songs at the catalogue's 40 px (operator, 2026-12-26). |
+| What is the thing called? | inspiration · source track | **Source track**, "son d'origine" on screen. **Inspiration** already names a YouTube passage (`VOCABULARY.md`). A new entry goes in the vocabulary. |
+| Where is it stored? | a `song_source_track` table · a JSON list column on `song` | `song.source_tracks`, a JSON list as `links`, `charts` and `isrcs` are. It is read and written with its song, ordered, capped at 12, and nothing else references one. |
+| Where is the estimated duration stored? | a second column · `song.duration_seconds` | `duration_seconds`. Every screen that sums a setlist already reads it. Whether a member typed it is the form's state, not a stored fact. |
+| How does a source track get its Spotify id? | at export · the existing lookup pass | The pass of ADR-2026-09-15T2023, which now also lists source tracks never asked. Each keeps its track id or the date of Spotify's answer inside the list. |
+| How is the order changed? | arrows · drag | Drag, with `@dnd-kit/sortable`, already a dependency of the app (`apps/pragma/package.json`). |
+| Assistant tool | a new tool · the existing one | `save_song` takes `sourceTracks`, filled from `search_deezer` hits, and `get_song` returns them. |
 
-- One row per hard point. Keep resolved decisions — future-you will need the reasoning.
-- Reference full ADRs (`docs/adr/`) and blueprints rather than duplicating their contents.
-- **Out of scope:** explicit list.
+**Out of scope:** a filter or a badge for mashups in the catalogue, a start and end second per source track, a source track that is not on Deezer, filling the three existing songs by script, and a composed cover on the Spotify playlist.
 
 ## Architectural choices
 
-> *One row per decision this feature could not take on its own — a new
-> dependency, a new secret, a schema column driven by an external service, a
-> cross-cutting structural choice. Each is ratified as an ADR and committed
-> **before** any code is written. `/technical-conception` reads this table for
-> the ADR numbers its plan must reference, and `/feature-pipeline`'s stage 1
-> reads it to decide whether a run can start at all.*
->
-> *No such decision? Say so in one line and keep the heading, because an
-> absent section cannot be told from an unanswered question.*
-
-| ADR | Decision | What it constrains downstream |
-|---|---|---|
-|  |  |  |
+No new ADR. No dependency, secret or cross-cutting structure is added. The column follows the JSON list columns `song` already has, and Spotify ids of source tracks are resolved under [ADR-2026-09-15T2023](../../../../adr/2026-09-15T2023-spotify-track-ids-resolved-by-isrc-at-link-time.md) as revised on 2026-12-26. [ADR-2026-10-24T0932](../../../../adr/2026-10-24T0932-one-catalogue-song-per-deezer-track-by-unique-index.md) is untouched: its unique index covers `deezer_track_id`, which a song with source tracks leaves empty.
 
 ## Changes
 
-> *Show types you need to create/update (DDD). Show database changes. Include the architectural schema and files to change (use LLM for challenging). Show the test strategy that will give you 100% confidence the feature is working without defects.*
-
 ### Types / domain model
+
 ```ts
-// New value objects, entities, and the request and response body of every route.
-// Each value a person enters names what the screen shows before anyone touches it (a bid shows 0, not a dash).
+// domain/source-track.core.ts
+const SOURCE_TRACKS_MAX = 12;
+
+interface SourceTrack {
+  deezerTrackId: string;
+  deezerAlbumId: string | null;
+  title: string;
+  artist: string;
+  durationSeconds: number | null;
+  isrcs: string[];
+  spotifyTrackId: string | null;    // written by the lookup pass only
+  spotifyCheckedAt: string | null;  // ISO date of Spotify's answer
+}
+
+// Song, on every read: sourceTracks: SourceTrack[]   (the form shows an empty list)
+// POST /api/songs, PATCH /api/songs/:id: sourceTracks?: Omit<SourceTrack, 'spotifyTrackId' | 'spotifyCheckedAt'>[]
+//   400 when sourceTracks is not empty and deezerTrackId is not null, past 12, or one deezerTrackId twice
+// durationSeconds: unchanged field. The form shows the sum of the source tracks until a member types.
+
+sumSourceDurations(tracks): number | null          // null when no track has a duration
+listCoverTiles(tracks): { deezerAlbumId: string | null }[] and a hidden count   // 1, 2, 3, 4 tiles, or 3 and "+N"
+listSpotifyTrackIds(song): string[]                // its source tracks' ids in order, else its own
 ```
 
 ### Database changes
+
 ```sql
--- Migrations, new columns, indexes.
+ALTER TABLE song ADD COLUMN source_tracks text NOT NULL DEFAULT '[]';
 ```
 
 ### Records
 
-One row per table the spec creates, answered by the operator before the plan starts. `scripts/check-spec-records.sh` refuses a `CREATE TABLE` with no row, or a row with no dated answer.
-
-| Record | Its own record, or part of what | Created from | Operator's answer |
-| --- | --- | --- | --- |
-| <table> | <own record · part of <other record>> | <the screens a member creates it from> | <answer, YYYY-MM-DD> |
+No table is created. A source track is part of its song, created from the add-song and edit-song screens (operator, 2026-12-26).
 
 ### Files to change
+
+`ls` and `rg` find the exact set at plan time. By layer:
+
 ```
-src/.../New.ts                       // NEW
-src/.../Existing.ts                  // UPDATE: <what>
+apps/pragma/domain/source-track.core.ts            // NEW: the type, the cap, the sum, the cover tiles
+apps/pragma/domain/spotify-playlist.core.ts        // UPDATE: a song exports its source tracks, and lists the ones off Spotify
+apps/pragma/api/src/songs/                         // UPDATE: schema, repository, service, lookup pass, tool input, INVARIANTS.md
+apps/pragma/api/src/setlists/                      // UPDATE: playlist content from several tracks per entry
+apps/pragma/api/src/database/migrations/           // NEW: the column
+apps/pragma/site/src/components/atoms/AlbumCover   // UPDATE: draws one to four tiles
+apps/pragma/site/src/components/organisms/         // UPDATE: SongEditForm, AddSongForm, SongDetail; NEW: the source list
+apps/pragma/site/src/routes/catalog/song-draft.core.ts   // UPDATE: draft, payload, own track removed
+apps/pragma/site/src/i18n/{fr,en}.json             // UPDATE
+apps/pragma/VOCABULARY.md                          // UPDATE: Source track
 ```
 
 ### Test strategy
 
-> *The validation pipeline must be **autonomous** — a future Claude session running `/visual-validation` and `/technical-validation` should be able to clear the spec without a human-in-the-loop manual sweep. "I'll click around to check it" is **not** a valid test strategy. List the autonomous pieces below; each pure helper goes through unit tests, each behavioural use case goes through `/visual-validation`, the diff goes through `/technical-validation`.*
-
-- **Unit tests on pure utilities.** Every file matching `**/*.utils.ts` ships at 100% coverage (statement / branch / function / line). List the new utility files this feature introduces, and any pure helpers extracted from existing modules.
-- **Visual validation.** Every numbered happy-path step and every edge / error case under *Use cases / edge cases* is asserted by the `/visual-validation` agent driving the running app via agent-browser. The agent reads this section to build its assertion list, so phrasing matters. *Visual-validation drives **input metrics only.** Output metrics named in the Why are **not** in scope for this gate — call this out explicitly so a green visual-validation run is not mistaken for proof that the output metric has moved.*
-- **Technical validation.** `/technical-validation` runs after the implementation lands: lint + knip + typecheck + build + the unit-test runner above, plus a per-Q.O.D. correctness pass on the diff.
-- **Coverage gates already in place** stay in place: `infra/cdk/**` and `infra/shared/**` are 100% line-coverage gated and any change here must restate the impact.
-- **Manual sweeps are not allowed as the test strategy.** They are at most a *belt* on top of the automated suspenders, called out under "Production strategy → Manual smoke after deploy" if relevant.
+- **Unit tests** on `source-track.core.ts`, the changed `spotify-playlist.core.ts`, the lookup pass rule and the draft rules, at the gates' 100%.
+- **Controller tests** hold the new invariants: a save with source tracks and an own track is refused, the cap, no track twice, a source track may be another song's own track, the pass asks about each source track once, the export sends source tracks in order and counts the missing ones.
+- **Visual validation** walks the four happy-path steps and the edge cases a screen shows, at 375 px and 1280 px, on the local server where the Deezer search answers. It drives input metrics only. The Spotify export is not walked, because no preview and no local server holds a Spotify connection. Its content is held by the controller tests.
+- **Technical validation** reviews the diff against this spec.
 
 ## Production strategy
 
-> *Include what analytics you will add and the key metrics to consider to make the feature a success. Include error cases you manage and how it reflects in your alerting system.*
-
 ### Analytics
 
-> *Split into input metrics (leading, controllable, instrumented in code) and output metrics (lagging, real-world, measured out-of-band). The input metrics are the ones CI / dashboards alert on; the output metrics are the ones a human reviews monthly to confirm the input metrics are still the right proxy.*
+**Input metrics:**
+- The song save's wide event gains `song.source_track_count` and `song.duration_typed` (whether the saved duration differs from the sum).
+- The export's wide event keeps `spotify_playlist.missing_count`, which now counts source tracks, and gains `spotify_playlist.track_count`.
+- The lookup pass's wide event counts source tracks in its `asked`, `found` and `absent`.
 
-**Input metrics** (driven by named events, gated by thresholds):
-- Named events (e.g. `feature_action_completed`).
-- Metrics + thresholds (p50 / p75 / p90 where relevant).
-- Success criteria, ideally over a rolling window.
-
-**Output metric(s)** (lagging, measured out-of-band — **not** an automated CI gate):
-- Define how the team will check, monthly or per-quarter, whether the input metrics are still the right proxy for the output metric. *e.g. "monthly NPS survey", "self-report from the clan", "month-over-month retention cohort".*
-- If you cannot articulate how the output metric will be measured at all, the spec is hiding behind an unmeasurable goal — sharpen it or change it.
+**Output metric:** the operator checks the next concert's setlist duration and playlist by eye. No automated gate.
 
 ### Zero-defect strategy
-- Named error classes, when each one fires, where it surfaces (Sentry tags, log fields).
-- Alerting thresholds (e.g. *N occurrences in M minutes in production*).
+
+- A stored `source_tracks` that no longer parses reads as an empty list and tags the request's wide event `song.source_tracks_unread`, so the song still opens.
+- The 400s above are refusals of the schema. The form cannot send one, so each is a defect of the form when it shows in the logs.
+- A failed Spotify lookup leaves `spotifyCheckedAt` empty, so a source track is asked again and never marked absent by an error.
