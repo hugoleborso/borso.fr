@@ -17,7 +17,7 @@ import {
   readHandedOver,
 } from './earlier-change.core';
 import { isExpired, judgeAnswer } from './change-verdict.core';
-import { DeadlineError, withinDeadline } from './deadline.utils';
+import { DeadlineError, LONGEST_ANSWER_WAIT_MS, withinDeadline } from './deadline.utils';
 import {
   type ChangeMetadata,
   describeMutations,
@@ -29,7 +29,6 @@ import {
 } from './refused-changes.core';
 import type { RefusedChanges } from './refused-changes.setup';
 
-const LONGEST_ANSWER_WAIT_MS = 30_000;
 const NOT_SENT_STATUS = 400;
 const EXPIRED_STATUS = 408;
 

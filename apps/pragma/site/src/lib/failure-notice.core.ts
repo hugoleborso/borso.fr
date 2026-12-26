@@ -45,8 +45,15 @@ export function isReadUnanswered(read: ReadProgress): boolean {
   return read.errorUpdateCount > 0 || read.fetchStatus === 'paused';
 }
 
-export function isReadCutByNetwork(read: ReadProgress, error: unknown): boolean {
+function isReadCutByNetwork(read: ReadProgress, error: unknown): boolean {
   return isReadUnanswered(read) && isCutByNetwork(error);
+}
+
+export function isNetworkSilent(
+  isServerSilent: boolean,
+  shownReads: readonly { readonly state: ReadProgress; readonly error: unknown }[],
+): boolean {
+  return isServerSilent || shownReads.some(({ state, error }) => isReadCutByNetwork(state, error));
 }
 
 export function identifyChange({ scopeId, variables }: SentChange): string {

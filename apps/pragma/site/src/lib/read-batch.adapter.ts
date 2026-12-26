@@ -1,4 +1,5 @@
 import { MOST_READS_IN_FLIGHT, READ_BATCH_PATH, type BatchedAnswer } from '@domain/read-batch.core';
+import { DeadlineError, LONGEST_ANSWER_WAIT_MS, withinDeadline } from './band/deadline.utils';
 import {
   isRefusedBatch,
   isRetryableStatus,
@@ -54,13 +55,28 @@ function fetchFromPlatform(input: RequestInfo | URL, init?: RequestInit): Promis
   return globalThis.fetch(input, init);
 }
 
+async function readBodyWhileItComes(response: Response): Promise<string> {
+  if (response.body === null) return '';
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  const readNext = () => withinDeadline(reader.read(), LONGEST_ANSWER_WAIT_MS);
+  let text = '';
+  let piece = await readNext();
+  while (!piece.done) {
+    text += decoder.decode(piece.value, { stream: true });
+    piece = await readNext();
+  }
+  return text + decoder.decode();
+}
+
 async function readWholeAnswer(response: Response): Promise<BatchedAnswer> {
   const etag = readEtag(response);
   return {
     status: response.status,
     contentType: readContentType(response),
+    // Stryker disable next-line ConditionalExpression: equivalent mutant, toCallerResponse reads an etag left undefined and one left out alike.
     ...(etag === undefined ? {} : { etag }),
-    body: await response.text(),
+    body: await readBodyWhileItComes(response),
   };
 }
 
@@ -110,40 +126,64 @@ export function createReadTransport(options: ReadTransportOptions): ReadTranspor
     });
   }
 
+  async function askServer(
+    path: string,
+    init: RequestInit,
+    noteStatus: (status: number) => void = () => undefined,
+  ): Promise<BatchedAnswer> {
+    const request = new AbortController();
+    try {
+      const response = await withinDeadline(
+        fetchResponse(`${apiBase}${path}`, { ...init, signal: request.signal }),
+        LONGEST_ANSWER_WAIT_MS,
+      );
+      noteStatus(response.status);
+      return await readWholeAnswer(response);
+    } catch (error) {
+      request.abort(error);
+      throw error;
+    }
+  }
+
   async function sendAlone(entry: MergedRead<Caller>): Promise<void> {
     try {
-      const response = await fetchResponse(
-        `${apiBase}${entry.read.path}`,
-        toLoneReadInit(entry.read),
-      );
-      const answer = await readWholeAnswer(response);
+      const answer = await askServer(entry.read.path, toLoneReadInit(entry.read));
       retryOnce(
         answerOrRetry(entry, isRetryableStatus(answer.status), (caller) =>
           caller.resolve(toCallerResponse(answer)),
         ),
       );
     } catch (error) {
-      failBatch([entry], () => new NetworkDropError(error));
+      dropBatch([entry], error);
     }
   }
 
-  function failBatch(batch: readonly MergedRead<Caller>[], buildError: () => Error): void {
+  function failBatch(
+    batch: readonly MergedRead<Caller>[],
+    buildError: () => Error,
+    isRetryable = true,
+  ): void {
     retryOnce(
-      batch.flatMap((entry) => answerOrRetry(entry, true, (caller) => caller.reject(buildError()))),
+      batch.flatMap((entry) =>
+        answerOrRetry(entry, isRetryable, (caller) => caller.reject(buildError())),
+      ),
     );
+  }
+
+  function dropBatch(batch: readonly MergedRead<Caller>[], error: unknown): void {
+    const hasWaitedEnough = error instanceof DeadlineError;
+    failBatch(batch, () => new NetworkDropError(error), !hasWaitedEnough);
   }
 
   async function fetchBatch(batch: readonly MergedRead<Caller>[]): Promise<BatchedAnswer | null> {
     try {
-      const response = await fetchResponse(
-        `${apiBase}${READ_BATCH_PATH}`,
-        toReadBatchInit(batch.map((entry) => entry.read)),
-      );
-      const isRefused = isRefusedBatch(response.status);
-      if (isRefused) reportBatchFailure({ status: response.status, size: batch.length });
-      return await readWholeAnswer(response);
+      const init = toReadBatchInit(batch.map((entry) => entry.read));
+      return await askServer(READ_BATCH_PATH, init, (status) => {
+        const isRefused = isRefusedBatch(status);
+        if (isRefused) reportBatchFailure({ status, size: batch.length });
+      });
     } catch (error) {
-      failBatch(batch, () => new NetworkDropError(error));
+      dropBatch(batch, error);
       return null;
     }
   }

@@ -7,7 +7,7 @@ import {
   type FailedChange,
   listReadFailures,
   isHeldForScreen,
-  isReadCutByNetwork,
+  isNetworkSilent,
   isUntoldOnScreen,
   isReadUnanswered,
   listUnsaid,
@@ -73,13 +73,19 @@ describe('isReadUnanswered', () => {
   });
 });
 
-describe('isReadCutByNetwork', () => {
+describe('isNetworkSilent', () => {
+  const answered = { state: FRESH_READ, error: undefined };
+
   it.each([
     ['a read the network cut', FAILED_READ, new NetworkDropError('cut'), true],
     ['a read the server refused', FAILED_READ, new ApiError(500, 'songs 500', null), false],
     ['a cut read answered since', FRESH_READ, new NetworkDropError('cut'), false],
-  ] as const)('for %s', (_case, read, error, isCut) => {
-    expect(isReadCutByNetwork(read, error)).toBe(isCut);
+  ] as const)('for %s', (_case, state, error, isSilent) => {
+    expect(isNetworkSilent(false, [answered, { state, error }])).toBe(isSilent);
+  });
+
+  it('for a server the live connection gets no answer from, whatever the reads say', () => {
+    expect(isNetworkSilent(true, [answered])).toBe(true);
   });
 });
 

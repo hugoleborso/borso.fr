@@ -1,3 +1,5 @@
+export const LONGEST_ANSWER_WAIT_MS = 30_000;
+
 export class DeadlineError extends Error {
   override readonly name = 'DeadlineError';
 }

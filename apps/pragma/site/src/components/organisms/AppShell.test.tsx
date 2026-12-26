@@ -11,6 +11,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { requestRealtimeTicket } from '../../lib/queries/realtime.queries';
 import { BottomActions } from '../atoms/BottomActions';
 import { PageHeader } from '../molecules/PageHeader';
 import { AppShell } from './AppShell';
@@ -64,6 +65,21 @@ describe('the application shell', () => {
     cleanup();
     stub?.restore();
     vi.unstubAllGlobals();
+  });
+
+  it('says it is offline while the live connection gets no answer, and no more once it does', async () => {
+    renderAt('/');
+    await act(requestRealtimeTicket);
+    expect(screen.queryByRole('status')).toBeNull();
+    stub?.restore();
+    stub = stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
+    await act(requestRealtimeTicket);
+    expect(screen.getByRole('status').textContent).toContain('Offline');
+
+    stub.restore();
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ url: null, ticket: 'signed' })));
+    await act(requestRealtimeTicket);
+    expect(screen.queryByRole('status')).toBeNull();
   });
 
   it('writes the member’s name above the version, the avatar beside it silent to a screen reader', async () => {

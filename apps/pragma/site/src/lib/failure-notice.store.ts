@@ -11,6 +11,7 @@ import { onBandRefusalsChange, readBandRefusals } from './band/told-refusals.sto
 import { isBrowserOnline, subscribeToOnlineStatus } from './online-status.hook';
 import { isCutByNetwork } from './needs-network.utils';
 import { isRefusalQuiet, keepRefusalQuiet, letRefusalBeTold } from './kept-refusal.store';
+import { isServerSilent, onServerSilenceChange } from './server-silence.store';
 import {
   type ChangeOutcome,
   type FailedChange,
@@ -20,7 +21,7 @@ import {
   readKeptRefusals,
   recordOutcome,
   isHeldForScreen,
-  isReadCutByNetwork,
+  isNetworkSilent,
   isUntoldOnScreen,
   type FailedReadKey,
   type SaidFailures,
@@ -73,9 +74,11 @@ function tellListeners(): void {
 export function subscribeFailures(listener: () => void): () => void {
   listeners.add(listener);
   const leaveBand = onBandRefusalsChange(listener);
+  const leaveServer = onServerSilenceChange(listener);
   return () => {
     listeners.delete(listener);
     leaveBand();
+    leaveServer();
   };
 }
 
@@ -168,10 +171,13 @@ function createFailureNoticeStore(client: QueryClient): FailureNoticeStore {
 
   return {
     isNetworkFailing: () =>
-      client
-        .getQueryCache()
-        .findAll({ type: 'active' })
-        .some((query) => isReadCutByNetwork(query.state, readLastError(query))),
+      isNetworkSilent(
+        isServerSilent(),
+        client
+          .getQueryCache()
+          .findAll({ type: 'active' })
+          .map((query) => ({ state: query.state, error: readLastError(query) })),
+      ),
     readFailedRead: () =>
       selectFailedReadKey(client.getQueryCache().getAll().flatMap(listQueryFailures)),
     readFailedChange: () => selectUntoldChange(failedChanges, saidChanges),

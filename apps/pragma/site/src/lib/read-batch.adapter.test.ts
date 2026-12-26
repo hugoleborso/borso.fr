@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { LONGEST_ANSWER_WAIT_MS } from './band/deadline.utils';
 import { createReadTransport, type ReadBatchFailure } from './read-batch.adapter';
 
 type FetchResponse = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
@@ -117,6 +118,7 @@ describe('the reads of one tick', () => {
     expect(tab.request(0).init).toStrictEqual({
       credentials: 'include',
       headers: { 'x-ballot-token': 'ballot-1' },
+      signal: expect.any(AbortSignal),
     });
     tab.request(0).answer(new Response('{"votes":[]}', { status: 200 }));
 
@@ -153,7 +155,11 @@ describe('the reads of one tick', () => {
 
     expect(tab.sent).toHaveLength(1);
     expect(tab.request(0).input).toBe(`${API_BASE}/api/instruments`);
-    expect(tab.request(0).init).toStrictEqual({ credentials: 'include', headers: {} });
+    expect(tab.request(0).init).toStrictEqual({
+      credentials: 'include',
+      headers: {},
+      signal: expect.any(AbortSignal),
+    });
     tab.request(0).answer(
       new Response('{"instruments":[]}', {
         status: 200,
@@ -679,6 +685,107 @@ describe('a caller that stops waiting', () => {
 
     await expect(songs).rejects.toThrow('left the screen');
     expect((await profile).status).toBe(200);
+  });
+});
+
+function slowBody(parts: readonly string[], waitMilliseconds: number): ReadableStream {
+  const encoder = new TextEncoder();
+  const left = [...parts];
+  return new ReadableStream(
+    {
+      pull: (controller) =>
+        new Promise<void>((resolve) => {
+          setTimeout(() => {
+            const part = left.shift();
+            if (part === undefined) controller.close();
+            else controller.enqueue(encoder.encode(part));
+            resolve();
+          }, waitMilliseconds);
+        }),
+    },
+    { highWaterMark: 0 },
+  );
+}
+
+const SILENT_NETWORK = { name: 'NetworkDropError', cause: { name: 'DeadlineError' } };
+
+describe('a server that says nothing', () => {
+  it.each([
+    ['a lone read', ['/api/songs']],
+    ['a batch', ['/api/songs', '/api/me']],
+  ])('fails %s as a cut network, stops its request and frees its slot', async (_, paths) => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const tab = harness();
+    const outcomes = Promise.allSettled(paths.map((path) => tab.read(path)));
+    tab.closeTick();
+    void tab.read('/api/tasks');
+    tab.closeTick();
+    void tab.read('/api/streaks');
+    tab.closeTick();
+
+    await vi.advanceTimersByTimeAsync(LONGEST_ANSWER_WAIT_MS - 1);
+    expect(tab.request(0).init?.signal?.aborted).toBe(false);
+    expect(tab.sent).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(1);
+
+    expect(await outcomes).toMatchObject(
+      paths.map(() => ({ status: 'rejected', reason: SILENT_NETWORK })),
+    );
+    expect(tab.request(0).init?.signal?.aborted).toBe(true);
+    expect(tab.request(2).input).toBe(`${API_BASE}/api/streaks`);
+    expect(tab.retryWaits).toHaveLength(0);
+    expect(tab.failures).toStrictEqual([]);
+  });
+
+  it('fails a read whose answer stops halfway', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const tab = harness();
+    const outcome = Promise.allSettled([tab.read('/api/songs')]);
+    tab.closeTick();
+    tab.request(0).answer(new Response(slowBody(['["so'], LONGEST_ANSWER_WAIT_MS + 1)));
+    await vi.advanceTimersByTimeAsync(LONGEST_ANSWER_WAIT_MS);
+
+    expect(await outcome).toMatchObject([{ status: 'rejected', reason: SILENT_NETWORK }]);
+  });
+
+  it('leaves alone an answer that keeps coming, however long it takes', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    const tab = harness();
+    const songs = tab.read('/api/songs');
+    tab.closeTick();
+    await vi.advanceTimersByTimeAsync(LONGEST_ANSWER_WAIT_MS - 1);
+    const parts = ['["Été', ' indien', '"]'];
+    tab.request(0).answer(new Response(slowBody(parts, LONGEST_ANSWER_WAIT_MS - 1)));
+    await vi.advanceTimersByTimeAsync(LONGEST_ANSWER_WAIT_MS * 4);
+
+    expect(await (await songs).json()).toStrictEqual(['Été indien']);
+    expect(tab.request(0).init?.signal?.aborted).toBe(false);
+  });
+
+  it('reads a letter that two pieces of the answer share', async () => {
+    const tab = harness();
+    const songs = tab.read('/api/songs');
+    tab.closeTick();
+    const bytes = new TextEncoder().encode('"é"');
+    const body = new ReadableStream({
+      start: (controller) => {
+        controller.enqueue(bytes.slice(0, 2));
+        controller.enqueue(bytes.slice(2));
+        controller.close();
+      },
+    });
+    tab.request(0).answer(new Response(body));
+
+    expect(await (await songs).json()).toBe('é');
+  });
+
+  it('reads an answer with no body as an empty one', async () => {
+    const tab = harness();
+    const songs = tab.read('/api/songs');
+    tab.closeTick();
+    tab.request(0).answer(new Response(null, { status: 200 }));
+
+    expect(await (await songs).text()).toBe('');
   });
 });
 
