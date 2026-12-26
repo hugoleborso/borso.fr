@@ -45,8 +45,8 @@ A4 poster):
 5. While the poster loads, or if it fails to load, its part is an A4 frame.
    On a stacked ticket the frame is as wide as an A4 poster at the cap, or
    the full width when that is narrower. A poster partly received is neither
-   cropped nor stretched. Where its proportions are not the frame's, black
-   shows beside it or above and below it until it has loaded. Once a poster
+   cropped nor stretched. Where its frame does not take its proportions,
+   black may show around it until it has loaded. Once a poster
    has loaded, the ticket keeps the poster's width while a member's next one
    loads. It returns to the A4 frame when that one fails, or when no poster
    was left on screen. From 768 px the action bar of a stacked ticket spans
