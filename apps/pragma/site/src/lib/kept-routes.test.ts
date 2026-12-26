@@ -15,6 +15,7 @@ const FREE_TEXTS_NEVER_SHOWN = {
   posterS3Key: 'the address of a file in the store',
   s3Key: 'the address of a file in the store',
   sourceTracks: 'the tracks picked in a search, with their titles and artists',
+  sourceTracksSeen: 'the numbers of the tracks the member saw',
   spotifyTrackId: 'the number of a track picked in a search',
   trackId: 'the number of a track picked in a search',
   wishedTrackId: 'the number of a track picked in a search',

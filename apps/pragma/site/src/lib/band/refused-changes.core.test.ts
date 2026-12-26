@@ -4,6 +4,7 @@ import {
   type BandDescription,
   describeMutations,
   describeNewChange,
+  forgetWhatWasSeen,
   type KeptMutation,
   listThings,
   nameSubject,
@@ -254,5 +255,17 @@ describe('selectCarriedChanges', () => {
     expect(selectCarriedChanges(redraw('song-3', 'songs'), update)).toEqual(whole);
     expect(selectCarriedChanges(redraw('song-4', 'songs'), kept)).toEqual(whole);
     expect(selectCarriedChanges(redraw('song-3', 'tasks'), kept)).toEqual(whole);
+  });
+});
+
+describe('forgetWhatWasSeen', () => {
+  it('drops what a change saw when it is sent again, and keeps the rest of what it carries', () => {
+    const input = { body: { artist: 'Ohm' }, seen: { artist: 'Volt' } };
+    expect(forgetWhatWasSeen(input)).toEqual({ body: { artist: 'Ohm' } });
+    expect(forgetWhatWasSeen({ setlistId: 'set-1' })).toEqual({ setlistId: 'set-1' });
+  });
+
+  it.each([undefined, null, true, 'seen'])('leaves %s as it is', (input) => {
+    expect(forgetWhatWasSeen(input)).toBe(input);
   });
 });

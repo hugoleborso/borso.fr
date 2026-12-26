@@ -845,6 +845,21 @@ Lives in: `api/src/songs/`
 
 Invariants: `api/src/songs/INVARIANTS.md`
 
+## Seen value
+
+What a member had on screen of the part a change touches, sent with the
+change: the list of source tracks, the order of a setlist, a field of a song.
+The server reads the change against it, merges what touches another part, and
+refuses the later of two changes of the same part.
+
+Lives in: `api/src/helpers/persistence/seen-change.core.ts`, and
+`domain/setlist-order.core.ts` for an order
+
+Invariants: `api/src/songs/INVARIANTS.md`, `api/src/setlists/INVARIANTS.md`
+
+Not to be confused with: the value the phone holds when the change leaves,
+which may have moved since the member opened the form.
+
 ## Source track
 
 A Deezer track a song is made from, kept in the song's ordered list. One

@@ -56,7 +56,7 @@ describe('ContactDetailsCard', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The server refused a change. Account',
+      'The server refused a change. Account · Ada',
     );
     expect(screen.getByDisplayValue(TYPED_PHONE)).toBeTruthy();
     expect(screen.queryByText('Contact details saved.')).toBeNull();

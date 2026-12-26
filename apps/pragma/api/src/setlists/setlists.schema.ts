@@ -143,6 +143,7 @@ export type SetlistEntryPersistedUpdate = z.infer<typeof setlistEntryUpdateSchem
 
 export const setlistReorderSchema = z.object({
   entryIds: z.array(z.guid()).min(1),
+  entryIdsSeen: z.array(z.guid()).optional(),
 });
 
 export const setlistCreateSchema = z.object({

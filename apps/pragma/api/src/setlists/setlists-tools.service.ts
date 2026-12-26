@@ -44,6 +44,7 @@ import {
   type ReorderRequest,
   type BreakToolRequest,
   selectBreakToolAction,
+  type ReorderReferences,
 } from './setlist-tool.core';
 import type { SetlistSummary } from './setlists.core';
 import {
@@ -175,12 +176,6 @@ export async function resolveEntryId(setlistId: string, reference: string): Prom
   return entryId ?? reference;
 }
 
-export interface ReorderReferences {
-  readonly order?: readonly string[] | undefined;
-  readonly move?: { readonly entry: string; readonly position: number } | undefined;
-  readonly swap?: readonly string[] | undefined;
-}
-
 async function resolveReorderRequest(
   setlistId: string,
   references: ReorderReferences,
@@ -210,7 +205,7 @@ export async function reorderEntriesForTool(
   const currentIds = (await listEntries(setlistId)).map((entry) => entry.id);
   const entryIds = planEntryOrder(currentIds, request);
   if (entryIds === null) return { kind: 'empty' };
-  return await reorderEntries(setlistId, entryIds, actor);
+  return await reorderEntries(setlistId, { entryIds }, actor);
 }
 
 export async function readEntryTitlesInOrder(setlistId: string): Promise<string[]> {

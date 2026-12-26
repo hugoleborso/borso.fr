@@ -58,10 +58,21 @@ Held by: `songs.controller.test.ts` › brings the sum back when a save empties 
   source tracks and no duration keeps it, and one that names an emptied
   duration takes the sum of the tracks it names.
 Held by: `songs.controller.test.ts` › keeps a duration one member typed when another, who never saw it, removes a source track
-- A save from the site never names a sum the form computed. It names a typed
-  duration, an emptied one when the member takes back to the sum a typed one
-  the phone held, and none otherwise.
-Held by: `site/src/lib/queries/change-request-body.core.test.ts` › leaves the sum to the server when a member who saw no typed duration changes the source tracks
+- A save from the site, of a new song or of a change, never names a sum the
+  form computed. It names a duration only when the member typed or emptied one.
+Held by: `site/src/routes/catalog/song-draft.core.test.ts` › never names a sum the form computed, in a new song or in a change
+- A save of the song form names only what the member changed in it, with what
+  the form showed of each, whatever reached the phone while it was open.
+Held by: `site/src/routes/catalog/song-draft.core.test.ts` › names only the fields the member changed in the form, with what the form showed of each
+- A member who types a duration, even the sum itself, sends it with the one
+  they saw.
+Held by: `site/src/routes/catalog/song-draft.core.test.ts` › names the duration a member typed with the one they saw, even when they type the sum itself
+- A typed duration never replaces in silence one another member typed
+  meanwhile. The later one is refused.
+Held by: `songs.controller.test.ts` › refuses a duration typed over one another member typed, unseen
+- A refused save sent again carries what the member typed the first time,
+  whatever the tracks of the song sum to since.
+Held by: `site/src/lib/queries/change-request-body.core.test.ts` › sends a change again with the duration it first sent, whatever the tracks sum to now
 - A song holds 12 source tracks at most, and never one twice.
 Held by: `songs.controller.test.ts` › refuses a save naming %s
 - A source track can be the own track of another song, or one of its source
@@ -70,6 +81,24 @@ Held by: `songs.controller.test.ts` › takes a source track that is the own tra
 - A save keeps Spotify's answer about each source track it keeps, even an
   answer written while the save waits.
 Held by: `songs.controller.test.ts` › keeps a Spotify answer written while the save waits for the song
+- Two members who change different parts of one list of source tracks both
+  keep their change, an order and an addition included, whichever arrives first.
+Held by: `songs.controller.test.ts` › keeps an order and an addition, the added track after the one it followed, $arriving
+- A source track one member removed stays removed and one another member added
+  stays added, whichever change arrives first.
+Held by: `songs.controller.test.ts` › keeps a removed track removed and an added track added, $arriving
+- When two members give one list of source tracks two different orders, the
+  later one is refused and its author is told. The stored list stays as it is.
+Held by: `songs.controller.test.ts` › refuses the later of two different orders, and leaves the stored list as it is
+- A list of source tracks never replaces in silence one its author did not see,
+  however short the time between the two saves.
+Held by: `songs.controller.test.ts` › refuses the later order when it waited for the earlier one to be stored
+- A merge of two changes never leaves a song with more than 12 source tracks.
+  The later change is refused.
+Held by: `songs.controller.test.ts` › refuses a merge that would hold more than twelve source tracks
+- A merge never leaves source tracks beside an own track. The later of a member
+  adding tracks and one swapping them for an own track is refused.
+Held by: `songs.controller.test.ts` › refuses an own track beside the source tracks another member added meanwhile
 - The pass that fills in Spotify tracks never asks again about a source track
   Spotify answered about, found or not.
 Held by: `spotify-lookup-pass.service.test.ts` › stores an answer on each source track of a song, and asks none of them again
@@ -82,6 +111,15 @@ Held by: `spotify-lookup-pass.service.test.ts` › drops an answer about the own
 
 ## Song
 
+- When two members type over one field of a song they both saw, the later one
+  is refused and its author is told. The stored value stays as it is.
+Held by: `songs.controller.test.ts` › refuses the later of two artists typed over one both members saw, $first then $second
+- A field of a song never takes in silence a value typed by a member who did
+  not see the stored one, however short the time between the two saves.
+Held by: `songs.controller.test.ts` › refuses the later artist when it waited for the earlier one to be stored
+- Two members who change two different fields of one song both keep their
+  change, whichever arrives first.
+Held by: `songs.controller.test.ts` › keeps two different fields of one song, $first then $second
 - Deleting a song deletes its scores.
 Held by: `songs.controller.test.ts` › cascades the mastery overrides on song delete
 - Deleting a song takes it out of every setlist, and keeps the setlists.

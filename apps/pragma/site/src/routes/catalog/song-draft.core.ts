@@ -97,6 +97,7 @@ export interface SongDraftState extends SourceTracksDraft {
   gimmickNotes: string;
   notes: string;
   defaultLineup: Record<string, string[]>;
+  seenSong: Song | null;
 }
 
 export const BLANK_SONG_DRAFT: SongDraftState = {
@@ -120,6 +121,7 @@ export const BLANK_SONG_DRAFT: SongDraftState = {
   gimmickNotes: '',
   notes: '',
   defaultLineup: {},
+  seenSong: null,
 };
 
 export function songFromApi(song: Song): SongDraftState {
@@ -147,6 +149,7 @@ export function songFromApi(song: Song): SongDraftState {
     gimmickNotes: song.gimmickNotes,
     notes: song.notes,
     defaultLineup: song.defaultLineup,
+    seenSong: song,
   };
 }
 
@@ -159,6 +162,7 @@ export function payloadFromDraft(draft: SongDraftState) {
   const titleTrimmed = draft.title.trim();
   if (titleTrimmed.length === 0) return null;
   const albumTrimmed = draft.album.trim();
+  const isSummed = draft.sourceTracks.length > 0 && !draft.isDurationTyped;
   return {
     title: titleTrimmed,
     artist: draft.artist.trim(),
@@ -173,7 +177,7 @@ export function payloadFromDraft(draft: SongDraftState) {
     deezerAlbumId: draft.deezerAlbumId,
     spotifyTrackId: draft.spotifyTrackId,
     album: albumTrimmed.length === 0 ? null : albumTrimmed,
-    durationSeconds: draft.durationSeconds,
+    durationSeconds: isSummed ? null : draft.durationSeconds,
     isrcs: draft.isrcs,
     sourceTracks: listSavedSourceTracks(draft.sourceTracks),
     tags: draft.tags,
@@ -243,5 +247,33 @@ export function applySourceTracksToDraft(
     spotifyTrackId: null,
     album: '',
     isrcs: [],
+  };
+}
+
+type SongPayload = NonNullable<ReturnType<typeof payloadFromDraft>>;
+
+export type SongChange = Partial<SongPayload> & {
+  seen: Record<string, unknown>;
+  sourceTracksSeen?: string[];
+};
+
+// @FollowsBlueprint core-projection
+export function describeSongChange(body: SongPayload, seenSong: Song): SongChange | null {
+  const seenBody: Record<string, unknown> = payloadFromDraft(songFromApi(seenSong)) ?? {};
+  const changed = Object.entries(body).filter(
+    ([field, value]) => JSON.stringify(value) !== JSON.stringify(seenBody[field]),
+  );
+  if (changed.length === 0) return null;
+  const seenRow: Record<string, unknown> = seenSong;
+  const seen = Object.fromEntries(
+    changed.flatMap(([field]) => (field === 'sourceTracks' ? [] : [[field, seenRow[field]]])),
+  );
+  const isListChanged = changed.some(([field]) => field === 'sourceTracks');
+  return {
+    ...Object.fromEntries(changed),
+    seen,
+    ...(isListChanged
+      ? { sourceTracksSeen: seenSong.sourceTracks.map((track) => track.deezerTrackId) }
+      : {}),
   };
 }

@@ -43,6 +43,7 @@ const entryListEnvelope = z.object({
 });
 const boardSchema = z.object({ status: z.string(), targetSongCount: z.number() });
 const ANSWER_TIMEOUT_MS = 10_000;
+const NO_ISRCS: string[] = [];
 
 function buildChart(text: string) {
   return { kind: 'chordpro' as const, text, instrumentIds: [], label: null };
@@ -156,7 +157,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     expect(phone.refusals()).toEqual([]);
   });
 
-  it('keeps the last value to arrive when both changed the same field, without a message', async () => {
+  it('refuses the later value when both changed the same field, and tells its author', async () => {
     const id = await createSong('Creep');
     const phone = await openSongs();
     phone.leaveNetwork();
@@ -165,10 +166,53 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
 
     phone.findNetworkAgain();
 
-    await waitFor(async () => expect((await readSong(id)).tonalityStart).toBe('C'), {
+    await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    expect(phone.refusals()[0]).toMatchObject({
+      status: 409,
+      body: { error: 'change-conflict', fields: ['tonalityStart'] },
+      metadata: { things: [{ name: 'Creep' }] },
+    });
+    expect((await readSong(id)).tonalityStart).toBe('G');
+    await waitFor(() => expect(phone.song()?.tonalityStart).toBe('G'), {
       timeout: ANSWER_TIMEOUT_MS,
     });
-    expect(phone.song()?.tonalityStart).toBe('C');
+  });
+
+  it('merges the source tracks a member reordered with no network with one added meanwhile', async () => {
+    const [first, second, third] = ['1', '2', '3'].map((deezerTrackId) => ({
+      deezerTrackId,
+      deezerAlbumId: null,
+      title: `Track ${deezerTrackId}`,
+      artist: 'Radiohead',
+      durationSeconds: 100,
+      isrcs: NO_ISRCS,
+    }));
+    const reordered = [second, first].flatMap((track) => (track === undefined ? [] : [track]));
+    const id = await createSong('Mashup');
+    await askAsBoris(`/api/songs/${id}`, {
+      method: 'PUT',
+      body: { sourceTracks: [first, second] },
+    });
+    const phone = await openSongs();
+    phone.leaveNetwork();
+    act(() => phone.screen().update.mutate({ id, sourceTracks: reordered }));
+    await askAsBoris(`/api/songs/${id}`, {
+      method: 'PUT',
+      body: { sourceTracks: [first, second, third], sourceTracksSeen: ['1', '2'] },
+    });
+
+    phone.findNetworkAgain();
+
+    const tracksEnvelope = z.object({
+      song: z.object({ sourceTracks: z.array(z.looseObject({ deezerTrackId: z.string() })) }),
+    });
+    const readTrackIds = async () =>
+      (await readJson(await askAsBoris(`/api/songs/${id}`), tracksEnvelope)).song.sourceTracks.map(
+        (track) => track.deezerTrackId,
+      );
+    await waitFor(async () => expect(await readTrackIds()).toEqual(['2', '3', '1']), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
     expect(phone.refusals()).toEqual([]);
   });
 

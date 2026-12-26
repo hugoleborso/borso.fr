@@ -158,7 +158,10 @@ export function useReorderSetlist() {
     changeBand(
       'reorderSetlist',
       () => placeSetlistItems(arrangeReorder(listSetlistItems(order.setlistId), order.entryIds)),
-      order,
+      {
+        ...order,
+        seen: { entryIdsSeen: listSetlistItems(order.setlistId).map((item) => item.id) },
+      },
     ),
   );
 }

@@ -15,7 +15,11 @@ const restoredEntryInput = z.object({
   lineupOverride: z.record(z.string(), z.array(z.string())).nullable(),
   precedingIds: z.array(z.string()),
 });
-const setlistOrderInput = z.object({ setlistId: z.string(), entryIds: z.array(z.string()) });
+const setlistOrderInput = z.object({
+  setlistId: z.string(),
+  entryIds: z.array(z.string()),
+  seen: z.object({ entryIdsSeen: z.array(z.string()) }).optional(),
+});
 const insertedBreakInput = z.object({ afterEntryId: z.string() });
 const closedVoteInput = z.object({
   songIds: z.array(z.string()),
@@ -138,9 +142,9 @@ export const SETLIST_CHANGE_REQUESTS = {
     written: 'setlists',
     movesMoreRowsOf: RUNNING_ORDER,
     send: async ({ input, options }) => {
-      const { setlistId, entryIds } = setlistOrderInput.parse(input);
+      const { setlistId, entryIds, seen } = setlistOrderInput.parse(input);
       return await api.api.setlists[':id'].reorder.$put(
-        { param: { id: setlistId }, json: { entryIds } },
+        { param: { id: setlistId }, json: { entryIds, ...seen } },
         options,
       );
     },

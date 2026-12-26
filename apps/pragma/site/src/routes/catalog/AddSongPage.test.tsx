@@ -179,7 +179,7 @@ describe('the Add a song page', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Get Lucky/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Add a song' }));
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The server refused a change. Songs',
+      'The server refused a change. Songs · Get Lucky',
     );
   });
 });

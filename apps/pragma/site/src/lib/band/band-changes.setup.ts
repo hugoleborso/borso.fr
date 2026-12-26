@@ -28,6 +28,7 @@ import { sendFromOtherTab } from './other-tab-send.setup';
 import { openTabNews } from './tab-news.adapter';
 import { createWaitingChanges } from './waiting-changes.setup';
 import {
+  forgetWhatWasSeen,
   type ChangedThing,
   type ChangeMetadata,
   describeNewChange,
@@ -280,7 +281,7 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
         {
           request: refused.request,
           show: isRowless ? null : () => showRefusedAgain(opened.rowsByName, refused),
-          input: refused.metadata.input,
+          input: forgetWhatWasSeen(refused.metadata.input),
           noted: { things: refused.metadata.things },
         },
         isMaybeApplied ? refused.key : crypto.randomUUID(),

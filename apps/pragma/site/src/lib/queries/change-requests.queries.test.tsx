@@ -364,7 +364,10 @@ const CASES: readonly Case[] = [
         });
     },
     list: 'songs',
-    sent: { route: 'PUT /api/songs/song-1', body: { artist: 'John Coltrane' } },
+    sent: {
+      route: 'PUT /api/songs/song-1',
+      body: { artist: 'John Coltrane', seen: { artist: 'Coltrane' } },
+    },
     shown: [{ ...SONG, artist: 'John Coltrane' }],
   },
   {
@@ -414,27 +417,38 @@ const CASES: readonly Case[] = [
     list: 'songs',
     sent: {
       route: 'PUT /api/songs/song-1',
-      body: { deezerTrackId: null, sourceTracks: [PICKED_TRACK] },
+      body: {
+        deezerTrackId: null,
+        sourceTracks: [PICKED_TRACK],
+        sourceTracksSeen: [],
+        seen: { deezerTrackId: '3135556' },
+      },
     },
-    shown: [{ ...SONG, deezerTrackId: null, sourceTracks: [DRAWN_TRACK] }],
+    shown: [{ ...SONG, deezerTrackId: null, durationSeconds: 292, sourceTracks: [DRAWN_TRACK] }],
   },
   {
     request: 'updateSong',
-    on: 'source tracks whose sum the form computed',
+    on: 'source tracks and what the form showed, whatever the list holds at the save',
     useChange: () => {
       const { mutateAsync } = useUpdateSong();
       return () =>
         mutateAsync({
           id: 'song-1',
           deezerTrackId: null,
-          durationSeconds: PICKED_TRACK.durationSeconds,
           sourceTracks: [PICKED_TRACK],
+          sourceTracksSeen: ['2100'],
+          seen: { deezerTrackId: null },
         });
     },
     list: 'songs',
     sent: {
       route: 'PUT /api/songs/song-1',
-      body: { deezerTrackId: null, sourceTracks: [PICKED_TRACK] },
+      body: {
+        deezerTrackId: null,
+        sourceTracks: [PICKED_TRACK],
+        sourceTracksSeen: ['2100'],
+        seen: { deezerTrackId: null },
+      },
     },
     shown: [{ ...SONG, deezerTrackId: null, durationSeconds: 292, sourceTracks: [DRAWN_TRACK] }],
   },
@@ -932,7 +946,10 @@ const CASES: readonly Case[] = [
     list: 'setlistEntries',
     sent: {
       route: 'PUT /api/setlists/set-1/reorder',
-      body: { entryIds: ['entry-2', 'entry-1', 'break-1'] },
+      body: {
+        entryIds: ['entry-2', 'entry-1', 'break-1'],
+        entryIdsSeen: ['entry-1', 'break-1', 'entry-2'],
+      },
     },
     shown: [
       { ...OPENER, position: 1 },

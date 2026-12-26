@@ -251,8 +251,8 @@ export function buildSetlistsRouter() {
       zValidator('json', setlistReorderSchema),
       async (context) => {
         const { id } = context.req.valid('param');
-        const { entryIds } = context.req.valid('json');
-        const updated = await reorderEntries(id, entryIds, readActor(context));
+        const order = context.req.valid('json');
+        const updated = await reorderEntries(id, order, readActor(context));
         if (updated.kind === 'not-found') return context.json({ error: 'not-found' }, 404);
         return context.json({ id, entryIds: updated.orderedIds });
       },

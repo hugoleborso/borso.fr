@@ -10,6 +10,7 @@ import {
 } from '@domain/input-limits.core';
 import { integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
 import { masteryScoreSchema } from '../mastery/mastery.schema';
 import {
   detailInputShape,
@@ -222,7 +223,11 @@ const BOTH_TRACK_KINDS_REFUSAL = {
   message: 'a song holds source tracks or its own Deezer track, never both',
 };
 
-const songUpdateFieldsSchema = z.object(songFieldShape).partial();
+const sourceTracksSeenSchema = z.array(z.string()).max(SOURCE_TRACKS_MAX);
+
+const songUpdateFieldsSchema = z
+  .object({ ...songFieldShape, sourceTracksSeen: sourceTracksSeenSchema, seen: seenValuesSchema })
+  .partial();
 
 export const songCreateInputSchema = songBaseSchema
   .extend({ id: z.guid().optional() })
@@ -261,12 +266,19 @@ export const songChartToolInputSchema = z.union([
 export const songSaveToolInputSchema = z
   .object({ song: referenceSchema.optional() })
   .extend(
-    songUpdateFieldsSchema.omit({ defaultLineup: true, charts: true, sourceTracks: true }).shape,
+    songUpdateFieldsSchema.omit({
+      defaultLineup: true,
+      charts: true,
+      sourceTracks: true,
+      sourceTracksSeen: true,
+      seen: true,
+    }).shape,
   )
   .extend({
     defaultLineup: namedLineupSchema.optional(),
     charts: z.array(songChartToolInputSchema).max(SONG_CHARTS_MAX).optional(),
     sourceTracks: listOfSourceTracks(sourceTrackToolInputSchema).optional(),
+    sourceTracksSeen: z.array(z.string()).optional(),
   })
   .refine(isOneTrackKind, BOTH_TRACK_KINDS_REFUSAL);
 export const externalSearchQuerySchema = z.object({

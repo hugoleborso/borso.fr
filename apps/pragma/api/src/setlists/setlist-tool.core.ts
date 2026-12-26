@@ -226,3 +226,9 @@ export function selectBreakToolAction(request: BreakToolRequest): BreakToolActio
   if (label === undefined) return { kind: 'invalid' };
   return { kind: 'rename', breakId, label };
 }
+
+export interface ReorderReferences {
+  readonly order?: readonly string[] | undefined;
+  readonly move?: { readonly entry: string; readonly position: number } | undefined;
+  readonly swap?: readonly string[] | undefined;
+}

@@ -51,8 +51,12 @@ async function runSongUpdate(id: string, input: SongUpdate, actor: ToolActor): P
   if (outcome.kind === 'holds-source-tracks') {
     return { kind: 'refused', body: { error: 'song-holds-source-tracks' } };
   }
+  if (outcome.kind === 'source-tracks-conflict') {
+    return { kind: 'refused', body: { error: outcome.kind } };
+  }
   if (outcome.kind === 'deezer-track-taken') return refuseTakenDeezerTrack(outcome.holder);
-  return { kind: 'answered', body: confirmUpdate(id, input) };
+  const { sourceTracksSeen: _seenTracks, seen: _seen, ...changed } = input;
+  return { kind: 'answered', body: confirmUpdate(id, changed) };
 }
 
 // @FollowsBlueprint controller-dispatch
@@ -107,7 +111,7 @@ export const SONG_TOOLS = [
   defineTool({
     name: 'save_song',
     description:
-      'Add a song (`title` and `status` required; the band is notified), or, with `song` (title or id), change only the fields given. `defaultLineup` maps each member to the instrument(s) they play, by name or id; null sits a member out. `charts` replaces the ordered chart list, each with `instruments` by name or id. `sourceTracks` replaces the ordered, whole `search_deezer` hits a mashup is made of.',
+      'Add a song (`title`, `status` required; band notified) or, with `song` (title or id), change those given. `defaultLineup`: instrument(s) per member, by name or id; null sits out. `charts` replaces all charts, each with `instruments`. `sourceTracks` replaces the `search_deezer` hits of a mashup, merged over the `sourceTracksSeen` ids.',
     routes: ['POST /api/songs', 'PUT /api/songs/:id'],
     inputSchema: songSaveToolInputSchema,
     run: async ({ song, defaultLineup, charts, sourceTracks, ...fields }, actor) => {

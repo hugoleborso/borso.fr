@@ -99,3 +99,27 @@ export function selectSongChanges(song: SentRow<'songs'>, wasDurationTyped: unkn
   const duration = selectTypedDuration(song, wasDurationTyped);
   return { ...song.changes, ...selectSourceTracks(song), ...duration };
 }
+
+const songUpdateInput = z.looseObject({
+  seen: z
+    .object({
+      seen: z.record(z.string(), z.unknown()),
+      sourceTracksSeen: z.array(z.string()).optional(),
+    })
+    .optional(),
+});
+
+function pickFields(values: Record<string, unknown>, fields: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(values).filter(([field]) => field in fields));
+}
+
+// @FollowsBlueprint core-projection
+export function selectSongBody(song: SentRow<'songs'>, input: unknown) {
+  const described = songUpdateInput.safeParse(input);
+  if (!described.success) return selectSongChanges(song, input);
+  const { seen, ...body } = described.data;
+  const sent = pickFields(body, song.changes);
+  if (seen === undefined) return sent;
+  const { sourceTracksSeen } = 'sourceTracks' in sent ? seen : {};
+  return { ...sent, seen: pickFields(seen.seen, sent), sourceTracksSeen };
+}

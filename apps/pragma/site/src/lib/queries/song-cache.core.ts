@@ -1,6 +1,10 @@
 import { normalizeLineup } from '@domain/lineup.core';
 import { DEFAULT_SONG_ORIGIN } from '@domain/song-origin.core';
-import { keepSpotifyAnswers, withoutSpotifyAnswers } from '@domain/source-track.core';
+import {
+  keepSpotifyAnswers,
+  resolveSavedDuration,
+  withoutSpotifyAnswers,
+} from '@domain/source-track.core';
 import type { InferResponseType } from 'hono/client';
 import type { api } from '../api.client';
 
@@ -86,16 +90,14 @@ export function buildOptimisticSong(
     links: normaliseLinks(inputLinks),
     defaultLineup: normaliseLineup(inputLineup),
     sourceTracks: withoutSpotifyAnswers(inputTracks),
+    durationSeconds: resolveSavedDuration({ ...rest, sourceTracks: inputTracks }),
     id,
     createdAt,
   };
 }
 
 // @FollowsBlueprint core-projection
-export function mergeSongUpdate(
-  existing: SongRow,
-  patch: Omit<SongUpdateVariables, 'id'>,
-): SongRow {
+export function mergeSongUpdate(existing: SongRow, patch: SongPatch): SongRow {
   const {
     links: patchLinks,
     defaultLineup: patchLineup,
@@ -107,5 +109,38 @@ export function mergeSongUpdate(
   if (patchLineup !== undefined) merged.defaultLineup = normaliseLineup(patchLineup);
   if (patchTracks !== undefined)
     merged.sourceTracks = keepSpotifyAnswers(existing.sourceTracks, patchTracks);
+  merged.durationSeconds = resolveSavedDuration(
+    { durationSeconds: patch.durationSeconds, sourceTracks: merged.sourceTracks },
+    existing,
+  );
   return merged;
+}
+
+type SongPatch = Omit<SongUpdateVariables, 'id' | 'seen' | 'sourceTracksSeen'>;
+
+type SeenOfSong = Pick<SongUpdateVariables, 'seen' | 'sourceTracksSeen'>;
+
+export type SongUpdateInput = SongPatch & { readonly seen: SeenOfSong };
+
+// @FollowsBlueprint core-projection
+export function describeSongUpdate(
+  patch: SongPatch,
+  shown: SeenOfSong,
+  held: Partial<SongRow> = {},
+): SongUpdateInput {
+  const heldRow: Record<string, unknown> = held;
+  const heldValues = Object.fromEntries(
+    Object.keys(patch).flatMap((field) =>
+      field === 'sourceTracks' || !Object.hasOwn(heldRow, field) ? [] : [[field, heldRow[field]]],
+    ),
+  );
+  const heldTrackIds = held.sourceTracks?.map((track) => track.deezerTrackId);
+  const isListChanged = patch.sourceTracks !== undefined;
+  return {
+    ...patch,
+    seen: {
+      seen: shown.seen ?? heldValues,
+      ...(isListChanged ? { sourceTracksSeen: shown.sourceTracksSeen ?? heldTrackIds } : {}),
+    },
+  };
 }

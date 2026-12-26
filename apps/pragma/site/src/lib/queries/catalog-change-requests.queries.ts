@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { api } from '../api.client';
 import type { BandChangeRequests } from '../band/change-runner.setup';
-import { describeSongBody, readSubject, selectSongChanges } from './change-request-body.core';
+import { describeSongBody, readSubject, selectSongBody } from './change-request-body.core';
 
 const instrumentOrderInput = z.object({ instrumentIds: z.array(z.string()) });
 const memberInstrumentsInput = z.object({
@@ -29,7 +29,7 @@ export const CATALOG_CHANGE_REQUESTS = {
     send: async (change) => {
       const song = readSubject(change, 'songs');
       return await api.api.songs[':id'].$put(
-        { param: { id: song.id }, json: selectSongChanges(song, change.input) },
+        { param: { id: song.id }, json: selectSongBody(song, change.input) },
         change.options,
       );
     },

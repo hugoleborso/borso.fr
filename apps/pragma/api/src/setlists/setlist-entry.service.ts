@@ -3,7 +3,12 @@ import type { DatabaseExecutor } from '../database/client';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import type { WriteActor } from '../notifications/notifications.service';
 import { didClaimSongWithin } from '../songs/songs.service';
-import { arrangeReorder, arrangeReturnedSong, type SongPlace } from '@domain/setlist-order.core';
+import {
+  arrangeReturnedSong,
+  arrangeSeenReorder,
+  type SongPlace,
+} from '@domain/setlist-order.core';
+import { refuseConflictingChange } from '../helpers/persistence/seen-change.core';
 import {
   deleteEntryWithin,
   type EntryInsertShape,
@@ -196,17 +201,28 @@ export async function removeEntryAndCompact(
 
 export type ReorderResult = { kind: 'ok'; orderedIds: string[] } | { kind: 'not-found' };
 
+export interface RequestedOrder {
+  readonly entryIds: readonly string[];
+  readonly entryIdsSeen?: readonly string[] | undefined;
+}
+
 export async function reorderEntries(
   setlistId: string,
-  entryIds: readonly string[],
+  order: RequestedOrder,
   actor: WriteActor,
 ): Promise<ReorderResult> {
+  const { entryIds } = order;
   addWideEventFields({ 'setlist.id': setlistId, 'setlist.reordered': entryIds.length });
   const reorder = await runInOneSetlistTransaction(async (executor): Promise<ReorderResult> => {
     const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
     if (!isSetlistClaimed) return { kind: 'not-found' };
     const runningOrder = await listItemsWithin(executor, setlistId);
-    const orderedIds = arrangeReorder(runningOrder, entryIds);
+    const { orderedIds, conflictingParts } = arrangeSeenReorder(
+      runningOrder,
+      entryIds,
+      order.entryIdsSeen,
+    );
+    refuseConflictingChange(conflictingParts);
     await writeItemOrderWithin(executor, runningOrder, orderedIds);
     return { kind: 'ok', orderedIds };
   });

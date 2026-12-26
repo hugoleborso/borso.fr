@@ -2,7 +2,6 @@
 
 import { and, eq, useLiveQuery } from '@tanstack/react-db';
 import { useQuery } from '@tanstack/react-query';
-import { isDurationTyped } from '@domain/source-track.core';
 import type { InferResponseType } from 'hono/client';
 import { useMemo } from 'react';
 import { ApiError, api } from '../api.client';
@@ -12,7 +11,7 @@ import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead, useBandRow } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
 import type { Identified } from './repeated-creation.core';
-import { buildOptimisticSong, mergeSongUpdate } from './song-cache.core';
+import { buildOptimisticSong, describeSongUpdate, mergeSongUpdate } from './song-cache.core';
 
 export const songKeys = {
   all: ['songs'] as const,
@@ -117,13 +116,10 @@ export function useCreateSong() {
 // @FollowsBlueprint query-band-change
 export function useUpdateSong() {
   const { songs } = readBand().collections;
-  return useBandChange(({ id, ...patch }: SongUpdateVariables) =>
+  return useBandChange(({ id, seen, sourceTracksSeen, ...patch }: SongUpdateVariables) =>
     changeBandRow('updateSong', 'songs', id, {
       patch,
-      input: isDurationTyped(
-        songs.get(id)?.durationSeconds ?? null,
-        songs.get(id)?.sourceTracks ?? [],
-      ),
+      input: describeSongUpdate(patch, { seen, sourceTracksSeen }, songs.get(id)),
       draw: () => {
         songs.update(id, (song) => {
           Object.assign(song, mergeSongUpdate(song, patch));

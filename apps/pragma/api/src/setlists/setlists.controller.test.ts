@@ -118,6 +118,40 @@ async function seed(
   return { setlistId, songIds };
 }
 
+async function openSetlistOfThree() {
+  const { app, cookieHeader } = await buildAuthenticatedApp();
+  const { setlistId, songIds } = await seed(app, cookieHeader);
+  const entryIds: string[] = [];
+  for (const songId of songIds) {
+    const response = await jsonRequest(app, `/api/setlists/${setlistId}/entries`, {
+      method: 'POST',
+      body: { songId },
+      cookieHeader,
+    });
+    entryIds.push((await readJson(response, singleEntryEnvelope)).entry.id);
+  }
+  const [a = '', b = '', c = ''] = entryIds;
+  const reorder = async (ordered: readonly string[], seen: readonly string[] = [a, b, c]) =>
+    await jsonRequest(app, `/api/setlists/${setlistId}/reorder`, {
+      method: 'PUT',
+      body: { entryIds: ordered, entryIdsSeen: seen },
+      cookieHeader,
+    });
+  const readOrder = async () =>
+    (
+      await readJson(
+        await jsonRequest(app, `/api/setlists/${setlistId}/entries`, { cookieHeader }),
+        entryListEnvelope,
+      )
+    ).entries.map((row) => row.id);
+  const removeEntry = async (entryId: string) =>
+    await jsonRequest(app, `/api/setlists/${setlistId}/entries/${entryId}`, {
+      method: 'DELETE',
+      cookieHeader,
+    });
+  return { a, b, c, reorder, readOrder, removeEntry };
+}
+
 // @FollowsBlueprint test-back-e2e
 describe('setlists controller (back-e2e)', () => {
   beforeEach(async () => {
@@ -239,6 +273,61 @@ describe('setlists controller (back-e2e)', () => {
       entryListEnvelope,
     );
     expect(after.entries.map((row) => row.position)).toEqual([0, 1, 2]);
+  });
+
+  describe('two members order one setlist', () => {
+    it('refuses the later of two different orders, whichever arrives first, and leaves the stored order', async () => {
+      for (const isAdaFirst of [true, false]) {
+        const { a, b, c, reorder, readOrder } = await openSetlistOfThree();
+        const orders = [
+          [b, a, c],
+          [c, b, a],
+        ];
+        const [first = [], second = []] = isAdaFirst ? orders : orders.toReversed();
+
+        const earlier = await reorder(first);
+        const later = await reorder(second);
+
+        expect(earlier.status).toBe(200);
+        expect(later.status).toBe(409);
+        expect(await later.json()).toEqual({ error: 'change-conflict', fields: ['order'] });
+        expect(await readOrder()).toEqual(first);
+      }
+    });
+
+    it('still merges an order with a removal made meanwhile, whichever arrives first', async () => {
+      const removedFirst = await openSetlistOfThree();
+      await removedFirst.removeEntry(removedFirst.c);
+      const ordered = await removedFirst.reorder([removedFirst.b, removedFirst.a, removedFirst.c]);
+      const orderedFirst = await openSetlistOfThree();
+      await orderedFirst.reorder([orderedFirst.b, orderedFirst.a, orderedFirst.c]);
+      await orderedFirst.removeEntry(orderedFirst.c);
+
+      expect(ordered.status).toBe(200);
+      expect(await removedFirst.readOrder()).toEqual([removedFirst.b, removedFirst.a]);
+      expect(await orderedFirst.readOrder()).toEqual([orderedFirst.b, orderedFirst.a]);
+    });
+
+    it('applies as it is sent an order whose author saw the stored order', async () => {
+      const { a, b, c, reorder, readOrder } = await openSetlistOfThree();
+      await reorder([b, a, c]);
+
+      const seenNow = await reorder([c, a, b], [b, a, c]);
+
+      expect(seenNow.status).toBe(200);
+      expect(await readOrder()).toEqual([c, a, b]);
+    });
+
+    it('keeps the stored order when a request repeats the order its author saw', async () => {
+      const { a, b, c, reorder, readOrder } = await openSetlistOfThree();
+      await reorder([b, a, c]);
+
+      const repeated = await reorder([a, b, c]);
+
+      expect(repeated.status).toBe(200);
+      expect(await repeated.json()).toMatchObject({ entryIds: [b, a, c] });
+      expect(await readOrder()).toEqual([b, a, c]);
+    });
   });
 
   it('applies one of two reorders sent at the same moment whole, never a mix of both', async () => {

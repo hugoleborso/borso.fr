@@ -218,3 +218,10 @@ export function readRefusedChanges(changes: readonly unknown[], memberId: string
     return refused.success && refused.data.memberId === memberId ? [refused.data] : [];
   });
 }
+
+// @FollowsBlueprint core-projection
+export function forgetWhatWasSeen(input: unknown): unknown {
+  if (typeof input !== 'object' || input === null || !('seen' in input)) return input;
+  const { seen: _seen, ...kept } = input;
+  return kept;
+}

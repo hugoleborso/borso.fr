@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { BAND_COLLECTION_NAMES } from '@domain/read-group.core';
 import { fillFieldsAddedSince } from '../band/band-lists.core';
 import type { ChangeToSend } from '../band/change-runner.setup';
-import { describeMutations } from '../band/refused-changes.core';
+import { describeMutations, forgetWhatWasSeen } from '../band/refused-changes.core';
 import { fillStoredChange } from '../band/waiting-changes.core';
 import {
   describeSessionBody,
@@ -11,6 +11,7 @@ import {
   readSubject,
   selectHolding,
   selectPassage,
+  selectSongBody,
   selectSongChanges,
   selectSourceTracks,
 } from './change-request-body.core';
@@ -316,5 +317,71 @@ describe('the duration a song change sends', () => {
     const unreadable = { sourceTracks: 'none', durationSeconds: 492 };
     expect(sendSongChange(mashup, renamed, wasSumSeen)).toEqual(renamed);
     expect(sendSongChange(mashup, unreadable, wasSumSeen)).toEqual(unreadable);
+  });
+});
+
+describe('the body a song change sends', () => {
+  const track = {
+    deezerTrackId: 'deezer-0',
+    deezerAlbumId: null,
+    title: 'Thunderstruck',
+    artist: 'AC/DC',
+    durationSeconds: 200,
+    isrcs: [],
+  };
+  const held = { id: 'song-1', title: 'Mashup', artist: 'Volt', durationSeconds: 600 };
+
+  function send(changes: Record<string, unknown>, input: unknown, original = held): unknown {
+    const mutation = {
+      collection: 'songs',
+      type: 'update',
+      key: 'song-1',
+      original,
+      modified: { ...original, ...changes },
+      changes,
+    } as const;
+    const song = readSubject({ mutations: [mutation], input, options: { headers: {} } }, 'songs');
+    const sent: unknown = JSON.parse(JSON.stringify(selectSongBody(song, input)));
+    return sent;
+  }
+
+  it('carries the list and the values its author saw when they saved, whatever the phone held', () => {
+    const input = {
+      artist: 'Ohm',
+      sourceTracks: [track],
+      seen: { seen: { artist: 'Amp' }, sourceTracksSeen: ['deezer-9'] },
+    };
+    expect(send({ artist: 'Ohm', sourceTracks: [track], durationSeconds: 200 }, input)).toEqual({
+      artist: 'Ohm',
+      sourceTracks: [track],
+      sourceTracksSeen: ['deezer-9'],
+      seen: { artist: 'Amp' },
+    });
+  });
+
+  it('sends only the fields the change holds, each with what its author saw', () => {
+    const input = {
+      title: 'Mashup',
+      artist: 'Ohm',
+      seen: { seen: { title: 'Mashup', artist: 'Volt' }, sourceTracksSeen: ['deezer-9'] },
+    };
+    expect(send({ artist: 'Ohm' }, input)).toEqual({ artist: 'Ohm', seen: { artist: 'Volt' } });
+  });
+
+  it('sends a change again with the duration it first sent, whatever the tracks sum to now', () => {
+    const input = { durationSeconds: 600, seen: { seen: { durationSeconds: 330 } } };
+    const first = send({ durationSeconds: 600 }, input, { ...held, durationSeconds: 330 });
+    const again = send({ durationSeconds: 600 }, forgetWhatWasSeen(input), {
+      ...held,
+      durationSeconds: 492,
+    });
+    expect(first).toEqual({ durationSeconds: 600, seen: { durationSeconds: 330 } });
+    expect(again).toEqual({ durationSeconds: 600 });
+  });
+
+  it('sends a change an earlier version kept as that version sent it', () => {
+    expect(send({ artist: 'Ohm' }, false)).toEqual({ artist: 'Ohm' });
+    expect(send({ artist: 'Ohm' }, undefined)).toEqual({ artist: 'Ohm' });
+    expect(send({ artist: 'Ohm' }, { seen: 'none' })).toEqual({ artist: 'Ohm' });
   });
 });

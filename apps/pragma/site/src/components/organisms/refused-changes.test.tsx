@@ -12,6 +12,7 @@ import {
   flushTasks,
   jsonResponse,
 } from '../../lib/queries/queries.test-utils';
+import { useSongsList, useUpdateSong } from '../../lib/queries/songs.queries';
 import { useUpdateTask } from '../../lib/queries/tasks.queries';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { Sheet } from '../molecules/Sheet';
@@ -28,6 +29,16 @@ const TASKS = ['task-1', 'task-2'].map((id) => ({
   dueDate: null,
 }));
 const REFUSED = 'The server refused a change.';
+const SONG = {
+  id: 'song-1',
+  title: 'Naima',
+  artist: 'Volt',
+  status: 'idea',
+  notes: '',
+  defaultLineup: {},
+  sourceTracks: [],
+  createdAt: '2026-10-01T00:00:00.000Z',
+};
 
 interface RenameFormProps {
   readonly title: string;
@@ -52,6 +63,17 @@ function RenameForm({ title, sentence }: RenameFormProps): JSX.Element {
         <FailureSentence error={rename.error}>{sentence}</FailureSentence>
       )}
     </>
+  );
+}
+
+function ArtistForm(): JSX.Element {
+  const { mutate } = useUpdateSong();
+  const isRead = useSongsList().data !== undefined;
+  if (!isRead) return <p>Reading</p>;
+  return (
+    <button type="button" onClick={() => mutate({ id: 'song-1', artist: 'Ohm' })}>
+      Ohm
+    </button>
   );
 }
 
@@ -84,7 +106,7 @@ describe('the refused changes in the failure notice', () => {
 
   beforeEach(() => {
     status = 400;
-    stub = stubBand({ '/api/tasks': { tasks: TASKS } }, () =>
+    stub = stubBand({ '/api/tasks': { tasks: TASKS }, '/api/songs': { songs: [SONG] } }, () =>
       Promise.resolve(jsonResponse({ error: 'refused' }, status)),
     );
   });
@@ -111,6 +133,18 @@ describe('the refused changes in the failure notice', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     press('Drop this change');
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('names the song and shows what was typed when the later of two changes is refused', async () => {
+    status = 409;
+    await show(<ArtistForm />);
+    await screen.findByRole('button', { name: 'Ohm' });
+    press('Ohm');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(`${REFUSED} Songs · Naima`);
+    expect(readUnfolded()).toContain('Ohm');
+    const write = stub.calls.find((request) => request.method === 'PUT');
+    expect(await write?.json()).toEqual({ artist: 'Ohm', seen: { artist: 'Volt' } });
   });
 
   it('keeps the words of a form that closed before the answer', async () => {
