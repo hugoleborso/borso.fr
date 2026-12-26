@@ -15,7 +15,7 @@
     "technical-conception": 1,
     "implementation": 9,
     "technical-validation": 2,
-    "visual-validation": 1
+    "visual-validation": 2
   },
   "technical": {
     "runs": 2,
@@ -35,31 +35,20 @@
     "sha": "38406146e31418c9b11003bf544c61de13900667"
   },
   "visual": {
-    "runs": 1,
+    "runs": 2,
     "verdict": "FAIL",
-    "report": "docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md",
-    "fixed": true,
-    "disclosures": [
-      "07 — UNVERIFIABLE. The cover atom is shared, and four surfaces were checked. Home, sessions, practice mode, the vote page and scene mode also draw song covers and were not opened with a song that has source tracks. (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md)",
-      "I7 — UNVERIFIABLE. The setlist header gained the \"absents de Spotify\" line and its sheet. Both were seen at 375 × 812 with two absent tracks, and were not shot on the six screens or with a long list. (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md)"
-    ],
+    "report": "docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1528.md",
+    "fixed": false,
+    "disclosures": [],
     "findings": [
-      "D1 — FAIL. The row button is as wide as its list, and the list clips what passes its box. Only the top and bottom lines of the ring show, and the first row loses its top line too. The handle and remove buttons of the form's rows sit inside the row and keep their ring. (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md)",
-      "D2 — FAIL. The title and artist of a source-track row wrap with no limit. The API accepts 256 characters for each (`sourceTrackInputSchema`), and the assistant's `save_song` can write them. At that length a row is taller than the list that holds it on every screen checked, so no scroll position shows the row's title start together with its cover, duration or remove button. A real Deezer title of 68 characters, \"Infinity Repeating (2013 Demo) [feat. Julian Casablancas+The Voidz]\", was not shot on its own. (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md)",
-      "D3 — FAIL. The catalogue row wraps title and artist with no limit and centres the cover and the status on the row's height. With 256 W the row passes the 812 px screen. With 256 characters in words it takes about 520 px and still fits. A song with no source track behaves the same, so the cause is the row, older than the mosaic. (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md)",
-      "I2 — FAIL. The header's title and artist wrap with no limit and push the tabs and the Info tab down. The page then scrolls, which the hook reported as \"the page scrolls down: 1275 px in 812 px, 170 px of it one list\". A song with a 256-character title and no source track scrolls too (1237 px in 812), so the cause is the header, older than the \"Sons d'origine\" block. `scripts/browser/screens.ts` printed \"scrolls nowhere\" for the same page at 375 × 553, which the kaizen log records. (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md)",
-      "I4 — FAIL. The edit header repeats the title in its back link and in its heading, both unwrapped to any length. At 375 × 553 and 390 × 650 the Identité fields start below the fold and the page scrolls to reach them. Same age as I2. (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md)",
-      "Notes question 1 — board A writes the first source track as \"Tout donner (Pilule violette)\", and the app writes \"Tout donner\". The Deezer hit carries \"(Pilule violette)\" as a separate version label, which the row drops. Two versions of one song, such as \"Thunderstruck\" and its live recording, then read the same in the list. Should the row show the version label? (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md)",
-      "Notes question 2 — the spec's test strategy says the Spotify export is not walked because no local server holds a Spotify connection. The local server has a fake Spotify (`/api/__test/spotify/connection`), and rows 15, U4 and E8 were walked on it. Should the spec say so? (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md)"
-    ],
-    "status": "failed",
-    "summary": "Visual validation run 1 on 796daacb9 is FAIL, with five failed rows (D1, D2, D3, I2, I4), two UNVERIFIABLE rows (07, I7) and two questions in its Notes.",
-    "artifacts": [
-      "docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1439.md",
-      "docs/features/pragma/mashup-and-inspired-songs/runs/2026-12-26-1119-mashup-and-inspired-songs/agents/visual-validation-01.md",
-      "docs/features/pragma/mashup-and-inspired-songs/runs/2026-12-26-1119-mashup-and-inspired-songs/state.json",
-      "docs/features/pragma/mashup-and-inspired-songs/runs/2026-12-26-1119-mashup-and-inspired-songs/journal.md.jsonl"
-    ],
-    "sha": "2526b7a58304358a0d0ae996dfa5af3635b8eacc"
+      "D3 — FAIL. A catalogue row with a title at its bound is taller than the screen. Nothing in the diff since the first report touches the catalogue row, and it measures the same (256 W: 1102 px at 375 × 812). The fix round dismissed the row under behaviour 44 of `docs/features/pragma/screens-fit/spec/spec.md`, which says \"A longer name still shows whole, and the page may then scroll\". The row is kept as FAIL on the data of the first report. Whether behaviour 44 closes it is the triage of the main session. (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1528.md)",
+      "D4 — FAIL. On the edit form at 1280 × 720, \"Supprimer\" touches the bottom edge of the window. With four source tracks or more the button spans 676 to 720 of 720. The Identité section now fills the window. The button is not cut, and it has no margin under it. The phones keep 3 px between the button and the tab bar. `/catalog/new`, a route no screen links to, shows the same with \"Durée estimée\" at 676 to 720. `/catalog/add` does not. (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1528.md)",
+      "D5 — FAIL. On the song page the rules between source tracks run past the block's column. The list spans 10 to 365 at 375 wide and 262 to 970 at 1280 wide, where the heading row, the covers, the durations and the \"Énergie de base\" card span 16 to 359 and 268 to 964. The list takes 6 px of negative margin on each side so the focus ring of D1 has room, and its rules take those 6 px too. Board A and the form keep the rules inside the column. (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1528.md)",
+      "I2 — FAIL. No scroll, song page, Info tab. A title and an artist of 60 characters with 12 source tracks fit on the four screens. With the 256-character title and artist of the test data the page still scrolls (793 in 553 in words, 1170 in 553 and 1074 in 720 at 1280 wide with 256 W), because the header's title and artist still wrap with no limit. The fix round dismissed the row under behaviour 44, which asks the page to fit up to 60 characters. The row is kept as FAIL on the 256-character data, for the main session to triage against behaviour 44. (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1528.md)",
+      "I4 — FAIL. No scroll, edit-song form. Same as I2 for the edit header. A title of 60 characters fits on the four screens. The 256-character title scrolls the page (843 in 553 and 766 in 720 at 1280 wide in words, 1276 in 553 and 1010 in 720 with 256 W). (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1528.md)",
+      "Notes question 1 — while a row is dragged it is drawn at 40% opacity with no background, so for a moment its text shows over the text of the row it crosses (`q4-touch-drag.gif`, first third). The plan says the list follows the instruments list. Should a dragged row hide what is under it? (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1528.md)",
+      "Notes question 2 — in the search, the version stands on its own line under the hit, after the album and the duration, as the existing search drew it before this change. In the rows it follows the title. Should the hit read \"Tout donner (Pilule violette)\" too? (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1528.md)",
+      "Notes question 3 — `/catalog/new` draws a second form that adds a song, with the same \"Sons d'origine\" list, and no screen links to it. Should it stay reachable? (docs/features/pragma/mashup-and-inspired-songs/validation/visual-validation-2026-12-26-1528.md)"
+    ]
   }
 }
