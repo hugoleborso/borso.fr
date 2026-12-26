@@ -39,7 +39,10 @@ const SECTION_LABEL_KEY_BY_SECTION = {
 const FIRST_SECTION_BY_SIGN_IN: ValueByFlag<SettingsSection> = { true: 'general', false: 'look' };
 
 const SECTION_CLASS =
-  'flex flex-col gap-5 sideways:grid sideways:grid-cols-2 sideways:gap-x-8 sideways:gap-y-3';
+  'flex flex-col gap-5 short:gap-2 sideways:grid sideways:grid-cols-2 sideways:gap-x-8 sideways:gap-y-3';
+
+const GENERAL_CLASS =
+  'flex flex-1 flex-col justify-between gap-1.5 sideways:grid sideways:grid-cols-2 sideways:gap-x-8 sideways:gap-y-3';
 
 interface GeneralSettingsProps {
   onSignIn: () => void;
@@ -52,7 +55,7 @@ function GeneralSettings({ onSignIn, onLeave }: GeneralSettingsProps) {
   const session = useAccountSession();
   const signOut = useSignOut();
   return (
-    <div className={SECTION_CLASS}>
+    <div className={GENERAL_CLASS}>
       <div className="flex">
         <LanguageSwitcher />
       </div>
@@ -72,7 +75,7 @@ function GeneralSettings({ onSignIn, onLeave }: GeneralSettingsProps) {
         onLabel={t('top-bar.move-sound.on')}
         onToggle={setMoveSoundOn}
       />
-      <div className="flex flex-wrap items-center gap-3 pt-4 border-t border-rule sideways:pt-0 sideways:border-t-0">
+      <div className="flex flex-wrap items-center gap-3 pt-4 short:pt-3 border-t border-rule sideways:pt-0 sideways:border-t-0">
         <Button
           label={t('credits.link')}
           onActivate={() => {
@@ -121,7 +124,7 @@ export function SettingsSheet({ isOpenedOnSignIn, onClose }: SettingsSheetProps)
         idPrefix={SETTINGS_TABS_ID}
         onSelect={setShownSection}
       />
-      <div className="min-h-100 sideways:min-h-52">
+      <div className="flex flex-col basis-100 sideways:basis-52 [&>[role=tabpanel]]:flex-1">
         <TabPanel idPrefix={SETTINGS_TABS_ID} tabId="look" isSelected={shownSection === 'look'}>
           <div className={SECTION_CLASS}>
             <CoachPicker />

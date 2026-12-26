@@ -45,7 +45,8 @@ const SECTION_LABEL_KEY_BY_SECTION = {
   missed: 'training.summary.missed',
 } as const satisfies Record<SummarySection, string>;
 
-const FIELD_CLASS = '-mx-4 roomy:mx-0 roomy:rounded-card shadow-card animate-summary-in';
+const FIELD_CLASS =
+  'flex flex-col min-h-0 -mx-4 roomy:mx-0 roomy:rounded-card shadow-card animate-summary-in';
 
 const FIELD_CLASS_BY_TIER: Record<SummaryTier, string> = {
   perfect: FIELD_CLASS + ' bg-summary-perfect text-on-summary-perfect',
@@ -53,20 +54,15 @@ const FIELD_CLASS_BY_TIER: Record<SummaryTier, string> = {
   practice: FIELD_CLASS + ' bg-summary-practice text-on-summary-practice',
 };
 
-// @FollowsBlueprint component-lookup-table
-const SUMMARY_CLASS_BY_MISSED: ValueByFlag<string> = {
-  true: 'flex flex-col gap-4 short:gap-2 short:[&>[role=tabpanel]]:gap-2',
-  false: 'flex flex-col gap-4',
-};
+const SUMMARY_CLASS =
+  'flex flex-1 flex-col gap-4 short:gap-2 min-h-0 [&>[role=tabpanel]]:min-h-0 short:[&>[role=tabpanel]]:gap-2';
 
 const FIGURES_CLASS =
-  'flex flex-col gap-5 px-4 pt-[calc(env(safe-area-inset-top)+1.5rem)] pb-6 roomy:px-8';
+  'flex flex-col gap-5 min-h-0 px-4 py-6 short:gap-3 short:py-3 roomy:px-8 ' +
+  'sideways:grid sideways:grid-cols-[2fr_3fr] sideways:items-center sideways:gap-x-6 sideways:gap-y-1 sideways:py-1.5';
 
-// @FollowsBlueprint component-lookup-table
-const FIGURES_CLASS_BY_MISSED: ValueByFlag<string> = {
-  true: FIGURES_CLASS + ' short:gap-3 short:pt-3 short:pb-3',
-  false: FIGURES_CLASS,
-};
+const PROGRESS_CLASS =
+  'flex flex-col gap-4 short:gap-2 short:pb-2.5 sideways:grid sideways:grid-cols-2 sideways:items-end sideways:gap-x-6';
 
 // @FollowsBlueprint component-lookup-table
 const ACTIONS_PLACE_BY_MISSED: ValueByFlag<ActionBarPlace> = { true: 'held', false: 'inline' };
@@ -109,10 +105,10 @@ export function TrainingSummary({
   const resultFigures = (
     <>
       <section className={FIELD_CLASS_BY_TIER[tier]}>
-        <div className={FIGURES_CLASS_BY_MISSED[`${hasMissed}`]}>
-          <div className="flex flex-col items-center">{coach}</div>
+        <div className={FIGURES_CLASS}>
+          <div className="flex flex-col items-center min-h-0 sideways:row-span-2">{coach}</div>
           <div className="flex items-center gap-3">
-            <span className="shrink-0 animate-combo-leap">
+            <span className="shrink-0 animate-combo-leap sideways:[&_svg]:size-10">
               <Icon name={ICON_BY_TIER[tier]} size="huge" />
             </span>
             <BuildStep order={2}>
@@ -144,21 +140,25 @@ export function TrainingSummary({
           </dl>
         </div>
       </section>
-      <BuildStep order={7}>
-        <TrainingProgress marks={listProgressMarks(snapshot)} />
-      </BuildStep>
-      <BuildStep order={8}>
-        <TrainingGoalMeter
-          label={t('training.goal.label')}
-          value={<CountUp value={points} startFrom={points - snapshot.points} format={writeGoal} />}
-          percent={selectGoalPercent(points, goal)}
-        />
-      </BuildStep>
+      <div className={PROGRESS_CLASS}>
+        <BuildStep order={7}>
+          <TrainingProgress marks={listProgressMarks(snapshot)} />
+        </BuildStep>
+        <BuildStep order={8}>
+          <TrainingGoalMeter
+            label={t('training.goal.label')}
+            value={
+              <CountUp value={points} startFrom={points - snapshot.points} format={writeGoal} />
+            }
+            percent={selectGoalPercent(points, goal)}
+          />
+        </BuildStep>
+      </div>
     </>
   );
 
   return (
-    <div className={SUMMARY_CLASS_BY_MISSED[`${hasMissed}`]}>
+    <div className={SUMMARY_CLASS} data-one-screen={shownSection === 'result' ? '' : undefined}>
       {hasMissed ? (
         <>
           <div className="pt-3 short:pt-2">

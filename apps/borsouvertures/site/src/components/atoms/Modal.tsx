@@ -23,15 +23,17 @@ const SHEET_CLASS =
   'pb-[max(1.25rem,env(safe-area-inset-bottom))] rounded-t-3xl bg-page ' +
   'roomy:p-5 roomy:rounded-card';
 
+const TALL_WHEN_SHORT_CLASS = 'short:max-h-[min(96dvh,calc(100dvh-env(safe-area-inset-top)))]';
+
 // @FollowsBlueprint component-lookup-table
 const DIALOG_CLASS_BY_WIDE: ValueByFlag<string> = {
-  true: DIALOG_CLASS + ' sideways:w-[min(760px,94vw)] sideways:max-h-[96dvh]',
+  true: DIALOG_CLASS + ' sideways:w-[min(760px,94vw)] ' + TALL_WHEN_SHORT_CLASS,
   false: DIALOG_CLASS,
 };
 
 // @FollowsBlueprint component-lookup-table
 const SHEET_CLASS_BY_WIDE: ValueByFlag<string> = {
-  true: SHEET_CLASS + ' sideways:gap-2 sideways:max-h-[96dvh]',
+  true: SHEET_CLASS + ' short:gap-2 short:pt-0 ' + TALL_WHEN_SHORT_CLASS,
   false: SHEET_CLASS,
 };
 

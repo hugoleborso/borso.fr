@@ -21,7 +21,7 @@ const ROWS_SHOWN_FIRST = 5;
 function NoGames() {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-3 py-3">
+    <div className="flex flex-col gap-3 py-3 sideways:flex-row sideways:items-center sideways:justify-between sideways:[&>button]:shrink-0">
       <p>{t('progress.openings.empty')}</p>
       <Button
         label={t('coach.home.add-games')}

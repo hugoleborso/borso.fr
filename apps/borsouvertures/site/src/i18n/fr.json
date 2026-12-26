@@ -571,7 +571,7 @@
       "strategy": "la stratégie",
       "words": "les mots des échecs",
       "vision": "la vision de l'échiquier",
-      "reflex": "le coup d'œil avant de jouer",
+      "reflex": "le coup d'œil",
       "blunders": "tes parties"
     },
     "mission": {
@@ -595,79 +595,79 @@
     },
     "advice": {
       "flame-at-risk": {
-        "first_one": "Ta flamme est à {{days}}. Il lui manque {{count}} point ce soir. On y va ?",
-        "first_other": "Ta flamme est à {{days}}. Il lui manque {{count}} points ce soir. On y va ?",
-        "second_one": "{{count}} point avant de dormir et la flamme tient. Tu as déjà fait plus dur.",
-        "second_other": "{{count}} points avant de dormir et la flamme tient. Tu as déjà fait plus dur.",
-        "third_one": "Ça sent le roussi. Encore {{count}} point et ta flamme repart.",
-        "third_other": "Ça sent le roussi. Encore {{count}} points et ta flamme repart."
+        "first_one": "Flamme à {{days}} : encore {{count}} point ce soir !",
+        "first_other": "Flamme à {{days}} : encore {{count}} points ce soir !",
+        "second_one": "{{count}} point avant le lit et ta flamme tient.",
+        "second_other": "{{count}} points avant le lit et ta flamme tient.",
+        "third_one": "Ça sent le roussi. Encore {{count}} point !",
+        "third_other": "Ça sent le roussi. Encore {{count}} points !"
       },
       "blunders-waiting": {
-        "first_one": "Un coup de tes parties t'attend. Viens, on va lui régler son compte.",
-        "first_other": "{{count}} coups de tes parties t'attendent. Viens, on va leur régler leur compte.",
-        "second_one": "Ce coup, tu l'as joué une fois. Pas deux. Une position à rejouer.",
-        "second_other": "Ces coups, tu les as joués une fois. Pas deux. {{count}} positions à rejouer.",
-        "third_one": "Rien n'apprend mieux que tes propres erreurs. Je t'en ai gardé une au chaud.",
-        "third_other": "Rien n'apprend mieux que tes erreurs. J'en ai gardé {{count}} au chaud."
+        "first_one": "Viens régler son compte à un de tes coups.",
+        "first_other": "Viens régler leur compte à {{count}} de tes coups.",
+        "second_one": "Joué une fois, pas deux. Une position à rejouer.",
+        "second_other": "Joués une fois, pas deux. {{count}} positions à rejouer.",
+        "third_one": "Rien ne vaut tes erreurs. J'en garde une au chaud.",
+        "third_other": "Rien ne vaut tes erreurs. J'en garde {{count}} au chaud."
       },
       "goal-reached": {
-        "first": "{{points}} points aujourd'hui, le boulot est fait. Le reste, c'est du dessert.",
-        "second": "Objectif atteint. Va jouer une partie, tu es chaud.",
+        "first": "{{points}} points, boulot fait. Le reste, du dessert.",
+        "second": "Objectif atteint. Joue une partie, tu es chaud.",
         "third_one": "Premier jour de flamme. Même heure demain ?",
-        "third_other": "{{count}} jours d'affilée. Je commence à me vanter de toi."
+        "third_other": "{{count}} jours d'affilée. Je vais me vanter de toi."
       },
       "training-ahead": {
-        "first": "{{opening}} : tu connais, mais tes parties suivent mal. Vois où ça tourne.",
-        "second": "{{opening}} : {{gap}} points de plus ici que dans tes parties. Voyons pourquoi."
+        "first": "{{opening}} : tes parties suivent mal.",
+        "second": "{{opening}} : {{gap}} points de mieux ici."
       },
       "games-ahead": {
-        "first": "{{opening}} : tu gagnes à l'instinct. Apprends les lignes et ça va faire mal.",
-        "second": "{{opening}} : tu joues ça {{gap}} points mieux que tu ne le connais. Théorie !"
+        "first": "{{opening}} : tu gagnes à l'instinct.",
+        "second": "{{opening}} : +{{gap}} points en partie."
       },
       "both-high": {
-        "first": "{{opening}} : solide ici et dans tes parties. Ça, c'est à toi.",
-        "second": "{{opening}} : fort partout. Je n'ai rien à dire, et c'est rare."
+        "first": "{{opening}} : solide, elle est à toi.",
+        "second": "{{opening}} : fort partout. C'est rare !"
       },
       "gap-closed": {
-        "first": "{{opening}} : tes parties ont rejoint ton entraînement. C'est ça, le travail.",
-        "second": "Il y a un mois, ça boitait sur {{opening}}. C'est fini. Bravo."
+        "first": "{{opening}} : écart comblé, bien joué.",
+        "second": "{{opening}} : ça ne boite plus. Bravo."
       },
       "timeouts-in-good-positions": {
-        "first": "{{figure}} parties perdues au temps, sans gaffe décisive. La pendule t'a battu.",
-        "second": "{{figure}} parties perdues au temps, sans gaffe décisive. Joue bien, pas parfait."
+        "first": "{{figure}} défaites au temps, sans gaffe décisive.",
+        "second": "{{figure}} défaites au temps. Joue bien, pas parfait."
       },
       "many-timeouts": {
-        "first": "{{figure}} de tes {{total}} dernières rapides et blitz perdues au temps. Garde une minute.",
-        "second": "La pendule t'a pris {{figure}} de tes {{total}} dernières rapides et blitz. Fais des problèmes."
+        "first": "{{figure}} sur {{total}} perdues au temps. Garde une minute.",
+        "second": "Battu au temps {{figure}} fois sur {{total}}. Fais des problèmes."
       },
       "hasty-blunders": {
-        "first": "{{figure}} % de tes gaffes partent en moins de cinq secondes, sans urgence. Regarde.",
-        "second": "Tu avais le temps, et {{figure}} % de tes gaffes partent en cinq secondes. Ralentis."
+        "first": "{{figure}} % de tes gaffes en 5 s, sans urgence. Regarde.",
+        "second": "Tu avais le temps : {{figure}} % de gaffes en 5 s."
       },
       "slow-start": {
-        "first": "{{figure}} % de ton temps part dans les quinze premiers coups. Apprends l'ouverture.",
-        "second": "Après quinze coups, {{figure}} % de ta pendule est partie. On règle le début."
+        "first": "{{figure}} % du temps en 15 coups. Apprends l'ouverture.",
+        "second": "{{figure}} % de pendule en 15 coups. On règle le début."
       },
       "weak-skill": {
-        "first": "Aujourd'hui : $t(coach.skill.{{skill}}). {{gap}} points de retard sur le reste.",
-        "second": "Dix minutes sur $t(coach.skill.{{skill}}). Les points faciles sont là.",
-        "third": "Ce qui te freine, c'est $t(coach.skill.{{skill}}). Bonne nouvelle, ça s'apprend."
+        "first": "Retard de {{gap}} points : $t(coach.skill.{{skill}}).",
+        "second": "Dix minutes payantes : $t(coach.skill.{{skill}}).",
+        "third": "Ton frein, ça s'apprend : $t(coach.skill.{{skill}})."
       },
       "welcome": {
-        "first": "Salut, je suis ton coach. Trois petites missions et on sait où tu en es.",
-        "second": "Bienvenue. Dix minutes par jour, pas de grands discours. On commence ?"
+        "first": "Salut, je suis ton coach. On fait trois missions ?",
+        "second": "Bienvenue. Dix minutes par jour, sans discours."
       },
       "comeback": {
-        "first": "Oh, te revoilà ! J'ai dormi {{count}} jours. On reprend en douceur.",
-        "second": "{{count}} jours sans toi. Les pièces demandaient de tes nouvelles.",
-        "third": "Bonne sieste de {{count}} jours. Une mission pour nous réveiller tous les deux ?"
+        "first": "Oh, te revoilà ! J'ai dormi {{count}} jours.",
+        "second": "{{count}} jours sans toi. Tu manquais aux pièces.",
+        "third": "{{count}} jours de sieste. Une mission au réveil ?"
       },
       "greeting": {
-        "first": "Prêt ? Trois missions, dix minutes, et tu es meilleur qu'hier.",
-        "second": "Je t'ai préparé ta journée. Tu n'as plus qu'à réfléchir.",
+        "first": "Prêt ? Dix minutes et tu es meilleur qu'hier.",
+        "second": "Ta journée est prête. Tu n'as plus qu'à réfléchir.",
         "third": "Café, échiquier, missions. Dans cet ordre.",
-        "fourth": "Content de te voir. On commence petit et on finit fort.",
-        "fifth": "Ton prochain adversaire s'entraîne en ce moment. Toi aussi."
+        "fourth": "Content de te voir. Petit début, grande fin.",
+        "fifth": "Ton rival s'entraîne en ce moment. Toi aussi."
       }
     },
     "home": {

@@ -30,6 +30,9 @@ const SECTION_LABEL_KEY_BY_SECTION = {
   level: 'progress.sections.level',
 } as const satisfies Record<ProgressSection, string>;
 
+const HEADER_CLASS =
+  'flex flex-col gap-4 short:gap-2 sideways:flex-row sideways:items-center sideways:gap-5 sideways:[&>[role=tablist]]:flex-1';
+
 /**
  * @Blueprint organism-table-dispatch
  * @BlueprintName Organism Dispatching Through A Table
@@ -44,17 +47,19 @@ export function ProgressScreen({ decks }: AppScreenProps) {
   const [shownSection, setShownSection] = useState<ProgressSection>('openings');
   return (
     <div className="flex flex-col gap-4 short:gap-2 w-full max-w-xl mx-auto">
-      <DisplayTitle text={t('progress.title')} size="screen" />
-      <SectionTabs
-        tabs={PROGRESS_SECTIONS.map((section) => ({
-          id: section,
-          label: t(SECTION_LABEL_KEY_BY_SECTION[section]),
-        }))}
-        selectedId={shownSection}
-        ariaLabel={t('progress.sections.aria-label')}
-        idPrefix={PROGRESS_TABS_ID}
-        onSelect={setShownSection}
-      />
+      <div className={HEADER_CLASS}>
+        <DisplayTitle text={t('progress.title')} size="screen" />
+        <SectionTabs
+          tabs={PROGRESS_SECTIONS.map((section) => ({
+            id: section,
+            label: t(SECTION_LABEL_KEY_BY_SECTION[section]),
+          }))}
+          selectedId={shownSection}
+          ariaLabel={t('progress.sections.aria-label')}
+          idPrefix={PROGRESS_TABS_ID}
+          onSelect={setShownSection}
+        />
+      </div>
       <TabPanel
         idPrefix={PROGRESS_TABS_ID}
         tabId="openings"
