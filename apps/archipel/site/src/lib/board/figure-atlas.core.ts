@@ -16,7 +16,7 @@ export type StandingSprite =
 
 export type BlockerSprite = 'blocker' | 'pirate';
 
-export type FigureSprite = RoadSprite | StandingSprite | BlockerSprite | 'port-ship';
+export type FigureSprite = RoadSprite | StandingSprite | BlockerSprite;
 
 export interface SheetSize {
   readonly width: number;
@@ -44,8 +44,8 @@ interface AtlasEntry {
   readonly shadow: AtlasCell;
 }
 
-export const BODY_SHEET: SheetSize = { width: 1734, height: 2196 };
-export const SHADOW_SHEET: SheetSize = { width: 1556, height: 149 };
+export const BODY_SHEET: SheetSize = { width: 1734, height: 2025 };
+export const SHADOW_SHEET: SheetSize = { width: 1403, height: 131 };
 
 const BODY_PIXELS_PER_UNIT = 480;
 const SHADOW_PIXELS_PER_UNIT = 160;
@@ -109,11 +109,6 @@ const ATLAS: Readonly<Record<FigureSprite, AtlasEntry>> = {
     trims: { topLeft: 70, topRight: 48, bottomLeft: 77, bottomRight: 45 },
     body: { sheet: { x: 139, y: 1883 }, fromFoot: { x: -199, y: -110 }, width: 338, height: 142 },
     shadow: { sheet: { x: 1235, y: 0 }, fromFoot: { x: -76, y: -59 }, width: 168, height: 131 },
-  },
-  'port-ship': {
-    trims: { topLeft: 30, topRight: 30, bottomLeft: 71, bottomRight: 57 },
-    body: { sheet: { x: 477, y: 1883 }, fromFoot: { x: -125, y: -281 }, width: 246, height: 313 },
-    shadow: { sheet: { x: 1403, y: 0 }, fromFoot: { x: -55, y: -104 }, width: 153, height: 149 },
   },
 };
 

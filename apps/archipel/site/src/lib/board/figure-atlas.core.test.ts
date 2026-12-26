@@ -32,7 +32,7 @@ const SPRITES: readonly FigureSprite[] = [
   'idle-defender',
   'ship',
 ];
-const UNOWNED = ['blocker', 'pirate', 'port-ship'] as const;
+const UNOWNED = ['blocker', 'pirate'] as const;
 const ORIGIN = { x: 0, y: 0 };
 const PIXEL_DIGITS = 3;
 
@@ -213,7 +213,7 @@ describe('measureFigureReach', () => {
     }
   });
 
-  it('reaches around the widest brass disc of a chosen piece, its rim and its edge included', () => {
+  it('reaches around the widest yellow disc of a chosen piece, its rim and its edge included', () => {
     const reach = measureFigureReach();
     const { rim, thickness, radius } = MARK.disc;
     const { across, down } = measureDisc('walled-city', true);

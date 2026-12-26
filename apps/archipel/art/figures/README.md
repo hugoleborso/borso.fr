@@ -5,7 +5,7 @@ A piece changes here first, never by editing the pictures.
 
 ```sh
 python3.13 -m venv .venv && .venv/bin/pip install bpy==5.3.1 pillow
-.venv/bin/python render.py village        # or: blockers, or: harbour, or: village ship,colony
+.venv/bin/python render.py village        # or: blockers, or: village ship,colony
 .venv/bin/python pack.py
 .venv/bin/python render.py tiles          # or: tiles wood,ore
 .venv/bin/python pack.py tiles
@@ -13,7 +13,7 @@ python3.13 -m venv .venv && .venv/bin/pip install bpy==5.3.1 pillow
 .venv/bin/python pack.py logo
 ```
 
-- `village.py` holds the pieces a player owns, `blockers.py` the robber and the pirate, `harbour.py` a ship the board no longer draws, `tiles.py` the terrains, their sand, the number token, the signs and the pier of the ports and the mist of the hidden tiles, and `lib.py` the camera, the light, the wood and the player colours.
+- `village.py` holds the pieces a player owns, `blockers.py` the robber and the pirate, `tiles.py` the terrains, their sand, the number token, the signs and the pier of the ports and the mist of the hidden tiles, and `lib.py` the camera, the light, the wood and the player colours.
 - `render.py` needs every piece rendered once into `masters/`, which git ignores, before `pack.py` can run.
 - `pack.py` prints where each piece sits and how far its corners are cut. Copy the numbers that moved into `site/src/lib/board/figure-atlas.core.ts`.
 - `pack.py tiles` packs the tiles alone. Copy its numbers into `site/src/lib/board/tile-atlas.core.ts`.

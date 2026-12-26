@@ -67,7 +67,7 @@ def cell(name,box,px):
 def scaled(b,px,pad=PAD):
     k=px/UNIT; import math
     return (math.floor(b[0]*k)-pad,math.floor(b[1]*k)-pad,math.ceil(b[2]*k)+pad,math.ceil(b[3]*k)+pad)
-UNOWNED=['robber','pirate','port-ship']
+UNOWNED=['robber','pirate']
 rows=[]; y=0; W=0
 for p in PIECES:
     b=scaled(boxes([f'{p}-{c}' for c in COL]),bpx); rows.append((p,b,y)); y+=b[3]-b[1]; W=max(W,6*(b[2]-b[0]))
