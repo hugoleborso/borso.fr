@@ -30,6 +30,13 @@ The lazy glob loads nothing, so the test still reads the content with
 `readFileSync` on the glob's keys. See
 `apps/pragma/site/src/lib/design-tokens.utils.test.ts`.
 
+On PR #588 a fix round added `truncate` to a component, its `--changed` run
+passed, and `screens-fit.test.tsx` failed first in CI, 26 minutes later. That
+test used the eager `?raw` glob inside a function. The sweep converted it and
+eleven more, and `oxlint:borso/site-test-lists-sources-as-modules` now refuses
+the three unselected shapes in a front-end test
+([the-name-cutting-test-no-changed-run-selected](../dantotsus/the-name-cutting-test-no-changed-run-selected.md)).
+
 A `.sql` file is not a module, so a glob does not help there. The shared
 `listRerunTriggers` of `scripts/vitest-coverage-gate.ts` names the
 migrations instead, and a changed one reruns the whole project of its app

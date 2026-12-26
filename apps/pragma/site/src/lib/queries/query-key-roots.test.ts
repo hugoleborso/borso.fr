@@ -1,12 +1,15 @@
 import { expandReadRoots, WRITTEN_API_ROOTS } from '@domain/stale-scope.core';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { QUERY_READ_ROOTS } from './query-read-roots.core';
 
-const QUERY_SOURCES: Record<string, unknown> = import.meta.glob('./*.queries.ts', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-});
+const QUERY_MODULES = import.meta.glob('./*.queries.ts');
+const QUERY_SOURCES: Record<string, unknown> = Object.fromEntries(
+  Object.keys(QUERY_MODULES).map((path) => [
+    path,
+    readFileSync(new URL(path, import.meta.url), 'utf8'),
+  ]),
+);
 
 const KEY_FACTORY = /export const (\w+Keys) = \{([\s\S]*?)\n\};/g;
 const FIRST_STRING_LITERAL = /'([^']+)'/;

@@ -195,6 +195,18 @@ stores an ISRC at all.
 The `audio-features` endpoint that used to carry key, tempo, danceability and
 the rest was deprecated in November 2024. Do not plan a feature on it.
 
+## No public bridge from one service's id to another's
+
+`api.song.link` (Odesli), which maps a track across services, answers 401
+`PUBLIC_API_ACCESS_DEPRECATED` without a key (measured 2026-12-26). The ISRC is
+the join that works: Spotify's `isrc:` search found 80 of the 81 setlist songs
+that carry one (measured that day).
+
+Deezer closed new developer applications, by community reports of August and
+September 2026 that the spec of PR #588 cites. This sandbox did not probe it. A
+playlist written to a Deezer account is therefore out of reach, and pragma
+writes to Spotify.
+
 ## What this means for pragma
 
 - Search and covers are Deezer, and need no secret.

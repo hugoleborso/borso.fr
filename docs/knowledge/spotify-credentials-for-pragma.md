@@ -71,6 +71,15 @@ The parameter name the Lambda looks for arrives as the
 `apps/pragma/cdk/lib/stack.ts`. The value never enters the CloudFormation
 template; only the name does.
 
+### The registered redirect URI cannot be read signed out
+
+Only the dashboard shows which redirect URIs an application holds. Measured by
+the shipping session of PR #588 on 2026-12-26: `GET https://accounts.spotify.com/authorize` with the client id
+answered the same 303 to the sign-in page for a registered address, an
+unregistered one and a malformed one. So a session cannot tell whether the
+operator registered an address. Ask him once what the dashboard lists, and never
+tell him to add one on the strength of that request.
+
 ## 3. Rotating
 
 `put-parameter --overwrite` with the new value. No deploy, no CDK change. A warm

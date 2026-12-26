@@ -1,108 +1,48 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, PASS, type Verdict, isRecord, isAbsent } from '../check.core.ts';
+import { type Check, PASS, isRecord } from '../check.core.ts';
 
-const CHECK_METHODS: ReadonlySet<unknown> = new Set(['get_check_runs', 'get_status']);
-const INTEGER = /^-?[0-9]+$/u;
+const CHECK_RUNS_READ = /\bgh\s+api\s+\S*\/check-runs\b/u;
 
-function parseJson(text: string): unknown {
+interface ChecksPage {
+  readonly runs: readonly unknown[];
+  readonly total: number;
+}
+
+function parseChecksPage(response: unknown): ChecksPage | null {
+  const text = isRecord(response) ? response['stdout'] : response;
+  if (typeof text !== 'string') return null;
   try {
-    return JSON.parse(text);
+    const parsed: unknown = JSON.parse(text);
+    if (!isRecord(parsed) || !Array.isArray(parsed['check_runs'])) return null;
+    return { runs: parsed['check_runs'], total: Number(parsed['total_count'] ?? 0) };
   } catch {
     return null;
   }
 }
 
-export function parseChecksResponse(response: unknown): unknown {
-  if (typeof response !== 'string') return response;
-  const parsed = parseJson(response);
-  if (typeof parsed !== 'string') return parsed;
-  return parseJson(parsed) ?? {};
-}
-
-function renderJqText(value: unknown): string {
-  if (isAbsent(value)) return '';
-  return typeof value === 'object' ? JSON.stringify(value) : String(value);
-}
-
-function readTotal(parsed: unknown): string {
-  return renderJqText(isRecord(parsed) ? parsed['total_count'] : undefined);
-}
-
-function readRunName(run: unknown): string {
-  const name = isRecord(run) ? (run['name'] ?? null) : null;
-  if (name === null) return '';
-  return typeof name === 'string' ? name : JSON.stringify(name);
-}
-
-export function composeRunningNames(runs: readonly unknown[]): string {
-  if (!runs.every((run) => run === null || isRecord(run))) return '';
-  return runs
-    .filter((run) => !isRecord(run) || run['status'] !== 'completed')
-    .map(readRunName)
-    .join(', ');
-}
-
-function parseIntegerTotal(total: string): number | null {
-  const totalOrZero = total === '' ? '0' : total;
-  return INTEGER.test(totalOrZero) ? Number(totalOrZero) : null;
-}
-
-function describeUnfinishedRuns(parsed: unknown, total: string, pullRequest: string): Verdict {
-  if (!isRecord(parsed) || !Array.isArray(parsed['check_runs'])) return PASS;
-  const runs: readonly unknown[] = parsed['check_runs'];
-  const running = composeRunningNames(runs);
-  const integerTotal = parseIntegerTotal(total);
-  const isPagePartial = runs.length < (integerTotal ?? 0);
-  if (running === '' && integerTotal !== null && !isPagePartial) return PASS;
-  const lines = [
-    `[unfinished-checks] get_check_runs for pull request ${pullRequest} is not a verdict yet.`,
-  ];
-  if (running !== '') {
-    lines.push(`Still running: ${running}. CI is not green until every run has completed;
-say which are still going rather than calling the rest green.`);
-  }
-  if (isPagePartial) {
-    lines.push(`This page shows ${runs.length} of ${total} runs. Read the rest (perPage up to 100, or the
-next page) before saying anything about all of them.`);
-  }
-  return { kind: 'context', text: lines.join('\n') };
-}
-
-function describeEmptyChecks(method: string, pullRequest: string): Verdict {
-  return {
-    kind: 'context',
-    text: `[empty-checks] ${method} returned no checks for pull request ${pullRequest}.
-
-A conflicted pull request gets NO workflow run at all — GitHub cannot build
-refs/pull/<n>/merge, so there is nothing to report and nothing that says why.
-An empty checks list looks identical to a dropped webhook or an Actions outage,
-and it is almost always the conflict.
-
-Read the one field that settles it before concluding anything else:
-
-  mcp__github__pull_request_read method:get  ->  .mergeable_state
-
-"dirty" means conflict: merge the base branch in, resolve, push, and the checks
-come back. See https://github.com/hugoleborso/borso.fr/blob/main/docs/knowledge/a-conflicted-pull-request-gets-no-checks.md.`,
-  };
-}
-
-function readPullRequest(pullNumber: unknown): string {
-  return isAbsent(pullNumber) ? 'the pull request' : renderJqText(pullNumber);
-}
-
 export const emptyChecksMeansConflict: Check = {
   name: 'empty-checks-means-conflict',
-  tools: /^mcp__github__pull_request_read$/u,
+  tools: /^Bash$/u,
   run: (input) => {
-    const toolInput = input.tool_input ?? {};
-    const method = toolInput['method'];
-    if (!CHECK_METHODS.has(method)) return PASS;
-    const parsed = parseChecksResponse(input.tool_response);
-    const total = readTotal(parsed);
-    const pullRequest = readPullRequest(toolInput['pullNumber']);
-    if (total === '0') return describeEmptyChecks(String(method), pullRequest);
-    if (method !== 'get_check_runs') return PASS;
-    return describeUnfinishedRuns(parsed, total, pullRequest);
+    if (!CHECK_RUNS_READ.test(String(input.tool_input?.['command']))) return PASS;
+    const page = parseChecksPage(input.tool_response);
+    if (page === null) return PASS;
+    const running = page.runs
+      .filter(isRecord)
+      .filter((run) => run['status'] !== 'completed')
+      .map((run) => String(run['name']))
+      .join(', ');
+    const isPagePartial = page.runs.length < page.total;
+    if (running === '' && !isPagePartial) return PASS;
+    const lines = ['[unfinished-checks] this read of the check runs is not a verdict yet.'];
+    if (running !== '') {
+      lines.push(`Still running: ${running}. CI is not green until every run has completed;
+say which are still going rather than calling the rest green.`);
+    }
+    if (isPagePartial) {
+      lines.push(`This page shows ${page.runs.length} of ${page.total} runs. Read the rest (per_page up to 100, or the
+next page) before saying anything about all of them.`);
+    }
+    return { kind: 'context', text: lines.join('\n') };
   },
 };

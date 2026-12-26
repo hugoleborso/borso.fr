@@ -1,5 +1,5 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
@@ -8,8 +8,11 @@ const SITE_FOLDER = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const STYLESHEET = readFileSync(resolve(SITE_FOLDER, 'src/styles/tokens.css'), 'utf8');
 const PAGE_SHELL = readFileSync(resolve(SITE_FOLDER, 'index.html'), 'utf8');
 
-const SOURCES = readdirSync(resolve(SITE_FOLDER, 'src'), { recursive: true, encoding: 'utf8' })
-  .filter((path) => /\.tsx?$/.test(path) && !path.includes('.test.'))
+const SOURCE_MODULES = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}']);
+const SOURCES = Object.keys(SOURCE_MODULES)
+  .map((path) =>
+    relative(resolve(SITE_FOLDER, 'src'), fileURLToPath(new URL(path, import.meta.url))),
+  )
   .map((path) => ({ path, content: readFileSync(resolve(SITE_FOLDER, 'src', path), 'utf8') }));
 
 const VARIABLE_READ = /\((?:[a-z]+:)?--([\w-]+)(?=[)\s,_])/g;

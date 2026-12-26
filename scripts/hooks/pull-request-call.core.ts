@@ -99,6 +99,7 @@ const REPO = '{repo}';
 const KAIZEN_MERGE = /(?:^|\/)scripts\/pr\/merge-kaizen\.sh$/u;
 const STDIN = '-';
 const FILE_PREFIX = '@';
+const BODY_CHECKER = /(?:^|\/)check-pr-body\.ts$/u;
 
 function readLiteral(word: ShellWord, label: string): TextReading {
   if (!word.isExpanded) return { text: word.value };
@@ -119,7 +120,7 @@ function readFile(word: ShellWord, label: string, located: Located): TextReading
   const content = located.world.readText(resolve(located.directory, word.value));
   if (content !== null) return { text: content };
   return {
-    unreadable: `${label} points at a missing path: ${word.value}. This hook reads it before the command runs, so write it in an earlier call`,
+    unreadable: `${label} points at a path that is missing, or that an earlier part of this command names: ${word.value}. This hook reads it before the command runs, so write it in an earlier call and post it in a call of its own`,
   };
 }
 
@@ -315,17 +316,23 @@ export function readPullRequestCall(
   if (input.tool_name !== 'Bash' || typeof command !== 'string') return null;
   let directory = input.cwd ?? world.projectDirectory;
   const written = new Map<string, string | null>();
-  const readText = (path: string): string | null => written.get(path) ?? world.readText(path);
+  const changed = new Set<string>();
+  const readText = (path: string): string | null =>
+    changed.has(path) ? null : (written.get(path) ?? world.readText(path));
   for (const call of listShellCalls(command)) {
     const [target] = call.words;
     if (call.name === 'cd' && target !== undefined && !target.isExpanded) {
       directory = resolve(directory, target.value);
     }
     if (call.output?.isExpanded === false) {
-      written.set(resolve(directory, call.output.value), call.stdin);
+      const output = resolve(directory, call.output.value);
+      written.set(output, call.stdin);
+      if (call.stdin === null) changed.add(output);
     }
     const read = readShellCall(call, directory, { ...world, readText });
     if (read !== null) return read;
+    if (call.words.some((word) => BODY_CHECKER.test(word.value))) continue;
+    for (const word of call.words) changed.add(resolve(directory, word.value));
   }
   return null;
 }
