@@ -1,6 +1,6 @@
 # ADR-2026-12-23T1815: Archipel draws its buttons round and pill-shaped with a brass rim, its titles in Fraunces and its text in Figtree
 
-- **Status:** proposed
+- **Status:** superseded by ADR-2026-12-26T1212
 - **Date:** 2026-12-23
 - **Deciders:** hugoleborso
 - **Tags:** archipel-screens-fit, site, design, dependencies
