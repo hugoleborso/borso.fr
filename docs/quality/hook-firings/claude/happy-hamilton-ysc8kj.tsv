@@ -16,3 +16,5 @@
 2026-12-26	knowledge-triggers	context	3
 2026-12-26	notification-gets-no-reply	context	4
 2026-12-26	screens-shown	block	1
+2026-12-26	gh-pr-create	refuse	1
+2026-12-26	no-swallowed-push	refuse	1
