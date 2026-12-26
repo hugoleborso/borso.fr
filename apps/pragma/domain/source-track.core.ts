@@ -86,11 +86,9 @@ export function withoutSpotifyAnswers(tracks: readonly SourceTrackInput[]): Sour
   return tracks.map((track) => ({ ...track, spotifyTrackId: null, spotifyCheckedAt: null }));
 }
 
-function hasSameIsrcs(stored: SourceTrack, written: SourceTrackInput): boolean {
-  return (
-    stored.isrcs.length === written.isrcs.length &&
-    stored.isrcs.every((isrc, index) => isrc === written.isrcs[index])
-  );
+// @FollowsBlueprint core-decision
+export function hasSameIsrcs(stored: readonly string[], other: readonly string[]): boolean {
+  return stored.length === other.length && stored.every((isrc, index) => isrc === other[index]);
 }
 
 // @FollowsBlueprint core-decision
@@ -101,7 +99,7 @@ export function keepSpotifyAnswers(
   const storedById = new Map(storedTracks.map((track) => [track.deezerTrackId, track]));
   return writtenTracks.map((written) => {
     const stored = storedById.get(written.deezerTrackId);
-    const isAnswerKept = stored !== undefined && hasSameIsrcs(stored, written);
+    const isAnswerKept = stored !== undefined && hasSameIsrcs(stored.isrcs, written.isrcs);
     return {
       ...written,
       spotifyTrackId: isAnswerKept ? stored.spotifyTrackId : null,

@@ -50,6 +50,15 @@ Held by: `songs.controller.test.ts` › takes a source track that is the own tra
 - A save keeps Spotify's answer about each source track it keeps, even an
   answer written while the save waits.
 Held by: `songs.controller.test.ts` › keeps a Spotify answer written while the save waits for the song
+- The pass that fills in Spotify tracks never asks again about a source track
+  Spotify answered about, found or not.
+Held by: `spotify-lookup-pass.service.test.ts` › stores an answer on each source track of a song, and asks none of them again
+- An answer about a source track lands on that track only, even when a save
+  reorders or replaces the list while Spotify answers.
+Held by: `spotify-lookup-pass.service.test.ts` › puts an answer on its own track when a save reorders and replaces tracks meanwhile
+- An answer about a song's own track is dropped when the song took source
+  tracks meanwhile.
+Held by: `spotify-lookup-pass.service.test.ts` › drops an answer about the own track of a song that took source tracks meanwhile
 
 ## Song
 

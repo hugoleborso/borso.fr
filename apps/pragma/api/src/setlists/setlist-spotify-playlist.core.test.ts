@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { SourceTrack } from '@domain/source-track.core';
 import {
   chunkTrackUris,
   listAnsweredSongs,
@@ -8,7 +9,32 @@ import {
 const CHECKED_AT = new Date('2026-12-26T10:00:00.000Z');
 
 function buildSong(id: string, spotifyTrackId: string | null) {
-  return { id, title: id, spotifyTrackId, spotifyCheckedAt: CHECKED_AT, isrcs: [], links: [] };
+  return {
+    id,
+    title: id,
+    spotifyTrackId,
+    spotifyCheckedAt: CHECKED_AT,
+    isrcs: [],
+    links: [],
+    sourceTracks: [],
+  };
+}
+
+function buildSourceTrack(deezerTrackId: string, spotifyTrackId: string | null): SourceTrack {
+  return {
+    deezerTrackId,
+    deezerAlbumId: null,
+    title: deezerTrackId,
+    artist: '',
+    durationSeconds: null,
+    isrcs: [],
+    spotifyTrackId,
+    spotifyCheckedAt: CHECKED_AT.toISOString(),
+  };
+}
+
+function buildSourcedSong(id: string, sourceTracks: readonly SourceTrack[]) {
+  return { ...buildSong(id, null), spotifyCheckedAt: null, sourceTracks };
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -30,6 +56,20 @@ describe('projectPlaylistContent', () => {
     expect(projectPlaylistContent([{ songId: 'one' }], songs)).toStrictEqual({
       trackUris: ['spotify:track:pasted1'],
       missingCount: 0,
+    });
+  });
+
+  it('puts the source tracks of a song in its place, in order, and counts each one left out', () => {
+    const mashup = buildSourcedSong('mashup', [
+      buildSourceTrack('b', 'trackB'),
+      buildSourceTrack('off', null),
+      buildSourceTrack('a', 'trackA'),
+    ]);
+    const songs = [buildSong('one', 'track1'), mashup];
+    const setlistEntries = [{ songId: 'mashup' }, { songId: 'one' }];
+    expect(projectPlaylistContent(setlistEntries, songs)).toStrictEqual({
+      trackUris: ['spotify:track:trackB', 'spotify:track:trackA', 'spotify:track:track1'],
+      missingCount: 1,
     });
   });
 });
@@ -57,8 +97,20 @@ describe('listAnsweredSongs', () => {
       { ...buildSong('never-asked', null), spotifyCheckedAt: null },
     ];
     expect(listAnsweredSongs(songs)).toStrictEqual([
-      { id: 'found', spotifyTrackId: 'track1', spotifyCheckedAt: CHECKED_AT },
-      { id: 'absent', spotifyTrackId: null, spotifyCheckedAt: CHECKED_AT },
+      { id: 'found', spotifyTrackId: 'track1', spotifyCheckedAt: CHECKED_AT, sourceTracks: [] },
+      { id: 'absent', spotifyTrackId: null, spotifyCheckedAt: CHECKED_AT, sourceTracks: [] },
+    ]);
+  });
+
+  it('answers a song once Spotify was asked about one of its source tracks', () => {
+    const neverAsked = { ...buildSourceTrack('new', null), spotifyCheckedAt: null };
+    const sourceTracks = [neverAsked, buildSourceTrack('a', 'trackA')];
+    const songs = [
+      buildSourcedSong('mashup', sourceTracks),
+      buildSourcedSong('unasked', [neverAsked]),
+    ];
+    expect(listAnsweredSongs(songs)).toStrictEqual([
+      { id: 'mashup', spotifyTrackId: null, spotifyCheckedAt: null, sourceTracks },
     ]);
   });
 });

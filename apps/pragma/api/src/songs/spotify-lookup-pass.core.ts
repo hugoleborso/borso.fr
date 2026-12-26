@@ -1,38 +1,91 @@
 import { selectResolvableIsrc } from '@domain/isrc.core';
+import { hasSameIsrcs, type SourceTrack } from '@domain/source-track.core';
 import type { SpotifyLookup } from './spotify.core';
 
 export const LOOKUP_PASS_BUDGET_MILLISECONDS = 10_000;
 export const LOOKUPS_AT_A_TIME = 4;
 
 interface LookupCandidate {
-  readonly id: string;
+  readonly deezerTrackId: string | null;
   readonly isrcs: readonly string[];
   readonly spotifyTrackId: string | null;
-  readonly spotifyCheckedAt: Date | null;
+  readonly spotifyCheckedAt: Date | string | null;
 }
 
-export function isStillToAsk(song: LookupCandidate): boolean {
-  if (song.spotifyTrackId !== null || song.spotifyCheckedAt !== null) return false;
-  return selectResolvableIsrc(song.isrcs) !== null;
+interface LookupSong extends LookupCandidate {
+  readonly id: string;
+  readonly sourceTracks: readonly SourceTrack[];
+}
+
+export interface LookupTarget {
+  readonly songId: string;
+  readonly askedDeezerTrackId: string | null;
+  readonly isrcs: readonly string[];
+  readonly isSourceTrack: boolean;
+}
+
+function isStillToAsk(track: LookupCandidate): boolean {
+  if (track.spotifyTrackId !== null || track.spotifyCheckedAt !== null) return false;
+  return selectResolvableIsrc(track.isrcs) !== null;
+}
+
+function listTargetsOfSong(song: LookupSong): LookupTarget[] {
+  const isSourceTrack = song.sourceTracks.length > 0;
+  const tracks: readonly LookupCandidate[] = isSourceTrack ? song.sourceTracks : [song];
+  return tracks.filter(isStillToAsk).map((track) => ({
+    songId: song.id,
+    askedDeezerTrackId: track.deezerTrackId,
+    isrcs: track.isrcs,
+    isSourceTrack,
+  }));
 }
 
 // @FollowsBlueprint core-decision
-export function listSongsToAsk<Song extends LookupCandidate>(
-  songs: readonly Song[],
+export function listLookupTargets(
+  songs: readonly LookupSong[],
   firstSongIds: readonly string[],
-): Song[] {
+): LookupTarget[] {
   const askedFirst = new Set(firstSongIds);
-  const songsToAsk = songs.filter(isStillToAsk);
+  const targets = songs.flatMap(listTargetsOfSong);
   return [
-    ...songsToAsk.filter((song) => askedFirst.has(song.id)),
-    ...songsToAsk.filter((song) => !askedFirst.has(song.id)),
+    ...targets.filter((target) => askedFirst.has(target.songId)),
+    ...targets.filter((target) => !askedFirst.has(target.songId)),
   ];
+}
+
+export interface SourceTrackAnswer {
+  readonly deezerTrackId: string | null;
+  readonly isrcs: readonly string[];
+  readonly spotifyTrackId: string | null;
+  readonly checkedAt: Date;
+}
+
+// @FollowsBlueprint core-decision
+export function applySourceTrackAnswer(
+  tracks: readonly SourceTrack[],
+  answer: SourceTrackAnswer,
+): SourceTrack[] | null {
+  const isAnswered = (track: SourceTrack) =>
+    track.deezerTrackId === answer.deezerTrackId &&
+    isStillToAsk(track) &&
+    hasSameIsrcs(track.isrcs, answer.isrcs);
+  if (!tracks.some(isAnswered)) return null;
+  return tracks.map((track) =>
+    isAnswered(track)
+      ? {
+          ...track,
+          spotifyTrackId: answer.spotifyTrackId,
+          spotifyCheckedAt: answer.checkedAt.toISOString(),
+        }
+      : track,
+  );
 }
 
 export interface AnsweredSong {
   readonly id: string;
   readonly spotifyTrackId: string | null;
-  readonly spotifyCheckedAt: Date;
+  readonly spotifyCheckedAt: Date | null;
+  readonly sourceTracks: readonly SourceTrack[];
 }
 
 export interface LookupPassProgress {
@@ -41,10 +94,10 @@ export interface LookupPassProgress {
 }
 
 // @FollowsBlueprint core-decision
-export function selectNextBatch<Song>(
-  queue: readonly Song[],
+export function selectNextBatch<Target>(
+  queue: readonly Target[],
   progress: LookupPassProgress,
-): readonly Song[] {
+): readonly Target[] {
   if (progress.elapsedMilliseconds >= LOOKUP_PASS_BUDGET_MILLISECONDS) return [];
   if (progress.lookups.some((lookup) => lookup.kind === 'unanswered')) return [];
   const askedCount = progress.lookups.length;

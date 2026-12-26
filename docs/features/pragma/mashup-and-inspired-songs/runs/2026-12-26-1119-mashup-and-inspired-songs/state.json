@@ -10,9 +10,9 @@
     "Site: the \"Sons d'origine\" block of the song page with its listen sheet",
     "Site: the source list, the search sheet and the estimated duration on the add and edit forms"
   ],
-  "slicesDone": 2,
+  "slicesDone": 3,
   "counts": {
     "technical-conception": 1,
-    "implementation": 2
+    "implementation": 3
   }
 }

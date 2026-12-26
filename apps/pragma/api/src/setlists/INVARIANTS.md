@@ -59,6 +59,11 @@ Held by: `setlist-breaks.controller.test.ts` › deletes the breaks of a deleted
 - A setlist keeps one playlist, even when two members export it at the same
   moment.
 Held by: `setlist-spotify-playlist.controller.test.ts` › creates one playlist when two members export the setlist at the same moment
+- A song with source tracks puts each of them in the playlist, in order, in the
+  song's place.
+Held by: `setlist-spotify-playlist.controller.test.ts` › sends the source tracks of each song in order, in the place of the song
+- A source track Spotify lacks is the only one left out of its song.
+Held by: `setlist-spotify-playlist.controller.test.ts` › leaves out and counts only the source track Spotify lacks, and answers each date
 
 ## Vote
 

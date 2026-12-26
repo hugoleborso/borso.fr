@@ -44,7 +44,7 @@ function dateOfTheStoredSpotifyAnswer(encoded: SongUpdateEncoded): {
   };
 }
 
-function holdsNoSourceTrack(): SQL | undefined {
+export function holdsNoSourceTrack(): SQL | undefined {
   return or(isNull(songTable.sourceTracks), eq(songTable.sourceTracks, '[]'));
 }
 
