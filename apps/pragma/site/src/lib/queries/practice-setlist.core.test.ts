@@ -36,7 +36,9 @@ describe('planPracticeSetlist', () => {
   });
 
   it('makes nothing when no song is added', () => {
+    const withSetlist = { ...NO_SONG, plan: { ...NO_SONG.plan, ownSetlistId: 'own' } };
     expect(planPracticeSetlist(NO_SONG)).toEqual({ newSetlists: [], songs: [] });
+    expect(planPracticeSetlist(withSetlist)).toEqual({ newSetlists: [], songs: [] });
   });
 });
 
@@ -51,5 +53,9 @@ describe('selectErrors', () => {
         { status: 'rejected', reason: second },
       ]),
     ).toEqual([first, second]);
+  });
+
+  it('makes an error of a reason that is none', () => {
+    expect(selectErrors([{ status: 'rejected', reason: 'gone' }])).toEqual([new Error('gone')]);
   });
 });

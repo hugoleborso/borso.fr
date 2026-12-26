@@ -65,3 +65,6 @@
 2026-12-26	agent-work-folder	acted	1
 2026-12-26	no-broad-kill	refuse	1
 2026-12-26	worktree-dependencies	context	2
+2026-12-26	knowledge-triggers	context	2
+2026-12-26	notification-gets-no-reply	context	2
+2026-12-26	screens-shown	block	1

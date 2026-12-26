@@ -22,9 +22,9 @@ export function selectOwnSetlistId(variables: SavePracticeSongsVariables): strin
 // @FollowsBlueprint core-decision
 export function planPracticeSetlist(variables: SavePracticeSongsVariables): PracticeSetlistPlan {
   const { id, practiceId, setlistName, plan } = variables;
-  const setlistId = selectOwnSetlistId(variables);
   const hasNoSong = plan.addSongIds.length === 0;
-  if (setlistId === null || hasNoSong) return { newSetlists: [], songs: [] };
+  if (hasNoSong) return { newSetlists: [], songs: [] };
+  const setlistId = plan.ownSetlistId ?? id;
   const isNew = plan.ownSetlistId === null;
   return {
     newSetlists: isNew ? [{ id: setlistId, name: setlistName, sessionId: practiceId }] : [],
@@ -32,9 +32,13 @@ export function planPracticeSetlist(variables: SavePracticeSongsVariables): Prac
   };
 }
 
+function toError(reason: unknown): Error {
+  return reason instanceof Error ? reason : new Error(String(reason));
+}
+
 // @FollowsBlueprint core-projection
 export function selectErrors(outcomes: readonly PromiseSettledResult<unknown>[]): Error[] {
   return outcomes.flatMap((outcome) =>
-    outcome.status === 'rejected' && outcome.reason instanceof Error ? [outcome.reason] : [],
+    outcome.status === 'fulfilled' ? [] : [toError(outcome.reason)],
   );
 }
