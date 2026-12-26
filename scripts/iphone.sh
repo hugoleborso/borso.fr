@@ -31,8 +31,8 @@
 # the pictures to see a shift.
 #
 # A step that fails leaves failed-step-<n>.png and failed-step-<n>.txt, the elements
-# iOS had on the screen, the steps after it still run, and
-# the script exits 1.
+# iOS had on the screen, the steps after it still run, except after a failed install,
+# and the script exits 1.
 #
 # IPHONE_REF=<branch> runs that branch's copy of the workflow. Default main.
 # IPHONE_IOS=<version> picks the iOS of the simulator, such as 27.2. By default it is

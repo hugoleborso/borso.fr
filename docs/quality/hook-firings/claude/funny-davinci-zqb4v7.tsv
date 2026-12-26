@@ -46,3 +46,5 @@
 2026-12-26	worktree-dependencies	context	2
 2026-12-26	no-test-double-dash	refuse	1
 2026-12-26	session-start	context	3
+2026-12-26	knowledge-triggers	context	1
+2026-12-26	npx-runs-pnpm-exec	refuse	1

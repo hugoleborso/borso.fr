@@ -9,6 +9,8 @@ const SERVER = 'http://127.0.0.1:4723';
 const ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
 const TARGET_WAIT_MILLISECONDS = 15_000;
 const POLL_MILLISECONDS = 500;
+const FEWEST_NATIVE_LOOKS = 4;
+const LONGEST_CALL_MILLISECONDS = 300_000;
 const SETTLE_MILLISECONDS = 1000;
 const CALIBRATION_ATTEMPTS = 5;
 const BRING_IN_SIGHT_SCRIPT = `((element) => {
@@ -29,7 +31,7 @@ const SHARE_BUTTON =
 const SAFARI_MENU =
   "name == 'MoreMenuButton' OR (type == 'XCUIElementTypeButton' AND label == 'More')";
 const ADD_TO_HOME_SCREEN = "label == 'Add to Home Screen' AND visible == 1";
-const MORE_ACTIONS = "type == 'XCUIElementTypeButton' AND label == 'View More' AND visible == 1";
+const MORE_ACTIONS = "type == 'XCUIElementTypeCell' AND label == 'View More'";
 const CONFIRM_BUTTON = "type == 'XCUIElementTypeButton' AND label == 'Add' AND visible == 1";
 
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -47,6 +49,7 @@ async function call(
   const response = await fetch(`${SERVER}${path}`, {
     method,
     headers: { 'content-type': 'application/json' },
+    signal: AbortSignal.timeout(LONGEST_CALL_MILLISECONDS),
     ...(method === 'POST' ? { body: JSON.stringify(body ?? {}) } : {}),
   });
   const value = readField(await response.json(), 'value');
@@ -72,6 +75,7 @@ const created = await call('POST', '/session', {
       'appium:simulatorStartupTimeout': 240_000,
       'appium:webviewConnectTimeout': 240_000,
       'appium:newCommandTimeout': 600,
+      'appium:waitForIdleTimeout': 0,
     },
   },
 });
@@ -139,10 +143,11 @@ async function waitForNative(
   lookFurther: () => Promise<unknown> = () => pause(POLL_MILLISECONDS),
 ): Promise<string> {
   const deadline = Date.now() + TARGET_WAIT_MILLISECONDS;
-  for (;;) {
+  for (let looks = 1; ; looks += 1) {
     const element = await getNativeElement(predicate).catch(() => null);
     if (element !== null) return element;
-    if (Date.now() > deadline) throw new Error(`nothing of iOS matches ${predicate}`);
+    if (Date.now() > deadline && looks >= FEWEST_NATIVE_LOOKS)
+      throw new Error(`nothing of iOS matches ${predicate}`);
     await lookFurther();
   }
 }
@@ -255,21 +260,25 @@ async function recordFailure(position: number): Promise<void> {
   writeFileSync(join(outDirectory, `failed-step-${position}.txt`), String(screen));
 }
 
-async function play(step: IphoneStep, position: number): Promise<void> {
+async function didStepAllowTheNext(step: IphoneStep, position: number): Promise<boolean> {
   log(`> ${JSON.stringify(step)}`);
   try {
     const value = await run(step);
     if (step.verb === 'eval') log(JSON.stringify(value));
     if (step.verb !== 'shot' && step.verb !== 'eval') await pause(SETTLE_MILLISECONDS);
+    return true;
   } catch (error) {
     process.exitCode = 1;
     log(`FAILED ${error instanceof Error ? error.message : String(error)}`);
     await recordFailure(position).catch(() => null);
+    return step.verb !== 'install';
   }
 }
 
 try {
-  for (const [index, step] of steps.entries()) await play(step, index + 1);
+  for (const [index, step] of steps.entries()) {
+    if (!(await didStepAllowTheNext(step, index + 1))) break;
+  }
 } finally {
   await call('DELETE', session).catch(() => null);
 }
