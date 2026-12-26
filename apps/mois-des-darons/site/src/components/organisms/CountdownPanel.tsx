@@ -35,8 +35,8 @@ export function CountdownPanel({
   const readyTasks = countReadyTasks(tasks.data?.tasks ?? []);
 
   return (
-    <div className="flex flex-auto flex-col overflow-x-clip">
-      <div className="relative flex min-h-[calc(17.5rem-var(--shell-shortage)*0.6)] flex-auto items-center lg:min-h-[clamp(20rem,100svh-24.5rem,27rem)]">
+    <div className="flex min-h-[calc(20rem+var(--row-height)*2)] grow basis-0 flex-col overflow-x-clip lg:min-h-[32.125rem]">
+      <div className="relative flex min-h-[min(17.5rem-var(--shell-shortage)*0.6,max(10.5rem,var(--screen-height)-var(--bar-height)-var(--row-height)*2-9.5rem))] flex-auto items-center lg:min-h-[clamp(20rem,100svh-24.5rem,27rem)]">
         <span
           aria-hidden="true"
           className="absolute inset-x-[-10%] top-[58%] h-[calc(11.5rem-var(--shell-shortage)*0.4)] -translate-y-1/2 -rotate-4 bg-brick lg:top-1/2 lg:h-76"
@@ -47,15 +47,15 @@ export function CountdownPanel({
             <span className="sr-only">{t('standings.countdown-label', { count: daysLeft })}</span>
           </h1>
         </PageBody>
-        <p className="absolute top-6 left-5 text-[1.0625rem] leading-tight font-bold lg:hidden">
+        <p className="absolute top-[calc(1.5rem-var(--shell-shortage)*0.08)] left-5 text-[1.0625rem] leading-tight font-bold lg:hidden">
           {member.pseudo}
         </p>
-        <span className="absolute right-5 bottom-0 lg:right-16 lg:bottom-6">
+        <span className="absolute right-5 bottom-0 [--burst-size:clamp(5rem,var(--score-height)-1rem,7.75rem)] lg:right-16 lg:bottom-6">
           <GoalStarburst goalPoints={member.goalPoints} phase={competition.phase} />
         </span>
       </div>
       <PageBody>
-        <div className="relative mt-3 flex flex-col lg:mt-0 lg:grid lg:grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
+        <div className="relative mt-3 flex min-h-0 flex-col lg:mt-0 lg:grid lg:grid-rows-[minmax(0,1fr)] lg:grid-cols-[minmax(0,0.62fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
           <ul>
             <ListRow
               leading={<Icon name="tasks" className="size-7 shrink-0" />}
