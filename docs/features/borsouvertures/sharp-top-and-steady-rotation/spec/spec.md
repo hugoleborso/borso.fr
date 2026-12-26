@@ -29,10 +29,10 @@ The operator, on the app installed on his iPhone. The top of every screen is sha
 8. *Coach* fits a phone held sideways with no scroll. It is 572 px high in 390 at 844×390 (measured on 2026-12-26), so a turn there also moves the page.
 9. The layout of [one-glance-screens](../../one-glance-screens/spec/spec.md), behaviours 6 to 11, does not change.
 
-10. After a turn, the tab bar and every other bar held to an edge take their final place and width in the first layout. No layout in between shows them at the size of the other orientation. An open sheet and the goal screen follow the same rule.
+10. After a turn, the tab bar and every other bar held to an edge take their final width in the first layout. No layout in between shows them at the size of the other orientation. An open sheet and the goal screen follow the same rule. The one thing iOS reports a layout late, for 13 to 45 ms inside its own turn animation (measured), is the room it keeps for the notch and the home indicator. The bars move by that room once it comes, 14 px at the bottom.
 11. The app never moves the page after a turn to put it back. The operator refused that on 2026-12-26: « Juste après c'est déjà ce qu'il se passe mais c'est moche j'aimerais éviter ce bug tt court ».
 12. The long list of games still scrolls under the tab bar, still draws only the rows near the screen, and still comes back to its place after a game is closed.
-13. On a computer the page still scrolls with the wheel over the tab bar, and with the keys after a tab is clicked. The tab bar hides no part of the scrollbar.
+13. On a computer the page still scrolls with the wheel over the tab bar, and with the keys after a tab is clicked. No bar hides a part of the scrollbar, at any width. When a screen that scrolls opens, the header, the content and the tabs stay in place, as long as the window has room for the scrollbar beside them.
 14. At the end of a session on a phone with a home indicator, nothing of the list shows under *Done* and *Again*.
 15. *Train*, and *Lichess*, *Wikipedia* and *Stockfish* in *Credits*, fit 375×553 with no scroll, in French and in English. The texts of *Credits* are shorter for that, and keep each licence and each link. *Artwork* stays a list that scrolls.
 

@@ -84,13 +84,15 @@ describe('a phone turned sideways and back', () => {
 
     await pressButton('Settings');
     expect(screen.getByRole('dialog').className).toMatch(/^absolute .*backdrop:absolute /);
+    expect(screen.getByRole('dialog').className).not.toMatch(/\d[dls]?vh/);
     await pressButton('Close settings');
 
     const deckId = EXAMPLE_DOCUMENT.decks[0]?.id ?? '';
     act(() => {
       openScreen({ kind: 'deck', deckId });
     });
-    const actionBar = screen.getByRole('button', { name: 'Learn' }).parentElement;
+    const actionBar =
+      screen.getByRole('button', { name: 'Learn' }).parentElement?.parentElement ?? null;
     expect(actionBar?.className).toMatch(/^absolute /);
     expect(listHoldersBelowTheRoot(actionBar)).toEqual([]);
   });

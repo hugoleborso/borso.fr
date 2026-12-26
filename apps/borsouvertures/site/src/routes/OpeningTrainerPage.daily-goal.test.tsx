@@ -134,7 +134,8 @@ describe('a daily goal he picked, over a day that had reached 100 points', () =>
     expect(goalScreens[0]?.text).toContain('2 days');
     expect(goalScreens[0]?.className).toMatch(/^absolute inset-0 /);
     expect(goalScreens[0]?.holders).toEqual([]);
-    const actionBar = screen.getByRole('button', { name: 'Done' }).parentElement;
+    const actionBar =
+      screen.getByRole('button', { name: 'Done' }).parentElement?.parentElement ?? null;
     expect(listHoldersBelowTheRoot(actionBar)).toEqual([]);
     const summary = within(screen.getByRole('main'));
     expect(await summary.findByText(/^\d+\/150 points$/)).toBeTruthy();

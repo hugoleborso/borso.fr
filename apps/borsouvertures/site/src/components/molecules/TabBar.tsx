@@ -28,7 +28,7 @@ export function TabBar({ activeTab, onSelect }: TabBarProps) {
       aria-label={t('tab-bar.aria-label')}
       className="sticky bottom-[calc(-1*env(safe-area-inset-bottom))] z-20 shrink-0 -mt-tab-bar -mb-[env(safe-area-inset-bottom)] pb-[env(safe-area-inset-bottom)] bg-tab-bar"
     >
-      <div className="flex w-full max-w-3xl h-tab-bar mx-auto">
+      <div className="flex max-w-3xl h-tab-bar ml-[max(0px,calc(50vw-24rem))]">
         {APP_TABS.map((tab) => {
           const face = FACE_BY_TAB[tab];
           return (

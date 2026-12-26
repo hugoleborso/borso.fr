@@ -14,16 +14,16 @@ interface ModalProps {
 }
 
 const DIALOG_CLASS =
-  'absolute mt-auto mb-0 mx-0 p-0 w-full max-w-none max-h-[88dvh] bg-transparent text-ink ' +
+  'absolute open:flex flex-col mt-auto mb-0 mx-0 p-0 w-full max-w-none max-h-[88%] bg-transparent text-ink ' +
   'backdrop:absolute backdrop:bg-scrim roomy:m-auto roomy:w-[min(440px,90vw)]';
 
 const SHEET_CLASS =
   // eslint-disable-next-line borso/no-vertical-scroll-container -- scrolls the one list of the sheet, such as the moves of Explore, or a text opened on purpose
-  'flex flex-col gap-4 max-h-[88dvh] overflow-y-auto px-4 pt-2 ' +
+  'flex flex-col gap-4 min-h-0 overflow-y-auto px-4 pt-2 ' +
   'pb-[max(1.25rem,env(safe-area-inset-bottom))] rounded-t-3xl bg-page ' +
   'roomy:p-5 roomy:rounded-card';
 
-const TALL_WHEN_SHORT_CLASS = 'short:max-h-[min(96dvh,calc(100dvh-env(safe-area-inset-top)))]';
+const TALL_WHEN_SHORT_CLASS = 'short:max-h-[min(96%,calc(100%-env(safe-area-inset-top)))]';
 
 // @FollowsBlueprint component-lookup-table
 const DIALOG_CLASS_BY_WIDE: ValueByFlag<string> = {
@@ -33,7 +33,7 @@ const DIALOG_CLASS_BY_WIDE: ValueByFlag<string> = {
 
 // @FollowsBlueprint component-lookup-table
 const SHEET_CLASS_BY_WIDE: ValueByFlag<string> = {
-  true: SHEET_CLASS + ' short:gap-2 short:pt-0 ' + TALL_WHEN_SHORT_CLASS,
+  true: SHEET_CLASS + ' short:gap-2 short:pt-0',
   false: SHEET_CLASS,
 };
 
