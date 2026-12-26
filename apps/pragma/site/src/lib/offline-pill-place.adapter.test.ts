@@ -176,16 +176,15 @@ describe('the place of the offline pill', () => {
     expect(readPlace()).toEqual({ extent: 'whole', top: '18px', right: '16px', parent: main });
   });
 
-  it('stands on a page whose header is hidden, over its scene and near its top', () => {
+  it('stands on a page whose header is hidden, beside its drawing and near its top', () => {
     const header = openHeader(0, 0, 0, 0);
     drawAt(header, 0, 0, 0, 0);
-    addTo(main, 'canvas', '', 0, 0, 375, 500);
-    addTo(main, 'p', 'Far below', 16, 400, 60, 20);
-    addTo(main, 'button', 'Cables', 16, 100, 100, 40);
+    const drawing = addTo(main, 'canvas', '', 0, 0, 100, 500);
+    addTo(main, 'p', 'Far below', 116, 400, 60, 20);
+    addTo(main, 'button', 'Gear', 116, 100, 40, 40);
     release = place.follow(anchor);
-    expect(readPlace()).toEqual({ extent: 'whole', top: '108px', right: '16px', parent: main });
-    header.remove();
-    for (const button of main.querySelectorAll('button')) button.remove();
+    expect(readPlace()).toEqual({ extent: 'short', top: '108px', right: '16px', parent: main });
+    drawAt(drawing, 0, 0, 340, 500);
     resizeHeader();
     expect(readPlace().extent).toBe('dot');
   });

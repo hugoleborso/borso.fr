@@ -28,7 +28,7 @@ const CUTTING_PATTERN = /\b(truncate|line-clamp-\w+|text-ellipsis)\b/;
 const FILES_CUTTING_A_LONG_TEXT = [
   './components/atoms/Select.tsx',
   './components/molecules/ReadableText.tsx',
-  './components/molecules/RefusedChangePlace.tsx',
+  './components/molecules/RefusedChanges.tsx',
 ];
 const READABLE_TEXT_PATTERN = /<ReadableText\b[^>]*?\stext=\{(.+?)\}(?=\s)/gs;
 const FREE_TEXTS_CUT_UNTIL_READ = [

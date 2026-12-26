@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { act, cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -141,6 +141,27 @@ describe('the application shell', () => {
     expect(screen.queryByRole('status')).toBeNull();
     isOnline.mockRestore();
     layout.mockRestore();
+  });
+
+  it('says it is offline while its reads are cut on a phone that says it is online, until one is answered', async () => {
+    stub?.restore();
+    stub = stubFetch(() => Promise.reject(new TypeError('Failed to fetch')));
+    const queryClient = createIsolatedQueryClient();
+    render(
+      <BandProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/']}>
+          <AppShell />
+        </MemoryRouter>
+      </BandProvider>,
+    );
+    await whenBandStarted();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(await screen.findByRole('status', { name: 'Offline' }, { timeout: 5_000 })).toBeTruthy();
+    expect(navigator.onLine).toBe(true);
+    stub.restore();
+    stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'down' }, 500)));
+    await act(async () => await queryClient.refetchQueries());
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
   });
 
   it('draws no install offer over the player of a song, and draws it on its other tabs', async () => {

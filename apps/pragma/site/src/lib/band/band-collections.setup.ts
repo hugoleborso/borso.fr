@@ -165,13 +165,22 @@ function openCollection<Row extends object>(
   const queryKey = bandListKey(name);
   const told = reportFailure === undefined ? {} : { reportFailure };
   const confirmedChanges = countConfirmedChanges();
-  queryClient.setQueryDefaults(queryKey, { persister: undefined, meta: told });
+  const readKeptList = async ({
+    signal,
+  }: {
+    readonly signal: AbortSignal;
+  }): Promise<KeptList<Row>> =>
+    await readWithEveryConfirmedChange(confirmedChanges, async () => await readRows(signal));
+  queryClient.setQueryDefaults(queryKey, {
+    persister: undefined,
+    meta: told,
+    queryFn: readKeptList,
+  });
   const options = queryCollectionOptions({
     id: name,
     queryClient,
     queryKey: [...queryKey],
-    queryFn: async ({ signal }): Promise<KeptList<Row>> =>
-      await readWithEveryConfirmedChange(confirmedChanges, async () => await readRows(signal)),
+    queryFn: readKeptList,
     select: (kept: KeptList<Row>) => kept.rows,
     getKey: list.keyOf,
     refetchOnMount: 'always',

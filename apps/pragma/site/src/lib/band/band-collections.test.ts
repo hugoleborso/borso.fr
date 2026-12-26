@@ -1,14 +1,21 @@
 // @vitest-environment jsdom
 import { BAND_COLLECTION_NAMES } from '@domain/read-group.core';
 import { createLiveQueryCollection } from '@tanstack/react-db';
-import { dehydrate, hydrate } from '@tanstack/react-query';
+import { dehydrate, hydrate, onlineManager, QueryClientProvider } from '@tanstack/react-query';
+import { renderHook } from '@testing-library/react';
+import { createElement } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { selectOpeningWait } from '../../components/organisms/session-gate.core';
-import { type FetchStub, stubFetch } from '../queries/queries.test-utils';
+import {
+  createIsolatedQueryClient,
+  type FetchStub,
+  stubFetch,
+} from '../queries/queries.test-utils';
 import { createBandClient } from './band.test-utils';
 import { FakeBandServer } from './fake-band-server.test-utils';
 import { type OpenedCollections, startBandCollections } from './band-collections.setup';
 import { bandListKey } from './band-lists.core';
+import { useBandRead } from './band-read.hook';
 
 const REGISTRATIONS = bandListKey('registrations');
 
@@ -44,6 +51,7 @@ describe('the collections of the band', () => {
     opened?.close();
     opened = null;
     network.restore();
+    onlineManager.setOnline(true);
     vi.useRealTimers();
   });
 
@@ -91,6 +99,22 @@ describe('the collections of the band', () => {
       expect(shown.toArray.map(({ title }) => title).toSorted()).toEqual(['Creep', 'Maniac']),
     );
     showing.unsubscribe();
+  });
+
+  it('read a list whose first read the lost network held back, though a screen that asks nothing opened meanwhile', async () => {
+    onlineManager.setOnline(false);
+    const queryClient = createIsolatedQueryClient();
+    opened = startBandCollections(queryClient);
+    const readSongs = () => queryClient.getQueryState(bandListKey('songs'));
+    await vi.waitFor(() => expect(readSongs()?.fetchStatus).toBe('paused'));
+    const { unmount } = renderHook(() => useBandRead(['songs'], []), {
+      wrapper: ({ children }) =>
+        createElement(QueryClientProvider, { client: queryClient }, children),
+    });
+    onlineManager.setOnline(true);
+    await vi.waitFor(() => expect(readSongs()?.fetchStatus).toBe('idle'));
+    expect(readSongs()).toMatchObject({ status: 'success', error: null });
+    unmount();
   });
 
   it('fail together when every request fails, and read the friends once the sessions are back', async () => {

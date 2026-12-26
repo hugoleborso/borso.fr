@@ -85,6 +85,10 @@ function refuseRead(): Promise<never> {
   return Promise.reject(new Error('songs 500'));
 }
 
+function cutRead(): Promise<never> {
+  return Promise.reject(new NetworkDropError('songs'));
+}
+
 function readDeletedSong(): Promise<never> {
   return Promise.reject(new ApiError(404, 'song 404', null));
 }
@@ -161,6 +165,25 @@ describe('FailureNotice', () => {
     it('tells a failed read when the phone holds nothing of it', async () => {
       setNetwork(false);
       render(around(client, <SongsScreen read={refuseRead} />));
+      expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
+    });
+  });
+
+  describe('with a network that fails while the phone says it is online', () => {
+    it('leaves the cut read over held data to the offline pill, until the server answers an error', async () => {
+      client.setQueryData(SONGS_KEY, [], { updatedAt: 1 });
+      const read = vi.fn<() => Promise<unknown>>(cutRead);
+      render(around(client, <SongsScreen read={read} />));
+      await screen.findByText('error');
+      await act(flushTasks);
+      expect(readAlerts()).toEqual([]);
+      read.mockImplementation(refuseRead);
+      act(() => void client.refetchQueries({ queryKey: SONGS_KEY }));
+      expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
+    });
+
+    it('tells the cut read of data the phone does not hold', async () => {
+      render(around(client, <SongsScreen read={cutRead} />));
       expect((await screen.findByRole('alert')).textContent).toBe(READ_FAILED);
     });
   });

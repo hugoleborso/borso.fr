@@ -9,6 +9,7 @@ import { dismissBandRefusal } from './band/band.setup';
 import type { ToldRefusal } from './band/told-refusals.core';
 import { onBandRefusalsChange, readBandRefusals } from './band/told-refusals.store';
 import { isBrowserOnline, subscribeToOnlineStatus } from './online-status.hook';
+import { isCutByNetwork } from './needs-network.utils';
 import { isRefusalQuiet, keepRefusalQuiet, letRefusalBeTold } from './kept-refusal.store';
 import {
   type ChangeOutcome,
@@ -19,6 +20,7 @@ import {
   readKeptRefusals,
   recordOutcome,
   isHeldForScreen,
+  isReadCutByNetwork,
   isUntoldOnScreen,
   type FailedReadKey,
   type SaidFailures,
@@ -27,6 +29,7 @@ import {
 } from './failure-notice.core';
 
 export interface FailureNoticeStore {
+  readonly isNetworkFailing: () => boolean;
   readonly readFailedRead: () => FailedReadKey | null;
   readonly readFailedChange: () => FailedChangeKey | null;
   readonly dismissFailedChanges: () => void;
@@ -113,8 +116,12 @@ export function readToldRefusals(): readonly ToldRefusal[] {
   return toldRefusals;
 }
 
+function readLastError(query: { readonly state: { readonly error: unknown } }): unknown {
+  return query.state.error ?? lastErrors.get(query);
+}
+
 function listQueryFailures(query: Query): readonly unknown[] {
-  const error: unknown = query.state.error ?? lastErrors.get(query);
+  const error = readLastError(query);
   const read = {
     ...query.state,
     isShown: isUntoldOnScreen(query, readBandRefusals()),
@@ -126,13 +133,13 @@ function listQueryFailures(query: Query): readonly unknown[] {
 }
 
 function leaveCutToOfflineBanner(query: object): void {
-  if (isBrowserOnline()) return;
-  errorsOfTheCut.set(query, lastErrors.get(query));
+  const error = lastErrors.get(query);
+  if (isBrowserOnline() && !isCutByNetwork(error)) return;
+  errorsOfTheCut.set(query, error);
 }
 
 function noteRead({ query }: QueryCacheNotifyEvent): void {
-  const error: unknown = query.state.error ?? lastErrors.get(query);
-  lastErrors.set(query, error);
+  lastErrors.set(query, readLastError(query));
   leaveCutToOfflineBanner(query);
   tellListeners();
 }
@@ -160,6 +167,11 @@ function createFailureNoticeStore(client: QueryClient): FailureNoticeStore {
   client.getMutationCache().subscribe(noteChange);
 
   return {
+    isNetworkFailing: () =>
+      client
+        .getQueryCache()
+        .findAll({ type: 'active' })
+        .some((query) => isReadCutByNetwork(query.state, readLastError(query))),
     readFailedRead: () =>
       selectFailedReadKey(client.getQueryCache().getAll().flatMap(listQueryFailures)),
     readFailedChange: () => selectUntoldChange(failedChanges, saidChanges),

@@ -24,17 +24,17 @@ const LIST_CLASS =
 export function RefusedChanges({ refused, ...controls }: RefusedChangesProps): JSX.Element | null {
   const { t } = useTranslation();
   const [isUnfolded, setIsUnfolded] = useState(false);
-  const [place, setPlace] = useState<HTMLElement | null>(null);
-  const isPlaceCut = useIsContentCut(place, isCutBelow);
+  const [message, setMessage] = useState<HTMLElement | null>(null);
+  const isMessageCut = useIsContentCut(message, isCutBelow);
   const [first, ...others] = refused;
   if (first === undefined) return null;
   const isAlone = others.length === 0;
-  const isWholeAbove = isAlone && !isPlaceCut && !hasMoreToShow(first);
+  const isWholeAbove = isAlone && !isMessageCut && !hasMoreToShow(first);
   const lines = refused.map((change) => (
     <RefusedChangeNotice
       key={change.key}
       change={change}
-      isToldAbove={isAlone && !isPlaceCut}
+      isToldAbove={isAlone && !isMessageCut}
       {...controls}
     />
   ));
@@ -52,12 +52,12 @@ export function RefusedChanges({ refused, ...controls }: RefusedChangesProps): J
           {isReasonTold ? (
             <RefusalReason answer={first.refusedWith} />
           ) : (
-            <>
+            <span ref={setMessage} className="line-clamp-2">
               {t(selectRefusalSentenceKey(first, isAlone), {
                 count: refused.length,
               })}{' '}
-              {isAlone ? <RefusedChangePlace change={first} shortenedRef={setPlace} /> : null}
-            </>
+              {isAlone ? <RefusedChangePlace change={first} /> : null}
+            </span>
           )}
         </p>
         {isWholeAbove ? (

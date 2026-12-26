@@ -7,6 +7,7 @@ import {
   type FailedChange,
   listReadFailures,
   isHeldForScreen,
+  isReadCutByNetwork,
   isUntoldOnScreen,
   isReadUnanswered,
   listUnsaid,
@@ -69,6 +70,16 @@ describe('isReadUnanswered', () => {
     ],
   ] as const)('for %s', (_case, read, isUnanswered) => {
     expect(isReadUnanswered(read)).toBe(isUnanswered);
+  });
+});
+
+describe('isReadCutByNetwork', () => {
+  it.each([
+    ['a read the network cut', FAILED_READ, new NetworkDropError('cut'), true],
+    ['a read the server refused', FAILED_READ, new ApiError(500, 'songs 500', null), false],
+    ['a cut read answered since', FRESH_READ, new NetworkDropError('cut'), false],
+  ] as const)('for %s', (_case, read, error, isCut) => {
+    expect(isReadCutByNetwork(read, error)).toBe(isCut);
   });
 });
 

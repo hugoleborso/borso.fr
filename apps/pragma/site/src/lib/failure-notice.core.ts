@@ -2,7 +2,7 @@ import type { ParseKeys } from 'i18next';
 import { RefusedChangeError } from './band/change-runner.setup';
 import { BandStoppedError } from './band/change-waiter.utils';
 import { isRecordGone } from './missing-record.utils';
-import { selectUnkeptFailureKey } from './needs-network.utils';
+import { isCutByNetwork, selectUnkeptFailureKey } from './needs-network.utils';
 import { PasskeyPromptClosedError } from './passkey-prompt.utils';
 
 const IDENTIFIER = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/giu;
@@ -43,6 +43,10 @@ export interface FailedChange {
 export function isReadUnanswered(read: ReadProgress): boolean {
   if (read.status !== 'pending') return read.status === 'error';
   return read.errorUpdateCount > 0 || read.fetchStatus === 'paused';
+}
+
+export function isReadCutByNetwork(read: ReadProgress, error: unknown): boolean {
+  return isReadUnanswered(read) && isCutByNetwork(error);
 }
 
 export function identifyChange({ scopeId, variables }: SentChange): string {

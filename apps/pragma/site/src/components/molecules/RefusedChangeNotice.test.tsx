@@ -222,14 +222,15 @@ describe('the notice of a refused change', () => {
       );
     }
 
-    it('cuts the title after two lines, and gives it whole behind Show', () => {
+    it('cuts the whole message after two lines, and gives it whole behind Show', () => {
       restores.push(stubLayout({ clientHeight: 40, scrollHeight: 200 }));
       showAlone(deletion);
       const [shortened] = screen.getAllByText(`Tasks · ${title}`);
-      expect(shortened?.classList.contains('line-clamp-2')).toBe(true);
+      const message = shortened?.closest('.line-clamp-2');
+      expect(message?.textContent).toBe(`Already deleted: Tasks · ${title}`);
       fireEvent.click(screen.getByRole('button', { name: 'Show' }));
       const [, whole] = screen.getAllByText(`Tasks · ${title}`);
-      expect(whole?.className).not.toContain('line-clamp');
+      expect(whole?.closest('.line-clamp-2')).toBeNull();
     });
 
     it('does not repeat behind Show a title told whole above', () => {

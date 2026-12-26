@@ -16,7 +16,6 @@ export interface OfflinePillPlace {
 
 const PAGE_SELECTOR = 'main';
 const HEADER_SELECTOR = '[data-page-header]';
-const BACKDROP_SELECTOR = 'canvas';
 const CONTROL_SELECTOR = 'a, button, input, select, textarea, [role=tab], :empty';
 const PILL_CLASS = 'absolute z-20 pointer-events-none group/pill data-[on-page]:fixed';
 const ON_PAGE_ATTRIBUTE = 'data-on-page';
@@ -52,7 +51,7 @@ function readOrigin(place: Element): Pick<Box, 'top' | 'right'> {
 }
 
 function readSurroundings(place: Element, pill: Element): Surroundings {
-  const others = [...place.querySelectorAll(`:not(${BACKDROP_SELECTOR})`)]
+  const others = [...place.querySelectorAll('*')]
     .filter((element) => !pill.contains(element))
     .filter(isElementDrawn);
   return {
