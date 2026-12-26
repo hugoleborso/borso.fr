@@ -48,7 +48,7 @@ export function SimilarTasksQuestion({
         ))}
       </ul>
       <FailureNote failure={failure} />
-      <Button size="lg" onClick={onGiveUp}>
+      <Button size="lg" disabled={isSending} onClick={onGiveUp}>
         {t('tasks.proposal.give-up')}
       </Button>
       <Button variant="quiet" disabled={isSending} onClick={onProposeAnyway}>

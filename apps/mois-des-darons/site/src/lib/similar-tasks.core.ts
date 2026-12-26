@@ -3,7 +3,7 @@ import { stopwords } from '@orama/stopwords/french';
 
 const SIMILAR_TASKS_SHOWN_MAX = 3;
 const SHARED_WORDS_RATIO_MIN = 0.5;
-const ABBREVIATION_LETTERS_MIN = 5;
+const ABBREVIATION_LETTERS_MIN = 6;
 const TITLES_COMPARED = 2;
 
 const WORDS_SAYING_NOTHING_ALONE = [
@@ -24,14 +24,14 @@ function removeAccents(text: string): string {
 }
 
 function listWordRoots(title: string): readonly string[] {
-  const words = title
+  const matches = title
     .normalize('NFC')
     .toLowerCase()
     .matchAll(/[\p{Letter}\p{Number}]+/gu);
-  const roots = Array.from(words, ([word]) => word)
-    .filter((word) => !IGNORED_WORDS.has(removeAccents(word)))
-    .map((word) => removeAccents(stemmer(word)));
-  return [...new Set(roots)];
+  const words = Array.from(matches, ([word]) => word);
+  const tellingWords = words.filter((word) => !IGNORED_WORDS.has(removeAccents(word)));
+  const comparedWords = tellingWords.length === 0 ? words : tellingWords;
+  return [...new Set(comparedWords.map((word) => removeAccents(stemmer(word))))];
 }
 
 function isAbbreviation(short: string, long: string): boolean {

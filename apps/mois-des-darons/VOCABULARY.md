@@ -120,8 +120,8 @@ Often confused with **success**, one member having done the task once.
 
 ## Similar task
 
-A task whose title has the words of the one being proposed. The screen shows it
-before the proposal is sent. « Elle existe peut-être déjà » introduces it.
+A task whose title shares most of its words with the one being proposed, or holds
+them all. The screen shows it before the proposal is sent. « Elle existe peut-être déjà » introduces it.
 
 Lives in: `site/src/lib/`
 

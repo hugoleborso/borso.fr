@@ -13,6 +13,7 @@ const TASKS = [
   'Ouvrir un PEA',
   'Faire les comptes',
   'Porter ses cartons',
+  'Se voir',
 ].map((title) => ({ title }));
 
 function listSimilarTitles(title: string): readonly string[] {
@@ -27,7 +28,7 @@ describe('selectSimilarTasks', () => {
     ['Degivrer le congelateur', 'Dégivrer le congélateur'],
     ['Préparer sa déclaration'.normalize('NFD'), "Préparer sa déclaration d'impôt"],
     ["Aller chez l'ophtalmologue", "Aller chez l'ophtalmo"],
-    ["Aller chez l'ophta", "Aller chez l'ophtalmo"],
+    ['Se voir', 'Se voir'],
     ['Congélo à dégivrer', 'Dégivrer le congélateur'],
     ['Aller chez le médecin', 'Aller chez le médecin généraliste pour un check-up'],
     ['Nettoyer le frigo et nettoyer le four', 'Nettoyer derrière le frigo'],
@@ -42,6 +43,7 @@ describe('selectSimilarTasks', () => {
     'Nettoyer les vitres',
     'Trier une carte',
     'Cartes',
+    'Nettoyer le comptoir',
     'Aller chez soi',
     '!',
   ])('does not find a task for « %s »', (typed) => {

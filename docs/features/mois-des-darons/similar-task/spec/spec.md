@@ -12,7 +12,7 @@ A member of Mois des darons who proposes a task that already exists sees it befo
 4. `Ne pas proposer` closes the sheet and sends nothing.
 5. `Proposer quand même` sends the proposal as it was typed, detail and limit included. A failure shows in the sheet, which stays open.
 6. A title that looks like no task is sent at once, as before.
-7. Two titles look alike when more than half of their words are shared, or when every word of the new one is in the old one. Case, accents, word endings, small words such as « de » or « son », and verbs that say nothing alone, such as « aller » or « faire », do not count. « Don du sang » finds « Donner son sang ». « Aller chez le coiffeur » does not find « Aller chez le dentiste ».
+7. Two titles look alike when more than half of their words are shared, or when every word of the new one is in the old one. Case, accents, word endings, small words such as « de » or « son », and verbs that say nothing alone, such as « aller » or « faire », do not count, unless the title holds nothing else. A word of 6 letters or more counts as the longer one it starts, once the endings are off, so « congélo » is « congélateur ». « Don du sang » finds « Donner son sang ». « Aller chez le coiffeur » does not find « Aller chez le dentiste ».
 8. An assistant is told, in the description of `propose_task`, to read the tasks first and to ask the member before proposing one that means the same.
 
 ## Limits

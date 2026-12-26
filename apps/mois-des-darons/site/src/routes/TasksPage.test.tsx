@@ -345,6 +345,17 @@ describe('TasksPage', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('leaves the failure of an earlier proposal out of the question', async () => {
+    visitTasks({ answers: { 'POST /api/tasks': [500, {}] } });
+    const sheet = await proposeTitle('Appeler la mutuelle');
+    expect(await sheet.findByRole('alert')).toBeTruthy();
+    await userEvent.clear(sheet.getByLabelText('Titre'));
+    await userEvent.type(sheet.getByLabelText('Titre'), 'Tri des papiers');
+    await userEvent.click(sheet.getByRole('button', { name: 'Proposer' }));
+    expect(sheet.getByRole('status').textContent).toBe('Elle existe peut-être déjà');
+    expect(sheet.queryByRole('alert')).toBeNull();
+  });
+
   it('says in the sheet that the insisted proposal did not go through', async () => {
     visitTasks({ answers: { 'POST /api/tasks': [500, {}] } });
     const sheet = await proposeTitle('Tri des papiers');

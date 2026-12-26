@@ -53,8 +53,12 @@ export function ProposeTaskForm({
       setIsRefused(proposal === null);
       if (proposal === null) return;
       const similarTasks = selectSimilarTasks(tasks, proposal.title);
-      if (similarTasks.length > 0) setDoubt({ proposal, similarTasks });
-      else proposeTask.mutate(proposal);
+      if (similarTasks.length === 0) {
+        proposeTask.mutate(proposal);
+        return;
+      }
+      proposeTask.reset();
+      setDoubt({ proposal, similarTasks });
     },
   });
   const values = useSelector(form.store, (state) => state.values);
