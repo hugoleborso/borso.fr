@@ -22,7 +22,7 @@ const VIEWBOX_HEIGHT = 440;
 const PERCENT = 100;
 const GRADIENT_ID = 'elevation-fill';
 const PASTILLE_CLASS =
-  'absolute size-6 font-body -translate-x-1/2 -translate-y-1/2 transition-[left,top] duration-[600ms] ease-out';
+  'absolute size-6 -translate-x-1/2 -translate-y-1/2 transition-[left,top] duration-[600ms] ease-out';
 const EMPTY_ELEVATIONS: readonly number[] = [];
 
 function formatShare(position: number, length: number): string {
