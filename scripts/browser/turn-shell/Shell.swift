@@ -36,16 +36,18 @@ final class Page: UIViewController, WKScriptMessageHandler {
     setNeedsUpdateOfSupportedInterfaceOrientations()
     mark(name)
     view.window?.windowScene?.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { print("REFUSED \($0)") }
-    await wait(3)
+    await wait(2.5)
   }
   func play() async {
-    await wait(15)
-    let screens = try! String(contentsOfFile: Bundle.main.path(forResource: "screens", ofType: "txt")!, encoding: .utf8)
-      .split(separator: "\n").map(String.init)
-    for screen in screens {
-      let result = try? await web.evaluateJavaScript(screen)
-      mark("screen \(String(describing: result))")
-      await wait(1)
+    let environment = ProcessInfo.processInfo.environment
+    let styles = environment["PAGE_CSS"] ?? ""
+    await wait(3)
+    let add = "(() => { const s = document.createElement('style'); s.textContent = `\(styles)`; document.head.append(s) })()"
+    _ = try? await web.evaluateJavaScript(add)
+    for tab in [0, 1] {
+      _ = try? await web.evaluateJavaScript("document.querySelectorAll('nav button')[\(tab)].click()")
+      mark("screen \(environment["PAGE_WAY"] ?? "")-\(tab)")
+      await wait(1.5)
       await turn(.landscapeRight, "landscape")
       await turn(.portrait, "portrait")
     }

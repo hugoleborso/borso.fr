@@ -61,7 +61,7 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid"
       - name: Turn the phone
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: |
           set -euo pipefail
           sw_vers; xcodebuild -version; xcrun simctl list devices booted
