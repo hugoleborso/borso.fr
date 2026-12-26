@@ -14,6 +14,7 @@ const FREE_TEXTS_NEVER_SHOWN = {
   isrcs: 'the codes of a recording picked in a search',
   posterS3Key: 'the address of a file in the store',
   s3Key: 'the address of a file in the store',
+  sourceTracks: 'the tracks picked in a search, with their titles and artists',
   spotifyTrackId: 'the number of a track picked in a search',
   trackId: 'the number of a track picked in a search',
   wishedTrackId: 'the number of a track picked in a search',
@@ -31,12 +32,13 @@ const NUMBERS_NEVER_SHOWN = {
   sourceTracks: 'the length of each track picked in a search',
 } as const;
 
-function readName(path: readonly string[]): string {
-  return path.findLast((name) => name !== '0') ?? '';
-}
-
 function isShown(path: readonly string[]): boolean {
   return listTypedTexts(buildBody(path, WORDS)).some((text) => text.includes(WORDS));
+}
+
+function readHiddenName(path: readonly string[]): string {
+  const depth = path.findIndex((_, index) => !isShown(path.slice(0, index + 1)));
+  return path.slice(0, depth + 1).findLast((name) => name !== '0') ?? '';
 }
 
 const routes = await listKeptRoutes();
@@ -47,7 +49,7 @@ describe('the texts of every change the site keeps', () => {
 
   it('shows a text a member types, unless it is hidden with a reason', () => {
     const hidden = fields.filter(({ path, isChosen }) => !isChosen && !isShown(path));
-    expect([...new Set(hidden.map(({ path }) => readName(path)))].toSorted()).toEqual(
+    expect([...new Set(hidden.map(({ path }) => readHiddenName(path)))].toSorted()).toEqual(
       Object.keys(FREE_TEXTS_NEVER_SHOWN),
     );
   });
