@@ -14,9 +14,14 @@ import {
   type LineRef,
   selectCardIdsToStore,
   selectDeckAction,
-  selectNextLineToLearn,
+  selectLinesAfter,
 } from '@/review/line-progress.core';
-import { listPreparedCardIds, type PreparedLine, prepareLines } from '@/review/prepared-line.core';
+import {
+  buildPreparedLineRef,
+  listPreparedCardIds,
+  type PreparedLine,
+  prepareLines,
+} from '@/review/prepared-line.core';
 import { useReviewLog } from '@/review/review-log.store';
 import { openLineSession } from '@/review/review-session-opening.setup';
 import { useTrainerProgress } from '@/review/trainer-progress.hook';
@@ -59,6 +64,9 @@ export function LineSession({ decks, deckId, lineName = null }: AppScreenProps) 
   const progress = useTrainerProgress(decks);
   const { events, isProgressKept } = useReviewLog();
   const deckLines = findDeckProgress(progress, String(deckId))?.lines ?? [];
+  const snapshot = useSyncExternalStore(linePassMachine.subscribe, linePassMachine.getSnapshot);
+  const { current, isLastLine, finishedLines } = snapshot;
+  const { lines: nextLines } = selectDeckAction(deckLines, progress.plan.day, finishedLines);
 
   function startLines(refs: readonly LineRef[]): void {
     const lines = prepareLines(decks, refs, deckLines);
@@ -70,15 +78,12 @@ export function LineSession({ decks, deckId, lineName = null }: AppScreenProps) 
 
   useSessionStart(() => {
     const askedLine = deckLines.filter((line) => line.lineName === lineName);
-    startLines(
-      askedLine.length === 0 ? selectDeckAction(deckLines, progress.plan.day).lines : askedLine,
-    );
+    startLines(askedLine.length === 0 ? nextLines : askedLine);
   });
-  const snapshot = useSyncExternalStore(linePassMachine.subscribe, linePassMachine.getSnapshot);
-  const { current, isLastLine } = snapshot;
   if (current === null) return null;
   const { deck } = current.prepared;
-  const nextLine = selectNextLineToLearn(deckLines);
+  const linesAfter = selectLinesAfter(buildPreparedLineRef(current.prepared), nextLines);
+  const isDeckOver = linesAfter.length === 0;
   const Banner = BANNER_BY_PROGRESS_KEPT[`${isProgressKept}`];
   const RemoveLine = REMOVE_BY_PERSONAL_DECK[`${isPersonalDeck(deck.id)}`];
 
@@ -90,11 +95,11 @@ export function LineSession({ decks, deckId, lineName = null }: AppScreenProps) 
   function goOn(): void {
     linePassMachine.advance();
     if (!isLastLine) return;
-    if (nextLine === null) leaveSession();
-    else startLines([nextLine]);
+    if (isDeckOver) leaveSession();
+    else startLines(linesAfter);
   }
 
-  const lastLabel = nextLine === null ? t('review.completed.back') : t('decks.line-pass.next');
+  const lastLabel = isDeckOver ? t('review.completed.back') : t('decks.line-pass.next');
   return (
     <LinePassStage
       snapshot={snapshot}

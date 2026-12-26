@@ -381,6 +381,20 @@ describe('moving through the lines', () => {
     expect(pass.machine.getSnapshot()).toMatchObject({ answeredCount: 0, recalledCount: 0 });
   });
 
+  it('remembers the finished lines after he leaves or starts again, stored or not', () => {
+    const mainLine = prepareExampleLine('Main line');
+    const pass = startLinePass([mainLine], new Set());
+    expect(pass.machine.getSnapshot().finishedLines).toEqual([]);
+    playMoves(pass, MAIN_LINE_READER_MOVES);
+    const finishedLines = [{ deckId: mainLine.deck.id, lineName: 'Main line' }];
+    expect(pass.driver.storedEvents).toEqual([]);
+    expect(pass.machine.getSnapshot().finishedLines).toEqual(finishedLines);
+    pass.machine.leave();
+    expect(pass.machine.getSnapshot().finishedLines).toEqual(finishedLines);
+    pass.machine.start({ lines: [mainLine], cardIdsToStore: new Set(), onCompleted: vi.fn() });
+    expect(pass.machine.getSnapshot().finishedLines).toEqual(finishedLines);
+  });
+
   it('leaves a line during the opponent move, and plays nothing after', () => {
     const pass = startLinePass([prepareExampleLine('Main line')]);
     playMoves(pass, ['d7d5']);
@@ -403,6 +417,7 @@ describe('moving through the lines', () => {
       isLastLine: true,
       answeredCount: 0,
       recalledCount: 0,
+      finishedLines: [],
     });
     const listener = vi.fn();
     const unsubscribe = machine.subscribe(listener);

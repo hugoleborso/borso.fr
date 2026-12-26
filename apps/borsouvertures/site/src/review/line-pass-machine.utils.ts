@@ -5,7 +5,8 @@ import type { LineMove } from '@/decks/line-moves.core';
 import { STARTING_FEN } from '@/decks/line-stepper.utils';
 import { uciFromSquare, uciToSquare } from '@/openings/uciSquare.utils';
 import { selectFenAfterMove } from '@/training/training-line.utils';
-import type { PreparedLine } from './prepared-line.core';
+import { type LineRef, recordFinishedLine } from './line-progress.core';
+import { buildPreparedLineRef, type PreparedLine } from './prepared-line.core';
 import type { ReviewMachineOptions } from './review-machine.utils';
 
 export type LinePassMode = 'guided' | 'memory';
@@ -46,6 +47,7 @@ export interface LinePassSnapshot {
   isLastLine: boolean;
   answeredCount: number;
   recalledCount: number;
+  finishedLines: readonly LineRef[];
 }
 
 export interface LinePassStart {
@@ -79,6 +81,7 @@ const INITIAL_SNAPSHOT: LinePassSnapshot = {
   isLastLine: true,
   answeredCount: 0,
   recalledCount: 0,
+  finishedLines: [],
 };
 
 interface LineRun {
@@ -207,6 +210,7 @@ export function createLinePassMachine(options: ReviewMachineOptions): LinePassMa
       fen: prepared.moves.at(-1)?.fen ?? STARTING_FEN,
       answeredCount: snapshot.answeredCount + readerMoveCount,
       recalledCount: snapshot.recalledCount + readerMoveCount - pass.missedPlies.length,
+      finishedLines: recordFinishedLine(snapshot.finishedLines, buildPreparedLineRef(prepared)),
     });
   }
 
@@ -309,12 +313,12 @@ export function createLinePassMachine(options: ReviewMachineOptions): LinePassMa
       cardIdsToStore: new Set(cardIdsToStore),
       completionCallbacks: [onCompleted],
     };
-    snapshot = INITIAL_SNAPSHOT;
+    snapshot = { ...INITIAL_SNAPSHOT, finishedLines: snapshot.finishedLines };
     playNextLine();
   }
 
   function leave(): void {
-    publish(INITIAL_SNAPSHOT);
+    publish({ ...INITIAL_SNAPSHOT, finishedLines: snapshot.finishedLines });
   }
 
   return {

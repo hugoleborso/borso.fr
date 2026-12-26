@@ -62,7 +62,7 @@ Deck page                      Guided pass                 From memory
 8. He plays the whole line in one go with no arrow. The opponent answers alone.
 9. A wrong move is marked, then the right one is shown with its idea. He plays it himself and the line goes on. *Montrer* does the same, and counts as a miss too. The move he missed is asked again from its position at the end of the line.
 10. The line is learned once each of his moves has been answered in a pass from memory. A line left halfway keeps the answers given, is not learned, and starts again at its first move.
-11. The end of the line says how many moves he knew, and offers the next line to learn. Leaving is always one tap.
+11. The end of the line says how many moves he knew, and offers the next line to learn, or the next one *Réviser* would play once all are learned. Leaving is always one tap.
 
 ### The daily review
 

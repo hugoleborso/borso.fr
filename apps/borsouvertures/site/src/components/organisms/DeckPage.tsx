@@ -114,7 +114,7 @@ interface DeckLinesProps {
 function DeckLines({ deck, progress, day }: DeckLinesProps) {
   const { t } = useTranslation();
   const { boardStyle } = useAppState();
-  const { kind } = selectDeckAction(progress.lines, day);
+  const { kind } = selectDeckAction(progress.lines, day, []);
   function openLine(lineName: string | null): void {
     openScreen({ kind: 'line-session', deckId: deck.id, lineName });
   }

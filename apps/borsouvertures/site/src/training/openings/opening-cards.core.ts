@@ -3,7 +3,7 @@ import type { Opening } from '@/openings/types';
 import { formatReplayFen } from '@/openings-lookup/position-replay.core';
 import { countSharedPlies } from '@/openings-lookup/replayed-lines.core';
 import type { LocalizedText, TextRef, TrainingCard } from '@/training/training-card.types';
-import { formatLocalizedMoves } from './localized-notation.utils';
+import { formatLocalizedMoves, formatLocalizedName } from './localized-notation.utils';
 import { appendToList, type BookLine, listBookLines } from './opening-book.core';
 import { OPENING_RECOGNITIONS } from './opening-recognition.utils';
 import { placeAnswer } from './seeded-order.utils';
@@ -151,7 +151,7 @@ function buildExplanation(
     values: {
       movesEnglish: moves.en,
       movesFrench: moves.fr,
-      ...(parent === null ? {} : { parent }),
+      ...(parent === null ? {} : { parent: formatLocalizedName(parent) }),
       ...(mainOpening === null
         ? {}
         : {
@@ -186,7 +186,7 @@ function buildOpeningCard(
         prompt: { kind: 'key', key: 'drills.openings.prompt' },
         choices: placeAnswer(name, wrongNames, right.movesText).map((choice) => ({
           id: choice,
-          label: { kind: 'content', text: { en: choice, fr: choice } },
+          label: { kind: 'content', text: formatLocalizedName(choice) },
         })),
         answerId: name,
         feedback: null,

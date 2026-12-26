@@ -103,18 +103,25 @@ describe('learning the lines of a deck, one visit', () => {
     expect(selectAnswersOfToday().map((event) => event.outcome)).toEqual(['missed', 'recalled']);
   });
 
-  it('shows both lines learned, since they share their moves, and reviews one again', async () => {
+  it('shows both lines learned, since they share their moves, and goes round the deck', async () => {
     await openDeck(DECK_ID);
     expect(screen.getByText('2 / 2 learned')).toBeTruthy();
     const lines = within(screen.getByRole('tabpanel', { name: 'Lines' }));
     expect(lines.getAllByText('learned')).toHaveLength(2);
     await pressButton('Review');
+    expect(screen.getByRole('heading', { name: 'Second line' })).toBeTruthy();
     expect(screen.getByText('From memory · 1/2')).toBeTruthy();
     await playLineMoves(SHORT_LINE_MOVES);
     expect(readLineEnd()).toBe('You knew 2 of 2 moves');
     expect(selectAnswersOfToday()).toHaveLength(2);
-    await pressButton('Done');
-    expect(screen.getByRole('heading', { name: 'Albin Countergambit' })).toBeTruthy();
+    await pressButton('Next line');
+    expect(screen.getByRole('heading', { name: 'Main line' })).toBeTruthy();
+    await playLineMoves(SHORT_LINE_MOVES);
+    await pressButton('Leave the session');
+    await pressButton('Review');
+    expect(screen.getByRole('heading', { name: 'Second line' })).toBeTruthy();
+    expect(selectAnswersOfToday()).toHaveLength(2);
+    await pressButton('Leave the session');
   });
 
   it('starts the traps of the deck from their tab, whatever the daily limit', async () => {

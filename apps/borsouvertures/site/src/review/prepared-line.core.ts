@@ -35,6 +35,10 @@ export function prepareLines(
   return prepared;
 }
 
+export function buildPreparedLineRef({ deck, line }: PreparedLine): LineRef {
+  return { deckId: deck.id, lineName: line.name };
+}
+
 export function listPreparedCardIds(lines: readonly PreparedLine[]): CardId[] {
   return lines
     .flatMap((line) => line.moves)

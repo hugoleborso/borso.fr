@@ -40,6 +40,7 @@ import {
   projectShownGrades,
   selectShownGrade,
 } from '@/games/game-grades.core';
+import { formatLineName } from '@/decks/move-notation.utils';
 import { describeGameOpening } from '@/games/game-opening.core';
 import { readGameBookRequest, readOpeningIndexRequest } from '@/games/game-openings.setup';
 import type { PlayedGame } from '@/games/played-game.types';
@@ -227,7 +228,7 @@ function ShownGame({ game, decks }: ShownGameProps) {
           ) : null}
           <div className="mt-auto">
             <GameOpeningNote
-              name={opening.name ?? t('games.row.no-opening')}
+              name={formatLineName(opening.name ?? t('games.row.no-opening'), i18n.language)}
               bookExit={bookExit}
               position={position}
               onShow={setPosition}

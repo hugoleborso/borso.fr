@@ -66,7 +66,7 @@ describe('listOpeningCards', () => {
         values: {
           movesEnglish: '1. e4 e5 2. Nf3 Nc6 3. Bc4',
           movesFrench: '1. e4 e5 2. Cf3 Cc6 3. Fc4',
-          parent: 'Alpha',
+          parent: { en: 'Alpha', fr: 'Alpha' },
         },
       },
       sourceUrl: null,
@@ -178,6 +178,17 @@ describe('listOpeningCards', () => {
     ]);
   });
 
+  it('writes the move inside a name in the notation of the language', () => {
+    const cards = buildCards([...SMALL_BOOK, ['Alpha: with Nf6', 'e4 e5 Nf3 Nc6 Bb5 Nf6']]);
+    const labels = getChoiceStep(getCard(cards, 'Alpha: with Nf6')).choices.map(
+      ({ label }) => label,
+    );
+    expect(labels).toContainEqual({
+      kind: 'content',
+      text: { en: 'Alpha: with Nf6', fr: 'Alpha: with Cf6' },
+    });
+  });
+
   it('names the closest parent the book knows', () => {
     const cards = buildCards([
       ['Alpha: One', 'e4 e5 Nf3 Nc6 Bc4'],
@@ -187,7 +198,7 @@ describe('listOpeningCards', () => {
       ['Alpha: One, Last', 'e4 e5 Nf3 Nc6 Bc4 g6'],
     ]);
     expect(getCard(cards, 'Alpha: One, Deep, Deeper').explanation).toMatchObject({
-      values: { parent: 'Alpha: One' },
+      values: { parent: { en: 'Alpha: One', fr: 'Alpha: One' } },
     });
   });
 
@@ -222,7 +233,7 @@ describe('listOpeningCards', () => {
     expect(listWrongNames(card)).toEqual(['Ruy Lopez', 'Gamma', 'Delta']);
     expect(getCard(cards, 'Beta').explanation).toMatchObject({
       key: 'drills.openings.explanation.named-with-parent',
-      values: { parent: 'Alpha' },
+      values: { parent: { en: 'Alpha', fr: 'Alpha' } },
     });
   });
 });
@@ -266,7 +277,7 @@ describe('listOpeningCards on the shipped book', () => {
     ]);
     expect(advance.explanation).toMatchObject({
       key: 'drills.openings.explanation.recognised-with-parent',
-      values: { parent: 'French Defense' },
+      values: { parent: { en: 'French Defense', fr: 'French Defense' } },
     });
   });
 

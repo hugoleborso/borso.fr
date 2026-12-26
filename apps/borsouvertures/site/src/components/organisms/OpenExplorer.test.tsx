@@ -3,8 +3,8 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
-import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
-import '@/i18n/i18n';
+import { beforeAll, beforeEach, expect, it, onTestFinished, vi } from 'vitest';
+import { i18next } from '@/i18n/i18n';
 import type { ExplorerLine } from '@/explorer/explorer.core';
 import { replaceExplorerMoves } from '@/explorer/explorer.store';
 import { queryClient } from '@/lib/query-client.setup';
@@ -23,7 +23,7 @@ const FIRST_MOVES = [
 const LINES: ExplorerLine[] = FIRST_MOVES.map(([san, uci]) => ({
   openingName: `Opening ${san}`,
   variationName: 'Main',
-  lineName: 'Main',
+  lineName: `Main ${san}`,
   movesUci: [uci],
 }));
 
@@ -100,4 +100,20 @@ it('closes the list without a move, and leaves for Train', async () => {
   expect(screen.queryByRole('dialog')).toBeNull();
   await userEvent.click(screen.getByRole('button', { name: 'Back' }));
   screen.getByText('train');
+});
+
+it('writes the moves and the names in the notation of the language', async () => {
+  await act(async () => {
+    await i18next.changeLanguage('fr');
+  });
+  onTestFinished(async () => {
+    await act(async () => {
+      await i18next.changeLanguage('en');
+    });
+  });
+  await userEvent.click(screen.getByRole('button', { name: /\(4\)/ }));
+  const sheet = within(screen.getByRole('dialog'));
+  await userEvent.click(sheet.getByRole('button', { name: /^1\. Cf3Main Cf3/ }));
+  expect(screen.getByText('1. Cf3')).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Main Cf3' })).toBeTruthy();
 });

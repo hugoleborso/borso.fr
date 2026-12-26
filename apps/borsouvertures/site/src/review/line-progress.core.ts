@@ -126,15 +126,40 @@ export function selectNextLineToLearn(lines: readonly LineProgress[]): LineRef |
   return next === undefined ? null : buildLineRef(next);
 }
 
-export function selectDeckAction(lines: readonly LineProgress[], day: CalendarDay): DeckAction {
+export function recordFinishedLine(finishedLines: readonly LineRef[], line: LineRef): LineRef[] {
+  return [...finishedLines.filter((finished) => !isSameLine(finished, line)), line];
+}
+
+function selectLinePlayedLongestAgo(
+  lines: readonly LineProgress[],
+  finishedLines: readonly LineRef[],
+): LineRef[] {
+  const readRank = (line: LineRef): number =>
+    finishedLines.findIndex((finished) => isSameLine(finished, line));
+  return lines
+    .toSorted(
+      (left, right) =>
+        readRank(left) - readRank(right) ||
+        left.lastPlayedAt.localeCompare(right.lastPlayedAt, 'en'),
+    )
+    .slice(0, 1)
+    .map(buildLineRef);
+}
+
+export function selectDeckAction(
+  lines: readonly LineProgress[],
+  day: CalendarDay,
+  finishedLines: readonly LineRef[],
+): DeckAction {
   const next = selectNextLineToLearn(lines);
   if (next !== null) return { kind: 'learn', lines: [next] };
   const due = selectLinesToReview(lines, day);
   if (due.length > 0) return { kind: 'review', lines: due };
-  const playedLongestAgo = lines
-    .toSorted((left, right) => left.lastPlayedAt.localeCompare(right.lastPlayedAt, 'en'))
-    .slice(0, 1);
-  return { kind: 'review', lines: playedLongestAgo.map(buildLineRef) };
+  return { kind: 'review', lines: selectLinePlayedLongestAgo(lines, finishedLines) };
+}
+
+export function selectLinesAfter(ended: LineRef, nextLines: readonly LineRef[]): LineRef[] {
+  return nextLines.filter((line) => !isSameLine(line, ended));
 }
 
 export function selectCardIdsToStore(

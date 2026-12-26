@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { GameReviewBadge } from '@/components/atoms/GameReviewBadge';
 import { GameWaitingBadge } from '@/components/atoms/GameWaitingBadge';
 import { MiniBoard } from '@/components/atoms/MiniBoard';
+import { formatLineName } from '@/decks/move-notation.utils';
 import { formatRecentGameDate } from '@/games/game-date.utils';
 import { type GameReviewKind, selectSettledReviewKind } from '@/games/game-list.core';
 import { describeGameOpening } from '@/games/game-opening.core';
@@ -58,7 +59,7 @@ export const GameRow = memo(function GameRow({
           </span>
         </span>
         <span className="text-sm leading-5 truncate">
-          {opening.name ?? t('games.row.no-opening')}
+          {formatLineName(opening.name ?? t('games.row.no-opening'), i18n.language)}
         </span>
         <span className="flex items-center justify-between gap-2">
           <span className="text-sm leading-5 truncate tabular-nums">

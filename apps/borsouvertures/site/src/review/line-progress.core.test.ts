@@ -5,9 +5,12 @@ import type { BuiltDeck } from '@/decks/deck.utils';
 import {
   isSameLine,
   type LineProgress,
+  type LineRef,
   selectCardIdsToStore,
   projectLineProgress,
+  recordFinishedLine,
   selectDeckAction,
+  selectLinesAfter,
   selectLinesToReview,
   selectNextLineToLearn,
 } from './line-progress.core';
@@ -198,7 +201,7 @@ describe('what a deck proposes', () => {
     ];
     const next = { deckId: 'deck', lineName: 'next' };
     expect(selectNextLineToLearn(lines)).toEqual(next);
-    expect(selectDeckAction(lines, TODAY)).toEqual({ kind: 'learn', lines: [next] });
+    expect(selectDeckAction(lines, TODAY, [])).toEqual({ kind: 'learn', lines: [next] });
   });
 
   it('reviews the due lines once all are learned', () => {
@@ -207,7 +210,7 @@ describe('what a deck proposes', () => {
       buildLine('due', { dueCardIds: ['a'] }),
     ];
     expect(selectNextLineToLearn(lines)).toBeNull();
-    expect(selectDeckAction(lines, TODAY)).toEqual({
+    expect(selectDeckAction(lines, TODAY, [])).toEqual({
       kind: 'review',
       lines: [{ deckId: 'deck', lineName: 'due' }],
     });
@@ -219,10 +222,47 @@ describe('what a deck proposes', () => {
       buildLine('oldest', { lastPlayedAt: '2026-01-02T08:00:00.000Z' }),
       buildLine('middle', { lastPlayedAt: '2026-01-05T08:00:00.000Z' }),
     ];
-    expect(selectDeckAction(lines, TODAY)).toEqual({
+    expect(selectDeckAction(lines, TODAY, [])).toEqual({
       kind: 'review',
       lines: [{ deckId: 'deck', lineName: 'oldest' }],
     });
+  });
+});
+
+describe('the lines finished in this app session', () => {
+  const refs = ['a', 'b', 'c'].map((lineName) => ({ deckId: 'deck', lineName }));
+  const lines = refs.map((ref) => buildLine(ref.lineName));
+
+  it('offers each line once when a whole deck was played today', () => {
+    let finishedLines: LineRef[] = [];
+    const offered: string[] = [];
+    for (let start = 0; start < lines.length * 2; start += 1) {
+      const action = selectDeckAction(lines, TODAY, finishedLines);
+      offered.push(...listNames(action.lines));
+      for (const line of action.lines) finishedLines = recordFinishedLine(finishedLines, line);
+    }
+    expect(offered).toEqual(['a', 'b', 'c', 'a', 'b', 'c']);
+  });
+
+  it('counts a finished pass as a later play than any stored answer', () => {
+    const stale = buildLine('a', { lastPlayedAt: '2020-01-01T08:00:00.000Z' });
+    const others = lines.slice(1);
+    const { lines: next } = selectDeckAction([stale, ...others], TODAY, refs.slice(0, 1));
+    expect(listNames(next)).toEqual(['b']);
+  });
+
+  it('keeps one entry per line, at its latest pass', () => {
+    expect(listNames(recordFinishedLine(refs, { deckId: 'deck', lineName: 'a' }))).toEqual([
+      'b',
+      'c',
+      'a',
+    ]);
+  });
+
+  it('never goes on to the line that just ended', () => {
+    const ended = { deckId: 'deck', lineName: 'b' };
+    expect(listNames(selectLinesAfter(ended, refs))).toEqual(['a', 'c']);
+    expect(selectLinesAfter(ended, [ended])).toEqual([]);
   });
 });
 
