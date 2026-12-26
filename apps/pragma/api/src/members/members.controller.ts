@@ -10,6 +10,7 @@ import {
 import {
   assignInstrumentsToMember,
   createMember,
+  getAllMemberInstruments,
   getMemberInstruments,
   getMembersSortedByFirstName,
   patchMember,
@@ -23,6 +24,9 @@ export function buildMembersRouter() {
     .get('/', async (context) => {
       const members = await getMembersSortedByFirstName();
       return context.json({ members });
+    })
+    .get('/instruments', async (context) => {
+      return context.json({ memberInstruments: await getAllMemberInstruments() });
     })
     .post('/', zValidator('json', createMemberSchema), async (context) => {
       const input = context.req.valid('json');

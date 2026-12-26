@@ -28,7 +28,7 @@ export function SketchPage(): JSX.Element {
   const { t } = useTranslation();
   const returnTo = useReturnTo();
   const { compositionId } = useParams<{ compositionId: string }>();
-  const sketchQuery = useSketch(compositionId ?? '', compositionId !== undefined);
+  const sketchQuery = useSketch(compositionId ?? '');
   const inspirationsQuery = useInspirationsList();
   const rename = useRenameComposition();
   const remove = useDeleteComposition();

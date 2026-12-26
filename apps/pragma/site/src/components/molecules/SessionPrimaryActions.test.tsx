@@ -50,6 +50,12 @@ describe('SessionPrimaryActions', () => {
     }
   });
 
+  it('lets the words of a row too long for the screen wrap, so none is cut', () => {
+    renderActions(PRACTICE_DAY_PILLS);
+    const row = screen.getByRole('link', { name: 'Start the practice' }).parentElement;
+    expect(row?.classList.contains('*:whitespace-normal')).toBe(true);
+  });
+
   it('keeps the word on a secondary action in a row of two', () => {
     renderActions({ ...PRACTICE_DAY_PILLS, isOrderSongsShown: false });
     expect(screen.getByRole('button', { name: 'Choose songs' }).textContent).toBe('Choose songs');

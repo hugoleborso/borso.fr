@@ -22,6 +22,7 @@ export interface ReadBatch {
 export interface BatchedAnswer {
   readonly status: number;
   readonly contentType: string | null;
+  readonly etag?: string;
   readonly body: string;
 }
 

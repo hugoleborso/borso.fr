@@ -1,29 +1,33 @@
 /** @Feature notifications */
 
+import { NOTIFICATION_CATEGORIES } from '@domain/notification-category.core';
+import { useLiveQuery } from '@tanstack/react-db';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { InferResponseType } from 'hono/client';
+import { useMemo } from 'react';
 import { ApiError, api } from '../api.client';
+import { useBandChange } from '../band/band-change.hook';
+import type { BandRow } from '../band/band-lists.setup';
+import { useBandRead } from '../band/band-read.hook';
+import { changeBandRow, readBand } from '../band/band.setup';
 import {
   readExistingPushSubscription,
   type SavedPushSubscription,
   subscribeToPush,
 } from '../push-subscription.adapter';
-import { setCategoryToggle } from './notifications.utils';
 import { writeKeepingStaleness } from './cache-write.queries';
-
-const NOTIFICATIONS_WRITE_SCOPE = { id: 'notifications-writes' } as const;
 
 export const notificationKeys = {
   all: ['notifications'] as const,
   subscription: () => [...notificationKeys.all, 'subscription'] as const,
-  preferences: () => [...notificationKeys.all, 'preferences'] as const,
 };
 
-type PreferencesResponse = InferResponseType<typeof api.api.notifications.preferences.$get, 200>;
-export type NotificationCategory = PreferencesResponse['preferences'][number]['category'];
-type PreferenceUpdateVariables = Parameters<
-  typeof api.api.notifications.preferences.$put
->[0]['json'];
+type NotificationPreference = BandRow<'notificationPreferences'>;
+
+function compareCategories(left: NotificationPreference, right: NotificationPreference): number {
+  return (
+    NOTIFICATION_CATEGORIES.indexOf(left.category) - NOTIFICATION_CATEGORIES.indexOf(right.category)
+  );
+}
 
 // @FollowsBlueprint query-module
 export function usePushSubscription(isSupported: boolean) {
@@ -35,17 +39,16 @@ export function usePushSubscription(isSupported: boolean) {
   });
 }
 
+// @FollowsBlueprint query-band-read
 export function useNotificationPreferences() {
-  return useQuery({
-    queryKey: notificationKeys.preferences(),
-    queryFn: async () => {
-      const response = await api.api.notifications.preferences.$get();
-      if (!response.ok) {
-        throw new ApiError(response.status, `preferences ${response.status}`, null);
-      }
-      return response.json();
-    },
-  });
+  const { collections } = readBand();
+  const { data: rows } = useLiveQuery((query) =>
+    query.from({ preference: collections.notificationPreferences }),
+  );
+  return useBandRead(
+    ['notificationPreferences'],
+    useMemo(() => ({ preferences: rows.toSorted(compareCategories) }), [rows]),
+  );
 }
 
 async function enablePushOnThisDevice(): Promise<SavedPushSubscription> {
@@ -78,41 +81,17 @@ export function useEnablePush() {
   });
 }
 
-// @FollowsBlueprint query-optimistic-mutation
-export function useUpdateNotificationPreference() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: NOTIFICATIONS_WRITE_SCOPE,
-    mutationFn: async (variables: PreferenceUpdateVariables) => {
-      const response = await api.api.notifications.preferences.$put({ json: variables });
-      if (!response.ok) {
-        throw new ApiError(response.status, `preference ${response.status}`, null);
-      }
-      return response.json();
-    },
-    onMutate: async (variables) => {
-      const preferencesKey = notificationKeys.preferences();
-      await queryClient.cancelQueries({ queryKey: preferencesKey });
-      const previousPreferences = queryClient.getQueryData<PreferencesResponse>(preferencesKey);
-      writeKeepingStaleness<PreferencesResponse>(queryClient, preferencesKey, (old) => {
-        if (old === undefined) return old;
-        return {
-          preferences: setCategoryToggle(old.preferences, variables.category, variables.enabled),
-        };
-      });
-      return { previousPreferences };
-    },
-    onSuccess: (data) => {
-      writeKeepingStaleness<PreferencesResponse>(queryClient, notificationKeys.preferences(), data);
-    },
-    onError: (_failure, _variables, context) => {
-      if (context?.previousPreferences !== undefined) {
-        writeKeepingStaleness(
-          queryClient,
-          notificationKeys.preferences(),
-          context.previousPreferences,
-        );
-      }
-    },
-  });
+// @FollowsBlueprint query-band-change
+export function useSetNotificationPreference() {
+  const { notificationPreferences } = readBand().collections;
+  return useBandChange(({ category, enabled }: NotificationPreference) =>
+    changeBandRow('setNotificationPreference', 'notificationPreferences', category, {
+      patch: { enabled },
+      draw: () => {
+        notificationPreferences.update(category, (preference) => {
+          Object.assign(preference, { enabled });
+        });
+      },
+    }),
+  );
 }

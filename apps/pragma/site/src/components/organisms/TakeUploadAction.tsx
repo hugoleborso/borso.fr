@@ -19,6 +19,7 @@ export function TakeUploadAction({ songId, songTitle }: TakeUploadActionProps): 
       <IconButton
         variant="secondary"
         icon="upload"
+        needsNetwork
         label={t('takes.upload')}
         onClick={() => setIsUploadOpen(true)}
       />

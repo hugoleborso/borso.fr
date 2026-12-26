@@ -7,7 +7,7 @@ import { ReadStatus } from '../molecules/ReadStatus';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 import { useSetlistsList } from '../../lib/queries/setlists.queries';
 import { buildSetlistIndexRows } from '../../lib/setlist-index.core';
-import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { Icon } from '../atoms/Icon';
 import { CheckableRow } from '../molecules/CheckableRow';
 import { PickableSongRow } from '../molecules/PickableSongRow';

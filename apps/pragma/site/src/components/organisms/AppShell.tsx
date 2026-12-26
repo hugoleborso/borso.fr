@@ -13,7 +13,7 @@ import {
 } from '../molecules/media-query-matching.hook';
 import { BottomTabBar } from './BottomTabBar';
 import { InstallOffer } from './InstallOffer';
-import { OutboxNotices } from './OutboxNotices';
+import { BandNotices } from './BandNotices';
 import {
   isInstallOfferGivingWay,
   RETURN_PATH_PARAM,
@@ -83,7 +83,7 @@ export function AppShell(): JSX.Element {
       </div>
 
       <main className="flex-1 min-w-0 has-[[data-fits-screen]]:flex has-[[data-fits-screen]]:flex-col has-[[data-fills-screen]]:flex has-[[data-fills-screen]]:flex-col relative pb-[calc(4rem+env(safe-area-inset-bottom))] has-[[data-fits-screen]_[data-bottom-room]]:pb-0 [&_:has([data-bottom-room])]:pb-0! lg:pb-0 stage-landscape:pb-0">
-        <OutboxNotices />
+        <BandNotices />
         {isPlayerAlone ? null : <InstallOffer />}
         <Outlet />
       </main>

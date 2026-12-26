@@ -168,7 +168,7 @@ export async function deleteSetlistWithEntries(setlistId: string): Promise<Delet
 
 export type SetlistSessionLink = Pick<
   typeof sessionSetlistTable.$inferSelect,
-  'setlistId' | 'sessionId'
+  'setlistId' | 'sessionId' | 'position'
 >;
 
 export async function listAllSessionLinks(): Promise<SetlistSessionLink[]> {
@@ -177,8 +177,10 @@ export async function listAllSessionLinks(): Promise<SetlistSessionLink[]> {
     .select({
       setlistId: sessionSetlistTable.setlistId,
       sessionId: sessionSetlistTable.sessionId,
+      position: sessionSetlistTable.position,
     })
-    .from(sessionSetlistTable);
+    .from(sessionSetlistTable)
+    .orderBy(asc(sessionSetlistTable.sessionId), asc(sessionSetlistTable.position));
 }
 
 export async function deleteSessionLink(
@@ -198,16 +200,23 @@ export async function deleteSessionLink(
   return selectDeletionOutcome(deleted.length);
 }
 
+export async function claimSetlistWithin(
+  executor: DatabaseExecutor,
+  setlistId: string,
+): Promise<SetlistRow | null> {
+  const [claimed] = await executor
+    .update(setlistTable)
+    .set({ name: sql`${setlistTable.name}` })
+    .where(eq(setlistTable.id, setlistId))
+    .returning(SETLIST_PROJECTION);
+  return claimed ?? null;
+}
+
 export async function didClaimSetlistWithin(
   executor: DatabaseExecutor,
   setlistId: string,
 ): Promise<boolean> {
-  const claimed = await executor
-    .update(setlistTable)
-    .set({ name: sql`${setlistTable.name}` })
-    .where(eq(setlistTable.id, setlistId))
-    .returning({ id: setlistTable.id });
-  return claimed.length > 0;
+  return (await claimSetlistWithin(executor, setlistId)) !== null;
 }
 
 export async function insertAudienceChoiceSetlistWithin(

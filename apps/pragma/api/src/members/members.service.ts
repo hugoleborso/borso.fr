@@ -4,8 +4,10 @@ import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import {
   deleteMemberWithLinks,
   insertMember,
+  listAllMemberInstruments,
   listInstrumentsForMember,
   listMembers,
+  type MemberInstrumentLink,
   type MemberInstrumentRow,
   type MemberPersistedShape,
   type MemberRow,
@@ -73,6 +75,13 @@ export async function removeMember(id: string): Promise<DeletionOutcome> {
 export async function getMemberInstruments(memberId: string): Promise<MemberInstrumentRow[]> {
   const rows = await listInstrumentsForMember(memberId);
   return rows.toSorted((left, right) => left.name.localeCompare(right.name));
+}
+
+// @FollowsBlueprint service-passthrough
+export async function getAllMemberInstruments(): Promise<MemberInstrumentLink[]> {
+  const links = await listAllMemberInstruments();
+  addWideEventFields({ 'member.instruments': links.length });
+  return links;
 }
 
 export type AssignInstrumentsResult =

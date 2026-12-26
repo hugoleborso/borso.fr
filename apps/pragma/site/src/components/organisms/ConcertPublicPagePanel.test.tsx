@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { FailureNotice } from './FailureNotice';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -8,11 +7,12 @@ import {
   createIsolatedQueryClient,
   type FetchStub,
   jsonResponse,
-  stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { sendFileToPresignedUrl } from '../../lib/object-upload.adapter';
 import { renderPdfPosterAsPng } from '../../lib/pdf-poster.adapter';
 import { POSTER_MAX_BYTES } from '../../routes/concerts/concert-public-page.core';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { stubBand } from '../../lib/band/band-start.test-utils';
 import { ConcertPublicPagePanel } from './ConcertPublicPagePanel';
 
 vi.mock('../../lib/pdf-poster.adapter', () => ({ renderPdfPosterAsPng: vi.fn() }));
@@ -22,35 +22,35 @@ vi.mock('../../lib/object-upload.adapter', () => ({
 
 const A_CONCERT = 'aaaaaaaa-1111-4111-8111-111111111111';
 const ANNOUNCEMENT = {
+  sessionId: A_CONCERT,
   message: 'Free entry',
   posterUrl: 'https://cdn.example/poster.png',
   prizeLabel: '3 beers',
   prizeIcon: 'beer',
 };
 
+const NEW_POSTER_URL = 'https://cdn.example/new-poster.png';
 const UPLOAD_URL = 'https://uploads.example/poster-put';
 const POSTER_S3_KEY = 'concert-posters/poster.png';
 
 const activeStubs: FetchStub[] = [];
 
 function renderPanel(isSaveRefused = false): FetchStub {
-  const fetchStub = stubFetch(async (request) => {
-    if (request.method === 'PATCH') {
-      if (isSaveRefused) return jsonResponse({ error: 'refused' }, 400);
-      const changes: unknown = await request.clone().json();
-      return jsonResponse({ ...ANNOUNCEMENT, ...Object(changes), posterUrl: null });
-    }
+  const lists = { '/api/concert-registrations/announcements': { announcements: [ANNOUNCEMENT] } };
+  const fetchStub = stubBand(lists, async (request) => {
     if (request.url.includes('/poster-upload')) {
       return jsonResponse({ uploadUrl: UPLOAD_URL, s3Key: POSTER_S3_KEY });
     }
-    return jsonResponse(ANNOUNCEMENT);
+    if (isSaveRefused) return jsonResponse({ error: 'refused' }, 400);
+    const isRemoval = (await request.clone().text()).includes('"posterS3Key":null');
+    return jsonResponse({ ...ANNOUNCEMENT, posterUrl: isRemoval ? null : NEW_POSTER_URL });
   });
   activeStubs.push(fetchStub);
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
       <ConcertPublicPagePanel sessionId={A_CONCERT} />
-    </QueryClientProvider>,
+    </BandProvider>,
   );
   return fetchStub;
 }
@@ -96,16 +96,18 @@ describe('the public page tab of a concert', () => {
     expect(screen.getByLabelText('Prize to win')).toHaveProperty('value', 'A beer');
   });
 
-  it('links to the public page beside the poster only', () => {
+  it('links to the public page beside the poster only', async () => {
     renderPanel();
-    expect(screen.getByRole('link', { name: 'Open the page' }).getAttribute('href')).toBe('/');
+    expect((await screen.findByRole('link', { name: 'Open the page' })).getAttribute('href')).toBe(
+      '/',
+    );
     openPrizeAndMessage();
     expect(screen.queryByRole('link', { name: 'Open the page' })).toBeNull();
   });
 
-  it('opens the visitor QR code from the top of the tab', () => {
+  it('opens the visitor QR code from the top of the tab', async () => {
     renderPanel();
-    fireEvent.click(screen.getByRole('button', { name: 'Visitor QR code' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Visitor QR code' }));
     expect(screen.getByRole('dialog', { name: 'Visitor QR code' })).toBeTruthy();
   });
 
@@ -173,6 +175,11 @@ describe('the public page tab of a concert', () => {
       byteSize: drawnPoster.size,
     });
     expect(sendFileToPresignedUrl).toHaveBeenCalledWith(UPLOAD_URL, drawnPoster);
+    await waitFor(() =>
+      expect(screen.getByRole('img', { name: 'Current poster' }).getAttribute('src')).toBe(
+        NEW_POSTER_URL,
+      ),
+    );
   });
 
   it('removes the poster only once confirmed', async () => {
@@ -233,8 +240,8 @@ describe('the public page tab of a concert', () => {
     renderPanel(true);
     await screen.findByRole('button', { name: 'Remove' });
     openPrizeAndMessage();
-    const save = screen.getByRole('button', { name: 'Save' });
-    fireEvent.click(save);
+    fireEvent.change(screen.getByLabelText('Prize to win'), { target: { value: 'A hat' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     const failure = await screen.findByRole('alert');
     expect(failure.closest('[data-failure-notice]')).not.toBeNull();
     expect(screen.getAllByRole('alert')).toHaveLength(1);

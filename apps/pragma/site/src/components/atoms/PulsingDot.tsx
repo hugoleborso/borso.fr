@@ -12,7 +12,7 @@ interface PulsingDotProps {
 export function PulsingDot({ tone }: PulsingDotProps): JSX.Element {
   return (
     <span
-      className={composeClassName('size-2 rounded-full', TONE_CLASS[tone])}
+      className={composeClassName('size-2 shrink-0 rounded-full', TONE_CLASS[tone])}
       style={{ animation: PULSE_ANIMATION }}
       aria-hidden="true"
     />

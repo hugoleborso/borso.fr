@@ -1,10 +1,13 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { QueryClient } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FailureNotice } from '../../components/organisms/FailureNotice';
-import '../../i18n/i18n.setup';
+import { i18next } from '../../i18n/i18n.setup';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { seedBandList } from '../../lib/band/band-start.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 import {
   createIsolatedQueryClient,
   deferred,
@@ -19,7 +22,14 @@ const FOUND_ID = 'bbbbbbbb-2222-4222-8222-222222222222';
 const ABSENT_ID = 'cccccccc-3333-4333-8333-333333333333';
 const CHECKED_AT = '2026-12-26T10:00:00.000Z';
 const PLAYLIST = { id: 'playlist-1', accountId: 'account-hugo', exportedAt: CHECKED_AT };
-const NAMED_SETLIST = { id: SETLIST_ID, name: 'Concert', status: null };
+const NAMED_SETLIST = {
+  id: SETLIST_ID,
+  name: 'Concert',
+  status: 'locked',
+  songIds: [],
+  sessionIds: [],
+  sessionPlaces: [],
+};
 const SETLIST = { ...NAMED_SETLIST, spotifyPlaylist: null };
 const CONNECTED = { status: 'connected', accountId: 'account-hugo', accountName: 'Hugo B.' };
 const NOT_CONNECTED = { status: 'none', accountId: null, accountName: null };
@@ -72,10 +82,11 @@ function renderPage({
   setlist = SETLIST,
   connection = CONNECTED,
   exportAnswer = Promise.resolve(jsonResponse(EXPORTED)),
-}: PageCase = {}): void {
+}: PageCase = {}): QueryClient {
   const reads: Readonly<Record<string, object>> = {
-    [`/api/setlists/${SETLIST_ID}`]: { setlist },
-    [`/api/setlists/${SETLIST_ID}/entries`]: { entries: ENTRIES },
+    ...EMPTY_BAND_ANSWERS,
+    '/api/setlists': { setlists: [setlist] },
+    '/api/setlists/entries': { entries: ENTRIES },
     '/api/songs': { songs: SONGS },
     '/api/spotify/connection': connection,
   };
@@ -85,16 +96,25 @@ function renderPage({
     return read === undefined ? jsonResponse({ error: 'gone' }, 404) : jsonResponse(read);
   });
   activeStubs.push(stub);
+  const client = createIsolatedQueryClient();
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={client}>
       <FailureNotice />
       <MemoryRouter initialEntries={[`/setlists/${SETLIST_ID}`]}>
         <Routes>
           <Route path="/setlists/:setlistId" element={<SetlistEditorPage />} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
+  return client;
+}
+
+function setNetwork(isOnline: boolean): void {
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(isOnline);
+  act(() => {
+    globalThis.dispatchEvent(new Event(isOnline ? 'online' : 'offline'));
+  });
 }
 
 function hasSpotifyLogo(element: HTMLElement): boolean {
@@ -117,6 +137,7 @@ describe('the export of a setlist to Spotify', () => {
   afterEach(() => {
     cleanup();
     for (const stub of activeStubs.splice(0)) stub.restore();
+    vi.restoreAllMocks();
   });
 
   it('creates the playlist, says so, links to it and lists the songs left out', async () => {
@@ -181,5 +202,39 @@ describe('the export of a setlist to Spotify', () => {
     renderPage({ setlist: NAMED_SETLIST });
     await tapMenuEntry('Create the playlist');
     expect(await screen.findByText('Playlist up to date!')).toBeTruthy();
+  });
+
+  it('greys the update without the network, and still shows the playlist and the songs left out', async () => {
+    renderPage();
+    await tapMenuEntry('Create the playlist');
+    await screen.findByText('Playlist up to date!');
+    setNetwork(false);
+    expect(screen.getByRole('link', { name: 'Spotify playlist' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: '1 not on Spotify' })).toBeTruthy();
+    await openMenu();
+    const update = { name: (name: string) => name.endsWith('Update the playlist') };
+    const entry = screen.getByRole('menuitem', update);
+    expect(entry.getAttribute('aria-disabled')).toBe('true');
+    const needsNetwork = i18next.t('common.needsNetwork');
+    expect(within(entry).getByRole('img', { name: needsNetwork })).toBeTruthy();
+
+    setNetwork(true);
+    expect(screen.getByRole('menuitem', update).getAttribute('aria-disabled')).toBeNull();
+    expect(within(screen.getByRole('menu')).queryByRole('img')).toBeNull();
+  });
+
+  it('says it needs the network when the export is cut on a phone that says it is online', async () => {
+    const cut = Promise.reject<Response>(new TypeError('Failed to fetch'));
+    cut.catch(() => undefined);
+    renderPage({ exportAnswer: cut });
+    await tapMenuEntry('Create the playlist');
+    expect(await screen.findAllByText(i18next.t('common.needsNetwork'))).toHaveLength(1);
+  });
+
+  it('shows the playlist another member made on the page already open', async () => {
+    const client = renderPage();
+    await screen.findByText('Last Call');
+    act(() => seedBandList(client, 'setlists', [{ ...SETLIST, spotifyPlaylist: PLAYLIST }]));
+    expect(await screen.findByRole('link', { name: 'Spotify playlist' })).toBeTruthy();
   });
 });

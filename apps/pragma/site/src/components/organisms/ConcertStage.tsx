@@ -46,6 +46,7 @@ const LABEL_TONE_CLASS = {
   installed: 'bg-stage-scrim text-good',
   plain: 'bg-stage-scrim text-stage-ink',
 } as const satisfies Readonly<Record<StageLabelTone, string>>;
+const CHIP_CLASS = 'text-stage-ink hover:bg-stage-press focus-visible:outline-stage-focus';
 const FULL_SCREEN_ROOM_CLASS =
   'pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] ' +
   'portrait:group-has-[article]/full-screen:pb-0 landscape:group-has-[article]/full-screen:pr-0';
@@ -153,7 +154,7 @@ export function ConcertStage({
             key={layer}
             pressed={layers[layer]}
             onPress={() => onLayerToggle(layer)}
-            className="px-2.5"
+            className={composeClassName(CHIP_CLASS, 'px-2.5')}
           >
             {t(STAGE_LAYER_LABEL_KEY[layer])}
           </Chip>
@@ -169,7 +170,11 @@ export function ConcertStage({
         )}
       >
         {STAGE_VIEW_KEYS.map((view) => (
-          <Chip key={view} onPress={() => bridge.fly(view)} className="shrink-0 bg-stage-scrim">
+          <Chip
+            key={view}
+            onPress={() => bridge.fly(view)}
+            className={composeClassName(CHIP_CLASS, 'shrink-0 bg-stage-scrim')}
+          >
             {t(STAGE_VIEW_LABEL_KEY[view])}
           </Chip>
         ))}

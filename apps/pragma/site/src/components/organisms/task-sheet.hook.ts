@@ -3,7 +3,7 @@
 import { nextStatusAfterToggle } from '@domain/task-status.core';
 import { useSyncExternalStore, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { lockFormDuring, whenSaved } from '../../lib/outbox-saving.setup';
+import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
 import { getCurrentTime, readServerTime, subscribeClock } from '../../clock.store';
 import { formatDueDate, isDueDatePast } from '../../lib/formatters.utils';
 import { useCreateTask, useDeleteTask, useUpdateTask } from '../../lib/queries/tasks.queries';

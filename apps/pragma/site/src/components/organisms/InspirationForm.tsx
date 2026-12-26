@@ -6,7 +6,8 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { type JSX, useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { debounce } from '../../lib/debounce.utils';
-import type { InspirationFieldsShape } from '../../lib/queries/inspiration-cache.core';
+import { useIsOnline } from '../../lib/online-status.hook';
+import type { InspirationFieldsShape } from '../../lib/queries/inspirations.queries';
 import { useSongSearch } from '../../lib/queries/songs.queries';
 import type { PassagePlayerControl } from '../../lib/youtube-player.adapter';
 import { AlbumCover } from '../atoms/AlbumCover';
@@ -16,6 +17,9 @@ import { ButtonAnchor } from '../atoms/ButtonAnchor';
 import { Icon } from '../atoms/Icon';
 import { HintText } from '../atoms/HintText';
 import { Input } from '../atoms/Input';
+import { OfflineGlyph } from '../atoms/OfflineGlyph';
+import { keepEnterFromSubmitting } from '../atoms/enter-key.utils';
+import { composeClassName } from '../atoms/class-name.utils';
 import { PassageSecondField } from '../molecules/PassageSecondField';
 import { SongActionRow } from '../molecules/PickableSongRow';
 import { SectionTabs } from '../molecules/SectionTabs';
@@ -56,6 +60,7 @@ export function InspirationForm({
   onClose,
 }: InspirationFormProps): JSX.Element {
   const { t } = useTranslation();
+  const isOnline = useIsOnline();
   const [step, setStep] = useState<InspirationFormStep>(isNew ? 'song' : 'passage');
   const [refusal, setRefusal] = useState<InspirationFormRefusal | null>(null);
   const [searchedTitle, setSearchedTitle] = useState('');
@@ -82,8 +87,10 @@ export function InspirationForm({
 
   const deezerTrackId = useSelector(form.store, (state) => state.values.deezerTrackId);
   const isSearching = shouldSearchDeezerFor(searchedTitle, deezerTrackId);
-  const search = useSongSearch(isSearching ? searchedTitle : '');
+  const search = useSongSearch(isSearching && isOnline ? searchedTitle : '');
   const hits = isSearching ? search.data?.hits : [];
+  const isSearchCutOff = isSearching && !isOnline;
+  const isServiceListed = isSearchCutOff || (hits !== undefined && hits.length > 0);
 
   const writeTrackFields = (next: InspirationFormValues): void => {
     form.setFieldValue('title', next.title);
@@ -169,16 +176,20 @@ export function InspirationForm({
                   maxLength={SONG_TEXT_FIELD_MAX_LENGTH}
                   enterKeyHint="search"
                   onChange={(event) => typeTitle(event.target.value)}
+                  onKeyDown={keepEnterFromSubmitting}
                 />
               </span>
             </label>
           )}
         </form.Subscribe>
-        {hits === undefined || hits.length === 0 ? null : (
+        {isServiceListed ? (
           <section className="flex flex-col gap-1">
-            <h2 className={SECTION_LABEL_CLASS}>{t('inspirations.searchResults')}</h2>
+            <h2 className={composeClassName(SECTION_LABEL_CLASS, 'flex items-center gap-1.5')}>
+              {isSearchCutOff ? <OfflineGlyph /> : null}
+              {t('inspirations.searchResults')}
+            </h2>
             <ul className="m-0 flex list-none flex-col p-0">
-              {hits.map((hit) => (
+              {hits?.map((hit) => (
                 <li key={hit.deezerTrackId}>
                   <SongActionRow
                     title={hit.title}
@@ -191,7 +202,7 @@ export function InspirationForm({
               ))}
             </ul>
           </section>
-        )}
+        ) : null}
         <form.Field name="artist">
           {(field) => (
             <label className={FIELD_CLASS}>

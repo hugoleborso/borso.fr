@@ -3,7 +3,7 @@ import type { DatabaseExecutor } from '../database/client';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import type { WriteActor } from '../notifications/notifications.service';
 import { didClaimSongWithin } from '../songs/songs.service';
-import { arrangeReorder, arrangeReturnedSong, type SongPlace } from './setlist-break.core';
+import { arrangeReorder, arrangeReturnedSong, type SongPlace } from '@domain/setlist-order.core';
 import {
   deleteEntryWithin,
   type EntryInsertShape,
@@ -194,7 +194,7 @@ export async function removeEntryAndCompact(
   return outcome;
 }
 
-export type ReorderResult = { kind: 'ok' } | { kind: 'stale' } | { kind: 'not-found' };
+export type ReorderResult = { kind: 'ok'; orderedIds: string[] } | { kind: 'not-found' };
 
 export async function reorderEntries(
   setlistId: string,
@@ -207,9 +207,8 @@ export async function reorderEntries(
     if (!isSetlistClaimed) return { kind: 'not-found' };
     const runningOrder = await listItemsWithin(executor, setlistId);
     const orderedIds = arrangeReorder(runningOrder, entryIds);
-    if (orderedIds === null) return { kind: 'stale' };
     await writeItemOrderWithin(executor, runningOrder, orderedIds);
-    return { kind: 'ok' };
+    return { kind: 'ok', orderedIds };
   });
   if (reorder.kind !== 'ok') return reorder;
   await notifySetlistChangedById(setlistId, actor);

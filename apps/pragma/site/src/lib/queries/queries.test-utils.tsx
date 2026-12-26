@@ -74,9 +74,11 @@ async function answerOneRead(
   const readRequest = new Request(`${STUB_BASE_URL}${read.path}`, { headers: { ...read.headers } });
   calls.push(readRequest);
   const response = await handler(readRequest);
+  const etag = response.headers.get('etag');
   return {
     status: response.status,
     contentType: response.headers.get('content-type'),
+    ...(etag === null ? {} : { etag }),
     body: await response.text(),
   };
 }

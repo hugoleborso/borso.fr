@@ -1,46 +1,34 @@
 /** @Feature concert-registrations */
 
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
-import type { ConcertPrizeIcon } from '@domain/concert-prize.core';
 import { ApiError, api } from '../api.client';
-import { writeKeepingStaleness } from './cache-write.queries';
 import {
   forgetRegistration,
   rememberFirstRegistration,
   type StoredRegistration,
 } from '../registration-token.adapter';
-import { savePoster } from './concert-poster.queries';
+import { STALE_ON_EVERY_VISIT_MS } from './network-retry.core';
 import { isRegistrationGone } from '../../routes/concerts/concert-sign-up.core';
 
 export const concertRegistrationKeys = {
   all: ['concert-registrations'] as const,
   upcoming: () => [...concertRegistrationKeys.all, 'upcoming'] as const,
   members: () => [...concertRegistrationKeys.all, 'members'] as const,
-  announcement: (sessionId: string) =>
-    [...concertRegistrationKeys.all, 'announcement', sessionId] as const,
-  registrations: (sessionId: string) =>
-    [...concertRegistrationKeys.all, 'registrations', sessionId] as const,
-  fanWishes: () => [...concertRegistrationKeys.all, 'fan-wishes'] as const,
+  ofAnotherConcert: (sessionId: string) =>
+    [...concertRegistrationKeys.all, 'of-another-concert', sessionId] as const,
   remembered: (registrationId: string) =>
     [...concertRegistrationKeys.all, 'remembered', registrationId] as const,
 };
 
 const concertRegistrationsApi = api.api['concert-registrations'];
 
-const STALE_ON_EVERY_VISIT_MS = 0;
 const CHECKED_ONCE_PER_VISIT = Infinity;
-export const CONCERT_REGISTRATIONS_WRITE_SCOPE = { id: 'concert-registrations-writes' } as const;
 
 type UpcomingConcertsResponse = InferResponseType<typeof concertRegistrationsApi.upcoming.$get>;
 export type UpcomingConcert = UpcomingConcertsResponse['concerts'][number];
-export type RegistrationsResponse = InferResponseType<
-  (typeof concertRegistrationsApi.concerts)[':sessionId']['registrations']['$get'],
-  200
->;
-export type ConcertRegistrationEntry = RegistrationsResponse['registrations'][number];
 
 // @FollowsBlueprint query-module
 export function useUpcomingConcerts() {
@@ -159,136 +147,6 @@ export function useAmendRegistration() {
         throw new ApiError(response.status, `amend ${response.status}`, refusal);
       }
       return response.json();
-    },
-  });
-}
-
-export function useConcertAnnouncement(sessionId: string) {
-  return useQuery({
-    queryKey: concertRegistrationKeys.announcement(sessionId),
-    queryFn: async () => {
-      const response = await api.api['concert-registrations'].concerts[
-        ':sessionId'
-      ].announcement.$get({ param: { sessionId } });
-      if (!response.ok)
-        throw new ApiError(response.status, `announcement ${response.status}`, null);
-      return response.json();
-    },
-  });
-}
-
-export function useConcertRegistrations(sessionId: string) {
-  return useQuery({
-    queryKey: concertRegistrationKeys.registrations(sessionId),
-    queryFn: async () => {
-      const response = await api.api['concert-registrations'].concerts[
-        ':sessionId'
-      ].registrations.$get({ param: { sessionId } });
-      if (!response.ok)
-        throw new ApiError(response.status, `registrations ${response.status}`, null);
-      return response.json();
-    },
-    staleTime: STALE_ON_EVERY_VISIT_MS,
-  });
-}
-
-interface RemoveRegistrationVariables {
-  readonly sessionId: string;
-  readonly registrationId: string;
-}
-
-interface RegistrationsSnapshot {
-  readonly previousRegistrations: RegistrationsResponse | undefined;
-}
-
-function dropRegistrationFromList(queryClient: QueryClient, removed: RemoveRegistrationVariables) {
-  const isKept = (entry: ConcertRegistrationEntry) => entry.id !== removed.registrationId;
-  const key = concertRegistrationKeys.registrations(removed.sessionId);
-  writeKeepingStaleness<RegistrationsResponse>(queryClient, key, (old) =>
-    old === undefined ? old : { registrations: old.registrations.filter(isKept) },
-  );
-}
-
-// @FollowsBlueprint query-optimistic-mutation
-export function useRemoveConcertRegistration() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: CONCERT_REGISTRATIONS_WRITE_SCOPE,
-    mutationKey: concertRegistrationKeys.all,
-    mutationFn: async (variables: RemoveRegistrationVariables) => {
-      const response = await concertRegistrationsApi.concerts[':sessionId'].registrations[
-        ':registrationId'
-      ].$delete({ param: variables });
-      const isRemoved = response.ok || isRegistrationGone(response.status);
-      if (!isRemoved) throw new ApiError(response.status, `remove ${response.status}`, null);
-    },
-    onMutate: async (variables): Promise<RegistrationsSnapshot> => {
-      const key = concertRegistrationKeys.registrations(variables.sessionId);
-      await queryClient.cancelQueries({ queryKey: key });
-      const previousRegistrations = queryClient.getQueryData<RegistrationsResponse>(key);
-      dropRegistrationFromList(queryClient, variables);
-      return { previousRegistrations };
-    },
-    onSuccess: async (_removed, variables) => {
-      const key = concertRegistrationKeys.registrations(variables.sessionId);
-      await queryClient.cancelQueries({ queryKey: key });
-      dropRegistrationFromList(queryClient, variables);
-      void queryClient.invalidateQueries({ queryKey: key });
-    },
-    onError: (_error, variables, context) => {
-      if (context?.previousRegistrations === undefined) return;
-      const key = concertRegistrationKeys.registrations(variables.sessionId);
-      writeKeepingStaleness(queryClient, key, context.previousRegistrations);
-      void queryClient.invalidateQueries({ queryKey: key });
-    },
-  });
-}
-
-export function useFanWishSongIds(isEnabled: boolean) {
-  return useQuery({
-    queryKey: concertRegistrationKeys.fanWishes(),
-    queryFn: async () => {
-      const response = await api.api['concert-registrations']['fan-wishes'].$get();
-      if (!response.ok) throw new ApiError(response.status, `fan wishes ${response.status}`, null);
-      return response.json();
-    },
-    enabled: isEnabled,
-  });
-}
-
-interface AnnouncementVariables {
-  readonly sessionId: string;
-  readonly message?: string | null;
-  readonly prizeLabel?: string | null;
-  readonly prizeIcon?: ConcertPrizeIcon;
-  readonly poster?: File | null;
-}
-
-// @FollowsBlueprint query-pessimistic-mutation
-export function useSaveConcertAnnouncement() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (variables: AnnouncementVariables) => {
-      const posterS3Key = await savePoster(variables.sessionId, variables.poster);
-      const response = await concertRegistrationsApi.concerts[':sessionId'].announcement.$patch({
-        param: { sessionId: variables.sessionId },
-        json: {
-          ...(variables.message === undefined ? {} : { message: variables.message }),
-          ...(variables.prizeLabel === undefined ? {} : { prizeLabel: variables.prizeLabel }),
-          ...(variables.prizeIcon === undefined ? {} : { prizeIcon: variables.prizeIcon }),
-          ...(posterS3Key === undefined ? {} : { posterS3Key }),
-        },
-      });
-      if (!response.ok)
-        throw new ApiError(response.status, `announcement ${response.status}`, null);
-      return response.json();
-    },
-    onSuccess: (announcement, variables) => {
-      writeKeepingStaleness(
-        queryClient,
-        concertRegistrationKeys.announcement(variables.sessionId),
-        announcement,
-      );
     },
   });
 }

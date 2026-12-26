@@ -57,6 +57,7 @@ function CalendarFeedList({
           <Button
             icon="trash"
             type="button"
+            needsNetwork
             variant="quiet"
             onClick={() => onRemove(feed)}
             disabled={isRemoving}
@@ -110,6 +111,7 @@ function AddressField({ onSave }: AddressFieldProps): JSX.Element {
         <Button
           icon="clipboard"
           type="button"
+          needsNetwork
           variant="secondary"
           onClick={() => void pasteAndConnect()}
         >
@@ -147,6 +149,7 @@ function AddressField({ onSave }: AddressFieldProps): JSX.Element {
             <Button
               icon="check"
               type="submit"
+              needsNetwork
               variant="secondary"
               disabled={isSubmitDisabled(canSubmit, isSubmitting)}
             >
@@ -174,7 +177,13 @@ export function CalendarFeedForm(props: CalendarFeedFormProps): JSX.Element {
     feed.name ?? t('account.calendarFeedUnnamed', { position: props.feeds.indexOf(feed) + 1 });
   const addButton = (
     <div>
-      <Button icon="plus" type="button" variant="secondary" onClick={() => setIsAdding(true)}>
+      <Button
+        icon="plus"
+        type="button"
+        needsNetwork
+        variant="secondary"
+        onClick={() => setIsAdding(true)}
+      >
         {t('account.calendarFeedAdd')}
       </Button>
     </div>

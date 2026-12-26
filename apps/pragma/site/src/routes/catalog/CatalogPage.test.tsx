@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { FailureNotice } from '../../components/organisms/FailureNotice';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -12,6 +11,8 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { CatalogPage } from './CatalogPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { whenBandStarted } from '../../lib/band/band-start.test-utils';
 
 function answerCatalogApi(request: Request): Response {
   if (request.url.includes('/api/songs')) return jsonResponse({ songs: [] });
@@ -19,15 +20,16 @@ function answerCatalogApi(request: Request): Response {
   return new Response(null, { status: 404 });
 }
 
-function renderCatalogPage(): void {
+async function renderCatalogPage(): Promise<void> {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider client={createIsolatedQueryClient()}>
       <FailureNotice />
       <MemoryRouter initialEntries={['/catalog']}>
         <CatalogPage />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
+  await whenBandStarted();
 }
 
 // @FollowsBlueprint test-component-render
@@ -43,8 +45,8 @@ describe('the songs page', () => {
     stub?.restore();
   });
 
-  it('pins the title, the search and the filters together at the top', () => {
-    renderCatalogPage();
+  it('pins the title, the search and the filters together at the top', async () => {
+    await renderCatalogPage();
     const pinned = screen
       .getByRole('heading', { level: 1, name: 'Songs' })
       .closest('[data-page-header]');
@@ -57,8 +59,8 @@ describe('the songs page', () => {
     ).toBeNull();
   });
 
-  it('names the current filter on one button and changes it from the menu, with no sliding row', () => {
-    renderCatalogPage();
+  it('names the current filter on one button and changes it from the menu, with no sliding row', async () => {
+    await renderCatalogPage();
     fireEvent.click(screen.getByRole('button', { name: 'Filter: All' }));
     expect(screen.getAllByRole('menuitem')).toHaveLength(8);
     fireEvent.click(screen.getByRole('menuitem', { name: 'Rehearsed' }));
@@ -66,8 +68,8 @@ describe('the songs page', () => {
     expect(document.querySelector('[class*="overflow-x-auto"]')).toBeNull();
   });
 
-  it('opens the Add a song page, carrying no title when nothing was searched', () => {
-    renderCatalogPage();
+  it('opens the Add a song page, carrying no title when nothing was searched', async () => {
+    await renderCatalogPage();
     const addSong = screen.getByRole('link', { name: 'Add a song' });
     expect(addSong.getAttribute('href')).toBe('/catalog/add');
     expect(addSong.dataset.variant).toBe('primary');
@@ -76,7 +78,7 @@ describe('the songs page', () => {
   it('says in a sentence that the latest data could not be loaded when the server refuses the read', async () => {
     stub?.restore();
     stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 400)));
-    renderCatalogPage();
+    await renderCatalogPage();
     expect((await screen.findByRole('alert')).textContent).toBe(
       'The latest data could not be loaded. Check the connection.',
     );

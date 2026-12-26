@@ -32,3 +32,9 @@ export function buildOptimisticSession(id: string, variables: SessionCreateVaria
     friendsCountPerMember: null,
   };
 }
+
+// @FollowsBlueprint core-projection
+export function selectAskedApart(variables: SessionCreateVariables): unknown {
+  const isPractice = variables.kind === 'practice';
+  return isPractice ? { origin: variables.origin ?? null } : undefined;
+}

@@ -1,10 +1,9 @@
 // @vitest-environment jsdom
 import { FailureNotice } from '../../components/organisms/FailureNotice';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, describe, expect, it, onTestFinished } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
@@ -12,10 +11,10 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
-import { outbox } from '../../lib/api.client';
-import { forgetSessionMember, rememberSessionMember } from '../../lib/session-marker.adapter';
 import { stubLayout } from '../../components/molecules/layout.test-utils';
 import { ImprovementsPage } from './ImprovementsPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 
 const DARK_MODE = {
   id: 'improvement-dark',
@@ -47,21 +46,23 @@ const SHIPPED_PLACEHOLDER = {
 function answerApi(request: Request): Response {
   const { pathname } = new URL(request.url);
   if (pathname === '/api/improvements' && request.method === 'POST') {
-    return jsonResponse({ improvement: { ...DARK_MODE, id: 'improvement-new' } }, 201);
+    return jsonResponse({}, 201);
   }
   if (pathname === '/api/improvements')
     return jsonResponse({ improvements: [DARK_MODE, CRASH_ON_RELOAD, SHIPPED_PLACEHOLDER] });
-  return new Response(null, { status: 404 });
+  if (pathname === '/api/members')
+    return jsonResponse({ members: [{ id: 'member-1', firstName: 'Ada' }] });
+  return jsonResponse(EMPTY_BAND_ANSWERS[pathname] ?? {});
 }
 
 function renderImprovementsPage(): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
       <MemoryRouter initialEntries={['/improvements']}>
         <ImprovementsPage />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -165,11 +166,6 @@ describe('the improvements page', () => {
   });
 
   it('says a refused save once, over its open sheet, and with the words typed once it is closed', async () => {
-    rememberSessionMember('member-1');
-    onTestFinished(async () => {
-      await Promise.all(outbox.read().refused.map(({ key }) => outbox.dismissRefusal(key)));
-      forgetSessionMember();
-    });
     stub?.restore();
     stub = stubFetch((request) =>
       Promise.resolve(

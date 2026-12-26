@@ -2,21 +2,17 @@ import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import type { WriteActor } from '../notifications/notifications.service';
-import {
-  countSongsBeforeEachBreak,
-  mergeSetlistItems,
-  placeBreakAfter,
-  type SetlistItem,
-} from './setlist-break.core';
+import { countSongsBefore, placeBreakAfter, type SetlistItem } from '@domain/setlist-order.core';
 import {
   deleteBreakWithin,
   findBreakWithin,
   insertBreakWithin,
+  listAllBreaks,
   listBreaks,
   type SetlistBreakRow,
   updateBreakLabel,
 } from './setlist-break.repository';
-import { listEntries } from './setlist-entry.repository';
+import { listAllEntries, listEntries } from './setlist-entry.repository';
 import {
   compactItemsWithin,
   listItemsWithin,
@@ -36,8 +32,14 @@ export interface SetlistBreakView extends SetlistBreakRow {
 export async function getBreaks(setlistId: string): Promise<SetlistBreakView[]> {
   const [entries, breaks] = await Promise.all([listEntries(setlistId), listBreaks(setlistId)]);
   addWideEventFields({ 'setlist.id': setlistId, 'setlist.breaks': breaks.length });
-  const songsBefore = countSongsBeforeEachBreak(mergeSetlistItems(entries, breaks));
-  return breaks.map((row) => ({ ...row, songsBefore: songsBefore.get(row.id) ?? 0 }));
+  return countSongsBefore(entries, breaks);
+}
+
+// @FollowsBlueprint service-read-model
+export async function getAllBreaks(): Promise<SetlistBreakView[]> {
+  const [entries, breaks] = await Promise.all([listAllEntries(), listAllBreaks()]);
+  addWideEventFields({ 'setlist.breaks': breaks.length });
+  return countSongsBefore(entries, breaks);
 }
 
 export type InsertBreakOutcome =

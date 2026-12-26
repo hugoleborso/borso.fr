@@ -338,6 +338,16 @@ export const pragmaManifest: ArchitectureManifest = {
       access: 'open',
     },
     {
+      id: 'browser-page-visibility',
+      icon: '👁️',
+      name: 'Page visibility',
+      technology: 'document.visibilityState and its change event',
+      description:
+        'Tells whether a member can see the page, so the message about a deleted thing leaves the phone only once it has been shown.',
+      boundary: 'browser-platform',
+      access: 'open',
+    },
+    {
       id: 'browser-resize-observer',
       icon: '📏',
       name: 'Element resize observation',

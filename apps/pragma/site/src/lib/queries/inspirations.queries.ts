@@ -1,32 +1,29 @@
 /** @Feature inspirations */
 
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { InferResponseType } from 'hono/client';
-import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
-import {
-  buildOptimisticInspiration,
-  type InspirationAuthor,
-  type InspirationFieldsShape,
-  mergeInspirationChanges,
-} from './inspiration-cache.core';
-import { writeKeepingStaleness } from './cache-write.queries';
-import { isInspirationDeletedMeanwhile } from './inspiration-refusal.core';
-import { replaceEntityById, settleTemporaryEntity } from './optimistic.utils';
+import { countSketchesByInspiration } from '@domain/inspiration.core';
+import { useLiveQuery } from '@tanstack/react-db';
+import { useMemo } from 'react';
+import type { api } from '../api.client';
+import { useBandChange } from '../band/band-change.hook';
+import type { BandRow } from '../band/band-lists.setup';
+import { useBandRead } from '../band/band-read.hook';
+import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import { listInspirationUses } from './sketches.utils';
 
-const INSPIRATIONS_WRITE_SCOPE = { id: 'inspirations-writes' } as const;
+export type InspirationRecord = BandRow<'inspirations'>;
+export type InspirationFieldsShape = Omit<
+  Parameters<typeof api.api.inspirations.$post>[0]['json'],
+  'id'
+>;
 
-export const inspirationKeys = {
-  all: ['inspirations'] as const,
-  list: () => [...inspirationKeys.all, 'list'] as const,
-};
-
-type InspirationsListResponse = InferResponseType<typeof api.api.inspirations.$get, 200>;
-export type InspirationRecord = InspirationsListResponse['inspirations'][number];
-type InspirationCreateBody = Parameters<typeof api.api.inspirations.$post>[0]['json'];
+export interface InspirationAuthor {
+  readonly memberId: string;
+  readonly firstName: string;
+}
 
 export interface InspirationCreation {
   readonly id: string;
-  readonly fields: Omit<InspirationCreateBody, 'id'>;
+  readonly fields: InspirationFieldsShape;
   readonly author: InspirationAuthor | null;
 }
 
@@ -35,161 +32,77 @@ export interface InspirationEdit {
   readonly changes: InspirationFieldsShape;
 }
 
-interface ListSnapshot {
-  readonly previousList: InspirationsListResponse | undefined;
+function useSketchCounts(): ReadonlyMap<string, number> | undefined {
+  const { collections } = readBand();
+  const { data: lanes } = useLiveQuery((query) => query.from({ lane: collections.sketchLanes }));
+  const { data: clips } = useLiveQuery((query) => query.from({ clip: collections.sketchClips }));
+  const counts = useMemo(
+    () => countSketchesByInspiration(listInspirationUses(lanes, clips)),
+    [lanes, clips],
+  );
+  return useBandRead(['sketchLanes', 'sketchClips'], counts).data;
 }
 
-async function writeList(
-  queryClient: QueryClient,
-  rewrite: (inspirations: readonly InspirationRecord[]) => InspirationRecord[],
-): Promise<ListSnapshot> {
-  const listKey = inspirationKeys.list();
-  await queryClient.cancelQueries({ queryKey: listKey });
-  const previousList = queryClient.getQueryData<InspirationsListResponse>(listKey);
-  settleList(queryClient, rewrite);
-  return { previousList };
-}
-
-function settleList(
-  queryClient: QueryClient,
-  rewrite: (inspirations: readonly InspirationRecord[]) => InspirationRecord[],
-): void {
-  writeKeepingStaleness<InspirationsListResponse>(queryClient, inspirationKeys.list(), (old) => {
-    if (old === undefined) return old;
-    return { inspirations: rewrite(old.inspirations) };
-  });
-}
-
-function restoreList(queryClient: QueryClient, snapshot: ListSnapshot | undefined): void {
-  if (snapshot?.previousList === undefined) return;
-  writeKeepingStaleness(queryClient, inspirationKeys.list(), snapshot.previousList);
-}
-
-function recoverListAfterRefusal(
-  queryClient: QueryClient,
-  snapshot: ListSnapshot | undefined,
-  error: unknown,
-): void {
-  const isDeletedMeanwhile = isInspirationDeletedMeanwhile(error);
-  if (!isDeletedMeanwhile) {
-    restoreList(queryClient, snapshot);
-    return;
-  }
-  void queryClient.invalidateQueries({ queryKey: inspirationKeys.list() });
-}
-
-// @FollowsBlueprint query-module
+// @FollowsBlueprint query-band-read
 export function useInspirationsList() {
-  return useQuery({
-    queryKey: inspirationKeys.list(),
-    queryFn: async () => {
-      const response = await api.api.inspirations.$get();
-      if (!response.ok) {
-        throw new ApiError(response.status, `inspirations ${response.status}`, null);
-      }
-      return response.json();
-    },
-  });
+  const { collections } = readBand();
+  const { data: rows } = useLiveQuery((query) =>
+    query
+      .from({ inspiration: collections.inspirations })
+      .orderBy(({ inspiration }) => inspiration.createdAt, 'desc')
+      .orderBy(({ inspiration }) => inspiration.id, 'desc'),
+  );
+  const sketchCounts = useSketchCounts();
+  return useBandRead(
+    ['inspirations'],
+    useMemo(() => {
+      if (sketchCounts === undefined) return { inspirations: rows };
+      return {
+        inspirations: rows.map((row) => ({ ...row, sketchCount: sketchCounts.get(row.id) ?? 0 })),
+      };
+    }, [rows, sketchCounts]),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-insert
+// @FollowsBlueprint query-band-change
 export function useCreateInspiration() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: INSPIRATIONS_WRITE_SCOPE,
-    mutationKey: inspirationKeys.all,
-    mutationFn: async ({ id, fields }: InspirationCreation) => {
-      const response = await api.api.inspirations.$post({ json: { id, ...fields } });
-      if (!isResponseSuccessful(response)) {
-        throw new ApiError(
-          response.status,
-          `create ${response.status}`,
-          await readErrorBody(response),
-        );
-      }
-      return response.json();
-    },
-    onMutate: async ({ id, fields, author }) => {
-      const optimistic = buildOptimisticInspiration(
-        { id, ...fields },
-        author,
-        new Date().toISOString(),
-      );
-      const snapshot = await writeList(queryClient, (inspirations) => [
-        optimistic,
-        ...inspirations.filter((listed) => listed.id !== optimistic.id),
-      ]);
-      return { ...snapshot, temporaryId: optimistic.id };
-    },
-    onSuccess: (data, _variables, context) => {
-      settleList(queryClient, (inspirations) =>
-        settleTemporaryEntity(inspirations, context.temporaryId, data.inspiration),
-      );
-    },
-    onError: (_error, _variables, context) => {
-      restoreList(queryClient, context);
-    },
-  });
+  const { inspirations } = readBand().collections;
+  return useBandChange(({ id, fields, author }: InspirationCreation) =>
+    changeBand('createInspiration', () => {
+      inspirations.insert({
+        ...fields,
+        id,
+        authorMemberId: author?.memberId ?? null,
+        authorName: author?.firstName ?? null,
+        createdAt: new Date().toISOString(),
+        sketchCount: 0,
+      });
+    }),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useUpdateInspiration() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: INSPIRATIONS_WRITE_SCOPE,
-    mutationKey: inspirationKeys.all,
-    mutationFn: async ({ id, changes }: InspirationEdit) => {
-      const response = await api.api.inspirations[':id'].$patch({ param: { id }, json: changes });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `update ${response.status}`,
-          await readErrorBody(response),
-        );
-      }
-      return response.json();
-    },
-    onMutate: async ({ id, changes }) =>
-      await writeList(queryClient, (inspirations) =>
-        replaceEntityById(inspirations, id, (inspiration) =>
-          mergeInspirationChanges(inspiration, changes),
-        ),
-      ),
-    onSuccess: (data) => {
-      if (!('inspiration' in data)) return;
-      settleList(queryClient, (inspirations) =>
-        replaceEntityById(inspirations, data.inspiration.id, () => data.inspiration),
-      );
-    },
-    onError: (error, _variables, context) => {
-      recoverListAfterRefusal(queryClient, context, error);
-    },
-  });
+  const { inspirations } = readBand().collections;
+  return useBandChange(({ id, changes }: InspirationEdit) =>
+    changeBandRow('updateInspiration', 'inspirations', id, {
+      patch: changes,
+      draw: () => {
+        inspirations.update(id, (inspiration) => {
+          Object.assign(inspiration, changes);
+        });
+      },
+    }),
+  );
 }
 
-// @FollowsBlueprint query-optimistic-mutation
+// @FollowsBlueprint query-band-change
 export function useDeleteInspiration() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    scope: INSPIRATIONS_WRITE_SCOPE,
-    mutationKey: inspirationKeys.all,
-    mutationFn: async ({ id }: { readonly id: string }) => {
-      const response = await api.api.inspirations[':id'].$delete({ param: { id } });
-      if (!response.ok) {
-        throw new ApiError(
-          response.status,
-          `delete ${response.status}`,
-          await readErrorBody(response),
-        );
-      }
-      return response.json();
-    },
-    onMutate: async ({ id }) =>
-      await writeList(queryClient, (inspirations) =>
-        inspirations.filter((inspiration) => inspiration.id !== id),
-      ),
-    onError: (error, _variables, context) => {
-      recoverListAfterRefusal(queryClient, context, error);
-    },
-  });
+  const { inspirations } = readBand().collections;
+  return useBandChange(({ id }: { readonly id: string }) =>
+    changeBand('deleteInspiration', () => {
+      const isListed = inspirations.has(id);
+      if (isListed) inspirations.delete(id);
+    }),
+  );
 }

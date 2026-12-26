@@ -5,7 +5,7 @@ import type { SetlistSpotifyPlaylist } from '@domain/spotify-playlist.core';
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { followSaving } from '../../lib/outbox-saving.setup';
+import { followSaving } from '../../lib/saving-follow-up.setup';
 import { useNavigateTo } from '../../lib/navigation.hook';
 import { useDeleteSetlist, useRenameSetlist } from '../../lib/queries/setlists.queries';
 import { useExportSetlistToSpotify } from '../../lib/queries/setlist-spotify-playlist.queries';
@@ -74,7 +74,7 @@ export function SetlistHeaderActions({
   });
   const exportPlaylist = (): void =>
     exportToSpotify.mutate(
-      { setlistId, name: displayedName },
+      { setlistId, untitledName: t('setlist.untitled') },
       {
         onSuccess: () => onPlaylistSettled({ kind: 'exported' }),
         onError: (error) => onPlaylistSettled({ kind: 'refused', error }),
@@ -86,7 +86,7 @@ export function SetlistHeaderActions({
     brand: 'spotify',
     tone: 'default',
     ...(spotifyEntry.canExport
-      ? { onSelect: exportPlaylist }
+      ? { needsNetwork: true, onSelect: exportPlaylist }
       : { hint: spotifyEntry.hintKey === null ? null : t(spotifyEntry.hintKey) }),
   } as const;
 

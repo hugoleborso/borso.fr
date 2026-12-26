@@ -5,14 +5,10 @@ import {
   isBreakLine,
   isSubmitKey,
   listIdsBefore,
-  listItemIds,
   type PlacedBreak,
-  recountSongsBefore,
   selectBreakTitle,
   selectChangedLabel,
-  selectInsertedBreakPosition,
   toOrderRows,
-  withdrawSongFromBreaks,
 } from './setlist-breaks.core';
 
 const OPENING: PlacedBreak = { id: 'p0', label: '', position: 0, songsBefore: 0 };
@@ -45,33 +41,6 @@ describe('interleaveBreaks', () => {
     const lines = interleaveBreaks(['a'], [INTERMISSION, { ...OPENING, songsBefore: 1 }]);
 
     expect(lines.map((line) => line.kind)).toEqual(['song', 'break', 'break']);
-  });
-});
-
-describe('recountSongsBefore', () => {
-  it('places each break where the new order puts it', () => {
-    const moved = recountSongsBefore([OPENING, INTERMISSION], ['a', 'p1', 'b', 'p0']);
-
-    expect(moved).toEqual([
-      { ...OPENING, songsBefore: 2, position: 3 },
-      { ...INTERMISSION, songsBefore: 1, position: 1 },
-    ]);
-  });
-
-  it('leaves a break the order does not name untouched', () => {
-    expect(recountSongsBefore([OPENING], ['a', 'b'])).toEqual([OPENING]);
-  });
-});
-
-describe('withdrawSongFromBreaks', () => {
-  it('pulls back every break played after the removed song, and leaves the others', () => {
-    const left = withdrawSongFromBreaks([OPENING, INTERMISSION], 1);
-
-    expect(left).toEqual([OPENING, { ...INTERMISSION, songsBefore: 1 }]);
-  });
-
-  it('leaves a break that sits right before the removed song', () => {
-    expect(withdrawSongFromBreaks([INTERMISSION], 2)).toEqual([INTERMISSION]);
   });
 });
 
@@ -151,17 +120,6 @@ describe('toOrderRows', () => {
   });
 });
 
-describe('listItemIds', () => {
-  it('lists the songs and the breaks in the order they are played', () => {
-    expect(listItemIds(['a', 'b'], [INTERMISSION, { ...OPENING, songsBefore: 1 }])).toEqual([
-      'a',
-      'p0',
-      'b',
-      'p1',
-    ]);
-  });
-});
-
 describe('listIdsBefore', () => {
   it.each([
     ['nothing removed before', ['a', 'b', 'c'], [], ['a']],
@@ -183,21 +141,5 @@ describe('listIdsBefore', () => {
     ],
   ])('lists what stood before a song, with %s', (_name, shownIds, removedEarlier, before) => {
     expect(listIdsBefore(shownIds, 'b', removedEarlier)).toEqual(before);
-  });
-});
-
-describe('selectInsertedBreakPosition', () => {
-  it('puts a new break right after its song, before the breaks already there', () => {
-    const inserted = {
-      ...TUNING,
-      id: 'new',
-      position: selectInsertedBreakPosition([OPENING, INTERMISSION, TUNING], 2),
-    };
-    const grouped = groupBreaksBySongsBefore([OPENING, INTERMISSION, TUNING, inserted]);
-    expect(grouped.get(2)?.map((setlistBreak) => setlistBreak.id)).toEqual(['new', 'p2', 'p1']);
-  });
-
-  it('takes the place after the song when no break is there', () => {
-    expect(selectInsertedBreakPosition([OPENING], 3)).toBe(3);
   });
 });

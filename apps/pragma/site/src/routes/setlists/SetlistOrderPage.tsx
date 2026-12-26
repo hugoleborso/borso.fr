@@ -6,7 +6,6 @@ import { sayWhenGone } from '../../lib/missing-record.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useTranslation } from 'react-i18next';
 import { useParams, useSearchParams } from 'react-router-dom';
-import { isReadUnanswered } from '../../lib/failure-notice.core';
 import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { ButtonLink } from '../../components/atoms/ButtonLink';
@@ -15,24 +14,19 @@ import { NotFoundNotice } from '../../components/molecules/NotFoundNotice';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { SetlistOrderList } from '../../components/organisms/SetlistOrderList';
 import { interleaveBreaks, toOrderRows } from '../../components/organisms/setlist-breaks.core';
-import {
-  useBreaksFollowingEntries,
-  useSetlistBreaks,
-} from '../../lib/queries/setlist-breaks.queries';
+import { useSetlistBreaks } from '../../lib/queries/setlist-breaks.queries';
 import {
   useReorderSetlist,
-  useSetlistEntriesToReorder,
+  useSetlistEntries,
   useUpdateSetlistEntry,
 } from '../../lib/queries/setlist-entries.queries';
 import { useSetlist } from '../../lib/queries/setlists.queries';
 import { useSongsList } from '../../lib/queries/songs.queries';
-import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
-import { useIsOnline } from '../../components/molecules/online-status.hook';
-import { useOutbox } from '../../components/molecules/outbox.hook';
+import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { useStepBackTo } from '../../components/molecules/step-back.hook';
 import { formatSetlistOrder } from '../../components/organisms/setlist-editor.utils';
 import { useCopyText } from '../../lib/copy-text.hook';
-import { isOrderReadyToEdit, ORDER_BACK_PARAM, selectOrderExitPath } from './setlist-order.core';
+import { ORDER_BACK_PARAM, selectOrderExitPath } from './setlist-order.core';
 import { ReadStatus } from '../../components/molecules/ReadStatus';
 
 const NO_ROWS: readonly never[] = [];
@@ -53,15 +47,11 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
   const exitPath = selectOrderExitPath(setlistId, searchParams.get(ORDER_BACK_PARAM));
   const stepBackToExit = useStepBackTo(exitPath);
   const setlistQuery = useSetlist(setlistId);
-  const entriesQuery = useSetlistEntriesToReorder(setlistId);
-  const isOnline = useIsOnline();
-  const { waitingRoots } = useOutbox();
+  const entriesQuery = useSetlistEntries(setlistId);
   const breaksQuery = useSetlistBreaks(setlistId);
-  const breaksFollowing = useBreaksFollowingEntries();
   const songsQuery = useSongsList();
   const reorder = useReorderSetlist();
   const updateEntry = useUpdateSetlistEntry();
-  const [isOrderShown, setIsOrderShown] = useState(false);
   const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
   const setlistEntries = entriesQuery.data?.entries ?? NO_ROWS;
   const songsById = useMemo(() => indexRows(songsQuery.data?.songs), [songsQuery.data]);
@@ -72,20 +62,11 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
   };
   const setlist = setlistQuery.data?.setlist ?? null;
 
-  const isOrderUnread = isReadUnanswered(entriesQuery);
-  const canReorder =
-    isOrderShown ||
-    isOrderReadyToEdit({
-      isFetchedAfterMount: entriesQuery.isFetchedAfterMount && !isOrderUnread,
-      hasKnownOrder: entriesQuery.data !== undefined,
-      isOnline,
-      waitingRoots,
-    });
-  if (canReorder && !isOrderShown) setIsOrderShown(true);
-  if (!canReorder && isOrderUnread) {
+  const orderOutcome = selectReadOutcome([entriesQuery]);
+  if (orderOutcome === 'unread') {
     return <NotFoundNotice message={null} backTo={exitPath} backLabel={t('setlist.title')} />;
   }
-  if (!canReorder || selectReadOutcome([setlistQuery]) === 'loading') {
+  if (orderOutcome === 'loading' || selectReadOutcome([setlistQuery]) === 'loading') {
     return (
       <p className="px-4 py-4 text-meta text-ink-soft italic sm:px-9 sm:py-7">
         {t('common.loading')}
@@ -137,10 +118,7 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
           <SetlistOrderList
             rows={rows}
             pinnedArea={pinnedArea}
-            onReorder={(orderedIds) => {
-              const undoBreaks = breaksFollowing.followReorder(setlistId, orderedIds);
-              reorder.mutate({ setlistId, entryIds: [...orderedIds] }, { onError: undoBreaks });
-            }}
+            onReorder={(orderedIds) => reorder.mutate({ setlistId, entryIds: orderedIds })}
             onEnergyChange={(entryId, level) =>
               updateEntry.mutate({ setlistId, entryId, energy: level })
             }

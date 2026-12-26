@@ -1,21 +1,14 @@
 /** @Feature studies */
 
-import { useQuery } from '@tanstack/react-query';
-import { ApiError, api } from '../api.client';
+import { useLiveQuery } from '@tanstack/react-db';
+import { useBandRead } from '../band/band-read.hook';
+import { readBand } from '../band/band.setup';
 
-export const studyKeys = {
-  all: ['studies'] as const,
-  overview: () => [...studyKeys.all, 'overview'] as const,
-};
-
-// @FollowsBlueprint query-module
+// @FollowsBlueprint query-band-read
 export function useStudiesOverview() {
-  return useQuery({
-    queryKey: studyKeys.overview(),
-    queryFn: async () => {
-      const response = await api.api.studies.overview.$get();
-      if (!response.ok) throw new ApiError(response.status, `studies ${response.status}`, null);
-      return response.json();
-    },
-  });
+  const { collections } = readBand();
+  const { data: overview } = useLiveQuery((query) =>
+    query.from({ overview: collections.studies }).findOne(),
+  );
+  return useBandRead(['studies'], overview);
 }

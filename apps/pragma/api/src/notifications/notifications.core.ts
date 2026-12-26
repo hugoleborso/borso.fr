@@ -1,15 +1,8 @@
+import {
+  NOTIFICATION_CATEGORIES,
+  type NotificationCategory,
+} from '@domain/notification-category.core';
 import type { PushDeliveryOutcome } from '@borso/shared/notifications/web-push-outcome';
-
-export const NOTIFICATION_CATEGORIES = [
-  'takes',
-  'take_comments',
-  'songs',
-  'sessions',
-  'setlists',
-  'streak',
-] as const;
-
-export type NotificationCategory = (typeof NOTIFICATION_CATEGORIES)[number];
 
 export interface WriteActor {
   readonly memberId: string;

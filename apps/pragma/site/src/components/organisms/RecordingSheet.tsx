@@ -94,7 +94,12 @@ export function RecordingSheetDialogs({
           footer={
             <>
               {view.offersUpload ? (
-                <Button variant="secondary" icon="upload" onClick={controller.uploadInstead}>
+                <Button
+                  variant="secondary"
+                  icon="upload"
+                  needsNetwork
+                  onClick={controller.uploadInstead}
+                >
                   {t('takes.upload')}
                 </Button>
               ) : null}

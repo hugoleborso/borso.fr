@@ -4,22 +4,33 @@ import {
   persistQueryClientRestore,
   persistQueryClientSave,
 } from '@tanstack/react-query-persist-client';
-import { act } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from './api.client';
 import { ABSENCE_DELAY_MS } from './member-presence.adapter';
+import { bandRowsStorage } from './band/band-rows.adapter';
+import { bandListKey } from './band/band-lists.core';
+import { readBandStatus, startBand, stopBand } from './band/band.setup';
+import { seedBandList } from './band/band-start.test-utils';
+import { noteLastSync, readLastSync } from './band/last-sync.adapter';
+import { createFakeRecordDatabase } from './fake-record-database.test-utils';
 import { NetworkDropError } from './read-batch.core';
 import { authKeys, type SessionProbeResult } from './queries/auth.queries';
-import { setlistKeys } from './queries/setlists.queries';
-import { useOfflineReading } from './queries/offline-reading.queries';
-import { type MountedTree, mountWithClient } from './queries/queries.test-utils';
+import { concertRegistrationKeys } from './queries/concert-registrations.queries';
 import { songKeys } from './queries/songs.queries';
 import {
   queryCachePersistOptions,
   queryClient,
   readAgainWhenMemberReturns,
 } from './query-client.setup';
-import { hasSessionMarker, rememberSessionMarker } from './session-marker.adapter';
+import {
+  hasSessionMarker,
+  rememberSessionMarker,
+  rememberSessionMember,
+} from './session-marker.adapter';
+
+const SETLISTS = bandListKey('setlists');
+const SONGS_READ = [...songKeys.all, 'list'] as const;
+const songRead = (id: string) => [...songKeys.all, 'byId', id] as const;
 
 function answerWith(status: number, body: unknown): void {
   vi.stubGlobal(
@@ -29,7 +40,7 @@ function answerWith(status: number, body: unknown): void {
 }
 
 const PERSISTED_CACHE_KEY = 'pragma.query-cache';
-const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 const PAUSED_WRITE: MutationState = {
   context: undefined,
@@ -47,7 +58,63 @@ function sessionProbe(): SessionProbeResult | undefined {
   return queryClient.getQueryData<SessionProbeResult>(authKeys.session());
 }
 
-beforeAll(readAgainWhenMemberReturns);
+beforeAll(async () => {
+  vi.stubGlobal('indexedDB', createFakeRecordDatabase('key'));
+  await bandRowsStorage.getItem(PERSISTED_CACHE_KEY);
+  readAgainWhenMemberReturns();
+});
+
+describe('an optimistic write the server refuses', () => {
+  const NUMBERS = ['numbers'];
+
+  function write(added: number) {
+    return queryClient.getMutationCache().build(queryClient, {
+      mutationFn: async () => await Promise.reject(new Error('refused')),
+      onMutate: () => {
+        const before = queryClient.getQueryData<number[]>(NUMBERS);
+        queryClient.setQueryData(NUMBERS, [...(before ?? []), added]);
+        return before;
+      },
+      onError: (_error, _variables, before) => {
+        queryClient.setQueryData(NUMBERS, before);
+      },
+    });
+  }
+
+  beforeEach(() => {
+    rememberSessionMarker();
+    queryClient.setQueryData(NUMBERS, [0]);
+  });
+
+  afterEach(() => {
+    queryClient.clear();
+    localStorage.clear();
+  });
+
+  it('leaves the screen when nothing came after it', async () => {
+    await expect(write(1).execute(undefined)).rejects.toThrow('refused');
+    expect(queryClient.getQueryData(NUMBERS)).toEqual([0]);
+  });
+
+  it('takes no later write off the screen with it, and has the list read again', async () => {
+    const refused = write(1).execute(undefined);
+    const later = queryClient.getMutationCache().build(queryClient, {
+      mutationFn: async () => await Promise.resolve(2),
+      onMutate: () => queryClient.setQueryData(NUMBERS, [0, 1, 2]),
+    });
+    await Promise.all([expect(refused).rejects.toThrow('refused'), later.execute(undefined)]);
+    expect(queryClient.getQueryData(NUMBERS)).toEqual([0, 1, 2]);
+    expect(queryClient.getQueryState(NUMBERS)?.isInvalidated).toBe(true);
+  });
+
+  it('brings back no data of the band once the session has ended', async () => {
+    const refused = write(1).execute(undefined);
+    localStorage.clear();
+    queryClient.removeQueries({ queryKey: NUMBERS });
+    await expect(refused).rejects.toThrow('refused');
+    expect(queryClient.getQueryData(NUMBERS)).toBeUndefined();
+  });
+});
 
 describe('a session the server stops accepting', () => {
   beforeEach(() => {
@@ -72,14 +139,22 @@ describe('a session the server stops accepting', () => {
   });
 
   it('drops the band data it held and the copy saved on the phone, so the next member to sign in reads none of it', async () => {
-    queryClient.setQueryData(songKeys.list(), { songs: [{ id: 'song-1' }] });
+    queryClient.setQueryData(SONGS_READ, { songs: [{ id: 'song-1' }] });
+    rememberSessionMember('member-1');
+    noteLastSync('member-1', new Date());
     localStorage.setItem(PERSISTED_CACHE_KEY, '{"clientState":{}}');
+    await bandRowsStorage.setItem(PERSISTED_CACHE_KEY, '{"clientState":{}}');
     answerWith(401, { error: 'session-invalid', reason: 'bad-signature' });
 
     await api.api.instruments.$get();
 
-    expect(queryClient.getQueryData(songKeys.list())).toBeUndefined();
+    expect(queryClient.getQueryData(SONGS_READ)).toBeUndefined();
     expect(localStorage.getItem(PERSISTED_CACHE_KEY)).toBeNull();
+    await vi.waitFor(async () => {
+      expect(await bandRowsStorage.getItem(PERSISTED_CACHE_KEY)).toBeNull();
+    });
+    expect(readLastSync('member-1')).toBeNull();
+    expect(readBandStatus()).toBe('stopped');
     expect(sessionProbe()).toStrictEqual({ authenticated: false });
   });
 
@@ -112,6 +187,15 @@ describe('a session the server stops accepting', () => {
   });
 });
 
+async function openAgainAfter(milliseconds: number): Promise<void> {
+  await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
+  queryClient.clear();
+  const savedAt = Date.now();
+  vi.spyOn(Date, 'now').mockReturnValue(savedAt + milliseconds);
+  await persistQueryClientRestore({ queryClient, ...queryCachePersistOptions });
+  vi.restoreAllMocks();
+}
+
 describe('the query cache saved on the phone', () => {
   beforeEach(() => {
     localStorage.clear();
@@ -121,35 +205,74 @@ describe('the query cache saved on the phone', () => {
     queryClient.clear();
   });
 
-  it('keeps a query for as long as the saved copy lives, so a restored query is not collected at once', () => {
-    expect(queryCachePersistOptions.maxAge).toBe(SEVEN_DAYS_MS);
-    expect(queryClient.getDefaultOptions().queries?.gcTime).toBe(queryCachePersistOptions.maxAge);
+  it('keeps the band and the session however long the app stays closed', async () => {
+    const songs = { etag: null, rows: [{ id: 'song-1' }] };
+    queryClient.setQueryData(bandListKey('songs'), songs);
+    queryClient.setQueryData<SessionProbeResult>(authKeys.session(), { authenticated: true });
+
+    await openAgainAfter(400 * DAY_MS);
+
+    expect(queryClient.getQueryData(bandListKey('songs'))).toStrictEqual(songs);
+    expect(sessionProbe()).toStrictEqual({ authenticated: true });
   });
 
-  it('restores no band data from a copy saved more than seven days ago', async () => {
-    queryClient.setQueryData(songKeys.list(), { songs: [{ id: 'song-1' }] });
+  it('takes over the copy of the earlier version however old, and removes it once its own is on the disk', async () => {
+    const songs = { songs: [{ id: 'song-1' }] };
+    queryClient.setQueryData(SONGS_READ, songs, { updatedAt: 1 });
     await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
+    const earlier = (await bandRowsStorage.getItem(PERSISTED_CACHE_KEY)) ?? '';
+    await bandRowsStorage.removeItem(PERSISTED_CACHE_KEY);
+    localStorage.setItem(PERSISTED_CACHE_KEY, earlier);
     queryClient.clear();
-    const savedAt = Date.now();
-    vi.spyOn(Date, 'now').mockReturnValue(savedAt + SEVEN_DAYS_MS + 1);
 
     await persistQueryClientRestore({ queryClient, ...queryCachePersistOptions });
 
+    expect(queryClient.getQueryData(bandListKey('songs'))).toStrictEqual({
+      etag: null,
+      rows: songs.songs,
+    });
+    expect(queryClient.getQueryState(bandListKey('songs'))?.isInvalidated).toBe(true);
+    expect(localStorage.getItem(PERSISTED_CACHE_KEY)).toBeNull();
+    expect(await bandRowsStorage.getItem(PERSISTED_CACHE_KEY)).toContain('song-1');
+  });
+
+  it('keeps the copy of the earlier version while the disk refuses its own', async () => {
+    queryClient.setQueryData(SONGS_READ, { songs: [{ id: 'song-1' }] });
+    await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
+    const earlier = (await bandRowsStorage.getItem(PERSISTED_CACHE_KEY)) ?? '';
+    await bandRowsStorage.removeItem(PERSISTED_CACHE_KEY);
+    localStorage.setItem(PERSISTED_CACHE_KEY, earlier);
+    queryClient.clear();
+    vi.spyOn(bandRowsStorage, 'getItem').mockResolvedValue(null);
+
+    await persistQueryClientRestore({ queryClient, ...queryCachePersistOptions });
     vi.restoreAllMocks();
-    expect(queryClient.getQueryData(songKeys.list())).toBeUndefined();
+
+    expect(queryClient.getQueryData(bandListKey('songs'))).toBeDefined();
+    expect(localStorage.getItem(PERSISTED_CACHE_KEY)).toBe(earlier);
+  });
+
+  it('restores no public page read more than seven days ago', async () => {
+    queryClient.setQueryData(concertRegistrationKeys.upcoming(), { concerts: [] });
+
+    await openAgainAfter(8 * DAY_MS);
+
+    expect(queryClient.getQueryData(concertRegistrationKeys.upcoming())).toBeUndefined();
   });
 
   it('saves the queries under its own key and never a write waiting for the network', async () => {
-    queryClient.setQueryData(songKeys.list(), { songs: [{ id: 'song-1' }] });
+    queryClient.setQueryData(SONGS_READ, { songs: [{ id: 'song-1' }] });
     queryClient.getMutationCache().build(queryClient, { mutationKey: songKeys.all }, PAUSED_WRITE);
 
     await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
     queryClient.clear();
     await persistQueryClientRestore({ queryClient, ...queryCachePersistOptions });
 
-    const saved: unknown = JSON.parse(localStorage.getItem(PERSISTED_CACHE_KEY) ?? 'null');
+    const saved: unknown = JSON.parse(
+      (await bandRowsStorage.getItem(PERSISTED_CACHE_KEY)) ?? 'null',
+    );
     expect(saved).toMatchObject({ buster: queryCachePersistOptions.buster });
-    expect(queryClient.getQueryData(songKeys.list())).toStrictEqual({ songs: [{ id: 'song-1' }] });
+    expect(queryClient.getQueryData(SONGS_READ)).toStrictEqual({ songs: [{ id: 'song-1' }] });
     expect(queryClient.getMutationCache().getAll()).toEqual([]);
   });
 });
@@ -164,14 +287,14 @@ describe('a song preview address', () => {
     queryClient.setQueryData(songKeys.preview('song-1'), {
       previewUrl: 'https://cdn.example/a.mp3',
     });
-    queryClient.setQueryData(songKeys.byId('song-1'), { song: { id: 'song-1' } });
+    queryClient.setQueryData(songRead('song-1'), { song: { id: 'song-1' } });
 
     await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
     queryClient.clear();
     await persistQueryClientRestore({ queryClient, ...queryCachePersistOptions });
 
     expect(queryClient.getQueryData(songKeys.preview('song-1'))).toBeUndefined();
-    expect(queryClient.getQueryData(songKeys.byId('song-1'))).toStrictEqual({
+    expect(queryClient.getQueryData(songRead('song-1'))).toStrictEqual({
       song: { id: 'song-1' },
     });
   });
@@ -189,27 +312,20 @@ function describeRequests(): string {
     .join('\n');
 }
 
-function OpenApp(): null {
-  useOfflineReading();
-  return null;
-}
-
 describe('what the phone keeps for the evening', () => {
-  let app: MountedTree | null = null;
-
   beforeEach(async () => {
     vi.useFakeTimers();
     window.dispatchEvent(new Event('pointerdown'));
     rememberSessionMarker();
     answerWith(200, {});
     queryClient.setQueryData<SessionProbeResult>(authKeys.session(), { authenticated: true });
-    queryClient.setQueryData(setlistKeys.list(), { setlists: [] });
-    app = mountWithClient(queryClient, <OpenApp />);
-    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    seedBandList(queryClient, 'setlists', []);
+    void startBand(queryClient, 'member-1');
+    await vi.advanceTimersByTimeAsync(1_000);
   });
 
   afterEach(() => {
-    app?.unmount();
+    stopBand();
     vi.unstubAllGlobals();
     queryClient.clear();
     localStorage.clear();
@@ -222,18 +338,18 @@ describe('what the phone keeps for the evening', () => {
 
   it('is read again once a change made it outdated, though no screen shows it', async () => {
     vi.mocked(fetch).mockClear();
-    void queryClient.invalidateQueries({ queryKey: setlistKeys.list() });
-    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    void queryClient.invalidateQueries({ queryKey: SETLISTS });
+    await vi.advanceTimersByTimeAsync(1_000);
     expect(describeRequests()).toContain('/api/setlists');
   });
 
   it('is read again by itself once the network answers, though no screen shows it and other reads went through', async () => {
     vi.mocked(fetch).mockRejectedValue(new TypeError('Failed to fetch'));
-    void queryClient.invalidateQueries({ queryKey: setlistKeys.list() });
-    await act(() => vi.advanceTimersByTimeAsync(10_000));
-    expect(queryClient.getQueryState(setlistKeys.list())?.status).toBe('error');
+    void queryClient.invalidateQueries({ queryKey: SETLISTS });
+    await vi.advanceTimersByTimeAsync(10_000);
+    expect(queryClient.getQueryState(SETLISTS)?.status).toBe('error');
     answerWith(200, {});
-    await act(() => vi.advanceTimersByTimeAsync(60_000));
+    await vi.advanceTimersByTimeAsync(60_000);
     expect(describeRequests()).toContain('/api/setlists');
   });
 });
@@ -254,7 +370,7 @@ describe('a read whose answer the network cuts', () => {
       await Promise.resolve();
       throw new NetworkDropError(new TypeError('Failed to fetch'));
     });
-    const observer = new QueryObserver(queryClient, { queryKey: songKeys.list(), queryFn: read });
+    const observer = new QueryObserver(queryClient, { queryKey: SONGS_READ, queryFn: read });
     const stopWatching = observer.subscribe(() => undefined);
     await vi.advanceTimersByTimeAsync(ABSENCE_DELAY_MS);
     expect(read.mock.calls.length).toBeGreaterThan(1);
@@ -287,7 +403,7 @@ describe('a poor signal that cuts the same read again and again', () => {
     const signal = { isCut: false };
     const startedAt: number[] = [];
     const observer = new QueryObserver(queryClient, {
-      queryKey: setlistKeys.list(),
+      queryKey: SETLISTS,
       queryFn: () => {
         startedAt.push(Date.now());
         return signal.isCut
@@ -325,7 +441,7 @@ describe('a read the server refused', () => {
       await Promise.resolve();
       throw new Error('songs 404');
     });
-    const observer = new QueryObserver(queryClient, { queryKey: songKeys.list(), queryFn: read });
+    const observer = new QueryObserver(queryClient, { queryKey: SONGS_READ, queryFn: read });
     const stopWatching = observer.subscribe(() => undefined);
     await vi.advanceTimersByTimeAsync(ABSENCE_DELAY_MS + 1);
     window.dispatchEvent(new Event('pointerdown'));
@@ -382,12 +498,12 @@ describe('a read that went stale while nobody was there', () => {
 
 describe('how long a read stays fresh', () => {
   it('keeps band data five minutes, so returning to the app refetches nothing', () => {
-    expect(queryClient.defaultQueryOptions({ queryKey: songKeys.list() }).staleTime).toBe(300_000);
+    expect(queryClient.defaultQueryOptions({ queryKey: SONGS_READ }).staleTime).toBe(300_000);
   });
 
   it('keeps a setlist five minutes too, because a change another member makes now arrives as an invalidation', () => {
     expect(
-      queryClient.defaultQueryOptions({ queryKey: setlistKeys.entriesOf('setlist-1') }).staleTime,
+      queryClient.defaultQueryOptions({ queryKey: bandListKey('setlistEntries') }).staleTime,
     ).toBe(300_000);
   });
 });
