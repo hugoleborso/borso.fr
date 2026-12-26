@@ -71,6 +71,10 @@ const ART_CREDITS = [
   },
 ] as const;
 
+const SCREEN_CLASS =
+  'flex flex-col gap-4 short:gap-2 short:[&_section]:gap-2 shorter:gap-1 shorter:[&_section]:gap-1 shorter:[&_section]:pt-0 shorter:[&_p]:text-base shorter:[&_p]:leading-snug shorter:[&_p+a]:-mt-2 shorter:[&_a:last-child]:-mb-2 shorter:[&_a]:relative shorter:[&_a]:z-1 ' +
+  'shorter:[&>[role=tabpanel]]:gap-2 w-full max-w-xl mx-auto';
+
 const LICHESS_PUZZLES_URL = 'https://database.lichess.org/#puzzles';
 const LICHESS_DATASET_URL = 'https://github.com/lichess-org/chess-openings';
 const WIKIPEDIA_ARTICLE_URL = 'https://en.wikipedia.org/wiki/Albin_Countergambit';
@@ -106,7 +110,7 @@ export function CreditsScreen() {
   const { t } = useTranslation();
   const [shownSection, setShownSection] = useState<CreditsSection>('lichess');
   return (
-    <div className="flex flex-col gap-4 short:gap-2 short:[&_section]:gap-2 w-full max-w-xl mx-auto">
+    <div className={SCREEN_CLASS}>
       <DisplayTitle text={t('credits.title')} size="screen" />
       <SectionTabs
         tabs={CREDITS_SECTIONS.map((section) => ({
@@ -142,7 +146,7 @@ export function CreditsScreen() {
         </Panel>
       </TabPanel>
       <TabPanel idPrefix={CREDITS_TABS_ID} tabId="art" isSelected={shownSection === 'art'}>
-        <ul aria-label={t('looks.credits.section')} className="flex flex-col gap-5">
+        <ul aria-label={t('looks.credits.section')} className="flex flex-col gap-5 shorter:gap-2">
           {ART_CREDITS.map((credit) => (
             <li key={credit.id}>
               <Panel title={t(credit.nameKey)}>

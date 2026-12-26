@@ -10,7 +10,7 @@ interface PictureOptionProps {
 }
 
 const OPTION_CLASS =
-  'relative flex flex-col items-center gap-1.5 min-w-0 min-h-11 px-0.5 pt-1.5 pb-2 rounded-card text-center text-xs font-bold leading-tight ' +
+  'relative flex flex-col items-center gap-1.5 shorter:gap-1 min-w-0 min-h-11 px-0.5 pt-1.5 shorter:pt-1 pb-2 shorter:pb-1 rounded-card text-center text-xs font-bold leading-tight ' +
   'border-3 cursor-pointer touch-manipulation transition-transform duration-(--motion-press) ease-press ' +
   'active:[transform:var(--transform-tap)] has-focus-visible:outline-3 has-focus-visible:outline-accent';
 

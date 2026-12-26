@@ -321,19 +321,19 @@
     "lichess": {
       "name": "Lichess chess-openings",
       "licence": "CC0 1.0",
-      "description": "Les noms et les coups des ouvertures de l'onglet Explorer viennent du jeu de données chess-openings de Lichess.",
+      "description": "Les noms et les coups de l'onglet Explorer viennent de Lichess.",
       "link": "lichess-org/chess-openings sur GitHub"
     },
     "wikipedia": {
       "name": "Wikipédia",
       "licence": "CC BY-SA 4.0",
-      "description": "Certaines idées affichées avec les cartes s'appuient sur des articles de Wikipédia. Chacune porte un lien vers son article.",
+      "description": "Certaines idées des cartes viennent de Wikipédia. Chacune mène à son article.",
       "link": "Albin Countergambit sur Wikipédia"
     },
     "stockfish": {
       "name": "Stockfish {{version}}",
       "licence": "GPL-3.0",
-      "description": "Le moteur d'échecs Stockfish vérifie chaque coup des decks. Ses fichiers sont distribués avec cette application sans modification, comme un programme séparé.",
+      "description": "Stockfish vérifie les coups des decks. C'est un programme séparé, distribué sans modification.",
       "source-link": "Code source à l'étiquette {{tag}}",
       "licence-link": "Texte de la licence",
       "digests": "SHA-256 des fichiers distribués",

@@ -10,6 +10,12 @@
   }
 }
 
+@custom-variant shorter {
+  @media (max-height: 41.625rem) {
+    @slot;
+  }
+}
+
 @custom-variant tight {
   @container screen (max-height: 39rem) and (max-width: 37.5rem) {
     @slot;
@@ -57,7 +63,7 @@
   --color-on-evaluation-white: #111111;
   --color-evaluation-black: #2b2b2b;
   --color-on-evaluation-black: #f4f4f2;
-  --text-evaluation: 0.5625rem;
+  --text-evaluation: 0.6875rem;
   --spacing-tab-bar: 3.5rem;
   --spacing-action-bar: 4.25rem;
   --spacing-stage-header: 3.25rem;
