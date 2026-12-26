@@ -421,6 +421,17 @@ describe('what a save of the song form names', () => {
     expect(payloadFromDraft(songFromApi(API_SONG))).toMatchObject({ durationSeconds: 210 });
   });
 
+  it('names every field of a save over a song kept with no title', () => {
+    const untitled = { ...API_SONG, title: ' ' };
+    const body = payloadFromDraft(songFromApi(API_SONG));
+    if (body === null) throw new Error('the draft has no title');
+    const change = describeSongChange(body, untitled);
+    expect(Object.keys(change ?? {}).toSorted()).toEqual(
+      [...Object.keys(body), 'seen', 'sourceTracksSeen'].toSorted(),
+    );
+    expect(change?.seen).toMatchObject({ title: ' ', artist: API_SONG.artist });
+  });
+
   it('names no duration when a member who typed none removes a source track', () => {
     expect(saveAfter(summed, removeSecond)).toEqual({
       sourceTracks: [SOURCE_TRACK],
