@@ -1,8 +1,6 @@
 import type { Action } from '@domain/action.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import { RollHold } from '@site/components/atoms/RollHold';
-import { TimeLeft } from '@site/components/atoms/RunningClock';
-import { IconButton } from '@site/components/molecules/IconButton';
 import type { LogSeat } from '@site/components/molecules/LogLine';
 import { BoardStage } from '@site/components/organisms/BoardStage';
 import { ImprovementRow } from '@site/components/organisms/cities/ImprovementRow';
@@ -38,6 +36,7 @@ import { useRefusedSend } from '@site/lib/refused-send.hook';
 import * as rush from '@site/lib/rush-screen.core';
 import * as trade from '@site/lib/trade-draft.core';
 import { useTradeDesk } from '@site/lib/trade-desk.hook';
+import { isClockAmongSeats } from '@site/lib/seat-strip.core';
 import { selectActiveDeadline } from '@site/lib/turn-clock.core';
 import { useHeldRoll } from '@site/lib/held-roll.hook';
 import { useIsWideTable } from '@site/lib/wide-table.hook';
@@ -52,7 +51,6 @@ interface GameScreenProps {
 
 // @FollowsBlueprint organism-query-owning
 export function GameScreen({ cache, token }: GameScreenProps) {
-  const { t } = useTranslation('game');
   const { t: translateLog } = useTranslation('log');
   const { view } = cache;
   const play = usePlayAction(cache.code, token);
@@ -60,8 +58,9 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const own = screen.selectOwnSeat(view);
   const nameOf = usePlayerNames(cache.table);
   const shownReaction = useShownReaction();
-  const deadline = selectActiveDeadline(view);
+  const deadline = own === null ? null : selectActiveDeadline(view);
   const isWide = useIsWideTable();
+  const isClockShared = isClockAmongSeats(view, isWide);
 
   const [chosenBuild, setChosenBuild] = useState<BuildChoice | null>(null);
   const aim = useCardAim(view);
@@ -127,15 +126,6 @@ export function GameScreen({ cache, token }: GameScreenProps) {
       setChosenBuild(nextBuild);
     });
 
-  const reactionsButton = (
-    <IconButton
-      concept="marker.reaction"
-      label={t('reaction.open')}
-      size="round"
-      onPress={() => setSheet('reactions')}
-    />
-  );
-
   return (
     <div className="flex h-full flex-col gap-1 p-1 pb-safe sm:mx-auto sm:w-full sm:max-w-lg lg:max-w-none lg:flex-row-reverse [--sheet-width:32rem]">
       {tumbling === null ? null : <RollHold key={tumbling} onRest={settle} />}
@@ -144,6 +134,8 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         panels={panels}
         nameOf={nameOf}
         isWide={isWide}
+        sharedClock={isClockShared ? { deadline } : null}
+        onOpenOwnSeat={() => setSheet('own-seat')}
         entries={logLines}
         pinned={lastRefusal === null ? null : projectRefusalEntry(lastRefusal)}
         reactions={cache.reactions}
@@ -167,7 +159,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
             isPaused={rush.isRushPaused(view)}
             blockerMover={blockerMover === null ? null : paintOf(blockerMover)}
             corner={corner}
-            clock={deadline === null ? null : <TimeLeft deadline={deadline} />}
+            deadline={isClockShared ? null : deadline}
             isSpectating={isSpectating}
             spectatorCount={cache.spectatorCount}
             refusal={lastRefusal === null ? null : { ...lastRefusal, label: refusalLabel }}
@@ -181,6 +173,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
               send(cornerAction, () => setChosenBuild(null));
             }}
             onOpenMenu={() => setSheet('menu')}
+            onOpenReactions={() => setSheet('reactions')}
           />
           <GameFloats
             skip={skip}
@@ -233,9 +226,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
             seatOf={seatOf}
             sentenceOf={sentenceOf}
             onOpenLog={() => setSheet('log')}
-          >
-            {reactionsButton}
-          </LogStrip>
+          />
         )}
         {view.cities !== null && !isSpectating ? (
           <ImprovementRow tracks={cities.projectImprovementTracks(view)} onImprove={setPrepared} />
@@ -262,8 +253,6 @@ export function GameScreen({ cache, token }: GameScreenProps) {
                   chosenBuild={chosenBuild}
                   canPlan={planning.canPlan}
                   setupStep={setup?.current ?? 0}
-                  ownPoints={screen.countOwnPoints(view)}
-                  ownCards={screen.countOwnCards(shown.view)}
                   ownPanel={ownPanel}
                   canSendCounter={desk.canSend}
                   canTradeWithBank={bankTrade !== null}
@@ -276,12 +265,10 @@ export function GameScreen({ cache, token }: GameScreenProps) {
                   onTradeWithBank={() => desk.tradeWithBank(bankTrade)}
                   onSendOffer={desk.sendDraft}
                   onChooseBuild={chooseBuild}
-                  onOpenOwnSeat={() => setSheet('own-seat')}
                 />
               </div>
             </>
           )}
-          {isWide ? reactionsButton : null}
         </div>
       </div>
       <DecisionSheets view={view} panels={panels} nameOf={nameOf} onSend={send} />

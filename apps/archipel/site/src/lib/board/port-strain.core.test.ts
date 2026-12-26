@@ -38,7 +38,7 @@ describe('the strain of a stand', () => {
       [{ land: BOTH }, 0.9],
       [{ pieces: BOTH }, 36],
       [{ frame: boxAt(0.5, 0, 2.4, 40) }, 30],
-      [{ shores: [boxAt(0.5, 0, 2.4, 40)] }, 0.3],
+      [{ shores: [boxAt(0.5, 0, 2.4, 40)] }, 1.5],
     ] as const)
       expect(measure(around)).toBeCloseTo(strain, PRECISION);
   });

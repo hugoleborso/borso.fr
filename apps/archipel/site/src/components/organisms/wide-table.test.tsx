@@ -139,6 +139,7 @@ function listShownSeats(): (string | undefined)[] {
 }
 
 function stubRefusal(): void {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
   const { code, status, hostSeat, table, view } = makeFixtureCache();
   const answer = { code, status, hostSeat, table, view, log: [], refused: 'wrong-phase' };
   vi.stubGlobal('fetch', async () => await Promise.resolve(Response.json(answer)));
@@ -199,12 +200,11 @@ describe('GameScreen on a wide window', () => {
     vi.useRealTimers();
   });
 
-  it('stacks one panel per opponent in seat order, each with its whole nickname', () => {
+  it('stacks every seat in seat order, each opponent with its whole nickname', () => {
     show({ table: LONG_NAMED_TABLE });
-    expect(listShownSeats()).toEqual(['1', '2', '3']);
-    const [panel] = document.querySelectorAll<HTMLElement>('button[data-seat]');
-    expect(panel?.textContent).toContain(LONG_NICKNAME);
-    expect(panel?.parentElement?.style.gridTemplateColumns).toBe('repeat(1, minmax(0px, 1fr))');
+    expect(listShownSeats()).toEqual(['0', '1', '2', '3']);
+    expect(select('button[data-seat="1"] [data-seat-name]').textContent).toBe(LONG_NICKNAME);
+    expect(select('button[data-seat="1"]').parentElement?.className).toContain('flex-col');
   });
 
   it('stacks every seat for a spectator, who gets the log and the reactions but no hand', () => {
@@ -271,7 +271,6 @@ describe('GameScreen on a wide window', () => {
   });
 
   it('moves a refused action into the whole list once the time of the strip is over', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
     stubRefusal();
     show({});
     await sendRefusedSettlement();
@@ -293,14 +292,15 @@ describe('GameScreen on a wide window', () => {
     expect(sortByPosition(inOrder)).toEqual(inOrder);
   });
 
-  it('shares one row between the hand, the build tiles and the buttons, under the improvement row', () => {
+  it('shares one row between the hand and the build tiles, under the improvement row, and keeps the reactions in the strip above the board', () => {
     show({ view: citiesView() });
     const stack = select('[data-testid=progress-stack]');
     const tile = select('[data-planning]');
     const reactions = getLabelled(translate('reaction.open'));
-    const inOrder = [getLabelled(translateCities('improvement.label')), stack, tile, reactions];
+    const inOrder = [reactions, getLabelled(translateCities('improvement.label')), stack, tile];
     expect(sortByPosition(inOrder)).toEqual(inOrder);
-    const row = reactions.parentElement;
+    expect(select('[data-testid=board-top-strip]').contains(reactions)).toBe(true);
+    const row = stack.closest(String.raw`.lg\:justify-end`);
     expect(row?.contains(stack)).toBe(true);
     expect(row?.contains(tile)).toBe(true);
     expect(row?.contains(getLabelled(translateCities('improvement.label')))).toBe(false);
@@ -427,16 +427,15 @@ describe('GameScreen on a wide window', () => {
     }
   });
 
-  it('keeps the phone below 1024 px, with its log strip, its short names and its rows of panels', () => {
+  it('keeps the phone below 1024 px, with its log strip, its row of seats and its reactions in the strip above the board', () => {
     resizeTo(PHONE);
     show({ table: LONG_NAMED_TABLE, view: citiesView() });
     expect(findOpenLog()).toBeNull();
-    const [panel] = document.querySelectorAll<HTMLElement>('button[data-seat]');
-    expect(panel?.textContent).toContain('Maximilien…');
-    expect(panel?.parentElement?.style.gridTemplateColumns).toBe('repeat(3, minmax(0px, 1fr))');
+    expect(listShownSeats()).toEqual(['0', '1', '2', '3']);
+    expect(select('button[data-seat="1"]').parentElement?.className).not.toContain('flex-col');
     const strip = getLabelled(translate('logStrip'));
     const reactions = getLabelled(translate('reaction.open'));
-    expect(reactions.parentElement).toBe(strip.parentElement);
+    expect(select('[data-testid=board-top-strip]').contains(reactions)).toBe(true);
     const inOrder = [
       select('button[data-seat="3"]'),
       select('[data-testid=barbarian-track]'),

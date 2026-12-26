@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useCountdown, useElapsed } from './countdown.hook';
+import { useElapsed, useSecondsLeft } from './countdown.hook';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -12,7 +12,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const NOW = Date.parse('2026-12-21T10:00:00.000Z');
 
 function ClockProbe({ deadline }: { readonly deadline: string | null }) {
-  return <output>{useCountdown(deadline) ?? 'none'}</output>;
+  return <output>{useSecondsLeft(deadline) ?? 'none'}</output>;
 }
 
 function ElapsedProbe({ since }: { readonly since: string | null }) {
@@ -20,7 +20,7 @@ function ElapsedProbe({ since }: { readonly since: string | null }) {
 }
 
 function SlowProbe({ spend }: { readonly spend: () => void }) {
-  const clock = useCountdown('2026-12-21T10:01:30.000Z');
+  const clock = useSecondsLeft('2026-12-21T10:01:30.000Z');
   spend();
   return <output>{clock}</output>;
 }
@@ -51,7 +51,7 @@ async function advance(milliseconds: number): Promise<void> {
 }
 
 // @FollowsBlueprint test-hook-probe
-describe('useCountdown', () => {
+describe('useSecondsLeft', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
@@ -74,15 +74,15 @@ describe('useCountdown', () => {
 
   it('counts the seconds down as the clock moves', async () => {
     mountClock('2026-12-21T10:01:30.000Z');
-    expect(readClock()).toBe('1:30');
+    expect(readClock()).toBe('90');
     await advance(499);
-    expect(readClock()).toBe('1:30');
+    expect(readClock()).toBe('90');
     await advance(1);
-    expect(readClock()).toBe('1:29');
+    expect(readClock()).toBe('89');
     await advance(500);
-    expect(readClock()).toBe('1:29');
+    expect(readClock()).toBe('89');
     await advance(28_500);
-    expect(readClock()).toBe('1:00');
+    expect(readClock()).toBe('60');
   });
 
   it.each([0, 120, 380, 499])(
@@ -92,7 +92,7 @@ describe('useCountdown', () => {
       mountClock('2026-12-21T10:00:01.230Z');
       await advance(1_000 + sinceTick);
       mountClock(new Date(Date.now() + 30_000).toISOString());
-      expect(readClock()).toBe('0:30');
+      expect(readClock()).toBe('30');
     },
   );
 

@@ -31,16 +31,17 @@ const WIDE_TABLE_WIDTH = 1024;
 const WIDE_ICON_SIZE = 32;
 const KINDS = [...BOARD_FIXTURE_NAMES, 'sea-and-cities'] as const;
 const THROW = { length: 1700, step: 50 } as const;
-const UNLIT = '[data-own-tile]{box-shadow:none!important}[data-testid=hand]{filter:none!important}';
+const UNLIT =
+  'button[data-seat]{box-shadow:none!important}[data-testid=hand]{filter:none!important}';
 const CHOSEN_TILE =
   '[data-tile-mark=chosen] > g > polygon:last-child, [data-tile-mark=chosen] > polygon:nth-of-type(2)';
 const CORNER_ROUNDING = 2;
 const INSIDE_THE_ROUND_CORNER = 5;
 const UNSEEN_DIFFERENCE = 1;
 const REDRAWN_DIFFERENCE = 5;
-const TURN_MARK_RING = 1;
-const PANEL_MARGIN = 1;
-const AWARD_COUNTS = [0, 1, 2, 3] as const;
+const ON_THE_RING = -2;
+const TWO_DIGITS = 10;
+const CITIES_WORTH_TWO_DIGITS = 5;
 
 const stage: { site: { server: ViteDevServer; address: string } | null; browser: Browser | null } =
   { site: null, browser: null };
@@ -69,23 +70,16 @@ function startCities(seatCount: SeatCount): GameState {
   return dealTo({ ...midgame, phase: 'main', pending: [] }, HAND);
 }
 
-function giveAwards(
-  state: GameState,
-  holder: SeatIndex,
-  count: number,
-  turn: SeatIndex,
-): GameState {
-  const { cities } = state;
-  if (cities === null) throw new Error('no cities in this game');
+function enrich(state: GameState, turn: SeatIndex): GameState {
+  const vertices = state.board.vertices.slice(0, state.seats.length * CITIES_WORTH_TWO_DIGITS);
   return {
     ...state,
     turn: { seat: turn, number: 40, hasRolled: true, buildWindow: null },
-    awards: {
-      ...state.awards,
-      longestRoad: count > 0 ? holder : null,
-      largestArmy: count > 1 ? holder : null,
-    },
-    cities: { ...cities, merchant: count > 2 ? { seat: holder, tile: 0 } : null },
+    buildings: vertices.map(({ id }, index) => ({
+      vertex: id,
+      seat: index % state.seats.length,
+      kind: 'city' as const,
+    })),
   };
 }
 
@@ -121,13 +115,13 @@ async function openStage(
 async function listSpills(page: Page): Promise<string[]> {
   return await page.evaluate(() => {
     const tiles = document.querySelectorAll(
-      '[data-testid=bottom-row] [data-planning], [data-own-tile]',
+      '[data-testid=bottom-row] [data-planning], button[data-seat]',
     );
     return [...tiles].flatMap((tile) => {
       const box = tile.getBoundingClientRect();
       const parts = [
         ...tile.querySelectorAll(
-          '[data-left], [data-price], svg:not(svg svg, [data-price] svg, [data-turn-mark] svg)',
+          '[data-left], [data-price], [data-points], [data-hand-count], [data-seat-name], svg:not(svg svg, [data-price] svg, [data-seat-status] svg)',
         ),
       ];
       const spilled = parts.filter((part) => {
@@ -141,65 +135,58 @@ async function listSpills(page: Page): Promise<string[]> {
   });
 }
 
-async function measurePanels(page: Page) {
-  return await page.evaluate(
-    ({ ring, margin }) => {
-      const panels = [...document.querySelectorAll('button[data-seat]')];
-      return panels.map((panel) => {
-        const frame = panel.getBoundingClientRect();
-        const [header, row] = panel.children;
-        const parts = [
-          ...(header?.children ?? []),
-          ...[row?.firstElementChild, row?.lastElementChild].filter(
-            (part) => part instanceof Element,
-          ),
-          ...panel.querySelectorAll('[data-turn-mark], [data-award]'),
-        ].map((part) => {
-          const { left, right, top, bottom } = part.getBoundingClientRect();
-          const bleed = part.matches('[data-turn-mark]') ? ring : 0;
-          const name = part.outerHTML.slice(0, 60);
-          return {
-            name,
-            isMark: part.matches('[data-turn-mark], [data-award]'),
-            left: left - bleed,
-            right: right + bleed,
-            top: top - bleed,
-            bottom: bottom + bleed,
-          };
-        });
-        const spilled = parts.filter(
-          ({ left, right, top, bottom }) =>
-            left < frame.left || right > frame.right || top < frame.top || bottom > frame.bottom,
-        );
-        const line = row?.getBoundingClientRect() ?? frame;
-        const crowded = parts.filter(
-          ({ isMark, top, bottom }) =>
-            isMark && (top < line.top + margin || bottom > line.bottom - margin),
-        );
-        const overlaps = parts.flatMap((one, index) =>
-          parts
-            .slice(index + 1)
-            .filter(
-              (other) =>
-                one.left < other.right &&
-                other.left < one.right &&
-                one.top < other.bottom &&
-                other.top < one.bottom,
-            )
-            .map((other) => `${one.name} / ${other.name}`),
-        );
+async function measureSeats(page: Page) {
+  return await page.evaluate(() => {
+    const seats = [...document.querySelectorAll('button[data-seat]')];
+    return seats.map((seat) => {
+      const frame = seat.getBoundingClientRect();
+      const parts = [
+        ...seat.querySelectorAll(
+          '[data-seat-face], [data-seat-name], [data-points], [data-hand-count]',
+        ),
+      ].map((part) => {
+        const text = document.createRange();
+        text.selectNodeContents(part);
+        const { top, bottom } = part.getBoundingClientRect();
+        const { left, right } = text.getBoundingClientRect();
         return {
-          seat: Number(panel.getAttribute('data-seat')),
-          size: [frame.x, frame.y, frame.width, frame.height],
-          cards: Number(row?.lastElementChild?.textContent),
-          awards: panel.querySelectorAll('[data-award]').length,
-          marks: panel.querySelectorAll('[data-turn-mark]').length,
-          faults: [...[...spilled, ...crowded].map(({ name }) => name), ...overlaps],
+          name: part
+            .getAttributeNames()
+            .filter((key) => key.startsWith('data-'))
+            .join(' '),
+          left,
+          right,
+          top,
+          bottom,
         };
       });
-    },
-    { ring: TURN_MARK_RING, margin: PANEL_MARGIN },
-  );
+      const spilled = parts.filter(
+        ({ left, right, top, bottom }) =>
+          left < frame.left || right > frame.right || top < frame.top || bottom > frame.bottom,
+      );
+      const overlaps = parts.flatMap((one, index) =>
+        parts
+          .slice(index + 1)
+          .filter(
+            (other) =>
+              one.left < other.right &&
+              other.left < one.right &&
+              one.top < other.bottom &&
+              other.top < one.bottom,
+          )
+          .map((other) => `${one.name} over ${other.name}`),
+      );
+      return {
+        seat: Number(seat.getAttribute('data-seat')),
+        isOpen: seat.getAttribute('aria-current') === 'true',
+        height: frame.height,
+        isInside: frame.left >= 0 && frame.right <= innerWidth,
+        cards: Number(seat.querySelector('[data-hand-count]')?.textContent),
+        points: Number(seat.querySelector('[data-points]')?.textContent),
+        faults: [...spilled.map(({ name }) => `${name} spills`), ...overlaps],
+      };
+    });
+  });
 }
 
 async function measureThrow(page: Page) {
@@ -294,25 +281,26 @@ describe.each(VIEWPORTS)('what the table holds on a window of $width px', (viewp
   });
 
   it.each([4, 5, 6] as const)(
-    'keeps the coin, the turn, the awards and the cards of each panel apart, with %s seats',
+    'keeps the face, the name and two-digit counts of each seat apart and whole, whoever plays, with %s seats',
     async (seatCount) => {
       const opening = startCities(seatCount);
       const table = await openStage(opening, viewport);
-      const sizes = new Set<string>();
-      for (const holder of [1, 2] as const) {
-        for (const count of AWARD_COUNTS) {
-          const revision = table.read().revision + 1;
-          await table.show({ ...giveAwards(opening, holder, count, 1), revision });
-          const panels = await measurePanels(table.page);
-          sizes.add(JSON.stringify(panels.map(({ size }) => size)));
-          expect(panels).toHaveLength(seatCount - 1);
-          expect(panels.flatMap(({ faults }) => faults)).toEqual([]);
-          expect(Math.min(...panels.map(({ cards }) => cards))).toBeGreaterThanOrEqual(10);
-          expect(panels.find(({ seat }) => seat === holder)?.awards).toBe(count);
-          expect(panels.filter(({ marks }) => marks > 0).map(({ seat }) => seat)).toEqual([1]);
+      const heights = new Set<number>();
+      for (const { seat } of opening.seats) {
+        const revision = table.read().revision + 1;
+        await table.show({ ...enrich(opening, seat), revision });
+        await waitUntilStill(table.page);
+        const seats = await measureSeats(table.page);
+        expect(seats).toHaveLength(seatCount);
+        expect(seats.filter(({ isOpen }) => isOpen).map((open) => open.seat)).toEqual([seat]);
+        for (const measured of seats) {
+          heights.add(measured.height);
+          expect(measured).toMatchObject({ isInside: true, faults: [] });
+          expect(measured.cards).toBeGreaterThanOrEqual(TWO_DIGITS);
+          expect(measured.points).toBeGreaterThanOrEqual(TWO_DIGITS);
         }
       }
-      expect(sizes.size).toBe(1);
+      expect(heights.size).toBe(1);
       await table.close();
     },
   );
@@ -333,11 +321,11 @@ describe.each(VIEWPORTS)('what the table holds on a window of $width px', (viewp
   it.each([
     { name: 'a turn', start: () => startMain('base', 1), tray: '[data-testid=trade-tray]' },
     { name: 'a rush', start: startRush, tray: '[data-testid=rush-offer]' },
-  ])('leaves no part of a resting die beside the offer of $name', async ({ start, tray }) => {
+  ])('leaves the resting dice whole beside the offer of $name', async ({ start, tray }) => {
     const table = await openStage(start(), viewport);
     await table.play(1, offer(1));
     await table.page.locator(tray).waitFor();
-    const uncovered = await table.page.evaluate(
+    const covered = await table.page.evaluate(
       ({ selector, rounding }) => {
         const cover = document.querySelector(selector);
         const resting = [...document.querySelectorAll('[data-dice] > span')];
@@ -350,13 +338,12 @@ describe.each(VIEWPORTS)('what the table holds on a window of $width px', (viewp
             [left + rounding, bottom - rounding],
             [right - rounding, bottom - rounding],
           ] as const;
-          return corners.filter(([x, y]) => !cover.contains(document.elementFromPoint(x, y)));
+          return corners.filter(([x, y]) => cover.contains(document.elementFromPoint(x, y)));
         });
       },
       { selector: tray, rounding: CORNER_ROUNDING },
     );
-    const isWide = viewport.width >= WIDE_TABLE_WIDTH;
-    expect(uncovered.length > 0).toBe(isWide);
+    expect(covered).toEqual([]);
     await table.close();
   });
 
@@ -382,22 +369,21 @@ describe.each(VIEWPORTS)('what the table holds on a window of $width px', (viewp
   it('keeps the light of the own turn off the board, the tiles and the counts', async () => {
     const table = await openStage(startKind('sea-and-cities'), viewport);
     const parts = [
-      '[data-own-tile]',
-      '[data-board]',
-      '[data-planning]',
-      '[data-testid=hand] [data-count-badge]',
+      { part: 'button[data-seat="0"]', inset: ON_THE_RING },
+      { part: '[data-board]', inset: INSIDE_THE_ROUND_CORNER },
+      { part: '[data-planning]', inset: INSIDE_THE_ROUND_CORNER },
+      { part: '[data-testid=hand] [data-count-badge]', inset: INSIDE_THE_ROUND_CORNER },
     ];
     const before: string[] = [];
-    for (const part of parts)
-      before.push(await shootInside(table.page, part, INSIDE_THE_ROUND_CORNER));
+    for (const { part, inset } of parts) before.push(await shootInside(table.page, part, inset));
     await table.page.addStyleTag({ content: UNLIT });
     const differences: number[] = [];
-    for (const [index, part] of parts.entries()) {
-      const unlit = await shootInside(table.page, part, INSIDE_THE_ROUND_CORNER);
+    for (const [index, { part, inset }] of parts.entries()) {
+      const unlit = await shootInside(table.page, part, inset);
       differences.push(await measureDifference(table.page, before[index] ?? '', unlit));
     }
-    const [ownTile = 0, ...others] = differences;
-    expect(ownTile).toBeGreaterThan(UNSEEN_DIFFERENCE);
+    const [ownSeat = 0, ...others] = differences;
+    expect(ownSeat).toBeGreaterThan(UNSEEN_DIFFERENCE);
     expect(Math.max(...others)).toBeLessThanOrEqual(UNSEEN_DIFFERENCE);
     await table.close();
   });

@@ -88,7 +88,7 @@ function stageProps(
     isPaused: false,
     blockerMover: null,
     corner: { kind: 'roll', action: { type: 'roll' } },
-    clock: null,
+    deadline: null,
     isSpectating: false,
     spectatorCount: 0,
     refusal: null,
@@ -98,6 +98,7 @@ function stageProps(
     onAction: vi.fn(),
     onCorner: vi.fn(),
     onOpenMenu: vi.fn(),
+    onOpenReactions: vi.fn(),
     ...change,
   };
 }
@@ -122,18 +123,20 @@ function findCornerDice(): HTMLElement | null {
 }
 
 function readCornerDieSize(): string | null | undefined {
-  return findCornerDice()?.querySelector('[data-icon]')?.getAttribute('width');
+  return findCornerDice()?.querySelector('[data-die]')?.getAttribute('width');
 }
 
 // @FollowsBlueprint test-component-render
 describe('BoardStage', () => {
-  it('plays the corner action and opens the menu', () => {
+  it('plays the corner action, opens the menu and the reactions', () => {
     const props = stageProps({});
     mount(<BoardStage {...props} />);
     press(translate('corner.roll'));
     press(translate('menu.open'));
+    press(translate('reaction.open'));
     expect(props.onCorner).toHaveBeenCalledOnce();
     expect(props.onOpenMenu).toHaveBeenCalledOnce();
+    expect(props.onOpenReactions).toHaveBeenCalledOnce();
   });
 
   it('leaves the corner inert while waiting on someone else', () => {
@@ -241,9 +244,12 @@ describe('BoardStage', () => {
     expect(tumble?.className).toContain('motion-reduce:hidden');
     expect(tumble?.getAttribute('aria-hidden')).toBe('true');
     const fronts = [...(tumble?.querySelectorAll('[class*=animate-die-tumble]') ?? [])].map(
-      (cube) => cube.querySelector('[data-icon]')?.getAttribute('data-icon'),
+      (cube) => {
+        const [front] = cube.querySelectorAll<HTMLElement>('[data-die], [data-icon]');
+        return front?.dataset.die ?? front?.dataset.icon;
+      },
     );
-    expect(fronts).toStrictEqual(['die.2', 'die.5', 'track.trade']);
+    expect(fronts).toStrictEqual(['2', '5', 'track.trade']);
     expect(findCornerDice()?.closest('.animate-dice-arrive')).not.toBeNull();
     const cube = tumble?.querySelector('[class*=animate-die-tumble]');
     act(() => {
@@ -259,14 +265,14 @@ describe('BoardStage', () => {
     expect(findTumble()).not.toBeNull();
   });
 
-  it('shows the last roll at 52 px on a wide table and at 30 px on a phone', () => {
+  it('shows the last roll at 44 px on a wide table and at 34 px on a phone', () => {
     stubWindowWidth(1023);
     mount(<BoardStage {...stageProps({ lastRoll: [2, 5], eventDie: 'trade' })} />);
-    expect(readCornerDieSize()).toBe('30');
+    expect(readCornerDieSize()).toBe('34');
     mount(null);
     stubWindowWidth(1024);
     mount(<BoardStage {...stageProps({ lastRoll: [2, 5], eventDie: 'trade' })} />);
-    expect(readCornerDieSize()).toBe('52');
+    expect(readCornerDieSize()).toBe('44');
     vi.unstubAllGlobals();
   });
 

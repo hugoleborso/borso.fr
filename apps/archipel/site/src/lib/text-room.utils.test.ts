@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countWrappedLines, estimateTextEms } from './text-room.utils';
+import { countWrappedLines, estimateTextEms, measureTwoLineEms } from './text-room.utils';
 
 const LETTERS = Array.from({ length: 95 }, (_, index) => String.fromCodePoint(32 + index));
 
@@ -47,5 +47,16 @@ describe('countWrappedLines', () => {
     ['keeps on one line two parts a hyphen joins', 'W-W', 2.45, 1],
   ])('%s', (_rule, text, roomEms, lines) => {
     expect(countWrappedLines(text, roomEms)).toBe(lines);
+  });
+});
+
+describe('measureTwoLineEms', () => {
+  it.each([
+    ['keeps one word whole', 'WW', 1.8],
+    ['puts two words on two lines, without the space between them', 'WWW WW', 2.7],
+    ['balances three words over the two lines', 'W WW WWW', 2.88],
+    ['breaks after a hyphen, which stays on the first line', 'WW-W', 2.16],
+  ])('%s', (_rule, name, ems) => {
+    expect(measureTwoLineEms(name)).toBeCloseTo(ems);
   });
 });

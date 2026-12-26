@@ -1,4 +1,4 @@
-import type { Expansion, GameSettings, SeatCount } from '@domain/game-settings.types';
+import type { GameSettings } from '@domain/game-settings.types';
 import { createInitialState } from '@domain/rules/initial-state.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import { HEX_RADIUS, measureDistance } from '@site/lib/board/board-geometry.core';
@@ -27,40 +27,29 @@ import { type BoardScene, composeBoardScene } from './board-scene.core';
 import type { Viewport } from './board-viewport.core';
 
 const ROUNDING = 1e-9;
-const LARGE_TABLE = 5;
 
 const FRAMES_READ_IN_THE_APP = {
-  small: [
-    [359, 412],
-    [374, 508],
-    [374, 589],
-    [359, 483],
-    [359, 319],
-    [374, 496],
+  classic: [
+    [367, 419],
+    [382, 515],
+    [382, 596],
+    [367, 547],
+    [367, 326],
+    [382, 503],
+    [367, 413],
+    [724, 680],
+    [916, 632],
   ],
-  smallCities: [
-    [359, 336],
-    [374, 432],
-    [374, 513],
-    [359, 447],
-    [359, 243],
-    [374, 420],
-  ],
-  large: [
-    [359, 352],
-    [374, 448],
-    [374, 529],
-    [359, 483],
-    [359, 247],
-    [374, 424],
-  ],
-  largeCities: [
-    [359, 276],
-    [374, 372],
-    [374, 453],
-    [359, 447],
-    [359, 171],
-    [374, 348],
+  cities: [
+    [367, 343],
+    [382, 439],
+    [382, 520],
+    [367, 511],
+    [367, 250],
+    [382, 427],
+    [367, 337],
+    [724, 640],
+    [916, 592],
   ],
 } as const;
 
@@ -86,15 +75,14 @@ const TOO_SMALL_TO_CLEAR = {
   ofBoard: Infinity,
 };
 
-export function listFrames(settings: {
-  readonly expansions: readonly Expansion[];
-  readonly seatCount: SeatCount;
-}): Viewport[] {
-  const isLarge = settings.seatCount >= LARGE_TABLE;
-  const hasCities = settings.expansions.includes('cities');
-  const large = hasCities ? FRAMES_READ_IN_THE_APP.largeCities : FRAMES_READ_IN_THE_APP.large;
-  const small = hasCities ? FRAMES_READ_IN_THE_APP.smallCities : FRAMES_READ_IN_THE_APP.small;
-  return (isLarge ? large : small).map(([width, height]) => ({ left: 0, top: 0, width, height }));
+export function listFrames({ expansions }: Pick<GameSettings, 'expansions'>): Viewport[] {
+  const table = expansions.includes('cities') ? 'cities' : 'classic';
+  return FRAMES_READ_IN_THE_APP[table].map(([width, height]) => ({
+    left: 0,
+    top: 0,
+    width,
+    height,
+  }));
 }
 
 export function standOnServedCorners(

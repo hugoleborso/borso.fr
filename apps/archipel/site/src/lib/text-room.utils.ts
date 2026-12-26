@@ -23,6 +23,8 @@ const PAYTONE_ONE_WIDTHS: readonly LetterWidth[] = [
 ];
 const WIDEST_LETTER_EMS = 1.25;
 const ACCENTS = /\p{M}/gu;
+const FIGTREE_SHARE = 0.9;
+const BREAKS_AFTER_A_WORD = /(?<=[\s-])/;
 const PARTS_WITH_THEIR_SPACE = /\s?[^\s?-]*[?-]?/g;
 
 function listLetterWidths(text: string): readonly number[] {
@@ -53,4 +55,14 @@ export function countWrappedLines(text: string, roomEms: number): number {
     },
     { lines: 0, used: roomEms },
   ).lines;
+}
+
+export function measureTwoLineEms(name: string): number {
+  const words = name.split(BREAKS_AFTER_A_WORD);
+  const lineEms = words.map((_word, index) => {
+    const [above, under] = [words.slice(0, index), words.slice(index)];
+    const lines = [above, under].map((line) => estimateTextEms(line.join('').trimEnd()));
+    return Math.max(...lines);
+  });
+  return Math.min(...lineEms) * FIGTREE_SHARE;
 }

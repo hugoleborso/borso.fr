@@ -93,7 +93,8 @@
   },
   "panel": {
     "label": "{{name}}, {{points}}, {{cards}}",
-    "own": "Me, {{points}}, {{cards}}",
+    "me": "Me",
+    "yourTurn": "Your turn",
     "points_one": "{{count}} point",
     "points_other": "{{count}} points",
     "cards_one": "{{count}} card",

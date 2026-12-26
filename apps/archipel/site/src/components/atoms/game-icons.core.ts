@@ -1,6 +1,6 @@
 import type { ActionType, Refusal } from '@domain/action.types';
 import type { Commodity, Resource } from '@domain/board/board.types';
-import type { ImprovementTrack, ProgressCardKind } from '@domain/cities/cities.types';
+import type { EventDieFace, ImprovementTrack, ProgressCardKind } from '@domain/cities/cities.types';
 import type { DevelopmentCardKind } from '@domain/game-state.types';
 import type { BlockerKind } from '@domain/sea/sea.types';
 import type { GameIconName } from './game-icon-paths.core';
@@ -50,7 +50,7 @@ export const LUCIDE_ICON_NAMES = [
   'settings',
   'share-2',
   'skip-forward',
-  'smile-plus',
+  'smile',
   'timer',
   'trash-2',
   'trophy',
@@ -87,7 +87,6 @@ type MarkerConcept =
   | 'road-length'
   | 'barbarians'
   | 'clock'
-  | 'turn'
   | 'harvest-sort'
   | 'menu'
   | 'reaction'
@@ -236,10 +235,9 @@ export const ICON_OF_CONCEPT: Readonly<Record<IconConcept, IconSource>> = {
   'marker.hand': game('poker-hand'),
   'marker.barbarians': game('drakkar'),
   'marker.clock': game('sands-of-time'),
-  'marker.turn': lucide('play'),
   'marker.harvest-sort': game('podium-winner'),
   'marker.menu': lucide('menu'),
-  'marker.reaction': lucide('smile-plus'),
+  'marker.reaction': lucide('smile'),
   'marker.log': lucide('scroll-text'),
   'marker.look': lucide('eye'),
   'marker.accept': lucide('check'),
@@ -260,3 +258,10 @@ export function listGameIconNames(): GameIconName[] {
   );
   return [...new Set(names)].toSorted();
 }
+
+export const EVENT_DIE_CONCEPTS = {
+  barbarians: 'marker.barbarians',
+  science: 'track.science',
+  trade: 'track.trade',
+  politics: 'track.politics',
+} as const satisfies Readonly<Record<EventDieFace, IconConcept>>;

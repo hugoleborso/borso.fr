@@ -59,7 +59,6 @@ function stripProps(
     seatOf: () => ({ name: 'Hugo', colour: 'blue' }),
     sentenceOf: () => 'line',
     onOpenLog: vi.fn(),
-    children: null,
     ...change,
   };
 }

@@ -5,6 +5,7 @@ import {
   measureSmallestFont,
   measureTokenRadius,
 } from '@site/lib/board/board-legibility.core';
+import { measureNearestBerth } from '@site/lib/board/board-port.utils';
 import { isWithin, type Shape, traceBox } from '@site/lib/board/board-shape.utils';
 import { standPorts, type PortLayout } from '@site/lib/board/port-placing.core';
 import { anchorPirate, outlinePieces } from './board-obstacles.core';
@@ -12,12 +13,30 @@ import type { BoardScene } from './board-scene.core';
 import { computeFit, type Viewport } from './board-viewport.core';
 
 export const CONTROL_KEEP_OUT_PIXELS = {
-  menu: { width: 64, height: 64 },
-  dice: { width: 108, height: 46 },
-  action: { width: 76, height: 96 },
-  spectators: { width: 56, height: 44 },
+  phone: {
+    menu: { width: 206, height: 49 },
+    dice: { width: 118, height: 45 },
+    action: { width: 76, height: 76 },
+    spectators: { width: 56, height: 44 },
+  },
+  wide: {
+    menu: { width: 268, height: 69 },
+    dice: { width: 170, height: 65 },
+    action: { width: 100, height: 100 },
+    spectators: { width: 56, height: 44 },
+  },
 } as const;
-const SCALE_OF = { whole: 1, smaller: 0.95, small: 0.9, smallest: 0.85 };
+export const NARROWEST_WIDE_BOARD_PIXELS = 600;
+const SCALE_OF = {
+  whole: 1,
+  largest: 0.95,
+  larger: 0.9,
+  large: 0.85,
+  medium: 0.8,
+  small: 0.75,
+  smaller: 0.7,
+  smallest: 0.66,
+};
 const OPENING_SCALES = Object.values(SCALE_OF);
 const STEPS_ACROSS_THE_ROOM = 10;
 const CENTRED = 0.5;
@@ -46,7 +65,8 @@ export function measureControlKeepOuts(opened: Bounds, viewport: Viewport): Shap
       height,
     });
   };
-  const { menu, dice, action, spectators } = CONTROL_KEEP_OUT_PIXELS;
+  const isWide = viewport.width >= NARROWEST_WIDE_BOARD_PIXELS;
+  const { menu, dice, action, spectators } = CONTROL_KEEP_OUT_PIXELS[isWide ? 'wide' : 'phone'];
   return [
     boxAt(menu, { across: 0, down: 0 }),
     boxAt(dice, { across: 1, down: 0 }),
@@ -55,16 +75,35 @@ export function measureControlKeepOuts(opened: Bounds, viewport: Viewport): Shap
   ];
 }
 
+interface MarkedCentres {
+  readonly size: BoardSize;
+  readonly centres: readonly Point[];
+  readonly mark: 'number' | 'port';
+}
+
+const ROOM_OF_MARK = {
+  number: measureTokenRadius,
+  port: (size: BoardSize, smallestFont: number) =>
+    measureNearestBerth(measurePortScale(size, smallestFont)),
+};
+
+function measureMargin({ x, y }: Point, { left, top, width, height }: Bounds): number {
+  return Math.min(x - left, left + width - x, y - top, top + height - y);
+}
+
 export function countHidden(
   opened: Bounds,
-  { size, centres }: { readonly size: BoardSize; readonly centres: readonly Point[] },
+  { size, centres, mark }: MarkedCentres,
   viewport: Viewport,
 ): number {
-  const { pixelsPerUnit } = computeFit(opened, viewport);
-  const radius = measureTokenRadius(size, measureSmallestFont(pixelsPerUnit));
+  const smallestFont = measureSmallestFont(computeFit(opened, viewport).pixelsPerUnit);
+  const radius = ROOM_OF_MARK[mark](size, smallestFont);
   const controls = measureControlKeepOuts(opened, viewport);
-  return centres.filter((centre) => controls.some((control) => isWithin(centre, radius, control)))
-    .length;
+  return centres.filter(
+    (centre) =>
+      measureMargin(centre, opened) < radius ||
+      controls.some((control) => isWithin(centre, radius, control)),
+  ).length;
 }
 
 function listOpenings(bounds: Bounds, viewport: Viewport): Bounds[] {
@@ -99,8 +138,9 @@ export function frameOpening(
   let best = { opened: bounds, hidden: Infinity };
   for (const opened of listOpenings(bounds, viewport)) {
     const hidden =
-      countHidden(opened, { size, centres: landCentres }, viewport) * NUMBER_WEIGHT +
-      countHidden(opened, { size, centres: seaCentres }, viewport);
+      countHidden(opened, { size, centres: landCentres, mark: 'number' }, viewport) *
+        NUMBER_WEIGHT +
+      countHidden(opened, { size, centres: seaCentres, mark: 'port' }, viewport);
     if (hidden < best.hidden) best = { opened, hidden };
     // Stryker disable next-line ConditionalExpression: equivalent mutant, no later opening can hide less than nothing.
     if (hidden === 0) break;

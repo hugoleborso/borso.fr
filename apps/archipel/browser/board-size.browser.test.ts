@@ -28,6 +28,7 @@ const VIEWPORTS = [
 const GAMES = ['base', 'cities'] as const;
 const WIDE_TABLE_WIDTH = 1024;
 const WIDE_ICON_SIZE = 32;
+const TOUCH_REACH = 21.5;
 const ROLLS: readonly DicePair[] = [
   [1, 1],
   [1, 2],
@@ -57,9 +58,8 @@ async function measureTable(page: Page): Promise<Record<string, unknown>> {
     return {
       board: boxOf(board),
       zoom: board?.querySelector('svg')?.getAttribute('viewBox'),
-      panels: listBoxes('button[data-seat]'),
-      names: listBoxes('button[data-seat] .truncate'),
-      ownTile: listBoxes('[data-own-tile]'),
+      seats: listBoxes('button[data-seat]'),
+      strip: listBoxes('[data-testid=board-top-strip] button'),
       cards: listBoxes('[data-testid=hand] > *').map((box) => [box?.[0], box?.[2]]),
       parts: parts.map((part) => boxOf(document.querySelector(`[data-testid=${part}]`))),
       scrolled: [document.documentElement.scrollHeight, document.documentElement.scrollWidth],
@@ -171,11 +171,55 @@ describe.each(VIEWPORTS)('the board on a window of $width px', (viewport) => {
   it('stays still from the setup to the first turn', async () => {
     const setup = driveFixtureGame(makeFixtureSettings('base'), 'setup');
     const table = await openStage(setup, viewport);
-    const before = await measureTable(table.page);
+    const { seats: _closed, ...before } = await measureTable(table.page);
     const turn = { seat: 0, number: 1, hasRolled: false, buildWindow: null } as const;
     const revision = setup.revision + 1;
     await table.show({ ...setup, phase: 'roll', setup: null, turn, revision });
-    expect(await measureOnce(table, '[data-own-tile] [data-turn-mark]')).toEqual(before);
+    expect(await measureOnce(table, 'button[data-seat="0"][aria-current=true]')).toMatchObject(
+      before,
+    );
+    await table.close();
+  });
+
+  it.each(GAMES)(
+    'keeps the board still while each seat opens in its turn, in a %s game',
+    async (name) => {
+      const opening = startMain(name, 0);
+      const table = await openStage(opening, viewport);
+      const { seats: _open, ...before } = await measureTable(table.page);
+      for (const seat of [1, 2, 3, 0] as const) {
+        const turn = { seat, number: 41, hasRolled: true, buildWindow: null } as const;
+        await table.show({ ...opening, turn, revision: table.read().revision + 1 });
+        const played = `button[data-seat="${seat}"][aria-current=true]`;
+        expect(await measureOnce(table, played)).toMatchObject(before);
+      }
+      await table.close();
+    },
+  );
+
+  it('gives each button of the strip above the board a touch area of 44 px', async () => {
+    const table = await openStage(startMain('base', 0), viewport);
+    const buttons = table.page.locator('[data-testid=board-top-strip] button');
+    expect(await buttons.count()).toBe(2);
+    const missed = await buttons.evaluateAll(
+      (all, reach) =>
+        all.flatMap((button) => {
+          const { left, top, width, height } = button.getBoundingClientRect();
+          const [x, y] = [left + width / 2, top + height / 2];
+          const edges = [
+            [x - reach, y],
+            [x + reach, y],
+            [x, y - reach],
+            [x, y + reach],
+          ] as const;
+          return edges.filter(([across, down]) => {
+            const hit = document.elementFromPoint(across, down);
+            return hit === null || !button.contains(hit);
+          });
+        }),
+      TOUCH_REACH,
+    );
+    expect(missed).toEqual([]);
     await table.close();
   });
 

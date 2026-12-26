@@ -1,7 +1,5 @@
 // @vitest-environment jsdom
 import '@site/i18n/i18n.setup';
-import { projectPanels } from '@site/lib/game-screen.core';
-import { makeFixtureCache } from '@site/lib/game-cache.test-utils';
 import i18next from 'i18next';
 import { act, type ComponentProps, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -84,8 +82,6 @@ function rowProps(
     chosenBuild: null,
     canPlan: () => false,
     setupStep: 0,
-    ownPoints: 2,
-    ownCards: 5,
     ownPanel: null,
     canSendCounter: false,
     canTradeWithBank: false,
@@ -96,7 +92,6 @@ function rowProps(
     onTradeWithBank: vi.fn(),
     onSendOffer: vi.fn(),
     onChooseBuild: vi.fn(),
-    onOpenOwnSeat: vi.fn(),
     ...change,
   };
 }
@@ -107,15 +102,13 @@ describe('GameBottomRow', () => {
     await i18next.changeLanguage('fr');
   });
 
-  it('chooses an affordable build and opens the own seat', () => {
+  it('chooses an affordable build', () => {
     const props = rowProps({ chosenBuild: 'road' });
     mount(<GameBottomRow {...props} />);
     expect(getButton(translate('build.city')).disabled).toBe(true);
     expect(getButton(translate('build.road')).getAttribute('aria-pressed')).toBe('true');
     press(translate('build.road'));
     expect(props.onChooseBuild).toHaveBeenCalledWith(ROAD_TILE);
-    press('Moi, 2 points, 5 cartes');
-    expect(props.onOpenOwnSeat).toHaveBeenCalledOnce();
   });
 
   it('lets a seat plan a road, a settlement or a city during another turn, never a card', () => {
@@ -207,29 +200,6 @@ describe('GameBottomRow', () => {
     expect(getButton(translate('trade.counter')).disabled).toBe(true);
   });
 
-  it.each([
-    ['fr', 'Moi, 2 points, 5 cartes, route la plus longue, armée la plus puissante, marchand'],
-    ['en', 'Me, 2 points, 5 cards, longest road, largest army, merchant'],
-  ])('shows and says in %s the awards the own seat holds', async (language, label) => {
-    await i18next.changeLanguage(language);
-    const [first] = projectPanels(makeFixtureCache());
-    if (first === undefined) throw new Error('no panel');
-    const ownPanel = {
-      ...first,
-      hasLongestRoad: true,
-      hasLargestArmy: true,
-      merchantPoints: 1,
-    };
-    mount(<GameBottomRow {...rowProps({ ownPanel })} />);
-    const shown = [...getButton(label).querySelectorAll<HTMLElement>('[data-award]')];
-    expect(shown.map((award) => award.dataset.award)).toEqual([
-      'award.longest-road',
-      'award.largest-army',
-      'marker.merchant',
-    ]);
-    await i18next.changeLanguage('fr');
-  });
-
   it('shows the setup steps during the opening placement', () => {
     mount(<GameBottomRow {...rowProps({ mode: 'setup', setupStep: 1 })} />);
     expect(findLabelled(translate('setup.label'))?.children).toHaveLength(4);
@@ -265,26 +235,4 @@ describe('GameBottomRow', () => {
     });
     expect(onCancelDraft).not.toHaveBeenCalled();
   });
-
-  it.each(['build', 'setup', 'draft', 'counter'] as const)(
-    'keeps the own tile first in the band of the %s, lit and marked on the own turn only',
-    (mode) => {
-      const [first] = projectPanels(makeFixtureCache());
-      if (first === undefined) throw new Error('no panel');
-      const tileOf = (change: { isActive: boolean; isAwaited: boolean }) => {
-        mount(<GameBottomRow {...rowProps({ mode, ownPanel: { ...first, ...change } })} />);
-        const [tile] = document.querySelector('[data-testid=bottom-row]')?.children ?? [];
-        return tile;
-      };
-      const playing = tileOf({ isActive: true, isAwaited: false });
-      expect(playing?.hasAttribute('data-own-tile')).toBe(true);
-      expect(playing?.className).toContain('turn-glow');
-      expect(playing?.querySelector('[data-turn-mark]')).not.toBeNull();
-      expect(playing?.querySelector('[data-awaited-mark]')).toBeNull();
-      const owing = tileOf({ isActive: false, isAwaited: true });
-      expect(owing?.className).not.toContain('turn-glow');
-      expect(owing?.querySelector('[data-turn-mark]')).toBeNull();
-      expect(owing?.querySelector('[data-awaited-mark]')).not.toBeNull();
-    },
-  );
 });

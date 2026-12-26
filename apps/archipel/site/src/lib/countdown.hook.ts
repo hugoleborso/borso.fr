@@ -11,9 +11,8 @@ function useLastTick(): number {
 }
 
 // @FollowsBlueprint hook-clock-through-an-external-store
-export function useCountdown(deadline: string | null): string | null {
-  const nextTick = useLastTick() + TICK_MILLISECONDS;
-  return formatClock(secondsUntil(deadline, nextTick));
+export function useSecondsLeft(deadline: string | null): number | null {
+  return secondsUntil(deadline, useLastTick() + TICK_MILLISECONDS);
 }
 
 export function useElapsed(since: string | null): string | null {

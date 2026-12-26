@@ -6,15 +6,14 @@ import type { Reaction } from '@domain/views/live-message.types';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
-import type { IconConcept, ShownConcept } from '@site/components/atoms/game-icons.core';
+import { EVENT_DIE_CONCEPTS, type ShownConcept } from '@site/components/atoms/game-icons.core';
 import { isFigureConcept } from '@site/components/atoms/figure-icons.core';
 import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 import { CornerButton } from '@site/components/molecules/CornerButton';
-import { DiceFaces } from '@site/components/molecules/DiceFaces';
-import { IconButton } from '@site/components/molecules/IconButton';
 import { TumblingDice } from '@site/components/molecules/TumblingDice';
 import { Board } from '@site/components/organisms/Board';
-import { selectCornerLabelKey, selectEventDieLabelKey } from '@site/lib/game-labels.core';
+import { BoardTopStrip } from '@site/components/organisms/BoardTopStrip';
+import { selectCornerLabelKey } from '@site/lib/game-labels.core';
 import { type CornerAction, readCornerAction } from '@site/lib/game-screen.core';
 import { selectOwnColour } from '@site/lib/panel-status.core';
 import { type RefusedSpot, selectReplayedShake } from '@site/lib/refused-spot.core';
@@ -24,7 +23,7 @@ import { readCornerTally } from '@site/lib/rush-screen.core';
 import { useIsWideTable } from '@site/lib/wide-table.hook';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
 import { clsx } from 'clsx';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export interface ShownRefusal {
@@ -49,7 +48,7 @@ interface BoardStageProps {
   readonly isPaused: boolean;
   readonly blockerMover: SeatPaint | null;
   readonly corner: CornerAction;
-  readonly clock: ReactNode;
+  readonly deadline: string | null;
   readonly isSpectating: boolean;
   readonly spectatorCount: number;
   readonly manner: PressManner;
@@ -60,6 +59,7 @@ interface BoardStageProps {
   readonly onAction: (action: Action) => void;
   readonly onCorner: () => void;
   readonly onOpenMenu: () => void;
+  readonly onOpenReactions: () => void;
 }
 
 const CORNER_CONCEPTS = {
@@ -73,18 +73,6 @@ const CORNER_CONCEPTS = {
   paused: 'ui.pause',
   wait: 'ui.waiting',
 } as const satisfies Readonly<Record<CornerAction['kind'], ShownConcept>>;
-
-const EVENT_DIE_CONCEPTS = {
-  barbarians: 'marker.barbarians',
-  science: 'track.science',
-  trade: 'track.trade',
-  politics: 'track.politics',
-} as const satisfies Readonly<Record<EventDieFace, IconConcept>>;
-
-const CORNER_DIE_SIZE = 30;
-const WIDE_CORNER_DIE_SIZE = 52;
-const EVENT_ICON_SIZE = 22;
-const WIDE_EVENT_ICON_SIZE = 38;
 
 // @FollowsBlueprint organism-presentational
 export function BoardStage(props: BoardStageProps) {
@@ -112,14 +100,16 @@ export function BoardStage(props: BoardStageProps) {
           awaited={props.awaited}
         />
       </div>
-      <div className="absolute top-2 left-2">
-        <IconButton
-          concept="marker.menu"
-          label={t('menu.open')}
-          size="round"
-          onPress={props.onOpenMenu}
-        />
-      </div>
+      <BoardTopStrip
+        rollRevision={rollRevision}
+        deadline={props.deadline}
+        dice={lastRoll}
+        eventDie={eventDie}
+        isTumbling={isTumbling}
+        isWide={isWide}
+        onOpenMenu={props.onOpenMenu}
+        onOpenReactions={props.onOpenReactions}
+      />
       {isWatchedByOthers ? (
         <span
           className="bg-parchment-light/90 text-ink absolute bottom-2 left-2 flex h-8 items-center gap-1 rounded-full px-2 text-sm"
@@ -130,33 +120,6 @@ export function BoardStage(props: BoardStageProps) {
           <span>{props.spectatorCount}</span>
         </span>
       ) : null}
-      {lastRoll === null ? null : (
-        <div
-          key={rollRevision}
-          className={clsx('absolute top-3 right-3 flex items-center gap-1', {
-            'animate-dice-arrive': isTumbling,
-          })}
-        >
-          <DiceFaces
-            dice={lastRoll}
-            size={isWide ? WIDE_CORNER_DIE_SIZE : CORNER_DIE_SIZE}
-            label={t('dice.last', { total: lastRoll[0] + lastRoll[1] })}
-          />
-          {eventDie === null ? null : (
-            <span
-              className="bg-no text-on-dark shadow-card inline-flex h-[30px] w-[30px] items-center justify-center rounded-[20%] lg:h-13 lg:w-13"
-              role="img"
-              aria-label={t(selectEventDieLabelKey(eventDie))}
-              data-event-die={eventDie}
-            >
-              <GameIcon
-                concept={EVENT_DIE_CONCEPTS[eventDie]}
-                size={isWide ? WIDE_EVENT_ICON_SIZE : EVENT_ICON_SIZE}
-              />
-            </span>
-          )}
-        </div>
-      )}
       {isTumbling ? (
         <TumblingDice
           key={`tumble-${roll.revision}`}
@@ -167,7 +130,7 @@ export function BoardStage(props: BoardStageProps) {
       ) : null}
       {isPaused ? (
         <span
-          className="bg-parchment-light shadow-panel pointer-events-none absolute top-2 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1"
+          className="bg-parchment-light shadow-panel pointer-events-none absolute top-3 left-1/2 lg:top-7 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1"
           role="status"
           aria-label={t('pause')}
           data-pause
@@ -196,7 +159,6 @@ export function BoardStage(props: BoardStageProps) {
             concept={CORNER_CONCEPTS[corner.kind]}
             colour={ownColour}
             label={t(selectCornerLabelKey(corner.kind))}
-            clock={props.clock}
             tally={readCornerTally(corner)}
             isWide={isWide}
             onPress={isWaiting ? undefined : props.onCorner}
@@ -225,7 +187,7 @@ export function BoardStage(props: BoardStageProps) {
       )}
       {reaction === null ? null : (
         <span
-          className="animate-pop bg-parchment-light shadow-panel absolute top-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full px-2 py-1"
+          className="animate-pop bg-parchment-light shadow-panel absolute top-14 left-1/2 lg:top-20 flex -translate-x-1/2 items-center gap-1 rounded-full px-2 py-1"
           role="status"
           key={reaction.id}
         >

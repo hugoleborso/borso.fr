@@ -3,7 +3,6 @@ import { GameIcon } from '@site/components/atoms/GameIcon';
 import { LogLine, type LogSeat } from '@site/components/molecules/LogLine';
 import type { LogEntry } from '@site/lib/log-entries.core';
 import { clsx } from 'clsx';
-import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface LogStripProps {
@@ -12,18 +11,10 @@ interface LogStripProps {
   readonly seatOf: (seat: SeatIndex) => LogSeat | null;
   readonly sentenceOf: (entry: LogEntry) => string;
   readonly onOpenLog: () => void;
-  readonly children: ReactNode;
 }
 
 // @FollowsBlueprint organism-presentational
-export function LogStrip({
-  latest,
-  shakeKey,
-  seatOf,
-  sentenceOf,
-  onOpenLog,
-  children,
-}: LogStripProps) {
+export function LogStrip({ latest, shakeKey, seatOf, sentenceOf, onOpenLog }: LogStripProps) {
   const { t } = useTranslation('game');
   const isRefusal = latest?.refusal != null;
   return (
@@ -50,7 +41,6 @@ export function LogStrip({
           />
         )}
       </button>
-      {children}
     </div>
   );
 }

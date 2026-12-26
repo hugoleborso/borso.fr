@@ -3,6 +3,7 @@ import { measureClash, measureSpill, type Shape } from './board-shape.utils';
 const FORBIDDEN_WEIGHT = 100;
 const CROWDED_WEIGHT = 40;
 const CROSSED_PIER_WEIGHT = 30;
+const STRAY_WEIGHT = 5;
 const CORNER_WEIGHT = 2;
 
 export interface Surroundings {
@@ -39,7 +40,7 @@ export function measureStrain(
     () => sumOver(forbidden, clash) * FORBIDDEN_WEIGHT,
     () => sumOver(taken, clash) * CROWDED_WEIGHT,
     () => sumOver(pieces, clash) * CROWDED_WEIGHT,
-    () => sumOver(shores, (shore) => measureSpill(sign, shore)),
+    () => sumOver(shores, (shore) => measureSpill(sign, shore)) * STRAY_WEIGHT,
     () => sumOver(corners, clash) * CORNER_WEIGHT,
     () => sumOver(land, clash),
     () =>

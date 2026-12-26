@@ -1056,7 +1056,7 @@ Invariants: `api/src/bots/INVARIANTS.md`
 ## Wide table
 
 The running game on a window at least 1024 px wide, played or watched. The
-board, the hand and the build tiles are on the left, the opponents and the open
+board, the hand and the build tiles are on the left, the seats and the open
 log on the right. Below that width the screen keeps the phone order.
 
 Lives in: `site/src/components/organisms/`, `site/src/lib/`
@@ -1101,16 +1101,36 @@ Lives in: `site/src/lib/bank.core.ts`, `site/src/components/organisms/BankRow.ts
 
 - Code: `BankRow`, `BankPile`, `projectBank`
 
+## Row of seats
+
+Every seat of the table in its order, the player's own included, above the board on
+a phone and beside it on a wide table. The seat that plays is the open seat. It is
+wider, ringed in yellow, and gives its name, or "À toi" to the player. A closed seat
+on a phone gives its colour, its points and its cards. No seat is open in a rush.
+
+Lives in: `site/src/lib/seat-strip.core.ts`, `site/src/components/organisms/SeatStrip.tsx`
+
+- Code: `SeatStrip`, `SeatTile`, `StripSeat`, `listStripSeats`
+
+## Board strip
+
+The strip over the top of the board: the menu, the clock, the reactions and the last
+dice. The board opens clear of it. On a phone in a rush, the clock everyone shares
+leaves it for the end of the row of seats.
+
+Lives in: `site/src/components/organisms/BoardTopStrip.tsx`
+
+- Code: `BoardTopStrip`, `TurnClock`, `SharedClock`, `CONTROL_KEEP_OUT_PIXELS`
+
 ## Turn light
 
 The colour of the seat that plays, as a hairline on the frame of the board. On the
-player's own turn their own tile and hand are lit too, and no light leaves them.
-The turn mark is the small arrow on the panel or the own tile
-of that seat. A seat that owes an answer out of its turn has an hourglass.
+player's own turn their hand is lit too, and no light leaves it. A seat that owes an
+answer out of its turn has an hourglass.
 
 Lives in: `site/src/lib/turn-light.core.ts`, `site/src/components/atoms/TurnFrame.tsx`
 
-- Code: `TurnLight`, `lightTurn`, `TurnFrame`, `TurnMark`
+- Code: `TurnLight`, `lightTurn`, `TurnFrame`
 
 ## Held roll
 

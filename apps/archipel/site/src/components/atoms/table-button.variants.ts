@@ -28,7 +28,8 @@ export type TableButtonSize =
   | 'wide'
   | 'tile'
   | 'square'
-  | 'round';
+  | 'round'
+  | 'strip';
 
 export const TABLE_BUTTON_BASE_CLASS = 'inline-flex items-center justify-center gap-2 select-none';
 
@@ -63,4 +64,6 @@ export const TABLE_BUTTON_CLASS_BY_SIZE: Readonly<Record<TableButtonSize, string
   tile: 'size-14 shrink-0 rounded-full',
   square: 'h-11 w-11 shrink-0 rounded-full',
   round: 'h-12 w-12 shrink-0 rounded-full lg:size-14 lg:[&>svg]:size-7',
+  strip:
+    'relative size-9.5 shrink-0 rounded-full before:absolute before:-inset-[3px] lg:size-12 lg:before:inset-0 lg:[&>svg]:size-6.5',
 };

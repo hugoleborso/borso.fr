@@ -36,7 +36,7 @@ export const TABLE_COLOURS: readonly PlayerColour[] = [
   'green',
   'orange',
 ];
-const NICKNAMES = ['Camille', 'Hugo', 'Inès', 'Maximilien', 'Théo', 'Léa'];
+const NICKNAMES = ['Camille', 'Hugo', 'Inès', 'Maximilienne Wilhelmine', 'Théo', 'Léa'];
 
 export interface ViewportSize {
   readonly width: number;

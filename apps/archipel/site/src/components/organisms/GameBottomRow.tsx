@@ -3,13 +3,10 @@ import { TableButton } from '@site/components/atoms/TableButton';
 import { BuildTile } from '@site/components/molecules/BuildTile';
 import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 import { IconButton } from '@site/components/molecules/IconButton';
-import { OwnTile } from '@site/components/molecules/OwnTile';
 import { selectBuildLabelKey } from '@site/lib/game-labels.core';
 import type { BuildChoice, BuildTileState } from '@site/lib/build-choices.core';
 import { type BottomMode, selectSetupStepState } from '@site/lib/game-hand.core';
 import { type PanelState, SETUP_STEPS } from '@site/lib/game-screen.core';
-import { listHeldAwards } from '@site/lib/held-awards.core';
-import { useSpokenAwards } from '@site/lib/spoken-names.hook';
 import { useEscapeKey } from '@site/lib/escape-key.hook';
 import { clsx } from 'clsx';
 import type { ComponentType } from 'react';
@@ -21,8 +18,6 @@ interface GameBottomRowProps {
   readonly chosenBuild: BuildChoice | null;
   readonly canPlan: (choice: BuildChoice) => boolean;
   readonly setupStep: number;
-  readonly ownPoints: number;
-  readonly ownCards: number;
   readonly ownPanel: PanelState | null;
   readonly canSendCounter: boolean;
   readonly canTradeWithBank: boolean;
@@ -33,7 +28,6 @@ interface GameBottomRowProps {
   readonly onTradeWithBank: () => void;
   readonly onSendOffer: () => void;
   readonly onChooseBuild: (tile: BuildTileState) => void;
-  readonly onOpenOwnSeat: () => void;
 }
 
 const SETUP_STEP_CLASS = {
@@ -41,8 +35,6 @@ const SETUP_STEP_CLASS = {
   current: 'bg-panel turn-glow',
   next: 'bg-panel/60',
 } as const;
-
-const CLASSIC_TILE_COUNT = 4;
 
 function DraftControls(props: GameBottomRowProps) {
   const { t } = useTranslation('game');
@@ -148,28 +140,12 @@ const BAND: Readonly<Record<BottomMode, ComponentType<GameBottomRowProps>>> = {
 
 // @FollowsBlueprint organism-one-band-answering-the-moment
 export function GameBottomRow(props: GameBottomRowProps) {
-  const { t } = useTranslation('game');
-  const withAwards = useSpokenAwards();
-  const { mode, ownPanel } = props;
+  const { mode } = props;
   const Band = BAND[mode];
   const isDraftOpen = mode === 'draft' || mode === 'counter';
   useEscapeKey(isDraftOpen ? props.onCancelDraft : null, 'band');
   return (
     <div className="flex h-17 shrink-0 gap-1 lg:h-20" data-testid="bottom-row">
-      <OwnTile
-        panel={ownPanel}
-        points={props.ownPoints}
-        cards={props.ownCards}
-        label={withAwards(
-          t('panel.own', {
-            points: t('panel.points', { count: props.ownPoints }),
-            cards: t('panel.cards', { count: props.ownCards }),
-          }),
-          listHeldAwards(ownPanel),
-        )}
-        isNarrow={props.buildTiles.length > CLASSIC_TILE_COUNT}
-        onPress={props.onOpenOwnSeat}
-      />
       <Band {...props} />
     </div>
   );

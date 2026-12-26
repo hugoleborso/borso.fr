@@ -148,13 +148,6 @@ export function projectPanels(cache: GameCache): PanelState[] {
   });
 }
 
-export function listOpponentPanels(
-  panels: readonly PanelState[],
-  own: SeatIndex | null,
-): PanelState[] {
-  return panels.filter((panel) => panel.seat !== own);
-}
-
 export function listSeatColours(cache: GameCache): PlayerColour[] {
   return cache.view.seats.map(
     (seat) => cache.table.find((entry) => entry.seat === seat.seat)?.colour ?? 'red',

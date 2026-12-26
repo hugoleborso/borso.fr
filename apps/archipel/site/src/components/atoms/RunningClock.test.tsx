@@ -25,4 +25,12 @@ describe('a running clock', () => {
     expect(container.textContent).toBe(shown);
     expect(container.querySelector('span')?.className).toBe('font-clock');
   });
+
+  it('turns red for the last seconds, and only then', () => {
+    const { container, rerender } = render(<TimeLeft deadline="2026-12-26T12:00:10.000Z" />);
+    expect(container.querySelector('span')?.className).toBe('font-clock');
+    rerender(<TimeLeft deadline="2026-12-26T12:00:09.000Z" />);
+    expect(container.textContent).toBe('0:09');
+    expect(container.querySelector('span')?.className).toBe('font-clock text-no');
+  });
 });

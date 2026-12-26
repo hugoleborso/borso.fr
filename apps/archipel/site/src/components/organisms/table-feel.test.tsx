@@ -111,13 +111,14 @@ function pressSpot(kind: BoardActionType | 'move-pirate'): void {
 const listTypes = () => listSent().map((action) => action.type);
 const findFrame = () => document.querySelector<HTMLElement>('[data-turn-frame]');
 const listMarked = () =>
-  [...document.querySelectorAll('[data-turn-mark]')].map(
-    (mark) => mark.closest('button')?.dataset.seat ?? 'own',
+  [...document.querySelectorAll<HTMLElement>('button[data-seat][aria-current=true]')].map(
+    (seat) => seat.dataset.seat,
   );
-const listQuiet = () =>
-  [...document.querySelectorAll<HTMLElement>('[data-quiet=true]')].map(
-    (panel) => panel.dataset.seat,
-  );
+const statusOf = (seat: number) =>
+  document.querySelector<HTMLElement>(`button[data-seat="${seat}"] [data-seat-status] [data-icon]`)
+    ?.dataset.icon;
+const listNamed = () =>
+  [...document.querySelectorAll<HTMLElement>('[data-seat-name]')].map((name) => name.textContent);
 const isHandLit = () => screen.getByTestId('hand').dataset.lit;
 const listFigures = (within: string) =>
   [...document.querySelectorAll<HTMLElement>(`${within} [data-figure-icon]`)].map(
@@ -229,7 +230,7 @@ describe('the feel of the table', () => {
     const view = viewOf(startMain(0));
     mountTable(view);
     expect(screen.queryByTestId('bank')).toBeNull();
-    fireEvent.click(document.querySelector('[data-own-tile]') ?? document.body);
+    fireEvent.click(document.querySelector('button[data-seat="0"]') ?? document.body);
     expect(screen.getByRole('dialog').querySelectorAll('[data-bank]')).toHaveLength(6);
     cleanup();
     stubWindowWidth(WIDE);
@@ -238,7 +239,7 @@ describe('the feel of the table', () => {
     expect(document.querySelector('[data-bank=wood]')?.textContent).toBe(
       String(view.bank.wood ?? 0),
     );
-    fireEvent.click(document.querySelector('[data-own-tile]') ?? document.body);
+    fireEvent.click(document.querySelector('button[data-seat="0"]') ?? document.body);
     expect(screen.queryAllByTestId('bank')).toHaveLength(1);
   });
 
@@ -343,20 +344,22 @@ describe('the feel of the table', () => {
     expect(screen.queryByRole('dialog')).not.toBeNull();
   });
 
-  it('lights the panel of the seat that plays, or the own tile and hand, and nobody in a rush', () => {
+  it('opens the seat that plays with its name, lights the own hand on the own turn, and opens nobody in a rush', () => {
     const { show } = mountTable(viewOf(startMain(1)));
     const blue = findFrame()?.style.borderColor;
     expect(isHandLit()).toBe('false');
     expect(listMarked()).toEqual(['1']);
-    expect(listQuiet()).toEqual(['2', '3']);
+    expect(listNamed()).toHaveLength(1);
+    expect(listNamed()).not.toContain(translate('panel.yourTurn'));
     show(viewOf(startMain(0)));
     expect(isHandLit()).toBe('true');
     expect(findFrame()?.style.borderColor).not.toBe(blue);
-    expect(listMarked()).toEqual(['own']);
+    expect(listMarked()).toEqual(['0']);
+    expect(listNamed()).toEqual([translate('panel.yourTurn')]);
     show({ ...viewOf(startMain(0)), phase: 'rush-live', turn: null, legalActions: [] });
     expect(findFrame()).toBeNull();
     expect(listMarked()).toEqual([]);
-    expect(listQuiet()).toEqual([]);
+    expect(listNamed()).toEqual([]);
   });
 
   it('frames the board with a hairline at most, and no glow, whoever plays', () => {
@@ -380,9 +383,8 @@ describe('the feel of the table', () => {
     'shows the builds of a $name game by their pieces, in the colour of the viewer',
     ({ name, figures }) => {
       mountTable(viewOf(startMain(0, name)));
-      const tiles = '[data-testid=bottom-row] > button:not([data-own-tile])';
+      const tiles = '[data-testid=bottom-row] > button';
       expect(listFigures(tiles)).toEqual(figures.map((figure) => `red ${figure}`));
-      expect(listFigures('[data-own-tile]')[0]).toBe('red settlement');
     },
   );
 
@@ -436,26 +438,19 @@ describe('the feel of the table', () => {
     },
   );
 
-  it('shows the longest road by a road in the colour of its holder, on the gold of an award', () => {
+  it('shows the longest road in the detail of its holder, by a road in its colour on the gold of an award', () => {
     const state = startMain(0);
     mountTable(viewOf({ ...state, awards: { ...state.awards, longestRoad: 1 } }));
-    expect(listFigures('button[data-seat="1"] [data-award="award.longest-road"]')).toEqual([
-      'blue road-rising',
-    ]);
-    const award = document.querySelector('[data-award="award.longest-road"]');
-    expect(award?.className.split(' ')).toContain('bg-gold');
+    fireEvent.click(document.querySelector('button[data-seat="1"]') ?? document.body);
+    expect(listFigures('[data-seat-detail="1"] .bg-gold')).toEqual(['blue road-rising']);
   });
 
   it('marks a seat that owes an answer out of its turn apart from the seat that plays', () => {
     mountTable(viewOf(offerFrom(1)));
-    const iconsOf = (seat: number) =>
-      [...document.querySelectorAll<HTMLElement>(`button[data-seat="${seat}"] [data-icon]`)].map(
-        (icon) => icon.dataset.icon,
-      );
-    expect(iconsOf(1)).toContain('marker.turn');
-    expect(iconsOf(2)).not.toContain('marker.turn');
-    expect(iconsOf(2)).toContain('marker.clock');
-    expect(document.querySelector('[data-own-tile] [data-awaited-mark]')).not.toBeNull();
+    expect(listMarked()).toEqual(['1']);
+    expect(statusOf(1)).toBeUndefined();
+    expect(statusOf(2)).toBe('marker.clock');
+    expect(statusOf(0)).toBe('marker.clock');
   });
 
   it('keeps the cards and the log line of a roll back until the dice rest, never the buttons', () => {
