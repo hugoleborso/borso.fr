@@ -27,7 +27,7 @@ permissions:
 jobs:
   iphone:
     runs-on: ${{ startsWith(inputs.ios, '27') && 'xcode-27' || 'macos-latest' }}
-    timeout-minutes: 25
+    timeout-minutes: 30
     env:
       DEVICE: ${{ inputs.device }}
       IOS: ${{ inputs.ios }}
@@ -61,9 +61,14 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid"
       - name: Turn the phone
-        timeout-minutes: 15
+        timeout-minutes: 20
         run: |
           set -euo pipefail
+          corepack enable
+          pnpm install --frozen-lockfile > /dev/null
+          (cd apps/borsouvertures && pnpm build > /dev/null && nohup pnpm exec vite preview --port 4173 --host localhost > "$RUNNER_TEMP/site.log" 2>&1 &)
+          for _ in $(seq 120); do sleep 1; ! curl -sf http://localhost:4173/ > /dev/null || break; done
+          curl -sf http://localhost:4173/ | grep -c root
           sw_vers; xcodebuild -version; xcrun simctl list devices booted
           scripts/browser/turn-shell/run.sh "$STEPS" "$RUNNER_TEMP/iphone" "$UDID"
           cp "$RUNNER_TEMP/iphone/shell.log" "$RUNNER_TEMP/iphone/run.log"

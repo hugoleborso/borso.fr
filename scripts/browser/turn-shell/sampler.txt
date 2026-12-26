@@ -19,6 +19,7 @@
       env: [c.paddingTop, c.paddingRight, c.paddingBottom, c.paddingLeft].join(' '),
       header: box('header'),
       nav: box('nav'),
+      dialog: box('dialog[open]'),
       main: box('main'),
       stage: box('[data-board-stage]'),
       board: box('[data-square], [data-board]'),

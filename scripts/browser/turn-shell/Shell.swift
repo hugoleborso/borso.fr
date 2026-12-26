@@ -66,26 +66,36 @@ final class Page: UIViewController, WKScriptMessageHandler {
     let add = "(() => { const s = document.createElement('style'); s.textContent = `\(styles)`; document.head.append(s) })()"
     _ = try? await web.evaluateJavaScript(add)
     let way = environment["PAGE_WAY"] ?? ""
-    _ = try? await web.evaluateJavaScript("document.querySelectorAll('nav button')[1].click()")
-    mark("screen \(way)-train")
-    await wait(1.5)
-    await turn(.landscapeRight, "landscape")
-    await turn(.portrait, "portrait")
+    for tab in [0, 1, 2] {
+      _ = try? await web.evaluateJavaScript("document.querySelectorAll('nav button')[\(tab)].click()")
+      mark("screen \(way)-tab\(tab)")
+      await wait(1.5)
+      await turn(.landscapeRight, "landscape")
+      await turn(.portrait, "portrait")
+    }
     allowFocusFromScript()
-    _ = try? await web.evaluateJavaScript("document.querySelectorAll('nav button')[2].click()")
-    await wait(1.5)
-    let open = "(() => { if (!document.querySelector('input')) [...document.querySelectorAll('main button')].find((b) => /chess|import|add/i.test(b.textContent))?.click(); return document.querySelector('main')?.innerText })()"
-    mark("games \(String(describing: try? await web.evaluateJavaScript(open)))")
-    await wait(1.5)
     for round in 1...2 {
-      let focus = "(() => { const i = document.querySelector('input'); if (!i) return 'no field'; i.focus(); const r = i.getBoundingClientRect(); return 'field ' + Math.round(r.top) + ' active ' + (document.activeElement === i) })()"
-      mark("screen \(way)-focus\(round) \(String(describing: try? await web.evaluateJavaScript(focus)))")
+      mark("focus \(round) \(String(describing: try? await web.evaluateJavaScript("document.querySelector('input')?.focus(); document.activeElement.tagName")))")
       await wait(2.5)
       mark("open \(await measure())")
       web.endEditing(true)
       await wait(2)
       mark("closed \(await measure())")
     }
+    _ = try? await web.evaluateJavaScript("const tall = document.createElement('div'); tall.style.cssText = 'height:3000px;flex:none'; document.querySelector('main').append(tall); (document.querySelector('[data-app-scroll]') ?? document.scrollingElement).scrollTop = 900")
+    await wait(1)
+    func dump(_ view: UIView) {
+      if let scroll = view as? UIScrollView {
+        print("SCROLLER \(type(of: scroll)) toTop \(scroll.scrollsToTop) offset \(scroll.contentOffset.y) content \(scroll.contentSize.height) frame \(scroll.frame.height)")
+      }
+      view.subviews.forEach(dump)
+    }
+    dump(web)
+    _ = try? await web.evaluateJavaScript("(document.querySelector('[data-app-scroll]') ?? document.scrollingElement).scrollTop = 0; document.querySelector('header button').click()")
+    mark("screen \(way)-sheet")
+    await wait(1.5)
+    await turn(.landscapeRight, "landscape")
+    await turn(.portrait, "portrait")
     mark("end")
   }
 }
