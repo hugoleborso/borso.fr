@@ -4,9 +4,9 @@ import { afterEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
 import { SongsOffSpotifySheet } from './SongsOffSpotifySheet';
 
-const SONGS = [
-  { id: 'song-a', title: 'Afterglow' },
-  { id: 'song-b', title: 'Runaway Sun' },
+const TRACKS = [
+  { key: 'song-a', songId: 'song-a', songTitle: 'Afterglow', trackTitle: null },
+  { key: 'song-b:1', songId: 'song-b', songTitle: 'Mashup', trackTitle: 'Runaway Sun' },
 ];
 
 afterEach(cleanup);
@@ -14,20 +14,20 @@ afterEach(cleanup);
 // @FollowsBlueprint test-component-render
 describe('the songs left out of the Spotify playlist', () => {
   it('says nothing when every song is on Spotify', () => {
-    const { container } = render(<SongsOffSpotifySheet songs={[]} />);
+    const { container } = render(<SongsOffSpotifySheet tracks={[]} />);
     expect(container.textContent).toBe('');
   });
 
-  it('counts them, lists their titles on a tap, and closes', () => {
-    render(<SongsOffSpotifySheet songs={SONGS} />);
+  it('counts them, names a source track with its song on a tap, and closes', () => {
+    render(<SongsOffSpotifySheet tracks={TRACKS} />);
     expect(screen.queryByRole('dialog')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: '2 not on Spotify' }));
     const sheet = screen.getByRole('dialog', { name: 'Not on Spotify' });
     expect(
       within(sheet)
         .getAllByRole('listitem')
-        .map((item) => item.textContent),
-    ).toEqual(['Afterglow', 'Runaway Sun']);
+        .map((item) => [...item.childNodes].map((line) => line.textContent)),
+    ).toEqual([['Afterglow'], ['Runaway Sun', 'Mashup']]);
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
     expect(screen.queryByRole('dialog')).toBeNull();
   });

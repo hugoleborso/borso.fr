@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import type { CoverTile } from '@domain/source-track.core';
 import type { Modifier } from '@dnd-kit/core';
 import type { Transform } from '@dnd-kit/utilities';
 import type { InstrumentFamily } from '@domain/instrument.core';
@@ -15,6 +16,7 @@ export interface SetlistEditorSong {
   readonly title: string;
   readonly artist: string;
   readonly deezerAlbumId?: string | null;
+  readonly sourceTracks: readonly CoverTile[];
   readonly deezerTrackId?: string | null;
   readonly spotifyTrackId?: string | null;
   readonly status?: SongStatus;
@@ -113,6 +115,7 @@ export interface EntrySheetSongSource {
   readonly title: string;
   readonly artist: string;
   readonly deezerAlbumId?: string | null;
+  readonly sourceTracks: readonly CoverTile[];
   readonly durationSeconds?: number | null;
   readonly baseEnergy?: number | null;
   readonly defaultLineup: Lineup;
@@ -124,6 +127,7 @@ export function toEntrySheetSong(song: EntrySheetSongSource): EntrySheetSong {
     title: song.title,
     artist: song.artist,
     deezerAlbumId: song.deezerAlbumId ?? null,
+    sourceTracks: song.sourceTracks,
     durationSeconds: song.durationSeconds ?? null,
     baseEnergy: song.baseEnergy ?? null,
     defaultLineup: song.defaultLineup,

@@ -45,6 +45,7 @@ const SONG = {
     { kind: 'chordpro', text: '[A]Groove line', instrumentIds: ['bass'], label: 'Groove' },
   ],
   links: [{ url: 'https://www.youtube.com/watch?v=5NV6Rdv1a3I', provider: 'youtube', comment: '' }],
+  sourceTracks: [],
   defaultLineup: { 'member-1': ['bass'] },
   structureNotes: '',
   gimmickNotes: '',

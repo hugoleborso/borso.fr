@@ -21,6 +21,7 @@ describe('tonalityLabelFor', () => {
       tonalityLabelFor({
         id: 's1',
         title: 't',
+        sourceTracks: [],
         artist: 'a',
         defaultLineup: {},
         tonalityStart: null,
@@ -33,6 +34,7 @@ describe('tonalityLabelFor', () => {
       tonalityLabelFor({
         id: 's1',
         title: 't',
+        sourceTracks: [],
         artist: 'a',
         defaultLineup: {},
         tonalityStart: null,
@@ -46,6 +48,7 @@ describe('tonalityLabelFor', () => {
       tonalityLabelFor({
         id: 's1',
         title: 't',
+        sourceTracks: [],
         artist: 'a',
         defaultLineup: {},
         tonalityStart: 'C',
@@ -59,6 +62,7 @@ describe('tonalityLabelFor', () => {
       tonalityLabelFor({
         id: 's1',
         title: 't',
+        sourceTracks: [],
         artist: 'a',
         defaultLineup: {},
         tonalityStart: 'C',
@@ -72,6 +76,7 @@ describe('tonalityLabelFor', () => {
       tonalityLabelFor({
         id: 's1',
         title: 't',
+        sourceTracks: [],
         artist: 'a',
         defaultLineup: {},
         tonalityStart: 'C',
@@ -98,7 +103,9 @@ describe('lineupOf', () => {
   it('returns the override when present', () => {
     const lineup = lineupOf(
       { songId: 's1', lineupOverride: { m1: ['i1'] } },
-      { s1: { id: 's1', title: 't', artist: 'a', defaultLineup: { m1: ['iX'] } } },
+      {
+        s1: { id: 's1', title: 't', sourceTracks: [], artist: 'a', defaultLineup: { m1: ['iX'] } },
+      },
     );
     expect(lineup).toEqual({ m1: ['i1'] });
   });
@@ -106,7 +113,9 @@ describe('lineupOf', () => {
   it('falls back to the song default lineup when no override', () => {
     const lineup = lineupOf(
       { songId: 's1', lineupOverride: null },
-      { s1: { id: 's1', title: 't', artist: 'a', defaultLineup: { m1: ['iX'] } } },
+      {
+        s1: { id: 's1', title: 't', sourceTracks: [], artist: 'a', defaultLineup: { m1: ['iX'] } },
+      },
     );
     expect(lineup).toEqual({ m1: ['iX'] });
   });
@@ -170,6 +179,7 @@ describe('formatSetlistOrder', () => {
     s1: {
       id: 's1',
       title: 'Wagon Wheel',
+      sourceTracks: [],
       artist: 'Old Crow',
       defaultLineup: {},
       tonalityStart: 'A',
@@ -177,12 +187,20 @@ describe('formatSetlistOrder', () => {
     s2: {
       id: 's2',
       title: 'Ramble',
+      sourceTracks: [],
       artist: 'The Band',
       defaultLineup: {},
       tonalityStart: 'C',
       tonalityEnd: 'G',
     },
-    s3: { id: 's3', title: 'Untuned', artist: 'Nobody', defaultLineup: {}, tonalityStart: null },
+    s3: {
+      id: 's3',
+      title: 'Untuned',
+      sourceTracks: [],
+      artist: 'Nobody',
+      defaultLineup: {},
+      tonalityStart: null,
+    },
   };
 
   it('returns an empty string for an empty setlist', () => {
@@ -261,11 +279,19 @@ describe('restrictToVerticalAxis', () => {
 
 describe('toEntrySheetSong', () => {
   it('hands the entry sheet the song with every missing value read as none', () => {
+    const sourceTracks = [{ deezerTrackId: '1', deezerAlbumId: '11', title: 'Thunderstruck' }];
     const charts = [{ kind: 'pdf' as const, s3Key: 'a.pdf', instrumentIds: [], label: null }];
     expect(
-      toEntrySheetSong({ title: 'Creep', artist: 'Radiohead', defaultLineup: {}, charts }),
+      toEntrySheetSong({
+        title: 'Creep',
+        sourceTracks,
+        artist: 'Radiohead',
+        defaultLineup: {},
+        charts,
+      }),
     ).toEqual({
       title: 'Creep',
+      sourceTracks,
       artist: 'Radiohead',
       deezerAlbumId: null,
       durationSeconds: null,

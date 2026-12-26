@@ -43,7 +43,7 @@ export function isDurationTyped(
 
 export type CoverShape = 'one' | 'halves' | 'tall-and-quarters' | 'grid';
 
-type CoverTile = Pick<SourceTrack, 'deezerAlbumId' | 'title'>;
+export type CoverTile = Pick<SourceTrack, 'deezerTrackId' | 'deezerAlbumId' | 'title'>;
 
 export interface CoverTiles {
   readonly shape: CoverShape;
@@ -63,7 +63,7 @@ export function projectCoverTiles(tracks: readonly CoverTile[]): CoverTiles {
     shape: SHAPE_BY_TRACK_COUNT[tracks.length] ?? 'grid',
     tiles: tracks
       .slice(0, shownCount)
-      .map(({ deezerAlbumId, title }) => ({ deezerAlbumId, title })),
+      .map(({ deezerTrackId, deezerAlbumId, title }) => ({ deezerTrackId, deezerAlbumId, title })),
     hiddenCount: tracks.length - shownCount,
   };
 }

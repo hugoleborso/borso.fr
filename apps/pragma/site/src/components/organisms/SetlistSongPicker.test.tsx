@@ -82,6 +82,7 @@ function buildProps(overrides: Partial<SetlistSongPickerProps> = {}): SetlistSon
       {
         id: 'dreams',
         title: 'Dreams',
+        sourceTracks: [],
         artist: 'Fleetwood Mac',
         status: 'rehearsed',
         deezerAlbumId: null,
@@ -89,6 +90,7 @@ function buildProps(overrides: Partial<SetlistSongPickerProps> = {}): SetlistSon
       {
         id: 'jolene',
         title: 'Jolene',
+        sourceTracks: [],
         artist: 'Dolly Parton',
         status: 'idea',
         deezerAlbumId: null,
@@ -96,6 +98,7 @@ function buildProps(overrides: Partial<SetlistSongPickerProps> = {}): SetlistSon
       {
         id: 'hey-ya',
         title: 'Hey Ya!',
+        sourceTracks: [],
         artist: 'OutKast',
         status: 'rehearsed',
         deezerAlbumId: null,
@@ -231,6 +234,7 @@ describe('the Add songs sheet', () => {
     const created = {
       id: createdId,
       title: 'Psycho Chicken',
+      sourceTracks: [],
       artist: 'The Fools',
       status: 'idea',
       deezerAlbumId: null,

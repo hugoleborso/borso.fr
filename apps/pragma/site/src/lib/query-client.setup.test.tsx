@@ -72,7 +72,7 @@ describe('a session the server stops accepting', () => {
   });
 
   it('drops the band data it held and the copy saved on the phone, so the next member to sign in reads none of it', async () => {
-    queryClient.setQueryData(songKeys.list(), { songs: [{ id: 'song-1' }] });
+    queryClient.setQueryData(songKeys.list(), { songs: [{ id: 'song-1', sourceTracks: [] }] });
     localStorage.setItem(PERSISTED_CACHE_KEY, '{"clientState":{}}');
     answerWith(401, { error: 'session-invalid', reason: 'bad-signature' });
 
@@ -127,7 +127,7 @@ describe('the query cache saved on the phone', () => {
   });
 
   it('restores no band data from a copy saved more than seven days ago', async () => {
-    queryClient.setQueryData(songKeys.list(), { songs: [{ id: 'song-1' }] });
+    queryClient.setQueryData(songKeys.list(), { songs: [{ id: 'song-1', sourceTracks: [] }] });
     await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
     queryClient.clear();
     const savedAt = Date.now();
@@ -140,7 +140,7 @@ describe('the query cache saved on the phone', () => {
   });
 
   it('saves the queries under its own key and never a write waiting for the network', async () => {
-    queryClient.setQueryData(songKeys.list(), { songs: [{ id: 'song-1' }] });
+    queryClient.setQueryData(songKeys.list(), { songs: [{ id: 'song-1', sourceTracks: [] }] });
     queryClient.getMutationCache().build(queryClient, { mutationKey: songKeys.all }, PAUSED_WRITE);
 
     await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
@@ -149,7 +149,9 @@ describe('the query cache saved on the phone', () => {
 
     const saved: unknown = JSON.parse(localStorage.getItem(PERSISTED_CACHE_KEY) ?? 'null');
     expect(saved).toMatchObject({ buster: queryCachePersistOptions.buster });
-    expect(queryClient.getQueryData(songKeys.list())).toStrictEqual({ songs: [{ id: 'song-1' }] });
+    expect(queryClient.getQueryData(songKeys.list())).toStrictEqual({
+      songs: [{ id: 'song-1', sourceTracks: [] }],
+    });
     expect(queryClient.getMutationCache().getAll()).toEqual([]);
   });
 });
@@ -164,7 +166,7 @@ describe('a song preview address', () => {
     queryClient.setQueryData(songKeys.preview('song-1'), {
       previewUrl: 'https://cdn.example/a.mp3',
     });
-    queryClient.setQueryData(songKeys.byId('song-1'), { song: { id: 'song-1' } });
+    queryClient.setQueryData(songKeys.byId('song-1'), { song: { id: 'song-1', sourceTracks: [] } });
 
     await persistQueryClientSave({ queryClient, ...queryCachePersistOptions });
     queryClient.clear();
@@ -172,7 +174,7 @@ describe('a song preview address', () => {
 
     expect(queryClient.getQueryData(songKeys.preview('song-1'))).toBeUndefined();
     expect(queryClient.getQueryData(songKeys.byId('song-1'))).toStrictEqual({
-      song: { id: 'song-1' },
+      song: { id: 'song-1', sourceTracks: [] },
     });
   });
 });

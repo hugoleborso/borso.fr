@@ -166,6 +166,7 @@ describe('every pragma screen shows its names whole', () => {
           title={LONG_TITLE}
           artist="Mark Ronson feat. Bruno Mars"
           deezerAlbumId={null}
+          sourceTracks={[]}
           points={0}
           remainingPoints={3}
           isNew={false}

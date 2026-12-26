@@ -20,6 +20,7 @@ function buildSong(id: string, title: string) {
   return {
     id,
     title,
+    sourceTracks: [],
     artist: 'John Coltrane',
     status: 'rehearsed' as const,
     deezerAlbumId: null,

@@ -41,6 +41,7 @@ function buildSong(id: string, title: string, artist: string, baseEnergy: number
   return {
     id,
     title,
+    sourceTracks: [],
     artist,
     status: 'rehearsed',
     origin: 'cover',

@@ -65,6 +65,8 @@ export interface SetlistEntriesListProps {
   readonly onRemoveBreak?: (breakId: string) => void;
 }
 
+const NO_SOURCE_TRACKS: readonly never[] = [];
+
 // @FollowsBlueprint organism-presentational
 export function SetlistEntriesList(props: SetlistEntriesListProps): JSX.Element {
   const { t } = useTranslation();
@@ -123,6 +125,7 @@ export function SetlistEntriesList(props: SetlistEntriesListProps): JSX.Element 
             entryId={entry.id}
             title={song?.title ?? ''}
             deezerAlbumId={song?.deezerAlbumId ?? null}
+            sourceTracks={song?.sourceTracks ?? NO_SOURCE_TRACKS}
             artist={song?.artist ?? ''}
             keyLabel={entry.keyOverride ?? tonalityLabelFor(song)}
             capo={entry.capo}

@@ -1,8 +1,8 @@
 /** @Feature setlists */
 
+import type { CoverTile } from '@domain/source-track.core';
 import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlbumCover } from '../atoms/AlbumCover';
 import { MemberMark } from '../atoms/MemberMark';
 import { LineupSlots } from '../molecules/LineupSlots';
 import { ListRow } from '../molecules/ListRow';
@@ -10,6 +10,7 @@ import { ReadableText } from '../molecules/ReadableText';
 import { type LineupColumnView, naturalColumnWidth } from '../molecules/lineup-slots.core';
 import { HeldInstrumentGlyphs, type HeldInstrumentGlyph } from '../molecules/HeldInstrumentGlyphs';
 import { Menu, type MenuItem } from '../molecules/Menu';
+import { SongCover } from '../molecules/SongCover';
 
 const POSITION_DIGITS = 2;
 const TITLE_CLASS = 'block break-words font-display text-title text-ink';
@@ -30,6 +31,7 @@ export interface SetlistEntryRowProps {
   readonly title: string;
   readonly artist: string;
   readonly deezerAlbumId: string | null;
+  readonly sourceTracks: readonly CoverTile[];
   readonly keyLabel: string | null;
   readonly capo: number | null;
   readonly notes: string;
@@ -85,7 +87,12 @@ export function SetlistEntryRow(props: SetlistEntryRowProps): JSX.Element {
               <span className="w-5 shrink-0 text-right font-mono text-label text-ink-faint">
                 {String(props.position).padStart(POSITION_DIGITS, '0')}
               </span>
-              <AlbumCover title={props.title} deezerAlbumId={props.deezerAlbumId} size="sm" />
+              <SongCover
+                title={props.title}
+                deezerAlbumId={props.deezerAlbumId}
+                sourceTracks={props.sourceTracks}
+                size="sm"
+              />
               <span className="block min-w-0 flex-auto">
                 <span className={TITLE_CLASS}>{props.title}</span>
                 <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-label text-ink-soft">

@@ -27,12 +27,19 @@ const PLAYLIST = {
   accountId: 'account-hugo',
   exportedAt: '2026-12-26T10:00:00.000Z',
 };
-const SONG = { id: 'song-a', title: 'Naima', spotifyTrackId: null, spotifyCheckedAt: null };
+const SONG = {
+  id: 'song-a',
+  title: 'Naima',
+  spotifyTrackId: null,
+  spotifyCheckedAt: null,
+  sourceTracks: [],
+};
 const OTHER_SONG = { ...SONG, id: 'song-b', title: 'So What' };
 const ANSWER = {
   id: 'song-a',
   spotifyTrackId: 'track-a',
   spotifyCheckedAt: '2026-12-26T10:00:00.000Z',
+  sourceTracks: [],
 };
 const EXPORTED = { setlist: { ...SETLIST, spotifyPlaylist: PLAYLIST }, songs: [ANSWER] };
 

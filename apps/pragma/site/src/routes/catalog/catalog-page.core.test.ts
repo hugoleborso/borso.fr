@@ -219,6 +219,8 @@ describe('describeSongToLearn', () => {
 });
 
 describe('toSongCard', () => {
+  const SOURCE_TRACKS = [{ deezerTrackId: '1', deezerAlbumId: '11', title: 'Thunderstruck' }];
+
   it('draws a song as its card, with the line under the title and the kind of its first chart', () => {
     expect(
       toSongCard(
@@ -226,6 +228,7 @@ describe('toSongCard', () => {
           id: 'song-1',
           title: 'Lightning',
           status: 'rehearsed',
+          sourceTracks: SOURCE_TRACKS,
           deezerAlbumId: 'album-9',
           charts: [{ kind: 'pdf' }, { kind: 'chordpro' }],
         },
@@ -236,6 +239,7 @@ describe('toSongCard', () => {
       title: 'Lightning',
       detail: 'Volt',
       instruments: [],
+      sourceTracks: SOURCE_TRACKS,
       deezerAlbumId: 'album-9',
       status: 'rehearsed',
       chartKind: 'pdf',
@@ -246,7 +250,14 @@ describe('toSongCard', () => {
     const bass = { instrumentId: 'bass', name: 'Bass', icon: 'bass' as const, isNameNeeded: false };
     expect(
       toSongCard(
-        { id: 'song-1', title: 'Lightning', status: 'rehearsed', deezerAlbumId: null, charts: [] },
+        {
+          id: 'song-1',
+          title: 'Lightning',
+          status: 'rehearsed',
+          sourceTracks: [],
+          deezerAlbumId: null,
+          charts: [],
+        },
         '· 4/10',
         [bass],
       ).instruments,
@@ -256,7 +267,14 @@ describe('toSongCard', () => {
   it('draws no chart kind for a song with no chart', () => {
     expect(
       toSongCard(
-        { id: 'song-1', title: 'Lightning', status: 'rehearsed', deezerAlbumId: null, charts: [] },
+        {
+          id: 'song-1',
+          title: 'Lightning',
+          status: 'rehearsed',
+          sourceTracks: [],
+          deezerAlbumId: null,
+          charts: [],
+        },
         'Volt',
       ).chartKind,
     ).toBeNull();

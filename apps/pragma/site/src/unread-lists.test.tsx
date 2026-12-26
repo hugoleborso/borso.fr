@@ -136,6 +136,7 @@ function keepSong(queryClient: QueryClient): void {
     notes: '',
     structureNotes: '',
     gimmickNotes: '',
+    sourceTracks: [],
     defaultLineup: {},
     charts: [],
     links: [],

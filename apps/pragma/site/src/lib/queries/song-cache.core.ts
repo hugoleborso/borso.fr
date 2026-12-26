@@ -1,6 +1,10 @@
 import { normalizeLineup } from '@domain/lineup.core';
 import { DEFAULT_SONG_ORIGIN } from '@domain/song-origin.core';
-import { keepSpotifyAnswers, withoutSpotifyAnswers } from '@domain/source-track.core';
+import {
+  keepSpotifyAnswers,
+  type SourceTrack,
+  withoutSpotifyAnswers,
+} from '@domain/source-track.core';
 import type { InferResponseType } from 'hono/client';
 import type { api } from '../api.client';
 
@@ -110,13 +114,17 @@ export function mergeSongUpdate(
   return merged;
 }
 
-export type SpotifyAnswer = Pick<SongRow, 'id' | 'spotifyTrackId' | 'spotifyCheckedAt'>;
+export interface SpotifyAnswer extends Pick<SongRow, 'id' | 'spotifyTrackId' | 'spotifyCheckedAt'> {
+  readonly sourceTracks: readonly SourceTrack[];
+}
 
 // @FollowsBlueprint core-projection
 export function mergeSpotifyAnswers<Song extends SpotifyAnswer>(
   songs: readonly Song[],
   answers: readonly SpotifyAnswer[],
 ): Song[] {
-  const answersById = new Map(answers.map((answer) => [answer.id, answer]));
+  const answersById = new Map(
+    answers.map((answer) => [answer.id, { ...answer, sourceTracks: [...answer.sourceTracks] }]),
+  );
   return songs.map((song) => ({ ...song, ...answersById.get(song.id) }));
 }

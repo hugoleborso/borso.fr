@@ -4,14 +4,17 @@ import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SongRecord } from '../../lib/queries/songs.queries';
 import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
-import { AlbumCover } from '../atoms/AlbumCover';
 import { ButtonLink } from '../atoms/ButtonLink';
 import { PageHeader } from '../molecules/PageHeader';
 import { SongPreviewButton } from '../molecules/SongPreviewButton';
 import { StatusChip } from '../molecules/StatusChip';
+import { SongCover } from '../molecules/SongCover';
 
 export interface SongDetailHeaderProps {
-  readonly song: Pick<SongRecord, 'id' | 'title' | 'artist' | 'status' | 'deezerAlbumId'>;
+  readonly song: Pick<
+    SongRecord,
+    'id' | 'title' | 'artist' | 'status' | 'deezerAlbumId' | 'sourceTracks'
+  >;
   readonly previewUrl: string | null;
   readonly children: ReactNode;
 }
@@ -36,7 +39,12 @@ export function SongDetailHeader({
       back={{ to: '/catalog', label: t('catalog.title') }}
       leading={
         <div className="relative shrink-0 pr-2 pb-2">
-          <AlbumCover title={song.title} deezerAlbumId={song.deezerAlbumId} size="sheet" />
+          <SongCover
+            title={song.title}
+            deezerAlbumId={song.deezerAlbumId}
+            sourceTracks={song.sourceTracks}
+            size="sheet"
+          />
           {previewUrl === null ? null : (
             <SongPreviewButton
               previewUrl={previewUrl}

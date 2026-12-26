@@ -33,6 +33,7 @@ function song(id: string, title: string, artist: string, tonalityStart: string |
     tonalityStart,
     tonalityEnd: null,
     durationSeconds: 300,
+    sourceTracks: [],
     defaultLineup: {},
   };
 }

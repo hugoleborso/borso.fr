@@ -37,6 +37,7 @@ function song(id: string, title: string) {
     tonalityEnd: null,
     durationSeconds: 300,
     defaultLineup: {},
+    sourceTracks: [],
   };
 }
 
@@ -55,8 +56,8 @@ const ENTRIES = SONGS.map(({ id }, position) => ({
 const EXPORTED = {
   setlist: { ...SETLIST, spotifyPlaylist: PLAYLIST },
   songs: [
-    { id: FOUND_ID, spotifyTrackId: 'track-1', spotifyCheckedAt: CHECKED_AT },
-    { id: ABSENT_ID, spotifyTrackId: null, spotifyCheckedAt: CHECKED_AT },
+    { id: FOUND_ID, spotifyTrackId: 'track-1', spotifyCheckedAt: CHECKED_AT, sourceTracks: [] },
+    { id: ABSENT_ID, spotifyTrackId: null, spotifyCheckedAt: CHECKED_AT, sourceTracks: [] },
   ],
 };
 

@@ -51,6 +51,7 @@ const IMPROVEMENT = {
 const SONG = {
   id: 'song-1',
   title: 'Superstition',
+  sourceTracks: [],
   artist: 'Stevie Wonder',
   deezerAlbumId: null,
   durationSeconds: 245,

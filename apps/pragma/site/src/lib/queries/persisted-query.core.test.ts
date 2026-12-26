@@ -1,6 +1,11 @@
 import { dehydrate, QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { isQueryKeyPersisted, isQueryPersisted, reopenKeptReads } from './persisted-query.core';
+import {
+  fillKeptSongs,
+  isQueryKeyPersisted,
+  isQueryPersisted,
+  reopenKeptReads,
+} from './persisted-query.core';
 import { concertRegistrationKeys } from './concert-registrations.queries';
 import { songKeys } from './songs.queries';
 
@@ -66,6 +71,36 @@ async function keepReads(build: string) {
   const clientState = dehydrate(client, { shouldDehydrateQuery: isQueryPersisted });
   return reopenKeptReads({ timestamp: 7, buster: 'build-1', clientState }, build);
 }
+
+describe('fillKeptSongs', () => {
+  const OLD_SONG = { id: 'song-1', title: 'Zombie' };
+  const FILLED_SONG = { ...OLD_SONG, sourceTracks: [] };
+  const MASHUP = { id: 'song-2', sourceTracks: [{ title: 'Thunderstruck' }] };
+
+  it('gives no source track to a song kept before songs had them, and keeps the others', () => {
+    const list = { queryKey: songKeys.list(), state: { data: { songs: [OLD_SONG, MASHUP] } } };
+    expect(fillKeptSongs(list)).toEqual({ songs: [FILLED_SONG, MASHUP] });
+    const one = { queryKey: songKeys.byId('song-1'), state: { data: { song: OLD_SONG } } };
+    expect(fillKeptSongs(one)).toEqual({ song: FILLED_SONG });
+  });
+
+  it('leaves every other read as it was kept', () => {
+    const hits = { hits: [OLD_SONG] };
+    expect(fillKeptSongs({ queryKey: songKeys.search('zombie'), state: { data: hits } })).toBe(
+      hits,
+    );
+    const elsewhere = { songs: [OLD_SONG] };
+    expect(fillKeptSongs({ queryKey: ['sessions'], state: { data: elsewhere } })).toBe(elsewhere);
+  });
+
+  it('fills the songs of the reads the phone reopens', () => {
+    const client = new QueryClient();
+    client.setQueryData(songKeys.list(), { songs: [OLD_SONG] });
+    const kept = { timestamp: 7, buster: 'build-1', clientState: dehydrate(client) };
+    const [reopened] = reopenKeptReads(kept, 'build-2').clientState.queries;
+    expect(reopened?.state.data).toEqual({ songs: [FILLED_SONG] });
+  });
+});
 
 describe('reopenKeptReads', () => {
   it('opens a failed read on its copy, to be read again', async () => {

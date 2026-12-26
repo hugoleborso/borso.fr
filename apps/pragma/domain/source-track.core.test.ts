@@ -88,7 +88,11 @@ describe('projectCoverTiles', () => {
   ])('draws %i tracks as %s, with %i covers and %i hidden', (count, shape, shown, hiddenCount) => {
     expect(projectCoverTiles(TRACKS.slice(0, count))).toStrictEqual({
       shape,
-      tiles: TRACKS.slice(0, shown).map(({ deezerAlbumId, title }) => ({ deezerAlbumId, title })),
+      tiles: TRACKS.slice(0, shown).map(({ deezerTrackId, deezerAlbumId, title }) => ({
+        deezerTrackId,
+        deezerAlbumId,
+        title,
+      })),
       hiddenCount,
     });
   });

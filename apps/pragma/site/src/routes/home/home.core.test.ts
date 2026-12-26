@@ -19,7 +19,14 @@ function song(
   lineup: Record<string, readonly string[]>,
   durationSeconds: number | null,
 ): HomeSong {
-  return { id, title: `Title ${id}`, artist: '', defaultLineup: lineup, durationSeconds };
+  return {
+    id,
+    title: `Title ${id}`,
+    sourceTracks: [],
+    artist: '',
+    defaultLineup: lineup,
+    durationSeconds,
+  };
 }
 
 function task(overrides: Partial<TaskShape>): TaskShape {
@@ -41,7 +48,13 @@ const SONGS: readonly HomeSong[] = [
   song('b', { [OTHER_MEMBER]: [BASS] }, null),
   song('c', { [MEMBER]: [GUITAR, BASS] }, 100),
   song('d', { [OTHER_MEMBER]: [GUITAR] }, 60),
-  { id: 'e', title: 'Title e', artist: '', defaultLineup: { [OTHER_MEMBER]: [GUITAR] } },
+  {
+    id: 'e',
+    title: 'Title e',
+    sourceTracks: [],
+    artist: '',
+    defaultLineup: { [OTHER_MEMBER]: [GUITAR] },
+  },
 ];
 
 const INPUT: HomeViewInput = {

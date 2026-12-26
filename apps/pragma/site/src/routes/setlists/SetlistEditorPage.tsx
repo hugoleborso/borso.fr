@@ -30,7 +30,7 @@ import { selectSetlistDisplayName } from '../../lib/setlist-name.utils';
 import { useSetlistSessions } from '../../lib/setlist-sessions.hook';
 import { formatSetlistOrder } from '../../components/organisms/setlist-editor.utils';
 import { useCopyText } from '../../lib/copy-text.hook';
-import { buildSetlistHeader, listSongsLeftOut } from './setlist-header.core';
+import { buildSetlistHeader, listTracksLeftOut } from './setlist-header.core';
 import { type PlaylistOutcome, selectSetlistNotice } from './setlist-notice.core';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import {
@@ -130,7 +130,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
 
   const displayedName = selectSetlistDisplayName(setlist.name, t('setlist.untitled'));
   const spotifyPlaylist = setlist.spotifyPlaylist ?? null;
-  const songsLeftOut = listSongsLeftOut(spotifyPlaylist, setlistEntries, songsQuery.data?.songs);
+  const tracksLeftOut = listTracksLeftOut(spotifyPlaylist, setlistEntries, songsQuery.data?.songs);
   const isVoting = isSetlistVoting(setlist.status);
   const parent = header.parentSession;
   const backLabel =
@@ -158,7 +158,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
         subtitle={
           <>
             {summaryLine}
-            <SongsOffSpotifySheet songs={songsLeftOut} />
+            <SongsOffSpotifySheet tracks={tracksLeftOut} />
           </>
         }
         className="mb-2 sm:mb-4"

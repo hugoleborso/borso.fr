@@ -1,5 +1,6 @@
 import type { DehydratedState, QueryKey } from '@tanstack/react-query';
 import type { PersistedClient } from '@tanstack/react-query-persist-client';
+import { z } from 'zod';
 import { concertRegistrationKeys } from './concert-registrations.queries';
 import { songKeys } from './songs.queries';
 
@@ -25,12 +26,26 @@ export function isQueryPersisted(query: PersistableQuery): boolean {
 
 type KeptQuery = DehydratedState['queries'][number];
 
+const keptSongSchema = z.looseObject({ sourceTracks: z.array(z.unknown()).default([]) });
+const keptSongReadSchema = z.union([
+  z.looseObject({ songs: z.array(keptSongSchema) }),
+  z.looseObject({ song: keptSongSchema }),
+]);
+
+// @FollowsBlueprint core-projection
+export function fillKeptSongs({ queryKey, state }: PersistableQuery): unknown {
+  if (queryKey[0] !== songKeys.all[0]) return state.data;
+  const read = keptSongReadSchema.safeParse(state.data);
+  return read.success ? read.data : state.data;
+}
+
 function reopenQuery(query: KeptQuery, isSameBuild: boolean): KeptQuery {
   const { state } = query;
   return {
     ...query,
     state: {
       ...state,
+      data: fillKeptSongs(query),
       status: 'success',
       error: null,
       errorUpdateCount: 0,
