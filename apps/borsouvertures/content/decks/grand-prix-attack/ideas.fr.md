@@ -4,7 +4,7 @@ Prenez le centre et ouvrez des lignes pour la dame et le fou de cases blanches. 
 
 ## 1. e4 c5 2. Nc3
 
-Le cavalier protège e4 et surveille d5. Surtout, le pion f reste libre d'avancer. Après 2. Nf3 il serait bloqué derrière le cavalier, et la Grand Prix serait impossible.
+Le cavalier protège e4 et surveille d5. Surtout, le pion f reste libre d'avancer. Après 2. Cf3 il serait bloqué derrière le cavalier, et la Grand Prix serait impossible.
 
 ## 1. e4 c5 2. Nc3 Nc6 3. f4
 

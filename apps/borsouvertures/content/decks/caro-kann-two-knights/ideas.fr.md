@@ -52,7 +52,7 @@ Les rois sont sur des ailes opposées. Votre attaque est simple à jouer. Pousse
 
 ## 1. e4 c6 2. Nc3 d5 3. Nf3 Bg4 4. h3 Bxf3 5. Qxf3 dxe4 6. Nxe4
 
-Reprenez du cavalier, qui s'installe au centre avec la dame derrière lui. Reprendre de la dame inviterait seulement ...Nf6 avec gain de temps.
+Reprenez du cavalier, qui s'installe au centre avec la dame derrière lui. Reprendre de la dame inviterait seulement ...Cf6 avec gain de temps.
 
 ## 1. e4 c6 2. Nc3 d5 3. Nf3 Bg4 4. h3 Bxf3 5. Qxf3 dxe4 6. Nxe4 Nf6 7. Nxf6+
 
@@ -132,7 +132,7 @@ La menace de mat a disparu, donc retirez la dame de l'attaque. Depuis e2, elle s
 
 ## 1. e4 c6 2. Nc3 d5 3. Nf3 dxe4 4. Nxe4 Bf5 5. Ng3
 
-Attaquez le fou et gagnez un temps. Dans cette ouverture, ...Bf5 est risqué pour les Noirs, car votre cavalier f3 est prêt à sauter en e5 une fois le fou parti en g6.
+Attaquez le fou et gagnez un temps. Dans cette ouverture, ...Ff5 est risqué pour les Noirs, car votre cavalier f3 est prêt à sauter en e5 une fois le fou parti en g6.
 
 ## 1. e4 c6 2. Nc3 d5 3. Nf3 dxe4 4. Nxe4 Bf5 5. Ng3 Bg6 6. h4
 
@@ -164,7 +164,7 @@ Prenez le centre et ouvrez votre fou de cases noires. Sortez ensuite les fous et
 
 ## 1. e4 c6 2. Nc3 d5 3. Nf3 dxe4 4. Nxe4 Nd7 5. Bc4
 
-Les Noirs préparent ...Ngf6 sans accepter de pions doublés. Pointez le fou sur f7 sans attendre. Avec le cavalier d7 qui bouche le fou noir, f7 et e6 manquent de défenseurs.
+Les Noirs préparent ...Cgf6 sans accepter de pions doublés. Pointez le fou sur f7 sans attendre. Avec le cavalier d7 qui bouche le fou noir, f7 et e6 manquent de défenseurs.
 
 ## 1. e4 c6 2. Nc3 d5 3. Nf3 dxe4 4. Nxe4 Nd7 5. Bc4 Ngf6 6. Neg5
 
@@ -172,7 +172,7 @@ N'échangez pas les cavaliers. Amenez le cavalier e4 en g5, d'où il attaque f7 
 
 ## 1. e4 c6 2. Nc3 d5 3. Nf3 dxe4 4. Nxe4 Nd7 5. Bc4 Ngf6 6. Neg5 e6 7. Qe2
 
-Alignez la dame sur e6. La menace est le sacrifice du cavalier en f7 suivi de la prise en e6 par la dame. Le naturel ...h6 perd sur-le-champ, donc les Noirs doivent d'abord chasser le fou par ...Nb6.
+Alignez la dame sur e6. La menace est le sacrifice du cavalier en f7 suivi de la prise en e6 par la dame. Le naturel ...h6 perd sur-le-champ, donc les Noirs doivent d'abord chasser le fou par ...Cb6.
 
 ## 1. e4 c6 2. Nc3 d5 3. Nf3 dxe4 4. Nxe4 Nd7 5. Bc4 Ngf6 6. Neg5 e6 7. Qe2 Nb6 8. Bb3
 
@@ -180,7 +180,7 @@ Gardez le fou sur la diagonale qui vise e6 et f7. En d3, il serait solide mais p
 
 ## 1. e4 c6 2. Nc3 d5 3. Nf3 dxe4 4. Nxe4 Nd7 5. Bc4 Ngf6 6. Neg5 e6 7. Qe2 Nb6 8. Bb3 h6 9. Ne4
 
-Le sacrifice en f7 ne marche plus, car le fou c8 protège maintenant e6. Le cavalier revient donc au centre. Vous n'avez perdu aucun temps, puisque les Noirs ont dépensé des coups pour ...Nb6 et ...h6. Continuez par d4 et le roque.
+Le sacrifice en f7 ne marche plus, car le fou c8 protège maintenant e6. Le cavalier revient donc au centre. Vous n'avez perdu aucun temps, puisque les Noirs ont dépensé des coups pour ...Cb6 et ...h6. Continuez par d4 et le roque.
 
 ## 1. e4 c6 2. Nc3 d5 3. Nf3 dxe4 4. Nxe4 Nd7 5. Bc4 Ngf6 6. Neg5 e6 7. Qe2 h6 8. Nxf7
 
@@ -296,7 +296,7 @@ Restez sur le dispositif à deux cavaliers. Le cavalier protège d4, que le fou 
 
 ## 1. e4 c6 2. Nc3 g6 3. d4 Bg7 4. Nf3 d5 5. h3
 
-Empêchez ...Bg4 avant qu'il n'arrive. Ce clouage ferait sauter le défenseur de d4, le pion que tout le dispositif noir vise. Une fois h3 joué, le fou c8 n'a plus de clouage à proposer.
+Empêchez ...Fg4 avant qu'il n'arrive. Ce clouage ferait sauter le défenseur de d4, le pion que tout le dispositif noir vise. Une fois h3 joué, le fou c8 n'a plus de clouage à proposer.
 
 ## 1. e4 c6 2. Nc3 g6 3. d4 Bg7 4. Nf3 d5 5. h3 dxe4 6. Nxe4
 

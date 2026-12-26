@@ -41,7 +41,7 @@ Développer le fou, puis faire le petit roque. Si le pion d4 a besoin d'aide, ..
 
 ## 1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3 Nc6 5. a3 Nge7
 
-Le même plan que contre 5. g3. Les Blancs veulent b4 et Bb2 pour attaquer d4, donc les Noirs se dépêchent de reprendre e5 avec ...Ng6.
+Le même plan que contre 5. g3. Les Blancs veulent b4 et Fb2 pour attaquer d4, donc les Noirs se dépêchent de reprendre e5 avec ...Cg6.
 
 ## 1. d4 d5 2. c4 e5 3. dxe5 d4 4. Nf3 Nc6 5. a3 Nge7 6. b4 Ng6
 
@@ -93,7 +93,7 @@ Le piège Lasker. Le fou b4 est attaqué, mais si les Blancs le prennent, le pio
 
 ## 1. d4 d5 2. c4 e5 3. dxe5 d4 4. e3 Bb4+ 5. Bd2 dxe3 6. Bxb4 exf2+ 7. Ke2 fxg1=N+
 
-Promouvoir en cavalier, avec échec. Une nouvelle dame laisserait les Blancs échanger les dames en d8 puis prendre en g1. Après l'échec du cavalier, 8. Rxg1 perd la dame sur 8...Bg4+.
+Promouvoir en cavalier, avec échec. Une nouvelle dame laisserait les Blancs échanger les dames en d8 puis prendre en g1. Après l'échec du cavalier, 8. Txg1 perd la dame sur 8...Fg4+.
 
 ## 1. d4 d5 2. c4 e5 3. dxe5 d4 4. e3 Bb4+ 5. Bd2 dxe3 6. Bxb4 exf2+ 7. Ke2 fxg1=N+ 8. Ke1 Qh4+
 
@@ -101,7 +101,7 @@ Le roi a reculé, donc la dame entre avec échec et le pousse à découvert.
 
 ## 1. d4 d5 2. c4 e5 3. dxe5 d4 4. e3 Bb4+ 5. Bd2 dxe3 6. Bxb4 exf2+ 7. Ke2 fxg1=N+ 8. Ke1 Qh4+ 9. Kd2 Nc6
 
-Développer en attaquant le fou b4. Le roi blanc est bloqué au centre, et ...Bg4 puis le grand roque arrivent. Les Noirs sont gagnants.
+Développer en attaquant le fou b4. Le roi blanc est bloqué au centre, et ...Fg4 puis le grand roque arrivent. Les Noirs sont gagnants.
 
 ## 1. d4 d5 2. c4 e5 3. dxe5 d4 4. e3 Bb4+ 5. Bd2 dxe3 6. fxe3 Qh4+
 
@@ -121,7 +121,7 @@ Le pion est récupéré. Les Blancs gardent un pion faible en e3, une cible pour
 
 ## 1. d4 d5 2. c4 e5 3. cxd5 Qxd5
 
-Reprendre avec la dame. Les Blancs ne peuvent pas encore la chasser avec Nc3, car le pion d4 tomberait.
+Reprendre avec la dame. Les Blancs ne peuvent pas encore la chasser avec Cc3, car le pion d4 tomberait.
 
 ## 1. d4 d5 2. c4 e5 3. cxd5 Qxd5 4. e3 exd4
 
@@ -129,7 +129,7 @@ Reprendre avec la dame. Les Blancs ne peuvent pas encore la chasser avec Nc3, ca
 
 ## 1. d4 d5 2. c4 e5 3. cxd5 Qxd5 4. e3 exd4 5. exd4 Nc6
 
-Attaquer tout de suite le pion isolé. Le coup blanc Nc3 gagnera du temps sur la dame, donc développer vite.
+Attaquer tout de suite le pion isolé. Le coup blanc Cc3 gagnera du temps sur la dame, donc développer vite.
 
 ## 1. d4 d5 2. c4 e5 3. cxd5 Qxd5 4. e3 exd4 5. exd4 Nc6 6. Nf3 Bg4
 
@@ -153,7 +153,7 @@ Les Blancs refusent. Prendre en d4 : après 4. exd4 les pions sont symétriques 
 
 ## 1. d4 d5 2. c4 e5 3. e3 exd4 4. exd4 Nf6
 
-Développer. Les Blancs vont attaquer d5 avec Nc3, et les Noirs répondront en clouant ce cavalier.
+Développer. Les Blancs vont attaquer d5 avec Cc3, et les Noirs répondront en clouant ce cavalier.
 
 ## 1. d4 d5 2. c4 e5 3. e3 exd4 4. exd4 Nf6 5. Nc3 Bb4
 
@@ -169,19 +169,19 @@ Prendre maintenant que le fou a joué une fois : il doit rejouer pour reprendre.
 
 ## 1. d4 d5 2. c4 e5 3. e3 exd4 4. exd4 Nf6 5. Nc3 Bb4 6. Nf3 O-O 7. Be2 dxc4 8. Bxc4 Re8+
 
-Échec sur la colonne ouverte. Les Blancs doivent s'interposer, et les Noirs jouent contre le pion isolé d4 avec ...Nc6 et ...Bg4.
+Échec sur la colonne ouverte. Les Blancs doivent s'interposer, et les Noirs jouent contre le pion isolé d4 avec ...Cc6 et ...Fg4.
 
 ## 1. d4 d5 2. Nf3 Nf6
 
-Pas d'Albin ici : le cavalier blanc contrôle e5. Développer le cavalier et garder le pion c libre. 2...Nc6 le bloquerait, et les Noirs ont besoin de ...c5 ou ...c6 contre tous les systèmes tranquilles.
+Pas d'Albin ici : le cavalier blanc contrôle e5. Développer le cavalier et garder le pion c libre. 2...Cc6 le bloquerait, et les Noirs ont besoin de ...c5 ou ...c6 contre tous les systèmes tranquilles.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. c4 e6
 
-Le gambit dame refusé. Soutenir d5 avec un pion. Le plan est ...Be7, le roque, puis libérer la position en échangeant des pièces.
+Le gambit dame refusé. Soutenir d5 avec un pion. Le plan est ...Fe7, le roque, puis libérer la position en échangeant des pièces.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. c4 e6 4. Nc3 Be7
 
-Défaire le clouage avant qu'il existe : Bg5 arrive. Ensuite, roquer.
+Défaire le clouage avant qu'il existe : Fg5 arrive. Ensuite, roquer.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. c4 e6 4. Nc3 Be7 5. Bg5 O-O
 
@@ -201,7 +201,7 @@ Reprendre avec la dame, qui est maintenant développée. Le cavalier e4 s'offre 
 
 ## 1. d4 d5 2. Nf3 Nf6 3. c4 e6 4. Nc3 Be7 5. Bg5 O-O 6. e3 h6 7. Bh4 Ne4 8. Bxe7 Qxe7 9. cxd5 Nxc3
 
-Prendre le cavalier d'abord. Si les Noirs reprenaient tout de suite en d5, Nxd5 gagnerait un pion.
+Prendre le cavalier d'abord. Si les Noirs reprenaient tout de suite en d5, Cxd5 gagnerait un pion.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. c4 e6 4. Nc3 Be7 5. Bg5 O-O 6. e3 h6 7. Bh4 Ne4 8. Bxe7 Qxe7 9. cxd5 Nxc3 10. bxc3 exd5
 
@@ -237,7 +237,7 @@ Le fou c8 n'a pas d'avenir sur sa diagonale. Il va en b7 et surveille e4, la cas
 
 ## 1. d4 d5 2. Bf4 Nf6 3. e3 c5 4. c3 Nc6 5. Nd2 e6 6. Ngf3 Bd6 7. Bg3 O-O 8. Bd3 b6 9. O-O Bb7
 
-Le développement est terminé. Maintenant que les Blancs ont roqué, prendre en g3 est sans danger. Ensuite ...Qe7 et ...e5 est la poussée libératrice.
+Le développement est terminé. Maintenant que les Blancs ont roqué, prendre en g3 est sans danger. Ensuite ...De7 et ...e5 est la poussée libératrice.
 
 ## 1. d4 d5 2. Bf4 Nf6 3. e3 c5 4. c3 Nc6 5. Nd2 e6 6. Ngf3 Bd6 7. Bxd6 Qxd6
 
@@ -253,7 +253,7 @@ La poussée libératrice. Les Noirs prennent de l'espace au centre et le fou c8 
 
 ## 1. d4 d5 2. Nf3 Nf6 3. Bf4 c5
 
-Le système de Londres avec le cavalier déjà en f3. Même réponse : ...c5, avec ...Qb6 en tête.
+Le système de Londres avec le cavalier déjà en f3. Même réponse : ...c5, avec ...Db6 en tête.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. Bf4 c5 4. e3 Nc6
 
@@ -261,7 +261,7 @@ Pression sur d4. La dame va venir en b6.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. Bf4 c5 4. e3 Nc6 5. c3 Qb6
 
-Attaquer b2, que le fou ne défend plus. La réponse habituelle des Blancs, Qb3, se heurte à ...c4.
+Attaquer b2, que le fou ne défend plus. La réponse habituelle des Blancs, Db3, se heurte à ...c4.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. Bf4 c5 4. e3 Nc6 5. c3 Qb6 6. Qb3 c4
 
@@ -277,11 +277,11 @@ Lancer l'avance des pions. Ensuite, ...b4 attaque c3, et la tour a8 regarde déj
 
 ## 1. d4 d5 2. e3 Nf6
 
-Les Blancs gardent le fou c1 derrière ses pions. Développer, et attendre de voir s'ils jouent un Stonewall avec f4 ou un Colle avec Nf3.
+Les Blancs gardent le fou c1 derrière ses pions. Développer, et attendre de voir s'ils jouent un Stonewall avec f4 ou un Colle avec Cf3.
 
 ## 1. d4 d5 2. e3 Nf6 3. Bd3 c5
 
-Le même schéma, ...c5 et ...Nc6. Garder le fou c8 libre : il veut sortir avant ...e6.
+Le même schéma, ...c5 et ...Cc6. Garder le fou c8 libre : il veut sortir avant ...e6.
 
 ## 1. d4 d5 2. e3 Nf6 3. Bd3 c5 4. c3 Nc6
 
@@ -301,11 +301,11 @@ Développer et surveiller e5, la case que veut le cavalier blanc.
 
 ## 1. d4 d5 2. e3 Nf6 3. Bd3 c5 4. c3 Nc6 5. f4 Bg4 6. Nf3 e6 7. O-O Bd6 8. Nbd2 O-O
 
-Roquer. Ensuite ...Rc8 et ...cxd4 ouvrent la colonne c. Le fou blanc c1 reste une mauvaise pièce.
+Roquer. Ensuite ...Tc8 et ...cxd4 ouvrent la colonne c. Le fou blanc c1 reste une mauvaise pièce.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. e3 c5
 
-Le système Colle. Les Blancs veulent Bd3, c3, Nbd2 puis la poussée e4. Les Noirs prennent de l'espace avec ...c5 d'abord.
+Le système Colle. Les Blancs veulent Fd3, c3, Cbd2 puis la poussée e4. Les Noirs prennent de l'espace avec ...c5 d'abord.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. e3 c5 4. Bd3 Nc6
 
@@ -317,7 +317,7 @@ Sortir le fou avant ...e6 et clouer le cavalier. Le clouage rend la poussée e4 
 
 ## 1. d4 d5 2. Nf3 Nf6 3. e3 c5 4. Bd3 Nc6 5. c3 Bg4 6. Nbd2 e6
 
-Un centre solide, avec le fou déjà dehors. Ensuite ...Bd6 et le roque.
+Un centre solide, avec le fou déjà dehors. Ensuite ...Fd6 et le roque.
 
 ## 1. d4 d5 2. Nf3 Nf6 3. e3 c5 4. Bd3 Nc6 5. c3 Bg4 6. Nbd2 e6 7. O-O Bd6
 
