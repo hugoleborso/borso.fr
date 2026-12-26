@@ -48,7 +48,7 @@ so far in this repository, which `git log` or a folder of runs answers better.
 ## Countermeasure
 
 PR #593 removed the lines from the runbook and the ADR, and added the state of a
-moment to the rule in CLAUDE.md. This sweep rewrote five more in living documents.
+moment to the rule in CLAUDE.md. This sweep cut the examples there, because the gate holds them, and rewrote five more in living documents.
 
 ## Eradication
 
@@ -67,8 +67,8 @@ one expression on the added lines.
 **Proof it can fail:** its test stages the runbook's line, the ADR's two and the
 spec's "as today", and each is refused. Over the 12,188 lines added to these
 documents since 10 December, the first draft of the expression matched 16, among
-them every line named above. One was wrong, "at the moment the action is
-applied", and that wording left the expression.
+them every line named above. Wordings that are true whatever the day, such as
+"at the moment", "for the first time" and "no session has", left the expression.
 
 **Similar instances:** `git ls-files docs/knowledge docs/standards .claude apps | xargs grep -nE`
 with the expression found nine lines outside the decks. Five are rewritten here.

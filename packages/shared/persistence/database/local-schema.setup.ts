@@ -1,5 +1,6 @@
-import { createHash } from 'node:crypto';
+import nodeCrypto, { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
@@ -8,6 +9,7 @@ const MIGRATION_FILE_PATTERN = /^\d+_[A-Za-z0-9_-]+\.sql$/;
 const MIGRATIONS_FROM_SETUP_FILE = '../api/src/database/migrations';
 const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
 const CLOSE_TIMEOUT_SECONDS = 5;
+const UUID_NODE_LENGTH = 12;
 
 function readMigrationStatements(setupFileUrl: string): readonly string[] {
   const migrationsDirectory = fileURLToPath(new URL(MIGRATIONS_FROM_SETUP_FILE, setupFileUrl));
@@ -62,6 +64,26 @@ export async function keepOrRecreateLocalSchema(app: string, setupFileUrl: strin
   );
 }
 
+async function countInsteadOfDrawing<Answer>(work: () => Promise<Answer>): Promise<Answer> {
+  const draws = [nodeCrypto, globalThis.crypto].map((source) => ({
+    source,
+    draw: source.randomUUID.bind(source),
+  }));
+  let count = 0;
+  const countUuid = (): ReturnType<typeof nodeCrypto.randomUUID> => {
+    count += 1;
+    return `00000000-0000-4000-8000-${String(count).padStart(UUID_NODE_LENGTH, '0')}`;
+  };
+  for (const { source } of draws) source.randomUUID = countUuid;
+  syncBuiltinESMExports();
+  try {
+    return await work();
+  } finally {
+    for (const { source, draw } of draws) source.randomUUID = draw;
+    syncBuiltinESMExports();
+  }
+}
+
 export async function seedWithStableIds<Answer>(
   app: string,
   seed: () => Promise<Answer>,
@@ -75,7 +97,7 @@ export async function seedWithStableIds<Answer>(
       await sql.unsafe(`ALTER TABLE "${table}" ALTER COLUMN "${column}" SET DEFAULT
         overlay(overlay(md5('${table}' || nextval('"stable_${table}"')) placing '4' from 13) placing '8' from 17)::uuid`);
     }
-    const answer = await seed();
+    const answer = await countInsteadOfDrawing(seed);
     for (const { table, column } of columns) {
       await sql.unsafe(
         `ALTER TABLE "${table}" ALTER COLUMN "${column}" SET DEFAULT gen_random_uuid()`,

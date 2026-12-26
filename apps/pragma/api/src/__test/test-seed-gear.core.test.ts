@@ -25,10 +25,7 @@ describe('the seeded gear checklist', () => {
 
   it('refuses a holder the fixture does not declare', () => {
     expect(() =>
-      selectSeedGearHolding(
-        { id: 'sono', label: 'Sono', status: 'have', holderFirstName: 'Zoé' },
-        new Map(),
-      ),
+      selectSeedGearHolding({ label: 'Sono', status: 'have', holderFirstName: 'Zoé' }, new Map()),
     ).toThrow('the seeded gear names no seeded member');
   });
 });

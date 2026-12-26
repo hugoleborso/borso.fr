@@ -2,7 +2,6 @@ import type { GearStatus } from '@domain/gear-status.core';
 import type { StageObject } from '@domain/stage-plot.core';
 
 export interface SeedGearItem {
-  readonly id: string;
   readonly label: string;
   readonly status: GearStatus;
   readonly holderFirstName: string | null;
@@ -10,32 +9,10 @@ export interface SeedGearItem {
 }
 
 export const SEED_GEAR_ITEMS: readonly SeedGearItem[] = [
-  {
-    id: '7ea40000-0000-4000-8000-000000000001',
-    label: 'Multiprise',
-    status: 'to_find',
-    holderFirstName: null,
-  },
-  {
-    id: '7ea40000-0000-4000-8000-000000000002',
-    label: 'Sono',
-    status: 'asked_of_venue',
-    holderFirstName: null,
-    stageObject: 'left-speaker',
-  },
-  {
-    id: '7ea40000-0000-4000-8000-000000000003',
-    label: 'Ampli basse',
-    status: 'have',
-    holderFirstName: 'Marc',
-  },
-  {
-    id: '7ea40000-0000-4000-8000-000000000004',
-    label: 'Caisse claire',
-    status: 'have',
-    holderFirstName: 'Hugo',
-    stageObject: 'snare-drum',
-  },
+  { label: 'Multiprise', status: 'to_find', holderFirstName: null },
+  { label: 'Sono', status: 'asked_of_venue', holderFirstName: null, stageObject: 'left-speaker' },
+  { label: 'Ampli basse', status: 'have', holderFirstName: 'Marc' },
+  { label: 'Caisse claire', status: 'have', holderFirstName: 'Hugo', stageObject: 'snare-drum' },
 ];
 
 // @FollowsBlueprint core-projection

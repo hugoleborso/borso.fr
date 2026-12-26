@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { UNPLACED_GEAR } from '@domain/stage-plot.core';
 import { createGearItem } from '../gear-items/gear-items.service';
 import { SEED_GEAR_ITEMS, selectSeedGearHolding } from './test-seed-gear.core';
@@ -9,7 +10,7 @@ export async function seedConcertGear(
 ): Promise<void> {
   for (const item of SEED_GEAR_ITEMS) {
     const outcome = await createGearItem(concertId, {
-      id: item.id,
+      id: randomUUID(),
       label: item.label,
       ...UNPLACED_GEAR,
       stageObject: item.stageObject ?? null,

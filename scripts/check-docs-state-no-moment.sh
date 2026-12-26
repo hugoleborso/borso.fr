@@ -2,17 +2,20 @@
 # A document never states a moment: that something has not run, was not tried,
 # holds "for now" or stays "as today". Nobody comes back to the line the day it
 # stops being true. Reads the lines a commit adds, or a branch adds over the
-# base ref given. Quoted text and dated records (docs/dantotsus/, validation/,
-# runs/, docs/features/meta/) pass: they tell what was true that day.
+# base ref given. Quoted text and dated records (docs/dantotsus/, inventories,
+# validation/, runs/) pass: they tell what was true that day.
+#
+# Earning the run: its scope matched 82 of 100 commits and one run takes 0.01 s,
+# against 179 commits to these documents from 1 to 26 December 2026.
 #
 # See docs/dantotsus/the-runbook-that-said-it-had-never-run.md.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-MOMENT='(has|have|had) (never|not( yet)?) (been )?(run|tried|tested|used|executed)\b|\bnot (yet )?(tried|proven)\b|\bno (run|session|agent|sweep) (has|had|have)\b|\b(so far|for now|as of (today|now)|as today|until now|may still change|for the first time)\b|\bthe first (run|use|sweep) (will|settles)\b'
+MOMENT='(has|have|had) (never|not( yet)?) (been )?(run|tried|tested|used|executed)\b|\bnot (yet )?(tried|proven)\b|\b(not|never) (run|tested|used|executed) yet\b|\bno run (has|had|have)\b|\bas (it (is|does) )?today\b|\b(so far|for now|as of (today|now)|until now|may still change)\b|\bthe first (run|use|sweep) (will|settles)\b'
 DOCUMENTS=(CLAUDE.md ':(glob).claude/**/*.md' ':(glob)apps/*/*.md' ':(glob)apps/**/INVARIANTS.md'
-  ':(glob)docs/*.md' docs/adr docs/knowledge docs/operator-backlog docs/standards
+  ':(glob)docs/*.md' docs/architecture docs/adr docs/knowledge docs/operator-backlog docs/standards
   ':(glob)docs/features/**/spec/**' ':(glob)docs/features/**/plan/**'
   ':(exclude).claude/skills/impeccable')
 

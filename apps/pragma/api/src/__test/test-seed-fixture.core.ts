@@ -311,8 +311,7 @@ export const SEED_TODAY_PRACTICE: SeedPractice = {
 
 export const SEED_FORMER_MEMBER = { firstName: 'Théo', color: '#7a4fd0' } as const;
 
-export const SEED_FORMER_MEMBER_INSPIRATION: InspirationCreateInput = {
-  id: '15b14a71-0000-4000-8000-000000000001',
+export const SEED_FORMER_MEMBER_INSPIRATION: Omit<InspirationCreateInput, 'id'> = {
   youtubeVideoId: 'fWNaR-rxAic',
   title: 'Call Me Maybe',
   artist: 'Carly Rae Jepsen',
