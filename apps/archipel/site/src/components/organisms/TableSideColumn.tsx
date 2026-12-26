@@ -7,6 +7,7 @@ import { SeatStrip } from '@site/components/organisms/SeatStrip';
 import { projectBarbarianTrack } from '@site/lib/cities-screen.core';
 import type { PanelState } from '@site/lib/game-screen.core';
 import { isRowCompact, listStripSeats, type SharedClock } from '@site/lib/seat-strip.core';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface TableSideColumnProps extends Omit<LogViewProps, 'onDismiss'> {
@@ -16,6 +17,7 @@ interface TableSideColumnProps extends Omit<LogViewProps, 'onDismiss'> {
   readonly isWide: boolean;
   readonly sharedClock: SharedClock | null;
   readonly onOpenOwnSeat: () => void;
+  readonly children: ReactNode;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -32,11 +34,12 @@ export function TableSideColumn({
   ownColour,
   seatOf,
   sentenceOf,
+  children,
 }: TableSideColumnProps) {
   const { t } = useTranslation('log');
   const barbarians = projectBarbarianTrack(view);
   return (
-    <div className="contents lg:flex lg:min-h-0 lg:w-72 lg:shrink-0 lg:flex-col lg:gap-1 xl:w-88">
+    <div className="contents lg:relative lg:flex lg:min-h-0 lg:w-72 lg:shrink-0 lg:flex-col lg:gap-1 xl:w-88">
       <SeatStrip
         seats={listStripSeats(view, panels)}
         nameOf={nameOf}
@@ -64,6 +67,7 @@ export function TableSideColumn({
           />
         </section>
       ) : null}
+      {children}
     </div>
   );
 }

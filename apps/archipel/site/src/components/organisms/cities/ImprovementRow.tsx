@@ -27,52 +27,49 @@ const TRACK_FILL = {
 export function ImprovementRow({ tracks, onImprove }: ImprovementRowProps) {
   const { t } = useTranslation('cities');
   return (
-    <div className="flex shrink-0 gap-1" role="group" aria-label={t('improvement.label')}>
-      {tracks.map((track) => {
-        const { improve } = track;
-        const pips = Array.from({ length: track.top }, (_, level) => level);
-        return (
-          <button
-            key={track.track}
-            type="button"
-            disabled={improve === null}
-            onClick={improve === null ? undefined : () => onImprove(improve)}
-            aria-label={t('improvement.track', {
-              track: t(selectTrackLabelKey(track.track)),
-              level: track.level,
-              top: track.top,
-            })}
-            data-track={track.track}
-            className="raised-button face-quiet flex h-9 min-w-0 flex-1 items-center gap-1 rounded-full px-2"
-          >
-            <GameIcon
-              concept={`track.${track.track}`}
-              size={20}
-              className={clsx('shrink-0', TRACK_TEXT[track.track])}
-            />
-            <span className="flex flex-1 items-center justify-center gap-0.5">
-              {pips.map((level) => (
-                <span
-                  key={level}
-                  className={clsx(
-                    'h-2.5 min-w-0 flex-1 rounded-sm',
-                    level < track.level ? TRACK_FILL[track.track] : 'bg-faint',
-                  )}
+    <div className="flex shrink-0 gap-2" role="group" aria-label={t('improvement.label')}>
+      {tracks.map(({ track, level, top, cost, commodity, improve, hasMetropolis }) => (
+        <button
+          key={track}
+          type="button"
+          disabled={improve === null}
+          onClick={improve === null ? undefined : () => onImprove(improve)}
+          aria-label={t('improvement.track', { track: t(selectTrackLabelKey(track)), level, top })}
+          data-track={track}
+          className={clsx(
+            'pressable focus-ring rounded-tile flex min-w-0 flex-auto flex-col justify-between gap-1.5 border-[2.5px] px-1.5 py-1.5',
+            improve === null ? 'bg-pale border-transparent' : 'bg-panel border-sun',
+          )}
+        >
+          <span className="flex flex-wrap items-center justify-between gap-x-1 text-label leading-5 font-semibold tracking-tight">
+            {t(selectTrackLabelKey(track))}
+            {cost === null ? null : (
+              <span className="flex items-center gap-0.5" data-track-cost>
+                {cost}
+                <GameIcon
+                  concept={selectCardConcept(commodity)}
+                  size={16}
+                  className={TRACK_TEXT[track]}
                 />
-              ))}
-            </span>
-            {track.hasMetropolis ? (
-              <GameIcon concept="marker.metropolis" size={16} className="text-gold-deep shrink-0" />
-            ) : (
-              <GameIcon
-                concept={selectCardConcept(track.commodity)}
-                size={14}
-                className="text-ink-soft shrink-0"
-              />
+              </span>
             )}
-          </button>
-        );
-      })}
+          </span>
+          <span className="flex h-3.5 items-center gap-0.75">
+            {Array.from({ length: top }, (_, pip) => (
+              <span
+                key={pip}
+                className={clsx(
+                  'h-2.25 min-w-0 flex-1 rounded-sm',
+                  pip < level ? TRACK_FILL[track] : 'bg-faint',
+                )}
+              />
+            ))}
+            {hasMetropolis ? (
+              <GameIcon concept="marker.metropolis" size={14} className="text-gold-deep shrink-0" />
+            ) : null}
+          </span>
+        </button>
+      ))}
     </div>
   );
 }

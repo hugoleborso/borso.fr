@@ -16,6 +16,7 @@ interface TableButtonProps {
   readonly isDisabled?: boolean;
   readonly isBusy?: boolean;
   readonly isPressed?: boolean;
+  readonly isExpanded?: boolean;
   readonly className?: string;
   readonly testId?: string;
   readonly type?: 'button' | 'submit';
@@ -31,6 +32,7 @@ export function TableButton({
   isDisabled = false,
   isBusy = false,
   isPressed,
+  isExpanded,
   className = '',
   testId,
   type = 'button',
@@ -49,6 +51,7 @@ export function TableButton({
       aria-busy={isBusy ? true : undefined}
       aria-label={label}
       aria-pressed={isPressed}
+      aria-expanded={isExpanded}
       title={label}
       data-testid={testId}
     >

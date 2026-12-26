@@ -53,10 +53,12 @@
   "cancel": "Annuler",
   "confirm": "Confirmer",
   "build": {
+    "title": "Construire",
+    "chosen": "Construire, {{build}}",
     "road": "Route",
     "settlement": "Colonie",
     "city": "Ville",
-    "development-card": "Carte de développement",
+    "development-card": "Carte",
     "ship": "Bateau",
     "city-wall": "Rempart",
     "defender": "Chevalier"

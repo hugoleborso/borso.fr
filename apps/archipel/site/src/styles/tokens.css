@@ -169,6 +169,7 @@
   --shadow-tile: 0 3px 0 var(--shade-edge);
   --shadow-button: 0 3px 0 var(--shade-edge);
   --shadow-card: 0 1px 2px var(--shade-edge);
+  --shadow-float: 0 12px 34px rgb(6 30 45 / 0.4);
   --shadow-sheet: 0 -6px 22px rgb(6 30 45 / 0.35);
 
   --color-paper: var(--color-panel);
@@ -184,11 +185,6 @@
   --color-card-cloth: #c38a12;
   --color-card-coin: #2f5fc4;
   --color-card-progress: #2f5fc4;
-  --color-price-wood: #2f7a2b;
-  --color-price-brick: #c04f22;
-  --color-price-wheat: #a87800;
-  --color-price-wool: #5c8f24;
-  --color-price-ore: #7d695e;
   --color-track-science: #3e8f55;
   --color-track-trade: #c38a12;
   --color-track-politics: #2f5fc4;
@@ -410,38 +406,9 @@
   filter: drop-shadow(0 0 5px var(--color-sun));
 }
 
-@utility corner-count {
-  position: absolute;
-  top: 0.25rem;
-  right: 0.25rem;
-  padding-inline: 0.25rem;
-  border-radius: 999px;
-  background-color: var(--color-ink);
-  color: var(--color-on-dark);
-  font-size: 0.75rem;
-  line-height: 1rem;
-}
-
 @utility price-card {
-  width: min(0.875rem, 31cqw);
-  height: 1rem;
-  @variant xl {
-    @container (min-width: 3.5rem) {
-      width: 1.125rem;
-      height: 1.25rem;
-    }
-  }
-}
-
-@utility size-price-icon {
-  width: min(0.75rem, 28cqw);
-  height: min(0.75rem, 28cqw);
-  @variant xl {
-    @container (min-width: 3.5rem) {
-      width: 0.875rem;
-      height: 0.875rem;
-    }
-  }
+  width: clamp(1.25rem, 7.6cqw, 1.625rem);
+  aspect-ratio: 1;
 }
 
 @utility pb-safe-gap {

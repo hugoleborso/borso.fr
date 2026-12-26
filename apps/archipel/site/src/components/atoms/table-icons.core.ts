@@ -48,7 +48,8 @@ export type InterfaceConcept =
   | 'replay'
   | 'language'
   | 'pause'
-  | 'clock';
+  | 'clock'
+  | 'build';
 
 export type TableConcept =
   | `die.${DieFace}`
@@ -127,4 +128,5 @@ export const TABLE_ICON_OF_CONCEPT: Readonly<Record<TableConcept, IconSource>> =
   'ui.language': lucide('languages'),
   'ui.pause': lucide('pause'),
   'ui.clock': lucide('clock'),
+  'ui.build': lucide('hammer'),
 };

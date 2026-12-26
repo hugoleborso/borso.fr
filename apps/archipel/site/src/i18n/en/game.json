@@ -53,10 +53,12 @@
   "cancel": "Cancel",
   "confirm": "Confirm",
   "build": {
+    "title": "Build",
+    "chosen": "Build, {{build}}",
     "road": "Road",
     "settlement": "Settlement",
     "city": "City",
-    "development-card": "Development card",
+    "development-card": "Card",
     "ship": "Ship",
     "city-wall": "City wall",
     "defender": "Knight"

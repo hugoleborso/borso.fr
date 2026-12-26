@@ -78,11 +78,14 @@ function rowProps(
     mode: 'build',
     corner: { kind: 'wait' },
     log: LOG,
+    build: { button: 'worded', isInOwnSeat: false, isPanelOpen: false },
+    chosenBuild: null,
     setupStep: 0,
     ownColour: 'red',
     canSend: true,
     canTradeWithBank: false,
     bankRate: null,
+    onToggleBuild: vi.fn(),
     onCorner: vi.fn(),
     onCancelDraft: vi.fn(),
     onSendCounter: vi.fn(),
@@ -149,6 +152,29 @@ describe('GameActionRow', () => {
       mount(<GameActionRow {...rowProps({ mode, log: null })} />);
       expect(findLabelled(translate('logStrip'))).toBeNull();
     }
+  });
+
+  it('opens the pieces from « Construire », first in the row', () => {
+    const props = rowProps({ corner: { kind: 'end-turn', action: { type: 'end-turn' } } });
+    mount(<GameActionRow {...props} />);
+    const names = [...document.querySelectorAll('button')].map(
+      (button) => button.ariaLabel ?? button.textContent,
+    );
+    expect(names).toEqual([
+      translate('build.title'),
+      translate('logStrip'),
+      translate('corner.end-turn'),
+    ]);
+    press(translate('build.title'));
+    expect(props.onToggleBuild).toHaveBeenCalledOnce();
+  });
+
+  it('draws no « Construire » where the row has no room for it, nor in a draft', () => {
+    const closed = { button: null, isInOwnSeat: true, isPanelOpen: false } as const;
+    mount(<GameActionRow {...rowProps({ build: closed })} />);
+    expect(document.querySelector('[data-testid=build-button]')).toBeNull();
+    mount(<GameActionRow {...rowProps({ mode: 'draft' })} />);
+    expect(document.querySelector('[data-testid=build-button]')).toBeNull();
   });
 
   it('offers the trade moves a draft allows', () => {

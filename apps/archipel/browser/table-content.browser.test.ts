@@ -13,7 +13,9 @@ import {
   dealTo,
   HAND,
   offer,
+  openBuild,
   openTable,
+  waitUntilStill,
   startMain,
   startRush,
   startSite,
@@ -27,8 +29,7 @@ const VIEWPORTS = [
   { width: 1024, height: 768 },
   { width: 375, height: 667 },
 ];
-const WIDE_TABLE_WIDTH = 1024;
-const WIDE_ICON_SIZE = 32;
+const LEAST_ICON_SIZE = 32;
 const KINDS = [...BOARD_FIXTURE_NAMES, 'sea-and-cities'] as const;
 const THROW = { length: 1700, step: 50 } as const;
 const UNLIT =
@@ -114,9 +115,7 @@ async function openStage(
 
 async function listSpills(page: Page): Promise<string[]> {
   return await page.evaluate(() => {
-    const tiles = document.querySelectorAll(
-      '[data-testid=bottom-row] [data-planning], button[data-seat]',
-    );
+    const tiles = document.querySelectorAll('[data-build], button[data-seat]');
     return [...tiles].flatMap((tile) => {
       const box = tile.getBoundingClientRect();
       const parts = [
@@ -208,18 +207,6 @@ async function measureThrow(page: Page) {
   }, THROW);
 }
 
-async function waitUntilStill(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    const ending = document
-      .getAnimations()
-      .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime));
-    const drawn = [...document.querySelectorAll('image')].map(({ href }) =>
-      Object.assign(new Image(), { src: href.baseVal }).decode(),
-    );
-    await Promise.all([document.fonts.ready, ...drawn, ...ending.map(({ finished }) => finished)]);
-  });
-}
-
 async function shootInside(page: Page, selector: string, inset: number): Promise<string> {
   await waitUntilStill(page);
   const box = await page.locator(selector).first().boundingBox();
@@ -271,12 +258,14 @@ describe.each(VIEWPORTS)('what the table holds on a window of $width px', (viewp
   it.each(KINDS)('keeps every count and price inside its tile in a %s game', async (kind) => {
     const table = await openStage(holdEveryAward(startKind(kind)), viewport);
     expect(await listSpills(table.page)).toEqual([]);
-    const builds = table.page.locator('[data-planning] > span:first-child svg');
+    await openBuild(table.page);
+    await waitUntilStill(table.page);
+    expect(await listSpills(table.page)).toEqual([]);
+    const builds = table.page.locator('[data-build] > span:first-child svg');
     const widths = await builds.evaluateAll((all) =>
       all.map((build) => build.getBoundingClientRect().width),
     );
-    const least = viewport.width >= WIDE_TABLE_WIDTH ? WIDE_ICON_SIZE : 0;
-    expect(Math.min(...widths)).toBeGreaterThanOrEqual(least);
+    expect(Math.min(...widths)).toBeGreaterThanOrEqual(LEAST_ICON_SIZE);
     await table.close();
   });
 
@@ -366,12 +355,12 @@ describe.each(VIEWPORTS)('what the table holds on a window of $width px', (viewp
     await table.close();
   });
 
-  it('keeps the light of the own turn off the board, the tiles and the counts', async () => {
+  it('keeps the light of the own turn off the board, « Construire » and the counts', async () => {
     const table = await openStage(startKind('sea-and-cities'), viewport);
     const parts = [
       { part: 'button[data-seat="0"]', inset: ON_THE_RING },
       { part: '[data-board]', inset: INSIDE_THE_ROUND_CORNER },
-      { part: '[data-planning]', inset: INSIDE_THE_ROUND_CORNER },
+      { part: '[data-testid=build-button]', inset: INSIDE_THE_ROUND_CORNER },
       { part: '[data-testid=hand] [data-count-badge]', inset: INSIDE_THE_ROUND_CORNER },
     ];
     const before: string[] = [];

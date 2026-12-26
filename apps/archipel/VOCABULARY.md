@@ -897,7 +897,8 @@ A road, settlement or city a seat prepares on the board during another
 seat's classic turn. The French screen says « à préparer ». It shows as a
 ghost of the seat's own piece, stays on that phone only, and goes away once
 a piece stands on its spot. The board offers only spots the rules would
-allow, counting the planned builds as built.
+allow, counting the planned builds as built. On a phone it starts from the
+sheet of the own seat, because the latest line of the log fills the row of actions.
 
 Lives in: `site/src/lib/`
 
@@ -973,8 +974,8 @@ Lives in: `site/src/styles/`
 
 ## Row of actions
 
-The row under the board that answers the moment. It holds the log button and
-at most one yellow button, the main action: roll, end the turn, pass, or
+The row under the board that answers the moment. It stands beside the hand on a
+wide table. It holds « Construire », the log button and at most one yellow button, the main action: roll, end the turn, pass, or
 « Fini » with the count of votes in a rush. The log button is round while the
 player acts. It is wide with the latest line while the player waits, and it
 gives the whole sentence of a refusal. A wide table has no log button, because
@@ -983,6 +984,18 @@ its log is always open.
 Lives in: `site/src/components/organisms/`
 
 - Code: `GameActionRow`, `MainActionButton`, `LogButton`, `selectLogButtonShape`
+
+## Build panel
+
+The pieces of the player, opened from « Construire »: the improvements of a
+cities game, then one row per piece with its price and how many are left. A card
+of a price the hand misses is an empty outline. A piece the server gives for free
+shows no price. It is a sheet on a phone, and covers the log on a wide table. It
+closes once a row is pressed, and the button then carries the name of the piece.
+
+Lives in: `site/src/components/organisms/`, `site/src/lib/`
+
+- Code: `BuildPanel`, `BuildRow`, `BuildButton`, `selectBuildAccess`, `projectPrice`, `ImprovementRow`
 
 ## Camera
 
@@ -1069,7 +1082,7 @@ Invariants: `api/src/bots/INVARIANTS.md`
 ## Wide table
 
 The running game on a window at least 1024 px wide, played or watched. The
-board, the hand and the build tiles are on the left, the seats and the open
+board, the hand and the row of actions are on the left, the seats and the open
 log on the right. Below that width the screen keeps the phone order.
 
 Lives in: `site/src/components/organisms/`, `site/src/lib/`
@@ -1098,8 +1111,8 @@ Often confused with the **confirm bar**, which stays for a purchase that has no 
 ## Spot hint
 
 The discreet dot on a spot where the player can build something they can pay,
-while no build tile is chosen. It dims nothing. A chosen tile replaces the hints
-with the full marks of its own kind.
+while no piece is chosen in the **build panel**. It dims nothing. A chosen piece
+replaces the hints with the full marks of its own kind.
 
 Lives in: `site/src/components/atoms/SpotHint.tsx`
 

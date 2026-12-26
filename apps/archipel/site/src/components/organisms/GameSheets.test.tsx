@@ -76,6 +76,7 @@ function sheetProps(
 ): ComponentProps<typeof GameSheets> {
   return {
     bank: null,
+    canOpenBuild: false,
     sheet: null,
     developmentCards: [],
     progressCards: [],
@@ -177,6 +178,15 @@ describe('GameSheets', () => {
     expect(document.body.textContent).toContain('rolled');
     mount(<GameSheets {...sheetProps({ sheet: 'development' })} />);
     expect(findLabelled(translate('development.title'))).not.toBeNull();
+  });
+
+  it('opens the pieces from the own seat, only when the row below the board has no button for it', () => {
+    const props = sheetProps({ sheet: 'own-seat', canOpenBuild: true });
+    mount(<GameSheets {...props} />);
+    press(translate('build.title'));
+    expect(props.onOpen).toHaveBeenCalledWith('build');
+    mount(<GameSheets {...sheetProps({ sheet: 'own-seat' })} />);
+    expect(document.body.textContent).not.toContain(translate('build.title'));
   });
 
   it('shows the progress cards on request', () => {

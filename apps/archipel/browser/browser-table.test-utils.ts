@@ -168,6 +168,22 @@ export async function openTable(
   };
 }
 
+export async function waitUntilStill(page: Page): Promise<void> {
+  await page.evaluate(async () => {
+    const ending = document
+      .getAnimations()
+      .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+    const drawn = [...document.querySelectorAll('image')].map(({ href }) =>
+      Object.assign(new Image(), { src: href.baseVal }).decode(),
+    );
+    await Promise.all([document.fonts.ready, ...drawn, ...ending.map(({ finished }) => finished)]);
+  });
+}
+
+export async function openBuild(page: Page): Promise<void> {
+  await page.locator('[data-testid=build-button]').click();
+}
+
 export function dealTo(state: GameState, hand: HandCardCounts): GameState {
   const dealt = state.seats.reduce((current, { seat }) => withHand(current, seat, hand), state);
   return { ...dealt, revision: state.revision + 1 };

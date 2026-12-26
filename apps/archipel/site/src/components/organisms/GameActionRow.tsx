@@ -3,8 +3,11 @@ import { GameIcon } from '@site/components/atoms/GameIcon';
 import type { ShownConcept } from '@site/components/atoms/game-icons.core';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
+import { BuildButton } from '@site/components/molecules/BuildButton';
 import { MainActionButton } from '@site/components/molecules/MainActionButton';
 import { LogButton, type LogButtonProps } from '@site/components/organisms/LogButton';
+import type { BuildAccess } from '@site/lib/build-access.core';
+import type { BuildChoice } from '@site/lib/build-choices.core';
 import { useEscapeKey } from '@site/lib/escape-key.hook';
 import { type BottomMode, selectSetupStepState } from '@site/lib/game-hand.core';
 import { selectCornerLabelKey } from '@site/lib/game-labels.core';
@@ -23,11 +26,14 @@ interface GameActionRowProps {
   readonly mode: BottomMode;
   readonly corner: CornerAction;
   readonly log: LogButtonProps | null;
+  readonly build: BuildAccess;
+  readonly chosenBuild: BuildChoice | null;
   readonly setupStep: number;
   readonly ownColour: PlayerColour | null;
   readonly canSend: boolean;
   readonly canTradeWithBank: boolean;
   readonly bankRate: number | null;
+  readonly onToggleBuild: () => void;
   readonly onCorner: () => void;
   readonly onCancelDraft: () => void;
   readonly onSendCounter: () => void;
@@ -131,7 +137,7 @@ function MainAction({ corner, log, ownColour, onCorner }: GameActionRowProps) {
   const { t } = useTranslation('game');
   if (corner.kind === 'wait') return null;
   return (
-    <span className="ml-auto flex shrink-0">
+    <span className="ml-auto flex shrink-0 lg:ml-0">
       <MainActionButton
         concept={CORNER_CONCEPTS[corner.kind]}
         colour={ownColour}
@@ -145,11 +151,20 @@ function MainAction({ corner, log, ownColour, onCorner }: GameActionRowProps) {
 }
 
 function MomentBand(props: GameActionRowProps) {
-  const { log } = props;
+  const { build, log } = props;
   const isSetup = props.mode === 'setup';
   return (
     <>
       {isSetup ? <SetupSteps {...props} /> : null}
+      {build.button === null ? null : (
+        <BuildButton
+          shape={build.button}
+          chosen={props.chosenBuild}
+          colour={props.ownColour}
+          isOpen={build.isPanelOpen}
+          onPress={props.onToggleBuild}
+        />
+      )}
       {log === null ? null : <LogButton {...log} />}
       <MainAction {...props} />
     </>
@@ -171,7 +186,7 @@ export function GameActionRow(props: GameActionRowProps) {
   useEscapeKey(isDraftOpen ? props.onCancelDraft : null, 'band');
   return (
     <div
-      className="flex h-12 shrink-0 items-start gap-2 px-1.5 lg:h-15.5 lg:gap-3 lg:px-3"
+      className="@container flex h-12 shrink-0 items-start gap-2 px-1.5 lg:h-15.5 lg:w-92 lg:justify-end lg:gap-3 lg:pr-3"
       data-testid="action-row"
     >
       <Band {...props} />

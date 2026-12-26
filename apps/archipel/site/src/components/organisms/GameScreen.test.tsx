@@ -129,6 +129,12 @@ function isOffered(): boolean {
   );
 }
 
+function planRoad(seat: number): void {
+  act(() => document.querySelector<HTMLElement>(`button[data-seat="${seat}"]`)?.click());
+  press(translate('build.title'));
+  press(translate('plan.tile', { build: translate('build.road') }));
+}
+
 // @FollowsBlueprint test-component-render
 describe('GameScreen', () => {
   afterEach(() => {
@@ -171,7 +177,8 @@ describe('GameScreen', () => {
     const view = { ...midgame, viewer: { kind: 'seat' as const, seat: waiting } };
     mount(withQueries(<GameScreen cache={makeFixtureCache({ view })} token="seat-token" />));
     expect(document.querySelectorAll('[data-planned][data-figure^=road]')).toHaveLength(0);
-    press(translate('plan.tile', { build: translate('build.road') }));
+    planRoad(waiting);
+    expect(findLabelled(translate('build.title'))).toBeNull();
     activateFirstTarget(translate('board.target.place-road'));
     expect(document.querySelectorAll('[data-planned][data-figure^=road]')).toHaveLength(1);
     expect(document.querySelector('[data-testid=confirm-bar]')).toBeNull();
@@ -423,7 +430,7 @@ describe('GameScreen, a decision the seat owes', () => {
     'sends it as well with a road chosen to plan, for $kind',
     async (...asked) => {
       show(citiesView(1));
-      press(translate('plan.tile', { build: translate('build.road') }));
+      planRoad(0);
       show(asking(asked, 1));
       expect(await sendFromTheBoard(asked[1])).toMatchObject({ action: asked[1] });
     },
@@ -450,6 +457,7 @@ describe('GameScreen, a decision the seat owes', () => {
       } as const;
       const improve: Action = { type: 'improve-city', track: 'trade' };
       show(citiesView(0, { ...rush, legalActions: [improve] }));
+      press(translate('build.title'));
       act(() => document.querySelector<HTMLButtonElement>('[data-track=trade]')?.click());
       expect(document.querySelector('[data-testid=confirm-bar]')).not.toBeNull();
       show({ ...asking(asked, 0), ...rush });

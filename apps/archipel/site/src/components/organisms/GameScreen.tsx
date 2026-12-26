@@ -2,10 +2,9 @@ import type { Action } from '@domain/action.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import { RollHold } from '@site/components/atoms/RollHold';
 import { BoardStage } from '@site/components/organisms/BoardStage';
-import { ImprovementRow } from '@site/components/organisms/cities/ImprovementRow';
+import { BuildPanel } from '@site/components/organisms/BuildPanel';
 import { DecisionSheets } from '@site/components/organisms/DecisionSheets';
 import { GameActionRow } from '@site/components/organisms/GameActionRow';
-import { GameBottomRow } from '@site/components/organisms/GameBottomRow';
 import { GameDock } from '@site/components/organisms/GameDock';
 import { GameFloats } from '@site/components/organisms/GameFloats';
 import { GameScreenSheets } from '@site/components/organisms/GameScreenSheets';
@@ -13,11 +12,8 @@ import type { OpenSheet } from '@site/components/organisms/GameSheets';
 import { HandRow } from '@site/components/organisms/HandRow';
 import { TableSideColumn } from '@site/components/organisms/TableSideColumn';
 import { RushOfferBar } from '@site/components/organisms/rush/RushOfferBar';
-import {
-  type BuildChoice,
-  type BuildTileState,
-  projectBuildTiles,
-} from '@site/lib/build-choices.core';
+import { selectBuildAccess } from '@site/lib/build-access.core';
+import type { BuildChoice, BuildTileState } from '@site/lib/build-choices.core';
 import { useCardAim } from '@site/lib/card-aim.hook';
 import * as cities from '@site/lib/cities-screen.core';
 import type { GameCache } from '@site/lib/game-cache.core';
@@ -41,7 +37,6 @@ import { isClockAmongSeats } from '@site/lib/seat-strip.core';
 import { selectActiveDeadline } from '@site/lib/turn-clock.core';
 import { useHeldRoll } from '@site/lib/held-roll.hook';
 import { useIsWideTable } from '@site/lib/wide-table.hook';
-import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -85,22 +80,20 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const skip = cities.selectSkipDecision(view);
   const dock = skip === null ? hand.selectDockMode(desk.moment, draft, pending !== null) : 'log';
   const mode = hand.selectBottomMode(dock, setup !== null && !isSpectating);
-  const isBuilding = mode === 'build';
+  const logShape = isWide ? null : selectLogButtonShape(view, lastRefusal);
+  const isPanelAsked = sheet === 'build';
+  const build = selectBuildAccess(view, { mode, log: logShape, chosenBuild, isPanelAsked });
   const bankTrade = trade.findBankTrade(draft, view.legalActions);
   const handCards = hand.projectHandCards({ ...table, ownHand: shown.view.ownHand }, draft);
   const handStack = hand.selectHandStack(shown.view);
-  const tradedCards = handCards.map((card) => card.card);
 
   const paintOf = (seat: SeatIndex) => paintSeat(panels, seat);
   const { seatOf, sentenceOf } = useLogWords(panels, own, nameOf);
   const refusalLabel =
     lastRefusal === null ? '' : translateLog(selectRefusalLabelKey(lastRefusal.refusal));
-  const ownPaint = ownPanel === null ? null : paintPlayerColour(ownPanel.colour);
   const blockerMover = screen.selectBlockerMover(view);
   const shownView = cities.aimProgressCard(hand.previewPlacement(view, awaited), aim.kind);
-
   const cancelAim = aim.kind === null ? null : aim.cancel;
-
   const onBoardAction = (action: Action) => {
     if (planning.isPlanning) {
       planning.toggle(action);
@@ -111,8 +104,13 @@ export function GameScreen({ cache, token }: GameScreenProps) {
       setChosenBuild(null);
     });
   };
+  const prepare = (action: Action) => {
+    setSheet(null);
+    setPrepared(action);
+  };
   const chooseBuild = (tile: BuildTileState) => {
     aim.cancel();
+    setSheet(null);
     const isPurchase = tile.choice === 'development-card';
     if (isPurchase) setPrepared({ type: 'buy-development-card' });
     else setChosenBuild(chosenBuild === tile.choice ? null : tile.choice);
@@ -128,10 +126,10 @@ export function GameScreen({ cache, token }: GameScreenProps) {
       mode={mode}
       corner={corner}
       log={
-        isWide
+        logShape === null
           ? null
           : {
-              shape: selectLogButtonShape(view, lastRefusal),
+              shape: logShape,
               latest: selectLogBarEntry(logLines, lastRefusal),
               shakeKey: lastRefusal?.id ?? 0,
               seatOf,
@@ -139,6 +137,9 @@ export function GameScreen({ cache, token }: GameScreenProps) {
               onOpenLog: () => setSheet('log'),
             }
       }
+      build={build}
+      chosenBuild={chosenBuild}
+      onToggleBuild={() => setSheet(build.isPanelOpen ? null : 'build')}
       setupStep={setup?.current ?? 0}
       ownColour={ownColour}
       canSend={desk.canSend}
@@ -156,7 +157,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   );
 
   return (
-    <div className="flex h-full flex-col gap-1 p-1 pb-safe sm:mx-auto sm:w-full sm:max-w-lg lg:max-w-none lg:flex-row-reverse [--sheet-width:32rem]">
+    <div className="flex h-full flex-col gap-1 p-1 pb-[max(env(safe-area-inset-bottom),0.5rem)] sm:mx-auto sm:w-full sm:max-w-lg lg:max-w-none lg:flex-row-reverse [--sheet-width:32rem]">
       {tumbling === null ? null : <RollHold key={tumbling} onRest={settle} />}
       <TableSideColumn
         view={shown.view}
@@ -171,7 +172,20 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         ownColour={ownColour}
         seatOf={seatOf}
         sentenceOf={sentenceOf}
-      />
+      >
+        {build.isPanelOpen ? (
+          <BuildPanel
+            view={view}
+            chosenBuild={chosenBuild}
+            canPlan={planning.canPlan}
+            ownColour={ownColour}
+            isWide={isWide}
+            onChooseBuild={chooseBuild}
+            onImprove={prepare}
+            onDismiss={() => setSheet(null)}
+          />
+        ) : null}
+      </TableSideColumn>
       <div className="contents lg:flex lg:min-h-0 lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-1">
         <div className="relative flex min-h-0 flex-1 flex-col">
           <BoardStage
@@ -214,7 +228,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
               draft={draft}
               isSending={play.isPending}
               canAccept={offer !== null && rush.canAcceptOffer(view, offer)}
-              offered={tradedCards}
+              offered={handCards.map((card) => card.card)}
               nameOf={nameOf}
               paintOf={paintOf}
               onCycleReceived={desk.cycleReceived}
@@ -243,36 +257,22 @@ export function GameScreen({ cache, token }: GameScreenProps) {
           </GameFloats>
         </div>
         {isWide ? null : actionRow}
-        {view.cities !== null && !isSpectating ? (
-          <ImprovementRow tracks={cities.projectImprovementTracks(view)} onImprove={setPrepared} />
-        ) : null}
         <div className="contents lg:flex lg:shrink-0 lg:items-end lg:justify-end lg:gap-1">
           {isSpectating ? null : (
-            <>
-              <div className="contents lg:block lg:min-w-0 lg:flex-1 lg:pb-1.5">
-                <HandRow
-                  cards={handCards}
-                  stack={handStack}
-                  isLit={ownPanel?.isActive === true}
-                  onCardTap={desk.liftCard}
-                  onOpenStack={() => {
-                    aim.cancel();
-                    setSheet(handStack.kind);
-                  }}
-                />
-              </div>
-              <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-1">
-                {isWide ? actionRow : null}
-                <GameBottomRow
-                  buildTiles={isBuilding ? projectBuildTiles(view) : []}
-                  chosenBuild={chosenBuild}
-                  canPlan={planning.canPlan}
-                  ownColour={ownColour}
-                  onChooseBuild={chooseBuild}
-                />
-              </div>
-            </>
+            <div className="contents lg:block lg:min-w-0 lg:flex-1 lg:pb-1.5">
+              <HandRow
+                cards={handCards}
+                stack={handStack}
+                isLit={ownPanel?.isActive === true}
+                onCardTap={desk.liftCard}
+                onOpenStack={() => {
+                  aim.cancel();
+                  setSheet(handStack.kind);
+                }}
+              />
+            </div>
           )}
+          {isWide && !isSpectating ? actionRow : null}
         </div>
       </div>
       <DecisionSheets view={view} panels={panels} nameOf={nameOf} onSend={send} />
@@ -280,8 +280,8 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         cache={shown}
         token={token}
         ownPanel={ownPanel}
-        ownPaint={ownPaint}
         isBankShown={!isWide}
+        canOpenBuild={build.isInOwnSeat}
         sheet={sheet}
         logLines={logLines}
         nameOf={nameOf}

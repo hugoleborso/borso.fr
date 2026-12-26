@@ -15,15 +15,15 @@ import type { LogEntry } from '@site/lib/log-entries.core';
 import { navigateTo } from '@site/lib/navigation.store';
 import { useResumeSeat, useSendReaction } from '@site/lib/queries/game.queries';
 import { selectAwaySince } from '@site/lib/turn-clock.core';
-import type { SeatPaint } from '@site/styles/player-colours.utils';
+import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useTranslation } from 'react-i18next';
 
 interface GameScreenSheetsProps {
   readonly cache: GameCache;
   readonly token: string | null;
   readonly ownPanel: PanelState | null;
-  readonly ownPaint: SeatPaint | null;
   readonly isBankShown: boolean;
+  readonly canOpenBuild: boolean;
   readonly sheet: OpenSheet;
   readonly logLines: readonly LogEntry[];
   readonly nameOf: (seat: SeatIndex) => string;
@@ -51,8 +51,9 @@ export function GameScreenSheets(props: GameScreenSheetsProps) {
       reactions={cache.reactions}
       awayLines={listAwayEntries(cache.log, ownPanel?.seat ?? null)}
       ownPanel={countOwnPanel(ownPanel, view)}
-      ownPaint={props.ownPaint}
+      ownPaint={ownPanel === null ? null : paintPlayerColour(ownPanel.colour)}
       bank={props.isBankShown ? <BankRow view={view} /> : null}
+      canOpenBuild={props.canOpenBuild}
       shouldOfferResume={ownPanel?.isTakenOver === true}
       timeAway={awaySince === null ? null : <TimeSince since={awaySince} />}
       isResuming={resumeSeat.isPending}

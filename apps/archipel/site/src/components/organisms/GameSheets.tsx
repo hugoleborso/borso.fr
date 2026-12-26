@@ -32,6 +32,7 @@ export type OpenSheet =
   | 'progress'
   | 'reactions'
   | 'own-seat'
+  | 'build'
   | null;
 
 interface GameSheetsProps {
@@ -44,6 +45,7 @@ interface GameSheetsProps {
   readonly ownPanel: PanelState | null;
   readonly ownPaint: SeatPaint | null;
   readonly bank: ReactNode;
+  readonly canOpenBuild: boolean;
   readonly shouldOfferResume: boolean;
   readonly timeAway: ReactNode;
   readonly isResuming: boolean;
@@ -127,6 +129,12 @@ export function GameSheets(props: GameSheetsProps) {
         <SheetPanel dim="light" label={t('panel.ownTitle')} onDismiss={close}>
           <SeatDetail panel={ownPanel} name={props.nameOf(ownPanel.seat)} />
           {props.bank}
+          {props.canOpenBuild ? (
+            <TableButton tone="paper" size="bar" onPress={() => props.onOpen('build')}>
+              <GameIcon concept="ui.build" size={20} />
+              {t('build.title')}
+            </TableButton>
+          ) : null}
         </SheetPanel>
       ) : null}
       {isReactionWheelOpen ? (

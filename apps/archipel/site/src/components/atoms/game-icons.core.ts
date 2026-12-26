@@ -25,6 +25,7 @@ export const LUCIDE_ICON_NAMES = [
   'dices',
   'door-open',
   'eye',
+  'hammer',
   'history',
   'hourglass',
   'house',

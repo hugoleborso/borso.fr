@@ -9,7 +9,11 @@ import {
   type ProgressCardKind,
   type ProgressCardPlay,
 } from '@domain/cities/cities.types';
-import { TOP_IMPROVEMENT_LEVEL, TRACK_COMMODITIES } from '@domain/cities/improvement.core';
+import {
+  computeImprovementCost,
+  TOP_IMPROVEMENT_LEVEL,
+  TRACK_COMMODITIES,
+} from '@domain/cities/improvement.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { type CardRefusal, explainProgressRefusal } from './card-refusal.core';
 import { listOfferedOfType, isOwingDecision, selectOwnSeat } from './game-screen.core';
@@ -19,6 +23,7 @@ export interface TrackState {
   readonly level: number;
   readonly top: number;
   readonly commodity: Commodity;
+  readonly cost: number | null;
   readonly improve: Action | null;
   readonly hasMetropolis: boolean;
 }
@@ -56,6 +61,10 @@ export function projectImprovementTracks(view: SeatView): TrackState[] {
     level: seat.improvements[track],
     top: TOP_IMPROVEMENT_LEVEL,
     commodity: TRACK_COMMODITIES[track],
+    cost:
+      seat.improvements[track] === TOP_IMPROVEMENT_LEVEL
+        ? null
+        : computeImprovementCost(seat.improvements[track]),
     improve: improves.find((action) => action.track === track) ?? null,
     hasMetropolis: cities.metropolises.some(
       (metropolis) => metropolis.track === track && metropolis.seat === own,

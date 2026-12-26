@@ -13,11 +13,13 @@ import {
   dealTo,
   HAND,
   offer,
+  openBuild,
   openTable,
   startMain,
   startRush,
   startSite,
   launchWithoutLiveSea,
+  waitUntilStill,
 } from './browser-table.test-utils';
 
 const VIEWPORTS = [
@@ -27,7 +29,7 @@ const VIEWPORTS = [
 ];
 const GAMES = ['base', 'cities'] as const;
 const WIDE_TABLE_WIDTH = 1024;
-const WIDE_ICON_SIZE = 32;
+const LEAST_ICON_SIZE = 32;
 const TOUCH_REACH = 21.5;
 const ROLLS: readonly DicePair[] = [
   [1, 1],
@@ -41,7 +43,7 @@ const ROLLS: readonly DicePair[] = [
   [5, 6],
   [6, 6],
 ];
-const STILL_PARTS = ['hand', 'bottom-row', 'bank', 'action-row'];
+const STILL_PARTS = ['hand', 'bank', 'action-row'];
 
 const stage: { site: { server: ViteDevServer; address: string } | null; browser: Browser | null } =
   { site: null, browser: null };
@@ -160,13 +162,36 @@ describe.each(VIEWPORTS)('the board on a window of $width px', (viewport) => {
   it('stays still through a purchase waiting for its confirmation', async () => {
     const table = await openStage(startMain('base', 0), viewport);
     const before = await measureTable(table.page);
-    await table.page.locator('[data-testid=bottom-row] > button').last().click();
+    await openBuild(table.page);
+    await table.page.locator('[data-build]').last().click();
     expect(await measureOnce(table, '[data-testid=confirm-bar]')).toEqual(before);
     await table.page.locator('[data-testid=confirm-bar] button').last().click();
     await table.page.locator('[data-testid=confirm-bar]').waitFor({ state: 'detached' });
     expect(await measureTable(table.page)).toEqual(before);
     await table.close();
   });
+
+  it.each(GAMES)(
+    'stays still under the pieces, whole in the window, in a %s game',
+    async (name) => {
+      const table = await openStage(startMain(name, 0), viewport);
+      const before = await measureTable(table.page);
+      await openBuild(table.page);
+      await waitUntilStill(table.page);
+      expect(await measureTable(table.page)).toEqual(before);
+      const panel = table.page.locator('[role=dialog]');
+      expect(
+        await panel.evaluate((dialog) => {
+          const { top, bottom, left, right } = dialog.getBoundingClientRect();
+          const isScrolled = dialog.scrollHeight > dialog.clientHeight;
+          return [top < 0, left < 0, bottom > innerHeight, right > innerWidth, isScrolled];
+        }),
+      ).toEqual([false, false, false, false, false]);
+      await table.page.keyboard.press('Escape');
+      await panel.waitFor({ state: 'detached' });
+      await table.close();
+    },
+  );
 
   it('stays still from the setup to the first turn', async () => {
     const setup = driveFixtureGame(makeFixtureSettings('base'), 'setup');
@@ -277,17 +302,15 @@ describe.each(VIEWPORTS)('the board on a window of $width px', (viewport) => {
     },
   );
 
-  it('draws build icons of 32 px or more on a wide table', async () => {
+  it('draws build icons of 32 px or more', async () => {
     const table = await openStage(startMain('cities', 0), viewport);
-    const icons = table.page.locator(
-      '[data-testid=bottom-row] [data-planning] > span:first-child svg',
-    );
+    await openBuild(table.page);
+    const icons = table.page.locator('[data-build] > span:first-child svg');
     const widths = await icons.evaluateAll((all) =>
       all.map((icon) => icon.getBoundingClientRect().width),
     );
     expect(widths.length).toBeGreaterThan(0);
-    const isWide = viewport.width >= WIDE_TABLE_WIDTH;
-    expect(Math.min(...widths) >= WIDE_ICON_SIZE).toBe(isWide);
+    expect(Math.min(...widths)).toBeGreaterThanOrEqual(LEAST_ICON_SIZE);
     await table.close();
   });
 

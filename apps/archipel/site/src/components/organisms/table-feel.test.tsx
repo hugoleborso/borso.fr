@@ -124,6 +124,8 @@ const listFigures = (within: string) =>
   [...document.querySelectorAll<HTMLElement>(`${within} [data-figure-icon]`)].map(
     (figure) => `${figure.dataset.figureColour ?? ''} ${figure.dataset.figureIcon ?? ''}`,
   );
+const openBuild = () =>
+  fireEvent.click(screen.getByRole('button', { name: translate('build.title') }));
 const findBubble = () => screen.queryByTestId('board-choice');
 // @FollowsBlueprint test-component-render
 describe('the feel of the table', () => {
@@ -206,6 +208,7 @@ describe('the feel of the table', () => {
   it('narrows the marks to the kind of the pressed tile', () => {
     const view = viewOf(startMain(0));
     mountTable(view);
+    openBuild();
     fireEvent.click(screen.getByRole('button', { name: translate('build.road') }));
     const roads = view.legalActions.filter((action) => action.type === 'place-road');
     expect(document.querySelectorAll('[data-edge-mark]')).toHaveLength(roads.length);
@@ -222,6 +225,7 @@ describe('the feel of the table', () => {
     expect(floats.contains(screen.getByTestId('trade-tray'))).toBe(true);
     expect(screen.queryByTestId('log-button')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: translate('cancel') }));
+    openBuild();
     fireEvent.click(screen.getByRole('button', { name: translate('build.development-card') }));
     expect(floats.contains(screen.getByTestId('confirm-bar'))).toBe(true);
   });
@@ -243,14 +247,14 @@ describe('the feel of the table', () => {
     expect(screen.queryAllByTestId('bank')).toHaveLength(1);
   });
 
-  it('writes a price in coloured icons on white cards', () => {
+  it('writes a price in cards of the colours of the hand', () => {
     mountTable(viewOf(startMain(0)));
+    openBuild();
     const road = screen.getByRole('button', { name: translate('build.road') });
     const prices = [...road.querySelectorAll<HTMLElement>('[data-price]')];
     expect(prices.map((card) => card.dataset.price)).toEqual(['wood', 'brick']);
     for (const card of prices) {
-      expect(card.className).toContain('bg-white');
-      expect(card.className).toContain(`text-price-${card.dataset.price ?? ''}`);
+      expect(card.className).toContain(`bg-card-${card.dataset.price ?? ''}`);
     }
   });
 
@@ -383,8 +387,8 @@ describe('the feel of the table', () => {
     'shows the builds of a $name game by their pieces, in the colour of the viewer',
     ({ name, figures }) => {
       mountTable(viewOf(startMain(0, name)));
-      const tiles = '[data-testid=bottom-row] > button';
-      expect(listFigures(tiles)).toEqual(figures.map((figure) => `red ${figure}`));
+      openBuild();
+      expect(listFigures('[data-build]')).toEqual(figures.map((figure) => `red ${figure}`));
     },
   );
 

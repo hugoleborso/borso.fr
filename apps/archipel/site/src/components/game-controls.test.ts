@@ -285,7 +285,7 @@ const TURN_ACTION_CONTROLS: {
     },
   },
   'buy-development-card': {
-    control: 'BuildTile',
+    control: 'BuildPanel',
     sends: (offered) => {
       const tiles = projectBuildTiles(offering(makeFixtureView({ phase: 'main' }), offered));
       const tile = tiles.find((entry) => entry.choice === 'development-card');

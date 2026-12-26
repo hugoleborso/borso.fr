@@ -292,18 +292,24 @@ describe('GameScreen on a wide window', () => {
     expect(sortByPosition(inOrder)).toEqual(inOrder);
   });
 
-  it('shares one row between the hand and the build tiles, under the improvement row, and keeps the reactions in the strip above the board', () => {
+  it('opens the pieces over the log from « Construire », beside the hand, and keeps the reactions in the strip above the board', () => {
     show({ view: citiesView() });
     const stack = select('[data-testid=progress-stack]');
-    const tile = select('[data-planning]');
+    const button = getLabelled(translate('build.title'));
     const reactions = getLabelled(translate('reaction.open'));
-    const inOrder = [reactions, getLabelled(translateCities('improvement.label')), stack, tile];
+    const inOrder = [reactions, stack, button];
     expect(sortByPosition(inOrder)).toEqual(inOrder);
     expect(select('[data-testid=board-top-strip]').contains(reactions)).toBe(true);
     const row = stack.closest(String.raw`.lg\:justify-end`);
-    expect(row?.contains(stack)).toBe(true);
-    expect(row?.contains(tile)).toBe(true);
-    expect(row?.contains(getLabelled(translateCities('improvement.label')))).toBe(false);
+    expect(row?.contains(button)).toBe(true);
+    expect(document.querySelector('[data-build]')).toBeNull();
+    act(() => button.click());
+    const panel = select(`[role=dialog][aria-label="${translate('build.title')}"]`);
+    expect(panel.contains(getLabelled(translateCities('improvement.label')))).toBe(true);
+    expect(panel.querySelectorAll('[data-build]')).toHaveLength(5);
+    expect(getOpenLog().parentElement?.contains(panel)).toBe(true);
+    act(() => button.click());
+    expect(document.querySelector('[data-build]')).toBeNull();
   });
 
   it('drops the log strip and floats the skip button over the board', () => {
@@ -343,7 +349,9 @@ describe('GameScreen on a wide window', () => {
 
   it('floats the confirm bar of a purchase over the board, with one way to cancel', () => {
     show({ view: buyingView() });
+    press(translate('build.title'));
     press(translate('build.development-card'));
+    expect(document.querySelector('[data-build]')).toBeNull();
     expect(select('[data-testid=game-floats]').contains(select('[data-testid=confirm-bar]'))).toBe(
       true,
     );
@@ -414,12 +422,19 @@ describe('GameScreen on a wide window', () => {
 
   it('keeps the chosen build, then the pending action, when the window crosses 1024 px both ways', () => {
     show({ view: citiesView({ legalActions: [ROAD] }) });
+    press(translate('build.title'));
     press(translate('build.road'));
+    const chosen = translate('build.chosen', { build: translate('build.road') });
     for (const width of [PHONE, WIDE]) {
       resizeTo(width);
-      expect(getLabelled(translate('build.road')).getAttribute('aria-pressed')).toBe('true');
+      expect(listLabelled(chosen)).toHaveLength(1);
     }
+    press(chosen);
+    expect(getLabelled(translate('build.road')).getAttribute('aria-pressed')).toBe('true');
+    press(translate('build.road'));
+    expect(listLabelled(chosen)).toHaveLength(0);
     show({ view: buyingView() });
+    press(translate('build.title'));
     press(translate('build.development-card'));
     for (const width of [PHONE, WIDE]) {
       resizeTo(width);
@@ -440,10 +455,9 @@ describe('GameScreen on a wide window', () => {
       select('button[data-seat="3"]'),
       select('[data-testid=barbarian-track]'),
       getLabelled(translate('menu.open')),
+      getLabelled(translate('build.title')),
       strip,
-      getLabelled(translateCities('improvement.label')),
       select('[data-testid=progress-stack]'),
-      select('[data-planning]'),
     ];
     expect(sortByPosition(inOrder)).toEqual(inOrder);
   });
