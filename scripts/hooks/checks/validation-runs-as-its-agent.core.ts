@@ -26,8 +26,8 @@ function refuseBriefThatValidates(prompt: string, agentType: string): Verdict {
 function refuseOtherTestData(prompt: string, folder: string, world: HookWorld): Verdict {
   const found = world.run('grep', ['-l', '^## Test data', '-r', folder]).stdout;
   const holders = found.split('\n').filter(Boolean).toSorted();
-  const named = String(/test_data:[ \t]*(\S+)/u.exec(prompt)?.[1]);
-  if (holders.length === 0 || holders.includes(named)) return PASS;
+  const line = String(/test_data:.*/u.exec(prompt));
+  if (holders.length === 0 || holders.some((holder) => line.includes(holder))) return PASS;
   return refuse(RULE, `a visual recheck in ${folder} does not name its test data`, [
     'The first run fixed the data every later run checks with. On PR #558 each run tried harder data than the last, and 123 reports followed.',
     `Add this line to the brief: test_data: ${String(holders[0])}`,

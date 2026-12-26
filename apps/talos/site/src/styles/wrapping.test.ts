@@ -9,6 +9,10 @@ import { buttonVariants } from '../components/atoms/button.variants';
 import { CountBadge } from '../components/atoms/CountBadge';
 import { SegmentedFilter } from '../components/molecules/SegmentedFilter';
 
+const COMPONENT_MODULES = import.meta.glob([
+  '../components/**/*.tsx',
+  '!../components/**/*.test.tsx',
+]);
 const TOKENS = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), 'tokens.css'), 'utf8');
 
 // @FollowsBlueprint test-pure-unit
@@ -21,14 +25,9 @@ describe('the text of every screen', () => {
   });
 
   it('keeps that rule in every component', () => {
-    const sources = import.meta.glob<string>('../components/**/*.tsx', {
-      query: '?raw',
-      import: 'default',
-      eager: true,
-    });
-    const overriding = Object.entries(sources)
-      .filter(([file, source]) => !file.endsWith('.test.tsx') && /\bbreak-words\b/.test(source))
-      .map(([file]) => file);
+    const overriding = Object.keys(COMPONENT_MODULES).filter((file) =>
+      /\bbreak-words\b/.test(readFileSync(new URL(file, import.meta.url), 'utf8')),
+    );
     expect(overriding).toStrictEqual([]);
   });
 
