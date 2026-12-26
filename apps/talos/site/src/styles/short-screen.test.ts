@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LABEL_FONT } from '../components/organisms/around-label.core';
 import {
@@ -30,13 +32,10 @@ const HIDING_PATTERN =
   /\bshort:(?:hidden|invisible|sr-only|truncate|collapse|line-clamp-|overflow-|opacity-|scale-)/u;
 const TAP_SIZE_PATTERN = /\bshort:(?:min-h-|min-w-|h-(?!\[92dvh\])|w-|size-)/u;
 
-const SOURCES = Object.entries(
-  import.meta.glob<string>('../components/**/*.tsx', {
-    query: '?raw',
-    import: 'default',
-    eager: true,
-  }),
-).filter(([file]) => !file.endsWith('.test.tsx'));
+const SOURCE_MODULES = import.meta.glob(['../components/**/*.tsx', '!../components/**/*.test.tsx']);
+const SOURCES = Object.keys(SOURCE_MODULES).map(
+  (file) => [file, readFileSync(path.join(import.meta.dirname, file), 'utf8')] as const,
+);
 
 function listFilesMatching(pattern: RegExp): string[] {
   return SOURCES.filter(([, source]) => pattern.test(source)).map(([file]) => file);
