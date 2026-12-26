@@ -49,7 +49,10 @@ it('shows the four names of a name card while he looks, then the name and the mo
   expect(screen.queryByRole('region', { name: 'Idea' })).toBeNull();
 });
 
-it('says it is the opponent who moves on a trap card', async () => {
+it('names the move of the opponent on a trap card once it is played', async () => {
   await openReview(TRAP_DECK);
   expect(screen.getByText("Opponent's move")).toBeTruthy();
+  expect(screen.queryByText(/White played/)).toBeNull();
+  await screen.findByText('Punish it');
+  expect(screen.getByText('Trap. White played 9. Nxd4')).toBeTruthy();
 });

@@ -10,7 +10,7 @@ const [OPPONENT_MOVE = null] = prepareExampleLine('Main line').moves;
 
 // @FollowsBlueprint test-component-render
 it.each<[TurnPrompt, string, boolean]>([
-  ['your-move', 'Your moveWhite played 1. d4', false],
+  ['your-move', 'Your moveWhite played 1.\u00a0d4', false],
   ['opponent-moving', "Opponent's move", true],
   ['none', '', true],
 ])(

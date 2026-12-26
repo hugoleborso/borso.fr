@@ -122,7 +122,7 @@ describe('the deck game machine before and at the start', () => {
       phase: 'reader-to-move',
       fen: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1',
       moveSource: 'book',
-      lastOpponentMove: { notation: '1. d4', source: 'book' },
+      lastOpponentMove: { notation: '1.\u00a0d4', source: 'book' },
     });
   });
 
@@ -162,7 +162,10 @@ describe('the deck game machine while the game is in the deck', () => {
     expect(machine.playMove('d7d5')).toBe('accepted');
     expect(machine.getSnapshot()).toMatchObject({ phase: 'opponent-moving', moveSource: 'book' });
     driver.fireNextTimer();
-    expect(machine.getSnapshot().lastOpponentMove).toEqual({ notation: '2. c4', source: 'book' });
+    expect(machine.getSnapshot().lastOpponentMove).toEqual({
+      notation: '2.\u00a0c4',
+      source: 'book',
+    });
     machine.playMove('e7e5');
     driver.fireNextTimer();
     machine.playMove('d5d4');
@@ -171,7 +174,7 @@ describe('the deck game machine while the game is in the deck', () => {
     expect(machine.getSnapshot()).toMatchObject({
       phase: 'reader-to-move',
       moveSource: 'book',
-      lastOpponentMove: { notation: '4. e3', source: 'book' },
+      lastOpponentMove: { notation: '4.\u00a0e3', source: 'book' },
     });
     expect(driver.stockfishCalls).toEqual(['stop', 'warm-up']);
     expect(driver.productEvents).toHaveLength(1);
@@ -198,13 +201,13 @@ describe('the deck game machine when the reader leaves the deck', () => {
     const { driver, machine } = startGame(albinDeck);
     driver.fireNextTimer();
     machine.playMove('g8f6');
-    expect(machine.getSnapshot().missedBookMove).toBe('1... d5');
+    expect(machine.getSnapshot().missedBookMove).toBe('1...\u00a0d5');
     await driver.takeStockfishMove().answer('c2c4');
     machine.playMove('e7e6');
     await driver.takeStockfishMove().answer('b1c3');
     expect(machine.getSnapshot()).toMatchObject({
       moveSource: 'stockfish',
-      missedBookMove: '1... d5',
+      missedBookMove: '1...\u00a0d5',
     });
     machine.start(albinDeck);
     expect(machine.getSnapshot().missedBookMove).toBeNull();
@@ -239,7 +242,7 @@ describe('the deck game machine when the reader leaves the deck', () => {
     const { driver, machine } = startGame(unplayableReaderMove);
     driver.fireNextTimer();
     machine.playMove('g8f6');
-    expect(machine.getSnapshot().missedBookMove).toBe('1... d7d4');
+    expect(machine.getSnapshot().missedBookMove).toBe('1...\u00a0d7d4');
   });
 });
 
@@ -250,7 +253,7 @@ describe('the deck game machine over every line of the shipped decks', () => {
     .filter((deck) => deck.lines.length > 0)
     .flatMap((deck) => deck.lines.map((line) => ({ deck, line })));
 
-  it('weighs the book pick by the lines through each move: 2. c4 in 7 of the 13 Albin lines', () => {
+  it('weighs the book pick by the lines through each move: 2.\u00a0c4 in 7 of the 13 Albin lines', () => {
     const albin = shippedDecks.find((deck) => deck.id === 'albin-countergambit');
     const bookMoves = listNextBookMoves(albin?.lines ?? [], ['d2d4', 'd7d5']);
     expect(bookMoves).toHaveLength(13);
@@ -329,7 +332,7 @@ describe('the deck game machine once the deck ends', () => {
       phase: 'opponent-moving',
       moveSource: 'stockfish',
       fen: MAIN_LINE_END_FEN,
-      lastOpponentMove: { notation: '4. Nf3', source: 'book' },
+      lastOpponentMove: { notation: '4.\u00a0Nf3', source: 'book' },
     });
     expect(driver.pendingTimers).toEqual([]);
     expect(driver.pendingStockfishMoves.map((pending) => pending.request)).toEqual([
@@ -356,7 +359,7 @@ describe('the deck game machine once the deck ends', () => {
       readerSide: 'black',
       fen: 'r1bqkbnr/ppp2ppp/2n5/4P3/2Pp4/P4N2/1P2PPPP/RNBQKB1R b KQkq - 0 5',
       moveSource: 'stockfish',
-      lastOpponentMove: { notation: '5. a3', source: 'stockfish' },
+      lastOpponentMove: { notation: '5.\u00a0a3', source: 'stockfish' },
       missedBookMove: null,
       lastMoveSquares: ['a2', 'a3'],
       isTakeBackPossible: true,
@@ -433,7 +436,7 @@ describe('the deck game machine when Stockfish fails', () => {
       phase: 'ended',
       ending: 'stockfish-unavailable',
       fen: MAIN_LINE_END_FEN,
-      lastOpponentMove: { notation: '4. Nf3', source: 'book' },
+      lastOpponentMove: { notation: '4.\u00a0Nf3', source: 'book' },
     });
     expect(driver.reportedErrors).toEqual([loadFailure]);
     expect(driver.stockfishCalls.at(-1)).toBe('stop');
@@ -537,7 +540,7 @@ describe('the deck game machine at the end of a game', () => {
     expect(machine.getSnapshot()).toMatchObject({
       phase: 'ended',
       ending: 'opponent-won',
-      lastOpponentMove: { notation: '2... Qh4#', source: 'stockfish' },
+      lastOpponentMove: { notation: '2...\u00a0Qh4#', source: 'stockfish' },
     });
   });
 
@@ -676,11 +679,14 @@ describe('the deck game machine when the reader takes a move back', () => {
     expect(readMoves(machine.getSnapshot())).toEqual(readMoves(turn));
     machine.playMove('d7d5');
     driver.fireNextTimer();
-    expect(machine.getSnapshot().lastOpponentMove).toEqual({ notation: '2. c4', source: 'book' });
+    expect(machine.getSnapshot().lastOpponentMove).toEqual({
+      notation: '2.\u00a0c4',
+      source: 'book',
+    });
     machine.playMove('a7a6');
     expect(machine.getSnapshot()).toMatchObject({
       moveSource: 'stockfish',
-      missedBookMove: '2... e5',
+      missedBookMove: '2...\u00a0e5',
     });
     const departures = driver.productEvents.filter(({ name }) => name === 'opponent_left_deck');
     expect(departures).toHaveLength(1);
@@ -696,7 +702,7 @@ describe('the deck game machine when the reader takes a move back', () => {
     expect(machine.getSnapshot()).toMatchObject({
       phase: 'reader-to-move',
       moveSource: 'stockfish',
-      lastOpponentMove: { notation: '1. d4', source: 'stockfish' },
+      lastOpponentMove: { notation: '1.\u00a0d4', source: 'stockfish' },
     });
   });
 
@@ -712,7 +718,7 @@ describe('the deck game machine when the reader takes a move back', () => {
     expect(lost.machine.getSnapshot()).toMatchObject({
       phase: 'reader-to-move',
       ending: null,
-      lastOpponentMove: { notation: '1... e5', source: 'stockfish' },
+      lastOpponentMove: { notation: '1...\u00a0e5', source: 'stockfish' },
     });
   });
 
@@ -723,7 +729,7 @@ describe('the deck game machine when the reader takes a move back', () => {
     expect(machine.getSnapshot()).toMatchObject({
       phase: 'reader-to-move',
       ending: null,
-      lastOpponentMove: { notation: '9... Kg6', source: 'stockfish' },
+      lastOpponentMove: { notation: '9...\u00a0Kg6', source: 'stockfish' },
     });
     expect(machine.playMove('c8d8')).toBe('accepted');
   });
@@ -742,7 +748,7 @@ describe('the deck game machine when the reader takes a move back', () => {
     });
     machine.playMove('d2d4');
     await driver.takeStockfishMove().answer('d7d5');
-    expect(machine.getSnapshot().lastOpponentMove?.notation).toBe('1... d5');
+    expect(machine.getSnapshot().lastOpponentMove?.notation).toBe('1...\u00a0d5');
   });
 
   it('has nothing to take back once he left', () => {

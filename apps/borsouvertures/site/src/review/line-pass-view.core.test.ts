@@ -42,6 +42,10 @@ function readTurn({ machine }: StartedPass): string[] {
   return [phase, selectTurnPrompt(machine.getSnapshot())];
 }
 
+function readPosition(pass: StartedPass): number {
+  return selectPassPosition(readCurrent(pass), pass.machine.getSnapshot());
+}
+
 function readShown(snapshot: LinePassSnapshot): (string | null)[] {
   return [selectShownMove(snapshot)?.notation ?? null, ...listPassArrows(snapshot)];
 }
@@ -52,17 +56,17 @@ describe('what the guided pass shows', () => {
     const pass = startGuided();
     expect(readShown(pass.machine.getSnapshot())).toEqual([null]);
     pass.playUntilAsked();
-    expect(readShown(pass.machine.getSnapshot())).toEqual(['1... d5', 'd7d5']);
+    expect(readShown(pass.machine.getSnapshot())).toEqual(['1...\u00a0d5', 'd7d5']);
     pass.machine.playMove('d7d5');
-    expect(readShown(pass.machine.getSnapshot())).toEqual(['1... d5']);
+    expect(readShown(pass.machine.getSnapshot())).toEqual(['1...\u00a0d5']);
     pass.playUntilAsked();
-    expect(readShown(pass.machine.getSnapshot())).toEqual(['2... e5', 'e7e5']);
+    expect(readShown(pass.machine.getSnapshot())).toEqual(['2...\u00a0e5', 'e7e5']);
   });
 
   it('names the last move until the pass from memory starts', () => {
     const pass = startGuided();
     playMoves(pass, MAIN_LINE_READER_MOVES);
-    expect(readShown(pass.machine.getSnapshot())).toEqual(['4... Nc6']);
+    expect(readShown(pass.machine.getSnapshot())).toEqual(['4...\u00a0Nc6']);
     pass.driver.fireNextTimer();
     expect(readShown(pass.machine.getSnapshot())).toEqual([null]);
   });
@@ -74,7 +78,7 @@ it('names his own last move when the guided line ends on a move of the opponent'
   playMoves(pass, ['d2d4', 'c2c4', 'd4e5', 'g1f3']);
   pass.driver.fireNextTimer();
   expect(pass.machine.getSnapshot().phase).toBe('pausing');
-  expect(readShown(pass.machine.getSnapshot())).toEqual(['4. Nf3']);
+  expect(readShown(pass.machine.getSnapshot())).toEqual(['4.\u00a0Nf3']);
 });
 
 describe('what the pass from memory shows', () => {
@@ -95,7 +99,7 @@ describe('what the pass from memory shows', () => {
     expect(readShown(pass.machine.getSnapshot())).toEqual([null]);
     expect(selectPassMark(pass.machine.getSnapshot())).toEqual({ tone: 'missed', square: 'f6' });
     pass.driver.fireNextTimer();
-    expect(readShown(pass.machine.getSnapshot())).toEqual(['1... d5', 'd7d5']);
+    expect(readShown(pass.machine.getSnapshot())).toEqual(['1...\u00a0d5', 'd7d5']);
     expect(selectPassMark(pass.machine.getSnapshot())).toBeNull();
   });
 });
@@ -152,13 +156,26 @@ it('keeps on the board a move the pass took, and sends any other back', () => {
 describe('where he is in the line', () => {
   it('counts his own moves from one to the last', () => {
     const pass = startFromMemory();
-    expect(selectPassPosition(readCurrent(pass))).toBe(1);
+    expect(readPosition(pass)).toBe(1);
     pass.playUntilAsked();
-    expect(selectPassPosition(readCurrent(pass))).toBe(1);
+    expect(readPosition(pass)).toBe(1);
     playMoves(pass, ['d7d5', 'e7e5']);
-    expect(selectPassPosition(readCurrent(pass))).toBe(3);
+    expect(readPosition(pass)).toBe(3);
     playMoves(pass, ['d5d4', 'b8c6']);
-    expect(selectPassPosition(readCurrent(pass))).toBe(4);
+    expect(readPosition(pass)).toBe(4);
+  });
+
+  it('stays on the move asked again until the next one comes', () => {
+    const pass = startFromMemory();
+    for (const missedUci of ['d7d5', 'e7e5']) {
+      pass.playUntilAsked();
+      pass.machine.showMove();
+      pass.machine.playMove(missedUci);
+    }
+    playMoves(pass, ['d5d4', 'b8c6']);
+    expect(readPosition(pass)).toBe(4);
+    playMoves(pass, ['d7d5']);
+    expect([pass.machine.getSnapshot().phase, readPosition(pass)]).toEqual(['pausing', 1]);
   });
 
   it('counts the moves he knew at the end', () => {
@@ -171,11 +188,11 @@ describe('where he is in the line', () => {
 
   it('names the last move of the opponent, the one being played included', () => {
     const pass = startFromMemory();
-    expect(selectOpponentMove(readCurrent(pass))?.notation).toBe('1. d4');
+    expect(selectOpponentMove(readCurrent(pass))?.notation).toBe('1.\u00a0d4');
     playMoves(pass, ['d7d5']);
-    expect(selectOpponentMove(readCurrent(pass))?.notation).toBe('2. c4');
+    expect(selectOpponentMove(readCurrent(pass))?.notation).toBe('2.\u00a0c4');
     pass.playUntilAsked();
-    expect(selectOpponentMove(readCurrent(pass))?.notation).toBe('2. c4');
+    expect(selectOpponentMove(readCurrent(pass))?.notation).toBe('2.\u00a0c4');
   });
 
   it('names no opponent move before the first move of a white line', () => {

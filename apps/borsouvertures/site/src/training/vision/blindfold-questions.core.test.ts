@@ -66,7 +66,7 @@ describe('askCheck', () => {
         answerId: 'yes',
         feedback: null,
         hiddenMoves: {
-          text: { en: '3. Qxe5', fr: '3. Dxe5' },
+          text: { en: '3.\u00a0Qxe5', fr: '3.\u00a0Dxe5' },
           playedAfterAnswerUci: ['h5e5'],
         },
       },
@@ -107,7 +107,7 @@ describe('askCaptures', () => {
         answerSquares: ['d5'],
         feedback: null,
         hiddenMoves: {
-          text: { en: '1... d5 2. Nc3 Nf6', fr: '1... d5 2. Cc3 Cf6' },
+          text: { en: '1...\u00a0d5 2.\u00a0Nc3 Nf6', fr: '1...\u00a0d5 2.\u00a0Cc3 Cf6' },
           playedAfterAnswerUci: ['d7d5', 'b1c3', 'g8f6'],
         },
       },
@@ -155,7 +155,7 @@ describe('askCheckingMove', () => {
         answerId: 'Bb4+',
         feedback: null,
         hiddenMoves: {
-          text: { en: '2... e6 3. Nf3', fr: '2... e6 3. Cf3' },
+          text: { en: '2...\u00a0e6 3.\u00a0Nf3', fr: '2...\u00a0e6 3.\u00a0Cf3' },
           playedAfterAnswerUci: ['e7e6', 'g1f3', 'f8b4'],
         },
       },

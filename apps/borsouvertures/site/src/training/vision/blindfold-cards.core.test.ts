@@ -25,7 +25,7 @@ function readHiddenMoves(card: TrainingCard): StepHiddenMoves {
 
 function playPrompt(card: TrainingCard): Chess {
   const game = new Chess(card.board?.fen);
-  const moves = readHiddenMoves(card).text.en.replaceAll(/\d+\.+ /g, '');
+  const moves = readHiddenMoves(card).text.en.replaceAll(/\d+\.+\s/g, '');
   for (const san of moves.split(' ')) game.move(san);
   return game;
 }

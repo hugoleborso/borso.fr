@@ -20,7 +20,7 @@ import {
 
 const factory = new IDBFactory();
 const ARROW_ID_PREFIX = /^bors-board-arrowhead-\d+-/;
-const CLASSICAL_LINE = [/^1\. e4/, /^1\.\.\. e5/, /^2\. Nf3/, /^2\.\.\. Nc6/, /^3\. Bc4/];
+const CLASSICAL_LINE = [/^1\.\se4/, /^1\.\.\.\se5/, /^2\.\sNf3/, /^2\.\.\.\sNc6/, /^3\.\sBc4/];
 
 async function openExplore(): Promise<void> {
   await selectExploreTab();
@@ -85,27 +85,27 @@ describe('the open explorer and the personal deck', () => {
   it('refuses a line that holds no move of the side he plays', async () => {
     await openExplore();
     await userEvent.click(screen.getByRole('button', { name: 'Side you play' }));
-    await playCandidate(/^1\. e4/);
+    await playCandidate(/^1\.\se4/);
     await userEvent.click(screen.getByRole('button', { name: 'Add' }));
     expect(screen.getByText('This line holds no move of yours')).toBeTruthy();
   });
 
   it('keeps the moves played while the reader visits another tab', async () => {
     await openExplore();
-    await playCandidate(/^1\. e4/);
+    await playCandidate(/^1\.\se4/);
     await selectDecksRow();
     await openExplore();
     expect(screen.getByRole('button', { name: 'Take back the last move' })).toHaveProperty(
       'disabled',
       false,
     );
-    expect(screen.getByRole('button', { name: /^1\.\.\. e5/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^1\.\.\.\se5/ })).toBeTruthy();
   });
 
   it('draws an arrow for every move the book knows', async () => {
     await openExplore();
     expect(listArrowMoves()).toEqual(['e2-e4']);
-    await playCandidate(/^1\. e4/);
+    await playCandidate(/^1\.\se4/);
     expect(listArrowMoves()).toEqual(['e7-e5']);
   });
 

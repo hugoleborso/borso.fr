@@ -30,10 +30,13 @@ const TURN_PROMPT_BY_PHASE: Record<LinePassPhase, TurnPrompt> = {
 };
 
 // @FollowsBlueprint core-view-projection
-export function selectPassPosition({ prepared, pass }: CurrentLine): number {
+export function selectPassPosition(
+  { prepared, pass }: CurrentLine,
+  { phase }: Pick<LinePassSnapshot, 'phase'>,
+): number {
   const readerMoves = listReaderMoves(prepared);
   const playedCount = readerMoves.filter((move) => move.plyIndex < pass.ply).length;
-  return Math.min(playedCount + 1, readerMoves.length);
+  return phase === 'pausing' ? playedCount : Math.min(playedCount + 1, readerMoves.length);
 }
 
 export function isLineEnded({ phase }: LinePassSnapshot): boolean {

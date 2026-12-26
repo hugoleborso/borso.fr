@@ -85,7 +85,7 @@ export function LinePassStage({
               {isDeckNamed ? <span className="shrink-0 whitespace-pre"> · </span> : null}
               <span className="shrink-0">
                 {t(PASS_KEY_BY_MODE[pass.mode], {
-                  position: selectPassPosition(current),
+                  position: selectPassPosition(current, snapshot),
                   total: moveCount,
                 })}
               </span>

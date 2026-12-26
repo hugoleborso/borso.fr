@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { formatLocalizedMove } from '@/training/openings/localized-notation.utils';
+import { formatLocalizedMove, NO_BREAK_SPACE } from '@/training/openings/localized-notation.utils';
 import type { LocalizedText } from '@/training/training-card.types';
 import type { CardId, ReviewEvent } from '@domain/review-event.core';
 import { buildBlunderCardId, isPlayedInAHurry } from './blunder-cards.core';
@@ -7,7 +7,6 @@ import type { BookExit, BookLeaver } from './game-book.core';
 import type { GameAnalysisProgress } from './game-analysis.types';
 import type { GameAnalysis, GameBlunder, PlayedGame } from './played-game.types';
 
-const NO_BREAK_SPACE = '\u00A0';
 const MOVE_SEPARATOR = ', ';
 const PLIES_PER_MOVE = 2;
 const STARTING_FEN = new Chess().fen();

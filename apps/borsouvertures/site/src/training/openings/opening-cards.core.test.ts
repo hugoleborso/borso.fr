@@ -64,8 +64,8 @@ describe('listOpeningCards', () => {
         kind: 'key',
         key: 'drills.openings.explanation.named-with-parent',
         values: {
-          movesEnglish: '1. e4 e5 2. Nf3 Nc6 3. Bc4',
-          movesFrench: '1. e4 e5 2. Cf3 Cc6 3. Fc4',
+          movesEnglish: '1.\u00a0e4 e5 2.\u00a0Nf3 Nc6 3.\u00a0Bc4',
+          movesFrench: '1.\u00a0e4 e5 2.\u00a0Cf3 Cc6 3.\u00a0Fc4',
           parent: { en: 'Alpha', fr: 'Alpha' },
         },
       },
@@ -261,8 +261,8 @@ describe('listOpeningCards on the shipped book', () => {
       kind: 'key',
       key: 'drills.openings.explanation.recognised',
       values: {
-        movesEnglish: '1. e4 e5 2. Nf3 Nc6 3. Bc4',
-        movesFrench: '1. e4 e5 2. Cf3 Cc6 3. Fc4',
+        movesEnglish: '1.\u00a0e4 e5 2.\u00a0Nf3 Nc6 3.\u00a0Bc4',
+        movesFrench: '1.\u00a0e4 e5 2.\u00a0Cf3 Cc6 3.\u00a0Fc4',
         recognitionEnglish:
           'The white bishop stands on c4 and looks at f7, the weakest square near the black king.',
         recognitionFrench:

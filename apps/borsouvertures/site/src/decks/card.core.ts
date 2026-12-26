@@ -3,6 +3,7 @@ import { derivePositionKey } from '@domain/position-key.core';
 import type { CardId } from '@domain/review-event.core';
 import { uciFromSquare, uciPromotion, uciToSquare } from '@/openings/uciSquare.utils';
 import type { Side } from '@/state/persistedState.utils';
+import { NO_BREAK_SPACE } from '@/training/openings/localized-notation.utils';
 import type { BuiltDeck, BuiltDeckLine, Card, Idea, NameCard, TrapCard } from './deck.utils';
 
 export type { Card };
@@ -117,7 +118,8 @@ export function isOnlyPieceWrong(expectedUci: string, uci: string): boolean {
 
 export function formatMoveNotation(plyIndex: number, san: string): string {
   const moveNumber = Math.floor(plyIndex / PLIES_PER_FULL_MOVE) + 1;
-  return plyIndex % PLIES_PER_FULL_MOVE === 0 ? `${moveNumber}. ${san}` : `${moveNumber}... ${san}`;
+  const dots = plyIndex % PLIES_PER_FULL_MOVE === 0 ? '.' : '...';
+  return `${moveNumber}${dots}${NO_BREAK_SPACE}${san}`;
 }
 
 export function formatNumberedLine(movesSan: readonly string[]): string {

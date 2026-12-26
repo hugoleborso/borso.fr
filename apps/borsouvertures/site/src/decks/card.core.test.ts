@@ -140,14 +140,16 @@ describe('isOnlyPieceWrong', () => {
 
 describe('notation', () => {
   it('numbers a white and a black move', () => {
-    expect(formatMoveNotation(0, 'd4')).toBe('1. d4');
-    expect(formatMoveNotation(1, 'd5')).toBe('1... d5');
-    expect(formatMoveNotation(4, 'dxe5')).toBe('3. dxe5');
-    expect(formatMoveNotation(5, 'd4')).toBe('3... d4');
+    expect(formatMoveNotation(0, 'd4')).toBe('1.\u00a0d4');
+    expect(formatMoveNotation(1, 'd5')).toBe('1...\u00a0d5');
+    expect(formatMoveNotation(4, 'dxe5')).toBe('3.\u00a0dxe5');
+    expect(formatMoveNotation(5, 'd4')).toBe('3...\u00a0d4');
   });
 
   it('numbers a whole line once per full move', () => {
-    expect(formatNumberedLine(['d4', 'd5', 'c4', 'e5', 'dxe5'])).toBe('1. d4 d5 2. c4 e5 3. dxe5');
+    expect(formatNumberedLine(['d4', 'd5', 'c4', 'e5', 'dxe5'])).toBe(
+      '1.\u00a0d4 d5 2.\u00a0c4 e5 3.\u00a0dxe5',
+    );
     expect(formatNumberedLine([])).toBe('');
   });
 });
@@ -163,7 +165,7 @@ describe('buildReviewCard and listReviewCards', () => {
       idea: null,
       opponentMove: null,
       answerFen: EXAMPLE_NAME_CARD.fen,
-      bookMoveNotation: '1. e4 e5 2. Nc3',
+      bookMoveNotation: '1.\u00a0e4 e5 2.\u00a0Nc3',
       steps: [],
     });
   });
@@ -177,11 +179,11 @@ describe('buildReviewCard and listReviewCards', () => {
       idea: null,
       opponentMove: {
         fenBefore: EXAMPLE_TRAP_CARD.fen,
-        notation: '9. Nxd4',
+        notation: '9.\u00a0Nxd4',
         side: 'white',
       },
       answerFen: 'r2qk1nr/ppp2pbp/6p1/8/1PPN4/P2P4/1B1N1PPP/R2bKB1R w KQkq - 0 11',
-      bookMoveNotation: '9... Nd3+ 10. exd3 Bxd1',
+      bookMoveNotation: '9...\u00a0Nd3+ 10.\u00a0exd3 Bxd1',
       steps: [
         {
           fen: 'r2qk1nr/ppp2pbp/6p1/4n3/1PPN2b1/P7/1B1NPPPP/R2QKB1R b KQkq - 0 9',
@@ -205,9 +207,9 @@ describe('buildReviewCard and listReviewCards', () => {
       solutionUci: ['g1f3', 'b8c6', 'f1c4'],
     };
     const reviewCard = buildReviewCard(WHITE_DECK, whiteTrap);
-    expect(reviewCard.opponentMove?.notation).toBe('1... e5');
+    expect(reviewCard.opponentMove?.notation).toBe('1...\u00a0e5');
     expect(reviewCard.opponentMove?.side).toBe('black');
-    expect(reviewCard.bookMoveNotation).toBe('2. Nf3 Nc6 3. Bc4');
+    expect(reviewCard.bookMoveNotation).toBe('2.\u00a0Nf3 Nc6 3.\u00a0Bc4');
   });
 
   it('writes the promotion of a trap and plays it', () => {
@@ -219,7 +221,7 @@ describe('buildReviewCard and listReviewCards', () => {
     };
     const promoted = buildReviewCard(deck, promotion);
     expect(promoted.answerFen).toBe('4k3/8/8/8/8/8/4K3/6n1 w - - 0 8');
-    expect(promoted.bookMoveNotation).toBe('7... fxg1=N+');
+    expect(promoted.bookMoveNotation).toBe('7...\u00a0fxg1=N+');
   });
 
   it('keeps the order asked, and skips a move card and an id no deck holds', () => {
@@ -251,14 +253,14 @@ describe('listLineSteps', () => {
         step.idea?.en ?? null,
       ]),
     ).toEqual([
-      ['1. d4', 'white', null],
-      ['1... d5', 'black', 'English idea 1.'],
-      ['2. c4', 'white', null],
-      ['2... e5', 'black', 'English idea 2.'],
-      ['3. dxe5', 'white', null],
-      ['3... d4', 'black', 'English idea 3.'],
-      ['4. Nf3', 'white', null],
-      ['4... Nc6', 'black', 'English idea 4.'],
+      ['1.\u00a0d4', 'white', null],
+      ['1...\u00a0d5', 'black', 'English idea 1.'],
+      ['2.\u00a0c4', 'white', null],
+      ['2...\u00a0e5', 'black', 'English idea 2.'],
+      ['3.\u00a0dxe5', 'white', null],
+      ['3...\u00a0d4', 'black', 'English idea 3.'],
+      ['4.\u00a0Nf3', 'white', null],
+      ['4...\u00a0Nc6', 'black', 'English idea 4.'],
     ]);
   });
 
@@ -307,9 +309,9 @@ describe('listLineSteps', () => {
   it('falls back to the UCI move for a line that carries fewer SAN moves than UCI moves', () => {
     const shortOnSan = { name: 'Main line', movesSan: ['e4'], movesUci: ['e2e4', 'e7e5', 'b1c3'] };
     expect(listLineSteps(WHITE_DECK, shortOnSan).map((step) => step.notation)).toEqual([
-      '1. e4',
-      '1... e7e5',
-      '2. b1c3',
+      '1.\u00a0e4',
+      '1...\u00a0e7e5',
+      '2.\u00a0b1c3',
     ]);
   });
 

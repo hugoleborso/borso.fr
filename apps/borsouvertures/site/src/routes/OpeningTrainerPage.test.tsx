@@ -166,7 +166,7 @@ describe('the opening trainer, one visit from the first load', () => {
     await selectExploreTab();
     expect(screen.getByRole('region', { name: 'Explore' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Train' }).getAttribute('aria-current')).toBe('page');
-    await userEvent.click(screen.getByRole('button', { name: /^1\. e4/ }));
+    await userEvent.click(screen.getByRole('button', { name: /^1\.\se4/ }));
     expect(screen.getByText('1. e4')).toBeTruthy();
     await selectDecksRow();
     expect(readCount('lines')).toBe('0');

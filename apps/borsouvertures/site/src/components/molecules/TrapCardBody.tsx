@@ -27,12 +27,13 @@ export function TrapCardBody({ reviewCard, status }: CardBodyProps) {
   if (opponentMove === null) return null;
   const bookMoveNotation = formatNotation(reviewCard.bookMoveNotation, i18n.language);
   const statusText = t(STATUS_KEY_BY_STATUS[status], { moves: bookMoveNotation });
+  const opponentPlayedText = t('cards.trap.opponent-played', {
+    side: t(SIDE_KEY_BY_SIDE[opponentMove.side]),
+    move: formatNotation(opponentMove.notation, i18n.language),
+  });
   const prompt = selectReviewPrompt(status, {
     question: statusText,
-    context: t('cards.trap.opponent-played', {
-      side: t(SIDE_KEY_BY_SIDE[opponentMove.side]),
-      move: formatNotation(opponentMove.notation, i18n.language),
-    }),
+    context: status === 'opponent-moving' ? '' : opponentPlayedText,
     notation: bookMoveNotation,
     words: describeMoveInWords(t, readAnswerMoveFacts(reviewCard)),
     outcome: statusText,

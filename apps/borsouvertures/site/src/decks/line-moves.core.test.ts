@@ -79,7 +79,7 @@ describe('listLineMoves', () => {
     const cardIds = deck.cards.slice(0, 4).map((card) => card.cardId);
     const moves = listLineMoves(deck, mainLine, buildMoveCardFinder([deck]));
     expect(moves.map((move) => move.cardId)).toEqual(cardIds.flatMap((cardId) => [null, cardId]));
-    expect(moves[1]).toMatchObject({ uci: 'd7d5', notation: '1... d5', mover: 'black' });
+    expect(moves[1]).toMatchObject({ uci: 'd7d5', notation: '1...\u00a0d5', mover: 'black' });
   });
 
   it('gives no card to an opponent move that a deck of the other side teaches', () => {
