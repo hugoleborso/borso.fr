@@ -355,6 +355,11 @@ const BODY_BY_PATH: Readonly<Record<string, object>> = {
   '/api/assistant-grants': {
     grants: [{ id: 'grant-1', clientName: 'Claude', createdAt: isoIn(-9), lastUsedAt: null }],
   },
+  '/api/spotify/connection': {
+    status: 'connected',
+    accountId: 'account-1',
+    accountName: 'Hugo B.',
+  },
   '/api/realtime/ticket': { ticket: 'ticket' },
   '/api/notifications/vapid-public-key': { publicKey: 'key' },
   ...Object.fromEntries(

@@ -1166,7 +1166,15 @@
     "myTasks": "Mes tâches",
     "everyone": "Tout le monde",
     "noTaskOfMine": "Rien sur ma liste.",
-    "linksLabel": "Le groupe"
+    "linksLabel": "Le groupe",
+    "spotify": {
+      "title": "Spotify",
+      "connect": "Connecter",
+      "change": "Changer",
+      "reconnect": "Reconnecter",
+      "expired": "Expiré",
+      "unavailable": "Indisponible"
+    }
   },
   "bandLinks": {
     "title": "Liens",

@@ -1166,7 +1166,15 @@
     "myTasks": "My tasks",
     "everyone": "Everyone",
     "noTaskOfMine": "Nothing on my list.",
-    "linksLabel": "The band"
+    "linksLabel": "The band",
+    "spotify": {
+      "title": "Spotify",
+      "connect": "Connect",
+      "change": "Change",
+      "reconnect": "Reconnect",
+      "expired": "Expired",
+      "unavailable": "Unavailable"
+    }
   },
   "bandLinks": {
     "title": "Links",
