@@ -1,6 +1,6 @@
 # ADR-2026-12-26T0054: pragma connects the band's Spotify account with the authorization-code flow and an API callback
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-26
 - **Deciders:** Hugo
 - **Tags:** setlist-spotify-playlist, pragma, auth, spotify

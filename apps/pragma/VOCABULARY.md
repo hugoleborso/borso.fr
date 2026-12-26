@@ -63,7 +63,7 @@ song, nor the links of the band tab's menu, which open pragma's own pages.
 
 ## Band tab
 
-The screen that lists every page about the band itself: tasks first, then members, instruments, bars, compositions, inspirations, improvements, and the account page last. Under that menu it keeps the **band links**.
+The screen that lists every page about the band itself: tasks first, then members, instruments, bars, compositions, inspirations, improvements, the account page, and the **Spotify connection** last. Under that menu it keeps the **band links**.
 
 Lives in: `site/src/routes/band/`
 
@@ -638,8 +638,23 @@ Invariants: `api/src/songs/INVARIANTS.md`
 The entry in Spotify's catalogue that a song is linked to, resolved from
 the ISRC Deezer returned rather than from the song's title.
 
-Lives in: `api/src/songs/` (the `spotify_track_id` column), read by
+Lives in: `api/src/songs/` (the `spotify_track_id` column, and
+`spotify_checked_at` for the day Spotify answered), read by
 `site/src/lib/listen-links.utils.ts`
+
+Invariants: `api/src/songs/INVARIANTS.md`
+
+## Spotify connection
+
+The one Spotify account the whole band exports to, with the approval a
+member gave pragma to write public playlists in it.
+
+Lives in: `api/src/spotify/` (`spotify_connection`)
+
+Invariants: `api/src/spotify/INVARIANTS.md`
+
+Not to be confused with: a **realtime connection**, which is one tab's
+WebSocket, nor a **member credential**, which signs a member in to pragma.
 
 ## Deezer album
 
@@ -729,6 +744,20 @@ Invariants: `api/src/setlists/INVARIANTS.md`
 
 Not to be confused with: a song **note**, which is text on one entry; a
 break is its own row in the running order.
+
+## Setlist playlist
+
+The public Spotify playlist a setlist was exported to, in the account of
+the **Spotify connection** of that day.
+
+Lives in: `api/src/setlists/` (the `spotify_playlist_id`,
+`spotify_playlist_account_id` and `spotify_playlist_exported_at` columns),
+read through `domain/spotify-playlist.core.ts`
+
+Invariants: `api/src/setlists/INVARIANTS.md`
+
+Not to be confused with: a **setlist**, which is the order kept in pragma;
+the playlist is the copy of it on Spotify.
 
 ## Sign-in session
 

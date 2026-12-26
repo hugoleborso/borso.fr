@@ -22,6 +22,15 @@ Held by: `songs.controller.test.ts` › answers one create and one refusal when 
   keeps the Spotify track of the old one, even when two saves race.
 Held by: `songs.controller.test.ts` › never pairs the old Deezer track with the Spotify track of the new one when two saves race
 
+## Spotify track
+
+- The pass that fills in Spotify tracks never asks again about a song Spotify
+  answered about, found or not.
+Held by: `spotify-lookup-pass.service.test.ts` › stores a track or a dated absence for each song, and asks none of them again
+- A save that changes a song's Deezer track clears the date of Spotify's answer
+  about the old one.
+Held by: `songs.controller.test.ts` › never pairs the old Deezer track with the Spotify track of the new one when two saves race
+
 ## Song
 
 - Deleting a song deletes its scores.

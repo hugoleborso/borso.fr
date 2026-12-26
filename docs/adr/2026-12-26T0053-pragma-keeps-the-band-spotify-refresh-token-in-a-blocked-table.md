@@ -1,6 +1,6 @@
 # ADR-2026-12-26T0053: pragma keeps the band's Spotify refresh token in a table no preview and no reader can read
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-26
 - **Deciders:** Hugo
 - **Tags:** setlist-spotify-playlist, pragma, data, secrets
