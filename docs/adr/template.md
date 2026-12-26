@@ -97,7 +97,9 @@ reasons. Write their words under Operator's answer. -->
 - **Strengths:** {{...}}
 - **Costs:** {{...}}
 - **Rejection rationale:** {{the criterion this option loses on, and whether
-  shifting the weights would flip the decision}}
+  shifting the weights would flip the decision. A library that loses on
+  something it cannot do cites the line of its source or the prototype run
+  that shows it, never its documentation alone}}
 - **Operator's answer:** {{required when Raised by is operator: their words
   rejecting their own candidate. Drop the line when the author raised it.}}
 

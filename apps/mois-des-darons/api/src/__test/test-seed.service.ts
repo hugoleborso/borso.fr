@@ -30,7 +30,8 @@ async function savePhoto({ objectKey, photo }: SeedProofPhoto): Promise<void> {
 // @FollowsBlueprint service-orchestration
 export async function seedMonth(now: Date): Promise<SeedSummary> {
   await deleteAllDomainRows();
-  const memberIdByPseudo = new Map(await Promise.all(SEED_MEMBERS.map(seedMember)));
+  const memberIdByPseudo = new Map<string, string>();
+  for (const member of SEED_MEMBERS) memberIdByPseudo.set(...(await seedMember(member)));
   const month = planSeedMonth({ now, memberIdByPseudo, drawId: randomUUID });
   await Promise.all([insertSeedMonth(month), ...month.photos.map(savePhoto)]);
   return {

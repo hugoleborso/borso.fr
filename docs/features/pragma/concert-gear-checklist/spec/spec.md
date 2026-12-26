@@ -69,7 +69,7 @@ Out of scope: tracking gear on the day (loaded, installed), a band-wide gear inv
 
 ## Architectural choices
 
-No decision needs an ADR so far: no new dependency, secret or external column.
+No decision needs an ADR: no new dependency, secret or external column.
 
 ## Changes
 

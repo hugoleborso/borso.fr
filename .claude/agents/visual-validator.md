@@ -83,7 +83,7 @@ If `agent-browser` itself fails, write a single FAIL row titled "Tooling unavail
    - Touch: never `set device` or `click`, which give no touch events and no coarse pointer. Run `scripts/phone.sh start <url>`, then `scripts/phone.sh touch '<css selector>'`, which taps at 375 × 812 and exits 1 unless a touch reached the element. `agent-browser --session "$PHONE_SESSION" screenshot …` shows the result. An assertion needing touch you could not run is UNVERIFIABLE.
    - URL state: open with its params, screenshot, `agent-browser back`, re-check.
    - Inputs: the *Test data*, invalid URL params, and keyboard accidents such as Escape or Enter mid-flow.
-   - Data the seed lacks. The database is yours and disposable. So create the rows through the app's own API or `psql` on the local database before you call the row UNVERIFIABLE, and say in the row which rows you added.
+   - Data the seed lacks. The database is yours and disposable. So create the rows through the app's own API, which refuses a value the app cannot read back, and use `psql` on the local database only for what no route writes, before you call the row UNVERIFIABLE, and say in the row which rows you added.
    - Third-party failures: `agent-browser network route <url> --abort`, or `agent-browser set offline on`.
 7. **Write the report** at `report_path`, format below.
 8. **Log friction** that is not a finding about the app, one line each as you hit it: what you saw and where, never why. It counts a tool that failed in a way that named the wrong problem, a spec assertion you could not turn into a browser action, and a harness limit you hit. A validator's friction is the most easily lost, because the report is about the app.

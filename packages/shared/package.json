@@ -28,7 +28,8 @@
     "./observability/failed-query": "./observability/failed-query.core.ts",
     "./observability/database-span": "./observability/database-span.core.ts",
     "./query-cache/later-changes": "./query-cache/later-changes.setup.ts",
-    "./random/seeded-generator": "./random/seeded-generator.utils.ts"
+    "./random/seeded-generator": "./random/seeded-generator.utils.ts",
+    "./settled-value/settled-value": "./settled-value/settled-value.setup.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",

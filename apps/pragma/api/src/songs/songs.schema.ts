@@ -7,6 +7,7 @@ import {
   SONG_NOTE_MAX_LENGTH,
   SONG_TEXT_FIELD_MAX_LENGTH,
   SONG_TONALITY_MAX_LENGTH,
+  SEARCH_QUERY_MAX_LENGTH,
 } from '@domain/input-limits.core';
 import { integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
@@ -270,7 +271,7 @@ export const songSaveToolInputSchema = z
   })
   .refine(isOneTrackKind, BOTH_TRACK_KINDS_REFUSAL);
 export const externalSearchQuerySchema = z.object({
-  q: z.string().min(1).max(SONG_TEXT_FIELD_MAX_LENGTH),
+  q: z.string().min(1).max(SEARCH_QUERY_MAX_LENGTH),
 });
 
 export const songLinksRowSchema = z.array(songExternalLinkSchema);

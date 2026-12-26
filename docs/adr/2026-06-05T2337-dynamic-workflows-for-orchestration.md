@@ -48,7 +48,7 @@ A saved project workflow at `.claude/workflows/feature-pipeline.js` runs as `/fe
 |---|---|
 | **Keep the chat-bound Skill + sub-Agents.** | Every kaizen-extracted failure traces back to this substrate. Rules-on-a-fragile-base. |
 | **GitHub Actions end-to-end** with `claude-code-action`. | The operator (Hugo) explicitly chose Dynamic Workflows over Actions: *"No. Of a script, just Claude workflows, if you do not know about them check your internal doc"*. Workflows live in the same Claude Code substrate the rest of the operator's loop already uses; GHA would have introduced a second surface for the same orchestration. |
-| **Local CLI script.** | Same kaizen-failure class as today (a process Hugo babysits). |
+| **Local CLI script.** | Same kaizen-failure class as the chat-bound Skill (a process Hugo babysits). |
 | **Hybrid — orchestrator stays Skill, validators become GHA jobs.** | Half-measure: preserves the agency-drift problem the kaizen flagged hardest. |
 
 ## Consequences

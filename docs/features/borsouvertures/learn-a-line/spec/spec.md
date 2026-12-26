@@ -67,7 +67,7 @@ Deck page                      Guided pass                 From memory
 ### The daily review
 
 12. *Aujourd'hui* plays the learned lines that hold a due move, each from its first move in one go, under the rules of the pass from memory. A move of a line that is not learned never comes in the daily review. One pass covers every due move the line holds, and a line whose due moves were all played earlier that day is not asked.
-13. A line he added from Explore comes back the day after, as today. When he has not learned it yet, it starts with the guided pass.
+13. A line he added from Explore comes back the day after. When he has not learned it yet, it starts with the guided pass.
 14. After the lines come the traps and the names, due ones first, then new ones within *Nouvelles cartes par jour*. That number no longer counts moves. A deck's traps enter the daily review once he has learned one of its lines. (agent, reversible)
 15. *Aujourd'hui* counts the lines to review, and the cards, which are the traps and names due plus the new ones. The list of decks says how many lines are learned out of how many, and the summary of a session says what comes back tomorrow in lines and cards. (agent, reversible) With nothing left it says so and offers a line to learn.
 

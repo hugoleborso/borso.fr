@@ -34,12 +34,12 @@ For each root, answer from the code, with paths:
 
 - **Where does the rule live?** Every place that states, copies or checks it: types, tables, `INVARIANTS.md`, standards, hooks, skills, tests.
 - **Who should own it?** The one module, type or table that would make the others unnecessary.
-- **What has already been stuck on it?** The dantotsus, hooks, knowledge entries and earlier `lessons-from-pr-*/inventory.md` rows of the same zone. A root already treated proves that its countermeasure was tape.
+- **What has already been stuck on it?** The dantotsus, hooks, knowledge entries and earlier `lessons-from-pr-*/inventory.md` rows of the same zone.
 - **What does the target look like?** The shape this part should have a year from now, what it deletes, and the first step worth shipping alone.
 
 ## 4. Dig with him
 
-The analysis is where the operator learns, so hand him no finished verdict. Open the discussion in French, in one phone screen, because he opens no file:
+The analysis is where the operator learns, so hand him no finished verdict. Open the discussion in French, in one phone screen:
 
 1. The deepest root, as a tree of three to five lines.
 2. Where the rule lives today, and in how many places.
@@ -52,11 +52,12 @@ Rows with no structural root ship now. A row under discussion gets no patch mean
 
 ## 5. Change the shape
 
-Take the most upstream change that removes the root, in this order: the structure of the code or the data, then a type, then a tool, then a document, then a skill. Go down a level only when the one above cannot remove it. For a root already treated, start at least one level above the countermeasure that failed.
+Take the most upstream change that removes the root, in this order: the structure of the code or the data, then a type, then a tool, then a document, then a skill. For a root already treated, start at least one level above the countermeasure that failed.
 
 - A deep change he chose is a feature. It starts at `/route` in this session, and his answer is its go when the question named the applications it deploys.
 - A real defect gets a dantotsu, and a vendor surprise extends the knowledge entry on its tool.
-- A mechanism that adds a question, a wait or a CI or preview run is his call, asked in section 4.
+- Look for a library before writing a check. If you build, name the library you rejected.
+- A mechanism that adds a question, a wait or a CI or preview run is his call, asked in section 4. Removing a question toward a rule CLAUDE.md already holds is a fix.
 - Prove each change: planted again, the friction is caught.
 
 **Decision** is one per row: `refactor: <name>`, `dantotsu: <slug>`, `knowledge: <slug>`, `merge into <slug>`, `fixed: <commit>` or `no-op: <reason>`. A cause left in place is never a no-op.

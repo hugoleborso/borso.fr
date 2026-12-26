@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  buildPosterAddress,
   buildPosterObjectKey,
   decideDraw,
   encodeEditToken,
@@ -238,6 +239,13 @@ describe('projectRegistrationList', () => {
     expect(entry?.drawnAt).toBeNull();
     expect(entry?.comingFor).toBeNull();
     expect(entry?.wishedSong).toBeNull();
+  });
+
+  it('names a poster by its concert and its file, so its address changes only with the poster', () => {
+    expect(buildPosterAddress(SESSION_ID, `poster/${SESSION_ID}/a&b.png`)).toBe(
+      `/api/concert-registrations/concerts/${SESSION_ID}/poster?file=a%26b.png`,
+    );
+    expect(buildPosterAddress(SESSION_ID, null)).toBeNull();
   });
 
   it('writes only the announcement fields a member changed, a null clearing one', () => {

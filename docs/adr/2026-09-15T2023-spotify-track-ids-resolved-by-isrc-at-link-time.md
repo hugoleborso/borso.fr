@@ -142,7 +142,7 @@ template that a Lambda environment variable would publish in plaintext.
   answer arrives.
 - **Strengths:**
   - No migration, no new column, and no stored id that can go stale.
-  - Resolution always reflects Spotify's catalogue as it is today.
+  - Resolution always reflects Spotify's catalogue as it is when the dialog opens.
 - **Costs:**
   - Every long press waits on a network call before the dialog can be complete.
   - The dialog cannot open offline, which is precisely the rehearsal-in-a-

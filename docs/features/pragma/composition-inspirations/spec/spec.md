@@ -12,7 +12,7 @@
 
 The band wants to write its own songs and takes ideas from songs that work. Today a member who hears "the trumpet in Call Me Maybe" or "the drum break at bar 14 of that Phil Collins song" has nowhere in pragma to keep that moment, share it, or set it beside another one. This feature gives the band two things. The first is a shared library of passages, each a YouTube link with a start, an end and a note. The second is, on each composition, a timeline sketch where members lay those passages out on lanes, the way they would lay out regions in GarageBand.
 
-- **Gemba (measured on 2026-11-13 with `scripts/db-read.sh`).** Production holds 124 songs, 123 with `origin = cover` and 1 with a null origin. It holds **zero compositions**. The compositions screen exists and has never been used.
+- **Gemba (measured on 2026-11-13 with `scripts/db-read.sh`).** Production holds 124 songs, 123 with `origin = cover` and 1 with a null origin. It holds **zero compositions**. The compositions screen already existed that day, with nothing in it.
 - **Output metric.** Compositions created per quarter (`composition` rows grouped by `created_at`). The baseline is 0.
 - **Gemba, second pass (measured 2026-11-13).** The band's own song "Avignon Nice" sits in the catalogue as `origin = cover`. The operator says it was written outside pragma and does not belong on the compositions screen. A song is created when a composition is finished, never before.
 - **Input metrics.**

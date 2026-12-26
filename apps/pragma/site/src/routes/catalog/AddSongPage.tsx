@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { PageHeader } from '../../components/molecules/PageHeader';
 import { AddSongForm } from '../../components/organisms/AddSongForm';
-import { ADD_SONG_TITLE_PARAMETER } from './add-song.core';
+import { readSearchedTitle } from './add-song.core';
 
 // @FollowsBlueprint route-list-page
 export function AddSongPage(): JSX.Element {
@@ -21,7 +21,7 @@ export function AddSongPage(): JSX.Element {
         title={t('catalog.addSongTitle')}
         className="mb-1 sm:mb-2 lg:mb-2"
       />
-      <AddSongForm initialTitle={searchParams.get(ADD_SONG_TITLE_PARAMETER) ?? ''} />
+      <AddSongForm initialTitle={readSearchedTitle(searchParams)} />
     </section>
   );
 }

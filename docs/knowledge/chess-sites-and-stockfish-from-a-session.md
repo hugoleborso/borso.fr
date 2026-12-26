@@ -23,7 +23,7 @@ Met on PR #552, measured again on 2026-12-22 by its sweep.
 The session had sent 13 fast requests that night, and the refusal still held
 hours later. A 200 on the player says nothing about the games. The refusal is a
 deliberate limit, so do not look for a way around it: use recorded shapes, and
-say the live import was not tried. A browser user agent from curl gets 403 on
+say the live import stays unchecked. A browser user agent from curl gets 403 on
 every route, from an anti-bot page.
 
 ## Lichess
