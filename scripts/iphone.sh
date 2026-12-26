@@ -13,6 +13,8 @@
 # scripts/phone.sh, and a tap waits for its target and scrolls it into sight. A line starting with # is
 # skipped.
 #   open <url>
+#   install <name>               adds the open page to the home screen, closes Safari and starts
+#                                the app from its icon. <name> is the text under the icon.
 #   tap <target>
 #   type <text>                  into the focused field, with the real keyboard up
 #   press <label>                a button of iOS itself, such as Not Now on its Save Password prompt
@@ -24,10 +26,17 @@
 # `open` measures where the page sits on the glass, so to tap sideways, rotate first
 # and open after.
 #
-# A step that fails leaves failed-step-<n>.png, the steps after it still run, and
+# Every step but `open` works after `install`. A tap is measured against the page as
+# it answers, so it reaches its target even when the page is drawn shifted. Compare
+# the pictures to see a shift.
+#
+# A step that fails leaves failed-step-<n>.png and failed-step-<n>.txt, the elements
+# iOS had on the screen, the steps after it still run, and
 # the script exits 1.
 #
 # IPHONE_REF=<branch> runs that branch's copy of the workflow. Default main.
+# IPHONE_IOS=<version> picks the iOS of the simulator, such as 27.2. By default it is
+# any version the machine has, and it was 26.2 on 2026-12-25.
 
 set -euo pipefail
 
@@ -46,10 +55,12 @@ fail() {
 steps="$(cat "$1")"
 output="$2"
 label="$(date -u +%H%M%S)-$$-$RANDOM"
+ios=()
+[ -z "${IPHONE_IOS:-}" ] || ios=(-f "inputs[ios]=$IPHONE_IOS")
 mkdir -p "$output"
 
 gh api -X POST "$WORKFLOW/dispatches" -f ref="${IPHONE_REF:-main}" \
-  -f "inputs[steps]=$steps" -f "inputs[device]=${3:-iPhone 17}" -f "inputs[label]=$label" > /dev/null
+  -f "inputs[steps]=$steps" -f "inputs[device]=${3:-iPhone 17}" -f "inputs[label]=$label" "${ios[@]}" > /dev/null
 
 run='' status=''
 for _ in $(seq "$LONGEST_RUN_POLLS"); do

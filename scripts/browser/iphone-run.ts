@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FIRST_VISIBLE_SCRIPT } from './first-visible.ts';
 import { type IphoneStep, parseSteps, readField } from './iphone-steps.core.ts';
@@ -22,6 +22,15 @@ const BRING_IN_SIGHT_SCRIPT = `((element) => {
 })`;
 const SAFARI_TIP = "label BEGINSWITH 'View Bookmarks'";
 const TIP_CLOSE_BUTTON = "type == 'XCUIElementTypeButton' AND label CONTAINS[c] 'close'";
+const SAFARI = 'com.apple.mobilesafari';
+const HOME_SCREEN_APP = 'com.apple.webapp';
+const SHARE_BUTTON =
+  "type == 'XCUIElementTypeButton' AND (name == 'ShareButton' OR label == 'Share') AND visible == 1";
+const SAFARI_MENU =
+  "name == 'MoreMenuButton' OR (type == 'XCUIElementTypeButton' AND label == 'More')";
+const ADD_TO_HOME_SCREEN = "label == 'Add to Home Screen' AND visible == 1";
+const MORE_ACTIONS = "type == 'XCUIElementTypeButton' AND label == 'View More' AND visible == 1";
+const CONFIRM_BUTTON = "type == 'XCUIElementTypeButton' AND label == 'Add' AND visible == 1";
 
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
@@ -57,6 +66,7 @@ const created = await call('POST', '/session', {
       'appium:usePreinstalledWDA': true,
       'appium:prebuiltWDAPath': wdaPath,
       'appium:nativeWebTap': true,
+      'appium:additionalWebviewBundleIds': [HOME_SCREEN_APP],
       'appium:isHeadless': true,
       'appium:wdaLaunchTimeout': 240_000,
       'appium:simulatorStartupTimeout': 240_000,
@@ -67,6 +77,8 @@ const created = await call('POST', '/session', {
 });
 const session = `/session/${String(readField(created, 'sessionId'))}`;
 const evaluate = (script: string) => call('POST', `${session}/execute/sync`, { script, args: [] });
+const runMobile = (command: string, options: object = {}) =>
+  call('POST', `${session}/execute/sync`, { script: `mobile: ${command}`, args: [options] });
 
 async function getTarget(target: string): Promise<string> {
   for (let waited = 0; waited <= TARGET_WAIT_MILLISECONDS; waited += POLL_MILLISECONDS) {
@@ -122,17 +134,56 @@ async function getNativeElement(predicate: string): Promise<string> {
 
 const clickNative = (element: string) => call('POST', `${element}/click`);
 
+async function waitForNative(
+  predicate: string,
+  lookFurther: () => Promise<unknown> = () => pause(POLL_MILLISECONDS),
+): Promise<string> {
+  const deadline = Date.now() + TARGET_WAIT_MILLISECONDS;
+  for (;;) {
+    const element = await getNativeElement(predicate).catch(() => null);
+    if (element !== null) return element;
+    if (Date.now() > deadline) throw new Error(`nothing of iOS matches ${predicate}`);
+    await lookFurther();
+  }
+}
+
 async function pressNative(label: string): Promise<void> {
+  const button = `type == 'XCUIElementTypeButton' AND label == ${JSON.stringify(label)}`;
+  await inNativeContext(async () => clickNative(await waitForNative(button)));
+}
+
+async function openSafariMenu(): Promise<void> {
+  await getNativeElement(SAFARI_MENU)
+    .then(clickNative)
+    .catch(() => null);
+  await pause(SETTLE_MILLISECONDS);
+}
+
+async function showMoreActions(): Promise<void> {
+  await getNativeElement(MORE_ACTIONS)
+    .then(clickNative)
+    .catch(() => runMobile('swipe', { direction: 'up' }));
+  await pause(SETTLE_MILLISECONDS);
+}
+
+async function turnHomeScreenPage(): Promise<void> {
+  await runMobile('swipe', { direction: 'left' });
+  await pause(SETTLE_MILLISECONDS);
+}
+
+async function install(name: string): Promise<void> {
+  const icon = `type == 'XCUIElementTypeIcon' AND label == ${JSON.stringify(name)} AND visible == 1`;
   await inNativeContext(async () => {
-    const deadline = Date.now() + TARGET_WAIT_MILLISECONDS;
-    const button = `type == 'XCUIElementTypeButton' AND label == ${JSON.stringify(label)}`;
-    for (;;) {
-      const element = await getNativeElement(button).catch(() => null);
-      if (element !== null) return clickNative(element);
-      if (Date.now() > deadline) throw new Error(`no native button is labelled ${label}`);
-      await pause(POLL_MILLISECONDS);
-    }
+    await clickNative(await waitForNative(SHARE_BUTTON, openSafariMenu));
+    await clickNative(await waitForNative(ADD_TO_HOME_SCREEN, showMoreActions));
+    await clickNative(await waitForNative(CONFIRM_BUTTON));
+    await pause(SETTLE_MILLISECONDS);
+    await runMobile('terminateApp', { bundleId: SAFARI });
+    await clickNative(await waitForNative(icon, turnHomeScreenPage));
+    await pause(SETTLE_MILLISECONDS);
   });
+  if ((await evaluate("return matchMedia('(display-mode: standalone)').matches;")) !== true)
+    throw new Error(`${name} did not start as an app of the home screen`);
 }
 
 async function closeSafariTip(): Promise<void> {
@@ -146,10 +197,7 @@ async function closeSafariTip(): Promise<void> {
 
 async function calibrateTapsOffThePage(attemptsLeft = CALIBRATION_ATTEMPTS): Promise<void> {
   try {
-    await call('POST', `${session}/execute/sync`, {
-      script: 'mobile: calibrateWebToRealCoordinatesTranslation',
-      args: [],
-    });
+    await runMobile('calibrateWebToRealCoordinatesTranslation');
   } catch (error) {
     if (attemptsLeft === 1) throw error;
     await pause(SETTLE_MILLISECONDS);
@@ -180,6 +228,8 @@ async function run(step: IphoneStep): Promise<unknown> {
   switch (step.verb) {
     case 'open':
       return open(step.argument);
+    case 'install':
+      return install(step.argument);
     case 'tap':
       return call('POST', `${session}/element/${await getTarget(step.argument)}/click`);
     case 'press':
@@ -199,6 +249,12 @@ async function run(step: IphoneStep): Promise<unknown> {
   }
 }
 
+async function recordFailure(position: number): Promise<void> {
+  await shoot(`failed-step-${position}`);
+  const screen = await runMobile('source', { format: 'description' });
+  writeFileSync(join(outDirectory, `failed-step-${position}.txt`), String(screen));
+}
+
 async function play(step: IphoneStep, position: number): Promise<void> {
   log(`> ${JSON.stringify(step)}`);
   try {
@@ -208,7 +264,7 @@ async function play(step: IphoneStep, position: number): Promise<void> {
   } catch (error) {
     process.exitCode = 1;
     log(`FAILED ${error instanceof Error ? error.message : String(error)}`);
-    await shoot(`failed-step-${position}`);
+    await recordFailure(position).catch(() => null);
   }
 }
 
