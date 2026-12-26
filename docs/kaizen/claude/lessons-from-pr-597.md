@@ -15,3 +15,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-26 17:43] `kept-rows` TS2769, no overload takes a schema together with a select that unwraps the kept list (where: pnpm exec tsc --noEmit with schema added to queryCollectionOptions in apps/pragma/site/src/lib/band/band-collections.setup.ts)
 - [2026-12-26 17:43] `kept-rows` beforeRetry receives only rows with no outboxPhase, and a deletion-pending row is restored optimistically without passing through it (where: node_modules/@tanstack/offline-transactions/src/executor/TransactionExecutor.ts:372-403)
 - [2026-12-26 17:47] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/lessons-from-pr-597)
+- [2026-12-26 18:06] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git -C /home/user/borso.fr/.claude/worktrees/agent-a8c1eb425850e1b16 reset --hard claude/lessons-from-pr-597)

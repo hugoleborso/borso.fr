@@ -130,6 +130,13 @@ describe('fillFieldsAddedSince', () => {
     });
   });
 
+  it('gives no playlist to a setlist kept before setlists had one', () => {
+    expect(fillFieldsAddedSince('setlists', { id: 'setlist-1' })).toEqual({
+      id: 'setlist-1',
+      spotifyPlaylist: null,
+    });
+  });
+
   it('gives each song a list of its own', () => {
     const first = fillFieldsAddedSince<{ sourceTracks?: unknown }>('songs', {});
     const second = fillFieldsAddedSince<{ sourceTracks?: unknown }>('songs', {});

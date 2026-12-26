@@ -99,6 +99,10 @@ describe('fillKeptRows', () => {
   it('leaves every other read as it was kept', () => {
     const hits = { hits: [OLD_SONG] };
     expect(fillKeptRows({ queryKey: songKeys.search('zombie'), state: { data: hits } })).toBe(hits);
+    const rowsElsewhere = { rows: [OLD_SONG] };
+    expect(
+      fillKeptRows({ queryKey: songKeys.search('zombie'), state: { data: rowsElsewhere } }),
+    ).toBe(rowsElsewhere);
     const elsewhere = { etag: null, rows: [OLD_SONG] };
     expect(fillKeptRows({ queryKey: bandListKey('tasks'), state: { data: elsewhere } })).toEqual(
       elsewhere,
