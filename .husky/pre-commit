@@ -319,10 +319,9 @@ run_check no-comments-in-styles-and-markup '\.(css|html)$' \
 # docs/dantotsus/the-keyboard-shrank-a-screen-css-could-not-see.md.
 run_check viewport-follows-keyboard '^. apps/.*\.html$' scripts/check-viewport-follows-keyboard.sh
 
-# No Tailwind arbitrary variant opens on a bare word, which Tailwind reads as an
-# attribute selector and compiles to nothing at all.
-run_check tailwind-arbitrary-variants '^. apps/[^/]+/site/' \
-  scripts/check-tailwind-arbitrary-variants.sh
+# Every class yields a rule. See docs/dantotsus/a-tailwind-variant-that-compiled-to-nothing.md.
+run_check tailwind-classes-generate '^. apps/[^/]+/site/.*\.(tsx?|html|css)$' \
+  node --import ./scripts/typescript-resolve.mjs scripts/check-tailwind-classes-generate.ts
 
 # Every directory under apps/ has a path-filters key and a commitlint scope,
 # and every database client retries DSQL conflict aborts.

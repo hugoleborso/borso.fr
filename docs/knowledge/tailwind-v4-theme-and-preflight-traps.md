@@ -6,7 +6,7 @@ severity: medium
 related-pr: https://github.com/hugoleborso/borso.fr/pull/76
 fix-commit: n/a (each stylesheet is already written around these)
 tags: [tailwind, css, design-tokens, preflight, vendor-quirk]
-summary: 'Tailwind v4 fails quietly: `@theme` blocks collapse into `:root`, a `var()` in `@theme` resolves there, a bare-word variant compiles to nothing, preflight resets dialogs and buttons, talos''s `--color-*: initial` makes `white` and `black` generate nothing, and `light-dark()` ships unlowered unless the build reads the shared browser floor.'
+summary: 'Tailwind v4 fails quietly: `@theme` blocks collapse into `:root`, a `var()` in `@theme` resolves there, a class off the scale compiles to nothing, preflight resets dialogs and buttons, talos''s `--color-*: initial` makes `white` and `black` generate nothing, and `light-dark()` ships unlowered unless the build reads the shared browser floor.'
 triggers:
   paths:
     - 'apps/*/site/src/styles/tokens.css'
@@ -138,19 +138,15 @@ document.documentElement.style.setProperty('--transition-hold', `${holdMilliseco
 
 That `var()` is on the element, not in `@theme`, so it resolves normally.
 
-### 2. A variant bracket opening on a bare word is an attribute selector
+### 2. A class that generates nothing
 
-`[body.jumping_&]:opacity-0` generates nothing. Tailwind reads a bracket opening
-on a bare word as the *attribute* variant form, `body.jumping &` is not a valid
-attribute name, and the utility is discarded without a word.
-
-`[.jumping_&]:opacity-0` works. The leading dot is the whole difference.
-
-This one **is** mechanically checkable, and now is:
-`scripts/check-tailwind-arbitrary-variants.sh` runs on every commit. The full
-write-up, including why `pointer-events` under the same broken variant appeared
-to work and sent the diagnosis to the wrong layer, is in
-[`../dantotsus/a-tailwind-variant-that-compiled-to-nothing.md`](../dantotsus/a-tailwind-variant-that-compiled-to-nothing.md).
+`gap-1.125` is off the spacing scale, whose steps are quarters, so Tailwind
+writes no rule. `not-sideways:` over `(min-width: …) and (max-height: …)` writes
+`@media not (…) and (…)`, which is not valid, so the browser drops it. Both on
+PR #589, and neither printed a warning. `[body.jumping_&]:` failed the same way
+in August 2026, and compiles on 4.3.5.
+`scripts/check-tailwind-classes-generate.ts` refuses the first two on every
+commit.
 
 ### The habit both of these argue for
 

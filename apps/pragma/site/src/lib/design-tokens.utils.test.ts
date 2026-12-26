@@ -1,20 +1,16 @@
 import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compile } from 'tailwindcss';
 import { describe, expect, it } from 'vitest';
 import {
   compositeOver,
   type ColourScheme,
-  listTokenUtilityCandidates,
   measureContrastOnFill,
   measureFillContrast,
   measureTokenContrast,
   parseColour,
   readSchemeColour,
   readThemeTokens,
-  readUtilityName,
   resolveColourToken,
 } from './design-tokens.utils';
 import { ON_COLOR_DARK, ON_COLOR_LIGHT } from './member-color.utils';
@@ -71,21 +67,9 @@ const PILL_LABELS: readonly (readonly [string, string])[] = [
   ['ink-soft', 'raised'],
 ];
 
-async function compileTokens(): Promise<{ build: (candidates: string[]) => string }> {
-  const require = createRequire(import.meta.url);
-  return compile(STYLESHEET, {
-    base: dirname(STYLESHEET_PATH),
-    loadStylesheet: async (id: string, base: string) => {
-      const path =
-        id === 'tailwindcss' ? require.resolve('tailwindcss/index.css') : resolve(base, id);
-      return { path, base: dirname(path), content: readFileSync(path, 'utf8') };
-    },
-  });
-}
-
 // @FollowsBlueprint test-pure-unit
 describe('readThemeTokens', () => {
-  it('reads colours, text roles, radii and shadows, and skips resets and nested properties', () => {
+  it('reads colours, and skips resets and every other token', () => {
     const tokens = readThemeTokens(`
       --color-*: initial;
       --color-paper: light-dark(#f5f1e8, #16130f) ;
@@ -96,9 +80,6 @@ describe('readThemeTokens', () => {
       --font-sans: Geist;
     `);
     expect([...tokens.colours]).toEqual([['paper', 'light-dark(#f5f1e8, #16130f)']]);
-    expect([...tokens.textRoles]).toEqual(['body']);
-    expect([...tokens.radii]).toEqual(['pill']);
-    expect([...tokens.shadows]).toEqual(['leaf']);
   });
 });
 
@@ -153,79 +134,6 @@ describe('resolveColourToken and the contrast measures', () => {
     expect(measureFillContrast(tokens, 'veil', 'paper', 'light')).toBe(1);
     expect(measureFillContrast(tokens, 'missing', 'paper', 'light')).toBeNull();
     expect(measureFillContrast(tokens, 'veil', 'missing', 'light')).toBeNull();
-  });
-});
-
-describe('listTokenUtilityCandidates', () => {
-  it('keeps the colour, text, radius and shadow utilities, with their variants, and drops the rest', () => {
-    expect(
-      listTokenUtilityCandidates(
-        "className='flex hover:bg-surface text-meta !rounded-pill shadow-leaf p-2 border-t-rule'",
-      ),
-    ).toEqual(['!rounded-pill', 'border-t-rule', 'hover:bg-surface', 'shadow-leaf', 'text-meta']);
-  });
-
-  it('leaves out the box a resize observer measures, and no class of the same name', () => {
-    expect(listTokenUtilityCandidates("observe(header, { box: 'border-box' });")).toEqual([]);
-    expect(
-      listTokenUtilityCandidates("a({ box: 'border-box' }); b({ box: 'border-box' }, 'bg-paper')"),
-    ).toEqual(['bg-paper']);
-    for (const classes of [
-      "='border-box'",
-      "={'border-box'}",
-      "('border-box')",
-      "[ 'border-box' ]",
-      "={isWide ? 'border-box' : null}",
-      "={composeClassName('flex', 'border-box')}",
-      "{ inbox: 'border-box' }",
-      "{ box: 'none', className: 'border-box' }",
-      "{ box: null, className: 'border-box' }",
-      "{ box: size });\n element.className = 'border-box';",
-      "{ box: measure(size,\n 'border-box') }",
-      "{ box: measure(at(size,\n 1), 'border-box') }",
-      "{ box: measure(size, 1), className: 'border-box' }",
-      "{ box: null,\n className: 'border-box' }",
-    ]) {
-      expect(listTokenUtilityCandidates(classes)).toEqual(['border-box']);
-    }
-    expect(listTokenUtilityCandidates("('flex border-box')")).toEqual(['border-box']);
-  });
-
-  it('reads gradient stops only in a source that draws a gradient', () => {
-    expect(listTokenUtilityCandidates("const filters = ['to-learn', 'from-sm', 'via-x'];")).toEqual(
-      [],
-    );
-    expect(
-      listTokenUtilityCandidates("className='bg-linear-to-t from-paper via-veil to-raised'"),
-    ).toEqual(['bg-linear-to-t', 'from-paper', 'to-raised', 'via-veil']);
-    expect(listTokenUtilityCandidates("className='bg-radial -from-paper'")).toEqual([
-      '-from-paper',
-      'bg-radial',
-    ]);
-    expect(listTokenUtilityCandidates("className='bg-conic-180 to-raised'")).toEqual([
-      'bg-conic-180',
-      'to-raised',
-    ]);
-    expect(listTokenUtilityCandidates("className='bg-gradient-x to-raised'")).toEqual([
-      'bg-gradient-x',
-      'to-raised',
-    ]);
-    expect(listTokenUtilityCandidates("className='xbg-linear-x to-raised'")).toEqual([]);
-    expect(listTokenUtilityCandidates("className='bg-paper tone-x to-raised'")).toEqual([
-      'bg-paper',
-    ]);
-  });
-
-  it('keeps an arbitrary variant whose selector names an attribute value as one class', () => {
-    expect(
-      listTokenUtilityCandidates("className='has-[[data-a]_[role=tablist]]:border-b-0'"),
-    ).toEqual(['has-[[data-a]_[role=tablist]]:border-b-0']);
-  });
-
-  it('reads the utility a variant-prefixed or important class applies', () => {
-    expect(readUtilityName('lg:hover:!bg-paper')).toBe('bg-paper');
-    expect(readUtilityName('text-ink')).toBe('text-ink');
-    expect(readUtilityName('md:bg-paper!')).toBe('bg-paper');
   });
 });
 
@@ -309,23 +217,6 @@ describe('the source under site/src', () => {
         .filter((name) => !TOKENS.colours.has(name))
         .map((name) => `${file.path}: --color-${name}`),
     );
-    expect(unknown).toEqual([]);
-  });
-
-  it('uses only colour, text, radius and shadow utilities the stylesheet generates', async () => {
-    const compiler = await compileTokens();
-    let generated = compiler.build([]).length;
-    const unknown: string[] = [];
-    const generatedCandidates = new Set<string>();
-    for (const file of files) {
-      for (const candidate of listTokenUtilityCandidates(file.content)) {
-        if (generatedCandidates.has(candidate)) continue;
-        const next = compiler.build([candidate]).length;
-        if (next > generated) generatedCandidates.add(candidate);
-        if (next === generated) unknown.push(`${file.path}: ${candidate}`);
-        generated = next;
-      }
-    }
     expect(unknown).toEqual([]);
   });
 });

@@ -131,10 +131,7 @@ export function dumpAssistantInputs(turn: readonly Row[]): string {
   return JSON.stringify(contents).replace(NOT_ASCII_PRINTABLE, escapeNonAscii);
 }
 
-function hasPushedAScreenUnshown(inputs: string, world: HookWorld): boolean {
-  if (!PUSH.test(inputs) || SCREENSHOTS_TAKEN.test(inputs)) return false;
-  const branch = readBranch(world);
-  if (branch === null) return false;
+function hasPushedAScreenUnshown(branch: string, world: HookWorld): boolean {
   const moves = world
     .run('git', ['reflog', '--format=%H', '-n', '2', `refs/remotes/origin/${branch}`])
     .stdout.split(/\s/u)
@@ -167,28 +164,12 @@ function listCreatedHeads(rows: readonly Row[], world: HookWorld): readonly stri
   );
 }
 
-function readBranch(world: HookWorld): string | null {
-  const branch = world.run('git', ['symbolic-ref', '--quiet', '--short', 'HEAD']);
-  return branch.status === 0 ? branch.stdout.trim() : null;
+function readPullRequestBranch(session: readonly Row[], world: HookWorld): string | null {
+  const head = world.run('git', ['symbolic-ref', '--quiet', '--short', 'HEAD']).stdout.trim();
+  return listCreatedHeads(session, world).includes(head) ? head : null;
 }
 
-function isBranchPullRequestOpen(session: readonly Row[], world: HookWorld): boolean {
-  const heads = listCreatedHeads(session, world);
-  const branch = heads.length === 0 ? null : readBranch(world);
-  // Stryker disable next-line ConditionalExpression: equivalent mutant, because the heads are strings and never hold null, so a detached head matches none of them either way; the guard is for the type checker.
-  return branch !== null && heads.includes(branch);
-}
-
-function hasLeftScreenshotsUnpublished(
-  turn: readonly Row[],
-  inputs: string,
-  session: readonly Row[],
-  root: string,
-  world: HookWorld,
-): boolean {
-  const isOpenedThisTurn = listCreatedHeads(turn, world).length > 0;
-  if (!isOpenedThisTurn && !(PUSH.test(inputs) && isBranchPullRequestOpen(session, world)))
-    return false;
+function hasPendingScreenshots(root: string, world: HookWorld): boolean {
   const features = `${root}/${FEATURES}`;
   const found = world.run('find', ['-L', features, '-mindepth', '6', '-maxdepth', '6']).stdout;
   return found.split('\n').some((path) => PENDING_SCREENSHOT.test(path.slice(features.length + 1)));
@@ -202,10 +183,13 @@ function judgeTurn(input: HookInput, world: HookWorld): Verdict {
   const turn = readTurn(transcript);
   if (shouldShowScreens(turn)) return { kind: 'block', reason: REASON };
   const inputs = dumpAssistantInputs(turn);
-  if (hasLeftScreenshotsUnpublished(turn, inputs, readRows(transcript), input.cwd ?? '.', world)) {
+  const pushed = PUSH.test(inputs) ? readPullRequestBranch(readRows(transcript), world) : null;
+  const isShownLater = pushed === null && listCreatedHeads(turn, world).length === 0;
+  if (!isShownLater && hasPendingScreenshots(input.cwd ?? '.', world)) {
     return { kind: 'block', reason: PENDING_REASON };
   }
-  if (hasPushedAScreenUnshown(inputs, world)) return { kind: 'block', reason: PUSH_REASON };
+  if (pushed !== null && !SCREENSHOTS_TAKEN.test(inputs) && hasPushedAScreenUnshown(pushed, world))
+    return { kind: 'block', reason: PUSH_REASON };
   return PASS;
 }
 

@@ -15,37 +15,23 @@ const THEME_VARIABLE = /--([a-z0-9-]+)\s*:\s*([^;]+);/gu;
 const LIGHT_DARK_VALUE = /^light-dark\(\s*([^,]+?)\s*,\s*([^)]+?)\s*\)$/u;
 const HEX_WITH_ALPHA = /^#([0-9a-fA-F]{6})([0-9a-fA-F]{2})$/u;
 const COLOUR_PREFIX = 'color-';
-const TEXT_PREFIX = 'text-';
-const RADIUS_PREFIX = 'radius-';
-const SHADOW_PREFIX = 'shadow-';
-const NESTED_PROPERTY_MARKER = '--';
 const HEX_RADIX = 16;
 const BYTE_MAX = 255;
 const OPAQUE = 1;
 
 export interface ThemeTokens {
   readonly colours: ReadonlyMap<string, string>;
-  readonly textRoles: ReadonlySet<string>;
-  readonly radii: ReadonlySet<string>;
-  readonly shadows: ReadonlySet<string>;
 }
 
 // @FollowsBlueprint utils-pure-module
 export function readThemeTokens(stylesheet: string): ThemeTokens {
   const colours = new Map<string, string>();
-  const textRoles = new Set<string>();
-  const radii = new Set<string>();
-  const shadows = new Set<string>();
   for (const match of stylesheet.matchAll(THEME_VARIABLE)) {
     const name = String(match[1]);
     const value = String(match[2]).trim();
-    if (name.includes(NESTED_PROPERTY_MARKER)) continue;
     if (name.startsWith(COLOUR_PREFIX)) colours.set(name.slice(COLOUR_PREFIX.length), value);
-    else if (name.startsWith(TEXT_PREFIX)) textRoles.add(name.slice(TEXT_PREFIX.length));
-    else if (name.startsWith(RADIUS_PREFIX)) radii.add(name.slice(RADIUS_PREFIX.length));
-    else if (name.startsWith(SHADOW_PREFIX)) shadows.add(name.slice(SHADOW_PREFIX.length));
   }
-  return { colours, textRoles, radii, shadows };
+  return { colours };
 }
 
 export function readSchemeColour(value: string): SchemeColour {
@@ -89,36 +75,6 @@ export function measureTokenContrast(
   const background = resolveColourToken(tokens, backgroundToken, scheme);
   if (text === null || background === null) return null;
   return contrastRatio(compositeOver(text, background), background);
-}
-
-const CLASS_TOKEN = /[!a-z0-9:/._%&=[\]-]+/giu;
-const TOKEN_UTILITY_ROOT =
-  /^-?(?:(?:bg|text|border(?:-[trblxyse])?|ring|ring-offset|outline|fill|stroke|divide|from|via|to|decoration|placeholder|caret|accent)-|(?:rounded|shadow)(?:-|$))/u;
-
-const IMPORTANT_MARK = /^!|!$/gu;
-
-export function readUtilityName(token: string): string {
-  return token.slice(token.lastIndexOf(':') + 1).replace(IMPORTANT_MARK, '');
-}
-
-const GRADIENT_STOP_ROOT = /^-?(?:from|via|to)-/u;
-const GRADIENT_BACKGROUND = /\bbg-(?:linear|radial|conic|gradient)\b/u;
-const OBSERVED_BOX_OPTION = /(?<=\bbox: [^',\n]*(?:\((?:[^'()\n]|\([^'()\n]*\))*)?)'border-box'/u;
-
-export function listTokenUtilityCandidates(source: string): string[] {
-  const hasGradient = GRADIENT_BACKGROUND.test(source);
-  const candidates = new Set<string>();
-  const matches = source
-    .split(OBSERVED_BOX_OPTION)
-    .flatMap((part) => [...part.matchAll(CLASS_TOKEN)]);
-  for (const match of matches) {
-    const token = match[0];
-    const utility = readUtilityName(token);
-    if (!TOKEN_UTILITY_ROOT.test(utility)) continue;
-    if (!hasGradient && GRADIENT_STOP_ROOT.test(utility)) continue;
-    candidates.add(token);
-  }
-  return [...candidates].sort();
 }
 
 export function measureContrastOnFill(
