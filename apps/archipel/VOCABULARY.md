@@ -420,7 +420,7 @@ Invariants: `domain/rules/INVARIANTS.md`
 ## Harvest
 
 The cards a roll gives each seat from the tiles of its total, bank shortages
-applied. The log bar shows it after the dice, the roller's first.
+applied. The log button shows it after the dice, the roller's first.
 
 Lives in: `domain/rules/`, `site/src/lib/`
 
@@ -971,12 +971,25 @@ Lives in: `site/src/styles/`
 
 - Code: `SeatPaint`, `paintPlayerColour`, `selectSeatColour`
 
+## Row of actions
+
+The row under the board that answers the moment. It holds the log button and
+at most one yellow button, the main action: roll, end the turn, pass, or
+« Fini » with the count of votes in a rush. The log button is round while the
+player acts. It is wide with the latest line while the player waits, and it
+gives the whole sentence of a refusal. A wide table has no log button, because
+its log is always open.
+
+Lives in: `site/src/components/organisms/`
+
+- Code: `GameActionRow`, `MainActionButton`, `LogButton`, `selectLogButtonShape`
+
 ## Camera
 
 The part of the board the screen shows. It opens close enough to read the
 tile numbers, on the land, and shows the whole board when that is close
 enough. The player pinches or scrolls to zoom up to three times and drags to
-pan, a little past the edge so a corner button never hides a port for good.
+pan, a little past the edge so a button of the strip never hides a port for good.
 
 Lives in: `site/src/components/organisms/`
 

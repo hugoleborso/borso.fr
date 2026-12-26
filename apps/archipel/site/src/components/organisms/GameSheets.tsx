@@ -9,7 +9,7 @@ import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { LogLine } from '@site/components/molecules/LogLine';
 import { IconButton } from '@site/components/molecules/IconButton';
-import type { LogSeat } from '@site/components/molecules/LogLine';
+import type { LogSeat } from '@site/lib/log-line.core';
 import { ReactionWheel } from '@site/components/molecules/ReactionWheel';
 import { SeatDetail } from '@site/components/molecules/SeatDetail';
 import { DevelopmentCardSheet } from '@site/components/organisms/DevelopmentCardSheet';

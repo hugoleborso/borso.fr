@@ -87,7 +87,6 @@ function stageProps(
     eventDie: null,
     isPaused: false,
     blockerMover: null,
-    corner: { kind: 'roll', action: { type: 'roll' } },
     deadline: null,
     isSpectating: false,
     spectatorCount: 0,
@@ -96,7 +95,6 @@ function stageProps(
     awaited: null,
     reaction: null,
     onAction: vi.fn(),
-    onCorner: vi.fn(),
     onOpenMenu: vi.fn(),
     onOpenReactions: vi.fn(),
     ...change,
@@ -128,23 +126,13 @@ function readCornerDieSize(): string | null | undefined {
 
 // @FollowsBlueprint test-component-render
 describe('BoardStage', () => {
-  it('plays the corner action, opens the menu and the reactions', () => {
+  it('opens the menu and the reactions', () => {
     const props = stageProps({});
     mount(<BoardStage {...props} />);
-    press(translate('corner.roll'));
     press(translate('menu.open'));
     press(translate('reaction.open'));
-    expect(props.onCorner).toHaveBeenCalledOnce();
     expect(props.onOpenMenu).toHaveBeenCalledOnce();
     expect(props.onOpenReactions).toHaveBeenCalledOnce();
-  });
-
-  it('leaves the corner inert while waiting on someone else', () => {
-    mount(<BoardStage {...stageProps({ corner: { kind: 'wait' } })} />);
-    const corner = getButton(translate('corner.wait'));
-    expect(corner.disabled).toBe(true);
-    expect(corner.className).toContain('off-face');
-    expect(corner.className).not.toMatch(/border|shadow/);
   });
 
   it('shows the last dice, a refusal and a reaction', () => {
@@ -211,20 +199,18 @@ describe('BoardStage', () => {
     expect(board?.closest('[class*=animate-shake]')?.className).not.toBe(first);
   });
 
-  it('shows the event die beside the dice, the rush pause and the vote tally', () => {
+  it('shows the event die beside the dice and the rush pause', () => {
     mount(
       <BoardStage
         {...stageProps({
           lastRoll: [3, 4],
           eventDie: 'barbarians',
           isPaused: true,
-          corner: { kind: 'voted', tally: { votes: 1, voters: 3 } },
         })}
       />,
     );
     expect(findLabelled(translate('dice.event.barbarians'))).not.toBeNull();
     expect(findLabelled(translate('pause'))).not.toBeNull();
-    expect(document.querySelector('[data-testid=corner-tally]')?.textContent).toBe('1/3');
     expect(document.querySelector('[data-testid=blocker-mover]')).toBeNull();
   });
 
@@ -281,10 +267,9 @@ describe('BoardStage', () => {
     expect(findLabelled(translate('spectators', { count: 3 }))?.textContent).toBe('3');
   });
 
-  it('replaces the corner with a spectator badge', () => {
+  it('tells a spectator that he watches, with one badge', () => {
     mount(<BoardStage {...stageProps({ isSpectating: true, spectatorCount: 2 })} />);
     expect(findLabelled(translate('spectating'))?.textContent).toBe('2');
     expect(findLabelled(translate('spectators', { count: 2 }))).toBeNull();
-    expect(findLabelled(translate('corner.roll'))).toBeNull();
   });
 });

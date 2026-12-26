@@ -57,6 +57,8 @@ export type CornerAction =
   | { readonly kind: 'paused' }
   | { readonly kind: 'wait' };
 
+export type ShownCorner = Exclude<CornerAction, { kind: 'wait' }>;
+
 export type OwnDecision =
   | Extract<ClassicDecision, { kind: 'discard' }>
   | Extract<ClassicDecision, { kind: 'steal' }>

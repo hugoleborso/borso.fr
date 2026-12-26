@@ -62,14 +62,13 @@
     "defender": "Knight"
   },
   "corner": {
-    "roll": "Roll the dice",
-    "end-turn": "End the turn",
+    "roll": "Roll",
     "pass-build-window": "Pass",
-    "wait": "Waiting",
-    "place-settlement": "Place your settlement",
-    "place-road": "Place your road",
-    "vote-done": "Done for this roll",
-    "voted": "Waiting for the others",
+    "end-turn": "End turn",
+    "place-settlement": "Settlement",
+    "place-road": "Road",
+    "vote-done": "Done",
+    "voted": "Done",
     "paused": "Paused"
   },
   "dice": {

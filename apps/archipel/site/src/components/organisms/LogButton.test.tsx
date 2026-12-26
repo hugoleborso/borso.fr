@@ -4,7 +4,7 @@ import i18next from 'i18next';
 import { act, type ComponentProps, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { LogStrip } from './LogStrip';
+import { LogButton } from './LogButton';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -50,13 +50,14 @@ afterEach(() => {
 
 const translate = i18next.getFixedT(null, 'game');
 
-function stripProps(
-  change: Partial<ComponentProps<typeof LogStrip>>,
-): ComponentProps<typeof LogStrip> {
+function buttonProps(
+  change: Partial<ComponentProps<typeof LogButton>>,
+): ComponentProps<typeof LogButton> {
   return {
+    shape: 'wide',
     latest: null,
     shakeKey: 0,
-    seatOf: () => ({ name: 'Hugo', colour: 'blue' }),
+    seatOf: () => ({ name: 'Hugo', colour: 'blue', isBot: false }),
     sentenceOf: () => 'line',
     onOpenLog: vi.fn(),
     ...change,
@@ -64,9 +65,10 @@ function stripProps(
 }
 
 // @FollowsBlueprint test-component-render
-describe('LogStrip', () => {
+describe('LogButton', () => {
   it('shows the latest log line, shaking on a refusal, and opens the log', () => {
-    const props = stripProps({
+    const props = buttonProps({
+      shape: 'refusal',
       latest: {
         key: 'refused',
         seat: 1,
@@ -76,7 +78,7 @@ describe('LogStrip', () => {
         filter: null,
       },
     });
-    mount(<LogStrip {...props} />);
+    mount(<LogButton {...props} />);
     expect(getButton(translate('logStrip')).className).toContain('animate-shake');
     press(translate('logStrip'));
     expect(props.onOpenLog).toHaveBeenCalledOnce();
@@ -84,8 +86,8 @@ describe('LogStrip', () => {
 
   it("shows after a roll the roller's gain, then the dot of each other seat with its own", () => {
     const seats = ['Théo', 'Léa'];
-    const props = stripProps({
-      seatOf: (seat) => ({ name: seats[seat] ?? '', colour: 'blue' }),
+    const props = buttonProps({
+      seatOf: (seat) => ({ name: seats[seat] ?? '', colour: 'blue', isBot: false }),
       latest: {
         key: 'record-4',
         seat: 0,
@@ -99,17 +101,17 @@ describe('LogStrip', () => {
         filter: 'dice',
       },
     });
-    mount(<LogStrip {...props} />);
+    mount(<LogButton {...props} />);
     const gains = [...document.querySelectorAll('[data-testid="log-gain"]')].map(
       (gain) => gain.textContent,
     );
-    expect(gains).toEqual(['+2', 'Léa+1']);
+    expect(gains).toEqual(['2', 'Léa1']);
   });
 
-  it('keeps every gain of a roll whole, with three gaining seats, by wrapping onto the second line of the strip', () => {
+  it('keeps every gain of a roll whole, with three gaining seats, by wrapping onto a second line', () => {
     const seats = ['Théo', 'Maximiliennne', 'Bérangère-Anne', 'Clémentine'];
-    const props = stripProps({
-      seatOf: (seat) => ({ name: seats[seat] ?? '', colour: 'blue' }),
+    const props = buttonProps({
+      seatOf: (seat) => ({ name: seats[seat] ?? '', colour: 'blue', isBot: false }),
       latest: {
         key: 'record-9',
         seat: 0,
@@ -131,18 +133,33 @@ describe('LogStrip', () => {
         filter: 'dice',
       },
     });
-    mount(<LogStrip {...props} />);
+    mount(<LogButton {...props} />);
     const gains = [...document.querySelectorAll('[data-testid="log-gain"]')];
     expect(gains.map((gain) => gain.textContent)).toEqual([
-      'Maximilien…+2',
-      'Bérangère-…+1',
-      'Clémentine+1+1',
+      'Maximiliennne2',
+      'Bérangère-Anne1',
+      'Clémentine11',
     ]);
     for (const gain of gains) {
       expect(gain.className).toContain('shrink-0');
       expect(gain.querySelector('.truncate')).toBeNull();
       expect(gain.querySelector('.sr-only')).not.toBeNull();
     }
-    expect(gains[0]?.parentElement?.parentElement?.className).toContain('flex-wrap');
+    expect(gains[0]?.parentElement?.className).toContain('flex-wrap');
+  });
+
+  it('is a round button with no line when the player acts', () => {
+    const latest = {
+      key: 'road',
+      seat: 0,
+      parts: [],
+      sentence: 'place-road',
+      refusal: null,
+      filter: null,
+    } as const;
+    mount(<LogButton {...buttonProps({ shape: 'round', latest })} />);
+    expect(getButton(translate('logStrip')).textContent).toBe('');
+    mount(<LogButton {...buttonProps({ latest })} />);
+    expect(getButton(translate('logStrip')).textContent).toContain('Hugo');
   });
 });

@@ -212,15 +212,15 @@ describe('the feel of the table', () => {
     expect(document.querySelectorAll('[data-corner-mark], [data-spot-hint]')).toHaveLength(0);
   });
 
-  it('floats every offer, draft and purchase over the board, and keeps the log strip under it', () => {
+  it('floats every offer, draft and purchase over the board, and keeps the log button under it', () => {
     const { show } = mountTable(viewOf(offerFrom(1)));
     const floats = screen.getByTestId('game-floats');
     expect(floats.contains(screen.getByTestId('trade-tray'))).toBe(true);
-    expect(screen.queryByTestId('log-strip')).not.toBeNull();
+    expect(screen.queryByTestId('log-button')).not.toBeNull();
     show(viewOf(startMain(0)));
     pressCard('wood');
     expect(floats.contains(screen.getByTestId('trade-tray'))).toBe(true);
-    expect(screen.queryByTestId('log-strip')).not.toBeNull();
+    expect(screen.queryByTestId('log-button')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: translate('cancel') }));
     fireEvent.click(screen.getByRole('button', { name: translate('build.development-card') }));
     expect(floats.contains(screen.getByTestId('confirm-bar'))).toBe(true);
@@ -396,7 +396,7 @@ describe('the feel of the table', () => {
     const steps = ['settlement', 'road-rising', 'settlement', 'road-rising'];
     const group = `[aria-label="${translate('setup.label')}"]`;
     expect(listFigures(group)).toEqual(steps.map((figure) => `red ${figure}`));
-    expect(listFigures('[data-corner]')).toEqual(['red road-rising']);
+    expect(listFigures('[data-testid=main-action]')).toEqual(['red road-rising']);
   });
 
   it('shows the pieces of the bubble in the colour of the viewer, and those of a seat in its own', () => {

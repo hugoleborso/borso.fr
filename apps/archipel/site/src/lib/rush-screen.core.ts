@@ -1,7 +1,12 @@
 import type { TradeOffer } from '@domain/game-state.types';
 import { listRushVoters } from '@domain/rush/rush-vote.core';
 import type { SeatView } from '@domain/views/seat-view.types';
-import { type CornerAction, selectOwnSeat, type VoteTally } from './game-screen.core';
+import {
+  type CornerAction,
+  selectCornerAction,
+  selectOwnSeat,
+  type VoteTally,
+} from './game-screen.core';
 
 // @FollowsBlueprint core-view-projection
 export function countRushVotes(view: SeatView): VoteTally {
@@ -23,6 +28,11 @@ export function selectRushCorner(view: SeatView): CornerAction | null {
   if (vote !== undefined) return { kind: 'vote-done', action: vote, tally };
   const own = selectOwnSeat(view);
   return rush.votedDone.some((seat) => seat === own) ? { kind: 'voted', tally } : null;
+}
+
+export function selectMainAction(view: SeatView): CornerAction {
+  if (selectOwnSeat(view) === null) return { kind: 'wait' };
+  return selectRushCorner(view) ?? selectCornerAction(view);
 }
 
 export function listIncomingOffers(view: SeatView): TradeOffer[] {

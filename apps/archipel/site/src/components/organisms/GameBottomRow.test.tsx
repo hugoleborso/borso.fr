@@ -22,14 +22,6 @@ function mount(node: ReactNode): void {
   });
 }
 
-function findLabelled(label: string): HTMLElement | null {
-  return (
-    [...document.querySelectorAll<HTMLElement>('[aria-label]')].find(
-      (element) => element.getAttribute('aria-label') === label,
-    ) ?? null
-  );
-}
-
 function getButton(label: string): HTMLButtonElement {
   const found = [...document.querySelectorAll<HTMLButtonElement>('button')].findLast(
     (button) => button.getAttribute('aria-label') === label || button.textContent === label,
@@ -77,20 +69,10 @@ function rowProps(
   change: Partial<ComponentProps<typeof GameBottomRow>>,
 ): ComponentProps<typeof GameBottomRow> {
   return {
-    mode: 'build',
     buildTiles: [ROAD_TILE, CITY_TILE],
     chosenBuild: null,
     canPlan: () => false,
-    setupStep: 0,
-    ownPanel: null,
-    canSendCounter: false,
-    canTradeWithBank: false,
-    bankRate: null,
-    canSendOffer: true,
-    onCancelDraft: vi.fn(),
-    onSendCounter: vi.fn(),
-    onTradeWithBank: vi.fn(),
-    onSendOffer: vi.fn(),
+    ownColour: null,
     onChooseBuild: vi.fn(),
     ...change,
   };
@@ -173,66 +155,5 @@ describe('GameBottomRow', () => {
     expect(getButton(translate('plan.tile', { build: translate('build.road') })).disabled).toBe(
       false,
     );
-  });
-
-  it('offers the trade moves a draft allows', () => {
-    const props = rowProps({ mode: 'draft' });
-    mount(<GameBottomRow {...props} />);
-    expect(getButton(translate('trade.bank')).disabled).toBe(true);
-    press(translate('trade.send'));
-    press(translate('cancel'));
-    expect(props.onSendOffer).toHaveBeenCalledOnce();
-    expect(props.onCancelDraft).toHaveBeenCalledOnce();
-  });
-
-  it('shows on the trade button the rate a draft reached at a port or the bank', () => {
-    const props = rowProps({ mode: 'draft', canTradeWithBank: true, bankRate: 2 });
-    mount(<GameBottomRow {...props} />);
-    expect(document.querySelector('[data-testid=bank-rate]')?.textContent).toBe('2:1');
-    press(translate('trade.bankAtRate', { rate: 2 }));
-    expect(props.onTradeWithBank).toHaveBeenCalledOnce();
-    mount(<GameBottomRow {...rowProps({ mode: 'draft' })} />);
-    expect(document.querySelector('[data-testid=bank-rate]')).toBeNull();
-  });
-
-  it('sends a counter-offer only once it is complete', () => {
-    mount(<GameBottomRow {...rowProps({ mode: 'counter' })} />);
-    expect(getButton(translate('trade.counter')).disabled).toBe(true);
-  });
-
-  it('shows the setup steps during the opening placement', () => {
-    mount(<GameBottomRow {...rowProps({ mode: 'setup', setupStep: 1 })} />);
-    expect(findLabelled(translate('setup.label'))?.children).toHaveLength(4);
-  });
-
-  it.each(['draft', 'counter'] as const)(
-    'cancels the %s a lifted card opened on Escape, as « Annuler » does',
-    (mode) => {
-      const onCancelDraft = vi.fn();
-      mount(<GameBottomRow {...rowProps({ mode, onCancelDraft })} />);
-      act(() => {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      });
-      expect(onCancelDraft).toHaveBeenCalledOnce();
-      act(() => {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-      });
-      expect(onCancelDraft).toHaveBeenCalledOnce();
-    },
-  );
-
-  it('leaves the offer to a layer that took the Escape first, and cancels nothing outside a draft', () => {
-    const onCancelDraft = vi.fn();
-    mount(<GameBottomRow {...rowProps({ mode: 'draft', onCancelDraft })} />);
-    const taken = new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true });
-    taken.preventDefault();
-    act(() => {
-      document.dispatchEvent(taken);
-    });
-    mount(<GameBottomRow {...rowProps({ mode: 'build', onCancelDraft })} />);
-    act(() => {
-      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    });
-    expect(onCancelDraft).not.toHaveBeenCalled();
   });
 });

@@ -1,7 +1,8 @@
 import { selectLogFilterLabelKey, selectReactionLabelKey } from '@site/lib/game-labels.core';
 import type { PlayerColour, SeatIndex } from '@domain/game-settings.types';
 import { IconButton } from '@site/components/molecules/IconButton';
-import { LogLine, type LogSeat } from '@site/components/molecules/LogLine';
+import { LogLine } from '@site/components/molecules/LogLine';
+import type { LogSeat } from '@site/lib/log-line.core';
 import type { ShownConcept } from '@site/components/atoms/game-icons.core';
 import type { HeardReaction } from '@site/lib/game-cache.core';
 import { type LogEntry, type LogFilter, type LogPart, filterLog } from '@site/lib/log-entries.core';

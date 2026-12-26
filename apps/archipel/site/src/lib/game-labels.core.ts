@@ -6,7 +6,7 @@ import type { DevelopmentCardKind } from '@domain/game-state.types';
 import type { Reaction } from '@domain/views/live-message.types';
 import type { BuildChoice } from './build-choices.core';
 import type { CardRefusal } from './card-refusal.core';
-import type { CornerAction } from './game-screen.core';
+import type { ShownCorner } from './game-screen.core';
 import type { LogFilter, LogSentence } from './log-entries.core';
 
 export type ShareOutcome = 'shared' | 'copied' | 'failed';
@@ -96,10 +96,9 @@ const CORNER_LABEL_KEY = {
   'vote-done': 'corner.vote-done',
   voted: 'corner.voted',
   paused: 'corner.paused',
-  wait: 'corner.wait',
-} as const satisfies Readonly<Record<CornerAction['kind'], string>>;
+} as const satisfies Readonly<Record<ShownCorner['kind'], string>>;
 
-export function selectCornerLabelKey(kind: CornerAction['kind']) {
+export function selectCornerLabelKey(kind: ShownCorner['kind']) {
   return CORNER_LABEL_KEY[kind];
 }
 

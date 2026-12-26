@@ -88,7 +88,7 @@ function sheetProps(
     timeAway: null,
     isResuming: false,
     nameOf: () => 'Hugo',
-    seatOf: () => ({ name: 'Hugo', colour: 'blue' }),
+    seatOf: () => ({ name: 'Hugo', colour: 'blue', isBot: false }),
     sentenceOf: () => 'rolled',
     logTitle: 'Journal',
     onOpen: vi.fn(),
@@ -125,7 +125,9 @@ describe('GameSheets', () => {
   it('writes the whole name of a player on a line of the log', () => {
     const name = 'Marie-Charlotte Beaumont';
     mount(
-      <GameSheets {...sheetProps({ sheet: 'log', seatOf: () => ({ name, colour: 'blue' }) })} />,
+      <GameSheets
+        {...sheetProps({ sheet: 'log', seatOf: () => ({ name, colour: 'blue', isBot: false }) })}
+      />,
     );
     expect(document.querySelector('[role=dialog] li')?.textContent).toContain(name);
   });
@@ -148,15 +150,17 @@ describe('GameSheets', () => {
         {...sheetProps({
           sheet: 'log',
           logLines: [gain, refused],
-          seatOf: () => ({ name, colour: 'blue' }),
+          seatOf: () => ({ name, colour: 'blue', isBot: false }),
         })}
       />,
     );
     const drawnGain = document.querySelector('[role=dialog] [data-testid="log-gain"]');
-    expect(drawnGain?.textContent).toBe(`${name}+1+1+1+1`);
+    expect(drawnGain?.textContent).toBe(`${name}1111`);
     expect(drawnGain?.className).toContain('flex-wrap');
     expect(drawnGain?.className).not.toContain('whitespace-nowrap');
-    expect(document.querySelector('[role=dialog] .text-no')?.className).toContain('min-w-1/2');
+    expect(document.querySelector('[role=dialog] .text-no')?.parentElement?.className).toContain(
+      'min-w-1/2',
+    );
   });
 
   it('sends the tapped reaction', () => {

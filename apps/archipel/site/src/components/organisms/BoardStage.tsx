@@ -6,20 +6,16 @@ import type { Reaction } from '@domain/views/live-message.types';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
-import { EVENT_DIE_CONCEPTS, type ShownConcept } from '@site/components/atoms/game-icons.core';
+import { EVENT_DIE_CONCEPTS } from '@site/components/atoms/game-icons.core';
 import { isFigureConcept } from '@site/components/atoms/figure-icons.core';
 import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
-import { CornerButton } from '@site/components/molecules/CornerButton';
 import { TumblingDice } from '@site/components/molecules/TumblingDice';
 import { Board } from '@site/components/organisms/Board';
 import { BoardTopStrip } from '@site/components/organisms/BoardTopStrip';
-import { selectCornerLabelKey } from '@site/lib/game-labels.core';
-import { type CornerAction, readCornerAction } from '@site/lib/game-screen.core';
 import { selectOwnColour } from '@site/lib/panel-status.core';
 import { type RefusedSpot, selectReplayedShake } from '@site/lib/refused-spot.core';
 import type { PressManner } from '@site/lib/board/board-targets.core';
 import type { PlannedBuild } from '@site/lib/planned-builds.core';
-import { readCornerTally } from '@site/lib/rush-screen.core';
 import { useIsWideTable } from '@site/lib/wide-table.hook';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
 import { clsx } from 'clsx';
@@ -47,7 +43,6 @@ interface BoardStageProps {
   readonly eventDie: EventDieFace | null;
   readonly isPaused: boolean;
   readonly blockerMover: SeatPaint | null;
-  readonly corner: CornerAction;
   readonly deadline: string | null;
   readonly isSpectating: boolean;
   readonly spectatorCount: number;
@@ -57,35 +52,21 @@ interface BoardStageProps {
   readonly awaited: Action | null;
   readonly reaction: ShownReactionBubble | null;
   readonly onAction: (action: Action) => void;
-  readonly onCorner: () => void;
   readonly onOpenMenu: () => void;
   readonly onOpenReactions: () => void;
 }
 
-const CORNER_CONCEPTS = {
-  roll: 'action.roll',
-  'end-turn': 'action.end-turn',
-  'pass-build-window': 'action.pass-build-window',
-  'place-settlement': 'action.place-settlement',
-  'place-road': 'action.place-road',
-  'vote-done': 'action.vote-done',
-  voted: 'action.answer-trade',
-  paused: 'ui.pause',
-  wait: 'ui.waiting',
-} as const satisfies Readonly<Record<CornerAction['kind'], ShownConcept>>;
-
 // @FollowsBlueprint organism-presentational
 export function BoardStage(props: BoardStageProps) {
   const { t } = useTranslation('game');
-  const { refusal, reaction, lastRoll, corner, eventDie, isPaused } = props;
+  const { refusal, reaction, lastRoll, eventDie, isPaused } = props;
   const ownColour = selectOwnColour(props.view, props.seatColours);
   const isWide = useIsWideTable();
   const roll = props.view.diceHistory.at(-1) ?? null;
   const rollRevision = roll?.revision ?? null;
   const [restedRevision, setRestedRevision] = useState(rollRevision);
   const isTumbling = roll !== null && rollRevision !== restedRevision;
-  const isWaiting = readCornerAction(corner) === null;
-  const isWatchedByOthers = !props.isSpectating && props.spectatorCount > 0;
+  const isWatched = props.isSpectating || props.spectatorCount > 0;
   return (
     <div className="relative min-h-0 flex-1">
       <div className={clsx('h-full w-full', selectReplayedShake(refusal))}>
@@ -110,11 +91,13 @@ export function BoardStage(props: BoardStageProps) {
         onOpenMenu={props.onOpenMenu}
         onOpenReactions={props.onOpenReactions}
       />
-      {isWatchedByOthers ? (
+      {isWatched ? (
         <span
           className="bg-parchment-light/90 text-ink absolute bottom-2 left-2 flex h-8 items-center gap-1 rounded-full px-2 text-sm"
           role="status"
-          aria-label={t('spectators', { count: props.spectatorCount })}
+          aria-label={
+            props.isSpectating ? t('spectating') : t('spectators', { count: props.spectatorCount })
+          }
         >
           <GameIcon concept="ui.spectator" size={16} />
           <span>{props.spectatorCount}</span>
@@ -144,27 +127,6 @@ export function BoardStage(props: BoardStageProps) {
           )}
         </span>
       ) : null}
-      {props.isSpectating ? (
-        <span
-          className="bg-parchment-light text-ink absolute right-2 bottom-2 flex h-11 items-center gap-1 rounded-full px-3 text-sm"
-          role="status"
-          aria-label={t('spectating')}
-        >
-          <GameIcon concept="ui.spectator" size={18} />
-          <span>{props.spectatorCount}</span>
-        </span>
-      ) : (
-        <div className="absolute right-2 bottom-2">
-          <CornerButton
-            concept={CORNER_CONCEPTS[corner.kind]}
-            colour={ownColour}
-            label={t(selectCornerLabelKey(corner.kind))}
-            tally={readCornerTally(corner)}
-            isWide={isWide}
-            onPress={isWaiting ? undefined : props.onCorner}
-          />
-        </div>
-      )}
       {refusal === null ? null : (
         <span
           className="pointer-events-none absolute inset-0 flex items-center justify-center"

@@ -62,14 +62,13 @@
     "defender": "Chevalier"
   },
   "corner": {
-    "roll": "Lancer les dés",
-    "end-turn": "Finir le tour",
+    "roll": "Lancer",
     "pass-build-window": "Passer",
-    "wait": "En attente",
-    "place-settlement": "Place ta colonie",
-    "place-road": "Place ta route",
-    "vote-done": "Fini pour ce lancer",
-    "voted": "En attente des autres",
+    "end-turn": "Finir le tour",
+    "place-settlement": "Colonie",
+    "place-road": "Route",
+    "vote-done": "Fini",
+    "voted": "Fini",
     "paused": "En pause"
   },
   "dice": {

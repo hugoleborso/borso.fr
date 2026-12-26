@@ -16,13 +16,11 @@ export const CONTROL_KEEP_OUT_PIXELS = {
   phone: {
     menu: { width: 206, height: 49 },
     dice: { width: 118, height: 45 },
-    action: { width: 76, height: 76 },
     spectators: { width: 56, height: 44 },
   },
   wide: {
     menu: { width: 268, height: 69 },
     dice: { width: 170, height: 65 },
-    action: { width: 100, height: 100 },
     spectators: { width: 56, height: 44 },
   },
 } as const;
@@ -66,11 +64,10 @@ export function measureControlKeepOuts(opened: Bounds, viewport: Viewport): Shap
     });
   };
   const isWide = viewport.width >= NARROWEST_WIDE_BOARD_PIXELS;
-  const { menu, dice, action, spectators } = CONTROL_KEEP_OUT_PIXELS[isWide ? 'wide' : 'phone'];
+  const { menu, dice, spectators } = CONTROL_KEEP_OUT_PIXELS[isWide ? 'wide' : 'phone'];
   return [
     boxAt(menu, { across: 0, down: 0 }),
     boxAt(dice, { across: 1, down: 0 }),
-    boxAt(action, { across: 1, down: 1 }),
     boxAt(spectators, { across: 0, down: 1 }),
   ];
 }

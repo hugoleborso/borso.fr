@@ -93,16 +93,9 @@ describe('the label keys', () => {
     expect(
       isTranslated(
         'game',
-        (
-          [
-            'roll',
-            'end-turn',
-            'pass-build-window',
-            'place-settlement',
-            'place-road',
-            'wait',
-          ] as const
-        ).map(selectCornerLabelKey),
+        (['roll', 'end-turn', 'pass-build-window', 'place-settlement', 'place-road'] as const).map(
+          selectCornerLabelKey,
+        ),
       ),
     ).toBe(true);
     expect(isTranslated('game', DEVELOPMENT_CARDS.map(selectDevelopmentLabelKey))).toBe(true);

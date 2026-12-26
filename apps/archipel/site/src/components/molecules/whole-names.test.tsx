@@ -80,7 +80,7 @@ const FILES_THAT_CUT_A_TEXT = [
 ];
 
 describe('the components that cut a text', () => {
-  it('are the ones that cut a label or a name of ten letters, and no other', () => {
+  it('are the ones that cut a label or a name beside its cards, and no other', () => {
     const sources = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}'], {
       query: '?raw',
       import: 'default',

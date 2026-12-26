@@ -41,7 +41,7 @@ const ROLLS: readonly DicePair[] = [
   [5, 6],
   [6, 6],
 ];
-const STILL_PARTS = ['hand', 'bottom-row', 'bank', 'log-strip'];
+const STILL_PARTS = ['hand', 'bottom-row', 'bank', 'action-row'];
 
 const stage: { site: { server: ViteDevServer; address: string } | null; browser: Browser | null } =
   { site: null, browser: null };
@@ -79,14 +79,14 @@ async function measureOnce({ page }: BrowserTable, shown: string) {
 
 async function readClippedLine(page: Page): Promise<string | null> {
   return await page.evaluate(() => {
-    const strip = document.querySelector('[data-testid=log-strip] button');
-    if (strip === null) return null;
-    const box = strip.getBoundingClientRect();
-    const isCut = [...strip.querySelectorAll('[data-testid=log-gain], .truncate')].some((part) => {
+    const button = document.querySelector('[data-testid=log-button]');
+    if (button === null) return null;
+    const box = button.getBoundingClientRect();
+    const isCut = [...button.querySelectorAll('[data-testid=log-gain], .truncate')].some((part) => {
       const { top, bottom, right } = part.getBoundingClientRect();
       return top < box.top || bottom > box.bottom || right > box.right;
     });
-    return isCut ? strip.textContent : null;
+    return isCut ? button.textContent : null;
   });
 }
 
@@ -257,15 +257,17 @@ describe.each(VIEWPORTS)('the board on a window of $width px', (viewport) => {
   it.each(BOARD_FIXTURE_NAMES)(
     'shows the whole log line of every roll of a %s game',
     async (name) => {
-      const table = await openStage(dealTo(startMain(name, 0), {}), viewport);
+      const table = await openStage(dealTo(startMain(name, 1), {}), viewport);
+      const shapes = table.page.locator('[data-testid=log-button][data-shape=wide]');
+      expect(await shapes.count()).toBe(viewport.width >= WIDE_TABLE_WIDTH ? 0 : 1);
       const lines: (string | null)[] = [];
       const gains: number[] = [];
       for (const dice of ROLLS) {
         const { turn, revision, ...rest } = table.read();
         if (turn === null) throw new Error('nobody plays');
-        const opening = { ...turn, seat: 0, hasRolled: false } as const;
+        const opening = { ...turn, seat: 1, hasRolled: false } as const;
         await table.show({ ...rest, phase: 'roll', turn: opening, revision: revision + 1 });
-        await table.play(0, { type: 'roll' }, { dice, eventDie: 'trade', progressCards: [] });
+        await table.play(1, { type: 'roll' }, { dice, eventDie: 'trade', progressCards: [] });
         gains.push(await table.page.locator('[data-testid=log-gain]').count());
         lines.push(await readClippedLine(table.page));
       }

@@ -32,18 +32,16 @@ describe('measureControlKeepOuts', () => {
     ['phone', 400],
     ['wide', NARROWEST_WIDE_BOARD_PIXELS],
   ] as const)(
-    'names in board units the corners the strip, the action button and the spectators cover on a %s',
+    'names in board units the corners the strip and the spectators cover on a %s',
     (table, width) => {
       const opened = { left: 3, top: 5, width: 4, height: 2 };
       const pixelsPerUnit = width / opened.width;
       const viewport = { ...VIEWPORT, width, height: width / 2 };
       const zones = measureControlKeepOuts(opened, viewport);
-      const [menu, dice, action, spectators] = zones;
+      const [menu, dice, spectators] = zones;
       expect([menu?.left, menu?.top]).toEqual([3, 5]);
       expect(dice?.right).toBeCloseTo(7, PRECISION);
       expect(dice?.top).toBeCloseTo(5, PRECISION);
-      expect(action?.right).toBeCloseTo(7, PRECISION);
-      expect(action?.bottom).toBeCloseTo(7, PRECISION);
       expect(spectators?.left).toBeCloseTo(3, PRECISION);
       expect(spectators?.bottom).toBeCloseTo(7, PRECISION);
       const sizes = Object.values(CONTROL_KEEP_OUT_PIXELS[table]);
@@ -171,7 +169,7 @@ describe('frameOpening', () => {
     const opened = frameOpening(layOut([], [makePort(sea)]), roomy);
     expect(opened.top).toBeLessThan(-0.5);
     expect(countHidden(opened, portsAt([sea]), roomy)).toBe(0);
-    const number = { x: 4.9, y: 2.4 };
+    const number = { x: -1.6, y: 2 };
     const far = { x: 0.7, y: -0.6 };
     const uncovered = frameOpening(layOut([], [makePort(far), makePort(far)]), roomy);
     expect(countHidden(uncovered, portsAt([far]), roomy)).toBe(0);

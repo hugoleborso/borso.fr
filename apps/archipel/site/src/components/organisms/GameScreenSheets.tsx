@@ -2,7 +2,7 @@ import type { Action } from '@domain/action.types';
 import type { ProgressCardKind } from '@domain/cities/cities.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import { TimeSince } from '@site/components/atoms/RunningClock';
-import type { LogSeat } from '@site/components/molecules/LogLine';
+import type { LogSeat } from '@site/lib/log-line.core';
 import { BankRow } from '@site/components/organisms/BankRow';
 import { GameSheets, type OpenSheet } from '@site/components/organisms/GameSheets';
 import { listAwayEntries } from '@site/lib/away-entries.core';
