@@ -44,8 +44,8 @@ final class Page: UIViewController, WKScriptMessageHandler {
       .split(separator: "\n").map(String.init)
     for screen in screens {
       let result = try? await web.evaluateJavaScript(screen)
-      mark("screen \(screen) -> \(String(describing: result))")
-      await wait(4)
+      mark("screen \(String(describing: result))")
+      await wait(2)
       await turn(.landscapeRight, "landscape")
       await turn(.portrait, "portrait")
     }
