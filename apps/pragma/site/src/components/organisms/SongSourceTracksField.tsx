@@ -57,7 +57,7 @@ function SourceTrackRow({ track, onRemove }: SourceTrackRowProps): JSX.Element {
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={composeClassName(
         'flex min-h-14 items-start gap-2 py-1.5 max-sm:short-screen:min-h-11 max-sm:short-screen:py-0 sm:gap-3',
-        isDragging && 'opacity-40',
+        isDragging && 'relative z-10 bg-raised shadow-cover',
       )}
     >
       <IconButton

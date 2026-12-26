@@ -21,8 +21,8 @@ export interface SongIdentityFieldsProps {
   readonly onDelete: (() => void) | null;
 }
 
-const TAB_BAR_ROOM_CLASS =
-  'h-[calc(3.5rem+env(safe-area-inset-bottom))] shrink-0 lg:hidden stage-landscape:hidden';
+const BOTTOM_ROOM_CLASS =
+  'h-[calc(3.5rem+env(safe-area-inset-bottom))] shrink-0 lg:h-4 stage-landscape:hidden';
 
 // @FollowsBlueprint organism-presentational
 export function SongIdentityFields({
@@ -56,7 +56,7 @@ export function SongIdentityFields({
         onChange={(next) => onChange(applySourceTracksToDraft(draft, next))}
       />
       {onDelete === null ? null : <SongDeleteAction onDelete={onDelete} />}
-      <div aria-hidden="true" data-bottom-room className={TAB_BAR_ROOM_CLASS} />
+      <div aria-hidden="true" data-bottom-room className={BOTTOM_ROOM_CLASS} />
     </>
   );
 }

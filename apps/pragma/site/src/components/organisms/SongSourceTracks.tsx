@@ -20,6 +20,8 @@ export interface SongSourceTracksProps {
 
 const NONE: readonly never[] = [];
 const COVER_CLASS = 'my-0.5 self-start';
+const ROW_RULE_CLASS =
+  'relative not-first:before:absolute not-first:before:inset-x-1.5 not-first:before:-top-px not-first:before:h-px not-first:before:bg-rule';
 
 // @FollowsBlueprint organism-presentational
 export function SongSourceTracks({ tracks, durationSeconds }: SongSourceTracksProps): JSX.Element {
@@ -44,10 +46,10 @@ export function SongSourceTracks({ tracks, durationSeconds }: SongSourceTracksPr
       </div>
       <ol
         // eslint-disable-next-line borso/no-vertical-scroll-container -- the source tracks, the one list of a tab whose page does not scroll
-        className="-mx-1.5 my-0 min-h-0 flex-1 list-none divide-y divide-rule overflow-y-auto p-0"
+        className="-mx-1.5 my-0 min-h-0 flex-1 list-none divide-y divide-transparent overflow-y-auto p-0"
       >
         {tracks.map((track) => (
-          <li key={track.deezerTrackId}>
+          <li key={track.deezerTrackId} className={ROW_RULE_CLASS}>
             <ListRow
               isChevronShown={false}
               className="min-h-14 px-1.5 py-1.5 max-sm:short-screen:min-h-11 max-sm:short-screen:py-0"
