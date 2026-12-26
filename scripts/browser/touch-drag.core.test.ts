@@ -68,7 +68,9 @@ describe('judgeTouchDrag', () => {
   it('refuses a drag that lifted somewhere other than the to element', () => {
     expect(judgeTouchDrag(PIECE_DRAG, false)).toStrictEqual({
       isRealDrag: false,
-      problems: ['the touch did not lift over the to element'],
+      problems: [
+        'the touch lifted over neither the to element nor a from element the page carried',
+      ],
     });
   });
 });
@@ -174,7 +176,7 @@ describe('parseTouchDragArguments', () => {
     expect(parseTouchDragArguments(['--from', '#a', '--to', '#b', '--socket', ''])).toBeNull();
   });
 
-  it('reads a swipe, with eight steps and a 60 ms hold by default', () => {
+  it('reads a swipe, with eight steps, no press and a 60 ms hold by default', () => {
     expect(
       parseTouchDragArguments([...ON_PAGE, '--from', '#chart', '--by', '-120,8']),
     ).toStrictEqual({
@@ -182,6 +184,7 @@ describe('parseTouchDragArguments', () => {
       toSelector: '',
       offset: { x: -120, y: 8 },
       steps: 8,
+      pressMilliseconds: 0,
       holdMilliseconds: 60,
       socketUrl: PAGE_SOCKET,
     });
@@ -197,6 +200,8 @@ describe('parseTouchDragArguments', () => {
         '#b',
         '--steps',
         '20',
+        '--press',
+        '300',
         '--hold',
         '1500',
       ]),
@@ -205,6 +210,7 @@ describe('parseTouchDragArguments', () => {
       toSelector: '#b',
       offset: null,
       steps: 20,
+      pressMilliseconds: 300,
       holdMilliseconds: 1500,
       socketUrl: PAGE_SOCKET,
     });

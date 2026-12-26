@@ -387,4 +387,19 @@ describe('the bounded Spotify lookup pass (back-e2e)', () => {
     expect(await runPass(spotify.options)).toMatchObject({ found: 1, songs: [] });
     expect(await readStoredAnswers()).toStrictEqual([{ track: null, checkedAt: null }]);
   });
+
+  it('drops an answer about ISRCs a song with no Deezer track left meanwhile', async () => {
+    const [song] = await testDatabase()
+      .insert(songTable)
+      .values({ title: 'By ISRC alone', status: 'idea', isrcs: JSON.stringify([isrcOf(1)]) })
+      .returning({ id: songTable.id });
+    const spotify = fakeSpotify(async (position) => {
+      await updateSong(song?.id ?? '', { isrcs: [isrcOf(2)] });
+      return foundAnswer(position);
+    });
+
+    expect(await runPass(spotify.options)).toMatchObject({ found: 1, songs: [] });
+    expect(await readStoredAnswers()).toStrictEqual([{ track: null, checkedAt: null }]);
+    expect(spotify.asked).toStrictEqual([1]);
+  });
 });

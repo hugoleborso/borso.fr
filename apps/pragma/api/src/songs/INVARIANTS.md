@@ -30,6 +30,9 @@ Held by: `spotify-lookup-pass.service.test.ts` › stores a track or a dated abs
 - A save that changes a song's Deezer track clears the date of Spotify's answer
   about the old one.
 Held by: `songs.controller.test.ts` › never pairs the old Deezer track with the Spotify track of the new one when two saves race
+- An answer about a song's own track is dropped when a save changed the song's
+  ISRCs while Spotify answered.
+Held by: `spotify-lookup-pass.service.test.ts` › drops an answer about ISRCs a song with no Deezer track left meanwhile
 
 ## Source track
 

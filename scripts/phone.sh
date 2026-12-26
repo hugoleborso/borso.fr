@@ -9,7 +9,7 @@
 # Usage:
 #   scripts/phone.sh start <url>                   open url in the "phone" session at 375 x 812
 #   scripts/phone.sh touch '<target>' [<hold ms>]  real touch tap on the first visible match, a long press past 60 ms
-#   scripts/phone.sh drag '<from>' '<to>'          real touch drag between two first visible matches
+#   scripts/phone.sh drag '<from>' '<to>' [<hold ms>]  real touch drag between two first visible matches; a hold presses that long before it moves
 #   scripts/phone.sh swipe '<from>' <dx> <dy> [<hold ms>]  real touch swipe by dx, dy px; a hold keeps it down to screenshot mid-swipe
 #   scripts/phone.sh stop                          close the session
 #
@@ -56,8 +56,8 @@ case "${1:-}" in
     ;;
   drag | swipe)
     if [ "$1" = drag ]; then
-      [ $# -eq 3 ] || fail "usage: scripts/phone.sh drag '<from target>' '<to target>'" 2
-      destination=(--to "$3")
+      [ $# -eq 3 ] || [ $# -eq 4 ] || fail "usage: scripts/phone.sh drag '<from target>' '<to target>' [<hold ms>]" 2
+      destination=(--to "$3" --press "${4:-0}")
     else
       [ $# -eq 4 ] || [ $# -eq 5 ] || fail "usage: scripts/phone.sh swipe '<from target>' <dx px> <dy px> [<hold ms>]" 2
       destination=(--by "$3,$4" --hold "${5:-60}")
@@ -69,6 +69,6 @@ case "${1:-}" in
     agent-browser --session "$SESSION" close
     ;;
   *)
-    fail "usage: scripts/phone.sh start <url> | touch '<target>' [<hold ms>] | drag '<from>' '<to>' | swipe '<from>' <dx> <dy> [<hold ms>] | stop"
+    fail "usage: scripts/phone.sh start <url> | touch '<target>' [<hold ms>] | drag '<from>' '<to>' [<hold ms>] | swipe '<from>' <dx> <dy> [<hold ms>] | stop"
     ;;
 esac

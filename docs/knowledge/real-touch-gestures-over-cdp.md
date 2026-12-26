@@ -26,7 +26,7 @@ differently under them, and that difference is where the bugs are; see
 | --- | --- |
 | Layout, sizes, overflow, screenshots | `agent-browser` |
 | Does a real tap land, as touch, at phone width | `scripts/phone.sh touch '<css selector>'` |
-| Does a touch drag from one element to another land | `scripts/phone.sh drag '<from>' '<to>'` |
+| Does a touch drag from one element to another land | `scripts/phone.sh drag '<from>' '<to>' [<hold ms>]` |
 | Any other swipe on touch | CDP `Input.dispatchTouchEvent`, below |
 | Mouse-only behaviour (text selection, hover) | `agent-browser` |
 
@@ -34,7 +34,10 @@ differently under them, and that difference is where the bugs are; see
 
 `drag` exits 0 when a `touchstart` reached the from element, a `touchmove` and
 a `touchend` fired, no `pointercancel` came, and the touch lifted over the to
-element. It does not say the page acted on the drop, so read that back with
+element, or over a from element the page carried under the finger while the to
+element slid away, as a sortable list does. A third argument presses that many
+ms before the first move, for a row that lifts only after a long press. It does
+not say the page acted on the drop, so read that back with
 `agent-browser --session phone eval`. Measured 2026-11-14 on a static page:
 
 - An element with no touch listener and no `touch-action: none` gets a
