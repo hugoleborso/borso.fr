@@ -13,6 +13,7 @@
     "./notifications/web-push": "./notifications/web-push.adapter.ts",
     "./notifications/web-push-outcome": "./notifications/web-push.core.ts",
     "./build/browser-floor": "./build/browser-floor.config.ts",
+    "./build/clear-of-midnight": "./build/clear-of-midnight.setup.js",
     "./build/jsdom-missing-apis": "./build/jsdom-missing-apis.setup.js",
     "./build/local-api-proxy": "./build/local-api-proxy.config.ts",
     "./account-handling/account-handling": "./account-handling/account-handling.adapter.ts",
