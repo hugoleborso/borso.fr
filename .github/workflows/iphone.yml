@@ -68,6 +68,8 @@ jobs:
           xcrun simctl boot "$udid"
           xcrun simctl bootstatus "$udid"
       - name: Drive Safari
+        # Ends before the job does, so a step that hangs still leaves its pictures and log.
+        timeout-minutes: 15
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/iphone"
