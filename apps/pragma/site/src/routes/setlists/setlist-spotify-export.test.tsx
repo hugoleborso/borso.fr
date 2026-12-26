@@ -146,6 +146,17 @@ describe('the export of a setlist to Spotify', () => {
     );
   });
 
+  it('counts the songs left out on the tab of the songs only', async () => {
+    renderPage({ setlist: EXPORTED.setlist });
+    await screen.findByRole('link', { name: 'Spotify playlist' });
+    await tapMenuEntry('Update the playlist');
+    expect(await screen.findByRole('button', { name: '1 not on Spotify' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Lineup' }));
+    expect(screen.queryByRole('button', { name: '1 not on Spotify' })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Songs' }));
+    expect(screen.getByRole('button', { name: '1 not on Spotify' })).toBeTruthy();
+  });
+
   it('cannot be tapped twice while Spotify is answering', async () => {
     const answer = deferred<Response>();
     renderPage({ exportAnswer: answer.promise });

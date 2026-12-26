@@ -72,3 +72,5 @@
 2026-12-26	screenshot-page-health	context	1
 2026-12-26	worktree-dependencies	context	1
 2026-12-26	gh-pr-create	refuse	2
+2026-12-26	notification-gets-no-reply	context	8
+2026-12-26	session-start	context	1

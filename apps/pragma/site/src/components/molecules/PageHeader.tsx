@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { hasExtremeName, isExtremeName, selectTitleSize } from '../../lib/title-size.utils';
 import { composeClassName } from '../atoms/class-name.utils';
+import { FoldOnPhone } from '../atoms/FoldOnPhone';
 import { PageTitle } from '../atoms/PageTitle';
 import { Overline } from '../atoms/Overline';
 import { BackLink } from './BackLink';
@@ -22,6 +23,7 @@ export interface PageHeaderProps {
   children?: ReactNode;
   className?: string;
   isTightOnLowPhone?: boolean;
+  isFoldedOnPhone?: boolean | undefined;
 }
 
 const ONE_LINE_CLASS = {
@@ -29,6 +31,13 @@ const ONE_LINE_CLASS = {
     'low-phone-with-strip:flex low-phone-with-strip:flex-wrap low-phone-with-strip:items-baseline low-phone-with-strip:gap-x-1',
   group: 'low-phone-with-strip:contents',
   title: 'low-phone-with-strip:flex-auto',
+} as const;
+const GLIDE_CLASS = 'transition-[margin] duration-200 motion-reduce:transition-none';
+const SUBTITLE_LINE_CLASS = 'low-phone-with-strip:order-1 low-phone-with-strip:basis-full';
+const BACK_LINE_CLASS_BY_FOLD = {
+  open: 'low-phone-with-strip:self-baseline low-phone-with-strip:min-w-0 low-phone-with-strip:max-w-max low-phone-with-strip:flex-[999_1_10rem]',
+  folded:
+    'max-sm:whitespace-nowrap low-phone-with-strip:min-w-0 low-phone-with-strip:flex-[0_0_0rem]',
 } as const;
 const TIGHT_WITH_STRIP_CLASS = 'low-phone-with-strip:pt-(--top-inset) low-phone-with-strip:pb-1';
 
@@ -44,12 +53,15 @@ export function PageHeader({
   children,
   className,
   isTightOnLowPhone = false,
+  isFoldedOnPhone,
 }: PageHeaderProps): JSX.Element {
   const isOnBackLine =
     back !== undefined &&
     leading === undefined &&
     inline === undefined &&
     selectTitleSize(title) === 'regular';
+  const glideClass = isFoldedOnPhone === undefined ? undefined : GLIDE_CLASS;
+  const foldState = isFoldedOnPhone === true ? 'folded' : 'open';
   const isTitleOnOneLine = subtitle !== undefined && leading === undefined && isExtremeName(title);
   const isSubtitleCut = typeof subtitle === 'string' && hasExtremeName(subtitle);
   return (
@@ -62,7 +74,12 @@ export function PageHeader({
       )}
     >
       {back === undefined ? null : (
-        <BackLink to={back.to} label={back.label} isOnTitleLine={isOnBackLine} />
+        <FoldOnPhone
+          isFolded={isFoldedOnPhone}
+          className={isOnBackLine ? BACK_LINE_CLASS_BY_FOLD[foldState] : undefined}
+        >
+          <BackLink to={back.to} label={back.label} isOnTitleLine={isOnBackLine} />
+        </FoldOnPhone>
       )}
       {crumb !== undefined && crumb !== null && (
         <Overline className="mb-2 hidden sm:block">{crumb}</Overline>
@@ -73,6 +90,8 @@ export function PageHeader({
           isTightOnLowPhone && 'low-phone:gap-y-1',
           isOnBackLine && ONE_LINE_CLASS.group,
           back !== undefined && !isOnBackLine && 'low-phone-with-strip:-mt-2',
+          glideClass,
+          isFoldedOnPhone === true && 'max-sm:mt-0! max-sm:items-center',
         )}
       >
         <div
@@ -96,21 +115,27 @@ export function PageHeader({
                 'sm:mb-1',
                 isOnBackLine && ONE_LINE_CLASS.title,
                 isTitleOnOneLine && 'low-phone-with-strip:line-clamp-1',
+                isFoldedOnPhone === true && 'max-sm:line-clamp-1! max-sm:mb-0',
               )}
               isSmallerOnLowPhone={isTightOnLowPhone}
             />
             {subtitle !== undefined && subtitle !== null && (
-              <div
-                title={typeof subtitle === 'string' ? subtitle : undefined}
-                className={composeClassName(
-                  'text-meta text-ink-soft',
-                  isSubtitleCut && 'low-phone:line-clamp-2',
-                  isSubtitleCut && isTitleOnOneLine && 'low-phone-with-strip:line-clamp-1',
-                  isOnBackLine && 'low-phone-with-strip:order-1 low-phone-with-strip:basis-full',
-                )}
+              <FoldOnPhone
+                isFolded={isFoldedOnPhone}
+                className={isOnBackLine ? SUBTITLE_LINE_CLASS : undefined}
               >
-                {subtitle}
-              </div>
+                <div
+                  title={typeof subtitle === 'string' ? subtitle : undefined}
+                  className={composeClassName(
+                    'text-meta text-ink-soft',
+                    isSubtitleCut && 'low-phone:line-clamp-2',
+                    isSubtitleCut && isTitleOnOneLine && 'low-phone-with-strip:line-clamp-1',
+                    isOnBackLine && SUBTITLE_LINE_CLASS,
+                  )}
+                >
+                  {subtitle}
+                </div>
+              </FoldOnPhone>
             )}
           </div>
           {inline === undefined ? null : (
@@ -133,6 +158,8 @@ export function PageHeader({
           data-page-header-children
           className={composeClassName(
             'mt-2 sm:mt-3',
+            glideClass,
+            isFoldedOnPhone === true && 'max-sm:mt-0!',
             isTightOnLowPhone && 'low-phone:mt-1',
             'low-phone-with-strip:mt-0',
             isOnBackLine && 'low-phone-with-strip:order-2 low-phone-with-strip:basis-full',
