@@ -50,6 +50,7 @@ describe('screenFits', () => {
 
   it.each([
     ['a screen that fits', '"[]"'],
+    ['a page a menu locks', '"not judged, the page is locked with 147 px under the window"'],
     ['an answer that is not a scan', '✗ Evaluation error: "[no page]"'],
     ['an answer cut short', '"[half"'],
   ])('says nothing for %s', (_shape, scan) => {

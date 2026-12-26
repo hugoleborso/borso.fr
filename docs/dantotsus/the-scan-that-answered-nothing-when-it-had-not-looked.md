@@ -65,7 +65,7 @@ A first version listed the buttons a locked page puts under the window. The revi
 
 ## Eradication
 
-**Type:** DevX check (level 2). `[]` now means only that the scan looked and found nothing. A test holds each of the other answers.
+**Type:** DevX check (level 2). For the height of a page, `[]` now means only that the scan looked and found nothing. A test holds each of the other answers.
 
 **Reference:** the commit adding this file.
 
@@ -81,6 +81,6 @@ A first version listed the buttons a locked page puts under the window. The revi
 375x553 locked body, text 700 not judged, the page is locked with 147 px under the window
 ```
 
-**Limit:** a cut inside a locked box that is not the page is not reported.
+**Limit:** a cut inside a locked box that is not the page is not reported, and neither is a part cut on the right of a page locked in width, as every page of Pragma is. The visual validator lists what passes the right edge by a script of its own.
 
 **Similar instances:** `grep -rn "return '\[\]'" scripts` finds no other. `screenshot-page-health`, the hook beside it, was silent on a blank tab for the same reason, and now names it.
