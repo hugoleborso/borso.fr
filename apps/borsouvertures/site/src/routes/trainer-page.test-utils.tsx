@@ -106,6 +106,20 @@ export async function pressButton(name: string | RegExp): Promise<void> {
   });
 }
 
+const HOLDS_A_BAR =
+  /(?:^|[\s:])-?(?:relative|absolute|sticky|transform|translate|scale|rotate|animate|filter|backdrop|perspective|will-change|contain|@container|\[container|\[transform)/;
+
+export function listHoldersBelowTheRoot(bar: Element | null): string[] {
+  const holders: string[] = [];
+  let parent = bar?.parentElement;
+  while (parent?.matches('[data-app-scroll]') === false) {
+    if (HOLDS_A_BAR.test(parent.className)) holders.push(parent.className);
+    parent = parent.parentElement;
+  }
+  if (!parent) throw new Error('the bar is outside the shell');
+  return holders;
+}
+
 export async function selectExploreTab(): Promise<void> {
   await readOpeningsRequest();
   await pressButton('Train');

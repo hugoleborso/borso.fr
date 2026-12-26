@@ -920,6 +920,8 @@
 
 @layer base {
   :root {
+    height: 100%;
+    overflow: hidden;
     color-scheme: dark;
     background-color: var(--color-page);
     overscroll-behavior: none;
@@ -969,7 +971,8 @@
   }
 
   body {
-    min-height: 100svh;
+    height: 100%;
+    overflow: hidden;
     background-color: var(--color-page);
     color: var(--color-ink);
     font-family: var(--font-sans);
@@ -981,8 +984,9 @@
   }
 
   #root {
-    min-height: 100svh;
-    overflow-x: clip;
+    position: relative;
+    height: 100svh;
+    overflow: clip;
   }
 
   ::selection {

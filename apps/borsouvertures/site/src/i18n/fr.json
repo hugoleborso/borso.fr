@@ -321,7 +321,7 @@
     "lichess": {
       "name": "Lichess chess-openings",
       "licence": "CC0 1.0",
-      "description": "Les noms et les coups de l'onglet Explorer viennent de Lichess.",
+      "description": "Les noms et les coups des ouvertures.",
       "link": "lichess-org/chess-openings sur GitHub"
     },
     "wikipedia": {
@@ -333,7 +333,7 @@
     "stockfish": {
       "name": "Stockfish {{version}}",
       "licence": "GPL-3.0",
-      "description": "Stockfish vérifie les coups des decks. C'est un programme séparé, distribué sans modification.",
+      "description": "Il vérifie chaque coup des decks. Ses fichiers sont distribués avec l'application sans modification, comme un programme séparé.",
       "source-link": "Code source à l'étiquette {{tag}}",
       "licence-link": "Texte de la licence",
       "digests": "SHA-256 des fichiers distribués",
@@ -968,7 +968,7 @@
       "puzzles": {
         "name": "Problèmes Lichess",
         "licence": "CC0 1.0, domaine public",
-        "description": "Les problèmes et leur classement viennent de la base ouverte de Lichess.",
+        "description": "Les problèmes et leur classement.",
         "link": "database.lichess.org"
       },
       "tournament": {
