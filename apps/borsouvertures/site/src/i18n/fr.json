@@ -863,7 +863,6 @@
         "title": "Cette partie n'est pas sur cet appareil",
         "message": "Importe tes parties ici pour la retrouver."
       },
-      "facts": "{{outcome}} · {{cadence}} · {{rating}} · {{date}}",
       "previous": "Coup précédent",
       "next": "Coup suivant",
       "start": "Position de départ",

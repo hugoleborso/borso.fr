@@ -64,6 +64,9 @@ const POINTS_CLASS =
   ' inline-flex items-center justify-center shrink-0 min-w-13 min-h-(--points-height) px-2 rounded-points text-2xl leading-none tabular-nums ' +
   'bg-points text-on-points shadow-points animate-points-in';
 
+const ACTIONS_CLASS =
+  'flex items-center gap-3 @max-[18.5rem]:-ml-1 @max-[18.5rem]:gap-1 @max-[18.5rem]:[&>button]:px-1 @max-[18.5rem]:[&>div_span]:px-2';
+
 // @FollowsBlueprint molecule-local-state
 export function TrainingVerdict({
   coach,
@@ -109,19 +112,21 @@ export function TrainingVerdict({
           </p>
         </div>
       ) : null}
-      <div className="flex items-center gap-3 shrink-0 mt-auto">
-        {hasMoreToRead ? (
-          <Button
-            label={t('training.read-all')}
-            variant="quiet"
-            onActivate={() => setIsSheetOpen(true)}
-          />
-        ) : null}
-        {onAnalyse === null ? null : (
-          <Button label={t('training.analysis.open')} variant="quiet" onActivate={onAnalyse} />
-        )}
-        <div className="grid flex-1">
-          <Button label={t('training.next')} variant="primary" size="large" onActivate={onNext} />
+      <div className="shrink-0 mt-auto @container">
+        <div className={ACTIONS_CLASS}>
+          {hasMoreToRead ? (
+            <Button
+              label={t('training.read-all')}
+              variant="quiet"
+              onActivate={() => setIsSheetOpen(true)}
+            />
+          ) : null}
+          {onAnalyse === null ? null : (
+            <Button label={t('training.analysis.open')} variant="quiet" onActivate={onAnalyse} />
+          )}
+          <div className="grid flex-1">
+            <Button label={t('training.next')} variant="primary" size="large" onActivate={onNext} />
+          </div>
         </div>
       </div>
       {isSheetOpen ? (

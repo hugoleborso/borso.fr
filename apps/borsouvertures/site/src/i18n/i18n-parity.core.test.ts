@@ -29,7 +29,6 @@ const IDENTICAL_VALUE_REASON_BY_KEY: Readonly<Record<string, string>> = {
   'games.cadence.blitz': 'blitz, the same word in French',
   'games.cadence.bullet': 'bullet, the word French players use',
   'games.grade.excellent': 'excellent, the same word in French',
-  'games.page.facts': 'four values between middle dots',
   'games.page.graded-position': 'a grade, a middle dot and two numbers',
   'games.page.position': 'two numbers and a slash',
   'games.row.facts': 'three values between middle dots',

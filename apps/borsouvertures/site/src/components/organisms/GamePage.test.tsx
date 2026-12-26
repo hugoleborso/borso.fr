@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render, screen } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeAll, expect, it, vi } from 'vitest';
@@ -52,6 +52,12 @@ function listArrowMoves(): string[] {
   );
 }
 
+function readRowOfButton(name: string) {
+  const row = screen.getByRole('button', { name }).parentElement;
+  if (row === null) throw new Error(`${name} is in no row`);
+  return within(row);
+}
+
 async function showGame(gameId: string): Promise<void> {
   await act(async () => {
     openScreen({ kind: 'game', gameId });
@@ -99,6 +105,28 @@ it('says a game is not on this device, and leads back to the list', async () => 
   expect(screen.queryByText('{"kind":"games"}')).not.toBeNull();
 });
 
+it('cuts the name of the opponent in the header, never the rating, the facts or the date', async () => {
+  await showGame(GAME_ID);
+  const header = within(screen.getByRole('banner'));
+  const [name] = header.getByRole('heading').querySelectorAll('.truncate');
+  expect(name?.textContent).toBe(buildPlayedGame().opponentName);
+  expect(document.querySelectorAll('header .truncate')).toHaveLength(1);
+  for (const kept of [
+    `(${buildPlayedGame().opponentRating})`,
+    'Lost · Blitz · 1310',
+    'Dec 10, 2026',
+  ]) {
+    header.getByText(kept);
+  }
+});
+
+it('leaves the state to its button, and says it to a screen reader, before an analysis', async () => {
+  await showGame(GAME_ID);
+  const state = screen.getByText('I have not graded the moves of this game yet.');
+  expect(state.closest('.sr-only')).not.toBeNull();
+  screen.getByRole('button', { name: 'Analyse this game' });
+});
+
 it('asks for the analysis of the game, shows it running, stops it and retries it', async () => {
   await showGame(GAME_ID);
   expect(screen.getByRole('link', { name: 'Chess.com' }).getAttribute('href')).toBe(
@@ -117,14 +145,17 @@ it('asks for the analysis of the game, shows it running, stops it and retries it
   act(() => {
     replaceAnalysisProgress(progress);
   });
-  screen.getByText('Grading the moves...');
+  expect(readRowOfButton('Stop').queryByText('Grading the moves...')).not.toBeNull();
+  expect(readRowOfButton('Stop').queryByRole('progressbar')).not.toBeNull();
   expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('25');
   await userEvent.click(screen.getByRole('button', { name: 'Stop' }));
   expect(stopGameAnalysis).toHaveBeenCalledOnce();
   act(() => {
     replaceAnalysisProgress({ ...progress, status: 'failed' });
   });
-  screen.getByRole('button', { name: 'Try the analysis again' });
+  expect(
+    readRowOfButton('Try the analysis again').queryByText(/^The analysis could not finish/),
+  ).not.toBeNull();
 });
 
 it('walks through the moves, jumps to a blunder and opens its replay', async () => {

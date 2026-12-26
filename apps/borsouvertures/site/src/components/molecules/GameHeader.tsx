@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { ExternalLink } from '@/components/atoms/ExternalLink';
+import { OpponentLabel } from '@/components/atoms/OpponentLabel';
 import { formatGameDate } from '@/games/game-date.utils';
 import type { PlayedGame } from '@/games/played-game.types';
 import { BoardStageHeader } from './BoardStageHeader';
@@ -20,20 +21,26 @@ export function GameHeader({ game, onBack }: GameHeaderProps) {
   return (
     <BoardStageHeader exitLabel={t('games.page.back')} exitIcon="chevron-left" onExit={onBack}>
       <div className="flex flex-1 flex-col min-w-0">
-        <h2 className="text-lg font-heading font-heavy leading-tight truncate">
-          {t('games.row.opponent', { name: game.opponentName, rating: game.opponentRating })}
-        </h2>
-        <p className="text-sm leading-5 truncate tabular-nums">
-          {t('games.page.facts', {
-            outcome: t(OUTCOME_KEY_BY_OUTCOME[game.outcome]),
-            cadence: t(CADENCE_KEY_BY_TIME_CLASS[game.timeClass]),
-            rating: game.readerRating,
-            date: formatGameDate(game.endedAt, i18n.language),
-          })}
-        </p>
-      </div>
-      <div className="shrink-0">
-        <ExternalLink href={game.url} label={t(SITE_KEY_BY_SITE[game.site])} />
+        <div className="flex items-baseline justify-between gap-2">
+          <h2 className="min-w-0 text-lg font-heading font-heavy leading-tight">
+            <OpponentLabel name={game.opponentName} rating={game.opponentRating} />
+          </h2>
+          <span className="shrink-0 text-sm leading-5 tabular-nums">
+            {formatGameDate(game.endedAt, i18n.language)}
+          </span>
+        </div>
+        <div className="flex items-end justify-between gap-2">
+          <p className="text-sm leading-5 whitespace-nowrap tabular-nums">
+            {t('games.row.facts', {
+              outcome: t(OUTCOME_KEY_BY_OUTCOME[game.outcome]),
+              cadence: t(CADENCE_KEY_BY_TIME_CLASS[game.timeClass]),
+              rating: game.readerRating,
+            })}
+          </p>
+          <div className="shrink-0 -mt-6 [&>a]:items-end [&>a]:leading-5">
+            <ExternalLink href={game.url} label={t(SITE_KEY_BY_SITE[game.site])} />
+          </div>
+        </div>
       </div>
     </BoardStageHeader>
   );

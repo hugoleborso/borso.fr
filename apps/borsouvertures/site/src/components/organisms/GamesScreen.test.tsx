@@ -207,10 +207,14 @@ describe('a reader with 5,000 games', () => {
     expect(refreshRecentGames).toHaveBeenCalledOnce();
   });
 
-  it('cuts a long name before the rating, never the rating', async () => {
+  it('cuts a long name, never the rating, the result or the time control', async () => {
     await showGames();
     expect(screen.getByText('opponent-0').className).toBe('truncate');
     expect(screen.getAllByText('(1290)')[0]?.className).toContain('shrink-0');
+    expect(
+      screen.getByText('opponent-0').closest('li')?.querySelectorAll('.truncate'),
+    ).toHaveLength(2);
+    expect(screen.getAllByText('Lost · Blitz · 1310')[0]?.className).not.toContain('truncate');
   });
 
   it('opens a game, and finds the filter again on the way back', async () => {

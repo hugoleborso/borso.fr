@@ -7,6 +7,7 @@ import { Button } from '@/components/atoms/Button';
 import { EmptySlot } from '@/components/atoms/EmptySlot';
 import { GameOpeningNote } from '@/components/atoms/GameOpeningNote';
 import { GameProgressBar } from '@/components/atoms/GameProgressBar';
+import { GameStatus } from '@/components/atoms/GameStatus';
 import { selectGradeLook } from '@/components/atoms/grade-look.core';
 import { Panel } from '@/components/atoms/Panel';
 import { StageActions } from '@/components/atoms/StageActions';
@@ -217,17 +218,6 @@ function ShownGame({ game, decks }: ShownGameProps) {
             position={position}
             onShow={setPosition}
           />
-          {stateKey === null ? null : (
-            <p role="status" className="leading-snug">
-              {t(stateKey)}
-            </p>
-          )}
-          {isRunning ? (
-            <GameProgressBar
-              label={t('games.analysis.progress-label')}
-              share={selectGameShare(progress)}
-            />
-          ) : null}
           <div className="mt-auto">
             <GameOpeningNote
               name={formatLineName(opening.name ?? t('games.row.no-opening'), i18n.language)}
@@ -237,6 +227,19 @@ function ShownGame({ game, decks }: ShownGameProps) {
             />
           </div>
           <StageActions>
+            {stateKey === null ? null : (
+              <GameStatus
+                text={t(stateKey)}
+                variant={state === 'not-analysed' ? 'spoken' : 'shown'}
+              >
+                {isRunning ? (
+                  <GameProgressBar
+                    label={t('games.analysis.progress-label')}
+                    share={selectGameShare(progress)}
+                  />
+                ) : null}
+              </GameStatus>
+            )}
             <Action gameId={game.id} onAnalyse={askForAnalysis} />
             {isGradingWaiting ? <GradeAction onAnalyse={askForAnalysis} /> : null}
           </StageActions>

@@ -863,7 +863,6 @@
         "title": "This game is not on this device",
         "message": "Import your games here to find it again."
       },
-      "facts": "{{outcome}} · {{cadence}} · {{rating}} · {{date}}",
       "previous": "Previous move",
       "next": "Next move",
       "start": "Starting position",
