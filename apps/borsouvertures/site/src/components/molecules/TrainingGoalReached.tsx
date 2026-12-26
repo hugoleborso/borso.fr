@@ -14,6 +14,10 @@ interface TrainingGoalReachedProps {
   onContinue: () => void;
 }
 
+const FIGURES_CLASS =
+  'relative flex flex-1 flex-col items-center justify-center min-h-0 px-4 pt-[env(safe-area-inset-top)] text-center ' +
+  'shorter:landscape:grid shorter:landscape:grid-cols-[auto_auto] shorter:landscape:content-center shorter:landscape:justify-items-center shorter:landscape:gap-x-10';
+
 const NUMBER_CLASS =
   DISPLAY_CLASS +
   ' relative z-1 -mt-3 text-giant tabular-nums text-on-goal-number animate-goal-number';
@@ -43,8 +47,8 @@ export function TrainingGoalReached({
       <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
         <GoalDecor />
       </div>
-      <div className="relative flex flex-1 flex-col items-center justify-center min-h-0 px-4 pt-[env(safe-area-inset-top)] text-center">
-        <div className="w-54 shorter:w-34 origin-bottom animate-goal-coach">
+      <div className={FIGURES_CLASS}>
+        <div className="w-54 shorter:w-34 shorter:landscape:row-span-3 origin-bottom animate-goal-coach">
           <div className="origin-bottom animate-goal-coach-idle">{coach}</div>
         </div>
         <p className={NUMBER_CLASS}>

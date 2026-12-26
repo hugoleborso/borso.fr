@@ -164,7 +164,7 @@ function OpeningList({ progress, hasGames }: OpeningListProps) {
 }
 
 const SECTION_CLASS =
-  'flex flex-col gap-3 short:gap-2 shorter:flex-row shorter:flex-wrap shorter:gap-1.5 shorter:[&>div]:w-full ' +
+  'flex flex-col gap-3 short:gap-2 shorter:min-[22.5rem]:flex-row shorter:min-[22.5rem]:flex-wrap shorter:gap-1.5 shorter:[&>div]:w-full ' +
   'shorter:[&>select]:px-1.5 shorter:[&>select:has(+div)]:grow shorter:[&>input]:px-1.5 shorter:[&>input]:flex-1 shorter:[&>input]:placeholder:tracking-tight';
 
 // @FollowsBlueprint organism-table-dispatch

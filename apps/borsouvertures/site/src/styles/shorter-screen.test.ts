@@ -8,6 +8,8 @@ const PIXELS_PER_REM = 16;
 const PIXELS_PER_STEP = 4;
 const PHONE_IN_SAFARI = 540;
 const PHONE = 667;
+const PHONE_WIDTH = 375;
+const SMALLEST_PHONE_WIDTH = 320;
 const SMALLEST_TAP_TARGET = 44;
 const SMALLEST_TEXT = 11;
 const TAB_BAR_TOP = 484;
@@ -107,5 +109,37 @@ describe('the screens of the smallest phone in Safari', () => {
     }));
     expect(named.length).toBeGreaterThan(0);
     expect([...named, ...inline].filter(({ pixels }) => pixels < SMALLEST_TEXT)).toEqual([]);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('the screens of a phone held sideways and of the smallest phone', () => {
+  it('puts the coach beside the points of a reached goal, so that they fit above the button', () => {
+    const goal = readSource('components/molecules/TrainingGoalReached.tsx');
+    expect(goal).toMatch(/shorter:landscape:grid-cols-\[auto_auto\]/);
+    expect(goal).toMatch(/<div className=\{FIGURES_CLASS\}>/);
+    expect(goal).toMatch(/shorter:w-\d+ shorter:landscape:row-span-3/);
+  });
+
+  it('gives each tab the width of its own word there, and equal tabs from 375 px on', () => {
+    const limit =
+      PIXELS_PER_REM *
+      readNumber(
+        readSource('components/atoms/SectionTabs.tsx'),
+        /min-w-0 max-\[([\d.]+)rem\]:min-w-min/,
+      );
+    expect(limit).toBeGreaterThan(SMALLEST_PHONE_WIDTH);
+    expect(limit).toBeLessThanOrEqual(PHONE_WIDTH);
+  });
+
+  it('writes the search of the openings beside the time control only where it is read whole', () => {
+    const limit =
+      PIXELS_PER_REM *
+      readNumber(
+        readSource('components/organisms/ProgressOpenings.tsx'),
+        /shorter:min-\[([\d.]+)rem\]:flex-row/,
+      );
+    expect(limit).toBeGreaterThan(SMALLEST_PHONE_WIDTH);
+    expect(limit).toBeLessThanOrEqual(PHONE_WIDTH);
   });
 });

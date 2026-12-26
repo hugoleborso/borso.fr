@@ -15,7 +15,7 @@ interface SectionTabsProps<TabId extends string> {
 }
 
 const TAB_BASE =
-  'flex-1 min-w-0 min-h-11 px-2 rounded-choice text-[0.9375rem] font-bold leading-tight ' +
+  'flex-1 min-w-0 max-[22.5rem]:min-w-min min-h-11 px-2 max-[22.5rem]:px-1 rounded-choice text-[0.9375rem] font-bold leading-tight ' +
   'transition-[background-color,color] duration-150 ease-out-quick';
 
 // @FollowsBlueprint component-lookup-table
