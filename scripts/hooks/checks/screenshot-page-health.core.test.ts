@@ -1,3 +1,4 @@
+import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { type CommandResult, type HookInput, type HookWorld, PASS } from '../check.core.ts';
 import { screenshotPageHealth } from './screenshot-page-health.core.ts';
@@ -76,6 +77,27 @@ describe('screenshotPageHealth', () => {
       kind: 'context',
       text: `${HEADER}\n\n${THROWN}`,
     });
+  });
+
+  it('names a blank tab, which has no image to miss', async () => {
+    const scans: string[] = [];
+    const { world } = createWorld(HEALTHY);
+    screenshotPageHealth.run(buildInput(SHOT), {
+      ...world,
+      run: (_command, args) => {
+        scans.push(args.at(-1) ?? '');
+        return answer('');
+      },
+    });
+    const scanTab = (href: string): unknown =>
+      runInNewContext(scans[0] ?? '', {
+        location: { href },
+        document: { querySelectorAll: () => [] },
+      });
+    expect(await scanTab('about:blank')).toBe(
+      '["the tab in front is blank, see agent-browser tab"]',
+    );
+    expect(await scanTab('http://localhost:5173/')).toBe('[]');
   });
 
   it('reads an answer that is not a scan result as no finding, since it says nothing about the page', () => {

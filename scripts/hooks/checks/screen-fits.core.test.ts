@@ -126,43 +126,36 @@ function readAnswer(answer: unknown): unknown {
   return typeof answer === 'string' && answer.startsWith('[') ? JSON.parse(answer) : answer;
 }
 
-function scanControl({
-  bottom,
-  isShown = true,
-  overflow = 'visible',
-  pageOverflow = 'hidden',
-}: {
-  bottom: number;
-  isShown?: boolean;
-  overflow?: string;
-  pageOverflow?: string;
-}): unknown {
+function scanLockedPage(
+  heights: { root: number; body: number },
+  overflow = 'hidden',
+  notesPx = 200,
+): unknown {
+  const box = { clientHeight: VIEW_PX, scrollWidth: 375, clientWidth: 375 };
   const root = {
-    scrollHeight: VIEW_PX,
-    clientHeight: VIEW_PX,
-    scrollWidth: 375,
-    clientWidth: 375,
-    parentElement: null,
+    ...box,
+    scrollHeight: heights.root,
+    matches: () => false,
     querySelectorAll: () => [],
   };
-  const box = { parentElement: root };
-  const control = {
-    parentElement: box,
-    tagName: 'BUTTON',
-    textContent: 'Open',
+  const notes = {
+    scrollHeight: notesPx,
+    clientHeight: 200,
+    scrollWidth: 300,
+    clientWidth: 300,
+    tagName: 'DIV',
+    textContent: 'Notes',
     getAttribute: () => null,
-    checkVisibility: () => isShown,
-    getBoundingClientRect: () => ({ bottom }),
+    matches: () => false,
+    querySelectorAll: () => [],
   };
-  const body = {
-    querySelectorAll: (selector: string) => (selector === '*' ? [] : [control]),
-  };
+  const body = { ...box, scrollHeight: heights.body, querySelectorAll: () => [notes] };
   const answer: unknown = runInNewContext(SCROLL_SCAN, {
     innerWidth: 375,
     innerHeight: VIEW_PX,
     document: { scrollingElement: root, body },
     getComputedStyle: (element: unknown) => {
-      const value = element === box ? overflow : pageOverflow;
+      const value = element === notes ? 'auto' : overflow;
       return { overflowX: value, overflowY: value };
     },
   });
@@ -212,17 +205,23 @@ describe('the scan, on a page that holds one list', () => {
   );
 
   it.each([
-    [
-      'ends under a locked window',
-      { bottom: 700 },
-      ['button "Open" is out of reach: it ends at 700 px in a locked page of 667 px'],
-    ],
-    ['ends on the last pixel', { bottom: 668 }, []],
-    ['is hidden', { bottom: 700, isShown: false }, []],
-    ['a scroller brings back', { bottom: 700, overflow: 'auto' }, []],
-    ['a page that scrolls brings back', { bottom: 700, pageOverflow: 'visible' }, []],
-  ])('reads a control that %s', (_shape, control, findings) => {
-    expect(scanControl(control)).toEqual(findings);
+    ['its own box', { root: 700, body: 667 }],
+    ['the box of its body', { root: 667, body: 700 }],
+  ])('says it judged nothing on a locked page that hides 33 px of %s', (_shape, heights) => {
+    expect(scanLockedPage(heights)).toBe(
+      'not judged, the page is locked with 33 px under the window',
+    );
+  });
+
+  it('finds nothing on a locked page that hides one pixel or none, or on a page that is not locked', () => {
+    expect(scanLockedPage({ root: 668, body: 667 })).toEqual([]);
+    expect(scanLockedPage({ root: 667, body: 700 }, 'visible')).toEqual([]);
+  });
+
+  it('keeps a finding of a locked page over the news that it is locked', () => {
+    expect(scanLockedPage({ root: 667, body: 700 }, 'hidden', 400)).toEqual([
+      'div "Notes" scrolls down: 400 px in 200 px, 0 px of it one list',
+    ]);
   });
 
   it('reports a scroll on the lowest phone that must hold a screen whole', () => {

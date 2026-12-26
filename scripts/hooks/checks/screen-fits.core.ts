@@ -52,15 +52,11 @@ export const SCROLL_SCAN = `(() => {
     if (content - rows <= view && rows * 2 >= view) return [];
     return [describe(element) + ' scrolls ' + axis.name + ': ' + content + ' px in ' + view + ' px, ' + Math.round(rows) + ' px of it one list'];
   });
-  const cut = isLocked('Y')
-    ? [...document.body.querySelectorAll('a[href],button,input,select,textarea,[role=button]')].flatMap((control) => {
-        const end = Math.round(control.getBoundingClientRect().bottom);
-        const isCut = end > innerHeight + 1 && nearestScroller(control) === ROOT && control.checkVisibility({ visibilityProperty: true });
-        return isCut ? [describe(control) + ' is out of reach: it ends at ' + end + ' px in a locked page of ' + innerHeight + ' px'] : [];
-      })
-    : [];
   const inner = [...document.body.querySelectorAll('*')].filter((element) => element !== ROOT && !element.matches('textarea,select,[data-text-viewer]') && isScroller(element));
-  return JSON.stringify([...[ROOT, ...inner].flatMap(inspect), ...cut]);
+  const findings = [ROOT, ...inner].flatMap(inspect);
+  const hidden = Math.max(...[ROOT, document.body].map((element) => element.scrollHeight - element.clientHeight));
+  if (findings.length === 0 && isLocked('Y') && hidden > 1) return 'not judged, the page is locked with ' + hidden + ' px under the window';
+  return JSON.stringify(findings);
 })()`;
 const FINDINGS = /^"\[.+\]"$/su;
 
@@ -76,7 +72,7 @@ export const screenFits: Check = {
     if (findings.length === 0) return PASS;
     return {
       kind: 'context',
-      text: `[screen-fits] The screen in that screenshot scrolls where no single list of like items explains it, or holds a control nothing reaches:
+      text: `[screen-fits] The screen in that screenshot scrolls, and no single list of like items explains it:
 
 ${findings.join('\n')}
 

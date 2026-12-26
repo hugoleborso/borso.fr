@@ -3,7 +3,7 @@ summary: 'A list that scrolls alone in a page of one screen: give it `relative`,
 triggers:
   output:
     - 'the page scrolls down: \d+ px in \d+ px'
-    - 'is out of reach: it ends at'
+    - 'the page is locked with \d+ px under the window'
 ---
 
 # A list that scrolls alone in a page that does not

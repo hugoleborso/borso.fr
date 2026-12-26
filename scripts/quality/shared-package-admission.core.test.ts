@@ -140,7 +140,7 @@ describe('describeUnderusedModule', () => {
   it('names the one app that imports the module', () => {
     expect(describeUnderusedModule({ specifier: STORAGE, importingApps: ['talos'] })).toBe(
       `${STORAGE} is imported by only talos. A module enters packages/shared once 2 apps ` +
-        'import it outside their test files; move it back into the app that uses it, or remove it.',
+        'import it, and only a .test-utils module counts their test files; move it back into the app that uses it, or remove it.',
     );
   });
 

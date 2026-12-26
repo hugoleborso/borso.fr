@@ -60,7 +60,7 @@ export function describeUnderusedModule({ specifier, importingApps }: UnderusedM
   const importers = importingApps.length === 0 ? 'no app' : `only ${importingApps.join()}`;
   return (
     `${specifier} is imported by ${importers}. A module enters packages/shared once ` +
-    `${String(MINIMUM_IMPORTING_APPS)} apps import it outside their test files; move it back into ` +
+    `${String(MINIMUM_IMPORTING_APPS)} apps import it, and only a .test-utils module counts their test files; move it back into ` +
     'the app that uses it, or remove it.'
   );
 }
