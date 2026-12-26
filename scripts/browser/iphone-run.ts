@@ -9,8 +9,7 @@ const SERVER = 'http://127.0.0.1:4723';
 const ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
 const TARGET_WAIT_MILLISECONDS = 15_000;
 const POLL_MILLISECONDS = 500;
-const FEWEST_NATIVE_LOOKS = 4;
-const LONGEST_APP_START_MILLISECONDS = 120_000;
+const LONGEST_IOS_WAIT_MILLISECONDS = 120_000;
 const LONGEST_CALL_MILLISECONDS = 300_000;
 const SETTLE_MILLISECONDS = 1000;
 const CALIBRATION_ATTEMPTS = 5;
@@ -124,7 +123,7 @@ async function inNativeContext(act: () => Promise<unknown>): Promise<void> {
 }
 
 async function returnToPage(): Promise<void> {
-  const deadline = Date.now() + LONGEST_APP_START_MILLISECONDS;
+  const deadline = Date.now() + LONGEST_IOS_WAIT_MILLISECONDS;
   for (;;) {
     const contexts = await call('GET', `${session}/contexts`);
     const page = Array.isArray(contexts)
@@ -153,8 +152,8 @@ async function tapNative(
   predicate: string,
   lookFurther: () => Promise<unknown> = () => pause(POLL_MILLISECONDS),
 ): Promise<void> {
-  const deadline = Date.now() + TARGET_WAIT_MILLISECONDS;
-  for (let looks = 1; ; looks += 1) {
+  const deadline = Date.now() + LONGEST_IOS_WAIT_MILLISECONDS;
+  for (;;) {
     const element = await getNativeElement(predicate).catch(() => null);
     const wasStillThereForTheTap =
       element !== null &&
@@ -163,8 +162,7 @@ async function tapNative(
         () => false,
       ));
     if (wasStillThereForTheTap) return;
-    if (Date.now() > deadline && looks >= FEWEST_NATIVE_LOOKS)
-      throw new Error(`nothing of iOS to tap matches ${predicate}`);
+    if (Date.now() > deadline) throw new Error(`nothing of iOS to tap matches ${predicate}`);
     await (element === null ? lookFurther() : pause(POLL_MILLISECONDS));
   }
 }

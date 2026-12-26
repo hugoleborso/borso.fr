@@ -50,6 +50,7 @@ function buildAnswers(names: number, others: number) {
   return [
     ...Array.from({ length: names }, () => nameAnswer),
     ...Array.from({ length: others }, () => ({ cardId: 'trap:abc' })),
+    { cardId: 'nonsense' },
   ];
 }
 

@@ -23,21 +23,29 @@ beforeAll(async () => {
   vi.stubGlobal('indexedDB', new IDBFactory());
   stubDecksFetch([]);
   setPlayerName('chesscom', PLAYER_NAME);
-  await keepPlayedGames(PLAYER_NAME, [buildPlayedGame('knights')]);
-  await Promise.all([
-    readPlayedGamesRequest(),
-    readReviewLogRequest(),
-    readOpeningIndexRequest(true),
-  ]);
+  await Promise.all([readPlayedGamesRequest(), readReviewLogRequest()]);
 });
 
-// @FollowsBlueprint test-component-render
-it('names the opening of a game imported while the screen is open', async () => {
-  const { result } = await act(async () => {
+async function renderOpeningProgress() {
+  return await act(async () => {
     const rendered = renderHook(() => useOpeningProgress('all'), { wrapper: Suspense });
     await Promise.resolve();
     return rendered;
   });
+}
+
+// @FollowsBlueprint test-component-render
+it('downloads no opening while there is no game to name', async () => {
+  const { result, unmount } = await renderOpeningProgress();
+  expect(result.current.rows).toEqual([]);
+  expect(fetch).not.toHaveBeenCalled();
+  unmount();
+});
+
+it('names the opening of a game imported while the screen is open', async () => {
+  await keepPlayedGames(PLAYER_NAME, [buildPlayedGame('knights')]);
+  await readOpeningIndexRequest(true);
+  const { result } = await renderOpeningProgress();
   expect(result.current.games.games).toBe(1);
   expect(result.current.rows.map((row) => row.openingName)).toEqual(['Zukertort Opening']);
 
