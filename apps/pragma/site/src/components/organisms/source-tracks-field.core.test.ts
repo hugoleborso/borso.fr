@@ -7,6 +7,7 @@ import {
   listSavedSourceTracks,
   NO_SOURCE_TRACKS,
   orderTracks,
+  type PickedTrack,
   removeTrack,
   type SourceTracksDraft,
   typeDuration,
@@ -27,6 +28,10 @@ const FIRST = track('a', 200);
 const SECOND = track('b', 100);
 const UNTIMED = track('c', null);
 
+function pick(picked: SourceTrackInput, titleVersion: string | null = null): PickedTrack {
+  return { ...picked, titleVersion };
+}
+
 const SUMMED: SourceTracksDraft = {
   sourceTracks: [FIRST, SECOND],
   durationSeconds: 300,
@@ -37,27 +42,35 @@ const TYPED: SourceTracksDraft = { ...SUMMED, durationSeconds: 330, isDurationTy
 // @FollowsBlueprint test-pure-unit
 describe('addTrack', () => {
   it('puts the track last and follows the sum', () => {
-    expect(addTrack(addTrack(NO_SOURCE_TRACKS, FIRST), SECOND)).toEqual(SUMMED);
+    expect(addTrack(addTrack(NO_SOURCE_TRACKS, pick(FIRST)), pick(SECOND))).toEqual(SUMMED);
   });
 
   it('adds nothing to the sum for a track with no duration', () => {
-    expect(addTrack(SUMMED, UNTIMED)).toMatchObject({
+    expect(addTrack(SUMMED, pick(UNTIMED))).toMatchObject({
       sourceTracks: [FIRST, SECOND, UNTIMED],
       durationSeconds: 300,
     });
   });
 
   it('leaves a typed duration alone', () => {
-    expect(addTrack(TYPED, UNTIMED)).toEqual({ ...TYPED, sourceTracks: [FIRST, SECOND, UNTIMED] });
+    expect(addTrack(TYPED, pick(UNTIMED))).toEqual({
+      ...TYPED,
+      sourceTracks: [FIRST, SECOND, UNTIMED],
+    });
   });
 
   it('keeps only what a source track is, out of a search hit', () => {
-    const hit = { ...FIRST, album: 'The Razors Edge', durationLabel: '3:20' };
+    const hit = { ...pick(FIRST), album: 'The Razors Edge', durationLabel: '3:20' };
     expect(addTrack(NO_SOURCE_TRACKS, hit).sourceTracks).toEqual([FIRST]);
   });
 
+  it('names the version of the track after its title', () => {
+    const live = addTrack(NO_SOURCE_TRACKS, pick(FIRST, '(Live)'));
+    expect(live.sourceTracks).toEqual([{ ...FIRST, title: 'Track a (Live)' }]);
+  });
+
   it('never adds a track twice', () => {
-    expect(addTrack(SUMMED, FIRST)).toBe(SUMMED);
+    expect(addTrack(SUMMED, pick(FIRST))).toBe(SUMMED);
   });
 
   it('adds none past the twelfth', () => {
@@ -65,7 +78,7 @@ describe('addTrack', () => {
     const draft = { ...SUMMED, sourceTracks: full };
     expect(isSourceTrackListFull(full.slice(1))).toBe(false);
     expect(isSourceTrackListFull(full)).toBe(true);
-    expect(addTrack(draft, FIRST)).toBe(draft);
+    expect(addTrack(draft, pick(FIRST))).toBe(draft);
   });
 });
 

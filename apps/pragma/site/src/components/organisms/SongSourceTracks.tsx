@@ -7,6 +7,7 @@ import { isDeviceIos } from '../../lib/display-mode.adapter';
 import { selectSongListenLinks } from '../../lib/listen-links.utils';
 import { selectSourceTracksDuration } from '../../routes/catalog/song-page.core';
 import { AlbumCover } from '../atoms/AlbumCover';
+import { TrackName } from '../atoms/TrackName';
 import { ListenRow } from '../molecules/ListenRow';
 import { ListRow } from '../molecules/ListRow';
 import { Sheet } from '../molecules/Sheet';
@@ -18,6 +19,7 @@ export interface SongSourceTracksProps {
 }
 
 const NONE: readonly never[] = [];
+const COVER_CLASS = 'my-0.5 self-start';
 
 // @FollowsBlueprint organism-presentational
 export function SongSourceTracks({ tracks, durationSeconds }: SongSourceTracksProps): JSX.Element {
@@ -42,29 +44,30 @@ export function SongSourceTracks({ tracks, durationSeconds }: SongSourceTracksPr
       </div>
       <ol
         // eslint-disable-next-line borso/no-vertical-scroll-container -- the source tracks, the one list of a tab whose page does not scroll
-        className="m-0 min-h-0 flex-1 list-none divide-y divide-rule overflow-y-auto p-0"
+        className="-mx-1.5 my-0 min-h-0 flex-1 list-none divide-y divide-rule overflow-y-auto p-0"
       >
         {tracks.map((track) => (
           <li key={track.deezerTrackId}>
             <ListRow
               isChevronShown={false}
-              className="min-h-14 py-1.5 max-sm:short-screen:min-h-11 max-sm:short-screen:py-0"
-              leading={<AlbumCover title={track.title} deezerAlbumId={track.deezerAlbumId} />}
+              className="min-h-14 px-1.5 py-1.5 max-sm:short-screen:min-h-11 max-sm:short-screen:py-0"
+              leading={
+                <AlbumCover
+                  title={track.title}
+                  deezerAlbumId={track.deezerAlbumId}
+                  className={COVER_CLASS}
+                />
+              }
               trailing={
                 track.durationSeconds === null ? null : (
-                  <span className="shrink-0 font-mono text-meta text-ink-soft tabular-nums">
+                  <span className="flex h-11 shrink-0 items-center self-start font-mono text-meta text-ink-soft tabular-nums">
                     {formatDuration(track.durationSeconds)}
                   </span>
                 )
               }
               onClick={() => setListenedTrack(track)}
             >
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="font-display text-title leading-tight break-words">
-                  {track.title}
-                </span>
-                <span className="text-meta break-words text-ink-soft">{track.artist}</span>
-              </span>
+              <TrackName title={track.title} artist={track.artist} />
             </ListRow>
           </li>
         ))}

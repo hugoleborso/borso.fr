@@ -16,6 +16,7 @@ import { Button } from '../atoms/Button';
 import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
 import { FIELD_LABEL_CLASS } from '../atoms/LabelledField';
+import { TrackName } from '../atoms/TrackName';
 import { useLongPressDragSensors } from '../molecules/drag-sensors.hook';
 import { projectOrder } from '../molecules/energy-curve.utils';
 import { EstimatedDurationField } from '../molecules/EstimatedDurationField';
@@ -27,6 +28,7 @@ import {
   isDurationAsked,
   isSourceTrackListFull,
   orderTracks,
+  type PickedTrack,
   removeTrack,
   type SourceTracksDraft,
   typeDuration,
@@ -54,7 +56,7 @@ function SourceTrackRow({ track, onRemove }: SourceTrackRowProps): JSX.Element {
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       className={composeClassName(
-        'flex min-h-14 items-center gap-2 py-1 max-sm:short-screen:min-h-11 max-sm:short-screen:py-0 sm:gap-3',
+        'flex min-h-14 items-start gap-2 py-1.5 max-sm:short-screen:min-h-11 max-sm:short-screen:py-0 sm:gap-3',
         isDragging && 'opacity-40',
       )}
     >
@@ -65,11 +67,8 @@ function SourceTrackRow({ track, onRemove }: SourceTrackRowProps): JSX.Element {
         {...attributes}
         {...listeners}
       />
-      <AlbumCover title={track.title} deezerAlbumId={track.deezerAlbumId} />
-      <span className="flex min-w-0 flex-1 flex-col">
-        <span className="font-display text-title leading-tight break-words">{track.title}</span>
-        <span className="text-meta break-words text-ink-soft">{track.artist}</span>
-      </span>
+      <AlbumCover title={track.title} deezerAlbumId={track.deezerAlbumId} className="my-0.5" />
+      <TrackName title={track.title} artist={track.artist} />
       <IconButton
         icon="close"
         label={t('catalog.sourceTracks.remove', { title: track.title })}
@@ -101,7 +100,7 @@ export function SongSourceTracksField({
     onChange(orderTracks(value, projectOrder(trackIds, String(active.id), targetId)));
   };
 
-  const pickTrack = (hit: SourceTrackInput): void => {
+  const pickTrack = (hit: PickedTrack): void => {
     const next = addTrack(value, hit);
     const hasRoomLeft = !isSourceTrackListFull(next.sourceTracks);
     onChange(next);

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { SONG_TEXT_FIELD_MAX_LENGTH } from './input-limits.core';
 import {
   hasBothTrackKinds,
   hasRepeatedTrack,
   isDurationTyped,
   keepSpotifyAnswers,
+  nameTrackVersion,
   projectCoverTiles,
   resolveEstimatedDuration,
   SOURCE_TRACKS_MAX,
@@ -31,6 +33,26 @@ const ONE = buildTrack('1', { durationSeconds: 292 });
 const TWO = buildTrack('2', { durationSeconds: 200 });
 const THREE = buildTrack('3', { durationSeconds: 10 });
 const UNTIMED = buildTrack('4', { durationSeconds: null });
+
+// @FollowsBlueprint test-pure-unit
+describe('nameTrackVersion', () => {
+  it('writes the version after the title', () => {
+    expect(nameTrackVersion('Tout donner', '(Pilule violette)')).toBe(
+      'Tout donner (Pilule violette)',
+    );
+  });
+
+  it('leaves alone a title with no version, or that already says it', () => {
+    expect(nameTrackVersion('Thunderstruck', null)).toBe('Thunderstruck');
+    expect(nameTrackVersion('Thunderstruck (Live)', '(Live)')).toBe('Thunderstruck (Live)');
+  });
+
+  it('keeps the title alone when both together pass the length a save takes', () => {
+    const longest = 'a'.repeat(SONG_TEXT_FIELD_MAX_LENGTH - ' (Live)'.length);
+    expect(nameTrackVersion(longest, '(Live)')).toBe(`${longest} (Live)`);
+    expect(nameTrackVersion(`${longest}a`, '(Live)')).toBe(`${longest}a`);
+  });
+});
 
 // @FollowsBlueprint test-pure-unit
 describe('sumSourceDurations', () => {

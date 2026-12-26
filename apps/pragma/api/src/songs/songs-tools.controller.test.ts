@@ -359,8 +359,11 @@ describe('songs tools (back-e2e)', () => {
     const stored: unknown = JSON.parse((await readSongRow(created.id))?.sourceTracks ?? 'null');
 
     expect(summary.song.sourceTracks).toEqual([
-      { title: firstHit?.title, artist: firstHit?.artist },
-      { title: secondHit?.title, artist: secondHit?.artist },
+      {
+        title: 'Get Lucky (Radio Edit - feat. Pharrell Williams and Nile Rodgers)',
+        artist: 'Daft Punk',
+      },
+      { title: 'Get Lucky (feat. Pharrell Williams and Nile Rodgers)', artist: 'Daft Punk' },
     ]);
     expect(savedBack).toEqual({
       isError: false,
@@ -397,6 +400,22 @@ describe('songs tools (back-e2e)', () => {
         spotifyCheckedAt: null,
       },
     ]);
+  });
+
+  it('names the version of a source track after its title', async () => {
+    const band = await prepareAssistantBand();
+    const created = createdSchema.parse(
+      (
+        await callTool(band.assistant, 'save_song', {
+          title: 'Pragma Struck',
+          status: 'idea',
+          sourceTracks: [{ deezerTrackId: '1', title: 'Thunderstruck', titleVersion: '(Live)' }],
+        })
+      ).body,
+    );
+
+    const stored: unknown = JSON.parse((await readSongRow(created.id))?.sourceTracks ?? 'null');
+    expect(stored).toMatchObject([{ title: 'Thunderstruck (Live)' }]);
   });
 
   it('refuses a source track without a title, and names the field', async () => {

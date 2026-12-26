@@ -1,6 +1,7 @@
 /** @Feature songs */
 
 import {
+  nameTrackVersion,
   resolveEstimatedDuration,
   SOURCE_TRACKS_MAX,
   type SourceTrackInput,
@@ -10,6 +11,10 @@ export interface SourceTracksDraft {
   readonly sourceTracks: readonly SourceTrackInput[];
   readonly durationSeconds: number | null;
   readonly isDurationTyped: boolean;
+}
+
+export interface PickedTrack extends SourceTrackInput {
+  readonly titleVersion: string | null;
 }
 
 export type SavedSourceTrack = Omit<SourceTrackInput, 'isrcs'> & { isrcs: string[] };
@@ -42,11 +47,12 @@ export function isSourceTrackListFull(tracks: readonly SourceTrackInput[]): bool
 }
 
 // @FollowsBlueprint core-view-projection
-export function addTrack(draft: SourceTracksDraft, picked: SourceTrackInput): SourceTracksDraft {
+export function addTrack(draft: SourceTracksDraft, picked: PickedTrack): SourceTracksDraft {
   const { sourceTracks } = draft;
   const isHeld = sourceTracks.some((track) => track.deezerTrackId === picked.deezerTrackId);
   if (isHeld || isSourceTrackListFull(sourceTracks)) return draft;
-  const { deezerTrackId, deezerAlbumId, title, artist, durationSeconds, isrcs } = picked;
+  const { deezerTrackId, deezerAlbumId, artist, durationSeconds, isrcs } = picked;
+  const title = nameTrackVersion(picked.title, picked.titleVersion);
   const added = { deezerTrackId, deezerAlbumId, title, artist, durationSeconds, isrcs };
   return withTracks(draft, [...sourceTracks, added]);
 }

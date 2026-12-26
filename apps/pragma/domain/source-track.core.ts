@@ -1,3 +1,5 @@
+import { SONG_TEXT_FIELD_MAX_LENGTH } from './input-limits.core';
+
 export const SOURCE_TRACKS_MAX = 12;
 
 export interface SourceTrack {
@@ -12,6 +14,13 @@ export interface SourceTrack {
 }
 
 export type SourceTrackInput = Omit<SourceTrack, 'spotifyTrackId' | 'spotifyCheckedAt'>;
+
+// @FollowsBlueprint core-projection
+export function nameTrackVersion(title: string, version: string | null): string {
+  if (version === null || title.includes(version)) return title;
+  const named = `${title} ${version}`;
+  return named.length > SONG_TEXT_FIELD_MAX_LENGTH ? title : named;
+}
 
 type TimedTrack = Pick<SourceTrack, 'durationSeconds'>;
 

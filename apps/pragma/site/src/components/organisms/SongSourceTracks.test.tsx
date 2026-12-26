@@ -41,6 +41,21 @@ describe('SongSourceTracks', () => {
     expect(second).toMatch(/ThunderstruckAC\/DC4:52$/);
   });
 
+  it('keeps the cover and the duration beside the start of a long name, written whole', () => {
+    const title = 'Infinity Repeating (2013 Demo) [feat. Julian Casablancas+The Voidz]';
+    render(<SongSourceTracks tracks={[{ ...THUNDERSTRUCK, title }]} durationSeconds={null} />);
+    const name = screen.getByText(title);
+    expect(name.classList.contains('text-body')).toBe(true);
+    expect(name.className).not.toMatch(/truncate|line-clamp/);
+    expect(screen.getByText('4:52').classList.contains('self-start')).toBe(true);
+  });
+
+  it('draws the focus ring inside the row, where the list cannot cut it', () => {
+    render(<SongSourceTracks tracks={[THUNDERSTRUCK]} durationSeconds={292} />);
+    const row = screen.getByRole('button', { name: /Thunderstruck/ });
+    expect(row.classList.contains('focus-visible:-outline-offset-3')).toBe(true);
+  });
+
   it('says the duration of the song beside the heading', () => {
     render(<SongSourceTracks tracks={[WATI_BY_NIGHT, THUNDERSTRUCK]} durationSeconds={330} />);
     const heading = screen.getByRole('heading', { name: 'Source tracks' });

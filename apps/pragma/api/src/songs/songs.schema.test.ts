@@ -22,6 +22,7 @@ import {
   songTable,
   songTagsRowSchema,
   songUpdateInputSchema,
+  sourceTrackHitsSchema,
 } from './songs.schema';
 
 const MAXIMUM_ISRCS = 8;
@@ -318,4 +319,27 @@ describe('a source track of a save', () => {
       expect(save({ title: ' ' }).success).toBe(false);
     },
   );
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('a search_deezer hit saved as a source track', () => {
+  it('names its version after its title, and keeps no field a source track lacks', () => {
+    const hit = {
+      deezerTrackId: '1',
+      title: 'Thunderstruck',
+      titleVersion: ' (Live) ',
+      album: 'X',
+    };
+    expect(sourceTrackHitsSchema.parse([hit, { ...hit, titleVersion: null }])).toEqual([
+      {
+        deezerTrackId: '1',
+        deezerAlbumId: null,
+        title: 'Thunderstruck (Live)',
+        artist: '',
+        durationSeconds: null,
+        isrcs: [],
+      },
+      expect.objectContaining({ title: 'Thunderstruck' }),
+    ]);
+  });
 });

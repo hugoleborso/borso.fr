@@ -20,7 +20,12 @@ import {
 import { normalizeLineup, type StoredLineupValue } from '@domain/lineup.core';
 import { DEFAULT_SONG_ORIGIN, SONG_ORIGINS } from '@domain/song-origin.core';
 import { SONG_STATUSES } from '@domain/song-status.core';
-import { hasBothTrackKinds, hasRepeatedTrack, SOURCE_TRACKS_MAX } from '@domain/source-track.core';
+import {
+  hasBothTrackKinds,
+  hasRepeatedTrack,
+  nameTrackVersion,
+  SOURCE_TRACKS_MAX,
+} from '@domain/source-track.core';
 import { normalizeChartLabel } from '@domain/chart-label.core';
 import { isWithinChartsByteBudget, listEachInstrumentOnce } from './song-charts.core';
 
@@ -130,12 +135,18 @@ const sourceTrackInputSchema = z.object({
   isrcs: isrcsSchema,
 });
 
-const sourceTrackHitSchema = sourceTrackInputSchema.extend({
-  deezerAlbumId: sourceTrackInputSchema.shape.deezerAlbumId.default(null),
-  artist: sourceTrackInputSchema.shape.artist.default(''),
-  durationSeconds: sourceTrackInputSchema.shape.durationSeconds.default(null),
-  isrcs: sourceTrackInputSchema.shape.isrcs.default([]),
-});
+const sourceTrackHitSchema = sourceTrackInputSchema
+  .extend({
+    deezerAlbumId: sourceTrackInputSchema.shape.deezerAlbumId.default(null),
+    artist: sourceTrackInputSchema.shape.artist.default(''),
+    durationSeconds: sourceTrackInputSchema.shape.durationSeconds.default(null),
+    isrcs: sourceTrackInputSchema.shape.isrcs.default([]),
+    titleVersion: z.string().trim().nullable().default(null),
+  })
+  .transform(({ titleVersion, ...track }) => ({
+    ...track,
+    title: nameTrackVersion(track.title, titleVersion),
+  }));
 export const sourceTrackHitsSchema = z.array(sourceTrackHitSchema);
 
 const sourceTrackToolInputSchema = z.looseObject({ deezerTrackId: z.string() });

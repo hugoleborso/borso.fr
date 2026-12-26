@@ -39,6 +39,7 @@ Happy path:
 Edge cases:
 - "Durée estimée" follows the sum until a member types in it. From then on adding, removing or reordering a source track leaves it alone. Emptying the field brings the sum back.
 - A source track with no duration on Deezer adds nothing to the sum.
+- A track Deezer gives a version shows it after its title, as board A writes "Tout donner (Pilule violette)", so a song and its live recording read apart.
 - Adding the first source track to a song that has its own Deezer track removes that track, its album, its ISRCs and its Spotify track from the form. Removing the last source track brings the Deezer search for the song's own track back.
 - The twelfth source track hides "Ajouter".
 - A track already in the list is shown as added in the search and cannot be added twice.
@@ -144,7 +145,7 @@ apps/pragma/VOCABULARY.md                          // UPDATE: Source track
 
 - **Unit tests** on `source-track.core.ts`, the changed `spotify-playlist.core.ts`, the lookup pass rule and the draft rules, at the gates' 100%.
 - **Controller tests** hold the new invariants: a save with source tracks and an own track is refused, the cap, no track twice, a source track may be another song's own track, the pass asks about each source track once, the export sends source tracks in order and counts the missing ones.
-- **Visual validation** walks the four happy-path steps and the edge cases a screen shows, at 375 px and 1280 px, on the local server where the Deezer search answers. It drives input metrics only. The Spotify export is not walked, because no preview and no local server holds a Spotify connection. Its content is held by the controller tests.
+- **Visual validation** walks the four happy-path steps and the edge cases a screen shows, at 375 px and 1280 px, on the local server where the Deezer search answers. It drives input metrics only. It walks the Spotify export on the fake Spotify of the local server (`/api/__test/spotify/connection`). No preview holds a Spotify connection, and the controller tests hold the content of the playlist.
 - **Technical validation** reviews the diff against this spec.
 
 ## Production strategy
