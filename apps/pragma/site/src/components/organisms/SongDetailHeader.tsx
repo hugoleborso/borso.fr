@@ -60,6 +60,7 @@ export function SongDetailHeader({
             <RecordName
               name={song.artist}
               keptLines="one"
+              isInList={false}
               className={composeClassName(
                 'inline',
                 ARTIST_CLASS_BY_SIZE[selectTitleSize(song.artist)],

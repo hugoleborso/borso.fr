@@ -159,10 +159,11 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
         <span className="flex items-center gap-3">
           <AlbumCover title={song.title} deezerAlbumId={song.deezerAlbumId} size="sheet" />
           <span className="flex min-w-0 flex-col gap-0.5 low-phone:gap-0">
-            <RecordName name={song.title} keptLines="one" />
+            <RecordName name={song.title} keptLines="one" isInList={false} />
             <RecordName
               name={lengthLabel === null ? song.artist : `${song.artist} · ${lengthLabel}`}
               keptLines="one"
+              isInList={false}
               className="font-sans text-meta text-ink-soft low-phone:leading-tight"
             />
             <span className="font-sans text-label text-ink-soft">

@@ -17,6 +17,10 @@ export const chipVariants = cva(
           'border-0 bg-glass text-ink cursor-pointer hover:bg-hover aria-pressed:bg-ink aria-pressed:text-paper ' +
           'data-selected:bg-ink data-selected:text-paper ' +
           'disabled:cursor-not-allowed disabled:text-ink-soft focus-visible:outline-3 focus-visible:outline-focus',
+        stage:
+          'border-0 bg-stage-scrim text-stage-ink cursor-pointer hover:bg-stage-bg ' +
+          'aria-pressed:bg-stage-ink aria-pressed:text-stage-bg data-selected:bg-stage-ink data-selected:text-stage-bg ' +
+          'focus-visible:outline-3 focus-visible:outline-stage-focus',
       },
       size: {
         sm: 'px-2 py-1 text-label',

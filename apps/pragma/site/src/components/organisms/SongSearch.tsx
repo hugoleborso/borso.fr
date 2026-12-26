@@ -7,6 +7,7 @@ import { type ExternalSongHit, useSongSearch } from '../../lib/queries/songs.que
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
+import { RecordName } from '../atoms/RecordName';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { ListRow } from '../molecules/ListRow';
 
@@ -91,12 +92,16 @@ function SongSearchHitRow({ hit, onPick }: SongSearchHitRowProps): JSX.Element {
       className="flex-col items-start gap-0.5 rounded-sm px-2 py-1.5 text-meta hover:bg-hover"
     >
       <div className="flex items-baseline justify-between gap-2 flex-wrap">
-        <div className="min-w-0 flex-1">
+        <RecordName
+          name={[hit.artist, hit.title, ...secondaryParts].join(' · ')}
+          namesInSentence={[hit.artist, hit.title]}
+          className="flex-1"
+        >
           <span className="font-medium text-ink">{hit.artist}</span>
           <span className="text-ink-soft"> — </span>
           <span>{hit.title}</span>
           {secondary.length > 0 ? <span className="text-ink-soft"> ({secondary})</span> : null}
-        </div>
+        </RecordName>
       </div>
       {hit.titleVersion === null ? null : (
         <div className="text-meta text-ink-soft italic">{hit.titleVersion}</div>

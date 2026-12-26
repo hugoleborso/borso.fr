@@ -2,6 +2,7 @@
 
 import { Avatar } from '../atoms/Avatar';
 import { memberInitial } from '../atoms/member-palette.utils';
+import { RecordName } from '../atoms/RecordName';
 
 export interface MemberChipProps {
   memberName: string;
@@ -11,7 +12,7 @@ export interface MemberChipProps {
   nameClassName?: string;
 }
 
-const DEFAULT_NAME_CLASS = 'min-w-0 break-words text-meta font-medium text-ink';
+const DEFAULT_NAME_CLASS = 'text-meta font-medium text-ink';
 
 // @FollowsBlueprint molecule-presentational
 export function MemberChip({
@@ -40,7 +41,7 @@ export function MemberChip({
         size={size}
         aria-hidden="true"
       />
-      <span className={nameClassName}>{memberName}</span>
+      <RecordName name={memberName} keptLines="one" className={nameClassName} />
     </span>
   );
 }

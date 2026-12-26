@@ -10,6 +10,7 @@ import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { IconButton } from '../../components/atoms/IconButton';
 import { memberInitial } from '../../components/atoms/member-palette.utils';
+import { RecordName } from '../../components/atoms/RecordName';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { ListRow } from '../../components/molecules/ListRow';
 import { PageHeader } from '../../components/molecules/PageHeader';
@@ -153,7 +154,7 @@ export function MembersPage(): JSX.Element {
                 })
               }
             >
-              {member.firstName}
+              <RecordName name={member.firstName} keptLines="one" />
             </ListRow>
             <IconButton
               variant="danger"

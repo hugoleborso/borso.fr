@@ -53,7 +53,12 @@ export function NextSessionCard(props: NextSessionCardProps): JSX.Element {
           <Icon name="chevR" className="shrink-0 text-ink-faint" />
         </Link>
         {props.venue === null ? null : (
-          <RecordName name={props.venue} keptLines="one" className="text-meta text-ink-soft" />
+          <RecordName
+            name={props.venue}
+            keptLines="one"
+            isInList={false}
+            className="text-meta text-ink-soft"
+          />
         )}
         {props.setlistName === null ? (
           <ReadStatus outcome={props.setlistOutcome}>
@@ -62,7 +67,12 @@ export function NextSessionCard(props: NextSessionCardProps): JSX.Element {
         ) : (
           <div className="flex min-w-0 items-center gap-2 border-t border-rule pt-2 low-phone:pt-1 text-meta text-ink">
             <Icon name="setlist" className="shrink-0 text-ink-soft" />
-            <RecordName name={props.setlistName} keptLines="one" className="font-medium" />
+            <RecordName
+              name={props.setlistName}
+              keptLines="one"
+              isInList={false}
+              className="font-medium"
+            />
             <span className="shrink-0 text-ink-soft">{setlistFacts.join(' · ')}</span>
           </div>
         )}
@@ -74,6 +84,7 @@ export function NextSessionCard(props: NextSessionCardProps): JSX.Element {
             <Icon name="audience" className="shrink-0 text-accent" />
             <span className="shrink-0 font-medium">{t('nextConcert.label')}</span>
             <RecordName
+              isInList={false}
               name={[props.nextConcert.dateLabel, props.nextConcert.venue]
                 .filter((part) => part !== null)
                 .join(' · ')}

@@ -24,26 +24,46 @@ const FILES_CUTTING_A_NAME = [
   './components/organisms/SessionSetlistPreview.tsx',
   './routes/sessions/PracticeModePage.tsx',
 ];
-const FILES_WITH_A_LIST_OF_NAMES = [
-  './components/molecules/InspirationCard.tsx',
-  './components/molecules/PickableSongRow.tsx',
-  './components/molecules/StageGearRow.tsx',
-  './components/molecules/TaskRow.tsx',
-  './components/molecules/VoteCatalogRow.tsx',
-  './components/organisms/BarsList.tsx',
-  './components/organisms/ConcertRegistrationsCard.tsx',
-  './components/organisms/HeldInstrumentList.tsx',
-  './components/organisms/SetlistEntryRow.tsx',
-  './components/organisms/SetlistLineupGrid.tsx',
-  './components/organisms/SongCard.tsx',
-  './components/organisms/VoteProposalRow.tsx',
-  './components/organisms/VoteTally.tsx',
-  './routes/improvements/ImprovementsPage.tsx',
-  './routes/sessions/SessionsPage.tsx',
+const WRITTEN_NAME_PATTERN =
+  /(?<=[>}]\s*)\{((?:[\w?]+\.)+label|(?:[\w?]+\.)*(?:title|name|artist|venue|\w+(?:Name|Title|Artist|Venue)))(?: \?\? [^}]+)?\}(?=\s*[<{])/g;
+const NAMES_OUTSIDE_A_LIST_OF_RECORDS = [
+  './components/atoms/RoundAction.tsx props.label',
+  './components/atoms/Select.tsx option.label',
+  './components/molecules/DeezerTrackTakenNotice.tsx songTitle',
+  './components/molecules/FilterPillGroup.tsx option.label',
+  './components/molecules/FlameHero.tsx title',
+  './components/molecules/InstallCommandBlock.tsx props.label',
+  './components/molecules/JokersCard.tsx pip.weekdayName',
+  './components/molecules/JokersCard.tsx title',
+  './components/molecules/Menu.tsx item.label',
+  './components/molecules/SectionTabs.tsx tab.label',
+  './components/molecules/SegmentedChoice.tsx option.label',
+  './components/molecules/Sheet.tsx title',
+  './components/molecules/SketchClipBlock.tsx clip.title',
+  './components/organisms/AppShell.tsx signedInName',
+  './components/organisms/ConcertSignUpSheet.tsx title',
+  './components/organisms/ConcertTicket.tsx prize.label',
+  './components/organisms/ConcertTicket.tsx venue',
+  './components/organisms/FreeSlotsPanel.tsx title',
+  './components/organisms/PracticeCurrentSong.tsx props.artist',
+  './components/organisms/RecordingSheet.tsx songTitle',
+  './components/organisms/RegistrationFollowUpSheet.tsx field.state.value.artist',
+  './components/organisms/RegistrationFollowUpSheet.tsx field.state.value.title',
+  './components/organisms/RegistrationFollowUpSheet.tsx title',
+  './components/organisms/SceneTransitionPreview.tsx nextTitle',
+  './components/organisms/SketchTimeline.tsx tick.label',
+  './components/organisms/SongDetailHeader.tsx song.artist',
+  './components/organisms/SongSearch.tsx hit.artist',
+  './components/organisms/SongSearch.tsx hit.title',
+  './components/organisms/StageItemCard.tsx item.label',
+  './components/organisms/StageItemCard.tsx name',
+  './components/organisms/TransitionCommentModal.tsx songATitle',
+  './components/organisms/TransitionCommentModal.tsx songBTitle',
+  './components/organisms/VisitorQrCodeAction.tsx title',
 ];
 const LONG_NAME = 'Set principal avec une fin ouverte puis une reprise avec un.';
 const LONGEST_WHOLE_NAME = LONG_NAME.slice(0, 48);
-const CUT_ON_A_PHONE_PATTERN = /(low-phone(-with-strip)?|compact-screen):(line-clamp|truncate)/;
+const CUT_PATTERN = /\b(line-clamp|truncate)/;
 const CUT_ON_A_LOW_PHONE_LITERAL_PATTERN =
   /['"`][^'"`\n]*low-phone(?:-with-strip)?:(?:line-clamp-\d|truncate)/g;
 const CUT_OF_AN_EXTREME_NAME_PATTERN =
@@ -120,6 +140,12 @@ describe('screens in Safari on a small phone', () => {
     expect(tightFiles).toEqual(TIGHT_HEADER_FILES);
   });
 
+  it('keeps room for the accent of the home title under the top of the window', () => {
+    expect(listLowPhoneClasses('./routes/home/HomePage.tsx')).toContain(
+      'pt-[calc(0.25rem+var(--top-inset))]',
+    );
+  });
+
   it('lets a sheet use the whole height before it scrolls', () => {
     expect(sheetVariants({ size: 'sheet' })).toContain('low-phone:max-h-[calc(100dvh-0.5rem)]');
   });
@@ -152,16 +178,23 @@ describe('screens in Safari on a small phone', () => {
   });
 
   it.each([
-    ['one', 'max-sm:compact-screen:line-clamp-1'],
-    ['two', 'max-sm:compact-screen:line-clamp-2'],
-    ['three', 'max-sm:compact-screen:line-clamp-3'],
+    ['one', 'line-clamp-1'],
+    ['two', 'line-clamp-2'],
+    ['three', 'line-clamp-3'],
   ] as const)(
-    'cuts a name past 48 characters to %s on any phone under 768 px high, and keeps it as a title',
+    'cuts a name past 48 characters to %s on every screen, and keeps it as a title',
     (lines, cut) => {
       render(<RecordName name={LONG_NAME} keptLines={lines} />);
       expect(screen.getByTitle(LONG_NAME).classList.contains(cut)).toBe(true);
     },
   );
+
+  it('leaves the one record of a page or a sheet whole on a computer', () => {
+    render(<RecordName name={LONG_NAME} isInList={false} />);
+    const { classList } = screen.getByTitle(LONG_NAME);
+    expect(classList.contains('max-sm:compact-screen:line-clamp-2')).toBe(true);
+    expect(classList.contains('line-clamp-2')).toBe(false);
+  });
 
   it('never cuts a short name for the date written before it', () => {
     const line = `sam. 2 janv. · ${'v'.repeat(48)}`;
@@ -188,7 +221,7 @@ describe('screens in Safari on a small phone', () => {
     );
     const cutClasses = [...container.querySelectorAll('[class]')]
       .map((element) => element.className)
-      .filter((className) => CUT_ON_A_PHONE_PATTERN.test(className));
+      .filter((className) => CUT_PATTERN.test(className));
     expect(cutClasses).toEqual([]);
   });
 
@@ -244,20 +277,23 @@ describe('screens in Safari on a small phone', () => {
 
   it('cuts the name and never the fact written after it', () => {
     render(<RecordNameWithFact name={LONG_NAME} fact="16 songs" />);
-    expect(
-      screen.getByText(LONG_NAME).classList.contains('max-sm:compact-screen:line-clamp-1'),
-    ).toBe(true);
+    expect(screen.getByText(LONG_NAME).classList.contains('line-clamp-1')).toBe(true);
     const fact = screen.getByText(/16 songs/);
     expect(fact.classList.contains('low-phone:shrink-0')).toBe(true);
     expect(fact.closest('[class*="line-clamp"]')).toBeNull();
   });
 
-  it.each(FILES_WITH_A_LIST_OF_NAMES)(
-    'holds the names of %s to the rule of 48 characters',
-    (file) => {
-      expect(SOURCES[file]).toContain('<RecordName');
-    },
-  );
+  it('cuts the name of a record in every list, whichever component draws the row', () => {
+    const uncutNames = Object.entries(SOURCES).flatMap(([file, source]) =>
+      [...source.matchAll(WRITTEN_NAME_PATTERN)]
+        .filter(({ 1: name, index }) => {
+          const openingTag = source.slice(source.lastIndexOf('<', index), index);
+          return !openingTag.includes(`title={${name}}`);
+        })
+        .map(([, name]) => `${file} ${name}`),
+    );
+    expect([...new Set(uncutNames)].toSorted()).toEqual(NAMES_OUTSIDE_A_LIST_OF_RECORDS);
+  });
 
   it('puts the back link and a short title on one line while a banner shows', () => {
     render(

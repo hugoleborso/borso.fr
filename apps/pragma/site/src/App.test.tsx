@@ -60,6 +60,34 @@ describe('the application shell', () => {
     });
   });
 
+  it('leads a member at an unknown address home, never to a blank page', async () => {
+    rememberSessionMarker();
+    globalThis.history.replaceState({}, '', '/zzz-nowhere');
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData(authKeys.session(), { authenticated: true });
+    fetchStub = stubFetch(() => Promise.resolve(jsonResponse({ sessionId: null })));
+    render(
+      <QueryClientProvider client={queryClient}>
+        <App />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => {
+      expect(globalThis.location.pathname).toBe('/app');
+    });
+  });
+
+  it('asks a visitor at an unknown address to sign in, never a blank page', async () => {
+    globalThis.history.replaceState({}, '', '/zzz-nowhere');
+    fetchStub = stubFetch(() => Promise.resolve(jsonResponse({})));
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <App />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByLabelText('Password')).toBeTruthy();
+    expect(globalThis.location.pathname).toBe('/login');
+  });
+
   it('opens the concert sign-up page at the root for a signed-in member too, without checking the session', async () => {
     vi.stubGlobal('matchMedia', (query: string) => ({ matches: false, media: query }));
     rememberSessionMarker();

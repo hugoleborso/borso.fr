@@ -5,6 +5,7 @@ import type { ChannelKind } from '../../lib/stage-wiring.core';
 import type { ChannelRow } from '../../routes/sessions/gear-stage.core';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
+import { RecordName } from '../atoms/RecordName';
 import { ListRow } from './ListRow';
 import { ReadableText } from './ReadableText';
 
@@ -48,7 +49,7 @@ export function StageChannelList({ rows, note, onSelect }: StageChannelListProps
               >
                 {row.channel}
               </span>
-              <span className="min-w-0 flex-1 text-body">{row.label}</span>
+              <RecordName name={row.label} className="flex-1 text-body" />
             </ListRow>
             {row.model === null ? null : (
               <ReadableText

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
+import { RecordName } from '../atoms/RecordName';
 import { INSTRUMENT_ICON_GLYPH } from '../molecules/lineup-slots.core';
 import { Sheet } from '../molecules/Sheet';
 import { isSubmitDisabled } from '../../lib/form-submit.utils';
@@ -92,7 +93,7 @@ function InstrumentPanel({
               }
             />
             <Icon name={INSTRUMENT_ICON_GLYPH[instrument.icon]} size="md" />
-            {instrument.name}
+            <RecordName name={instrument.name} />
           </label>
         ))}
       </div>

@@ -9,6 +9,7 @@ import { Card } from '../atoms/Card';
 import { Icon } from '../atoms/Icon';
 import { inputVariants } from '../atoms/input.variants';
 import { composeClassName } from '../atoms/class-name.utils';
+import { RecordName } from '../atoms/RecordName';
 import { FailureSentence } from '../molecules/FailureSentence';
 
 const DEBOUNCE_MS = 600;
@@ -83,7 +84,7 @@ export function BarPlaceSearch({ onPick }: BarPlaceSearchProps): JSX.Element {
           {(hit) => (
             <ListBoxItem id={hit.placeId} textValue={hit.name} className={HIT_CLASS}>
               <span className="flex min-w-0 flex-col items-start">
-                <span className="text-meta font-medium text-ink">{hit.name}</span>
+                <RecordName name={hit.name} className="text-meta font-medium text-ink" />
                 <span className="text-meta text-ink-soft">{hit.address ?? ''}</span>
               </span>
               <Icon name="chevR" className="ml-auto text-ink-faint" />

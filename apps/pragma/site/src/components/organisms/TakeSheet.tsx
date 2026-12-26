@@ -16,6 +16,7 @@ import {
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
+import { RecordName } from '../atoms/RecordName';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
@@ -250,9 +251,11 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
                   <MomentButton atSeconds={comment.atSeconds} onSeek={seek} />
                 )}
                 <div className="flex-1 min-w-0">
-                  <span className="text-ink-soft">
-                    {comment.authorName ?? t('takes.formerMember')}
-                  </span>
+                  <RecordName
+                    name={comment.authorName ?? t('takes.formerMember')}
+                    keptLines="one"
+                    className="text-ink-soft"
+                  />
                   <ReadableText
                     name={t('takes.player.comment')}
                     text={comment.body}

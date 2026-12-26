@@ -17,6 +17,7 @@ import { Chip } from '../atoms/Chip';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
+import { RecordName } from '../atoms/RecordName';
 import { HolderSelect } from '../molecules/HolderSelect';
 import { InstalledCheckbox } from '../molecules/InstalledCheckbox';
 import { ReadableText } from '../molecules/ReadableText';
@@ -195,14 +196,13 @@ export function StageItemCard(props: StageItemCardProps): JSX.Element {
                   onClick={() => props.onSelect(connected.id)}
                   className="min-w-0 flex-1 short-screen:min-h-0"
                 >
-                  <span
+                  <RecordName
+                    name={connected.label}
                     className={composeClassName(
-                      'min-w-0 flex-1',
+                      'flex-1',
                       ROW_CLASS_BY_SIZE[selectTitleSize(connected.label)],
                     )}
-                  >
-                    {connected.label}
-                  </span>
+                  />
                 </ListRow>
                 <ReadableText
                   name={connected.label}

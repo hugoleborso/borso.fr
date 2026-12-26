@@ -197,7 +197,7 @@ export function HomePage(): JSX.Element {
       <PageHeader
         crumb={greetingName === '' ? null : t('home.greeting', { name: greetingName })}
         title={t('home.title')}
-        className="mb-0 low-phone:pt-[calc(0.5rem+var(--top-inset))] low-phone:pb-0 low-phone-with-strip:pt-(--top-inset) lg:mb-0"
+        className="mb-0 low-phone:pt-[calc(0.5rem+var(--top-inset))] low-phone:pb-0 low-phone-with-strip:pt-[calc(0.25rem+var(--top-inset))] lg:mb-0"
         isTightOnLowPhone
         actions={
           <>

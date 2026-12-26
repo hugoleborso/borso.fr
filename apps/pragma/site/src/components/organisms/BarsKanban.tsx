@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { formatCapacity } from '../../lib/formatters.utils';
 import { ListRow } from '../molecules/ListRow';
 import { joinSummaryItems } from '../molecules/summary-line.utils';
+import { RecordName } from '../atoms/RecordName';
 
 const DRAGGED_BAR_MIME = 'text/plain';
 
@@ -57,12 +58,16 @@ export function BarsKanban<TStatus extends string>(props: BarsKanbanProps<TStatu
                   onDragStart={(event) => event.dataTransfer.setData(DRAGGED_BAR_MIME, card.id)}
                   onClick={() => props.onSelect(card.id)}
                 >
-                  <div className="text-meta font-medium text-ink mb-1">{card.name}</div>
+                  <RecordName name={card.name} className="text-meta font-medium text-ink mb-1" />
                   <div className="text-meta font-mono text-ink-soft tracking-wide">
                     {card.city ?? ''} · {formatCapacity(card.capacity)}
                   </div>
                   {card.contactName === null ? null : (
-                    <div className="text-meta text-ink-soft mt-1.5">{card.contactName}</div>
+                    <RecordName
+                      name={card.contactName}
+                      keptLines="one"
+                      className="text-meta text-ink-soft mt-1.5"
+                    />
                   )}
                   <div className="text-meta text-ink-soft mt-1">
                     {joinSummaryItems([card.ownerName, card.moodLabel])}

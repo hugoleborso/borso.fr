@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import type { StreaksView } from '../../lib/queries/streaks.queries';
 import { BlazeMark } from '../atoms/BlazeMark';
 import { MemberMark } from '../atoms/MemberMark';
+import { RecordName } from '../atoms/RecordName';
 import { FlameHero } from '../molecules/FlameHero';
 import { FlameWeek } from '../molecules/FlameWeek';
 import { buildJokerPips, buildWeekCells } from '../molecules/flame-week.core';
@@ -47,7 +48,7 @@ export function StreakSheet({ view, onClose }: StreakSheetProps): JSX.Element {
         {sortMembersByFlame(view.members).map((member) => (
           <li key={member.memberId} className="flex min-h-11 items-center gap-3">
             <MemberMark shape="dot" color={member.color} />
-            <span className="min-w-0 break-words text-body text-ink">{member.firstName}</span>
+            <RecordName name={member.firstName} keptLines="one" className="text-body text-ink" />
             <span className="min-w-0 flex-auto break-words text-meta text-ink-soft">
               {member.flame.isTodayCounted ? null : t('streaks.todayOpen')}
             </span>

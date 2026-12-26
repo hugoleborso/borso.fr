@@ -97,9 +97,14 @@ export function BarsList({ bars, statusLabel, onSelect, onRemove }: BarsListProp
         id: 'owner',
         accessorFn: (row) => row.ownerName ?? '',
         header: () => t('bars.owner'),
-        cell: ({ row }) => (
-          <span className="text-meta text-ink-soft">{row.original.ownerName}</span>
-        ),
+        cell: ({ row }) =>
+          row.original.ownerName === null ? null : (
+            <RecordName
+              name={row.original.ownerName}
+              keptLines="one"
+              className="text-meta text-ink-soft"
+            />
+          ),
         enableSorting: true,
       },
       {

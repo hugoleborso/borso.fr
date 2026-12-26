@@ -267,6 +267,7 @@ function PracticeMode({ sessionId }: { readonly sessionId: string }): JSX.Elemen
             <RecordName
               name={t('practice.next', { song: nextLine })}
               namesInSentence={[nextLine]}
+              isInList={false}
               className={composeClassName(
                 hasExtremeName(nextLine) && 'low-phone-with-strip:line-clamp-1',
               )}

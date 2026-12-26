@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { SetlistsLine } from '../../routes/catalog/song-page.core';
 import { Button } from '../atoms/Button';
 import { Icon } from '../atoms/Icon';
+import { RecordName } from '../atoms/RecordName';
 import { Sheet } from './Sheet';
 
 export interface SongSetlistsLineProps {
@@ -41,8 +42,8 @@ export function SongSetlistsLine({ line }: SongSetlistsLineProps): JSX.Element {
         >
           <ul className="m-0 flex list-none flex-col p-0">
             {line.setlists.map((setlist) => (
-              <li key={setlist.id} className="border-b border-rule py-3 text-body break-words">
-                {setlist.name}
+              <li key={setlist.id} className="border-b border-rule py-3 text-body">
+                <RecordName name={setlist.name} />
               </li>
             ))}
           </ul>

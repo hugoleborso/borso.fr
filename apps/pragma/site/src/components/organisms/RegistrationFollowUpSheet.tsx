@@ -24,6 +24,7 @@ import { Icon } from '../atoms/Icon';
 import { composeClassName } from '../atoms/class-name.utils';
 import { inputVariants } from '../atoms/input.variants';
 import { memberInitial } from '../atoms/member-palette.utils';
+import { RecordName } from '../atoms/RecordName';
 import { useFailureSaid } from '../molecules/failure-said.hook';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { Sheet } from '../molecules/Sheet';
@@ -190,7 +191,7 @@ export function RegistrationFollowUpSheet({
                       size="md"
                       aria-hidden="true"
                     />
-                    {member.firstName}
+                    <RecordName name={member.firstName} keptLines="one" />
                   </Chip>
                 ))}
               </div>
@@ -240,10 +241,12 @@ export function RegistrationFollowUpSheet({
                         >
                           <AlbumCover title={hit.title} deezerAlbumId={hit.deezerAlbumId} />
                           <span className="flex min-w-0 flex-col gap-0.5">
-                            <span className="break-words font-medium text-ink">{hit.title}</span>
-                            <span className="break-words text-meta text-ink-soft">
-                              {hit.artist}
-                            </span>
+                            <RecordName name={hit.title} className="font-medium text-ink" />
+                            <RecordName
+                              name={hit.artist}
+                              keptLines="one"
+                              className="text-meta text-ink-soft"
+                            />
                           </span>
                         </ListBoxItem>
                       )}

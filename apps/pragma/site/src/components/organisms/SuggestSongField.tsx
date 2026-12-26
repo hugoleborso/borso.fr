@@ -8,6 +8,7 @@ import { useSuggestionSearch, useSuggestSong } from '../../lib/queries/audience.
 import { Icon } from '../atoms/Icon';
 import { composeClassName } from '../atoms/class-name.utils';
 import { inputVariants } from '../atoms/input.variants';
+import { RecordName } from '../atoms/RecordName';
 import { selectSuggestionOutcome } from './suggest-song.core';
 import { useFailureSaid } from '../molecules/failure-said.hook';
 
@@ -86,8 +87,8 @@ export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldPro
           >
             {(hit) => (
               <ListBoxItem id={hit.deezerTrackId} textValue={hit.title} className={HIT_CLASS}>
-                <span className="font-medium text-ink">{hit.title}</span>
-                <span className="text-meta text-ink-soft">{hit.artist}</span>
+                <RecordName name={hit.title} className="font-medium text-ink" />
+                <RecordName name={hit.artist} keptLines="one" className="text-meta text-ink-soft" />
               </ListBoxItem>
             )}
           </ListBox>

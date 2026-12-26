@@ -21,12 +21,12 @@ export function RecordNameWithFact({
     <span
       className={composeClassName(
         'block min-w-0',
-        isExtremeName(name) && 'low-phone:flex',
+        isExtremeName(name) && 'low-phone:flex sm:flex',
         className,
       )}
     >
       <RecordName name={name} keptLines="one" className="inline" />
-      <span className="low-phone:shrink-0 low-phone:whitespace-pre">
+      <span className="low-phone:shrink-0 low-phone:whitespace-pre sm:shrink-0 sm:whitespace-pre">
         {FACT_SEPARATOR}
         {fact}
       </span>

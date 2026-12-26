@@ -93,6 +93,7 @@ export function App(): JSX.Element {
               <Route path="/members" element={<MembersPage />} />
               <Route path="/instruments" element={<InstrumentsPage />} />
               <Route path="/account" element={<AccountPage />} />
+              <Route path="*" element={<Navigate to="/app" replace />} />
             </Route>
           </Route>
         </TracedRoutes>

@@ -23,6 +23,7 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { PinnedControls } from '../atoms/PinnedControls';
+import { RecordName } from '../atoms/RecordName';
 import { useDroppedOrder } from '../molecules/shown-drop.hook';
 import { EnergyCurve } from '../molecules/EnergyCurve';
 import {
@@ -195,9 +196,10 @@ function SortableOrderRow({
           <span className="flex w-5 shrink-0 justify-end text-ink-soft">
             <Icon name="pause" />
           </span>
-          <span className="min-w-0 flex-1 py-1 font-display text-body leading-tight tracking-wide break-words text-ink-soft uppercase">
-            {row.title}
-          </span>
+          <RecordName
+            name={row.title}
+            className="my-1 flex-1 font-display text-body leading-tight tracking-wide text-ink-soft uppercase"
+          />
         </>
       ) : (
         <SongOrderCells row={row} position={position} onEnergyChange={onEnergyChange} />
@@ -218,9 +220,10 @@ function SongOrderCells({ row, position, onEnergyChange }: SongOrderCellsProps):
       <span className="w-5 shrink-0 text-right font-mono text-label text-ink-faint">
         {String(position).padStart(POSITION_DIGITS, '0')}
       </span>
-      <span className="min-w-0 flex-1 py-1 font-display text-body leading-tight break-words text-ink">
-        {row.title}
-      </span>
+      <RecordName
+        name={row.title}
+        className="my-1 flex-1 font-display text-body leading-tight text-ink"
+      />
       <SetlistEntryEnergyField
         entryEnergy={row.entryEnergy}
         songEnergy={row.songEnergy}

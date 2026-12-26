@@ -13,6 +13,7 @@ import { Icon, type IconName } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { Avatar } from '../atoms/Avatar';
 import { memberInitial } from '../atoms/member-palette.utils';
+import { RecordName } from '../atoms/RecordName';
 import { Sheet } from '../molecules/Sheet';
 import { Select } from '../atoms/Select';
 import { TASK_STATUS_LABEL_KEY } from '../../routes/band/band-tasks.core';
@@ -175,7 +176,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
                         initials={memberInitial(member.firstName)}
                         color={member.color}
                       />
-                      {member.firstName}
+                      <RecordName name={member.firstName} keptLines="one" />
                     </Chip>
                   </li>
                 ))}

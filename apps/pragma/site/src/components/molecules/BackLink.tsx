@@ -8,7 +8,7 @@ import { useStepBackTo } from './step-back.hook';
 export interface BackLinkProps {
   readonly to: string;
   readonly label: string;
-  readonly isLabelShown?: boolean;
+  readonly isOnStage?: boolean;
   readonly isOnTitleLine?: boolean;
 }
 
@@ -19,7 +19,7 @@ const ON_TITLE_LINE_CLASS =
 export function BackLink({
   to,
   label,
-  isLabelShown = true,
+  isOnStage = false,
   isOnTitleLine = false,
 }: BackLinkProps): JSX.Element {
   const stepBackToParent = useStepBackTo(to);
@@ -29,12 +29,13 @@ export function BackLink({
       replace
       onClick={stepBackToParent}
       className={composeClassName(
-        'inline-flex self-start items-center min-h-11 -ml-1 px-1 text-meta wrap-anywhere text-ink-soft hover:text-ink transition-colors no-underline',
+        'inline-flex self-start items-center min-h-11 -ml-1 px-1 text-meta wrap-anywhere transition-colors no-underline',
+        isOnStage ? 'text-stage-ink' : 'text-ink-soft hover:text-ink',
         isOnTitleLine && ON_TITLE_LINE_CLASS,
       )}
     >
       <span
-        title={isLabelShown ? label : undefined}
+        title={isOnStage ? undefined : label}
         className="inline-flex min-w-0 items-baseline gap-1.5"
       >
         <Icon name="chevL" size="sm" className="self-center" />
@@ -42,7 +43,7 @@ export function BackLink({
           className={composeClassName(
             isOnTitleLine && 'min-w-0',
             isOnTitleLine && hasExtremeName(label) && 'low-phone-with-strip:truncate',
-            !isLabelShown && 'sr-only',
+            isOnStage && 'sr-only',
           )}
         >
           {label}

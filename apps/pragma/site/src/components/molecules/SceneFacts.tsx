@@ -16,7 +16,11 @@ export function SceneFacts({ headline }: SceneFactsProps): JSX.Element {
   return (
     <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-meta text-stage-ink-dim m-0 mt-1">
       {headline.artist === '' ? null : (
-        <RecordName name={headline.artist} className="phone-landscape:line-clamp-1" />
+        <RecordName
+          name={headline.artist}
+          isInList={false}
+          className="phone-landscape:line-clamp-1"
+        />
       )}
       {headline.tonalityLabel === null ? null : (
         <span className="font-mono text-stage-ink">{headline.tonalityLabel}</span>
