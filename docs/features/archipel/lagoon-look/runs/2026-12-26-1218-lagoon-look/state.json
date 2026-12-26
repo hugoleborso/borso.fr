@@ -19,7 +19,7 @@
   "slicesDone": 12,
   "counts": {
     "technical-conception": 1,
-    "implementation": 13,
+    "implementation": 14,
     "technical-validation": 2
   },
   "technical": {
@@ -28,14 +28,12 @@
     "report": "docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2327.md",
     "fixed": false,
     "disclosures": [],
-    "findings": [
-      "Notes: C01 — The coverage table printed no file (« Unknown% ( 0/0 ) »), so it proves nothing about the changed files. The red probes of R02, D01 and D02 stand in for it. (docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2327.md)",
-      "Notes: The look of the level icons on the invitation was not seen in this round. For /visual-validation, with the refusal on a wide table. (docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2327.md)"
-    ],
+    "findings": [],
     "status": "done",
     "summary": "The technical validation passes in its second round, with no blocking and no non-blocking finding.",
     "artifacts": [
       "docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2327.md"
-    ]
+    ],
+    "sha": "eb3c43b24d601a83741f360310c91792db7b73ff"
   }
 }
