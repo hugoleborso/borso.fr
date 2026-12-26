@@ -14,6 +14,7 @@ export type PlaylistOutcome =
 export interface SetlistNotice {
   readonly messageKey: ParseKeys;
   readonly role: 'status' | 'alert';
+  readonly brand: 'spotify' | null;
 }
 
 const REFUSAL_KEY_BY_CODE = {
@@ -40,15 +41,21 @@ export function selectExportRefusalKey(error: unknown): ParseKeys {
   return selectUnkeptFailureKey(error, known?.[1] ?? 'setlist.spotify.refused');
 }
 
+function selectPlaylistNotice(messageKey: ParseKeys, role: SetlistNotice['role']): SetlistNotice {
+  return { messageKey, role, brand: messageKey.startsWith('setlist.spotify.') ? 'spotify' : null };
+}
+
 // @FollowsBlueprint core-message-selection
 export function selectSetlistNotice(
   copyFeedback: CopyFeedback,
   playlistOutcome: PlaylistOutcome | null,
 ): SetlistNotice | null {
-  if (copyFeedback === 'copied') return { messageKey: 'setlist.orderCopied', role: 'status' };
-  if (copyFeedback === 'failed') return { messageKey: 'setlist.failure.copyOrder', role: 'alert' };
+  if (copyFeedback === 'copied')
+    return { messageKey: 'setlist.orderCopied', role: 'status', brand: null };
+  if (copyFeedback === 'failed')
+    return { messageKey: 'setlist.failure.copyOrder', role: 'alert', brand: null };
   if (playlistOutcome === null) return null;
   return playlistOutcome.kind === 'exported'
-    ? { messageKey: 'setlist.spotify.exported', role: 'status' }
-    : { messageKey: selectExportRefusalKey(playlistOutcome.error), role: 'alert' };
+    ? selectPlaylistNotice('setlist.spotify.exported', 'status')
+    : selectPlaylistNotice(selectExportRefusalKey(playlistOutcome.error), 'alert');
 }

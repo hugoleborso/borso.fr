@@ -226,6 +226,11 @@ e.g., a change that cannot alter behaviour, and say why on the line.
   pointed at them.
 - `oxlint:borso/no-hidden-role-query` fails on a `*ByRole` query passed
   `hidden: true` in a front-end file.
+- `oxlint:borso/site-test-lists-sources-as-modules` fails on a front-end test
+  that lists its sources with `readdirSync`, with a glob that carries a
+  `query`, or with a glob inside a function. A changed-only run selects a test
+  through its module graph, so such a test first runs in CI. A module-level
+  `import.meta.glob([...])` puts the sources in the graph.
 - `oxlint:borso/test-file-has-sibling-source` fails when a `.core.ts` or
   `.utils.ts` file has no sibling test file.
 - `reviewer` checks that a test name states the behaviour and the condition,

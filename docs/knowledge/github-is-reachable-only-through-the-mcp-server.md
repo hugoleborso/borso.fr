@@ -9,7 +9,14 @@ triggers:
 
 # GitHub is reachable only through the MCP server, and that shapes what you can edit
 
-In a Claude Code on the web session, a direct call to the GitHub API does not
+_2026-12-26: a hosted session's own instructions now say the built-in GitHub MCP
+server is retired and `gh api` (REST) is the route, with GraphQL and the `gh`
+porcelain refused. The `mcp__github__*` tools below are gone from such a
+session. What follows describes the earlier setup, and its warning on reading a
+missing count as zero still holds for `gh api`. See
+[`what-a-hosted-session-cannot-do-on-github.md`](./what-a-hosted-session-cannot-do-on-github.md)._
+
+In a Claude Code on the web session, a direct call to the GitHub API did not
 work:
 
 ```bash

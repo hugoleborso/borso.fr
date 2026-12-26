@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs';
 import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -7,6 +8,7 @@ import { PlayerBadge } from './account/PlayerBadge';
 import { LobbySeatRow } from './LobbySeatRow';
 
 const LONGEST_NAME = 'W'.repeat(24);
+const SOURCE_MODULES = import.meta.glob(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}']);
 
 // @FollowsBlueprint test-component-render
 afterEach(() => {
@@ -58,15 +60,13 @@ const FILES_THAT_CUT_A_TEXT = [
 
 describe('the components that cut a text', () => {
   it('are the ones that cut a label or a name of ten letters, and no other', () => {
-    const sources = import.meta.glob<string>(['../**/*.{ts,tsx}', '!../**/*.test.{ts,tsx}'], {
-      query: '?raw',
-      import: 'default',
-      eager: true,
-    });
-    const cutting = Object.entries(sources)
-      .filter(([, source]) => /\b(truncate|line-clamp-\w+|text-ellipsis)\b/.test(source))
-      .map(([file]) => file);
-    expect(Object.keys(sources).length).toBeGreaterThan(50);
+    const files = Object.keys(SOURCE_MODULES);
+    const cutting = files.filter((file) =>
+      /\b(truncate|line-clamp-\w+|text-ellipsis)\b/.test(
+        readFileSync(new URL(file, import.meta.url), 'utf8'),
+      ),
+    );
+    expect(files.length).toBeGreaterThan(50);
     expect(cutting.toSorted()).toStrictEqual(FILES_THAT_CUT_A_TEXT.toSorted());
   });
 });

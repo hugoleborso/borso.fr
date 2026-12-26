@@ -44,8 +44,13 @@ function fakeWorld({
   };
 }
 
-const EDIT: HookInput = { hook_event_name: 'PostToolUse', tool_name: 'Write' };
 const SCREEN = 'apps/talos/site/src/routes/LearningsPage.tsx';
+
+function write(path: string): HookInput {
+  return { hook_event_name: 'PostToolUse', tool_name: 'Write', tool_input: { file_path: path } };
+}
+
+const EDIT = write(`/repo/${SCREEN}`);
 const SPEC = 'docs/features/talos/x/spec/spec.md';
 
 // @FollowsBlueprint test-pure-unit
@@ -71,7 +76,7 @@ describe('mockupBeforeNewScreen', () => {
   ])('passes the new file %s, which is no screen', (path) => {
     const world = fakeWorld({ untrackedScreens: `${path}\n` });
 
-    expect(mockupBeforeNewScreen.run(EDIT, world)).toBe(PASS);
+    expect(mockupBeforeNewScreen.run(write(path), world)).toBe(PASS);
   });
 
   it.each([
@@ -81,7 +86,7 @@ describe('mockupBeforeNewScreen', () => {
   ])('refuses the new screen %s, wherever its app keeps its screens', (path) => {
     const world = fakeWorld({ untrackedScreens: `${path}\n` });
 
-    expect(mockupBeforeNewScreen.run(EDIT, world).kind).toBe('refuse');
+    expect(mockupBeforeNewScreen.run(write(path), world).kind).toBe('refuse');
   });
 
   it('refuses a new screen on a branch whose spec links no mockup', () => {
@@ -101,6 +106,20 @@ describe('mockupBeforeNewScreen', () => {
         ],
       ),
     );
+  });
+
+  it('refuses a shell call that writes the new screen from inside its folder', () => {
+    const world = fakeWorld({ untrackedScreens: `${SCREEN}\n` });
+    const heredoc = { command: 'cd apps/talos/site/src/routes && cat > LearningsPage.tsx' };
+
+    expect(mockupBeforeNewScreen.run({ ...EDIT, tool_input: heredoc }, world).kind).toBe('refuse');
+  });
+
+  it('passes a call that does not name the new screen, such as a later read', () => {
+    const world = fakeWorld({ committedScreens: `${SCREEN}\n` });
+    const status = { command: 'git status --short' };
+
+    expect(mockupBeforeNewScreen.run({ ...EDIT, tool_input: status }, world)).toBe(PASS);
   });
 
   it('refuses a committed new screen on a branch with no spec at all', () => {

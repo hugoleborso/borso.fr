@@ -10,9 +10,10 @@ const MOCKUP_LINK = /claude\.ai\/(code\/)?artifact\/|\]\([^)\s]+\.html\)/u;
 export const mockupBeforeNewScreen: Check = {
   name: RULE,
   tools: /^(Bash|Write|Edit|MultiEdit)$/u,
-  run: (_input, world) => {
-    const screen = listBranchAddedFiles(world, SITE_COMPONENTS).find((path) =>
-      SCREEN_FILE.test(path),
+  run: (input, world) => {
+    const call = JSON.stringify(input.tool_input);
+    const screen = listBranchAddedFiles(world, SITE_COMPONENTS).find(
+      (path) => SCREEN_FILE.test(path) && call.includes(path.slice(path.lastIndexOf('/') + 1)),
     );
     if (screen === undefined) return PASS;
     const hasMockup = listBranchAddedFiles(world, ADDED_SPEC_PATTERN).some((spec) =>

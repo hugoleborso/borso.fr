@@ -4,7 +4,7 @@
   "workspaces": {
     ".": {
       "ignoreBinaries": ["build"],
-      "ignoreDependencies": ["@aws/dsql-lint", "@sentry/cli", "agent-browser", "d3", "esbuild"],
+      "ignoreDependencies": ["@aws/dsql-lint", "@sentry/cli", "d3", "esbuild"],
       "entry": [
         "scripts/architecture/*.ts",
         "scripts/blueprints/*.ts",
@@ -31,8 +31,7 @@
         "domain/**/*.core.test.ts",
         "site/src/**/*.utils.test.ts",
         "site/src/**/*.core.test.ts",
-        "test/**/*.ts",
-        "vitest.mutation.config.ts"
+        "test/**/*.ts"
       ],
       "project": [
         "cdk/**/*.ts",
@@ -50,12 +49,11 @@
         "api/scripts/*.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
-        "domain/**/*.types.test.ts",
         "site/src/**/*.utils.test.ts",
         "site/src/**/*.core.test.ts",
         "test/**/*.ts",
-        "browser/**/*.browser.test.ts",
-        "vitest.mutation.config.ts"
+        "domain/**/*.types.test.ts",
+        "browser/**/*.browser.test.ts"
       ],
       "project": [
         "cdk/**/*.ts",
@@ -73,11 +71,9 @@
         "api/src/main*.ts",
         "api/src/**/*.test.ts",
         "domain/**/*.core.test.ts",
-        "domain/**/*.types.test.ts",
         "site/src/**/*.utils.test.ts",
         "site/src/**/*.core.test.ts",
-        "test/**/*.ts",
-        "vitest.mutation.config.ts"
+        "test/**/*.ts"
       ],
       "project": [
         "cdk/**/*.ts",
@@ -96,8 +92,7 @@
         "domain/**/*.core.test.ts",
         "site/src/**/*.utils.test.ts",
         "site/src/**/*.core.test.ts",
-        "test/**/*.ts",
-        "vitest.mutation.config.ts"
+        "test/**/*.ts"
       ],
       "project": [
         "cdk/**/*.ts",
@@ -122,8 +117,7 @@
         "api/src/main.ts",
         "api/scripts/*.ts",
         "api/src/**/*.test.ts",
-        "test/**/*.ts",
-        "vitest.mutation.config.ts"
+        "test/**/*.ts"
       ],
       "project": [
         "cdk/**/*.ts",
@@ -178,8 +172,7 @@
         "domain/**/*.core.test.ts",
         "site/src/**/*.test.{ts,tsx}",
         "cdk/test/**/*.test.ts",
-        "test/**/*.ts",
-        "vitest.mutation.config.ts"
+        "test/**/*.ts"
       ],
       "project": [
         "cdk/**/*.ts",
@@ -199,8 +192,7 @@
         "src/internal/handler-bundler.mjs",
         "test/**/*.test.ts",
         "test/unit/fixtures/handler.ts",
-        "test/unit/fixtures/postgres-handler.ts",
-        "vitest.mutation.config.ts"
+        "test/unit/fixtures/postgres-handler.ts"
       ]
     },
     "packages/shared": {
@@ -208,8 +200,7 @@
         "persistence/**/*.test.ts",
         "http/**/*.test.ts",
         "observability/**/*.test.ts",
-        "random/**/*.test.ts",
-        "vitest.mutation.config.ts"
+        "random/**/*.test.ts"
       ],
       "project": ["persistence/**/*.ts", "http/**/*.ts", "observability/**/*.ts", "random/**/*.ts"]
     },

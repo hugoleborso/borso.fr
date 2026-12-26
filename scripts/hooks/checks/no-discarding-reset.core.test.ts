@@ -112,20 +112,30 @@ describe('noDiscardingReset', () => {
     const run = vi.fn<HookWorld['run']>(() => ({ status: 0, stdout: '', stderr: '' }));
     const cleanWorld: HookWorld = { ...DIRTY_WORLD, run };
 
-    it.each(['git reset --hard claude/x', 'git checkout -- a.ts', 'git restore a.ts'])(
-      'passes %j',
-      (command) => {
-        expect(noDiscardingReset.run(bash(command), cleanWorld).kind).toBe('pass');
-        expect(run).toHaveBeenCalledWith('git', ['status', '--porcelain', '--untracked-files=no']);
-      },
-    );
+    it.each([
+      ['git reset --hard claude/x', []],
+      ['git checkout -- a.ts', ['--', 'a.ts']],
+      ['git checkout claude/x -- docs/x/spec.md', ['--', 'docs/x/spec.md']],
+      ['git restore a.ts', ['--', 'a.ts']],
+    ])('passes %j, after reading only the paths it names', (command, paths) => {
+      expect(noDiscardingReset.run(bash(command), cleanWorld).kind).toBe('pass');
+      expect(run).toHaveBeenLastCalledWith('git', [
+        'status',
+        '--porcelain',
+        '--untracked-files=no',
+        ...paths,
+      ]);
+    });
 
-    it.each(['git -C ../other reset --hard', 'echo x > a.ts && git reset --hard'])(
-      'still refuses %j, whose tree it has not read',
-      (command) => {
-        expect(noDiscardingReset.run(bash(command), cleanWorld).kind).toBe('refuse');
-      },
-    );
+    it.each([
+      'git -C ../other reset --hard',
+      'echo x > a.ts && git reset --hard',
+      'git reset --hard && echo x > a.ts',
+      'git checkout -- a.ts "$FILE"',
+      'git restore src/$FILE',
+    ])('still refuses %j, whose tree it has not read', (command) => {
+      expect(noDiscardingReset.run(bash(command), cleanWorld).kind).toBe('refuse');
+    });
 
     it('still refuses when git cannot read the checkout', () => {
       run.mockReturnValueOnce({ status: 128, stdout: '', stderr: 'fatal' });

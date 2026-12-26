@@ -16,6 +16,7 @@ export interface HookInput {
   readonly agent_id?: string;
   readonly session_id?: string;
   readonly source?: string;
+  readonly stop_hook_active?: boolean;
   readonly error?: string;
 }
 

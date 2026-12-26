@@ -103,4 +103,28 @@ describe('Menu', () => {
     await user.click(hinted);
     expect(screen.queryByRole('menu')).not.toBe(null);
   });
+
+  it('shows the logo of a brand in place of the icon when an item names one', async () => {
+    const user = userEvent.setup();
+    render(
+      <Menu
+        label="Actions"
+        items={[
+          {
+            label: 'Playlist',
+            icon: 'music',
+            brand: 'spotify',
+            tone: 'default',
+            onSelect: vi.fn(),
+          },
+          { label: 'Rename', icon: 'edit', tone: 'default', onSelect: vi.fn() },
+        ]}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Actions' }));
+    const branded = screen.getByRole('menuitem', { name: 'Playlist' }).querySelector('svg');
+    const plain = screen.getByRole('menuitem', { name: 'Rename' }).querySelector('svg');
+    expect(branded?.getAttribute('fill')).toBe('#1ed760');
+    expect(plain?.getAttribute('fill')).not.toBe('#1ed760');
+  });
 });
