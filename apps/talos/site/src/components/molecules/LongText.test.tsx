@@ -92,6 +92,21 @@ describe('LongText', () => {
     expect(screen.getByRole('dialog')).not.toBeNull();
   });
 
+  it('keeps a press in the viewer from the row that holds the text', () => {
+    mockHeights(500);
+    const pressRow = vi.fn();
+    render(
+      <div onPointerDown={pressRow}>
+        <LongText title="Le contexte">
+          <p>Un texte</p>
+        </LongText>
+      </div>,
+    );
+    fireEvent.click(screen.getByText('Un texte'));
+    fireEvent.pointerDown(screen.getByRole('dialog'));
+    expect(pressRow).not.toHaveBeenCalled();
+  });
+
   it('closes the viewer on Escape', () => {
     fireEvent.click(renderText(500));
     fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));

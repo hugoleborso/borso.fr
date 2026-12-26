@@ -66,8 +66,9 @@ export function WeekDayStation({
             <StackedTrack filledShare={filledShare} pendingShare={pendingShare} />
             <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-body-sm">
               <span
+                title={eveningLabel}
                 className={composeClassName(
-                  'min-w-0 wrap-anywhere',
+                  'min-w-0 wrap-anywhere line-clamp-2',
                   isEveningFree ? 'text-ink-muted' : 'text-ink',
                 )}
               >
@@ -83,7 +84,9 @@ export function WeekDayStation({
               )}
             </span>
             {sportLabel === null ? null : (
-              <span className="text-caption text-success">{sportLabel}</span>
+              <span className="text-caption text-success line-clamp-1" title={sportLabel}>
+                {sportLabel}
+              </span>
             )}
           </span>
         </span>

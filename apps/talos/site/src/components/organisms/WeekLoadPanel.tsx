@@ -1,6 +1,7 @@
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ListCard } from '../molecules/ListCard';
+import { LongText } from '../molecules/LongText';
 import { QueryState } from '../molecules/QueryState';
 import { toIsoDay } from '../../lib/calendar-day.utils';
 import { useWeekLoad } from '../../lib/queries/week-load.queries';
@@ -46,7 +47,14 @@ export function WeekLoadPanel(): JSX.Element {
               {t(selectVerdictLabelKey(week.verdict))}
             </p>
           )}
-          {note === '' ? null : <p className="m-0 text-caption text-ink-muted">{note}</p>}
+          {note === '' ? null : (
+            <div className="flex flex-col max-h-18">
+              <LongText
+                title={t('today.week.label')}
+                titleLine={<p className="m-0 text-caption text-ink-muted">{note}</p>}
+              />
+            </div>
+          )}
         </div>
       </div>
       <ListCard>

@@ -5,6 +5,7 @@ import { WeatherDot } from '../atoms/WeatherDot';
 import { AwaitedStationRow } from '../molecules/AwaitedStationRow';
 import { ListCard } from '../molecules/ListCard';
 import { ListGroup } from '../atoms/ListGroup';
+import { LongText } from '../molecules/LongText';
 import { QueryState } from '../molecules/QueryState';
 import { openActionSheet } from '../../lib/action-sheet.hook';
 import { useCommitmentSheetActions } from '../../lib/commitment-actions.hook';
@@ -27,6 +28,18 @@ export interface TodoViewProps {
   readonly topics: readonly ListedTopic[];
   readonly isSorted: boolean;
   readonly today: string;
+}
+
+const ONE_GLANCE_TITLE_LENGTH = 80;
+
+function TopicTitle({ title }: { readonly title: string }): JSX.Element {
+  const drawn = <span className="max-w-full wrap-anywhere">{title}</span>;
+  if (title.length <= ONE_GLANCE_TITLE_LENGTH) return drawn;
+  return (
+    <span className="flex flex-col max-w-full max-h-11">
+      <LongText title={title} titleLine={drawn} />
+    </span>
+  );
 }
 
 // @FollowsBlueprint organism-query-owning
@@ -60,7 +73,7 @@ export function TodoTopics({ todos, topics, isSorted, today }: TodoViewProps): J
                 <>
                   <WeatherDot fillClassName={selectWeatherFillClass(group.topic.weather)} />
                   <span className="flex flex-1 flex-wrap gap-x-2 min-w-0">
-                    <span className="max-w-full wrap-anywhere">{group.topic.title}</span>
+                    <TopicTitle title={group.topic.title} />
                     {group.topic.reason === null ? null : (
                       <span className="flex-1 basis-32 min-w-0 font-normal truncate">
                         {group.topic.reason}

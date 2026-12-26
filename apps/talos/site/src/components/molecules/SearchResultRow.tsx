@@ -32,7 +32,9 @@ export function SearchResultRow({
         )}
       >
         <div className="min-w-0 flex-1">
-          <p className="m-0 text-body-sm font-bold">{title}</p>
+          <p className="m-0 text-body-sm font-bold line-clamp-2" title={title}>
+            {title}
+          </p>
           <p className="m-0 mt-0.5 font-mono text-mono-sm text-ink-muted truncate">{path}</p>
           {excerpt === null ? null : (
             <p className="m-0 mt-1 text-caption text-ink-soft line-clamp-2">{excerpt}</p>
