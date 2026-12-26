@@ -208,7 +208,7 @@ La dame est prête pour g3. Si les Noirs jouent ...d5, réponds e5 et le cavalie
 
 ## 1. e4 c5 2. Nc3 e6 3. f4
 
-Toujours le même pion. Le coup ...e6 prépare ...d5, la réponse la plus critique à la Grand Prix. Tu y répondras calmement par Cf3.
+Toujours le même pion. Le coup ...e6 prépare ...d5, la réponse la plus critique au Grand Prix. Tu y répondras calmement par Cf3.
 
 ## 1. e4 c5 2. Nc3 e6 3. f4 d5 4. Nf3
 

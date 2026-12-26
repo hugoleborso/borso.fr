@@ -13,6 +13,7 @@ import {
   listLineSteps,
   listReviewCards,
   readAnswerMoveFacts,
+  selectOpponentNotation,
 } from './card.core';
 import {
   buildExampleDeck,
@@ -179,7 +180,6 @@ describe('buildReviewCard and listReviewCards', () => {
       idea: null,
       opponentMove: {
         fenBefore: EXAMPLE_TRAP_CARD.fen,
-        notation: '9.\u00a0Nxd4',
         side: 'white',
       },
       answerFen: 'r2qk1nr/ppp2pbp/6p1/8/1PPN4/P2P4/1B1N1PPP/R2bKB1R w KQkq - 0 11',
@@ -187,16 +187,30 @@ describe('buildReviewCard and listReviewCards', () => {
       steps: [
         {
           fen: 'r2qk1nr/ppp2pbp/6p1/4n3/1PPN2b1/P7/1B1NPPPP/R2QKB1R b KQkq - 0 9',
+          opponentNotation: '9.\u00a0Nxd4',
           moveUci: 'e5d3',
           answerFen: 'r2qk1nr/ppp2pbp/6p1/8/1PPN2b1/P2n4/1B1NPPPP/R2QKB1R w KQkq - 1 10',
         },
         {
           fen: 'r2qk1nr/ppp2pbp/6p1/8/1PPN2b1/P2P4/1B1N1PPP/R2QKB1R b KQkq - 0 10',
+          opponentNotation: '10.\u00a0exd3',
           moveUci: 'g4d1',
           answerFen: 'r2qk1nr/ppp2pbp/6p1/8/1PPN4/P2P4/1B1N1PPP/R2bKB1R w KQkq - 0 11',
         },
       ],
     });
+  });
+
+  it('names the last move of the opponent on the board, and none while the opponent moves', () => {
+    const trap = buildReviewCard(deck, EXAMPLE_TRAP_CARD);
+    const [firstStep, lastStep] = trap.steps;
+    const shownFens = [trap.card.fen, firstStep?.fen, firstStep?.answerFen, lastStep?.fen];
+    expect(shownFens.map((fen) => selectOpponentNotation(trap, fen ?? ''))).toEqual([
+      null,
+      '9.\u00a0Nxd4',
+      null,
+      '10.\u00a0exd3',
+    ]);
   });
 
   it('names Black as the opponent of a trap for White', () => {
@@ -207,7 +221,10 @@ describe('buildReviewCard and listReviewCards', () => {
       solutionUci: ['g1f3', 'b8c6', 'f1c4'],
     };
     const reviewCard = buildReviewCard(WHITE_DECK, whiteTrap);
-    expect(reviewCard.opponentMove?.notation).toBe('1...\u00a0e5');
+    expect(reviewCard.steps.map((step) => step.opponentNotation)).toEqual([
+      '1...\u00a0e5',
+      '2...\u00a0Nc6',
+    ]);
     expect(reviewCard.opponentMove?.side).toBe('black');
     expect(reviewCard.bookMoveNotation).toBe('2.\u00a0Nf3 Nc6 3.\u00a0Bc4');
   });

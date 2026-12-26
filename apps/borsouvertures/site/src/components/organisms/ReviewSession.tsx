@@ -110,6 +110,7 @@ function AskedCard({ reviewCard, snapshot, onLeave }: AskedCardProps) {
           <CardBody
             reviewCard={reviewCard}
             status={status}
+            fen={snapshot.fen}
             onChooseName={reviewMachine.chooseName}
           />
           <IdeaSlot idea={reviewCard.idea} />

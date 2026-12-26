@@ -5,5 +5,6 @@ import type { ReviewStatus } from '@/review/review-machine.utils';
 export interface CardBodyProps {
   reviewCard: ReviewCard;
   status: ReviewStatus;
+  fen: string;
   onChooseName: (openingName: string) => void;
 }

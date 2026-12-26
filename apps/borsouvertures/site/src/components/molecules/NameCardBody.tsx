@@ -61,7 +61,7 @@ const NAMES_BY_ANSWERED: ComponentByFlag<CardBodyProps> = {
 };
 
 // @FollowsBlueprint molecule-presentational
-export function NameCardBody({ reviewCard, status, onChooseName }: CardBodyProps) {
+export function NameCardBody({ reviewCard, status, fen, onChooseName }: CardBodyProps) {
   const Names = NAMES_BY_ANSWERED[`${isAnswerShown(status)}`];
-  return <Names reviewCard={reviewCard} status={status} onChooseName={onChooseName} />;
+  return <Names reviewCard={reviewCard} status={status} fen={fen} onChooseName={onChooseName} />;
 }

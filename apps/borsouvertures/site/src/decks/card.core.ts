@@ -10,12 +10,12 @@ export type { Card };
 
 export interface OpponentMove {
   fenBefore: string;
-  notation: string;
   side: Side;
 }
 
 export interface ReviewStep {
   fen: string;
+  opponentNotation: string;
   moveUci: string;
   answerFen: string;
 }
@@ -169,13 +169,17 @@ function buildTrapReviewCard(deck: BuiltDeck, card: TrapCard): ReviewCard {
   const opponentSan = applyUci(game, card.opponentMoveUci);
   const steps: ReviewStep[] = [];
   const notations: string[] = [];
+  let lastNotation = formatMoveNotation(opponentPlyIndex, opponentSan);
   for (const [index, uci] of card.solutionUci.entries()) {
     const fen = game.fen();
     const plyIndex = opponentPlyIndex + 1 + index;
     const san = applyUci(game, uci);
     const isReaderMove = index % PLIES_PER_FULL_MOVE === 0;
     const isNumbered = index === 0 || plyIndex % PLIES_PER_FULL_MOVE === 0;
-    if (isReaderMove) steps.push({ fen, moveUci: uci, answerFen: game.fen() });
+    if (isReaderMove) {
+      steps.push({ fen, opponentNotation: lastNotation, moveUci: uci, answerFen: game.fen() });
+    }
+    lastNotation = formatMoveNotation(plyIndex, san);
     notations.push(isNumbered ? formatMoveNotation(plyIndex, san) : san);
   }
   return {
@@ -186,7 +190,6 @@ function buildTrapReviewCard(deck: BuiltDeck, card: TrapCard): ReviewCard {
     idea: null,
     opponentMove: {
       fenBefore: card.fen,
-      notation: formatMoveNotation(opponentPlyIndex, opponentSan),
       side: opponentSide,
     },
     answerFen: game.fen(),
@@ -250,6 +253,10 @@ export function listLineSteps(deck: BuiltDeck, line: BuiltDeckLine): PlayedLineS
       idea: findIdea(deck, derivePositionKey(move.after)),
     };
   });
+}
+
+export function selectOpponentNotation({ steps }: ReviewCard, fen: string): string | null {
+  return steps.find((step) => step.fen === fen)?.opponentNotation ?? null;
 }
 
 export function readAnswerMoveFacts(reviewCard: ReviewCard): MoveFacts | null {
