@@ -156,7 +156,7 @@ jobs:
       - run: ./scripts/check-no-racy-pipelines.sh
       # The whole-tree runs of the checks the commit hook reads only a slice of.
       - run: ./scripts/check-no-comments-in-styles-and-markup.sh
-      - run: ./scripts/check-tailwind-arbitrary-variants.sh
+      - run: node --import ./scripts/typescript-resolve.mjs scripts/check-tailwind-classes-generate.ts
       - run: ./scripts/check-package-scripts-are-commands.sh
       - run: pnpm exec tsx scripts/pr/check-pr-body.ts .claude/skills/open-pr/template.md
       # `deploy`, `destroy`, `install`, `update`, `sync`, `fetch` and `publish`
