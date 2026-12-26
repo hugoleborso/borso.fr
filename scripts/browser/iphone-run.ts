@@ -9,6 +9,7 @@ const SERVER = 'http://127.0.0.1:4723';
 const ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
 const TARGET_WAIT_MILLISECONDS = 15_000;
 const POLL_MILLISECONDS = 500;
+const MOST_LOST_TAPS = 5;
 const LONGEST_IOS_WAIT_MILLISECONDS = 120_000;
 const LONGEST_CALL_MILLISECONDS = 300_000;
 const SETTLE_MILLISECONDS = 1000;
@@ -33,6 +34,10 @@ const SAFARI_MENU =
 const ADD_TO_HOME_SCREEN = "label == 'Add to Home Screen' AND visible == 1";
 const MORE_ACTIONS = "type == 'XCUIElementTypeCell' AND label == 'View More'";
 const CONFIRM_BUTTON = "type == 'XCUIElementTypeButton' AND label == 'Add' AND visible == 1";
+
+const STOP_ANIMATIONS_SCRIPT = `document.head.append(Object.assign(document.createElement('style'), {
+  textContent: '*, ::before, ::after { animation: none !important }',
+}));`;
 
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
@@ -75,7 +80,6 @@ const created = await call('POST', '/session', {
       'appium:simulatorStartupTimeout': 240_000,
       'appium:webviewConnectTimeout': 240_000,
       'appium:newCommandTimeout': 600,
-      'appium:waitForIdleTimeout': 0,
     },
   },
 });
@@ -167,6 +171,16 @@ async function tapNative(
   }
 }
 
+async function tapNativeUntilGone(predicate: string): Promise<void> {
+  await tapNative(predicate);
+  for (let taps = 1; taps < MOST_LOST_TAPS; taps += 1) {
+    await pause(SETTLE_MILLISECONDS);
+    const element = await getNativeElement(predicate).catch(() => null);
+    if (element === null) return;
+    await clickNative(element).catch(() => null);
+  }
+}
+
 async function pressNative(label: string): Promise<void> {
   const button = `type == 'XCUIElementTypeButton' AND label == ${JSON.stringify(label)}`;
   await inNativeContext(() => tapNative(button));
@@ -181,6 +195,7 @@ async function openSafariMenu(): Promise<void> {
 
 async function showMoreActions(): Promise<void> {
   await getNativeElement(MORE_ACTIONS)
+    .catch(() => getNativeElement(SHARE_BUTTON))
     .then(clickNative)
     .catch(() => runMobile('swipe', { direction: 'up' }));
   await pause(SETTLE_MILLISECONDS);
@@ -201,10 +216,11 @@ function buildHomeScreenWalk(): () => Promise<void> {
 
 async function install(name: string): Promise<void> {
   const icon = `type == 'XCUIElementTypeIcon' AND label == ${JSON.stringify(name)} AND visible == 1`;
+  await evaluate(STOP_ANIMATIONS_SCRIPT);
   await inNativeContext(async () => {
     await tapNative(SHARE_BUTTON, openSafariMenu);
     await tapNative(ADD_TO_HOME_SCREEN, showMoreActions);
-    await tapNative(CONFIRM_BUTTON);
+    await tapNativeUntilGone(CONFIRM_BUTTON);
     await pause(SETTLE_MILLISECONDS);
     await runMobile('pressButton', { name: 'home' });
     await tapNative(icon, buildHomeScreenWalk());

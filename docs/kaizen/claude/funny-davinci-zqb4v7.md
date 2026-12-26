@@ -110,3 +110,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-26 02:42] `technical-learn-a-line-2026-12-26-0226` the hook's pnpm install warned: wanted node >=24, current v22.24.0 (where: git reset --hard in a validator worktree)
 - [2026-12-26 02:47] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/funny-davinci-zqb4v7)
 - [2026-12-26 02:53] `main` with the page's animations off, Safari was closed one second after the tap on Add, and the icon never reached the home screen (where: scripts/browser/iphone-run.ts install)
+- [2026-12-26 03:14] `hook:commitlint` commitlint refused a commit message: fix(borsouvertures): put the opening book before a stored blunder, and grade the opponent on every move (where: .husky/commit-msg)
+- [2026-12-26 03:33] `hook:npx-runs-pnpm-exec` ran npx, which downloads a tool the workspace does not install (where: Bash W=/tmp/claude-0/s/747047067366/scratchpad/visual-analyse-my-moves-2026-12-26-0315; cd $W; mkdir -p o … .steps[0].hiddenMoves.playedAfterAnswerUci.length;m[k]=(m[k]||0)+1;return m},{})); E node $W/cmp.mjs)
