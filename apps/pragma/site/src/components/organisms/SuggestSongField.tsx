@@ -78,7 +78,7 @@ export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldPro
             {t(outcome.messageKey)}
           </p>
         )}
-        {search.data === undefined ? null : (
+        {search.data === undefined || search.data.hits.length === 0 ? null : (
           <ListBox
             aria-label={t('audience.suggestTitle')}
             items={search.data.hits}

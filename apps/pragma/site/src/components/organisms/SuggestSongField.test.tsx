@@ -55,6 +55,7 @@ describe('the field that asks for a song the band does not have', () => {
     await waitFor(() => {
       expect(screen.getByText(/Nothing found under that name/)).toBeTruthy();
     }, SETTLED_SEARCH);
+    expect(screen.queryByRole('listbox')).toBeNull();
   });
 
   it('sends the picked result and nothing the visitor typed', async () => {

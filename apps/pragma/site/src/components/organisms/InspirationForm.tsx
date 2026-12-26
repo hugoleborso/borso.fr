@@ -49,7 +49,7 @@ export interface InspirationFormProps {
 }
 
 const SEARCH_DEBOUNCE_MS = 400;
-const FIELD_CLASS = 'flex flex-col gap-1 text-meta text-ink-soft';
+const FIELD_CLASS = 'flex flex-col gap-1 low-phone-with-strip:gap-0.5 text-meta text-ink-soft';
 const SECTION_LABEL_CLASS = 'text-label font-medium tracking-wider text-ink-soft uppercase';
 
 // @FollowsBlueprint organism-form-sharing-the-domain-rule
@@ -152,7 +152,7 @@ export function InspirationForm({
       }
     >
       <div
-        className="flex flex-col gap-3 low-phone-with-strip:gap-1.5"
+        className="flex flex-col gap-3 low-phone-with-strip:gap-1"
         hidden={step !== 'song'}
         onInvalidCapture={() => setStep('song')}
       >
@@ -290,10 +290,10 @@ export function InspirationForm({
         </div>
         <form.Field name="note">
           {(field) => (
-            <label className={composeClassName(FIELD_CLASS, 'low-phone-with-strip:min-h-0')}>
+            <label className={composeClassName(FIELD_CLASS, 'min-h-0')}>
               {t('inspirations.fields.note')}
               <AutoGrowTextarea
-                className="low-phone-with-strip:h-11 low-phone-with-strip:min-h-11"
+                className="h-11 min-h-11!"
                 value={field.state.value}
                 maxLength={INSPIRATION_NOTE_MAX_LENGTH}
                 onChange={(event) => field.handleChange(event.target.value)}

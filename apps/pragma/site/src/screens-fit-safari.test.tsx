@@ -14,7 +14,7 @@ import { TaskForm } from './components/organisms/TaskForm';
 
 const LOW_PHONE_CLASS_PATTERN = /\blow-phone(?:-with-strip)?:([^\s'"`]+)/g;
 const ROOM_GIVING_CLASS_PATTERN =
-  /^(?:\[&_h1\]:)?(-?m[tblxy]?-|p[tblxy]?-|gap(-[xy])?-|leading-|text-(heading|title|body|meta|label)$|tracking-|shrink-0$|max-h-|h-11$|min-h-0$|min-h-11$|min-h-34$|min-h-19$|size-1[14]$|not-sr-only$)/;
+  /^(?:\[&_h1\]:)?(-?m[tblxy]?-|p[tblxy]?-|gap(-[xy])?-|leading-|text-(heading|title|body|meta|label)$|tracking-|shrink-0$|max-h-|min-h-34$|min-h-19$|size-1[14]$|not-sr-only$)/;
 const LINE_SHARING_CLASS_PATTERN =
   /^(flex|flex-wrap|grid|grid-cols-\[minmax\(0,1fr\)_auto\]|col-span-full|col-start-2|row-start-1|min-w-0|flex-auto|flex-\[[\d_.]+rem\]|items-baseline|self-baseline|self-center|items-center|flex-row|w-auto|contents|basis-(full|24)|order-[12]|max-w-(max|full)|whitespace-pre|overflow-hidden|break-all)$/;
 const NAME_CUTTING_CLASS_PATTERN = /^(line-clamp-[123]|truncate)$/;
@@ -74,7 +74,6 @@ const SENTENCE_SHOWN_AS_A_NAME_PATTERN = /<RecordName\s+name=\{t\([\s\S]*?\)\}\s
 const HIDING_PATTERN = /sr-only|hidden/;
 const HEIGHT_LIMITED_FILES = [
   './components/molecules/sheet.variants.ts',
-  './components/organisms/InspirationForm.tsx',
   './components/organisms/PracticeTakes.tsx',
   './components/organisms/SongDetail.tsx',
   './components/organisms/SongDetailHeader.tsx',
@@ -384,7 +383,7 @@ describe('screens in Safari on a small phone', () => {
     expect(SOURCES['./components/organisms/NotificationSettings.tsx']).not.toMatch(/overflow-/);
   });
 
-  it('sets a height only on a sheet, a note, a list of takes, a chord preview, a song cover and a video, never on a button or a link', () => {
+  it('sets a height only on a sheet, a list of takes, a chord preview, a song cover and a video, never on a button or a link', () => {
     const limitedFiles = Object.keys(SOURCES)
       .filter((file) =>
         listLowPhoneClasses(file).some((utility) => /^(min-|max-)?(h|size)-/.test(utility)),

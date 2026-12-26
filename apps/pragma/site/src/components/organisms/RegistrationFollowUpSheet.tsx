@@ -224,7 +224,7 @@ export function RegistrationFollowUpSheet({
                       {t(searchLine.messageKey)}
                     </p>
                   )}
-                  {search.data === undefined ? null : (
+                  {search.data === undefined || search.data.hits.length === 0 ? null : (
                     <ListBox
                       aria-label={t('concerts.wishQuestion')}
                       items={hits}
