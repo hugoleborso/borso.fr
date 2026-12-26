@@ -1,5 +1,6 @@
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { listSongsNewestFirst, type SongRow } from './songs.repository';
+import type { SongRow } from './song-row.repository';
+import { listSongsNewestFirst } from './songs.repository';
 import { lookUpSpotifyTrack, type SpotifyLookupOptions } from './spotify.adapter';
 import type { SpotifyLookup } from './spotify.core';
 import {

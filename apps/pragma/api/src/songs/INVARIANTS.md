@@ -31,6 +31,26 @@ Held by: `spotify-lookup-pass.service.test.ts` › stores a track or a dated abs
   about the old one.
 Held by: `songs.controller.test.ts` › never pairs the old Deezer track with the Spotify track of the new one when two saves race
 
+## Source track
+
+- A song holds source tracks or a Deezer track of its own, never both. A save
+  naming both is refused.
+Held by: `songs.controller.test.ts` › refuses a save naming %s
+- A save naming source tracks alone removes the song's own track, with its
+  album, its ISRCs and its Spotify track.
+Held by: `songs.controller.test.ts` › removes the own track of a song when a save names source tracks only
+- A save naming an own track alone on a song that holds source tracks is
+  refused.
+Held by: `songs.controller.test.ts` › refuses an own track alone on a song that holds source tracks, and takes it with an emptied list
+- A song holds 12 source tracks at most, and never one twice.
+Held by: `songs.controller.test.ts` › refuses a save naming %s
+- A source track can be the own track of another song, or one of its source
+  tracks.
+Held by: `songs.controller.test.ts` › takes a source track that is the own track of a song or a source track of another
+- A save keeps Spotify's answer about each source track it keeps, even an
+  answer written while the save waits.
+Held by: `songs.controller.test.ts` › keeps a Spotify answer written while the save waits for the song
+
 ## Song
 
 - Deleting a song deletes its scores.

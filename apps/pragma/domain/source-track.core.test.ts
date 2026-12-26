@@ -9,6 +9,7 @@ import {
   SOURCE_TRACKS_MAX,
   type SourceTrackInput,
   sumSourceDurations,
+  withoutSpotifyAnswers,
 } from './source-track.core';
 
 function buildTrack(
@@ -106,6 +107,15 @@ describe('hasRepeatedTrack', () => {
     expect(hasRepeatedTrack([ONE, TWO, { ...ONE, title: 'Live' }])).toBe(true);
     expect(hasRepeatedTrack([ONE, { ...TWO, title: ONE.title }])).toBe(false);
     expect(hasRepeatedTrack([])).toBe(false);
+  });
+});
+
+describe('withoutSpotifyAnswers', () => {
+  it('leaves each track still to ask, in the written order', () => {
+    expect(withoutSpotifyAnswers([TWO, ONE])).toStrictEqual([
+      { ...TWO, spotifyTrackId: null, spotifyCheckedAt: null },
+      { ...ONE, spotifyTrackId: null, spotifyCheckedAt: null },
+    ]);
   });
 });
 

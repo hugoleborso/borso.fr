@@ -817,6 +817,8 @@ screen it is a *son d'origine*.
 
 Lives in: `api/src/songs/`, with its rules in `domain/source-track.core.ts`
 
+Invariants: `api/src/songs/INVARIANTS.md`
+
 Not to be confused with: an **inspiration**, which is a passage of a
 YouTube video, nor the song's own **Deezer track**, which a song with
 source tracks does not have. A source track is not a **song**: it takes

@@ -11,6 +11,7 @@ import {
   useOAuthOrigins,
 } from '../../../test/mcp-utils';
 import { deviceEndpoint, readSentNotifications } from '../../../test/push-utils';
+import DEEZER_FIXTURE from './__fixtures__/deezer-sample.json';
 import { songTable } from './songs.schema';
 import { SONG_STATUSES } from '@domain/song-status.core';
 import { SONG_CHARTS_MAX } from '@domain/input-limits.core';
@@ -19,13 +20,27 @@ const OVERRIDE_SCORE = 9;
 
 const createdSchema = z.object({ id: z.guid(), title: z.string() });
 const songBodySchema = z.object({
-  song: z.object({ id: z.guid(), title: z.string(), status: z.string() }).loose(),
+  song: z
+    .object({
+      id: z.guid(),
+      title: z.string(),
+      status: z.string(),
+      sourceTracks: z.unknown().optional(),
+    })
+    .loose(),
 });
 const songsBodySchema = z.object({
   songs: z.array(z.object({ title: z.string() })),
   total: z.number(),
   nextCursor: z.string().optional(),
 });
+
+const hitsBodySchema = z.object({
+  hits: z.array(
+    z.object({ deezerTrackId: z.string(), title: z.string(), artist: z.string() }).loose(),
+  ),
+});
+const sourcedBodySchema = z.object({ song: z.object({ sourceTracks: z.array(z.unknown()) }) });
 
 async function readSongRow(id: string) {
   const rows = await testDatabase().select().from(songTable).where(eq(songTable.id, id));
@@ -311,6 +326,115 @@ describe('songs tools (back-e2e)', () => {
       body: { songId: created.id, member: 'Léa', instrument: 'Bass' },
     });
     expect(removedAgain).toEqual(refusal('not-found'));
+  });
+
+  it('stores search_deezer hits as source tracks, and reads them back as save_song takes them', async () => {
+    const band = await prepareAssistantBand();
+    const { assistant } = band;
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(Response.json(DEEZER_FIXTURE));
+    const { hits } = hitsBodySchema.parse(
+      (await callTool(assistant, 'search_deezer', { q: 'source tracks mcp' })).body,
+    );
+    const [firstHit, secondHit] = hits;
+
+    const created = createdSchema.parse(
+      (
+        await callTool(assistant, 'save_song', {
+          title: 'Mashup',
+          status: 'idea',
+          sourceTracks: [firstHit, secondHit],
+        })
+      ).body,
+    );
+    const summary = songBodySchema.parse(
+      (await callTool(assistant, 'get_song', { song: 'Mashup' })).body,
+    );
+    const detailed = sourcedBodySchema.parse(
+      (await callTool(assistant, 'get_song', { song: 'Mashup', detail: true })).body,
+    );
+    const savedBack = await callTool(assistant, 'save_song', {
+      song: 'Mashup',
+      sourceTracks: detailed.song.sourceTracks.toReversed(),
+    });
+    const stored: unknown = JSON.parse((await readSongRow(created.id))?.sourceTracks ?? 'null');
+
+    expect(summary.song.sourceTracks).toEqual([
+      { title: firstHit?.title, artist: firstHit?.artist },
+      { title: secondHit?.title, artist: secondHit?.artist },
+    ]);
+    expect(savedBack).toEqual({
+      isError: false,
+      body: { id: created.id, updated: ['sourceTracks'] },
+    });
+    expect(stored).toMatchObject([
+      { deezerTrackId: secondHit?.deezerTrackId, spotifyTrackId: null },
+      { deezerTrackId: firstHit?.deezerTrackId, spotifyTrackId: null },
+    ]);
+  });
+
+  it('takes a source track Deezer describes only by its title', async () => {
+    const band = await prepareAssistantBand();
+    const created = createdSchema.parse(
+      (
+        await callTool(band.assistant, 'save_song', {
+          title: 'Pragma Struck',
+          status: 'idea',
+          sourceTracks: [{ deezerTrackId: '1', title: 'Thunderstruck' }],
+        })
+      ).body,
+    );
+
+    const stored: unknown = JSON.parse((await readSongRow(created.id))?.sourceTracks ?? 'null');
+    expect(stored).toEqual([
+      {
+        deezerTrackId: '1',
+        deezerAlbumId: null,
+        title: 'Thunderstruck',
+        artist: '',
+        durationSeconds: null,
+        isrcs: [],
+        spotifyTrackId: null,
+        spotifyCheckedAt: null,
+      },
+    ]);
+  });
+
+  it('refuses a source track without a title, and names the field', async () => {
+    const band = await prepareAssistantBand();
+
+    const untitled = await callTool(band.assistant, 'save_song', {
+      title: 'Pragma Struck',
+      status: 'idea',
+      sourceTracks: [{ deezerTrackId: '1' }],
+    });
+
+    expect(untitled).toMatchObject({ isError: true, body: { error: 'invalid-input' } });
+    expect(JSON.stringify(untitled.body)).toContain('title');
+  });
+
+  it('refuses an own Deezer track on a song that holds source tracks', async () => {
+    const band = await prepareAssistantBand();
+    const { assistant } = band;
+    const sourceTracks = [{ deezerTrackId: '1', title: 'Thunderstruck' }];
+    await callTool(assistant, 'save_song', {
+      title: 'Pragma Struck',
+      status: 'idea',
+      sourceTracks,
+    });
+
+    const ownTrackAlone = await callTool(assistant, 'save_song', {
+      song: 'Pragma Struck',
+      deezerTrackId: '2',
+    });
+    const both = await callTool(assistant, 'save_song', {
+      song: 'Pragma Struck',
+      deezerTrackId: '2',
+      sourceTracks,
+    });
+
+    expect(ownTrackAlone).toEqual(refusal('song-holds-source-tracks'));
+    expect(both.isError).toBe(true);
+    expect(JSON.stringify(both.body)).toContain('never both');
   });
 
   it('answers a Deezer outage as the route does', async () => {

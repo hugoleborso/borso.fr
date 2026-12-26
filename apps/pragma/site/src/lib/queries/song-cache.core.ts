@@ -1,5 +1,6 @@
 import { normalizeLineup } from '@domain/lineup.core';
 import { DEFAULT_SONG_ORIGIN } from '@domain/song-origin.core';
+import { keepSpotifyAnswers, withoutSpotifyAnswers } from '@domain/source-track.core';
 import type { InferResponseType } from 'hono/client';
 import type { api } from '../api.client';
 
@@ -73,12 +74,18 @@ export function buildOptimisticSong(
   createdAt: string,
   input: SongCreateVariables,
 ): SongRow {
-  const { links: inputLinks, defaultLineup: inputLineup, ...rest } = input;
+  const {
+    links: inputLinks,
+    defaultLineup: inputLineup,
+    sourceTracks: inputTracks = [],
+    ...rest
+  } = input;
   return {
     ...NEW_SONG_DEFAULTS,
     ...rest,
     links: normaliseLinks(inputLinks),
     defaultLineup: normaliseLineup(inputLineup),
+    sourceTracks: withoutSpotifyAnswers(inputTracks),
     id,
     createdAt,
   };
@@ -89,10 +96,17 @@ export function mergeSongUpdate(
   existing: SongRow,
   patch: Omit<SongUpdateVariables, 'id'>,
 ): SongRow {
-  const { links: patchLinks, defaultLineup: patchLineup, ...rest } = patch;
+  const {
+    links: patchLinks,
+    defaultLineup: patchLineup,
+    sourceTracks: patchTracks,
+    ...rest
+  } = patch;
   const merged: SongRow = { ...existing, ...rest };
   if (patchLinks !== undefined) merged.links = normaliseLinks(patchLinks);
   if (patchLineup !== undefined) merged.defaultLineup = normaliseLineup(patchLineup);
+  if (patchTracks !== undefined)
+    merged.sourceTracks = keepSpotifyAnswers(existing.sourceTracks, patchTracks);
   return merged;
 }
 

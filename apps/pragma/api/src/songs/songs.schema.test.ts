@@ -4,6 +4,7 @@ import {
   SONG_CHARTS_MAX,
   SONG_CHARTS_MAX_ENCODED_BYTES,
 } from '@domain/input-limits.core';
+import { SOURCE_TRACKS_MAX } from '@domain/source-track.core';
 import { getTableConfig } from 'drizzle-orm/pg-core';
 import { describe, expect, it } from 'vitest';
 import {
@@ -13,6 +14,7 @@ import {
   legacyChordChartSchema,
   songChordChartsSchema,
   songCreateInputSchema,
+  songSaveToolInputSchema,
   songExternalLinkSchema,
   songIdParamSchema,
   songIsrcsRowSchema,
@@ -244,4 +246,76 @@ describe('songTable', () => {
       trackIndex?.config.columns.map((column) => ('name' in column ? column.name : '')),
     ).toEqual(['deezer_track_id']);
   });
+});
+
+function sourceTrack(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    deezerTrackId: '92719900',
+    deezerAlbumId: '9410086',
+    title: 'Thunderstruck',
+    artist: 'AC/DC',
+    durationSeconds: 292,
+    isrcs: ['AUAP09000014'],
+    ...overrides,
+  };
+}
+
+function listSourceTracks(count: number): unknown[] {
+  return Array.from({ length: count }, (_, index) => sourceTrack({ deezerTrackId: String(index) }));
+}
+
+function saveOfSourceTracks(count: number): unknown {
+  return song({ sourceTracks: listSourceTracks(count) });
+}
+
+describe.each([
+  ['songCreateInputSchema', songCreateInputSchema],
+  ['songUpdateInputSchema', songUpdateInputSchema],
+  ['songSaveToolInputSchema', songSaveToolInputSchema],
+])('source tracks of %s', (_name, schema) => {
+  it('holds up to twelve and refuses a thirteenth', () => {
+    expect(schema.safeParse(saveOfSourceTracks(SOURCE_TRACKS_MAX)).success).toBe(true);
+    expect(schema.safeParse(saveOfSourceTracks(SOURCE_TRACKS_MAX + 1)).success).toBe(false);
+  });
+
+  it('refuses one track twice, and says why', () => {
+    const refusal = schema.safeParse(song({ sourceTracks: [sourceTrack(), sourceTrack()] }));
+    expect(refusal.error?.issues).toMatchObject([
+      { path: ['sourceTracks'], message: 'a song names each source track once' },
+    ]);
+  });
+
+  it('refuses source tracks beside an own Deezer track, and says why', () => {
+    const refusal = schema.safeParse(song({ sourceTracks: [sourceTrack()], deezerTrackId: '1' }));
+    expect(refusal.error?.issues).toMatchObject([
+      {
+        path: ['sourceTracks'],
+        message: 'a song holds source tracks or its own Deezer track, never both',
+      },
+    ]);
+  });
+
+  it('accepts either kind of track alone, and neither', () => {
+    for (const tracks of [
+      { sourceTracks: [sourceTrack()], deezerTrackId: null },
+      { sourceTracks: [], deezerTrackId: '1' },
+      { deezerTrackId: '1' },
+      {},
+    ]) {
+      expect(schema.safeParse(song(tracks)).success).toBe(true);
+    }
+  });
+});
+
+describe('a source track of a save', () => {
+  it.each([songCreateInputSchema, songUpdateInputSchema])(
+    'carries no Spotify answer, and needs a track id and a title',
+    (schema) => {
+      const save = (overrides: Record<string, unknown>) =>
+        schema.safeParse(song({ sourceTracks: [sourceTrack(overrides)] }));
+      expect(save({ spotifyTrackId: 'spotify-1' }).data?.sourceTracks).toEqual([sourceTrack()]);
+      expect(save({ deezerTrackId: '' }).success).toBe(false);
+      expect(save({ title: ' ' }).success).toBe(false);
+    },
+  );
 });

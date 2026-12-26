@@ -11,6 +11,8 @@ import {
   type songChartToolInputSchema,
   type songCreateInputSchema,
   type songUpdateInputSchema,
+  sourceTrackHitsSchema,
+  type SourceTrackToolInput,
 } from './songs.schema';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
@@ -35,26 +37,37 @@ async function resolveChartInstrumentsOrRefuse(
   return parseToolFields(songChordChartsSchema, resolved);
 }
 
+interface SongToolReferences {
+  readonly defaultLineup: NamedLineupInput | undefined;
+  readonly charts: readonly SongChartToolInput[] | undefined;
+  readonly sourceTracks: readonly SourceTrackToolInput[] | undefined;
+}
+
 export async function buildSongUpdate(
-  changes: Omit<SongUpdateInput, 'defaultLineup' | 'charts'>,
-  lineup: NamedLineupInput | undefined,
-  charts: readonly SongChartToolInput[] | undefined,
+  changes: Omit<SongUpdateInput, keyof SongToolReferences>,
+  { defaultLineup, charts, sourceTracks }: SongToolReferences,
 ): Promise<SongUpdateInput> {
   return {
     ...changes,
-    ...(lineup === undefined ? {} : { defaultLineup: await resolveNamedLineupOrRefuse(lineup) }),
+    ...(defaultLineup === undefined
+      ? {}
+      : { defaultLineup: await resolveNamedLineupOrRefuse(defaultLineup) }),
     ...(charts === undefined ? {} : { charts: await resolveChartInstrumentsOrRefuse(charts) }),
+    ...(sourceTracks === undefined
+      ? {}
+      : { sourceTracks: parseToolFields(sourceTrackHitsSchema, sourceTracks) }),
   };
 }
 
 export async function buildSongCreate(
-  input: Omit<SongCreateInput, 'defaultLineup' | 'charts'>,
-  lineup: NamedLineupInput | undefined,
-  charts: readonly SongChartToolInput[] | undefined,
+  input: Omit<SongCreateInput, keyof SongToolReferences>,
+  { defaultLineup, charts, sourceTracks }: SongToolReferences,
 ): Promise<SongCreateInput> {
   return {
     ...input,
-    defaultLineup: lineup === undefined ? {} : await resolveNamedLineupOrRefuse(lineup),
+    defaultLineup:
+      defaultLineup === undefined ? {} : await resolveNamedLineupOrRefuse(defaultLineup),
     charts: charts === undefined ? [] : await resolveChartInstrumentsOrRefuse(charts),
+    sourceTracks: parseToolFields(sourceTrackHitsSchema, sourceTracks ?? []),
   };
 }

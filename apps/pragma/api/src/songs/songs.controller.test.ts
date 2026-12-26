@@ -1,11 +1,13 @@
 import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { SOURCE_TRACKS_MAX } from '@domain/source-track.core';
 import { buildAuthenticatedApp, jsonRequest, readJson } from '../../../test/auth-utils';
 import {
   abortCommitsWritingTable,
   type LockHold,
   runSecondWhileFirstWaitsOnHold,
+  runWhileWaitingOnHold,
   testDatabase,
   truncateAllTables,
 } from '../../../test/database-utils';
@@ -131,6 +133,80 @@ async function readStoredCharts() {
   return await testDatabase()
     .select({ chart: songTable.chart, charts: songTable.charts })
     .from(songTable);
+}
+
+const THUNDERSTRUCK = {
+  deezerTrackId: '92719900',
+  deezerAlbumId: '9410086',
+  title: 'Thunderstruck',
+  artist: 'AC/DC',
+  durationSeconds: 292,
+  isrcs: ['AUAP09000014'],
+};
+const TOUT_DONNER = {
+  deezerTrackId: '2100',
+  deezerAlbumId: null,
+  title: 'Tout donner',
+  artist: 'Maître Gims',
+  durationSeconds: 200,
+  isrcs: ['FRX201500001'],
+};
+const NEVER_ASKED = { spotifyTrackId: null, spotifyCheckedAt: null };
+const ANSWERED = {
+  spotifyTrackId: RESOLVED_SPOTIFY_TRACK_ID,
+  spotifyCheckedAt: CHECKED_EARLIER.toISOString(),
+};
+const sourcedSongSchema = z.object({
+  song: z.object({
+    id: z.guid(),
+    durationSeconds: z.number().nullable(),
+    deezerTrackId: z.string().nullable(),
+    deezerAlbumId: z.string().nullable(),
+    spotifyTrackId: z.string().nullable(),
+    spotifyCheckedAt: z.string().nullable(),
+    album: z.string().nullable(),
+    isrcs: z.array(z.string()),
+    sourceTracks: z.array(z.unknown()),
+  }),
+});
+const NO_OWN_TRACK = {
+  deezerTrackId: null,
+  deezerAlbumId: null,
+  spotifyTrackId: null,
+  spotifyCheckedAt: null,
+  album: null,
+  isrcs: [],
+};
+
+async function openSourcedCatalogue() {
+  const { app, cookieHeader, memberId } = await buildAuthenticatedApp();
+  const post = async (body: Record<string, unknown>) =>
+    await jsonRequest(app, '/api/songs', {
+      method: 'POST',
+      body: { title: 'Mashup', status: 'idea', ...body },
+      cookieHeader,
+    });
+  const put = async (songId: string, body: Record<string, unknown>) =>
+    await jsonRequest(app, `/api/songs/${songId}`, { method: 'PUT', body, cookieHeader });
+  const readSong = async (songId: string) =>
+    (
+      await readJson(
+        await jsonRequest(app, `/api/songs/${songId}`, { cookieHeader }),
+        sourcedSongSchema,
+      )
+    ).song;
+  const createSourced = async (body: Record<string, unknown>) =>
+    (await readJson(await post(body), sourcedSongSchema)).song;
+  return { memberId, post, put, readSong, createSourced };
+}
+
+async function storeSourceTracks(songId: string, sourceTracks: string | null): Promise<void> {
+  await testDatabase().update(songTable).set({ sourceTracks }).where(eq(songTable.id, songId));
+}
+
+function captureWideEvents(): () => string {
+  const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+  return () => write.mock.calls.map(([line]) => String(line)).join('');
 }
 
 // @FollowsBlueprint test-back-e2e
@@ -843,6 +919,220 @@ describe('songs controller (back-e2e)', () => {
     );
     expect(listed.songs.filter((song) => song.deezerTrackId === HELD_DEEZER_TRACK_ID)).toHaveLength(
       1,
+    );
+  });
+
+  describe('source tracks', () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it('stores the source tracks in order, lasting their sum, and reads a song without any as an empty list', async () => {
+      const { createSourced, readSong } = await openSourcedCatalogue();
+
+      const mashup = await createSourced({ sourceTracks: [TOUT_DONNER, THUNDERSTRUCK] });
+      const [older] = await testDatabase()
+        .insert(songTable)
+        .values({ title: 'Before the column', status: 'idea' })
+        .returning({ id: songTable.id });
+
+      expect(await readSong(mashup.id)).toMatchObject({
+        durationSeconds: 492,
+        sourceTracks: [
+          { ...TOUT_DONNER, ...NEVER_ASKED },
+          { ...THUNDERSTRUCK, ...NEVER_ASKED },
+        ],
+      });
+      expect((await readSong(older?.id ?? '')).sourceTracks).toEqual([]);
+    });
+
+    it.each([
+      ['source tracks and a Deezer track of its own', { deezerTrackId: HELD_DEEZER_TRACK_ID }],
+      [
+        'more than twelve source tracks',
+        {
+          sourceTracks: Array.from({ length: SOURCE_TRACKS_MAX + 1 }, (_, index) => ({
+            ...THUNDERSTRUCK,
+            deezerTrackId: String(index),
+          })),
+        },
+      ],
+      ['one source track twice', { sourceTracks: [THUNDERSTRUCK, THUNDERSTRUCK] }],
+    ])('refuses a save naming %s', async (_refused, body) => {
+      const { createSourced, post, put, readSong } = await openSourcedCatalogue();
+      const stored = await createSourced({ sourceTracks: [TOUT_DONNER] });
+      const refused = { sourceTracks: [THUNDERSTRUCK], ...body };
+
+      expect((await post(refused)).status).toBe(400);
+      expect((await put(stored.id, refused)).status).toBe(400);
+      expect(await readSong(stored.id)).toEqual(stored);
+    });
+
+    it('takes a source track that is the own track of a song or a source track of another', async () => {
+      const { createSourced, post } = await openSourcedCatalogue();
+      await post({ title: 'Thunderstruck', deezerTrackId: THUNDERSTRUCK.deezerTrackId });
+
+      const first = await post({ sourceTracks: [THUNDERSTRUCK] });
+      const second = await createSourced({ sourceTracks: [THUNDERSTRUCK] });
+
+      expect(first.status).toBe(201);
+      expect(second.sourceTracks).toEqual([{ ...THUNDERSTRUCK, ...NEVER_ASKED }]);
+    });
+
+    it('removes the own track of a song when a save names source tracks only', async () => {
+      const { put, readSong } = await openSourcedCatalogue();
+      const songId = await insertCheckedSong(NAMED_SPOTIFY_TRACK_ID);
+      await put(songId, { album: 'Random Access Memories', deezerAlbumId: '6575789' });
+
+      const saved = await put(songId, { sourceTracks: [THUNDERSTRUCK] });
+
+      expect(saved.status).toBe(200);
+      expect(await readSong(songId)).toMatchObject({
+        ...NO_OWN_TRACK,
+        durationSeconds: THUNDERSTRUCK.durationSeconds,
+        sourceTracks: [{ ...THUNDERSTRUCK, ...NEVER_ASKED }],
+      });
+    });
+
+    it('stores no album, ISRC or Spotify track beside source tracks, and asks Spotify nothing', async () => {
+      const { memberId } = await openSourcedCatalogue();
+      const fetcher = vi.fn<NonNullable<SpotifyLookupOptions['fetcher']>>();
+      const options = { ...spotifyAnswering({}), fetcher };
+      const ownTrackLeftovers = { album: 'Discovery', deezerAlbumId: '302127', isrcs: [ISRC] };
+
+      const created = await insertSongWithoutNotice(
+        songCreateInputSchema.parse({
+          title: 'Mashup',
+          status: 'idea',
+          sourceTracks: [THUNDERSTRUCK],
+          spotifyTrackId: NAMED_SPOTIFY_TRACK_ID,
+          ...ownTrackLeftovers,
+        }),
+        options,
+      );
+      if (created.kind !== 'ok') throw new Error(created.kind);
+      const patched = await patchSong(
+        created.song.id,
+        { sourceTracks: [TOUT_DONNER], ...ownTrackLeftovers },
+        { memberId, now: CHECKED_NOW },
+        options,
+      );
+
+      expect(created.song).toMatchObject(NO_OWN_TRACK);
+      expect(patched).toMatchObject({ kind: 'ok', song: NO_OWN_TRACK });
+      expect(fetcher).not.toHaveBeenCalled();
+    });
+
+    it('refuses an own track alone on a song that holds source tracks, and takes it with an emptied list', async () => {
+      const { createSourced, put, readSong } = await openSourcedCatalogue();
+      const mashup = await createSourced({ sourceTracks: [THUNDERSTRUCK] });
+
+      const refused = await put(mashup.id, { deezerTrackId: HELD_DEEZER_TRACK_ID });
+      const afterRefusal = await readSong(mashup.id);
+      const swapped = await put(mashup.id, {
+        deezerTrackId: HELD_DEEZER_TRACK_ID,
+        sourceTracks: [],
+      });
+      const changedAgain = await put(mashup.id, { deezerTrackId: OTHER_DEEZER_TRACK_ID });
+
+      expect(refused.status).toBe(400);
+      expect(await readJson(refused, z.object({ error: z.string() }))).toEqual({
+        error: 'song-holds-source-tracks',
+      });
+      expect(afterRefusal).toEqual(mashup);
+      expect(swapped.status).toBe(200);
+      expect(changedAgain.status).toBe(200);
+      expect(await readSong(mashup.id)).toMatchObject({
+        deezerTrackId: OTHER_DEEZER_TRACK_ID,
+        sourceTracks: [],
+      });
+    });
+
+    it('answers 404 to a save of source tracks or of an own track on a missing song', async () => {
+      const { put } = await openSourcedCatalogue();
+
+      expect((await put(crypto.randomUUID(), { sourceTracks: [THUNDERSTRUCK] })).status).toBe(404);
+      expect((await put(crypto.randomUUID(), { deezerTrackId: '1' })).status).toBe(404);
+    });
+
+    it('keeps the Spotify answer of each source track a save keeps', async () => {
+      const { createSourced, put, readSong } = await openSourcedCatalogue();
+      const mashup = await createSourced({ sourceTracks: [THUNDERSTRUCK] });
+      await storeSourceTracks(mashup.id, JSON.stringify([{ ...THUNDERSTRUCK, ...ANSWERED }]));
+
+      await put(mashup.id, { sourceTracks: [TOUT_DONNER, THUNDERSTRUCK] });
+
+      expect((await readSong(mashup.id)).sourceTracks).toEqual([
+        { ...TOUT_DONNER, ...NEVER_ASKED },
+        { ...THUNDERSTRUCK, ...ANSWERED },
+      ]);
+    });
+
+    it('keeps a Spotify answer written while the save waits for the song', async () => {
+      const { createSourced, put, readSong } = await openSourcedCatalogue();
+      const mashup = await createSourced({ sourceTracks: [THUNDERSTRUCK] });
+
+      await runWhileWaitingOnHold(
+        async (transaction) =>
+          await transaction
+            .select({ id: songTable.id })
+            .from(songTable)
+            .where(eq(songTable.id, mashup.id))
+            .for('update'),
+        async () => await put(mashup.id, { sourceTracks: [THUNDERSTRUCK, TOUT_DONNER] }),
+        async (transaction) =>
+          await transaction
+            .update(songTable)
+            .set({ sourceTracks: JSON.stringify([{ ...THUNDERSTRUCK, ...ANSWERED }]) })
+            .where(eq(songTable.id, mashup.id)),
+      );
+
+      expect((await readSong(mashup.id)).sourceTracks).toEqual([
+        { ...THUNDERSTRUCK, ...ANSWERED },
+        { ...TOUT_DONNER, ...NEVER_ASKED },
+      ]);
+    });
+
+    it('follows the sum until a duration is typed, then leaves the typed one alone', async () => {
+      const { createSourced, put, readSong } = await openSourcedCatalogue();
+      const mashup = await createSourced({ sourceTracks: [THUNDERSTRUCK] });
+      const readDuration = async () => (await readSong(mashup.id)).durationSeconds;
+
+      await put(mashup.id, { sourceTracks: [THUNDERSTRUCK, TOUT_DONNER] });
+      const summed = await readDuration();
+      await put(mashup.id, { durationSeconds: 330 });
+      await put(mashup.id, { sourceTracks: [TOUT_DONNER] });
+
+      expect(summed).toBe(492);
+      expect(await readDuration()).toBe(330);
+    });
+
+    it('says on the wide event how many source tracks a save stored, and whether its duration was typed', async () => {
+      const { createSourced, put } = await openSourcedCatalogue();
+      const readCreateEvents = captureWideEvents();
+      const mashup = await createSourced({ sourceTracks: [THUNDERSTRUCK, TOUT_DONNER] });
+      const createEvents = readCreateEvents();
+      vi.restoreAllMocks();
+      const readUpdateEvents = captureWideEvents();
+      await put(mashup.id, { durationSeconds: 330 });
+
+      expect(createEvents).toContain('"song.source_track_count":2');
+      expect(createEvents).toContain('"song.duration_typed":false');
+      expect(readUpdateEvents()).toContain('"song.source_track_count":2');
+      expect(readUpdateEvents()).toContain('"song.duration_typed":true');
+    });
+
+    it.each(['not json', '{"deezerTrackId":"1"}'])(
+      'opens a song whose stored list is %s with an empty list, and names it on the wide event',
+      async (unreadable) => {
+        const { createSourced, readSong } = await openSourcedCatalogue();
+        const mashup = await createSourced({ sourceTracks: [THUNDERSTRUCK] });
+        await storeSourceTracks(mashup.id, unreadable);
+        const readEvents = captureWideEvents();
+
+        expect((await readSong(mashup.id)).sourceTracks).toEqual([]);
+        expect(readEvents()).toContain(`"song.source_tracks_unread":"${mashup.id}"`);
+      },
     );
   });
 

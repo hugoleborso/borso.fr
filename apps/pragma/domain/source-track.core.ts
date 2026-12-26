@@ -81,6 +81,11 @@ export function hasRepeatedTrack(tracks: readonly Pick<SourceTrack, 'deezerTrack
   return new Set(tracks.map((track) => track.deezerTrackId)).size < tracks.length;
 }
 
+// @FollowsBlueprint core-projection
+export function withoutSpotifyAnswers(tracks: readonly SourceTrackInput[]): SourceTrack[] {
+  return tracks.map((track) => ({ ...track, spotifyTrackId: null, spotifyCheckedAt: null }));
+}
+
 function hasSameIsrcs(stored: SourceTrack, written: SourceTrackInput): boolean {
   return (
     stored.isrcs.length === written.isrcs.length &&

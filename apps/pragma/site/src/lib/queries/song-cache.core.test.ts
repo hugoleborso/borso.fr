@@ -26,10 +26,26 @@ const EXISTING_SONG = {
   durationSeconds: null,
   isrcs: [],
   tags: [],
+  sourceTracks: [],
   structureNotes: '',
   gimmickNotes: '',
   notes: '',
 } satisfies ExistingSong;
+
+const THUNDERSTRUCK = {
+  deezerTrackId: '92719900',
+  deezerAlbumId: '9410086',
+  title: 'Thunderstruck',
+  artist: 'AC/DC',
+  durationSeconds: 292,
+  isrcs: ['AUAP09000014'],
+};
+const HIGHWAY_TO_HELL = {
+  ...THUNDERSTRUCK,
+  deezerTrackId: '92720102',
+  title: 'Highway to Hell',
+  isrcs: ['AUAP07900028'],
+};
 
 // @FollowsBlueprint test-pure-unit
 describe('buildOptimisticSong', () => {
@@ -81,6 +97,25 @@ describe('buildOptimisticSong', () => {
     ]);
   });
 
+  it('holds the source tracks in order, each still to ask Spotify about', () => {
+    const song = buildOptimisticSong('temporary-1', CREATED_AT, {
+      title: 'Mashup',
+      status: 'idea',
+      sourceTracks: [THUNDERSTRUCK, HIGHWAY_TO_HELL],
+    });
+
+    expect(song.sourceTracks).toEqual([
+      { ...THUNDERSTRUCK, spotifyTrackId: null, spotifyCheckedAt: null },
+      { ...HIGHWAY_TO_HELL, spotifyTrackId: null, spotifyCheckedAt: null },
+    ]);
+  });
+
+  it('holds an empty list for a song saved without source tracks', () => {
+    const song = buildOptimisticSong('temporary-1', CREATED_AT, { title: 'Solo', status: 'idea' });
+
+    expect(song.sourceTracks).toEqual([]);
+  });
+
   it('answers a lineup as the list shape a read always uses', () => {
     const song = buildOptimisticSong('temporary-1', CREATED_AT, {
       title: 'Afterglow',
@@ -119,6 +154,24 @@ describe('mergeSongUpdate', () => {
     });
 
     expect(merged.defaultLineup).toEqual({ 'member-2': ['instrument-2'] });
+  });
+
+  it('keeps the Spotify answer of a source track the patch keeps', () => {
+    const answered = {
+      ...THUNDERSTRUCK,
+      spotifyTrackId: 'spotify-1',
+      spotifyCheckedAt: CREATED_AT,
+    };
+
+    const merged = mergeSongUpdate(
+      { ...EXISTING_SONG, sourceTracks: [answered] },
+      { sourceTracks: [HIGHWAY_TO_HELL, THUNDERSTRUCK] },
+    );
+
+    expect(merged.sourceTracks).toEqual([
+      { ...HIGHWAY_TO_HELL, spotifyTrackId: null, spotifyCheckedAt: null },
+      answered,
+    ]);
   });
 
   it('reads an empty patch as no change at all', () => {

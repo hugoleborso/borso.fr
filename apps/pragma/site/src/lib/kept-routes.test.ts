@@ -32,6 +32,7 @@ const NUMBERS_NEVER_SHOWN = {
   offsetSeconds: 'a place on the timeline',
   points: 'a vote picked on a scale',
   position: 'a place in a list',
+  sourceTracks: 'the length of each track picked in a search',
 } as const;
 
 function readName(path: readonly string[]): string {
