@@ -4,6 +4,7 @@ import type { JSX, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SceneTransition } from '../../routes/setlists/scene-transition.core';
 import { composeClassName } from '../atoms/class-name.utils';
+import { RecordName } from '../atoms/RecordName';
 import { Icon } from '../atoms/Icon';
 import { SceneTransitionLineup } from '../molecules/SceneTransitionLineup';
 
@@ -79,7 +80,7 @@ function StripLine({
       <span className="shrink-0 text-label tracking-[0.18em] uppercase text-stage-ink-dim">
         {t('scene.transitionThen')}
       </span>
-      <span className="min-w-0 break-words text-meta font-medium">{nextTitle}</span>
+      <RecordName name={nextTitle} keptLines="one" className="text-meta font-medium" />
       {nextTonality === null ? null : (
         <span className="shrink-0 font-mono text-meta text-stage-ink-dim">{nextTonality}</span>
       )}

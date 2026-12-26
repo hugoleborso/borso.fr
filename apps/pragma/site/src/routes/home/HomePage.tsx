@@ -182,7 +182,7 @@ export function HomePage(): JSX.Element {
               onOpen={taskSheet.openTask}
               onDelete={taskSheet.requestDeletion}
               // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the tab, the tasks of the member, on a page that does not scroll
-              className="relative min-h-15 overflow-y-auto overscroll-contain"
+              className="relative min-h-15 overflow-y-auto overscroll-contain cramped-room:overscroll-auto"
             />
           )}
         </div>

@@ -176,9 +176,9 @@ export function ConcertRegistrationsCard({
   return (
     <>
       <PinnedControls area={pinnedArea}>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {registeredPeople.length === 0 ? null : (
-            <div className="relative min-w-0 flex-auto">
+            <div className="relative min-w-36 flex-1">
               <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-soft">
                 <Icon name="search" />
               </span>

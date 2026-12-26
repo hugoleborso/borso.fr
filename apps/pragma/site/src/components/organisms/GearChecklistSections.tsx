@@ -121,46 +121,53 @@ export function GearChecklistSections({
           {t('gear.empty')}
         </EmptyState>
       ) : null}
-      {view.sections.map((section) => (
-        <section key={section.status} className="flex flex-col gap-1.5">
-          <h2 className="m-0 flex items-center gap-2 py-1 text-label font-medium tracking-wider uppercase text-ink-soft">
-            <span>{t(GEAR_STATUS_LABEL_KEY[section.status])}</span>
-            <span className="ml-auto font-mono">{section.items.length}</span>
-          </h2>
-          <ul className="m-0 list-none overflow-hidden rounded-lg border border-rule bg-leaf p-0">
-            {section.items.map((item) => (
-              <li
-                key={item.id}
-                className="flex min-h-13 items-center gap-2.5 border-t border-rule pr-3 pl-1 first:border-t-0"
-              >
-                <ListRow
-                  isChevronShown={false}
-                  aria-label={t('gear.cycle', { label: item.label })}
-                  disabled={signedInMemberId === null}
-                  onClick={() => {
-                    if (signedInMemberId !== null)
-                      onHoldingChange(
-                        item.id,
-                        nextGearHoldingAfterTap(item.status, signedInMemberId),
-                      );
-                  }}
-                  className="size-11 w-11 shrink-0 justify-center gap-0 rounded-pill text-ink-soft"
-                >
-                  <HolderMark item={item} members={members} />
-                </ListRow>
-                <ListRow
-                  isChevronShown={false}
-                  aria-label={t('gear.edit', { label: item.label })}
-                  onClick={() => onOpenSheet(item)}
-                  className="min-w-0 flex-1 text-body"
-                >
-                  <RecordName name={item.label} />
-                </ListRow>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
+      {view.sections.length === 0 ? null : (
+        // eslint-disable-next-line borso/no-vertical-scroll-container -- the gear items are one list of like rows under their status, the only thing that scrolls on this screen
+        <ul className="relative m-0 flex min-h-13 list-none flex-col gap-3 overflow-y-auto overscroll-contain p-0 *:shrink-0 cramped-room:overflow-visible">
+          {view.sections.map((section) => (
+            <li key={section.status}>
+              <section className="flex flex-col gap-1.5">
+                <h2 className="m-0 flex items-center gap-2 py-1 text-label font-medium tracking-wider uppercase text-ink-soft">
+                  <span>{t(GEAR_STATUS_LABEL_KEY[section.status])}</span>
+                  <span className="ml-auto font-mono">{section.items.length}</span>
+                </h2>
+                <ul className="m-0 list-none overflow-hidden rounded-lg border border-rule bg-leaf p-0">
+                  {section.items.map((item) => (
+                    <li
+                      key={item.id}
+                      className="flex min-h-13 items-center gap-2.5 border-t border-rule pr-3 pl-1 first:border-t-0"
+                    >
+                      <ListRow
+                        isChevronShown={false}
+                        aria-label={t('gear.cycle', { label: item.label })}
+                        disabled={signedInMemberId === null}
+                        onClick={() => {
+                          if (signedInMemberId !== null)
+                            onHoldingChange(
+                              item.id,
+                              nextGearHoldingAfterTap(item.status, signedInMemberId),
+                            );
+                        }}
+                        className="size-11 w-11 shrink-0 justify-center gap-0 rounded-pill text-ink-soft"
+                      >
+                        <HolderMark item={item} members={members} />
+                      </ListRow>
+                      <ListRow
+                        isChevronShown={false}
+                        aria-label={t('gear.edit', { label: item.label })}
+                        onClick={() => onOpenSheet(item)}
+                        className="min-w-0 flex-1 text-body"
+                      >
+                        <RecordName name={item.label} />
+                      </ListRow>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }

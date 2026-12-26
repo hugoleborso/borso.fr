@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
+import { isExtremeName, selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
 import { composeClassName } from './class-name.utils';
 
 interface SceneTitleProps {
@@ -20,6 +20,7 @@ export function SceneTitle({ title }: SceneTitleProps): JSX.Element {
       className={composeClassName(
         'm-0 font-display break-words text-stage-ink phone-landscape:line-clamp-2',
         CLASS_BY_SIZE[selectTitleSize(title)],
+        isExtremeName(title) && 'line-clamp-2',
       )}
     >
       {title}

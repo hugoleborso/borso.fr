@@ -119,7 +119,7 @@ export function SketchTimeline({
               aria-label={t('sketch.renameLane', { name: lane.name })}
               onClick={() => onLaneOpened(lane.id)}
             >
-              <span title={lane.name} className="line-clamp-2 min-w-0 break-words">
+              <span title={lane.name} className="line-clamp-2 min-w-0 wrap-anywhere">
                 {lane.name}
               </span>
             </Button>
@@ -137,6 +137,7 @@ export function SketchTimeline({
         ref={scrollerRef}
         role="region"
         aria-label={t('sketch.timeline')}
+        data-scrolls-sideways
         className={composeClassName(
           'min-w-0 overflow-x-auto overscroll-x-contain',
           LANE_ROWS_CLASS,

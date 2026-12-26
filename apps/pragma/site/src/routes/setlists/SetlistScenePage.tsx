@@ -56,7 +56,7 @@ const FOCUS_WITHOUT_SCROLLING: FocusOptions = { preventScroll: true };
 const NO_ROWS: readonly never[] = [];
 const NO_LINEUP = {};
 const CAPTION_CLASS =
-  'text-label tracking-[0.18em] uppercase text-stage-ink-dim m-0 phone-landscape:line-clamp-1';
+  'text-label tracking-[0.18em] uppercase text-stage-ink-dim m-0 line-clamp-2 phone-landscape:line-clamp-1';
 
 export function SetlistScenePage(): JSX.Element {
   const { setlistId } = useParams<{ setlistId: string }>();

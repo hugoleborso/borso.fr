@@ -77,7 +77,7 @@ const COLUMN_CLASS =
 const CARD_COLUMN_CLASS =
   'sticky top-[calc(var(--below-page-header)+1rem)] flex max-h-[calc(100svh-var(--below-page-header)-4.25rem)] min-w-0 flex-col self-start';
 const GEAR_LIST_CLASS =
-  'relative m-0 list-none p-0 in-data-fits-screen:min-h-11 in-data-fits-screen:overflow-y-auto in-data-fits-screen:overscroll-contain'; // eslint-disable-line borso/no-vertical-scroll-container -- the gear items are one list of like rows, the only thing that scrolls on this screen
+  'relative m-0 list-none p-0 in-data-fits-screen:min-h-11 in-data-fits-screen:overflow-y-auto in-data-fits-screen:overscroll-contain stage-landscape:overscroll-auto!'; // eslint-disable-line borso/no-vertical-scroll-container -- the gear items are one list of like rows, the only thing that scrolls on this screen
 const FULL_SCREEN_STAGE_CLASS =
   'flex min-h-0 min-w-0 flex-1 flex-col portrait:min-h-[calc(11.875rem+env(safe-area-inset-top))]';
 const FULL_SCREEN_CARD_CLASS =

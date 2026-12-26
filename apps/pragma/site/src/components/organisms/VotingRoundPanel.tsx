@@ -12,6 +12,7 @@ import {
 } from '../../lib/queries/audience.queries';
 import type { PoolEntryView } from '../../lib/queries/audience.utils';
 import { Button } from '../atoms/Button';
+import { RecordName } from '../atoms/RecordName';
 import { Card } from '../atoms/Card';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { OfflineStandIn } from '../atoms/OfflineStandIn';
@@ -140,9 +141,10 @@ export function VotingRoundPanel({
             className="flex items-baseline justify-between gap-3 border-b border-rule pb-1.5"
           >
             <span className="font-mono text-meta text-ink-soft">{line.openedAtLabel}</span>
-            <span className="min-w-0 text-meta text-ink text-right break-words">
-              {OUTCOME_LABEL[line.outcome.kind](line.outcome)}
-            </span>
+            <RecordName
+              name={OUTCOME_LABEL[line.outcome.kind](line.outcome)}
+              className="text-meta text-ink text-right"
+            />
           </li>
         ))}
       </ul>

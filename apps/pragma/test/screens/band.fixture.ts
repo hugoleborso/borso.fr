@@ -166,7 +166,7 @@ export const readSetlist = (id: string): Answer<Api['setlists'][':id']['$get']> 
 };
 export const readEntries = (id: string): Answer<Api['setlists'][':id']['entries']['$get']> => ({
   entries: setSongIds.map((song, position) => ({
-    id: uuid(7, position),
+    id: uuid(7, setlists.findIndex((setlist) => setlist.id === id) * SET_SONG_COUNT + position),
     setlistId: id,
     songId: song,
     position,

@@ -4,6 +4,7 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
+import { RecordName } from '../atoms/RecordName';
 import { Card } from '../atoms/Card';
 import { ReadStatus } from '../molecules/ReadStatus';
 
@@ -16,7 +17,7 @@ export function SignedInMemberCard(): JSX.Element {
       <p className="text-label tracking-wider uppercase text-ink-soft">{t('account.signedInAs')}</p>
       <ReadStatus outcome={selectReadOutcome([member])}>
         <p className="text-title text-ink m-0">
-          {member.data?.firstName ?? '—'} ({member.data?.username ?? '—'})
+          <RecordName name={`${member.data?.firstName ?? '—'} (${member.data?.username ?? '—'})`} />
         </p>
       </ReadStatus>
     </Card>

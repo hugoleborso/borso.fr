@@ -15,6 +15,20 @@ import type {
 import { SCREEN_IDS, TODAY, viewer, VOTED_SETLIST_ID } from './band.fixture';
 import { ANSWERS } from './reads.fixture';
 import { COMPOSITION_ID } from './stage.fixture';
+import {
+  CONSENT_ANSWERS,
+  DRAWN_ANSWERS,
+  EMPTY_SETLIST_ANSWERS,
+  EXPORT_REFUSED_ANSWERS,
+  GEAR_CHECKLIST_ANSWERS,
+  GEAR_COPY_ANSWERS,
+  MASHUP_ANSWERS,
+  ONE_SONG_ANSWERS,
+  OTHERS_TAKES_ANSWERS,
+  PLAYLIST_ANSWERS,
+  UNKNOWN_SONG_ANSWERS,
+  UNREAD_ANSWERS,
+} from './states.fixture';
 
 type Listed = Omit<WalkedScreen, 'name' | 'address'> & {
   readonly route: string;
@@ -111,7 +125,7 @@ const SESSION_SCREENS: readonly Listed[] = [
   },
   { route: '/sessions', name: 'past', address: '/sessions?when=past' },
   ...listViews('/sessions/:concertId', {
-    setlist: [opens('setlist choice', 'Ajouter une setlist')],
+    setlist: [{ ...opens('setlist choice', 'Ajouter une setlist'), data: WITH_ROWS }],
     tasks: [opens('new task', 'Ajouter une tâche')],
     takes: [],
     details: [],
@@ -152,12 +166,84 @@ const SESSION_SCREENS: readonly Listed[] = [
     name: part,
     address: '/sessions/:concertId/gear',
     steps: [tab(part)],
+    data: WITH_ROWS,
+    sheets: part === 'Matériel' ? [opens('new item', 'Ajouter un item')] : [],
   })),
+  {
+    route: '/sessions/:sessionId/gear',
+    name: 'checklist',
+    address: '/sessions/:concertId/gear',
+    answers: GEAR_CHECKLIST_ANSWERS,
+    data: WITH_ROWS,
+    sheets: [onRow('item', 'role=button[name=/^Modifier /]'), opens('new item', 'Ajouter un item')],
+  },
+  {
+    route: '/sessions/:sessionId/gear',
+    name: 'to copy',
+    address: '/sessions/:concertId/gear',
+    answers: GEAR_COPY_ANSWERS,
+    data: ['usual'],
+  },
+  {
+    route: '/sessions/:sessionId',
+    name: 'registrations, drawn',
+    address: '/sessions/:concertId?view=registrations',
+    answers: DRAWN_ANSWERS,
+    data: WITH_ROWS,
+  },
   { route: '/sessions/slots' },
 ];
 
 const SETLIST_SCREENS: readonly Listed[] = [
   { route: '/setlists', sheets: [opens('new setlist', 'Nouvelle setlist')] },
+  {
+    route: '/setlists/:setlistId',
+    name: 'one song',
+    answers: ONE_SONG_ANSWERS,
+    data: WITH_ROWS,
+  },
+  {
+    route: '/setlists/:setlistId',
+    name: 'empty',
+    answers: EMPTY_SETLIST_ANSWERS,
+    data: WITH_ROWS,
+    sheets: [opens('song choice', 'Ajouter')],
+  },
+  {
+    route: '/setlists/:setlistId',
+    name: 'vote open',
+    address: `/setlists/${VOTED_SETLIST_ID}`,
+    data: WITH_ROWS,
+  },
+  {
+    route: '/setlists/:setlistId',
+    name: 'missing from Spotify',
+    answers: PLAYLIST_ANSWERS,
+    data: WITH_ROWS,
+    sheets: [{ name: 'list', steps: [buttonLike('absents de Spotify')] }],
+  },
+  {
+    route: '/setlists/:setlistId',
+    name: 'exported',
+    answers: PLAYLIST_ANSWERS,
+    steps: [button('Plus d’actions'), 'role=menuitem[name=/la playlist/]'],
+    shows: 'text=Playlist à jour !',
+    data: WITH_ROWS,
+  },
+  {
+    route: '/setlists/:setlistId',
+    name: 'export refused',
+    answers: EXPORT_REFUSED_ANSWERS,
+    steps: [button('Plus d’actions'), 'role=menuitem[name=/la playlist/]'],
+    shows: 'text=La connexion à Spotify a expiré.',
+    data: WITH_ROWS,
+  },
+  {
+    route: '/setlists/:setlistId',
+    name: 'order copied',
+    steps: [button('Plus d’actions'), 'role=menuitem[name=/Copier/]'],
+    data: WITH_ROWS,
+  },
   ...listViews('/setlists/:setlistId', {
     songs: [
       onRow('entry', buttonLike('^01')),
@@ -165,13 +251,17 @@ const SETLIST_SCREENS: readonly Listed[] = [
       onRow('entry, takes', buttonLike('^01'), `[role=dialog] >> ${tab('Prises')}`),
       onRow('entry, chords', buttonLike('^01'), `[role=dialog] >> ${tab('Accords')}`),
       onRow('transition', button('Modifier la note de transition')),
-      opens('song choice', 'Ajouter des morceaux'),
+      opens('song choice', 'Ajouter'),
+      { name: 'menu', steps: [button('Plus d’actions')], shows: '[role=menu]' },
     ],
     lineup: [],
     'my-part': [],
   }),
   { route: '/setlists/:setlistId/order' },
-  { route: '/setlists/:setlistId/scene' },
+  {
+    route: '/setlists/:setlistId/scene',
+    sheets: [onRow('transition', buttonLike('^Voir la transition'))],
+  },
   { route: '/setlists/:setlistId/audience' },
   { route: '/setlists/:setlistId/vote', name: 'before the vote' },
   ...['Liste', 'Balayage', 'Résultats'].map((part) => ({
@@ -230,6 +320,47 @@ const BAND_SCREENS: readonly Listed[] = [
   },
 ];
 
+const STATE_SCREENS: readonly Listed[] = [
+  ...['info', 'chords'].map((view) => ({
+    route: '/catalog/:songId',
+    name: `mashup, ${view}`,
+    address: `/catalog/:songId?tab=${view}`,
+    answers: MASHUP_ANSWERS,
+    data: WITH_ROWS,
+    sheets: view === 'info' ? [onRow('source track', 'main ol li button')] : [],
+  })),
+  {
+    route: '/catalog/:songId/edit',
+    name: 'mashup',
+    address: '/catalog/:songId/edit?section=identity',
+    answers: MASHUP_ANSWERS,
+    data: WITH_ROWS,
+  },
+  { route: '/catalog', name: 'mashup', answers: MASHUP_ANSWERS, data: WITH_ROWS },
+  {
+    route: '/catalog/:songId',
+    name: 'takes of others',
+    address: '/catalog/:songId?tab=takes',
+    answers: OTHERS_TAKES_ANSWERS,
+    data: WITH_ROWS,
+    sheets: [TAKE],
+  },
+  { route: '/catalog', name: 'unread', answers: UNREAD_ANSWERS, data: ['usual'] },
+  { route: '/sessions', name: 'unread', answers: UNREAD_ANSWERS, data: ['usual'] },
+  { route: '/setlists', name: 'unread', answers: UNREAD_ANSWERS, data: ['usual'] },
+  {
+    route: '/catalog/:songId',
+    name: 'unknown song',
+    answers: UNKNOWN_SONG_ANSWERS,
+    data: ['usual'],
+  },
+  {
+    route: '/oauth/consent',
+    address: '/oauth/consent?client_id=walk&response_type=code',
+    answers: CONSENT_ANSWERS,
+  },
+];
+
 const ACCOUNT_SCREENS: readonly Listed[] = [
   ...listViews('/account', {
     profile: [opens('password', 'Changer le mot de passe')],
@@ -262,6 +393,7 @@ const SCREENS: readonly Listed[] = [
   ...SESSION_SCREENS,
   ...SETLIST_SCREENS,
   ...BAND_SCREENS,
+  ...STATE_SCREENS,
   ...ACCOUNT_SCREENS,
   { route: '/vote/:sessionId', address: '/vote/:concertId', device: SIGNED_OUT },
 ];
@@ -288,7 +420,6 @@ export const screenWalk: ScreenWalk = {
     { route: '/vote', because: 'it only sends to the vote of the concert that is live' },
     { route: '/studies', because: 'it only sends to the catalogue' },
     { route: '/sessions/:sessionId/setlist', because: 'it only sends to the setlist' },
-    { route: '/oauth/consent', because: 'it answers a request that only an assistant can sign' },
   ],
   answers: ANSWERS,
   batch: {
@@ -305,7 +436,7 @@ export const screenWalk: ScreenWalk = {
     },
   ],
   keptFull: ['GET /api/me', 'GET /api/instruments'],
-  wrongScreens: ['main [role=alert]'],
+  wrongScreens: ['main [role=alert]:not(.text-ink, .text-ink-soft)'],
   longestTexts: {
     title: limits.SONG_TEXT_FIELD_MAX_LENGTH,
     'GET /api/improvements title': limits.IMPROVEMENT_TITLE_MAX_LENGTH,
@@ -332,5 +463,7 @@ export const screenWalk: ScreenWalk = {
     comment: limits.TRANSITION_COMMENT_MAX_LENGTH,
     'GET /api/takes/comments body': limits.TRANSITION_COMMENT_MAX_LENGTH,
     message: limits.CONCERT_PUBLIC_MESSAGE_MAX_LENGTH,
+    memberFirstName: limits.MEMBER_FIRST_NAME_MAX_LENGTH,
+    accountName: limits.SONG_TEXT_FIELD_MAX_LENGTH,
   },
 };

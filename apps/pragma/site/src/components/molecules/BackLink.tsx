@@ -47,6 +47,7 @@ export function BackLink({
         <span
           className={composeClassName(
             isOnTitleLine && 'min-w-0',
+            hasExtremeName(label) && 'line-clamp-1',
             isOnTitleLine && hasExtremeName(label) && 'low-phone-with-strip:truncate',
             isOnStage && 'sr-only',
           )}
