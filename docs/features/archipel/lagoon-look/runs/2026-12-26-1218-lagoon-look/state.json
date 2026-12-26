@@ -19,14 +19,14 @@
   "slicesDone": 12,
   "counts": {
     "technical-conception": 1,
-    "implementation": 12,
+    "implementation": 13,
     "technical-validation": 1
   },
   "technical": {
     "runs": 1,
     "verdict": "FAIL",
     "report": "docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md",
-    "fixed": false,
+    "fixed": true,
     "disclosures": [],
     "findings": [
       "A24 — the rules open on a flat gradient instead of the live sea. (docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md)",
@@ -38,6 +38,12 @@
       "Notes: The « Construire » panel stays asked while a draft or an owed decision hides it, so it opens again afterwards. Is that wanted? The spec does not say. (docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md)",
       "Notes: The least time between two frames is 32 ms, which allows 31.25 images a second on a screen whose period divides 32 ms, such as 125 Hz. Does « 30 at most » need to be that exact? (docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md)",
       "Notes: The cost of the sea on a phone's battery is not measured. The spec accepts it. (docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md)"
-    ]
+    ],
+    "status": "failed",
+    "summary": "The technical validation fails because the join screen no longer shows the level of a bot (A25) and no test holds that content (D41).",
+    "artifacts": [
+      "docs/features/archipel/lagoon-look/validation/technical-validation-2026-12-26-2250.md"
+    ],
+    "sha": "1af4ba227b0007097a75762719df7e995d874797"
   }
 }
