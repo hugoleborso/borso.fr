@@ -2,7 +2,7 @@
 
 Tier 1, one application and the iPhone script, no table, no dependency.
 
-**State on 2026-12-26: behaviours 1 to 4, 8 and 9 are in production, 5 to 7 and 10 to 15 are this change.** The strip against the blur shipped unproved, because the operator asked for it that day after reading that no simulator run could show it. His phone is the proof.
+**State on 2026-12-26: behaviours 1 to 4, 8 and 9 are in production, 5 to 7 and 10 to 16 are this change.** The strip against the blur shipped unproved, because the operator asked for it that day after reading that no simulator run could show it. His phone is the proof.
 
 ## Who it is for and what changes
 
@@ -35,6 +35,7 @@ The operator, on the app installed on his iPhone. The top of every screen is sha
 13. On a computer the page still scrolls with the wheel over the tab bar, and with the keys after a tab is clicked. No bar hides a part of the scrollbar, at any width. When a screen that scrolls opens, the header, the content and the tabs stay in place, as long as the window has room for the scrollbar beside them.
 14. At the end of a session on a phone with a home indicator, nothing of the list shows under *Done* and *Again*.
 15. *Train*, and *Lichess*, *Wikipedia* and *Stockfish* in *Credits*, fit 375×553 with no scroll, in French and in English. The texts of *Credits* are shorter for that, and keep each licence and each link. *Artwork* stays a list that scrolls.
+16. The buttons held at the bottom of a deck and of a session line up with the list above them, at every width. In *Settings*, the picture of a board or of a piece set never covers the frame of the picked one.
 
 ## Why the page jumps
 

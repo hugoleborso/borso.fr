@@ -18,7 +18,7 @@ const BAR_CLASS =
 
 const HELD_BAR_CLASS =
   BAR_CLASS +
-  'roomy:pr-6 roomy:max-lg:pl-[max(1.5rem,calc(50vw-18rem))] lg:pl-[max(1.5rem,calc(50vw-30.5rem))]';
+  'roomy:max-lg:px-[max(1.5rem,calc(50%-18rem))] lg:pr-6 lg:pl-[max(1.5rem,calc(50vw-30.5rem))]';
 
 const LOOK_BY_PLACE: Record<ActionBarPlace, ActionBarLook> = {
   inline: {
