@@ -16,17 +16,16 @@ import {
   type BandRows,
   judgePresence,
   type KeptList,
-  type KeptSession,
   selectNextConcertId,
   WITH_ROWS_HELD_BEFORE,
 } from './band-lists.core';
+import { readKeptSessions, whenSessionsAreRead } from './kept-sessions.utils';
 import { stayOpenThroughFailedFirstRead } from './failed-first-read.utils';
 import { rememberLeftRows } from './left-rows.utils';
 import { type KeptMutation, selectAnsweredFields } from './refused-changes.core';
 
 const NOT_MODIFIED_STATUS = 304;
 const REGISTRATIONS_KEY = bandListKey('registrations');
-const SESSIONS_KEY = bandListKey('sessions');
 const NO_CONCERT = '';
 
 export type BandCollection<Row extends object> = Collection<
@@ -35,10 +34,6 @@ export type BandCollection<Row extends object> = Collection<
   QueryCollectionUtils<Row, string>
 >;
 
-function readKeptSessions(queryClient: QueryClient): readonly KeptSession[] | undefined {
-  return queryClient.getQueryData<KeptList<KeptSession>>(SESSIONS_KEY)?.rows;
-}
-
 function forgetRegistrationsOfPastConcert(queryClient: QueryClient, now: Date): void {
   const kept = queryClient.getQueryData<KeptList<unknown>>(REGISTRATIONS_KEY);
   if (kept === undefined) return;
@@ -46,26 +41,6 @@ function forgetRegistrationsOfPastConcert(queryClient: QueryClient, now: Date): 
   const isStillNext = kept.sessionId === nextConcertId;
   if (isStillNext) return;
   queryClient.removeQueries({ queryKey: REGISTRATIONS_KEY, exact: true });
-}
-
-async function whenSessionsAreRead(
-  queryClient: QueryClient,
-  signal: AbortSignal,
-): Promise<readonly KeptSession[]> {
-  const known = readKeptSessions(queryClient);
-  if (known !== undefined) return known;
-  return await new Promise((resolve, reject) => {
-    const stopListening = queryClient.getQueryCache().subscribe(() => {
-      const sessions = readKeptSessions(queryClient);
-      if (sessions === undefined) return;
-      stopListening();
-      resolve(sessions);
-    });
-    signal.addEventListener('abort', () => {
-      stopListening();
-      reject(new DOMException('the band stopped', 'AbortError'));
-    });
-  });
 }
 
 interface ListQuestion<Row extends object> {
@@ -200,6 +175,7 @@ function openCollection<Row extends object>(
     select: (kept: KeptList<Row>) => kept.rows,
     getKey: list.keyOf,
     refetchOnMount: 'always',
+    refetchOnReconnect: 'always',
     gcTime: Number.POSITIVE_INFINITY,
     meta: { ...told, isReadAhead: true },
   });
@@ -283,8 +259,11 @@ export type BandCollections = ReturnType<typeof openBandCollections>;
 function readAgainForAnotherConcert(queryClient: QueryClient): void {
   const kept = queryClient.getQueryData<KeptList<unknown>>(REGISTRATIONS_KEY);
   const sessions = readKeptSessions(queryClient);
-  if (kept === undefined || sessions === undefined) return;
-  const isStillNext = kept.sessionId === selectNextConcertId(sessions, new Date());
+  if (sessions === undefined) return;
+  const isFirstReadRunning =
+    kept === undefined && queryClient.getQueryState(REGISTRATIONS_KEY)?.status !== 'error';
+  if (isFirstReadRunning) return;
+  const isStillNext = kept?.sessionId === selectNextConcertId(sessions, new Date());
   if (isStillNext) return;
   void queryClient.invalidateQueries({ queryKey: REGISTRATIONS_KEY, exact: true });
 }

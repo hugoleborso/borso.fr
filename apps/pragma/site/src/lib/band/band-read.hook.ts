@@ -2,7 +2,7 @@ import type { BandCollectionName } from '@domain/read-group.core';
 import { queryOptions, useQueries, useQueryClient } from '@tanstack/react-query';
 import { ApiError } from '../api.client';
 import { useIsOnline } from '../online-status.hook';
-import { isBandRowLacking } from './band.setup';
+import { isBandListReadSinceReturn, isBandRowLacking } from './band.setup';
 import type { NamedRow } from './changed-things.setup';
 import { bandListKey, isListRead, isPartMissing, type KeptList } from './band-lists.core';
 
@@ -82,7 +82,15 @@ export function useBandRow<Row>(
   const isLacking = page !== undefined && page.key !== '' && isBandRowLacking(page);
   const lists = useBandLists(names, ownerId, isLacking);
   const { data, ...read } = joinBandLists(lists, { row }, ownerId);
-  const isUpToDate = isOnline && lists.every(({ error }) => error === null);
-  const isGone = data !== undefined && row === undefined && (!isLacking || isUpToDate);
-  return { ...read, data: data?.row, error: isGone ? ROW_GONE : read.error };
+  const isAnswered = isOnline && lists.every(({ error }) => error === null);
+  const isReadAgain = names.every(isBandListReadSinceReturn);
+  const isMissing = data !== undefined && row === undefined;
+  const isGone = isMissing && (!isLacking || (isAnswered && isReadAgain));
+  const isAwaited = isMissing && isLacking && isAnswered && !isReadAgain;
+  return {
+    ...read,
+    data: data?.row,
+    isLoading: read.isLoading || isAwaited,
+    error: isGone ? ROW_GONE : read.error,
+  };
 }

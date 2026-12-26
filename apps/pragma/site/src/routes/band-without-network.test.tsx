@@ -358,6 +358,34 @@ describe('the band on a phone that signed in, then lost the network', () => {
     expect(listShownTexts()).not.toContain(SETLIST_GONE);
   });
 
+  it('does not say that it is gone after a cut no read met, then reads the lists again by itself', async () => {
+    connect();
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    await openOffline('/setlists');
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    cutNetwork();
+    act(() => void window.dispatchEvent(new Event('offline')));
+    act(() => {
+      history.pushState(null, '', '/setlists/made-since');
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    });
+    const held: (() => void)[] = [];
+    const answers = new Promise<void>((resolve) => held.push(resolve));
+    phone.network?.restore();
+    phone.network = stubFetch(async (request) => {
+      await answers;
+      return await answerFromServer(request);
+    });
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
+    act(() => void window.dispatchEvent(new Event('online')));
+    await settle(false);
+    expect(hasFailedRead()).toBe(false);
+    expect(listShownTexts()).not.toContain(SETLIST_GONE);
+
+    for (const answer of held) answer();
+    await waitFor(() => expect(listShownTexts()).toContain(SETLIST_GONE));
+  });
+
   it('does not say that it is gone while the lists are read again, once the network is back', async () => {
     await openOffline('/setlists/made-since');
     await waitFor(() => expect(hasFailedRead()).toBe(true), { timeout: DISK_TIMEOUT_MS });

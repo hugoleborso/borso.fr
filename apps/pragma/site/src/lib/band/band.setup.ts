@@ -43,6 +43,7 @@ interface OpenedBand extends Band {
   readonly noteRefusalShown: (key: string) => void;
   readonly dismissRefusal: (key: string) => void;
   readonly noteStillInSync: () => void;
+  readonly isReadSinceReturn: (name: BandCollectionName) => boolean;
   readonly nameLeftRow: (row: NamedRow) => string | null;
   readonly isRowLacking: (row: NamedRow) => boolean;
   readonly keepAnswered: (collection: BandCollectionName, rows: readonly object[]) => Promise<void>;
@@ -110,6 +111,7 @@ function openBand(
     noteRefusalShown: telling.noteShown,
     dismissRefusal: telling.dismiss,
     noteStillInSync: syncNotes.noteStillInSync,
+    isReadSinceReturn: syncNotes.isReadSinceReturn,
     nameLeftRow: createThingFinder(opened).nameLeftRow,
     isRowLacking: ({ collection, key }) => {
       const rows = opened.rowsByName.get(collection);
@@ -246,6 +248,10 @@ export function changeBandRow(
 
 export function isBandRowLacking(row: NamedRow): boolean {
   return phone.running?.opened?.isRowLacking(row) === true;
+}
+
+export function isBandListReadSinceReturn(name: BandCollectionName): boolean {
+  return phone.running?.opened?.isReadSinceReturn(name) === true;
 }
 
 export function dismissBandRefusal(key: string): void {

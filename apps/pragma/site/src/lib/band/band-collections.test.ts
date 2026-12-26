@@ -3,6 +3,7 @@ import { BAND_COLLECTION_NAMES } from '@domain/read-group.core';
 import { createLiveQueryCollection } from '@tanstack/react-db';
 import { dehydrate, hydrate } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { selectOpeningWait } from '../../components/organisms/session-gate.core';
 import { type FetchStub, stubFetch } from '../queries/queries.test-utils';
 import { createBandClient } from './band.test-utils';
 import { FakeBandServer } from './fake-band-server.test-utils';
@@ -90,6 +91,40 @@ describe('the collections of the band', () => {
       expect(shown.toArray.map(({ title }) => title).toSorted()).toEqual(['Creep', 'Maniac']),
     );
     showing.unsubscribe();
+  });
+
+  it('fail together when every request fails, and read the friends once the sessions are back', async () => {
+    server.answers['/api/sessions'] = {
+      sessions: [buildConcert('next', '2099-06-20T19:00:00.000Z')],
+    };
+    server.answers[registrationsPath('next')] = { registrations: [{ id: 'friend-1' }] };
+    server.isCut = true;
+    const queryClient = createBandClient();
+    opened = startBandCollections(queryClient);
+    const readWait = () => selectOpeningWait(queryClient.getQueryCache().getAll());
+    await vi.waitFor(() => expect(readWait()).toBe('failed'), { timeout: 5_000 });
+    expect(queryClient.getQueryState(REGISTRATIONS)?.error).toBe(
+      queryClient.getQueryState(bandListKey('sessions'))?.error,
+    );
+
+    server.isCut = false;
+    await queryClient.refetchQueries({ queryKey: bandListKey('sessions') });
+    await vi.waitFor(() =>
+      expect(opened?.collections.registrations.toArray.map(({ id }) => id)).toEqual(['friend-1']),
+    );
+  });
+
+  it('ask for the friends of the next concert once at an opening', async () => {
+    server.answers['/api/sessions'] = {
+      sessions: [buildConcert('next', '2099-06-20T19:00:00.000Z')],
+    };
+    server.answers[registrationsPath('next')] = { registrations: [{ id: 'friend-1' }] };
+    const queryClient = createBandClient();
+    opened = startBandCollections(queryClient);
+    await whenEveryListIsRead(queryClient);
+    await vi.waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    const asked = server.reads.filter(({ url }) => url.endsWith(registrationsPath('next')));
+    expect(asked).toHaveLength(1);
   });
 
   it('remember a row of the disk that left', async () => {

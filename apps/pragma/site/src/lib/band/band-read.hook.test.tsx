@@ -10,7 +10,10 @@ import { bandListKey } from './band-lists.core';
 import { useBandRead, useBandRow } from './band-read.hook';
 import { createBandClient } from './band.test-utils';
 
+const readAgain = vi.hoisted(() => new Set<string>());
+
 vi.mock('./band.setup', () => ({
+  isBandListReadSinceReturn: (name: string) => readAgain.has(name),
   isBandRowLacking: ({ key }: { readonly key: string }) => key !== 'left',
 }));
 
@@ -27,6 +30,8 @@ describe('useBandRead', () => {
 
   beforeEach(() => {
     queryClient = createBandClient();
+    readAgain.clear();
+    for (const name of ['songs', 'bars']) readAgain.add(name);
   });
   afterEach(() => {
     cleanup();
@@ -47,6 +52,11 @@ describe('useBandRead', () => {
 
   function readRow(row: object | undefined) {
     return show(() => useBandRow(['songs'], row)).current;
+  }
+
+  function judge(key: string, row?: object) {
+    return show(() => useBandRow(['bars', 'songs'], row, { page: { collection: 'songs', key } }))
+      .current;
   }
 
   function readSongList() {
@@ -153,6 +163,24 @@ describe('useBandRead', () => {
     expect(selectReadOutcome([read])).toBe('unread');
     expect(readSongList()?.meta?.isPartMissing).toBe(isPartMissing);
     vi.restoreAllMocks();
+  });
+
+  it('waits for every list to be read again since the network returned before it says a row is gone', () => {
+    queryClient.setQueryData(SONGS, { etag: null, rows: ROWS });
+    queryClient.setQueryData(bandListKey('bars'), { etag: null, rows: [] });
+    readAgain.delete('songs');
+    const awaited = judge('made-since');
+    expect(isRecordGone(awaited.error)).toBe(false);
+    expect(selectReadOutcome([awaited])).toBe('loading');
+    expect(judge('made-since', ROWS[0])).toMatchObject({ data: ROWS[0], isLoading: false });
+    const left = judge('left');
+    expect(isRecordGone(left.error)).toBe(true);
+    expect(left.isLoading).toBe(false);
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    expect(judge('made-since').isLoading).toBe(false);
+    vi.restoreAllMocks();
+    readSongList()?.setState({ status: 'error', error: new Error('cut') });
+    expect(judge('made-since').isLoading).toBe(false);
   });
 
   it('marks no part missing in a list read whole', () => {
