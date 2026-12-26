@@ -44,24 +44,30 @@ describe('the members of the seeded month', () => {
 });
 
 describe('the tasks of the seeded month', () => {
-  it('are adopted, at the vote and discarded for both reasons, whenever they are seeded', () => {
-    for (const now of [DECEMBER, RUNNING]) {
-      const statuses = listStatuses(planAt(now), now);
-      expect(statuses.filter(({ kind }) => kind === 'adopted')).toHaveLength(12);
-      expect(statuses.filter(({ kind }) => kind === 'voting')).toHaveLength(3);
-      expect(statuses.filter(({ kind }) => kind === 'discarded')).toEqual([
-        { kind: 'discarded', reason: 'refused' },
-        { kind: 'discarded', reason: 'no-points-vote' },
-      ]);
-    }
+  it('are adopted, at the vote and discarded for both reasons once the month runs', () => {
+    const statuses = listStatuses(planAt(RUNNING), RUNNING);
+    expect(statuses.filter(({ kind }) => kind === 'adopted')).toHaveLength(12);
+    expect(statuses.filter(({ kind }) => kind === 'voting')).toHaveLength(3);
+    expect(statuses.filter(({ kind }) => kind === 'discarded')).toEqual([
+      { kind: 'discarded', reason: 'refused' },
+      { kind: 'discarded', reason: 'no-points-vote' },
+    ]);
   });
 
-  it('hold a vote nobody gave points to yet, beside two that have started', () => {
+  it('are all at the vote before the month, but the one refused twice', () => {
+    const statuses = listStatuses(planAt(DECEMBER), DECEMBER);
+    expect(statuses.filter(({ kind }) => kind === 'voting')).toHaveLength(16);
+    expect(statuses.filter(({ kind }) => kind !== 'voting')).toEqual([
+      { kind: 'discarded', reason: 'refused' },
+    ]);
+  });
+
+  it('hold one vote nobody gave points to yet', () => {
     for (const now of [DECEMBER, RUNNING]) {
-      const open = listStatuses(planAt(now), now).flatMap((status) =>
-        status.kind === 'voting' ? [status.closesAt === null] : [],
+      const waiting = listStatuses(planAt(now), now).filter(
+        (status) => status.kind === 'voting' && status.closesAt === null,
       );
-      expect(open).toEqual([true, false, false]);
+      expect(waiting).toHaveLength(1);
     }
   });
 

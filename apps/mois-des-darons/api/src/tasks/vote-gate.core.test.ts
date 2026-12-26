@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
 import { assertVoteIsOpen } from './vote-gate.core';
 
-const FIRST_POINTS_AT = new Date('2026-12-28T09:00:00.000Z');
-const LAST_INSTANT = new Date('2026-12-29T08:59:59.999Z');
-const CLOSING_INSTANT = new Date('2026-12-29T09:00:00.000Z');
+const FIRST_POINTS_AT = new Date('2027-01-04T09:00:00.000Z');
+const LAST_INSTANT = new Date('2027-01-05T08:59:59.999Z');
+const CLOSING_INSTANT = new Date('2027-01-05T09:00:00.000Z');
 const STARTED = { firstPointsAt: FIRST_POINTS_AT };
 const NOT_STARTED = { firstPointsAt: null };
 const REFUSAL = { kind: 'refusal', points: null, castAt: FIRST_POINTS_AT } as const;

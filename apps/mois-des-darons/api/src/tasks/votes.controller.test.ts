@@ -24,13 +24,13 @@ import {
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { taskTable } from '../database/schema';
 
-const PROPOSED_AT = '2026-12-28T10:00:00+01:00';
-const ONE_MINUTE_BEFORE_THE_CLOSE = '2026-12-29T09:59:00+01:00';
-const AFTER_THE_CLOSE = '2026-12-29T10:01:00+01:00';
-const HOURS_LATER = '2026-12-28T16:00:00+01:00';
-const CLOSES_AT = expect.stringMatching(/^2026-12-29T09:00/u);
-const DAYS_LATER = '2027-01-05T10:00:00+01:00';
-const A_DAY_AFTER_DAYS_LATER = '2027-01-06T10:01:00+01:00';
+const PROPOSED_AT = '2027-01-04T10:00:00+01:00';
+const ONE_MINUTE_BEFORE_THE_CLOSE = '2027-01-05T09:59:00+01:00';
+const AFTER_THE_CLOSE = '2027-01-05T10:01:00+01:00';
+const HOURS_LATER = '2027-01-04T16:00:00+01:00';
+const CLOSES_AT = expect.stringMatching(/^2027-01-05T09:00/u);
+const DAYS_LATER = '2027-01-11T10:00:00+01:00';
+const A_DAY_AFTER_DAYS_LATER = '2027-01-12T10:01:00+01:00';
 const NOT_STARTED = { kind: 'voting', closesAt: null };
 const PARIS_MIDNIGHT_OF_FEBRUARY = '2027-02-01T00:00:00+01:00';
 const UNKNOWN_TASK_ID = '0b6f3c1e-6a53-4f0e-9d57-5a3f0a1c2b4d';
@@ -130,10 +130,26 @@ describe('voting on a task', () => {
     await second.browser.moveClock(DAYS_LATER);
     expect((await readTasks(second.browser))[0]?.status).toEqual(NOT_STARTED);
     expect(await castVote(second.browser, task.id, { kind: 'points', points: 40 })).toMatchObject({
-      status: { kind: 'voting', closesAt: expect.stringMatching(/^2027-01-06T09:00/u) },
+      status: { kind: 'voting', closesAt: expect.stringMatching(/^2027-01-12T09:00/u) },
     });
     await author.browser.moveClock(A_DAY_AFTER_DAYS_LATER);
     expect((await readTasks(author.browser))[0]?.status).toEqual({ kind: 'adopted', points: 40 });
+  });
+
+  it('takes votes until 1 January on a task that got its first points in 2026', async () => {
+    const { first, second, task } = await setUpVote();
+    await first.browser.moveClock('2026-12-26T10:00:00+01:00');
+    const { status } = await castVote(first.browser, task.id, { kind: 'points', points: 20 });
+    expect(status).toEqual({
+      kind: 'voting',
+      closesAt: expect.stringMatching(/^2026-12-31T23:00:00/u),
+    });
+    await second.browser.moveClock('2026-12-31T23:59:00+01:00');
+    await castVote(second.browser, task.id, { kind: 'points', points: 40 });
+    await second.browser.moveClock('2027-01-01T00:00:00+01:00');
+    const late = await askVote(second.browser, task.id, { kind: 'points', points: 50 });
+    expect(await readRefusal(late)).toBe('vote-closed');
+    expect((await readTasks(second.browser))[0]?.status).toEqual({ kind: 'adopted', points: 30 });
   });
 
   it('keeps the closing time of the first points when the vote changes, turns into a refusal or gets company', async () => {

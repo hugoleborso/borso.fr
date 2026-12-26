@@ -281,6 +281,7 @@
     },
     "time-left": {
       "label": "Fin du vote dans",
+      "days": "{{amount}} j",
       "hours": "{{amount}} h",
       "minutes": "{{amount}} min",
       "none": "Clos"
