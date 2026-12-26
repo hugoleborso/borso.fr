@@ -40,7 +40,7 @@ export function DeleteTaskButton({ taskId, canDelete, onDeleted }: DeleteTaskBut
           icon="remove"
           action={t('tasks.remove')}
           failure={deletion.error}
-          isDisabled={deletion.isPending || !canDelete}
+          isDisabled={deletion.isPending}
           onConfirm={() => {
             deletion.mutate(undefined, { onSuccess: onDeleted });
           }}

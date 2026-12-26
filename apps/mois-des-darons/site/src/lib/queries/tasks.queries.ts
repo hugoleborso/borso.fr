@@ -4,7 +4,7 @@ import type { TaskLimit, Vote } from '@domain/competition.types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
-import { removeTask, selectRefreshDelay, writeTask } from './task-cache.core';
+import { isTaskGone, removeTask, selectRefreshDelay, writeTask } from './task-cache.core';
 
 const tasksRoute = api.api.tasks.$get;
 const proposalRoute = api.api.tasks.$post;
@@ -97,7 +97,13 @@ export function useDeleteTask(taskId: string) {
   const { onError } = useSettleTask();
   return useMutation({
     mutationFn: async () => {
-      await refuseUnlessAccepted(await deletionRoute({ param: { id: taskId } }));
+      const response = await deletionRoute({ param: { id: taskId } });
+      try {
+        await refuseUnlessAccepted(response);
+      } catch (error) {
+        const isAlreadyDeleted = isTaskGone(error);
+        if (!isAlreadyDeleted) throw error;
+      }
     },
     onSuccess: async () => {
       await queryClient.cancelQueries({ queryKey: tasksKeys.all });

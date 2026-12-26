@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { removeTask, selectRefreshDelay, writeTask } from './task-cache.core';
+import { ApiError } from '../api-failure.core';
+import { isTaskGone, removeTask, selectRefreshDelay, writeTask } from './task-cache.core';
 import type { Task } from './tasks.queries';
 
 const CLOSES_AT = '2027-01-18T12:00:00.000Z';
@@ -48,6 +49,14 @@ describe('removeTask', () => {
 
   it('writes nothing when no list was read yet', () => {
     expect(removeTask(undefined, VOTING.id)).toBeUndefined();
+  });
+});
+
+describe('isTaskGone', () => {
+  it('knows a task that no longer exists from any other failure', () => {
+    expect(isTaskGone(new ApiError(404, 'task-not-found'))).toBe(true);
+    expect(isTaskGone(new ApiError(404, 'unexpected-failure'))).toBe(false);
+    expect(isTaskGone(new TypeError('offline'))).toBe(false);
   });
 });
 
