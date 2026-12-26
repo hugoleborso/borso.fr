@@ -25,6 +25,13 @@ describe('openKeptRecords', () => {
     expect(await records.list()).toEqual({ kind: 'done', records: [{ key: 'b' }] });
   });
 
+  it('writes a record once when the disk takes it', async () => {
+    const { database, records } = openRecords();
+    const write = vi.spyOn(database.rows, 'set');
+    await records.put({ key: 'a' });
+    expect(write).toHaveBeenCalledTimes(1);
+  });
+
   it('opens again and writes once more when the connection was closed under it', async () => {
     const { database, records } = openRecords();
     await records.put({ key: 'a' });

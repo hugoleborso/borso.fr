@@ -22,6 +22,10 @@ describe('readStoredChange', () => {
     ['is no JSON', '{'],
     ['has no date', store({ metadata: {} })],
     ['names a list this version does not know', store({ mutations: [{ collectionId: 'tunes' }] })],
+    [
+      'names such a list beside one it knows',
+      store({ mutations: [{ collectionId: 'songs' }, { collectionId: 'tunes' }] }),
+    ],
   ])('cannot read a change that %s', (_case, text) => {
     expect(readStoredChange(text, KNOWN)).toBeNull();
   });

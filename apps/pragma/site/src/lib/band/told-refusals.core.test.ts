@@ -2,7 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { HANDED_OVER } from './earlier-change.core';
 import { buildRefusedChange, CHANGE_METADATA } from './refused-changes.test-utils';
 import type { RefusedChange } from './refused-changes.core';
-import { describeToldRefusal, sortTold, type WrittenRoot } from './told-refusals.core';
+import {
+  describeToldRefusal,
+  findDeletion,
+  sortTold,
+  type WrittenRoot,
+} from './told-refusals.core';
 
 function tell(refused: RefusedChange, written: WrittenRoot) {
   return describeToldRefusal(refused, { written, deletedThing: null });
@@ -60,6 +65,18 @@ describe('describeToldRefusal', () => {
     });
   });
 
+  it('reads the rows of a request that asked nothing apart from them', () => {
+    const refused = buildRefusedChange({ metadata: { ...CHANGE_METADATA, input: null } });
+    expect(tell(refused, 'songs').typedTexts).toEqual(['So What']);
+  });
+
+  it('tells no word of a refusal that holds neither a row nor anything asked apart', () => {
+    expect(tell(buildRefusedChange({ mutations: [] }), 'songs')).toMatchObject({
+      typedTexts: [],
+      typedNumbers: [],
+    });
+  });
+
   it('reads the words of a change of the earlier version in its body', () => {
     const input = {
       root: 'tasks',
@@ -112,6 +129,23 @@ describe('describeToldRefusal', () => {
       canSendAgain: false,
       typedTexts: ['So What'],
     });
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('findDeletion', () => {
+  const deletedThing = { collection: 'songs', key: 'song-1', name: 'Naima' } as const;
+  const tellDeleted = (key: string) =>
+    describeToldRefusal(buildRefusedChange({ key }), { written: 'songs', deletedThing });
+
+  it('finds the refusal shown on a deleted thing by its own key', () => {
+    const [other, shown] = [tellDeleted('key-1'), tellDeleted('key-2')];
+    expect(findDeletion([other, shown], 'key-2')).toBe(shown);
+    expect(findDeletion([other, shown], 'key-3')).toBeNull();
+  });
+
+  it('finds nothing for a refusal whose thing is still there', () => {
+    expect(findDeletion([tell(buildRefusedChange(), 'songs')], 'key-1')).toBeNull();
   });
 });
 

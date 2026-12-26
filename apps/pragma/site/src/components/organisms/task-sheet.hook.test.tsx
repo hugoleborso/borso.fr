@@ -170,6 +170,14 @@ describe('useTaskSheet', () => {
     expect(sheet.current.openSheet?.draftKey).toBe('task-2');
   });
 
+  it('keeps a new sheet open when no deletion waits to be confirmed', async () => {
+    answerWith(() => jsonResponse({ ok: true }));
+    const sheet = await renderInBand(useTaskSheet);
+    act(() => sheet.current.openNewTask());
+    act(() => sheet.current.confirmDeletion());
+    expect(sheet.current.openSheet?.draftKey).toBe('new');
+  });
+
   it('keeps the sheet of a refused creation open, and leaves the sentence to the notice', async () => {
     answerWith(() => jsonResponse({ error: 'not-found' }, 404));
     const sheet = await renderInBand(useTaskSheet);

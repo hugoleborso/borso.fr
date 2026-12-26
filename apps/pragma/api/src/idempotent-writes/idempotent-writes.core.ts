@@ -91,7 +91,7 @@ export function selectSentKey(request: {
 const WHOLE_NUMBER = /^\d{1,15}$/;
 
 function readWholeNumber(header: string | undefined): number | undefined {
-  return header !== undefined && WHOLE_NUMBER.test(header) ? Number(header) : undefined;
+  return WHOLE_NUMBER.test(String(header)) ? Number(header) : undefined;
 }
 
 // @FollowsBlueprint core-projection

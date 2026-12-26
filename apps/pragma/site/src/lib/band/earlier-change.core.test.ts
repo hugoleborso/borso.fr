@@ -28,6 +28,7 @@ describe('readEarlierOutbox', () => {
   it('gives the changes of one member in the order they were made, and skips what it cannot read', () => {
     const records = [
       build({ key: 'second', sequence: 2 }),
+      { key: 'unreadable' },
       build({ key: 'first', sequence: 1 }),
       build({ key: 'of-ben', memberId: 'ben' }),
       build({ key: 'refused', state: 'refused' }),
@@ -57,7 +58,15 @@ describe('readEarlierOutbox', () => {
     expect(outbox.refused).toMatchObject([{ key: 'key-1', canSendAgain: true }]);
   });
 
+  it('keeps a refused change once, as it was, though its row was changed later', () => {
+    const left = [build({ key: 'later', sequence: 5 })];
+    const refused = build({ state: 'refused' });
+    const outbox = readEarlierOutbox([refused], 'member-1', { ...NOTHING_KNOWN, left });
+    expect(outbox.refused).toEqual([refused]);
+  });
+
   it.each([
+    ['that is itself', {}, { sequence: 1 }],
     ['of another member', {}, { memberId: 'ben' }],
     ['of another row', {}, { path: '/api/tasks/task-2' }],
     ['made before', {}, { sequence: 0 }],
@@ -139,11 +148,13 @@ describe('describeEarlierRow', () => {
     ['a body that is no object', { body: '3' }],
     ['a body that is no JSON', { body: '{' }],
   ])('sends no field for %s', (_case, over) => {
-    expect(describeEarlierRow(build(over), [TASK])).toMatchObject([{ changes: {} }]);
+    const [row] = describeEarlierRow(build(over), [TASK]);
+    expect(row?.changes).toEqual({});
   });
 
   it.each([
     ['a row the phone does not hold', {}, []],
+    ['a list, when the phone holds nothing it names', { path: '/api/tasks/order/all' }, []],
     ['another row than the one named', { path: '/api/tasks/task-2' }, [TASK]],
     ['a creation', { method: 'POST' }, [TASK]],
     ['a part of a row', { path: '/api/tasks/task-1/order' }, [TASK]],

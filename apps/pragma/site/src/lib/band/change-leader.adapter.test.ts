@@ -49,6 +49,18 @@ describe('createChangeLeader', () => {
     expect(leader.isLeader()).toBe(true);
   });
 
+  it('says it is released only once the lock is given back', async () => {
+    const leader = createChangeLeader(createFakeLocks());
+    await leader.requestLeadership();
+    const onReleased = vi.fn();
+    const released = leader.whenReleased().then(onReleased);
+    await new Promise((resolve) => setTimeout(resolve));
+    expect(onReleased).not.toHaveBeenCalled();
+    leader.releaseLeadership();
+    await released;
+    expect(onReleased).toHaveBeenCalledTimes(1);
+  });
+
   it('waits its turn behind the tab that leads, and takes over when that one leaves', async () => {
     const locks = createFakeLocks();
     const first = createChangeLeader(locks);

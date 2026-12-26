@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { watchShown, whenPageIsVisible } from './page-visibility.adapter';
 
@@ -47,5 +48,12 @@ describe('watchShown', () => {
     const onShown = vi.fn();
     expect(watchShown(onShown)(null)).toBeUndefined();
     expect(onShown).not.toHaveBeenCalled();
+  });
+
+  it('tells once the element is on a page the member looks at', () => {
+    const onShown = vi.fn();
+    const stopWatching = watchShown(onShown)(document.createElement('p'));
+    expect(onShown).toHaveBeenCalledTimes(1);
+    stopWatching?.();
   });
 });

@@ -122,6 +122,8 @@ describe('a report raised with no network', () => {
     expect(sentry.makeBrowserOfflineTransport).toHaveBeenCalledWith('fetch-transport');
     expect({ flushAtStartup, url }).toEqual({ flushAtStartup: true, url: 'sentry' });
     expect(shouldStore([{}, [[{ type: 'event' }, {}]]])).toBe(true);
+    const withScreenshot = [{ type: 'attachment' }, 'bytes'];
+    expect(shouldStore([{}, [[{ type: 'event' }, {}], withScreenshot]])).toBe(true);
     expect(shouldStore([{}, [[{ type: 'transaction' }, {}]]])).toBe(false);
   });
 });

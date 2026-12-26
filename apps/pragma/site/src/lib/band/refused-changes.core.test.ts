@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   type BandDescription,
   describeMutations,
+  describeNewChange,
   type KeptMutation,
   listThings,
   nameSubject,
@@ -58,6 +59,13 @@ describe('readChangeMetadata', () => {
 });
 
 // @FollowsBlueprint test-pure-unit
+describe('describeNewChange', () => {
+  it('starts with no try, no alert raised and no thing it depends on', () => {
+    expect(describeNewChange('anna', 10, ['a'])).toEqual({ ...METADATA, input: ['a'] });
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
 describe('describeMutations', () => {
   it('keeps the row and its changed fields, without the collection itself', () => {
     const { collection, ...mutation } = RENAMING;
@@ -77,7 +85,7 @@ describe('readRefusedChanges', () => {
 });
 
 const ROWS: Partial<Record<BandCollectionName, Record<string, object>>> = {
-  takes: { 'take-1': { songId: 'song-1', sessionId: null } },
+  takes: { 'take-1': { songId: 'song-1', sessionId: null, memberId: 'anna' } },
   songs: { 'song-1': { title: 'Creep', twinId: 'song-1' } },
 };
 
@@ -115,6 +123,18 @@ describe('listThings', () => {
       key: 'gone',
       name: null,
     });
+  });
+
+  it('names a thing after the one link that names it, whatever else it links to', () => {
+    const links = { sessionId: 'sessions', songId: 'songs' } as const;
+    const entryDescription = { links, nameField: null, namedBy: 'songId' };
+    const band: BandDescription = {
+      ...BAND,
+      describe: (collection) =>
+        collection === 'setlistEntries' ? entryDescription : BAND.describe(collection),
+    };
+    const row = { sessionId: 'session-1', songId: 'song-1' };
+    expect(nameThing({ collection: 'setlistEntries', key: 'entry-1', row }, band)).toBe('Creep');
   });
 
   it('leaves the name empty when nothing says which thing names it', () => {
@@ -183,7 +203,7 @@ describe('selectAnsweredFields', () => {
     expect(selectAnsweredFields(listed, row, isSameRow)).toEqual(fields);
   });
 
-  it.each([null, 'text', { song: null }, { song: { id: 'song-2', title: 'Other' } }])(
+  it.each([null, undefined, 'text', { song: null }, { song: { id: 'song-2', title: 'Other' } }])(
     'takes nothing from an answer that holds no such row: %j',
     (body) => {
       expect(selectAnsweredFields(body, row, isSameRow)).toEqual({});

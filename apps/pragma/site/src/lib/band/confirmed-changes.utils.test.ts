@@ -2,6 +2,17 @@ import { describe, expect, it } from 'vitest';
 import { countConfirmedChanges, readWithEveryConfirmedChange } from './confirmed-changes.utils';
 
 // @FollowsBlueprint test-pure-unit
+describe('countConfirmedChanges', () => {
+  it('counts each change once', () => {
+    const confirmed = countConfirmedChanges();
+    expect(confirmed.count()).toBe(0);
+    confirmed.add();
+    confirmed.add();
+    expect(confirmed.count()).toBe(2);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
 describe('readWithEveryConfirmedChange', () => {
   it('reads once when no change is confirmed meanwhile', async () => {
     const reads: string[] = [];

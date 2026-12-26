@@ -88,7 +88,7 @@ export function createFakeRecordDatabase(keyPath: string): FakeRecordDatabase {
       operations.push(() => rows.delete(key));
     },
     getAll: () => {
-      const request = new FakeRequest([...rows.values()]);
+      const request = new FakeRequest([...rows.keys()].toSorted().map((key) => rows.get(key)));
       settle(request, 'success', failures.read);
       return request;
     },

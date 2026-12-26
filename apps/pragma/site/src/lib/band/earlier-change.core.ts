@@ -1,4 +1,4 @@
-import { parseStoredList } from '@borso/shared/persistence/browser/stored-value';
+import { parseStoredList, parseStoredRecord } from '@borso/shared/persistence/browser/stored-value';
 import { z } from 'zod';
 import type { ChangedThing, KeptMutation, RefusedChange } from './refused-changes.core';
 
@@ -110,21 +110,15 @@ function readPathname(path: string): string {
 // @FollowsBlueprint core-projection
 export function listNamedKeys({ path, body }: EarlierRequest): string[] {
   const inPath = readPathname(path).split(PATH_SEPARATOR);
-  const written = (body ?? '').replace(ROWS_BEFORE_IT, '');
-  const inBody = [...written.matchAll(JSON_TEXT)].map((match) => String(match[1]));
+  const inBody = String(body)
+    .split(ROWS_BEFORE_IT)
+    .flatMap((written) => [...written.matchAll(JSON_TEXT)])
+    .map((match) => String(match[1]));
   return [...new Set([...inPath, ...inBody])];
 }
 
-function readFields(body: string | null): Record<string, unknown> {
-  try {
-    return bodySchema.catch({}).parse(JSON.parse(String(body)));
-  } catch {
-    return {};
-  }
-}
-
-export function readEarlierFields({ body }: EarlierRequest): Record<string, unknown> {
-  return readFields(body);
+export function readEarlierFields({ body }: Pick<EarlierRequest, 'body'>): Record<string, unknown> {
+  return parseStoredRecord(body, bodySchema) ?? {};
 }
 
 // @FollowsBlueprint core-projection
@@ -135,7 +129,7 @@ export function describeEarlierRow(
   const isNamedByPath = ROW_PATH.exec(readPathname(path))?.[1] === thing?.key;
   if (thing === undefined || !isNamedByPath || method === CREATE_METHOD) return [];
   const { collection, key } = thing;
-  const fields = readFields(body);
+  const fields = readEarlierFields({ body });
   const type = method === DELETE_METHOD ? 'delete' : 'update';
   return [{ collection, type, key, original: {}, modified: fields, changes: fields }];
 }

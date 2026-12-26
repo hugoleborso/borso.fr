@@ -21,7 +21,6 @@ export function openTabNews(onTold: () => void): TabNews {
     },
     close: () => {
       isClosed = true;
-      channel.removeEventListener('message', onTold);
       channel.close();
     },
   };

@@ -29,8 +29,8 @@ describe('selectRefusalAlert', () => {
 // @FollowsBlueprint test-pure-unit
 describe('isOverdue', () => {
   it('holds once a change waited more than a day', () => {
-    expect(isOverdue(0, DAY_MS)).toBe(false);
-    expect(isOverdue(0, DAY_MS + 1)).toBe(true);
+    expect(isOverdue(5, DAY_MS + 5)).toBe(false);
+    expect(isOverdue(5, DAY_MS + 6)).toBe(true);
   });
 });
 

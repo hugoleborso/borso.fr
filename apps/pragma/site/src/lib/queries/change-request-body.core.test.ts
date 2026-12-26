@@ -38,6 +38,13 @@ describe('readSubject', () => {
       'holds no row',
     );
   });
+
+  it('refuses a deletion that kept nothing of its row', () => {
+    const [deletion] = changeOf('delete').mutations;
+    if (deletion === undefined) throw new Error('the change holds no row');
+    const emptied = { ...changeOf('delete'), mutations: [{ ...deletion, original: {} }] };
+    expect(() => readSubject(emptied, 'tasks')).toThrow('holds no row');
+  });
 });
 
 describe('describeSessionBody', () => {

@@ -12,6 +12,7 @@ describe('findTransitionNote', () => {
 
   it.each([
     ['c', 'b'],
+    ['b', 'a'],
     [undefined, 'c'],
   ])('gives nothing from %s to %s', (playedId, nextId) => {
     expect(findTransitionNote([FIRST, SECOND], playedId, nextId)).toBe('');

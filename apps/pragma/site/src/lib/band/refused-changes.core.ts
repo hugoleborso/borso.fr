@@ -107,7 +107,7 @@ function readText(row: object, field: string): string | null {
 function listLinked(row: object, links: Readonly<Record<string, BandCollectionName | undefined>>) {
   return Object.entries(links).flatMap(([field, collection]) => {
     const key = readText(row, field);
-    return collection === undefined || key === null ? [] : [{ collection, key }];
+    return collection === undefined || key === null ? [] : [{ field, collection, key }];
   });
 }
 
@@ -125,10 +125,9 @@ export function nameThing(
   const { links, nameField, namedBy } = band.describe(collection);
   if (row === undefined) return null;
   if (nameField !== null) return readText(row, nameField);
-  const naming = namedBy === null ? undefined : links[namedBy];
-  const key = namedBy === null ? null : readText(row, namedBy);
-  if (naming === undefined || key === null) return null;
-  return nameThing({ collection: naming, key, row: band.findRow(naming, key) }, band);
+  const naming = listLinked(row, links).find(({ field }) => field === namedBy);
+  if (naming === undefined) return null;
+  return nameThing({ ...naming, row: band.findRow(naming.collection, naming.key) }, band);
 }
 
 // @FollowsBlueprint core-projection
@@ -191,8 +190,7 @@ export function selectAnsweredFields(
   row: object,
   isSameRow: (candidate: object) => boolean,
 ): Record<string, unknown> {
-  if (typeof body !== 'object' || body === null) return {};
-  const nested: readonly unknown[] = Object.values(body).flat();
+  const nested: readonly unknown[] = Object.values(body ?? {}).flat();
   const candidates = [body, ...nested];
   const answered = candidates.find(
     (candidate): candidate is object =>

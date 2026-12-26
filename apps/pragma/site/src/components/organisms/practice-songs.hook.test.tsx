@@ -6,6 +6,7 @@ import type { JSX, ReactNode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { i18next } from '../../i18n/i18n.setup';
+import { bandListKey } from '../../lib/band/band-lists.core';
 import { BandProvider } from '../../lib/band/band-provider.test-utils';
 import {
   listWrites,
@@ -127,6 +128,24 @@ describe('usePracticeSongs', () => {
     await whenBandStarted();
     await waitFor(() => expect(result.current.outcome).toBe('unread'));
     expect(result.current.songIds).toEqual([]);
+  });
+
+  it('counts as unread the songs of a setlist the phone does not hold, and as read those of one it does', async () => {
+    const queryClient = createIsolatedQueryClient();
+    keepOpen(stubBand(LISTS));
+    const { result, rerender } = renderHook(
+      ({ setlists }) => usePracticeSongs(true, setlists, SONGS),
+      {
+        wrapper: buildWrapper(queryClient),
+        initialProps: { setlists: [{ id: 'own' }, { id: 'shared' }] },
+      },
+    );
+    await whenBandIsRead(queryClient);
+    const onlyOfOwn = { etag: null, rows: OWN_ENTRIES, onlyOf: ['own'] };
+    act(() => void queryClient.setQueryData(bandListKey('setlistEntries'), onlyOfOwn));
+    await waitFor(() => expect(result.current.outcome).toBe('unread'));
+    rerender({ setlists: [{ id: 'own' }] });
+    expect(result.current.outcome).toBe('read');
   });
 
   it('has no song when the session is a concert', async () => {

@@ -33,6 +33,15 @@ describe('buildVoteBoard', () => {
     expect(readMemberPoints(board, 'ada', 'song-c')).toBe(0);
   });
 
+  it('dates the last score of the member by the latest of theirs', () => {
+    const votes = [
+      vote('ada', 'song-a', 1, '2026-12-02T10:00:00.000Z'),
+      vote('ada', 'song-b', 1, '2026-12-03T10:00:00.000Z'),
+      vote('ada', 'song-c', 1, '2026-12-01T10:00:00.000Z'),
+    ];
+    expect(buildVoteBoard(VOTING, votes, 'ada').lastScoredAt).toBe('2026-12-03T10:00:00.000Z');
+  });
+
   it('forgets a score taken back to zero, as the server does', () => {
     const board = buildVoteBoard(VOTING, [vote('ada', 'song-a', 0)], 'ada');
     expect(board).toMatchObject({ tallies: [], lastScoredAt: null, budget: { spent: 0 } });

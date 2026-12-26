@@ -8,8 +8,8 @@ const SEPARATOR = ',';
 
 // @FollowsBlueprint adapter-storage-keyed-by-record
 export function readHeldLists(): BandCollectionName[] {
-  const noted = (deviceStorage.getItem(HELD_LISTS_KEY) ?? '').split(SEPARATOR);
-  return BAND_COLLECTION_NAMES.filter((name) => noted.includes(name));
+  const noted = deviceStorage.getItem(HELD_LISTS_KEY)?.split(SEPARATOR);
+  return BAND_COLLECTION_NAMES.filter((name) => noted?.includes(name) === true);
 }
 
 export function noteHeldLists(names: readonly BandCollectionName[]): void {

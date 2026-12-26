@@ -28,8 +28,8 @@ describe('openChangeStorage', () => {
       ['tx:a', true],
       ['tx:b', true],
     ]);
-    await reopened.storage.set('tx:0', 'third');
-    expect(await reopened.storage.keys()).toEqual(['tx:b', 'tx:a', 'tx:0']);
+    await reopened.storage.set('tx:aa', 'third');
+    expect(await reopened.storage.keys()).toEqual(['tx:b', 'tx:a', 'tx:aa']);
   });
 
   it('never shows the changes of another member of the same phone, and keeps them', async () => {
@@ -67,10 +67,11 @@ describe('openChangeStorage', () => {
   });
 
   it('forgets a change that left', async () => {
-    const { database, storage } = openStorage();
+    const { database, storage, listed } = openStorage();
     await storage.set('tx:a', 'one');
     await storage.set('tx:b', 'two');
     await storage.delete('tx:a');
+    expect(listed()).toEqual(['tx:b']);
     expect(await storage.get('tx:a')).toBeNull();
     expect([...database.rows.keys()]).toEqual(['tx:b']);
     await storage.clear();

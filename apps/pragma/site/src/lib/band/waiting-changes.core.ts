@@ -1,3 +1,4 @@
+import { parseStoredRecord } from '@borso/shared/persistence/browser/stored-value';
 import { z } from 'zod';
 
 const LATE_AFTER_MS = 2_000;
@@ -19,23 +20,15 @@ const storedChangeSchema = z
 
 export type StoredChange = Readonly<z.infer<typeof storedChangeSchema>>;
 
-function parseText(text: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    return null;
-  }
-}
-
 // @FollowsBlueprint core-parse-untrusted
 export function readStoredChange(
   text: string,
   knownCollections: ReadonlySet<string>,
 ): StoredChange | null {
-  const stored = storedChangeSchema.safeParse(parseText(text));
-  if (!stored.success) return null;
-  const isReadable = stored.data.collections.every((name) => knownCollections.has(name));
-  return isReadable ? stored.data : null;
+  const stored = parseStoredRecord(text, storedChangeSchema);
+  if (stored === null) return null;
+  const isReadable = stored.collections.every((name) => knownCollections.has(name));
+  return isReadable ? stored : null;
 }
 
 export interface WaitingMoment {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { RefusedChangeError } from './change-runner.setup';
-import { createWaiter } from './change-waiter.utils';
+import { BandStoppedError, createWaiter } from './change-waiter.utils';
 
 const REFUSED = {
   key: 'key-1',
@@ -19,6 +19,13 @@ const REFUSED = {
   body: { error: 'taken' },
   refusedAt: 1,
 };
+
+// @FollowsBlueprint test-pure-unit
+describe('BandStoppedError', () => {
+  it('says what it is wherever an error is written out', () => {
+    expect(String(new BandStoppedError('too late'))).toBe('BandStoppedError: too late');
+  });
+});
 
 // @FollowsBlueprint test-pure-unit
 describe('createWaiter', () => {

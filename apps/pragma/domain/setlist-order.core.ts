@@ -47,11 +47,10 @@ export function mergeOrder(
   const existing = new Set(currentIds);
   const requested = new Set(requestedIds);
   const merged = [...requested].filter((id) => existing.has(id));
-  for (const [index, id] of currentIds.entries()) {
-    if (requested.has(id)) continue;
-    const followedId = currentIds[index - 1];
-    const slot = followedId === undefined ? 0 : merged.indexOf(followedId) + 1;
-    merged.splice(slot, 0, id);
+  let slot = 0;
+  for (const id of currentIds) {
+    if (!requested.has(id)) merged.splice(slot, 0, id);
+    slot = merged.indexOf(id) + 1;
   }
   return merged;
 }
@@ -131,12 +130,10 @@ export function countSongsBefore<BreakRow extends RowOfSetlist>(
   entries: readonly RowOfSetlist[],
   breaks: readonly BreakRow[],
 ): (BreakRow & { readonly songsBefore: number })[] {
-  const isPlayedBefore = (entry: RowOfSetlist, row: RowOfSetlist): boolean =>
-    entry.setlistId === row.setlistId && compareItems(entry, row) < 0;
-  return breaks.map((row) => ({
-    ...row,
-    songsBefore: entries.filter((entry) => isPlayedBefore(entry, row)).length,
-  }));
+  return breaks.map((row) => {
+    const ownEntries = entries.filter((entry) => entry.setlistId === row.setlistId);
+    return { ...row, songsBefore: [...ownEntries, row].toSorted(compareItems).indexOf(row) };
+  });
 }
 
 const FIRST_POSITION = 0;
