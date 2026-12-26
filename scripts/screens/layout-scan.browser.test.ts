@@ -175,7 +175,7 @@ describe('scanLayout', () => {
     ],
     [
       'the lines a preview hides with a clip path',
-      '<div><p style="margin:0;width:20px;height:900px;clip-path:inset(0 0 860px)">a long text of many short words that goes on and on and on and on until it is far below the end of the screen and then on again and on</p><button data-opens-text aria-label="Read all"></button></div>',
+      '<div style="position:fixed;inset:0"><p style="margin:0;width:20px;height:900px;clip-path:inset(0 0 860px)">a long text of many short words that goes on and on and on and on until it is far below the end of the screen and then on again and on</p><button data-opens-text aria-label="Read all" style="position:absolute;top:50px;left:200px"></button></div>',
     ],
     [
       'tight letters whose ink stays in the frame',
