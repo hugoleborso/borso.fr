@@ -209,7 +209,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
                 <PreviewImage
                   source={`${API_BASE}${posterUrl}`}
                   alternativeText={t('sessions.posterCurrent')}
-                  className="block h-auto w-30 shrink-0 rounded-md"
+                  className="block h-auto w-30 shrink-0 rounded-md max-[22.5rem]:w-24 [@media(height<45rem)]:w-24"
                 />
               )}
               <div className="flex flex-auto flex-col gap-2.5">

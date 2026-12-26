@@ -253,7 +253,7 @@ const TAKE_COMMENT = {
 const ANNOUNCEMENT = {
   sessionId: 'concert-1',
   message: 'Free entry',
-  posterUrl: 'https://cdn.example/poster.png',
+  posterUrl: '/api/concert-registrations/concerts/gig/poster?file=1.png',
   prizeLabel: '3 beers',
   prizeIcon: 'beer',
 };

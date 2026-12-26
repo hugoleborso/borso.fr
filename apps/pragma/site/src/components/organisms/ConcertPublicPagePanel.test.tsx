@@ -29,6 +29,11 @@ const ANNOUNCEMENT = {
   prizeIcon: 'beer',
 };
 
+const API_ON_ANOTHER_HOST = vi.hoisted(() => {
+  const host = 'https://api.example.test';
+  vi.stubEnv('VITE_API_BASE', host);
+  return host;
+});
 const NEW_POSTER_URL = '/api/concert-registrations/concerts/gig/poster?file=2.png';
 const UPLOAD_URL = 'https://uploads.example/poster-put';
 const POSTER_S3_KEY = 'concert-posters/poster.png';
@@ -177,7 +182,7 @@ describe('the public page tab of a concert', () => {
     expect(sendFileToPresignedUrl).toHaveBeenCalledWith(UPLOAD_URL, drawnPoster);
     await waitFor(() =>
       expect(screen.getByRole('img', { name: 'Current poster' }).getAttribute('src')).toBe(
-        NEW_POSTER_URL,
+        `${API_ON_ANOTHER_HOST}${NEW_POSTER_URL}`,
       ),
     );
   });
