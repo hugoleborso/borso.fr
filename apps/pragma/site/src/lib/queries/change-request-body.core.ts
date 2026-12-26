@@ -1,11 +1,23 @@
 import type { BandCollectionName } from '@domain/read-group.core';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { z } from 'zod';
+import { toLineupPayload } from '../../components/molecules/lineup-editor.core';
 import type { BandRow } from '../band/band-lists.setup';
 import type { ChangeToSend } from '../band/change-runner.setup';
 
 const practiceInput = z.object({ origin: z.enum(['free_slot']).nullable() });
 const friendsCounts = z.record(z.string(), z.number()).catch({});
+
+const sentSourceTracks = z.array(
+  z.object({
+    deezerTrackId: z.string(),
+    deezerAlbumId: z.string().nullable(),
+    title: z.string(),
+    artist: z.string(),
+    durationSeconds: z.number().nullable(),
+    isrcs: z.array(z.string()),
+  }),
+);
 
 interface SentRow<Name extends BandCollectionName> {
   readonly id: string;
@@ -60,4 +72,20 @@ export function selectHolding({ row, changes }: SentRow<'gearItems'>) {
 export function selectPassage({ row, changes }: SentRow<'inspirations'>) {
   const isPassageChanged = 'startSeconds' in changes || 'endSeconds' in changes;
   return isPassageChanged ? { startSeconds: row.startSeconds, endSeconds: row.endSeconds } : {};
+}
+
+// @FollowsBlueprint dto-mapper
+export function describeSongBody({ row }: SentRow<'songs'>) {
+  const tracks = sentSourceTracks.safeParse(row.sourceTracks);
+  return {
+    ...row,
+    defaultLineup: toLineupPayload(row.defaultLineup),
+    sourceTracks: tracks.success ? tracks.data : [],
+  };
+}
+
+// @FollowsBlueprint core-projection
+export function selectSourceTracks({ changes }: SentRow<'songs'>) {
+  const tracks = sentSourceTracks.safeParse(changes.sourceTracks);
+  return tracks.success ? { sourceTracks: tracks.data } : {};
 }

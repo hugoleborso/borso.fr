@@ -1,6 +1,7 @@
 import { foldReferenceText, type ReferenceCandidate } from '../helpers/reference/reference.core';
+import type { SourceTrack, SourceTrackInput } from '@domain/source-track.core';
 import { type LineupNames, type NamedEntity, nameLineup } from '../instruments/lineup-names.core';
-import type { SongChart, SongRow, SongStatus } from './songs.repository';
+import type { SongChart, SongRow, SongStatus } from './song-row.repository';
 
 export interface SongFilter {
   readonly query?: string | undefined;
@@ -51,6 +52,21 @@ function keepFilledList<Item>(values: readonly Item[]): readonly Item[] | undefi
   return values.length > 0 ? values : undefined;
 }
 
+function summarizeSourceTrack({ title, artist }: SourceTrack) {
+  return { title, artist };
+}
+
+function detailSourceTrack(track: SourceTrack): SourceTrackInput {
+  return {
+    deezerTrackId: track.deezerTrackId,
+    deezerAlbumId: track.deezerAlbumId,
+    title: track.title,
+    artist: track.artist,
+    durationSeconds: track.durationSeconds,
+    isrcs: track.isrcs,
+  };
+}
+
 function nameChartInstruments(
   instrumentIds: readonly string[],
   instruments: readonly NamedEntity[],
@@ -87,6 +103,7 @@ export function projectSongForTool(song: SongRow, names: LineupNames, isDetailed
     durationSeconds: song.durationSeconds,
     lineup: nameLineup(song.defaultLineup, names),
     tags: keepFilledList(song.tags),
+    sourceTracks: keepFilledList(song.sourceTracks.map((track) => summarizeSourceTrack(track))),
     structureNotes: song.structureNotes,
     gimmickNotes: song.gimmickNotes,
     notes: song.notes,
@@ -96,6 +113,7 @@ export function projectSongForTool(song: SongRow, names: LineupNames, isDetailed
   return {
     ...view,
     charts: song.charts.map((chart) => detailChart(chart, names.instruments)),
+    sourceTracks: keepFilledList(song.sourceTracks.map((track) => detailSourceTrack(track))),
     links: keepFilledList(song.links),
     album: song.album,
     deezerTrackId: song.deezerTrackId,

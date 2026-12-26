@@ -32,12 +32,19 @@ const PLAYLIST = {
   accountId: 'account-hugo',
   exportedAt: '2026-12-26T10:00:00.000Z',
 };
-const SONG = { id: 'song-a', title: 'Naima', spotifyTrackId: null, spotifyCheckedAt: null };
+const SONG = {
+  id: 'song-a',
+  title: 'Naima',
+  spotifyTrackId: null,
+  spotifyCheckedAt: null,
+  sourceTracks: [],
+};
 const OTHER_SONG = { ...SONG, id: 'song-b', title: 'So What' };
 const ANSWER = {
   id: 'song-a',
   spotifyTrackId: 'track-a',
   spotifyCheckedAt: '2026-12-26T10:00:00.000Z',
+  sourceTracks: [],
 };
 const EXPORTED = {
   setlist: { id: SETLIST_ID, name: 'Concert', status: null, spotifyPlaylist: PLAYLIST },
@@ -126,6 +133,33 @@ describe('useExportSetlistToSpotify', () => {
       OTHER_SETLIST,
     ]);
     expect(readRows('songs')).toStrictEqual([{ ...SONG, ...ANSWER }, OTHER_SONG]);
+  });
+
+  it('replaces the source tracks of a song with the ones Spotify answered about', async () => {
+    const asked = {
+      deezerTrackId: '92719900',
+      deezerAlbumId: null,
+      title: 'Thunderstruck',
+      artist: 'AC/DC',
+      durationSeconds: 292,
+      isrcs: ['AUAP09000014'],
+      spotifyTrackId: null,
+      spotifyCheckedAt: null,
+    };
+    const answered = { ...asked, spotifyTrackId: 'track-1', spotifyCheckedAt: PLAYLIST.exportedAt };
+    const mashup = { ...SONG, sourceTracks: [asked] };
+    const exported = {
+      ...EXPORTED,
+      songs: [
+        { ...ANSWER, spotifyTrackId: null, spotifyCheckedAt: null, sourceTracks: [answered] },
+      ],
+    };
+    const { queryClient, readRows, mutations } = await openSetlist(async () =>
+      jsonResponse(exported),
+    );
+    act(() => seedBandList(queryClient, 'songs', [mashup, OTHER_SONG]));
+    await act(() => mutations.exportSetlist(VARIABLES));
+    expect(readRows('songs')).toStrictEqual([{ ...mashup, sourceTracks: [answered] }, OTHER_SONG]);
   });
 
   it('invents no list the phone never read', async () => {

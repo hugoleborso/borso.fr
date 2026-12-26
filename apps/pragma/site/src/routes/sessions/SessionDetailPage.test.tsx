@@ -77,6 +77,7 @@ const CONCERT_SONGS = [
   artist: 'Artist',
   status: 'rehearsed',
   deezerAlbumId: null,
+  sourceTracks: [],
   defaultLineup: {},
   charts: [],
 }));
@@ -391,6 +392,7 @@ const PRACTICE_SONGS = ['s1', 's2', 's3'].map((id) => ({
   artist: 'Artist',
   status: 'rehearsed',
   deezerAlbumId: null,
+  sourceTracks: [],
   defaultLineup: {},
   charts: [],
 }));

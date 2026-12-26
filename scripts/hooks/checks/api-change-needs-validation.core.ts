@@ -22,17 +22,16 @@ export const apiChangeNeedsValidation: Check = {
     const head = readHeadToCompare(input, world);
     if (head === null) return PASS;
     const comparedHead = resolveComparedHead(head, world);
-    const missing = checkFeatureRecords('origin/main', comparedHead, (args) =>
-      world.run('git', args),
-    );
+    const run = (args: readonly string[]) => world.run('git', args);
+    const missing = checkFeatureRecords('origin/main', comparedHead, run, true);
     if (missing.length === 0) return PASS;
     return {
       kind: 'refuse',
       rule: 'feature-records',
-      summary: 'opened a pull request without the records CI asks of each app it changes',
+      summary: 'opened a pull request without the records each app it changes needs',
       lines: [
         ...missing,
-        '[feature-records] Commit them, then open the pull request. A branch gets two validation rounds, so run them on finished work. If the work needs its preview first, ask the operator.',
+        '[feature-records] Commit them, then open the pull request. Each change to the code after a review asks for another one, so run it on finished work. If the work needs its preview first, ask the operator.',
       ],
     };
   },

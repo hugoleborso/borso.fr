@@ -20,6 +20,7 @@ function song(id: string, overrides: Partial<PreviewSong> = {}): PreviewSong {
   return {
     id,
     title: `Title ${id}`,
+    sourceTracks: [],
     artist: 'Artist',
     deezerAlbumId: null,
     durationSeconds: 180,
@@ -32,8 +33,10 @@ function entry(id: string, songId: string, position: number): PreviewEntry {
   return { id, songId, position, lineupOverride: null };
 }
 
+const SOURCE_TRACKS = [{ deezerTrackId: '1', deezerAlbumId: '11', title: 'Thunderstruck' }];
+
 const SONGS_BY_ID: Readonly<Record<string, PreviewSong>> = {
-  'song-a': song('song-a', { deezerAlbumId: '42' }),
+  'song-a': song('song-a', { deezerAlbumId: '42', sourceTracks: SOURCE_TRACKS }),
   'song-b': song('song-b', { defaultLineup: {}, durationSeconds: null }),
   'song-c': song('song-c'),
   'song-d': song('song-d'),
@@ -147,6 +150,7 @@ describe('buildSetlistPreview', () => {
       songId: 'song-a',
       title: 'Title song-a',
       deezerAlbumId: '42',
+      sourceTracks: SOURCE_TRACKS,
       lineup: { 'member-1': ['bass'] },
     });
   });
@@ -171,6 +175,7 @@ describe('buildSetlistPreview', () => {
     expect(buildSetlistPreview([entry('entry-x', 'song-x', 1)], {}).rows[0]).toMatchObject({
       title: '',
       deezerAlbumId: null,
+      sourceTracks: [],
       lineup: {},
     });
   });

@@ -43,6 +43,7 @@ function buildSong(id: string, title: string, artist: string, baseEnergy: number
   return {
     id,
     title,
+    sourceTracks: [],
     artist,
     status: 'rehearsed',
     origin: 'cover',
@@ -69,8 +70,26 @@ function buildSong(id: string, title: string, artist: string, baseEnergy: number
   };
 }
 
+function buildSourceTrack(deezerTrackId: string, title: string) {
+  return {
+    deezerTrackId,
+    deezerAlbumId: null,
+    title,
+    artist: 'Coltrane',
+    durationSeconds: 100,
+    isrcs: [],
+    spotifyTrackId: null,
+    spotifyCheckedAt: null,
+  };
+}
+
+const NAIMA_SOURCE_TRACKS = [
+  buildSourceTrack('1001', 'Giant Steps'),
+  buildSourceTrack('1002', 'Blue Train'),
+];
+
 const SONGS = [
-  buildSong(NAIMA, 'Naima', 'Coltrane', 3),
+  { ...buildSong(NAIMA, 'Naima', 'Coltrane', 3), sourceTracks: NAIMA_SOURCE_TRACKS },
   buildSong(DREAMS, 'Dreams', 'Fleetwood', 9),
   buildSong(SO_WHAT, 'So What', 'Davis', 6),
 ];

@@ -98,6 +98,7 @@ describe('selectSongListenLinks', () => {
       { url: 'https://www.youtube.com/watch?v=5NV6Rdv1a3I', provider: 'youtube' as const },
       { url: 'https://www.deezer.com/track/67238735', provider: 'deezer' as const },
     ],
+    sourceTracks: [],
   };
 
   it('gives the Deezer track, a Spotify search and each stored link, without repeating an address', () => {
@@ -142,6 +143,15 @@ describe('selectSongListenLinks', () => {
     const stored = { url: 'https://open.spotify.com/track/abc', provider: 'spotify' as const };
     expect(selectSongListenLinks({ ...song, deezerTrackId: null, links: [stored] })).toEqual([
       { provider: 'spotify', address: 'https://open.spotify.com/track/abc' },
+    ]);
+  });
+
+  it('offers a song with source tracks only its stored links, never a search for its title', () => {
+    const [youtube] = song.links;
+    if (youtube === undefined) throw new Error('the song stores no link');
+    const mashup = { ...song, deezerTrackId: null, links: [youtube], sourceTracks: [{}] };
+    expect(selectSongListenLinks(mashup)).toEqual([
+      { provider: 'youtube', address: 'https://www.youtube.com/watch?v=5NV6Rdv1a3I' },
     ]);
   });
 

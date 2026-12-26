@@ -238,6 +238,15 @@ function addLaterConcert(disk: string): string {
   return JSON.stringify(copy);
 }
 
+function listSongsKeptBeforeSourceTracks(): object[] {
+  const songs: unknown = Reflect.get(readBody('/api/songs') ?? {}, 'songs');
+  return [songs].flat().map((song) => {
+    const kept: Record<string, unknown> = { ...Object(song) };
+    delete kept.sourceTracks;
+    return kept;
+  });
+}
+
 function buildCopyOfEarlierVersion(): string {
   const ofTheSetlist = (path: string, name: string): object => {
     const rows: unknown = Reflect.get(readBody(path) ?? {}, name);
@@ -249,7 +258,7 @@ function buildCopyOfEarlierVersion(): string {
   const client = createIsolatedQueryClient();
   const reads = [
     { queryKey: ['auth', 'session'], data: { authenticated: true } },
-    { queryKey: ['songs', 'list'], data: readBody('/api/songs') },
+    { queryKey: ['songs', 'list'], data: { songs: listSongsKeptBeforeSourceTracks() } },
     { queryKey: ['members', 'list'], data: readBody('/api/members') },
     { queryKey: ['instruments', 'list'], data: readBody('/api/instruments') },
     { queryKey: ['transition-comments', 'list'], data: readBody('/api/transition-comments') },
@@ -463,6 +472,18 @@ describe('the band on a phone that signed in, then lost the network', () => {
     closeApp();
     await openOffline(SETLIST_ADDRESS);
     expect(document.body.textContent).toContain('Dreams');
+  });
+
+  it('shows the songs an earlier version kept before a song had source tracks', async () => {
+    await bandRowsStorage.removeItem(PERSISTED_CACHE_KEY);
+    localStorage.setItem(PERSISTED_CACHE_KEY, buildCopyOfEarlierVersion());
+    await openOffline('/catalog');
+    expect(listShownTexts()).toContain('Dreams');
+    expect(readBand().collections.songs.toArray.map(({ sourceTracks }) => sourceTracks)).toEqual([
+      [],
+      [],
+      [],
+    ]);
   });
 
   it.each([

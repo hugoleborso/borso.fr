@@ -206,7 +206,7 @@ describe('the query cache saved on the phone', () => {
   });
 
   it('keeps the band and the session however long the app stays closed', async () => {
-    const songs = { etag: null, rows: [{ id: 'song-1' }] };
+    const songs = { etag: null, rows: [{ id: 'song-1', sourceTracks: [] }] };
     queryClient.setQueryData(bandListKey('songs'), songs);
     queryClient.setQueryData<SessionProbeResult>(authKeys.session(), { authenticated: true });
 
@@ -229,7 +229,7 @@ describe('the query cache saved on the phone', () => {
 
     expect(queryClient.getQueryData(bandListKey('songs'))).toStrictEqual({
       etag: null,
-      rows: songs.songs,
+      rows: [{ id: 'song-1', sourceTracks: [] }],
     });
     expect(queryClient.getQueryState(bandListKey('songs'))?.isInvalidated).toBe(true);
     expect(localStorage.getItem(PERSISTED_CACHE_KEY)).toBeNull();

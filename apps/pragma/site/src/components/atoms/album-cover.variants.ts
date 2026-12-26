@@ -10,6 +10,7 @@ export const albumCoverVariants = cva(
         md: 'w-14 h-14 text-meta',
         sheet: 'size-18 text-title',
         lg: 'w-24 h-24 text-title',
+        tile: 'size-full min-h-0 rounded-none shadow-none',
         xl: 'w-full aspect-square h-auto text-title rounded-lg',
       },
     },

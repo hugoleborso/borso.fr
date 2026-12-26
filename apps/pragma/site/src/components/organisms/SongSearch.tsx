@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { debounce } from '../../lib/debounce.utils';
 import { useIsOnline } from '../../lib/online-status.hook';
 import { type ExternalSongHit, useSongSearch } from '../../lib/queries/songs.queries';
-import { composeClassName } from '../atoms/class-name.utils';
+import { AlbumCover } from '../atoms/AlbumCover';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { OfflineGlyph } from '../atoms/OfflineGlyph';
@@ -19,11 +19,31 @@ export type { ExternalSongHit };
 
 export interface SongSearchProps {
   readonly onPick: (hit: ExternalSongHit) => void;
-  readonly className?: string;
+  readonly addedDeezerTrackIds?: readonly string[];
+  readonly layout?: 'list' | 'dropdown';
 }
 
+const NONE_ADDED: readonly string[] = [];
+
+const ROOT_CLASS_BY_LAYOUT = {
+  list: 'flex min-h-0 flex-1 flex-col gap-2',
+  dropdown: 'relative shrink-0',
+} as const;
+
+const ANSWER_CLASS_BY_LAYOUT = {
+  // eslint-disable-next-line borso/no-vertical-scroll-container -- the search hits, the one list of a sheet whose body does not scroll
+  list: 'min-h-0 flex-1 overflow-y-auto',
+  dropdown:
+    // eslint-disable-next-line borso/no-vertical-scroll-container -- the search hits, one list laid over a page that keeps its height
+    'absolute inset-x-0 top-full z-10 mt-1 max-h-[40dvh] overflow-y-auto rounded-md bg-raised p-1 shadow-overlay',
+} as const;
+
 // @FollowsBlueprint organism-query-owning
-export function SongSearch({ onPick, className }: SongSearchProps): JSX.Element {
+export function SongSearch({
+  onPick,
+  addedDeezerTrackIds = NONE_ADDED,
+  layout = 'list',
+}: SongSearchProps): JSX.Element {
   const { t } = useTranslation();
   const isOnline = useIsOnline();
   const [query, setQuery] = useState('');
@@ -38,14 +58,24 @@ export function SongSearch({ onPick, className }: SongSearchProps): JSX.Element 
     publishDebouncedQuery(nextQuery.trim());
   };
 
+  const pickHit = (hit: ExternalSongHit): void => {
+    onPick(hit);
+    if (layout === 'list') return;
+    publishDebouncedQuery.cancel();
+    setQuery('');
+    setDebouncedQuery('');
+  };
+
   const search = useSongSearch(isOnline ? debouncedQuery : '');
   const hits = search.data?.hits ?? [];
   const isLoading = search.isFetching;
   const hasSearched = search.data !== undefined && !isLoading;
 
+  const hasAnswer = isLoading || hasSearched || search.error !== null;
+
   return (
-    <div className={composeClassName('flex flex-col gap-2', className)}>
-      <div className="relative">
+    <div className={ROOT_CLASS_BY_LAYOUT[layout]}>
+      <div className="relative shrink-0">
         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft pointer-events-none">
           {isOnline ? <Icon name="search" /> : <OfflineGlyph />}
         </span>
@@ -60,21 +90,31 @@ export function SongSearch({ onPick, className }: SongSearchProps): JSX.Element 
           aria-label={t('catalog.searchSong')}
         />
       </div>
-      {isLoading ? <p className="text-meta text-ink-soft italic">{t('common.loading')}</p> : null}
-      {search.error === null ? null : (
-        <FailureSentence error={search.error}>{t('common.searchFailed')}</FailureSentence>
-      )}
-      {hits.length > 0 ? (
-        <ul className="m-0 flex list-none flex-col gap-1 rounded-md border border-rule bg-leaf p-1">
-          {hits.map((hit) => (
-            <li key={hit.deezerTrackId}>
-              <SongSearchHitRow hit={hit} onPick={onPick} />
-            </li>
-          ))}
-        </ul>
-      ) : null}
-      {hasSearched && hits.length === 0 ? (
-        <p className="text-meta text-ink-soft italic">{t('catalog.searchNoResults')}</p>
+      {hasAnswer ? (
+        <div className={ANSWER_CLASS_BY_LAYOUT[layout]}>
+          {isLoading ? (
+            <p className="text-meta text-ink-soft italic">{t('common.loading')}</p>
+          ) : null}
+          {search.error === null ? null : (
+            <FailureSentence error={search.error}>{t('common.searchFailed')}</FailureSentence>
+          )}
+          {hits.length > 0 ? (
+            <ul className="m-0 flex list-none flex-col gap-1 p-0">
+              {hits.map((hit) => (
+                <li key={hit.deezerTrackId}>
+                  <SongSearchHitRow
+                    hit={hit}
+                    isAdded={addedDeezerTrackIds.includes(hit.deezerTrackId)}
+                    onPick={pickHit}
+                  />
+                </li>
+              ))}
+            </ul>
+          ) : null}
+          {hasSearched && hits.length === 0 ? (
+            <p className="text-meta text-ink-soft italic">{t('catalog.searchNoResults')}</p>
+          ) : null}
+        </div>
       ) : null}
     </div>
   );
@@ -82,31 +122,38 @@ export function SongSearch({ onPick, className }: SongSearchProps): JSX.Element 
 
 interface SongSearchHitRowProps {
   readonly hit: ExternalSongHit;
+  readonly isAdded: boolean;
   readonly onPick: (hit: ExternalSongHit) => void;
 }
 
-function SongSearchHitRow({ hit, onPick }: SongSearchHitRowProps): JSX.Element {
-  const secondaryParts: string[] = [];
-  if (hit.album !== null) secondaryParts.push(hit.album);
-  if (hit.durationLabel !== null) secondaryParts.push(hit.durationLabel);
-  const secondary = secondaryParts.join(' · ');
+function SongSearchHitRow({ hit, isAdded, onPick }: SongSearchHitRowProps): JSX.Element {
+  const { t } = useTranslation();
+  const secondary = [hit.album, hit.durationLabel].filter((part) => part !== null).join(' · ');
   return (
     <ListRow
       onClick={() => onPick(hit)}
+      disabled={isAdded}
       isChevronShown={false}
-      className="flex-col items-start gap-0.5 rounded-sm px-2 py-1.5 text-meta hover:bg-hover"
+      leading={<AlbumCover title={hit.title} deezerAlbumId={hit.deezerAlbumId} />}
+      trailing={
+        isAdded ? (
+          <span className="flex shrink-0 items-center gap-1 text-meta text-ink-soft">
+            <Icon name="check" size="sm" />
+            {t('catalog.sourceTracks.added')}
+          </span>
+        ) : null
+      }
+      className="rounded-sm px-2 py-1.5 text-meta hover:bg-hover"
     >
-      <div className="flex items-baseline justify-between gap-2 flex-wrap">
-        <div className="min-w-0 flex-1">
-          <span className="font-medium text-ink">{hit.artist}</span>
-          <span className="text-ink-soft"> — </span>
-          <span>{hit.title}</span>
-          {secondary.length > 0 ? <span className="text-ink-soft"> ({secondary})</span> : null}
-        </div>
-      </div>
-      {hit.titleVersion === null ? null : (
-        <div className="text-meta text-ink-soft italic">{hit.titleVersion}</div>
-      )}
+      <span className="min-w-0 flex-1 break-words">
+        <span className="font-medium text-ink">{hit.artist}</span>
+        <span className="text-ink-soft"> — </span>
+        <span>{hit.title}</span>
+        {secondary.length > 0 ? <span className="text-ink-soft"> ({secondary})</span> : null}
+        {hit.titleVersion === null ? null : (
+          <span className="block text-ink-soft italic">{hit.titleVersion}</span>
+        )}
+      </span>
     </ListRow>
   );
 }

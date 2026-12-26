@@ -2,7 +2,7 @@ import { forEachDescendant } from './ast-walk.js';
 import { toPosixPath } from './site-paths.js';
 
 const CLASS_ATTRIBUTE_NAME = 'className';
-const CLASS_CONSTANT_PATTERN = /(?:CLASS|CLASSES|CLASS_NAME|ClassName)$/u;
+const CLASS_CONSTANT_PATTERN = /(?:(?:CLASS|CLASSES|CLASS_NAME)(?:_BY_[A-Z_]+)?|ClassName)$/u;
 const VARIANT_FILE_PATTERN = /\.variants\.ts$/u;
 
 function readStringValue(node) {

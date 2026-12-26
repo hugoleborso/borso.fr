@@ -276,7 +276,14 @@ describe('the feature-pipeline workflow script', () => {
       },
     });
 
-    expect(closed.labels.slice(-3)).toEqual(['implementation-04', 'integrate-04', 'open-pr-01']);
+    expect(closed.labels.slice(-6)).toEqual([
+      'implementation-04',
+      'integrate-04',
+      'technical-validation-02',
+      'technical-validation-02-record',
+      'integrate-05',
+      'open-pr-01',
+    ]);
     expect(find(closed, 'implementation-04').prompt).toContain('Previous report: visual-2.md');
     expect(find(closed, 'open-pr-01').prompt).toContain('- row 28 unverifiable');
     expect(find(closed, 'open-pr-01').prompt).not.toContain('row 34');
@@ -417,6 +424,38 @@ describe('the feature-pipeline workflow script', () => {
     expect(run.outcome).toMatchObject({ outcome: 'pr-opened' });
     expect(run.labels).toContain('visual-validation-02');
     expect(run.labels).not.toContain('visual-validation-03');
+  });
+
+  it('has the code a visual fix changed reviewed before the pull request, and not twice', async () => {
+    const run = await replay(SPEC, { 'visual-validation-01-record': fail('visual-1.md') });
+    const untouched = await replay(SPEC);
+
+    expect(run.labels.slice(-4)).toEqual([
+      'technical-validation-02',
+      'technical-validation-02-record',
+      'integrate-05',
+      'open-pr-01',
+    ]);
+    expect(untouched.labels).not.toContain('technical-validation-02');
+  });
+
+  it('hands the run to the operator when the review of the last changes fails, or never ends', async () => {
+    const visual = { 'visual-validation-01-record': fail('visual-1.md') };
+    const finding = finish({ verdict: 'PASS', report: 'r.md', findings: ['B01'], sha: 's' });
+    const failed = await replay(SPEC, {
+      ...visual,
+      'technical-validation-02-record': fail('last.md'),
+    });
+    const endless = await replay(SPEC, {
+      ...visual,
+      'technical-validation-02-record': finding,
+      'technical-validation-03-record': finding,
+    });
+
+    expect(failed.outcome).toMatchObject({ outcome: 'needs-operator', report: 'last.md' });
+    expect(endless.outcome).toMatchObject({ outcome: 'needs-operator', report: 'r.md' });
+    expect(endless.labels).not.toContain('technical-validation-04');
+    expect(endless.labels).not.toContain('open-pr-01');
   });
 
   it.each([

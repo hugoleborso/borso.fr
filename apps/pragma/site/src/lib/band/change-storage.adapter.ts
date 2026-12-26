@@ -4,6 +4,7 @@ import type { StorageAdapter } from '@tanstack/offline-transactions';
 import type { DatabaseFactoryLike } from '../indexed-records.adapter';
 import { openKeptRecords } from './kept-records.adapter';
 import { type ChangeRecord, readChangeRecords } from './kept-records.core';
+import { fillStoredChange } from './waiting-changes.core';
 
 const RECORDS = { databaseName: 'pragma-changes', storeName: 'changes', keyPath: 'key' } as const;
 
@@ -48,9 +49,11 @@ export function openChangeStorage({
     }
     const inMemory = [...known.values()].filter(({ key }) => onlyInMemory.has(key));
     known.clear();
-    for (const record of [...readChangeRecords(outcome.records, memberId), ...inMemory]) {
-      known.set(record.key, record);
-    }
+    const onDisk = readChangeRecords(outcome.records, memberId).map((record) => ({
+      ...record,
+      text: fillStoredChange(record.text),
+    }));
+    for (const record of [...onDisk, ...inMemory]) known.set(record.key, record);
     onListed([...known.values()]);
   }
 

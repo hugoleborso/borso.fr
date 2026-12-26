@@ -1,19 +1,21 @@
 /** @Feature practice-mode */
 
+import type { CoverTile } from '@domain/source-track.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { AlbumCover } from '../atoms/AlbumCover';
 import { PageTitle } from '../atoms/PageTitle';
 import { RoundAction } from '../atoms/RoundAction';
 import { LineupSlots } from '../molecules/LineupSlots';
 import { ReadableText } from '../molecules/ReadableText';
 import type { LineupColumnView } from '../molecules/lineup-slots.core';
+import { SongCover } from '../molecules/SongCover';
 import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
 
 export interface PracticeCurrentSongProps {
   readonly title: string;
   readonly artist: string;
   readonly deezerAlbumId: string | null;
+  readonly sourceTracks: readonly CoverTile[];
   readonly keyLabel: string | null;
   readonly capo: number | null;
   readonly lineupColumn: LineupColumnView;
@@ -46,9 +48,10 @@ export function PracticeCurrentSong(props: PracticeCurrentSongProps): JSX.Elemen
       aria-label={props.title}
     >
       <div className="flex items-center gap-3">
-        <AlbumCover
+        <SongCover
           title={props.title}
           deezerAlbumId={props.deezerAlbumId}
+          sourceTracks={props.sourceTracks}
           size="sheet"
           className="short-screen:size-14"
         />

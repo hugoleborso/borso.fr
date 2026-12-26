@@ -10,6 +10,23 @@ export function formatDuration(totalSeconds: number): string {
   return `${minutes}:${String(seconds).padStart(SECONDS_LABEL_PAD, '0')}`;
 }
 
+const DURATION_DIGITS_MAX = 5;
+const DURATION_TEXT_PATTERN = /^(\d+)(?::(\d{2}))?$/;
+
+// @FollowsBlueprint utils-formatter
+export function maskDurationText(text: string): string {
+  const digits = text.replaceAll(/\D/g, '').slice(0, DURATION_DIGITS_MAX);
+  if (digits.length <= SECONDS_LABEL_PAD) return digits;
+  return `${digits.slice(0, -SECONDS_LABEL_PAD)}:${digits.slice(-SECONDS_LABEL_PAD)}`;
+}
+
+export function parseDurationText(text: string): number | null {
+  const parts = DURATION_TEXT_PATTERN.exec(text);
+  if (parts === null) return null;
+  const [, minutes, seconds = 0] = parts;
+  return Number(minutes) * SECONDS_PER_MINUTE + Number(seconds);
+}
+
 const MINUTES_PER_HOUR = 60;
 const MINUTE_LABEL_PAD = 2;
 

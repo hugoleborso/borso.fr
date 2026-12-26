@@ -82,6 +82,7 @@ function scanPageHolding(
   rows: readonly DrawnRow[],
   pagePx = PAGE_PX,
   windowSize = { innerWidth: 375, innerHeight: VIEW_PX },
+  listBox = { overflow: 'visible', height: LIST_PX },
 ): unknown {
   const scans: string[] = [];
   const { world } = createWorld('"[]"');
@@ -103,7 +104,7 @@ function scanPageHolding(
   };
   const list = {
     parentElement: root,
-    getBoundingClientRect: () => ({ width: 343, height: LIST_PX }),
+    getBoundingClientRect: () => ({ width: 343, height: listBox.height }),
     children: rows.map(({ top, bottom, setSize }) => ({
       getAttribute: (name: string) =>
         name === 'aria-setsize' && setSize !== undefined ? String(setSize) : null,
@@ -113,7 +114,10 @@ function scanPageHolding(
   const answer: unknown = runInNewContext(scans[0] ?? '', {
     ...windowSize,
     document: { scrollingElement: root, body: { querySelectorAll: () => [] } },
-    getComputedStyle: () => ({ overflowX: 'visible', overflowY: 'visible' }),
+    getComputedStyle: (element: unknown) => {
+      const overflow = element === list ? listBox.overflow : 'visible';
+      return { overflowX: overflow, overflowY: overflow };
+    },
   });
   return typeof answer === 'string' ? JSON.parse(answer) : answer;
 }
@@ -157,6 +161,18 @@ describe('the scan, on a page that holds one list', () => {
 
   it('reports a scroll on the lowest phone that must hold a screen whole', () => {
     expect(scanPageHolding(SHORT_LIST, 676, { innerWidth: 375, innerHeight: 553 })).toHaveLength(1);
+  });
+
+  it('counts only the box of a list that scrolls on its own, so its hidden rows excuse no page scroll', () => {
+    const phone = { innerWidth: 375, innerHeight: VIEW_PX };
+    const longRows = [
+      { top: 0, bottom: 44 },
+      { top: 656, bottom: 700 },
+    ];
+    expect(scanPageHolding(longRows, 685, phone)).toEqual([]);
+    expect(scanPageHolding(longRows, 685, phone, { overflow: 'auto', height: 44 })).toEqual([
+      'the page scrolls down: 685 px in 667 px, 44 px of it one list',
+    ]);
   });
 
   it('counts nothing for a list of a single row', () => {

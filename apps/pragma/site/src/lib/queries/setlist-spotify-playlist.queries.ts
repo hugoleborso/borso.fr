@@ -38,7 +38,8 @@ export function useExportSetlistToSpotify() {
       const { setlist, songs } = await response.json();
       const { id, spotifyPlaylist } = setlist;
       await mergeAnsweredFields('setlists', [{ id, spotifyPlaylist }]);
-      await mergeAnsweredFields('songs', songs);
+      const answers = songs.map((song) => ({ ...song, sourceTracks: [...song.sourceTracks] }));
+      await mergeAnsweredFields('songs', answers);
     },
     onError: () =>
       void queryClient.invalidateQueries({ queryKey: bandListKey('spotifyConnection') }),

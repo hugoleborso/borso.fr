@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import type { CoverTile } from '@domain/source-track.core';
 import { indexRows } from '../../lib/found-row.utils';
 import { dropFailure } from '../../lib/failure-notice.store';
 import { type JSX, type ReactNode, useCallback, useMemo, useState } from 'react';
@@ -44,6 +45,7 @@ export interface PickerSong {
   readonly artist: string;
   readonly status: SongStatus;
   readonly deezerAlbumId: string | null;
+  readonly sourceTracks: readonly CoverTile[];
 }
 
 export interface SetlistSongPickerProps {

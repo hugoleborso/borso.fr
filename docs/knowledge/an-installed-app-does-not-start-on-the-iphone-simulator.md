@@ -28,5 +28,11 @@ commit `f0aa42dfffa188c49d22667044339236701194b1`, with the workflow step that r
 `.github/workflows/iphone.yml`. Fetch that commit, copy them on a branch, and
 run `IPHONE_REF=<branch> scripts/iphone.sh`.
 
+Safari is no substitute for it. On the same simulator, over 16 turns in Safari,
+the `fixed` bars of Archipel and Last Loop Lépin were never at the width of the
+other orientation, read at each frame
+([run](https://github.com/hugoleborso/borso.fr/actions/runs/51974369805)). So a
+clean turn in Safari says nothing about the page opened edge to edge.
+
 It is not the installed app. `display-mode: standalone` was not checked in it,
 and the blur iOS adds at the top of installed apps was not looked for there.

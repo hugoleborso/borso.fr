@@ -20,41 +20,25 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 failed=0
 
-while IFS= read -r path; do
-  [ -f "$path" ] || continue
-  offending=$(
-    perl -0777 -ne '
-      while (/\/\*(.*?)\*\//gs) {
-        my $body = $1;
-        next if $body =~ /\@(end-)?third-party-dom/;
-        my $line = 1 + substr($_, 0, pos($_) - length($body) - 4) =~ tr/\n//;
-        print "$line\n";
+refuse_comments() {
+  local comment="$1" kept="$2" path line
+  shift 2
+  while IFS= read -r path; do
+    [ -f "$path" ] || continue
+    while IFS= read -r line; do
+      echo "  $path:$line carries a comment" >&2
+      failed=1
+    done < <(COMMENT="$comment" KEPT="$kept" perl -0777 -ne '
+      while (/$ENV{COMMENT}/gs) {
+        my $start = $-[0];
+        print 1 + substr($_, 0, $start) =~ tr/\n//, "\n" unless $1 =~ /$ENV{KEPT}/;
       }
-    ' "$path"
-  )
-  for line in $offending; do
-    echo "  $path:$line carries a comment" >&2
-    failed=1
-  done
-done < <(git ls-files '*.css' | grep -v '^docs/features/' || true)
+    ' "$path")
+  done < <(git ls-files "$@" | grep -v '^docs/features/' || true)
+}
 
-while IFS= read -r path; do
-  [ -f "$path" ] || continue
-  offending=$(
-    perl -0777 -ne '
-      while (/<!--(.*?)-->/gs) {
-        my $body = $1;
-        next if $body =~ /^\[if /;
-        my $line = 1 + substr($_, 0, pos($_) - length($body) - 7) =~ tr/\n//;
-        print "$line\n";
-      }
-    ' "$path"
-  )
-  for line in $offending; do
-    echo "  $path:$line carries a comment" >&2
-    failed=1
-  done
-done < <(git ls-files '*.html' '*.svg' | grep -v '^docs/features/' || true)
+refuse_comments '/\*(.*?)\*/' '@(end-)?third-party-dom' '*.css'
+refuse_comments '<!--(.*?)-->' '^\[if ' '*.html' '*.svg'
 
 if [ "$failed" -ne 0 ]; then
   echo >&2

@@ -20,6 +20,12 @@ import {
 import { normalizeLineup, type StoredLineupValue } from '@domain/lineup.core';
 import { DEFAULT_SONG_ORIGIN, SONG_ORIGINS } from '@domain/song-origin.core';
 import { SONG_STATUSES } from '@domain/song-status.core';
+import {
+  hasBothTrackKinds,
+  hasRepeatedTrack,
+  nameTrackVersion,
+  SOURCE_TRACKS_MAX,
+} from '@domain/source-track.core';
 import { normalizeChartLabel } from '@domain/chart-label.core';
 import { isWithinChartsByteBudget, listEachInstrumentOnce } from './song-charts.core';
 
@@ -49,6 +55,7 @@ export const songTable = pgTable(
     durationSeconds: integer('duration_seconds'),
     isrcs: text('isrcs'),
     tags: text('tags'),
+    sourceTracks: text('source_tracks'),
     structureNotes: text('structure_notes'),
     gimmickNotes: text('gimmick_notes'),
     notes: text('notes'),
@@ -116,6 +123,44 @@ const SECONDS_PER_MINUTE = 60;
 const SONG_DURATION_MAX_SECONDS = HOURS_PER_DAY * MINUTES_PER_HOUR * SECONDS_PER_MINUTE;
 const SONG_LINKS_MAX = 16;
 
+const durationSecondsSchema = z.number().int().min(0).max(SONG_DURATION_MAX_SECONDS).nullable();
+const isrcsSchema = z.array(z.string().max(SONG_ISRC_MAX)).max(SONG_ISRCS_MAX);
+
+const sourceTrackInputSchema = z.object({
+  deezerTrackId: z.string().min(1).max(SONG_TEXT_FIELD_MAX_LENGTH),
+  deezerAlbumId: z.string().max(SONG_TEXT_FIELD_MAX_LENGTH).nullable(),
+  title: z.string().trim().min(1).max(SONG_TEXT_FIELD_MAX_LENGTH),
+  artist: z.string().trim().max(SONG_TEXT_FIELD_MAX_LENGTH),
+  durationSeconds: durationSecondsSchema,
+  isrcs: isrcsSchema,
+});
+
+const sourceTrackHitSchema = sourceTrackInputSchema
+  .extend({
+    deezerAlbumId: sourceTrackInputSchema.shape.deezerAlbumId.default(null),
+    artist: sourceTrackInputSchema.shape.artist.default(''),
+    durationSeconds: sourceTrackInputSchema.shape.durationSeconds.default(null),
+    isrcs: sourceTrackInputSchema.shape.isrcs.default([]),
+    titleVersion: z.string().trim().nullable().default(null),
+  })
+  .transform(({ titleVersion, ...track }) => ({
+    ...track,
+    title: nameTrackVersion(track.title, titleVersion),
+  }));
+export const sourceTrackHitsSchema = z.array(sourceTrackHitSchema);
+
+const sourceTrackToolInputSchema = z.looseObject({ deezerTrackId: z.string() });
+export type SourceTrackToolInput = z.infer<typeof sourceTrackToolInputSchema>;
+
+function listOfSourceTracks<
+  Track extends typeof sourceTrackInputSchema | typeof sourceTrackToolInputSchema,
+>(trackSchema: Track) {
+  return z
+    .array(trackSchema)
+    .max(SOURCE_TRACKS_MAX)
+    .refine((tracks) => !hasRepeatedTrack(tracks), 'a song names each source track once');
+}
+
 const songFieldShape = {
   title: z.string().trim().min(1).max(SONG_TEXT_FIELD_MAX_LENGTH),
   artist: z.string().trim().max(SONG_TEXT_FIELD_MAX_LENGTH),
@@ -131,9 +176,10 @@ const songFieldShape = {
   deezerAlbumId: z.string().max(SONG_TEXT_FIELD_MAX_LENGTH).nullable(),
   spotifyTrackId: z.string().max(SONG_TEXT_FIELD_MAX_LENGTH).nullable(),
   album: z.string().max(SONG_TEXT_FIELD_MAX_LENGTH).nullable(),
-  durationSeconds: z.number().int().min(0).max(SONG_DURATION_MAX_SECONDS).nullable(),
-  isrcs: z.array(z.string().max(SONG_ISRC_MAX)).max(SONG_ISRCS_MAX),
+  durationSeconds: durationSecondsSchema,
+  isrcs: isrcsSchema,
   tags: z.array(z.string().max(SONG_TAG_MAX)).max(SONG_TAGS_MAX),
+  sourceTracks: listOfSourceTracks(sourceTrackInputSchema),
   structureNotes: z.string().max(SONG_NOTE_MAX_LENGTH),
   gimmickNotes: z.string().max(SONG_NOTE_MAX_LENGTH),
   notes: z.string().max(SONG_NOTE_MAX_LENGTH),
@@ -156,13 +202,35 @@ const songBaseSchema = z.object({
   durationSeconds: songFieldShape.durationSeconds.default(null),
   isrcs: songFieldShape.isrcs.default([]),
   tags: songFieldShape.tags.default([]),
+  sourceTracks: songFieldShape.sourceTracks.default([]),
   structureNotes: songFieldShape.structureNotes.default(''),
   gimmickNotes: songFieldShape.gimmickNotes.default(''),
   notes: songFieldShape.notes.default(''),
 });
 
-export const songCreateInputSchema = songBaseSchema.extend({ id: z.guid().optional() });
-export const songUpdateInputSchema = z.object(songFieldShape).partial();
+interface TrackKindsOfSave {
+  readonly deezerTrackId?: string | null | undefined;
+  readonly sourceTracks?: readonly unknown[] | undefined;
+}
+
+function isOneTrackKind({ deezerTrackId = null, sourceTracks = [] }: TrackKindsOfSave): boolean {
+  return !hasBothTrackKinds({ deezerTrackId, sourceTracks });
+}
+
+const BOTH_TRACK_KINDS_REFUSAL = {
+  path: ['sourceTracks'],
+  message: 'a song holds source tracks or its own Deezer track, never both',
+};
+
+const songUpdateFieldsSchema = z.object(songFieldShape).partial();
+
+export const songCreateInputSchema = songBaseSchema
+  .extend({ id: z.guid().optional() })
+  .refine(isOneTrackKind, BOTH_TRACK_KINDS_REFUSAL);
+export const songUpdateInputSchema = songUpdateFieldsSchema.refine(
+  isOneTrackKind,
+  BOTH_TRACK_KINDS_REFUSAL,
+);
 export const songIdParamSchema = z.object({ id: z.guid() });
 export const songReferenceToolInputSchema = z.object({ song: referenceSchema });
 export const songReadToolInputSchema = songReferenceToolInputSchema.extend(detailInputShape);
@@ -174,6 +242,7 @@ export const songFindToolInputSchema = z.object({
 export const songCreateFieldsSchema = songBaseSchema.omit({
   defaultLineup: true,
   charts: true,
+  sourceTracks: true,
 });
 export const songMasteryToolInputSchema = songReferenceToolInputSchema.extend({
   member: referenceSchema,
@@ -191,11 +260,15 @@ export const songChartToolInputSchema = z.union([
 ]);
 export const songSaveToolInputSchema = z
   .object({ song: referenceSchema.optional() })
-  .extend(songUpdateInputSchema.omit({ defaultLineup: true, charts: true }).shape)
+  .extend(
+    songUpdateFieldsSchema.omit({ defaultLineup: true, charts: true, sourceTracks: true }).shape,
+  )
   .extend({
     defaultLineup: namedLineupSchema.optional(),
     charts: z.array(songChartToolInputSchema).max(SONG_CHARTS_MAX).optional(),
-  });
+    sourceTracks: listOfSourceTracks(sourceTrackToolInputSchema).optional(),
+  })
+  .refine(isOneTrackKind, BOTH_TRACK_KINDS_REFUSAL);
 export const externalSearchQuerySchema = z.object({
   q: z.string().min(1).max(SONG_TEXT_FIELD_MAX_LENGTH),
 });
@@ -203,3 +276,15 @@ export const externalSearchQuerySchema = z.object({
 export const songLinksRowSchema = z.array(songExternalLinkSchema);
 export const songIsrcsRowSchema = z.array(z.string().max(SONG_ISRC_MAX));
 export const songTagsRowSchema = z.array(z.string().max(SONG_TAG_MAX));
+export const songSourceTracksRowSchema = z.array(
+  z.object({
+    deezerTrackId: z.string(),
+    deezerAlbumId: z.string().nullable(),
+    title: z.string(),
+    artist: z.string(),
+    durationSeconds: z.number().nullable(),
+    isrcs: z.array(z.string()),
+    spotifyTrackId: z.string().nullable(),
+    spotifyCheckedAt: z.string().nullable(),
+  }),
+);

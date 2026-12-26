@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import type { ChangeToSend } from '../band/change-runner.setup';
 import {
   describeSessionBody,
+  describeSongBody,
   readSubject,
   selectHolding,
   selectPassage,
+  selectSourceTracks,
 } from './change-request-body.core';
 
 const TASK = { id: 'task-1', title: 'Strings' };
@@ -120,5 +122,57 @@ describe('selectPassage', () => {
     expect(selectPassage({ id: 'insp-1', row, changes: { startSeconds: 52 } })).toEqual(passage);
     expect(selectPassage({ id: 'insp-1', row, changes: { endSeconds: 64 } })).toEqual(passage);
     expect(selectPassage({ id: 'insp-1', row, changes: { note: 'the bass' } })).toEqual({});
+  });
+});
+
+describe('the source tracks a song change sends', () => {
+  const sent = {
+    deezerTrackId: '92719900',
+    deezerAlbumId: '9410086',
+    title: 'Thunderstruck',
+    artist: 'AC/DC',
+    durationSeconds: 292,
+    isrcs: ['AUAP09000014'],
+  };
+  const drawn = { ...sent, spotifyTrackId: 'track-1', spotifyCheckedAt: '2026-12-26T10:00:00Z' };
+  const song = { id: 'song-1', title: 'Pragma Struck', defaultLineup: {}, sourceTracks: [drawn] };
+
+  function songChange(
+    modified: Record<string, unknown>,
+    changes: Record<string, unknown>,
+  ): ChangeToSend {
+    const mutation = {
+      collection: 'songs',
+      type: 'update',
+      key: 'song-1',
+      original: song,
+      modified,
+      changes,
+    } as const;
+    return { mutations: [mutation], input: undefined, options: { headers: {} } };
+  }
+
+  it('creates a song with its source tracks, without the answers of Spotify', () => {
+    const body = describeSongBody(readSubject(songChange(song, song), 'songs'));
+    expect(body).toMatchObject({ id: 'song-1', title: 'Pragma Struck', defaultLineup: {} });
+    expect(body.sourceTracks).toStrictEqual([sent]);
+  });
+
+  it('creates with none a song an earlier version drew before songs had them', () => {
+    const { sourceTracks: _none, ...earlier } = song;
+    const body = describeSongBody(readSubject(songChange(earlier, earlier), 'songs'));
+    expect(body.sourceTracks).toStrictEqual([]);
+  });
+
+  it('sends the changed source tracks of a song, and nothing of them when they did not change', () => {
+    const reordered = readSubject(songChange(song, { sourceTracks: [drawn] }), 'songs');
+    expect(selectSourceTracks(reordered)).toStrictEqual({ sourceTracks: [sent] });
+    const renamed = readSubject(songChange(song, { title: 'Struck' }), 'songs');
+    expect(selectSourceTracks(renamed)).toStrictEqual({});
+  });
+
+  it('leaves to the server a list it cannot read', () => {
+    const unreadable = readSubject(songChange(song, { sourceTracks: 'none' }), 'songs');
+    expect(selectSourceTracks(unreadable)).toStrictEqual({});
   });
 });

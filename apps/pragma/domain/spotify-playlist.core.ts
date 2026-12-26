@@ -1,4 +1,5 @@
 import { selectResolvableIsrc } from './isrc.core';
+import type { SourceTrack } from './source-track.core';
 
 export interface SetlistSpotifyPlaylist {
   readonly id: string;
@@ -49,27 +50,69 @@ export function selectSpotifyTrackId(song: SpotifyExportableSong): string | null
   return null;
 }
 
-export interface SpotifyCheckedSong extends SpotifyExportableSong {
+interface SourcedSong extends SpotifyExportableSong {
+  readonly sourceTracks: readonly SourceTrack[];
+}
+
+/**
+ * @FollowsBlueprint domain-shared-selection
+ * @DependsOnExternal spotify
+ */
+export function listSpotifyTrackIds(song: SourcedSong): string[] {
+  const trackIds =
+    song.sourceTracks.length === 0
+      ? [selectSpotifyTrackId(song)]
+      : song.sourceTracks.map((track) => track.spotifyTrackId);
+  return trackIds.filter((trackId) => trackId !== null);
+}
+
+export interface SpotifyCheckedSong extends SourcedSong {
   readonly id: string;
+  readonly title: string;
   readonly isrcs: readonly string[];
   readonly spotifyCheckedAt: Date | string | null;
 }
 
-function isOffSpotify(song: SpotifyCheckedSong): boolean {
-  if (selectSpotifyTrackId(song) !== null) return false;
-  return song.spotifyCheckedAt !== null || selectResolvableIsrc(song.isrcs) === null;
+export interface OffSpotifyTrack {
+  readonly key: string;
+  readonly songId: string;
+  readonly songTitle: string;
+  readonly trackTitle: string | null;
+}
+
+function isOffSpotify(
+  trackId: string | null,
+  asked: Pick<SpotifyCheckedSong, 'isrcs' | 'spotifyCheckedAt'>,
+): boolean {
+  if (trackId !== null) return false;
+  return asked.spotifyCheckedAt !== null || selectResolvableIsrc(asked.isrcs) === null;
+}
+
+function listTracksOffSpotifyOfSong(song: SpotifyCheckedSong): OffSpotifyTrack[] {
+  const named = { songId: song.id, songTitle: song.title };
+  if (song.sourceTracks.length === 0) {
+    const isSongOff = isOffSpotify(selectSpotifyTrackId(song), song);
+    return isSongOff ? [{ key: song.id, ...named, trackTitle: null }] : [];
+  }
+  return song.sourceTracks
+    .filter((track) => isOffSpotify(track.spotifyTrackId, track))
+    .map((track) => ({
+      key: `${song.id}:${track.deezerTrackId}`,
+      ...named,
+      trackTitle: track.title,
+    }));
 }
 
 // @FollowsBlueprint domain-shared-selection
-export function listSongsOffSpotify<Song extends SpotifyCheckedSong>(
+export function listTracksOffSpotify(
   entries: readonly { readonly songId: string }[],
-  songs: readonly Song[],
-): Song[] {
+  songs: readonly SpotifyCheckedSong[],
+): OffSpotifyTrack[] {
   const songsById = new Map(songs.map((song) => [song.id, song]));
   const songIds = [...new Set(entries.map((entry) => entry.songId))];
   return songIds.flatMap((songId) => {
     const song = songsById.get(songId);
-    return song !== undefined && isOffSpotify(song) ? [song] : [];
+    return song === undefined ? [] : listTracksOffSpotifyOfSong(song);
   });
 }
 

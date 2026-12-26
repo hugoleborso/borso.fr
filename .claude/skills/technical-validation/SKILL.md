@@ -25,7 +25,7 @@ The inputs:
 
 The agent reads its round and its base from the reports the branch already holds, so the brief names neither.
 
-When the agent hands back, copy the report from its worktree to the same path in this checkout, then drop the worktree with `git worktree remove --force <path>`. Each one kept holds a full checkout, and about 150 of them filled the disk on PR #558. Read its verdict and its two finding lists, not the tables.
+When the agent hands back, copy the report from its worktree to the same path in this checkout, then drop the worktree with `git worktree remove --force <path>`. Each one kept holds a full checkout, and about 150 of them filled the disk on PR #558. Read its verdict and two finding lists, not the tables.
 
 When auto mode refuses the dispatch, say so in the reply, carry on with what needs no report, and let the operator's next message decide. Never ask him to approve a validator.
 
@@ -37,9 +37,9 @@ Take each finding, blocking or not, and do one of three things.
 - Dismiss it with a concrete reason in a commit message, where round 2 reads it (`B07 dismissed: the name is the one VOCABULARY.md uses`). The reason quotes the line that holds it, as `path:line`. A reason only another repository or a running agent could confirm is a question.
 - Ask the operator, when it is a product call or rests on what this repository cannot show.
 
-Be skeptical. A reviewer that read the diff cold is often wrong about intent.
+Be skeptical. A cold reviewer is often wrong about intent.
 
-After round 1 with blocking findings, fix them, rerun the mutation, then round 2. After round 2, any blocking finding still open goes to the operator with the report. There is no round 3, because each round rereads code nobody changed.
+After round 1 with blocking findings, fix them, rerun the mutation, then round 2. After round 2, any blocking finding still open goes to the operator with the report. No round 3 on the same code. Code changed since, visual fixes included, gets one last run.
 
 ## Verdict acceptance + PR disclosure
 

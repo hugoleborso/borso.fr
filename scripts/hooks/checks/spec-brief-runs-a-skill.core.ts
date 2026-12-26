@@ -1,5 +1,5 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, PASS, refuse } from '../check.core.ts';
+import { type Check, PASS, refuse, VALIDATORS } from '../check.core.ts';
 
 const RULE = 'spec-brief-runs-a-skill';
 const SPEC_PATH = /docs\/features\/[^/\s]+\/[^/\s]+\/spec\/spec\.md/u;
@@ -8,7 +8,6 @@ const SKILL_NAMED =
   /\/(specification|technical-conception|feature-pipeline|after-task-kaizen|dantotsu|technical-validation|visual-validation)\b/u;
 const BEHAVIOURS_WALK = /\bBehaviours\b/u;
 const ADR_SCRIPT = /scripts\/adr\.sh\b/u;
-const VALIDATORS = new Set(['technical-validator', 'visual-validator']);
 
 export const specBriefRunsASkill: Check = {
   name: RULE,

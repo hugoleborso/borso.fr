@@ -1,8 +1,7 @@
 import { z } from 'zod';
-import { toLineupPayload } from '../../components/molecules/lineup-editor.core';
 import { api } from '../api.client';
 import type { BandChangeRequests } from '../band/change-runner.setup';
-import { readSubject } from './change-request-body.core';
+import { describeSongBody, readSubject, selectSourceTracks } from './change-request-body.core';
 
 const instrumentOrderInput = z.object({ instrumentIds: z.array(z.string()) });
 const memberInstrumentsInput = z.object({
@@ -21,19 +20,16 @@ export const CATALOG_CHANGE_REQUESTS = {
   createSong: {
     written: 'songs',
     send: async (change) => {
-      const { row } = readSubject(change, 'songs');
-      return await api.api.songs.$post(
-        { json: { ...row, defaultLineup: toLineupPayload(row.defaultLineup) } },
-        change.options,
-      );
+      const song = readSubject(change, 'songs');
+      return await api.api.songs.$post({ json: describeSongBody(song) }, change.options);
     },
   },
   updateSong: {
     written: 'songs',
     send: async (change) => {
-      const { id, changes } = readSubject(change, 'songs');
+      const song = readSubject(change, 'songs');
       return await api.api.songs[':id'].$put(
-        { param: { id }, json: { ...changes } },
+        { param: { id: song.id }, json: { ...song.changes, ...selectSourceTracks(song) } },
         change.options,
       );
     },

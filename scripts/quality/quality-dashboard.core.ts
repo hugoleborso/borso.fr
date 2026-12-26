@@ -333,13 +333,44 @@ export interface GatewayReading {
   readonly buckets: readonly MetricSeries[];
 }
 
+interface GatewayDefinition {
+  readonly id: string;
+  readonly pillar: Pillar;
+  readonly label: string;
+  readonly unit: 'count' | 'ms';
+}
+
+const GATEWAY_INDICATORS: readonly (readonly [
+  MetricKind,
+  'prod' | 'preview',
+  GatewayDefinition,
+])[] = [
+  [
+    'serverErrors',
+    'preview',
+    { id: 'errors-preview', pillar: 'stability', label: '5xx, previews', unit: 'count' },
+  ],
+  [
+    'serverErrors',
+    'prod',
+    { id: 'errors-prod', pillar: 'stability', label: '5xx, production', unit: 'count' },
+  ],
+  [
+    'throttles',
+    'prod',
+    {
+      id: 'throttles-prod',
+      pillar: 'stability',
+      label: 'Throttled requests, production',
+      unit: 'count',
+    },
+  ],
+  ['latencyP50', 'prod', { id: 'latency-p50', pillar: 'speed', label: 'p50', unit: 'ms' }],
+  ['latencyP95', 'prod', { id: 'latency-p95', pillar: 'speed', label: 'p95', unit: 'ms' }],
+];
+
 function buildGatewayIndicator(
-  definition: {
-    readonly id: string;
-    readonly pillar: Pillar;
-    readonly label: string;
-    readonly unit: 'count' | 'ms';
-  },
+  definition: GatewayDefinition,
   kind: MetricKind,
   stage: 'prod' | 'preview',
   app: string,
@@ -385,68 +416,11 @@ export function buildGatewayIndicators(
   range: RangeSpec,
   buckets: readonly string[],
 ): readonly Indicator[] {
-  return apps.flatMap((app) => [
-    buildGatewayIndicator(
-      {
-        id: 'errors-preview',
-        pillar: 'stability',
-        label: '5xx, previews',
-        unit: 'count',
-      },
-      'serverErrors',
-      'preview',
-      app,
-      reading,
-      range,
-      buckets,
+  return apps.flatMap((app) =>
+    GATEWAY_INDICATORS.map(([kind, stage, definition]) =>
+      buildGatewayIndicator(definition, kind, stage, app, reading, range, buckets),
     ),
-    buildGatewayIndicator(
-      {
-        id: 'errors-prod',
-        pillar: 'stability',
-        label: '5xx, production',
-        unit: 'count',
-      },
-      'serverErrors',
-      'prod',
-      app,
-      reading,
-      range,
-      buckets,
-    ),
-    buildGatewayIndicator(
-      {
-        id: 'throttles-prod',
-        pillar: 'stability',
-        label: 'Throttled requests, production',
-        unit: 'count',
-      },
-      'throttles',
-      'prod',
-      app,
-      reading,
-      range,
-      buckets,
-    ),
-    buildGatewayIndicator(
-      { id: 'latency-p50', pillar: 'speed', label: 'p50', unit: 'ms' },
-      'latencyP50',
-      'prod',
-      app,
-      reading,
-      range,
-      buckets,
-    ),
-    buildGatewayIndicator(
-      { id: 'latency-p95', pillar: 'speed', label: 'p95', unit: 'ms' },
-      'latencyP95',
-      'prod',
-      app,
-      reading,
-      range,
-      buckets,
-    ),
-  ]);
+  );
 }
 
 export interface SentryReading {

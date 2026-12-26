@@ -48,6 +48,9 @@ async function runSongUpdate(id: string, input: SongUpdate, actor: ToolActor): P
   const outcome = await patchSong(id, input, actor);
   if (outcome.kind === 'empty') return { kind: 'refused', body: { error: 'empty-update' } };
   if (outcome.kind === 'not-found') return { kind: 'refused', body: { error: 'not-found' } };
+  if (outcome.kind === 'holds-source-tracks') {
+    return { kind: 'refused', body: { error: 'song-holds-source-tracks' } };
+  }
   if (outcome.kind === 'deezer-track-taken') return refuseTakenDeezerTrack(outcome.holder);
   return { kind: 'answered', body: confirmUpdate(id, input) };
 }
@@ -104,16 +107,17 @@ export const SONG_TOOLS = [
   defineTool({
     name: 'save_song',
     description:
-      'Add a song (`title` and `status` required; the band is notified), or, with `song` (title or id), change only the fields given. `defaultLineup` maps each member to the instrument(s) they play, by name or id; null sits a member out. `charts` replaces the ordered chart list (up to 6), each with `instruments` by name or id.',
+      'Add a song (`title` and `status` required; the band is notified), or, with `song` (title or id), change only the fields given. `defaultLineup` maps each member to the instrument(s) they play, by name or id; null sits a member out. `charts` replaces the ordered chart list, each with `instruments` by name or id. `sourceTracks` replaces the ordered, whole `search_deezer` hits a mashup is made of.',
     routes: ['POST /api/songs', 'PUT /api/songs/:id'],
     inputSchema: songSaveToolInputSchema,
-    run: async ({ song, defaultLineup, charts, ...fields }, actor) => {
+    run: async ({ song, defaultLineup, charts, sourceTracks, ...fields }, actor) => {
+      const references = { defaultLineup, charts, sourceTracks };
       if (song === undefined) {
         const input = parseToolFields(songCreateFieldsSchema, fields);
-        return await runSongCreate(await buildSongCreate(input, defaultLineup, charts), actor);
+        return await runSongCreate(await buildSongCreate(input, references), actor);
       }
       const id = await resolveSongId(song);
-      return await runSongUpdate(id, await buildSongUpdate(fields, defaultLineup, charts), actor);
+      return await runSongUpdate(id, await buildSongUpdate(fields, references), actor);
     },
   }),
   defineTool({

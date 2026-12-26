@@ -1,5 +1,6 @@
 /** @Feature practice-mode */
 
+import type { CoverTile } from '@domain/source-track.core';
 import { clamp } from '../../lib/clamp.utils';
 import { findKnown, type RowsById } from '../../lib/found-row.utils';
 import type { Lineup } from '@domain/lineup.core';
@@ -187,6 +188,7 @@ export interface PracticeCurrentView {
   readonly title: string;
   readonly artist: string;
   readonly deezerAlbumId: string | null;
+  readonly sourceTracks: readonly CoverTile[];
   readonly keyLabel: string | null;
   readonly lineup: Readonly<Record<string, readonly string[]>> | null;
   readonly transitionNote: string;
@@ -264,6 +266,7 @@ export function buildPracticeScreen(input: PracticeScreenInput): PracticeScreen 
       title: song?.title ?? '',
       artist: song?.artist ?? '',
       deezerAlbumId: song?.deezerAlbumId ?? null,
+      sourceTracks: song?.sourceTracks ?? [],
       keyLabel: entry.keyOverride ?? tonalityLabelFor(song),
       lineup: compactLineup(lineupOf(entry, input.songsById)),
       transitionNote,

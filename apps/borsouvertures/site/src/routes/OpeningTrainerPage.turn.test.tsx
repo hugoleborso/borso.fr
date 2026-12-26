@@ -99,7 +99,7 @@ describe('a phone turned sideways and back', () => {
 
   it('gives the keys of a computer to what scrolls, from the first screen and after each tab', async () => {
     expect(document.activeElement).toBe(getShell());
-    await userEvent.click(screen.getByRole('button', { name: 'Games' }));
+    await pressButton('Games');
     expect(getShell().contains(document.activeElement)).toBe(true);
   });
 
