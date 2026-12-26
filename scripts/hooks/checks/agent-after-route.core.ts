@@ -5,7 +5,8 @@ import { type Check, type HookInput, type HookWorld, PASS, refuse } from '../che
 const FRAMING_SKILL_IN_TRANSCRIPT =
   /"skill": ?"(route|specification|feature-pipeline|after-task-kaizen)"|<command-name>\/(route|specification|feature-pipeline|after-task-kaizen)<\/command-name>/u;
 
-const MERGE_THAT_ENDED_A_TASK = /"command": ?"[^"]*\/pulls\/\d+\/merge\b/gu;
+const MERGE_THAT_ENDED_A_TASK =
+  /"command": ?"(?=(?:[^"\\]|\\.)*(?:-X|--method)[ =]?PUT\b)(?:[^"\\]|\\.)*\/pulls\/\d+\/merge\b/gu;
 
 function hasRunFramingSkill(input: HookInput, world: HookWorld): boolean {
   if (input.transcript_path === undefined || input.transcript_path === '') return false;

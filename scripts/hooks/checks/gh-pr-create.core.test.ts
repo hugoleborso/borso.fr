@@ -204,9 +204,6 @@ describe('ghPrCreate', () => {
       '[open-pr]  M docs/kaizen/claude/a.md',
     ]);
     expect(readLines('gh pr edit 3 --body-file body.md', dirty)).toEqual([]);
-    expect(
-      readLines('cd /worktrees/sweep && gh pr create --body-file /work/body.md', dirty),
-    ).toEqual([]);
     expect(readLines(`gh pr create --body '${LONG_BODY}'`, dirty)).toHaveLength(3);
   });
 });

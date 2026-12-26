@@ -99,31 +99,6 @@ describe('apiChangeNeedsValidation', () => {
     ]);
   });
 
-  it('reads the branch in the worktree a cd moved the create call to', () => {
-    const main = buildWorld([], false);
-    const asked: string[][] = [];
-    const world: HookWorld = {
-      ...main,
-      run: (command, args) => {
-        asked.push([command, ...args]);
-        return main.run(command, args.slice(2));
-      },
-    };
-
-    apiChangeNeedsValidation.run(
-      buildBashInput('cd /worktrees/sweep && gh api repos/o/r/pulls -f head=topic -f body=b'),
-      world,
-    );
-
-    const there = ['git', '-C', '/worktrees/sweep'];
-    expect(asked).toEqual([
-      [...there, 'fetch', '-q', 'origin', 'main', 'topic'],
-      [...there, 'rev-parse', '-q', '--verify', 'origin/topic'],
-      [...there, 'merge-base', '--end-of-options', 'origin/main', 'HEAD'],
-      [...there, 'diff', '--name-status', '--no-renames', 'base', 'HEAD'],
-    ]);
-  });
-
   it('falls back to HEAD when the named head is not on origin', () => {
     const world = buildWorld([], false);
 

@@ -4,7 +4,6 @@ import { type Check, PASS, refuse, type Verdict } from '../check.core.ts';
 import {
   PULL_REQUEST_TOOLS,
   readPullRequestCall,
-  runGitWhereCalled,
   type TextReading,
 } from '../pull-request-call.core.ts';
 
@@ -44,7 +43,7 @@ export const ghPrCreate: Check = {
     if ('unreadable' in call.body) return refuseOpenPr(call.body.unreadable);
     const budget = checkBudget(call.title, call.body.text);
     if (budget.kind === 'refuse' || call.kind !== 'create') return budget;
-    const status = runGitWhereCalled(call, world)(['status', '--porcelain']);
+    const status = world.run('git', ['status', '--porcelain']);
     if (status.stdout === '') return PASS;
     return refuse(RULE, 'opened a pull request over uncommitted changes', [
       'A commit pushed after the pull request opens cancels its first CI run and starts another.',

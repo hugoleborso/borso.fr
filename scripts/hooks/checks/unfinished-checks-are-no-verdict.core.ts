@@ -1,7 +1,7 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, PASS, isRecord } from '../check.core.ts';
 
-const CHECK_RUNS_READ = /\bgh\s+api\s[^|;&]*\/check-runs\b/u;
+const CHECK_RUNS_READ = /\bgh\s+api\s(?:'[^']*'|"[^"]*"|[^|;&'"])*["']?[^|;&'"]*\/check-runs\b/u;
 
 interface ChecksPage {
   readonly runs: readonly unknown[];

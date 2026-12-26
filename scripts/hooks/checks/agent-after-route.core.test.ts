@@ -102,8 +102,30 @@ describe('agentAfterRoute', () => {
     expect(run(routed + merged + merged.replace('588', '591')).kind).toBe('refuse');
     expect(run(routed + merged + routed)).toBe(PASS);
     expect(run(merged + routed + merged + routed)).toBe(PASS);
-    expect(run(`${routed}{"command":"gh api repos/o/r/pulls/588/merged"}`)).toBe(PASS);
-    expect(run(`${routed}{"text":"gh api repos/o/r/pulls/588/merge"}`)).toBe(PASS);
+    expect(run(`${routed}{"command":"gh api -X PUT repos/o/r/pulls/588/merged"}`)).toBe(PASS);
+    expect(run(`${routed}{"text":"gh api -X PUT repos/o/r/pulls/588/merge"}`)).toBe(PASS);
+  });
+
+  it.each([
+    'gh api -X PUT -H "Accept: x" repos/o/r/pulls/588/merge',
+    'gh api -XPUT repos/o/r/pulls/588/merge',
+    'gh api --method=PUT repos/o/r/pulls/588/merge',
+    'gh api repos/o/r/pulls/588/merge --method PUT -f merge_method="squash"',
+  ])('counts a merge whatever its flags and quotes: %s', (command) => {
+    const routed = '{"name":"Skill","input":{"skill":"route"}}\n';
+
+    expect(run(routed + JSON.stringify({ name: 'Bash', input: { command } })).kind).toBe('refuse');
+  });
+
+  it.each([
+    'gh api repos/o/r/pulls/588/merge',
+    'gh api -X GET repos/o/r/pulls/588/merge',
+    'gh api -X PUTS repos/o/r/pulls/588/merge',
+    'gh api -X PUT repos/o/r/pulls/588/update-branch',
+  ])('does not count a read of the merge state, or another write: %s', (command) => {
+    const routed = '{"name":"Skill","input":{"skill":"route"}}\n';
+
+    expect(run(routed + JSON.stringify({ name: 'Bash', input: { command } }))).toBe(PASS);
   });
 
   it('does not count a skill whose name only starts like a framing one', () => {

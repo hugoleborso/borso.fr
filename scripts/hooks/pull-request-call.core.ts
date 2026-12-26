@@ -1,6 +1,6 @@
 // @FollowsBlueprint utils-pure-module
 import { resolve } from 'node:path';
-import type { CommandResult, HookInput, HookWorld } from './check.core.ts';
+import type { HookInput, HookWorld } from './check.core.ts';
 import { listShellCalls, type ShellCall, type ShellWord } from './shell-command.core.ts';
 
 export type TextReading = { readonly text: string } | { readonly unreadable: string };
@@ -13,7 +13,6 @@ interface PullRequestTarget {
 export type PullRequestCall =
   | (PullRequestTarget & {
       readonly kind: 'create';
-      readonly directory?: string;
       readonly head: string;
       readonly base: string;
       readonly title: TextReading | null;
@@ -315,8 +314,7 @@ export function readPullRequestCall(
   if (mcpKind !== undefined) return readToolCall(mcpKind, toolInput);
   const command = toolInput['command'];
   if (input.tool_name !== 'Bash' || typeof command !== 'string') return null;
-  const start = input.cwd ?? world.projectDirectory;
-  let directory = start;
+  let directory = input.cwd ?? world.projectDirectory;
   const written = new Map<string, string | null>();
   const changed = new Set<string>();
   const readText = (path: string): string | null =>
@@ -332,19 +330,9 @@ export function readPullRequestCall(
       if (call.stdin === null) changed.add(output);
     }
     const read = readShellCall(call, directory, { ...world, readText });
-    if (read !== null) {
-      return read.kind === 'create' && directory !== start ? { ...read, directory } : read;
-    }
+    if (read !== null) return read;
     if (call.words.some((word) => BODY_CHECKER.test(word.value))) continue;
     for (const word of call.words) changed.add(resolve(directory, word.value));
   }
   return null;
-}
-
-export function runGitWhereCalled(
-  call: { readonly directory?: string },
-  world: HookWorld,
-): (args: readonly string[]) => CommandResult {
-  return (args) =>
-    world.run('git', call.directory === undefined ? args : ['-C', call.directory, ...args]);
 }

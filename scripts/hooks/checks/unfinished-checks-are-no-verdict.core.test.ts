@@ -50,6 +50,9 @@ describe('unfinishedChecksAreNoVerdict', () => {
     'gh api -H "Accept: application/vnd.github+json" repos/o/r/commits/abc/check-runs',
     'gh api --paginate -X GET repos/o/r/commits/abc/check-runs?per_page=100',
     'cd /work && gh  api "repos/o/r/commits/abc/check-runs"',
+    "gh api -H 'Accept: a;b' repos/o/r/commits/abc/check-runs",
+    'gh api -H "Accept: a;b" \'repos/o/r/commits/abc/check-runs\'',
+    'gh api --jq ".check_runs | length" repos/o/r/commits/"$sha"/check-runs',
   ])('names them wherever the path sits among the arguments: %s', (command) => {
     const page = { total_count: 1, check_runs: [running('build')] };
 

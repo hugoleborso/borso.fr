@@ -1,10 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { HookInput, HookWorld } from './check.core.ts';
-import {
-  PULL_REQUEST_TOOLS,
-  readPullRequestCall,
-  runGitWhereCalled,
-} from './pull-request-call.core.ts';
+import { PULL_REQUEST_TOOLS, readPullRequestCall } from './pull-request-call.core.ts';
 
 function buildWorld(files: Readonly<Record<string, string>> = {}): HookWorld {
   return {
@@ -421,38 +417,6 @@ describe('readPullRequestCall on gh api', () => {
         ),
       },
     });
-  });
-
-  it('names the directory a cd moved a create call to, where its checkout is another worktree', () => {
-    const create = 'gh api repos/o/r/pulls -f head=h';
-    const moved = readPullRequestCall(
-      bash(`cd /worktrees/sweep && ${create}`, '/work'),
-      buildWorld(),
-    );
-    const git = (command: string) => {
-      const asked: string[][] = [];
-      const world: HookWorld = {
-        ...buildWorld(),
-        run: (name, args) => {
-          asked.push([name, ...args]);
-          return { status: 0, stdout: '', stderr: '' };
-        },
-      };
-      const call = readPullRequestCall(bash(command, '/work'), world);
-      runGitWhereCalled(call?.kind === 'create' ? call : {}, world)(['status']);
-      return asked;
-    };
-
-    expect(moved).toMatchObject({ kind: 'create', directory: '/worktrees/sweep' });
-    expect(read(`cd pr && ${create}`)).toMatchObject({ directory: '/work/pr' });
-    expect(read(create)).not.toHaveProperty('directory');
-    expect(
-      read('cd /worktrees/sweep && gh api repos/o/r/pulls/9 -X PATCH -f body=B'),
-    ).not.toHaveProperty('directory');
-    expect(git(`cd /worktrees/sweep && ${create}`)).toEqual([
-      ['git', '-C', '/worktrees/sweep', 'status'],
-    ]);
-    expect(git(create)).toEqual([['git', 'status']]);
   });
 
   it('reads a body path from the directory a cd earlier in the command moved to', () => {
