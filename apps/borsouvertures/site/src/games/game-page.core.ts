@@ -112,6 +112,13 @@ export function listBlunderViews(
   }));
 }
 
+export function listBlundersOutOfBook(
+  blunders: readonly BlunderView[],
+  bookPlies: number,
+): BlunderView[] {
+  return blunders.filter(({ ply }) => ply >= bookPlies);
+}
+
 function nameBookMoves(fen: string, ply: number, moves: readonly string[]): LocalizedText | null {
   const named = moves.map((uci, order) => {
     const { san } = new Chess(fen).move(uci);

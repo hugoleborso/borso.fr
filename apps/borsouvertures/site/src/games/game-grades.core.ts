@@ -24,8 +24,8 @@ export function projectShownGrades(
 ): MoveGrade[] | null {
   if (analysis?.grades === undefined) return null;
   const kindByPly = new Map(analysis.blunders.map(({ ply, kind }) => [ply, kind]));
-  return analysis.grades.map(
-    ({ grade }, ply) => kindByPly.get(ply) ?? (ply < bookPlies ? 'book' : grade),
+  return analysis.grades.map(({ grade }, ply) =>
+    ply < bookPlies ? 'book' : (kindByPly.get(ply) ?? grade),
   );
 }
 

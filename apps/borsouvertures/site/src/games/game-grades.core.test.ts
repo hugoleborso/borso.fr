@@ -33,6 +33,12 @@ describe('projectShownGrades', () => {
     ]);
   });
 
+  it('shows the book before a blunder or a miss it holds', () => {
+    const analysis = buildAnalysis({ blunders: [buildBlunder({ kind: 'miss' })], grades: GRADES });
+    expect(projectShownGrades(analysis, 6)).toEqual(Array.from({ length: 6 }, () => 'book'));
+    expect(projectShownGrades(analysis, 5)?.at(-1)).toBe('miss');
+  });
+
   it('gives each move of both sides one grade', () => {
     const analysis = buildAnalysis({ blunders: [], grades: GRADES });
     expect(projectShownGrades(analysis, 0)).toEqual(GRADES.map(({ grade }) => grade));

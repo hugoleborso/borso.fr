@@ -193,6 +193,35 @@ describe('the analysis of a game', () => {
     ]);
   });
 
+  it.each([
+    ['great', 'the engine named it, and each other move is lost', 'e2e4', -900],
+    ['best', 'it beats the move the engine named, and a third one is as good', 'd2d4', 300],
+  ])('grades a compared move of the opponent %s when %s', async (grade, _case, bestUci, others) => {
+    const { analyser, seen } = buildAnalyser([buildPlayedGame({ movesUci: ['e2e4'] })], {
+      searchPosition: async (search) => {
+        seen.searches.push(search);
+        if (search.commandsAfterSearch !== undefined) {
+          return await Promise.resolve([
+            'info depth 10 multipv 1 score cp 300 pv e2e4',
+            ...(bestUci === 'e2e4' ? [] : [`info depth 10 multipv 2 score cp 0 pv ${bestUci}`]),
+            'bestmove e2e4',
+          ]);
+        }
+        const isAboutOtherMoves = String(search.commands.at(-1)).includes('searchmoves');
+        const isAfterTheMove = readFen(search).includes(' b ');
+        const score = isAboutOtherMoves ? others : Number(isAfterTheMove) * 400;
+        return await Promise.resolve([
+          `info depth 10 score cp ${score} pv ${bestUci}`,
+          `bestmove ${bestUci}`,
+        ]);
+      },
+    });
+    await analyser.analyseGame('chesscom-live-1001');
+    expect(seen.analyses[0]?.grades).toEqual([{ grade, loss: 0 }]);
+    expect(seen.searches).toHaveLength(4);
+    expect(seen.searches.at(-1)?.commands.at(-1)).toMatch(/searchmoves (?!.*e2e4).*c2c4/);
+  });
+
   it('searches no other move where only one is legal', async () => {
     const { analyser, seen } = buildAnalyser(
       [buildPlayedGame({ movesUci: ['e2e4', 'e7e5', 'd1h5', 'g8f6', 'h5f7', 'e8f7'] })],

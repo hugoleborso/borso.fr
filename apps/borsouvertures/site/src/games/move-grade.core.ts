@@ -72,6 +72,7 @@ export function listOtherMoves(fen: string, uci: string | undefined): string[] {
 export function readComparedMove(
   evaluations: readonly MoveEvaluation[],
   playedUci: string,
+  bestOfAllOthers: number | null,
 ): MoveReading | null {
   const played = evaluations.find(({ moveUci }) => moveUci === playedUci);
   if (played === undefined) return null;
@@ -82,7 +83,7 @@ export function readComparedMove(
     before: Math.max(after, bestOther),
     after,
     isBest: after >= bestOther,
-    bestOtherMove: others.length === 0 ? null : bestOther,
+    bestOtherMove: bestOfAllOthers ?? (others.length === 0 ? null : bestOther),
   };
 }
 
@@ -130,6 +131,23 @@ export function listSharpPlies(
     const { isBest, before } = readScreenedMove(game, screened, ply, null);
     return ply >= bookPlies && isBest && before >= ONLY_GOOD_MOVE_GAP;
   });
+}
+
+export function listPliesToReadFurther(
+  { movesUci }: GameReadings['game'],
+  comparisons: readonly MoveComparison[],
+  evaluationsByPly: GameReadings['evaluationsByPly'],
+  bookPlies: number,
+): number[] {
+  return comparisons
+    .filter(({ ply, movesUci: comparedUci }) => ply >= bookPlies && comparedUci.length > 0)
+    .map(({ ply }) => ply)
+    .filter((ply) => {
+      const evaluations = evaluationsByPly.get(ply);
+      if (evaluations === undefined) return false;
+      const reading = readComparedMove(evaluations, String(movesUci[ply]), null);
+      return reading !== null && measureLoss(reading) <= EXCELLENT_LOSS;
+    });
 }
 
 function measureLoss({ before, after, isBest }: MoveReading): number {
@@ -189,7 +207,7 @@ export function gradeGame({
   const comparedByPly = new Map(
     [...evaluationsByPly].map(([ply, evaluations]) => [
       ply,
-      readComparedMove(evaluations, String(movesUci[ply])),
+      readComparedMove(evaluations, String(movesUci[ply]), bestOtherMoveByPly.get(ply) ?? null),
     ]),
   );
   const readings = movesUci.map(

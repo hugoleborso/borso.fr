@@ -1,6 +1,6 @@
 import type { CardId, ReviewEvent } from '@domain/review-event.core';
-import { readGameAnalyses } from '@/games/game-analyses.store';
 import { readPlayedGames } from '@/games/played-games.store';
+import { readReplayableAnalyses } from '@/games/replayable-analyses.setup';
 import { recordProductEvent } from '@/observability/error-reporting.adapter';
 import { readCardRatings } from '@/ratings/card-ratings.setup';
 import { type DailyGoal, DEFAULT_DAILY_GOAL } from '@/ratings/daily-goal.core';
@@ -33,7 +33,7 @@ function readProgressNow(statesBeforeToday: ReadonlyMap<CardId, CardState>): Pro
     pickedGoals: readPickedGoals(),
     ratingByCardId: readCardRatings(),
     games: readPlayedGames(),
-    analyses: readGameAnalyses(),
+    analyses: readReplayableAnalyses(),
     statesBeforeToday,
     now: readNow(),
     utcOffsetMinutes: readUtcOffsetMinutes(),

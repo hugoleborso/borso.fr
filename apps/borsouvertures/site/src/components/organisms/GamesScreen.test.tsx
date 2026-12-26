@@ -11,8 +11,13 @@ import { IDLE_ANALYSIS_PROGRESS } from '@/games/game-analyser.utils';
 import { refreshRecentGames, startGameImport, stopGameImport } from '@/games/game-import.setup';
 import { replaceImportProgress } from '@/games/game-import.store';
 import type { GameImportProgress } from '@/games/game-import.types';
-import { readOpeningIndexRequest } from '@/games/game-openings.setup';
-import { buildAnalysis, buildPlayedGame } from '@/games/games.test-utils';
+import { readGameBookRequest, readOpeningIndexRequest } from '@/games/game-openings.setup';
+import {
+  BOOK_BLUNDER,
+  buildAnalysis,
+  buildPlayedGame,
+  GRUNFELD_EXCHANGE_UCI,
+} from '@/games/games.test-utils';
 import { keepPlayedGames, readPlayedGamesRequest } from '@/games/played-games.store';
 import { useAppScreen } from '@/navigation/navigation.store';
 import { readReviewLogRequest } from '@/review/review-log.store';
@@ -59,6 +64,7 @@ async function showGames(): Promise<void> {
     readGameAnalysesRequest(),
     readReviewLogRequest(),
     readOpeningIndexRequest(),
+    readGameBookRequest(),
   ]);
   await act(() => {
     render(
@@ -173,22 +179,26 @@ describe('a reader with 5,000 games', () => {
           opponentName: `opponent-${index}`,
           endedAt: new Date(FIRST_GAME_AT - index * ONE_HOUR).toISOString(),
           timeClass: index % 2 === 0 ? 'blitz' : 'bullet',
+          ...(index === 1 ? { movesUci: GRUNFELD_EXCHANGE_UCI } : {}),
         }),
       ),
     );
-    await keepGameAnalyses([buildAnalysis({ id: 'game-0' })]);
+    await keepGameAnalyses([
+      buildAnalysis({ id: 'game-0' }),
+      buildAnalysis({ id: 'game-1', blunders: [BOOK_BLUNDER] }),
+    ]);
   });
 
   it('draws the newest ones only, and looks for new games', async () => {
     await showGames();
-    const rows = within(screen.getByRole('list', { name: 'List of your games' })).getAllByRole(
-      'listitem',
-    );
+    const list = await screen.findByRole('list', { name: 'List of your games' });
+    const rows = within(list).getAllByRole('listitem');
     expect(rows).toHaveLength(32);
     expect(rows[0]?.textContent).toContain('opponent-0 (1290)');
     expect(rows[0]?.textContent).toContain('Lost · Blitz · 1310');
     expect(rows[0]?.textContent).toContain('1 blunder to replay');
-    expect(rows[1]?.textContent).toContain('Not analysed');
+    expect(rows[1]?.textContent).toContain('Nothing to replay');
+    expect(rows[2]?.textContent).toContain('Not analysed');
     expect(rows[0]?.getAttribute('aria-setsize')).toBe('5000');
     expect(refreshRecentGames).toHaveBeenCalledOnce();
   });

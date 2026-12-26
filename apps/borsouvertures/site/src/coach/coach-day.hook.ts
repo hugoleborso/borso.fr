@@ -1,6 +1,7 @@
 import { use, useMemo } from 'react';
-import { readGameAnalysesRequest, useGameAnalyses } from '@/games/game-analyses.store';
+import { readGameAnalysesRequest } from '@/games/game-analyses.store';
 import { readPlayedGamesRequest, usePlayedGames } from '@/games/played-games.store';
+import { useReplayableAnalyses } from '@/games/replayable-analyses.hook';
 import { useCardRatings } from '@/ratings/card-ratings.hook';
 import { readOpeningIndexRequest } from '@/ratings/opening-index.setup';
 import {
@@ -31,7 +32,7 @@ export function useCoachDay(): CoachDayView {
   use(readPlayedGamesRequest());
   use(readGameAnalysesRequest());
   const games = usePlayedGames();
-  const analyses = useGameAnalyses();
+  const analyses = useReplayableAnalyses();
   const index = use(readOpeningIndexRequest(canCompareOpenings(games, events)));
   return useMemo(() => {
     const now = readNow();

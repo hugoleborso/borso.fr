@@ -8,7 +8,14 @@ import { keepGameAnalyses, readGameAnalysesRequest } from '@/games/game-analyses
 import { analyseGame, stopGameAnalysis } from '@/games/game-analysis.setup';
 import { replaceAnalysisProgress } from '@/games/game-analysis.store';
 import { readGameBookRequest, readOpeningIndexRequest } from '@/games/game-openings.setup';
-import { buildAnalysis, buildBlunder, buildPlayedGame } from '@/games/games.test-utils';
+import {
+  BOOK_BLUNDER,
+  buildAnalysis,
+  buildBlunder,
+  buildPlayedGame,
+  GRUNFELD_EXCHANGE_UCI,
+} from '@/games/games.test-utils';
+import { listGameSteps, selectPositionFen } from '@/games/game-page.core';
 import { keepPlayedGames, readPlayedGamesRequest } from '@/games/played-games.store';
 import openingsDocument from '@/openings/openings.json';
 import { buildLine } from '@/openings-lookup/openings.test-utils';
@@ -30,9 +37,10 @@ const GRADED_ID = 'chesscom-live-1005';
 const GRUNFELD_ID = 'chesscom-live-1002';
 const VIENNA_ID = 'chesscom-live-1003';
 const CARO_KANN_ID = 'chesscom-live-1004';
+const THREE_BLUNDERS_ID = 'chesscom-live-1006';
+const THREE_BLUNDERS_UCI = ['b1a3', 'h7h5', 'a3b1', 'h5h4', 'b1a3', 'h4h3'];
 const VIENNA = 'e4 e5 Nc3 Nf6 f4 d5 fxe5 Nxe4 Qf3 Nc6';
 const CARO_KANN = 'e4 c6 d4 d5 e5 Bf5 Nf3 e6';
-const GRUNFELD_EXCHANGE_UCI = 'd2d4 g8f6 c2c4 g7g6 b1c3 d7d5 c4d5 f6d5'.split(' ');
 
 function ScreenKind() {
   return <output>{JSON.stringify(useAppScreen())}</output>;
@@ -77,6 +85,7 @@ beforeAll(async () => {
     buildPlayedGame(),
     buildPlayedGame({ id: GRADED_ID }),
     buildPlayedGame({ id: GRUNFELD_ID, movesUci: GRUNFELD_EXCHANGE_UCI }),
+    buildPlayedGame({ id: THREE_BLUNDERS_ID, movesUci: THREE_BLUNDERS_UCI }),
     buildPlayedGame({ id: VIENNA_ID, movesUci: buildLine(['Vienna', VIENNA]).movesUci }),
     buildPlayedGame({ id: CARO_KANN_ID, movesUci: buildLine(['Caro', CARO_KANN]).movesUci }),
   ]);
@@ -204,6 +213,43 @@ it('stops at a miss with the jump buttons, and opens its replay', async () => {
   expect(
     screen.queryByText(`{"kind":"training-session","skill":"blunders","gameId":"${GRADED_ID}"}`),
   ).not.toBeNull();
+});
+
+it('walks the blunders one by one as their count is tapped, and keeps the counts', async () => {
+  const steps = listGameSteps(THREE_BLUNDERS_UCI);
+  const blunders = [1, 3, 5].map((ply) =>
+    buildBlunder({
+      ply,
+      fen: selectPositionFen(steps, ply),
+      playedUci: String(THREE_BLUNDERS_UCI[ply]),
+      bestUci: 'e7e5',
+    }),
+  );
+  const grades = THREE_BLUNDERS_UCI.map(() => ({ grade: 'best', loss: 0 }) as const);
+  await keepGameAnalyses([buildAnalysis({ id: THREE_BLUNDERS_ID, blunders, grades })]);
+  await showGame(THREE_BLUNDERS_ID);
+  for (const position of [2, 4, 6, 2]) {
+    await userEvent.click(screen.getByRole('button', { name: 'Blunder: 3' }));
+    expect(screen.queryByText(`Blunder · ${position}/6`)).not.toBeNull();
+    expect(screen.queryByRole('img', { name: 'Blunder' })).not.toBeNull();
+  }
+});
+
+it('takes a blunder the book holds for a book move, still replayed once answered', async () => {
+  const grades = GRUNFELD_EXCHANGE_UCI.map(() => ({ grade: 'best', loss: 0 }) as const);
+  await keepGameAnalyses([buildAnalysis({ id: GRUNFELD_ID, blunders: [BOOK_BLUNDER], grades })]);
+  await showGame(GRUNFELD_ID);
+  for (let step = 0; step < 6; step += 1) {
+    await userEvent.click(screen.getByRole('button', { name: 'Next move' }));
+  }
+  screen.getByText('Book · 6/8');
+  expect(screen.queryByRole('button', { name: /blunder/i })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Replay my moves' })).toBeNull();
+  act(() => {
+    appendReviewEvent(buildReviewEvent(77, `blunder:${GRUNFELD_ID}-5`, '2026-12-12T08:00:00.000Z'));
+  });
+  screen.getByRole('button', { name: 'Replay my moves' });
+  expect(screen.queryByRole('button', { name: /blunder/i })).toBeNull();
 });
 
 it('writes the whole name of an opening the app does not train', async () => {

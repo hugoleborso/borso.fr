@@ -53,7 +53,7 @@ Lives in: `site/src/training/vision/blindfold-cards.core.ts`
 
 ## Blunder
 
-A move of the reader that costs him 15 points of winning chances or more, from a position not already lost, and that is not a miss.
+A move that costs the side that plays it 15 points of winning chances or more, from a position not already lost, and that is not a miss.
 
 Lives in: `site/src/games/blunder.core.ts`, with its cards in `site/src/games/blunder-cards.core.ts`
 
@@ -322,12 +322,12 @@ Lives in: `site/src/training/openings/opening-recognition.utils.ts`
 
 ## Miss
 
-A move of the reader that lets go most of what an error of the opponent just gave him, and leaves him about where he stood before that error.
-Its card is worded for the chance, and keeps the `blunder:` kind.
+A move that lets go most of what an error of the other side just gave the side that plays it, and leaves it about where it stood before that error.
+Only a miss of the reader makes a card, worded for the chance, which keeps the `blunder:` kind.
 
 Lives in: `site/src/games/move-grade.core.ts`
 
-Not to be confused with: a blunder, which leaves him worse than before, or a missed card.
+Not to be confused with: a blunder, which leaves its side worse than before, or a missed card.
 
 ## Mission
 

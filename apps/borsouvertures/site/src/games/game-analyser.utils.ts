@@ -23,6 +23,7 @@ import {
   type GradedGame,
   listComparisons,
   listOtherMoves,
+  listPliesToReadFurther,
   listSharpPlies,
   type MoveComparison,
   type ScreenedPosition,
@@ -168,9 +169,10 @@ export function createGameAnalyser(options: GameAnalyserOptions): GameAnalyser {
     const screened = await screenPositions(run, game, fens);
     const comparisons = listComparisons(game, screened, bookPlies);
     const evaluationsByPly = await compareMoves(run, fens, comparisons);
-    const plies = listSharpPlies(game, screened, bookPlies).filter(
-      (ply) => !evaluationsByPly.has(ply),
-    );
+    const plies = [
+      ...listSharpPlies(game, screened, bookPlies).filter((ply) => !evaluationsByPly.has(ply)),
+      ...listPliesToReadFurther(game, comparisons, evaluationsByPly, bookPlies),
+    ];
     const bestOtherMoveByPly = await readBestOtherMoves(run, fens, plies, movesUci);
     return gradeGame({ game, screened, evaluationsByPly, bestOtherMoveByPly });
   }

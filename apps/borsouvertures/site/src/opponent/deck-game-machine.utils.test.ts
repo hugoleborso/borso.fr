@@ -31,6 +31,11 @@ const whiteDeckWithoutLines: BuiltDeck = {
 };
 const blackDeckWithoutLines: BuiltDeck = { ...albinDeck, id: 'black-deck', lines: [] };
 
+const STALEMATE_MOVES = [
+  ['e2e3', 'd1h5', 'h5a5', 'h2h4', 'a5c7', 'c7d7', 'd7b7', 'b7b8', 'b8c8', 'c8e6'],
+  ['a7a5', 'a8a6', 'h7h5', 'a6h6', 'f7f6', 'e8f7', 'd8d3', 'd3h7', 'f7g6'],
+] as const;
+
 function startGame(deck: BuiltDeck) {
   const driver = buildDeckGameDriver();
   const machine = createDeckGameMachine(driver.options);
@@ -537,11 +542,7 @@ describe('the deck game machine at the end of a game', () => {
   });
 
   it('ends on a draw when the opponent has no move and is not in check', async () => {
-    const { machine } = await playScriptedGame(
-      whiteDeckWithoutLines,
-      ['e2e3', 'd1h5', 'h5a5', 'h2h4', 'a5c7', 'c7d7', 'd7b7', 'b7b8', 'b8c8', 'c8e6'],
-      ['a7a5', 'a8a6', 'h7h5', 'a6h6', 'f7f6', 'e8f7', 'd8d3', 'd3h7', 'f7g6'],
-    );
+    const { machine } = await playScriptedGame(whiteDeckWithoutLines, ...STALEMATE_MOVES);
     expect(machine.getSnapshot()).toMatchObject({ phase: 'ended', ending: 'draw' });
   });
 
@@ -713,6 +714,18 @@ describe('the deck game machine when the reader takes a move back', () => {
       ending: null,
       lastOpponentMove: { notation: '1... e5', source: 'stockfish' },
     });
+  });
+
+  it('goes on after a draw', async () => {
+    const { machine } = await playScriptedGame(whiteDeckWithoutLines, ...STALEMATE_MOVES);
+    expect(machine.getSnapshot().ending).toBe('draw');
+    machine.takeBack();
+    expect(machine.getSnapshot()).toMatchObject({
+      phase: 'reader-to-move',
+      ending: null,
+      lastOpponentMove: { notation: '9... Kg6', source: 'stockfish' },
+    });
+    expect(machine.playMove('c8d8')).toBe('accepted');
   });
 
   it('goes on after a game Stockfish could not answer', async () => {

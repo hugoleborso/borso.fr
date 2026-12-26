@@ -5,6 +5,7 @@ import {
   describeBookExit,
   findBlunderPosition,
   isAnalysisRunning,
+  listBlundersOutOfBook,
   listBlunderViews,
   listGameStepSquares,
   listGameSteps,
@@ -101,6 +102,14 @@ describe('listBlunderViews', () => {
 
   it('is empty for a game not analysed', () => {
     expect(listBlunderViews(buildPlayedGame(), undefined, ANSWERED)).toEqual([]);
+  });
+});
+
+describe('listBlundersOutOfBook', () => {
+  it('leaves out the moves the book holds', () => {
+    const views = listBlunderViews(buildPlayedGame(), buildAnalysis(), new Set());
+    expect(listBlundersOutOfBook(views, 5)).toEqual(views);
+    expect(listBlundersOutOfBook(views, 6)).toEqual([]);
   });
 });
 

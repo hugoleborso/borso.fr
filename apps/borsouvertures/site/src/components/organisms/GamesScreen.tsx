@@ -33,6 +33,7 @@ import {
 } from '@/games/game-list-place.store';
 import type { GameSite, PlayedGame } from '@/games/played-game.types';
 import { readPlayedGamesRequest, usePlayedGames } from '@/games/played-games.store';
+import { useReplayableAnalyses } from '@/games/replayable-analyses.hook';
 import type { ValueByFlag } from '@/lib/componentTable.types';
 import { useSessionStart } from '@/lib/session-start.hook';
 import { openScreen } from '@/navigation/navigation.store';
@@ -102,7 +103,7 @@ function FilteredGames({ games }: GamesProps) {
   const { t } = useTranslation();
   const { boardStyle } = useAppState();
   const { events } = useReviewLog();
-  const analyses = useGameAnalyses();
+  const analyses = useReplayableAnalyses();
   const [timeClass, setTimeClass] = useState(readGameListFilter);
   const shownGames = useMemo(() => filterGames(games, timeClass), [games, timeClass]);
   const recalledCardIds = useMemo(() => selectRecalledCardIds(events), [events]);

@@ -1,4 +1,5 @@
 import { readBlundersSourceRequest } from '@/games/blunder-source.setup';
+import { loadBookOfAnalyses } from '@/games/replayable-analyses.setup';
 import { reportTaggedError } from '@/observability/error-reporting.adapter';
 import { readErrorTags } from '@/observability/error-reporting.core';
 import { mergeTrainingSources } from './session-selection.core';
@@ -66,7 +67,8 @@ export function readTrainingSourceRequest(skill: Skill): Promise<TrainingSource>
 
 export async function readTrainingSourceLoad(skill: Skill): Promise<TrainingSourceLoad> {
   try {
-    return { status: 'loaded', source: await readTrainingSourceRequest(skill) };
+    const [source] = await Promise.all([readTrainingSourceRequest(skill), loadBookOfAnalyses()]);
+    return { status: 'loaded', source };
   } catch (error) {
     if (navigator.onLine) reportTaggedError(error, { ...readErrorTags(error), skill });
     return { status: 'failed', source: null };

@@ -1,48 +1,26 @@
-import { readDecksRequest } from '@/decks/decks-resource.setup';
 import { recordProductEvent, reportTaggedError } from '@/observability/error-reporting.adapter';
 import { readErrorTags } from '@/observability/error-reporting.core';
 import { stockfishClient } from '@/opponent/stockfish-client.setup';
-import { readDeckLineLog, readDeckLineLogRequest } from '@/personal-deck/deck-line-log.store';
-import { buildPersonalDecks, replayPersonalLines } from '@/personal-deck/personal-deck.core';
 import { readReviewLog, readReviewLogRequest } from '@/review/review-log.store';
 import { createGameAnalyser } from './game-analyser.utils';
 import { keepGameAnalyses, readGameAnalyses, readGameAnalysesRequest } from './game-analyses.store';
-import { addDecksToBook, countBookPlies, type GameBook } from './game-book.core';
-import { readGameBookRequest } from './game-openings.setup';
+import { countBookPlies, type GameBook } from './game-book.core';
 import { selectAnsweredCardIds } from './game-page.core';
 import { replaceAnalysisProgress } from './game-analysis.store';
 import { readPlayedGames, readPlayedGamesRequest } from './played-games.store';
+import { loadCurrentBook } from './replayable-analyses.setup';
 
 const holder: { book: GameBook } = { book: new Map() };
 
-async function loadBook(): Promise<GameBook> {
-  const [listsBook, { decks }] = await Promise.all([
-    readGameBookRequest(),
-    readDecksRequest(),
-    readDeckLineLogRequest(),
-  ]);
-  const personalLines = replayPersonalLines(readDeckLineLog().events, new Date());
-  return addDecksToBook(listsBook, [...decks, ...buildPersonalDecks(personalLines)]);
-}
-
 function reportAnalysisError(error: unknown): void {
   reportTaggedError(error, readErrorTags(error));
-}
-
-async function loadBookOrNone(): Promise<GameBook> {
-  try {
-    return await loadBook();
-  } catch (error) {
-    reportAnalysisError(error);
-    return new Map();
-  }
 }
 
 const analyser = createGameAnalyser({
   searchPosition: stockfishClient.searchPosition,
   loadGames: async () => {
     const [book] = await Promise.all([
-      loadBookOrNone(),
+      loadCurrentBook(),
       readPlayedGamesRequest(),
       readGameAnalysesRequest(),
       readReviewLogRequest(),

@@ -24,6 +24,7 @@ import {
   describeBookExit,
   isAnalysisRunning,
   type GamePageState,
+  listBlundersOutOfBook,
   listBlunderViews,
   listGameStepSquares,
   listGameSteps,
@@ -43,6 +44,7 @@ import {
 import { formatLineName } from '@/decks/move-notation.utils';
 import { describeGameOpening } from '@/games/game-opening.core';
 import { readGameBookRequest, readOpeningIndexRequest } from '@/games/game-openings.setup';
+import { dropBookBlunders } from '@/games/replayable-analyses.core';
 import type { PlayedGame } from '@/games/played-game.types';
 import { readPlayedGamesRequest, usePlayedGames } from '@/games/played-games.store';
 import type { ComponentByKind } from '@/lib/componentTable.types';
@@ -123,20 +125,20 @@ function ShownGame({ game, decks }: ShownGameProps) {
   const [isAsked, setIsAsked] = useState(false);
   const opening = describeGameOpening(game, use(readOpeningIndexRequest()));
   const steps = useMemo(() => listGameSteps(game.movesUci), [game.movesUci]);
-  const blunders = useMemo(
-    () => listBlunderViews(game, analysis, selectAnsweredCardIds(events)),
-    [game, analysis, events],
-  );
   const book = useMemo(() => addDecksToBook(listsBook, decks), [listsBook, decks]);
+  const bookPlies = useMemo(() => countBookPlies(game.movesUci, book), [game, book]);
+  const replays = useMemo(() => {
+    const answeredCardIds = selectAnsweredCardIds(events);
+    const replayable = analysis && dropBookBlunders(game, analysis, book, answeredCardIds);
+    return listBlunderViews(game, replayable, answeredCardIds);
+  }, [game, analysis, book, events]);
+  const blunders = useMemo(() => listBlundersOutOfBook(replays, bookPlies), [replays, bookPlies]);
   const exit = useMemo(() => findBookExit(game.movesUci, game.readerSide, book), [game, book]);
-  const grades = useMemo(
-    () => projectShownGrades(analysis, countBookPlies(game.movesUci, book)),
-    [game, analysis, book],
-  );
+  const grades = useMemo(() => projectShownGrades(analysis, bookPlies), [analysis, bookPlies]);
   const bookExit = useMemo(() => describeBookExit(exit, steps, blunders), [exit, steps, blunders]);
   const state = selectGamePageState(
     game.id,
-    analysis === undefined ? null : blunders,
+    analysis === undefined ? null : replays,
     progress,
     isAsked && grades === null,
   );

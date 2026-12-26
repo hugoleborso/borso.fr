@@ -6,6 +6,7 @@ import {
   gradeMove,
   listComparisons,
   listOtherMoves,
+  listPliesToReadFurther,
   listSharpPlies,
   type MoveReading,
   readComparedMove,
@@ -191,13 +192,13 @@ describe('the readings of a move', () => {
       { moveUci: 'd2d4', winningPercent: 45 },
       { moveUci: 'a2a3', winningPercent: 40 },
     ];
-    expect(readComparedMove(evaluations, 'e2e4')).toEqual({
+    expect(readComparedMove(evaluations, 'e2e4', null)).toEqual({
       before: 60,
       after: 60,
       isBest: true,
       bestOtherMove: 45,
     });
-    expect(readComparedMove(evaluations, 'd2d4')).toEqual({
+    expect(readComparedMove(evaluations, 'd2d4', null)).toEqual({
       before: 60,
       after: 45,
       isBest: false,
@@ -207,13 +208,26 @@ describe('the readings of a move', () => {
       { moveUci: 'd2d4', winningPercent: 60 },
       { moveUci: 'e2e4', winningPercent: 60 },
     ];
-    expect(readComparedMove(tied, 'e2e4')).toMatchObject({ before: 60, isBest: true });
-    expect(readComparedMove(evaluations, 'h2h4')).toBeNull();
-    expect(readComparedMove(evaluations.slice(0, 1), 'e2e4')).toEqual({
+    expect(readComparedMove(tied, 'e2e4', null)).toMatchObject({ before: 60, isBest: true });
+    expect(readComparedMove(evaluations, 'h2h4', null)).toBeNull();
+    expect(readComparedMove(evaluations.slice(0, 1), 'e2e4', null)).toEqual({
       before: 60,
       after: 60,
       isBest: true,
       bestOtherMove: null,
+    });
+  });
+
+  it('take the other moves from the search of all of them, once it was made', () => {
+    const twoMoves = [
+      { moveUci: 'e2e4', winningPercent: 60 },
+      { moveUci: 'd2d4', winningPercent: 45 },
+    ];
+    const best = { before: 60, after: 60, isBest: true };
+    expect(readComparedMove(twoMoves, 'e2e4', 58)).toEqual({ ...best, bestOtherMove: 58 });
+    expect(readComparedMove(twoMoves.slice(0, 1), 'e2e4', 0)).toEqual({
+      ...best,
+      bestOtherMove: 0,
     });
   });
 });
@@ -252,6 +266,29 @@ describe('the searches a game needs', () => {
     expect(listSharpPlies(GAME, buildLevelScreening(50), 1)).toEqual([1]);
     expect(listSharpPlies(GAME, buildLevelScreening(10), 0)).toEqual([0, 1]);
     expect(listSharpPlies(GAME, buildLevelScreening(9.9), 0)).toEqual([1]);
+  });
+
+  it('read further a move of the opponent that lost 2 points or less, out of the book', () => {
+    const comparisons = [
+      { ply: 0, movesUci: [] },
+      { ply: 1, movesUci: ['c7c5', 'e7e5'] },
+    ];
+    const listFurther = (percent: number, bookPlies = 1) => {
+      const evaluations = [
+        { moveUci: 'c7c5', winningPercent: 60 },
+        { moveUci: 'e7e5', winningPercent: percent },
+        { moveUci: 'e2e4', winningPercent: 60 },
+      ];
+      const evaluationsByPly = new Map([0, 1].map((ply) => [ply, evaluations]));
+      return listPliesToReadFurther(GAME, comparisons, evaluationsByPly, bookPlies);
+    };
+    expect(listFurther(60, 0)).toEqual([1]);
+    expect(listFurther(58)).toEqual([1]);
+    expect(listFurther(57.9)).toEqual([]);
+    expect(listFurther(60, 2)).toEqual([]);
+    expect(listPliesToReadFurther(GAME, comparisons, new Map(), 0)).toEqual([]);
+    const unread = new Map([[1, [{ moveUci: 'c7c5', winningPercent: 60 }]]]);
+    expect(listPliesToReadFurther(GAME, comparisons, unread, 0)).toEqual([]);
   });
 
   it('list every legal move but the one played', () => {
@@ -301,6 +338,18 @@ describe('gradeGame', () => {
     });
     expect(grades[5]).toEqual({ grade: 'blunder', loss: 50 });
     expect(blunders).toEqual([]);
+  });
+
+  it('grades a compared move on every other move once they were read', () => {
+    const gradeWith = (bestOtherMoveByPly: ReadonlyMap<number, number>) =>
+      gradeGame({
+        game: { movesUci: SCHOLAR_MATE_UCI, readerSide: 'white' },
+        screened: [...screened.slice(0, 6), fallen, fallen],
+        evaluationsByPly: new Map([[5, [{ moveUci: 'g8f6', winningPercent: 50 }]]]),
+        bestOtherMoveByPly,
+      }).grades[5]?.grade;
+    expect(gradeWith(new Map())).toBe('best');
+    expect(gradeWith(new Map([[5, 0]]))).toBe('great');
   });
 
   it('reads the error of the opponent just before a miss', () => {
