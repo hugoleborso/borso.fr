@@ -4,13 +4,14 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  applySpotifyLookup,
   asSearchableIsrc,
   basicAuthorization,
   buildIsrcSearchUrl,
   isTokenUsable,
   nonBlank,
   readCredentials,
-  readFirstTrackId,
+  readSpotifyLookup,
   readSpotifyToken,
   selectResolvableIsrc,
 } from './spotify.core';
@@ -55,24 +56,56 @@ describe('isTokenUsable', () => {
   });
 });
 
-describe('readFirstTrackId', () => {
-  it('names the single track the ISRC matched', () => {
-    expect(readFirstTrackId({ tracks: { items: [{ id: 'track-1' }, { id: 'track-2' }] } })).toBe(
-      'track-1',
-    );
+describe('readSpotifyLookup', () => {
+  it('names the first track the ISRC matched', () => {
+    expect(
+      readSpotifyLookup(200, { tracks: { items: [{ id: 'track-1' }, { id: 'track-2' }] } }),
+    ).toStrictEqual({ kind: 'found', trackId: 'track-1' });
   });
 
-  it('names nothing when Spotify carries no track for that ISRC', () => {
-    expect(readFirstTrackId({ tracks: { items: [] } })).toBeNull();
+  it('says a track is absent only when Spotify answered with an empty list', () => {
+    expect(readSpotifyLookup(200, { tracks: { items: [] } })).toStrictEqual({ kind: 'absent' });
   });
 
-  it('names nothing when the response carries no tracks block at all', () => {
-    expect(readFirstTrackId({})).toBeNull();
+  it('counts any other status as no answer, whatever the body carries', () => {
+    expect(readSpotifyLookup(429, { tracks: { items: [] } })).toStrictEqual({
+      kind: 'unanswered',
+    });
+    expect(readSpotifyLookup(500, { tracks: { items: [{ id: 'track-1' }] } })).toStrictEqual({
+      kind: 'unanswered',
+    });
   });
 
-  it('names nothing when the payload is not a search response', () => {
-    expect(readFirstTrackId({ tracks: 'nope' })).toBeNull();
-    expect(readFirstTrackId(null)).toBeNull();
+  it('counts a body that is not a search response as no answer', () => {
+    for (const body of [
+      null,
+      {},
+      { tracks: 'nope' },
+      { tracks: {} },
+      { tracks: { items: [{ id: '' }] } },
+    ])
+      expect(readSpotifyLookup(200, body)).toStrictEqual({ kind: 'unanswered' });
+  });
+});
+
+describe('applySpotifyLookup', () => {
+  const checkedAt = new Date('2026-12-26T10:00:00.000Z');
+
+  it('writes the track and the date of a found song', () => {
+    expect(applySpotifyLookup({ kind: 'found', trackId: 'track-1' }, checkedAt)).toStrictEqual({
+      spotifyTrackId: 'track-1',
+      spotifyCheckedAt: checkedAt,
+    });
+  });
+
+  it('writes the date alone when Spotify lacks the song', () => {
+    expect(applySpotifyLookup({ kind: 'absent' }, checkedAt)).toStrictEqual({
+      spotifyCheckedAt: checkedAt,
+    });
+  });
+
+  it('writes nothing when Spotify did not answer', () => {
+    expect(applySpotifyLookup({ kind: 'unanswered' }, checkedAt)).toStrictEqual({});
   });
 });
 
