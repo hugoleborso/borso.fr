@@ -1,6 +1,7 @@
 import { TRANSITION_COMMENT_MAX_LENGTH } from '@domain/input-limits.core';
 import { pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
 
 // @FollowsBlueprint schema-table-and-input
 export const transitionCommentTable = pgTable(
@@ -22,4 +23,5 @@ export const transitionPairParamSchema = z.object({
 
 export const transitionCommentBodySchema = z.object({
   comment: z.string().trim().min(1).max(TRANSITION_COMMENT_MAX_LENGTH),
+  seen: seenValuesSchema.optional(),
 });

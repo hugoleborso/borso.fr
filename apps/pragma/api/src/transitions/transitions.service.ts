@@ -1,4 +1,6 @@
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
+import type { SeenValues } from '../helpers/persistence/seen-change.core';
+
 import { notifyBand, type WriteActor } from '../notifications/notifications.service';
 import { findSongById } from '../songs/songs.service';
 import {
@@ -38,11 +40,11 @@ async function notifyTransitionChanged(
 export async function saveTransitionComment(
   songAId: string,
   songBId: string,
-  comment: string,
+  note: { readonly comment: string; readonly seen?: SeenValues | undefined },
   actor: WriteActor,
 ): Promise<void> {
   addWideEventFields({ 'transition.song_a_id': songAId, 'transition.song_b_id': songBId });
-  await upsertTransitionComment(songAId, songBId, comment, actor.now);
+  await upsertTransitionComment(songAId, songBId, note, actor.now);
   await notifyTransitionChanged(songAId, songBId, actor);
 }
 

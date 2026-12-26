@@ -7,6 +7,7 @@ import {
   compareOrderChanges,
   countSongsBefore,
   countSongsBeforeEachBreak,
+  listOrderConflicts,
   mergeOrder,
   mergeSetlistItems,
   placeBreakAfter,
@@ -202,6 +203,19 @@ describe('compareOrderChanges', () => {
   it('reads an order its author names with one item twice as if named once', () => {
     expect(compare('AAB', 'AB', 'BA')).toBe('requested');
     expect(compare('AAB', 'AB', 'AB')).toBe('none');
+  });
+});
+
+describe('listOrderConflicts', () => {
+  it('names the order when its author saw another order than the stored one', () => {
+    expect(listOrderConflicts(['a', 'b', 'c'], ['b', 'a', 'c'], ['c', 'b', 'a'])).toEqual([
+      'order',
+    ]);
+  });
+
+  it('names nothing when its author saw the stored order, or names nothing seen', () => {
+    expect(listOrderConflicts(['a', 'b', 'c'], ['a', 'b', 'c'], ['c', 'b', 'a'])).toEqual([]);
+    expect(listOrderConflicts(undefined, ['b', 'a', 'c'], ['c', 'b', 'a'])).toEqual([]);
   });
 });
 

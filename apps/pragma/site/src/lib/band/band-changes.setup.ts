@@ -49,7 +49,7 @@ export interface BandChangesSettings extends ChangeRunnerSettings {
 export interface ChangeToMake {
   readonly request: string;
   readonly show: (() => void) | null;
-  readonly about?: NamedRow;
+  readonly about?: NamedRow | undefined;
   readonly input?: unknown;
   readonly noted?: Partial<Pick<ChangeMetadata, 'madeAt' | 'isOverdueReported' | 'things'>>;
 }

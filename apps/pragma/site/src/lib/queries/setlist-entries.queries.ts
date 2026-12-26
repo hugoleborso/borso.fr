@@ -162,6 +162,7 @@ export function useReorderSetlist() {
         ...order,
         seen: { entryIdsSeen: listSetlistItems(order.setlistId).map((item) => item.id) },
       },
+      { collection: 'setlists', key: order.setlistId },
     ),
   );
 }

@@ -210,13 +210,18 @@ export type BreakToolRequest = Omit<z.infer<typeof setlistBreakSaveToolInputSche
 
 export type BreakToolAction =
   | { readonly kind: 'add'; readonly after: string; readonly label: string }
-  | { readonly kind: 'rename'; readonly breakId: string; readonly label: string }
+  | {
+      readonly kind: 'rename';
+      readonly breakId: string;
+      readonly label: string;
+      readonly seen: BreakToolRequest['seen'];
+    }
   | { readonly kind: 'remove'; readonly breakId: string }
   | { readonly kind: 'invalid' };
 
 // @FollowsBlueprint core-decision
 export function selectBreakToolAction(request: BreakToolRequest): BreakToolAction {
-  const { break: breakId, after, label, remove } = request;
+  const { break: breakId, after, label, remove, seen } = request;
   if (breakId === undefined) {
     if (after === undefined || remove === true) return { kind: 'invalid' };
     return { kind: 'add', after, label: label ?? '' };
@@ -224,10 +229,11 @@ export function selectBreakToolAction(request: BreakToolRequest): BreakToolActio
   if (after !== undefined) return { kind: 'invalid' };
   if (remove === true) return { kind: 'remove', breakId };
   if (label === undefined) return { kind: 'invalid' };
-  return { kind: 'rename', breakId, label };
+  return { kind: 'rename', breakId, label, seen };
 }
 
 export interface ReorderReferences {
+  readonly entryIdsSeen?: readonly string[] | undefined;
   readonly order?: readonly string[] | undefined;
   readonly move?: { readonly entry: string; readonly position: number } | undefined;
   readonly swap?: readonly string[] | undefined;

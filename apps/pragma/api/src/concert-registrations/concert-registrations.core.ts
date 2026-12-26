@@ -12,7 +12,11 @@ import {
   type RegistrationListEntry,
   type WishedSongView,
 } from './concert-registrations.types';
-import type { AnnouncementUpdateShape } from './concert-registrations.repository';
+import { readConcertPrizeIcon } from '@domain/concert-prize.core';
+import type {
+  AnnouncementUpdateShape,
+  ConcertAnnouncementRow,
+} from './concert-registrations.repository';
 import type { announcementPatchSchema } from './concert-registrations.schema';
 
 const MIDNIGHT_HOUR = 0;
@@ -161,12 +165,22 @@ export function decideDraw(params: DrawParams): Draw | Refused {
   };
 }
 
+// @FollowsBlueprint core-projection
+export function describeAnnouncement(concert: ConcertAnnouncementRow) {
+  return {
+    message: concert.publicMessage,
+    posterS3Key: concert.posterS3Key,
+    prizeLabel: concert.prizeLabel,
+    prizeIcon: readConcertPrizeIcon(concert.prizeIcon),
+  };
+}
+
 export type AnnouncementChanges = Readonly<z.infer<typeof announcementPatchSchema>>;
 
 export function toAnnouncementUpdate({
   message,
   ...columnsNamedAlike
-}: AnnouncementChanges): AnnouncementUpdateShape {
+}: Omit<AnnouncementChanges, 'seen'>): AnnouncementUpdateShape {
   return {
     ...columnsNamedAlike,
     ...(message === undefined ? {} : { publicMessage: message }),

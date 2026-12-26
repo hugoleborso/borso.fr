@@ -104,6 +104,16 @@ export interface SeenReorder {
 const ORDER_PART = 'order';
 
 // @FollowsBlueprint core-decision
+export function listOrderConflicts(
+  seenIds: readonly string[] | undefined,
+  currentIds: readonly string[],
+  requestedIds: readonly string[],
+): string[] {
+  const orderChange = compareOrderChanges(seenIds ?? currentIds, currentIds, requestedIds);
+  return orderChange === 'conflict' ? [ORDER_PART] : [];
+}
+
+// @FollowsBlueprint core-decision
 export function arrangeSeenReorder(
   items: readonly SetlistItem[],
   requestedIds: readonly string[],

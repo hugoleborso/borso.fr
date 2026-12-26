@@ -62,7 +62,7 @@ export async function renameComposition(
   input: CompositionRenameInput,
 ): Promise<CompositionOutcome> {
   addWideEventFields({ 'composition.id': id });
-  const composition = await findRenamedComposition(id, input.title);
+  const composition = await findRenamedComposition(id, input);
   if (composition === null) return NOT_FOUND;
   return { kind: 'ok', composition };
 }

@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { isRegistrationGone } from '../../routes/concerts/concert-sign-up.core';
 import { api } from '../api.client';
 import type { BandChangeRequests } from '../band/change-runner.setup';
-import { readSubject } from './change-request-body.core';
+import { nameWhatWasSeen, readSubject } from './change-request-body.core';
 
 const REMOVED_STATUS = 204;
 
@@ -15,9 +15,9 @@ export const CONCERT_CHANGE_REQUESTS = {
   saveAnnouncement: {
     written: 'concert-registrations',
     send: async (change) => {
-      const { id: sessionId, changes } = readSubject(change, 'announcements');
+      const sent = readSubject(change, 'announcements');
       return await api.api['concert-registrations'].concerts[':sessionId'].announcement.$patch(
-        { param: { sessionId }, json: { ...changes } },
+        { param: { sessionId: sent.id }, json: nameWhatWasSeen(sent, sent.changes) },
         change.options,
       );
     },

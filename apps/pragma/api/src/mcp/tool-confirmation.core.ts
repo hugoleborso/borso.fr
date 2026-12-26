@@ -6,7 +6,7 @@ export interface UpdateConfirmation {
 // @FollowsBlueprint core-projection
 export function confirmUpdate(id: string, changes: object): UpdateConfirmation {
   const updated = Object.entries(changes)
-    .filter(([, value]) => value !== undefined)
+    .filter(([field, value]) => field !== 'seen' && value !== undefined)
     .map(([field]) => field);
   return { id, updated };
 }

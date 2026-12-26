@@ -1473,6 +1473,109 @@ describe('songs controller (back-e2e)', () => {
     );
   });
 
+  describe('two members change the lineup or the charts of one song', () => {
+    const playedSchema = z.object({
+      song: z.object({
+        defaultLineup: z.record(z.string(), z.array(z.string())),
+        charts: z.array(z.unknown()),
+      }),
+    });
+    const conflictSchema = z.object({ error: z.string(), fields: z.array(z.string()) });
+
+    async function openPlayedSong() {
+      const { app, cookieHeader, memberId } = await buildAuthenticatedApp();
+      const instrumentIds: string[] = [];
+      for (const name of ['Bass', 'Drums', 'Keys']) {
+        const created = await jsonRequest(app, '/api/instruments', {
+          method: 'POST',
+          body: { name, family: 'other' },
+          cookieHeader,
+        });
+        const answered = z.object({ instrument: z.object({ id: z.guid() }) });
+        instrumentIds.push((await readJson(created, answered)).instrument.id);
+      }
+      const [bass = '', drums = '', keys = ''] = instrumentIds;
+      const created = await jsonRequest(app, '/api/songs', {
+        method: 'POST',
+        body: {
+          title: 'Naima',
+          status: 'idea',
+          defaultLineup: { [memberId]: [bass] },
+          charts: [chordProChartForEveryInstrument('[Am]Old')],
+        },
+        cookieHeader,
+      });
+      const { id } = (await readJson(created, singleEnvelope)).song;
+      const readSong = async () =>
+        (await readJson(await jsonRequest(app, `/api/songs/${id}`, { cookieHeader }), playedSchema))
+          .song;
+      const seen = await readSong();
+      const put = async (written: Record<string, unknown>) =>
+        await jsonRequest(app, `/api/songs/${id}`, {
+          method: 'PUT',
+          body: {
+            ...written,
+            seen: Object.fromEntries(
+              Object.entries(seen).filter(([field]) => Object.hasOwn(written, field)),
+            ),
+          },
+          cookieHeader,
+        });
+      return {
+        put,
+        readSong,
+        lineups: [{ [memberId]: [drums] }, { [memberId]: [keys] }],
+        charts: [
+          [chordProChartForEveryInstrument('[G]Ada')],
+          [chordProChartForEveryInstrument('[C]Bob')],
+        ],
+      };
+    }
+
+    it.each([
+      { field: 'defaultLineup' as const, isAdaFirst: true },
+      { field: 'defaultLineup' as const, isAdaFirst: false },
+      { field: 'charts' as const, isAdaFirst: true },
+      { field: 'charts' as const, isAdaFirst: false },
+    ])(
+      'refuses the later $field typed over the one both members saw, Ada first $isAdaFirst',
+      async ({ field, isAdaFirst }) => {
+        const song = await openPlayedSong();
+        const values = field === 'charts' ? song.charts : song.lineups;
+        const [first, second] = isAdaFirst ? values : values.toReversed();
+
+        const earlier = await song.put({ [field]: first });
+        const later = await song.put({ [field]: second });
+        const sameAsStored = await song.put({ [field]: first });
+
+        expect(earlier.status).toBe(200);
+        expect(later.status).toBe(CONFLICT);
+        expect(await readJson(later, conflictSchema)).toEqual({
+          error: 'change-conflict',
+          fields: [field],
+        });
+        expect(sameAsStored.status).toBe(200);
+        expect((await song.readSong())[field]).toEqual(first);
+      },
+    );
+
+    it.each([{ isLineupFirst: true }, { isLineupFirst: false }])(
+      'keeps the lineup one changed and the charts the other changed, lineup first $isLineupFirst',
+      async ({ isLineupFirst }) => {
+        const song = await openPlayedSong();
+        const [defaultLineup] = song.lineups;
+        const [charts] = song.charts;
+        const changes = [{ defaultLineup }, { charts }];
+        const [first = {}, second = {}] = isLineupFirst ? changes : changes.toReversed();
+
+        const statuses = [(await song.put(first)).status, (await song.put(second)).status];
+
+        expect(statuses).toEqual([200, 200]);
+        expect(await song.readSong()).toEqual({ defaultLineup, charts });
+      },
+    );
+  });
+
   describe('two members change one field of a song', () => {
     const artistSchema = z.object({ song: z.object({ artist: z.string(), title: z.string() }) });
     const conflictSchema = z.object({ error: z.string(), fields: z.array(z.string()) });
@@ -1546,6 +1649,16 @@ describe('songs controller (back-e2e)', () => {
 
       expect(later.status).toBe(200);
       expect(await readSong()).toEqual({ artist: 'Ohm', title: 'Giant Steps' });
+    });
+
+    it('refuses as empty a change that names what its author saw and nothing else', async () => {
+      const { put, readSong } = await openSongByVolt();
+
+      const empty = await put({ seen: { artist: 'Volt' } });
+
+      expect(empty.status).toBe(400);
+      expect(await empty.json()).toEqual({ error: 'empty-update' });
+      expect((await readSong()).artist).toBe('Volt');
     });
 
     it('applies a change that types the value the song already holds, or whose author saw it', async () => {

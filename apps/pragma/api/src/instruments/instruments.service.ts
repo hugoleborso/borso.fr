@@ -1,6 +1,8 @@
 import { isReorderOfTheSameIds } from '../helpers/ordering/reorder.core';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import type { Lineup } from '@domain/lineup.core';
+import { listOrderConflicts } from '@domain/setlist-order.core';
+import { refuseConflictingChange } from '../helpers/persistence/seen-change.core';
 import { pickReference, refuseUnresolvedReference, resolveReference } from '../mcp/mcp.service';
 import { comparePositionThenName, foldPlayersIntoInstruments } from './instrument-players.core';
 import { type InstrumentToolView, projectInstrumentForTool } from './instrument-tool.core';
@@ -17,7 +19,7 @@ import {
   type InstrumentUpdates,
   type InstrumentWithPlayersRow,
   insertInstrument,
-  listInstrumentIdsWithin,
+  listInstrumentsWithin,
   listInstrumentPlayerLinks,
   listInstruments,
   listMemberNames,
@@ -61,7 +63,7 @@ export async function patchInstrument(
   if (input.position !== undefined) updates.position = input.position;
   addWideEventFields({ 'instrument.id': id, 'instrument.changed': Object.keys(updates) });
   if (Object.keys(updates).length === 0) return { kind: 'empty' };
-  const instrument = await updateInstrument(id, updates);
+  const instrument = await updateInstrument(id, { ...updates, seen: input.seen });
   if (instrument === null) return { kind: 'not-found' };
   return { kind: 'ok', instrument: { ...instrument, players: await listPlayersOfInstrument(id) } };
 }
@@ -72,17 +74,25 @@ export type ReorderInstrumentsResult =
 
 type InstrumentReorder = { kind: 'ok' } | { kind: 'stale' };
 
-export async function reorderInstruments(
-  instrumentIds: readonly string[],
-): Promise<ReorderInstrumentsResult> {
+export interface RequestedInstrumentOrder {
+  readonly instrumentIds: readonly string[];
+  readonly instrumentIdsSeen?: readonly string[] | undefined;
+}
+
+export async function reorderInstruments({
+  instrumentIds,
+  instrumentIdsSeen,
+}: RequestedInstrumentOrder): Promise<ReorderInstrumentsResult> {
   addWideEventFields({ 'instrument.reordered': instrumentIds.length });
   const reorder = await runInOneInstrumentTransaction(
     async (executor): Promise<InstrumentReorder> => {
       const areInstrumentsClaimed = await didClaimInstrumentsWithin(executor, instrumentIds);
       if (!areInstrumentsClaimed) return { kind: 'stale' };
-      const existingIds = await listInstrumentIdsWithin(executor);
+      const existing = await listInstrumentsWithin(executor);
+      const existingIds = existing.toSorted(comparePositionThenName).map(({ id }) => id);
       const isCurrent = isReorderOfTheSameIds(existingIds, instrumentIds);
       if (!isCurrent) return { kind: 'stale' };
+      refuseConflictingChange(listOrderConflicts(instrumentIdsSeen, existingIds, instrumentIds));
       for (const [position, instrumentId] of instrumentIds.entries()) {
         await setInstrumentPositionWithin(executor, instrumentId, position);
       }

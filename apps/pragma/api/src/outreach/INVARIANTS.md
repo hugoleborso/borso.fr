@@ -8,3 +8,6 @@ is relative to `apps/pragma/`.
 
 - The band has one pitch. Saving it again replaces it.
 Held by: `outreach.controller.test.ts` › overwrites the single template row rather than adding a second one
+- When two members type over one field of the outreach template they both saw, the later one is
+  refused and its author is told. The stored value stays as it is.
+Held by: `test/two-changes-to-one-row.test.ts` › refuses the later of two changes of one field, whichever arrives first, and leaves the stored value

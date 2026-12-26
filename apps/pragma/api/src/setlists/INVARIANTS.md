@@ -12,6 +12,14 @@ Held by: `api/src/audience/audience.controller.test.ts` › creates the audience
 - A concert has one audience-choice setlist, even when two first rounds open
   at the same moment.
 Held by: `api/src/audience/audience.controller.test.ts` › creates one audience-choice setlist when two first rounds are opened at the same moment
+- When two members type over one field of one setlist, its name or its vote settings, they both saw, the later one is
+  refused and its author is told. The stored value stays as it is.
+Held by: `test/two-changes-to-one-row.test.ts` › refuses the later of two changes of one field, whichever arrives first, and leaves the stored value
+- Two members who change two different fields of one setlist, its name or its vote settings, both keep their change,
+  whichever arrives first.
+Held by: `test/two-changes-to-one-row.test.ts` › keeps both changes of two different fields of $route, whichever arrives first
+- A refused order of a setlist tells its author the name of the setlist.
+Held by: `test/two-members.test.ts` › tells the author of a refused order the name of the setlist, and leaves the order of the other
 
 ## Session setlist link
 
@@ -52,6 +60,12 @@ Held by: `setlists.controller.test.ts` › refuses an entry for a setlist delete
 Held by: `api/src/idempotent-writes/given-ids.controller.test.ts` › adds a batch of songs once, under the identifiers it names
 - An entry or a break never answers for a setlist it does not belong to.
 Held by: `api/src/idempotent-writes/given-ids.controller.test.ts` › refuses an identifier that belongs to another setlist, and shows nothing of it
+- When two members type over one field of one setlist entry they both saw, the later one is
+  refused and its author is told. The stored value stays as it is.
+Held by: `test/two-changes-to-one-row.test.ts` › refuses the later of two changes of one field, whichever arrives first, and leaves the stored value
+- Two members who change two different fields of one setlist entry both keep their change,
+  whichever arrives first.
+Held by: `test/two-changes-to-one-row.test.ts` › keeps both changes of two different fields of $route, whichever arrives first
 
 ## Setlist break
 
@@ -61,6 +75,9 @@ Held by: `setlist-breaks.controller.test.ts` › compacts songs and breaks into 
 Held by: `setlist-breaks.controller.test.ts` › keeps every position distinct when a break lands while a song is appended
 - Deleting a setlist deletes its breaks.
 Held by: `setlist-breaks.controller.test.ts` › deletes the breaks of a deleted setlist
+- When two members type over one field of one setlist break they both saw, the later one is
+  refused and its author is told. The stored value stays as it is.
+Held by: `test/two-changes-to-one-row.test.ts` › refuses the later of two changes of one field, whichever arrives first, and leaves the stored value
 
 ## Setlist playlist
 

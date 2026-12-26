@@ -253,6 +253,7 @@ export const songMasteryToolInputSchema = songReferenceToolInputSchema.extend({
   member: referenceSchema,
   instrument: referenceSchema,
   score: masteryScoreSchema.nullable(),
+  seen: seenValuesSchema.optional(),
 });
 const chartToolAssignmentShape = {
   instruments: z.array(referenceSchema).optional(),
@@ -263,9 +264,8 @@ export const songChartToolInputSchema = z.union([
   z.object({ ...pdfChartShape, ...chartToolAssignmentShape }),
   z.object({ ...imageChartShape, ...chartToolAssignmentShape }),
 ]);
-export const songSaveToolInputSchema = z
-  .object({ song: referenceSchema.optional() })
-  .extend(
+export const songSeenToolInputSchema = z
+  .object(
     songUpdateFieldsSchema.omit({
       defaultLineup: true,
       charts: true,
@@ -277,8 +277,13 @@ export const songSaveToolInputSchema = z
   .extend({
     defaultLineup: namedLineupSchema.optional(),
     charts: z.array(songChartToolInputSchema).max(SONG_CHARTS_MAX).optional(),
+  });
+export const songSaveToolInputSchema = songSeenToolInputSchema
+  .extend({
+    song: referenceSchema.optional(),
     sourceTracks: listOfSourceTracks(sourceTrackToolInputSchema).optional(),
     sourceTracksSeen: z.array(z.string()).optional(),
+    seen: seenValuesSchema.optional(),
   })
   .refine(isOneTrackKind, BOTH_TRACK_KINDS_REFUSAL);
 export const externalSearchQuerySchema = z.object({

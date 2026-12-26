@@ -1,6 +1,7 @@
 import { desc, eq, sql } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
-import { compositionTable } from './compositions.schema';
+import { refuseUnseenChange } from '../helpers/persistence/seen-change.core';
+import { type CompositionRenameInput, compositionTable } from './compositions.schema';
 import type { CompositionRow } from './compositions.types';
 
 // @FollowsBlueprint repository-projection
@@ -50,18 +51,6 @@ export async function findCompositionWithin(
   return composition ?? null;
 }
 
-export async function findRenamedComposition(
-  id: string,
-  title: string,
-): Promise<CompositionRow | null> {
-  const [composition] = await getDatabase()
-    .update(compositionTable)
-    .set({ title })
-    .where(eq(compositionTable.id, id))
-    .returning(COMPOSITION_PROJECTION);
-  return composition ?? null;
-}
-
 // @FollowsBlueprint repository-conditional-claim
 export async function findClaimedCompositionWithin(
   executor: DatabaseExecutor,
@@ -73,6 +62,21 @@ export async function findClaimedCompositionWithin(
     .where(eq(compositionTable.id, id))
     .returning(COMPOSITION_PROJECTION);
   return composition ?? null;
+}
+
+export async function findRenamedComposition(
+  id: string,
+  { title, seen }: CompositionRenameInput,
+): Promise<CompositionRow | null> {
+  return await getDatabase().transaction(async (executor) => {
+    refuseUnseenChange(seen, { title }, (await findClaimedCompositionWithin(executor, id)) ?? {});
+    const [composition] = await executor
+      .update(compositionTable)
+      .set({ title })
+      .where(eq(compositionTable.id, id))
+      .returning(COMPOSITION_PROJECTION);
+    return composition ?? null;
+  });
 }
 
 export async function linkCompositionToSongWithin(

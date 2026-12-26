@@ -16,7 +16,10 @@ interface SentRow<Name extends BandCollectionName> {
   readonly id: string;
   readonly row: BandRow<Name>;
   readonly changes: Record<string, unknown>;
+  readonly original: Record<string, unknown>;
 }
+
+type TypedRow<Name extends BandCollectionName> = Omit<SentRow<Name>, 'original'>;
 
 function isRowOf<Name extends BandCollectionName>(
   collection: string,
@@ -36,7 +39,27 @@ export function readSubject<Name extends BandCollectionName>(
   const drawn = Object.entries(type === 'delete' ? original : modified);
   const row = Object.fromEntries(drawn.filter(([field]) => field in original || field in changes));
   if (!isRowOf(collection, name, row)) throw new Error(`a change of ${name} holds no row`);
-  return { id: key, row, changes };
+  return { id: key, row, changes, original };
+}
+
+function pickFields(values: Record<string, unknown>, fields: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(values).filter(([field]) => field in fields));
+}
+
+// @FollowsBlueprint core-projection
+export function nameWhatWasSeen<Body extends object>(
+  { original }: Pick<SentRow<BandCollectionName>, 'original'>,
+  body: Body,
+): Body & { seen: Record<string, unknown> } {
+  return { ...body, seen: pickFields(original, body) };
+}
+
+// @FollowsBlueprint core-projection
+export function nameValueSeen(
+  { original }: Pick<SentRow<BandCollectionName>, 'original'>,
+  field: string,
+): { seen: Record<string, unknown> } {
+  return { seen: { [field]: original[field] ?? null } };
 }
 
 // @FollowsBlueprint dto-mapper
@@ -57,19 +80,19 @@ export function describeSessionBody(row: BandRow<'sessions'>, input: unknown) {
 }
 
 // @FollowsBlueprint core-projection
-export function selectHolding({ row, changes }: SentRow<'gearItems'>) {
+export function selectHolding({ row, changes }: TypedRow<'gearItems'>) {
   const isHoldingChanged = 'status' in changes || 'memberId' in changes;
   return isHoldingChanged ? { status: row.status, memberId: row.memberId } : {};
 }
 
 // @FollowsBlueprint core-projection
-export function selectPassage({ row, changes }: SentRow<'inspirations'>) {
+export function selectPassage({ row, changes }: TypedRow<'inspirations'>) {
   const isPassageChanged = 'startSeconds' in changes || 'endSeconds' in changes;
   return isPassageChanged ? { startSeconds: row.startSeconds, endSeconds: row.endSeconds } : {};
 }
 
 // @FollowsBlueprint dto-mapper
-export function describeSongBody({ row }: SentRow<'songs'>) {
+export function describeSongBody({ row }: TypedRow<'songs'>) {
   const tracks = sentSourceTracks.safeParse(row.sourceTracks);
   return {
     ...row,
@@ -79,12 +102,12 @@ export function describeSongBody({ row }: SentRow<'songs'>) {
 }
 
 // @FollowsBlueprint core-projection
-export function selectSourceTracks({ changes }: SentRow<'songs'>) {
+export function selectSourceTracks({ changes }: TypedRow<'songs'>) {
   const tracks = sentSourceTracks.safeParse(changes.sourceTracks);
   return tracks.success ? { sourceTracks: tracks.data } : {};
 }
 
-function selectTypedDuration({ row, changes }: SentRow<'songs'>, wasDurationTyped: unknown) {
+function selectTypedDuration({ row, changes }: TypedRow<'songs'>, wasDurationTyped: unknown) {
   const tracks = sentSourceTracks.safeParse(row.sourceTracks);
   const isSeen = typeof wasDurationTyped === 'boolean';
   if (!('durationSeconds' in changes) || !isSeen || !tracks.success) return {};
@@ -95,7 +118,7 @@ function selectTypedDuration({ row, changes }: SentRow<'songs'>, wasDurationType
 }
 
 // @FollowsBlueprint core-projection
-export function selectSongChanges(song: SentRow<'songs'>, wasDurationTyped: unknown) {
+export function selectSongChanges(song: TypedRow<'songs'>, wasDurationTyped: unknown) {
   const duration = selectTypedDuration(song, wasDurationTyped);
   return { ...song.changes, ...selectSourceTracks(song), ...duration };
 }
@@ -109,12 +132,8 @@ const songUpdateInput = z.looseObject({
     .optional(),
 });
 
-function pickFields(values: Record<string, unknown>, fields: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(values).filter(([field]) => field in fields));
-}
-
 // @FollowsBlueprint core-projection
-export function selectSongBody(song: SentRow<'songs'>, input: unknown) {
+export function selectSongBody(song: TypedRow<'songs'>, input: unknown) {
   const described = songUpdateInput.safeParse(input);
   if (!described.success) return selectSongChanges(song, input);
   const { seen, ...body } = described.data;

@@ -509,7 +509,10 @@ const CASES: readonly Case[] = [
       return () => mutateAsync({ id: 'bass', name: 'Fretless', family: 'harmonic', icon: 'bass' });
     },
     list: 'instruments',
-    sent: { route: 'PUT /api/instruments/bass', body: { name: 'Fretless' } },
+    sent: {
+      route: 'PUT /api/instruments/bass',
+      body: { seen: { name: 'Bass' }, name: 'Fretless' },
+    },
     shown: [{ ...BASS, name: 'Fretless' }, DRUMS],
   },
   {
@@ -517,10 +520,14 @@ const CASES: readonly Case[] = [
     on: 'two instruments',
     useChange: () => {
       const { mutateAsync } = useReorderInstruments();
-      return () => mutateAsync({ instrumentIds: ['drums', 'bass'] });
+      return () =>
+        mutateAsync({ instrumentIds: ['drums', 'bass'], instrumentIdsSeen: ['bass', 'drums'] });
     },
     list: 'instruments',
-    sent: { route: 'PUT /api/instruments/order', body: { instrumentIds: ['drums', 'bass'] } },
+    sent: {
+      route: 'PUT /api/instruments/order',
+      body: { instrumentIdsSeen: ['bass', 'drums'], instrumentIds: ['drums', 'bass'] },
+    },
     shown: [
       { ...BASS, position: 1 },
       { ...DRUMS, position: 0 },
@@ -566,7 +573,10 @@ const CASES: readonly Case[] = [
       return () => mutateAsync({ id: ADA, firstName: 'Ada', color: '#999999' });
     },
     list: 'members',
-    sent: { route: `PUT /api/members/${ADA}`, body: { color: '#999999' } },
+    sent: {
+      route: `PUT /api/members/${ADA}`,
+      body: { seen: { color: '#111111' }, color: '#999999' },
+    },
     shown: [{ id: ADA, color: '#999999' }, { id: BOB }],
   },
   {
@@ -588,7 +598,10 @@ const CASES: readonly Case[] = [
       return () => mutateAsync({ memberId: ADA, instrumentIds: ['drums'] });
     },
     list: 'memberInstruments',
-    sent: { route: `PUT /api/members/${ADA}/instruments`, body: { instrumentIds: ['drums'] } },
+    sent: {
+      route: `PUT /api/members/${ADA}/instruments`,
+      body: { instrumentIdsSeen: ['bass'], instrumentIds: ['drums'] },
+    },
     shown: [
       { memberId: ADA, instrumentId: 'drums' },
       { memberId: BOB, instrumentId: 'drums' },
@@ -604,7 +617,7 @@ const CASES: readonly Case[] = [
     list: 'masteryDefaults',
     sent: {
       route: 'PUT /api/mastery/defaults',
-      body: { memberId: ADA, instrumentId: 'bass', score: 9 },
+      body: { seen: { score: 7 }, memberId: ADA, instrumentId: 'bass', score: 9 },
     },
     shown: [{ memberId: ADA, instrumentId: 'bass', score: 9 }],
   },
@@ -618,7 +631,7 @@ const CASES: readonly Case[] = [
     list: 'masteryDefaults',
     sent: {
       route: 'PUT /api/mastery/defaults',
-      body: { memberId: BOB, instrumentId: 'drums', score: 4 },
+      body: { seen: { score: null }, memberId: BOB, instrumentId: 'drums', score: 4 },
     },
     shown: [
       { memberId: ADA, instrumentId: 'bass', score: 7 },
@@ -644,7 +657,10 @@ const CASES: readonly Case[] = [
       return () => mutateAsync({ a: 'song-1', b: 'song-2', comment: 'Fast' });
     },
     list: 'transitionNotes',
-    sent: { route: 'PUT /api/transition-comments/song-1/song-2', body: { comment: 'Fast' } },
+    sent: {
+      route: 'PUT /api/transition-comments/song-1/song-2',
+      body: { seen: { comment: 'Slow' }, comment: 'Fast' },
+    },
     shown: [{ songAId: 'song-1', songBId: 'song-2', comment: 'Fast' }],
   },
   {
@@ -655,7 +671,10 @@ const CASES: readonly Case[] = [
       return () => mutateAsync({ a: 'song-2', b: 'song-1', comment: 'Wait' });
     },
     list: 'transitionNotes',
-    sent: { route: 'PUT /api/transition-comments/song-2/song-1', body: { comment: 'Wait' } },
+    sent: {
+      route: 'PUT /api/transition-comments/song-2/song-1',
+      body: { seen: { comment: null }, comment: 'Wait' },
+    },
     shown: [{ comment: 'Slow' }, { songAId: 'song-2', songBId: 'song-1', comment: 'Wait' }],
   },
   {
@@ -666,7 +685,7 @@ const CASES: readonly Case[] = [
       return () => mutateAsync({ phone: '+331', email: 'ada@x.org' });
     },
     list: 'me',
-    sent: { route: 'PUT /api/me/contact', body: { email: 'ada@x.org' } },
+    sent: { route: 'PUT /api/me/contact', body: { seen: { email: null }, email: 'ada@x.org' } },
     shown: [{ memberId: ADA, phone: '+331', email: 'ada@x.org' }],
   },
   {
@@ -776,7 +795,7 @@ const CASES: readonly Case[] = [
         });
     },
     list: 'sessions',
-    sent: { route: 'PUT /api/sessions/concert-1', body: { capacity: 120 } },
+    sent: { route: 'PUT /api/sessions/concert-1', body: { seen: { capacity: 80 }, capacity: 120 } },
     shown: [{ ...CONCERT, capacity: 120 }, EARLIER_CONCERT],
   },
   {
@@ -831,7 +850,10 @@ const CASES: readonly Case[] = [
       return () => mutateAsync({ setlistId: 'set-1', name: 'The night' });
     },
     list: 'setlists',
-    sent: { route: 'PUT /api/setlists/set-1', body: { name: 'The night' } },
+    sent: {
+      route: 'PUT /api/setlists/set-1',
+      body: { seen: { name: 'The evening' }, name: 'The night' },
+    },
     shown: [{ ...SETLIST, name: 'The night' }],
   },
   {
@@ -896,7 +918,10 @@ const CASES: readonly Case[] = [
         mutateAsync({ setlistId: 'set-1', entryId: 'entry-1', notes: 'Slow', capo: null });
     },
     list: 'setlistEntries',
-    sent: { route: 'PUT /api/setlists/set-1/entries/entry-1', body: { notes: 'Slow' } },
+    sent: {
+      route: 'PUT /api/setlists/set-1/entries/entry-1',
+      body: { seen: { notes: '' }, notes: 'Slow' },
+    },
     shown: [{ ...OPENER, notes: 'Slow' }, CLOSER],
   },
   {
@@ -978,7 +1003,10 @@ const CASES: readonly Case[] = [
       return () => mutateAsync({ setlistId: 'set-1', breakId: 'break-1', label: 'Raffle' });
     },
     list: 'setlistBreaks',
-    sent: { route: 'PUT /api/setlists/set-1/breaks/break-1', body: { label: 'Raffle' } },
+    sent: {
+      route: 'PUT /api/setlists/set-1/breaks/break-1',
+      body: { seen: { label: 'Bar' }, label: 'Raffle' },
+    },
     shown: [{ ...PAUSE, label: 'Raffle' }],
   },
   {
@@ -1024,7 +1052,7 @@ const CASES: readonly Case[] = [
     list: 'setlists',
     sent: {
       route: 'PUT /api/setlists/set-1/vote-status',
-      body: { status: 'locked' },
+      body: { seen: { status: 'voting' }, status: 'locked' },
     },
     shown: [{ ...SETLIST, status: 'locked' }],
   },
@@ -1038,7 +1066,7 @@ const CASES: readonly Case[] = [
     list: 'setlists',
     sent: {
       route: 'PUT /api/setlists/set-1/vote-status',
-      body: { targetSongCount: 12 },
+      body: { seen: { targetSongCount: 10 }, targetSongCount: 12 },
     },
     shown: [{ ...SETLIST, targetSongCount: 12 }],
   },
@@ -1093,7 +1121,7 @@ const CASES: readonly Case[] = [
     list: 'gearItems',
     sent: {
       route: 'PUT /api/gear-items/concert-0/gear-1',
-      body: { status: 'have', memberId: BOB },
+      body: { seen: { memberId: ADA, status: 'have' }, status: 'have', memberId: BOB },
     },
     shown: [{ ...AMP, memberId: BOB }],
   },
@@ -1105,7 +1133,10 @@ const CASES: readonly Case[] = [
       return () => mutateAsync({ sessionId: 'concert-0', id: 'gear-1', label: 'Bass amp' });
     },
     list: 'gearItems',
-    sent: { route: 'PUT /api/gear-items/concert-0/gear-1', body: { label: 'Bass amp' } },
+    sent: {
+      route: 'PUT /api/gear-items/concert-0/gear-1',
+      body: { seen: { label: 'Amp' }, label: 'Bass amp' },
+    },
     shown: [{ ...AMP, label: 'Bass amp' }],
   },
   {
@@ -1152,7 +1183,7 @@ const CASES: readonly Case[] = [
       return () => mutateAsync({ id: 'task-1', title: 'Picks', notes: 'Nickel' });
     },
     list: 'tasks',
-    sent: { route: 'PUT /api/tasks/task-1', body: { title: 'Picks' } },
+    sent: { route: 'PUT /api/tasks/task-1', body: { seen: { title: 'Strings' }, title: 'Picks' } },
     shown: [{ ...TASK, title: 'Picks' }],
   },
   {
@@ -1185,7 +1216,10 @@ const CASES: readonly Case[] = [
       return () => mutateAsync({ id: 'compo-1', title: 'Avignon' });
     },
     list: 'compositions',
-    sent: { route: 'PATCH /api/compositions/compo-1', body: { title: 'Avignon' } },
+    sent: {
+      route: 'PATCH /api/compositions/compo-1',
+      body: { seen: { title: 'New 7' }, title: 'Avignon' },
+    },
     shown: [{ ...COMPOSITION, title: 'Avignon' }],
   },
   {
@@ -1233,7 +1267,10 @@ const CASES: readonly Case[] = [
       return () => mutateAsync({ compositionId: 'compo-1', laneId: 'lane-1', name: 'Kit' });
     },
     list: 'sketchLanes',
-    sent: { route: 'PATCH /api/sketches/compo-1/lanes/lane-1', body: { name: 'Kit' } },
+    sent: {
+      route: 'PATCH /api/sketches/compo-1/lanes/lane-1',
+      body: { seen: { name: 'Drums' }, name: 'Kit' },
+    },
     shown: [{ ...LANE, name: 'Kit' }],
   },
   {
@@ -1282,7 +1319,10 @@ const CASES: readonly Case[] = [
         });
     },
     list: 'sketchClips',
-    sent: { route: 'PATCH /api/sketches/compo-1/clips/clip-1', body: { offsetSeconds: 9 } },
+    sent: {
+      route: 'PATCH /api/sketches/compo-1/clips/clip-1',
+      body: { seen: { offsetSeconds: 4 }, offsetSeconds: 9 },
+    },
     shown: [{ ...CLIP, offsetSeconds: 9 }],
   },
   {
@@ -1330,7 +1370,10 @@ const CASES: readonly Case[] = [
         mutateAsync({ id: 'insp-1', changes: { ...INSPIRATION_FIELDS, note: 'the bass' } });
     },
     list: 'inspirations',
-    sent: { route: 'PATCH /api/inspirations/insp-1', body: { note: 'the bass' } },
+    sent: {
+      route: 'PATCH /api/inspirations/insp-1',
+      body: { seen: { note: 'the trumpet' }, note: 'the bass' },
+    },
     shown: [{ ...INSPIRATION, note: 'the bass' }],
   },
   {
@@ -1342,7 +1385,10 @@ const CASES: readonly Case[] = [
         mutateAsync({ id: 'insp-1', changes: { ...INSPIRATION_FIELDS, endSeconds: 70 } });
     },
     list: 'inspirations',
-    sent: { route: 'PATCH /api/inspirations/insp-1', body: { startSeconds: 52, endSeconds: 70 } },
+    sent: {
+      route: 'PATCH /api/inspirations/insp-1',
+      body: { seen: { endSeconds: 64, startSeconds: 52 }, startSeconds: 52, endSeconds: 70 },
+    },
     shown: [{ ...INSPIRATION, endSeconds: 70 }],
   },
   {
@@ -1382,7 +1428,10 @@ const CASES: readonly Case[] = [
       return () => mutateAsync({ id: 'better-1', title: 'Dark mode', status: 'shipped' });
     },
     list: 'improvements',
-    sent: { route: 'PUT /api/improvements/better-1', body: { status: 'shipped' } },
+    sent: {
+      route: 'PUT /api/improvements/better-1',
+      body: { seen: { status: 'idea' }, status: 'shipped' },
+    },
     shown: [{ ...IMPROVEMENT, status: 'shipped' }, UNVOTED],
   },
   {
@@ -1437,7 +1486,7 @@ const CASES: readonly Case[] = [
       return () => mutateAsync({ id: 'bar-1', status: 'booked', availableSupport: [] });
     },
     list: 'bars',
-    sent: { route: 'PUT /api/bars/bar-1', body: { status: 'booked' } },
+    sent: { route: 'PUT /api/bars/bar-1', body: { seen: { status: 'lead' }, status: 'booked' } },
     shown: [{ ...BAR, status: 'booked' }],
   },
   {
@@ -1485,7 +1534,10 @@ const CASES: readonly Case[] = [
       return () => mutateAsync({ body: 'Good evening' });
     },
     list: 'outreachTemplate',
-    sent: { route: 'PUT /api/outreach/template', body: { body: 'Good evening' } },
+    sent: {
+      route: 'PUT /api/outreach/template',
+      body: { seen: { body: 'Hello' }, body: 'Good evening' },
+    },
     shown: [{ body: 'Good evening' }],
   },
   {
@@ -1551,7 +1603,11 @@ const CASES: readonly Case[] = [
     list: 'announcements',
     sent: {
       route: 'PATCH /api/concert-registrations/concerts/concert-1/announcement',
-      body: { prizeLabel: '2 tickets', prizeIcon: 'ticket' },
+      body: {
+        seen: { prizeIcon: 'beer', prizeLabel: '3 beers' },
+        prizeLabel: '2 tickets',
+        prizeIcon: 'ticket',
+      },
     },
     shown: [{ ...ANNOUNCEMENT, prizeLabel: '2 tickets', prizeIcon: 'ticket' }],
   },

@@ -324,6 +324,45 @@ describe('instruments controller (back-e2e)', () => {
     expect(listed.instruments.map((row) => row.name)).toEqual(['Drums', 'Voice']);
   });
 
+  it('refuses the later of two different orders of the instruments, whichever arrives first, and leaves the stored order', async () => {
+    for (const isAdaFirst of [true, false]) {
+      await truncateAllTables(testDatabase());
+      const { app, cookieHeader } = await buildAuthenticatedApp();
+      const voice = await createInstrument(app, cookieHeader, { name: 'Voice', family: 'vocal' });
+      const keys = await createInstrument(app, cookieHeader, { name: 'Keys', family: 'harmonic' });
+      const drums = await createInstrument(app, cookieHeader, {
+        name: 'Drums',
+        family: 'percussive',
+      });
+      const seen = [voice, keys, drums];
+      const orders = [
+        [keys, voice, drums],
+        [drums, keys, voice],
+      ];
+      const [first = [], second = []] = isAdaFirst ? orders : orders.toReversed();
+      const reorder = async (instrumentIds: readonly string[], instrumentIdsSeen = seen) =>
+        await jsonRequest(app, '/api/instruments/order', {
+          method: 'PUT',
+          body: { instrumentIds, instrumentIdsSeen },
+          cookieHeader,
+        });
+
+      const earlier = await reorder(first);
+      const later = await reorder(second);
+      const listed = await readJson(
+        await jsonRequest(app, '/api/instruments', { cookieHeader }),
+        instrumentListEnvelope,
+      );
+      const seenNow = await reorder(second, first);
+
+      expect(earlier.status).toBe(200);
+      expect(later.status).toBe(409);
+      expect(await later.json()).toEqual({ error: 'change-conflict', fields: ['order'] });
+      expect(listed.instruments.map((row) => row.id)).toEqual(first);
+      expect(seenNow.status).toBe(200);
+    }
+  });
+
   it('refuses a reorder that does not name every instrument, with 409', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();
     const voiceId = await createInstrument(app, cookieHeader, { name: 'Voice', family: 'vocal' });

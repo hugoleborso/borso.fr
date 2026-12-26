@@ -12,6 +12,8 @@ import {
   useSetlistEntries,
   useUpdateSetlistEntry,
 } from '@site/lib/queries/setlist-entries.queries';
+import { useSetlistsList } from '@site/lib/queries/setlists.queries';
+import { useTasksList, useUpdateTask } from '@site/lib/queries/tasks.queries';
 import { useSetVoteStatus, useVoteBoard } from '@site/lib/queries/voting.queries';
 import { readBandRefusals } from '@site/lib/band/told-refusals.store';
 import { useCreateSong, useSongsList, useUpdateSong } from '@site/lib/queries/songs.queries';
@@ -244,6 +246,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     const { result } = renderHook(
       () => ({
         list: useSetlistEntries(setlistId),
+        setlists: useSetlistsList(),
         reorder: useReorderSetlist(),
         create: useCreateSong(),
         add: useAddSetlistEntries(),
@@ -253,6 +256,9 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     );
     const songsOnPhone = () => result.current.list.data?.entries.map(({ songId }) => songId);
     await waitFor(() => expect(songsOnPhone()).toHaveLength(3), { timeout: ANSWER_TIMEOUT_MS });
+    await waitFor(() => expect(result.current.setlists.data?.setlists).toHaveLength(1), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
     const expectOrder = async (songIds: readonly string[]): Promise<void> => {
       await waitFor(async () => expect(await listSongsOnServer(setlistId)).toEqual(songIds), {
         timeout: ANSWER_TIMEOUT_MS,
@@ -288,6 +294,62 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     setlist.findNetworkAgain();
 
     await setlist.expectOrder([third.songId, added.songId, first.songId]);
+  });
+
+  it('tells the author of a refused order the name of the setlist, and leaves the order of the other', async () => {
+    const setlist = await openSetlist();
+    const { setlistId, first, second, third } = setlist;
+    setlist.leaveNetwork();
+    const entryIds = [third, second, first].map(({ entryId }) => entryId);
+    act(() => setlist.screen().reorder.mutate({ setlistId, entryIds }));
+    await askAsBoris(`/api/setlists/${setlistId}/reorder`, {
+      method: 'PUT',
+      body: { entryIds: [second, first, third].map(({ entryId }) => entryId) },
+    });
+
+    setlist.findNetworkAgain();
+
+    await waitFor(() => expect(setlist.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    expect(setlist.refusals()[0]).toMatchObject({
+      status: 409,
+      body: { error: 'change-conflict', fields: ['order'] },
+      metadata: { things: [{ collection: 'setlists', key: setlistId, name: 'Set' }] },
+    });
+    expect(readBandRefusals()).toMatchObject([{ name: 'Set' }]);
+    expect(await listSongsOnServer(setlistId)).toEqual([second.songId, first.songId, third.songId]);
+  });
+
+  it('refuses the later title of a task kept with no network, and tells its author what they typed', async () => {
+    const created = await askAsBoris('/api/tasks', {
+      method: 'POST',
+      body: { title: 'Rent a van' },
+    });
+    const { id } = (await readJson(created, z.object({ task: z.object({ id: z.guid() }) }))).task;
+    const phone = await openPhone(anna);
+    const { result } = renderHook(() => ({ list: useTasksList(), update: useUpdateTask() }), {
+      wrapper: phone.wrapper,
+    });
+    const titlesOnPhone = () => result.current.list.data?.tasks.map(({ title }) => title);
+    await waitFor(() => expect(titlesOnPhone()).toEqual(['Rent a van']), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+    phone.leaveNetwork();
+    act(() => result.current.update.mutate({ id, title: 'Rent a truck', notes: 'Ask Leo' }));
+    await askAsBoris(`/api/tasks/${id}`, { method: 'PUT', body: { title: 'Borrow a van' } });
+
+    phone.findNetworkAgain();
+
+    await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    expect(phone.refusals()[0]).toMatchObject({
+      status: 409,
+      body: { error: 'change-conflict', fields: ['title'] },
+    });
+    expect(readBandRefusals()).toMatchObject([
+      { name: 'Rent a van', typedTexts: ['Rent a truck', 'Ask Leo'] },
+    ]);
+    await waitFor(() => expect(titlesOnPhone()).toEqual(['Borrow a van']), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
   });
 
   it('keeps the song one created then added, both with no network, and the new order of the other', async () => {

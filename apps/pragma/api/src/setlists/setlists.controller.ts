@@ -93,8 +93,7 @@ export function buildSetlistsRouter() {
       zValidator('json', setlistVoteStatusSchema),
       async (context) => {
         const { id } = context.req.valid('param');
-        const { status, targetSongCount } = context.req.valid('json');
-        const outcome = await setVoteStatus({ setlistId: id, status, targetSongCount });
+        const outcome = await setVoteStatus({ setlistId: id, ...context.req.valid('json') });
         if (outcome.kind === 'setlist-not-found') return context.json({ error: 'not-found' }, 404);
         return context.json({ ok: true });
       },
@@ -154,8 +153,7 @@ export function buildSetlistsRouter() {
       zValidator('json', setlistRenameSchema),
       async (context) => {
         const { id } = context.req.valid('param');
-        const { name } = context.req.valid('json');
-        const renamed = await renameSetlist(id, name, readActor(context));
+        const renamed = await renameSetlist(id, context.req.valid('json'), readActor(context));
         if (renamed.kind === 'not-found') return context.json({ error: 'not-found' }, 404);
         if (renamed.kind === 'not-renamable') {
           return context.json({ error: 'setlist-not-renamable' }, 409);
@@ -279,8 +277,8 @@ export function buildSetlistsRouter() {
       zValidator('json', setlistBreakUpdateSchema),
       async (context) => {
         const { id, breakId } = context.req.valid('param');
-        const { label } = context.req.valid('json');
-        const renamed = await renameBreak(id, breakId, label, readActor(context));
+        const rename = context.req.valid('json');
+        const renamed = await renameBreak(id, breakId, rename, readActor(context));
         if (renamed.kind === 'not-found') return context.json({ error: 'not-found' }, 404);
         return context.json({ setlistBreak: renamed.setlistBreak, breaks: renamed.breaks });
       },

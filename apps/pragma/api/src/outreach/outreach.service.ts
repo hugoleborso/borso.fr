@@ -1,4 +1,5 @@
 import { findOutreachTemplateBody, upsertOutreachTemplateBody } from './outreach.repository';
+import type { SeenValues } from '../helpers/persistence/seen-change.core';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export async function getOutreachTemplate(): Promise<{ body: string | null }> {
@@ -7,7 +8,10 @@ export async function getOutreachTemplate(): Promise<{ body: string | null }> {
   return { body };
 }
 
-export async function saveOutreachTemplate(body: string): Promise<{ body: string }> {
+export async function saveOutreachTemplate(
+  body: string,
+  seen?: SeenValues,
+): Promise<{ body: string }> {
   addWideEventFields({ 'outreach.template_length': body.length });
-  return { body: await upsertOutreachTemplateBody(body) };
+  return { body: await upsertOutreachTemplateBody(body, seen) };
 }

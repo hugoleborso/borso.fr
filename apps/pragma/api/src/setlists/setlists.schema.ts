@@ -16,6 +16,7 @@ import {
 } from '@domain/input-limits.core';
 import { integer, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
 import { namedLineupSchema, referenceSchema } from '../mcp/tool-input.schema';
 import { normalizeLineup, type StoredLineupValue } from '@domain/lineup.core';
 import { hasNoDuplicate, isEveryEntryNamed } from './setlists.schema.utils';
@@ -96,7 +97,10 @@ export const setlistBreakCreateSchema = z.object({
   label: setlistBreakLabelSchema.default(''),
 });
 
-export const setlistBreakUpdateSchema = z.object({ label: setlistBreakLabelSchema });
+export const setlistBreakUpdateSchema = z.object({
+  label: setlistBreakLabelSchema,
+  seen: seenValuesSchema.optional(),
+});
 
 export const setlistBreakIdParamSchema = z.object({
   id: z.guid(),
@@ -128,7 +132,9 @@ export const setlistEntryCreateSchema = z.object({
   notes: setlistEntryFieldShape.notes.default(''),
 });
 
-export const setlistEntryUpdateSchema = z.object(setlistEntryFieldShape).partial();
+export const setlistEntryUpdateSchema = z
+  .object({ ...setlistEntryFieldShape, seen: seenValuesSchema })
+  .partial();
 
 export const SETLIST_BATCH_ADD_MAX = 200;
 
@@ -154,6 +160,7 @@ export const setlistCreateSchema = z.object({
 
 export const setlistRenameSchema = z.object({
   name: z.string().trim().max(SETLIST_NAME_MAX_LENGTH),
+  seen: seenValuesSchema.optional(),
 });
 
 export const setlistSpotifyPlaylistSchema = z.object({
@@ -172,6 +179,7 @@ export const setlistVoteStatusSchema = z
       .max(TARGET_SONG_COUNT_MAX)
       .nullable()
       .default(null),
+    seen: seenValuesSchema.optional(),
   })
   .refine(({ status, targetSongCount }) => status !== undefined || targetSongCount !== null);
 
@@ -214,6 +222,7 @@ export const setlistSaveToolInputSchema = z.object({
   name: setlistRenameSchema.shape.name.optional(),
   session: referenceSchema.optional(),
   songs: z.array(referenceSchema).optional(),
+  seen: seenValuesSchema.optional(),
 });
 export const setlistLinkToolInputSchema = z.object({
   ...setlistReferenceShape,
@@ -228,10 +237,14 @@ export const setlistEntriesRemoveToolInputSchema = z.object({
   ...setlistReferenceShape,
   entries: z.array(referenceSchema).min(1),
 });
-export const setlistEntryChangeToolInputSchema = z
-  .object({ ...setlistReferenceShape, entry: referenceSchema })
-  .extend(setlistEntryUpdateSchema.omit({ songId: true, lineupOverride: true }).shape)
+export const setlistEntrySeenToolInputSchema = z
+  .object(setlistEntryUpdateSchema.omit({ songId: true, lineupOverride: true, seen: true }).shape)
   .extend({ lineupOverride: namedLineupSchema.nullable().optional() });
+export const setlistEntryChangeToolInputSchema = setlistEntrySeenToolInputSchema.extend({
+  ...setlistReferenceShape,
+  entry: referenceSchema,
+  seen: seenValuesSchema.optional(),
+});
 export const setlistReorderReferencesToolInputSchema = z.object({
   ...setlistReferenceShape,
   order: z.array(referenceSchema).min(1).optional(),
@@ -239,6 +252,7 @@ export const setlistReorderReferencesToolInputSchema = z.object({
     .object({ entry: referenceSchema, position: z.number().int().min(1).max(POSITION_MAX) })
     .optional(),
   swap: z.array(referenceSchema).length(SWAPPED_ENTRY_COUNT).optional(),
+  entryIdsSeen: z.array(referenceSchema).optional(),
 });
 export const setlistBreakSaveToolInputSchema = z.object({
   ...setlistReferenceShape,
@@ -246,4 +260,5 @@ export const setlistBreakSaveToolInputSchema = z.object({
   after: referenceSchema.optional(),
   label: setlistBreakLabelSchema.optional(),
   remove: z.boolean().optional(),
+  seen: seenValuesSchema.optional(),
 });

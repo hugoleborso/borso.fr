@@ -8,6 +8,7 @@ import {
   arrangeSeenReorder,
   type SongPlace,
 } from '@domain/setlist-order.core';
+import { hasAnyField } from '../helpers/persistence/partial-update.utils';
 import { refuseConflictingChange } from '../helpers/persistence/seen-change.core';
 import {
   deleteEntryWithin,
@@ -172,9 +173,9 @@ export async function patchEntry(
   addWideEventFields({
     'setlist.id': setlistId,
     'setlist_entry.id': entryId,
-    'setlist_entry.changed': Object.keys(input),
+    'setlist_entry.changed': Object.keys(input).filter((field) => field !== 'seen'),
   });
-  if (Object.keys(input).length === 0) return { kind: 'empty' };
+  if (!hasAnyField(input)) return { kind: 'empty' };
   const entry = await updateEntry(setlistId, entryId, input);
   if (entry === null) return { kind: 'not-found' };
   await notifySetlistChangedById(setlistId, actor);

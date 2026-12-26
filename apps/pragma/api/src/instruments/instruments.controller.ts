@@ -29,8 +29,7 @@ export function buildInstrumentsRouter() {
       return context.json({ instrument }, 201);
     })
     .put('/order', zValidator('json', instrumentOrderSchema), async (context) => {
-      const { instrumentIds } = context.req.valid('json');
-      const reordered = await reorderInstruments(instrumentIds);
+      const reordered = await reorderInstruments(context.req.valid('json'));
       if (reordered.kind === 'stale') return context.json({ error: 'reorder-stale' }, 409);
       return context.json({ instruments: reordered.instruments });
     })

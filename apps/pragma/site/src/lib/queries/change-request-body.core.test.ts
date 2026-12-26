@@ -8,6 +8,8 @@ import { fillStoredChange } from '../band/waiting-changes.core';
 import {
   describeSessionBody,
   describeSongBody,
+  nameValueSeen,
+  nameWhatWasSeen,
   readSubject,
   selectHolding,
   selectPassage,
@@ -32,6 +34,31 @@ function changeOf(type: 'insert' | 'update' | 'delete'): ChangeToSend {
 }
 
 // @FollowsBlueprint test-pure-unit
+describe('what the author of a change saw', () => {
+  const sent = { original: { title: 'Strings', notes: 'Nickel', dueDate: null } };
+
+  it('names each field a body sends as its author saw it, and no other', () => {
+    expect(nameWhatWasSeen(sent, { title: 'Picks', dueDate: '2099-03-01' })).toEqual({
+      title: 'Picks',
+      dueDate: '2099-03-01',
+      seen: { title: 'Strings', dueDate: null },
+    });
+  });
+
+  it('names nothing seen of a field the row did not hold yet', () => {
+    expect(nameWhatWasSeen({ original: {} }, { title: 'Picks' })).toEqual({
+      title: 'Picks',
+      seen: {},
+    });
+  });
+
+  it('names one value as its author saw it, and none when the row did not exist', () => {
+    expect(nameValueSeen(sent, 'title')).toEqual({ seen: { title: 'Strings' } });
+    expect(nameValueSeen(sent, 'dueDate')).toEqual({ seen: { dueDate: null } });
+    expect(nameValueSeen({ original: {} }, 'score')).toEqual({ seen: { score: null } });
+  });
+});
+
 describe('readSubject', () => {
   it('reads the row as it is after the change, or as it was before a deletion', () => {
     expect(readSubject(changeOf('update'), 'tasks')).toMatchObject({
@@ -40,6 +67,10 @@ describe('readSubject', () => {
       changes: { title: 'New strings' },
     });
     expect(readSubject(changeOf('delete'), 'tasks').row).toMatchObject({ title: 'Strings' });
+  });
+
+  it('reads the row its author saw when the change was made', () => {
+    expect(readSubject(changeOf('update'), 'tasks').original).toEqual(TASK);
   });
 
   it.each(

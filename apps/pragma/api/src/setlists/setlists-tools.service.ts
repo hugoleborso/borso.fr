@@ -74,7 +74,7 @@ import type { SetlistEntryPersistedUpdate } from './setlists.schema';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { resolveSessionId } from '../sessions/sessions.service';
-export { defineDeletion, type ToolActor } from '../mcp/mcp.service';
+export { buildSeenUpdate, defineDeletion, type ToolActor } from '../mcp/mcp.service';
 export { resolveSongIds } from '../songs/songs.service';
 
 export async function resolveSetlistId(reference: string): Promise<string> {
@@ -203,9 +203,11 @@ export async function reorderEntriesForTool(
 ): Promise<ToolReorderResult> {
   const request = await resolveReorderRequest(setlistId, references);
   const currentIds = (await listEntries(setlistId)).map((entry) => entry.id);
-  const entryIds = planEntryOrder(currentIds, request);
+  const entryIdsSeen =
+    references.entryIdsSeen && (await resolveEntryIds(setlistId, references.entryIdsSeen));
+  const entryIds = planEntryOrder(entryIdsSeen ?? currentIds, request);
   if (entryIds === null) return { kind: 'empty' };
-  return await reorderEntries(setlistId, { entryIds }, actor);
+  return await reorderEntries(setlistId, { entryIds, entryIdsSeen }, actor);
 }
 
 export async function readEntryTitlesInOrder(setlistId: string): Promise<string[]> {

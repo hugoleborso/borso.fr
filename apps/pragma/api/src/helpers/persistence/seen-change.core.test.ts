@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   ChangeConflictError,
+  mergeSeenSet,
   listConflictingFields,
   readChangeConflict,
   refuseConflictingChange,
@@ -99,5 +100,29 @@ describe('refuseUnseenChange', () => {
     expect(() => refuseConflictingChange(['order'])).toThrow(
       expect.objectContaining({ fields: ['order'] }),
     );
+  });
+});
+
+describe('mergeSeenSet', () => {
+  it('replaces the stored set when its author names nothing seen', () => {
+    expect(mergeSeenSet(undefined, ['bass'], ['drums', 'keys'])).toEqual(['bass']);
+  });
+
+  it('keeps what another member added and adds what its author added', () => {
+    expect(mergeSeenSet(['drums'], ['drums', 'bass'], ['drums', 'keys'])).toEqual([
+      'drums',
+      'keys',
+      'bass',
+    ]);
+  });
+
+  it('removes what its author removed and leaves out what another member removed', () => {
+    expect(mergeSeenSet(['drums', 'keys', 'bass'], ['keys', 'bass'], ['drums', 'keys'])).toEqual([
+      'keys',
+    ]);
+  });
+
+  it('names once a member both of them added', () => {
+    expect(mergeSeenSet([], ['bass'], ['bass'])).toEqual(['bass']);
   });
 });

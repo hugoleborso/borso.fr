@@ -121,7 +121,12 @@ describe('the public page tab of a concert', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(async () => {
       expect(await sentPatches(fetchStub)).toEqual([
-        { message: null, prizeLabel: '2 tickets', prizeIcon: 'ticket' },
+        {
+          message: null,
+          prizeLabel: '2 tickets',
+          prizeIcon: 'ticket',
+          seen: { message: 'Free entry', prizeLabel: '3 beers', prizeIcon: 'beer' },
+        },
       ]);
     });
   });

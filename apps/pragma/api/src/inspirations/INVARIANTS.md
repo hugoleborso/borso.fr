@@ -13,3 +13,9 @@ Held by: `inspirations.controller.test.ts` › refuses to delete an inspiration 
 Held by: `inspirations.controller.test.ts` › holds the edits two members made to different fields of one inspiration
 - Deleting its author keeps the inspiration.
 Held by: `api/src/members/members.controller.test.ts` › keeps the inspirations of a deleted member with no author
+- When two members type over one field of one inspiration they both saw, the later one is
+  refused and its author is told. The stored value stays as it is.
+Held by: `test/two-changes-to-one-row.test.ts` › refuses the later of two changes of one field, whichever arrives first, and leaves the stored value
+- Two members who change two different fields of one inspiration both keep their change,
+  whichever arrives first.
+Held by: `test/two-changes-to-one-row.test.ts` › keeps both changes of two different fields of $route, whichever arrives first

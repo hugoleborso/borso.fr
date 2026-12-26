@@ -190,9 +190,9 @@ describe('the setlist editor page', () => {
   });
 
   it.each([
-    ['Notes', 'Slow', 'Slow intro', { notes: 'Slow intro' }],
-    ['Key', 'D', 'Dm', { keyOverride: 'Dm' }],
-    ['Capo', '1', '2', { capo: 2 }],
+    ['Notes', 'Slow', 'Slow intro', { notes: 'Slow intro', seen: { notes: 'Slow' } }],
+    ['Key', 'D', 'Dm', { keyOverride: 'Dm', seen: { keyOverride: 'D' } }],
+    ['Capo', '1', '2', { capo: 2, seen: { capo: 1 } }],
   ])(
     'sends what was typed in %s during a save once the sheet is closed',
     async (label, firstText, lastText, sentPatch) => {
@@ -238,7 +238,7 @@ describe('the setlist editor page', () => {
     await new Promise((resolve) => setTimeout(resolve, TEXT_SAVE_PAUSE_MS));
     energyAnswer.resolve(jsonResponse({ error: 'refused' }, 422));
     await waitFor(() => expect(sent).toHaveLength(2), { timeout: 3_000 });
-    expect(sent[1]).toStrictEqual({ capo: 2 });
+    expect(sent[1]).toStrictEqual({ capo: 2, seen: { capo: null } });
     await flushTasks();
     expect(screen.getByText('The server refused a change.')).toBeTruthy();
   });

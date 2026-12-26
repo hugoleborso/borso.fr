@@ -51,6 +51,18 @@ export function refuseUnseenChange(
   refuseConflictingChange(listConflictingFields(seen, written, stored));
 }
 
+// @FollowsBlueprint core-decision
+export function mergeSeenSet(
+  seen: readonly string[] | undefined,
+  written: readonly string[],
+  stored: readonly string[],
+): string[] {
+  if (seen === undefined) return [...written];
+  const kept = stored.filter((id) => !seen.includes(id) || written.includes(id));
+  const added = written.filter((id) => !seen.includes(id) && !stored.includes(id));
+  return [...kept, ...added];
+}
+
 export function readChangeConflict(
   error: unknown,
 ): { readonly error: typeof CHANGE_CONFLICT; readonly fields: readonly string[] } | null {

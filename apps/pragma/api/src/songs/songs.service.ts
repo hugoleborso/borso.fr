@@ -24,6 +24,7 @@ export { readSpotifyCredentials } from './spotify.adapter';
 import { readSongMasteryForTool } from '../mastery/mastery.service';
 export { writeMasteryOverride } from '../mastery/mastery.service';
 export {
+  buildSeenUpdate,
   confirmUpdate,
   defineDeletion,
   defineTool,
@@ -53,6 +54,7 @@ import type { SongRow } from './song-row.repository';
 import { type SongUpdateOutcome, updateSong } from './song-update.repository';
 import { songCreateInputSchema, type songUpdateInputSchema } from './songs.schema';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { hasAnyField } from '../helpers/persistence/partial-update.utils';
 export { buildSongCreate, buildSongUpdate } from './song-tool-input.service';
 
 type SongMasteryToolView = Awaited<ReturnType<typeof readSongMasteryForTool>>;
@@ -200,7 +202,7 @@ export async function patchSong(
   options: SpotifyLookupOptions = {},
 ): Promise<SongPatchOutcome> {
   addWideEventFields({ 'song.id': id, 'song.changed': Object.keys(input) });
-  if (Object.keys(input).length === 0) return { kind: 'empty' };
+  if (!hasAnyField(input)) return { kind: 'empty' };
   const previous = input.defaultLineup === undefined ? null : await findSongById(id);
   let write: SongUpdateOutcome;
   try {

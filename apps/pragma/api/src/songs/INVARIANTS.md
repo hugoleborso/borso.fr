@@ -126,3 +126,12 @@ Held by: `songs.controller.test.ts` › cascades the mastery overrides on song d
 Held by: `songs.controller.test.ts` › deletes the setlist entries naming a deleted song, and keeps the setlist
 - Deleting a song keeps the composition it came from, and its sketch.
 Held by: `songs.controller.test.ts` › keeps the composition and its sketch when its catalogue song is deleted, and clears the link
+- When two members change the lineup, or the charts, of one song they both saw,
+  the later one is refused and its author is told.
+Held by: `songs.controller.test.ts` › refuses the later $field typed over the one both members saw, Ada first $isAdaFirst
+- Two members who change the lineup and the charts of one song both keep their
+  change, whichever arrives first.
+Held by: `songs.controller.test.ts` › keeps the lineup one changed and the charts the other changed, lineup first $isLineupFirst
+- The song page saves only the field a member typed, with what its form showed,
+  when another member changed the song while the form was open.
+Held by: `site/src/routes/catalog/SongEditPage.test.tsx` › names in a save only what the member typed, with what the form showed, though another member changed the song under it

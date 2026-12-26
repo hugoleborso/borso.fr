@@ -1,6 +1,7 @@
 import { desc, eq, sql } from 'drizzle-orm';
 import { compositionTable } from '../compositions/compositions.schema';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
+import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
 import { memberTable } from '../members/members.schema';
 import { sketchClipTable, sketchLaneTable } from '../sketches/sketches.schema';
 import { inspirationTable } from './inspirations.schema';
@@ -98,7 +99,14 @@ export async function didUpdateInspirationWithin(
   executor: DatabaseExecutor,
   id: string,
   changes: InspirationChanges,
+  seen?: SeenValues,
 ): Promise<boolean> {
+  const [stored] = await executor
+    .update(inspirationTable)
+    .set({ title: sql`${inspirationTable.title}` })
+    .where(eq(inspirationTable.id, id))
+    .returning();
+  refuseUnseenChange(seen, changes, stored ?? {});
   const updated = await executor
     .update(inspirationTable)
     .set(changes)

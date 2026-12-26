@@ -2,7 +2,7 @@ import type { BandCollectionName } from '@domain/read-group.core';
 import { z } from 'zod';
 import { api } from '../api.client';
 import type { BandChangeRequests } from '../band/change-runner.setup';
-import { readSubject } from './change-request-body.core';
+import { nameWhatWasSeen, readSubject } from './change-request-body.core';
 
 const linkedSessionInput = z.object({ sessionId: z.string() });
 const restoredEntryInput = z.object({
@@ -47,9 +47,9 @@ export const SETLIST_CHANGE_REQUESTS = {
   renameSetlist: {
     written: 'setlists',
     send: async (change) => {
-      const { id, row } = readSubject(change, 'setlists');
+      const sent = readSubject(change, 'setlists');
       return await api.api.setlists[':id'].$put(
-        { param: { id }, json: { name: row.name } },
+        { param: { id: sent.id }, json: nameWhatWasSeen(sent, { name: sent.row.name }) },
         change.options,
       );
     },
@@ -108,9 +108,12 @@ export const SETLIST_CHANGE_REQUESTS = {
   updateSetlistEntry: {
     written: 'setlists',
     send: async (change) => {
-      const { id: entryId, row, changes } = readSubject(change, 'setlistEntries');
+      const sent = readSubject(change, 'setlistEntries');
       return await api.api.setlists[':id'].entries[':entryId'].$put(
-        { param: { id: row.setlistId, entryId }, json: { ...changes } },
+        {
+          param: { id: sent.row.setlistId, entryId: sent.id },
+          json: nameWhatWasSeen(sent, sent.changes),
+        },
         change.options,
       );
     },
@@ -164,9 +167,10 @@ export const SETLIST_CHANGE_REQUESTS = {
   renameSetlistBreak: {
     written: 'setlists',
     send: async (change) => {
-      const { id: breakId, row } = readSubject(change, 'setlistBreaks');
+      const sent = readSubject(change, 'setlistBreaks');
+      const { setlistId, label } = sent.row;
       return await api.api.setlists[':id'].breaks[':breakId'].$put(
-        { param: { id: row.setlistId, breakId }, json: { label: row.label } },
+        { param: { id: setlistId, breakId: sent.id }, json: nameWhatWasSeen(sent, { label }) },
         change.options,
       );
     },
@@ -195,9 +199,9 @@ export const SETLIST_CHANGE_REQUESTS = {
   setVoteStatus: {
     written: 'setlists',
     send: async (change) => {
-      const { id, changes } = readSubject(change, 'setlists');
+      const sent = readSubject(change, 'setlists');
       return await api.api.setlists[':id']['vote-status'].$put(
-        { param: { id }, json: { ...changes } },
+        { param: { id: sent.id }, json: nameWhatWasSeen(sent, sent.changes) },
         change.options,
       );
     },

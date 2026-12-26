@@ -9,6 +9,7 @@ import {
 } from '@domain/bar-profile.core';
 import { integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
 import { referenceSchema } from '../mcp/tool-input.schema';
 import { availableSupportSchema, concertMoodSchema } from './bar-support.core';
 
@@ -62,7 +63,7 @@ export const barCreateSchema = z.object({
   availableSupport: barFieldShape.availableSupport.default([]),
 });
 
-export const barUpdateSchema = z.object(barFieldShape).partial();
+export const barUpdateSchema = z.object({ ...barFieldShape, seen: seenValuesSchema }).partial();
 const SEARCH_QUERY_MAX = 256;
 
 export const barSearchQuerySchema = z.object({

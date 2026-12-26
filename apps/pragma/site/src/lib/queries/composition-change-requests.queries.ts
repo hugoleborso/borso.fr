@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { api } from '../api.client';
 import type { BandChangeRequests } from '../band/change-runner.setup';
-import { readSubject, selectPassage } from './change-request-body.core';
+import { nameWhatWasSeen, readSubject, selectPassage } from './change-request-body.core';
 
 const sketchInput = z.object({ compositionId: z.string() });
 
@@ -17,9 +17,9 @@ export const COMPOSITION_CHANGE_REQUESTS = {
   renameComposition: {
     written: 'compositions',
     send: async (change) => {
-      const { id, row } = readSubject(change, 'compositions');
+      const sent = readSubject(change, 'compositions');
       return await api.api.compositions[':id'].$patch(
-        { param: { id }, json: { title: row.title } },
+        { param: { id: sent.id }, json: nameWhatWasSeen(sent, { title: sent.row.title }) },
         change.options,
       );
     },
@@ -57,9 +57,10 @@ export const COMPOSITION_CHANGE_REQUESTS = {
   renameSketchLane: {
     written: 'sketches',
     send: async (change) => {
-      const { id: laneId, row } = readSubject(change, 'sketchLanes');
+      const sent = readSubject(change, 'sketchLanes');
+      const { compositionId, name } = sent.row;
       return await api.api.sketches[':compositionId'].lanes[':laneId'].$patch(
-        { param: { compositionId: row.compositionId, laneId }, json: { name: row.name } },
+        { param: { compositionId, laneId: sent.id }, json: nameWhatWasSeen(sent, { name }) },
         change.options,
       );
     },
@@ -86,9 +87,12 @@ export const COMPOSITION_CHANGE_REQUESTS = {
   moveSketchClip: {
     written: 'sketches',
     send: async (change) => {
-      const { id: clipId, changes } = readSubject(change, 'sketchClips');
+      const sent = readSubject(change, 'sketchClips');
       return await api.api.sketches[':compositionId'].clips[':clipId'].$patch(
-        { param: { ...sketchInput.parse(change.input), clipId }, json: { ...changes } },
+        {
+          param: { ...sketchInput.parse(change.input), clipId: sent.id },
+          json: nameWhatWasSeen(sent, sent.changes),
+        },
         change.options,
       );
     },
@@ -121,7 +125,10 @@ export const COMPOSITION_CHANGE_REQUESTS = {
     send: async (change) => {
       const sent = readSubject(change, 'inspirations');
       return await api.api.inspirations[':id'].$patch(
-        { param: { id: sent.id }, json: { ...sent.changes, ...selectPassage(sent) } },
+        {
+          param: { id: sent.id },
+          json: nameWhatWasSeen(sent, { ...sent.changes, ...selectPassage(sent) }),
+        },
         change.options,
       );
     },

@@ -1,12 +1,22 @@
 import { z } from 'zod';
 import { api } from '../api.client';
 import type { BandChangeRequests } from '../band/change-runner.setup';
-import { describeSongBody, readSubject, selectSongBody } from './change-request-body.core';
+import {
+  describeSongBody,
+  nameValueSeen,
+  nameWhatWasSeen,
+  readSubject,
+  selectSongBody,
+} from './change-request-body.core';
 
-const instrumentOrderInput = z.object({ instrumentIds: z.array(z.string()) });
+const instrumentOrderInput = z.object({
+  instrumentIds: z.array(z.string()),
+  seen: z.object({ instrumentIdsSeen: z.array(z.string()) }).optional(),
+});
 const memberInstrumentsInput = z.object({
   memberId: z.string(),
   instrumentIds: z.array(z.string()),
+  seen: z.object({ instrumentIdsSeen: z.array(z.string()) }).optional(),
 });
 const removedFeedInput = z.object({ id: z.string() });
 
@@ -53,17 +63,19 @@ export const CATALOG_CHANGE_REQUESTS = {
   updateInstrument: {
     written: 'instruments',
     send: async (change) => {
-      const { id, changes } = readSubject(change, 'instruments');
+      const sent = readSubject(change, 'instruments');
       return await api.api.instruments[':id'].$put(
-        { param: { id }, json: { ...changes } },
+        { param: { id: sent.id }, json: nameWhatWasSeen(sent, sent.changes) },
         change.options,
       );
     },
   },
   reorderInstruments: {
     written: 'instruments',
-    send: async ({ input, options }) =>
-      await api.api.instruments.order.$put({ json: instrumentOrderInput.parse(input) }, options),
+    send: async ({ input, options }) => {
+      const { instrumentIds, seen } = instrumentOrderInput.parse(input);
+      return await api.api.instruments.order.$put({ json: { instrumentIds, ...seen } }, options);
+    },
   },
   deleteInstrument: {
     written: 'instruments',
@@ -81,9 +93,9 @@ export const CATALOG_CHANGE_REQUESTS = {
   updateMember: {
     written: 'members',
     send: async (change) => {
-      const { id, changes } = readSubject(change, 'members');
+      const sent = readSubject(change, 'members');
       return await api.api.members[':id'].$put(
-        { param: { id }, json: { ...changes } },
+        { param: { id: sent.id }, json: nameWhatWasSeen(sent, sent.changes) },
         change.options,
       );
     },
@@ -99,20 +111,22 @@ export const CATALOG_CHANGE_REQUESTS = {
   assignMemberInstruments: {
     written: 'members',
     send: async ({ input, options }) => {
-      const { memberId, instrumentIds } = memberInstrumentsInput.parse(input);
+      const { memberId, instrumentIds, seen } = memberInstrumentsInput.parse(input);
       return await api.api.members[':id'].instruments.$put(
-        { param: { id: memberId }, json: { instrumentIds } },
+        { param: { id: memberId }, json: { instrumentIds, ...seen } },
         options,
       );
     },
   },
   saveMasteryDefault: {
     written: 'mastery',
-    send: async (change) =>
-      await api.api.mastery.defaults.$put(
-        { json: readSubject(change, 'masteryDefaults').row },
+    send: async (change) => {
+      const sent = readSubject(change, 'masteryDefaults');
+      return await api.api.mastery.defaults.$put(
+        { json: { ...sent.row, ...nameValueSeen(sent, 'score') } },
         change.options,
-      ),
+      );
+    },
   },
   deleteMasteryDefault: {
     written: 'mastery',
@@ -127,20 +141,23 @@ export const CATALOG_CHANGE_REQUESTS = {
   saveTransitionNote: {
     written: 'transition-comments',
     send: async (change) => {
-      const { songAId, songBId, comment } = readSubject(change, 'transitionNotes').row;
+      const sent = readSubject(change, 'transitionNotes');
+      const { songAId, songBId, comment } = sent.row;
       return await api.api['transition-comments'][':a'][':b'].$put(
-        { param: { a: songAId, b: songBId }, json: { comment } },
+        { param: { a: songAId, b: songBId }, json: { comment, ...nameValueSeen(sent, 'comment') } },
         change.options,
       );
     },
   },
   saveContactDetails: {
     written: 'me',
-    send: async (change) =>
-      await api.api.me.contact.$put(
-        { json: { ...readSubject(change, 'me').changes } },
+    send: async (change) => {
+      const sent = readSubject(change, 'me');
+      return await api.api.me.contact.$put(
+        { json: nameWhatWasSeen(sent, sent.changes) },
         change.options,
-      ),
+      );
+    },
   },
   removeCalendarFeed: {
     written: 'me',

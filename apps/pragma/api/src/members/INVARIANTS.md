@@ -14,3 +14,12 @@ Held by: `members.controller.test.ts` › writes no instrument rows for a member
 - No link to an instrument outlives the instrument, even one deleted while it
   is being given.
 Held by: `members.controller.test.ts` › leaves no link to an instrument deleted while it was being assigned
+- When two members type over one field of one member, contact details included, they both saw, the later one is
+  refused and its author is told. The stored value stays as it is.
+Held by: `test/two-changes-to-one-row.test.ts` › refuses the later of two changes of one field, whichever arrives first, and leaves the stored value
+- Two members who change two different fields of one member, contact details included, both keep their change,
+  whichever arrives first.
+Held by: `test/two-changes-to-one-row.test.ts` › keeps both changes of two different fields of $route, whichever arrives first
+- Two members who each add or take away an instrument of one member both keep
+  their change, whichever arrives first.
+Held by: `members.controller.test.ts` › keeps the instrument each of two members gave one member, and the one each took away, whichever arrives first
