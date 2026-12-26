@@ -1,7 +1,3 @@
-import {
-  resolveSetlistSpotifyPlaylist,
-  type SetlistSpotifyPlaylist,
-} from '@domain/spotify-playlist.core';
 import { and, asc, eq, isNull, max, ne, or, sql } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
@@ -29,30 +25,7 @@ const SETLIST_PROJECTION = {
   spotifyPlaylistExportedAt: setlistTable.spotifyPlaylistExportedAt,
 } as const;
 
-type SetlistStoredColumns = Pick<typeof setlistTable.$inferSelect, keyof typeof SETLIST_PROJECTION>;
-
-export type SetlistRow = Omit<
-  SetlistStoredColumns,
-  'spotifyPlaylistId' | 'spotifyPlaylistAccountId' | 'spotifyPlaylistExportedAt'
-> & {
-  readonly spotifyPlaylist: SetlistSpotifyPlaylist | null;
-};
-
-// @FollowsBlueprint repository-row-mapper
-function rowToSetlist(row: SetlistStoredColumns): SetlistRow {
-  return {
-    id: row.id,
-    name: row.name,
-    kind: row.kind,
-    status: row.status,
-    targetSongCount: row.targetSongCount,
-    spotifyPlaylist: resolveSetlistSpotifyPlaylist({
-      id: row.spotifyPlaylistId,
-      accountId: row.spotifyPlaylistAccountId,
-      exportedAt: row.spotifyPlaylistExportedAt,
-    }),
-  };
-}
+export type SetlistRow = Pick<typeof setlistTable.$inferSelect, keyof typeof SETLIST_PROJECTION>;
 
 // @FollowsBlueprint repository-owned-transaction
 export async function runInOneSetlistTransaction<Result>(
@@ -63,11 +36,7 @@ export async function runInOneSetlistTransaction<Result>(
 
 export async function listSetlists(): Promise<SetlistRow[]> {
   const database = getDatabase();
-  const rows = await database
-    .select(SETLIST_PROJECTION)
-    .from(setlistTable)
-    .orderBy(asc(setlistTable.id));
-  return rows.map((row) => rowToSetlist(row));
+  return await database.select(SETLIST_PROJECTION).from(setlistTable).orderBy(asc(setlistTable.id));
 }
 
 export async function findSetlistById(setlistId: string): Promise<SetlistRow | null> {
@@ -83,19 +52,17 @@ async function findSetlistByIdWithin(
     .from(setlistTable)
     .where(eq(setlistTable.id, setlistId))
     .limit(1);
-  const row = rows[0];
-  return row === undefined ? null : rowToSetlist(row);
+  return rows[0] ?? null;
 }
 
 export async function listSetlistsOfSession(sessionId: string): Promise<SetlistRow[]> {
   const database = getDatabase();
-  const rows = await database
+  return await database
     .select(SETLIST_PROJECTION)
     .from(sessionSetlistTable)
     .innerJoin(setlistTable, eq(setlistTable.id, sessionSetlistTable.setlistId))
     .where(eq(sessionSetlistTable.sessionId, sessionId))
     .orderBy(asc(sessionSetlistTable.position));
-  return rows.map((row) => rowToSetlist(row));
 }
 
 export async function findAudienceChoiceSetlistOfSession(
@@ -113,8 +80,7 @@ export async function findAudienceChoiceSetlistOfSession(
       ),
     )
     .limit(1);
-  const row = rows[0];
-  return row === undefined ? null : rowToSetlist(row);
+  return rows[0] ?? null;
 }
 
 export async function listManualSetlistSongIdsOfSession(sessionId: string): Promise<string[]> {
@@ -148,7 +114,7 @@ export async function insertSetlistWithin(
     .onConflictDoNothing({ target: setlistTable.id })
     .returning(SETLIST_PROJECTION);
   return await selectWrittenRow(
-    inserted === undefined ? undefined : rowToSetlist(inserted),
+    inserted,
     async () => await findSetlistByIdWithin(executor, values.id ?? ''),
   );
 }
@@ -182,7 +148,7 @@ export async function updateSetlistName(
     .set({ name })
     .where(eq(setlistTable.id, setlistId))
     .returning(SETLIST_PROJECTION);
-  return row === undefined ? null : rowToSetlist(row);
+  return row ?? null;
 }
 
 export async function deleteSetlistWithEntries(setlistId: string): Promise<DeletionOutcome> {
@@ -263,5 +229,5 @@ export async function insertAudienceChoiceSetlistWithin(
     .where(eq(setlistTable.id, setlistId))
     .limit(1);
   if (row === undefined) throw new Error('audience-choice setlist missing after its insert');
-  return rowToSetlist(row);
+  return row;
 }

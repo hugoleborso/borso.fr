@@ -5,7 +5,7 @@ import {
 } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { getSongs } from '../songs/songs.service';
-import { isStillToAsk } from '../songs/spotify-lookup-pass.core';
+import { type AnsweredSong, isStillToAsk } from '../songs/spotify-lookup-pass.core';
 import { runSpotifyLookupPass } from '../songs/spotify-lookup-pass.service';
 import { openConnectionAccess, type SpotifyOptions } from '../spotify/spotify-access.service';
 import {
@@ -16,7 +16,6 @@ import {
 } from '../spotify/spotify-account.adapter';
 import { listEntries } from './setlist-entry.repository';
 import {
-  type AnsweredSong,
   chunkTrackUris,
   listAnsweredSongs,
   projectPlaylistContent,
@@ -28,6 +27,7 @@ import {
   settleUpdatedPlaylist,
 } from './setlist-spotify-playlist.repository';
 import { findSetlistById, type SetlistRow } from './setlists.repository';
+import { projectSetlist, type Setlist } from './setlists.core';
 
 const API_TIMEOUT_MILLISECONDS = 20_000;
 const LAST_WRITES_MILLISECONDS = 2_000;
@@ -53,7 +53,7 @@ type ExportRefusal =
   | { readonly kind: 'spotify-refused'; readonly step: RefusedStep };
 
 export type SetlistExport =
-  | { readonly kind: 'ok'; readonly setlist: SetlistRow; readonly songs: AnsweredSong[] }
+  | { readonly kind: 'ok'; readonly setlist: Setlist<SetlistRow>; readonly songs: AnsweredSong[] }
   | ExportRefusal;
 
 interface PlaylistWriteContext {
@@ -171,13 +171,13 @@ async function exportWithinBudget(params: ExportSetlistParams): Promise<SetlistE
   const { trackUris, songs } = prepared;
   const { accountId, accessToken } = access;
   const context = { setlistId, name, now, trackUris, accountId, accessToken, options };
-  const written = await writePlaylist(setlist.spotifyPlaylist, context);
+  const written = await writePlaylist(projectSetlist(setlist).spotifyPlaylist, context);
   if (written.kind !== 'written') return written;
   addWideEventFields({ 'spotify_playlist.action': written.action });
   const exported = await findSetlistById(setlistId);
   return exported === null
     ? { kind: 'setlist-not-found' }
-    : { kind: 'ok', setlist: exported, songs };
+    : { kind: 'ok', setlist: projectSetlist(exported), songs };
 }
 
 // @FollowsBlueprint service-orchestration

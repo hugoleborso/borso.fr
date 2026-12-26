@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import { getDatabase } from '../database/client';
+import { type DatabaseExecutor, getDatabase } from '../database/client';
 import type { SpotifyConnection } from './spotify-connection.core';
 import { spotifyConnectionTable } from './spotify.schema';
 
@@ -58,16 +58,24 @@ function isStillHolding(refreshToken: string) {
 }
 
 // @FollowsBlueprint repository-conditional-claim
-export async function hasRotatedRefreshToken(
+async function hasRotatedRefreshTokenWithin(
+  executor: DatabaseExecutor,
   usedRefreshToken: string,
   refreshToken: string,
 ): Promise<boolean> {
-  const rotated = await getDatabase()
+  const rotated = await executor
     .update(spotifyConnectionTable)
     .set({ refreshToken })
     .where(isStillHolding(usedRefreshToken))
     .returning({ id: spotifyConnectionTable.id });
   return rotated.length > 0;
+}
+
+export async function hasRotatedRefreshToken(
+  usedRefreshToken: string,
+  refreshToken: string,
+): Promise<boolean> {
+  return await hasRotatedRefreshTokenWithin(getDatabase(), usedRefreshToken, refreshToken);
 }
 
 export async function hasMarkedRefused(

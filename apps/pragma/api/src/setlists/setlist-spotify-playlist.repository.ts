@@ -1,5 +1,5 @@
 import { and, eq, isNull, lt, or, sql } from 'drizzle-orm';
-import { getDatabase } from '../database/client';
+import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { setlistTable } from './setlists.schema';
 
 export interface PlaylistClaim {
@@ -14,9 +14,12 @@ export interface PlaylistClaimRequest extends PlaylistClaim {
 }
 
 // @FollowsBlueprint repository-conditional-claim
-export async function hasClaimedPlaylistCreation(request: PlaylistClaimRequest): Promise<boolean> {
+async function hasClaimedPlaylistCreationWithin(
+  executor: DatabaseExecutor,
+  request: PlaylistClaimRequest,
+): Promise<boolean> {
   const { setlistId, claimedAt, accountId, deadPlaylistId, staleBefore } = request;
-  const claimed = await getDatabase()
+  const claimed = await executor
     .update(setlistTable)
     .set({ spotifyPlaylistClaimedAt: claimedAt })
     .where(
@@ -35,6 +38,10 @@ export async function hasClaimedPlaylistCreation(request: PlaylistClaimRequest):
     )
     .returning({ id: setlistTable.id });
   return claimed.length > 0;
+}
+
+export async function hasClaimedPlaylistCreation(request: PlaylistClaimRequest): Promise<boolean> {
+  return await hasClaimedPlaylistCreationWithin(getDatabase(), request);
 }
 
 function isHoldingClaim(claim: PlaylistClaim) {

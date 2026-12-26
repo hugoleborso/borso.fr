@@ -1,5 +1,8 @@
 import { resolveSetlistStatus, type SetlistStatus } from '@domain/setlist-vote.core';
-import type { SetlistSpotifyPlaylist } from '@domain/spotify-playlist.core';
+import {
+  resolveSetlistSpotifyPlaylist,
+  type SetlistSpotifyPlaylist,
+} from '@domain/spotify-playlist.core';
 import {
   AUDIENCE_CHOICE_SETLIST_KIND,
   DEFAULT_SETLIST_KIND,
@@ -40,6 +43,30 @@ export function tallySongsPerSetlist(
     const songIds = songIdsBySetlistId.get(setlistId) ?? [];
     return { setlistId, songCount: songIds.length, songIds };
   });
+}
+
+interface StoredPlaylistColumns {
+  readonly spotifyPlaylistId: string | null;
+  readonly spotifyPlaylistAccountId: string | null;
+  readonly spotifyPlaylistExportedAt: Date | null;
+}
+
+export type Setlist<Row extends StoredPlaylistColumns> = Omit<Row, keyof StoredPlaylistColumns> & {
+  readonly spotifyPlaylist: SetlistSpotifyPlaylist | null;
+};
+
+// @FollowsBlueprint core-projection
+export function projectSetlist<Row extends StoredPlaylistColumns>(row: Row): Setlist<Row> {
+  const { spotifyPlaylistId, spotifyPlaylistAccountId, spotifyPlaylistExportedAt, ...columns } =
+    row;
+  return {
+    ...columns,
+    spotifyPlaylist: resolveSetlistSpotifyPlaylist({
+      id: spotifyPlaylistId,
+      accountId: spotifyPlaylistAccountId,
+      exportedAt: spotifyPlaylistExportedAt,
+    }),
+  };
 }
 
 export interface SetlistSummary {

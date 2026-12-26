@@ -3,6 +3,7 @@ import {
   selectSpotifyTrackId,
   type SpotifyCheckedSong,
 } from '@domain/spotify-playlist.core';
+import type { AnsweredSong } from '../songs/spotify-lookup-pass.core';
 
 export const PLAYLIST_ITEMS_AT_A_TIME = 100;
 
@@ -35,12 +36,6 @@ export function chunkTrackUris(trackUris: readonly string[]): string[][] {
   return Array.from({ length: chunkCount }, (_, index) =>
     trackUris.slice(index * PLAYLIST_ITEMS_AT_A_TIME, (index + 1) * PLAYLIST_ITEMS_AT_A_TIME),
   );
-}
-
-export interface AnsweredSong {
-  readonly id: string;
-  readonly spotifyTrackId: string | null;
-  readonly spotifyCheckedAt: Date;
 }
 
 // @FollowsBlueprint core-projection

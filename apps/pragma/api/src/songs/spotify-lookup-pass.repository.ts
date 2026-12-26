@@ -1,5 +1,5 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
-import { getDatabase } from '../database/client';
+import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { songTable } from './songs.schema';
 
 export interface SpotifyAnswerWrite {
@@ -10,8 +10,11 @@ export interface SpotifyAnswerWrite {
 }
 
 // @FollowsBlueprint repository-conditional-claim
-export async function hasRecordedSpotifyAnswer(answer: SpotifyAnswerWrite): Promise<boolean> {
-  const recorded = await getDatabase()
+async function hasRecordedSpotifyAnswerWithin(
+  executor: DatabaseExecutor,
+  answer: SpotifyAnswerWrite,
+): Promise<boolean> {
+  const recorded = await executor
     .update(songTable)
     .set({ spotifyTrackId: answer.spotifyTrackId, spotifyCheckedAt: answer.checkedAt })
     .where(
@@ -24,4 +27,8 @@ export async function hasRecordedSpotifyAnswer(answer: SpotifyAnswerWrite): Prom
     )
     .returning({ id: songTable.id });
   return recorded.length > 0;
+}
+
+export async function hasRecordedSpotifyAnswer(answer: SpotifyAnswerWrite): Promise<boolean> {
+  return await hasRecordedSpotifyAnswerWithin(getDatabase(), answer);
 }

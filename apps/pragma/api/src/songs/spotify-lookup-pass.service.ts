@@ -3,6 +3,7 @@ import { listSongsNewestFirst, type SongRow } from './songs.repository';
 import { lookUpSpotifyTrack, type SpotifyLookupOptions } from './spotify.adapter';
 import type { SpotifyLookup } from './spotify.core';
 import {
+  type AnsweredSong,
   countLookups,
   listSongsToAsk,
   LOOKUP_PASS_BUDGET_MILLISECONDS,
@@ -10,12 +11,6 @@ import {
   selectNextBatch,
 } from './spotify-lookup-pass.core';
 import { hasRecordedSpotifyAnswer } from './spotify-lookup-pass.repository';
-
-export interface AnsweredSong {
-  readonly id: string;
-  readonly spotifyTrackId: string | null;
-  readonly spotifyCheckedAt: Date;
-}
 
 export interface SpotifyLookupPass extends LookupCounts {
   readonly songs: readonly AnsweredSong[];

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildSetlistSummaries,
   isSetlistRenamable,
+  projectSetlist,
   resolveSetlistKind,
   selectAudienceChoiceSetlistId,
   selectNextLinkPosition,
@@ -67,6 +68,42 @@ const EXPORTED_PLAYLIST = {
   accountId: 'account-1',
   exportedAt: '2026-12-26T10:00:00.000Z',
 };
+
+describe('projectSetlist', () => {
+  const STORED = {
+    id: 'a',
+    name: 'Set 1',
+    kind: 'manual',
+    status: null,
+    targetSongCount: 12,
+    spotifyPlaylistId: 'playlist-1',
+    spotifyPlaylistAccountId: 'account-1',
+    spotifyPlaylistExportedAt: new Date('2026-12-26T10:00:00.000Z'),
+  };
+
+  it('answers the stored columns in their order, then the playlist they describe', () => {
+    expect(JSON.stringify(projectSetlist(STORED))).toBe(
+      JSON.stringify({
+        id: 'a',
+        name: 'Set 1',
+        kind: 'manual',
+        status: null,
+        targetSongCount: 12,
+        spotifyPlaylist: EXPORTED_PLAYLIST,
+      }),
+    );
+  });
+
+  it('answers no playlist for a setlist never exported', () => {
+    const neverExported = {
+      ...STORED,
+      spotifyPlaylistId: null,
+      spotifyPlaylistAccountId: null,
+      spotifyPlaylistExportedAt: null,
+    };
+    expect(projectSetlist(neverExported).spotifyPlaylist).toBeNull();
+  });
+});
 
 describe('buildSetlistSummaries', () => {
   it('carries the song count and the sessions of each setlist', () => {

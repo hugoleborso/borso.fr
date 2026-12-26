@@ -29,6 +29,12 @@ export function listSongsToAsk<Song extends LookupCandidate>(
   ];
 }
 
+export interface AnsweredSong {
+  readonly id: string;
+  readonly spotifyTrackId: string | null;
+  readonly spotifyCheckedAt: Date;
+}
+
 export interface LookupPassProgress {
   readonly lookups: readonly SpotifyLookup[];
   readonly elapsedMilliseconds: number;
