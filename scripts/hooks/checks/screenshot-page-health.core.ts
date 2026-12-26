@@ -10,7 +10,19 @@ const IMAGE_SCAN = `(async () => {
   const tags = [...document.querySelectorAll('img')].filter((img) => img.complete && img.naturalWidth === 0).map((img) => img.src.slice(0, 120));
   const sources = new Set([...document.querySelectorAll('image')].map((image) => image.getAttribute('href') || image.getAttributeNS('http://www.w3.org/1999/xlink', 'href') || '').filter((source) => source !== ''));
   const decodes = await Promise.all([...sources].map((source) => Object.assign(new Image(), { src: source }).decode().then(() => [], () => [source.slice(0, 120)])));
-  return JSON.stringify([...tags, ...decodes.flat()]);
+  const isClearOver = (element, control) => {
+    if (element.contains(control)) return true;
+    const { backgroundColor, backgroundImage, position } = getComputedStyle(element);
+    return !/fixed|sticky/.test(position) && backgroundColor === 'rgba(0, 0, 0, 0)' && backgroundImage === 'none' && isClearOver(element.parentElement, control);
+  };
+  const covered = [...document.querySelectorAll('a[href],button')].flatMap((control) => {
+    const box = control.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    if (hit === null || control.contains(hit) || hit.contains(control) || hit.closest('a,button,label') || !isClearOver(hit, control)) return [];
+    if (hit.getBoundingClientRect().height >= innerHeight || !control.checkVisibility({ visibilityProperty: true })) return [];
+    return ['nobody can tap "' + (control.getAttribute('aria-label') || control.textContent).trim().slice(0, 40) + '", under an invisible ' + hit.tagName.toLowerCase()];
+  });
+  return JSON.stringify([...tags, ...decodes.flat(), ...covered]);
 })()`;
 const NO_BROKEN_IMAGE = '"[]"';
 const SCAN_RESULT = /^"\[.*\]"$/su;
@@ -29,7 +41,7 @@ function readPageHealth(flags: readonly string[], world: HookWorld): string[] {
   world.run(BROWSER, [...flags, 'errors', '--clear']);
   const thrown = errors.filter((line) => line.startsWith(PAGE_ERROR_MARK));
   const isScanBroken = SCAN_RESULT.test(scan) && scan !== NO_BROKEN_IMAGE;
-  return [...(isScanBroken ? [`This did not render: ${scan}`] : []), ...thrown];
+  return [...(isScanBroken ? [`The page holds: ${scan}`] : []), ...thrown];
 }
 
 export const screenshotPageHealth: Check = {

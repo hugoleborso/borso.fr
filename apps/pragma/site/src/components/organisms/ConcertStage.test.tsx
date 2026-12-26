@@ -60,6 +60,13 @@ describe('ConcertStage', () => {
     expect(pressed?.classList.contains('aria-pressed:text-stage-bg')).toBe(true);
   });
 
+  it('lets a tap through the empty part of its top row, which lies over the way back', () => {
+    renderStage({ cables: true, names: true, musicians: true });
+    const [topRow] = screen.getAllByRole('group');
+    expect(topRow?.classList.contains('pointer-events-none')).toBe(true);
+    expect(topRow?.classList.contains('*:pointer-events-auto')).toBe(true);
+  });
+
   it('stacks its two rows of buttons in one column, so they never meet on a low stage', () => {
     renderStage({ cables: true, names: true, musicians: true });
     const rows = screen.getAllByRole('group');
