@@ -3,9 +3,11 @@ from common import *
 from village import O
 from blockers import ball
 CLOTH='#f3e6c6'
-# leaning back, the sail turns its whole face to the camera
-RAKE=30
+# leaning back as far as the camera stands up, the sail always turns the same face to it
+RAKE=68-math.degrees(TILT)
 WIDTH,HEIGHT=.44,.47
+# how far up the ground the ship stands from its foot, so that the sail stays in the box of MARK.port in board-proportions.utils.ts
+BERTH=.0405
 def canvas(w,h,mat,th=.014,belly=.022,taper=.05,n=10):
     """A sail across the ship, facing the reader, its foot on the origin."""
     v=[];f=[]
@@ -39,11 +41,11 @@ def barrel(r,h,mat,at): return place(lathe(curve_pts([(r*.82,0),(r,h/2),(r*.82,h
 def port_ship(rgb,c):
     w=wood('hull',lin('#8a5530'),rough=.5,coat=.12,grain=.24,edge=.5,scale=(5,46,46),bump=.25,edge_r=.010)
     rail,band=O('#c08a50'),O('#e0b56a'); cloth=canvas_cloth()
-    hull(.46,.235,.10,w,bevel=.012,sheer=.06); wale(.465,.241,.078,.10,.06,band)
-    place(box(.080,.14,.10,.165,w,bevel=.01),at=(.178,0,0)); place(box(.096,.158,.160,.180,rail,bevel=.007),at=(.178,0,0))
-    barrel(.028,.060,rail,(-.165,-.045,.10)); barrel(.028,.060,rail,(-.130,.02,.10)); place(box(.055,.055,.10,.150,rail,bevel=.006),at=(-.188,.035,0),yaw=12)
+    ship=[hull(.46,.235,.10,w,bevel=.012,sheer=.06),wale(.465,.241,.078,.10,.06,band),
+       place(box(.080,.14,.10,.165,w,bevel=.01),at=(.178,0,0)),place(box(.096,.158,.160,.180,rail,bevel=.007),at=(.178,0,0)),
+       barrel(.028,.060,rail,(-.165,-.045,.10)),barrel(.028,.060,rail,(-.130,.02,.10)),place(box(.055,.055,.10,.150,rail,bevel=.006),at=(-.188,.035,0),yaw=12)]
     g=bpy.data.objects.new('rig',None); bpy.context.scene.collection.objects.link(g)
     for q in [canvas(WIDTH,HEIGHT,cloth),spar(WIDTH+.05,.015,rail,(0,.006,HEIGHT)),spar(WIDTH+.02,.010,rail,(0,.012,-.004)),
               place(lathe([(0,-.05),(.015,-.05),(.011,HEIGHT+.035),(0,HEIGHT+.025)],rail,bevel=0),at=(0,.030,0)),ball(.016,band,(0,.030,HEIGHT+.03))]: q.parent=g
-    g.location=(-.005,-.01,.150); g.rotation_euler=(math.radians(-RAKE),0,0)
+    g.location=(-.005,-.01,.150); g.rotation_euler=(math.radians(-RAKE),0,0); group(ship+[g],(0,BERTH,0),0)
 PIECES={'port-ship':port_ship}

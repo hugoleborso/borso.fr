@@ -1,7 +1,7 @@
 """Piece modelling kit. Units: 1 = one tile width. Ground x right, y up the screen, z up."""
 import bpy, math, os
 from mathutils import Vector
-TILT = math.radians(38)
+TILT = math.radians(22)
 C, S = math.cos(TILT), math.sin(TILT)
 # Paint of each player colour, from tokens.css, nudged only where the light needs headroom.
 PAINTS = {'red':'#aa121c','blue':'#2060d0','white':'#fdfbf6','orange':'#ec7414','pink':'#ec7ab4','black':'#4a4c63'}

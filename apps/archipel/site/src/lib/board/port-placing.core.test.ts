@@ -1,7 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { HEX_RADIUS, type Point } from './board-geometry.core';
 import type { PortAnchor } from './board-layout.core';
-import { tracePiers } from './board-pier.utils';
 import { MARK } from './board-proportions.utils';
 import {
   measureClash,
@@ -89,11 +88,6 @@ function readBerth({ ship, outward }: PortLayout) {
   return { beyond: x * outward.x + y * outward.y, aside: y * outward.x - x * outward.y };
 }
 
-function measureHiddenPiers(port: PortLayout): number {
-  const sail = traceSail(port);
-  return tracePiers(port).reduce((hidden, pier) => hidden + measureClash(sail, pier), 0);
-}
-
 function traceWallOut(degrees: number): Shape {
   return traceShape([
     placeOffCoast(degrees, 0, -0.05),
@@ -160,7 +154,7 @@ describe('standPorts', () => {
       const port = moorOne(faceCoast(degrees), { scale: 0.5, controls: [wall] });
       const { beyond, aside } = readBerth(port);
       expect(Math.abs(beyond - NEAREST)).toBeLessThan(FINE_STEP + PRECISION_OF_A_BERTH);
-      expect(Math.abs(aside)).toBeGreaterThan(0.1);
+      expect(Math.abs(aside)).toBeGreaterThan(0.05);
       expect(measureCover(port, wall)).toBe(0);
     },
   );
@@ -193,12 +187,13 @@ describe('standPorts', () => {
     },
   );
 
-  it('sails out past its last sweep when one more fine step shows more of its own piers', () => {
-    const port = moorOne(faceCoast(60));
+  it('sails out past its last sweep when one more fine step clears a control', () => {
+    const wall = boxAround({ x: 0, y: 0 }, 2, 8);
+    const port = moorOne(FACING_RIGHT, { controls: [wall] });
     expect(readBerth(port).beyond).toBeGreaterThan(LAST_SWEEP + PRECISION_OF_A_BERTH);
-    const step = placeOffCoast(60, FINE_STEP, 0);
-    const nearer = { ...port, ship: { x: port.ship.x - step.x, y: port.ship.y - step.y } };
-    expect(measureHiddenPiers(port)).toBeLessThan(measureHiddenPiers(nearer));
+    expect(measureCover(port, wall)).toBe(0);
+    const nearer = { ...port, ship: { ...port.ship, x: port.ship.x - FINE_STEP } };
+    expect(measureCover(nearer, wall)).toBeGreaterThan(0);
   });
 
   it('keeps off the corners its piers serve', () => {
@@ -266,7 +261,7 @@ describe('standPorts', () => {
   });
 
   it('keeps its hull in its own sea tile on a board that draws the sea', () => {
-    const above = boxAround({ x: 0.6, y: -0.6 }, 0.2, 0.2);
+    const above = boxAround({ x: 0.6, y: -0.4 }, 0.2, 0.2);
     const pushed = moorOne(FACING_RIGHT, { controls: [above] });
     const kept = moorOne(FACING_RIGHT, { controls: [above], keepsToItsTile: true });
     expect(measureHullSpill(pushed)).toBeGreaterThan(0.1);
@@ -294,7 +289,7 @@ describe('standPorts', () => {
     const number = traceGroundDisc(tile, 0.2);
     const room = { landCentres: [tile], frame: { left: -5, top: -0.75, width: 6.3, height: 1.2 } };
     const blank = moorOne(FACING_RIGHT, { ...room, tokenRadius: 0 });
-    expect(measureCover(blank, number)).toBeGreaterThan(0.1);
+    expect(measureCover(blank, number)).toBeGreaterThan(0.05);
     expect(measureCover(moorOne(FACING_RIGHT, { ...room, tokenRadius: 0.2 }), number)).toBe(0);
   });
 

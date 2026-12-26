@@ -33,7 +33,7 @@ interface Berth {
 const FIRST_BERTH: Berth = { beyond: 0.32, aside: 0 };
 const SWEEP = { beyond: 0.1, stepsBeyond: 10, aside: 0.16, stepsAside: 4 };
 const FINE_STEP: Berth = { beyond: 0.05, aside: 0.08 };
-const DRIFT_WEIGHT: Berth = { beyond: 0.12, aside: 0.5 };
+const DRIFT_WEIGHT: Berth = { beyond: 0.27, aside: 0.5 };
 const SWEPT_SIDES = Array.from({ length: SWEEP.stepsAside }, (_, step) => step + 1);
 const SWEPT_BERTHS: readonly Berth[] = Array.from(
   { length: SWEEP.stepsBeyond },

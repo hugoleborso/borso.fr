@@ -57,7 +57,7 @@ describe('board-wide outlines', () => {
   it('covers the whole board less one round hole per number token', () => {
     expect(formatAroundDiscs([], 1)).toBe(COVER);
     expect(formatAroundDiscs([{ x: 2, y: 3 }], 0.5)).toBe(
-      `${COVER}M1.5 3a0.5 0.394 0 1 0 1 0a0.5 0.394 0 1 0 -1 0Z`,
+      `${COVER}M1.5 3a0.5 0.464 0 1 0 1 0a0.5 0.464 0 1 0 -1 0Z`,
     );
   });
 
@@ -89,7 +89,7 @@ describe('the thickness of what lies on the board', () => {
 
   it('drops the side of a disc from its near half', () => {
     expect(formatDiscSide({ x: 2, y: 3 }, 0.5, 0.25)).toBe(
-      'M1.5 3v0.25a0.5 0.394 0 0 0 1 0v-0.25Z',
+      'M1.5 3v0.25a0.5 0.464 0 0 0 1 0v-0.25Z',
     );
   });
 });
