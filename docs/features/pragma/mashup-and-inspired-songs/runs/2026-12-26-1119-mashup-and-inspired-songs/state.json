@@ -14,34 +14,29 @@
   "counts": {
     "technical-conception": 1,
     "implementation": 7,
-    "technical-validation": 1
+    "technical-validation": 2
   },
   "technical": {
-    "runs": 1,
+    "runs": 2,
     "verdict": "PASS",
-    "report": "docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1341.md",
-    "fixed": true,
+    "report": "docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1416.md",
+    "fixed": false,
     "disclosures": [],
     "findings": [
-      "A17 — the column is nullable with no default, where the spec's *Database changes* block writes `NOT NULL DEFAULT '[]'`. The plan measured that DSQL refuses the spec's form. The spec text still says the other. (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1341.md)",
-      "B03 — two new scroll areas in `SongSearch.tsx` sit in a record named `ANSWER_CLASS_BY_LAYOUT`, which the scroll lint rule does not read, so neither carries the reason the rule asks for. (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1341.md)",
-      "B04 — `AddSongForm.tsx` keeps its draft in `useState` and the branch grows it. Pre-existing, and the plan leaves it out on purpose. (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1341.md)",
-      "E02 — no committed test fires an own-track save and a source-track save at once. A probe did, on 20 songs, and the rule held in both orders. (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1341.md)",
-      "Notes 1 — A15: the spec says a tap \"opens the existing listen dialog\". `grep -rn ListenDialog site/src` prints nothing, and the plan flags its reading (the `Sheet` titled \"Écouter\" holding the existing `ListenRow`) as an assumption. Is that sheet what the operator approved under \"a tap on a source track opens its listening\"? The visual validator's screenshot of it answers this. (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1341.md)",
-      "Notes 2 — `PUT /api/songs/:id` with `{ durationSeconds: null }` alone, on a song holding source tracks, stores no duration (`writeSongWithin` without the transaction path), where the same save sent with the list stores the sum. The form always sends the list, so only `save_song` can reach it. Should a null duration on a sourced song resolve to the sum on every path? (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1341.md)",
-      "Notes 3 — `PUT /api/songs/:id` with `{ spotifyTrackId }`, `{ isrcs }` or `{ album }` alone is accepted on a song holding source tracks, since only a non-null `deezerTrackId` narrows the `UPDATE`. Nothing reads those columns for a sourced song (`listSpotifyTrackIds` and `SongCover` take the source tracks). Should they be refused or cleared too, so the row never holds leftovers of an own track? (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1341.md)",
-      "Notes 4 — B11: `updateSong` and `recordSourceTrackAnswer` run a domain merge (`resolveSavedDuration`, `keepSpotifyAnswers`, `applySourceTrackAnswer`) inside a repository transaction. No reviewer bullet covers a single-table read-merge-write, and `oxlint` passes. Is the repository the intended owner of that merge, or the service? (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1341.md)",
-      "Notes 5 — The plan's gate 7d expects 8 files still importing `AlbumCover`. The branch prints 11: `SongSearch.tsx`, `SongSourceTracks.tsx` and `SongSourceTracksField.tsx` beside the 8. Each draws one Deezer track, not a catalogue song. (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1341.md)",
-      "Notes 6 — A setlist of several 12-track songs can need more lookups than one export's pass asks in its budget. The plan's risk register states the time as unknown. The export then answers `spotify-refused` with step `lookup`, and the next export continues, as `it('refuses while a source track of the setlist gets no answer')` shows (setlist-spotify-playlist.controller.test.ts:358). (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1341.md)"
+      "B04 — the add-song button is disabled until a title is typed and no line beside it says what is missing. Pre-existing. Commit `5b6f0419a` leaves it out and names the reason: a new sentence on that screen is the operator's call. (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1416.md)",
+      "Notes 1 — Commit `6858ead24` dismisses three notes of the earlier report. Two of its reasons were checked and hold. \"The merge under the song's lock belongs to the repository\": row B08. \"An export with more lookups than one pass asks continues at the next export, as the plan's risk register accepts\": the register says \"Answers are stored as they come, so the next export continues\" (plan.md:113), and `it('refuses while a source track of the setlist gets no answer')` stands at api/src/setlists/setlist-spotify-playlist.controller.test.ts:358. The third, \"the listen sheet is settled by the plan and shown in the pull request\", has a half no command can check today: the plan does describe the sheet (row Q9), and the pull request does not exist yet. Will its body show the sheet? (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1416.md)",
+      "Notes 2 — `writeDraft` (AddSongForm.tsx:65-73) copies the seven fields of `AddSongDraft` one `setFieldValue` at a time. A field later added to `AddSongDraft` and forgotten there would typecheck and be dropped on every whole-draft write. Would one `form.reset` or a loop over the draft's keys hold that by construction? (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1416.md)",
+      "Notes 3 — The controller test of row D02 never sends the ISRCs alone, although `INVARIANTS.md` names that test for \"only the album, the ISRCs or the Spotify track\". The unit test and the probe cover it. Should the controller list gain `{ isrcs: [ISRC] }`? (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1416.md)",
+      "Notes 4 — `docs/standards/08-styling.md` now says the colour rule (`borso/no-arbitrary-tailwind-value`) also reads a `*_CLASS_BY_*` record. Both rules share `CLASS_CONSTANT_PATTERN`, so it holds by construction, but only the scroll rule's test has a `_CLASS_BY_` case. (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1416.md)",
+      "Notes 5 — A save naming an own-track field alone on a song that holds source tracks still asks Spotify about its ISRCs before the write refuses it (`withResolvedSpotifyTrack`, songs.service.ts:80-89, then `updateSong`). Only the assistant tool can send it. Is one wasted lookup per refused save acceptable? (docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1416.md)"
     ],
     "status": "done",
-    "summary": "Technical validation round 1 on 9e288ee22 is PASS, with no blocking finding, no UNVERIFIABLE row, four non-blocking findings and six notes.",
+    "summary": "Technical validation round 2 on 6858ead24 is PASS, with no blocking finding, no UNVERIFIABLE row, one non-blocking finding and five notes.",
     "artifacts": [
-      "docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1341.md",
-      "docs/features/pragma/mashup-and-inspired-songs/runs/2026-12-26-1119-mashup-and-inspired-songs/agents/technical-validation-01.md",
+      "docs/features/pragma/mashup-and-inspired-songs/validation/technical-validation-2026-12-26-1416.md",
+      "docs/features/pragma/mashup-and-inspired-songs/runs/2026-12-26-1119-mashup-and-inspired-songs/agents/technical-validation-02.md",
       "docs/features/pragma/mashup-and-inspired-songs/runs/2026-12-26-1119-mashup-and-inspired-songs/state.json",
       "docs/features/pragma/mashup-and-inspired-songs/runs/2026-12-26-1119-mashup-and-inspired-songs/journal.md.jsonl"
-    ],
-    "sha": "53b61aec4e7a329acf568620285e6235174910ef"
+    ]
   }
 }
