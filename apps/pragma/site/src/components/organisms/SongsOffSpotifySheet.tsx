@@ -30,7 +30,16 @@ export function SongsOffSpotifySheet({ songs }: SongsOffSpotifySheetProps): JSX.
         {t('setlist.spotify.leftOut', { count: songs.length })}
       </Button>
       {isListOpen ? (
-        <Sheet title={title} label={title} onClose={() => setIsListOpen(false)}>
+        <Sheet
+          title={
+            <span className="flex items-center gap-2">
+              <BrandLogo brand="spotify" />
+              {title}
+            </span>
+          }
+          label={title}
+          onClose={() => setIsListOpen(false)}
+        >
           <ul className="m-0 flex list-none flex-col p-0">
             {songs.map((song) => (
               <li key={song.id} className="border-b border-rule py-3 text-body break-words">

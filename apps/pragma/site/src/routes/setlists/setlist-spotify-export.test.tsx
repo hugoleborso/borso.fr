@@ -126,7 +126,9 @@ describe('the export of a setlist to Spotify', () => {
     expect(screen.queryByRole('button', { name: /not on Spotify/u })).toBeNull();
 
     await tapMenuEntry('Create the playlist');
-    expect((await screen.findByRole('status')).textContent).toBe('Playlist up to date!');
+    const said = await screen.findByRole('status');
+    expect(said.textContent).toBe('Playlist up to date!');
+    expect(hasSpotifyLogo(said)).toBe(true);
     const link = screen.getByRole<HTMLAnchorElement>('link', { name: 'Spotify playlist' });
     expect(link.href).toBe('https://open.spotify.com/playlist/playlist-1');
 
@@ -134,6 +136,7 @@ describe('the export of a setlist to Spotify', () => {
     expect(hasSpotifyLogo(leftOut)).toBe(true);
     fireEvent.click(leftOut);
     const sheet = screen.getByRole('dialog', { name: 'Not on Spotify' });
+    expect(hasSpotifyLogo(sheet)).toBe(true);
     expect(within(sheet).getByRole('listitem').textContent).toBe('Afterglow');
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
 
@@ -159,7 +162,8 @@ describe('the export of a setlist to Spotify', () => {
     const refusal = jsonResponse({ error: 'spotify-refused' }, 502);
     renderPage({ exportAnswer: Promise.resolve(refusal) });
     await tapMenuEntry('Create the playlist');
-    expect(await screen.findByText('Spotify refused the playlist. Try again.')).toBeTruthy();
+    const refused = await screen.findByText('Spotify refused the playlist. Try again.');
+    expect(hasSpotifyLogo(refused)).toBe(true);
     expect(screen.queryByText('The change could not be saved. Try again.')).toBeNull();
     expect(screen.queryByRole('link', { name: 'Spotify playlist' })).toBeNull();
   });
