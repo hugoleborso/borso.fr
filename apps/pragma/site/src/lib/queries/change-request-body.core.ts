@@ -2,22 +2,14 @@ import type { BandCollectionName } from '@domain/read-group.core';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { z } from 'zod';
 import { toLineupPayload } from '../../components/molecules/lineup-editor.core';
+import { sourceTrackSchema } from '../../routes/catalog/song-draft.core';
 import type { BandRow } from '../band/band-lists.setup';
 import type { ChangeToSend } from '../band/change-runner.setup';
 
 const practiceInput = z.object({ origin: z.enum(['free_slot']).nullable() });
 const friendsCounts = z.record(z.string(), z.number()).catch({});
 
-const sentSourceTracks = z.array(
-  z.object({
-    deezerTrackId: z.string(),
-    deezerAlbumId: z.string().nullable(),
-    title: z.string(),
-    artist: z.string(),
-    durationSeconds: z.number().nullable(),
-    isrcs: z.array(z.string()),
-  }),
-);
+const sentSourceTracks = z.array(sourceTrackSchema);
 
 interface SentRow<Name extends BandCollectionName> {
   readonly id: string;
@@ -40,7 +32,8 @@ export function readSubject<Name extends BandCollectionName>(
 ): SentRow<Name> {
   if (subject === undefined) throw new Error(`a change of ${name} holds no row`);
   const { collection, type, key, original, modified, changes } = subject;
-  const row = type === 'delete' ? original : modified;
+  const drawn = Object.entries(type === 'delete' ? original : modified);
+  const row = Object.fromEntries(drawn.filter(([field]) => field in original || field in changes));
   if (!isRowOf(collection, name, row)) throw new Error(`a change of ${name} holds no row`);
   return { id: key, row, changes };
 }
@@ -80,7 +73,7 @@ export function describeSongBody({ row }: SentRow<'songs'>) {
   return {
     ...row,
     defaultLineup: toLineupPayload(row.defaultLineup),
-    sourceTracks: tracks.success ? tracks.data : [],
+    sourceTracks: tracks.success ? tracks.data : undefined,
   };
 }
 

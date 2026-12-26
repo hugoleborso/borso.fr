@@ -1,5 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { BAND_COLLECTION_NAMES } from '@domain/read-group.core';
+import { fillFieldsAddedSince } from '../band/band-lists.core';
 import type { ChangeToSend } from '../band/change-runner.setup';
+import { describeMutations } from '../band/refused-changes.core';
+import { fillStoredChange } from '../band/waiting-changes.core';
 import {
   describeSessionBody,
   describeSongBody,
@@ -10,6 +15,7 @@ import {
 } from './change-request-body.core';
 
 const TASK = { id: 'task-1', title: 'Strings' };
+const REQUEST_MODULES = import.meta.glob(['./*-change-requests.queries.ts']);
 
 function changeOf(type: 'insert' | 'update' | 'delete'): ChangeToSend {
   const mutation = {
@@ -32,6 +38,30 @@ describe('readSubject', () => {
       changes: { title: 'New strings' },
     });
     expect(readSubject(changeOf('delete'), 'tasks').row).toMatchObject({ title: 'Strings' });
+  });
+
+  it.each(
+    BAND_COLLECTION_NAMES.flatMap((name) => [[name, 'insert'] as const, [name, 'update'] as const]),
+  )(
+    'sends a row of %s as its %s carried it, whatever a later version adds to draw it',
+    (collection, type) => {
+      const carried = { id: 'row-1', title: 'Strings' };
+      const original = type === 'insert' ? {} : { id: 'row-1', title: 'String' };
+      const changes = type === 'insert' ? carried : { title: 'Strings' };
+      const drawn = { addedLater: [], ...fillFieldsAddedSince(collection, carried) };
+      const mutation = { collection, type, key: 'row-1', original, modified: drawn, changes };
+      const change = { mutations: [mutation], input: undefined, options: { headers: {} } };
+      expect(JSON.stringify(readSubject(change, collection).row)).toBe(JSON.stringify(carried));
+    },
+  );
+
+  it('is the one reader of a kept row among the requests, so none sends what was added to draw it', () => {
+    const files = Object.keys(REQUEST_MODULES);
+    expect(files.length).toBeGreaterThan(1);
+    const readers = files.filter((file) =>
+      /\b(?:modified|original)\b/.test(readFileSync(new URL(file, import.meta.url), 'utf8')),
+    );
+    expect(readers).toEqual([]);
   });
 
   it('refuses a change that holds no row of the list', () => {
@@ -158,10 +188,19 @@ describe('the source tracks a song change sends', () => {
     expect(body.sourceTracks).toStrictEqual([sent]);
   });
 
-  it('creates with none a song an earlier version drew before songs had them', () => {
+  it('creates a song an earlier version kept with the body that version sent', () => {
     const { sourceTracks: _none, ...earlier } = song;
-    const body = describeSongBody(readSubject(songChange(earlier, earlier), 'songs'));
-    expect(body.sourceTracks).toStrictEqual([]);
+    const stored = JSON.stringify({
+      mutations: [{ collectionId: 'songs', type: 'insert', modified: earlier, changes: earlier }],
+    });
+    const { mutations } = JSON.parse(fillStoredChange(stored));
+    const kept = describeMutations([
+      { ...mutations[0], key: 'song-1', original: {}, collection: { id: 'songs' } },
+    ]);
+    expect(kept[0]?.modified).toHaveProperty('sourceTracks', []);
+    const change = { mutations: kept, input: undefined, options: { headers: {} } };
+    const body = describeSongBody(readSubject(change, 'songs'));
+    expect(JSON.stringify(body)).toBe(JSON.stringify(earlier));
   });
 
   it('sends the changed source tracks of a song, and nothing of them when they did not change', () => {
@@ -173,6 +212,8 @@ describe('the source tracks a song change sends', () => {
 
   it('leaves to the server a list it cannot read', () => {
     const unreadable = readSubject(songChange(song, { sourceTracks: 'none' }), 'songs');
-    expect(selectSourceTracks(unreadable)).toStrictEqual({});
+    expect({ ...unreadable.changes, ...selectSourceTracks(unreadable) }).toStrictEqual({
+      sourceTracks: 'none',
+    });
   });
 });

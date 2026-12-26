@@ -41,7 +41,7 @@ export const linkSchema = z.object({
   comment: z.string().default(''),
 });
 
-const sourceTrackSchema = z.object({
+export const sourceTrackSchema = z.object({
   deezerTrackId: z.string(),
   deezerAlbumId: z.string().nullable(),
   title: z.string(),

@@ -2,6 +2,7 @@ import { BAND_COLLECTION_NAMES } from '@domain/read-group.core';
 import { describe, expect, it } from 'vitest';
 import {
   bandListKey,
+  FIELDS_ADDED_SINCE_KEPT,
   fillFieldsAddedSince,
   isBandListRead,
   isListRead,
@@ -138,8 +139,15 @@ describe('fillFieldsAddedSince', () => {
   it('leaves a complete song, and a row of any other list, as they are', () => {
     const mashup = { id: 'song-2', sourceTracks: [{ title: 'Thunderstruck' }] };
     expect(fillFieldsAddedSince('songs', mashup)).toBe(mashup);
-    const setlist = { id: 'setlist-1' };
-    expect(fillFieldsAddedSince('setlists', setlist)).toBe(setlist);
-    expect(fillFieldsAddedSince('handed-over', setlist)).toBe(setlist);
+    const task = { id: 'task-1' };
+    expect(fillFieldsAddedSince('tasks', task)).toBe(task);
+    expect(fillFieldsAddedSince('handed-over', task)).toBe(task);
   });
+
+  it.each(Object.entries(FIELDS_ADDED_SINCE_KEPT))(
+    'gives a row of %s kept before them every field the list gained since',
+    (name, added) => {
+      expect(fillFieldsAddedSince(name, { id: 'kept' })).toEqual({ ...added(), id: 'kept' });
+    },
+  );
 });
