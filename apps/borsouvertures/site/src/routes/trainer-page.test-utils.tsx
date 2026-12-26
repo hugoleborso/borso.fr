@@ -109,11 +109,6 @@ export async function openDeckList(): Promise<void> {
   });
 }
 
-export async function startDailyReview(): Promise<void> {
-  await selectDecksRow();
-  await pressButton('Start');
-}
-
 export function playMove(uci: string): void {
   act(() => {
     reviewMachine.playMove(uci);
