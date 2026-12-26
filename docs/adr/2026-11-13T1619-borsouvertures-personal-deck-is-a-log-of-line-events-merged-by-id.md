@@ -9,7 +9,7 @@
 
 The operator asked to replace the Explore tab with an open explorer and to add a line he finds there to a personal deck of his, "My lines" by default (operator decision, 2026-11-13). Its cards are reviewed from the next day on every device, synced like the rest of his progress. A reader without an account keeps the deck in the browser.
 
-Every deck so far is a content file built at deploy ([ADR-2026-11-13T0004](./2026-11-13T0004-decks-and-ideas-are-content-files-and-lichess-data-is-pinned.md)). Progress is a log of immutable review events merged by id ([ADR-2026-11-13T0000](./2026-11-13T0000-progress-is-a-log-of-immutable-review-events-merged-by-id.md)). The personal deck is the first content the reader writes, so it is neither. It needs a stored shape on the device and on the server, and a rule for two devices that change it offline. A stored shape is hard to change once rows exist.
+Every deck that ships with the app is a content file built at deploy ([ADR-2026-11-13T0004](./2026-11-13T0004-decks-and-ideas-are-content-files-and-lichess-data-is-pinned.md)). Progress is a log of immutable review events merged by id ([ADR-2026-11-13T0000](./2026-11-13T0000-progress-is-a-log-of-immutable-review-events-merged-by-id.md)). The personal deck is the first content the reader writes, so it is neither. It needs a stored shape on the device and on the server, and a rule for two devices that change it offline. A stored shape is hard to change once rows exist.
 
 ## Criteria
 

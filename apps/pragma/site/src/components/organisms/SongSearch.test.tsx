@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -107,5 +108,14 @@ describe('SongSearch', () => {
     );
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } });
     expect(await screen.findByText('No results.', undefined, PAST_THE_TYPING_PAUSE)).toBeDefined();
+  });
+
+  it('takes no more letters than the search accepts', () => {
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <SongSearch onPick={() => undefined} />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByRole('searchbox')).toHaveProperty('maxLength', SEARCH_QUERY_MAX_LENGTH);
   });
 });

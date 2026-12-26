@@ -23,6 +23,7 @@
     "query-cache/**/*.ts",
     "random/**/*.ts",
     "styles/**/*.ts",
+    "settled-value/**/*.ts",
     "vitest.config.ts",
     "vitest.mutation.config.ts"
   ]

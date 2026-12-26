@@ -22,8 +22,8 @@ Variant I of the mockup canvas, with the app's instrument icons instead of instr
 ## Use cases / edge cases
 
 1. The operator opens a setlist's Lineup view and scrolls down. Each row with changes carries a badge with the count. The changed cells stand out in full colour, and the stable lanes stay pale.
-2. The operator taps any cell, and the entry opens as today.
-3. The operator taps a column header, and the member's part opens as today.
+2. The operator taps any cell, and the entry opens.
+3. The operator taps a column header, and the member's part opens.
 
 Edge cases:
 

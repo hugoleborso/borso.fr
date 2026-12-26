@@ -102,7 +102,7 @@ In each *Video path* the site is `http://localhost:5181`, the player is the host
 
 - **The rules open on their own screen.** You read them in one go and come back with one tap. Rejected: shortening them until they fit under the settings. Seven rules in 188 px would no longer explain the game.
 - **« Dernières parties » leaves the ranking.** You see your recent games one tap away, in « Parties ». Rejected: a third tab, which would show three rows the second one already shows.
-- **The members move to a sheet.** You see who is in the group after a tap on « Inviter », as today, and the ranking no longer slides down. Rejected: a tab « Membres ». It would leave three narrow tabs at 375 px.
+- **The members move to a sheet.** You see who is in the group after a tap on « Inviter », and the ranking no longer slides down. Rejected: a tab « Membres ». It would leave three narrow tabs at 375 px.
 - **The colour names are no longer written on the profile.** You choose a colour by its disc, as in the lobby. Rejected: moving the colours to a sheet, one tap further for the same six discs.
 - **One notice at a time on the profile.** After « Enregistrer » you see « Profil enregistré » where the welcome was. Rejected: stacking them, which pushes the buttons out of the screen.
 - **« Tes parties restent sur ce téléphone… » disappears.** A guest no longer reads why to sign in. The buttons still offer it. Rejected: keeping it on sign-in only, where it is as unnecessary.

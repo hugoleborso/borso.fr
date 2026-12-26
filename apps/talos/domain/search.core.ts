@@ -1,3 +1,5 @@
+export const SEARCH_QUERY_MAX_LENGTH = 200;
+
 export interface SearchablePage {
   readonly path: string;
   readonly title: string;

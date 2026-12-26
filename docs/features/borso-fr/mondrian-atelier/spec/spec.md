@@ -119,7 +119,7 @@ Error cases:
 ### Q12 — Series ambition / shell extraction? `[2026-05-03]`
 - One-off — the Atelier shell is decoration only.
 - Pre-split into `/art/_shared/` now.
-- **Leave room, don't pre-split** *(picked)*. Keep all code under `apps/borso-fr/site/art/mondrian/` for now. When (if) a second piece arrives, refactor the rail/stage/brandmark into a shared shell. Matches YAGNI; we accept one refactor cost later in exchange for not over-abstracting now. Naming convention noted: `/art/<artist>/` URL pattern is reserved.
+- **Leave room, don't pre-split** *(picked)*. Keep all code under `apps/borso-fr/site/art/mondrian/` until a second piece arrives, if one ever does. Then refactor the rail/stage/brandmark into a shared shell. Matches YAGNI; we accept one refactor cost later in exchange for not over-abstracting now. Naming convention noted: `/art/<artist>/` URL pattern is reserved.
 
 ### Q13 — Default animation mode? `[2026-05-03]`
 - Drift — original choice; rejected after live use, the parallax sway turned out to fight the controls and pulled attention away from the painting itself.

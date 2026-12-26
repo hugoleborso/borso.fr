@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import type { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
@@ -32,6 +33,8 @@ const PRESIGNER_ENV = {
   AWS_REGION: 'eu-west-3',
   UPLOADS_BUCKET: 'pragma-test-uploads',
 } as const;
+
+const LATER_THAN_A_SIGNATURE_MS = 10 * 60 * 1_000;
 
 const errorEnvelope = z.object({ error: z.string() });
 const registeredEnvelope = z.object({ registrationId: z.guid(), editToken: z.string().min(1) });
@@ -943,12 +946,29 @@ describe('concert registrations controller (back-e2e)', () => {
       cookieHeader,
       body: { posterS3Key: signed.s3Key },
     });
-    expect((await readJson(set, announcementEnvelope)).posterUrl).toContain(signed.s3Key);
+    const fileName = signed.s3Key.slice(`poster/${sessionId}/`.length);
+    const posterUrl = `${base}/poster?file=${fileName}`;
+    expect((await readJson(set, announcementEnvelope)).posterUrl).toBe(posterUrl);
     const listed = await readJson(
       await jsonRequest(app, '/api/concert-registrations/upcoming'),
       upcomingEnvelope,
     );
-    expect(listed.concerts[0]?.posterUrl).toContain(signed.s3Key);
+    expect(listed.concerts[0]?.posterUrl).toBe(posterUrl);
+
+    const poster = await jsonRequest(app, posterUrl);
+    expect(poster.status).toBe(302);
+    expect(poster.headers.get('location')).toContain(signed.s3Key);
+    expect(poster.headers.get('cache-control')).toBe('private, max-age=240');
+
+    const announcements = '/api/concert-registrations/announcements';
+    const firstRead = await jsonRequest(app, announcements, { cookieHeader });
+    vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + LATER_THAN_A_SIGNATURE_MS });
+    const secondRead = await jsonRequest(app, announcements, {
+      cookieHeader,
+      extraHeaders: { 'if-none-match': firstRead.headers.get('etag') ?? '' },
+    });
+    vi.useRealTimers();
+    expect(secondRead.status).toBe(304);
 
     const removed = await jsonRequest(app, `${base}/announcement`, {
       method: 'PATCH',
@@ -956,6 +976,28 @@ describe('concert registrations controller (back-e2e)', () => {
       body: { posterS3Key: null },
     });
     expect((await readJson(removed, announcementEnvelope)).posterUrl).toBeNull();
+  });
+
+  it('has no poster to show for a concert without one, a practice and an unknown concert', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const concert = await createConcert(app, cookieHeader);
+    const practice = await createSession(app, cookieHeader, {
+      kind: 'practice',
+      date: new Date().toISOString(),
+    });
+    const answers = [];
+    for (const sessionId of [concert, practice, randomUUID()]) {
+      const answer = await jsonRequest(
+        app,
+        `/api/concert-registrations/concerts/${sessionId}/poster`,
+      );
+      answers.push([answer.status, (await readJson(answer, errorEnvelope)).error]);
+    }
+    expect(answers).toEqual([
+      [404, 'no-poster'],
+      [422, 'not-a-concert'],
+      [422, 'not-a-concert'],
+    ]);
   });
 
   it('refuses a poster key that belongs to another object, so the public page signs only posters', async () => {

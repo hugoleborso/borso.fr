@@ -2,6 +2,7 @@
 
 import { type JSX, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { API_BASE } from '../../lib/api.client';
 import type { UpcomingConcert } from '../../lib/queries/concert-registrations.queries';
 import {
   buildVenueMapUrl,
@@ -49,23 +50,29 @@ const VENUE_LINK_CLASS =
   'flex items-center gap-2 font-display italic underline decoration-1 underline-offset-4';
 const ACTIONS_CLASS =
   'fixed inset-x-0 bottom-0 z-10 flex gap-2.5 bg-linear-to-t from-paper from-80% to-transparent px-5 pt-4 ' +
-  'pb-[max(28px,env(safe-area-inset-bottom))] ticket-split:static ticket-split:mt-auto ticket-split:flex-wrap ticket-split:bg-none ticket-split:px-12 ticket-split:pt-9 ticket-split:pb-9 md:ticket-stacked:mx-auto md:ticket-stacked:max-w-120';
+  'pb-[max(28px,env(safe-area-inset-bottom))] ticket-split:static ticket-split:mt-auto ticket-split:flex-wrap ticket-split:bg-none ticket-split:px-12 max-lg:ticket-split:px-7 ticket-split:pt-9 ticket-split:pb-9 md:ticket-stacked:px-[calc(50%-13.75rem)]';
 const COUPON_CLASS =
   'block p-2 bg-highlight text-on-highlight ticket-split:rounded-bl-none ticket-split:rounded-br-sheet-inset';
-const STACKED_PART_CLASS = 'ticket-stacked:contain-inline-size';
+const STACKED_PART_CLASS = 'ticket-stacked:contain-inline-size phone-landscape:col-span-full';
 const POSTER_PART_CLASS =
-  'flex overflow-hidden bg-stage-bg ticket-split:h-0 ticket-split:min-h-full ' + OPENING_CLASS;
+  'flex overflow-hidden bg-stage-bg text-stage-ink phone-landscape:rounded-tr-none ticket-split:h-0 ticket-split:min-h-full ' +
+  OPENING_CLASS;
+const POSTER_FRAME = {
+  ticket:
+    'max-md:ticket-stacked:w-[min(100%,calc((var(--screen-height)-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))] ' +
+    'md:ticket-stacked:w-[min(100%,calc((var(--screen-height)-232px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
+  poster:
+    'object-contain ticket-stacked:w-full phone-landscape:ticket-stacked:h-(--sideways-poster-height)! phone-landscape:ticket-stacked:w-auto!',
+} as const;
 const STACKED_WIDTH_CLASS = {
-  loading: {
-    ticket:
-      'max-md:ticket-stacked:w-[min(100%,calc((var(--screen-height)-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))] ' +
-      'md:ticket-stacked:w-[min(100%,calc((var(--screen-height)-232px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
-    poster: 'ticket-stacked:w-full',
-  },
+  loading: POSTER_FRAME,
+  failed: { ...POSTER_FRAME, poster: `aspect-[210/297]! p-4 ${POSTER_FRAME.poster}` },
   loaded: { ticket: 'ticket-stacked:w-fit', poster: 'ticket-stacked:w-auto' },
 } as const;
 const POSTER_IMAGE_CLASS =
   'block aspect-[auto_210/297] max-w-full ticket-stacked:h-auto ' +
+  '[--sideways-poster-height:calc(var(--screen-height)-140px-max(28px,env(safe-area-inset-bottom)))] md:[--sideways-poster-height:calc(var(--screen-height)-172px-max(28px,env(safe-area-inset-bottom)))] ' +
+  'phone-landscape:ticket-stacked:max-h-(--sideways-poster-height)! phone-landscape:ticket-stacked:max-w-[calc(100vw-20rem)] ' +
   'max-md:ticket-stacked:max-h-[calc(var(--screen-height)-200px-max(28px,env(safe-area-inset-bottom)))] ' +
   'md:ticket-stacked:max-h-[calc(var(--screen-height)-232px-max(28px,env(safe-area-inset-bottom)))] ' +
   'ticket-split:h-full ticket-split:w-auto ticket-split:max-w-none';
@@ -78,9 +85,10 @@ const LOOK_BY_LAYOUT = {
     split: 'lg',
     ticket:
       'flex flex-col ticket-stacked:max-w-full ticket-stacked:self-center ' +
+      'phone-landscape:ticket-stacked:grid phone-landscape:ticket-stacked:w-max! phone-landscape:ticket-stacked:grid-cols-[auto_15rem] ' +
       'ticket-split:grid ticket-split:w-fit ticket-split:max-w-full ticket-split:grid-cols-[auto_28rem]',
     band:
-      'flex flex-wrap items-center gap-x-3.5 gap-y-1 bg-stage-bg px-4.5 py-3.5 text-stage-ink ' +
+      'flex flex-wrap items-center gap-x-3.5 gap-y-1 bg-stage-bg px-4.5 py-3.5 text-stage-ink phone-landscape:col-auto! phone-landscape:rounded-tr-lg-inset phone-landscape:content-center ' +
       'ticket-split:flex-col ticket-split:items-start ticket-split:gap-4.5 ticket-split:bg-transparent ticket-split:px-12 ticket-split:pt-11 ticket-split:pb-0 ticket-split:text-ink',
     dayRow: 'flex items-center gap-3.5 ticket-split:gap-4.5',
     day: 'text-ticket-day ticket-split:text-ticket-day-wide',
@@ -99,8 +107,7 @@ const LOOK_BY_LAYOUT = {
     band:
       'flex flex-col gap-3.5 bg-stage-bg px-5.5 pt-5.5 pb-3.5 text-stage-ink ' +
       OPENING_CLASS +
-      ' ' +
-      'ticket-split:min-h-[calc(35rem-var(--failure-notice-height,0px))] ticket-split:w-105 ticket-split:shrink-0 ticket-split:justify-center ticket-split:gap-6 ticket-split:px-10 ticket-split:py-12',
+      ' ticket-split:min-h-[calc(35rem-var(--failure-notice-height,0px))] ticket-split:w-105 ticket-split:shrink-0 ticket-split:justify-center ticket-split:gap-6 ticket-split:px-10 ticket-split:py-12',
     dayRow:
       'flex items-center gap-4 ticket-split:flex-col ticket-split:items-start ticket-split:gap-6',
     day: 'text-ticket-day-hero ticket-split:text-ticket-day-giant',
@@ -110,8 +117,9 @@ const LOOK_BY_LAYOUT = {
     clock: 'size-7 text-stage-chord ticket-split:size-10',
     venue:
       'bg-stage-bg px-5.5 pb-6 text-ticket-venue-hero text-stage-ink ' +
-      'ticket-split:bg-transparent ticket-split:px-12 ticket-split:pt-12 ticket-split:pb-0 ticket-split:lg:text-ticket-venue-giant ticket-split:text-ink',
-    message: 'px-4.5 py-4 ticket-split:px-12 ticket-split:pt-5 ticket-split:pb-0',
+      'ticket-split:bg-transparent ticket-split:px-12 max-lg:ticket-split:px-7 ticket-split:pt-12 ticket-split:pb-0 ticket-split:lg:text-ticket-venue-giant ticket-split:text-ink',
+    message:
+      'px-4.5 py-4 ticket-split:px-12 max-lg:ticket-split:px-7 ticket-split:pt-5 ticket-split:pb-0',
   },
 } as const satisfies Readonly<Record<TicketLayout, TicketLook>>;
 
@@ -174,18 +182,15 @@ function Venue({ venue, look, isLast }: VenueProps): JSX.Element {
   );
 }
 
+function Notch({ className }: { readonly className: string }): JSX.Element {
+  return <div className={composeClassName(NOTCH_CLASS, className)} />;
+}
+
 function VerticalPerforation(): JSX.Element {
   return (
     <div aria-hidden="true" className="absolute inset-y-0 left-0 z-1 hidden w-0 ticket-split:block">
-      <div
-        className={composeClassName(NOTCH_CLASS, '-top-2.5 -left-2.25 border-r-ink border-b-ink')}
-      />
-      <div
-        className={composeClassName(
-          NOTCH_CLASS,
-          '-bottom-2.5 -left-2.25 border-t-ink border-l-ink',
-        )}
-      />
+      <Notch className="-top-2.5 -left-2.25 border-r-ink border-b-ink" />
+      <Notch className="-bottom-2.5 -left-2.25 border-t-ink border-l-ink" />
       <div
         className={composeClassName(
           PERFORATION_DOTS_CLASS,
@@ -198,13 +203,12 @@ function VerticalPerforation(): JSX.Element {
 
 function HorizontalPerforation(): JSX.Element {
   return (
-    <div aria-hidden="true" className="relative z-1 h-0 ticket-split:hidden">
-      <div
-        className={composeClassName(NOTCH_CLASS, '-top-2.25 -left-2.5 border-t-ink border-r-ink')}
-      />
-      <div
-        className={composeClassName(NOTCH_CLASS, '-top-2.25 -right-2.5 border-b-ink border-l-ink')}
-      />
+    <div
+      aria-hidden="true"
+      className="relative z-1 h-0 phone-landscape:col-span-full ticket-split:hidden"
+    >
+      <Notch className="-top-2.25 -left-2.5 border-t-ink border-r-ink" />
+      <Notch className="-top-2.25 -right-2.5 border-b-ink border-l-ink" />
       <div
         className={composeClassName(
           PERFORATION_DOTS_CLASS,
@@ -250,7 +254,10 @@ export function ConcertTicket({ concert, actions }: ConcertTicketProps): JSX.Ele
   const isMessageAfterCoupon = layout === 'poster' && concert.message !== null;
   const isVenueLast = concert.message === null && concert.prize === null;
   const [isPosterLoaded, setPosterLoaded] = useState(false);
-  const stackedWidth = STACKED_WIDTH_CLASS[isPosterLoaded ? 'loaded' : 'loading'];
+  const [failedPosterUrl, setFailedPosterUrl] = useState<string | null>(null);
+  if (concert.posterUrl === null && isPosterLoaded) setPosterLoaded(false);
+  const awaitedLook = failedPosterUrl === concert.posterUrl ? 'failed' : 'loading';
+  const stackedWidth = STACKED_WIDTH_CLASS[isPosterLoaded ? 'loaded' : awaitedLook];
   return (
     <article
       data-ticket-split={look.split}
@@ -265,10 +272,14 @@ export function ConcertTicket({ concert, actions }: ConcertTicketProps): JSX.Ele
       ) : (
         <div className={POSTER_PART_CLASS}>
           <PreviewImage
-            source={concert.posterUrl}
+            source={`${API_BASE}${concert.posterUrl}`}
             alternativeText={t('concerts.posterAlt', { venue: concert.venue ?? '' })}
             className={composeClassName(POSTER_IMAGE_CLASS, stackedWidth.poster)}
             onLoad={() => setPosterLoaded(true)}
+            onError={() => {
+              setPosterLoaded(false);
+              setFailedPosterUrl(concert.posterUrl);
+            }}
           />
         </div>
       )}

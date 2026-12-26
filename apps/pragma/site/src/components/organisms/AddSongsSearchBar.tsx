@@ -1,5 +1,6 @@
 /** @Feature setlists */
 
+import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../atoms/Icon';
@@ -10,7 +11,6 @@ import { ADD_SONGS_FILTERS, type AddSongsFilter } from './add-songs.core';
 export interface AddSongsSearchBarProps {
   readonly query: string;
   readonly filter: AddSongsFilter;
-  readonly onSearchMount: () => () => void;
   readonly onQueryChange: (query: string) => void;
   readonly onFilterChange: (filter: AddSongsFilter) => void;
 }
@@ -24,10 +24,7 @@ const FILTER_LABEL_KEY = {
 } as const satisfies Readonly<Record<AddSongsFilter, string>>;
 
 // @FollowsBlueprint molecule-presentational
-export function AddSongsSearchBar({
-  onSearchMount,
-  ...props
-}: AddSongsSearchBarProps): JSX.Element {
+export function AddSongsSearchBar(props: AddSongsSearchBarProps): JSX.Element {
   const { t } = useTranslation();
   return (
     <>
@@ -36,8 +33,8 @@ export function AddSongsSearchBar({
           <Icon name="search" />
         </span>
         <Input
-          ref={onSearchMount}
           type="search"
+          maxLength={SONG_TEXT_FIELD_MAX_LENGTH}
           data-sheet-focus
           value={props.query}
           onChange={(event) => props.onQueryChange(event.target.value)}

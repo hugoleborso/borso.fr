@@ -109,7 +109,7 @@ aws cloudformation list-stacks --query "StackSummaries[?StackStatus!='DELETE_COM
 # Most recent Lambda errors
 aws logs filter-log-events --log-group-name /aws/lambda/borso-fr-prod-api --start-time $(date -d '1 hour ago' +%s%3N) --filter-pattern ERROR
 
-# Today's bill so far
+# This month's bill
 aws ce get-cost-and-usage \
   --time-period Start=$(date -u +%Y-%m-01),End=$(date -u +%Y-%m-%d) \
   --granularity MONTHLY --metrics UnblendedCost

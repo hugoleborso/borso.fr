@@ -18,12 +18,12 @@ The band reads one chord chart per song today (`chart` column, `api/src/songs/so
 
 ## Result
 
-- **Song page, Chords tab** (`SongDetail.tsx`). A song with two charts or more shows a row of chart pills above the chart. Each pill shows the chart's kind icon and its title, such as "Guitare + Piano" or "Guitare · Solo". The pill of the opening chart is selected. A song with one chart looks as it does today. A song with none shows today's empty state.
+- **Song page, Chords tab** (`SongDetail.tsx`). A song with two charts or more shows a row of chart pills above the chart. Each pill shows the chart's kind icon and its title, such as "Guitare + Piano" or "Guitare · Solo". The pill of the opening chart is selected. A song with one chart shows no pills and keeps its look. A song with none shows today's empty state.
 - **Setlist entry sheet, Chords tab** (`SetlistEntrySheet.tsx`). Same row and same rule, read against the lineup of that setlist entry.
 - **Song scene view** (`SongScenePage.tsx`) and **setlist scene view** (`SetlistScenePage.tsx`). The same row in the stage tones, under the header, listing the ChordPro charts only.
 - **Song edit form** (`SongEditForm.tsx`, `SongChartFields.tsx`). A *Chord charts* section holds one card per chart, in order. Each card has the instrument chips, an optional label, today's paste, photo and PDF buttons with their editor and preview, and move up, move down and remove buttons. An *Add a chart* button closes the section.
 - **Assistant tools.** `get_song` and `save_song` read and write `charts`, each with its instruments by name.
-- **Catalogue rows** (`SongCard.tsx`). The kind icon is the first chart's kind, so every row looks as it does today.
+- **Catalogue rows** (`SongCard.tsx`). The kind icon is the first chart's kind, so no row changes its look.
 - **Audience.** Signed-in band members only, as for every pragma page (`apps/pragma/VOCABULARY.md`, header).
 
 ## Use cases / edge cases
@@ -57,7 +57,7 @@ Edge cases:
 - The member holds two instruments, Chant and Guitare. Any chart naming either one matches, and the first match in order opens.
 - A setlist entry overrides the lineup and moves the guitarist to Basse. The entry sheet and the setlist scene open the Basse chart. The song page keeps reading the song's default lineup.
 - The signed-in member is still loading. The first chart shows, and the opening chart replaces it once the member is known, unless the member already tapped a pill.
-- The member taps a pill, then changes setlist entry in the scene. The new entry opens on its own opening chart, and the transpose resets as it does today (`SetlistScenePage.tsx`, `goToIndex`).
+- The member taps a pill, then changes setlist entry in the scene. The new entry opens on its own opening chart, and the transpose resets (`SetlistScenePage.tsx`, `goToIndex`).
 - The member taps a pill, then transposes. The transpose offset is kept across pills of the same song.
 - A song holds a PDF chart and a ChordPro chart. The scene views list only the ChordPro chart. A song with no ChordPro chart shows today's scene message.
 - An instrument is deleted. Its id leaves every chart. A chart left with no instrument becomes a chart for every instrument. No chart is deleted.
@@ -167,7 +167,7 @@ ALTER TABLE "song" ADD COLUMN IF NOT EXISTS "charts" text;
 
 ### Records
 
-No table is created. A chord chart stays part of its song, created from the song edit form and from `save_song`, as today. That follows from the operator's request that a song hold several charts (brief of 2026-11-16).
+No table is created. A chord chart stays part of its song, created from the song edit form and from `save_song`. That follows from the operator's request that a song hold several charts (brief of 2026-11-16).
 
 ### Files to change
 

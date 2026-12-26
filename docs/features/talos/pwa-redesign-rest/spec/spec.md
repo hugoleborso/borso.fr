@@ -93,8 +93,8 @@ One migration, two nullable columns, no default, since DSQL refuses a constraint
 | GET | `/api/focus` | | `Focus`, each item with `topic` when stored |
 | PUT | `/api/focus` | `{ items: FocusItem[] }`, items may carry `topic` | `Focus` |
 | DELETE | `/api/drafts/:slug` | | `{ ok: true }`; 404 when the draft is unknown or already deleted |
-| GET | `/api/graph?date=` | | as today, each node and edge with `createdOn` when known |
-| POST | `/api/agent/changes` | gains `draft.delete` and `focus.replace` `items[].topic` | as today |
+| GET | `/api/graph?date=` | | unchanged, plus `createdOn` on each node and edge when known |
+| POST | `/api/agent/changes` | gains `draft.delete` and `focus.replace` `items[].topic` | unchanged |
 | POST | `/api/notify` (agent token) | unchanged | unchanged |
 
 ## B. The brief becomes a notification
@@ -131,10 +131,10 @@ Seen at 375 by 812 CSS pixels. The tab keeps its label « Décider » and its ba
 | P2.4 | A tap on a card without options accepts it, through the existing `useDecideProposal` with `{ decision: 'acceptee' }`. The card leaves the list at once, the counts drop by one, and the existing toast « Acceptée : <title> » offers « Annuler », which cancels the decision. | A real tap, then `GET /api/proposals` shows `acceptee` and a routine run is recorded |
 | P2.5 | A tap on a card with options does not decide. It opens `/proposals/<slug>`, the existing card with one button per option, Refuser and Commenter. No option is lost or chosen by the tap. | A real tap, the URL after it, the API unchanged |
 | P2.6 | A swipe left past 80 px (`SWIPE_COMMIT_PX`) refuses any card, with or without options, through `{ decision: 'refusee' }`. While it moves, a danger-coloured layer under the card reads « Refuser ». A shorter swipe springs back and decides nothing. A swipe right does nothing. The existing toast « Refusée : <title> » offers « Annuler ». | `scripts/phone.sh drag` past and short of the threshold |
-| P2.7 | A long press opens the action sheet, as today, with « Discuter », then « Accepter » (only without options) and « Refuser », and a new last action « Ouvrir » that opens `/proposals/<slug>`. That is how the owner reaches the full reason, the draft and « Commenter » of a proposal without options. | A long press with `scripts/phone.sh` |
+| P2.7 | A long press opens the action sheet with « Discuter », then « Accepter » (only without options) and « Refuser », and a new last action « Ouvrir » that opens `/proposals/<slug>`. That is how the owner reaches the full reason, the draft and « Commenter » of a proposal without options. | A long press with `scripts/phone.sh` |
 | P2.8 | A card is one button whose accessible name is « Accepter : <title> », or « Ouvrir : <title> » when it has options. A tap while its own decision is writing does nothing. | Accessibility tree |
 | P2.9 | Under the last card, one muted line: « Tap : accepter · glisser à gauche : refuser ». | Screenshot |
-| P2.10 | The folded « Expirées (N) » and « Historique (N) » sections stay at the end of the list, as today, with « Revenir sur ma décision ». | Screenshot |
+| P2.10 | The folded « Expirées (N) » and « Historique (N) » sections stay at the end of the list, with « Revenir sur ma décision ». | Screenshot |
 | P2.11 | With no pending proposal, the list says « Rien à décider. Talos repassera ce soir. », and the folded sections still show when they have rows. | Seeded proposals decided |
 | P2.12 | `/proposals/<slug>`, the direct link a proposal notification opens, is unchanged. | `git diff origin/main -- apps/talos/site/src/components/organisms/ProposalView.tsx` prints nothing |
 
@@ -201,7 +201,7 @@ Seen at 375 by 812, at `/focus`, inside the app shell with no tab selected.
 
 ## G. The graph
 
-Seen at 375 by 812 at `/brain/graph`, reached from the « Graphe » tile of « Mémoire », as today.
+Seen at 375 by 812 at `/brain/graph`, reached from the « Graphe » tile of « Mémoire ».
 
 ### G0. Defect fixed on the way
 
@@ -243,7 +243,7 @@ The rules copy the validated prototype. « X » is the centred page.
 | G3.8 | Every other page of the graph still draws behind, smaller and faded to 16 % opacity, with its links faint. Nothing is filtered out of the data. | Screenshot, the node count drawn equals `GET /api/graph` |
 | G3.9 | X's links draw dark, a closed one dashed and greyed. A closed neighbour's label is greyed. | Screenshot |
 | G3.10 | A legend at the top lists the kinds present among X and its shown neighbours, each with its dot, then « lien terminé » with a dashed sample. | Screenshot |
-| G3.11 | At the bottom, a chip holds X's full title and « <kind> · au centre ». A tap on it opens X's page (`/brain/page/<slug>`), the door a tap on the centred node gave before. A long press opens the action sheet of the page, as today. | A real tap, a long press |
+| G3.11 | At the bottom, a chip holds X's full title and « <kind> · au centre ». A tap on it opens X's page (`/brain/page/<slug>`), the door a tap on the centred node gave before. A long press opens the action sheet of the page. | A real tap, a long press |
 | G3.12 | A tap on another node shows a second chip under it: its title, then its role and date line when it is a neighbour, else its kind, then « Centrer › ». A tap on that chip centres the node. A tap on the canvas's background hides the chip. | Real taps |
 | G3.13 | A toggle « Carte » and « Liste » sits beside the search, on « Carte » at every visit. « Liste » replaces the canvas with every neighbour of X, grouped by role, the largest group first, each group headed by its role and its count. A row shows the kind's dot, the title, then the kind and the date line. A closed one is greyed. A tap on a row returns to « Carte » centred on it. | Screenshot, a tap |
 | G3.14 | Labels drop a trailing « (…) » from a title and cut it with an ellipsis past 26 characters, or 19 when more than 13 neighbours show. | Core test |
