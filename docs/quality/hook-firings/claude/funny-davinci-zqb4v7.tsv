@@ -68,3 +68,6 @@
 2026-12-26	npx-runs-pnpm-exec	refuse	1
 2026-12-26	session-start	context	1
 2026-12-26	worktree-dependencies	context	3
+2026-12-26	agent-work-folder	acted	1
+2026-12-26	session-start	context	1
+2026-12-26	worktree-dependencies	context	1
