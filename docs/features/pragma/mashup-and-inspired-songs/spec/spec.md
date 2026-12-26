@@ -74,6 +74,8 @@ Error cases:
 | How is the order changed? | arrows · drag | Drag, with `@dnd-kit/sortable`, already a dependency of the app (`apps/pragma/package.json`). |
 | Assistant tool | a new tool · the existing one | `save_song` takes `sourceTracks`, filled from `search_deezer` hits, and `get_song` returns them. |
 
+**Approved** by the operator on 2026-12-26, after a re-read that named the five visible choices he had not made himself: a tap on a source track opens its listening, the "+N" tile from five tracks, no track twice, the own Deezer track removed without a confirmation, and the three existing songs left for a member to fill.
+
 **Out of scope:** a filter or a badge for mashups in the catalogue, a start and end second per source track, a source track that is not on Deezer, filling the three existing songs by script, and a composed cover on the Spotify playlist.
 
 ## Architectural choices
