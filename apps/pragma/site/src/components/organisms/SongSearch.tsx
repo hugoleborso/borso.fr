@@ -8,6 +8,7 @@ import { type ExternalSongHit, useSongSearch } from '../../lib/queries/songs.que
 import { AlbumCover } from '../atoms/AlbumCover';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
+import { RecordName } from '../atoms/RecordName';
 import { OfflineGlyph } from '../atoms/OfflineGlyph';
 import { keepEnterFromSubmitting } from '../atoms/enter-key.utils';
 import { FailureSentence } from '../molecules/FailureSentence';
@@ -128,7 +129,8 @@ interface SongSearchHitRowProps {
 
 function SongSearchHitRow({ hit, isAdded, onPick }: SongSearchHitRowProps): JSX.Element {
   const { t } = useTranslation();
-  const secondary = [hit.album, hit.durationLabel].filter((part) => part !== null).join(' · ');
+  const secondaryParts = [hit.album, hit.durationLabel].filter((part) => part !== null);
+  const secondary = secondaryParts.join(' · ');
   return (
     <ListRow
       onClick={() => onPick(hit)}
@@ -145,7 +147,11 @@ function SongSearchHitRow({ hit, isAdded, onPick }: SongSearchHitRowProps): JSX.
       }
       className="rounded-sm px-2 py-1.5 text-meta hover:bg-hover"
     >
-      <span className="min-w-0 flex-1 break-words">
+      <RecordName
+        name={[hit.artist, hit.title, ...secondaryParts].join(' · ')}
+        namesInSentence={[hit.artist, hit.title]}
+        className="flex-1"
+      >
         <span className="font-medium text-ink">{hit.artist}</span>
         <span className="text-ink-soft"> — </span>
         <span>{hit.title}</span>
@@ -153,7 +159,7 @@ function SongSearchHitRow({ hit, isAdded, onPick }: SongSearchHitRowProps): JSX.
         {hit.titleVersion === null ? null : (
           <span className="block text-ink-soft italic">{hit.titleVersion}</span>
         )}
-      </span>
+      </RecordName>
     </ListRow>
   );
 }

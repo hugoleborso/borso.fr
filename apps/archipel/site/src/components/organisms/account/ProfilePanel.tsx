@@ -86,8 +86,8 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
   }
 
   return (
-    <div className="flex flex-col gap-2 text-left">
-      <form className="flex flex-col gap-[5px]" onSubmit={save}>
+    <div className="flex flex-col gap-2 short:gap-1 text-left">
+      <form className="flex flex-col gap-[5px] short:gap-[3px]" onSubmit={save}>
         <AccountField
           label={t('profile.nickname')}
           name="nickname"

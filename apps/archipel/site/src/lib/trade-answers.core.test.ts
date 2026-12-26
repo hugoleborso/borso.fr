@@ -2,6 +2,8 @@ import type { TradeOffer } from '@domain/game-state.types';
 import { describe, expect, it } from 'vitest';
 import {
   hasCounter,
+  hasManyKinds,
+  isDenseCounter,
   isLongCounter,
   readAnswer,
   readCounterForProposer,
@@ -53,6 +55,20 @@ describe('the answers to an offer', () => {
     expect(isLongCounter({ give: five, receive: { coin: 1 } })).toBe(true);
     expect(isLongCounter({ give: { coin: 1 }, receive: five })).toBe(true);
     expect(isLongCounter({ give: { ...four, ore: 0 }, receive: {} })).toBe(false);
+  });
+
+  it('says whether a counter-offer shows more cards and counts than its two short rows hold', () => {
+    const receive = { wood: 2, brick: 1, wool: 1 };
+    expect(isDenseCounter({ give: { ore: 1 }, receive })).toBe(false);
+    expect(isDenseCounter({ give: { ore: 1, coin: 0 }, receive })).toBe(false);
+    expect(isDenseCounter({ give: { ore: 2 }, receive })).toBe(true);
+    expect(isDenseCounter({ give: { ore: 1, coin: 1 }, receive })).toBe(true);
+  });
+
+  it('counts more kinds of card than a game without cities has', () => {
+    const receive = { wood: 2, brick: 1, wool: 1, wheat: 1 };
+    expect(hasManyKinds({ give: { ore: 3 }, receive })).toBe(false);
+    expect(hasManyKinds({ give: { ore: 3, coin: 1 }, receive })).toBe(true);
   });
 
   it('says which of the three answers was sent', () => {

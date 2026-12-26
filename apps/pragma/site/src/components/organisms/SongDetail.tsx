@@ -103,7 +103,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
     <section
       data-fits-screen={isFillingScreen ? true : undefined}
       className={composeClassName(
-        'flex max-w-3xl flex-col gap-2 px-4 pt-2 computer-with-strip:gap-2 computer-with-strip:pt-2 max-sm:short-screen:gap-1 max-sm:short-screen:pt-1 sm:gap-3 sm:px-9 sm:pt-7',
+        'flex max-w-3xl flex-col gap-2 px-4 pt-2 computer-with-strip:gap-2 computer-with-strip:pt-2 max-sm:short-screen:gap-1 max-sm:short-screen:pt-1 low-phone-with-strip:pt-0 sm:gap-3 sm:px-9 sm:pt-7',
         isFillingScreen ? FILLING_CLASS : null,
       )}
     >
@@ -177,7 +177,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
                 instruments={instruments}
                 heldInstrumentIds={selectHeldInstrumentIds(song.defaultLineup, signedInMember.data)}
                 surface="song"
-                previewClassName="min-h-40 computer-with-strip:min-h-38 grow basis-0"
+                previewClassName="min-h-40 low-phone:min-h-34 computer-with-strip:min-h-38 grow basis-0"
                 action={
                   <ButtonLink
                     to={`/catalog/${song.id}/scene`}

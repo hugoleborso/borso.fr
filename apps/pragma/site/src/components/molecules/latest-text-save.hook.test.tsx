@@ -187,6 +187,41 @@ describe('useLatestTextSave', () => {
     expect(result.current.status).toBe('saved');
   });
 
+  it('saves the pending text at once when its screen closes, and leaves no timer behind', async () => {
+    const save = vi.fn(async () => ({}));
+    const { result, unmount } = renderHook(() => useLatestTextSave({ savedText: '', save }));
+    act(() => result.current.type(FULL_TEXT));
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(save).toHaveBeenCalledExactlyOnceWith(FULL_TEXT);
+    await vi.runAllTimersAsync();
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it('saves the newest text when its screen closes while an older save waits for its answer', () => {
+    const save = vi.fn<(text: string) => Promise<unknown>>(() => new Promise(() => undefined));
+    const { result, unmount } = renderHook(() => useLatestTextSave({ savedText: '', save }));
+    act(() => {
+      result.current.type('Fi');
+      result.current.flush();
+      result.current.type(FULL_TEXT);
+    });
+    unmount();
+    expect(save.mock.calls).toEqual([['Fi'], [FULL_TEXT]]);
+  });
+
+  it('sends nothing when its screen closes with nothing pending', async () => {
+    const save = vi.fn().mockRejectedValue(new Error('refused'));
+    const { result, unmount } = renderHook(() => useLatestTextSave({ savedText: '', save }));
+    act(() => {
+      result.current.type('Fi');
+      result.current.flush();
+    });
+    await act(async () => await vi.runAllTimersAsync());
+    unmount();
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
   it('starts the pause again at each key press', async () => {
     const save = vi.fn(async () => ({}));
     const { result } = renderHook(() => useLatestTextSave({ savedText: '', save }));

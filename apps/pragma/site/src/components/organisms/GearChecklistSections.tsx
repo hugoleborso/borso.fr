@@ -19,6 +19,7 @@ import {
 import { Button } from '../atoms/Button';
 import { Chip } from '../atoms/Chip';
 import { Icon } from '../atoms/Icon';
+import { RecordName } from '../atoms/RecordName';
 import { EmptyState } from '../molecules/EmptyState';
 import { ListRow } from '../molecules/ListRow';
 import { MemberChip } from '../molecules/MemberChip';
@@ -153,7 +154,7 @@ export function GearChecklistSections({
                   onClick={() => onOpenSheet(item)}
                   className="min-w-0 flex-1 text-body"
                 >
-                  {item.label}
+                  <RecordName name={item.label} />
                 </ListRow>
               </li>
             ))}

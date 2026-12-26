@@ -29,7 +29,7 @@ export function DiceHistogram({ bars, rollCount }: DiceHistogramProps) {
           {t('stats.expected')}
         </span>
       </figcaption>
-      <ol className="flex h-36 items-end gap-1.5" aria-label={t('stats.histogram')}>
+      <ol className="flex h-36 short:h-20 items-end gap-1.5" aria-label={t('stats.histogram')}>
         {bars.map((bar) => (
           <li
             key={bar.sum}

@@ -1,5 +1,6 @@
 import type { Action } from '@domain/action.types';
 import type { SeatIndex } from '@domain/game-settings.types';
+import { TableColumn } from '@site/components/atoms/TableColumn';
 import { RollHold } from '@site/components/atoms/RollHold';
 import { TimeLeft } from '@site/components/atoms/RunningClock';
 import { IconButton } from '@site/components/molecules/IconButton';
@@ -86,7 +87,6 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const bankTrade = trade.findBankTrade(draft, view.legalActions);
   const handCards = hand.projectHandCards({ ...table, ownHand: shown.view.ownHand }, draft);
   const handStack = hand.selectHandStack(shown.view);
-  const tradedCards = handCards.map((card) => card.card);
 
   const paintOf = (seat: SeatIndex) => paintSeat(panels, seat);
   const seatOf = (seat: SeatIndex): LogSeat | null => {
@@ -137,7 +137,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   );
 
   return (
-    <div className="flex h-full flex-col gap-1 p-1 pb-safe sm:mx-auto sm:w-full sm:max-w-lg lg:max-w-none lg:flex-row-reverse [--sheet-width:32rem]">
+    <TableColumn isTall={cities.requiresTallTable(view.settings.expansions)}>
       {tumbling === null ? null : <RollHold key={tumbling} onRest={settle} />}
       <TableSideColumn
         view={shown.view}
@@ -208,7 +208,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
               draft={draft}
               isSending={play.isPending}
               canAccept={offer !== null && rush.canAcceptOffer(view, offer)}
-              offered={tradedCards}
+              offered={handCards.map((card) => card.card)}
               nameOf={nameOf}
               paintOf={paintOf}
               onCycleReceived={desk.cycleReceived}
@@ -304,6 +304,6 @@ export function GameScreen({ cache, token }: GameScreenProps) {
           aim.aim(kind);
         }}
       />
-    </div>
+    </TableColumn>
   );
 }

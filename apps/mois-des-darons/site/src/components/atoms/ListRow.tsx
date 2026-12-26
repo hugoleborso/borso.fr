@@ -56,7 +56,12 @@ export function ListRow({
     </>
   );
   return (
-    <li className={clsx('border-b border-line', isCurrent ? 'bg-butter-deep' : 'bg-paper')}>
+    <li
+      className={clsx(
+        'border-b border-line',
+        isCurrent ? 'bg-butter-deep' : 'bg-(--row-color,var(--color-paper))',
+      )}
+    >
       {onOpen === undefined ? (
         <div className={ROW_CLASS}>{content}</div>
       ) : (

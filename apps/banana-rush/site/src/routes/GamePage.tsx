@@ -1,3 +1,4 @@
+import clsx from 'clsx';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -168,7 +169,7 @@ export function GamePage() {
 
   return (
     <AppShell>
-      <div className="flex min-h-0 flex-1 flex-col gap-2">
+      <div className={clsx('flex min-h-0 flex-1 flex-col gap-2', isPlaying && 'short:gap-0')}>
         <ErrorNote code={readRejectionCode(placeBid.error ?? startGame.error ?? rematch.error)} />
         {isWaitingInLobby ? (
           <LobbyPanel

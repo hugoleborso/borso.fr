@@ -39,7 +39,7 @@ export function SongSourceTracks({ tracks, durationSeconds }: SongSourceTracksPr
           {title}
         </h2>
         {shownDuration === null ? null : (
-          <span className="shrink-0 font-mono text-meta font-medium text-ink tabular-nums">
+          <span className="shrink-0 font-mono text-meta low-phone:leading-tight font-medium text-ink tabular-nums">
             {formatDuration(shownDuration)}
           </span>
         )}

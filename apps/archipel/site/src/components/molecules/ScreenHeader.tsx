@@ -20,7 +20,7 @@ interface ScreenHeaderProps {
 // @FollowsBlueprint molecule-presentational
 export function ScreenHeader({ title, backLabel, onBack, aside }: ScreenHeaderProps) {
   return (
-    <header className="flex min-h-12 shrink-0 items-center gap-2">
+    <header className="flex min-h-12 short:in-data-tightens:min-h-11 shrink-0 items-center gap-2">
       <IconButton concept="ui.back" label={backLabel} tone="paper" onPress={onBack} />
       <h1
         className={clsx(

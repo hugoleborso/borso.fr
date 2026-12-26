@@ -10,6 +10,7 @@ import { Button } from '../atoms/Button';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Input } from '../atoms/Input';
 import { MemberMark } from '../atoms/MemberMark';
+import { RecordName } from '../atoms/RecordName';
 
 export interface ConcertEditFormMember {
   readonly id: string;
@@ -111,7 +112,7 @@ export function ConcertEditForm({
                 <div key={member.id} className="flex items-center gap-2">
                   <span className="flex min-w-0 flex-1 items-center gap-1.5 text-meta font-medium text-ink">
                     <MemberMark color={member.color} shape="dot" />
-                    <span className="min-w-0 leading-tight break-words">{member.firstName}</span>
+                    <RecordName name={member.firstName} className="leading-tight" />
                   </span>
                   <div className="w-13 shrink-0 sm:w-17">
                     <Input

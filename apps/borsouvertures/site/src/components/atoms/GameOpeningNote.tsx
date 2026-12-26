@@ -32,8 +32,8 @@ export function GameOpeningNote({ name, bookExit, position, onShow }: GameOpenin
   const { ply, by, move, movesText } = bookExit;
   const areMovesShown = position === ply && movesText !== null;
   return (
-    <div className="relative flex flex-col items-start -mt-1 -mb-1 text-sm leading-tight">
-      <div className="w-full min-h-9">
+    <div className="relative flex flex-col items-start -mt-2 text-sm leading-tight">
+      <div className="flex flex-col justify-end w-full min-h-9">
         <p className={NAME_CLASS_BY_MOVES_SHOWN[`${areMovesShown}`]}>{name}</p>
         <p role="status">
           {areMovesShown

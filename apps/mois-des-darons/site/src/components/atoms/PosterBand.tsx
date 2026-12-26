@@ -10,12 +10,12 @@ const CLASS_BY_SIZE = {
   words: {
     box: 'h-80 min-h-[calc(15rem-var(--shell-shortage)*0.5)] lg:h-96',
     band: 'h-[80%] lg:h-[75%]',
-    value: 'text-[31.25cqh] lg:text-[50cqh]',
+    value: 'text-[min(31.25cqh,27cqw)] lg:text-[50cqh]',
   },
   poster: {
     box: 'h-80 min-h-[calc(9rem-var(--shell-shortage)*0.3)] lg:h-104',
     band: 'h-[75%] lg:h-[81%]',
-    value: 'text-[57.5cqh] lg:text-[69.2cqh]',
+    value: 'text-[min(57.5cqh,49.2cqw)] lg:text-[69.2cqh]',
   },
 } as const;
 

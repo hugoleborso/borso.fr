@@ -59,8 +59,10 @@ jobs:
           udid="$(xcrun simctl list devices available --json |
             jq -er --arg name "$DEVICE" --arg runtime "iOS-${IOS//./-}" '
               [.devices | to_entries[] | select($runtime == "iOS-" or (.key | endswith($runtime)))
-                | .value[] | select(.name == $name)] | last.udid')" || {
-            echo "::error::no simulator is called '$DEVICE' on iOS ${IOS:-of any version}"
+                | .value[] | select(.name == $name)] | last.udid')" ||
+            udid="$(xcrun simctl create "$DEVICE" "$DEVICE" ${IOS:+"iOS$IOS"})" || {
+            echo "::error::no simulator is called '$DEVICE' on iOS ${IOS:-of any version}, and none can be made"
+            xcrun simctl list devicetypes
             xcrun simctl list devices available
             exit 1
           }

@@ -14,7 +14,7 @@ export function AddSongPage(): JSX.Element {
   return (
     <section
       data-fits-screen
-      className="flex min-h-0 max-w-3xl flex-1 flex-col gap-2 px-4 pt-2 sm:px-9 sm:pt-7"
+      className="flex min-h-0 max-w-3xl flex-1 flex-col gap-2 px-4 pt-2 low-phone:pt-1 sm:px-9 sm:pt-7"
     >
       <PageHeader
         back={{ to: '/catalog', label: t('catalog.title') }}

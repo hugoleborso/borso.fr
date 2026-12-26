@@ -1,5 +1,11 @@
 @import 'tailwindcss';
 
+@custom-variant shorter {
+  @media (max-height: 41.625rem) {
+    @slot;
+  }
+}
+
 @theme {
   --color-apex-bg: #05070d;
   --color-apex-fg: #f5f5f0;

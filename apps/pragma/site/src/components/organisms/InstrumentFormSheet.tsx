@@ -86,7 +86,7 @@ export function InstrumentFormSheet({
         </form.Subscribe>
       }
     >
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2.5 low-phone:gap-1.5">
         <label className={LABEL_CLASS} htmlFor="instrument-name">
           {t('instruments.name')}
         </label>

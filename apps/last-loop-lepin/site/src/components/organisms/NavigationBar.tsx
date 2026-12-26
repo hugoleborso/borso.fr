@@ -123,7 +123,7 @@ export function NavigationBar() {
   const editionYear = formatEditionYear(edition?.startsAt ?? null, new Date(nowMs));
   return (
     <>
-      <header className="z-5 flex h-[60px] shrink-0 items-center justify-between gap-3 border-b-2 border-ink bg-bg/92 pr-3 pl-2 md:h-[72px] md:justify-start md:gap-3 md:pr-4 md:pl-5 xl:gap-7 xl:pr-8 print:hidden">
+      <header className="z-5 flex h-[60px] short:h-12 shrink-0 items-center justify-between gap-3 max-[374px]:gap-1 border-b-2 border-ink bg-bg/92 pr-3 pl-2 md:h-[72px] md:justify-start md:gap-3 md:pr-4 md:pl-5 xl:gap-7 xl:pr-8 print:hidden">
         <a
           href={HOME_PATH}
           aria-label={t('nav.home')}
@@ -142,7 +142,7 @@ export function NavigationBar() {
         </nav>
         <span className="hidden md:block md:flex-1" />
         <Show when={isEditionLive(edition, nowMs)}>
-          <span className="flex items-center gap-1.5 border-2 border-ink bg-accent px-2.5 py-1.5 md:max-xl:hidden font-mono text-[11px] font-semibold uppercase tracking-[2px] text-accent-ink">
+          <span className="flex items-center gap-1.5 border-2 border-ink bg-accent px-2.5 py-1.5 max-[374px]:px-1.5 md:max-xl:hidden font-mono text-[11px] font-semibold uppercase tracking-[2px] max-[374px]:tracking-normal text-accent-ink">
             <span aria-hidden="true" className="block h-2 w-2 rounded-full bg-accent-ink" />
             {t('spectator.live')}
           </span>

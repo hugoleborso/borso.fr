@@ -17,13 +17,13 @@ describe('buildLabelMeter', () => {
     expect(measureText('ami·e · 2019', 'role')).toBe(12);
     expect(fonts).toEqual([
       expect.stringMatching(/^600 11px /),
-      expect.stringMatching(/^400 9.5px /),
+      expect.stringMatching(/^400 11px /),
     ]);
   });
 
   it('counts the letters where no canvas can measure', () => {
     const measureText = buildLabelMeter(null);
     expect(measureText('Alice', 'title')).toBeCloseTo(33);
-    expect(measureText('Alice', 'role')).toBeCloseTo(28.5);
+    expect(measureText('Alice', 'role')).toBeCloseTo(33);
   });
 });

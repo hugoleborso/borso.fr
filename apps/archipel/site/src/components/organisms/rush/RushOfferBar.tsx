@@ -51,7 +51,7 @@ export function RushOfferBar({
   const hasManyOffers = offerCount > 1;
   return (
     <div
-      className="bg-parchment-light rounded-panel shadow-tile flex min-h-14 w-full shrink-0 lg:max-w-md items-center gap-1.5 px-3"
+      className="bg-parchment-light rounded-panel shadow-tile flex min-h-14 short:min-h-13 w-full shrink-0 lg:max-w-md items-center gap-1.5 px-3"
       role="group"
       aria-label={t('offer.label', { name: proposer?.name ?? '' })}
       data-testid="rush-offer"

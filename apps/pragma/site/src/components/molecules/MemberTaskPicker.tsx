@@ -7,6 +7,7 @@ import type { MemberTaskGroup } from '../../routes/band/band-tasks.core';
 import { Avatar } from '../atoms/Avatar';
 import { composeClassName } from '../atoms/class-name.utils';
 import { memberInitial } from '../atoms/member-palette.utils';
+import { RecordName } from '../atoms/RecordName';
 
 export interface MemberTaskPickerProps {
   readonly groups: readonly MemberTaskGroup[];
@@ -56,7 +57,7 @@ export function MemberTaskPicker({
               color={group.memberColor}
               size="md"
             />
-            <span className="max-sm:sr-only">{group.memberName}</span>{' '}
+            <RecordName name={group.memberName} keptLines="one" className="max-sm:sr-only" />{' '}
             <span className="font-mono">{group.openCount}</span>
           </RadioButton>
         </RadioField>

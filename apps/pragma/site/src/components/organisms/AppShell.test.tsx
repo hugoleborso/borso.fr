@@ -206,6 +206,7 @@ describe('the application shell', () => {
     vi.stubGlobal('navigator', {
       userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Version/18.0 Safari/604.1',
       maxTouchPoints: 5,
+      onLine: true,
       language: 'en',
     });
     renderAt('/catalog/7?tab=notes');

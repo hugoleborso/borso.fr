@@ -58,7 +58,7 @@ export function ProposalView({ slug }: ProposalViewProps): JSX.Element {
   const isPending = isProposalPending(proposal, today);
   const isRevocable = isDecisionRevocable(status);
   return (
-    <ScreenFrame className="gap-3 pb-3">
+    <ScreenFrame className="gap-3 pb-3 short:gap-2">
       <BackLink to={PROPOSALS_PATH} label={t('common.back')} />
       {isPending ? (
         <PendingProposal

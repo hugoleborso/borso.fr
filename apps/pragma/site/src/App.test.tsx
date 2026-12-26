@@ -11,6 +11,7 @@ import {
   stubFetch,
 } from './lib/queries/queries.test-utils';
 import { BandProvider } from './lib/band/band-provider.test-utils';
+import { authKeys } from './lib/queries/auth.queries';
 import { rememberSessionMarker } from './lib/session-marker.adapter';
 
 // @FollowsBlueprint test-component-render
@@ -41,6 +42,34 @@ describe('the application shell', () => {
     });
     expect(screen.queryByLabelText(/password/i)).toBe(null);
     expect(fetchStub.calls.every((call) => !call.url.includes('/api/instruments'))).toBe(true);
+  });
+
+  it('leads a member at an unknown address home, never to a blank page', async () => {
+    rememberSessionMarker();
+    globalThis.history.replaceState({}, '', '/zzz-nowhere');
+    const queryClient = createIsolatedQueryClient();
+    queryClient.setQueryData(authKeys.session(), { authenticated: true });
+    fetchStub = stubFetch(() => Promise.resolve(jsonResponse({ sessionId: null })));
+    render(
+      <BandProvider client={queryClient}>
+        <App />
+      </BandProvider>,
+    );
+    await waitFor(() => {
+      expect(globalThis.location.pathname).toBe('/app');
+    });
+  });
+
+  it('asks a visitor at an unknown address to sign in, never a blank page', async () => {
+    globalThis.history.replaceState({}, '', '/zzz-nowhere');
+    fetchStub = stubFetch(() => Promise.resolve(jsonResponse({})));
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <App />
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByLabelText('Password')).toBeTruthy();
+    expect(globalThis.location.pathname).toBe('/login');
   });
 
   it('opens the concert sign-up page at the root for a signed-in member too, without checking the session', async () => {

@@ -13,7 +13,7 @@ interface AdminRunnerRowProps {
 export function AdminRunnerRow({ mark, displayName, detail, actions }: AdminRunnerRowProps) {
   const avatar = initialsAvatar(displayName);
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line-soft px-4 py-2 last:border-b-0">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 short:gap-y-1 border-b border-line-soft px-4 py-2 short:py-1 last:border-b-0">
       <span className="w-8 shrink-0 font-mono text-[13px] tabular-nums text-ink-3">{mark}</span>
       <InitialsAvatar initials={avatar.initials} backgroundColor={avatar.backgroundColor} />
       <div className="flex min-w-0 flex-1 flex-col">

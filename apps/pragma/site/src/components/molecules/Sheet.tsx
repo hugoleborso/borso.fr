@@ -27,10 +27,16 @@ export interface SheetProps extends SheetVariantProps {
 
 const FOOTER_CLASS =
   'flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-rule px-4 pt-3 ' +
-  'pb-[max(16px,env(safe-area-inset-bottom))]';
+  'pb-[max(16px,env(safe-area-inset-bottom))] ' +
+  'cramped-room:group-has-[[data-scrolls-when-cramped]]/dialog:sticky ' +
+  'cramped-room:group-has-[[data-scrolls-when-cramped]]/dialog:bottom-0 ' +
+  'cramped-room:group-has-[[data-scrolls-when-cramped]]/dialog:bg-raised';
 const SCRIM_CLASS =
   'fixed inset-0 z-50 flex flex-col bg-scrim ' +
   'pt-[calc(var(--top-inset)+var(--failure-notice-height,0px))]';
+const DIALOG_CLASS =
+  'group/dialog flex min-h-0 flex-auto flex-col outline-none ' +
+  'cramped-room:has-[[data-scrolls-when-cramped]]:overflow-y-auto';
 const TOOL_TITLE_CLASS = 'font-sans text-heading text-ink';
 const RECORD_TITLE_CLASS_BY_SIZE: Readonly<Record<TitleSize, string>> = {
   regular: 'font-display text-title text-ink',
@@ -89,12 +95,7 @@ export function Sheet({
       className={SCRIM_CLASS}
     >
       <Modal data-sheet className={sheetVariants({ size })}>
-        <Dialog
-          ref={keepFocusInside}
-          role={role}
-          aria-label={label}
-          className="flex min-h-0 flex-auto flex-col outline-none"
-        >
+        <Dialog ref={keepFocusInside} role={role} aria-label={label} className={DIALOG_CLASS}>
           <div data-sheet-grab className="shrink-0 touch-none" {...swipe}>
             {isSwipeClosable ? (
               <div

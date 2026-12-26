@@ -233,6 +233,7 @@ export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPane
           punched: punchedCount,
           runners: tiles.length,
         })}
+        isTight={isFinishPrompted || failure !== null}
       />
       <div className="grid shrink-0 auto-cols-fr grid-flow-col gap-1.5">
         <Show when={stations.length > 0}>

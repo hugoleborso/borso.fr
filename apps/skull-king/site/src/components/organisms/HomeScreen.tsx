@@ -96,13 +96,13 @@ export function HomeScreen() {
   };
 
   return (
-    <div className="mx-auto flex h-svh w-full max-w-lg flex-col gap-4 pt-14 pb-6">
-      <h1 className="m-0 text-center font-display text-6xl leading-none font-normal text-gilt">
+    <div className="mx-auto flex h-svh w-full max-w-lg flex-col gap-4 pt-14 pb-6 short:gap-3 short:pt-3 short:pb-3">
+      <h1 className="m-0 text-center font-display text-6xl leading-none short:text-5xl font-normal text-gilt">
         {t('appName')}
       </h1>
 
       <ShipWindow>
-        <ScrollList className="grid grid-cols-4 content-start gap-x-1 gap-y-3 scroll-py-4 px-1.25 py-3">
+        <ScrollList className="grid snap-y snap-proximity grid-cols-4 content-start gap-x-1 gap-y-3 scroll-py-4 px-1.25 py-3">
           {accountSeat === null ? null : (
             <RosterMark
               player={accountSeat}
@@ -138,7 +138,7 @@ export function HomeScreen() {
               ))
             : null}
           {canAdd ? (
-            <li className="flex min-h-22.5 flex-col items-center">
+            <li className="flex min-h-22.5 snap-start flex-col items-center">
               <Button
                 variant="dashed"
                 aria-label={t('home.addPlayer')}
@@ -186,7 +186,7 @@ export function HomeScreen() {
         </form>
       ) : null}
 
-      <div className="flex flex-col gap-4 px-4">
+      <div className="flex flex-col gap-4 px-4 short:gap-3">
         <ErrorNote code={shownRejection} selectKey={selectCreateErrorKey} />
         <Button
           variant="primary"

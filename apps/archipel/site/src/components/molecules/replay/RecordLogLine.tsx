@@ -4,6 +4,7 @@ import { GameIcon } from '@site/components/atoms/GameIcon';
 import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 import { DieFaceMark } from '@site/components/atoms/replay/DieFaceMark';
 import { RECORD_LABEL_KEY, type RecordLine } from '@site/lib/replay/replay-record.core';
+import { shortenNickname } from '@site/lib/nickname.utils';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useTranslation } from 'react-i18next';
 
@@ -22,7 +23,7 @@ export function RecordLogLine({ line, seat }: RecordLogLineProps) {
   const nameSeat = useSeatName();
   return (
     <p
-      className="bg-parchment-light shadow-field border-parchment-edge flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border px-3.5 text-caption"
+      className="bg-parchment-light shadow-field border-parchment-edge flex h-11 narrow:h-auto narrow:min-h-11 min-w-0 flex-1 items-center gap-2 rounded-full narrow:py-0.5 border px-3.5 text-caption"
       aria-live="polite"
     >
       <GameIcon concept="marker.log" size={18} />
@@ -31,7 +32,7 @@ export function RecordLogLine({ line, seat }: RecordLogLineProps) {
       ) : (
         <>
           {seat === null ? null : (
-            <span className="flex min-w-0 items-center gap-1 font-medium">
+            <span className="flex max-w-26 shrink-0 items-center gap-1 font-medium">
               <span
                 aria-hidden="true"
                 className="size-2.5 shrink-0 rounded-full border"
@@ -40,7 +41,10 @@ export function RecordLogLine({ line, seat }: RecordLogLineProps) {
                   borderColor: paintPlayerColour(seat.colour).edge,
                 }}
               />
-              <span className="leading-4 wrap-anywhere">{nameSeat(seat)}</span>
+              <span className="truncate leading-4" title={nameSeat(seat)} aria-hidden="true">
+                {shortenNickname(nameSeat(seat))}
+              </span>
+              <span className="sr-only">{nameSeat(seat)}</span>
             </span>
           )}
           {line.actionType === null ? null : (

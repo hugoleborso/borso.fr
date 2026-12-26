@@ -11,7 +11,7 @@ export function BoardPicker() {
   const { boardStyle, pieceSet } = useAppState();
   return (
     <fieldset className="min-w-0">
-      <legend className="mb-2 font-bold">{t('top-bar.board-style.label')}</legend>
+      <legend className="mb-2 shorter:mb-1 font-bold">{t('top-bar.board-style.label')}</legend>
       <div className="grid grid-cols-3 gap-1">
         {boardThemes.map((theme) => (
           <PictureOption

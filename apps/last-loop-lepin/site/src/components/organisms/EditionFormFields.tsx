@@ -51,7 +51,7 @@ export function EditionFormFields({
   const { t } = useTranslation();
   return (
     <>
-      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-end gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-end gap-3 short:col-span-full short:gap-1 sm:grid-cols-2">
         <FormField
           id={`${idPrefix}-slug`}
           label={t('admin.setup.slug')}
@@ -72,7 +72,7 @@ export function EditionFormFields({
           required
         />
       </div>
-      <div className="grid grid-cols-2 items-end gap-3">
+      <div className="grid grid-cols-2 max-[374px]:grid-cols-1 items-end gap-3 short:col-span-full short:gap-1">
         <DatePickerField
           id={`${idPrefix}-start`}
           label={t('admin.setup.starts-at')}
@@ -95,9 +95,11 @@ export function EditionFormFields({
         />
       </div>
       <Show when={scheduleErrorKey !== null}>
-        <ErrorText>{t(scheduleErrorKey ?? 'admin.setup.ends-before-start')}</ErrorText>
+        <ErrorText className="short:col-span-full">
+          {t(scheduleErrorKey ?? 'admin.setup.ends-before-start')}
+        </ErrorText>
       </Show>
-      <div className="grid grid-cols-[104px_minmax(0,1fr)] items-start gap-3">
+      <div className="grid grid-cols-[104px_minmax(0,1fr)] items-start gap-3 short:grid-cols-[84px_minmax(0,1fr)] short:gap-1">
         <FormField
           id={`${idPrefix}-interval`}
           label={t('admin.setup.interval')}

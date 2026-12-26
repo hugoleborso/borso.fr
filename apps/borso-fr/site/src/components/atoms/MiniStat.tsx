@@ -19,7 +19,7 @@ interface MiniStatProps {
 export function MiniStat({ label, value, tone }: MiniStatProps) {
   return (
     <div className="border-t border-labours-rule pt-2">
-      <div className="mb-1 font-labours-sans text-[10px] font-medium tracking-[0.16em] text-labours-muted uppercase">
+      <div className="mb-1 font-labours-sans text-[11px] leading-[13px] font-medium tracking-[0.16em] text-labours-muted uppercase">
         {label}
       </div>
       <div className={clsx(VALUE_CLASS_NAME, VALUE_COLOR_BY_TONE[tone])}>{value}</div>

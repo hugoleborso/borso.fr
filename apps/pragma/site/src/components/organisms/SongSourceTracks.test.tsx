@@ -41,12 +41,12 @@ describe('SongSourceTracks', () => {
     expect(second).toMatch(/ThunderstruckAC\/DC4:52$/);
   });
 
-  it('keeps the cover and the duration beside the start of a long name, written whole', () => {
+  it('keeps the cover and the duration beside the start of a long name, cut to two lines that keep it whole in a title', () => {
     const title = 'Infinity Repeating (2013 Demo) [feat. Julian Casablancas+The Voidz]';
     render(<SongSourceTracks tracks={[{ ...THUNDERSTRUCK, title }]} durationSeconds={null} />);
     const name = screen.getByText(title);
     expect(name.classList.contains('text-body')).toBe(true);
-    expect(name.className).not.toMatch(/truncate|line-clamp/);
+    expect(name.title).toBe(title);
     expect(screen.getByText('4:52').classList.contains('self-start')).toBe(true);
   });
 

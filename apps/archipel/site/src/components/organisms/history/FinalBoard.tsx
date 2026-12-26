@@ -26,7 +26,7 @@ export function FinalBoard({ code, seatColours }: FinalBoardProps) {
     [source.data],
   );
   return (
-    <div className="h-[230px] w-full shrink-0">
+    <div className="h-[230px] short:h-[190px] w-full shrink-0">
       {view === null ? null : (
         <Board view={view} onAction={IGNORE_ACTION} seatColours={seatColours} />
       )}

@@ -5,6 +5,7 @@ import { HEX_RADIUS, measureDistance } from '@site/lib/board/board-geometry.core
 import {
   measureNumeralFont,
   measureTokenRadius,
+  SMALLEST_RATE_PIXELS,
   SMALLEST_TEXT_PIXELS,
 } from '@site/lib/board/board-legibility.core';
 import { traceWholePiers } from '@site/lib/board/board-pier.utils';
@@ -44,6 +45,9 @@ const FRAMES_READ_IN_THE_APP = {
     [359, 483],
     [359, 319],
     [374, 496],
+    [355, 407],
+    [359, 294],
+    [304, 322],
   ],
   smallCities: [
     [359, 336],
@@ -52,6 +56,11 @@ const FRAMES_READ_IN_THE_APP = {
     [359, 447],
     [359, 243],
     [374, 420],
+    [355, 331],
+    [359, 226],
+    [359, 239],
+    [496, 226],
+    [304, 294],
   ],
   large: [
     [359, 352],
@@ -60,14 +69,21 @@ const FRAMES_READ_IN_THE_APP = {
     [359, 483],
     [359, 247],
     [374, 424],
+    [355, 347],
+    [359, 294],
+    [304, 322],
   ],
   largeCities: [
     [359, 276],
     [374, 372],
     [374, 453],
     [359, 447],
-    [359, 171],
     [374, 348],
+    [355, 271],
+    [359, 226],
+    [359, 239],
+    [496, 226],
+    [304, 294],
   ],
 } as const;
 
@@ -76,16 +92,23 @@ const INVISIBLE_PIXELS = 0.1;
 const MOST_COVERED_PIXELS = [
   {
     fromScale: 30,
-    ofNumber: 0.5,
+    ofPort: INVISIBLE_PIXELS,
     ofRate: 4.3,
     ofFrame: INVISIBLE_PIXELS,
     ofCorner: 12.5,
     ofBoard: 8,
   },
-  { fromScale: 25, ofNumber: 3.6, ofRate: 4.3, ofFrame: 6, ofCorner: 12.5, ofBoard: 8 },
+  {
+    fromScale: 24,
+    ofPort: INVISIBLE_PIXELS,
+    ofRate: 4.3,
+    ofFrame: 6,
+    ofCorner: 12.5,
+    ofBoard: 8,
+  },
 ] as const;
 const TOO_SMALL_TO_CLEAR = {
-  ofNumber: Infinity,
+  ofPort: Infinity,
   ofRate: Infinity,
   ofFrame: Infinity,
   ofCorner: Infinity,
@@ -137,7 +160,7 @@ function listSmallTexts(scene: BoardScene, opening: OpenedBoard, pixelsPerUnit: 
   const { smallestFont, ports } = opening;
   const radius = measureTokenRadius(smallestFont);
   const describeFont = (font: number) => `a text of ${font * pixelsPerUnit}`;
-  const isSmall = (font: number) => font * pixelsPerUnit < SMALLEST_TEXT_PIXELS - ROUNDING;
+  const isSmall = (font: number, least: number) => font * pixelsPerUnit < least - ROUNDING;
   const numbers = scene.layout.tiles.flatMap(({ numberToken }) =>
     numberToken === null
       ? []
@@ -149,7 +172,8 @@ function listSmallTexts(scene: BoardScene, opening: OpenedBoard, pixelsPerUnit: 
   const rates = ports.map((port) => layOutSail(port, smallestFont).rate.font);
   const unread = ports.filter((port) => layOutSail(port, smallestFont).sign.height <= 0);
   return [
-    ...[...numbers, ...rates].filter(isSmall).map(describeFont),
+    ...numbers.filter((font) => isSmall(font, SMALLEST_TEXT_PIXELS)).map(describeFont),
+    ...rates.filter((font) => isSmall(font, SMALLEST_RATE_PIXELS)).map(describeFont),
     ...unread.map(({ tile }) => `the port of tile ${tile} has no room for its resource`),
   ];
 }
@@ -203,9 +227,9 @@ function listPortFaults(scene: BoardScene, opening: OpenedBoard, viewport: Viewp
         depth: Math.max(measureSpill(sail, frame), measureSpill(hull, frame)),
         most: allowance.ofFrame,
       },
-      'covers a number': { depth: clashOnto(numbers), most: allowance.ofNumber },
+      'covers a number': { depth: clashOnto(numbers), most: allowance.ofPort },
       'lies under a control': { depth: clashOnto(controls), most: INVISIBLE_PIXELS },
-      'covers another port': { depth: clashOnto(others), most: allowance.ofBoard },
+      'covers another port': { depth: clashOnto(others), most: allowance.ofPort },
       'crosses the piers of another port': {
         depth: findDeepest(traceWholePiers(port), (pier) =>
           findDeepest(ports.slice(index + 1).flatMap(traceWholePiers), (other) =>

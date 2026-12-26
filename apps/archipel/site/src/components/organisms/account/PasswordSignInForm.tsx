@@ -49,7 +49,7 @@ export function PasswordSignInForm({
         autoComplete="username"
       />
       <PasswordField autoComplete="current-password" />
-      <div className="flex justify-between gap-2">
+      <div className="flex justify-between gap-2 narrow:flex-wrap narrow:gap-y-0">
         <TableButton tone="link" size="text" onPress={onSignUp}>
           {t('signIn.toSignUp')}
         </TableButton>

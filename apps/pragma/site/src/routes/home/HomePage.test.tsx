@@ -207,6 +207,12 @@ describe('the home page', () => {
     expect(within(header).getByRole('region', { name: 'Next session' })).toBeTruthy();
     expect(within(header).getByRole('tab', { name: 'My tasks' })).toBeTruthy();
     expect(header.contains(list)).toBe(false);
+    expect(list.closest('[data-fits-screen]')).not.toBeNull();
+    expect(list.classList.contains('overflow-y-auto')).toBe(true);
+    fireEvent.click(within(header).getByRole('tab', { name: 'My tasks' }));
+    const tasks = await screen.findByRole('list', { name: 'My tasks' });
+    expect(tasks.closest('[data-fits-screen]')).not.toBeNull();
+    expect(tasks.classList.contains('overflow-y-auto')).toBe(true);
   });
 
   it('lists the songs the member plays and their open tasks', async () => {
