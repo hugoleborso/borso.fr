@@ -25,7 +25,8 @@ const BALANCE_STEP = 0.01;
 const SINGLE_STEP = 1;
 
 const RAIL_CLASS_NAME =
-  'fixed top-0 right-0 left-0 z-20 flex h-auto flex-col gap-5 border-b border-atelier-rule-strong bg-atelier-paper bg-[image:var(--sheen-atelier)] px-[22px] pt-6 pb-6 shadow-atelier transition-[translate] duration-[360ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] atelier-roomy:px-[clamp(24px,2.4vw,38px)] atelier-roomy:pt-[clamp(28px,4vw,44px)] atelier-roomy:pb-8 atelier-desk:sticky atelier-desk:top-0 atelier-desk:right-auto atelier-desk:left-auto atelier-desk:z-auto atelier-desk:h-svh atelier-desk:translate-y-0 atelier-desk:border-r atelier-desk:border-b-0 atelier-desk:border-atelier-rule atelier-desk:shadow-none atelier-desk:transition-none';
+  // eslint-disable-next-line borso/no-vertical-scroll-container -- the settings are 516 px high, whole on each phone held upright, and scroll only on a phone held sideways, where the standard allows it
+  'fixed top-0 right-0 left-0 z-20 flex h-auto max-atelier-desk:max-h-svh max-atelier-desk:overflow-y-auto max-atelier-desk:overscroll-contain flex-col gap-5 border-b border-atelier-rule-strong bg-atelier-paper bg-[image:var(--sheen-atelier)] px-[22px] pt-6 pb-6 shadow-atelier transition-[translate,visibility] duration-[360ms] ease-[cubic-bezier(0.2,0.7,0.2,1)] atelier-roomy:px-[clamp(24px,2.4vw,38px)] atelier-roomy:pt-[clamp(28px,4vw,44px)] atelier-roomy:pb-8 atelier-desk:sticky atelier-desk:top-0 atelier-desk:right-auto atelier-desk:left-auto atelier-desk:z-auto atelier-desk:h-svh atelier-desk:translate-y-0 atelier-desk:border-r atelier-desk:border-b-0 atelier-desk:border-atelier-rule atelier-desk:shadow-none atelier-desk:transition-none';
 
 const SECTION_CLASS_NAME = 'min-h-[228px]';
 
@@ -101,8 +102,8 @@ export function StudioRail({
       className={clsx(RAIL_CLASS_NAME, selectRailClassName(isRailOpen))}
       aria-label={t('mondrian.rail.label')}
     >
-      <div className="flex items-center gap-2.5 font-atelier-mono text-[11px] leading-[13px] tracking-[0.2em] text-atelier-ink-soft uppercase opacity-70">
-        <span className="inline-block h-2 w-2 bg-atelier-ink" aria-hidden="true" />
+      <div className="flex items-center gap-2.5 max-atelier-desk:pr-17 font-atelier-mono text-[11px] leading-[13px] tracking-[0.2em] text-atelier-ink-soft uppercase opacity-70">
+        <span className="inline-block h-2 w-2 shrink-0 bg-atelier-ink" aria-hidden="true" />
         <span>{t('mondrian.brandmark')}</span>
       </div>
       <h1 className="m-0 w-full font-atelier-serif text-[38px] leading-[0.95] font-normal tracking-[-0.01em] text-atelier-ink italic atelier-roomy:text-[44px] atelier-desk:text-[clamp(38px,4.2vw,56px)]">

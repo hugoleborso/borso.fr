@@ -8,6 +8,11 @@ const PIXELS_PER_REM = 16;
 const PIXELS_PER_STEP = 4;
 const PHONE_IN_SAFARI = 540;
 const PHONE = 667;
+const PHONE_WIDTH = 375;
+const SMALLEST_PHONE_WIDTH = 320;
+const PHONE_SIDEWAYS = 375;
+const SITE_NAME_WIDTH_PER_PIXEL = 326 / 56;
+const SIGNATURE_HEIGHT = 40;
 const SMALLEST_TEXT = 11;
 const MONTH_COUNT = 12;
 const MONTH_CARD = 47;
@@ -74,5 +79,48 @@ describe('the pages of the smallest phone in Safari', () => {
     const texts = listMatches(/\btext-\[([\d.]+)px\]/g);
     expect(texts.length).toBeGreaterThan(0);
     expect(texts.filter(({ value }) => Number(value) < SMALLEST_TEXT)).toEqual([]);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('the pages of a phone held sideways and of the smallest phone', () => {
+  it.each([
+    ['the month of the twelve labours', 'src/12-travaux/App.tsx', / h-svh min-h-(\d+) /],
+    [
+      'the stage of Mondrian',
+      'src/components/organisms/CompositionStage.tsx',
+      /shorter:h-svh max-atelier-desk:shorter:min-h-(\d+) /,
+    ],
+  ])('lets %s scroll once it is squeezed, and never on a phone upright', (_page, path, floor) => {
+    const least = PIXELS_PER_STEP * readNumber(readSource(path), floor);
+    expect(least).toBeGreaterThan(PHONE_SIDEWAYS);
+    expect(least).toBeLessThanOrEqual(PHONE_IN_SAFARI);
+  });
+
+  it('scrolls the settings of Mondrian that are taller than the phone', () => {
+    expect(readSource('src/components/organisms/StudioRail.tsx')).toMatch(
+      /const RAIL_CLASS_NAME =[^;]*max-atelier-desk:max-h-svh max-atelier-desk:overflow-y-auto/,
+    );
+  });
+
+  it('writes the months in six columns only where their names fit', () => {
+    const strip = readSource('src/components/organisms/MonthFilmstrip.tsx');
+    const width = PIXELS_PER_REM * readNumber(strip, /min-\[([\d.]+)rem\]:\S*:grid-cols-6/);
+    expect(width).toBeGreaterThan(SMALLEST_PHONE_WIDTH);
+    expect(width).toBeLessThanOrEqual(PHONE_WIDTH);
+  });
+
+  it('writes the name of the site inside the smallest phone, and as large as before above it', () => {
+    const share = readNumber(readSource('index.html'), /clamp\(min\(56px,([\d.]+)vw\)/) / 100;
+    expect(share * SITE_NAME_WIDTH_PER_PIXEL).toBeLessThanOrEqual(1);
+    expect(share * PHONE_WIDTH).toBeGreaterThanOrEqual(56);
+  });
+
+  it('writes the signature of the page for the girls under their photo, not over it', () => {
+    const page = readSource('family/les-filles.html');
+    expect(page).toMatch(/\.hidden-message \{[^}]*position: absolute;/);
+    expect(readNumber(page, /body \{[^}]*padding-bottom: (\d+)px;/)).toBeGreaterThanOrEqual(
+      SIGNATURE_HEIGHT,
+    );
   });
 });

@@ -15,7 +15,9 @@
 
       body {
         margin: 0;
-        min-height: 100vh;
+        box-sizing: border-box;
+        min-height: 100svh;
+        padding-bottom: 60px;
         background: linear-gradient(160deg, lightpink, #ffd6e8, #ffe9c7, lightpink);
         background-size: 300% 300%;
         animation: background-drift 12s ease-in-out infinite;
@@ -98,7 +100,7 @@
       .hidden-message {
         font-size: 1.5em;
         color: brown;
-        position: fixed;
+        position: absolute;
         bottom: 10px;
         right: 10px;
         left: 10px;

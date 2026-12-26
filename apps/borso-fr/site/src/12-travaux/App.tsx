@@ -43,7 +43,7 @@ export function App() {
   const featuredMonth = selectFeaturedMonth(edition, selectedMonthNumber);
 
   return (
-    <div className="flex h-svh w-full flex-col gap-3 max-labours-stack:shorter:gap-2 bg-labours-paper px-5 pt-3 pb-3 max-labours-stack:shorter:pt-2 max-labours-stack:shorter:pb-2 font-labours-sans text-labours-ink labours-stack:gap-5 labours-stack:px-12 labours-stack:pt-6 labours-stack:pb-6">
+    <div className="flex h-svh min-h-125 w-full flex-col gap-3 max-labours-stack:shorter:gap-2 bg-labours-paper px-5 pt-3 pb-3 max-labours-stack:shorter:pt-2 max-labours-stack:shorter:pb-2 font-labours-sans text-labours-ink labours-stack:gap-5 labours-stack:px-12 labours-stack:pt-6 labours-stack:pb-6">
       <LaboursMasthead
         availableYears={AVAILABLE_YEARS}
         selectedYear={year}
