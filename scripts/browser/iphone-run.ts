@@ -149,23 +149,29 @@ async function getNativeElement(predicate: string): Promise<string> {
 
 const clickNative = (element: string) => call('POST', `${element}/click`);
 
-async function waitForNative(
+async function tapNative(
   predicate: string,
   lookFurther: () => Promise<unknown> = () => pause(POLL_MILLISECONDS),
-): Promise<string> {
+): Promise<void> {
   const deadline = Date.now() + TARGET_WAIT_MILLISECONDS;
   for (let looks = 1; ; looks += 1) {
     const element = await getNativeElement(predicate).catch(() => null);
-    if (element !== null) return element;
+    const wasStillThereForTheTap =
+      element !== null &&
+      (await clickNative(element).then(
+        () => true,
+        () => false,
+      ));
+    if (wasStillThereForTheTap) return;
     if (Date.now() > deadline && looks >= FEWEST_NATIVE_LOOKS)
-      throw new Error(`nothing of iOS matches ${predicate}`);
-    await lookFurther();
+      throw new Error(`nothing of iOS to tap matches ${predicate}`);
+    await (element === null ? lookFurther() : pause(POLL_MILLISECONDS));
   }
 }
 
 async function pressNative(label: string): Promise<void> {
   const button = `type == 'XCUIElementTypeButton' AND label == ${JSON.stringify(label)}`;
-  await inNativeContext(async () => clickNative(await waitForNative(button)));
+  await inNativeContext(() => tapNative(button));
 }
 
 async function openSafariMenu(): Promise<void> {
@@ -190,12 +196,12 @@ async function turnHomeScreenPage(): Promise<void> {
 async function install(name: string): Promise<void> {
   const icon = `type == 'XCUIElementTypeIcon' AND label == ${JSON.stringify(name)} AND visible == 1`;
   await inNativeContext(async () => {
-    await clickNative(await waitForNative(SHARE_BUTTON, openSafariMenu));
-    await clickNative(await waitForNative(ADD_TO_HOME_SCREEN, showMoreActions));
-    await clickNative(await waitForNative(CONFIRM_BUTTON));
+    await tapNative(SHARE_BUTTON, openSafariMenu);
+    await tapNative(ADD_TO_HOME_SCREEN, showMoreActions);
+    await tapNative(CONFIRM_BUTTON);
     await pause(SETTLE_MILLISECONDS);
     await runMobile('terminateApp', { bundleId: SAFARI });
-    await clickNative(await waitForNative(icon, turnHomeScreenPage));
+    await tapNative(icon, turnHomeScreenPage);
     await pause(SETTLE_MILLISECONDS);
   });
   if ((await evaluate("return matchMedia('(display-mode: standalone)').matches;")) !== true)
