@@ -46,7 +46,8 @@ folder as arguments. The ids stayed inside, because the seed was taken as fixed.
 
 `seedWithStableIds` runs the seed while nothing draws: each random column default
 and `randomUUID` count instead. `randomUUID` then draws again, and the columns go on
-counting, so the rows a script adds keep their ids too. The seed
+counting, so a row a script adds keeps its id when the column gives it. A row whose id the
+API draws, such as a setlist break, does not. The seed
 files are unchanged.
 
 ## Eradication

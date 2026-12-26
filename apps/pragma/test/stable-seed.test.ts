@@ -2,12 +2,14 @@ import { seedWithStableIds } from '@borso/shared/persistence/database/local-sche
 import { sql } from 'drizzle-orm';
 import { afterAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
+import { createInstrument } from '../api/src/instruments/instruments.service';
 import { seedTodayPractice } from '../api/src/__test/test-seed-edge-cases.service';
 import { seedPreviewFixture } from '../api/src/__test/test-seed.service';
 import { testDatabase } from './database-utils';
 import { setup as applyMigrations } from './setup-postgres';
 
 const FEED_ORIGIN = 'http://localhost:3008';
+const INSTRUMENT_A_SCRIPT_ADDS = { name: 'Triangle', family: 'percussive' } as const;
 const COUNTED_ID_PREFIX = '00000000-0000-4000-8000-';
 
 const idColumnsSchema = z.array(z.object({ table_name: z.string(), column_name: z.string() }));
@@ -20,6 +22,7 @@ async function startAndListIds(): Promise<readonly string[]> {
     await seedPreviewFixture(now, FEED_ORIGIN);
     await seedTodayPractice(now);
   });
+  await createInstrument(INSTRUMENT_A_SCRIPT_ADDS);
   const columns = idColumnsSchema.parse(
     await testDatabase().execute(sql`
       select table_name, column_name from information_schema.columns
@@ -41,7 +44,7 @@ async function startAndListIds(): Promise<readonly string[]> {
 afterAll(applyMigrations);
 
 describe('the local seed', () => {
-  it('gives each row the same id at every start, and leaves the application drawing its own', async () => {
+  it('gives each row the same id at every start, those a script adds after it included, and leaves the application drawing its own', async () => {
     const first = await startAndListIds();
     expect(first.length).toBeGreaterThan(0);
     expect(await startAndListIds()).toEqual(first);

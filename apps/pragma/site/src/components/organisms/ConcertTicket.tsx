@@ -63,7 +63,7 @@ const STACKED_WIDTH_CLASS = {
       'max-md:ticket-stacked:w-[min(100%,calc((var(--screen-height)-200px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))] ' +
       'md:ticket-stacked:w-[min(100%,calc((var(--screen-height)-232px-max(28px,env(safe-area-inset-bottom)))*210/297+4px))]',
     poster:
-      'ticket-stacked:w-full phone-landscape:ticket-stacked:h-(--sideways-poster-height)! phone-landscape:ticket-stacked:w-auto!',
+      'aspect-[210/297]! p-4 ticket-stacked:w-full phone-landscape:ticket-stacked:h-(--sideways-poster-height)! phone-landscape:ticket-stacked:w-auto!',
   },
   loaded: { ticket: 'ticket-stacked:w-fit', poster: 'ticket-stacked:w-auto' },
 } as const;

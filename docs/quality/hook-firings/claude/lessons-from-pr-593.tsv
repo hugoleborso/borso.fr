@@ -35,3 +35,6 @@
 2026-12-26	screens-shown	block	1
 2026-12-26	screenshot-page-health	context	2
 2026-12-26	worktree-dependencies	context	2
+2026-12-26	agent-work-folder	acted	2
+2026-12-26	notification-gets-no-reply	context	3
+2026-12-26	worktree-dependencies	context	2
