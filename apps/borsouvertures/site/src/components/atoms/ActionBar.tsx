@@ -8,7 +8,8 @@ interface ActionBarLook {
   bar: string;
 }
 
-const ROOM_CLASS = 'shrink-0 h-[calc(var(--spacing-action-bar)-2rem)]';
+const ROOM_CLASS =
+  'shrink-0 h-[calc(var(--spacing-action-bar)-2rem)] shorter:h-[calc(var(--spacing-action-bar)-1rem)]';
 
 const FRAME_CLASS = 'absolute inset-x-0 z-10 bottom-tab-bar ';
 

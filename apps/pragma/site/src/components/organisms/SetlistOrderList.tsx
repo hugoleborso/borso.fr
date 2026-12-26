@@ -23,6 +23,7 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { PinnedControls } from '../atoms/PinnedControls';
+import { RecordName } from '../atoms/RecordName';
 import { useDroppedOrder } from '../molecules/shown-drop.hook';
 import { EnergyCurve } from '../molecules/EnergyCurve';
 import {
@@ -105,14 +106,14 @@ export function SetlistOrderList({
   ]);
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-h-0 flex-col gap-2">
       <PinnedControls area={pinnedArea}>
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center justify-between gap-2 cramped-room:flex-wrap">
           <Chip pressed={isCurveShown} onPress={() => setIsCurveShown((shown) => !shown)}>
             <Icon name="chart" />
             {t('setlist.energyCurve')}
           </Chip>
-          <span className="break-words text-meta text-ink-soft">{summary}</span>
+          <span className="min-w-0 break-words text-meta text-ink-soft">{summary}</span>
         </div>
         {isCurveShown ? <EnergyCurve bars={bars} liftedId={lift?.liftedId ?? null} /> : null}
       </PinnedControls>
@@ -134,7 +135,10 @@ export function SetlistOrderList({
         onDragCancel={() => setLift(null)}
       >
         <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
-          <ol className="m-0 flex list-none flex-col p-0">
+          <ol
+            // eslint-disable-next-line borso/no-vertical-scroll-container -- the songs are one list of like rows, the only thing that scrolls on this screen
+            className="relative m-0 flex min-h-11 list-none flex-col overflow-y-auto overscroll-contain p-0 *:shrink-0"
+          >
             {rows.map((row) => (
               <SortableOrderRow
                 key={row.id}
@@ -192,9 +196,10 @@ function SortableOrderRow({
           <span className="flex w-5 shrink-0 justify-end text-ink-soft">
             <Icon name="pause" />
           </span>
-          <span className="min-w-0 flex-1 py-1 font-display text-body leading-tight tracking-wide break-words text-ink-soft uppercase">
-            {row.title}
-          </span>
+          <RecordName
+            name={row.title}
+            className="my-1 flex-1 font-display text-body leading-tight tracking-wide text-ink-soft uppercase"
+          />
         </>
       ) : (
         <SongOrderCells row={row} position={position} onEnergyChange={onEnergyChange} />
@@ -215,9 +220,10 @@ function SongOrderCells({ row, position, onEnergyChange }: SongOrderCellsProps):
       <span className="w-5 shrink-0 text-right font-mono text-label text-ink-faint">
         {String(position).padStart(POSITION_DIGITS, '0')}
       </span>
-      <span className="min-w-0 flex-1 py-1 font-display text-body leading-tight break-words text-ink">
-        {row.title}
-      </span>
+      <RecordName
+        name={row.title}
+        className="my-1 flex-1 font-display text-body leading-tight text-ink"
+      />
       <SetlistEntryEnergyField
         entryEnergy={row.entryEnergy}
         songEnergy={row.songEnergy}

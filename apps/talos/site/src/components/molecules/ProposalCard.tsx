@@ -29,11 +29,11 @@ export function ProposalCard({
 }: ProposalCardProps): JSX.Element {
   const press = usePressGesture({ onLongPress });
   return (
-    <Card className="flex flex-col min-h-0 flex-auto">
-      <article className="flex flex-col gap-3 min-h-0 flex-auto">
+    <Card className="flex flex-col min-h-0 flex-auto short:py-3">
+      <article className="flex flex-col gap-3 min-h-0 flex-auto short:gap-2">
         <div
           {...press.handlers}
-          className={composeClassName('flex flex-col gap-3', PRESSABLE_CLASS_NAME)}
+          className={composeClassName('flex flex-col gap-3 short:gap-2', PRESSABLE_CLASS_NAME)}
         >
           <div className="flex flex-wrap items-center gap-1.5">
             <Chip tone={priorityTone}>{priorityLabel}</Chip>
@@ -46,7 +46,7 @@ export function ProposalCard({
               {dateLabel}
             </Chip>
           </div>
-          <div className="flex flex-col max-h-[clamp(3rem,calc(var(--screen-frame-height)-25.5rem),9rem)]">
+          <div className="flex flex-col max-h-[clamp(3rem,calc(var(--screen-frame-height)-25.5rem),9rem)] short:max-h-18">
             <LongText
               title={title}
               titleLine={

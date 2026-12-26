@@ -27,7 +27,7 @@ export function OrganiserListEditor({
     <div
       role="group"
       aria-label={t('admin.config.organisers')}
-      className="flex min-h-0 min-w-0 flex-1 flex-col gap-2"
+      className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 short:gap-1"
     >
       <ul
         // eslint-disable-next-line borso/no-vertical-scroll-container -- The organisers are the one list of this tab.

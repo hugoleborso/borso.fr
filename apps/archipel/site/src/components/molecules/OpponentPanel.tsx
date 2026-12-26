@@ -15,6 +15,7 @@ interface OpponentPanelProps {
   readonly label: string;
   readonly isOpen: boolean;
   readonly isWide: boolean;
+  readonly isNarrowWhenShort: boolean;
   readonly isQuiet: boolean;
   readonly onPress: () => void;
 }
@@ -29,6 +30,7 @@ export function OpponentPanel({
   label,
   isOpen,
   isWide,
+  isNarrowWhenShort,
   isQuiet,
   onPress,
 }: OpponentPanelProps) {
@@ -56,6 +58,7 @@ export function OpponentPanel({
         className={clsx(
           'flex h-6 items-center gap-0.5 px-1.5 leading-6 font-semibold',
           panel.botLevel === null ? 'text-sm' : 'text-xs',
+          { 'short:px-1 short:text-xs': isNarrowWhenShort },
         )}
         style={{ backgroundColor: paint.body, color: paint.ink }}
       >
@@ -63,7 +66,10 @@ export function OpponentPanel({
           <GameIcon concept="marker.bot" size={12} className="shrink-0" />
         )}
         <span className="min-w-0 flex-1 truncate">{isWide ? name : shortenNickname(name)}</span>
-        <span className="flex size-4 shrink-0" data-status-slot>
+        <span
+          className={clsx('flex size-4 shrink-0', { 'short:empty:hidden': isNarrowWhenShort })}
+          data-status-slot
+        >
           {status === null ? null : (
             <span className="bg-parchment-light text-ink inline-flex size-4 items-center justify-center rounded-full">
               <GameIcon concept={status} size={11} />
@@ -71,11 +77,24 @@ export function OpponentPanel({
           )}
         </span>
       </span>
-      <span className="flex h-8 min-w-0 items-center gap-0.5 px-1.5">
+      <span
+        className={clsx('flex h-8 min-w-0 items-center gap-0.5 px-1.5', {
+          'short:relative short:grid short:grid-cols-[auto_1fr] short:gap-y-0 short:px-1 short:*:first:row-span-2 short:narrow:*:first:size-6 short:narrow:*:first:text-sm':
+            isNarrowWhenShort,
+        })}
+      >
         <PointsCoin points={panel.points} />
-        <span className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-px">
+        <span
+          className={clsx('flex min-w-0 flex-1 flex-wrap items-center justify-end gap-px', {
+            'short:order-1 short:flex-nowrap short:pr-0.5': isNarrowWhenShort,
+          })}
+        >
           {panel.isActive ? (
-            <span className="mr-auto flex">
+            <span
+              className={clsx('mr-auto flex', {
+                'short:absolute short:-top-2 short:left-0': isNarrowWhenShort,
+              })}
+            >
               <TurnMark isSmall={isOnTwoLines} />
             </span>
           ) : null}
@@ -85,7 +104,12 @@ export function OpponentPanel({
             size={isOnTwoLines ? TWO_LINE_AWARD_SIZE : AWARD_SIZE}
           />
         </span>
-        <span className="inline-flex shrink-0 items-center gap-0.5 text-base">
+        <span
+          className={clsx('inline-flex shrink-0 items-center gap-0.5 text-base', {
+            'short:justify-self-end short:text-sm short:leading-4 short:narrow:gap-0 short:narrow:text-xs short:narrow:[&>svg]:size-3':
+              isNarrowWhenShort,
+          })}
+        >
           <GameIcon concept="marker.hand" size={16} />
           {panel.handCount}
         </span>

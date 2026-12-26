@@ -1,6 +1,6 @@
 import { measureClash, measureSpill, type Shape } from './board-shape.utils';
 
-const FORBIDDEN_WEIGHT = 100;
+export const FORBIDDEN_WEIGHT = { eased: 100, strict: 1000 } as const;
 const CROWDED_WEIGHT = 40;
 const CROSSED_PIER_WEIGHT = 10;
 const CORNER_WEIGHT = 2;
@@ -10,6 +10,7 @@ export interface Surroundings {
   readonly frame: Shape;
   readonly shores: readonly Shape[];
   readonly forbidden: readonly Shape[];
+  readonly forbiddenWeight: number;
   readonly taken: readonly Shape[];
   readonly takenPiers: readonly Shape[];
   readonly land: readonly Shape[];
@@ -24,22 +25,39 @@ export interface StandOutline {
   readonly traceWholePiers: () => readonly Shape[];
 }
 
-function sumOver<TItem>(items: readonly TItem[], measure: (item: TItem) => number): number {
+function sumOver<TItem>(
+  items: readonly TItem[],
+  measure: (item: TItem) => number,
+  most = Infinity,
+): number {
   let total = 0;
-  for (const item of items) total += measure(item);
+  for (const item of items) {
+    total += measure(item);
+    if (total >= most) return total;
+  }
   return total;
 }
 
 // @FollowsBlueprint utils-geometry
 export function measureStrain(
   { sail, hull, tracePiers, traceWholePiers }: StandOutline,
-  { frame, shores, forbidden, taken, takenPiers, land, corners, pieces }: Surroundings,
+  {
+    frame,
+    shores,
+    forbidden,
+    forbiddenWeight,
+    taken,
+    takenPiers,
+    land,
+    corners,
+    pieces,
+  }: Surroundings,
   most = Infinity,
 ): number {
   const clash = (shape: Shape) => measureClash(sail, shape) + measureClash(hull, shape);
   const costs = [
-    () => (measureSpill(sail, frame) + measureSpill(hull, frame)) * FORBIDDEN_WEIGHT,
-    () => sumOver(forbidden, clash) * FORBIDDEN_WEIGHT,
+    () => (measureSpill(sail, frame) + measureSpill(hull, frame)) * forbiddenWeight,
+    () => sumOver(forbidden, clash, most / forbiddenWeight) * forbiddenWeight,
     () => sumOver(taken, clash) * CROWDED_WEIGHT,
     () => sumOver(shores, (shore) => measureSpill(hull, shore)),
     () => sumOver(corners, clash) * CORNER_WEIGHT,

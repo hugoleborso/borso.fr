@@ -16,7 +16,7 @@ export interface PirateEditorProps {
 export function PirateEditor({ avatar, onChange }: PirateEditorProps) {
   const { t } = useTranslation();
   return (
-    <div className="grid grid-cols-2 gap-3">
+    <div className="grid grid-cols-2 gap-3 short:gap-y-1.5">
       {STEPPED_PARTS.map((part) => {
         const partName = t(PIRATE_PART_KEYS[part]);
         return (

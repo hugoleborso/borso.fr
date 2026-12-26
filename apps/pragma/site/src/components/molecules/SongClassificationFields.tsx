@@ -20,7 +20,7 @@ export function SongClassificationFields(props: SongClassificationFieldsProps): 
   const { t } = useTranslation();
   return (
     <div className="grid shrink-0 grid-cols-2 gap-3">
-      <div className="flex min-w-0 flex-col gap-1.5">
+      <div className="flex min-w-0 flex-col gap-1.5 low-phone:gap-0.5">
         <EnumSelectField
           id="song-status"
           label={t('catalog.status')}
@@ -31,7 +31,7 @@ export function SongClassificationFields(props: SongClassificationFieldsProps): 
           onChange={props.onStatusChange}
         />
       </div>
-      <div className="flex min-w-0 flex-col gap-1.5">
+      <div className="flex min-w-0 flex-col gap-1.5 low-phone:gap-0.5">
         <EnumSelectField
           id="song-origin"
           label={t('catalog.origin')}

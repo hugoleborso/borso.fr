@@ -66,10 +66,10 @@ export function RunnerStandingPanel({
   const { t } = useTranslation();
   const standing = selectStanding(entry.status, isRaceOver);
   return (
-    <div className="flex shrink-0 flex-col gap-3">
+    <div className="flex shrink-0 flex-col gap-3 short:gap-1.5">
       <Show when={isOutStanding(standing)}>
         <section className="flex border-2 border-ink bg-card">
-          <div className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3 short:py-1.5">
             <span className={SECTION_LABEL_CLASS}>{t(OUT_TITLE_KEY_BY_KIND[standing.kind])}</span>
             <strong className="font-display text-[44px] font-black uppercase leading-[0.9] text-rust">
               {t(OUT_CODE_KEY_BY_KIND[standing.kind])}
@@ -101,7 +101,7 @@ export function RunnerStandingPanel({
           return (
             <section
               key={liveEdition.slug}
-              className="flex flex-col gap-3 border-2 border-ink bg-card px-4 py-3"
+              className="flex flex-col gap-3 short:gap-1.5 border-2 border-ink bg-card px-4 py-3 short:py-1.5"
             >
               <h2 className={SECTION_LABEL_CLASS}>{t('runner-profile.position')}</h2>
               <StationTimeline nodes={focus.nodes} loopIndex={focus.loopIndex} />

@@ -10,8 +10,12 @@ vi.mock('./lib/api', () => ({
   apiUrl: (pathname: string) => pathname,
 }));
 
+const currentEdition = vi.hoisted(() => ({
+  read: (): object => ({ data: undefined, isSuccess: false, isError: false }),
+}));
+
 vi.mock('./lib/queries/editions', () => ({
-  useCurrentEdition: () => ({ data: undefined, isError: false }),
+  useCurrentEdition: () => currentEdition.read(),
   useEditionList: () => ({ data: undefined }),
   editionKeys: { all: ['editions'] },
 }));
@@ -43,6 +47,7 @@ describe('App', () => {
 
   afterEach(() => {
     cleanup();
+    vi.restoreAllMocks();
   });
 
   it('renders the navigation bar and the spectator screen at the root path', () => {
@@ -67,7 +72,15 @@ describe('App', () => {
     );
   });
 
-  it('announces that no edition is scheduled while the API has answered nothing', () => {
+  it('announces that no edition is scheduled only once the API has said so', () => {
+    const { unmount } = render(<App />, { wrapper: Wrapper });
+    expect(screen.queryByText('Aucune édition annoncée')).toBeNull();
+    unmount();
+    vi.spyOn(currentEdition, 'read').mockReturnValue({
+      data: { edition: null },
+      isSuccess: true,
+      isError: false,
+    });
     render(<App />, { wrapper: Wrapper });
     expect(screen.getByText('Aucune édition annoncée')).toBeDefined();
   });

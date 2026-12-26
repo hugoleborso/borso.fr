@@ -11,11 +11,11 @@ export function ScanSettings(): JSX.Element {
   const { t } = useTranslation();
   const today = useToday();
   return (
-    <Card>
+    <Card className="py-(--room)">
       <SectionTitle
         trailing={
           today.isError ? (
-            <QueryState isPending={false} onRetry={() => void today.refetch()} />
+            <QueryState layout="stacked" isPending={false} onRetry={() => void today.refetch()} />
           ) : (
             <ScanStatus lastRuns={today.data?.lastRuns ?? null} />
           )

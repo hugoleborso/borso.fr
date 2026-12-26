@@ -33,7 +33,7 @@ export function FocusCandidateCard({
         type="button"
         aria-pressed={isKept}
         onClick={onToggle}
-        className="flex items-start gap-3 w-full min-h-13 p-3 text-left bg-transparent border-0 font-[inherit] text-[inherit] cursor-pointer"
+        className="flex items-start gap-3 w-full min-h-13 px-3 py-(--room) text-left bg-transparent border-0 font-[inherit] text-[inherit] cursor-pointer"
       >
         <span
           aria-hidden="true"
@@ -45,16 +45,18 @@ export function FocusCandidateCard({
           {rank}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-body-sm font-semibold text-ink wrap-anywhere">{title}</span>
+          <span className="block text-body-sm font-semibold text-ink wrap-anywhere short:leading-tight">
+            {title}
+          </span>
           {why === null ? null : (
-            <span className="mt-0.5 text-caption text-ink-muted line-clamp-2 wrap-anywhere">
+            <span className="mt-0.5 text-caption text-ink-muted line-clamp-2 wrap-anywhere short:leading-tight">
               {why}
             </span>
           )}
         </span>
       </button>
       {isKept ? (
-        <label className="flex items-center gap-2 px-3 pb-3 pl-13 text-caption text-ink-muted">
+        <label className="flex items-center gap-2 px-3 pb-(--room) pl-13 text-caption text-ink-muted">
           {horizonLabel}
           <input
             type="date"

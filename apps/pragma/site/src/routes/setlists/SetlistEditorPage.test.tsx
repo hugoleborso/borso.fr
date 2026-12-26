@@ -131,7 +131,9 @@ describe('the setlist editor page', () => {
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
     ).toEqual(['Songs', 'Lineup', 'My part']);
+    expect(document.querySelector('[data-fits-screen]')).toBeNull();
     fireEvent.click(within(header).getByRole('tab', { name: 'Lineup' }));
+    expect(document.querySelector('[data-fits-screen]')).not.toBeNull();
     expect(within(header).getByRole('tab', { name: 'Lineup' }).getAttribute('aria-selected')).toBe(
       'true',
     );
@@ -148,7 +150,8 @@ describe('the setlist editor page', () => {
     const header = title.closest('header');
     if (header === null) throw new Error('no page header');
     const back = await within(header).findByRole('link', { name: /^Concert · .*Dec/u });
-    expect(within(header).getAllByText(/Dec/u)).toEqual([back]);
+    const names = within(header).getAllByText(/Dec/u);
+    expect(names.map((name) => name.closest('a'))).toEqual([back]);
     await waitFor(() => expect(title.nextElementSibling?.textContent).toMatch(/^2\ssongs/u));
   });
 

@@ -24,7 +24,7 @@ export function ReadyDraftList(): JSX.Element {
     return <p className="m-0 py-2 text-body-sm text-ink-muted">{t('drafts.list.empty')}</p>;
   }
   return (
-    <ScrollingList className="flex flex-col gap-3 *:shrink-0">
+    <ScrollingList className="flex flex-col gap-3 *:shrink-0 short:gap-2">
       {ready.map((draft) => {
         const channel = selectChannelAppearance(draft.channel);
         return (

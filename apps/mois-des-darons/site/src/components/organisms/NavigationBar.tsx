@@ -70,7 +70,7 @@ export function NavigationBar({ current, phase, onOpen }: NavigationBarProps) {
                   onOpen(screen);
                 }}
                 className={clsx(
-                  'flex h-(--bar-height) w-full flex-col items-center justify-center gap-1.25 text-xs font-bold transition-colors focus-visible:-outline-offset-6 lg:h-19 lg:flex-row lg:gap-2.25',
+                  'flex h-(--bar-height) w-full flex-col items-center justify-center gap-1.25 text-xs max-[22.5rem]:text-[0.6875rem] font-bold transition-colors focus-visible:-outline-offset-6 lg:h-19 lg:flex-row lg:gap-2.25',
                   look.button,
                   isCurrent ? look.current : null,
                 )}

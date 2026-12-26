@@ -43,7 +43,7 @@ export function BotSeatRow({
 }: BotSeatRowProps) {
   const paint = paintPlayerColour(colour);
   return (
-    <li className="bg-parchment rounded-panel shadow-panel flex min-h-16 items-center gap-1 overflow-hidden py-1.5 pr-2 pl-2.5">
+    <li className="bg-parchment rounded-panel shadow-panel flex narrow:flex-wrap min-h-16 items-center narrow:justify-end gap-1 overflow-hidden py-1.5 short:min-h-0 short:py-[3px] pr-2 pl-2.5">
       <button
         type="button"
         aria-label={toggleLabel}
@@ -63,7 +63,7 @@ export function BotSeatRow({
       {level === null ? (
         <span className="text-row text-ink-soft min-w-0 flex-1 truncate">{openLabel}</span>
       ) : (
-        <span className="flex min-w-0 flex-1 gap-1">
+        <span className="flex min-w-0 narrow:min-w-fit flex-1 gap-1">
           {BOT_LEVELS.map((candidate) => (
             <IconButton
               key={candidate}

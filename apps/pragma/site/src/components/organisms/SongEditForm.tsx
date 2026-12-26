@@ -233,7 +233,7 @@ export function SongEditForm({
     <section
       data-fits-screen={isFillingScreen ? true : undefined}
       className={composeClassName(
-        'flex max-w-3xl flex-col px-4 py-2 sm:px-9 sm:py-7',
+        'flex max-w-3xl flex-col px-4 py-2 low-phone:pb-0 sm:px-9 sm:py-7',
         isFillingScreen ? FILLING_CLASS : null,
         section === 'identity' ? IDENTITY_SECTION_CLASS : null,
       )}

@@ -168,6 +168,17 @@ describe('the export of a setlist to Spotify', () => {
     );
   });
 
+  it('counts the songs left out on the tab of the songs only', async () => {
+    renderPage({ setlist: EXPORTED.setlist });
+    await screen.findByRole('link', { name: 'Spotify playlist' });
+    await tapMenuEntry('Update the playlist');
+    expect(await screen.findByRole('button', { name: '1 not on Spotify' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Lineup' }));
+    expect(screen.queryByRole('button', { name: '1 not on Spotify' })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Songs' }));
+    expect(screen.getByRole('button', { name: '1 not on Spotify' })).toBeTruthy();
+  });
+
   it('cannot be tapped twice while Spotify is answering', async () => {
     const answer = deferred<Response>();
     renderPage({ exportAnswer: answer.promise });
@@ -203,6 +214,18 @@ describe('the export of a setlist to Spotify', () => {
     renderPage({ setlist: NAMED_SETLIST });
     await tapMenuEntry('Create the playlist');
     expect(await screen.findByText('Playlist up to date!')).toBeTruthy();
+  });
+
+  it('gives the place of the summary to a notice on a phone, then gives it back', async () => {
+    renderPage({
+      setlist: EXPORTED.setlist,
+      exportAnswer: Promise.resolve(jsonResponse({ error: 'spotify-refused' }, 502)),
+    });
+    const summary = await screen.findByText(/^2\ssongs/u);
+    expect(summary.classList.contains('max-sm:hidden')).toBe(false);
+    await tapMenuEntry('Update the playlist');
+    await screen.findByText('Spotify refused the playlist. Try again.');
+    expect(summary.classList.contains('max-sm:hidden')).toBe(true);
   });
 
   it('greys the update without the network, and still shows the playlist and the songs left out', async () => {

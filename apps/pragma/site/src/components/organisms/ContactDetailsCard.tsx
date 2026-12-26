@@ -16,7 +16,7 @@ export function ContactDetailsCard(): JSX.Element {
   const saveContactDetails = useSaveContactDetails();
   const [contactMessage, setContactMessage] = useState<string | null>(null);
   return (
-    <Card className="p-4 sm:p-6">
+    <Card className="p-4 low-phone:py-2 sm:p-6">
       <h3 className="sr-only">{t('account.contactDetails')}</h3>
       <ReadStatus outcome={selectReadOutcome([member])}>
         <ContactDetailsForm

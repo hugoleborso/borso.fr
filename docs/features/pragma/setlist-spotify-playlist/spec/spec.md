@@ -35,7 +35,7 @@ Setlist header menu, 375 px, after "Copier l'ordre":
 
 In all three states `♫` is the Spotify logo in its brand colour, in place of a menu icon. Wherever a setlist screen names Spotify, the logo sits before the words (operator, 2026-12-26, after the first release showed a music note).
 
-In the setlist header, once exported, an icon button with no visible text (the Spotify glyph, accessible name "Playlist Spotify") sits beside the menu button. It opens the playlist on Spotify, where a member follows or shares it. Under the title, a count shows only when a song is left out, and a tap on it opens a list of the titles left out:
+In the setlist header, once exported, an icon button with no visible text (the Spotify glyph, accessible name "Playlist Spotify") sits beside the menu button. It opens the playlist on Spotify, where a member follows or shares it. Under the title of the "Morceaux" tab, and of no other tab, a count shows only when a song is left out, and a tap on it opens a list of the titles left out:
 
 ```
  ‹ Setlists   Concert du 12 janvier     ♫  ⋯

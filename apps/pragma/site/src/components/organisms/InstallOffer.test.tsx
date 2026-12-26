@@ -118,6 +118,18 @@ describe('InstallOffer', () => {
     expect(container.textContent).toBe('');
   });
 
+  it('waits while the phone is offline, and comes back with the network', () => {
+    stubDevice(IPHONE_SAFARI);
+    renderOffer();
+    const isOnline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    act(() => void window.dispatchEvent(new Event('offline')));
+    expect(container.textContent).not.toContain(BANNER_TEXT);
+    isOnline.mockReturnValue(true);
+    act(() => void window.dispatchEvent(new Event('online')));
+    expect(container.textContent).toContain(BANNER_TEXT);
+    isOnline.mockRestore();
+  });
+
   it('hides once dismissed and stays hidden on the next visit', () => {
     stubDevice(ANDROID_CHROME);
     renderOffer();

@@ -43,10 +43,11 @@ export function SongEditHeader(props: SongEditHeaderProps): JSX.Element {
   const { t } = useTranslation();
   return (
     <PageHeader
+      isTightOnLowPhone
       back={props.back}
       crumb={props.crumb}
       title={props.title}
-      className="mb-0 sm:mb-0 lg:mb-0 max-sm:short-screen:[&_h1]:text-title max-sm:short-screen:[&_h1]:leading-tight"
+      className="mb-0 sm:mb-0 lg:mb-0 max-sm:short-screen:[&_h1]:text-title max-sm:short-screen:[&_h1]:leading-tight low-phone-with-strip:[&_h1]:text-body"
       actions={
         <Button
           icon="check"

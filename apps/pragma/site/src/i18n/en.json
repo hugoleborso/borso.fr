@@ -72,7 +72,7 @@
     "newPasswordLabel": "New password",
     "notBootstrapped": "The application is not yet bootstrapped.",
     "passkeyFailed": "Quick sign-in did not work.",
-    "passkeyLogin": "Sign in with quick sign-in",
+    "passkeyLogin": "Quick sign-in",
     "passwordLabel": "Password",
     "rateLimited": "Too many attempts — try again in a few minutes.",
     "recoverLink": "Forgot your password?",

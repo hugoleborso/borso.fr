@@ -118,7 +118,9 @@ describe('AccountPage, a forgotten password', () => {
     renderWithQueries(<AccountPage />);
     const link = await screen.findByRole('button', { name: FORGOTTEN });
     const password = screen.getByLabelText('Mot de passe');
-    expect(password.parentElement?.nextElementSibling).toBe(link);
+    const gap = password.parentElement?.nextElementSibling;
+    expect(gap?.getAttribute('aria-hidden')).toBe('true');
+    expect(gap?.nextElementSibling).toBe(link);
     await userEvent.click(screen.getByText('Créer un compte'));
     expect(screen.queryByRole('button', { name: FORGOTTEN })).toBeNull();
   });

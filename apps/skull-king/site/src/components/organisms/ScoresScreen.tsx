@@ -58,7 +58,7 @@ export function ScoresScreen({ game, onContinue, onRematch }: ScoresScreenProps)
 
   return (
     <div className="mx-auto flex h-svh w-full max-w-lg flex-col">
-      <header className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3">
+      <header className="px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-3 short:pt-[max(0.5rem,env(safe-area-inset-top))] short:pb-0.5">
         <ScreenHeader title={t('common.scores')}>
           <ShareButton joinCode={game.joinCode} variant="surface" />
         </ScreenHeader>
@@ -82,7 +82,7 @@ export function ScoresScreen({ game, onContinue, onRematch }: ScoresScreenProps)
 
       {isRankingShown ? (
         <div role="tabpanel" aria-label={t('scores.ranking')} className="flex-1 pt-3">
-          <ol className="m-0 grid list-none grid-cols-4 gap-2 px-4 pb-4">
+          <ol className="m-0 grid list-none grid-cols-4 gap-2 px-4 pb-4 short:pb-2">
             {standings.map((standing) => (
               <RankingTile
                 key={standing.player.id}
@@ -115,7 +115,7 @@ export function ScoresScreen({ game, onContinue, onRematch }: ScoresScreenProps)
         </div>
       )}
 
-      <footer className="flex flex-col gap-3 px-4 pt-3 border-t border-outline pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks">
+      <footer className="flex flex-col gap-3 px-4 pt-3 border-t border-outline pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks short:gap-2 short:pt-2 short:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <ErrorNote code={readRejectionCode(rematch.error ?? claimSeat.error)} />
         {isFinished ? (
           <Button

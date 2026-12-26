@@ -18,7 +18,7 @@ export function LabelledTextInput({
   ...input
 }: LabelledTextInputProps): JSX.Element {
   return (
-    <div className="flex min-w-0 flex-col gap-1.5">
+    <div className="flex min-w-0 flex-col gap-1.5 low-phone:gap-0.5">
       <label className="text-label tracking-wider uppercase text-ink-soft font-medium" htmlFor={id}>
         {label}
       </label>

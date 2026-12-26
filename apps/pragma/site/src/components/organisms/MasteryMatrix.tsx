@@ -58,9 +58,10 @@ interface MatrixRow {
 }
 
 const INSTRUMENT_COLUMN_CLASS = 'w-19 sm:w-44';
-const HEADER_CELL_CLASS = 'pt-1 pb-1 align-bottom border-b border-rule font-normal';
+const HEADER_CELL_CLASS = 'pt-1 pb-1 low-phone:pt-0 align-bottom border-b border-rule font-normal';
 const SCORE_CELL_CLASS = 'sm:px-0.5 border-b border-rule text-center align-middle';
-const AVERAGE_CELL_CLASS = 'px-0.5 py-1 text-center font-mono text-meta text-ink-soft';
+const AVERAGE_CELL_CLASS =
+  'px-0.5 py-1 low-phone:py-0 text-center font-mono text-meta text-ink-soft';
 
 const DECIMALS = 1;
 const RIGHT_MOUSE_BUTTON = 2;
@@ -184,7 +185,7 @@ export function MasteryMatrix({ members, instruments, outcome }: MasteryMatrixPr
 
   return (
     <section
-      className="rounded-lg border border-rule bg-leaf py-2 sm:p-4"
+      className="rounded-lg border border-rule bg-leaf py-2 low-phone:py-1 sm:p-4"
       data-testid="mastery-matrix"
     >
       {defaults.data === undefined ? (
@@ -252,7 +253,7 @@ export function MasteryMatrix({ members, instruments, outcome }: MasteryMatrixPr
             <tr className="bg-sunk">
               <th
                 scope="row"
-                className="py-1 pl-1 text-left text-label font-medium tracking-wider text-ink-soft uppercase"
+                className="py-1 low-phone:py-0 pl-1 text-left text-label font-medium tracking-wider text-ink-soft uppercase"
               >
                 {t('members.rowAverage')}
               </th>

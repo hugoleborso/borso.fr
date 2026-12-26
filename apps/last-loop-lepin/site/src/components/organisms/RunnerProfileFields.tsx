@@ -22,7 +22,7 @@ export function RunnerProfileFields({
 }: RunnerProfileFieldsProps) {
   const { t } = useTranslation();
   return (
-    <div className="grid grid-cols-2 items-end gap-3">
+    <div className="grid grid-cols-2 items-end gap-3 short:gap-1.5">
       <DatePickerField
         id={`${idPrefix}-birth-date`}
         label={t('profile.birth-date')}

@@ -8,6 +8,7 @@ import { Icon } from '../atoms/Icon';
 import { IconButton } from '../atoms/IconButton';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
 import { PinnedControls } from '../atoms/PinnedControls';
+import { RecordName } from '../atoms/RecordName';
 import {
   type BandLinkRecord,
   useAddBandLink,
@@ -69,7 +70,7 @@ export function BandLinksSection({ pinnedArea }: BandLinksSectionProps): JSX.Ele
             >
               <Icon name="link" className="text-accent" />
               <span className="flex min-w-0 flex-col">
-                <span className="break-words">{bandLink.label}</span>
+                <RecordName name={bandLink.label} />
                 <span className="break-words text-meta text-ink-soft">
                   {readAddressHost(bandLink.url)}
                 </span>

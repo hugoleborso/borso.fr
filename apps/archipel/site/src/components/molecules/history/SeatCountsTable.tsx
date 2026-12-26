@@ -26,7 +26,7 @@ interface SeatCountsTableProps {
 // @FollowsBlueprint molecule-presentational
 export function SeatCountsTable({ caption, columns, rows }: SeatCountsTableProps) {
   return (
-    <table className="w-full table-fixed border-separate border-spacing-y-1.5">
+    <table className="w-full table-fixed border-separate border-spacing-y-1.5 short:border-spacing-y-1">
       <caption className="sr-only">{caption}</caption>
       <thead className="sr-only">
         <tr>

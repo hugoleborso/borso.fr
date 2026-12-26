@@ -39,7 +39,7 @@ export function SettingsScreen({ onBack, onOpenAccount }: SettingsScreenProps) {
     setIsVibrating(!isVibrating);
   };
   return (
-    <PageShell isScrollable>
+    <PageShell isScrollable canTighten>
       <ScreenHeader title={t('settings.title')} backLabel={t('settings.back')} onBack={onBack} />
       <TableCard layout="list">
         <button type="button" className={ROW} onClick={switchLanguage}>
@@ -80,7 +80,7 @@ export function SettingsScreen({ onBack, onOpenAccount }: SettingsScreenProps) {
           <GameIcon concept="ui.more" size={18} />
         </button>
       </TableCard>
-      <h2 className="text-ink-soft text-label">{t('settings.credits')}</h2>
+      <h2 className="text-ink-soft text-label short:leading-4">{t('settings.credits')}</h2>
       <TableCard layout="list">
         <a className={CREDIT_ROW} href={GAME_ICONS_ADDRESS} target="_blank" rel="noreferrer">
           <GameIcon concept="marker.island-bonus" size={22} />
