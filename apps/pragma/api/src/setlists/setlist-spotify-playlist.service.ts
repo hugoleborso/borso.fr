@@ -6,7 +6,7 @@ import {
 } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { getSongs } from '../songs/songs.service';
-import { type AnsweredSong, isStillToAsk } from '../songs/spotify-lookup-pass.core';
+import { type AnsweredSong, listLookupTargets } from '../songs/spotify-lookup-pass.core';
 import { runSpotifyLookupPass } from '../songs/spotify-lookup-pass.service';
 import { openConnectionAccess, type SpotifyOptions } from '../spotify/spotify-access.service';
 import {
@@ -148,8 +148,9 @@ async function preparePlaylist(
   const songIds = new Set(setlistEntries.map((entry) => entry.songId));
   await runSpotifyLookupPass({ firstSongIds: [...songIds], now, options });
   const songs = await getSongs();
-  const isUnanswered = songs.some((song) => songIds.has(song.id) && isStillToAsk(song));
-  if (isUnanswered) return { kind: 'spotify-refused', step: 'lookup' };
+  const setlistSongs = songs.filter((song) => songIds.has(song.id));
+  if (listLookupTargets(setlistSongs, []).length > 0)
+    return { kind: 'spotify-refused', step: 'lookup' };
   const { trackUris, missingCount } = projectPlaylistContent(setlistEntries, songs);
   addWideEventFields({
     'spotify_playlist.track_count': trackUris.length,

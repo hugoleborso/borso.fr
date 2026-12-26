@@ -2,6 +2,7 @@ import { BAND_COLLECTION_NAMES } from '@domain/read-group.core';
 import { describe, expect, it } from 'vitest';
 import {
   bandListKey,
+  fillFieldsAddedSince,
   isBandListRead,
   isListRead,
   isPartMissing,
@@ -116,5 +117,29 @@ describe('judgePresence', () => {
     ['unknown', undefined, false],
   ])('answers %s', (presence, list, isHeld) => {
     expect(judgePresence(list, isHeld)).toBe(presence);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('fillFieldsAddedSince', () => {
+  it('gives no source track to a song kept before songs had them', () => {
+    expect(fillFieldsAddedSince('songs', { id: 'song-1' })).toEqual({
+      id: 'song-1',
+      sourceTracks: [],
+    });
+  });
+
+  it('gives each song a list of its own', () => {
+    const first = fillFieldsAddedSince<{ sourceTracks?: unknown }>('songs', {});
+    const second = fillFieldsAddedSince<{ sourceTracks?: unknown }>('songs', {});
+    expect(first.sourceTracks).not.toBe(second.sourceTracks);
+  });
+
+  it('leaves a complete song, and a row of any other list, as they are', () => {
+    const mashup = { id: 'song-2', sourceTracks: [{ title: 'Thunderstruck' }] };
+    expect(fillFieldsAddedSince('songs', mashup)).toBe(mashup);
+    const setlist = { id: 'setlist-1' };
+    expect(fillFieldsAddedSince('setlists', setlist)).toBe(setlist);
+    expect(fillFieldsAddedSince('handed-over', setlist)).toBe(setlist);
   });
 });

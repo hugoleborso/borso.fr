@@ -113,8 +113,20 @@ describe('indexTransitionComments', () => {
 describe('buildTransitionViews', () => {
   it('judges each pair of neighbouring entries, one view fewer than entries', () => {
     const songsById = {
-      one: { id: 'one', title: 'One', artist: '', defaultLineup: { anna: ['bass'] } },
-      two: { id: 'two', title: 'Two', artist: '', defaultLineup: { anna: ['bass'] } },
+      one: {
+        id: 'one',
+        title: 'One',
+        sourceTracks: [],
+        artist: '',
+        defaultLineup: { anna: ['bass'] },
+      },
+      two: {
+        id: 'two',
+        title: 'Two',
+        sourceTracks: [],
+        artist: '',
+        defaultLineup: { anna: ['bass'] },
+      },
     };
     const views = buildTransitionViews({
       entries: [
@@ -140,7 +152,9 @@ describe('buildTransitionViews', () => {
           { songId: 'one', lineupOverride: null },
           { songId: 'one', lineupOverride: null },
         ],
-        songsById: { one: { id: 'one', title: 'One', artist: '', defaultLineup: {} } },
+        songsById: {
+          one: { id: 'one', title: 'One', sourceTracks: [], artist: '', defaultLineup: {} },
+        },
         instruments: undefined,
         membersById: {},
         instrumentsById: undefined,

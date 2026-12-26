@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-db';
 import type { DatabaseFactoryLike } from '../indexed-records.adapter';
 import type { OpenedCollections } from './band-collections.setup';
+import { fillFieldsAddedSince } from './band-lists.core';
 import { createChangeLeader, type TabLocks } from './change-leader.adapter';
 import {
   type ChangeAttempt,
@@ -232,7 +233,10 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
   }
 
   function showAgain({ mutations }: RefusedChange): void {
-    for (const mutation of mutations) opened.rowsByName.get(mutation.collection)?.show(mutation);
+    for (const mutation of mutations) {
+      const modified = fillFieldsAddedSince(mutation.collection, mutation.modified);
+      opened.rowsByName.get(mutation.collection)?.show({ ...mutation, modified });
+    }
   }
 
   return {

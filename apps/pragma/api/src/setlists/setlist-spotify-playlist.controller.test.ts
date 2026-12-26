@@ -36,7 +36,14 @@ const exportSchema = z.strictObject({
     z.strictObject({
       id: z.guid(),
       spotifyTrackId: z.string().nullable(),
-      spotifyCheckedAt: z.string(),
+      spotifyCheckedAt: z.string().nullable(),
+      sourceTracks: z.array(
+        z.object({
+          deezerTrackId: z.string(),
+          spotifyTrackId: z.string().nullable(),
+          spotifyCheckedAt: z.string().nullable(),
+        }),
+      ),
     }),
   ),
 });
@@ -54,6 +61,20 @@ async function storeSongs(...seeds: SongSeed[]): Promise<string[]> {
     )
     .returning({ id: songTable.id });
   return rows.map((row) => row.id);
+}
+
+function sourcedBy(...isrcs: string[]): SongSeed {
+  const sourceTracks = isrcs.map((isrc) => ({
+    deezerTrackId: `deezer-of-${isrc}`,
+    deezerAlbumId: null,
+    title: `Track ${isrc}`,
+    artist: 'AC/DC',
+    durationSeconds: 200,
+    isrcs: [isrc],
+    spotifyTrackId: null,
+    spotifyCheckedAt: null,
+  }));
+  return { sourceTracks: JSON.stringify(sourceTracks) };
 }
 
 async function storeSetlist(songIds: readonly string[]): Promise<string> {
@@ -269,8 +290,8 @@ describe('PUT /api/setlists/:id/spotify-playlist (back-e2e)', () => {
     expect(answer.songs).toHaveLength(2);
     expect(answer.songs).toEqual(
       expect.arrayContaining([
-        { id: found, spotifyTrackId: 'lucky', spotifyCheckedAt },
-        { id: absent, spotifyTrackId: null, spotifyCheckedAt },
+        { id: found, spotifyTrackId: 'lucky', spotifyCheckedAt, sourceTracks: [] },
+        { id: absent, spotifyTrackId: null, spotifyCheckedAt, sourceTracks: [] },
       ]),
     );
     const lines = write.mock.calls.map(([line]) => String(line));
@@ -291,6 +312,74 @@ describe('PUT /api/setlists/:id/spotify-playlist (back-e2e)', () => {
       expect(everything).not.toContain(secret);
     }
     for (const name of [PLAYLIST_NAME, 'Hugo B.']) expect(lines.join('\n')).not.toContain(name);
+  });
+
+  it('sends the source tracks of each song in order, in the place of the song', async () => {
+    await connect();
+    const band = await openBand({ search: (isrc) => answerTracks(`track-of-${isrc}`) });
+    const songIds = await storeSongs(
+      sourcedBy('FRX201500003', 'FRX201500001', 'FRX201500002'),
+      sourcedBy('AUAP09000014'),
+    );
+
+    await band.readExport(await storeSetlist(songIds));
+
+    expect(band.spotify.playlists.get('playlist-1')?.uris).toStrictEqual([
+      'spotify:track:track-of-FRX201500003',
+      'spotify:track:track-of-FRX201500001',
+      'spotify:track:track-of-FRX201500002',
+      'spotify:track:track-of-AUAP09000014',
+    ]);
+  });
+
+  it('leaves out and counts only the source track Spotify lacks, and answers each date', async () => {
+    await connect();
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    const band = await openBand({
+      search: (isrc) => (isrc === 'FRX201500002' ? answerTracks() : answerTracks(isrc)),
+    });
+    const [mashup = ''] = await storeSongs(
+      sourcedBy('FRX201500001', 'FRX201500002', 'FRX201500003'),
+    );
+
+    const answer = await band.readExport(await storeSetlist([mashup]));
+
+    expect(band.spotify.playlists.get('playlist-1')?.uris).toStrictEqual([
+      'spotify:track:FRX201500001',
+      'spotify:track:FRX201500003',
+    ]);
+    const spotifyCheckedAt = new Date(NOW).toISOString();
+    expect(answer.songs).toStrictEqual([
+      {
+        id: mashup,
+        spotifyTrackId: null,
+        spotifyCheckedAt: null,
+        sourceTracks: [
+          { deezerTrackId: 'deezer-of-FRX201500001', spotifyTrackId: 'FRX201500001' },
+          { deezerTrackId: 'deezer-of-FRX201500002', spotifyTrackId: null },
+          { deezerTrackId: 'deezer-of-FRX201500003', spotifyTrackId: 'FRX201500003' },
+        ].map((track) => ({ ...track, spotifyCheckedAt })),
+      },
+    ]);
+    const lines = write.mock.calls.map(([line]) => String(line));
+    const said = lines.find((line) => line.includes('spotify_playlist.action')) ?? '{}';
+    expect(JSON.parse(said)).toMatchObject({
+      'spotify_playlist.track_count': 2,
+      'spotify_playlist.missing_count': 1,
+      'spotify_lookup.asked': 3,
+      'spotify_lookup.found': 2,
+      'spotify_lookup.absent': 1,
+    });
+  });
+
+  it('refuses while a source track of the setlist gets no answer', async () => {
+    await connect();
+    const band = await openBand({ search: answerTooManyRequests });
+    const setlistId = await storeSetlist(await storeSongs(sourcedBy('AUAP09000014')));
+    await expectRefusal(await band.exportSetlist(setlistId), 502, 'spotify-refused');
+    expect(band.reportFailure.mock.calls).toStrictEqual([
+      [{ name: 'spotify-refused', tags: { step: 'lookup' } }],
+    ]);
   });
 
   it('creates one playlist when two members export the setlist at the same moment', async () => {

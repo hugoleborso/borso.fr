@@ -131,8 +131,8 @@ and `lg:` for wider screens. See
   the page is open edge to edge, as an installed app is.
 - `oxlint:borso/no-arbitrary-tailwind-value (pragma/site)` rejects a
   `text-[`, `bg-[`, `rounded-[` or `shadow-[` class and a raw hex, `rgb(`,
-  `rgba(` or `hsl(` colour in a class string, a `*_CLASS` constant or a
-  `.variants.ts` table, and a colour set through `style` anywhere but `Avatar`
+  `rgba(` or `hsl(` colour in a class string, a `*_CLASS` constant, a
+  `*_CLASS_BY_*` record or a `.variants.ts` table, and a colour set through `style` anywhere but `Avatar`
   and `MemberMark`, the two places a member's stored colour reaches the screen.
   Every value the design uses has a name in `tokens.css`
   ([ADR-2026-10-27T1115](../adr/2026-10-27T1115-pragma-design-system-is-notebook-with-grafts.md)).
@@ -149,7 +149,7 @@ and `lg:` for wider screens. See
   outside `Sheet` and the files `.oxlintrc.json` lists because they are older
   than the rule. It holds the second of the
   [product invariants](./05-frontend-architecture.md#product-invariants),
-  mockups included. An element that holds the screen's one list, on a page that
+  mockups included. A `*_CLASS_BY_*` record is read like a class attribute. An element that holds the screen's one list, on a page that
   does not scroll itself, takes a line-level exception naming the list. A list
   that scrolls inside a page that also scrolls traps the thumb. Remove a file
   from the list when its screen fits.

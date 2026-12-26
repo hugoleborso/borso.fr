@@ -30,6 +30,10 @@ createRuleTester().run('no-arbitrary-tailwind-value', rule, {
       errors: [{ messageId: 'arbitraryValue', data: { token: 'lg:shadow-[0_4px_12px_black]' } }],
     },
     {
+      code: 'const TITLE_CLASS_BY_SIZE = { small: "text-meta", large: "text-[17px]" };',
+      errors: [{ messageId: 'arbitraryValue', data: { token: 'text-[17px]' } }],
+    },
+    {
       code: 'const banner = <p className="border-[#e0a445] p-2">{text}</p>;',
       errors: [{ messageId: 'arbitraryValue', data: { token: '#e0a445' } }],
     },

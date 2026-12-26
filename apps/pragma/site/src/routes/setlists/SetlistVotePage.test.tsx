@@ -18,6 +18,7 @@ const SONGS = ['Take Five', 'So What'].map((title, index) => ({
   id: `song-${String(index)}`,
   title,
   artist: 'Quartet',
+  sourceTracks: [],
   deezerAlbumId: null,
   createdAt: '2026-10-01T00:00:00.000Z',
 }));

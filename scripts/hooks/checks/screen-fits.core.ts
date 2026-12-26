@@ -40,6 +40,7 @@ export const SCROLL_SCAN = `(() => {
     if ([...list.children].some((row) => Number(row.getAttribute('aria-setsize')) > list.children.length)) return list.getBoundingClientRect()[axis.length];
     return boxes.length < 2 ? 0 : Math.max(...boxes.map((box) => box[axis.end])) - Math.min(...boxes.map((box) => box[axis.start]));
   };
+  const measureInPage = (list, axis) => Math.min(measureRows(list, axis), isScroller(list) ? list.getBoundingClientRect()[axis.length] : Infinity);
   const describe = (element) => element === ROOT ? 'the page' : element.tagName.toLowerCase() + ' "' + (element.getAttribute('aria-label') || element.textContent).trim().slice(0, 40) + '"';
   const inspect = (element) => AXES.flatMap((axis) => {
     const content = element[axis.content];
@@ -47,7 +48,7 @@ export const SCROLL_SCAN = `(() => {
     if (view === 0 || content <= view + 1) return [];
     if (element === ROOT ? isLocked(axis.key) : !scrolls(getComputedStyle(element)['overflow' + axis.key])) return [];
     const lists = element === ROOT && axis.key === 'X' ? [] : [...element.querySelectorAll(LISTS)].filter((list) => nearestScroller(list) === element);
-    const rows = Math.max(0, ...[...(element.matches(LISTS) ? [element] : []), ...lists].map((list) => measureRows(list, axis)));
+    const rows = Math.max(element.matches(LISTS) ? measureRows(element, axis) : 0, ...lists.map((list) => measureInPage(list, axis)));
     if (content - rows <= view && rows * 2 >= view) return [];
     return [describe(element) + ' scrolls ' + axis.name + ': ' + content + ' px in ' + view + ' px, ' + Math.round(rows) + ' px of it one list'];
   });

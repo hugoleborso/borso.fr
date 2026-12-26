@@ -46,6 +46,7 @@ function buildProps(overrides: Partial<SetlistEntrySheetProps> = {}): SetlistEnt
     },
     song: {
       title: 'Superstition',
+      sourceTracks: [],
       artist: 'Stevie Wonder',
       deezerAlbumId: null,
       durationSeconds: 245,

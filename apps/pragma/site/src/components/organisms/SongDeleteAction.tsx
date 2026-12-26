@@ -15,7 +15,7 @@ export function SongDeleteAction({ onDelete }: SongDeleteActionProps): JSX.Eleme
   const { t } = useTranslation();
   const [isPending, setIsPending] = useState<boolean>(false);
   return (
-    <div className="flex mt-6 pt-4 border-t border-rule">
+    <div className="flex shrink-0 border-t border-rule pt-2 max-sm:short-screen:pt-1 sm:mt-6 sm:pt-4">
       <Button type="button" variant="danger" onClick={() => setIsPending(true)} icon="trash">
         {t('common.delete')}
       </Button>

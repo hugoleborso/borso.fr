@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { eq } from 'drizzle-orm';
-import { testDatabase, truncateAllTables } from '../../../test/database-utils';
+import type { SourceTrack } from '@domain/source-track.core';
+import {
+  runWhileWaitingOnHold,
+  testDatabase,
+  truncateAllTables,
+} from '../../../test/database-utils';
 import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
 import { songTable } from './songs.schema';
 import type { ExternalFetcher, SpotifyLookupOptions } from './spotify.adapter';
+import { updateSong } from './song-update.repository';
 import { runSpotifyLookupPass } from './spotify-lookup-pass.service';
 
 const NOW = new Date('2026-12-26T10:00:00.000Z');
@@ -63,6 +69,47 @@ async function insertCatalogue(): Promise<string[]> {
   return rows.map((row) => row.id);
 }
 
+function sourceTrackOf(position: number): SourceTrack {
+  return {
+    deezerTrackId: `deezer-${String(position)}`,
+    deezerAlbumId: null,
+    title: `Track ${String(position)}`,
+    artist: 'AC/DC',
+    durationSeconds: 200,
+    isrcs: [isrcOf(position)],
+    spotifyTrackId: null,
+    spotifyCheckedAt: null,
+  };
+}
+
+function answeredTrackOf(position: number, spotifyTrackId: string | null): SourceTrack {
+  return { ...sourceTrackOf(position), spotifyTrackId, spotifyCheckedAt: NOW.toISOString() };
+}
+
+async function insertMashup(...positions: number[]): Promise<string> {
+  const [row] = await testDatabase()
+    .insert(songTable)
+    .values({
+      title: 'Mashup',
+      status: 'idea',
+      sourceTracks: JSON.stringify(positions.map(sourceTrackOf)),
+    })
+    .returning({ id: songTable.id });
+  return row?.id ?? '';
+}
+
+async function readStoredSourceTracks(songId: string): Promise<unknown> {
+  const [row] = await testDatabase()
+    .select({ sourceTracks: songTable.sourceTracks })
+    .from(songTable)
+    .where(eq(songTable.id, songId));
+  return JSON.parse(row?.sourceTracks ?? 'null');
+}
+
+async function runPass(options: SpotifyLookupOptions) {
+  return await runSpotifyLookupPass({ firstSongIds: [], now: NOW, options });
+}
+
 async function readStoredAnswers() {
   return await testDatabase()
     .select({ track: songTable.spotifyTrackId, checkedAt: songTable.spotifyCheckedAt })
@@ -98,6 +145,7 @@ describe('the bounded Spotify lookup pass (back-e2e)', () => {
       id: ids[2],
       spotifyTrackId: null,
       spotifyCheckedAt: NOW,
+      sourceTracks: [],
     });
     expect(await readStoredAnswers()).toStrictEqual(
       ids.map((_, position) => ({
@@ -245,5 +293,98 @@ describe('the bounded Spotify lookup pass (back-e2e)', () => {
       'spotify_lookup.unanswered': 0,
     });
     expect(await readStoredAnswers()).toStrictEqual([{ track: trackOf(1), checkedAt: NOW }]);
+  });
+
+  it('stores an answer on each source track of a song, and asks none of them again', async () => {
+    const songId = await insertMashup(1, 2, 3, 4, 5);
+    const spotify = fakeSpotify((position) =>
+      position === 2 ? absentAnswer() : foundAnswer(position),
+    );
+
+    const pass = await runPass(spotify.options);
+
+    const sourceTracks = [1, 2, 3, 4, 5].map((position) =>
+      answeredTrackOf(position, position === 2 ? null : trackOf(position)),
+    );
+    expect(pass).toStrictEqual({
+      asked: 5,
+      found: 4,
+      absent: 1,
+      unanswered: 0,
+      songs: [{ id: songId, spotifyTrackId: null, spotifyCheckedAt: null, sourceTracks }],
+    });
+    expect(await readStoredSourceTracks(songId)).toStrictEqual(sourceTracks);
+    expect(await runPass(spotify.options)).toMatchObject({ asked: 0, songs: [] });
+    expect(spotify.asked).toStrictEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('leaves a source track Spotify gave no answer about undated, and asks it again', async () => {
+    const songId = await insertMashup(1, 2);
+    const throttled = fakeSpotify((position) =>
+      position === 1 ? foundAnswer(1) : new Response(null, { status: TOO_MANY_REQUESTS }),
+    );
+    expect(await runPass(throttled.options)).toMatchObject({ found: 1, unanswered: 1 });
+    expect(await readStoredSourceTracks(songId)).toStrictEqual([
+      answeredTrackOf(1, trackOf(1)),
+      sourceTrackOf(2),
+    ]);
+
+    const recovered = fakeSpotify(foundAnswer);
+    await runPass(recovered.options);
+
+    expect(recovered.asked).toStrictEqual([2]);
+    expect(await readStoredSourceTracks(songId)).toStrictEqual([
+      answeredTrackOf(1, trackOf(1)),
+      answeredTrackOf(2, trackOf(2)),
+    ]);
+  });
+
+  it('puts an answer on its own track when a save reorders and replaces tracks meanwhile', async () => {
+    const songId = await insertMashup(1, 2);
+    const spotify = fakeSpotify(foundAnswer);
+
+    await runWhileWaitingOnHold(
+      async (transaction) =>
+        await transaction
+          .select({ id: songTable.id })
+          .from(songTable)
+          .where(eq(songTable.id, songId))
+          .for('update'),
+      async () => await runPass(spotify.options),
+      async (transaction) =>
+        await transaction
+          .update(songTable)
+          .set({ sourceTracks: JSON.stringify([sourceTrackOf(3), sourceTrackOf(1)]) })
+          .where(eq(songTable.id, songId)),
+    );
+
+    expect(await readStoredSourceTracks(songId)).toStrictEqual([
+      sourceTrackOf(3),
+      answeredTrackOf(1, trackOf(1)),
+    ]);
+  });
+
+  it('drops an answer about a song deleted meanwhile', async () => {
+    const songId = await insertMashup(1);
+    const spotify = fakeSpotify(async (position) => {
+      await testDatabase().delete(songTable).where(eq(songTable.id, songId));
+      return foundAnswer(position);
+    });
+
+    expect(await runPass(spotify.options)).toMatchObject({ found: 1, songs: [] });
+  });
+
+  it('drops an answer about the own track of a song that took source tracks meanwhile', async () => {
+    const [song] = await testDatabase()
+      .insert(songTable)
+      .values({ title: 'By ISRC alone', status: 'idea', isrcs: JSON.stringify([isrcOf(1)]) })
+      .returning({ id: songTable.id });
+    const spotify = fakeSpotify(async (position) => {
+      await updateSong(song?.id ?? '', { sourceTracks: [sourceTrackOf(2)] });
+      return foundAnswer(position);
+    });
+
+    expect(await runPass(spotify.options)).toMatchObject({ found: 1, songs: [] });
+    expect(await readStoredAnswers()).toStrictEqual([{ track: null, checkedAt: null }]);
   });
 });

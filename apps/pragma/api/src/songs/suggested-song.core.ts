@@ -25,6 +25,7 @@ export function suggestedSongInput(track: ExternalSongHit): z.infer<typeof songC
     durationSeconds: track.durationSeconds,
     isrcs: [...track.isrcs],
     tags: [],
+    sourceTracks: [],
     structureNotes: '',
     gimmickNotes: '',
     notes: '',

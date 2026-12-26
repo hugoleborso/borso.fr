@@ -143,6 +143,53 @@ describe('the changes of the band', () => {
     expect(phone.listTitles()).toEqual(['Maniac', 'Two']);
   });
 
+  it('draws with no source track a song changed before songs had them, after a restart', async () => {
+    await open();
+    server.isCut = true;
+    await phone.editSong('song-1', { title: 'One' }).kept;
+    await reopen();
+    expect(phone.opened.collections.songs.get('song-1')).toMatchObject({
+      title: 'One',
+      sourceTracks: [],
+    });
+  });
+
+  it('draws with no source track a song refused before songs had them, when it is sent again', async () => {
+    await open();
+    const created = { id: 'song-3', title: 'Zombie', notes: '' };
+    const refusal = {
+      key: 'refused-1',
+      memberId: MEMBER_ID,
+      request: 'editSong',
+      metadata: {
+        memberId: MEMBER_ID,
+        madeAt: OPENED_AT.getTime(),
+        serverErrors: 0,
+        tries: 1,
+        isOverdueReported: false,
+        things: [],
+      },
+      mutations: [
+        {
+          collection: 'songs' as const,
+          type: 'insert' as const,
+          key: 'song-3',
+          original: {},
+          modified: created,
+          changes: created,
+        },
+      ],
+      status: 409,
+      body: null,
+      refusedAt: OPENED_AT.getTime(),
+    };
+    phone.changes.sendAgain(refusal).answered.catch(() => undefined);
+    expect(phone.opened.collections.songs.get('song-3')).toMatchObject({
+      title: 'Zombie',
+      sourceTracks: [],
+    });
+  });
+
   it('leaves as soon as the server answers anything after a cut', async () => {
     await open();
     server.isCut = true;

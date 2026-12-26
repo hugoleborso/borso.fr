@@ -529,6 +529,7 @@ async function main(): Promise<void> {
       durationSeconds: null,
       isrcs: [],
       tags: [],
+      sourceTracks: [],
       structureNotes: song.structure ?? '',
       gimmickNotes: song.gimmick ?? '',
       notes: song.notes ?? '',

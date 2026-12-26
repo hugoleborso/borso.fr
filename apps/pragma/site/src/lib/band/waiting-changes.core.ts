@@ -1,5 +1,6 @@
 import { parseStoredRecord } from '@borso/shared/persistence/browser/stored-value';
 import { z } from 'zod';
+import { fillFieldsAddedSince } from './band-lists.core';
 
 const LATE_AFTER_MS = 2_000;
 const TIMER_IMPRECISION_MS = 100;
@@ -29,6 +30,22 @@ export function readStoredChange(
   if (stored === null) return null;
   const isReadable = stored.collections.every((name) => knownCollections.has(name));
   return isReadable ? stored : null;
+}
+
+const filledChangeSchema = z.looseObject({
+  mutations: z.array(z.looseObject({ collectionId: z.string(), modified: z.looseObject({}) })),
+});
+
+// @FollowsBlueprint core-persisted-slice-parsed-not-trusted
+export function fillStoredChange(text: string): string {
+  const stored = parseStoredRecord(text, filledChangeSchema);
+  if (stored === null) return text;
+  const mutations = stored.mutations.map((mutation) => {
+    const modified = fillFieldsAddedSince(mutation.collectionId, mutation.modified);
+    return modified === mutation.modified ? mutation : { ...mutation, modified };
+  });
+  const isComplete = mutations.every((mutation, index) => mutation === stored.mutations[index]);
+  return isComplete ? text : JSON.stringify({ ...stored, mutations });
 }
 
 export interface WaitingMoment {

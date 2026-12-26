@@ -16,7 +16,7 @@ const ENTRIES = ['a', 'b', 'c'].map((id) => ({
 const SONGS_BY_ID = Object.fromEntries(
   ENTRIES.map((entry) => [
     entry.songId,
-    { id: entry.songId, title: entry.id, artist: '', defaultLineup: {} },
+    { id: entry.songId, title: entry.id, sourceTracks: [], artist: '', defaultLineup: {} },
   ]),
 );
 const HELD: TransitionView = { kind: 'covered', carriers: [] };

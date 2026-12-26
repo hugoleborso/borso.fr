@@ -39,6 +39,7 @@ import { SongChartPreviews } from './SongChartPreviews';
 import { SongDetailHeader } from './SongDetailHeader';
 import { SongLinksPanel } from './SongLinksPanel';
 import { SongNotesPanel } from './SongNotesPanel';
+import { SongSourceTracks } from './SongSourceTracks';
 import { SongTakes } from './SongTakes';
 import { TakeUploadAction } from './TakeUploadAction';
 
@@ -119,7 +120,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
       <div
         role="tabpanel"
         className={composeClassName(
-          'flex flex-col gap-1.5 sm:gap-3',
+          'flex flex-col gap-1.5 max-sm:short-screen:gap-0.5 sm:gap-3',
           isFillingScreen ? 'grow' : null,
         )}
       >
@@ -138,6 +139,12 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
                     onChange={(level) => updateSong.mutate({ id: song.id, baseEnergy: level })}
                   />
                 </Card>
+                {song.sourceTracks.length === 0 ? null : (
+                  <SongSourceTracks
+                    tracks={song.sourceTracks}
+                    durationSeconds={song.durationSeconds}
+                  />
+                )}
                 {props.isLineupRead ? (
                   <SongLineupChips
                     rows={props.lineupRows}

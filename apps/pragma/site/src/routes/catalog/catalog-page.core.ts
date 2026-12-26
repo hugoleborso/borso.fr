@@ -1,5 +1,6 @@
 /** @Feature songs */
 
+import type { CoverTile } from '@domain/source-track.core';
 import { selectInstrumentIdsNamedInWords } from '../../components/molecules/lineup-slots.core';
 import type {
   HeldInstrument,
@@ -127,6 +128,7 @@ export interface SongCardSource<Status extends string> {
   readonly title: string;
   readonly status: Status;
   readonly deezerAlbumId: string | null;
+  readonly sourceTracks: readonly CoverTile[];
   readonly charts: readonly { readonly kind?: unknown }[];
 }
 
@@ -140,6 +142,7 @@ export interface SongCardView<Status extends string> {
   readonly detail: string;
   readonly instruments: readonly SongCardInstrument[];
   readonly deezerAlbumId: string | null;
+  readonly sourceTracks: readonly CoverTile[];
   readonly status: Status;
   readonly chartKind: ChartKindTag;
 }
@@ -156,6 +159,7 @@ export function toSongCard<Status extends string>(
     detail,
     instruments,
     deezerAlbumId: song.deezerAlbumId,
+    sourceTracks: song.sourceTracks,
     status: song.status,
     chartKind: extractChartKind(song.charts[0]),
   };

@@ -1,10 +1,11 @@
 /** @Feature setlists */
 
+import type { CoverTile } from '@domain/source-track.core';
 import type { JSX, MouseEvent, ReactNode } from 'react';
-import { AlbumCover } from '../atoms/AlbumCover';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { ListRow } from './ListRow';
+import { SongCover } from './SongCover';
 
 const ROW_CLASS = 'min-h-14 border-b border-rule py-2';
 
@@ -30,6 +31,7 @@ export interface PickableSongRowProps {
   readonly title: string;
   readonly detail: string;
   readonly deezerAlbumId: string | null;
+  readonly sourceTracks: readonly CoverTile[];
   readonly pickNumber: number | null;
   readonly isAlreadyIn: boolean;
   readonly isDisabled: boolean;
@@ -47,7 +49,14 @@ export function PickableSongRow(props: PickableSongRowProps): JSX.Element {
       onClick={props.onToggle}
       disabled={props.isDisabled || props.isAlreadyIn}
       isChevronShown={false}
-      leading={<AlbumCover title={props.title} deezerAlbumId={props.deezerAlbumId} />}
+      leading={
+        <SongCover
+          title={props.title}
+          deezerAlbumId={props.deezerAlbumId}
+          sourceTracks={props.sourceTracks}
+          size="sm"
+        />
+      }
       trailing={
         props.isAlreadyIn ? null : (
           <span

@@ -1,5 +1,6 @@
 /** @Feature sessions */
 
+import type { CoverTile } from '@domain/source-track.core';
 import { bandDayOf } from '@domain/session-schedule.core';
 import type { Lineup } from '@domain/lineup.core';
 import { findKnown, type RowsById } from '../../lib/found-row.utils';
@@ -29,6 +30,7 @@ export interface SetlistPreviewRow {
   readonly songId: string;
   readonly title: string;
   readonly deezerAlbumId: string | null;
+  readonly sourceTracks: readonly CoverTile[];
   readonly lineup: Readonly<Record<string, readonly string[]>> | null;
 }
 
@@ -56,6 +58,7 @@ export function buildSetlistPreview(
       songId: entry.songId,
       title: song?.title ?? '',
       deezerAlbumId: song?.deezerAlbumId ?? null,
+      sourceTracks: song?.sourceTracks ?? [],
       lineup,
     };
   });

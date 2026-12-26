@@ -19,6 +19,7 @@ function renderHeader(
         song={{
           id: 'song-1',
           title: 'Get Lucky',
+          sourceTracks: [],
           artist,
           status: 'wip',
           deezerAlbumId: null,
