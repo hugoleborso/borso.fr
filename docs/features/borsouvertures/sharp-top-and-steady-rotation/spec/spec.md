@@ -2,7 +2,7 @@
 
 Tier 1, one application and the iPhone script, no table, no dependency.
 
-**State on 2026-12-26: behaviours 1 to 4, 8 and 9 are in production, 5 to 7 and 10 to 12 are this change.** The strip against the blur shipped unproved, because the operator asked for it that day after reading that no simulator run could show it. His phone is the proof.
+**State on 2026-12-26: behaviours 1 to 4, 8 and 9 are in production, 5 to 7 and 10 to 15 are this change.** The strip against the blur shipped unproved, because the operator asked for it that day after reading that no simulator run could show it. His phone is the proof.
 
 ## Who it is for and what changes
 
@@ -32,6 +32,9 @@ The operator, on the app installed on his iPhone. The top of every screen is sha
 10. After a turn, the tab bar and every other bar held to an edge take their final place and width in the first layout. No layout in between shows them at the size of the other orientation. An open sheet and the goal screen follow the same rule.
 11. The app never moves the page after a turn to put it back. The operator refused that on 2026-12-26: « Juste après c'est déjà ce qu'il se passe mais c'est moche j'aimerais éviter ce bug tt court ».
 12. The long list of games still scrolls under the tab bar, still draws only the rows near the screen, and still comes back to its place after a game is closed.
+13. On a computer the page still scrolls with the wheel over the tab bar, and with the keys after a tab is clicked. The tab bar hides no part of the scrollbar.
+14. At the end of a session on a phone with a home indicator, nothing of the list shows under *Done* and *Again*.
+15. *Train*, and *Lichess*, *Wikipedia* and *Stockfish* in *Credits*, fit 375×553 with no scroll, in French and in English. The texts of *Credits* are shorter for that, and keep each licence and each link. *Artwork* stays a list that scrolls.
 
 ## Why the page jumps
 
@@ -40,7 +43,7 @@ Measured on 2026-12-26 on the iPhone simulator, with production opened edge to e
 - On every turn back to portrait of a page left as it is, WebKit first lays the tab bar out 874 px wide on a 402 px screen, then lays it out again at 402 px. Only two of the four tabs fit until then. On a turn to landscape its height is the stale side, 702 or 798 px instead of 326.
 - The header and the content, which are in the flow, are right in the first layout. Only `position: fixed` elements are late.
 - The second layout usually follows within about 150 ms. When the phone is busy it came up to 1.9 s later, and the film shows the wide tab bar all that time.
-- With the scroll moved from the document to one element inside `#root`, and the tab bar `absolute` in `#root`, the wrong layout never appeared, in 21 turns back to portrait. A tab bar still `fixed` but sized in viewport units showed it in 2 turns out of 8. A `sticky` one, with the document still scrolling, was laid out 195 px too low on 2 turns to landscape out of 2.
+- With the scroll moved from the document to the shell, one element inside `#root`, the wrong layout never appeared on a turn back to portrait. The tab bar is `sticky` in that shell, and the other bars and sheets are `absolute` in `#root`. A tab bar still `fixed` but sized in viewport units showed it in 2 turns out of 8. A `sticky` one, with the document still scrolling, was laid out 195 px too low on 2 turns to landscape out of 2.
 - Once, the film also showed the whole *Train* page in its landscape drawing for about 1.7 s after a turn, while its positions were already right. That is a late drawing, not a wrong layout. Whether the change removes it is not known.
 
 ## The keyboard, checked because Pragma broke there
@@ -55,7 +58,7 @@ Measured on 2026-12-26 on the iPhone simulator, with production opened edge to e
 ## How it is proved
 
 - `scripts/iphone.sh` gains a step that adds the open page to the home screen and starts it from there. The same steps run on production before the fix, where they must show the blur and the jump, and on the preview after it.
-- The turn was filmed and measured on 2026-12-26 in a small app that shows the page edge to edge, production beside the built branch, on *Coach*, *Train*, *Games* and an open *Settings* sheet. Back in portrait, production laid the tab bar out at the landscape width in 12 turns out of 12, up to 1.6 s, and the sheet in 3 out of 3. The branch did in none of 11, and its sheet in none of 3. The twelfth turn of the branch came before the page had loaded.
+- The turn was measured on 2026-12-26 in a small app that shows the page edge to edge, production beside the built branch, three times each, on *Coach*, *Train*, *Games* at its top, *Games* scrolled by 900 px, and an open *Settings* sheet ([run 51958043526](https://github.com/hugoleborso/borso.fr/actions/runs/51958043526)). Back in portrait, production laid the tab bar out at the landscape width in 14 turns out of 15, and the sheet in 3 out of 3. The fifteenth came while the page loaded. The branch did in none of 15, and its sheet in none of 3. The list stayed at 900 px.
 - When the simulator does not show the defect before the fix, the check proves nothing, and the report says so.
 
 ## What was tried
