@@ -21,3 +21,5 @@
 2026-12-26	knowledge-triggers	context	2
 2026-12-26	no-discarding-reset	refuse	1
 2026-12-26	worktree-dependencies	context	2
+2026-12-26	lint-write	context	1
+2026-12-26	screen-fits	context	3

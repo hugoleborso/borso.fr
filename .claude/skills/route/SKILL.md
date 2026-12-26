@@ -21,7 +21,7 @@ Answer all six by looking.
 | Precedent | Does a blueprint cover every layer this touches? | `scripts/blueprint.sh list`, then `show <layer>` |
 | Reversibility | Does it touch a schema, a shared construct, a secret, prod infrastructure? | A migration, `infra/shared/`, or an ADR trigger of Tier 2 |
 | Proof | What would convince you it works? | A unit test, a browser pass, a device pass, or nothing available |
-| Neighbours | Does another branch rewrite these files? | `git diff --stat origin/main...origin/<branch> -- apps/<app>` per unmerged branch. The plan then names the slice that joins the two |
+| Neighbours | Does another branch rewrite these files? | `git diff --stat origin/main...origin/<branch> -- apps/<app>` per unmerged branch. The spec names that branch, so the plan gets a slice joining them |
 
 ## The tiers
 
