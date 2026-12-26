@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import type { TaskLimit } from '@domain/competition.types';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
+import type { DatabaseExecutor } from '../database/client';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';
 import { alertAdmins } from '../notifications/notifications.service';
 import { projectTask, type TaskReading, type TaskView } from './task-view.core';
@@ -11,6 +12,7 @@ import type { TaskProposal } from './tasks.schema';
 import { assertTaskCanBeDeleted } from './vote-gate.core';
 import {
   deleteTaskRows,
+  hasSuccess,
   listVoteRows,
   listVoteRowsOfTask,
   lockTask,
@@ -63,6 +65,11 @@ export async function changeTaskLimit(
   return await getTask(taskId, reading);
 }
 
+export async function lockExistingTask(executor: DatabaseExecutor, taskId: string): Promise<void> {
+  const task = await lockTask(executor, taskId);
+  if (task === null) throw new CompetitionRefusalError('task-not-found');
+}
+
 export async function deleteTask(taskId: string, reading: TaskReading): Promise<void> {
   addWideEventFields({ 'task.id': taskId });
   assertCompetitionIsOpen(reading.now);
@@ -71,6 +78,8 @@ export async function deleteTask(taskId: string, reading: TaskReading): Promise<
     const votes = await listVoteRowsOfTask(taskId, executor);
     addWideEventFields({ 'vote.count_before': votes.length });
     assertTaskCanBeDeleted(task, votes, reading);
+    const isDeclared = await hasSuccess(executor, taskId);
+    if (isDeclared) throw new CompetitionRefusalError('vote-closed');
     await deleteTaskRows(executor, taskId);
   });
   recordProductEvent({ event: 'task_deleted' });

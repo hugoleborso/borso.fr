@@ -8,6 +8,7 @@ import {
   signUpAs,
 } from '../../../test/account-utils';
 import {
+  askDeclaration,
   askLimit,
   askTaskDeletion,
   askVote,
@@ -23,7 +24,7 @@ import {
   truncateAllTables,
 } from '../../../test/database-utils';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
-import { taskTable, taskVoteTable } from '../database/schema';
+import { successTable, taskTable, taskVoteTable } from '../database/schema';
 
 const PROPOSED_AT = '2026-12-28T10:00:00+01:00';
 const ONE_MINUTE_BEFORE_THE_CLOSE = '2026-12-29T09:59:00+01:00';
@@ -31,6 +32,7 @@ const AFTER_THE_CLOSE = '2026-12-29T10:01:00+01:00';
 const HOURS_LATER = '2026-12-28T16:00:00+01:00';
 const CLOSES_AT = expect.stringMatching(/^2026-12-29T09:00/u);
 const DAYS_LATER = '2027-01-05T10:00:00+01:00';
+const LAST_MINUTE_OF_THAT_VOTE = '2027-01-06T09:59:00+01:00';
 const A_DAY_AFTER_DAYS_LATER = '2027-01-06T10:01:00+01:00';
 const NOT_STARTED = { kind: 'voting', closesAt: null };
 const PARIS_MIDNIGHT_OF_FEBRUARY = '2027-02-01T00:00:00+01:00';
@@ -45,6 +47,20 @@ async function setUpVote() {
   await first.browser.moveClock(PROPOSED_AT);
   await second.browser.moveClock(PROPOSED_AT);
   return { author, first, second, task: await proposeTask(author.browser) };
+}
+
+async function setUpClosingVote() {
+  const { author, first, second, task } = await setUpVote();
+  await first.browser.moveClock(DAYS_LATER);
+  await castVote(first.browser, task.id, { kind: 'points', points: 37 });
+  await author.browser.moveClock(LAST_MINUTE_OF_THAT_VOTE);
+  await second.browser.moveClock(A_DAY_AFTER_DAYS_LATER);
+  return {
+    task,
+    delete: async () => await askTaskDeletion(author.browser, task.id),
+    declare: async () => await askDeclaration(second.browser, task.id),
+    readTasks: async () => await readTasks(second.browser),
+  };
 }
 
 function holdTaskRow(taskId: string) {
@@ -324,6 +340,32 @@ describe('deleting a task at the vote', () => {
     expect(refusal.status).toBe(200);
     expect(await readRefusal(deletion)).toBe('vote-closed');
     expect(await readTasks(author.browser)).toHaveLength(1);
+  });
+});
+
+describe('a deletion and a declaration at the instant the vote closes', () => {
+  it('declares nothing on a task its author has just deleted', async () => {
+    const vote = await setUpClosingVote();
+    const [deletion, declaration] = await runSecondWhileFirstWaitsOnHold(
+      holdTaskRow(vote.task.id),
+      vote.delete,
+      vote.declare,
+    );
+    expect(deletion.status).toBe(204);
+    expect(await readRefusal(declaration)).toBe('task-not-found');
+    expect(await getDatabase().select().from(successTable)).toEqual([]);
+  });
+
+  it('never deletes a task a member has just declared', async () => {
+    const vote = await setUpClosingVote();
+    const [declaration, deletion] = await runSecondWhileFirstWaitsOnHold(
+      holdTaskRow(vote.task.id),
+      vote.declare,
+      vote.delete,
+    );
+    expect(declaration.status).toBe(201);
+    expect(await readRefusal(deletion)).toBe('vote-closed');
+    expect(await vote.readTasks()).toHaveLength(1);
   });
 });
 

@@ -1,6 +1,6 @@
 import { asc, eq } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
-import { authUserTable, taskTable, taskVoteTable } from '../database/schema';
+import { authUserTable, successTable, taskTable, taskVoteTable } from '../database/schema';
 import type { StoredTask, StoredVote } from './task-view.core';
 
 type VoteRow = typeof taskVoteTable.$inferInsert;
@@ -63,6 +63,15 @@ export async function upsertVote(executor: DatabaseExecutor, vote: VoteRow): Pro
     .insert(taskVoteTable)
     .values(vote)
     .onConflictDoUpdate({ target: [taskVoteTable.taskId, taskVoteTable.adminId], set: vote });
+}
+
+export async function hasSuccess(executor: DatabaseExecutor, taskId: string): Promise<boolean> {
+  const rows = await executor
+    .select({ id: successTable.id })
+    .from(successTable)
+    .where(eq(successTable.taskId, taskId))
+    .limit(1);
+  return rows.length > 0;
 }
 
 export async function deleteTaskRows(executor: DatabaseExecutor, taskId: string): Promise<void> {

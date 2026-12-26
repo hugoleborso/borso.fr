@@ -15,6 +15,11 @@ Held by: `votes.controller.test.ts` › stores no vote on a task its author has 
 - A task that has left the vote is never deleted, even by a deletion sent at the
   instant of the second refusal.
 Held by: `votes.controller.test.ts` › never deletes a task the second refusal has just discarded
+- An adopted task is never deleted either.
+Held by: `votes.controller.test.ts` › refuses the author once the task is adopted or discarded
+- No success points to a deleted task, even one declared at the instant the vote
+  closes. The deletion and the declaration lock the same task row.
+Held by: `votes.controller.test.ts` › never deletes a task a member has just declared
 - The votes already cast never prevent a deletion, because the answer would tell
   the author that somebody voted.
 Held by: `votes.controller.test.ts` › takes the task of its author away from everyone with its votes, and leaves the others

@@ -97,6 +97,9 @@ function visitTasks({ member = MEMBER, competition = RUNNING, answers = {} }: Vi
     </QueryClientProvider>,
   );
   return {
+    answer: (request: string, answer: Answer) => {
+      answerByRequest.set(request, answer);
+    },
     listRequests: () =>
       send.mock.calls.map(([input, init]) => {
         const { pathname } = new URL(
@@ -305,6 +308,22 @@ describe('TasksPage', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
     const question = within(screen.getByRole('dialog', { name: 'Supprimer cette tâche ?' }));
     expect((await question.findByRole('alert')).textContent).toBe('Le vote est clos.');
+  });
+
+  it('closes the detail of a task already deleted from another device', async () => {
+    openTask('voting');
+    const { answer } = visitTasks({
+      answers: {
+        'GET /api/tasks': [200, { tasks: [OWN_VOTING] }],
+        'DELETE /api/tasks/voting': [404, { error: 'task-not-found' }],
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer cette tâche' }));
+    answer('GET /api/tasks', [200, { tasks: [] }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 
   it('proposes a task, then shows it among the open votes', async () => {
