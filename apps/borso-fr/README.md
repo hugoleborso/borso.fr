@@ -1,6 +1,6 @@
 # `apps/borso-fr`
 
-The apex landing site at `https://borso.fr`. Plain HTML / CSS / JS for now; switches to a build tool when content needs it.
+The apex landing site at `https://borso.fr`. Plain HTML / CSS / JS, with no build tool.
 
 ## Layout
 

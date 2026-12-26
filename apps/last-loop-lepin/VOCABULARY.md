@@ -330,7 +330,7 @@ Invariants: `api/src/edition/INVARIANTS.md`
 
 ## Standings
 
-The whole field, ranked, at one moment. The API computes them for now, and
+The whole field, ranked, at one moment. The API computes them for the present moment, and
 the replay computes them for the cursor instant, with the same rules.
 
 Lives in: `domain/standings.core.ts`, `api/src/ranking/`

@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { createInspiration } from '../inspirations/inspirations.service';
 import {
   createMember,
@@ -19,10 +18,7 @@ import {
 // @FollowsBlueprint service-orchestration
 export async function seedFormerMemberInspiration(now: Date): Promise<void> {
   const formerMember = await createMember(SEED_FORMER_MEMBER);
-  await createInspiration(
-    { id: randomUUID(), ...SEED_FORMER_MEMBER_INSPIRATION },
-    { memberId: formerMember.id, now },
-  );
+  await createInspiration(SEED_FORMER_MEMBER_INSPIRATION, { memberId: formerMember.id, now });
   await removeMember(formerMember.id);
 }
 

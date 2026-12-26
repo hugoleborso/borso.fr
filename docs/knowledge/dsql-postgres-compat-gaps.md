@@ -1,5 +1,5 @@
 ---
-summary: 'Aurora DSQL is not Postgres: no DROP COLUMN, no jsonb, no array columns, no foreign keys, one DDL per transaction, no partial indexes, no advisory locks, retries need `IF NOT EXISTS`, and `drizzle-kit generate` writes a `DROP NOT NULL` DSQL rejects or stops on a TTY prompt.'
+summary: 'Aurora DSQL is not Postgres: no DROP COLUMN, no jsonb, no array columns, foreign keys only in `CREATE TABLE` or `NOT VALID`, one DDL per transaction, no partial indexes, no advisory locks, retries need `IF NOT EXISTS`, and `drizzle-kit generate` writes a `DROP NOT NULL` DSQL rejects or stops on a TTY prompt.'
 triggers:
   paths:
     - 'apps/*/api/src/database/migrations/*.sql'
@@ -54,14 +54,25 @@ JSON.parse + zod-validate at read. See `editions.gpx` in
 unsupported ALTER TABLE ADD CONSTRAINT
 ```
 
-DSQL doesn't enforce FK semantics at write time anyway. Drizzle-kit
-emits FKs as a final `ALTER TABLE ADD CONSTRAINT` block at the bottom
-of each migration; DSQL refuses the statement and rolls back.
+Drizzle-kit emits foreign keys as a final `ALTER TABLE ADD CONSTRAINT` block
+at the bottom of each migration, with no `NOT VALID`, and DSQL refuses the
+statement and rolls back.
 
-**Adaptation:** drop `.references()` from drizzle schemas entirely.
-Domain invariants (don't insert a punch without a runner first) live
-in the service layer. Regenerate migrations after dropping the FKs
-(`drizzle-kit generate` then verify the migration has `0 fks`).
+AWS documents foreign keys as supported
+([migration guide](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/working-with-postgresql-compatibility-unsupported-features.html),
+read 2026-12-26): "Aurora DSQL supports foreign keys". Declare one in
+`CREATE TABLE`, or add it with `NOT VALID` and then
+`ALTER TABLE ASYNC ... VALIDATE CONSTRAINT`
+([ALTER TABLE](https://docs.aws.amazon.com/aurora-dsql/latest/userguide/alter-table-syntax-support.html)).
+The same pages list triggers in PL/pgSQL, `DROP COLUMN` and
+`ALTER COLUMN ... SET DEFAULT`, which the sections below record as refused on
+the cluster of their date. Read the page, then try the statement on a preview,
+before a design rests on a refusal written here.
+
+**Adaptation:** this repository keeps no foreign key. Drop `.references()` from
+the drizzle schemas, and hold the relation in the service layer (don't insert a
+punch without a runner first). `scripts/check-migration-sql-dsql-compat.sh`
+refuses `REFERENCES`.
 
 ## 3. Multi-DDL transactions are rejected
 

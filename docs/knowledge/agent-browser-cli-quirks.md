@@ -297,6 +297,9 @@ Logged by the same agent. `Network.emulateNetworkConditions` with
 WebSocket open and delivering. It cannot simulate a phone losing its socket.
 Close the socket from the page (an init script that keeps a handle on each
 `WebSocket`) or hide the tab, if the app closes its socket when hidden.
+A proxy that cuts the site's port does not close it either: the local socket
+listens on its own port, which `scripts/dev-server.sh` sets as `SOCKET_PORT`
+(PR #593).
 
 ## Offline emulation and route aborts miss service-worker and worker requests
 

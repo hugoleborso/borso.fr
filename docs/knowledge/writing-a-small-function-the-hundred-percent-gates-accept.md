@@ -161,3 +161,12 @@ or in a function the test calls, gave every line a test, and they died.
 ## See also
 
 - [`docs/standards/10-testing.md`](../standards/10-testing.md) for what the gates cover and why.
+
+## Tests that pass while the mutant lives
+
+From the 72 survivors of PR #593.
+
+- `toMatchObject([{ changes: {} }])` passes when `changes` is undefined. Use
+  `toEqual` on a field whose absence is a defect.
+- A fake store that returns rows in write order hides a missing sort. A real
+  IndexedDB `getAll` returns them in key order, so the fake sorts by key.

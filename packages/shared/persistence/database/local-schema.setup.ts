@@ -1,13 +1,16 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
 
 const MIGRATION_FILE_PATTERN = /^\d+_[A-Za-z0-9_-]+\.sql$/;
+const MIGRATIONS_FROM_SETUP_FILE = '../api/src/database/migrations';
 const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
 const CLOSE_TIMEOUT_SECONDS = 5;
 
-function readMigrationStatements(migrationsDirectory: string): readonly string[] {
+function readMigrationStatements(setupFileUrl: string): readonly string[] {
+  const migrationsDirectory = fileURLToPath(new URL(MIGRATIONS_FROM_SETUP_FILE, setupFileUrl));
   return readdirSync(migrationsDirectory)
     .filter((name) => MIGRATION_FILE_PATTERN.test(name))
     .toSorted()
@@ -36,31 +39,54 @@ async function rebuildSchema(sql: postgres.Sql, statements: readonly string[]): 
   for (const statement of statements) await sql.unsafe(statement);
 }
 
-export async function recreateLocalSchema(
-  databaseUrl: string,
-  migrationsDirectory: string,
-): Promise<void> {
-  const statements = readMigrationStatements(migrationsDirectory);
-  await runOnDatabase(databaseUrl, (sql) => rebuildSchema(sql, statements));
+export async function recreateLocalSchema(app: string, setupFileUrl: string): Promise<void> {
+  const statements = readMigrationStatements(setupFileUrl);
+  await runOnDatabase(requireDatabaseUrl(app), (sql) => rebuildSchema(sql, statements));
 }
 
-export async function keepOrRecreateLocalSchema(
-  databaseUrl: string,
-  migrationsDirectory: string,
-): Promise<'kept' | 'recreated'> {
-  const statements = readMigrationStatements(migrationsDirectory);
+export async function keepOrRecreateLocalSchema(app: string, setupFileUrl: string): Promise<void> {
+  const statements = readMigrationStatements(setupFileUrl);
   const fingerprint = createHash('sha256').update(statements.join('\n')).digest('hex');
-  return await runOnDatabase(databaseUrl, async (sql) => {
+  const isKept = await runOnDatabase(requireDatabaseUrl(app), async (sql) => {
     const [schema] = await sql<{ fingerprint: string | null }[]>`
       select obj_description(oid, 'pg_namespace') as fingerprint from pg_namespace where nspname = 'public'`;
-    if (schema?.fingerprint === fingerprint) return 'kept';
+    if (schema?.fingerprint === fingerprint) return true;
     await rebuildSchema(sql, statements);
     await sql.unsafe(`COMMENT ON SCHEMA public IS '${fingerprint}'`);
-    return 'recreated';
+    return false;
+  });
+  process.stdout.write(
+    isKept
+      ? `[dev:db] migrations unchanged, so the local data is kept; scripts/local-postgres.sh wipe ${app} empties it\n`
+      : '[dev:db] migrations applied to an empty database\n',
+  );
+}
+
+export async function seedWithStableIds<Answer>(
+  app: string,
+  seed: () => Promise<Answer>,
+): Promise<Answer> {
+  return await runOnDatabase(requireDatabaseUrl(app), async (sql) => {
+    const columns = await sql<{ table: string; column: string }[]>`
+      select table_name as table, column_name as column from information_schema.columns
+      where table_schema = 'public' and column_default = 'gen_random_uuid()'`;
+    for (const { table, column } of columns) {
+      await sql.unsafe(`CREATE SEQUENCE "stable_${table}"`);
+      await sql.unsafe(`ALTER TABLE "${table}" ALTER COLUMN "${column}" SET DEFAULT
+        overlay(overlay(md5('${table}' || nextval('"stable_${table}"')) placing '4' from 13) placing '8' from 17)::uuid`);
+    }
+    const answer = await seed();
+    for (const { table, column } of columns) {
+      await sql.unsafe(
+        `ALTER TABLE "${table}" ALTER COLUMN "${column}" SET DEFAULT gen_random_uuid()`,
+      );
+      await sql.unsafe(`DROP SEQUENCE "stable_${table}"`);
+    }
+    return answer;
   });
 }
 
-export function requireDatabaseUrl(app: string): string {
+function requireDatabaseUrl(app: string): string {
   const databaseUrl = process.env.DATABASE_URL;
   if (databaseUrl === undefined || databaseUrl.length === 0) {
     throw new Error(
