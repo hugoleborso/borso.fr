@@ -621,8 +621,20 @@ while the cache holds no band data, until the first band data lands.
 
 Lives in: `site/src/components/organisms/session-gate.core.ts`, `site/src/components/organisms/OpeningScreen.tsx`, `site/src/components/atoms/PragmaMark.tsx`
 
-Not to be confused with: the offline banner, which a signed in
+Not to be confused with: the **offline pill**, which a signed in
 member sees over cached screens while the browser is offline.
+
+## Offline pill
+
+One line in the header of a page of the shell, shown with no network or while
+changes wait. It says "Offline", the short date of the last sync when it is not
+from the same day, and the number of changes waiting. It finds the free room
+beside the title by itself and takes no height from the page.
+
+Lives in: `site/src/components/molecules/OfflineBanner.tsx`, `site/src/lib/offline-pill-place.adapter.ts`
+
+Not to be confused with: the **failure notice**, the red line over the page,
+which pushes the page down and says what could not be read or saved.
 
 ## Order screen
 

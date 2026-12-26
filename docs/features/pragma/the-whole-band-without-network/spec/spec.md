@@ -22,7 +22,7 @@ Measured in production on 2026-12-25: the texts of the thirteen main tables weig
 
 ## Result
 
-No new screen. The existing screens show with no network what they show today. Three things change to the eye: a greyed control with an offline icon, a date in the offline banner, and no red line over data the phone holds.
+No new screen. The existing screens show with no network what they show today. Three things change to the eye: a greyed control with an offline icon, an offline pill of one line in the header of the page, and no red line over data the phone holds.
 
 - **Audience:** the signed-in members.
 
@@ -36,7 +36,7 @@ No new screen. The existing screens show with no network what they show today. T
 4. The data stays until the member signs out, however long the app stays closed. Signing out erases it.
 5. A new version of the app erases nothing.
 6. When the network returns, the lists that changed are read again by themselves. A list that did not change is not read again while the live connection is open.
-7. With no network, the banner says "Offline". When the last sync is not from the same day, it adds its date. The red line about data that could not be loaded stays away while the screen shows data the phone holds. It comes for data the phone does not hold, and for a read that fails with the network there.
+7. With no network, a pill says "Offline". When the last sync is not from the same day, it adds its short date. It adds the number of changes waiting, and shows that number alone while online. It stands at the top right, on the line of the title or of the way back, on a phone and on a desktop. When that line has no room, it stands on another line of the header, or before a button. It takes no height from the page, never wraps, and never covers a title, a text or a control. Where no line has room for all of it, it drops the word "waiting", then the number, then keeps only its dot in the margin. A screen reader always gets the whole sentence. The red line about data that could not be loaded stays away while the screen shows data the phone holds. It comes for data the phone does not hold, and for a read that fails with the network there.
 
 ### Writing
 
@@ -62,7 +62,7 @@ No new screen. The existing screens show with no network what they show today. T
 | 1, kept before it leaves | On a computer with several tabs, only one tab writes to disk. A change made with no network in another tab is lost if that tab closes first. Accepted by the operator, 2026-12-25 |
 | 2, set aside after five answers of 500 over ten minutes | Eight tries, about two minutes, because the others now wait behind it |
 | 4, one line per API root | One line for everything. A later change of a row no longer waits behind one set aside. Sending that one again puts its value back, by the member's own choice |
-| 7, the banner counts every tab | It counts the changes on disk and those of its own tab |
+| 7, the banner counts every tab | The pill counts the changes on disk and those of its own tab |
 | 13, the next session is loaded ahead | Everything is |
 | Limits, the copy is forgotten after seven days | It is kept until sign-out |
 
@@ -96,7 +96,7 @@ No new screen. The existing screens show with no network what they show today. T
 
 - **Collection.** One per kind of row of the band, keyed by its identifier. Its links to other collections are declared once, and behaviour 11 reads them.
 - **Refused change, on the phone.** The row, the fields typed, the reason, and whether it can be sent again. It belongs to the member who made it.
-- **Time of the last sync, on the phone.** Read by the banner.
+- **Time of the last sync, on the phone.** Read by the offline pill.
 
 ### Database changes
 
@@ -121,7 +121,7 @@ Risks the plan must settle first:
 
 ### Test strategy
 
-- **Unit tests** at 100% on the links between rows, the order of a changed setlist, the fields sent, and the date of the banner.
+- **Unit tests** at 100% on the links between rows, the order of a changed setlist, the fields sent, and the date and the place of the offline pill.
 - **A test of the routes** fails when a read route is neither in a collection nor an exception with its reason.
 - **An offline walk** signs in, closes, cuts the network and opens every screen of behaviour 1, as `concert-without-network.test.tsx` does for the concert.
 - **The tests of the merged spec** (`kept-writes.test.tsx`, `kept-setlist-writes.test.tsx`) keep their cases and change only where the table above says so.

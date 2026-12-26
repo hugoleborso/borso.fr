@@ -275,7 +275,6 @@
     "changesRefused_other": "{{count}} modifications n’ont pas été enregistrées.",
     "dropChange": "Abandonner cette modification",
     "needsNetwork": "Il faut du réseau pour ça. Vérifie la connexion, puis réessaie.",
-    "offlineHint": "Tes modifications sont gardées et partiront au retour du réseau.",
     "offlineSince": "Hors ligne · données du {{date}}",
     "offlineTitle": "Hors ligne",
     "readFailed": "Les dernières données n’ont pas pu être chargées. Vérifie la connexion.",
@@ -287,6 +286,8 @@
     "showRefused": "Voir",
     "waitingChanges_one": "{{count}} modification en attente d'envoi",
     "waitingChanges_other": "{{count}} modifications en attente d'envoi",
+    "waitingCount_one": "{{count}} en attente",
+    "waitingCount_other": "{{count}} en attente",
     "writeFailed": "Le changement n’a pas pu être enregistré. Réessaie."
   },
   "compos": {

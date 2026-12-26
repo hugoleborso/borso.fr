@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { cleanup, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { act, cleanup, render, screen } from '@testing-library/react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
@@ -12,6 +12,7 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { BottomActions } from '../atoms/BottomActions';
+import { PageHeader } from '../molecules/PageHeader';
 import { AppShell } from './AppShell';
 import { BandProvider } from '../../lib/band/band-provider.test-utils';
 import { whenBandStarted } from '../../lib/band/band-start.test-utils';
@@ -115,6 +116,31 @@ describe('the application shell', () => {
     expect(
       room?.classList.contains('in-data-fits-screen:h-[calc(8rem+env(safe-area-inset-bottom))]'),
     ).toBe(true);
+  });
+
+  it('says it is offline on the header of the page, and leaves with the network back', async () => {
+    const isOnline = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    const drawn = DOMRect.fromRect({ width: 375, height: 60 });
+    const layout = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(drawn);
+    render(
+      <BandProvider client={createIsolatedQueryClient()}>
+        <MemoryRouter initialEntries={['/']}>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route path="/" element={<PageHeader title="Sessions" />} />
+            </Route>
+          </Routes>
+        </MemoryRouter>
+      </BandProvider>,
+    );
+    await whenBandStarted();
+    const pill = await screen.findByRole('status', { name: 'Offline' });
+    expect(pill.closest('[data-page-header]')).not.toBeNull();
+    isOnline.mockReturnValue(true);
+    act(() => void window.dispatchEvent(new Event('online')));
+    expect(screen.queryByRole('status')).toBeNull();
+    isOnline.mockRestore();
+    layout.mockRestore();
   });
 
   it('draws no install offer over the player of a song, and draws it on its other tabs', async () => {
