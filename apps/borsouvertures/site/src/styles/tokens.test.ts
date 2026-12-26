@@ -60,6 +60,10 @@ function listNames(content: string, pattern: RegExp): string[] {
   return Array.from(content.matchAll(pattern), (found) => String(found[1]));
 }
 
+function readBaseRule(selector: string): string | undefined {
+  return new RegExp(`^  ${selector} \\{([^}]*)\\}`, 'm').exec(STYLESHEET)?.[1];
+}
+
 // @FollowsBlueprint test-pure-unit
 describe('the palette', () => {
   it('keeps every text readable on its ground', () => {
@@ -89,6 +93,21 @@ describe('the palette', () => {
         'pointer-events-none',
       ]),
     );
+  });
+});
+
+describe('the page', () => {
+  it('never scrolls itself, and holds each bar in its root', () => {
+    for (const selector of [':root', 'body', '#root']) {
+      expect(readBaseRule(selector)).toContain('overflow: hidden;');
+    }
+    expect(readBaseRule('#root')).toContain('position: relative;');
+    expect(readBaseRule('#root')).toContain('height: 100svh;');
+  });
+
+  it('fixes nothing to the window but the points in flight, because iOS places it late after a turn', () => {
+    const fixing = SOURCES.filter(({ content }) => /(?<![\w-])fixed(?![\w-])/.test(content));
+    expect(fixing.map(({ path }) => path)).toEqual(['lib/motion.setup.ts']);
   });
 });
 

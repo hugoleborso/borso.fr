@@ -14,8 +14,8 @@ interface ModalProps {
 }
 
 const DIALOG_CLASS =
-  'mt-auto mb-0 mx-0 p-0 w-full max-w-none max-h-[88dvh] bg-transparent text-ink ' +
-  'backdrop:bg-scrim roomy:m-auto roomy:w-[min(440px,90vw)]';
+  'absolute mt-auto mb-0 mx-0 p-0 w-full max-w-none max-h-[88dvh] bg-transparent text-ink ' +
+  'backdrop:absolute backdrop:bg-scrim roomy:m-auto roomy:w-[min(440px,90vw)]';
 
 const SHEET_CLASS =
   // eslint-disable-next-line borso/no-vertical-scroll-container -- scrolls the one list of the sheet, such as the moves of Explore, or a text opened on purpose

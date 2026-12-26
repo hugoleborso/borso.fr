@@ -41,7 +41,7 @@ export function TrainingGoalReached({
   return (
     <section
       role="status"
-      className="fixed inset-0 z-40 flex flex-col overflow-hidden bg-goal animate-goal-screen"
+      className="absolute inset-0 z-40 flex flex-col overflow-hidden bg-goal animate-goal-screen"
     >
       <div aria-hidden="true" className="absolute inset-0 overflow-hidden">
         <GoalDecor />

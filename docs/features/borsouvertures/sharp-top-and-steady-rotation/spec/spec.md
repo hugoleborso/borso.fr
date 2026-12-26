@@ -40,8 +40,18 @@ Measured on 2026-12-26 on the iPhone simulator, with production opened edge to e
 - On every turn back to portrait of a page left as it is, WebKit first lays the tab bar out 874 px wide on a 402 px screen, then lays it out again at 402 px. Only two of the four tabs fit until then. On a turn to landscape its height is the stale side, 702 or 798 px instead of 326.
 - The header and the content, which are in the flow, are right in the first layout. Only `position: fixed` elements are late.
 - The second layout usually follows within about 150 ms. When the phone is busy it came up to 1.9 s later, and the film shows the wide tab bar all that time.
-- With the scroll moved from the document to one element inside `#root`, and the tab bar `absolute` in `#root`, the wrong layout never appeared, in 18 turns back to portrait. A tab bar still `fixed` but sized in viewport units showed it in 2 turns out of 8.
+- With the scroll moved from the document to one element inside `#root`, and the tab bar `absolute` in `#root`, the wrong layout never appeared, in 21 turns back to portrait. A tab bar still `fixed` but sized in viewport units showed it in 2 turns out of 8. A `sticky` one, with the document still scrolling, was laid out 195 px too low on 2 turns to landscape out of 2.
 - Once, the film also showed the whole *Train* page in its landscape drawing for about 1.7 s after a turn, while its positions were already right. That is a late drawing, not a wrong layout. Whether the change removes it is not known.
+
+## The keyboard, checked because Pragma broke there
+
+[A dantotsu of Pragma](../../../../dantotsus/the-shell-that-scrolled-inside-a-window-that-still-could.md) tells how a shell that scrolled inside the window stayed lifted once the iPhone keyboard closed. On the simulator the name field of *Games* was focused and left six times with the new shape and six times with production. The keyboard lifted the page by 102 px, and the page came back to 0 each time, the same with both. Pragma's window could still scroll by itself. Here `overflow: hidden` on the page takes that away.
+
+## What the new shape changes besides
+
+- In Safari, outside the installed app, the address bar should no longer fold while a list scrolls (inferred).
+- A tap on the clock may no longer bring a list back to its top (not checked yet, see the validation).
+- A swipe that starts on the tab bar no longer scrolls the list above it (measured in Chromium).
 
 ## How it is proved
 

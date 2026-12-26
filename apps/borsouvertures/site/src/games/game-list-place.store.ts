@@ -5,11 +5,13 @@ interface GameListPlace {
   scrollTop: number;
 }
 
+const APP_SCROLL = '[data-app-scroll]';
+
 const store: { place: GameListPlace } = { place: { timeClass: 'all', scrollTop: 0 } };
 
 // @FollowsBlueprint browser-edge-module
 export function leaveGameList(): void {
-  store.place = { ...store.place, scrollTop: window.scrollY };
+  store.place = { ...store.place, scrollTop: document.querySelector(APP_SCROLL)?.scrollTop ?? 0 };
 }
 
 export function keepGameListFilter(timeClass: TimeClassFilter): void {
@@ -25,5 +27,6 @@ export function returnToGameListPlace(): void {
   const isAtTheTop = scrollTop === 0;
   if (isAtTheTop) return;
   store.place = { ...store.place, scrollTop: 0 };
-  window.scrollTo(0, scrollTop);
+  const appScroll = document.querySelector(APP_SCROLL);
+  if (appScroll !== null) appScroll.scrollTop = scrollTop;
 }

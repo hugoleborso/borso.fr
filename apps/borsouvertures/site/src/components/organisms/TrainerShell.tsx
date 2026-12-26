@@ -17,10 +17,12 @@ import { AppScreens } from './AppScreens';
 import { TopBar } from './TopBar';
 
 const SCREEN_CLASS =
-  'flex flex-col min-h-svh pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] has-[[data-board-stage]]:p-0 ' +
-  '[@media(min-height:45rem)]:has-[[data-coach-scene]]:h-svh [@media(min-height:45rem)]:has-[[data-coach-scene]]:[container:screen/size] ' +
-  'max-roomy:has-[[data-coach-scene]]:h-svh max-roomy:has-[[data-coach-scene]]:[container:screen/size] ' +
-  'has-[[data-one-screen]]:h-svh has-[[data-one-screen]]:[container:screen/size]';
+  // eslint-disable-next-line borso/no-vertical-scroll-container -- scrolls the one list of a screen, such as the games, while the page itself never scrolls, so a turned iPhone places every bar at once
+  'flex flex-col h-full overflow-x-hidden overflow-y-auto overscroll-none pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] has-[[data-board-stage]]:p-0 outline-none ' +
+  'not-has-[[data-coach-scene],[data-board-stage]]:[scrollbar-gutter:stable_both-edges] ' +
+  '[@media(min-height:45rem)]:has-[[data-coach-scene]]:[container:screen/size] ' +
+  'max-roomy:has-[[data-coach-scene]]:[container:screen/size] ' +
+  'has-[[data-one-screen]]:[container:screen/size]';
 
 const SHELL_CLASS =
   'has-[[data-one-screen]]:min-h-0 flex flex-col flex-1 w-full max-w-5xl mx-auto px-4 pb-[calc(var(--spacing-tab-bar)+1.5rem)] roomy:px-6 ' +
@@ -52,6 +54,10 @@ const TABS_BY_ROOM: ComponentByFlag<Record<string, never>> = {
   false: EmptySlot,
 };
 
+function focusForTheKeyboard(shell: HTMLDivElement | null): void {
+  shell?.focus({ preventScroll: true });
+}
+
 // @FollowsBlueprint organism-shell
 export function TrainerShell() {
   const screen = useAppScreen();
@@ -60,7 +66,7 @@ export function TrainerShell() {
   const TopSlot = TOP_BY_ROOM[room];
   const TabsSlot = TABS_BY_ROOM[room];
   return (
-    <div className={SCREEN_CLASS}>
+    <div ref={focusForTheKeyboard} tabIndex={-1} data-app-scroll className={SCREEN_CLASS}>
       <div className={SHELL_CLASS_BY_ROOM[room]}>
         <TopSlot />
         {isSyncPaused ? <SyncPausedBanner /> : null}

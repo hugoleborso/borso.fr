@@ -16,7 +16,6 @@ function buildReplays(id: string, ...kinds: ('blunder' | 'miss')[]) {
 
 beforeAll(async () => {
   stubDecksFetch([]);
-  vi.stubGlobal('scrollTo', vi.fn());
   await readOpeningIndexRequest();
 });
 

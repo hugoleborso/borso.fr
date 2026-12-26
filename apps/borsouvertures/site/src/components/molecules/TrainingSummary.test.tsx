@@ -57,7 +57,7 @@ describe('the summary of a training session', () => {
   it('holds its actions in one place at every width, whichever tab is shown', async () => {
     showSummary([buildMissed('fork')]);
     const barOfTheResult = readActionBarClass();
-    expect(barOfTheResult).toMatch(/^fixed /);
+    expect(barOfTheResult).toMatch(/^absolute /);
     expect(barOfTheResult).not.toContain('roomy:static');
     expect(barOfTheResult).toContain('roomy:max-lg:px-[max(1.5rem,calc(50%-18rem))]');
     expect(barOfTheResult).toContain('lg:px-[max(1.5rem,calc(50%-30.5rem))]');

@@ -13,7 +13,10 @@ function buildList() {
     seen.readCount += 1;
     return new DOMRect(0, seen.top, 0, LIST_HEIGHT);
   };
-  return { list, seen };
+  const scroller = document.createElement('div');
+  scroller.append(list);
+  document.body.append(scroller);
+  return { list, seen, targetByEvent: { scroll: scroller, resize: window } };
 }
 
 function ShownWindow({ list }: { list: HTMLElement }) {
@@ -22,19 +25,23 @@ function ShownWindow({ list }: { list: HTMLElement }) {
 }
 
 // @FollowsBlueprint test-component-render
-it.each(['scroll', 'resize'])('draws other rows on a %s, until the list leaves', (eventName) => {
-  const { list, seen } = buildList();
-  const { container, unmount } = render(<ShownWindow list={list} />);
-  expect(container.textContent).toBe('0 to 32');
+it.each(['scroll', 'resize'] as const)(
+  'draws other rows on a %s, until the list leaves',
+  (eventName) => {
+    const { list, seen, targetByEvent } = buildList();
+    const target = targetByEvent[eventName];
+    const { container, unmount } = render(<ShownWindow list={list} />);
+    expect(container.textContent).toBe('0 to 32');
 
-  seen.top = -400;
-  act(() => {
-    window.dispatchEvent(new Event(eventName));
-  });
-  expect(container.textContent).toBe('32 to 64');
+    seen.top = -400;
+    act(() => {
+      target.dispatchEvent(new Event(eventName));
+    });
+    expect(container.textContent).toBe('32 to 64');
 
-  unmount();
-  seen.readCount = 0;
-  window.dispatchEvent(new Event(eventName));
-  expect(seen.readCount).toBe(0);
-});
+    unmount();
+    seen.readCount = 0;
+    target.dispatchEvent(new Event(eventName));
+    expect(seen.readCount).toBe(0);
+  },
+);

@@ -84,7 +84,6 @@ async function showGames(): Promise<void> {
 beforeAll(() => {
   vi.stubGlobal('indexedDB', new IDBFactory());
   stubDecksFetch([]);
-  vi.stubGlobal('scrollTo', vi.fn());
 });
 
 beforeEach(() => {

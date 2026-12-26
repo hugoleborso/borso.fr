@@ -12,6 +12,7 @@ import { parsePersistedState } from '@/state/persistedState.utils';
 import type { TrainingSource } from '@/training/training-card.types';
 import { buildChoiceStep, buildTrainingCard, say } from '@/training/training-machine.test-utils';
 import {
+  listHoldersBelowTheRoot,
   openApplication,
   pressButton,
   stubBoardGeometry,
@@ -67,16 +68,27 @@ function readCoach() {
   };
 }
 
-async function listGoalScreensOfASession(): Promise<(string | null)[]> {
+interface GoalScreen {
+  text: string | null;
+  className: string;
+  holders: string[];
+}
+
+async function listGoalScreensOfASession(): Promise<GoalScreen[]> {
   await pressButton('Train');
   await pressButton(/^Words/);
-  const goalScreens: (string | null)[] = [];
+  const goalScreens: GoalScreen[] = [];
   while (screen.queryByRole('button', { name: 'Done' }) === null) {
     await userEvent.click(await screen.findByRole('button', { name: 'Attack' }));
     await pressButton('Next');
     const goalButton = screen.queryByRole('button', { name: 'Continue' });
     if (goalButton !== null) {
-      goalScreens.push(screen.getByRole('status').textContent);
+      const goalScreen = screen.getByRole('status');
+      goalScreens.push({
+        text: goalScreen.textContent,
+        className: goalScreen.className,
+        holders: listHoldersBelowTheRoot(goalScreen),
+      });
       await userEvent.click(goalButton);
     }
   }
@@ -118,8 +130,12 @@ describe('a daily goal he picked, over a day that had reached 100 points', () =>
 
     const goalScreens = await listGoalScreensOfASession();
     expect(goalScreens).toHaveLength(1);
-    expect(goalScreens[0]).toMatch(/^1[5-6]\d\/150 points/);
-    expect(goalScreens[0]).toContain('2 days');
+    expect(goalScreens[0]?.text).toMatch(/^1[5-6]\d\/150 points/);
+    expect(goalScreens[0]?.text).toContain('2 days');
+    expect(goalScreens[0]?.className).toMatch(/^absolute inset-0 /);
+    expect(goalScreens[0]?.holders).toEqual([]);
+    const actionBar = screen.getByRole('button', { name: 'Done' }).parentElement;
+    expect(listHoldersBelowTheRoot(actionBar)).toEqual([]);
     const summary = within(screen.getByRole('main'));
     expect(await summary.findByText(/^\d+\/150 points$/)).toBeTruthy();
     await pressButton('Done');
