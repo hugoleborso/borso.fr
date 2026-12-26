@@ -4,10 +4,11 @@ import type { TaskLimit, Vote } from '@domain/competition.types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
-import { selectRefreshDelay, writeTask } from './task-cache.core';
+import { removeTask, selectRefreshDelay, writeTask } from './task-cache.core';
 
 const tasksRoute = api.api.tasks.$get;
 const proposalRoute = api.api.tasks.$post;
+const deletionRoute = api.api.tasks[':id'].$delete;
 const voteRoute = api.api.tasks[':id'].vote.$put;
 const limitRoute = api.api.tasks[':id'].limit.$patch;
 
@@ -87,5 +88,21 @@ export function useChangeTaskLimit(taskId: string) {
       return (await response.json()).task;
     },
     ...settleTask,
+  });
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function useDeleteTask(taskId: string) {
+  const queryClient = useQueryClient();
+  const { onError } = useSettleTask();
+  return useMutation({
+    mutationFn: async () => {
+      await refuseUnlessAccepted(await deletionRoute({ param: { id: taskId } }));
+    },
+    onSuccess: async () => {
+      await queryClient.cancelQueries({ queryKey: tasksKeys.all });
+      queryClient.setQueryData<TasksAnswer>(tasksKeys.all, (known) => removeTask(known, taskId));
+    },
+    onError,
   });
 }

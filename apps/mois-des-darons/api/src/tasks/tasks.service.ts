@@ -8,7 +8,14 @@ import { alertAdmins } from '../notifications/notifications.service';
 import { projectTask, type TaskReading, type TaskView } from './task-view.core';
 import { didUpdateTaskLimit, findTaskRow, insertTask, listTaskRows } from './tasks.repository';
 import type { TaskProposal } from './tasks.schema';
-import { listVoteRows } from './votes.repository';
+import { assertTaskCanBeDeleted } from './vote-gate.core';
+import {
+  deleteTaskRows,
+  listVoteRows,
+  listVoteRowsOfTask,
+  lockTask,
+  runVoteTransaction,
+} from './votes.repository';
 
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
@@ -54,4 +61,17 @@ export async function changeTaskLimit(
   const isTaskKnown = await didUpdateTaskLimit(taskId, limit);
   if (!isTaskKnown) throw new CompetitionRefusalError('task-not-found');
   return await getTask(taskId, reading);
+}
+
+export async function deleteTask(taskId: string, reading: TaskReading): Promise<void> {
+  addWideEventFields({ 'task.id': taskId });
+  assertCompetitionIsOpen(reading.now);
+  await runVoteTransaction(async (executor) => {
+    const task = await lockTask(executor, taskId);
+    const votes = await listVoteRowsOfTask(taskId, executor);
+    addWideEventFields({ 'vote.count_before': votes.length });
+    assertTaskCanBeDeleted(task, votes, reading);
+    await deleteTaskRows(executor, taskId);
+  });
+  recordProductEvent({ event: 'task_deleted' });
 }

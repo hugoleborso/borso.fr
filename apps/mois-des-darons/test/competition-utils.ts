@@ -175,6 +175,10 @@ export async function castVote(
   return await readTask(await askVote(browser, taskId, vote));
 }
 
+export async function askTaskDeletion(browser: Browser, taskId: string): Promise<Response> {
+  return await browser.request('DELETE', `/api/tasks/${taskId}`);
+}
+
 export async function askLimit(browser: Browser, taskId: string, limit: unknown) {
   return await browser.request('PATCH', `/api/tasks/${taskId}/limit`, { limit });
 }

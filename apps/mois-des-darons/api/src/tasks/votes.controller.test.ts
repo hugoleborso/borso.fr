@@ -9,6 +9,7 @@ import {
 } from '../../../test/account-utils';
 import {
   askLimit,
+  askTaskDeletion,
   askVote,
   castVote,
   proposeTask,
@@ -22,7 +23,7 @@ import {
   truncateAllTables,
 } from '../../../test/database-utils';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
-import { taskTable } from '../database/schema';
+import { taskTable, taskVoteTable } from '../database/schema';
 
 const PROPOSED_AT = '2026-12-28T10:00:00+01:00';
 const ONE_MINUTE_BEFORE_THE_CLOSE = '2026-12-29T09:59:00+01:00';
@@ -248,6 +249,81 @@ describe('two admins voting at the same instant', () => {
       await removeSimulatedConflict();
     }
     expect((await readTasks(first.browser))[0]).toMatchObject({ ownVote: REFUSAL });
+  });
+});
+
+describe('deleting a task at the vote', () => {
+  it('takes the task of its author away from everyone with its votes, and leaves the others', async () => {
+    const { author, first, second, task } = await setUpVote();
+    const other = await proposeTask(author.browser);
+    await castVote(first.browser, task.id, { kind: 'points', points: 37 });
+    await castVote(second.browser, task.id, REFUSAL);
+    await castVote(first.browser, other.id, REFUSAL);
+    expect((await askTaskDeletion(author.browser, task.id)).status).toBe(204);
+    expect((await readTasks(first.browser)).map(({ id }) => id)).toEqual([other.id]);
+    const votes = await getDatabase().select({ taskId: taskVoteTable.taskId }).from(taskVoteTable);
+    expect(votes).toEqual([{ taskId: other.id }]);
+    const again = await askTaskDeletion(author.browser, task.id);
+    expect(again.status).toBe(404);
+    expect(await readRefusal(again)).toBe('task-not-found');
+  });
+
+  it('refuses a member and an admin who did not propose it, and changes nothing', async () => {
+    const { first, task } = await setUpVote();
+    const stranger = await signUpAs('Cousin Tournevis');
+    await stranger.browser.moveClock(PROPOSED_AT);
+    for (const { browser } of [first, stranger]) {
+      const response = await askTaskDeletion(browser, task.id);
+      expect(response.status).toBe(403);
+      expect(await readRefusal(response)).toBe('task-not-owned');
+    }
+    expect(await readTasks(first.browser)).toEqual([task]);
+  });
+
+  it('refuses the author once the task is adopted or discarded', async () => {
+    const { author, first, second, task } = await setUpVote();
+    const discarded = await proposeTask(author.browser);
+    await castVote(first.browser, discarded.id, REFUSAL);
+    await castVote(second.browser, discarded.id, REFUSAL);
+    await castVote(first.browser, task.id, { kind: 'points', points: 37 });
+    await author.browser.moveClock(AFTER_THE_CLOSE);
+    for (const { id } of [task, discarded]) {
+      const response = await askTaskDeletion(author.browser, id);
+      expect(response.status).toBe(409);
+      expect(await readRefusal(response)).toBe('vote-closed');
+    }
+    expect(await readTasks(author.browser)).toHaveLength(2);
+  });
+
+  it('refuses an identifier that is not one', async () => {
+    const { author } = await setUpVote();
+    expect((await askTaskDeletion(author.browser, 'garage')).status).toBe(400);
+  });
+
+  it('stores no vote on a task its author has just deleted', async () => {
+    const { author, first, task } = await setUpVote();
+    const [deletion, vote] = await runSecondWhileFirstWaitsOnHold(
+      holdTaskRow(task.id),
+      async () => await askTaskDeletion(author.browser, task.id),
+      async () => await askVote(first.browser, task.id, { kind: 'points', points: 5 }),
+    );
+    expect(deletion.status).toBe(204);
+    expect(vote.status).toBe(404);
+    expect(await readRefusal(vote)).toBe('task-not-found');
+    expect(await getDatabase().select().from(taskVoteTable)).toEqual([]);
+  });
+
+  it('never deletes a task the second refusal has just discarded', async () => {
+    const { author, first, second, task } = await setUpVote();
+    await castVote(first.browser, task.id, REFUSAL);
+    const [refusal, deletion] = await runSecondWhileFirstWaitsOnHold(
+      holdTaskRow(task.id),
+      async () => await askVote(second.browser, task.id, REFUSAL),
+      async () => await askTaskDeletion(author.browser, task.id),
+    );
+    expect(refusal.status).toBe(200);
+    expect(await readRefusal(deletion)).toBe('vote-closed');
+    expect(await readTasks(author.browser)).toHaveLength(1);
   });
 });
 

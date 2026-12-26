@@ -14,6 +14,11 @@ export function writeTask(known: KnownTasks | undefined, task: Task): KnownTasks
   return { tasks: known.tasks.map((candidate) => (candidate.id === task.id ? task : candidate)) };
 }
 
+export function removeTask(known: KnownTasks | undefined, taskId: string): KnownTasks | undefined {
+  if (known === undefined) return undefined;
+  return { tasks: known.tasks.filter(({ id }) => id !== taskId) };
+}
+
 export function selectRefreshDelay(tasks: readonly Task[], now: Date | null): number | false {
   if (now === null) return false;
   const closings = tasks.flatMap(({ status }) =>

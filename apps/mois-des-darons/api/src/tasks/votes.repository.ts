@@ -29,9 +29,9 @@ export async function runVoteTransaction<Result>(
 export async function lockTask(
   executor: DatabaseExecutor,
   taskId: string,
-): Promise<Pick<StoredTask, 'firstPointsAt'> | null> {
+): Promise<Pick<StoredTask, 'firstPointsAt' | 'proposedBy'> | null> {
   const [row] = await executor
-    .select({ firstPointsAt: taskTable.firstPointsAt })
+    .select({ firstPointsAt: taskTable.firstPointsAt, proposedBy: taskTable.proposedBy })
     .from(taskTable)
     .where(eq(taskTable.id, taskId))
     .for('update');
@@ -63,4 +63,9 @@ export async function upsertVote(executor: DatabaseExecutor, vote: VoteRow): Pro
     .insert(taskVoteTable)
     .values(vote)
     .onConflictDoUpdate({ target: [taskVoteTable.taskId, taskVoteTable.adminId], set: vote });
+}
+
+export async function deleteTaskRows(executor: DatabaseExecutor, taskId: string): Promise<void> {
+  await executor.delete(taskVoteTable).where(eq(taskVoteTable.taskId, taskId));
+  await executor.delete(taskTable).where(eq(taskTable.id, taskId));
 }
