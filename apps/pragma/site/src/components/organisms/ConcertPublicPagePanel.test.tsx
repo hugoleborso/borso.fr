@@ -24,12 +24,12 @@ const A_CONCERT = 'aaaaaaaa-1111-4111-8111-111111111111';
 const ANNOUNCEMENT = {
   sessionId: A_CONCERT,
   message: 'Free entry',
-  posterUrl: 'https://cdn.example/poster.png',
+  posterUrl: '/api/concert-registrations/concerts/gig/poster?file=1.png',
   prizeLabel: '3 beers',
   prizeIcon: 'beer',
 };
 
-const NEW_POSTER_URL = 'https://cdn.example/new-poster.png';
+const NEW_POSTER_URL = '/api/concert-registrations/concerts/gig/poster?file=2.png';
 const UPLOAD_URL = 'https://uploads.example/poster-put';
 const POSTER_S3_KEY = 'concert-posters/poster.png';
 

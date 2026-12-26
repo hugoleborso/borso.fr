@@ -45,7 +45,9 @@ would never match (`runs/.../agents/implementation-01.md`).
 
 The lists carry `/api/concert-registrations/concerts/<id>/poster?file=<name>`. That route
 signs the address when a browser asks for the picture, and redirects to it. The browser
-keeps the redirect for four of the five minutes the signature lasts.
+keeps the redirect for four of the five minutes the signature lasts. The site puts the
+API's host in front, because a preview's API answers on a host of its own. On the preview
+of PR #599, the route served the 1414 x 2000 poster of a real concert (measured).
 
 ## Eradication
 

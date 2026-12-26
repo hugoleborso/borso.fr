@@ -2,6 +2,7 @@
 
 import { type JSX, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { API_BASE } from '../../lib/api.client';
 import type { UpcomingConcert } from '../../lib/queries/concert-registrations.queries';
 import {
   buildVenueMapUrl,
@@ -265,7 +266,7 @@ export function ConcertTicket({ concert, actions }: ConcertTicketProps): JSX.Ele
       ) : (
         <div className={POSTER_PART_CLASS}>
           <PreviewImage
-            source={concert.posterUrl}
+            source={`${API_BASE}${concert.posterUrl}`}
             alternativeText={t('concerts.posterAlt', { venue: concert.venue ?? '' })}
             className={composeClassName(POSTER_IMAGE_CLASS, stackedWidth.poster)}
             onLoad={() => setPosterLoaded(true)}

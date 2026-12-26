@@ -6,6 +6,7 @@ import { type JSX, useState } from 'react';
 import { Button as PressableButton, FileTrigger } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { API_BASE } from '../../lib/api.client';
 import { useIsOnline } from '../../lib/online-status.hook';
 import {
   useConcertAnnouncement,
@@ -206,7 +207,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
             <div className="flex items-start gap-3.5">
               {posterUrl === null ? null : (
                 <PreviewImage
-                  source={posterUrl}
+                  source={`${API_BASE}${posterUrl}`}
                   alternativeText={t('sessions.posterCurrent')}
                   className="block h-auto w-30 shrink-0 rounded-md"
                 />

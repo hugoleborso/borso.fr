@@ -70,6 +70,6 @@ documents since 10 December, the first draft of the expression matched 16, among
 them every line named above. Wordings that are true whatever the day, such as
 "at the moment", "for the first time" and "no session has", left the expression.
 
-**Similar instances:** the gate itself, run over every document, listed 116 lines in 72
+**Similar instances:** the gate itself, run over every document, listed 114 lines in 70
 files, most of them "as today" in specs. All are reworded in this pull request, and the
 gate reads whole files, so an old line has no way to stay.
