@@ -25,7 +25,7 @@ Heights are the page's own, in pixels, in Chromium at 375 wide. A page over 540 
 | Archipel | the trade tray covered the button that ends the turn | A smaller board under 667 high, one row of opponents with 5 or 6 players, names cut sooner in a replay. A port sign moves when it covers a number |
 | Banana Rush | bidding 577 to 667, create 554 to 628, ranking 570 to 638 | Tighter cards. Texts of 8 and 10 px become 11 px at every size |
 | Skull King | sheets of 560 in 485, one player cut in the results | Ability cards beside the bonuses, card pictures of 53 px in place of 61 |
-| Borsouvertures | Coach 572 to 614, training 569 to 621, import 543 to 617, credits 555 to 657 | Spacing and the coach's size. The two lists of the library go from no visible row to two |
+| Borsouvertures | training 569 to 621, import 565 to 639, credits 555 to 657 at 553 high, once PR #589 had fitted Coach | Spacing, and the title beside the tabs on the games. The list of games goes from no whole row to two |
 | borso-fr | the year of the 12 travaux 594, Mondrian 660, the page for the girls 592 | Spacing and the painting's size |
 | Last Loop Lépin | the keypad, sign-up and organiser forms | Gaps that shrink only when the column is full, a tighter header and ticker |
 | Mois des darons | the countdown 791 with eight members | The goals scroll alone, the poster gives up to 23 px |
@@ -34,14 +34,14 @@ Heights are the page's own, in pixels, in Chromium at 375 wide. A page over 540 
 
 Changes a reader sees at 375 by 667 or 1280 by 720:
 
-- Last Loop Lépin: the steps of "M'alerter", and a new password for a runner, open in a sheet. In the archives, the year and the date share a line and the buttons join the card, so an edition is whole. On a phone the birth date calendar sits at the bottom of the window. The runner discs of the elevation chart are 24 px. Four screens cut at 667 are whole. The home page no longer says that no edition is announced before the server has answered.
+- Last Loop Lépin: the steps of "M'alerter", and a new password for a runner, open in a sheet. In the archives, the year and the date share a line and the buttons join the card, so an edition is whole, and on a phone the title of the page is 24 px in place of 32. On the page that joins a team, the gaps shrink before the list of places does, so the fourth place is whole at 1280 by 720. On a phone the birth date calendar sits at the bottom of the window. The runner discs of the elevation chart are 24 px. Four screens cut at 667 are whole. The home page no longer says that no edition is announced before the server has answered.
 - Mois des darons: the goals scroll in their own list before January, and at 1280 by 720 the poster is about 328 px high in place of 432.
 - Banana Rush: whole rows at the bottom of a list.
 - Skull King and Banana Rush: no text under 11 px.
-- Skull King: in the results of a round, the ability cards stand beside the bonuses, so a player's result is whole beside an error message.
+- Skull King: in the results of a round, the ability cards stand beside the bonuses, so a player's result is whole beside an error message. The six bonus cards are 44 px wide in place of 48 to leave them the room.
 - Talos: labels of the tabs and of the map at 11 px. A long offline settings page fits. The subjects of the week are tighter offline or after a failed load, so two show whole.
-- Borsouvertures: each sentence of the coach is shorter and holds in two lines, in a wider bubble. On a phone 375 to 416 px wide the coach stands smaller, so the bubble never covers it. At 375 by 667 the sheet of an answer is a little tighter, and at 320 px wide the questions and answers are smaller so they hold.
-- Pragma: a name past 48 characters is cut in a list and keeps its full text as a title. The quick sign-in button of the login page says "Connexion rapide", because its longer label left the button at 375. On the home, the line-up, the order, the setlist tab of a session, and on a phone the gear and channel lists, the header stays and the list alone scrolls. At 1280 by 720 the stage of the gear screen is whole. A name past 48 characters is cut in a list on a computer too. An unknown address leads home. The buttons over the stage are light on dark, and the pressed ones dark on light.
+- Borsouvertures: three texts of the credits, and nothing else. They are shorter and hold in two or three lines. PR #589 owns the new look of its screens.
+- Pragma: a name past 48 characters is cut in a list and keeps its full text as a title. The quick sign-in button of the login page says "Connexion rapide", because its longer label left the button at 375. On the home, the line-up, the order, the setlist tab of a session, and on a phone the gear and channel lists, the header stays and the list alone scrolls. At 1280 by 720 the stage of the gear screen is whole, and what fills a page stops 20 px above the buttons at its foot, so the notes and the chords of a song are 24 px shorter. A name past 48 characters is cut in a list on a computer too. An unknown address leads home. The buttons over the stage are light on dark, and the pressed ones dark on light.
 - borso-fr: the closed settings of Mondrian no longer take the keyboard focus.
 
 ## Out of scope
