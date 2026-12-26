@@ -3,8 +3,7 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import type { ContentBox } from './cut-content.utils';
 
-function isCutAtFullWidth(element: Element, isCut: (box: ContentBox) => boolean): boolean {
-  if (!(element instanceof HTMLElement)) return isCut(element);
+function isCutAtFullWidth(element: HTMLElement, isCut: (box: ContentBox) => boolean): boolean {
   element.style.setProperty('padding-right', '0');
   const isElementCut = isCut(element);
   element.style.removeProperty('padding-right');
@@ -13,7 +12,7 @@ function isCutAtFullWidth(element: Element, isCut: (box: ContentBox) => boolean)
 
 // @FollowsBlueprint hook-external-store
 export function useIsContentCut(
-  element: Element | null,
+  element: HTMLElement | null,
   isCut: (box: ContentBox) => boolean,
 ): boolean {
   const subscribe = useCallback(
@@ -21,11 +20,11 @@ export function useIsContentCut(
       if (element === null) return () => undefined;
       const observer = new ResizeObserver(onStoreChange);
       for (const sized of [element, ...element.children]) observer.observe(sized);
-      const fonts = 'fonts' in document ? document.fonts : null;
-      fonts?.addEventListener('loadingdone', onStoreChange);
+      const { fonts } = document;
+      fonts.addEventListener('loadingdone', onStoreChange);
       return () => {
         observer.disconnect();
-        fonts?.removeEventListener('loadingdone', onStoreChange);
+        fonts.removeEventListener('loadingdone', onStoreChange);
       };
     },
     [element],

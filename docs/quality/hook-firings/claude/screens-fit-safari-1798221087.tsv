@@ -29,3 +29,6 @@
 2026-12-26	worktree-dependencies	context	16
 2026-12-26	no-swallowed-push	refuse	1
 2026-12-26	no-discarding-reset	refuse	2
+2026-12-26	no-discarding-reset	refuse	1
+2026-12-26	session-start	context	1
+2026-12-26	worktree-dependencies	context	9

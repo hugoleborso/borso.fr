@@ -43,3 +43,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-26 02:39] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/screens-fit-safari-1798221087)
 - [2026-12-26 02:50] `pragma-safari` a note that fits on two lines stayed cut with its eye button when it was first measured before the font loaded (where: apps/pragma/site/src/components/molecules/ReadableText.tsx)
 - [2026-12-26 02:52] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash cd /home/user/borso.fr/apps/pragma; git checkout -q -- site/src/routes/LoginPage.tsx 2>&1 | tail -3; … ma | grep -v node_modules | cut -c1-180 | head -20; git status --short site/src/routes/LoginPage.tsx)
+- [2026-12-26 03:00] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/screens-fit-safari-1798221087)
