@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n.setup';
@@ -97,6 +97,9 @@ function visitTasks({ member = MEMBER, competition = RUNNING, answers = {} }: Vi
     </QueryClientProvider>,
   );
   return {
+    answer: (request: string, answer: Answer) => {
+      answerByRequest.set(request, answer);
+    },
     listRequests: () =>
       send.mock.calls.map(([input, init]) => {
         const { pathname } = new URL(
@@ -321,6 +324,26 @@ describe('TasksPage', () => {
       expect(screen.queryByRole('dialog')).toBeNull();
     });
     expect(window.location.search).toBe('?ecran=taches&vue=au-vote');
+  });
+
+  it('leaves the address of a task the list no longer holds once it is read again', async () => {
+    replaceWith({ ...openScreen('tasks'), view: 'au-vote' });
+    const { answer } = visitTasks({
+      answers: { 'GET /api/tasks': [200, { tasks: [OWN_VOTING] }] },
+    });
+    const entryCount = window.history.length;
+    await userEvent.click(await screen.findByRole('button', { name: /Changer les draps/u }));
+    expect(window.location.search).toContain('tache=voting');
+    answer('GET /api/tasks', [200, { tasks: [] }]);
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+      await Promise.resolve();
+    });
+    await vi.waitFor(() => {
+      expect(window.location.search).toBe('?ecran=taches&vue=au-vote');
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(window.history.length).toBe(entryCount + 1);
   });
 
   it('proposes a task, then shows it among the open votes', async () => {

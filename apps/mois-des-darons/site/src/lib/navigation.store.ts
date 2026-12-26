@@ -1,7 +1,13 @@
 /** @DependsOnExternal browser-history */
 
 import { useSyncExternalStore } from 'react';
-import { composePlaceAddress, isOpenedInPlace, parsePlace, type Place } from './navigation.core';
+import {
+  composePlaceAddress,
+  isOpenedInPlace,
+  isOpenedTaskMissing,
+  parsePlace,
+  type Place,
+} from './navigation.core';
 
 const POP_STATE_EVENT = 'popstate';
 const OPENED_IN_PLACE = { isOpenedInPlace: true } as const;
@@ -50,6 +56,11 @@ export function closeInPlace(place: Place): void {
   const isAboveItsList = isOpenedInPlace(window.history.state);
   if (isAboveItsList) window.history.back();
   else replaceWith(place);
+}
+
+export function closeMissingTask(knownTaskIds: readonly string[]): void {
+  const isMissing = isOpenedTaskMissing(currentPlace, knownTaskIds);
+  if (isMissing) closeInPlace({ ...currentPlace, taskId: null });
 }
 
 // @FollowsBlueprint hook-external-store

@@ -139,3 +139,11 @@ const RAIL_SCREEN_BY_SCREEN: Readonly<Record<ScreenName, RailScreen>> = {
 export function selectRailScreen(screen: ScreenName): RailScreen {
   return RAIL_SCREEN_BY_SCREEN[screen];
 }
+
+export function isOpenedTaskMissing(
+  place: Pick<Place, 'screen' | 'taskId'>,
+  knownTaskIds: readonly string[],
+): boolean {
+  if (place.screen !== 'tasks' || place.taskId === null) return false;
+  return !knownTaskIds.includes(place.taskId);
+}

@@ -4,6 +4,7 @@ import type { TaskLimit, Vote } from '@domain/competition.types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
+import { closeMissingTask } from '../navigation.store';
 import { isTaskGone, removeTask, selectRefreshDelay, writeTask } from './task-cache.core';
 
 const tasksRoute = api.api.tasks.$get;
@@ -24,10 +25,13 @@ export const tasksKeys = {
 export function useTasks(now: Date | null = null) {
   return useQuery({
     queryKey: tasksKeys.all,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const response = await tasksRoute();
       await refuseUnlessAccepted(response);
-      return await response.json();
+      const answer = await response.json();
+      signal.throwIfAborted();
+      closeMissingTask(answer.tasks.map(({ id }) => id));
+      return answer;
     },
     refetchInterval: (query) => selectRefreshDelay(query.state.data?.tasks ?? [], now),
   });
