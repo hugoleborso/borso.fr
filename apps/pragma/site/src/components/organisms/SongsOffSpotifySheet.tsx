@@ -2,6 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { BrandLogo } from '../atoms/BrandLogo';
 import { Button } from '../atoms/Button';
 import { Sheet } from '../molecules/Sheet';
 
@@ -25,6 +26,7 @@ export function SongsOffSpotifySheet({ songs }: SongsOffSpotifySheetProps): JSX.
         className="-ml-3 flex gap-1 text-ink-soft"
         onClick={() => setIsListOpen(true)}
       >
+        <BrandLogo brand="spotify" size={14} />
         {t('setlist.spotify.leftOut', { count: songs.length })}
       </Button>
       {isListOpen ? (
