@@ -150,8 +150,10 @@ and `lg:` for wider screens. See
   does not scroll itself, takes a line-level exception naming the list. A list
   that scrolls inside a page that also scrolls traps the thumb. Remove a file
   from the list when its screen fits.
-- `test:design-tokens.utils.test.ts` reads pragma's `tokens.css` and fails on a
-  listed text pair under 4.5:1 in either scheme.
+- `test:design-tokens.utils.test.ts` reads pragma's `tokens.css`, fails on a
+  listed text pair under 4.5:1 in either scheme, and compiles every colour,
+  text, radius and shadow utility in any string under `site/src`, a lone class
+  outside `className` included.
 - `script:scripts/check-stylesheet-contents.sh` fails an application that ships
   more than one `.css` file under its site directory, or whose site reads a
   `--name` nothing declares. It reads that one file and rejects

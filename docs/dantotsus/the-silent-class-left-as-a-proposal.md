@@ -70,7 +70,7 @@ Both classes were rewritten in PR #589 before its merge. No class of the nine ap
 +  node --import ./scripts/typescript-resolve.mjs scripts/check-tailwind-classes-generate.ts
 ```
 
-The grep and Pragma's own version are gone. Two properties go with them. The grep also refused `[body.jumping_&]:`, which Tailwind 4.3.5 compiles. Pragma's test also read a lone class in a string outside `className`, a `*_CLASS` constant and a `.variants.ts` file, which the new check reads only when the string holds several words.
+The grep is gone. It also refused `[body.jumping_&]:`, which Tailwind 4.3.5 compiles. The new check reads `className`, the `*_CLASS` constants, the `.variants.ts` files, the pages, and any string of several words. Pragma's own test stays, because it also reads a lone class in any other string.
 
 `eslint-plugin-better-tailwindcss` has a `no-unknown-classes` rule and was not taken. It would be a new dependency, oxlint opens no `.html`, and a rule that compiles to an invalid query is not unknown to it (inferred from its documented purpose, not tried).
 

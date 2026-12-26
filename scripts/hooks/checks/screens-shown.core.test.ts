@@ -2,8 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { CommandResult, HookInput, HookWorld } from '../check.core.ts';
 import { PASS } from '../check.core.ts';
 import {
-  dumpAssistantInputs,
-  isTruthy,
   shouldShowScreens,
   PENDING_REASON,
   PUSH_REASON,
@@ -90,20 +88,6 @@ function rowsOf(...rows: readonly object[]): Readonly<Record<string, unknown>>[]
 }
 
 // @FollowsBlueprint test-pure-unit
-describe('isTruthy reads a value as Python does', () => {
-  it('reads an empty list, an empty dict, zero and an empty string as false', () => {
-    expect([[], {}, 0, '', null, undefined].map(isTruthy)).toEqual([
-      false,
-      false,
-      false,
-      false,
-      false,
-      false,
-    ]);
-    expect([[1], { a: 1 }, 1, 'x', true].map(isTruthy)).toEqual([true, true, true, true, true]);
-  });
-});
-
 describe('readTurn keeps the rows after the last message the person typed', () => {
   it('reads a string or a list without a tool result as a turn start', () => {
     const turn = rowsOf(user('a'), said(text('one')), user([text('b')]), said(text('two')));
@@ -208,16 +192,6 @@ describe('shouldShowScreens', () => {
     ];
 
     expect(shouldShowScreens(rowsOf(...rows))).toBe(false);
-  });
-});
-
-describe('dumpAssistantInputs dumps what the assistant sent as Python json.dumps did', () => {
-  it('escapes every character past ASCII, so a non-breaking space never reads as a space', () => {
-    const turn = rowsOf(said(text('git push\u007f')), { type: 'assistant' }, toolResult);
-
-    expect(dumpAssistantInputs(turn)).toBe(
-      '[[{"type":"text","text":"git\\u00a0push\\u007f"}],null]',
-    );
   });
 });
 
@@ -327,6 +301,13 @@ describe('screensShown', () => {
       ['git', 'show', 'old:apps/pragma/site/src/a.tsx'],
       ['git', 'show', 'origin/main:apps/pragma/site/src/a.tsx'],
     ]);
+  });
+
+  it('does not take a push named in a tool result for one the assistant sent', () => {
+    const read = user([{ type: 'tool_result', content: 'run git push' }]);
+    const site = 'apps/pragma/site/src/a.tsx';
+
+    expect(judge(lines(OPENED, user('x'), read), { reflog: 'new old', diff: site })).toBe(PASS);
   });
 
   it('lets a changed screen be pushed before the branch has a pull request to show it on', () => {
