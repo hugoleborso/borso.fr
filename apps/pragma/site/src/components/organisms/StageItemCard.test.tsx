@@ -61,10 +61,12 @@ describe('StageItemCard', () => {
     expect(screen.getByRole('button', { name: 'Edit' })).toBeTruthy();
   });
 
-  it('stacks a field under its label on a phone on its side, so the name of a holder is never cut in two', () => {
+  it('stacks a field under its label on a phone on its side or 320 px wide, so the name of a holder is never cut in two', () => {
     renderCard({ ...LIGHTS, stageObject: 'lead-voice-mic' });
     const field = screen.getByText('Who has it').parentElement;
-    expect(field?.classList.contains('stage-landscape:flex-col')).toBe(true);
+    expect(field?.classList.contains('flex-col')).toBe(true);
+    const rowClasses = [...(field?.classList ?? [])].filter((name) => name.endsWith('flex-row'));
+    expect(rowClasses).toEqual(['portrait:short-screen:min-[22.5rem]:flex-row']);
   });
 
   it('does not say that nobody has an object whose holder it cannot name', () => {
