@@ -114,6 +114,15 @@ describe('selectUnderusedModules', () => {
       ),
     ).toStrictEqual([{ specifier: STORAGE, importingApps: ['talos'] }]);
   });
+  it('admits a test helper two apps import from their test files, which nothing else may import', () => {
+    const helper = '@borso/shared/styles/class-length.test-utils';
+    const listTestsOf = (apps: readonly string[]) =>
+      apps.map((app) => sourceIn(app, helper, `apps/${app}/site/src/small-window.test.tsx`));
+    expect(selectUnderusedModules([helper], listTestsOf(['talos', 'pragma']))).toStrictEqual([]);
+    expect(selectUnderusedModules([helper], listTestsOf(['talos']))).toStrictEqual([
+      { specifier: helper, importingApps: ['talos'] },
+    ]);
+  });
   it('admits a module two apps import from their shared test helpers', () => {
     expect(
       selectUnderusedModules(
@@ -131,7 +140,7 @@ describe('describeUnderusedModule', () => {
   it('names the one app that imports the module', () => {
     expect(describeUnderusedModule({ specifier: STORAGE, importingApps: ['talos'] })).toBe(
       `${STORAGE} is imported by only talos. A module enters packages/shared once 2 apps ` +
-        'import it outside their test files; move it back into the app that uses it, or remove it.',
+        'import it, and only a .test-utils module counts their test files; move it back into the app that uses it, or remove it.',
     );
   });
 

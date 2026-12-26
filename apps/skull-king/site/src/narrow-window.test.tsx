@@ -9,7 +9,7 @@ import {
   makeFixturePlayers,
   prepareStage,
 } from '@site/lib/screen-stage.test-utils';
-import { measureClassLength } from '@site/styles/class-length.test-utils';
+import { measureClassLength } from '@borso/shared/styles/class-length.test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 const NARROWEST = 320;

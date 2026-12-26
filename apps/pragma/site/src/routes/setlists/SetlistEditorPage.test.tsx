@@ -139,6 +139,36 @@ describe('the setlist editor page', () => {
     );
   });
 
+  it('folds the header and the vote over a scrolled line-up, until another tab is chosen', async () => {
+    stubSetlistApi(undefined, {
+      '/api/setlists': { setlists: [{ ...SETLIST, status: 'voting' }] },
+      '/api/members': { members: [{ id: 'tom', firstName: 'Tom', color: '#3a9b9b' }] },
+      '/api/instruments': {
+        instruments: [{ id: 'bass', name: 'Bass', icon: 'bass', position: 0, family: 'strings' }],
+      },
+      '/api/songs': { songs: SONGS.map((row) => ({ ...row, defaultLineup: { tom: ['bass'] } })) },
+    });
+    renderEditorPage();
+    const vote = await screen.findByRole('link', { name: /vote/iu });
+    const listFolded = (): boolean[] =>
+      [screen.getByText(/^2\ssongs/u), vote].map(
+        (element) => element.closest('[data-folded=true]') !== null,
+      );
+    fireEvent.click(screen.getByRole('tab', { name: 'Lineup' }));
+    await waitFor(() => expect(document.querySelector('[data-lineup-grid]')).not.toBeNull());
+    const lineup = document.querySelector('[data-lineup-grid]');
+    if (lineup === null) throw new Error('no line-up');
+    expect(listFolded()).toEqual([false, false]);
+    Object.defineProperty(lineup, 'scrollHeight', { value: 900 });
+    lineup.scrollTop = 60;
+    fireEvent.scroll(lineup);
+    expect(listFolded()).toEqual([true, true]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Lineup' }));
+    expect(listFolded()).toEqual([true, true]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Songs' }));
+    expect(listFolded()).toEqual([false, false]);
+  });
+
   it('names the concert once, on the way back to it, and not again under the title', async () => {
     const concert = { id: 'concert-1', kind: 'concert', date: '2026-12-24', venue: null };
     stubSetlistApi(undefined, {

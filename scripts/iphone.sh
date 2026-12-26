@@ -74,7 +74,11 @@ printf '[iphone] https://github.com/hugoleborso/borso.fr/actions/runs/%s %s %s\n
 [ "$status" = completed ] || fail "the run is not finished"
 
 artifact="$(gh api "$RUNS/$run/artifacts" --jq '.artifacts[0].id // empty')"
-[ -n "$artifact" ] || fail "the run left no pictures. Its page says why, and when GitHub had no Mac free, run this again"
+[ -n "$artifact" ] || {
+  job="$(gh api "$RUNS/$run/jobs" --jq '.jobs[0].id')"
+  fail "the run left no pictures: $(gh api "${RUNS%/actions/*}/check-runs/$job/annotations" \
+    --jq '[.[] | select(.annotation_level == "failure").message] | join(", ")')"
+}
 gh api "repos/hugoleborso/borso.fr/actions/artifacts/$artifact/zip" > "$output/iphone.zip"
 unzip -oq "$output/iphone.zip" -d "$output"
 rm "$output/iphone.zip"
