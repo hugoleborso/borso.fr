@@ -58,7 +58,7 @@ describe('useSeaShore', () => {
     stop();
   });
 
-  it('tells the sea again when the board changes size, so a still sea follows it too', () => {
+  it('tells the sea again when the board or the box around it changes size, so a still sea follows it too', () => {
     const resizes: (() => void)[] = [];
     const observe = vi.fn();
     const disconnect = vi.fn();
@@ -72,9 +72,11 @@ describe('useSeaShore', () => {
         }
       },
     );
+    const box = document.createElement('div');
     const frame = makeFrame(20);
+    box.append(frame);
     const { unmount } = renderHook(useSeaShore, { initialProps: shoreOf(frame) });
-    expect(observe).toHaveBeenCalledExactlyOnceWith(frame);
+    expect(observe.mock.calls).toStrictEqual([[frame], [box]]);
     const onScene = vi.fn();
     const stop = subscribeToSeaScene(onScene);
     resizes.forEach((resize) => resize());

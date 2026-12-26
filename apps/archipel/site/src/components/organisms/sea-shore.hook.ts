@@ -31,7 +31,8 @@ export function useSeaShore(shown: Shore): void {
     };
     publish();
     const sizes = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(publish);
-    sizes?.observe(frame);
+    const boxesThatMoveIt = [frame, frame.parentElement].filter((box) => box !== null);
+    boxesThatMoveIt.forEach((box) => sizes?.observe(box));
     return () => {
       sizes?.disconnect();
       publishSeaScene(OPEN_SEA);
