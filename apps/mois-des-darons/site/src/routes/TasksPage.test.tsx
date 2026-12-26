@@ -195,6 +195,33 @@ describe('TasksPage', () => {
     expect(await sheet.findByText('Fin du vote dans')).toBeTruthy();
   });
 
+  it('marks the tasks an admin voted on, with their vote, below the ones that wait for it', async () => {
+    const valued = {
+      ...VOTING,
+      id: 'v1',
+      title: 'Purger',
+      ownVote: { kind: 'points', points: 30 },
+    };
+    const refused = {
+      ...VOTING,
+      id: 'v2',
+      title: 'Bouder',
+      status: { kind: 'voting', closesAt: null },
+      ownVote: { kind: 'refusal' },
+    };
+    visitTasks({
+      member: ADMIN,
+      answers: { 'GET /api/tasks': [200, { tasks: [valued, refused, VOTING] }] },
+    });
+    const column = within(await screen.findByRole('region', { name: 'Au vote' }));
+    const rows = (await column.findAllByRole('button')).map(({ textContent }) => textContent);
+    expect(rows).toEqual([
+      expect.stringMatching(/^Changer les draps.*[56] h$/u),
+      expect.stringMatching(/^PurgerUne fois · .*[56] hTon vote 30$/u),
+      expect.stringMatching(/^BouderUne foisTon vote Refus$/u),
+    ]);
+  });
+
   it('takes the vote of an admin from the alert, then lets them change it', async () => {
     openTask('voting');
     const { readSentBody } = visitTasks({

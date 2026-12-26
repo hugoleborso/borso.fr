@@ -19,6 +19,7 @@ This replaces the closing rule of [the competition spec](../../competition/spec/
 7. Votes stay hidden while the vote is open. The closing time tells every member that points were given, and neither by whom nor how many.
 8. Under `Au vote`, a task whose vote has started shows the time left, in days from 48 hours up, such as `5 j`, then in hours and minutes. One that has not started shows no time, in the list and in its detail, and an admin can vote on it.
 9. An assistant reads no `closesAt` until the first points, because its answers leave out every empty field, and the description of `propose_task` states the new rule.
+10. Under `Au vote`, the tasks an admin has not voted on come first. The ones they voted on follow, each with a check and their vote, a number of points or `Refus`. The time left of a voted task moves beside its limit, such as `Une fois · 5 j`. Another admin and a member see nothing of it. The operator asked on 2026-12-26 « que ce soit plus facile de voir les tâches pour lesquelles on a déjà voté ».
 
 ## Data
 

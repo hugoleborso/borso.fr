@@ -22,22 +22,48 @@ export function TaskRow({ task, isDone, now, onOpen }: TaskRowProps) {
   const row = { title: task.title, detail: t(selectLimitLabelKey(task.limit)), onOpen };
 
   const isVoting = status.kind === 'voting';
+  const ownVote = 'ownVote' in task ? task.ownVote : null;
   const isDiscarded = status.kind === 'discarded';
 
   if (isVoting) {
     const timeLeft = selectTimeLeft(status.closesAt, now);
-    if (timeLeft === null) return <ListRow {...row} />;
-    return (
-      <ListRow
-        {...row}
-        end={
-          <span className={WORD_CLASS}>
-            <span className="sr-only">{t('tasks.time-left.label')}</span>{' '}
-            {t(selectTimeLeftKey(timeLeft), timeLeft)}
-          </span>
-        }
-      />
-    );
+    const closing =
+      timeLeft === null ? null : (
+        <>
+          <span className="sr-only">{t('tasks.time-left.label')}</span>{' '}
+          {t(selectTimeLeftKey(timeLeft), timeLeft)}
+        </>
+      );
+    const hasClosing = closing !== null;
+    if (ownVote !== null) {
+      const isPoints = ownVote.kind === 'points';
+      return (
+        <ListRow
+          {...row}
+          detail={
+            <>
+              {row.detail}
+              {hasClosing ? <> · {closing}</> : null}
+            </>
+          }
+          end={
+            <span className="flex items-center gap-1.5">
+              <span className="text-brick">
+                <Icon name="done" className="size-5" strokeWidth={3} />
+              </span>
+              <span className="sr-only">{t('tasks.vote.own')}</span>{' '}
+              {isPoints ? (
+                ownVote.points
+              ) : (
+                <span className={WORD_CLASS}>{t('tasks.vote.refusal')}</span>
+              )}
+            </span>
+          }
+        />
+      );
+    }
+    if (!hasClosing) return <ListRow {...row} />;
+    return <ListRow {...row} end={<span className={WORD_CLASS}>{closing}</span>} />;
   }
   if (isDiscarded) {
     return (
