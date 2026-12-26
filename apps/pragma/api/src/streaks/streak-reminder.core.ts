@@ -1,9 +1,9 @@
+import type { NotificationCategory } from '@domain/notification-category.core';
 import type { CalendarDay } from '@domain/paris-day.core';
 import type { PersonalFlame } from '@domain/practice-flame.core';
 import {
   type CategoryPreference,
   isCategoryEnabled,
-  type NotificationCategory,
   type NotificationPayload,
   type PersonalPushOutcome,
   type RecipientSubscription,

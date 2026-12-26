@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -8,9 +7,10 @@ import {
   createIsolatedQueryClient,
   type FetchStub,
   jsonResponse,
-  stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { CompositionsPage } from './CompositionsPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { stubBand } from '../../lib/band/band-start.test-utils';
 
 const CATALOGUED = {
   id: '11111111-1111-4111-8111-111111111111',
@@ -25,32 +25,25 @@ const SKETCHING = {
   createdAt: '2026-11-12T10:00:00.000Z',
 };
 
-async function answerApi(request: Request): Promise<Response> {
-  const { pathname } = new URL(request.url);
-  if (pathname === '/api/compositions' && request.method === 'POST') {
-    const body: unknown = await request.clone().json();
-    const created = typeof body === 'object' && body !== null ? body : {};
-    return jsonResponse(
-      { composition: { ...created, songId: null, createdAt: '2026-11-13T11:00:00.000Z' } },
-      201,
-    );
-  }
-  if (pathname === '/api/compositions') {
-    return jsonResponse({ compositions: [CATALOGUED, SKETCHING] });
-  }
-  return new Response(null, { status: 404 });
+async function answerCreation(request: Request): Promise<Response> {
+  const body: unknown = await request.clone().json();
+  const created = typeof body === 'object' && body !== null ? body : {};
+  return jsonResponse(
+    { composition: { ...created, songId: null, createdAt: '2026-11-13T11:00:00.000Z' } },
+    201,
+  );
 }
 
 function renderCompositionsPage(): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <MemoryRouter initialEntries={['/compos']}>
         <Routes>
           <Route path="/compos" element={<CompositionsPage />} />
           <Route path="/compos/:compositionId/sketch" element={<p>sketch opened</p>} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -59,7 +52,10 @@ describe('the compositions page', () => {
   let stub: FetchStub | null = null;
 
   beforeEach(() => {
-    stub = stubFetch(answerApi);
+    stub = stubBand(
+      { '/api/compositions': { compositions: [CATALOGUED, SKETCHING] } },
+      answerCreation,
+    );
   });
 
   afterEach(() => {

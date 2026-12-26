@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { whenAnsweredOrKept } from '../../lib/outbox-saving.setup';
+import { whenAnsweredOrKept } from '../../lib/saving-follow-up.setup';
 import { useInstrumentsList } from '../../lib/queries/instruments.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useMembersList } from '../../lib/queries/members.queries';
@@ -163,15 +163,12 @@ export function SetlistEditor({
   };
 
   const removeSetlistEntry = (entryId: string): void => {
-    const index = setlistEntries.findIndex((entry) => entry.id === entryId);
-    const entry = setlistEntries[index];
+    const entry = setlistEntries.find((candidate) => candidate.id === entryId);
     if (entry === undefined) return;
     const precedingIds = breakActions.rememberPlace(entryId);
-    const undoBreaks = breakActions.withdrawSong(index);
     const title = findKnown(songsById, entry.songId)?.title ?? '';
     const removed = { entry, precedingIds, title };
     removeEntry.mutateAsync({ setlistId, entryId }).catch(() => {
-      undoBreaks();
       removal.withdraw(removed);
     });
     removal.present(removed);
@@ -180,8 +177,7 @@ export function SetlistEditor({
   const undoRemoval = (removed: RemovedEntry): void => {
     const { entry, precedingIds } = removed;
     removal.withdraw(removed);
-    const takeBreaksBack = breakActions.returnSong(entry.id, precedingIds);
-    restoreEntry.mutateAsync({ setlistId, entry, precedingIds }).catch(takeBreaksBack);
+    restoreEntry.mutate({ setlistId, entry, precedingIds });
   };
 
   const saveSetlistEntry = async (entryId: string, patch: SetlistEntryPatch): Promise<void> =>

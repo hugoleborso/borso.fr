@@ -14,7 +14,7 @@ import {
   promptInstall,
   readInstallDevice,
 } from '../../lib/install-prompt.adapter';
-import { useIsOnline } from '../molecules/online-status.hook';
+import { useIsOnline } from '../../lib/online-status.hook';
 import { InstallBanner } from '../molecules/InstallBanner';
 import { useDeferredInstallPrompt } from './install-prompt.hook';
 import { InstallWalkthroughSheet } from './InstallWalkthroughSheet';

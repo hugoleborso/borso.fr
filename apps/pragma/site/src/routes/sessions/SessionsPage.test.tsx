@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 import { FailureNotice } from '../../components/organisms/FailureNotice';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -12,6 +11,7 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { SessionsPage } from './SessionsPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
 
 const DAY_MS = 86_400_000;
 
@@ -38,12 +38,12 @@ const EVENING_PRACTICE = {
 
 function renderSessionsPage(address = '/sessions'): void {
   render(
-    <QueryClientProvider client={createIsolatedQueryClient()}>
+    <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
       <MemoryRouter initialEntries={[address]}>
         <SessionsPage />
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -155,8 +155,8 @@ describe('the sessions list', () => {
     fireEvent.click(
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete' }),
     );
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'The change could not be saved. Try again.',
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'The server refused a change.',
     );
   });
 
@@ -175,8 +175,8 @@ describe('the sessions list', () => {
       target: { value: '2099-01-10T18:00' },
     });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Create' }));
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'The change could not be saved. Try again.',
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'The server refused a change.',
     );
   });
 });

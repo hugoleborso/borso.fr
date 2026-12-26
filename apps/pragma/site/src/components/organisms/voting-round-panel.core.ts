@@ -86,3 +86,10 @@ const ROUND_ALREADY_OPEN_STATUS = 409;
 export function isRoundAlreadyOpen(error: unknown): boolean {
   return error instanceof ApiError && error.status === ROUND_ALREADY_OPEN_STATUS;
 }
+
+export type VotePart = 'vote' | 'standing' | 'rounds';
+
+// @FollowsBlueprint core-decision
+export function isVotePartReachable(part: VotePart, isOnline: boolean): boolean {
+  return isOnline || part === 'vote';
+}

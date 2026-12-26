@@ -34,6 +34,7 @@ const FILES_CUTTING_A_LONG_TEXT = [
   './components/molecules/ConfirmDialog.tsx',
   './components/molecules/PageHeader.tsx',
   './components/molecules/ReadableText.tsx',
+  './components/molecules/RefusedChanges.tsx',
   './components/molecules/SceneFacts.tsx',
   './components/molecules/SketchClipBlock.tsx',
   './components/molecules/StageGearRow.tsx',

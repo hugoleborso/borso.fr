@@ -34,11 +34,10 @@ const ONE_LINE_CLASS = {
 } as const;
 const GLIDE_CLASS = 'transition-[margin] duration-200 motion-reduce:transition-none';
 const SUBTITLE_LINE_CLASS = 'low-phone-with-strip:order-1 low-phone-with-strip:basis-full';
-const BACK_LINE_CLASS_BY_FOLD = {
-  open: 'low-phone-with-strip:self-baseline low-phone-with-strip:min-w-0 low-phone-with-strip:max-w-max low-phone-with-strip:flex-[999_1_10rem]',
-  folded:
-    'upright-phone:whitespace-nowrap low-phone-with-strip:-ml-1 low-phone-with-strip:min-w-0 low-phone-with-strip:flex-[0_0_0rem]',
-} as const;
+const BACK_LINE_CLASS =
+  'low-phone-with-strip:self-baseline low-phone-with-strip:min-w-0 low-phone-with-strip:max-w-max low-phone-with-strip:flex-[999_1_10rem]';
+const FOLDED_BACK_LINE_CLASS =
+  'upright-phone:whitespace-nowrap upright-phone:low-phone-with-strip:-ml-1 upright-phone:low-phone-with-strip:flex-[0_0_0rem]';
 const TIGHT_WITH_STRIP_CLASS = 'low-phone-with-strip:pt-(--top-inset) low-phone-with-strip:pb-1';
 
 // @FollowsBlueprint molecule-presentational
@@ -61,7 +60,6 @@ export function PageHeader({
     inline === undefined &&
     selectTitleSize(title) === 'regular';
   const glideClass = isFoldedOnPhone === undefined ? undefined : GLIDE_CLASS;
-  const foldState = isFoldedOnPhone === true ? 'folded' : 'open';
   const isTitleOnOneLine = subtitle !== undefined && leading === undefined && isExtremeName(title);
   const isSubtitleCut = typeof subtitle === 'string' && hasExtremeName(subtitle);
   return (
@@ -70,14 +68,17 @@ export function PageHeader({
         isTightOnLowPhone && 'low-phone:pt-(--top-inset) low-phone:pb-1',
         TIGHT_WITH_STRIP_CLASS,
         isOnBackLine && ONE_LINE_CLASS.header,
-        isOnBackLine && foldState === 'folded' && 'upright-phone:items-center!',
+        isOnBackLine && isFoldedOnPhone === true && 'upright-phone:items-center!',
         className,
       )}
     >
       {back === undefined ? null : (
         <FoldOnPhone
           isFolded={isFoldedOnPhone}
-          className={isOnBackLine ? BACK_LINE_CLASS_BY_FOLD[foldState] : undefined}
+          className={composeClassName(
+            isOnBackLine && BACK_LINE_CLASS,
+            isOnBackLine && isFoldedOnPhone === true && FOLDED_BACK_LINE_CLASS,
+          )}
         >
           <BackLink to={back.to} label={back.label} isOnTitleLine={isOnBackLine} />
         </FoldOnPhone>

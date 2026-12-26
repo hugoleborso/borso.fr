@@ -12,6 +12,7 @@ import {
 const READ_METHOD = 'GET';
 const API_PATH_PREFIX = '/api/';
 const CONTENT_TYPE_HEADER = 'content-type';
+const ETAG_HEADER = 'etag';
 const JSON_CONTENT_TYPE = 'application/json';
 const FIRST_ANSWERABLE_STATUS = 200;
 const LAST_ANSWERABLE_STATUS = 599;
@@ -151,9 +152,11 @@ function isAnswerableStatus(status: unknown): boolean {
 function isBatchedAnswer(value: unknown): value is BatchedAnswer {
   if (typeof value !== 'object' || value === null) return false;
   const contentType: unknown = Reflect.get(value, 'contentType');
+  const etag: unknown = Reflect.get(value, 'etag');
   return (
     isAnswerableStatus(Reflect.get(value, 'status')) &&
     (contentType === null || typeof contentType === 'string') &&
+    (etag === undefined || typeof etag === 'string') &&
     typeof Reflect.get(value, 'body') === 'string'
   );
 }
@@ -179,13 +182,18 @@ export function pairAnswersWithReads<Item>(
 
 export function toCallerResponse(answer: BatchedAnswer): Response {
   const body = NULL_BODY_STATUSES.has(answer.status) ? null : answer.body;
-  const headers: Record<string, string> =
-    answer.contentType === null ? {} : { [CONTENT_TYPE_HEADER]: answer.contentType };
+  const headers = new Headers();
+  if (answer.contentType !== null) headers.set(CONTENT_TYPE_HEADER, answer.contentType);
+  if (answer.etag !== undefined) headers.set(ETAG_HEADER, answer.etag);
   return new Response(body, { status: answer.status, headers });
 }
 
 export function readContentType(response: Response): string | null {
   return response.headers.get(CONTENT_TYPE_HEADER);
+}
+
+export function readEtag(response: Response): string | undefined {
+  return response.headers.get(ETAG_HEADER) ?? undefined;
 }
 
 export function isRefusedBatch(status: number): boolean {

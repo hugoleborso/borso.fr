@@ -3,7 +3,7 @@
 import { TRANSITION_COMMENT_MAX_LENGTH } from '@domain/input-limits.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
-import { followSaving } from '../../lib/outbox-saving.setup';
+import { followSaving } from '../../lib/saving-follow-up.setup';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
 import { Sheet } from '../molecules/Sheet';

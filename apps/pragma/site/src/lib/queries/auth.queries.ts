@@ -8,7 +8,8 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { isBandDataQuery } from '../../components/organisms/session-gate.core';
-import { ApiError, api, outbox } from '../api.client';
+import { ApiError, api } from '../api.client';
+import { startSessionBand } from '../band/band.setup';
 import { startPasskeyLogin } from '../passkey.adapter';
 import {
   forgetSessionMarker,
@@ -72,7 +73,6 @@ async function signInAlone<SignedIn>(request: () => Promise<SignedIn>): Promise<
     return { signedIn: await request(), previousMemberId };
   } catch (error) {
     if (previousMemberId !== null) rememberSessionMember(previousMemberId);
-    outbox.resume();
     throw error;
   }
 }
@@ -90,7 +90,7 @@ function openSession(
   writeKeepingStaleness<SessionProbeResult>(queryClient, authKeys.session(), {
     authenticated: true,
   });
-  outbox.resume();
+  startSessionBand(queryClient);
 }
 
 function readSignedInMember(body: object): { readonly memberId: string } {

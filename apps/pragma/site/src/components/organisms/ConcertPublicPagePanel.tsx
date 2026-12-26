@@ -6,10 +6,13 @@ import { type JSX, useState } from 'react';
 import { Button as PressableButton, FileTrigger } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { useIsOnline } from '../../lib/online-status.hook';
 import {
   useConcertAnnouncement,
+  useRemoveConcertPoster,
   useSaveConcertAnnouncement,
-} from '../../lib/queries/concert-registrations.queries';
+  useSaveConcertPoster,
+} from '../../lib/queries/concert-announcement.queries';
 import {
   findPosterFileRefusal,
   normaliseMessage,
@@ -25,6 +28,7 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
 import { Input } from '../atoms/Input';
 import { FIELD_LABEL_CLASS } from '../atoms/LabelledField';
+import { OfflineGlyph } from '../atoms/OfflineGlyph';
 import { PreviewImage } from '../atoms/PreviewImage';
 import { Textarea } from '../atoms/Textarea';
 import { ConfirmDialog } from '../molecules/ConfirmDialog';
@@ -59,12 +63,11 @@ interface AnnouncementValues {
 
 interface AnnouncementFormProps {
   readonly initialValues: AnnouncementValues;
-  readonly isSaving: boolean;
   readonly onSave: (values: AnnouncementValues) => void;
 }
 
 // @FollowsBlueprint route-form
-function AnnouncementForm({ initialValues, isSaving, onSave }: AnnouncementFormProps): JSX.Element {
+function AnnouncementForm({ initialValues, onSave }: AnnouncementFormProps): JSX.Element {
   const { t } = useTranslation();
   const form = useForm({
     defaultValues: initialValues,
@@ -123,7 +126,7 @@ function AnnouncementForm({ initialValues, isSaving, onSave }: AnnouncementFormP
               icon="check"
               variant="secondary"
               className="shrink-0"
-              disabled={!canSubmit || isSaving}
+              disabled={!canSubmit}
             >
               {t('common.save')}
             </Button>
@@ -137,12 +140,15 @@ function AnnouncementForm({ initialValues, isSaving, onSave }: AnnouncementFormP
 // @FollowsBlueprint organism-query-owning
 export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProps): JSX.Element {
   const { t } = useTranslation();
+  const isOnline = useIsOnline();
   const announcement = useConcertAnnouncement(sessionId);
   const save = useSaveConcertAnnouncement();
+  const sendPoster = useSaveConcertPoster();
+  const removePoster = useRemoveConcertPoster();
   const [part, setPart] = useState<PublicPagePart>('poster');
   const [fileRefusal, setFileRefusal] = useState<PosterRefusalKey | null>(null);
   const posterRefusal =
-    fileRefusal ?? (save.error instanceof PosterRefusal ? save.error.refusalKey : null);
+    fileRefusal ?? (sendPoster.error instanceof PosterRefusal ? sendPoster.error.refusalKey : null);
   const posterUrl = announcement.data?.posterUrl ?? null;
 
   const choosePoster = (files: FileList | null): void => {
@@ -151,15 +157,16 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
     const refusalKey = findPosterFileRefusal(file.type, file.size);
     setFileRefusal(refusalKey);
     if (refusalKey !== null) return;
-    save.mutate({ sessionId, poster: file });
+    sendPoster.mutate({ sessionId, poster: file });
   };
 
   const [isConfirmingPosterRemoval, setIsConfirmingPosterRemoval] = useState(false);
 
-  const removePoster = (): void => {
+  const confirmPosterRemoval = (): void => {
     setIsConfirmingPosterRemoval(false);
     setFileRefusal(null);
-    save.mutate({ sessionId, poster: null });
+    sendPoster.reset();
+    removePoster.mutate({ sessionId });
   };
 
   const saveAnnouncement = (values: AnnouncementValues): void => {
@@ -206,8 +213,11 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
               )}
               <div className="flex flex-auto flex-col gap-2.5">
                 <FileTrigger acceptedFileTypes={[...POSTER_FILE_TYPES]} onSelect={choosePoster}>
-                  <PressableButton isDisabled={save.isPending} className={POSTER_TRIGGER_CLASS}>
-                    <Icon name="upload" size="md" />
+                  <PressableButton
+                    isDisabled={sendPoster.isPending || !isOnline}
+                    className={POSTER_TRIGGER_CLASS}
+                  >
+                    {isOnline ? <Icon name="upload" size="md" /> : <OfflineGlyph size="md" />}
                     {t(posterUrl === null ? 'sessions.posterAdd' : 'sessions.posterReplace')}
                   </PressableButton>
                 </FileTrigger>
@@ -216,7 +226,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
                     icon="trash"
                     variant="quiet"
                     className="w-full border border-rule text-danger"
-                    disabled={save.isPending}
+                    disabled={sendPoster.isPending}
                     onClick={() => setIsConfirmingPosterRemoval(true)}
                   >
                     {t('sessions.posterRemove')}
@@ -228,7 +238,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
               </div>
             </div>
             {posterRefusal === null ? null : (
-              <FailureSentence error={save.error}>{t(posterRefusal)}</FailureSentence>
+              <FailureSentence error={sendPoster.error}>{t(posterRefusal)}</FailureSentence>
             )}
           </Card>
         </div>
@@ -248,7 +258,6 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
                 prizeIcon: announcement.data.prizeIcon,
                 message: announcement.data.message ?? '',
               }}
-              isSaving={save.isPending}
               onSave={saveAnnouncement}
             />
           )}
@@ -259,7 +268,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
         <ConfirmDialog
           question={t('sessions.posterRemoveConfirm')}
           confirmLabel={t('sessions.posterRemoveTitle')}
-          onConfirm={removePoster}
+          onConfirm={confirmPosterRemoval}
           onCancel={() => setIsConfirmingPosterRemoval(false)}
         />
       ) : null}

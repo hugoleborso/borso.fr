@@ -89,6 +89,15 @@ export const INTERFACE_GLYPHS = {
       <path d="M7 18a5 5 0 0 1-1.6-9.7M9 5.6A6 6 0 0 1 18.5 9.5 4.5 4.5 0 0 1 19 18h-2" />
     </>
   ),
+  offline: (
+    <>
+      <path d="M3 3l18 18" />
+      <path d="M2 9a15 15 0 0 1 4.5-2.9M10 5.1A15 15 0 0 1 22 9" />
+      <path d="M5.5 12.8a10 10 0 0 1 4-2.4M14.5 10.4a10 10 0 0 1 4 2.4" />
+      <path d="M9 16.3a5 5 0 0 1 6 0" />
+      <circle cx="12" cy="19.5" r="1" fill="currentColor" />
+    </>
+  ),
   download: <path d="M12 4v12M6 12l6 6 6-6M4 20h16" />,
   upload: <path d="M12 20V8M6 12l6-6 6 6M4 4h16" />,
   external: (

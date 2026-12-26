@@ -4,6 +4,8 @@ export type SessionGateState = 'sign-in-required' | 'opening' | 'opening-failed'
 
 export type OpeningWait = 'band-data' | 'reading' | 'failed' | 'not-started';
 
+export type BandOpening = 'stopped' | 'starting' | 'started';
+
 export type OpeningOverlay = 'restoring' | 'opening' | 'opening-failed' | 'leaving';
 
 export type ConnectionNote = 'online' | 'offline';
@@ -57,9 +59,15 @@ export function selectSessionGateState(
   hasMarker: boolean,
   isProbeAuthenticated: boolean | undefined,
   openingWait: OpeningWait,
+  bandOpening: BandOpening,
 ): SessionGateState {
   if (!hasMarker || isProbeAuthenticated === false) return 'sign-in-required';
-  return GATE_STATE_BY_OPENING_WAIT[openingWait];
+  const gateState = GATE_STATE_BY_OPENING_WAIT[openingWait];
+  return gateState === 'granted' && bandOpening !== 'started' ? 'opening' : gateState;
+}
+
+export function isReopening(openingWait: OpeningWait, bandOpening: BandOpening): boolean {
+  return openingWait === 'band-data' && bandOpening === 'starting';
 }
 
 // @FollowsBlueprint core-view-intent

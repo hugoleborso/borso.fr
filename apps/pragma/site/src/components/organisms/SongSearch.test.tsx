@@ -22,6 +22,17 @@ describe('SongSearch', () => {
     stub?.restore();
   });
 
+  it('stops Enter, which would send the form of the song around it, and no other key', () => {
+    render(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <SongSearch onPick={() => undefined} />
+      </QueryClientProvider>,
+    );
+    const search = screen.getByRole('searchbox');
+    expect(fireEvent.keyDown(search, { key: 'Enter' })).toBe(false);
+    expect(fireEvent.keyDown(search, { key: 'e' })).toBe(true);
+  });
+
   it('says in a sentence that the search failed', async () => {
     stub = stubFetch(() => Promise.resolve(jsonResponse({ error: 'refused' }, 404)));
     render(

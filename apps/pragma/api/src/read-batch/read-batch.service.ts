@@ -10,6 +10,7 @@ import { selectRequestOutcome } from '../helpers/observability/wide-event.core';
 export { parseJsonOrNull } from '../helpers/json/json.core';
 
 const CONTENT_TYPE_HEADER = 'content-type';
+const ETAG_HEADER = 'etag';
 
 export const READ_BATCH_INVALID = 'read-batch-invalid';
 
@@ -30,9 +31,11 @@ export async function answerReadBatch(params: AnswerReadBatchParams): Promise<Re
       const response = await params.runRead(
         buildItemRequest(read, params.outerUrl, params.outerHeaders),
       );
+      const etag = response.headers.get(ETAG_HEADER);
       return {
         status: response.status,
         contentType: response.headers.get(CONTENT_TYPE_HEADER),
+        ...(etag === null ? {} : { etag }),
         body: await response.text(),
       };
     }),

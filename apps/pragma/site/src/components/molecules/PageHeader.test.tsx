@@ -10,6 +10,23 @@ function renderHeader(element: JSX.Element): HTMLElement {
   return header;
 }
 
+function listClassesOutsideUpright(isFolded: boolean): readonly (readonly string[])[] {
+  const header = renderHeader(
+    <PageHeader
+      back={{ to: '/setlists', label: 'Setlists' }}
+      title="Set au vote"
+      isFoldedOnPhone={isFolded}
+    >
+      <div role="tablist" aria-label="Views" />
+    </PageHeader>,
+  );
+  const classes = [header, ...header.querySelectorAll('*')].map(({ classList }) =>
+    [...classList].filter((name) => !name.startsWith('upright-phone:')),
+  );
+  cleanup();
+  return classes;
+}
+
 // @FollowsBlueprint test-component-render
 describe('PageHeader', () => {
   afterEach(() => {
@@ -74,5 +91,9 @@ describe('PageHeader', () => {
     const header = renderHeader(<PageHeader title="Band" />);
     expect(within(header).queryByRole('link')).toBeNull();
     expect(header.children).toHaveLength(1);
+  });
+
+  it('changes nothing but the upright phone when it folds, so a phone on its side keeps it whole', () => {
+    expect(listClassesOutsideUpright(true)).toEqual(listClassesOutsideUpright(false));
   });
 });

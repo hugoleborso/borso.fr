@@ -23,9 +23,9 @@ delays `finally`. While the provider is restoring, every query waits. A
 callback that returns `queryClient.prefetchQuery(...)` therefore blocks the
 first screen behind a network round trip, offline too until it fails.
 
-Fire the work and return nothing. pragma's `startOfflineReading` in
-`apps/pragma/site/src/lib/query-client.setup.ts` is typed `(): void` and
-calls `void loadOfflineReadingWhenSignedIn(queryClient)`. Keep that shape.
+Fire the work and return nothing. pragma's `openBand` in
+`apps/pragma/site/src/main.tsx` is typed `(): void` and starts the band
+without awaiting it. Keep that shape.
 
 The plan of PR #247 said to run the prefetch from `onSuccess` and named
 `ensureQueryData` and `prefetchQuery`. 5.102.8 marks both deprecated, and

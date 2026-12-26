@@ -1,5 +1,5 @@
 import { useRef, useState, useSyncExternalStore } from 'react';
-import { followAnswer } from '../../lib/outbox-saving.setup';
+import { followAnswer } from '../../lib/saving-follow-up.setup';
 import {
   buildLatestTextSaveState,
   type LatestTextSaveEvent,

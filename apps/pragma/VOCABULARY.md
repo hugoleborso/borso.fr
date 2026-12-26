@@ -529,34 +529,55 @@ has answered it. The exceptions hold a secret, need the network at that moment,
 or have a queue of their own. A visitor's vote or registration change is never
 kept: it carries a token that must not reach the disk, so it needs the network.
 
-Lives in: `domain/kept-write.core.ts`
+Lives in: `domain/kept-write.core.ts`, `site/src/lib/band/band-changes.setup.ts`
 
 Invariants: `api/src/idempotent-writes/INVARIANTS.md`
 
-## Departure
+## Read group
 
-The moment a **kept write** leaves the phone for the API, answered or not, and
-the note of it in the browser's storage. The note names the path, the member and
-the identifiers of the write, never the words typed.
+Where a read route of the API belongs. Either the phone keeps what it answers,
+in one named collection of the band, or the route is an exception with its
+reason.
 
-Lives in: `site/src/lib/outbox-departures.utils.ts`, `site/src/lib/outbox-rows.core.ts` (`toDeparture`)
+Lives in: `domain/read-group.core.ts`
 
-Not to be confused with: **gone**, the note that the member dropped a kept
-write, or that the server answered it while the disk refused to delete it, in the
-same file.
+Invariants: `domain/INVARIANTS.md`
+
+## Handed over
+
+Said of a **kept write** the earlier version of the site left waiting in its own
+outbox, once the library of this version keeps it. It leaves with the key and the
+body it had. The lists the earlier version saved are moved the same way, and one
+it knew in part names the owners whose rows it holds (`onlyOf`).
+
+- Code: `request: 'handed-over'`, a name that is on the disk of the phones
+
+Lives in: `site/src/lib/band/earlier-outbox.setup.ts`, `site/src/lib/band/earlier-change.core.ts`, `site/src/lib/band/earlier-copy.core.ts`
 
 ## Set aside
 
-Said of a **kept write** the site stops sending by itself, because the API kept
-failing on it or because a newer write of its row already left. The member sees
-it in the notice, and sends it again or drops it.
+Said of a **kept write** the site stops sending by itself, because the API
+answered it 500 eight times, about two minutes in all. The changes behind it then
+leave. The member sees it in the notice, and sends it again or drops it.
 
-- Code: `state: 'refused'` with `canSendAgain: true`
+- Code: a refused change whose `status` is 500
 
-Lives in: `site/src/lib/outbox.core.ts` (`judgeServerError`), `site/src/lib/outbox-rows.core.ts` (`selectWithdrawals`)
+Lives in: `site/src/lib/band/change-verdict.core.ts` (`judgeAnswer`), `site/src/lib/band/refused-changes.setup.ts`
 
 Not to be confused with: a refused write, which the API answered with a no, or
 which waited more than fourteen days. The member can only drop it.
+
+## Deleted thing
+
+What a refused **kept write** needed and the band no longer holds: its own row, or
+a row it names, such as the lane of a clip or the song of a setlist entry. The
+notice names it and shows what was typed. The message leaves the disk once a
+visible page showed it, and the screen when the member closes it.
+
+Lives in: `site/src/lib/band/deleted-things.core.ts`, `site/src/lib/band/told-refusals.store.ts`
+
+Not to be confused with: a thing the server refused to create, which was never
+there to delete.
 
 ## VAPID key pair
 
@@ -572,19 +593,21 @@ key and address rather than the stage's.
 
 ## Offline reading
 
-What the app keeps reading while a member is signed in, on screen or not, so the
-phone answers with no network (`useOfflineReading`): the next session, its gear, its setlists
-with their entries and breaks, every song, and the lists those screens share.
-The service worker caches no API read. A read that fails, or a new version of
-the app, never takes a copy off the phone.
+What the phone reads and keeps for the signed-in member, on screen or not, so it
+answers with no network: every list of the band, one TanStack DB collection each,
+with the songs, the setlists and their entries, breaks and votes among them. The
+service worker caches no API read. A read that fails, or a new version of the
+app, never takes a copy off the phone.
 
-Lives in: `site/src/lib/queries/offline-reading.queries.ts`
+Lives in: `site/src/lib/band/band-lists.setup.ts`, `site/src/lib/band/band-collections.setup.ts`
 
 ## Read batch
 
 Up to ten API reads sent as one `POST /api/read-batch`, so one tab never
 needs more of the API's ten seats than it has batches in flight
-(ADR-2026-11-05T0445).
+(ADR-2026-11-05T0445). Each answer carries the version of its list, its `etag`. A
+read that names the version the phone holds gets a 304 with no body when the list
+did not change.
 
 Lives in: `domain/read-batch.core.ts`, `api/src/read-batch/`, `site/src/lib/read-batch.adapter.ts`
 
@@ -598,8 +621,20 @@ while the cache holds no band data, until the first band data lands.
 
 Lives in: `site/src/components/organisms/session-gate.core.ts`, `site/src/components/organisms/OpeningScreen.tsx`, `site/src/components/atoms/PragmaMark.tsx`
 
-Not to be confused with: the offline banner, which a signed in
+Not to be confused with: the **offline pill**, which a signed in
 member sees over cached screens while the browser is offline.
+
+## Offline pill
+
+One line in the header of a page of the shell, shown with no network or while
+changes wait. It says "Offline", the short date of the last sync when it is not
+from the same day, and the number of changes waiting. It finds the free room
+beside the title by itself and takes no height from the page.
+
+Lives in: `site/src/components/molecules/OfflineBanner.tsx`, `site/src/lib/offline-pill-place.adapter.ts`
+
+Not to be confused with: the **failure notice**, the red line over the page,
+which pushes the page down and says what could not be read or saved.
 
 ## Order screen
 
@@ -649,7 +684,8 @@ Invariants: `api/src/songs/INVARIANTS.md`
 The one Spotify account the whole band exports to, with the approval a
 member gave pragma to write public playlists in it.
 
-Lives in: `api/src/spotify/` (`spotify_connection`)
+Lives in: `api/src/spotify/` (`spotify_connection`), read on the phone from its
+collection by `site/src/lib/queries/spotify.queries.ts`
 
 Invariants: `api/src/spotify/INVARIANTS.md`
 
@@ -923,7 +959,7 @@ and no budget.
 
 How many points one member still has to spend in one vote.
 
-Lives in: `api/src/setlists/voting.core.ts`
+Lives in: `domain/setlist-tally.core.ts`
 
 ## Tool
 

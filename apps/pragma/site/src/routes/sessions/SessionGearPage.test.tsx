@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { type GearPlacement, UNPLACED_GEAR } from '@domain/stage-plot.core';
-import { QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -16,6 +15,8 @@ import {
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
 import { SessionGearPage } from './SessionGearPage';
+import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 
 const LOCKED_LIST_CLASS = 'in-data-fits-screen:overflow-y-auto';
 const CONCERT_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
@@ -64,6 +65,13 @@ const SONO = gearItem(1, 'Sono', 'asked_of_venue');
 const AMPLI = gearItem(2, 'Ampli basse', 'have', BORSO.id);
 const PEDALES = gearItem(3, 'Pédales', 'have', COSYN.id);
 
+const EARLIER_CONCERT = {
+  ...CONCERT,
+  id: EARLIER_CONCERT_ID,
+  venue: 'Akanaboum',
+  date: '2026-10-01T19:00:00.000Z',
+};
+
 interface RecordedWrite {
   readonly method: string;
   readonly path: string;
@@ -72,8 +80,8 @@ interface RecordedWrite {
 
 interface GearApi {
   readonly items: readonly GearItemShape[];
-  readonly copySource: object | null;
-  readonly gearStatus?: number;
+  readonly earlierItems?: readonly GearItemShape[];
+  readonly kind?: 'concert' | 'practice';
   readonly writeStatus?: number;
   readonly writeAnswers?: readonly Promise<Response>[];
 }
@@ -100,19 +108,22 @@ function stubGearApi(api: GearApi): RecordedWrite[] {
       const answer = api.writeAnswers?.[writes.length - 1];
       if (answer !== undefined) return await answer;
       if (api.writeStatus !== undefined) return jsonResponse({ error: 'boom' }, api.writeStatus);
-      if (path.endsWith('/copy')) return jsonResponse({ items: [MULTIPRISE] }, 201);
+      if (path.endsWith('/copy')) return jsonResponse({ items: [] }, 201);
       const written = api.items.find((item) => path.endsWith(item.id)) ?? MULTIPRISE;
       return jsonResponse({ item: { ...written, ...readChanges(body) } }, 201);
     }
-    if (path === `/api/sessions/${CONCERT_ID}`) return jsonResponse({ session: CONCERT });
-    if (path === `/api/gear-items/${CONCERT_ID}`) {
-      return api.gearStatus === undefined
-        ? jsonResponse({ items: api.items, copySource: api.copySource })
-        : jsonResponse({ error: 'not-a-concert' }, api.gearStatus);
+    if (path === '/api/sessions') {
+      const concert = { ...CONCERT, kind: api.kind ?? CONCERT.kind };
+      return jsonResponse({ sessions: [concert, EARLIER_CONCERT] });
+    }
+    if (path === '/api/gear-items') {
+      const isCopied = writes.some((write) => write.path.endsWith('/copy'));
+      if (isCopied) return await new Promise<never>(() => undefined);
+      return jsonResponse({ items: [...api.items, ...(api.earlierItems ?? [])] });
     }
     if (path === '/api/members') return jsonResponse({ members: [BORSO, COSYN] });
     if (path === '/api/me') return jsonResponse({ memberId: BORSO.id, firstName: BORSO.firstName });
-    return jsonResponse({ sessions: [CONCERT] });
+    return jsonResponse(EMPTY_BAND_ANSWERS[path] ?? {});
   });
   activeStubs.push(stub);
   return writes;
@@ -120,14 +131,14 @@ function stubGearApi(api: GearApi): RecordedWrite[] {
 
 function renderGearPage(queryClient = createIsolatedQueryClient()): void {
   render(
-    <QueryClientProvider client={queryClient}>
+    <BandProvider isSendingChanges memberId={BORSO.id} client={queryClient}>
       <FailureNotice />
       <MemoryRouter initialEntries={[`/sessions/${CONCERT_ID}/gear`]}>
         <Routes>
           <Route path="/sessions/:sessionId/gear" element={<SessionGearPage />} />
         </Routes>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </BandProvider>,
   );
 }
 
@@ -189,7 +200,7 @@ describe('the gear page of a concert', () => {
   });
 
   it('lists the gear in sections to find, asked of the venue, then had, with counted chips', async () => {
-    stubGearApi({ items: [PEDALES, AMPLI, SONO, MULTIPRISE], copySource: null });
+    stubGearApi({ items: [PEDALES, AMPLI, SONO, MULTIPRISE] });
     renderGearPage();
     await screen.findByText('Multiprise');
     expect(
@@ -205,7 +216,7 @@ describe('the gear page of a concert', () => {
   });
 
   it('keeps one section under its chip, and only what I have under Moi', async () => {
-    stubGearApi({ items: [PEDALES, AMPLI, SONO, MULTIPRISE], copySource: null });
+    stubGearApi({ items: [PEDALES, AMPLI, SONO, MULTIPRISE] });
     renderGearPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Asked of the venue' }));
     expect(
@@ -220,7 +231,7 @@ describe('the gear page of a concert', () => {
   });
 
   it('moves an item to the venue at a tap on its mark, before the server answers', async () => {
-    const writes = stubGearApi({ items: [MULTIPRISE], copySource: null });
+    const writes = stubGearApi({ items: [MULTIPRISE] });
     renderGearPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Change who has Multiprise' }));
     expect(await screen.findByRole('heading', { name: /^Asked of the venue/ })).toBeTruthy();
@@ -233,7 +244,7 @@ describe('the gear page of a concert', () => {
   });
 
   it('puts the item back and says so when the change fails', async () => {
-    stubGearApi({ items: [MULTIPRISE], copySource: null, writeStatus: 500 });
+    stubGearApi({ items: [MULTIPRISE], writeStatus: 409 });
     renderGearPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Change who has Multiprise' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
@@ -243,34 +254,44 @@ describe('the gear page of a concert', () => {
   it('offers to reuse the latest earlier concert on an empty list, and copies it', async () => {
     const writes = stubGearApi({
       items: [],
-      copySource: {
+      earlierItems: Array.from({ length: 11 }, (_, position) => ({
+        ...gearItem(
+          position,
+          position === 0 ? 'Multiprise' : `Item ${String(position)}`,
+          'to_find',
+        ),
+        id: `earlier-${String(position)}`,
         sessionId: EARLIER_CONCERT_ID,
-        venue: 'Akanaboum',
-        date: '2026-10-01T19:00:00.000Z',
-        itemCount: 11,
-      },
+      })),
     });
     renderGearPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Reuse Akanaboum · 11' }));
     expect(await screen.findByText('Multiprise')).toBeTruthy();
-    expect(writes).toStrictEqual([
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes).toEqual([
       {
         method: 'POST',
         path: `/api/gear-items/${CONCERT_ID}/copy`,
-        body: { fromSessionId: EARLIER_CONCERT_ID },
+        body: {
+          fromSessionId: EARLIER_CONCERT_ID,
+          copies: Array.from({ length: 11 }, (_, position) => ({
+            itemId: `earlier-${String(position)}`,
+            id: expect.any(String),
+          })),
+        },
       },
     ]);
   });
 
   it('offers no reuse when no earlier concert holds gear', async () => {
-    stubGearApi({ items: [], copySource: null });
+    stubGearApi({ items: [] });
     renderGearPage();
     expect(await screen.findByText('No gear listed for this concert yet.')).toBeTruthy();
     expect(screen.queryByRole('button', { name: /^Reuse/ })).toBeNull();
   });
 
   it('adds an item held by nobody yet from the sheet', async () => {
-    const writes = stubGearApi({ items: [], copySource: null });
+    const writes = stubGearApi({ items: [] });
     renderGearPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Add an item' }));
     const sheet = await screen.findByRole('dialog', { name: 'Add an item' });
@@ -285,7 +306,7 @@ describe('the gear page of a concert', () => {
   });
 
   it('adds an item on a channel, which then shows on the Channels tab', async () => {
-    const writes = stubGearApi({ items: [], copySource: null });
+    const writes = stubGearApi({ items: [] });
     renderGearPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Add an item' }));
     const sheet = await screen.findByRole('dialog', { name: 'Add an item' });
@@ -302,19 +323,19 @@ describe('the gear page of a concert', () => {
   });
 
   it('keeps the sheet and its text open when the item cannot be saved', async () => {
-    stubGearApi({ items: [], copySource: null, writeStatus: 400 });
+    stubGearApi({ items: [], writeStatus: 400 });
     renderGearPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Add an item' }));
     const sheet = await screen.findByRole('dialog', { name: 'Add an item' });
     fireEvent.change(within(sheet).getByLabelText('Item'), { target: { value: 'Multiprise' } });
     fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }));
-    expect(await screen.findByText('The change could not be saved. Try again.')).toBeTruthy();
+    expect(await screen.findByText('The server refused a change.')).toBeTruthy();
     expect(within(sheet).getByLabelText('Item')).toHaveProperty('value', 'Multiprise');
   });
 
   it('keeps the sheet, its text and its message when the first item on a channel is refused', async () => {
     const answer = deferred<Response>();
-    stubGearApi({ items: [], copySource: null, writeAnswers: [answer.promise] });
+    stubGearApi({ items: [], writeAnswers: [answer.promise] });
     renderGearPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Add an item' }));
     const sheet = await screen.findByRole('dialog', { name: 'Add an item' });
@@ -323,8 +344,8 @@ describe('the gear page of a concert', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Add' }));
     await waitFor(() => expect(document.querySelector('[data-gear-stage]')).not.toBeNull());
     expect(screen.getByRole('dialog', { name: 'Add an item' })).toBe(sheet);
-    answer.resolve(jsonResponse({ error: 'boom' }, 500));
-    expect(await screen.findByText('The change could not be saved. Try again.')).toBeTruthy();
+    answer.resolve(jsonResponse({ error: 'boom' }, 409));
+    expect(await screen.findByText('The server refused a change.')).toBeTruthy();
     expect(document.querySelector('[data-gear-stage]')).toBeNull();
     expect(screen.getByRole('dialog', { name: 'Add an item' })).toBe(sheet);
     expect(within(sheet).getByLabelText('Item')).toHaveProperty('value', 'SM58');
@@ -332,7 +353,7 @@ describe('the gear page of a concert', () => {
   });
 
   it('edits and deletes an item from a tap on its label', async () => {
-    const writes = stubGearApi({ items: [AMPLI], copySource: null });
+    const writes = stubGearApi({ items: [AMPLI] });
     renderGearPage();
     fireEvent.click(await screen.findByRole('button', { name: 'Edit Ampli basse' }));
     const sheet = await screen.findByRole('dialog', { name: 'Edit the item' });
@@ -348,7 +369,7 @@ describe('the gear page of a concert', () => {
   });
 
   it('shows the missing session notice for a practice, which holds no gear', async () => {
-    stubGearApi({ items: [], copySource: null, gearStatus: 404 });
+    stubGearApi({ items: [], kind: 'practice' });
     await renderSettledGearPage();
     expect(screen.getByText('This session cannot be found.')).toBeTruthy();
   });
@@ -384,7 +405,7 @@ describe('the gear page of a concert', () => {
     });
 
     it('counts what is installed per holder, without what is fixed to the venue', async () => {
-      stubGearApi({ items: STAGED, copySource: null });
+      stubGearApi({ items: STAGED });
       renderGearPage();
       await screen.findByRole('button', { name: 'Borso: 0 installed out of 1' });
       expect(screen.getByRole('button', { name: 'Cosyn: 0 installed out of 0' })).toBeTruthy();
@@ -397,7 +418,7 @@ describe('the gear page of a concert', () => {
 
     it('gives the stage its own tab on a phone, so the list never sits under it', async () => {
       stubPhoneScreen();
-      stubGearApi({ items: STAGED, copySource: null });
+      stubGearApi({ items: STAGED });
       renderGearPage();
       const stageTab = await screen.findByRole('tab', { name: 'Stage' });
       expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
@@ -422,7 +443,7 @@ describe('the gear page of a concert', () => {
     });
 
     it('filters by holder and hides what is installed', async () => {
-      stubGearApi({ items: STAGED, copySource: null });
+      stubGearApi({ items: STAGED });
       renderGearPage();
       const venue = await screen.findByRole('button', { name: /^Punk Paradise: / });
       fireEvent.click(venue);
@@ -434,7 +455,7 @@ describe('the gear page of a concert', () => {
     });
 
     it('writes who has an item and whether it is installed, each on its own', async () => {
-      const writes = stubGearApi({ items: STAGED, copySource: null });
+      const writes = stubGearApi({ items: STAGED });
       renderGearPage();
       fireEvent.change(await screen.findByRole('combobox', { name: 'Who has XLR 3' }), {
         target: { value: COSYN.id },
@@ -453,7 +474,7 @@ describe('the gear page of a concert', () => {
     });
 
     it('opens the card of an item, walks to what it is connected to, and comes back', async () => {
-      stubGearApi({ items: STAGED, copySource: null });
+      stubGearApi({ items: STAGED });
       renderGearPage();
       fireEvent.click(await screen.findByRole('button', { name: 'Show Micro voix' }));
       const card = screen.getByRole('article', { name: 'Micro voix' });
@@ -468,7 +489,7 @@ describe('the gear page of a concert', () => {
     });
 
     it('keeps the card beside the stage on a wide page, its links the one list that scrolls', async () => {
-      stubGearApi({ items: STAGED, copySource: null });
+      stubGearApi({ items: STAGED });
       renderGearPage();
       fireEvent.click(await screen.findByRole('button', { name: 'Show Console' }));
       expect(screen.queryByRole('dialog')).toBeNull();
@@ -479,7 +500,7 @@ describe('the gear page of a concert', () => {
     });
 
     it('writes from the card, and opens the edit sheet', async () => {
-      const writes = stubGearApi({ items: STAGED, copySource: null });
+      const writes = stubGearApi({ items: STAGED });
       renderGearPage();
       fireEvent.click(await screen.findByRole('button', { name: 'Show Micro voix' }));
       fireEvent.change(screen.getByRole('combobox', { name: 'Who has Micro voix' }), {
@@ -497,7 +518,7 @@ describe('the gear page of a concert', () => {
     });
 
     it('offers no channel another item holds, and keeps the edited item its own', async () => {
-      stubGearApi({ items: STAGED, copySource: null });
+      stubGearApi({ items: STAGED });
       renderGearPage();
       const consoleSheet = await openEditSheet('Console');
       expect(listChannelOptions(consoleSheet)).not.toContain('3 · Lead vocal mic');
@@ -510,28 +531,25 @@ describe('the gear page of a concert', () => {
     });
 
     it('saves an item off the patch without moving it when the channel is left alone', async () => {
-      const writes = stubGearApi({ items: STAGED, copySource: null });
+      const writes = stubGearApi({ items: STAGED });
       renderGearPage();
       const sheet = await openEditSheet('Console');
       expect(readChannelField(sheet).value).toBe('none');
+      fireEvent.change(within(sheet).getByLabelText('Item'), { target: { value: 'Mixer' } });
       fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(writes).toHaveLength(1));
-      expect(writes[0]?.body).toStrictEqual({
-        label: 'Console',
-        status: 'asked_of_venue',
-        memberId: null,
-      });
+      expect(writes[0]?.body).toStrictEqual({ label: 'Mixer' });
     });
 
     it('leaves a sheet opened since alone when the save of a closed one ends', async () => {
       const answer = deferred<Response>();
       const writes = stubGearApi({
         items: STAGED,
-        copySource: null,
         writeAnswers: [answer.promise],
       });
       renderGearPage();
       const saved = await openEditSheet('Console');
+      fireEvent.change(within(saved).getByLabelText('Item'), { target: { value: 'Mixer' } });
       fireEvent.click(within(saved).getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(writes).toHaveLength(1));
       fireEvent.click(within(saved).getByRole('button', { name: 'Close' }));
@@ -545,7 +563,7 @@ describe('the gear page of a concert', () => {
     });
 
     it('clears the place of an item taken off its channel', async () => {
-      const writes = stubGearApi({ items: STAGED, copySource: null });
+      const writes = stubGearApi({ items: STAGED });
       renderGearPage();
       const sheet = await openEditSheet('Micro voix');
       fireEvent.change(readChannelField(sheet), { target: { value: 'none' } });
@@ -556,18 +574,18 @@ describe('the gear page of a concert', () => {
 
     it('says in the sheet that the only item on a channel could not be deleted', async () => {
       const answer = deferred<Response>();
-      stubGearApi({ items: [MIC], copySource: null, writeAnswers: [answer.promise] });
+      stubGearApi({ items: [MIC], writeAnswers: [answer.promise] });
       renderGearPage();
       const sheet = await openEditSheet('Micro voix');
       fireEvent.click(within(sheet).getByRole('button', { name: 'Delete' }));
       await waitFor(() => expect(document.querySelector('[data-gear-stage]')).toBeNull());
-      answer.resolve(jsonResponse({ error: 'boom' }, 500));
-      expect(await screen.findByText('The change could not be saved. Try again.')).toBeTruthy();
+      answer.resolve(jsonResponse({ error: 'boom' }, 409));
+      expect(await screen.findByText('The server refused a change.')).toBeTruthy();
       expect(screen.getByRole('dialog', { name: 'Edit the item' })).toBe(sheet);
     });
 
     it('lists the channels without the stage, each opening its item on the stage', async () => {
-      stubGearApi({ items: STAGED, copySource: null });
+      stubGearApi({ items: STAGED });
       renderGearPage();
       fireEvent.click(await screen.findByRole('tab', { name: 'Channels' }));
       expect(screen.getByText('La piste 5 est HS')).toBeTruthy();
@@ -582,7 +600,7 @@ describe('the gear page of a concert', () => {
     it('copies the channels as plain text, and says so', async () => {
       const writeText = vi.fn().mockResolvedValue(undefined);
       Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-      stubGearApi({ items: STAGED, copySource: null });
+      stubGearApi({ items: STAGED });
       renderGearPage();
       fireEvent.click(await screen.findByRole('tab', { name: 'Channels' }));
       fireEvent.click(screen.getByRole('button', { name: 'Copy the channels' }));
@@ -597,7 +615,7 @@ describe('the gear page of a concert', () => {
     it('says the browser refused the copy', async () => {
       const writeText = vi.fn().mockRejectedValue(new Error('denied'));
       Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-      stubGearApi({ items: STAGED, copySource: null });
+      stubGearApi({ items: STAGED });
       renderGearPage();
       fireEvent.click(await screen.findByRole('tab', { name: 'Channels' }));
       fireEvent.click(screen.getByRole('button', { name: 'Copy the channels' }));
@@ -608,7 +626,6 @@ describe('the gear page of a concert', () => {
       const answers = [deferred<Response>(), deferred<Response>()];
       const writes = stubGearApi({
         items: STAGED,
-        copySource: null,
         writeAnswers: answers.map((answer) => answer.promise),
       });
       renderGearPage();
@@ -626,7 +643,6 @@ describe('the gear page of a concert', () => {
       const answers = [deferred<Response>(), deferred<Response>()];
       const writes = stubGearApi({
         items: STAGED,
-        copySource: null,
         writeAnswers: answers.map((answer) => answer.promise),
       });
       renderGearPage();
@@ -634,14 +650,14 @@ describe('the gear page of a concert', () => {
       tick('Micro voix');
       tick('XLR 3');
       await waitFor(() => expect(isTicked('XLR 3')).toBe(true));
-      answers[0]?.resolve(jsonResponse({ error: 'boom' }, 500));
+      answers[0]?.resolve(jsonResponse({ error: 'boom' }, 409));
       expect(await screen.findByRole('alert')).toBeTruthy();
       await waitFor(() => expect(writes).toHaveLength(2));
       expect([isTicked('Micro voix'), isTicked('XLR 3')]).toEqual([false, true]);
     });
 
     it('says no channel is set, and offers no copy, when nothing on stage takes a channel', async () => {
-      stubGearApi({ items: [LIGHTS], copySource: null });
+      stubGearApi({ items: [LIGHTS] });
       renderGearPage();
       fireEvent.click(await screen.findByRole('tab', { name: 'Channels' }));
       expect(screen.getByText('No channel is set for this concert yet.')).toBeTruthy();
@@ -649,7 +665,7 @@ describe('the gear page of a concert', () => {
     });
 
     it('keeps the list when the device cannot draw the stage', async () => {
-      stubGearApi({ items: STAGED, copySource: null });
+      stubGearApi({ items: STAGED });
       renderGearPage();
       expect(
         await screen.findByText('This device cannot draw the stage in 3D. The list works.'),

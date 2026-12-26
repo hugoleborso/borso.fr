@@ -10,7 +10,9 @@ import {
 import { BrandLogo, type BrandName } from '../atoms/BrandLogo';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon, type IconName } from '../atoms/Icon';
-import { readMenuEntryTarget } from './menu-entry.utils';
+import { OfflineGlyph } from '../atoms/OfflineGlyph';
+import { useIsOnline } from '../../lib/online-status.hook';
+import { isMenuEntryCutOff, readMenuEntryTarget } from './menu-entry.utils';
 
 export interface MenuItem {
   readonly label: string;
@@ -18,6 +20,7 @@ export interface MenuItem {
   readonly brand?: BrandName;
   readonly tone: 'default' | 'danger';
   readonly isIconHidden?: boolean;
+  readonly needsNetwork?: boolean;
   readonly onSelect: () => void;
 }
 
@@ -73,6 +76,17 @@ const DIMMED_CLASS = 'cursor-default text-ink-faint hover:bg-transparent';
 
 const GAP_BELOW_THE_BUTTON_PX = 4;
 
+interface MenuItemMarkProps {
+  readonly item: MenuEntry;
+  readonly isCutOff: boolean;
+}
+
+function MenuItemMark({ item, isCutOff }: MenuItemMarkProps): JSX.Element {
+  if (isCutOff) return <OfflineGlyph />;
+  if (item.brand !== undefined) return <BrandLogo brand={item.brand} />;
+  return <Icon name={item.icon} className={item.isIconHidden ? 'invisible' : undefined} />;
+}
+
 // @FollowsBlueprint molecule-presentational
 export function Menu({
   label,
@@ -80,6 +94,7 @@ export function Menu({
   trigger = MORE_TRIGGER,
   placement = 'bottom end',
 }: MenuProps): JSX.Element {
+  const isOnline = useIsOnline();
   return (
     <MenuTrigger>
       <MenuButton
@@ -101,34 +116,33 @@ export function Menu({
           // eslint-disable-next-line borso/no-vertical-scroll-container -- the entries, the one list of a popover the library caps to the room left on the screen
           className="m-0 max-h-[inherit] min-w-44 list-none overflow-y-auto overscroll-contain rounded-md bg-raised p-1 text-ink shadow-raised"
         >
-          {items.map((item) => (
-            <MenuListItem
-              key={item.label}
-              textValue={item.label}
-              {...readMenuEntryTarget(item)}
-              className={composeClassName(
-                'flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-sm border-0 bg-transparent px-3 text-left text-meta hover:bg-hover',
-                ITEM_TONE_CLASS[item.tone],
-                'hint' in item && DIMMED_CLASS,
-              )}
-            >
-              {item.brand === undefined ? (
-                <Icon name={item.icon} className={item.isIconHidden ? 'invisible' : undefined} />
-              ) : (
-                <BrandLogo brand={item.brand} />
-              )}
-              {'hint' in item && item.hint !== null ? (
-                <span className="flex min-w-0 flex-col py-1 leading-tight">
-                  <Text slot="label">{item.label}</Text>
-                  <Text slot="description" className="text-label font-normal">
-                    {item.hint}
-                  </Text>
-                </span>
-              ) : (
-                item.label
-              )}
-            </MenuListItem>
-          ))}
+          {items.map((item) => {
+            const isCutOff = isMenuEntryCutOff(item, isOnline);
+            return (
+              <MenuListItem
+                key={item.label}
+                textValue={item.label}
+                {...readMenuEntryTarget(item, isOnline)}
+                className={composeClassName(
+                  'flex min-h-11 w-full cursor-pointer items-center gap-2 rounded-sm border-0 bg-transparent px-3 text-left text-meta hover:bg-hover',
+                  ITEM_TONE_CLASS[item.tone],
+                  ('hint' in item || isCutOff) && DIMMED_CLASS,
+                )}
+              >
+                <MenuItemMark item={item} isCutOff={isCutOff} />
+                {'hint' in item && item.hint !== null ? (
+                  <span className="flex min-w-0 flex-col py-1 leading-tight">
+                    <Text slot="label">{item.label}</Text>
+                    <Text slot="description" className="text-label font-normal">
+                      {item.hint}
+                    </Text>
+                  </span>
+                ) : (
+                  item.label
+                )}
+              </MenuListItem>
+            );
+          })}
         </MenuList>
       </Popover>
     </MenuTrigger>

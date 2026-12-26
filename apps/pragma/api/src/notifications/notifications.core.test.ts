@@ -6,7 +6,6 @@ import {
   buildNotificationUrl,
   countDelivered,
   isCategoryEnabled,
-  NOTIFICATION_CATEGORIES,
   type NotificationEvent,
   selectCategory,
   selectExpiredEndpoints,
@@ -151,14 +150,6 @@ describe('buildCategoryToggles', () => {
       { category: 'sessions', enabled: false },
       { category: 'setlists', enabled: true },
       { category: 'streak', enabled: true },
-    ]);
-    expect(NOTIFICATION_CATEGORIES).toEqual([
-      'takes',
-      'take_comments',
-      'songs',
-      'sessions',
-      'setlists',
-      'streak',
     ]);
   });
 });

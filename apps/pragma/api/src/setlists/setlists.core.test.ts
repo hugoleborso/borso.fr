@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildSetlistSummaries,
   isSetlistRenamable,
+  placeSetlistsInSessions,
   projectSetlist,
   resolveSetlistKind,
   selectAudienceChoiceSetlistId,
@@ -197,6 +198,40 @@ describe('buildSetlistSummaries', () => {
         sessionIds: [],
         spotifyPlaylist: null,
       },
+    ]);
+  });
+});
+
+describe('placeSetlistsInSessions', () => {
+  const [summary] = buildSetlistSummaries(
+    [{ id: 'a', name: 'Set 1', kind: 'manual', status: 'voting', spotifyPlaylist: null }],
+    [],
+    [],
+  );
+  const summaries = summary === undefined ? [] : [summary];
+
+  it('adds the target and the place in each session of that setlist only', () => {
+    expect(
+      placeSetlistsInSessions(
+        summaries,
+        [{ id: 'a', targetSongCount: 8 }],
+        [
+          { setlistId: 'a', sessionId: 'concert-1', position: 1 },
+          { setlistId: 'z', sessionId: 'concert-1', position: 0 },
+        ],
+      ),
+    ).toEqual([
+      {
+        ...summary,
+        targetSongCount: 8,
+        sessionPlaces: [{ sessionId: 'concert-1', position: 1 }],
+      },
+    ]);
+  });
+
+  it('reads a setlist with no target and no session as such', () => {
+    expect(placeSetlistsInSessions(summaries, [], [])).toEqual([
+      { ...summary, targetSongCount: null, sessionPlaces: [] },
     ]);
   });
 });

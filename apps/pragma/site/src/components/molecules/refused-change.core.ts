@@ -1,5 +1,5 @@
 import type { WrittenApiRoot } from '@domain/stale-scope.core';
-import type { RefusedChange } from '../../lib/outbox.core';
+import type { ToldRefusal } from '../../lib/band/told-refusals.core';
 import { readInspirationRefusalBody } from '../../lib/queries/inspiration-refusal.core';
 import { readSketchRefusalBody } from '../../lib/queries/sketch-refusal.core';
 import { readTrackHolder } from '../../lib/queries/song-save-refusal.core';
@@ -67,14 +67,21 @@ export function selectNumberLabelKey(
 export type RefusalSentenceKey =
   | 'common.changesRefused'
   | 'common.changeNotSaved'
-  | 'common.changeRefused';
+  | 'common.changeRefused'
+  | 'common.alreadyDeleted'
+  | 'common.changeOnDeleted';
 
 // @FollowsBlueprint core-label-key
 export function selectRefusalSentenceKey(
-  { canSendAgain }: Pick<RefusedChange, 'canSendAgain'>,
+  {
+    canSendAgain,
+    deleted,
+    isDeletion,
+  }: Pick<ToldRefusal, 'canSendAgain' | 'deleted' | 'isDeletion'>,
   isAlone: boolean,
 ): RefusalSentenceKey {
   if (!isAlone) return 'common.changesRefused';
+  if (deleted !== null) return isDeletion ? 'common.alreadyDeleted' : 'common.changeOnDeleted';
   return canSendAgain ? 'common.changeNotSaved' : 'common.changeRefused';
 }
 
@@ -90,6 +97,6 @@ export function hasMoreToShow({
   typedTexts,
   typedNumbers,
   canSendAgain,
-}: Pick<RefusedChange, 'typedTexts' | 'typedNumbers' | 'canSendAgain'>): boolean {
+}: Pick<ToldRefusal, 'typedTexts' | 'typedNumbers' | 'canSendAgain'>): boolean {
   return canSendAgain || typedTexts.length + typedNumbers.length > 0;
 }

@@ -31,11 +31,15 @@ describe('selectNumberLabelKey', () => {
 
 describe('selectRefusalSentenceKey', () => {
   it.each([
-    ['common.changeRefused', false, true],
-    ['common.changeNotSaved', true, true],
-    ['common.changesRefused', true, false],
-  ])('says %s', (key, canSendAgain, isAlone) => {
-    expect(selectRefusalSentenceKey({ canSendAgain }, isAlone)).toBe(key);
+    ['common.changeRefused', {}, true],
+    ['common.changeNotSaved', { canSendAgain: true }, true],
+    ['common.changesRefused', { canSendAgain: true }, false],
+    ['common.changesRefused', { deleted: { name: null } }, false],
+    ['common.changeOnDeleted', { deleted: { name: null } }, true],
+    ['common.alreadyDeleted', { deleted: { name: null }, isDeletion: true }, true],
+  ])('says %s', (key, over, isAlone) => {
+    const refusal = { canSendAgain: false, isDeletion: false, deleted: null, ...over };
+    expect(selectRefusalSentenceKey(refusal, isAlone)).toBe(key);
   });
 });
 

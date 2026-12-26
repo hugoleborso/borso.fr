@@ -1,36 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError } from '../api.client';
-import { isInspirationDeletedMeanwhile, readInspirationRefusal } from './inspiration-refusal.core';
+import { readInspirationRefusalBody } from './inspiration-refusal.core';
 
 // @FollowsBlueprint test-pure-unit
-describe('readInspirationRefusal', () => {
+describe('readInspirationRefusalBody', () => {
   it('reads the sketches that still use an inspiration', () => {
-    const error = new ApiError(409, 'delete 409', {
-      error: 'inspiration-in-use',
-      sketches: [{ compositionId: 'composition-1', title: 'New 7' }],
-    });
-    expect(readInspirationRefusal(error)).toEqual({
+    const sketches = [{ compositionId: 'composition-1', title: 'New 7' }];
+    expect(readInspirationRefusalBody({ error: 'inspiration-in-use', sketches })).toEqual({
       kind: 'inspiration-in-use',
-      sketches: [{ compositionId: 'composition-1', title: 'New 7' }],
+      sketches,
     });
   });
 
   it('reads an inspiration another member deleted', () => {
-    const error = new ApiError(404, 'update 404', { error: 'inspiration-not-found' });
-    expect(readInspirationRefusal(error)).toEqual({ kind: 'inspiration-not-found' });
+    expect(readInspirationRefusalBody({ error: 'inspiration-not-found' })).toEqual({
+      kind: 'inspiration-not-found',
+    });
   });
 
-  it('leaves any other failure to the notice, a gateway page or a thrown error alike', () => {
-    for (const error of [new ApiError(502, 'delete 502', '<html>'), new Error('offline')]) {
-      expect(readInspirationRefusal(error)).toBeNull();
+  it('reads no refusal from another answer, a gateway page included', () => {
+    for (const body of ['<html>', null, { error: 'boom' }]) {
+      expect(readInspirationRefusalBody(body)).toBeNull();
     }
-  });
-
-  it('tells an inspiration another member deleted from any other refusal', () => {
-    const deleted = new ApiError(404, 'delete 404', { error: 'inspiration-not-found' });
-    const inUse = new ApiError(409, 'delete 409', { error: 'inspiration-in-use', sketches: [] });
-    expect(isInspirationDeletedMeanwhile(deleted)).toBe(true);
-    expect(isInspirationDeletedMeanwhile(inUse)).toBe(false);
-    expect(isInspirationDeletedMeanwhile(new Error('offline'))).toBe(false);
   });
 });

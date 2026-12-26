@@ -16,7 +16,7 @@ export function SessionAudiencePage(): JSX.Element {
   const { t } = useTranslation();
   const labelOf = useSessionLabel();
   const { sessionId } = useParams<{ sessionId: string }>();
-  const sessionQuery = useSession(sessionId ?? '', sessionId !== undefined);
+  const sessionQuery = useSession(sessionId ?? '');
   const session = sessionQuery.data?.session ?? null;
   const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
 

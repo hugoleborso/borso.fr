@@ -72,7 +72,7 @@ They cover replies, documents, commits and PR bodies.
 - Never fabricate a link, citation or transcript reference. Link only what you produced or read this session.
 - Ask one closed question at a time, in the words the operator sees on the screen, with one concrete example, its options and your recommendation. Each option says what he would see happen day to day once it ships, such as CI running again at every push. He reads no file in the repository: a session, often "Borso Admin", reads them for him, so no option asks him to.
 - Do not narrate what is done. Report the result and what is left.
-- Never document what goes stale or makes writers collide, such as a list of files, entries, apps or a count of them. Say how to find them instead, with `ls` or `grep`.
+- Never document what goes stale or makes writers collide, such as a list of files, entries, apps or a count of them. Say how to find them instead, with `ls` or `grep`. The state of a moment is the same: never write that something has not run, is not tried, is new or is the first, even with a date. Before you repeat such a sentence from a document, check it.
 - Documents for agents also follow `/writing-for-agents`. Markdown is formatted by hand.
 
 ## Parallel agents

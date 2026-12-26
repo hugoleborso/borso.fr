@@ -20,6 +20,7 @@ import {
   removeTake,
   removeTakeComment,
 } from './takes.service';
+import { getAllTakeComments } from './whole-band-takes.service';
 
 const NOT_FOUND_STATUS = 404;
 const UNPROCESSABLE_STATUS = 422;
@@ -65,6 +66,9 @@ export function buildTakesRouter() {
       const outcome = await removeTake(id);
       if (outcome === 'not-found') return context.json({ error: outcome }, NOT_FOUND_STATUS);
       return context.json({ id, deleted: true });
+    })
+    .get('/comments', async (context) => {
+      return context.json({ comments: await getAllTakeComments() });
     })
     .get('/:id/comments', zValidator('param', takePathSchema), async (context) => {
       const outcome = await getCommentsOfTake(context.req.valid('param').id);
