@@ -2,7 +2,7 @@ import { PAINT_NAMES } from '@site/styles/player-colours.utils';
 import { describe, expect, it } from 'vitest';
 import { HEX_RADIUS } from './board-geometry.core';
 import { MARK } from './board-proportions.utils';
-import { measureRise } from './board-tilt.utils';
+import { measureRise, SEEN_DEPTH } from './board-tilt.utils';
 import { traceShape } from './board-shape.utils';
 import {
   boxChosenDisc,
@@ -232,6 +232,7 @@ describe('measureFigureReach', () => {
     const { rim, thickness, radius } = MARK.disc;
     const { across, down } = measureDisc('walled-city', true);
     expect(across).toBeGreaterThan(HEX_RADIUS * radius['walled-city']);
+    expect(down).toBeCloseTo(across * SEEN_DEPTH, PIXEL_DIGITS);
     expect(measureDisc('walled-city', false).across).toBe(HEX_RADIUS * radius['walled-city']);
     expect(reach.right).toBeCloseTo(across + (HEX_RADIUS * rim) / 2, PIXEL_DIGITS);
     expect(reach.left).toBeCloseTo(-across - (HEX_RADIUS * rim) / 2, PIXEL_DIGITS);

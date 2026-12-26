@@ -207,12 +207,12 @@ describe('standPorts', () => {
     const home = placeOffCoast(degrees, -0.5, 0);
     const beside = placeOffCoast(degrees, 0, -Math.sqrt(3) / 2);
     const frontWall = traceShape([
-      placeOffCoast(degrees, 0.8, -2),
-      placeOffCoast(degrees, 0.8, 2),
+      placeOffCoast(degrees, 0.55, -2),
+      placeOffCoast(degrees, 0.55, 2),
       placeOffCoast(degrees, 4, 2),
       placeOffCoast(degrees, 4, -2),
     ]);
-    const room = { scale: 0.9, tokenRadius: 0, keepsToItsTile: true, controls: [frontWall] };
+    const room = { scale: 0.8, tokenRadius: 0, keepsToItsTile: true, controls: [frontWall] };
     const alone = moorOne(faceCoast(degrees), { ...room, landCentres: [home] });
     const shared = moorOne(faceCoast(degrees), { ...room, landCentres: [home, beside] });
     expect(shared.ship).toEqual(alone.ship);
