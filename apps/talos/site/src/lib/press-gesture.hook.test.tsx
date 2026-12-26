@@ -215,6 +215,15 @@ describe('usePressGesture long press', () => {
     expect(onLongPress).not.toHaveBeenCalled();
   });
 
+  it('does not fire when the card left the screen under the finger', () => {
+    const onLongPress = vi.fn();
+    const { unmount } = render(<OffsetProbe options={{ onLongPress }} />);
+    pressCard();
+    unmount();
+    hold(LONG_PRESS_DELAY_MS);
+    expect(onLongPress).not.toHaveBeenCalled();
+  });
+
   it('does not fire when the finger moved before the delay', () => {
     const onLongPress = vi.fn();
     render(<OffsetProbe options={{ onLongPress }} />);

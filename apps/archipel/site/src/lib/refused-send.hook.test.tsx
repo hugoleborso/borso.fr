@@ -113,6 +113,16 @@ describe('useRefusedSend', () => {
     expect(readText('live')).toBe('spot-taken@8');
   });
 
+  it('leaves no timer behind when the table leaves the screen', () => {
+    const play = fakePlay({ refusal: 'spot-taken', revision: 8 });
+    const { unmount } = render(<RefusalProbe play={play} revision={8} />);
+    act(() => {
+      screen.getByText('send').click();
+    });
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('records nothing for an applied action', () => {
     const play = fakePlay({ refusal: null, revision: 9 });
     render(<RefusalProbe play={play} revision={8} />);

@@ -1,5 +1,6 @@
 import { SEARCH_QUERY_MAX_LENGTH } from '@domain/search.core';
-import type { JSX } from 'react';
+import { useSettledValue } from '@borso/shared/settled-value/settled-value.hook';
+import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { Card } from '../atoms/Card';
@@ -11,7 +12,6 @@ import { EmptyState } from '../molecules/EmptyState';
 import { QueryState } from '../molecules/QueryState';
 import { SearchResultRow } from '../molecules/SearchResultRow';
 import { openActionSheet } from '../../lib/action-sheet.hook';
-import { useDebouncedValue } from '../../lib/debounced-value.hook';
 import { useBrainSearch } from '../../lib/queries/brain.queries';
 import { readTitleText } from '../../lib/plain-text.core';
 import { buildPageHref } from '../../lib/wikilinks.core';
@@ -30,8 +30,9 @@ const ROOM_CLASS_NAME =
 // @FollowsBlueprint organism-query-owning
 export function BrainSearch(): JSX.Element {
   const { t } = useTranslation();
-  const search = useDebouncedValue('', SEARCH_DEBOUNCE_MS);
-  const query = normaliseSearchQuery(search.settledValue);
+  const [typedQuery, setTypedQuery] = useState('');
+  const { settledValue, settleLater } = useSettledValue('', SEARCH_DEBOUNCE_MS);
+  const query = normaliseSearchQuery(settledValue);
   const isSearchable = isSearchableQuery(query);
   const searchHits = useBrainSearch(query, isSearchable);
 
@@ -50,8 +51,11 @@ export function BrainSearch(): JSX.Element {
           <Input
             type="search"
             maxLength={SEARCH_QUERY_MAX_LENGTH}
-            value={search.value}
-            onChange={(event) => search.onValueChanged(event.target.value)}
+            value={typedQuery}
+            onChange={(event) => {
+              setTypedQuery(event.target.value);
+              settleLater(event.target.value);
+            }}
             placeholder={t('brain.search.placeholder')}
             className="pl-10"
             enterKeyHint="search"

@@ -5,7 +5,7 @@ import { useForm } from '@tanstack/react-form';
 import { type JSX, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
-import { useSettledValue } from '../../lib/settled-value.hook';
+import { useSettledValue } from '@borso/shared/settled-value/settled-value.hook';
 import { useSuggestionSearch } from '../../lib/queries/audience.queries';
 import {
   useAmendRegistration,

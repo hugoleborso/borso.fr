@@ -577,7 +577,8 @@ Each was seen by its validators, on 0.45.0.
 ## Traps seen on PR #556 and PR #563 (December 2026)
 
 - A fresh session prints that Chrome is behind the stable release and to run `agent-browser install`. Ignore it. The container's browser is the pinned one, and that command is forbidden here.
-- `--lang=fr-FR` leaves `navigator.languages` at `en-US`. `AGENT_BROWSER_ARGS='--accept-lang=fr-FR,fr'` with `LANGUAGE=fr` changes it, before the daemon starts.
+- A session started with no window size opens at 1280 x 577, under every size a screen must fit, so the scroll check printed a finding on a sound screen (PR #603). `.claude/settings.json` sets `AGENT_BROWSER_ARGS` to `--window-size=1280,863`, which gives 1280 x 720 (measured on 0.45.1). A command that sets its own `AGENT_BROWSER_ARGS` repeats that flag.
+- `--lang=fr-FR` leaves `navigator.languages` at `en-US`. `AGENT_BROWSER_ARGS='--window-size=1280,863,--accept-lang=fr-FR,fr'` with `LANGUAGE=fr` changes it, before the daemon starts.
 - `open` on another URL keeps the page it left, and its WebSocket, for over 60 s. `close` drops both within 3 s, so close the session to test a player who leaves.
 
 ## Playwright's first page is not always agent-browser's (PR #576, December 2026)

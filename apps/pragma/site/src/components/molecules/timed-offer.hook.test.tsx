@@ -61,6 +61,15 @@ describe('useTimedOffer', () => {
     expect(result.current.offered).toBeNull();
   });
 
+  it('leaves no timer behind when its component leaves the screen', () => {
+    const { result, unmount } = renderHook(() => useTimedOffer<string>(OFFER_MS));
+    act(() => {
+      result.current.present('first');
+    });
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
   it('keeps the offer shown when an older one is withdrawn', () => {
     const { result } = renderHook(() => useTimedOffer<string>(OFFER_MS));
     act(() => {

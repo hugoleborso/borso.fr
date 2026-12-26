@@ -4,7 +4,7 @@ triggers:
   paths:
     - 'docs/features/pragma/*/validation/**'
   commands:
-    - 'localhost:\d+/api/auth'
+    - '/api/auth/login'
     - 'localhost:\d+/(setlists|catalog|sessions|songs)/[0-9a-f]{8}-'
   output:
     - '"error":\s*"rate-limited"'
