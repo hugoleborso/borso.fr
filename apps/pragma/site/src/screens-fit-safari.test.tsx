@@ -48,6 +48,7 @@ const CUT_ON_A_LOW_PHONE_LITERAL_PATTERN =
   /['"`][^'"`\n]*low-phone(?:-with-strip)?:(?:line-clamp-\d|truncate)/g;
 const CUT_OF_AN_EXTREME_NAME_PATTERN =
   /(?:(?:isExtremeName|hasExtremeName)\([\w.]+\)|isSubtitleCut|isTitleOnOneLine) &&\s*$|const LOW_PHONE_CUT_CLASS = $/;
+const SENTENCE_SHOWN_AS_A_NAME_PATTERN = /<RecordName\s+name=\{t\([\s\S]*?\)\}\s*(\w*)/g;
 const HIDING_PATTERN = /sr-only|hidden/;
 const HEIGHT_LIMITED_FILES = [
   './components/molecules/sheet.variants.ts',
@@ -189,6 +190,29 @@ describe('screens in Safari on a small phone', () => {
       .map((element) => element.className)
       .filter((className) => CUT_ON_A_PHONE_PATTERN.test(className));
     expect(cutClasses).toEqual([]);
+  });
+
+  it('judges the names of a sentence, never the length of the sentence', () => {
+    const wish = `Would love to hear ${LONGEST_WHOLE_NAME} by ${LONGEST_WHOLE_NAME}`;
+    const wishOfExtreme = `Would love to hear ${LONG_NAME}`;
+    render(
+      <>
+        <RecordName name={wish} namesInSentence={[LONGEST_WHOLE_NAME, LONGEST_WHOLE_NAME]} />
+        <RecordName name={wishOfExtreme} namesInSentence={[LONG_NAME]} />
+      </>,
+    );
+    expect(screen.getByTitle(wish).className).not.toContain('line-clamp');
+    expect(screen.getByTitle(wishOfExtreme).className).toContain('line-clamp');
+  });
+
+  it('names the records of every sentence it may cut', () => {
+    const sentences = Object.entries(SOURCES).flatMap(([file, source]) =>
+      [...source.matchAll(SENTENCE_SHOWN_AS_A_NAME_PATTERN)].map(
+        ([, nextProperty]) => `${file} ${nextProperty}`,
+      ),
+    );
+    expect(sentences).toHaveLength(4);
+    expect(sentences.filter((sentence) => !sentence.endsWith(' namesInSentence'))).toEqual([]);
   });
 
   it('cuts on a low phone only behind the rule of 48 characters', () => {

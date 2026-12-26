@@ -92,6 +92,7 @@ function RegistrationDetails({ registration }: RegistrationDetailsProps): JSX.El
       {registration.comingFor === null ? null : (
         <RecordName
           name={t('sessions.comingFor', { name: registration.comingFor.firstName })}
+          namesInSentence={[registration.comingFor.firstName]}
           keptLines="one"
           className="text-meta text-ink-soft low-phone:col-span-full"
         />
@@ -102,6 +103,7 @@ function RegistrationDetails({ registration }: RegistrationDetailsProps): JSX.El
             title: registration.wishedSong.title,
             artist: registration.wishedSong.artist,
           })}
+          namesInSentence={[registration.wishedSong.title, registration.wishedSong.artist]}
           keptLines="one"
           className="text-meta text-ink-soft low-phone:col-span-full"
         />

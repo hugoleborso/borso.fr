@@ -243,7 +243,12 @@ function SetlistSongPickerContent({
   return (
     <Sheet
       size="full"
-      title={<RecordName name={t('setlist.addSongsTitle', { name: setlistName })} />}
+      title={
+        <RecordName
+          name={t('setlist.addSongsTitle', { name: setlistName })}
+          namesInSentence={[setlistName]}
+        />
+      }
       label={t('setlist.addSongsTitle', { name: setlistName })}
       onClose={onClose}
       subheader={

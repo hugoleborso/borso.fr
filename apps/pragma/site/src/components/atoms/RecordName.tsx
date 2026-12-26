@@ -6,6 +6,7 @@ export type KeptLines = 'one' | 'two' | 'three';
 
 interface RecordNameProps {
   readonly name: string;
+  readonly namesInSentence?: readonly string[];
   readonly keptLines?: KeptLines;
   readonly className?: string;
   readonly children?: ReactNode;
@@ -20,6 +21,7 @@ const EXTREME_LINES_CLASS = {
 // @FollowsBlueprint atom-plain
 export function RecordName({
   name,
+  namesInSentence = [name],
   keptLines = 'two',
   className,
   children,
@@ -29,7 +31,7 @@ export function RecordName({
       title={name}
       className={composeClassName(
         'block min-w-0 break-words',
-        hasExtremeName(name) && EXTREME_LINES_CLASS[keptLines],
+        namesInSentence.some(hasExtremeName) && EXTREME_LINES_CLASS[keptLines],
         className,
       )}
     >

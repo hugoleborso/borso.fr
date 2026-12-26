@@ -17,6 +17,7 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { SessionGearPage } from './SessionGearPage';
 
+const LOCKED_LIST_CLASS = 'in-data-fits-screen:overflow-y-auto';
 const CONCERT_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
 const EARLIER_CONCERT_ID = 'bbbbbbbb-2222-4222-8222-222222222222';
 const BORSO = { id: 'cccccccc-3333-4333-8333-333333333333', firstName: 'Borso', color: '#2d5fa0' };
@@ -410,7 +411,14 @@ describe('the gear page of a concert', () => {
 
       fireEvent.click(screen.getByRole('tab', { name: 'Gear' }));
       expect(readShownRows()).toEqual(['Show Micro voix', 'Show XLR 3', 'Show Console']);
-      expect(document.querySelector('[data-fits-screen]')).not.toBeNull();
+      const lockedScreen = document.querySelector('[data-fits-screen]');
+      expect(lockedScreen).not.toBeNull();
+      expect(lockedScreen?.querySelector('ul')?.className).toContain(LOCKED_LIST_CLASS);
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Channels' }));
+      expect(document.querySelector('[data-fits-screen] ul')?.className).toContain(
+        LOCKED_LIST_CLASS,
+      );
     });
 
     it('filters by holder and hides what is installed', async () => {
