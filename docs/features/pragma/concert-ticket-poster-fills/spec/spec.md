@@ -45,10 +45,12 @@ A4 poster):
 5. While the poster loads, or if it fails to load, its part is an A4 frame.
    On a stacked ticket the frame is as wide as an A4 poster at the cap, or
    the full width when that is narrower. A poster partly received is neither
-   cropped nor stretched, so a tall one has a black band on each side of it.
-   A wide one takes its own height. Once a poster has loaded, the ticket
-   keeps the poster's width while a member's next one loads. It returns to
-   the A4 frame when that one fails, or when no poster was left on screen.
+   cropped nor stretched. Where its proportions are not the frame's, black
+   shows beside it or above and below it until it has loaded. Once a poster
+   has loaded, the ticket keeps the poster's width while a member's next one
+   loads. It returns to the A4 frame when that one fails, or when no poster
+   was left on screen. From 768 px the action bar of a stacked ticket spans
+   the screen, and its buttons keep a 440 px column.
 6. At 375 px wide the page does not scroll sideways.
 7. Visual validation found that a ticket without a poster, from 768 to
    1023 px, wrote "Punk Paradise" at 60 px in a 248 px column, so "Paradise"
