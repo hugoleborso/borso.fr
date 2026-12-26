@@ -11,6 +11,8 @@ vi.mock('./table-sound.adapter', () => ({ playTableSounds: vi.fn() }));
 
 type Play = PlaySender;
 
+const onRefused = vi.fn();
+
 const BUILD: Action = { type: 'place-road', edge: 12 };
 
 interface Sent {
@@ -38,7 +40,7 @@ function RefusalProbe({
   readonly revision: number;
   readonly onDone?: () => void;
 }) {
-  const { refusals, live, send } = useRefusedSend(play, 0, revision);
+  const { refusals, live, send } = useRefusedSend(play, 0, revision, onRefused);
   return (
     <div>
       <p data-testid="refusals">
@@ -61,6 +63,7 @@ describe('useRefusedSend', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.mocked(playTableSounds).mockClear();
+    onRefused.mockClear();
   });
   afterEach(() => {
     cleanup();
@@ -75,6 +78,7 @@ describe('useRefusedSend', () => {
     });
     expect(readText('live')).toBe('spot-taken@8');
     expect(vi.mocked(playTableSounds).mock.calls).toStrictEqual([[['refused']]]);
+    expect(onRefused).toHaveBeenCalledOnce();
     act(() => {
       vi.advanceTimersByTime(REFUSAL_SHOWN_MILLISECONDS - 1);
     });
@@ -122,6 +126,7 @@ describe('useRefusedSend', () => {
     expect(readText('refusals')).toBe('');
     expect(readText('live')).toBe('none');
     expect(vi.mocked(playTableSounds)).not.toHaveBeenCalled();
+    expect(onRefused).not.toHaveBeenCalled();
   });
 
   it('sends the action with the revision on screen, and calls back once it is applied', () => {

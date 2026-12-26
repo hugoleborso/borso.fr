@@ -66,7 +66,13 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const awaited = hand.selectAwaitedAction(pending, play, view.revision);
   const [sheet, setSheet] = useState<OpenSheet>(null);
   const planning = useBuildPlanning(cache.code, view, chosenBuild);
-  const { refusals, live: lastRefusal, send } = useRefusedSend(play, own, view.revision);
+  const {
+    refusals,
+    live: lastRefusal,
+    send,
+  } = useRefusedSend(play, own, view.revision, () =>
+    setSheet((open) => (open === 'build' ? null : open)),
+  );
   const panels = screen.projectPanels(shown);
   const ownPanel = panels.find((panel) => panel.seat === own) ?? null;
   const ownColour = ownPanel?.colour ?? null;

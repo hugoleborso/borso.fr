@@ -270,6 +270,23 @@ describe('GameScreen on a wide window', () => {
     expect(list.textContent).not.toContain(sentence);
   });
 
+  it('closes the pieces when an action is refused, so its sentence is read in the log they covered', async () => {
+    stubRefusal();
+    show({ view: { ...buyingView(), legalActions: [{ type: 'end-turn' }] } });
+    press(translate('build.title'));
+    expect(document.querySelectorAll('[data-build]')).toHaveLength(4);
+    const endTurn = [...document.querySelectorAll('button')].find(
+      (button) => button.textContent === translate('corner.end-turn'),
+    );
+    act(() => endTurn?.click());
+    await act(async () => {
+      await vi.waitFor(() => {
+        expect(getOpenLog().textContent).toContain(translateLog('refusal.wrong-phase'));
+      });
+    });
+    expect(document.querySelectorAll('[data-build]')).toHaveLength(0);
+  });
+
   it('moves a refused action into the whole list once the time of the strip is over', async () => {
     stubRefusal();
     show({});

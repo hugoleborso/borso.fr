@@ -884,9 +884,10 @@ Lives in: `site/src/lib/board/`, `site/src/components/organisms/`
 ## Board mark
 
 What the board draws on a board target. The sun treatment inlays a tile in
-yellow, sets a yellow round on an empty corner and a yellow disc under a figure. The lamp treatment dims
-the board and keeps lit the edges and the tiles a blocker may go to. The chosen
-spot is the one an open choice, a move in progress or an action awaited names.
+yellow, sets a yellow round on an empty corner and a yellow disc under a figure.
+The lamp treatment dims the board and keeps lit the edges and the tiles a
+blocker may go to. The chosen spot is the one an open choice, a move in progress
+or an action awaited names.
 
 Lives in: `site/src/components/organisms/`
 
@@ -976,11 +977,12 @@ Lives in: `site/src/styles/`
 ## Row of actions
 
 The row under the board that answers the moment. It stands beside the hand on a
-wide table. It holds « Construire », the log button and at most one yellow button, the main action: roll, end the turn, pass, or
-« Fini » with the count of votes in a rush. The log button is round while the
-player acts. It is wide with the latest line while the player waits, and it
-gives the whole sentence of a refusal. A wide table has no log button, because
-its log is always open.
+wide table. It holds « Construire », the log button and at most one yellow
+button, the main action. That is roll, end the turn, pass, or « Fini » with the
+count of votes in a rush. The log button is round while the player acts. It is
+wide with the latest line while the player waits, and it gives the whole
+sentence of a refusal. A wide table has no log button, because its log is always
+open.
 
 Lives in: `site/src/components/organisms/`
 
@@ -1006,6 +1008,7 @@ cities game, then one row per piece with its price and how many are left. A card
 of a price the hand misses is an empty outline. A piece the server gives for free
 shows no price. It is a sheet on a phone, and covers the log on a wide table. It
 closes once a row is pressed, and the button then carries the name of the piece.
+It closes on a refused action too, so its sentence shows in the log.
 
 Lives in: `site/src/components/organisms/`, `site/src/lib/`
 

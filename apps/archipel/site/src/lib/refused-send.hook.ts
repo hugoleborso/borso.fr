@@ -25,6 +25,7 @@ export function useRefusedSend(
   play: PlaySender,
   own: SeatIndex | null,
   revision: number,
+  onRefused: () => void,
 ): RefusedSend {
   const [refusals, setRefusals] = useState<readonly RefusalNote[]>([]);
   const [expiredThroughId, setExpiredThroughId] = useState(0);
@@ -39,6 +40,7 @@ export function useRefusedSend(
             onDone?.();
             return;
           }
+          onRefused();
           playTableSounds(['refused']);
           lastId.current += 1;
           const id = lastId.current;
