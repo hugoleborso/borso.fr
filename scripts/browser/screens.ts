@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { SCREENS, SCROLL_SCAN } from '../hooks/checks/screen-fits.core';
+import { LAYOUT_SCAN } from '../screens/layout-scan-script';
+import type { LayoutDefect } from '../screens/layout-scan';
 import { pause } from './cdp-session';
 
 const SETTLE_MILLISECONDS = 600;
@@ -15,7 +17,7 @@ const PAGE_LAYOUT = `(() => {
 const [folder = '', ...flags] = process.argv.slice(2);
 if (folder === '' || folder.startsWith('-')) {
   process.stderr.write(
-    'usage: pnpm exec tsx scripts/browser/screens.ts <folder> [agent-browser flags, such as --session <label>]\nShoots the open page on each screen every app covers, and prints what scrolls where it must fit.\n',
+    'usage: pnpm exec tsx scripts/browser/screens.ts <folder> [agent-browser flags, such as --session <label>]\nShoots the open page on each screen every app covers, and prints what scrolls where it must fit, is cut, covered or squeezed.\n',
   );
   process.exit(2);
 }
@@ -36,7 +38,14 @@ for (const { width, height, fits } of SCREENS) {
   const scan = fits
     ? browse('eval', SCROLL_SCAN)
     : 'may scroll: look that every part can be reached';
+  const misfits: readonly LayoutDefect[] = JSON.parse(
+    browse('eval', `(${LAYOUT_SCAN})(${String(fits)})`),
+  );
   process.stdout.write(
     `${size} ${scan === '"[]"' ? 'scrolls nowhere but through one list' : scan}\n`,
   );
+  for (const { kind, element, measure, by } of misfits)
+    process.stdout.write(
+      `  ${kind}: ${element}, ${measure}${by === undefined ? '' : `, by ${by}`}\n`,
+    );
 }

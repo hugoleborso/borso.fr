@@ -1,0 +1,522 @@
+/// <reference lib="dom" />
+/// <reference lib="dom.iterable" />
+
+export type LayoutDefectKind =
+  | 'cut'
+  | 'covered'
+  | 'no whole row'
+  | 'squeezed field'
+  | 'off the side';
+
+export interface LayoutDefect {
+  readonly kind: LayoutDefectKind;
+  readonly element: string;
+  readonly measure: string;
+  readonly by?: string;
+}
+
+export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDefect[]> {
+  const ROUNDING_PX = 1.5;
+  const DRAWN_PX = 2;
+  const EDGE_PX = 3;
+  const LEAST_CONTROL_SEEN = 0.75;
+  const LEAST_FIELD_EMS = 4;
+  const TALL_LIST = 0.45;
+  const OPAQUE = 0.5;
+  const LONGEST_NAME = 40;
+  const LISTS =
+    'ul,ol,tbody,[role=list],[role=listbox],[role=feed],[role=grid],[role=table],[role=rowgroup]';
+  const CONTROLS =
+    'button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[role=link],[role=checkbox],[role=radio],[role=switch],[role=slider],[role=menuitem]';
+  const MODALS = '[role=dialog],[role=alertdialog],dialog[open]';
+  const POPOVERS =
+    '[role=menu],[role=listbox],[role=tooltip],[role=dialog],[popover],[data-trigger]';
+  const PLAIN_FIELDS = /^(?:checkbox|radio|range|color|file|image|button|submit|reset)$/u;
+  const root = document.scrollingElement ?? document.documentElement;
+  const canvas = document.createElement('canvas').getContext('2d');
+
+  interface Box {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+  }
+  interface Target {
+    readonly element: Element;
+    readonly name: string;
+    readonly isText: boolean;
+    readonly readBox: () => Box;
+  }
+
+  const styles = new Map<Element, CSSStyleDeclaration>();
+  const styleOf = (element: Element): CSSStyleDeclaration => {
+    const known = styles.get(element);
+    if (known !== undefined) return known;
+    const style = getComputedStyle(element);
+    styles.set(element, style);
+    return style;
+  };
+  const widthOf = (box: Box): number => Math.max(0, box.right - box.left);
+  const heightOf = (box: Box): number => Math.max(0, box.bottom - box.top);
+  // eslint-disable-next-line unicorn-js/consistent-function-scoping -- the page runs this function's own text and nothing around it
+  const px = (value: number): string => String(Math.round(value));
+  const intersect = (one: Box, other: Box): Box => ({
+    left: Math.max(one.left, other.left),
+    top: Math.max(one.top, other.top),
+    right: Math.min(one.right, other.right),
+    bottom: Math.min(one.bottom, other.bottom),
+  });
+  const viewport = (): Box => ({ left: 0, top: 0, right: innerWidth, bottom: innerHeight });
+  const nameOf = (element: Element): string => {
+    const words =
+      element.getAttribute('aria-label') ??
+      (element.textContent.trim() ||
+        element.getAttribute('placeholder') ||
+        element.getAttribute('name') ||
+        element.getAttribute('data-testid') ||
+        element.id);
+    return `${element.tagName.toLowerCase()} "${words.replaceAll(/\s+/gu, ' ').trim().slice(0, LONGEST_NAME)}"`;
+  };
+  const drawn = new Map<Element | null, boolean>([[null, true]]);
+  const isDrawn = (element: Element | null): boolean => {
+    const known = drawn.get(element);
+    if (known !== undefined || element === null) return known ?? true;
+    const { clipPath, clip, overflow } = styleOf(element);
+    const isHidden =
+      element.matches('[aria-hidden=true],[inert]') ||
+      /inset\((?:50|100)%/u.test(clipPath) ||
+      /^rect\(0px, 0px, 0px, 0px\)$/u.test(clip);
+    const box = overflow === 'visible' ? null : element.getBoundingClientRect();
+    const isFlat = box !== null && (box.width < DRAWN_PX || box.height < DRAWN_PX);
+    const isDrawnHere = !isHidden && !isFlat && isDrawn(element.parentElement);
+    drawn.set(element, isDrawnHere);
+    return isDrawnHere;
+  };
+  const isSeen = (element: Element): boolean =>
+    isDrawn(element) &&
+    element.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+
+  const opened = [...document.querySelectorAll(MODALS)].filter(
+    (modal) => isSeen(modal) && modal.getBoundingClientRect().height > DRAWN_PX,
+  );
+  const scope = opened.at(-1) ?? document.body;
+
+  const isScrollable = (element: Element, axis: 'X' | 'Y'): boolean =>
+    /auto|scroll/u.test(styleOf(element)[`overflow${axis}`]);
+  const isClipping = (element: Element, axis: 'X' | 'Y'): boolean =>
+    /hidden|clip/u.test(styleOf(element)[`overflow${axis}`]);
+  const isPageLocked = [root, document.body].some((element) => isClipping(element, 'Y'));
+  const isContainer = (element: Element): boolean => {
+    const { position, transform, filter, contain } = styleOf(element);
+    return (
+      position !== 'static' ||
+      transform !== 'none' ||
+      filter !== 'none' ||
+      /paint|layout|strict|content/u.test(contain)
+    );
+  };
+
+  const framesOf = new Map<Element, { frames: Element[]; isFixed: boolean }>();
+  const readFrames = (element: Element): { frames: Element[]; isFixed: boolean } => {
+    const known = framesOf.get(element);
+    if (known !== undefined) return known;
+    const frames: Element[] = [];
+    let { position } = styleOf(element);
+    for (let at = element.parentElement; at !== null && at !== root; at = at.parentElement) {
+      if (at === document.body) break;
+      if (position === 'fixed' && styleOf(at).transform === 'none') continue;
+      if (position === 'absolute' && !isContainer(at)) continue;
+      frames.push(at);
+      ({ position } = styleOf(at));
+    }
+    const listed = { frames, isFixed: position === 'fixed' };
+    framesOf.set(element, listed);
+    return listed;
+  };
+
+  const readInk = (text: string, element: Element) => {
+    const { font, letterSpacing, textTransform } = styleOf(element);
+    if (canvas === null) return null;
+    canvas.font = font;
+    canvas.letterSpacing = letterSpacing === 'normal' ? '0px' : letterSpacing;
+    return canvas.measureText(textTransform === 'uppercase' ? text.toUpperCase() : text);
+  };
+
+  const readLines = (node: Text): { text: string; box: Box }[] => {
+    const range = document.createRange();
+    range.selectNodeContents(node);
+    const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0);
+    const [first] = rects;
+    if (first === undefined) return [];
+    if (rects.every((rect) => Math.abs(rect.top - first.top) < 1))
+      return [
+        {
+          text: node.data.trim(),
+          box: {
+            left: first.left,
+            top: first.top,
+            right: rects.at(-1)?.right ?? 0,
+            bottom: first.bottom,
+          },
+        },
+      ];
+    const lines: { text: string; box: Box }[] = [];
+    const words = [...node.data.matchAll(/\S+/gu)];
+    for (const word of words) {
+      range.setStart(node, word.index);
+      range.setEnd(node, word.index + word[0].length);
+      for (const rect of range.getClientRects()) {
+        const last = lines.at(-1);
+        if (last !== undefined && Math.abs(last.box.top - rect.top) < 1) {
+          last.text = `${last.text} ${word[0]}`;
+          last.box = { ...last.box, right: Math.max(last.box.right, rect.right) };
+        } else {
+          const { left, top, right, bottom } = rect;
+          lines.push({ text: word[0], box: { left, top, right, bottom } });
+        }
+      }
+    }
+    return lines;
+  };
+
+  const shrinkToInk = (text: string, box: Box, element: Element): Box => {
+    if (styleOf(element).writingMode !== 'horizontal-tb') return box;
+    const ink = readInk(text, element);
+    if (ink === null) return box;
+    const scale = heightOf(box) / (ink.fontBoundingBoxAscent + ink.fontBoundingBoxDescent);
+    const baseline = box.top + ink.fontBoundingBoxAscent * scale;
+    return {
+      ...box,
+      top: baseline - ink.actualBoundingBoxAscent * scale,
+      bottom: baseline + ink.actualBoundingBoxDescent * scale,
+    };
+  };
+
+  const isShortened = (element: Element, frame: Element): boolean => {
+    for (let at: Element | null = element; at !== null; at = at.parentElement) {
+      const style = styleOf(at);
+      if (style.textOverflow === 'ellipsis' && style.overflowX !== 'visible') return true;
+      if (style.webkitLineClamp !== 'none' && style.webkitLineClamp !== '') return true;
+      if (at === frame) return false;
+    }
+    return false;
+  };
+
+  // eslint-disable-next-line unicorn-js/consistent-function-scoping -- the page runs this function's own text and nothing around it
+  const isPreview = (frame: Element): boolean =>
+    [frame, frame.parentElement].some((at) => at?.matches(':has(> [data-opens-text])') === true);
+
+  const defects: LayoutDefect[] = [];
+  const report = (kind: LayoutDefectKind, element: string, measure: string, by?: Element): void => {
+    if (!defects.some((known) => known.kind === kind && known.element === element))
+      defects.push({ kind, element, measure, ...(by === undefined ? {} : { by: nameOf(by) }) });
+  };
+
+  const judgeFrames = ({ element, name, isText }: Target, box: Box): void => {
+    if (widthOf(box) <= 0 || heightOf(box) <= 0) return;
+    const { frames, isFixed } = readFrames(element);
+    const free = { X: false, Y: false };
+    for (const frame of isText ? [element, ...frames] : frames) {
+      free.X ||= isScrollable(frame, 'X') && frame.scrollWidth > frame.clientWidth;
+      free.Y ||= isScrollable(frame, 'Y') && frame.scrollHeight > frame.clientHeight;
+      const outer = frame.getBoundingClientRect();
+      const { borderTopWidth, borderLeftWidth } = styleOf(frame);
+      if (outer.width < DRAWN_PX || outer.height < DRAWN_PX) return;
+      const left = outer.left + Number.parseFloat(borderLeftWidth);
+      const top = outer.top + Number.parseFloat(borderTopWidth);
+      const [layoutWidth, layoutHeight] =
+        frame instanceof HTMLElement
+          ? [frame.offsetWidth, frame.offsetHeight]
+          : [outer.width, outer.height];
+      const [zoomX, zoomY] = [outer.width / layoutWidth, outer.height / layoutHeight];
+      const right = left + (frame.clientWidth || outer.width) * zoomX;
+      const bottom = top + (frame.clientHeight || outer.height) * zoomY;
+      const isCutAcross = !free.X && isClipping(frame, 'X');
+      const isCutDown = !free.Y && isClipping(frame, 'Y') && !isPreview(frame);
+      if (isCutAcross && (box.right <= left || box.left >= right)) return;
+      const across = isCutAcross ? Math.max(left - box.left, box.right - right) : 0;
+      const down = isCutDown ? Math.max(top - box.top, box.bottom - bottom) : 0;
+      if (Math.max(across, down) <= ROUNDING_PX) continue;
+      if (isText) {
+        if (isShortened(element, frame)) return;
+        const [lost, whole, way] =
+          across > down
+            ? ([across, widthOf(box), 'wide'] as const)
+            : ([down, heightOf(box), 'high'] as const);
+        report('cut', name, `${px(Math.min(lost, whole))} of ${px(whole)} px ${way} lost`, frame);
+        return;
+      }
+      const seen = intersect(box, {
+        left: isCutAcross ? left : box.left,
+        right: isCutAcross ? right : box.right,
+        top: isCutDown ? top : box.top,
+        bottom: isCutDown ? bottom : box.bottom,
+      });
+      const share = (widthOf(seen) * heightOf(seen)) / (widthOf(box) * heightOf(box));
+      if (share < LEAST_CONTROL_SEEN)
+        report('cut', name, `${px(share * 100)} % of it shows`, frame);
+      return;
+    }
+    const beyond = Math.max(-box.left, box.right - innerWidth);
+    if (!free.X && beyond > (isText ? ROUNDING_PX : EDGE_PX)) {
+      report('off the side', name, `${px(beyond)} px past a ${px(innerWidth)} px screen`);
+      return;
+    }
+    if (free.Y) return;
+    const isStuck = isFixed || isPageLocked;
+    const above = isStuck ? -box.top : -(box.top + root.scrollTop);
+    const below = isStuck ? box.bottom - innerHeight : 0;
+    const lost = Math.max(above, below);
+    if (lost > (isText ? ROUNDING_PX : heightOf(box) * (1 - LEAST_CONTROL_SEEN)))
+      report(
+        'cut',
+        name,
+        `${px(lost)} px past the ${above > below ? 'top' : 'bottom'} of the screen`,
+      );
+  };
+
+  const listTexts = (): Target[] => {
+    const found: Target[] = [];
+    const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const element = node.parentElement;
+      if (!(node instanceof Text) || element === null || node.data.trim() === '') continue;
+      if (element.closest('script,style,noscript,textarea,select,option,title') !== null) continue;
+      if (!isSeen(element)) continue;
+      const start = element.getBoundingClientRect();
+      for (const { text, box } of readLines(node)) {
+        const ink = shrinkToInk(text, box, element);
+        found.push({
+          element,
+          name: `text "${text.slice(0, LONGEST_NAME)}"`,
+          isText: true,
+          readBox: () => {
+            const now = element.getBoundingClientRect();
+            const [across, down] = [now.left - start.left, now.top - start.top];
+            return {
+              left: ink.left + across,
+              right: ink.right + across,
+              top: ink.top + down,
+              bottom: ink.bottom + down,
+            };
+          },
+        });
+      }
+    }
+    return found;
+  };
+  const listControls = (): Target[] =>
+    [...scope.querySelectorAll(CONTROLS)].filter(isSeen).map((element) => ({
+      element,
+      name: nameOf(element),
+      isText: false,
+      readBox: () => element.getBoundingClientRect(),
+    }));
+
+  // eslint-disable-next-line unicorn-js/consistent-function-scoping -- the page runs this function's own text and nothing around it
+  const readOpacity = (color: string): number => {
+    if (color === 'transparent') return 0;
+    const alpha = /(?:,|\/)\s*([\d.]+%?)\)$/u.exec(color)?.[1];
+    if (!color.startsWith('rgba') && !color.includes('/')) return 1;
+    if (alpha === undefined) return 1;
+    return alpha.endsWith('%') ? Number.parseFloat(alpha) / 100 : Number(alpha);
+  };
+  const isPaintedAt = (element: Element, x: number, y: number): boolean => {
+    const { backgroundColor, backgroundImage, opacity } = styleOf(element);
+    if (Number(opacity) < OPAQUE) return false;
+    if (readOpacity(backgroundColor) >= OPAQUE || backgroundImage.includes('url(')) return true;
+    if (element.matches('img,video,canvas')) return true;
+    return [...element.childNodes].some((node) => {
+      if (!(node instanceof Text) || node.data.trim() === '') return false;
+      return readLines(node).some(({ text, box }) => {
+        const ink = shrinkToInk(text, box, element);
+        return ink.left <= x && x <= ink.right && ink.top <= y && y <= ink.bottom;
+      });
+    });
+  };
+  const findCover = (element: Element, x: number, y: number): Element | null => {
+    const pile = document.elementsFromPoint(x, y);
+    const own = pile.findIndex((hit) => hit === element || element.contains(hit));
+    const above = own === -1 ? pile : pile.slice(0, own);
+    for (const hit of above) {
+      if (hit.contains(element)) {
+        if (own === -1) return null;
+        continue;
+      }
+      if (hit.closest('label')?.contains(element) === true) continue;
+      const popover = hit.closest(POPOVERS);
+      if (popover !== null && !popover.contains(element)) continue;
+      if (isPaintedAt(hit, x, y)) return hit;
+    }
+    return null;
+  };
+  const listPoints = (box: Box, isText: boolean): [number, number][] => {
+    const [width, height] = [widthOf(box), heightOf(box)];
+    const [x, y] = [box.left + width / 2, box.top + height / 2];
+    if (isText)
+      return [
+        [box.left + Math.min(EDGE_PX, width / 2), y],
+        [x, y],
+        [box.right - Math.min(EDGE_PX, width / 2), y],
+      ];
+    return [
+      [x, y],
+      [x, box.top + height * 0.2],
+      [x, box.bottom - height * 0.2],
+    ];
+  };
+  const readCover = (target: Target): { cover: Element; share: string } | null => {
+    if (styleOf(target.element).pointerEvents === 'none') return null;
+    const box = target.readBox();
+    const { frames } = readFrames(target.element);
+    const seen = [...(target.isText ? [target.element] : []), ...frames]
+      .filter((frame) => styleOf(frame).overflow !== 'visible')
+      .map((frame) => frame.getBoundingClientRect())
+      .reduce<Box>(intersect, viewport());
+    const points = listPoints(box, target.isText).filter(
+      ([x, y]) => x > seen.left && x < seen.right && y > seen.top && y < seen.bottom,
+    );
+    const covers = points
+      .map(([x, y]) => findCover(target.element, x, y))
+      .filter((cover) => cover !== null);
+    const [cover] = covers;
+    return cover === undefined
+      ? null
+      : { cover, share: `${String(covers.length)} of ${String(points.length)} points` };
+  };
+
+  const texts = listTexts();
+  const controls = listControls();
+  const targets = [...texts, ...controls];
+  for (const target of targets) judgeFrames(target, target.readBox());
+
+  for (const field of scope.querySelectorAll<
+    HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+  >('input,select,textarea')) {
+    if (!isSeen(field) || PLAIN_FIELDS.test(field.type) || field.type === 'hidden') continue;
+    const style = styleOf(field);
+    const fontPx = Number.parseFloat(style.fontSize);
+    const left = Number.parseFloat(style.paddingLeft);
+    const right = Number.parseFloat(style.paddingRight);
+    const top = Number.parseFloat(style.paddingTop);
+    const bottom = Number.parseFloat(style.paddingBottom);
+    const room = field.clientWidth - left - right;
+    const height = field.clientHeight - top - bottom;
+    const isSelect = field instanceof HTMLSelectElement;
+    const shown = isSelect
+      ? (field.selectedOptions[0]?.text ?? '')
+      : field.value === ''
+        ? field.placeholder
+        : /number|date|time|month|week/u.test(field.type) || field.inputMode === 'numeric'
+          ? field.value
+          : '';
+    const isDrawnByEngine = /date|time|month|week/u.test(field.type);
+    const wanted = isDrawnByEngine ? 0 : (readInk(shown, field)?.width ?? 0) || 0;
+    const isLimited = !isSelect && field.maxLength > 0 && field.maxLength <= LEAST_FIELD_EMS * 2;
+    if (height + ROUNDING_PX < fontPx)
+      report(
+        'squeezed field',
+        nameOf(field),
+        `${px(height)} px high for a text of ${px(fontPx)} px`,
+      );
+    else if (
+      !(field instanceof HTMLTextAreaElement) &&
+      style.textOverflow !== 'ellipsis' &&
+      wanted > room + ROUNDING_PX
+    )
+      report(
+        'squeezed field',
+        nameOf(field),
+        `"${shown.slice(0, LONGEST_NAME)}" takes ${px(wanted)} px in ${px(room)} px`,
+      );
+    else if (
+      !isSelect &&
+      !isLimited &&
+      field.type !== 'number' &&
+      field.inputMode !== 'numeric' &&
+      room < fontPx * LEAST_FIELD_EMS
+    )
+      report('squeezed field', nameOf(field), `${px(room)} px wide for a text of ${px(fontPx)} px`);
+  }
+
+  const nearestScroller = (element: Element): Element =>
+    readFrames(element).frames.find((frame) => isScrollable(frame, 'Y')) ?? root;
+  const listRows = (list: Element): Element[] =>
+    [...list.children].flatMap((row) =>
+      styleOf(row).display === 'contents' ? listRows(row) : isSeen(row) ? [row] : [],
+    );
+  if (shouldFit) {
+    const lists = [...scope.querySelectorAll(LISTS)].filter(isSeen);
+    for (const list of lists) {
+      if (lists.some((other) => other !== list && other.contains(list))) continue;
+      const rows = [list, ...lists.filter((other) => list.contains(other))].flatMap(listRows);
+      const scroller = isScrollable(list, 'Y') ? list : nearestScroller(list);
+      if (rows.length === 0 || scroller.scrollHeight <= scroller.clientHeight + ROUNDING_PX)
+        continue;
+      if (scroller !== root && !isScrollable(scroller, 'Y')) continue;
+      const frames = readFrames(list).frames.filter(
+        (frame) => isClipping(frame, 'Y') || isScrollable(frame, 'Y'),
+      );
+      const seen = [...(scroller === root ? [] : [scroller]), ...frames]
+        .map((frame) => frame.getBoundingClientRect())
+        .reduce<Box>(intersect, viewport());
+      const boxes = rows.map((row) => row.getBoundingClientRect()).filter((box) => box.height > 0);
+      const isWhole = (box: Box): boolean => {
+        if (box.top < seen.top - ROUNDING_PX || box.bottom > seen.bottom + ROUNDING_PX)
+          return false;
+        const [x, y] = [box.left + widthOf(box) / 2, box.bottom - EDGE_PX];
+        const [hit] = document.elementsFromPoint(x, y);
+        return (
+          hit === undefined || list.contains(hit) || hit.contains(list) || !isPaintedAt(hit, x, y)
+        );
+      };
+      const least = Math.min(...boxes.map(heightOf));
+      if (boxes.length === 0 || boxes.some(isWhole)) continue;
+      if (least > heightOf(seen) && heightOf(seen) >= innerHeight * TALL_LIST) continue;
+      const room = intersect(seen, {
+        ...seen,
+        top: Math.max(seen.top, Math.min(...boxes.map((box) => box.top))),
+      });
+      report(
+        'no whole row',
+        nameOf(list),
+        `rows of ${px(least)} px or more, ${px(heightOf(room))} px to show them`,
+      );
+    }
+  }
+
+  const scrollers = [root, ...scope.querySelectorAll('*')].filter(
+    (element) =>
+      (element === root || isScrollable(element, 'Y') || isScrollable(element, 'X')) &&
+      (element.scrollHeight > element.clientHeight + 1 ||
+        element.scrollWidth > element.clientWidth + 1),
+  );
+  const places = scrollers.map(
+    (element) => [element, element.scrollLeft, element.scrollTop] as const,
+  );
+  const restore = (): void => {
+    for (const [element, left, top] of places) element.scrollTo({ left, top, behavior: 'instant' });
+  };
+  const suspects = new Set(targets.filter((target) => readCover(target) !== null));
+  for (const scroller of scrollers) {
+    scroller.scrollTo({ top: scroller.scrollHeight, behavior: 'instant' });
+    for (const target of targets)
+      if (scroller.contains(target.element) && readCover(target) !== null) suspects.add(target);
+  }
+  restore();
+  for (const target of suspects) {
+    target.element.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+    const covered = readCover(target);
+    restore();
+    if (covered === null) continue;
+    report('covered', target.name, covered.share, covered.cover);
+  }
+  if (places.length > 0)
+    await new Promise((resolve) => {
+      requestAnimationFrame(() => {
+        requestAnimationFrame(resolve);
+      });
+    });
+  return defects;
+}

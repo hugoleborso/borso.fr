@@ -1,0 +1,173 @@
+import { type Browser, chromium, type Page } from 'playwright';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import type { LayoutDefect } from './layout-scan';
+import { LAYOUT_SCAN } from './layout-scan-script';
+
+const PHONE = { width: 375, height: 553 };
+const BAR = 'position:fixed;left:0;right:0;bottom:0;height:60px;background:white';
+const rows = (count: number, height: number): string =>
+  Array.from(
+    { length: count },
+    (_, index) => `<li style="height:${String(height)}px">Row ${String(index)}</li>`,
+  ).join('');
+
+const opened: { browser?: Browser; page?: Page } = {};
+
+async function scan(html: string, shouldFit = true): Promise<readonly LayoutDefect[]> {
+  const { page } = opened;
+  if (page === undefined) throw new Error('no page');
+  await page.setContent(
+    `<!doctype html><style>*{margin:0;padding:0;box-sizing:border-box;font:16px/20px sans-serif}</style>${html}`,
+  );
+  return await page.evaluate(`${LAYOUT_SCAN}(${String(shouldFit)})`);
+}
+
+// @FollowsBlueprint test-artifact-audit
+describe('scanLayout', () => {
+  beforeAll(async () => {
+    opened.browser = await chromium.launch();
+    opened.page = await opened.browser.newPage({ viewport: PHONE });
+  });
+  afterAll(async () => {
+    await opened.browser?.close();
+  });
+
+  it.each([
+    [
+      'cut',
+      'a second line under its frame',
+      '<p style="height:30px;overflow:hidden;width:100px">two long lines of words</p>',
+    ],
+    [
+      'cut',
+      'a word wider than its frame',
+      '<p style="width:60px;overflow:hidden">Anticonstitutionnellement</p>',
+    ],
+    [
+      'cut',
+      'an accent over the top of the window',
+      '<h1 style="font-size:40px;line-height:20px;margin-top:-8px">À venir</h1>',
+    ],
+    [
+      'cut',
+      'a button half out of its frame',
+      '<div style="height:40px;overflow:hidden"><button style="margin-top:20px;height:44px">Go</button></div>',
+    ],
+    [
+      'cut',
+      'a text under the fold of a locked page',
+      '<style>html,body{height:100%;overflow:hidden}</style><p style="margin-top:560px">Below</p>',
+    ],
+    [
+      'covered',
+      'the last row under a fixed bar with no room left for it',
+      `<ul>${rows(20, 50)}</ul><div style="${BAR}">Bar</div>`,
+    ],
+    [
+      'covered',
+      'a button under a banner',
+      '<button style="position:absolute;top:0">Go</button><div style="position:fixed;inset:0 0 auto;height:40px;background:red">Banner</div>',
+    ],
+    [
+      'covered',
+      'a title over another text',
+      '<p>Setlists</p><h1 style="position:absolute;top:0;left:0">Friday</h1>',
+    ],
+    [
+      'no whole row',
+      'a list lower than its rows',
+      `<ul style="height:40px;overflow-y:auto">${rows(5, 60)}</ul>`,
+    ],
+    [
+      'no whole row',
+      'a list pushed under the fold',
+      `<div style="height:530px"></div><ul>${rows(5, 60)}</ul>`,
+    ],
+    [
+      'squeezed field',
+      'a field too narrow to type in',
+      '<input aria-label="Name" style="width:30px">',
+    ],
+    [
+      'squeezed field',
+      'a field lower than its text',
+      '<input aria-label="Name" style="height:10px">',
+    ],
+    [
+      'squeezed field',
+      'a number wider than its field',
+      '<input type="number" value="12345678" style="width:40px">',
+    ],
+    [
+      'off the side',
+      'a text past the side',
+      '<p style="white-space:nowrap;margin-left:300px">A long name here</p>',
+    ],
+    [
+      'off the side',
+      'a button past the side',
+      '<button style="margin-left:360px;width:60px">Go</button>',
+    ],
+  ])('names %s for %s', async (kind, _case, html) => {
+    expect((await scan(html)).map((defect) => defect.kind)).toContain(kind);
+  });
+
+  it.each([
+    [
+      'a list that scrolls out from under a fixed bar',
+      `<ul style="padding-bottom:60px">${rows(20, 50)}</ul><div style="${BAR}">Bar</div>`,
+    ],
+    [
+      'the rows a scrolled list hides',
+      `<ul style="height:200px;overflow-y:auto">${rows(20, 50)}</ul>`,
+    ],
+    [
+      'a text shortened with an ellipsis',
+      '<p style="width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Anticonstitutionnellement</p>',
+    ],
+    [
+      'a text clamped to its lines',
+      '<p style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;width:90px">a long text on many lines of words</p>',
+    ],
+    [
+      'the first lines of a text a tap opens whole',
+      '<div style="height:30px;overflow:hidden"><p style="width:100px">two long lines of words</p><button data-opens-text aria-label="Read all"></button></div>',
+    ],
+    [
+      'the lines a clamp hides behind the next text',
+      '<p style="display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;width:90px">a long text on many lines of words</p><p style="background:white">Next<br>words</p>',
+    ],
+    [
+      'a text only a screen reader gets',
+      '<p style="position:absolute;width:1px;height:1px;overflow:hidden">Skip to the list</p>',
+    ],
+    [
+      'a list scrolled sideways',
+      `<div style="overflow-x:auto"><ul style="display:flex;width:900px">${rows(9, 40)}</ul></div>`,
+    ],
+    [
+      'the page behind an open sheet',
+      '<button>Go</button><div role="dialog" style="position:fixed;inset:0;background:white">Sheet</div>',
+    ],
+    [
+      'a menu over the page',
+      '<button>Go</button><div role="menu" style="position:absolute;top:0;background:white">Rename</div>',
+    ],
+    [
+      'tight letters whose ink stays in the frame',
+      '<p style="height:20px;overflow:hidden;line-height:20px;font-size:19px">Setlist</p>',
+    ],
+    [
+      'rows drawn by an element without a box',
+      `<ul style="height:120px;overflow-y:auto"><div style="display:contents">${rows(9, 50)}</div></ul>`,
+    ],
+  ])('says nothing for %s', async (_case, html) => {
+    expect(await scan(html)).toEqual([]);
+  });
+
+  it('asks for no whole row on a screen that may scroll', async () => {
+    const html = `<ul style="height:40px;overflow-y:auto">${rows(5, 60)}</ul>`;
+    const kinds = (await scan(html, false)).map(({ kind }) => kind);
+    expect(kinds).not.toContain('no whole row');
+  });
+});

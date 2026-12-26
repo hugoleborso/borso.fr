@@ -13,6 +13,7 @@
         "scripts/pr/*.ts",
         "scripts/quality/*.ts",
         "scripts/browser/*.ts",
+        "scripts/screens/check-screens.ts",
         "scripts/wiki/*.ts",
         "scripts/knip/*.ts",
         "scripts/mockup/*.ts",

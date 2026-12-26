@@ -211,8 +211,44 @@ When a mutant survives, the fix is a new assertion, and it is not an exclusion.
 Add a Stryker disable comment only for a mutant that is genuinely equivalent,
 e.g., a change that cannot alter behaviour, and say why on the line.
 
+## Every screen fits
+
+`pnpm screens <app>` opens every screen and sheet of an application in Chromium,
+on the six sizes of [05](./05-frontend-architecture.md), and prints one entry
+per defect. It serves the built site and answers its API from the fixtures of
+`apps/<app>/test/screens/`, so no server and no database run. Read its output
+before you open a screen by hand. `--only <pattern>` keeps the screens whose
+name matches, `--shots <folder>` saves a picture of each defect and
+`--skip-build` measures the last build again.
+
+It names a page or an element that scrolls outside the one list, a text or a
+control that is cut, covered or past the side of the screen, a list that shows
+no whole row, a field too small for its text, and a screen that did not open.
+
+`screen-walk.ts` lists what to open, and `@Blueprint test-screen-walk` is the
+one to copy.
+
+- `screens` holds an address, the `steps` that reach the state, what it `shows`
+  and its `sheets`. A state only an answer creates, such as a finished game,
+  gives its own `answers`.
+- `answers` maps `GET /api/songs/:id` to a fixture typed by the application's
+  own API types, so an API change breaks the type check and not the walk.
+- Each screen opens three times. `usual` serves the fixtures. `extreme`
+  stretches the fields of `longestTexts` to the limit the application enforces,
+  imported from it, one item in words and the next in one unbroken word. `none`
+  empties every list but those of `keptFull`.
+- `banner` raises every banner at once. The walk then measures again offline.
+- `leftOut` names a declared route nobody opens, with its reason.
+
+Three attributes tell the measure what the design decided. `data-text-viewer`
+marks a long text opened on purpose, `data-opens-text` the control that opens
+the whole of a text shown by its first lines, and `data-scrolls-sideways` a time
+axis. None of them silences a defect.
+
 ## Enforced by
 
+- `gate:screens` runs `pnpm screens` in the `screens` job of `ci.yml` for each
+  application a pull request changes, and fails on any defect.
 - `gate:vitest-coverage` fails when a gated file falls below the per-file
   thresholds of `coverageGate()` in `scripts/vitest-coverage-gate.ts`, which
   every `vitest.config.ts` imports. `scripts/check-app-registration.sh` refuses
