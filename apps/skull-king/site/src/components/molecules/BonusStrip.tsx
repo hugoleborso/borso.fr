@@ -22,7 +22,7 @@ export function BonusStrip({ bonuses, onAdd, onRemove }: BonusStripProps) {
     <div
       role="group"
       aria-label={t('scoring.bonuses')}
-      className="flex flex-wrap items-start gap-1 sm:gap-1.5"
+      className="flex flex-wrap items-start gap-1.5 short:gap-1"
     >
       {BONUS_KINDS.map((kind) => {
         const card = t(BONUS_KEYS[kind]);

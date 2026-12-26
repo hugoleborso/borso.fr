@@ -30,6 +30,7 @@ const LINE_ACROSS_THE_SCREEN = 16;
 const CARD_RATIO = 6 / 5;
 const STEP = 44;
 const TABS = 44;
+const USUAL_BONUS_GAP = 6;
 const TALLEST_SHEET = 0.9 * SAFARI;
 const FULL_BONUSES = {
   standardFourteen: 3,
@@ -262,7 +263,7 @@ describe('a small phone in Safari, its bars shown', () => {
     expect(Math.min(...heights)).toBeGreaterThanOrEqual(SMALLEST_TAP_TARGET);
   });
 
-  it('keeps the six bonuses on one line at the width of a phone', () => {
+  it('keeps the six bonuses on one line in Safari and their usual gap on a taller phone', () => {
     const game = makeFullGame('scoring');
     stage.show(<ScoringScreen game={game} onScores={vi.fn()} onRoundClosed={vi.fn()} />, { game });
     const names = document.querySelector('li section')?.className ?? '';
@@ -271,9 +272,11 @@ describe('a small phone in Safari, its bars shown', () => {
       'li [aria-label="Bonus"] button',
       '14 de couleur, 3, toucher pour ajouter',
     );
-    const room = 375 - 2 * 16 - 2 * HAIRLINE - 2 * measureClassLength(names, 'p', false);
-    const cards = 6 * measureClassLength(card.className, 'w', false);
-    expect(cards + 5 * measureClassLength(strip, 'gap', false)).toBeLessThanOrEqual(room);
+    const room = 375 - 2 * 16 - 2 * HAIRLINE - 2 * measureClassLength(names, 'px', true);
+    const cards = 6 * measureClassLength(card.className, 'w', true);
+    expect(cards + 5 * measureClassLength(strip, 'gap', true)).toBeLessThanOrEqual(room);
+    expect(measureClassLength(strip, 'gap', isShort(PHONE))).toBe(USUAL_BONUS_GAP);
+    expect(strip).not.toMatch(/\b(?:sm|md|lg):/u);
   });
 
   it('takes nothing from a taller phone or a computer', () => {
