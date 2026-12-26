@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  listSongsOffSpotify,
+  listSpotifyTrackIds,
+  listTracksOffSpotify,
   resolveSetlistSpotifyPlaylist,
   selectPlaylistAction,
   selectSpotifyTrackId,
@@ -86,12 +87,20 @@ describe('selectSpotifyTrackId', () => {
 
 const ASKED_AND_ABSENT = {
   id: 'absent',
+  title: 'Absent',
+  sourceTracks: [],
   spotifyTrackId: null,
   spotifyCheckedAt: '2026-12-26T10:00:00.000Z',
   isrcs: ['USQX91300108'],
   links: [],
 };
-const WITHOUT_ISRC = { ...ASKED_AND_ABSENT, id: 'no-isrc', spotifyCheckedAt: null, isrcs: ['?'] };
+const WITHOUT_ISRC = {
+  ...ASKED_AND_ABSENT,
+  id: 'no-isrc',
+  title: 'No ISRC',
+  spotifyCheckedAt: null,
+  isrcs: ['?'],
+};
 const NEVER_ASKED = { ...ASKED_AND_ABSENT, id: 'never-asked', spotifyCheckedAt: null };
 const FOUND = { ...ASKED_AND_ABSENT, id: 'found', spotifyTrackId: 'track1' };
 const PASTED = {
@@ -105,18 +114,71 @@ function entriesOf(...songIds: string[]) {
   return songIds.map((songId) => ({ songId }));
 }
 
-describe('listSongsOffSpotify', () => {
+function buildSourceTrack(deezerTrackId: string, spotifyTrackId: string | null) {
+  return {
+    deezerTrackId,
+    deezerAlbumId: null,
+    title: `Source ${deezerTrackId}`,
+    artist: 'AC/DC',
+    durationSeconds: 292,
+    isrcs: ['AUAP09000045'],
+    spotifyTrackId,
+    spotifyCheckedAt: '2026-12-26T10:00:00.000Z',
+  };
+}
+
+const MASHUP = {
+  ...PASTED,
+  id: 'mashup',
+  title: 'Mashup',
+  sourceTracks: [
+    buildSourceTrack('1', 'track1'),
+    buildSourceTrack('2', null),
+    { ...buildSourceTrack('3', null), spotifyCheckedAt: null, isrcs: ['?'] },
+    { ...buildSourceTrack('4', null), spotifyCheckedAt: null },
+    buildSourceTrack('5', 'track5'),
+  ],
+};
+
+describe('listSpotifyTrackIds', () => {
+  it('lists the source tracks Spotify has, in order', () => {
+    expect(listSpotifyTrackIds(MASHUP)).toStrictEqual(['track1', 'track5']);
+  });
+
+  it('never falls back to the own track of a song whose source tracks Spotify lacks', () => {
+    const sourceTracks = [buildSourceTrack('2', null)];
+    expect(listSpotifyTrackIds({ ...FOUND, sourceTracks })).toStrictEqual([]);
+  });
+
+  it('lists the own track of a song without source tracks, resolved or pasted', () => {
+    expect(listSpotifyTrackIds(FOUND)).toStrictEqual(['track1']);
+    expect(listSpotifyTrackIds(PASTED)).toStrictEqual(['abc']);
+    expect(listSpotifyTrackIds(NEVER_ASKED)).toStrictEqual([]);
+  });
+});
+
+describe('listTracksOffSpotify', () => {
+  const ABSENT_ROW = { key: 'absent', songId: 'absent', songTitle: 'Absent', trackTitle: null };
+
   it('lists the songs Spotify lacks and the songs with no ISRC, in the order of the setlist', () => {
     const setlistEntries = entriesOf('found', 'no-isrc', 'never-asked', 'pasted', 'absent');
-    expect(listSongsOffSpotify(setlistEntries, SONGS)).toStrictEqual([
-      WITHOUT_ISRC,
-      ASKED_AND_ABSENT,
+    expect(listTracksOffSpotify(setlistEntries, SONGS)).toStrictEqual([
+      { key: 'no-isrc', songId: 'no-isrc', songTitle: 'No ISRC', trackTitle: null },
+      ABSENT_ROW,
+    ]);
+  });
+
+  it('names each source track Spotify lacks or that has no ISRC, with its song', () => {
+    const mashupRow = { songId: 'mashup', songTitle: 'Mashup' };
+    expect(listTracksOffSpotify(entriesOf('mashup'), [MASHUP])).toStrictEqual([
+      { key: 'mashup:2', ...mashupRow, trackTitle: 'Source 2' },
+      { key: 'mashup:3', ...mashupRow, trackTitle: 'Source 3' },
     ]);
   });
 
   it('lists a song played twice once, and nothing of a song outside the setlist or unknown', () => {
     const setlistEntries = entriesOf('absent', 'unknown', 'absent');
-    expect(listSongsOffSpotify(setlistEntries, SONGS)).toStrictEqual([ASKED_AND_ABSENT]);
+    expect(listTracksOffSpotify(setlistEntries, SONGS)).toStrictEqual([ABSENT_ROW]);
   });
 });
 

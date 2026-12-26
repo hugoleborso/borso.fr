@@ -46,6 +46,7 @@ describe('listSongsLeftOut', () => {
   const PLAYLIST = { id: 'p1', accountId: 'account-hugo', exportedAt: '2026-12-26T10:00:00Z' };
   const ABSENT = {
     id: 'absent',
+    title: 'Thunderstruck',
     spotifyTrackId: null,
     links: [],
     isrcs: ['FRZ039800212'],
@@ -54,7 +55,9 @@ describe('listSongsLeftOut', () => {
   const ENTRIES = [{ songId: 'absent' }];
 
   it('lists the songs Spotify lacks once the setlist has a playlist', () => {
-    expect(listSongsLeftOut(PLAYLIST, ENTRIES, [ABSENT])).toEqual([ABSENT]);
+    expect(listSongsLeftOut(PLAYLIST, ENTRIES, [ABSENT])).toEqual([
+      { id: 'absent', title: 'Thunderstruck' },
+    ]);
   });
 
   it('lists none on a setlist never exported', () => {

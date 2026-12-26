@@ -8,7 +8,7 @@ import {
 const CHECKED_AT = new Date('2026-12-26T10:00:00.000Z');
 
 function buildSong(id: string, spotifyTrackId: string | null) {
-  return { id, spotifyTrackId, spotifyCheckedAt: CHECKED_AT, isrcs: [], links: [] };
+  return { id, title: id, spotifyTrackId, spotifyCheckedAt: CHECKED_AT, isrcs: [], links: [] };
 }
 
 // @FollowsBlueprint test-pure-unit

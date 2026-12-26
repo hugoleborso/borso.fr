@@ -1,5 +1,5 @@
 import {
-  listSongsOffSpotify,
+  listTracksOffSpotify,
   selectSpotifyTrackId,
   type SpotifyCheckedSong,
 } from '@domain/spotify-playlist.core';
@@ -18,15 +18,16 @@ export interface PlaylistContent {
  */
 export function projectPlaylistContent(
   entries: readonly { readonly songId: string }[],
-  songs: readonly SpotifyCheckedSong[],
+  songs: readonly Omit<SpotifyCheckedSong, 'sourceTracks'>[],
 ): PlaylistContent {
   const trackIdsBySongId = new Map(songs.map((song) => [song.id, selectSpotifyTrackId(song)]));
+  const songsAsOwnTracks = songs.map((song) => ({ ...song, sourceTracks: [] }));
   return {
     trackUris: entries.flatMap(({ songId }) => {
       const trackId = trackIdsBySongId.get(songId) ?? null;
       return trackId === null ? [] : [`spotify:track:${trackId}`];
     }),
-    missingCount: listSongsOffSpotify(entries, songs).length,
+    missingCount: listTracksOffSpotify(entries, songsAsOwnTracks).length,
   };
 }
 
