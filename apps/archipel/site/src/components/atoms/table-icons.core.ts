@@ -8,7 +8,6 @@ export type InterfaceConcept =
   | 'back'
   | 'create'
   | 'join'
-  | 'resume'
   | 'share'
   | 'copy'
   | 'leave'
@@ -88,7 +87,6 @@ export const TABLE_ICON_OF_CONCEPT: Readonly<Record<TableConcept, IconSource>> =
   'ui.back': lucide('arrow-left'),
   'ui.create': lucide('plus'),
   'ui.join': lucide('log-in'),
-  'ui.resume': lucide('play'),
   'ui.share': lucide('share-2'),
   'ui.copy': lucide('copy'),
   'ui.leave': lucide('log-out'),

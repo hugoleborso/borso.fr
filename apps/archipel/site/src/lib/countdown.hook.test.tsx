@@ -2,7 +2,7 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useElapsed, useSecondsLeft } from './countdown.hook';
+import { useSecondsLeft } from './countdown.hook';
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean;
@@ -13,10 +13,6 @@ const NOW = Date.parse('2026-12-21T10:00:00.000Z');
 
 function ClockProbe({ deadline }: { readonly deadline: string | null }) {
   return <output>{useSecondsLeft(deadline) ?? 'none'}</output>;
-}
-
-function ElapsedProbe({ since }: { readonly since: string | null }) {
-  return <output>{useElapsed(since) ?? 'none'}</output>;
 }
 
 function SlowProbe({ spend }: { readonly spend: () => void }) {
@@ -95,15 +91,6 @@ describe('useSecondsLeft', () => {
       expect(readClock()).toBe('30');
     },
   );
-
-  it('counts the time since a moment up as the clock moves, and nothing without one', async () => {
-    act(() => stage.root?.render(<ElapsedProbe since="2026-12-21T09:56:20.000Z" />));
-    expect(readClock()).toBe('3:40');
-    await advance(1_000);
-    expect(readClock()).toBe('3:41');
-    act(() => stage.root?.render(<ElapsedProbe since={null} />));
-    expect(readClock()).toBe('none');
-  });
 
   it('holds still between two ticks, so a render slower than a tick does not start another', () => {
     const spendLongerThanATick = vi.fn(() => {

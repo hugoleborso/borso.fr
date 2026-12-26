@@ -61,7 +61,8 @@
     "development-card": "Carte",
     "ship": "Bateau",
     "city-wall": "Rempart",
-    "defender": "Chevalier"
+    "defender": "Chevalier",
+    "improvement": "Amélioration"
   },
   "corner": {
     "roll": "Lancer",
@@ -116,7 +117,17 @@
   },
   "resume": {
     "title": "Un robot a joué pour toi",
-    "button": "Reprendre la main"
+    "titleOfTurns": "Un robot a joué {{turns}} tours pour toi",
+    "reason": {
+      "absent": "Tu n’étais plus là.",
+      "turn-timer": "Ton temps était écoulé."
+    },
+    "dice": "Dés",
+    "received": "Reçu",
+    "stolen": "On t’a volé",
+    "built": "Construit",
+    "points": "Points",
+    "button": "Reprendre ma place"
   },
   "setup": {
     "label": "Placement de départ"

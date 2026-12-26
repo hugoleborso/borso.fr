@@ -9,13 +9,21 @@ interface SheetPanelProps {
   readonly label: string;
   readonly dim: DimStrength;
   readonly isTitled?: boolean;
+  readonly hasGrip?: boolean;
   readonly onDismiss?: () => void;
 }
 
 const CLOSE_ICON_SIZE = 22;
 
 // @FollowsBlueprint atom-plain
-export function SheetPanel({ children, label, dim, isTitled = false, onDismiss }: SheetPanelProps) {
+export function SheetPanel({
+  children,
+  label,
+  dim,
+  isTitled = false,
+  hasGrip = !isTitled,
+  onDismiss,
+}: SheetPanelProps) {
   const { t } = useTranslation('common');
   return (
     <div className="fixed inset-0 z-30 flex flex-col justify-end" data-sheet>
@@ -39,9 +47,8 @@ export function SheetPanel({ children, label, dim, isTitled = false, onDismiss }
               <GameIcon concept="marker.refuse" size={CLOSE_ICON_SIZE} />
             </TableButton>
           </header>
-        ) : (
-          <span className="bg-faint mx-auto h-1 w-12 shrink-0 rounded-full" />
-        )}
+        ) : null}
+        {hasGrip ? <span className="bg-faint mx-auto h-1 w-12 shrink-0 rounded-full" /> : null}
         {children}
         <span className="h-2 shrink-0" />
       </section>

@@ -40,6 +40,14 @@ const recordSchema = z.looseObject({
   revisionSeen: z.number(),
 });
 
+const absenceSchema = z
+  .object({
+    reason: z.string(),
+    turns: z.number(),
+    points: z.object({ before: z.number(), after: z.number() }),
+  })
+  .nullable();
+
 const answerSchema = z.object({
   code: z.string(),
   status: z.enum(['lobby', 'live', 'finished']),
@@ -48,6 +56,7 @@ const answerSchema = z.object({
   table: z.array(tableSeatSchema),
   view: viewSchema,
   log: z.array(recordSchema),
+  absence: absenceSchema,
   refused: z.string().optional(),
 });
 

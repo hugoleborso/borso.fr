@@ -37,7 +37,6 @@
   --color-scrim: rgb(10 30 40 / 0.38);
   --color-scrim-medium: rgb(10 30 40 / 0.45);
   --color-scrim-strong: rgb(10 30 40 / 0.5);
-  --color-scrim-deep: rgb(10 30 40 / 0.55);
   --shade-highlight: var(--color-sun-pale);
   --color-parchment-edge: var(--color-hairline);
   --color-ink: #0d3340;

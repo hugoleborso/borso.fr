@@ -8,7 +8,7 @@ import {
   type SeatKind,
 } from '@domain/game-settings.types';
 import type { GameState, GameStatus, SeatController } from '@domain/game-state.types';
-import type { TableSeat } from '@domain/views/live-message.types';
+import type { AbsenceSummary, TableSeat } from '@domain/views/live-message.types';
 import { buildLogView } from '@domain/views/record-view.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import type { SeatView, Viewer } from '@domain/views/seat-view.types';
@@ -53,6 +53,7 @@ export interface GameAnswer {
   readonly table: readonly TableSeat[];
   readonly view: SeatView;
   readonly log: readonly ActionRecord[];
+  readonly absence: AbsenceSummary | null;
 }
 
 export interface SeatedAnswer extends GameAnswer {
@@ -72,6 +73,7 @@ export interface AnswerInput {
   readonly seats: readonly StoredSeat[];
   readonly state: GameState;
   readonly records: readonly ActionRecord[];
+  readonly absence: AbsenceSummary | null;
   readonly viewer: Viewer;
   readonly connectedSeats: readonly SeatIndex[];
 }
@@ -121,6 +123,7 @@ export function buildGameAnswer(input: AnswerInput): GameAnswer {
     table: buildTable(input.seats),
     view: buildSeatView(input.state, input.viewer, input.connectedSeats),
     log: buildLogView(input.records, input.viewer),
+    absence: input.absence,
   };
 }
 

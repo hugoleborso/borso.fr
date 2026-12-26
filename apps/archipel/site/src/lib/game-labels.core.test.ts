@@ -4,7 +4,7 @@ import { EVENT_DIE_FACES, IMPROVEMENT_TRACKS, PROGRESS_CARDS } from '@domain/cit
 import { BOT_LEVELS, BOT_STYLES, MODES, PLAYER_COLOURS } from '@domain/game-settings.types';
 import { DEVELOPMENT_CARDS } from '@domain/game-state.types';
 import type { Purchase } from '@domain/rules/build-cost.core';
-import { REACTIONS } from '@domain/views/live-message.types';
+import { BUILT_PIECES, REACTIONS } from '@domain/views/live-message.types';
 import '@site/i18n/i18n.setup';
 import i18next from 'i18next';
 import { describe, expect, it } from 'vitest';
@@ -12,6 +12,7 @@ import {
   selectBotLabelKey,
   selectBotStyleLabelKey,
   selectBuildLabelKey,
+  selectBuiltLabelKey,
   selectCardLabelKey,
   selectCardRefusalLabelKey,
   selectColourLabelKey,
@@ -29,6 +30,7 @@ import {
   selectSentenceLabelKey,
   selectShareOutcomeLabelKey,
   selectStackLabelKey,
+  selectTakeoverLabelKey,
   selectTrackLabelKey,
 } from './game-labels.core';
 import type { LogSentence } from './log-entries.core';
@@ -105,6 +107,10 @@ describe('the label keys', () => {
 
   it('name a sentence in both locales for every expansion value', () => {
     expect(isTranslated('game', EXPANSION_BUILDS.map(selectBuildLabelKey))).toBe(true);
+    expect(
+      isTranslated('game', (['absent', 'turn-timer'] as const).map(selectTakeoverLabelKey)),
+    ).toBe(true);
+    expect(isTranslated('game', BUILT_PIECES.map(selectBuiltLabelKey))).toBe(true);
     expect(isTranslated('game', EXPANSION_CORNERS.map(selectCornerLabelKey))).toBe(true);
     expect(isTranslated('game', [...RESOURCES, ...COMMODITIES].map(selectCardLabelKey))).toBe(true);
     expect(isTranslated('game', EVENT_DIE_FACES.map(selectEventDieLabelKey))).toBe(true);

@@ -103,7 +103,6 @@ function answerWith(status: number, body: unknown) {
 }
 
 const translate = i18next.getFixedT(null, 'game');
-const translateLog = i18next.getFixedT(null, 'log');
 
 function measureLaidOutBoard(): DOMRect {
   return DOMRect.fromRect({ x: 0, y: 0, width: 375, height: 400 });
@@ -217,7 +216,7 @@ describe('GameScreen', () => {
     expect(document.querySelectorAll('[data-testid=trade-tray]')).toHaveLength(1);
   });
 
-  it('keeps the way back on screen for as long as a robot holds the seat, through Escape, the dimmed layer and the log', () => {
+  it('keeps the way back on screen for as long as a robot holds the seat, through Escape, the dimmed layer and an open sheet', () => {
     const plain = makeFixtureView({ phase: 'main' });
     const takenOver = makeFixtureView({
       phase: 'main',
@@ -234,30 +233,22 @@ describe('GameScreen', () => {
           : seat,
       ),
     });
+    mount(withQueries(<GameScreen cache={makeFixtureCache({ view: plain })} token="seat-token" />));
+    act(() => {
+      findLabelled(translate('menu.title'))?.click();
+    });
+    expect(document.querySelectorAll('[role=dialog]')).toHaveLength(1);
     mount(
       withQueries(<GameScreen cache={makeFixtureCache({ view: takenOver })} token="seat-token" />),
     );
     expect(isOffered()).toBe(true);
+    expect(document.querySelectorAll('[role=dialog]')).toHaveLength(1);
     act(() => {
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     expect(isOffered()).toBe(true);
     const closeName = i18next.t('sheet.close', { ns: 'common' });
     expect(findLabelled(closeName)).toBeNull();
-    const logName = translateLog('title');
-    act(() => {
-      document
-        .querySelector<HTMLButtonElement>(
-          `[role=dialog][aria-label="${translate('resume.title')}"] button[aria-label="${logName}"]`,
-        )
-        ?.click();
-    });
-    expect(isOffered()).toBe(false);
-    expect(document.querySelector(`[role=dialog][aria-label="${logName}"]`)).not.toBeNull();
-    act(() => {
-      findLabelled(closeName)?.click();
-    });
-    expect(isOffered()).toBe(true);
     mount(withQueries(<GameScreen cache={makeFixtureCache({ view: plain })} token="seat-token" />));
     expect(isOffered()).toBe(false);
   });

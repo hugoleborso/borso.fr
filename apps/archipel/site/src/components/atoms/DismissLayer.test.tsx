@@ -66,7 +66,6 @@ describe('DismissLayer', () => {
     ['light', 'bg-scrim'],
     ['medium', 'bg-scrim-medium'],
     ['strong', 'bg-scrim-strong'],
-    ['deep', 'bg-scrim-deep'],
     ['clear', 'bg-transparent'],
   ] as const)('draws the %s layer in %s, over its parent', (tone, colour) => {
     render(<DismissLayer tone={tone} onDismiss={vi.fn()} />);
@@ -109,14 +108,13 @@ function listSources(directory = ''): readonly string[] {
 
 // @FollowsBlueprint test-source-invariant
 describe('the dimming layer of every sheet', () => {
-  it('is drawn in the night blue of the mockups at its four strengths', () => {
+  it('is drawn in the night blue of the mockups at its three strengths', () => {
     const tokens = readFileSync(join(COMPONENTS_DIR, '../styles/tokens.css'), 'utf8');
     const strengths = [...tokens.matchAll(SCRIM)].map(([, name, alpha]) => [name ?? '', alpha]);
     expect(strengths).toStrictEqual([
       ['', '0.38'],
       ['-medium', '0.45'],
       ['-strong', '0.5'],
-      ['-deep', '0.55'],
     ]);
   });
 

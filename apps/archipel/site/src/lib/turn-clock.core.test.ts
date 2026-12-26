@@ -1,8 +1,7 @@
 import type { RushState } from '@domain/rush/rush.types';
-import type { SeatView } from '@domain/views/seat-view.types';
 import { describe, expect, it } from 'vitest';
 import { makeFixtureView } from './game-cache.test-utils';
-import { isClockUrgent, selectActiveDeadline, selectAwaySince } from './turn-clock.core';
+import { isClockUrgent, selectActiveDeadline } from './turn-clock.core';
 
 const MOMENT = '2026-12-20T10:00:00.000Z';
 const RUSH: RushState = {
@@ -45,19 +44,6 @@ describe('selectActiveDeadline', () => {
     );
     expect(selectActiveDeadline(makeFixtureView({ rush: RUSH, deadlines: [delay] }))).toBeNull();
     expect(selectActiveDeadline(makeFixtureView({ deadlines: [roll] }))).toBeNull();
-  });
-});
-
-describe('selectAwaySince', () => {
-  it('reads the moment a bot took the seat of the viewer, and none while the viewer plays', () => {
-    const view = makeFixtureView();
-    const takenOver = { kind: 'taken-over', reason: 'absent', since: MOMENT } as const;
-    const takeOver = (taken: number): SeatView['seats'] =>
-      view.seats.map((seat) => (seat.seat === taken ? { ...seat, controller: takenOver } : seat));
-    expect(selectAwaySince({ ...view, seats: takeOver(0) })).toBe(MOMENT);
-    expect(selectAwaySince({ ...view, seats: takeOver(1) })).toBeNull();
-    const spectated = makeFixtureView({ seats: takeOver(0) }, { kind: 'spectator' });
-    expect(selectAwaySince(spectated)).toBeNull();
   });
 });
 

@@ -61,7 +61,8 @@
     "development-card": "Card",
     "ship": "Ship",
     "city-wall": "City wall",
-    "defender": "Knight"
+    "defender": "Knight",
+    "improvement": "Improvement"
   },
   "corner": {
     "roll": "Roll",
@@ -116,7 +117,17 @@
   },
   "resume": {
     "title": "A bot played for you",
-    "button": "Take back control"
+    "titleOfTurns": "A bot played {{turns}} turns for you",
+    "reason": {
+      "absent": "You were away.",
+      "turn-timer": "Your time ran out."
+    },
+    "dice": "Dice",
+    "received": "Received",
+    "stolen": "Stolen from you",
+    "built": "Built",
+    "points": "Points",
+    "button": "Take my seat back"
   },
   "setup": {
     "label": "Starting placement"

@@ -271,13 +271,14 @@ Invariants: `api/src/realtime/INVARIANTS.md`
 ## Takeover
 
 A bot playing a human seat, because the human is absent or let a turn timer
-run out. The human takes the seat back with one tap.
+run out. The human takes the seat back with one tap, on a panel that sums up
+what the bot did since.
 
-Lives in: `domain/game-state.types.ts`, `domain/rules/`, `api/src/play/`
+Lives in: `domain/game-state.types.ts`, `domain/rules/`, `domain/views/`, `api/src/play/`
 
 Invariants: `api/src/play/INVARIANTS.md`
 
-- Code: `SeatController`, `TAKEOVER_GRACE_MILLISECONDS`, `listTakeoverDeadlines`, `TAKEOVER_BOT_PROFILE`, `selectResumption`
+- Code: `SeatController`, `TAKEOVER_GRACE_MILLISECONDS`, `listTakeoverDeadlines`, `TAKEOVER_BOT_PROFILE`, `selectResumption`, `AbsenceSummary`, `buildAbsenceSummary`
 
 ## Group
 
