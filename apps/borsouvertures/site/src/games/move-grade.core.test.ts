@@ -227,9 +227,15 @@ describe('the readings of a move', () => {
     ];
     const best = { before: 60, after: 60, isBest: true };
     expect(readComparedMove(twoMoves, 'e2e4', 58)).toEqual({ ...best, bestOtherMove: 58 });
-    expect(readComparedMove(twoMoves.slice(0, 1), 'e2e4', 0)).toEqual({
+    expect(readComparedMove(twoMoves.slice(0, 1), 'e2e4', 65)).toEqual({
       ...best,
-      bestOtherMove: 0,
+      bestOtherMove: 65,
+    });
+    expect(readComparedMove(twoMoves, 'e2e4', 65)).toEqual({
+      before: 65,
+      after: 60,
+      isBest: false,
+      bestOtherMove: 65,
     });
   });
 });
@@ -253,6 +259,8 @@ describe('the searches a game needs', () => {
       { readerPercent: 60, bestUci: 'b1c3' },
     ];
     expect(listComparisons(GAME, unread, 0)).toEqual([]);
+    const bestPlayed = screened.map((position) => ({ ...position, bestUci: 'e7e5' }));
+    expect(listComparisons(GAME, bestPlayed, 0).at(-1)).toEqual({ ply: 1, movesUci: ['e7e5'] });
     expect(listComparisons(GAME, screened, 1).map(({ ply }) => ply)).toEqual([2, 1]);
     expect(
       listComparisons(

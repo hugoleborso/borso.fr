@@ -84,12 +84,16 @@ export function readComparedMove(
   if (played === undefined) return null;
   const after = played.winningPercent;
   const others = evaluations.filter((evaluation) => evaluation !== played);
-  const bestOther = Math.max(...others.map(({ winningPercent }) => winningPercent));
+  if (others.length === 0) {
+    return { before: after, after, isBest: true, bestOtherMove: bestOfAllOthers };
+  }
+  const bestCompared = Math.max(...others.map(({ winningPercent }) => winningPercent));
+  const bestOther = Math.max(bestCompared, bestOfAllOthers ?? 0);
   return {
     before: Math.max(after, bestOther),
     after,
     isBest: after >= bestOther,
-    bestOtherMove: bestOfAllOthers ?? (others.length === 0 ? null : bestOther),
+    bestOtherMove: bestOfAllOthers ?? bestCompared,
   };
 }
 
@@ -123,7 +127,7 @@ export function listComparisons(
     .filter((ply) => ply >= bookPlies)
     .map((ply) => ({ ply, movesUci: [] }));
   const opponentMoves = listBlunderCandidates(opponentPercents, OTHER_SIDE[readerSide]).map(
-    (ply) => ({ ply, movesUci: [bestMovesUci[ply], movesUci[ply]].map(String) }),
+    (ply) => ({ ply, movesUci: [...new Set([bestMovesUci[ply], movesUci[ply]].map(String))] }),
   );
   return [...readerMoves, ...opponentMoves];
 }

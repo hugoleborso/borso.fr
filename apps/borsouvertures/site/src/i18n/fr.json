@@ -586,7 +586,7 @@
       "reflex": "Regarde avant de jouer"
     },
     "celebration": {
-      "level-gained": "Niveau {{level}}, $t({{levelNameKey}}) !",
+      "level-gained": "Niveau {{level}}, $t({{levelNameKey}}) !",
       "all-missions-done": "Les trois missions sont faites !",
       "personal-best": "{{points}} points, ta meilleure journée !",
       "mission-done_one": "Mission accomplie !",

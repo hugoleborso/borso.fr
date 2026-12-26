@@ -189,7 +189,7 @@ describe('a reader with 5,000 games', () => {
     );
     await keepGameAnalyses([
       buildAnalysis({ id: 'game-0' }),
-      buildAnalysis({ id: 'game-1', blunders: [BOOK_BLUNDER] }),
+      buildAnalysis({ id: 'game-1', blunders: [BOOK_BLUNDER], grades: [] }),
     ]);
   });
 

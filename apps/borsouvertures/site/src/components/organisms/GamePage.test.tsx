@@ -264,6 +264,12 @@ it('walks the blunders one by one as their count is tapped, and keeps the counts
   }
 });
 
+it('keeps the blunder the book holds in a game analysed before the grades', async () => {
+  await keepGameAnalyses([buildAnalysis({ id: GRUNFELD_ID, blunders: [BOOK_BLUNDER] })]);
+  await showGame(GRUNFELD_ID);
+  expect(screen.getByRole('button', { name: 'Replay my moves' })).toBeTruthy();
+});
+
 it('takes a blunder the book holds for a book move, still replayed once answered', async () => {
   const grades = GRUNFELD_EXCHANGE_UCI.map(() => ({ grade: 'best', loss: 0 }) as const);
   await keepGameAnalyses([buildAnalysis({ id: GRUNFELD_ID, blunders: [BOOK_BLUNDER], grades })]);
@@ -279,6 +285,17 @@ it('takes a blunder the book holds for a book move, still replayed once answered
   });
   screen.getByRole('button', { name: 'Replay my moves' });
   expect(screen.queryByRole('button', { name: /blunder/i })).toBeNull();
+});
+
+it('shows the better move of a book blunder he answered before the grades', async () => {
+  await keepGameAnalyses([buildAnalysis({ id: GRUNFELD_ID, blunders: [BOOK_BLUNDER] })]);
+  await showGame(GRUNFELD_ID);
+  for (let step = 0; step < 5; step += 1) {
+    await userEvent.click(screen.getByRole('button', { name: 'Next move' }));
+  }
+  expect(listArrowMoves()).toContain(
+    `${BOOK_BLUNDER.bestUci.slice(0, 2)}-${BOOK_BLUNDER.bestUci.slice(2)}`,
+  );
 });
 
 it('writes the whole name of an opening the app does not train', async () => {

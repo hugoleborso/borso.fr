@@ -168,7 +168,7 @@ describe('the coach, opened over a log and played games', () => {
     expect(goalScreens).toBe(1);
     expect(await screen.findByText('Perfect!')).toBeTruthy();
     expect(screen.getByRole('img', { name: 'Braise, proud' })).toBeTruthy();
-    expect(readCelebration()).toMatch(/^Level \d, /);
+    expect(readCelebration()).toMatch(/^Level\s\d, /);
     await tapCelebration();
     expect(readCelebration()).toContain('Mission done!');
     await tapCelebration();
@@ -179,7 +179,7 @@ describe('the coach, opened over a log and played games', () => {
 
     await pressButton('Done');
     await pressButton('Coach');
-    const level = screen.getByRole('img', { name: /^Level \d, / }).getAttribute('aria-label');
+    const level = screen.getByRole('img', { name: /^Level\s\d, / }).getAttribute('aria-label');
     await pressButton('Progress');
     await userEvent.click(await screen.findByRole('tab', { name: 'Level' }));
     expect(await screen.findByRole('progressbar', { name: String(level) })).toBeTruthy();

@@ -133,7 +133,10 @@ function ShownGame({ game, decks }: ShownGameProps) {
     const replayable = analysis && dropBookBlunders(game, analysis, book, answeredCardIds);
     return listBlunderViews(game, replayable, answeredCardIds);
   }, [game, analysis, book, events]);
-  const blunders = useMemo(() => listBlundersOutOfBook(replays, bookPlies), [replays, bookPlies]);
+  const blunders = useMemo(
+    () => listBlundersOutOfBook(replays, analysis, bookPlies),
+    [replays, analysis, bookPlies],
+  );
   const exit = useMemo(() => findBookExit(game.movesUci, game.readerSide, book), [game, book]);
   const grades = useMemo(() => projectShownGrades(analysis, bookPlies), [analysis, bookPlies]);
   const bookExit = useMemo(() => describeBookExit(exit, steps, blunders), [exit, steps, blunders]);

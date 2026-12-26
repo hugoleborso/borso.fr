@@ -46,7 +46,7 @@ it('reads the book once a game is analysed, and follows his deck and his answers
 
   await act(async () => {
     await keepPlayedGames('invented-reader', [buildPlayedGame()]);
-    await keepGameAnalyses([buildAnalysis()]);
+    await keepGameAnalyses([buildAnalysis({ grades: [] })]);
   });
   await vi.waitFor(() => expect(container.textContent).toBe('1 to replay'));
 

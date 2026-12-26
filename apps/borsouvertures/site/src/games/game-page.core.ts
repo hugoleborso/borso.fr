@@ -113,8 +113,10 @@ export function listBlunderViews(
 
 export function listBlundersOutOfBook(
   blunders: readonly BlunderView[],
+  analysis: Pick<GameAnalysis, 'grades'> | undefined,
   bookPlies: number,
 ): BlunderView[] {
+  if (analysis?.grades === undefined) return [...blunders];
   return blunders.filter(({ ply }) => ply >= bookPlies);
 }
 

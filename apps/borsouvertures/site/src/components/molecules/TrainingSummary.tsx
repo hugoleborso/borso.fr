@@ -62,7 +62,7 @@ const FIGURES_CLASS =
   'sideways:grid sideways:grid-cols-[2fr_3fr] sideways:items-center sideways:gap-x-6 sideways:gap-y-1 sideways:py-1.5';
 
 const PROGRESS_CLASS =
-  'flex flex-col gap-4 short:gap-2 short:pb-2.5 sideways:grid sideways:grid-cols-2 sideways:items-end sideways:gap-x-6';
+  'flex shrink-0 flex-col gap-4 short:gap-2 short:pb-2.5 sideways:grid sideways:grid-cols-2 sideways:items-end sideways:gap-x-6';
 
 // @FollowsBlueprint component-lookup-table
 const ACTIONS_PLACE_BY_MISSED: ValueByFlag<ActionBarPlace> = { true: 'held', false: 'inline' };

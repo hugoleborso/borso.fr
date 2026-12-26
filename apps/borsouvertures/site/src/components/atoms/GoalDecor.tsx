@@ -7,23 +7,14 @@ const STARS = listDecorBits({
   size: 2.5,
   delayMs: { start: 300, spread: 0, step: 36 },
 });
-const LANTERNS_BESIDE_TEXT = 8;
-const LEFT_EDGE = { x: 40, y: 290 };
-
-const SCATTERED_LANTERNS = listDecorBits({
-  count: 9,
-  seed: 88,
-  area: { left: 0, top: 50, width: 375, height: 370 },
-  size: 1,
-  delayMs: { start: 1000, spread: 700, step: 0 },
-});
-
 const LANTERNS = [
-  ...SCATTERED_LANTERNS.slice(0, LANTERNS_BESIDE_TEXT),
-  ...SCATTERED_LANTERNS.slice(LANTERNS_BESIDE_TEXT).map((lantern) => ({
-    ...lantern,
-    ...LEFT_EDGE,
-  })),
+  { id: 'left-1', x: 4, y: 58, size: 1.2, delay: '1000ms' },
+  { id: 'left-2', x: 14, y: 156, size: 0.7, delay: '1450ms' },
+  { id: 'left-3', x: -2, y: 268, size: 1.3, delay: '1200ms' },
+  { id: 'left-4', x: 18, y: 362, size: 0.9, delay: '1650ms' },
+  { id: 'right-1', x: 340, y: 146, size: 0.9, delay: '1300ms' },
+  { id: 'right-2', x: 346, y: 228, size: 1.2, delay: '1100ms' },
+  { id: 'right-3', x: 328, y: 318, size: 0.8, delay: '1550ms' },
 ];
 
 // @FollowsBlueprint atom-generated-illustration

@@ -10,6 +10,7 @@ export function dropBookBlunders(
   book: GameBook,
   answeredCardIds: ReadonlySet<CardId>,
 ): GameAnalysis {
+  if (analysis.grades === undefined) return analysis;
   const isAnswered = (ply: number) => answeredCardIds.has(buildBlunderCardId(game.id, ply));
   if (analysis.blunders.every(({ ply }) => isAnswered(ply))) return analysis;
   const bookPlies = countBookPlies(game.movesUci, book);

@@ -25,7 +25,7 @@ beforeAll(() => {
 it('offers no card for a blunder the book holds, unless he already answered it', async () => {
   setPlayerName('chesscom', 'invented-reader');
   await keepPlayedGames('invented-reader', [buildPlayedGame({ movesUci: GRUNFELD_EXCHANGE_UCI })]);
-  await keepGameAnalyses([buildAnalysis({ blunders: [BOOK_BLUNDER] })]);
+  await keepGameAnalyses([buildAnalysis({ blunders: [BOOK_BLUNDER], grades: [] })]);
   expect((await readBlundersSourceRequest(null)).listCards()).toEqual([]);
   appendReviewEvent(buildReviewEvent(1, CARD_ID, '2026-12-12T08:00:00.000Z'));
   const { listCards } = await readBlundersSourceRequest(null);

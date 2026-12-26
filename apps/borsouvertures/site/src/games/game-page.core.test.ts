@@ -106,10 +106,16 @@ describe('listBlunderViews', () => {
 });
 
 describe('listBlundersOutOfBook', () => {
+  const views = listBlunderViews(buildPlayedGame(), buildAnalysis(), new Set());
+
   it('leaves out the moves the book holds', () => {
-    const views = listBlunderViews(buildPlayedGame(), buildAnalysis(), new Set());
-    expect(listBlundersOutOfBook(views, 5)).toEqual(views);
-    expect(listBlundersOutOfBook(views, 6)).toEqual([]);
+    expect(listBlundersOutOfBook(views, { grades: [] }, 5)).toEqual(views);
+    expect(listBlundersOutOfBook(views, { grades: [] }, 6)).toEqual([]);
+  });
+
+  it('keeps each one of a game analysed before the grades', () => {
+    expect(listBlundersOutOfBook(views, buildAnalysis(), 6)).toEqual(views);
+    expect(listBlundersOutOfBook(views, undefined, 6)).toEqual(views);
   });
 });
 

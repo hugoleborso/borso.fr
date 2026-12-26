@@ -586,7 +586,7 @@
       "reflex": "Look before you move"
     },
     "celebration": {
-      "level-gained": "Level {{level}}, $t({{levelNameKey}})!",
+      "level-gained": "Level {{level}}, $t({{levelNameKey}})!",
       "all-missions-done": "All three missions done!",
       "personal-best": "{{points}} points, your best day ever!",
       "mission-done_one": "Mission done!",

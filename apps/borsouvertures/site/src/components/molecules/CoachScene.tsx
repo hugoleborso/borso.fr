@@ -32,7 +32,7 @@ const COACH_ROOM_CLASS =
   'absolute inset-0 z-1 pointer-events-none [container:coach-room/size] [body:has([data-band])_&]:contents [body:has([data-band])_&]:tight:block';
 
 const COACH_CLASS =
-  'absolute z-1 left-5 bottom-5.5 w-[min(var(--widest-coach),70cqh-1.85rem)] [--widest-coach:10.375rem] short:[--widest-coach:7.5rem] max-[22rem]:[--widest-coach:6.75rem] short:left-3 short:bottom-8 sideways:[--widest-coach:5.5rem] ' +
+  '[@container_coach-room_(height<3.5rem)]:hidden absolute z-1 left-5 bottom-5.5 w-[min(var(--widest-coach),70cqh-1.85rem)] [--widest-coach:10.375rem] short:[--widest-coach:7.5rem] max-[22rem]:[--widest-coach:6.75rem] short:left-3 short:bottom-8 sideways:[--widest-coach:5.5rem] ' +
   '[body:has([data-band])_&]:relative [body:has([data-band])_&]:inset-auto [body:has([data-band])_&]:mt-auto [body:has([data-band])_&]:mx-auto [body:has([data-band])_&]:mb-5 [body:has([data-band])_&]:pt-3 [body:has([data-band])_&]:w-27 ' +
   '[:is([data-band],:has([data-band]))~main:has([data-band])_&]:short:w-20' +
   ' [body:has([data-band])_&_*]:animate-none ' +

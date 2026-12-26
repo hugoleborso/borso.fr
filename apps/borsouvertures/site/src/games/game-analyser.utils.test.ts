@@ -260,9 +260,10 @@ describe('the analysis of a game', () => {
         searchPosition: async (search) => {
           seen.searches.push(search);
           if (search.commandsAfterSearch !== undefined) {
+            const isSecondMoveNamed = /searchmoves \S+ \S+$/.test(String(search.commands.at(-1)));
             return await Promise.resolve([
               'info depth 10 multipv 1 score cp 300 pv e2e4',
-              ...(bestUci === 'e2e4' ? [] : [`info depth 10 multipv 2 score cp 0 pv ${bestUci}`]),
+              ...(isSecondMoveNamed ? [`info depth 10 multipv 2 score cp 0 pv ${bestUci}`] : []),
               'bestmove e2e4',
             ]);
           }

@@ -39,7 +39,7 @@ The operator, when he reads one of his games. Each move carries a grade, as in t
 
 ### Games analysed before
 
-15. A game analysed before this change keeps its blunders, its answers, its points and their due dates. It shows no grades until it is analysed again, and the page offers that in one tap. The analysis of the next games takes them after the games never analysed.
+15. A game analysed before this change keeps its blunders, its answers, its points and their due dates. It shows no grades until it is analysed again, and the page offers that in one tap. The analysis of the next games takes them after the games never analysed. Once it is graded, a blunder the book holds leaves the moves to replay, unless he answered it.
 16. Analysing a game again never removes a card he already answered. A card that turns out to be a miss changes its words and keeps its id.
 
 ### Everywhere
