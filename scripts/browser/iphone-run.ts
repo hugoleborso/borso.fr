@@ -10,6 +10,8 @@ const ELEMENT_KEY = 'element-6066-11e4-a52e-4f735466cecf';
 const TARGET_WAIT_MILLISECONDS = 15_000;
 const POLL_MILLISECONDS = 500;
 const MOST_LOST_TAPS = 5;
+const MOST_LAUNCHES = 3;
+const INSTALLED_PAGE_WAIT_MILLISECONDS = 60_000;
 const LONGEST_IOS_WAIT_MILLISECONDS = 120_000;
 const LONGEST_CALL_MILLISECONDS = 300_000;
 const SETTLE_MILLISECONDS = 1000;
@@ -38,6 +40,10 @@ const CONFIRM_BUTTON = "type == 'XCUIElementTypeButton' AND label == 'Add' AND v
 const STOP_ANIMATIONS_SCRIPT = `document.head.append(Object.assign(document.createElement('style'), {
   textContent: '*, ::before, ::after { animation: none !important }',
 }));`;
+
+const DEVICE_LOG_COMMAND = `xcrun simctl spawn "$UDID" log show --last 6m --style compact \\
+  --predicate 'process == "Web" OR process BEGINSWITH "com.apple.WebKit" OR eventMessage CONTAINS "com.apple.webapp"' \\
+  > "$LOG_FILE"`;
 
 const pause = (milliseconds: number) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 
@@ -208,27 +214,51 @@ function buildHomeScreenWalk(): () => Promise<void> {
   ];
   let taken = 0;
   return async () => {
-    await moves[taken % moves.length]?.();
+    await moves[taken % moves.length]?.().catch(() => null);
     taken += 1;
     await pause(SETTLE_MILLISECONDS);
   };
 }
 
-async function install(name: string): Promise<void> {
+async function isInstalledPage(context: string): Promise<boolean> {
+  await call('POST', `${session}/context`, { name: context });
+  return (await evaluate("return matchMedia('(display-mode: standalone)').matches;")) === true;
+}
+
+async function didInstalledPageAnswer(): Promise<boolean> {
+  const deadline = Date.now() + INSTALLED_PAGE_WAIT_MILLISECONDS;
+  while (Date.now() < deadline) {
+    const contexts = await call('GET', `${session}/contexts`);
+    for (const context of Array.isArray(contexts) ? contexts.map(String) : []) {
+      if (!context.startsWith('WEBVIEW')) continue;
+      if (await isInstalledPage(context).catch(() => false)) return true;
+    }
+    await call('POST', `${session}/context`, { name: 'NATIVE_APP' });
+    await pause(POLL_MILLISECONDS);
+  }
+  return false;
+}
+
+async function openFromHomeScreen(name: string, launchesLeft = MOST_LAUNCHES): Promise<void> {
   const icon = `type == 'XCUIElementTypeIcon' AND label == ${JSON.stringify(name)} AND visible == 1`;
+  await runMobile('pressButton', { name: 'home' });
+  await tapNative(icon, buildHomeScreenWalk());
+  if (await didInstalledPageAnswer()) return;
+  await shoot(`blank-launch-${launchesLeft}`).catch(() => null);
+  if (launchesLeft === 1) throw new Error(`${name} opened from the home screen and showed no page`);
+  await runMobile('terminateApp', { bundleId: HOME_SCREEN_APP }).catch(() => null);
+  await openFromHomeScreen(name, launchesLeft - 1);
+}
+
+async function install(name: string): Promise<void> {
   await evaluate(STOP_ANIMATIONS_SCRIPT);
-  await inNativeContext(async () => {
-    await tapNative(SHARE_BUTTON, openSafariMenu);
-    await tapNative(ADD_TO_HOME_SCREEN, showMoreActions);
-    await tapNativeUntilGone(CONFIRM_BUTTON);
-    await pause(SETTLE_MILLISECONDS);
-    await runMobile('pressButton', { name: 'home' });
-    await tapNative(icon, buildHomeScreenWalk());
-    await runMobile('terminateApp', { bundleId: SAFARI });
-    await pause(SETTLE_MILLISECONDS);
-  });
-  if ((await evaluate("return matchMedia('(display-mode: standalone)').matches;")) !== true)
-    throw new Error(`${name} did not start as an app of the home screen`);
+  await call('POST', `${session}/context`, { name: 'NATIVE_APP' });
+  await tapNative(SHARE_BUTTON, openSafariMenu);
+  await tapNative(ADD_TO_HOME_SCREEN, showMoreActions);
+  await tapNativeUntilGone(CONFIRM_BUTTON);
+  await pause(SETTLE_MILLISECONDS);
+  await openFromHomeScreen(name);
+  await runMobile('terminateApp', { bundleId: SAFARI }).catch(() => null);
 }
 
 async function closeSafariTip(): Promise<void> {
@@ -296,6 +326,13 @@ async function run(step: IphoneStep): Promise<unknown> {
 
 async function recordFailure(position: number): Promise<void> {
   await shoot(`failed-step-${position}`);
+  execFileSync('/bin/sh', ['-c', DEVICE_LOG_COMMAND], {
+    env: {
+      ...process.env,
+      UDID: udid,
+      LOG_FILE: join(outDirectory, `failed-step-${position}.log`),
+    },
+  });
   const screen = await runMobile('source', { format: 'description' });
   writeFileSync(join(outDirectory, `failed-step-${position}.txt`), String(screen));
 }
