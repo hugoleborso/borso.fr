@@ -44,7 +44,6 @@ export const LUCIDE_ICON_NAMES = [
   'play',
   'plus',
   'repeat',
-  'rewind',
   'rotate-ccw',
   'sailboat',
   'scroll-text',
@@ -78,25 +77,21 @@ type MarkerConcept =
   | 'blocker'
   | 'pirate'
   | 'defender'
-  | 'city-wall'
   | 'metropolis'
   | 'merchant'
   | 'gold-field'
-  | 'desert'
   | 'island-bonus'
   | 'victory-point'
   | 'hand'
   | 'road-length'
   | 'barbarians'
   | 'clock'
-  | 'harvest-sort'
   | 'menu'
   | 'reaction'
   | 'log'
   | 'look'
   | 'accept'
-  | 'refuse'
-  | 'undo';
+  | 'refuse';
 
 export type ShownConcept =
   | `resource.${Resource}`
@@ -227,24 +222,20 @@ export const ICON_OF_CONCEPT: Readonly<Record<IconConcept, IconSource>> = {
   'refusal.nothing-to-decide': lucide('x'),
   'marker.blocker': game('cowled'),
   'marker.pirate': game('rock'),
-  'marker.city-wall': game('stone-wall'),
   'marker.metropolis': game('castle'),
   'marker.merchant': game('wooden-sign'),
   'marker.gold-field': game('gold-nuggets'),
-  'marker.desert': game('cactus'),
   'marker.island-bonus': game('island'),
   'marker.victory-point': game('laurel-crown'),
   'marker.hand': game('poker-hand'),
   'marker.barbarians': game('drakkar'),
   'marker.clock': game('sands-of-time'),
-  'marker.harvest-sort': game('podium-winner'),
   'marker.menu': lucide('menu'),
   'marker.reaction': lucide('smile'),
   'marker.log': lucide('scroll-text'),
   'marker.look': lucide('eye'),
   'marker.accept': lucide('check'),
   'marker.refuse': lucide('x'),
-  'marker.undo': lucide('undo-2'),
   ...TABLE_ICON_OF_CONCEPT,
 };
 

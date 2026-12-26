@@ -45,7 +45,6 @@ export type InterfaceConcept =
   | 'account'
   | 'statistics'
   | 'rematch'
-  | 'replay'
   | 'language'
   | 'pause'
   | 'clock'
@@ -124,7 +123,6 @@ export const TABLE_ICON_OF_CONCEPT: Readonly<Record<TableConcept, IconSource>> =
   'ui.account': lucide('user-round'),
   'ui.statistics': lucide('chart-column'),
   'ui.rematch': lucide('repeat'),
-  'ui.replay': lucide('rewind'),
   'ui.language': lucide('languages'),
   'ui.pause': lucide('pause'),
   'ui.clock': lucide('clock'),
