@@ -219,6 +219,25 @@ two concurrent requests cannot both read the old count. See the
 `repository-atomic-counter` blueprint and
 [the dantotsu](../dantotsus/rate-limits-keyed-on-a-header-the-client-writes.md).
 
+## Two changes to one thing
+
+The operator set this rule on 2026-12-26 as his answer to every question about
+two people changing one thing, and does not want to be asked again. It wins
+over a spec that says otherwise.
+
+1. **Both are kept where they touch different parts.** Two fields of one row,
+   two rows of one list, an order and an addition: the write merges them, as
+   git merges two branches. A write names what its author saw, so the server
+   can tell what the author changed from what they never saw.
+2. **Where they touch the same part, the later one is refused and its author is
+   told**, with the name of the thing and what they had typed.
+3. **A change never wins in silence.** A write that replaces a whole list or a
+   whole row with what one phone held breaks this rule, however short the time
+   between the two.
+
+A spec that meets two writers of one thing says which parts merge and which
+conflict, and its tests play both orders of arrival.
+
 ## One wide event per unit of work
 
 Every request, socket message, scheduled run and custom resource emits exactly
