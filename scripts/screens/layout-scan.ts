@@ -206,6 +206,9 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
   const isPreview = (frame: Element): boolean =>
     [frame, frame.parentElement].some((at) => at?.matches(':has(> [data-opens-text])') === true);
 
+  const isInPreview = (element: Element): boolean =>
+    styleOf(element).clipPath !== 'none' && isPreview(element);
+
   const defects: LayoutDefect[] = [];
   const report = (kind: LayoutDefectKind, element: string, measure: string, by?: Element): void => {
     if (!defects.some((known) => known.kind === kind && known.element === element))
@@ -262,7 +265,7 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       report('off the side', name, `${px(beyond)} px past a ${px(innerWidth)} px screen`);
       return;
     }
-    if (free.Y) return;
+    if (free.Y || (isText && [element, ...frames].some(isInPreview))) return;
     const isStuck = isFixed || isPageLocked;
     const above = isStuck ? -box.top : -(box.top + root.scrollTop);
     const below = isStuck ? box.bottom - innerHeight : 0;
@@ -367,11 +370,13 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     const tile = element.parentElement;
     if (isText || tile === null || element.textContent.trim() !== '') return false;
     if (!tile.contains(cover)) return false;
-    const [own, whole] = [element.getBoundingClientRect(), tile.getBoundingClientRect()];
+    const own = element.getBoundingClientRect();
+    const { position } = styleOf(element);
+    const whole = position === 'fixed' ? viewport() : tile.getBoundingClientRect();
     return (
-      own.width >= whole.width - EDGE_PX * 2 &&
-      own.height >= whole.height - EDGE_PX * 2 &&
-      styleOf(element).position === 'absolute'
+      /absolute|fixed/u.test(position) &&
+      own.width >= widthOf(whole) - EDGE_PX * 2 &&
+      own.height >= heightOf(whole) - EDGE_PX * 2
     );
   };
   const listPoints = (box: Box, isText: boolean, isCentreOnly: boolean): [number, number][] => {

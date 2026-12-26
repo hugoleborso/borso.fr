@@ -170,6 +170,14 @@ describe('scanLayout', () => {
       '<div style="position:relative;width:200px;height:100px"><button aria-label="Enlarge" style="position:absolute;inset:0"></button><div style="position:relative;height:100px;background:white"><p>Who works?</p></div></div>',
     ],
     [
+      'the veil of a sheet under its panel',
+      '<dialog open style="position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;border:0"><button aria-label="Close" style="position:fixed;inset:0;width:100%;height:100%"></button><div style="position:relative;margin-top:100px;height:400px;background:white">Panel</div></dialog>',
+    ],
+    [
+      'the lines a preview hides with a clip path',
+      '<div><p style="margin:0;width:20px;height:900px;clip-path:inset(0 0 860px)">a long text of many short words that goes on and on and on and on until it is far below the end of the screen and then on again and on</p><button data-opens-text aria-label="Read all"></button></div>',
+    ],
+    [
       'tight letters whose ink stays in the frame',
       '<p style="height:20px;overflow:hidden;line-height:20px;font-size:19px">Setlist</p>',
     ],

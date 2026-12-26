@@ -29,6 +29,12 @@ describe('listDeclaredRoutes', () => {
       '/b',
     ]);
   });
+
+  it('gives a route declared by an expression the text of that expression', () => {
+    const source =
+      '<Route path={TALK_PATH} element={<Talk />} /><Route path={`${LIST.main}/:id`} element={<One />} />';
+    expect(listDeclaredRoutes([source])).toEqual(['TALK_PATH', '`${LIST.main}/:id`']);
+  });
 });
 
 describe('listRouteFaults', () => {

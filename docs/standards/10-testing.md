@@ -238,14 +238,15 @@ one to copy.
   imported from it, one item in words and the next in one unbroken word. `none`
   empties every list but those of `keptFull`.
 - `banner` raises every banner at once. The walk then measures again offline.
-- `leftOut` names a declared route nobody opens, with its reason.
+- `leftOut` names a declared route nobody opens, with its reason. A route
+  declared as `path={TALK_PATH}` is named `TALK_PATH`.
 
 Four attributes tell the measure what the design decided. `data-text-viewer`
 marks a long text opened on purpose, `data-opens-text` the control that opens
 the whole of a text shown by its first lines, `data-scrolls-sideways` a time
-axis, and `data-floats-over` a layer a spec floats over the board of a game. The
-last one accepts everything under the layer, controls included, so add it only
-with a spec that says so. What the layer itself holds is still measured.
+axis, and `data-floats-over` a layer a spec floats over the board of a game, or
+an answer to a tap that the reader closes. The last one accepts everything under
+the layer, controls included, so a banner that stays never carries it. What the layer itself holds is still measured.
 
 ## Enforced by
 
