@@ -7,6 +7,9 @@ const BUTTON =
   '<button style="position:absolute;left:20px;top:10px;width:120px;height:44px">Save</button>';
 const SHEET = 'position:fixed;inset:0;background:white';
 
+const link = (top: number) =>
+  `<a href="#" style="position:absolute;left:20px;top:${String(top)}px;padding:12px 0">Next</a><div style="${BAR}"></div>`;
+
 const opened: { browser?: Browser; page?: Page } = {};
 
 async function read(html: string): Promise<unknown> {
@@ -38,6 +41,11 @@ describe('HIDDEN_CONTROLS', () => {
     ],
   ])('names %s', async (_case, html) => {
     expect(await read(html)).toBe('"Save" is partly hidden, 10 to 54 px');
+  });
+
+  it('names a link whose text is under a bar, and not one whose empty margin is', async () => {
+    expect(await read(link(-8))).toContain('"Next" is partly hidden');
+    expect(await read(link(10))).toBe('');
   });
 
   it.each([

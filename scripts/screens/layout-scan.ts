@@ -527,7 +527,9 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       report(
         'squeezed field',
         nameOf(field),
-        `"${shown.slice(0, LONGEST_NAME)}" takes ${px(wanted)} px in ${px(room)} px`,
+        wanted > room + ROUNDING_PX
+          ? `"${shown.slice(0, LONGEST_NAME)}" takes ${px(wanted)} px in ${px(room)} px`
+          : `"${shown.slice(0, LONGEST_NAME)}" and its arrows take ${px(field.scrollWidth)} px in ${px(field.clientWidth)} px`,
       );
     else if (
       !isSelect &&

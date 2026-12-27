@@ -308,6 +308,13 @@ describe('scanLayout', () => {
     expect(await scan(html)).toEqual([]);
   });
 
+  it('counts the arrows of a number in what its field lacks', async () => {
+    const [defect] = await scan(
+      '<input aria-label="Name" type="number" value="12345" style="font:16px serif;padding:0 5px;width:60px">',
+    );
+    expect(defect?.measure).toMatch(/^"12345" and its arrows take (?:5|6)\d px in 4\d px$/u);
+  });
+
   it('asks for no whole row on a screen that may scroll', async () => {
     const html = `<ul style="height:40px;overflow-y:auto">${rows(5, 60)}</ul>`;
     const kinds = (await scan(html, false)).map(({ kind }) => kind);

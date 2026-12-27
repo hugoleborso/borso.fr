@@ -46,3 +46,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 15:08] `visual-every-screen-in-one-command-2026-12-27-1441` navigator.language stays en-US, and a later call without the variable relaunches the browser on a blank page (where: AGENT_BROWSER_ARGS=--lang=fr-FR agent-browser open)
 - [2026-12-27 15:08] `visual-every-screen-in-one-command-2026-12-27-1441` each run waited for the walk of another agent, 536 s for a walk of 282 s (where: scripts/screens.sh)
 - [2026-12-27 15:09] `visual-every-screen-in-one-command-2026-12-27-1441` correction of the line above: 10 to 15 controls, not 5 to 15 (where: the same screens.ts run on Pragma /bars)
+- [2026-12-27 16:45] `visual-every-screen-in-one-command-2026-12-27-1622` A typed screenshot without the AGENT_BROWSER_ARGS its script used relaunched the browser and shot a blank tab (where: agent-browser screenshot)
+- [2026-12-27 16:45] `visual-every-screen-in-one-command-2026-12-27-1622` Three validation runs waited several minutes for the lock another agent's walk held (where: pnpm screens pragma)

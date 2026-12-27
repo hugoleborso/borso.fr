@@ -6,7 +6,11 @@ export const HIDDEN_CONTROLS = `(() => {
   const isScrolledByThePage = (control) => page.scrollHeight > page.clientHeight + 1 && !isFixed(control);
   const isInList = (element) => element !== null && element !== document.body && ((element.scrollHeight > element.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(element).overflowY)) || isInList(element.parentElement));
   return [...scope.querySelectorAll('a[href],button,input,select,textarea')].filter((control) => control.checkVisibility({ visibilityProperty: true }) && control.closest('[aria-hidden=true]') === null && !isInList(control.parentElement) && !isScrolledByThePage(control)).flatMap((control) => {
-    const { left, right, top, bottom, width, height } = control.getBoundingClientRect();
+    const drawn = getComputedStyle(control);
+    const isBare = control.matches('a,button') && drawn.backgroundColor === 'rgba(0, 0, 0, 0)' && drawn.backgroundImage === 'none' && drawn.boxShadow === 'none' && ['Top', 'Right', 'Bottom', 'Left'].every((side) => drawn['border' + side + 'Width'] === '0px');
+    const inside = document.createRange();
+    inside.selectNodeContents(control);
+    const { left, right, top, bottom, width, height } = (isBare ? inside : control).getBoundingClientRect();
     if (width < 8 || height < 8) return [];
     const style = getComputedStyle(control);
     const curveOf = (corner) => {
