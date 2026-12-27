@@ -405,16 +405,21 @@ describe('checkFeatureRecords', () => {
       ).toEqual([]);
     });
 
-    it('takes a later technical PASS for the whole branch, whatever app it names', () => {
-      const later =
-        'docs/features/pragma/sign-up/validation/technical-validation-2026-12-10-0900.md';
-      const shown = {
-        [`HEAD:${TECHNICAL}`]: '- Touched workspaces: `@borso-app/pragma`\n## Verdict: FAIL\n',
-        [`HEAD:${later}`]: `${REPORT_BODY}- Touched workspaces: \`@borso-app/talos\`\n## Verdict: PASS\n`,
-      };
+    it.each([
+      ['PASS', 0],
+      ['FAIL', 3],
+    ])(
+      'takes a later technical %s for the whole branch, whatever app it names',
+      (verdict, lines) => {
+        const later =
+          'docs/features/pragma/sign-up/validation/technical-validation-2026-12-10-0900.md';
+        const first = '- Touched workspaces: pragma\n## Verdict: FAIL\n';
+        const second = `${REPORT_BODY}- Touched workspaces: talos\n## Verdict: ${verdict}\n`;
+        const shown = { [`HEAD:${TECHNICAL}`]: first, [`HEAD:${later}`]: second };
 
-      expect(check({ rows: added([ROUTE, SPEC, TECHNICAL, later]), shown })).toEqual([]);
-    });
+        expect(check({ rows: added([ROUTE, SPEC, TECHNICAL, later]), shown })).toHaveLength(lines);
+      },
+    );
 
     it('refuses a technical FAIL too', () => {
       const shown = { [`HEAD:${TECHNICAL}`]: `${REPORT_BODY}## Verdict: FAIL\n` };
