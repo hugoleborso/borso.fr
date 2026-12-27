@@ -59,8 +59,7 @@ export function GameScreenSheets(props: GameScreenSheetsProps) {
         bank={props.isBankShown ? <BankRow view={view} /> : null}
         shouldOfferResume={ownPanel?.isTakenOver === true}
         timeAway={awaySince === null ? null : <TimeSince since={awaySince} />}
-        isResuming={resumeSeat.isPending}
-        hasResumeFailed={resumeSeat.isError}
+        resumeStatus={resumeSeat.status}
         nameOf={props.nameOf}
         seatOf={props.seatOf}
         sentenceOf={props.sentenceOf}

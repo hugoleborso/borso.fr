@@ -132,4 +132,10 @@ describe('selectPunchError', () => {
   it('reports the error message otherwise', () => {
     expect(selectPunchError(new Error('offline'), 'Alice').key).toBe('common.error-detail');
   });
+
+  it('says that the connection is missing when the request never left', () => {
+    expect(selectPunchError(new TypeError('Failed to fetch'), 'Alice').key).toBe(
+      'self-punch.no-connection',
+    );
+  });
 });

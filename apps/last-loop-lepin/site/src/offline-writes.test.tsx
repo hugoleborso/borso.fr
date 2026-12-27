@@ -62,6 +62,15 @@ const RUNNER_OUT: RankedRunnerDto = {
   status: { kind: 'dnf', outAtLoop: 1, reason: 'late' },
 };
 
+const PUNCH = {
+  id: 'p1',
+  editionSlug: SLUG,
+  runnerSlug: 'alice',
+  loopIndex: 1,
+  finishedAt: fromNow(-0.6),
+  voidedAt: null,
+};
+
 interface World {
   readonly edition: RaceEditionDto;
   readonly isOrganiser: boolean;
@@ -87,6 +96,8 @@ function answerFor(pathname: string, world: World): unknown {
       },
     },
     '/api/me/registration': { registration: null },
+    [`/api/editions/${SLUG}/runners`]: { runners: [RACING_RUNNER.runner] },
+    [`/api/editions/${SLUG}/runners/alice/punches`]: { punches: [PUNCH] },
     [`/api/follows/${SLUG}`]: { runnerSlugs: [] },
   };
   return answers[pathname];
@@ -265,6 +276,20 @@ describe('a write the network refuses', () => {
     await tap(finishRace);
     expect(screen.queryByRole('alert')).toBeNull();
   });
+
+  it.each([french.admin.corrections['void-action'], french.admin.corrections['correct-action']])(
+    'says that « %s » failed on the corrections, until the next try',
+    async (action) => {
+      const loseNetwork = openWithoutNetworkForWrites('/admin', RACE_DAY);
+      await tap(french.admin.tab.corrections);
+      await tap(/^Alice/);
+      await tap(action);
+      await loseNetwork();
+      expect(await readAlert()).toBe(NO_CONNECTION);
+      await tap(action);
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
 
   it('says inside the follow sheet that a runner is not followed, until the next try', async () => {
     const loseNetwork = openWithoutNetworkForWrites('/', { ...RACE_DAY, isOrganiser: false });

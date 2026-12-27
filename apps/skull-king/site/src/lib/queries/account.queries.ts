@@ -120,6 +120,7 @@ export interface SeatClaim {
 export function useClaimSeat(joinCode: string) {
   return useOptimisticGameWrite(
     joinCode,
+    'crew',
     (claim: SeatClaim) => ({ kind: 'seat', playerId: claim.playerId, accountId: claim.accountId }),
     async (claim) => {
       const response = await api.api.games[':code'].players[':playerId'].claim.$post({

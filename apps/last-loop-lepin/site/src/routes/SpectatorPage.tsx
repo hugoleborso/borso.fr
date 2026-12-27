@@ -267,8 +267,7 @@ export function SpectatorPage() {
                 progressBySlug={progress}
                 loopDistanceMetres={raceEdition.gpx.distanceMeters}
                 followedSlugs={followedSlugs}
-                isFollowPending={toggleFollow.isPending}
-                hasFollowFailed={toggleFollow.isError}
+                followStatus={toggleFollow.status}
                 onToggleFollow={toggle}
                 onPick={(runnerSlug) => {
                   setChosenSlug(runnerSlug);

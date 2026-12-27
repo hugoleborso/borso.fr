@@ -1,3 +1,4 @@
+import type { MutationStatus } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -31,8 +32,7 @@ interface FollowSheetProps {
   readonly progressBySlug: ReadonlyMap<string, number>;
   readonly loopDistanceMetres: number;
   readonly followedSlugs: ReadonlySet<string>;
-  readonly isFollowPending: boolean;
-  readonly hasFollowFailed: boolean;
+  readonly followStatus: MutationStatus;
   readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
   readonly onPick: (runnerSlug: string) => void;
   readonly onClose: () => void;
@@ -45,8 +45,7 @@ export function FollowSheet({
   progressBySlug,
   loopDistanceMetres,
   followedSlugs,
-  isFollowPending,
-  hasFollowFailed,
+  followStatus,
   onToggleFollow,
   onPick,
   onClose,
@@ -173,7 +172,7 @@ export function FollowSheet({
                   <FollowStar
                     runnerName={entry.runner.displayName}
                     isFollowing={isFollowing}
-                    isPending={isFollowPending}
+                    isPending={followStatus === 'pending'}
                     onToggle={() => {
                       onToggleFollow(entry.runner.slug, isFollowing);
                     }}
@@ -183,7 +182,7 @@ export function FollowSheet({
             })}
           </ul>
         </Show>
-        <Show when={hasFollowFailed}>
+        <Show when={followStatus === 'error'}>
           <ErrorText>{t('follow.failed')}</ErrorText>
         </Show>
         <FollowAlertSwitch />

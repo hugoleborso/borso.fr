@@ -82,6 +82,16 @@ describe('RootPage without a network', () => {
     expect(readFailure('dialog')).toBeNull();
   });
 
+  it('leaves the failure of a pirate behind when the table goes back to the bids', async () => {
+    openGame('bidding', '&view=invite');
+    await press('Modifier Anne');
+    await press('Chapeau : suivant');
+    await press('Terminé');
+    await press('Manche 9');
+    expect(getNamed('button', 'Jouer la manche')).not.toBeNull();
+    expect(readFailure('footer')).toBeNull();
+  });
+
   it('opens the sheet of another pirate without the failure of the first', async () => {
     openGame('bidding', '&view=invite');
     await press('Modifier Anne');

@@ -11,10 +11,10 @@ import type { RaceEditionDto, RunnerDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
 import { Button } from '../atoms/Button';
 import { Card, CardBody } from '../atoms/Card';
-import { ErrorText } from '../atoms/ErrorText';
 import { Pill } from '../atoms/Pill';
 import { Show } from '../atoms/Show';
 import { TimeOfDayField } from '../molecules/TimeOfDayField';
+import { AdminFailure } from './AdminFailure';
 import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
 import {
   buildCorrectedFinishedAt,
@@ -39,7 +39,7 @@ interface RunnerPunchesProps {
   readonly validLoopCount: number;
   readonly isOpen: boolean;
   readonly onToggle: () => void;
-  readonly onFailure: (failure: AdminErrorMessage) => void;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 interface PunchTimeFieldProps {
@@ -48,7 +48,7 @@ interface PunchTimeFieldProps {
   readonly loopIndex: number;
   readonly runner: RunnerDto;
   readonly editionSlug: string;
-  readonly onFailure: (failure: AdminErrorMessage) => void;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 function PunchTimeField({
@@ -57,7 +57,7 @@ function PunchTimeField({
   loopIndex,
   runner,
   editionSlug,
-  onFailure,
+  onFailureChange,
 }: PunchTimeFieldProps) {
   const { t } = useTranslation();
   const correctPunch = useCorrectPunch();
@@ -65,6 +65,7 @@ function PunchTimeField({
   const correctedFinishedAt = buildCorrectedFinishedAt(finishedAt, timeOfDay);
 
   function saveCorrection(): void {
+    onFailureChange(null);
     for (const corrected of listPresent(correctedFinishedAt)) {
       correctPunch.mutate(
         { punchId, editionSlug, runnerSlug: runner.slug, finishedAt: corrected },
@@ -73,7 +74,7 @@ function PunchTimeField({
             recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
           },
           onError: (error: unknown) => {
-            onFailure(selectPunchError(error, runner.displayName));
+            onFailureChange(selectPunchError(error, runner.displayName));
           },
         },
       );
@@ -104,7 +105,7 @@ function RunnerPunches({
   validLoopCount,
   isOpen,
   onToggle,
-  onFailure,
+  onFailureChange,
 }: RunnerPunchesProps) {
   const { t } = useTranslation();
   const punches = useRunnerPunches(editionSlug, runner.slug, isOpen);
@@ -112,6 +113,7 @@ function RunnerPunches({
   const rows = punches.data?.punches ?? [];
 
   function cancelPunch(punchId: string): void {
+    onFailureChange(null);
     voidPunch.mutate(
       { punchId, editionSlug, runnerSlug: runner.slug },
       {
@@ -119,7 +121,7 @@ function RunnerPunches({
           recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
         },
         onError: (error: unknown) => {
-          onFailure(selectPunchError(error, runner.displayName));
+          onFailureChange(selectPunchError(error, runner.displayName));
         },
       },
     );
@@ -152,7 +154,7 @@ function RunnerPunches({
                   loopIndex={punch.loopIndex}
                   runner={runner}
                   editionSlug={editionSlug}
-                  onFailure={onFailure}
+                  onFailureChange={onFailureChange}
                 />
               </Show>
               <Show when={punch.voidedAt !== null}>
@@ -207,9 +209,7 @@ export function CorrectionPanel({ edition }: CorrectionPanelProps) {
   return (
     <Card label={t('admin.corrections.title')}>
       <CardBody className="gap-3 short:gap-1 short:px-1 short:py-1">
-        <Show when={failure !== null}>
-          <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
-        </Show>
+        <AdminFailure failure={failure} />
         <Show when={runners.length === 0}>
           <div className="text-ink-3">{t('admin.corrections.empty')}</div>
         </Show>
@@ -228,7 +228,7 @@ export function CorrectionPanel({ edition }: CorrectionPanelProps) {
                 onToggle={() => {
                   setOpenRunnerSlug((current) => selectToggledRunner(current, runner.slug));
                 }}
-                onFailure={setFailure}
+                onFailureChange={setFailure}
               />
             ))}
           </ul>

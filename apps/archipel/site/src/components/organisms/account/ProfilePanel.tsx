@@ -57,16 +57,17 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
   const addPasskey = useAddPasskey();
   const signOut = useSignOut();
   const choices = selectProfileChoices(player, isPasskeySupported());
-  const [latest, setLatest] = useState<ProfileNotice | null>(null);
+  const [latest, setLatest] = useState<ProfileNotice | null | undefined>();
   const welcome: ProfileNotice | null =
     arrival === null ? null : { tone: 'success', key: ARRIVAL_NOTICE_KEY[arrival] };
-  const notice = latest ?? welcome;
+  const notice = latest === undefined ? welcome : latest;
 
   function refuse(error: Error) {
     setLatest({ tone: 'refusal', key: selectRefusalKey(error) });
   }
 
   function addAccessKey() {
+    setLatest(null);
     addPasskey.mutate(undefined, {
       onSuccess: () => setLatest({ tone: 'success', key: 'profile.passkeyAdded' }),
       onError: refuse,
@@ -75,6 +76,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
 
   function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    setLatest(null);
     const form = new FormData(event.currentTarget);
     profileChange.mutate(
       { nickname: readTextField(form, 'nickname'), colour: readChosenColour(form) },
@@ -145,6 +147,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
         size="bar"
         isBusy={signOut.isPending}
         onPress={() => {
+          setLatest(null);
           signOut.mutate(undefined, { onSuccess: onSignedOut, onError: refuse });
         }}
       >

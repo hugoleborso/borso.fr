@@ -4,7 +4,7 @@ import { selectBidStepEdit, selectCountSteps, stepBid } from '@site/lib/count-st
 import { selectEntry, selectRound, sumBids } from '@site/lib/game-scores.core';
 import type { GameView } from '@site/lib/game-view.core';
 import {
-  useLatestGameWriteFailure,
+  useLatestRoundWriteFailure,
   useMovePhase,
   useReadLatestEntry,
   useWriteEntry,
@@ -30,7 +30,7 @@ export function BiddingScreen({ game, onScores }: BiddingScreenProps) {
   const { t } = useTranslation();
   const writeEntry = useWriteEntry(game.joinCode);
   const movePhase = useMovePhase(game.joinCode);
-  const latestFailure = useLatestGameWriteFailure(game.joinCode);
+  const latestFailure = useLatestRoundWriteFailure(game.joinCode);
   const readLatestEntry = useReadLatestEntry(game.joinCode);
   const roundNumber = game.currentRound;
   const round = selectRound(game, roundNumber);

@@ -86,8 +86,7 @@ function sheetProps(
     ownPaint: paintPlayerColour('red'),
     shouldOfferResume: false,
     timeAway: null,
-    isResuming: false,
-    hasResumeFailed: false,
+    resumeStatus: 'idle',
     nameOf: () => 'Hugo',
     seatOf: () => ({ name: 'Hugo', colour: 'blue' }),
     sentenceOf: () => 'rolled',
@@ -194,7 +193,7 @@ describe('GameSheets', () => {
     const failed = i18next.t('failed', { ns: 'lobby' });
     mount(<GameSheets {...sheetProps({ shouldOfferResume: true })} />);
     expect(document.querySelector('[role=alert]')).toBeNull();
-    mount(<GameSheets {...sheetProps({ shouldOfferResume: true, hasResumeFailed: true })} />);
+    mount(<GameSheets {...sheetProps({ shouldOfferResume: true, resumeStatus: 'error' })} />);
     expect(document.querySelector('[role=dialog] [role=alert]')?.textContent).toBe(failed);
   });
 

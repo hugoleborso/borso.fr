@@ -6,7 +6,7 @@ import { selectNextBidAdjustment, stepRascalBet } from '@site/lib/game-edits.cor
 import { selectRound } from '@site/lib/game-scores.core';
 import type { GameEntry, GameView } from '@site/lib/game-view.core';
 import {
-  useLatestGameWriteFailure,
+  useLatestRoundWriteFailure,
   useMovePhase,
   useReadLatestEntry,
   useWriteEntry,
@@ -42,7 +42,7 @@ export function ScoringScreen({ game, onScores, onRoundClosed }: ScoringScreenPr
   const writeEntry = useWriteEntry(game.joinCode);
   const writeRound = useWriteRound(game.joinCode);
   const movePhase = useMovePhase(game.joinCode);
-  const latestFailure = useLatestGameWriteFailure(game.joinCode);
+  const latestFailure = useLatestRoundWriteFailure(game.joinCode);
   const readLatestEntry = useReadLatestEntry(game.joinCode);
 
   const roundNumber = game.currentRound;
