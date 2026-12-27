@@ -44,8 +44,7 @@ const HEADER_OWNERS = new Set(['molecules/ScreenHeader.tsx', 'organisms/HomeScre
 
 const BANNED_CLASSES: readonly RegExp[] = [
   /\bshadow-button\b/,
-  /\bbg-paper-row\b/,
-  /\bborder-parchment-edge\/(?:40|60)\b/,
+  /\bborder-hairline\/(?:40|60)\b/,
   /\bRAISED_BUTTON_CLASS_BY_TONE\b/,
   /\bsize="(?:wide|tile|round)"/,
 ];
@@ -186,7 +185,7 @@ describe('every screen outside the game draws its surfaces from the shared piece
 
 const TOKENS = readFileSync(join(COMPONENTS_DIR, '../styles/tokens.css'), 'utf8');
 const AA_TEXT_CONTRAST = 4.5;
-const GREEN_TEXT_BACKDROPS = ['gold-light', 'parchment-light', 'parchment-deep'] as const;
+const GREEN_TEXT_BACKDROPS = ['sun-pale', 'panel', 'pale'] as const;
 
 function readToken(name: string): string {
   const found = new RegExp(`--color-${name}: (#[0-9a-f]{6});`).exec(TOKENS)?.[1];

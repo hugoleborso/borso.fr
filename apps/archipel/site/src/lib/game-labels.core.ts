@@ -2,11 +2,11 @@ import type { Refusal } from '@domain/action.types';
 import type { EventDieFace, ImprovementTrack, ProgressCardKind } from '@domain/cities/cities.types';
 import type { HandCard, Resource } from '@domain/board/board.types';
 import type { BotLevel, BotStyle, Mode, PlayerColour } from '@domain/game-settings.types';
-import type { DevelopmentCardKind } from '@domain/game-state.types';
-import type { Reaction } from '@domain/views/live-message.types';
+import type { DevelopmentCardKind, TakeoverReason } from '@domain/game-state.types';
+import type { BuiltPiece, Reaction } from '@domain/views/live-message.types';
 import type { BuildChoice } from './build-choices.core';
 import type { CardRefusal } from './card-refusal.core';
-import type { CornerAction } from './game-screen.core';
+import type { ShownCorner } from './game-screen.core';
 import type { LogFilter, LogSentence } from './log-entries.core';
 
 export type ShareOutcome = 'shared' | 'copied' | 'failed';
@@ -87,6 +87,19 @@ export function selectBuildLabelKey(choice: BuildChoice) {
   return BUILD_LABEL_KEY[choice];
 }
 
+export function selectBuiltLabelKey(piece: BuiltPiece) {
+  return piece === 'improvement' ? 'build.improvement' : BUILD_LABEL_KEY[piece];
+}
+
+const TAKEOVER_LABEL_KEY = {
+  absent: 'resume.reason.absent',
+  'turn-timer': 'resume.reason.turn-timer',
+} as const satisfies Readonly<Record<TakeoverReason, string>>;
+
+export function selectTakeoverLabelKey(reason: TakeoverReason) {
+  return TAKEOVER_LABEL_KEY[reason];
+}
+
 const CORNER_LABEL_KEY = {
   roll: 'corner.roll',
   'end-turn': 'corner.end-turn',
@@ -96,10 +109,9 @@ const CORNER_LABEL_KEY = {
   'vote-done': 'corner.vote-done',
   voted: 'corner.voted',
   paused: 'corner.paused',
-  wait: 'corner.wait',
-} as const satisfies Readonly<Record<CornerAction['kind'], string>>;
+} as const satisfies Readonly<Record<ShownCorner['kind'], string>>;
 
-export function selectCornerLabelKey(kind: CornerAction['kind']) {
+export function selectCornerLabelKey(kind: ShownCorner['kind']) {
   return CORNER_LABEL_KEY[kind];
 }
 

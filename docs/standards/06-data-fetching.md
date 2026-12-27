@@ -129,9 +129,9 @@ file, a derived timestamp, a generated identifier. A status change, a delete
 and a reorder are all fully determined by the request, so they are optimistic
 and a spinner on one of them is a defect rather than a style.
 
-One more case is pessimistic: the predicted state removes the panel that would
-show the refusal. React Query drops the callbacks of a form that unmounted, so a
-refused start or deletion of an edition said nothing.
+A predicted state can remove the panel that would show the refusal. React Query
+drops the callbacks given to `mutate` once that panel unmounts, so such a refusal
+is reported from the options of `useMutation`, as `useDeleteEdition` does.
 
 ## A mutation that wrote the cache never refetches it
 
@@ -153,12 +153,18 @@ beside an optimistic write of `editionKeys.list()` passes on its own.
 `reportUnusedDisableDirectives` is on, so writing a disable there now fails for
 the opposite reason.
 
-Before reaching for that, ask whether the answer of the write can carry the
-projection, because the server that wrote it can also read it. `current` on
-`last-loop-lepin` is a selection over the list of editions, which the site often
-never read. So the answer of a deletion names the edition that is left, read in
-the transaction that deleted the other one, and `onSuccess` writes it. The screen
-is then right even when the read that follows fails.
+Before reaching for that, ask whether the projection is derivable, because it
+usually is. `current` on `last-loop-lepin` is a pure selection over the very
+list the mutation just rewrote, so it lives in `apps/last-loop-lepin/domain/`
+and both sides apply it: the endpoint to answer the first read, and `onMutate`
+to keep the answer current without one. It does so only where the list is the
+source of the answer: a race just started is the current one, whatever a list
+read earlier says. A refetch is the fallback for a projection the client
+genuinely cannot compute, not the first move.
+
+A site may never have read that list. So the answer of a deletion also names the
+edition that is left, and `onSuccess` writes it. The screen is then right even
+when no list is cached.
 
 The two accounts are
 [`docs/dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md`](../dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md)

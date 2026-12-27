@@ -51,61 +51,89 @@ function measureReach(points: readonly Point[], across: number, down: number): n
   return reach;
 }
 
+function listSides(points: readonly Point[], normals: readonly Point[]): Side[] {
+  return normals.map((normal) => ({ normal, reach: measureReach(points, normal.x, normal.y) }));
+}
+
+class TracedShape implements Shape {
+  readonly points: readonly Point[];
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+  #normals: readonly Point[] | undefined;
+  #sides: readonly Side[] | undefined;
+
+  constructor(points: readonly Point[]) {
+    let left = Infinity;
+    let right = -Infinity;
+    let top = Infinity;
+    let bottom = -Infinity;
+    for (const { x, y } of points) {
+      left = Math.min(left, x);
+      right = Math.max(right, x);
+      top = Math.min(top, y);
+      bottom = Math.max(bottom, y);
+    }
+    this.points = points;
+    this.left = left;
+    this.right = right;
+    this.top = top;
+    this.bottom = bottom;
+  }
+
+  get normals(): readonly Point[] {
+    this.#normals ??= listNormals(this.points);
+    return this.#normals;
+  }
+
+  get sides(): readonly Side[] {
+    this.#sides ??= listSides(this.points, this.normals);
+    return this.#sides;
+  }
+}
+
+class MovedShape implements Shape {
+  readonly points: readonly Point[];
+  readonly left: number;
+  readonly right: number;
+  readonly top: number;
+  readonly bottom: number;
+  readonly #start: Shape;
+  readonly #shift: Point;
+  #sides: readonly Side[] | undefined;
+
+  constructor(start: Shape, shift: Point) {
+    this.points = start.points.map(({ x, y }) => ({ x: x + shift.x, y: y + shift.y }));
+    this.left = start.left + shift.x;
+    this.right = start.right + shift.x;
+    this.top = start.top + shift.y;
+    this.bottom = start.bottom + shift.y;
+    this.#start = start;
+    this.#shift = shift;
+  }
+
+  get normals(): readonly Point[] {
+    return this.#start.normals;
+  }
+
+  get sides(): readonly Side[] {
+    const { x, y } = this.#shift;
+    this.#sides ??= this.#start.sides.map(({ normal, reach }) => ({
+      normal,
+      reach: reach + normal.x * x + normal.y * y,
+    }));
+    return this.#sides;
+  }
+}
+
 // @FollowsBlueprint utils-geometry
 export function traceShape(points: readonly Point[]): Shape {
-  let normals: readonly Point[] | undefined;
-  let sides: readonly Side[] | undefined;
-  let left = Infinity;
-  let right = -Infinity;
-  let top = Infinity;
-  let bottom = -Infinity;
-  for (const { x, y } of points) {
-    left = Math.min(left, x);
-    right = Math.max(right, x);
-    top = Math.min(top, y);
-    bottom = Math.max(bottom, y);
-  }
-  return {
-    points,
-    left,
-    right,
-    top,
-    bottom,
-    get normals() {
-      normals ??= listNormals(points);
-      return normals;
-    },
-    get sides() {
-      sides ??= this.normals.map((normal) => ({
-        normal,
-        reach: measureReach(points, normal.x, normal.y),
-      }));
-      return sides;
-    },
-  };
+  return new TracedShape(points);
 }
 
 export function moveShape(shape: Shape, shift: Point): Shape {
-  let points: readonly Point[] | undefined;
-  let sides: readonly Side[] | undefined;
-  return {
-    get points() {
-      points ??= shape.points.map(({ x, y }) => ({ x: x + shift.x, y: y + shift.y }));
-      return points;
-    },
-    normals: shape.normals,
-    left: shape.left + shift.x,
-    right: shape.right + shift.x,
-    top: shape.top + shift.y,
-    bottom: shape.bottom + shift.y,
-    get sides() {
-      sides ??= shape.sides.map(({ normal, reach }) => ({
-        normal,
-        reach: reach + normal.x * shift.x + normal.y * shift.y,
-      }));
-      return sides;
-    },
-  };
+  return new MovedShape(shape, shift);
 }
 
 export function traceTrimmedBox({ centre, width, height }: Box, trims: Trims): Shape {

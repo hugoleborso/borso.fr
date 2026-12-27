@@ -62,7 +62,7 @@ export function DieFaceMark({ face }: DieFaceMarkProps) {
           cx={column * PIP_STEP}
           cy={row * PIP_STEP}
           r={PIP_RADIUS}
-          className="fill-parchment"
+          className="fill-panel"
         />
       ))}
     </svg>

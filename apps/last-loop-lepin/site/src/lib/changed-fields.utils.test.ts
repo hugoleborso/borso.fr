@@ -25,13 +25,6 @@ describe('nameWhatWasSeen', () => {
   it('sends null for a field the record did not hold', () => {
     expect(nameWhatWasSeen({}, { seats: 60 })).toEqual({ seats: 60, seen: { seats: null } });
   });
-
-  it('names the fields it is told, when the record calls them otherwise', () => {
-    expect(nameWhatWasSeen(OPENED, { title: 'Col' }, ['name'])).toEqual({
-      title: 'Col',
-      seen: { name: 'Lépin' },
-    });
-  });
 });
 
 describe('reopenRecord', () => {

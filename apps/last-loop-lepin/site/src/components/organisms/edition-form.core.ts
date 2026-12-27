@@ -8,16 +8,12 @@ import {
   SLUG_CHARACTERS_PATTERN,
   isEditionScheduleOrdered,
 } from '@domain/edition-limits.core';
+import { digestTrack } from '@domain/track-digest.core';
+import { mergeFields } from '@domain/edition-merge.core';
 import { z } from 'zod';
-import {
-  type EditedRecord,
-  nameWhatWasSeen,
-  pickChangedFields,
-} from '../../lib/changed-fields.utils';
+import { ApiError } from '../../lib/api-error';
 import type { CreateEditionVariables, ReplaceEditionVariables } from '../../lib/queries/editions';
-import { formatLocaleKilometres, formatShortMoment } from '../../lib/formatters.utils';
 import type { RaceEditionDto } from '../../lib/race.types';
-import { selectPickerLocale } from '../molecules/date-picker-value.utils';
 import { defaultEndsAt, defaultStartsAt, isoLocal, suggestNextSlug } from './setup-form.utils';
 
 export const DEFAULT_EDITION_NAME = 'Last Loop Lépin';
@@ -60,6 +56,16 @@ export interface EditionFormValues {
   readonly intervalMinutes: string;
 }
 
+export interface EditedEdition extends EditionFormValues {
+  readonly distanceMeters: number;
+  readonly elevationGainMeters: number;
+  readonly trackDigest: number;
+}
+
+export interface EditionEditValues extends EditedEdition {
+  readonly seen: EditedEdition;
+}
+
 /**
  * @Blueprint core-form-schema
  * @BlueprintName Core Form Schema And Payload
@@ -93,9 +99,11 @@ export const editionFormValuesSchema = z
     path: ['endsAt'],
   });
 
-export const editedEditionSchema = z.object({
-  seen: z.custom<RaceEditionDto>(),
-  edited: editionFormValuesSchema,
+export const editionEditValuesSchema = editionFormValuesSchema.safeExtend({
+  distanceMeters: z.number(),
+  elevationGainMeters: z.number(),
+  trackDigest: z.number(),
+  seen: z.custom<EditedEdition>(),
 });
 
 export function readIntervalMinutes(raw: string): number {
@@ -122,24 +130,70 @@ export function buildCreateEditionPayload(
 
 export function buildReplaceEditionPayload(
   slug: string,
-  { seen, edited }: EditedRecord<RaceEditionDto, EditionFormValues>,
+  values: EditionEditValues,
   gpxXml: string | null,
 ): ReplaceEditionVariables {
-  const opened = buildEditFormDefaults(seen);
-  const changes = pickChangedFields(buildBasePayload(opened), buildBasePayload(edited));
-  if (gpxXml === null) return { slug, ...nameWhatWasSeen(seen, changes) };
-  const fields = [...Object.keys(changes), 'gpx'];
-  return { slug, ...nameWhatWasSeen(seen, { ...changes, gpxXml }, fields) };
+  const base = {
+    slug,
+    ...buildBasePayload(values),
+    seen: {
+      ...buildBasePayload(values.seen),
+      trackDigest: values.seen.trackDigest,
+    },
+  };
+  if (gpxXml === null) return base;
+  return { ...base, gpxXml };
 }
 
-export function buildEditFormDefaults(edition: RaceEditionDto): EditionFormValues {
+const savedEditionSchema = z.object({
+  slug: z.string(),
+  displayName: z.string(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  intervalMinutes: z.number(),
+  gpx: z.object({
+    distanceMeters: z.number(),
+    elevationGainMeters: z.number(),
+    trackJson: z.object({
+      points: z.array(z.object({ lat: z.number(), lng: z.number() })).readonly(),
+    }),
+  }),
+});
+
+export type SavedEdition = Readonly<z.infer<typeof savedEditionSchema>>;
+
+function readEditedEdition(edition: SavedEdition): EditedEdition {
   return {
     slug: edition.slug,
     displayName: edition.displayName,
     startsAt: isoLocal(new Date(edition.startsAt)),
     endsAt: isoLocal(new Date(edition.endsAt)),
     intervalMinutes: `${edition.intervalMinutes}`,
+    distanceMeters: edition.gpx.distanceMeters,
+    elevationGainMeters: edition.gpx.elevationGainMeters,
+    trackDigest: digestTrack(edition.gpx),
   };
+}
+
+export function buildEditFormDefaults(edition: SavedEdition): EditionEditValues {
+  const edited = readEditedEdition(edition);
+  return { ...edited, seen: edited };
+}
+
+export function takeSavedEdition(
+  { seen: _seen, ...typed }: EditionEditValues,
+  base: EditedEdition,
+  edition: SavedEdition,
+): EditionEditValues {
+  const saved = readEditedEdition(edition);
+  return { ...mergeFields({ seen: base, wanted: typed, saved }).merged, seen: saved };
+}
+
+const editionRefusalSchema = z.object({ current: savedEditionSchema });
+
+export function readRefusedEdition(error: unknown): SavedEdition | null {
+  if (!(error instanceof ApiError)) return null;
+  return editionRefusalSchema.safeParse(error.body).data?.current ?? null;
 }
 
 export function buildCreateFormDefaults(
@@ -185,34 +239,3 @@ export function selectCreateFormTitleKey(
   if (edition === null) return 'admin.setup.create-title';
   return 'admin.setup.create-another-title';
 }
-
-export const STORED_EDITION_FIELDS = [
-  {
-    field: 'displayName',
-    labelKey: 'admin.setup.name',
-    read: (edition: RaceEditionDto) => edition.displayName,
-  },
-  {
-    field: 'startsAt',
-    labelKey: 'admin.setup.starts-at',
-    read: (edition: RaceEditionDto, locale: string) =>
-      formatShortMoment(new Date(edition.startsAt), selectPickerLocale(locale)),
-  },
-  {
-    field: 'endsAt',
-    labelKey: 'admin.setup.ends-at',
-    read: (edition: RaceEditionDto, locale: string) =>
-      formatShortMoment(new Date(edition.endsAt), selectPickerLocale(locale)),
-  },
-  {
-    field: 'intervalMinutes',
-    labelKey: 'admin.setup.interval',
-    read: (edition: RaceEditionDto) => `${edition.intervalMinutes}`,
-  },
-  {
-    field: 'gpx',
-    labelKey: 'admin.setup.gpx',
-    read: (edition: RaceEditionDto, locale: string) =>
-      `${formatLocaleKilometres(edition.gpx.distanceMeters, locale)} km`,
-  },
-] as const;

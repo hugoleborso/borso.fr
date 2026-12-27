@@ -5,6 +5,7 @@ import type { RaceEditionDto } from '../../lib/race.types';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
 import { CreateEditionForm } from './CreateEditionForm';
+import type { AdminErrorMessage } from './admin-errors.core';
 import {
   selectCreateFormTitleKey,
   selectEditableEdition,
@@ -17,10 +18,11 @@ interface SetupPanelProps {
   readonly currentEdition: RaceEditionDto | null;
   readonly locale: string;
   readonly now: Date;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-presentational
-export function SetupPanel({ currentEdition, locale, now }: SetupPanelProps) {
+export function SetupPanel({ currentEdition, locale, now, onFailureChange }: SetupPanelProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<'current' | 'new'>('current');
   const isCurrentShown = currentEdition !== null && view === 'current';
@@ -39,10 +41,15 @@ export function SetupPanel({ currentEdition, locale, now }: SetupPanelProps) {
       </Show>
       <Show when={isCurrentShown}>
         {listPresent(selectEditableEdition(currentEdition)).map((edition) => (
-          <EditionEditForm key={edition.slug} edition={edition} />
+          <EditionEditForm key={edition.slug} edition={edition} onFailureChange={onFailureChange} />
         ))}
         {listPresent(selectStartedEdition(currentEdition)).map((edition) => (
-          <StartedEditionCard key={edition.slug} edition={edition} locale={locale} />
+          <StartedEditionCard
+            key={edition.slug}
+            edition={edition}
+            locale={locale}
+            onFailureChange={onFailureChange}
+          />
         ))}
       </Show>
       <Show when={!isCurrentShown}>
@@ -50,6 +57,7 @@ export function SetupPanel({ currentEdition, locale, now }: SetupPanelProps) {
           currentEdition={currentEdition}
           titleKey={selectCreateFormTitleKey(currentEdition)}
           now={now}
+          onFailureChange={onFailureChange}
         />
       </Show>
     </>

@@ -86,6 +86,7 @@ They cover replies, documents, commits and PR bodies.
 - Run `scripts/reports.sh` once, after every agent has finished.
 - When your brief, the plan, the spec and the code disagree, stop on that point and report it. Never pick one in silence.
 - Each agent works in `<scratchpad>/<its-label>/` and logs friction with `scripts/kaizen.sh log --from <its-label> --where "<command, URL or file:line>" "<what it saw>"`. Put that line in every brief.
+- Every brief asks for short commands, one or two reads per Bash call. A long chain can stop and ask the operator for permission.
 
 ## Commits, pull requests, merges
 

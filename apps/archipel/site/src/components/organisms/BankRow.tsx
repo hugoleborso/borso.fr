@@ -16,7 +16,7 @@ export function BankRow({ view }: BankRowProps) {
   const { t } = useTranslation('game');
   return (
     <div
-      className="bg-parchment rounded-tile shadow-tile flex h-11 shrink-0 items-center gap-1 px-1.5"
+      className="bg-panel-face rounded-tile shadow-tile flex h-11 shrink-0 items-center gap-1 px-1.5"
       role="group"
       aria-label={t('bank.label')}
       data-testid="bank"

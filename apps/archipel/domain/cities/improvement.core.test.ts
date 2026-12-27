@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState } from '../game-state.types';
 import { act, refusalOf, withBuilding, withHand } from '../rules/game-fixture.test-utils';
 import { makeCitiesMain, withCities, withImprovement } from './cities-fixture.test-utils';
-import { readImprovement } from './improvement.core';
+import { computeImprovementCost, readImprovement } from './improvement.core';
 
 function makeScholar(seat = 0): GameState {
   const built = withBuilding(withBuilding(makeCitiesMain(seat), 0, 1, 'city'), 1, 30, 'city');
@@ -10,6 +10,13 @@ function makeScholar(seat = 0): GameState {
 }
 
 // @FollowsBlueprint test-pure-unit
+describe('computeImprovementCost', () => {
+  it('asks for as many commodities as the level reached, less the discount', () => {
+    expect([0, 1, 4].map((level) => computeImprovementCost(level))).toStrictEqual([1, 2, 5]);
+    expect(computeImprovementCost(4, 1)).toBe(4);
+  });
+});
+
 describe('prepareImproveCity', () => {
   it('buys the next level of a track for as many of its commodity as that level', () => {
     const first = act(makeScholar(), 0, { type: 'improve-city', track: 'science' });

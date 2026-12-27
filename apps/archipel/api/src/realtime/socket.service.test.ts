@@ -9,6 +9,7 @@ import {
   listSeatDepartures,
   openStaleAbsence,
   readKeptGame,
+  rewriteFirstRecord,
   runSecondWhileFirstWaitsOnHold,
   truncateAllTables,
 } from '../../../test/database-utils';
@@ -33,6 +34,7 @@ import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
 import { BOT_REST_MILLISECONDS } from '../play/bot-pace.core';
 import { usePickIndex } from '../play/random-outcome.setup';
 import { pickIndexAtRandom } from '../play/random-outcome.adapter';
+import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
 import { useConnectionPoster } from './connection-poster.setup';
 import { GONE_STATUS_CODE } from './socket-route.core';
 
@@ -43,6 +45,7 @@ const viewMessageSchema = z.object({
   kind: z.literal('view'),
   view: z.looseObject({ viewer: z.unknown(), revision: z.number() }),
   records: z.array(z.looseObject({ revision: z.number() })),
+  absence: z.object({ reason: z.string() }).nullable(),
 });
 const presenceMessageSchema = z.object({
   kind: z.literal('presence'),
@@ -79,6 +82,10 @@ function messagesTo(connectionId: string, kind: string): unknown[] {
     .filter((entry) => entry.connectionId === connectionId)
     .map((entry) => entry.message)
     .filter((message) => messageSchema.parse(message).kind === kind);
+}
+
+function readPushedAbsence(connectionId: string) {
+  return viewMessageSchema.parse(messagesTo(connectionId, 'view').at(-1)).absence;
 }
 
 // @FollowsBlueprint test-back-e2e
@@ -137,6 +144,22 @@ describe('the push-only socket (back-e2e)', () => {
       const [presence] = messagesTo(connectionId, 'presence');
       expect(presenceMessageSchema.parse(presence).connectedSeats).toStrictEqual([0, 1]);
     }
+  });
+
+  it.each([
+    ['live', '"sea":"live"'],
+    [undefined, '"sea":"frozen"'],
+  ])('says %s for the sea in the wide event of an entry carrying %s', async (mode, sea) => {
+    const { code } = await hostAGame();
+    await shakeHands('ana-phone', code, null);
+    const write = vi.spyOn(process.stdout, 'write').mockReturnValue(true);
+    const reply = await runInWideEvent({}, () =>
+      sendFrame('ana-phone', `{"kind":"enter","code":"${code}","token":null,${sea}}`),
+    );
+    const line = String(write.mock.calls.at(-1)?.[0]);
+    write.mockRestore();
+    expect(reply.statusCode).toBe(200);
+    expect(z.looseObject({}).parse(JSON.parse(line))['sea.mode']).toBe(mode);
   });
 
   it('enters once when the phone sends its entry twice', async () => {
@@ -371,9 +394,13 @@ describe('the push-only socket (back-e2e)', () => {
     vi.setSystemTime(START_MOMENT.getTime() + TAKEOVER_GRACE_MILLISECONDS + BOT_REST_MILLISECONDS);
     const played = await advance(hosted.code, taken.view.revision);
     expect(played.log.at(-1)?.actor).toStrictEqual({ kind: 'bot', seat: absentSeat });
+    expect(played.absence).toBeNull();
     await connect('back', hosted.code, absentToken);
     const back = await readGameView(hosted.code, absentToken);
     expect(back.view.seats[absentSeat]).toMatchObject({ controller: { kind: 'taken-over' } });
+    expect(back.absence).toMatchObject({ reason: 'absent', turns: 0 });
+    const other = await readGameView(hosted.code, tokens[1 - absentSeat] ?? '');
+    expect(other.absence).toBeNull();
     const stillAway = await advance(hosted.code, back.view.revision, absentToken);
     expect(stillAway.view.seats[absentSeat]).toMatchObject({ controller: { kind: 'taken-over' } });
     const resumed = await readAnswer(
@@ -381,6 +408,32 @@ describe('the push-only socket (back-e2e)', () => {
     );
     expect(resumed.log.at(-1)?.action).toStrictEqual({ type: 'seat-resumed', seat: absentSeat });
     expect(resumed.view.seats[absentSeat]).toMatchObject({ controller: { kind: 'human' } });
+    expect(resumed.absence).toBeNull();
+  });
+
+  it('pushes the summary of an absence to the seat a bot holds alone, and none once its game no longer folds', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    const hosted = await hostAGame();
+    const joined = await joinTheGame(hosted.code, 'Bob');
+    const tokens = [readSeatToken(hosted), readSeatToken(joined)];
+    await connect('seat-0', hosted.code, tokens[0] ?? null);
+    await connect('seat-1', hosted.code, tokens[1] ?? null);
+    await startTheGame(hosted.code, tokens[0] ?? '');
+    const first = await readGameView(hosted.code, tokens[0] ?? '');
+    const absentSeat = first.view.legalActions.length > 0 ? 0 : 1;
+    await disconnect(`seat-${absentSeat}`);
+    vi.setSystemTime(START_MOMENT.getTime() + TAKEOVER_GRACE_MILLISECONDS);
+    const taken = await advance(hosted.code, first.view.revision);
+    await connect('back', hosted.code, tokens[absentSeat] ?? null);
+    vi.setSystemTime(START_MOMENT.getTime() + TAKEOVER_GRACE_MILLISECONDS + BOT_REST_MILLISECONDS);
+    await advance(hosted.code, taken.view.revision);
+    expect(readPushedAbsence('back')).toStrictEqual({ reason: 'absent' });
+    expect(readPushedAbsence(`seat-${1 - absentSeat}`)).toBeNull();
+    await rewriteFirstRecord(hosted.code, { type: 'end-turn' });
+    const unreadable = await readGameView(hosted.code, tokens[absentSeat] ?? '');
+    expect(unreadable.view.seats[absentSeat]).toMatchObject({ controller: { kind: 'taken-over' } });
+    expect(unreadable.absence).toBeNull();
   });
 
   it('keeps a seat present when its old socket closes while its new one opens', async () => {

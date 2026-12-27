@@ -472,17 +472,15 @@ describe('TasksPage', () => {
   });
 
   it('keeps the sheet being typed in when the answer of a closed one arrives', async () => {
-    const resolvers: ((response: Response) => void)[] = [];
-    const answer = new Promise<Response>((resolve) => {
-      resolvers.push(resolve);
-    });
     visitTasks();
-    const read = globalThis.fetch;
-    vi.stubGlobal(
-      'fetch',
-      vi.fn<typeof fetch>((input, init) => (init?.method === 'POST' ? answer : read(input, init))),
-    );
     const sheet = await proposeTitle('Tri des papiers');
+    vi.mocked(fetch).mockImplementationOnce(async () => {
+      await vi.waitFor(() => {
+        expect(screen.getByLabelText<HTMLInputElement>('Titre').value).toBe('Vider le grenier');
+      });
+      const task = { ...VOTING, id: 'new', title: 'Tri des papiers' };
+      return Response.json({ task }, { status: 201 });
+    });
     await userEvent.click(sheet.getByRole('button', { name: 'Proposer quand même' }));
     expect(sheet.getByRole<HTMLButtonElement>('button', { name: 'Ne pas proposer' }).disabled).toBe(
       true,
@@ -490,9 +488,6 @@ describe('TasksPage', () => {
     await userEvent.click(sheet.getByRole('button', { name: 'Fermer' }));
     await userEvent.click(screen.getAllByRole('button', { name: 'Proposer une tâche' })[0]!);
     await userEvent.type(screen.getByLabelText('Titre'), 'Vider le grenier');
-    resolvers[0]!(
-      Response.json({ task: { ...VOTING, id: 'new', title: 'Tri des papiers' } }, { status: 201 }),
-    );
     expect(await screen.findByText('Tri des papiers')).toBeTruthy();
     expect(screen.getByLabelText<HTMLInputElement>('Titre').value).toBe('Vider le grenier');
   });

@@ -66,7 +66,6 @@ describe('DismissLayer', () => {
     ['light', 'bg-scrim'],
     ['medium', 'bg-scrim-medium'],
     ['strong', 'bg-scrim-strong'],
-    ['deep', 'bg-scrim-deep'],
     ['clear', 'bg-transparent'],
   ] as const)('draws the %s layer in %s, over its parent', (tone, colour) => {
     render(<DismissLayer tone={tone} onDismiss={vi.fn()} />);
@@ -97,7 +96,7 @@ describe('DismissLayer', () => {
 });
 
 const COMPONENTS_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
-const BROWN_SCRIM = /^ {2}--color-scrim(-medium|-strong|-deep)?: rgb\(40 20 4 \/ (0\.\d+)\);$/gm;
+const SCRIM = /^ {2}--color-scrim(-medium|-strong|-deep)?: rgb\(10 30 40 \/ (0\.\d+)\);$/gm;
 
 const COMPONENT_MODULES = import.meta.glob(['../**/*.tsx', '!../**/*.test.tsx']);
 
@@ -109,17 +108,13 @@ function listSources(): readonly string[] {
 
 // @FollowsBlueprint test-source-invariant
 describe('the dimming layer of every sheet', () => {
-  it('is drawn in the brown of the artboards at their four strengths', () => {
+  it('is drawn in the night blue of the mockups at its three strengths', () => {
     const tokens = readFileSync(join(COMPONENTS_DIR, '../styles/tokens.css'), 'utf8');
-    const strengths = [...tokens.matchAll(BROWN_SCRIM)].map(([, name, alpha]) => [
-      name ?? '',
-      alpha,
-    ]);
+    const strengths = [...tokens.matchAll(SCRIM)].map(([, name, alpha]) => [name ?? '', alpha]);
     expect(strengths).toStrictEqual([
       ['', '0.38'],
       ['-medium', '0.45'],
       ['-strong', '0.5'],
-      ['-deep', '0.55'],
     ]);
   });
 

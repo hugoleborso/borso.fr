@@ -157,8 +157,8 @@ export type RegistrationErrorKey =
   | `registration.error.${RegistrationRefusalDto}`
   | 'common.changed-meanwhile'
   | 'common.changed-meanwhile-unread'
-  | 'common.session-lost'
-  | 'common.no-connection'
+  | 'admin.session-expired'
+  | 'self-punch.no-connection'
   | 'registration.error.generic';
 
 const refusalBodySchema = z.object({ error: z.enum(REGISTRATION_REFUSALS) });
@@ -177,9 +177,9 @@ const UNAUTHORIZED_STATUS = 401;
 
 // @FollowsBlueprint core-error-to-key
 export function selectProfileErrorKey(error: unknown): RegistrationErrorKey {
-  if (error instanceof TypeError) return 'common.no-connection';
+  if (error instanceof TypeError) return 'self-punch.no-connection';
   if (error instanceof ApiError && error.status === UNAUTHORIZED_STATUS) {
-    return 'common.session-lost';
+    return 'admin.session-expired';
   }
   return selectRegistrationErrorKey(error);
 }

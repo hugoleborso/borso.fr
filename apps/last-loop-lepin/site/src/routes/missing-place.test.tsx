@@ -65,7 +65,7 @@ const STATES = [
     state: 'the account cannot be read',
     path: ACCOUNT_PATH,
     answer: loseConnection,
-    select: (texts: typeof english) => texts.common['no-connection'],
+    select: (texts: typeof english) => texts['self-punch']['no-connection'],
   },
   {
     state: 'the place cannot be read',
@@ -77,7 +77,7 @@ const STATES = [
     state: 'the session ends before the place is read',
     path: MINE_PATH,
     answer: answerSignedOut,
-    select: (texts: typeof english) => texts.common['session-lost'],
+    select: (texts: typeof english) => texts.admin['session-expired'],
   },
 ];
 

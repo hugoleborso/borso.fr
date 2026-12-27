@@ -5,6 +5,7 @@ import {
   editionSettingsTable,
   organiserEmailsColumnSchema,
   stationsColumnSchema,
+  updateEditionSettingsInputSchema,
 } from './edition-settings.schema';
 
 function settingsInput(overrides: Record<string, unknown> = {}): unknown {
@@ -54,11 +55,6 @@ describe('edition-settings.schema', () => {
     expect(settings.payeeIban).toBe('FR76 3000 6000 0112 3456 7890 189');
   });
 
-  it('accepts one setting alone, and still refuses to empty a required one', () => {
-    expect(editionSettingsInputSchema.parse({ soloSeats: 60 })).toEqual({ soloSeats: 60 });
-    expect(editionSettingsInputSchema.safeParse({ soloSeats: null }).success).toBe(false);
-  });
-
   it('accepts every optional detail left empty', () => {
     const emptyDetails = editionSettingsInputSchema.safeParse(
       settingsInput({
@@ -99,11 +95,17 @@ describe('edition-settings.schema', () => {
   });
 
   it('asks for the relay team price in whole cents, within the bib price bounds', () => {
-    for (const relayPriceCents of [-1, 100_001, 40.5]) {
+    for (const relayPriceCents of [undefined, -1, 100_001, 40.5]) {
       expect(editionSettingsInputSchema.safeParse(settingsInput({ relayPriceCents })).success).toBe(
         false,
       );
     }
     expect(editionSettingsInputSchema.parse(settingsInput()).relayPriceCents).toBe(10_000);
+  });
+
+  it('refuses a change that does not say what its author saw', () => {
+    const { data } = editionSettingsInputSchema.safeParse(settingsInput());
+    expect(updateEditionSettingsInputSchema.safeParse(data).success).toBe(false);
+    expect(updateEditionSettingsInputSchema.safeParse({ ...data, seen: data }).success).toBe(true);
   });
 });

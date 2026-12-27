@@ -2,9 +2,9 @@ import {
   MAXIMUM_EDITION_NAME_LENGTH,
   MAXIMUM_EDITION_SLUG_LENGTH,
   MAXIMUM_INTERVAL_MINUTES,
+  MINIMUM_EDITION_SLUG_LENGTH,
   MINIMUM_INTERVAL_MINUTES,
 } from '@domain/edition-limits.core';
-import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
@@ -13,7 +13,6 @@ import { FormField } from '../molecules/FormField';
 import { type GpxErrorKey, GpxFileField } from '../molecules/GpxFileField';
 import type { ScheduleErrorKey } from './edition-form.core';
 
-const MINIMUM_SLUG_LENGTH = 3;
 const INTERVAL_STEP_MINUTES = 1;
 
 export interface EditionFieldBinding {
@@ -30,7 +29,6 @@ interface EditionFormFieldsProps {
   readonly endsAt: EditionFieldBinding;
   readonly intervalMinutes: EditionFieldBinding;
   readonly scheduleErrorKey: ScheduleErrorKey | null;
-  readonly scheduleErrorClassName?: string;
   readonly isSlugLocked: boolean;
   readonly gpxLabel: string;
   readonly gpxFile: File | null;
@@ -48,7 +46,6 @@ export function EditionFormFields({
   endsAt,
   intervalMinutes,
   scheduleErrorKey,
-  scheduleErrorClassName,
   isSlugLocked,
   gpxLabel,
   gpxFile,
@@ -67,7 +64,7 @@ export function EditionFormFields({
           onValueChange={slug.onValueChange}
           onBlur={slug.onBlur}
           required
-          minimumLength={MINIMUM_SLUG_LENGTH}
+          minimumLength={MINIMUM_EDITION_SLUG_LENGTH}
           maximumLength={MAXIMUM_EDITION_SLUG_LENGTH}
           readOnly={isSlugLocked}
           disabled={isSlugLocked}
@@ -78,8 +75,8 @@ export function EditionFormFields({
           value={displayName.value}
           onValueChange={displayName.onValueChange}
           onBlur={displayName.onBlur}
-          required
           maximumLength={MAXIMUM_EDITION_NAME_LENGTH}
+          required
         />
       </div>
       <div className="grid grid-cols-2 max-[374px]:grid-cols-1 items-end gap-3 short:col-span-full short:gap-1">
@@ -105,7 +102,7 @@ export function EditionFormFields({
         />
       </div>
       <Show when={scheduleErrorKey !== null}>
-        <ErrorText className={clsx('short:col-span-full', scheduleErrorClassName)}>
+        <ErrorText className="short:col-span-full short:font-display! short:text-[11px]! short:leading-none!">
           {t(scheduleErrorKey ?? 'admin.setup.ends-before-start')}
         </ErrorText>
       </Show>

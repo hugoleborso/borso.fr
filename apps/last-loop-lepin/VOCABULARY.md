@@ -321,15 +321,14 @@ Invariants: `api/src/registration/INVARIANTS.md`
 
 ## Seen value
 
-What a person had on the screen of the field a change touches, sent with the change: a
-field of an edition, of its settings or of a runner profile. The server refuses the
-change when the stored value is neither the one seen nor the one asked for. A relay
-price counts as seen or asked for as it is stored, and as a team pays it.
+What a runner had on the screen of the profile field a change touches, sent with the
+change. The server refuses the change when the stored value is neither the one seen nor
+the one asked for. An edition and its settings merge part by part instead.
 
 Lives in: `../../packages/shared/persistence/database/seen-change.core.ts`,
 `site/src/lib/changed-fields.utils.ts`
 
-Invariants: `api/src/edition/INVARIANTS.md`
+Invariants: `api/src/auth/INVARIANTS.md`
 
 ## Slug
 

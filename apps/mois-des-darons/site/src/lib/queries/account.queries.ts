@@ -76,7 +76,7 @@ export function useSignIn() {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useChangeGoal(onSaved: () => void) {
+export function useChangeGoal() {
   const queryClient = useQueryClient();
   const writeMember = useWriteMember();
   return useMutation({
@@ -85,10 +85,9 @@ export function useChangeGoal(onSaved: () => void) {
       await refuseUnlessAccepted(response);
       return (await response.json()).member;
     },
-    onSuccess: async (member) => {
-      onSaved();
+    onSuccess: (member) => {
       writeMember(member);
-      await queryClient.invalidateQueries({ queryKey: standingsKeys.all });
+      void queryClient.invalidateQueries({ queryKey: standingsKeys.all });
     },
   });
 }

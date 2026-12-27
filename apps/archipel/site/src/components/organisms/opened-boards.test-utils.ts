@@ -14,20 +14,21 @@ import {
   readRoadSprite,
   type StandingSprite,
 } from '@site/lib/board/figure-atlas.core';
-import { traceFrame, traceSail } from '@site/lib/board/port-placing.core';
+import { traceSign } from '@site/lib/board/board-port.utils';
+import { traceFrame } from '@site/lib/board/port-placing.core';
 import { describe, expect, it } from 'vitest';
 import { makeFixtureSettings } from './board-fixtures.core';
 import { placeBlocker, placePirate } from './board-figures.core';
 import { requireTileLayout } from './board-places.core';
 import {
   composeOpening,
+  frameBoardOnce,
   isOnTheDrawnBoard,
   listFaults,
   listFaultsOnce,
   listFrames,
-  listOutlinesBefore,
-  openBoardOnce,
-  openLayoutOnce,
+  listOutlinesOver,
+  reopenWith,
   standOnServedCorners,
   traceRate,
 } from './board-opening.test-utils';
@@ -90,25 +91,24 @@ function sailPirateTo(scene: BoardScene, tile: number) {
     isPlanned: false,
   } as const;
   return {
-    scene: { ...scene, figures: { ...scene.figures, blockers: [pirate] } },
+    figures: { ...scene.figures, blockers: [pirate] },
     outline: outlineFigure('pirate', spot),
   };
 }
 
 function listPortsUnderThePirate(scene: BoardScene, frame: Viewport): string[] {
   const { fromScale, rateHiddenPixels, pirateHiddenPixels } = READABLE_PIRATE;
-  if (frame.width / openLayoutOnce(scene, frame).opened.width < fromScale) return [];
+  const empty = frameBoardOnce(scene, frame);
+  const pixels = frame.width / empty.board.opened.width;
+  if (pixels < fromScale) return [];
   return scene.layout.ports.flatMap((port, index) => {
-    const sailed = sailPirateTo(scene, port.tile);
-    const opened = openBoardOnce(sailed.scene, frame);
-    const stand = opened.ports[index];
+    const { figures, outline } = sailPirateTo(scene, port.tile);
+    const sailed = reopenWith(empty, figures);
+    const stand = sailed.board.ports[index];
     if (stand === undefined) throw new Error('no port');
-    const pixels = frame.width / opened.opened.width;
-    const rate = traceRate(stand, opened.smallestFont);
-    const hiddenRate = listOutlinesBefore(sailed.scene, stand).map((outline) =>
-      measureClash(rate, outline),
-    );
-    const hiddenPirate = measureClash(traceSail(stand), sailed.outline);
+    const rate = traceRate(stand, sailed.board.smallestFont);
+    const hiddenRate = listOutlinesOver(sailed.scene).map((piece) => measureClash(rate, piece));
+    const hiddenPirate = measureClash(traceSign(stand), outline);
     const most = Math.max(
       Math.max(0, ...hiddenRate) * pixels - rateHiddenPixels,
       hiddenPirate * pixels - pirateHiddenPixels,
@@ -118,7 +118,7 @@ function listPortsUnderThePirate(scene: BoardScene, frame: Viewport): string[] {
 }
 
 function listCutOutlines(scene: BoardScene, outlines: readonly Shape[], frame: Viewport): string[] {
-  const opened = traceFrame(openLayoutOnce(scene, frame).opened);
+  const opened = traceFrame(frameBoardOnce(scene, frame).board.opened);
   const most = Math.max(...outlines.map((outline) => measureSpill(outline, opened)));
   return most < ROUNDING ? [] : [`${frame.width} x ${frame.height}: a figure is cut by ${most}`];
 }
@@ -162,7 +162,7 @@ export function describeOpenedBoards(
       for (const map of maps) {
         const scene = composeStart(map);
         const faults = listFaultsOnce(scene, frames, 'no piece', (frame) =>
-          listFaults(scene, frame),
+          listFaults(frameBoardOnce(scene, frame)),
         );
         expect(faults).toEqual([]);
       }
@@ -172,9 +172,9 @@ export function describeOpenedBoards(
       for (const map of maps) {
         const scene = composeStart(map);
         for (const corner of [0, 1] as const) {
-          const settled = standOnServedCorners(scene, sprite, corner);
+          const figures = standOnServedCorners(scene, sprite, corner);
           const faults = listFaultsOnce(scene, frames, `${sprite} on corner ${corner}`, (frame) =>
-            listFaults(settled, frame),
+            listFaults(reopenWith(frameBoardOnce(scene, frame), figures)),
           );
           expect(faults).toEqual([]);
         }
@@ -193,11 +193,11 @@ export function describeOpenedBoards(
 
     it('keeps them so among the pieces of a game under way', () => {
       const scene = composeOpening(settings, 'midgame');
-      const faults = frames.flatMap((frame) => listFaults(scene, frame));
+      const faults = frames.flatMap((frame) => listFaults(frameBoardOnce(scene, frame)));
       expect(faults).toEqual([]);
     });
 
-    it('cuts no piece and no brass disc under a chosen one, wherever it may stand', () => {
+    it('cuts no piece and no yellow disc under a chosen one, wherever it may stand', () => {
       for (const map of maps) {
         const scene = composeStart(map);
         const outlines = listOutlinesOfEveryFigure(scene, pieces);

@@ -1,5 +1,8 @@
 import type { ActionRecord } from '../action.types';
+import type { HandCardCounts } from '../board/board.types';
+import type { DicePair } from '../dice.types';
 import type { BotProfile, PlayerColour, SeatIndex, SeatKind } from '../game-settings.types';
+import type { TakeoverReason } from '../game-state.types';
 import type { SeatView } from './seat-view.types';
 
 export const REACTIONS = [
@@ -19,6 +22,27 @@ export interface SeatAbsence {
   readonly since: string;
 }
 
+export const BUILT_PIECES = [
+  'road',
+  'ship',
+  'settlement',
+  'city',
+  'city-wall',
+  'defender',
+  'improvement',
+] as const;
+export type BuiltPiece = (typeof BUILT_PIECES)[number];
+
+export interface AbsenceSummary {
+  readonly reason: TakeoverReason;
+  readonly turns: number;
+  readonly dice: DicePair | null;
+  readonly received: HandCardCounts;
+  readonly stolen: HandCardCounts;
+  readonly built: readonly { readonly piece: BuiltPiece; readonly count: number }[];
+  readonly points: { readonly before: number; readonly after: number };
+}
+
 export interface TableSeat {
   readonly seat: SeatIndex;
   readonly kind: SeatKind;
@@ -34,6 +58,7 @@ export type LiveMessage =
       readonly kind: 'view';
       readonly view: SeatView;
       readonly records: readonly ActionRecord[];
+      readonly absence: AbsenceSummary | null;
     }
   | { readonly kind: 'table'; readonly table: readonly TableSeat[] }
   | {

@@ -3,7 +3,7 @@ import { TableButton } from '@site/components/atoms/TableButton';
 import { HistoryRow } from '@site/components/molecules/history/HistoryRow';
 import { ScreenHeader } from '@site/components/molecules/ScreenHeader';
 import { SegmentedTabs } from '@site/components/atoms/history/SegmentedTabs';
-import { GameIcon } from '@site/components/atoms/GameIcon';
+import { RobotFace } from '@site/components/atoms/RobotFace';
 import { useHistory, type HistoryEntry } from '@site/lib/history/history.queries';
 import { FILTER_KEY } from '@site/lib/history/history-keys.core';
 import { useMomentLabel, useOpenGameName } from '@site/lib/history/moment-label.hook';
@@ -70,7 +70,7 @@ export function HistoryScreen({ onBack, onOpenSummary, onOpenGame }: HistoryScre
           {
             value: 'solo',
             label: t('tabs.solo'),
-            icon: <GameIcon concept="marker.bot" size={18} />,
+            icon: <RobotFace colour={null} size={20} />,
           },
         ]}
       />

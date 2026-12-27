@@ -37,6 +37,7 @@ const STEP = 44;
 const TABS = 44;
 const USUAL_BONUS_GAP = 6;
 const TALLEST_SHEET = 0.9 * SAFARI;
+const PANEL = 'dialog > div:not(:has(> [role="alert"]))';
 const FULL_BONUSES = {
   standardFourteen: 3,
   blackFourteen: 1,
@@ -104,7 +105,16 @@ function measureBonusesAndAbilities(from: ParentNode): number {
 describe('a small phone in Safari, its bars shown', () => {
   it('shows the results of two players whole, one ability open and a failure under them', () => {
     const game = makeFullGame('scoring');
-    stage.show(<ScoringScreen game={game} onScores={vi.fn()} onRoundClosed={vi.fn()} />, { game });
+    stage.show(
+      <ScoringScreen
+        game={game}
+        moveFailure={null}
+        onMovePhase={vi.fn()}
+        onScores={vi.fn()}
+        onRoundClosed={vi.fn()}
+      />,
+      { game },
+    );
     const card = document.querySelector('li section') ?? document;
     const resultCard =
       2 * HAIRLINE +
@@ -128,7 +138,16 @@ describe('a small phone in Safari, its bars shown', () => {
     { width: WIDEST_SCREEN, height: COMPUTER },
   ])('shows a player whole over a failure at $width by $height', ({ width, height }) => {
     const game = makeFullGame('scoring');
-    stage.show(<ScoringScreen game={game} onScores={vi.fn()} onRoundClosed={vi.fn()} />, { game });
+    stage.show(
+      <ScoringScreen
+        game={game}
+        moveFailure={null}
+        onMovePhase={vi.fn()}
+        onScores={vi.fn()}
+        onRoundClosed={vi.fn()}
+      />,
+      { game },
+    );
     const read = (selector: string, utility: string): number =>
       measureClassLength(getClassNames(selector), utility, isShort(height));
     const pile = read('li [aria-label="Bonus"] button', 'w');
@@ -167,9 +186,18 @@ describe('a small phone in Safari, its bars shown', () => {
       entries: round.entries.map((entry) => ({ ...entry, isMissed: true })),
     }));
     const missed = { ...game, rounds };
-    stage.show(<ScoringScreen game={missed} onScores={vi.fn()} onRoundClosed={vi.fn()} />, {
-      game: missed,
-    });
+    stage.show(
+      <ScoringScreen
+        game={missed}
+        moveFailure={null}
+        onMovePhase={vi.fn()}
+        onScores={vi.fn()}
+        onRoundClosed={vi.fn()}
+      />,
+      {
+        game: missed,
+      },
+    );
     const abilities = document.querySelector('li div:has(> button[aria-label^="Harry"])');
     const line = document.querySelector('li section > div:last-child');
     expect(line?.classList.contains('short:flex-row')).toBe(true);
@@ -179,7 +207,10 @@ describe('a small phone in Safari, its bars shown', () => {
 
   it('holds the ranking of eight players with a failure over the button', () => {
     const game = makeFullGame('finished');
-    stage.show(<ScoresScreen game={game} onContinue={vi.fn()} onRematch={vi.fn()} />, { game });
+    stage.show(
+      <ScoresScreen game={game} moveFailure={null} onContinue={vi.fn()} onRematch={vi.fn()} />,
+      { game },
+    );
     const mark = 44;
     const caption = 16;
     const total = 32;
@@ -201,25 +232,34 @@ describe('a small phone in Safari, its bars shown', () => {
     expect(height + measureFailure(gap)).toBeLessThanOrEqual(SAFARI);
   });
 
-  it('holds the ten parts of a pirate in its sheet', () => {
+  it('holds the ten parts of a pirate in its sheet, and a failure above it', () => {
     const [player] = makeFixturePlayers();
     if (player === undefined) throw new Error('the fixture seats nobody');
     const act = vi.fn();
     stage.show(
-      <PirateSheet player={player} onChange={act} onRemove={act} onClaim={act} onClose={act} />,
+      <PirateSheet
+        player={player}
+        failureCode="unexpected-failure"
+        onChange={act}
+        onRemove={act}
+        onClaim={act}
+        onClose={act}
+      />,
     );
     const largeButton = 56;
     const height =
       HAIRLINE +
-      measure('dialog > div', 'pt') +
+      measure(PANEL, 'pt') +
       measure('dialog .porthole', 'size') +
       TABS +
       5 * STEP +
       4 * measure('[role="tabpanel"] .grid', 'gap-y') +
       Math.max(largeButton, measure('button[aria-label="Terminé"]', 'h')) +
-      3 * measure('dialog > div', 'gap') +
-      measure('dialog > div', 'pb');
+      3 * measure(PANEL, 'gap') +
+      measure(PANEL, 'pb');
     expect(height).toBeLessThanOrEqual(TALLEST_SHEET);
+    const underFailure = measure('dialog > div:has(> [role="alert"])', 'pb');
+    expect(TALLEST_SHEET + measureFailure(underFailure)).toBeLessThanOrEqual(SAFARI);
   });
 
   it('holds the correction of a round with every bonus and a failure', () => {
@@ -293,10 +333,28 @@ describe('a small phone in Safari, its bars shown', () => {
     const bidding = makeFixtureGame('bidding', 10);
     const scoring = makeFullGame('scoring');
     const screens = [
-      { game: bidding, screen: <BiddingScreen game={bidding} onScores={vi.fn()} /> },
+      {
+        game: bidding,
+        screen: (
+          <BiddingScreen
+            game={bidding}
+            moveFailure={null}
+            onMovePhase={vi.fn()}
+            onScores={vi.fn()}
+          />
+        ),
+      },
       {
         game: scoring,
-        screen: <ScoringScreen game={scoring} onScores={vi.fn()} onRoundClosed={vi.fn()} />,
+        screen: (
+          <ScoringScreen
+            game={scoring}
+            moveFailure={null}
+            onMovePhase={vi.fn()}
+            onScores={vi.fn()}
+            onRoundClosed={vi.fn()}
+          />
+        ),
       },
     ];
     const heights = screens.flatMap(({ game, screen }) => {
@@ -314,7 +372,16 @@ describe('a small phone in Safari, its bars shown', () => {
 
   it('keeps the six bonuses on one line in Safari', () => {
     const game = makeFullGame('scoring');
-    stage.show(<ScoringScreen game={game} onScores={vi.fn()} onRoundClosed={vi.fn()} />, { game });
+    stage.show(
+      <ScoringScreen
+        game={game}
+        moveFailure={null}
+        onMovePhase={vi.fn()}
+        onScores={vi.fn()}
+        onRoundClosed={vi.fn()}
+      />,
+      { game },
+    );
     const names = document.querySelector('li section')?.className ?? '';
     const strip = getNamed('[role="group"]', 'Bonus').className;
     const card = getNamed(

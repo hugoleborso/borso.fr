@@ -46,6 +46,8 @@ Held by: `auth.service.test.ts` › keeps the account id of a Google sign-in mad
 - A change of the runner profile writes only the details it names, and keeps the others.
 Held by: `api/src/registration/registration.controller.test.ts` › keeps the profile fields a change does not name
 
+## Seen value
+
 - Of two changes of one profile detail, the first is kept, and the second is refused until its author has seen the first.
 Held by: `api/src/registration/registration.controller.test.ts` › refuses the second of two changes of one detail, and takes it once its author saw the first
 

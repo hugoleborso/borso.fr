@@ -20,10 +20,12 @@ export function pickChangedFields<Values extends object>(
 export function nameWhatWasSeen<Body extends object>(
   original: object,
   body: Body,
-  fields: readonly string[] = Object.keys(body),
 ): Body & { seen: Record<string, unknown> } {
   const seen = Object.fromEntries(
-    fields.map((field): [string, unknown] => [field, Reflect.get(original, field) ?? null]),
+    Object.keys(body).map((field): [string, unknown] => [
+      field,
+      Reflect.get(original, field) ?? null,
+    ]),
   );
   return { ...body, seen };
 }

@@ -1,4 +1,7 @@
-import { MAXIMUM_STATIONS } from '@domain/registration-limits.core';
+import {
+  MAXIMUM_STATION_DISTANCE_METERS,
+  MAXIMUM_STATION_ID_LENGTH,
+} from '@domain/registration-limits.core';
 import type { StationDto } from '../../lib/race.types';
 
 const METRES_PER_KILOMETRE = 1_000;
@@ -35,12 +38,13 @@ function slugifyStationName(name: string): string {
 }
 
 export function buildStationId(name: string, takenIds: readonly string[]): string {
-  const base = slugifyStationName(name);
+  const base = slugifyStationName(name).slice(0, MAXIMUM_STATION_ID_LENGTH);
   const taken = new Set(takenIds);
   let candidate = base;
   let suffix = FIRST_DUPLICATE_SUFFIX;
   while (taken.has(candidate)) {
-    candidate = `${base}-${suffix}`;
+    const ending = `-${suffix}`;
+    candidate = `${base.slice(0, MAXIMUM_STATION_ID_LENGTH - ending.length)}${ending}`;
     suffix += 1;
   }
   return candidate;
@@ -59,22 +63,15 @@ export function addStation(
   stations: readonly StationDto[],
   draft: StationDraft,
 ): readonly StationDto[] | null {
-  if (stations.length >= MAXIMUM_STATIONS) return null;
   const name = draft.name.trim();
   const distanceMeters = parseKilometres(draft.kilometres);
   if (name === '' || distanceMeters === null) return null;
+  if (distanceMeters > MAXIMUM_STATION_DISTANCE_METERS) return null;
   const id = buildStationId(
     name,
     stations.map((station) => station.id),
   );
   return sortStationsByDistance([...stations, { id, name, distanceMeters }]);
-}
-
-export type StationRefusalKey = 'admin.config.stations-full' | 'admin.config.station-invalid';
-
-export function selectStationRefusalKey(stations: readonly StationDto[]): StationRefusalKey {
-  if (stations.length >= MAXIMUM_STATIONS) return 'admin.config.stations-full';
-  return 'admin.config.station-invalid';
 }
 
 export function removeStation(

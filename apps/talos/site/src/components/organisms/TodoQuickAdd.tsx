@@ -21,7 +21,12 @@ export function TodoQuickAdd({ list, placeholder }: TodoQuickAddProps): JSX.Elem
   const form = useForm({
     defaultValues: { text: '', dueDate: '' },
     onSubmit: ({ value, formApi }) => {
-      createTodo.mutate(buildTodoCreation(value));
+      createTodo.mutateAsync(buildTodoCreation(value)).catch(() => {
+        const typedSince = formApi.state.values;
+        if (typedSince.text !== '' || typedSince.dueDate !== '') return;
+        formApi.setFieldValue('text', value.text);
+        formApi.setFieldValue('dueDate', value.dueDate);
+      });
       formApi.reset();
     },
   });

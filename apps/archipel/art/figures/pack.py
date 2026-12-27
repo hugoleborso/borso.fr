@@ -1,8 +1,36 @@
-"""pack.py [quality]: turns masters/ into the two atlases the site loads, and prints where each piece sits, for figure-atlas.core.ts."""
+"""pack.py [quality]: turns masters/ into the two atlases of the pieces, and prints where each piece sits, for figure-atlas.core.ts.
+pack.py tiles [quality]: does the same with the tiles, for tile-atlas.core.ts.
+pack.py logo [quality]: writes the island of the large logo alone, and prints where it sits, for logo-land.utils.ts."""
 import os, sys
 from PIL import Image, ImageFilter, ImageChops
 HERE=os.path.dirname(os.path.abspath(__file__)); ASSETS=f'{HERE}/../../site/src/assets'
 INK=(30,17,8)
+def pack_tiles(quality):
+    """One cell a picture, at the size they were rendered."""
+    rows=[['wood','brick','wheat','wool','ore'],['desert','gold','beach','sand','shade'],['mist','token','sign-generic','sign-wood','sign-brick','sign-wheat','sign-wool','sign-ore'],['pier']]
+    # the small ones are drawn far below their size, where the browser would blend a closer neighbour in
+    pads={n:16 if r in rows[2:] else 4 for r in rows for n in r}
+    ims={n:Image.open(f'{HERE}/masters/tile-{n}.png').convert('RGBA') for r in rows for n in r}
+    # a shade so thin that nobody sees it would still draw the border of its picture on its neighbours, and none falls beyond the sand
+    for n in ['shade']+rows[2]+rows[3]: ims[n].putalpha(ims[n].getchannel('A').point(lambda a:round(max(0,a-10)*255/245)))
+    ims['shade'].putalpha(ImageChops.multiply(ims['shade'].getchannel('A'),ims['beach'].getchannel('A')))
+    boxes={n:(lambda b:(b[0]-pads[n],b[1]-pads[n],b[2]+pads[n],b[3]+pads[n]))(i.getbbox()) for n,i in ims.items()}
+    tall=[max(boxes[n][3]-boxes[n][1] for n in r) for r in rows]
+    wide=max(sum(boxes[n][2]-boxes[n][0] for n in r) for r in rows); sheet=Image.new('RGBA',(wide,sum(tall))); y=0
+    for r,t in zip(rows,tall):
+        x=0
+        for n in r:
+            l,u,e,d=boxes[n]; half=ims[n].width/2; sheet.paste(ims[n].crop(boxes[n]),(x,y))
+            print(f'{n}: sheet x {x} y {y} | from centre x {l-half:g} y {u-half:g} | w {e-l} h {d-u}'); x+=e-l
+        y+=t
+    path=f'{ASSETS}/board-tiles.webp'; sheet.save(path,quality=quality,method=6,alpha_quality=90); print('tiles',sheet.size,os.path.getsize(path),'bytes')
+def pack_logo(quality):
+    """Half the size it was rendered: three pixels a point on the widest phone."""
+    im=Image.open(f'{HERE}/masters/tile-logo.png').convert('RGBA').reduce(2); im.putalpha(im.getchannel('A').point(lambda a:round(max(0,a-10)*255/245)))
+    l,u,r,d=im.getbbox(); path=f'{ASSETS}/logo-island.webp'; im.crop((l,u,r,d)).save(path,quality=quality,method=6,alpha_quality=90)
+    print(f'logo: from centre x {l-im.width/2:g} y {u-im.height/2:g} | w {r-l} h {d-u}',os.path.getsize(path),'bytes')
+if sys.argv[1:2] in (['tiles'],['logo']):
+    dict(tiles=pack_tiles,logo=pack_logo)[sys.argv[1]](int(sys.argv[2]) if len(sys.argv)>2 else 82); sys.exit()
 UNIT=480; COL=['red','blue','orange','white','pink','black']
 PIECES=['road-up','road-left','road-right','colony','city','city-walled','knight','knight-idle','ship']
 def master(n):
@@ -39,7 +67,7 @@ def cell(name,box,px):
 def scaled(b,px,pad=PAD):
     k=px/UNIT; import math
     return (math.floor(b[0]*k)-pad,math.floor(b[1]*k)-pad,math.ceil(b[2]*k)+pad,math.ceil(b[3]*k)+pad)
-UNOWNED=['robber','pirate','port-ship']
+UNOWNED=['robber','pirate']
 rows=[]; y=0; W=0
 for p in PIECES:
     b=scaled(boxes([f'{p}-{c}' for c in COL]),bpx); rows.append((p,b,y)); y+=b[3]-b[1]; W=max(W,6*(b[2]-b[0]))

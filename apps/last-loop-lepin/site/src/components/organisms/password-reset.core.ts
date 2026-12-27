@@ -1,6 +1,4 @@
-import { ApiError } from '../../lib/api-error';
-
-const NOT_FOUND_STATUS = 404;
+import { isNotFoundError } from '../../lib/api-error.utils';
 
 export type PasswordResetErrorKey =
   | 'admin.password-reset.not-found'
@@ -8,8 +6,6 @@ export type PasswordResetErrorKey =
 
 // @FollowsBlueprint core-error-to-key
 export function selectPasswordResetErrorKey(error: unknown): PasswordResetErrorKey {
-  if (error instanceof ApiError && error.status === NOT_FOUND_STATUS) {
-    return 'admin.password-reset.not-found';
-  }
+  if (isNotFoundError(error)) return 'admin.password-reset.not-found';
   return 'admin.password-reset.failed';
 }

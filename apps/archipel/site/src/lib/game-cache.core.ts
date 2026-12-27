@@ -2,6 +2,7 @@ import type { ActionRecord } from '@domain/action.types';
 import type { PlayerColour, SeatIndex } from '@domain/game-settings.types';
 import type { GameStatus, Phase } from '@domain/game-state.types';
 import {
+  type AbsenceSummary,
   type LiveMessage,
   type Reaction,
   REACTIONS,
@@ -27,6 +28,7 @@ export interface GameCache {
   readonly absences: readonly SeatAbsence[];
   readonly spectatorCount: number;
   readonly harvest: RollHarvest | null;
+  readonly absence: AbsenceSummary | null;
   readonly reactions: readonly HeardReaction[];
 }
 
@@ -57,6 +59,10 @@ const seatViewSchema = z.custom<SeatView>(
 
 const tableSeatSchema = z.custom<TableSeat>(
   (value) => isObject(value) && 'seat' in value && 'colour' in value,
+);
+
+const absenceSummarySchema = z.custom<AbsenceSummary>(
+  (value) => isObject(value) && 'turns' in value && 'points' in value && 'built' in value,
 );
 
 const actionRecordSchema = z.custom<ActionRecord>(
@@ -108,6 +114,7 @@ export function receiveAnswer(cache: GameCache | undefined, answer: GameAnswer):
     absences: cache?.absences ?? [],
     spectatorCount: cache?.spectatorCount ?? 0,
     harvest: cache === undefined ? null : keepHarvest(cache, answer.view, answer.log),
+    absence: answer.absence ?? null,
     reactions: cache?.reactions ?? [],
   };
 }
@@ -124,8 +131,7 @@ export function appendRecords(
 
 function receiveView(
   cache: GameCache,
-  view: SeatView,
-  records: readonly ActionRecord[],
+  { view, records, absence }: Extract<LiveMessage, { readonly kind: 'view' }>,
 ): GameCache {
   if (!isAtLeastAsNew(cache.view, view)) return cache;
   return {
@@ -135,13 +141,14 @@ function receiveView(
     status: selectStatus(view.phase),
     connectedSeats: view.connectedSeats,
     harvest: keepHarvest(cache, view, records),
+    absence,
   };
 }
 
 export function receiveLiveMessage(cache: GameCache, message: LiveMessage): GameCache {
   switch (message.kind) {
     case 'view':
-      return receiveView(cache, message.view, message.records);
+      return receiveView(cache, message);
     case 'table':
       return { ...cache, table: message.table };
     case 'presence':
@@ -175,7 +182,12 @@ export function receiveLiveMessage(cache: GameCache, message: LiveMessage): Game
 const seatIndexSchema = z.number().int().nonnegative();
 
 const liveMessageSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('view'), view: seatViewSchema, records: z.array(actionRecordSchema) }),
+  z.object({
+    kind: z.literal('view'),
+    view: seatViewSchema,
+    records: z.array(actionRecordSchema),
+    absence: absenceSummarySchema.nullable().catch(null),
+  }),
   z.object({ kind: z.literal('table'), table: z.array(tableSeatSchema) }),
   z.object({
     kind: z.literal('presence'),

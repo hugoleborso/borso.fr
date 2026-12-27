@@ -1,4 +1,9 @@
-import { MAXIMUM_STATION_NAME_LENGTH, MAXIMUM_STATIONS } from '@domain/registration-limits.core';
+import {
+  MAXIMUM_STATIONS,
+  MAXIMUM_STATION_NAME_LENGTH,
+  MAXIMUM_TYPED_NUMBER_LENGTH,
+} from '@domain/registration-limits.core';
+import { selectLabel } from '../../lib/label.utils';
 import { useState } from 'react';
 import { Icon } from '../atoms/Icon';
 import { useTranslation } from 'react-i18next';
@@ -12,9 +17,7 @@ import {
   buildStationCode,
   formatStationKilometres,
   removeStation,
-  selectStationRefusalKey,
   type StationDraft,
-  type StationRefusalKey,
 } from './station-list.utils';
 
 const EMPTY_DRAFT: StationDraft = { name: '', kilometres: '' };
@@ -28,8 +31,9 @@ interface StationListEditorProps {
 // @FollowsBlueprint organism-presentational
 export function StationListEditor({ stations, locale, onStationsChange }: StationListEditorProps) {
   const { t } = useTranslation();
+  const isListFull = stations.length >= MAXIMUM_STATIONS;
   const [draft, setDraft] = useState<StationDraft>(EMPTY_DRAFT);
-  const [refusalKey, setRefusalKey] = useState<StationRefusalKey | null>(null);
+  const [isDraftRefused, setIsDraftRefused] = useState(false);
 
   return (
     <div
@@ -65,7 +69,6 @@ export function StationListEditor({ stations, locale, onStationsChange }: Statio
               className="flex min-h-11 min-w-11 items-center justify-center text-danger"
               aria-label={t('admin.config.remove-station', { name: station.name })}
               onClick={() => {
-                setRefusalKey(null);
                 onStationsChange(removeStation(stations, station.id));
               }}
             >
@@ -85,6 +88,7 @@ export function StationListEditor({ stations, locale, onStationsChange }: Statio
           }}
         />
         <FormField
+          maximumLength={MAXIMUM_TYPED_NUMBER_LENGTH}
           id="station-kilometres"
           label={t('admin.config.station-kilometres')}
           value={draft.kilometres}
@@ -93,24 +97,25 @@ export function StationListEditor({ stations, locale, onStationsChange }: Statio
           }}
         />
       </div>
-      <Show when={refusalKey !== null}>
-        <ErrorText>
-          {t(refusalKey ?? 'admin.config.station-invalid', { maximum: MAXIMUM_STATIONS })}
-        </ErrorText>
+      <Show when={isDraftRefused}>
+        <ErrorText>{t('admin.config.station-invalid')}</ErrorText>
       </Show>
       <button
         type="button"
-        className="flex min-h-11 shrink-0 items-center justify-center gap-2 border-2 border-ink bg-bg-elev font-mono text-[12px] font-semibold uppercase"
+        disabled={isListFull}
+        className="flex min-h-11 shrink-0 items-center justify-center gap-2 border-2 border-ink bg-bg-elev font-mono text-[12px] font-semibold uppercase disabled:opacity-50"
         onClick={() => {
           const next = addStation(stations, draft);
-          setRefusalKey(next === null ? selectStationRefusalKey(stations) : null);
+          setIsDraftRefused(next === null);
           for (const added of listPresent(next)) {
             onStationsChange(added);
             setDraft(EMPTY_DRAFT);
           }
         }}
       >
-        {t('admin.config.add-station')}
+        {t(selectLabel(isListFull, 'admin.config.stations-full', 'admin.config.add-station'), {
+          maximum: MAXIMUM_STATIONS,
+        })}
       </button>
     </div>
   );

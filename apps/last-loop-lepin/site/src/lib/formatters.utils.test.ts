@@ -14,7 +14,6 @@ import {
   formatDayMonthNumber,
   formatRaceDate,
   formatShortDay,
-  formatShortMoment,
   formatRaceDays,
   countDaysUntil,
   formatCoveredKilometres,
@@ -250,11 +249,5 @@ describe('formatShortDay', () => {
   it('writes the day of a birth date in the order of the page', () => {
     expect(formatShortDay('1991-05-13', 'fr')).toBe('13/05/1991');
     expect(formatShortDay('1991-05-13', 'en-GB')).toBe('13/05/1991');
-  });
-});
-
-describe('formatShortMoment', () => {
-  it('writes the day and the time in the language of the page', () => {
-    expect(formatShortMoment(new Date(2027, 4, 15, 6, 5), 'fr')).toBe('15/05/2027 06:05');
   });
 });

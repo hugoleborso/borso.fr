@@ -1,24 +1,29 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
-import { ChangedMeanwhileUnreadError } from '../../lib/change-conflict.utils';
 import { RunnerPhotoRejectedError, RunnerPhotoUploadFailedError } from './runner-photo.errors';
 import {
+  forgetSettingsSaveFailure,
+  ORGANISER_SIGN_OUT_FAILURE,
+  SETTINGS_SAVE_FAILURE,
   selectEditionDeleteError,
+  selectEditionSaveError,
+  selectShownNames,
   selectEditionWriteError,
+  selectPasswordResetError,
   selectPunchError,
-  selectRegistrationActionErrorKey,
+  selectSheetFailure,
+  selectRegistrationActionError,
   selectRunnerCreateError,
-  selectSettingsWriteError,
-  selectShownFailure,
+  selectSettingsSaveError,
 } from './admin-errors.core';
 
 const ZOD_BODY = {
   error: { issues: [{ path: ['startsAt'], message: 'Invalid datetime' }] },
 };
 
-const GENERIC_MESSAGE = {
-  key: 'common.error',
-  parameters: { name: '', contentType: '' },
+const EMPTY_DETAIL_MESSAGE = {
+  key: 'common.error-detail',
+  parameters: { summary: '', detail: '', name: '', contentType: '', status: '' },
 };
 
 // @FollowsBlueprint test-pure-unit
@@ -27,32 +32,29 @@ describe('selectEditionWriteError', () => {
     expect(selectEditionWriteError(new ApiError(409, null)).key).toBe('admin.setup.slug-taken');
   });
 
-  it('explains that a started edition cannot be changed', () => {
+  it('names each part of the edition that changed meanwhile', () => {
     expect(
-      selectEditionWriteError(new ApiError(409, { error: 'edition-already-started' })).key,
-    ).toBe('admin.setup.edit-locked');
+      selectEditionWriteError(
+        new ApiError(409, {
+          error: 'edition-part-changed',
+          parts: ['startsAt', 'track'],
+          current: null,
+        }),
+      ),
+    ).toMatchObject({
+      key: 'admin.setup.changed-meanwhile',
+      changedParts: [{ labelKey: 'admin.setup.starts-at' }, { labelKey: 'admin.setup.gpx' }],
+    });
   });
 
-  it('explains that the edition was deleted meanwhile', () => {
-    expect(selectEditionWriteError(new ApiError(404, null)).key).toBe('admin.setup.edition-gone');
+  it('summarises the failing field when the API sent a validation body', () => {
+    const message = selectEditionWriteError(new ApiError(400, ZOD_BODY));
+    expect(message.key).toBe('admin.setup.invalid-input-detail');
+    expect(message.parameters.summary).toBe('startsAt: Invalid datetime');
   });
 
-  it('says a field was changed meanwhile', () => {
-    const body = { error: 'change-conflict', fields: ['displayName'] };
-    expect(selectEditionWriteError(new ApiError(409, body)).key).toBe('common.changed-meanwhile');
-    expect(selectSettingsWriteError(new ApiError(409, body)).key).toBe('common.changed-meanwhile');
-  });
-
-  it('says a field was changed meanwhile when its new value could not be read', () => {
-    const unread = new ChangedMeanwhileUnreadError();
-    expect(selectEditionWriteError(unread).key).toBe('common.changed-meanwhile-unread');
-    expect(selectSettingsWriteError(unread).key).toBe('common.changed-meanwhile-unread');
-  });
-
-  it('says what to check when the values are refused, without the text of the validator', () => {
-    expect(selectEditionWriteError(new ApiError(400, ZOD_BODY)).key).toBe(
-      'admin.setup.invalid-input',
-    );
+  it('falls back to the generic message when the body is not a validation body', () => {
+    expect(selectEditionWriteError(new ApiError(400, null)).key).toBe('admin.setup.invalid-input');
   });
 
   it('names an edition that would end before it starts', () => {
@@ -61,54 +63,52 @@ describe('selectEditionWriteError', () => {
     ).toBe('admin.setup.ends-before-start');
   });
 
-  it('stays generic for an API failure it does not name', () => {
-    expect(selectEditionWriteError(new ApiError(500, null)).key).toBe('common.error');
-  });
+  it.each([null, { error: 'not-a-known-code' }, { error: { issues: [] } }])(
+    'says a sentence, and never the status, for an API failure it does not name',
+    (body) => {
+      expect(selectEditionWriteError(new ApiError(500, body))).toEqual({
+        ...EMPTY_DETAIL_MESSAGE,
+        key: 'registration.error.generic',
+      });
+    },
+  );
 
   it.each([
-    [new ApiError(401, { error: 'sign-in-required' }), 'common.session-lost'],
-    [new ApiError(403, { error: 'organiser-required' }), 'admin.not-organiser'],
-    [new TypeError('Failed to fetch'), 'common.no-connection'],
-    [new Error('boom'), 'common.error'],
-  ])('answers %s with a sentence of its own on every action', (error, key) => {
-    expect(selectEditionWriteError(error).key).toBe(key);
-    expect(selectSettingsWriteError(error).key).toBe(key);
-    expect(selectRegistrationActionErrorKey(error)).toBe(key);
-    expect(selectEditionDeleteError(error).key).toBe(key);
-    expect(selectRunnerCreateError(error).key).toBe(key);
-    expect(selectPunchError(error, 'Alice').key).toBe(key);
+    [401, 'sign-in-required', 'admin.session-expired'],
+    [403, 'organiser-required', 'admin.organisers-only'],
+    [404, 'edition-not-found', 'registration.error.edition-not-found'],
+    [409, 'edition-already-exists', 'admin.setup.slug-taken'],
+    [409, 'edition-already-started', 'admin.setup.edit-locked'],
+  ])('names the refusal %i %s', (status, code, key) => {
+    expect(selectEditionWriteError(new ApiError(status, { error: code })).key).toBe(key);
+  });
+
+  it('reports the error message for any other failure', () => {
+    const message = selectEditionWriteError(new Error('network down'));
+    expect(message.key).toBe('common.error-detail');
+    expect(message.parameters.detail).toBe('network down');
+  });
+
+  it('names a missing connection instead of the text of the browser', () => {
+    expect(selectEditionWriteError(new TypeError('Failed to fetch'))).toEqual({
+      ...EMPTY_DETAIL_MESSAGE,
+      key: 'self-punch.no-connection',
+    });
+  });
+
+  it('reports an empty detail for a thrown value that is not an error', () => {
+    expect(selectEditionWriteError('boom').parameters.detail).toBe('');
   });
 
   it('survives a rejection that carried nothing at all', () => {
-    expect(selectEditionWriteError(null)).toEqual(GENERIC_MESSAGE);
+    expect(selectEditionWriteError(null)).toEqual(EMPTY_DETAIL_MESSAGE);
   });
 
   it('leaves every parameter it does not fill empty', () => {
     expect(selectEditionWriteError(new ApiError(409, null))).toEqual({
       key: 'admin.setup.slug-taken',
-      parameters: { name: '', contentType: '' },
+      parameters: { summary: '', detail: '', name: '', contentType: '', status: '' },
     });
-  });
-});
-
-describe('selectSettingsWriteError', () => {
-  it('explains that the edition was deleted meanwhile', () => {
-    expect(selectSettingsWriteError(new ApiError(404, null)).key).toBe('admin.setup.edition-gone');
-  });
-
-  it('never speaks of the name or the GPX, which the settings do not hold', () => {
-    expect(selectSettingsWriteError(new ApiError(400, ZOD_BODY)).key).toBe('common.error');
-  });
-});
-
-describe('selectRegistrationActionErrorKey', () => {
-  it('names the refusal the server gave, an edition that is gone included', () => {
-    expect(
-      selectRegistrationActionErrorKey(new ApiError(404, { error: 'edition-not-found' })),
-    ).toBe('registration.error.edition-not-found');
-    expect(selectRegistrationActionErrorKey(new ApiError(409, { error: 'not-holding' }))).toBe(
-      'registration.error.not-holding',
-    );
   });
 });
 
@@ -117,16 +117,12 @@ describe('selectEditionDeleteError', () => {
     expect(selectEditionDeleteError(new ApiError(409, null)).key).toBe('admin.setup.delete-locked');
   });
 
-  it('explains that the edition was already deleted', () => {
-    expect(selectEditionDeleteError(new ApiError(404, null)).key).toBe('admin.setup.edition-gone');
-  });
-
-  it('stays generic otherwise', () => {
-    expect(selectEditionDeleteError(new Error('nope')).key).toBe('common.error');
+  it('reports the error message otherwise', () => {
+    expect(selectEditionDeleteError(new Error('nope')).key).toBe('common.error-detail');
   });
 
   it('survives a rejection that carried nothing at all', () => {
-    expect(selectEditionDeleteError(undefined)).toEqual(GENERIC_MESSAGE);
+    expect(selectEditionDeleteError(undefined)).toEqual(EMPTY_DETAIL_MESSAGE);
   });
 });
 
@@ -135,18 +131,14 @@ describe('selectRunnerCreateError', () => {
     expect(selectRunnerCreateError(new ApiError(409, null)).key).toBe('admin.runners.slug-taken');
   });
 
-  it('explains that the edition of the runner was deleted meanwhile', () => {
-    expect(selectRunnerCreateError(new ApiError(404, null)).key).toBe('admin.setup.edition-gone');
-  });
-
   it('names a bib another runner of the edition holds', () => {
     expect(selectRunnerCreateError(new ApiError(409, { reason: 'bib-taken' })).key).toBe(
       'admin.runners.bib-taken',
     );
   });
 
-  it('stays generic otherwise', () => {
-    expect(selectRunnerCreateError(new ApiError(500, null)).key).toBe('common.error');
+  it('reports the error message otherwise', () => {
+    expect(selectRunnerCreateError(new Error('nope')).key).toBe('common.error-detail');
   });
 
   it('names the format a photo was refused for', () => {
@@ -163,10 +155,10 @@ describe('selectRunnerCreateError', () => {
     ).toBe('admin.runners.photo-too-large');
   });
 
-  it('says a photo was not sent, without the status of the answer', () => {
+  it('reports the status of a failed upload', () => {
     const message = selectRunnerCreateError(new RunnerPhotoUploadFailedError(403));
     expect(message.key).toBe('admin.runners.upload-failed');
-    expect(message.parameters).toEqual({ name: '', contentType: '' });
+    expect(message.parameters.status).toBe('403');
   });
 });
 
@@ -177,17 +169,133 @@ describe('selectPunchError', () => {
     expect(message.parameters.name).toBe('Alice');
   });
 
-  it('stays generic otherwise', () => {
-    expect(selectPunchError(new Error('offline'), 'Alice').key).toBe('common.error');
+  it('reports the error message otherwise', () => {
+    expect(selectPunchError(new Error('offline'), 'Alice').key).toBe('common.error-detail');
+  });
+
+  it.each([
+    [400, 'race-not-started', 'admin.punch.loop-not-started'],
+    [400, 'race-finished', 'self-punch.rejected.race-finished'],
+    [400, 'already-punched-this-loop', 'admin.punch.already-punched'],
+    [400, 'already-out', 'admin.punch.already-out'],
+    [400, 'runner-not-in-race', 'admin.punch.runner-not-in-edition'],
+    [400, 'unknown-station', 'admin.punch.station-gone'],
+    [404, 'punch-not-found', 'admin.punch.punch-gone'],
+    [404, 'passage-not-found', 'admin.punch.punch-gone'],
+  ])('names the refusal %i %s, with the runner', (status, code, key) => {
+    expect(selectPunchError(new ApiError(status, { error: code }), 'Alice')).toEqual({
+      key,
+      parameters: { ...EMPTY_DETAIL_MESSAGE.parameters, name: 'Alice' },
+    });
+  });
+
+  it('says that the connection is missing when the request never left', () => {
+    expect(selectPunchError(new TypeError('Failed to fetch'), 'Alice').key).toBe(
+      'self-punch.no-connection',
+    );
   });
 });
 
-describe('selectShownFailure', () => {
-  const failure = selectEditionWriteError(new ApiError(400, { reason: 'ends-before-start' }));
+describe('selectRegistrationActionError', () => {
+  it('reads the refusal of the server', () => {
+    const refusal = new ApiError(409, { error: 'edition-not-found' });
+    expect(selectRegistrationActionError(refusal).key).toBe('registration.error.edition-not-found');
+  });
 
-  it('leaves out a failure the schedule already says under its dates', () => {
-    expect(selectShownFailure(failure, 'admin.setup.ends-before-start')).toBeNull();
-    expect(selectShownFailure(failure, null)).toBe(failure);
-    expect(selectShownFailure(null, null)).toBeNull();
+  it('reads a lost connection as a generic failure', () => {
+    expect(selectRegistrationActionError(new TypeError('Failed to fetch')).key).toBe(
+      'registration.error.generic',
+    );
+  });
+});
+
+describe('selectSheetFailure', () => {
+  const failure = selectPasswordResetError(new Error('offline'));
+
+  it('says in the sheet what the sheet did last', () => {
+    expect(selectSheetFailure({ requestId: 'alice', failure }, 'alice', failure)).toBe(failure);
+  });
+
+  it('keeps out what another sheet, or another action, did', () => {
+    const later = selectRegistrationActionError(new Error('offline'));
+    expect(selectSheetFailure({ requestId: 'alice', failure }, 'bob', failure)).toBeNull();
+    expect(selectSheetFailure({ requestId: 'alice', failure }, 'alice', later)).toBeNull();
+    expect(selectSheetFailure(null, 'alice', later)).toBeNull();
+  });
+});
+
+describe('selectPasswordResetError', () => {
+  it('says that no account has this address', () => {
+    expect(selectPasswordResetError(new ApiError(404, null)).key).toBe(
+      'admin.password-reset.not-found',
+    );
+  });
+});
+
+function buildRefusal(stationName: string | null, part = 'stations') {
+  return new ApiError(409, { error: 'edition-part-changed', changed: [{ part, stationName }] });
+}
+
+describe('selectShownNames', () => {
+  it('names every part that fits on one line, and counts the others', () => {
+    expect(selectShownNames([])).toBe('');
+    expect(selectShownNames(['Nom', 'Fin'])).toBe('Nom, Fin');
+    const [half, tail] = ['a'.repeat(19), 'b'.repeat(19)];
+    expect(selectShownNames([half, tail])).toBe(`${half}, ${tail}`);
+    expect(selectShownNames([half, `${tail}b`, 'Fin'])).toBe(`${half} +2`);
+  });
+
+  it('never cuts the first name, however long', () => {
+    const name = 'a'.repeat(80);
+    expect(selectShownNames([name, 'Fin'])).toBe(`${name} +1`);
+  });
+});
+
+describe('selectEditionSaveError', () => {
+  const inverted = new ApiError(400, { reason: 'ends-before-start' });
+  const key = 'admin.setup.ends-before-start';
+
+  it('leaves out only what already stands under the dates', () => {
+    expect(selectEditionSaveError(inverted, key)).toBeNull();
+    expect(selectEditionSaveError(inverted, null)?.key).toBe(key);
+    expect(selectEditionSaveError(new TypeError('Failed to fetch'), key)?.key).toBe(
+      'self-punch.no-connection',
+    );
+  });
+});
+
+describe('selectSettingsSaveError', () => {
+  it('names each setting and each station that changed meanwhile', () => {
+    const changed = [
+      { part: 'payeeIban', stationName: null },
+      { part: 'stations', stationName: 'Col' },
+    ];
+    const refusal = new ApiError(409, { error: 'edition-part-changed', changed });
+    expect(selectSettingsSaveError(refusal)).toMatchObject({
+      key: 'admin.config.changed-meanwhile',
+      changedParts: [{ labelKey: 'admin.config.iban' }, { name: 'Col' }],
+    });
+  });
+
+  it('says that any other save failed', () => {
+    expect(selectSettingsSaveError(new ApiError(500, null))).toBe(SETTINGS_SAVE_FAILURE);
+    const { body } = buildRefusal('col');
+    const unanswered = Object.assign(new TypeError('Failed to fetch'), { body });
+    expect(selectSettingsSaveError(unanswered)).toBe(SETTINGS_SAVE_FAILURE);
+  });
+});
+
+describe('forgetSettingsSaveFailure', () => {
+  it('forgets the refusal of a save, and nothing else', () => {
+    expect(forgetSettingsSaveFailure(SETTINGS_SAVE_FAILURE)).toBeNull();
+    expect(forgetSettingsSaveFailure(selectSettingsSaveError(buildRefusal('col')))).toBeNull();
+    expect(forgetSettingsSaveFailure(ORGANISER_SIGN_OUT_FAILURE)).toBe(ORGANISER_SIGN_OUT_FAILURE);
+    expect(forgetSettingsSaveFailure(null)).toBeNull();
+  });
+});
+
+describe('SETTINGS_SAVE_FAILURE', () => {
+  it('says that the save failed', () => {
+    expect(SETTINGS_SAVE_FAILURE.key).toBe('admin.config.save-failed');
   });
 });

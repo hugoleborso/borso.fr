@@ -18,7 +18,6 @@ export type TableButtonSize =
   | 'bar'
   | 'block'
   | 'side'
-  | 'tile-large'
   | 'row'
   | 'inline'
   | 'line'
@@ -27,9 +26,12 @@ export type TableButtonSize =
   | 'speed'
   | 'play'
   | 'wide'
+  | 'band'
+  | 'band-round'
   | 'tile'
   | 'square'
-  | 'round';
+  | 'round'
+  | 'strip';
 
 export const TABLE_BUTTON_BASE_CLASS = 'inline-flex items-center justify-center gap-2 select-none';
 
@@ -38,7 +40,7 @@ export const TABLE_BUTTON_CLASS_BY_TONE: Readonly<Record<TableButtonTone, string
   paper: RAISED_BUTTON_CLASS_BY_TONE.paper,
   choice: RAISED_BUTTON_CLASS_BY_TONE.paper,
   picked: RAISED_BUTTON_CLASS_BY_TONE.chosen,
-  link: 'pressable focus-ring rounded-full text-link text-sm font-semibold disabled:text-ink-soft',
+  link: 'pressable focus-ring rounded-full text-link font-display text-sm disabled:text-ink-soft',
   bare: 'pressable focus-ring text-ink',
   danger: RAISED_BUTTON_CLASS_BY_TONE.stop,
   go: RAISED_BUTTON_CLASS_BY_TONE.go,
@@ -54,7 +56,6 @@ export const TABLE_BUTTON_CLASS_BY_SIZE: Readonly<Record<TableButtonSize, string
     'relative mx-auto h-10 w-full max-w-100 rounded-full px-4 before:absolute before:inset-x-0 before:-inset-y-[4.5px]',
   block: 'size-13 shrink-0 rounded-full',
   side: 'h-13 w-30 shrink-0 rounded-full px-3',
-  'tile-large': 'h-28 min-w-0 flex-1 flex-col gap-3 rounded-field',
   row: 'h-16 w-full rounded-full gap-3 px-5',
   inline: 'h-11 shrink-0 rounded-full px-4',
   line: 'h-11 w-full px-3',
@@ -62,7 +63,11 @@ export const TABLE_BUTTON_CLASS_BY_SIZE: Readonly<Record<TableButtonSize, string
   speed: 'h-12 w-23 shrink-0 rounded-full',
   play: 'size-15 shrink-0 rounded-full',
   wide: 'min-h-14 w-full rounded-full px-4 text-lg',
+  band: 'h-11.5 rounded-full px-4 text-base whitespace-nowrap lg:h-14.5 lg:text-lg',
+  'band-round': 'size-11.5 shrink-0 rounded-full lg:size-14.5',
   tile: 'size-14 shrink-0 rounded-full',
   square: 'h-11 w-11 shrink-0 rounded-full',
   round: 'h-12 w-12 shrink-0 rounded-full lg:size-14 lg:[&>svg]:size-7',
+  strip:
+    'relative size-9.5 shrink-0 rounded-full before:absolute before:-inset-[3px] lg:size-12 lg:before:inset-0 lg:[&>svg]:size-6.5',
 };

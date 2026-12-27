@@ -17,15 +17,15 @@ describe('selectTitleFit', () => {
   });
 
   it.each([
-    ['W'.repeat(9), 'one-line'],
-    ['W'.repeat(10), 'two-lines'],
+    ['W'.repeat(11), 'one-line'],
+    ['W'.repeat(12), 'two-lines'],
     ['⚽'.repeat(9), 'two-lines'],
-    ['M'.repeat(24), 'two-lines'],
-    ['M'.repeat(25), 'three-lines'],
+    ['W'.repeat(24), 'two-lines'],
+    ['W'.repeat(25), 'three-lines'],
     ['W'.repeat(40), 'three-lines'],
     ['DIMANCHE-MONTAGNARDS-GERMAIN', 'three-lines'],
-    ['WWWWWW-WWWWWW-WWWWWW', 'three-lines'],
-    ['WWWWWWWWWW WWWWWWWWWW WWWWWWWWWW WWWWWWW', 'four-lines'],
+    ['WWWWWWW-WWWWWWW-WWWWWWW', 'three-lines'],
+    ['mmmmmmmmmm mmmmmmmmm mmmmmmmmm mmmmmmmmm', 'four-lines'],
   ])('gives « %s », too wide for the size of its length, a smaller one: %s', (title, fit) => {
     expect(selectTitleFit(title, true)).toBe(fit);
   });

@@ -1,0 +1,585 @@
+// @vitest-environment jsdom
+import { digestTrack } from '@domain/track-digest.core';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import french from '../../i18n/fr.json';
+import { i18next } from '../../i18n/i18n';
+import { listPresent } from '../../lib/optional.utils';
+import { editionKeys, useCurrentEdition } from '../../lib/queries/editions';
+import { queryClient } from '../../lib/query-client.setup';
+import type { EditionSettingsDto, RaceEditionDto } from '../../lib/race.types';
+import type { AdminErrorMessage } from './admin-errors.core';
+import { AdminFailure } from './AdminFailure';
+import { RegistrationConfigPanel } from './RegistrationConfigPanel';
+import { SetupPanel } from './SetupPanel';
+
+const EDITION: RaceEditionDto = {
+  slug: 'lepin-2027',
+  displayName: 'Lépin 2027',
+  startsAt: '2027-05-15T03:00:00.000Z',
+  endsAt: '2027-05-15T18:00:00.000Z',
+  sunriseAt: '2027-05-15T04:00:00.000Z',
+  sunsetAt: '2027-05-15T19:00:00.000Z',
+  intervalMinutes: 60,
+  status: 'setup',
+  gpx: {
+    distanceMeters: 5_800,
+    elevationGainMeters: 250,
+    trackJson: { points: [] },
+    startLatLng: { lat: 45.55, lng: 5.78 },
+  },
+};
+const OTHER_TRACK = { ...EDITION.gpx, distanceMeters: 6_600, elevationGainMeters: 300 };
+const OTHER_TRACK_DIGEST = digestTrack(OTHER_TRACK);
+
+const SETTINGS: EditionSettingsDto = {
+  editionSlug: EDITION.slug,
+  shotgunOpensAt: null,
+  soloSeats: 20,
+  relaySeats: 4,
+  relayTeamSize: 4,
+  priceCents: null,
+  relayPriceCents: null,
+  requiresLicenceOrPps: false,
+  stations: [],
+  organiserEmails: [],
+  payeeIban: null,
+  weroHandle: null,
+  whatsappUrl: null,
+};
+
+const NOW = new Date('2027-05-01T10:00:00Z');
+const PART_CHANGED = 'edition-part-changed';
+const setup = french.admin.setup;
+const config = french.admin.config;
+
+const changedMeanwhile = (...names: readonly string[]) =>
+  `Changé entre-temps : ${names.join(', ')}.`;
+
+interface Server {
+  edition: RaceEditionDto;
+  settings: EditionSettingsDto;
+}
+
+const server: Server = { edition: EDITION, settings: SETTINGS };
+const sent: unknown[] = [];
+const answers: (() => Response | Promise<Response>)[] = [];
+
+function answerNext(body: object, status = 200): void {
+  answers.push(() => Response.json(body, { status }));
+}
+
+function answerNextOnceReleased(body: object): () => void {
+  let release: () => void = vi.fn();
+  answers.push(
+    async () =>
+      new Promise((resolve) => {
+        release = () => {
+          resolve(Response.json(body));
+        };
+      }),
+  );
+  return () => {
+    release();
+  };
+}
+
+function Panels() {
+  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
+  const current = useCurrentEdition();
+  return (
+    <>
+      <AdminFailure failure={failure} />
+      {listPresent(current.data?.edition).map((edition) => (
+        <div key={edition.slug}>
+          <SetupPanel currentEdition={edition} locale="fr" now={NOW} onFailureChange={setFailure} />
+          <RegistrationConfigPanel
+            edition={edition}
+            locale="fr"
+            signedInEmail=""
+            onFailureChange={setFailure}
+          />
+        </div>
+      ))}
+    </>
+  );
+}
+
+async function openPanels(): Promise<void> {
+  render(
+    <QueryClientProvider client={queryClient}>
+      <Panels />
+    </QueryClientProvider>,
+  );
+  await screen.findByRole('button', { name: config.save });
+  await screen.findByRole('button', { name: setup['update-action'] });
+}
+
+async function readAgain(change: Partial<Server>): Promise<void> {
+  Object.assign(server, change);
+  await act(async () => {
+    await queryClient.refetchQueries();
+  });
+}
+
+const tap = async (name: string) => userEvent.click(screen.getByRole('button', { name }));
+
+async function retype(label: string, text: string): Promise<void> {
+  const field = screen.getByLabelText(label);
+  await userEvent.clear(field);
+  await userEvent.type(field, text);
+}
+
+async function untilSent(count: number): Promise<void> {
+  await waitFor(() => {
+    expect(sent).toHaveLength(count);
+  });
+}
+
+function expectField(label: string, value: string): void {
+  expect(screen.getByLabelText(label)).toHaveProperty('value', value);
+}
+
+async function untilField(label: string, value: string): Promise<void> {
+  await waitFor(() => {
+    expectField(label, value);
+  });
+}
+
+const addSoloSeat = async () => tap(`Augmenter ${config['solo-seats']}`);
+
+function readSoloSeats(): string | null | undefined {
+  return screen.getByRole('button', { name: `Diminuer ${config['solo-seats']}` }).nextElementSibling
+    ?.textContent;
+}
+
+function readRelaySeats(): string | null | undefined {
+  return screen.getByRole('button', { name: `Diminuer ${config['relay-seats']}` })
+    .nextElementSibling?.textContent;
+}
+
+async function pickTrack(): Promise<void> {
+  const field = document.querySelector<HTMLInputElement>('input[type="file"]');
+  if (field === null) throw new Error('no file field');
+  await userEvent.upload(field, new File(['<gpx/>'], 'mine.gpx'));
+}
+
+const buildStation = (index: number) => ({
+  id: `s${index}`,
+  name: `S${index}`,
+  distanceMeters: index,
+});
+
+// @FollowsBlueprint test-component-render
+describe('two organisers who change one edition', () => {
+  beforeAll(async () => {
+    await i18next.changeLanguage('fr');
+  });
+
+  beforeEach(() => {
+    queryClient.clear();
+    Object.assign(server, { edition: EDITION, settings: SETTINGS });
+    sent.length = 0;
+    answers.length = 0;
+    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+      if ((init?.method ?? 'GET') !== 'GET') {
+        sent.push(await new Request('http://localhost', init).json());
+        const answer = answers.shift();
+        if (answer === undefined) throw new TypeError('Failed to fetch');
+        return answer();
+      }
+      const { pathname } = new URL(
+        input instanceof Request ? input.url : input,
+        'http://localhost',
+      );
+      return Response.json(
+        pathname.endsWith('/settings')
+          ? { settings: server.settings }
+          : { edition: server.edition },
+      );
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
+
+  it('names the refused part of an edition, keeps what was typed, takes the rest, and sends it again', async () => {
+    await openPanels();
+    await retype(setup.name, 'Mine');
+    const current = { ...EDITION, displayName: 'Theirs', intervalMinutes: 45, gpx: OTHER_TRACK };
+    answerNext({ error: PART_CHANGED, parts: ['displayName'], current }, 409);
+    await tap(setup['update-action']);
+
+    expect((await screen.findByRole('alert')).textContent).toBe(changedMeanwhile(setup.name));
+    expectField(setup.name, 'Mine');
+    expectField(setup.interval, '45');
+    expect(screen.getByText(/^GPX · 6,6/)).toBeDefined();
+
+    answerNext({ edition: { ...current, displayName: 'Mine' } });
+    await tap(setup['update-action']);
+    await untilSent(2);
+    expect(sent).toMatchObject([
+      { displayName: 'Mine', intervalMinutes: 60, seen: { displayName: 'Lépin 2027' } },
+      {
+        displayName: 'Mine',
+        intervalMinutes: 45,
+        seen: { displayName: 'Theirs', intervalMinutes: 45, trackDigest: OTHER_TRACK_DIGEST },
+      },
+    ]);
+  });
+
+  it('names every refused part, so that pressing again replaces none in silence', async () => {
+    await openPanels();
+    await retype(setup.name, 'Mine');
+    const edition = { ...EDITION, displayName: 'Theirs', intervalMinutes: 45 };
+    const parts = ['displayName', 'intervalMinutes'];
+    answerNext({ error: PART_CHANGED, parts, current: edition }, 409);
+    await tap(setup['update-action']);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      changedMeanwhile(setup.name, setup.interval),
+    );
+
+    await addSoloSeat();
+    const changed = [
+      { part: 'soloSeats', stationName: null },
+      { part: 'stations', stationName: 'Col' },
+    ];
+    answerNext({ error: PART_CHANGED, changed, current: { ...SETTINGS, soloSeats: 30 } }, 409);
+    await tap(config.save);
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe(
+        changedMeanwhile(config['solo-seats'], 'Col'),
+      );
+    });
+    const save = screen.getByRole('button', { name: config.save });
+    expect(save.closest('form')?.dataset.tight).toBe('true');
+  });
+
+  it('names the parts that fit on one line, and counts the others', async () => {
+    await openPanels();
+    await retype(setup.name, 'Mine');
+    const parts = ['displayName', 'startsAt', 'endsAt', 'intervalMinutes', 'track'];
+    answerNext({ error: PART_CHANGED, parts, current: { ...EDITION, displayName: 'T' } }, 409);
+    await tap(setup['update-action']);
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /^Changé entre-temps : .+ \+\d\.$/,
+    );
+  });
+
+  it('keeps what was typed when the start of the race is refused, and shows the race once it is started', async () => {
+    vi.stubGlobal('confirm', () => true);
+    await openPanels();
+    await retype(setup.name, 'Mine');
+    await tap(setup['start-action']);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      french['self-punch']['no-connection'],
+    );
+    expectField(setup.name, 'Mine');
+
+    const release = answerNextOnceReleased({ edition: { ...EDITION, status: 'live' } });
+    await tap(setup['start-action']);
+    expect(screen.getByRole('button', { name: setup.starting })).toHaveProperty('disabled', true);
+    expectField(setup.name, 'Mine');
+    await untilSent(2);
+    release();
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: setup.starting })).toBeNull();
+      expect(screen.queryByRole('button', { name: setup['start-action'] })).toBeNull();
+    });
+  });
+
+  it.each([
+    ['finished, in a list read before the new one was created', 'finished', []],
+    ['still live, in a list read before it was finished', 'live', [EDITION]],
+  ])('shows the started race, and not the last one %s', async (_case, status, listed) => {
+    vi.stubGlobal('confirm', () => true);
+    await openPanels();
+    const lastYear = { ...EDITION, slug: 'lepin-2026', status };
+    queryClient.setQueryData(editionKeys.list(), { editions: [lastYear, ...listed] });
+    const live = { ...EDITION, status: 'live' };
+    answerNext({ edition: live });
+    await tap(setup['start-action']);
+    await waitFor(() => {
+      expect(queryClient.getQueryData(editionKeys.current())).toEqual({ edition: live });
+    });
+    expect(queryClient.getQueryData(editionKeys.list())).toEqual({
+      editions: [lastYear, ...listed.map(() => live)],
+    });
+  });
+
+  it('shows the race finished before the server answers', async () => {
+    vi.stubGlobal('confirm', () => true);
+    server.edition = { ...EDITION, status: 'live' };
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Panels />
+      </QueryClientProvider>,
+    );
+    const release = answerNextOnceReleased({ edition: { ...EDITION, status: 'finished' } });
+    await userEvent.click(await screen.findByRole('button', { name: french.admin.finish.action }));
+    await untilSent(1);
+    expect(queryClient.getQueryData(editionKeys.current())).toMatchObject({
+      edition: { status: 'finished' },
+    });
+    release();
+  });
+
+  it('moves to the next edition once the race of a list just read is finished', async () => {
+    vi.stubGlobal('confirm', () => true);
+    const live = { ...EDITION, status: 'live' } as const;
+    const next = { ...EDITION, slug: 'lepin-2028' };
+    server.edition = live;
+    queryClient.setQueryData(editionKeys.list(), { editions: [live, next] });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Panels />
+      </QueryClientProvider>,
+    );
+    answerNext({ edition: { ...live, status: 'finished' } });
+    await userEvent.click(await screen.findByRole('button', { name: french.admin.finish.action }));
+    await untilSent(1);
+    await waitFor(() => {
+      expect(queryClient.getQueryData(editionKeys.current())).toEqual({ edition: next });
+    });
+  });
+
+  it('shows the edition started when it started while its change was typed', async () => {
+    await openPanels();
+    await retype(setup.name, 'Mine');
+    server.edition = { ...EDITION, status: 'live' };
+    answerNext({ error: 'edition-already-started' }, 409);
+    await tap(setup['update-action']);
+    expect((await screen.findByRole('alert')).textContent).toBe(setup['edit-locked']);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: setup['update-action'] })).toBeNull();
+    });
+  });
+
+  it('says once, under the dates, that the merged schedule would end before it starts', async () => {
+    await openPanels();
+    await retype(setup.name, 'Mine');
+    const current = { ...EDITION, startsAt: '2027-05-15T19:00:00.000Z', intervalMinutes: 45 };
+    answerNext({ error: 'x', reason: 'ends-before-start', current }, 400);
+    await tap(setup['update-action']);
+    expect((await screen.findByRole('alert')).textContent).toBe(setup['ends-before-start']);
+    expectField(setup.interval, '45');
+    expectField(setup.name, 'Mine');
+  });
+
+  it('keeps the picked track with the one it replaces, whatever is read or refused meanwhile', async () => {
+    await openPanels();
+    await pickTrack();
+    const current = { ...EDITION, gpx: OTHER_TRACK };
+    await readAgain({ edition: current });
+    answerNext({ error: PART_CHANGED, parts: ['track'], current }, 409);
+    await tap(setup['update-action']);
+    expect((await screen.findByRole('alert')).textContent).toBe(changedMeanwhile(setup.gpx));
+    expect(screen.getByText(/mine\.gpx/)).toBeDefined();
+
+    answerNext({ edition: current });
+    await tap(setup['update-action']);
+    await untilSent(2);
+    expect(sent).toMatchObject([
+      { gpxXml: '<gpx/>', seen: { trackDigest: digestTrack(EDITION.gpx) } },
+      { gpxXml: '<gpx/>', seen: { trackDigest: OTHER_TRACK_DIGEST } },
+    ]);
+    await waitFor(() => {
+      expect(screen.queryByText(/mine\.gpx/)).toBeNull();
+    });
+  });
+
+  it('holds the edition that was saved, then follows a newer read, until a field is touched', async () => {
+    await openPanels();
+    await retype(setup.name, 'Mine');
+    const merged = { ...EDITION, displayName: 'Mine', intervalMinutes: 45 };
+    answerNext({ edition: merged });
+    server.edition = merged;
+    await tap(setup['update-action']);
+    await untilField(setup.interval, '45');
+    expectField(setup.name, 'Mine');
+
+    await readAgain({ edition: { ...merged, displayName: 'Theirs' } });
+    await untilField(setup.name, 'Theirs');
+
+    await retype(setup.interval, '30');
+    await readAgain({ edition: { ...merged, displayName: 'Theirs again' } });
+    expectField(setup.name, 'Theirs');
+    await tap(setup['update-action']);
+    await untilSent(2);
+    expect(sent[1]).toMatchObject({
+      displayName: 'Theirs',
+      intervalMinutes: 30,
+      seen: { displayName: 'Theirs', intervalMinutes: 45 },
+    });
+  });
+
+  it('keeps what is typed while the edition is being saved', async () => {
+    await openPanels();
+    await retype(setup.name, 'Mine');
+    const release = answerNextOnceReleased({ edition: { ...EDITION, displayName: 'Mine' } });
+    await tap(setup['update-action']);
+    await untilSent(1);
+    await userEvent.type(screen.getByLabelText(setup.name), ' two');
+    server.edition = { ...EDITION, displayName: 'Mine' };
+    await act(async () => {
+      release();
+      await Promise.resolve();
+    });
+    await screen.findByRole('button', { name: setup['update-action'] });
+    await readAgain({ edition: { ...EDITION, displayName: 'Theirs' } });
+    expectField(setup.name, 'Mine two');
+    await tap(setup['update-action']);
+    await untilSent(2);
+    expect(sent[1]).toMatchObject({ displayName: 'Mine two', seen: { displayName: 'Mine' } });
+  });
+
+  it('names the refused setting, keeps what was typed, takes the rest, and sends it again', async () => {
+    await openPanels();
+    await addSoloSeat();
+    const current = { ...SETTINGS, soloSeats: 30, relaySeats: 8 };
+    answerNext(
+      { error: PART_CHANGED, changed: [{ part: 'soloSeats', stationName: null }], current },
+      409,
+    );
+    await tap(config.save);
+
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      changedMeanwhile(config['solo-seats']),
+    );
+    expect([readSoloSeats(), readRelaySeats()]).toEqual(['21', '8']);
+
+    answerNext({ settings: { ...current, soloSeats: 21 } });
+    await tap(config.save);
+    await untilSent(2);
+    expect(sent).toMatchObject([
+      { soloSeats: 21, relaySeats: 4, seen: { soloSeats: 20, relaySeats: 4 } },
+      { soloSeats: 21, relaySeats: 8, seen: { soloSeats: 30, relaySeats: 8 } },
+    ]);
+  });
+
+  it('says how many stations fit, and saves again once one is removed', async () => {
+    const seen = Array.from({ length: 29 }, (_, index) => buildStation(index));
+    server.settings = { ...SETTINGS, stations: seen };
+    await openPanels();
+    await userEvent.click(screen.getByRole('tab', { name: config.stations }));
+    await retype(config['station-name'], 'Mine');
+    await retype(config['station-kilometres'], '2');
+    await tap(config['add-station']);
+    const current = { ...SETTINGS, stations: [...seen, buildStation(29)] };
+    const changed = [{ part: 'stations', stationName: null }];
+    answerNext({ error: PART_CHANGED, changed, current }, 409);
+    await tap(config.save);
+
+    const add = await screen.findByRole('button', { name: '30 postes au plus' });
+    expect(add).toHaveProperty('disabled', true);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: config.save })).toHaveProperty('disabled', true);
+    });
+    await tap('Retirer S3');
+    answerNext({ settings: current });
+    await tap(config.save);
+    await untilSent(2);
+  });
+
+  it('offers a 30th station or organiser, and no 31st', async () => {
+    const organiserEmails = Array.from({ length: 29 }, (_, index) => `o${index}@example.test`);
+    const stations = Array.from({ length: 29 }, (_, index) => buildStation(index));
+    server.settings = { ...SETTINGS, stations, organiserEmails };
+    await openPanels();
+    await userEvent.click(screen.getByRole('tab', { name: config.stations }));
+    await retype(config['station-name'], 'Last');
+    await retype(config['station-kilometres'], '2');
+    await tap(config['add-station']);
+    expect(screen.getByRole('button', { name: '30 postes au plus' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    await userEvent.click(screen.getByRole('tab', { name: config['organisers-tab'] }));
+    await retype(config['organiser-email'], 'last@example.test');
+    await tap(config['add-organiser']);
+    expect(screen.getByRole('button', { name: '30 organisateurs au plus' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(screen.getByRole('button', { name: config.save })).toHaveProperty('disabled', false);
+  });
+
+  it('takes no text longer than the server does', async () => {
+    await openPanels();
+    expect(screen.getByLabelText(setup.name)).toHaveProperty('maxLength', 120);
+    expect(screen.getByLabelText(setup.slug)).toHaveProperty('maxLength', 64);
+    await userEvent.click(screen.getByRole('tab', { name: /^Paiement/ }));
+    expect(screen.getByLabelText(config.wero)).toHaveProperty('maxLength', 80);
+    expect(screen.getByLabelText(config.whatsapp)).toHaveProperty('maxLength', 500);
+    await userEvent.click(screen.getByRole('tab', { name: config.stations }));
+    expect(screen.getByLabelText(config['station-name'])).toHaveProperty('maxLength', 80);
+  });
+
+  it('holds the settings that were saved, then follows a newer read, until a field is touched', async () => {
+    await openPanels();
+    expect(screen.queryByText(config.saved)).toBeNull();
+    await addSoloSeat();
+    const merged = { ...SETTINGS, soloSeats: 21, relaySeats: 8 };
+    answerNext({ settings: merged });
+    await tap(config.save);
+    expect(await screen.findByText(config.saved)).toBeDefined();
+    expect([readSoloSeats(), readRelaySeats()]).toEqual(['21', '8']);
+
+    await readAgain({ settings: { ...merged, soloSeats: 40 } });
+    await waitFor(() => {
+      expect(readSoloSeats()).toBe('40');
+    });
+
+    await addSoloSeat();
+    await readAgain({ settings: { ...merged, soloSeats: 50 } });
+    await tap(config.save);
+    await untilSent(2);
+    expect(sent[1]).toMatchObject({ soloSeats: 41, relaySeats: 8, seen: { soloSeats: 40 } });
+  });
+
+  it('keeps what is typed while the settings are being saved', async () => {
+    await openPanels();
+    await addSoloSeat();
+    const saved = { ...SETTINGS, soloSeats: 21 };
+    const release = answerNextOnceReleased({ settings: saved });
+    await tap(config.save);
+    await untilSent(1);
+    await addSoloSeat();
+    await act(async () => {
+      release();
+      await Promise.resolve();
+    });
+    await screen.findByText(config.saved);
+    await readAgain({ settings: { ...saved, soloSeats: 40 } });
+    expect(readSoloSeats()).toBe('22');
+    await tap(config.save);
+    await untilSent(2);
+    expect(sent[1]).toMatchObject({ soloSeats: 22, seen: { soloSeats: 21 } });
+  });
+
+  it('keeps a refused setting over a newer read, and no longer says that an earlier save went through', async () => {
+    await openPanels();
+    await addSoloSeat();
+    const saved = { ...SETTINGS, soloSeats: 21 };
+    answerNext({ settings: saved });
+    await tap(config.save);
+    await screen.findByText(config.saved);
+
+    await addSoloSeat();
+    const current = { ...saved, soloSeats: 30 };
+    answerNext(
+      { error: PART_CHANGED, changed: [{ part: 'soloSeats', stationName: null }], current },
+      409,
+    );
+    await tap(config.save);
+    await screen.findByRole('alert');
+    expect(screen.queryByText(config.saved)).toBeNull();
+    await readAgain({ settings: { ...saved, soloSeats: 50 } });
+    expect(readSoloSeats()).toBe('22');
+  });
+});

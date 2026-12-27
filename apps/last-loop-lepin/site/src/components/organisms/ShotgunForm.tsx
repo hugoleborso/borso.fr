@@ -157,10 +157,10 @@ export function ShotgunForm({
   const teamName = (
     <Show when={choice.kind === 'relay'}>
       <FormField
+        maximumLength={MAXIMUM_TEAM_NAME_LENGTH}
         id={`${ID_PREFIX}-team-name`}
         label={t('shotgun.team-name')}
         required
-        maximumLength={MAXIMUM_TEAM_NAME_LENGTH}
         value={choice.teamName}
         onValueChange={(value) => {
           onChoiceChange({ ...choice, teamName: value });

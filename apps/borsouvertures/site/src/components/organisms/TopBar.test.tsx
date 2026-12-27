@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -221,6 +221,22 @@ describe('TopBar', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
     expect(queryClient.getQueryData(accountKeys.session())).toEqual({ signedIn: true });
+  });
+
+  it('says the sign-out failed when the network refuses it, and takes the message away on the next try', async () => {
+    const fetchMock = vi.fn(() => Promise.reject(new TypeError('Failed to fetch')));
+    vi.stubGlobal('fetch', fetchMock);
+    renderWithSession(<TopBar />, true);
+    await openSettings('General');
+    await userEvent.click(screen.getByRole('button', { name: 'Sign out' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Settings' }));
+    expect((await sheet.findByRole('alert')).textContent).toBe(
+      'The server cannot be reached. Try again later.',
+    );
+    fetchMock.mockReturnValue(new Promise<never>(() => undefined));
+    await userEvent.click(sheet.getByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(sheet.queryByRole('alert')).toBeNull());
+    expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
   it('says the session expired after a 401 and opens the sign-in form in the settings sheet', async () => {

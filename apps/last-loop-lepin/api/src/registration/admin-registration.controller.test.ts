@@ -77,6 +77,7 @@ const settledSchema = z.object({
   registration: z.object({ paymentStatus: z.string(), runnerSlug: z.string().nullable() }),
 });
 const clickSchema = z.object({ registration: z.object({ requestId: z.string() }) });
+const settingsAnswerSchema = z.object({ settings: z.unknown() });
 const refusalSchema = z.object({ error: z.string() });
 const amountDueSchema = z.object({
   registration: z.object({ amountDueCents: z.number().nullable() }),
@@ -147,10 +148,13 @@ describe('admin registration controller', () => {
   }
 
   async function saveSettings(organiser: string, overrides: Record<string, unknown>) {
-    return await app.request(`/api/admin/editions/${REGISTRATION_EDITION}/settings`, {
+    const path = `/api/admin/editions/${REGISTRATION_EDITION}/settings`;
+    const read = await app.request(path, { headers: { cookie: organiser } });
+    const { settings: seen } = settingsAnswerSchema.parse(await read.json());
+    return await app.request(path, {
       method: 'PUT',
       headers: { 'content-type': 'application/json', cookie: organiser },
-      body: JSON.stringify({ ...PRICED_SETTINGS_INPUT, priceCents: 4_000, ...overrides }),
+      body: JSON.stringify({ ...PRICED_SETTINGS_INPUT, priceCents: 4_000, ...overrides, seen }),
     });
   }
 
@@ -558,11 +562,7 @@ describe('admin registration controller', () => {
       return amountDueSchema.parse(await answer.json()).registration.amountDueCents;
     };
     const changePrice = async (priceCents: number | null) => {
-      const answer = await app.request(`/api/admin/editions/${REGISTRATION_EDITION}/settings`, {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json', cookie: organiser },
-        body: JSON.stringify({ ...PRICED_SETTINGS_INPUT, priceCents }),
-      });
+      const answer = await saveSettings(organiser, { priceCents });
       expect(answer.status).toBe(200);
     };
     expect(await readAmountDue()).toBe(4_000);

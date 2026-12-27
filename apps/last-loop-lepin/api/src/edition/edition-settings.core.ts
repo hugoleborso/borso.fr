@@ -1,10 +1,10 @@
 import {
-  listConflictingFields,
-  type SeenValues,
-} from '@borso/shared/persistence/database/seen-change';
+  type ChangedSettingsPart,
+  type Merge,
+  mergeSettings,
+  type SettingsParts,
+} from '@domain/edition-merge.core';
 import type { SeatCounts } from '@domain/seat-allocation.core';
-import { normaliseEmail } from '../auth/auth.core';
-import type { EditionSettingsInput } from './edition-settings.schema';
 
 export interface Station {
   readonly id: string;
@@ -94,51 +94,6 @@ export function selectRelayPriceCents(
   return settings.relayPriceCents ?? settings.priceCents;
 }
 
-function readShotgunOpening(opensAt: string | null): Date | null {
-  return opensAt === null ? null : new Date(opensAt);
-}
-
-// @FollowsBlueprint core-decision
-export function applySettingsChange(
-  existing: EditionSettings,
-  { shotgunOpensAt, organiserEmails, ...sameShape }: Omit<EditionSettingsInput, 'seen'>,
-): EditionSettings {
-  return {
-    ...existing,
-    relayPriceCents:
-      sameShape.priceCents === undefined
-        ? existing.relayPriceCents
-        : selectRelayPriceCents(existing),
-    ...sameShape,
-    shotgunOpensAt:
-      shotgunOpensAt === undefined ? existing.shotgunOpensAt : readShotgunOpening(shotgunOpensAt),
-    organiserEmails:
-      organiserEmails === undefined
-        ? existing.organiserEmails
-        : [...new Set(organiserEmails.map(normaliseEmail))],
-  };
-}
-
-function readRelayPriceAsPaid(settings: EditionSettings): EditionSettings {
-  return { ...settings, relayPriceCents: selectRelayPriceCents(settings) };
-}
-
-// @FollowsBlueprint core-decision
-export function listUnseenSettings(
-  seen: SeenValues | undefined,
-  changed: EditionSettings,
-  existing: EditionSettings,
-): readonly string[] {
-  const conflictingAsPaid = listConflictingFields(
-    seen,
-    readRelayPriceAsPaid(changed),
-    readRelayPriceAsPaid(existing),
-  );
-  return listConflictingFields(seen, changed, existing).filter((field) =>
-    conflictingAsPaid.includes(field),
-  );
-}
-
 export function selectSeatCounts(settings: EditionSettings): SeatCounts {
   return { solo: settings.soloSeats, relay: settings.relaySeats };
 }
@@ -152,4 +107,50 @@ export function selectSeatsToGive(settings: EditionSettings, isEditionKept: bool
 
 export function isShotgunOpen(settings: EditionSettings, now: Date): boolean {
   return settings.shotgunOpensAt !== null && settings.shotgunOpensAt.getTime() <= now.getTime();
+}
+
+export type SettingsFields = Omit<
+  EditionSettings,
+  'editionSlug' | 'organiserEmails' | 'stations' | 'updatedAt' | 'updatedByAccountId'
+>;
+
+export type EditionSettingsParts = SettingsParts<SettingsFields>;
+export type ChangedPart = ChangedSettingsPart<keyof SettingsFields>;
+
+function readSavedParts(
+  saved: EditionSettings,
+  seen: EditionSettingsParts,
+  wanted: EditionSettingsParts,
+): EditionSettingsParts {
+  const isEmptySeenOrWanted =
+    seen.fields.relayPriceCents === null || wanted.fields.relayPriceCents === null;
+  const relayPriceCents = isEmptySeenOrWanted
+    ? saved.relayPriceCents
+    : selectRelayPriceCents(saved);
+  return {
+    fields: { ...saved, relayPriceCents },
+    stations: saved.stations,
+    organiserEmails: saved.organiserEmails,
+  };
+}
+
+export function mergeEditionSettings(
+  seen: EditionSettingsParts,
+  wanted: EditionSettingsParts,
+  saved: EditionSettings,
+): Merge<EditionSettings, ChangedPart> {
+  const { merged, conflicts } = mergeSettings({
+    seen,
+    wanted,
+    saved: readSavedParts(saved, seen, wanted),
+  });
+  return {
+    merged: {
+      ...saved,
+      ...merged.fields,
+      stations: merged.stations,
+      organiserEmails: merged.organiserEmails,
+    },
+    conflicts,
+  };
 }

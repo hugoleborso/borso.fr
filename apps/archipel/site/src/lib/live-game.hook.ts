@@ -15,6 +15,7 @@ import {
 } from './live-game.core';
 import { fetchGame, gameKeys, requestAdvance } from './queries/game.queries';
 import { announceReaction } from './reaction.store';
+import { readSeaMode } from './sea/sea-scene.store';
 import { loadTableSounds, playTableSounds } from './table-sound.adapter';
 import { listTableSounds } from './table-sound.core';
 import { isTurnHandedToViewer } from './turn-pulse.core';
@@ -84,7 +85,7 @@ export function useLiveGame(socketUrl: string | null, code: string, token: strin
       let hasEntered = false;
       let entryTimer: ReturnType<typeof setTimeout> | undefined;
       opened.addEventListener('open', () => {
-        opened.send(buildTableEntryFrame(code, token));
+        opened.send(buildTableEntryFrame(code, token, readSeaMode()));
         entryTimer = setTimeout(() => {
           opened.close();
         }, ENTRY_TIMEOUT_MILLISECONDS);

@@ -1,8 +1,13 @@
 import { integer, pgTable, primaryKey, text } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { SLUG_CHARACTERS_PATTERN } from '@domain/edition-limits.core';
-import { MAXIMUM_BIB, MAXIMUM_RUNNER_NAME_LENGTH, MINIMUM_BIB } from '@domain/runner-limits.core';
-import { MAXIMUM_RUNNER_SLUG_LENGTH, MINIMUM_RUNNER_SLUG_LENGTH } from '@domain/runner-slug.core';
+import {
+  MAXIMUM_BIB,
+  MAXIMUM_RUNNER_NAME_LENGTH,
+  MAXIMUM_RUNNER_SLUG_LENGTH,
+  MINIMUM_BIB,
+  MINIMUM_RUNNER_SLUG_LENGTH,
+} from '@domain/runner-limits.core';
 import { editionSlugSchema } from '../edition/edition.schema';
 
 // @FollowsBlueprint schema-dsql-constraints

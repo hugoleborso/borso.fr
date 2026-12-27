@@ -78,20 +78,38 @@ export async function upsertEdition(edition: RaceEdition): Promise<void> {
     .onConflictDoUpdate({ target: editionsTable.slug, set: values });
 }
 
+const EDITION_COLUMNS = {
+  slug: editionsTable.slug,
+  displayName: editionsTable.displayName,
+  startsAt: editionsTable.startsAt,
+  endsAt: editionsTable.endsAt,
+  sunriseAt: editionsTable.sunriseAt,
+  sunsetAt: editionsTable.sunsetAt,
+  intervalMinutes: editionsTable.intervalMinutes,
+  gpx: editionsTable.gpx,
+  status: editionsTable.status,
+};
+
+// @FollowsBlueprint repository-query
+export async function findEditionForUpdate(
+  executor: DatabaseExecutor,
+  slug: string,
+): Promise<RaceEdition | null> {
+  const rows = await executor
+    .select(EDITION_COLUMNS)
+    .from(editionsTable)
+    .where(eq(editionsTable.slug, slug))
+    .limit(1)
+    .for('update');
+
+  const row = rows[0];
+  return row === undefined ? null : rowToEdition(row);
+}
+
 // @FollowsBlueprint repository-query
 export async function findEditionBySlug(slug: string): Promise<RaceEdition | null> {
   const rows = await getDatabase()
-    .select({
-      slug: editionsTable.slug,
-      displayName: editionsTable.displayName,
-      startsAt: editionsTable.startsAt,
-      endsAt: editionsTable.endsAt,
-      sunriseAt: editionsTable.sunriseAt,
-      sunsetAt: editionsTable.sunsetAt,
-      intervalMinutes: editionsTable.intervalMinutes,
-      gpx: editionsTable.gpx,
-      status: editionsTable.status,
-    })
+    .select(EDITION_COLUMNS)
     .from(editionsTable)
     .where(eq(editionsTable.slug, slug))
     .limit(1);
@@ -100,15 +118,9 @@ export async function findEditionBySlug(slug: string): Promise<RaceEdition | nul
   return row === undefined ? null : rowToEdition(row);
 }
 
-export async function listEditionsWithin(
-  executor: DatabaseExecutor,
-): Promise<readonly RaceEdition[]> {
-  const rows = await executor.select().from(editionsTable);
-  return rows.map((row) => rowToEdition(row));
-}
-
 export async function listEditions(): Promise<readonly RaceEdition[]> {
-  return await listEditionsWithin(getDatabase());
+  const rows = await getDatabase().select().from(editionsTable);
+  return rows.map((row) => rowToEdition(row));
 }
 
 export async function didUpdateEditionStatus(
@@ -121,18 +133,6 @@ export async function didUpdateEditionStatus(
     .where(eq(editionsTable.slug, slug))
     .returning({ slug: editionsTable.slug });
   return updated.length > 0;
-}
-
-export async function didLockEditionWithin(
-  executor: DatabaseExecutor,
-  slug: string,
-): Promise<boolean> {
-  const locked = await executor
-    .select({ slug: editionsTable.slug })
-    .from(editionsTable)
-    .where(eq(editionsTable.slug, slug))
-    .for('update');
-  return locked.length > 0;
 }
 
 // @FollowsBlueprint repository-query
@@ -167,25 +167,16 @@ export async function keepEditionWithin(
   return kept.length > 0 ? { [KEPT]: true, slug, executor } : null;
 }
 
-// @FollowsBlueprint repository-conditional-claim
-export async function claimEditionInSetup(
-  executor: DatabaseExecutor,
-  slug: string,
-): Promise<RaceEdition | null> {
-  const [claimed] = await executor
-    .update(editionsTable)
-    .set({ status: 'setup' })
-    .where(and(eq(editionsTable.slug, slug), eq(editionsTable.status, 'setup')))
-    .returning();
-  return claimed === undefined ? null : rowToEdition(claimed);
+function matchEditionStillInSetup(slug: string) {
+  return and(eq(editionsTable.slug, slug), eq(editionsTable.status, 'setup'));
 }
 
-export async function updateEditionSetup(
+export async function didUpdateEditionInSetup(
   executor: DatabaseExecutor,
   slug: string,
   edition: RaceEdition,
-): Promise<void> {
-  await executor
+): Promise<boolean> {
+  const updated = await executor
     .update(editionsTable)
     .set({
       displayName: edition.displayName,
@@ -196,11 +187,20 @@ export async function updateEditionSetup(
       intervalMinutes: edition.intervalMinutes,
       gpx: JSON.stringify(edition.gpx),
     })
-    .where(eq(editionsTable.slug, slug));
+    .where(matchEditionStillInSetup(slug))
+    .returning({ slug: editionsTable.slug });
+  return updated.length > 0;
 }
 
-export async function deleteEdition(executor: DatabaseExecutor, slug: string): Promise<void> {
-  await executor.delete(editionsTable).where(eq(editionsTable.slug, slug));
+export async function didDeleteEditionInSetup(
+  executor: DatabaseExecutor,
+  slug: string,
+): Promise<boolean> {
+  const deleted = await executor
+    .delete(editionsTable)
+    .where(matchEditionStillInSetup(slug))
+    .returning({ slug: editionsTable.slug });
+  return deleted.length > 0;
 }
 
 /**

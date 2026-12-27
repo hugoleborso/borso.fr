@@ -36,7 +36,7 @@ export function ChoiceSheet({
   return (
     <SheetPanel dim="medium" label={title}>
       <div className="flex items-center justify-center" aria-hidden="true">
-        <GameIcon concept={concept} size={28} className="text-gold-deep" />
+        <GameIcon concept={concept} size={28} className="text-sun-deep" />
       </div>
       <div className="flex flex-wrap items-center justify-center gap-2">
         {options.map((option) => {

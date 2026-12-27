@@ -1,23 +1,24 @@
+import { digestTrack } from '@domain/track-digest.core';
 import { DEFAULT_INTERVAL_MINUTES } from '@domain/edition-limits.core';
 import { describe, expect, it } from 'vitest';
-import { readStoredValues } from '../../lib/stored-values.utils';
+import { ApiError } from '../../lib/api-error';
 import type { RaceEditionDto } from '../../lib/race.types';
 import {
   buildCreateEditionPayload,
   buildCreateFormDefaults,
   buildEditFormDefaults,
   buildReplaceEditionPayload,
-  editedEditionSchema,
   editionFormValuesSchema,
   type EditionFormValues,
   moveEndsAtWithStartsAt,
   readIntervalMinutes,
-  STORED_EDITION_FIELDS,
+  readRefusedEdition,
   selectCreateFormTitleKey,
   selectEditableEdition,
   selectNextTransition,
   selectScheduleErrorKey,
   selectStartedEdition,
+  takeSavedEdition,
 } from './edition-form.core';
 
 const VALUES: EditionFormValues = {
@@ -109,15 +110,6 @@ describe('editionFormValuesSchema', () => {
   });
 });
 
-describe('editedEditionSchema', () => {
-  it('judges what was edited, not what the page opened with', () => {
-    const seen = { ...buildEdition(), displayName: '' };
-    expect(editedEditionSchema.safeParse({ seen, edited: VALUES }).success).toBe(true);
-    const invalid = { ...VALUES, displayName: '' };
-    expect(editedEditionSchema.safeParse({ seen, edited: invalid }).success).toBe(false);
-  });
-});
-
 describe('readIntervalMinutes', () => {
   it('parses a numeric entry', () => {
     expect(readIntervalMinutes('45')).toBe(45);
@@ -139,55 +131,35 @@ describe('buildCreateEditionPayload', () => {
 });
 
 describe('buildReplaceEditionPayload', () => {
-  const seen = buildEdition();
-  const opened = buildEditFormDefaults(seen);
+  const EDITED = { ...buildEditFormDefaults(buildEdition()), displayName: 'Renamed' };
 
-  it('carries the changed fields alone, each with the value its author saw', () => {
-    const edited = { ...opened, startsAt: '2027-06-12T07:00', intervalMinutes: '50' };
-    expect(buildReplaceEditionPayload('lepin-2026', { seen, edited }, null)).toEqual({
-      slug: 'lepin-2026',
-      startsAt: new Date('2027-06-12T07:00').toISOString(),
-      intervalMinutes: 50,
-      seen: { startsAt: seen.startsAt, intervalMinutes: seen.intervalMinutes },
-    });
-  });
-
-  it('carries the GPX with the track its author saw when only a file was picked', () => {
-    expect(buildReplaceEditionPayload('lepin-2026', { seen, edited: opened }, '<gpx/>')).toEqual({
-      slug: 'lepin-2026',
-      gpxXml: '<gpx/>',
-      seen: { gpx: seen.gpx },
-    });
-  });
-});
-
-describe('STORED_EDITION_FIELDS', () => {
-  it('says in words the stored value of each field a change can be refused for', () => {
-    const edition = {
-      ...buildEdition(),
-      startsAt: new Date('2027-05-15T06:00').toISOString(),
-      endsAt: new Date('2027-05-15T22:00').toISOString(),
-      gpx: { ...buildEdition().gpx, distanceMeters: 5_800 },
+  it('sends what was typed beside what the form opened with, its track included', () => {
+    const schedule = {
+      startsAt: '2026-06-13T04:00:00.000Z',
+      endsAt: '2026-06-13T20:00:00.000Z',
+      intervalMinutes: 45,
     };
-    const fields = ['displayName', 'startsAt', 'endsAt', 'intervalMinutes', 'gpx'];
-    expect(readStoredValues(STORED_EDITION_FIELDS, fields, edition, 'fr')).toEqual([
-      { labelKey: 'admin.setup.name', value: 'Last Loop Lépin 2026' },
-      { labelKey: 'admin.setup.starts-at', value: '15/05/2027 06:00' },
-      { labelKey: 'admin.setup.ends-at', value: '15/05/2027 22:00' },
-      { labelKey: 'admin.setup.interval', value: '45' },
-      { labelKey: 'admin.setup.gpx', value: '5,80 km' },
-    ]);
+    expect(buildReplaceEditionPayload('lepin-2026', EDITED, null)).toEqual({
+      slug: 'lepin-2026',
+      displayName: 'Renamed',
+      ...schedule,
+      seen: {
+        displayName: 'Last Loop Lépin 2026',
+        ...schedule,
+        trackDigest: digestTrack(buildEdition().gpx),
+      },
+    });
   });
 
-  it('writes the start and the end as their fields do in English', () => {
-    const edition = buildEdition({
-      startsAt: new Date(2027, 4, 1, 10, 0).toISOString(),
-      endsAt: new Date(2027, 4, 1, 22, 0).toISOString(),
-    });
-    expect(readStoredValues(STORED_EDITION_FIELDS, ['startsAt', 'endsAt'], edition, 'en')).toEqual([
-      { labelKey: 'admin.setup.starts-at', value: '01/05/2027, 10:00' },
-      { labelKey: 'admin.setup.ends-at', value: '01/05/2027, 22:00' },
-    ]);
+  it('omits the GPX when the operator picked no file', () => {
+    const body = buildReplaceEditionPayload('lepin-2026', EDITED, null);
+    expect(body.gpxXml).toBeUndefined();
+    expect(body.slug).toBe('lepin-2026');
+  });
+
+  it('includes the GPX when the operator picked one', () => {
+    const body = buildReplaceEditionPayload('lepin-2026', EDITED, '<gpx/>');
+    expect(body.gpxXml).toBe('<gpx/>');
   });
 });
 
@@ -198,6 +170,36 @@ describe('buildEditFormDefaults', () => {
     expect(defaults.displayName).toBe('Last Loop Lépin 2026');
     expect(defaults.intervalMinutes).toBe('45');
     expect(defaults.startsAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+  });
+});
+
+describe('takeSavedEdition', () => {
+  it('keeps what was typed, takes the rest from the saved edition, and has now seen it', () => {
+    const opened = buildEditFormDefaults(buildEdition());
+    const saved = buildEdition({
+      displayName: 'Other name',
+      intervalMinutes: 30,
+      gpx: { ...buildEdition().gpx, distanceMeters: 6_600 },
+    });
+    const seen = buildEditFormDefaults(saved).seen;
+    expect(takeSavedEdition({ ...opened, displayName: 'Typed' }, opened.seen, saved)).toEqual({
+      ...seen,
+      displayName: 'Typed',
+      seen,
+    });
+  });
+});
+
+describe('readRefusedEdition', () => {
+  it('reads the saved edition a refusal carries, and nothing off any other failure', () => {
+    const current = buildEdition();
+    expect(readRefusedEdition(new ApiError(409, { current }))?.displayName).toBe(
+      'Last Loop Lépin 2026',
+    );
+    expect(readRefusedEdition(new ApiError(409, { error: 'edition-already-started' }))).toBeNull();
+    expect(
+      readRefusedEdition(Object.assign(new TypeError('Failed to fetch'), { body: { current } })),
+    ).toBeNull();
   });
 });
 

@@ -26,6 +26,7 @@ interface CourseCardProps {
   readonly observedFractions?: ReadonlyMap<string, number>;
   readonly onPickRunner?: (runnerSlug: string) => void;
   readonly runner?: readonly ReactNode[];
+  readonly areRunnersRead?: boolean;
   readonly footer: ReactNode;
 }
 
@@ -38,6 +39,7 @@ export function CourseCard({
   observedFractions,
   onPickRunner,
   runner,
+  areRunnersRead = true,
   footer,
 }: CourseCardProps) {
   const { t } = useTranslation();
@@ -105,7 +107,9 @@ export function CourseCard({
         <Show when={selected === 'runner'}>
           {runner}
           <Show when={runner?.length === 0}>
-            <p className="m-0 p-3 text-ink-3">{t('course-card.no-runner')}</p>
+            <p className="m-0 p-3 text-ink-3">
+              {t(areRunnersRead ? 'course-card.no-runner' : 'common.loading')}
+            </p>
           </Show>
         </Show>
       </div>

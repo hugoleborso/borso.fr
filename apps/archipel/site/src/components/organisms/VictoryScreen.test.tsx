@@ -51,6 +51,12 @@ afterEach(() => {
   stage.container?.remove();
 });
 
+function listRobotFaces(within: string): readonly (string | undefined)[] {
+  return [...document.querySelectorAll<SVGElement>(`${within} [data-robot-face]`)].map(
+    (face) => face.dataset.robotFace,
+  );
+}
+
 const translate = i18next.getFixedT(null, 'game');
 
 // @FollowsBlueprint test-component-render
@@ -69,8 +75,41 @@ describe('VictoryScreen', () => {
       translate('victory.wins', { name: 'Hugo' }),
     );
     expect(document.querySelector('h1')?.className.split(' ')).toContain('text-center');
+    expect(document.querySelector('h1')?.className.split(' ')).toContain('wrap-anywhere');
     expect(document.querySelectorAll('ol > *')).toHaveLength(4);
     expect(document.querySelectorAll('ol .wrap-anywhere')).toHaveLength(4);
+  });
+
+  it('keeps the crown whole above the disc of a person', () => {
+    mount(
+      <VictoryScreen
+        cache={makeFixtureCache({ status: 'finished', view: makeFixtureView({ winner: 1 }) })}
+        isRematchPending={false}
+        hasRematchFailed={false}
+        onRematch={vi.fn()}
+      />,
+    );
+    const crown = document.querySelector('[data-icon="ui.winner"]');
+    const face = crown?.nextElementSibling;
+    if (!(face instanceof HTMLElement) || !(face.firstElementChild instanceof HTMLElement)) {
+      throw new TypeError('no face under the crown');
+    }
+    const middle = Number(crown?.getAttribute('width')) / 2;
+    const radius = Number.parseFloat(face.firstElementChild.style.width) / 2;
+    expect(middle + Number.parseFloat(face.style.top) - radius).toBeGreaterThanOrEqual(middle);
+  });
+
+  it('shows a robot by its face, crowned and ranked', () => {
+    mount(
+      <VictoryScreen
+        cache={makeFixtureCache({ status: 'finished', view: makeFixtureView({ winner: 2 }) })}
+        isRematchPending={false}
+        hasRematchFailed={false}
+        onRematch={vi.fn()}
+      />,
+    );
+    expect(listRobotFaces('ol')).toStrictEqual(['orange']);
+    expect(listRobotFaces('body')).toStrictEqual(['orange', 'orange']);
   });
 
   it('says how long the game lasted beside its length, as the end artboard does', () => {

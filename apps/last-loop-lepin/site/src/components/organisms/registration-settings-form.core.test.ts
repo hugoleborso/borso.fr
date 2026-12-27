@@ -1,7 +1,7 @@
-import { MAXIMUM_ORGANISERS } from '@domain/registration-limits.core';
+import { MAXIMUM_ORGANISERS, MAXIMUM_STATIONS } from '@domain/registration-limits.core';
 import { describe, expect, it } from 'vitest';
+import { ApiError } from '../../lib/api-error';
 import type { EditionSettingsDto } from '../../lib/race.types';
-import { readStoredValues } from '../../lib/stored-values.utils';
 import {
   addOrganiserEmail,
   buildSettingsFormDefaults,
@@ -10,15 +10,16 @@ import {
   listInvalidSettingsFields,
   normaliseIban,
   parseEuroAmount,
+  readRefusedSettings,
   type RegistrationSettingsFormValues,
   removeOrganiserEmail,
   SEAT_COUNTER_BOUNDS,
-  selectOrganiserRefusalKey,
   stepCounter,
-  STORED_SETTINGS_FIELDS,
   hasInvalidField,
   hasInvalidPrice,
   SETTINGS_TABS,
+  type SettingsEditValues,
+  takeSavedSettings,
 } from './registration-settings-form.core';
 
 const PLAGE = { id: 'plage', name: 'Plage', distanceMeters: 2_100 };
@@ -57,10 +58,15 @@ const VALUES: RegistrationSettingsFormValues = {
   stations: [PLAGE],
 };
 
+const EDITED: SettingsEditValues = {
+  ...VALUES,
+  seen: buildSettingsFormDefaults(buildSettings()).seen,
+};
+
 // @FollowsBlueprint test-pure-unit
 describe('buildSettingsFormDefaults', () => {
   it('opens empty fields for the settings an edition does not have yet', () => {
-    expect(buildSettingsFormDefaults(buildSettings())).toEqual({
+    expect(buildSettingsFormDefaults(buildSettings()).seen).toEqual({
       shotgunOpensAt: '',
       soloSeats: 50,
       relaySeats: 0,
@@ -170,6 +176,19 @@ describe('listInvalidSettingsFields', () => {
     ).toEqual(['shotgunOpensAt', 'price', 'relayPrice', 'payeeIban', 'whatsappUrl']);
   });
 
+  it('refuses more stations or organisers than an edition holds', () => {
+    const stations = Array.from({ length: MAXIMUM_STATIONS }, () => PLAGE);
+    const organiserEmails = Array.from({ length: MAXIMUM_ORGANISERS }, () => 'a@example.test');
+    expect(listInvalidSettingsFields({ ...VALUES, stations, organiserEmails })).toEqual([]);
+    expect(
+      listInvalidSettingsFields({
+        ...VALUES,
+        stations: [...stations, PLAGE],
+        organiserEmails: [...organiserEmails, 'b@example.test'],
+      }),
+    ).toEqual(['stations', 'organiserEmails']);
+  });
+
   it('refuses a price above the ceiling', () => {
     expect(listInvalidSettingsFields({ ...VALUES, price: '1000' })).toEqual([]);
     expect(listInvalidSettingsFields({ ...VALUES, price: '1001' })).toEqual(['price']);
@@ -178,25 +197,8 @@ describe('listInvalidSettingsFields', () => {
 });
 
 describe('buildSettingsPayload', () => {
-  const SAVED = buildSettings({
-    shotgunOpensAt: new Date('2027-01-17T12:00').toISOString(),
-    relaySeats: 6,
-    priceCents: 4_000,
-    relayPriceCents: 10_000,
-    payeeIban: 'FR76 3000 6000 0112 3456 7890 189',
-    weroHandle: '06 12 34 56 78',
-    whatsappUrl: 'https://chat.whatsapp.com/abc',
-    requiresLicenceOrPps: true,
-  });
-
   it('sends the opening as an instant, the price in cents and a clean IBAN', () => {
-    const seen = buildSettings({
-      soloSeats: 0,
-      relayTeamSize: 2,
-      organiserEmails: [],
-      stations: [],
-    });
-    expect(buildSettingsPayload({ seen, edited: VALUES })).toEqual({
+    expect(buildSettingsPayload(EDITED)).toEqual({
       shotgunOpensAt: new Date('2027-01-17T12:00').toISOString(),
       soloSeats: 50,
       relaySeats: 6,
@@ -211,45 +213,46 @@ describe('buildSettingsPayload', () => {
       stations: [PLAGE],
       seen: {
         shotgunOpensAt: null,
-        soloSeats: 0,
+        soloSeats: 50,
         relaySeats: 0,
-        relayTeamSize: 2,
+        relayTeamSize: 4,
         priceCents: null,
         relayPriceCents: null,
         payeeIban: null,
         weroHandle: null,
         whatsappUrl: null,
         requiresLicenceOrPps: false,
-        organiserEmails: [],
-        stations: [],
+        organiserEmails: ['hugo@example.test'],
+        stations: [PLAGE],
       },
     });
   });
 
   it('trims the payee handle and the group link', () => {
-    const edited = {
-      ...VALUES,
-      weroHandle: ' 07 12 34 56 78 ',
-      whatsappUrl: ' https://chat.whatsapp.com/xyz ',
-    };
-    expect(buildSettingsPayload({ seen: SAVED, edited })).toEqual({
-      weroHandle: '07 12 34 56 78',
-      whatsappUrl: 'https://chat.whatsapp.com/xyz',
-      seen: { weroHandle: SAVED.weroHandle, whatsappUrl: SAVED.whatsappUrl },
+    expect(
+      buildSettingsPayload({
+        ...EDITED,
+        weroHandle: ' 06 12 34 56 78 ',
+        whatsappUrl: ' https://chat.whatsapp.com/abc ',
+      }),
+    ).toMatchObject({
+      weroHandle: '06 12 34 56 78',
+      whatsappUrl: 'https://chat.whatsapp.com/abc',
     });
   });
 
-  it('sends the emptied fields as null', () => {
-    const edited = {
-      ...VALUES,
-      shotgunOpensAt: '',
-      price: '',
-      relayPrice: '',
-      payeeIban: ' ',
-      weroHandle: '',
-      whatsappUrl: '',
-    };
-    expect(buildSettingsPayload({ seen: SAVED, edited })).toMatchObject({
+  it('sends the empty fields as null', () => {
+    expect(
+      buildSettingsPayload({
+        ...EDITED,
+        shotgunOpensAt: '',
+        price: '',
+        relayPrice: '',
+        payeeIban: ' ',
+        weroHandle: '',
+        whatsappUrl: '',
+      }),
+    ).toMatchObject({
       shotgunOpensAt: null,
       priceCents: null,
       relayPriceCents: null,
@@ -258,69 +261,37 @@ describe('buildSettingsPayload', () => {
       whatsappUrl: null,
     });
   });
+});
 
-  it('sends nothing its author did not change', () => {
-    expect(buildSettingsPayload({ seen: SAVED, edited: VALUES })).toEqual({ seen: {} });
-  });
-
-  it('names the relay price its author saw, which is the bib price while none is set', () => {
-    const seen = buildSettings({ priceCents: 4_000 });
-    const edited = { ...buildSettingsFormDefaults(seen), relayPrice: '100' };
-    expect(buildSettingsPayload({ seen, edited })).toEqual({
-      relayPriceCents: 10_000,
-      seen: { relayPriceCents: 4_000 },
+describe('takeSavedSettings', () => {
+  it('keeps what was typed, takes the rest from the saved settings, and has now seen them', () => {
+    const { seen } = buildSettingsFormDefaults(buildSettings());
+    const col = { id: 'col', name: 'Col', distanceMeters: 900 };
+    const saved = buildSettings({
+      soloSeats: 60,
+      relaySeats: 8,
+      stations: [col],
+      organiserEmails: ['hugo@example.test', 'lou@example.test'],
+    });
+    const typed = { ...seen, soloSeats: 70, organiserEmails: ['tanguy@example.test'], seen };
+    const held = takeSavedSettings(typed, seen, saved);
+    expect(held).toEqual({
+      ...buildSettingsFormDefaults(saved),
+      soloSeats: 70,
+      stations: [col],
+      organiserEmails: ['lou@example.test', 'tanguy@example.test'],
     });
   });
 });
 
-describe('STORED_SETTINGS_FIELDS', () => {
-  const FIELDS = STORED_SETTINGS_FIELDS.map(({ field }) => field);
-
-  it('says in words the stored value of each setting a change can be refused for', () => {
-    const settings = buildSettings({
-      shotgunOpensAt: new Date('2027-01-17T12:00').toISOString(),
-      relaySeats: 6,
-      priceCents: 4_000,
-      relayPriceCents: 10_050,
-      payeeIban: 'FR76',
-      weroHandle: '06',
-      whatsappUrl: 'https://chat.whatsapp.com/abc',
-      stations: [PLAGE, { ...PLAGE, id: 'col', name: 'Col' }],
-      organiserEmails: ['a@example.test', 'b@example.test'],
-    });
-    expect(readStoredValues(STORED_SETTINGS_FIELDS, FIELDS, settings, 'fr')).toEqual([
-      { labelKey: 'admin.config.shotgun-opens-at', value: '17/01/2027 12:00' },
-      { labelKey: 'admin.config.solo-seats', value: '50' },
-      { labelKey: 'admin.config.relay-seats', value: '6' },
-      { labelKey: 'admin.config.relay-team-size', value: '4' },
-      { labelKey: 'admin.config.price', value: '40' },
-      { labelKey: 'admin.config.relay-price', value: '100,50' },
-      { labelKey: 'admin.config.iban', value: 'FR76' },
-      { labelKey: 'admin.config.wero', value: '06' },
-      { labelKey: 'admin.config.whatsapp', value: 'https://chat.whatsap…' },
-      { labelKey: 'admin.config.stations', value: 'Plage, Col' },
-      { labelKey: 'admin.config.organisers', value: 'a@example.test, b@ex…' },
-    ]);
-  });
-
-  it('writes the opening as its field does in English', () => {
-    const settings = buildSettings({
-      shotgunOpensAt: new Date(2027, 0, 17, 18, 30).toISOString(),
-    });
-    expect(readStoredValues(STORED_SETTINGS_FIELDS, ['shotgunOpensAt'], settings, 'en')).toEqual([
-      { labelKey: 'admin.config.shotgun-opens-at', value: '17/01/2027, 18:30' },
-    ]);
-  });
-
-  it('names a field for every setting, but the switch, which has no third value', () => {
-    const { editionSlug: _slug, requiresLicenceOrPps: _switch, ...conflicting } = buildSettings();
-    expect(FIELDS.toSorted()).toEqual(Object.keys(conflicting).toSorted());
-  });
-
-  it('shows an opening that was removed as empty', () => {
+describe('readRefusedSettings', () => {
+  it('reads the saved settings a refusal carries, and nothing off any other failure', () => {
+    const current = buildSettings({ soloSeats: 60 });
+    expect(readRefusedSettings(new ApiError(409, { current }))?.soloSeats).toBe(60);
+    expect(readRefusedSettings(new ApiError(400, null))).toBeNull();
     expect(
-      readStoredValues(STORED_SETTINGS_FIELDS, ['shotgunOpensAt'], buildSettings(), 'fr'),
-    ).toEqual([{ labelKey: 'admin.config.shotgun-opens-at', value: '—' }]);
+      readRefusedSettings(Object.assign(new TypeError('Failed to fetch'), { body: { current } })),
+    ).toBeNull();
   });
 });
 
@@ -347,21 +318,6 @@ describe('addOrganiserEmail', () => {
   });
 });
 
-describe('a list of organisers at its bound', () => {
-  const lastFree = Array.from(
-    { length: MAXIMUM_ORGANISERS - 1 },
-    (_, index) => `orga-${index}@example.test`,
-  );
-  const full = [...lastFree, 'orga-last@example.test'];
-
-  it('takes the last organiser and refuses the next one, naming the bound as the reason', () => {
-    expect(addOrganiserEmail(lastFree, 'hugo@example.test')).toHaveLength(MAXIMUM_ORGANISERS);
-    expect(selectOrganiserRefusalKey(lastFree)).toBe('admin.config.organiser-invalid');
-    expect(addOrganiserEmail(full, 'hugo@example.test')).toBeNull();
-    expect(selectOrganiserRefusalKey(full)).toBe('admin.config.organisers-full');
-  });
-});
-
 describe('removeOrganiserEmail', () => {
   it('drops that address only', () => {
     expect(removeOrganiserEmail(['a@example.test', 'b@example.test'], 'a@example.test')).toEqual([
@@ -376,6 +332,11 @@ describe('hasInvalidField', () => {
     const invalidIban = new Set(['payeeIban'] as const);
     expect(SETTINGS_TABS.filter((tab) => hasInvalidField(tab, invalidDate))).toEqual(['shotgun']);
     expect(SETTINGS_TABS.filter((tab) => hasInvalidField(tab, invalidIban))).toEqual(['payment']);
+    const tooMany = new Set(['stations', 'organiserEmails'] as const);
+    expect(SETTINGS_TABS.filter((tab) => hasInvalidField(tab, tooMany))).toEqual([
+      'stations',
+      'organisers',
+    ]);
   });
 });
 

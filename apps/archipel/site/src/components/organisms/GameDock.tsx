@@ -6,9 +6,9 @@ import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { TermsLine } from '@site/components/molecules/TermsLine';
 import { OwnOfferTray } from '@site/components/organisms/OwnOfferTray';
+import { TradeActions } from '@site/components/organisms/TradeActions';
 import { TradeTray } from '@site/components/organisms/TradeTray';
-import type { DockMode } from '@site/lib/game-hand.core';
-import { shortenNickname } from '@site/lib/nickname.utils';
+import { type DockMode, type HandCardState, selectBankRate } from '@site/lib/game-hand.core';
 import { useSpokenTerms } from '@site/lib/spoken-names.hook';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
 import type { TradeDraft } from '@site/lib/trade-draft.core';
@@ -42,7 +42,13 @@ interface GameDockProps {
   readonly onRefuseOffer: () => void;
   readonly onWithdraw: () => void;
   readonly onConfirmWith: (seat: SeatIndex) => void;
-  readonly offered: readonly HandCard[];
+  readonly hand: readonly HandCardState[];
+  readonly canSend: boolean;
+  readonly bankTrade: Action | null;
+  readonly onLiftGiven: (card: HandCard) => void;
+  readonly onCancelDraft: () => void;
+  readonly onSendDraft: () => void;
+  readonly onTradeWithBank: () => void;
 }
 
 // @FollowsBlueprint organism-one-band-answering-the-moment
@@ -54,7 +60,7 @@ export function GameDock(props: GameDockProps) {
   if (mode === 'confirm' && pending !== null) {
     return (
       <div
-        className="bg-parchment-light shadow-tile mt-auto flex h-16 w-44 shrink-0 items-center gap-2 rounded-full pr-2 pl-5 lg:h-18 lg:w-52"
+        className="on-panel bg-panel shadow-tile mt-auto flex h-16 w-44 shrink-0 items-center gap-2 rounded-full pr-2 pl-5 lg:h-18 lg:w-52"
         data-testid="confirm-bar"
       >
         <ConceptIcon concept={`action.${pending.type}`} colour={props.ownColour} size={30} />
@@ -91,17 +97,6 @@ export function GameDock(props: GameDockProps) {
       />
     );
   }
-  if (mode === 'counter') {
-    return (
-      <TradeTray
-        received={draft.receive}
-        given={draft.give}
-        onCycleReceived={props.onCycleReceived}
-        onDropGiven={props.onDropGiven}
-        offered={props.offered}
-      />
-    );
-  }
   if (mode === 'incoming-offer' && offer !== null) {
     return (
       <TradeTray
@@ -109,7 +104,7 @@ export function GameDock(props: GameDockProps) {
         given={offer.receive}
         sent={
           sent.counter === null ? null : (
-            <span className="border-parchment-edge border-t pt-1.5" data-testid="sent-counter">
+            <span className="border-hairline border-t pt-1.5" data-testid="sent-counter">
               <TermsLine
                 terms={sent.counter}
                 label={t('trade.counterSent', {
@@ -122,16 +117,16 @@ export function GameDock(props: GameDockProps) {
         }
         party={
           <span
-            className="ml-auto shrink-0 rounded-chip ring-1 ring-piece-outline/50 px-1.5 text-sm font-semibold whitespace-nowrap"
+            className="ml-auto max-w-full min-w-0 rounded-chip ring-1 ring-piece-outline/50 px-1.5 text-sm font-semibold wrap-anywhere"
             style={{ backgroundColor: proposer?.body, color: proposer?.ink }}
             data-testid="offer-proposer"
           >
-            {shortenNickname(proposer?.name ?? '')}
+            {proposer?.name ?? ''}
           </span>
         }
         aside={
           <div className="flex shrink-0 flex-col items-center gap-2">
-            <span className={clsx('rounded-full', { 'ring-gold ring-4': sent.hasAccepted })}>
+            <span className={clsx('rounded-full', { 'ring-sun ring-4': sent.hasAccepted })}>
               <IconButton
                 concept="marker.accept"
                 label={t('trade.accept')}
@@ -155,14 +150,26 @@ export function GameDock(props: GameDockProps) {
       />
     );
   }
-  if (mode === 'draft') {
+  if (mode === 'draft' || mode === 'counter') {
     return (
       <TradeTray
         received={draft.receive}
         given={draft.give}
+        hand={props.hand}
         onCycleReceived={props.onCycleReceived}
         onDropGiven={props.onDropGiven}
-        offered={props.offered}
+        onLiftGiven={props.onLiftGiven}
+        footer={
+          <TradeActions
+            isCounter={mode === 'counter'}
+            canSend={props.canSend}
+            canTradeWithBank={props.bankTrade !== null && !props.isSending}
+            bankRate={selectBankRate(props.hand, props.bankTrade)}
+            onCancel={props.onCancelDraft}
+            onSend={props.onSendDraft}
+            onTradeWithBank={props.onTradeWithBank}
+          />
+        }
       />
     );
   }

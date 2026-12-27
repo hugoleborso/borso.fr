@@ -1,5 +1,4 @@
 import { TableButton } from '@site/components/atoms/TableButton';
-import { TableCard } from '@site/components/atoms/TableCard';
 import { useCreateGroup } from '@site/lib/groups/groups.queries';
 import { Users } from 'lucide-react';
 import type { SubmitEvent } from 'react';
@@ -27,29 +26,27 @@ export function CreateGroupForm({ fromGame, onCreated }: CreateGroupFormProps) {
   }
 
   return (
-    <TableCard>
-      <form className="flex flex-col gap-2" onSubmit={submit}>
-        <label className="text-ink-soft text-label flex flex-col gap-1">
-          {fromGame === undefined ? t('create.label') : t('create.fromTable')}
-          <input
-            name="name"
-            required
-            maxLength={MAXIMUM_GROUP_NAME_LENGTH}
-            autoComplete="off"
-            placeholder={t('create.placeholder')}
-            className="field-well text-ink h-13 px-[17px] text-base"
-          />
-        </label>
-        {creation.isError ? (
-          <p role="alert" className="text-sm">
-            {t('create.failed')}
-          </p>
-        ) : null}
-        <TableButton type="submit" tone="primary" size="action" isBusy={creation.isPending}>
-          <Users aria-hidden="true" className="size-[22px]" />
-          {t('create.submit')}
-        </TableButton>
-      </form>
-    </TableCard>
+    <form className="flex flex-col gap-2" onSubmit={submit}>
+      <label className="text-ink-soft text-label flex flex-col gap-1">
+        {fromGame === undefined ? t('create.label') : t('create.fromTable')}
+        <input
+          name="name"
+          required
+          maxLength={MAXIMUM_GROUP_NAME_LENGTH}
+          autoComplete="off"
+          placeholder={t('create.placeholder')}
+          className="field-well text-ink h-13 px-[17px] text-base"
+        />
+      </label>
+      {creation.isError ? (
+        <p role="alert" className="text-sm">
+          {t('create.failed')}
+        </p>
+      ) : null}
+      <TableButton type="submit" tone="primary" size="action" isBusy={creation.isPending}>
+        <Users aria-hidden="true" className="size-[22px]" />
+        {t('create.submit')}
+      </TableButton>
+    </form>
   );
 }

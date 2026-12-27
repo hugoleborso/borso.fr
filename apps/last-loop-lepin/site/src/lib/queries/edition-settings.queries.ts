@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getCurrentTime } from '../../clock-store';
 import { selectScheduleRefetchIntervalMs } from '../../components/organisms/shotgun-card.core';
 import { api, readApiError } from '../api';
-import { readAgainAfterRefusal } from '../change-conflict.utils';
 
 // @FollowsBlueprint query-module
 export const editionSettingsKeys = {
@@ -42,18 +41,16 @@ export function useShotgunScheduleSettings(editionSlug: string) {
   });
 }
 
-async function fetchAdminEditionSettings(editionSlug: string) {
-  const response = await api.api.admin.editions[':slug'].settings.$get({
-    param: { slug: editionSlug },
-  });
-  if (!response.ok) throw await readApiError(response);
-  return response.json();
-}
-
 export function useAdminEditionSettings(editionSlug: string) {
   return useQuery({
     queryKey: editionSettingsKeys.admin(editionSlug),
-    queryFn: async () => fetchAdminEditionSettings(editionSlug),
+    queryFn: async () => {
+      const response = await api.api.admin.editions[':slug'].settings.$get({
+        param: { slug: editionSlug },
+      });
+      if (!response.ok) throw await readApiError(response);
+      return response.json();
+    },
     enabled: editionSlug !== '',
   });
 }
@@ -67,14 +64,11 @@ export function useReplaceEditionSettings(editionSlug: string) {
         param: { slug: editionSlug },
         json: variables,
       });
-      if (response.ok) return { stored: (await response.json()).settings, refusal: null };
-      return await readAgainAfterRefusal(
-        await readApiError(response),
-        async () => (await fetchAdminEditionSettings(editionSlug)).settings,
-      );
+      if (!response.ok) throw await readApiError(response);
+      return response.json();
     },
-    onSuccess: ({ stored }) => {
-      queryClient.setQueryData(editionSettingsKeys.admin(editionSlug), { settings: stored });
+    onSuccess: (answer) => {
+      queryClient.setQueryData(editionSettingsKeys.admin(editionSlug), answer);
       void queryClient.invalidateQueries({ queryKey: editionSettingsKeys.public(editionSlug) });
     },
   });

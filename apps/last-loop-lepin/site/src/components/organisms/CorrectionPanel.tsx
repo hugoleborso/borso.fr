@@ -9,9 +9,9 @@ import { useRunnerRoster } from '../../lib/queries/runners';
 import { useLiveEvents } from '../../lib/queries/standings';
 import type { RaceEditionDto, RunnerDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
+import { WhenRead } from '../molecules/WhenRead';
 import { Button } from '../atoms/Button';
 import { Card, CardBody } from '../atoms/Card';
-import { ErrorText } from '../atoms/ErrorText';
 import { Pill } from '../atoms/Pill';
 import { Show } from '../atoms/Show';
 import { TimeOfDayField } from '../molecules/TimeOfDayField';
@@ -31,15 +31,16 @@ const PUNCH_TIME_CELL_CLASS =
 
 interface CorrectionPanelProps {
   readonly edition: RaceEditionDto;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 interface RunnerPunchesProps {
   readonly runner: RunnerDto;
   readonly editionSlug: string;
-  readonly validLoopCount: number;
+  readonly validLoopCount: number | null;
   readonly isOpen: boolean;
   readonly onToggle: () => void;
-  readonly onFailure: (failure: AdminErrorMessage) => void;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 interface PunchTimeFieldProps {
@@ -48,7 +49,7 @@ interface PunchTimeFieldProps {
   readonly loopIndex: number;
   readonly runner: RunnerDto;
   readonly editionSlug: string;
-  readonly onFailure: (failure: AdminErrorMessage) => void;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 function PunchTimeField({
@@ -57,7 +58,7 @@ function PunchTimeField({
   loopIndex,
   runner,
   editionSlug,
-  onFailure,
+  onFailureChange,
 }: PunchTimeFieldProps) {
   const { t } = useTranslation();
   const correctPunch = useCorrectPunch();
@@ -65,18 +66,18 @@ function PunchTimeField({
   const correctedFinishedAt = buildCorrectedFinishedAt(finishedAt, timeOfDay);
 
   function saveCorrection(): void {
+    onFailureChange(null);
     for (const corrected of listPresent(correctedFinishedAt)) {
-      correctPunch.mutate(
-        { punchId, editionSlug, runnerSlug: runner.slug, finishedAt: corrected },
-        {
-          onSuccess: () => {
+      void correctPunch
+        .mutateAsync({ punchId, editionSlug, runnerSlug: runner.slug, finishedAt: corrected })
+        .then(
+          () => {
             recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
           },
-          onError: (error: unknown) => {
-            onFailure(selectPunchError(error, runner.displayName));
+          (error: unknown) => {
+            onFailureChange(selectPunchError(error, runner.displayName));
           },
-        },
-      );
+        );
     }
   }
 
@@ -104,7 +105,7 @@ function RunnerPunches({
   validLoopCount,
   isOpen,
   onToggle,
-  onFailure,
+  onFailureChange,
 }: RunnerPunchesProps) {
   const { t } = useTranslation();
   const punches = useRunnerPunches(editionSlug, runner.slug, isOpen);
@@ -112,15 +113,13 @@ function RunnerPunches({
   const rows = punches.data?.punches ?? [];
 
   function cancelPunch(punchId: string): void {
-    voidPunch.mutate(
-      { punchId, editionSlug, runnerSlug: runner.slug },
-      {
-        onSuccess: () => {
-          recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
-        },
-        onError: (error: unknown) => {
-          onFailure(selectPunchError(error, runner.displayName));
-        },
+    onFailureChange(null);
+    void voidPunch.mutateAsync({ punchId, editionSlug, runnerSlug: runner.slug }).then(
+      () => {
+        recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
+      },
+      (error: unknown) => {
+        onFailureChange(selectPunchError(error, runner.displayName));
       },
     );
   }
@@ -132,13 +131,19 @@ function RunnerPunches({
           {runner.displayName}
         </span>
         <span className="shrink-0 font-mono tabular-nums text-ink-3">
-          {t('admin.corrections.loop-count', { count: validLoopCount })}
+          {validLoopCount === null
+            ? t('common.empty-value')
+            : t('admin.corrections.loop-count', { count: validLoopCount })}
         </span>
       </Button>
       <Show when={isOpen}>
         <ul>
           <Show when={rows.length === 0}>
-            <li className="py-1.5 text-ink-3">{t('admin.corrections.no-punch')}</li>
+            <li className="py-1.5 text-ink-3">
+              <WhenRead isRead={punches.data !== undefined}>
+                {t('admin.corrections.no-punch')}
+              </WhenRead>
+            </li>
           </Show>
           {rows.map((punch) => (
             <li key={punch.id} className={PUNCH_ROW_CLASS}>
@@ -152,7 +157,7 @@ function RunnerPunches({
                   loopIndex={punch.loopIndex}
                   runner={runner}
                   editionSlug={editionSlug}
-                  onFailure={onFailure}
+                  onFailureChange={onFailureChange}
                 />
               </Show>
               <Show when={punch.voidedAt !== null}>
@@ -195,23 +200,21 @@ function RunnerPunches({
 }
 
 // @FollowsBlueprint organism-query-owning
-export function CorrectionPanel({ edition }: CorrectionPanelProps) {
+export function CorrectionPanel({ edition, onFailureChange }: CorrectionPanelProps) {
   const { t } = useTranslation();
   const roster = useRunnerRoster(edition.slug);
   const events = useLiveEvents(edition.slug);
-  const loopFinishes = events.data?.loopFinishes ?? [];
+  const loopFinishes = events.data?.loopFinishes;
   const [openRunnerSlug, setOpenRunnerSlug] = useState<string | null>(null);
-  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const runners = roster.data?.runners ?? [];
 
   return (
     <Card label={t('admin.corrections.title')}>
       <CardBody className="gap-3 short:gap-1 short:px-1 short:py-1">
-        <Show when={failure !== null}>
-          <ErrorText>{t(failure?.key ?? 'common.error', failure?.parameters)}</ErrorText>
-        </Show>
         <Show when={runners.length === 0}>
-          <div className="text-ink-3">{t('admin.corrections.empty')}</div>
+          <div className="text-ink-3">
+            <WhenRead isRead={roster.data !== undefined}>{t('admin.corrections.empty')}</WhenRead>
+          </div>
         </Show>
         <Show when={runners.length > 0}>
           <ul
@@ -223,12 +226,16 @@ export function CorrectionPanel({ edition }: CorrectionPanelProps) {
                 key={runner.slug}
                 runner={runner}
                 editionSlug={edition.slug}
-                validLoopCount={countRunnerLoopFinishes(loopFinishes, runner.slug)}
+                validLoopCount={
+                  loopFinishes === undefined
+                    ? null
+                    : countRunnerLoopFinishes(loopFinishes, runner.slug)
+                }
                 isOpen={openRunnerSlug === runner.slug}
                 onToggle={() => {
                   setOpenRunnerSlug((current) => selectToggledRunner(current, runner.slug));
                 }}
-                onFailure={setFailure}
+                onFailureChange={onFailureChange}
               />
             ))}
           </ul>

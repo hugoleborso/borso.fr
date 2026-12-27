@@ -1,12 +1,10 @@
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { GameState } from '@domain/game-state.types';
 import { act } from '@domain/rules/game-fixture.test-utils';
-import {
-  driveFixtureGame,
-  makeFixtureSettings,
-} from '@site/components/organisms/board-fixtures.core';
+import { makeFixtureSettings } from '@site/components/organisms/board-fixtures.core';
+import { driveFixtureGame } from '@site/components/organisms/board-fixtures.test-utils';
 import type { Page } from 'playwright';
-import { dealTo, HAND } from './browser-table.test-utils';
+import { dealTo, HAND, openBuild, takeOver } from './browser-table.test-utils';
 
 const SEATS = [0, 1, 2, 3, 4, 5] as const satisfies readonly SeatIndex[];
 
@@ -32,11 +30,11 @@ function startSeats(expansion: Expansion, seatCount: 5 | 6): GameState {
   );
 }
 
-export function startSeaAndCitiesOfSix(): GameState {
+function startSeaAndCities(seatCount: 4 | 6): GameState {
   const settings = {
     ...makeFixtureSettings('base'),
     expansions: ['sea', 'cities'] as const,
-    seatCount: 6,
+    seatCount,
   } as const;
   const turn = { seat: 0, number: 40, hasRolled: true, buildWindow: null } as const;
   return dealTo(
@@ -44,6 +42,9 @@ export function startSeaAndCitiesOfSix(): GameState {
     HAND,
   );
 }
+
+export const startSeaAndCitiesOfFour = () => startSeaAndCities(4);
+export const startSeaAndCitiesOfSix = () => startSeaAndCities(6);
 
 export function startCounteredOffer(expansion: Expansion, seatCount: 5 | 6): GameState {
   const offered = act(startSeats(expansion, seatCount), 0, {
@@ -111,65 +112,119 @@ export function startAwardsOfSix(turn: SeatIndex): GameState {
   if (cities === null) throw new Error('no cities in this game');
   return {
     ...table,
+    seats: takeOver({ ...table, cities }, (seat) => seat !== 0),
     turn: { seat: turn, number: 40, hasRolled: true, buildWindow: null },
     awards: { ...table.awards, longestRoad: 2, largestArmy: 2 },
     cities: { ...cities, merchant: { seat: 2, tile: 0 } },
   };
 }
 
-export async function measureOpponents(page: Page) {
+export async function measureActionGap(page: Page): Promise<number> {
+  return await page.evaluate(() => {
+    const tray = document.querySelector('[data-testid=trade-tray]');
+    const actions = document.querySelector('[data-testid=action-row]');
+    if (tray === null || actions === null) throw new Error('nothing to measure');
+    return actions.getBoundingClientRect().top - tray.getBoundingClientRect().bottom;
+  });
+}
+
+export function startDimmed(): GameState {
+  const pending = [{ kind: 'move-blocker', seat: 0, blockers: ['blocker'] }] as const;
+  return { ...startSeats('base', 6), phase: 'awaiting-decisions', pending };
+}
+
+export async function measureVeilSeam(page: Page): Promise<number> {
+  const picture = (await page.screenshot()).toString('base64');
+  return await page.evaluate(async (source) => {
+    const image = Object.assign(new Image(), { src: `data:image/png;base64,${source}` });
+    await image.decode();
+    const canvas = Object.assign(document.createElement('canvas'), {
+      width: image.width,
+      height: image.height,
+    });
+    const paper = canvas.getContext('2d');
+    const veil = document.querySelector('[data-sea-veil]')?.getBoundingClientRect();
+    if (paper === null || veil === undefined) throw new Error('nothing to measure');
+    paper.drawImage(image, 0, 0);
+    const row = Math.round(innerHeight * 0.75);
+    const steps = [veil.left, veil.right].flatMap((edge) => {
+      const { data } = paper.getImageData(Math.floor(edge) - 3, row, 7, 1);
+      const light = [0, 1, 2, 3, 4, 5, 6].map(
+        (pixel) => (data[pixel * 4 + 1] ?? 0) + (data[pixel * 4 + 2] ?? 0),
+      );
+      return light.slice(1).map((value, before) => Math.abs(value - (light[before] ?? 0)));
+    });
+    return Math.max(...steps);
+  }, picture);
+}
+
+export async function measureAnswers(page: Page) {
   return await page.evaluate(() =>
-    [...document.querySelectorAll('button[data-seat]')].map((panel) => {
-      const frame = panel.getBoundingClientRect();
-      const [header, body] = panel.children;
-      const coin = body?.firstElementChild;
-      const count = body?.lastElementChild;
-      const marks = [...panel.querySelectorAll('[data-turn-mark], [data-award]')];
-      if (!header || !coin || !count) throw new Error('nothing to measure');
-      const digits = document.createRange();
-      digits.selectNodeContents(coin);
-      const [text, cards] = [digits, count].map((part) => part.getBoundingClientRect());
-      if (!text || !cards) throw new Error('nothing to measure');
-      const middle = text.top + text.height / 2;
-      const inks = [
-        { left: text.left, right: text.right, top: middle - 4, bottom: middle + 4 },
-        { left: cards.left, right: cards.right, top: cards.top + 2, bottom: cards.bottom - 2 },
-      ];
-      const boxes = marks.map((mark) => mark.getBoundingClientRect());
+    [...document.querySelectorAll('[data-answer]')].map((answer) => {
+      const tile = answer.getBoundingClientRect();
+      const radius = Number.parseFloat(getComputedStyle(answer).borderTopLeftRadius);
+      const name = answer.querySelector('[data-answer-name]');
+      if (name === null) throw new Error('an answer without a name');
+      const text = document.createRange();
+      text.selectNodeContents(name);
+      const lines = [...text.getClientRects()];
+      const isShaved = lines.some(({ left, right, top }) => {
+        const above = tile.top + radius - top;
+        const beside = Math.max(tile.left + radius - left, right - tile.right + radius);
+        return above > 0 && beside > 0 && Math.hypot(above, beside) > radius;
+      });
+      const icons = [...answer.querySelectorAll('svg')]
+        .map((icon) => icon.getBoundingClientRect())
+        .filter(({ height }) => height > 0);
+      const nameEnd = Math.max(...lines.map(({ bottom }) => bottom));
+      const nameStart = Math.min(...lines.map(({ top }) => top));
+      const band = answer.querySelector('[data-answer-band]')?.getBoundingClientRect();
+      if (band === undefined) throw new Error('an answer without a colour band');
+      const [mark] = icons;
       return {
-        top: frame.top,
-        height: frame.height,
-        name: panel.ariaLabel,
-        marks: marks.length,
-        spilled: [coin, count, ...marks]
-          .map((part) => part.getBoundingClientRect())
-          .filter(
-            (part) =>
-              part.left < frame.left ||
-              part.right > frame.right ||
-              part.top < frame.top ||
-              part.bottom > frame.bottom,
-          ).length,
-        covering: boxes.filter((box) =>
-          inks.some(
-            (ink) =>
-              box.left < ink.right &&
-              ink.left < box.right &&
-              box.top < ink.bottom &&
-              ink.top < box.bottom,
-          ),
-        ).length,
+        isShaved,
+        isCut: nameStart < band.top || nameEnd > band.bottom,
+        row: Math.round(tile.top),
+        bandEnd: band.bottom,
+        markMiddle: icons.length === 1 && mark !== undefined ? mark.top + mark.height / 2 : null,
+        lines: new Set(lines.map(({ top }) => top)).size,
+        roomOverIcon: Math.min(...icons.map(({ top }) => top)) - nameEnd,
       };
     }),
   );
 }
 
-export async function measureCornerGap(page: Page): Promise<number> {
+export function findWidestStep(answers: Awaited<ReturnType<typeof measureAnswers>>): number {
+  const spread = (heights: readonly number[]) => Math.max(...heights) - Math.min(...heights);
+  const steps = answers.flatMap(({ row }) => {
+    const beside = answers.filter((answer) => answer.row === row);
+    const marks = beside.flatMap(({ markMiddle }) => (markMiddle === null ? [] : [markMiddle]));
+    return [spread(beside.map(({ bandEnd }) => bandEnd)), marks.length > 0 ? spread(marks) : 0];
+  });
+  return Math.max(...steps);
+}
+
+export async function listRaisedPanels(page: Page): Promise<readonly string[]> {
+  return await page.evaluate(() =>
+    [...document.querySelectorAll('[role=dialog] :not(button, button *)')]
+      .filter((panel) =>
+        /(?<!rgba\(0, 0, 0, 0\) )0px 3px 0px/.test(getComputedStyle(panel).boxShadow),
+      )
+      .map((panel) => panel.className),
+  );
+}
+
+export async function listCoveredBySideOf(page: Page): Promise<readonly string[]> {
   return await page.evaluate(() => {
-    const tray = document.querySelector('[data-testid=trade-tray]');
-    const corner = document.querySelector('[data-corner]');
-    if (tray === null || corner === null) throw new Error('nothing to measure');
-    return corner.getBoundingClientRect().top - tray.getBoundingClientRect().bottom;
+    const panel = document.querySelector('[role=dialog]')?.getBoundingClientRect();
+    if (panel === undefined) throw new Error('no panel is open');
+    return [...document.querySelectorAll('button[data-seat], [data-testid=bank]')]
+      .filter((part) => {
+        const { top, bottom, left, right } = part.getBoundingClientRect();
+        const isInColumn = left < panel.right && right > panel.left;
+        return isInColumn && top < panel.bottom && bottom > panel.top;
+      })
+      .map((part) => part.getAttribute('data-seat') ?? 'bank');
   });
 }
 
@@ -189,3 +244,42 @@ export function startSpyOfSix(): GameState {
     cities: { ...cities, seats: cities.seats.map((seat) => ({ ...seat, progressCards })) },
   };
 }
+
+function startAbsentCities(): GameState {
+  const seated = startSeats('cities', 6);
+  return { ...seated, seats: takeOver(seated, (seat) => seat === 0) };
+}
+
+async function failToResume(page: Page): Promise<void> {
+  await page.route('**/api/games/*/resume', async (route) => {
+    await route.fulfill({ status: 500, json: {} });
+  });
+  await page.getByRole('dialog').getByRole('button').click();
+  await page.getByRole('dialog').getByRole('alert').waitFor();
+}
+
+const pressFirst = (name: RegExp) => async (page: Page) => {
+  await page.getByRole('button', { name }).first().click();
+};
+
+export const TABLE_SHEETS: readonly {
+  readonly name: string;
+  readonly start: () => GameState;
+  readonly open?: (page: Page) => Promise<void>;
+}[] = [
+  { name: 'the pieces and improvements to build', start: startSeaAndCitiesOfSix, open: openBuild },
+  {
+    name: 'the own seat, its awards and the bank',
+    start: () => startAwardsOfSix(0),
+    open: pressFirst(/^À toi/),
+  },
+  { name: 'the log', start: startSeaAndCitiesOfSix, open: pressFirst(/^Journal/) },
+  { name: 'the menu', start: startSeaAndCitiesOfSix, open: pressFirst(/^Menu/) },
+  { name: 'the reactions', start: startSeaAndCitiesOfSix, open: pressFirst(/réagir|réaction/i) },
+  { name: 'the longest absence', start: startAbsentCities },
+  {
+    name: 'the longest absence, once taking the seat back failed',
+    start: startAbsentCities,
+    open: failToResume,
+  },
+];

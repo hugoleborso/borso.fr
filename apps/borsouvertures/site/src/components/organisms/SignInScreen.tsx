@@ -3,6 +3,7 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/atoms/Button';
+import { FailureMessage } from '@/components/atoms/FailureMessage';
 import { Panel } from '@/components/atoms/Panel';
 import { type SignInFailure, selectSignInFailure } from '@/lib/account-session.core';
 import { FIELD_CLASS } from '@/components/atoms/field-styles';
@@ -76,14 +77,7 @@ export function SignInScreen({ onClose }: SignInScreenProps) {
             }}
           />
         </label>
-        {failure === null ? null : (
-          <p
-            className="px-3 py-2 rounded-md bg-missed text-on-missed text-sm font-bold"
-            role="alert"
-          >
-            {t(FAILURE_KEY_BY_FAILURE[failure])}
-          </p>
-        )}
+        {failure === null ? null : <FailureMessage message={t(FAILURE_KEY_BY_FAILURE[failure])} />}
         <div className="flex flex-wrap items-center gap-3">
           <Button
             label={t(submitKey)}

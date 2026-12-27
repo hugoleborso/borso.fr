@@ -3,22 +3,29 @@ import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
-import { buildTodoEdit } from './todo-form.core';
+import { buildTodoEdit, type TodoDraft } from './todo-form.core';
 
 export interface TodoEditFormProps {
   readonly text: string;
   readonly dueDate?: string;
-  readonly onSave: (patch: { text?: string; dueDate?: string | null }) => void;
+  readonly refusedDraft: TodoDraft | null;
+  readonly onSave: (patch: { text?: string; dueDate?: string | null }, draft: TodoDraft) => void;
   readonly onCancel: () => void;
 }
 
 // @FollowsBlueprint organism-form
-export function TodoEditForm({ text, dueDate, onSave, onCancel }: TodoEditFormProps): JSX.Element {
+export function TodoEditForm({
+  text,
+  dueDate,
+  refusedDraft,
+  onSave,
+  onCancel,
+}: TodoEditFormProps): JSX.Element {
   const { t } = useTranslation();
   const form = useForm({
-    defaultValues: { text, dueDate: dueDate ?? '' },
+    defaultValues: refusedDraft ?? { text, dueDate: dueDate ?? '' },
     onSubmit: ({ value }) => {
-      onSave(buildTodoEdit({ text, dueDate }, value));
+      onSave(buildTodoEdit({ text, dueDate }, value), value);
     },
   });
   return (

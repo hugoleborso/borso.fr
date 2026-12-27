@@ -2,13 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import { ApiError } from './api-error';
 import {
   ChangedMeanwhileUnreadError,
-  isEndsBeforeStart,
   listFieldsChangedMeanwhile,
   readAgainAfterRefusal,
 } from './change-conflict.utils';
 
 const CONFLICT = new ApiError(409, { error: 'change-conflict', fields: ['displayName'] });
-const INVERTED = new ApiError(400, { error: 'x', reason: 'ends-before-start' });
 const STARTED = new ApiError(409, { error: 'edition-already-started' });
 
 // @FollowsBlueprint test-pure-unit
@@ -18,13 +16,6 @@ describe('listFieldsChangedMeanwhile', () => {
     expect(listFieldsChangedMeanwhile(STARTED)).toEqual([]);
     expect(listFieldsChangedMeanwhile(new Error('offline'))).toEqual([]);
     expect(listFieldsChangedMeanwhile({ body: CONFLICT.body })).toEqual([]);
-  });
-});
-
-describe('isEndsBeforeStart', () => {
-  it('reads the reason the server gives', () => {
-    expect(isEndsBeforeStart(INVERTED)).toBe(true);
-    expect(isEndsBeforeStart(CONFLICT)).toBe(false);
   });
 });
 
@@ -42,10 +33,6 @@ describe('readAgainAfterRefusal', () => {
       stored: 'stored',
       refusal: CONFLICT,
     });
-    expect(await readAgainAfterRefusal(INVERTED, readStored)).toEqual({
-      stored: 'stored',
-      refusal: INVERTED,
-    });
   });
 
   it('reads nothing again for a refusal that no old value caused', async () => {
@@ -54,8 +41,7 @@ describe('readAgainAfterRefusal', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
-  it('keeps the refusal when the record cannot be read again', async () => {
-    await expect(readAgainAfterRefusal(INVERTED, failToRead)).rejects.toBe(INVERTED);
+  it('says so when the record cannot be read again', async () => {
     await expect(readAgainAfterRefusal(CONFLICT, failToRead)).rejects.toMatchObject({
       name: 'ChangedMeanwhileUnreadError',
       message: 'the record changed meanwhile and could not be read again',

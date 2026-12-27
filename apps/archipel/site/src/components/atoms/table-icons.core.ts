@@ -8,7 +8,6 @@ export type InterfaceConcept =
   | 'back'
   | 'create'
   | 'join'
-  | 'resume'
   | 'share'
   | 'copy'
   | 'leave'
@@ -36,6 +35,7 @@ export type InterfaceConcept =
   | 'reset'
   | 'auto-pick'
   | 'send-offer'
+  | 'bank'
   | 'winner'
   | 'host'
   | 'spectator'
@@ -45,9 +45,10 @@ export type InterfaceConcept =
   | 'account'
   | 'statistics'
   | 'rematch'
-  | 'replay'
   | 'language'
-  | 'pause';
+  | 'pause'
+  | 'clock'
+  | 'build';
 
 export type TableConcept =
   | `die.${DieFace}`
@@ -85,7 +86,6 @@ export const TABLE_ICON_OF_CONCEPT: Readonly<Record<TableConcept, IconSource>> =
   'ui.back': lucide('arrow-left'),
   'ui.create': lucide('plus'),
   'ui.join': lucide('log-in'),
-  'ui.resume': lucide('play'),
   'ui.share': lucide('share-2'),
   'ui.copy': lucide('copy'),
   'ui.leave': lucide('log-out'),
@@ -113,6 +113,7 @@ export const TABLE_ICON_OF_CONCEPT: Readonly<Record<TableConcept, IconSource>> =
   'ui.reset': lucide('rotate-ccw'),
   'ui.auto-pick': lucide('wand-sparkles'),
   'ui.send-offer': lucide('send'),
+  'ui.bank': lucide('landmark'),
   'ui.winner': game('laurel-crown'),
   'ui.host': lucide('crown'),
   'ui.spectator': lucide('eye'),
@@ -122,7 +123,8 @@ export const TABLE_ICON_OF_CONCEPT: Readonly<Record<TableConcept, IconSource>> =
   'ui.account': lucide('user-round'),
   'ui.statistics': lucide('chart-column'),
   'ui.rematch': lucide('repeat'),
-  'ui.replay': lucide('rewind'),
   'ui.language': lucide('languages'),
   'ui.pause': lucide('pause'),
+  'ui.clock': lucide('clock'),
+  'ui.build': lucide('hammer'),
 };

@@ -1,21 +1,17 @@
+import { mergeSettings, type SettingsParts } from '@domain/edition-merge.core';
 import {
   IBAN_PATTERN,
-  MAXIMUM_ORGANISERS,
   MAXIMUM_PRICE_CENTS,
   MAXIMUM_RELAY_TEAM_SIZE,
   MAXIMUM_SEATS_PER_KIND,
   MINIMUM_RELAY_TEAM_SIZE,
+  MAXIMUM_ORGANISERS,
+  MAXIMUM_STATIONS,
 } from '@domain/registration-limits.core';
 import { z } from 'zod';
-import {
-  type EditedRecord,
-  nameWhatWasSeen,
-  pickChangedFields,
-} from '../../lib/changed-fields.utils';
+import { ApiError } from '../../lib/api-error';
 import type { EditionSettingsVariables } from '../../lib/queries/edition-settings.queries';
-import { formatShortMoment } from '../../lib/formatters.utils';
 import type { EditionSettingsDto, StationDto } from '../../lib/race.types';
-import { selectPickerLocale } from '../molecules/date-picker-value.utils';
 import { isoLocal } from './setup-form.utils';
 
 export interface RegistrationSettingsFormValues {
@@ -33,6 +29,10 @@ export interface RegistrationSettingsFormValues {
   readonly stations: readonly StationDto[];
 }
 
+export interface SettingsEditValues extends RegistrationSettingsFormValues {
+  readonly seen: RegistrationSettingsFormValues;
+}
+
 export type SeatCounterName = 'soloSeats' | 'relaySeats' | 'relayTeamSize';
 
 export interface SeatCounterBounds {
@@ -46,6 +46,30 @@ export const SEAT_COUNTER_BOUNDS: Readonly<Record<SeatCounterName, SeatCounterBo
   relayTeamSize: { minimum: MINIMUM_RELAY_TEAM_SIZE, maximum: MAXIMUM_RELAY_TEAM_SIZE },
 };
 
+const savedSettingsSchema = z.object({
+  shotgunOpensAt: z.string().nullable(),
+  soloSeats: z.number(),
+  relaySeats: z.number(),
+  relayTeamSize: z.number(),
+  priceCents: z.number().nullable(),
+  relayPriceCents: z.number().nullable(),
+  payeeIban: z.string().nullable(),
+  weroHandle: z.string().nullable(),
+  whatsappUrl: z.string().nullable(),
+  requiresLicenceOrPps: z.boolean(),
+  organiserEmails: z.array(z.string()),
+  stations: z.array(z.object({ id: z.string(), name: z.string(), distanceMeters: z.number() })),
+});
+
+export type SavedSettings = Pick<EditionSettingsDto, keyof z.infer<typeof savedSettingsSchema>>;
+
+const settingsRefusalSchema = z.object({ current: savedSettingsSchema });
+
+export function readRefusedSettings(error: unknown): SavedSettings | null {
+  if (!(error instanceof ApiError)) return null;
+  return settingsRefusalSchema.safeParse(error.body).data?.current ?? null;
+}
+
 const CENTS_PER_EURO = 100;
 const EURO_AMOUNT_PATTERN = /^\d{1,4}(?:[.,]\d{1,2})?$/;
 const WHATSAPP_URL_PATTERN = /^https:\/\/\S+$/;
@@ -53,9 +77,12 @@ const CENTS_FRACTION_DIGITS = 2;
 const SPACES_PATTERN = /\s+/gu;
 
 // @FollowsBlueprint core-form-schema
-export function buildSettingsFormDefaults(
-  settings: EditionSettingsDto,
-): RegistrationSettingsFormValues {
+export function buildSettingsFormDefaults(settings: SavedSettings): SettingsEditValues {
+  const edited = readEditedSettings(settings);
+  return { ...edited, seen: edited };
+}
+
+function readEditedSettings(settings: SavedSettings): RegistrationSettingsFormValues {
   return {
     shotgunOpensAt:
       settings.shotgunOpensAt === null ? '' : isoLocal(new Date(settings.shotgunOpensAt)),
@@ -104,7 +131,9 @@ export type SettingsFieldName =
   | 'price'
   | 'relayPrice'
   | 'payeeIban'
-  | 'whatsappUrl';
+  | 'whatsappUrl'
+  | 'stations'
+  | 'organiserEmails';
 
 function isEmptyOrEuroAmount(text: string): boolean {
   if (text.trim() === '') return true;
@@ -123,6 +152,8 @@ const FIELD_CHECKS: Readonly<
     values.payeeIban.trim() === '' || IBAN_PATTERN.test(normaliseIban(values.payeeIban)),
   whatsappUrl: (values) =>
     values.whatsappUrl.trim() === '' || WHATSAPP_URL_PATTERN.test(values.whatsappUrl.trim()),
+  stations: (values) => values.stations.length <= MAXIMUM_STATIONS,
+  organiserEmails: (values) => values.organiserEmails.length <= MAXIMUM_ORGANISERS,
 };
 
 const FIELD_NAMES: readonly SettingsFieldName[] = [
@@ -131,6 +162,8 @@ const FIELD_NAMES: readonly SettingsFieldName[] = [
   'relayPrice',
   'payeeIban',
   'whatsappUrl',
+  'stations',
+  'organiserEmails',
 ];
 
 export function listInvalidSettingsFields(
@@ -139,7 +172,13 @@ export function listInvalidSettingsFields(
   return FIELD_NAMES.filter((name) => !FIELD_CHECKS[name](values));
 }
 
-function buildFullPayload(values: RegistrationSettingsFormValues) {
+type SettingsPayload = Omit<EditionSettingsVariables, 'seen'>;
+
+export function buildSettingsPayload(values: SettingsEditValues): EditionSettingsVariables {
+  return { ...buildBasePayload(values), seen: buildBasePayload(values.seen) };
+}
+
+function buildBasePayload(values: RegistrationSettingsFormValues): SettingsPayload {
   return {
     shotgunOpensAt:
       values.shotgunOpensAt === '' ? null : new Date(values.shotgunOpensAt).toISOString(),
@@ -157,77 +196,34 @@ function buildFullPayload(values: RegistrationSettingsFormValues) {
   };
 }
 
-export function buildSettingsPayload({
-  seen,
-  edited,
-}: EditedRecord<EditionSettingsDto, RegistrationSettingsFormValues>): EditionSettingsVariables {
-  const opened = buildSettingsFormDefaults(seen);
-  return nameWhatWasSeen(
-    { ...seen, relayPriceCents: seen.relayPriceCents ?? seen.priceCents },
-    pickChangedFields(buildFullPayload(opened), buildFullPayload(edited)),
-  );
+type SettingsFieldValues = Omit<RegistrationSettingsFormValues, 'stations' | 'organiserEmails'>;
+
+function splitSettings({
+  stations,
+  organiserEmails,
+  ...fields
+}: RegistrationSettingsFormValues): SettingsParts<SettingsFieldValues> {
+  return { fields, stations, organiserEmails };
 }
 
-export const STORED_SETTINGS_FIELDS = [
-  {
-    field: 'shotgunOpensAt',
-    labelKey: 'admin.config.shotgun-opens-at',
-    read: ({ shotgunOpensAt }: EditionSettingsDto, locale: string) =>
-      shotgunOpensAt === null
-        ? null
-        : formatShortMoment(new Date(shotgunOpensAt), selectPickerLocale(locale)),
-  },
-  {
-    field: 'soloSeats',
-    labelKey: 'admin.config.solo-seats',
-    read: (settings: EditionSettingsDto) => `${settings.soloSeats}`,
-  },
-  {
-    field: 'relaySeats',
-    labelKey: 'admin.config.relay-seats',
-    read: (settings: EditionSettingsDto) => `${settings.relaySeats}`,
-  },
-  {
-    field: 'relayTeamSize',
-    labelKey: 'admin.config.relay-team-size',
-    read: (settings: EditionSettingsDto) => `${settings.relayTeamSize}`,
-  },
-  {
-    field: 'priceCents',
-    labelKey: 'admin.config.price',
-    read: (settings: EditionSettingsDto) => buildSettingsFormDefaults(settings).price,
-  },
-  {
-    field: 'relayPriceCents',
-    labelKey: 'admin.config.relay-price',
-    read: (settings: EditionSettingsDto) => buildSettingsFormDefaults(settings).relayPrice,
-  },
-  {
-    field: 'payeeIban',
-    labelKey: 'admin.config.iban',
-    read: (settings: EditionSettingsDto) => settings.payeeIban,
-  },
-  {
-    field: 'weroHandle',
-    labelKey: 'admin.config.wero',
-    read: (settings: EditionSettingsDto) => settings.weroHandle,
-  },
-  {
-    field: 'whatsappUrl',
-    labelKey: 'admin.config.whatsapp',
-    read: (settings: EditionSettingsDto) => settings.whatsappUrl,
-  },
-  {
-    field: 'stations',
-    labelKey: 'admin.config.stations',
-    read: (settings: EditionSettingsDto) => settings.stations.map(({ name }) => name).join(', '),
-  },
-  {
-    field: 'organiserEmails',
-    labelKey: 'admin.config.organisers',
-    read: (settings: EditionSettingsDto) => settings.organiserEmails.join(', '),
-  },
-] as const;
+export function takeSavedSettings(
+  { seen: _seen, ...typed }: SettingsEditValues,
+  base: RegistrationSettingsFormValues,
+  settings: SavedSettings,
+): SettingsEditValues {
+  const saved = readEditedSettings(settings);
+  const { merged } = mergeSettings({
+    seen: splitSettings(base),
+    wanted: splitSettings(typed),
+    saved: splitSettings(saved),
+  });
+  return {
+    ...merged.fields,
+    stations: merged.stations,
+    organiserEmails: merged.organiserEmails,
+    seen: saved,
+  };
+}
 
 export function stepCounter(value: number, step: number, bounds: SeatCounterBounds): number {
   return Math.min(bounds.maximum, Math.max(bounds.minimum, value + step));
@@ -239,18 +235,10 @@ export function addOrganiserEmail(
   emails: readonly string[],
   candidate: string,
 ): readonly string[] | null {
-  if (emails.length >= MAXIMUM_ORGANISERS) return null;
   const email = candidate.trim().toLowerCase();
   if (!organiserEmailSchema.safeParse(email).success) return null;
   if (emails.includes(email)) return null;
   return [...emails, email];
-}
-
-export type OrganiserRefusalKey = 'admin.config.organisers-full' | 'admin.config.organiser-invalid';
-
-export function selectOrganiserRefusalKey(emails: readonly string[]): OrganiserRefusalKey {
-  if (emails.length >= MAXIMUM_ORGANISERS) return 'admin.config.organisers-full';
-  return 'admin.config.organiser-invalid';
 }
 
 export function removeOrganiserEmail(emails: readonly string[], email: string): readonly string[] {
@@ -269,8 +257,8 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
 const INVALIDATABLE_FIELDS_BY_TAB: Readonly<Record<SettingsTab, readonly SettingsFieldName[]>> = {
   shotgun: ['shotgunOpensAt'],
   payment: ['price', 'relayPrice', 'payeeIban', 'whatsappUrl'],
-  stations: [],
-  organisers: [],
+  stations: ['stations'],
+  organisers: ['organiserEmails'],
 };
 
 export function hasInvalidField(

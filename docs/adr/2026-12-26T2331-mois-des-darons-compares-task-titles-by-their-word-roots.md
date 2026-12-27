@@ -1,6 +1,6 @@
 # ADR-2026-12-26T2331: Mois des darons compares task titles by their word roots
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-26
 - **Deciders:** Hugo Borsoni
 - **Tags:** similar-task, dependency

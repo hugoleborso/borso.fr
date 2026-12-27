@@ -17,3 +17,11 @@ export const WHITE_WHALE_CARD_IMAGE = '/cards/white-whale.jpg';
 export const HARRY_CARD_IMAGE = '/cards/harry-the-giant.jpg';
 
 export const RASCAL_CARD_IMAGE = '/cards/rascal-of-roatan.jpg';
+
+export const CARD_IMAGES: readonly string[] = [
+  ...Object.values(BONUS_CARD_IMAGES),
+  KRAKEN_CARD_IMAGE,
+  WHITE_WHALE_CARD_IMAGE,
+  HARRY_CARD_IMAGE,
+  RASCAL_CARD_IMAGE,
+];

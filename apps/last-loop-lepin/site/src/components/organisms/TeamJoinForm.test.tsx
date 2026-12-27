@@ -171,12 +171,12 @@ describe('a profile changed meanwhile on another device', () => {
     [
       'a lost session',
       async () => Response.json({ error: 'sign-in-required' }, { status: 401 }),
-      english.common['session-lost'],
+      english.admin['session-expired'],
     ],
     [
       'a lost network',
       async () => Promise.reject(new TypeError('Failed to fetch')),
-      english.common['no-connection'],
+      english['self-punch']['no-connection'],
     ],
   ])(
     'says %s in words on the three forms, and keeps what was typed',

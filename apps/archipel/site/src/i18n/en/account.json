@@ -46,7 +46,6 @@
     "save": "Save",
     "saved": "Profile saved.",
     "methods": "Sign-in methods",
-    "noMethod": "None yet.",
     "addPasskey": "Add a passkey",
     "passkeyAdded": "Passkey added.",
     "signOut": "Sign out"

@@ -1,5 +1,6 @@
 import { ScreenView } from '@site/components/atoms/ScreenView';
 import { BottomNavigation } from '@site/components/organisms/BottomNavigation';
+import { LagoonSea } from '@site/components/atoms/LagoonSea';
 import { composeScreenPath, type Screen, selectNavigationTab } from '@site/lib/navigation.core';
 import { navigateTo, replaceWith, useNavigation } from '@site/lib/navigation.store';
 import type { ReactNode } from 'react';
@@ -15,6 +16,7 @@ export function AppShell({ renderScreen, surfaceOf }: AppShellProps) {
   const tab = selectNavigationTab(navigation.screen);
   return (
     <>
+      <LagoonSea />
       <ScreenView
         key={composeScreenPath(navigation.screen)}
         entrance={navigation.direction}

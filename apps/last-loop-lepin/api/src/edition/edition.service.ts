@@ -1,38 +1,37 @@
-import {
-  refuseUnseenChange,
-  type SeenValues,
-} from '@borso/shared/persistence/database/seen-change';
 import { DEFAULT_INTERVAL_MINUTES, isEditionScheduleOrdered } from '@domain/edition-limits.core';
+import { selectCurrentEdition } from '@domain/edition-selection.core';
 import { type GpxTrack, parseGpx } from '../helpers/gpx/gpx.core';
-import { computeSunriseSunset } from '../helpers/sun/sun.core';
 import type { DatabaseExecutor, DatabaseTransaction } from '../database/client';
+import { computeSunriseSunset } from '../helpers/sun/sun.core';
 import { clearEditionPunchHistoryWithin } from '../punch/punch.service';
 import { clearEditionRoster } from '../runner/runner.service';
-import { selectCurrentEdition } from './edition-selection.core';
 import {
-  claimEditionInSetup,
-  deleteEdition,
-  didLockEditionWithin,
-  didUpdateEditionStatus,
+  type EditionFields,
+  type EditionPart,
+  mergeSetupEdition,
+  type SeenEdition,
+} from './edition.core';
+import {
+  didDeleteEditionInSetup,
   findEditionBySlug,
+  findEditionForUpdate,
+  didInsertEdition,
   keepEditionWithin,
   type KeptEdition,
-  didInsertEdition,
   listEditions,
-  listEditionsWithin,
-  updateEditionSetup,
+  didUpdateEditionInSetup,
   runInOneTransaction,
+  didUpdateEditionStatus,
   upsertEdition,
 } from './edition.repository';
+import type { UpdateEditionInput } from './edition.schema';
 import type { GpxMetadata, RaceEdition } from './edition.types';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export { hasEdition, keepEditionWithin, type KeptEdition } from './edition.repository';
-export {
-  EDITION_ALREADY_STARTED_REASON,
-  EDITION_ENDS_BEFORE_START_REASON,
-} from '@domain/edition-limits.core';
+export { EDITION_ENDS_BEFORE_START_REASON } from '@domain/edition-limits.core';
+export { EDITION_PART_CHANGED_ERROR } from '@domain/edition-merge.core';
 
 function trackJsonOmittingAbsentSeries(track: GpxTrack): GpxMetadata['trackJson'] {
   const base: GpxMetadata['trackJson'] = { points: track.points };
@@ -42,6 +41,15 @@ function trackJsonOmittingAbsentSeries(track: GpxTrack): GpxMetadata['trackJson'
       : { ...base, pointTimeFractions: track.pointTimeFractions };
   if (track.pointElevations === null) return withTimings;
   return { ...withTimings, pointElevations: track.pointElevations };
+}
+
+function buildGpxMetadata(track: GpxTrack): GpxMetadata {
+  return {
+    distanceMeters: track.distanceMeters,
+    elevationGainMeters: track.elevationGainMeters,
+    trackJson: trackJsonOmittingAbsentSeries(track),
+    startLatLng: track.startLatLng,
+  };
 }
 
 // @FollowsBlueprint named-domain-error
@@ -57,6 +65,20 @@ export class EditionNotFoundError extends Error {
 // @FollowsBlueprint named-domain-error
 export class EditionScheduleInvertedError extends Error {
   override readonly name = 'EditionScheduleInvertedError';
+  constructor(readonly current: RaceEdition | null) {
+    super('startsAt must precede endsAt');
+  }
+}
+
+// @FollowsBlueprint named-domain-error
+export class EditionPartChangedError extends Error {
+  override readonly name = 'EditionPartChangedError';
+  constructor(
+    readonly parts: readonly EditionPart[],
+    readonly current: RaceEdition,
+  ) {
+    super(`${parts.join(', ')} changed meanwhile`);
+  }
 }
 
 // @FollowsBlueprint named-domain-error
@@ -85,7 +107,7 @@ export interface CreateEditionInput {
 // @FollowsBlueprint service-orchestration
 export async function createEdition(input: CreateEditionInput): Promise<RaceEdition> {
   if (!isEditionScheduleOrdered(input.startsAt, input.endsAt)) {
-    throw new EditionScheduleInvertedError('startsAt must precede endsAt');
+    throw new EditionScheduleInvertedError(null);
   }
 
   const track = parseGpx(input.gpxXml);
@@ -99,12 +121,7 @@ export async function createEdition(input: CreateEditionInput): Promise<RaceEdit
     sunriseAt,
     sunsetAt,
     intervalMinutes: input.intervalMinutes ?? DEFAULT_INTERVAL_MINUTES,
-    gpx: {
-      distanceMeters: track.distanceMeters,
-      elevationGainMeters: track.elevationGainMeters,
-      trackJson: trackJsonOmittingAbsentSeries(track),
-      startLatLng: track.startLatLng,
-    },
+    gpx: buildGpxMetadata(track),
     status: 'setup',
   };
   addWideEventFields({
@@ -124,6 +141,31 @@ export async function getEdition(slug: string): Promise<RaceEdition> {
   if (edition === null) throw new EditionNotFoundError(`edition "${slug}" not found`);
   addWideEventFields({ 'edition.slug': edition.slug, 'edition.status': edition.status });
   return edition;
+}
+
+export async function lockEdition(executor: DatabaseExecutor, slug: string): Promise<RaceEdition> {
+  const edition = await findEditionForUpdate(executor, slug);
+  if (edition === null) throw new EditionNotFoundError(`edition "${slug}" not found`);
+  addWideEventFields({ 'edition.slug': edition.slug, 'edition.status': edition.status });
+  return edition;
+}
+
+export async function requireEditionWithin(
+  executor: DatabaseTransaction,
+  slug: string,
+): Promise<KeptEdition> {
+  const edition = await keepEditionWithin(executor, slug);
+  if (edition === null) throw new EditionNotFoundError(`edition "${slug}" not found`);
+  return edition;
+}
+
+export async function runInKeptEdition<Result>(
+  slug: string,
+  work: (edition: KeptEdition) => Promise<Result>,
+): Promise<Result> {
+  return await runInOneTransaction(async (executor) =>
+    work(await requireEditionWithin(executor, slug)),
+  );
 }
 
 export async function getEditionOrNull(slug: string): Promise<RaceEdition | null> {
@@ -158,23 +200,17 @@ export async function createEditionFromInput(
   });
 }
 
-export interface ReplaceEditionFromIsoInput extends Omit<
-  UpdateSetupEditionInput,
-  'startsAt' | 'endsAt'
-> {
-  readonly startsAt?: string | undefined;
-  readonly endsAt?: string | undefined;
-}
-
 export async function replaceEditionFromInput(
   slug: string,
-  input: ReplaceEditionFromIsoInput,
+  { seen, ...input }: UpdateEditionInput,
 ): Promise<RaceEdition> {
-  const { startsAt, endsAt, ...unchangedInShape } = input;
   return replaceSetupEdition(slug, {
-    ...unchangedInShape,
-    ...(startsAt === undefined ? {} : { startsAt: new Date(startsAt) }),
-    ...(endsAt === undefined ? {} : { endsAt: new Date(endsAt) }),
+    displayName: input.displayName,
+    startsAt: new Date(input.startsAt),
+    endsAt: new Date(input.endsAt),
+    intervalMinutes: input.intervalMinutes ?? seen.intervalMinutes,
+    ...(input.gpxXml === undefined ? {} : { gpxXml: input.gpxXml }),
+    seen: { ...seen, startsAt: new Date(seen.startsAt), endsAt: new Date(seen.endsAt) },
   });
 }
 
@@ -196,111 +232,56 @@ export async function transitionEditionStatus(
   const edition = await getEdition(slug);
   addWideEventFields({ 'edition.to_status': status });
   if (edition.status === status) return;
-  if (!(await didUpdateEditionStatus(slug, status))) {
-    throw new EditionNotFoundError(`edition "${slug}" not found`);
-  }
+  if (!(await didUpdateEditionStatus(slug, status))) throw new EditionNotFoundError(slug);
 }
 
-export interface UpdateSetupEditionInput {
-  readonly displayName?: string | undefined;
-  readonly startsAt?: Date | undefined;
-  readonly endsAt?: Date | undefined;
-  readonly intervalMinutes?: number | undefined;
-  readonly gpxXml?: string | undefined;
-  readonly seen?: SeenValues | undefined;
-}
-
-function buildReplacedEdition(
-  existing: RaceEdition,
-  input: UpdateSetupEditionInput,
-  newTrack: GpxTrack | null,
-): RaceEdition {
-  const startLatLng = newTrack?.startLatLng ?? existing.gpx.startLatLng;
-  const startsAt = input.startsAt ?? existing.startsAt;
-  const { sunriseAt, sunsetAt } = computeSunriseSunset(startLatLng, startsAt);
-  return {
-    ...existing,
-    displayName: input.displayName ?? existing.displayName,
-    startsAt,
-    endsAt: input.endsAt ?? existing.endsAt,
-    sunriseAt,
-    sunsetAt,
-    intervalMinutes: input.intervalMinutes ?? existing.intervalMinutes,
-    gpx:
-      newTrack === null
-        ? existing.gpx
-        : {
-            distanceMeters: newTrack.distanceMeters,
-            elevationGainMeters: newTrack.elevationGainMeters,
-            trackJson: trackJsonOmittingAbsentSeries(newTrack),
-            startLatLng: newTrack.startLatLng,
-          },
-  };
-}
-
-export async function requireEditionWithin(
-  executor: DatabaseTransaction,
-  slug: string,
-): Promise<KeptEdition> {
-  const edition = await keepEditionWithin(executor, slug);
-  if (edition === null) throw new EditionNotFoundError(`edition "${slug}" not found`);
-  return edition;
-}
-
-export async function runInKeptEdition<Result>(
-  slug: string,
-  work: (edition: KeptEdition) => Promise<Result>,
-): Promise<Result> {
-  return await runInOneTransaction(async (executor) =>
-    work(await requireEditionWithin(executor, slug)),
-  );
-}
-
-export async function lockEditionWithin(executor: DatabaseExecutor, slug: string): Promise<void> {
-  if (!(await didLockEditionWithin(executor, slug))) {
-    throw new EditionNotFoundError(`edition "${slug}" not found`);
-  }
-}
-
-async function claimSetupEdition(executor: DatabaseExecutor, slug: string): Promise<RaceEdition> {
-  const claimed = await claimEditionInSetup(executor, slug);
-  if (claimed === null) {
-    await getEdition(slug);
-    throw new EditionNotInSetupError(slug);
-  }
-  addWideEventFields({ 'edition.slug': claimed.slug, 'edition.status': claimed.status });
-  return claimed;
+export interface UpdateSetupEditionInput extends EditionFields {
+  readonly gpxXml?: string;
+  readonly seen: SeenEdition;
 }
 
 // @FollowsBlueprint service-orchestration
 export async function replaceSetupEdition(
   slug: string,
-  input: UpdateSetupEditionInput,
+  { seen, gpxXml, ...wanted }: UpdateSetupEditionInput,
 ): Promise<RaceEdition> {
+  const newGpx = gpxXml === undefined ? null : buildGpxMetadata(parseGpx(gpxXml));
+  addWideEventFields({ 'edition.has_new_track': newGpx !== null });
   return await runInOneTransaction(async (executor) => {
-    const existing = await claimSetupEdition(executor, slug);
-    const newTrack =
-      input.gpxXml === undefined || input.gpxXml.length === 0 ? null : parseGpx(input.gpxXml);
-    addWideEventFields({ 'edition.has_new_track': newTrack !== null });
-    const replaced = buildReplacedEdition(existing, input, newTrack);
-    refuseUnseenChange(input.seen, replaced, existing);
-    if (!isEditionScheduleOrdered(replaced.startsAt, replaced.endsAt)) {
-      throw new EditionScheduleInvertedError('startsAt must precede endsAt');
+    const saved = await lockEdition(executor, slug);
+    if (saved.status !== 'setup') throw new EditionNotInSetupError(slug);
+    const { merged, conflicts } = mergeSetupEdition({ seen, wanted, newGpx, saved });
+    if (conflicts.length > 0) {
+      addWideEventFields({ 'edition.conflicting_parts': conflicts.join(', ') });
+      throw new EditionPartChangedError(conflicts, saved);
     }
-    await updateEditionSetup(executor, slug, replaced);
+    if (!isEditionScheduleOrdered(merged.startsAt, merged.endsAt)) {
+      throw new EditionScheduleInvertedError(saved);
+    }
+    const replaced: RaceEdition = {
+      ...saved,
+      ...merged,
+      ...computeSunriseSunset(merged.gpx.startLatLng, merged.startsAt),
+    };
+    if (!(await didUpdateEditionInSetup(executor, slug, replaced))) {
+      throw new EditionNotInSetupError(slug);
+    }
     return replaced;
   });
 }
 
 export async function removeSetupEdition(slug: string): Promise<RaceEdition | null> {
-  return await runInOneTransaction(async (executor) => {
-    await lockEditionWithin(executor, slug);
-    await claimSetupEdition(executor, slug);
+  const existing = await getEdition(slug);
+  if (existing.status !== 'setup') throw new EditionNotInSetupError(slug);
+  const editions = await listEditions();
+  await runInOneTransaction(async (executor) => {
+    if (!(await didDeleteEditionInSetup(executor, slug))) throw new EditionNotInSetupError(slug);
     await clearEditionPunchHistoryWithin(executor, slug);
     await clearEditionRoster(executor, slug);
-    await deleteEdition(executor, slug);
-    return selectCurrentEdition(await listEditionsWithin(executor));
   });
+  const nextCurrent = selectCurrentEdition(editions.filter((edition) => edition.slug !== slug));
+  addWideEventFields({ 'edition.next_current_slug': nextCurrent?.slug });
+  return nextCurrent;
 }
 
 export async function seedEdition(edition: RaceEdition): Promise<void> {

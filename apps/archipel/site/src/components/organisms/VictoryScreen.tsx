@@ -1,10 +1,10 @@
 import { ActionRow } from '@site/components/atoms/ActionRow';
-import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { TableButton } from '@site/components/atoms/TableButton';
 import { PageShell } from '@site/components/atoms/PageShell';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { ScoreRow } from '@site/components/molecules/ScoreRow';
+import { SeatFace } from '@site/components/molecules/SeatFace';
 import { CreateGroupForm } from '@site/components/organisms/groups/CreateGroupForm';
 import type { GameCache } from '@site/lib/game-cache.core';
 import {
@@ -19,7 +19,6 @@ import { measureGameLength } from '@site/lib/rush-screen.core';
 import { countMinutes } from '@site/lib/history/history-format.utils';
 import { measureRecordedSeconds } from '@domain/views/record-view.core';
 import { usePlayerNames } from '@site/lib/player-name.hook';
-import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
@@ -29,6 +28,10 @@ interface VictoryScreenProps {
   readonly hasRematchFailed: boolean;
   readonly onRematch: (step: RematchStep) => void;
 }
+
+const CROWN_SIZE = 128;
+const ROBOT_IN_THE_CROWN = { size: 56, drop: 0 } as const;
+const PERSON_UNDER_THE_CROWN = { size: 44, drop: 22 } as const;
 
 // @FollowsBlueprint organism-presentational
 export function VictoryScreen({
@@ -47,7 +50,8 @@ export function VictoryScreen({
   const { view } = cache;
   const ranked = rankSeats(projectPanels(cache), view.winner);
   const winner = ranked.find((panel) => panel.seat === view.winner) ?? ranked[0];
-  const paint = winner === undefined ? null : paintPlayerColour(winner.colour);
+  const isRobot = winner !== undefined && winner.botLevel !== null;
+  const face = isRobot ? ROBOT_IN_THE_CROWN : PERSON_UNDER_THE_CROWN;
   const length = measureGameLength(view);
   const isRush = length.unit === 'rolls';
   const minutes = countMinutes(measureRecordedSeconds(cache.log));
@@ -56,14 +60,14 @@ export function VictoryScreen({
     <PageShell>
       <div className="flex shrink-0 flex-col items-center gap-1 pt-2">
         <span className="relative flex h-32 w-32 items-center justify-center">
-          <GameIcon concept="ui.winner" size={128} className="text-gold absolute inset-0" />
-          {paint === null ? null : (
-            <span className="relative">
-              <ColourDisc fill={paint.body} ink={paint.ink} size={56} />
+          <GameIcon concept="ui.winner" size={CROWN_SIZE} className="text-sun absolute inset-0" />
+          {winner === undefined ? null : (
+            <span className="relative" style={{ top: face.drop }}>
+              <SeatFace colour={winner.colour} isBot={isRobot} size={face.size} />
             </span>
           )}
         </span>
-        <h1 className="font-display text-headline text-center">
+        <h1 className="font-display text-headline text-center wrap-anywhere">
           {winner === undefined ? '' : t('victory.wins', { name: nameOf(winner.seat) })}
         </h1>
         <p className="text-ink-soft text-label flex items-center gap-1">
@@ -85,6 +89,7 @@ export function VictoryScreen({
             rank={index + 1}
             name={nameOf(panel.seat)}
             colour={panel.colour}
+            isBot={panel.botLevel !== null}
             points={panel.points}
             settlementsBuilt={countBuildings(view, panel.seat, 'settlement')}
             citiesBuilt={countBuildings(view, panel.seat, 'city')}
@@ -118,18 +123,20 @@ export function VictoryScreen({
             onPress={() => navigateTo({ name: 'group', groupId: keptGroupId })}
           >
             <GameIcon concept="ui.groups" size={20} />
-            <span className="truncate">{t('victory.openGroup')}</span>
+            <span className="truncate narrow:text-sm">{t('victory.openGroup')}</span>
           </TableButton>
         ) : null}
         {canKeepGroup && keptGroupId === null ? (
           <TableButton tone="paper" size="bar" onPress={() => setIsGrouping(true)}>
             <GameIcon concept="ui.groups" size={20} />
-            <span className="truncate">{t('victory.keepGroup')}</span>
+            <span className="truncate narrow:text-sm">{t('victory.keepGroup')}</span>
           </TableButton>
         ) : null}
       </ActionRow>
       {hasRematchFailed ? (
-        <p className="text-no text-center text-sm">{t('victory.rematchFailed')}</p>
+        <p role="alert" className="text-no text-center text-sm">
+          {t('victory.rematchFailed')}
+        </p>
       ) : null}
       {isRematchOffered ? (
         <TableButton

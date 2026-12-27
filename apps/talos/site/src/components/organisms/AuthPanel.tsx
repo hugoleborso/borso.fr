@@ -34,11 +34,12 @@ function readAuthFailure(error: unknown): AuthFailure {
 }
 
 interface StepProps {
+  readonly onAttempt: () => void;
   readonly onSignedIn: () => void;
   readonly onFailure: (error: unknown) => void;
 }
 
-function SignInStep({ onSignedIn, onFailure }: StepProps): JSX.Element {
+function SignInStep({ onAttempt, onSignedIn, onFailure }: StepProps): JSX.Element {
   const { t } = useTranslation();
   const signIn = usePasskeySignIn();
   return (
@@ -48,6 +49,7 @@ function SignInStep({ onSignedIn, onFailure }: StepProps): JSX.Element {
       className="w-full"
       disabled={signIn.isPending}
       onClick={() => {
+        onAttempt();
         signIn.mutate(undefined, { onSuccess: onSignedIn, onError: onFailure });
       }}
     >
@@ -56,12 +58,13 @@ function SignInStep({ onSignedIn, onFailure }: StepProps): JSX.Element {
   );
 }
 
-function RegisterStep({ onSignedIn, onFailure }: StepProps): JSX.Element {
+function RegisterStep({ onAttempt, onSignedIn, onFailure }: StepProps): JSX.Element {
   const { t } = useTranslation();
   const register = useRegisterPasskey();
   const form = useForm({
     defaultValues: { code: '' },
     onSubmit: async ({ value }) => {
+      onAttempt();
       await register.mutateAsync(value.code.trim()).then(onSignedIn, onFailure);
     },
   });
@@ -128,6 +131,9 @@ export function AuthPanel(): JSX.Element {
         {isSupported ? null : <Notice tone="danger">{t('auth.unsupported')}</Notice>}
         {session.isSuccess && isSupported ? (
           <Step
+            onAttempt={() => {
+              setFailure(undefined);
+            }}
             onSignedIn={() => {
               void navigate('/', { replace: true });
             }}

@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  applySettingsChange,
   buildDefaultEditionSettings,
   isShotgunOpen,
-  listUnseenSettings,
+  mergeEditionSettings,
   projectPublicRegistrationSettings,
   selectRelayPriceCents,
   selectSeatCounts,
@@ -98,83 +97,64 @@ describe('edition settings', () => {
   });
 });
 
-describe('applySettingsChange', () => {
-  const SAVED = {
+describe('mergeEditionSettings', () => {
+  const saved = {
     ...buildDefaultEditionSettings('lepin-2027'),
-    shotgunOpensAt: OPENING,
-    organiserEmails: ['camille@example.fr'],
     priceCents: 4_000,
+    updatedAt: OPENING,
   };
-
-  it('keeps every setting the change does not name', () => {
-    expect(applySettingsChange(SAVED, {})).toEqual(SAVED);
-    expect(applySettingsChange(SAVED, { soloSeats: 60 })).toEqual({ ...SAVED, soloSeats: 60 });
+  const { stations, organiserEmails, ...unpriced } = buildDefaultEditionSettings('lepin-2027');
+  const withPrices = (priceCents: number | null, relayPriceCents: number | null) => ({
+    fields: { ...unpriced, priceCents, relayPriceCents },
+    stations,
+    organiserEmails,
   });
 
-  it('moves the opening, or closes it', () => {
-    const moved = applySettingsChange(SAVED, { shotgunOpensAt: '2027-02-01T11:00:00Z' });
-    expect(moved.shotgunOpensAt).toEqual(new Date('2027-02-01T11:00:00Z'));
-    expect(applySettingsChange(SAVED, { shotgunOpensAt: null }).shotgunOpensAt).toBeNull();
+  it('keeps the relay team price a form showed when the bib price it came from changes', () => {
+    const { merged, conflicts } = mergeEditionSettings(
+      withPrices(4_000, 4_000),
+      withPrices(5_000, 4_000),
+      saved,
+    );
+    expect(merged).toMatchObject({ priceCents: 5_000, relayPriceCents: 4_000 });
+    expect(conflicts).toEqual([]);
   });
 
-  it('writes each organiser once, in lower case', () => {
-    const change = { organiserEmails: ['Louis@Example.fr', 'louis@example.fr'] };
-    expect(applySettingsChange(SAVED, change).organiserEmails).toEqual(['louis@example.fr']);
+  it('keeps a first relay team price beside a first bib price set by another organiser', () => {
+    const { merged, conflicts } = mergeEditionSettings(
+      withPrices(null, null),
+      withPrices(null, 10_000),
+      saved,
+    );
+    expect(merged).toMatchObject({ priceCents: 4_000, relayPriceCents: 10_000 });
+    expect(conflicts).toEqual([]);
   });
 
-  it('keeps what a relay team pays when only the bib price changes', () => {
-    expect(applySettingsChange(SAVED, { priceCents: 5_000 })).toMatchObject({
-      priceCents: 5_000,
-      relayPriceCents: 4_000,
+  it('takes a relay team price two organisers both emptied', () => {
+    const { merged, conflicts } = mergeEditionSettings(
+      withPrices(4_000, 9_000),
+      withPrices(4_000, null),
+      { ...saved, relayPriceCents: null },
+    );
+    expect(merged).toMatchObject({ priceCents: 4_000, relayPriceCents: null });
+    expect(conflicts).toEqual([]);
+  });
+
+  it('refuses to empty a relay team price another organiser changed', () => {
+    const { conflicts } = mergeEditionSettings(withPrices(4_000, 9_000), withPrices(4_000, null), {
+      ...saved,
+      relayPriceCents: 10_000,
     });
-    expect(
-      applySettingsChange(SAVED, { priceCents: 5_000, relayPriceCents: 9_000 }).relayPriceCents,
-    ).toBe(9_000);
-  });
-});
-
-describe('listUnseenSettings', () => {
-  const PRICED = { ...buildDefaultEditionSettings('lepin-2027'), priceCents: 4_000 };
-
-  function listUnseen(
-    seenRelayPrice: number | null,
-    change: { readonly priceCents?: number; readonly relayPriceCents?: number | null },
-    stored: { readonly priceCents: number | null; readonly relayPriceCents: number | null },
-  ): readonly string[] {
-    const existing = { ...PRICED, ...stored };
-    const changed = applySettingsChange(existing, change);
-    return listUnseenSettings({ relayPriceCents: seenRelayPrice }, changed, existing);
-  }
-
-  it('names a relay price another organiser changed to a different one', () => {
-    const repriced = { priceCents: 4_000, relayPriceCents: 9_000 };
-    expect(listUnseen(10_000, { relayPriceCents: 11_000 }, repriced)).toEqual(['relayPriceCents']);
-    expect(listUnseen(10_000, { relayPriceCents: null }, repriced)).toEqual(['relayPriceCents']);
-    const emptied = { priceCents: 4_000, relayPriceCents: null };
-    expect(listUnseen(10_000, { relayPriceCents: 11_000 }, emptied)).toEqual(['relayPriceCents']);
+    expect(conflicts).toEqual([{ part: 'relayPriceCents', stationName: null }]);
   });
 
-  it('names no relay price its author saw, as it is stored or as a team pays it', () => {
-    const emptied = { priceCents: 4_000, relayPriceCents: null };
-    expect(listUnseen(4_000, { relayPriceCents: 11_000 }, emptied)).toEqual([]);
-    expect(listUnseen(null, { relayPriceCents: 11_000 }, emptied)).toEqual([]);
-  });
-
-  it('names no relay price asked for as it is stored or as a team pays it', () => {
-    const emptied = { priceCents: 4_000, relayPriceCents: null };
-    expect(listUnseen(9_000, { relayPriceCents: null }, emptied)).toEqual([]);
-    expect(listUnseen(9_000, { relayPriceCents: null, priceCents: 5_000 }, emptied)).toEqual([]);
-    expect(listUnseen(9_000, { relayPriceCents: 4_000 }, emptied)).toEqual([]);
-    const typed = { priceCents: 4_000, relayPriceCents: 4_000 };
-    expect(listUnseen(9_000, { relayPriceCents: null }, typed)).toEqual([]);
-  });
-
-  it('names every other setting that moved unseen, and none for a page that says nothing seen', () => {
-    const changed = applySettingsChange(PRICED, { priceCents: 6_000, soloSeats: 60 });
-    expect(listUnseenSettings({ priceCents: 3_000, soloSeats: 40 }, changed, PRICED)).toEqual([
-      'priceCents',
-      'soloSeats',
-    ]);
-    expect(listUnseenSettings(undefined, changed, PRICED)).toEqual([]);
+  it('names the relay team price both changed, and leaves the edition its own', () => {
+    const { merged, conflicts } = mergeEditionSettings(
+      withPrices(4_000, 4_000),
+      withPrices(4_000, 9_000),
+      { ...saved, relayPriceCents: 10_000 },
+    );
+    expect(conflicts).toEqual([{ part: 'relayPriceCents', stationName: null }]);
+    expect(merged.editionSlug).toBe('lepin-2027');
   });
 });

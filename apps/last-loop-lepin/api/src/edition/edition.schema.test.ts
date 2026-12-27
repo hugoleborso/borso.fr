@@ -120,13 +120,21 @@ describe('createEditionInputSchema', () => {
 });
 
 describe('updateEditionInputSchema', () => {
-  it('drops the slug, which the path carries, and takes any field alone', () => {
-    expect(updateEditionInputSchema.parse({ displayName: 'Lépin', slug: 'lepin-2028' })).toEqual({
-      displayName: 'Lépin',
-    });
+  it('drops the slug, which the path carries, and lets the trace stay as it is', () => {
+    const fields = { displayName: 'Lépin 2026', startsAt, endsAt };
+    const trackDigest = 1_627_175_943;
+    expect(
+      updateEditionInputSchema.safeParse({
+        ...fields,
+        seen: { ...fields, intervalMinutes: 60, trackDigest },
+      }).success,
+    ).toBe(true);
+  });
+
+  it('refuses a change that does not say what its author saw', () => {
     expect(
       updateEditionInputSchema.safeParse({ displayName: 'Lépin 2026', startsAt, endsAt }).success,
-    ).toBe(true);
+    ).toBe(false);
   });
 });
 

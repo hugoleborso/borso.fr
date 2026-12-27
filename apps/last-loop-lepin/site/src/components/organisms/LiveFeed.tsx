@@ -1,6 +1,6 @@
 import clsx from 'clsx';
-import type { TFunction } from 'i18next';
 import { useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { formatHourMinute, formatLoopDuration } from '../../lib/formatters.utils';
 import { Show } from '../atoms/Show';
@@ -96,7 +96,7 @@ export function LiveFeed({ entries, followedSlugs }: LiveFeedProps) {
                     DOT_CLASS_BY_KIND[entry.kind],
                   )}
                 />
-                <span className="min-w-0 text-[14px]">
+                <span className="min-w-0 break-words text-[14px]">
                   <b>{who}</b> {what}
                 </span>
               </li>

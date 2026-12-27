@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
   type FetchStub,
+  holdAnswer,
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
@@ -117,6 +118,29 @@ describe('the sign-in panel', () => {
     renderPanel();
     await submitStartCode();
     expect(await screen.findByText('Connexion impossible')).toBeTruthy();
+  });
+
+  it.each([
+    { registered: false, button: 'Créer la passkey' },
+    { registered: true, button: 'Se connecter avec une passkey' },
+  ])('takes the failure away when « $button » is pressed again', async ({ registered, button }) => {
+    const held = holdAnswer<Response>();
+    const answers = [async () => await Promise.reject(new TypeError('Failed to fetch'))];
+    fetchStub = stubFetch(async (request) => {
+      if (new URL(request.url).pathname !== '/api/session')
+        return await (answers.shift()?.() ?? held.promise);
+      return jsonResponse({ signedIn: false, registered });
+    });
+    renderPanel();
+    if (registered) fireEvent.click(await screen.findByRole('button', { name: button }));
+    else await submitStartCode();
+    expect(await screen.findByText('Connexion impossible')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: button }));
+    await waitFor(() => {
+      expect(screen.queryByText('Connexion impossible')).toBeNull();
+    });
+    held.resolve(jsonResponse({ error: 'refus' }, 401));
+    expect(await screen.findByText(registered ? 'Passkey refusée' : 'Code incorrect')).toBeTruthy();
   });
 
   it('says the passkey is refused when signing in with it is', async () => {

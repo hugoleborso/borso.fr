@@ -8,7 +8,6 @@ export const MINIMUM_INTERVAL_MINUTES = 1;
 export const MAXIMUM_INTERVAL_MINUTES = 240;
 export const DEFAULT_INTERVAL_MINUTES = 60;
 
-export const EDITION_ALREADY_STARTED_REASON = 'edition-already-started' as const;
 export const EDITION_ENDS_BEFORE_START_REASON = 'ends-before-start' as const;
 
 export function isEditionScheduleOrdered(startsAt: Date, endsAt: Date): boolean {

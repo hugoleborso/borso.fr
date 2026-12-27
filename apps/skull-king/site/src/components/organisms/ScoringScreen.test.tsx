@@ -7,7 +7,16 @@ const stage = prepareStage();
 
 beforeEach(() => {
   const game = makeFixtureGame('scoring', 9);
-  stage.show(<ScoringScreen game={game} onScores={vi.fn()} onRoundClosed={vi.fn()} />, { game });
+  stage.show(
+    <ScoringScreen
+      game={game}
+      moveFailure={null}
+      onMovePhase={vi.fn()}
+      onScores={vi.fn()}
+      onRoundClosed={vi.fn()}
+    />,
+    { game },
+  );
 });
 
 describe('ScoringScreen', () => {

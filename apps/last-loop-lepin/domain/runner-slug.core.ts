@@ -1,5 +1,4 @@
-export const MINIMUM_RUNNER_SLUG_LENGTH = 2;
-export const MAXIMUM_RUNNER_SLUG_LENGTH = 64;
+import { MAXIMUM_RUNNER_SLUG_LENGTH, MINIMUM_RUNNER_SLUG_LENGTH } from './runner-limits.core';
 
 const DIACRITIC_PATTERN = /[\u0300-\u036F]/g;
 const NON_SLUG_PATTERN = /[^a-z0-9]+/g;

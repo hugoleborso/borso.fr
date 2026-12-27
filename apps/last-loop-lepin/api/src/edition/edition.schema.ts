@@ -1,4 +1,3 @@
-import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 import { integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import {
@@ -94,10 +93,17 @@ export const createEditionInputSchema = z.object({
   gpxXml: z.string().min(1),
 });
 
-export const updateEditionInputSchema = createEditionInputSchema
-  .omit({ slug: true })
-  .extend({ seen: seenValuesSchema })
-  .partial();
+export const updateEditionInputSchema = createEditionInputSchema.omit({ slug: true }).extend({
+  gpxXml: z.string().min(1).optional(),
+  seen: createEditionInputSchema
+    .omit({ slug: true, gpxXml: true })
+    .required({ intervalMinutes: true })
+    .extend({
+      trackDigest: z.number(),
+    }),
+});
+
+export type UpdateEditionInput = z.infer<typeof updateEditionInputSchema>;
 
 export const editionStatusUpdateSchema = z.object({
   status: z.enum(['setup', 'live', 'finished']),

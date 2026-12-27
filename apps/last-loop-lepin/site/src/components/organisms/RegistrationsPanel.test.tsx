@@ -1,12 +1,13 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import french from '../../i18n/fr.json';
 import { i18next } from '../../i18n/i18n';
-import { ApiError } from '../../lib/api-error';
 import type { AdminRegistrationRowDto, RaceEditionDto } from '../../lib/race.types';
+import { AdminFailure } from './AdminFailure';
+import type { AdminErrorMessage } from './admin-errors.core';
 
 const EDITION: RaceEditionDto = {
   slug: 'lepin-2027',
@@ -46,28 +47,37 @@ const ROW: AdminRegistrationRowDto = {
   bibLabel: '1',
 };
 
-const HOLDING_ROW: AdminRegistrationRowDto = {
+const BOB: AdminRegistrationRowDto = {
   ...ROW,
   requestId: 'request-2',
-  status: 'holding',
-  paymentStatus: 'unpaid',
-  displayName: 'Bob Roux',
-  usesPassword: false,
+  displayName: 'Bob Petit',
+  email: 'bob@example.test',
 };
 
-const action = vi.hoisted((): { failure: unknown } => ({ failure: null }));
+const listRows = vi.fn((): readonly AdminRegistrationRowDto[] => [ROW]);
+const runAction = vi.fn();
 
 vi.mock('../../lib/queries/registration.queries', () => ({
-  useAdminRegistrations: () => ({ data: { registrations: [ROW, HOLDING_ROW] }, isSuccess: true }),
-  useAdminRegistrationAction: () => ({
-    mutate: (_variables: unknown, { onError }: { onError: (error: unknown) => void }) => {
-      onError(action.failure);
-    },
-    isPending: false,
-  }),
+  useAdminRegistrations: () => ({ data: { registrations: listRows() }, isSuccess: true }),
+  useAdminRegistrationAction: () => ({ mutateAsync: runAction, isPending: false }),
 }));
 
 const { RegistrationsPanel } = await import('./RegistrationsPanel');
+
+function OrganiserPage() {
+  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
+  return (
+    <QueryClientProvider client={new QueryClient()}>
+      <AdminFailure failure={failure} />
+      <RegistrationsPanel
+        edition={EDITION}
+        locale="fr"
+        failure={failure}
+        onFailureChange={setFailure}
+      />
+    </QueryClientProvider>
+  );
+}
 
 // @FollowsBlueprint test-component-render
 describe('RegistrationsPanel', () => {
@@ -84,12 +94,18 @@ describe('RegistrationsPanel', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    listRows.mockReset();
   });
 
   it('asks for the new password in a sheet, so the rows of the list keep their height', async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <RegistrationsPanel edition={EDITION} locale="fr" />
+        <RegistrationsPanel
+          edition={EDITION}
+          locale="fr"
+          failure={null}
+          onFailureChange={vi.fn()}
+        />
       </QueryClientProvider>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Nouveau mot de passe' }));
@@ -101,42 +117,86 @@ describe('RegistrationsPanel', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it.each([
-    ['a lost session', new ApiError(401, null), french.common['session-lost']],
-    ['a lost network', new TypeError('Failed to fetch'), french.common['no-connection']],
-    [
-      'an edition that is gone',
-      new ApiError(404, { error: 'edition-not-found' }),
-      french.admin.setup['edition-gone'],
-    ],
-  ])('says %s in words when a payment fails', async (_name, failure, message) => {
-    action.failure = failure;
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <RegistrationsPanel edition={EDITION} locale="fr" />
-      </QueryClientProvider>,
+  it('says that a refund was not marked, until the next try', async () => {
+    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    runAction.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(<OrganiserPage />);
+    const refund = screen.getByRole('button', { name: 'Marquer remboursé' });
+    await userEvent.click(refund);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Une erreur est survenue. Réessaie.',
     );
-    await userEvent.click(
-      screen.getByRole('button', { name: french.admin.registrations.action.paid }),
-    );
-    expect(await screen.findByText(message)).toBeDefined();
+    runAction.mockResolvedValueOnce(undefined);
+    await userEvent.click(refund);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(runAction).toHaveBeenCalledTimes(2);
   });
 
-  it('says that the edition is gone when a withdrawal is refused', async () => {
-    action.failure = new ApiError(404, { error: 'edition-not-found' });
-    vi.stubGlobal('confirm', () => true);
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <RegistrationsPanel edition={EDITION} locale="fr" />
-      </QueryClientProvider>,
+  it('says inside the sheet that a new password was not set', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    render(<OrganiserPage />);
+    await userEvent.click(screen.getByRole('button', { name: 'Nouveau mot de passe' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Nouveau mot de passe' }));
+    await userEvent.type(sheet.getByLabelText('Mot de passe provisoire'), 'boucle-de-juin-2027');
+    await userEvent.click(sheet.getByRole('button', { name: 'Définir' }));
+    expect((await sheet.findByRole('alert')).textContent).toBe(
+      'Réinitialisation impossible. Réessaie.',
     );
-    const [, holdingRow] = screen.getAllByRole('listitem');
-    if (holdingRow === undefined) throw new Error('the list shows no second entry');
-    await userEvent.click(
-      within(holdingRow).getByRole('button', {
-        name: french.admin.registrations.action.withdrawn,
-      }),
+    await userEvent.click(sheet.getByRole('button', { name: 'Fermer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Nouveau mot de passe' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps the refused password of a runner out of the sheet of another', async () => {
+    listRows.mockReturnValue([ROW, BOB]);
+    const refusals: (() => void)[] = [];
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Promise<Response>((_resolve, reject) => {
+          refusals.push(() => {
+            reject(new TypeError('Failed to fetch'));
+          });
+        }),
     );
-    expect(await screen.findByText("Cette édition n'existe plus.")).toBeDefined();
+    render(<OrganiserPage />);
+    const [openAlice, openBob] = screen.getAllByRole('button', { name: 'Nouveau mot de passe' });
+    await userEvent.click(openAlice!);
+    const sheet = within(screen.getByRole('dialog'));
+    await userEvent.type(sheet.getByLabelText('Mot de passe provisoire'), 'boucle-de-juin-2027');
+    await userEvent.click(sheet.getByRole('button', { name: 'Définir' }));
+    await userEvent.click(sheet.getByRole('button', { name: 'Fermer' }));
+    await userEvent.click(openBob!);
+    refusals.pop()?.();
+    await waitFor(() => {
+      expect(document.querySelectorAll('[role=alert]')).toHaveLength(1);
+    });
+    expect(within(screen.getByRole('dialog')).queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps the refused refund of a runner out of the sheet of another', async () => {
+    listRows.mockReturnValue([ROW, BOB]);
+    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    vi.stubGlobal('fetch', async () => new Promise<Response>(() => undefined));
+    const refusals: (() => void)[] = [];
+    runAction.mockImplementationOnce(
+      async () =>
+        new Promise<void>((_resolve, reject) => {
+          refusals.push(() => {
+            reject(new TypeError('Failed to fetch'));
+          });
+        }),
+    );
+    render(<OrganiserPage />);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Marquer remboursé' })[1]!);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Nouveau mot de passe' })[0]!);
+    const sheet = within(screen.getByRole('dialog'));
+    await userEvent.type(sheet.getByLabelText('Mot de passe provisoire'), 'boucle-de-juin-2027');
+    await userEvent.click(sheet.getByRole('button', { name: 'Définir' }));
+    refusals.pop()?.();
+    await waitFor(() => {
+      expect(document.querySelectorAll('[role=alert]')).toHaveLength(1);
+    });
+    expect(sheet.queryByRole('alert')).toBeNull();
   });
 });

@@ -47,6 +47,11 @@ export async function upsertOrganiserEmails(write: OrganiserListWrite): Promise<
 }
 
 // @FollowsBlueprint repository-row-mapper
+export async function findEditionSettings(editionSlug: string): Promise<EditionSettings | null> {
+  return findEditionSettingsWithin(getDatabase(), editionSlug);
+}
+
+// @FollowsBlueprint repository-row-mapper
 export async function findEditionSettingsWithin(
   executor: DatabaseExecutor,
   editionSlug: string,
@@ -65,13 +70,13 @@ export async function findEditionSettingsWithin(
   };
 }
 
-// @FollowsBlueprint repository-row-mapper
-export async function findEditionSettings(editionSlug: string): Promise<EditionSettings | null> {
-  return await findEditionSettingsWithin(getDatabase(), editionSlug);
-}
-
 export interface EditionSettingsWrite extends Omit<EditionSettings, 'updatedAt'> {
   readonly updatedAt: Date;
+}
+
+// @FollowsBlueprint repository-idempotent-upsert
+export async function upsertEditionSettings(write: EditionSettingsWrite): Promise<void> {
+  await upsertEditionSettingsWithin(getDatabase(), write);
 }
 
 // @FollowsBlueprint repository-idempotent-upsert
@@ -88,11 +93,6 @@ export async function upsertEditionSettingsWithin(
     .insert(editionSettingsTable)
     .values(values)
     .onConflictDoUpdate({ target: editionSettingsTable.editionSlug, set: values });
-}
-
-// @FollowsBlueprint repository-idempotent-upsert
-export async function upsertEditionSettings(write: EditionSettingsWrite): Promise<void> {
-  await upsertEditionSettingsWithin(getDatabase(), write);
 }
 
 // @FollowsBlueprint repository-query

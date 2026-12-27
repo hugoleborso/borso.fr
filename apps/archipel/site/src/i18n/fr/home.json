@@ -1,12 +1,13 @@
 {
   "title": "Archipel",
-  "lobbyOpen": "Salon ouvert",
-  "gameLive": "Partie en cours",
-  "yourTurn": "à toi",
-  "resume": "Reprendre",
+  "resume": {
+    "lobby": "Retourner au salon",
+    "game": "Reprendre la partie",
+    "ownTurn": "Reprendre la partie, à toi de jouer"
+  },
   "create": "Créer",
   "join": "Rejoindre",
-  "solo": "Solo rapide",
+  "solo": "Solo contre 3 robots",
   "failed": "Impossible de créer la partie. Réessaie.",
   "joinTitle": "Entre le code",
   "code": "Code de la partie",

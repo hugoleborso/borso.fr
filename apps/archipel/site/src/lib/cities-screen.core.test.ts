@@ -100,6 +100,7 @@ describe('projectImprovementTracks', () => {
         level: 1,
         top: 5,
         commodity: 'paper',
+        cost: 2,
         improve,
         hasMetropolis: false,
       },
@@ -108,6 +109,7 @@ describe('projectImprovementTracks', () => {
         level: 4,
         top: 5,
         commodity: 'cloth',
+        cost: 5,
         improve: null,
         hasMetropolis: true,
       },
@@ -116,10 +118,18 @@ describe('projectImprovementTracks', () => {
         level: 0,
         top: 5,
         commodity: 'coin',
+        cost: 1,
         improve: null,
         hasMetropolis: false,
       },
     ]);
+  });
+
+  it('has no next cost on a track at its top', () => {
+    const improvements = { science: 5, trade: 4, politics: 0 };
+    const seats = CITIES.seats.map((seat) => (seat.seat === 0 ? { ...seat, improvements } : seat));
+    const view = withCities({ cities: { ...CITIES, seats } });
+    expect(projectImprovementTracks(view).map(({ cost }) => cost)).toStrictEqual([null, 5, 1]);
   });
 
   it('shows no track to a spectator or outside the city expansion', () => {

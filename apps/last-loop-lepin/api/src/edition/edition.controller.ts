@@ -11,9 +11,10 @@ import {
   EditionAlreadyExistsError,
   EditionNotFoundError,
   EditionNotInSetupError,
+  EditionPartChangedError,
   EditionScheduleInvertedError,
-  EDITION_ALREADY_STARTED_REASON,
   EDITION_ENDS_BEFORE_START_REASON,
+  EDITION_PART_CHANGED_ERROR,
   getAllEditions,
   getCurrentEdition,
   getEdition,
@@ -88,10 +89,19 @@ const adminEditionRouter = new Hono()
         if (error instanceof EditionNotFoundError)
           return context.json({ error: 'edition-not-found' }, 404);
         if (error instanceof EditionNotInSetupError)
-          return context.json({ error: EDITION_ALREADY_STARTED_REASON }, 409);
+          return context.json({ error: 'edition-already-started' }, 409);
+        if (error instanceof EditionPartChangedError)
+          return context.json(
+            { error: EDITION_PART_CHANGED_ERROR, parts: error.parts, current: error.current },
+            409,
+          );
         if (error instanceof EditionScheduleInvertedError)
           return context.json(
-            { error: error.message, reason: EDITION_ENDS_BEFORE_START_REASON },
+            {
+              error: error.message,
+              reason: EDITION_ENDS_BEFORE_START_REASON,
+              current: error.current,
+            },
             400,
           );
         if (error instanceof GpxParseError)
@@ -105,13 +115,13 @@ const adminEditionRouter = new Hono()
   .delete('/:slug', async (context) => {
     const slug = context.req.param('slug');
     try {
-      const edition = await removeSetupEdition(slug);
-      return context.json({ slug, deleted: true, edition });
+      const currentEdition = await removeSetupEdition(slug);
+      return context.json({ slug, deleted: true, currentEdition });
     } catch (error) {
       if (error instanceof EditionNotFoundError)
         return context.json({ error: 'edition-not-found' }, 404);
       if (error instanceof EditionNotInSetupError)
-        return context.json({ error: EDITION_ALREADY_STARTED_REASON }, 409);
+        return context.json({ error: 'edition-already-started' }, 409);
       throw error;
     }
   })

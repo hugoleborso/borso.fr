@@ -75,6 +75,13 @@ describe('listRunnerSlugCandidates', () => {
     ]);
   });
 
+  it('keeps the counter inside the 64 characters a punch takes', () => {
+    const candidates = listRunnerSlugCandidates('a'.repeat(80), 10);
+    expect(candidates[0]).toBe('a'.repeat(64));
+    expect(candidates[1]).toBe(`${'a'.repeat(62)}-2`);
+    expect(candidates[9]).toBe(`${'a'.repeat(61)}-10`);
+  });
+
   it('falls back to a plain word when the name keeps no slug character', () => {
     expect(listRunnerSlugCandidates('🦊', 1)).toEqual(['runner']);
   });

@@ -15,7 +15,7 @@ const HALF = 2;
 
 const BADGE_STYLE = {
   icon: { fill: 'var(--color-no)', stroke: 'var(--color-on-dark)' },
-  figure: { fill: 'var(--color-parchment-light)', stroke: 'var(--color-no)' },
+  figure: { fill: 'var(--color-panel)', stroke: 'var(--color-no)' },
 } as const;
 
 // @FollowsBlueprint molecule-presentational

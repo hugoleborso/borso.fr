@@ -156,9 +156,11 @@ describe('formatEuros', () => {
 describe('selectProfileErrorKey', () => {
   it('names a lost session and a lost network', () => {
     expect(selectProfileErrorKey(new ApiError(401, { error: 'sign-in-required' }))).toBe(
-      'common.session-lost',
+      'admin.session-expired',
     );
-    expect(selectProfileErrorKey(new TypeError('Failed to fetch'))).toBe('common.no-connection');
+    expect(selectProfileErrorKey(new TypeError('Failed to fetch'))).toBe(
+      'self-punch.no-connection',
+    );
   });
 
   it('leaves every other failure to its own sentence', () => {
@@ -176,7 +178,7 @@ describe('selectFailedReadKey', () => {
 
   it('names the first read that failed with nothing to show', () => {
     const refused = { data: undefined, error: new ApiError(401, null) };
-    expect(selectFailedReadKey(false, [answered, refused, lost])).toBe('common.session-lost');
+    expect(selectFailedReadKey(false, [answered, refused, lost])).toBe('admin.session-expired');
   });
 
   it('names nothing while a read waits, or when a second read failed after an answer', () => {

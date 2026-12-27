@@ -19,13 +19,14 @@ export interface TradeDesk {
   readonly moment: TradeMoment;
   readonly offer: TradeOffer | null;
   readonly canSend: boolean;
+  readonly bankTrade: Action | null;
   readonly liftCard: (card: HandCard) => void;
   readonly dropGiven: (card: HandCard) => void;
   readonly cycleReceived: (card: HandCard) => void;
   readonly answer: (kind: 'accept' | 'refuse') => void;
   readonly sendOnOffer: (compose: (offer: OfferId) => Action) => void;
   readonly sendDraft: () => void;
-  readonly tradeWithBank: (exchange: Action | null) => void;
+  readonly tradeWithBank: () => void;
   readonly withdraw: () => void;
   readonly cancel: () => void;
 }
@@ -45,9 +46,11 @@ export function useTradeDesk(
   const table = showOpenTrades(view, play, draft);
   const moment = selectTradeMoment(table);
   const offer = moment.kind === 'none' ? null : moment.offer;
+  const isCounter = moment.kind === 'incoming-offer';
   const withdraw = (onDone?: () => void) => {
     if (openOffer !== null) send(trade.composeWithdraw(openOffer.id), onDone);
   };
+  const bankTrade = trade.findBankTrade(draft, view.legalActions);
   const redraft = (change: (from: trade.TradeDraft) => trade.TradeDraft) => {
     const { isPending } = play;
     if (!isPending) withdraw();
@@ -63,6 +66,7 @@ export function useTradeDesk(
     moment,
     offer,
     canSend: trade.isDraftComplete(draft) && !play.isPending,
+    bankTrade,
     liftCard: (card) => {
       if (!canLiftHandCards(view)) return;
       redraft((from) => trade.liftCard(from, card, view.ownHand?.hand ?? {}));
@@ -72,11 +76,13 @@ export function useTradeDesk(
     answer: (kind) => sendOnOffer((offerId) => trade.composeAnswer(offerId, kind)),
     sendOnOffer,
     sendDraft: () => {
-      if (openOffer === null) sendOffer();
+      if (isCounter) {
+        sendOnOffer((offerId) => trade.composeCounter(draft, offerId));
+      } else if (openOffer === null) sendOffer();
       else withdraw(sendOffer);
     },
-    tradeWithBank: (exchange) => {
-      if (exchange !== null) send(exchange, reset);
+    tradeWithBank: () => {
+      if (bankTrade !== null) send(bankTrade, reset);
     },
     withdraw: () => withdraw(),
     cancel: () => {

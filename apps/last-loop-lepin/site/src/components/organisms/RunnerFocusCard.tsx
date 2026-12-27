@@ -6,6 +6,7 @@ import { initialsAvatar } from '../../lib/initials.utils';
 import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import { composeEditionRunnerPath } from '../../routes/route.core';
+import { WhenRead } from '../molecules/WhenRead';
 import { FollowStar } from './FollowStar';
 import { type RunnerFocus, selectFocusRankLabel, selectFocusWhereLabel } from './runner-focus.core';
 import { StationTimeline } from './StationTimeline';
@@ -34,6 +35,7 @@ interface RunnerFocusCardProps {
   readonly loopFraction: number | null;
   readonly follow: FocusFollowControls | null;
   readonly isRaceOver: boolean;
+  readonly isPositionRead: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -44,6 +46,7 @@ export function RunnerFocusCard({
   loopFraction,
   follow,
   isRaceOver,
+  isPositionRead,
 }: RunnerFocusCardProps) {
   const { t, i18n } = useTranslation();
   const { runner } = focus.entry;
@@ -93,7 +96,9 @@ export function RunnerFocusCard({
           />
         ))}
       </div>
-      <StationTimeline nodes={focus.nodes} loopIndex={focus.loopIndex} />
+      <WhenRead isRead={isPositionRead}>
+        <StationTimeline nodes={focus.nodes} loopIndex={focus.loopIndex} />
+      </WhenRead>
       {listPresent(focus.arrival)
         .filter(() => !isRaceOver)
         .map((arrival) => (

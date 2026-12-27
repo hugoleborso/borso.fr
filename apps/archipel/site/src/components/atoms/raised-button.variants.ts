@@ -2,8 +2,8 @@
 export type RaisedButtonTone = 'go' | 'paper' | 'stop' | 'chosen';
 
 export const RAISED_BUTTON_CLASS_BY_TONE: Readonly<Record<RaisedButtonTone, string>> = {
-  go: 'brass-button face-go text-action font-semibold',
-  paper: 'brass-button face-paper text-row font-semibold',
-  stop: 'brass-button face-stop text-row font-semibold',
-  chosen: 'brass-button face-brass text-row font-semibold',
+  go: 'raised-button face-main font-display text-action',
+  paper: 'raised-button face-quiet font-display text-row',
+  stop: 'raised-button face-destructive font-display text-row',
+  chosen: 'raised-button face-chosen font-display text-row',
 };

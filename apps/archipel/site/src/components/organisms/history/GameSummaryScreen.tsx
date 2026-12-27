@@ -119,7 +119,7 @@ export function GameSummaryScreen({
         <>
           <FinalBoard code={code} seatColours={listSeatColours(answer.seats)} />
           <p className="flex min-h-11 items-center gap-2">
-            <Crown aria-hidden="true" className="text-gold-deep size-5 shrink-0" />
+            <Crown aria-hidden="true" className="text-sun size-5 shrink-0" />
             {winner === null ? (
               <span className="flex-1">{t('summary.noWinner')}</span>
             ) : (
@@ -128,7 +128,7 @@ export function GameSummaryScreen({
                 <span className="min-w-0 flex-1 text-base leading-5 wrap-anywhere">
                   {nameSeat(winner)}
                 </span>
-                <span className="font-display shrink-0 font-semibold">
+                <span className="font-display shrink-0">
                   {t('summary.winnerPoints', { count: winner.points })}
                 </span>
               </>

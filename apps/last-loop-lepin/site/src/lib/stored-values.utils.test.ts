@@ -1,6 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { STORED_EDITION_FIELDS } from '../components/organisms/edition-form.core';
-import { STORED_SETTINGS_FIELDS } from '../components/organisms/registration-settings-form.core';
 import { STORED_PROFILE_FIELDS } from '../components/organisms/shotgun-card.core';
 import { i18next } from '../i18n/i18n';
 import { SUPPORTED_LANGUAGES } from '../i18n/i18n.utils';
@@ -65,18 +63,18 @@ describe('describeStoredValues', () => {
   });
 
   it.each([
-    ['fr', 'Nom et 1 autre', 'Nom et 4 autres'],
-    ['en', 'Name and 1 other', 'Name and 4 others'],
+    ['fr', 'Date de naissance et 1 autre', 'Date de naissance et 4 autres'],
+    ['en', 'Date of birth and 1 other', 'Date of birth and 4 others'],
   ])('names the first of several fields and counts the others in %s', async (locale, two, five) => {
     await i18next.changeLanguage(locale);
     const describe = (fields: readonly string[]) =>
       describeStoredValues(
         i18next,
-        STORED_EDITION_FIELDS.map((field) => ({ ...field, read: () => 'x' })),
+        STORED_PROFILE_FIELDS.map((field) => ({ ...field, read: () => 'x' })),
         { stored: null, refusal: refuse(fields) },
       );
-    expect(describe(['endsAt', 'displayName'])).toBe(two);
-    expect(describe(STORED_EDITION_FIELDS.map(({ field }) => field))).toBe(five);
+    expect(describe(['phone', 'birthDate'])).toBe(two);
+    expect(describe(STORED_PROFILE_FIELDS.map(({ field }) => field))).toBe(five);
   });
 
   it('says nothing for a change that was saved', () => {
@@ -86,7 +84,6 @@ describe('describeStoredValues', () => {
 
 const COLUMNS_AT_375_PIXELS = 50;
 const LONGEST_NAME = 120;
-const FORMS = [STORED_EDITION_FIELDS, STORED_SETTINGS_FIELDS, STORED_PROFILE_FIELDS];
 
 function countLines(sentence: string): number {
   let lines = 1;
@@ -111,21 +108,19 @@ describe('the sentence of a refused change', () => {
     'holds in two lines at 375 pixels in %s, whatever was refused',
     async (locale) => {
       await i18next.changeLanguage(locale);
-      const sentences = FORMS.flatMap((form) => {
-        const names = form.map(({ field }) => field);
-        const refusals = names.flatMap((name, index) => [[name], names.slice(index)]);
-        return listLongValues().flatMap((value) =>
-          refusals.map((fields) =>
-            i18next.t('common.changed-meanwhile', {
-              values: describeStoredValues(
-                i18next,
-                form.map(({ field, labelKey }) => ({ field, labelKey, read: () => value })),
-                { stored: null, refusal: refuse(fields) },
-              ),
-            }),
-          ),
-        );
-      });
+      const names = STORED_PROFILE_FIELDS.map(({ field }) => field);
+      const refusals = names.flatMap((name, index) => [[name], names.slice(index)]);
+      const sentences = listLongValues().flatMap((value) =>
+        refusals.map((fields) =>
+          i18next.t('common.changed-meanwhile', {
+            values: describeStoredValues(
+              i18next,
+              STORED_PROFILE_FIELDS.map((field) => ({ ...field, read: () => value })),
+              { stored: null, refusal: refuse(fields) },
+            ),
+          }),
+        ),
+      );
       expect(sentences.filter((sentence) => countLines(sentence) > 2)).toEqual([]);
     },
   );

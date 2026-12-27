@@ -32,7 +32,7 @@ export function useGpxFile(): GpxFileState {
   }
 
   function forgetFile(sent: File | null): void {
-    setFile((current) => (current === sent ? null : current));
+    setFile((held) => (held === sent ? null : held));
   }
 
   async function readText(): Promise<string | null> {

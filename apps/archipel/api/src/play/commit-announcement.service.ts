@@ -1,5 +1,5 @@
 import type { ActionRecord, Actor, Refusal } from '@domain/action.types';
-import type { LoadedGame } from '../games/games.service';
+import { describePlayedLog, type LoadedGame } from '../games/games.service';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';
 import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
 import { broadcastGame, readPresenceOf } from '../realtime/realtime.service';
@@ -30,7 +30,7 @@ async function broadcastCommitted(committed: Commit): Promise<void> {
   const { game, state, records } = committed.loaded;
   const presence = await readPresenceOf(game.code);
   await broadcastGame(
-    game.code,
+    describePlayedLog(committed.loaded),
     withScheduledDeadlines(state, presence.absences, records),
     listFreshRecords(committed),
   );

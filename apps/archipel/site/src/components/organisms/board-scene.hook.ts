@@ -53,7 +53,8 @@ export function useBoardScene(
     awaited,
     areHints,
   });
-  const { board, settings, legalActions } = shown.view;
+  const { board, settings, legalActions, viewer } = shown.view;
+  const hasControls = viewer.kind !== 'replay';
   const movingFrom = useMemo(
     () => readHeldMove(held, moment, listBoardTargets(legalActions, null, null)),
     [held, moment, legalActions],
@@ -73,7 +74,10 @@ export function useBoardScene(
     merchant: composed.merchant,
   });
   const scene = useMemo(() => ({ ...composed, figures, merchant }), [composed, figures, merchant]);
-  const opening = useMemo(() => openLayout(layout, viewport), [layout, viewport]);
+  const opening = useMemo(
+    () => openLayout(layout, viewport, hasControls),
+    [layout, viewport, hasControls],
+  );
   const opened = useMemo(
     () => openBoard({ layout, drawsSea, figures, merchant }, viewport, opening),
     [layout, drawsSea, figures, merchant, viewport, opening],

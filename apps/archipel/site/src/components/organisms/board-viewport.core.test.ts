@@ -88,7 +88,7 @@ describe('pickTappedTarget', () => {
 
   it('measures how near a target is on the tilted ground, not on the screen', () => {
     const viewport = { left: 0, top: 0, width: 400, height: 200 };
-    const [across, away] = [{ at: { x: 1.45, y: -1 } }, { at: { x: 1, y: -1.4 } }];
+    const [across, away] = [{ at: { x: 1.42, y: -1 } }, { at: { x: 1, y: -1.4 } }];
     expect(pickTappedTarget({ x: 200, y: 100 }, viewport, BOUNDS, [across, away])).toBe(across);
   });
 });

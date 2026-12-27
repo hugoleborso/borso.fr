@@ -11,10 +11,7 @@ export function StepDots({ count, current }: StepDotsProps) {
       {Array.from({ length: count }, (_, index) => (
         <span
           key={index}
-          className={clsx(
-            'h-1.5 w-6 rounded-full',
-            index === current ? 'bg-gold' : 'bg-parchment-light',
-          )}
+          className={clsx('h-1.5 w-6 rounded-full', index === current ? 'bg-sun' : 'bg-panel')}
         />
       ))}
     </span>

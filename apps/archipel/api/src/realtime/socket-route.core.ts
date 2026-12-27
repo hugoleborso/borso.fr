@@ -1,4 +1,4 @@
-import { parseTableEntryFrame } from '@domain/table-entry.core';
+import { parseTableEntryFrame, type SeaMode } from '@domain/table-entry.core';
 
 export interface SocketEvent {
   readonly requestContext: { readonly connectionId?: string; readonly routeKey?: string };
@@ -16,6 +16,7 @@ export type SocketRoute =
       readonly connectionId: string;
       readonly joinCode: string;
       readonly token: string | null;
+      readonly sea: SeaMode | null;
     };
 
 export type AdmittingRoute = Extract<SocketRoute, { readonly kind: 'admit' }>;
@@ -40,7 +41,7 @@ function selectAdmission(query: SocketEvent['queryStringParameters']): SocketRou
 function selectEntry(connectionId: string, body: SocketEvent['body']): SocketRoute {
   const entry = parseTableEntryFrame(body);
   if (entry === null) return { kind: 'ignore' };
-  return { kind: 'enter', connectionId, joinCode: entry.code, token: entry.token };
+  return { kind: 'enter', connectionId, joinCode: entry.code, token: entry.token, sea: entry.sea };
 }
 
 // @FollowsBlueprint core-reading-a-vendor-event

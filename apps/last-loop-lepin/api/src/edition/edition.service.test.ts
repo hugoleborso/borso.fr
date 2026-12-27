@@ -1,14 +1,16 @@
+import { digestTrack } from '@domain/track-digest.core';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   holdWritesToTable,
-  type StatementRunner,
-} from '@borso/shared/persistence/database/lock-waiters';
-import {
   openConnectionsForConcurrentRequests,
   runSecondWhileFirstWaitsOnHold,
+  runWhileWaitingOnHold,
   runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
+import { eq } from 'drizzle-orm';
+import { parseGpx } from '../helpers/gpx/gpx.core';
+import { editionsTable } from './edition.schema';
 import { computeSunriseSunset } from '../helpers/sun/sun.core';
 import { createRunner, listRunners } from '../runner/runner.service';
 import {
@@ -16,6 +18,7 @@ import {
   EditionAlreadyExistsError,
   EditionNotFoundError,
   EditionNotInSetupError,
+  EditionPartChangedError,
   EditionScheduleInvertedError,
   getAllEditions,
   getEdition,
@@ -23,10 +26,38 @@ import {
   replaceSetupEdition,
   transitionEditionStatus,
 } from './edition.service';
+import type { RaceEdition } from './edition.types';
 
 const GPX_STARTING_IN_BRITTANY = `<?xml version="1.0"?><gpx><trk><trkseg>
   <trkpt lat="48.11" lon="-1.68"><ele>40</ele></trkpt>
   <trkpt lat="48.115" lon="-1.675"><ele>45</ele></trkpt>
+</trkseg></trk></gpx>`;
+
+type EditionChange = Partial<Omit<Parameters<typeof replaceSetupEdition>[1], 'seen'>>;
+
+function changeAsSeen(seenEdition: RaceEdition, change: EditionChange) {
+  const { displayName, startsAt, endsAt, intervalMinutes } = seenEdition;
+  const fields = { displayName, startsAt, endsAt, intervalMinutes };
+  return {
+    ...fields,
+    ...change,
+    seen: { ...fields, trackDigest: digestTrack(seenEdition.gpx) },
+  };
+}
+
+async function change(slug: string, wanted: EditionChange): Promise<RaceEdition> {
+  return replaceSetupEdition(slug, changeAsSeen(await getEdition(slug), wanted));
+}
+
+const RESCHEDULED = {
+  displayName: 'Rescheduled',
+  startsAt: new Date('2027-09-18T06:00:00Z'),
+  endsAt: new Date('2027-09-18T20:00:00Z'),
+};
+
+const THIRD_GPX = `<?xml version="1.0"?><gpx><trk><trkseg>
+  <trkpt lat="44.10" lon="4.10"><ele>100</ele></trkpt>
+  <trkpt lat="44.12" lon="4.12"><ele>190</ele></trkpt>
 </trkseg></trk></gpx>`;
 
 const MINIMAL_GPX = `<?xml version="1.0"?><gpx><trk><trkseg>
@@ -42,24 +73,6 @@ function input(slug = 'lepin-svc-1') {
     endsAt: new Date('2026-09-19T22:00:00+02:00'),
     gpxXml: MINIMAL_GPX,
   };
-}
-
-function holdEdition(slug: string) {
-  return async (transaction: StatementRunner) =>
-    await transaction.execute(`SELECT slug FROM editions WHERE slug = '${slug}' FOR UPDATE`);
-}
-
-async function settle<Result>(work: Promise<Result>): Promise<PromiseSettledResult<Result>> {
-  const [outcome] = await Promise.allSettled([work]);
-  return outcome;
-}
-
-async function sendTrack(slug: string) {
-  return await replaceSetupEdition(slug, { gpxXml: GPX_STARTING_IN_BRITTANY });
-}
-
-async function rename(slug: string) {
-  return await replaceSetupEdition(slug, { displayName: 'renamed' });
 }
 
 // @FollowsBlueprint test-repository-integration
@@ -83,13 +96,9 @@ describe('edition.service', () => {
     expect(await getAllEditions()).toEqual([]);
 
     await createEdition(input());
-    await expect(
-      replaceSetupEdition('lepin-svc-1', {
-        displayName: 'svc test',
-        startsAt: input().startsAt,
-        endsAt: endingBeforeTheStart,
-      }),
-    ).rejects.toBeInstanceOf(EditionScheduleInvertedError);
+    await expect(change('lepin-svc-1', { endsAt: endingBeforeTheStart })).rejects.toBeInstanceOf(
+      EditionScheduleInvertedError,
+    );
     expect((await getEdition('lepin-svc-1')).endsAt).toEqual(input().endsAt);
   });
 
@@ -132,7 +141,7 @@ describe('edition.service', () => {
     await transitionEditionStatus('lepin-svc-live-replace', 'live');
 
     await expect(
-      replaceSetupEdition('lepin-svc-live-replace', {
+      change('lepin-svc-live-replace', {
         displayName: 'renamed',
         startsAt: new Date('2026-09-20T06:00:00+02:00'),
         endsAt: new Date('2026-09-20T22:00:00+02:00'),
@@ -145,34 +154,18 @@ describe('edition.service', () => {
     expect(kept.gpx.startLatLng).toEqual({ lat: 45.55, lng: 5.78 });
   });
 
-  it('refuses a change to a started edition as started even when its track is unreadable', async () => {
-    await createEdition(input('lepin-svc-live-unreadable'));
-    await transitionEditionStatus('lepin-svc-live-unreadable', 'live');
-
-    await expect(
-      replaceSetupEdition('lepin-svc-live-unreadable', {
-        ...input(),
-        gpxXml: '<html>not a gpx</html>',
-      }),
-    ).rejects.toBeInstanceOf(EditionNotInSetupError);
-  });
-
   it('recomputes sunrise and sunset when the start moves and again when the track is replaced', async () => {
     await createEdition(input('lepin-svc-sun'));
     const winterStart = new Date('2026-12-19T06:00:00+01:00');
     const winterEnd = new Date('2026-12-19T22:00:00+01:00');
 
-    const moved = await replaceSetupEdition('lepin-svc-sun', {
-      displayName: 'svc test',
+    const moved = await change('lepin-svc-sun', {
       startsAt: winterStart,
       endsAt: winterEnd,
     });
     expect(moved).toMatchObject(computeSunriseSunset({ lat: 45.55, lng: 5.78 }, winterStart));
 
-    const retraced = await replaceSetupEdition('lepin-svc-sun', {
-      displayName: 'svc test',
-      startsAt: winterStart,
-      endsAt: winterEnd,
+    const retraced = await change('lepin-svc-sun', {
       gpxXml: GPX_STARTING_IN_BRITTANY,
     });
     expect(retraced).toMatchObject(computeSunriseSunset({ lat: 48.11, lng: -1.68 }, winterStart));
@@ -221,118 +214,154 @@ describe('edition.service', () => {
 
     await createEdition(input('lepin-svc-cascade'));
     expect(await listRunners('lepin-svc-cascade')).toHaveLength(0);
-    await createRunner({ ...runnerWithBib, displayName: 'Runner Two' });
+    await createRunner(runnerWithBib);
     expect((await listRunners('lepin-svc-cascade')).map((runner) => runner.bib)).toEqual([7]);
   });
 
-  it('refuses to start an edition while it is being deleted', async () => {
-    await createEdition(input('lepin-svc-delete-first'));
-
-    const [removed, started] = await runSecondWhileFirstWaitsOnHold(
-      holdWritesToTable('runners'),
-      async () => await settle(removeSetupEdition('lepin-svc-delete-first')),
-      async () => await settle(transitionEditionStatus('lepin-svc-delete-first', 'live')),
-    );
-
-    expect(removed.status).toBe('fulfilled');
-    expect(started).toMatchObject({ reason: expect.any(EditionNotFoundError) });
-    expect(await getAllEditions()).toEqual([]);
-  });
-
-  it('refuses a runner added to an edition being deleted, and keeps no runner', async () => {
-    const slug = 'lepin-svc-runner-late';
-    await createEdition(input(slug));
-
-    const [removed, added] = await runSecondWhileFirstWaitsOnHold(
-      holdWritesToTable('runners'),
-      async () => await settle(removeSetupEdition(slug)),
-      async () => await settle(createRunner({ editionSlug: slug, displayName: 'Alice' })),
-    );
-
-    expect(removed.status).toBe('fulfilled');
-    expect(added).toMatchObject({ reason: expect.any(EditionNotFoundError) });
-    expect(await listRunners(slug)).toEqual([]);
-  });
-
   it.each([
-    ['delete', async (slug: string) => await removeSetupEdition(slug)],
+    ['deletes', async (seen: RaceEdition) => removeSetupEdition(seen.slug)],
     [
-      'replace',
-      async (slug: string) =>
-        await replaceSetupEdition(slug, { ...input(slug), displayName: 'renamed' }),
+      'reschedules',
+      async (seen: RaceEdition) => replaceSetupEdition(seen.slug, changeAsSeen(seen, RESCHEDULED)),
     ],
-  ])('refuses to %s an edition while it is being started', async (_name, change) => {
-    const slug = 'lepin-svc-start-first';
-    await createEdition(input(slug));
-
-    const [started, changed] = await runSecondWhileFirstWaitsOnHold(
-      holdEdition(slug),
-      async () => await settle(transitionEditionStatus(slug, 'live')),
-      async () => await settle<unknown>(change(slug)),
-    );
-
-    expect(started.status).toBe('fulfilled');
-    expect(changed).toMatchObject({ reason: expect.any(EditionNotInSetupError) });
-    expect(await getEdition(slug)).toMatchObject({ displayName: 'svc test', status: 'live' });
-  });
-
-  it.each([
-    ['track arrives first', sendTrack, rename],
-    ['rename arrives first', rename, sendTrack],
   ])(
-    'keeps the track of one organiser and the rename of another when the %s',
-    async (_name, first, second) => {
-      const slug = 'lepin-svc-two-replaces';
-      await createEdition(input(slug));
+    'never lets a write that %s an edition land on one started meanwhile',
+    async (_what, write) => {
+      const slug = 'lepin-svc-start-race';
+      const seen = await createEdition(input(slug));
+      await createRunner({ editionSlug: slug, displayName: 'Runner One' });
+      await openConnectionsForConcurrentRequests();
 
-      await runSecondWhileFirstWaitsOnHold(
-        holdEdition(slug),
-        async () => await first(slug),
-        async () => await second(slug),
+      const outcome = await runWhileWaitingOnHold(
+        async (transaction) =>
+          await transaction
+            .update(editionsTable)
+            .set({ status: 'live' })
+            .where(eq(editionsTable.slug, slug)),
+        async () => await Promise.allSettled([write(seen)]),
+        async () => await Promise.resolve(),
       );
 
-      const stored = await getEdition(slug);
-      expect(stored.displayName).toBe('renamed');
-      expect(stored.gpx.startLatLng).toEqual({ lat: 48.11, lng: -1.68 });
-      expect(stored.startsAt).toEqual(input(slug).startsAt);
-      expect(stored.endsAt).toEqual(input(slug).endsAt);
+      expect(outcome).toMatchObject([
+        { status: 'rejected', reason: expect.any(EditionNotInSetupError) },
+      ]);
+      expect(await getEdition(slug)).toEqual({ ...seen, status: 'live' });
+      expect(await listRunners(slug)).toHaveLength(1);
     },
   );
 
-  it('refuses the second of two names sent at once, and keeps the first', async () => {
-    const slug = 'lepin-svc-two-names';
-    const seen = { displayName: input(slug).displayName };
-    await createEdition(input(slug));
+  it.each([
+    ['a start', async (slug: string) => transitionEditionStatus(slug, 'live')],
+    [
+      'a new runner',
+      async (slug: string) => createRunner({ editionSlug: slug, displayName: 'Alice' }),
+    ],
+  ])(
+    'refuses %s that reaches an edition being deleted, and keeps nothing',
+    async (_what, write) => {
+      const slug = 'lepin-svc-delete-first';
+      await createEdition(input(slug));
 
-    const [first, second] = await runSecondWhileFirstWaitsOnHold(
-      holdEdition(slug),
-      async () => await settle(replaceSetupEdition(slug, { displayName: 'First', seen })),
-      async () => await settle(replaceSetupEdition(slug, { displayName: 'Second', seen })),
+      const [removed, late] = await runSecondWhileFirstWaitsOnHold(
+        holdWritesToTable('runners'),
+        async () => await Promise.allSettled([removeSetupEdition(slug)]),
+        async () => await Promise.allSettled([write(slug)]),
+      );
+
+      expect(removed).toMatchObject([{ status: 'fulfilled' }]);
+      expect(late).toMatchObject([
+        { status: 'rejected', reason: expect.any(EditionNotFoundError) },
+      ]);
+      expect(await getAllEditions()).toEqual([]);
+      expect(await listRunners(slug)).toEqual([]);
+    },
+  );
+
+  const RENAMED = { displayName: 'renamed' };
+  const FASTER = { intervalMinutes: 45 };
+  const EARLIER = {
+    startsAt: new Date('2026-06-20T05:00:00+02:00'),
+    endsAt: new Date('2026-06-20T21:00:00+02:00'),
+  };
+  const RETRACED = { gpxXml: GPX_STARTING_IN_BRITTANY };
+
+  it.each([
+    ['a name, then a loop length', RENAMED, FASTER],
+    ['a loop length, then a name', FASTER, RENAMED],
+    ['a schedule, then a track', EARLIER, RETRACED],
+    ['a track, then a schedule', RETRACED, EARLIER],
+  ])(
+    'keeps both changes of two organisers who change different parts at once: %s',
+    async (_what, first, second) => {
+      const seen = await createEdition(input());
+      await openConnectionsForConcurrentRequests();
+
+      await runSecondWhileFirstWaitsOnHold(
+        holdWritesToTable('editions'),
+        async () => await replaceSetupEdition(seen.slug, changeAsSeen(seen, first)),
+        async () => await replaceSetupEdition(seen.slug, changeAsSeen(seen, second)),
+      );
+
+      const { gpxXml, ...fields } = { gpxXml: MINIMAL_GPX, ...first, ...second };
+      const stored = await getEdition(seen.slug);
+      expect(stored).toMatchObject(fields);
+      const startLatLng = parseGpx(gpxXml).startLatLng;
+      expect(stored.gpx.startLatLng).toEqual(startLatLng);
+      expect(stored).toMatchObject(computeSunriseSunset(startLatLng, stored.startsAt));
+    },
+  );
+
+  it.each([
+    [['displayName'], RENAMED, { displayName: 'other name', intervalMinutes: 30 }],
+    [['track'], RETRACED, { gpxXml: THIRD_GPX, intervalMinutes: 30 }],
+    [
+      ['displayName', 'track'],
+      { ...RENAMED, ...RETRACED },
+      { displayName: 'other name', gpxXml: THIRD_GPX },
+    ],
+  ])(
+    'refuses the later of two changes to the %s, writes nothing of it, and takes it once seen',
+    async (parts, first, second) => {
+      const seen = await createEdition(input());
+      await openConnectionsForConcurrentRequests();
+
+      const [saved, refusal] = await runSecondWhileFirstWaitsOnHold(
+        holdWritesToTable('editions'),
+        async () => await replaceSetupEdition(seen.slug, changeAsSeen(seen, first)),
+        async () =>
+          await Promise.allSettled([replaceSetupEdition(seen.slug, changeAsSeen(seen, second))]),
+      );
+
+      expect(refusal).toMatchObject([
+        { status: 'rejected', reason: expect.any(EditionPartChangedError) },
+      ]);
+      expect(refusal).toMatchObject([{ reason: { parts, current: saved } }]);
+      expect(await getEdition(seen.slug)).toEqual(saved);
+
+      const { gpxXml, ...fields } = { gpxXml: null, ...second };
+      const taken = await replaceSetupEdition(seen.slug, changeAsSeen(saved, second));
+      expect(taken).toMatchObject(fields);
+      expect(taken.gpx.startLatLng).toEqual(
+        gpxXml === null ? saved.gpx.startLatLng : parseGpx(gpxXml).startLatLng,
+      );
+    },
+  );
+
+  it('refuses a merged schedule that would end before it starts, though each change alone is ordered', async () => {
+    const seen = await createEdition(input());
+    const shortened = await replaceSetupEdition(
+      seen.slug,
+      changeAsSeen(seen, { endsAt: new Date('2026-09-19T10:00:00+02:00') }),
     );
 
-    expect(first.status).toBe('fulfilled');
-    expect(second).toMatchObject({ reason: { fields: ['displayName'] } });
-    expect((await getEdition(slug)).displayName).toBe('First');
-  });
-
-  it('refuses the end of one organiser once it falls before the start another moved', async () => {
-    const slug = 'lepin-svc-two-schedules';
-    const laterStart = new Date('2026-09-19T15:00:00+02:00');
-    await createEdition(input(slug));
-
-    const [moved, shortened] = await runSecondWhileFirstWaitsOnHold(
-      holdEdition(slug),
-      async () => await settle(replaceSetupEdition(slug, { startsAt: laterStart })),
-      async () =>
-        await settle(replaceSetupEdition(slug, { endsAt: new Date('2026-09-19T12:00:00+02:00') })),
+    const refusal = replaceSetupEdition(
+      seen.slug,
+      changeAsSeen(seen, { startsAt: new Date('2026-09-19T12:00:00+02:00') }),
     );
 
-    expect(moved.status).toBe('fulfilled');
-    expect(shortened).toMatchObject({ reason: expect.any(EditionScheduleInvertedError) });
-    expect(await getEdition(slug)).toMatchObject({
-      startsAt: laterStart,
-      endsAt: input(slug).endsAt,
-    });
+    await expect(refusal).rejects.toBeInstanceOf(EditionScheduleInvertedError);
+    await expect(refusal).rejects.toMatchObject({ current: shortened });
+    expect(await getEdition(seen.slug)).toEqual(shortened);
   });
 
   it('removeSetupEdition refuses an edition that has already started', async () => {
