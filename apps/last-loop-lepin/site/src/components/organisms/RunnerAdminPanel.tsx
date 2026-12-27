@@ -1,4 +1,4 @@
-import { PHOTO_CONTENT_TYPES } from '@domain/runner-limits.core';
+import { MAXIMUM_RUNNER_NAME_LENGTH, PHOTO_CONTENT_TYPES } from '@domain/runner-limits.core';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -112,6 +112,7 @@ export function RunnerAdminPanel({ edition, onFailureChange }: RunnerAdminPanelP
               <form.Field name="displayName">
                 {(field) => (
                   <FormField
+                    maximumLength={MAXIMUM_RUNNER_NAME_LENGTH}
                     id={NAME_FIELD_ID}
                     label={t('admin.runners.name')}
                     value={field.state.value}

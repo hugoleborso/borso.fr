@@ -2,6 +2,7 @@ import { integer, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-co
 import { z } from 'zod';
 import { storedInstantSchema } from '../helpers/validation/stored-value.schema';
 import { SLUG_CHARACTERS_PATTERN } from '@domain/edition-limits.core';
+import { MAXIMUM_STATION_ID_LENGTH } from '@domain/registration-limits.core';
 import { editionSlugSchema } from '../edition/edition.schema';
 import { runnerSlugSchema } from '../runner/runner.schema';
 
@@ -39,8 +40,6 @@ export const stationPassagesTable = pgTable(
     }),
   ],
 );
-
-const MAXIMUM_STATION_ID_LENGTH = 40;
 
 const stationIdSchema = z
   .string()

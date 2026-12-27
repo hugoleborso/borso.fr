@@ -1,6 +1,10 @@
 import { useForm } from '@tanstack/react-form';
 import { useTranslation } from 'react-i18next';
-import { MINIMUM_PASSWORD_LENGTH } from '@domain/account-limits.core';
+import {
+  MAXIMUM_EMAIL_LENGTH,
+  MAXIMUM_PASSWORD_LENGTH,
+  MINIMUM_PASSWORD_LENGTH,
+} from '@domain/account-limits.core';
 import { listWhen } from '../../lib/optional.utils';
 import { usePasswordReset } from '../../lib/queries/auth';
 import { Button } from '../atoms/Button';
@@ -49,6 +53,7 @@ export function PasswordResetForm({
         <form.Field name="email">
           {(field) => (
             <FormField
+              maximumLength={MAXIMUM_EMAIL_LENGTH}
               id={`${idPrefix}-email`}
               label={t('admin.password-reset.email')}
               type="email"
@@ -68,6 +73,7 @@ export function PasswordResetForm({
       <form.Field name="temporaryPassword">
         {(field) => (
           <FormField
+            maximumLength={MAXIMUM_PASSWORD_LENGTH}
             id={`${idPrefix}-temporary-password`}
             label={t('admin.password-reset.temporary-password')}
             value={field.state.value}

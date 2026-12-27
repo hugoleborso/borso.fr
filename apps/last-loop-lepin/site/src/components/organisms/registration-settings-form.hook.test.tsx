@@ -398,9 +398,33 @@ describe('two organisers who change one edition', () => {
     await untilSent(2);
   });
 
+  it('offers a 30th station or organiser, and no 31st', async () => {
+    const organiserEmails = Array.from({ length: 29 }, (_, index) => `o${index}@example.test`);
+    const stations = Array.from({ length: 29 }, (_, index) => buildStation(index));
+    server.settings = { ...SETTINGS, stations, organiserEmails };
+    await openPanels();
+    await userEvent.click(screen.getByRole('tab', { name: config.stations }));
+    await retype(config['station-name'], 'Last');
+    await retype(config['station-kilometres'], '2');
+    await tap(config['add-station']);
+    expect(screen.getByRole('button', { name: '30 postes au plus' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    await userEvent.click(screen.getByRole('tab', { name: config['organisers-tab'] }));
+    await retype(config['organiser-email'], 'last@example.test');
+    await tap(config['add-organiser']);
+    expect(screen.getByRole('button', { name: '30 organisateurs au plus' })).toHaveProperty(
+      'disabled',
+      true,
+    );
+    expect(screen.getByRole('button', { name: config.save })).toHaveProperty('disabled', false);
+  });
+
   it('takes no text longer than the server does', async () => {
     await openPanels();
     expect(screen.getByLabelText(setup.name)).toHaveProperty('maxLength', 120);
+    expect(screen.getByLabelText(setup.slug)).toHaveProperty('maxLength', 64);
     await userEvent.click(screen.getByRole('tab', { name: /^Paiement/ }));
     expect(screen.getByLabelText(config.wero)).toHaveProperty('maxLength', 80);
     expect(screen.getByLabelText(config.whatsapp)).toHaveProperty('maxLength', 500);

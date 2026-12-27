@@ -69,7 +69,7 @@ O4 does not cover them, because each one is wrong before or beside the message.
 - **G19** When both change the same part, the later one is refused and writes nothing. One short sentence names every part both changed. What the organiser typed stays, the fields they did not touch take the saved values, and pressing the button again sends their change.
 - **G20** The sunrise, the sunset and the order of the schedule follow the merged values. An edition that started meanwhile still refuses the change, and keeps its old name. The page then reads the edition again and shows it started.
 - **G21** After a save, the form holds what was saved. A form nobody touched follows a newer read.
-- **G22** A field of the organiser takes no text longer than the server does. With 30 places or 30 organisers, the button that adds one says that 30 is the most and is off. A merge that ends above 30 marks its tab and turns « Enregistrer » off until one is removed.
+- **G22** A text field of Last Loop takes no text longer than the server does, and the slug made from the name of a runner is cut to what the server takes. With 30 places or 30 organisers, the button that adds one says that 30 is the most and is off. A merge that ends above 30 marks its tab and turns « Enregistrer » off until one is removed.
 - **G23** A merged schedule that would end before it starts is said once, under the dates.
 - **G5** A long name stays inside the live feed, and clear of the lines of its row in the follow sheet.
 - **G6** The follow sheet opens without the failure of a follow pressed in the list before. A refused waiver says so under « Signer », and at the bottom of the page when another tab is open.

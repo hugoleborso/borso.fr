@@ -1,4 +1,8 @@
-import { MAXIMUM_STATIONS, MAXIMUM_STATION_NAME_LENGTH } from '@domain/registration-limits.core';
+import {
+  MAXIMUM_STATIONS,
+  MAXIMUM_STATION_NAME_LENGTH,
+  MAXIMUM_TYPED_NUMBER_LENGTH,
+} from '@domain/registration-limits.core';
 import { selectLabel } from '../../lib/label.utils';
 import { useState } from 'react';
 import { Icon } from '../atoms/Icon';
@@ -84,6 +88,7 @@ export function StationListEditor({ stations, locale, onStationsChange }: Statio
           }}
         />
         <FormField
+          maximumLength={MAXIMUM_TYPED_NUMBER_LENGTH}
           id="station-kilometres"
           label={t('admin.config.station-kilometres')}
           value={draft.kilometres}

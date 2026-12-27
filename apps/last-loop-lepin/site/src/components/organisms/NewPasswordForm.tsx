@@ -1,6 +1,6 @@
 import { useForm } from '@tanstack/react-form';
 import { useTranslation } from 'react-i18next';
-import { MINIMUM_PASSWORD_LENGTH } from '@domain/account-limits.core';
+import { MAXIMUM_PASSWORD_LENGTH, MINIMUM_PASSWORD_LENGTH } from '@domain/account-limits.core';
 import { replaceLocation } from '../../lib/navigation';
 import { listPresent } from '../../lib/optional.utils';
 import { useNewPassword } from '../../lib/queries/auth';
@@ -56,6 +56,7 @@ export function NewPasswordForm({ token }: NewPasswordFormProps) {
           <form.Field name="password">
             {(field) => (
               <FormField
+                maximumLength={MAXIMUM_PASSWORD_LENGTH}
                 id={PASSWORD_ID}
                 label={t('account.password.new-password')}
                 type="password"

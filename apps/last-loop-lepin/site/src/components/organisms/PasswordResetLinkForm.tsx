@@ -1,3 +1,4 @@
+import { MAXIMUM_EMAIL_LENGTH } from '@domain/account-limits.core';
 import { useForm } from '@tanstack/react-form';
 import { useTranslation } from 'react-i18next';
 import { listPresent } from '../../lib/optional.utils';
@@ -43,6 +44,7 @@ export function PasswordResetLinkForm({ initialEmail, onBack }: PasswordResetLin
           <form.Field name="email">
             {(field) => (
               <FormField
+                maximumLength={MAXIMUM_EMAIL_LENGTH}
                 id={EMAIL_ID}
                 label={t('account.password.email')}
                 type="email"

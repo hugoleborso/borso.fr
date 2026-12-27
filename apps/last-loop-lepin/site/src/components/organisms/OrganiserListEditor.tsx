@@ -1,3 +1,4 @@
+import { MAXIMUM_EMAIL_LENGTH } from '@domain/account-limits.core';
 import { MAXIMUM_ORGANISERS } from '@domain/registration-limits.core';
 import { selectLabel } from '../../lib/label.utils';
 import { useState } from 'react';
@@ -63,6 +64,7 @@ export function OrganiserListEditor({
         ))}
       </ul>
       <FormField
+        maximumLength={MAXIMUM_EMAIL_LENGTH}
         id="organiser-email"
         label={t('admin.config.organiser-email')}
         type="email"

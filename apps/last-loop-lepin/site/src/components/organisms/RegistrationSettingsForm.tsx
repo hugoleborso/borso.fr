@@ -1,4 +1,9 @@
-import { MAXIMUM_URL_LENGTH, MAXIMUM_WERO_HANDLE_LENGTH } from '@domain/registration-limits.core';
+import {
+  MAXIMUM_IBAN_LENGTH,
+  MAXIMUM_TYPED_NUMBER_LENGTH,
+  MAXIMUM_URL_LENGTH,
+  MAXIMUM_WERO_HANDLE_LENGTH,
+} from '@domain/registration-limits.core';
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectLabel } from '../../lib/label.utils';
@@ -180,6 +185,7 @@ export function RegistrationSettingsForm({
             className="grid grid-cols-2 items-end gap-3 short:gap-1"
           >
             <FormField
+              maximumLength={MAXIMUM_TYPED_NUMBER_LENGTH}
               id="config-price"
               label={t('admin.config.price')}
               value={values.price}
@@ -188,6 +194,7 @@ export function RegistrationSettingsForm({
               }}
             />
             <FormField
+              maximumLength={MAXIMUM_TYPED_NUMBER_LENGTH}
               id="config-relay-price"
               label={t('admin.config.relay-price')}
               value={values.relayPrice}
@@ -210,6 +217,7 @@ export function RegistrationSettingsForm({
           <ShrinkingGap />
           <div className="contents" data-labels="beside">
             <FormField
+              maximumLength={MAXIMUM_IBAN_LENGTH}
               id="config-iban"
               label={t('admin.config.iban')}
               autoComplete="off"

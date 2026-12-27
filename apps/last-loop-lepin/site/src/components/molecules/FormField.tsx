@@ -1,16 +1,18 @@
 import { Input, type InputKind } from '../atoms/Input';
 import { Label } from '../atoms/Label';
 
-interface FormFieldProps {
+type FieldLimit =
+  | { readonly type: 'number'; readonly maximumLength?: never }
+  | { readonly type?: Exclude<InputKind, 'number'>; readonly maximumLength: number };
+
+type FormFieldProps = FieldLimit & {
   readonly id: string;
   readonly label: string;
   readonly value: string;
   readonly onValueChange: (value: string) => void;
   readonly onBlur?: () => void;
-  readonly type?: InputKind;
   readonly required?: boolean;
   readonly minimumLength?: number;
-  readonly maximumLength?: number;
   readonly minimum?: number;
   readonly maximum?: number;
   readonly step?: number;
@@ -18,7 +20,7 @@ interface FormFieldProps {
   readonly disabled?: boolean;
   readonly autoComplete?: string;
   readonly style?: React.CSSProperties;
-}
+};
 
 // @FollowsBlueprint molecule-field
 export function FormField({
