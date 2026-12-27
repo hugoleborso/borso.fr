@@ -646,10 +646,13 @@ export const screenWalk: ScreenWalk = {
     'POST /api/deck-line-events': () => ({ accepted: [] }),
   },
   keptFull: ['GET /api/auth/session'],
-  banner: [
-    answerFetch('/api/review-events', answered(401, {})),
-    run("dispatchEvent(new Event('online'))"),
-  ],
+  banner: {
+    steps: [
+      answerFetch('/api/review-events', answered(401, {})),
+      run("dispatchEvent(new Event('online'))"),
+    ],
+    shows: '[data-band]',
+  },
   wrongScreens: [],
   longestTexts: { openingName: MAX_OPENING_NAME_LENGTH },
 };

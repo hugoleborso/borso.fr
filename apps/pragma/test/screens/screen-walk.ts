@@ -430,11 +430,14 @@ export const screenWalk: ScreenWalk = {
     }),
   },
   device: { 'pragma.session-seen': '1', 'pragma.session-member': viewer.memberId },
-  banner: [
-    {
-      run: "dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: async () => {}, userChoice: new Promise(() => {}) }))",
-    },
-  ],
+  banner: {
+    steps: [
+      {
+        run: "Object.defineProperty(navigator, 'userAgent', { configurable: true, get: () => 'Mozilla/5.0 (iPhone) Safari' }); dispatchEvent(Object.assign(new Event('beforeinstallprompt'), { prompt: async () => {}, userChoice: new Promise(() => {}) }))",
+      },
+    ],
+    shows: '[data-top-strip]',
+  },
   keptFull: ['GET /api/me', 'GET /api/instruments'],
   wrongScreens: ['main [role=alert]:not(.text-ink, .text-ink-soft)'],
   longestTexts: {

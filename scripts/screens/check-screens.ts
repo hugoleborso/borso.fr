@@ -104,6 +104,7 @@ const shots = options.shots === undefined ? null : resolve(options.shots);
 if (shots !== null) mkdirSync(shots, { recursive: true });
 const found: FoundDefect[] = [];
 const measures: string[] = [];
+const bannersSeen = new Set<string>();
 
 interface ScreenScan {
   readonly scrolls: readonly string[];
@@ -185,7 +186,10 @@ async function openVisit(
     wrong.push(`does not show ${visit.shows}`);
   wrong.push(...[...server.unanswered].map((request) => `asks ${request}, which has no answer`));
   for (const condition of visit.conditions) {
-    if (condition === 'banner') await takeSteps(page, walk.banner ?? []);
+    if (condition === 'banner' && walk.banner !== undefined) {
+      await takeSteps(page, walk.banner.steps);
+      if (await page.locator(walk.banner.shows).first().isVisible()) bannersSeen.add(visit.name);
+    }
     if (condition === 'offline') await context.setOffline(true);
     if (condition !== 'plain') await settle(page);
     await measure(page, visit, condition, sizes);
@@ -261,13 +265,23 @@ const [shard = 1, shards = 1] = options.shard.split('/').map(Number);
 const visits = planVisits(screenWalk)
   .filter(({ name }) => named.test(name))
   .filter((_visit, index) => index % shards === shard - 1);
+if (visits.length === 0) {
+  process.stderr.write(`no screen of ${app} matches ${options.only ?? options.shard}\n`);
+  process.exit(1);
+}
 const startedAt = Date.now();
 await walkEveryScreen(screenWalk, visits);
-const lines = [...listRouteFaults(declared, screenWalk), ...describeDefects(found)];
+const isBannerLost =
+  screenWalk.banner !== undefined && options.only === undefined && bannersSeen.size === 0;
+const lines = [
+  ...listRouteFaults(declared, screenWalk),
+  ...(isBannerLost ? ['the banner of the walk shows on no screen'] : []),
+  ...describeDefects(found),
+];
 for (const line of lines) console.log(line);
 const seconds = String(Math.round((Date.now() - startedAt) / 1000));
 const screens = new Set(visits.map(({ name }) => name)).size;
 console.log(
-  `[screens] ${app}: ${lines.length === 0 ? 'no defect' : `${String(lines.length)} defects`} on ${String(screens)} screens and sheets, ${String(measures.length)} measures, ${seconds} s`,
+  `[screens] ${app}: ${lines.length === 0 ? 'no defect' : `${String(lines.length)} ${lines.length === 1 ? 'defect' : 'defects'}`} on ${String(screens)} screens and sheets, ${String(measures.length)} measures, ${seconds} s`,
 );
 if (lines.length > 0) process.exitCode = 1;

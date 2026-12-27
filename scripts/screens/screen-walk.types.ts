@@ -70,7 +70,7 @@ export interface ScreenWalk {
   readonly batch?: BatchedReads;
   readonly socket?: WalkedSocket;
   readonly device?: Readonly<Record<string, string>>;
-  readonly banner?: readonly WalkStep[];
+  readonly banner?: { readonly steps: readonly WalkStep[]; readonly shows: string };
   readonly longestTexts: Readonly<Record<string, number>>;
   readonly keptFull?: readonly string[];
   readonly wrongScreens: readonly string[];

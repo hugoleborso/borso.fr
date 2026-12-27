@@ -58,7 +58,7 @@ describe('listRouteFaults', () => {
 
 describe('planVisits', () => {
   it('opens a screen with each data, and in each condition when it has data', () => {
-    const visits = planVisits({ ...WALK, banner: ['button'] });
+    const visits = planVisits({ ...WALK, banner: { steps: ['button'], shows: '#banner' } });
     expect(visits.map(({ data, conditions }) => [data, conditions])).toEqual([
       ['usual', ['plain', 'banner', 'offline']],
       ['extreme', ['plain', 'banner', 'offline']],

@@ -237,7 +237,8 @@ one to copy.
   stretches the fields of `longestTexts` to the limit the application enforces,
   imported from it, one item in words and the next in one unbroken word. `none`
   empties every list but those of `keptFull`.
-- `banner` raises every banner at once. The walk then measures again offline.
+- `banner` holds the `steps` that raise every banner and what it `shows`. The
+  command fails when it shows on no screen. The walk then measures again offline.
 - `leftOut` names a declared route nobody opens, with its reason. A route
   declared as `path={TALK_PATH}` is named `TALK_PATH`.
 

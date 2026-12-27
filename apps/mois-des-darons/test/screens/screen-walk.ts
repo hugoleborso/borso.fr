@@ -922,7 +922,7 @@ export const screenWalk: ScreenWalk = {
     'PUT /api/boards/:id': () => ({ board: OWN_BOARD }),
     'POST /api/members/:id/password': () => ({ password: 'Vf4k-92Lm-Qa7x' }),
   },
-  banner: [AS_IPHONE],
+  banner: { steps: [AS_IPHONE], shows: '[data-install-invitation]' },
   longestTexts: {
     pseudo: INPUT_BOUNDS.pseudoLength.maximum,
     adminPseudo: INPUT_BOUNDS.pseudoLength.maximum,
