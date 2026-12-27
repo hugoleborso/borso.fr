@@ -4,10 +4,12 @@ import type { TaskLimit, Vote } from '@domain/competition.types';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
-import { selectRefreshDelay, writeTask } from './task-cache.core';
+import { closeMissing } from '../navigation.store';
+import { removeTask, selectRefreshDelay, writeTask } from './task-cache.core';
 
 const tasksRoute = api.api.tasks.$get;
 const proposalRoute = api.api.tasks.$post;
+const deletionRoute = api.api.tasks[':id'].$delete;
 const voteRoute = api.api.tasks[':id'].vote.$put;
 const limitRoute = api.api.tasks[':id'].limit.$patch;
 
@@ -23,10 +25,16 @@ export const tasksKeys = {
 export function useTasks(now: Date | null = null) {
   return useQuery({
     queryKey: tasksKeys.all,
-    queryFn: async () => {
+    queryFn: async ({ signal }) => {
       const response = await tasksRoute();
       await refuseUnlessAccepted(response);
-      return await response.json();
+      const answer = await response.json();
+      signal.throwIfAborted();
+      closeMissing(
+        'tasks',
+        answer.tasks.map(({ id }) => id),
+      );
+      return answer;
     },
     refetchInterval: (query) => selectRefreshDelay(query.state.data?.tasks ?? [], now),
   });
@@ -45,7 +53,7 @@ function useSettleTask() {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useProposeTask(onProposed: () => void) {
+export function useProposeTask() {
   const settleTask = useSettleTask();
   return useMutation({
     mutationFn: async (body: TaskProposalBody) => {
@@ -53,10 +61,7 @@ export function useProposeTask(onProposed: () => void) {
       await refuseUnlessAccepted(response);
       return (await response.json()).task;
     },
-    onSuccess: (task) => {
-      settleTask.onSuccess(task);
-      onProposed();
-    },
+    onSuccess: settleTask.onSuccess,
   });
 }
 
@@ -87,5 +92,22 @@ export function useChangeTaskLimit(taskId: string) {
       return (await response.json()).task;
     },
     ...settleTask,
+  });
+}
+
+// @FollowsBlueprint query-pessimistic-mutation
+export function useDeleteTask(taskId: string) {
+  const queryClient = useQueryClient();
+  const { onError } = useSettleTask();
+  return useMutation({
+    mutationFn: async () => {
+      const response = await deletionRoute({ param: { id: taskId } });
+      await refuseUnlessAccepted(response, 'task-not-found');
+    },
+    onSuccess: async () => {
+      await queryClient.cancelQueries({ queryKey: tasksKeys.all });
+      queryClient.setQueryData<TasksAnswer>(tasksKeys.all, (known) => removeTask(known, taskId));
+    },
+    onError,
   });
 }

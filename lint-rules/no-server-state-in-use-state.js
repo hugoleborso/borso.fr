@@ -43,7 +43,7 @@ function isServerReadCall(node) {
   return rootObjectName !== null && API_CLIENT_NAMES.has(rootObjectName);
 }
 
-function isStateSetterCall(node) {
+export function isStateSetterCall(node) {
   return (
     node.type === 'CallExpression' &&
     node.callee.type === 'Identifier' &&

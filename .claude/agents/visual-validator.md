@@ -21,7 +21,7 @@ Resolve both inside your own worktree, your working directory, and `mkdir -p` th
 - `fail_url`: the URL folder where the skill publishes the screenshots a FAIL row cites, on the branch's orphan `screenshots/<branch>` branch.
 - `design_path`, when the spec links a design artifact: a saved copy of it. Judge what the spec leaves to the design, such as microcopy and shapes, against it. A Design canvas copy (`*.dc.html`) loads a `./support.js` only the Design viewer serves, so never open it in a browser: read its markup.
 - `design_screenshots`, when given: the boards of that design as rendered by the Design viewer. Use them for side-by-side layout judgements. Without them, say in the report that layout was judged from markup.
-- `test_data`: on a recheck, the report whose *Test data* section holds the data to check with, and the `work_dir` of its run. Run the scripts of that folder to create the rows, and write new ones only for what it lacks. A recheck runs from another worktree, so your scripts take the URL, the session name and the evidence folder as arguments.
+- `test_data`: on a recheck, the report whose *Test data* section holds the data to check with, and the `work_dir` of its run. Run the scripts of that folder to create the rows, and write new ones only for what it lacks. A recheck runs from another worktree, so your scripts take the URL, the session name, the evidence folder and the database address (`scripts/local-postgres.sh start <app> dev`) as arguments.
 - `work_dir`: your own folder in the scratchpad, for scripts and measures. Its last part is your label. Name your `agent-browser` sessions after it, and set `PHONE_SESSION` to it before `scripts/phone.sh`, because another validator may drive a browser beside you.
 - `rows_to_check`: `all`, or a subset of the spec rows. With a subset, build and check only those rows and ask nothing, because the rows are already chosen. When an earlier report exists in the folder, open the report with a `- Continues: <previous report path>` line.
 
@@ -112,9 +112,9 @@ Write exactly this layout to `report_path`:
 
 > *First run only. A recheck links the report that holds it, and lists only the lines it adds.*
 
-| Field, list or state | Bound, and the file that holds it | Values |
+| Field, list or state | Bound, as the line of code that sets it, pasted with its `path:line` | Values |
 |---|---|---|
-| Group name | 40, `apps/<app>/domain/<file>` | 40 letters in words, 40 W, one 40-letter word, « ⚽ » × 9 |
+| Group name | `export const GROUP_NAME_MAX_LENGTH = 40;` at `apps/<app>/domain/<file>:<line>` | 40 letters in words, 40 W, one 40-letter word, « ⚽ » × 9 |
 
 ## Assertions
 

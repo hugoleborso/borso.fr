@@ -6,6 +6,9 @@ const CLOSES_AT = '2027-01-18T12:00:00.000Z';
 // @FollowsBlueprint test-pure-unit
 describe('selectTimeLeft', () => {
   it.each([
+    ['2027-01-13T11:00:00.000Z', { unit: 'days', amount: 5 }],
+    ['2027-01-16T12:00:00.000Z', { unit: 'days', amount: 2 }],
+    ['2027-01-16T12:00:00.001Z', { unit: 'hours', amount: 47 }],
     ['2027-01-17T12:00:00.000Z', { unit: 'hours', amount: 24 }],
     ['2027-01-17T12:00:00.001Z', { unit: 'hours', amount: 23 }],
     ['2027-01-18T11:00:00.000Z', { unit: 'hours', amount: 1 }],
@@ -26,6 +29,7 @@ describe('selectTimeLeft of a vote without a closing time', () => {
 
 describe('selectTimeLeftKey', () => {
   it('names each unit', () => {
+    expect(selectTimeLeftKey({ unit: 'days', amount: 3 })).toBe('tasks.time-left.days');
     expect(selectTimeLeftKey({ unit: 'hours', amount: 3 })).toBe('tasks.time-left.hours');
     expect(selectTimeLeftKey({ unit: 'minutes', amount: 3 })).toBe('tasks.time-left.minutes');
     expect(selectTimeLeftKey({ unit: 'none' })).toBe('tasks.time-left.none');

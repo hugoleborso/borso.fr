@@ -131,6 +131,14 @@ describe('the inspiration form', () => {
     );
   });
 
+  it('asks once, for the whole title, when the typing stops', async () => {
+    renderForm();
+    type('Title', 'Call');
+    type('Title', 'Call me');
+    expect(await screen.findByRole('button', { name: /Call Me Maybe/ })).toBeTruthy();
+    expect(stub?.calls.map(({ url }) => new URL(url).search)).toEqual(['?q=Call+me']);
+  });
+
   it('shows the results of the typed title when the passage was opened before the search started', async () => {
     renderForm();
     type('Title', 'Call me');

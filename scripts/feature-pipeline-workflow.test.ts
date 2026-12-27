@@ -188,6 +188,7 @@ describe('the feature-pipeline workflow script', () => {
       'technical-conception-01',
       'implementation-01',
       'implementation-02',
+      'implementation-03',
       'integrate-01',
       'technical-validation-01',
       'technical-validation-01-record',
@@ -239,16 +240,16 @@ describe('the feature-pipeline workflow script', () => {
       }),
     });
 
-    expect(run.labels.slice(6)).toEqual([
+    expect(run.labels.slice(7)).toEqual([
       'technical-validation-01-record',
-      'implementation-03',
+      'implementation-04',
       'integrate-02',
       'technical-validation-02',
       'technical-validation-02-record',
       'integrate-03',
       'open-pr-01',
     ]);
-    expect(find(run, 'implementation-03').prompt).toContain('each question of the report');
+    expect(find(run, 'implementation-04').prompt).toContain('each question of the report');
     expect(find(run, 'open-pr-01').prompt).toContain('- nothing to disclose');
   });
 
@@ -267,7 +268,7 @@ describe('the feature-pipeline workflow script', () => {
     const closed = await replay(SPEC, answers);
     const asked = await replay(SPEC, {
       ...answers,
-      'implementation-04': {
+      'implementation-05': {
         status: 'question',
         summary: 'q',
         artifacts: [],
@@ -277,14 +278,14 @@ describe('the feature-pipeline workflow script', () => {
     });
 
     expect(closed.labels.slice(-6)).toEqual([
-      'implementation-04',
+      'implementation-05',
       'integrate-04',
       'technical-validation-02',
       'technical-validation-02-record',
       'integrate-05',
       'open-pr-01',
     ]);
-    expect(find(closed, 'implementation-04').prompt).toContain('Previous report: visual-2.md');
+    expect(find(closed, 'implementation-05').prompt).toContain('Previous report: visual-2.md');
     expect(find(closed, 'open-pr-01').prompt).toContain('- row 28 unverifiable');
     expect(find(closed, 'open-pr-01').prompt).not.toContain('row 34');
     expect(find(closed, 'open-pr-01').prompt).not.toContain('Question:');
@@ -304,13 +305,12 @@ describe('the feature-pipeline workflow script', () => {
     expect(planner.options).toMatchObject({ isolation: 'worktree' });
   });
 
-  it('pins the model and the isolation of every implementation agent, and names both lint halves', async () => {
+  it('pins the model and the isolation of every implementation agent, and leaves lint to the commit', async () => {
     const run = await replay(SPEC);
 
     for (const label of ['implementation-01', 'implementation-02']) {
       expect(find(run, label).options).toMatchObject({ model: 'opus', isolation: 'worktree' });
-      expect(find(run, label).prompt).toContain('oxlint --type-aware');
-      expect(find(run, label).prompt).toContain('oxfmt --check');
+      expect(find(run, label).prompt).not.toMatch(/oxlint|oxfmt/u);
       expect(find(run, label).prompt).toContain(`scripts/kaizen.sh log --from ${label}`);
     }
   });
@@ -322,7 +322,7 @@ describe('the feature-pipeline workflow script', () => {
     expect(find(run, 'implementation-02').prompt).toContain(
       'git reset --hard implementation-01-sha',
     );
-    expect(find(run, 'integrate-01').prompt).toContain('git merge --ff-only implementation-02-sha');
+    expect(find(run, 'integrate-01').prompt).toContain('git merge --ff-only implementation-03-sha');
   });
 
   it('spawns each validator as its own agent type, with the inputs of its skill template', async () => {
@@ -349,7 +349,22 @@ describe('the feature-pipeline workflow script', () => {
     expect(visual.prompt).toContain('row 0');
   });
 
-  it('tells the recorder where the technical report is, and each slice to meet the gates', async () => {
+  it('runs the mutation tests once on the finished work, and then on the lines of each fix', async () => {
+    const run = await replay(SPEC, { 'technical-validation-01-record': fail('round-1.md') });
+
+    expect(find(run, 'implementation-01').prompt).not.toContain('mutate-changed');
+    expect(find(run, 'implementation-02').prompt).not.toContain('mutate-changed');
+    expect(find(run, 'implementation-02').prompt).toContain('"stage":"implement"');
+    expect(find(run, 'implementation-03').prompt).toContain(
+      'scripts/mutate-changed.sh origin/main',
+    );
+    expect(find(run, 'implementation-03').prompt).toContain('"stage":"technical"');
+    expect(find(run, 'implementation-04').prompt).toContain(
+      'scripts/mutate-changed.sh after-round-1.md',
+    );
+  });
+
+  it('tells the recorder where the technical report is, and each slice to test what it changed', async () => {
     const run = await replay(SPEC);
 
     expect(find(run, 'technical-validation-01-record').prompt).toContain(
@@ -358,9 +373,7 @@ describe('the feature-pipeline workflow script', () => {
     expect(find(run, 'implementation-02').prompt).toContain(
       '--changed implementation-01-sha --coverage',
     );
-    expect(find(run, 'implementation-02').prompt).toContain(
-      'scripts/mutate-changed.sh implementation-01-sha',
-    );
+    expect(find(run, 'implementation-02').prompt).toContain('run test:browser <that file>');
   });
 
   it('runs one fix round and a second technical round after a FAIL, then ships', async () => {
@@ -371,12 +384,12 @@ describe('the feature-pipeline workflow script', () => {
         'technical-validation-01-record': fail('round-1.md'),
       },
     );
-    const fix = find(run, 'implementation-03');
+    const fix = find(run, 'implementation-04');
 
     expect(run.outcome).toEqual({ outcome: 'pr-opened', url: 'https://github.com/o/r/pull/1' });
-    expect(run.labels.slice(6)).toEqual([
+    expect(run.labels.slice(7)).toEqual([
       'technical-validation-01-record',
-      'implementation-03',
+      'implementation-04',
       'integrate-02',
       'technical-validation-02',
       'technical-validation-02-record',
@@ -415,7 +428,7 @@ describe('the feature-pipeline workflow script', () => {
     });
 
     expect(run.outcome).toMatchObject({ outcome: 'needs-operator', report: 'round-1.md' });
-    expect(run.labels).not.toContain('implementation-03');
+    expect(run.labels).not.toContain('implementation-04');
   });
 
   it('re-runs the visual validation once after one fix', async () => {
@@ -525,7 +538,17 @@ describe('the feature-pipeline workflow script', () => {
       'integrate-03',
       'open-pr-01',
     ]);
-    expect(midway.labels.slice(0, 3)).toEqual(['start', 'implementation-02', 'integrate-01']);
+    const ungraded = await replay(SPEC, {
+      start: { ...resumed, stage: 'implement', counts: { implementation: 2 } },
+    });
+
+    expect(midway.labels.slice(0, 4)).toEqual([
+      'start',
+      'implementation-02',
+      'implementation-03',
+      'integrate-01',
+    ]);
+    expect(ungraded.labels.slice(0, 3)).toEqual(['start', 'implementation-03', 'integrate-01']);
   });
 
   it.each([

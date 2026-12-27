@@ -185,6 +185,15 @@ describe('the Add a song page', () => {
     );
   });
 
+  it('asks once, for the whole title, when the typing stops', async () => {
+    await renderPage('');
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'get' } });
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'get lucky' } });
+    expect(await screen.findByRole('button', { name: /Get Lucky/ })).toBeTruthy();
+    const searches = stub?.calls.filter(({ url }) => url.includes('/api/songs/search'));
+    expect(searches?.map(({ url }) => new URL(url).search)).toEqual(['?q=get+lucky']);
+  });
+
   it('starts on no more letters than a title may have, however long the search was', async () => {
     await renderPage('a'.repeat(SONG_TEXT_FIELD_MAX_LENGTH + 1));
     expect(screen.getByRole('textbox', { name: 'Title' })).toHaveProperty(

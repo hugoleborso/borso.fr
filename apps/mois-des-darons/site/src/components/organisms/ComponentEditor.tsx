@@ -5,10 +5,8 @@ import { createElement, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { composeCourseKey } from '../../lib/board-data/board-slider.core';
 import { useBoardWording } from '../../lib/board-data/board-wording.hook';
-import { Button } from '../atoms/Button';
-import { Icon } from '../atoms/Icon';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
-import { ConfirmSheet } from '../molecules/ConfirmSheet';
+import { DeletionButton } from '../molecules/DeletionButton';
 import { NameHeader } from '../molecules/NameHeader';
 import { type EditorTab, listEditorTabs, selectShownTab } from './component-editor.core';
 import type { ComponentPanelProps } from './component-panel.types';
@@ -37,7 +35,6 @@ export function ComponentEditor({ saveFailure, onRemove, onBack, ...panel }: Com
   const { component, data, onChange } = panel;
   const { nameComponent } = useBoardWording(data);
   const [pickedTab, setPickedTab] = useState<EditorTab>('data');
-  const [isRemoving, setIsRemoving] = useState(false);
   const shownTab = selectShownTab(pickedTab, component);
   const automaticTitle = nameComponent({ ...component, title: '' });
   return (
@@ -53,17 +50,13 @@ export function ComponentEditor({ saveFailure, onRemove, onBack, ...panel }: Com
           }}
           onBack={onBack}
         >
-          <Button
+          <DeletionButton
             variant="bare"
-            size="icon"
-            aria-label={t('boards.remove-component')}
-            title={t('boards.remove-component')}
-            onClick={() => {
-              setIsRemoving(true);
-            }}
-          >
-            <Icon name="remove" />
-          </Button>
+            label={t('boards.remove-component')}
+            question={t('boards.remove-question')}
+            action={t('boards.remove')}
+            onConfirm={onRemove}
+          />
         </NameHeader>
       </div>
       <div className="flex min-h-0 flex-1 basis-0 flex-col sideways:flex-row lg:flex-row lg:gap-2.5">
@@ -89,17 +82,6 @@ export function ComponentEditor({ saveFailure, onRemove, onBack, ...panel }: Com
           </div>
         </div>
       </div>
-      {isRemoving ? (
-        <ConfirmSheet
-          question={t('boards.remove-question')}
-          icon="remove"
-          action={t('boards.remove')}
-          onConfirm={onRemove}
-          onClose={() => {
-            setIsRemoving(false);
-          }}
-        />
-      ) : null}
     </>
   );
 }

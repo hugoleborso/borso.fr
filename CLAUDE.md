@@ -31,7 +31,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 - Name the data shape (types, tables, payloads) before writing code.
 - `/technical-validation` is one agent with typed blocking and non-blocking findings, at most two rounds. The second round reads only the diff since the reviewed SHA. Code changed after the last review gets one more of what changed, before the pull request opens.
 - Triage every finding skeptically. Fix it, dismiss it with a concrete reason, or ask.
-- The validator runs the core tests plus the e2e files the change touches. The full e2e suite is CI's.
+- The validator runs the e2e files the change touches, and the core tests unless pre-push has just passed them on the same commit and range. The full e2e and browser suites are CI's.
 - `/visual-validation` runs once, at the end.
 
 ## Before writing code
@@ -105,7 +105,7 @@ After a merge, the same reply carries three follow-ups, and says so when one is 
 ## Checking a screen
 
 - `scripts/dev-server.sh start <app>` runs the whole app here: site, API and a seeded local Postgres. It prints the URL and the seeded sign-in, and `stop <app>` stops exactly that server. Uploads need a preview, because no bucket runs locally. Reproduce a screen bug there, never on a copied DOM.
-- `agent-browser` checks layout, styles, contrast and content. Call it directly; it needs no flag here. Never run `agent-browser install`.
+- `agent-browser` checks layout, styles, contrast and content. Call it directly; it needs no flag here. Never run `agent-browser install`. Measure a screen on the sizes it must fit with `pnpm exec tsx scripts/browser/screens.ts <folder> --session <label>`, and never on sizes of your own.
 - `scripts/phone.sh touch '<selector>'` checks a tap on a phone, `scripts/phone.sh touch '<selector>' 900` a long press, and `scripts/phone.sh drag '<from>' '<to>'` a drag, with `300` after it for a row that lifts only after a long press. A click is neither. Traps are in `docs/knowledge/driving-previews-with-agent-browser-and-argent.md`.
 - `scripts/iphone.sh <steps file> <output folder>` opens a preview in Safari on an iPhone simulator, for the notch, the address bar, the keyboard and the sideways screen.
 

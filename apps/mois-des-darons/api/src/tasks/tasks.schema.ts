@@ -85,7 +85,7 @@ export const taskVoteToolInputSchema = z
   .object({ task: taskTitleSchema, points: votePointsSchema })
   .strict();
 
-export const taskRefusalToolInputSchema = z.object({ task: taskTitleSchema }).strict();
+export const taskReferenceToolInputSchema = z.object({ task: taskTitleSchema }).strict();
 
 export const taskLimitToolInputSchema = z
   .object({ task: taskTitleSchema, limit: taskLimitSchema })

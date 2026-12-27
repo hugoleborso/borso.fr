@@ -490,7 +490,7 @@ Seen on PR #507's sweep (2026-12-16).
 
 Each line was logged by a visual validator at the place named, and the sweep did not run it again.
 
-- `agent-browser wait '<selector>'` timed out at 25 s while the element was already there. It happened with `[role=tab]` on the 3L home page and with `.leaflet-drag-target` in the `phone` session, where an `eval` in the same session read the class. Poll with an `eval` script instead.
+- `agent-browser wait '<selector>'` timed out at 25 s while the element was already there. It happened with `[role=tab]` on the 3L home page and with `.leaflet-drag-target` in the `phone` session, where an `eval` in the same session read the class. Poll with an `eval` script instead. One cause is known: `wait` looks at the first match only. `wait 'section li'` waited on a 0 x 0 row of a hidden view while the list was drawn (PR #604). Name the visible container in the selector.
 - `agent-browser fill <ref> ""` printed `Done` and left the input's value in place. `press Control+a` then `press Backspace` cleared it.
 - `agent-browser find role button click --name <text>` printed `Done` with no button of that name. The page changed language anyway, so read the page state rather than the exit line.
 - `agent-browser click 'text=AERIAL'` found nothing while the snapshot named the button AERIAL. A loop over basemaps then ran on the one already shown. Click through snapshot refs.
@@ -580,7 +580,8 @@ Each was seen by its validators, on 0.45.0.
 ## Traps seen on PR #556 and PR #563 (December 2026)
 
 - A fresh session prints that Chrome is behind the stable release and to run `agent-browser install`. Ignore it. The container's browser is the pinned one, and that command is forbidden here.
-- `--lang=fr-FR` leaves `navigator.languages` at `en-US`. `AGENT_BROWSER_ARGS='--accept-lang=fr-FR,fr'` with `LANGUAGE=fr` changes it, before the daemon starts.
+- A session started with no window size opens at 1280 x 577, under every size a screen must fit, so the scroll check printed a finding on a sound screen (PR #603). `.claude/settings.json` sets `AGENT_BROWSER_ARGS` to `--window-size=1280,863`, which gives 1280 x 720 (measured on 0.45.1). A command that sets its own `AGENT_BROWSER_ARGS` repeats that flag.
+- `--lang=fr-FR` leaves `navigator.languages` at `en-US`. `AGENT_BROWSER_ARGS='--window-size=1280,863,--accept-lang=fr-FR,fr'` with `LANGUAGE=fr` changes it, before the daemon starts.
 - `open` on another URL keeps the page it left, and its WebSocket, for over 60 s. `close` drops both within 3 s, so close the session to test a player who leaves.
 
 ## Playwright's first page is not always agent-browser's (PR #576, December 2026)

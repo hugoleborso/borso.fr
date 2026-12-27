@@ -44,7 +44,7 @@ triggers:
 ---
 ```
 
-- `paths` are globs matched against the file a Write or an Edit targets.
+- `paths` are globs matched against the file a Write or an Edit targets, and after each Bash call against every file git holds as not committed.
 - `commands` are regular expressions searched in a Bash command, with its
   quoted strings and heredoc bodies removed so a mention does not count.
 - `output` are regular expressions searched in what a Bash or MCP call printed

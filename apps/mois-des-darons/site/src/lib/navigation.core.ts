@@ -1,4 +1,5 @@
 import type { CompetitionPhase } from '@domain/competition.types';
+import { z } from 'zod';
 
 const SCREEN_PARAMETER = 'ecran';
 const VIEW_PARAMETER = 'vue';
@@ -83,10 +84,10 @@ export function composePlaceAddress(place: Place): string {
   return `/?${parameters.toString()}`;
 }
 
-export function isOpenedInPlace(historyState: unknown): boolean {
-  return (
-    typeof historyState === 'object' && historyState !== null && 'isOpenedInPlace' in historyState
-  );
+const openedInPlaceSchema = z.object({ above: z.enum(SCREEN_NAMES) });
+
+export function findScreenBelow(historyState: unknown): ScreenName | null {
+  return openedInPlaceSchema.safeParse(historyState).data?.above ?? null;
 }
 
 export function openScreen(screen: ScreenName): Place {
@@ -138,4 +139,18 @@ const RAIL_SCREEN_BY_SCREEN: Readonly<Record<ScreenName, RailScreen>> = {
 
 export function selectRailScreen(screen: ScreenName): RailScreen {
   return RAIL_SCREEN_BY_SCREEN[screen];
+}
+
+const OPENED_FIELD_BY_LIST = { tasks: 'taskId', boards: 'boardId' } as const;
+
+export type ListScreen = keyof typeof OPENED_FIELD_BY_LIST;
+
+export function isOpenedMissing(
+  place: Place,
+  list: ListScreen,
+  knownIds: readonly string[],
+): boolean {
+  const openedId = place[OPENED_FIELD_BY_LIST[list]];
+  if (place.screen !== list || openedId === null) return false;
+  return !knownIds.includes(openedId);
 }

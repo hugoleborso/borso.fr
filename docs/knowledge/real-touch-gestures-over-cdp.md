@@ -85,9 +85,11 @@ control did not change; either one alone passes for the wrong reason.
 
 ## Size and touch overrides end with the CDP session that set them
 
-The safe-area insets do not. Set by a client that then exited, `47px 0px 34px`
-still read on the page, until `agent-browser close` (measured on PR #596's
-sweep, 0.45.1). `scripts/browser/screens.ts` refuses to shoot a page that keeps
+The safe-area insets do not. Set by a client that then exited, they still read
+on the page (measured on PR #596's sweep). Loading a page clears them: `50px`
+read back as `0px` after `agent-browser reload`, and after `open` on another
+address of the same site (measured on PR #604's sweep, 0.45.1). So a script that
+opens several screens sets them again on each one. `scripts/browser/screens.ts` refuses to shoot a page that keeps
 them.
 
 Measured 2026-10-25: after the client disconnected, `navigator.maxTouchPoints`

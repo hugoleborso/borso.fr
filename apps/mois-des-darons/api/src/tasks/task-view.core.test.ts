@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { projectTask, readVote, type StoredTask, type StoredVote } from './task-view.core';
 
-const SUBMITTED_AT = new Date('2026-12-28T09:00:00.000Z');
-const FIRST_POINTS_AT = new Date('2026-12-28T09:30:00.000Z');
-const WHILE_OPEN = new Date('2026-12-28T10:00:00.000Z');
-const ONCE_CLOSED = new Date('2026-12-29T09:30:00.000Z');
+const SUBMITTED_AT = new Date('2027-01-04T09:00:00.000Z');
+const FIRST_POINTS_AT = new Date('2027-01-04T09:30:00.000Z');
+const WHILE_OPEN = new Date('2027-01-04T10:00:00.000Z');
+const ONCE_CLOSED = new Date('2027-01-05T09:30:00.000Z');
 
 const TASK: StoredTask = {
   id: 'task-1',
@@ -22,7 +22,7 @@ const FACTS = {
   detail: 'Avant les grands froids',
   limit: 'weekly',
   proposedBy: { memberId: 'member-1', pseudo: 'Papa Poule' },
-  submittedAt: '2026-12-28T09:00:00.000Z',
+  submittedAt: '2027-01-04T09:00:00.000Z',
 };
 const POINTS_VOTE: StoredVote = {
   taskId: 'task-1',
@@ -48,7 +48,7 @@ describe('projectTask', () => {
   it('says nothing of the votes to a reader who cast none, while the vote is open', () => {
     expect(projectTask(TASK, VOTES, { viewerId: 'member-1', now: WHILE_OPEN })).toEqual({
       ...FACTS,
-      status: { kind: 'voting', closesAt: '2026-12-29T09:30:00.000Z' },
+      status: { kind: 'voting', closesAt: '2027-01-05T09:30:00.000Z' },
       ownVote: null,
     });
   });
@@ -56,7 +56,7 @@ describe('projectTask', () => {
   it('gives an admin their own vote and no other, while the vote is open', () => {
     expect(projectTask(TASK, VOTES, { viewerId: 'admin-1', now: WHILE_OPEN })).toEqual({
       ...FACTS,
-      status: { kind: 'voting', closesAt: '2026-12-29T09:30:00.000Z' },
+      status: { kind: 'voting', closesAt: '2027-01-05T09:30:00.000Z' },
       ownVote: { kind: 'points', points: 37 },
     });
   });

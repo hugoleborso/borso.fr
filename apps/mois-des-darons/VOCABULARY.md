@@ -118,6 +118,17 @@ Invariants: `domain/INVARIANTS.md`
 
 Often confused with **success**, one member having done the task once.
 
+## Similar task
+
+A task whose title shares most of its words with the one being proposed, or holds
+them all. The screen shows it before the proposal is sent. « Elle existe peut-être déjà » introduces it.
+
+Lives in: `site/src/lib/`
+
+Invariants: `site/src/lib/INVARIANTS.md`
+
+- Code: `selectSimilarTasks`, `SimilarTasksQuestion`
+
 ## Limit
 
 How often one member may score a task: once, once a day, once a week, or as
@@ -142,6 +153,20 @@ Invariants: `api/src/tasks/INVARIANTS.md`
 
 Often confused with **refusal of a success**, which one admin decides alone
 after the fact.
+
+## Deletion of a task
+
+The author taking back a task they proposed, while its vote is open. The task
+and its votes are gone for everyone.
+
+Lives in: `api/src/tasks/`
+
+Invariants: `api/src/tasks/INVARIANTS.md`
+
+- Code: `deleteTask`, `assertTaskCanBeDeleted`
+
+Often confused with a **discarded** task, which the admins refused and which
+stays under « Écartées ».
 
 ## Success
 
