@@ -79,7 +79,7 @@ export function BibKeypad({ tiles, isPending, onPunch, lastMark }: BibKeypadProp
     <div
       className={clsx(
         'flex min-h-0 flex-1 flex-col gap-1.5',
-        isNobodyLeft ? 'short:gap-0.5' : 'short:gap-1 short:pb-1',
+        isNobodyLeft ? 'short:gap-0' : 'short:gap-1 short:pb-1',
       )}
     >
       <div className="flex shrink-0 items-stretch border-2 border-ink">

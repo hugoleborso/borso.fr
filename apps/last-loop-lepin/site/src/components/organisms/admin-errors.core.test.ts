@@ -165,6 +165,13 @@ describe('selectPunchError', () => {
     });
   });
 
+  it.each([new ApiError(409, null), new ApiError(400, { error: 'already-out' })])(
+    'shortens a long name, so the rest of the sentence is read',
+    (error) => {
+      expect(selectPunchError(error, 'W'.repeat(120)).parameters.name).toBe(`${'W'.repeat(40)}…`);
+    },
+  );
+
   it('says that the connection is missing when the request never left', () => {
     expect(selectPunchError(new TypeError('Failed to fetch'), 'Alice').key).toBe(
       'self-punch.no-connection',

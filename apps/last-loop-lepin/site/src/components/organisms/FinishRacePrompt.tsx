@@ -35,21 +35,19 @@ export function FinishRacePrompt({
   }
 
   return (
-    <div className="flex shrink-0 items-center justify-between gap-3 border-2 px-3 py-0.5 short:border-y-0 short:py-0 border-ink bg-banner-warn text-ink">
-      <div className="flex flex-col gap-0.5 text-[13px]">
-        <p className="m-0 leading-tight">
-          <strong>{t('admin.finish.title')}</strong>{' '}
-          <small className="whitespace-nowrap text-[11px] text-ink-3">
-            {t('admin.finish.out-count', { runners: totalRunners })}
-          </small>
-        </p>
-        <AdminFailure failure={failure} />
-      </div>
-      <div className="shrink-0 whitespace-nowrap">
+    <div className="flex shrink-0 flex-wrap items-center gap-x-3 border-2 border-ink bg-banner-warn px-3 py-0.5 text-ink short:-my-0.5 short:py-0 short:pr-0">
+      <p className="m-0 min-w-0 flex-1 py-0.5 text-[13px] leading-tight">
+        <strong>{t('admin.finish.title')}</strong>{' '}
+        <small className="whitespace-nowrap text-[11px] text-ink-3">
+          {t('admin.finish.out-count', { runners: totalRunners })}
+        </small>
+      </p>
+      <div className="flex shrink-0 whitespace-nowrap short:-my-0.5 short:-mr-0.5 short:self-stretch">
         <Button variant="primary" size="small" onClick={finishRace} disabled={transition.isPending}>
           {t(selectLabel(transition.isPending, 'admin.finish.pending', 'admin.finish.action'))}
         </Button>
       </div>
+      <AdminFailure failure={failure} className="basis-full py-0.5" />
     </div>
   );
 }
