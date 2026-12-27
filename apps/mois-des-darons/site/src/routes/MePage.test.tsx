@@ -250,6 +250,16 @@ describe('the assistants', () => {
     expect(screen.getByRole('dialog', { name: 'Déconnecter Raycast ?' })).toBeTruthy();
   });
 
+  it('takes away an assistant that was already disconnected elsewhere', async () => {
+    const grants = [GRANT];
+    visitMe({ member: MEMBER, refused: 'DELETE /api/assistant-grants/g1', grants });
+    await userEvent.click(await screen.findByRole('button', { name: 'Déconnecter Claude' }));
+    grants.pop();
+    await userEvent.click(screen.getByRole('button', { name: 'Déconnecter' }));
+    expect(await screen.findByText('Aucun assistant connecté')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
   it('leaves the question closed when a list read before the disconnection answers after it', async () => {
     visitMe({ member: MEMBER });
     await userEvent.click(await screen.findByRole('button', { name: 'Déconnecter Claude' }));

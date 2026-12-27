@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
+import { ApiError } from '../api-failure.core';
 import {
   readConsentRequest,
   refuseExpiredRequest,
@@ -50,6 +51,10 @@ export function useDisconnectAssistant() {
           ? undefined
           : { grants: known.grants.filter((grant) => grant.id !== grantId) },
       );
+    },
+    onError: async (failure) => {
+      if (!(failure instanceof ApiError)) return;
+      await queryClient.invalidateQueries({ queryKey: assistantGrantsKeys.all });
     },
   });
 }
