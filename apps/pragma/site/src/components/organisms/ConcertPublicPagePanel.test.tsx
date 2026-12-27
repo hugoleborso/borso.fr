@@ -24,6 +24,7 @@ const A_CONCERT = 'aaaaaaaa-1111-4111-8111-111111111111';
 const ANNOUNCEMENT = {
   sessionId: A_CONCERT,
   message: 'Free entry',
+  posterS3Key: 'poster/concert/seen.png',
   posterUrl: '/api/concert-registrations/concerts/gig/poster?file=1.png',
   prizeLabel: '3 beers',
   prizeIcon: 'beer',
@@ -126,7 +127,12 @@ describe('the public page tab of a concert', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(async () => {
       expect(await sentPatches(fetchStub)).toEqual([
-        { message: null, prizeLabel: '2 tickets', prizeIcon: 'ticket' },
+        {
+          message: null,
+          prizeLabel: '2 tickets',
+          prizeIcon: 'ticket',
+          seen: { message: 'Free entry', prizeLabel: '3 beers', prizeIcon: 'beer' },
+        },
       ]);
     });
   });
@@ -171,7 +177,9 @@ describe('the public page tab of a concert', () => {
     fireEvent.change(picker, { target: { files: [pdf] } });
 
     await waitFor(async () => {
-      expect(await sentPatches(fetchStub)).toEqual([{ posterS3Key: POSTER_S3_KEY }]);
+      expect(await sentPatches(fetchStub)).toEqual([
+        { posterS3Key: POSTER_S3_KEY, seen: { posterS3Key: ANNOUNCEMENT.posterS3Key } },
+      ]);
     });
     expect(renderPdfPosterAsPng).toHaveBeenCalledWith(pdf);
     const minted = fetchStub.calls.find((call) => call.url.includes('/poster-upload'));
@@ -200,7 +208,9 @@ describe('the public page tab of a concert', () => {
       within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove the poster' }),
     );
     await waitFor(async () => {
-      expect(await sentPatches(fetchStub)).toEqual([{ posterS3Key: null }]);
+      expect(await sentPatches(fetchStub)).toEqual([
+        { posterS3Key: null, seen: { posterS3Key: ANNOUNCEMENT.posterS3Key } },
+      ]);
     });
     expect(await screen.findByText('Add a poster')).toBeTruthy();
   });

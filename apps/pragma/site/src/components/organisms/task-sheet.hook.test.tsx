@@ -121,7 +121,12 @@ describe('useTaskSheet', () => {
     });
     await act(() => sheet.current.save(FILLED_FORM));
     expect(listWrites(stub)).toEqual(['PUT /api/tasks/task-1']);
-    expect(await readSentBody(stub)).toEqual({ title: 'Buy strings', songId: null, dueDate: null });
+    expect(await readSentBody(stub)).toEqual({
+      title: 'Buy strings',
+      songId: null,
+      dueDate: null,
+      seen: { title: 'Book the van', songId: 's1', dueDate: '2000-01-15T12:00:00.000Z' },
+    });
     expect(sheet.current.openSheet).toBeNull();
   });
 
@@ -140,7 +145,7 @@ describe('useTaskSheet', () => {
     act(() => sheet.current.toggleDone(TASK));
     await waitFor(() => expect(listWrites(stub)).toHaveLength(1));
     expect(listWrites(stub)).toEqual(['PUT /api/tasks/task-1']);
-    expect(await readSentBody(stub)).toEqual({ status: 'done' });
+    expect(await readSentBody(stub)).toEqual({ status: 'done', seen: { status: 'todo' } });
   });
 
   it('deletes a task only once the deletion is confirmed, and closes the sheet opened on it', async () => {

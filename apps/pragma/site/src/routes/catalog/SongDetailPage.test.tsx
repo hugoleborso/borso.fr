@@ -363,7 +363,7 @@ describe('song page', () => {
     });
     const songWrite = stub?.calls.find((request) => request.method === 'PUT');
     expect(new URL(songWrite?.url ?? '').pathname).toBe(`/api/songs/${SONG.id}`);
-    expect(await songWrite?.json()).toEqual({ baseEnergy: 6 });
+    expect(await songWrite?.json()).toEqual({ baseEnergy: 6, seen: { baseEnergy: null } });
   });
 
   it('links back to the sketch of the composition the song was catalogued from', async () => {

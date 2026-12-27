@@ -12,6 +12,12 @@ import {
   useSetlistEntries,
   useUpdateSetlistEntry,
 } from '@site/lib/queries/setlist-entries.queries';
+import {
+  useConcertAnnouncement,
+  useRemoveConcertPoster,
+} from '@site/lib/queries/concert-announcement.queries';
+import { useSetlistsList } from '@site/lib/queries/setlists.queries';
+import { useTasksList, useUpdateTask } from '@site/lib/queries/tasks.queries';
 import { useSetVoteStatus, useVoteBoard } from '@site/lib/queries/voting.queries';
 import { readBandRefusals } from '@site/lib/band/told-refusals.store';
 import { useCreateSong, useSongsList, useUpdateSong } from '@site/lib/queries/songs.queries';
@@ -42,7 +48,18 @@ const entryListEnvelope = z.object({
   entries: z.array(z.object({ id: z.guid(), songId: z.guid() })),
 });
 const boardSchema = z.object({ status: z.string(), targetSongCount: z.number() });
+const sessionEnvelope = z.object({ session: z.object({ id: z.guid() }) });
+const taskEnvelope = z.object({ task: z.object({ id: z.guid() }) });
+const taskListEnvelope = z.object({ tasks: z.array(z.object({ title: z.string() })) });
+const posterEnvelope = z.object({ posterS3Key: z.string().nullable() });
+const PRESIGNER_ENV = {
+  AWS_ACCESS_KEY_ID: 'AKIA-PRAGMA-TEST',
+  AWS_SECRET_ACCESS_KEY: 'pragma-secret-long-enough-for-sigv4-signing',
+  AWS_REGION: 'eu-west-3',
+  UPLOADS_BUCKET: 'pragma-test-uploads',
+} as const;
 const ANSWER_TIMEOUT_MS = 10_000;
+const NO_ISRCS: string[] = [];
 
 function buildChart(text: string) {
   return { kind: 'chordpro' as const, text, instrumentIds: [], label: null };
@@ -120,6 +137,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     cleanup();
     globalThis.fetch = originalFetch;
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   async function openSongs() {
@@ -156,7 +174,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     expect(phone.refusals()).toEqual([]);
   });
 
-  it('keeps the last value to arrive when both changed the same field, without a message', async () => {
+  it('refuses the later value when both changed the same field, and tells its author', async () => {
     const id = await createSong('Creep');
     const phone = await openSongs();
     phone.leaveNetwork();
@@ -165,10 +183,53 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
 
     phone.findNetworkAgain();
 
-    await waitFor(async () => expect((await readSong(id)).tonalityStart).toBe('C'), {
+    await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    expect(phone.refusals()[0]).toMatchObject({
+      status: 409,
+      body: { error: 'change-conflict', fields: ['tonalityStart'] },
+      metadata: { things: [{ name: 'Creep' }] },
+    });
+    expect((await readSong(id)).tonalityStart).toBe('G');
+    await waitFor(() => expect(phone.song()?.tonalityStart).toBe('G'), {
       timeout: ANSWER_TIMEOUT_MS,
     });
-    expect(phone.song()?.tonalityStart).toBe('C');
+  });
+
+  it('merges the source tracks a member reordered with no network with one added meanwhile', async () => {
+    const [first, second, third] = ['1', '2', '3'].map((deezerTrackId) => ({
+      deezerTrackId,
+      deezerAlbumId: null,
+      title: `Track ${deezerTrackId}`,
+      artist: 'Radiohead',
+      durationSeconds: 100,
+      isrcs: NO_ISRCS,
+    }));
+    const reordered = [second, first].flatMap((track) => (track === undefined ? [] : [track]));
+    const id = await createSong('Mashup');
+    await askAsBoris(`/api/songs/${id}`, {
+      method: 'PUT',
+      body: { sourceTracks: [first, second] },
+    });
+    const phone = await openSongs();
+    phone.leaveNetwork();
+    act(() => phone.screen().update.mutate({ id, sourceTracks: reordered }));
+    await askAsBoris(`/api/songs/${id}`, {
+      method: 'PUT',
+      body: { sourceTracks: [first, second, third], sourceTracksSeen: ['1', '2'] },
+    });
+
+    phone.findNetworkAgain();
+
+    const tracksEnvelope = z.object({
+      song: z.object({ sourceTracks: z.array(z.looseObject({ deezerTrackId: z.string() })) }),
+    });
+    const readTrackIds = async () =>
+      (await readJson(await askAsBoris(`/api/songs/${id}`), tracksEnvelope)).song.sourceTracks.map(
+        (track) => track.deezerTrackId,
+      );
+    await waitFor(async () => expect(await readTrackIds()).toEqual(['2', '3', '1']), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
     expect(phone.refusals()).toEqual([]);
   });
 
@@ -200,6 +261,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     const { result } = renderHook(
       () => ({
         list: useSetlistEntries(setlistId),
+        setlists: useSetlistsList(),
         reorder: useReorderSetlist(),
         create: useCreateSong(),
         add: useAddSetlistEntries(),
@@ -209,6 +271,9 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     );
     const songsOnPhone = () => result.current.list.data?.entries.map(({ songId }) => songId);
     await waitFor(() => expect(songsOnPhone()).toHaveLength(3), { timeout: ANSWER_TIMEOUT_MS });
+    await waitFor(() => expect(result.current.setlists.data?.setlists).toHaveLength(1), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
     const expectOrder = async (songIds: readonly string[]): Promise<void> => {
       await waitFor(async () => expect(await listSongsOnServer(setlistId)).toEqual(songIds), {
         timeout: ANSWER_TIMEOUT_MS,
@@ -244,6 +309,221 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     setlist.findNetworkAgain();
 
     await setlist.expectOrder([third.songId, added.songId, first.songId]);
+  });
+
+  it('tells the author of a refused order the name of the setlist, and leaves the order of the other', async () => {
+    const setlist = await openSetlist();
+    const { setlistId, first, second, third } = setlist;
+    setlist.leaveNetwork();
+    const entryIds = [third, second, first].map(({ entryId }) => entryId);
+    act(() => setlist.screen().reorder.mutate({ setlistId, entryIds }));
+    await askAsBoris(`/api/setlists/${setlistId}/reorder`, {
+      method: 'PUT',
+      body: { entryIds: [second, first, third].map(({ entryId }) => entryId) },
+    });
+
+    setlist.findNetworkAgain();
+
+    await waitFor(() => expect(setlist.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    expect(setlist.refusals()[0]).toMatchObject({
+      status: 409,
+      body: { error: 'change-conflict', fields: ['order'] },
+      metadata: { things: [{ collection: 'setlists', key: setlistId, name: 'Set' }] },
+    });
+    expect(readBandRefusals()).toMatchObject([{ name: 'Set' }]);
+    expect(await listSongsOnServer(setlistId)).toEqual([second.songId, first.songId, third.songId]);
+  });
+
+  it('refuses a change sent again over what a third member wrote since, and tells its author again', async () => {
+    const chloe = await buildAuthenticatedApp('Chloe');
+    const id = await createSong('Creep');
+    const phone = await openSongs();
+    phone.leaveNetwork();
+    act(() => phone.screen().update.mutate({ id, tonalityStart: 'C' }));
+    await askAsBoris(`/api/songs/${id}`, { method: 'PUT', body: { tonalityStart: 'G' } });
+    phone.findNetworkAgain();
+    await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    await waitFor(() => expect(phone.song()?.tonalityStart).toBe('G'), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+    const [refused] = phone.refusals();
+    if (refused === undefined) throw new Error('nothing was refused');
+    const third = await jsonRequest(chloe.app, `/api/songs/${id}`, {
+      method: 'PUT',
+      body: { tonalityStart: 'D', seen: { tonalityStart: 'G' } },
+      cookieHeader: chloe.cookieHeader,
+    });
+    expect(third.status).toBe(200);
+
+    act(
+      () =>
+        void readBand()
+          .changes.sendAgain(refused)
+          .answered.catch(() => undefined),
+    );
+
+    await waitFor(() => expect(phone.refusals().map(({ key }) => key)).not.toContain(refused.key), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+    await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    expect(phone.refusals()[0]).toMatchObject({
+      status: 409,
+      body: { error: 'change-conflict', fields: ['tonalityStart'] },
+      metadata: { things: [{ name: 'Creep' }] },
+    });
+    expect((await readSong(id)).tonalityStart).toBe('D');
+  });
+
+  async function openPoster() {
+    for (const [name, value] of Object.entries(PRESIGNER_ENV)) vi.stubEnv(name, value);
+    const concert = {
+      kind: 'concert',
+      date: '2099-03-01T19:00:00Z',
+      venue: 'Truskel',
+      capacity: 9,
+    };
+    const created = await askAsBoris('/api/sessions', { method: 'POST', body: concert });
+    const sessionId = (await readJson(created, sessionEnvelope)).session.id;
+    const path = `/api/concert-registrations/concerts/${sessionId}/announcement`;
+    const seenKey = `poster/${sessionId}/seen.png`;
+    const otherKey = `poster/${sessionId}/other.png`;
+    await askAsBoris(path, { method: 'PATCH', body: { posterS3Key: seenKey } });
+    const phone = await openPhone(anna);
+    const { result } = renderHook(
+      () => ({ shown: useConcertAnnouncement(sessionId), remove: useRemoveConcertPoster() }),
+      { wrapper: phone.wrapper },
+    );
+    await waitFor(() => expect(result.current.shown.data?.posterS3Key).toBe(seenKey), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+    return {
+      ...phone,
+      otherKey,
+      remove: () => result.current.remove,
+      removeOnPhone: { sessionId },
+      replaceAsBoris: async () =>
+        await jsonRequest(boris.app, path, {
+          method: 'PATCH',
+          body: { posterS3Key: otherKey, seen: { posterS3Key: seenKey } },
+          cookieHeader: boris.cookieHeader,
+        }),
+      readPosterKey: async () =>
+        (await readJson(await askAsBoris(path), posterEnvelope)).posterS3Key,
+    };
+  }
+
+  it('refuses the later of two changes of one poster, whichever arrives first, and tells its author', async () => {
+    const poster = await openPoster();
+    poster.leaveNetwork();
+    act(() => poster.remove().mutate(poster.removeOnPhone));
+    const earlier = await poster.replaceAsBoris();
+    poster.findNetworkAgain();
+
+    await waitFor(() => expect(poster.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    expect(earlier.status).toBe(200);
+    expect(poster.refusals()[0]).toMatchObject({
+      status: 409,
+      body: { error: 'change-conflict', fields: ['posterS3Key'] },
+    });
+    expect(await poster.readPosterKey()).toBe(poster.otherKey);
+    cleanup();
+
+    const phoneFirst = await openPoster();
+    await act(async () => await phoneFirst.remove().mutateAsync(phoneFirst.removeOnPhone));
+    const later = await phoneFirst.replaceAsBoris();
+
+    expect(later.status).toBe(409);
+    expect(await later.json()).toEqual({ error: 'change-conflict', fields: ['posterS3Key'] });
+    expect(await phoneFirst.readPosterKey()).toBeNull();
+  });
+
+  async function openTask(title: string) {
+    const created = await askAsBoris('/api/tasks', { method: 'POST', body: { title } });
+    const { id } = (await readJson(created, taskEnvelope)).task;
+    const phone = await openPhone(anna);
+    const { result } = renderHook(() => ({ list: useTasksList(), update: useUpdateTask() }), {
+      wrapper: phone.wrapper,
+    });
+    const expectTitleOnPhone = async (shown: string) =>
+      await waitFor(
+        () => expect(result.current.list.data?.tasks.map((task) => task.title)).toEqual([shown]),
+        { timeout: ANSWER_TIMEOUT_MS },
+      );
+    await expectTitleOnPhone(title);
+    return { id, phone, update: () => result.current.update, expectTitleOnPhone };
+  }
+
+  it('refuses the later title of a task kept with no network, and tells its author what they typed', async () => {
+    const { id, phone, update, expectTitleOnPhone } = await openTask('Rent a van');
+    phone.leaveNetwork();
+    act(() => update().mutate({ id, title: 'Rent a truck', notes: 'Ask Leo' }));
+    await askAsBoris(`/api/tasks/${id}`, { method: 'PUT', body: { title: 'Borrow a van' } });
+
+    phone.findNetworkAgain();
+
+    await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    expect(phone.refusals()[0]).toMatchObject({
+      status: 409,
+      body: { error: 'change-conflict', fields: ['title'] },
+    });
+    expect(readBandRefusals()).toMatchObject([
+      { name: 'Rent a van', typedTexts: ['Rent a truck', 'Ask Leo'] },
+    ]);
+    await expectTitleOnPhone('Borrow a van');
+  });
+
+  it('refuses a task title sent again over what a third member wrote since, then takes it once the phone drew that', async () => {
+    const chloe = await buildAuthenticatedApp('Chloe');
+    const { id, phone, update, expectTitleOnPhone } = await openTask('Rent a van');
+    const path = `/api/tasks/${id}`;
+    const readTitles = async () =>
+      (await readJson(await askAsBoris('/api/tasks'), taskListEnvelope)).tasks.map(
+        ({ title }) => title,
+      );
+    const sendRefusedAgain = async () => {
+      const [refused, ...others] = phone.refusals();
+      if (refused === undefined) throw new Error('nothing was refused');
+      expect(others).toEqual([]);
+      await act(
+        async () =>
+          await readBand()
+            .changes.sendAgain(refused)
+            .answered.catch(() => undefined),
+      );
+      return refused.key;
+    };
+    phone.leaveNetwork();
+    act(() => update().mutate({ id, title: 'Rent a truck' }));
+    await askAsBoris(path, { method: 'PUT', body: { title: 'Borrow a van' } });
+    phone.findNetworkAgain();
+    await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    await expectTitleOnPhone('Borrow a van');
+    const third = await jsonRequest(chloe.app, path, {
+      method: 'PUT',
+      body: { title: 'Hire a van', seen: { title: 'Borrow a van' } },
+      cookieHeader: chloe.cookieHeader,
+    });
+    expect(third.status).toBe(200);
+
+    const firstKey = await sendRefusedAgain();
+
+    await waitFor(() => expect(phone.refusals().map(({ key }) => key)).not.toContain(firstKey), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+    await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    expect(phone.refusals()[0]).toMatchObject({
+      status: 409,
+      body: { error: 'change-conflict', fields: ['title'] },
+    });
+    expect(await readTitles()).toEqual(['Hire a van']);
+    await expectTitleOnPhone('Hire a van');
+
+    await sendRefusedAgain();
+
+    await waitFor(async () => expect(await readTitles()).toEqual(['Rent a truck']), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+    expect(phone.refusals()).toEqual([]);
   });
 
   it('keeps the song one created then added, both with no network, and the new order of the other', async () => {

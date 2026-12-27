@@ -63,13 +63,12 @@ export function buildMembersRouter() {
       zValidator('json', memberInstrumentAssignmentSchema),
       async (context) => {
         const { id } = context.req.valid('param');
-        const { instrumentIds } = context.req.valid('json');
-        const updated = await assignInstrumentsToMember(id, instrumentIds);
+        const updated = await assignInstrumentsToMember(id, context.req.valid('json'));
         if (updated.kind === 'member-not-found') return context.json({ error: 'not-found' }, 404);
         if (updated.kind === 'instrument-not-found') {
           return context.json({ error: 'instrument-not-found' }, 400);
         }
-        return context.json({ id, instrumentIds });
+        return context.json({ id, instrumentIds: updated.instrumentIds });
       },
     );
 }

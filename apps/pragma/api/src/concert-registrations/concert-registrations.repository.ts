@@ -1,7 +1,13 @@
-import { and, asc, desc, eq, gte, inArray, isNotNull } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, isNotNull, sql } from 'drizzle-orm';
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
+import { refuseUnseenChange } from '../helpers/persistence/seen-change.core';
 import { sessionTable } from '../sessions/sessions.schema';
+import {
+  type AnnouncementChanges,
+  describeAnnouncement,
+  toAnnouncementUpdate,
+} from './concert-registrations.core';
 import { concertRegistrationTable } from './concert-registrations.schema';
 
 export type ConcertRegistrationRow = typeof concertRegistrationTable.$inferSelect;
@@ -91,14 +97,22 @@ export async function findConcertAnnouncementWithin(
 
 export async function updateConcertAnnouncement(
   sessionId: string,
-  values: AnnouncementUpdateShape,
+  { seen, ...changes }: AnnouncementChanges,
 ): Promise<ConcertAnnouncementRow | null> {
-  const [row] = await getDatabase()
-    .update(sessionTable)
-    .set(values)
-    .where(eq(sessionTable.id, sessionId))
-    .returning(ANNOUNCEMENT_PROJECTION);
-  return row ?? null;
+  return await getDatabase().transaction(async (transaction) => {
+    const [stored] = await transaction
+      .update(sessionTable)
+      .set({ kind: sql`${sessionTable.kind}` })
+      .where(eq(sessionTable.id, sessionId))
+      .returning(ANNOUNCEMENT_PROJECTION);
+    refuseUnseenChange(seen, changes, stored === undefined ? {} : describeAnnouncement(stored));
+    const [row] = await transaction
+      .update(sessionTable)
+      .set(toAnnouncementUpdate(changes))
+      .where(eq(sessionTable.id, sessionId))
+      .returning(ANNOUNCEMENT_PROJECTION);
+    return row ?? null;
+  });
 }
 
 export async function insertRegistrationWithin(

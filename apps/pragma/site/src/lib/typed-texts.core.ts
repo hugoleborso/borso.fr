@@ -1,35 +1,19 @@
 import { buildYoutubeWatchUrl } from '@domain/inspiration.core';
 
 const LEADING_FIELDS = ['title', 'name', 'firstName', 'label', 'artist'];
-const IDENTIFIER_NAME = /^id$|Ids?$|s3Key$|^isrcs$/iu;
 const VIDEO_FIELD = 'youtubeVideoId';
 
-const UNTYPED_FIELDS_BY_REASON = {
-  'a closed choice': [
-    'status',
-    'family',
-    'icon',
-    'kind',
-    'origin',
-    'provider',
-    'color',
-    'concertMood',
-    'availableSupport',
-    'stageObject',
-    'category',
-    'prizeIcon',
-  ],
-  'identifiers of members and instruments': ['defaultLineup', 'lineupOverride'],
-  'a date picked in a calendar': ['date', 'dueDate'],
-  'a moment the phone notes': ['createdAt', 'updatedAt'],
-  'a secret': ['password', 'newPassword', 'token', 'address'],
+const TYPED_FIELDS_BY_KIND = {
+  'what names a thing': [...LEADING_FIELDS, 'album', 'model', 'prizeLabel', 'contactName'],
+  'a place': ['venue', 'city', 'placement'],
+  'a key': ['keyOverride', 'tonalityStart', 'tonalityEnd'],
+  'a note': ['text', 'body', 'note', 'notes', 'comment', 'message', 'details'],
+  'a note on a song': ['structureNotes', 'gimmickNotes'],
+  'a way to reach someone': ['email', 'phone', 'contactEmail', 'contactPhone', 'url'],
+  'a list that holds typed texts': ['charts', 'links', 'tags'],
 } as const;
 
-const UNTYPED_FIELDS: ReadonlySet<string> = new Set(Object.values(UNTYPED_FIELDS_BY_REASON).flat());
-
-function isTypedField(name: string): boolean {
-  return !UNTYPED_FIELDS.has(name) && !IDENTIFIER_NAME.test(name);
-}
+const TYPED_FIELDS: ReadonlySet<string> = new Set(Object.values(TYPED_FIELDS_BY_KIND).flat());
 
 function rankField(name: string): number {
   const rank = LEADING_FIELDS.indexOf(name);
@@ -38,12 +22,13 @@ function rankField(name: string): number {
 
 function listFieldTexts([name, value]: [string, unknown]): readonly string[] {
   if (name === VIDEO_FIELD && typeof value === 'string') return [buildYoutubeWatchUrl(value, 0)];
-  return isTypedField(name) ? listTypedTexts(value) : [];
+  return TYPED_FIELDS.has(name) ? listTypedTexts(value) : [];
 }
 
 // @FollowsBlueprint core-parse-untrusted
 export function listTypedTexts(value: unknown): readonly string[] {
   if (typeof value === 'string') return value.trim() === '' ? [] : [value];
+  if (Array.isArray(value)) return value.flatMap((each: unknown) => listTypedTexts(each));
   if (typeof value !== 'object' || value === null) return [];
   return Object.entries(value)
     .toSorted(([left], [right]) => rankField(left) - rankField(right))

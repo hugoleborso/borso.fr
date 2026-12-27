@@ -1,6 +1,7 @@
 import { and, asc, eq, isNull, max, ne, or, sql } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
 import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import { selectAudienceChoiceSetlistId, selectNextLinkPosition } from './setlists.core';
 import {
@@ -141,14 +142,17 @@ export async function insertSessionLinkAtEndWithin(
 export async function updateSetlistName(
   setlistId: string,
   name: string,
+  seen?: SeenValues,
 ): Promise<SetlistRow | null> {
-  const database = getDatabase();
-  const [row] = await database
-    .update(setlistTable)
-    .set({ name })
-    .where(eq(setlistTable.id, setlistId))
-    .returning(SETLIST_PROJECTION);
-  return row ?? null;
+  return await runInOneSetlistTransaction(async (executor) => {
+    refuseUnseenChange(seen, { name }, (await claimSetlistWithin(executor, setlistId)) ?? {});
+    const [row] = await executor
+      .update(setlistTable)
+      .set({ name })
+      .where(eq(setlistTable.id, setlistId))
+      .returning(SETLIST_PROJECTION);
+    return row ?? null;
+  });
 }
 
 export async function deleteSetlistWithEntries(setlistId: string): Promise<DeletionOutcome> {

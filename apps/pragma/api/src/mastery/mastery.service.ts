@@ -6,6 +6,7 @@ import {
 } from '../instruments/instruments.service';
 import { nameScoreChanges, nameScores } from './mastery-tool.core';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
+import type { SeenValues } from '../helpers/persistence/seen-change.core';
 import {
   deleteMasteryDefault,
   deleteMasteryOverride,
@@ -36,13 +37,20 @@ export async function getMasteryDefaults(): Promise<MasteryDefaultRow[]> {
   return defaults;
 }
 
-export async function saveMasteryDefault(row: MasteryDefaultRow): Promise<void> {
+interface Seen {
+  readonly seen?: SeenValues | undefined;
+}
+
+export async function saveMasteryDefault({
+  seen,
+  ...row
+}: MasteryDefaultRow & Seen): Promise<void> {
   addWideEventFields({
     'mastery.member_id': row.memberId,
     'instrument.id': row.instrumentId,
     'mastery.score': row.score,
   });
-  await upsertMasteryDefault(row);
+  await upsertMasteryDefault(row, seen);
 }
 
 export async function removeMasteryDefault(
@@ -78,14 +86,17 @@ export async function getAllScoreChanges(): Promise<MasteryScoreChangeRow[]> {
   return changes;
 }
 
-export async function saveMasteryOverride(row: MasteryOverrideRow, now: Date): Promise<void> {
+export async function saveMasteryOverride(
+  { seen, ...row }: MasteryOverrideRow & Seen,
+  now: Date,
+): Promise<void> {
   addWideEventFields({
     'song.id': row.songId,
     'mastery.member_id': row.memberId,
     'instrument.id': row.instrumentId,
     'mastery.score': row.score,
   });
-  await upsertMasteryOverride(row, now);
+  await upsertMasteryOverride(row, now, seen);
 }
 
 export async function removeMasteryOverride(
@@ -128,13 +139,13 @@ async function resolveScoreKey(references: MasteryScoreReferences) {
 }
 
 export async function writeMasteryOverride(
-  references: MasteryScoreReferences & { readonly songId: string },
+  references: MasteryScoreReferences & { readonly songId: string } & Seen,
   score: number | null,
   now: Date,
 ): Promise<DeletionOutcome | 'saved'> {
   const key = { ...(await resolveScoreKey(references)), songId: references.songId };
   if (score === null) return await removeMasteryOverride(key, now);
-  await saveMasteryOverride({ ...key, score }, now);
+  await saveMasteryOverride({ ...key, score, seen: references.seen }, now);
   return 'saved';
 }
 

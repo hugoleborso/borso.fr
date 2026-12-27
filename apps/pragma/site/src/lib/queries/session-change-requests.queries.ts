@@ -1,7 +1,12 @@
 import { z } from 'zod';
 import { api } from '../api.client';
 import type { BandChangeRequests } from '../band/change-runner.setup';
-import { describeSessionBody, readSubject, selectHolding } from './change-request-body.core';
+import {
+  describeSessionBody,
+  nameWhatWasSeen,
+  readSubject,
+  selectHolding,
+} from './change-request-body.core';
 
 const copiedGearInput = z.object({
   fromSessionId: z.string(),
@@ -21,9 +26,9 @@ export const SESSION_CHANGE_REQUESTS = {
   updateSession: {
     written: 'sessions',
     send: async (change) => {
-      const { id, changes } = readSubject(change, 'sessions');
+      const sent = readSubject(change, 'sessions');
       return await api.api.sessions[':id'].$put(
-        { param: { id }, json: { ...changes } },
+        { param: { id: sent.id }, json: nameWhatWasSeen(sent, sent.changes) },
         change.options,
       );
     },
@@ -53,7 +58,7 @@ export const SESSION_CHANGE_REQUESTS = {
       return await api.api['gear-items'][':sessionId'][':id'].$put(
         {
           param: { sessionId: sent.row.sessionId, id: sent.id },
-          json: { ...sent.changes, ...selectHolding(sent) },
+          json: nameWhatWasSeen(sent, { ...sent.changes, ...selectHolding(sent) }),
         },
         change.options,
       );
@@ -89,9 +94,9 @@ export const SESSION_CHANGE_REQUESTS = {
   updateTask: {
     written: 'tasks',
     send: async (change) => {
-      const { id, changes } = readSubject(change, 'tasks');
+      const sent = readSubject(change, 'tasks');
       return await api.api.tasks[':id'].$put(
-        { param: { id }, json: { ...changes } },
+        { param: { id: sent.id }, json: nameWhatWasSeen(sent, sent.changes) },
         change.options,
       );
     },

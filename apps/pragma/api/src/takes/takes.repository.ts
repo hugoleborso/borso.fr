@@ -3,6 +3,7 @@ import { and, count, desc, eq, inArray, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
 import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import { memberTable } from '../members/members.schema';
 import { takeCommentTable, takeTable } from './takes.schema';
@@ -219,13 +220,23 @@ export async function insertCommentWithin(
 export async function updateComment(
   takeId: string,
   commentId: string,
-  changes: TakeCommentChanges,
+  { seen, ...changes }: TakeCommentChanges & { readonly seen?: SeenValues | undefined },
 ): Promise<TakeCommentView | null> {
   return await runInOneTakeTransaction(async (executor) => {
+    const isCommentOfTake = and(
+      eq(takeCommentTable.takeId, takeId),
+      eq(takeCommentTable.id, commentId),
+    );
+    const [stored] = await executor
+      .update(takeCommentTable)
+      .set({ body: sql`${takeCommentTable.body}` })
+      .where(isCommentOfTake)
+      .returning();
+    refuseUnseenChange(seen, changes, stored ?? {});
     const updated = await executor
       .update(takeCommentTable)
       .set(changes)
-      .where(and(eq(takeCommentTable.takeId, takeId), eq(takeCommentTable.id, commentId)))
+      .where(isCommentOfTake)
       .returning({ id: takeCommentTable.id });
     if (updated.length === 0) return null;
     return await getWrittenCommentWithin(executor, takeId, commentId);

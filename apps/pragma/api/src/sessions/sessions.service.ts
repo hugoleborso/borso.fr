@@ -130,7 +130,7 @@ export async function patchSession(
         updates.preparedConcertId,
       );
       if (isConcertMissing) return { kind: 'session-not-found' };
-      const session = await updateSessionWithin(executor, id, updates);
+      const session = await updateSessionWithin(executor, id, updates, input.seen);
       if (session === null) return { kind: 'not-found' };
       return { kind: 'ok', session };
     },
