@@ -111,5 +111,13 @@ Held by: `voting.controller.test.ts` › refuses a %s naming a song being delete
 - A vote closes once. Of two closes sent at the same moment, one applies whole
   and the other is refused.
 Held by: `voting.controller.test.ts` › applies one of two closes sent at the same moment, and refuses the other
+- A song or a break added since the author of a close looked stays in the
+  setlist, after the songs the close keeps, in the order it had.
+Held by: `voting.controller.test.ts` › keeps the songs and the breaks added since its author looked, after the songs a close keeps
+- A close over a song, a break or an order changed since its author looked is
+  refused, and the setlist and the vote stay as they are.
+Held by: `voting.controller.test.ts` › refuses a close over $change of a song changed since its author looked, and changes nothing
+- A close never erases a note being written at the same moment.
+Held by: `voting.controller.test.ts` › refuses a close when a note its author never saw is being written, and keeps the note
 - A change of the number of songs alone never reopens a closed vote.
 Held by: `voting.controller.test.ts` › keeps a vote closed when only its number of songs changes afterwards

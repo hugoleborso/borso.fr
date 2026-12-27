@@ -6,7 +6,7 @@ import { useBandChange } from '../band/band-change.hook';
 import { joinKey } from '../band/band-lists.setup';
 import { useBandRow } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
-import { buildPlainEntry } from './setlists.utils';
+import { buildPlainEntry, describeItemsSeen } from './setlists.utils';
 import { listSetlistItems } from './setlist-items.queries';
 import { buildVoteBoard } from './voting.utils';
 
@@ -88,6 +88,10 @@ export function useCloseVote(setlistId: string) {
   const rowsOfKind = { song: setlistEntries, break: setlistBreaks };
   return useBandChange(({ songIds }: { readonly songIds: readonly string[] }) => {
     const entryIds = songIds.map(() => crypto.randomUUID());
+    const itemsSeen = describeItemsSeen(setlistId, {
+      entries: setlistEntries.toArray,
+      breaks: setlistBreaks.toArray,
+    });
     return changeBandRow('closeVote', 'setlists', setlistId, {
       patch: {},
       draw: () => {
@@ -102,7 +106,7 @@ export function useCloseVote(setlistId: string) {
           setlistEntries.insert(buildPlainEntry({ id, setlistId, songId, position }));
         }
       },
-      input: { songIds, entryIds },
+      input: { songIds, entryIds, seen: { itemsSeen } },
     });
   });
 }

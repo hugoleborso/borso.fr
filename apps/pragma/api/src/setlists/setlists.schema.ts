@@ -191,6 +191,7 @@ export const setlistCloseSchema = z
   .object({
     songIds: z.array(z.guid()).min(1),
     entryIds: z.array(z.guid()).refine(hasNoDuplicate).optional(),
+    itemsSeen: z.array(z.looseObject({ id: z.guid() })).optional(),
   })
   .refine(isEveryEntryNamed);
 

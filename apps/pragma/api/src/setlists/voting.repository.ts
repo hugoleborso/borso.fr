@@ -2,12 +2,7 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
 
-import {
-  setlistBreakTable,
-  setlistEntryTable,
-  setlistTable,
-  setlistVoteTable,
-} from './setlists.schema';
+import { setlistEntryTable, setlistTable, setlistVoteTable } from './setlists.schema';
 
 export interface VoteRow {
   setlistId: string;
@@ -123,14 +118,12 @@ interface ProposedEntry {
   readonly position: number;
 }
 
-export async function replaceEntriesWithProposalWithin(
+export async function insertProposalWithin(
   executor: DatabaseExecutor,
   setlistId: string,
   proposed: readonly ProposedEntry[],
   status: string,
 ): Promise<void> {
-  await executor.delete(setlistEntryTable).where(eq(setlistEntryTable.setlistId, setlistId));
-  await executor.delete(setlistBreakTable).where(eq(setlistBreakTable.setlistId, setlistId));
   if (proposed.length > 0) {
     await executor
       .insert(setlistEntryTable)

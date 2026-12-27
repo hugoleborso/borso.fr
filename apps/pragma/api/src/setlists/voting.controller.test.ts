@@ -1,4 +1,4 @@
-import { getTableName } from 'drizzle-orm';
+import { eq, getTableName } from 'drizzle-orm';
 import type { Hono } from 'hono';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -15,6 +15,7 @@ import {
 import {
   holdWritesToTable,
   runSecondWhileFirstWaitsOnHold,
+  runWhileWaitingOnHold,
   runWithWritesToTableHeld,
   testDatabase,
   truncateAllTables,
@@ -84,6 +85,69 @@ async function score(
     cookieHeader,
   });
 }
+
+const itemsSchema = z.object({
+  entries: z.array(z.looseObject({ id: z.guid(), songId: z.guid() })),
+});
+const breaksSchema = z.object({
+  breaks: z.array(z.object({ id: z.guid(), label: z.string(), position: z.number() })),
+});
+const entryIdSchema = z.object({ entry: z.object({ id: z.guid() }) });
+const breakIdSchema = z.object({ setlistBreak: z.object({ id: z.guid() }) });
+const CONFLICT_STATUS = 409;
+
+async function openVoteOverTwoSongs() {
+  const { app, cookieHeader } = await buildAuthenticatedApp();
+  const setlistId = await createVotingSetlist(app, cookieHeader, 2);
+  const path = `/api/setlists/${setlistId}`;
+  const ask = async (
+    route: string,
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE' = 'GET',
+    body?: object,
+  ): Promise<Response> =>
+    await jsonRequest(app, `${path}${route}`, { method, cookieHeader, ...(body && { body }) });
+  const addSong = async (title: string) => {
+    const songId = await createSong(app, cookieHeader, title);
+    const added = await ask('/entries', 'POST', { songId });
+    return { songId, entryId: (await readJson(added, entryIdSchema)).entry.id };
+  };
+  const addBreak = async (afterEntryId: string, label: string): Promise<string> => {
+    const added = await ask('/breaks', 'POST', { afterEntryId, label });
+    return (await readJson(added, breakIdSchema)).setlistBreak.id;
+  };
+  const opener = await addSong('Opener');
+  const closer = await addSong('Closer');
+  const pauseId = await addBreak(opener.entryId, 'Bar');
+  const scoredId = await createSong(app, cookieHeader, 'Scored');
+  await score(app, cookieHeader, setlistId, scoredId, 3);
+  const readItems = async () => {
+    const { entries } = await readJson(await ask('/entries'), itemsSchema);
+    const { breaks } = await readJson(await ask('/breaks'), breaksSchema);
+    return [...entries, ...breaks].toSorted(
+      (left, right) => Number(left.position) - Number(right.position),
+    );
+  };
+  return {
+    opener,
+    closer,
+    pauseId,
+    scoredId,
+    ask,
+    addSong,
+    addBreak,
+    readItems,
+    close: async (itemsSeen: readonly object[], songIds: readonly string[] = [scoredId]) =>
+      await ask('/close', 'POST', { songIds, itemsSeen }),
+    readRun: async () => {
+      const runningOrder = await readItems();
+      return runningOrder.map((item) => ('songId' in item ? item.songId : item.label));
+    },
+    readPositions: async () => (await readItems()).map(({ position }) => position),
+    readStatus: async () => (await readJson(await ask('/votes'), boardSchema)).status,
+  };
+}
+
+type OpenedVote = Awaited<ReturnType<typeof openVoteOverTwoSongs>>;
 
 // @FollowsBlueprint test-back-e2e
 describe('setlist voting (back-e2e)', () => {
@@ -315,6 +379,167 @@ describe('setlist voting (back-e2e)', () => {
       .from(setlistEntryTable)
       .orderBy(setlistEntryTable.position);
     expect(runningOrder.map(({ songId }) => songId)).toEqual(applied);
+  });
+
+  it('keeps the songs and the breaks added since its author looked, after the songs a close keeps', async () => {
+    const vote = await openVoteOverTwoSongs();
+    const itemsSeen = await vote.readItems();
+    const late = await vote.addSong('Late');
+    await vote.addBreak(late.entryId, 'Encore');
+    const later = await vote.addSong('Later');
+    await vote.ask(`/entries/${later.entryId}`, 'PUT', { notes: 'Slow' });
+
+    const closed = await vote.close(itemsSeen);
+
+    expect(closed.status).toBe(200);
+    expect(await vote.readRun()).toEqual([vote.scoredId, late.songId, 'Encore', later.songId]);
+    expect(await vote.readPositions()).toEqual([0, 1, 2, 3]);
+    expect((await vote.readItems()).at(-1)).toMatchObject({ id: later.entryId, notes: 'Slow' });
+    expect(await vote.readStatus()).toBe('locked');
+  });
+
+  it('keeps a break being added while the vote closes', async () => {
+    const vote = await openVoteOverTwoSongs();
+    const itemsSeen = await vote.readItems();
+    const pauseAfter = vote.closer.entryId;
+
+    const [added, closed] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('setlist_break'),
+      async () => await vote.ask('/breaks', 'POST', { afterEntryId: pauseAfter, label: 'Encore' }),
+      async () => await vote.close(itemsSeen),
+    );
+
+    expect([added.status, closed.status]).toEqual([201, 200]);
+    expect(await vote.readRun()).toEqual([vote.scoredId, 'Encore']);
+  });
+
+  it.each([
+    { change: 'the note', fields: ['notes'], write: { notes: 'Slow' } },
+    { change: 'the key', fields: ['keyOverride'], write: { keyOverride: 'Am' } },
+    { change: 'the capo', fields: ['capo'], write: { capo: 2 } },
+    { change: 'the energy', fields: ['energy'], write: { energy: 4 } },
+    {
+      change: 'the line-up',
+      fields: ['lineupOverride'],
+      write: {
+        lineupOverride: {
+          '11111111-1111-4111-8111-111111111111': ['22222222-2222-4222-8222-222222222222'],
+        },
+      },
+    },
+  ])(
+    'refuses a close over $change of a song changed since its author looked, and changes nothing',
+    async ({ fields, write }) => {
+      const vote = await openVoteOverTwoSongs();
+      const itemsSeen = await vote.readItems();
+      await vote.ask(`/entries/${vote.closer.entryId}`, 'PUT', write);
+      const before = await vote.readItems();
+
+      const refused = await vote.close(itemsSeen);
+
+      expect(refused.status).toBe(CONFLICT_STATUS);
+      expect(await refused.json()).toEqual({ error: 'change-conflict', fields });
+      expect(await vote.readItems()).toEqual(before);
+      expect(await vote.readStatus()).toBe('voting');
+      expect((await vote.close(before)).status).toBe(200);
+      expect(await vote.readRun()).toEqual([vote.scoredId]);
+    },
+  );
+
+  it.each([
+    {
+      change: 'the song of an entry',
+      fields: ['songId'],
+      write: async (vote: OpenedVote) =>
+        await vote.ask(`/entries/${vote.closer.entryId}`, 'PUT', { songId: vote.scoredId }),
+    },
+    {
+      change: 'the name of a break',
+      fields: ['label'],
+      write: async (vote: OpenedVote) =>
+        await vote.ask(`/breaks/${vote.pauseId}`, 'PUT', { label: 'Long bar' }),
+    },
+    {
+      change: 'the order',
+      fields: ['order'],
+      write: async (vote: OpenedVote) =>
+        await vote.ask('/reorder', 'PUT', {
+          entryIds: [vote.closer.entryId, vote.opener.entryId, vote.pauseId],
+        }),
+    },
+  ])(
+    'refuses a close over $change changed since its author looked, and changes nothing',
+    async ({ fields, write }) => {
+      const vote = await openVoteOverTwoSongs();
+      const itemsSeen = await vote.readItems();
+      expect((await write(vote)).status).toBe(200);
+      const before = await vote.readItems();
+
+      const refused = await vote.close(itemsSeen);
+
+      expect(refused.status).toBe(CONFLICT_STATUS);
+      expect(await refused.json()).toEqual({ error: 'change-conflict', fields });
+      expect(await vote.readItems()).toEqual(before);
+      expect(await vote.readStatus()).toBe('voting');
+    },
+  );
+
+  it('refuses a close when a note its author never saw is being written, and keeps the note', async () => {
+    const vote = await openVoteOverTwoSongs();
+    const itemsSeen = await vote.readItems();
+
+    const refused = await runWhileWaitingOnHold(
+      async (transaction) =>
+        await transaction
+          .update(setlistEntryTable)
+          .set({ notes: 'Slow' })
+          .where(eq(setlistEntryTable.id, vote.closer.entryId)),
+      async () => await vote.close(itemsSeen),
+      async () => await Promise.resolve(),
+    );
+
+    expect(refused.status).toBe(CONFLICT_STATUS);
+    expect(await vote.readItems()).toContainEqual(
+      expect.objectContaining({ id: vote.closer.entryId, notes: 'Slow' }),
+    );
+  });
+
+  it('closes over a song removed since its author looked', async () => {
+    const vote = await openVoteOverTwoSongs();
+    const itemsSeen = await vote.readItems();
+    await vote.ask(`/entries/${vote.opener.entryId}`, 'DELETE');
+
+    expect((await vote.close(itemsSeen)).status).toBe(200);
+    expect(await vote.readRun()).toEqual([vote.scoredId]);
+  });
+
+  it('applies one of two closes that saw the same setlist at the same moment, and keeps the song added since', async () => {
+    const vote = await openVoteOverTwoSongs();
+    const itemsSeen = await vote.readItems();
+    const late = await vote.addSong('Late');
+    const proposals = [[vote.scoredId], [vote.opener.songId, vote.scoredId]];
+
+    const closes = await runWithWritesToTableHeld(
+      getTableName(setlistTable),
+      proposals.length,
+      async () =>
+        await Promise.all(proposals.map(async (songIds) => await vote.close(itemsSeen, songIds))),
+    );
+
+    const statuses = closes.map(({ status }) => status);
+    expect(statuses.toSorted((left, right) => left - right)).toEqual([200, CONFLICT_STATUS]);
+    const applied = proposals[statuses.indexOf(200)] ?? [];
+    expect(await vote.readRun()).toEqual([...applied, late.songId]);
+  });
+
+  it('replaces the whole setlist when a close does not say what its author saw', async () => {
+    const vote = await openVoteOverTwoSongs();
+    await vote.addSong('Late');
+
+    const closed = await vote.ask('/close', 'POST', { songIds: [vote.scoredId] });
+
+    expect(closed.status).toBe(200);
+    expect(await vote.readRun()).toEqual([vote.scoredId]);
   });
 
   it('keeps a vote closed when only its number of songs changes afterwards', async () => {

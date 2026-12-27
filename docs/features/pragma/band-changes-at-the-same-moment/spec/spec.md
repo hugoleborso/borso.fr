@@ -33,6 +33,11 @@ Each race test runs both writes against a real Postgres, and holds the first one
 10. Taking a score off a song that is gone is accepted, because the result is the one asked for. Held by `setlists/voting.controller.test.ts`, takes the score off a song that is gone without a refusal.
 11. An announcement that changes nothing is refused as `empty-update`, even when it names what its author saw. It answered 500 before (measured on 2026-12-27). Held by `concert-registrations/concert-registrations.controller.test.ts`, refuses an announcement that sends $sent, and names the concert on the wide event.
 
+17. Closing a setlist vote replaces only the songs and breaks its author saw. A song or a break added since stays, after the songs the close keeps, in the order it had. Held by `setlists/voting.controller.test.ts`, keeps the songs and the breaks added since its author looked, after the songs a close keeps, and keeps a break being added while the vote closes. With two phones, held by `apps/pragma/test/two-members.test.ts`, keeps the song the other added while the vote was closed with no network, after the songs kept.
+18. A close is refused as `change-conflict` when it would erase a change its author never saw. That is the song, note, key, capo, energy or line-up of an entry, the name of a break, or the order. The vote stays open and nothing changes. Held by `setlists/voting.controller.test.ts`, refuses a close over $change of a song changed since its author looked, and changes nothing, refuses a close over $change changed since its author looked, and changes nothing, and refuses a close when a note its author never saw is being written, and keeps the note.
+19. Of two closes that saw the same setlist, one applies and the other is refused as `not-voting`. Held by `setlists/voting.controller.test.ts`, applies one of two closes that saw the same setlist at the same moment, and keeps the song added since.
+20. A close kept on a phone by the earlier version names nothing seen, and still replaces the whole setlist. Held by `setlists/voting.controller.test.ts`, replaces the whole setlist when a close does not say what its author saw, and `apps/pragma/site/src/lib/queries/change-requests.queries.test.tsx`, sends a close kept on the disk before it named what its author saw.
+
 ### On the phone
 
 File names sit in `apps/pragma/site/src/lib/band/`.
@@ -67,12 +72,20 @@ File names sit in `apps/pragma/site/src/`.
 
 ## Data shapes
 
-No table or column changes. Four answers are new.
+No table or column changes. A close names the songs and breaks its author saw, in their order, with every field a member can change:
+
+```ts
+// POST /api/setlists/:id/close
+{ songIds: string[]; entryIds?: string[]; itemsSeen?: { id: string; [field: string]: unknown }[] }
+```
+
+Five answers are new.
 
 | Route | New answer |
 | --- | --- |
 | `PUT /api/setlists/:id/votes/:songId`, `POST /api/setlists/:id/close` | `404 { "error": "song-not-found" }` |
 | `POST /api/setlists/:id/entries`, `PUT /api/setlists/:id/entries/:entryId` | `404 { "error": "song-not-found" }` |
+| `POST /api/setlists/:id/close` | `409 { "error": "change-conflict", "fields": [...] }` |
 | `PATCH /api/concert-registrations/concerts/:sessionId/announcement` | `400 { "error": "empty-update" }` |
 | `save_setlist`, the assistant tool | `{ "error": "song-not-found", "setlistId": ... }` |
 
@@ -102,3 +115,5 @@ The first count proves little today, because the table holds no vote at all.
 - A choice that is gone is left out when the screen is drawn and when it is sent. No second state follows the list, so none can lag behind it.
 - A bar whose owner left still reads "former member" in its form, and is saved without an owner. The server already clears that owner when the member is deleted.
 - Once a member has changed the proposal of a setlist vote, a new score no longer resets it. A song that enters the ranking then waits under "Left out", and every row shows its points of the moment.
+- A song added since the author of a close looked stays even when the close keeps the same song, so it is listed twice until a member removes one. Nothing is dropped in silence.
+- Clearing a note, a key or the name of a break never refuses a close, because the close erases it too.

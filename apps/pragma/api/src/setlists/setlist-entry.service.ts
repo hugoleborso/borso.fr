@@ -13,7 +13,7 @@ import {
   listWrittenFields,
   refuseConflictingChange,
 } from '../helpers/persistence/seen-change.core';
-import { hasInsertion, planAppend } from './setlist-entry.core';
+import { hasInsertion, PLAIN_ENTRY, planAppend } from './setlist-entry.core';
 import {
   deleteEntriesWithin,
   type EntryInsertShape,
@@ -128,14 +128,6 @@ export async function appendEntry(
   if (outcome.hasNewEntry) await notifySetlistChangedById(setlistId, actor);
   return outcome;
 }
-
-const PLAIN_ENTRY = {
-  energy: null,
-  lineupOverride: null,
-  keyOverride: null,
-  capo: null,
-  notes: '',
-} as const;
 
 export async function addEntriesWithoutNotice(
   setlistId: string,

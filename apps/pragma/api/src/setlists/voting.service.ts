@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import {
   claimSetlistWithin,
   findSetlistById,
@@ -14,6 +15,7 @@ import {
   type VoteBudget,
 } from '@domain/setlist-tally.core';
 import {
+  listClosingConflicts,
   type ScoreWriteIntent,
   selectScoreWriteIntent,
   selectLastScoredAt,
@@ -23,15 +25,19 @@ import {
 import type { DatabaseExecutor } from '../database/client';
 import { didClaimSongWithin } from '../songs/songs.service';
 import { didClaimEverySongWithin } from './setlist-entry.service';
-import type { SeenValues } from '../helpers/persistence/seen-change.core';
+import { refuseConflictingChange, type SeenValues } from '../helpers/persistence/seen-change.core';
+import { removeBreaksSeenWithin } from './setlist-break.repository';
+import { removeEntriesSeenWithin } from './setlist-entry.repository';
+import { listItemsWithin, writeItemOrderWithin } from './setlist-position.service';
+import type { setlistCloseSchema } from './setlists.schema';
 import {
   deleteVoteWithin,
+  insertProposalWithin,
   listAllVotes,
   listVotesOfMember,
   listVotesOfMemberWithin,
   listVotesOfSetlist,
   listVotesOfSetlistWithin,
-  replaceEntriesWithProposalWithin,
   updateVoteSettings,
   upsertVoteWithin,
   type VoteRow,
@@ -188,11 +194,11 @@ export type CloseOutcome =
   | { kind: 'not-voting' }
   | { kind: 'no-votes' };
 
-export async function closeVote(params: {
+interface VoteClose extends Readonly<z.infer<typeof setlistCloseSchema>> {
   readonly setlistId: string;
-  readonly songIds: readonly string[];
-  readonly entryIds?: readonly string[] | undefined;
-}): Promise<CloseOutcome> {
+}
+
+export async function closeVote(params: VoteClose): Promise<CloseOutcome> {
   addWideEventFields({ 'setlist.id': params.setlistId, 'vote.songs_kept': params.songIds.length });
   return await runInOneSetlistTransaction(async (executor): Promise<CloseOutcome> => {
     const setlist = await claimSetlistWithin(executor, params.setlistId);
@@ -203,12 +209,22 @@ export async function closeVote(params: {
     if (!(await didClaimEverySongWithin(executor, params.songIds))) {
       return { kind: 'song-not-found' };
     }
+    const seenIds = params.itemsSeen?.map(({ id }) => id);
+    const removed = {
+      entries: await removeEntriesSeenWithin(executor, params.setlistId, seenIds),
+      breaks: await removeBreaksSeenWithin(executor, params.setlistId, seenIds),
+    };
+    refuseConflictingChange(listClosingConflicts(params.itemsSeen, removed));
+    const addedSince = await listItemsWithin(executor, params.setlistId);
     const proposed = params.songIds.map((songId, position) => ({
       id: params.entryIds?.[position],
       songId,
       position,
     }));
-    await replaceEntriesWithProposalWithin(executor, params.setlistId, proposed, SETLIST_LOCKED);
+    await insertProposalWithin(executor, params.setlistId, proposed, SETLIST_LOCKED);
+    const keptIds = addedSince.map(({ id }) => id);
+    await writeItemOrderWithin(executor, addedSince, keptIds, proposed.length);
+    addWideEventFields({ 'vote.items_kept': keptIds.length });
     return { kind: 'ok' };
   });
 }

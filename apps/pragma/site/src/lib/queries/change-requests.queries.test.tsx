@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { BandCollectionName } from '@domain/read-group.core';
+import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -149,6 +150,11 @@ const PLAIN = { energy: null, keyOverride: null, capo: null, notes: '', lineupOv
 const OPENER = { id: 'entry-1', setlistId: 'set-1', songId: 'song-1', position: 0, ...PLAIN };
 const PAUSE = { id: 'break-1', setlistId: 'set-1', position: 1, label: 'Bar', songsBefore: 1 };
 const CLOSER = { id: 'entry-2', setlistId: 'set-1', songId: 'song-2', position: 2, ...PLAIN };
+const ITEMS_SEEN = [
+  { id: 'entry-1', songId: 'song-1', ...PLAIN },
+  { id: 'break-1', label: 'Bar' },
+  { id: 'entry-2', songId: 'song-2', ...PLAIN },
+];
 const VOTE = { setlistId: 'set-1', memberId: ADA, songId: 'song-1', points: 2, updatedAt: '2026' };
 const UNPLACED = {
   isInstalled: false,
@@ -1082,7 +1088,11 @@ const CASES: readonly Case[] = [
     list: 'setlistEntries',
     sent: {
       route: 'POST /api/setlists/set-1/close',
-      body: { songIds: ['song-3', 'song-1', 'song-4'], entryIds: [NEW_ID, NEW_ID, NEW_ID] },
+      body: {
+        songIds: ['song-3', 'song-1', 'song-4'],
+        entryIds: [NEW_ID, NEW_ID, NEW_ID],
+        itemsSeen: ITEMS_SEEN,
+      },
     },
     shown: [
       { songId: 'song-3', position: 0 },
@@ -1702,6 +1712,13 @@ const SEEN_NOW: Readonly<
     change: { mutations: [], input: { setlistId: 'set-1', entryIds: ['entry-2', 'entry-1'] } },
     seen: { entryIdsSeen: ['entry-1', 'break-1', 'entry-2'] },
   },
+  closeVote: {
+    change: {
+      mutations: [{ ...SONG_CHANGE, collection: 'setlists', key: 'set-1' }],
+      input: { songIds: ['song-1'], entryIds: ['entry-3'] },
+    },
+    seen: { itemsSeen: ITEMS_SEEN },
+  },
   reorderInstruments: {
     change: { mutations: [], input: { instrumentIds: ['drums', 'bass'] } },
     seen: { instrumentIdsSeen: ['bass', 'drums'] },
@@ -1820,6 +1837,27 @@ describe('a change of the band', () => {
       expect(requests[request]?.seeNow?.(change, readBand().collections)).toEqual(seen);
     },
   );
+
+  it('sends a close kept on the disk before it named what its author saw', async () => {
+    const input = { songIds: ['song-1'], entryIds: ['entry-3'] };
+    answer.resolve(jsonResponse({}));
+    await BAND_CHANGE_REQUESTS.closeVote.send({
+      mutations: [
+        {
+          ...SONG_CHANGE,
+          collection: 'setlists',
+          key: 'set-1',
+          original: { status: 'voting' },
+          modified: { status: 'locked' },
+        },
+      ],
+      input,
+      options: { headers: { [PRAGMA_REQUEST_HEADERS.idempotencyKey]: 'close-1' } },
+    });
+    expect(await Promise.all(stub.calls.map(readSent))).toEqual([
+      { route: 'POST /api/setlists/set-1/close', body: input },
+    ]);
+  });
 
   it('plays each request that names again what the phone holds', () => {
     const requests: BandChangeRequests = BAND_CHANGE_REQUESTS;

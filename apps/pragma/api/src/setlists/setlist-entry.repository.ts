@@ -163,6 +163,19 @@ export async function deleteEntriesWithin(
   return selectDeletionOutcome(deleted.length);
 }
 
+export async function removeEntriesSeenWithin(
+  executor: DatabaseExecutor,
+  setlistId: string,
+  seenIds: readonly string[] | undefined,
+): Promise<SetlistEntryRow[]> {
+  const isSeen = seenIds && inArray(setlistEntryTable.id, [...seenIds]);
+  const removed = await executor
+    .delete(setlistEntryTable)
+    .where(and(eq(setlistEntryTable.setlistId, setlistId), isSeen))
+    .returning(ENTRY_PROJECTION);
+  return removed.map((row) => rowToEntry(row));
+}
+
 export async function setEntryPositionWithin(
   executor: DatabaseExecutor,
   entryId: string,

@@ -1,3 +1,7 @@
+import { isSameOrder, mergeSetlistItems, ORDER_PART } from '@domain/setlist-order.core';
+import { listConflictingFields } from '../helpers/persistence/seen-change.core';
+import { PLAIN_ENTRY } from './setlist-entry.core';
+
 export type ScoreWriteIntent = 'remove' | 'store';
 
 // @FollowsBlueprint core-decision
@@ -20,4 +24,41 @@ export function selectLastScoredAt(
   if (stamps.length === 0) return null;
   const latest = Math.max(...stamps.map((stamp) => stamp.getTime()));
   return new Date(latest).toISOString();
+}
+
+interface ItemSeen {
+  readonly id: string;
+}
+
+interface StoredItem {
+  readonly id: string;
+  readonly position: number;
+}
+
+export interface RemovedItems {
+  readonly entries: readonly StoredItem[];
+  readonly breaks: readonly StoredItem[];
+}
+
+const LEFT_BY_A_CLOSE = { ...PLAIN_ENTRY, songId: null, label: '' } as const;
+
+// @FollowsBlueprint core-decision
+export function listClosingConflicts(
+  itemsSeen: readonly ItemSeen[] | undefined,
+  { entries, breaks }: RemovedItems,
+): string[] {
+  if (itemsSeen === undefined) return [];
+  const removedById = new Map([...entries, ...breaks].map((item) => [item.id, item]));
+  const stillThere = itemsSeen.flatMap((seen) => {
+    const stored = removedById.get(seen.id);
+    return stored === undefined ? [] : [{ seen, stored }];
+  });
+  const changedFields = stillThere.flatMap(({ seen, stored }) =>
+    listConflictingFields({ ...seen }, LEFT_BY_A_CLOSE, stored),
+  );
+  const isOrderSeen = isSameOrder(
+    stillThere.map(({ seen }) => seen.id),
+    mergeSetlistItems(entries, breaks).map(({ id }) => id),
+  );
+  return [...new Set([...changedFields, ...(isOrderSeen ? [] : [ORDER_PART])])];
 }

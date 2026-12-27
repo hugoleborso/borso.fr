@@ -1,3 +1,11 @@
+export const PLAIN_ENTRY = {
+  energy: null,
+  lineupOverride: null,
+  keyOverride: null,
+  capo: null,
+  notes: '',
+} as const;
+
 interface EntryOfSetlist {
   readonly id: string;
   readonly setlistId: string;
