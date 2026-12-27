@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest';
 import type { Vote } from './competition.types';
 import { decideTaskStatus } from './task-status.core';
 
-const FIRST_POINTS_AT = new Date('2026-12-28T10:00:00.000Z');
-const ONE_MILLISECOND_BEFORE_THE_CLOSE = new Date('2026-12-29T09:59:59.999Z');
-const CLOSES_AT = new Date('2026-12-29T10:00:00.000Z');
+const FIRST_POINTS_AT = new Date('2027-01-04T10:00:00.000Z');
+const ONE_MILLISECOND_BEFORE_THE_CLOSE = new Date('2027-01-05T09:59:59.999Z');
+const CLOSES_AT = new Date('2027-01-05T10:00:00.000Z');
 const A_MONTH_LATER = new Date('2027-01-28T10:00:00.000Z');
 
 const REFUSAL: Vote = { kind: 'refusal' };
@@ -24,6 +24,30 @@ describe('decideTaskStatus', () => {
     expect(decideTaskStatus(votes, FIRST_POINTS_AT, CLOSES_AT)).toEqual({
       kind: 'adopted',
       points: 30,
+    });
+  });
+
+  it.each(['2026-12-26T10:00:00.000Z', '2026-12-31T22:59:59.999Z'])(
+    'keeps a vote started in 2026, at %s, open until the Paris midnight of 1 January',
+    (firstPointsAt) => {
+      const midnight = new Date('2027-01-01T00:00:00+01:00');
+      const justBefore = new Date(midnight.getTime() - 1);
+      expect(decideTaskStatus([voteOf(30)], new Date(firstPointsAt), justBefore)).toEqual({
+        kind: 'voting',
+        closesAt: midnight,
+      });
+      expect(decideTaskStatus([voteOf(30)], new Date(firstPointsAt), midnight)).toEqual({
+        kind: 'adopted',
+        points: 30,
+      });
+    },
+  );
+
+  it('gives 24 hours to a vote started at the Paris midnight of 1 January', () => {
+    const midnight = new Date('2027-01-01T00:00:00+01:00');
+    expect(decideTaskStatus([voteOf(30)], midnight, midnight)).toEqual({
+      kind: 'voting',
+      closesAt: new Date('2027-01-02T00:00:00+01:00'),
     });
   });
 

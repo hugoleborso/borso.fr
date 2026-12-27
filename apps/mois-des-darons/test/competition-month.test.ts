@@ -25,7 +25,8 @@ import { refusal, ToolCaller } from './mcp-utils';
 import { createAppWithLocalPhotos, uploadPhoto } from './photo-utils';
 
 const PROPOSED_AT = '2026-12-28T10:00:00+01:00';
-const VOTE_CLOSED_AT = '2026-12-29T11:00:00+01:00';
+const VOTE_CLOSED_AT = '2027-01-01T00:00:00+01:00';
+const LAST_EVENING = '2026-12-31T20:00:00+01:00';
 const FIRST_MORNING = '2027-01-01T09:00:00+01:00';
 const FIRST_AFTERNOON = '2027-01-01T15:00:00+01:00';
 const SECOND_MORNING = '2027-01-02T09:00:00+01:00';
@@ -101,7 +102,7 @@ describe('a whole month, from the first proposal to the honours board', () => {
     });
   });
 
-  it('keeps the votes hidden for 24 hours, then names each one beside the mean', async () => {
+  it('keeps the votes hidden until January, then names each one beside the mean', async () => {
     const { admin, secondAdmin, friend } = group;
     const dentist = await getTaskTitled('Prendre rendez-vous chez le dentiste');
     const run = await getTaskTitled('Aller courir');
@@ -119,6 +120,8 @@ describe('a whole month, from the first proposal to the honours board', () => {
     expect(openVote).toMatchObject({ status: { kind: 'voting' }, ownVote: null });
     expect(openVote).not.toHaveProperty('votes');
 
+    await friend.browser.moveClock(LAST_EVENING);
+    expect(await getTaskTitled(dentist.title)).not.toHaveProperty('votes');
     await friend.browser.moveClock(VOTE_CLOSED_AT);
     expect(await getTaskTitled(dentist.title)).toMatchObject({
       status: { kind: 'adopted', points: 40 },
@@ -132,6 +135,7 @@ describe('a whole month, from the first proposal to the honours board', () => {
   it('takes no success before 1 January, then counts one at once', async () => {
     const { friend } = group;
     const dentist = await getTaskTitled('Prendre rendez-vous chez le dentiste');
+    await friend.browser.moveClock(LAST_EVENING);
     const tooEarly = await askDeclaration(friend.browser, dentist.id);
     expect(await readRefusal(tooEarly)).toBe('competition-not-started');
 

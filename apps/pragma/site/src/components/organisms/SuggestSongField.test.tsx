@@ -86,6 +86,14 @@ describe('the field that asks for a song the band does not have', () => {
     expect(await write?.json()).toEqual({ trackId: 'dz-1' });
   });
 
+  it('asks once, for the whole text, when the typing stops', async () => {
+    const user = userEvent.setup();
+    renderField(() => Promise.resolve(jsonResponse({ hits: [] })));
+    await user.type(screen.getByRole('searchbox'), 'get lucky');
+    await waitFor(() => expect(fetchStub?.calls).toHaveLength(1), SETTLED_SEARCH);
+    expect(fetchStub?.calls[0]?.url).toContain('get+lucky');
+  });
+
   it('takes no more letters than the search accepts, and repeats no title of its sheet', () => {
     renderField(() => Promise.resolve(jsonResponse({ hits: [] })));
     expect(screen.getByRole('searchbox')).toHaveProperty('maxLength', SEARCH_QUERY_MAX_LENGTH);
