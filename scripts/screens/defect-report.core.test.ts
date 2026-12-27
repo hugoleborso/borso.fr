@@ -40,11 +40,12 @@ describe('describeDefects', () => {
     const found: FoundDefect[] = [
       CUT,
       { ...CUT, size: '320x568', measure: '6 of 20 px high lost' },
+      { ...CUT, size: '390x650' },
       { ...CUT, data: 'extreme', condition: 'banner', screen: '/bars' },
       { ...CUT, kind: 'covered' },
     ];
     expect(describeDefects(found)).toEqual([
-      'cut: text "Setlist", 4 of 20 px high lost\n    /setlists at 375x553, usual data\n    also 320x568 | extreme | banner | 1 more screen',
+      'cut: text "Setlist", 4 of 20 px high lost\n    /setlists at 375x553, usual data\n    also 320x568, 390x650 | extreme | banner | 1 more screen',
       'covered: text "Setlist", 4 of 20 px high lost\n    /setlists at 375x553, usual data',
     ]);
     expect(describeDefects([CUT, { ...CUT, screen: '/a' }, { ...CUT, screen: '/b' }])[0]).toContain(

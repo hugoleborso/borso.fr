@@ -152,13 +152,15 @@ export interface FoundAnswer {
 }
 
 export function findAnswer(answers: Answers, method: string, path: string): FoundAnswer | null {
+  const asked = `${method} ${path}`.split('/');
   for (const [route, answer] of Object.entries(answers)) {
-    const pattern = route.replaceAll(/:(\w+)/gu, '(?<$1>[^/]+)');
-    const match = new RegExp(`^${pattern}$`, 'u').exec(`${method} ${path}`);
-    if (match === null) continue;
-    const params = Object.entries({ ...match.groups }).map(
-      ([name, given]) => [name, decodeURIComponent(given)] as const,
-    );
+    const names = route.split('/');
+    if (names.length !== asked.length) continue;
+    const parts = asked.map((given, index) => ({ given, name: names[index] ?? given }));
+    if (!parts.every(({ name, given }) => name.startsWith(':') || name === given)) continue;
+    const params = parts
+      .filter(({ name }) => name.startsWith(':'))
+      .map(({ name, given }) => [name.slice(1), decodeURIComponent(given)] as const);
     return { route, answer, params: Object.fromEntries(params) };
   }
   return null;

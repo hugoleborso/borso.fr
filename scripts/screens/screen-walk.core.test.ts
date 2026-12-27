@@ -160,6 +160,13 @@ describe('stretchTexts', () => {
     });
   });
 
+  it('ends on no space, and gives words to an item outside a list', () => {
+    expect(stretchTexts({ note: 'Song' }, { note: 5 })).toEqual({ note: 'Song' });
+    expect(stretchTexts({ title: 'Song' }, longest)).toEqual({
+      title: 'Song Maximilien-Alexandre Gran',
+    });
+  });
+
   it('repeats the words as often as the length asks', () => {
     expect(stretchTexts({ note: 'a' }, { note: 300 })).toMatchObject({
       note: expect.stringMatching(/^.{299,300}$/u),
@@ -171,7 +178,7 @@ describe('selectLongestTexts', () => {
   it('lets a route name its own longest text', () => {
     const longest = { name: 10, 'GET /api/bars name': 20, 'GET /api/bars/:id name': 30 };
     expect(selectLongestTexts('GET /api/bars', longest)).toMatchObject({ name: 20 });
-    expect(selectLongestTexts('GET /api/songs', longest)).toMatchObject({ name: 10 });
+    expect(selectLongestTexts('GET /api/songs', longest)).toEqual(longest);
   });
 });
 
@@ -193,16 +200,16 @@ describe('findAnswer', () => {
   };
 
   it('finds the first route that fits, with what its names hold', () => {
-    expect(findAnswer(answers, 'GET', '/api/songs/a%20b')).toMatchObject({
-      route: 'GET /api/songs/:id',
-      params: { id: 'a b' },
-    });
+    const found = findAnswer(answers, 'GET', '/api/songs/a%20b');
+    expect(found?.route).toBe('GET /api/songs/:id');
+    expect(found?.params).toEqual({ id: 'a b' });
     expect(findAnswer(answers, 'GET', '/api/songs/search')?.route).toBe('GET /api/songs/search');
     expect(findAnswer(answers, 'POST', '/api/songs/a')?.route).toBe('POST /api/songs/:id');
   });
 
   it.each([
     ['GET', '/api/songs'],
+    ['GET', '/api/songs/a/b'],
     ['GET', '/api/bars/a'],
     ['DELETE', '/api/songs/a'],
   ])('has no answer for %s %s', (method, path) => {
