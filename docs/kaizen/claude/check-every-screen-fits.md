@@ -26,3 +26,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 03:51] `visual-every-screen-in-one-command` said no defect while 4 of 7 coach screens showed Chargement des ouvertures at 375x553 (where: pnpm screens borsouvertures --only '^coach')
 - [2026-12-27 03:51] `visual-every-screen-in-one-command` calls of a few seconds waited more than 6 minutes for a walk of another worktree and hit the Bash timeout (where: scripts/screens.sh lock)
 - [2026-12-27 03:51] `visual-every-screen-in-one-command` an error thrown in setTimeout or requestAnimationFrame raised no pageerror (where: scripts/screens/check-screens.ts, page.clock.setFixedTime)
+- [2026-12-27 05:03] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)

@@ -96,14 +96,17 @@ async function settle(page: Page, quietMs = 60, limitMs = 3000): Promise<void> {
   await page.evaluate(`${SETTLE}(${String(quietMs)}, ${String(limitMs)})`);
 }
 
-async function hasLoaded(page: Page): Promise<boolean> {
+async function listLoadingFaults(page: Page, isLoading: boolean): Promise<readonly string[]> {
   const deadline = Date.now() + STEP_TIMEOUT_MS;
   const loading = page.locator(LOADING).filter({ visible: true }).first();
-  while (await loading.isVisible()) {
-    if (Date.now() > deadline) return false;
+  for (;;) {
+    const faults = [
+      ...(!isLoading && (await loading.isVisible()) ? ['still loads'] : []),
+      ...((await page.evaluate<boolean>(BLANK_TEST)) ? ['shows nothing'] : []),
+    ];
+    if (faults.length === 0 || Date.now() > deadline) return faults;
     await settle(page, SETTLED_AGAIN_MS);
   }
-  return true;
 }
 
 function describeFailure(error: unknown): string {
@@ -180,11 +183,10 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
   const readPath = (address: string): string => new URL(address, server.url).pathname;
   if (readPath(page.url()) !== readPath(visit.landsOn))
     wrong.push(`opened ${readPath(page.url())} instead of ${readPath(visit.landsOn)}`);
-  if (!visit.isLoading && !(await hasLoaded(page))) wrong.push('still loads');
+  wrong.push(...(await listLoadingFaults(page, visit.isLoading)));
   if (!visit.isFailed)
     for (const selector of walk.wrongScreens)
       if (await page.locator(selector).first().isVisible()) wrong.push(`shows ${selector}`);
-  if (await page.evaluate(BLANK_TEST)) wrong.push('shows nothing');
   if (visit.shows !== null) {
     const isShown = await page
       .locator(visit.shows)

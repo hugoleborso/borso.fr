@@ -69,6 +69,11 @@ describe('wrapLabel', () => {
     expect(titleLines.every((line) => measureText(line, 'title') <= 30)).toBe(true);
   });
 
+  it('ends a name with the ellipsis alone in a room no letter fits', () => {
+    const label = { title: 'abcde', role: '', dateLine: '' };
+    expect(wrapLabel(label, 0, measureText).titleLines).toEqual(['a', 'b', 'c', '…']);
+  });
+
   it('drops a trailing parenthesis from the name, and draws no line for an empty role', () => {
     expect(
       wrapLabel(

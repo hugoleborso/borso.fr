@@ -50,13 +50,18 @@ function wrapWords(text: string, isFitting: (text: string) => boolean): string[]
     }, []);
 }
 
+function shortenLine(line: string, isFitting: (text: string) => boolean): string {
+  const shortened = `${line}${ELLIPSIS}`;
+  return line === '' || isFitting(shortened)
+    ? shortened
+    : shortenLine(line.slice(0, -1), isFitting);
+}
+
 function shortenLines(lines: readonly string[], isFitting: (text: string) => boolean): string[] {
   if (lines.length <= TITLE_LINES_MAX) return [...lines];
-  const kept = lines.slice(0, TITLE_LINES_MAX);
-  const last = kept.slice(-1).join('');
-  const shortened = Array.from(last, (_letter, index) => last.slice(0, last.length - index));
-  const head = shortened.find((text) => isFitting(`${text}${ELLIPSIS}`)) ?? '';
-  return [...kept.slice(0, -1), `${head}${ELLIPSIS}`];
+  return lines
+    .slice(0, TITLE_LINES_MAX)
+    .map((line, index) => (index === TITLE_LINES_MAX - 1 ? shortenLine(line, isFitting) : line));
 }
 
 export function wrapLabel(
