@@ -18,16 +18,21 @@ export interface ContactDetailsValues {
 export interface ContactDetailsFormProps {
   readonly initial: ContactDetailsValues;
   readonly message: string | null;
-  readonly onSubmit: (values: ContactDetailsValues) => Promise<void>;
+  readonly onSubmit: (
+    values: ContactDetailsValues,
+    opened: ContactDetailsValues,
+    onRefused: () => void,
+  ) => Promise<void>;
 }
 
 // @FollowsBlueprint route-form
 export function ContactDetailsForm(props: ContactDetailsFormProps): JSX.Element {
   const { t } = useTranslation();
   const form = useForm({
-    defaultValues: { phone: props.initial.phone, email: props.initial.email },
-    onSubmit: async ({ value }) => {
-      await props.onSubmit(value);
+    defaultValues: { ...props.initial, seen: props.initial },
+    onSubmit: async ({ value: { seen, ...typed }, formApi }) => {
+      formApi.setFieldValue('seen', typed);
+      await props.onSubmit(typed, seen, () => formApi.setFieldValue('seen', seen));
     },
   });
 

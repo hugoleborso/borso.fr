@@ -254,7 +254,7 @@ type SongPayload = NonNullable<ReturnType<typeof payloadFromDraft>>;
 
 export type SongChange = Partial<SongPayload> & {
   seen: Record<string, unknown>;
-  sourceTracksSeen?: string[];
+  sourceTracksSeen: string[] | undefined;
 };
 
 // @FollowsBlueprint core-projection
@@ -272,8 +272,8 @@ export function describeSongChange(body: SongPayload, seenSong: Song): SongChang
   return {
     ...Object.fromEntries(changed),
     seen,
-    ...(isListChanged
-      ? { sourceTracksSeen: seenSong.sourceTracks.map((track) => track.deezerTrackId) }
-      : {}),
+    sourceTracksSeen: isListChanged
+      ? seenSong.sourceTracks.map((track) => track.deezerTrackId)
+      : undefined,
   };
 }

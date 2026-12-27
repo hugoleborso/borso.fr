@@ -125,7 +125,7 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
     save: (text, seenText) =>
       props.onSave(entry.id, {
         keyOverride: readKey(text),
-        seen: seenText === null ? undefined : { keyOverride: readKey(seenText) },
+        seen: seenText === null ? 'as-shown' : { keyOverride: readKey(seenText) },
       }),
   });
   const capoSave = useLatestTextSave({
@@ -133,7 +133,7 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
     save: (text, seenText) =>
       props.onSave(entry.id, {
         capo: readCapo(text),
-        seen: seenText === null ? undefined : { capo: readCapo(seenText) },
+        seen: seenText === null ? 'as-shown' : { capo: readCapo(seenText) },
       }),
   });
   const lineupRows = describeEntryLineup({
@@ -161,10 +161,12 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
     const saveTo = {
       'song-default': () => {
         props.onSaveSongLineup(toLineupPayload(edited));
-        if (entry.lineupOverride !== null) props.onUpdate(entry.id, { lineupOverride: null });
+        if (entry.lineupOverride !== null)
+          props.onUpdate(entry.id, { lineupOverride: null, seen: 'as-shown' });
       },
-      'entry-override': () => props.onUpdate(entry.id, { lineupOverride: toLineupPayload(edited) }),
-      'entry-cleared': () => props.onUpdate(entry.id, { lineupOverride: null }),
+      'entry-override': () =>
+        props.onUpdate(entry.id, { lineupOverride: toLineupPayload(edited), seen: 'as-shown' }),
+      'entry-cleared': () => props.onUpdate(entry.id, { lineupOverride: null, seen: 'as-shown' }),
     } as const;
     saveTo[selectLineupSaveTarget(isBuildingSongLineup, edited)]();
   };
@@ -237,7 +239,9 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
                     entryEnergy={entry.energy}
                     songEnergy={song.baseEnergy}
                     size="wide"
-                    onPublish={(level) => props.onUpdate(entry.id, { energy: level })}
+                    onPublish={(level) =>
+                      props.onUpdate(entry.id, { energy: level, seen: 'as-shown' })
+                    }
                   />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -261,7 +265,9 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
                 isOverridingSong={lineupRows.some((row) => row.isChangedTonight)}
                 isFocusedOnOpen={props.focus === 'lineup'}
                 onToggle={toggleInstrument}
-                onUseSongLineup={() => props.onUpdate(entry.id, { lineupOverride: null })}
+                onUseSongLineup={() =>
+                  props.onUpdate(entry.id, { lineupOverride: null, seen: 'as-shown' })
+                }
               />
             ),
             chords: (

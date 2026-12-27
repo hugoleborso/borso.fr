@@ -14,7 +14,7 @@ import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
 export interface SetlistBreakListProps {
   readonly breaks: readonly PlacedBreak[] | undefined;
   readonly onAddBreakAfter: (afterEntryId: string) => void;
-  readonly onRenameBreak: (breakId: string, label: string) => void;
+  readonly onRenameBreak: (breakId: string, label: string, labelSeen: string) => void;
   readonly onRemoveBreak: (breakId: string) => void;
 }
 
@@ -35,7 +35,8 @@ export function useSetlistBreakActions(setlistId: string): SetlistBreakActions {
       breaks: breaksQuery.data?.breaks,
       onAddBreakAfter: (afterEntryId) =>
         insertBreak.mutate(identifyCreation({ setlistId, afterEntryId })),
-      onRenameBreak: (breakId, label) => renameBreak.mutate({ setlistId, breakId, label }),
+      onRenameBreak: (breakId, label, labelSeen) =>
+        renameBreak.mutate({ setlistId, breakId, label, labelSeen }),
       onRemoveBreak: (breakId) => deleteBreak.mutate({ setlistId, breakId }),
     },
     rememberPlace: (entryId) => {

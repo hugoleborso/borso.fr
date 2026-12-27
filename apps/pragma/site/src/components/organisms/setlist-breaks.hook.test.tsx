@@ -154,7 +154,7 @@ describe('useSetlistBreakActions', () => {
 
   it('renames then deletes a break on the screen while neither answer has come', async () => {
     const { result, readBreaks } = await open(neverAnswer);
-    act(() => result.current.actions.listProps.onRenameBreak('p', 'Raffle'));
+    act(() => result.current.actions.listProps.onRenameBreak('p', 'Raffle', ''));
     await waitFor(() => expect(result.current.actions.listProps.breaks?.[0]?.label).toBe('Raffle'));
     act(() => result.current.actions.listProps.onRemoveBreak('p'));
     await waitFor(() => expect(readBreaks()).toEqual([]));
@@ -168,7 +168,7 @@ describe('useSetlistBreakActions', () => {
 
   it.each<[string, (actions: SetlistBreakActions) => void]>([
     ['a new break', (actions) => actions.listProps.onAddBreakAfter('a')],
-    ['a rename', (actions) => actions.listProps.onRenameBreak('p', 'Raffle')],
+    ['a rename', (actions) => actions.listProps.onRenameBreak('p', 'Raffle', '')],
     ['a removal', (actions) => actions.listProps.onRemoveBreak('p')],
   ])('has the notice tell when the server refuses %s', async (_name, makeChange) => {
     const { result } = await open(async () => jsonResponse({ error: 'not-found' }, 404));

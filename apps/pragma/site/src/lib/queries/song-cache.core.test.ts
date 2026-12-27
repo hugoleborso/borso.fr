@@ -199,6 +199,7 @@ describe('describeSongUpdate', () => {
     spotifyTrackId: null,
     spotifyCheckedAt: null,
   };
+  const asShown = { seen: 'as-shown' } as const;
   const held = { artist: 'Volt', baseEnergy: null, sourceTracks: [heldTrack] };
 
   it('keeps the body as it is given, with what the form showed of it', () => {
@@ -211,19 +212,26 @@ describe('describeSongUpdate', () => {
   });
 
   it('takes what the phone holds as seen when the change comes from no form', () => {
-    expect(describeSongUpdate({ baseEnergy: 6, title: 'Naima' }, {}, held)).toEqual({
+    expect(describeSongUpdate({ baseEnergy: 6, title: 'Naima' }, asShown, held)).toEqual({
       baseEnergy: 6,
       title: 'Naima',
       seen: { seen: { baseEnergy: null } },
     });
-    expect(describeSongUpdate({ sourceTracks: [track] }, {}, held)).toEqual({
+    expect(describeSongUpdate({ sourceTracks: [track] }, asShown, held)).toEqual({
       sourceTracks: [track],
       seen: { seen: {}, sourceTracksSeen: ['deezer-9'] },
     });
-    expect(describeSongUpdate({ artist: 'Ohm' }, {})).toEqual({
+    expect(describeSongUpdate({ artist: 'Ohm' }, asShown)).toEqual({
       artist: 'Ohm',
       seen: { seen: {} },
     });
+  });
+
+  it('never fills in what a form did not say it showed', () => {
+    const shown = { seen: {}, sourceTracksSeen: undefined };
+    expect(
+      describeSongUpdate({ artist: 'Ohm', sourceTracks: [track] }, shown, held).seen,
+    ).toStrictEqual({ seen: {}, sourceTracksSeen: undefined });
   });
 
   it('names no list seen for a change that leaves the source tracks alone', () => {

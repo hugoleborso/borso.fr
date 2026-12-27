@@ -176,7 +176,9 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     const id = await createSong('Creep');
     const phone = await openSongs();
     phone.leaveNetwork();
-    act(() => phone.screen().update.mutate({ id, charts: [buildChart('[G]New')] }));
+    act(() =>
+      phone.screen().update.mutate({ id, charts: [buildChart('[G]New')], seen: 'as-shown' }),
+    );
     await waitFor(() => expect(phone.song()?.charts).toMatchObject([{ text: '[G]New' }]));
     await askAsBoris(`/api/songs/${id}`, { method: 'PUT', body: { tonalityStart: 'G' } });
     expect(await readSong(id)).toMatchObject({ charts: [{ text: '[Am]Old' }] });
@@ -195,7 +197,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     const id = await createSong('Creep');
     const phone = await openSongs();
     phone.leaveNetwork();
-    act(() => phone.screen().update.mutate({ id, tonalityStart: 'C' }));
+    act(() => phone.screen().update.mutate({ id, tonalityStart: 'C', seen: 'as-shown' }));
     await askAsBoris(`/api/songs/${id}`, { method: 'PUT', body: { tonalityStart: 'G' } });
 
     phone.findNetworkAgain();
@@ -229,7 +231,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     });
     const phone = await openSongs();
     phone.leaveNetwork();
-    act(() => phone.screen().update.mutate({ id, sourceTracks: reordered }));
+    act(() => phone.screen().update.mutate({ id, sourceTracks: reordered, seen: 'as-shown' }));
     await askAsBoris(`/api/songs/${id}`, {
       method: 'PUT',
       body: { sourceTracks: [first, second, third], sourceTracksSeen: ['1', '2'] },
@@ -387,7 +389,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     const id = await createSong('Creep');
     const phone = await openSongs();
     phone.leaveNetwork();
-    act(() => phone.screen().update.mutate({ id, tonalityStart: 'C' }));
+    act(() => phone.screen().update.mutate({ id, tonalityStart: 'C', seen: 'as-shown' }));
     await askAsBoris(`/api/songs/${id}`, { method: 'PUT', body: { tonalityStart: 'G' } });
     phone.findNetworkAgain();
     await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
@@ -504,7 +506,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
   it('refuses the later title of a task kept with no network, and tells its author what they typed', async () => {
     const { id, phone, update, expectTitleOnPhone } = await openTask('Rent a van');
     phone.leaveNetwork();
-    act(() => update().mutate({ id, title: 'Rent a truck', notes: 'Ask Leo' }));
+    act(() => update().mutate({ id, title: 'Rent a truck', notes: 'Ask Leo', seen: 'as-shown' }));
     await askAsBoris(`/api/tasks/${id}`, { method: 'PUT', body: { title: 'Borrow a van' } });
 
     phone.findNetworkAgain();
@@ -541,7 +543,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
       return refused.key;
     };
     phone.leaveNetwork();
-    act(() => update().mutate({ id, title: 'Rent a truck' }));
+    act(() => update().mutate({ id, title: 'Rent a truck', seen: 'as-shown' }));
     await askAsBoris(path, { method: 'PUT', body: { title: 'Borrow a van' } });
     phone.findNetworkAgain();
     await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
@@ -612,7 +614,9 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
       timeout: ANSWER_TIMEOUT_MS,
     });
     phone.leaveNetwork();
-    act(() => result.current.change.mutate({ status: 'voting', targetSongCount: 10 }));
+    act(() =>
+      result.current.change.mutate({ status: 'voting', targetSongCount: 10, seen: 'as-shown' }),
+    );
     await waitFor(() => expect(boardOnPhone()?.targetSongCount).toBe(10));
     await askAsBoris(`${path}/close`, { method: 'POST', body: { songIds: [songId] } });
 
@@ -716,7 +720,11 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     const { setlistId, first, second, third } = setlist;
     setlist.leaveNetwork();
     const { entryId } = second;
-    act(() => setlist.screen().note.mutate({ setlistId, entryId, notes: 'Slower tonight' }));
+    act(() =>
+      setlist
+        .screen()
+        .note.mutate({ setlistId, entryId, notes: 'Slower tonight', seen: 'as-shown' }),
+    );
     await askAsBoris(`/api/songs/${second.songId}`, { method: 'DELETE' });
 
     setlist.findNetworkAgain();

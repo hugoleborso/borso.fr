@@ -10,7 +10,8 @@ import { forgetEtag } from '../band/confirmed-changes.utils';
 import { bandListKey } from '../band/band-lists.core';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
-import { changeBand, readBand } from '../band/band.setup';
+import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import type { SeenByAuthor } from '../band/refused-changes.core';
 import { startPasskeyEnrolment } from '../passkey.adapter';
 import { freeSlotsKeys } from './free-slots.queries';
 import { rollBackWrite, writeKeepingStaleness } from './cache-write.queries';
@@ -71,14 +72,22 @@ export function usePasskeys(isEnabled: boolean) {
   });
 }
 
+type ContactEdit = Partial<Pick<SignedInMember, 'phone' | 'email'>> & {
+  readonly seen: SeenByAuthor;
+};
+
 // @FollowsBlueprint query-band-change
 export function useSaveContactDetails() {
   const { collections, memberId } = readBand();
-  return useBandChange((contact: Pick<SignedInMember, 'phone' | 'email'>) =>
-    changeBand('saveContactDetails', () => {
-      collections.me.update(memberId, (member) => {
-        Object.assign(member, contact);
-      });
+  return useBandChange(({ seen, ...patch }: ContactEdit) =>
+    changeBandRow('saveContactDetails', 'me', memberId, {
+      patch,
+      draw: () => {
+        collections.me.update(memberId, (member) => {
+          Object.assign(member, patch);
+        });
+      },
+      seen,
     }),
   );
 }

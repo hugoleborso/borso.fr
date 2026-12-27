@@ -180,7 +180,7 @@ export function SessionGearPage(): JSX.Element {
             signedInMemberId={signedInMemberId}
             isCopying={copyItems.isPending}
             onCopy={(fromSessionId) => copyItems.mutate({ sessionId, fromSessionId })}
-            onHoldingChange={(id, holding) => changeItem({ id, ...holding })}
+            onHoldingChange={(id, holding) => changeItem({ id, ...holding, seen: 'as-shown' })}
             onOpenSheet={openSheet}
           />
           <BottomActions>

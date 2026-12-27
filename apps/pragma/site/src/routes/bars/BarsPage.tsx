@@ -192,7 +192,7 @@ export function BarsPage(): JSX.Element {
   const moveBarToStatus = (status: BarStatus, draggedId: string): void => {
     const dropByIntent = {
       ignore: (): void => undefined,
-      move: (): void => updateBar.mutate({ id: draggedId, status }),
+      move: (): void => updateBar.mutate({ id: draggedId, status, seen: 'as-shown' }),
     } as const;
     dropByIntent[selectDragDropIntent(draggedId)]();
   };

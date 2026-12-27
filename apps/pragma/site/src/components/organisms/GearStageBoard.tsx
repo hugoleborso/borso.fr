@@ -176,8 +176,10 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
             members={members}
             venueName={venueName}
             onSelect={() => selection.pick(item.id)}
-            onHoldingChange={(holding) => onChange({ id: item.id, ...holding })}
-            onInstalledChange={(isInstalled) => onChange({ id: item.id, isInstalled })}
+            onHoldingChange={(holding) => onChange({ id: item.id, ...holding, seen: 'as-shown' })}
+            onInstalledChange={(isInstalled) =>
+              onChange({ id: item.id, isInstalled, seen: 'as-shown' })
+            }
           />
         ))}
       </ul>
@@ -238,8 +240,12 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
         isOverStage={isFullScreen}
         onSelect={selection.pick}
         onShowWholeList={closeCard}
-        onHoldingChange={(holding) => onChange({ id: selectedItem.id, ...holding })}
-        onInstalledChange={(isInstalled) => onChange({ id: selectedItem.id, isInstalled })}
+        onHoldingChange={(holding) =>
+          onChange({ id: selectedItem.id, ...holding, seen: 'as-shown' })
+        }
+        onInstalledChange={(isInstalled) =>
+          onChange({ id: selectedItem.id, isInstalled, seen: 'as-shown' })
+        }
         onEdit={() => onOpenSheet(selectedItem)}
       />
     );

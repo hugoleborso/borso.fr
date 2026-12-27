@@ -104,7 +104,12 @@ export function useTaskSheet(): TaskSheetController {
       });
     },
     toggleDone: (task) => {
-      updateTask.mutate({ id: task.id, status: nextStatusAfterToggle(task.status) });
+      updateTask.mutate({
+        id: task.id,
+        status: nextStatusAfterToggle(task.status),
+        // Stryker disable next-line StringLiteral: equivalent mutant, the compiler refuses any other string and readSubject skips a seen that is no object, so the request sent is the same.
+        seen: 'as-shown',
+      });
     },
     requestDeletion: (task) => {
       setPendingDeletionId(task.id);

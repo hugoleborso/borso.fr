@@ -102,7 +102,7 @@ export function useRenameSketchLane() {
           Object.assign(lane, { name });
         });
       },
-      input: { seen: { name: nameSeen } },
+      seen: { name: nameSeen },
     }),
   );
 }
@@ -146,6 +146,7 @@ export function useMoveSketchClip() {
           Object.assign(clip, { laneId, offsetSeconds });
         });
       },
+      seen: 'as-shown',
       input: { compositionId },
     }),
   );

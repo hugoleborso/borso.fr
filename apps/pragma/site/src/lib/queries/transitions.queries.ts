@@ -11,7 +11,7 @@ interface SavedNote {
   readonly a: string;
   readonly b: string;
   readonly comment: string;
-  readonly seen?: { readonly comment: string | null };
+  readonly seen: { readonly comment: string | null };
 }
 
 // @FollowsBlueprint query-band-read

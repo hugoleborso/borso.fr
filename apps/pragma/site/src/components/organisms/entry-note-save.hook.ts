@@ -39,7 +39,8 @@ export function useEntryNoteSave({
           setlistId,
           entryId,
           notes: text,
-          seen: seenText === null ? undefined : { notes: seenText },
+          // Stryker disable next-line StringLiteral: equivalent mutant, the compiler refuses any other string and readSubject skips a seen that is no object, so the request sent is the same.
+          seen: seenText === null ? 'as-shown' : { notes: seenText },
         })
         .catch((error: unknown) => {
           reportEntryNoteSaveFailed(setlistId);

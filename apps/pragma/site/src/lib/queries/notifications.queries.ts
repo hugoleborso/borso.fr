@@ -87,6 +87,7 @@ export function useSetNotificationPreference() {
   return useBandChange(({ category, enabled }: NotificationPreference) =>
     changeBandRow('setNotificationPreference', 'notificationPreferences', category, {
       patch: { enabled },
+      seen: 'as-shown',
       draw: () => {
         notificationPreferences.update(category, (preference) => {
           Object.assign(preference, { enabled });

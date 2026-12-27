@@ -24,12 +24,14 @@ import { watchHeldLists } from './held-lists.setup';
 import { readLastSync } from './last-sync.adapter';
 import { noteEachSync } from './last-sync.setup';
 import { followBandRefusals } from './told-refusals.store';
+import { nameWhatAuthorSaw, type SeenByAuthor } from './refused-changes.core';
 import { openRefusedChanges, type RefusedChanges } from './refused-changes.setup';
 
 interface RowPatch {
   readonly patch: object;
   readonly draw: () => void;
-  readonly input?: unknown;
+  readonly seen: SeenByAuthor;
+  readonly input?: object;
 }
 
 export interface Band {
@@ -258,7 +260,7 @@ export function changeBandRow(
   request: BandChangeName,
   collection: BandCollectionName,
   key: string,
-  { patch, draw, input }: RowPatch,
+  { patch, draw, seen, input }: RowPatch,
 ): BandChange {
   const { collections, memberId, refusals } = readBand();
   const isGone = !collections[collection].has(key);
@@ -267,7 +269,7 @@ export function changeBandRow(
     const change = { request, collection, key, name, fields: { ...patch } };
     return refuseChangeOfGoneRow(refusals, memberId, change);
   }
-  return changeBand(request, draw, input);
+  return changeBand(request, draw, nameWhatAuthorSaw(input, seen));
 }
 
 export function isBandRowLacking(row: NamedRow): boolean {

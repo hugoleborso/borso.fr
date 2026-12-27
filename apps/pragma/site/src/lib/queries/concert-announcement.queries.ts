@@ -7,6 +7,7 @@ import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRow } from '../band/band-read.hook';
 import { askBand, changeBandRow, keepAnsweredRows, readBand } from '../band/band.setup';
+import type { SeenByAuthor } from '../band/refused-changes.core';
 import { namePosterSeen } from './change-request-body.core';
 import { savePoster } from './concert-poster.queries';
 
@@ -30,7 +31,7 @@ export function useConcertAnnouncement(sessionId: string) {
 
 type AnnouncementEdit = Pick<Announcement, 'sessionId'> &
   Partial<Pick<Announcement, 'message' | 'prizeLabel' | 'prizeIcon'>> & {
-    readonly seen?: object;
+    readonly seen: SeenByAuthor;
   };
 
 // @FollowsBlueprint query-band-change
@@ -44,7 +45,7 @@ export function useSaveConcertAnnouncement() {
           Object.assign(announcement, patch);
         });
       },
-      input: { seen },
+      seen,
     }),
   );
 }
@@ -60,6 +61,7 @@ export function useRemoveConcertPoster() {
           Object.assign(announcement, NO_POSTER);
         });
       },
+      seen: 'as-shown',
       input: { sessionId, posterS3Key: null, ...namePosterSeen(announcements.get(sessionId)) },
     }),
   );

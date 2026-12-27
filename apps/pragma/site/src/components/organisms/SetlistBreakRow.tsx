@@ -1,7 +1,7 @@
 /** @Feature setlists */
 
 import { SETLIST_BREAK_LABEL_MAX_LENGTH } from '@domain/input-limits.core';
-import type { JSX, KeyboardEvent } from 'react';
+import { type JSX, type KeyboardEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../atoms/Icon';
 import { Menu } from '../molecules/Menu';
@@ -9,7 +9,7 @@ import { isSubmitKey, selectChangedLabel } from './setlist-breaks.core';
 
 export interface SetlistBreakRowProps {
   readonly label: string;
-  readonly onRename: (label: string) => void;
+  readonly onRename: (label: string, labelSeen: string) => void;
   readonly onRemove: () => void;
 }
 
@@ -21,6 +21,13 @@ function blurOnEnter(event: KeyboardEvent<HTMLInputElement>): void {
 // @FollowsBlueprint organism-presentational
 export function SetlistBreakRow({ label, onRename, onRemove }: SetlistBreakRowProps): JSX.Element {
   const { t } = useTranslation();
+  const [typed, setTyped] = useState<{ text: string; seen: string } | null>(null);
+  const saveTyped = (): void => {
+    if (typed === null) return;
+    setTyped(null);
+    const changedLabel = selectChangedLabel(typed.text, typed.seen);
+    if (changedLabel !== null) onRename(changedLabel, typed.seen);
+  };
   return (
     <li
       data-setlist-break
@@ -30,17 +37,16 @@ export function SetlistBreakRow({ label, onRename, onRemove }: SetlistBreakRowPr
         <Icon name="pause" />
       </span>
       <input
-        key={label}
-        defaultValue={label}
+        value={typed?.text ?? label}
         aria-label={t('setlist.break.label')}
         placeholder={t('setlist.break.placeholder')}
         maxLength={SETLIST_BREAK_LABEL_MAX_LENGTH}
         enterKeyHint="done"
         onKeyDown={blurOnEnter}
-        onBlur={(event) => {
-          const changedLabel = selectChangedLabel(event.currentTarget.value, label);
-          if (changedLabel !== null) onRename(changedLabel);
-        }}
+        onChange={({ target }) =>
+          setTyped((earlier) => ({ text: target.value, seen: earlier?.seen ?? label }))
+        }
+        onBlur={saveTyped}
         className="min-h-11 min-w-0 flex-1 rounded-md bg-transparent px-1 font-display text-body text-ink uppercase tracking-wide outline-none placeholder:text-ink-soft focus:bg-raised"
       />
       <Menu

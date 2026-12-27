@@ -123,7 +123,10 @@ export function SetlistVotePage(): JSX.Element {
     },
   };
   const heldTarget = board.data?.targetSongCount;
-  const targetChange = { targetSongCount, targetSeen: typedTarget?.seen };
+  const targetChange = {
+    targetSongCount,
+    seen: typedTarget === null ? 'as-shown' : { targetSongCount: typedTarget.seen },
+  } as const;
   const openWithTarget = (): void => {
     setVoteStatus.mutate({ status: 'voting', ...targetChange });
     setTypedTarget(null);

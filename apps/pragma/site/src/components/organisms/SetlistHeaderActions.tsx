@@ -57,10 +57,13 @@ export function SetlistHeaderActions({
   const voteActionByStatus = {
     voting: goToVote,
     locked: () =>
-      followSaving(setVoteStatus.mutateAsync({ status: 'voting', targetSongCount: null }), {
-        onSaved: goToVote,
-        onError: () => undefined,
-      }),
+      followSaving(
+        setVoteStatus.mutateAsync({ status: 'voting', targetSongCount: null, seen: 'as-shown' }),
+        {
+          onSaved: goToVote,
+          onError: () => undefined,
+        },
+      ),
   } as const satisfies Readonly<Record<SetlistStatus, () => void>>;
   const [draftName, setDraftName] = useState<string | null>(null);
   const [nameSeen, setNameSeen] = useState(name);

@@ -5,6 +5,7 @@ import {
   describeMutations,
   describeNewChange,
   forgetWhatWasSeen,
+  nameWhatAuthorSaw,
   nameWhatIsSeenNow,
   type KeptMutation,
   listThings,
@@ -256,6 +257,19 @@ describe('selectCarriedChanges', () => {
     expect(selectCarriedChanges(redraw('song-3', 'songs'), update)).toEqual(whole);
     expect(selectCarriedChanges(redraw('song-4', 'songs'), kept)).toEqual(whole);
     expect(selectCarriedChanges(redraw('song-3', 'tasks'), kept)).toEqual(whole);
+  });
+});
+
+describe('nameWhatAuthorSaw', () => {
+  it('adds the values a form opened on to what the change asks', () => {
+    const seen = { label: 'Pause' };
+    expect(nameWhatAuthorSaw({ sessionId: 's1' }, seen)).toEqual({ sessionId: 's1', seen });
+    expect(nameWhatAuthorSaw(undefined, seen)).toEqual({ seen });
+  });
+
+  it('adds nothing to a change made in one tap on what is shown', () => {
+    expect(nameWhatAuthorSaw({ sessionId: 's1' }, 'as-shown')).toEqual({ sessionId: 's1' });
+    expect(nameWhatAuthorSaw(undefined, 'as-shown')).toBeUndefined();
   });
 });
 

@@ -7,15 +7,17 @@ import { useBandChange } from '../band/band-change.hook';
 import { type BandRow, joinKey } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import type { SeenByAuthor } from '../band/refused-changes.core';
 import type { Identified } from './repeated-creation.core';
 
 export type ListedMember = BandRow<'members'>;
 type MemberCreateVariables = Identified<
   Parameters<typeof api.api.members.$post>[0]['json'] & { color: string }
 >;
-type MemberUpdateVariables = { id: string } & Parameters<
-  (typeof api.api.members)[':id']['$put']
->[0]['json'];
+type MemberUpdateVariables = { id: string; seen: SeenByAuthor } & Omit<
+  Parameters<(typeof api.api.members)[':id']['$put']>[0]['json'],
+  'seen'
+>;
 
 export interface MemberInstrumentAssignment {
   readonly memberId: string;
@@ -72,7 +74,7 @@ export function useUpdateMember() {
           Object.assign(member, patch);
         });
       },
-      input: { seen },
+      seen,
     }),
   );
 }

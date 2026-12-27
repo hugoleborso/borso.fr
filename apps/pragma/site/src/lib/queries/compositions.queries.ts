@@ -59,7 +59,7 @@ export function useRenameComposition() {
           Object.assign(composition, { title });
         });
       },
-      input: { seen: { title: titleSeen } },
+      seen: { title: titleSeen },
     }),
   );
 }
@@ -86,6 +86,7 @@ export function useCatalogueComposition() {
     const songId = crypto.randomUUID();
     return changeBandRow('catalogueComposition', 'compositions', id, {
       patch: { songId },
+      seen: 'as-shown',
       draw: () => {
         const composition = compositions.get(id);
         if (composition === undefined || composition.songId !== null) return;

@@ -17,6 +17,7 @@ vi.mock('../../observability/product-event.adapter', () => ({
   recordProductEvent: vi.fn(),
 }));
 import { tapSheetScrim } from '../molecules/sheet.test-utils';
+import { bandListKey } from '../../lib/band/band-lists.core';
 import { BandProvider } from '../../lib/band/band-provider.test-utils';
 
 const SONG_A = 'superstition';
@@ -134,6 +135,35 @@ describe('a transition comment draft', () => {
       'The server refused a change. Setlists',
     );
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('names, at a second press after a refusal, the note the phone holds by then', async () => {
+    stub?.restore();
+    const written: unknown[] = [];
+    const lists: { comments: readonly object[] } = {
+      comments: [{ songAId: SONG_A, songBId: 'pressed-twice', comment: 'Slow', updatedAt: '2026' }],
+    };
+    stub = stubFetch(async (request) => {
+      if (request.method !== 'PUT') return jsonResponse(lists);
+      written.push(await request.json());
+      lists.comments = lists.comments.map((note) => ({ ...note, comment: 'Drums alone' }));
+      return jsonResponse({ error: 'change-conflict' }, 409);
+    });
+    const { queryClient } = renderModal('pressed-twice');
+    fireEvent.change(await screen.findByDisplayValue('Slow'), { target: { value: DRAFT } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(JSON.stringify(queryClient.getQueryData(bandListKey('transitionNotes')))).toContain(
+        'Drums alone',
+      ),
+    );
+    expect(screen.getByDisplayValue(DRAFT)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(written).toHaveLength(2));
+    expect(written).toEqual([
+      { comment: DRAFT, seen: { comment: 'Slow' } },
+      { comment: DRAFT, seen: { comment: 'Drums alone' } },
+    ]);
   });
 
   it('offers no empty field and no Save while the comment could not be read', async () => {

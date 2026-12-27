@@ -61,7 +61,7 @@ export interface SetlistEntriesListProps {
   readonly onOpenTransition: (leftSongId: string, rightSongId: string) => void;
   readonly breaks?: readonly PlacedBreak[] | undefined;
   readonly onAddBreakAfter?: (entryId: string) => void;
-  readonly onRenameBreak?: (breakId: string, label: string) => void;
+  readonly onRenameBreak?: (breakId: string, label: string, labelSeen: string) => void;
   readonly onRemoveBreak?: (breakId: string) => void;
 }
 
@@ -78,7 +78,7 @@ export function SetlistEntriesList(props: SetlistEntriesListProps): JSX.Element 
       <SetlistBreakRow
         key={setlistBreak.id}
         label={setlistBreak.label}
-        onRename={(label) => props.onRenameBreak?.(setlistBreak.id, label)}
+        onRename={(label, labelSeen) => props.onRenameBreak?.(setlistBreak.id, label, labelSeen)}
         onRemove={() => props.onRemoveBreak?.(setlistBreak.id)}
       />
     ));

@@ -17,6 +17,8 @@ import { RecordName } from '../atoms/RecordName';
 import { Sheet } from '../molecules/Sheet';
 import { Select } from '../atoms/Select';
 import {
+  closeTaskDraft,
+  type OpenedTask,
   resumeTaskDraft,
   TASK_STATUS_LABEL_KEY,
   type TaskDraft,
@@ -28,10 +30,8 @@ import { createSheetDraftStore } from '../../lib/sheet-draft.store';
 
 export type TaskFormValues = TaskFormShape;
 
-export interface TaskFormProps {
+export interface TaskFormProps extends OpenedTask {
   readonly draftKey: string;
-  readonly values: TaskFormValues;
-  readonly seen: TaskShape | null;
   readonly isEditing: boolean;
   readonly members:
     | readonly {
@@ -99,7 +99,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
 
   const closeKeepingDraft = (): void => {
     const isUnsaved = form.state.isDirty && form.state.values !== savedValues.current;
-    if (isUnsaved) kept.keep({ ...opened, ...kept.draft, values: form.state.values });
+    if (isUnsaved) kept.keep(closeTaskDraft(opened, form.state.values, kept.draft));
     props.onClose();
   };
 

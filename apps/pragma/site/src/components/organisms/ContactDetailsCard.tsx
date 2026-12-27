@@ -5,9 +5,17 @@ import { useTranslation } from 'react-i18next';
 import { followAnswer, whenAnsweredOrKept } from '../../lib/saving-follow-up.setup';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useSaveContactDetails, useSignedInMember } from '../../lib/queries/me.queries';
+import { selectTypedFields } from '../../lib/form-values.utils';
 import { Card } from '../atoms/Card';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { ContactDetailsForm } from './ContactDetailsForm';
+import { ContactDetailsForm, type ContactDetailsValues } from './ContactDetailsForm';
+
+function readContact({ phone, email }: ContactDetailsValues) {
+  return {
+    phone: phone.length === 0 ? null : phone,
+    email: email.length === 0 ? null : email,
+  };
+}
 
 // @FollowsBlueprint organism-query-owning
 export function ContactDetailsCard(): JSX.Element {
@@ -22,16 +30,19 @@ export function ContactDetailsCard(): JSX.Element {
         <ContactDetailsForm
           initial={{ phone: member.data?.phone ?? '', email: member.data?.email ?? '' }}
           message={contactMessage}
-          onSubmit={async (values) => {
+          onSubmit={async (values, opened, onRefused) => {
             setContactMessage(null);
             const saving = saveContactDetails.mutateAsync({
-              phone: values.phone.length === 0 ? null : values.phone,
-              email: values.email.length === 0 ? null : values.email,
+              ...selectTypedFields(readContact(values), readContact(opened)),
+              seen: readContact(opened),
             });
             followAnswer(saving, {
               onKept: () => setContactMessage(t('common.keptOnPhone')),
               onAnswered: () => setContactMessage(t('account.contactDetailsSaved')),
-              onRefused: () => setContactMessage(null),
+              onRefused: () => {
+                setContactMessage(null);
+                onRefused();
+              },
             });
             await whenAnsweredOrKept(saving);
           }}

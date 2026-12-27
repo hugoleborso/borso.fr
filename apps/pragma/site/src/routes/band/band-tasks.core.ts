@@ -174,6 +174,16 @@ export interface TaskDraft extends OpenedTask {
 }
 
 // @FollowsBlueprint core-view-projection
+export function closeTaskDraft(
+  { seen }: OpenedTask,
+  values: TaskFormShape,
+  earlier: TaskDraft | null,
+): TaskDraft {
+  const isOfThisOpening = earlier?.seen === seen;
+  return { values, seen, isRefused: isOfThisOpening && earlier.isRefused };
+}
+
+// @FollowsBlueprint core-view-projection
 export function resumeTaskDraft(draft: TaskDraft | null, opened: OpenedTask): OpenedTask {
   if (draft === null) return opened;
   if (draft.seen === null || opened.seen === null) return { ...opened, values: draft.values };

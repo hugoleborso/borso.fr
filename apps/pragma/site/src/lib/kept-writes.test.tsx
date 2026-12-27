@@ -156,7 +156,7 @@ describe('a change made on the tasks screen', () => {
   it('survives a network that drops during the request', async () => {
     const app = await openApp(database, server);
     server.isReachable = false;
-    act(() => app.screen().update.mutate({ id: 'task-1', title: 'New title' }));
+    act(() => app.screen().update.mutate({ id: 'task-1', title: 'New title', seen: 'as-shown' }));
     await settle(500);
     expect(app.titles()).toEqual(['New title']);
 
@@ -174,7 +174,7 @@ describe('a change made on the tasks screen', () => {
     app.onStorageFailure((failure) => heard.push(failure.kind));
     database.fail({ write: new DOMException('full', 'QuotaExceededError') });
     server.isReachable = false;
-    act(() => app.screen().update.mutate({ id: 'task-1', title: 'New title' }));
+    act(() => app.screen().update.mutate({ id: 'task-1', title: 'New title', seen: 'as-shown' }));
     await settle(5_000);
     expect(new Set(heard)).toEqual(new Set(['not-kept']));
     expect(app.titles()).toEqual(['New title']);
@@ -189,8 +189,8 @@ describe('a change made on the tasks screen', () => {
     setOnline(false);
     server.isReachable = false;
     act(() => {
-      closed.screen().update.mutate({ id: 'task-1', title: 'First' });
-      closed.screen().update.mutate({ id: 'task-1', title: 'Second' });
+      closed.screen().update.mutate({ id: 'task-1', title: 'First', seen: 'as-shown' });
+      closed.screen().update.mutate({ id: 'task-1', title: 'Second', seen: 'as-shown' });
       closed.screen().create.mutate({ id: crypto.randomUUID(), title: 'Third' });
     });
     await settle();
@@ -250,7 +250,7 @@ describe('a change made on the tasks screen', () => {
     const idOf = (title: string): string =>
       app.screen().list.data?.tasks.find((task) => task.title === title)?.id ?? '';
     act(() => {
-      app.screen().update.mutate({ id: idOf('Kept'), title: 'Renamed' });
+      app.screen().update.mutate({ id: idOf('Kept'), title: 'Renamed', seen: 'as-shown' });
       app.screen().remove.mutate({ id: idOf('Dropped') });
     });
     await settle();
@@ -271,7 +271,7 @@ describe('a change made on the tasks screen', () => {
     server.stuckTitle = 'Waiting';
     const painted: (string[] | undefined)[] = [];
     act(() => {
-      app.screen().update.mutate({ id: 'task-1', title: 'Refused' });
+      app.screen().update.mutate({ id: 'task-1', title: 'Refused', seen: 'as-shown' });
       app.screen().create.mutate({ id: crypto.randomUUID(), title: 'Waiting' });
     });
     await settle();
@@ -291,7 +291,7 @@ describe('a change made on the tasks screen', () => {
   it('is taken back at once when it is refused and nothing came after it', async () => {
     const app = await openApp(database, server);
     server.refusedTitle = 'Refused';
-    act(() => app.screen().update.mutate({ id: 'task-1', title: 'Refused' }));
+    act(() => app.screen().update.mutate({ id: 'task-1', title: 'Refused', seen: 'as-shown' }));
     await settle();
     expect(app.titles()).toEqual(['Old title']);
   });
@@ -300,8 +300,8 @@ describe('a change made on the tasks screen', () => {
     const app = await openApp(database, server);
     server.brokenTitle = 'Broken';
     act(() => {
-      app.screen().update.mutate({ id: 'task-1', title: 'Broken' });
-      app.screen().update.mutate({ id: 'task-1', notes: 'Later' });
+      app.screen().update.mutate({ id: 'task-1', title: 'Broken', seen: 'as-shown' });
+      app.screen().update.mutate({ id: 'task-1', notes: 'Later', seen: 'as-shown' });
     });
     await settle(110_000);
     expect(server.tasks.get('task-1')).toEqual(FIRST_TASK);
@@ -323,7 +323,7 @@ describe('a change made on the tasks screen', () => {
   it('leaves nothing of the band in memory when the session ends while it waits', async () => {
     const app = await openApp(database, server);
     server.handle = async () => Response.json({ error: 'session-required' }, { status: 401 });
-    act(() => app.screen().update.mutate({ id: 'task-1', title: 'New title' }));
+    act(() => app.screen().update.mutate({ id: 'task-1', title: 'New title', seen: 'as-shown' }));
     await settle(1_000);
 
     expect(app.queryClient.getQueryData(app.tasksKey)).toBeUndefined();
@@ -336,7 +336,7 @@ describe('a change made on the tasks screen', () => {
       if (request.method !== 'GET') throw new TypeError('Failed to fetch');
       return await handle(request);
     })(server.handle);
-    act(() => app.screen().update.mutate({ id: 'task-1', title: 'New title' }));
+    act(() => app.screen().update.mutate({ id: 'task-1', title: 'New title', seen: 'as-shown' }));
     await settle();
     void app.queryClient.invalidateQueries();
     await settle(5_000);
@@ -498,7 +498,7 @@ describe('a change made on the tasks screen', () => {
       return await handle(request);
     };
     act(() => app.screen().remove.mutate({ id: 'task-1' }));
-    act(() => app.screen().update.mutate({ id: 'task-2', title: 'New strings' }));
+    act(() => app.screen().update.mutate({ id: 'task-2', title: 'New strings', seen: 'as-shown' }));
     await settle();
     act(() => void app.queryClient.resetQueries({ queryKey: app.tasksKey }));
     await settle(20);
@@ -548,7 +548,7 @@ describe('a change made on the tasks screen', () => {
     await settle(5_000);
     server.tasks.set('task-2', { id: 'task-2', title: 'Added elsewhere' });
     server.isReachable = true;
-    act(() => app.screen().update.mutate({ id: 'task-1', title: 'New title' }));
+    act(() => app.screen().update.mutate({ id: 'task-1', title: 'New title', seen: 'as-shown' }));
     await settle(60_000);
 
     expect(app.queryClient.getQueryState(app.tasksKey)?.status).toBe('success');

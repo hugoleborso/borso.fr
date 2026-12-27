@@ -122,7 +122,7 @@ export function useRenameSetlist() {
           Object.assign(setlist, { name });
         });
       },
-      input: { seen: { name: nameSeen } },
+      seen: { name: nameSeen },
     }),
   );
 }
@@ -150,6 +150,7 @@ export function useLinkSetlistToSession() {
           Object.assign(setlist, linkToSession(setlist, place));
         });
       },
+      seen: 'as-shown',
       input: { sessionId },
     }),
   );
@@ -165,6 +166,7 @@ export function unlinkSetlist({ setlistId, sessionId }: SessionLink): BandChange
         Object.assign(setlist, unlinkFromSession(setlist, sessionId));
       });
     },
+    seen: 'as-shown',
     input: { sessionId },
   });
 }

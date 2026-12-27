@@ -219,6 +219,16 @@ export function readRefusedChanges(changes: readonly unknown[], memberId: string
   });
 }
 
+export type SeenByAuthor = object | 'as-shown';
+
+// @FollowsBlueprint core-projection
+export function nameWhatAuthorSaw(
+  input: object | undefined,
+  seen: SeenByAuthor,
+): object | undefined {
+  return seen === 'as-shown' ? input : { ...input, seen };
+}
+
 // @FollowsBlueprint core-projection
 export function forgetWhatWasSeen(input: unknown): unknown {
   if (typeof input !== 'object' || input === null || !('seen' in input)) return input;

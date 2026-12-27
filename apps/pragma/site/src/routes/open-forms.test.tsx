@@ -6,13 +6,19 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
 import '../i18n/i18n.setup';
 import { BandProvider } from '../lib/band/band-provider.test-utils';
+import { bandListKey } from '../lib/band/band-lists.core';
 import {
   listWrites,
   seedBandList,
   stubBand,
   whenBandIsRead,
 } from '../lib/band/band-start.test-utils';
-import { createIsolatedQueryClient, type FetchStub } from '../lib/queries/queries.test-utils';
+import {
+  createIsolatedQueryClient,
+  type FetchStub,
+  jsonResponse,
+} from '../lib/queries/queries.test-utils';
+import { ContactDetailsCard } from '../components/organisms/ContactDetailsCard';
 import { TasksPage } from './band/TasksPage';
 import { BarsPage } from './bars/BarsPage';
 import { SketchPage } from './compos/SketchPage';
@@ -150,6 +156,8 @@ const ENTRIES = SONGS.map(({ id: songId }, position) => ({
   ...PLAIN,
 }));
 const NOTE = { songAId: 'song-1', songBId: 'song-2', comment: 'Slow', updatedAt: '2026-10-01' };
+const SIGNED_IN = { memberId: ADA, firstName: 'Ada', phone: null, email: null, calendarFeeds: [] };
+const PAUSE = { id: 'break-1', setlistId: 'set-1', label: 'Bar', position: 1 };
 const COMPOSITION = { id: 'compo-1', title: 'New 7', songId: null, createdAt: '2026-11-13' };
 const LANE = { id: 'lane-1', compositionId: 'compo-1', name: 'Drums', position: 0 };
 
@@ -161,7 +169,8 @@ const LISTS: Readonly<Record<string, object>> = {
   '/api/inspirations': { inspirations: [INSPIRATION] },
   '/api/instruments': { instruments: [BASS] },
   '/api/members': { members: [MEMBER] },
-  '/api/me': { memberId: ADA, firstName: 'Ada', phone: null, email: null, calendarFeeds: [] },
+  '/api/me': SIGNED_IN,
+  '/api/outreach/template': { body: 'Hello' },
   '/api/sessions': { sessions: [CONCERT] },
   '/api/gear-items': { items: [AMP] },
   '/api/concert-registrations/announcements': { announcements: [ANNOUNCEMENT] },
@@ -429,7 +438,45 @@ const FORMS: readonly OpenForm[] = [
       body: { name: 'Percussion', seen: { name: 'Drums' } },
     },
   },
+  {
+    form: 'the contact details',
+    path: '/account',
+    address: '/account',
+    page: <ContactDetailsCard />,
+    open: [],
+    field: 'Phone',
+    typed: '+331',
+    list: 'me',
+    rowsSince: [{ ...SIGNED_IN, phone: '+332', email: 'ada@x.org' }],
+    save: 'Save',
+    sent: {
+      route: 'PUT /api/me/contact',
+      body: { phone: '+331', seen: { phone: null } },
+    },
+  },
+  {
+    form: 'the message to the bars',
+    path: '/bars',
+    address: '/bars',
+    page: <BarsPage />,
+    open: ['Outreach message'],
+    field: 'Outreach message',
+    typed: 'Good evening',
+    list: 'outreachTemplate',
+    rowsSince: [{ body: 'Good morning' }],
+    save: 'Save the message',
+    sent: {
+      route: 'PUT /api/outreach/template',
+      body: { body: 'Good evening', seen: { body: 'Hello' } },
+    },
+  },
 ];
+
+function getForm(name: string): OpenForm {
+  const found = FORMS.find(({ form }) => form === name);
+  if (found === undefined) throw new Error(`no form ${name}`);
+  return found;
+}
 
 async function press(name: string | RegExp): Promise<void> {
   const findOffered = (): HTMLElement | undefined =>
@@ -538,6 +585,108 @@ describe('a form left open while another member saves the same thing', () => {
       { message: 'Come late', seen: { message: 'Come early' } },
     ]);
   });
+
+  it.each([
+    ['the contact details', '+333', { phone: '+333', seen: { phone: '+331' } }],
+    [
+      'the message to the bars',
+      'Good night',
+      { body: 'Good night', seen: { body: 'Good evening' } },
+    ],
+  ])('names, at the second save of %s, what the first one wrote', async (name, later, body) => {
+    const { field, typed, save, sent, ...form } = getForm(name);
+    stub = stubBand(LISTS);
+    await openForm(form);
+    await waitFor(() => readField(field));
+    fireEvent.change(readField(field), { target: { value: typed } });
+    pressSave(save);
+    await readWrites(stub, 1);
+    fireEvent.change(readField(field), { target: { value: later } });
+    pressSave(save);
+    expect((await readWrites(stub, 2)).map((write) => write.body)).toEqual([sent.body, body]);
+  });
+
+  it.each([
+    ['a bar', '/api/bars', { bars: [{ ...BAR, name: 'Zinc' }] }, 'Zinc'],
+    ['the contact details', '/api/me', { ...SIGNED_IN, phone: '+332' }, '+332'],
+    ['the message to the bars', '/api/outreach/template', { body: 'Good morning' }, 'Good morning'],
+  ])(
+    'is refused again at a second press on %s, which names what its author opened it on',
+    async (name, address, rowSince, valueSince) => {
+      const { field, typed, save, sent, list, ...form } = getForm(name);
+      const lists: Record<string, object> = { ...LISTS };
+      stub = stubBand(lists, async () => {
+        lists[address] = rowSince;
+        return jsonResponse({ error: 'change-conflict' }, 409);
+      });
+      const client = await openForm(form);
+      await waitFor(() => readField(field));
+      fireEvent.change(readField(field), { target: { value: typed } });
+      pressSave(save);
+      await readWrites(stub, 1);
+      await waitFor(() =>
+        expect(JSON.stringify(client.getQueryData(bandListKey(list)))).toContain(valueSince),
+      );
+      await waitFor(() => expect(client.isFetching()).toBe(0));
+      expect(readField(field)).toHaveProperty('value', typed);
+      pressSave(save);
+      expect(await readWrites(stub, 2)).toEqual([sent, sent]);
+    },
+  );
+
+  it('keeps the name of a break being typed, and names the one its author typed over', async () => {
+    stub = stubBand({ ...LISTS, '/api/setlists/breaks': { breaks: [PAUSE] } });
+    const client = await openForm({
+      path: '/setlists/:setlistId',
+      address: '/setlists/set-1',
+      page: <SetlistEditorPage />,
+      open: [],
+    });
+    const field = await screen.findByDisplayValue('Bar');
+    fireEvent.change(field, { target: { value: 'Raf' } });
+    act(() => seedBandList(client, 'setlistBreaks', [{ ...PAUSE, label: 'Tuning' }]));
+    expect(field).toHaveProperty('value', 'Raf');
+    fireEvent.change(field, { target: { value: 'Raffle' } });
+    fireEvent.blur(field);
+    expect(await readWrites(stub, 1)).toEqual([
+      {
+        route: 'PUT /api/setlists/set-1/breaks/break-1',
+        body: { label: 'Raffle', seen: { label: 'Bar' } },
+      },
+    ]);
+  });
+
+  it.each(['Gold', 'Nickel'])(
+    'sends of a task resumed twice the title alone, whatever notes came last: %s',
+    async (notesSince) => {
+      const lists: Record<string, object> = { ...LISTS };
+      stub = stubBand(lists);
+      const client = await openForm({
+        path: '/tasks',
+        address: '/tasks',
+        page: <TasksPage />,
+        open: [/Strings/],
+      });
+      const typeTitleThenClose = async (title: string, notes: string): Promise<void> => {
+        fireEvent.change(readField('Title'), { target: { value: title } });
+        fireEvent.keyDown(readField('Title'), { key: 'Escape' });
+        await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+        act(() => seedBandList(client, 'tasks', [{ ...TASK, notes }]));
+        await press(/Strings/);
+        await waitFor(() => readField('Title'));
+      };
+      await typeTitleThenClose('New', 'Steel');
+      await typeTitleThenClose('New strings', notesSince);
+      expect(readField('Notes')).toHaveProperty('value', notesSince);
+      pressSave('Save');
+      expect(await readWrites(stub, 1)).toEqual([
+        {
+          route: 'PUT /api/tasks/task-1',
+          body: { title: 'New strings', seen: { title: 'Strings' } },
+        },
+      ]);
+    },
+  );
 
   it('keeps ticked, and in the practice, a song added while its songs are chosen', async () => {
     stub = stubBand({

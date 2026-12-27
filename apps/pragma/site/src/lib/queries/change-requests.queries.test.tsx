@@ -369,6 +369,7 @@ const CASES: readonly Case[] = [
           defaultLineup: { [ADA]: ['bass'] },
           deezerTrackId: '3135556',
           sourceTracks: [],
+          seen: 'as-shown',
         });
     },
     list: 'songs',
@@ -420,6 +421,7 @@ const CASES: readonly Case[] = [
           defaultLineup: { [ADA]: ['bass'] },
           deezerTrackId: null,
           sourceTracks: [PICKED_TRACK],
+          seen: 'as-shown',
         });
     },
     list: 'songs',
@@ -473,6 +475,7 @@ const CASES: readonly Case[] = [
               Object.assign(song, patch);
             });
           },
+          seen: 'as-shown',
         }),
       );
       return () => mutateAsync(SUMMED_TRACKS);
@@ -514,7 +517,14 @@ const CASES: readonly Case[] = [
     on: 'the name of an instrument',
     useChange: () => {
       const { mutateAsync } = useUpdateInstrument();
-      return () => mutateAsync({ id: 'bass', name: 'Fretless', family: 'harmonic', icon: 'bass' });
+      return () =>
+        mutateAsync({
+          id: 'bass',
+          name: 'Fretless',
+          family: 'harmonic',
+          icon: 'bass',
+          seen: 'as-shown',
+        });
     },
     list: 'instruments',
     sent: {
@@ -578,7 +588,7 @@ const CASES: readonly Case[] = [
     on: 'the colour of a member',
     useChange: () => {
       const { mutateAsync } = useUpdateMember();
-      return () => mutateAsync({ id: ADA, firstName: 'Ada', color: '#999999' });
+      return () => mutateAsync({ id: ADA, firstName: 'Ada', color: '#999999', seen: 'as-shown' });
     },
     list: 'members',
     sent: {
@@ -662,7 +672,8 @@ const CASES: readonly Case[] = [
     on: 'a note that exists',
     useChange: () => {
       const { mutateAsync } = useSaveTransitionComment();
-      return () => mutateAsync({ a: 'song-1', b: 'song-2', comment: 'Fast' });
+      return () =>
+        mutateAsync({ a: 'song-1', b: 'song-2', comment: 'Fast', seen: { comment: 'Slow' } });
     },
     list: 'transitionNotes',
     sent: {
@@ -676,7 +687,8 @@ const CASES: readonly Case[] = [
     on: 'the first note of the other way round',
     useChange: () => {
       const { mutateAsync } = useSaveTransitionComment();
-      return () => mutateAsync({ a: 'song-2', b: 'song-1', comment: 'Wait' });
+      return () =>
+        mutateAsync({ a: 'song-2', b: 'song-1', comment: 'Wait', seen: { comment: null } });
     },
     list: 'transitionNotes',
     sent: {
@@ -690,7 +702,7 @@ const CASES: readonly Case[] = [
     on: 'the address, beside a phone number left as it was',
     useChange: () => {
       const { mutateAsync } = useSaveContactDetails();
-      return () => mutateAsync({ phone: '+331', email: 'ada@x.org' });
+      return () => mutateAsync({ phone: '+331', email: 'ada@x.org', seen: 'as-shown' });
     },
     list: 'me',
     sent: { route: 'PUT /api/me/contact', body: { seen: { email: null }, email: 'ada@x.org' } },
@@ -798,6 +810,7 @@ const CASES: readonly Case[] = [
         mutateAsync({
           id: 'concert-1',
           venue: 'La Java',
+          seen: 'as-shown',
           capacity: 120,
           friendsCountPerMember: { [ADA]: 2 },
         });
@@ -923,7 +936,13 @@ const CASES: readonly Case[] = [
     useChange: () => {
       const { mutateAsync } = useUpdateSetlistEntry();
       return () =>
-        mutateAsync({ setlistId: 'set-1', entryId: 'entry-1', notes: 'Slow', capo: null });
+        mutateAsync({
+          setlistId: 'set-1',
+          entryId: 'entry-1',
+          notes: 'Slow',
+          capo: null,
+          seen: 'as-shown',
+        });
     },
     list: 'setlistEntries',
     sent: {
@@ -1008,7 +1027,8 @@ const CASES: readonly Case[] = [
     on: 'its label',
     useChange: () => {
       const { mutateAsync } = useRenameSetlistBreak();
-      return () => mutateAsync({ setlistId: 'set-1', breakId: 'break-1', label: 'Raffle' });
+      return () =>
+        mutateAsync({ setlistId: 'set-1', breakId: 'break-1', label: 'Raffle', labelSeen: 'Bar' });
     },
     list: 'setlistBreaks',
     sent: {
@@ -1055,7 +1075,7 @@ const CASES: readonly Case[] = [
     on: 'a vote that ends, with the same number of songs',
     useChange: () => {
       const { mutateAsync } = useSetVoteStatus('set-1');
-      return () => mutateAsync({ status: 'locked', targetSongCount: 10 });
+      return () => mutateAsync({ status: 'locked', targetSongCount: 10, seen: 'as-shown' });
     },
     list: 'setlists',
     sent: {
@@ -1069,7 +1089,7 @@ const CASES: readonly Case[] = [
     on: 'another number of songs',
     useChange: () => {
       const { mutateAsync } = useSetVoteStatus('set-1');
-      return () => mutateAsync({ status: 'voting', targetSongCount: 12 });
+      return () => mutateAsync({ status: 'voting', targetSongCount: 12, seen: 'as-shown' });
     },
     list: 'setlists',
     sent: {
@@ -1128,7 +1148,13 @@ const CASES: readonly Case[] = [
     useChange: () => {
       const { mutateAsync } = useUpdateGearItem();
       return () =>
-        mutateAsync({ sessionId: 'concert-0', id: 'gear-1', status: 'have', memberId: BOB });
+        mutateAsync({
+          sessionId: 'concert-0',
+          id: 'gear-1',
+          status: 'have',
+          memberId: BOB,
+          seen: 'as-shown',
+        });
     },
     list: 'gearItems',
     sent: {
@@ -1142,7 +1168,8 @@ const CASES: readonly Case[] = [
     on: 'the label alone',
     useChange: () => {
       const { mutateAsync } = useUpdateGearItem();
-      return () => mutateAsync({ sessionId: 'concert-0', id: 'gear-1', label: 'Bass amp' });
+      return () =>
+        mutateAsync({ sessionId: 'concert-0', id: 'gear-1', label: 'Bass amp', seen: 'as-shown' });
     },
     list: 'gearItems',
     sent: {
@@ -1192,7 +1219,7 @@ const CASES: readonly Case[] = [
     on: 'its title, beside notes left as they were',
     useChange: () => {
       const { mutateAsync } = useUpdateTask();
-      return () => mutateAsync({ id: 'task-1', title: 'Picks', notes: 'Nickel' });
+      return () => mutateAsync({ id: 'task-1', title: 'Picks', notes: 'Nickel', seen: 'as-shown' });
     },
     list: 'tasks',
     sent: { route: 'PUT /api/tasks/task-1', body: { seen: { title: 'Strings' }, title: 'Picks' } },
@@ -1380,7 +1407,11 @@ const CASES: readonly Case[] = [
     useChange: () => {
       const { mutateAsync } = useUpdateInspiration();
       return () =>
-        mutateAsync({ id: 'insp-1', changes: { ...INSPIRATION_FIELDS, note: 'the bass' } });
+        mutateAsync({
+          id: 'insp-1',
+          changes: { ...INSPIRATION_FIELDS, note: 'the bass' },
+          seen: 'as-shown',
+        });
     },
     list: 'inspirations',
     sent: {
@@ -1395,7 +1426,11 @@ const CASES: readonly Case[] = [
     useChange: () => {
       const { mutateAsync } = useUpdateInspiration();
       return () =>
-        mutateAsync({ id: 'insp-1', changes: { ...INSPIRATION_FIELDS, endSeconds: 70 } });
+        mutateAsync({
+          id: 'insp-1',
+          changes: { ...INSPIRATION_FIELDS, endSeconds: 70 },
+          seen: 'as-shown',
+        });
     },
     list: 'inspirations',
     sent: {
@@ -1438,7 +1473,8 @@ const CASES: readonly Case[] = [
     on: 'its status',
     useChange: () => {
       const { mutateAsync } = useUpdateImprovement();
-      return () => mutateAsync({ id: 'better-1', title: 'Dark mode', status: 'shipped' });
+      return () =>
+        mutateAsync({ id: 'better-1', title: 'Dark mode', status: 'shipped', seen: 'as-shown' });
     },
     list: 'improvements',
     sent: {
@@ -1496,7 +1532,8 @@ const CASES: readonly Case[] = [
     on: 'its status, beside the support it already had',
     useChange: () => {
       const { mutateAsync } = useUpdateBar();
-      return () => mutateAsync({ id: 'bar-1', status: 'booked', availableSupport: [] });
+      return () =>
+        mutateAsync({ id: 'bar-1', status: 'booked', availableSupport: [], seen: 'as-shown' });
     },
     list: 'bars',
     sent: { route: 'PUT /api/bars/bar-1', body: { seen: { status: 'lead' }, status: 'booked' } },
@@ -1544,7 +1581,7 @@ const CASES: readonly Case[] = [
     on: 'the message to the bars',
     useChange: () => {
       const { mutateAsync } = useSaveOutreachTemplate();
-      return () => mutateAsync({ body: 'Good evening' });
+      return () => mutateAsync({ body: 'Good evening', bodySeen: 'Hello' });
     },
     list: 'outreachTemplate',
     sent: {
@@ -1611,6 +1648,7 @@ const CASES: readonly Case[] = [
           message: 'Free entry',
           prizeLabel: '2 tickets',
           prizeIcon: 'ticket',
+          seen: 'as-shown',
         });
     },
     list: 'announcements',

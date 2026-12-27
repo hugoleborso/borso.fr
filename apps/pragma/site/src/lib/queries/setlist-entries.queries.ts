@@ -12,6 +12,7 @@ import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import type { SeenByAuthor } from '../band/refused-changes.core';
 import type { BandChange } from '../band/change-waiter.utils';
 import { type ReadOutcome, selectReadOutcome } from '../read-outcome.utils';
 import { readEntryAppends } from './entry-appends.store';
@@ -83,9 +84,10 @@ export function useAddSetlistEntries() {
   return useBandChange(addSetlistEntries);
 }
 
-export type SetlistEntryPatch = Parameters<
-  (typeof api.api.setlists)[':id']['entries'][':entryId']['$put']
->[0]['json'];
+export type SetlistEntryPatch = { readonly seen: SeenByAuthor } & Omit<
+  Parameters<(typeof api.api.setlists)[':id']['entries'][':entryId']['$put']>[0]['json'],
+  'seen'
+>;
 
 interface NamedEntry {
   readonly setlistId: string;
@@ -105,7 +107,7 @@ export function useUpdateSetlistEntry() {
             Object.assign(entry, patch);
           });
         },
-        input: { seen },
+        seen,
       });
     },
   );

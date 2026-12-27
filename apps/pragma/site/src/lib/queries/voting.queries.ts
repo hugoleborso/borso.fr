@@ -6,6 +6,7 @@ import { useBandChange } from '../band/band-change.hook';
 import { joinKey } from '../band/band-lists.setup';
 import { useBandRow } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import type { SeenByAuthor } from '../band/refused-changes.core';
 import { buildPlainEntry, type ItemSeen } from './setlists.utils';
 import { listSetlistItems, placeSetlistItems } from './setlist-items.queries';
 import { buildVoteBoard } from './voting.utils';
@@ -64,15 +65,14 @@ export function useScoreSong(setlistId: string) {
 interface VoteStatusChange {
   readonly status: 'voting' | 'locked';
   readonly targetSongCount: number | null;
-  readonly targetSeen?: number | null;
+  readonly seen: SeenByAuthor;
 }
 
 // @FollowsBlueprint query-band-change
 export function useSetVoteStatus(setlistId: string) {
   const { setlists } = readBand().collections;
-  return useBandChange(({ status, targetSongCount, targetSeen }: VoteStatusChange) => {
+  return useBandChange(({ status, targetSongCount, seen }: VoteStatusChange) => {
     const patch = targetSongCount === null ? { status } : { status, targetSongCount };
-    const seen = targetSeen === undefined ? undefined : { targetSongCount: targetSeen };
     return changeBandRow('setVoteStatus', 'setlists', setlistId, {
       patch,
       draw: () => {
@@ -80,7 +80,7 @@ export function useSetVoteStatus(setlistId: string) {
           Object.assign(setlist, patch);
         });
       },
-      input: { seen },
+      seen,
     });
   });
 }
@@ -114,7 +114,8 @@ export function useCloseVote(setlistId: string) {
         const addedSince = heldItems.filter(({ id }) => !seenIds.has(id));
         placeSetlistItems([...entryIds, ...addedSince.map(({ id }) => id)]);
       },
-      input: { songIds, entryIds, seen: { itemsSeen } },
+      seen: { itemsSeen },
+      input: { songIds, entryIds },
     });
   });
 }

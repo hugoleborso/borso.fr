@@ -286,7 +286,7 @@ export function SetlistEditor({
           onSave={saveSetlistEntry}
           onUpdate={updateSetlistEntry}
           onSaveSongLineup={(lineup) =>
-            updateSong.mutate({ id: opened.entry.songId, defaultLineup: lineup })
+            updateSong.mutate({ id: opened.entry.songId, defaultLineup: lineup, seen: 'as-shown' })
           }
           onRecordTake={() => {
             setOpenEntry(null);

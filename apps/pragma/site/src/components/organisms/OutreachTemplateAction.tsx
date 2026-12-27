@@ -34,16 +34,18 @@ export function OutreachTemplateAction({
       </Button>
       {isOpen ? (
         <OutreachTemplateSheet
-          key={template}
           template={template}
           message={message}
           onClose={() => onOpenChange(false)}
-          onSave={(body) => {
+          onSave={(body, bodySeen, onRefused) => {
             setMessage(null);
-            followAnswer(saving.mutateAsync({ body }), {
+            followAnswer(saving.mutateAsync({ body, bodySeen }), {
               onKept: () => setMessage(t('common.keptOnPhone')),
               onAnswered: () => setMessage(t('bars.outreachTemplateSaved')),
-              onRefused: () => setMessage(null),
+              onRefused: () => {
+                setMessage(null);
+                onRefused();
+              },
             });
           }}
         />

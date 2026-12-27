@@ -8,13 +8,15 @@ import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import type { SeenByAuthor } from '../band/refused-changes.core';
 import type { Identified } from './repeated-creation.core';
 
 type TaskRow = BandRow<'tasks'>;
 type TaskCreateVariables = Identified<Parameters<typeof api.api.tasks.$post>[0]['json']>;
-type TaskUpdateVariables = { id: string } & Parameters<
-  (typeof api.api.tasks)[':id']['$put']
->[0]['json'];
+type TaskUpdateVariables = { id: string; seen: SeenByAuthor } & Omit<
+  Parameters<(typeof api.api.tasks)[':id']['$put']>[0]['json'],
+  'seen'
+>;
 
 const NEW_TASK_DEFAULTS: Omit<TaskRow, 'id' | 'title'> = {
   notes: '',
@@ -58,7 +60,7 @@ export function useUpdateTask() {
           Object.assign(task, patch);
         });
       },
-      input: { seen },
+      seen,
     }),
   );
 }

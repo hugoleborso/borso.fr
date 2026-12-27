@@ -13,7 +13,7 @@ import { Sheet } from '../molecules/Sheet';
 export interface OutreachTemplateSheetProps {
   readonly template: string;
   readonly message: string | null;
-  readonly onSave: (body: string) => void;
+  readonly onSave: (body: string, bodySeen: string, onRefused: () => void) => void;
   readonly onClose: () => void;
 }
 
@@ -21,9 +21,10 @@ export interface OutreachTemplateSheetProps {
 export function OutreachTemplateSheet(props: OutreachTemplateSheetProps): JSX.Element {
   const { t } = useTranslation();
   const form = useForm({
-    defaultValues: { body: props.template },
-    onSubmit: ({ value }) => {
-      props.onSave(value.body);
+    defaultValues: { body: props.template, seen: props.template },
+    onSubmit: ({ value: { body, seen }, formApi }) => {
+      formApi.setFieldValue('seen', body);
+      props.onSave(body, seen, () => formApi.setFieldValue('seen', seen));
     },
   });
 

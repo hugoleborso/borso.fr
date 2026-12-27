@@ -62,6 +62,13 @@ describe('ContactDetailsCard', () => {
     expect(screen.queryByText('Contact details saved.')).toBeNull();
   });
 
+  it('says that details saved as they are were saved', async () => {
+    renderCard(() => jsonResponse(MEMBER));
+    await screen.findByDisplayValue(SAVED_PHONE);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Contact details saved.')).toBeTruthy();
+  });
+
   it('offers no empty field to fill in when the details could not be read', async () => {
     renderCard(() => jsonResponse({ error: 'refused' }, 400));
     expect(await screen.findByRole('alert')).toBeTruthy();

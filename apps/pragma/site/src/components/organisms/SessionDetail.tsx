@@ -174,7 +174,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
 
   const setPreparedConcert = (concertId: string | null): void => {
     if (session.kind !== 'practice') return;
-    updateSession.mutate({ id: session.id, preparedConcertId: concertId });
+    updateSession.mutate({ id: session.id, preparedConcertId: concertId, seen: 'as-shown' });
   };
 
   const sessionLabel = labelOf(session);

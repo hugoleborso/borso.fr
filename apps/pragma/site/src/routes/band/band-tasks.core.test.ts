@@ -8,6 +8,7 @@ import {
   findTaskGroup,
   formValuesFromTask,
   payloadFromFormValues,
+  closeTaskDraft,
   resumeTaskDraft,
   selectTaskChange,
   selectFormAfterDeletion,
@@ -282,6 +283,33 @@ describe('resumeTaskDraft', () => {
       values: typed,
       seen: null,
     });
+  });
+});
+
+describe('closeTaskDraft', () => {
+  const seen = task({ title: 'Buy strings' });
+  const opened = { values: formValuesFromTask(seen), seen };
+  const typed = { ...opened.values, title: 'Buy sticks' };
+
+  it('names the task this opening showed, not the one an earlier draft saw', () => {
+    const earlier = { values: typed, seen: task({ title: 'Buy picks' }), isRefused: true };
+    expect(closeTaskDraft(opened, typed, earlier)).toEqual({
+      values: typed,
+      seen,
+      isRefused: false,
+    });
+    expect(closeTaskDraft(opened, typed, null).isRefused).toBe(false);
+  });
+
+  it('remembers a refusal met during this opening', () => {
+    const refused = { values: opened.values, seen, isRefused: true };
+    expect(closeTaskDraft(opened, typed, refused)).toEqual({
+      values: typed,
+      seen,
+      isRefused: true,
+    });
+    const sent = { ...refused, isRefused: false };
+    expect(closeTaskDraft(opened, typed, sent).isRefused).toBe(false);
   });
 });
 

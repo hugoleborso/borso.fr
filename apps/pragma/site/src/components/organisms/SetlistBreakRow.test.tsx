@@ -35,7 +35,7 @@ describe('a setlist break', () => {
     fireEvent.change(input, { target: { value: '  Tune the bass ' } });
     fireEvent.keyDown(input, { key: 'Enter' });
     fireEvent.blur(input);
-    expect(onRename).toHaveBeenCalledExactlyOnceWith('Tune the bass');
+    expect(onRename).toHaveBeenCalledExactlyOnceWith('Tune the bass', 'Intermission');
   });
 
   it('removes the break from its more menu', () => {

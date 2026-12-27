@@ -115,7 +115,9 @@ describe('what the pages of the band read and change on the phone', () => {
       update: useUpdateImprovement(),
     }));
     expect(listIds(page.current.list.data?.improvements)).toEqual(['better-1', 'better-2']);
-    await act(() => page.current.update.mutateAsync({ id: 'better-1', status: 'shipped' }));
+    await act(() =>
+      page.current.update.mutateAsync({ id: 'better-1', status: 'shipped', seen: 'as-shown' }),
+    );
     expect(listIds(page.current.list.data?.improvements)).toEqual(['better-2', 'better-1']);
   });
 
