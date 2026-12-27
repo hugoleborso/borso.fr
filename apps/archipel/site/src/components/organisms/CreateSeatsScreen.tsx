@@ -32,6 +32,7 @@ export function CreateSeatsScreen() {
   const [nickname, setNickname] = useState(() => loadProfile().nickname);
   const createGame = useCreateGame();
   const account = useMe();
+  // eslint-disable-next-line borso/no-default-on-unread-data -- red is the colour a host without an account plays, and the server deals the real one
   const hostColour = account.data?.colour ?? HOST_COLOUR;
   const hostPaint = paintPlayerColour(hostColour);
   const seatColours = predictSeatColours(draft.settings.seatCount, [

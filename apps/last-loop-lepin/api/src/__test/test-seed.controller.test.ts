@@ -1,9 +1,14 @@
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { TEST_ORGANISER_EMAIL, truncateAllTables } from '../../../test/database-utils';
 import { createApp } from '../app';
 import { findEditionBySlug } from '../edition/edition.repository';
 import { smoothedElevationGainMeters } from '../helpers/geo/geo.core';
+import { getDatabase } from '../database/client';
+import { listPassagesForEdition } from '../passage/passage.repository';
+import { stationPassagesTable } from '../passage/passage.schema';
 import { listRunnersForEdition } from '../runner/runner.repository';
+import { runnersTable } from '../runner/runner.schema';
 
 const TEST_SEED_FLAG = 'ALLOW_TEST_SEED';
 
@@ -63,6 +68,33 @@ describe('__test/test-seed.controller', () => {
     expect(response.status).toBe(200);
     const edition = await findEditionBySlug('lepin-2026');
     expect(edition).not.toBeNull();
+  });
+
+  it('leaves nothing of what was done since the last seed', async () => {
+    await seed('registration-open');
+    await seed('top-with-dnf-candidates');
+    const [alice] = await listRunnersForEdition('lepin-2026');
+    await getDatabase()
+      .update(runnersTable)
+      .set({ displayName: 'Renamed' })
+      .where(eq(runnersTable.slug, alice?.slug ?? ''));
+    await getDatabase().insert(stationPassagesTable).values({
+      editionSlug: 'lepin-2026',
+      runnerSlug: 'alice',
+      loopIndex: 2,
+      stationId: 'col',
+      passedAt: new Date(),
+      source: 'admin',
+      recordedByAccountId: 'validator',
+      createdAt: new Date(),
+    });
+
+    expect((await seed('top-with-dnf-candidates')).status).toBe(200);
+
+    const names = (await listRunnersForEdition('lepin-2026')).map((runner) => runner.displayName);
+    expect(names.toSorted()).toEqual(['Alice', 'Bob', 'Carla', 'Dan']);
+    expect(await listPassagesForEdition('lepin-2026')).toEqual([]);
+    expect(await findEditionBySlug('lepin-2027')).toBeNull();
   });
 
   it('finishes the live race edition when registration-open is seeded, so the 2027 edition becomes current', async () => {

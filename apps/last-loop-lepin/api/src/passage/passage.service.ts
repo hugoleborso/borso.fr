@@ -5,6 +5,7 @@ import { notifyFollowers } from '../notifications/notifications.service';
 import { findRunnerLockedWithin } from '../runner/runner.service';
 import type { DatabaseExecutor } from '../database/client';
 import {
+  deleteAllEditionPassages,
   didDeletePassage,
   didInsertPassage,
   hasPassageOfRunner,
@@ -83,6 +84,13 @@ export async function deletePassage(key: PassageKey): Promise<void> {
   if (!(await didDeletePassage(key))) {
     throw new PassageNotFoundError(`no passage at ${key.stationId} on loop ${key.loopIndex}`);
   }
+}
+
+export async function clearEditionPassagesWithin(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+): Promise<void> {
+  await deleteAllEditionPassages(executor, editionSlug);
 }
 
 // @FollowsBlueprint service-read-model

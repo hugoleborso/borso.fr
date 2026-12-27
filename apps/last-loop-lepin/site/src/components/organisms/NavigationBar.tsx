@@ -117,6 +117,7 @@ export function NavigationBar() {
   const signedIn = useSignedInAccount();
   const edition = currentEdition.data?.edition ?? null;
   const isRacing = selectRacingEdition(edition) !== null;
+  // eslint-disable-next-line borso/no-default-on-unread-data -- the organiser link is only drawn, no sentence says who is not one
   const isOrganiser = signedIn.data?.account?.isOrganiser ?? false;
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const activeTab = selectActiveTab(parseRoute(pathname).name, isRacing);

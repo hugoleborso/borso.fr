@@ -1,18 +1,15 @@
 import { DEFAULT_INTERVAL_MINUTES, isEditionScheduleOrdered } from '@domain/edition-limits.core';
-import { selectCurrentEdition } from '@domain/edition-selection.core';
 import { type GpxTrack, parseGpx } from '../helpers/gpx/gpx.core';
 import type { DatabaseExecutor } from '../database/client';
 import { computeSunriseSunset } from '../helpers/sun/sun.core';
-import { clearEditionPunchHistoryWithin } from '../punch/punch.service';
-import { clearEditionRoster } from '../runner/runner.service';
 import {
   type EditionFields,
   type EditionPart,
   mergeSetupEdition,
   type SeenEdition,
+  selectCurrentEdition,
 } from './edition.core';
 import {
-  didDeleteEditionInSetup,
   findEditionBySlug,
   findEditionForUpdate,
   didInsertEdition,
@@ -204,14 +201,25 @@ export async function getCurrentEdition(): Promise<RaceEdition | null> {
   return current;
 }
 
+export async function getCurrentEditionOnceWritten(
+  slug: string,
+  written: RaceEdition | null,
+): Promise<RaceEdition | null> {
+  const others = (await listEditions()).filter((edition) => edition.slug !== slug);
+  const current = selectCurrentEdition(written === null ? others : [written, ...others]);
+  addWideEventFields({ 'edition.next_current_slug': current?.slug });
+  return current;
+}
+
 export async function transitionEditionStatus(
   slug: string,
   status: RaceEdition['status'],
-): Promise<void> {
+): Promise<RaceEdition> {
   const edition = await getEdition(slug);
   addWideEventFields({ 'edition.to_status': status });
-  if (edition.status === status) return;
+  if (edition.status === status) return edition;
   if (!(await didUpdateEditionStatus(slug, status))) throw new EditionNotFoundError(slug);
+  return { ...edition, status };
 }
 
 export interface UpdateSetupEditionInput extends EditionFields {
@@ -247,20 +255,6 @@ export async function replaceSetupEdition(
     }
     return replaced;
   });
-}
-
-export async function removeSetupEdition(slug: string): Promise<RaceEdition | null> {
-  const existing = await getEdition(slug);
-  if (existing.status !== 'setup') throw new EditionNotInSetupError(slug);
-  const editions = await listEditions();
-  await runInOneTransaction(async (executor) => {
-    if (!(await didDeleteEditionInSetup(executor, slug))) throw new EditionNotInSetupError(slug);
-    await clearEditionPunchHistoryWithin(executor, slug);
-    await clearEditionRoster(executor, slug);
-  });
-  const nextCurrent = selectCurrentEdition(editions.filter((edition) => edition.slug !== slug));
-  addWideEventFields({ 'edition.next_current_slug': nextCurrent?.slug });
-  return nextCurrent;
 }
 
 export async function seedEdition(edition: RaceEdition): Promise<void> {

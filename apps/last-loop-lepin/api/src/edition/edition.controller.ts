@@ -6,6 +6,7 @@ import {
   editionStatusUpdateSchema,
   updateEditionInputSchema,
 } from './edition.schema';
+import { removeSetupEdition } from './edition-removal.service';
 import {
   createEditionFromInput,
   EditionAlreadyExistsError,
@@ -17,10 +18,10 @@ import {
   EDITION_PART_CHANGED_ERROR,
   getAllEditions,
   getCurrentEdition,
+  getCurrentEditionOnceWritten,
   getEdition,
   getEditionOrNull,
   GpxParseError,
-  removeSetupEdition,
   replaceEditionFromInput,
   SunCalculationError,
   transitionEditionStatus,
@@ -59,7 +60,8 @@ const adminEditionRouter = new Hono()
   .post('/', zValidator('json', createEditionInputSchema, answerInvalidInput), async (context) => {
     try {
       const edition = await createEditionFromInput(context.req.valid('json'));
-      return context.json({ edition }, 201);
+      const currentEdition = await getCurrentEditionOnceWritten(edition.slug, edition);
+      return context.json({ edition, currentEdition }, 201);
     } catch (error) {
       if (error instanceof EditionAlreadyExistsError)
         return context.json({ error: 'edition-already-exists' }, 409);
@@ -80,11 +82,10 @@ const adminEditionRouter = new Hono()
     zValidator('json', updateEditionInputSchema, answerInvalidInput),
     async (context) => {
       try {
-        const edition = await replaceEditionFromInput(
-          context.req.param('slug'),
-          context.req.valid('json'),
-        );
-        return context.json({ edition });
+        const slug = context.req.param('slug');
+        const edition = await replaceEditionFromInput(slug, context.req.valid('json'));
+        const currentEdition = await getCurrentEditionOnceWritten(slug, edition);
+        return context.json({ edition, currentEdition });
       } catch (error) {
         if (error instanceof EditionNotFoundError)
           return context.json({ error: 'edition-not-found' }, 404);
@@ -115,7 +116,8 @@ const adminEditionRouter = new Hono()
   .delete('/:slug', async (context) => {
     const slug = context.req.param('slug');
     try {
-      const currentEdition = await removeSetupEdition(slug);
+      await removeSetupEdition(slug);
+      const currentEdition = await getCurrentEditionOnceWritten(slug, null);
       return context.json({ slug, deleted: true, currentEdition });
     } catch (error) {
       if (error instanceof EditionNotFoundError)
@@ -132,8 +134,9 @@ const adminEditionRouter = new Hono()
       const slug = context.req.param('slug');
       const { status } = context.req.valid('json');
       try {
-        await transitionEditionStatus(slug, status);
-        return context.json({ slug, status });
+        const edition = await transitionEditionStatus(slug, status);
+        const currentEdition = await getCurrentEditionOnceWritten(slug, edition);
+        return context.json({ slug, status, currentEdition });
       } catch (error) {
         if (error instanceof EditionNotFoundError)
           return context.json({ error: 'edition-not-found' }, 404);

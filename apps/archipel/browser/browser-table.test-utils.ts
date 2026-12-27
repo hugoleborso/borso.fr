@@ -50,6 +50,16 @@ function seatTable(state: GameState, colours: readonly PlayerColour[]): TableSea
   }));
 }
 
+async function settleTheDrawing(): Promise<void> {
+  await new Promise((resolve) => {
+    requestIdleCallback(resolve);
+  });
+  const transitions = document
+    .getAnimations()
+    .filter((animation) => animation instanceof CSSTransition);
+  await Promise.allSettled(transitions.map(async ({ finished }) => finished));
+}
+
 export interface BrowserTable {
   readonly page: Page;
   readonly sent: Action[];
@@ -129,8 +139,8 @@ export async function openTable(
     await page.evaluate(() => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    await answered;
-    await page.waitForTimeout(100);
+    await (await answered).finished();
+    await page.evaluate(settleTheDrawing);
   };
   return {
     page,

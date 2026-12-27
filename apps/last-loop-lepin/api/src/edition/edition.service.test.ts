@@ -12,7 +12,11 @@ import { eq } from 'drizzle-orm';
 import { parseGpx } from '../helpers/gpx/gpx.core';
 import { editionsTable } from './edition.schema';
 import { computeSunriseSunset } from '../helpers/sun/sun.core';
+import { listPassagesForEdition } from '../passage/passage.repository';
+import { stationPassagesTable } from '../passage/passage.schema';
 import { createRunner, listRunners } from '../runner/runner.service';
+import { getDatabase } from '../database/client';
+import { removeSetupEdition } from './edition-removal.service';
 import {
   createEdition,
   EditionAlreadyExistsError,
@@ -22,7 +26,6 @@ import {
   EditionScheduleInvertedError,
   getAllEditions,
   getEdition,
-  removeSetupEdition,
   replaceSetupEdition,
   transitionEditionStatus,
 } from './edition.service';
@@ -180,7 +183,9 @@ describe('edition.service', () => {
 
   it('transitionEditionStatus is a no-op when the status is already current', async () => {
     await createEdition(input('lepin-svc-status'));
-    await expect(transitionEditionStatus('lepin-svc-status', 'setup')).resolves.toBeUndefined();
+    await expect(transitionEditionStatus('lepin-svc-status', 'setup')).resolves.toMatchObject({
+      status: 'setup',
+    });
     const edition = await getEdition('lepin-svc-status');
     expect(edition.status).toBe('setup');
   });
@@ -199,7 +204,7 @@ describe('edition.service', () => {
     expect(editions.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('removeSetupEdition takes the roster and its bibs with it, so the slug comes back empty', async () => {
+  it('removeSetupEdition takes the roster, its bibs and its passages with it, so the slug comes back empty', async () => {
     const runnerWithBib = {
       editionSlug: 'lepin-svc-cascade',
       slug: 'runner-one',
@@ -209,12 +214,24 @@ describe('edition.service', () => {
     await createEdition(input('lepin-svc-cascade'));
     await createRunner(runnerWithBib);
     expect(await listRunners('lepin-svc-cascade')).toHaveLength(1);
+    const passage = {
+      editionSlug: 'lepin-svc-cascade',
+      runnerSlug: 'runner-one',
+      loopIndex: 1,
+      stationId: 'col',
+      passedAt: new Date(),
+      source: 'admin',
+      recordedByAccountId: 'organiser',
+      createdAt: new Date(),
+    };
+    await getDatabase().insert(stationPassagesTable).values(passage);
 
     await removeSetupEdition('lepin-svc-cascade');
     expect(await listRunners('lepin-svc-cascade')).toHaveLength(0);
 
     await createEdition(input('lepin-svc-cascade'));
     expect(await listRunners('lepin-svc-cascade')).toHaveLength(0);
+    expect(await listPassagesForEdition('lepin-svc-cascade')).toEqual([]);
     await createRunner({ ...runnerWithBib, slug: 'runner-two' });
     expect((await listRunners('lepin-svc-cascade')).map((runner) => runner.bib)).toEqual([7]);
   });

@@ -54,7 +54,7 @@ export function RoundRecap({ game, onClose }: RoundRecapProps) {
         <div className="min-w-0 flex-1 text-center">
           <p className="truncate text-xs font-extrabold uppercase tracking-widest text-ink-soft">
             {page === undefined
-              ? t('recap.empty')
+              ? t(roundsQuery.data === undefined ? 'common.loading' : 'recap.empty')
               : t('recap.position', { number: page.roundNumber, total: pages.length })}
           </p>
           {page === undefined ? null : (

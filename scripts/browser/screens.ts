@@ -13,6 +13,20 @@ const PAGE_LAYOUT = `(() => {
   return innerWidth + 'x' + innerHeight + ' with insets of ' + insets;
 })()`;
 const PAGE_FIT = `((root, travel = Math.max(root.scrollHeight - root.clientHeight, root.scrollWidth - root.clientWidth)) => travel === 0 ? 'the page does not scroll' : 'moves ' + travel + ' px, all through one list')(document.scrollingElement)`;
+const HIDDEN_CONTROLS = `(() => {
+  const isInList = (element) => element !== null && element !== document.body && (/auto|scroll/.test(getComputedStyle(element).overflowY) || isInList(element.parentElement));
+  return [...document.querySelectorAll('a[href],button,input,select')].filter((control) => control.checkVisibility({ visibilityProperty: true }) && !isInList(control)).flatMap((control) => {
+    const { left, right, top, bottom, width, height } = control.getBoundingClientRect();
+    if (width < 8 || height < 8) return [];
+    const isHidden = [[left + width / 2, top + 3], [left + width / 2, bottom - 3]].some(([x, y]) => {
+      const hit = document.elementFromPoint(x, y);
+      if (hit === null) return true;
+      const modal = hit.closest('dialog:modal');
+      return !(control.contains(hit) || hit.contains(control) || hit.closest('label') || (modal !== null && !modal.contains(control)));
+    });
+    return isHidden ? ['"' + (control.getAttribute('aria-label') || control.textContent || control.name).trim().slice(0, 40) + '" is partly hidden, ' + Math.round(top) + ' to ' + Math.round(bottom) + ' px'] : [];
+  }).join(', ');
+})()`;
 const [folder = '', ...flags] = process.argv.slice(2);
 if (folder === '' || folder.startsWith('-')) {
   process.stderr.write(
@@ -40,6 +54,7 @@ for (const { width, height, fits } of SCREENS) {
     ? browse('eval', SCROLL_SCAN)
     : 'may scroll: look that every part can be reached';
   const fit: string = scan === '"[]"' ? JSON.parse(browse('eval', PAGE_FIT)) : scan;
-  process.stdout.write(`${size} ${fit}\n`);
+  const hidden: string = fits ? JSON.parse(browse('eval', HIDDEN_CONTROLS)) : '';
+  process.stdout.write(`${size} ${[fit, hidden].filter(Boolean).join('. ')}\n`);
 }
 browse('set', 'viewport', ...windowBefore);

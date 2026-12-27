@@ -16,6 +16,20 @@ export interface SeenEdition extends EditionFields {
 
 export type EditionPart = keyof EditionFields | 'track';
 
+// @FollowsBlueprint core-decision
+export function selectCurrentEdition(editions: readonly RaceEdition[]): RaceEdition | null {
+  const live = editions.find((edition) => edition.status === 'live');
+  if (live !== undefined) return live;
+  const soonestToStart = editions
+    .filter((edition) => edition.status === 'setup')
+    .toSorted((left, right) => left.startsAt.getTime() - right.startsAt.getTime())[0];
+  if (soonestToStart !== undefined) return soonestToStart;
+  const lastToEnd = editions.toSorted(
+    (left, right) => right.endsAt.getTime() - left.endsAt.getTime(),
+  )[0];
+  return lastToEnd ?? null;
+}
+
 export interface SetupEditionVersions {
   readonly seen: SeenEdition;
   readonly wanted: EditionFields;

@@ -31,6 +31,7 @@ export function FeedPage({ member, competition }: ScreenPageProps) {
       member={member}
       phase={competition.phase}
       successes={declared}
+      // eslint-disable-next-line borso/no-default-on-unread-data -- a task not read only leaves out the button that declares it again
       choices={listTaskChoices(tasks.data?.tasks ?? [], declared, {
         memberId: member.id,
         now,

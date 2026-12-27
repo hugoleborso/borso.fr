@@ -31,6 +31,13 @@ Held by: `edition.service.test.ts` › refuses the later of two changes to the %
   organiser sent.
 Held by: `edition.service.test.ts` › refuses a merged schedule that would end before it starts, though each change alone is ordered
 
+- The server alone picks the current edition, and every write of an edition
+  answers with it.
+Held by: `edition.controller.test.ts` › names the current edition in the answer to every write of an edition
+- An edition that is deleted takes its runners, bibs, punches and passages with
+  it.
+Held by: `edition.service.test.ts` › removeSetupEdition takes the roster, its bibs and its passages with it, so the slug comes back empty
+
 ## Slug
 
 - An edition's slug never changes once the edition exists, because runners and

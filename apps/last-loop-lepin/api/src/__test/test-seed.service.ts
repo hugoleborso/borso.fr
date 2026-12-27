@@ -1,17 +1,15 @@
 import { randomUUID } from 'node:crypto';
+import { removeSetupEdition } from '../edition/edition-removal.service';
 import { getEditionSettings, seedEditionSettings } from '../edition/edition-settings.service';
 import {
   computeSunriseSunset,
+  getAllEditions,
   getEditionOrNull,
   seedEdition,
   transitionEditionStatus,
 } from '../edition/edition.service';
 import type { RaceEdition } from '../edition/edition.types';
-import {
-  clearEditionPunchHistory,
-  seedManualDidNotFinish,
-  seedPunch,
-} from '../punch/punch.service';
+import { seedManualDidNotFinish, seedPunch } from '../punch/punch.service';
 import { clearEditionRegistrations } from '../registration/admin-registration.service';
 import { clearEditionRunners, listRunners, seedRunner } from '../runner/runner.service';
 import {
@@ -93,11 +91,19 @@ export interface SeedResult {
   readonly runnerCount: number;
 }
 
+async function removeEveryEdition(): Promise<void> {
+  for (const { slug } of await getAllEditions()) {
+    await transitionEditionStatus(slug, 'setup');
+    await clearEditionRegistrations(slug);
+    await removeSetupEdition(slug);
+  }
+}
+
 // @FollowsBlueprint service-orchestration
 async function applyRaceFixture(fixture: RaceFixtureName, now: Date): Promise<SeedResult> {
   const plan = planSeedFixture(fixture, now);
 
-  await clearEditionPunchHistory(EDITION_SLUG);
+  await removeEveryEdition();
   await seedEdition(buildFixtureEdition(plan.raceWindow));
 
   for (const sample of SAMPLE_RUNNERS) {

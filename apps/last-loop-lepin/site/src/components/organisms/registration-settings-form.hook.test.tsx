@@ -8,7 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import french from '../../i18n/fr.json';
 import { i18next } from '../../i18n/i18n';
 import { listPresent } from '../../lib/optional.utils';
-import { editionKeys, useCurrentEdition } from '../../lib/queries/editions';
+import { useCurrentEdition } from '../../lib/queries/editions';
 import { queryClient } from '../../lib/query-client.setup';
 import type { EditionSettingsDto, RaceEditionDto } from '../../lib/race.types';
 import type { AdminErrorMessage } from './admin-errors.core';
@@ -70,6 +70,10 @@ const answers: (() => Response | Promise<Response>)[] = [];
 
 function answerNext(body: object, status = 200): void {
   answers.push(() => Response.json(body, { status }));
+}
+
+function answerSaved(edition: RaceEditionDto): void {
+  answerNext({ edition, currentEdition: edition });
 }
 
 function answerNextOnceReleased(body: object): () => void {
@@ -220,7 +224,7 @@ describe('two organisers who change one edition', () => {
     expectField(setup.interval, '45');
     expect(screen.getByText(/^GPX · 6,6/)).toBeDefined();
 
-    answerNext({ edition: { ...current, displayName: 'Mine' } });
+    answerSaved({ ...current, displayName: 'Mine' });
     await tap(setup['update-action']);
     await untilSent(2);
     expect(sent).toMatchObject([
@@ -281,7 +285,7 @@ describe('two organisers who change one edition', () => {
     );
     expectField(setup.name, 'Mine');
 
-    const release = answerNextOnceReleased({ edition: { ...EDITION, status: 'live' } });
+    const release = answerNextOnceReleased({ currentEdition: { ...EDITION, status: 'live' } });
     await tap(setup['start-action']);
     expect(screen.getByRole('button', { name: setup.starting })).toHaveProperty('disabled', true);
     expectField(setup.name, 'Mine');
@@ -293,59 +297,22 @@ describe('two organisers who change one edition', () => {
     });
   });
 
-  it.each([
-    ['finished, in a list read before the new one was created', 'finished', []],
-    ['still live, in a list read before it was finished', 'live', [EDITION]],
-  ])('shows the started race, and not the last one %s', async (_case, status, listed) => {
+  it('moves to the edition the server names once the race is finished', async () => {
     vi.stubGlobal('confirm', () => true);
-    await openPanels();
-    const lastYear = { ...EDITION, slug: 'lepin-2026', status };
-    queryClient.setQueryData(editionKeys.list(), { editions: [lastYear, ...listed] });
-    const live = { ...EDITION, status: 'live' };
-    answerNext({ edition: live });
-    await tap(setup['start-action']);
-    await waitFor(() => {
-      expect(queryClient.getQueryData(editionKeys.current())).toEqual({ edition: live });
-    });
-    expect(queryClient.getQueryData(editionKeys.list())).toEqual({
-      editions: [lastYear, ...listed.map(() => live)],
-    });
-  });
-
-  it('shows the race finished before the server answers', async () => {
-    vi.stubGlobal('confirm', () => true);
+    const next = { ...EDITION, slug: 'lepin-2028', displayName: 'Lépin 2028' };
     server.edition = { ...EDITION, status: 'live' };
     render(
       <QueryClientProvider client={queryClient}>
         <Panels />
       </QueryClientProvider>,
     );
-    const release = answerNextOnceReleased({ edition: { ...EDITION, status: 'finished' } });
-    await userEvent.click(await screen.findByRole('button', { name: french.admin.finish.action }));
+    const finish = french.admin.setup['finish-race'];
+    const release = answerNextOnceReleased({ currentEdition: next });
+    await userEvent.click(await screen.findByRole('button', { name: finish }));
     await untilSent(1);
-    expect(queryClient.getQueryData(editionKeys.current())).toMatchObject({
-      edition: { status: 'finished' },
-    });
+    expect(screen.getByRole('button', { name: setup.updating })).toHaveProperty('disabled', true);
     release();
-  });
-
-  it('moves to the next edition once the race of a list just read is finished', async () => {
-    vi.stubGlobal('confirm', () => true);
-    const live = { ...EDITION, status: 'live' } as const;
-    const next = { ...EDITION, slug: 'lepin-2028' };
-    server.edition = live;
-    queryClient.setQueryData(editionKeys.list(), { editions: [live, next] });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <Panels />
-      </QueryClientProvider>,
-    );
-    answerNext({ edition: { ...live, status: 'finished' } });
-    await userEvent.click(await screen.findByRole('button', { name: french.admin.finish.action }));
-    await untilSent(1);
-    await waitFor(() => {
-      expect(queryClient.getQueryData(editionKeys.current())).toEqual({ edition: next });
-    });
+    await untilField(setup.name, 'Lépin 2028');
   });
 
   it('shows the edition started when it started while its change was typed', async () => {
@@ -381,7 +348,7 @@ describe('two organisers who change one edition', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(changedMeanwhile(setup.gpx));
     expect(screen.getByText(/mine\.gpx/)).toBeDefined();
 
-    answerNext({ edition: current });
+    answerSaved(current);
     await tap(setup['update-action']);
     await untilSent(2);
     expect(sent).toMatchObject([
@@ -397,7 +364,7 @@ describe('two organisers who change one edition', () => {
     await openPanels();
     await retype(setup.name, 'Mine');
     const merged = { ...EDITION, displayName: 'Mine', intervalMinutes: 45 };
-    answerNext({ edition: merged });
+    answerSaved(merged);
     server.edition = merged;
     await tap(setup['update-action']);
     await untilField(setup.interval, '45');
@@ -421,7 +388,8 @@ describe('two organisers who change one edition', () => {
   it('keeps what is typed while the edition is being saved', async () => {
     await openPanels();
     await retype(setup.name, 'Mine');
-    const release = answerNextOnceReleased({ edition: { ...EDITION, displayName: 'Mine' } });
+    const saved = { ...EDITION, displayName: 'Mine' };
+    const release = answerNextOnceReleased({ edition: saved, currentEdition: saved });
     await tap(setup['update-action']);
     await untilSent(1);
     await userEvent.type(screen.getByLabelText(setup.name), ' two');

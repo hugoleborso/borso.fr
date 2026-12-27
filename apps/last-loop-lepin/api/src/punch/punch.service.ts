@@ -293,12 +293,6 @@ export async function catchupPunch(
   );
 }
 
-export async function clearEditionPunchHistory(editionSlug: string): Promise<void> {
-  await runInOneTransaction((executor) =>
-    deleteAllEditionPunchesAndDidNotFinishes(executor, editionSlug),
-  );
-}
-
 export async function clearEditionPunchHistoryWithin(
   executor: DatabaseExecutor,
   editionSlug: string,

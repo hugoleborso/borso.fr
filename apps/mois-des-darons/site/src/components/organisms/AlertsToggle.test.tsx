@@ -80,6 +80,10 @@ describe('AlertsToggle', () => {
   it('subscribes this device, then removes it', async () => {
     const calls = renderToggle();
     const toggle = screen.getByRole('switch', { name: 'Alertes de vote' });
+    expect(toggle).toHaveProperty('disabled', true);
+    await vi.waitFor(() => {
+      expect(toggle).toHaveProperty('disabled', false);
+    });
     await userEvent.click(toggle);
     await vi.waitFor(() => {
       expect(toggle.getAttribute('aria-checked')).toBe('true');
