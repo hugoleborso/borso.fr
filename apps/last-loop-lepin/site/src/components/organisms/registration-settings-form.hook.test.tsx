@@ -250,6 +250,8 @@ describe('two organisers who change one edition', () => {
         changedMeanwhile(config['solo-seats'], 'Col'),
       );
     });
+    const save = screen.getByRole('button', { name: config.save });
+    expect(save.closest('form')?.dataset.tight).toBe('true');
   });
 
   it('shows the edition started when it started while its change was typed', async () => {

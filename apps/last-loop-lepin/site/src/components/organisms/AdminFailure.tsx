@@ -20,7 +20,7 @@ export function AdminFailure({ failure }: AdminFailureProps) {
     failure.changedParts
       ?.map((part) => ('name' in part ? part.name : t(part.labelKey)))
       .join(', ') ?? failure.parameters.name;
-  const nameSize = selectNameSize(name);
+  const nameSize = failure.changedParts === undefined ? selectNameSize(name) : 'long';
   return (
     <ErrorText className={TEXT_CLASS_BY_NAME_SIZE[nameSize]}>
       {t(failure.key, { ...failure.parameters, name })}

@@ -59,7 +59,7 @@ export function RegistrationSettingsForm({
 }: RegistrationSettingsFormProps) {
   const { t } = useTranslation();
   const [selectedTab, setSelectedTab] = useState<SettingsTab>('shotgun');
-  const { form, values, setField, isSaved, isSaving } = useRegistrationSettingsForm(
+  const { form, values, setField, isSaved, isSaving, isRefused } = useRegistrationSettingsForm(
     settings,
     onFailureChange,
   );
@@ -70,7 +70,7 @@ export function RegistrationSettingsForm({
   return (
     <form
       className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col gap-3"
-      data-tight={invalidFields.size > 0}
+      data-tight={isRefused || invalidFields.size > 0}
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();

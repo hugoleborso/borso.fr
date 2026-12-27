@@ -61,5 +61,12 @@ export function useRegistrationSettingsForm(
     form.setFieldValue(...edit);
   };
 
-  return { form, values, setField, isSaved, isSaving: replaceSettings.isPending };
+  return {
+    form,
+    values,
+    setField,
+    isSaved,
+    isSaving: replaceSettings.isPending,
+    isRefused: replaceSettings.isError,
+  };
 }
