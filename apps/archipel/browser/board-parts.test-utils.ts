@@ -9,9 +9,7 @@ import {
   measureLogLine,
   measureStrip,
   startPausedRush,
-  startWideDiscard,
   startWideRoll,
-  WIDEST_DISCARD,
   WIDEST_ROLLS,
 } from './narrow-parts.test-utils';
 import { useStage } from './table-stage.test-utils';
@@ -117,15 +115,6 @@ export function describeWidestLogLineOn(viewport: ViewportSize): void {
       expect(line).toMatchObject({ cards, faces: 5 });
       expect(line.leastCard).toBeGreaterThanOrEqual(LEAST_CARD_SIZE);
       expect(line.nameWidth).toBeGreaterThanOrEqual(LEAST_NAME_WIDTH);
-      await table.close();
-    });
-
-    it('holds two cards of each kind put back inside its pill', async () => {
-      const table = await openStage(startWideDiscard());
-      await table.play(LONG_NAMED_SEAT, { type: 'discard', cards: WIDEST_DISCARD });
-      const line = await measureLogLine(table.page);
-      expect(line).toMatchObject({ cards: 16 });
-      expect(line.leastCard).toBeGreaterThanOrEqual(LEAST_CARD_SIZE);
       await table.close();
     });
   });

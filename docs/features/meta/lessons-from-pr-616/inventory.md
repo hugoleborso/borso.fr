@@ -30,7 +30,7 @@ Swept in a session of its own. Sources: `operator-messages.md`, the friction log
 | 24 | review of this sweep, 11:21 | The first version of the check cut each part to the window before it compared the two, so a seat 30 px outside passed. The next ones missed a seat wholly outside, a contact under the fold of a sideways phone, then a table that is itself outside | reports 1114, 1133, 1150 and 1208 | The window was taken for the page, and the check had no test that puts a defect in one | row 03 | fixed: `contacts.browser.test.ts` plants ten defects and reads their names |
 | 25 | visual check of this sweep, 11:50 | The first fix of row 02 held two kinds of cards and failed on three. It also drew a count over the next card | visual report 1150, D1 to D3 | The tray was made smaller, and still had no limit | row 02 | merge into the-rush-offer-drawn-over-the-answers: the tray cannot pass its room |
 | 26 | visual check of this sweep, 11:50 | The red mark of a refused action was cut by the tray | visual report 1150, D4, on `main` too | The mark is drawn with the board, under everything that floats | none | fixed: the mark stands above, in this pull request |
-| 27 | review of this sweep, 12:43 | A received offer of many kinds took 210 px, one picture per card, and passed under its own buttons | technical report 1231 and visual report 1231, D5. Two wood and two brick for two wheat already passed under the refuse button at 320 px, on `main` too | The bar had no limit either | row 02 | merge into the-rush-offer-drawn-over-the-answers: past six pictures and numbers it draws one per kind, with the count |
+| 27 | review of this sweep, 12:43 | A received offer of many kinds took 210 px, one picture per card, and passed under its own buttons | technical report 1231 and visual report 1231, D5. Two wood and two brick for two wheat already passed under the refuse button at 320 px, on `main` too | The bar had no limit either | row 02 | merge into the-rush-offer-drawn-over-the-answers: past six pictures and numbers it draws one per kind, with the count, and at 320 px two large kinds a side at most |
 
 The three ADRs of the merge are accepted.
 
@@ -54,6 +54,7 @@ The three ADRs of the merge are accepted.
 - The log line is drawn for five totals of the dice instead of ten, in each kind of game. The widest rolls keep their own test.
 - The row of seats is measured with every player's turn for one set of counts, and with one player's turn for the three others.
 - The room under the face and the badge of the open seat is held at 1 px, where the face asked for 1.5. The room over the face, 1.5 px, is now the edge of the tile.
+- The smallest card of the log line is measured on the widest rolls, and no longer on the widest discard.
 - The mark of an answer stands 1 px or more under the name, where the test asked for 4.
 - The build icons of 32 px are measured on four windows, by the test of the prices, and no longer by the test of the board too.
 - The resting dice are held off an offer by the check, in place of a test of their own.

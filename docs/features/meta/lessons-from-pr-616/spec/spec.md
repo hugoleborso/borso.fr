@@ -17,7 +17,7 @@ Friends who play a rush of Archipel on a phone see every answer to their own off
 7. The pipeline commits the friction a validator logged with the validator's report.
 
 8. The red mark of a refused action stands over the tray of an offer, not under it.
-9. A received offer of more than six pictures and numbers draws one picture of each kind with its count, smaller, so that any offer the game accepts, up to seven kinds for one with twelve cards of each, stay clear of its buttons and of the own offer on the six screens, and with no inset at least one answer to the own offer shows whole when the names are ordinary words of up to 24 characters. With 24 W it may take a scroll.
+9. A received offer of more than six pictures and numbers draws one picture of each kind with its count, smaller. Under 360 px wide, three kinds on one side are enough to draw them smaller. So any offer the game accepts, up to seven kinds for one with twelve cards of each, stays clear of its buttons and of the own offer on the six screens, and with no inset at least one answer to the own offer shows whole when the names are ordinary words of up to 24 characters. With 24 W, or with an answer that is a long counter, it may take a scroll.
 
 ## Out of scope
 
