@@ -19,25 +19,25 @@ invariants_records=()
 held_records=''
 
 # Prints `file<TAB>title` for every it or test of the files given, in one awk
-# pass: pragma has close to three hundred Held by lines, and one grep per line
-# cost 1.8 s of CPU on the commit. A title is read from the call that opens a
-# test, so a describe title is not a test, and a title holding an apostrophe is
-# written between double quotes or backticks, so all three quotes are read. A
-# file is read as one line, because a long title wraps under its call. The title
-# of an it.each follows the table it closes, as `])('title'`,
-# `] as const)('title'` or `.each(CASES)('title'`.
+# pass: one grep per Held by line cost 1.8 s of CPU on the commit. A file is read
+# as one line, because a long title wraps under its call. A describe title is
+# none. Under each, skipIf or runIf the title follows the first `)(` after the
+# call, since a table of cases is any expression and no pattern can close it.
 read_test_titles() {
   LC_ALL=C awk '
-    function emit(file,    rest, call, title) {
+    function emit(file,    rest, curried, title) {
       rest = text
-      while (match(rest, /((^|[^A-Za-z0-9_.$])(it|test)(\.(only|skip|concurrent|sequential|fails))*|\]([ ]+as[ ]+const)?[ ]*\)|(^|[^A-Za-z0-9_.$])(it|test)\.(each|skipIf|runIf)\([^;{]*\))\([ ]*('"'"'[^'"'"']*'"'"'|"[^"]*"|`[^`]*`)/)) {
-        call = substr(rest, RSTART, RLENGTH)
+      while (match(rest, /(^|[^A-Za-z0-9_.$])(it|test)(\.(only|skip|concurrent|sequential|fails|each|skipIf|runIf))*[(<]/)) {
+        curried = substr(rest, RSTART, RLENGTH) ~ /(each|skipIf|runIf)[(<]$/
         rest = substr(rest, RSTART + RLENGTH)
-        match(call, /('"'"'[^'"'"']*'"'"'|"[^"]*"|`[^`]*`)$/)
-        title = substr(call, RSTART, RLENGTH)
-        print file "\t" substr(title, 2, length(title) - 2)
+        if (!match(rest, (curried ? "\\)\\([ ]*" : "^[ ]*") QUOTED)) continue
+        title = substr(rest, RSTART, RLENGTH)
+        rest = substr(rest, RSTART + RLENGTH)
+        match(title, QUOTED "$")
+        print file "\t" substr(title, RSTART + 1, RLENGTH - 2)
       }
     }
+    BEGIN { QUOTED = "(\047[^\047]*\047|\"[^\"]*\"|`[^`]*`)" }
     FNR == 1 && NR > 1 { emit(previous); text = "" }
     { text = text " " $0; previous = FILENAME }
     END { if (NR) emit(previous) }

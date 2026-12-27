@@ -72,16 +72,19 @@ The rule under Song names the test that fails when songs lose `seeNow`, and the 
 
 **Type:** DevX check (level 2)
 
-**Reference:** the commit adding this file.
+**Reference:** the commit adding this file, and the two after it on the same pull request.
 
 ```diff
--|(it|test)\.each\([A-Za-z0-9_.$]+\))
-+|(^|[^A-Za-z0-9_.$])(it|test)\.(each|skipIf|runIf)\([^;{]*\))
+-|\]([ ]+as[ ]+const)?[ ]*\)|(it|test)\.each\([A-Za-z0-9_.$]+\))
++curried = substr(rest, RSTART, RLENGTH) ~ /(each|skipIf|runIf)[(<]$/
++if (!match(rest, (curried ? "\\)\\([ ]*" : "^[ ]*") QUOTED)) continue
 ```
 
-The title is now read from the end of the match, since a table may hold quoted text of its own. The table may hold no `{`, so the match cannot run on into the body of the test and take a text there for the title, which the review of this sweep caught. A computed table that holds a brace is refused by the gate, and says so at the commit.
+The reader no longer describes the table. It finds the call that opens a test, and under `each`, `skipIf` or `runIf` takes the text after the first `)(` that follows.
 
-**Proof it can fail:** the gate before this sweep refuses the corrected line, as quoted above. Its test gained a title under `it.skipIf(…)(` and one under `it.each(CASES.flatMap(…))(`. A first attempt that dropped the `]` form made the real gate refuse 26 lines of six applications, which is how the two forms were found to be both needed.
+Two patterns were tried first and both failed the review of this sweep. One read up to the last `)(` before a semicolon and took a text of the test's body for the title. The next stopped at a brace and lost every table that holds one. Both rested on one premise, that a pattern can say where a table ends, and a table is any expression.
+
+**Proof it can fail:** the gate before this sweep refuses the corrected line, as quoted above. Its test holds a title under `skipIf`, under a computed table, under a typed table and under a table with braces, and refuses a text taken from a body of one line or of several. Over the 2,458 tracked test files, the reader finds 28 titles the reader of `main` missed and loses 5, each the title of a `describe.each`, which is no test.
 
 **What stays possible:** a `Held by` line can still name a test that exists and does not fail when the rule is false. Only breaking the rule shows it, which the review does and `a-held-by-test-can-pass-for-a-reason-its-rule-never-names` says.
 

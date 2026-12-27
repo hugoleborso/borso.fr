@@ -346,6 +346,9 @@ describe('check-vocabulary-paths.sh', () => {
       "  it.skipIf(process.env.CI === 'true')('refuses a thing skipped on %s', () => {});",
       "  it.each(CASES.flatMap((one) => [one, [one]]))('refuses a thing spread over %s', () => {});",
       "  it.each(CASES)('refuses a thing curried in %s', (one) => {\n    expect(curry(one)('a text of the body')).toBe(1);\n  });",
+      "  it.each(CASES)('refuses a thing in one line of %s', (one) => expect(curry(one)('one line')).toBe(1));",
+      "  it.each([{ name: 'a' }].map((one) => ({ ...one })))('refuses a thing braced in %s', () => {});",
+      "  it.each<[Name, () => void]>([['c', () => {}]])('refuses a thing of type %s', () => {});",
       "  it.todo('names a thing later');",
       '});',
     ].join('\n');
@@ -362,6 +365,10 @@ describe('check-vocabulary-paths.sh', () => {
     expect(withTitle('refuses a thing spread over %s')).toBe(0);
     expect(withTitle('refuses a thing curried in %s')).toBe(0);
     expect(withTitle('a text of the body')).toBe(1);
+    expect(withTitle('refuses a thing in one line of %s')).toBe(0);
+    expect(withTitle('one line')).toBe(1);
+    expect(withTitle('refuses a thing braced in %s')).toBe(0);
+    expect(withTitle('refuses a thing of type %s')).toBe(0);
     expect(withTitle('groups things')).toBe(1);
     expect(withTitle('names a thing later')).toBe(1);
   });
