@@ -502,9 +502,7 @@ describe('BoardsPage', () => {
       target: { value: '3' },
     });
     const sheet = await enlarge('Points du groupe');
-    expect(window.location.search).toBe(
-      '?ecran=tableaux&tableau=moving&version=publie&composant=figure',
-    );
+    expect(window.location.search).toBe('?ecran=tableaux&tableau=moving&composant=figure');
     expect(sheet.getByRole('slider').getAttribute('aria-valuetext')).toBe("Jusqu'au 4 janvier");
     expect(sheet.getAllByRole('columnheader').map((one) => one.textContent)).toEqual([
       'Jour',
@@ -804,7 +802,9 @@ describe('BoardsPage', () => {
     await userEvent.click(component!);
     await userEvent.click(screen.getByRole('button', { name: 'Supprimer ce composant' }));
     await readListAgain([{ ...OWN_DRAFT, published: SENT }]);
-    expect(screen.getByRole('heading', { name: 'Supprimer ce composant ?' })).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    expect(await screen.findByLabelText('Nom')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Modifier/u })).toBeNull();
   });
 
   it('closes a board already deleted from another device, as after a deletion', async () => {

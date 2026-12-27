@@ -18,7 +18,6 @@ interface DeletionButtonProps {
   readonly action: string;
   readonly canDelete?: boolean;
   readonly deletion?: Deletion;
-  readonly onAsk?: () => void;
   readonly onConfirm: () => void;
 }
 
@@ -31,7 +30,6 @@ export function DeletionButton({
   action,
   canDelete = true,
   deletion,
-  onAsk,
   onConfirm,
 }: DeletionButtonProps) {
   const [isConfirming, setIsConfirming] = useState(false);
@@ -45,7 +43,6 @@ export function DeletionButton({
           title={label}
           onClick={() => {
             deletion?.reset();
-            onAsk?.();
             setIsConfirming(true);
           }}
         >

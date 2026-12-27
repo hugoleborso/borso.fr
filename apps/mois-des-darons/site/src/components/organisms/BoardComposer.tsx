@@ -111,10 +111,7 @@ export function BoardComposer({
             <DeleteBoardButton
               boardId={boardId}
               canDelete={canDeleteBoard(board)}
-              onAsk={() => {
-                saveWaiting();
-                onVersionChange('draft');
-              }}
+              onConfirm={saveWaiting}
               onDeleted={onBack}
             />
             <ProposeBoardButton

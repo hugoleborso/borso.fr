@@ -6,6 +6,7 @@ import { PageHeader } from '../components/molecules/PageHeader';
 import { findVersionToDecide } from '../components/organisms/board-actions.core';
 import {
   type BoardVersion,
+  type OpenedBoard,
   canCompose,
   findOpenedBoard,
   getVersionAddressName,
@@ -26,7 +27,16 @@ export function BoardsPage({ member, competition }: ScreenPageProps) {
   const { boardId, boardVersion, componentId } = place;
   const boards = useBoards();
   const [decisionFailure, setDecisionFailure] = useState<unknown>(null);
-  const opened = findOpenedBoard(boards.data?.boards ?? [], boardId, boardVersion);
+  const [firstShown, setFirstShown] = useState<OpenedBoard | null>(null);
+  const isStillOpen = firstShown?.id === boardId;
+  const versionOpenedOn = isStillOpen ? getVersionAddressName(firstShown.version) : null;
+  const opened = findOpenedBoard(
+    boards.data?.boards ?? [],
+    boardId,
+    boardVersion ?? versionOpenedOn,
+  );
+  const isAnotherBoard = opened?.id !== firstShown?.id;
+  if (isAnotherBoard) setFirstShown(opened);
 
   if (boardId !== null && boards.data === undefined) {
     return boards.isError ? <LoadFailure onRetry={() => void boards.refetch()} /> : null;
@@ -46,8 +56,7 @@ export function BoardsPage({ member, competition }: ScreenPageProps) {
       onBack: closeBoard,
     };
     const openComponent = (openedId: string) => {
-      const shownVersion = getVersionAddressName(opened.version);
-      openInPlace({ ...place, boardVersion: shownVersion, componentId: openedId });
+      openInPlace({ ...place, componentId: openedId });
     };
     const closeComponent = () => {
       closeInPlace({ ...place, componentId: null });

@@ -26,9 +26,9 @@ Sources: the seven lines of `docs/kaizen/claude/mois-des-darons-delete-own-task.
 | 18 | operator 00:12 | « Oui, garde la suppression possible même après un vote » | `operator-messages.md` | A product call the session had made and asked him to confirm | none | no-op: he kept what was built |
 | 19 | operator 00:22 | « Merge. » | `operator-messages.md` | Direction | none | no-op: direction |
 | 20 | this sweep, 00:52 | The first fix of row 04 sent an admin whose decision came too late back to the ranking, with no word | technical report 0045, A06 | It went back one entry, and took that entry for the list | none | fixed: this pull request, each opened entry holds the screen it is above |
-| 21 | this sweep, 01:13 | A draft published from another device while its question was open took the question away, with no word. The question on a component did the same | visual report 0056, D1, and technical report 0118, A05. Reproduced by the test on the code before | The address named no version, and the version shown by default moved | row 02 | merge into the-original-that-kept-the-defects-of-its-copy |
+| 21 | this sweep, 01:13 | A draft published from another device while its question was open took the question away, with no word. The question on a component did the same | visual report 0056, D1, technical reports 0118, A05, and 0128, A03. Reproduced by the test on the code before | The version a board opened on was worked out again at each reading of the list. Two fixes wrote it in the address, and each missed a moment | row 02 | merge into the-original-that-kept-the-defects-of-its-copy |
 | 22 | this sweep, 01:13 | A script reading `Location` on `/oauth/authorize` found none, and failed later | this branch's log | Better Auth answers a `fetch` with 200 and `{redirect: true, url}` | none | no-op, already covered: better-auth-1-7-differs-from-the-servers-it-replaced |
-| 23 | this sweep, 00:48 and 01:14 | A `git reset --hard` to undo a probe, then a checkout of two files, were refused | this branch's log | The hook judges a discard alone in its command | PR #596 row 21 | no-op: the refusal gives the command that saves first, and it passed |
+| 23 | this sweep, 00:48 and 01:14 | A `git reset --hard` to undo a probe, then a checkout of two files, were refused | this branch's log | The hook judges a discard alone in its command | PR #596 row 21 | no-op: the one way to remove the cause is a hook that saves by itself, and auto mode refuses a call a hook rewrites (`a-bash-rewrite-auto-mode-would-not-run`) |
 | 24 | whole task | No ADR was added | the diff of the merge | A deletion inside one table's rules | none | no-op: nothing to set to `accepted` |
 
 ## What a member can check
@@ -41,7 +41,7 @@ Rows 02 to 04 changed one application, Mois des darons. No text, route or table 
 4. An admin may publish the board while « Supprimer ce tableau ? » is open. The button stays live, and pressing it says « Un tableau publié ne se supprime pas. », whichever way the draft was opened.
 5. An admin who accepts or refuses too late reads « Cette proposition a changé entre-temps. » over the list, from the ranking too.
 6. Any other refusal keeps the question open and says why, as before.
-7. The bin of a component of a board opens « Supprimer ce composant ? » as before, and pressing `Supprimer` takes the component off the board. It stays open when the draft is published meanwhile.
+7. The bin of a component of a board opens « Supprimer ce composant ? » as before, and pressing `Supprimer` takes the component off the board. When the draft is published meanwhile, the question stays, and the author then sees their draft without the component.
 8. The deletion of a task keeps every behaviour of [its spec](../../mois-des-darons/task-deletion/spec/spec.md).
 
 What the author had typed and not saved is lost with the board, as before.
