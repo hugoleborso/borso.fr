@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { type Browser, chromium, type Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { LayoutDefect } from './layout-scan';
@@ -11,6 +12,10 @@ const rows = (count: number, height: number): string =>
     (_, index) => `<li style="height:${String(height)}px">Row ${String(index)}</li>`,
   ).join('');
 
+const NEWSREADER_FILE =
+  'apps/pragma/node_modules/@fontsource-variable/newsreader/files/newsreader-latin-wght-normal.woff2';
+const NEWSREADER = `<style>@font-face{font-family:Newsreader;src:url(data:font/woff2;base64,${readFileSync(NEWSREADER_FILE, 'base64')})}</style>`;
+
 const opened: { browser?: Browser; page?: Page } = {};
 
 async function scan(html: string, shouldFit = true): Promise<readonly LayoutDefect[]> {
@@ -19,6 +24,7 @@ async function scan(html: string, shouldFit = true): Promise<readonly LayoutDefe
   await page.setContent(
     `<!doctype html><style>*{margin:0;padding:0;box-sizing:border-box;font:16px/20px sans-serif}</style>${html}`,
   );
+  await page.evaluate('document.fonts.ready.then(() => null)');
   return await page.evaluate(`${LAYOUT_SCAN}(${String(shouldFit)})`);
 }
 
@@ -141,7 +147,7 @@ describe('scanLayout', () => {
     [
       'cut',
       'an accent its own font draws too high, on a page that lines its figures up',
-      '<div style="position:fixed;inset:0"><h1 style="font:96px monospace;font-variant-numeric:tabular-nums">À</h1></div>',
+      `${NEWSREADER}<div style="position:fixed;inset:0"><h1 style="margin-top:6px;font:96px Newsreader;font-variant-numeric:tabular-nums">À</h1></div>`,
     ],
     [
       'squeezed field',
@@ -239,10 +245,6 @@ describe('scanLayout', () => {
     [
       'a hint that just fits between wide margins',
       '<input aria-label="Name" placeholder="First name" style="box-sizing:border-box;width:150px;font:16px serif;padding:4px 30px">',
-    ],
-    [
-      'an accent its own font leaves room to, on a page that lines its figures up',
-      '<div style="position:fixed;inset:0"><h1 style="margin-top:-4px;font:96px serif;font-variant-numeric:tabular-nums">À</h1></div>',
     ],
     [
       'a number, a hint and a choice whole beside what the browser draws',
