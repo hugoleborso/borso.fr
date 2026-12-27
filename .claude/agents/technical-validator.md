@@ -88,7 +88,7 @@ One more row: type assertions are limited to `as const` and `as unknown`, and th
 
 Run only what the branch affects, never `test:full-suite`, `test:mutation` or a whole suite, the browser one included. Round 2 replaces `<base>` with `<reviewed-sha>`. Capture the exit code, and the last 30 lines on failure.
 
-- Start with `scripts/pre-push-passed.sh <base>`. It prints each gate pre-push passed on this very commit over this very range. A printed `tests-<app>`, `infra-cdk`, `infra-shared` or `tooling` is the matching run below without the e2e one: give its row that line as evidence and skip the run.
+- Start with `scripts/pre-push-passed.sh <base>`. It prints each gate pre-push passed over the pushes between that base and HEAD. A printed `tests-<app>`, `infra-cdk`, `infra-shared` or `tooling` is the matching run below without the e2e one: give its row that line as evidence and skip the run.
 - An app: `pnpm --filter <pkg> run test:core --changed <base> --coverage --reporter=verbose`. When the diff touches its `api/` or `domain/`, also `pnpm --filter <pkg> run test:e2e --changed <base> --reporter=verbose`, which boots the local Postgres. Otherwise the e2e row reads `not run: no api/ or domain/ file changed` and is no UNVERIFIABLE, since its `--changed` selects nothing.
 - `infra/cdk` or `infra/shared`: `pnpm --filter <pkg> exec vitest run --changed <base> --reporter=verbose`.
 - A changed file no workspace imports, such as a shell script under `scripts/` that a test spawns by path: `--changed` follows imports only and selects nothing. Run the test that names it, found with `grep -rl <file-name> --include='*.test.ts' .`, as `pnpm exec vitest run <test-file> --reporter=verbose`.

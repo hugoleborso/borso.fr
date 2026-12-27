@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { measureSeats, openBuild, openTable, waitUntilStill } from './browser-table.test-utils';
+import { measureSeats, openBuild, openTable, waitUntilApart } from './browser-table.test-utils';
 import { launchStage } from './table-stage.test-utils';
 import { measureFit } from './short-phone.test-utils';
 import {
@@ -51,7 +51,7 @@ describe('a table of six on the smallest phone in Safari', () => {
     await table.page.locator('[data-answer]').first().waitFor();
     for (const window of [PHONE, WIDER_PHONE_IN_SAFARI, PHONE_IN_SAFARI]) {
       await table.page.setViewportSize(window);
-      await waitUntilStill(table.page);
+      await waitUntilApart(table.page);
       const answers = await measureAnswers(table.page);
       expect(findWidestStep(answers)).toBeLessThanOrEqual(LARGEST_STEP);
       for (const answer of answers) {
@@ -93,7 +93,7 @@ describe('a table of six on the smallest phone in Safari', () => {
     const table = await openTable(browser, address, start(), PHONE_IN_SAFARI);
     await open?.(table.page);
     await table.page.getByRole('dialog').waitFor();
-    await waitUntilStill(table.page);
+    await waitUntilApart(table.page);
     const { scrolling, unreachable, smallestText } = await measureFit(table.page);
     expect(scrolling).toEqual([]);
     expect(unreachable).toEqual([]);
@@ -108,7 +108,7 @@ describe('a table of six on the smallest phone in Safari', () => {
     await table.page.getByRole('button', { name: /^Cartes progrès/ }).click();
     await table.page.getByRole('button', { name: 'Espion' }).click();
     await table.page.getByRole('button', { name: 'Espion', pressed: true }).waitFor();
-    await waitUntilStill(table.page);
+    await waitUntilApart(table.page);
     const { scrolling, unreachable } = await measureFit(table.page);
     expect(scrolling).toEqual([]);
     expect(unreachable).toEqual([]);
@@ -120,7 +120,7 @@ describe('a dimmed sea', () => {
   it('shows no line where the board ends between two pixels', async () => {
     const { address, browser } = requireStage();
     const table = await openTable(browser, address, startDimmed(), SIDEWAYS_PHONE);
-    await waitUntilStill(table.page);
+    await waitUntilApart(table.page);
     expect(await measureVeilSeam(table.page)).toBeLessThanOrEqual(LARGEST_SEAM);
     await table.close();
   });
@@ -134,7 +134,7 @@ describe('a table of sea and cities on a computer', () => {
     const { address, browser } = requireStage();
     const table = await openTable(browser, address, game.start(), game.window);
     await openBuild(table.page);
-    await waitUntilStill(table.page);
+    await waitUntilApart(table.page);
     const bank = await table.page.locator('[data-testid=bank]').boundingBox();
     const panel = await table.page.getByRole('dialog').boundingBox();
     const row = await table.page.locator('[data-build]').last().boundingBox();
@@ -151,7 +151,7 @@ describe('a table of six on a computer', () => {
     const { address, browser } = requireStage();
     const table = await openTable(browser, address, startSeaAndCitiesOfSix(), COMPUTER);
     await openBuild(table.page);
-    await waitUntilStill(table.page);
+    await waitUntilApart(table.page);
     expect(await listCoveredBySideOf(table.page)).toEqual([]);
     const { scrolling, unreachable } = await measureFit(table.page);
     expect(scrolling).toEqual([]);

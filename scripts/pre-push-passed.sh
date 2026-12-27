@@ -5,15 +5,13 @@
 #   scripts/pre-push-passed.sh <base>
 #   scripts/pre-push-passed.sh --record <from> <head> <gate>...
 #
-# .husky/pre-push calls the second form: one line per push, from the commit the
-# branch stood at to the one it moved to. The first form follows those lines
-# back from HEAD, one push after the other, and prints every gate they passed
-# once it reaches <base>. A push gates only what it adds, so the pushes since
-# <base> cover it together. Two commits that differ only under docs/ count as
-# one, because `vitest --changed` selects no test for a document. When a push
-# is missing it prints nothing and exits 1. A tree that differs from the pushed
-# commit outside docs/ records nothing, because its gates read files the
-# commit lacks.
+# .husky/pre-push records one line per push, from the commit the branch stood at
+# to the one it moved to. The first form follows those lines back from HEAD and
+# prints every gate they passed once it reaches <base>, or a commit <base>
+# descends from on main, which full-suite.yml gates. A document changes nothing,
+# because `vitest --changed` selects no test for one. When a push is missing it
+# prints nothing and exits 1. A tree that differs from the pushed commit outside
+# docs/ records nothing, because its gates read files the commit lacks.
 set -euo pipefail
 
 record="$(git rev-parse --git-common-dir)/borso-pre-push-passed"
@@ -29,6 +27,9 @@ fi
 base="${1:?usage: scripts/pre-push-passed.sh <base>}"
 [ -f "$record" ] || exit 1
 is_same_code() { git diff --quiet --no-renames "$1" "$2" -- ':!docs/' 2>/dev/null; }
+is_older_main() {
+  git merge-base --is-ancestor "$1" "$base" 2>/dev/null && git merge-base --is-ancestor "$base" origin/main 2>/dev/null
+}
 
 reached=HEAD
 passed=''
@@ -36,7 +37,7 @@ while read -r from head gates; do
   is_same_code "$head" "$reached" || continue
   passed="$passed $gates"
   reached="$from"
-  if is_same_code "$base" "$reached"; then
+  if is_same_code "$base" "$reached" || is_older_main "$reached"; then
     tr ' ' '\n' <<<"${passed# }" | awk '!seen[$0]++' | paste -sd ' ' -
     exit 0
   fi

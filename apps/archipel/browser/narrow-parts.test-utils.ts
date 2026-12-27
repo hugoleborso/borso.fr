@@ -216,13 +216,10 @@ export async function measureStrip(page: Page) {
       count: boxes.length,
       drawnInThePause: offCentre.length,
       farthestOffCentre: Math.max(0, ...offCentre),
-      boxes: boxes.map(({ left, right }) => [left, right]),
       leastGap: Math.min(
         ...boxes.slice(1).map((box, before) => box.left - (boxes[before]?.right ?? 0)),
       ),
       leastPadding: Math.min(...paddings),
-      roomAtTheRight:
-        strip.getBoundingClientRect().right - Math.max(...boxes.map(({ right }) => right)),
     };
   });
 }

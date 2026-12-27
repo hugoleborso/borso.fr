@@ -11,7 +11,7 @@ import {
   HAND,
   measureSeats,
   openBuild,
-  waitUntilStill,
+  waitUntilApart,
   startMain,
   type ViewportSize,
 } from './browser-table.test-utils';
@@ -89,7 +89,7 @@ async function measureThrow(page: Page) {
 }
 
 async function shootInside(page: Page, selector: string, inset: number): Promise<string> {
-  await waitUntilStill(page);
+  await waitUntilApart(page);
   const box = await page.locator(selector).first().boundingBox();
   if (box === null) throw new Error(`nothing to shoot at ${selector}`);
   const clip = {
@@ -133,7 +133,7 @@ export function describeTableContentOn(viewport: ViewportSize): void {
     it.each(KINDS)('keeps every count and price inside its tile in a %s game', async (kind) => {
       const table = await openStage(holdEveryAward(startKind(kind)));
       await openBuild(table.page);
-      await waitUntilStill(table.page);
+      await waitUntilApart(table.page);
       const builds = table.page.locator('[data-build] > span:first-child svg');
       const widths = await builds.evaluateAll((all) =>
         all.map((build) => build.getBoundingClientRect().width),
@@ -151,7 +151,7 @@ export function describeTableContentOn(viewport: ViewportSize): void {
         for (const { seat } of opening.seats) {
           const revision = table.read().revision + 1;
           await table.show({ ...enrich(opening, seat), revision });
-          await waitUntilStill(table.page);
+          await waitUntilApart(table.page);
           const seats = await measureSeats(table.page);
           expect(seats).toHaveLength(seatCount);
           expect(seats.filter(({ isOpen }) => isOpen).map((open) => open.seat)).toEqual([seat]);

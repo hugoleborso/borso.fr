@@ -27,6 +27,7 @@ Swept in a session of its own. Sources: `operator-messages.md`, the friction log
 | 21 | log 2026-12-26 23:26 | A closed dialog gave the focus to the page with reduced motion on | log of `implementation-13` | The opener was hidden when the focus came back | none | fixed: `d719b6cba`, in #616, with a test |
 | 22 | log 02:23 | A rush offer had no expiry, so the line of an expired offer was not seen | log of `visual-validation-02` | Only the offer of a robot to a person expires, and never in a rush (`trade.core.ts:92`) | none | no-op: the game follows its rule |
 | 23 | report 0850 | Two lines of a name in emoji touch by less than a pixel | D30, dismissed in `8b7bdd199` | The line height of a name of two lines | the offer answers | no-op: the shipping session dismissed it with its measure, and the check leaves out the lines of one text |
+| 24 | review of this sweep, 11:21 | The first version of the check cut each part to the window before it compared the two, so a seat 30 px outside passed | report 1114, A06, A07 and D07 | The check had no test that puts a defect in a page | row 03 | fixed: `contacts.browser.test.ts` plants four defects and reads their names |
 
 The three ADRs of the merge are accepted.
 
@@ -49,7 +50,8 @@ The three ADRs of the merge are accepted.
 
 - The log line is drawn for five totals of the dice instead of ten, in each kind of game. The widest rolls keep their own test.
 - The row of seats is measured with every player's turn for one set of counts, and with one player's turn for the three others.
-- The room under the face and the badge of the open seat is held at 1 px, where the face asked for 1.5.
+- The room under the face and the badge of the open seat is held at 1 px, where the face asked for 1.5. The room over the face, 1.5 px, is now the edge of the tile.
+- The build icons of 32 px are measured on four windows, by the test of the prices, and no longer by the test of the board too.
 - The resting dice are held off an offer by the check, in place of a test of their own.
 
 ## Proof

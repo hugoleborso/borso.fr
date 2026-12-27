@@ -1,22 +1,16 @@
 import type { Page } from 'playwright';
 
 const LEAST_GAP = 1;
-const DRAWN_OVER = [
-  { over: '[data-seat-status]', under: '[data-seat-face], [data-seat-face] *' },
-  { over: '[data-seat-face] *', under: '[data-seat-face] *' },
-  { over: '[data-card] *', under: '[data-card] *' },
-  {
-    over: '[data-count-badge]',
-    under:
-      '[data-testid=hand] *, [data-testid=bank] *, [data-testid=trade-tray] *, [data-testid=rush-offer] *, [data-testid=progress-stack] *, [data-progress] *',
-  },
-];
+const LEAST_FIT = { width: 375, height: 540 };
+const ONE_DRAWING = ['[data-card]', '[data-seat-face]'];
+const BADGE = '[data-count-badge]';
+const UNDER_A_BADGE =
+  '[data-testid=hand] *, [data-testid=bank] *, [data-testid=trade-tray] *, [data-testid=rush-offer] *, [data-testid=progress-stack] *, [data-progress] *';
 const LEFT_OUT = '.sr-only, [data-board], [data-turn-frame], [data-sea]';
 
-// @FollowsBlueprint test-fixtures-object-mother
 export async function listContacts(page: Page): Promise<readonly string[]> {
   return await page.evaluate(
-    ({ leastGap, drawnOver, leftOut }) => {
+    ({ leastGap, leastFit, oneDrawing, badge, underBadge, leftOut }) => {
       type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
       interface Part {
         readonly element: Element;
@@ -60,10 +54,25 @@ export async function listContacts(page: Page): Promise<readonly string[]> {
         if (own !== undefined || element.parentElement === null) return own ?? tag;
         return `${nameOf(element.parentElement)} ${tag}`;
       };
-      const clip = (box: Box, holder: Element | null): Box => {
-        if (holder === null || holder === document.documentElement) return box;
-        const isCut = getComputedStyle(holder).overflowX !== 'visible';
-        return clip(isCut ? share(box, holder.getBoundingClientRect()) : box, holder.parentElement);
+      const listHolders = (holder: Element | null): Element[] =>
+        holder === null || holder === document.documentElement
+          ? []
+          : [holder, ...listHolders(holder.parentElement)];
+      // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
+      const isScrolled = (holder: Element) =>
+        /auto|scroll/.test(getComputedStyle(holder).overflowY) &&
+        holder.scrollHeight > holder.clientHeight + 1;
+      const cutToSeen = (box: Box, holder: Element): Box =>
+        getComputedStyle(holder).overflowX === 'visible'
+          ? box
+          : share(box, holder.getBoundingClientRect());
+      const cutToReach = (box: Box, holder: Element): Box => {
+        const { left, right, top, bottom } = holder.getBoundingClientRect();
+        if (getComputedStyle(holder).textOverflow === 'ellipsis')
+          return share(box, { left, right, top: -Infinity, bottom: Infinity });
+        return isScrolled(holder)
+          ? share(box, { left: -Infinity, right: Infinity, top, bottom })
+          : box;
       };
       const drawIcon = (icon: SVGSVGElement): Part => {
         const frame = icon.getBoundingClientRect();
@@ -119,13 +128,23 @@ export async function listContacts(page: Page): Promise<readonly string[]> {
             ...texts.flatMap((text) => drawLines(element, text)),
           ];
         })
-        .map((part) => ({
-          ...part,
-          box: clip(part.box, part.text === null ? part.element.parentElement : part.element),
-        }))
+        .map((part) => {
+          const holders = listHolders(
+            part.text === null ? part.element.parentElement : part.element,
+          );
+          return {
+            ...part,
+            box: holders.reduce(cutToSeen, part.box),
+            whole: holders.reduce(cutToReach, part.box),
+          };
+        })
         .filter(({ box }) => isSeen(box));
       const isDrawnOver = (one: Element, other: Element) =>
-        drawnOver.some(({ over, under }) => one.closest(over) !== null && other.matches(under));
+        (one.closest(badge) !== null && other.matches(underBadge)) ||
+        oneDrawing.some((drawing) => {
+          const holder = one.closest(drawing);
+          return holder !== null && holder === other.closest(drawing);
+        });
       const isApart = (one: Part, other: Part) => {
         const shared = share(one.box, other.box);
         const gap = Math.max(shared.left - shared.right, shared.top - shared.bottom);
@@ -137,12 +156,12 @@ export async function listContacts(page: Page): Promise<readonly string[]> {
           isDrawnOver(other.element, one.element)
         );
       };
-      const hasLeft = ({ element, text, box }: Part) => {
+      const hasLeft = ({ element, text, whole: box }: (typeof parts)[number]) => {
         let holder = text === null ? element.parentElement : element;
         while (holder !== null && holder !== document.body && !isPainted(holder))
           holder = holder.parentElement;
         if (holder === null || holder === document.body) return false;
-        if (element.closest('[data-count-badge]') !== null) return false;
+        if (element.closest(badge) !== null) return false;
         const frame = holder.getBoundingClientRect();
         const rounded = Number.parseFloat(getComputedStyle(holder).borderTopLeftRadius);
         const radius = Math.min(rounded, frame.width / 2, frame.height / 2);
@@ -156,7 +175,10 @@ export async function listContacts(page: Page): Promise<readonly string[]> {
         return isOut(box, frame) || (text !== null && isPastCorner);
       };
       const screen = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+      const shouldFit = innerWidth >= leastFit.width && innerHeight >= leastFit.height;
+      const scrolled = [...document.querySelectorAll('main')].filter(isScrolled);
       return [
+        ...(shouldFit ? scrolled.map((page) => `${nameOf(page)} scrolls`) : []),
         ...parts.flatMap((one, index) =>
           parts
             .slice(index + 1)
@@ -164,11 +186,18 @@ export async function listContacts(page: Page): Promise<readonly string[]> {
             .map((other) => `${one.name} touches ${other.name}`),
         ),
         ...parts
-          .filter(({ box }) => isOut(box, screen))
+          .filter(({ whole }) => isOut(whole, screen))
           .map(({ name }) => `${name} leaves the window`),
         ...parts.filter(hasLeft).map(({ name }) => `${name} leaves its surface`),
       ];
     },
-    { leastGap: LEAST_GAP, drawnOver: DRAWN_OVER, leftOut: LEFT_OUT },
+    {
+      leastGap: LEAST_GAP,
+      leastFit: LEAST_FIT,
+      oneDrawing: ONE_DRAWING,
+      badge: BADGE,
+      underBadge: UNDER_A_BADGE,
+      leftOut: LEFT_OUT,
+    },
   );
 }

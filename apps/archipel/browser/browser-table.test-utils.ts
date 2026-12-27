@@ -157,9 +157,7 @@ export async function openTable(
   await page.goto(new URL(CODE, address).href);
   await page.locator('[data-board] [role=button], [data-board] image').first().waitFor();
   const holdApart = async () => {
-    if (reducedMotion !== 'reduce') return;
-    await waitUntilStill(page);
-    expect(await listContacts(page)).toEqual([]);
+    if (reducedMotion === 'reduce') await waitUntilApart(page);
   };
   await holdApart();
   const show = async (next: GameState) => {
@@ -207,6 +205,11 @@ export async function waitUntilStill(page: Page): Promise<void> {
       await Promise.allSettled(moving.map(({ finished }) => finished));
     }
   });
+}
+
+export async function waitUntilApart(page: Page): Promise<void> {
+  await waitUntilStill(page);
+  expect(await listContacts(page)).toEqual([]);
 }
 
 export async function openBuild(page: Page): Promise<void> {
@@ -301,9 +304,6 @@ export async function measureSeats(page: Page) {
       const face = seat.querySelector('[data-seat-face]')?.getBoundingClientRect();
       if (face === undefined || points === undefined || held === undefined)
         throw new Error('a seat has no face or no counts');
-      const drawnFace = [
-        ...seat.querySelectorAll('[data-seat-face], [data-seat-face] > :not([data-seat-status])'),
-      ].map((part) => part.getBoundingClientRect());
       return {
         seat: Number(seat.getAttribute('data-seat')),
         isOpen: seat.getAttribute('aria-current') === 'true',
@@ -317,7 +317,6 @@ export async function measureSeats(page: Page) {
           cards: [held.fontSize, round(held.baseline), round(card?.width ?? 0)],
         },
         nameLines: listLines(seat.querySelector('[data-seat-name]')),
-        roomOverFace: Math.min(...drawnFace.map(({ top }) => top)) - frame.top,
         pointsOffCentre: Math.abs(points.top + points.bottom - frame.top - frame.bottom) / 2,
         cards: Number(seat.querySelector('[data-hand-count]')?.textContent),
         points: Number(seat.querySelector('[data-points]')?.textContent),

@@ -100,13 +100,15 @@ widest names on the six screens. The measurements of one part at a time leave.
 ```diff
 -          ...(isUnderStatus(name, 0) ? ['status over name'] : []),
 -          ...(cards.some((card) => isUnderStatus(card, statusRing)) ? ['status over cards'] : []),
-+    await waitUntilStill(page);
-+    expect(await listContacts(page)).toEqual([]);
++  await waitUntilStill(page);
++  expect(await listContacts(page)).toEqual([]);
 ```
 
 **Proof it can fail:** with the old tray, the crowded table fails at 320 x 568
 and 375 x 553. With the badge of the open seat at its full size, six tests of
 two files fail at 375 px and name the face that leaves its seat.
+`contacts.browser.test.ts` plants four more in a page, a seat outside the
+window among them, and reads their names.
 
 **Limit:** it sees contacts and spills. A disc off centre, digits on two
 heights or a cut name are still found by eye or by a test of their own. A state

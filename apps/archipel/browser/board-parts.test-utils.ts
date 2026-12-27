@@ -3,7 +3,7 @@ import type { GameState } from '@domain/game-state.types';
 import { BOARD_FIXTURE_NAMES } from '@site/components/organisms/board-fixtures.core';
 import type { Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
-import { dealTo, startMain, type ViewportSize, waitUntilStill } from './browser-table.test-utils';
+import { dealTo, startMain, type ViewportSize, waitUntilApart } from './browser-table.test-utils';
 import {
   LONG_NAMED_SEAT,
   measureLogLine,
@@ -68,7 +68,7 @@ export function describeDraftOn(viewport: ViewportSize): void {
     it.each(GAMES)('writes its three actions whole, in a %s game', async (name) => {
       const table = await openStage(startMain(name, 0));
       await table.page.locator('[data-testid=hand] [data-card=wood]').first().click();
-      await waitUntilStill(table.page);
+      await waitUntilApart(table.page);
       const cut = await table.page.evaluate(() =>
         [...document.querySelectorAll('[data-testid=trade-actions] button')].map(
           (button) => button.scrollWidth > button.clientWidth,
@@ -197,7 +197,6 @@ export function describeStripOn(viewport: ViewportSize): void {
         expect(parts.leastPadding).toBeGreaterThanOrEqual(LEAST_PADDING);
         expect(parts.drawnInThePause).toBe(paused);
         expect(parts.farthestOffCentre).toBeLessThanOrEqual(MOST_OFF_CENTRE);
-        expect(parts.roomAtTheRight).toBeGreaterThanOrEqual(0);
         await table.close();
       },
     );

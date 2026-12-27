@@ -63,7 +63,6 @@ const HARD_NAMES = [
 const RING = 3;
 const MOST_SEATS_BESIDE_THEIR_COUNTS = 4;
 const LEAST_CLEAN_GAP = 1;
-const LEAST_ROOM_OVER_FACE = 1.5;
 
 type SeatCounts = (typeof MIXED_COUNTS)[number];
 
@@ -143,7 +142,7 @@ export function describeSeatRowOn(viewport: ViewportSize): void {
     );
 
     it.each([4, 5, 6] as const)(
-      'hold each hard name on two lines at most, cut at its hyphen, clear of the edge, among %s',
+      'hold each hard name on two lines at most, cut at its hyphen, among %s',
       async (seatCount) => {
         let nickname = '';
         const opening = startMixed(seatCount, [], 1);
@@ -154,7 +153,6 @@ export function describeSeatRowOn(viewport: ViewportSize): void {
             const state = startMixed(seatCount, counts, 1);
             await table.show({ ...state, revision: table.read().revision + 1 });
             const open = (await measureSeats(table.page)).find(({ isOpen }) => isOpen);
-            expect(open?.roomOverFace).toBeGreaterThanOrEqual(LEAST_ROOM_OVER_FACE);
             expect(open?.nameLines.join('|')).toMatch(lines);
           }
         }
