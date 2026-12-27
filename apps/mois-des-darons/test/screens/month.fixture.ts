@@ -117,6 +117,7 @@ const ADOPTED: readonly Task[] = times(14, (index) => ({
 export const VOTE_ASKED_ID = 'voting-1';
 export const VOTE_CAST_ID = 'voting-2';
 export const VOTE_REFUSED_ID = 'voting-3';
+export const OWN_TASK_ID = 'voting-4';
 
 function votingAt(now: string, index: number): Task {
   const ownVote =
@@ -125,8 +126,10 @@ function votingAt(now: string, index: number): Task {
       : index % 3 === 1
         ? ({ kind: 'points', points: BIG_POINTS } as const)
         : ({ kind: 'refusal' } as const);
+  const facts = factsOf(`voting-${String(index + 1)}`, index);
   return {
-    ...factsOf(`voting-${String(index + 1)}`, index),
+    ...facts,
+    proposedBy: facts.id === OWN_TASK_ID ? proposer(0) : facts.proposedBy,
     status: { kind: 'voting', closesAt: new Date(Date.parse(now) + 47 * HOUR).toISOString() },
     ownVote,
   };

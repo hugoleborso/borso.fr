@@ -30,6 +30,7 @@ import {
   meIn,
   NOW_BY_PHASE,
   OWN_SUCCESS_ID,
+  OWN_TASK_ID,
   PHOTO_SUCCESS_ID,
   PRIVATE_SUCCESS_ID,
   standingsOf,
@@ -364,6 +365,20 @@ const TASK_DETAILS: readonly WalkedScreen[] = [
     id: VOTE_CAST_ID,
     view: VOTING,
     steps: [button('Changer mon vote')],
+  }),
+  task({ name: 'own', id: OWN_TASK_ID, view: VOTING }),
+  task({
+    name: 'own, asks before the deletion',
+    id: OWN_TASK_ID,
+    view: VOTING,
+    steps: [button('Supprimer cette tâche')],
+  }),
+  task({
+    name: 'own, deletion refused by the server',
+    id: OWN_TASK_ID,
+    view: VOTING,
+    steps: [button('Supprimer cette tâche'), 'role=button[name="Supprimer"]'],
+    answers: { 'DELETE /api/tasks/:id': () => refuse(409, { error: 'vote-closed' }) },
   }),
   task({ name: 'vote refusal cast', id: VOTE_REFUSED_ID, view: VOTING }),
   task({ name: 'vote, member', id: VOTE_ASKED_ID, view: VOTING, member: MEMBER_ONLY }),
@@ -888,7 +903,7 @@ const CRASH_SCREEN = screen({
   name: 'crash',
   address: '/?ecran=taches',
   shows: 'text=Recharger',
-  answers: { 'GET /api/tasks': () => ({}) },
+  answers: { 'GET /api/tasks': () => ({ tasks: [{ id: 'unreadable' }] }) },
   data: ['usual'],
 });
 

@@ -15,6 +15,7 @@ import { listDeclaredRoutes, listRouteFaults, planVisits, type Visit } from './s
 import type { Condition, ScreenWalk, WalkStep } from './screen-walk.types';
 
 const STEP_TIMEOUT_MS = 10_000;
+const SHOWN_TIMEOUT_MS = 3000;
 const PAGES_PER_CORE = 2;
 const PHONE_WIDTH_LIMIT = 1000;
 const LAUNCH_ARGUMENTS = [
@@ -179,11 +180,19 @@ async function openVisit(
     wrong.push(`opened ${readPath(page.url())} instead of ${readPath(visit.landsOn)}`);
   for (const selector of walk.wrongScreens)
     if (await page.locator(selector).first().isVisible()) wrong.push(`shows ${selector}`);
-  if (
-    visit.shows !== null &&
-    !(await page.locator(visit.shows).filter({ visible: true }).first().isVisible())
-  )
-    wrong.push(`does not show ${visit.shows}`);
+  if (visit.shows !== null) {
+    const isShown = await page
+      .locator(visit.shows)
+      .filter({ visible: true })
+      .first()
+      .waitFor({ timeout: SHOWN_TIMEOUT_MS })
+      .then(
+        () => true,
+        () => false,
+      );
+    if (isShown) await settle(page);
+    else wrong.push(`does not show ${visit.shows}`);
+  }
   wrong.push(...[...server.unanswered].map((request) => `asks ${request}, which has no answer`));
   for (const condition of visit.conditions) {
     if (condition === 'banner' && walk.banner !== undefined) {

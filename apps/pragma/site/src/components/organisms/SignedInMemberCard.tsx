@@ -17,7 +17,10 @@ export function SignedInMemberCard(): JSX.Element {
       <p className="text-label tracking-wider uppercase text-ink-soft">{t('account.signedInAs')}</p>
       <ReadStatus outcome={selectReadOutcome([member])}>
         <p className="text-title text-ink m-0">
-          <RecordName name={`${member.data?.firstName ?? '—'} (${member.data?.username ?? '—'})`} />
+          <RecordName
+            keptLines="one"
+            name={`${member.data?.firstName ?? '—'} (${member.data?.username ?? '—'})`}
+          />
         </p>
       </ReadStatus>
     </Card>
