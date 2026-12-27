@@ -26,6 +26,10 @@ export function formatShortMoment(instant: Date, locale: string): string {
   return instant.toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
 }
 
+export function formatShortDay(isoDay: string, locale: string): string {
+  return new Date(`${isoDay}T12:00`).toLocaleDateString(locale);
+}
+
 export function formatRaceDate(instant: Date, locale: string): string {
   return instant.toLocaleDateString(locale, {
     day: 'numeric',

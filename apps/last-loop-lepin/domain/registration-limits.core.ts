@@ -17,6 +17,11 @@ export const CAPTAIN_SLOT_INDEX = 1;
 
 export const MAXIMUM_CONTACT_NAME_LENGTH = 120;
 export const MAXIMUM_LICENCE_LENGTH = 40;
+export const MAXIMUM_STATION_NAME_LENGTH = 80;
+export const MAXIMUM_STATIONS = 30;
+export const MAXIMUM_ORGANISERS = 30;
+export const MAXIMUM_WERO_HANDLE_LENGTH = 80;
+export const MAXIMUM_URL_LENGTH = 500;
 export const MAXIMUM_PRICE_CENTS = 100_000;
 export const IBAN_PATTERN = /^[A-Z]{2}[0-9]{2}[A-Z0-9 ]{11,40}$/;
 export const PHONE_PATTERN = /^\+?[0-9 .()-]{6,24}$/;

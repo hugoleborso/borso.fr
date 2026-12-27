@@ -207,11 +207,12 @@ export async function upsertWaiverAcceptance(acceptance: WaiverAcceptance): Prom
 }
 
 async function didUpdateRequest(
+  executor: DatabaseExecutor,
   id: string,
   values: Partial<typeof shotgunRequestsTable.$inferInsert>,
   ...conditions: Parameters<typeof and>
 ): Promise<boolean> {
-  const written = await getDatabase()
+  const written = await executor
     .update(shotgunRequestsTable)
     .set(values)
     .where(and(eq(shotgunRequestsTable.id, id), ...conditions))
@@ -229,8 +230,13 @@ function listStillOpenConditions() {
   ];
 }
 
-export async function didStartHolding(id: string, holdingSince: Date): Promise<boolean> {
+export async function didStartHolding(
+  executor: DatabaseExecutor,
+  id: string,
+  holdingSince: Date,
+): Promise<boolean> {
   return didUpdateRequest(
+    executor,
     id,
     { holdingSince },
     isNull(shotgunRequestsTable.holdingSince),
@@ -239,11 +245,11 @@ export async function didStartHolding(id: string, holdingSince: Date): Promise<b
 }
 
 export async function didReleaseHolding(id: string): Promise<boolean> {
-  return didUpdateRequest(id, { holdingSince: null }, ...listStillOpenConditions());
+  return didUpdateRequest(getDatabase(), id, { holdingSince: null }, ...listStillOpenConditions());
 }
 
 export async function didExpire(id: string, expiredAt: Date): Promise<boolean> {
-  return didUpdateRequest(id, { expiredAt }, ...listStillOpenConditions());
+  return didUpdateRequest(getDatabase(), id, { expiredAt }, ...listStillOpenConditions());
 }
 
 export async function didWithdrawOpenRequestWithin(
@@ -261,6 +267,7 @@ export async function didWithdrawOpenRequestWithin(
 
 export async function didDeclareTransfer(id: string, declaredAt: Date): Promise<boolean> {
   return didUpdateRequest(
+    getDatabase(),
     id,
     { paymentStatus: 'declared', transferDeclaredAt: declaredAt },
     ...listStillOpenConditions(),

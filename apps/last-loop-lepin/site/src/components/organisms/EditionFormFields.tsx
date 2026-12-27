@@ -1,4 +1,9 @@
-import { MAXIMUM_INTERVAL_MINUTES, MINIMUM_INTERVAL_MINUTES } from '@domain/edition-limits.core';
+import {
+  MAXIMUM_EDITION_NAME_LENGTH,
+  MAXIMUM_EDITION_SLUG_LENGTH,
+  MAXIMUM_INTERVAL_MINUTES,
+  MINIMUM_INTERVAL_MINUTES,
+} from '@domain/edition-limits.core';
 import { useTranslation } from 'react-i18next';
 import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
@@ -60,6 +65,7 @@ export function EditionFormFields({
           onBlur={slug.onBlur}
           required
           minimumLength={MINIMUM_SLUG_LENGTH}
+          maximumLength={MAXIMUM_EDITION_SLUG_LENGTH}
           readOnly={isSlugLocked}
           disabled={isSlugLocked}
         />
@@ -70,6 +76,7 @@ export function EditionFormFields({
           onValueChange={displayName.onValueChange}
           onBlur={displayName.onBlur}
           required
+          maximumLength={MAXIMUM_EDITION_NAME_LENGTH}
         />
       </div>
       <div className="grid grid-cols-2 max-[374px]:grid-cols-1 items-end gap-3 short:col-span-full short:gap-1">

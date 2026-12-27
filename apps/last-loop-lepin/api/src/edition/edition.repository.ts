@@ -135,6 +135,18 @@ export async function didLockEditionWithin(
   return locked.length > 0;
 }
 
+export async function isEditionKeptWithin(
+  executor: DatabaseExecutor,
+  slug: string,
+): Promise<boolean> {
+  const kept = await executor
+    .select({ slug: editionsTable.slug })
+    .from(editionsTable)
+    .where(eq(editionsTable.slug, slug))
+    .for('key share');
+  return kept.length > 0;
+}
+
 // @FollowsBlueprint repository-conditional-claim
 export async function claimEditionInSetup(
   executor: DatabaseExecutor,

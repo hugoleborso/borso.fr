@@ -1,3 +1,4 @@
+import { MAXIMUM_STATIONS } from '@domain/registration-limits.core';
 import type { StationDto } from '../../lib/race.types';
 
 const METRES_PER_KILOMETRE = 1_000;
@@ -58,6 +59,7 @@ export function addStation(
   stations: readonly StationDto[],
   draft: StationDraft,
 ): readonly StationDto[] | null {
+  if (stations.length >= MAXIMUM_STATIONS) return null;
   const name = draft.name.trim();
   const distanceMeters = parseKilometres(draft.kilometres);
   if (name === '' || distanceMeters === null) return null;
@@ -66,6 +68,13 @@ export function addStation(
     stations.map((station) => station.id),
   );
   return sortStationsByDistance([...stations, { id, name, distanceMeters }]);
+}
+
+export type StationRefusalKey = 'admin.config.stations-full' | 'admin.config.station-invalid';
+
+export function selectStationRefusalKey(stations: readonly StationDto[]): StationRefusalKey {
+  if (stations.length >= MAXIMUM_STATIONS) return 'admin.config.stations-full';
+  return 'admin.config.station-invalid';
 }
 
 export function removeStation(

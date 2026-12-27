@@ -178,6 +178,17 @@ describe('STORED_EDITION_FIELDS', () => {
       { labelKey: 'admin.setup.gpx', value: '5,80 km' },
     ]);
   });
+
+  it('writes the start and the end as their fields do in English', () => {
+    const edition = buildEdition({
+      startsAt: new Date(2027, 4, 1, 10, 0).toISOString(),
+      endsAt: new Date(2027, 4, 1, 22, 0).toISOString(),
+    });
+    expect(readStoredValues(STORED_EDITION_FIELDS, ['startsAt', 'endsAt'], edition, 'en')).toEqual([
+      { labelKey: 'admin.setup.starts-at', value: '01/05/2027, 10:00' },
+      { labelKey: 'admin.setup.ends-at', value: '01/05/2027, 22:00' },
+    ]);
+  });
 });
 
 describe('buildEditFormDefaults', () => {

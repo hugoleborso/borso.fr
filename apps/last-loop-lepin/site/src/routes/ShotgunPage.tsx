@@ -61,6 +61,7 @@ export function ShotgunPage() {
   const claim = useClaimShotgunRequests();
   const [choice, setChoice] = useState(OPENING_SHOTGUN_CHOICE);
   const [hasAskedToSignIn, setHasAskedToSignIn] = useState(false);
+  const [hasOpenedProfile, setHasOpenedProfile] = useState(false);
   const publicSettings = settings.data?.registration ?? null;
   const myRegistration = registration.data?.registration ?? null;
   const myProfile = profile.data?.profile ?? null;
@@ -75,11 +76,13 @@ export function ShotgunPage() {
     }),
     { profile: myProfile, waiverVersion: waiver.data?.waiver.version ?? null },
   );
-  const profileToComplete = listWhen(
+  const isProfileToComplete =
+    myRegistration !== null &&
+    isPlaceLive(myRegistration.status) &&
     profile.isSuccess &&
-      !isRunnerProfileComplete(myProfile, publicSettings?.requiresLicenceOrPps ?? false),
-    myProfile,
-  );
+    !isRunnerProfileComplete(myProfile, publicSettings?.requiresLicenceOrPps ?? false);
+  if (isProfileToComplete && !hasOpenedProfile) setHasOpenedProfile(true);
+  const openedProfile = listWhen(isProfileToComplete || hasOpenedProfile, myProfile);
 
   const isCardShown = publicSettings !== null && formInputs.length > 0;
   const isSigningIn = isSignedOut && hasAskedToSignIn;
@@ -117,10 +120,10 @@ export function ShotgunPage() {
             {listWhen(isPlaceLive(existing.status), existing).map((live) => (
               <Fragment key="live-place">
                 <ShrinkingGap />
-                {profileToComplete.map((incomplete) => (
+                {openedProfile.map((opened) => (
                   <RunnerProfileForm
                     key="runner-profile"
-                    profile={incomplete}
+                    profile={opened}
                     requiresLicenceOrPps={publicSettings?.requiresLicenceOrPps ?? false}
                     nextPath={selectRegistrationPath(live)}
                   />

@@ -245,7 +245,7 @@ describe('registration sweep', () => {
       const { requestId } = await readMine(louis);
       await close(requestId);
 
-      expect(await didStartHolding(requestId, AFTER_OPENING)).toBe(false);
+      expect(await didStartHolding(getDatabase(), requestId, AFTER_OPENING)).toBe(false);
     },
   );
 

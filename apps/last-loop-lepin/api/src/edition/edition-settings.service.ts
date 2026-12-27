@@ -16,7 +16,7 @@ import {
 } from './edition-settings.repository';
 import type { EditionSettingsInput } from './edition-settings.schema';
 import { runInOneTransaction } from './edition.repository';
-import { EditionNotFoundError, getEdition, requireEditionWithin } from './edition.service';
+import { EditionNotFoundError, getEdition, lockEditionWithin } from './edition.service';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
@@ -50,7 +50,7 @@ export async function replaceEditionSettings(
 ): Promise<EditionSettings> {
   await getEdition(editionSlug);
   const settings = await runInOneTransaction(async (executor) => {
-    await requireEditionWithin(executor, editionSlug);
+    await lockEditionWithin(executor, editionSlug);
     const existing =
       (await findEditionSettingsWithin(executor, editionSlug)) ??
       buildDefaultEditionSettings(editionSlug);

@@ -159,13 +159,51 @@ describe('a profile changed meanwhile on another device', () => {
     await press('button', submit);
     expect(
       await screen.findByText(
-        'Changed meanwhile. Your phone: 0611111111. Submit again to replace it.',
+        'Changed meanwhile. Your phone: 0611111111. Submit again to replace.',
       ),
     ).toBeDefined();
     expect(sent).toEqual(['PUT /api/me/profile', 'GET /api/me/profile']);
     if (main !== null) await press('tab', english.shotgun.tabs.details);
     expect(screen.getByLabelText<HTMLInputElement>(english.profile.phone).value).toBe('0700000000');
   });
+
+  it.each([
+    [
+      'a lost session',
+      async () => Response.json({ error: 'sign-in-required' }, { status: 401 }),
+      english.common['session-lost'],
+    ],
+    [
+      'a lost network',
+      async () => Promise.reject(new TypeError('Failed to fetch')),
+      english.common['no-connection'],
+    ],
+  ])(
+    'says %s in words on the three forms, and keeps what was typed',
+    async (_name, answer, message) => {
+      for (const [form, main, submit] of [
+        [TEAM_FORM, english.team.tab, english.team.join],
+        [SHOTGUN_FORM, english.shotgun.tabs.bib, english.shotgun.submit],
+        [PROFILE_FORM, null, english.shotgun.profile.save],
+      ] as const) {
+        vi.stubGlobal('fetch', answer);
+        render(<QueryClientProvider client={new QueryClient()}>{form}</QueryClientProvider>);
+        if (main !== null) await press('tab', english.shotgun.tabs.details);
+        await userEvent.type(screen.getByLabelText(english.profile.phone), '0700000000');
+        if (main !== null) {
+          await press('tab', main);
+          await press('checkbox', english.waiver.consent);
+        }
+        await press('button', submit);
+        expect(await screen.findByText(message)).toBeDefined();
+        if (main !== null) await press('tab', english.shotgun.tabs.details);
+        expect(screen.getByLabelText<HTMLInputElement>(english.profile.phone).value).toBe(
+          '0700000000',
+        );
+        cleanup();
+      }
+    },
+  );
 
   it('is said when the profile cannot be read again', async () => {
     vi.stubGlobal('fetch', async (_input: string | URL | Request, init?: RequestInit) => {

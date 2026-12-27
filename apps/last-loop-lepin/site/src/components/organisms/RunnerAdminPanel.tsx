@@ -1,4 +1,4 @@
-import { PHOTO_CONTENT_TYPES } from '@domain/runner-limits.core';
+import { MAXIMUM_RUNNER_NAME_LENGTH, PHOTO_CONTENT_TYPES } from '@domain/runner-limits.core';
 import { buildRunnerSlug } from '@domain/runner-slug.core';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
@@ -112,6 +112,7 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
                     onBlur={field.handleBlur}
                     required
                     minimumLength={2}
+                    maximumLength={MAXIMUM_RUNNER_NAME_LENGTH}
                     style={NAME_FIELD_STYLE}
                   />
                 )}

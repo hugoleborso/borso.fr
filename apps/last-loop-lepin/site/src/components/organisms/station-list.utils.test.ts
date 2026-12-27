@@ -1,3 +1,4 @@
+import { MAXIMUM_STATIONS } from '@domain/registration-limits.core';
 import { describe, expect, it } from 'vitest';
 import type { StationDto } from '../../lib/race.types';
 import {
@@ -7,6 +8,7 @@ import {
   formatStationKilometres,
   parseKilometres,
   removeStation,
+  selectStationRefusalKey,
   sortStationsByDistance,
 } from './station-list.utils';
 
@@ -72,6 +74,21 @@ describe('addStation', () => {
   it('refuses a draft without a name or with a distance it cannot read', () => {
     expect(addStation([LAKE], { name: '  ', kilometres: '1' })).toBeNull();
     expect(addStation([LAKE], { name: 'Pont', kilometres: 'far' })).toBeNull();
+  });
+});
+
+describe('a list of stations at its bound', () => {
+  const lastFree = Array.from({ length: MAXIMUM_STATIONS - 1 }, (_, index) => ({
+    ...LAKE,
+    id: `plage-${index}`,
+  }));
+  const full = [...lastFree, CHURCH];
+
+  it('takes the last station and refuses the next one, naming the bound as the reason', () => {
+    expect(addStation(lastFree, { name: 'Pont', kilometres: '1' })).toHaveLength(MAXIMUM_STATIONS);
+    expect(selectStationRefusalKey(lastFree)).toBe('admin.config.station-invalid');
+    expect(addStation(full, { name: 'Pont', kilometres: '1' })).toBeNull();
+    expect(selectStationRefusalKey(full)).toBe('admin.config.stations-full');
   });
 });
 

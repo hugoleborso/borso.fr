@@ -10,6 +10,7 @@ interface FormFieldProps {
   readonly type?: InputKind;
   readonly required?: boolean;
   readonly minimumLength?: number;
+  readonly maximumLength?: number;
   readonly minimum?: number;
   readonly maximum?: number;
   readonly step?: number;
@@ -29,6 +30,7 @@ export function FormField({
   type,
   required,
   minimumLength,
+  maximumLength,
   minimum,
   maximum,
   step,
@@ -51,6 +53,7 @@ export function FormField({
         type={type}
         required={required}
         minimumLength={minimumLength}
+        maximumLength={maximumLength}
         minimum={minimum}
         maximum={maximum}
         step={step}

@@ -38,6 +38,7 @@ import { listEditionPunches, listManualDidNotFinishes } from '../punch/punch.ser
 import { removeSetupEdition } from '../edition/edition.service';
 import { clearEditionRunners, listRunners } from '../runner/runner.service';
 import { sweepRegistrations } from './registration-sweep.service';
+import { listEditionRequests } from './registration.repository';
 
 const failures = vi.hoisted(() => ({ reportTaggedFailure: vi.fn(), isHandoverFailing: false }));
 vi.mock(import('../helpers/observability/error-reporting.adapter'), async (importOriginal) => ({
@@ -48,9 +49,9 @@ vi.mock(import('./registration.repository'), async (importOriginal) => {
   const original = await importOriginal();
   return {
     ...original,
-    didStartHolding: async (requestId: string, now: Date) => {
+    didStartHolding: async (...seat: Parameters<typeof original.didStartHolding>) => {
       if (failures.isHandoverFailing) throw new Error('the database refused the handover');
-      return original.didStartHolding(requestId, now);
+      return original.didStartHolding(...seat);
     },
   };
 });
@@ -305,6 +306,90 @@ describe('admin registration controller', () => {
     expect(paid.status).toBe(404);
     expect(refusalSchema.parse(await paid.json()).error).toBe('edition-not-found');
     expect(await listRunners(REGISTRATION_EDITION)).toEqual([]);
+  });
+
+  it.each(['an organiser', 'the runner'])(
+    'refuses a withdrawal %s asks for once the edition is deleted, keeps the entry and gives its seat to nobody',
+    async (author) => {
+      const { camille, send } = await holdSeatWithOneWaiting();
+      const organiser = await organiserSessionCookie();
+      await removeSetupEdition(REGISTRATION_EDITION);
+      const before = await listEditionRequests(REGISTRATION_EDITION);
+      const withdrawn =
+        author === 'the runner'
+          ? await postJson(app, '/api/me/registration/withdraw', camille.cookie, {
+              editionSlug: REGISTRATION_EDITION,
+            })
+          : await postJson(
+              app,
+              `/api/admin/registrations/${camille.requestId}/withdrawn`,
+              organiser,
+            );
+      expect(withdrawn.status).toBe(404);
+      expect(refusalSchema.parse(await withdrawn.json()).error).toBe('edition-not-found');
+      expect(before).toHaveLength(2);
+      expect(await listEditionRequests(REGISTRATION_EDITION)).toEqual(before);
+      expect(readSentNotifications(send)).toEqual([]);
+    },
+  );
+
+  it('refuses a withdrawal while its edition is being deleted, and gives the seat to nobody', async () => {
+    const { camille, send } = await holdSeatWithOneWaiting();
+    const organiser = await organiserSessionCookie();
+    const before = await listEditionRequests(REGISTRATION_EDITION);
+    await openConnectionsForConcurrentRequests();
+    const [, withdrawn] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('runners'),
+      async () => {
+        await removeSetupEdition(REGISTRATION_EDITION);
+      },
+      async () =>
+        await postJson(app, `/api/admin/registrations/${camille.requestId}/withdrawn`, organiser),
+    );
+    expect(withdrawn.status).toBe(404);
+    expect(await listEditionRequests(REGISTRATION_EDITION)).toEqual(before);
+    expect(readSentNotifications(send)).toEqual([]);
+  });
+
+  it('records a refund once the edition is deleted, and gives its seat to nobody', async () => {
+    const { camille, louis, send } = await holdSeatWithOneWaiting();
+    const organiser = await organiserSessionCookie();
+    await postJson(app, `/api/admin/registrations/${camille.requestId}/paid`, organiser);
+    await removeSetupEdition(REGISTRATION_EDITION);
+    const refunded = await postJson(
+      app,
+      `/api/admin/registrations/${camille.requestId}/refunded`,
+      organiser,
+    );
+    expect(refunded.status).toBe(200);
+    expect(settledSchema.parse(await refunded.json()).registration.paymentStatus).toBe('refunded');
+    expect(await listEditionRequests(REGISTRATION_EDITION)).toContainEqual(
+      expect.objectContaining({ id: louis.requestId, holdingSince: null }),
+    );
+    expect(readSentNotifications(send)).toEqual([]);
+  });
+
+  it('gives a freed seat to nobody while its edition is being deleted', async () => {
+    const { camille, send } = await holdSeatWithOneWaiting();
+    const organiser = await organiserSessionCookie();
+    const waiting = (await listEditionRequests(REGISTRATION_EDITION)).filter(
+      (request) => request.id !== camille.requestId,
+    );
+    await openConnectionsForConcurrentRequests();
+    const [, refunded] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('runners'),
+      async () => {
+        await removeSetupEdition(REGISTRATION_EDITION);
+      },
+      async () =>
+        await postJson(app, `/api/admin/registrations/${camille.requestId}/refunded`, organiser),
+    );
+    expect(refunded.status).toBe(200);
+    expect(waiting).toEqual([expect.objectContaining({ holdingSince: null })]);
+    expect(await listEditionRequests(REGISTRATION_EDITION)).toEqual(
+      expect.arrayContaining(waiting),
+    );
+    expect(readSentNotifications(send)).toEqual([]);
   });
 
   it('never leaves a withdrawn request with a runner on the roster when a withdrawal races a "Payé" tap', async () => {

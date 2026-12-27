@@ -12,6 +12,7 @@ import {
   isRunnerProfileRefusal,
   isTeamFull,
   requiresWaiverSignature,
+  selectProfileErrorKey,
   selectRegistrationErrorKey,
   selectUnclaimedStatusLabelKey,
   selectRegistrationPath,
@@ -148,6 +149,22 @@ describe('formatEuros', () => {
   it('drops the cents on a round amount and keeps them otherwise', () => {
     expect(formatEuros(4_000, 'fr').replaceAll(/\s/gu, ' ')).toBe('40 €');
     expect(formatEuros(4_050, 'en')).toBe('€40.50');
+  });
+});
+
+describe('selectProfileErrorKey', () => {
+  it('names a lost session and a lost network', () => {
+    expect(selectProfileErrorKey(new ApiError(401, { error: 'sign-in-required' }))).toBe(
+      'common.session-lost',
+    );
+    expect(selectProfileErrorKey(new TypeError('Failed to fetch'))).toBe('common.no-connection');
+  });
+
+  it('leaves every other failure to its own sentence', () => {
+    expect(selectProfileErrorKey(new ApiError(409, { error: 'team-full' }))).toBe(
+      'registration.error.team-full',
+    );
+    expect(selectProfileErrorKey({ status: 401 })).toBe('registration.error.generic');
   });
 });
 

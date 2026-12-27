@@ -143,6 +143,21 @@ Held by: `admin-registration.controller.test.ts` › hands the seat to the first
 - A seat a raised seat count adds goes to the first on the waitlist at once.
 Held by: `admin-registration.controller.test.ts` › hands the new seats over at once when an organiser raises the seat count
 
+- A withdrawal is refused while or after its edition is deleted, whoever asks, and leaves the entry as it was.
+Held by: `admin-registration.controller.test.ts` › refuses a withdrawal %s asks for once the edition is deleted, keeps the entry and gives its seat to nobody
+
+- A click sent while its edition is being deleted is refused, signed in or not, and nothing of it is recorded.
+Held by: `registration.controller.test.ts` › refuses a %s click while its edition is being deleted, and records nothing
+
+- Clicks of one edition never wait on each other.
+Held by: `registration.controller.test.ts` › answers a click while another click of the edition is still being written
+
+- A seat is given only while its edition is kept from being deleted, and its runner is told after the seat is written.
+Held by: `admin-registration.controller.test.ts` › gives a freed seat to nobody while its edition is being deleted
+
+- A refund is recorded once its edition is deleted, and no seat of a deleted edition is handed over.
+Held by: `admin-registration.controller.test.ts` › records a refund once the edition is deleted, and gives its seat to nobody
+
 - A handover racing the sweep promotes the next runner once and pushes the seat once, and the deadline stays the one the first handover gave.
 Held by: `registration-sweep.service.test.ts` › promotes the next runner once and pushes once when a withdrawal hands its seat over while the sweep runs
 

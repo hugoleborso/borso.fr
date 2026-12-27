@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { STORED_EDITION_FIELDS } from '../components/organisms/edition-form.core';
+import { STORED_SETTINGS_FIELDS } from '../components/organisms/registration-settings-form.core';
+import { STORED_PROFILE_FIELDS } from '../components/organisms/shotgun-card.core';
 import { i18next } from '../i18n/i18n';
+import { SUPPORTED_LANGUAGES } from '../i18n/i18n.utils';
 import { ApiError } from './api-error';
 import { describeStoredValues, readStoredValues } from './stored-values.utils';
 
@@ -17,9 +21,12 @@ const FIELDS = [
   },
 ] as const;
 
-function readNameOfLength(length: number): string | undefined {
-  const stored = { name: 'a'.repeat(length), city: '' };
-  return readStoredValues(FIELDS, ['name'], stored, 'fr')[0]?.value;
+function readName(name: string): string | undefined {
+  return readStoredValues(FIELDS, ['name'], { name, city: '' }, 'fr')[0]?.value;
+}
+
+function refuse(fields: readonly string[]): ApiError {
+  return new ApiError(409, { error: 'change-conflict', fields });
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -36,24 +43,90 @@ describe('readStoredValues', () => {
     }
   });
 
-  it('cuts a value over 120 characters', () => {
-    expect(readNameOfLength(120)).toBe('a'.repeat(120));
-    expect(readNameOfLength(121)).toBe(`${'a'.repeat(120)}…`);
+  it('cuts a value over 20 characters', () => {
+    expect(readName('a'.repeat(20))).toBe('a'.repeat(20));
+    expect(readName('a'.repeat(21))).toBe(`${'a'.repeat(20)}…`);
+  });
+
+  it('never cuts an emoji in half', () => {
+    expect(readName(`${'a'.repeat(19)}🏃 du lac`)).toBe(`${'a'.repeat(19)}…`);
+    expect(readName(`${'a'.repeat(18)}🏃 du lac`)).toBe(`${'a'.repeat(18)}🏃…`);
   });
 });
 
 describe('describeStoredValues', () => {
   const stored = { name: 'Lépin', city: 'Aiguebelette' };
 
-  it('puts each value changed meanwhile behind the label of its field', async () => {
+  it('puts the value changed meanwhile behind the label of its field', async () => {
     await i18next.changeLanguage('fr');
-    const refusal = new ApiError(409, { error: 'change-conflict', fields: ['city', 'name'] });
-    expect(describeStoredValues(i18next, FIELDS, { stored, refusal })).toBe(
-      'Nom : Lépin · Slug : Aiguebelette fr',
+    expect(describeStoredValues(i18next, FIELDS, { stored, refusal: refuse(['city']) })).toBe(
+      'Slug : Aiguebelette fr',
     );
+  });
+
+  it.each([
+    ['fr', 'Nom et 1 autre', 'Nom et 4 autres'],
+    ['en', 'Name and 1 other', 'Name and 4 others'],
+  ])('names the first of several fields and counts the others in %s', async (locale, two, five) => {
+    await i18next.changeLanguage(locale);
+    const describe = (fields: readonly string[]) =>
+      describeStoredValues(
+        i18next,
+        STORED_EDITION_FIELDS.map((field) => ({ ...field, read: () => 'x' })),
+        { stored: null, refusal: refuse(fields) },
+      );
+    expect(describe(['endsAt', 'displayName'])).toBe(two);
+    expect(describe(STORED_EDITION_FIELDS.map(({ field }) => field))).toBe(five);
   });
 
   it('says nothing for a change that was saved', () => {
     expect(describeStoredValues(i18next, FIELDS, { stored, refusal: null })).toBe('');
   });
+});
+
+const COLUMNS_AT_375_PIXELS = 50;
+const LONGEST_NAME = 120;
+const FORMS = [STORED_EDITION_FIELDS, STORED_SETTINGS_FIELDS, STORED_PROFILE_FIELDS];
+
+function countLines(sentence: string): number {
+  let lines = 1;
+  let column = 0;
+  for (const word of sentence.split(' ')) {
+    const end = column === 0 ? word.length : column + 1 + word.length;
+    const isWrapped = end > COLUMNS_AT_375_PIXELS;
+    lines += isWrapped ? 1 : 0;
+    column = isWrapped ? word.length : end;
+  }
+  return lines;
+}
+
+function listLongValues(): readonly string[] {
+  return Array.from({ length: LONGEST_NAME }, (_, index) =>
+    `${'W'.repeat(index + 1)} `.repeat(LONGEST_NAME).slice(0, LONGEST_NAME).trim(),
+  );
+}
+
+describe('the sentence of a refused change', () => {
+  it.each(SUPPORTED_LANGUAGES)(
+    'holds in two lines at 375 pixels in %s, whatever was refused',
+    async (locale) => {
+      await i18next.changeLanguage(locale);
+      const sentences = FORMS.flatMap((form) => {
+        const names = form.map(({ field }) => field);
+        const refusals = names.flatMap((name, index) => [[name], names.slice(index)]);
+        return listLongValues().flatMap((value) =>
+          refusals.map((fields) =>
+            i18next.t('common.changed-meanwhile', {
+              values: describeStoredValues(
+                i18next,
+                form.map(({ field, labelKey }) => ({ field, labelKey, read: () => value })),
+                { stored: null, refusal: refuse(fields) },
+              ),
+            }),
+          ),
+        );
+      });
+      expect(sentences.filter((sentence) => countLines(sentence) > 2)).toEqual([]);
+    },
+  );
 });

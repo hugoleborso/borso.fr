@@ -1,3 +1,4 @@
+import { MAXIMUM_ORGANISERS } from '@domain/registration-limits.core';
 import { useState } from 'react';
 import { Icon } from '../atoms/Icon';
 import { useTranslation } from 'react-i18next';
@@ -5,7 +6,12 @@ import { listPresent } from '../../lib/optional.utils';
 import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
 import { FormField } from '../molecules/FormField';
-import { addOrganiserEmail, removeOrganiserEmail } from './registration-settings-form.core';
+import {
+  addOrganiserEmail,
+  type OrganiserRefusalKey,
+  removeOrganiserEmail,
+  selectOrganiserRefusalKey,
+} from './registration-settings-form.core';
 
 interface OrganiserListEditorProps {
   readonly emails: readonly string[];
@@ -21,7 +27,7 @@ export function OrganiserListEditor({
 }: OrganiserListEditorProps) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState('');
-  const [isDraftRefused, setIsDraftRefused] = useState(false);
+  const [refusalKey, setRefusalKey] = useState<OrganiserRefusalKey | null>(null);
 
   return (
     <div
@@ -50,6 +56,7 @@ export function OrganiserListEditor({
                 className="flex min-h-11 min-w-11 items-center justify-center text-danger"
                 aria-label={t('admin.config.remove-organiser', { email })}
                 onClick={() => {
+                  setRefusalKey(null);
                   onEmailsChange(removeOrganiserEmail(emails, email));
                 }}
               >
@@ -66,15 +73,17 @@ export function OrganiserListEditor({
         value={draft}
         onValueChange={setDraft}
       />
-      <Show when={isDraftRefused}>
-        <ErrorText>{t('admin.config.organiser-invalid')}</ErrorText>
+      <Show when={refusalKey !== null}>
+        <ErrorText>
+          {t(refusalKey ?? 'admin.config.organiser-invalid', { maximum: MAXIMUM_ORGANISERS })}
+        </ErrorText>
       </Show>
       <button
         type="button"
         className="flex min-h-11 shrink-0 items-center justify-center gap-2 border-2 border-ink bg-bg-elev font-mono text-[12px] font-semibold uppercase"
         onClick={() => {
           const next = addOrganiserEmail(emails, draft);
-          setIsDraftRefused(next === null);
+          setRefusalKey(next === null ? selectOrganiserRefusalKey(emails) : null);
           for (const added of listPresent(next)) {
             onEmailsChange(added);
             setDraft('');

@@ -1,3 +1,4 @@
+import { MAXIMUM_WERO_HANDLE_LENGTH, MAXIMUM_URL_LENGTH } from '@domain/registration-limits.core';
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -244,6 +245,7 @@ export function RegistrationSettingsForm({
               id="config-wero"
               label={t('admin.config.wero')}
               autoComplete="off"
+              maximumLength={MAXIMUM_WERO_HANDLE_LENGTH}
               value={values.weroHandle}
               onValueChange={(value) => {
                 form.setFieldValue('edited.weroHandle', value);
@@ -254,6 +256,7 @@ export function RegistrationSettingsForm({
               label={t('admin.config.whatsapp')}
               type="url"
               autoComplete="off"
+              maximumLength={MAXIMUM_URL_LENGTH}
               value={values.whatsappUrl}
               onValueChange={(value) => {
                 form.setFieldValue('edited.whatsappUrl', value);

@@ -1,3 +1,7 @@
+import {
+  MAXIMUM_CONTACT_NAME_LENGTH,
+  MAXIMUM_LICENCE_LENGTH,
+} from '@domain/registration-limits.core';
 import { useTranslation } from 'react-i18next';
 import { Show } from '../atoms/Show';
 import { DatePickerField } from '../molecules/DatePickerField';
@@ -48,6 +52,7 @@ export function RunnerProfileFields({
         id={`${idPrefix}-emergency-name`}
         label={t('profile.emergency-name')}
         required
+        maximumLength={MAXIMUM_CONTACT_NAME_LENGTH}
         value={values.emergencyContactName}
         onValueChange={(value) => {
           onFieldChange('emergencyContactName', value);
@@ -68,6 +73,7 @@ export function RunnerProfileFields({
           id={`${idPrefix}-licence`}
           label={t('profile.licence-or-pps')}
           required
+          maximumLength={MAXIMUM_LICENCE_LENGTH}
           value={values.licenceOrPpsNumber}
           onValueChange={(value) => {
             onFieldChange('licenceOrPpsNumber', value);

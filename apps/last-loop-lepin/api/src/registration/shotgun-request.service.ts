@@ -7,6 +7,7 @@ import {
   getEditionSettingsOfExistingEdition,
   isShotgunOpen,
 } from '../edition/edition-settings.service';
+import { requireEditionWithin } from '../edition/edition.service';
 import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
 import type { DatabaseExecutor } from '../database/client';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
@@ -29,12 +30,12 @@ import {
 import { selectShotgunFailure } from './registration-failure.core';
 import {
   didClaimParticipation,
-  didStartHolding,
   didTakeTeamSlot,
   insertShotgunRequest,
   insertTeam,
   runInOneTransaction,
 } from './registration.repository';
+import { didGiveSeat } from './seat-handover.service';
 import type { ShotgunRequestInput } from './registration.schema';
 import { getMyRegistration } from './registration.service';
 import {
@@ -133,6 +134,7 @@ async function insertAccountRequestUnderReference(
     teamId: team?.id ?? null,
   };
   return runInOneTransaction(async (executor) => {
+    await requireEditionWithin(executor, input.editionSlug);
     const endedPlace = await claimAccountPlaceWithin(executor, claim, click.settings, now);
     if (team !== null) await insertTeamWithCaptain(executor, team);
     const reference = await settleReferenceWithin(executor, {
@@ -170,7 +172,10 @@ async function insertShotgunRequestOf(
     );
   }
   const request = buildShotgunRequest(randomUUID(), owner, input, null, null, now);
-  await runInOneTransaction(async (executor) => insertShotgunRequest(executor, request));
+  await runInOneTransaction(async (executor) => {
+    await requireEditionWithin(executor, input.editionSlug);
+    await insertShotgunRequest(executor, request);
+  });
   return request;
 }
 
@@ -181,7 +186,7 @@ async function startHoldingWhenInsideSeats(
 ): Promise<void> {
   const allocation = getAllocation(await readEditionAllocation(settings, now), request.id);
   if (allocation.status !== 'holding') return;
-  await didStartHolding(request.id, request.requestedAt);
+  if (!(await didGiveSeat(request.editionSlug, request.id, request.requestedAt))) return;
   addWideEventFields({ 'registration.seat_won': true });
 }
 

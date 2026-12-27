@@ -157,6 +157,8 @@ export type RegistrationErrorKey =
   | `registration.error.${RegistrationRefusalDto}`
   | 'common.changed-meanwhile'
   | 'common.changed-meanwhile-unread'
+  | 'common.session-lost'
+  | 'common.no-connection'
   | 'registration.error.generic';
 
 const refusalBodySchema = z.object({ error: z.enum(REGISTRATION_REFUSALS) });
@@ -169,6 +171,17 @@ export function selectRegistrationErrorKey(error: unknown): RegistrationErrorKey
   const refusal = refusalBodySchema.safeParse(error.body);
   if (!refusal.success) return 'registration.error.generic';
   return `registration.error.${refusal.data.error}`;
+}
+
+const UNAUTHORIZED_STATUS = 401;
+
+// @FollowsBlueprint core-error-to-key
+export function selectProfileErrorKey(error: unknown): RegistrationErrorKey {
+  if (error instanceof TypeError) return 'common.no-connection';
+  if (error instanceof ApiError && error.status === UNAUTHORIZED_STATUS) {
+    return 'common.session-lost';
+  }
+  return selectRegistrationErrorKey(error);
 }
 
 const RUNNER_PROFILE_REFUSAL_KEYS: ReadonlySet<RegistrationErrorKey> = new Set([

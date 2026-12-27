@@ -15,6 +15,7 @@ import {
   didLockEditionWithin,
   didUpdateEditionStatus,
   findEditionBySlug,
+  isEditionKeptWithin,
   didInsertEdition,
   listEditions,
   listEditionsWithin,
@@ -26,6 +27,7 @@ import type { GpxMetadata, RaceEdition } from './edition.types';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
+export { isEditionKeptWithin } from './edition.repository';
 export {
   EDITION_ALREADY_STARTED_REASON,
   EDITION_ENDS_BEFORE_START_REASON,
@@ -239,6 +241,12 @@ export async function requireEditionWithin(
   executor: DatabaseExecutor,
   slug: string,
 ): Promise<void> {
+  if (!(await isEditionKeptWithin(executor, slug))) {
+    throw new EditionNotFoundError(`edition "${slug}" not found`);
+  }
+}
+
+export async function lockEditionWithin(executor: DatabaseExecutor, slug: string): Promise<void> {
   if (!(await didLockEditionWithin(executor, slug))) {
     throw new EditionNotFoundError(`edition "${slug}" not found`);
   }
@@ -276,6 +284,7 @@ export async function replaceSetupEdition(
 
 export async function removeSetupEdition(slug: string): Promise<RaceEdition | null> {
   return await runInOneTransaction(async (executor) => {
+    await lockEditionWithin(executor, slug);
     await claimSetupEdition(executor, slug);
     await clearEditionPunchHistoryWithin(executor, slug);
     await clearEditionRoster(executor, slug);

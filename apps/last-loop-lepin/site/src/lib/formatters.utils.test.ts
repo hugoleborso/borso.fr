@@ -13,6 +13,7 @@ import {
   formatEditionYear,
   formatDayMonthNumber,
   formatRaceDate,
+  formatShortDay,
   formatShortMoment,
   formatRaceDays,
   countDaysUntil,
@@ -242,6 +243,13 @@ describe('formatBibLabel', () => {
 describe('formatLoopIndex', () => {
   it('pads a single digit loop index', () => {
     expect(formatLoopIndex(3)).toBe('03');
+  });
+});
+
+describe('formatShortDay', () => {
+  it('writes the day of a birth date in the order of the page', () => {
+    expect(formatShortDay('1991-05-13', 'fr')).toBe('13/05/1991');
+    expect(formatShortDay('1991-05-13', 'en-GB')).toBe('13/05/1991');
   });
 });
 

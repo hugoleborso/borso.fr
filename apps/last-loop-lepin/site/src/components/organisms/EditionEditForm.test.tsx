@@ -140,7 +140,7 @@ describe('EditionEditForm', () => {
     await save();
     expect(
       await screen.findByText(
-        'Changed meanwhile. Name: Renamed by another. Submit again to replace it.',
+        'Changed meanwhile. Name: Renamed by another. Submit again to replace.',
       ),
     ).toBeDefined();
     expect(readNameField().value).toBe('Mine');

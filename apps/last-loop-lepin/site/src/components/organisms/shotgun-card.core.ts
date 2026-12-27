@@ -15,7 +15,9 @@ import {
   nameWhatWasSeen,
   pickChangedFields,
 } from '../../lib/changed-fields.utils';
+import { formatShortDay } from '../../lib/formatters.utils';
 import type { NavigationItemState } from '../../routes/route.core';
+import { selectPickerLocale } from '../molecules/date-picker-value.utils';
 import { isPlaceLive } from './registration-status.core';
 
 export type ShotgunPhase = 'unscheduled' | 'before-opening' | 'open';
@@ -184,7 +186,8 @@ export const STORED_PROFILE_FIELDS = [
   {
     field: 'birthDate',
     labelKey: 'profile.birth-date',
-    read: (profile: RunnerProfileDto) => profile.birthDate,
+    read: ({ birthDate }: RunnerProfileDto, locale: string) =>
+      birthDate === null ? null : formatShortDay(birthDate, selectPickerLocale(locale)),
   },
   {
     field: 'emergencyContactName',

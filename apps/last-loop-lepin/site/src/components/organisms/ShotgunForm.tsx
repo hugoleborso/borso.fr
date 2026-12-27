@@ -1,3 +1,4 @@
+import { MAXIMUM_TEAM_NAME_LENGTH } from '@domain/registration-limits.core';
 import { useForm, useSelector } from '@tanstack/react-form';
 import clsx from 'clsx';
 import { Fragment, type ReactNode, useState } from 'react';
@@ -21,7 +22,7 @@ import { FormField } from '../molecules/FormField';
 import {
   formatEuros,
   type RegistrationErrorKey,
-  selectRegistrationErrorKey,
+  selectProfileErrorKey,
 } from './registration-status.core';
 import { FormGapsNote } from './FormGapsNote';
 import {
@@ -112,7 +113,7 @@ export function ShotgunForm({
         await requestSeat
           .mutateAsync(buildShotgunRequestPayload(editionSlug, choice))
           .catch((error: unknown) => {
-            setFailure(selectRegistrationErrorKey(error));
+            setFailure(selectProfileErrorKey(error));
           });
         return;
       }
@@ -138,7 +139,7 @@ export function ShotgunForm({
           navigate(PAYMENT_PATH);
         })
         .catch((error: unknown) => {
-          setFailure(selectRegistrationErrorKey(error));
+          setFailure(selectProfileErrorKey(error));
         });
     },
   });
@@ -159,6 +160,7 @@ export function ShotgunForm({
         id={`${ID_PREFIX}-team-name`}
         label={t('shotgun.team-name')}
         required
+        maximumLength={MAXIMUM_TEAM_NAME_LENGTH}
         value={choice.teamName}
         onValueChange={(value) => {
           onChoiceChange({ ...choice, teamName: value });

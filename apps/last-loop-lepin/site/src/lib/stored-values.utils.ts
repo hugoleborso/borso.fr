@@ -3,7 +3,8 @@ import { listFieldsChangedMeanwhile } from './change-conflict.utils';
 import type { RecordAnswer } from './changed-fields.utils';
 
 const EMPTY_VALUE = '—';
-const MAXIMUM_VALUE_LENGTH = 120;
+const MAXIMUM_VALUE_LENGTH = 20;
+const HALF_CHARACTER_PATTERN = /\p{Surrogate}$/u;
 
 interface StoredValue {
   readonly labelKey: ParseKeys;
@@ -19,7 +20,7 @@ export interface StoredField<Stored> {
 function shorten(value: string | null): string {
   if (value === null || value === '') return EMPTY_VALUE;
   if (value.length <= MAXIMUM_VALUE_LENGTH) return value;
-  return `${value.slice(0, MAXIMUM_VALUE_LENGTH)}…`;
+  return `${value.slice(0, MAXIMUM_VALUE_LENGTH).replace(HALF_CHARACTER_PATTERN, '')}…`;
 }
 
 // @FollowsBlueprint utils-pure-module
@@ -43,9 +44,9 @@ export function describeStoredValues<Stored>(
   { stored, refusal }: RecordAnswer<Stored>,
 ): string {
   const fields = listFieldsChangedMeanwhile(refusal);
-  return readStoredValues(storedFields, fields, stored, language)
-    .map(({ labelKey, value }) =>
-      translate('common.stored-value', { label: translate(labelKey), value }),
-    )
-    .join(' · ');
+  const [first, ...others] = readStoredValues(storedFields, fields, stored, language);
+  if (first === undefined) return '';
+  const label = translate(first.labelKey);
+  if (others.length === 0) return translate('common.stored-value', { label, value: first.value });
+  return translate('common.stored-fields', { label, count: others.length });
 }

@@ -1,5 +1,6 @@
 import {
   IBAN_PATTERN,
+  MAXIMUM_ORGANISERS,
   MAXIMUM_PRICE_CENTS,
   MAXIMUM_RELAY_TEAM_SIZE,
   MAXIMUM_SEATS_PER_KIND,
@@ -14,6 +15,7 @@ import {
 import type { EditionSettingsVariables } from '../../lib/queries/edition-settings.queries';
 import { formatShortMoment } from '../../lib/formatters.utils';
 import type { EditionSettingsDto, StationDto } from '../../lib/race.types';
+import { selectPickerLocale } from '../molecules/date-picker-value.utils';
 import { isoLocal } from './setup-form.utils';
 
 export interface RegistrationSettingsFormValues {
@@ -171,7 +173,9 @@ export const STORED_SETTINGS_FIELDS = [
     field: 'shotgunOpensAt',
     labelKey: 'admin.config.shotgun-opens-at',
     read: ({ shotgunOpensAt }: EditionSettingsDto, locale: string) =>
-      shotgunOpensAt === null ? null : formatShortMoment(new Date(shotgunOpensAt), locale),
+      shotgunOpensAt === null
+        ? null
+        : formatShortMoment(new Date(shotgunOpensAt), selectPickerLocale(locale)),
   },
   {
     field: 'soloSeats',
@@ -235,10 +239,18 @@ export function addOrganiserEmail(
   emails: readonly string[],
   candidate: string,
 ): readonly string[] | null {
+  if (emails.length >= MAXIMUM_ORGANISERS) return null;
   const email = candidate.trim().toLowerCase();
   if (!organiserEmailSchema.safeParse(email).success) return null;
   if (emails.includes(email)) return null;
   return [...emails, email];
+}
+
+export type OrganiserRefusalKey = 'admin.config.organisers-full' | 'admin.config.organiser-invalid';
+
+export function selectOrganiserRefusalKey(emails: readonly string[]): OrganiserRefusalKey {
+  if (emails.length >= MAXIMUM_ORGANISERS) return 'admin.config.organisers-full';
+  return 'admin.config.organiser-invalid';
 }
 
 export function removeOrganiserEmail(emails: readonly string[], email: string): readonly string[] {

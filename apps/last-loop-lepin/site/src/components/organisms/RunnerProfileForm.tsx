@@ -10,7 +10,7 @@ import type { RunnerProfileDto } from '../../lib/race.types';
 import { describeStoredValues } from '../../lib/stored-values.utils';
 import { ErrorText } from '../atoms/ErrorText';
 import { ShrinkingGap } from '../atoms/ShrinkingGap';
-import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
+import { type RegistrationErrorKey, selectProfileErrorKey } from './registration-status.core';
 import { FormGapsNote } from './FormGapsNote';
 import { deriveProfileFormGaps, hasNoGap } from './form-gaps.core';
 import { RunnerProfileFields } from './RunnerProfileFields';
@@ -58,7 +58,7 @@ export function RunnerProfileForm({
           navigate(nextPath);
         })
         .catch((error: unknown) => {
-          setFailure(selectRegistrationErrorKey(error));
+          setFailure(selectProfileErrorKey(error));
         });
     },
   });

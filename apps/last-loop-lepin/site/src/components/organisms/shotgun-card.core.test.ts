@@ -196,12 +196,23 @@ describe('buildProfilePayload', () => {
 
   it('says the stored value of each detail a change can be refused for', () => {
     expect(readStoredValues(STORED_PROFILE_FIELDS, Object.keys(SAVED), SAVED, 'fr')).toEqual([
-      { labelKey: 'profile.birth-date', value: '1990-04-12' },
+      { labelKey: 'profile.birth-date', value: '12/04/1990' },
       { labelKey: 'profile.emergency-name', value: 'Dominique Roux' },
       { labelKey: 'profile.emergency-phone', value: '0612345678' },
       { labelKey: 'profile.phone', value: '0700000000' },
       { labelKey: 'profile.licence-or-pps', value: 'PPS-1' },
     ]);
+  });
+
+  it('writes the birth date as its field does in English, and an emptied one as empty', () => {
+    for (const [birthDate, value] of [
+      ['1991-05-13', '13/05/1991'],
+      [null, '—'],
+    ] as const) {
+      expect(
+        readStoredValues(STORED_PROFILE_FIELDS, ['birthDate'], { ...SAVED, birthDate }, 'en'),
+      ).toEqual([{ labelKey: 'profile.birth-date', value }]);
+    }
   });
 });
 

@@ -1,6 +1,7 @@
 import { buildPaymentDeadline } from '@domain/registration-limits.core';
 import { selectSweepActions } from '@domain/seat-allocation.core';
 import { type EditionSettings, selectSeatCounts } from '../edition/edition-settings.core';
+import { isEditionKeptWithin } from '../edition/edition.service';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { notifyAccounts } from '../notifications/notifications.service';
 import { buildSeatHandoverFailure } from './registration-failure.core';
@@ -9,6 +10,7 @@ import {
   didReleaseHolding,
   didStartHolding,
   listEditionRequests,
+  runInOneTransaction,
 } from './registration.repository';
 import { listRequestAccountIds } from './shotgun-claim.core';
 import { didDeleteLostClick } from './shotgun-claim.repository';
@@ -52,13 +54,27 @@ async function pushSeatsWon(requests: readonly ShotgunRequestRecord[], now: Date
   }
 }
 
+export async function didGiveSeat(
+  editionSlug: string,
+  requestId: string,
+  holdingSince: Date,
+): Promise<boolean> {
+  return runInOneTransaction(
+    async (executor) =>
+      (await isEditionKeptWithin(executor, editionSlug)) &&
+      (await didStartHolding(executor, requestId, holdingSince)),
+  );
+}
+
 async function startHoldingFreedSeats(
   settings: EditionSettings,
   now: Date,
 ): Promise<readonly string[]> {
   const requests = await listEditionRequests(settings.editionSlug);
   const { startHolding } = selectSweepActions(requests, selectSeatCounts(settings), now);
-  const seatsWon = await listWritten(startHolding, async (id) => didStartHolding(id, now));
+  const seatsWon = await listWritten(startHolding, async (id) =>
+    didGiveSeat(settings.editionSlug, id, now),
+  );
   await pushSeatsWon(listRequestsAmong(requests, seatsWon), now);
   return seatsWon;
 }

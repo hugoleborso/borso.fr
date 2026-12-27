@@ -1,3 +1,4 @@
+import { MAXIMUM_ORGANISERS } from '@domain/registration-limits.core';
 import { describe, expect, it } from 'vitest';
 import type { EditionSettingsDto } from '../../lib/race.types';
 import { readStoredValues } from '../../lib/stored-values.utils';
@@ -12,6 +13,7 @@ import {
   type RegistrationSettingsFormValues,
   removeOrganiserEmail,
   SEAT_COUNTER_BOUNDS,
+  selectOrganiserRefusalKey,
   stepCounter,
   STORED_SETTINGS_FIELDS,
   hasInvalidField,
@@ -295,9 +297,18 @@ describe('STORED_SETTINGS_FIELDS', () => {
       { labelKey: 'admin.config.relay-price', value: '100,50' },
       { labelKey: 'admin.config.iban', value: 'FR76' },
       { labelKey: 'admin.config.wero', value: '06' },
-      { labelKey: 'admin.config.whatsapp', value: 'https://chat.whatsapp.com/abc' },
+      { labelKey: 'admin.config.whatsapp', value: 'https://chat.whatsap…' },
       { labelKey: 'admin.config.stations', value: 'Plage, Col' },
-      { labelKey: 'admin.config.organisers', value: 'a@example.test, b@example.test' },
+      { labelKey: 'admin.config.organisers', value: 'a@example.test, b@ex…' },
+    ]);
+  });
+
+  it('writes the opening as its field does in English', () => {
+    const settings = buildSettings({
+      shotgunOpensAt: new Date(2027, 0, 17, 18, 30).toISOString(),
+    });
+    expect(readStoredValues(STORED_SETTINGS_FIELDS, ['shotgunOpensAt'], settings, 'en')).toEqual([
+      { labelKey: 'admin.config.shotgun-opens-at', value: '17/01/2027, 18:30' },
     ]);
   });
 
@@ -333,6 +344,21 @@ describe('addOrganiserEmail', () => {
   it('refuses a malformed or duplicate address', () => {
     expect(addOrganiserEmail([], 'tanguy')).toBeNull();
     expect(addOrganiserEmail(['hugo@example.test'], 'HUGO@example.test')).toBeNull();
+  });
+});
+
+describe('a list of organisers at its bound', () => {
+  const lastFree = Array.from(
+    { length: MAXIMUM_ORGANISERS - 1 },
+    (_, index) => `orga-${index}@example.test`,
+  );
+  const full = [...lastFree, 'orga-last@example.test'];
+
+  it('takes the last organiser and refuses the next one, naming the bound as the reason', () => {
+    expect(addOrganiserEmail(lastFree, 'hugo@example.test')).toHaveLength(MAXIMUM_ORGANISERS);
+    expect(selectOrganiserRefusalKey(lastFree)).toBe('admin.config.organiser-invalid');
+    expect(addOrganiserEmail(full, 'hugo@example.test')).toBeNull();
+    expect(selectOrganiserRefusalKey(full)).toBe('admin.config.organisers-full');
   });
 });
 

@@ -17,6 +17,7 @@ import {
 import type { CreateEditionVariables, ReplaceEditionVariables } from '../../lib/queries/editions';
 import { formatLocaleKilometres, formatShortMoment } from '../../lib/formatters.utils';
 import type { RaceEditionDto } from '../../lib/race.types';
+import { selectPickerLocale } from '../molecules/date-picker-value.utils';
 import { defaultEndsAt, defaultStartsAt, isoLocal, suggestNextSlug } from './setup-form.utils';
 
 export const DEFAULT_EDITION_NAME = 'Last Loop Lépin';
@@ -195,13 +196,13 @@ export const STORED_EDITION_FIELDS = [
     field: 'startsAt',
     labelKey: 'admin.setup.starts-at',
     read: (edition: RaceEditionDto, locale: string) =>
-      formatShortMoment(new Date(edition.startsAt), locale),
+      formatShortMoment(new Date(edition.startsAt), selectPickerLocale(locale)),
   },
   {
     field: 'endsAt',
     labelKey: 'admin.setup.ends-at',
     read: (edition: RaceEditionDto, locale: string) =>
-      formatShortMoment(new Date(edition.endsAt), locale),
+      formatShortMoment(new Date(edition.endsAt), selectPickerLocale(locale)),
   },
   {
     field: 'intervalMinutes',

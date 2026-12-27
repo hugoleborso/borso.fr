@@ -65,6 +65,9 @@ Held by: `edition-settings.controller.test.ts` › keeps the price of one organi
 - The public registration settings never carry the IBAN, the Wero number, the group link or the organisers.
 Held by: `edition-settings.controller.test.ts` › shows the public the opening, quotas and stations, but not the IBAN, the Wero number or the group link
 
+- An edition holds 30 stations and 30 organisers at most, and the form says so when one more is added.
+Held by: `site/src/components/organisms/field-bounds.test.tsx` › says in $locale why one more is refused among the $list, until one is removed
+
 - Two stations of one edition never share an id.
 Held by: `edition-settings.schema.test.ts` › refuses two stations with one id, a team of one, a plain-http link and a malformed IBAN
 
