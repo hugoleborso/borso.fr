@@ -1,3 +1,4 @@
+import type { CompetitionRefusalCode } from '@domain/competition-refusal-codes.types';
 import { z } from 'zod';
 
 const failureSchema = z.object({ error: z.string() });
@@ -14,6 +15,10 @@ export class ApiError extends Error {
     this.status = status;
     this.code = code;
   }
+}
+
+export function isRefusedWith(failure: unknown, code: CompetitionRefusalCode): boolean {
+  return failure instanceof ApiError && failure.code === code;
 }
 
 // @FollowsBlueprint core-failure-code-from-an-untrusted-body

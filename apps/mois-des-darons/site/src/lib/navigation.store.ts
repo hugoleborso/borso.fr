@@ -4,7 +4,9 @@ import { useSyncExternalStore } from 'react';
 import {
   composePlaceAddress,
   isOpenedInPlace,
-  isOpenedTaskMissing,
+  isOpenedMissing,
+  type ListScreen,
+  openScreen,
   parsePlace,
   type Place,
 } from './navigation.core';
@@ -58,9 +60,14 @@ export function closeInPlace(place: Place): void {
   else replaceWith(place);
 }
 
-export function closeMissingTask(knownTaskIds: readonly string[]): void {
-  const isMissing = isOpenedTaskMissing(currentPlace, knownTaskIds);
-  if (isMissing) closeInPlace({ ...currentPlace, taskId: null });
+export function closeMissing(list: ListScreen, knownIds: readonly string[]): void {
+  if (!isOpenedMissing(currentPlace, list, knownIds)) return;
+  const closeWhatIsBelow = () => {
+    closeMissing(list, knownIds);
+  };
+  const isAboveItsList = isOpenedInPlace(window.history.state);
+  if (isAboveItsList) window.addEventListener(POP_STATE_EVENT, closeWhatIsBelow, { once: true });
+  closeInPlace({ ...openScreen(list), view: currentPlace.view });
 }
 
 // @FollowsBlueprint hook-external-store

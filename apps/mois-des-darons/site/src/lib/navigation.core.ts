@@ -140,10 +140,16 @@ export function selectRailScreen(screen: ScreenName): RailScreen {
   return RAIL_SCREEN_BY_SCREEN[screen];
 }
 
-export function isOpenedTaskMissing(
-  place: Pick<Place, 'screen' | 'taskId'>,
-  knownTaskIds: readonly string[],
+const OPENED_FIELD_BY_LIST = { tasks: 'taskId', boards: 'boardId' } as const;
+
+export type ListScreen = keyof typeof OPENED_FIELD_BY_LIST;
+
+export function isOpenedMissing(
+  place: Place,
+  list: ListScreen,
+  knownIds: readonly string[],
 ): boolean {
-  if (place.screen !== 'tasks' || place.taskId === null) return false;
-  return !knownTaskIds.includes(place.taskId);
+  const openedId = place[OPENED_FIELD_BY_LIST[list]];
+  if (place.screen !== list || openedId === null) return false;
+  return !knownIds.includes(openedId);
 }

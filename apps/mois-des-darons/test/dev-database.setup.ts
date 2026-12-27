@@ -1,6 +1,7 @@
 import { seedWithStableIds } from '@borso/shared/persistence/database/local-schema';
 import { SEED_MEMBERS } from '../api/src/__test/test-seed-fixture.core';
 import { seedMonth } from '../api/src/__test/test-seed.service';
+import { SIGN_IN_BUDGET } from '../api/src/accounts/account-attempt.core';
 import { getDatabase } from '../api/src/database/client';
 import {
   DEVELOPMENT_PHOTOS_FOLDER,
@@ -29,6 +30,7 @@ async function prepareDevelopmentDatabase(): Promise<void> {
   process.stdout.write(
     `[dev:db] migrations applied, month seeded around ${summary.now}: ${String(summary.tasks)} tasks, ${String(summary.successes)} successes, shared password "${summary.password}"\n` +
       `[dev:db] sign in as an admin: ${composePseudoList(true)}. As a member: ${composePseudoList(false)}\n` +
+      `[dev:db] ${String(SIGN_IN_BUDGET.maxAttempts)} sign-ins every 15 minutes, then 429. So a script signs each member in once and keeps the cookies. A restart resets the count.\n` +
       `[dev:db] to live on 17 January, run in the page of each browser session, since the clock is a cookie, then sign in: for (const [path, method] of [['clock', 'PUT'], ['seed', 'POST']]) await fetch('/api/__test/' + path, { method, headers: { 'content-type': 'application/json' }, body: '{"now":"${RUNNING_MONTH}"}' })\n`,
   );
 }

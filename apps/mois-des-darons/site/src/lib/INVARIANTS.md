@@ -13,5 +13,8 @@ Held by: `navigation.store.test.tsx` › adds one history entry per screen, and 
 - The back button closes what a tap in a list opened, and the list has not moved.
   What a link opened closes without leaving the application.
 Held by: `navigation.store.test.tsx` › opens a task over its list without moving the list, and closes it like the back button
+- An address never keeps naming a task or a board its list no longer holds, so
+  one Back leaves the list, whatever was open over it.
+Held by: `navigation.store.test.tsx` › closes a board and the component open over it, back to the list
 - An address that names no known screen opens the ranking.
 Held by: `navigation.core.test.ts` › falls back to the ranking for an address that names no known screen

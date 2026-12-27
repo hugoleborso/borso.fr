@@ -3,7 +3,7 @@ import {
   composePlaceAddress,
   isConsentQuery,
   isOpenedInPlace,
-  isOpenedTaskMissing,
+  isOpenedMissing,
   openScreen,
   parsePlace,
   selectRailScreen,
@@ -147,15 +147,21 @@ describe('isOpenedInPlace', () => {
   });
 });
 
-describe('isOpenedTaskMissing', () => {
-  it('knows a task opened in the list that the list no longer holds', () => {
-    const place = { ...openScreen('tasks'), taskId: 'gone' };
-    expect(isOpenedTaskMissing(place, ['kept'])).toBe(true);
-    expect(isOpenedTaskMissing(place, ['kept', 'gone'])).toBe(false);
-  });
+describe('isOpenedMissing', () => {
+  it.each([
+    ['tasks', 'taskId'],
+    ['boards', 'boardId'],
+  ] as const)(
+    'knows what was opened in the list of %s that the list no longer holds',
+    (list, field) => {
+      const place = { ...openScreen(list), [field]: 'gone' };
+      expect(isOpenedMissing(place, list, ['kept'])).toBe(true);
+      expect(isOpenedMissing(place, list, ['kept', 'gone'])).toBe(false);
+    },
+  );
 
-  it('leaves alone the list without an opened task, and a task picked on another screen', () => {
-    expect(isOpenedTaskMissing(openScreen('tasks'), [])).toBe(false);
-    expect(isOpenedTaskMissing({ ...openScreen('declare'), taskId: 'gone' }, [])).toBe(false);
+  it('leaves alone a list with nothing opened, and a task picked on another screen', () => {
+    expect(isOpenedMissing(openScreen('tasks'), 'tasks', [])).toBe(false);
+    expect(isOpenedMissing({ ...openScreen('declare'), taskId: 'gone' }, 'tasks', [])).toBe(false);
   });
 });

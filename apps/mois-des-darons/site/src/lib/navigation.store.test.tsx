@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openScreen } from './navigation.core';
 import {
   closeInPlace,
+  closeMissing,
   navigateTo,
   openInPlace,
   replaceWith,
@@ -116,6 +117,47 @@ describe('openInPlace', () => {
     });
     expect(readOpenedTask()).toBeNull();
     expect(readShownPlace()).toBe('tasks au-vote');
+  });
+});
+
+describe('closeMissing', () => {
+  const boards = openScreen('boards');
+
+  it('closes a board and the component open over it, back to the list', async () => {
+    act(() => {
+      navigateTo(boards);
+      openInPlace({ ...boards, boardId: 'gone' });
+      openInPlace({ ...boards, boardId: 'gone', componentId: 'c1' });
+      closeMissing('boards', ['kept']);
+    });
+    await vi.waitFor(() => {
+      expect(window.location.search).toBe('?ecran=tableaux');
+    });
+    expect(window.history.state).toBeNull();
+  });
+
+  it('closes a board opened by a link without leaving the application', async () => {
+    act(() => {
+      navigateTo({ ...boards, boardId: 'gone' });
+      openInPlace({ ...boards, boardId: 'gone', componentId: 'c1' });
+      closeMissing('boards', []);
+    });
+    await vi.waitFor(() => {
+      expect(window.location.search).toBe('?ecran=tableaux');
+    });
+  });
+
+  it('forgets the list it was given once everything is closed', async () => {
+    act(() => {
+      replaceWith({ ...boards, boardId: 'gone' });
+      closeMissing('boards', []);
+      openInPlace({ ...boards, boardId: 'created since' });
+      openInPlace({ ...boards, boardId: 'created since', componentId: 'c1' });
+      window.history.back();
+    });
+    await vi.waitFor(() => {
+      expect(window.location.search).toBe('?ecran=tableaux&tableau=created+since');
+    });
   });
 });
 

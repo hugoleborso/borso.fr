@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n.setup';
@@ -247,17 +247,22 @@ function visitBoards({
     return Promise.resolve(Response.json(body, { status }));
   });
   vi.stubGlobal('fetch', send);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <BoardsPage member={{ ...MEMBER, isAdmin }} competition={{ ...BEFORE, phase, now }} />
     </QueryClientProvider>,
   );
   return {
     requests,
+    readListAgain: async (boardsNow: NonNullable<Visit['boards']>) => {
+      listed = boardsNow;
+      await act(async () => {
+        await client.invalidateQueries({ queryKey: ['boards'] });
+      });
+    },
     listSentBodies: () =>
       send.mock.calls.flatMap(([, init]) => (init?.method === 'POST' ? [init.body] : [])),
   };
@@ -310,11 +315,11 @@ describe('BoardsPage', () => {
     expect(window.location.search).toBe('?ecran=tableaux');
   });
 
-  it('shows the list for the address of a board the reader may not see', async () => {
+  it('shows the list for the address of a board the reader may not see, and stops naming it', async () => {
     replaceWith({ ...openScreen('boards'), boardId: 'hidden' });
     visitBoards();
     expect(await screen.findByRole('button', { name: /Le point du matin/u })).toBeTruthy();
-    expect(window.location.search).toBe('?ecran=tableaux&tableau=hidden');
+    expect(window.location.search).toBe('?ecran=tableaux');
   });
 
   it('creates a board once it has a name, then opens it', async () => {
@@ -759,5 +764,44 @@ describe('BoardsPage', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
     expect(screen.queryByRole('button', { name: 'Supprimer ce tableau' })).toBeNull();
+  });
+
+  it('says that a board is published when that happens while the question is open', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'own', boardVersion: 'brouillon' });
+    const published = [{ ...OWN_DRAFT, published: SENT }];
+    const { readListAgain } = visitBoards({
+      boards: [OWN_DRAFT],
+      deletion: { status: 409, body: { error: 'board-published' }, boardsAfter: published },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer ce tableau' }));
+    await readListAgain(published);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Supprimer ce tableau' })).toBeNull();
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Un tableau publié ne se supprime pas.',
+    );
+  });
+
+  it('closes a board already deleted from another device, as after a deletion', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'own' });
+    visitBoards({
+      boards: [OWN_DRAFT],
+      deletion: { status: 404, body: { error: 'board-not-found' } },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer ce tableau' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    expect(await screen.findByText('Aucun tableau')).toBeTruthy();
+    expect(window.location.search).toBe('?ecran=tableaux');
+  });
+
+  it('leaves the address of a board the list no longer holds once it is read again', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'own' });
+    const { readListAgain } = visitBoards({ boards: [OWN_DRAFT] });
+    await screen.findByRole('button', { name: 'Supprimer ce tableau' });
+    await readListAgain([]);
+    expect(await screen.findByText('Aucun tableau')).toBeTruthy();
+    expect(window.location.search).toBe('?ecran=tableaux');
   });
 });

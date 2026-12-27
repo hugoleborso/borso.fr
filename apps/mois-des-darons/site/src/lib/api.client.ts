@@ -1,6 +1,7 @@
 /** @DependsOnExternal mois-des-darons-api */
 
 import type { AppRouter } from '@api/app';
+import type { CompetitionRefusalCode } from '@domain/competition-refusal-codes.types';
 import { hc } from 'hono/client';
 import {
   composeAssistantAddress,
@@ -9,7 +10,7 @@ import {
   type PortraitOwner,
   selectApiBase,
 } from './api-address.core';
-import { ApiError, readFailureCode } from './api-failure.core';
+import { ApiError, isRefusedWith, readFailureCode } from './api-failure.core';
 
 const API_BASE = selectApiBase(import.meta.env.VITE_API_BASE);
 
@@ -26,6 +27,15 @@ export async function refuseUnlessAccepted(response: Answer): Promise<void> {
   if (response.ok) return;
   const body: unknown = await response.json().catch(() => null);
   throw new ApiError(response.status, readFailureCode(body));
+}
+
+export async function refuseUnlessDeleted(
+  response: Answer,
+  goneCode: CompetitionRefusalCode,
+): Promise<void> {
+  await refuseUnlessAccepted(response).catch((error: unknown) => {
+    if (!isRefusedWith(error, goneCode)) throw error;
+  });
 }
 
 export function getPortraitAddress(member: PortraitOwner): string | null {
