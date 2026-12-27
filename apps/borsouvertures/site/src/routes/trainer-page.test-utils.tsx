@@ -10,6 +10,10 @@ import {
 import type { DecksDocument, NameCard } from '@/decks/deck.utils';
 import { readDecksRequest } from '@/decks/decks-resource.setup';
 import { readGameAnalysesRequest } from '@/games/game-analyses.store';
+import {
+  readGameBookRequest,
+  readOpeningIndexRequest as readGameOpeningsRequest,
+} from '@/games/game-openings.setup';
 import { readPlayedGames, readPlayedGamesRequest } from '@/games/played-games.store';
 import { loadBookOfAnalyses } from '@/games/replayable-analyses.setup';
 import { openScreen } from '@/navigation/navigation.store';
@@ -121,6 +125,11 @@ export async function selectExploreTab(): Promise<void> {
   await readOpeningsRequest();
   await pressButton('Train');
   await pressButton('Explore');
+}
+
+export async function selectGamesTab(): Promise<void> {
+  await Promise.all([readGameBookRequest(), readGameOpeningsRequest()]);
+  await pressButton('Games');
 }
 
 export async function selectDecksRow(): Promise<void> {

@@ -193,8 +193,21 @@ const NO_BUG_REPORTS_REASON = 'pragma only';
 const NO_ISSUE_ROW_REASON = 'no issue count collected for this app';
 const PULL_REQUEST_EVENT = 'pull_request';
 const SKIPPED_CONCLUSION = 'skipped';
-const APP_UNIT_SUITE_STEP = 'Pure suites and the per-file coverage gate';
-const ROOT_UNIT_SUITE = { job: 'build', step: 'Run pnpm exec vitest run --coverage' } as const;
+const APP_UNIT_SUITE_STEPS: readonly string[] = [
+  'Pure suites and the per-file coverage gate',
+  'Pure suites that hold no gated file',
+];
+const SHARD_SUFFIX = / \(\d+\/\d+\)$/u;
+
+interface UnitSuite {
+  readonly jobs: readonly string[];
+  readonly steps: readonly string[];
+}
+
+const ROOT_UNIT_SUITE: UnitSuite = {
+  jobs: ['build'],
+  steps: ['Run pnpm exec vitest run --coverage'],
+};
 
 export const METRIC_KINDS = ['latencyP50', 'latencyP95', 'serverErrors', 'throttles'] as const;
 type MetricKind = (typeof METRIC_KINDS)[number];
@@ -562,9 +575,12 @@ function secondsTaken(timed: CiStep): number | null {
   );
 }
 
-function locateUnitSuite(app: string): { readonly job: string; readonly step: string } {
+function locateUnitSuite(app: string): UnitSuite {
   if (app === REPOSITORY_ROW) return ROOT_UNIT_SUITE;
-  return { job: `app-tests (${app})`, step: APP_UNIT_SUITE_STEP };
+  return {
+    jobs: [`app-tests (${app})`, `app-tests (${app}-ungated)`],
+    steps: APP_UNIT_SUITE_STEPS,
+  };
 }
 
 function listPullRequestRuns(runs: readonly CiRun[]): readonly CiRun[] {
@@ -573,15 +589,17 @@ function listPullRequestRuns(runs: readonly CiRun[]): readonly CiRun[] {
 
 export function listUnitSuiteSamples(runs: readonly CiRun[], app: string): readonly TimedSample[] {
   const suite = locateUnitSuite(app);
-  return listPullRequestRuns(runs).flatMap((run) =>
-    run.jobs
-      .filter((job) => job.name === suite.job)
-      .flatMap((job) => job.steps.filter((step) => step.name === suite.step))
+  return listPullRequestRuns(runs).flatMap((run) => {
+    const durations = run.jobs
+      .filter((job) => suite.jobs.includes(job.name.replace(SHARD_SUFFIX, '')))
+      .flatMap((job) => job.steps.filter((step) => suite.steps.includes(step.name)))
       .flatMap((step) => {
         const seconds = secondsTaken(step);
-        return seconds === null ? [] : [{ at: run.createdAt, seconds }];
-      }),
-  );
+        return seconds === null ? [] : [seconds];
+      });
+    if (durations.length === 0) return [];
+    return [{ at: run.createdAt, seconds: durations.reduce((sum, seconds) => sum + seconds, 0) }];
+  });
 }
 
 export function listSlowestJobSamples(runs: readonly CiRun[]): readonly TimedSample[] {
