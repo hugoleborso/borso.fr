@@ -68,17 +68,24 @@ describe('listChangedStatements', () => {
 });
 
 describe('isTestOf', () => {
-  const SIBLINGS = new Set(['a/price.sales.core.ts', 'a/tax.sales.hook.tsx']);
+  const SIBLINGS = new Set([
+    'a/price.core.ts',
+    'a/price.sales.core.ts',
+    'a/tax.hook.tsx',
+    'a/tax.sales.hook.tsx',
+  ]);
 
   it.each([
     ['its own test', 'a/price.core.ts', 'a/price.core.test.ts', true],
     ['a test that draws a page', 'a/tax.hook.tsx', 'a/tax.hook.test.tsx', true],
     ['a part split from its test', 'a/price.core.ts', 'a/price.games.core.test.ts', true],
     ['the test of a source beside it', 'a/price.core.ts', 'a/price.sales.core.test.ts', false],
-    ['the test of a page beside it', 'a/tax.hook.ts', 'a/tax.sales.hook.test.tsx', false],
+    ['the test of a page beside it', 'a/tax.hook.tsx', 'a/tax.sales.hook.test.tsx', false],
     ['the test of another layer', 'a/price.core.ts', 'a/price.games.utils.test.ts', false],
     ['the test of a longer name', 'a/price.core.ts', 'a/old-price.core.test.ts', false],
     ['a file that is no test', 'a/price.core.ts', 'a/price.core.ts', false],
+    ['a copy of its test', 'a/price.core.ts', 'a/price.core.test.ts.orig', false],
+    ['the test of a source that is gone', 'a/price.core.ts', 'a/cost.core.test.ts', false],
   ])('answers for %s', (_what, source, file, isTest) => {
     expect(isTestOf(source, file, SIBLINGS)).toBe(isTest);
   });
