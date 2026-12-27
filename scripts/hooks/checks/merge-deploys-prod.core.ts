@@ -192,9 +192,9 @@ function judgeMovedBase(
 [merge-on-moved-base] ${BASE_BRANCH} moved after this pull request's CI started (${ciStarted}).
 These merged since, and no run tested them beside this branch:
 ${subjects}
-No file changed on both sides, so the merge was let through. It has already
-run by the time you read this. Tell the operator once, and read ${BASE_BRANCH}'s
-own CI run, which is the first test of the combination.`;
+No file changed on both sides, so the merge was let through. ${BASE_BRANCH}'s own runs
+test the combination, and a red one is printed when the next session starts.
+Do not follow them here.`;
   }
   return {
     kind: 'refuse',

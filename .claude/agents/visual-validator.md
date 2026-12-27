@@ -105,7 +105,7 @@ Write exactly this layout to `report_path`:
 # Visual validation — <feature title from spec>
 
 - Spec: [`../spec/spec.md`](../spec/spec.md)
-- App: <app>, at <the URL it was served on>
+- App: <each app this report settles, with the URL it was served on. A recheck also names the apps of the run it answers that had no FAIL row>
 - Run at: <ISO 8601 timestamp>
 - Tooling: agent-browser <version from `agent-browser --version`>
 

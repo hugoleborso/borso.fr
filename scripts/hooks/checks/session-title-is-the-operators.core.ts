@@ -1,7 +1,7 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, type HookWorld, PASS, type Verdict } from '../check.core.ts';
 
-const AGREED_ENDING = /^(?:\[Done\]|Bloqué :) \S/u;
+export const AGREED_ENDING = /^(?:\[Done\]|Bloqué :) \S/u;
 
 function readSessionNumber(sessionId: unknown): string | undefined {
   return String(sessionId).split('_')[1];

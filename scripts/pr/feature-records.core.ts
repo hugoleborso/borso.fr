@@ -20,6 +20,8 @@ export const TECHNICAL_REPORT =
   /^docs\/features\/[^/]+\/[^/]+\/validation\/technical-validation-[^/]+\.md$/u;
 export const VISUAL_REPORT =
   /^docs\/features\/[^/]+\/[^/]+\/validation\/visual-validation-[^/]+\.md$/u;
+const FAILED_VERDICT = /^## Verdict: FAIL\b/mu;
+const GRADED_APPS = /^- App: .*/mu;
 const REVIEWED_LINE = /^- Reviewed: ([0-9a-f]+)/mu;
 const DELETED = 'D';
 const STATUS_WIDTH = 2;
@@ -72,6 +74,36 @@ function readStamp(report: string): string {
   return report.slice(report.lastIndexOf('/'));
 }
 
+function findNewest(reports: readonly string[]): string | undefined {
+  return reports.toSorted((left, right) => readStamp(left).localeCompare(readStamp(right))).at(-1);
+}
+
+function isAboutApp(report: string, app: string): boolean {
+  const graded = GRADED_APPS.exec(report);
+  return graded === null || new RegExp(String.raw`(?<![\w/-])${app}(?![\w-])`).test(graded[0]);
+}
+
+function checkVerdicts(
+  records: readonly string[],
+  app: string,
+  head: string,
+  run: RunGit,
+): string[] {
+  const reports = records
+    .filter((path) => TECHNICAL_REPORT.test(path) || VISUAL_REPORT.test(path))
+    .map((path) => ({ path, text: String(readFileAt(head, path, run)) }))
+    .filter(({ text }) => isAboutApp(text, app));
+  const rounds = Map.groupBy(reports, ({ path }) => path.slice(0, path.indexOf('-validation-')));
+  return [...rounds.values()].flatMap((round) => {
+    const newest = findNewest(round.map(({ path }) => path));
+    const isFailed = round.some(({ path, text }) => path === newest && FAILED_VERDICT.test(text));
+    if (!isFailed) return [];
+    return [
+      `${RULE}   - a passing verdict. ${String(newest)} is the newest report of its kind on ${app} and says FAIL. Fix its FAIL rows, then run that validation again on them. A row that asks for the wrong thing is settled in the spec before the new run.`,
+    ];
+  });
+}
+
 function checkReviewedCommit(
   codeToReview: readonly string[],
   records: readonly string[],
@@ -80,9 +112,7 @@ function checkReviewedCommit(
   run: RunGit,
 ): string[] {
   const reports = records.filter((path) => TECHNICAL_REPORT.test(path));
-  const newest = reports.toSorted((left, right) => readStamp(left).localeCompare(readStamp(right)))[
-    reports.length - 1
-  ];
+  const newest = findNewest(reports);
   if (newest === undefined) {
     return [
       `${RULE}   - a technical-validation report. Run /technical-validation with the spec path on the finished work. Its technical-validator agent writes ${folder}/validation/technical-validation-<timestamp>.md.`,
@@ -138,10 +168,11 @@ function checkApp(
       : [
           `${RULE}   - a visual-validation report. Run /visual-validation with the spec path once the work is finished. Its visual-validator agent writes ${folder}/validation/visual-validation-<timestamp>.md.`,
         ]),
+    ...checkVerdicts(records, app, head, run),
   ];
   if (missing.length === 0) return [];
   return [
-    `${RULE} apps/${app} changes ${String(apiFiles.length)} API file(s) and ${String(siteFiles.length)} site file(s), and this branch does not add or change, under docs/features/${app}/ or docs/features/${CROSS_APP_AREA}/:`,
+    `${RULE} apps/${app} changes ${String(apiFiles.length)} API file(s) and ${String(siteFiles.length)} site file(s), and this branch lacks, under docs/features/${app}/ or docs/features/${CROSS_APP_AREA}/:`,
     ...missing,
     `${RULE}   First files: ${composeFirstFiles([...apiFiles, ...siteFiles])}`,
   ];
