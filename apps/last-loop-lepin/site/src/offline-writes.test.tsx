@@ -248,6 +248,8 @@ async function readAlert(): Promise<string | null> {
 // @FollowsBlueprint test-component-render
 describe('a write the network refuses', () => {
   beforeAll(async () => {
+    const { queries, ...defaults } = queryClient.getDefaultOptions();
+    queryClient.setDefaultOptions({ ...defaults, queries: { ...queries, retryDelay: 0 } });
     await i18next.changeLanguage('fr');
     HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
       this.open = true;
