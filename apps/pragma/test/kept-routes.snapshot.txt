@@ -16,7 +16,7 @@
 {"method":"POST","path":"/api/setlists","fields":[{"path":["id"],"isChosen":true},{"path":["name"],"isChosen":false},{"path":["sessionId"],"isChosen":true}],"numbers":[]}
 {"method":"PUT","path":"/api/setlists/:id/vote-status","fields":[{"path":["status"],"isChosen":true}],"numbers":[{"path":["targetSongCount"],"isChosen":false}]}
 {"method":"PUT","path":"/api/setlists/:id/votes/:songId","fields":[],"numbers":[{"path":["points"],"isChosen":false}]}
-{"method":"POST","path":"/api/setlists/:id/close","fields":[{"path":["songIds","0"],"isChosen":true},{"path":["entryIds","0"],"isChosen":true}],"numbers":[]}
+{"method":"POST","path":"/api/setlists/:id/close","fields":[{"path":["songIds","0"],"isChosen":true},{"path":["entryIds","0"],"isChosen":true},{"path":["itemsSeen","0","id"],"isChosen":true}],"numbers":[]}
 {"method":"PUT","path":"/api/setlists/:id","fields":[{"path":["name"],"isChosen":false}],"numbers":[]}
 {"method":"POST","path":"/api/setlists/:id/sessions","fields":[{"path":["sessionId"],"isChosen":true}],"numbers":[]}
 {"method":"POST","path":"/api/setlists/:id/entries","fields":[{"path":["id"],"isChosen":true},{"path":["precedingIds","0"],"isChosen":true},{"path":["songId"],"isChosen":true},{"path":["lineupOverride","any","0"],"isChosen":true},{"path":["lineupOverride","any"],"isChosen":true},{"path":["keyOverride"],"isChosen":false},{"path":["notes"],"isChosen":false}],"numbers":[{"path":["index"],"isChosen":false},{"path":["energy"],"isChosen":false},{"path":["capo"],"isChosen":false}]}
