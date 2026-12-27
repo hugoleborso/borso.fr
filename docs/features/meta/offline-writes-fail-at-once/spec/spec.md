@@ -62,6 +62,8 @@ O4 does not cover them, because each one is wrong before or beside the message.
 - **G3** A punch that looked done, or a punch that looked cancelled, says that it failed on the tab opened since.
 - **G4** The page of the organisers shows the latest failure alone, under its tabs, whichever tab is open, and does not scroll at 375 x 553, with a name of up to 120 characters in ordinary words. The name is whole, and written smaller past 40 characters, as `docs/features/last-loop-lepin/screens-fit/spec/spec.md` rules. 120 capital W in one word fit no size, and may scroll.
 - **G14** On the race page, the page of a runner, the archives and the tabs of the organisers, runners, registrations, punches, events and editions that were never read are not announced as none. A count reads « — » or is left out, a list reads « Chargement… ». What was read once stays when a later read fails.
+- **G15** With the finish prompt and a refusal on screen, every field of « Inscriptions » stays above « Enregistrer » at 375 x 553 and 667 x 375.
+- **G16** An edition deleted by the organiser leaves the screen at once, and the edition that becomes the current one takes its place.
 - **G5** A long name stays inside the live feed, and clear of the lines of its row in the follow sheet.
 - **G6** The follow sheet opens without the failure of a follow pressed in the list before. A refused waiver says so under « Signer », and at the bottom of the page when another tab is open.
 
