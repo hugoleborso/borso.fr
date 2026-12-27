@@ -19,7 +19,7 @@
   "slicesDone": 12,
   "counts": {
     "technical-conception": 1,
-    "implementation": 14,
+    "implementation": 15,
     "technical-validation": 2,
     "visual-validation": 1
   },
@@ -41,7 +41,7 @@
     "runs": 1,
     "verdict": "FAIL",
     "report": "docs/features/archipel/lagoon-look/validation/visual-validation-2026-12-26-2334.md",
-    "fixed": false,
+    "fixed": true,
     "disclosures": [
       "06 (UNVERIFIABLE): Trees, sheep, bricks, sheaves and mountains are at 85 % of their first mockup size. The brief holds the final mockups. They do not say what 100 % was. (docs/features/archipel/lagoon-look/validation/visual-validation-2026-12-26-2334.md)",
       "09d (UNVERIFIABLE): The mist drifts slowly. Two pictures of the sea game differ, but the waves around the mist move too. With reduced motion nothing moves. (docs/features/archipel/lagoon-look/validation/visual-validation-2026-12-26-2334.md)",
@@ -63,6 +63,12 @@
       "D9 (FAIL): At 320 px two labels are cut, « Garder ce grou… » and « Ressour… ». Both labels are whole from 375 px. (docs/features/archipel/lagoon-look/validation/visual-validation-2026-12-26-2334.md)",
       "Notes, Question: the panel of an absence closes by itself when a turn lost to the clock ends, after 13 s in the run watched. A player who looked away then finds no trace but the log. Should it stay until pressed? (docs/features/archipel/lagoon-look/validation/visual-validation-2026-12-26-2334.md)",
       "Notes, Question: a thin frame in the colour of the playing seat still surrounds the board, and the resource icons differ from the mockups, such as a ram's head for wool. The spec names neither. Are both kept on purpose? (docs/features/archipel/lagoon-look/validation/visual-validation-2026-12-26-2334.md)"
-    ]
+    ],
+    "status": "failed",
+    "summary": "The visual validation fails on 11 rows: a log line that names no player (13a), 24-character nicknames that overflow the open seat (18), and nine visible defects (D1 to D9).",
+    "artifacts": [
+      "docs/features/archipel/lagoon-look/validation/visual-validation-2026-12-26-2334.md"
+    ],
+    "sha": "a9689c8a573a6b8f2af1c6a79a81d51601db85d1"
   }
 }
