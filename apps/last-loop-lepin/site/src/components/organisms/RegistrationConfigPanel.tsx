@@ -1,3 +1,4 @@
+import type { Dispatch, SetStateAction } from 'react';
 import { listPresent } from '../../lib/optional.utils';
 import { useAdminEditionSettings } from '../../lib/queries/edition-settings.queries';
 import type { RaceEditionDto } from '../../lib/race.types';
@@ -9,7 +10,7 @@ interface RegistrationConfigPanelProps {
   readonly edition: RaceEditionDto;
   readonly locale: string;
   readonly signedInEmail: string;
-  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onFailureChange: Dispatch<SetStateAction<AdminErrorMessage | null>>;
 }
 
 // @FollowsBlueprint organism-query-owning

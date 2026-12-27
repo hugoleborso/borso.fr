@@ -1,5 +1,11 @@
 import clsx from 'clsx';
-import { type ReactNode, useState, useSyncExternalStore } from 'react';
+import {
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
 import { Card, CardBody } from '../components/atoms/Card';
@@ -56,7 +62,7 @@ interface EditionTabProps {
   readonly signedInEmail: string;
   readonly isFinishPrompted: boolean;
   readonly failure: AdminErrorMessage | null;
-  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onFailureChange: Dispatch<SetStateAction<AdminErrorMessage | null>>;
 }
 
 // @FollowsBlueprint component-lookup-table

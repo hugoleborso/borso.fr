@@ -562,9 +562,17 @@ describe('a write the network refuses', () => {
     'waits for %s before it draws the live feed',
     async (path) => {
       openWithoutNetworkForWrites('/', { ...RACE_DAY, unread: [path] });
-      await waitFor(() => {
-        expect(screen.queryAllByText(loading)).toHaveLength(1);
-      });
+      await userEvent.click(await screen.findByRole('tab', { name: 'Fil' }));
+      await waitFor(
+        () => {
+          expect(listRefusedReads()).toHaveLength(1);
+        },
+        { timeout: 3000 },
+      );
+      await untilDrawn();
+      expect(
+        within(screen.getByRole('tabpanel', { name: 'Fil' })).getByText(loading),
+      ).toBeDefined();
     },
   );
 
@@ -668,7 +676,7 @@ describe('a write the network refuses', () => {
       expect(await screen.findByRole('heading', { name: 'Alice' })).toBeDefined();
       await untilDrawn();
       expect(screen.getByText(loading)).toBeDefined();
-      expect(screen.queryByRole('list', { name: /oucle/ })).toBeNull();
+      expect(screen.queryByRole('list', { name: /^Points de passage/ })).toBeNull();
     },
   );
 
@@ -739,6 +747,53 @@ describe('a write the network refuses', () => {
     await tap(/Augmenter.*olo/);
     expect(screen.queryByRole('alert')).toBeNull();
   });
+
+  it('forgets the refusal of a save sent from the form left since, and no other refusal', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', { ...RACE_DAY, settings: SETTINGS });
+    await tap(tabs.config);
+    await tap(french.admin.config.save);
+    await tap(tabs.runners);
+    await tap(tabs.config);
+    await loseNetwork();
+    expect(await readAlert()).toBe(french.admin.config['save-failed']);
+    await tap(/Augmenter.*olo/);
+    expect(screen.queryByRole('alert')).toBeNull();
+    await tap(french.admin.lock.submit);
+    await loseNetwork();
+    await tap(/Augmenter.*olo/);
+    expect(await readAlert()).toBe(GENERIC_FAILURE);
+  });
+
+  it('does not offer to delete again an edition whose deletion has no answer yet', async () => {
+    openWithoutNetworkForWrites('/admin', {
+      ...RACE_DAY,
+      edition: SETUP_EDITION,
+      unread: ['/api/editions'],
+    });
+    await tap(tabs.setup);
+    await tap(french.admin.setup.delete);
+    await tap(tabs.runners);
+    await tap(tabs.setup);
+    expect(await screen.findByRole('button', { name: french.admin.setup.delete })).toHaveProperty(
+      'disabled',
+      true,
+    );
+  });
+
+  it.each([
+    ['nothing', [], 1],
+    ['the passages', [PASSAGES], 0],
+    ['the places', [STATIONS], 0],
+  ])(
+    'waits for every read before the line of places, with %s unread',
+    async (_what, unread, lines) => {
+      openWithoutNetworkForWrites('/', { ...RACE_DAY, unread });
+      await userEvent.click(await screen.findByRole('tab', { name: french['course-card'].runner }));
+      expect(await screen.findAllByRole('button', { name: 'Suivre Alice' })).toHaveLength(2);
+      await untilDrawn();
+      expect(screen.queryAllByRole('list', { name: /^Points de passage/ })).toHaveLength(lines);
+    },
+  );
 
   it('says the latest failure alone when an action of a tab, then the sign-out, fail', async () => {
     const loseNetwork = openWithoutNetworkForWrites('/admin', RACE_DAY);

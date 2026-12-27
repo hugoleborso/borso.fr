@@ -1,5 +1,11 @@
 import { selectCurrentEdition } from '@domain/edition-selection.core';
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { api, readApiError } from '../api';
 import { isNotFoundError } from '../api-error.utils';
@@ -79,6 +85,10 @@ async function snapshotTheEditionCaches(queryClient: QueryClient) {
     previousList: queryClient.getQueryData<CachedEditionList>(editionKeys.list()),
     previousCurrent: queryClient.getQueryData<CachedCurrentEdition>(editionKeys.current()),
   };
+}
+
+export function useIsEditionBeingWritten(): boolean {
+  return useIsMutating({ mutationKey: editionKeys.all }) > 0;
 }
 
 export type CreateEditionVariables = Parameters<typeof api.api.admin.editions.$post>[0]['json'];

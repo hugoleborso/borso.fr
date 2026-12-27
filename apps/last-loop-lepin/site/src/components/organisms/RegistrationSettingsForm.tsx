@@ -1,5 +1,5 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useState } from 'react';
+import { type Dispatch, type SetStateAction, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectLabel } from '../../lib/label.utils';
 import { useReplaceEditionSettings } from '../../lib/queries/edition-settings.queries';
@@ -12,7 +12,11 @@ import { TabPanel } from '../atoms/TabPanel';
 import { DatePickerField } from '../molecules/DatePickerField';
 import { FormField } from '../molecules/FormField';
 import { TabStrip } from '../molecules/TabStrip';
-import { type AdminErrorMessage, SETTINGS_SAVE_FAILURE } from './admin-errors.core';
+import {
+  type AdminErrorMessage,
+  forgetSettingsSaveFailure,
+  SETTINGS_SAVE_FAILURE,
+} from './admin-errors.core';
 import { OrganiserListEditor } from './OrganiserListEditor';
 import {
   buildSettingsFormDefaults,
@@ -50,7 +54,7 @@ interface RegistrationSettingsFormProps {
   readonly settings: EditionSettingsDto;
   readonly locale: string;
   readonly signedInEmail: string;
-  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onFailureChange: Dispatch<SetStateAction<AdminErrorMessage | null>>;
 }
 
 // @FollowsBlueprint organism-form
@@ -83,10 +87,7 @@ export function RegistrationSettingsForm({
   const values = useSelector(form.store, (state) => state.values);
   const invalidFields = new Set(listInvalidSettingsFields(values));
   const setField: typeof form.setFieldValue = (...edit) => {
-    if (replaceSettings.isError) {
-      replaceSettings.reset();
-      onFailureChange(null);
-    }
+    onFailureChange(forgetSettingsSaveFailure);
     form.setFieldValue(...edit);
   };
   const isPriceInvalid = hasInvalidPrice(invalidFields);

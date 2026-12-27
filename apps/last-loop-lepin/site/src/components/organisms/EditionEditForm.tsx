@@ -5,6 +5,7 @@ import { selectLabel } from '../../lib/label.utils';
 import { listWhen } from '../../lib/optional.utils';
 import {
   useDeleteEdition,
+  useIsEditionBeingWritten,
   useReplaceEdition,
   useTransitionEditionStatus,
 } from '../../lib/queries/editions';
@@ -82,7 +83,8 @@ export function EditionEditForm({ edition, onFailureChange }: EditionEditFormPro
     }
   }
 
-  const isBusy = replaceEdition.isPending || deleteEdition.isPending || transition.isPending;
+  const isBeingWritten = useIsEditionBeingWritten();
+  const isBusy = replaceEdition.isPending || isBeingWritten;
 
   return (
     <Card label={t('admin.setup.edit-title')}>

@@ -190,6 +190,12 @@ export function selectPasswordResetError(error: unknown): AdminErrorMessage {
 
 export const SETTINGS_SAVE_FAILURE: AdminErrorMessage = buildMessage('admin.config.save-failed');
 
+export function forgetSettingsSaveFailure(
+  failure: AdminErrorMessage | null,
+): AdminErrorMessage | null {
+  return failure?.key === SETTINGS_SAVE_FAILURE.key ? null : failure;
+}
+
 export const ORGANISER_SIGN_OUT_FAILURE: AdminErrorMessage = buildMessage(
   'registration.error.generic',
 );

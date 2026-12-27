@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
 import { RunnerPhotoRejectedError, RunnerPhotoUploadFailedError } from './runner-photo.errors';
 import {
+  forgetSettingsSaveFailure,
+  ORGANISER_SIGN_OUT_FAILURE,
   SETTINGS_SAVE_FAILURE,
   selectEditionDeleteError,
   selectEditionWriteError,
@@ -209,6 +211,14 @@ describe('selectPasswordResetError', () => {
     expect(selectPasswordResetError(new ApiError(404, null)).key).toBe(
       'admin.password-reset.not-found',
     );
+  });
+});
+
+describe('forgetSettingsSaveFailure', () => {
+  it('forgets the refusal of a save, and nothing else', () => {
+    expect(forgetSettingsSaveFailure(SETTINGS_SAVE_FAILURE)).toBeNull();
+    expect(forgetSettingsSaveFailure(ORGANISER_SIGN_OUT_FAILURE)).toBe(ORGANISER_SIGN_OUT_FAILURE);
+    expect(forgetSettingsSaveFailure(null)).toBeNull();
   });
 });
 
