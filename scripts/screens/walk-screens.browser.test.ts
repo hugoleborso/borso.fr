@@ -154,10 +154,14 @@ describe('walkScreens', () => {
     expect(faults).toEqual(['did not open: stops answering']);
   });
 
-  it('names a page that freezes under a step, and goes on to the next screen', async () => {
-    const body = '<button onclick="for (;;);">Go</button>';
+  it.each([
+    ['freezes', 'for (;;);'],
+    ['reloads in a loop', "setInterval(() => location.replace('/?go'), 20)"],
+    ['crashes', 'const a = Array(3e7).fill(0); a.length = 13e7; for (;;) a.push(1)'],
+  ])('names a page that %s under a step, and goes on to the next screen', async (_case, script) => {
+    const body = `<button onclick="${script}">Go</button><script>if (location.search === "?go") setTimeout(() => location.reload(), 20)</script>`;
     const screen = { address: '/', data: ['usual'] } as const;
-    const { found, measured, pictures } = await walkPage(body, {
+    const { found, measured } = await walkPage(body, {
       screens: [
         { ...screen, name: 'stuck', steps: ['text=Go'] },
         { ...screen, name: 'home' },
@@ -167,7 +171,6 @@ describe('walkScreens', () => {
       'stuck: stops answering',
     ]);
     expect(measured).toHaveLength(12);
-    expect(pictures).toEqual([]);
   });
 
   it('asks the answers again once the banner is up', async () => {

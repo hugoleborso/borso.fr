@@ -14,6 +14,7 @@ const STEP_TIMEOUT_MS = 10_000;
 const SETTLED_AGAIN_MS = 200;
 const LAST_RETRY_MS = 1500;
 const SERVER_FAILURE = 500;
+const STOPS_ANSWERING = 'stops answering';
 const FRAME_LIMIT_MS = 500;
 const VISIT_LIMIT_MS = 120_000;
 const CLOSE_LIMIT_MS = 5000;
@@ -154,6 +155,7 @@ async function listFailures(
 
 function describeFailure(error: unknown): string {
   const text = stripVTControlCharacters(String(error));
+  if (/context was destroyed|Target crashed/u.test(text)) return STOPS_ANSWERING;
   const awaited = /waiting for (.*)/u.exec(text)?.[1];
   return awaited === undefined ? (text.split('\n')[0] ?? text) : `finds no ${awaited}`;
 }
@@ -257,12 +259,16 @@ function describeUnanswered({ unanswered }: AnswerServer): readonly string[] {
   return [...unanswered].map((request) => `asks ${request}, which has no answer`);
 }
 
-async function isDoneWithin(work: Promise<void>, limitMs: number): Promise<boolean> {
+async function isDoneWithin(work: Promise<unknown>, limitMs: number): Promise<boolean> {
   let timer: NodeJS.Timeout | undefined;
   const limit = new Promise<boolean>((resolve) => {
     timer = setTimeout(resolve, limitMs, false);
   });
-  const isDone = await Promise.race([work.then(() => true), limit]);
+  const done = work.then(
+    () => true,
+    () => false,
+  );
+  const isDone = await Promise.race([done, limit]);
   clearTimeout(timer);
   return isDone;
 }
@@ -288,7 +294,7 @@ async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
     (await isDoneWithin(walking, visitLimitMs)) &&
     (await isDoneWithin(page.evaluate('undefined'), STEP_TIMEOUT_MS));
   const faults = new Set([
-    ...(isAnswering ? wrong : ['stops answering']),
+    ...(isAnswering ? wrong : [STOPS_ANSWERING]),
     ...describeUnanswered(server),
   ]);
   const { name, data } = visit;
@@ -302,7 +308,8 @@ async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
       data,
       condition: 'plain',
     });
-  if (isAnswering && faults.size > 0) await shoot(page, shots, [name, data, 'did not open', size]);
+  if (isAnswering && faults.size > 0)
+    await isDoneWithin(shoot(page, shots, [name, data, 'did not open', size]), STEP_TIMEOUT_MS);
   await isDoneWithin(context.close(), CLOSE_LIMIT_MS);
 }
 
