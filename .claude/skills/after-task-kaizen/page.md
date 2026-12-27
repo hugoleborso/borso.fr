@@ -13,6 +13,8 @@ It follows the sections of [`dantotsu/_template.md`](../../../docs/dantotsus/_te
 
 An eradication is code that ships with the kaizen: a type, a single function every path goes through, a constraint of the database, a lint rule, then a test when none of those can hold it. A question to ask in the spec, a step in a skill, a line in a document or anything someone must remember is a wish, so it never appears in that tab. When it is worth keeping, *Correction* says it, and it ships in its skill. Read the code after the fix before you claim it: the path that let the defect through is often still there.
 
+*Cause* and *Correction* show their code too, behind a toggle under the sentence it proves: the faulty lines, the document that led to them, then the same lines after the fix. A node that only retells the faulty line in words is no cause. The next one says why its author wrote it.
+
 A reader who covers *Correction* and *Éradication* can guess both from *Cause*. When they cannot, the cause is not dug far enough, or the proposal answers something else. A step that is not done yet says « À décider », with what he would see change, what it costs and your recommendation.
 
 The belief of the author is read, never supposed. The faulty commit's `Claude-Session` line names the conversation, and `list_events` reads it. Find the message where the line was decided, and what the agent had read at that moment.
