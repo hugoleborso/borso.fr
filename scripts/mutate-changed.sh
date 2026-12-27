@@ -78,8 +78,13 @@ merge_base=$(git merge-base "$base" HEAD)
 for scope in "$@"; do [ -e "$scope" ] || { echo "[mutate-changed] no path $scope from the root" >&2; exit 2; }; done
 if [ "$#" -gt 0 ]; then
   changed=$(for scope in "$@"; do
-    echo "$changed" | awk -v scope="${scope%/}" '{ tested = $0; sub(/\.test\.tsx?$/, ".ts", tested) }
-      $0 == scope || tested == scope || index($0, scope "/") == 1'
+    echo "$changed" | awk -v scope="${scope%/}" '
+      { tested = $0; sub(/\.test\.tsx?$/, ".ts", tested); split_from = tested }
+      tested != $0 && match(tested, /\.[^.\/]+\.[^.\/]+\.ts$/) {
+        ending = substr(tested, RSTART + 1); sub(/^[^.]+/, "", ending)
+        split_from = substr(tested, 1, RSTART - 1) ending
+      }
+      $0 == scope || tested == scope || split_from == scope || index($0, scope "/") == 1'
   done | sort -u)
 fi
 # A workspace's Stryker and Vitest configs, its browser one apart, are read by

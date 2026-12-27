@@ -343,9 +343,12 @@ describe('mutate-changed.sh on a file graded before', () => {
   const TESTED_SOURCE = 'apps/web/site/src/copy.hook.ts';
   const TEST = { 'apps/web/site/src/copy.hook.test.tsx': 'export {};\n' };
 
-  it('grades a source given by its path when only its test changed', () => {
+  it.each([
+    ['its test', 'copy.hook.test.tsx'],
+    ['a part split from its test', 'copy.pages.hook.test.tsx'],
+  ])('grades a source given by its path when only %s changed', (_what, test) => {
     const repository = createRepository();
-    repository.writeFiles(TEST);
+    repository.writeFiles({ [`apps/web/site/src/${test}`]: 'export {};\n' });
 
     const { calls } = repository.mutateChanged(0, '1/1', [TESTED_SOURCE]);
 
