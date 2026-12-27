@@ -4,6 +4,7 @@ import {
   MAXIMUM_INTERVAL_MINUTES,
   MINIMUM_INTERVAL_MINUTES,
 } from '@domain/edition-limits.core';
+import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
@@ -29,6 +30,7 @@ interface EditionFormFieldsProps {
   readonly endsAt: EditionFieldBinding;
   readonly intervalMinutes: EditionFieldBinding;
   readonly scheduleErrorKey: ScheduleErrorKey | null;
+  readonly scheduleErrorClassName?: string;
   readonly isSlugLocked: boolean;
   readonly gpxLabel: string;
   readonly gpxFile: File | null;
@@ -46,6 +48,7 @@ export function EditionFormFields({
   endsAt,
   intervalMinutes,
   scheduleErrorKey,
+  scheduleErrorClassName,
   isSlugLocked,
   gpxLabel,
   gpxFile,
@@ -102,7 +105,7 @@ export function EditionFormFields({
         />
       </div>
       <Show when={scheduleErrorKey !== null}>
-        <ErrorText className="short:col-span-full">
+        <ErrorText className={clsx('short:col-span-full', scheduleErrorClassName)}>
           {t(scheduleErrorKey ?? 'admin.setup.ends-before-start')}
         </ErrorText>
       </Show>

@@ -6,7 +6,7 @@ import {
   getAccountWithProfile,
   replaceAccountProfile,
 } from '../auth/auth.service';
-import { getEditionSettings } from '../edition/edition-settings.service';
+import { getEditionSettingsOfExistingEdition } from '../edition/edition-settings.service';
 import {
   buildTeamViews,
   type EditionFacts,
@@ -137,7 +137,7 @@ export async function declareTransferSent(
   now: Date,
 ): Promise<RegistrationView> {
   const request = await getOwnedRequest(accountId, editionSlug);
-  const settings = await getEditionSettings(editionSlug);
+  const settings = await getEditionSettingsOfExistingEdition(editionSlug);
   const allocation = getAllocation(await readEditionAllocation(settings, now), request.id);
   if (allocation.status !== 'holding') throw refuseRegistration('not-holding');
   const profileRefusal = selectRunnerProfileGap(

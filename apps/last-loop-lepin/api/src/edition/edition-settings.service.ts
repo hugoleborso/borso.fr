@@ -22,7 +22,7 @@ import { addWideEventFields } from '../helpers/observability/wide-event.adapter'
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export { EditionNotFoundError };
 export type { EditionSettings } from './edition-settings.core';
-export { isShotgunOpen, selectSeatCounts } from './edition-settings.core';
+export { isShotgunOpen, selectSeatCounts, selectSeatsToGive } from './edition-settings.core';
 
 // @FollowsBlueprint service-read-model
 export async function listOrganiserEmails(): Promise<readonly string[]> {

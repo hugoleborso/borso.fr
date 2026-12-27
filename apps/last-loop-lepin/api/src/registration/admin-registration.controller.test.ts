@@ -61,6 +61,7 @@ const rowsSchema = z.object({
     z.object({
       requestId: z.string(),
       status: z.string(),
+      deadline: z.string().nullable(),
       displayName: z.string(),
       teamName: z.string().nullable(),
       teamCompleteness: z
@@ -367,6 +368,42 @@ describe('admin registration controller', () => {
       expect.objectContaining({ id: louis.requestId, holdingSince: null }),
     );
     expect(readSentNotifications(send)).toEqual([]);
+  });
+
+  it('shows no seat of a deleted edition, to the organiser or to the runner, at every read', async () => {
+    const { camille, louis } = await holdSeatWithOneWaiting();
+    const organiser = await organiserSessionCookie();
+    await removeSetupEdition(REGISTRATION_EDITION);
+    const seatless = { status: 'waitlisted', deadline: null };
+    for (const hours of [1, 2]) {
+      vi.setSystemTime(new Date(AFTER_OPENING.getTime() + hours * HOUR_MS));
+      expect(await listRows(organiser)).toEqual([
+        expect.objectContaining({ requestId: camille.requestId, ...seatless }),
+        expect.objectContaining({ requestId: louis.requestId, ...seatless }),
+      ]);
+      expect(await readMine(camille.cookie)).toEqual(seatless);
+      expect(await readMine(louis.cookie)).toEqual(seatless);
+    }
+    const refunded = await postJson(
+      app,
+      `/api/admin/registrations/${camille.requestId}/refunded`,
+      organiser,
+    );
+    expect(refunded.status).toBe(200);
+    expect(await listRows(organiser)).toContainEqual(
+      expect.objectContaining({ requestId: louis.requestId, ...seatless }),
+    );
+    expect(await readMine(louis.cookie)).toEqual(seatless);
+  });
+
+  it('refuses a declared transfer once the edition is deleted, and names the edition', async () => {
+    const { cookie } = await clickAs('camille');
+    await removeSetupEdition(REGISTRATION_EDITION);
+    const answer = await postJson(app, '/api/me/registration/transfer-declared', cookie, {
+      editionSlug: REGISTRATION_EDITION,
+    });
+    expect(answer.status).toBe(404);
+    expect(refusalSchema.parse(await answer.json()).error).toBe('edition-not-found');
   });
 
   it('gives a freed seat to nobody while its edition is being deleted', async () => {

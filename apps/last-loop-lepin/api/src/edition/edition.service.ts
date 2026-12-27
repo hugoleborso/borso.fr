@@ -27,7 +27,7 @@ import type { GpxMetadata, RaceEdition } from './edition.types';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
-export { isEditionKeptWithin } from './edition.repository';
+export { hasEdition, isEditionKeptWithin } from './edition.repository';
 export {
   EDITION_ALREADY_STARTED_REASON,
   EDITION_ENDS_BEFORE_START_REASON,

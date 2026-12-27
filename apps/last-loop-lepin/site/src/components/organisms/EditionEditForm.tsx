@@ -177,6 +177,7 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
             },
           }}
           scheduleErrorKey={scheduleErrorKey}
+          scheduleErrorClassName="short:-mb-1.5"
           isSlugLocked
           gpxLabel={t('admin.setup.gpx-current', {
             distance: t('common.distance', {

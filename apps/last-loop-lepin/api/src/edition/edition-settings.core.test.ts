@@ -7,6 +7,7 @@ import {
   projectPublicRegistrationSettings,
   selectRelayPriceCents,
   selectSeatCounts,
+  selectSeatsToGive,
 } from './edition-settings.core';
 
 const OPENING = new Date('2027-01-17T11:00:00Z');
@@ -81,6 +82,12 @@ describe('edition settings', () => {
     expect(
       selectSeatCounts({ ...buildDefaultEditionSettings('x'), soloSeats: 3, relaySeats: 2 }),
     ).toEqual({ solo: 3, relay: 2 });
+  });
+
+  it('gives the seats of an edition that is kept, and none of a deleted one', () => {
+    const settings = { ...buildDefaultEditionSettings('x'), soloSeats: 3, relaySeats: 2 };
+    expect(selectSeatsToGive(settings, true)).toEqual({ solo: 3, relay: 2 });
+    expect(selectSeatsToGive(settings, false)).toEqual({ solo: 0, relay: 0 });
   });
 
   it('opens the shotgun at its opening time and not a millisecond before', () => {

@@ -6,8 +6,9 @@ import {
   getEditionSettings,
   getEditionSettingsOfExistingEdition,
   selectSeatCounts,
+  selectSeatsToGive,
 } from '../edition/edition-settings.service';
-import { requireEditionWithin } from '../edition/edition.service';
+import { hasEdition, requireEditionWithin } from '../edition/edition.service';
 import {
   projectPublicRegistrationSettings,
   type PublicRegistrationSettings,
@@ -79,7 +80,9 @@ export async function readEditionAllocation(
   executor?: DatabaseExecutor,
 ): Promise<EditionAllocation> {
   const requests = await listEditionRequests(settings.editionSlug, executor);
-  const allocations = allocateSeats(requests, selectSeatCounts(settings), now);
+  const isEditionKept = await hasEdition(settings.editionSlug, executor);
+  const seats = selectSeatsToGive(settings, isEditionKept);
+  const allocations = allocateSeats(requests, seats, now);
   addWideEventFields({
     'edition.slug': settings.editionSlug,
     'registration.edition_requests': requests.length,

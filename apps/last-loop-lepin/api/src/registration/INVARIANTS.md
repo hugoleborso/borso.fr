@@ -161,6 +161,12 @@ Held by: `admin-registration.controller.test.ts` › gives a freed seat to nobod
 - A refund is recorded once its edition is deleted, and no seat of a deleted edition is handed over.
 Held by: `admin-registration.controller.test.ts` › records a refund once the edition is deleted, and gives its seat to nobody
 
+- An unpaid entry of a deleted edition is read as waiting, with no seat and no deadline, by the organisers and by its runner.
+Held by: `admin-registration.controller.test.ts` › shows no seat of a deleted edition, to the organiser or to the runner, at every read
+
+- A transfer is not declared once its edition is deleted.
+Held by: `admin-registration.controller.test.ts` › refuses a declared transfer once the edition is deleted, and names the edition
+
 - A handover racing the sweep promotes the next runner once and pushes the seat once, and the deadline stays the one the first handover gave.
 Held by: `registration-sweep.service.test.ts` › promotes the next runner once and pushes once when a withdrawal hands its seat over while the sweep runs
 

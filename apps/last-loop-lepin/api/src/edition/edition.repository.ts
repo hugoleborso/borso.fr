@@ -135,6 +135,18 @@ export async function didLockEditionWithin(
   return locked.length > 0;
 }
 
+// @FollowsBlueprint repository-query
+export async function hasEdition(
+  slug: string,
+  executor: DatabaseExecutor = getDatabase(),
+): Promise<boolean> {
+  const found = await executor
+    .select({ slug: editionsTable.slug })
+    .from(editionsTable)
+    .where(eq(editionsTable.slug, slug));
+  return found.length > 0;
+}
+
 export async function isEditionKeptWithin(
   executor: DatabaseExecutor,
   slug: string,

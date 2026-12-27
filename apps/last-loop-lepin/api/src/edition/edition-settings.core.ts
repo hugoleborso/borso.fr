@@ -143,6 +143,13 @@ export function selectSeatCounts(settings: EditionSettings): SeatCounts {
   return { solo: settings.soloSeats, relay: settings.relaySeats };
 }
 
+const NO_SEATS: SeatCounts = { solo: 0, relay: 0 };
+
+// @FollowsBlueprint core-decision
+export function selectSeatsToGive(settings: EditionSettings, isEditionKept: boolean): SeatCounts {
+  return isEditionKept ? selectSeatCounts(settings) : NO_SEATS;
+}
+
 export function isShotgunOpen(settings: EditionSettings, now: Date): boolean {
   return settings.shotgunOpensAt !== null && settings.shotgunOpensAt.getTime() <= now.getTime();
 }
