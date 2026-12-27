@@ -43,7 +43,8 @@ export function useDisconnectAssistant() {
       await refuseUnlessAccepted(await disconnectRoute({ param: { id: grantId } }));
       return grantId;
     },
-    onSuccess: (grantId) => {
+    onSuccess: async (grantId) => {
+      await queryClient.cancelQueries({ queryKey: assistantGrantsKeys.all });
       queryClient.setQueryData<GrantsAnswer>(assistantGrantsKeys.all, (known) =>
         known === undefined
           ? undefined
