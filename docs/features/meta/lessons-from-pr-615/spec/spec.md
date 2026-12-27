@@ -8,7 +8,7 @@ The organisers of Last Loop, who saw last year's race after pressing « Démarre
 
 ### Last Loop
 
-- **K1** The server alone picks the current edition. Creating, changing, starting, finishing, reopening and deleting an edition each answer with `currentEdition`, and the page shows that answer, whatever list it read earlier.
+- **K1** The server alone picks the current edition. Creating, changing, starting, finishing, reopening and deleting an edition each answer with `currentEdition`, and the page shows that answer, whatever list it read earlier. A creation sent from « Nouvelle édition » while an edition exists leaves that tab open, and « Édition en cours » holds the answer.
 - **K2** While the server has not answered, the button pressed says that it is working and the edition stays on the screen. Before, a finished race and a deleted edition left the screen before the answer.
 - **K3** A refused write leaves the edition and what was typed on the screen, says why, and reads the edition again. When another organiser makes the first edition, the creation form that was open stays open, under « Nouvelle édition », typed in or not.
 - **K4** Deleting an edition deletes its passages with its runners, bibs and punches, a passage recorded at the same instant included. Its registrations and its settings stay, because a registration may be paid.
