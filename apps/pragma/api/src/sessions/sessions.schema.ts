@@ -5,7 +5,7 @@ import {
 } from '@domain/input-limits.core';
 import { integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 
 import { pageInputShape, referenceSchema } from '../mcp/tool-input.schema';
 import { SESSION_WINDOWS } from './session-tool.core';

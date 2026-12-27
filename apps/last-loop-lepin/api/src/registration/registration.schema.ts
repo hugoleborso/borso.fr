@@ -1,4 +1,4 @@
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 import { integer, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { isPaymentReference } from '@domain/payment-reference.core';

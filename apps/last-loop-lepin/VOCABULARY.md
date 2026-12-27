@@ -325,7 +325,7 @@ What a person had on the screen of the field a change touches, sent with the cha
 field of an edition, of its settings or of a runner profile. The server refuses the
 change when the stored value is neither the one seen nor the one asked for.
 
-Lives in: `api/src/helpers/persistence/seen-change.core.ts`,
+Lives in: `../../packages/shared/persistence/database/seen-change.core.ts`,
 `site/src/lib/changed-fields.utils.ts`
 
 Invariants: `api/src/edition/INVARIANTS.md`

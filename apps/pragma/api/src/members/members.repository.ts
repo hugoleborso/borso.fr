@@ -15,7 +15,7 @@ import {
   mergeSeenSet,
   refuseUnseenChange,
   type SeenValues,
-} from '../helpers/persistence/seen-change.core';
+} from '@borso/shared/persistence/database/seen-change';
 import { selectWrittenRow } from '../helpers/persistence/written-row.utils';
 import { barTable } from '../bars/bars.schema';
 import { instrumentTable } from '../instruments/instruments.schema';

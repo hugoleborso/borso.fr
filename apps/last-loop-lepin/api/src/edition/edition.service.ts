@@ -1,4 +1,7 @@
-import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
+import {
+  refuseUnseenChange,
+  type SeenValues,
+} from '@borso/shared/persistence/database/seen-change';
 import { DEFAULT_INTERVAL_MINUTES, isEditionScheduleOrdered } from '@domain/edition-limits.core';
 import { type GpxTrack, parseGpx } from '../helpers/gpx/gpx.core';
 import { computeSunriseSunset } from '../helpers/sun/sun.core';

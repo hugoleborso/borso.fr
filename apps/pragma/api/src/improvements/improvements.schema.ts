@@ -1,7 +1,7 @@
 import { IMPROVEMENT_TITLE_MAX_LENGTH } from '@domain/input-limits.core';
 import { pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 
 import { referenceSchema } from '../mcp/tool-input.schema';
 import { DEFAULT_IMPROVEMENT_KIND, IMPROVEMENT_KINDS } from '@domain/improvement.core';

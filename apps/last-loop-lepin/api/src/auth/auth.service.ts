@@ -1,4 +1,7 @@
-import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
+import {
+  refuseUnseenChange,
+  type SeenValues,
+} from '@borso/shared/persistence/database/seen-change';
 import type { DatabaseExecutor } from '../database/client';
 import { listOrganiserEmails } from '../edition/edition-settings.service';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';

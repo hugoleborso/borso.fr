@@ -855,7 +855,7 @@ instruments, a field of a row of any band list.
 The server reads the change against it, merges what touches another part, and
 refuses the later of two changes of the same part.
 
-Lives in: `api/src/helpers/persistence/seen-change.core.ts`, and
+Lives in: `../../packages/shared/persistence/database/seen-change.core.ts`, and
 `domain/setlist-order.core.ts` for an order
 
 Invariants: `api/src/songs/INVARIANTS.md`, `api/src/setlists/INVARIANTS.md`

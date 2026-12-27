@@ -43,7 +43,7 @@ Held by: `edition.service.test.ts` › refuses the second of two names sent at o
   until its author has seen the first.
 Held by: `edition-settings.controller.test.ts` › refuses the second of two changes of one %s, and takes it once its author saw the first
 - A change that asks for the value already stored is accepted, whatever its author saw.
-Held by: `api/src/helpers/persistence/seen-change.core.test.ts` › names no field that types the value the row already holds
+Held by: `../../packages/shared/persistence/database/seen-change.core.test.ts` › names no field that types the value the row already holds
 
 ## Slug
 

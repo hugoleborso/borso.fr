@@ -25,7 +25,10 @@ import {
 import type { DatabaseExecutor } from '../database/client';
 import { didClaimSongWithin } from '../songs/songs.service';
 import { didClaimEverySongWithin } from './setlist-entry.service';
-import { refuseConflictingChange, type SeenValues } from '../helpers/persistence/seen-change.core';
+import {
+  refuseConflictingChange,
+  type SeenValues,
+} from '@borso/shared/persistence/database/seen-change';
 import { removeBreaksSeenWithin } from './setlist-break.repository';
 import { removeEntriesSeenWithin } from './setlist-entry.repository';
 import { listItemsWithin, writeItemOrderWithin } from './setlist-position.service';

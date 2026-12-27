@@ -1,4 +1,4 @@
-import { refuseUnseenChange } from '../helpers/persistence/seen-change.core';
+import { refuseUnseenChange } from '@borso/shared/persistence/database/seen-change';
 import { handOverSeatsWithoutFailing, settleSeats } from '../registration/seat-handover.service';
 import {
   applySettingsChange,

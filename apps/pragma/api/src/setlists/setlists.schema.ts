@@ -16,7 +16,7 @@ import {
 } from '@domain/input-limits.core';
 import { integer, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 import { namedLineupSchema, referenceSchema } from '../mcp/tool-input.schema';
 import { normalizeLineup, type StoredLineupValue } from '@domain/lineup.core';
 import { hasNoDuplicate, isEveryEntryNamed } from './setlists.schema.utils';

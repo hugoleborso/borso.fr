@@ -2,7 +2,7 @@ import { isReorderOfTheSameIds } from '../helpers/ordering/reorder.core';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import type { Lineup } from '@domain/lineup.core';
 import { listOrderConflicts } from '@domain/setlist-order.core';
-import { refuseConflictingChange } from '../helpers/persistence/seen-change.core';
+import { refuseConflictingChange } from '@borso/shared/persistence/database/seen-change';
 import { pickReference, refuseUnresolvedReference, resolveReference } from '../mcp/mcp.service';
 import { comparePositionThenName, foldPlayersIntoInstruments } from './instrument-players.core';
 import { type InstrumentToolView, projectInstrumentForTool } from './instrument-tool.core';

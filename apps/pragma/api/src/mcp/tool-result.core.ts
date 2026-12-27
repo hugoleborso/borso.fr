@@ -1,5 +1,5 @@
 import type { ToolAnswer, ToolOutcome, ToolRefusal, ToolResult } from './mcp.types';
-import { readChangeConflict } from '../helpers/persistence/seen-change.core';
+import { readChangeConflict } from '@borso/shared/persistence/database/seen-change';
 import { readToolRefusal } from './tool-refusal.core';
 
 const INTERNAL_ERROR: ToolRefusal = { error: 'internal-error' };

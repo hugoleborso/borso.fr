@@ -1,7 +1,10 @@
 import { and, asc, eq, isNull, max, ne, or, sql } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
-import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
+import {
+  refuseUnseenChange,
+  type SeenValues,
+} from '@borso/shared/persistence/database/seen-change';
 import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import { selectAudienceChoiceSetlistId, selectNextLinkPosition } from './setlists.core';
 import {

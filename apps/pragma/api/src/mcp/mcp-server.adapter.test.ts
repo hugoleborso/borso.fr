@@ -13,7 +13,7 @@ import type { TaggedFailure } from '../helpers/observability/error-reporting.ada
 import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
 import { answerMcpRequest } from './mcp-server.adapter';
 import type { ToolActor, ToolDefinition } from './mcp.types';
-import { ChangeConflictError } from '../helpers/persistence/seen-change.core';
+import { ChangeConflictError } from '@borso/shared/persistence/database/seen-change';
 import { ToolRefusedError } from './tool-refusal.core';
 
 const SERVER_URL = 'http://localhost/mcp';

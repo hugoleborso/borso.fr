@@ -1,7 +1,7 @@
 import { INSTRUMENT_NAME_MAX_LENGTH } from '@domain/input-limits.core';
 import { boolean, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 import { INSTRUMENT_FAMILIES, INSTRUMENT_ICONS } from '@domain/instrument.core';
 
 export const instrumentTable = pgTable('instrument', {

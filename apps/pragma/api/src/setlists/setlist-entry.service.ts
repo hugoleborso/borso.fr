@@ -12,7 +12,7 @@ import { hasAnyField } from '../helpers/persistence/partial-update.utils';
 import {
   listWrittenFields,
   refuseConflictingChange,
-} from '../helpers/persistence/seen-change.core';
+} from '@borso/shared/persistence/database/seen-change';
 import { hasInsertion, PLAIN_ENTRY, planAppend } from './setlist-entry.core';
 import {
   deleteEntriesWithin,

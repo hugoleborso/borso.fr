@@ -1,5 +1,5 @@
 import { isSameOrder, mergeSetlistItems, ORDER_PART } from '@domain/setlist-order.core';
-import { listConflictingFields } from '../helpers/persistence/seen-change.core';
+import { listConflictingFields } from '@borso/shared/persistence/database/seen-change';
 import { PLAIN_ENTRY } from './setlist-entry.core';
 
 export type ScoreWriteIntent = 'remove' | 'store';
