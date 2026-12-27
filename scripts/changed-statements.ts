@@ -1,12 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import {
-  type FileDiff,
-  listChangedStatements,
-  listSourcesOf,
-  readDiff,
-} from './changed-statements.core.ts';
+import { type FileDiff, listChangedStatements, readDiff } from './changed-statements.core.ts';
+import { listSourcesOf } from './tested-sources.core.ts';
 
 const [mergeBase = '', directory = '.', ...files] = process.argv.slice(2);
 

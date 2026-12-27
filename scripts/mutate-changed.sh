@@ -7,7 +7,7 @@
 # Gated files are the `.core`, `.utils`, `.adapter` and `.hook` modules of each app, the
 # `.core` and `.utils` modules under scripts/, the `.utils` modules of
 # infra/cdk, and the `.core`, `.utils` and `.adapter` modules of packages/. A
-# changed test file pulls in the source `changed-statements.core.ts` finds for it,
+# changed test file pulls in the source `tested-sources.core.ts` finds for it,
 # because weakening a test is how a mutant comes back without the source moving.
 #
 # Only the statements of a module that hold a changed line are mutated, a

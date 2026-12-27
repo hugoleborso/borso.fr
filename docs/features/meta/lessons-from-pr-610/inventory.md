@@ -21,6 +21,7 @@ Swept in a session of its own. Sources: `operator-messages.md`, the friction log
 | 15 | 07:20 | One closed question, then his go to merge | `operator-messages.md` | The change had no spec ended by a go | row 05 | no-op: the go he gives is the rule |
 | 16 | this sweep 07:32 | A probe in a scratch repository was refused for a checkout that discards | this branch's log | The hook reads the command and not where it runs | PR #604 row 23 | no-op: rewritten in one call, as measured there |
 | 17 | this sweep 07:38 | The list of the walk's reads sat under `site/`, where the records check takes it for a screen | the notice of row 04, on this branch's first push | `apps/pragma/test/` already holds such a file | none | fixed: moved there before the pull request |
+| 18 | review of this sweep, 07:39 | The refactor of row 02 would have failed `mutation-shards` on every pull request, so no mutation would have run | report 0739 A02 | The job installs no package, and the new module sat in a file that imports a parser. No test ran the script without `node_modules` | none | fixed: the rule has a module of its own with no import, the job reads the Node version of the repository, and a test runs the script where nothing is installed |
 
 No ADR was added by the merge.
 
@@ -38,7 +39,7 @@ No ADR was added by the merge.
 
 ## Structure
 
-- **Which source a test belongs to.** `scripts/changed-statements.core.ts` owns it. `mutate-changed.sh` reads it through `paths-to-grade.ts`. In a year the whole choice of files and shards would be TypeScript, and the shell would only start Stryker. That is not built.
+- **Which source a test belongs to.** `scripts/tested-sources.core.ts` owns it. `mutate-changed.sh` reads it through `paths-to-grade.ts`. In a year the whole choice of files and shards would be TypeScript, and the shell would only start Stryker. That is not built. This sweep also shortened `not_mutated_by_shards` in the same script, with the same answer.
 - **A database per worker.** `packages/shared/persistence/database/local-schema.setup.ts` owns it. The next application that wants parallel database suites writes two calls.
 - **What a pull request owes.** `scripts/pr/feature-records.core.ts` owns it, for CI, the opening and now the push.
 - **What the walk covers.** `apps/pragma/test/__snapshots__/one-missing-read.txt` lists it.
