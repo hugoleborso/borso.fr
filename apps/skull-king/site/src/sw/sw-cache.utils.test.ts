@@ -6,11 +6,14 @@ import {
   isLiveGamePath,
   isShellPath,
   isShellRequest,
+  SHELL_FONTS,
   SHELL_PATHS,
 } from './sw-cache.utils';
 
 const CARD_FILES = import.meta.glob(['../../public/cards/*']);
 const SERVED_CARDS = Object.keys(CARD_FILES).map((path) => path.replace('../../public', ''));
+const FONT_FILES = import.meta.glob(['../../public/fonts/*.woff2']);
+const SERVED_FONTS = Object.keys(FONT_FILES).map((path) => path.replace('../../public', ''));
 
 // @FollowsBlueprint test-pure-unit
 describe('isShellPath', () => {
@@ -36,6 +39,14 @@ describe('isFingerprintedAssetPath', () => {
   it('refuses anything else', () => {
     expect(isFingerprintedAssetPath('/api/games/ULUL')).toBe(false);
     expect(isFingerprintedAssetPath('/partie/ULUL')).toBe(false);
+  });
+});
+
+describe('SHELL_FONTS', () => {
+  it('names the served file of each lettering for the languages of the site', () => {
+    const lettersOfTheSite = SERVED_FONTS.filter((path) => !path.includes('latin-ext'));
+    expect(SHELL_FONTS.toSorted()).toEqual(lettersOfTheSite.toSorted());
+    expect(SHELL_FONTS.every(isFingerprintedAssetPath)).toBe(true);
   });
 });
 

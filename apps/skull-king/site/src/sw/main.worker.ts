@@ -7,6 +7,7 @@ import {
   isFingerprintedAssetPath,
   isLiveGamePath,
   isShellRequest,
+  SHELL_FONTS,
   SHELL_PATHS,
 } from './sw-cache.utils';
 
@@ -19,7 +20,7 @@ const READ_METHOD = 'GET';
 
 async function fillShellCache(): Promise<void> {
   const cache = await caches.open(SHELL_CACHE);
-  await cache.addAll([...SHELL_PATHS, ...CARD_IMAGES]);
+  await cache.addAll([...SHELL_PATHS, ...SHELL_FONTS, ...CARD_IMAGES]);
 }
 
 async function forgetEarlierCaches(): Promise<void> {

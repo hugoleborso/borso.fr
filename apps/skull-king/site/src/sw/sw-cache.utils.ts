@@ -2,6 +2,11 @@ import { CARD_IMAGES } from '../lib/card-faces.core';
 
 const FINGERPRINTED_ASSET_PREFIXES = ['/assets/', '/icons/', '/fonts/'] as const;
 
+export const SHELL_FONTS = [
+  '/fonts/inter-latin-5.3.1.woff2',
+  '/fonts/pirata-one-latin-5.3.1.woff2',
+] as const;
+
 export const SHELL_PATHS = ['/', '/index.html', '/manifest.webmanifest'] as const;
 
 const LIVE_API_PREFIX = '/api/';

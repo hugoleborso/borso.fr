@@ -61,6 +61,7 @@ O4 does not cover them, because each one is wrong before or beside the message.
 - **G2** A refusal of the server reads as a sentence in each locale, never as « API 400 ».
 - **G3** A punch that looked done, or a punch that looked cancelled, says that it failed on the tab opened since.
 - **G4** The page of the organisers shows the latest failure alone, under its tabs, whichever tab is open, and does not scroll at 375 x 553, with a name of up to 120 characters in ordinary words. The name is whole, and written smaller past 40 characters, as `docs/features/last-loop-lepin/screens-fit/spec/spec.md` rules. 120 capital W in one word fit no size, and may scroll.
+- **G14** Runners or punches that were never read are not announced as none. The count reads « — ».
 - **G5** A long name stays inside the live feed, and clear of the lines of its row in the follow sheet.
 - **G6** The follow sheet opens without the failure of a follow pressed in the list before. A refused waiver says so under « Signer », and at the bottom of the page when another tab is open.
 
@@ -73,12 +74,12 @@ O4 does not cover them, because each one is wrong before or beside the message.
 - **G8** Only a refused move of the table (E1) crosses screens. It leaves when the table moves, from any phone, or when the game is left. Any other failure is told only where the action was made.
 - **G9** After a refused change, the pirate sheet draws again the pirate the table keeps, and the message stays until the next try.
 - **G10** At 320 px wide, the labels of the pirate sheet are read in full.
+- **G13** Skull King: a screen opened offline for the first time shows its cards and the lettering of its titles. The site serves its own fonts, so no font host sees the players, and keeps every card and both fonts from the first visit.
 
 ### Talos
 
 - **G11** The failure message covers neither the close button of a sheet nor the quick form.
 - **G12** A refused edit of a task gives back what was typed, while its row is still on the screen.
-- **G13** Skull King: a screen opened offline for the first time shows its cards. The site keeps every card from the first visit.
 
 ## Out of scope
 
