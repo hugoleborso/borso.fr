@@ -14,3 +14,6 @@
 2026-12-26	session-start	context	1
 2026-12-27	knowledge-triggers	context	1
 2026-12-27	no-swallowed-push	refuse	1
+2026-12-27	agent-work-folder	acted	2
+2026-12-27	knowledge-triggers	context	1
+2026-12-27	worktree-dependencies	context	4

@@ -1,6 +1,6 @@
 # ADR-2026-12-26T1214: Archipel's tiles, tokens and ports are pictures rendered by the same Blender scripts as its pieces
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-26
 - **Deciders:** hugoleborso
 - **Tags:** archipel-lagoon-look, site, rendering, art

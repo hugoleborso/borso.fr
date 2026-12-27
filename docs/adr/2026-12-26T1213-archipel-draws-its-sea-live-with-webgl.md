@@ -1,6 +1,6 @@
 # ADR-2026-12-26T1213: Archipel draws its sea live in one WebGL shader of its own
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-26
 - **Deciders:** hugoleborso
 - **Tags:** archipel-lagoon-look, site, rendering

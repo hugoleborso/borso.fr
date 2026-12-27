@@ -1,6 +1,6 @@
 # ADR-2026-12-26T1212: Archipel takes the lagoon of its icon, white round panels, and Paytone One, Figtree and Oxanium
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-26
 - **Deciders:** hugoleborso
 - **Tags:** archipel-lagoon-look, site, design, dependencies
