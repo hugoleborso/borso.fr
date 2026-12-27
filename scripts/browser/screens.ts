@@ -18,9 +18,15 @@ const HIDDEN_CONTROLS = `(() => {
   return [...document.querySelectorAll('a[href],button,input,select,textarea')].filter((control) => control.checkVisibility({ visibilityProperty: true }) && !isInList(control.parentElement)).flatMap((control) => {
     const { left, right, top, bottom, width, height } = control.getBoundingClientRect();
     if (width < 8 || height < 8) return [];
-    const [centre, middle] = [left + width / 2, top + height / 2];
-    const across = [left + 3, left + width / 4, centre, right - width / 4, right - 3].map((x) => [x, middle]);
-    const isHidden = [...across, [centre, top + 3], [centre, bottom - 3]].some(([x, y]) => {
+    const radius = getComputedStyle(control).borderTopLeftRadius;
+    const [curveX, curveY] = [width, height].map((side) => Math.max(1, radius.endsWith('%') ? (side * parseFloat(radius)) / 100 : Math.min(parseFloat(radius), width / 2, height / 2)));
+    const isOutsideTheCurve = (x, y) => {
+      const intoX = Math.max(left + curveX - x, x - right + curveX, 0) / curveX;
+      const intoY = Math.max(top + curveY - y, y - bottom + curveY, 0) / curveY;
+      return intoX > 0 && intoY > 0 && Math.hypot(intoX, intoY) > 0.95;
+    };
+    const points = [left + 3, left + width / 4, left + width / 2, right - width / 4, right - 3].flatMap((x) => [top + 3, top + height / 2, bottom - 3].map((y) => [x, y]));
+    const isHidden = points.filter(([x, y]) => !isOutsideTheCurve(x, y)).some(([x, y]) => {
       const hit = document.elementFromPoint(x, y);
       if (hit === null) return true;
       const modal = hit.closest('dialog:modal');
