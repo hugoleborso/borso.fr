@@ -50,5 +50,5 @@ No report of a lost change exists, so this guards against one. It repairs nothin
 
 | Decision | Why |
 | --- | --- |
-| A start, a finish, a reopening and a deletion show once the server has answered, with the button waiting | Shown before the answer, each one removed the panel that has to say the refusal |
+| A start, a finish, a reopening and a deletion show once the server has answered, even when the read that follows fails, with the button waiting | Shown before the answer, each one removed the panel that has to say the refusal |
 | A payment on a deleted edition is refused | It left a runner of an edition that is gone |

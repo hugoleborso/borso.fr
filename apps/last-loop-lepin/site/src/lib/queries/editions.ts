@@ -1,4 +1,6 @@
+import { selectCurrentEdition } from '@domain/edition-selection.core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { InferResponseType } from 'hono/client';
 import { api, readApiError } from '../api';
 
 // @FollowsBlueprint query-module
@@ -8,6 +10,10 @@ export const editionKeys = {
   current: () => [...editionKeys.all, 'current'] as const,
   detail: (slug: string) => [...editionKeys.all, 'detail', slug] as const,
 };
+
+type CachedCurrentEdition = InferResponseType<typeof api.api.editions.current.$get>;
+
+type CachedEditionList = InferResponseType<typeof api.api.editions.$get>;
 
 export type CreateEditionVariables = Parameters<typeof api.api.admin.editions.$post>[0]['json'];
 
@@ -95,7 +101,16 @@ export function useDeleteEdition() {
       if (!response.ok) throw await readApiError(response);
       return response.json();
     },
-    onSuccess: async () => {
+    onSuccess: async ({ slug }) => {
+      const list = queryClient.setQueryData<CachedEditionList>(editionKeys.list(), (cached) =>
+        cached === undefined
+          ? cached
+          : { editions: cached.editions.filter((edition) => edition.slug !== slug) },
+      );
+      queryClient.setQueryData<CachedCurrentEdition>(editionKeys.current(), (cached) => {
+        if (cached?.edition?.slug !== slug) return cached;
+        return { edition: list === undefined ? null : selectCurrentEdition(list.editions) };
+      });
       await queryClient.invalidateQueries({ queryKey: editionKeys.all });
     },
   });
@@ -113,7 +128,21 @@ export function useTransitionEditionStatus() {
       if (!response.ok) throw await readApiError(response);
       return response.json();
     },
-    onSuccess: async () => {
+    onSuccess: async ({ slug, status }) => {
+      queryClient.setQueryData<CachedEditionList>(editionKeys.list(), (cached) =>
+        cached === undefined
+          ? cached
+          : {
+              editions: cached.editions.map((edition) => {
+                if (edition.slug !== slug) return edition;
+                return { ...edition, status };
+              }),
+            },
+      );
+      queryClient.setQueryData<CachedCurrentEdition>(editionKeys.current(), (cached) => {
+        if (cached?.edition?.slug !== slug) return cached;
+        return { edition: { ...cached.edition, status } };
+      });
       await queryClient.invalidateQueries({ queryKey: editionKeys.all });
     },
   });

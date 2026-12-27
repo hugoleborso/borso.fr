@@ -114,7 +114,7 @@ will return.
 
 | It can | Optimistic | `onMutate` writes the predicted state and `onError` restores the snapshot. Nothing refetches. `query-optimistic-mutation`. |
 | Everything but the identifier | Optimistic insert | `onMutate` writes the row under an identifier the client generates and keeps it in the context, and `onSuccess` swaps that row for the one the response carries. Nothing refetches. `query-optimistic-insert`. |
-| It cannot | Pessimistic | No `onMutate`. `onSuccess` invalidates the affected key, and the header says why the optimistic path is refused. `query-pessimistic-mutation`. |
+| It cannot | Pessimistic | No `onMutate`. `onSuccess` writes what the response holds, then invalidates the affected key, and the header says why the optimistic path is refused. `query-pessimistic-mutation`. |
 | No cached query holds the result | Uncached | A `mutationFn` and nothing else, with the header naming whatever does surface the write. `query-uncached-mutation`. |
 
 `onError` puts back the list as it was before its own write, so alone it would
@@ -154,11 +154,12 @@ beside an optimistic write of `editionKeys.list()` passes on its own.
 the opposite reason.
 
 Before reaching for that, ask whether the projection is derivable, because it
-usually is. `current` on `last-loop-lepin` is a pure selection over the very
-list the mutation just rewrote, so it lives in `apps/last-loop-lepin/domain/`
-and both sides apply it: the endpoint to answer the first read, and `onMutate`
-to keep the answer current without one. A refetch is the fallback for a
-projection the client genuinely cannot compute, not the first move.
+usually is. `current` on `last-loop-lepin` is a pure selection over the list of
+editions, so it lives in `apps/last-loop-lepin/domain/` and both sides apply it:
+the endpoint to answer a read, and the `onSuccess` of a deletion to name the
+edition that is left, even when the read that follows fails. A refetch alone is
+the fallback for a projection the client genuinely cannot compute, not the first
+move.
 
 The two accounts are
 [`docs/dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md`](../dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md)
