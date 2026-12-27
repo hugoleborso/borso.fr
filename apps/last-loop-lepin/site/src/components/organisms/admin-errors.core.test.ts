@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
 import { RunnerPhotoRejectedError, RunnerPhotoUploadFailedError } from './runner-photo.errors';
 import {
+  SETTINGS_SAVE_FAILURE,
   selectEditionDeleteError,
   selectEditionWriteError,
   selectPunchError,
+  selectRegistrationActionError,
   selectRunnerCreateError,
 } from './admin-errors.core';
 
@@ -169,5 +171,24 @@ describe('selectPunchError', () => {
     expect(selectPunchError(new TypeError('Failed to fetch'), 'Alice').key).toBe(
       'self-punch.no-connection',
     );
+  });
+});
+
+describe('selectRegistrationActionError', () => {
+  it('reads the refusal of the server', () => {
+    const refusal = new ApiError(409, { error: 'edition-not-found' });
+    expect(selectRegistrationActionError(refusal).key).toBe('registration.error.edition-not-found');
+  });
+
+  it('reads a lost connection as a generic failure', () => {
+    expect(selectRegistrationActionError(new TypeError('Failed to fetch')).key).toBe(
+      'registration.error.generic',
+    );
+  });
+});
+
+describe('SETTINGS_SAVE_FAILURE', () => {
+  it('says that the save failed', () => {
+    expect(SETTINGS_SAVE_FAILURE.key).toBe('admin.config.save-failed');
   });
 });
