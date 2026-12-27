@@ -38,7 +38,7 @@ const MARK_CLASS: Readonly<Record<SeatLook, string>> = {
   line: '[--status-drop:-0.25rem]',
   open: '[--status-drop:-0.25rem] narrow:[--status-drop:1px] narrow:[zoom:0.72]',
   'open-over-name': '[--status-drop:1px] [zoom:0.72]',
-  beside: '[--status-drop:-0.25rem]',
+  beside: '[--status-drop:-0.25rem] [--status-side:0rem]',
   below: '[--status-drop:-0.25rem]',
 };
 const ROBOT_MARGIN = 2;
@@ -89,7 +89,7 @@ function SeatMark({ panel, size }: { readonly panel: PanelState; readonly size: 
       )}
       {status === null ? null : (
         <span
-          className="bg-panel text-ink ring-ink absolute -right-1 bottom-(--status-drop) inline-flex size-4 items-center justify-center rounded-full ring-1"
+          className="bg-panel text-ink ring-ink absolute right-(--status-side,-0.25rem) bottom-(--status-drop) inline-flex size-4 items-center justify-center rounded-full ring-1"
           data-seat-status
         >
           <GameIcon concept={status} size={STATUS_SIZE} />

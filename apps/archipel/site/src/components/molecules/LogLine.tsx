@@ -40,7 +40,12 @@ function OtherSeat({
 }) {
   if (seat === null) return null;
   return (
-    <span className={clsx('inline-flex items-center gap-1', isInOneLine ? 'min-w-18' : 'min-w-0')}>
+    <span
+      className={clsx(
+        'inline-flex items-center gap-1',
+        isNamed && isInOneLine ? 'min-w-18' : 'min-w-0',
+      )}
+    >
       <SeatFace colour={seat.colour} isBot={seat.isBot} size={OTHER_FACE_SIZE} withBust />
       <span
         className={

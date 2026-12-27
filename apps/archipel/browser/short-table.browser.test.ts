@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
+  dealTo,
+  HAND,
   launchStage,
   measureSeats,
+  offer,
   openBuild,
   openTable,
+  startMain,
   waitUntilStill,
 } from './browser-table.test-utils';
 import { measureFit } from './short-phone.test-utils';
@@ -56,6 +60,7 @@ describe('a table of six on the smallest phone in Safari', () => {
     await table.page.locator('[data-answer]').first().waitFor();
     for (const window of [PHONE, WIDER_PHONE_IN_SAFARI, PHONE_IN_SAFARI]) {
       await table.page.setViewportSize(window);
+      await waitUntilStill(table.page);
       expect(await measureActionGap(table.page)).toBeGreaterThanOrEqual(0);
       for (const answer of await measureAnswers(table.page)) {
         expect(answer).toMatchObject({ isShaved: false });
@@ -88,10 +93,26 @@ describe('a table of six on the smallest phone in Safari', () => {
       const { smallestText } = await measureFit(table.page);
       expect(smallestText).toBeGreaterThanOrEqual(SMALLEST_TEXT);
       await table.page.setViewportSize(NARROW_PHONE);
+      await waitUntilStill(table.page);
       const narrow = await measureSeats(table.page);
       expect(narrow.filter(({ hasStatus }) => hasStatus)).toHaveLength(5);
       for (const seat of narrow) expect(seat.faults).toEqual([]);
       await table.close();
+    },
+  );
+
+  it.each([PHONE, WIDER_PHONE_IN_SAFARI, NARROW_PHONE, SIDEWAYS_PHONE])(
+    'keeps the state of each of four players off their cards at $width px',
+    async (window) => {
+      const { address, browser } = requireStage();
+      for (const hand of [HAND, { wood: 2 }]) {
+        const table = await openTable(browser, address, dealTo(startMain('base', 0), hand), window);
+        await table.play(0, offer(0));
+        const seats = await measureSeats(table.page);
+        expect(seats.filter(({ hasStatus }) => hasStatus)).toHaveLength(3);
+        for (const seat of seats) expect(seat.faults).toEqual([]);
+        await table.close();
+      }
     },
   );
 
@@ -114,6 +135,8 @@ describe('a table of six on the smallest phone in Safari', () => {
     const table = await openTable(browser, address, startSpyOfSix(), PHONE_IN_SAFARI);
     await table.page.getByRole('button', { name: /^Cartes progrès/ }).click();
     await table.page.getByRole('button', { name: 'Espion' }).click();
+    await table.page.getByRole('button', { name: 'Espion', pressed: true }).waitFor();
+    await waitUntilStill(table.page);
     const { scrolling, unreachable } = await measureFit(table.page);
     expect(scrolling).toEqual([]);
     expect(unreachable).toEqual([]);

@@ -26,9 +26,9 @@ const TERMS = { give: { wood: 1 }, receive: { ore: 1 } };
 const LATER_THAN_THE_TEST = '2099-12-21T00:00:00.000Z';
 const CODE = 'KX7PQ';
 const OWN_SEAT: SeatIndex = 0;
+const STATUS_RING = 1;
 const DRAWN = { developmentCard: 'knight' } as const;
 const WITHOUT_LIVE_SEA = ['--disable-3d-apis'];
-const ANSWER_READ = 'answer-read';
 const REFUSED_STATUS = 409;
 const MISSING_STATUS = 404;
 
@@ -167,35 +167,18 @@ export async function openTable(
   await page.addInitScript((key) => {
     localStorage.setItem(key, 'token');
   }, composeSeatTokenKey(CODE));
-  await page.addInitScript((event) => {
-    const ask = fetch.bind(globalThis);
-    globalThis.fetch = async (...request) => {
-      const response = await ask(...request);
-      const read = response.json.bind(response);
-      response.json = async () => {
-        const answer: { view?: { revision: number } } = await read();
-        dispatchEvent(new Event(`${event} ${answer.view?.revision}`));
-        return answer;
-      };
-      return response;
-    };
-  }, ANSWER_READ);
   await page.goto(new URL(CODE, address).href);
   await page.locator('[data-board] [role=button], [data-board] image').first().waitFor();
   const show = async (next: GameState) => {
     state = next;
-    await page.evaluate(async (read) => {
-      const drawFrame = async () =>
-        await new Promise((resolve) => {
-          requestAnimationFrame(resolve);
-        });
-      await new Promise((resolve) => {
-        addEventListener(read, resolve, { once: true });
-        document.dispatchEvent(new Event('visibilitychange'));
-      });
-      await drawFrame();
-      await drawFrame();
-    }, `${ANSWER_READ} ${next.revision}`);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.locator(`[data-revision="${next.revision}"]`).waitFor();
+    const isMotionReduced = await page.evaluate(
+      () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+    );
+    if (!isMotionReduced) return;
+    await page.locator('[data-roll-hold]').waitFor({ state: 'detached' });
+    await waitUntilStill(page);
   };
   return {
     page,
@@ -214,18 +197,27 @@ export async function openTable(
 
 export async function waitUntilStill(page: Page): Promise<void> {
   await page.evaluate(async () => {
-    const ending = document
-      .getAnimations()
-      .filter((animation) => Number.isFinite(animation.effect?.getComputedTiming().endTime));
+    // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
+    const listMoving = () =>
+      document
+        .getAnimations()
+        .filter(
+          ({ playState, effect }) =>
+            playState !== 'finished' && Number.isFinite(effect?.getComputedTiming().endTime),
+        );
     const drawn = [...document.querySelectorAll('image')].map(({ href }) =>
       Object.assign(new Image(), { src: href.baseVal }).decode(),
     );
-    await Promise.all([document.fonts.ready, ...drawn, ...ending.map(({ finished }) => finished)]);
+    await Promise.all([document.fonts.ready, ...drawn]);
+    for (let moving = listMoving(); moving.length > 0; moving = listMoving()) {
+      await Promise.allSettled(moving.map(({ finished }) => finished));
+    }
   });
 }
 
 export async function openBuild(page: Page): Promise<void> {
   await page.locator('[data-testid=build-button]').click();
+  await page.getByRole('dialog').waitFor();
 }
 
 export function dealTo(state: GameState, hand: HandCardCounts): GameState {
@@ -252,7 +244,7 @@ export function offer(from: SeatIndex): Action {
 }
 
 export async function measureSeats(page: Page) {
-  return await page.evaluate(() => {
+  return await page.evaluate((statusRing) => {
     const seats = [...document.querySelectorAll('button[data-seat]')];
     return seats.map((seat) => {
       const frame = seat.getBoundingClientRect();
@@ -294,13 +286,14 @@ export async function measureSeats(page: Page) {
       );
       const status = seat.querySelector('[data-seat-status]')?.getBoundingClientRect();
       const name = seat.querySelector('[data-seat-name]')?.getBoundingClientRect();
-      const isNameCovered =
+      const cards = seat.querySelector('[data-hand-count] svg')?.getBoundingClientRect();
+      const isUnderStatus = (part: DOMRect | undefined, ring: number) =>
         status !== undefined &&
-        name !== undefined &&
-        status.left < name.right &&
-        status.right > name.left &&
-        status.bottom > name.top &&
-        status.top < name.bottom;
+        part !== undefined &&
+        status.left - ring < part.right &&
+        status.right + ring > part.left &&
+        status.bottom + ring > part.top &&
+        status.top - ring < part.bottom;
       return {
         seat: Number(seat.getAttribute('data-seat')),
         isOpen: seat.getAttribute('aria-current') === 'true',
@@ -313,9 +306,10 @@ export async function measureSeats(page: Page) {
         faults: [
           ...spilled.map(({ name: part }) => `${part} spills`),
           ...overlaps,
-          ...(isNameCovered ? ['status over name'] : []),
+          ...(isUnderStatus(name, 0) ? ['status over name'] : []),
+          ...(isUnderStatus(cards, statusRing) ? ['status over cards'] : []),
         ],
       };
     });
-  });
+  }, STATUS_RING);
 }

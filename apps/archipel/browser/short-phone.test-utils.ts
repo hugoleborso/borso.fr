@@ -3,7 +3,7 @@ import { makeFixtureSettings } from '@site/components/organisms/board-fixtures.c
 import type { PlayerView } from '@site/lib/account/account.queries';
 import type { StatisticsAnswer } from '@site/lib/history/history.queries';
 import type { Browser, Page } from 'playwright';
-import type { ViewportSize } from './browser-table.test-utils';
+import { type ViewportSize, waitUntilStill } from './browser-table.test-utils';
 
 const MISSING_STATUS = 404;
 const REFUSED_STATUS = 409;
@@ -119,6 +119,7 @@ export const SCREENS: readonly {
     path: 'history/KX7PQ/stats',
     prepare: async (page) => {
       await page.getByRole('tab', { name: 'Ressources' }).click();
+      await page.getByRole('tab', { name: 'Ressources', selected: true }).waitFor();
     },
   },
   {
@@ -161,9 +162,7 @@ export async function openScreen(
   await page.goto(new URL(path, address).href);
   await page.waitForLoadState('networkidle');
   await prepare?.(page);
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-  });
+  await waitUntilStill(page);
   return page;
 }
 

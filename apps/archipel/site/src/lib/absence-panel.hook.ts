@@ -13,7 +13,10 @@ export function useAbsencePanel(current: AbsenceSummary | null, isAway: boolean)
   const [isAnswered, setIsAnswered] = useState(false);
   const isNews = isAway && current !== null && current !== kept;
   const isOver = !isAway && isAnswered;
-  if (isNews) setKept(current);
+  if (isNews) {
+    setKept(current);
+    setIsAnswered(false);
+  }
   if (isOver) {
     setKept(null);
     setIsAnswered(false);

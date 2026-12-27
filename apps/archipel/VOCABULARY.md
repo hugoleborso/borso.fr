@@ -1157,9 +1157,9 @@ Lives in: `site/src/lib/seat-strip.core.ts`, `site/src/components/organisms/Seat
 
 ## Board strip
 
-The strip over the top of the board: the menu, the clock, the reactions and the last
-dice. The board opens clear of it. On a phone in a rush, the clock everyone shares
-leaves it for the end of the row of seats.
+The strip over the top of the board: the menu, the clock, the reactions, the pause of a
+rush and the last dice. The board opens clear of it. On a phone in a rush, the clock
+everyone shares leaves it for the end of the row of seats.
 
 Lives in: `site/src/components/organisms/BoardTopStrip.tsx`
 

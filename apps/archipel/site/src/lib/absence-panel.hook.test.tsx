@@ -69,6 +69,17 @@ describe('useAbsencePanel', () => {
     expect(result.current).toMatchObject({ isOpen: false, summary: null });
   });
 
+  it('keeps a summary told after a press that did not bring the seat back', () => {
+    const { result, rerender } = openPanel({ current: ONE_TURN, isAway: true });
+    act(() => result.current.answer());
+    const later = summarise(3);
+    rerender({ current: later, isAway: true });
+    rerender(HERE);
+    expect(result.current).toMatchObject({ isOpen: true, summary: later });
+    act(() => result.current.answer());
+    expect(result.current).toMatchObject({ isOpen: false, summary: null });
+  });
+
   it('closes with the return of the seat once answered, and opens again for a new absence', () => {
     const { result, rerender } = openPanel({ current: ONE_TURN, isAway: true });
     act(() => result.current.answer());

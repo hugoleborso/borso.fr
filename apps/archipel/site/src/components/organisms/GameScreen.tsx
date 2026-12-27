@@ -98,6 +98,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const refusalLabel =
     lastRefusal === null ? '' : translateLog(selectRefusalLabelKey(lastRefusal.refusal));
   const blockerMover = screen.selectBlockerMover(view);
+  const isTall = cities.requiresTallTable(view.settings.expansions);
   const shownView = cities.aimProgressCard(hand.previewPlacement(view, awaited), aim.kind);
   const cancelAim = aim.kind === null ? null : aim.cancel;
   const onBoardAction = (action: Action) => {
@@ -156,7 +157,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   );
 
   return (
-    <TableColumn isTall={cities.requiresTallTable(view.settings.expansions)}>
+    <TableColumn isTall={isTall} revision={view.revision}>
       {tumbling === null ? null : <RollHold key={tumbling} onRest={settle} />}
       <TableSideColumn
         view={shown.view}

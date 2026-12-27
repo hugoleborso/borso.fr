@@ -26,10 +26,8 @@ const VIEWPORTS = [
   { width: 375, height: 667 },
   { width: 375, height: 540 },
 ];
-const TIGHT_VIEWPORTS = [
-  { width: 320, height: 568 },
-  { width: 667, height: 375 },
-];
+const SMALLEST_PHONE = { width: 320, height: 568 };
+const TIGHT_VIEWPORTS = [SMALLEST_PHONE, { width: 667, height: 375 }];
 const GAMES = ['base', 'cities'] as const;
 const WIDE_TABLE_WIDTH = 1024;
 const LEAST_ICON_SIZE = 32;
@@ -46,6 +44,9 @@ const ROLLS: readonly DicePair[] = [
   [5, 6],
   [6, 6],
 ];
+const WIDEST_FACE_GAP = 8;
+const LEAST_DICE_GAP = 5;
+const LONGEST_CLOCK_SECONDS = 599;
 const STILL_PARTS = ['hand', 'bank', 'action-row'];
 
 const requireStage = launchStage();
@@ -76,8 +77,22 @@ async function openStage(state: GameState, viewport: { width: number; height: nu
   return await openTable(browser, address, state, viewport);
 }
 
+function startClocked(name: (typeof GAMES)[number]): GameState {
+  const opening = startMain(name, 0);
+  const deadline = new Date(Date.now() + LONGEST_CLOCK_SECONDS * 1000).toISOString();
+  const eventDie = name === 'cities' ? 'trade' : null;
+  const roll = { dice: [4, 4], eventDie, revision: opening.revision, roller: 0 } as const;
+  return {
+    ...opening,
+    settings: { ...opening.settings, turnTimerSeconds: 600 },
+    deadlines: [{ kind: 'turn-timer', seat: 0, at: deadline }],
+    diceHistory: [...opening.diceHistory, roll],
+  };
+}
+
 async function measureOnce({ page }: BrowserTable, shown: string) {
   await page.locator(shown).first().waitFor();
+  await waitUntilStill(page);
   return await measureTable(page);
 }
 
@@ -91,6 +106,19 @@ async function readClippedLine(page: Page): Promise<string | null> {
       return top < box.top || bottom > box.bottom || right > box.right;
     });
     return isCut ? button.textContent : null;
+  });
+}
+
+async function measureWidestFaceGap(page: Page): Promise<number> {
+  return await page.evaluate(() => {
+    const gains = [...document.querySelectorAll('[data-testid=log-button] [data-testid=log-gain]')];
+    const gaps = gains.flatMap((gain) => {
+      const [seat, card] = gain.children;
+      const face = seat?.matches('[data-card]') === false ? seat.firstElementChild : null;
+      if (face === null || card === undefined) return [];
+      return [card.getBoundingClientRect().left - face.getBoundingClientRect().right];
+    });
+    return Math.max(0, ...gaps);
   });
 }
 
@@ -251,32 +279,6 @@ describe.each(VIEWPORTS)('the board on a window of $width by $height px', (viewp
     },
   );
 
-  it('gives each button of the strip above the board a touch area of 44 px', async () => {
-    const table = await openStage(startMain('base', 0), viewport);
-    const buttons = table.page.locator('[data-testid=board-top-strip] button');
-    expect(await buttons.count()).toBe(2);
-    const missed = await buttons.evaluateAll(
-      (all, reach) =>
-        all.flatMap((button) => {
-          const { left, top, width, height } = button.getBoundingClientRect();
-          const [x, y] = [left + width / 2, top + height / 2];
-          const edges = [
-            [x - reach, y],
-            [x + reach, y],
-            [x, y - reach],
-            [x, y + reach],
-          ] as const;
-          return edges.filter(([across, down]) => {
-            const hit = document.elementFromPoint(across, down);
-            return hit === null || !button.contains(hit);
-          });
-        }),
-      TOUCH_REACH,
-    );
-    expect(missed).toEqual([]);
-    await table.close();
-  });
-
   it('stays still through a steal the server settles alone', async () => {
     const opening = startMain('base', 0);
     const table = await openStage(opening, viewport);
@@ -308,29 +310,6 @@ describe.each(VIEWPORTS)('the board on a window of $width by $height px', (viewp
     await table.close();
   });
 
-  it.each(BOARD_FIXTURE_NAMES)(
-    'shows the whole log line of every roll of a %s game',
-    async (name) => {
-      const table = await openStage(dealTo(startMain(name, 1), {}), viewport);
-      const shapes = table.page.locator('[data-testid=log-button][data-shape=wide]');
-      expect(await shapes.count()).toBe(viewport.width >= WIDE_TABLE_WIDTH ? 0 : 1);
-      const lines: (string | null)[] = [];
-      const gains: number[] = [];
-      for (const dice of ROLLS) {
-        const { turn, revision, ...rest } = table.read();
-        if (turn === null) throw new Error('nobody plays');
-        const opening = { ...turn, seat: 1, hasRolled: false } as const;
-        await table.show({ ...rest, phase: 'roll', turn: opening, revision: revision + 1 });
-        await table.play(1, { type: 'roll' }, { dice, eventDie: 'trade', progressCards: [] });
-        gains.push(await table.page.locator('[data-testid=log-gain]').count());
-        lines.push(await readClippedLine(table.page));
-      }
-      expect(Math.max(...gains)).toBeGreaterThan(0);
-      expect(lines.filter((line) => line !== null)).toEqual([]);
-      await table.close();
-    },
-  );
-
   it('draws build icons of 32 px or more', async () => {
     const table = await openStage(startMain('cities', 0), viewport);
     await openBuild(table.page);
@@ -348,18 +327,94 @@ describe.each(VIEWPORTS)('the board on a window of $width by $height px', (viewp
     const table = await openStage(startMain('cities', 0), viewport);
     const board = await table.page.locator('[data-board]').boundingBox();
     const spots = table.page.locator('[data-board] g[role=button]');
+    const choice = table.page.locator('[data-testid=board-choice]');
     const count = await spots.count();
     expect(count).toBeGreaterThan(0);
     for (let index = 0; index < count; index += 1) {
       await spots.nth(index).press('Enter');
-      const bubble = await table.page.locator('[data-testid=board-choice]').boundingBox();
+      await choice.waitFor();
+      await waitUntilStill(table.page);
+      const bubble = await choice.boundingBox();
       if (board === null || bubble === null) throw new Error('nothing to measure');
       expect(bubble.x).toBeGreaterThanOrEqual(board.x);
       expect(bubble.y).toBeGreaterThanOrEqual(board.y);
       expect(bubble.x + bubble.width).toBeLessThanOrEqual(board.x + board.width);
       expect(bubble.y + bubble.height).toBeLessThanOrEqual(board.y + board.height);
       await table.page.keyboard.press('Escape');
+      await choice.waitFor({ state: 'detached' });
     }
     await table.close();
   });
 });
+
+describe.each([...VIEWPORTS, SMALLEST_PHONE])(
+  'the latest line of the log on a window of $width by $height px',
+  (viewport) => {
+    it.each(BOARD_FIXTURE_NAMES)(
+      'shows the whole log line of every roll of a %s game',
+      async (name) => {
+        const table = await openStage(dealTo(startMain(name, 1), {}), viewport);
+        const shapes = table.page.locator('[data-testid=log-button][data-shape=wide]');
+        expect(await shapes.count()).toBe(viewport.width >= WIDE_TABLE_WIDTH ? 0 : 1);
+        const lines: (string | null)[] = [];
+        const gains: number[] = [];
+        const gaps: number[] = [];
+        for (const dice of ROLLS) {
+          const { turn, revision, ...rest } = table.read();
+          if (turn === null) throw new Error('nobody plays');
+          const opening = { ...turn, seat: 1, hasRolled: false } as const;
+          await table.show({ ...rest, phase: 'roll', turn: opening, revision: revision + 1 });
+          await table.play(1, { type: 'roll' }, { dice, eventDie: 'trade', progressCards: [] });
+          gains.push(await table.page.locator('[data-testid=log-gain]').count());
+          lines.push(await readClippedLine(table.page));
+          gaps.push(await measureWidestFaceGap(table.page));
+        }
+        expect(Math.max(...gains)).toBeGreaterThan(0);
+        expect(lines.filter((line) => line !== null)).toEqual([]);
+        expect(Math.max(...gaps)).toBeLessThanOrEqual(WIDEST_FACE_GAP);
+        await table.close();
+      },
+    );
+  },
+);
+
+describe.each([...VIEWPORTS, ...TIGHT_VIEWPORTS])(
+  'the strip above the board on a window of $width x $height px',
+  (viewport) => {
+    it.each(GAMES)(
+      'gives each button a touch area of 44 px, clear of the clock and the dice, in a %s game',
+      async (name) => {
+        const table = await openStage(startClocked(name), viewport);
+        const strip = table.page.locator('[data-testid=board-top-strip]');
+        expect(await strip.getByRole('timer').count()).toBe(1);
+        expect(await strip.locator('[data-event-die]').count()).toBe(name === 'cities' ? 1 : 0);
+        const buttons = strip.locator('button');
+        expect(await buttons.count()).toBe(2);
+        const missed = await buttons.evaluateAll(
+          (all, reach) =>
+            all.flatMap((button) => {
+              const { left, top, width, height } = button.getBoundingClientRect();
+              const [x, y] = [left + width / 2, top + height / 2];
+              const edges = [
+                [x - reach, y],
+                [x + reach, y],
+                [x, y - reach],
+                [x, y + reach],
+              ] as const;
+              return edges.filter(([across, down]) => {
+                const hit = document.elementFromPoint(across, down);
+                return hit === null || !button.contains(hit);
+              });
+            }),
+          TOUCH_REACH,
+        );
+        expect(missed).toEqual([]);
+        const last = await buttons.last().boundingBox();
+        const dice = await strip.locator('[data-dice]').boundingBox();
+        if (last === null || dice === null) throw new Error('nothing to measure');
+        expect(dice.x - last.x - last.width).toBeGreaterThanOrEqual(LEAST_DICE_GAP);
+        await table.close();
+      },
+    );
+  },
+);

@@ -1,6 +1,12 @@
 import type { BlockerKind } from '@domain/sea/sea.types';
 import { describe, expect, it } from 'vitest';
-import { launchStage, openTable, startMain, TABLE_WINDOWS } from './browser-table.test-utils';
+import {
+  launchStage,
+  openTable,
+  startMain,
+  TABLE_WINDOWS,
+  waitUntilStill,
+} from './browser-table.test-utils';
 
 const CHOSEN_TILE =
   '[data-tile-mark=chosen] > g > polygon:last-child, [data-tile-mark=chosen] > polygon:nth-of-type(2)';
@@ -29,6 +35,8 @@ describe.each(TABLE_WINDOWS)('what the table holds on a window of $width px', (v
       expect(count).toBeGreaterThan(0);
       for (let index = 0; index < count; index += 1) {
         await spots.nth(index).press('Enter');
+        await bubble.waitFor();
+        await waitUntilStill(table.page);
         const [board, tile, box] = await Promise.all([
           table.page.locator('[data-board]').boundingBox(),
           table.page.locator(CHOSEN_TILE).last().boundingBox(),
