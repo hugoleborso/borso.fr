@@ -176,10 +176,10 @@ describe('parseLookup', () => {
 });
 
 describe('renderKnowledgeContext', () => {
-  it('lists the selected entries in lookup order, plural when there are several', () => {
+  it('lists the selected entries in lookup order', () => {
     expect(renderKnowledgeContext([BROWSER, UPLOADS], [UPLOADS.path, BROWSER.path], 'output')).toBe(
-      '[knowledge] What that call printed matches knowledge entries written after the same moment' +
-        ' cost a session before. Read them before concluding anything:\n\n' +
+      '[knowledge] What that call printed matches knowledge written after the same moment' +
+        ' cost a session before. Read each entry before concluding anything:\n\n' +
         '- `docs/knowledge/browser.md`: Browser traps.\n- `docs/knowledge/uploads.md`: No uploads bucket.',
     );
   });
@@ -194,8 +194,8 @@ describe('knowledgeTriggers, the moments it reads', () => {
     };
 
     expect(contextOf(input)).toBe(
-      '[knowledge] A file changed here matches a knowledge entry written after the same' +
-        ' moment cost a session before. Read it before concluding anything:\n\n' +
+      '[knowledge] A file changed here matches knowledge written after the same' +
+        ' moment cost a session before. Read each entry before concluding anything:\n\n' +
         '- `docs/knowledge/invariants.md`: Invariants headings.',
     );
   });
@@ -242,7 +242,7 @@ describe('knowledgeTriggers, the moments it reads', () => {
 
   it('matches a command it is about to run', () => {
     expect(contextOf(bash('agent-browser open x'))).toContain(
-      '[knowledge] The command about to run matches a knowledge entry',
+      '[knowledge] The command about to run matches knowledge',
     );
   });
 

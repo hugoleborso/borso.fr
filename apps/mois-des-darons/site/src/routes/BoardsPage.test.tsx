@@ -672,19 +672,25 @@ describe('BoardsPage', () => {
     expect(requests.at(-1)?.path).toBe('/api/board-versions/v2/decision');
   });
 
-  it('says why the board an admin was deciding on is gone, until another one opens', async () => {
-    replaceWith({ ...openScreen('boards'), boardId: 'proposed' });
-    visitBoards({
-      boards: [PROPOSED, PUBLISHED],
-      isAdmin: true,
-      decision: { ...DECIDED, boardsAfter: [PUBLISHED] },
-    });
-    await userEvent.click(await screen.findByRole('button', { name: 'Accepter' }));
-    const row = await screen.findByRole('button', { name: /Le point du matin/u });
-    expect(screen.getByRole('alert').textContent).toBe('Cette proposition a changé entre-temps.');
-    await userEvent.click(row);
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
+  it.each(['a link', 'the ranking'])(
+    'says why the board an admin was deciding on is gone, opened from %s, until another one opens',
+    async (origin) => {
+      const place = { ...openScreen('boards'), boardId: 'proposed' };
+      replaceWith(origin === 'a link' ? place : openScreen('standings'));
+      if (origin === 'the ranking') openInPlace(place);
+      visitBoards({
+        boards: [PROPOSED, PUBLISHED],
+        isAdmin: true,
+        decision: { ...DECIDED, boardsAfter: [PUBLISHED] },
+      });
+      await userEvent.click(await screen.findByRole('button', { name: 'Accepter' }));
+      const row = await screen.findByRole('button', { name: /Le point du matin/u });
+      expect(screen.getByRole('alert').textContent).toBe('Cette proposition a changé entre-temps.');
+      expect(window.location.search).toBe('?ecran=tableaux');
+      await userEvent.click(row);
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
 
   it('gives a member nothing to decide', async () => {
     replaceWith({ ...openScreen('boards'), boardId: 'proposed' });

@@ -21,7 +21,7 @@ interface DeletionButtonProps {
   readonly onConfirm: () => void;
 }
 
-// @FollowsBlueprint molecule-presentational
+// @FollowsBlueprint molecule-local-state
 export function DeletionButton({
   variant,
   iconClassName = 'size-6',

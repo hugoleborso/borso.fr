@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import {
   composePlaceAddress,
-  isOpenedInPlace,
+  findScreenBelow,
   isOpenedMissing,
   type ListScreen,
   openScreen,
@@ -12,7 +12,6 @@ import {
 } from './navigation.core';
 
 const POP_STATE_EVENT = 'popstate';
-const OPENED_IN_PLACE = { isOpenedInPlace: true } as const;
 const listeners = new Set<() => void>();
 
 let currentPlace = parsePlace(window.location.search);
@@ -50,24 +49,28 @@ export function replaceWith(place: Place): void {
 }
 
 export function openInPlace(place: Place): void {
-  window.history.pushState(OPENED_IN_PLACE, '', composePlaceAddress(place));
+  window.history.pushState({ above: currentPlace.screen }, '', composePlaceAddress(place));
   refreshPlace();
 }
 
 export function closeInPlace(place: Place): void {
-  const isAboveItsList = isOpenedInPlace(window.history.state);
-  if (isAboveItsList) window.history.back();
+  const isOpenedInPlace = findScreenBelow(window.history.state) !== null;
+  if (isOpenedInPlace) window.history.back();
   else replaceWith(place);
 }
 
 export function closeMissing(list: ListScreen, knownIds: readonly string[]): void {
   if (!isOpenedMissing(currentPlace, list, knownIds)) return;
+  const isAboveItsList = findScreenBelow(window.history.state) === list;
+  if (!isAboveItsList) {
+    replaceWith({ ...openScreen(list), view: currentPlace.view });
+    return;
+  }
   const closeWhatIsBelow = () => {
     closeMissing(list, knownIds);
   };
-  const isAboveItsList = isOpenedInPlace(window.history.state);
-  if (isAboveItsList) window.addEventListener(POP_STATE_EVENT, closeWhatIsBelow, { once: true });
-  closeInPlace({ ...openScreen(list), view: currentPlace.view });
+  window.addEventListener(POP_STATE_EVENT, closeWhatIsBelow, { once: true });
+  window.history.back();
 }
 
 // @FollowsBlueprint hook-external-store

@@ -25,18 +25,21 @@ Sources: the seven lines of `docs/kaizen/claude/mois-des-darons-delete-own-task.
 | 17 | implementation 23:23 | The pre-commit refused a condition written in a component, then a test helper | transcript 23:23:34, 23:31:40 | The rules run at the commit, because a script wrote the files and `lint-write` reads the Write tool | row 01 | no-op: the commit is the station that holds them, and each refusal named the fix |
 | 18 | operator 00:12 | « Oui, garde la suppression possible même après un vote » | `operator-messages.md` | A product call the session had made and asked him to confirm | none | no-op: he kept what was built |
 | 19 | operator 00:22 | « Merge. » | `operator-messages.md` | Direction | none | no-op: direction |
-| 20 | whole task | No ADR was added | the diff of the merge | A deletion inside one table's rules | none | no-op: nothing to set to `accepted` |
+| 20 | this sweep, 00:52 | The first fix of row 04 sent an admin whose decision came too late back to the ranking, with no word | technical report 0045, A06 | It went back one entry, and took that entry for the list | none | fixed: this pull request, each opened entry holds the screen it is above |
+| 21 | this sweep, 00:48 | A `git reset --hard` to undo a probe was refused to the reviewer | this branch's log | The hook judges a discard alone in its command | PR #596 row 21 | no-op: the probe was undone by a command that saves first |
+| 22 | whole task | No ADR was added | the diff of the merge | A deletion inside one table's rules | none | no-op: nothing to set to `accepted` |
 
 ## What a member can check
 
 Rows 02 to 04 changed one application, Mois des darons. No text, route or table changed.
 
 1. A board already deleted from another device closes when its author presses `Supprimer`, as after a deletion. The address no longer names it, and one Back leaves the list.
-2. The same holds when the list, read again, no longer has the opened board, before any press.
+2. The same holds when the list, read again, no longer has the opened board, before any press. An address that names a board the reader may not see opens the list too, and now stops naming it. A board opened from the ranking leaves the list in its place, and Back returns to the ranking.
 3. When a component of that board is open over it, both close, and one Back leaves the list.
 4. An admin may publish the board while « Supprimer ce tableau ? » is open. The button stays live, and pressing it says « Un tableau publié ne se supprime pas. ».
-5. Any other refusal keeps the question open and says why, as before.
-6. The bin of a component of a board opens « Supprimer ce composant ? » as before, and pressing `Supprimer` takes the component off the board.
-7. The deletion of a task keeps every behaviour of [its spec](../../mois-des-darons/task-deletion/spec/spec.md).
+5. An admin who accepts or refuses too late reads « Cette proposition a changé entre-temps. » over the list, from the ranking too.
+6. Any other refusal keeps the question open and says why, as before.
+7. The bin of a component of a board opens « Supprimer ce composant ? » as before, and pressing `Supprimer` takes the component off the board.
+8. The deletion of a task keeps every behaviour of [its spec](../../mois-des-darons/task-deletion/spec/spec.md).
 
 What the author had typed and not saved is lost with the board, as before.

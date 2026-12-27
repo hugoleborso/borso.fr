@@ -221,13 +221,9 @@ export function renderKnowledgeContext(
   kind: TriggerKind,
 ): string {
   const found = entries.filter((entry) => selected.includes(entry.path));
-  const isOne = found.length === 1;
   const lines = found.map((entry) => `- \`${entry.path}\`: ${entry.summary}`);
-  return (
-    `[knowledge] ${MOMENTS[kind]} matches ${isOne ? 'a knowledge entry' : 'knowledge entries'}` +
-    ` written after the same moment cost a session before. Read ${isOne ? 'it' : 'them'}` +
-    ` before concluding anything:\n\n${lines.join('\n')}`
-  );
+  const heading = `[knowledge] ${MOMENTS[kind]} matches knowledge written after the same moment cost a session before.`;
+  return `${heading} Read each entry before concluding anything:\n\n${lines.join('\n')}`;
 }
 
 function printMatches(moment: Moment | null, input: HookInput, world: HookWorld): Verdict {

@@ -1,4 +1,5 @@
 import type { CompetitionPhase } from '@domain/competition.types';
+import { z } from 'zod';
 
 const SCREEN_PARAMETER = 'ecran';
 const VIEW_PARAMETER = 'vue';
@@ -83,10 +84,10 @@ export function composePlaceAddress(place: Place): string {
   return `/?${parameters.toString()}`;
 }
 
-export function isOpenedInPlace(historyState: unknown): boolean {
-  return (
-    typeof historyState === 'object' && historyState !== null && 'isOpenedInPlace' in historyState
-  );
+const openedInPlaceSchema = z.object({ above: z.enum(SCREEN_NAMES) });
+
+export function findScreenBelow(historyState: unknown): ScreenName | null {
+  return openedInPlaceSchema.safeParse(historyState).data?.above ?? null;
 }
 
 export function openScreen(screen: ScreenName): Place {

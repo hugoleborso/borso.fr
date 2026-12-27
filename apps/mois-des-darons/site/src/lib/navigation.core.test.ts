@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+  findScreenBelow,
   composePlaceAddress,
   isConsentQuery,
-  isOpenedInPlace,
   isOpenedMissing,
   openScreen,
   parsePlace,
@@ -140,10 +140,12 @@ describe('selectRailScreen', () => {
   });
 });
 
-describe('isOpenedInPlace', () => {
-  it('knows the history entry a tap in a list made', () => {
-    expect(isOpenedInPlace({ isOpenedInPlace: true })).toBe(true);
-    expect([null, undefined, 'x', {}].map(isOpenedInPlace)).toEqual([false, false, false, false]);
+describe('findScreenBelow', () => {
+  it('names the screen a tap opened something over, and none for any other entry', () => {
+    expect(findScreenBelow({ above: 'boards' })).toBe('boards');
+    expect([null, undefined, 'x', {}, { above: 'x' }].map(findScreenBelow)).toEqual(
+      Array.from({ length: 5 }, () => null),
+    );
   });
 });
 

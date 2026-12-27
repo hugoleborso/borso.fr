@@ -147,6 +147,21 @@ describe('closeMissing', () => {
     });
   });
 
+  it('puts the list in the place of a board opened over the ranking, which stays below', async () => {
+    act(() => {
+      navigateTo(openScreen('standings'));
+      openInPlace({ ...boards, boardId: 'gone' });
+      closeMissing('boards', []);
+    });
+    expect(window.location.search).toBe('?ecran=tableaux');
+    act(() => {
+      closeInPlace(openScreen('standings'));
+    });
+    await vi.waitFor(() => {
+      expect(window.location.search).toBe('?ecran=classement');
+    });
+  });
+
   it('forgets the list it was given once everything is closed', async () => {
     act(() => {
       replaceWith({ ...boards, boardId: 'gone' });
