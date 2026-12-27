@@ -18,15 +18,28 @@ export async function findOutreachTemplateBody(): Promise<string | null> {
 
 export async function upsertOutreachTemplateBody(body: string, seen?: SeenValues): Promise<string> {
   return await getDatabase().transaction(async (transaction) => {
-    const [stored] = await transaction
-      .update(outreachTemplateTable)
-      .set({ body: sql`${outreachTemplateTable.body}` })
-      .where(eq(outreachTemplateTable.id, OUTREACH_TEMPLATE_ROW_ID))
-      .returning(PROJECTION);
+    const claimStored = async () =>
+      await transaction
+        .update(outreachTemplateTable)
+        .set({ body: sql`${outreachTemplateTable.body}` })
+        .where(eq(outreachTemplateTable.id, OUTREACH_TEMPLATE_ROW_ID))
+        .returning(PROJECTION);
+    const values = { id: OUTREACH_TEMPLATE_ROW_ID, body };
+    let [stored] = await claimStored();
+    if (stored === undefined) {
+      refuseUnseenChange(seen, { body }, { body: null });
+      const [first] = await transaction
+        .insert(outreachTemplateTable)
+        .values(values)
+        .onConflictDoNothing()
+        .returning(PROJECTION);
+      if (first !== undefined) return first.body;
+      [stored] = await claimStored();
+    }
     refuseUnseenChange(seen, { body }, stored ?? { body: null });
     const [row] = await transaction
       .insert(outreachTemplateTable)
-      .values({ id: OUTREACH_TEMPLATE_ROW_ID, body })
+      .values(values)
       .onConflictDoUpdate({ target: outreachTemplateTable.id, set: { body } })
       .returning(PROJECTION);
     if (row === undefined) throw new Error('upsert returned no row');

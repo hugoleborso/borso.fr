@@ -12,6 +12,10 @@ import {
   useSetlistEntries,
   useUpdateSetlistEntry,
 } from '@site/lib/queries/setlist-entries.queries';
+import {
+  useConcertAnnouncement,
+  useRemoveConcertPoster,
+} from '@site/lib/queries/concert-announcement.queries';
 import { useSetlistsList } from '@site/lib/queries/setlists.queries';
 import { useTasksList, useUpdateTask } from '@site/lib/queries/tasks.queries';
 import { useSetVoteStatus, useVoteBoard } from '@site/lib/queries/voting.queries';
@@ -44,6 +48,14 @@ const entryListEnvelope = z.object({
   entries: z.array(z.object({ id: z.guid(), songId: z.guid() })),
 });
 const boardSchema = z.object({ status: z.string(), targetSongCount: z.number() });
+const sessionEnvelope = z.object({ session: z.object({ id: z.guid() }) });
+const posterEnvelope = z.object({ posterS3Key: z.string().nullable() });
+const PRESIGNER_ENV = {
+  AWS_ACCESS_KEY_ID: 'AKIA-PRAGMA-TEST',
+  AWS_SECRET_ACCESS_KEY: 'pragma-secret-long-enough-for-sigv4-signing',
+  AWS_REGION: 'eu-west-3',
+  UPLOADS_BUCKET: 'pragma-test-uploads',
+} as const;
 const ANSWER_TIMEOUT_MS = 10_000;
 const NO_ISRCS: string[] = [];
 
@@ -123,6 +135,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     cleanup();
     globalThis.fetch = originalFetch;
     vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
   async function openSongs() {
@@ -317,6 +330,109 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     });
     expect(readBandRefusals()).toMatchObject([{ name: 'Set' }]);
     expect(await listSongsOnServer(setlistId)).toEqual([second.songId, first.songId, third.songId]);
+  });
+
+  it('refuses a change sent again over what a third member wrote since, and tells its author again', async () => {
+    const chloe = await buildAuthenticatedApp('Chloe');
+    const id = await createSong('Creep');
+    const phone = await openSongs();
+    phone.leaveNetwork();
+    act(() => phone.screen().update.mutate({ id, tonalityStart: 'C' }));
+    await askAsBoris(`/api/songs/${id}`, { method: 'PUT', body: { tonalityStart: 'G' } });
+    phone.findNetworkAgain();
+    await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    await waitFor(() => expect(phone.song()?.tonalityStart).toBe('G'), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+    const [refused] = phone.refusals();
+    if (refused === undefined) throw new Error('nothing was refused');
+    const third = await jsonRequest(chloe.app, `/api/songs/${id}`, {
+      method: 'PUT',
+      body: { tonalityStart: 'D', seen: { tonalityStart: 'G' } },
+      cookieHeader: chloe.cookieHeader,
+    });
+    expect(third.status).toBe(200);
+
+    act(
+      () =>
+        void readBand()
+          .changes.sendAgain(refused)
+          .answered.catch(() => undefined),
+    );
+
+    await waitFor(() => expect(phone.refusals().map(({ key }) => key)).not.toContain(refused.key), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+    await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    expect(phone.refusals()[0]).toMatchObject({
+      status: 409,
+      body: { error: 'change-conflict', fields: ['tonalityStart'] },
+      metadata: { things: [{ name: 'Creep' }] },
+    });
+    expect((await readSong(id)).tonalityStart).toBe('D');
+  });
+
+  async function openPoster() {
+    for (const [name, value] of Object.entries(PRESIGNER_ENV)) vi.stubEnv(name, value);
+    const concert = {
+      kind: 'concert',
+      date: '2099-03-01T19:00:00Z',
+      venue: 'Truskel',
+      capacity: 9,
+    };
+    const created = await askAsBoris('/api/sessions', { method: 'POST', body: concert });
+    const sessionId = (await readJson(created, sessionEnvelope)).session.id;
+    const path = `/api/concert-registrations/concerts/${sessionId}/announcement`;
+    const seenKey = `poster/${sessionId}/seen.png`;
+    const otherKey = `poster/${sessionId}/other.png`;
+    await askAsBoris(path, { method: 'PATCH', body: { posterS3Key: seenKey } });
+    const phone = await openPhone(anna);
+    const { result } = renderHook(
+      () => ({ shown: useConcertAnnouncement(sessionId), remove: useRemoveConcertPoster() }),
+      { wrapper: phone.wrapper },
+    );
+    await waitFor(() => expect(result.current.shown.data?.posterS3Key).toBe(seenKey), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+    return {
+      ...phone,
+      otherKey,
+      remove: () => result.current.remove,
+      removeOnPhone: { sessionId },
+      replaceAsBoris: async () =>
+        await jsonRequest(boris.app, path, {
+          method: 'PATCH',
+          body: { posterS3Key: otherKey, seen: { posterS3Key: seenKey } },
+          cookieHeader: boris.cookieHeader,
+        }),
+      readPosterKey: async () =>
+        (await readJson(await askAsBoris(path), posterEnvelope)).posterS3Key,
+    };
+  }
+
+  it('refuses the later of two changes of one poster, whichever arrives first, and tells its author', async () => {
+    const poster = await openPoster();
+    poster.leaveNetwork();
+    act(() => poster.remove().mutate(poster.removeOnPhone));
+    const earlier = await poster.replaceAsBoris();
+    poster.findNetworkAgain();
+
+    await waitFor(() => expect(poster.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    expect(earlier.status).toBe(200);
+    expect(poster.refusals()[0]).toMatchObject({
+      status: 409,
+      body: { error: 'change-conflict', fields: ['posterS3Key'] },
+    });
+    expect(await poster.readPosterKey()).toBe(poster.otherKey);
+    cleanup();
+
+    const phoneFirst = await openPoster();
+    await act(async () => await phoneFirst.remove().mutateAsync(phoneFirst.removeOnPhone));
+    const later = await phoneFirst.replaceAsBoris();
+
+    expect(later.status).toBe(409);
+    expect(await later.json()).toEqual({ error: 'change-conflict', fields: ['posterS3Key'] });
+    expect(await phoneFirst.readPosterKey()).toBeNull();
   });
 
   it('refuses the later title of a task kept with no network, and tells its author what they typed', async () => {

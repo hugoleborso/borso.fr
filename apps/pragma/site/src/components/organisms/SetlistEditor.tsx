@@ -221,7 +221,7 @@ export function SetlistEditor({
   );
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
       <SetlistViewContent
         view={view}
         entriesList={entriesList}

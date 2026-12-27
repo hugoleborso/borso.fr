@@ -9,7 +9,7 @@ import {
 import { runInWideEvent } from '../helpers/observability/wide-event.adapter';
 import { songTable } from './songs.schema';
 import type { ExternalFetcher, SpotifyLookupOptions } from './spotify.adapter';
-import { updateSong } from './song-update.repository';
+import { updateSong } from './song-update.service';
 import { runSpotifyLookupPass } from './spotify-lookup-pass.service';
 
 const NOW = new Date('2026-12-26T10:00:00.000Z');

@@ -63,6 +63,7 @@ type AddedFields = () => Readonly<Record<string, unknown>>;
 
 // @FollowsBlueprint core-lookup-table
 export const FIELDS_ADDED_SINCE_KEPT = {
+  announcements: () => ({ posterS3Key: null }),
   setlists: () => ({ spotifyPlaylist: null }),
   songs: () => ({ sourceTracks: [] }),
 } satisfies Partial<Record<BandCollectionName, AddedFields>>;

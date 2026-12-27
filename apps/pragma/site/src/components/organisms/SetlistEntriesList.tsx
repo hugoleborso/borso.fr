@@ -103,7 +103,10 @@ export function SetlistEntriesList(props: SetlistEntriesListProps): JSX.Element 
   };
 
   return (
-    <ul className="m-0 flex list-none flex-col p-0">
+    <ul
+      // eslint-disable-next-line borso/no-vertical-scroll-container -- the songs of the setlist, the one list of a page that does not scroll
+      className="relative m-0 flex min-h-0 flex-1 list-none flex-col overflow-y-auto overscroll-contain p-0 *:shrink-0"
+    >
       {props.visibleEntries.map((entry, visibleIndex) => {
         const song = findKnown(props.songsById, entry.songId);
         const lineupRaw = lineupOf(entry, props.songsById);

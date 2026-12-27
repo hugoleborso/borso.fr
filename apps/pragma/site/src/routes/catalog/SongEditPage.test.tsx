@@ -50,15 +50,18 @@ describe('the edit page of a song', () => {
     stub?.restore();
   });
 
-  it('names in a save only what the member typed, with what the form showed, though another member changed the song under it', async () => {
+  async function open() {
     const client = createIsolatedQueryClient();
-    let songs: readonly unknown[] = [SONG];
-    stub = stubFetch((request) => {
+    const held: { songs: readonly unknown[] } = { songs: [SONG] };
+    const fetchStub = stubFetch((request) => {
       const isSongsRead =
         request.method === 'GET' && new URL(request.url).pathname === '/api/songs';
-      const answer = isSongsRead ? jsonResponse({ songs }) : new Response(null, { status: 404 });
+      const answer = isSongsRead
+        ? jsonResponse({ songs: held.songs })
+        : new Response(null, { status: 404 });
       return Promise.resolve(answer);
     });
+    stub = fetchStub;
     render(
       <BandProvider isSendingChanges client={client}>
         <MemoryRouter initialEntries={[`/catalog/${SONG.id}/edit`]}>
@@ -72,16 +75,31 @@ describe('the edit page of a song', () => {
     await waitFor(() =>
       expect(screen.getByLabelText('Artist')).toHaveProperty('value', 'Daft Punk'),
     );
+    return { client, held, fetchStub };
+  }
+
+  it('names the song once, as the way back, under a heading that says what the page does', async () => {
+    await open();
+
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Edit');
+    expect(screen.getAllByText('Get Lucky')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: /Get Lucky/u }).getAttribute('href')).toBe(
+      `/catalog/${SONG.id}`,
+    );
+  });
+
+  it('names in a save only what the member typed, with what the form showed, though another member changed the song under it', async () => {
+    const { client, held, fetchStub } = await open();
     fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'Lucky' } });
-    songs = [{ ...SONG, title: 'Get Lucky (live)', artist: 'Daft Punk and Pharrell' }];
+    held.songs = [{ ...SONG, title: 'Get Lucky (live)', artist: 'Daft Punk and Pharrell' }];
     await act(async () => await client.invalidateQueries({ queryKey: songKeys.all }));
     await flushTasks();
 
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-    await waitFor(() => expect(stub?.calls.some(({ method }) => method === 'PUT')).toBe(true));
-    const sent = stub.calls.find(({ method }) => method === 'PUT');
-    expect(screen.getByText('Song page')).toBeTruthy();
+    await waitFor(() => expect(fetchStub.calls.some(({ method }) => method === 'PUT')).toBe(true));
+    const sent = fetchStub.calls.find(({ method }) => method === 'PUT');
+    expect(await screen.findByText('Song page')).toBeTruthy();
     expect(await sent?.clone().json()).toEqual({ title: 'Lucky', seen: { title: 'Get Lucky' } });
   });
 });

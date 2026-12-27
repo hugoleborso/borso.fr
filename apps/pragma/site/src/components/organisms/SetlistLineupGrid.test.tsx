@@ -102,8 +102,12 @@ describe('the Lineup grid', () => {
 
   it('keeps the heads of the members pinned over their columns while the songs scroll', () => {
     renderGrid();
+    const grid = document.querySelector('[data-lineup-grid]');
     const heads = document.querySelector('[data-lineup-grid] > .sticky');
-    expect(heads?.classList.contains('top-(--below-page-header)')).toBe(true);
+    expect(heads?.classList.contains('top-0')).toBe(true);
+    expect([...(grid?.classList ?? [])]).toEqual(
+      expect.arrayContaining(['relative', 'min-h-0', 'flex-1', 'overflow-y-auto']),
+    );
     expect(heads?.querySelectorAll('button')).toHaveLength(GRID.columns.length);
     expect(heads?.querySelector('[data-lineup-row]')).toBeNull();
   });

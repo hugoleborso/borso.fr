@@ -324,6 +324,39 @@ describe('instruments controller (back-e2e)', () => {
     expect(listed.instruments.map((row) => row.name)).toEqual(['Drums', 'Voice']);
   });
 
+  it('refuses one of two different orders of the instruments sent at the same moment, and stores the other whole', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const voice = await createInstrument(app, cookieHeader, { name: 'Voice', family: 'vocal' });
+    const keys = await createInstrument(app, cookieHeader, { name: 'Keys', family: 'harmonic' });
+    const drums = await createInstrument(app, cookieHeader, {
+      name: 'Drums',
+      family: 'percussive',
+    });
+    const orders = [
+      [keys, voice, drums],
+      [drums, keys, voice],
+    ];
+
+    const answers = await Promise.all(
+      orders.map(
+        async (instrumentIds) =>
+          await jsonRequest(app, '/api/instruments/order', {
+            method: 'PUT',
+            body: { instrumentIds, instrumentIdsSeen: [voice, keys, drums] },
+            cookieHeader,
+          }),
+      ),
+    );
+
+    const statuses = answers.map(({ status }) => status);
+    expect(statuses.toSorted((left, right) => left - right)).toEqual([200, 409]);
+    const listed = await readJson(
+      await jsonRequest(app, '/api/instruments', { cookieHeader }),
+      instrumentListEnvelope,
+    );
+    expect(listed.instruments.map((row) => row.id)).toEqual(orders[statuses.indexOf(200)]);
+  });
+
   it('refuses the later of two different orders of the instruments, whichever arrives first, and leaves the stored order', async () => {
     for (const isAdaFirst of [true, false]) {
       await truncateAllTables(testDatabase());

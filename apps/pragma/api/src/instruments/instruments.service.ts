@@ -28,6 +28,8 @@ import {
   setInstrumentPositionWithin,
   updateInstrument,
 } from './instruments.repository';
+import type { instrumentOrderSchema } from './instruments.schema';
+import type { z } from 'zod';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { didClaimInstrumentsWithin } from './instruments.repository';
@@ -74,10 +76,7 @@ export type ReorderInstrumentsResult =
 
 type InstrumentReorder = { kind: 'ok' } | { kind: 'stale' };
 
-export interface RequestedInstrumentOrder {
-  readonly instrumentIds: readonly string[];
-  readonly instrumentIdsSeen?: readonly string[] | undefined;
-}
+export type RequestedInstrumentOrder = Readonly<z.infer<typeof instrumentOrderSchema>>;
 
 export async function reorderInstruments({
   instrumentIds,

@@ -120,6 +120,9 @@ Held by: `songs.controller.test.ts` › refuses the later artist when it waited 
 - Two members who change two different fields of one song both keep their
   change, whichever arrives first.
 Held by: `songs.controller.test.ts` › keeps two different fields of one song, $first then $second
+- A change a member sends again names what their phone holds then, so it is
+  refused in turn when a third member changed the same field since.
+Held by: `test/two-members.test.ts` › refuses a change sent again over what a third member wrote since, and tells its author again
 - Deleting a song deletes its scores.
 Held by: `songs.controller.test.ts` › cascades the mastery overrides on song delete
 - Deleting a song takes it out of every setlist, and keeps the setlists.

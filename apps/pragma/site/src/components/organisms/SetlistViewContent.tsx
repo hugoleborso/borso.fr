@@ -46,9 +46,9 @@ export function SetlistViewContent(props: SetlistViewContentProps): JSX.Element 
       </ReadStatus>
     ),
     'my-part': (
-      <div className="flex flex-col gap-2">
+      <div className="flex min-h-0 flex-1 flex-col gap-2">
         {props.shownMember === undefined ? null : (
-          <div className="sticky top-(--below-page-header) z-10 bg-paper py-1">
+          <div className="shrink-0 py-1">
             <MemberChip
               memberName={props.shownMember.firstName}
               memberColor={props.shownMember.color}

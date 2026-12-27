@@ -8,6 +8,7 @@ import { fillStoredChange } from '../band/waiting-changes.core';
 import {
   describeSessionBody,
   describeSongBody,
+  namePosterSeen,
   nameValueSeen,
   nameWhatWasSeen,
   readSubject,
@@ -56,6 +57,22 @@ describe('what the author of a change saw', () => {
     expect(nameValueSeen(sent, 'title')).toEqual({ seen: { title: 'Strings' } });
     expect(nameValueSeen(sent, 'dueDate')).toEqual({ seen: { dueDate: null } });
     expect(nameValueSeen({ original: {} }, 'score')).toEqual({ seen: { score: null } });
+  });
+});
+
+describe('the poster the author of a change saw', () => {
+  it('is the key the phone holds, or no poster', () => {
+    const held = { posterS3Key: 'poster/concert-1/a.png', posterUrl: 'https://cdn.example/a' };
+    expect(namePosterSeen(held)).toEqual({ seen: { posterS3Key: 'poster/concert-1/a.png' } });
+    expect(namePosterSeen({ posterS3Key: null, posterUrl: null })).toEqual({
+      seen: { posterS3Key: null },
+    });
+  });
+
+  it('is unknown for a concert the phone holds nothing of, and for a poster kept before its key was', () => {
+    expect(namePosterSeen(undefined)).toEqual({});
+    expect(namePosterSeen({ posterS3Key: null, posterUrl: 'https://cdn.example/a' })).toEqual({});
+    expect(namePosterSeen({ posterS3Key: 'poster/concert-1/a.png', posterUrl: null })).toEqual({});
   });
 });
 

@@ -256,8 +256,8 @@ export async function projectAnnouncement(
   concert: ConcertAnnouncementRow,
   now: Date,
 ): Promise<AnnouncementView> {
-  const { posterS3Key, ...announcement } = describeAnnouncement(concert);
-  return { ...announcement, posterUrl: await mintPosterUrl(posterS3Key, now) };
+  const announcement = describeAnnouncement(concert);
+  return { ...announcement, posterUrl: await mintPosterUrl(announcement.posterS3Key, now) };
 }
 
 export async function readAnnouncement(sessionId: string, now: Date): Promise<AnnouncementOutcome> {

@@ -251,7 +251,7 @@ export function SongEditForm({
                 : { to: '/catalog', label: t('catalog.backToCatalog') }
             }
             crumb={artistValue.length > 0 ? artistValue : t('catalog.crumb')}
-            title={isNew ? t('catalog.newSong') : titleValue}
+            title={t(isNew ? 'catalog.newSong' : 'common.edit')}
             formId={SONG_EDIT_FORM_ID}
             isSaveDisabled={!canSubmit || isSubmitting}
             section={section}

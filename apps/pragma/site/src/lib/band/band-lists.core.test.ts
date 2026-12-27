@@ -137,6 +137,13 @@ describe('fillFieldsAddedSince', () => {
     });
   });
 
+  it('gives no poster key to an announcement kept before announcements had one', () => {
+    expect(fillFieldsAddedSince('announcements', { sessionId: 'concert-1' })).toEqual({
+      sessionId: 'concert-1',
+      posterS3Key: null,
+    });
+  });
+
   it('gives each song a list of its own', () => {
     const first = fillFieldsAddedSince<{ sourceTracks?: unknown }>('songs', {});
     const second = fillFieldsAddedSince<{ sourceTracks?: unknown }>('songs', {});

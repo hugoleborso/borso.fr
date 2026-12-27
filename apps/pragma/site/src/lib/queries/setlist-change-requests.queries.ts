@@ -1,4 +1,5 @@
 import type { BandCollectionName } from '@domain/read-group.core';
+import { mergeSetlistItems } from '@domain/setlist-order.core';
 import { z } from 'zod';
 import { api } from '../api.client';
 import type { BandChangeRequests } from '../band/change-runner.setup';
@@ -150,6 +151,15 @@ export const SETLIST_CHANGE_REQUESTS = {
         { param: { id: setlistId }, json: { entryIds, ...seen } },
         options,
       );
+    },
+    seeNow: ({ input }, { setlistEntries, setlistBreaks }) => {
+      const { setlistId } = setlistOrderInput.parse(input);
+      const isOfSetlist = (row: { readonly setlistId: string }) => row.setlistId === setlistId;
+      const runningOrder = mergeSetlistItems(
+        setlistEntries.toArray.filter(isOfSetlist),
+        setlistBreaks.toArray.filter(isOfSetlist),
+      );
+      return { entryIdsSeen: runningOrder.map(({ id }) => id) };
     },
   },
   insertSetlistBreak: {

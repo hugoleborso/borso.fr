@@ -9,7 +9,10 @@ import {
   type SongPlace,
 } from '@domain/setlist-order.core';
 import { hasAnyField } from '../helpers/persistence/partial-update.utils';
-import { refuseConflictingChange } from '../helpers/persistence/seen-change.core';
+import {
+  listWrittenFields,
+  refuseConflictingChange,
+} from '../helpers/persistence/seen-change.core';
 import {
   deleteEntryWithin,
   type EntryInsertShape,
@@ -29,6 +32,7 @@ import type {
   SetlistEntryPersistedUpdate,
   setlistEntryBatchCreateSchema,
   setlistEntryCreateSchema,
+  setlistReorderSchema,
 } from './setlists.schema';
 import { notifySetlistChangedById } from './setlists.service';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
@@ -173,7 +177,7 @@ export async function patchEntry(
   addWideEventFields({
     'setlist.id': setlistId,
     'setlist_entry.id': entryId,
-    'setlist_entry.changed': Object.keys(input).filter((field) => field !== 'seen'),
+    'setlist_entry.changed': listWrittenFields(input),
   });
   if (!hasAnyField(input)) return { kind: 'empty' };
   const entry = await updateEntry(setlistId, entryId, input);
@@ -202,10 +206,7 @@ export async function removeEntryAndCompact(
 
 export type ReorderResult = { kind: 'ok'; orderedIds: string[] } | { kind: 'not-found' };
 
-export interface RequestedOrder {
-  readonly entryIds: readonly string[];
-  readonly entryIdsSeen?: readonly string[] | undefined;
-}
+export type RequestedOrder = Readonly<z.infer<typeof setlistReorderSchema>>;
 
 export async function reorderEntries(
   setlistId: string,

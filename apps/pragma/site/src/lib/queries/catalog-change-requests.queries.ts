@@ -8,6 +8,7 @@ import {
   readSubject,
   selectSongBody,
 } from './change-request-body.core';
+import { nameSongHeld } from './song-cache.core';
 
 const instrumentOrderInput = z.object({
   instrumentIds: z.array(z.string()),
@@ -19,12 +20,13 @@ const memberInstrumentsInput = z.object({
   seen: z.object({ instrumentIdsSeen: z.array(z.string()) }).optional(),
 });
 const removedFeedInput = z.object({ id: z.string() });
+const typedFields = z.looseObject({});
 
 /**
  * @Blueprint query-band-change
  * @BlueprintName Change Of The Band
  * @BlueprintUsage Use for every write whose row the phone keeps. One entry here sends the request, and one hook built on `useBandChange` shows the change and names the entry.
- * @BlueprintDescription The hook changes the rows of the collections inside `changeBand`, so TanStack DB draws the change at once, keeps it on the disk with its key and sends it when it can. The entry turns the kept mutations back into one request through the typed client, after a restart too, so it reads nothing but what the change carries. An update sends the fields that changed and no other. `movesMoreRowsOf` names the lists the server changes beyond the rows the change carries, such as the places of a setlist, so they are read again once it is accepted. A request that is more than its rows, such as a new order, reads the input the hook gave. The name of an entry is on the disk of the phones, so it is never renamed, and an entry whose body changes takes a new name.
+ * @BlueprintDescription The hook changes the rows of the collections inside `changeBand`, so TanStack DB draws the change at once, keeps it on the disk with its key and sends it when it can. The entry turns the kept mutations back into one request through the typed client, after a restart too, so it reads nothing but what the change carries. An update sends the fields that changed and no other. `movesMoreRowsOf` names the lists the server changes beyond the rows the change carries, such as the places of a setlist, so they are read again once it is accepted. A request that is more than its rows, such as a new order, reads the input the hook gave. When that input names what its author saw, `seeNow` names it again from the lists the phone holds, for the day the member sends again a change the server set aside. The name of an entry is on the disk of the phones, so it is never renamed, and an entry whose body changes takes a new name.
  */
 export const CATALOG_CHANGE_REQUESTS = {
   createSong: {
@@ -43,6 +45,8 @@ export const CATALOG_CHANGE_REQUESTS = {
         change.options,
       );
     },
+    seeNow: ({ mutations: [song], input }, { songs }) =>
+      nameSongHeld(typedFields.parse(input), songs.get(song?.key ?? '')),
   },
   deleteSong: {
     written: 'songs',
@@ -76,6 +80,11 @@ export const CATALOG_CHANGE_REQUESTS = {
       const { instrumentIds, seen } = instrumentOrderInput.parse(input);
       return await api.api.instruments.order.$put({ json: { instrumentIds, ...seen } }, options);
     },
+    seeNow: (_change, { instruments }) => ({
+      instrumentIdsSeen: instruments.toArray
+        .toSorted((left, right) => left.position - right.position)
+        .map(({ id }) => id),
+    }),
   },
   deleteInstrument: {
     written: 'instruments',
@@ -116,6 +125,14 @@ export const CATALOG_CHANGE_REQUESTS = {
         { param: { id: memberId }, json: { instrumentIds, ...seen } },
         options,
       );
+    },
+    seeNow: ({ input }, { memberInstruments }) => {
+      const { memberId } = memberInstrumentsInput.parse(input);
+      return {
+        instrumentIdsSeen: memberInstruments.toArray
+          .filter((played) => played.memberId === memberId)
+          .map(({ instrumentId }) => instrumentId),
+      };
     },
   },
   saveMasteryDefault: {

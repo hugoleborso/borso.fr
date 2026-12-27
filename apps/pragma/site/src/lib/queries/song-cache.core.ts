@@ -123,11 +123,7 @@ type SeenOfSong = Pick<SongUpdateVariables, 'seen' | 'sourceTracksSeen'>;
 export type SongUpdateInput = SongPatch & { readonly seen: SeenOfSong };
 
 // @FollowsBlueprint core-projection
-export function describeSongUpdate(
-  patch: SongPatch,
-  shown: SeenOfSong,
-  held: Partial<SongRow> = {},
-): SongUpdateInput {
+export function nameSongHeld(patch: object, held: Partial<SongRow> = {}): SeenOfSong {
   const heldRow: Record<string, unknown> = held;
   const heldValues = Object.fromEntries(
     Object.keys(patch).flatMap((field) =>
@@ -135,12 +131,25 @@ export function describeSongUpdate(
     ),
   );
   const heldTrackIds = held.sourceTracks?.map((track) => track.deezerTrackId);
+  const isListChanged = Reflect.get(patch, 'sourceTracks') !== undefined;
+  return { seen: heldValues, ...(isListChanged ? { sourceTracksSeen: heldTrackIds } : {}) };
+}
+
+// @FollowsBlueprint core-projection
+export function describeSongUpdate(
+  patch: SongPatch,
+  shown: SeenOfSong,
+  held: Partial<SongRow> = {},
+): SongUpdateInput {
+  const heldNow = nameSongHeld(patch, held);
   const isListChanged = patch.sourceTracks !== undefined;
   return {
     ...patch,
     seen: {
-      seen: shown.seen ?? heldValues,
-      ...(isListChanged ? { sourceTracksSeen: shown.sourceTracksSeen ?? heldTrackIds } : {}),
+      seen: shown.seen ?? heldNow.seen,
+      ...(isListChanged
+        ? { sourceTracksSeen: shown.sourceTracksSeen ?? heldNow.sourceTracksSeen }
+        : {}),
     },
   };
 }

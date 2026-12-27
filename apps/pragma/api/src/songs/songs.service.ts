@@ -51,7 +51,7 @@ import {
   listSongsNewestFirst,
 } from './songs.repository';
 import type { SongRow } from './song-row.repository';
-import { type SongUpdateOutcome, updateSong } from './song-update.repository';
+import { type SongUpdateOutcome, updateSong } from './song-update.service';
 import { songCreateInputSchema, type songUpdateInputSchema } from './songs.schema';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { hasAnyField } from '../helpers/persistence/partial-update.utils';

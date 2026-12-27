@@ -295,6 +295,20 @@ describe('setlists controller (back-e2e)', () => {
       }
     });
 
+    it('refuses one of two different orders sent at the same moment, and stores the other whole', async () => {
+      const { a, b, c, reorder, readOrder } = await openSetlistOfThree();
+      const orders = [
+        [b, a, c],
+        [c, b, a],
+      ];
+
+      const answers = await Promise.all(orders.map(async (order) => await reorder(order)));
+
+      const statuses = answers.map(({ status }) => status);
+      expect(statuses.toSorted((left, right) => left - right)).toEqual([200, 409]);
+      expect(await readOrder()).toEqual(orders[statuses.indexOf(200)]);
+    });
+
     it('still merges an order with a removal made meanwhile, whichever arrives first', async () => {
       const removedFirst = await openSetlistOfThree();
       await removedFirst.removeEntry(removedFirst.c);

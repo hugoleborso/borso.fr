@@ -152,7 +152,10 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   ]);
 
   return (
-    <section className="flex max-w-[960px] flex-col px-4 pt-1 pb-4 sm:px-9 sm:py-7">
+    <section
+      data-fits-screen
+      className="flex min-h-0 max-w-[960px] flex-1 flex-col px-4 pt-1 sm:px-9 sm:pt-7"
+    >
       <PageHeader
         back={{ to: header.backTo, label: backLabel }}
         title={displayedName}

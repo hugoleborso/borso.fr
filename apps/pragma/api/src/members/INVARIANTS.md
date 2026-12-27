@@ -21,5 +21,6 @@ Held by: `test/two-changes-to-one-row.test.ts` › refuses the later of two chan
   whichever arrives first.
 Held by: `test/two-changes-to-one-row.test.ts` › keeps both changes of two different fields of $route, whichever arrives first
 - Two members who each add or take away an instrument of one member both keep
-  their change, whichever arrives first.
+  their change, whichever arrives first. Each instrument of the set is a part
+  of its own, so such a change is never refused.
 Held by: `members.controller.test.ts` › keeps the instrument each of two members gave one member, and the one each took away, whichever arrives first

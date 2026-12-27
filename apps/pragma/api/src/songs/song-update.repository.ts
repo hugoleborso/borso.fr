@@ -1,16 +1,10 @@
 import { and, type AnyColumn, eq, isNotNull, isNull, or, type SQL, sql } from 'drizzle-orm';
-import {
-  isSaveMergedWithStoredTracks,
-  keepSpotifyAnswers,
-  resolveSavedDuration,
-  type SourceTrackInput,
-} from '@domain/source-track.core';
+import type { SourceTrackInput } from '@domain/source-track.core';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
-import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
-import { isOwnTrackOnlySave, mergeSavedSourceTracks } from './song-source-tracks.core';
+import type { SeenValues } from '../helpers/persistence/seen-change.core';
+import { isOwnTrackOnlySave } from './song-source-tracks.core';
 import {
   encodeUpdate,
-  findSongByIdWithin,
   rowToSong,
   SONG_PROJECTION,
   type SongPersistedShape,
@@ -24,17 +18,6 @@ export type SongUpdateShape = Omit<SongPersistedShape, 'sourceTracks'> & {
   readonly sourceTracksSeen?: readonly string[] | undefined;
   readonly seen?: SeenValues | undefined;
 };
-
-export type SongUpdateOutcome =
-  | { readonly kind: 'written'; readonly song: SongRow; readonly isMerged: boolean }
-  | { readonly kind: 'conflict' }
-  | { readonly kind: 'missing' };
-
-const MISSING: SongUpdateOutcome = { kind: 'missing' };
-
-function describeWrite(song: SongRow | null, isMerged: boolean): SongUpdateOutcome {
-  return song === null ? MISSING : { kind: 'written', song, isMerged };
-}
 
 function spotifyTrackOfTheStoredDeezerTrack(updates: SongPersistedShape): {
   readonly spotifyTrackId?: SQL;
@@ -67,7 +50,7 @@ export function holdsNoSourceTrack(): SQL | undefined {
   return or(isNull(songTable.sourceTracks), eq(songTable.sourceTracks, '[]'));
 }
 
-async function writeSongWithin(
+export async function writeSongWithin(
   executor: DatabaseExecutor,
   id: string,
   updates: SongPersistedShape,
@@ -86,6 +69,17 @@ async function writeSongWithin(
   return row === undefined ? null : rowToSong(row);
 }
 
+export async function writeSong(id: string, updates: SongPersistedShape): Promise<SongRow | null> {
+  return await writeSongWithin(getDatabase(), id, updates);
+}
+
+export async function runInOneSongUpdateTransaction<Result>(
+  work: (executor: DatabaseExecutor) => Promise<Result>,
+): Promise<Result> {
+  return await getDatabase().transaction(work);
+}
+
+// @FollowsBlueprint repository-conditional-claim
 export async function didClaimSongWithin(
   executor: DatabaseExecutor,
   songId: string,
@@ -96,29 +90,4 @@ export async function didClaimSongWithin(
     .where(eq(songTable.id, songId))
     .returning({ id: songTable.id });
   return claimed.length > 0;
-}
-
-// @FollowsBlueprint repository-conditional-claim
-export async function updateSong(id: string, updates: SongUpdateShape): Promise<SongUpdateOutcome> {
-  const { sourceTracks: _written, sourceTracksSeen: _seenTracks, seen, ...otherUpdates } = updates;
-  if (!isSaveMergedWithStoredTracks(updates) && seen === undefined) {
-    return describeWrite(await writeSongWithin(getDatabase(), id, otherUpdates), false);
-  }
-  return await getDatabase().transaction(async (transaction) => {
-    if (!(await didClaimSongWithin(transaction, id))) return MISSING;
-    const stored = await findSongByIdWithin(transaction, id);
-    if (stored === null) return MISSING;
-    refuseUnseenChange(seen, otherUpdates, stored);
-    const merge = mergeSavedSourceTracks(updates, stored);
-    if (merge.kind === 'conflict') return merge;
-    const song = await writeSongWithin(transaction, id, {
-      ...otherUpdates,
-      durationSeconds: resolveSavedDuration(
-        { ...otherUpdates, sourceTracks: merge.tracks ?? stored.sourceTracks },
-        stored,
-      ),
-      sourceTracks: merge.tracks && keepSpotifyAnswers(stored.sourceTracks, merge.tracks),
-    });
-    return describeWrite(song, merge.isMerged);
-  });
 }

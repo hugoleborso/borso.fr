@@ -225,3 +225,13 @@ export function forgetWhatWasSeen(input: unknown): unknown {
   const { seen: _seen, ...kept } = input;
   return kept;
 }
+
+// @FollowsBlueprint core-projection
+export function nameWhatIsSeenNow(
+  input: unknown,
+  seeNow: ((typed: object) => unknown) | undefined,
+): unknown {
+  const typed = forgetWhatWasSeen(input);
+  const isSeenNamed = seeNow !== undefined && typeof typed === 'object' && typed !== null;
+  return isSeenNamed ? { ...typed, seen: seeNow(typed) } : typed;
+}

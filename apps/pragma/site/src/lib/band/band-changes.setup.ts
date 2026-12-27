@@ -28,7 +28,7 @@ import { sendFromOtherTab } from './other-tab-send.setup';
 import { openTabNews } from './tab-news.adapter';
 import { createWaitingChanges } from './waiting-changes.setup';
 import {
-  forgetWhatWasSeen,
+  nameWhatIsSeenNow,
   type ChangedThing,
   type ChangeMetadata,
   describeNewChange,
@@ -277,11 +277,16 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
     sendAgain: (refused) => {
       const isMaybeApplied = refused.status === SERVER_ERROR_STATUS;
       const isRowless = refused.request === HANDED_OVER || refused.mutations.length === 0;
+      const { mutations } = refused;
+      const { seeNow } = settings.requests[refused.request] ?? {};
       const change = make(
         {
           request: refused.request,
           show: isRowless ? null : () => showRefusedAgain(opened.rowsByName, refused),
-          input: forgetWhatWasSeen(refused.metadata.input),
+          input: nameWhatIsSeenNow(
+            refused.metadata.input,
+            seeNow && ((input) => seeNow({ mutations, input }, opened.collections)),
+          ),
           noted: { things: refused.metadata.things },
         },
         isMaybeApplied ? refused.key : crypto.randomUUID(),

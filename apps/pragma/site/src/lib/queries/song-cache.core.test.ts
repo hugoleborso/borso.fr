@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildOptimisticSong, describeSongUpdate, mergeSongUpdate } from './song-cache.core';
+import {
+  buildOptimisticSong,
+  describeSongUpdate,
+  mergeSongUpdate,
+  nameSongHeld,
+} from './song-cache.core';
 
 type ExistingSong = Parameters<typeof mergeSongUpdate>[0];
 
@@ -218,6 +223,20 @@ describe('describeSongUpdate', () => {
     expect(describeSongUpdate({ artist: 'Ohm' }, {})).toEqual({
       artist: 'Ohm',
       seen: { seen: {} },
+    });
+  });
+
+  it('names no list seen for a change that leaves the source tracks alone', () => {
+    const shown = { seen: { artist: 'Amp' }, sourceTracksSeen: ['deezer-1'] };
+    expect(describeSongUpdate({ artist: 'Ohm' }, shown, held)).toStrictEqual({
+      artist: 'Ohm',
+      seen: { seen: { artist: 'Amp' } },
+    });
+    expect(nameSongHeld({ artist: 'Ohm' }, held)).toStrictEqual({ seen: { artist: 'Volt' } });
+    expect(nameSongHeld({ sourceTracks: undefined }, held)).toStrictEqual({ seen: {} });
+    expect(nameSongHeld({ artist: 'Ohm', sourceTracks: [] }, held)).toStrictEqual({
+      seen: { artist: 'Volt' },
+      sourceTracksSeen: ['deezer-9'],
     });
   });
 });

@@ -10,6 +10,7 @@ import { useBandChange } from '../band/band-change.hook';
 import { changeBandRow, readBand } from '../band/band.setup';
 import { EMPTY_BAND_ANSWERS } from '../band/fake-band-server.test-utils';
 import { BAND_CHANGE_REQUESTS, type BandChangeName } from './change-requests.queries';
+import type { BandChangeRequests, ChangeSeenAgain } from '../band/change-runner.setup';
 import { useRevokeAssistantGrant } from './assistant-grants.queries';
 import { useAddBandLink, useDeleteBandLink } from './band-links.queries';
 import { useCreateBar, useDeleteBar, useUpdateBar } from './bars.queries';
@@ -255,6 +256,7 @@ const TAKE_COMMENT = {
 const ANNOUNCEMENT = {
   sessionId: 'concert-1',
   message: 'Free entry',
+  posterS3Key: 'poster/concert-1/seen.png',
   posterUrl: 'https://cdn.example/poster.png',
   prizeLabel: '3 beers',
   prizeIcon: 'beer',
@@ -1621,9 +1623,9 @@ const CASES: readonly Case[] = [
     list: 'announcements',
     sent: {
       route: 'PATCH /api/concert-registrations/concerts/concert-1/announcement',
-      body: { posterS3Key: null },
+      body: { posterS3Key: null, seen: { posterS3Key: ANNOUNCEMENT.posterS3Key } },
     },
-    shown: [{ ...ANNOUNCEMENT, posterUrl: null }],
+    shown: [{ ...ANNOUNCEMENT, posterS3Key: null, posterUrl: null }],
   },
   {
     request: 'removeRegistration',
@@ -1679,6 +1681,40 @@ const CASES: readonly Case[] = [
     shown: [],
   },
 ];
+
+const SONG_CHANGE = {
+  collection: 'songs',
+  type: 'update',
+  key: 'song-1',
+  original: {},
+  modified: {},
+  changes: {},
+} as const;
+
+const SEEN_NOW: Readonly<
+  Record<string, { readonly change: ChangeSeenAgain; readonly seen: unknown }>
+> = {
+  updateSong: {
+    change: { mutations: [SONG_CHANGE], input: { artist: 'Ohm', sourceTracks: [PICKED_TRACK] } },
+    seen: { seen: { artist: 'Coltrane' }, sourceTracksSeen: [] },
+  },
+  reorderSetlist: {
+    change: { mutations: [], input: { setlistId: 'set-1', entryIds: ['entry-2', 'entry-1'] } },
+    seen: { entryIdsSeen: ['entry-1', 'break-1', 'entry-2'] },
+  },
+  reorderInstruments: {
+    change: { mutations: [], input: { instrumentIds: ['drums', 'bass'] } },
+    seen: { instrumentIdsSeen: ['bass', 'drums'] },
+  },
+  assignMemberInstruments: {
+    change: { mutations: [], input: { memberId: ADA, instrumentIds: ['drums'] } },
+    seen: { instrumentIdsSeen: ['bass'] },
+  },
+  saveConcertPoster: {
+    change: { mutations: [], input: { sessionId: 'concert-1', posterS3Key: null } },
+    seen: { posterS3Key: ANNOUNCEMENT.posterS3Key },
+  },
+};
 
 const NO_SCREEN_WRITES_IT = [
   'PATCH /api/takes/:id/comments/:commentId',
@@ -1772,6 +1808,23 @@ describe('a change of the band', () => {
       await expect(make()).rejects.toMatchObject({ status: 409, body: { error: 'refused' } });
     });
     await waitFor(() => expect(listRows(change.list)).toEqual(before));
+  });
+
+  it.each(Object.entries(SEEN_NOW))(
+    '%s sent again names as seen what the phone holds then',
+    async (request, { change, seen }) => {
+      const [anyCase] = CASES;
+      if (anyCase === undefined) throw new Error('no case');
+      await open(anyCase);
+      const requests: BandChangeRequests = BAND_CHANGE_REQUESTS;
+      expect(requests[request]?.seeNow?.(change, readBand().collections)).toEqual(seen);
+    },
+  );
+
+  it('plays each request that names again what the phone holds', () => {
+    const requests: BandChangeRequests = BAND_CHANGE_REQUESTS;
+    const naming = Object.keys(requests).filter((name) => requests[name]?.seeNow !== undefined);
+    expect(naming.toSorted()).toEqual(Object.keys(SEEN_NOW).toSorted());
   });
 
   it('keeps the names that are on the disk of the phones', () => {

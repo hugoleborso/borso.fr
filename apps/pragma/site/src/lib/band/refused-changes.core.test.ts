@@ -1,10 +1,11 @@
 import type { BandCollectionName } from '@domain/read-group.core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   type BandDescription,
   describeMutations,
   describeNewChange,
   forgetWhatWasSeen,
+  nameWhatIsSeenNow,
   type KeptMutation,
   listThings,
   nameSubject,
@@ -267,5 +268,28 @@ describe('forgetWhatWasSeen', () => {
 
   it.each([undefined, null, true, 'seen'])('leaves %s as it is', (input) => {
     expect(forgetWhatWasSeen(input)).toBe(input);
+  });
+});
+
+describe('nameWhatIsSeenNow', () => {
+  it('names again, from what the phone holds, what a change sent again carries as seen', () => {
+    const input = { setlistId: 'set-1', entryIds: ['b', 'a'], seen: { entryIdsSeen: ['a', 'b'] } };
+    const typed = { setlistId: 'set-1', entryIds: ['b', 'a'] };
+    const seeNow = vi.fn(() => ({ entryIdsSeen: ['a', 'c', 'b'] }));
+    expect(nameWhatIsSeenNow(input, seeNow)).toEqual({
+      ...typed,
+      seen: { entryIdsSeen: ['a', 'c', 'b'] },
+    });
+    expect(seeNow).toHaveBeenCalledExactlyOnceWith(typed);
+    expect(nameWhatIsSeenNow(typed, () => 'held')).toEqual({ ...typed, seen: 'held' });
+  });
+
+  it('drops what was seen of a request that names nothing the phone holds', () => {
+    const input = { body: { artist: 'Ohm' }, seen: { artist: 'Volt' } };
+    expect(nameWhatIsSeenNow(input, undefined)).toEqual({ body: { artist: 'Ohm' } });
+  });
+
+  it.each([undefined, null, true, 'seen'])('leaves %s as it is', (input) => {
+    expect(nameWhatIsSeenNow(input, () => 'held')).toBe(input);
   });
 });

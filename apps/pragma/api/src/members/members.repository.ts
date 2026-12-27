@@ -1,4 +1,5 @@
 import { asc, eq, isNotNull, sql } from 'drizzle-orm';
+import type { z } from 'zod';
 import { deleteCredentialsOfMember } from '../auth/credentials.service';
 import { deleteCalendarFeedOfMember } from '../calendar-feeds/calendar-feeds.service';
 import { deleteVotesOfDeletedMember } from '../setlists/voting.service';
@@ -31,7 +32,11 @@ import {
   resolveInstrumentIcon,
   resolveInstrumentPosition,
 } from '@domain/instrument.core';
-import { memberInstrumentTable, memberTable } from './members.schema';
+import {
+  type memberInstrumentAssignmentSchema,
+  memberInstrumentTable,
+  memberTable,
+} from './members.schema';
 
 export type MemberRow = typeof memberTable.$inferSelect;
 
@@ -255,10 +260,9 @@ export type MemberInstrumentsReplacement =
   | { readonly kind: 'member-not-found' }
   | { readonly kind: 'instrument-not-found' };
 
-export interface MemberInstrumentsAssignment {
-  readonly instrumentIds: readonly string[];
-  readonly instrumentIdsSeen?: readonly string[] | undefined;
-}
+export type MemberInstrumentsAssignment = Readonly<
+  z.infer<typeof memberInstrumentAssignmentSchema>
+>;
 
 export async function replaceMemberInstruments(
   memberId: string,

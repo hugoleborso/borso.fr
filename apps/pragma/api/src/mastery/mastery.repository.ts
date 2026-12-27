@@ -46,16 +46,28 @@ export async function upsertMasteryDefault(
   seen?: SeenValues,
 ): Promise<void> {
   await getDatabase().transaction(async (transaction) => {
-    const [stored] = await transaction
-      .update(masteryDefaultTable)
-      .set({ score: sql`${masteryDefaultTable.score}` })
-      .where(
-        and(
-          eq(masteryDefaultTable.memberId, row.memberId),
-          eq(masteryDefaultTable.instrumentId, row.instrumentId),
-        ),
-      )
-      .returning({ score: masteryDefaultTable.score });
+    const claimStored = async () =>
+      await transaction
+        .update(masteryDefaultTable)
+        .set({ score: sql`${masteryDefaultTable.score}` })
+        .where(
+          and(
+            eq(masteryDefaultTable.memberId, row.memberId),
+            eq(masteryDefaultTable.instrumentId, row.instrumentId),
+          ),
+        )
+        .returning({ score: masteryDefaultTable.score });
+    let [stored] = await claimStored();
+    if (stored === undefined) {
+      refuseUnseenChange(seen, row, NO_SCORE);
+      const first = await transaction
+        .insert(masteryDefaultTable)
+        .values(row)
+        .onConflictDoNothing()
+        .returning({ score: masteryDefaultTable.score });
+      if (first.length > 0) return;
+      [stored] = await claimStored();
+    }
     refuseUnseenChange(seen, row, stored ?? NO_SCORE);
     await transaction
       .insert(masteryDefaultTable)
@@ -151,29 +163,44 @@ export async function upsertMasteryOverride(
 ): Promise<void> {
   const database = getDatabase();
   await database.transaction(async (transaction) => {
-    const [stored] = await transaction
-      .update(masteryOverrideTable)
-      .set({ score: sql`${masteryOverrideTable.score}` })
-      .where(
-        and(
-          eq(masteryOverrideTable.memberId, row.memberId),
-          eq(masteryOverrideTable.instrumentId, row.instrumentId),
-          eq(masteryOverrideTable.songId, row.songId),
-        ),
-      )
-      .returning({ score: masteryOverrideTable.score });
-    refuseUnseenChange(seen, row, stored ?? NO_SCORE);
-    await transaction
-      .insert(masteryOverrideTable)
-      .values(row)
-      .onConflictDoUpdate({
-        target: [
-          masteryOverrideTable.memberId,
-          masteryOverrideTable.instrumentId,
-          masteryOverrideTable.songId,
-        ],
-        set: { score: row.score },
-      });
+    const claimStored = async () =>
+      await transaction
+        .update(masteryOverrideTable)
+        .set({ score: sql`${masteryOverrideTable.score}` })
+        .where(
+          and(
+            eq(masteryOverrideTable.memberId, row.memberId),
+            eq(masteryOverrideTable.instrumentId, row.instrumentId),
+            eq(masteryOverrideTable.songId, row.songId),
+          ),
+        )
+        .returning({ score: masteryOverrideTable.score });
+    let [stored] = await claimStored();
+    let isWritten = false;
+    if (stored === undefined) {
+      refuseUnseenChange(seen, row, NO_SCORE);
+      const first = await transaction
+        .insert(masteryOverrideTable)
+        .values(row)
+        .onConflictDoNothing()
+        .returning({ score: masteryOverrideTable.score });
+      isWritten = first.length > 0;
+      if (!isWritten) [stored] = await claimStored();
+    }
+    if (!isWritten) {
+      refuseUnseenChange(seen, row, stored ?? NO_SCORE);
+      await transaction
+        .insert(masteryOverrideTable)
+        .values(row)
+        .onConflictDoUpdate({
+          target: [
+            masteryOverrideTable.memberId,
+            masteryOverrideTable.instrumentId,
+            masteryOverrideTable.songId,
+          ],
+          set: { score: row.score },
+        });
+    }
     await transaction.insert(masteryScoreChangeTable).values({ ...row, changedAt });
   });
 }

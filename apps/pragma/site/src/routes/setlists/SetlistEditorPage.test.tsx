@@ -120,6 +120,23 @@ describe('the setlist editor page', () => {
     for (const stub of activeStubs.splice(0)) stub.restore();
   });
 
+  it('stays still on the screen, so a notice over it takes its room from the list of songs, which scrolls alone', async () => {
+    stubSetlistApi();
+    renderEditorPage();
+    const title = await screen.findByRole('heading', { level: 1, name: 'Concert' });
+    const page = title.closest('section');
+    if (page === null) throw new Error('no page');
+    expect(page.hasAttribute('data-fits-screen')).toBe(true);
+    const songs = (await within(page).findAllByRole('list')).find((list) => list.tagName === 'UL');
+    if (songs === undefined) throw new Error('no list of songs');
+    const scrollsAlone = ['relative', 'min-h-0', 'flex-1', 'overflow-y-auto'];
+    expect([...songs.classList]).toEqual(expect.arrayContaining(scrollsAlone));
+    for (let box = songs.parentElement; box !== page; box = box?.parentElement ?? page) {
+      expect([...(box?.classList ?? [])]).toEqual(expect.arrayContaining(['min-h-0', 'flex-1']));
+    }
+    expect([...page.classList]).toEqual(expect.arrayContaining(['min-h-0', 'flex-1']));
+  });
+
   it('pins the view tabs with the title, so the list slides under them', async () => {
     stubSetlistApi();
     renderEditorPage();

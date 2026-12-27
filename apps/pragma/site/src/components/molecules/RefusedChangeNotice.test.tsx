@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -23,18 +23,19 @@ const REFUSAL = {
 describe('the notice of a refused change', () => {
   afterEach(cleanup);
 
-  it('says what was refused, and names the control that drops the change', () => {
+  it('names the thing a refused change was about, then what was typed, and names the control that drops the change', () => {
     const onDismiss = vi.fn();
     const { container } = render(
       <RefusedChangeNotice
-        change={REFUSAL}
+        change={{ ...REFUSAL, name: 'Rent a van' }}
         onDismiss={onDismiss}
         onSendAgain={() => undefined}
         onShown={() => undefined}
       />,
     );
-    expect(container.textContent).toContain('The server refused a change.');
-    expect(container.textContent).toContain('Tasks · Strings\nTwo sets');
+    expect(screen.getByText('Tasks · Rent a van')).toBeTruthy();
+    expect(container.textContent).toContain('Rent a vanStrings\nTwo sets');
+    expect(container.textContent).not.toContain('The server refused a change.');
     expect(screen.queryByRole('button', { name: 'Send again' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Drop this change' }));
     expect(onDismiss).toHaveBeenCalledExactlyOnceWith('key-1');
@@ -42,16 +43,17 @@ describe('the notice of a refused change', () => {
 
   it('says that a change set aside was not saved, never that it was refused, and offers to send it again', () => {
     const onSendAgain = vi.fn();
-    const { container } = render(
-      <RefusedChangeNotice
-        change={{ ...REFUSAL, typedTexts: [], canSendAgain: true }}
+    render(
+      <RefusedChanges
+        refused={[{ ...REFUSAL, typedTexts: [], canSendAgain: true }]}
         onDismiss={() => undefined}
         onSendAgain={onSendAgain}
         onShown={() => undefined}
       />,
     );
-    expect(container.textContent).toContain('A change was not saved.');
-    expect(container.textContent).not.toContain('refused');
+    expect(screen.getByRole('alert').textContent).toBe('A change was not saved. Tasks');
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    expect(document.body.textContent).not.toContain('refused');
     fireEvent.click(screen.getByRole('button', { name: 'Send again' }));
     expect(onSendAgain).toHaveBeenCalledExactlyOnceWith('key-1');
   });
@@ -115,6 +117,30 @@ describe('the notice of a refused change', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
     fireEvent.click(screen.getByRole('button', { name: 'Send again' }));
     expect(onSendAgain).toHaveBeenCalledExactlyOnceWith('key-1');
+  });
+
+  it('names the thing of each of two refused changes behind Show, under one sentence', () => {
+    const mashup = { ...REFUSAL, root: 'songs', name: 'Last Call', typedTexts: [] };
+    const artist = { ...mashup, key: 'key-2', name: 'Naima', typedTexts: ['Ohm'] };
+    render(
+      <RefusedChanges
+        refused={[mashup, artist]}
+        onDismiss={() => undefined}
+        onSendAgain={() => undefined}
+        onShown={() => undefined}
+      />,
+    );
+    expect(screen.getByRole('alert').textContent).toBe('2 changes were not saved.');
+    expect(screen.getByRole('alert').classList.contains('max-sm:py-1')).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+    const lines = within(screen.getByRole('list')).getAllByRole('listitem');
+    expect(lines.map((line) => within(line).getByText(/^Songs · /u).textContent)).toEqual([
+      'Songs · Last Call',
+      'Songs · Naima',
+    ]);
+    expect(screen.getByText('Ohm')).toBeTruthy();
+    expect(document.body.textContent).not.toContain('The server refused a change.');
+    expect(document.body.textContent.split('not saved')).toHaveLength(2);
   });
 
   it.each([
@@ -229,8 +255,26 @@ describe('the notice of a refused change', () => {
       const message = shortened?.closest('.line-clamp-2');
       expect(message?.textContent).toBe(`Already deleted: Tasks · ${title}`);
       fireEvent.click(screen.getByRole('button', { name: 'Show' }));
-      const [, whole] = screen.getAllByText(`Tasks · ${title}`);
-      expect(whole?.closest('.line-clamp-2')).toBeNull();
+      const whole = screen.getByText(`Tasks · ${title}`);
+      expect(whole.closest('.line-clamp-2')).toBeNull();
+      expect(document.body.textContent.split('Already deleted:')).toHaveLength(2);
+    });
+
+    it('gives a name of sixty characters whole behind Show, with each text drawn once', () => {
+      restores.push(stubLayout({ clientHeight: 40, scrollHeight: 60 }));
+      const name = 'The Mashup Both Members Reordered To Two Different Orders Ok';
+      showAlone({ ...REFUSAL, root: 'songs', name, typedTexts: [] });
+      expect(screen.getByRole('alert').textContent).toBe(
+        `The server refused a change. Songs · ${name}`,
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+      expect(screen.getByText(`Songs · ${name}`).closest('.line-clamp-2')).toBeNull();
+      expect(screen.getByRole('alert').textContent).toBe('The server refused a change.');
+      expect(document.body.textContent.split('Songs')).toHaveLength(2);
+      fireEvent.click(screen.getByRole('button', { name: 'Show' }));
+      expect(screen.getByRole('alert').textContent).toBe(
+        `The server refused a change. Songs · ${name}`,
+      );
     });
 
     it('does not repeat behind Show a title told whole above', () => {

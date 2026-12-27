@@ -29,6 +29,16 @@ const TASKS = ['task-1', 'task-2'].map((id) => ({
   dueDate: null,
 }));
 const REFUSED = 'The server refused a change.';
+const TRACKS = ['1', '2'].map((deezerTrackId) => ({
+  deezerTrackId,
+  deezerAlbumId: null,
+  title: `Track ${deezerTrackId}`,
+  artist: 'Volt',
+  durationSeconds: 200,
+  isrcs: [],
+  spotifyTrackId: null,
+  spotifyCheckedAt: null,
+}));
 const SONG = {
   id: 'song-1',
   title: 'Naima',
@@ -36,7 +46,7 @@ const SONG = {
   status: 'idea',
   notes: '',
   defaultLineup: {},
-  sourceTracks: [],
+  sourceTracks: TRACKS,
   createdAt: '2026-10-01T00:00:00.000Z',
 };
 
@@ -73,6 +83,20 @@ function ArtistForm(): JSX.Element {
   return (
     <button type="button" onClick={() => mutate({ id: 'song-1', artist: 'Ohm' })}>
       Ohm
+    </button>
+  );
+}
+
+function SourceTracksForm(): JSX.Element {
+  const { mutate } = useUpdateSong();
+  const isRead = useSongsList().data !== undefined;
+  if (!isRead) return <p>Reading</p>;
+  return (
+    <button
+      type="button"
+      onClick={() => mutate({ id: 'song-1', sourceTracks: TRACKS.toReversed() })}
+    >
+      Reorder
     </button>
   );
 }
@@ -147,6 +171,18 @@ describe('the refused changes in the failure notice', () => {
     expect(await write?.json()).toEqual({ artist: 'Ohm', seen: { artist: 'Volt' } });
   });
 
+  it('names the song when a change of its source tracks is refused, with no words of its own', async () => {
+    status = 409;
+    await show(<SourceTracksForm />);
+    await screen.findByRole('button', { name: 'Reorder' });
+    press('Reorder');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(`${REFUSED} Songs · Naima`);
+    const write = stub.calls.find((request) => request.method === 'PUT');
+    expect(await write?.json()).toMatchObject({ sourceTracksSeen: ['1', '2'] });
+    expect(screen.getByRole('button', { name: 'Drop this change' })).toBeTruthy();
+  });
+
   it('keeps the words of a form that closed before the answer', async () => {
     const view = await show(<RenameForm title="Strings" sentence="Not saved." />);
     press('Strings');
@@ -202,10 +238,12 @@ describe('the refused changes in the failure notice', () => {
     expect(await screen.findByText('2 changes were not saved.')).toBeTruthy();
     expect(screen.queryByText(REFUSED)).toBeNull();
     press('Show');
-    expect(screen.getAllByText(REFUSED)).toHaveLength(2);
+    expect(screen.queryByText(REFUSED)).toBeNull();
+    expect(screen.getAllByText('Tasks')).toHaveLength(2);
     await act(async () => {
       fireEvent.click(screen.getAllByRole('button', { name: 'Drop this change' })[0]!);
     });
-    await waitFor(() => expect(screen.queryAllByText(REFUSED)).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByText('Tasks')).toHaveLength(1));
+    expect(screen.getByRole('alert').textContent).toBe(REFUSED);
   });
 });

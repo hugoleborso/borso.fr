@@ -6,10 +6,12 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import './i18n/i18n.setup';
 import { AutoGrowTextarea } from './components/atoms/AutoGrowTextarea';
+import { BottomActions } from './components/atoms/BottomActions';
 import { EnergyMeter } from './components/atoms/EnergyMeter';
 import { SceneTitle } from './components/atoms/SceneTitle';
 import { HolderTileGroup } from './components/molecules/HolderTileGroup';
 import { InspirationCard } from './components/molecules/InspirationCard';
+import { PinnedHeader } from './components/molecules/PinnedHeader';
 import { stubLayout } from './components/molecules/layout.test-utils';
 import { Sheet } from './components/molecules/Sheet';
 import { SketchClipBlock } from './components/molecules/SketchClipBlock';
@@ -92,6 +94,32 @@ function isWrittenWhole(text: string): boolean {
 }
 
 // @FollowsBlueprint test-component-render
+describe('a strip over the page on the lowest phone', () => {
+  afterEach(cleanup);
+
+  it('takes its room from the padding over the way back and from the room under the last row', () => {
+    const tokens = readFileSync(new URL(TOKENS_FILE, import.meta.url), 'utf8');
+    expect(tokens).toMatch(
+      /@custom-variant short-phone-with-strip \{\s*@media \(width < 40rem\) and \(height < 38rem\) \{\s*html:has\(\[data-top-strip\]\) & \{/u,
+    );
+    render(
+      <PinnedHeader>
+        <BottomActions>
+          <button type="button">Add</button>
+        </BottomActions>
+      </PinnedHeader>,
+    );
+    const header = screen.getByRole('banner');
+    expect(header.classList.contains('short-phone-with-strip:pt-(--top-inset)')).toBe(true);
+    const room = header.querySelector('[data-bottom-room]');
+    expect(
+      room?.classList.contains(
+        'short-phone-with-strip:in-data-fits-screen:h-[calc(7.5rem+env(safe-area-inset-bottom))]',
+      ),
+    ).toBe(true);
+  });
+});
+
 describe('every pragma screen shows its names whole', () => {
   afterEach(cleanup);
 

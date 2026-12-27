@@ -3,6 +3,7 @@ import {
   ChangeConflictError,
   mergeSeenSet,
   listConflictingFields,
+  listWrittenFields,
   readChangeConflict,
   refuseConflictingChange,
   refuseUnseenChange,
@@ -57,6 +58,45 @@ describe('listConflictingFields', () => {
     expect(listConflictingFields(seen, written, stored)).toEqual([]);
     expect(listConflictingFields({ lineup: { ada: [] } }, written, stored)).toEqual(['lineup']);
     expect(listConflictingFields({ notes: 'the bass' }, { notes: '' }, stored)).toEqual(['notes']);
+  });
+});
+
+describe('a date its author saw', () => {
+  const stored = { date: new Date('2099-03-01T19:00:00.000Z'), notes: 'a' };
+
+  it('is the stored one in whatever spelling names the same moment', () => {
+    const written = { date: '2099-04-01T19:00:00Z' };
+    expect(listConflictingFields({ date: '2099-03-01T19:00:00Z' }, written, stored)).toEqual([]);
+    expect(listConflictingFields({ date: '2099-03-01T20:00:00+01:00' }, written, stored)).toEqual(
+      [],
+    );
+    expect(listConflictingFields({ date: '2099-03-02T19:00:00Z' }, written, stored)).toEqual([
+      'date',
+    ]);
+    expect(listConflictingFields({ date: null }, written, stored)).toEqual(['date']);
+    expect(listConflictingFields({ date: 4_076_161_200_000 }, written, stored)).toEqual(['date']);
+  });
+
+  it('is no number, even one that reads as the year of the stored moment', () => {
+    const newYear = { date: new Date('2099-01-01T00:00:00.000Z') };
+    const written = { date: '2099-04-01T19:00:00Z' };
+    expect(listConflictingFields({ date: '2099' }, written, newYear)).toEqual([]);
+    expect(listConflictingFields({ date: 2099 }, written, newYear)).toEqual(['date']);
+  });
+
+  it('conflicts with no change that writes the stored moment in another spelling', () => {
+    const seen = { date: '2099-02-01T19:00:00Z' };
+    expect(listConflictingFields(seen, { date: '2099-03-01T20:00:00+01:00' }, stored)).toEqual([]);
+    expect(listConflictingFields(seen, { date: new Date(stored.date) }, stored)).toEqual([]);
+  });
+});
+
+describe('listWrittenFields', () => {
+  it('names each field a change writes, never what its author saw nor a field left undefined', () => {
+    expect(
+      listWrittenFields({ notes: null, capo: 0, seen: { notes: 'a' }, label: undefined }),
+    ).toEqual(['notes', 'capo']);
+    expect(listWrittenFields({ seen: {} })).toEqual([]);
   });
 });
 

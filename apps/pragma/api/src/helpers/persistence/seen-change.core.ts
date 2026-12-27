@@ -5,14 +5,29 @@ export const CHANGE_CONFLICT = 'change-conflict';
 
 export const seenValuesSchema = z.record(z.string(), z.unknown());
 
-export type SeenValues = Readonly<Record<string, unknown>>;
+export type SeenValues = Readonly<z.infer<typeof seenValuesSchema>>;
+
+const SEEN_FIELD = 'seen';
+
+// @FollowsBlueprint core-projection
+export function listWrittenFields(change: object): string[] {
+  return Object.entries(change).flatMap(([field, value]) =>
+    field === SEEN_FIELD || value === undefined ? [] : [field],
+  );
+}
 
 function readAsAnswered(value: unknown): unknown {
   const answered: unknown = JSON.parse(JSON.stringify(value ?? null));
   return answered;
 }
 
+function readMoment(value: unknown): number {
+  if (value instanceof Date) return value.getTime();
+  return typeof value === 'string' ? Date.parse(value) : Number.NaN;
+}
+
 function isSameValue(left: unknown, right: unknown): boolean {
+  if (left instanceof Date || right instanceof Date) return readMoment(left) === readMoment(right);
   return isDeepStrictEqual(readAsAnswered(left), readAsAnswered(right));
 }
 

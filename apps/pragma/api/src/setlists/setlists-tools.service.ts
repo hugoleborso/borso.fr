@@ -207,7 +207,7 @@ export async function reorderEntriesForTool(
     references.entryIdsSeen && (await resolveEntryIds(setlistId, references.entryIdsSeen));
   const entryIds = planEntryOrder(entryIdsSeen ?? currentIds, request);
   if (entryIds === null) return { kind: 'empty' };
-  return await reorderEntries(setlistId, { entryIds, entryIdsSeen }, actor);
+  return await reorderEntries(setlistId, { entryIds: [...entryIds], entryIdsSeen }, actor);
 }
 
 export async function readEntryTitlesInOrder(setlistId: string): Promise<string[]> {

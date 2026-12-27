@@ -48,24 +48,35 @@ export async function upsertTransitionComment(
   now: Date,
 ): Promise<void> {
   await getDatabase().transaction(async (transaction) => {
-    const [stored] = await transaction
-      .update(transitionCommentTable)
-      .set({ comment: sql`${transitionCommentTable.comment}` })
-      .where(
-        and(
-          eq(transitionCommentTable.songAId, songAId),
-          eq(transitionCommentTable.songBId, songBId),
-        ),
-      )
-      .returning({ comment: transitionCommentTable.comment });
+    const claimStored = async () =>
+      await transaction
+        .update(transitionCommentTable)
+        .set({ comment: sql`${transitionCommentTable.comment}` })
+        .where(
+          and(
+            eq(transitionCommentTable.songAId, songAId),
+            eq(transitionCommentTable.songBId, songBId),
+          ),
+        )
+        .returning({ comment: transitionCommentTable.comment });
+    const target = [transitionCommentTable.songAId, transitionCommentTable.songBId];
+    const values = { songAId, songBId, comment };
+    let [stored] = await claimStored();
+    if (stored === undefined) {
+      refuseUnseenChange(seen, { comment }, { comment: null });
+      const first = await transaction
+        .insert(transitionCommentTable)
+        .values(values)
+        .onConflictDoNothing({ target })
+        .returning({ id: transitionCommentTable.id });
+      if (first.length > 0) return;
+      [stored] = await claimStored();
+    }
     refuseUnseenChange(seen, { comment }, stored ?? { comment: null });
     await transaction
       .insert(transitionCommentTable)
-      .values({ songAId, songBId, comment })
-      .onConflictDoUpdate({
-        target: [transitionCommentTable.songAId, transitionCommentTable.songBId],
-        set: { comment, updatedAt: now },
-      });
+      .values(values)
+      .onConflictDoUpdate({ target, set: { comment, updatedAt: now } });
   });
 }
 

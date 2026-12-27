@@ -62,6 +62,16 @@ export function nameValueSeen(
   return { seen: { [field]: original[field] ?? null } };
 }
 
+type HeldPoster = Pick<BandRow<'announcements'>, 'posterS3Key' | 'posterUrl'>;
+
+// @FollowsBlueprint core-projection
+export function namePosterSeen(held: HeldPoster | undefined): {
+  seen?: { posterS3Key: string | null };
+} {
+  const isKeyHeld = held !== undefined && (held.posterS3Key === null) === (held.posterUrl === null);
+  return isKeyHeld ? { seen: { posterS3Key: held.posterS3Key } } : {};
+}
+
 // @FollowsBlueprint dto-mapper
 export function describeSessionBody(row: BandRow<'sessions'>, input: unknown) {
   const { id, date, preparedConcertId } = row;

@@ -58,6 +58,10 @@ interface ListCase {
   readonly open: (band: Band) => Promise<OpenedRow>;
 }
 
+function byNumber(left: number, right: number): number {
+  return left - right;
+}
+
 function readAt(body: unknown, envelope: string): unknown {
   return envelope === '' ? body : rowSchema.parse(body)[envelope];
 }
@@ -370,6 +374,20 @@ const LIST_CASES: readonly ListCase[] = [
     },
   },
   {
+    route: 'PATCH /api/concert-registrations/concerts/:sessionId/announcement',
+    same: { field: 'posterS3Key', ada: 'the poster of Ada', bob: 'the poster of Bob' },
+    other: null,
+    open: async (band) => {
+      const sessionId = await band.create('/api/sessions', CONCERT, 'session');
+      const path = `/api/concert-registrations/concerts/${sessionId}/announcement`;
+      const key = {
+        'the poster of Ada': `poster/${sessionId}/ada.png`,
+        'the poster of Bob': `poster/${sessionId}/bob.png`,
+      };
+      return { path, read: async () => rowSchema.parse(await band.ask(path)), key };
+    },
+  },
+  {
     route: 'PUT /api/transition-comments/:a/:b',
     same: { field: 'comment', ada: 'Count four', bob: 'No pause' },
     other: null,
@@ -422,6 +440,53 @@ const LIST_CASES: readonly ListCase[] = [
       };
       return { path: '/api/mastery/overrides', read, key };
     },
+  },
+];
+
+interface FirstWriteCase {
+  readonly route: ListCase['route'];
+  readonly same: FieldChange;
+  readonly open: (band: Band) => Promise<{ readonly path: string; readonly key: Row }>;
+}
+
+async function createInstrument(band: Band): Promise<string> {
+  const instrument = { name: 'Bass', family: 'percussive' };
+  return await band.create('/api/instruments', instrument, 'instrument');
+}
+
+const FIRST_WRITE_CASES: readonly FirstWriteCase[] = [
+  {
+    route: 'PUT /api/transition-comments/:a/:b',
+    same: { field: 'comment', ada: 'Count four', bob: 'No pause' },
+    open: async (band) => ({
+      path: `/api/transition-comments/${await createSong(band)}/${await createSong(band, 'Karma Police')}`,
+      key: {},
+    }),
+  },
+  {
+    route: 'PUT /api/outreach/template',
+    same: { field: 'body', ada: 'Hello, we are a band', bob: 'Good evening' },
+    open: async () => await Promise.resolve({ path: '/api/outreach/template', key: {} }),
+  },
+  {
+    route: 'PUT /api/mastery/defaults',
+    same: { field: 'score', ada: 7, bob: 9 },
+    open: async (band) => ({
+      path: '/api/mastery/defaults',
+      key: { memberId: band.member.memberId, instrumentId: await createInstrument(band) },
+    }),
+  },
+  {
+    route: 'PUT /api/mastery/overrides',
+    same: { field: 'score', ada: 7, bob: 9 },
+    open: async (band) => ({
+      path: '/api/mastery/overrides',
+      key: {
+        memberId: band.member.memberId,
+        instrumentId: await createInstrument(band),
+        songId: await createSong(band),
+      },
+    }),
   },
 ];
 
@@ -499,8 +564,23 @@ describe('two members change one row of a band list (back-e2e)', () => {
     vi.unstubAllEnvs();
   });
 
-  describe.each(LIST_CASES)('$route', (listCase) => {
+  describe.each(LIST_CASES)('$route, $same.field', (listCase) => {
     const { same } = listCase;
+
+    it('refuses one of two changes of one field sent at the same moment, and keeps the other', async () => {
+      const row = await openRow(listCase);
+
+      const answers = await Promise.all([
+        row.change(same.field, same.ada),
+        row.change(same.field, same.bob),
+      ]);
+
+      expect(answers.map(({ status }) => status).toSorted(byNumber)).toEqual([
+        200,
+        CONFLICT_STATUS,
+      ]);
+      expect((await row.read())[same.field]).not.toEqual(row.seen[same.field]);
+    });
 
     it('refuses the later of two changes of one field, whichever arrives first, and leaves the stored value', async () => {
       for (const [first, second] of [
@@ -534,6 +614,27 @@ describe('two members change one row of a band list (back-e2e)', () => {
       expect((await row.read())[same.field]).not.toEqual(held);
     });
   });
+
+  it.each(FIRST_WRITE_CASES)(
+    'refuses one of two first writes of $route sent at the same moment by members who both saw nothing',
+    async ({ same, open }) => {
+      const band = await openBand();
+      const { path, key } = await open(band);
+      const write = async (value: unknown) =>
+        await jsonRequest(band.member.app, path, {
+          method: 'PUT',
+          body: { ...key, [same.field]: value, seen: { [same.field]: null } },
+          cookieHeader: band.member.cookieHeader,
+        });
+
+      const answers = await Promise.all([write(same.ada), write(same.bob)]);
+
+      expect(answers.map(({ status }) => status).toSorted(byNumber)).toEqual([
+        200,
+        CONFLICT_STATUS,
+      ]);
+    },
+  );
 
   it.each(TWO_FIELD_CASES)(
     'keeps both changes of two different fields of $route, whichever arrives first',

@@ -1,7 +1,6 @@
 import type { z } from 'zod';
 import type { DatabaseExecutor } from '../database/client';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
-import type { SeenValues } from '../helpers/persistence/seen-change.core';
 
 import { notifyBand, type WriteActor } from '../notifications/notifications.service';
 import { didClaimSessionWithin } from '../sessions/sessions.service';
@@ -42,7 +41,11 @@ import {
   type SetlistRow,
   updateSetlistName,
 } from './setlists.repository';
-import { DEFAULT_SETLIST_KIND, type setlistCreateSchema } from './setlists.schema';
+import {
+  DEFAULT_SETLIST_KIND,
+  type setlistCreateSchema,
+  type setlistRenameSchema,
+} from './setlists.schema';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 type SetlistCreateInput = z.infer<typeof setlistCreateSchema>;
@@ -153,10 +156,7 @@ export type RenameOutcome =
   | { kind: 'not-found' }
   | { kind: 'not-renamable' };
 
-export interface SetlistRename {
-  readonly name: string;
-  readonly seen?: SeenValues | undefined;
-}
+export type SetlistRename = Readonly<z.infer<typeof setlistRenameSchema>>;
 
 // @FollowsBlueprint service-crud-update
 export async function renameSetlist(
