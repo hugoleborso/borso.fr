@@ -12,6 +12,8 @@ The operator reads it to learn how his software fails and to accept or challenge
 
 A replay runs the version that was live when he saw the defect, which can differ from the parent of the fix. Check that commit out in a worktree and run it with `scripts/dev-server.sh`. Say on the page when the data is seeded.
 
+Then prove the cause: in that old version, change the faulty line alone and replay from the same saved data.
+
 - Look for the real event in the production traces and logs, and re-read each dated fact there just before you publish.
 - When the replay contradicts the dantotsu, correct the dantotsu in the same pull request.
 - Two paths to one defect are two chains, behind a toggle.

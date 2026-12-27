@@ -25,7 +25,7 @@ The operator on 2026-12-24: « les bots jouent beaucoup trop vite. Genre, ils fo
 
 ## Causal chain
 
-- Several bot moves reached the screen in one update
+- Eleven bot moves reached the screen in 0.7 s, each at most 0.2 s after the one before (measured by replaying the parent of the fix)
   - Why? One wake of the server applied up to 12 records before it answered, and the phone draws what it receives
     - Why? After a bot's first move, the next was due whatever the clock said
 
@@ -47,7 +47,8 @@ The settled default was one sentence, « a dropped seat goes to its bot after 30
 ## Detection failure causes
 
 - **Technical review:** the report of 2026-12-21 06:56 passed the row on the constant, `BOT_THINK_MILLISECONDS = 2000`, and quoted `isChainingBots` in another row.
-- **Visual validation:** the runs checked states in still pictures. Each state was right, and no row asked how long it stayed on screen.
+- **Visual validation:** the runs checked states in still pictures. Each state was right. On 2026-12-23 row D63 timed a bot's offer at 0.3 s and noted that the roll, the offer, the purchase and the end of the turn came together. The fix that followed made the offer alone wait.
+- **Tests:** one required the defect, « or at once while bots are chaining ».
 
 ## Countermeasure
 
@@ -70,4 +71,4 @@ The settled default was one sentence, « a dropped seat goes to its bot after 30
 
 **Proof it can fail:** `play.controller.test.ts` › « plays one bot move per wake, however late the wake, and dates the next one a rest later » holds it, and the second technical review of #580 ran it green.
 
-**Similar instances:** `grep -rn "isChaining" apps` finds none left. The bots of Skull King were not measured.
+**Similar instances:** `grep -rn "isChaining" apps` finds none left. No other application has bots.
