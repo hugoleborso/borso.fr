@@ -2,7 +2,7 @@
 import { switchLocale } from '@site/i18n/i18n.setup';
 import { gameKeys } from '@site/lib/queries/game.queries';
 import { GAME } from '@site/screen-room.test-utils';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -23,6 +23,7 @@ function drawRecap(rounds: readonly object[] | undefined): string {
 describe('RoundRecap', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
+    onlineManager.setOnline(true);
   });
 
   beforeAll(async () => {
@@ -35,7 +36,11 @@ describe('RoundRecap', () => {
     expect(drawRecap([])).toContain('Aucun tour');
   });
 
-  it('says that the rounds could not be read, in place of a loading that never ends', async () => {
+  it.each([
+    ['the server refuses', true],
+    ['the phone has no network', false],
+  ])('says that the rounds cannot be read when %s', async (_why, isOnline) => {
+    onlineManager.setOnline(isOnline);
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
     const page = document.createElement('div');

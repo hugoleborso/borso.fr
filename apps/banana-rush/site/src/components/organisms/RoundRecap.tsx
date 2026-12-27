@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import type { BroadcastGame } from '@site/lib/game-broadcast.core';
 import {
   buildRecapRounds,
+  selectReadingState,
   clampPageIndex,
   isNextStepBlocked,
   isPreviousStepBlocked,
@@ -36,6 +37,7 @@ export function RoundRecap({ game, onClose }: RoundRecapProps) {
   const pages = buildRecapRounds(roundsQuery.data ?? [], game.players);
   const pageIndex = clampPageIndex(wantedPage, pages.length);
   const page = selectPage(pages, pageIndex);
+  const reading = selectReadingState(roundsQuery);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -55,11 +57,7 @@ export function RoundRecap({ game, onClose }: RoundRecapProps) {
         <div className="min-w-0 flex-1 text-center">
           <p className="truncate text-xs font-extrabold uppercase tracking-widest text-ink-soft">
             {page === undefined
-              ? {
-                  pending: t('common.loading'),
-                  error: null,
-                  success: t('recap.empty'),
-                }[roundsQuery.status]
+              ? { waiting: t('common.loading'), failed: null, read: t('recap.empty') }[reading]
               : t('recap.position', { number: page.roundNumber, total: pages.length })}
           </p>
           {page === undefined ? null : (
@@ -85,7 +83,7 @@ export function RoundRecap({ game, onClose }: RoundRecapProps) {
         </ChunkyButton>
       </section>
 
-      <ErrorNote code={roundsQuery.isLoadingError ? 'unexpected-failure' : null} />
+      <ErrorNote code={reading === 'failed' ? 'unexpected-failure' : null} />
 
       <ul className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start narrow:grid-cols-1 narrow:gap-2.5 gap-1">
         {page?.stories.map((story) => (

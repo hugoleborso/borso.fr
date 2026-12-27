@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BroadcastPlayer, BroadcastRound } from './game-broadcast.core';
 import {
   buildRecapRounds,
+  selectReadingState,
   clampPageIndex,
   isNextStepBlocked,
   isPreviousStepBlocked,
@@ -137,5 +138,17 @@ describe('isNextStepBlocked', () => {
   it('blocks both directions on a history with nothing in it', () => {
     expect(isNextStepBlocked(0, 0)).toBe(true);
     expect(isPreviousStepBlocked(0)).toBe(true);
+  });
+});
+
+describe('selectReadingState', () => {
+  it.each([
+    ['pending', false, 'waiting'],
+    ['pending', true, 'failed'],
+    ['error', false, 'failed'],
+    ['success', false, 'read'],
+    ['success', true, 'read'],
+  ] as const)('reads %s, paused by a lost network: %s, as %s', (status, isPaused, state) => {
+    expect(selectReadingState({ status, isPaused })).toBe(state);
   });
 });

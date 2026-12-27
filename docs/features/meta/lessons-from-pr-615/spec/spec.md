@@ -23,7 +23,7 @@ The organisers of Last Loop, who saw last year's race after pressing « Démarre
 
 ### Banana Rush
 
-- **K7** The recap of the rounds says « Ça charge… » until the rounds are read, and « Aucun tour n'a été joué. » only once they are. When they cannot be read, it says so.
+- **K7** The recap of the rounds says « Ça charge… » until the rounds are read, and « Aucun tour n'a été joué. » only once they are. When they cannot be read, for want of a network included, it says so.
 
 ### Mois des darons
 
