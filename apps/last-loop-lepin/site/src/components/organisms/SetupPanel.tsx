@@ -24,15 +24,11 @@ interface SetupPanelProps {
 // @FollowsBlueprint organism-presentational
 export function SetupPanel({ currentEdition, locale, now, onFailureChange }: SetupPanelProps) {
   const { t } = useTranslation();
-  const [view, setView] = useState<'current' | 'new'>('current');
-  const [firstCreatedSlug, setFirstCreatedSlug] = useState<string | null>(null);
+  const [view, setView] = useState<'current' | 'new' | 'first-created'>('current');
   const isLeftEmpty = currentEdition === null && view === 'current';
   if (isLeftEmpty) setView('new');
-  const isFirstCreated = firstCreatedSlug !== null && currentEdition?.slug === firstCreatedSlug;
-  if (isFirstCreated) {
-    setView('current');
-    setFirstCreatedSlug(null);
-  }
+  const isFirstCreated = currentEdition !== null && view === 'first-created';
+  if (isFirstCreated) setView('current');
   const isCurrentShown = currentEdition !== null && view === 'current';
   return (
     <>
@@ -44,10 +40,7 @@ export function SetupPanel({ currentEdition, locale, now, onFailureChange }: Set
             { value: 'new', label: t('admin.setup.new-edition-title') },
           ]}
           selected={isCurrentShown ? 'current' : 'new'}
-          onSelect={(chosen) => {
-            setView(chosen);
-            setFirstCreatedSlug(null);
-          }}
+          onSelect={setView}
         />
       </Show>
       <Show when={isCurrentShown}>
@@ -69,8 +62,8 @@ export function SetupPanel({ currentEdition, locale, now, onFailureChange }: Set
           titleKey={selectCreateFormTitleKey(currentEdition)}
           now={now}
           onFailureChange={onFailureChange}
-          onCreated={(slug) => {
-            if (currentEdition === null) setFirstCreatedSlug(slug);
+          onCreated={() => {
+            if (currentEdition === null) setView('first-created');
           }}
         />
       </Show>

@@ -373,27 +373,34 @@ describe('two organisers who change one edition', () => {
     expect(await screen.findByRole('button', { name: setup['update-action'] })).toBeDefined();
   });
 
-  it('opens the first edition once it is created, then the one the server names', async () => {
-    server.edition = null;
-    render(
-      <QueryClientProvider client={queryClient}>
-        <CreationPage />
-      </QueryClientProvider>,
-    );
-    await screen.findByRole('button', { name: setup['create-action'] });
-    await pickTrack();
-    const created = { ...EDITION, slug: 'lepin-2026' };
-    answerSaved(created);
-    server.edition = created;
-    submitTheCreation();
-    expect(await screen.findByRole('button', { name: setup['update-action'] })).toBeDefined();
+  it.each([
+    ['the one created', 'lepin-2026'],
+    ['one another organiser made', 'lepin-2027'],
+  ])(
+    'opens the edition the server names after a first creation, %s, then follows it',
+    async (_which, slug) => {
+      server.edition = null;
+      render(
+        <QueryClientProvider client={queryClient}>
+          <CreationPage />
+        </QueryClientProvider>,
+      );
+      await screen.findByRole('button', { name: setup['create-action'] });
+      await pickTrack();
+      const named = { ...EDITION, slug, displayName: 'Named' };
+      answerSaved(named);
+      server.edition = named;
+      submitTheCreation();
+      await untilField(setup.name, 'Named');
+      expect(screen.getByRole('button', { name: setup['update-action'] })).toBeDefined();
 
-    vi.stubGlobal('confirm', () => true);
-    answerNext({ currentEdition: { ...EDITION, slug: 'lepin-2028', displayName: 'Lépin 2028' } });
-    await tap(setup.delete);
-    await untilField(setup.name, 'Lépin 2028');
-    expect(screen.getByRole('button', { name: setup['update-action'] })).toBeDefined();
-  });
+      vi.stubGlobal('confirm', () => true);
+      answerNext({ currentEdition: { ...EDITION, slug: 'lepin-2028', displayName: 'Lépin 2028' } });
+      await tap(setup.delete);
+      await untilField(setup.name, 'Lépin 2028');
+      expect(screen.getByRole('button', { name: setup['update-action'] })).toBeDefined();
+    },
+  );
 
   it('moves to the edition the server names once the race is finished', async () => {
     vi.stubGlobal('confirm', () => true);
