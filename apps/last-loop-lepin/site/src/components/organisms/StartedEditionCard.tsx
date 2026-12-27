@@ -10,9 +10,8 @@ import { useTransitionEditionStatus } from '../../lib/queries/editions';
 import type { RaceEditionDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
 import { Card, CardBody } from '../atoms/Card';
-import { ErrorText } from '../atoms/ErrorText';
-import { Show } from '../atoms/Show';
 import { CardHeader } from '../atoms/CardHeader';
+import { AdminFailure } from './AdminFailure';
 import { type AdminErrorMessage, selectEditionWriteError } from './admin-errors.core';
 import { type EditionStatusTransition, selectNextTransition } from './edition-form.core';
 
@@ -91,9 +90,7 @@ export function StartedEditionCard({
             sunset: formatTimeOfDay(new Date(edition.sunsetAt), locale),
           })}
         </div>
-        <Show when={failure !== null}>
-          <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
-        </Show>
+        <AdminFailure failure={failure} />
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" onClick={applyTransition} disabled={transition.isPending}>
             {t(

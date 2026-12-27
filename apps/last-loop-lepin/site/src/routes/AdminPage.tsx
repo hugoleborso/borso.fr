@@ -7,6 +7,7 @@ import { ErrorText } from '../components/atoms/ErrorText';
 import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
 import type { AdminErrorMessage } from '../components/organisms/admin-errors.core';
+import { AdminFailure } from '../components/organisms/AdminFailure';
 import {
   ADMIN_TABS,
   type AdminTabName,
@@ -78,7 +79,7 @@ export function AdminPage() {
   const account = signedIn.data?.account ?? null;
   const isOrganiser = account?.isOrganiser ?? false;
   const [chosenTab, setTab] = useState<AdminTabName | null>(null);
-  const [finishFailure, setFinishFailure] = useState<AdminErrorMessage | null>(null);
+  const [raceFailure, setRaceFailure] = useState<AdminErrorMessage | null>(null);
   const currentEdition = useCurrentEdition();
   const edition = currentEdition.data?.edition ?? null;
   const tab = chosenTab ?? selectOpeningAdminTab(edition);
@@ -91,6 +92,7 @@ export function AdminPage() {
     rankedWithRelays.length,
     countStandingRunners(rankedWithRelays),
   );
+  const failureOutsidePrompt = editionNeedingFinish === null ? raceFailure : null;
   const isPasswordResetOnly = isPasswordResetAlone(tab, edition !== null);
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const now = new Date(nowMs);
@@ -123,6 +125,7 @@ export function AdminPage() {
                 )}
                 onClick={() => {
                   setTab(entry.name);
+                  setRaceFailure(null);
                 }}
               >
                 {t(entry.labelKey)}
@@ -143,13 +146,23 @@ export function AdminPage() {
               key={closingEdition.slug}
               edition={closingEdition}
               totalRunners={rankedWithRelays.length}
-              failure={finishFailure}
-              onFailureChange={setFinishFailure}
+              failure={raceFailure}
+              onFailureChange={setRaceFailure}
             />
           ))}
 
           <Show when={tab === 'setup'}>
-            <SetupPanel currentEdition={edition} locale={i18n.language} now={now} />
+            <SetupPanel
+              currentEdition={edition}
+              locale={i18n.language}
+              now={now}
+              failure={failureOutsidePrompt}
+              onFailureChange={setRaceFailure}
+            />
+          </Show>
+
+          <Show when={tab !== 'setup'}>
+            <AdminFailure failure={failureOutsidePrompt} />
           </Show>
 
           <Show when={isTabBlockedByMissingEdition(tab, edition !== null)}>

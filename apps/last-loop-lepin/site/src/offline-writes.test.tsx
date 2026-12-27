@@ -190,6 +190,49 @@ describe('a write the network refuses', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('says that the race did not start on the tab opened since, until another is opened', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', {
+      ...RACE_DAY,
+      edition: SETUP_EDITION,
+    });
+    await tap(french.admin.tab.setup);
+    await tap(START_RACE);
+    await tap(french.admin.tab.punch);
+    await loseNetwork();
+    expect(await readAlert()).toBe(NO_CONNECTION);
+    await tap(french.admin.tab.setup);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says that the race did not start beside the form of a new edition opened since', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', {
+      ...RACE_DAY,
+      edition: SETUP_EDITION,
+    });
+    await tap(french.admin.tab.setup);
+    await tap(START_RACE);
+    await userEvent.click(await screen.findByText(french.admin.setup['new-edition-title']));
+    await loseNetwork();
+    expect(await readAlert()).toBe(NO_CONNECTION);
+  });
+
+  it('says once that the race did not finish, and forgets it when the card of the race tries again', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', {
+      ...RACE_DAY,
+      ranked: [RUNNER_OUT],
+    });
+    await tap(french.admin.tab.setup);
+    const finishButtons = () =>
+      screen.findAllByRole('button', { name: french.admin.finish.action });
+    const [onThePrompt] = await finishButtons();
+    await userEvent.click(onThePrompt!);
+    await loseNetwork();
+    expect(await screen.findAllByRole('alert')).toHaveLength(1);
+    const [, onTheCard] = await finishButtons();
+    await userEvent.click(onTheCard!);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('says that the edition was not deleted, on the form that comes back', async () => {
     queryClient.setQueryData(editionKeys.list(), { editions: [SETUP_EDITION] });
     const loseNetwork = openWithoutNetworkForWrites('/admin', {

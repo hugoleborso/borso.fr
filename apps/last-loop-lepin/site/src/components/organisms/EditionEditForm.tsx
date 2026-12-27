@@ -11,8 +11,6 @@ import {
 import type { RaceEditionDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
-import { ErrorText } from '../atoms/ErrorText';
-import { Show } from '../atoms/Show';
 import {
   type AdminErrorMessage,
   selectEditionDeleteError,
@@ -24,6 +22,7 @@ import {
   editionFormValuesSchema,
   selectScheduleErrorKey,
 } from './edition-form.core';
+import { AdminFailure } from './AdminFailure';
 import { EditionFormFields } from './EditionFormFields';
 import { useEndFollowingStart } from './end-following-start.hook';
 import { useGpxFile } from './useGpxFile';
@@ -161,11 +160,7 @@ export function EditionEditForm({ edition, failure, onFailureChange }: EditionEd
           isGpxRequired={false}
           gpxErrorKey={gpx.errorKey}
         />
-        <Show when={failure !== null}>
-          <ErrorText className="short:-my-1">
-            {t(failure?.key ?? 'common.error-detail', failure?.parameters)}
-          </ErrorText>
-        </Show>
+        <AdminFailure failure={failure} className="short:-my-1" />
         <div className="grid grid-cols-3 gap-2 short:grid-cols-[auto_auto_auto] short:gap-1 sm:flex">
           <Button type="submit" variant="primary" size="small" disabled={isBusy}>
             {t(

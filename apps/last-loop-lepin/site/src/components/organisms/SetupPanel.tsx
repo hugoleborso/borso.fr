@@ -5,6 +5,7 @@ import type { RaceEditionDto } from '../../lib/race.types';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
 import { CreateEditionForm } from './CreateEditionForm';
+import { AdminFailure } from './AdminFailure';
 import type { AdminErrorMessage } from './admin-errors.core';
 import {
   selectCreateFormTitleKey,
@@ -18,13 +19,20 @@ interface SetupPanelProps {
   readonly currentEdition: RaceEditionDto | null;
   readonly locale: string;
   readonly now: Date;
+  readonly failure: AdminErrorMessage | null;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-presentational
-export function SetupPanel({ currentEdition, locale, now }: SetupPanelProps) {
+export function SetupPanel({
+  currentEdition,
+  locale,
+  now,
+  failure,
+  onFailureChange,
+}: SetupPanelProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<'current' | 'new'>('current');
-  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const isCurrentShown = currentEdition !== null && view === 'current';
   return (
     <>
@@ -45,7 +53,7 @@ export function SetupPanel({ currentEdition, locale, now }: SetupPanelProps) {
             key={edition.slug}
             edition={edition}
             failure={failure}
-            onFailureChange={setFailure}
+            onFailureChange={onFailureChange}
           />
         ))}
         {listPresent(selectStartedEdition(currentEdition)).map((edition) => (
@@ -54,11 +62,12 @@ export function SetupPanel({ currentEdition, locale, now }: SetupPanelProps) {
             edition={edition}
             locale={locale}
             failure={failure}
-            onFailureChange={setFailure}
+            onFailureChange={onFailureChange}
           />
         ))}
       </Show>
       <Show when={!isCurrentShown}>
+        <AdminFailure failure={failure} />
         <CreateEditionForm
           currentEdition={currentEdition}
           titleKey={selectCreateFormTitleKey(currentEdition)}

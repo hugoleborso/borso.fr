@@ -4,8 +4,7 @@ import { listWhen } from '../../lib/optional.utils';
 import { useTransitionEditionStatus } from '../../lib/queries/editions';
 import type { RaceEditionDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
-import { ErrorText } from '../atoms/ErrorText';
-import { Show } from '../atoms/Show';
+import { AdminFailure } from './AdminFailure';
 import { type AdminErrorMessage, selectEditionWriteError } from './admin-errors.core';
 
 interface FinishRacePromptProps {
@@ -44,9 +43,7 @@ export function FinishRacePrompt({
             {t('admin.finish.out-count', { runners: totalRunners })}
           </small>
         </p>
-        <Show when={failure !== null}>
-          <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
-        </Show>
+        <AdminFailure failure={failure} />
       </div>
       <div className="shrink-0 whitespace-nowrap">
         <Button variant="primary" size="small" onClick={finishRace} disabled={transition.isPending}>
