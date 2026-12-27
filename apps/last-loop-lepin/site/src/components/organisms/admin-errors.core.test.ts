@@ -12,6 +12,7 @@ import {
   selectSheetFailure,
   selectRegistrationActionError,
   selectRunnerCreateError,
+  selectSettingsSaveError,
 } from './admin-errors.core';
 
 const ZOD_BODY = {
@@ -27,6 +28,14 @@ const EMPTY_DETAIL_MESSAGE = {
 describe('selectEditionWriteError', () => {
   it('names a slug collision', () => {
     expect(selectEditionWriteError(new ApiError(409, null)).key).toBe('admin.setup.slug-taken');
+  });
+
+  it('names the part of the edition that changed meanwhile', () => {
+    expect(
+      selectEditionWriteError(
+        new ApiError(409, { error: 'edition-part-changed', part: 'startsAt', current: null }),
+      ),
+    ).toMatchObject({ key: 'admin.setup.changed-meanwhile', nameKey: 'admin.setup.starts-at' });
   });
 
   it('summarises the failing field when the API sent a validation body', () => {
@@ -214,9 +223,34 @@ describe('selectPasswordResetError', () => {
   });
 });
 
+function buildRefusal(stationName: string | null, part = 'stations') {
+  return new ApiError(409, { error: 'edition-part-changed', part, stationName });
+}
+
+describe('selectSettingsSaveError', () => {
+  it('names the setting or the station that changed meanwhile', () => {
+    expect(selectSettingsSaveError(buildRefusal(null, 'payeeIban'))).toMatchObject({
+      key: 'admin.config.changed-meanwhile',
+      nameKey: 'admin.config.iban',
+    });
+    const station = selectSettingsSaveError(buildRefusal('Col'));
+    expect(station.key).toBe('admin.config.changed-meanwhile');
+    expect(station.parameters.name).toBe('Col');
+    expect(station.nameKey).toBeUndefined();
+  });
+
+  it('says that any other save failed', () => {
+    expect(selectSettingsSaveError(new ApiError(500, null))).toBe(SETTINGS_SAVE_FAILURE);
+    const { body } = buildRefusal('col');
+    const unanswered = Object.assign(new TypeError('Failed to fetch'), { body });
+    expect(selectSettingsSaveError(unanswered)).toBe(SETTINGS_SAVE_FAILURE);
+  });
+});
+
 describe('forgetSettingsSaveFailure', () => {
   it('forgets the refusal of a save, and nothing else', () => {
     expect(forgetSettingsSaveFailure(SETTINGS_SAVE_FAILURE)).toBeNull();
+    expect(forgetSettingsSaveFailure(selectSettingsSaveError(buildRefusal('col')))).toBeNull();
     expect(forgetSettingsSaveFailure(ORGANISER_SIGN_OUT_FAILURE)).toBe(ORGANISER_SIGN_OUT_FAILURE);
     expect(forgetSettingsSaveFailure(null)).toBeNull();
   });

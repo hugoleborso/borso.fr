@@ -1,8 +1,11 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
+  holdWritesToTable,
+  openConnectionsForConcurrentRequests,
   organiserSessionCookie,
   runnerSessionCookie,
+  runSecondWhileFirstWaitsOnHold,
   truncateAllTables,
 } from '../../../test/database-utils';
 import { makeEdition } from '../../../test/fixtures';
@@ -24,6 +27,22 @@ const SETTINGS_INPUT = {
   stations: [{ id: 'col', name: 'Col', distanceMeters: 2_100 }],
 };
 
+const UNSET = {
+  ...SETTINGS_INPUT,
+  organiserEmails: [],
+  shotgunOpensAt: null,
+  relaySeats: 0,
+  priceCents: null,
+  relayPriceCents: null,
+  payeeIban: null,
+  weroHandle: null,
+  whatsappUrl: null,
+  requiresLicenceOrPps: false,
+  stations: [],
+};
+const COL = { id: 'col', name: 'Col', distanceMeters: 2_100 };
+const LAC = { id: 'lac', name: 'Lac', distanceMeters: 900 };
+
 const settingsSchema = z.object({
   settings: z.object({
     organiserEmails: z.array(z.string()),
@@ -34,6 +53,8 @@ const settingsSchema = z.object({
   }),
 });
 
+const settingsAnswerSchema = z.object({ settings: z.unknown() });
+
 // @FollowsBlueprint test-back-e2e
 describe('edition settings controller', () => {
   const app = createApp();
@@ -43,11 +64,16 @@ describe('edition settings controller', () => {
     await didInsertEdition(makeEdition({ slug: 'lepin-2027', status: 'setup' }));
   });
 
-  async function putSettings(cookie: string, slug = 'lepin-2027', change = {}) {
+  async function putSettings(
+    cookie: string,
+    slug = 'lepin-2027',
+    change = {},
+    seen: object = UNSET,
+  ) {
     return app.request(`/api/admin/editions/${slug}/settings`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify({ ...SETTINGS_INPUT, ...change }),
+      body: JSON.stringify({ ...SETTINGS_INPUT, ...change, seen }),
     });
   }
 
@@ -66,6 +92,85 @@ describe('edition settings controller', () => {
       updatedByAccountId: 'google-sub-test-organiser',
     });
   });
+
+  async function readSettings(cookie: string): Promise<unknown> {
+    const read = await app.request('/api/admin/editions/lepin-2027/settings', {
+      headers: { cookie },
+    });
+    return settingsAnswerSchema.parse(await read.json()).settings;
+  }
+
+  const PRICED = { priceCents: 4_000 };
+  const SEATED = { relaySeats: 6 };
+  const WITH_COL = { stations: [COL], organiserEmails: ['a@example.fr'] };
+  const WITH_LAC = { stations: [LAC], organiserEmails: ['b@example.fr'] };
+  const WITH_BOTH = {
+    stations: [LAC, COL],
+    organiserEmails: expect.toSatisfy(
+      (emails: string[]) => emails.toSorted().join() === 'a@example.fr,b@example.fr',
+    ),
+  };
+
+  it.each([
+    ['a price, then a seat count', PRICED, SEATED, { ...PRICED, ...SEATED }],
+    ['a seat count, then a price', SEATED, PRICED, { ...PRICED, ...SEATED }],
+    ['one station and organiser, then another', WITH_COL, WITH_LAC, WITH_BOTH],
+    ['another station and organiser, then the one', WITH_LAC, WITH_COL, WITH_BOTH],
+  ])(
+    'keeps both first saves of two organisers who set different parts at once: %s',
+    async (_what, first, second, both) => {
+      const cookie = await organiserSessionCookie();
+      await openConnectionsForConcurrentRequests();
+
+      const answers = await runSecondWhileFirstWaitsOnHold(
+        holdWritesToTable('edition_settings'),
+        async () => await putSettings(cookie, 'lepin-2027', { ...UNSET, ...first }),
+        async () => await putSettings(cookie, 'lepin-2027', { ...UNSET, ...second }),
+      );
+
+      expect(answers.map((answer) => answer.status)).toEqual([200, 200]);
+      expect(await readSettings(cookie)).toMatchObject(both);
+    },
+  );
+
+  it.each([
+    ['solo seats', { soloSeats: 60 }, { soloSeats: 70 }, { part: 'soloSeats', stationName: null }],
+    [
+      'station',
+      { stations: [{ ...COL, distanceMeters: 2_200 }] },
+      { stations: [{ ...COL, distanceMeters: 2_300 }] },
+      { part: 'stations', stationName: 'Col' },
+    ],
+  ])(
+    'refuses the later of two changes to one %s with its name and the saved settings, and takes it once seen',
+    async (_what, first, second, changed) => {
+      const cookie = await organiserSessionCookie();
+      const seen = { ...UNSET, stations: [COL] };
+      await putSettings(cookie, 'lepin-2027', seen);
+      await putSettings(cookie, 'lepin-2027', { ...seen, ...first }, seen);
+      const saved = await readSettings(cookie);
+
+      const wanted = { ...seen, ...second, weroHandle: 'later' };
+      const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+      const refusal = await putSettings(cookie, 'lepin-2027', wanted, seen);
+      const event = write.mock.calls.map(([line]) => String(line)).join('');
+      write.mockRestore();
+
+      expect(refusal.status).toBe(409);
+      expect(await refusal.json()).toEqual({
+        error: 'edition-part-changed',
+        ...changed,
+        current: saved,
+      });
+      expect(event).toContain('"refusal.reason":"edition-part-changed"');
+      expect(event).toContain(`"edition.conflicting_part":"${changed.part}"`);
+      expect(await readSettings(cookie)).toEqual(saved);
+
+      const again = await putSettings(cookie, 'lepin-2027', wanted, { ...seen, ...first });
+      expect(again.status).toBe(200);
+      expect(await readSettings(cookie)).toMatchObject({ ...second, weroHandle: 'later' });
+    },
+  );
 
   it('answers 400, never 500, for an opening Postgres cannot hold', async () => {
     const cookie = await organiserSessionCookie();

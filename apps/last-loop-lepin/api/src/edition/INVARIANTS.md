@@ -21,6 +21,16 @@ Held by: `edition.service.test.ts` › never lets a write that %s an edition lan
   is in setup.
 Held by: `edition.service.test.ts` › refuses to replace the schedule, the track or the name once the edition has started
 
+- Two organisers who change different parts of one edition at once keep both
+  changes. The parts are each field and the track.
+Held by: `edition.service.test.ts` › keeps both changes of two organisers who change different parts at once: %s
+- When both change the same part, the later one is refused with the name of that
+  part and writes nothing.
+Held by: `edition.service.test.ts` › refuses the later of two changes to the %s, writes nothing of it, and takes it once seen
+- The order of the schedule is checked on the merged values, never on what one
+  organiser sent.
+Held by: `edition.service.test.ts` › refuses a merged schedule that would end before it starts, though each change alone is ordered
+
 ## Slug
 
 - An edition's slug never changes once the edition exists, because runners and
@@ -34,6 +44,14 @@ Held by: `edition-settings.controller.test.ts` › shows the public the opening,
 
 - Two stations of one edition never share an id.
 Held by: `edition-settings.schema.test.ts` › refuses two stations with one id, a team of one, a plain-http link and a malformed IBAN
+
+- Two organisers who change different settings of one edition at once keep both
+  changes, the first save included. Each station and each organiser is a part of
+  its own.
+Held by: `edition-settings.controller.test.ts` › keeps both first saves of two organisers who set different parts at once: %s
+- When both change the same setting or the same station, the later one is refused
+  with its name and writes nothing.
+Held by: `edition-settings.controller.test.ts` › refuses the later of two changes to one %s with its name and the saved settings, and takes it once seen
 
 ## Relay team price
 

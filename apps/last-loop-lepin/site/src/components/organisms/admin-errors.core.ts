@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { EDITION_ENDS_BEFORE_START_REASON } from '@domain/edition-limits.core';
+import { EDITION_PART_CHANGED_ERROR } from '@domain/edition-merge.core';
 import { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
 import { ApiError } from '../../lib/api-error';
 import type { PhotoRejection } from './runner-form.core';
@@ -18,6 +19,7 @@ export type AdminErrorKey =
   | 'admin.setup.ends-before-start'
   | 'admin.setup.delete-locked'
   | 'admin.setup.edit-locked'
+  | 'admin.setup.changed-meanwhile'
   | 'admin.runners.slug-taken'
   | 'admin.runners.bib-taken'
   | 'admin.runners.photo-type-rejected'
@@ -32,14 +34,43 @@ export type AdminErrorKey =
   | 'admin.session-expired'
   | 'admin.organisers-only'
   | 'admin.config.save-failed'
+  | 'admin.config.changed-meanwhile'
   | RegistrationErrorKey
   | PasswordResetErrorKey
   | 'self-punch.rejected.race-finished'
   | 'self-punch.no-connection'
   | 'common.error-detail';
 
+const EDITION_PART_LABEL_KEYS = {
+  displayName: 'admin.setup.name',
+  startsAt: 'admin.setup.starts-at',
+  endsAt: 'admin.setup.ends-at',
+  intervalMinutes: 'admin.setup.interval',
+  track: 'admin.setup.gpx',
+} as const;
+
+const SETTINGS_PART_LABEL_KEYS = {
+  shotgunOpensAt: 'admin.config.shotgun-opens-at',
+  soloSeats: 'admin.config.solo-seats',
+  relaySeats: 'admin.config.relay-seats',
+  relayTeamSize: 'admin.config.relay-team-size',
+  priceCents: 'admin.config.price',
+  relayPriceCents: 'admin.config.relay-price',
+  payeeIban: 'admin.config.iban',
+  weroHandle: 'admin.config.wero',
+  whatsappUrl: 'admin.config.whatsapp',
+  requiresLicenceOrPps: 'admin.config.requires-licence',
+  stations: 'admin.config.stations',
+  organiserEmails: 'admin.config.organisers',
+} as const;
+
+type EditionPartLabelKey = (typeof EDITION_PART_LABEL_KEYS)[keyof typeof EDITION_PART_LABEL_KEYS];
+type SettingsPartLabelKey =
+  (typeof SETTINGS_PART_LABEL_KEYS)[keyof typeof SETTINGS_PART_LABEL_KEYS];
+
 export interface AdminErrorMessage {
   readonly key: AdminErrorKey;
+  readonly nameKey?: EditionPartLabelKey | SettingsPartLabelKey;
   readonly parameters: {
     readonly summary: string;
     readonly detail: string;
@@ -104,6 +135,30 @@ function isBibTaken(error: unknown): boolean {
 
 const endsBeforeStartBodySchema = z.object({ reason: z.literal(EDITION_ENDS_BEFORE_START_REASON) });
 
+const editionPartChangedBodySchema = z.object({
+  error: z.literal(EDITION_PART_CHANGED_ERROR),
+  part: z.enum(['displayName', 'startsAt', 'endsAt', 'intervalMinutes', 'track']),
+});
+
+const settingsPartChangedBodySchema = z.object({
+  error: z.literal(EDITION_PART_CHANGED_ERROR),
+  part: z.enum([
+    'shotgunOpensAt',
+    'soloSeats',
+    'relaySeats',
+    'relayTeamSize',
+    'priceCents',
+    'relayPriceCents',
+    'payeeIban',
+    'weroHandle',
+    'whatsappUrl',
+    'requiresLicenceOrPps',
+    'stations',
+    'organiserEmails',
+  ]),
+  stationName: z.string().nullable(),
+});
+
 function readStatus(error: unknown): number | null {
   if (error instanceof ApiError) return error.status;
   return null;
@@ -118,6 +173,11 @@ function readStatus(error: unknown): number | null {
 export function selectEditionWriteError(error: unknown): AdminErrorMessage {
   if (!(error instanceof ApiError)) return fallbackMessage(error);
   if (error.status === CONFLICT_STATUS) {
+    const changed = editionPartChangedBodySchema.safeParse(error.body);
+    if (changed.success) {
+      const nameKey = EDITION_PART_LABEL_KEYS[changed.data.part];
+      return { ...buildMessage('admin.setup.changed-meanwhile'), nameKey };
+    }
     return buildMessage(selectRefusalKey(error.body) ?? 'admin.setup.slug-taken');
   }
   if (error.status !== BAD_REQUEST_STATUS) return fallbackMessage(error);
@@ -190,10 +250,28 @@ export function selectPasswordResetError(error: unknown): AdminErrorMessage {
 
 export const SETTINGS_SAVE_FAILURE: AdminErrorMessage = buildMessage('admin.config.save-failed');
 
+export function selectSettingsSaveError(error: unknown): AdminErrorMessage {
+  if (!(error instanceof ApiError)) return SETTINGS_SAVE_FAILURE;
+  const changed = settingsPartChangedBodySchema.safeParse(error.body);
+  if (!changed.success) return SETTINGS_SAVE_FAILURE;
+  const { part, stationName } = changed.data;
+  if (stationName !== null) {
+    return buildMessage('admin.config.changed-meanwhile', { name: stationName });
+  }
+  return {
+    ...buildMessage('admin.config.changed-meanwhile'),
+    nameKey: SETTINGS_PART_LABEL_KEYS[part],
+  };
+}
+
+const SETTINGS_SAVE_FAILURE_KEYS: ReadonlySet<AdminErrorKey | undefined> = new Set<
+  AdminErrorKey | undefined
+>(['admin.config.save-failed', 'admin.config.changed-meanwhile']);
+
 export function forgetSettingsSaveFailure(
   failure: AdminErrorMessage | null,
 ): AdminErrorMessage | null {
-  return failure?.key === SETTINGS_SAVE_FAILURE.key ? null : failure;
+  return SETTINGS_SAVE_FAILURE_KEYS.has(failure?.key) ? null : failure;
 }
 
 export const ORGANISER_SIGN_OUT_FAILURE: AdminErrorMessage = buildMessage(

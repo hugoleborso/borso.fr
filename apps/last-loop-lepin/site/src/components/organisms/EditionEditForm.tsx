@@ -2,7 +2,7 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { useTranslation } from 'react-i18next';
 import { formatElevationMetres, formatLocaleKilometres } from '../../lib/formatters.utils';
 import { selectLabel } from '../../lib/label.utils';
-import { listWhen } from '../../lib/optional.utils';
+import { listPresent, listWhen } from '../../lib/optional.utils';
 import {
   useDeleteEdition,
   useIsEditionBeingWritten,
@@ -20,8 +20,11 @@ import {
 import {
   buildEditFormDefaults,
   buildReplaceEditionPayload,
-  editionFormValuesSchema,
+  type EditionEditValues,
+  editionEditValuesSchema,
+  readRefusedEdition,
   selectScheduleErrorKey,
+  takeSavedEdition,
 } from './edition-form.core';
 import { EditionFormFields } from './EditionFormFields';
 import { useEndFollowingStart } from './end-following-start.hook';
@@ -49,21 +52,40 @@ export function EditionEditForm({ edition, onFailureChange }: EditionEditFormPro
 
   const form = useForm({
     defaultValues: buildEditFormDefaults(edition),
-    validators: { onChange: editionFormValuesSchema },
-    onSubmit: async ({ value }) => {
+    validators: { onChange: editionEditValuesSchema },
+    onSubmit: async ({ value, formApi }) => {
       onFailureChange(null);
       const read = await gpx.readOptional();
       gpx.reportError(read.errorKey);
       for (const xml of listWhen(read.errorKey === null, read.xml)) {
         await replaceEdition
           .mutateAsync(buildReplaceEditionPayload(edition.slug, value, xml))
+          .then((answer) => {
+            const typed = formApi.state.values;
+            gpx.forgetFile(gpx.file);
+            holdValues(takeSavedEdition(typed, value, answer.edition), typed !== value);
+          })
           .catch((error: unknown) => {
             onFailureChange(selectEditionWriteError(error));
+            for (const saved of listPresent(readRefusedEdition(error))) {
+              const typed = formApi.state.values;
+              holdValues(takeSavedEdition(typed, typed.seen, saved), true);
+            }
           });
       }
     },
   });
   const values = useSelector(form.store, (state) => state.values);
+
+  function keepSeenWhileEdited(seen: EditionEditValues['seen']): void {
+    form.setFieldValue('seen', seen);
+  }
+
+  function holdValues(held: EditionEditValues, isEdited: boolean): void {
+    endFollowingStart.releaseStart();
+    form.reset(held, { keepDefaultValues: true });
+    for (const seen of listWhen(isEdited, held.seen)) keepSeenWhileEdited(seen);
+  }
 
   function startRace(): void {
     const isConfirmed = globalThis.confirm(t('admin.setup.confirm-live'));
@@ -149,14 +171,17 @@ export function EditionEditForm({ edition, onFailureChange }: EditionEditFormPro
           isSlugLocked
           gpxLabel={t('admin.setup.gpx-current', {
             distance: t('common.distance', {
-              kilometres: formatLocaleKilometres(edition.gpx.distanceMeters, i18n.language),
+              kilometres: formatLocaleKilometres(values.distanceMeters, i18n.language),
             }),
             elevation: t('common.elevation-gain', {
-              metres: formatElevationMetres(edition.gpx.elevationGainMeters),
+              metres: formatElevationMetres(values.elevationGainMeters),
             }),
           })}
           gpxFile={gpx.file}
-          onGpxFileChange={gpx.pickFile}
+          onGpxFileChange={(file) => {
+            gpx.pickFile(file);
+            keepSeenWhileEdited(values.seen);
+          }}
           isGpxRequired={false}
           gpxErrorKey={gpx.errorKey}
         />

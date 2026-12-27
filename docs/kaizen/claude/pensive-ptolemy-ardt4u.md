@@ -51,3 +51,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 05:22] `technical-offline-2026-12-27-0740` with the start of an edition waiting first and its rescheduling second, the rescheduling landed first in one run, and the start in another (where: runSecondWhileFirstWaitsOnHold, packages/shared/persistence/database/lock-waiters.adapter.ts)
 - [2026-12-27 05:32] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
 - [2026-12-27 05:32] `hook:spec-brief-runs-a-skill` a brief names a spec but not what to walk in it (where: Agent)
+- [2026-12-27 05:33] `visual-offline-2026-12-27-0740` editions made or started by an earlier check stayed after the seed, and the organiser page opened lepin-2027 instead of the seeded lepin-2026 (where: POST /api/__test/seed?fixture=top-with-dnf-candidates)
+- [2026-12-27 05:42] `merge-edits` adding two keys to en.json made tsc fail there with TS2589, type instantiation excessively deep, in a file the change does not touch (where: apps/last-loop-lepin/site/src/components/organisms/LiveFeed.tsx:34)

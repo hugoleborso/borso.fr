@@ -11,8 +11,10 @@ import {
   EditionAlreadyExistsError,
   EditionNotFoundError,
   EditionNotInSetupError,
+  EditionPartChangedError,
   EditionScheduleInvertedError,
   EDITION_ENDS_BEFORE_START_REASON,
+  EDITION_PART_CHANGED_ERROR,
   getAllEditions,
   getCurrentEdition,
   getEdition,
@@ -88,9 +90,18 @@ const adminEditionRouter = new Hono()
           return context.json({ error: 'edition-not-found' }, 404);
         if (error instanceof EditionNotInSetupError)
           return context.json({ error: 'edition-already-started' }, 409);
+        if (error instanceof EditionPartChangedError)
+          return context.json(
+            { error: EDITION_PART_CHANGED_ERROR, part: error.part, current: error.current },
+            409,
+          );
         if (error instanceof EditionScheduleInvertedError)
           return context.json(
-            { error: error.message, reason: EDITION_ENDS_BEFORE_START_REASON },
+            {
+              error: error.message,
+              reason: EDITION_ENDS_BEFORE_START_REASON,
+              current: error.current,
+            },
             400,
           );
         if (error instanceof GpxParseError)

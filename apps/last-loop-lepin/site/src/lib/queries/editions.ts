@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { api, readApiError } from '../api';
-import { isNotFoundError } from '../api-error.utils';
+import { isOutdatedViewError } from '../api-error.utils';
 import { replaceEntityBySlug, rewriteEntityWithSlug } from './optimistic.utils';
 
 const EDITIONS_WRITE_SCOPE = { id: 'editions-writes' } as const;
@@ -56,8 +56,8 @@ function settleARefusedEditionWrite(
   error: unknown,
   snapshot: EditionCachesSnapshot | undefined,
 ): void {
-  const isAlreadyGone = isNotFoundError(error);
-  if (isAlreadyGone) {
+  const isViewOutdated = isOutdatedViewError(error);
+  if (isViewOutdated) {
     void queryClient.resetQueries({ queryKey: editionKeys.current(), exact: true });
     void queryClient.resetQueries({ queryKey: editionKeys.list(), exact: true });
     return;
@@ -77,6 +77,22 @@ function writeTheStatusIntoTheCurrentEdition(
       status: variables.status,
     })),
   });
+}
+
+function writeTheSavedEditionIntoTheCaches(
+  queryClient: QueryClient,
+  saved: CachedEditionList['editions'][number],
+): void {
+  queryClient.setQueryData<CachedEditionList>(
+    editionKeys.list(),
+    (cached) =>
+      cached && { editions: replaceEntityBySlug(cached.editions, saved.slug, () => saved) },
+  );
+  queryClient.setQueryData<CachedCurrentEdition>(
+    editionKeys.current(),
+    (cached) =>
+      cached && { edition: rewriteEntityWithSlug(cached.edition, saved.slug, () => saved) },
+  );
 }
 
 async function snapshotTheEditionCaches(queryClient: QueryClient) {
@@ -162,7 +178,11 @@ export function useReplaceEdition() {
       if (!response.ok) throw await readApiError(response);
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: ({ edition }) => {
+      writeTheSavedEditionIntoTheCaches(queryClient, edition);
+      void queryClient.invalidateQueries({ queryKey: editionKeys.all });
+    },
+    onError: () => {
       void queryClient.invalidateQueries({ queryKey: editionKeys.all });
     },
   });

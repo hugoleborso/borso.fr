@@ -1,16 +1,26 @@
 import { normaliseEmail } from '../auth/auth.core';
 import { handOverSeatsWithoutFailing, settleSeats } from '../registration/seat-handover.service';
-import { buildDefaultEditionSettings, type EditionSettings } from './edition-settings.core';
+import {
+  buildDefaultEditionSettings,
+  type ChangedPart,
+  type EditionSettings,
+  type EditionSettingsParts,
+  mergeEditionSettings,
+} from './edition-settings.core';
 import {
   findEditionSettings,
+  findEditionSettingsWithin,
   listEditionSlugsWithOpenedShotgun,
   listEveryOrganiserEmail,
   upsertEditionSettings,
+  upsertEditionSettingsWithin,
 } from './edition-settings.repository';
-import type { EditionSettingsInput } from './edition-settings.schema';
-import { EditionNotFoundError, getEdition } from './edition.service';
+import type { EditionSettingsInput, UpdateEditionSettingsInput } from './edition-settings.schema';
+import { runInOneTransaction } from './edition.repository';
+import { EditionNotFoundError, getEdition, lockEdition } from './edition.service';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
+export { EDITION_PART_CHANGED_ERROR } from '@domain/edition-merge.core';
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export { EditionNotFoundError };
 export type { EditionSettings } from './edition-settings.core';
@@ -33,22 +43,62 @@ export async function getEditionSettingsOfExistingEdition(
   return getEditionSettings(editionSlug);
 }
 
+// @FollowsBlueprint named-domain-error
+export class SettingsPartChangedError extends Error {
+  override readonly name = 'SettingsPartChangedError';
+  constructor(
+    readonly changed: ChangedPart,
+    readonly current: EditionSettings,
+  ) {
+    super(`${changed.part} changed meanwhile`);
+  }
+}
+
+function readSettingsParts({
+  organiserEmails,
+  stations,
+  shotgunOpensAt,
+  ...fields
+}: EditionSettingsInput): EditionSettingsParts {
+  return {
+    fields: {
+      ...fields,
+      shotgunOpensAt: shotgunOpensAt === null ? null : new Date(shotgunOpensAt),
+    },
+    stations,
+    organiserEmails: [...new Set(organiserEmails.map(normaliseEmail))],
+  };
+}
+
 // @FollowsBlueprint service-orchestration
 export async function replaceEditionSettings(
   editionSlug: string,
-  input: EditionSettingsInput,
+  { seen, ...wanted }: UpdateEditionSettingsInput,
   updatedByAccountId: string | null,
   now: Date,
 ): Promise<EditionSettings> {
-  await getEdition(editionSlug);
-  const settings: EditionSettings = {
-    ...input,
-    editionSlug,
-    organiserEmails: [...new Set(input.organiserEmails.map(normaliseEmail))],
-    shotgunOpensAt: input.shotgunOpensAt === null ? null : new Date(input.shotgunOpensAt),
-    updatedAt: now,
-    updatedByAccountId,
-  };
+  const settings = await runInOneTransaction(async (executor) => {
+    await lockEdition(executor, editionSlug);
+    const saved =
+      (await findEditionSettingsWithin(executor, editionSlug)) ??
+      buildDefaultEditionSettings(editionSlug);
+    const { merged, conflicts } = mergeEditionSettings(
+      readSettingsParts(seen),
+      readSettingsParts(wanted),
+      saved,
+    );
+    const [changed] = conflicts;
+    if (changed !== undefined) {
+      addWideEventFields({
+        'edition.conflicting_part': changed.part,
+        'edition.conflicting_station': changed.stationName ?? undefined,
+      });
+      throw new SettingsPartChangedError(changed, saved);
+    }
+    const written = { ...merged, updatedAt: now, updatedByAccountId };
+    await upsertEditionSettingsWithin(executor, written);
+    return written;
+  });
   addWideEventFields({
     'settings.solo_seats': settings.soloSeats,
     'settings.relay_seats': settings.relaySeats,
@@ -56,7 +106,6 @@ export async function replaceEditionSettings(
     'settings.organisers': settings.organiserEmails.length,
     'settings.shotgun_opens_at': settings.shotgunOpensAt?.toISOString(),
   });
-  await upsertEditionSettings({ ...settings, updatedAt: now });
   await handOverSeatsWithoutFailing(async () =>
     settleSeats(async () => getEditionSettings(editionSlug), now),
   );

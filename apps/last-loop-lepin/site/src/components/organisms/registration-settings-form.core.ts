@@ -1,3 +1,4 @@
+import { mergeSettings, type SettingsParts } from '@domain/edition-merge.core';
 import {
   IBAN_PATTERN,
   MAXIMUM_PRICE_CENTS,
@@ -6,6 +7,7 @@ import {
   MINIMUM_RELAY_TEAM_SIZE,
 } from '@domain/registration-limits.core';
 import { z } from 'zod';
+import { ApiError } from '../../lib/api-error';
 import type { EditionSettingsVariables } from '../../lib/queries/edition-settings.queries';
 import type { EditionSettingsDto, StationDto } from '../../lib/race.types';
 import { isoLocal } from './setup-form.utils';
@@ -25,6 +27,10 @@ export interface RegistrationSettingsFormValues {
   readonly stations: readonly StationDto[];
 }
 
+export interface SettingsEditValues extends RegistrationSettingsFormValues {
+  readonly seen: RegistrationSettingsFormValues;
+}
+
 export type SeatCounterName = 'soloSeats' | 'relaySeats' | 'relayTeamSize';
 
 export interface SeatCounterBounds {
@@ -38,6 +44,30 @@ export const SEAT_COUNTER_BOUNDS: Readonly<Record<SeatCounterName, SeatCounterBo
   relayTeamSize: { minimum: MINIMUM_RELAY_TEAM_SIZE, maximum: MAXIMUM_RELAY_TEAM_SIZE },
 };
 
+const savedSettingsSchema = z.object({
+  shotgunOpensAt: z.string().nullable(),
+  soloSeats: z.number(),
+  relaySeats: z.number(),
+  relayTeamSize: z.number(),
+  priceCents: z.number().nullable(),
+  relayPriceCents: z.number().nullable(),
+  payeeIban: z.string().nullable(),
+  weroHandle: z.string().nullable(),
+  whatsappUrl: z.string().nullable(),
+  requiresLicenceOrPps: z.boolean(),
+  organiserEmails: z.array(z.string()),
+  stations: z.array(z.object({ id: z.string(), name: z.string(), distanceMeters: z.number() })),
+});
+
+export type SavedSettings = Pick<EditionSettingsDto, keyof z.infer<typeof savedSettingsSchema>>;
+
+const settingsRefusalSchema = z.object({ current: savedSettingsSchema });
+
+export function readRefusedSettings(error: unknown): SavedSettings | null {
+  if (!(error instanceof ApiError)) return null;
+  return settingsRefusalSchema.safeParse(error.body).data?.current ?? null;
+}
+
 const CENTS_PER_EURO = 100;
 const EURO_AMOUNT_PATTERN = /^\d{1,4}(?:[.,]\d{1,2})?$/;
 const WHATSAPP_URL_PATTERN = /^https:\/\/\S+$/;
@@ -45,9 +75,12 @@ const CENTS_FRACTION_DIGITS = 2;
 const SPACES_PATTERN = /\s+/gu;
 
 // @FollowsBlueprint core-form-schema
-export function buildSettingsFormDefaults(
-  settings: EditionSettingsDto,
-): RegistrationSettingsFormValues {
+export function buildSettingsFormDefaults(settings: SavedSettings): SettingsEditValues {
+  const edited = readEditedSettings(settings);
+  return { ...edited, seen: edited };
+}
+
+function readEditedSettings(settings: SavedSettings): RegistrationSettingsFormValues {
   return {
     shotgunOpensAt:
       settings.shotgunOpensAt === null ? '' : isoLocal(new Date(settings.shotgunOpensAt)),
@@ -131,9 +164,13 @@ export function listInvalidSettingsFields(
   return FIELD_NAMES.filter((name) => !FIELD_CHECKS[name](values));
 }
 
-export function buildSettingsPayload(
-  values: RegistrationSettingsFormValues,
-): EditionSettingsVariables {
+type SettingsPayload = Omit<EditionSettingsVariables, 'seen'>;
+
+export function buildSettingsPayload(values: SettingsEditValues): EditionSettingsVariables {
+  return { ...buildBasePayload(values), seen: buildBasePayload(values.seen) };
+}
+
+function buildBasePayload(values: RegistrationSettingsFormValues): SettingsPayload {
   return {
     shotgunOpensAt:
       values.shotgunOpensAt === '' ? null : new Date(values.shotgunOpensAt).toISOString(),
@@ -148,6 +185,35 @@ export function buildSettingsPayload(
     requiresLicenceOrPps: values.requiresLicenceOrPps,
     organiserEmails: [...values.organiserEmails],
     stations: [...values.stations],
+  };
+}
+
+type SettingsFieldValues = Omit<RegistrationSettingsFormValues, 'stations' | 'organiserEmails'>;
+
+function splitSettings({
+  stations,
+  organiserEmails,
+  ...fields
+}: RegistrationSettingsFormValues): SettingsParts<SettingsFieldValues> {
+  return { fields, stations, organiserEmails };
+}
+
+export function takeSavedSettings(
+  { seen: _seen, ...typed }: SettingsEditValues,
+  base: RegistrationSettingsFormValues,
+  settings: SavedSettings,
+): SettingsEditValues {
+  const saved = readEditedSettings(settings);
+  const { merged } = mergeSettings({
+    seen: splitSettings(base),
+    wanted: splitSettings(typed),
+    saved: splitSettings(saved),
+  });
+  return {
+    ...merged.fields,
+    stations: merged.stations,
+    organiserEmails: merged.organiserEmails,
+    seen: saved,
   };
 }
 

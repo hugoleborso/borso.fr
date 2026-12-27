@@ -12,6 +12,8 @@ export const RELAY_BIB_OFFSET = 1_000;
 export const MINIMUM_RELAY_TEAM_SIZE = 2;
 export const MAXIMUM_RELAY_TEAM_SIZE = 8;
 export const MAXIMUM_SEATS_PER_KIND = 500;
+export const MAXIMUM_STATIONS = 30;
+export const MAXIMUM_ORGANISERS = 30;
 export const MAXIMUM_TEAM_NAME_LENGTH = 80;
 export const CAPTAIN_SLOT_INDEX = 1;
 

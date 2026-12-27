@@ -1,8 +1,6 @@
-import { useForm, useSelector } from '@tanstack/react-form';
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectLabel } from '../../lib/label.utils';
-import { useReplaceEditionSettings } from '../../lib/queries/edition-settings.queries';
 import type { EditionSettingsDto } from '../../lib/race.types';
 import { ErrorText } from '../atoms/ErrorText';
 import { MonoNote } from '../atoms/MonoNote';
@@ -12,15 +10,9 @@ import { TabPanel } from '../atoms/TabPanel';
 import { DatePickerField } from '../molecules/DatePickerField';
 import { FormField } from '../molecules/FormField';
 import { TabStrip } from '../molecules/TabStrip';
-import {
-  type AdminErrorMessage,
-  forgetSettingsSaveFailure,
-  SETTINGS_SAVE_FAILURE,
-} from './admin-errors.core';
+import type { AdminErrorMessage } from './admin-errors.core';
 import { OrganiserListEditor } from './OrganiserListEditor';
 import {
-  buildSettingsFormDefaults,
-  buildSettingsPayload,
   hasInvalidField,
   hasInvalidPrice,
   listInvalidSettingsFields,
@@ -30,6 +22,7 @@ import {
   type SettingsTab,
   stepCounter,
 } from './registration-settings-form.core';
+import { useRegistrationSettingsForm } from './registration-settings-form.hook';
 import { StationListEditor } from './StationListEditor';
 
 const COUNTERS = [
@@ -66,30 +59,12 @@ export function RegistrationSettingsForm({
 }: RegistrationSettingsFormProps) {
   const { t } = useTranslation();
   const [selectedTab, setSelectedTab] = useState<SettingsTab>('shotgun');
-  const [isSaved, setIsSaved] = useState(false);
-  const replaceSettings = useReplaceEditionSettings(settings.editionSlug);
-
-  const form = useForm({
-    defaultValues: buildSettingsFormDefaults(settings),
-    onSubmit: async ({ value }) => {
-      setIsSaved(false);
-      onFailureChange(null);
-      await replaceSettings
-        .mutateAsync(buildSettingsPayload(value))
-        .then(() => {
-          setIsSaved(true);
-        })
-        .catch(() => {
-          onFailureChange(SETTINGS_SAVE_FAILURE);
-        });
-    },
-  });
-  const values = useSelector(form.store, (state) => state.values);
+  const { form, values, setField, isSaved, isSaving } = useRegistrationSettingsForm(
+    settings,
+    onFailureChange,
+  );
   const invalidFields = new Set(listInvalidSettingsFields(values));
-  const setField: typeof form.setFieldValue = (...edit) => {
-    onFailureChange(forgetSettingsSaveFailure);
-    form.setFieldValue(...edit);
-  };
+  const isIbanInvalid = invalidFields.has('payeeIban');
   const isPriceInvalid = hasInvalidPrice(invalidFields);
 
   return (
@@ -220,9 +195,16 @@ export function RegistrationSettingsForm({
               }}
             />
           </div>
-          <Show when={isPriceInvalid}>
+          <Show when={isPriceInvalid || isIbanInvalid}>
             <ShrinkingGap />
-            <ErrorText className="short:-my-1">{t('admin.config.invalid-price')}</ErrorText>
+            <div className="flex flex-wrap justify-between gap-x-3 short:-my-1">
+              <Show when={isPriceInvalid}>
+                <ErrorText>{t('admin.config.invalid-price')}</ErrorText>
+              </Show>
+              <Show when={isIbanInvalid}>
+                <ErrorText className="ml-auto">{t('admin.config.invalid-iban')}</ErrorText>
+              </Show>
+            </div>
           </Show>
           <ShrinkingGap />
           <div className="contents" data-labels="beside">
@@ -236,10 +218,6 @@ export function RegistrationSettingsForm({
               }}
             />
           </div>
-          <Show when={invalidFields.has('payeeIban')}>
-            <ShrinkingGap />
-            <ErrorText className="short:-my-1">{t('admin.config.invalid-iban')}</ErrorText>
-          </Show>
           <ShrinkingGap />
           <div
             data-labels="beside-sideways"
@@ -296,10 +274,10 @@ export function RegistrationSettingsForm({
       <ShrinkingGap />
       <button
         type="submit"
-        disabled={invalidFields.size > 0 || replaceSettings.isPending}
+        disabled={invalidFields.size > 0 || isSaving}
         className="flex min-h-12 short:min-h-11 shrink-0 items-center justify-center border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
       >
-        {t(selectLabel(replaceSettings.isPending, 'admin.config.saving', 'admin.config.save'))}
+        {t(selectLabel(isSaving, 'admin.config.saving', 'admin.config.save'))}
       </button>
     </form>
   );

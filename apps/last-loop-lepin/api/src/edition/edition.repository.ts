@@ -78,20 +78,38 @@ export async function upsertEdition(edition: RaceEdition): Promise<void> {
     .onConflictDoUpdate({ target: editionsTable.slug, set: values });
 }
 
+const EDITION_COLUMNS = {
+  slug: editionsTable.slug,
+  displayName: editionsTable.displayName,
+  startsAt: editionsTable.startsAt,
+  endsAt: editionsTable.endsAt,
+  sunriseAt: editionsTable.sunriseAt,
+  sunsetAt: editionsTable.sunsetAt,
+  intervalMinutes: editionsTable.intervalMinutes,
+  gpx: editionsTable.gpx,
+  status: editionsTable.status,
+};
+
+// @FollowsBlueprint repository-query
+export async function findEditionForUpdate(
+  executor: DatabaseExecutor,
+  slug: string,
+): Promise<RaceEdition | null> {
+  const rows = await executor
+    .select(EDITION_COLUMNS)
+    .from(editionsTable)
+    .where(eq(editionsTable.slug, slug))
+    .limit(1)
+    .for('update');
+
+  const row = rows[0];
+  return row === undefined ? null : rowToEdition(row);
+}
+
 // @FollowsBlueprint repository-query
 export async function findEditionBySlug(slug: string): Promise<RaceEdition | null> {
   const rows = await getDatabase()
-    .select({
-      slug: editionsTable.slug,
-      displayName: editionsTable.displayName,
-      startsAt: editionsTable.startsAt,
-      endsAt: editionsTable.endsAt,
-      sunriseAt: editionsTable.sunriseAt,
-      sunsetAt: editionsTable.sunsetAt,
-      intervalMinutes: editionsTable.intervalMinutes,
-      gpx: editionsTable.gpx,
-      status: editionsTable.status,
-    })
+    .select(EDITION_COLUMNS)
     .from(editionsTable)
     .where(eq(editionsTable.slug, slug))
     .limit(1);
@@ -122,10 +140,11 @@ function matchEditionStillInSetup(slug: string) {
 }
 
 export async function didUpdateEditionInSetup(
+  executor: DatabaseExecutor,
   slug: string,
   edition: RaceEdition,
 ): Promise<boolean> {
-  const updated = await getDatabase()
+  const updated = await executor
     .update(editionsTable)
     .set({
       displayName: edition.displayName,

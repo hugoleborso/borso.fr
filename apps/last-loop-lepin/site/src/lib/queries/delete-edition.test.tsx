@@ -107,6 +107,34 @@ describe('useDeleteEdition', () => {
     });
   });
 
+  it('reads the edition again when the server refuses, because it has started', async () => {
+    let status = 'setup';
+    vi.stubGlobal('fetch', async (_input: unknown, init?: RequestInit) => {
+      if (init?.method !== 'DELETE')
+        return Response.json({ edition: { slug: 'lepin-2026', status } });
+      status = 'live';
+      return Response.json({ error: 'edition-already-started' }, { status: 409 });
+    });
+    const queryClient = new QueryClient();
+    const { result } = renderHook(
+      () => ({ current: useCurrentEdition(), remove: useDeleteEdition(vi.fn()) }),
+      {
+        wrapper: ({ children }: { readonly children: ReactNode }) => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+      },
+    );
+    await waitFor(() => {
+      expect(result.current.current.data?.edition?.status).toBe('setup');
+    });
+    act(() => {
+      result.current.remove.mutate({ slug: 'lepin-2026' });
+    });
+    await waitFor(() => {
+      expect(result.current.current.data?.edition?.status).toBe('live');
+    });
+  });
+
   it('shows no edition once the last one is deleted', async () => {
     const page = await openTheCurrentEdition(['lepin-2026'], false);
     await page.deleteEdition('lepin-2026');

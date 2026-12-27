@@ -1,5 +1,7 @@
+import { digestTrack } from '@domain/track-digest.core';
 import { DEFAULT_INTERVAL_MINUTES } from '@domain/edition-limits.core';
 import { describe, expect, it } from 'vitest';
+import { ApiError } from '../../lib/api-error';
 import type { RaceEditionDto } from '../../lib/race.types';
 import {
   buildCreateEditionPayload,
@@ -10,11 +12,13 @@ import {
   type EditionFormValues,
   moveEndsAtWithStartsAt,
   readIntervalMinutes,
+  readRefusedEdition,
   selectCreateFormTitleKey,
   selectEditableEdition,
   selectNextTransition,
   selectScheduleErrorKey,
   selectStartedEdition,
+  takeSavedEdition,
 } from './edition-form.core';
 
 const VALUES: EditionFormValues = {
@@ -127,14 +131,34 @@ describe('buildCreateEditionPayload', () => {
 });
 
 describe('buildReplaceEditionPayload', () => {
+  const EDITED = { ...buildEditFormDefaults(buildEdition()), displayName: 'Renamed' };
+
+  it('sends what was typed beside what the form opened with, its track included', () => {
+    const schedule = {
+      startsAt: '2026-06-13T04:00:00.000Z',
+      endsAt: '2026-06-13T20:00:00.000Z',
+      intervalMinutes: 45,
+    };
+    expect(buildReplaceEditionPayload('lepin-2026', EDITED, null)).toEqual({
+      slug: 'lepin-2026',
+      displayName: 'Renamed',
+      ...schedule,
+      seen: {
+        displayName: 'Last Loop Lépin 2026',
+        ...schedule,
+        trackDigest: digestTrack(buildEdition().gpx),
+      },
+    });
+  });
+
   it('omits the GPX when the operator picked no file', () => {
-    const body = buildReplaceEditionPayload('lepin-2026', VALUES, null);
+    const body = buildReplaceEditionPayload('lepin-2026', EDITED, null);
     expect(body.gpxXml).toBeUndefined();
     expect(body.slug).toBe('lepin-2026');
   });
 
   it('includes the GPX when the operator picked one', () => {
-    const body = buildReplaceEditionPayload('lepin-2026', VALUES, '<gpx/>');
+    const body = buildReplaceEditionPayload('lepin-2026', EDITED, '<gpx/>');
     expect(body.gpxXml).toBe('<gpx/>');
   });
 });
@@ -146,6 +170,36 @@ describe('buildEditFormDefaults', () => {
     expect(defaults.displayName).toBe('Last Loop Lépin 2026');
     expect(defaults.intervalMinutes).toBe('45');
     expect(defaults.startsAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
+  });
+});
+
+describe('takeSavedEdition', () => {
+  it('keeps what was typed, takes the rest from the saved edition, and has now seen it', () => {
+    const opened = buildEditFormDefaults(buildEdition());
+    const saved = buildEdition({
+      displayName: 'Other name',
+      intervalMinutes: 30,
+      gpx: { ...buildEdition().gpx, distanceMeters: 6_600 },
+    });
+    const seen = buildEditFormDefaults(saved).seen;
+    expect(takeSavedEdition({ ...opened, displayName: 'Typed' }, opened.seen, saved)).toEqual({
+      ...seen,
+      displayName: 'Typed',
+      seen,
+    });
+  });
+});
+
+describe('readRefusedEdition', () => {
+  it('reads the saved edition a refusal carries, and nothing off any other failure', () => {
+    const current = buildEdition();
+    expect(readRefusedEdition(new ApiError(409, { current }))?.displayName).toBe(
+      'Last Loop Lépin 2026',
+    );
+    expect(readRefusedEdition(new ApiError(409, { error: 'edition-already-started' }))).toBeNull();
+    expect(
+      readRefusedEdition(Object.assign(new TypeError('Failed to fetch'), { body: { current } })),
+    ).toBeNull();
   });
 });
 
