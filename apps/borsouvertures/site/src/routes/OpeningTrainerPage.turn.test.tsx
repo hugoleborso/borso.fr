@@ -5,6 +5,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n/i18n';
 import { buildExampleDocument } from '@/decks/deck.test-utils';
+import { readGameBookRequest, readOpeningIndexRequest } from '@/games/game-openings.setup';
 import { buildPlayedGame } from '@/games/games.test-utils';
 import { keepPlayedGames } from '@/games/played-games.store';
 import { openScreen } from '@/navigation/navigation.store';
@@ -70,6 +71,7 @@ describe('a phone turned sideways and back', () => {
     stubBoardGeometry();
     setPlayerName('chesscom', 'invented-reader');
     await keepPlayedGames('invented-reader', [buildPlayedGame()]);
+    await Promise.all([readOpeningIndexRequest(), readGameBookRequest()]);
   });
 
   beforeEach(async () => {
@@ -115,7 +117,7 @@ describe('a phone turned sideways and back', () => {
 
   it('leaves the games where they were, and never moves the page itself', async () => {
     await pressButton('Games');
-    await screen.findByRole('button', { name: /invented-opponent/ });
+    expect(screen.getByRole('button', { name: /invented-opponent/ })).toBeDefined();
     getShell().scrollTop = 500;
     const moveThePage = vi.spyOn(Element.prototype, 'scrollTop', 'set');
     turnThePhoneAndBack();
@@ -127,9 +129,9 @@ describe('a phone turned sideways and back', () => {
   it('comes back to the place of the list after a game is closed', async () => {
     await pressButton('Games');
     getShell().scrollTop = 500;
-    await userEvent.click(await screen.findByRole('button', { name: /invented-opponent/ }));
+    await pressButton(/invented-opponent/);
     getShell().scrollTop = 0;
-    await userEvent.click(await screen.findByRole('button', { name: /^Back/ }));
+    await pressButton(/^Back/);
     expect(getShell().scrollTop).toBe(500);
   });
 });
