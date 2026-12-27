@@ -1,0 +1,119 @@
+No session running
+[agent-browser] launched browser
+✓ pragma
+  http://localhost:5174/login
+✓ Done
+"en-US"
+✓ pragma
+  http://localhost:5174/app
+=== app
+375x553 the page does not scroll. "Sun, Dec 27, 2026 · 17:23" is partly hidden, 101 to 145 px
+390x650 the page does not scroll
+412x720 the page does not scroll
+1280x720 the page does not scroll
+320x568 may scroll: look that every part can be reached
+667x375 may scroll: look that every part can be reached
+✓ pragma
+  http://localhost:5174/catalog
+=== catalog
+375x553 moves 49 px, all through one list
+390x650 the page does not scroll
+412x720 the page does not scroll
+1280x720 the page does not scroll
+320x568 may scroll: look that every part can be reached
+667x375 may scroll: look that every part can be reached
+✓ pragma
+  http://localhost:5174/bars
+=== bars
+375x553 the page does not scroll
+390x650 the page does not scroll
+412x720 the page does not scroll
+1280x720 the page does not scroll
+320x568 may scroll: look that every part can be reached
+667x375 may scroll: look that every part can be reached
+✓ pragma
+  http://localhost:5174/sessions
+=== sessions
+375x553 the page does not scroll
+390x650 the page does not scroll
+412x720 the page does not scroll
+1280x720 the page does not scroll
+320x568 may scroll: look that every part can be reached
+667x375 may scroll: look that every part can be reached
+✓ pragma
+  http://localhost:5174/bars
+"[\"New bar|null|null\"]"
+=== new-bar
+375x553 the page does not scroll
+390x650 the page does not scroll
+412x720 the page does not scroll
+1280x720 the page does not scroll
+320x568 may scroll: look that every part can be reached
+667x375 may scroll: look that every part can be reached
+✓ pragma
+  http://localhost:5174/app
+--- defects put on /app
+"ok"
+=== with-defects
+375x553 "[\"div \\\"Bloc\\\" scrolls down: 200 px in 40 px, 0 px of it one list\"]". "Sun, Dec 27, 2026 · 17:23" is partly hidden, 101 to 145 px, "Next concertSun, Jan 3 · Le Petit Bain" is partly hidden, 162 to 206 px, "Runaway Sun" is partly hidden, 262 to 306 px, "Last Call" is partly hidden, 307 to 351 px, "Lightning" is partly hidden, 352 to 396 px, "Couvert" is partly hidden, 130 to 174 px
+  cut: text "Texte coupé", 7 of 16 px high lost, by p "Texte coupé"
+  off the side: text "Texte trop long", 78 px past a 375 px screen
+  squeezed field: input "Etroit", 30 px wide for a text of 16 px
+  squeezed field: input "Indice", "Chercher ou créer un morceau" takes 194 px in 140 px
+  no whole row: ul "UnDeux", rows of 60 px or more, 40 px to show them
+  covered: text "Next session", 2 of 3 points, by p "Texte coupé"
+  covered: text "Répète du jour", 3 of 3 points, by div "Bandeau"
+  covered: text "3 songs", 2 of 3 points, by div "Bandeau"
+  covered: text "Couvert", 3 of 3 points, by div "Bandeau"
+  covered: a "Sun, Dec 27, 2026 · 17:23", 1 of 3 points, by div "Bandeau"
+  covered: a "Next concertSun, Jan 3 · Le Petit Bain", 1 of 3 points, by div "Bandeau"
+  covered: button "Couvert", 3 of 3 points, by div "Bandeau"
+390x650 "[\"div \\\"Bloc\\\" scrolls down: 200 px in 40 px, 0 px of it one list\"]". "Sun, Dec 27, 2026 · 17:23" is partly hidden, 129 to 173 px, "Next concertSun, Jan 3 · Le Petit Bain" is partly hidden, 206 to 250 px, "Runaway Sun" is partly hidden, 332 to 376 px, "Last Call" is partly hidden, 377 to 421 px, "Couvert" is partly hidden, 130 to 174 px
+  cut: text "Texte coupé", 7 of 16 px high lost, by p "Texte coupé"
+  off the side: text "Texte trop long", 78 px past a 390 px screen
+  squeezed field: input "Etroit", 30 px wide for a text of 16 px
+  squeezed field: input "Indice", "Chercher ou créer un morceau" takes 194 px in 140 px
+  no whole row: ul "UnDeux", rows of 60 px or more, 40 px to show them
+  covered: text "Sun, Dec 27, 2026 · 17:23", 2 of 3 points, by div "Bandeau"
+  covered: text "Couvert", 3 of 3 points, by div "Bandeau"
+  covered: a "Sun, Dec 27, 2026 · 17:23", 3 of 3 points, by div "Bandeau"
+  covered: button "Couvert", 3 of 3 points, by div "Bandeau"
+412x720 "[\"div \\\"Bloc\\\" scrolls down: 200 px in 40 px, 0 px of it one list\"]". "Sun, Dec 27, 2026 · 17:23" is partly hidden, 129 to 173 px, "Next concertSun, Jan 3 · Le Petit Bain" is partly hidden, 206 to 250 px, "Runaway Sun" is partly hidden, 332 to 376 px, "Last Call" is partly hidden, 377 to 421 px, "Couvert" is partly hidden, 130 to 174 px
+  cut: text "Texte coupé", 7 of 16 px high lost, by p "Texte coupé"
+  off the side: text "Texte trop long", 78 px past a 412 px screen
+  squeezed field: input "Etroit", 30 px wide for a text of 16 px
+  squeezed field: input "Indice", "Chercher ou créer un morceau" takes 194 px in 140 px
+  no whole row: ul "UnDeux", rows of 60 px or more, 40 px to show them
+  covered: text "Sun, Dec 27, 2026 · 17:23", 2 of 3 points, by div "Bandeau"
+  covered: text "Couvert", 3 of 3 points, by div "Bandeau"
+  covered: button "Couvert", 3 of 3 points, by div "Bandeau"
+1280x720 "[\"div \\\"Bloc\\\" scrolls down: 200 px in 40 px, 0 px of it one list\"]". "Home" is partly hidden, 92 to 136 px, "Sessions" is partly hidden, 137 to 181 px, "Setlists" is partly hidden, 182 to 226 px, "Songs" is partly hidden, 227 to 271 px, "Band" is partly hidden, 272 to 316 px, "Couvert" is partly hidden, 130 to 174 px
+  cut: text "Texte coupé", 7 of 16 px high lost, by p "Texte coupé"
+  off the side: text "Texte trop long", 78 px past a 1280 px screen
+  squeezed field: input "Etroit", 30 px wide for a text of 16 px
+  squeezed field: input "Indice", "Chercher ou créer un morceau" takes 194 px in 140 px
+  no whole row: ul "UnDeux", rows of 60 px or more, 40 px to show them
+  covered: text "Sessions", 3 of 3 points, by div "Bandeau"
+  covered: text "Couvert", 3 of 3 points, by div "Bandeau"
+  covered: a "Home", 1 of 3 points, by div "Bandeau"
+  covered: a "Sessions", 3 of 3 points, by div "Bandeau"
+  covered: button "Couvert", 3 of 3 points, by div "Bandeau"
+320x568 may scroll: look that every part can be reached
+  cut: text "Texte coupé", 7 of 16 px high lost, by p "Texte coupé"
+  off the side: text "Texte trop long", 78 px past a 320 px screen
+  squeezed field: input "Etroit", 30 px wide for a text of 16 px
+  squeezed field: input "Indice", "Chercher ou créer un morceau" takes 194 px in 140 px
+  covered: text "Next session", 3 of 3 points, by div "Bandeau"
+  covered: text "Sun, Dec 27, 2026 · 17:23", 2 of 3 points, by div "Bandeau"
+  covered: text "Couvert", 3 of 3 points, by div "Bandeau"
+  covered: button "Visitor QR code", 1 of 3 points, by div "Bandeau"
+  covered: a "Sun, Dec 27, 2026 · 17:23", 2 of 3 points, by div "Bandeau"
+  covered: button "Couvert", 3 of 3 points, by div "Bandeau"
+667x375 may scroll: look that every part can be reached
+  cut: text "Texte coupé", 7 of 16 px high lost, by p "Texte coupé"
+  off the side: text "Texte trop long", 78 px past a 667 px screen
+  squeezed field: input "Etroit", 30 px wide for a text of 16 px
+  squeezed field: input "Indice", "Chercher ou créer un morceau" takes 194 px in 140 px
+  covered: text "Sun, Dec 27, 2026 · 17:23", 2 of 3 points, by div "Bandeau"
+  covered: text "Couvert", 3 of 3 points, by div "Bandeau"
+  covered: button "Couvert", 3 of 3 points, by div "Bandeau"

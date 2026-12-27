@@ -1,0 +1,6 @@
+[screens] another walk runs on this machine, waiting for it
+squeezed field: input "session-capacity", "100000" takes 59 px in 62 px
+    /sessions/:sessionId (edition) at 320x568, no data
+    also usual, extreme | banner, offline
+[screens] pragma: 1 defect on 1 screen, 54 measures, 4 s
+exit 1

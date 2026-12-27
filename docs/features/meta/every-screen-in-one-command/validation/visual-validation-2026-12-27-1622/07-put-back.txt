@@ -1,0 +1,9 @@
+[screens] another walk runs on this machine, waiting for it
+squeezed field: input "Nombre d'amis attendus — Léa", "1000" takes 38 px in 42 px
+    /sessions/:sessionId (edition) at 1280x720, usual data
+    also 375x553, 390x650, 412x720, 320x568, 667x375 | banner, offline
+squeezed field: input "Nombre d'amis attendus — Anticonstitutio", "1000" takes 38 px in 42 px
+    /sessions/:sessionId (edition) at 1280x720, extreme data
+    also 375x553, 390x650, 412x720, 320x568, 667x375 | banner, offline
+[screens] pragma: 2 defects on 1 screen, 54 measures, 9 s
+exit 1
