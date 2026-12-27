@@ -80,7 +80,7 @@ Use only when the user knowingly defers the perspective for a follow-up; never a
 
 ## Decided after the go
 
-> *Left empty by the spec. Each decision the session took alone, with the option refused and why. `/land` reports them.*
+> *Left empty by the spec. Each decision the session took alone, with the option refused and why. `/check-feature-success` reports them.*
 
 | Decision | Refused option | Why |
 | --- | --- | --- |

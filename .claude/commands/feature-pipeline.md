@@ -42,7 +42,7 @@ says how to decide and the two cases that bring him back.
 
 | Outcome | What the main session does |
 | --- | --- |
-| `pr-opened` (`url`) | Subscribe to the pull request, then run `/land`. The last agent writes no run record, so nothing is left to commit. |
+| `pr-opened` (`url`) | Subscribe to the pull request, then run `/check-feature-success`. The last agent writes no run record, so nothing is left to commit. |
 | `spec-not-ready` (`reason`) | The spec phase is not finished. Finish it with `/specification`. |
 | `needs-decision` (`question`, `options`) | Decide, write the row under *Decided after the go*, and run the workflow again with the decision appended to `directives`. |
 | `needs-adr` (`trigger`) | An implementer met a new service, a new secret, a new obligation to a third party or a column such a service drives. A library never stops a run. Decide, write the ADR from `scripts/adr.sh new <slug>`, commit it, add the row under *Decided after the go*, and run the workflow again. |

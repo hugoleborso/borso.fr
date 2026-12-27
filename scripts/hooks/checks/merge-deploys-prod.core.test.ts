@@ -78,7 +78,7 @@ automatically. The merge is the gate, and this call is the merge.
 Merge only on the operator's go for this feature: his dated answer under Go in
 its spec, or his own message in this session.
 A kaizen pull request needs only its label: .github/workflows/kaizen-merge.yml merges it.
-After it lands, go on with /land: an owed shared-deploy, the wait for production,
+After it lands, go on with /check-feature-success: an owed shared-deploy, the wait for production,
 the kaizen session, the success check, the title. Read the kaizen rules from main, as this branch's
 copy can predate them:
 \`git fetch -q origin && git show origin/main:.claude/skills/after-task-kaizen/SKILL.md\`${movedBase}`;

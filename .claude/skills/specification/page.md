@@ -15,4 +15,4 @@ One tab per step of the template:
 
 The go has no tab. It is asked in the chat and recorded in `spec.md` alone.
 
-Show him the page once each item of the table is on it. An item with nothing to say reads « Aucun » and why. After the go, `/land` adds what was decided without him to the fourth tab.
+Show him the page once each item of the table is on it. An item with nothing to say reads « Aucun » and why. After the go, `/check-feature-success` adds what was decided without him to the fourth tab.

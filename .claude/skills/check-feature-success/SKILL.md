@@ -1,9 +1,9 @@
 ---
-name: land
-description: Take an open pull request to production without the operator, start its kaizen in another session, schedule its success check, then rename this session. Use once `/open-pr` has opened the pull request of a feature that has its go, on "/land", "merge", "mets en prod", or when a watched pull request turns green.
+name: check-feature-success
+description: Make sure a feature succeeds once its pull request is open. Merge it, see it work in production, start its kaizen in another session, schedule the check of its success figure, then rename this session. Use once `/open-pr` has opened the pull request of a feature that has its go, on "/check-feature-success", "merge", "mets en prod", or when a watched pull request turns green.
 ---
 
-# Land
+# Check feature success
 
 Goal: the feature runs in production, its kaizen and its success check run in sessions of their own, and the operator reads one last message, the link of the video.
 
