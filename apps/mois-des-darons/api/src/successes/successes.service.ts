@@ -10,7 +10,7 @@ import { getMember } from '../members/members.service';
 import { assertPhotoCanBeUsed, mintPhotoReadAddress } from '../photos/photos.service';
 import type { TaskReading } from '../tasks/task-view.core';
 import { pickTaskId } from '../tasks/task-tool.core';
-import { getTask, listTasks } from '../tasks/tasks.service';
+import { getTask, listTasks, lockExistingTask } from '../tasks/tasks.service';
 import { getReadableProofKey, type SuccessViewer } from './proof-access.core';
 import { assertLimitIsNotReached } from './success-limit.core';
 import { confirmDeclaration, projectFeedForTool, projectSuccessForTool } from './success-tool.core';
@@ -80,6 +80,7 @@ export async function declareSuccess(
     'success.is_proof_admins_only': declaration.isProofAdminsOnly,
   });
   await runDeclarationTransaction(async (executor) => {
+    await lockExistingTask(executor, taskId);
     await touchMemberTask(executor, { taskId, memberId, touchedAt: now });
     const validDeclarations = await listValidDeclarations(executor, taskId, memberId);
     assertLimitIsNotReached(task.limit, validDeclarations, now);

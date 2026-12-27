@@ -3,12 +3,14 @@ import { describe, expect, it } from 'vitest';
 import type { Task } from '../../lib/queries/tasks.queries';
 import {
   canChangeLimit,
+  canDeleteTask,
   selectDeclarationStep,
   selectDoneLabelKey,
   selectVoteSection,
 } from './task-detail.core';
 
 const ADMIN = {
+  memberId: 'm1',
   isAdmin: true,
   phase: 'running',
   now: new Date('2027-01-17T12:00:00.000Z'),
@@ -120,5 +122,29 @@ describe('selectDoneLabelKey', () => {
     expect(selectDoneLabelKey('daily')).toBe('tasks.done.daily');
     expect(selectDoneLabelKey('weekly')).toBe('tasks.done.weekly');
     expect(selectDoneLabelKey('unlimited')).toBe('tasks.done.once');
+  });
+});
+
+describe('canDeleteTask', () => {
+  const AUTHOR = { ...MEMBER, memberId: 'm2' } as const;
+
+  it('lets the author, admin or not, delete a task at the vote, started or not', () => {
+    expect(canDeleteTask(buildOpenTask(null), AUTHOR)).toBe(true);
+    expect(canDeleteTask(buildOpenTask(OWN_VOTE, null), { ...AUTHOR, isAdmin: true })).toBe(true);
+  });
+
+  it.each([
+    ['somebody else', buildOpenTask(null), MEMBER],
+    ['an admin who did not propose it', buildOpenTask(null), ADMIN],
+    ['an adopted task', ADOPTED, AUTHOR],
+    ['a discarded task', DISCARDED, AUTHOR],
+    ['the end of the month', buildOpenTask(null), { ...AUTHOR, phase: 'over' }],
+    [
+      'a vote whose time is up',
+      buildOpenTask(null),
+      { ...AUTHOR, now: new Date('2027-01-18T00:00:00.000Z') },
+    ],
+  ] as const)('refuses %s', (_case, task, reader) => {
+    expect(canDeleteTask(task, reader)).toBe(false);
   });
 });

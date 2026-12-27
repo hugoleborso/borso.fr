@@ -203,7 +203,7 @@
     );
     --form-gap: calc(1rem - var(--window-shortage) * 0.06);
     --sheet-top: calc(1.25rem - var(--window-shortage) * 0.1);
-    --long-title-size: calc(1.25rem - var(--window-shortage) * 0.03);
+    --long-title-size: calc(1.25rem - var(--window-shortage) * 0.04);
     --row-height: calc(4.125rem - var(--shell-shortage) * 0.1);
     --settings-height: clamp(17.25rem, var(--screen-height) - 19.5rem, 21.25rem);
     --kind-height: clamp(3rem, var(--screen-height) / 3 - 9.5rem, 3.5rem);
