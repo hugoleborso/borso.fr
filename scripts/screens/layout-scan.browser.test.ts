@@ -204,6 +204,10 @@ describe('scanLayout', () => {
       '<div style="width:100px;height:100px;overflow:hidden"><svg width="100" height="100"><g role="button" aria-label="Tile"><svg x="10" y="10" width="40" height="40" viewBox="400 0 40 40"><rect width="900" height="300" fill="green"></rect></svg></g></svg></div>',
     ],
     [
+      'a control of a cropped picture beside a shape that is not displayed',
+      '<div style="position:absolute;left:200px;top:200px;width:60px;height:40px;overflow:hidden"><svg width="60" height="40" style="display:block"><g role="button" aria-label="Tile"><line style="display:none" x2="9"></line><svg width="60" height="40"><rect width="60" height="40" fill="green"></rect></svg></g></svg></div>',
+    ],
+    [
       'the page behind an open sheet',
       '<button>Go</button><div role="dialog" style="position:fixed;inset:0;background:white">Sheet</div>',
     ],

@@ -324,6 +324,7 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       (shape) =>
         shape instanceof SVGGraphicsElement &&
         !shape.matches('svg,g,a,switch') &&
+        shape.checkVisibility() &&
         shape.closest('defs,symbol,clipPath,mask,pattern,marker') === null,
     );
     const isCropped = shapes.some((shape) => shape.parentElement?.closest('svg svg') !== null);
