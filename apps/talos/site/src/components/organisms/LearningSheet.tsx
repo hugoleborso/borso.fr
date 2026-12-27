@@ -86,6 +86,7 @@ export function LearningSheet({
           ) : (
             <div
               data-learning-diff=""
+              data-text-viewer
               // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the sheet is the lines of the diff.
               className="min-h-0 overflow-auto overscroll-contain rounded-sm border border-line bg-surface-raised"
             >

@@ -449,6 +449,7 @@ const EXPLORE_SCREENS: readonly WalkedScreen[] = [
     },
   ),
   screen('explore, loading', [answerFetch('openings\\.json', NEVER), TRAIN, button('Explorer')], {
+    isLoading: true,
     shows: 'role=status',
     conditions: ['plain'],
   }),

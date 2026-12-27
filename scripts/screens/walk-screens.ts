@@ -11,6 +11,7 @@ import type { Visit } from './screen-walk.core';
 import type { Condition, ScreenWalk, WalkStep } from './screen-walk.types';
 
 const STEP_TIMEOUT_MS = 10_000;
+const SETTLED_AGAIN_MS = 200;
 const PAGES_PER_CORE = 2;
 const PHONE_WIDTH_LIMIT = 1000;
 const LAUNCH_ARGUMENTS = [
@@ -95,6 +96,16 @@ async function settle(page: Page, quietMs = 60, limitMs = 3000): Promise<void> {
   await page.evaluate(`${SETTLE}(${String(quietMs)}, ${String(limitMs)})`);
 }
 
+async function hasLoaded(page: Page): Promise<boolean> {
+  const deadline = Date.now() + STEP_TIMEOUT_MS;
+  const loading = page.locator(LOADING).filter({ visible: true }).first();
+  while (await loading.isVisible()) {
+    if (Date.now() > deadline) return false;
+    await settle(page, SETTLED_AGAIN_MS);
+  }
+  return true;
+}
+
 function describeFailure(error: unknown): string {
   const text = stripVTControlCharacters(String(error));
   const awaited = /waiting for (.*)/u.exec(text)?.[1];
@@ -169,18 +180,7 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
   const readPath = (address: string): string => new URL(address, server.url).pathname;
   if (readPath(page.url()) !== readPath(visit.landsOn))
     wrong.push(`opened ${readPath(page.url())} instead of ${readPath(visit.landsOn)}`);
-  const isStillLoading = async (): Promise<boolean> =>
-    await page.locator(LOADING).filter({ visible: true }).first().isVisible();
-  if (!visit.isLoading) {
-    await page
-      .locator(LOADING)
-      .filter({ visible: true })
-      .first()
-      .waitFor({ state: 'hidden', timeout: STEP_TIMEOUT_MS })
-      .catch(() => undefined);
-    if (await isStillLoading()) wrong.push('still loads');
-    await settle(page);
-  }
+  if (!visit.isLoading && !(await hasLoaded(page))) wrong.push('still loads');
   if (!visit.isFailed)
     for (const selector of walk.wrongScreens)
       if (await page.locator(selector).first().isVisible()) wrong.push(`shows ${selector}`);

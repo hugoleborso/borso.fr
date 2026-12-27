@@ -53,10 +53,10 @@ function RelayRunnerPicker({ relayMembers, ranBySlotIndex, onPickRunner }: BodyP
       </p>
       <ul
         // eslint-disable-next-line borso/no-vertical-scroll-container -- The runners of the team are the one list of this sheet.
-        className="m-0 grid min-h-0 list-none auto-rows-max gap-2 overflow-y-auto p-0 sideways:grid-cols-2"
+        className="m-0 grid min-h-0 list-none auto-rows-max grid-cols-[minmax(0,1fr)] gap-2 overflow-y-auto p-0 sideways:grid-cols-2"
       >
         {relayMembers.map((member) => (
-          <li key={member.slotIndex}>
+          <li key={member.slotIndex} className="min-w-0">
             <label className="flex min-h-11 cursor-pointer items-center gap-3 border-2 border-ink bg-card px-3">
               <input
                 type="radio"
@@ -66,7 +66,7 @@ function RelayRunnerPicker({ relayMembers, ranBySlotIndex, onPickRunner }: BodyP
                   onPickRunner(member.slotIndex);
                 }}
               />
-              <span>{member.displayName}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">{member.displayName}</span>
             </label>
           </li>
         ))}
