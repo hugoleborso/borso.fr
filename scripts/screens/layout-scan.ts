@@ -298,7 +298,7 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       block = block.parentElement;
     if (block === null || block === document.body || block instanceof SVGElement) return;
     if (styleOf(block).overflowX !== 'visible' || isTilted(element)) return;
-    if (readFrames(block).frames.some((frame) => isScrollable(frame, 'X'))) return;
+    if (block.closest('[data-scrolls-sideways]') !== null) return;
     const own = block.getBoundingClientRect();
     const ink = readBox();
     if (Math.max(ink.right - own.right, own.left - ink.left) > ROUNDING_PX)

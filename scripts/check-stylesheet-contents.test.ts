@@ -65,4 +65,23 @@ describe('check-stylesheet-contents', () => {
     const stylesheet = '@theme {\n  --text-title: min(22px, 5.8667vw);\n}\n';
     expect(checkApplication({ 'tokens.css': stylesheet }).status).toBe(0);
   });
+
+  it.each([
+    ['a map of classes', 'clock.ts', "const FACE_BY_PLACE = { bar: 'text-[1.375rem]' };"],
+    ['an important class', 'score.tsx', '<b className="!text-[40px]" />'],
+    ['a typed length', 'score.tsx', '<b className="text-[length:40px]" />'],
+    ['a page of markup', 'index.html', '<a class="text-[22px]">Art</a>'],
+  ])('refuses a large fixed text in %s', (_case, name, text) => {
+    const { status, stdout } = checkApplication({ 'tokens.css': STYLESHEET, [name]: text });
+    expect(status).toBe(1);
+    expect(stdout).toContain('keeps its size on every screen');
+  });
+
+  it.each(['text-[13px]', 'text-[11.3em]', 'type-26', 'text-[min(3rem,20cqi)]'])(
+    'accepts %s',
+    (name) => {
+      const text = `<b className="${name}" />`;
+      expect(checkApplication({ 'tokens.css': STYLESHEET, 'a.tsx': text }).status).toBe(0);
+    },
+  );
 });

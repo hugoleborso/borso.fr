@@ -6,7 +6,6 @@ import noAbbreviatedIdentifier from './no-abbreviated-identifier.js';
 import noAdapterImportInPureModule from './no-adapter-import-in-pure-module.js';
 import noBrowserStorageOutsideAdapter from './no-browser-storage-outside-adapter.js';
 import noApiAnchorInSite from './no-api-anchor-in-site.js';
-import noFixedLargeText from './no-fixed-large-text.js';
 import noArbitraryTailwindValue from './no-arbitrary-tailwind-value.js';
 import noApiDeclarationRepeatedInSite from './no-api-declaration-repeated-in-site.js';
 import noApiImportInSite from './no-api-import-in-site.js';
@@ -72,7 +71,6 @@ export const borsoPlugin = {
     'no-browser-storage-outside-adapter': noBrowserStorageOutsideAdapter,
     'no-api-anchor-in-site': noApiAnchorInSite,
     'no-arbitrary-tailwind-value': noArbitraryTailwindValue,
-    'no-fixed-large-text': noFixedLargeText,
     'no-api-declaration-repeated-in-site': noApiDeclarationRepeatedInSite,
     'no-api-import-in-site': noApiImportInSite,
     'no-array-methods-in-controllers': noArrayMethodsInControllers,

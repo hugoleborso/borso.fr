@@ -6,7 +6,7 @@ severity: low
 related-pr: none (commit a3d85571a, straight on a feature branch of Borsouvertures)
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [packages/shared/styles/type-scale.css, lint-rules/no-fixed-large-text.js, scripts/check-stylesheet-contents.sh, apps/borsouvertures/site/src/components/atoms/TrainingFigure.tsx, scripts/screens/layout-scan.ts]
+eradication-paths: [packages/shared/styles/type-scale.css, scripts/check-stylesheet-contents.sh, apps/borsouvertures/site/src/components/atoms/TrainingFigure.tsx, scripts/screens/layout-scan.ts]
 time-to-detect: days
 tags: [borsouvertures, layout, css, visual-validation, ci]
 zone: apps/borsouvertures/site/src/components/atoms/TrainingFigure.tsx
@@ -60,7 +60,7 @@ The figure takes its size from its column, with 36 px as the ceiling. The specia
 
 ## Eradication
 
-**Type:** DevX check (level 2). A lint refuses a large text of a fixed size, on the nine applications, and the one scale they import makes the right line the short one.
+**Type:** DevX check (level 2). A check of each commit refuses a large text of a fixed size, on the nine applications, and the one scale they import makes the right line the short one.
 
 **Reference:** the commit adding this file.
 
@@ -77,8 +77,7 @@ A column that does not follow the screen, as on a phone on its side, takes its s
 **Proof it can fail:** the old line, planted again.
 
 ```text
-`text-[36px]` keeps its size on every screen, so its line leaves a narrow one. Write `type-36`, the same size as a share of the screen.
-tokens.css: --text-hero: 2.5rem;  keeps its size on every screen. Write min(<size>, <px / 3.75>vw).
+TrainingFigure.tsx:21:text-[36px]  is a large text that keeps its size on every screen. Write type-<whole px> in a class, min(<size>, <px / 3.75>vw) in a token.
 ```
 
 Behind them, a text wider than its box is now a defect of `pnpm screens`. With the old layout put back it answers here, with exact letters, where the old measure said `no defect`.

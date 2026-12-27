@@ -46,7 +46,7 @@ The two ADRs of the merge are accepted.
 
 ## Structure
 
-- **What size a text has.** `packages/shared/styles/type-scale.css` owns it for the nine applications, and `borso/no-fixed-large-text` refuses the way around. A text in a box that does not follow the screen copies `@Blueprint atom-text-sized-by-its-box`.
+- **What size a text has.** `packages/shared/styles/type-scale.css` owns it for the nine applications, and `check-stylesheet-contents` refuses the way around. A text in a box that does not follow the screen copies `@Blueprint atom-text-sized-by-its-box`.
 - **How a browser starts.** `scripts/browser/chromium.setup.ts` owns it, with `fonts.conf` beside it. The lint configuration refuses `chromium` from `playwright` anywhere else. One launch keeps its own, in `apps/pragma/browser/band-phone.test-utils.ts`, with its reason on the line. The browser of `agent-browser` is started by that tool and does not read this file.
 - **What does not fit.** `scripts/screens/layout-scan.ts` owns what is cut, covered or squeezed, and `SCROLL_SCAN` what scrolls. In a year `apps/archipel/browser/contacts.test-utils.ts`, which finds two parts in contact, would be one more kind of defect of the same measure. That is not built here.
 

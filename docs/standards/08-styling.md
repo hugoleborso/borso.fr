@@ -109,7 +109,7 @@ wraps.
 
 Columns in proportion with letters of a fixed size break on the narrowest screen.
 Make the box a `@container` and give the text a token such as
-`min(2.25rem, 33cqi)`. Copy `@Blueprint atom-text-sized-by-its-box`. A text that
+`min(2.25rem, 34cqi)`. Copy `@Blueprint atom-text-sized-by-its-box`. A text that
 may wrap or shorten keeps a fixed step.
 
 ## Mobile comes first
@@ -120,9 +120,8 @@ and `lg:` for wider screens. See
 
 ## Enforced by
 
-- `oxlint:borso/no-fixed-large-text` rejects `text-[26px]`, and
-  `check-stylesheet-contents` a `--text-*` token of 20 px or more with a fixed
-  size.
+- `check-stylesheet-contents` rejects a fixed size of 20 px or more, in a class
+  such as `text-[26px]` and in a `--text-*` token.
 - `gate:screens` names a text wider than its box, on the six sizes, even when it
   touches nothing.
 - `oxlint:borso/no-component-css-imports` rejects an import of a `.css` file

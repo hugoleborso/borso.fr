@@ -29,7 +29,8 @@ function createCheckout(): string {
   for (const file of [browsers, join(root, 'bin', 'pnpm')]) chmodSync(file, 0o755);
   const git = (...args: string[]) => execFileSync('git', args, { cwd: root });
   git('init', '-q');
-  git('add', 'scripts');
+  writeFileSync(join(root, '.gitignore'), 'bin\nwalks\n*.lock\n');
+  git('add', '.');
   git('-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'base');
   return root;
 }
@@ -82,7 +83,7 @@ describe('screens.sh', () => {
     await walk(root, 'no defect', ['pragma']);
     await walk(root, 'no defect', ['pragma']);
     expect(countWalks(root)).toBe(2);
-    writeFileSync(join(root, 'scripts', 'new.ts'), '');
+    writeFileSync(join(root, 'pnpm-workspace.yaml'), '');
     await Promise.all([walk(root, 'no defect', ['pragma']), walk(root, 'no defect', ['pragma'])]);
     expect(countWalks(root)).toBe(4);
   });

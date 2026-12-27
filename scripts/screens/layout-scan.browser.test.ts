@@ -206,6 +206,11 @@ describe('scanLayout', () => {
       '<dl style="display:grid;grid-template-columns:repeat(3,1fr);width:240px"><div style="min-width:0"><b style="font-size:40px">10/10</b></div></dl>',
     ],
     [
+      'wider than its box',
+      'a date past its box in a list that scrolls down',
+      '<ul style="height:100px;overflow-y:auto"><li style="display:flex;height:60px"><span style="width:20px;flex:none;white-space:nowrap">mer. 23</span></li><li style="height:60px">Two</li></ul>',
+    ],
+    [
       'off the side',
       'a button past the side',
       '<button style="margin-left:360px;width:60px">Go</button>',

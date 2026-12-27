@@ -23,7 +23,7 @@ walk=(pnpm exec tsx --tsconfig "$config" scripts/screens/check-screens.ts "$@")
 command -v flock > /dev/null || exec "${walk[@]}"
 lock="${TMPDIR:-/tmp}/borso-screens.lock"
 asked="$(git rev-parse 'HEAD^{tree}') $*"
-changed="$(git status --porcelain -- "apps/${1:-}" packages scripts)"
+changed="$(git status --porcelain -- . ':!docs')"
 if [[ -n "$changed" || "$*" == *--skip-build* ]]; then asked=''; fi
 exec 9>> "$lock"
 if ! flock --nonblock 9; then

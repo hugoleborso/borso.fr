@@ -582,8 +582,7 @@
         "borso/no-refetch-of-optimistically-written-query": "error",
         "borso/no-request-fan-out-in-site": "error",
         "borso/optimistic-mutation-declares-scope": "error",
-        "borso/no-string-concatenated-class-names": "error",
-        "borso/no-fixed-large-text": "error"
+        "borso/no-string-concatenated-class-names": "error"
       }
     },
     {
