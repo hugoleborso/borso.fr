@@ -51,7 +51,37 @@ Found by reading every `useMutation` of the six applications. An action not list
 - **F1** Changing or deleting a task from the focus sheet says that it failed where it can be read with the sheet open.
 - **F2** A task typed in the quick form comes back in the field when it could not be saved, as long as nothing else was typed.
 
+## Defects the checks found on these screens
+
+O4 does not cover them, because each one is wrong before or beside the message.
+
+### Last Loop
+
+- **G1** A refused undo of a punch brings the undo bar back, so it can be pressed again, unless the punch no longer exists.
+- **G2** A refusal of the server reads as a sentence in each locale, never as « API 400 ».
+- **G3** A punch that looked done, or a punch that looked cancelled, says that it failed on the tab opened since.
+- **G4** The page of the organisers shows the latest failure alone, and does not scroll at 375 x 553.
+- **G5** A long name stays inside the live feed, and clear of the lines of its row in the follow sheet.
+- **G6** The follow sheet opens without the failure of a follow pressed in the list before. A refused waiver says so under « Signer », and at the bottom of the page when another tab is open.
+
+### Borsouvertures
+
+- **G7** On a phone held sideways, each setting stays beside its label, and the message of a refused sign-out moves nothing.
+
+### Skull King
+
+- **G8** Only a refused move of the table (E1) crosses screens. It leaves when the table moves, from any phone, or when the game is left. Any other failure is told only where the action was made.
+- **G9** After a refused change, the pirate sheet draws again the pirate the table keeps, and the message stays until the next try.
+- **G10** At 320 px wide, the labels of the pirate sheet are read in full.
+
+### Talos
+
+- **G11** The failure message covers neither the close button of a sheet nor the quick form.
+- **G12** A refused edit of a task gives back what was typed, while its row is still on the screen.
+
 ## Out of scope
+
+- The text of a refused edit in Talos whose row moved to another group with its new date, or whose sheet was closed before the refusal. The message still says that it failed.
 
 - Reads, which still wait for the network.
 - The upload of a file, which is a plain `fetch` and already fails at once.
