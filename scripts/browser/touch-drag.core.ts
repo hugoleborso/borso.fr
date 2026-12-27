@@ -72,7 +72,9 @@ export function judgeTouchDrag(
     isPanCancelFatal
       ? 'the browser cancelled the touch to pan or zoom, so the page did not hold the drag'
       : null,
-    isLiftOverDestination ? null : 'the touch did not lift over the to element',
+    isLiftOverDestination
+      ? null
+      : 'the touch lifted over neither the to element nor a from element the page carried',
   ].filter((problem): problem is string => problem !== null);
   return { isRealDrag: problems.length === 0, problems };
 }
@@ -82,17 +84,13 @@ export interface TouchDragOptions {
   readonly toSelector: string;
   readonly offset: TapPoint | null;
   readonly steps: number;
+  readonly pressMilliseconds: number;
   readonly holdMilliseconds: number;
   readonly socketUrl: string;
 }
 
-const DEFAULT_OPTIONS: Omit<
-  TouchDragOptions,
-  'fromSelector' | 'toSelector' | 'offset' | 'socketUrl'
-> = {
-  steps: 8,
-  holdMilliseconds: 60,
-};
+const DEFAULT_STEPS = 8;
+const DEFAULT_HOLD_MILLISECONDS = 60;
 
 export function parseTouchDragArguments(
   argumentsGiven: readonly string[],
@@ -107,8 +105,9 @@ export function parseTouchDragArguments(
     fromSelector,
     toSelector,
     offset,
-    steps: readNumberFlag(argumentsGiven, 'steps', DEFAULT_OPTIONS.steps),
-    holdMilliseconds: readNumberFlag(argumentsGiven, 'hold', DEFAULT_OPTIONS.holdMilliseconds),
+    steps: readNumberFlag(argumentsGiven, 'steps', DEFAULT_STEPS),
+    pressMilliseconds: readNumberFlag(argumentsGiven, 'press', 0),
+    holdMilliseconds: readNumberFlag(argumentsGiven, 'hold', DEFAULT_HOLD_MILLISECONDS),
     socketUrl,
   };
 }

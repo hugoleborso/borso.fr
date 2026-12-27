@@ -22,6 +22,7 @@ import { selectTakenTrack, type TakenDeezerTrack } from '../../lib/queries/song-
 import { SongEditForm } from '../../components/organisms/SongEditForm';
 import {
   BLANK_SONG_DRAFT,
+  describeSongChange,
   payloadFromDraft,
   type SongDraftState,
   singleSongSchema,
@@ -107,7 +108,8 @@ export function SongEditPage(): JSX.Element {
           navigateTo(`/catalog/${newSongId}`, { replace: true }),
         );
       } else {
-        updateSong.mutate({ id: songId, ...body });
+        const change = value.seenSong === null ? body : describeSongChange(body, value.seenSong);
+        if (change !== null) updateSong.mutate({ id: songId, ...change });
         returnTo(`/catalog/${songId}`);
       }
     } catch (error) {

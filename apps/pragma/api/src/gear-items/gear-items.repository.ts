@@ -1,7 +1,9 @@
-import { and, asc, count, eq, inArray, isNull, max, notInArray, or } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, max, notInArray, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
+
 import { DEFAULT_GEAR_STATUS, GEAR_STATUSES, type GearStatus } from '@domain/gear-status.core';
 import { FIXED_STAGE_OBJECTS, STAGE_OBJECTS, type StageObject } from '@domain/stage-plot.core';
 import { gearItemTable } from './gear-items.schema';
@@ -156,11 +158,19 @@ export async function updateGearItemWithin(
   sessionId: string,
   id: string,
   updates: GearItemPersistedUpdate,
+  seen?: SeenValues,
 ): Promise<GearItemRow | null> {
+  const isItemOfSession = and(eq(gearItemTable.id, id), eq(gearItemTable.sessionId, sessionId));
+  const [stored] = await executor
+    .update(gearItemTable)
+    .set({ label: sql`${gearItemTable.label}` })
+    .where(isItemOfSession)
+    .returning(PROJECTION);
+  refuseUnseenChange(seen, updates, stored === undefined ? {} : toGearItemRow(stored));
   const [row] = await executor
     .update(gearItemTable)
     .set(updates)
-    .where(and(eq(gearItemTable.id, id), eq(gearItemTable.sessionId, sessionId)))
+    .where(isItemOfSession)
     .returning(PROJECTION);
   return row === undefined ? null : toGearItemRow(row);
 }

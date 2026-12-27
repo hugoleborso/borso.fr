@@ -4,9 +4,15 @@ import { deviceStorage } from '@borso/shared/persistence/browser/browser-storage
 import {
   type Collection,
   createCollection,
+  getActiveTransaction,
   localStorageCollectionOptions,
 } from '@tanstack/react-db';
-import { readRefusedChanges, type RefusedChange } from './refused-changes.core';
+import { type BandRows, fillFieldsAddedSince } from './band-lists.core';
+import {
+  readRefusedChanges,
+  type RefusedChange,
+  selectCarriedChanges,
+} from './refused-changes.core';
 
 const STORAGE_KEY = 'pragma.refused-changes';
 
@@ -47,4 +53,21 @@ export function openRefusedChanges(): RefusedChanges {
       void collection.cleanup({ dependents: true }).catch(() => undefined);
     },
   };
+}
+
+export function showRefusedAgain(
+  rowsByName: ReadonlyMap<string, BandRows>,
+  { mutations }: RefusedChange,
+): void {
+  for (const mutation of mutations) {
+    const modified = fillFieldsAddedSince(mutation.collection, mutation.modified);
+    rowsByName.get(mutation.collection)?.show({ ...mutation, modified });
+  }
+  const redrawn = getActiveTransaction();
+  redrawn?.applyMutations(
+    redrawn.mutations.map((shown) => ({
+      ...shown,
+      changes: selectCarriedChanges(shown, mutations),
+    })),
+  );
 }

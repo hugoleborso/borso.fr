@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildOptimisticSong, mergeSongUpdate } from './song-cache.core';
+import {
+  buildOptimisticSong,
+  describeSongUpdate,
+  mergeSongUpdate,
+  nameSongHeld,
+} from './song-cache.core';
 
 type ExistingSong = Parameters<typeof mergeSongUpdate>[0];
 
@@ -176,5 +181,90 @@ describe('mergeSongUpdate', () => {
 
   it('reads an empty patch as no change at all', () => {
     expect(mergeSongUpdate(EXISTING_SONG, {})).toEqual(EXISTING_SONG);
+  });
+});
+
+describe('describeSongUpdate', () => {
+  const track = {
+    deezerTrackId: 'deezer-0',
+    deezerAlbumId: null,
+    title: 'Thunderstruck',
+    artist: 'AC/DC',
+    durationSeconds: 200,
+    isrcs: [],
+  };
+  const heldTrack = {
+    ...track,
+    deezerTrackId: 'deezer-9',
+    spotifyTrackId: null,
+    spotifyCheckedAt: null,
+  };
+  const held = { artist: 'Volt', baseEnergy: null, sourceTracks: [heldTrack] };
+
+  it('keeps the body as it is given, with what the form showed of it', () => {
+    const shown = { seen: { artist: 'Amp' }, sourceTracksSeen: ['deezer-1'] };
+    expect(describeSongUpdate({ artist: 'Ohm', sourceTracks: [track] }, shown, held)).toEqual({
+      artist: 'Ohm',
+      sourceTracks: [track],
+      seen: shown,
+    });
+  });
+
+  it('takes what the phone holds as seen when the change comes from no form', () => {
+    expect(describeSongUpdate({ baseEnergy: 6, title: 'Naima' }, {}, held)).toEqual({
+      baseEnergy: 6,
+      title: 'Naima',
+      seen: { seen: { baseEnergy: null } },
+    });
+    expect(describeSongUpdate({ sourceTracks: [track] }, {}, held)).toEqual({
+      sourceTracks: [track],
+      seen: { seen: {}, sourceTracksSeen: ['deezer-9'] },
+    });
+    expect(describeSongUpdate({ artist: 'Ohm' }, {})).toEqual({
+      artist: 'Ohm',
+      seen: { seen: {} },
+    });
+  });
+
+  it('names no list seen for a change that leaves the source tracks alone', () => {
+    const shown = { seen: { artist: 'Amp' }, sourceTracksSeen: ['deezer-1'] };
+    expect(describeSongUpdate({ artist: 'Ohm' }, shown, held)).toStrictEqual({
+      artist: 'Ohm',
+      seen: { seen: { artist: 'Amp' } },
+    });
+    expect(nameSongHeld({ artist: 'Ohm' }, held)).toStrictEqual({ seen: { artist: 'Volt' } });
+    expect(nameSongHeld({ sourceTracks: undefined }, held)).toStrictEqual({ seen: {} });
+    expect(nameSongHeld({ artist: 'Ohm', sourceTracks: [] }, held)).toStrictEqual({
+      seen: { artist: 'Volt' },
+      sourceTracksSeen: ['deezer-9'],
+    });
+  });
+});
+
+describe('the duration a change of a song draws', () => {
+  const track = {
+    deezerTrackId: 'deezer-0',
+    deezerAlbumId: null,
+    title: 'Thunderstruck',
+    artist: 'AC/DC',
+    durationSeconds: 200,
+    isrcs: [],
+  };
+
+  it('draws the sum of the tracks a save names with no duration, as the server stores it', () => {
+    const ownTrack = { ...EXISTING_SONG, durationSeconds: 250, sourceTracks: [] };
+    expect(mergeSongUpdate(ownTrack, { sourceTracks: [track] }).durationSeconds).toBe(200);
+    expect(mergeSongUpdate(ownTrack, { artist: 'Ohm' }).durationSeconds).toBe(250);
+    expect(
+      mergeSongUpdate(ownTrack, { sourceTracks: [track], durationSeconds: 330 }).durationSeconds,
+    ).toBe(330);
+    expect(
+      buildOptimisticSong('song-2', CREATED_AT, {
+        title: 'Mashup',
+        status: 'idea',
+        sourceTracks: [track],
+        durationSeconds: null,
+      }).durationSeconds,
+    ).toBe(200);
   });
 });

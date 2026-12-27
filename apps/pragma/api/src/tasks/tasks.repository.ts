@@ -1,7 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
 import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import { DEFAULT_TASK_STATUS, TASK_STATUSES, type TaskStatus } from '@domain/task-status.core';
 import { taskTable } from './tasks.schema';
@@ -79,11 +80,26 @@ export async function insertTaskWithin(
   );
 }
 
+// @FollowsBlueprint repository-conditional-claim
+async function findClaimedTaskWithin(
+  executor: DatabaseExecutor,
+  id: string,
+): Promise<TaskRow | null> {
+  const [row] = await executor
+    .update(taskTable)
+    .set({ title: sql`${taskTable.title}` })
+    .where(eq(taskTable.id, id))
+    .returning(PROJECTION);
+  return row === undefined ? null : toTaskRow(row);
+}
+
 export async function updateTaskWithin(
   executor: DatabaseExecutor,
   id: string,
   updates: TaskPersistedShape,
+  seen?: SeenValues,
 ): Promise<TaskRow | null> {
+  refuseUnseenChange(seen, updates, (await findClaimedTaskWithin(executor, id)) ?? {});
   const [row] = await executor
     .update(taskTable)
     .set(updates)

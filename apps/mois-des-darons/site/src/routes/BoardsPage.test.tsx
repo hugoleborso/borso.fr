@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n.setup';
@@ -247,17 +247,23 @@ function visitBoards({
     return Promise.resolve(Response.json(body, { status }));
   });
   vi.stubGlobal('fetch', send);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+  });
   render(
-    <QueryClientProvider
-      client={
-        new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } })
-      }
-    >
+    <QueryClientProvider client={client}>
       <BoardsPage member={{ ...MEMBER, isAdmin }} competition={{ ...BEFORE, phase, now }} />
     </QueryClientProvider>,
   );
   return {
     requests,
+    readListAgain: async (boardsNow: NonNullable<Visit['boards']>) => {
+      listed = boardsNow;
+      await act(async () => {
+        await client.invalidateQueries({ queryKey: ['boards'] });
+        await new Promise((resolve) => setTimeout(resolve));
+      });
+    },
     listSentBodies: () =>
       send.mock.calls.flatMap(([, init]) => (init?.method === 'POST' ? [init.body] : [])),
   };
@@ -279,6 +285,7 @@ beforeEach(() => {
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   }));
+  window.history.replaceState(null, '');
   replaceWith(openScreen('boards'));
 });
 
@@ -310,11 +317,11 @@ describe('BoardsPage', () => {
     expect(window.location.search).toBe('?ecran=tableaux');
   });
 
-  it('shows the list for the address of a board the reader may not see', async () => {
+  it('shows the list for the address of a board the reader may not see, and stops naming it', async () => {
     replaceWith({ ...openScreen('boards'), boardId: 'hidden' });
     visitBoards();
     expect(await screen.findByRole('button', { name: /Le point du matin/u })).toBeTruthy();
-    expect(window.location.search).toBe('?ecran=tableaux&tableau=hidden');
+    expect(window.location.search).toBe('?ecran=tableaux');
   });
 
   it('creates a board once it has a name, then opens it', async () => {
@@ -683,19 +690,25 @@ describe('BoardsPage', () => {
     expect(requests.at(-1)?.path).toBe('/api/board-versions/v2/decision');
   });
 
-  it('says why the board an admin was deciding on is gone, until another one opens', async () => {
-    replaceWith({ ...openScreen('boards'), boardId: 'proposed' });
-    visitBoards({
-      boards: [PROPOSED, PUBLISHED],
-      isAdmin: true,
-      decision: { ...DECIDED, boardsAfter: [PUBLISHED] },
-    });
-    await userEvent.click(await screen.findByRole('button', { name: 'Accepter' }));
-    const row = await screen.findByRole('button', { name: /Le point du matin/u });
-    expect(screen.getByRole('alert').textContent).toBe('Cette proposition a changé entre-temps.');
-    await userEvent.click(row);
-    expect(screen.queryByRole('alert')).toBeNull();
-  });
+  it.each(['a link', 'the ranking'])(
+    'says why the board an admin was deciding on is gone, opened from %s, until another one opens',
+    async (origin) => {
+      const place = { ...openScreen('boards'), boardId: 'proposed' };
+      replaceWith(origin === 'a link' ? place : openScreen('standings'));
+      if (origin === 'the ranking') openInPlace(place);
+      visitBoards({
+        boards: [PROPOSED, PUBLISHED],
+        isAdmin: true,
+        decision: { ...DECIDED, boardsAfter: [PUBLISHED] },
+      });
+      await userEvent.click(await screen.findByRole('button', { name: 'Accepter' }));
+      const row = await screen.findByRole('button', { name: /Le point du matin/u });
+      expect(screen.getByRole('alert').textContent).toBe('Cette proposition a changé entre-temps.');
+      expect(window.location.search).toBe('?ecran=tableaux');
+      await userEvent.click(row);
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
 
   it('gives a member nothing to decide', async () => {
     replaceWith({ ...openScreen('boards'), boardId: 'proposed' });
@@ -775,5 +788,122 @@ describe('BoardsPage', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
     expect(screen.queryByRole('button', { name: 'Supprimer ce tableau' })).toBeNull();
+  });
+
+  it.each(['brouillon', null])(
+    'says that a board is published when that happens while the question is open, on version %s of the address',
+    async (boardVersion) => {
+      replaceWith({ ...openScreen('boards'), boardId: 'own', boardVersion });
+      const published = [{ ...OWN_DRAFT, published: SENT }];
+      const { readListAgain } = visitBoards({
+        boards: [OWN_DRAFT],
+        deletion: { status: 409, body: { error: 'board-published' }, boardsAfter: published },
+      });
+      await userEvent.click(await screen.findByRole('button', { name: 'Supprimer ce tableau' }));
+      await readListAgain(published);
+      await waitFor(() => {
+        expect(screen.queryByRole('button', { name: 'Supprimer ce tableau' })).toBeNull();
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        'Un tableau publié ne se supprime pas.',
+      );
+    },
+  );
+
+  it('keeps the question on a component open when the draft is published meanwhile', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'own' });
+    const { readListAgain } = visitBoards({ boards: [OWN_DRAFT] });
+    const [component] = await screen.findAllByRole('button', { name: /^Modifier/u });
+    await userEvent.click(component!);
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer ce composant' }));
+    await readListAgain([{ ...OWN_DRAFT, published: SENT }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    expect(await screen.findByLabelText('Nom')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Modifier/u })).toBeNull();
+  });
+
+  describe.each([null, 'attente'])(
+    'a draft shown since its copy was refused, on version %s of the address',
+    (boardVersion) => {
+      const waiting = { versionId: 'v1', content: SENT };
+      const visitRefused = async () => {
+        replaceWith({ ...openScreen('boards'), boardId: 'own', boardVersion });
+        const visit = visitBoards({
+          boards: [{ ...OWN_DRAFT, waiting }],
+          proposal: { status: 201, body: { board: { ...OWN_DRAFT, waiting } } },
+        });
+        await screen.findByRole('radio', { name: 'En attente', checked: true });
+        await visit.readListAgain([{ ...OWN_DRAFT, isLastVersionRefused: true }]);
+        return visit;
+      };
+
+      it.each([
+        ['proposed again', { waiting }],
+        ['published', { published: SENT }],
+      ])(
+        'keeps its question open when the board is %s from another device',
+        async (_change, change) => {
+          const { readListAgain } = await visitRefused();
+          await userEvent.click(screen.getByRole('button', { name: 'Supprimer ce tableau' }));
+          await readListAgain([{ ...OWN_DRAFT, ...change }]);
+          expect(screen.getByRole('heading', { name: 'Supprimer ce tableau ?' })).toBeTruthy();
+        },
+      );
+
+      it('goes to the copy that waits once its author picks it', async () => {
+        const { readListAgain } = await visitRefused();
+        await readListAgain([{ ...OWN_DRAFT, waiting }]);
+        await userEvent.click(screen.getByRole('radio', { name: 'En attente' }));
+        expect(screen.getByRole<HTMLInputElement>('radio', { name: 'En attente' }).checked).toBe(
+          true,
+        );
+      });
+    },
+  );
+
+  it('shows a board published once an admin accepts it, though it opened on its draft', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'own' });
+    const waiting = { versionId: 'v1', content: SENT };
+    visitBoards({
+      boards: [OWN_DRAFT],
+      isAdmin: true,
+      proposal: { status: 201, body: { board: { ...OWN_DRAFT, waiting } } },
+      decision: { status: 200, body: { board: { ...OWN_DRAFT, published: SENT } } },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Proposer' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Accepter' }));
+    expect(await screen.findByRole('radio', { name: 'Publié', checked: true })).toBeTruthy();
+  });
+
+  it('sends the name still being typed before the deletion', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'own' });
+    const { requests } = visitBoards({ boards: [OWN_DRAFT], deletion: { status: 204 } });
+    fireEvent.change(await screen.findByLabelText('Nom'), { target: { value: 'Il dort' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer ce tableau' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    expect(await screen.findByText('Aucun tableau')).toBeTruthy();
+    expect(requests.map(({ method }) => method)).toEqual(['PUT', 'DELETE']);
+  });
+
+  it('closes a board already deleted from another device, as after a deletion', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'own' });
+    visitBoards({
+      boards: [OWN_DRAFT],
+      deletion: { status: 404, body: { error: 'board-not-found' } },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer ce tableau' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    expect(await screen.findByText('Aucun tableau')).toBeTruthy();
+    expect(window.location.search).toBe('?ecran=tableaux');
+  });
+
+  it('leaves the address of a board the list no longer holds once it is read again', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'own' });
+    const { readListAgain } = visitBoards({ boards: [OWN_DRAFT] });
+    await screen.findByRole('button', { name: 'Supprimer ce tableau' });
+    await readListAgain([]);
+    expect(await screen.findByText('Aucun tableau')).toBeTruthy();
+    expect(window.location.search).toBe('?ecran=tableaux');
   });
 });

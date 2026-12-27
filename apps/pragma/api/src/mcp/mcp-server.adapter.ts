@@ -9,6 +9,7 @@ import type { TaggedFailure } from '../helpers/observability/error-reporting.ada
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';
 import type { ToolActor, ToolAnswer, ToolDefinition, ToolResult } from './mcp.types';
 import {
+  describeChangeConflict,
   selectFailureCode,
   selectThrownRefusal,
   selectToolOutcome,
@@ -46,7 +47,10 @@ async function runTool(
     return answerTool(tool, await tool.run(input, session.actor));
   } catch (error) {
     const refusal = selectThrownRefusal(error);
-    if (refusal !== null) return answerTool(tool, refusal);
+    if (refusal !== null) {
+      addWideEventFields(describeChangeConflict(error));
+      return answerTool(tool, refusal);
+    }
     const failure = describeThrownValue(error);
     addWideEventFields({
       'mcp.tools': [tool.name],

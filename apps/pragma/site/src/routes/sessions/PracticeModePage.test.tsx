@@ -247,7 +247,10 @@ describe('practice mode', () => {
       return sent;
     });
     expect(new URL(write.url).pathname).toBe(`/api/setlists/${SETLIST.id}/entries/entry-b`);
-    expect(await write.clone().json()).toStrictEqual({ notes: 'Slower intro' });
+    expect(await write.clone().json()).toStrictEqual({
+      notes: 'Slower intro',
+      seen: { notes: '' },
+    });
   });
 
   it('sends what was typed during a save once the note sheet is closed', async () => {
@@ -269,7 +272,10 @@ describe('practice mode', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     firstAnswer.resolve(jsonResponse({ entry: ENTRIES[0] }));
     await waitFor(() => expect(writes).toHaveLength(2));
-    expect(await writes[1]?.json()).toStrictEqual({ notes: 'Slower intro' });
+    expect(await writes[1]?.json()).toStrictEqual({
+      notes: 'Slower intro',
+      seen: { notes: 'Slower' },
+    });
   });
 
   it.each([

@@ -1,6 +1,6 @@
 import { api } from '../api.client';
 import type { BandChangeRequests } from '../band/change-runner.setup';
-import { readSubject } from './change-request-body.core';
+import { nameValueSeen, nameWhatWasSeen, readSubject } from './change-request-body.core';
 
 // @FollowsBlueprint query-band-change
 export const BAND_PAGE_CHANGE_REQUESTS = {
@@ -17,9 +17,9 @@ export const BAND_PAGE_CHANGE_REQUESTS = {
   updateImprovement: {
     written: 'improvements',
     send: async (change) => {
-      const { id, changes } = readSubject(change, 'improvements');
+      const sent = readSubject(change, 'improvements');
       return await api.api.improvements[':id'].$put(
-        { param: { id }, json: { ...changes } },
+        { param: { id: sent.id }, json: nameWhatWasSeen(sent, sent.changes) },
         change.options,
       );
     },
@@ -50,9 +50,9 @@ export const BAND_PAGE_CHANGE_REQUESTS = {
   updateBar: {
     written: 'bars',
     send: async (change) => {
-      const { id, changes } = readSubject(change, 'bars');
+      const sent = readSubject(change, 'bars');
       return await api.api.bars[':id'].$put(
-        { param: { id }, json: { ...changes } },
+        { param: { id: sent.id }, json: nameWhatWasSeen(sent, sent.changes) },
         change.options,
       );
     },
@@ -82,10 +82,12 @@ export const BAND_PAGE_CHANGE_REQUESTS = {
   },
   saveOutreachTemplate: {
     written: 'outreach',
-    send: async (change) =>
-      await api.api.outreach.template.$put(
-        { json: { body: readSubject(change, 'outreachTemplate').row.body ?? '' } },
+    send: async (change) => {
+      const sent = readSubject(change, 'outreachTemplate');
+      return await api.api.outreach.template.$put(
+        { json: { body: sent.row.body ?? '', ...nameValueSeen(sent, 'body') } },
         change.options,
-      ),
+      );
+    },
   },
 } as const satisfies BandChangeRequests;

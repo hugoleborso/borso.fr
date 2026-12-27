@@ -24,6 +24,7 @@ export { readSpotifyCredentials } from './spotify.adapter';
 import { readSongMasteryForTool } from '../mastery/mastery.service';
 export { writeMasteryOverride } from '../mastery/mastery.service';
 export {
+  buildSeenUpdate,
   confirmUpdate,
   defineDeletion,
   defineTool,
@@ -50,9 +51,10 @@ import {
   listSongsNewestFirst,
 } from './songs.repository';
 import type { SongRow } from './song-row.repository';
-import { updateSong } from './song-update.repository';
+import { type SongUpdateOutcome, updateSong } from './song-update.service';
 import { songCreateInputSchema, type songUpdateInputSchema } from './songs.schema';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { hasAnyField } from '../helpers/persistence/partial-update.utils';
 export { buildSongCreate, buildSongUpdate } from './song-tool-input.service';
 
 type SongMasteryToolView = Awaited<ReturnType<typeof readSongMasteryForTool>>;
@@ -184,6 +186,7 @@ type SongPatchOutcome =
   | { readonly kind: 'empty' }
   | { readonly kind: 'not-found' }
   | { readonly kind: 'holds-source-tracks' }
+  | { readonly kind: 'source-tracks-conflict' }
   | DeezerTrackTaken;
 
 async function explainUnwrittenSong(id: string, input: SongUpdateInput): Promise<SongPatchOutcome> {
@@ -199,16 +202,22 @@ export async function patchSong(
   options: SpotifyLookupOptions = {},
 ): Promise<SongPatchOutcome> {
   addWideEventFields({ 'song.id': id, 'song.changed': Object.keys(input) });
-  if (Object.keys(input).length === 0) return { kind: 'empty' };
+  if (!hasAnyField(input)) return { kind: 'empty' };
   const previous = input.defaultLineup === undefined ? null : await findSongById(id);
-  let song: SongRow | null;
+  let write: SongUpdateOutcome;
   try {
     const save = clearOwnTrackOfSourcedSave(input);
-    song = await updateSong(id, await withResolvedSpotifyTrack(save, options));
+    write = await updateSong(id, await withResolvedSpotifyTrack(save, options));
   } catch (error) {
     return await refuseTakenDeezerTrack(error, input.deezerTrackId, id);
   }
-  if (song === null) return await explainUnwrittenSong(id, input);
+  if (write.kind === 'missing') return await explainUnwrittenSong(id, input);
+  addWideEventFields({
+    'song.source_tracks_merged': write.kind === 'written' && write.isMerged,
+    'song.source_tracks_conflict': write.kind === 'conflict',
+  });
+  if (write.kind === 'conflict') return { kind: 'source-tracks-conflict' };
+  const { song } = write;
   recordSourceTracks(song);
   await notifyIfLineupChanged(previous, song, actor);
   return { kind: 'ok', song };

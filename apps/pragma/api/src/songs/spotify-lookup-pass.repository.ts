@@ -1,41 +1,31 @@
 import { and, eq, isNull, sql } from 'drizzle-orm';
 import type { SourceTrack } from '@domain/source-track.core';
-import { type DatabaseExecutor, getDatabase } from '../database/client';
+import { getDatabase } from '../database/client';
 import { findSongByIdWithin } from './song-row.repository';
 import { didClaimSongWithin, holdsNoSourceTrack } from './song-update.repository';
 import { songTable } from './songs.schema';
 import { applySourceTrackAnswer, type SourceTrackAnswer } from './spotify-lookup-pass.core';
 
-export interface SpotifyAnswerWrite {
-  readonly songId: string;
-  readonly askedDeezerTrackId: string | null;
-  readonly spotifyTrackId: string | null;
-  readonly checkedAt: Date;
-}
-
 // @FollowsBlueprint repository-conditional-claim
-async function hasRecordedSpotifyAnswerWithin(
-  executor: DatabaseExecutor,
-  answer: SpotifyAnswerWrite,
+export async function hasRecordedSpotifyAnswer(
+  songId: string,
+  answer: SourceTrackAnswer,
 ): Promise<boolean> {
-  const recorded = await executor
+  const recorded = await getDatabase()
     .update(songTable)
     .set({ spotifyTrackId: answer.spotifyTrackId, spotifyCheckedAt: answer.checkedAt })
     .where(
       and(
-        eq(songTable.id, answer.songId),
+        eq(songTable.id, songId),
         isNull(songTable.spotifyCheckedAt),
         isNull(songTable.spotifyTrackId),
         holdsNoSourceTrack(),
-        sql`${songTable.deezerTrackId} IS NOT DISTINCT FROM ${answer.askedDeezerTrackId}`,
+        sql`${songTable.deezerTrackId} IS NOT DISTINCT FROM ${answer.deezerTrackId}`,
+        eq(songTable.isrcs, JSON.stringify(answer.isrcs)),
       ),
     )
     .returning({ id: songTable.id });
   return recorded.length > 0;
-}
-
-export async function hasRecordedSpotifyAnswer(answer: SpotifyAnswerWrite): Promise<boolean> {
-  return await hasRecordedSpotifyAnswerWithin(getDatabase(), answer);
 }
 
 // @FollowsBlueprint repository-conditional-claim

@@ -5,6 +5,8 @@ import {
 } from '@domain/input-limits.core';
 import { integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+
 import { pageInputShape, referenceSchema } from '../mcp/tool-input.schema';
 import { SESSION_WINDOWS } from './session-tool.core';
 
@@ -70,12 +72,12 @@ export const sessionCreateSchema = z.discriminatedUnion('kind', [
 ]);
 
 export const concertUpdateSchema = z
-  .object(concertFieldShape)
+  .object({ ...concertFieldShape, seen: seenValuesSchema })
   .strict()
   .partial()
   .extend({ kind: z.literal('concert').optional() });
 export const practiceUpdateSchema = z
-  .object(practiceFieldShape)
+  .object({ ...practiceFieldShape, seen: seenValuesSchema })
   .strict()
   .partial()
   .extend({ kind: z.literal('practice').optional() });
@@ -100,6 +102,7 @@ export const sessionSaveToolInputSchema = z.object({
   ...z.object(practiceFieldShape).partial().shape,
   session: referenceSchema.optional(),
   kind: z.enum(SESSION_KINDS).optional(),
+  seen: seenValuesSchema.optional(),
 });
 export const sessionFindToolInputSchema = z.object({
   when: z.enum(SESSION_WINDOWS).default('upcoming'),

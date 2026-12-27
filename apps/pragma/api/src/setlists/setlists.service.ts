@@ -1,6 +1,7 @@
 import type { z } from 'zod';
 import type { DatabaseExecutor } from '../database/client';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
+
 import { notifyBand, type WriteActor } from '../notifications/notifications.service';
 import { didClaimSessionWithin } from '../sessions/sessions.service';
 import {
@@ -40,7 +41,11 @@ import {
   type SetlistRow,
   updateSetlistName,
 } from './setlists.repository';
-import { DEFAULT_SETLIST_KIND, type setlistCreateSchema } from './setlists.schema';
+import {
+  DEFAULT_SETLIST_KIND,
+  type setlistCreateSchema,
+  type setlistRenameSchema,
+} from './setlists.schema';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 type SetlistCreateInput = z.infer<typeof setlistCreateSchema>;
@@ -151,17 +156,19 @@ export type RenameOutcome =
   | { kind: 'not-found' }
   | { kind: 'not-renamable' };
 
+export type SetlistRename = Readonly<z.infer<typeof setlistRenameSchema>>;
+
 // @FollowsBlueprint service-crud-update
 export async function renameSetlist(
   setlistId: string,
-  name: string,
+  { name, seen }: SetlistRename,
   actor: WriteActor,
 ): Promise<RenameOutcome> {
   addWideEventFields({ 'setlist.id': setlistId });
   const existing = await findSetlistById(setlistId);
   if (existing === null) return { kind: 'not-found' };
   if (!isSetlistRenamable(resolveSetlistKind(existing.kind))) return { kind: 'not-renamable' };
-  const setlist = await updateSetlistName(setlistId, name);
+  const setlist = await updateSetlistName(setlistId, name, seen);
   if (setlist === null) return { kind: 'not-found' };
   await notifySetlistChanged(setlist, actor);
   return { kind: 'ok', setlist: projectSetlist(setlist) };

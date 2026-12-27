@@ -63,28 +63,11 @@ chain into the next round. Escalate only on a stuck loop (a round closes
 genuine product ambiguity. Track the retry counter for visibility; don't
 let a small integer auto-escalate.
 
-## Dispatch briefs must name every half of the gate, not the loudest one
+## A brief orders no check that a hook already runs
 
-A brief that names one half of a two-part gate lets the other half drift
-one round at a time, invisibly, because each round passes the check its
-brief told it to run.
-
-Measured under Biome, where the two halves were sub-commands of one
-command: twelve rounds whose briefs said `biome lint` (the lint sub-rule)
-each passed individually, while the formatter drift the composite
-`biome check` would have caught accumulated until 105 files crossed the
-threshold together and a catch-up validation found 125 diagnostics.
-
-[ADR-2026-08-08T1538](../adr/2026-08-08T1538-eslint-with-type-aware-rules-replaces-biome.md)
-replaced Biome with ESLint, and
-[ADR-2026-10-27T2320](../adr/2026-10-27T2320-oxlint-and-oxfmt-replace-eslint-and-prettier.md)
-replaced ESLint and Prettier with oxlint and oxfmt. The two halves are two
-commands: `pnpm exec oxlint --type-aware` and `node_modules/.bin/oxfmt --check`.
-That makes the trap easier to fall into, not harder — a brief naming only the
-linter reads complete. **Briefs and pre-flight gate lists name both.**
-
-`--type-aware` is not decoration: without it the type-aware rules do not run,
-so a brief that drops the flag is the same failure in a third disguise.
+The commit formats the staged files and refuses what oxlint finds with its
+type-aware rules, so a brief names neither. The push runs the type check, knip
+and the affected tests with coverage.
 
 ## Verdict claims about routing/auth must name the stage
 

@@ -4,6 +4,7 @@ import {
   applySourceTracksToDraft,
   BLANK_SONG_DRAFT,
   chartsFromDraft,
+  describeSongChange,
   detectProvider,
   payloadFromDraft,
   type Song,
@@ -110,6 +111,7 @@ describe('songFromApi', () => {
       gimmickNotes: 'break avant le dernier refrain',
       notes: '',
       defaultLineup: { 'member-1': ['bass'] },
+      seenSong: API_SONG,
     });
   });
 
@@ -377,5 +379,101 @@ describe('applySourceTracksToDraft', () => {
   it('removes nothing with an empty list', () => {
     const none = { sourceTracks: [], durationSeconds: null, isDurationTyped: false };
     expect(applySourceTracksToDraft(linked, none)).toEqual({ ...linked, ...none });
+  });
+});
+
+function saveAfter(seen: Song, change: (draft: SongDraftState) => SongDraftState) {
+  const body = payloadFromDraft(change(songFromApi(seen)));
+  if (body === null) throw new Error('the draft has no title');
+  return describeSongChange(body, seen);
+}
+
+function typeSeconds(durationSeconds: number | null) {
+  return (draft: SongDraftState): SongDraftState => ({
+    ...draft,
+    durationSeconds: durationSeconds ?? 400,
+    isDurationTyped: durationSeconds !== null,
+  });
+}
+
+describe('what a save of the song form names', () => {
+  const second = { ...SOURCE_TRACK, deezerTrackId: '2100', durationSeconds: 108 };
+  const mashup = {
+    ...API_SONG,
+    deezerTrackId: null,
+    album: null,
+    isrcs: [],
+    sourceTracks: [SOURCE_TRACK, second],
+  };
+  const summed = { ...mashup, durationSeconds: 400 };
+  const typed = { ...mashup, durationSeconds: 330 };
+
+  const removeSecond = (draft: SongDraftState): SongDraftState =>
+    applySourceTracksToDraft(draft, {
+      sourceTracks: [SOURCE_TRACK],
+      durationSeconds: draft.isDurationTyped ? draft.durationSeconds : 292,
+      isDurationTyped: draft.isDurationTyped,
+    });
+  it('never names a sum the form computed, in a new song or in a change', () => {
+    const created = payloadFromDraft({ ...songFromApi(summed), seenSong: null });
+    expect(created).toMatchObject({ durationSeconds: null, sourceTracks: mashup.sourceTracks });
+    expect(payloadFromDraft(songFromApi(typed))).toMatchObject({ durationSeconds: 330 });
+    expect(payloadFromDraft(songFromApi(API_SONG))).toMatchObject({ durationSeconds: 210 });
+  });
+
+  it('names every field of a save over a song kept with no title', () => {
+    const untitled = { ...API_SONG, title: ' ' };
+    const body = payloadFromDraft(songFromApi(API_SONG));
+    if (body === null) throw new Error('the draft has no title');
+    const change = describeSongChange(body, untitled);
+    expect(Object.keys(change ?? {}).toSorted()).toEqual(
+      [...Object.keys(body), 'seen', 'sourceTracksSeen'].toSorted(),
+    );
+    expect(change?.seen).toMatchObject({ title: ' ', artist: API_SONG.artist });
+  });
+
+  it('names no duration when a member who typed none removes a source track', () => {
+    expect(saveAfter(summed, removeSecond)).toEqual({
+      sourceTracks: [SOURCE_TRACK],
+      sourceTracksSeen: [SOURCE_TRACK.deezerTrackId, second.deezerTrackId],
+      seen: {},
+    });
+    expect(saveAfter(typed, removeSecond)).toEqual({
+      sourceTracks: [SOURCE_TRACK],
+      sourceTracksSeen: [SOURCE_TRACK.deezerTrackId, second.deezerTrackId],
+      seen: {},
+    });
+  });
+
+  it('names the duration a member typed with the one they saw, even when they type the sum itself', () => {
+    expect(saveAfter(summed, typeSeconds(330))).toEqual({
+      durationSeconds: 330,
+      seen: { durationSeconds: 400 },
+    });
+    expect(saveAfter(summed, typeSeconds(400))).toEqual({
+      durationSeconds: 400,
+      seen: { durationSeconds: 400 },
+    });
+    expect(saveAfter(typed, typeSeconds(null))).toEqual({
+      durationSeconds: null,
+      seen: { durationSeconds: 330 },
+    });
+  });
+
+  it('names only the fields the member changed in the form, with what the form showed of each', () => {
+    const renamed = saveAfter(API_SONG, (draft) => ({ ...draft, artist: ' Volt ', album: '' }));
+    expect(renamed).toEqual({
+      artist: 'Volt',
+      album: null,
+      seen: { artist: 'The Embers', album: 'Embers' },
+    });
+    expect(saveAfter(API_SONG, (draft) => draft)).toBeNull();
+    expect(
+      saveAfter(summed, (draft) => ({ ...removeSecond(draft), artist: 'Volt' })),
+    ).toMatchObject({
+      artist: 'Volt',
+      sourceTracksSeen: [SOURCE_TRACK.deezerTrackId, second.deezerTrackId],
+      seen: { artist: 'The Embers' },
+    });
   });
 });
