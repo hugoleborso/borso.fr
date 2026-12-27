@@ -24,13 +24,13 @@ export function TextViewer({
     <dialog
       ref={openAsModalDialog}
       aria-label={title}
-      className="fixed inset-0 m-0 p-0 w-full max-w-none h-dvh max-h-none border-0 bg-surface sm:bg-bg text-ink"
+      className="fixed inset-0 m-0 p-0 w-full max-w-none h-dvh max-h-none open:flex flex-col border-0 bg-surface sm:bg-bg text-ink"
       onCancel={(event) => {
         event.preventDefault();
         onClose();
       }}
     >
-      <div className="flex flex-col h-full sm:h-auto sm:max-h-[calc(100%-3rem)] sm:my-6 max-w-[680px] mx-auto pt-[env(safe-area-inset-top)] bg-surface sm:border sm:border-line sm:rounded-lg overflow-hidden">
+      <div className="flex flex-col w-full h-full sm:h-auto sm:max-h-[calc(100%-3rem)] sm:my-6 max-w-[680px] mx-auto pt-[env(safe-area-inset-top)] bg-surface sm:border sm:border-line sm:rounded-lg overflow-hidden">
         <header className="flex items-center gap-2 shrink-0 min-h-14 py-2 pl-5 sm:pl-10 pr-2 border-b border-line">
           {isTitleShown ? (
             <h2 className="m-0 min-w-0 flex-1 text-heading text-ink text-balance wrap-anywhere">

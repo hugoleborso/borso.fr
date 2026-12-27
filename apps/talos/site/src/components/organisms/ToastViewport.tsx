@@ -18,9 +18,10 @@ function dismissingFirst(action: ToastAction): ToastAction {
 }
 
 const PAGE_PLACE_CLASS_NAME =
-  'bottom-[calc(4.5rem+env(safe-area-inset-bottom))] [body:has([data-docked-composer])_&]:bottom-[calc(8.25rem+env(safe-area-inset-bottom))]';
+  'fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] [body:has([data-docked-composer])_&]:bottom-[calc(8.5rem+max(8px,env(safe-area-inset-bottom)))]';
 
-const DIALOG_PLACE_CLASS_NAME = 'top-[max(0.75rem,env(safe-area-inset-top))]';
+const DIALOG_PLACE_CLASS_NAME =
+  'sticky top-0 order-first shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2';
 
 // @FollowsBlueprint organism-query-owning
 export function ToastViewport(): ReactNode {
@@ -32,7 +33,7 @@ export function ToastViewport(): ReactNode {
     <div
       aria-live="polite"
       className={composeClassName(
-        'fixed inset-x-0 z-50 px-4 pointer-events-none',
+        'z-50 px-4 pointer-events-none',
         failureHost === null ? PAGE_PLACE_CLASS_NAME : DIALOG_PLACE_CLASS_NAME,
       )}
     >

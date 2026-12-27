@@ -23,14 +23,36 @@ const TASK = 'Relire le budget';
 const FAILURE = 'Échec de l’enregistrement';
 const TODO = { id: 'tache-1', text: TASK, done: false, topic: TOPIC_PAGE };
 
-function serveReadsOnly(): FetchStub {
+async function refuseAtOnce(): Promise<Response> {
+  return await Promise.reject(new TypeError('Failed to fetch'));
+}
+
+function serveReadsOnly(answerWrite: () => Promise<Response> = refuseAtOnce): FetchStub {
   return stubFetch(async (request) => {
-    if (request.method !== 'GET') throw new TypeError('Failed to fetch');
+    if (request.method !== 'GET') return await answerWrite();
     const path = new URL(request.url).pathname;
     if (path === '/api/todos') return jsonResponse({ items: [TODO] });
     if (path === '/api/work-todos') return jsonResponse({ items: [] });
     return await Promise.resolve(jsonResponse({ error: 'Introuvable.' }, 404));
   });
+}
+
+async function openEditForm(text: string): Promise<void> {
+  const row = await screen.findByText(text);
+  fireEvent.pointerDown(row, { button: 0, clientX: 10, clientY: 10 });
+  await flushUntil(() => screen.queryByRole('dialog', { name: text }) !== null);
+  fireEvent.pointerUp(row);
+  fireEvent.click(row);
+  fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+}
+
+function getTextField(): HTMLInputElement {
+  return screen.getByRole<HTMLInputElement>('textbox', { name: 'Texte' });
+}
+
+function typeAndSave(text: string): void {
+  fireEvent.change(getTextField(), { target: { value: text } });
+  fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
 }
 
 function getFocusSheet(): HTMLElement {
@@ -114,6 +136,49 @@ describe('the sheet of a focus topic, when the network refuses the change of a t
     const alert = await within(getFocusSheet()).findByRole('alert');
     expect(alert.textContent).toContain(FAILURE);
     expect(await screen.findByText(TASK)).toBeTruthy();
+  });
+
+  it('makes the message take its own room above the sheet, so it covers no control', async () => {
+    render(drawPage(createIsolatedQueryClient(), true, onClose));
+    fireEvent.click(await screen.findByRole('checkbox', { name: `Cocher « ${TASK} »` }));
+    const alert = await within(getFocusSheet()).findByRole('alert');
+    const place = alert.closest('[aria-live]');
+    expect(place?.classList.contains('order-first')).toBe(true);
+    expect(place?.classList.contains('fixed')).toBe(false);
+  });
+
+  it('gives back the text and the date of a refused edit, to be sent again', async () => {
+    render(drawPage(createIsolatedQueryClient(), true, onClose));
+    await openEditForm(TASK);
+    fireEvent.change(screen.getByLabelText('Échéance'), { target: { value: '2027-02-01' } });
+    typeAndSave('Relire tout le budget');
+    await within(getFocusSheet()).findByRole('alert');
+    await flushUntil(() => screen.queryByRole('textbox') !== null);
+    expect(getTextField().value).toBe('Relire tout le budget');
+    expect(screen.getByLabelText<HTMLInputElement>('Échéance').value).toBe('2027-02-01');
+    fireEvent.click(screen.getByRole('button', { name: 'Annuler' }));
+    await openEditForm(TASK);
+    expect(getTextField().value).toBe(TASK);
+  });
+
+  it('leaves alone what was typed in the task while the refusal was awaited', async () => {
+    const refusals: (() => void)[] = [];
+    fetchStub?.restore();
+    fetchStub = serveReadsOnly(
+      () =>
+        new Promise((_resolve, reject) => {
+          refusals.push(() => reject(new TypeError('Failed to fetch')));
+        }),
+    );
+    render(drawPage(createIsolatedQueryClient(), true, onClose));
+    await openEditForm(TASK);
+    typeAndSave('Relire tout le budget');
+    await flushUntil(() => refusals.length === 1);
+    await openEditForm('Relire tout le budget');
+    fireEvent.change(getTextField(), { target: { value: 'Relire les comptes' } });
+    refusals[0]?.();
+    await within(getFocusSheet()).findByRole('alert');
+    expect(getTextField().value).toBe('Relire les comptes');
   });
 
   it('keeps the message on the page once the sheet is closed', async () => {

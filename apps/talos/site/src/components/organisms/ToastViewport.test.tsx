@@ -45,6 +45,15 @@ describe('the toast viewport', () => {
     tree.unmount();
   });
 
+  it('stands above the quick form of the tasks, by the same inset as the form', () => {
+    const tree = mountWithClient(createIsolatedQueryClient(), <ToastViewport />);
+    const place = tree.container.querySelector('[aria-live]')?.className ?? '';
+    const lift = /data-docked-composer.*?bottom-\[calc\((?<rem>[\d.]+)rem\+max\(8px,/u.exec(place);
+    const FORM_TOP_REM = 4.5 + 3.625;
+    expect(Number(lift?.groups?.rem)).toBeGreaterThan(FORM_TOP_REM);
+    tree.unmount();
+  });
+
   it('replaces the previous toast with the next one', () => {
     const tree = mountWithClient(createIsolatedQueryClient(), <ToastViewport />);
     act(() => {
