@@ -18,13 +18,28 @@ describe('a session transcript', () => {
 
   it('lists the tool calls in order, and nothing else', () => {
     const rows = [
-      row('text', { type: 'text', name: 'x' }, { type: 'tool_use', name: 'Bash', input: { a: 1 } }),
+      row(
+        'text',
+        null,
+        { type: 'text', name: 'x' },
+        { type: 'tool_use', name: 'Bash', input: { a: 1 } },
+      ),
       row({ type: 'tool_result' }, { type: 'tool_use', name: 'Read', input: 'none' }),
     ];
 
     expect(listToolCalls(rows)).toEqual([
-      { name: 'Bash', input: { a: 1 } },
-      { name: 'Read', input: {} },
+      { name: 'Bash', input: { a: 1 }, hasFailed: false },
+      { name: 'Read', input: {}, hasFailed: false },
     ]);
+  });
+
+  it('marks the call whose result is an error', () => {
+    const rows = [
+      row({ type: 'tool_use', id: 'a', name: 'A' }, { type: 'tool_use', id: 'b', name: 'B' }),
+      row({ type: 'tool_result', tool_use_id: 'a', is_error: false }),
+      row({ type: 'tool_result', tool_use_id: 'b', is_error: true }),
+    ];
+
+    expect(listToolCalls(rows).map(({ hasFailed }) => hasFailed)).toEqual([false, true]);
   });
 });

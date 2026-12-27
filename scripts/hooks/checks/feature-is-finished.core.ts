@@ -5,7 +5,7 @@ import { listToolCalls, readRows, type ToolCall } from '../transcript.core.ts';
 
 const PRODUCT_PATH = /^(?:apps|packages\/shared|infra)\//u;
 const SPEC_PATH = /^docs\/features\/[^/]+\/[^/]+\/spec\/spec\.md$/u;
-const SUCCESS_QUERY = /^#+ Success$(?:\n(?!#).*)*\bSELECT\b/imu;
+const SUCCESS_QUERY = /^#+ Success(?: figure)?$(?:\n(?!#).*)*\bSELECT\b/imu;
 const NO_FEATURE = /^(?:docs: lessons from PR|(?:build|chore)\(deps(?:-dev)?\))/u;
 const PULL_REQUEST = /(?:#|pull\/|pr-)(\d+)/gu;
 const SHA_LENGTH = 40;
@@ -28,7 +28,9 @@ function listMerges(calls: readonly ToolCall[], world: HookWorld): Merge[] {
   const merges = calls.flatMap(({ name, input }, index) => {
     const call = readPullRequestCall({ tool_name: name, tool_input: input }, world);
     if (call?.kind !== 'merge' || call.number === '') return [];
-    return [{ number: call.number, later: calls.slice(index + 1) }];
+    return [
+      { number: call.number, later: calls.slice(index + 1).filter(({ hasFailed }) => !hasFailed) },
+    ];
   });
   return [...new Map(merges.map((merge) => [merge.number, merge])).values()];
 }

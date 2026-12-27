@@ -29,6 +29,10 @@ interface Merged {
   readonly spec?: string;
 }
 
+const refuse = (row: object, id: string): object[] => [
+  JSON.parse(JSON.stringify(row).replace('"tool_use"', `"tool_use","id":"${id}"`)),
+  { message: { content: [{ type: 'tool_result', tool_use_id: id, is_error: true }] } },
+];
 const SHA = 'abc1230000000000000000000000000000000000';
 const answer = (stdout: string, status = 0): CommandResult => ({ status, stdout, stderr: '' });
 
@@ -96,6 +100,19 @@ describe('featureIsFinished', () => {
     expect(judge([KAIZEN, CHECK, RENAME, merge(7)]).verdict).toEqual(
       block(NO_KAIZEN, NO_CHECK, NO_TITLE),
     );
+  });
+
+  it('counts no step whose call failed, and still counts a merge whose command did', () => {
+    expect(
+      judge([...refuse(merge(7), 'm'), ...refuse(KAIZEN, 'k'), CHECK, ...refuse(RENAME, 'r')])
+        .verdict,
+    ).toEqual(block(NO_KAIZEN, NO_TITLE));
+  });
+
+  it('reads the query under a heading that says Success figure too', () => {
+    const spec = '## Success figure\n\nSELECT 1\n';
+
+    expect(judge([merge(7), KAIZEN, RENAME], { spec }).verdict).toEqual(block(NO_CHECK));
   });
 
   it('counts from the last try when one merge was tried twice', () => {

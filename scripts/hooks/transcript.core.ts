@@ -17,7 +17,7 @@ export function readMessage(row: Row): Row {
 export function readBlocks(row: Row): readonly unknown[] {
   const content = readMessage(row)['content'];
   if (Array.isArray(content)) return content;
-  // Stryker disable next-line ArrayDeclaration: equivalent mutant, because the only caller skips every block that is not a dict, so a placeholder string block changes nothing.
+  // Stryker disable next-line ArrayDeclaration: equivalent mutant, because each caller skips every block that is not a dict, so a placeholder string block changes nothing.
   if (content === undefined || typeof content === 'string' || isRecord(content)) return [];
   throw new NotATranscript();
 }
@@ -35,14 +35,19 @@ export function readRows(transcript: string): Row[] {
 export interface ToolCall {
   readonly name: string;
   readonly input: Row;
+  readonly hasFailed: boolean;
 }
 
 export function listToolCalls(rows: readonly Row[]): ToolCall[] {
-  return rows.flatMap((row) =>
-    readBlocks(row).flatMap((block) => {
-      if (!isRecord(block) || block['type'] !== 'tool_use') return [];
-      const input = block['input'];
-      return [{ name: String(block['name']), input: isRecord(input) ? input : {} }];
-    }),
+  const blocks = rows.flatMap(readBlocks).filter(isRecord);
+  const failed = new Set(
+    blocks.filter((block) => block['is_error'] === true).map((block) => block['tool_use_id']),
   );
+  return blocks
+    .filter((block) => block['type'] === 'tool_use')
+    .map(({ id, name, input }) => ({
+      name: String(name),
+      input: isRecord(input) ? input : {},
+      hasFailed: failed.has(id),
+    }));
 }

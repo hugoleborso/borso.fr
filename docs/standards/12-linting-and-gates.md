@@ -478,8 +478,10 @@ review.
   missing report when Claude Code opens the pull request, and both read
   `scripts/pr/feature-records.core.ts`. The hook also refuses code changed
   since the reviewed commit, which CI lets through, so a fix pushed on an open
-  pull request waits for no review. The newest report of each kind, per feature
-  folder and app, must not say FAIL, so the last fixes are checked by a
+  pull request waits for no review. The newest report of each kind in a feature
+  folder must not say FAIL. A visual report counts for the apps its `- App:`
+  line names. A technical one counts for the branch, because each round takes
+  up the blocking findings of the report before it. So the last fixes are checked by a
   validator and never by their author alone.
 - `script:scripts/check-no-racy-pipelines.sh` fails a `set -o pipefail` script
   that pipes a directory walk into `head` or `grep -q`. The consumer closes the

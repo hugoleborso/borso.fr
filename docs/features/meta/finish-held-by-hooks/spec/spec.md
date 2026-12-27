@@ -10,8 +10,8 @@ The operator, 2026-12-27, in his own message. He accepted the two gates and the 
 
 ## Behaviours
 
-1. A pull request that changes an app is refused, at its opening and in CI, while the newest technical or visual report of a feature folder says FAIL. A later report of the same kind and folder that names the app answers it. A PASS for one app does not answer the FAIL of another.
-2. A session that merged a feature is stopped at the end of its turn while a step is missing, and told which. The kaizen session is owed when the merge changed `apps/`, `packages/shared/` or `infra/`. The scheduled check is owed when its spec holds a query under *Success*. The title is owed in both cases, and when the merge carried a spec.
+1. A pull request that changes the API or the site of an app is refused, at its opening and in CI, while the newest technical or visual report of a feature folder says FAIL. A later report of the same kind and folder answers it. A visual report counts for the apps it names, so a PASS for one does not answer the FAIL of another. A technical report counts for the branch, because each round takes up the blocking findings of the one before it.
+2. A session that merged a feature is stopped at the end of its turn while a step is missing, and told which. A step whose call failed is missing. The kaizen session is owed when the merge changed `apps/`, `packages/shared/` or `infra/`. The scheduled check is owed when its spec holds a query under *Success*. The title is owed in both cases, and when the merge carried a spec.
 3. That stop happens once a turn, so a step that cannot be done ends in the reply and never in a loop. A sweep and a dependency bump owe nothing.
 4. The merge hook does not send the session to read the runs of `main`. A session that starts while the last finished `full-suite` or `deploy` run of `main` is red is told so.
 5. A failure of the tooling job of `full-suite` is reported on its commit, as the other jobs are.
