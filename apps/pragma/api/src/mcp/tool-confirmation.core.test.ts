@@ -9,4 +9,11 @@ describe('confirmUpdate', () => {
       updated: ['title', 'album'],
     });
   });
+
+  it('never names what the assistant saw as a field it changed', () => {
+    expect(confirmUpdate('song-1', { title: 'Creep', seen: { title: 'Crep' } })).toEqual({
+      id: 'song-1',
+      updated: ['title'],
+    });
+  });
 });

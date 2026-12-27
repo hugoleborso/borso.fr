@@ -147,7 +147,12 @@ describe('the public concert sign-up page', () => {
 
   it('moves the message after the prize coupon on a stacked ticket only when the concert has a poster', async () => {
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
-      concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png' }],
+      concerts: [
+        {
+          ...NEXT_CONCERT,
+          posterUrl: '/api/concert-registrations/concerts/next/poster?file=1.png',
+        },
+      ],
     });
     expect((await screen.findByText(/Entrée libre/)).className).toContain(
       'ticket-stacked:order-last',
@@ -155,7 +160,7 @@ describe('the public concert sign-up page', () => {
   });
 
   it('keeps an A4 frame while the poster loads, then sizes the poster part to the poster', async () => {
-    const posterUrl = 'https://cdn.example/poster.png';
+    const posterUrl = '/api/concert-registrations/concerts/next/poster?file=1.png';
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
       concerts: [{ ...NEXT_CONCERT, posterUrl }],
     });
@@ -185,22 +190,25 @@ describe('the public concert sign-up page', () => {
     expect(ticket?.className).toContain('ticket-split:grid-cols-[auto_28rem]');
   });
 
-  it('keeps the poster width when a refetch signs the poster URL again', async () => {
+  it('keeps the poster width when a member replaces the poster', async () => {
     const queryClient = createIsolatedQueryClient();
     const upcoming = {
-      concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png?signature=1' }],
+      concerts: [
+        {
+          ...NEXT_CONCERT,
+          posterUrl: '/api/concert-registrations/concerts/next/poster?file=1.png',
+        },
+      ],
     };
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), upcoming, 200, queryClient);
     const poster = await screen.findByAltText(/Le Pop-Up du Label/);
     fireEvent.load(poster);
     upcoming.concerts = [
-      { ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png?signature=2' },
+      { ...NEXT_CONCERT, posterUrl: '/api/concert-registrations/concerts/next/poster?file=2.png' },
     ];
     await queryClient.invalidateQueries();
     await waitFor(() => {
-      expect(screen.getByAltText(/Le Pop-Up du Label/).getAttribute('src')).toContain(
-        'signature=2',
-      );
+      expect(screen.getByAltText(/Le Pop-Up du Label/).getAttribute('src')).toContain('file=2.png');
     });
     const refetchedPoster = screen.getByAltText(/Le Pop-Up du Label/);
     expect(refetchedPoster.closest('article')?.className).toContain('ticket-stacked:w-fit');
@@ -218,7 +226,12 @@ describe('the public concert sign-up page', () => {
 
   it('shrinks the poster layout hour with a narrow phone and lets it wrap under the date rather than leave the ticket', async () => {
     renderPage(() => Promise.resolve(jsonResponse({}, 500)), {
-      concerts: [{ ...NEXT_CONCERT, posterUrl: 'https://cdn.example/poster.png' }],
+      concerts: [
+        {
+          ...NEXT_CONCERT,
+          posterUrl: '/api/concert-registrations/concerts/next/poster?file=1.png',
+        },
+      ],
     });
     const hour = await screen.findByText(/\d{1,2}(:| h )\d{2}/);
     expect(hour.className).toContain('ticket-stacked:text-ticket-hour-fluid');

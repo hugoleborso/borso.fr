@@ -55,6 +55,30 @@ export function mergeOrder(
   return merged;
 }
 
+export function isSameOrder(left: readonly string[], right: readonly string[]): boolean {
+  return left.length === right.length && left.every((id, index) => id === right[index]);
+}
+
+export type OrderChange = 'none' | 'requested' | 'conflict';
+
+// @FollowsBlueprint core-decision
+export function compareOrderChanges(
+  seenIds: readonly string[],
+  currentIds: readonly string[],
+  requestedIds: readonly string[],
+): OrderChange {
+  const seen = new Set(seenIds);
+  const current = new Set(currentIds);
+  const requested = new Set(requestedIds);
+  const seenOrder = [...seen].filter((id) => current.has(id) && requested.has(id));
+  const requestedOrder = requestedIds.filter((id) => seen.has(id) && current.has(id));
+  const currentOrder = currentIds.filter((id) => seen.has(id) && requested.has(id));
+  if (isSameOrder(requestedOrder, seenOrder)) return 'none';
+  const isCurrentReordered = !isSameOrder(currentOrder, seenOrder);
+  const isConflict = isCurrentReordered && !isSameOrder(requestedOrder, currentOrder);
+  return isConflict ? 'conflict' : 'requested';
+}
+
 // @FollowsBlueprint core-decision
 export function arrangeReorder(
   items: readonly SetlistItem[],
@@ -70,6 +94,36 @@ export function arrangeReorder(
   }
   const songIds = items.filter((item) => item.kind === 'song').map((item) => item.id);
   return withBreaksInTheirSlots(items, mergeOrder(songIds, requestedIds));
+}
+
+export interface SeenReorder {
+  readonly orderedIds: string[];
+  readonly conflictingParts: readonly string[];
+}
+
+const ORDER_PART = 'order';
+
+// @FollowsBlueprint core-decision
+export function listOrderConflicts(
+  seenIds: readonly string[] | undefined,
+  currentIds: readonly string[],
+  requestedIds: readonly string[],
+): string[] {
+  const orderChange = compareOrderChanges(seenIds ?? currentIds, currentIds, requestedIds);
+  return orderChange === 'conflict' ? [ORDER_PART] : [];
+}
+
+// @FollowsBlueprint core-decision
+export function arrangeSeenReorder(
+  items: readonly SetlistItem[],
+  requestedIds: readonly string[],
+  seenIds: readonly string[] | undefined,
+): SeenReorder {
+  const currentIds = items.map((item) => item.id);
+  const orderChange = compareOrderChanges(seenIds ?? currentIds, currentIds, requestedIds);
+  if (orderChange === 'conflict') return { orderedIds: currentIds, conflictingParts: [ORDER_PART] };
+  const orderedIds = orderChange === 'none' ? currentIds : arrangeReorder(items, requestedIds);
+  return { orderedIds, conflictingParts: [] };
 }
 
 export type SongPlace = number | readonly string[];

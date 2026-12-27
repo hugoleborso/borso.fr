@@ -47,6 +47,7 @@ describe('SongSourceTracks', () => {
     const name = screen.getByText(title);
     expect(name.classList.contains('text-body')).toBe(true);
     expect(name.title).toBe(title);
+    expect(name.className).toContain('line-clamp-2');
     expect(screen.getByText('4:52').classList.contains('self-start')).toBe(true);
   });
 

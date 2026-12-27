@@ -75,6 +75,15 @@ describe('selectTasksOfView', () => {
       tasks.map((task) => [task]),
     );
   });
+
+  it('puts the tasks the reader voted on after the ones that wait for their vote', () => {
+    const refused: Task = { ...VOTING, id: 'refused', ownVote: { kind: 'refusal' } };
+    const waiting: Task = { ...VOTING, id: 'waiting' };
+    const valued: Task = { ...VOTING, id: 'valued', ownVote: { kind: 'points', points: 5 } };
+    const alsoWaiting: Task = { ...VOTING, id: 'also-waiting' };
+    const listed = selectTasksOfView([refused, waiting, valued, alsoWaiting], 'voting');
+    expect(listed.map(({ id }) => id)).toEqual(['waiting', 'also-waiting', 'refused', 'valued']);
+  });
 });
 
 describe('selectTaskViewLabelKeys', () => {

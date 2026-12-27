@@ -27,7 +27,7 @@ Measured on 2026-12-25 in the local app, in Chromium at 375×812, by recording e
 
 ### The moves
 
-1. A piece that moves on any board slides straight to its square. It does not grow, hop or bounce, during or after the slide. A piece he drops with the finger does not animate, as today. The lift of a piece held under the finger stays.
+1. A piece that moves on any board slides straight to its square. It does not grow, hop or bounce, during or after the slide. A piece he drops with the finger does not animate. The lift of a piece held under the finger stays.
 2. No board tilts or shakes after a wrong answer. The mark on the square and the verdict tell him. A wrong choice button keeps its own shake.
 
 ### Opening the analysis

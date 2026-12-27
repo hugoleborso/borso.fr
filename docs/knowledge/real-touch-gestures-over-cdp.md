@@ -26,7 +26,7 @@ differently under them, and that difference is where the bugs are; see
 | --- | --- |
 | Layout, sizes, overflow, screenshots | `agent-browser` |
 | Does a real tap land, as touch, at phone width | `scripts/phone.sh touch '<css selector>'` |
-| Does a touch drag from one element to another land | `scripts/phone.sh drag '<from>' '<to>'` |
+| Does a touch drag from one element to another land | `scripts/phone.sh drag '<from>' '<to>' [<hold ms>]` |
 | Any other swipe on touch | CDP `Input.dispatchTouchEvent`, below |
 | Mouse-only behaviour (text selection, hover) | `agent-browser` |
 
@@ -34,7 +34,10 @@ differently under them, and that difference is where the bugs are; see
 
 `drag` exits 0 when a `touchstart` reached the from element, a `touchmove` and
 a `touchend` fired, no `pointercancel` came, and the touch lifted over the to
-element. It does not say the page acted on the drop, so read that back with
+element, or over a from element the page carried under the finger while the to
+element slid away, as a sortable list does. A third argument presses that many
+ms before the first move, for a row that lifts only after a long press. It does
+not say the page acted on the drop, so read that back with
 `agent-browser --session phone eval`. Measured 2026-11-14 on a static page:
 
 - An element with no touch listener and no `touch-action: none` gets a
@@ -82,9 +85,11 @@ control did not change; either one alone passes for the wrong reason.
 
 ## Size and touch overrides end with the CDP session that set them
 
-The safe-area insets do not. Set by a client that then exited, `47px 0px 34px`
-still read on the page, until `agent-browser close` (measured on PR #596's
-sweep, 0.45.1). `scripts/browser/screens.ts` refuses to shoot a page that keeps
+The safe-area insets do not. Set by a client that then exited, they still read
+on the page (measured on PR #596's sweep). Loading a page clears them: `50px`
+read back as `0px` after `agent-browser reload`, and after `open` on another
+address of the same site (measured on PR #604's sweep, 0.45.1). So a script that
+opens several screens sets them again on each one. `scripts/browser/screens.ts` refuses to shoot a page that keeps
 them.
 
 Measured 2026-10-25: after the client disconnected, `navigator.maxTouchPoints`

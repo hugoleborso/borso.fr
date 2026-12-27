@@ -3,12 +3,21 @@ import { randomUUID } from 'node:crypto';
 import type { TaskLimit } from '@domain/competition.types';
 import { assertCompetitionIsOpen } from '../helpers/competition/competition-gate.core';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
+import type { DatabaseExecutor } from '../database/client';
 import { recordProductEvent } from '../helpers/observability/product-event.adapter';
 import { alertAdmins } from '../notifications/notifications.service';
 import { projectTask, type TaskReading, type TaskView } from './task-view.core';
 import { didUpdateTaskLimit, findTaskRow, insertTask, listTaskRows } from './tasks.repository';
 import type { TaskProposal } from './tasks.schema';
-import { listVoteRows } from './votes.repository';
+import { assertTaskCanBeDeleted } from './vote-gate.core';
+import {
+  deleteTaskRows,
+  hasSuccess,
+  listVoteRows,
+  listVoteRowsOfTask,
+  lockTask,
+  runVoteTransaction,
+} from './votes.repository';
 
 export { readRequestNow } from '../helpers/clock/request-clock.environment';
 export { refuseInvalidInput } from '../helpers/errors/invalid-input.core';
@@ -54,4 +63,24 @@ export async function changeTaskLimit(
   const isTaskKnown = await didUpdateTaskLimit(taskId, limit);
   if (!isTaskKnown) throw new CompetitionRefusalError('task-not-found');
   return await getTask(taskId, reading);
+}
+
+export async function lockExistingTask(executor: DatabaseExecutor, taskId: string): Promise<void> {
+  const task = await lockTask(executor, taskId);
+  if (task === null) throw new CompetitionRefusalError('task-not-found');
+}
+
+export async function deleteTask(taskId: string, reading: TaskReading): Promise<void> {
+  addWideEventFields({ 'task.id': taskId });
+  assertCompetitionIsOpen(reading.now);
+  await runVoteTransaction(async (executor) => {
+    const task = await lockTask(executor, taskId);
+    const votes = await listVoteRowsOfTask(taskId, executor);
+    addWideEventFields({ 'vote.count_before': votes.length });
+    assertTaskCanBeDeleted(task, votes, reading);
+    const isDeclared = await hasSuccess(executor, taskId);
+    if (isDeclared) throw new CompetitionRefusalError('vote-closed');
+    await deleteTaskRows(executor, taskId);
+  });
+  recordProductEvent({ event: 'task_deleted' });
 }

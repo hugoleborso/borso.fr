@@ -139,10 +139,9 @@ async function seedMembers(
       password: SEED_ADMIN_PASSWORD,
       now: new Date(),
     });
-    await assignInstrumentsToMember(
-      member.id,
-      selectInstrumentIds(seed.instrumentNames, instrumentIdByName),
-    );
+    await assignInstrumentsToMember(member.id, {
+      instrumentIds: selectInstrumentIds(seed.instrumentNames, instrumentIdByName),
+    });
   }
   return memberIdByName;
 }
@@ -212,7 +211,7 @@ async function seedConcertSetlist(songIds: readonly string[], actor: WriteActor)
   const created = await createSetlist({ name: SEED_SETLIST_NAME, sessionId: concert.id }, actor);
   if (created.kind === 'session-not-found')
     throw new Error('seeded concert vanished before its setlist was written');
-  await patchAnnouncement({ sessionId: concert.id, message: CONCERT_PUBLIC_MESSAGE, now });
+  await patchAnnouncement({ sessionId: concert.id, message: CONCERT_PUBLIC_MESSAGE });
   for (const [index, songId] of songIds.entries()) {
     const detail = SEED_SONGS[index]?.entry ?? BLANK_ENTRY_DETAIL;
     await appendEntry(
@@ -234,7 +233,7 @@ async function seedConcertSetlist(songIds: readonly string[], actor: WriteActor)
 async function seedTransitionComment(songIds: readonly string[], actor: WriteActor): Promise<void> {
   const [, songB, songC] = songIds;
   if (songB === undefined || songC === undefined) return;
-  await saveTransitionComment(songB, songC, SEED_TRANSITION_COMMENT, actor);
+  await saveTransitionComment(songB, songC, { comment: SEED_TRANSITION_COMMENT }, actor);
 }
 
 export async function seedPreviewFixture(now: Date, feedOrigin: string): Promise<SeedSummary> {

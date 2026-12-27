@@ -43,6 +43,7 @@ export type Verdict =
       readonly summary: string;
     }
   | { readonly kind: 'context'; readonly text: string }
+  | { readonly kind: 'ask'; readonly reason: string }
   | { readonly kind: 'block'; readonly reason: string };
 
 export interface Check {
@@ -113,6 +114,17 @@ function renderBlocks(verdicts: readonly Verdict[]): HookOutcome | null {
   };
 }
 
+function renderQuestions(event: HookEvent, verdicts: readonly Verdict[]): HookOutcome | null {
+  const questions = verdicts.filter((verdict) => verdict.kind === 'ask');
+  if (questions.length === 0) return null;
+  const hookSpecificOutput = {
+    hookEventName: event,
+    permissionDecision: 'ask',
+    permissionDecisionReason: questions.map((question) => question.reason).join('\n\n'),
+  };
+  return { exitCode: 0, stdout: JSON.stringify({ hookSpecificOutput }), stderr: '', refusals: [] };
+}
+
 function renderContexts(event: HookEvent, verdicts: readonly Verdict[]): HookOutcome {
   const notes = verdicts.filter((verdict) => verdict.kind === 'context');
   if (notes.length === 0) return { exitCode: 0, stdout: '', stderr: '', refusals: [] };
@@ -129,6 +141,7 @@ export function renderOutcome(input: HookInput, verdicts: readonly Verdict[]): H
   return (
     renderRefusals(input.hook_event_name, verdicts) ??
     renderBlocks(verdicts) ??
+    renderQuestions(input.hook_event_name, verdicts) ??
     renderContexts(input.hook_event_name, verdicts)
   );
 }

@@ -13,6 +13,7 @@
     "./notifications/web-push": "./notifications/web-push.adapter.ts",
     "./notifications/web-push-outcome": "./notifications/web-push.core.ts",
     "./build/browser-floor": "./build/browser-floor.config.ts",
+    "./build/clear-of-midnight": "./build/clear-of-midnight.setup.js",
     "./build/jsdom-missing-apis": "./build/jsdom-missing-apis.setup.js",
     "./build/local-api-proxy": "./build/local-api-proxy.config.ts",
     "./account-handling/account-handling": "./account-handling/account-handling.adapter.ts",
@@ -28,7 +29,9 @@
     "./observability/failed-query": "./observability/failed-query.core.ts",
     "./observability/database-span": "./observability/database-span.core.ts",
     "./query-cache/later-changes": "./query-cache/later-changes.setup.ts",
-    "./random/seeded-generator": "./random/seeded-generator.utils.ts"
+    "./random/seeded-generator": "./random/seeded-generator.utils.ts",
+    "./settled-value/settled-value.hook": "./settled-value/settled-value.hook.ts",
+    "./styles/class-length.test-utils": "./styles/class-length.test-utils.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -44,6 +47,7 @@
     "better-auth": "catalog:",
     "drizzle-orm": "catalog:",
     "postgres": "catalog:",
+    "react": "catalog:",
     "web-push": "catalog:",
     "zod": "catalog:zod4"
   },
@@ -52,10 +56,13 @@
     "@stryker-mutator/core": "catalog:",
     "@stryker-mutator/vitest-runner": "catalog:",
     "@tanstack/react-query": "catalog:",
+    "@testing-library/react": "catalog:",
     "@types/node": "catalog:",
+    "@types/react": "catalog:",
     "@types/web-push": "catalog:",
     "@vitest/coverage-v8": "catalog:",
     "jsdom": "catalog:",
+    "react-dom": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

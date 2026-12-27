@@ -1,7 +1,7 @@
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { type HookInput, type HookWorld, PASS } from '../check.core.ts';
-import { screenFits } from './screen-fits.core.ts';
+import { SCROLL_SCAN, screenFits } from './screen-fits.core.ts';
 
 const TALL = '"[\\"the page scrolls down: 1200 px in 667 px, 0 px of it one list\\"]"';
 
@@ -37,7 +37,9 @@ describe('screenFits', () => {
       'agent-browser screenshot /tmp/a.png && agent-browser --session phone screenshot /tmp/b.png';
     expect(screenFits.run(buildInput(command), world)).toEqual({
       kind: 'context',
-      text: expect.stringMatching(/^\[screen-fits\][\s\S]*Product invariants/u),
+      text: expect.stringMatching(
+        /^\[screen-fits\][\s\S]*Product invariants[\s\S]*screens\.ts <folder> first\.$/u,
+      ),
     });
     expect(screenFits.run(buildInput(command), world)).toMatchObject({
       text: expect.stringContaining(`${TALL}\n${TALL}`),
@@ -50,6 +52,7 @@ describe('screenFits', () => {
 
   it.each([
     ['a screen that fits', '"[]"'],
+    ['a page a menu locks', '"not judged, the page is locked with 147 px under the window"'],
     ['an answer that is not a scan', '✗ Evaluation error: "[no page]"'],
     ['an answer cut short', '"[half"'],
   ])('says nothing for %s', (_shape, scan) => {
@@ -119,7 +122,47 @@ function scanPageHolding(
       return { overflowX: overflow, overflowY: overflow };
     },
   });
-  return typeof answer === 'string' ? JSON.parse(answer) : answer;
+  return readAnswer(answer);
+}
+
+function readAnswer(answer: unknown): unknown {
+  return typeof answer === 'string' && answer.startsWith('[') ? JSON.parse(answer) : answer;
+}
+
+function scanLockedPage(
+  heights: { root: number; body: number },
+  overflow = 'hidden',
+  notesPx = 200,
+): unknown {
+  const box = { clientHeight: VIEW_PX, scrollWidth: 375, clientWidth: 375 };
+  const root = {
+    ...box,
+    scrollHeight: heights.root,
+    matches: () => false,
+    querySelectorAll: () => [],
+  };
+  const notes = {
+    scrollHeight: notesPx,
+    clientHeight: 200,
+    scrollWidth: 300,
+    clientWidth: 300,
+    tagName: 'DIV',
+    textContent: 'Notes',
+    getAttribute: () => null,
+    matches: () => false,
+    querySelectorAll: () => [],
+  };
+  const body = { ...box, scrollHeight: heights.body, querySelectorAll: () => [notes] };
+  const answer: unknown = runInNewContext(SCROLL_SCAN, {
+    innerWidth: 375,
+    innerHeight: VIEW_PX,
+    document: { scrollingElement: root, body },
+    getComputedStyle: (element: unknown) => {
+      const value = element === notes ? 'auto' : overflow;
+      return { overflowX: value, overflowY: value };
+    },
+  });
+  return readAnswer(answer);
 }
 
 describe('the scan, on a page that holds one list', () => {
@@ -155,8 +198,33 @@ describe('the scan, on a page that holds one list', () => {
   it.each([
     ['held sideways', { innerWidth: 667, innerHeight: 375 }],
     ['narrower than 375 px', { innerWidth: 320, innerHeight: 568 }],
-  ])('says nothing on a phone %s, where the rule asks only that all is reached', (_shape, size) => {
-    expect(scanPageHolding(SHORT_LIST, 676, size)).toEqual([]);
+  ])(
+    'says it judged nothing on a phone %s, where the rule asks only that all is reached',
+    (_shape, size) => {
+      expect(scanPageHolding(SHORT_LIST, 676, size)).toBe(
+        'not judged, a window under 375x553 may scroll',
+      );
+    },
+  );
+
+  it.each([
+    ['its own box', { root: 700, body: 667 }],
+    ['the box of its body', { root: 667, body: 700 }],
+  ])('says it judged nothing on a locked page that hides 33 px of %s', (_shape, heights) => {
+    expect(scanLockedPage(heights)).toBe(
+      'not judged, the page is locked with 33 px under the window',
+    );
+  });
+
+  it('finds nothing on a locked page that hides one pixel or none, or on a page that is not locked', () => {
+    expect(scanLockedPage({ root: 668, body: 667 })).toEqual([]);
+    expect(scanLockedPage({ root: 667, body: 700 }, 'visible')).toEqual([]);
+  });
+
+  it('keeps a finding of a locked page over the news that it is locked', () => {
+    expect(scanLockedPage({ root: 667, body: 700 }, 'hidden', 400)).toEqual([
+      'div "Notes" scrolls down: 400 px in 200 px, 0 px of it one list',
+    ]);
   });
 
   it('reports a scroll on the lowest phone that must hold a screen whole', () => {

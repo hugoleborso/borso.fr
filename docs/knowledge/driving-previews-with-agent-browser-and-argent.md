@@ -65,7 +65,11 @@ A drag as touch is `scripts/phone.sh drag '<from>' '<to>'`, through
 a react-chessboard piece, which `agent-browser click` cannot:
 `scripts/phone.sh drag '#bors-board-piece-bP-e7' '[data-square="e5"]'`. It
 exits 1 when the browser took the gesture to pan (`pointercancel`), so read the
-page back for the outcome; see
+page back for the outcome. A row that lifts only after a long press, such as a
+dnd-kit touch sensor with a 200 ms delay, needs the hold as a third argument:
+`scripts/phone.sh drag '<from>' '<to>' 300` presses 300 ms before it moves.
+Without it the drag exits 0 and the row stays, as measured on pragma's
+instruments list. See
 [`real-touch-gestures-over-cdp.md`](./real-touch-gestures-over-cdp.md).
 
 A swipe judged by distance rather than by target is `scripts/phone.sh swipe
@@ -134,6 +138,16 @@ check fails only on a WebGL-heavy page, suspect the renderer before the code.
 `https://<app>-pr-<number>.preview.borso.fr`, one per application per open pull
 request. The pull request's sticky comment carries the live links and the commit
 each was built from.
+
+The API of a preview has its own host, `https://<app>-pr-<number>-api.preview.borso.fr`
+(`API_HOSTNAME_SUFFIX` in `infra/cdk/src/internal/naming.utils.ts`). The site
+host does not forward `/api`: on PR #609 a `POST /api/auth/login` there answered
+403 from CloudFront and a `GET /api/auth/me` 404 (measured). So a `curl` or a
+script sends `/api/__test/seed` and every other API call to the `-api` host.
+
+On a preview nothing has seeded yet, the seeded members answer 401
+`invalid-credentials` until `POST /api/__test/seed` has run once (measured on
+PR #609, where the seed then answered `adminCredentials: already-set`).
 
 ## Traps when the application holds a session
 

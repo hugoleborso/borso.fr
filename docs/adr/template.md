@@ -35,8 +35,8 @@ solution language here, only the question.}}
 <!-- Written before any option is scored. Criteria listed after the choice
 justify it and do not test it.
 - 3 to 5 rows. Weight is high, medium or low, never a 1 to 5 scale.
-- Ask the operator for their criteria and record who raised each row. At least
-  one row is the operator's, asked, never guessed.
+- Record who raised each row, and write `operator` only for a criterion he gave.
+  A library choice he ratified on the spec page needs no other question.
 - The first row below always stays.
 - A library that replaces hand-written code gets a coverage row: how many of
   the pieces it would replace it provides, counted from its exports.
@@ -47,7 +47,7 @@ justify it and do not test it.
 
 | Criterion | Raised by | Weight | Why it matters | How it is measured |
 |---|---|---|---|---|
-| Does it change the app for its users | operator | high \| medium \| low | {{what a user sees or does differently}} | {{the render, the run or the number that shows it}} |
+| Does it change the app for its users | operator \| author | high \| medium \| low | {{what a user sees or does differently}} | {{the render, the run or the number that shows it}} |
 | {{criterion 2}} | operator \| author | high \| medium \| low | {{one-line tie to the context}} | {{...}} |
 | {{criterion 3}} | operator \| author | high \| medium \| low | {{...}} | {{...}} |
 
@@ -97,7 +97,9 @@ reasons. Write their words under Operator's answer. -->
 - **Strengths:** {{...}}
 - **Costs:** {{...}}
 - **Rejection rationale:** {{the criterion this option loses on, and whether
-  shifting the weights would flip the decision}}
+  shifting the weights would flip the decision. A library that loses on
+  something it cannot do cites the line of its source or the prototype run
+  that shows it, never its documentation alone}}
 - **Operator's answer:** {{required when Raised by is operator: their words
   rejecting their own candidate. Drop the line when the author raised it.}}
 

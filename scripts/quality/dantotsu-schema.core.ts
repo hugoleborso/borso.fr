@@ -30,6 +30,9 @@ export const RECURS_REQUIRED_FROM = '2026-10-10';
 export const SELF_COMMIT = 'self';
 export const TEMPLATE_SECTIONS_REQUIRED_FROM = '2026-11-01';
 
+export const GAP_TITLE_REQUIRED_FROM = '2026-12-28';
+
+const GAP_TITLE_PATTERN = /\S instead of \S/;
 const SHARED_TAGS_FOR_A_RECURRENCE = 2;
 const OVERLAPPING_ENTRIES_NAMED = 3;
 const LEVELS_THAT_NEED_CODE: ReadonlySet<string> = new Set(['1', '2', '3', '4']);
@@ -124,6 +127,16 @@ function checkSections(
     ...templateSections
       .filter((section) => !headings.includes(section))
       .map((section) => `${document.slug}: the section \`${section}\` is missing`),
+  ];
+}
+
+function checkTitle(document: DantotsuDocument): readonly string[] {
+  const date = readField(document, 'date');
+  if (date === undefined || date < GAP_TITLE_REQUIRED_FROM) return [];
+  if (GAP_TITLE_PATTERN.test(document.title)) return [];
+  return [
+    `${document.slug}: the title \`${document.title}\` states no gap to a standard; ` +
+      'write "<app or tool>: <what was measured> instead of <the standard>"',
   ];
 }
 
@@ -273,6 +286,7 @@ export function selectSchemaProblems(
     problems.push(
       ...checkRequiredFields(document, fields),
       ...checkEnumeratedFields(document),
+      ...checkTitle(document),
       ...checkDate(document),
       ...checkPullRequestField(document, 'related-pr'),
       ...checkPlaceholders(document, fields),

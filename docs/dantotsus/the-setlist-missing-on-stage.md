@@ -24,7 +24,7 @@ Reproduced on two production builds, at 375 px, with the network failing while t
 | Moment | Seen | Expected |
 | --- | --- | --- |
 | First opening of a version deployed that day | « pragma n'a pas pu joindre les données du groupe », no setlist | The setlist |
-| Third opening after two whose reads failed | An empty page under the menu | The setlist |
+| Second opening after one failed read, on the version live that evening | An empty page under the menu | The setlist |
 | Stage view never opened at home | No note between two songs | The note |
 
 ## Causal chain
@@ -32,7 +32,7 @@ Reproduced on two production builds, at 375 px, with the network failing while t
 - The setlist, or a transition, is not on the phone at the venue
   - A new version threw the whole copy away
     - The saved copy carries the commit it was saved by, and `buster: __BUILD_VERSION__` in `query-client.setup.ts` discards a copy saved by another one
-      - pragma was deployed on the afternoon of the concert (measured, run 50072540648)
+      - pragma was deployed five times on the day of the concert, the last at 19:25 for a concert at 20:30 (measured)
   - A read that failed took its copy off the phone
     - TanStack Query keeps the data and sets `status: 'error'`
       - The next save wrote only the reads whose status is `success` ← the faulty line
@@ -41,7 +41,7 @@ Reproduced on two production builds, at 375 px, with the network failing while t
         return query.state.status === SUCCESS_STATUS && isQueryKeyPersisted(query.queryKey);
         ```
 
-        - Hall networks fail while the phone says it is online. With `navigator.onLine` at `false`, the reads pause and keep `success`, so airplane mode hides the defect
+        - Hall networks fail while the phone says it is online. With `navigator.onLine` at `false`, the reads pause and keep `success`, so airplane mode hides the defect while the app stays open. Opened in airplane mode with a copy 30 minutes old, the app loses the setlist at the second opening (measured)
   - The transition notes were never loaded ahead
     - The preload held a list of its own, songs, session, setlists and entries, copied from the manifest of the first spec
       - The stage view was built later and reads the notes, the members and the instruments

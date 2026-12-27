@@ -196,6 +196,8 @@ gagner", and an icon among beer, gift, ticket and shirt.
 
 Lives in: `api/src/concert-registrations/` (`session.poster_s3_key`, `session.public_message`, `session.prize_label`, `session.prize_icon`) and `domain/concert-prize.core.ts`
 
+Invariants: `api/src/concert-registrations/INVARIANTS.md`
+
 ## Concert sign-up page
 
 The public page at `/`, open to anyone signed in or not, where a visitor
@@ -844,6 +846,22 @@ One piece of music the band has in its catalogue. It is linked to one
 Lives in: `api/src/songs/`
 
 Invariants: `api/src/songs/INVARIANTS.md`
+
+## Seen value
+
+What a member had on screen of the part a change touches, sent with the
+change: the list of source tracks, the order of a setlist or of the
+instruments, a field of a row of any band list.
+The server reads the change against it, merges what touches another part, and
+refuses the later of two changes of the same part.
+
+Lives in: `api/src/helpers/persistence/seen-change.core.ts`, and
+`domain/setlist-order.core.ts` for an order
+
+Invariants: `api/src/songs/INVARIANTS.md`, `api/src/setlists/INVARIANTS.md`
+
+Not to be confused with: the value the phone holds when the change leaves,
+which may have moved since the member opened the form.
 
 ## Source track
 

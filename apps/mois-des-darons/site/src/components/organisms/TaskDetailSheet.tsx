@@ -1,5 +1,6 @@
 /** @Feature tasks */
 
+import { clsx } from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectTimeLeft, selectTimeLeftKey } from '../../lib/countdown.core';
@@ -13,11 +14,13 @@ import { LongText } from '../molecules/LongText';
 import { Sheet } from '../molecules/Sheet';
 import {
   canChangeLimit,
+  canDeleteTask,
   selectDeclarationStep,
   selectDoneLabelKey,
   selectVoteSection,
   type TaskReader,
 } from './task-detail.core';
+import { DeleteTaskButton } from './DeleteTaskButton';
 import { TaskLimitPanel } from './TaskLimitPanel';
 import { VotePanel } from './VotePanel';
 import { FittedName } from '../atoms/FittedName';
@@ -46,6 +49,7 @@ export function TaskDetailSheet({
   const isAdopted = status.kind === 'adopted';
   const isDiscarded = status.kind === 'discarded';
   const isLimitOpen = canChangeLimit(task, reader);
+  const isDeletable = canDeleteTask(task, reader);
   const voteSection = selectVoteSection(task, reader);
   const isOwnVote = voteSection.kind === 'own';
   const areVotesRevealed = voteSection.kind === 'revealed';
@@ -95,20 +99,32 @@ export function TaskDetailSheet({
             {t('tasks.proposed-by', { pseudo: task.proposedBy.pseudo })}
           </p>
         </div>
-        {isLimitOpen ? (
-          <Button
-            variant="quiet"
-            size="icon"
-            aria-expanded={isChangingLimit}
-            aria-label={t('tasks.limit.change')}
-            title={t('tasks.limit.change')}
-            onClick={() => {
-              setIsChangingLimit(!isChangingLimit);
-            }}
-          >
-            <Icon name="edit" className="size-5" />
-          </Button>
-        ) : null}
+        <div
+          className={clsx(
+            'flex shrink-0 gap-2 empty:hidden',
+            hasOutcome ? 'flex-col sm:flex-row sideways:flex-row' : null,
+          )}
+        >
+          {isLimitOpen ? (
+            <Button
+              variant="quiet"
+              size="icon"
+              aria-expanded={isChangingLimit}
+              aria-label={t('tasks.limit.change')}
+              title={t('tasks.limit.change')}
+              onClick={() => {
+                setIsChangingLimit(!isChangingLimit);
+              }}
+            >
+              <Icon name="edit" className="size-5" />
+            </Button>
+          ) : null}
+          <DeleteTaskButton
+            taskId={task.id}
+            canDelete={isDeletable && !isChangingLimit}
+            onDeleted={onClose}
+          />
+        </div>
       </div>
       {isLimitOpen && isChangingLimit ? (
         <TaskLimitPanel taskId={task.id} limit={task.limit} />

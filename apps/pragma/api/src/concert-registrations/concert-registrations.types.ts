@@ -4,6 +4,7 @@ import {
 } from '@domain/input-limits.core';
 import type { ConcertPrize, ConcertPrizeIcon } from '@domain/concert-prize.core';
 import type { RateLimitBudget } from '../auth/rate-limit.utils';
+import { UPLOAD_URL_EXPIRES_SECONDS } from '../uploads/uploads.types';
 
 export const CONCERT_REGISTRATION_REFUSALS = [
   'not-an-upcoming-concert',
@@ -15,6 +16,7 @@ export const CONCERT_REGISTRATION_REFUSALS = [
   'unknown-member',
   'unknown-track',
   'foreign-poster-key',
+  'no-poster',
   'external-search-unavailable',
   'already-drawn',
 ] as const;
@@ -68,6 +70,7 @@ export interface UpcomingConcertView {
 
 export interface AnnouncementView {
   readonly message: string | null;
+  readonly posterS3Key: string | null;
   readonly posterUrl: string | null;
   readonly prizeLabel: string | null;
   readonly prizeIcon: ConcertPrizeIcon;
@@ -92,6 +95,14 @@ export const CONCERT_REGISTRATION_READ_BUDGET: RateLimitBudget = {
   maxAttempts: 120,
   windowMs: RATE_LIMIT_WINDOW_MS,
 };
+
+export const CONCERT_POSTER_READ_BUDGET: RateLimitBudget = {
+  scope: 'concert-poster-read',
+  maxAttempts: 120,
+  windowMs: RATE_LIMIT_WINDOW_MS,
+};
+
+export const POSTER_ADDRESS_KEPT_SECONDS = UPLOAD_URL_EXPIRES_SECONDS - SECONDS_PER_MINUTE;
 
 export const CONCERT_REGISTRATION_WRITE_BUDGET: RateLimitBudget = {
   scope: 'concert-registration-write',

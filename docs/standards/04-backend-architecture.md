@@ -107,8 +107,9 @@ const isRecorded = await runInOneTransaction(async (executor) => {
 if (!isRecorded) throw await buildConflictError(punch);
 ```
 
-A unique index is not a substitute on Aurora DSQL, which builds every non
-primary index asynchronously, and a partial one is refused outright. The
+A unique index holds a rule over every row of a table, once the deploy that adds
+it has ended ([11. Database](./11-database.md)). Aurora DSQL refuses a partial
+one outright, so a rule over some rows takes the claim table. The
 blueprints are `repository-write-refused-by-the-primary-key`,
 `repository-owned-transaction-losing-a-race-quietly` and
 `schema-dsql-constraints`.
@@ -219,6 +220,25 @@ two concurrent requests cannot both read the old count. See the
 `repository-atomic-counter` blueprint and
 [the dantotsu](../dantotsus/rate-limits-keyed-on-a-header-the-client-writes.md).
 
+## Two changes to one thing
+
+The operator set this rule on 2026-12-26 as his answer to every question about
+two people changing one thing, and does not want to be asked again. It wins
+over a spec that says otherwise.
+
+1. **Both are kept where they touch different parts.** Two fields of one row,
+   two rows of one list, an order and an addition: the write merges them, as
+   git merges two branches. A write names what its author saw, so the server
+   can tell what the author changed from what they never saw.
+2. **Where they touch the same part, the later one is refused and its author is
+   told**, with the name of the thing and what they had typed.
+3. **A change never wins in silence.** A write that replaces a whole list or a
+   whole row with what one phone held breaks this rule, however short the time
+   between the two.
+
+A spec that meets two writers of one thing says which parts merge and which
+conflict, and its tests play both orders of arrival.
+
 ## One wide event per unit of work
 
 Every request, socket message, scheduled run and custom resource emits exactly
@@ -273,6 +293,14 @@ apps that carry no identity are listed in
 A function that only runs inside another slice's event is an exception, and it
 says on its line which file adds the field.
 
+## A preview writes nothing outside itself
+
+A preview writes to its own schema, its own buckets and its own logs. It sends
+no mail, no notification and no message, and writes nothing to a vendor account
+or to production. A preview can hold rows copied from production, so one test
+on it would reach real people. The adapter that writes outside is where the stage
+is checked, or the preview's stack withholds the secret the call needs.
+
 ## Enforced by
 
 - `oxlint:borso/api-slice-adds-wide-event-fields` rejects a `*.service.ts`, or a
@@ -284,6 +312,8 @@ says on its line which file adds the field.
   with a branch that goes through neither `runInWideEvent` nor `handle(app)`.
 - `reviewer` checks that no wide-event field can identify a person or open a
   door.
+- `reviewer` checks that an adapter that writes outside the application cannot do
+  it from a preview.
 
 - `oxlint:borso/no-controller-imports-outside-service` keeps a controller to its
   own service, its own schema, and the framework.
@@ -321,6 +351,6 @@ says on its line which file adds the field.
 - `test:games.controller.test.ts` seats more players at once than the table
   holds, and two players on one monkey, and asserts the extra ones are refused.
 - `reviewer` checks that a rule about rows another request can write, or state
-  another process holds, is held by a primary key or a single conditional write
+  another process holds, is held by a key, a unique index or a single conditional write
   rather than by a check over rows read earlier. It is the scale pass of
   `/technical-validation`.

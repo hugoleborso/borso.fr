@@ -1,5 +1,6 @@
 import type { Action } from '@domain/action.types';
 import type { SeatIndex } from '@domain/game-settings.types';
+import { useSettledValue } from '@borso/shared/settled-value/settled-value.hook';
 import { useRef, useState } from 'react';
 import { readActionSpot } from './refused-spot.core';
 import { REFUSAL_SHOWN_MILLISECONDS, selectLiveRefusal } from './log-order.core';
@@ -28,7 +29,10 @@ export function useRefusedSend(
   onRefused: () => void,
 ): RefusedSend {
   const [refusals, setRefusals] = useState<readonly RefusalNote[]>([]);
-  const [expiredThroughId, setExpiredThroughId] = useState(0);
+  const { settledValue: expiredThroughId, settleLater } = useSettledValue(
+    0,
+    REFUSAL_SHOWN_MILLISECONDS,
+  );
   const lastId = useRef(0);
   const send = (action: Action, onDone?: () => void) => {
     play.mutate(
@@ -54,9 +58,7 @@ export function useRefusedSend(
             },
             ...current,
           ]);
-          setTimeout(() => {
-            setExpiredThroughId((through) => Math.max(through, id));
-          }, REFUSAL_SHOWN_MILLISECONDS);
+          settleLater(id);
         },
       },
     );

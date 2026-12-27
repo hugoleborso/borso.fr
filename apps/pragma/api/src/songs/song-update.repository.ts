@@ -1,14 +1,10 @@
 import { and, type AnyColumn, eq, isNotNull, isNull, or, type SQL, sql } from 'drizzle-orm';
-import { keepSpotifyAnswers, type SourceTrackInput } from '@domain/source-track.core';
+import type { SourceTrackInput } from '@domain/source-track.core';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
-import {
-  isOwnTrackOnlySave,
-  isSaveMergedWithStoredTracks,
-  resolveSavedDuration,
-} from './song-source-tracks.core';
+import type { SeenValues } from '../helpers/persistence/seen-change.core';
+import { isOwnTrackOnlySave } from './song-source-tracks.core';
 import {
   encodeUpdate,
-  findSongByIdWithin,
   rowToSong,
   SONG_PROJECTION,
   type SongPersistedShape,
@@ -19,6 +15,8 @@ import { songTable } from './songs.schema';
 
 export type SongUpdateShape = Omit<SongPersistedShape, 'sourceTracks'> & {
   readonly sourceTracks?: readonly SourceTrackInput[] | undefined;
+  readonly sourceTracksSeen?: readonly string[] | undefined;
+  readonly seen?: SeenValues | undefined;
 };
 
 function spotifyTrackOfTheStoredDeezerTrack(updates: SongPersistedShape): {
@@ -52,7 +50,7 @@ export function holdsNoSourceTrack(): SQL | undefined {
   return or(isNull(songTable.sourceTracks), eq(songTable.sourceTracks, '[]'));
 }
 
-async function writeSongWithin(
+export async function writeSongWithin(
   executor: DatabaseExecutor,
   id: string,
   updates: SongPersistedShape,
@@ -71,6 +69,17 @@ async function writeSongWithin(
   return row === undefined ? null : rowToSong(row);
 }
 
+export async function writeSong(id: string, updates: SongPersistedShape): Promise<SongRow | null> {
+  return await writeSongWithin(getDatabase(), id, updates);
+}
+
+export async function runInOneSongUpdateTransaction<Result>(
+  work: (executor: DatabaseExecutor) => Promise<Result>,
+): Promise<Result> {
+  return await getDatabase().transaction(work);
+}
+
+// @FollowsBlueprint repository-conditional-claim
 export async function didClaimSongWithin(
   executor: DatabaseExecutor,
   songId: string,
@@ -81,25 +90,4 @@ export async function didClaimSongWithin(
     .where(eq(songTable.id, songId))
     .returning({ id: songTable.id });
   return claimed.length > 0;
-}
-
-// @FollowsBlueprint repository-conditional-claim
-export async function updateSong(id: string, updates: SongUpdateShape): Promise<SongRow | null> {
-  const { sourceTracks, ...otherUpdates } = updates;
-  if (!isSaveMergedWithStoredTracks(updates)) {
-    return await writeSongWithin(getDatabase(), id, otherUpdates);
-  }
-  return await getDatabase().transaction(async (transaction) => {
-    if (!(await didClaimSongWithin(transaction, id))) return null;
-    const stored = await findSongByIdWithin(transaction, id);
-    if (stored === null) return null;
-    return await writeSongWithin(transaction, id, {
-      ...otherUpdates,
-      durationSeconds: resolveSavedDuration(
-        { ...otherUpdates, sourceTracks: sourceTracks ?? stored.sourceTracks },
-        stored,
-      ),
-      sourceTracks: sourceTracks && keepSpotifyAnswers(stored.sourceTracks, sourceTracks),
-    });
-  });
 }

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
@@ -10,6 +11,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { buildAddSongPath } from './add-song.core';
 import { AddSongPage } from './AddSongPage';
 import { BandProvider } from '../../lib/band/band-provider.test-utils';
 import { whenBandStarted } from '../../lib/band/band-start.test-utils';
@@ -38,11 +40,11 @@ function answerSongsApi(request: Request): Response {
   return new Response(null, { status: 404 });
 }
 
-async function renderPage(): Promise<void> {
+async function renderPage(title = 'get luck'): Promise<void> {
   render(
     <BandProvider isSendingChanges client={createIsolatedQueryClient()}>
       <FailureNotice />
-      <MemoryRouter initialEntries={['/catalog/add?title=get+luck']}>
+      <MemoryRouter initialEntries={[buildAddSongPath(title)]}>
         <Routes>
           <Route path="/catalog/add" element={<AddSongPage />} />
           <Route path="/catalog/:songId" element={<p>Song page</p>} />
@@ -179,7 +181,24 @@ describe('the Add a song page', () => {
     fireEvent.click(await screen.findByRole('button', { name: /Get Lucky/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Add a song' }));
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The server refused a change. Songs',
+      'The server refused a change. Songs · Get Lucky',
+    );
+  });
+
+  it('asks once, for the whole title, when the typing stops', async () => {
+    await renderPage('');
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'get' } });
+    fireEvent.change(screen.getByLabelText('Title'), { target: { value: 'get lucky' } });
+    expect(await screen.findByRole('button', { name: /Get Lucky/ })).toBeTruthy();
+    const searches = stub?.calls.filter(({ url }) => url.includes('/api/songs/search'));
+    expect(searches?.map(({ url }) => new URL(url).search)).toEqual(['?q=get+lucky']);
+  });
+
+  it('starts on no more letters than a title may have, however long the search was', async () => {
+    await renderPage('a'.repeat(SONG_TEXT_FIELD_MAX_LENGTH + 1));
+    expect(screen.getByRole('textbox', { name: 'Title' })).toHaveProperty(
+      'value',
+      'a'.repeat(SONG_TEXT_FIELD_MAX_LENGTH),
     );
   });
 });

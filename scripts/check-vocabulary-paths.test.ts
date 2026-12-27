@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -78,7 +78,7 @@ function runGate(
   const directory = mkdtempSync(join(tmpdir(), 'vocabulary-gate-'));
   repositories.push(directory);
   mkdirSync(join(directory, 'scripts'));
-  copyFileSync(resolve(import.meta.dirname, GATE), join(directory, 'scripts', GATE));
+  symlinkSync(resolve(import.meta.dirname, GATE), join(directory, 'scripts', GATE));
   for (const [path, content] of Object.entries(tree)) {
     mkdirSync(dirname(join(directory, path)), { recursive: true });
     writeFileSync(join(directory, path), `${content}\n`);
@@ -343,6 +343,17 @@ describe('check-vocabulary-paths.sh', () => {
       "  it.each(['a', 'b'])('refuses a thing with no name in %s', () => {});",
       "  it.each(CASES)(\n    'refuses a thing named %s',\n    () => {},\n  );",
       "  it.each(['c', 'd'] as const)('refuses a thing typed %s', () => {});",
+      "  it.skipIf(process.env.CI === 'true')('refuses a thing skipped on %s', () => {});",
+      "  it.each(CASES.flatMap((one) => [one, [one]]))('refuses a thing spread over %s', () => {});",
+      "  it.each(CASES)('refuses a thing curried in %s', (one) => {\n    expect(curry(one)('a text of the body')).toBe(1);\n  });",
+      "  it.each(CASES)('refuses a thing in one line of %s', (one) => expect(curry(one)('one line')).toBe(1));",
+      "  it.each([{ name: 'a' }].map((one) => ({ ...one })))('refuses a thing braced in %s', () => {});",
+      "  it.each<[Name, () => void]>([['c', () => {}]])('refuses a thing of type %s', () => {});",
+      "  it.runIf(HAS_DATABASE)(titleOf('a computed title'), () => {});",
+      "  it('refuses a thing after a computed title', () => {\n    expect(read('a text after it')).toBe(1);\n  });",
+      "  it.each(tableOf(KIND)('wide'))('refuses a thing of a %s table', () => {});",
+      "  it.skipIf(IS_CI).each([1])('refuses a thing chained after %s', () => {});",
+      "  it('refuses a thing that isn\\'t named', () => {});",
       "  it.todo('names a thing later');",
       '});',
     ].join('\n');
@@ -355,6 +366,21 @@ describe('check-vocabulary-paths.sh', () => {
     expect(withTitle('refuses a thing with no name in %s')).toBe(0);
     expect(withTitle('refuses a thing named %s')).toBe(0);
     expect(withTitle('refuses a thing typed %s')).toBe(0);
+    expect(withTitle('refuses a thing skipped on %s')).toBe(0);
+    expect(withTitle('refuses a thing spread over %s')).toBe(0);
+    expect(withTitle('refuses a thing curried in %s')).toBe(0);
+    expect(withTitle('a text of the body')).toBe(1);
+    expect(withTitle('refuses a thing in one line of %s')).toBe(0);
+    expect(withTitle('one line')).toBe(1);
+    expect(withTitle('refuses a thing braced in %s')).toBe(0);
+    expect(withTitle('refuses a thing of type %s')).toBe(0);
+    expect(withTitle('refuses a thing after a computed title')).toBe(0);
+    expect(withTitle('a text after it')).toBe(1);
+    expect(withTitle('a computed title')).toBe(1);
+    expect(withTitle('refuses a thing of a %s table')).toBe(0);
+    expect(withTitle('wide')).toBe(1);
+    expect(withTitle('refuses a thing chained after %s')).toBe(0);
+    expect(withTitle("refuses a thing that isn't named")).toBe(0);
     expect(withTitle('groups things')).toBe(1);
     expect(withTitle('names a thing later')).toBe(1);
   });

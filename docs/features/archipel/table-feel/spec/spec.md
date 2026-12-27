@@ -136,7 +136,7 @@ their eyes. The operator asked for it on 2026-12-24 after playing on a computer.
 
 18. Refusing an offer takes one press: the offer leaves the viewer's screen at
     once and does not come back, even while other seats have yet to answer. An
-    offer the viewer accepted or countered stays, marked as such, as today.
+    offer the viewer accepted or countered stays, marked as such.
 19. A bot remembers a refusal made by a person. For the two rounds that follow,
     it does not address to them the same card asked for the same card given that
     they refused. A bot's refusal costs nobody a press, so it is not remembered. It may address it to the others. Two rounds is a guess to

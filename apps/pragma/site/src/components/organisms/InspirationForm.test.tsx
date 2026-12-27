@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -130,6 +131,26 @@ describe('the inspiration form', () => {
     );
   });
 
+  it('asks once, for the whole title, when the typing stops', async () => {
+    renderForm();
+    type('Title', 'Call');
+    type('Title', 'Call me');
+    expect(await screen.findByRole('button', { name: /Call Me Maybe/ })).toBeTruthy();
+    expect(stub?.calls.map(({ url }) => new URL(url).search)).toEqual(['?q=Call+me']);
+  });
+
+  it('shows the results of the typed title when the passage was opened before the search started', async () => {
+    renderForm();
+    type('Title', 'Call me');
+    fireEvent.click(screen.getByRole('tab', { name: 'Passage' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(500);
+    });
+    fireEvent.click(screen.getByRole('tab', { name: 'Song' }));
+    expect(readValue('Title')).toBe('Call me');
+    expect(await screen.findByRole('button', { name: /Call Me Maybe/ })).toBeTruthy();
+  });
+
   it('keeps the message of a refused save out of the part that scrolls', async () => {
     renderForm();
     type('Title', 'Call me');
@@ -191,5 +212,10 @@ describe('the inspiration form', () => {
     expect(screen.getByRole('link', { name: /Search on YouTube/ }).getAttribute('href')).toBe(
       'https://www.youtube.com/results?search_query=Carly+Rae+Jepsen+Call+Me+Maybe',
     );
+  });
+
+  it('takes no title longer than the search accepts', () => {
+    renderForm();
+    expect(screen.getByLabelText('Title')).toHaveProperty('maxLength', SONG_TEXT_FIELD_MAX_LENGTH);
   });
 });

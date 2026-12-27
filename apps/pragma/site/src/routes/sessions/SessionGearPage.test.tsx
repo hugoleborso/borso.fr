@@ -239,7 +239,11 @@ describe('the gear page of a concert', () => {
     expect(writes[0]).toStrictEqual({
       method: 'PUT',
       path: `/api/gear-items/${CONCERT_ID}/${MULTIPRISE.id}`,
-      body: { status: 'asked_of_venue', memberId: null },
+      body: {
+        status: 'asked_of_venue',
+        memberId: null,
+        seen: { status: 'to_find', memberId: null },
+      },
     });
   });
 
@@ -416,6 +420,15 @@ describe('the gear page of a concert', () => {
       expect(readShownRows()).toEqual(['Show Micro voix', 'Show XLR 3', 'Show Console']);
     });
 
+    it('leaves the notch of a phone on its side out of the width of the list', async () => {
+      stubGearApi({ items: STAGED });
+      renderGearPage();
+      const row = await screen.findByRole('button', { name: 'Show Micro voix' });
+      expect(row.closest('[class*="stage-landscape:grid-cols-"]')?.className).toContain(
+        'calc(20rem+env(safe-area-inset-right))',
+      );
+    });
+
     it('gives the stage its own tab on a phone, so the list never sits under it', async () => {
       stubPhoneScreen();
       stubGearApi({ items: STAGED });
@@ -467,9 +480,13 @@ describe('the gear page of a concert', () => {
         [
           'PUT',
           `/api/gear-items/${CONCERT_ID}/${CABLE.id}`,
-          { status: 'have', memberId: COSYN.id },
+          { status: 'have', memberId: COSYN.id, seen: { status: 'to_find', memberId: null } },
         ],
-        ['PUT', `/api/gear-items/${CONCERT_ID}/${MIC.id}`, { isInstalled: true }],
+        [
+          'PUT',
+          `/api/gear-items/${CONCERT_ID}/${MIC.id}`,
+          { isInstalled: true, seen: { isInstalled: false } },
+        ],
       ]);
     });
 
@@ -510,8 +527,12 @@ describe('the gear page of a concert', () => {
       fireEvent.click(screen.getByRole('checkbox', { name: 'Micro voix: installed' }));
       await waitFor(() => expect(writes).toHaveLength(2));
       expect(writes.map((write) => write.body)).toEqual([
-        { status: 'asked_of_venue', memberId: null },
-        { isInstalled: true },
+        {
+          status: 'asked_of_venue',
+          memberId: null,
+          seen: { status: 'have', memberId: MIC.memberId },
+        },
+        { isInstalled: true, seen: { isInstalled: false } },
       ]);
       fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
       expect(await screen.findByRole('dialog', { name: 'Edit the item' })).toBeTruthy();
@@ -538,7 +559,7 @@ describe('the gear page of a concert', () => {
       fireEvent.change(within(sheet).getByLabelText('Item'), { target: { value: 'Mixer' } });
       fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
       await waitFor(() => expect(writes).toHaveLength(1));
-      expect(writes[0]?.body).toStrictEqual({ label: 'Mixer' });
+      expect(writes[0]?.body).toStrictEqual({ label: 'Mixer', seen: { label: 'Console' } });
     });
 
     it('leaves a sheet opened since alone when the save of a closed one ends', async () => {

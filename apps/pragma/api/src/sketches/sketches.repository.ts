@@ -1,5 +1,6 @@
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
+import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
 import { compositionTable } from '../compositions/compositions.schema';
 import { sketchClipTable, sketchLaneTable } from './sketches.schema';
 import type {
@@ -107,17 +108,25 @@ export async function didClaimSketchCompositionWithin(
   return claimed.length > 0;
 }
 
+async function findClaimedLaneWithin(
+  executor: DatabaseExecutor,
+  compositionId: string,
+  laneId: string,
+): Promise<SketchLaneRow | null> {
+  const [claimed] = await executor
+    .update(sketchLaneTable)
+    .set({ name: sql`${sketchLaneTable.name}` })
+    .where(and(eq(sketchLaneTable.id, laneId), eq(sketchLaneTable.compositionId, compositionId)))
+    .returning(LANE_PROJECTION);
+  return claimed ?? null;
+}
+
 export async function didClaimLaneOfCompositionWithin(
   executor: DatabaseExecutor,
   compositionId: string,
   laneId: string,
 ): Promise<boolean> {
-  const claimed = await executor
-    .update(sketchLaneTable)
-    .set({ name: sql`${sketchLaneTable.name}` })
-    .where(and(eq(sketchLaneTable.id, laneId), eq(sketchLaneTable.compositionId, compositionId)))
-    .returning({ id: sketchLaneTable.id });
-  return claimed.length > 0;
+  return (await findClaimedLaneWithin(executor, compositionId, laneId)) !== null;
 }
 
 // @FollowsBlueprint repository-idempotent-upsert
@@ -144,14 +153,18 @@ export async function findLaneOfCompositionWithin(
 export async function findRenamedLane(
   compositionId: string,
   laneId: string,
-  name: string,
+  { name, seen }: { readonly name: string; readonly seen?: SeenValues | undefined },
 ): Promise<SketchLaneRow | null> {
-  const [lane] = await getDatabase()
-    .update(sketchLaneTable)
-    .set({ name })
-    .where(and(eq(sketchLaneTable.id, laneId), eq(sketchLaneTable.compositionId, compositionId)))
-    .returning(LANE_PROJECTION);
-  return lane ?? null;
+  return await runInOneSketchTransaction(async (executor) => {
+    const stored = await findClaimedLaneWithin(executor, compositionId, laneId);
+    refuseUnseenChange(seen, { name }, stored ?? {});
+    const [lane] = await executor
+      .update(sketchLaneTable)
+      .set({ name })
+      .where(and(eq(sketchLaneTable.id, laneId), eq(sketchLaneTable.compositionId, compositionId)))
+      .returning(LANE_PROJECTION);
+    return lane ?? null;
+  });
 }
 
 export async function didDeleteLaneWithClips(
@@ -199,17 +212,22 @@ export async function findClipOfCompositionWithin(
 export async function findMovedClipWithin(
   executor: DatabaseExecutor,
   { compositionId, clipId }: { readonly compositionId: string; readonly clipId: string },
-  move: SketchClipMove,
+  { seen, ...move }: SketchClipMove & { readonly seen?: SeenValues | undefined },
 ): Promise<SketchClipRow | null> {
+  const isClipOfComposition = and(
+    eq(sketchClipTable.id, clipId),
+    inArray(sketchClipTable.laneId, selectLaneIdsOfComposition(executor, compositionId)),
+  );
+  const [stored] = await executor
+    .update(sketchClipTable)
+    .set({ offsetSeconds: sql`${sketchClipTable.offsetSeconds}` })
+    .where(isClipOfComposition)
+    .returning(CLIP_PROJECTION);
+  refuseUnseenChange(seen, move, stored ?? {});
   const [moved] = await executor
     .update(sketchClipTable)
     .set(move)
-    .where(
-      and(
-        eq(sketchClipTable.id, clipId),
-        inArray(sketchClipTable.laneId, selectLaneIdsOfComposition(executor, compositionId)),
-      ),
-    )
+    .where(isClipOfComposition)
     .returning(CLIP_PROJECTION);
   return moved ?? null;
 }

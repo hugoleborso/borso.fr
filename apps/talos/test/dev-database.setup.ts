@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { seedWithStableIds } from '@borso/shared/persistence/database/local-schema';
 import postgres from 'postgres';
 import { recordAgentChanges } from '../api/src/agent/agent.service';
 import {
@@ -71,7 +72,7 @@ const seed = changeRequestSchema.parse({
   actor: 'import',
   operations,
 });
-await recordAgentChanges(seed, 'mac');
+await seedWithStableIds('talos', async () => await recordAgentChanges(seed, 'mac'));
 const cookie = signSessionToken(sessionToken, signingSecret?.secret ?? '');
 process.stdout.write(
   '[dev:db] mémoire de démonstration en base\n' +

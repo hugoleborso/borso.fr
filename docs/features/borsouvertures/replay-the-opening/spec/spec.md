@@ -17,7 +17,7 @@ He chose two arrows, ‹ and ›, one move per tap, over a button that plays the
 ## Behaviours
 
 1. A question that asks for the name of an opening shows two arrow buttons, one move back and one move forward. No other question shows them.
-2. The card opens on its position, as today, with its last move sliding in. The arrows work once that move has landed.
+2. The card opens on its position, with its last move sliding in. The arrows work once that move has landed.
 3. Going back reaches the starting position of the game, one move per tap. Going forward stops on the card's position. Each arrow is disabled at its end.
 4. At each step the board highlights the two squares of the move that led there, and the piece slides plainly.
 5. He can answer, or tap *Montrer*, from any step. The board then shows the card's position, and the verdict is the one of today. The arrows are gone once he has answered.

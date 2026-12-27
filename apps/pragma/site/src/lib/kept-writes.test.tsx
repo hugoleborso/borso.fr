@@ -61,7 +61,8 @@ function createServer() {
       if (title === server.stuckTitle) throw new TypeError('Failed to fetch');
       if (!answers.has(key)) {
         const id = pathname.split('/')[3] ?? readTask(body).id;
-        const task: ServerTask = { ...tasks.get(id), ...Object(body), id };
+        const { seen: _seen, ...written } = Object(body);
+        const task: ServerTask = { ...tasks.get(id), ...written, id };
         if (request.method === 'DELETE') tasks.delete(id);
         else tasks.set(id, task);
         answers.set(key, { task });

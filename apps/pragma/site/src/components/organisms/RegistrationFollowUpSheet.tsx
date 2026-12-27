@@ -1,10 +1,11 @@
 /** @Feature concert-registrations */
 
+import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
 import { useForm } from '@tanstack/react-form';
-import { type JSX, useMemo, useState } from 'react';
+import { type JSX, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
-import { debounce } from '../../lib/debounce.utils';
+import { useSettledValue } from '@borso/shared/settled-value/settled-value.hook';
 import { useSuggestionSearch } from '../../lib/queries/audience.queries';
 import {
   useAmendRegistration,
@@ -83,11 +84,7 @@ export function RegistrationFollowUpSheet({
     },
   });
   const [typedQuery, setTypedQuery] = useState('');
-  const [settledQuery, setSettledQuery] = useState('');
-  const publishSettledQuery = useMemo(
-    () => debounce((nextQuery: string) => setSettledQuery(nextQuery), DEBOUNCE_MS),
-    [],
-  );
+  const { settledValue: settledQuery, settleLater, settleNow } = useSettledValue('', DEBOUNCE_MS);
   const search = useSuggestionSearch(settledQuery);
   const hits = search.data?.hits ?? [];
   const outcome = selectSuggestionOutcome({
@@ -102,7 +99,7 @@ export function RegistrationFollowUpSheet({
 
   const changeQuery = (nextQuery: string): void => {
     setTypedQuery(nextQuery);
-    publishSettledQuery(nextQuery.trim());
+    settleLater(nextQuery.trim());
   };
 
   const pickTrack = (trackId: string): void => {
@@ -115,7 +112,7 @@ export function RegistrationFollowUpSheet({
       deezerAlbumId: hit.deezerAlbumId,
     });
     setTypedQuery('');
-    setSettledQuery('');
+    settleNow('');
   };
 
   const send = (): void => {
@@ -213,6 +210,7 @@ export function RegistrationFollowUpSheet({
                       <Icon name="search" />
                     </span>
                     <Input
+                      maxLength={SEARCH_QUERY_MAX_LENGTH}
                       placeholder={t('concerts.wishPlaceholder')}
                       className={SEARCH_INPUT_CLASS}
                     />
@@ -226,7 +224,7 @@ export function RegistrationFollowUpSheet({
                       {t(searchLine.messageKey)}
                     </p>
                   )}
-                  {search.data === undefined ? null : (
+                  {search.data === undefined || search.data.hits.length === 0 ? null : (
                     <ListBox
                       aria-label={t('concerts.wishQuestion')}
                       items={hits}

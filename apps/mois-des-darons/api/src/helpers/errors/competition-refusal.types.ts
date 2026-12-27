@@ -13,6 +13,7 @@ const STATUS_BY_CODE: Readonly<Record<CompetitionRefusalCode, CompetitionRefusal
   'competition-over': 409,
   'goal-locked': 409,
   'task-not-found': 404,
+  'task-not-owned': 403,
   'task-title-ambiguous': 409,
   'task-not-adopted': 409,
   'vote-closed': 409,

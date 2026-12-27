@@ -9,7 +9,7 @@ import {
 } from './task-tool.core';
 import type { TaskReading } from './task-view.core';
 import type { TaskProposal } from './tasks.schema';
-import { changeTaskLimit, listTasks, proposeTask } from './tasks.service';
+import { changeTaskLimit, deleteTask, listTasks, proposeTask } from './tasks.service';
 import { castVote } from './votes.service';
 
 export { defineTool } from '../mcp/mcp.service';
@@ -30,6 +30,12 @@ export async function listTasksForTool(
 
 export async function proposeTaskForTool(proposal: TaskProposal, reading: TaskReading) {
   return confirmProposal(await proposeTask(proposal, reading));
+}
+
+export async function deleteTaskForTool(taskReference: string, reading: TaskReading) {
+  const taskId = pickTaskId(await listTasks(reading), taskReference);
+  await deleteTask(taskId, reading);
+  return { deletedId: taskId };
 }
 
 async function castVoteForTool(taskReference: string, vote: Vote, reading: TaskReading) {

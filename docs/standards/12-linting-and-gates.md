@@ -126,6 +126,7 @@ There is no cache: the whole repository takes under a minute.
 | `borso/no-string-concatenated-class-names`             | [08](./08-styling.md)                                      |
 | `borso/no-use-effect`                                  | [07](./07-state-and-effects.md)                            |
 | `borso/no-inline-subscribe-in-use-sync-external-store` | [07](./07-state-and-effects.md)                            |
+| `borso/no-state-set-from-timer`                        | a dantotsu, [07](./07-state-and-effects.md)                |
 | `borso/no-inline-ref-callback`                         | a dantotsu, [07](./07-state-and-effects.md)                |
 | `borso/no-component-css-imports`                       | [08](./08-styling.md)                                      |
 | `borso/no-literal-jsx-text`                            | [09](./09-i18n.md)                                         |
@@ -371,6 +372,7 @@ because the evidence lives in two files at once:
 | `check-app-registration.sh` | a new application is missing its path filter or its commitlint scope, so it never deploys and nothing says so; or it owns migrations that `pnpm dev` never applies, so its API answers 500 on every route; or it deploys a prod bucket under a short name another AWS account may own |
 | `check-pwa-assets.sh` | a web app manifest names an icon that does not ship |
 | `check-negative-claims-are-dated.sh` | a knowledge entry says a tool does not work and carries no date |
+| `check-docs-state-no-moment.sh` | a living document, a spec or a plan states a moment, such as `for now` or `as today` |
 | `check-knowledge-triggers.sh` | a knowledge entry declares no `summary:` or no trigger a hook can match, or a trigger pattern that does not compile |
 
 `check-frontend-env-vars.sh` and `check-pure-modules-have-callers.sh` each
@@ -386,12 +388,10 @@ are pnpm built-ins and pnpm silently prefers its own.
 The pre-push hook runs `knip` for dead code, `actionlint` for the workflows,
 `tsc --noEmit` for each application the pushed commits change, oxlint with the
 type-aware rules over the files they change, and the tests those commits
-affect, side by side. Then, one at a time, the coverage suites of `infra/` and
-the tooling when those changed, and the mutation tests for the pure files they
-changed. The
-type check is there because Vitest strips types without checking them: a test
-handing a component a prop it does not accept passes every test run and fails
-only the type checker.
+affect, side by side, with the coverage suites of `infra/` and the tooling when
+those changed. The type check is there because Vitest strips types without
+checking them: a test handing a component a prop it does not accept passes
+every test run and fails only the type checker.
 
 CI mirrors every one of the whole-repository checks above, so skipping a hook
 delays the failure rather than removing it, and adds `tsc --noEmit` over every

@@ -84,7 +84,7 @@ AWS Budgets alerts at $2, $5, $20 and $50 a month, in USD because Budgets only a
 
 ## Where this differs from a typical AWS setup
 
-- **One account.** Isolation comes from per-stage stacks and scoped deploy roles, not separate AWS accounts. The merge to `main` is the prod gate, and only the operator merges.
+- **One account.** Isolation comes from per-stage stacks and scoped deploy roles, not separate AWS accounts. The merge to `main` is the prod gate, and it needs the operator's go, given at the end of the feature's spec.
 - **DSQL, not RDS.** Aurora DSQL speaks the Postgres wire protocol, scales to zero and has a usable free tier. The trade-off is no foreign keys, optimistic concurrency and retryable transactions.
 - **One Lambda per API.** Each `LambdaApi` is one Lambda doing its own routing with Hono. That is simpler to run than an HTTP API fanning out to many Lambdas.
 - **Preview front ends share one bucket and one CDN.** A distribution per PR would be slow and expensive, so the shared `*.preview.borso.fr` distribution routes by `Host` header to an S3 prefix through a CloudFront Function.

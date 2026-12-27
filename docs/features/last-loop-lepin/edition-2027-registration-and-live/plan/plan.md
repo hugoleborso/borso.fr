@@ -220,7 +220,7 @@ const CLAIM_WINDOW_MINUTES = 10; // domain/registration-limits.core.ts, read by 
 
 | Route | Who | Answer |
 |---|---|---|
-| `POST /api/shotgun-requests` | anyone | Signed in: `201 { registration }`, as today. Signed out: `201 { unclaimedRequest }` with the token, shown once. A signed-out click skips the profile and licence checks, which the profile form after the claim asks for. |
+| `POST /api/shotgun-requests` | anyone | Signed in: `201 { registration }`. Signed out: `201 { unclaimedRequest }` with the token, shown once. A signed-out click skips the profile and licence checks, which the profile form after the claim asks for. |
 | `POST /api/shotgun-requests/lookup` `{ editionSlug, clicks: [{ requestId, claimToken }] }` | anyone | `200 { unclaimedRequests }`, the live status of each click whose token matches and that no account claimed yet. A forged, unknown, claimed or lost click is left out. At most 10 clicks per call. |
 | `POST /api/shotgun-requests/:id/claim` `{ claimToken }` | signed in | `200 { registration }`. `403 claim-token-invalid`, `404 request-not-found` (unknown, or lost and deleted by the sweep), `409 click-already-claimed` (another account), `409 claim-expired` (deadline passed, expired or withdrawn). The same account claiming the same token again gets its registration. |
 

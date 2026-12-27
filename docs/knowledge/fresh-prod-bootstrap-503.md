@@ -9,7 +9,7 @@ triggers:
 
 ## Symptom
 
-You deploy pragma to prod for the first time, open `pragma-music.fr`,
+You deploy pragma to a prod that holds no stack, open `pragma-music.fr`,
 and every API call 503s. CloudWatch on `/aws/lambda/pragma-prod-api`
 shows:
 

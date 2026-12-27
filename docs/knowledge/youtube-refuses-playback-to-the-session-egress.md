@@ -8,6 +8,7 @@ triggers:
     - 'Video unavailable'
     - 'This video is not available'
     - 'confirm you.re not a bot'
+    - 'solveSimpleChallenge is not defined'
 ---
 
 # YouTube refuses playback to the session egress
@@ -72,3 +73,10 @@ user agents, `youtube-nocookie.com` or `mute=1`.
   pauses at its end, and autoplay on iOS. These need a preview opened on a
   real phone by the operator. Record them as UNVERIFIABLE and name this
   entry as the cause, not "the sandbox".
+
+## `solveSimpleChallenge is not defined`
+
+The page check can print this error on a screen that holds the player. YouTube's
+own page raised it inside its frame (seen on PR #603, on one screenshot of three),
+so it is not the application's error and fails no row. Say so in the report's
+Notes, or stub the player as above.

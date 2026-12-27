@@ -1,3 +1,4 @@
+import { COMPETITION_STARTS_AT } from './competition-phase.core';
 import type { TaskStatus, Vote } from './competition.types';
 
 const VOTE_DURATION_HOURS = 24;
@@ -12,6 +13,11 @@ function computeMeanRoundedHalfUp(amounts: readonly number[]): number {
   return Math.round(amounts.reduce((sum, amount) => sum + amount, 0) / amounts.length);
 }
 
+function selectClosingTime(firstPointsAt: Date): Date {
+  if (firstPointsAt.getTime() < COMPETITION_STARTS_AT.getTime()) return COMPETITION_STARTS_AT;
+  return new Date(firstPointsAt.getTime() + VOTE_DURATION_MILLISECONDS);
+}
+
 // @FollowsBlueprint core-decision
 export function decideTaskStatus(
   votes: readonly Vote[],
@@ -23,7 +29,7 @@ export function decideTaskStatus(
   if (refusalCount >= REFUSALS_THAT_DISCARD) return { kind: 'discarded', reason: 'refused' };
 
   if (firstPointsAt === null) return { kind: 'voting', closesAt: null };
-  const closesAt = new Date(firstPointsAt.getTime() + VOTE_DURATION_MILLISECONDS);
+  const closesAt = selectClosingTime(firstPointsAt);
   if (now.getTime() < closesAt.getTime()) return { kind: 'voting', closesAt };
 
   if (pointsVoted.length === 0) return { kind: 'discarded', reason: 'no-points-vote' };

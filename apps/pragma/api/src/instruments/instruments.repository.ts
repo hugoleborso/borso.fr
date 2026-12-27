@@ -11,6 +11,7 @@ import {
 import { type InstrumentId, type Lineup, withoutInstrument } from '@domain/lineup.core';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { refuseUnseenChange } from '../helpers/persistence/seen-change.core';
 import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import { memberInstrumentTable, memberTable } from '../members/members.schema';
 import { lineupOverrideSchema, setlistEntryTable } from '../setlists/setlists.schema';
@@ -98,9 +99,9 @@ export async function listMemberNames(): Promise<NamedEntity[]> {
     .from(memberTable);
 }
 
-export async function listInstrumentIdsWithin(executor: DatabaseExecutor): Promise<string[]> {
-  const rows = await executor.select({ id: instrumentTable.id }).from(instrumentTable);
-  return rows.map((row) => row.id);
+export async function listInstrumentsWithin(executor: DatabaseExecutor): Promise<InstrumentRow[]> {
+  const rows = await executor.select(PROJECTION).from(instrumentTable);
+  return rows.map((row) => rowToInstrument(row));
 }
 
 async function findInstrumentById(id: string): Promise<InstrumentRow | null> {
@@ -134,22 +135,37 @@ export async function insertInstrument(
   );
 }
 
-export async function updateInstrument(
+// @FollowsBlueprint repository-conditional-claim
+async function findClaimedInstrumentWithin(
+  executor: DatabaseExecutor,
   id: string,
-  updates: InstrumentUpdates,
 ): Promise<InstrumentRow | null> {
-  const database = getDatabase();
-  const [row] = await database
+  const [row] = await executor
     .update(instrumentTable)
-    .set({
-      ...(updates.name === undefined ? {} : { name: updates.name }),
-      ...(updates.family === undefined ? {} : encodeFamily(updates.family)),
-      ...(updates.icon === undefined ? {} : { icon: updates.icon }),
-      ...(updates.position === undefined ? {} : { position: updates.position }),
-    })
+    .set({ name: sql`${instrumentTable.name}` })
     .where(eq(instrumentTable.id, id))
     .returning(PROJECTION);
   return row === undefined ? null : rowToInstrument(row);
+}
+
+export async function updateInstrument(
+  id: string,
+  { seen, ...updates }: InstrumentUpdates,
+): Promise<InstrumentRow | null> {
+  return await getDatabase().transaction(async (executor) => {
+    refuseUnseenChange(seen, updates, (await findClaimedInstrumentWithin(executor, id)) ?? {});
+    const [row] = await executor
+      .update(instrumentTable)
+      .set({
+        ...(updates.name === undefined ? {} : { name: updates.name }),
+        ...(updates.family === undefined ? {} : encodeFamily(updates.family)),
+        ...(updates.icon === undefined ? {} : { icon: updates.icon }),
+        ...(updates.position === undefined ? {} : { position: updates.position }),
+      })
+      .where(eq(instrumentTable.id, id))
+      .returning(PROJECTION);
+    return row === undefined ? null : rowToInstrument(row);
+  });
 }
 
 export async function listPlayersOfInstrument(instrumentId: string): Promise<InstrumentPlayer[]> {

@@ -32,8 +32,14 @@ const STATUS_BY_VIEW = {
   discarded: 'discarded',
 } as const satisfies Readonly<Record<TaskBoardView, Task['status']['kind']>>;
 
+function hasOwnVote(task: Task): boolean {
+  return 'ownVote' in task && task.ownVote !== null;
+}
+
 export function selectTasksOfView(tasks: readonly Task[], view: TaskBoardView): readonly Task[] {
-  return tasks.filter((task) => task.status.kind === STATUS_BY_VIEW[view]);
+  return tasks
+    .filter((task) => task.status.kind === STATUS_BY_VIEW[view])
+    .toSorted((left, right) => Number(hasOwnVote(left)) - Number(hasOwnVote(right)));
 }
 
 const LABEL_KEYS_BY_VIEW = {

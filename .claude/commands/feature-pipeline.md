@@ -1,5 +1,5 @@
 ---
-description: Run the saved `feature-pipeline` workflow, which drives a ratified feature spec from plan → opened PR (`/specification` and the ADRs stay in chat; this command starts when those are done).
+description: Run the saved `feature-pipeline` workflow, which drives a ratified feature spec from plan → opened PR (`/specification` stays in chat; this command starts once the go is given and its ADRs are committed).
 argument-hint: docs/features/<app>/<slug>/spec/spec.md
 ---
 
@@ -16,34 +16,38 @@ To pass what the operator said beyond the spec, give `args` as
 
 ## Before the run
 
-The workflow invokes no `/specification` and writes no ADR. Both need the
-operator and stay in chat. Confirm:
+The workflow invokes no `/specification`, which needs the operator and stays in
+chat. Confirm:
 
 - `docs/features/<app>/<slug>/spec/spec.md` exists, every perspective
   checkbox is ticked, the *Q.O.D.* table is filled, and the operator ratified
-  it.
-- Every ADR-trigger candidate from the spec has been ratified by the operator
-  and written from `scripts/adr.sh new <slug>`, and the ADRs are committed
-  under `docs/adr/` and named in the spec's *Architectural choices* section.
+  it. Its *Needs from the operator* are proven, its *Success* query has
+  its baseline and its *Go* is dated.
+- Every row of the spec's *Architectural choices*, which the go ratified, has its
+  ADR, written from `scripts/adr.sh new <slug>`, committed under `docs/adr/` and
+  named in that section.
 - The branch the workflow pushes to is checked out, and its working tree is
   clean.
 
-If one is missing, do not run it. The runtime cannot pause for the operator,
-so it would decide in his place (see
+If one is missing, do not run it. After the go nobody asks the operator, so
+a gap in the spec becomes a decision taken without him (see
 [ADR-2026-06-05T2337](../../docs/adr/2026-06-05T2337-dynamic-workflows-for-orchestration.md)).
 The script's first agent checks the same and stops the run when one fails.
 
 ## After the run
 
-The workflow returns one outcome. Act on it:
+The workflow returns one outcome. Act on it. None of them goes to the operator,
+because he gave the go and left. CLAUDE.md's *The go is the last thing you ask*
+says how to decide and the two cases that bring him back.
 
 | Outcome | What the main session does |
 | --- | --- |
-| `pr-opened` (`url`) | Give the operator the URL. The last agent writes no run record, so nothing is left to commit. |
-| `needs-human-input` (`question`, `options`) | Ask the operator that question, then run the workflow again with his answer appended to `directives`. |
-| `needs-human-adr-ratification` (`trigger`) | Have the operator ratify the decision, write the ADR from `scripts/adr.sh new <slug>`, commit it, and run the workflow again. |
-| `needs-operator` (`report`) | Blocking findings remain after the second run of a validator, or an agent could not go on. Give the operator the report path and its findings. He decides each one. |
-| `spec-thin-on-tech-surface` | The spec is too thin to plan from. Deepen it with `/specification`, then run the workflow again. |
+| `pr-opened` (`url`) | Subscribe to the pull request, then run `/check-feature-success`. The last agent writes no run record, so nothing is left to commit. |
+| `spec-not-ready` (`reason`) | The spec phase is not finished. Finish it with `/specification`. |
+| `needs-decision` (`question`, `options`) | Decide, write the row under *Decided after the go*, and run the workflow again with the decision appended to `directives`. |
+| `needs-adr` (`trigger`) | An implementer met a new service, a new secret, a new obligation to a third party or a column such a service drives. A library never stops a run. Decide, write the ADR from `scripts/adr.sh new <slug>`, commit it, add the row under *Decided after the go*, and run the workflow again. |
+| `needs-main-session` (`report`) | Blocking findings remain after the second run of a validator, or an agent could not go on. Read the report, write down and test the premise the failed fixes share, fix, and run the validator again on what changed. |
+| `spec-thin-on-tech-surface` | The spec is too thin to plan from. Close each gap from the code, the mockup and the standards, write it under *Decided after the go*, then run the workflow again. |
 
 A second run resumes from `state.json` in the run folder, as long as `main`
 does not hold that file as it is. It starts at the stage the last finished

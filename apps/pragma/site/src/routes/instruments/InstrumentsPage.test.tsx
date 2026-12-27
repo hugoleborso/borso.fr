@@ -128,12 +128,14 @@ describe('the instruments page', () => {
     fireEvent.click(within(sheet).getByRole('button', { name: 'Save' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe(
-      'The server refused a change. Instruments',
+      'The server refused a change. Instruments · Cello',
     );
     expect(screen.getAllByRole('alert')).toHaveLength(1);
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
-    expect(screen.getByRole('alert').textContent).toBe('The server refused a change. Instruments');
+    expect(screen.getByRole('alert').textContent).toBe(
+      'The server refused a change. Instruments · Cello',
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
     fireEvent.click(screen.getByRole('button', { name: 'Drop this change' }));

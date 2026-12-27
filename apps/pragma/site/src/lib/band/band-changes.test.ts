@@ -9,6 +9,7 @@ import { createBandClient, openPhone } from './band.test-utils';
 import { FakeBandServer, MEMBER_ID, TEST_CHANGES } from './fake-band-server.test-utils';
 import { bandListKey } from './band-lists.core';
 import { NetworkDropError } from '../read-batch.core';
+import { CATALOG_CHANGE_REQUESTS } from '../queries/catalog-change-requests.queries';
 import type { TabLocks } from './change-leader.adapter';
 
 const DAY_MS = 86_400_000;
@@ -281,6 +282,28 @@ describe('the changes of the band', () => {
     server.brokenSongs.clear();
     await phone.editSong('song-1', { title: 'Free' }).answered;
     expect(phone.refusals.listOf(MEMBER_ID)).toEqual([]);
+  });
+
+  it('sends a song created before songs had source tracks again with the body of its first send', async () => {
+    await open({ requests: { createSong: CATALOG_CHANGE_REQUESTS.createSong } });
+    const created = { id: 'song-3', title: 'Zombie', notes: '', defaultLineup: {} };
+    const { songs } = phone.opened.collections;
+    server.brokenSongs.set('songs', 500);
+    phone.changes
+      .change({ request: 'createSong', show: () => void songs.insert(Object(created)) })
+      .answered.catch(() => undefined);
+    await pass(130_000);
+    const [refusal] = phone.refusals.listOf(MEMBER_ID);
+    if (refusal === undefined) throw new Error('nothing was refused');
+    const [first] = server.sent;
+    const triesBefore = server.sent.length;
+    server.brokenSongs.clear();
+    phone.changes.sendAgain(refusal).answered.catch(() => undefined);
+    expect(songs.get('song-3')).toMatchObject({ title: 'Zombie', sourceTracks: [] });
+    await vi.waitFor(() => expect(server.sent.length).toBeGreaterThan(triesBefore));
+    expect(server.sent.at(-1)?.key).toBe(first?.key);
+    expect(JSON.stringify(server.sent.at(-1)?.body)).toBe(JSON.stringify(first?.body));
+    expect(JSON.stringify(first?.body)).toBe(JSON.stringify(created));
   });
 
   it.each([

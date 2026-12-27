@@ -1,6 +1,7 @@
 import { INSTRUMENT_NAME_MAX_LENGTH } from '@domain/input-limits.core';
 import { boolean, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
 import { INSTRUMENT_FAMILIES, INSTRUMENT_ICONS } from '@domain/instrument.core';
 
 export const instrumentTable = pgTable('instrument', {
@@ -35,10 +36,12 @@ export const updateInstrumentSchema = z.object({
   family: instrumentFamilySchema.optional(),
   icon: instrumentIconSchema.optional(),
   position: instrumentPositionSchema.optional(),
+  seen: seenValuesSchema.optional(),
 });
 
 export const instrumentOrderSchema = z.object({
   instrumentIds: z.array(z.guid()),
+  instrumentIdsSeen: z.array(z.guid()).optional(),
 });
 
 export const instrumentIdParamSchema = z.object({ id: z.guid() });

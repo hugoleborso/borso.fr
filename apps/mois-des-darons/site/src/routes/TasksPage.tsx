@@ -44,8 +44,21 @@ export function TasksPage({ member, competition }: ScreenPageProps) {
   const isOver = phase === 'over';
   const view = parseTaskBoardView(place.view);
 
+  const knownTasks = tasks.data?.tasks ?? [];
+  const doneTaskIds = selectDoneTaskIds(knownTasks, successes.data?.successes ?? [], {
+    memberId: member.id,
+    phase,
+    now,
+  });
+
   const startProposing = () => {
     setIsProposing(true);
+  };
+  const stopProposing = () => {
+    setIsProposing(false);
+  };
+  const openTask = (taskId: string) => {
+    openInPlace({ ...place, taskId });
   };
 
   const renderTasks = () => {
@@ -60,24 +73,17 @@ export function TasksPage({ member, competition }: ScreenPageProps) {
         />
       ) : null;
     }
-    const doneTaskIds = selectDoneTaskIds(tasks.data.tasks, successes.data.successes, {
-      memberId: member.id,
-      phase,
-      now,
-    });
-    const openedTask = tasks.data.tasks.find((task) => task.id === place.taskId);
+    const openedTask = knownTasks.find((task) => task.id === place.taskId);
     return (
       <>
         <TaskBoard
-          tasks={tasks.data.tasks}
+          tasks={knownTasks}
           doneTaskIds={doneTaskIds}
           phase={phase}
           now={now}
           view={view}
           onViewChange={showView}
-          onOpenTask={(taskId) => {
-            openInPlace({ ...place, taskId });
-          }}
+          onOpenTask={openTask}
           onPropose={startProposing}
         />
         {openedTask === undefined ? null : (
@@ -85,7 +91,7 @@ export function TasksPage({ member, competition }: ScreenPageProps) {
             key={openedTask.id}
             task={openedTask}
             isDone={doneTaskIds.has(openedTask.id)}
-            reader={{ isAdmin: member.isAdmin, phase, now }}
+            reader={{ memberId: member.id, isAdmin: member.isAdmin, phase, now }}
             onDeclare={() => {
               navigateTo({ ...openScreen('declare'), taskId: openedTask.id });
             }}
@@ -125,15 +131,18 @@ export function TasksPage({ member, competition }: ScreenPageProps) {
       </PageHeader>
       {renderTasks()}
       {isProposing ? (
-        <Sheet
-          title={t('tasks.propose')}
-          onClose={() => {
-            setIsProposing(false);
-          }}
-        >
+        <Sheet title={t('tasks.propose')} onClose={stopProposing}>
           <ProposeTaskForm
+            tasks={knownTasks}
+            doneTaskIds={doneTaskIds}
+            now={now}
+            onOpenTask={(taskId) => {
+              stopProposing();
+              openTask(taskId);
+            }}
+            onGiveUp={stopProposing}
             onProposed={() => {
-              setIsProposing(false);
+              stopProposing();
               showView('voting');
             }}
           />

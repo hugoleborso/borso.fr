@@ -2,10 +2,10 @@
 
 import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { useForm, useSelector } from '@tanstack/react-form';
-import { type JSX, useMemo, useState } from 'react';
+import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
-import { debounce } from '../../lib/debounce.utils';
+import { useSettledValue } from '@borso/shared/settled-value/settled-value.hook';
 import { listChangedFields } from '../../lib/form-values.utils';
 import { useIsOnline } from '../../lib/online-status.hook';
 import { focusFieldAboveKeyboard } from '../../lib/keyboard-reveal.adapter';
@@ -49,12 +49,11 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
   const navigateTo = useNavigateTo();
   const createSong = useCreateSong();
   const { id: newSongId } = useNewRecordId();
-  const [searchedTitle, setSearchedTitle] = useState(initialTitle.trim());
-  const [takenTrack, setTakenTrack] = useState<TakenDeezerTrack | null>(null);
-  const publishSearchedTitle = useMemo(
-    () => debounce((title: string) => setSearchedTitle(title), SEARCH_DEBOUNCE_MS),
-    [],
+  const { settledValue: searchedTitle, settleLater } = useSettledValue(
+    initialTitle.trim(),
+    SEARCH_DEBOUNCE_MS,
   );
+  const [takenTrack, setTakenTrack] = useState<TakenDeezerTrack | null>(null);
   const form = useForm({
     defaultValues: startAddSongDraft(initialTitle),
     onSubmit: async ({ value }) => {
@@ -78,7 +77,7 @@ export function AddSongForm({ initialTitle }: AddSongFormProps): JSX.Element {
 
   const changeTitle = (title: string): void => {
     writeDraft({ ...draft, title, pickedTrack: null });
-    publishSearchedTitle(title.trim());
+    settleLater(title.trim());
   };
 
   const addSong = async (value: AddSongDraft): Promise<void> => {

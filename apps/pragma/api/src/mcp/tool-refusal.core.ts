@@ -3,6 +3,7 @@ import {
   type ReferenceCandidate,
   type ReferenceMatch,
 } from '../helpers/reference/reference.core';
+import { readChangeConflict } from '../helpers/persistence/seen-change.core';
 import type { ToolRefusal } from './mcp.types';
 
 export const LISTED_CANDIDATES_MAX = 10;
@@ -26,7 +27,7 @@ export class ToolRefusedError extends Error {
 }
 
 export function readToolRefusal(error: unknown): ToolRefusal | null {
-  return error instanceof ToolRefusedError ? error.body : null;
+  return error instanceof ToolRefusedError ? error.body : readChangeConflict(error);
 }
 
 function listCandidates(candidates: readonly ReferenceCandidate[]) {

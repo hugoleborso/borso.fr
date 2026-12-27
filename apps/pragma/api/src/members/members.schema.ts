@@ -5,6 +5,7 @@ import {
 } from '@domain/input-limits.core';
 import { pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
 import { referenceSchema } from '../mcp/tool-input.schema';
 
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{3,8}$/;
@@ -46,6 +47,7 @@ export const emailSchema = z
 export const memberContactSchema = z.object({
   phone: phoneSchema.optional(),
   email: emailSchema.optional(),
+  seen: seenValuesSchema.optional(),
 });
 
 export const createMemberSchema = z.object({
@@ -63,14 +65,17 @@ export const updateMemberSchema = z.object({
   avatarS3Key: avatarS3KeySchema.optional(),
   phone: phoneSchema.optional(),
   email: emailSchema.optional(),
+  seen: seenValuesSchema.optional(),
 });
 
 export const memberInstrumentAssignmentSchema = z.object({
   instrumentIds: z.array(z.guid()),
+  instrumentIdsSeen: z.array(z.guid()).optional(),
 });
 
 export const memberIdParamSchema = z.object({ id: z.guid() });
 export const memberReferenceToolInputSchema = z.object({ member: referenceSchema });
 export const memberInstrumentAssignmentToolInputSchema = memberReferenceToolInputSchema.extend({
   instruments: z.array(referenceSchema),
+  instrumentsSeen: z.array(referenceSchema).optional(),
 });

@@ -44,7 +44,7 @@ resolve_paths() {
   PG_PORT=$(( PORT_BASE + (HASH % PORT_RANGE) ))
   # One database per checkout: agents in several worktrees truncated each
   # other's tables (docs/dantotsus/four-worktrees-one-test-database.md).
-  CHECKOUT_ROOT=$(git rev-parse --show-toplevel 2>/dev/null || pwd -P)
+  CHECKOUT_ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
   CHECKOUT_KEY=$(printf '%s' "$CHECKOUT_ROOT" | cksum | awk '{print $1}')
   DB_NAME="${APP_SLUG//-/_}_${DB_PURPOSE}_${CHECKOUT_KEY}"
 }

@@ -3,6 +3,7 @@ import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { concertRegistrationTable } from '../concert-registrations/concert-registrations.schema';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
 import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import { deleteGearOfSessionBeingDeleted } from '../gear-items/gear-items-cascade.service';
 import { sessionSetlistTable } from '../setlists/setlists.schema';
@@ -118,7 +119,14 @@ export async function updateSessionWithin(
   executor: DatabaseExecutor,
   id: string,
   updates: SessionPersistedUpdate,
+  seen?: SeenValues,
 ): Promise<SessionRow | null> {
+  const [stored] = await executor
+    .update(sessionTable)
+    .set({ kind: sql`${sessionTable.kind}` })
+    .where(eq(sessionTable.id, id))
+    .returning(PROJECTION);
+  refuseUnseenChange(seen, updates, stored === undefined ? {} : rowToSession(stored));
   const [row] = await executor
     .update(sessionTable)
     .set(encodeUpdate(updates))

@@ -1,3 +1,4 @@
+import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
 import {
   BAR_CAPACITY_MAX,
   BAR_CITY_MAX_LENGTH,
@@ -9,6 +10,7 @@ import {
 } from '@domain/bar-profile.core';
 import { integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
 import { referenceSchema } from '../mcp/tool-input.schema';
 import { availableSupportSchema, concertMoodSchema } from './bar-support.core';
 
@@ -62,17 +64,16 @@ export const barCreateSchema = z.object({
   availableSupport: barFieldShape.availableSupport.default([]),
 });
 
-export const barUpdateSchema = z.object(barFieldShape).partial();
-const SEARCH_QUERY_MAX = 256;
+export const barUpdateSchema = z.object({ ...barFieldShape, seen: seenValuesSchema }).partial();
 
 export const barSearchQuerySchema = z.object({
-  query: z.string().trim().min(1).max(SEARCH_QUERY_MAX),
+  query: z.string().trim().min(1).max(SEARCH_QUERY_MAX_LENGTH),
 });
 
 export const barIdParamSchema = z.object({ id: z.guid() });
 export const barReferenceToolInputSchema = z.object({ bar: referenceSchema });
 export const barListToolInputSchema = z.object({
-  query: z.string().max(SEARCH_QUERY_MAX).optional(),
+  query: z.string().max(SEARCH_QUERY_MAX_LENGTH).optional(),
   status: z.enum(BAR_STATUSES).optional(),
 });
 export const barSaveToolInputSchema = z

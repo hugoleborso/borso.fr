@@ -2,6 +2,7 @@ import { SKETCH_LANE_NAME_MAX_LENGTH } from '@domain/input-limits.core';
 import { SKETCH_OFFSET_LAST_SECOND, SKETCH_TIMELINE_START_SECONDS } from '@domain/sketch.core';
 import { index, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
 import { hasAnyField } from '../helpers/persistence/partial-update.utils';
 
 const LANE_POSITION_LAST = 1_000;
@@ -53,7 +54,9 @@ export const sketchLaneCreateSchema = z
   })
   .strict();
 
-export const sketchLaneRenameSchema = z.object({ name: laneNameSchema }).strict();
+export const sketchLaneRenameSchema = z
+  .object({ name: laneNameSchema, seen: seenValuesSchema.optional() })
+  .strict();
 
 export const sketchClipCreateSchema = z
   .object({
@@ -65,7 +68,7 @@ export const sketchClipCreateSchema = z
   .strict();
 
 export const sketchClipMoveSchema = z
-  .object({ laneId: z.guid(), offsetSeconds: offsetSecondsSchema })
+  .object({ laneId: z.guid(), offsetSeconds: offsetSecondsSchema, seen: seenValuesSchema })
   .strict()
   .partial()
   .refine(hasAnyField, { message: NOTHING_CHANGED_MESSAGE });

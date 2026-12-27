@@ -15,7 +15,7 @@ returns a new one that replaces it (Spotify's page on refreshing tokens, read
 2026-12-26). So pragma itself receives the token at connection, and pragma
 itself rewrites it now and then. Nobody types it.
 
-Until now pragma's only Spotify secret was the client id and secret, which the
+Before this decision pragma's only Spotify secret was the client id and secret, which the
 operator writes once in an SSM parameter and the API only reads
 (ADR-2026-09-15T2023). That record rejected the database for that secret. The
 question here is where a secret the application writes should live.

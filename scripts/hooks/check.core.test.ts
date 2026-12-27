@@ -67,6 +67,22 @@ describe('renderOutcome', () => {
     });
   });
 
+  it('asks the operator for his permission, with every question', () => {
+    expect(
+      renderOutcome({ hook_event_name: 'PreToolUse' }, [
+        { kind: 'ask', reason: 'first' },
+        { kind: 'context', text: 'ignored once something asks' },
+        { kind: 'ask', reason: 'second' },
+      ]),
+    ).toEqual({
+      exitCode: 0,
+      stdout:
+        '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"ask","permissionDecisionReason":"first\\n\\nsecond"}}',
+      stderr: '',
+      refusals: [],
+    });
+  });
+
   it('joins every context for the event that fired', () => {
     expect(
       renderOutcome({ hook_event_name: 'PostToolUse' }, [

@@ -16,7 +16,7 @@ or, as a last resort, runs later. It is never exempted.
 | The node checks on the commit, in one process | 1 s, plus 250 ms per check past the first | the same | the reviewer |
 | The whole pre-commit hook | 4 s on a typical commit | wall clock, on a machine nothing else uses | the reviewer |
 | The pre-push hook | 60 s for a change confined to one application | wall clock | not gated yet; see the last section |
-| CI on a pull request | 10 min | wall clock of the slowest job | `timeout-minutes: 10` on every job of `ci.yml`, checked by `scripts/ci-runtime-budget.test.ts` |
+| CI on a pull request | 5 min | wall clock of the slowest job | the reviewer. `timeout-minutes: 10` on every job of `ci.yml`, checked by `scripts/ci-runtime-budget.test.ts`, only stops a job at twice the budget |
 | One application's unit suite | 30 s | wall clock | not gated yet; see the last section |
 
 "Reads less" means the check declares its scope, the paths it reads, and runs
@@ -203,7 +203,7 @@ for a push that changes a pure file. Cost is the product, not either factor.
 | Architecture maps and the other reports | not run | not run: on demand only, through `scripts/reports.sh` or by dispatching `architecture.yml` or `pages.yml` |
 | Doc links | staged documents, and every document naming a removed path | `ci.yml` |
 | Named paths exist | staged files, and every file naming a removed path | `ci.yml` |
-| NUL bytes, package scripts, negative claims, racy pipelines, migration SQL, manifests, instruction tools | staged files only | `ci.yml` |
+| NUL bytes, package scripts, racy pipelines, migration SQL, manifests, instruction tools | staged files only | `ci.yml` |
 | Copy length | staged translation catalogues, the texts the commit adds or edits | `ci.yml`, over the branch's changes |
 | Vocabulary paths | when a glossary or an `INVARIANTS.md` changes, a path under `apps/` is removed, or a test a `Held by` line names is edited | `ci.yml` |
 | Application test suites | not run | pre-push runs the tests a push affects; `ci.yml` runs every suite of each changed app in `app-tests (<app>)`, except pragma's database suites, which run in `app-tests (pragma-e2e)` and `app-tests (pragma-assistants)`, each with a Postgres of its own; `full-suite.yml` runs them all on `main` |

@@ -1,4 +1,5 @@
 import { asc, eq, isNotNull, sql } from 'drizzle-orm';
+import type { z } from 'zod';
 import { deleteCredentialsOfMember } from '../auth/credentials.service';
 import { deleteCalendarFeedOfMember } from '../calendar-feeds/calendar-feeds.service';
 import { deleteVotesOfDeletedMember } from '../setlists/voting.service';
@@ -10,6 +11,11 @@ import { deleteAssistantStateOfDeletedMember } from '../oauth/oauth.service';
 import { detachInspirationsOfDeletedMember } from '../inspirations/inspirations.service';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import {
+  mergeSeenSet,
+  refuseUnseenChange,
+  type SeenValues,
+} from '../helpers/persistence/seen-change.core';
 import { selectWrittenRow } from '../helpers/persistence/written-row.utils';
 import { barTable } from '../bars/bars.schema';
 import { instrumentTable } from '../instruments/instruments.schema';
@@ -26,7 +32,11 @@ import {
   resolveInstrumentIcon,
   resolveInstrumentPosition,
 } from '@domain/instrument.core';
-import { memberInstrumentTable, memberTable } from './members.schema';
+import {
+  type memberInstrumentAssignmentSchema,
+  memberInstrumentTable,
+  memberTable,
+} from './members.schema';
 
 export type MemberRow = typeof memberTable.$inferSelect;
 
@@ -111,29 +121,40 @@ export async function insertMember(
   return written.row;
 }
 
-export async function updateMember(
-  id: string,
-  updates: Partial<MemberPersistedShape>,
+// @FollowsBlueprint repository-conditional-claim
+async function findClaimedMemberWithin(
+  executor: DatabaseExecutor,
+  memberId: string,
 ): Promise<MemberRow | null> {
-  const database = getDatabase();
-  const [row] = await database
+  const [claimed] = await executor
     .update(memberTable)
-    .set(updates)
-    .where(eq(memberTable.id, id))
+    .set({ firstName: sql`${memberTable.firstName}` })
+    .where(eq(memberTable.id, memberId))
     .returning(MEMBER_PROJECTION);
-  return row ?? null;
+  return claimed ?? null;
 }
 
 export async function didClaimMemberWithin(
   executor: DatabaseExecutor,
   memberId: string,
 ): Promise<boolean> {
-  const claimed = await executor
-    .update(memberTable)
-    .set({ firstName: sql`${memberTable.firstName}` })
-    .where(eq(memberTable.id, memberId))
-    .returning({ id: memberTable.id });
-  return claimed.length > 0;
+  return (await findClaimedMemberWithin(executor, memberId)) !== null;
+}
+
+export async function updateMember(
+  id: string,
+  updates: Partial<MemberPersistedShape>,
+  seen?: SeenValues,
+): Promise<MemberRow | null> {
+  return await runInOneMemberTransaction(async (executor) => {
+    refuseUnseenChange(seen, updates, (await findClaimedMemberWithin(executor, id)) ?? {});
+    const [row] = await executor
+      .update(memberTable)
+      .set(updates)
+      .where(eq(memberTable.id, id))
+      .returning(MEMBER_PROJECTION);
+    return row ?? null;
+  });
 }
 
 export async function deleteMemberWithLinks(id: string): Promise<DeletionOutcome> {
@@ -234,25 +255,40 @@ export async function listAllMemberInstruments(): Promise<MemberInstrumentLink[]
     .orderBy(asc(memberInstrumentTable.memberId), asc(memberInstrumentTable.instrumentId));
 }
 
-export type MemberInstrumentsReplacement = 'replaced' | 'member-not-found' | 'instrument-not-found';
+export type MemberInstrumentsReplacement =
+  | { readonly kind: 'replaced'; readonly instrumentIds: readonly string[] }
+  | { readonly kind: 'member-not-found' }
+  | { readonly kind: 'instrument-not-found' };
+
+export type MemberInstrumentsAssignment = Readonly<
+  z.infer<typeof memberInstrumentAssignmentSchema>
+>;
 
 export async function replaceMemberInstruments(
   memberId: string,
-  instrumentIds: readonly string[],
+  { instrumentIds, instrumentIdsSeen }: MemberInstrumentsAssignment,
 ): Promise<MemberInstrumentsReplacement> {
-  return await runInOneMemberTransaction(async (transaction) => {
-    const areInstrumentsClaimed = await didClaimInstrumentsWithin(transaction, instrumentIds);
-    if (!areInstrumentsClaimed) return 'instrument-not-found';
-    const isMemberClaimed = await didClaimMemberWithin(transaction, memberId);
-    if (!isMemberClaimed) return 'member-not-found';
-    await transaction
-      .delete(memberInstrumentTable)
-      .where(eq(memberInstrumentTable.memberId, memberId));
-    if (instrumentIds.length > 0) {
-      await transaction
-        .insert(memberInstrumentTable)
-        .values(instrumentIds.map((instrumentId) => ({ memberId, instrumentId })));
-    }
-    return 'replaced';
-  });
+  return await runInOneMemberTransaction(
+    async (transaction): Promise<MemberInstrumentsReplacement> => {
+      const areInstrumentsClaimed = await didClaimInstrumentsWithin(transaction, instrumentIds);
+      if (!areInstrumentsClaimed) return { kind: 'instrument-not-found' };
+      const isMemberClaimed = await didClaimMemberWithin(transaction, memberId);
+      if (!isMemberClaimed) return { kind: 'member-not-found' };
+      const stored = await transaction
+        .delete(memberInstrumentTable)
+        .where(eq(memberInstrumentTable.memberId, memberId))
+        .returning({ instrumentId: memberInstrumentTable.instrumentId });
+      const merged = mergeSeenSet(
+        instrumentIdsSeen,
+        instrumentIds,
+        stored.map(({ instrumentId }) => instrumentId),
+      );
+      if (merged.length > 0) {
+        await transaction
+          .insert(memberInstrumentTable)
+          .values(merged.map((instrumentId) => ({ memberId, instrumentId })));
+      }
+      return { kind: 'replaced', instrumentIds: merged };
+    },
+  );
 }

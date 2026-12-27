@@ -23,6 +23,10 @@ permissions:
 # in Sep 2026. Drop this once every action below ships a Node-24 release.
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  # git waits forever on a connection that went silent. With a limit the fetch
+  # fails after 30 s, and actions/checkout tries it again.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 30
 
 jobs:
   build:
@@ -132,6 +136,8 @@ jobs:
       # away from the tool and fails silently forever, because nobody runs the
       # command it warned them off. Mirrors the pre-commit hook.
       - run: ./scripts/check-negative-claims-are-dated.sh
+      # No living document states a moment. Mirrors the pre-commit hook.
+      - run: ./scripts/check-docs-state-no-moment.sh
       # Every knowledge entry declares the paths, commands or output it applies
       # to, so a hook can deliver it. Mirrors the pre-commit hook.
       - run: ./scripts/check-knowledge-triggers.sh

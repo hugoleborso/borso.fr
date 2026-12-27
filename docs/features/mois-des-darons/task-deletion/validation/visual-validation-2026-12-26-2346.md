@@ -1,0 +1,37 @@
+# Visual validation — The author of a task deletes it while it is at the vote
+
+- Spec: [`../spec/spec.md`](../spec/spec.md)
+- App: mois-des-darons, at http://localhost:5182/ (production build, commit e7f57fcd8)
+- Run at: 2026-12-26T23:59:11Z
+- Tooling: agent-browser 0.45.1
+- Continues: [`visual-validation-2026-12-26-2324.md`](visual-validation-2026-12-26-2324.md)
+
+## Test data
+
+The data is the *Test data* section of [the first report](visual-validation-2026-12-26-2324.md), created again with its scripts. As there, `psql` moved the vote end of one task. One state is added.
+
+| Field, list or state | Bound, and the file that holds it | Values |
+|---|---|---|
+| Task deleted elsewhere, then the list refreshes with no press | none | the author with the question open, the author on the detail, another member on the detail |
+
+## Assertions
+
+| # | From | Assertion | Action | Evidence | Verdict |
+|---|---|---|---|---|---|
+| 07b | Behaviour 7 | For an admin the button steps aside while the limit choice is open | Tap `Changer la limite`, then tap it again | Button gone, then back: `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/07-admin-own-375x812.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/07-admin-limit-open-375x812.png` | PASS |
+| 07c | Behaviour 7 | The sheet still fits at 375 by 540 and at 375 by 553 with every error it can show | The 10 admin tasks of the test data, each with the field error, the vote failure, the limit open, and both failures at once | No sheet scrolls at either size. Tightest title, both errors: body 418/418 px at 540, 422/422 px at 553. `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/inv-admin-both-errors-375x540.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/D1-admin-caps-voted-375x553.png` | PASS |
+| 07e | Behaviour 7 | Once deleted, the detail closes and the list no longer holds the task | Tap the bin, then `Supprimer` | No dialog open, title absent from the screen and from the API, address `?ecran=taches&vue=au-vote`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/07-after-deletion-375x812.png` | PASS |
+| 08a | Behaviour 8 | When the deletion is refused, the question stays open and says why. The vote may end while the question is open: the button stays live, and pressing it says « Le vote est clos. » | Confirm after two refusals, after the vote ran out, after the month, and with the request aborted | « Le vote est clos. » twice, « Le mois est terminé. », « Pas de réseau. Vérifie ta connexion et réessaie. »: `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/08-vote-closed-375x812.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/D2-after-press-375x812.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/08-month-over-375x812.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/08-offline-375x812.png`. A retry once the network is back deletes the task | PASS |
+| 08b | Behaviour 8 | A task already deleted from another device: its detail closes as after a deletion, and the address no longer names it | Delete through the API with the question open, then press `Supprimer` | No dialog, title absent, address `?ecran=taches&vue=au-vote`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/08-gone-elsewhere-375x812.png`. Without the press, see D4 | PASS |
+| I2 | Invariant | No scroll: task detail | 60 states of the detail measured on the six sizes and at 375 × 540, then `screens.ts` on the tightest one | No scroll on the sizes that must fit. At 320 × 568 and 667 × 375 the scroll reaches `Voter`: `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/I2/375x553.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/I2/390x650.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/I2/412x720.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/I2/1280x720.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/I2-scrolled-320x568.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/I2-scrolled-667x375.png` | PASS |
+| I3 | Invariant | No scroll: deletion question | Measured alone and with its longest error on the same sizes, then `screens.ts` with the error | Fits everywhere, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/I3/375x553.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/I3/320x568.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/I3/667x375.png` | PASS |
+| D1 | Seen | The admin's sheet fits at 375 × 553 with both errors | Real taps on the task titled `WWWWWWWW ` × 9 with points voted: fail a vote, open the limit, fail a limit change | Title on three lines, body 422/422 px, `Voter` ends at 540 px of 553, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/D1-admin-caps-voted-375x553.png` | PASS |
+| D2 | Seen | The question answers when the vote ends while it is open | Open the question 25 seconds before the vote ends, wait, then press `Supprimer` | The button stays live, then « Le vote est clos. ». Closing the question shows the adopted task: `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/D2-question-after-end-375x812.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/D2-after-press-375x812.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/D2-detail-behind-375x812.png` | PASS |
+| D3 | Seen | After confirming on a task deleted elsewhere, one Back leaves the list, as after a normal deletion | Confirm on a task already deleted, then press Back | Both paths: address `?ecran=taches&vue=au-vote`, and one Back goes to the home screen, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/D3-after-gone.png`, `https://screenshots-pr-<n>.preview.borso.fr/2026-12-26-2346/D3-after-one-back.png` | PASS |
+| D4 | Seen | A task deleted from another device closes its detail and leaves the address, when the list refreshes by itself before any press | Open the detail, with or without the question, delete the task through the API, cut the network and restore it so that the list is read again, then press Back | The sheets close, but the address keeps `&tache=<deleted id>`, and the first Back changes nothing on the screen: `https://raw.githubusercontent.com/hugoleborso/borso.fr/refs/heads/screenshots/claude/mois-des-darons-delete-own-task/docs/features/mois-des-darons/task-deletion/validation/visual-validation-2026-12-26-2346/D4-after-refresh.png`, `https://raw.githubusercontent.com/hugoleborso/borso.fr/refs/heads/screenshots/claude/mois-des-darons-delete-own-task/docs/features/mois-des-darons/task-deletion/validation/visual-validation-2026-12-26-2346/D4-after-one-back.png` | FAIL |
+
+## Notes
+
+- **D4.** It is the defect of the earlier D3, reached by another path. D3 is fixed when the member presses `Supprimer`. When the list is read again first, the detail disappears by itself and `tache` stays in the address. The first Back only drops it, and a second Back leaves the list. Seen in three runs out of three: the author with the question open, the author on the detail alone, and Pantoufle, another member, on the detail. The refresh came from the network returning, 31 seconds after the list was last read. A synthetic `visibilitychange` event gave the same address. Behaviour 8 says of a task deleted from another device that « the address no longer names it ».
+
+## Verdict: FAIL

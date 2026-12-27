@@ -55,6 +55,12 @@ second assumption contradicted a document one `grep` away.
   refused" against "it shows as the furthest level". The owner called two
   questions of this session unclear, and both named an internal notion with
   no example (transcript).
+- **Name the screen and the size.** On PR #595 three sentences of the list of
+  visible changes could not be checked as written: "Four screens cut at 667
+  are whole" named no screen, "takes the room its screen leaves" fitted two
+  readings, and "a phone on its side" named no size while 667 by 375 and 568
+  by 320 behave differently. The first cost a comparison with the base, and
+  the last hid a defect until the next run (reports 0654, 1133 and 1548).
 - **A bullet about the pull request is not behaviour.** C4.2 and D.2 of the
   computed pages spec asked for sentences in the pull request body. The
   validator runs before the pull request exists, so both rows were
@@ -111,3 +117,13 @@ skull-king had no production reader (its stack maps one), that the Better
 Auth instance belonged in a `.adapter.ts` (two gates refused it), that
 `previewable-app.ts` changed (only its test did), and a log field the spec
 named differently. Cite the `file:line` a plan claim about the code rests on.
+
+## A control or a sentence the spec takes for granted
+
+The spec of PR #593 said "Signing out erases it", and pragma has no control
+that signs out. It also said a press "says it needs the network, as today",
+and quoted no sentence, while the screens say something else. Five visual
+reports carried the first as UNVERIFIABLE and three wrote a note on the second.
+Before a bullet names a control or a message, `grep` the site and its locale
+files for it, then quote the text or say the control is to be built.
+`scripts/check-docs-state-no-moment.sh` refuses "as today".

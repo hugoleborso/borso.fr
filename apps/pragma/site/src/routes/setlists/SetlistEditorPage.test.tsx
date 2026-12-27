@@ -132,11 +132,42 @@ describe('the setlist editor page', () => {
         .map((tab) => tab.textContent),
     ).toEqual(['Songs', 'Lineup', 'My part']);
     expect(document.querySelector('[data-fits-screen]')).toBeNull();
+    expect(title.closest('section')?.classList.contains('low-phone:pt-0')).toBe(true);
     fireEvent.click(within(header).getByRole('tab', { name: 'Lineup' }));
     expect(document.querySelector('[data-fits-screen]')).not.toBeNull();
     expect(within(header).getByRole('tab', { name: 'Lineup' }).getAttribute('aria-selected')).toBe(
       'true',
     );
+  });
+
+  it('folds the header and the vote over a scrolled line-up, until another tab is chosen', async () => {
+    stubSetlistApi(undefined, {
+      '/api/setlists': { setlists: [{ ...SETLIST, status: 'voting' }] },
+      '/api/members': { members: [{ id: 'tom', firstName: 'Tom', color: '#3a9b9b' }] },
+      '/api/instruments': {
+        instruments: [{ id: 'bass', name: 'Bass', icon: 'bass', position: 0, family: 'strings' }],
+      },
+      '/api/songs': { songs: SONGS.map((row) => ({ ...row, defaultLineup: { tom: ['bass'] } })) },
+    });
+    renderEditorPage();
+    const vote = await screen.findByRole('link', { name: /vote/iu });
+    const listFolded = (): boolean[] =>
+      [screen.getByText(/^2\ssongs/u), vote].map(
+        (element) => element.closest('[data-folded=true]') !== null,
+      );
+    fireEvent.click(screen.getByRole('tab', { name: 'Lineup' }));
+    await waitFor(() => expect(document.querySelector('[data-lineup-grid]')).not.toBeNull());
+    const lineup = document.querySelector('[data-lineup-grid]');
+    if (lineup === null) throw new Error('no line-up');
+    expect(listFolded()).toEqual([false, false]);
+    Object.defineProperty(lineup, 'scrollHeight', { value: 900 });
+    lineup.scrollTop = 60;
+    fireEvent.scroll(lineup);
+    expect(listFolded()).toEqual([true, true]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Lineup' }));
+    expect(listFolded()).toEqual([true, true]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Songs' }));
+    expect(listFolded()).toEqual([false, false]);
   });
 
   it('names the concert once, on the way back to it, and not again under the title', async () => {
@@ -193,9 +224,9 @@ describe('the setlist editor page', () => {
   });
 
   it.each([
-    ['Notes', 'Slow', 'Slow intro', { notes: 'Slow intro' }],
-    ['Key', 'D', 'Dm', { keyOverride: 'Dm' }],
-    ['Capo', '1', '2', { capo: 2 }],
+    ['Notes', 'Slow', 'Slow intro', { notes: 'Slow intro', seen: { notes: 'Slow' } }],
+    ['Key', 'D', 'Dm', { keyOverride: 'Dm', seen: { keyOverride: 'D' } }],
+    ['Capo', '1', '2', { capo: 2, seen: { capo: 1 } }],
   ])(
     'sends what was typed in %s during a save once the sheet is closed',
     async (label, firstText, lastText, sentPatch) => {
@@ -241,7 +272,7 @@ describe('the setlist editor page', () => {
     await new Promise((resolve) => setTimeout(resolve, TEXT_SAVE_PAUSE_MS));
     energyAnswer.resolve(jsonResponse({ error: 'refused' }, 422));
     await waitFor(() => expect(sent).toHaveLength(2), { timeout: 3_000 });
-    expect(sent[1]).toStrictEqual({ capo: 2 });
+    expect(sent[1]).toStrictEqual({ capo: 2, seen: { capo: null } });
     await flushTasks();
     expect(screen.getByText('The server refused a change.')).toBeTruthy();
   });

@@ -1,9 +1,10 @@
 /** @Feature audience-voting */
 
-import { type JSX, useMemo, useState } from 'react';
+import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
+import { type JSX, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
-import { debounce } from '../../lib/debounce.utils';
+import { useSettledValue } from '@borso/shared/settled-value/settled-value.hook';
 import { useSuggestionSearch, useSuggestSong } from '../../lib/queries/audience.queries';
 import { Icon } from '../atoms/Icon';
 import { composeClassName } from '../atoms/class-name.utils';
@@ -27,25 +28,21 @@ export interface SuggestSongFieldProps {
 export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldProps): JSX.Element {
   const { t } = useTranslation();
   const [typedQuery, setTypedQuery] = useState('');
-  const [settledQuery, setSettledQuery] = useState('');
-  const publishSettledQuery = useMemo(
-    () => debounce((nextQuery: string) => setSettledQuery(nextQuery), DEBOUNCE_MS),
-    [],
-  );
+  const { settledValue: settledQuery, settleLater, settleNow } = useSettledValue('', DEBOUNCE_MS);
   const search = useSuggestionSearch(settledQuery);
   const searchFailure = useFailureSaid(search.error);
   const suggestSong = useSuggestSong();
 
   const changeQuery = (nextQuery: string): void => {
     setTypedQuery(nextQuery);
-    publishSettledQuery(nextQuery.trim());
+    settleLater(nextQuery.trim());
   };
 
   const pickResult = (trackId: string): void => {
     if (ballotToken === null) return;
     suggestSong.mutate({ sessionId, trackId, ballotToken });
     setTypedQuery('');
-    setSettledQuery('');
+    settleNow('');
   };
 
   const outcome = selectSuggestionOutcome({
@@ -57,7 +54,6 @@ export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldPro
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="font-display text-title text-ink m-0">{t('audience.suggestTitle')}</h2>
       <Autocomplete inputValue={typedQuery} onInputChange={changeQuery} disableAutoFocusFirst>
         <SearchField
           aria-label={t('audience.suggestTitle')}
@@ -67,7 +63,11 @@ export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldPro
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft pointer-events-none">
             <Icon name="search" />
           </span>
-          <Input placeholder={t('audience.suggestPlaceholder')} className={SEARCH_INPUT_CLASS} />
+          <Input
+            maxLength={SEARCH_QUERY_MAX_LENGTH}
+            placeholder={t('audience.suggestPlaceholder')}
+            className={SEARCH_INPUT_CLASS}
+          />
         </SearchField>
         {outcome.messageKey === null ? null : (
           <p
@@ -78,7 +78,7 @@ export function SuggestSongField({ sessionId, ballotToken }: SuggestSongFieldPro
             {t(outcome.messageKey)}
           </p>
         )}
-        {search.data === undefined ? null : (
+        {search.data === undefined || search.data.hits.length === 0 ? null : (
           <ListBox
             aria-label={t('audience.suggestTitle')}
             items={search.data.hits}

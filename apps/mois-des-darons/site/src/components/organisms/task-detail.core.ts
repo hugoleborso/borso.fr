@@ -3,6 +3,7 @@ import { selectTimeLeft } from '../../lib/countdown.core';
 import type { Task } from '../../lib/queries/tasks.queries';
 
 export interface TaskReader {
+  readonly memberId: string;
   readonly isAdmin: boolean;
   readonly phase: CompetitionPhase;
   readonly now: Date;
@@ -13,19 +14,26 @@ export type VoteSection =
   | { readonly kind: 'own'; readonly ownVote: Vote | null; readonly canVote: boolean }
   | { readonly kind: 'revealed'; readonly votes: Extract<Task, { votes: unknown }>['votes'] };
 
+function isVoteOpen({ status }: Task, now: Date): boolean {
+  return status.kind === 'voting' && selectTimeLeft(status.closesAt, now)?.unit !== 'none';
+}
+
 // @FollowsBlueprint core-view-intent
 export function selectVoteSection(task: Task, { isAdmin, phase, now }: TaskReader): VoteSection {
   if ('votes' in task) {
     return task.votes.length === 0 ? { kind: 'none' } : { kind: 'revealed', votes: task.votes };
   }
-  const isVoteOpen = selectTimeLeft(task.status.closesAt, now)?.unit !== 'none';
-  const canVote = isAdmin && phase !== 'over' && isVoteOpen;
+  const canVote = isAdmin && phase !== 'over' && isVoteOpen(task, now);
   if (!canVote && task.ownVote === null) return { kind: 'none' };
   return { kind: 'own', ownVote: task.ownVote, canVote };
 }
 
 export function canChangeLimit(task: Task, { isAdmin, phase }: TaskReader): boolean {
   return isAdmin && phase !== 'over' && task.status.kind !== 'discarded';
+}
+
+export function canDeleteTask(task: Task, { memberId, phase, now }: TaskReader): boolean {
+  return task.proposedBy.memberId === memberId && phase !== 'over' && isVoteOpen(task, now);
 }
 
 export type DeclarationStep = 'none' | 'done' | 'declare';

@@ -5,7 +5,7 @@ application. Use them in skills, hooks, scripts, commits and specs. Each
 application's own nouns are in its own glossary, listed under *Glossaries*.
 
 A glossary says what a word means, where it lives and what not to confuse it
-with. The rules a term holds sit elsewhere: for an application, in the
+with. The rules a term holds sit elsewhere: for an application, its business rules in the
 `INVARIANTS.md` of the folder the term lives in; for the repository, in
 `CLAUDE.md` and the standard or skill each term's `Lives in:` names.
 `scripts/check-vocabulary-paths.sh` checks every `Lives in:` path here.
@@ -58,8 +58,8 @@ application imports.
 ## Preview
 
 The copy of an application a pull request deploys at
-`https://<app>-pr-<n>.preview.borso.fr`, which is how the operator validates a
-change.
+`https://<app>-pr-<n>.preview.borso.fr`, which is where a session checks a
+change. It writes nothing outside itself.
 
 Lives in: `.github/workflows/preview.yml`
 
@@ -77,12 +77,23 @@ gate can hold.
 
 ## Invariant
 
+A rule that stays true across the whole codebase, in every application, such as
+one wide event per request or no scroll but one list. A rule of one application
+is never an invariant.
+
+Lives in: `CLAUDE.md`
+
+Not to be confused with: a business rule, which belongs to one application,
+although the files that hold business rules are named `INVARIANTS.md`.
+
+## Business rule
+
 A property of an application's stored data, or a duty of every write, that
 each write must keep whichever path makes it: a route, an assistant tool, a
 script, or two requests at once. Telling the open screens what changed is such
 a duty. A new write path can break it without touching the code that keeps it
 today, so it is written down for the agent who adds that path. One mailbox
-signs up once per concert is an invariant. Tonight's concert stays open all
+signs up once per concert is a business rule. Tonight's concert stays open all
 evening is not: one route computes it, and its test already says so.
 
 Lives in: `docs/standards/01-naming.md`
@@ -93,13 +104,13 @@ which is about what a screen shows.
 
 ## Product invariant
 
-A rule every screen of every application keeps, whatever its feature: no
+An invariant about what a screen shows. A rule every screen of every application keeps, whatever its feature: no
 unnecessary or long text, and no scroll except through one list of the same
 elements or a long text opened on purpose in its own viewer.
 
 Lives in: `docs/standards/05-frontend-architecture.md`
 
-Not to be confused with: an invariant, which is about stored data and writes.
+Not to be confused with: a business rule, which is about stored data and writes.
 
 ## Andon
 

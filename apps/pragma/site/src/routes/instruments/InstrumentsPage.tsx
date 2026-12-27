@@ -115,7 +115,10 @@ export function InstrumentsPage(): JSX.Element {
         onSelect={editInstrument}
         onDelete={setPendingDeletionId}
         onReorder={(orderedInstrumentIds) =>
-          reorder.mutate({ instrumentIds: [...orderedInstrumentIds] })
+          reorder.mutate({
+            instrumentIds: [...orderedInstrumentIds],
+            instrumentIdsSeen: rows.map((row) => row.id),
+          })
         }
       />
       {edited === null ? null : (

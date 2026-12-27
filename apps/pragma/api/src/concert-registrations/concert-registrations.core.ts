@@ -12,7 +12,11 @@ import {
   type RegistrationListEntry,
   type WishedSongView,
 } from './concert-registrations.types';
-import type { AnnouncementUpdateShape } from './concert-registrations.repository';
+import { readConcertPrizeIcon } from '@domain/concert-prize.core';
+import type {
+  AnnouncementUpdateShape,
+  ConcertAnnouncementRow,
+} from './concert-registrations.repository';
 import type { announcementPatchSchema } from './concert-registrations.schema';
 
 const MIDNIGHT_HOUR = 0;
@@ -64,6 +68,12 @@ export interface BuildPosterObjectKeyParams {
 export function buildPosterObjectKey(params: BuildPosterObjectKeyParams): string {
   const extension = EXTENSION_BY_POSTER_CONTENT_TYPE[params.contentType];
   return `${POSTER_OBJECT_PREFIX}/${params.sessionId}/${params.randomId}.${extension}`;
+}
+
+export function buildPosterAddress(sessionId: string, objectKey: string | null): string | null {
+  if (objectKey === null) return null;
+  const fileName = objectKey.slice(objectKey.lastIndexOf('/') + 1);
+  return `/api/concert-registrations/concerts/${sessionId}/poster?file=${encodeURIComponent(fileName)}`;
 }
 
 export function isPosterKeyAcceptable(
@@ -161,12 +171,22 @@ export function decideDraw(params: DrawParams): Draw | Refused {
   };
 }
 
+// @FollowsBlueprint core-projection
+export function describeAnnouncement(concert: ConcertAnnouncementRow) {
+  return {
+    message: concert.publicMessage,
+    posterS3Key: concert.posterS3Key,
+    prizeLabel: concert.prizeLabel,
+    prizeIcon: readConcertPrizeIcon(concert.prizeIcon),
+  };
+}
+
 export type AnnouncementChanges = Readonly<z.infer<typeof announcementPatchSchema>>;
 
 export function toAnnouncementUpdate({
   message,
   ...columnsNamedAlike
-}: AnnouncementChanges): AnnouncementUpdateShape {
+}: Omit<AnnouncementChanges, 'seen'>): AnnouncementUpdateShape {
   return {
     ...columnsNamedAlike,
     ...(message === undefined ? {} : { publicMessage: message }),

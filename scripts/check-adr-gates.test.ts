@@ -70,12 +70,22 @@ describe('check-adr-numbers-resolve.sh', () => {
 });
 
 describe('check-adr-criteria.sh', () => {
-  it('passes a recent record whose operator named a criterion before the decision', () => {
+  it('passes a recent record that says who raised each criterion before the decision', () => {
     const records = {
       '2026-11-11T1318-wide-events.md': `# ADR-2026-11-11T1318: Wide events\n\n${CRITERIA_SECTION}\n`,
     };
 
     expect(runGate('check-adr-criteria.sh', records)).toBe(0);
+  });
+
+  it('passes a record an agent wrote alone, and refuses one that hides who raised its criteria', () => {
+    const heading = '# ADR-2026-11-11T1318: Wide events\n\n';
+    const name = '2026-11-11T1318-wide-events.md';
+    const byAuthor = CRITERIA_SECTION.replace('| operator |', '| author |');
+    const unsigned = CRITERIA_SECTION.replace('| Raised by |', '| Weight |');
+
+    expect(runGate('check-adr-criteria.sh', { [name]: `${heading}${byAuthor}\n` })).toBe(0);
+    expect(runGate('check-adr-criteria.sh', { [name]: `${heading}${unsigned}\n` })).toBe(1);
   });
 
   it('refuses a recent record with no criteria', () => {
