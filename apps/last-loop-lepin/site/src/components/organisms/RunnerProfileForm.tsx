@@ -1,5 +1,5 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { reopenRecord } from '../../lib/changed-fields.utils';
 import { selectLabel } from '../../lib/label.utils';
@@ -95,7 +95,10 @@ export function RunnerProfileForm({
         }}
       />
       {listPresent(shownFailure).map((key) => (
-        <ErrorText key={key}>{t(key, { values: storedValues })}</ErrorText>
+        <Fragment key={key}>
+          <ShrinkingGap />
+          <ErrorText>{t(key, { values: storedValues })}</ErrorText>
+        </Fragment>
       ))}
       <ShrinkingGap />
       <FormGapsNote gaps={gaps} />

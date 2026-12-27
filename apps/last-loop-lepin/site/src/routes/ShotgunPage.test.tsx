@@ -244,15 +244,17 @@ describe('ShotgunPage', () => {
       }
       for (const box of screen.queryAllByRole('checkbox')) await userEvent.click(box);
       const list = await screen.findByRole('list', { name: english.shotgun.claim.list });
-      const given = "short:in-[:has([data-refusal^='common.changed-meanwhile'])]:";
+      const given = "in-[:has([data-refusal^='common.changed-meanwhile'])]:";
       expect(list.className).toContain(`${given}min-h-[48px]`);
-      expect(list.parentElement?.className).toContain(`${given}shrink-[999]`);
+      expect(list.className).toContain(`${given}shrink-[999]`);
+      expect(list.parentElement?.className).toContain(`${given}contents`);
       const save = screen.getByRole('button', { name: button });
       await userEvent.click(save);
       await screen.findByText(english.registration.error['request-withdrawn']);
       expect(isRoomGiven()).toBe(false);
       await userEvent.click(save);
-      await screen.findByText(/^Changed meanwhile/);
+      const refusal = await screen.findByText(/^Changed meanwhile/);
+      expect(refusal.previousElementSibling?.getAttribute('aria-hidden')).toBe('true');
       expect(isRoomGiven()).toBe(true);
       await userEvent.click(screen.getByRole('button', { name: nextAction }));
       await screen.findByText(nextRefusal);

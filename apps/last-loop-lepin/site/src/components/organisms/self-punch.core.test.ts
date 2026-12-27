@@ -7,6 +7,7 @@ import {
   readValidatedLoopIndex,
   canConfirmSelfPunch,
   selectFailureEvent,
+  selectPunchFailureKey,
   selectRejectionEvent,
   type SelfPunchState,
 } from './self-punch.core';
@@ -248,6 +249,17 @@ describe('selectFailureEvent', () => {
       type: 'server-business-error',
       reason: 'sign-in-required',
     });
+  });
+});
+
+describe('selectPunchFailureKey', () => {
+  it.each([
+    [new TypeError('Failed to fetch'), 'self-punch.interrupted'],
+    [new ApiError(422, { error: 'out-of-zone' }), 'self-punch.interrupted'],
+    [new ApiError(409, { error: 'race-finished' }), 'self-punch.rejected.race-finished'],
+    [new ApiError(401, { error: 'sign-in required' }), 'self-punch.rejected.sign-in-required'],
+  ])('names the punch that %s refused as %s', (error, key) => {
+    expect(selectPunchFailureKey(error)).toBe(key);
   });
 });
 

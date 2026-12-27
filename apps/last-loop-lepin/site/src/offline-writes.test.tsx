@@ -997,8 +997,25 @@ describe('a write the network refuses', () => {
     await tap(french['self-punch']['confirm-action']);
     expect(listAlerts()).toEqual([]);
     await loseNetwork();
-    await closePunch();
     expect(listAlerts()).toEqual([]);
+    await closePunch();
+    expect(listAlerts()).toEqual([french['self-punch'].interrupted]);
+  });
+
+  it('says once on the live page that a punch failed when its dialog closed before the answer', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/', RACE_DAY);
+    await tap(french.live.focus.punch);
+    await tap(french['self-punch']['confirm-action']);
+    await tap(french['self-punch'].dismiss);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await loseNetwork();
+    expect(await readAlert()).toBe(french['self-punch'].interrupted);
+    await tap(french.live.focus.punch);
+    expect(screen.queryByRole('alert')).toBeNull();
+    await tap(french['self-punch']['confirm-action']);
+    await tap(french['self-punch'].dismiss);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('shows one failure at a time to an organiser, the latest', async () => {

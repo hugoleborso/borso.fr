@@ -106,6 +106,21 @@ const BUSINESS_REASONS: readonly SelfPunchBusinessReason[] = [
   'ran-by-not-in-team',
 ];
 
+export const REJECTION_KEY_BY_REASON = {
+  'race-not-started': 'self-punch.rejected.race-not-started',
+  'race-finished': 'self-punch.rejected.race-finished',
+  'already-punched-this-loop': 'self-punch.rejected.already-punched-this-loop',
+  'runner-not-in-race': 'self-punch.rejected.runner-not-in-race',
+  'not-your-bib': 'self-punch.rejected.not-your-bib',
+  'ran-by-required': 'self-punch.rejected.ran-by-required',
+  'ran-by-not-in-team': 'self-punch.rejected.ran-by-not-in-team',
+  'sign-in-required': 'self-punch.rejected.sign-in-required',
+} as const satisfies Readonly<Record<SelfPunchBusinessReason, string>>;
+
+export type SelfPunchFailureKey =
+  | (typeof REJECTION_KEY_BY_REASON)[SelfPunchBusinessReason]
+  | 'self-punch.interrupted';
+
 const UNAUTHORISED_STATUS = 401;
 
 const OUT_OF_ZONE_ERROR = 'out-of-zone';
@@ -136,6 +151,12 @@ export function selectFailureEvent(error: unknown): SelfPunchEvent {
   }
   if (error instanceof ApiError) return selectRejectionEvent(error.body);
   return { type: 'network-error' };
+}
+
+export function selectPunchFailureKey(error: unknown): SelfPunchFailureKey {
+  const event = selectFailureEvent(error);
+  if (event.type !== 'server-business-error') return 'self-punch.interrupted';
+  return REJECTION_KEY_BY_REASON[event.reason];
 }
 
 export function canConfirmSelfPunch(

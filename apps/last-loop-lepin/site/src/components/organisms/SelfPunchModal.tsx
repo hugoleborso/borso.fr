@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 import { useSignedInAccount } from '../../lib/queries/auth';
-import { useSelfPunch } from '../../lib/queries/punches';
+import type { useSelfPunch } from '../../lib/queries/punches';
 import { useMyRegistration } from '../../lib/queries/registration.queries';
 import type { RankedRunnerDto, TeamMemberDto } from '../../lib/race.types';
 import type { LiveAction } from './live-failure.core';
@@ -24,6 +24,7 @@ interface SelfPunchModalProps {
   readonly runner: RankedRunnerDto;
   readonly editionSlug: string;
   readonly loopIndex: number;
+  readonly punch: ReturnType<typeof useSelfPunch>;
   readonly onAttempt: (action: LiveAction) => void;
   readonly onClose: () => void;
 }
@@ -39,6 +40,7 @@ export function SelfPunchModal({
   runner,
   editionSlug,
   loopIndex,
+  punch,
   onAttempt,
   onClose,
 }: SelfPunchModalProps) {
@@ -47,7 +49,6 @@ export function SelfPunchModal({
     nextStep(initialSelfPunchState, { type: 'open', runner, loopIndex }),
   );
   const [ranBySlotIndex, setRanBySlotIndex] = useState<number | null>(null);
-  const selfPunch = useSelfPunch();
   const signedIn = useSignedInAccount();
   const registration = useMyRegistration(editionSlug, (signedIn.data?.account ?? null) !== null);
   const relayMembers = registration.data?.registration?.team?.members ?? NO_RELAY_MEMBERS;
@@ -55,7 +56,7 @@ export function SelfPunchModal({
   function confirmPunch(): void {
     onAttempt('punch');
     setState((current) => nextStep(current, { type: 'confirm-tap' }));
-    selfPunch.mutate(
+    punch.mutate(
       {
         editionSlug,
         runnerSlug: runner.runner.slug,

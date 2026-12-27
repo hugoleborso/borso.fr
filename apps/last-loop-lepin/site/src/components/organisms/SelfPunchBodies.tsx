@@ -13,6 +13,7 @@ import { Icon } from '../atoms/Icon';
 import { Show } from '../atoms/Show';
 import {
   canConfirmSelfPunch,
+  REJECTION_KEY_BY_REASON,
   type SelfPunchState,
   type SelfPunchStateKind,
 } from './self-punch.core';
@@ -207,17 +208,6 @@ function InterruptedBody({ onClose }: BodyProps) {
     </>
   );
 }
-
-const REJECTION_KEY_BY_REASON = {
-  'race-not-started': 'self-punch.rejected.race-not-started',
-  'race-finished': 'self-punch.rejected.race-finished',
-  'already-punched-this-loop': 'self-punch.rejected.already-punched-this-loop',
-  'runner-not-in-race': 'self-punch.rejected.runner-not-in-race',
-  'not-your-bib': 'self-punch.rejected.not-your-bib',
-  'ran-by-required': 'self-punch.rejected.ran-by-required',
-  'ran-by-not-in-team': 'self-punch.rejected.ran-by-not-in-team',
-  'sign-in-required': 'self-punch.rejected.sign-in-required',
-} as const;
 
 function RejectedBody({ state, onClose }: BodyProps) {
   const { t } = useTranslation();

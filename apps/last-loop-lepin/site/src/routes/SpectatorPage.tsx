@@ -44,6 +44,7 @@ import {
 import { selectPunchLoopIndex } from '@domain/punch-loop.core';
 import { listPresent } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
+import { useSelfPunch } from '../lib/queries/punches';
 import { useApplyPushBell } from '../lib/queries/push.queries';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
 import { useCurrentEdition } from '../lib/queries/editions';
@@ -53,17 +54,13 @@ import { useEditionPassages } from '../lib/queries/passages.queries';
 import { useLiveEvents, useStandings } from '../lib/queries/standings';
 import type {
   LiveEventsDto,
-  RankedRelayTeamDto,
   RankedRunnerDto,
   StationDto,
   StationPassageDto,
 } from '../lib/race.types';
 import { countStandingRunners } from '../lib/runner-status.utils';
 
-const EMPTY_RANKED: readonly RankedRunnerDto[] = [];
-const EMPTY_RELAY_RANKED: readonly RankedRelayTeamDto[] = [];
-const EMPTY_FASTEST_LAP: readonly { readonly runnerSlug: string; readonly durationMs: number }[] =
-  [];
+const EMPTY_STANDINGS: readonly never[] = [];
 const EMPTY_STATIONS: readonly StationDto[] = [];
 const EMPTY_PASSAGES: readonly StationPassageDto[] = [];
 const EMPTY_FOLLOWED: readonly string[] = [];
@@ -84,16 +81,18 @@ export function SpectatorPage() {
   const toggleFollow = useToggleFollow(racingSlug);
   const [latestAction, setLatestAction] = useState<LiveAction>('follow');
   const sheetBell = useApplyPushBell();
-  const liveAction = { latestAction, onAttempt: setLatestAction, sheetBell };
+  const punch = useSelfPunch();
+  const liveAction = { latestAction, onAttempt: setLatestAction, sheetBell, punch };
   const account = useSignedInAccount().data?.account ?? null;
   const myRegistration = useMyRegistration(racingSlug, account !== null);
   const [chosenSlug, setChosenSlug] = useState<string | null>(null);
   const [punchingRunner, setPunchingRunner] = useState<RankedRunnerDto | null>(null);
   const [isFollowSheetOpen, setIsFollowSheetOpen] = useState(false);
+  const isDialogOpen = isFollowSheetOpen || punchingRunner !== null;
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
 
-  const ranked = standings.data?.standings.ranked ?? EMPTY_RANKED;
-  const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_RELAY_RANKED;
+  const ranked = standings.data?.standings.ranked ?? EMPTY_STANDINGS;
+  const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_STANDINGS;
   const areRunnersRead = standings.data !== undefined;
   const isPositionRead = [events, passages, registrationSettings].every(
     ({ data }) => data !== undefined,
@@ -155,7 +154,7 @@ export function SpectatorPage() {
           events: events.data ?? EMPTY_EVENTS,
           passages: passageRows,
           stations,
-          fastestLap: standings.data?.standings.fastestLap ?? EMPTY_FASTEST_LAP,
+          fastestLap: standings.data?.standings.fastestLap ?? EMPTY_STANDINGS,
         });
         return (
           <Screen width="full" key={raceEdition.slug}>
@@ -174,7 +173,7 @@ export function SpectatorPage() {
               runnersInRace={areRunnersRead ? countStandingRunners(ranked) : null}
               isRaceOver={isOver}
             />
-            <LiveFailure {...liveAction} follow={toggleFollow} isSheetOpen={isFollowSheetOpen} />
+            <LiveFailure {...liveAction} follow={toggleFollow} isDialogOpen={isDialogOpen} />
             <LiveTabs
               panels={{
                 map: (

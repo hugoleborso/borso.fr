@@ -38,13 +38,13 @@ export function UnclaimedRequestPanel({
   const { t } = useTranslation();
   return (
     <section
-      className="flex min-h-0 short:in-[:has([data-refusal^='common.changed-meanwhile'])]:shrink-[999] flex-col gap-3"
+      className="flex min-h-0 in-[:has([data-refusal^='common.changed-meanwhile'])]:contents flex-col gap-3"
       data-testid="unclaimed-request"
     >
       <ul
         aria-label={t('shotgun.claim.list')}
         // eslint-disable-next-line borso/no-vertical-scroll-container -- The receipts of the clicks are the one list of this screen, above a button that stays.
-        className="m-0 flex min-h-[92px] short:in-[:has([data-refusal^='common.changed-meanwhile'])]:min-h-[48px] list-none flex-col gap-3 overflow-y-auto p-0"
+        className="m-0 flex min-h-[92px] in-[:has([data-refusal^='common.changed-meanwhile'])]:min-h-[48px] in-[:has([data-refusal^='common.changed-meanwhile'])]:shrink-[999] list-none flex-col gap-3 overflow-y-auto p-0"
       >
         {unclaimedRequests.map((unclaimedRequest) => (
           <li key={unclaimedRequest.requestId}>

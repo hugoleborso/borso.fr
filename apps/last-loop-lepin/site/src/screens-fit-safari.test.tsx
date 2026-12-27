@@ -213,6 +213,10 @@ describe('screens-fit-safari', () => {
     expect(readPairs()).toEqual([clear, clear]);
     await userEvent.type(screen.getByLabelText('Lien du groupe WhatsApp'), 'x');
     expect(readPairs()).not.toContainEqual(clear);
+    const clearWhenTaller = expect.stringContaining(
+      'short:[@media(height>=36rem)]:[&>div]:gap-0.5',
+    );
+    expect(readPairs()).toEqual([clearWhenTaller, clearWhenTaller]);
   });
 
   it('1. puts the address and the password of an account in one row under the way back', async () => {

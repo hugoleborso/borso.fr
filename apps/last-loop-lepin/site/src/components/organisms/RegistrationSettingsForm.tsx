@@ -50,7 +50,7 @@ const TAB_LABEL_KEY = {
 
 const FIELD_PAIR_CLASS_BY_ROOM = {
   clear: 'grid grid-cols-2 items-end gap-3 short:gap-1 short:not-sideways:[&>div]:gap-0.5',
-  none: 'grid grid-cols-2 items-end gap-3 short:gap-1',
+  none: 'grid grid-cols-2 items-end gap-3 short:gap-1 short:[@media(height>=36rem)]:[&>div]:gap-0.5',
 } as const satisfies Readonly<Record<PaymentLabelRoom, string>>;
 
 const STEP_DOWN = -1;
