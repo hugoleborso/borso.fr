@@ -41,6 +41,10 @@ Held by: `setlists.controller.test.ts` › applies an order to a setlist whose s
 Held by: `setlists.controller.test.ts` › keeps positions distinct when an append and a reorder land at the same moment
 - An entry that names a song that is gone is refused, and writes nothing.
 Held by: `setlist-entry.service.test.ts` › refuses a song that is gone whichever way it comes in, and writes nothing
+- An entry changed to a song being deleted keeps its former song.
+Held by: `setlists.controller.test.ts` › refuses to change an entry to a song being deleted, and keeps its former song
+- A song deleted just after an entry changed to it takes the entry with it.
+Held by: `setlists.controller.test.ts` › deletes an entry with the song it was just changed to
 - An entry written while its setlist is deleted is refused, and leaves
   nothing behind.
 Held by: `setlists.controller.test.ts` › refuses an entry for a setlist deleted while the entry was being written

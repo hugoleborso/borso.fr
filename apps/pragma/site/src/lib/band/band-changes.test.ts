@@ -367,6 +367,7 @@ describe('the changes of the band', () => {
     ['edits the row', 'during a read'],
     ['deletes the row', 'during a read'],
     ['edits the row', 'after a read'],
+    ['deletes the row', 'after a read'],
     ['edits the row', 'during the first read'],
     ['deletes the row', 'during the first read'],
   ])(

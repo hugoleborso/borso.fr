@@ -28,10 +28,10 @@ Each race test runs both writes against a real Postgres, and holds the first one
 | 6 | A song is deleted while a member closes a setlist vote with it, or scores it | It is refused as `song-not-found`. The vote stays open, and no entry or score is left | `setlists/voting.controller.test.ts`, refuses a %s naming a song being deleted, and keeps no trace of the song |
 | 7 | A song is deleted while an assistant creates a setlist with it | It is refused as `song-not-found`, and the refusal names the setlist, which exists and is empty | `setlists/setlists-tools.controller.test.ts`, names the setlist it created when one of its songs is being deleted |
 
-8. A setlist entry that names a song already gone is refused, whether it is added alone, added in a batch or changed to that song. Nothing of the batch is written. Held by `setlists/setlist-entry.service.test.ts`, refuses a song that is gone whichever way it comes in, and writes nothing.
-9. Removing several entries at once removes those still there and closes the gap. When none is there, the answer is not found. Held by the same file, removes the entries still there in one call, and closes the gap.
+8. A setlist entry that names a song already gone is refused, whether it is added alone, added in a batch or changed to that song. Nothing of the batch is written. Held by `setlists/setlist-entry.service.test.ts`, refuses a song that is gone whichever way it comes in, and writes nothing. An entry changed to a song while that song is being deleted keeps its former song, or goes with the song when the change came first. Held by `setlists/setlists.controller.test.ts`, refuses to change an entry to a song being deleted, and keeps its former song, and deletes an entry with the song it was just changed to.
+9. Removing several entries at once removes those still there and closes the gap. When none is there, the answer is not found. Held by `setlists/setlist-entry.service.test.ts`, removes the entries still there in one call, and closes the gap.
 10. Taking a score off a song that is gone is accepted, because the result is the one asked for. Held by `setlists/voting.controller.test.ts`, takes the score off a song that is gone without a refusal.
-11. An announcement that changes nothing is refused as `empty-update`. It answered 500 before (measured on 2026-12-27). Held by `concert-registrations/concert-registrations.controller.test.ts`, refuses an announcement that changes nothing.
+11. An announcement that changes nothing is refused as `empty-update`. It answered 500 before (measured on 2026-12-27). Held by `concert-registrations/concert-registrations.controller.test.ts`, refuses an announcement that changes nothing, and names the concert on the wide event.
 
 ### On the phone
 

@@ -41,6 +41,7 @@ import {
 const STATUS_BY_REFUSAL = {
   'not-an-upcoming-concert': 422,
   'not-a-concert': 422,
+  'empty-update': 400,
   'already-registered': 409,
   'disposable-email': 422,
   'invalid-registration-token': 403,
@@ -183,7 +184,6 @@ export function buildConcertRegistrationsRouter() {
       async (context) => {
         const { sessionId } = context.req.valid('param');
         const changes = context.req.valid('json');
-        if (Object.keys(changes).length === 0) return context.json({ error: 'empty-update' }, 400);
         const outcome = await patchAnnouncement({ sessionId, ...changes });
         if (outcome.kind === 'refused') {
           return context.json({ error: outcome.reason }, STATUS_BY_REFUSAL[outcome.reason]);

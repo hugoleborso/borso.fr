@@ -265,15 +265,15 @@ export interface PatchAnnouncementParams extends AnnouncementChanges {
 }
 
 // @FollowsBlueprint service-orchestration
-export async function patchAnnouncement(
-  params: PatchAnnouncementParams,
-): Promise<AnnouncementOutcome> {
-  addWideEventFields({ 'concert.id': params.sessionId });
-  if (!isConcert(await findConcertAnnouncement(params.sessionId))) return refuse('not-a-concert');
-  if (!isPosterKeyAcceptable(params.posterS3Key, params.sessionId)) {
-    return refuse('foreign-poster-key');
-  }
-  const updated = await updateConcertAnnouncement(params.sessionId, toAnnouncementUpdate(params));
+export async function patchAnnouncement({
+  sessionId,
+  ...changes
+}: PatchAnnouncementParams): Promise<AnnouncementOutcome> {
+  addWideEventFields({ 'concert.id': sessionId });
+  if (Object.keys(changes).length === 0) return refuse('empty-update');
+  if (!isConcert(await findConcertAnnouncement(sessionId))) return refuse('not-a-concert');
+  if (!isPosterKeyAcceptable(changes.posterS3Key, sessionId)) return refuse('foreign-poster-key');
+  const updated = await updateConcertAnnouncement(sessionId, toAnnouncementUpdate(changes));
   if (updated === null) return refuse('not-a-concert');
   return { kind: 'ok', announcement: projectAnnouncement(updated) };
 }
