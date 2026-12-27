@@ -242,7 +242,7 @@ export function describeTableContentOn(viewport: ViewportSize): void {
         if (patch > UNSEEN_DIFFERENCE) lit.push(`${part} by ${patch} at ${at}`);
       }
       expect(lit).toEqual([expect.stringContaining('button[data-seat="0"]')]);
-      await table.close();
+      await table.page.close();
     });
   });
 }

@@ -21,3 +21,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 16:40] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git checkout -- apps)
 - [2026-12-27 16:45] `hook:no-whole-browser-suite` ran a whole browser suite, which CI runs on the pull request (where: Bash cd /home/user/borso.fr; for f in blocker-move board-parts seat-row table-content; do git show 5d8024 … or"; cd ../pragma; timeout 200 pnpm run test:browser 2>&1 | grep -E "Tests |Duration|×|Error" | head)
 - [2026-12-27 16:53] `main` the profile of a screen test shows jsxDEV, the React of development, while the setup says it tests the build that ships (where: apps/archipel/package.json test:browser)
+- [2026-12-27 16:59] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git checkout HEAD -- apps/archipel/site/src)
+- [2026-12-27 17:01] `review-react` the job took 324 s before and after the change that made each screen faster on the session's machine (where: gh api jobs of runs 52130142505 and 52140898982, archipel-table)

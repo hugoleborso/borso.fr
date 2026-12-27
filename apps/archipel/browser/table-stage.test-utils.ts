@@ -1,12 +1,7 @@
 import type { GameState } from '@domain/game-state.types';
 import { type Browser, chromium } from 'playwright';
 import { afterAll, beforeAll, inject } from 'vitest';
-import {
-  type ChangeSeat,
-  openTable,
-  TABLE_COLOURS,
-  type ViewportSize,
-} from './browser-table.test-utils';
+import { type ChangeSeat, openTable, type ViewportSize } from './browser-table.test-utils';
 
 const WITHOUT_LIVE_SEA = '--disable-3d-apis';
 const LETTERS_AS_WIDE_AS_ON_A_PHONE = '--font-render-hinting=none';
@@ -41,6 +36,6 @@ export function useStage(viewport: ViewportSize): OpenStage {
   const requireStage = launchStage();
   return async (state, motion = 'reduce', changeSeat) => {
     const { address, browser } = requireStage();
-    return await openTable(browser, address, state, viewport, TABLE_COLOURS, motion, changeSeat);
+    return await openTable(browser, address, state, viewport, motion, changeSeat);
   };
 }

@@ -528,6 +528,7 @@ jobs:
               - 'apps/archipel/domain/**'
               - 'apps/archipel/browser/**'
               - 'apps/archipel/*.config.ts'
+              - 'apps/archipel/package.json'
       - uses: pnpm/action-setup@v6
         if: steps.filter.outputs.table == 'true'
       - uses: actions/setup-node@v7

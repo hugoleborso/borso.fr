@@ -138,13 +138,12 @@ export async function openScreen(
   { path, player = GUEST, prepare }: (typeof SCREENS)[number],
   viewport: ViewportSize,
 ): Promise<Page> {
-  const context = await browser.newContext({
+  const page = await browser.newPage({
     viewport,
     serviceWorkers: 'block',
     reducedMotion: 'reduce',
     locale: 'fr-FR',
   });
-  const page = await context.newPage();
   await page.route('https://accounts.google.com/**', async (route) => {
     await route.abort();
   });
