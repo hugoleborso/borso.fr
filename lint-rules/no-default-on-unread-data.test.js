@@ -23,6 +23,11 @@ createRuleTester().run('no-default-on-unread-data', rule, {
       filename: ROUTE,
     },
     {
+      name: 'an empty text, which draws nothing and leaves a read by slug unsent',
+      code: 'const edition = useCurrentEdition(); const slug = edition.data?.edition?.slug ?? "";',
+      filename: ROUTE,
+    },
+    {
       name: 'a default on something that is not a read',
       code: 'const form = useForm(); const name = form.values?.name ?? "";',
       filename: ROUTE,

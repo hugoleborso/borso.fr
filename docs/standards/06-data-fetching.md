@@ -149,19 +149,18 @@ beside an optimistic write of `editionKeys.list()` passes on its own.
 `reportUnusedDisableDirectives` is on, so writing a disable there now fails for
 the opposite reason.
 
-Before reaching for that, ask whether the projection is derivable, because it
-usually is. `current` on `last-loop-lepin` is a pure selection over the very
-list the mutation just rewrote, so it lives in `apps/last-loop-lepin/domain/`
-and both sides apply it: the endpoint to answer the first read, and `onMutate`
-to keep the answer current without one. It does so only where the list is the
-source of the answer: a race just started is the current one, whatever a list
-read earlier says. A refetch is the fallback for a projection the client
-genuinely cannot compute, not the first move.
+A pick over rows the server holds, such as which edition of `last-loop-lepin`
+is the current one, is never made in the browser. Another organiser may have
+added or moved a row since the list was read, so a pick over that list is wrong
+as soon as the list is old. The server picks, every write of an edition answers
+with `currentEdition`, and the page shows that answer. No second cache entry is
+derived from it, and nothing refetches it.
 
-The two accounts are
-[`docs/dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md`](../dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md)
+The three accounts are
+[`docs/dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md`](../dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md),
+[`docs/dantotsus/the-blueprint-that-mandated-the-refetch-that-undid-it.md`](../dantotsus/the-blueprint-that-mandated-the-refetch-that-undid-it.md)
 and
-[`docs/dantotsus/the-blueprint-that-mandated-the-refetch-that-undid-it.md`](../dantotsus/the-blueprint-that-mandated-the-refetch-that-undid-it.md).
+[`docs/dantotsus/the-current-edition-the-browser-picked-from-an-old-list.md`](../dantotsus/the-current-edition-the-browser-picked-from-an-old-list.md).
 
 ## The one allowed direct fetch
 
@@ -265,8 +264,8 @@ same request just created.
 ## A default never stands for data nobody read
 
 `list.data?.bars ?? []` turns a read that failed into an empty list, and the
-screen then says that there is nothing. Show the list inside `ReadStatus`, or
-pass `undefined` on, so that the component that writes "none" or a count has to
+screen then says that there is nothing. Show the list inside `ReadStatus` of
+pragma or `WhenRead` of last-loop-lepin, or pass `undefined` on, so that the component that writes "none" or a count has to
 handle the missing read. A failed read or write is said by `FailureNotice`. A
 screen with a more precise sentence renders it with `FailureSentence` and the
 error, and the notice then leaves that failure alone.
@@ -342,7 +341,8 @@ one test serve every site.
 - `oxlint:borso/no-server-state-in-use-state` rejects a `useEffect` that calls
   `fetch` or an API client method and then sets state.
 - `oxlint:borso/no-default-on-unread-data` rejects a `??` default on the `data`
-  of a read that nothing else in the file asks about.
+  of a read that nothing else in the file asks about, in every site. An empty
+  text passes, because it draws nothing.
 - `oxlint:borso/no-bare-row-lookup` rejects a song, member, session, setlist,
   instrument or bar looked up by id without `findRow` or `findKnown`.
 - `oxlint:borso/no-discarded-await-before-navigation` rejects a write whose

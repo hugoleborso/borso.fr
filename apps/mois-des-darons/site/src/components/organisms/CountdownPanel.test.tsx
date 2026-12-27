@@ -126,6 +126,19 @@ describe('CountdownPanel', () => {
     expect(list - measureClassLength(poster, 'min-h', sideways)).toBeGreaterThanOrEqual(92);
   });
 
+  it('gives no number of ready tasks while the tasks are not read, and the number once they are', async () => {
+    renderCountdown([]);
+    const row = screen.getByRole('button', { name: /prêtes?/ });
+    expect(row.textContent).not.toMatch(/\d/);
+    cleanup();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve(Response.json({ tasks: [], boards: [] }))),
+    );
+    renderCountdown([]);
+    expect(await screen.findByRole('button', { name: /prêtes?.*0/ })).toBeTruthy();
+  });
+
   it.each(PHONES)(
     'fits $width x $height with two whole goals in sight, invitation: $hasInstallInvitation',
     (phone) => {

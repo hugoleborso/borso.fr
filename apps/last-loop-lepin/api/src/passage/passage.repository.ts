@@ -59,6 +59,15 @@ export async function didDeletePassage(key: PassageKey): Promise<boolean> {
   return deleted.length > 0;
 }
 
+export async function deleteAllEditionPassages(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+): Promise<void> {
+  await executor
+    .delete(stationPassagesTable)
+    .where(eq(stationPassagesTable.editionSlug, editionSlug));
+}
+
 // @FollowsBlueprint repository-query
 export async function listPassagesForEdition(
   editionSlug: string,

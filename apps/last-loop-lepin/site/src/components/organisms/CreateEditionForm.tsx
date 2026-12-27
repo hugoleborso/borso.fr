@@ -26,6 +26,7 @@ interface CreateEditionFormProps {
   readonly titleKey: 'admin.setup.create-title' | 'admin.setup.create-another-title';
   readonly now: Date;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onCreated: () => void;
 }
 
 /**
@@ -39,6 +40,7 @@ export function CreateEditionForm({
   titleKey,
   now,
   onFailureChange,
+  onCreated,
 }: CreateEditionFormProps) {
   const { t } = useTranslation();
   const gpx = useGpxFile();
@@ -58,6 +60,7 @@ export function CreateEditionForm({
           .then(() => {
             gpx.pickFile(null);
             formApi.reset();
+            onCreated();
           })
           .catch((error: unknown) => {
             onFailureChange(selectEditionWriteError(error));
