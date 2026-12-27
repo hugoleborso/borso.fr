@@ -75,9 +75,33 @@ describe('agentAfterRoute', () => {
     );
   });
 
-  it('refuses a subagent too, since it reads the same session transcript', () => {
+  it('refuses a subagent too, while neither it nor its session ran /route', () => {
     const agent = { ...APP_EDIT, agent_id: 'a1', agent_type: 'general-purpose' };
     expect(agentAfterRoute.run(agent, NOT_ROUTED).kind).toBe('refuse');
+  });
+
+  it('reads the transcript of the subagent, where its own /route is written', () => {
+    const own = '/s/subagents/workflows/w1/agent-a1.jsonl';
+    const calls: string[] = [];
+    const worldWith = (transcript: string, found: string): HookWorld => ({
+      ...NOT_ROUTED,
+      readText: (path) => (path === own ? transcript : null),
+      run: (command, args) => {
+        if (command !== 'find') return NOT_ROUTED.run(command, args);
+        calls.push(args.join(' '));
+        return { status: 0, stdout: found, stderr: '' };
+      },
+    });
+    const agent = { ...APP_EDIT, transcript_path: '/a.jsonl.d/s.jsonl', agent_id: 'a1' };
+
+    expect(agentAfterRoute.run(agent, worldWith('"skill":"route"', `${own}\n`))).toBe(PASS);
+    expect(calls).toEqual(['/a.jsonl.d/s/subagents -name agent-a1.jsonl']);
+    expect(agentAfterRoute.run(agent, worldWith('"skill":"x"', `${own}\n`)).kind).toBe('refuse');
+    expect(agentAfterRoute.run(agent, worldWith('"skill":"route"', '')).kind).toBe('refuse');
+    expect(agentAfterRoute.run(agent, worldWith('"skill":"route"', '/gone')).kind).toBe('refuse');
+    expect(
+      agentAfterRoute.run({ ...agent, agent_id: '' }, worldWith('"skill":"route"', own)).kind,
+    ).toBe('refuse');
   });
 
   it.each(['technical-validator', 'visual-validator'])(

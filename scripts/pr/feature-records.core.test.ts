@@ -183,6 +183,8 @@ describe('checkFeatureRecords', () => {
       ['show', `HEAD:${PAGE}`],
       ['show', `HEAD:${TECHNICAL}`],
       ['merge-base', '--is-ancestor', REVIEWED, 'HEAD'],
+      ['show', `HEAD:${TECHNICAL}`],
+      ['show', `HEAD:${VISUAL}`],
     ]);
   });
 
@@ -196,7 +198,7 @@ describe('checkFeatureRecords', () => {
 
   it('names the app, every missing record and what writes it', () => {
     expect(check({ rows: [`M\t${ROUTE}`, `D\t${PAGE}`, 'A\tapps/pragma/api/b.ts'] })).toEqual([
-      '[feature-records] apps/pragma changes 2 API file(s) and 1 site file(s), and this branch does not add or change, under docs/features/pragma/ or docs/features/meta/:',
+      '[feature-records] apps/pragma changes 2 API file(s) and 1 site file(s), and this branch lacks, under docs/features/pragma/ or docs/features/meta/:',
       '[feature-records]   - a spec. Write docs/features/pragma/<slug>/spec/spec.md, by hand on a /route Tier 1 change or with /specification.',
       '[feature-records]   - a technical-validation report. Run /technical-validation with the spec path on the finished work. Its technical-validator agent writes docs/features/pragma/<slug>/validation/technical-validation-<timestamp>.md.',
       '[feature-records]   - a visual-validation report. Run /visual-validation with the spec path once the work is finished. Its visual-validator agent writes docs/features/pragma/<slug>/validation/visual-validation-<timestamp>.md.',
@@ -207,7 +209,7 @@ describe('checkFeatureRecords', () => {
   it('asks an API change for no visual report, and a site change for both, as PR #511 opened', () => {
     expect(check({ rows: added([ROUTE, SPEC, TECHNICAL]) })).toEqual([]);
     expect(check({ rows: added([PAGE, SPEC, VISUAL]) })).toEqual([
-      '[feature-records] apps/pragma changes 0 API file(s) and 1 site file(s), and this branch does not add or change, under docs/features/pragma/ or docs/features/meta/:',
+      '[feature-records] apps/pragma changes 0 API file(s) and 1 site file(s), and this branch lacks, under docs/features/pragma/ or docs/features/meta/:',
       '[feature-records]   - a technical-validation report. Run /technical-validation with the spec path on the finished work. Its technical-validator agent writes docs/features/pragma/<slug>/validation/technical-validation-<timestamp>.md.',
       '[feature-records]   First files: apps/pragma/site/src/Page.tsx ',
     ]);
@@ -267,10 +269,10 @@ describe('checkFeatureRecords', () => {
 
     expect(check({ rows: [...code, ...added([report])], shown })).toEqual([]);
     expect(check({ rows: code, shown })).toEqual([
-      '[feature-records] apps/pragma changes 1 API file(s) and 0 site file(s), and this branch does not add or change, under docs/features/pragma/ or docs/features/meta/:',
+      '[feature-records] apps/pragma changes 1 API file(s) and 0 site file(s), and this branch lacks, under docs/features/pragma/ or docs/features/meta/:',
       '[feature-records]   - a technical-validation report. Run /technical-validation with the spec path on the finished work. Its technical-validator agent writes docs/features/pragma/<slug>/validation/technical-validation-<timestamp>.md.',
       '[feature-records]   First files: apps/pragma/api/src/a.ts ',
-      '[feature-records] apps/talos changes 1 API file(s) and 0 site file(s), and this branch does not add or change, under docs/features/talos/ or docs/features/meta/:',
+      '[feature-records] apps/talos changes 1 API file(s) and 0 site file(s), and this branch lacks, under docs/features/talos/ or docs/features/meta/:',
       '[feature-records]   - a technical-validation report. Run /technical-validation with the spec path on the finished work. Its technical-validator agent writes docs/features/talos/<slug>/validation/technical-validation-<timestamp>.md.',
       '[feature-records]   First files: apps/talos/api/a.ts ',
     ]);
@@ -282,7 +284,7 @@ describe('checkFeatureRecords', () => {
     });
 
     expect(failures).toEqual([
-      '[feature-records] apps/talos changes 0 API file(s) and 1 site file(s), and this branch does not add or change, under docs/features/talos/ or docs/features/meta/:',
+      '[feature-records] apps/talos changes 0 API file(s) and 1 site file(s), and this branch lacks, under docs/features/talos/ or docs/features/meta/:',
       '[feature-records]   - a spec. Write docs/features/talos/<slug>/spec/spec.md, by hand on a /route Tier 1 change or with /specification.',
       '[feature-records]   - a technical-validation report. Run /technical-validation with the spec path on the finished work. Its technical-validator agent writes docs/features/talos/<slug>/validation/technical-validation-<timestamp>.md.',
       '[feature-records]   - a visual-validation report. Run /visual-validation with the spec path once the work is finished. Its visual-validator agent writes docs/features/talos/<slug>/validation/visual-validation-<timestamp>.md.',
@@ -310,17 +312,14 @@ describe('checkFeatureRecords', () => {
     });
 
     expect(checkFeatureRecords('origin/main', 'topic', git.run)).toEqual([]);
-    expect(git.calls.slice(-2)).toEqual([
-      ['show', `topic:${newest}`],
-      ['merge-base', '--is-ancestor', 'abc123', 'topic'],
-    ]);
+    expect(git.calls).toContainEqual(['merge-base', '--is-ancestor', 'abc123', 'topic']);
   });
 
   it('refuses a report that reviewed a commit the branch no longer holds', () => {
     const failures = check({ rows: added([ROUTE, SPEC, TECHNICAL]), ancestors: [] });
 
     expect(failures).toEqual([
-      '[feature-records] apps/pragma changes 1 API file(s) and 0 site file(s), and this branch does not add or change, under docs/features/pragma/ or docs/features/meta/:',
+      '[feature-records] apps/pragma changes 1 API file(s) and 0 site file(s), and this branch lacks, under docs/features/pragma/ or docs/features/meta/:',
       `[feature-records]   - a review of this branch. ${TECHNICAL} reviewed ${REVIEWED}, which is not an ancestor of HEAD, so the branch was rewritten after the review or the report belongs to other work. Run /technical-validation again.`,
       '[feature-records]   First files: apps/pragma/api/src/a.ts ',
     ]);
@@ -341,6 +340,80 @@ describe('checkFeatureRecords', () => {
     );
   });
 
+  describe('the verdict of the newest report', () => {
+    const FOLDER = 'docs/features/pragma/sign-up/validation';
+    const FIRST = `${FOLDER}/visual-validation-2026-12-09-0900.md`;
+    const SECOND = `${FOLDER}/visual-validation-2026-12-09-1000.md`;
+    const judge = (first: string, second: string): string[] =>
+      check({
+        rows: added([PAGE, SECOND, FIRST, SPEC, TECHNICAL]),
+        shown: { [`HEAD:${FIRST}`]: first, [`HEAD:${SECOND}`]: second },
+      });
+
+    it('refuses a FAIL no later run answers, and names the report', () => {
+      expect(judge('## Verdict: PASS\n', 'x\n## Verdict: FAIL (2 failing)\n')).toEqual([
+        '[feature-records] apps/pragma changes 0 API file(s) and 1 site file(s), and this branch lacks, under docs/features/pragma/ or docs/features/meta/:',
+        `[feature-records]   - a passing verdict. ${SECOND} is the newest report of its kind on pragma and says FAIL. Fix its FAIL rows, then run that validation again on them. A row that asks for the wrong thing is settled in the spec before the new run.`,
+        '[feature-records]   First files: apps/pragma/site/src/Page.tsx ',
+      ]);
+    });
+
+    it.each(['PASS', 'PASS_EXCEPT_UNVERIFIABLE (1 unverifiable)', 'FAILING'])(
+      'passes a FAIL that a later run answered with %s',
+      (verdict) => {
+        expect(judge('## Verdict: FAIL\n', `## Verdict: ${verdict}\n`)).toEqual([]);
+      },
+    );
+
+    it('reads the verdict line alone, not a sentence that quotes it', () => {
+      expect(judge('', 'The run before said ## Verdict: FAIL\n')).toEqual([]);
+    });
+
+    it('reads each app a report names, and no app it only links', () => {
+      const failed = '- App: talos, at x, and pragma, at y\n## Verdict: FAIL\n';
+
+      expect(judge(failed, '- App: talos, at x\n## Verdict: PASS\n')).toHaveLength(3);
+      expect(judge(failed, '- App: talos, at x. pragma, at y\n## Verdict: PASS\n')).toEqual([]);
+      for (const other of ['pragma-old', 'old-pragma', 'talos, branch claude/pragma', 'pragmas']) {
+        expect(judge('## Verdict: PASS\n', `- App: ${other}\n## Verdict: FAIL\n`)).toEqual([]);
+      }
+      expect(judge('', 'x - App: talos\n## Verdict: FAIL\n')).toHaveLength(3);
+    });
+
+    it('does not let a later PASS of the other kind, or of another feature, answer a FAIL', () => {
+      const other = 'docs/features/pragma/other/validation/visual-validation-2026-12-10-0900.md';
+      const code =
+        'docs/features/pragma/sign-up/validation/technical-validation-2026-12-10-0900.md';
+      const failures = check({
+        rows: added([PAGE, SPEC, FIRST, other, code]),
+        shown: {
+          [`HEAD:${FIRST}`]: '## Verdict: FAIL\n',
+          [`HEAD:${other}`]: '## Verdict: PASS\n',
+          [`HEAD:${code}`]: `${REPORT_BODY}## Verdict: PASS\n`,
+        },
+      });
+
+      expect(failures[1]).toContain(`- a passing verdict. ${FIRST} `);
+    });
+
+    it('does not let the PASS of one app answer the FAIL of another in the same folder', () => {
+      expect(
+        judge('- App: pragma, at x\n## Verdict: FAIL\n', '- App: talos, at x\n## Verdict: PASS\n'),
+      ).toContainEqual(expect.stringContaining(`- a passing verdict. ${FIRST} `));
+      expect(
+        judge('- App: pragma, at x\n## Verdict: FAIL\n', '- App: pragma at y\n## Verdict: PASS\n'),
+      ).toEqual([]);
+    });
+
+    it('refuses a technical FAIL too', () => {
+      const shown = { [`HEAD:${TECHNICAL}`]: `${REPORT_BODY}## Verdict: FAIL\n` };
+
+      expect(check({ rows: added([ROUTE, SPEC, TECHNICAL]), shown })[1]).toContain(
+        `- a passing verdict. ${TECHNICAL} `,
+      );
+    });
+  });
+
   describe('when the pull request opens', () => {
     const REVIEWED_APP = added([ROUTE, PAGE, ...WHOLE_CHAIN]);
 
@@ -352,7 +425,7 @@ describe('checkFeatureRecords', () => {
       };
 
       expect(open(REVIEWED_APP, shown)).toEqual([
-        '[feature-records] apps/pragma changes 1 API file(s) and 1 site file(s), and this branch does not add or change, under docs/features/pragma/ or docs/features/meta/:',
+        '[feature-records] apps/pragma changes 1 API file(s) and 1 site file(s), and this branch lacks, under docs/features/pragma/ or docs/features/meta/:',
         `[feature-records]   - a review of the last changes. ${TECHNICAL} reviewed ${REVIEWED}, and 2 file(s) changed since: apps/pragma/api/src/a.ts apps/pragma/site/src/Page.tsx . Run /technical-validation again. It reads only what changed.`,
         '[feature-records]   First files: apps/pragma/api/src/a.ts apps/pragma/site/src/Page.tsx ',
       ]);

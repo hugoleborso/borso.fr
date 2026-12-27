@@ -472,14 +472,15 @@ review.
   its spec and writes none. The newest technical report must name, on its
   `Reviewed:` line, a commit that is an ancestor of the head. A file whose comments alone changed
   is not counted, and neither is a site test or a site markdown file. It runs
-  in CI only, in the `commitlint` job. A pre-push refusal would strand
+  in CI only, in the `history-and-types` job. A pre-push refusal would strand
   unvalidated work in a hosted container that is lost when it stops. The hook
   `scripts/hooks/checks/api-change-needs-validation.core.ts` refuses the
   missing report when Claude Code opens the pull request, and both read
   `scripts/pr/feature-records.core.ts`. The hook also refuses code changed
   since the reviewed commit, which CI lets through, so a fix pushed on an open
-  pull request waits for no review. The check reads no verdict, because a
-  branch gets two rounds and the operator decides what a second FAIL becomes.
+  pull request waits for no review. The newest report of each kind, per feature
+  folder and app, must not say FAIL, so the last fixes are checked by a
+  validator and never by their author alone.
 - `script:scripts/check-no-racy-pipelines.sh` fails a `set -o pipefail` script
   that pipes a directory walk into `head` or `grep -q`. The consumer closes the
   pipe first and the producer's write error fails the script, and whether that

@@ -6,6 +6,7 @@ import { agentRunsInWorktree } from './checks/agent-runs-in-worktree.core.ts';
 import { agentWorkFolder } from './checks/agent-work-folder.core.ts';
 import { apiChangeNeedsValidation } from './checks/api-change-needs-validation.core.ts';
 import { unfinishedChecksAreNoVerdict } from './checks/unfinished-checks-are-no-verdict.core.ts';
+import { featureIsFinished } from './checks/feature-is-finished.core.ts';
 import { formatWrite } from './checks/format-write.core.ts';
 import { ghPrCreate } from './checks/gh-pr-create.core.ts';
 import {
@@ -85,6 +86,6 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     screenFits,
   ],
   PostToolUseFailure: [knowledgeTriggersOnFailure, knowledgeTriggersOnChangedFiles],
-  Stop: [screensShown],
+  Stop: [screensShown, featureIsFinished],
   SessionStart: [sessionStart, sessionEnv],
 };
