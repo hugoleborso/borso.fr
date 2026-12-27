@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildPosterAddress,
   buildPosterObjectKey,
+  describeAnnouncement,
   decideDraw,
   encodeEditToken,
   hashEditToken,
@@ -239,6 +240,27 @@ describe('projectRegistrationList', () => {
     expect(entry?.drawnAt).toBeNull();
     expect(entry?.comingFor).toBeNull();
     expect(entry?.wishedSong).toBeNull();
+  });
+
+  it('describes a stored announcement under the names a change gives its fields', () => {
+    const concert = {
+      id: SESSION_ID,
+      kind: 'concert',
+      date: WINTER_EVENING,
+      venue: 'Le Truskel',
+      publicMessage: 'Doors at 8',
+      posterS3Key: 'poster/a/b.png',
+      prizeLabel: null,
+      prizeIcon: null,
+    };
+
+    expect(describeAnnouncement(concert)).toStrictEqual({
+      message: 'Doors at 8',
+      posterS3Key: 'poster/a/b.png',
+      prizeLabel: null,
+      prizeIcon: 'beer',
+    });
+    expect(describeAnnouncement({ ...concert, prizeIcon: 'gift' }).prizeIcon).toBe('gift');
   });
 
   it('names a poster by its concert and its file, so its address changes only with the poster', () => {

@@ -209,7 +209,10 @@ export const ANSWERS: Answers = {
   'GET /api/concert-registrations/upcoming': () => upcoming,
   'GET /api/concert-registrations/announcements': () => announcements,
   'GET /api/concert-registrations/concerts/:id/registrations': () => registrations,
-  'GET /api/concert-registrations/fan-wishes': () => ({ wishes: [] }),
+  'GET /api/concert-registrations/fan-wishes': () =>
+    ({ songIds: [songId(1), songId(3)] }) satisfies Answer<
+      Api['concert-registrations']['fan-wishes']['$get']
+    >,
   'GET /api/gear-items': () => ({ items: spreadGear }) satisfies Answer<Api['gear-items']['$get']>,
   'GET /api/takes': ({ query }) => {
     const song = query.get('songId');

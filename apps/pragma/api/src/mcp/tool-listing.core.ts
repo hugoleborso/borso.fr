@@ -7,26 +7,47 @@ const SCHEMA_DIALECT_FIELD = '$schema';
 const CLOSED_OBJECT_FIELD = 'additionalProperties';
 const PATTERN_FIELD = 'pattern';
 const FORMAT_FIELD = 'format';
+const KEY_SCHEMA_FIELD = 'propertyNames';
+const TYPE_FIELD = 'type';
 const SAFE_INTEGER_BOUNDS: ReadonlyMap<string, number> = new Map([
   ['minimum', Number.MIN_SAFE_INTEGER],
   ['maximum', Number.MAX_SAFE_INTEGER],
 ]);
 
-function isNoiseField(field: string, value: unknown, hasFormat: boolean): boolean {
+interface SchemaTraits {
+  readonly hasFormat: boolean;
+  readonly isObjectSchema: boolean;
+}
+
+function isSchemaOfAnyText(value: unknown): boolean {
+  return JSON.stringify(value) === '{"type":"string"}';
+}
+
+function isSchemaOfAnything(value: unknown): boolean {
+  return JSON.stringify(value) === '{}';
+}
+
+function isNoiseField(field: string, value: unknown, traits: SchemaTraits): boolean {
   if (field === SCHEMA_DIALECT_FIELD) return true;
-  if (field === CLOSED_OBJECT_FIELD) return value === false;
-  if (field === PATTERN_FIELD) return hasFormat;
+  if (field === CLOSED_OBJECT_FIELD) {
+    return value === false || (traits.isObjectSchema && isSchemaOfAnything(value));
+  }
+  if (field === KEY_SCHEMA_FIELD) return traits.isObjectSchema && isSchemaOfAnyText(value);
+  if (field === PATTERN_FIELD) return traits.hasFormat;
   return SAFE_INTEGER_BOUNDS.get(field) === value;
 }
 
 function compactObject(value: object): Record<string, unknown> {
   const fields = Object.entries(value);
-  const hasFormat = fields.some(
-    ([field, nested]) => field === FORMAT_FIELD && typeof nested === 'string',
-  );
+  const traits = {
+    hasFormat: fields.some(
+      ([field, nested]) => field === FORMAT_FIELD && typeof nested === 'string',
+    ),
+    isObjectSchema: fields.some(([field, nested]) => field === TYPE_FIELD && nested === 'object'),
+  };
   const kept: Record<string, unknown> = {};
   for (const [field, nested] of fields) {
-    if (!isNoiseField(field, nested, hasFormat)) kept[field] = dropNoiseFields(nested);
+    if (!isNoiseField(field, nested, traits)) kept[field] = dropNoiseFields(nested);
   }
   return kept;
 }

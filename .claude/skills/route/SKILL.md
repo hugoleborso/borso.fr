@@ -12,7 +12,7 @@ Pick the tier on evidence, before the work starts. `scripts/hooks/checks/agent-a
 
 ## Size it first
 
-Answer all five by looking. A guessed blast radius picks the wrong tier.
+Answer all six by looking.
 
 | Axis | Question | How to answer it |
 | --- | --- | --- |
@@ -21,6 +21,7 @@ Answer all five by looking. A guessed blast radius picks the wrong tier.
 | Precedent | Does a blueprint cover every layer this touches? | `scripts/blueprint.sh list`, then `show <layer>` |
 | Reversibility | Does it touch a schema, a shared construct, a secret, prod infrastructure? | A migration, `infra/shared/`, or an ADR trigger of Tier 2 |
 | Proof | What would convince you it works? | A unit test, a browser pass, a device pass, or nothing available |
+| Neighbours | Does another branch rewrite these files? | `git diff --stat origin/main...origin/<branch> -- apps/<app>` per unmerged branch. The spec names that branch, so the plan gets a slice joining them |
 
 ## The tiers
 
@@ -44,7 +45,7 @@ The skills each tier chains, and their order, are in CLAUDE.md's *Feature flow*.
 
 ## Escalate when you find out you were wrong
 
-Sizing happens before the work, so it is sometimes wrong. Each signal means stop and route again.
+Each signal means stop and route again.
 
 - A fourth file you did not predict: Tier 0 becomes Tier 1.
 - Code you cannot write without a decision the user has not made: any tier becomes Tier 2. Ask, never pick quietly.
@@ -56,4 +57,4 @@ A feature is one branch and one pull request at every tier. Slices are commits o
 
 ## Write the task list
 
-Create the tasks of the tier before starting, and say which tier and why in one sentence. Writing the tier down is what lets you notice later that it was wrong.
+Create the tasks of the tier before starting, and say which tier and why in one sentence.

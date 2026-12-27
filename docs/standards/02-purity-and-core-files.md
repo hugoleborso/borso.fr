@@ -249,11 +249,9 @@ Every `.core.ts` and `.utils.ts` file ships with a sibling test file, and it
 has to reach full statement, branch, function, and line coverage, with zero
 surviving mutants under Stryker.
 
-The two checks run at different moments, and the split is deliberate rather
-than an oversight: **mutation runs before a push**, scoped to the files the
-push changed, and **coverage runs in CI**, because a per-file threshold needs
-the whole suite that covers those files and would score every untouched file
-at zero over a changed-only selection. See [10. Testing](./10-testing.md).
+**Coverage runs before a push**, over the files the push changed, and again in
+CI. **Mutation runs in CI** on the pull request, and once before it opens. See
+[10. Testing](./10-testing.md).
 
 ## Enforced by
 

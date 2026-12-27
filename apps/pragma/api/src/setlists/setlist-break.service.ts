@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
+import type { SeenValues } from '../helpers/persistence/seen-change.core';
+
 import type { WriteActor } from '../notifications/notifications.service';
 import { countSongsBefore, placeBreakAfter, type SetlistItem } from '@domain/setlist-order.core';
 import {
@@ -95,13 +97,13 @@ export async function insertBreak(
 export async function renameBreak(
   setlistId: string,
   breakId: string,
-  label: string,
+  rename: { readonly label: string; readonly seen?: SeenValues | undefined },
   actor: WriteActor,
 ): Promise<
   { kind: 'ok'; setlistBreak: SetlistBreakRow; breaks: SetlistBreakView[] } | { kind: 'not-found' }
 > {
   addWideEventFields({ 'setlist.id': setlistId, 'setlist_break.id': breakId });
-  const setlistBreak = await updateBreakLabel(setlistId, breakId, label);
+  const setlistBreak = await updateBreakLabel(setlistId, breakId, rename);
   if (setlistBreak === null) return { kind: 'not-found' };
   await notifySetlistChangedById(setlistId, actor);
   return { kind: 'ok', setlistBreak, breaks: await getBreaks(setlistId) };

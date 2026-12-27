@@ -1,6 +1,7 @@
 import { TASK_NOTES_MAX_LENGTH, TASK_TITLE_MAX_LENGTH } from '@domain/input-limits.core';
 import { pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
 import { pageInputShape, referenceSchema } from '../mcp/tool-input.schema';
 import { DEFAULT_TASK_STATUS, TASK_STATUSES } from '@domain/task-status.core';
 
@@ -37,7 +38,7 @@ export const taskCreateSchema = z.object({
   dueDate: taskFieldShape.dueDate.default(null),
 });
 
-export const taskUpdateSchema = z.object(taskFieldShape).partial();
+export const taskUpdateSchema = z.object({ ...taskFieldShape, seen: seenValuesSchema }).partial();
 export const taskIdParamSchema = z.object({ id: z.guid() });
 const taskLinkShape = {
   assignee: referenceSchema.nullable().optional(),
@@ -55,7 +56,10 @@ export const taskCreateFieldsSchema = taskCreateSchema.omit({
   assigneeId: true,
   songId: true,
 });
-export const taskSaveToolInputSchema = z
-  .object({ task: referenceSchema.optional() })
-  .extend(taskUpdateSchema.omit({ assigneeId: true, songId: true }).shape)
+export const taskSeenToolInputSchema = z
+  .object(taskUpdateSchema.omit({ assigneeId: true, songId: true, seen: true }).shape)
   .extend(taskLinkShape);
+export const taskSaveToolInputSchema = taskSeenToolInputSchema.extend({
+  task: referenceSchema.optional(),
+  seen: seenValuesSchema.optional(),
+});

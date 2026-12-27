@@ -12,7 +12,7 @@ export function buildOutreachRouter() {
       return context.json(await getOutreachTemplate());
     })
     .put('/template', zValidator('json', outreachTemplateSaveSchema), async (context) => {
-      const { body } = context.req.valid('json');
-      return context.json(await saveOutreachTemplate(body));
+      const { body, seen } = context.req.valid('json');
+      return context.json(await saveOutreachTemplate(body, seen));
     });
 }

@@ -145,6 +145,15 @@ describe('useIsContentCut', () => {
     expect(row.style.paddingRight).toBe('');
   });
 
+  it('says it measures while it measures, so a style can put aside what a cut row draws beside it', () => {
+    const row = rowOf(CUT_WIDTH_PX);
+    Object.defineProperty(row, 'scrollWidth', {
+      get: () => (row.dataset.measured === '' ? FITTING_WIDTH_PX : CUT_WIDTH_PX),
+    });
+    expect(probe(row).at(-1)).toBe(false);
+    expect(row.dataset.measured).toBeUndefined();
+  });
+
   it('answers again once a font has loaded', () => {
     const row = rowOf(CUT_WIDTH_PX);
     const answers = probe(row);

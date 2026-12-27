@@ -16,6 +16,11 @@ type InstrumentUpdateVariables = { id: string } & Parameters<
   (typeof api.api.instruments)[':id']['$put']
 >[0]['json'];
 
+interface InstrumentOrder {
+  readonly instrumentIds: readonly string[];
+  readonly instrumentIdsSeen: readonly string[];
+}
+
 // @FollowsBlueprint query-band-read
 export function useInstrumentsList() {
   const { collections } = readBand();
@@ -64,11 +69,11 @@ export function useUpdateInstrument() {
 // @FollowsBlueprint query-band-change
 export function useReorderInstruments() {
   const { instruments } = readBand().collections;
-  return useBandChange((order: { readonly instrumentIds: readonly string[] }) =>
+  return useBandChange(({ instrumentIds, instrumentIdsSeen }: InstrumentOrder) =>
     changeBand(
       'reorderInstruments',
       () => {
-        for (const [position, id] of order.instrumentIds.entries()) {
+        for (const [position, id] of instrumentIds.entries()) {
           const isListed = instruments.has(id);
           if (!isListed) continue;
           instruments.update(id, (instrument) => {
@@ -76,7 +81,7 @@ export function useReorderInstruments() {
           });
         }
       },
-      order,
+      { instrumentIds, seen: { instrumentIdsSeen } },
     ),
   );
 }

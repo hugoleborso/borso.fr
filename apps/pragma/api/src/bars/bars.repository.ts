@@ -1,7 +1,8 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
 import { selectWrittenRow } from '../helpers/persistence/written-row.utils';
 import {
   BAR_STATUSES,
@@ -150,11 +151,26 @@ export async function insertBarWithin(
   return written.row;
 }
 
+// @FollowsBlueprint repository-conditional-claim
+async function findClaimedBarWithin(
+  executor: DatabaseExecutor,
+  id: string,
+): Promise<BarRow | null> {
+  const [row] = await executor
+    .update(barTable)
+    .set({ name: sql`${barTable.name}` })
+    .where(eq(barTable.id, id))
+    .returning(PROJECTION);
+  return row === undefined ? null : toBarRow(row);
+}
+
 export async function updateBarWithin(
   executor: DatabaseExecutor,
   id: string,
   updates: BarPersistedShape,
+  seen?: SeenValues,
 ): Promise<BarRow | null> {
+  refuseUnseenChange(seen, updates, (await findClaimedBarWithin(executor, id)) ?? {});
   const { availableSupport, ...plainUpdates } = updates;
   const [row] = await executor
     .update(barTable)

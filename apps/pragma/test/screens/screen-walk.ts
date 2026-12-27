@@ -353,9 +353,9 @@ const STATE_SCREENS: readonly Listed[] = [
     data: WITH_ROWS,
     sheets: [TAKE],
   },
-  { route: '/catalog', name: 'unread', answers: UNREAD_ANSWERS, data: ['usual'] },
-  { route: '/sessions', name: 'unread', answers: UNREAD_ANSWERS, data: ['usual'] },
-  { route: '/setlists', name: 'unread', answers: UNREAD_ANSWERS, data: ['usual'] },
+  { route: '/catalog', name: 'unread', answers: UNREAD_ANSWERS, data: ['usual'], isFailed: true },
+  { route: '/sessions', name: 'unread', answers: UNREAD_ANSWERS, data: ['usual'], isFailed: true },
+  { route: '/setlists', name: 'unread', answers: UNREAD_ANSWERS, data: ['usual'], isFailed: true },
   {
     route: '/catalog/:songId',
     name: 'unknown song',
@@ -447,7 +447,10 @@ export const screenWalk: ScreenWalk = {
     shows: '[data-top-strip]',
   },
   keptFull: ['GET /api/me', 'GET /api/instruments'],
-  wrongScreens: ['main [role=alert]:not(.text-ink, .text-ink-soft)'],
+  wrongScreens: [
+    'main [role=alert]:not(.text-ink, .text-ink-soft)',
+    '[data-failure-notice] [role=alert]',
+  ],
   longestTexts: {
     title: limits.SONG_TEXT_FIELD_MAX_LENGTH,
     'GET /api/improvements title': limits.IMPROVEMENT_TITLE_MAX_LENGTH,

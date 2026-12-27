@@ -24,7 +24,7 @@ export const SESSION_TOOLS = [
   defineTool({
     name: 'find_sessions',
     description:
-      'List concerts and practices, soonest first (`when`: upcoming, past latest first, or all). `get_session` reads one with its setlists.',
+      'List concerts and practices, soonest first (`when`: upcoming, past latest first, or all).',
     routes: ['GET /api/sessions'],
     inputSchema: sessionFindToolInputSchema,
     run: async ({ when, kind, limit, cursor }, actor) => {
@@ -39,7 +39,7 @@ export const SESSION_TOOLS = [
   defineTool({
     name: 'save_session',
     description:
-      'Add a session: `kind` `concert` (with `venue` and `capacity`) or `practice`, `date` ISO 8601. With `session` (id, `next`, a day YYYY-MM-DD…), change only the fields given.',
+      'Add a session: `kind` `concert` (with `venue`, `capacity`) or `practice`, `date` ISO 8601. With `session` (id, `next`, a day YYYY-MM-DD…), change the fields given.',
     routes: ['POST /api/sessions', 'PUT /api/sessions/:id'],
     inputSchema: sessionSaveToolInputSchema,
     run: async ({ session, ...fields }, actor) => {

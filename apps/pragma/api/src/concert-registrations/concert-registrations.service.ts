@@ -1,5 +1,5 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { projectConcertPrize, readConcertPrizeIcon } from '@domain/concert-prize.core';
+import { projectConcertPrize } from '@domain/concert-prize.core';
 import { canonicalizeEmail, isDisposableEmail } from '@domain/registration-email.core';
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { getMembersSortedByFirstName } from '../members/members.service';
@@ -19,7 +19,7 @@ import {
   buildPosterAddress,
   buildPosterObjectKey,
   EDIT_TOKEN_BYTES,
-  toAnnouncementUpdate,
+  describeAnnouncement,
   encodeEditToken,
   hashEditToken,
   isConcert,
@@ -247,10 +247,8 @@ export type AnnouncementOutcome = { kind: 'ok'; announcement: AnnouncementView }
 
 export function projectAnnouncement(concert: ConcertAnnouncementRow): AnnouncementView {
   return {
-    message: concert.publicMessage,
+    ...describeAnnouncement(concert),
     posterUrl: buildPosterAddress(concert.id, concert.posterS3Key),
-    prizeLabel: concert.prizeLabel,
-    prizeIcon: readConcertPrizeIcon(concert.prizeIcon),
   };
 }
 
@@ -274,7 +272,8 @@ export async function patchAnnouncement(
   if (!isPosterKeyAcceptable(params.posterS3Key, params.sessionId)) {
     return refuse('foreign-poster-key');
   }
-  const updated = await updateConcertAnnouncement(params.sessionId, toAnnouncementUpdate(params));
+  const { sessionId: _sessionId, ...changes } = params;
+  const updated = await updateConcertAnnouncement(params.sessionId, changes);
   return { kind: 'ok', announcement: projectAnnouncement(updated ?? concert) };
 }
 

@@ -88,9 +88,10 @@ export async function updateInspiration(
   id: string,
   input: InspirationUpdateInput,
 ): Promise<InspirationWriteOutcome> {
-  addWideEventFields({ 'inspiration.id': id, 'inspiration.changed': Object.keys(input) });
+  const { seen, ...changes } = input;
+  addWideEventFields({ 'inspiration.id': id, 'inspiration.changed': Object.keys(changes) });
   return await runInOneInspirationTransaction(async (executor) => {
-    const isUpdated = await didUpdateInspirationWithin(executor, id, input);
+    const isUpdated = await didUpdateInspirationWithin(executor, id, changes, seen);
     if (!isUpdated) return { kind: 'inspiration-not-found' };
     return { kind: 'ok', inspiration: await getWrittenInspirationViewWithin(executor, id) };
   });

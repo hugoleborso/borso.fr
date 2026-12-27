@@ -73,7 +73,7 @@ describe('useEntryNoteSave', () => {
       expect(listWrites(server.stub)).toEqual(['PUT /api/setlists/setlist-1/entries/entry-1']),
     );
     const sent = server.stub.calls.find(({ method }) => method === 'PUT');
-    expect(await sent?.clone().json()).toEqual({ notes: 'Slow' });
+    expect(await sent?.clone().json()).toEqual({ notes: 'Slow', seen: { notes: '' } });
     server.answer.resolve(jsonResponse({ entry: { id: 'entry-1' } }));
     await waitFor(() => expect(note.read().display).toBe('saved'));
   });

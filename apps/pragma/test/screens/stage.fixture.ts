@@ -157,6 +157,7 @@ export const announcements: Answer<Api['concert-registrations']['announcements']
     {
       sessionId: concertId,
       message: 'Portes à 20 h, premier morceau à 20 h 30.',
+      posterS3Key: null,
       posterUrl: null,
       prizeLabel: null,
       prizeIcon: 'beer',

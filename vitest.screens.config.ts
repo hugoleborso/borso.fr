@@ -5,5 +5,6 @@ export default defineConfig({
     include: ['scripts/screens/**/*.browser.test.ts'],
     environment: 'node',
     hookTimeout: 60_000,
+    testTimeout: 60_000,
   },
 });

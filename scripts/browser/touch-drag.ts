@@ -23,7 +23,7 @@ import { readReportedEvent, type RecordedInputEvent, type TapPoint } from './tou
 
 const USAGE = [
   'usage: pnpm exec tsx scripts/browser/touch-drag.ts --from <target> (--to <target> | --by <dx>,<dy>)',
-  '         --socket <ws url of the page> [--steps 8] [--hold 60]',
+  '         --socket <ws url of the page> [--steps 8] [--press 0] [--hold 60]',
   '',
   'Drags with a real touch through CDP Input.dispatchTouchEvent, on the page',
   'of --socket (scripts/phone.sh passes the active tab of its session), with',
@@ -35,9 +35,12 @@ const USAGE = [
   'Prints which events reached the page. Exits 1',
   'unless a touchstart reached --from, a touchmove and a touchend fired, no',
   'pointercancel said the browser took the gesture to pan, and, with --to, the',
-  'touch lifted over --to. A --by swipe accepts a pointercancel: touch events',
+  'touch lifted over --to, or over --from when the page carried it under the finger and',
+  'slid --to away, as a sortable list does. A --by swipe accepts a pointercancel: touch events',
   'still reach the page, so read the page back for whether it acted.',
-  '--hold keeps the touch down that many ms, to screenshot the page mid-gesture.',
+  '--press keeps the touch still that many ms before it moves, for a row that lifts only',
+  'after a long press. --hold keeps it down that many ms after the last move, to',
+  'screenshot the page mid-gesture.',
   'Whether the page acted on the drag is yours to read back.',
   '',
 ].join('\n');
@@ -46,7 +49,7 @@ const PAGE_LEFT = 'the drag navigated away before the page could be read';
 const TOUCH_STEP_MILLISECONDS = 60;
 const SETTLE_MILLISECONDS = 300;
 const TOUCH_RADIUS = 12;
-const DESTINATION_GLOBAL = '__touchDragDestination';
+const LIFT_TARGETS_GLOBAL = '__touchDragLiftTargets';
 const PAGE_EVENTS = [
   'pointerdown',
   'touchstart',
@@ -74,7 +77,7 @@ function buildPreparationScript(options: TouchDragOptions): string {
       return { from: centre(origin), to: centre(destination) };
     }
     origin.scrollIntoView({ block: 'center' });
-    window.${DESTINATION_GLOBAL} = destination;
+    window.${LIFT_TARGETS_GLOBAL} = [destination, origin];
     ${RESET_PROBE_SCRIPT}
     const reported = new WeakSet();
     const report = (event) => {
@@ -100,7 +103,7 @@ function buildPreparationScript(options: TouchDragOptions): string {
 function buildIsOverDestinationScript(point: TapPoint): string {
   return `document
     .elementsFromPoint(${String(point.x)}, ${String(point.y)})
-    .some((element) => window.${DESTINATION_GLOBAL}.contains(element))`;
+    .some((element) => window.${LIFT_TARGETS_GLOBAL}.some((target) => target.contains(element)))`;
 }
 
 function toTouchPoint(point: TapPoint) {
@@ -138,6 +141,7 @@ async function didDragArriveAsTouch(options: TouchDragOptions): Promise<boolean>
       type: 'touchStart',
       touchPoints: [toTouchPoint(ends.from)],
     });
+    await pause(options.pressMilliseconds);
     for (const point of interpolateDragPath(ends.from, ends.to, options.steps)) {
       await pause(TOUCH_STEP_MILLISECONDS);
       await send('Input.dispatchTouchEvent', {

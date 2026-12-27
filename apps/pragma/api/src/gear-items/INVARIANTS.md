@@ -30,3 +30,9 @@ Held by: `gear-items.controller.test.ts` › keeps both changes when one member 
 Held by: `gear-items.controller.test.ts` › copies what the band brings, and leaves the fixed objects of the venue behind
 - A copied item keeps its model, and starts off the stage and not installed.
 Held by: `gear-items.controller.test.ts` › copies the model of an item, and neither its place on the stage nor its installed mark
+- When two members type over one field of one gear item they both saw, the later one is
+  refused and its author is told. The stored value stays as it is.
+Held by: `test/two-changes-to-one-row.test.ts` › refuses the later of two changes of one field, whichever arrives first, and leaves the stored value
+- Two members who change two different fields of one gear item both keep their change,
+  whichever arrives first.
+Held by: `test/two-changes-to-one-row.test.ts` › keeps both changes of two different fields of $route, whichever arrives first

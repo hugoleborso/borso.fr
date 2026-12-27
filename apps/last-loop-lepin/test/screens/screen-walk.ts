@@ -24,6 +24,7 @@ import type { Answer, Api } from './api.fixture';
 import {
   ARCHIVE_LIST,
   ARCHIVE_SLUG,
+  ARCHIVED_PUNCHES,
   buildEdition,
   EDITION_SLUG,
   EMPTY_SLUG,
@@ -789,7 +790,10 @@ const ARCHIVE_SCREENS: readonly WalkedScreen[] = [
   {
     name: 'runner, archived',
     address: `/r/${ARCHIVE_SLUG}/${RUNNER_SLUG}`,
-    answers: standings(FINAL_STANDINGS),
+    answers: {
+      ...standings(FINAL_STANDINGS),
+      'GET /api/editions/:editionSlug/runners/:runnerSlug/punches': () => ARCHIVED_PUNCHES,
+    },
   },
   {
     name: 'runner, unknown',

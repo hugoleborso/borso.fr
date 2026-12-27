@@ -197,6 +197,15 @@ export const PUNCHES: Punches = {
   })),
 };
 
+export const ARCHIVED_PUNCHES: Punches = {
+  punches: PUNCHES.punches.map((punch) => ({
+    ...punch,
+    editionSlug: ARCHIVE_SLUG,
+    finishedAt: punch.finishedAt.replace('2027', '2026'),
+    correctedAt: null,
+  })),
+};
+
 const PODIUM_SIZE = 5;
 
 export const PODIUM: Answer<Api['standings'][':editionSlug']['podium']['$get']> = {

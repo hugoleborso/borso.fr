@@ -164,11 +164,11 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
                   </Chip>
                 </li>
                 {props.members.map((member) => (
-                  <li key={member.id}>
+                  <li key={member.id} className="max-w-full">
                     <Chip
                       pressed={field.state.value === member.id}
                       onPress={() => field.handleChange(member.id)}
-                      className="py-1.5 text-left leading-tight whitespace-normal"
+                      className="max-w-full py-1.5 text-left leading-tight wrap-anywhere whitespace-normal"
                     >
                       <Avatar
                         size="xs"

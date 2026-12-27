@@ -97,6 +97,12 @@ describe('walkScreens', () => {
     expect((await walkPage(body)).faults).toEqual([`did not open: ${fault}`]);
   });
 
+  it('accepts the failure of a screen walked for it', async () => {
+    const failed = { name: 'home', address: '/', data: ['usual'], isFailed: true } as const;
+    const body = '<p id="not-found">Nothing here</p>';
+    expect((await walkPage(body, { screens: [failed] })).faults).toEqual([]);
+  });
+
   it('waits for a screen that loads, and accepts one walked for its loading', async () => {
     const late =
       '<p>Chargement…</p><script>setTimeout(() => { document.querySelector("p").textContent = "Songs"; }, 900)</script>';

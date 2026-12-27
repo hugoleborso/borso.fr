@@ -22,6 +22,7 @@ type SessionUpdateVariables = { id: string } & Parameters<
 
 const EMPTY_ANNOUNCEMENT = {
   message: null,
+  posterS3Key: null,
   posterUrl: null,
   prizeLabel: null,
   prizeIcon: DEFAULT_CONCERT_PRIZE_ICON,

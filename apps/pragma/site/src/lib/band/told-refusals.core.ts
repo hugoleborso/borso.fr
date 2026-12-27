@@ -2,7 +2,7 @@ import type { ApiRoot } from '@domain/stale-scope.core';
 import { listTypedNumbers, listTypedTexts, type TypedNumbers } from '../typed-texts.core';
 import { DELETE_METHOD, readEarlierFields, readHandedOver } from './earlier-change.core';
 import { bandListKey } from './band-lists.core';
-import type { ChangedThing, RefusedChange } from './refused-changes.core';
+import { type ChangedThing, forgetWhatWasSeen, type RefusedChange } from './refused-changes.core';
 
 const SET_ASIDE_STATUS = 500;
 
@@ -10,6 +10,7 @@ export interface ToldRefusal {
   readonly key: string;
   readonly refusedAt: number;
   readonly deleted: { readonly name: string | null } | null;
+  readonly name?: string | null | undefined;
   readonly root: string;
   readonly createdId?: string | undefined;
   readonly isDeletion: boolean;
@@ -31,8 +32,9 @@ function selectRoot(written: WrittenRoot, input: unknown): string {
 }
 
 function readSentFields({ metadata: { input }, mutations }: RefusedChange): object {
-  const isAskedApart = typeof input === 'object' && input !== null;
-  return isAskedApart ? input : { ...mutations[0]?.changes };
+  const typed = forgetWhatWasSeen(input);
+  const isAskedApart = typeof typed === 'object' && typed !== null;
+  return isAskedApart ? typed : { ...mutations[0]?.changes };
 }
 
 // @FollowsBlueprint core-decision
@@ -57,6 +59,7 @@ export function describeToldRefusal(
     key: refused.key,
     refusedAt: refused.refusedAt,
     deleted: deletedThing === null ? null : { name: deletedThing.name },
+    name: refused.metadata.things[0]?.name ?? null,
     root:
       deletedThing === null
         ? selectRoot(written, refused.metadata.input)

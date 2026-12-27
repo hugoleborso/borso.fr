@@ -35,5 +35,9 @@ cut: text "À venir", 4 px past the top of the screen
     also 320x568 | extreme
 ```
 
+The visual validation then put back the original cut, one row of pixels smaller,
+and the command accepted it. The tolerance at the edge of the screen went from
+1.5 px to 0.5 px, and a test holds an accent half a pixel out.
+
 The first run named nothing here, because the walk of Pragma raised a banner that
 never showed. The command now fails when a banner shows on no screen.

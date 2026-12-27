@@ -221,6 +221,9 @@ before you open a screen by hand. `--only <pattern>` keeps the screens whose
 name matches, `--shots <folder>` saves a picture of each defect and
 `--skip-build` measures the last build again.
 
+The page reaches no address but the command's own server. An application that
+loads its fonts from another site is measured in the fallback fonts.
+
 It names a page or an element that scrolls outside the one list, a text or a
 control that is cut, covered or past the side of the screen, a list that shows
 no whole row, a field too small for its text, and a screen that did not open.
@@ -238,6 +241,9 @@ one to copy.
   stretches the fields of `longestTexts` to the limit the application enforces,
   imported from it, one item in words and the next in one unbroken word. `none`
   empties every list but those of `keptFull`.
+- A screen is measured once it no longer loads. `isLoading` marks one walked for
+  its loading, and `isFailed` one walked for its failure, which `wrongScreens`
+  names everywhere else.
 - `banner` holds the `steps` that raise every banner and what it `shows`. The
   command fails when it shows on no screen. The walk then measures again offline.
 - `leftOut` names a declared route nobody opens, with its reason. A route

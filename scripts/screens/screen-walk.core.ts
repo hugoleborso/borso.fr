@@ -16,6 +16,7 @@ export interface Visit {
   readonly steps: readonly WalkStep[];
   readonly shows: string | null;
   readonly isLoading: boolean;
+  readonly isFailed: boolean;
   readonly answers: Answers;
   readonly device: Readonly<Record<string, string>>;
   readonly data: ScreenData;
@@ -90,6 +91,7 @@ function planScreen(walk: ScreenWalk, screen: WalkedScreen): readonly Visit[] {
     steps: screen.steps ?? [],
     shows: screen.shows ?? null,
     isLoading: screen.isLoading ?? false,
+    isFailed: screen.isFailed ?? false,
     answers: { ...walk.answers, ...screen.answers },
     device: { ...walk.device, ...screen.device },
     keptFull: [...(walk.keptFull ?? []), ...(screen.keptFull ?? [])],

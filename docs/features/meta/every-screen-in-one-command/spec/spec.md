@@ -22,7 +22,7 @@ A check that every screen fits costs one command, and no agent opens screens one
 6. A list that scrolls shows no whole row, on the four sizes marked *fits*.
 7. A field is too narrow or too low for its text, on the six sizes.
 8. A text or a control leaves the side of the screen, on the six sizes. A list scrolled sideways is not concerned.
-9. A screen that did not open is a defect: another address, an awaited element that is missing, a script error, a request the answers do not know.
+9. A screen that did not open is a defect: another address, an awaited element that is missing, a script error, a request the answers do not know. So is a screen that still loads, that shows nothing, or that shows a failure nobody asked for.
 10. A route the application declares and its walk does not name is a defect. So is a route left out without a reason. An application without `<Route>` lists its routes in its walk, typed by its own table, and each names the screen that opens it.
 11. `--only <pattern>` keeps the screens whose name matches, and `--shots <folder>` saves a picture of each defect, for the look case by case. `--shard <n>/<count>` walks one part, and `--skip-build` measures the last build again. A pattern that matches no screen fails.
 12. `scripts/browser/screens.ts`, which the visual validator runs on a live page, prints the same measures.
@@ -38,4 +38,5 @@ A check that every screen fits costs one command, and no agent opens screens one
 - The concert ticket of Pragma's public landing, which the operator keeps as it is.
 - The marks on scrolling components and the shared design system, which are the next pull request.
 - Whether a text is useful, and any other judgement of taste. The visual validator keeps them.
+- The fonts an application loads from another site. The page reaches no other address, so it is measured in the fallback fonts.
 - A phone with its keyboard open, and Safari's own engine. `scripts/iphone.sh` covers both.

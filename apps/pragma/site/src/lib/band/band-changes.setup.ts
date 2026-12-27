@@ -6,7 +6,6 @@ import {
 } from '@tanstack/react-db';
 import type { DatabaseFactoryLike } from '../indexed-records.adapter';
 import type { OpenedCollections } from './band-collections.setup';
-import { fillFieldsAddedSince } from './band-lists.core';
 import { createChangeLeader, type TabLocks } from './change-leader.adapter';
 import {
   type ChangeAttempt,
@@ -29,11 +28,13 @@ import { sendFromOtherTab } from './other-tab-send.setup';
 import { openTabNews } from './tab-news.adapter';
 import { createWaitingChanges } from './waiting-changes.setup';
 import {
+  nameWhatIsSeenNow,
   type ChangedThing,
   type ChangeMetadata,
   describeNewChange,
   type RefusedChange,
 } from './refused-changes.core';
+import { showRefusedAgain } from './refused-changes.setup';
 
 const STORED_KEY_PREFIX = 'tx:';
 const SERVER_ERROR_STATUS = 500;
@@ -48,7 +49,7 @@ export interface BandChangesSettings extends ChangeRunnerSettings {
 export interface ChangeToMake {
   readonly request: string;
   readonly show: (() => void) | null;
-  readonly about?: NamedRow;
+  readonly about?: NamedRow | undefined;
   readonly input?: unknown;
   readonly noted?: Partial<Pick<ChangeMetadata, 'madeAt' | 'isOverdueReported' | 'things'>>;
 }
@@ -232,13 +233,6 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
     return { kept, answered };
   }
 
-  function showAgain({ mutations }: RefusedChange): void {
-    for (const mutation of mutations) {
-      const modified = fillFieldsAddedSince(mutation.collection, mutation.modified);
-      opened.rowsByName.get(mutation.collection)?.show({ ...mutation, modified });
-    }
-  }
-
   return {
     whenReady: async () => {
       await executor.waitForInit();
@@ -283,11 +277,16 @@ export function startBandChanges(settings: BandChangesSettings): BandChanges {
     sendAgain: (refused) => {
       const isMaybeApplied = refused.status === SERVER_ERROR_STATUS;
       const isRowless = refused.request === HANDED_OVER || refused.mutations.length === 0;
+      const { mutations } = refused;
+      const { seeNow } = settings.requests[refused.request] ?? {};
       const change = make(
         {
           request: refused.request,
-          show: isRowless ? null : () => showAgain(refused),
-          input: refused.metadata.input,
+          show: isRowless ? null : () => showRefusedAgain(opened.rowsByName, refused),
+          input: nameWhatIsSeenNow(
+            refused.metadata.input,
+            seeNow && ((input) => seeNow({ mutations, input }, opened.collections)),
+          ),
           noted: { things: refused.metadata.things },
         },
         isMaybeApplied ? refused.key : crypto.randomUUID(),

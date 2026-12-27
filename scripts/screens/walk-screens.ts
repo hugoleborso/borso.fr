@@ -11,7 +11,6 @@ import type { Visit } from './screen-walk.core';
 import type { Condition, ScreenWalk, WalkStep } from './screen-walk.types';
 
 const STEP_TIMEOUT_MS = 10_000;
-const SHOWN_TIMEOUT_MS = 3000;
 const PAGES_PER_CORE = 2;
 const PHONE_WIDTH_LIMIT = 1000;
 const LAUNCH_ARGUMENTS = [
@@ -170,8 +169,6 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
   const readPath = (address: string): string => new URL(address, server.url).pathname;
   if (readPath(page.url()) !== readPath(visit.landsOn))
     wrong.push(`opened ${readPath(page.url())} instead of ${readPath(visit.landsOn)}`);
-  for (const selector of walk.wrongScreens)
-    if (await page.locator(selector).first().isVisible()) wrong.push(`shows ${selector}`);
   const isStillLoading = async (): Promise<boolean> =>
     await page.locator(LOADING).filter({ visible: true }).first().isVisible();
   if (!visit.isLoading) {
@@ -179,18 +176,21 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
       .locator(LOADING)
       .filter({ visible: true })
       .first()
-      .waitFor({ state: 'hidden', timeout: SHOWN_TIMEOUT_MS })
+      .waitFor({ state: 'hidden', timeout: STEP_TIMEOUT_MS })
       .catch(() => undefined);
     if (await isStillLoading()) wrong.push('still loads');
     await settle(page);
   }
+  if (!visit.isFailed)
+    for (const selector of walk.wrongScreens)
+      if (await page.locator(selector).first().isVisible()) wrong.push(`shows ${selector}`);
   if (await page.evaluate(BLANK_TEST)) wrong.push('shows nothing');
   if (visit.shows !== null) {
     const isShown = await page
       .locator(visit.shows)
       .filter({ visible: true })
       .first()
-      .waitFor({ timeout: SHOWN_TIMEOUT_MS })
+      .waitFor({ timeout: STEP_TIMEOUT_MS })
       .then(
         () => true,
         () => false,

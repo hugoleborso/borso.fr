@@ -19,13 +19,15 @@ export const MEMBER_TOOLS = [
   }),
   defineTool({
     name: 'set_member_instruments',
-    description: 'Replace the instruments a member plays with `instruments`.',
+    description:
+      "Replace a member's instruments with `instruments`; `instrumentsSeen` (those you read) keeps changes made meanwhile.",
     routes: ['PUT /api/members/:id/instruments'],
     inputSchema: memberInstrumentAssignmentToolInputSchema,
-    run: async ({ member, instruments }) => {
+    run: async ({ member, instruments, instrumentsSeen }) => {
       const id = await resolveMemberId(member);
       const instrumentIds = await resolveInstrumentIds(instruments);
-      const outcome = await assignInstrumentsToMember(id, instrumentIds);
+      const instrumentIdsSeen = instrumentsSeen && (await resolveInstrumentIds(instrumentsSeen));
+      const outcome = await assignInstrumentsToMember(id, { instrumentIds, instrumentIdsSeen });
       if (outcome.kind === 'member-not-found') {
         return { kind: 'refused', body: { error: 'not-found' } };
       }

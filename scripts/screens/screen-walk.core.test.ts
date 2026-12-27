@@ -120,6 +120,7 @@ describe('planVisits', () => {
       steps: [],
       shows: null,
       isLoading: false,
+      isFailed: false,
       device: { session: '1' },
       keptFull: [],
     });
@@ -149,6 +150,7 @@ describe('planVisits', () => {
           now: '2027-01-02T10:00:00.000Z',
           shows: 'h1',
           isLoading: true,
+          isFailed: true,
           steps: ['tab'],
           data: ['usual'],
           conditions: ['plain'],
@@ -168,6 +170,7 @@ describe('planVisits', () => {
       steps: ['tab', 'button'],
       shows: '[role=dialog], [role=alertdialog], dialog[open]',
       isLoading: true,
+      isFailed: true,
       device: { session: '1', theme: 'dark' },
       data: 'usual',
       conditions: ['plain'],

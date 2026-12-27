@@ -7,7 +7,8 @@ export const FIRST_VISIBLE_SCRIPT = `const firstVisible = (target) => {
         return [...document.querySelectorAll(target)].find((element) => element.checkVisibility());
       }
       const name = target.slice(${TEXT_TARGET_PREFIX.length}).trim();
-      const named = [...document.querySelectorAll('body *')].filter(
+      const open = [...document.querySelectorAll(':modal')].at(-1) ?? document.body;
+      const named = [...open.querySelectorAll('*')].filter(
         (element) =>
           [element.getAttribute('aria-label'), element.textContent, element.innerText].some(
             (label) => label?.trim() === name,

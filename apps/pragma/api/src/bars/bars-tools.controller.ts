@@ -23,8 +23,7 @@ import {
 export const BAR_TOOLS = [
   defineTool({
     name: 'list_bars',
-    description:
-      'List the bars the band prospects, by name; `query` matches name or city. `get_bar` reads contacts and notes.',
+    description: 'List the bars the band prospects, by name; `query` matches name or city.',
     routes: ['GET /api/bars'],
     inputSchema: barListToolInputSchema,
     run: async (filter) => ({ kind: 'answered', body: { bars: await listBarsForTool(filter) } }),
@@ -57,7 +56,7 @@ export const BAR_TOOLS = [
   defineTool({
     name: 'save_bar',
     description:
-      'Add a bar to prospect (`name` and `status` required), or, with `bar` (name or id), change only the fields given.',
+      'Add a bar to prospect (`name`, `status` required) or, with `bar` (name or id), change the fields given.',
     routes: ['POST /api/bars', 'PUT /api/bars/:id'],
     inputSchema: barSaveToolInputSchema,
     run: async ({ bar, ...fields }) => {

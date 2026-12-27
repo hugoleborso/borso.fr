@@ -1,3 +1,4 @@
+import type { z } from 'zod';
 import {
   externalSearchQuerySchema,
   songCreateFieldsSchema,
@@ -5,8 +6,10 @@ import {
   songMasteryToolInputSchema,
   songReadToolInputSchema,
   songSaveToolInputSchema,
+  songSeenToolInputSchema,
 } from './songs.schema';
 import {
+  buildSeenUpdate,
   buildSongCreate,
   buildSongUpdate,
   confirmUpdate,
@@ -51,8 +54,20 @@ async function runSongUpdate(id: string, input: SongUpdate, actor: ToolActor): P
   if (outcome.kind === 'holds-source-tracks') {
     return { kind: 'refused', body: { error: 'song-holds-source-tracks' } };
   }
+  if (outcome.kind === 'source-tracks-conflict') {
+    return { kind: 'refused', body: { error: outcome.kind } };
+  }
   if (outcome.kind === 'deezer-track-taken') return refuseTakenDeezerTrack(outcome.holder);
-  return { kind: 'answered', body: confirmUpdate(id, input) };
+  const { sourceTracksSeen: _seenTracks, seen: _seen, ...changed } = input;
+  return { kind: 'answered', body: confirmUpdate(id, changed) };
+}
+
+async function buildSeenSong({
+  defaultLineup,
+  charts,
+  ...fields
+}: z.output<typeof songSeenToolInputSchema>): Promise<SongUpdate> {
+  return await buildSongUpdate(fields, { defaultLineup, charts, sourceTracks: undefined });
 }
 
 // @FollowsBlueprint controller-dispatch
@@ -78,7 +93,7 @@ export const SONG_TOOLS = [
   defineTool({
     name: 'get_song',
     description:
-      'Read one song by title or id, with its lineup by name, its notes and the mastery scores set for it; `charts` gives each chart kind and instruments (none means every instrument); `detail` adds chart text, links and mastery history.',
+      'Read a song by title or id: lineup by name, notes, the mastery scores set for it; `charts` gives each chart kind and instruments (none means every instrument); `detail` adds chart text, links and mastery history.',
     routes: [
       'GET /api/songs/:id',
       'GET /api/mastery/overrides/:songId',
@@ -107,31 +122,34 @@ export const SONG_TOOLS = [
   defineTool({
     name: 'save_song',
     description:
-      'Add a song (`title` and `status` required; the band is notified), or, with `song` (title or id), change only the fields given. `defaultLineup` maps each member to the instrument(s) they play, by name or id; null sits a member out. `charts` replaces the ordered chart list, each with `instruments` by name or id. `sourceTracks` replaces the ordered, whole `search_deezer` hits a mashup is made of.',
+      'Add a song (`title`, `status` required; band notified) or, with `song` (title or id), change those given. `defaultLineup`: instrument(s) per member, by name or id; null sits out. `charts` replaces all charts, each with `instruments`. `sourceTracks` replaces the `search_deezer` hits of a mashup, merged over the `sourceTracksSeen` ids. `seen` (every tool): each changed field as you read it; a change made to it meanwhile is refused.',
     routes: ['POST /api/songs', 'PUT /api/songs/:id'],
     inputSchema: songSaveToolInputSchema,
-    run: async ({ song, defaultLineup, charts, sourceTracks, ...fields }, actor) => {
+    run: async ({ song, defaultLineup, charts, sourceTracks, seen, ...fields }, actor) => {
       const references = { defaultLineup, charts, sourceTracks };
       if (song === undefined) {
         const input = parseToolFields(songCreateFieldsSchema, fields);
         return await runSongCreate(await buildSongCreate(input, references), actor);
       }
       const id = await resolveSongId(song);
-      return await runSongUpdate(id, await buildSongUpdate(fields, references), actor);
+      const update = await buildSongUpdate(fields, references);
+      const seenUpdate = await buildSeenUpdate(seen, songSeenToolInputSchema, buildSeenSong);
+      return await runSongUpdate(id, { ...update, seen: seenUpdate }, actor);
     },
   }),
   defineTool({
     name: 'set_song_mastery',
     description:
-      'Set the mastery score, 0 to 10, of a member on an instrument for one song only (names or ids); null removes it so the default applies.',
+      "Set a member's mastery score on an instrument for one song (names or ids); null removes it so the default applies.",
     routes: [
       'PUT /api/mastery/overrides',
       'DELETE /api/mastery/overrides/:memberId/:instrumentId/:songId',
     ],
     inputSchema: songMasteryToolInputSchema,
-    run: async ({ song, member, instrument, score }, actor) => {
+    run: async ({ song, member, instrument, score, seen }, actor) => {
       const songId = await resolveSongId(song);
-      const outcome = await writeMasteryOverride({ songId, member, instrument }, score, actor.now);
+      const references = { songId, member, instrument, seen };
+      const outcome = await writeMasteryOverride(references, score, actor.now);
       if (outcome === 'not-found') return { kind: 'refused', body: { error: outcome } };
       return { kind: 'answered', body: { songId, member, instrument, score } };
     },

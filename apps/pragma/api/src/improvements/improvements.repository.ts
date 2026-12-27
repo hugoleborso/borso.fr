@@ -5,10 +5,11 @@ import {
   type ImprovementStatus,
   resolveImprovementKind,
 } from '@domain/improvement.core';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
 import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import type { ImprovementVoteRecord } from './improvements.core';
 import { improvementTable, improvementVoteTable } from './improvements.schema';
@@ -110,14 +111,22 @@ export async function insertImprovement(
 export async function updateImprovement(
   id: string,
   updates: ImprovementPersistedShape,
+  seen?: SeenValues,
 ): Promise<ImprovementRow | null> {
-  const database = getDatabase();
-  const [row] = await database
-    .update(improvementTable)
-    .set(updates)
-    .where(eq(improvementTable.id, id))
-    .returning(PROJECTION);
-  return row === undefined ? null : toImprovementRow(row);
+  return await getDatabase().transaction(async (executor) => {
+    const [stored] = await executor
+      .update(improvementTable)
+      .set({ title: sql`${improvementTable.title}` })
+      .where(eq(improvementTable.id, id))
+      .returning(PROJECTION);
+    refuseUnseenChange(seen, updates, stored === undefined ? {} : toImprovementRow(stored));
+    const [row] = await executor
+      .update(improvementTable)
+      .set(updates)
+      .where(eq(improvementTable.id, id))
+      .returning(PROJECTION);
+    return row === undefined ? null : toImprovementRow(row);
+  });
 }
 
 export async function deleteImprovement(id: string): Promise<DeletionOutcome> {
