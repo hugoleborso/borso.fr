@@ -59,7 +59,10 @@ const conflictFieldsSchema = z.looseObject({
   conflict_retries: z.number().optional(),
   conflict_retries_exhausted: z.boolean().optional(),
 });
-const refusedMoveSchema = z.looseObject({ 'play.bot_moves_too_soon': z.number() });
+const refusedMoveSchema = z.looseObject({
+  'play.bot_moves_too_soon': z.number(),
+  'play.records': z.array(z.string()),
+});
 const productEventSchema = z.object({
   event: z.string(),
   mode: z.string(),
@@ -545,10 +548,18 @@ describe('play controller (back-e2e)', () => {
     const woken = await advance(code, started.view.revision, token);
     const refusals = write.mock.calls.flatMap(([line]) => {
       const wake = refusedMoveSchema.safeParse(JSON.parse(String(line)));
-      return wake.success ? [wake.data['play.bot_moves_too_soon']] : [];
+      return wake.success
+        ? [{ refused: wake.data['play.bot_moves_too_soon'], records: wake.data['play.records'] }]
+        : [];
     });
     write.mockRestore();
-    expect(refusals).toStrictEqual([1]);
+    const wakeMoment = new Date().toISOString();
+    expect(refusals).toStrictEqual([
+      {
+        refused: 1,
+        records: [`${wakeMoment} bot buy-development-card`, `${wakeMoment} clock offer-expired`],
+      },
+    ]);
     expect(woken.log.slice(started.log.length)).toMatchObject([
       { actor: { kind: 'bot', seat: BOT_SEAT }, action: { type: 'buy-development-card' } },
       { actor: { kind: 'clock' }, action: { type: 'offer-expired' } },
