@@ -39,7 +39,7 @@ function startAbsent(seatCount: SeatCount, turn: SeatIndex): GameState {
   return { ...rich, seats: takeOver(rich, (seat) => seat !== 0) };
 }
 
-const { coin, ...SEVEN_KINDS } = WIDEST_DISCARD;
+const SEVEN_KINDS = { wood: 12, brick: 12, wheat: 12, wool: 12, ore: 12, paper: 12, cloth: 12 };
 
 function startOffersOf(terms: Pick<TradeOffer, 'give' | 'receive'>): GameState {
   const state = startCrossedRush('cities');
@@ -50,8 +50,8 @@ const MOMENTS: readonly CrowdedMoment[] = [
   { start: () => startClocked('cities') },
   { start: () => startPausedRush('cities') },
   { start: () => startCrossedRush('cities') },
-  { start: () => startOffersOf({ give: SEVEN_KINDS, receive: { coin } }) },
-  { start: () => startOffersOf({ give: { coin }, receive: SEVEN_KINDS }) },
+  { start: () => startOffersOf({ give: SEVEN_KINDS, receive: { coin: 12 } }) },
+  { start: () => startOffersOf({ give: { coin: 12 }, receive: SEVEN_KINDS }) },
   { start: () => startCounteredOffer('cities', 6) },
   { start: () => startMain('cities', 1), play: async (table) => await table.play(1, offer(1)) },
   ...([4, 5, 6] as const).flatMap((seatCount) => [

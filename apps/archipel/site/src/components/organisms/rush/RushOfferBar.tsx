@@ -22,7 +22,7 @@ interface RushOfferBarProps {
 const FACE_SIZE = 30;
 const ARROW_SIZE = 18;
 const CARDS_CLASS = 'flex min-w-min flex-wrap items-center gap-1';
-const MOST_PICTURES = 8;
+const MOST_PICTURES = 7;
 
 // @FollowsBlueprint organism-presentational
 export function RushOfferBar({
@@ -40,7 +40,7 @@ export function RushOfferBar({
   const [given, asked] = [listShownCards(offer.give), listShownCards(offer.receive)];
   const pictures = [...given, ...asked].map(({ count }) => countDrawnCopies(count));
   const isCounted = pictures.reduce((total, copies) => total + copies, 0) > MOST_PICTURES;
-  const cardsClass = clsx(CARDS_CLASS, isCounted ? 'text-lg' : 'text-[1.625rem]');
+  const cardsClass = clsx(CARDS_CLASS, isCounted ? 'text-base' : 'text-[1.625rem]');
   return (
     <div
       className="on-panel bg-panel mt-auto flex min-h-14.5 short:min-h-13 w-full shrink-0 items-center gap-1.5 rounded-[18px] py-1.5 pr-2 pl-2.5 shadow-[0_8px_22px_rgb(6_30_45/0.35)] lg:w-82.5 lg:self-end [[data-testid=confirm-bar]~&]:mt-0 lg:[[data-testid=trade-tray]~&]:mt-0"
@@ -56,11 +56,11 @@ export function RushOfferBar({
       )}
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
         <span className={cardsClass} data-offer-side="give">
-          <LogCards cards={given} isCounted={isCounted} />
+          <LogCards cards={given} isSmall={isCounted} isCounted={isCounted} />
         </span>
         <GameIcon concept="ui.next" size={ARROW_SIZE} className="text-ink-soft shrink-0" />
         <span className={cardsClass} data-offer-side="receive">
-          <LogCards cards={asked} isCounted={isCounted} />
+          <LogCards cards={asked} isSmall={isCounted} isCounted={isCounted} />
         </span>
       </span>
       <IconButton
