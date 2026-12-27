@@ -4,8 +4,9 @@
 #
 # packages/shared is not an app, so no app filter matches a change to it. The
 # workflows that read .github/path-filters.yml add these apps to their
-# candidates: ci.yml tests them, and deploy.yml and preview.yml synthesize them
-# and deploy only those whose output changed. An app is read off its own
+# candidates: deploy.yml and preview.yml synthesize them and deploy only those
+# whose output changed. ci.yml tests the apps that import a changed module, which
+# `apps-importing-changed-module.ts` prints. An app is read off its own
 # manifest, so this list never needs updating by hand.
 #
 # Usage: scripts/deploy/apps-importing-shared.sh '<paths-filter changes JSON>'

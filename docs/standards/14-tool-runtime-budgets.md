@@ -16,7 +16,9 @@ or, as a last resort, runs later. It is never exempted.
 | The node checks on the commit, in one process | 1 s, plus 250 ms per check past the first | the same | the reviewer |
 | The whole pre-commit hook | 4 s on a typical commit | wall clock, on a machine nothing else uses | the reviewer |
 | The pre-push hook | 60 s for a change confined to one application | wall clock | not gated yet; see the last section |
-| CI on a pull request | 10 min | wall clock of the slowest job | `timeout-minutes: 10` on every job of `ci.yml`, checked by `scripts/ci-runtime-budget.test.ts` |
+| CI on a pull request | 5 min, less 20 s for the job another one waits for | median of each job over its last ten green runs since `ci.yml` last changed, queue apart | `scripts/quality/check-ci-job-times.ts`, in `full-suite.yml`: a warning past 280 s, a failure past 336 s |
+| A CI job that hangs | 10 min | wall clock of the job | `timeout-minutes: 10` on every job of `ci.yml`, checked by `scripts/ci-runtime-budget.test.ts` |
+| One test file of an application's pure suite, or of archipel's browser suite | 20 % of the suite's test time, once past 30 s | time of its tests | `scripts/test-file-share.setup.ts`, a reporter of `ci.yml` |
 | One application's unit suite | 30 s | wall clock | not gated yet; see the last section |
 
 "Reads less" means the check declares its scope, the paths it reads, and runs
@@ -28,6 +30,18 @@ the files the push changes, or to `ci.yml`, where it reads everything.
 Whatever moves keeps a whole-tree run somewhere. A check that runs on a slice
 of the tree on the commit runs on all of it in CI, so a commit made with the
 hook skipped, or a slice that turns out too narrow, still fails before merge.
+
+The CI budget warns before it fails. One job moves by a fifth from runner to
+runner, and the slowest jobs of the two largest applications were simulated
+within a few seconds of 280 s when the guard was written, so a failure at 280 s
+would turn `main` red on the runner rather than on a change. A failure starts a
+fifth above, at 336 s. Between the two, the run stays
+green and carries a warning.
+
+The account runs 20 jobs at once, every workflow and pull request together. The
+pull request that reaches every application comes close to it on its own, so one
+more job in `ci.yml` makes another one wait. Shorten a job before you split it,
+and give back a runner when you take one.
 
 ## Reason
 
@@ -206,7 +220,7 @@ for a push that changes a pure file. Cost is the product, not either factor.
 | NUL bytes, package scripts, racy pipelines, migration SQL, manifests, instruction tools | staged files only | `ci.yml` |
 | Copy length | staged translation catalogues, the texts the commit adds or edits | `ci.yml`, over the branch's changes |
 | Vocabulary paths | when a glossary or an `INVARIANTS.md` changes, a path under `apps/` is removed, or a test a `Held by` line names is edited | `ci.yml` |
-| Application test suites | not run | pre-push runs the tests a push affects; `ci.yml` runs every suite of each changed app in `app-tests (<app>)`, except pragma's database suites, which run in `app-tests (pragma-e2e)` and `app-tests (pragma-assistants)`, each with a Postgres of its own; `full-suite.yml` runs them all on `main` |
+| Application test suites | not run | pre-push runs the tests a push affects; `ci.yml` runs every suite of each changed app in `app-tests (<app>)`, except two suites of pragma: `core-ungated`, the pure tests that belong to no gated file, runs in the two shards of `app-tests (pragma-ungated)`, and `back-e2e` in `app-tests (pragma-e2e)`; `full-suite.yml` runs them all on `main` |
 | Every other check in the hook | whole tree, when the commit touches its scope | `ci.yml` |
 
 A link to a generated, gitignored report is not judged, on the commit or in
@@ -260,10 +274,9 @@ moved to pre-push and was removed on 2026-10-29.
   building the jsdom environment, not in the tests. Since 2026-12-23 only the
   files that ask for a page build one. When the assistant
   feature's OAuth and MCP suites pushed that job past ten minutes, they moved
-  to a job of their own, `app-tests (pragma-assistants)`, rather than the
-  limit moving. The back-e2e suite followed on pull request #222, into
-  `app-tests (pragma-e2e)`, when the job ended at 9 min 58 s and the runner
-  cancelled it. Pre-push already runs only
+  to a job of their own rather than the limit moving. The back-e2e suite
+  followed on pull request #222, into `app-tests (pragma-e2e)`, when the job
+  ended at 9 min 58 s and the runner cancelled it. Pre-push already runs only
   the tests a push affects, which is what keeps it inside its own budget.
   Bringing the suites under 30 s is its own change.
 - **The CI budget beyond `ci.yml`.** `full-suite.yml` runs on `main` after the

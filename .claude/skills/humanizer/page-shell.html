@@ -1,0 +1,790 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <title>TITLE</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&family=Newsreader:opsz,wght@6..72,400..600&display=swap"
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --paper: light-dark(#f5f1e8, #16130f);
+        --leaf: light-dark(#fbf8f1, #1e1a15);
+        --raised: light-dark(#fffdf8, #27221b);
+        --sunk: light-dark(#ece6d9, #100e0b);
+        --rule: light-dark(#e2dacb, #322c23);
+        --rule2: light-dark(#cfc5b2, #4a4235);
+        --ink: light-dark(#1d1914, #f1ebdf);
+        --soft: light-dark(#5c5348, #b9b0a1);
+        --accent: light-dark(#2d5fa0, #8db2e6);
+        --asoft: light-dark(#e2e9f2, #1f2a3a);
+        --onaccent: light-dark(#fffdf8, #10161f);
+        --good: light-dark(#3d6b38, #93c58a);
+        --warn: light-dark(#7d5810, #e5bd63);
+        --wsoft: light-dark(#f3e6c6, #33280f);
+        --bad: light-dark(#9c2f1f, #f0998a);
+        --bsoft: light-dark(#f6ddd6, #3a1d17);
+        --gsoft: light-dark(#dfead8, #1d2e1b);
+      }
+      :root[data-theme='light'] {
+        color-scheme: light;
+      }
+      :root[data-theme='dark'] {
+        color-scheme: dark;
+      }
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      html,
+      body {
+        height: 100%;
+      }
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font:
+          16px/1.45 Geist,
+          system-ui,
+          -apple-system,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+        overflow: hidden;
+        display: grid;
+        grid-template: auto minmax(0, 1fr) auto/minmax(0, 1fr);
+      }
+      h1,
+      h2,
+      h3,
+      p,
+      ul,
+      ol,
+      dl,
+      dd,
+      figure {
+        margin: 0;
+        padding: 0;
+      }
+      ul,
+      ol {
+        list-style: none;
+      }
+      h1,
+      h2,
+      .big {
+        font-family: Newsreader, 'Iowan Old Style', Georgia, serif;
+        font-weight: 520;
+        letter-spacing: -0.012em;
+        text-wrap: balance;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+        touch-action: manipulation;
+      }
+      a {
+        color: var(--accent);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: -2px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .soft {
+        color: var(--soft);
+      }
+      small,
+      .sm {
+        font-size: 14px;
+        line-height: 1.4;
+      }
+
+      header {
+        padding: 10px 16px 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+      }
+      header h1 {
+        font:
+          500 14px/1.4 Geist,
+          system-ui,
+          sans-serif;
+        letter-spacing: 0;
+      }
+      header span {
+        font-size: 13px;
+        color: var(--soft);
+        white-space: nowrap;
+      }
+
+      main {
+        grid-row: 2;
+        padding: 6px 16px 10px;
+        max-width: 1240px;
+        width: 100%;
+        margin: 0 auto;
+      }
+      .tab {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .top h2 {
+        font-size: 28px;
+        line-height: 1.08;
+      }
+      .open {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 14px;
+        color: var(--good);
+        margin-top: 4px;
+      }
+      .open.todo {
+        color: var(--warn);
+        font-weight: 600;
+      }
+      .open svg {
+        width: 16px;
+        height: 16px;
+        flex: none;
+      }
+
+      .seg {
+        display: flex;
+        background: var(--sunk);
+        border-radius: 12px;
+        padding: 3px;
+        flex: none;
+      }
+      .seg button {
+        flex: 1 1 auto;
+        min-height: 44px;
+        padding: 0 6px;
+        border-radius: 9px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--soft);
+        white-space: nowrap;
+      }
+      .seg button[aria-selected='true'] {
+        background: var(--raised);
+        color: var(--ink);
+        box-shadow: 0 1px 2px #0002;
+      }
+      .subs {
+        flex: 1;
+        min-height: 0;
+        display: grid;
+        grid-template: minmax(0, 1fr)/minmax(0, 1fr);
+      }
+      .sub {
+        display: none;
+        min-height: 0;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .sub.on {
+        display: flex;
+      }
+      .sub > h3 {
+        display: none;
+      }
+      .list {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        flex: 0 1 auto;
+        min-height: 0;
+        border-top: 1px solid var(--rule);
+        scrollbar-width: thin;
+      }
+      .list > li {
+        padding: 11px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      .list > li:last-child {
+        border: 0;
+      }
+      .list b {
+        display: block;
+        font-weight: 600;
+      }
+      .list .grp {
+        position: sticky;
+        top: 0;
+        background: var(--paper);
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--accent);
+        padding: 8px 0;
+      }
+      .q {
+        display: block;
+        font-size: 14px;
+        color: var(--soft);
+      }
+      .no {
+        display: block;
+        font-size: 14px;
+        color: var(--soft);
+        margin-top: 3px;
+      }
+      .why {
+        display: block;
+        font-size: 14px;
+        margin-top: 3px;
+      }
+
+      nav {
+        grid-row: 3;
+        background: var(--leaf);
+        border-top: 1px solid var(--rule);
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px));
+      }
+      nav button {
+        grid-column: span 2;
+        min-height: 44px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--soft);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        border-radius: 10px;
+        white-space: nowrap;
+        padding: 0 4px;
+      }
+      nav:not(:has(button:nth-child(5))) {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+      }
+      nav:not(:has(button:nth-child(5))) button {
+        grid-column: auto;
+      }
+      nav button:nth-child(4):nth-last-child(2),
+      nav button:nth-child(5):last-child {
+        grid-column: span 3;
+      }
+      nav button[aria-selected='true'] {
+        background: var(--asoft);
+        color: var(--accent);
+        font-weight: 600;
+      }
+      nav i {
+        width: 15px;
+        height: 15px;
+        flex: none;
+        display: grid;
+        place-items: center;
+        font:
+          700 13px/1 Geist,
+          sans-serif;
+        color: var(--good);
+      }
+      nav i.todo {
+        color: var(--onaccent);
+        background: var(--warn);
+        border-radius: 9px;
+        width: 18px;
+        height: 18px;
+      }
+
+      .ba {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        border-radius: 14px;
+        overflow: hidden;
+        border: 1px solid var(--rule2);
+        flex: none;
+      }
+      .ba > div {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .ba > div:first-child {
+        background: var(--bsoft);
+      }
+      .ba > div:last-child {
+        background: var(--gsoft);
+      }
+      .ba h3 {
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .ba > div:first-child h3 {
+        color: var(--bad);
+      }
+      .ba > div:last-child h3 {
+        color: var(--good);
+      }
+      .ba dt {
+        font-size: 13px;
+        color: var(--soft);
+      }
+      .ba dd {
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .ba dl {
+        display: grid;
+        gap: 6px;
+      }
+      img {
+        display: block;
+        max-width: 100%;
+      }
+      .shot {
+        position: relative;
+        overflow: hidden;
+        border-radius: 12px;
+        border: 1px solid var(--rule2);
+      }
+      .mark {
+        position: absolute;
+        border: 2px solid #d6249f;
+        border-radius: 8px;
+        box-shadow: 0 0 0 1px #fff;
+      }
+      .cap {
+        font-size: 15px;
+        line-height: 1.4;
+      }
+      .go {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        flex: none;
+        font-weight: 600;
+        text-decoration: none;
+        border: 1px solid var(--rule2);
+        border-radius: 999px;
+        background: var(--raised);
+      }
+
+      .chain {
+        display: grid;
+        gap: 4px;
+        overflow-y: auto;
+        min-height: 0;
+      }
+      .node {
+        background: var(--raised);
+        border: 1px solid var(--rule2);
+        border-radius: 12px;
+        padding: 10px 12px;
+      }
+      .node > b {
+        display: block;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .node.line {
+        border: 2px solid var(--bad);
+      }
+      .node .here {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--bad);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      .two div {
+        border-radius: 8px;
+        padding: 6px 10px;
+        font-weight: 600;
+        line-height: 1.3;
+      }
+      .two small {
+        display: block;
+        font-size: 13px;
+        font-weight: 400;
+      }
+      .two div:first-child {
+        background: var(--bsoft);
+        color: var(--bad);
+      }
+      .two div:last-child {
+        background: var(--gsoft);
+        color: var(--good);
+      }
+      .up {
+        font-size: 14px;
+        color: var(--soft);
+        padding-left: 12px;
+      }
+
+      figure {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        min-height: 0;
+        flex: 0 1 auto;
+      }
+      figure svg {
+        width: 100%;
+        height: auto;
+        min-height: 0;
+        flex: 0 1 auto;
+        display: block;
+        margin: 0 auto;
+        max-width: 460px;
+      }
+      figcaption {
+        font-size: 15px;
+        line-height: 1.4;
+        flex: none;
+      }
+      svg text {
+        font-family: Geist, system-ui, sans-serif;
+        fill: currentColor;
+        font-size: 15px;
+      }
+      svg .t {
+        font-weight: 600;
+      }
+      svg .s {
+        font-size: 14px;
+        fill: var(--soft);
+      }
+      svg .a {
+        fill: var(--accent);
+        font-weight: 600;
+      }
+      svg .bx {
+        fill: var(--raised);
+        stroke: var(--rule2);
+      }
+      svg .nw {
+        fill: var(--asoft);
+        stroke: var(--accent);
+        stroke-width: 1.5;
+      }
+      svg .ln {
+        fill: none;
+        stroke: var(--soft);
+        stroke-width: 1.5;
+      }
+      svg .la {
+        fill: none;
+        stroke: var(--accent);
+        stroke-width: 2;
+      }
+      svg .hd {
+        fill: var(--ink);
+      }
+      svg .hdt {
+        fill: var(--paper);
+        font-weight: 600;
+      }
+
+      .goal {
+        background: var(--ink);
+        color: var(--paper);
+        border-radius: 14px;
+        padding: 16px;
+      }
+      .goal .big {
+        font-size: 23px;
+        line-height: 1.15;
+      }
+      .goal p + p {
+        margin-top: 8px;
+        font-size: 14px;
+        opacity: 0.85;
+      }
+      .met {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 2px 12px;
+        align-items: center;
+        padding: 12px 0;
+        border-bottom: 1px solid var(--rule);
+      }
+      .met b {
+        font-weight: 600;
+      }
+      .met .d {
+        display: flex;
+        gap: 5px;
+      }
+      .met .d u {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2px solid var(--accent);
+      }
+      .met span {
+        font-size: 14px;
+        color: var(--soft);
+      }
+      .note {
+        background: var(--wsoft);
+        border-radius: 12px;
+        padding: 12px;
+        font-size: 15px;
+      }
+
+      @media (max-height: 760px) and (max-width: 999px) {
+        .top h2 {
+          font-size: 23px;
+        }
+        .sub {
+          overflow-y: auto;
+        }
+        .sub:has(.list, .chain) {
+          overflow: hidden;
+        }
+      }
+      @media (max-height: 560px) {
+        .sub {
+          overflow-y: auto !important;
+        }
+      }
+
+      @media (min-width: 1000px) {
+        body {
+          grid-template: auto auto minmax(0, 1fr)/minmax(0, 1fr);
+        }
+        header {
+          padding: 16px 24px 8px;
+          max-width: 1240px;
+          width: 100%;
+          margin: 0 auto;
+        }
+        header h1 {
+          font-size: 16px;
+          font-weight: 600;
+        }
+        nav {
+          grid-row: 2;
+          display: flex;
+          justify-content: center;
+          gap: 6px;
+          border-bottom: 1px solid var(--rule);
+        }
+        nav button {
+          padding: 0 18px;
+          font-size: 15px;
+        }
+        main {
+          grid-row: 3;
+          padding: 20px 24px;
+        }
+        .top h2 {
+          font-size: 38px;
+        }
+        .tab {
+          gap: 18px;
+        }
+        .seg {
+          display: none;
+        }
+        .subs {
+          grid-template-columns: var(--cols, repeat(auto-fit, minmax(0, 1fr)));
+          gap: 36px;
+          grid-template-rows: minmax(0, 1fr);
+        }
+        .sub {
+          display: flex;
+        }
+        .sub > h3 {
+          display: block;
+          font-size: 16px;
+          font-weight: 600;
+          flex: none;
+        }
+        .go {
+          align-self: flex-start;
+          padding: 0 28px;
+        }
+        figure svg {
+          max-width: 100%;
+          margin: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <defs>
+        <marker
+          id="ar"
+          viewBox="0 0 8 8"
+          refX="7"
+          refY="4"
+          markerWidth="7"
+          markerHeight="7"
+          orient="auto"
+        >
+          <path d="M0 0L8 4L0 8z" fill="var(--soft)" />
+        </marker>
+        <marker
+          id="aa"
+          viewBox="0 0 8 8"
+          refX="7"
+          refY="4"
+          markerWidth="6"
+          markerHeight="6"
+          orient="auto-start-reverse"
+        >
+          <path d="M0 0L8 4L0 8z" fill="var(--accent)" />
+        </marker>
+      </defs>
+    </svg>
+    <header>
+      <h1>SUBJECT</h1>
+      <span>STATE</span>
+    </header>
+    <nav role="tablist" aria-label="Étapes" id="nav"></nav>
+    <main id="main">
+      <section class="tab" id="FIRST" data-tab="TAB NAME" data-open="0">
+        <div class="top"><h2>CONCLUSION</h2></div>
+        <div class="seg"></div>
+        <div class="subs">
+          <div class="sub" data-n="VIEW">
+            <h3>VIEW</h3>
+            <div class="ba">
+              <div>
+                <h3>Obtenu</h3>
+                <div class="shot">
+                  PICTURE
+                  <div class="mark" style="left: 0; top: 0; width: 100%; height: 100%"></div>
+                </div>
+              </div>
+              <div>
+                <h3>Attendu</h3>
+                <div class="shot"></div>
+              </div>
+            </div>
+          </div>
+          <div class="sub" data-n="OTHER VIEW">
+            <h3>OTHER VIEW</h3>
+            <div class="chain" tabindex="0">
+              <div class="node">
+                <b>STATE</b>
+                <div class="two">
+                  <div><small>Obtenu</small>VALUE</div>
+                  <div><small>Attendu</small>VALUE</div>
+                </div>
+              </div>
+              <div class="up">↑ parce que</div>
+              <div class="node line">
+                <span class="here">L'erreur est ici</span><b>STATE</b>
+                <div class="two">
+                  <div><small>Obtenu</small>VALUE</div>
+                  <div><small>Attendu</small>VALUE</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      {
+        const $ = (i) => document.getElementById(i),
+          TABS = [...document.querySelectorAll('.tab')];
+        const ok =
+          '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3.2L13 5"/></svg>';
+        const say = (n) =>
+          n
+            ? `${n} question${n > 1 ? 's' : ''} ouverte${n > 1 ? 's' : ''}`
+            : 'Aucune question ouverte';
+        $('nav').innerHTML = TABS.map((s) => {
+          const n = +s.dataset.open;
+          return `<button role="tab" id="t-${s.id}" aria-controls="${s.id}" data-id="${s.id}">${s.dataset.tab}<i class="${n ? 'todo' : ''}" role="img" aria-label="${say(n)}">${n || ok}</i></button>`;
+        }).join('');
+        const arrows = (box, go) =>
+          box.addEventListener('keydown', (e) => {
+            const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+            if (!d) return;
+            const b = [...box.children],
+              n = b[(b.indexOf(document.activeElement) + d + b.length) % b.length];
+            n.focus();
+            go(n);
+          });
+        for (const s of TABS) {
+          s.setAttribute('role', 'tabpanel');
+          s.setAttribute('aria-labelledby', 't-' + s.id);
+          const n = +s.dataset.open;
+          if (n)
+            s.querySelector('.top').insertAdjacentHTML(
+              'beforeend',
+              `<p class="open todo">${say(n)}</p>`,
+            );
+          const g = s.querySelector('.seg'),
+            subs = [...s.querySelectorAll('.sub')];
+          if (!g) continue;
+          if (subs.length < 2) {
+            g.remove();
+            subs[0]?.classList.add('on');
+            continue;
+          }
+          g.setAttribute('role', 'tablist');
+          g.innerHTML = subs
+            .map((x, i) => `<button role="tab" data-i="${i}">${x.dataset.n}</button>`)
+            .join('');
+          const pick = (b) => {
+            subs.forEach((x, i) => x.classList.toggle('on', i == b.dataset.i));
+            [...g.children].forEach((x) => {
+              x.setAttribute('aria-selected', x === b);
+              x.tabIndex = x === b ? 0 : -1;
+            });
+          };
+          g.addEventListener('click', (e) => {
+            const b = e.target.closest('button');
+            if (b) pick(b);
+          });
+          arrows(g, pick);
+          pick(g.children[0]);
+        }
+        const show = (id) => {
+          if (!TABS.some((t) => t.id === id)) id = TABS[0].id;
+          for (const t of TABS) {
+            t.hidden = t.id !== id;
+            const b = $('t-' + t.id);
+            b.setAttribute('aria-selected', t.id === id);
+            b.tabIndex = t.id === id ? 0 : -1;
+          }
+        };
+        const nav = (b) => {
+          show(b.dataset.id);
+          try {
+            history.replaceState(null, '', '#' + b.dataset.id);
+          } catch {}
+        };
+        $('nav').addEventListener('click', (e) => {
+          const b = e.target.closest('button');
+          if (b) nav(b);
+        });
+        arrows($('nav'), nav);
+        addEventListener('hashchange', () => show(location.hash.slice(1)));
+        show(location.hash.slice(1));
+      }
+    </script>
+  </body>
+</html>

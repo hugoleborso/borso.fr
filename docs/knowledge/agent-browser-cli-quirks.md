@@ -301,6 +301,21 @@ A proxy that cuts the site's port does not close it either: the local socket
 listens on its own port, which `scripts/dev-server.sh` sets as `SOCKET_PORT`
 (PR #593).
 
+## Back online, the page sends what waited before the next command
+
+Logged by the visual validator of the sweep of PR #597. On pragma, a change
+kept with no network left for the server between `agent-browser set offline
+off` and the next `open`, so its kept record could no longer be edited. Open
+`about:blank` while still offline, then go back online: the record stays on the
+disk until the app is opened again.
+
+## `network route` cannot answer with a status
+
+`agent-browser network route --help` lists `--abort`, `--body` and
+`--allow-origin`, and no status (read on agent-browser 0.45.1). A 500 to one
+request cannot be mocked there. The same validator got it from the local
+database, with a trigger on the table the request writes.
+
 ## Offline emulation and route aborts miss service-worker and worker requests
 
 _2026-11-13_ (PR #321, logged by `visual-validation-01` and `visual-validation-02`):

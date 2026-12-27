@@ -6,9 +6,17 @@ is relative to `apps/archipel/`.
 
 ## Bot
 
-- A bot never plays a move the reducer refuses, at any level and in any mode, so a
+- A Débutant never plays a move the reducer refuses, in any mode, so a game of bots
+  alone always reaches a winner.
+Held by: `bot-policy.beginner-games.core.test.ts` › finishes $label with no refused record
+
+- An Amateur never plays a move the reducer refuses, in any mode, so a game of bots
+  alone always reaches a winner.
+Held by: `bot-policy.casual-games.core.test.ts` › finishes $label with no refused record
+
+- A Confirmé and an Expert never play a move the reducer refuses, in any mode, so a
   game of bots alone always reaches a winner.
-Held by: `bot-policy.core.test.ts` › finishes $label with no refused record
+Held by: `bot-policy.seasoned-games.core.test.ts` › finishes $label with no refused record
 
 - A bot decides from its own seat view, so the hidden cards of the other seats never
   change its move.

@@ -27,8 +27,9 @@ The command runs the saved workflow with the spec path. Nothing is generated.
 
 ## Before you run
 
-- The spec is ratified and every perspective checkbox is ticked.
-- The ADRs are ratified, committed under `docs/adr/` and named in the spec.
+- The spec is ratified, every perspective checkbox is ticked, its needs are
+  proven, its success query has its baseline and its *Go* is dated.
+- The ADRs the go ratified are written, committed under `docs/adr/` and named in the spec.
 - The branch is checked out and its working tree is clean. The workflow
   pushes to it.
 - Workflows are enabled in `/config`, or in the admin settings of the
@@ -56,12 +57,12 @@ says what the main session does with each.
 - `pr-opened`. The pull request is ready for review, and its body carries
   only the UNVERIFIABLE rows of each validator's last run. A fix round has
   closed every finding and question before it opens.
-- `needs-human-input`. An agent met a product call, or the spec is not ready.
-- `needs-human-adr-ratification`. An implementer met a decision reserved for
-  the operator. Its trigger is in `state.json` as `pendingAdr`.
+- `spec-not-ready`. The start agent found the spec phase unfinished.
+- `needs-decision`. An agent returned a question. The main session decides it.
+- `needs-adr`. An implementer met a structural decision with no ADR, never a library, which it picks alone. Its trigger is in `state.json` as `pendingAdr`.
 - `spec-thin-on-tech-surface`. `/technical-conception` could not plan from
   the spec.
-- `needs-operator`. Blocking findings remain after the second run of a
+- `needs-main-session`. Blocking findings remain after the second run of a
   validator, a push was refused, or an agent returned nothing.
 
 ## Recovery

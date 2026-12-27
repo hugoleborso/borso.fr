@@ -38,8 +38,10 @@ async function broadcastCommitted(committed: Commit): Promise<void> {
 
 // @FollowsBlueprint service-orchestration
 export async function announceCommit(committed: Commit): Promise<void> {
-  countInWideEvent('play.records_applied', listFreshRecords(committed).length);
+  const fresh = listFreshRecords(committed);
+  countInWideEvent('play.records_applied', fresh.length);
   addWideEventFields({
+    'play.records': fresh.map(({ at, actor, action }) => `${at} ${actor.kind} ${action.type}`),
     'play.actor': committed.actor?.kind,
     'play.refusal': committed.refusal,
     'game.revision': committed.loaded.state.revision,

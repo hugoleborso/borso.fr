@@ -34,6 +34,14 @@ which is how a mutation gate once ran over zero mutants. See
 The `core` project runs the pure tests plus the CDK snapshot tests, it needs no
 services, and it runs on every commit.
 
+An application whose component tests are heavy splits that suite in two
+projects, and its `test:core` script runs both. `core` holds the tests of the
+gated files, and `core-ungated` every other test that needs no service. CI
+collects coverage over `core` alone, because collecting it slows a test and a
+gated file reaches its threshold through its own tests. A gated file that only a
+component test covers therefore fails in CI: write the missing case in its
+sibling test.
+
 The `back-e2e` project runs the API against a real Postgres started by
 [`scripts/local-postgres.sh`](../../scripts/local-postgres.sh), which needs no
 Docker, so the gate runs anywhere.
@@ -67,6 +75,19 @@ query. A test that reached a closed menu's items that way broke when pragma's
 menu moved to React Aria, and its negative twin kept passing with the guard it
 was written for deleted
 ([dantotsu](../dantotsus/a-test-that-could-see-inside-a-closed-menu.md)).
+
+## At most three end-to-end journeys per application
+
+An end-to-end journey drives the site in a real browser, against its API and a
+database, through several screens. An application keeps at most three, for the
+journeys whose failure would make it useless, such as signing in and saving the
+one thing it exists to save. They are the slowest tests and the first to break
+for a reason unrelated to the change, and CI has five minutes to answer
+([standard 14](./14-tool-runtime-budgets.md)).
+
+Component and integration tests hold everything else. The `back-e2e` project is
+integration, whatever its name says, because it opens no browser. So is a test
+under `apps/<app>/browser/` that measures one screen, which jsdom cannot do.
 
 ## Test naming
 
@@ -195,7 +216,8 @@ any mutant survives.
 
 Two places run it. The `mutation` job of `ci.yml` runs
 [`scripts/mutate-changed.sh`](../../scripts/mutate-changed.sh) on every pull
-request, scoped with `--mutate` to the pure files the branch changed, which is
+request, scoped with `--mutate` to the statements the branch changed in its pure
+files, and to a whole file when it is new or when its test lost a line. That is
 seconds to minutes rather than the fifteen to twenty-five minutes an unscoped
 run over one application costs. It ran in the pre-push hook until 2026-10-29,
 where it took 194 s of one 244 s push. A pull request with more pure files than
@@ -203,6 +225,10 @@ one runner grades in ten minutes is split over several runners, which
 `mutation-shards` sizes from the files' weight. [`full-suite.yml`](../../.github/workflows/full-suite.yml)
 then runs it unscoped on `main`, one job per application, with Stryker's
 `--incremental` file restored from the Actions cache.
+
+A pull request therefore no longer grades the untouched statements of a file it
+edits. A changed constant that only another function reads can leave a survivor
+there, which the unscoped run on `main` reports after the merge.
 
 Scoping the pull request gate is only honest because the unscoped run exists somewhere,
 and `main` is where it exists.
@@ -233,6 +259,7 @@ e.g., a change that cannot alter behaviour, and say why on the line.
   `import.meta.glob([...])` puts the sources in the graph.
 - `oxlint:borso/test-file-has-sibling-source` fails when a `.core.ts` or
   `.utils.ts` file has no sibling test file.
+- `reviewer` checks that an application has at most three end-to-end journeys.
 - `reviewer` checks that a test name states the behaviour and the condition,
   and that a service test asserts on what the database holds rather than on
   which method was called.

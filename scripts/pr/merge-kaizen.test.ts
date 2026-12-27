@@ -19,17 +19,12 @@ esac
 const FAKE_GIT = `#!/usr/bin/env bash
 echo "git $*" >> "$CALLS"
 `;
-const FAKE_PNPM = `#!/usr/bin/env bash
-echo "pnpm $*" >> "$CALLS"
-echo "$FAKE_FANOUT"
-`;
 
 interface PullRequestFacts {
   readonly state?: string;
   readonly mergeState?: string;
   readonly isKaizen?: boolean;
   readonly checks?: string;
-  readonly fanout?: string;
 }
 
 const directories: string[] = [];
@@ -39,7 +34,7 @@ function mergeKaizen(argument: string | null, facts: PullRequestFacts = {}, open
   directories.push(directory);
   const fakeBin = join(directory, 'bin');
   mkdirSync(fakeBin);
-  for (const [name, body] of Object.entries({ gh: FAKE_GH, git: FAKE_GIT, pnpm: FAKE_PNPM })) {
+  for (const [name, body] of Object.entries({ gh: FAKE_GH, git: FAKE_GIT })) {
     writeFileSync(join(fakeBin, name), body);
     chmodSync(join(fakeBin, name), 0o755);
   }
@@ -60,7 +55,6 @@ function mergeKaizen(argument: string | null, facts: PullRequestFacts = {}, open
       FAKE_PULL: pull,
       FAKE_OPEN: open,
       FAKE_CHECKS: facts.checks ?? '3',
-      FAKE_FANOUT: facts.fanout ?? 'none — no application path changed.',
     },
   });
   const lines = readFileSync(calls, 'utf8').split('\n').filter(Boolean);
@@ -73,14 +67,11 @@ afterEach(() => {
 });
 
 describe('merge-kaizen.sh', () => {
-  it('squash-merges a clean kaizen pull request that deploys nothing, at its head', () => {
+  it('squash-merges a clean kaizen pull request at its head', () => {
     const run = mergeKaizen('7');
     expect(run.status).toBe(0);
     expect(run.calls).toContain(
       `gh api -X PUT repos/hugoleborso/borso.fr/pulls/7/merge -f merge_method=squash -f sha=${HEAD_SHA} --jq "[merge-kaizen] merged pull request 7 as \\(.sha[0:9])"`,
-    );
-    expect(run.calls).toContain(
-      `pnpm exec tsx scripts/pr/deploy-fanout.ts origin/main ${HEAD_SHA}`,
     );
   });
 
@@ -90,9 +81,9 @@ describe('merge-kaizen.sh', () => {
     ['is not clean', { mergeState: 'unstable' }, 'merge state as unstable, not clean'],
     ['has no check yet', { checks: '0' }, 'no check has run on its head'],
     [
-      'deploys an application',
-      { fanout: 'pragma — its synthesized output changed.' },
-      'the merge deploys: pragma',
+      'is a draft, as a strategic one is',
+      { mergeState: 'draft' },
+      'merge state as draft, not clean',
     ],
   ])('refuses a pull request that %s', (_case, facts, reason) => {
     const run = mergeKaizen('7', facts);

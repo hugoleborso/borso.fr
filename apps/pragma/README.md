@@ -6,7 +6,7 @@ Single-stakeholder app — five band members behind a shared password (ADR-2026-
 
 ## Scripts
 
-`pnpm run` in this folder lists the scripts. `pnpm dev` boots the local Postgres, the API and the site together. CI runs `test:core` and `test:e2e` in full. Locally, run `pnpm exec vitest run --project core --changed <base>` and `pnpm test:e2e --changed <base>`.
+`pnpm run` in this folder lists the scripts. `pnpm dev` boots the local Postgres, the API and the site together. CI runs `test:core` and `test:e2e` in full. Locally, run `pnpm run test:core --changed <base>` and `pnpm test:e2e --changed <base>`.
 
 See `docs/features/pragma/first-features/spec/spec.md` for the functional contract.
 

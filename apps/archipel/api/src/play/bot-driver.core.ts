@@ -6,7 +6,8 @@ import { TAKEOVER_BOT_PROFILE } from '@domain/rules/deadline.core';
 import { requireSeat } from '@domain/rules/game-access.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import { decideBotAction } from '../bots/bot-policy.core';
-import { type DueWork, findForcedSteal, isBotDriven } from './due-work.core';
+import { findForcedSteal } from './bot-pace.core';
+import { type DueWork, isBotDriven } from './due-work.core';
 import type { PickIndex } from './outcome-draw.core';
 
 export const DRAW_RESOLUTION = 4_294_967_296;

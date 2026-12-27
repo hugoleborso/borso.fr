@@ -279,7 +279,7 @@ both for a song that is gone and for songs nobody read, and the screen then says
 answers the row, `'unread'` or `'gone'`, so the type refuses `.title` until the
 screen has told them apart. `findKnown` is for the places where an unknown name
 draws nothing. A raw id or a "?" never stands for a name.
-`one-missing-read.test.tsx` fails each read of each pragma page in turn, and
+`one-missing-read.*.test.tsx` fails each read of each pragma page in turn, and
 fails when the page states something that is false.
 
 ## One request per item, and the read batch
