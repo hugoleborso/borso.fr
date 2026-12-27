@@ -307,7 +307,7 @@ while IFS= read -r offence; do
   failed=1
 done < <(
   git ls-files -z -- ':(glob)apps/*/site/**/*.css' ':(glob)apps/*/site/**/*.ts' ':(glob)apps/*/site/**/*.tsx' ':(glob)apps/*/site/**/*.html' |
-    xargs -0 /usr/bin/grep -noHE -- "(--text-[a-z0-9-]+: *($large_px|$large_rem);|(text-\[(length:)?(calc\()?|\[font-size:)($large_px|$large_rem)\)?\])" 2>/dev/null |
+    xargs -0 /usr/bin/grep -noHE -- "(--text-[a-z0-9-]+: *($large_px|$large_rem);|(text-\[(length:)?|\[font-size:)(calc\()?($large_px|$large_rem)\)?\])" 2>/dev/null |
     /usr/bin/grep -vE -- '--text-ticket-|--line-height|--letter-spacing' || true
 )
 
