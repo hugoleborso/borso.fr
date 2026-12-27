@@ -1,16 +1,15 @@
 #!/usr/bin/env bash
-# The gates pre-push passed on HEAD, so the technical validator does not run
-# again, minutes later, the tests of the same commit over the same range.
+# The gates pre-push passed between <base> and HEAD, so the technical validator
+# does not run the tests of code a push has just gated again.
 #
 #   scripts/pre-push-passed.sh <base>
-#   scripts/pre-push-passed.sh --record <base> <head> <gate>...
-#
-# The first form prints the gates and exits 0 when a push gated HEAD from
-# <base>, or from a commit that differs from <base> only under docs/, which
-# `vitest --changed` selects no test for. Otherwise it prints nothing and
-# exits 1. .husky/pre-push calls the second form. A tree that differs from the
-# pushed commit outside docs/ records nothing, because its gates read files the
-# commit lacks.
+#   scripts/pre-push-passed.sh --record <from> <head> <gate>...
+# .husky/pre-push records one line per push, from the commit the branch stood at
+# to the one it moved to. The first form follows them back from HEAD to <base>,
+# or to an older main, which full-suite.yml gates, and prints every gate they
+# passed. It skips documents, because `vitest --changed` selects no test for one.
+# When a push is missing it prints nothing and exits 1, as for a pushed tree that
+# differed outside docs/ from its commit, whose gates read files the commit lacks.
 set -euo pipefail
 
 record="$(git rev-parse --git-common-dir)/borso-pre-push-passed"
@@ -24,14 +23,19 @@ if [ "${1:-}" = --record ]; then
 fi
 
 base="${1:?usage: scripts/pre-push-passed.sh <base>}"
-head=$(git rev-parse HEAD)
-[ -f "$record" ] || exit 1
-while read -r gated_base gated_head gates; do
-  [ "$gated_head" = "$head" ] || continue
-  between=$(git diff --name-only --no-renames "$base" "$gated_base" -- ':!docs/' 2>/dev/null) || continue
-  if [ -z "$between" ]; then
-    echo "$gates"
+is_same_code() { git diff --quiet --no-renames "$1" "$2" -- ':!docs/' 2>/dev/null; }
+is_older_main() {
+  git merge-base --is-ancestor "$1" "$base" 2>/dev/null && git merge-base --is-ancestor "$base" origin/main 2>/dev/null
+}
+
+reached=HEAD passed=''
+while read -r from head gates; do
+  is_same_code "$head" "$reached" || continue
+  passed="$passed $gates"
+  reached="$from"
+  if is_same_code "$base" "$reached" || is_older_main "$reached"; then
+    tr ' ' '\n' <<<"${passed# }" | awk '!seen[$0]++' | paste -sd ' ' -
     exit 0
   fi
-done <"$record"
+done < <(tac "$record" 2>/dev/null)
 exit 1

@@ -40,13 +40,16 @@ function TrayRow({ label, cards, labelOf, pressOf, isDraft, children }: TrayRowP
       className={clsx('flex items-center', {
         'gap-1.75': !isCrowded,
         'gap-1 max-lg:flex-wrap': isCrowded,
-        'flex-wrap': !isDraft,
+        'flex-wrap cramped:gap-x-1 cramped:gap-y-2': !isDraft,
       })}
       role="group"
       aria-label={label}
     >
       <span
-        className={clsx('w-16.5 shrink-0 text-sm font-semibold', { 'max-lg:w-full': isCrowded })}
+        className={clsx('w-16.5 shrink-0 text-sm font-semibold', {
+          'max-lg:w-full': isCrowded,
+          'cramped:w-auto cramped:text-xs': !isDraft,
+        })}
         aria-hidden="true"
       >
         {label}
@@ -54,7 +57,10 @@ function TrayRow({ label, cards, labelOf, pressOf, isDraft, children }: TrayRowP
       {cards.map((tray) => (
         <span
           key={tray.card}
-          className={clsx('flex min-w-0', isDraft ? 'max-w-11.5 flex-1' : 'w-9 shrink-0')}
+          className={clsx(
+            'flex min-w-0',
+            isDraft ? 'max-w-11.5 flex-1' : 'w-9 shrink-0 cramped:w-8',
+          )}
         >
           <ResourceCard
             card={tray.card}
@@ -98,17 +104,19 @@ export function TradeTray({
   return (
     <div
       className={clsx(
-        'on-panel bg-panel rounded-panel shadow-float flex w-full shrink-0 flex-col gap-3 px-3 pt-3 pb-3.5 cramped:gap-1 cramped:py-1 narrow:cramped:py-0.5 lg:mt-auto lg:max-w-md',
-        { 'landscape:max-lg:flex-row landscape:max-lg:items-center': answers === undefined },
+        'on-panel bg-panel rounded-panel shadow-float flex w-full flex-col gap-3 px-3 pt-3 pb-3.5 cramped:gap-2 cramped:py-1 narrow:cramped:py-0.5 lg:mt-auto lg:max-w-md',
+        answers === undefined
+          ? 'shrink-0 landscape:max-lg:flex-row landscape:max-lg:items-center'
+          : 'max-h-full min-h-0',
       )}
       role={label === undefined ? undefined : 'group'}
       aria-label={label}
       data-testid="trade-tray"
     >
-      <div className="flex items-center gap-2 landscape:max-lg:min-w-0 landscape:max-lg:flex-1">
+      <div className="flex shrink-0 items-center gap-2 landscape:max-lg:min-w-0 landscape:max-lg:flex-1">
         <div
           className={clsx('flex min-w-0 flex-1 flex-col gap-3', {
-            'short:flex-row short:flex-wrap short:gap-x-4 short:gap-y-2': !isDraft,
+            'short:flex-row short:flex-wrap short:gap-x-4 short:gap-y-2 cramped:gap-x-2': !isDraft,
           })}
         >
           <TrayRow

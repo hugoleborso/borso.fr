@@ -8,14 +8,15 @@ import { clsx } from 'clsx';
 interface LogCardsProps {
   readonly cards: readonly GainedCard[];
   readonly isSmall?: boolean;
+  readonly isCounted?: boolean;
 }
 
 const ICON_SIZE = 16;
 
 // @FollowsBlueprint molecule-presentational
-export function LogCards({ cards, isSmall = false }: LogCardsProps) {
+export function LogCards({ cards, isSmall = false, isCounted = false }: LogCardsProps) {
   return cards.map(({ card, count }) => {
-    const copies = countDrawnCopies(count);
+    const copies = isCounted ? 1 : countDrawnCopies(count);
     return (
       <span
         key={card}

@@ -37,6 +37,7 @@ const FACE_PIXELS = 20;
 const DICE_PIXELS = 19;
 const COUNT_PIXELS = 14;
 const ROUNDING_PIXELS = 1;
+const MOST_MARKS_IN_AN_OFFER = 6;
 const FULL_SIZE_ONCE_IT_FITS = 1000;
 
 export function countDrawnCopies(count: number): number {
@@ -57,6 +58,10 @@ export function isLineCrowded(parts: readonly LogPart[]): boolean {
 
 function sum(widths: readonly number[]): number {
   return widths.reduce((total, width) => total + width, 0);
+}
+
+export function isOfferCrowded(kinds: readonly GainedCard[]): boolean {
+  return sum(kinds.map(({ count }) => Math.min(count, MOST_DRAWN_COPIES))) > MOST_MARKS_IN_AN_OFFER;
 }
 
 function measureKind({ count }: GainedCard, size: number, copyGap: number): number {

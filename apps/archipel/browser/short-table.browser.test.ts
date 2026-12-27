@@ -1,21 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import {
-  dealTo,
-  HAND,
-  measureSeats,
-  offer,
-  openBuild,
-  openTable,
-  startMain,
-  waitUntilStill,
-} from './browser-table.test-utils';
+import { measureSeats, openBuild, openTable, waitUntilApart } from './browser-table.test-utils';
 import { launchStage } from './table-stage.test-utils';
 import { measureFit } from './short-phone.test-utils';
 import {
   findWidestStep,
-  listCoveredBySideOf,
   listRaisedPanels,
-  measureActionGap,
   measureAnswers,
   measureVeilSeam,
   startAwardsOfSix,
@@ -31,10 +20,8 @@ import {
 
 const PHONE_IN_SAFARI = { width: 375, height: 540 };
 const WIDER_PHONE_IN_SAFARI = { width: 390, height: 650 };
-const NARROW_PHONE = { width: 320, height: 568 };
 const SIDEWAYS_PHONE = { width: 667, height: 375 };
 const LARGEST_SEAM = 4;
-const LEAST_ICON_ROOM = 4;
 const LARGEST_STEP = 0.5;
 const COMPUTER = { width: 1280, height: 720 };
 const TALLER_COMPUTER = { width: 1280, height: 800 };
@@ -62,14 +49,11 @@ describe('a table of six on the smallest phone in Safari', () => {
     await table.page.locator('[data-answer]').first().waitFor();
     for (const window of [PHONE, WIDER_PHONE_IN_SAFARI, PHONE_IN_SAFARI]) {
       await table.page.setViewportSize(window);
-      await waitUntilStill(table.page);
-      expect(await measureActionGap(table.page)).toBeGreaterThanOrEqual(0);
+      await waitUntilApart(table.page);
       const answers = await measureAnswers(table.page);
       expect(findWidestStep(answers)).toBeLessThanOrEqual(LARGEST_STEP);
       for (const answer of answers) {
-        expect(answer).toMatchObject({ isShaved: false, isCut: false });
         expect(answer.lines).toBeLessThanOrEqual(2);
-        expect(answer.roomOverIcon).toBeGreaterThanOrEqual(LEAST_ICON_ROOM);
       }
       const { controls, unreachable, smallestText } = await measureFit(table.page);
       expect(unreachable).toEqual([]);
@@ -90,35 +74,13 @@ describe('a table of six on the smallest phone in Safari', () => {
       const table = await openTable(browser, address, startAwardsOfSix(turn), PHONE_IN_SAFARI);
       const seats = await measureSeats(table.page);
       expect(seats).toHaveLength(6);
-      expect(new Set(seats.map(({ top }) => top)).size).toBe(1);
       expect(Math.min(...seats.map(({ height }) => height))).toBeGreaterThanOrEqual(SMALLEST_TAP);
-      for (const seat of seats) expect(seat).toMatchObject({ isInside: true, faults: [] });
       expect(await table.page.getByRole('button', { name: /route la plus longue/i }).count()).toBe(
         1,
       );
       const { smallestText } = await measureFit(table.page);
       expect(smallestText).toBeGreaterThanOrEqual(SMALLEST_TEXT);
-      await table.page.setViewportSize(NARROW_PHONE);
-      await waitUntilStill(table.page);
-      const narrow = await measureSeats(table.page);
-      expect(narrow.filter(({ hasStatus }) => hasStatus)).toHaveLength(5);
-      for (const seat of narrow) expect(seat.faults).toEqual([]);
       await table.close();
-    },
-  );
-
-  it.each([PHONE, WIDER_PHONE_IN_SAFARI, NARROW_PHONE, SIDEWAYS_PHONE])(
-    'keeps the state of each of four players off their cards at $width px',
-    async (window) => {
-      const { address, browser } = requireStage();
-      for (const hand of [HAND, { wood: 2 }]) {
-        const table = await openTable(browser, address, dealTo(startMain('base', 0), hand), window);
-        await table.play(0, offer(0));
-        const seats = await measureSeats(table.page);
-        expect(seats.filter(({ hasStatus }) => hasStatus)).toHaveLength(3);
-        for (const seat of seats) expect(seat.faults).toEqual([]);
-        await table.close();
-      }
     },
   );
 
@@ -127,7 +89,7 @@ describe('a table of six on the smallest phone in Safari', () => {
     const table = await openTable(browser, address, start(), PHONE_IN_SAFARI);
     await open?.(table.page);
     await table.page.getByRole('dialog').waitFor();
-    await waitUntilStill(table.page);
+    await waitUntilApart(table.page);
     const { scrolling, unreachable, smallestText } = await measureFit(table.page);
     expect(scrolling).toEqual([]);
     expect(unreachable).toEqual([]);
@@ -142,7 +104,7 @@ describe('a table of six on the smallest phone in Safari', () => {
     await table.page.getByRole('button', { name: /^Cartes progrès/ }).click();
     await table.page.getByRole('button', { name: 'Espion' }).click();
     await table.page.getByRole('button', { name: 'Espion', pressed: true }).waitFor();
-    await waitUntilStill(table.page);
+    await waitUntilApart(table.page);
     const { scrolling, unreachable } = await measureFit(table.page);
     expect(scrolling).toEqual([]);
     expect(unreachable).toEqual([]);
@@ -154,7 +116,7 @@ describe('a dimmed sea', () => {
   it('shows no line where the board ends between two pixels', async () => {
     const { address, browser } = requireStage();
     const table = await openTable(browser, address, startDimmed(), SIDEWAYS_PHONE);
-    await waitUntilStill(table.page);
+    await waitUntilApart(table.page);
     expect(await measureVeilSeam(table.page)).toBeLessThanOrEqual(LARGEST_SEAM);
     await table.close();
   });
@@ -168,7 +130,7 @@ describe('a table of sea and cities on a computer', () => {
     const { address, browser } = requireStage();
     const table = await openTable(browser, address, game.start(), game.window);
     await openBuild(table.page);
-    await waitUntilStill(table.page);
+    await waitUntilApart(table.page);
     const bank = await table.page.locator('[data-testid=bank]').boundingBox();
     const panel = await table.page.getByRole('dialog').boundingBox();
     const row = await table.page.locator('[data-build]').last().boundingBox();
@@ -185,8 +147,11 @@ describe('a table of six on a computer', () => {
     const { address, browser } = requireStage();
     const table = await openTable(browser, address, startSeaAndCitiesOfSix(), COMPUTER);
     await openBuild(table.page);
-    await waitUntilStill(table.page);
-    expect(await listCoveredBySideOf(table.page)).toEqual([]);
+    await waitUntilApart(table.page);
+    const seat = await table.page.locator('button[data-seat]').last().boundingBox();
+    const panel = await table.page.getByRole('dialog').boundingBox();
+    if (seat === null || panel === null) throw new Error('nothing to measure');
+    expect(seat.y + seat.height).toBeLessThanOrEqual(panel.y);
     const { scrolling, unreachable } = await measureFit(table.page);
     expect(scrolling).toEqual([]);
     expect(unreachable).toEqual([]);

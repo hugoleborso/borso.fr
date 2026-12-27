@@ -1,7 +1,7 @@
 import type { HandCardCounts } from '@domain/board/board.types';
 import { describe, expect, it } from 'vitest';
 import type { LogPart } from './log-entries.core';
-import { countDrawnCopies, fitLine, isLineCrowded } from './log-line.core';
+import { countDrawnCopies, fitLine, isLineCrowded, isOfferCrowded } from './log-line.core';
 
 const DICE: LogPart = { kind: 'dice', dice: [6, 5] };
 const SIX_SEATS = [0, 1, 2, 3, 4, 5] as const;
@@ -18,10 +18,22 @@ const trade = (receive: HandCardCounts): LogPart[] => [
   { kind: 'cards', cards: receive },
 ];
 
+const offer = (counts: readonly number[]) =>
+  counts.map((count) => ({ card: 'wood' as const, count }));
+
 // @FollowsBlueprint test-pure-unit
 describe('countDrawnCopies', () => {
   it('draws one or two cards of a kind, and one with its count from three', () => {
     expect([1, 2, 3, 7].map(countDrawnCopies)).toEqual([1, 2, 1, 1]);
+  });
+});
+
+describe('isOfferCrowded', () => {
+  it('is crowded from a seventh mark, a card or the count beside it', () => {
+    expect(isOfferCrowded(offer([2, 2, 2]))).toBe(false);
+    expect(isOfferCrowded(offer([12, 3, 2]))).toBe(false);
+    expect(isOfferCrowded(offer([2, 2, 2, 1]))).toBe(true);
+    expect(isOfferCrowded(offer([3, 3, 3, 3]))).toBe(true);
   });
 });
 
