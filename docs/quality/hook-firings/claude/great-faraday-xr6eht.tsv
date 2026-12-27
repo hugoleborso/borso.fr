@@ -69,3 +69,6 @@
 2026-12-27	worktree-dependencies	context	2
 2026-12-27	agent-work-folder	acted	1
 2026-12-27	worktree-dependencies	context	2
+2026-12-27	gh-pr-create	refuse	1
+2026-12-27	no-whole-browser-suite	refuse	1
+2026-12-27	session-start	context	2
