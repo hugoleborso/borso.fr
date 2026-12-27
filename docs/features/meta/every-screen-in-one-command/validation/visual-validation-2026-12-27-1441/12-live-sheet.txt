@@ -1,0 +1,9 @@
+scripts/browser/screens.ts, Pragma /bars with the sheet "New bar" open, the names at two sizes
+
+375x553 the page does not scroll. "Band" is partly hidden, 8 to 52 px, "Outreach message" is partly hidden, 94 to 130 px, "Name" is partly hidden, 159 to 203 px, "Status" is partly hidden, 159 to 203 px, "New bar" is partly hidden, 437 to 489 px, "Home" is partly hidden, 497 to 553 px, "Sessions" is partly hidden, 497 to 553 px, "Setlists" is partly hidden, 497 to 553 px, "Songs" is partly hidden, 497 to 553 px, "Band" is partly hidden, 497 to 553 px
+1280x720 the page does not scroll. "Home" is partly hidden, 92 to 136 px, "Sessions" is partly hidden, 137 to 181 px, "Setlists" is partly hidden, 182 to 226 px, "Songs" is partly hidden, 227 to 271 px, "Band" is partly hidden, 272 to 316 px, "HHugoPragma · v0.1" is partly hidden, 648 to 704 px, "Band" is partly hidden, 28 to 72 px, "Outreach message" is partly hidden, 77 to 113 px, "Name" is partly hidden, 150 to 194 px, "Status" is partly hidden, 150 to 194 px, "Owner" is partly hidden, 150 to 194 px, "Concert mood" is partly hidden, 150 to 194 px, "City" is partly hidden, 150 to 194 px, "Capacity" is partly hidden, 150 to 194 px, "New bar" is partly hidden, 636 to 688 px
+
+pnpm screens pragma --skip-build --only '^/bars > new bar$'
+
+[screens] another walk runs on this machine, waiting for it
+[screens] pragma: no defect on 1 screen, 54 measures, 3 s
