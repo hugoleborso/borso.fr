@@ -112,9 +112,9 @@ Write exactly this layout to `report_path`:
 
 > *First run only. A recheck links the report that holds it, and lists only the lines it adds.*
 
-| Field, list or state | Bound, and the file that holds it | Values |
+| Field, list or state | Bound, as the line of code that sets it, pasted with its `path:line` | Values |
 |---|---|---|
-| Group name | 40, `apps/<app>/domain/<file>` | 40 letters in words, 40 W, one 40-letter word, « ⚽ » × 9 |
+| Group name | `export const GROUP_NAME_MAX_LENGTH = 40;` at `apps/<app>/domain/<file>:<line>` | 40 letters in words, 40 W, one 40-letter word, « ⚽ » × 9 |
 
 ## Assertions
 

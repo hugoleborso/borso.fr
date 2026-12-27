@@ -75,7 +75,9 @@ export function usePressGesture({
         hasMovedRef.current = false;
         startRef.current = readPoint(event);
         if (onLongPress === undefined) return;
+        const pressed = event.currentTarget;
         timerRef.current = setTimeout(() => {
+          if (!pressed.isConnected) return;
           reset();
           fire(onLongPress);
         }, LONG_PRESS_DELAY_MS);

@@ -551,6 +551,7 @@
       "rules": {
         "borso/no-use-effect": "error",
         "borso/no-server-state-in-use-state": "error",
+        "borso/no-state-set-from-timer": "error",
         "borso/atomic-design-composition": "error",
         "borso/atomic-design-import-direction": "error",
         "borso/no-flat-components-folder": "error",
