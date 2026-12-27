@@ -12,7 +12,7 @@ export interface BackLinkProps {
 }
 
 const CLASS_BY_PLACE = {
-  page: '-ml-1 px-1 text-ink-soft hover:text-ink',
+  page: 'relative z-1 -ml-1 px-1 text-ink-soft hover:text-ink',
   stage: 'w-11 justify-center text-stage-ink',
   titleLine:
     '-ml-1 px-1 text-ink-soft hover:text-ink low-phone-with-strip:self-baseline low-phone-with-strip:min-w-0 low-phone-with-strip:max-w-max low-phone-with-strip:flex-[999_1_10rem]',
