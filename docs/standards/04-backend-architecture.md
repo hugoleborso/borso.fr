@@ -107,8 +107,9 @@ const isRecorded = await runInOneTransaction(async (executor) => {
 if (!isRecorded) throw await buildConflictError(punch);
 ```
 
-A unique index is not a substitute on Aurora DSQL, which builds every non
-primary index asynchronously, and a partial one is refused outright. The
+A unique index holds a rule over every row of a table, once the deploy that adds
+it has ended ([11. Database](./11-database.md)). Aurora DSQL refuses a partial
+one outright, so a rule over some rows takes the claim table. The
 blueprints are `repository-write-refused-by-the-primary-key`,
 `repository-owned-transaction-losing-a-race-quietly` and
 `schema-dsql-constraints`.
