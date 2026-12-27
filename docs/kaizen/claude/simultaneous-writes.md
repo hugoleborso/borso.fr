@@ -44,3 +44,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 14:54] `visual-edition-1650` the same script drew one, two or three expired clicks from one run to the next, and three were never drawn with bibs left (where: /shotgun, expired clicks)
 - [2026-12-27 14:54] `visual-edition-1650` the seed answered 500 PunchConflictError after editions, runners and punches were deleted by psql, until loop_punch_claims was emptied too (where: /api/__test/seed?fixture=top-with-dnf-candidates)
 - [2026-12-27 14:54] `visual-edition-1650` the branch under review moved by one fix and a merge of main while the validator was measuring it (where: git reset --hard claude/simultaneous-writes)
+- [2026-12-27 15:14] `main` nine sends counted where eight were expected, on a head whose Pragma code had passed the same job; a 400 ms wait before each answer gives nine every time (where: apps/pragma/browser/restart.browser.test.ts:141, job 161186782980)
