@@ -40,14 +40,25 @@ This spec was written after the code, for the pull request.
 | Bot moves under 1.5 s after the one before, outside the entries of behaviour 4, over the bot games of a week | unknown in production, 178 of 210 when the old defect is planted on `main` | 0 |
 
 Read it in the log group `/aws/lambda/archipel-prod-api`, from `play.records` and
-`game.map_seed`. Compare the moments of the records of one game. A `steal`, an
-`answer-trade`, a `confirm-trade` or a `withdraw-trade` can be one of the entries
-of behaviour 4. Any other bot record under 1.5 s after the last move is a miss.
+`game.map_seed`. Sort
+the records of one game by moment and leave out each `seat-resumed`. When
+`game.mode` is `rush`, leave out the records of a `seat` too, as behaviour 5 says. A
+`bot` record under 1.5 s after the record before it is a miss, unless it is one of
+these:
+
+- a `steal`, a `confirm-trade` or a `withdraw-trade`
+- an answer of the same kind as the `bot` record before it. The answers are
+  `answer-trade`, `pass-build-window`, `vote-done` and each `kind` of
+  `PendingDecision` in `apps/archipel/domain/game-state.types.ts`, except
+  `move-blocker`.
+
+The log names neither the offer nor the victims, so these can hide a miss. The lock
+reads both, and its tests hold them.
 
 Read the figure per `service.version`, because a release changes the pace. Over the
 seven days before the merge, 55 of 59 wakes that played a bot wrote several records
 on the release before `806a33221`, up to 12. After it, 9 of 66 did, up to 3 (measured
-in that log group). Which of the 9 were exempt is unknown, because `play.records` did
+in that log group, one game per release). Which of the 9 were exempt is unknown, because `play.records` did
 not exist yet.
 
 ## Out of scope
