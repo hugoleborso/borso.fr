@@ -34,7 +34,7 @@ export function RoundStoryRow({ story, isYou }: RoundStoryRowProps) {
   return (
     <li
       className={clsx(
-        'flex min-w-0 items-center gap-1.5 rounded-chunk border-[3px] border-ink px-2 py-1.5 shadow-chunk-sm',
+        'flex min-w-0 items-center gap-1.5 rounded-chunk border-[3px] border-ink px-2 py-1.5 shadow-chunk-sm short:py-0.5',
         selectStoryTone(story.busted, isYou),
         styling.emphasis,
       )}
@@ -57,7 +57,7 @@ export function RoundStoryRow({ story, isYou }: RoundStoryRowProps) {
       {styling.labelKey === null ? null : (
         <span
           className={clsx(
-            'absolute -top-2 left-2 rounded-pill border-2 border-ink px-1.5 text-[0.5rem] font-black uppercase leading-[0.9rem] tracking-wide',
+            'absolute -top-2 left-2 short:-top-3 rounded-pill border-2 border-ink px-1.5 text-tiny font-black uppercase leading-[0.9rem] short:leading-3 tracking-wide',
             styling.badgeTone,
           )}
         >
@@ -70,15 +70,19 @@ export function RoundStoryRow({ story, isYou }: RoundStoryRowProps) {
         <span className="block truncate text-sm font-extrabold leading-tight">
           {story.nickname}
         </span>
-        <span className="block text-[0.625rem] font-bold leading-tight tabular-nums text-ink-soft">
+        <span className="block text-tiny font-bold leading-tight tabular-nums text-ink-soft">
           {story.bid}
         </span>
       </span>
-      <span className="shrink-0 text-right">
-        <StashCount count={story.stashAfter} className="text-base" iconClassName="h-4 w-4" />
+      <span className="shrink-0 text-right short:flex short:flex-col short:items-end">
+        <StashCount
+          count={story.stashAfter}
+          className="text-base short:leading-tight"
+          iconClassName="h-4 w-4"
+        />
         <span
           className={clsx(
-            'block text-[0.625rem] font-extrabold leading-tight tabular-nums',
+            'block text-tiny font-extrabold leading-tight tabular-nums',
             delta < NOTHING_MOVED ? 'text-coral' : 'text-ink-soft',
           )}
         >

@@ -25,7 +25,7 @@ export function PassageSecondField({
   onSetHere,
 }: PassageSecondFieldProps): JSX.Element {
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col justify-end gap-1">
       <label className="flex flex-col gap-1 text-meta text-ink-soft">
         <span>
           {label} <span className="font-mono text-ink">{formatDuration(second)}</span>

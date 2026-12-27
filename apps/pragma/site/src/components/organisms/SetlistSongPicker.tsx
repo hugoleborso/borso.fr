@@ -3,11 +3,11 @@
 import type { CoverTile } from '@domain/source-track.core';
 import { indexRows } from '../../lib/found-row.utils';
 import { dropFailure } from '../../lib/failure-notice.store';
-import { type JSX, type ReactNode, useCallback, useMemo, useState } from 'react';
+import { type JSX, type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { followSaving, whenAnsweredOrKept } from '../../lib/saving-follow-up.setup';
 import { useAddSongsDraft } from '../../lib/add-songs-draft.store';
-import { debounce } from '../../lib/debounce.utils';
+import { useSettledValue } from '../../lib/settled-value.hook';
 import { useIsOnline } from '../../lib/online-status.hook';
 import { useAddSetlistEntries } from '../../lib/queries/setlist-entries.queries';
 import { selectTakenTrack } from '../../lib/queries/song-save-refusal.core';
@@ -19,6 +19,7 @@ import {
 import { reportSetlistBatchAddFailed } from '../../observability/error-reporting.adapter';
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { Button } from '../atoms/Button';
+import { RecordName } from '../atoms/RecordName';
 import { AddSongsRowList } from './AddSongsRowList';
 import { AddSongsSearchBar } from './AddSongsSearchBar';
 import { SectionTabs } from '../molecules/SectionTabs';
@@ -90,7 +91,7 @@ function SetlistSongPickerContent({
   const isOnline = useIsOnline();
   const draft = useAddSongsDraft(setlistId);
   const [query, setQuery] = useState('');
-  const [searchedTitle, setSearchedTitle] = useState('');
+  const { settledValue: searchedTitle, settleLater } = useSettledValue('', SEARCH_DEBOUNCE_MS);
   const [filter, setFilter] = useState<AddSongsFilter>(DEFAULT_ADD_SONGS_FILTER);
   const [source, setSource] = useState<PickerSource>('catalogue');
   const [pickedSetlistIds, setPickedSetlistIds] = useState<readonly string[]>(NO_PICKED_SETLIST);
@@ -100,14 +101,6 @@ function SetlistSongPickerContent({
   const addEntries = useAddSetlistEntries();
   const identifyCreation = useIdentifyCreation();
   const batch = useNewRecordId();
-  const publishSearchedTitle = useMemo(
-    () => debounce((title: string) => setSearchedTitle(title), SEARCH_DEBOUNCE_MS),
-    [],
-  );
-  const cancelSearchOnUnmount = useCallback(
-    () => publishSearchedTitle.cancel,
-    [publishSearchedTitle],
-  );
 
   const isSearchingService = source === 'catalogue' && shouldSearchMusicService(songs, query);
   const search = useSongSearch(isSearchingService && isOnline ? searchedTitle : '');
@@ -132,7 +125,7 @@ function SetlistSongPickerContent({
 
   const changeQuery = (nextQuery: string): void => {
     setQuery(nextQuery);
-    publishSearchedTitle(nextQuery.trim());
+    settleLater(nextQuery.trim());
   };
 
   const checkCreatedSong = async (
@@ -192,7 +185,6 @@ function SetlistSongPickerContent({
         <AddSongsSearchBar
           query={query}
           filter={filter}
-          onSearchMount={cancelSearchOnUnmount}
           onQueryChange={changeQuery}
           onFilterChange={setFilter}
         />
@@ -247,11 +239,16 @@ function SetlistSongPickerContent({
   return (
     <Sheet
       size="full"
-      title={t('setlist.addSongsTitle', { name: setlistName })}
+      title={
+        <RecordName
+          name={t('setlist.addSongsTitle', { name: setlistName })}
+          namesInSentence={[setlistName]}
+        />
+      }
       label={t('setlist.addSongsTitle', { name: setlistName })}
       onClose={onClose}
       subheader={
-        <div className="flex flex-col gap-2">
+        <div data-scrolls-when-cramped className="flex flex-col gap-2">
           <SectionTabs
             label={t('setlist.addSongsSourceLabel')}
             tabs={[

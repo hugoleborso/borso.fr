@@ -3,8 +3,8 @@
 ## Who it is for
 
 Band members who edit one mashup from two phones, one of them often with no
-network. Today the last list to arrive replaces the other whole, and nobody is
-told (review of PR #597, kept under `docs/features/meta/lessons-from-pr-597/`).
+network. Without this feature the last list to arrive replaces the other whole,
+and nobody is told (review of PR #597, kept under `docs/features/meta/lessons-from-pr-597/`).
 
 The operator's rule, 2026-12-26: « un truc à la git qui gère les 2, et qui
 sinon prévient ». It is the concurrency invariant of
@@ -21,7 +21,7 @@ saw, as the Deezer track ids in order:
 ```
 
 A body without `sourceTracksSeen` comes from the earlier bundle or from an
-assistant, and is treated as today.
+assistant, and its list replaces the stored one.
 
 No new column and no new table.
 
@@ -48,7 +48,7 @@ the list [A, B].
 7. A change whose author saw the stored list is applied as it is sent, so a
    member alone sees nothing new.
 8. The Spotify answers of the tracks that stay are kept, as
-   `keepSpotifyAnswers` keeps them today.
+   `keepSpotifyAnswers` keeps them.
 9. The estimated duration follows the merged list unless a member typed one.
 10. A change waiting on the disk carries the list its author saw when they
     saved, and is merged when the network returns.
@@ -65,17 +65,16 @@ orders, the last to arrive wins" of behaviour 10 of
 An update names what its author saw of each part it changes, and the data
 shape is the implementer's to name before the code, on the model of
 `sourceTracksSeen`. A body that names nothing seen comes from the earlier
-bundle or from an assistant, and is treated as today.
+bundle or from an assistant, and is applied as it is sent.
 
 13. Two orders of one setlist. Ada and Bob both saw the order [A, B, C] and
     reorder it differently: the later change is refused with 409 and the stored
-    order is left as it is. An order and an addition or a removal still merge,
-    as today.
+    order is left as it is. An order and an addition or a removal still merge.
 14. An order whose author saw the stored order is applied as it is sent.
 15. The same field of one row, for every list of the band. Ada and Bob both
     saw the artist "Volt" on a song and each types another: the later change is
     refused with 409 and the stored value is left as it is.
-16. Two different fields of one row are both kept, as today.
+16. Two different fields of one row are both kept.
 17. A change that types the value the row already holds is applied, and
     nobody is told.
 18. A refused change of 13 and 15 reaches its author through the notice of a

@@ -105,7 +105,7 @@ Install the worktree instead of linking it. pnpm hard-links from its store, so
 
 _Merged from `stryker-sandbox-and-plugin-resolution-under-pnpm.md` on 2026-10-10, when every entry gained a trigger._
 
-Observed 2026-08-15 pointing Stryker at `infra/cdk` for the first time.
+Observed 2026-08-15 with Stryker on `infra/cdk`.
 
 Every run died in the dry run:
 

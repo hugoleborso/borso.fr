@@ -43,10 +43,9 @@ const PINNED_LABEL_CLASS =
   'max-w-[calc(100%-0.5rem-env(safe-area-inset-left)-env(safe-area-inset-right))] wrap-anywhere';
 const LABEL_TONE_CLASS = {
   picked: 'z-20 bg-stage-ink text-stage-bg',
-  installed: 'bg-stage-scrim text-good',
+  installed: 'bg-stage-scrim text-stage-good',
   plain: 'bg-stage-scrim text-stage-ink',
 } as const satisfies Readonly<Record<StageLabelTone, string>>;
-const CHIP_CLASS = 'text-stage-ink hover:bg-stage-press focus-visible:outline-stage-focus';
 const FULL_SCREEN_ROOM_CLASS =
   'pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] ' +
   'portrait:group-has-[article]/full-screen:pb-0 landscape:group-has-[article]/full-screen:pr-0';
@@ -124,17 +123,17 @@ export function ConcertStage({
       )}
       {isFullScreen ? null : (
         <div
-          className="absolute top-2 left-[calc(0.75rem+env(safe-area-inset-left))] z-30 hidden rounded-pill bg-stage-scrim px-3 stage-landscape:block"
+          className="absolute top-2 left-[calc(0.75rem+env(safe-area-inset-left))] z-30 hidden rounded-pill bg-stage-scrim stage-landscape:block"
           data-stage-controls
         >
-          <BackLink to={back.to} label={back.label} isLabelShown={false} />
+          <BackLink to={back.to} label={back.label} place="stage" />
         </div>
       )}
       <div
         role="group"
         aria-label={t('gear.stage.layersLabel')}
         data-stage-controls
-        className="relative z-30 flex flex-wrap justify-end gap-1.5 px-2 pt-2"
+        className="pointer-events-none relative z-30 flex flex-wrap justify-end gap-1.5 px-2 pt-2 *:pointer-events-auto"
       >
         {isToggleShown ? (
           <IconButton
@@ -154,7 +153,8 @@ export function ConcertStage({
             key={layer}
             pressed={layers[layer]}
             onPress={() => onLayerToggle(layer)}
-            className={composeClassName(CHIP_CLASS, 'px-2.5')}
+            tone="stage"
+            className="px-2.5"
           >
             {t(STAGE_LAYER_LABEL_KEY[layer])}
           </Chip>
@@ -170,11 +170,7 @@ export function ConcertStage({
         )}
       >
         {STAGE_VIEW_KEYS.map((view) => (
-          <Chip
-            key={view}
-            onPress={() => bridge.fly(view)}
-            className={composeClassName(CHIP_CLASS, 'shrink-0 bg-stage-scrim')}
-          >
+          <Chip key={view} tone="stage" onPress={() => bridge.fly(view)} className="shrink-0">
             {t(STAGE_VIEW_LABEL_KEY[view])}
           </Chip>
         ))}

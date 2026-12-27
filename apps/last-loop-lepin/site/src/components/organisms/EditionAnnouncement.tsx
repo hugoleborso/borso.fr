@@ -34,7 +34,7 @@ const TAB_LABEL_KEY = {
   course: 'spectator.tabs.course',
 } as const satisfies Readonly<Record<HomeTab, string>>;
 
-const PANEL_CLASS = 'flex min-h-0 min-w-0 flex-1 flex-col gap-3';
+const PANEL_CLASS = 'flex min-h-0 min-w-0 flex-1 flex-col gap-3 short:gap-1.5';
 const UNSELECTED_PANEL_CLASS = 'max-lg:hidden';
 
 interface EditionAnnouncementProps {
@@ -55,7 +55,7 @@ export function EditionAnnouncement({
   const [selected, setSelected] = useState<HomeTab>('shotgun');
   const now = new Date(nowMs);
   return (
-    <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-3 px-4 py-4 sm:px-6 lg:grid lg:max-w-[1200px] lg:grid-cols-[520px_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-12 lg:gap-y-5 lg:px-14">
+    <div className="mx-auto flex min-h-0 w-full max-w-xl flex-1 flex-col gap-3 px-4 py-4 short:gap-1.5 short:py-1.5 sm:px-6 lg:grid lg:max-w-[1200px] lg:grid-cols-[520px_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] lg:gap-x-12 lg:gap-y-5 lg:px-14">
       <Show when={edition === null}>
         <MonoNote>{t('spectator.no-announced-edition')}</MonoNote>
       </Show>
@@ -81,8 +81,8 @@ export function EditionAnnouncement({
         ];
         return (
           <Fragment key={announced.slug}>
-            <header className="flex shrink-0 flex-col gap-3 lg:col-span-2 lg:flex-row lg:items-center lg:justify-between">
-              <h1 className="m-0 whitespace-nowrap font-display text-[34px] font-black uppercase leading-none lg:text-[52px]">
+            <header className="flex shrink-0 flex-col gap-3 short:gap-1.5 lg:col-span-2 lg:flex-row lg:items-center lg:justify-between">
+              <h1 className="m-0 whitespace-nowrap font-display text-[34px] short:text-[26px] font-black uppercase leading-none lg:text-[52px]">
                 {t('nav.brand')}
               </h1>
               <DateTicket

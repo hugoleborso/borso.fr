@@ -116,7 +116,7 @@ Only one text drawn on a screen is longer than 80 characters today, the first se
 
 - **« Focus » is a third tab of « Jour ».** You no longer see your focus under your todos without a tap. Rejected: a row of chips sliding sideways under the todos. It would keep the focus in view and leave room for one or two todos.
 - **The next meeting shows on « Aujourd'hui » only.** « Semaine » then shows about three days at once instead of one. Rejected: keeping the meeting above the tabs.
-- **Grouped todos count as one list.** You scroll all your todos in one go, as today, with « Cette semaine » or « Serre » as dividers. Rejected: one tab per moment. You would no longer see an overdue todo and tomorrow's on the same screen. The neighbours of « Graphe », grouped by role, follow the same choice.
+- **Grouped todos count as one list.** You scroll all your todos in one go, with « Cette semaine » or « Serre » as dividers. Rejected: one tab per moment. You would no longer see an overdue todo and tomorrow's on the same screen. The neighbours of « Graphe », grouped by role, follow the same choice.
 - **Expired and decided proposals share one history.** You open one list, where a chip tells an expired proposal from a refused one. Rejected: two buttons, which do not fit beside the title at 375 px.
 - **The history is a sheet, not a fourth tab.** Three tabs with counts already fill the width of the phone.
 - **A source opens on its own screen.** The back arrow brings you back to the todo. Rejected: unfolding it in place, which puts a whole page inside another.

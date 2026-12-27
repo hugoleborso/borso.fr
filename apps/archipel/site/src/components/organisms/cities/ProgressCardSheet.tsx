@@ -63,7 +63,7 @@ export function ProgressCardSheet({
   };
   return (
     <SheetPanel dim="medium" label={t('progress.title')} onDismiss={onDismiss}>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-2 short:gap-x-1.5">
         {cards.map((card) => (
           <button
             key={card.kind}

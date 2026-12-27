@@ -20,8 +20,8 @@ A blunder found pays 10 points, 20 at most with the difficulty bonus, and finish
 ## Behaviours
 
 1. On the page of a game, a blunder that waits to be replayed shows the move he played and no better move, neither as an arrow nor as text. The two buttons still jump from blunder to blunder.
-2. Once he has answered that blunder in a session, right or wrong, or asked to see it, the page shows its better move as today, with the arrow and the text.
-3. A blunder that is never asked, because he played it with almost no time left, shows its better move as today.
+2. Once he has answered that blunder in a session, right or wrong, or asked to see it, the page shows its better move, with the arrow and the text.
+3. A blunder that is never asked, because he played it with almost no time left, shows its better move the same way.
 4. No other screen names the better move of a blunder before its answer.
 5. From the day the change ships, a blunder found pays 10 points before the difficulty bonus and 20 at most. A game whose blunders are all replayed pays nothing.
 6. The points of the days before stay what they were, and so do the flame of those days and the total. An answer given before that day and synced later pays by the rule of its own day.

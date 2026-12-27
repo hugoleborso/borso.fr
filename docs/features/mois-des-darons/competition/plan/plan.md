@@ -365,7 +365,7 @@ Run on the base `15c38ed9b`, on 2026-12-23, unless a gate says otherwise.
    2027-01-31T22:59:59Z => dimanche 31 janvier 2027 à 23:59:59 UTC+1
    2027-01-31T23:00:00Z => lundi 1 février 2027 à 00:00:00 UTC+1
    ```
-3. Pseudo accounts through the shared factory, on a stub of slice 3 run against a local Postgres 16, with the username plugin and the extra columns. The stub was removed. DSQL itself was not tried.
+3. Pseudo accounts through the shared factory, on a stub of slice 3 run against a local Postgres 16, with the username plugin and the extra columns. The stub was removed. This check does not cover DSQL itself.
    ```
    sign up "Élise Test"                     ok
    sign up "éLISE test"                     400 USERNAME_IS_ALREADY_TAKEN

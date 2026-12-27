@@ -13,6 +13,7 @@ import { Icon } from '../../components/atoms/Icon';
 import { IconButton } from '../../components/atoms/IconButton';
 import { composeClassName } from '../../components/atoms/class-name.utils';
 import { BottomActions } from '../../components/atoms/BottomActions';
+import { RecordName } from '../../components/atoms/RecordName';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { CreateSessionDialog } from '../../components/organisms/CreateSessionDialog';
 import { EmptyState } from '../../components/molecules/EmptyState';
@@ -89,9 +90,10 @@ export function SessionsPage(): JSX.Element {
   };
 
   return (
-    <section className="px-4 sm:px-9 py-4 sm:py-7 max-w-[960px]">
+    <section className="px-4 sm:px-9 py-4 low-phone-with-strip:pt-0 sm:py-7 max-w-[960px]">
       <PageHeader
         title={t('sessions.title')}
+        isTightOnLowPhone
         actions={
           <ButtonLink to="/sessions/slots" variant="secondary" size="sm" icon="calendar">
             {t('freeSlots.open')}
@@ -161,7 +163,11 @@ export function SessionsPage(): JSX.Element {
                     {formatSessionDateTime(session.date, i18n.language)}
                   </div>
                   {session.venue === null ? null : (
-                    <div className="text-meta text-ink-soft mt-0.5">{session.venue}</div>
+                    <RecordName
+                      name={session.venue}
+                      keptLines="one"
+                      className="text-meta text-ink-soft mt-0.5"
+                    />
                   )}
                 </Link>
                 <IconButton

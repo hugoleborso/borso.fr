@@ -45,7 +45,7 @@ function EnabledState(): JSX.Element {
   const sendTestPush = useSendTestPush();
   const disablePush = useDisablePush();
   return (
-    <div className="flex flex-col gap-2">
+    <div data-two-actions="" className="flex flex-col gap-2">
       <Button
         variant="secondary"
         disabled={sendTestPush.isPending}
@@ -87,7 +87,7 @@ export function NotificationSettings(): JSX.Element {
       )
     ];
   return (
-    <Card>
+    <Card className="py-(--room)">
       <SectionTitle>{t('settings.notifications.title')}</SectionTitle>
       <StateView />
     </Card>

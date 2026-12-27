@@ -106,7 +106,7 @@ export function Board({
   const ownColour = selectOwnColour(view, seatColours);
   const light = lightTurn(view, seatColours);
   return (
-    <div className="shadow-frame rounded-panel game-surface bg-frame-wood relative h-full w-full p-1.5">
+    <div className="shadow-frame rounded-panel game-surface bg-frame-wood relative h-full w-full p-1.5 short:p-1">
       <div
         className="bg-sea-frame relative h-full w-full overflow-hidden rounded-xl"
         data-board

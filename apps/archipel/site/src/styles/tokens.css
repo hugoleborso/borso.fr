@@ -393,6 +393,21 @@
   }
 }
 
+@custom-variant short (@media (height < 41.6875rem));
+@custom-variant narrow (@media (width < 22.5rem));
+@custom-variant cramped (@container (height < 20.25rem));
+@custom-variant cramped-twice (@container (height < 13.25rem));
+@custom-variant dense {
+  @container (height < 20.25rem) {
+    @slot;
+  }
+  @container (height < 24.5rem) {
+    &:where([data-rows='two'] [data-kinds='many'], [data-rows='two'] [data-kinds='many'] *) {
+      @slot;
+    }
+  }
+}
+
 @utility turn-glow {
   box-shadow:
     inset 0 0 0 3px var(--color-gold),

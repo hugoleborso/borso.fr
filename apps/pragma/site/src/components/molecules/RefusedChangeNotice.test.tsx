@@ -131,7 +131,6 @@ describe('the notice of a refused change', () => {
       />,
     );
     expect(screen.getByRole('alert').textContent).toBe('2 changes were not saved.');
-    expect(screen.getByRole('alert').classList.contains('max-sm:py-1')).toBe(true);
     fireEvent.click(screen.getByRole('button', { name: 'Show' }));
     const lines = within(screen.getByRole('list')).getAllByRole('listitem');
     expect(lines.map((line) => within(line).getByText(/^Songs · /u).textContent)).toEqual([

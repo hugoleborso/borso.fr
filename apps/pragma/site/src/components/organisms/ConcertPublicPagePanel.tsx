@@ -6,6 +6,7 @@ import { type JSX, useState } from 'react';
 import { Button as PressableButton, FileTrigger } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { API_BASE } from '../../lib/api.client';
 import { useIsOnline } from '../../lib/online-status.hook';
 import {
   useConcertAnnouncement,
@@ -76,7 +77,7 @@ function AnnouncementForm({ initialValues, onSave }: AnnouncementFormProps): JSX
   });
   return (
     <form
-      className="flex min-h-0 flex-1 flex-col gap-2 [@media(height<45rem)]:gap-1"
+      className="flex min-h-0 flex-1 flex-col gap-2 [@media(height<45rem)]:gap-1 low-phone:gap-0.5!"
       onSubmit={(event) => {
         event.preventDefault();
         event.stopPropagation();
@@ -179,7 +180,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2.5">
+    <div className="flex min-h-0 flex-1 flex-col gap-2.5 low-phone:gap-1">
       <SegmentedChoice
         legend={t('sessions.view.public')}
         options={[
@@ -206,9 +207,9 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
             <div className="flex items-start gap-3.5">
               {posterUrl === null ? null : (
                 <PreviewImage
-                  source={posterUrl}
+                  source={`${API_BASE}${posterUrl}`}
                   alternativeText={t('sessions.posterCurrent')}
-                  className="block h-auto w-30 shrink-0 rounded-md"
+                  className="block h-auto w-30 shrink-0 rounded-md max-[22.5rem]:w-24 [@media(height<45rem)]:w-24"
                 />
               )}
               <div className="flex flex-auto flex-col gap-2.5">
@@ -248,7 +249,7 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
         <Card
           className={composeClassName(
             PANEL_CARD_CLASS,
-            'min-h-0 flex-1 py-3 [@media(height<45rem)]:py-2',
+            'min-h-0 flex-1 py-3 [@media(height<45rem)]:py-2 low-phone:py-1!',
           )}
         >
           {announcement.data === undefined ? null : (

@@ -23,6 +23,7 @@ const VIEWPORTS = [
   { width: 1440, height: 900 },
   { width: 1024, height: 768 },
   { width: 375, height: 667 },
+  { width: 375, height: 540 },
 ];
 const GAMES = ['base', 'cities'] as const;
 const WIDE_TABLE_WIDTH = 1024;
@@ -92,7 +93,7 @@ async function readClippedLine(page: Page): Promise<string | null> {
 const pressCard = async (page: Page) =>
   await page.locator('[data-testid=hand] [data-card=wood]').first().click();
 
-describe.each(VIEWPORTS)('the board on a window of $width px', (viewport) => {
+describe.each(VIEWPORTS)('the board on a window of $width by $height px', (viewport) => {
   beforeAll(async () => {
     stage.site = await startSite();
     stage.browser = await chromium.launch();

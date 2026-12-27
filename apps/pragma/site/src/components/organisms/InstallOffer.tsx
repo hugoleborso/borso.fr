@@ -14,6 +14,7 @@ import {
   promptInstall,
   readInstallDevice,
 } from '../../lib/install-prompt.adapter';
+import { useIsOnline } from '../../lib/online-status.hook';
 import { InstallBanner } from '../molecules/InstallBanner';
 import { useDeferredInstallPrompt } from './install-prompt.hook';
 import { InstallWalkthroughSheet } from './InstallWalkthroughSheet';
@@ -28,6 +29,7 @@ function selectOfferedPrompt(
 
 // @FollowsBlueprint molecule-local-state
 export function InstallOffer(): JSX.Element | null {
+  const isOnline = useIsOnline();
   const deferredPrompt = useDeferredInstallPrompt();
   const [isDismissed, setIsDismissed] = useState<boolean>(isInstallBannerDismissed);
   const [isWalkthroughOpen, setIsWalkthroughOpen] = useState<boolean>(false);
@@ -49,7 +51,9 @@ export function InstallOffer(): JSX.Element | null {
 
   return (
     <>
-      <InstallBanner onShowWalkthrough={() => setIsWalkthroughOpen(true)} onDismiss={dismiss} />
+      {isOnline ? (
+        <InstallBanner onShowWalkthrough={() => setIsWalkthroughOpen(true)} onDismiss={dismiss} />
+      ) : null}
       {isWalkthroughOpen ? (
         <InstallWalkthroughSheet
           walkthrough={walkthrough}

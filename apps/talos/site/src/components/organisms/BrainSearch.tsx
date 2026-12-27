@@ -1,3 +1,4 @@
+import { SEARCH_QUERY_MAX_LENGTH } from '@domain/search.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -23,6 +24,9 @@ import {
   selectExcerptText,
 } from './brain-search.core';
 
+const ROOM_CLASS_NAME =
+  '[--room:clamp(0.125rem,calc((var(--screen-frame-height)-22.75rem)/5.25),1rem)] [&>header]:pt-(--room) [&>header]:pb-[calc(var(--room)*1.25)]';
+
 // @FollowsBlueprint organism-query-owning
 export function BrainSearch(): JSX.Element {
   const { t } = useTranslation();
@@ -32,9 +36,9 @@ export function BrainSearch(): JSX.Element {
   const searchHits = useBrainSearch(query, isSearchable);
 
   return (
-    <>
+    <div className={ROOM_CLASS_NAME}>
       <PageTitle hasMark>{t('brain.title')}</PageTitle>
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-(--room)">
         {isSearchable ? null : <LatePages />}
         <label className="relative block">
           <span className="sr-only">{t('brain.search.label')}</span>
@@ -45,6 +49,7 @@ export function BrainSearch(): JSX.Element {
           />
           <Input
             type="search"
+            maxLength={SEARCH_QUERY_MAX_LENGTH}
             value={search.value}
             onChange={(event) => search.onValueChanged(event.target.value)}
             placeholder={t('brain.search.placeholder')}
@@ -105,6 +110,6 @@ export function BrainSearch(): JSX.Element {
           </Card>
         ) : null}
       </div>
-    </>
+    </div>
   );
 }

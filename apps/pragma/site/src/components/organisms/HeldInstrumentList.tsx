@@ -3,6 +3,7 @@
 import type { JSX } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon } from '../atoms/Icon';
+import { RecordName } from '../atoms/RecordName';
 import { HeldInstrumentGlyphs } from '../molecules/HeldInstrumentGlyphs';
 import type { HeldInstrumentEntryRow } from '../../routes/home/home.core';
 
@@ -17,7 +18,8 @@ export function HeldInstrumentList({ label, rows, path }: HeldInstrumentListProp
   return (
     <ul
       aria-label={label}
-      className="m-0 flex list-none flex-col divide-y divide-rule rounded-md bg-leaf p-0 shadow-leaf"
+      // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the tab, the songs the member plays, on a page that does not scroll
+      className="relative m-0 flex min-h-11 list-none flex-col overflow-y-auto overscroll-contain divide-y divide-rule rounded-md bg-leaf p-0 shadow-leaf"
     >
       {rows.map((row) => (
         <li key={row.entryId}>
@@ -25,7 +27,7 @@ export function HeldInstrumentList({ label, rows, path }: HeldInstrumentListProp
             to={path}
             className="flex min-h-11 items-center gap-3 px-4 py-2.5 text-body text-ink no-underline hover:bg-hover"
           >
-            <span className="min-w-0 flex-1 break-words">{row.songTitle}</span>
+            <RecordName name={row.songTitle} keptLines="one" className="flex-1" />
             <HeldInstrumentGlyphs instruments={row.instruments} size="sm" />
             <Icon name="chevR" className="shrink-0 text-ink-faint" />
           </Link>

@@ -22,7 +22,7 @@ import { isListedRecordGone } from '../../lib/missing-record.utils';
 import { Select } from '../atoms/Select';
 
 const FIELD_LABEL_CLASS = 'text-label tracking-wider uppercase text-ink-soft font-medium';
-const FIELD_CLASS = 'flex min-w-0 flex-col gap-1.5';
+const FIELD_CLASS = 'flex min-w-0 flex-col gap-1.5 low-phone:gap-0.5';
 const CHECKBOX_LABEL_CLASS =
   'inline-flex items-center gap-1.5 min-h-11 text-meta text-ink cursor-pointer';
 

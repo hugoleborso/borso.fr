@@ -39,7 +39,7 @@ export function SessionAudiencePage(): JSX.Element {
   }
 
   return (
-    <section className="flex max-w-[960px] flex-col gap-3 px-4 py-4 sm:px-9 sm:py-7">
+    <section className="flex max-w-[960px] flex-col gap-3 px-4 py-4 low-phone:pb-1 sm:px-9 sm:py-7">
       <PageHeader
         back={{ to: `/sessions/${session.id}`, label: labelOf(session) }}
         title={t('audience.panelTitle')}

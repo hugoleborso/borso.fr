@@ -75,7 +75,7 @@ Agents check screens in Chromium on a Linux container with no macOS. Safari on a
 | Changes the app for its users | ✓ Safari on iOS | ✓ Safari on iOS | ✓ real iPhone | ✗ Chromium |
 | Works from a cloud session | ✓ workflow dispatch | ✓ workflow dispatch | ✓ AWS API | ✓ nothing to start |
 | Costs nothing | ✓ public repository | ✓ public repository | ✗ $0.17 a minute | ✓ |
-| Taps, types and turns the phone | ✓ all three | ✗ none | ✓ through Appium, not tried | ✗ no keyboard |
+| Taps, types and turns the phone | ✓ all three | ✗ none | ✓ through Appium (not measured) | ✗ no keyboard |
 
 ## Implementation pointers
 

@@ -13,9 +13,10 @@ import {
   getSongs,
   readDeezerTrack,
 } from '../songs/songs.service';
-import { mintChartGetUrl, mintObjectUpload } from '../uploads/uploads.service';
+import { mintObjectUpload } from '../uploads/uploads.service';
 import {
   type AnnouncementChanges,
+  buildPosterAddress,
   buildPosterObjectKey,
   EDIT_TOKEN_BYTES,
   describeAnnouncement,
@@ -59,26 +60,18 @@ import { addWideEventFields } from '../helpers/observability/wide-event.adapter'
 
 export const REGISTRATION_TOKEN_HEADER = PRAGMA_REQUEST_HEADERS.registrationToken;
 
-async function mintPosterUrl(posterS3Key: string | null, now: Date): Promise<string | null> {
-  if (posterS3Key === null) return null;
-  const minted = await mintChartGetUrl({ objectKey: posterS3Key, now });
-  return minted.getUrl;
-}
-
 // @FollowsBlueprint service-read-model
 export async function listUpcomingConcerts(now: Date): Promise<UpcomingConcertView[]> {
   const concerts = await listConcertsFrom(startOfParisDay(now));
   addWideEventFields({ 'concert.listed': concerts.length });
-  return await Promise.all(
-    concerts.map(async (concert) => ({
-      sessionId: concert.id,
-      date: concert.date.toISOString(),
-      venue: concert.venue,
-      message: concert.publicMessage,
-      posterUrl: await mintPosterUrl(concert.posterS3Key, now),
-      prize: projectConcertPrize(concert.prizeLabel, concert.prizeIcon),
-    })),
-  );
+  return concerts.map((concert) => ({
+    sessionId: concert.id,
+    date: concert.date.toISOString(),
+    venue: concert.venue,
+    message: concert.publicMessage,
+    posterUrl: buildPosterAddress(concert.id, concert.posterS3Key),
+    prize: projectConcertPrize(concert.prizeLabel, concert.prizeIcon),
+  }));
 }
 
 export async function listMemberNames(): Promise<PublicMemberView[]> {
@@ -252,23 +245,21 @@ export async function amendRegistration(
 
 export type AnnouncementOutcome = { kind: 'ok'; announcement: AnnouncementView } | Refused;
 
-export async function projectAnnouncement(
-  concert: ConcertAnnouncementRow,
-  now: Date,
-): Promise<AnnouncementView> {
-  const announcement = describeAnnouncement(concert);
-  return { ...announcement, posterUrl: await mintPosterUrl(announcement.posterS3Key, now) };
+export function projectAnnouncement(concert: ConcertAnnouncementRow): AnnouncementView {
+  return {
+    ...describeAnnouncement(concert),
+    posterUrl: buildPosterAddress(concert.id, concert.posterS3Key),
+  };
 }
 
-export async function readAnnouncement(sessionId: string, now: Date): Promise<AnnouncementOutcome> {
+export async function readAnnouncement(sessionId: string): Promise<AnnouncementOutcome> {
   const concert = await findConcertAnnouncement(sessionId);
   if (!isConcert(concert)) return refuse('not-a-concert');
-  return { kind: 'ok', announcement: await projectAnnouncement(concert, now) };
+  return { kind: 'ok', announcement: projectAnnouncement(concert) };
 }
 
 export interface PatchAnnouncementParams extends AnnouncementChanges {
   readonly sessionId: string;
-  readonly now: Date;
 }
 
 // @FollowsBlueprint service-orchestration
@@ -281,9 +272,9 @@ export async function patchAnnouncement(
   if (!isPosterKeyAcceptable(params.posterS3Key, params.sessionId)) {
     return refuse('foreign-poster-key');
   }
-  const { sessionId: _sessionId, now: _now, ...changes } = params;
+  const { sessionId: _sessionId, ...changes } = params;
   const updated = await updateConcertAnnouncement(params.sessionId, changes);
-  return { kind: 'ok', announcement: await projectAnnouncement(updated ?? concert, params.now) };
+  return { kind: 'ok', announcement: projectAnnouncement(updated ?? concert) };
 }
 
 export interface MintPosterUploadParams {

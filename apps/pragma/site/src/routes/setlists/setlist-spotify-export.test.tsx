@@ -118,6 +118,10 @@ function setNetwork(isOnline: boolean): void {
   });
 }
 
+function isGivenUp(element: HTMLElement): boolean {
+  return element.classList.contains('max-sm:hidden');
+}
+
 function hasSpotifyLogo(element: HTMLElement): boolean {
   return element.querySelector('svg[fill="#1ed760"]') !== null;
 }
@@ -139,6 +143,7 @@ describe('the export of a setlist to Spotify', () => {
     cleanup();
     for (const stub of activeStubs.splice(0)) stub.restore();
     vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
   it('creates the playlist, says so, links to it and lists the songs left out', async () => {
@@ -166,6 +171,17 @@ describe('the export of a setlist to Spotify', () => {
     expect(hasSpotifyLogo(screen.getByRole('menuitem', { name: 'Update the playlist' }))).toBe(
       true,
     );
+  });
+
+  it('counts the songs left out on the tab of the songs only', async () => {
+    renderPage({ setlist: EXPORTED.setlist });
+    await screen.findByRole('link', { name: 'Spotify playlist' });
+    await tapMenuEntry('Update the playlist');
+    expect(await screen.findByRole('button', { name: '1 not on Spotify' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('tab', { name: 'Lineup' }));
+    expect(screen.queryByRole('button', { name: '1 not on Spotify' })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Songs' }));
+    expect(screen.getByRole('button', { name: '1 not on Spotify' })).toBeTruthy();
   });
 
   it('cannot be tapped twice while Spotify is answering', async () => {
@@ -203,6 +219,25 @@ describe('the export of a setlist to Spotify', () => {
     renderPage({ setlist: NAMED_SETLIST });
     await tapMenuEntry('Create the playlist');
     expect(await screen.findByText('Playlist up to date!')).toBeTruthy();
+  });
+
+  it('gives the place of the summary and of the songs left out to a notice for 5 seconds on a phone', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    renderPage();
+    const summary = await screen.findByText(/^2\ssongs/u);
+    expect(isGivenUp(summary)).toBe(false);
+    await tapMenuEntry('Create the playlist');
+    await screen.findByText('Playlist up to date!');
+    const leftOut = screen.getByRole('button', { name: '1 not on Spotify' });
+    act(() => {
+      vi.advanceTimersByTime(4_000);
+    });
+    expect([summary, leftOut].map(isGivenUp)).toEqual([true, true]);
+    act(() => {
+      vi.advanceTimersByTime(1_000);
+    });
+    expect(screen.queryByText('Playlist up to date!')).toBeNull();
+    expect([summary, leftOut].map(isGivenUp)).toEqual([false, false]);
   });
 
   it('greys the update without the network, and still shows the playlist and the songs left out', async () => {

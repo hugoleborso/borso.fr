@@ -1,18 +1,16 @@
-import type { JSX } from 'react';
+import type { ComponentProps, JSX } from 'react';
 
-interface PreviewImageProps {
+interface PreviewImageProps extends Pick<ComponentProps<'img'>, 'onError' | 'onLoad'> {
   readonly source: string;
   readonly alternativeText: string;
   readonly className: string;
-  readonly onLoad?: () => void;
 }
 
 // @FollowsBlueprint atom-plain
 export function PreviewImage({
   source,
   alternativeText,
-  className,
-  onLoad,
+  ...image
 }: PreviewImageProps): JSX.Element {
-  return <img src={source} alt={alternativeText} className={className} onLoad={onLoad} />;
+  return <img src={source} alt={alternativeText} {...image} />;
 }

@@ -327,7 +327,7 @@
     "wikipedia": {
       "name": "Wikipedia",
       "licence": "CC BY-SA 4.0",
-      "description": "Some ideas shown with the cards are based on Wikipedia articles. Each one carries a link to its article.",
+      "description": "Some ideas on the cards are based on Wikipedia. Each one links to its article.",
       "link": "Albin Countergambit on Wikipedia"
     },
     "stockfish": {

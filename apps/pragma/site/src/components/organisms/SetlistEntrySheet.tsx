@@ -19,6 +19,7 @@ import type { SetlistEntryPatch } from '../../lib/queries/setlist-entries.querie
 import { recordProductEvent } from '../../observability/product-event.adapter';
 import { Button } from '../atoms/Button';
 import { ButtonLink } from '../atoms/ButtonLink';
+import { RecordName } from '../atoms/RecordName';
 import { InlineLineupEditor, type InlineLineupInstrument } from '../molecules/InlineLineupEditor';
 import { useLatestTextSave } from '../molecules/latest-text-save.hook';
 import {
@@ -164,11 +165,14 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
             sourceTracks={song.sourceTracks}
             size="sheet"
           />
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="break-words">{song.title}</span>
-            <span className="break-words font-sans text-meta text-ink-soft">
-              {lengthLabel === null ? song.artist : `${song.artist} · ${lengthLabel}`}
-            </span>
+          <span className="flex min-w-0 flex-col gap-0.5 low-phone:gap-0">
+            <RecordName name={song.title} keptLines="one" isInList={false} />
+            <RecordName
+              name={lengthLabel === null ? song.artist : `${song.artist} · ${lengthLabel}`}
+              keptLines="one"
+              isInList={false}
+              className="font-sans text-meta text-ink-soft low-phone:leading-tight"
+            />
             <span className="font-sans text-label text-ink-soft">
               {t('setlist.entryPosition', { position: props.position, count: props.songCount })}
             </span>
@@ -200,7 +204,7 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
         role="tabpanel"
         tabIndex={-1}
         data-sheet-focus={props.focus === 'lineup' ? undefined : true}
-        className="flex flex-col gap-4 outline-hidden"
+        className="flex flex-col gap-4 outline-hidden low-phone:-mb-4 low-phone:gap-0"
       >
         {
           {

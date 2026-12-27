@@ -7,7 +7,7 @@
 
 ## Context
 
-Every skull-king screen shows a player as a mark: until now one Lucide icon
+Every skull-king screen shows a player as a mark. Before this decision it was one Lucide icon
 on a coloured disc. The table wants each player to build their own pirate and
 see that pirate wherever their mark shows. A face built from parts needs a
 drawing kit whose parts line up, whose licence allows a public site, and which

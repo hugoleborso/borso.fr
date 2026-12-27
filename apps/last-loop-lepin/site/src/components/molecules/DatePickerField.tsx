@@ -25,7 +25,7 @@ import {
   CALENDAR_DAY_CLASS,
   CALENDAR_HEADING_CLASS,
   CALENDAR_NAVIGATION_CLASS,
-  CALENDAR_POPOVER_CLASS,
+  CALENDAR_POPOVER_CLASS_BY_DENSITY,
   CALENDAR_TRIGGER_CLASS,
   CALENDAR_WEEKDAY_CLASS,
   DATE_FIELD_FRAME_CLASS,
@@ -73,10 +73,10 @@ interface PickerShellProps {
   readonly style?: CSSProperties;
 }
 
-function CalendarPopover() {
+function CalendarPopover({ density }: { readonly density: DateFieldDensity }) {
   return (
     <Popover
-      className={CALENDAR_POPOVER_CLASS}
+      className={CALENDAR_POPOVER_CLASS_BY_DENSITY[density]}
       placement="bottom start"
       offset={POPOVER_OFFSET_PIXELS}
     >
@@ -124,7 +124,7 @@ function PickerShell({
   return (
     <DatePicker<DateValue>
       id={id}
-      className="flex flex-col gap-1.5"
+      className="flex flex-col gap-1.5 short:gap-0.5 short:in-data-[tight=true]:gap-0"
       style={style}
       value={value}
       onChange={onChange}
@@ -144,7 +144,7 @@ function PickerShell({
           <Icon name="calendar" size={CALENDAR_ICON_SIZE} />
         </Button>
       </Group>
-      <CalendarPopover />
+      <CalendarPopover density={density} />
     </DatePicker>
   );
 }

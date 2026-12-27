@@ -59,11 +59,17 @@ function fillTo(row: HTMLElement, contentWidth: number): void {
   Object.defineProperty(row, 'scrollWidth', { value: contentWidth, configurable: true });
 }
 
+function giveBackWidth(row: HTMLElement): void {
+  Object.defineProperty(row, 'scrollWidth', {
+    get: () => (row.style.paddingRight === '0px' ? FITTING_WIDTH_PX : CUT_WIDTH_PX),
+  });
+}
+
 function Probe({
   element,
   sink,
 }: {
-  element: Element | null;
+  element: HTMLElement | null;
   sink: (isCut: boolean) => void;
 }): null {
   sink(useIsContentCut(element, isCutSideways));
@@ -100,7 +106,7 @@ describe('useIsContentCut', () => {
     Object.defineProperty(globalThis, 'ResizeObserver', originalResizeObserver);
   });
 
-  function probe(element: Element | null): boolean[] {
+  function probe(element: HTMLElement | null): boolean[] {
     const answers: boolean[] = [];
     act(() => root.render(<Probe element={element} sink={(isCut) => answers.push(isCut)} />));
     return answers;
@@ -130,6 +136,31 @@ describe('useIsContentCut', () => {
     const next = rowOf(CUT_WIDTH_PX);
     probe(next);
     expect(observedElements.has(next)).toBe(true);
+  });
+
+  it('measures a row without the room it keeps on its right, then gives that room back', () => {
+    const row = rowOf(CUT_WIDTH_PX);
+    giveBackWidth(row);
+    expect(probe(row).at(-1)).toBe(false);
+    expect(row.style.paddingRight).toBe('');
+  });
+
+  it('answers again once a font has loaded', () => {
+    const row = rowOf(CUT_WIDTH_PX);
+    const answers = probe(row);
+    fillTo(row, FITTING_WIDTH_PX);
+    act(() => void document.fonts.dispatchEvent(new Event('loadingdone')));
+    expect(answers.at(-1)).toBe(false);
+  });
+
+  it('stops listening to the fonts once the last reader goes away', () => {
+    let measureCount = 0;
+    const row = rowOf(CUT_WIDTH_PX);
+    probe(row);
+    act(() => root.render(<span />));
+    Object.defineProperty(row, 'scrollWidth', { get: () => (measureCount += 1) });
+    document.fonts.dispatchEvent(new Event('loadingdone'));
+    expect(measureCount).toBe(0);
   });
 
   it('stops observing once the last reader goes away', () => {

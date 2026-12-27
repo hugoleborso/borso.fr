@@ -3,9 +3,9 @@
 import { INSPIRATION_NOTE_MAX_LENGTH, SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { buildYoutubeSearchUrl, parseYoutubeVideoId } from '@domain/inspiration.core';
 import { useForm, useSelector } from '@tanstack/react-form';
-import { type JSX, useCallback, useMemo, useRef, useState } from 'react';
+import { type JSX, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { debounce } from '../../lib/debounce.utils';
+import { useSettledValue } from '../../lib/settled-value.hook';
 import { useIsOnline } from '../../lib/online-status.hook';
 import type { InspirationFieldsShape } from '../../lib/queries/inspirations.queries';
 import { useSongSearch } from '../../lib/queries/songs.queries';
@@ -49,7 +49,7 @@ export interface InspirationFormProps {
 }
 
 const SEARCH_DEBOUNCE_MS = 400;
-const FIELD_CLASS = 'flex flex-col gap-1 text-meta text-ink-soft';
+const FIELD_CLASS = 'flex flex-col gap-1 low-phone-with-strip:gap-0.5 text-meta text-ink-soft';
 const SECTION_LABEL_CLASS = 'text-label font-medium tracking-wider text-ink-soft uppercase';
 
 // @FollowsBlueprint organism-form-sharing-the-domain-rule
@@ -63,15 +63,11 @@ export function InspirationForm({
   const isOnline = useIsOnline();
   const [step, setStep] = useState<InspirationFormStep>(isNew ? 'song' : 'passage');
   const [refusal, setRefusal] = useState<InspirationFormRefusal | null>(null);
-  const [searchedTitle, setSearchedTitle] = useState('');
+  const { settledValue: searchedTitle, settleLater } = useSettledValue('', SEARCH_DEBOUNCE_MS);
   const playerControl = useRef<PassagePlayerControl | null>(null);
   const rememberPlayerControl = useCallback((control: PassagePlayerControl) => {
     playerControl.current = control;
   }, []);
-  const publishSearchedTitle = useMemo(
-    () => debounce((title: string) => setSearchedTitle(title), SEARCH_DEBOUNCE_MS),
-    [],
-  );
 
   const form = useForm({
     defaultValues: initialValues,
@@ -101,7 +97,7 @@ export function InspirationForm({
 
   const typeTitle = (title: string): void => {
     writeTrackFields(changeTitle(form.state.values, title));
-    publishSearchedTitle(title.trim());
+    settleLater(title.trim());
   };
 
   const pickHit = (hit: PickedDeezerHit): void => {
@@ -156,7 +152,7 @@ export function InspirationForm({
       }
     >
       <div
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-3 low-phone-with-strip:gap-1"
         hidden={step !== 'song'}
         onInvalidCapture={() => setStep('song')}
       >
@@ -243,7 +239,7 @@ export function InspirationForm({
         </form.Field>
       </div>
       <div
-        className="flex flex-col gap-2"
+        className="flex flex-col gap-2 low-phone:gap-1"
         hidden={step !== 'passage'}
         onInvalidCapture={() => setStep('passage')}
       >
@@ -294,9 +290,10 @@ export function InspirationForm({
         </div>
         <form.Field name="note">
           {(field) => (
-            <label className={FIELD_CLASS}>
+            <label className={composeClassName(FIELD_CLASS, 'min-h-0')}>
               {t('inspirations.fields.note')}
               <AutoGrowTextarea
+                isOneLineAtFirst
                 value={field.state.value}
                 maxLength={INSPIRATION_NOTE_MAX_LENGTH}
                 onChange={(event) => field.handleChange(event.target.value)}

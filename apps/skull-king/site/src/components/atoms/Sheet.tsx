@@ -20,7 +20,7 @@ export function Sheet({ label, closeLabel, onClose, children }: SheetProps) {
       }}
       className="m-0 h-dvh max-h-none w-full max-w-none flex-col justify-end bg-scrim p-0 text-text backdrop:bg-transparent open:flex"
     >
-      <div className="mx-auto flex max-h-[90dvh] w-full max-w-lg flex-col gap-4 overflow-y-auto rounded-t-sheet px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] border-t border-outline bg-panel">
+      <div className="mx-auto flex max-h-[90dvh] w-full max-w-lg flex-col gap-4 short:gap-2.5 overflow-y-auto rounded-t-sheet px-4 pt-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] short:pt-3 short:pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-outline bg-panel">
         {children}
       </div>
       <button

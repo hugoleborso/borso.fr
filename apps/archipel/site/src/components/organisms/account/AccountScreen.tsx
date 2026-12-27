@@ -130,7 +130,7 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
   const shownPlayer = isForgot ? null : player;
 
   return (
-    <PageShell isScrollable>
+    <PageShell isScrollable canTighten>
       <ScreenHeader {...header} />
       {shownPlayer === null ? null : (
         <PlayerBadge
@@ -139,7 +139,9 @@ export function AccountScreen({ search, onBack, onLeaveLink }: AccountScreenProp
           isGuest={shownPlayer.isGuest}
         />
       )}
-      <div className="flex flex-1 flex-col gap-[5px] text-left">{VIEW_BODY[view]}</div>
+      <div className="flex flex-1 flex-col gap-[5px] short:gap-[3px] text-left">
+        {VIEW_BODY[view]}
+      </div>
     </PageShell>
   );
 }

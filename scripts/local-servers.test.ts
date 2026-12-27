@@ -63,3 +63,30 @@ esac`,
     expect(touched.stderr).toContain('set viewport 375 812');
   });
 });
+
+describe('scripts/iphone.sh', () => {
+  it('prints the error GitHub recorded, and no notice, when a run leaves no pictures', () => {
+    const folder = mkdtempSync(join(tmpdir(), 'iphone-'));
+    const steps = join(folder, 'steps');
+    writeFileSync(steps, 'open https://borso.fr');
+    plantCommand(folder, 'sleep', 'exit 0');
+    plantCommand(
+      folder,
+      'gh',
+      `case "$*" in
+  *dispatches*) ;;
+  *workflow_dispatch*) echo '7 completed failure' ;;
+  *artifacts*) ;;
+  *jobs*) echo 12 ;;
+  *check-runs/12/annotations*)
+    echo '[{"annotation_level":"notice","message":"longer queue"},{"annotation_level":"failure","message":"no Mac"}]' |
+      jq -r "\${@: -1}" ;;
+esac`,
+    );
+
+    const driven = run('scripts/iphone.sh', [steps, join(folder, 'out')], folder);
+
+    expect(driven.status).toBe(1);
+    expect(driven.stderr).toBe('[iphone] the run left no pictures: no Mac\n');
+  });
+});

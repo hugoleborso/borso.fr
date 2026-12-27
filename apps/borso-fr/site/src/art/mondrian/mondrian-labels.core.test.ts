@@ -41,8 +41,8 @@ describe('selectRailClassName', () => {
     expect(selectRailClassName(true)).toBe('translate-y-0');
   });
 
-  it('parks a closed rail above the viewport', () => {
-    expect(selectRailClassName(false)).toBe('-translate-y-[101%]');
+  it('parks a closed rail above the viewport, out of reach of the keyboard', () => {
+    expect(selectRailClassName(false)).toBe('-translate-y-[101%] max-atelier-desk:invisible');
   });
 });
 

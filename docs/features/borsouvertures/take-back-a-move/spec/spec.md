@@ -23,7 +23,7 @@ Read on 2026-12-25 in `site/src/opponent/deck-game-machine.utils.ts`. The game k
 
 ## Data shape
 
-The game keeps the list of its moves, as today, with the source of each opponent move. Everything the screen shows is read back from the moves left. Nothing is stored.
+The game keeps the list of its moves, with the source of each opponent move. Everything the screen shows is read back from the moves left. Nothing is stored.
 
 ## Out of scope
 

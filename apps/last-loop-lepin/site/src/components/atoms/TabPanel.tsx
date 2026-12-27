@@ -13,7 +13,7 @@ export function TabPanel({ idPrefix, value, children }: TabPanelProps) {
       role="tabpanel"
       id={`${idPrefix}-panel-${value}`}
       aria-labelledby={`${idPrefix}-tab-${value}`}
-      className="flex min-h-0 flex-1 flex-col gap-3"
+      className="flex min-h-0 flex-auto flex-col gap-3"
     >
       {children}
     </div>

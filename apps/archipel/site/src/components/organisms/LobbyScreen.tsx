@@ -200,7 +200,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
           onLeave={leaveNow}
         />
       ) : (
-        <ActionRow>
+        <ActionRow canWrap>
           <TableButton
             tone="paper"
             size="block"

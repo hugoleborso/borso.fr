@@ -10,6 +10,7 @@ import { BottomActions } from '../../components/atoms/BottomActions';
 import { Button } from '../../components/atoms/Button';
 import { IconButton } from '../../components/atoms/IconButton';
 import { memberInitial } from '../../components/atoms/member-palette.utils';
+import { RecordName } from '../../components/atoms/RecordName';
 import { ConfirmDialog } from '../../components/molecules/ConfirmDialog';
 import { ListRow } from '../../components/molecules/ListRow';
 import { PageHeader } from '../../components/molecules/PageHeader';
@@ -148,7 +149,7 @@ export function MembersPage(): JSX.Element {
                 })
               }
             >
-              {member.firstName}
+              <RecordName name={member.firstName} keptLines="one" />
             </ListRow>
             <IconButton
               variant="danger"
@@ -176,8 +177,12 @@ export function MembersPage(): JSX.Element {
   };
 
   return (
-    <section className="px-4 sm:px-9 py-3 sm:py-7 max-w-[1280px]">
-      <PageHeader back={{ to: '/band', label: t('band.title') }} title={t('members.title')}>
+    <section className="px-4 sm:px-9 py-3 low-phone:py-1 low-phone-with-strip:py-0 sm:py-7 max-w-[1280px]">
+      <PageHeader
+        isTightOnLowPhone
+        back={{ to: '/band', label: t('band.title') }}
+        title={t('members.title')}
+      >
         <SectionTabs
           label={t('members.viewsLabel')}
           tabs={[

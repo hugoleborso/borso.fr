@@ -50,8 +50,8 @@ No new screen. The existing screens show with no network what they show today. T
 ### What needs the network
 
 14. Greyed with an offline icon, and back by themselves with the network: playing a take, the search on Deezer, the search for a bar, free slots, the live vote of the audience, sending a file, the friends of a past concert, passwords, passkeys, calendar feeds, connecting the Spotify account and exporting a setlist to Spotify. An export leaves once the changes made before it have left. The playlist takes the name the setlist has then, so a refused rename never reaches it. When one of them is cut, the export says that it needs the network and is not sent.
-15. A phone that says it is online while the network fails still shows them as usable. Pressing one then says it needs the network, as today, and nothing typed is lost.
-16. A recorded take keeps its own queue, as today.
+15. A phone that says it is online while the network fails still shows them as usable. Pressing one then tells of the connection or of the action that failed, and nothing typed is lost.
+16. A recorded take keeps its own queue.
 
 ### Against the merged spec
 
@@ -75,12 +75,12 @@ No new screen. The existing screens show with no network what they show today. T
 | Which lists of friends signed up are on the phone? They hold first names and email addresses | The next concert, every concert, or none | The next concert (operator, 2026-12-25) |
 | What does a control that needs the network show without it? | Greyed, normal then a message, or hidden | Greyed with an icon (operator, 2026-12-25) |
 | What does a member see of a change whose thing somebody deleted? | A message once, nothing, or a message to dismiss | A message once (operator, 2026-12-25) |
-| One member reorders a setlist while another adds a song | Keep both, add it at the end, or refuse as today | Keep both (operator, 2026-12-25) |
-| How long does the phone keep the data? | Until sign-out, 30 days, or 7 days as today | Until sign-out (operator, 2026-12-25) |
+| One member reorders a setlist while another adds a song | Keep both, add it at the end, or refuse (no change) | Keep both (operator, 2026-12-25) |
+| How long does the phone keep the data? | Until sign-out, 30 days, or 7 days (no change) | Until sign-out (operator, 2026-12-25) |
 | How does a member know the data is old? | The date when older than a day, always, or never | The date when it is not from the same day (operator, 2026-12-25) |
 | Does the red line about data that could not be loaded show with no network over a screen that has its data? | Remove it there, or keep it | Remove it (operator, 2026-12-26) |
 | Which library carries it? | [ADR-2026-12-25T1157](../../../../adr/2026-12-25T1157-pragma-is-offline-first-through-tanstack-db.md), options A to G | TanStack DB (operator, 2026-12-25) |
-| When is a change answered 500 set aside? | Eight tries, or ten minutes as today | Eight tries, about two minutes (operator, 2026-12-25) |
+| When is a change answered 500 set aside? | Eight tries, or ten minutes (no change) | Eight tries, about two minutes (operator, 2026-12-25) |
 
 **Out of scope:** the other applications, visitors with no account, the merge of two edits of one text, and changes made by an assistant through MCP.
 

@@ -33,5 +33,5 @@ It holds each Lichess line outside the 20 trained openings. An opening is the pa
 ## Out of scope
 
 - The Openings skill, the decks, the blindfold cards and Explore keep the 20 openings.
-- Translating the names. They are Lichess's English names, as today.
+- Translating the names. They stay Lichess's English names.
 - Refreshing `openings.json`. The Lichess list at the pinned commit differs from the shipped file by a few dozen lines, and taking them would change what the reader trains.

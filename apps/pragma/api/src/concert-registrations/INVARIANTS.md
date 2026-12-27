@@ -4,6 +4,12 @@ The rules the terms of [the vocabulary](../../../VOCABULARY.md) hold in this fol
 and the test that holds each one. A `Held by` file name sits in this folder, and a path
 is relative to `apps/pragma/`.
 
+## Concert announcement
+
+- The address of a poster changes only with the poster, so an unchanged list of
+  announcements is not downloaded again.
+Held by: `concert-registrations.controller.test.ts` › signs a poster upload under its concert and shows the poster once it is set
+
 ## Concert registration
 
 - One mailbox signs up once per concert, however its address is spelled, so

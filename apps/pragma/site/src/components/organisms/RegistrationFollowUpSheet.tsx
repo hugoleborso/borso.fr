@@ -1,10 +1,11 @@
 /** @Feature concert-registrations */
 
+import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
 import { useForm } from '@tanstack/react-form';
-import { type JSX, useMemo, useState } from 'react';
+import { type JSX, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
-import { debounce } from '../../lib/debounce.utils';
+import { useSettledValue } from '../../lib/settled-value.hook';
 import { useSuggestionSearch } from '../../lib/queries/audience.queries';
 import {
   useAmendRegistration,
@@ -24,6 +25,7 @@ import { Icon } from '../atoms/Icon';
 import { composeClassName } from '../atoms/class-name.utils';
 import { inputVariants } from '../atoms/input.variants';
 import { memberInitial } from '../atoms/member-palette.utils';
+import { RecordName } from '../atoms/RecordName';
 import { useFailureSaid } from '../molecules/failure-said.hook';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { Sheet } from '../molecules/Sheet';
@@ -82,11 +84,7 @@ export function RegistrationFollowUpSheet({
     },
   });
   const [typedQuery, setTypedQuery] = useState('');
-  const [settledQuery, setSettledQuery] = useState('');
-  const publishSettledQuery = useMemo(
-    () => debounce((nextQuery: string) => setSettledQuery(nextQuery), DEBOUNCE_MS),
-    [],
-  );
+  const { settledValue: settledQuery, settleLater, settleNow } = useSettledValue('', DEBOUNCE_MS);
   const search = useSuggestionSearch(settledQuery);
   const hits = search.data?.hits ?? [];
   const outcome = selectSuggestionOutcome({
@@ -101,7 +99,7 @@ export function RegistrationFollowUpSheet({
 
   const changeQuery = (nextQuery: string): void => {
     setTypedQuery(nextQuery);
-    publishSettledQuery(nextQuery.trim());
+    settleLater(nextQuery.trim());
   };
 
   const pickTrack = (trackId: string): void => {
@@ -114,7 +112,7 @@ export function RegistrationFollowUpSheet({
       deezerAlbumId: hit.deezerAlbumId,
     });
     setTypedQuery('');
-    setSettledQuery('');
+    settleNow('');
   };
 
   const send = (): void => {
@@ -190,7 +188,7 @@ export function RegistrationFollowUpSheet({
                       size="md"
                       aria-hidden="true"
                     />
-                    {member.firstName}
+                    <RecordName name={member.firstName} keptLines="one" />
                   </Chip>
                 ))}
               </div>
@@ -212,6 +210,7 @@ export function RegistrationFollowUpSheet({
                       <Icon name="search" />
                     </span>
                     <Input
+                      maxLength={SEARCH_QUERY_MAX_LENGTH}
                       placeholder={t('concerts.wishPlaceholder')}
                       className={SEARCH_INPUT_CLASS}
                     />
@@ -225,7 +224,7 @@ export function RegistrationFollowUpSheet({
                       {t(searchLine.messageKey)}
                     </p>
                   )}
-                  {search.data === undefined ? null : (
+                  {search.data === undefined || search.data.hits.length === 0 ? null : (
                     <ListBox
                       aria-label={t('concerts.wishQuestion')}
                       items={hits}
@@ -240,10 +239,12 @@ export function RegistrationFollowUpSheet({
                         >
                           <AlbumCover title={hit.title} deezerAlbumId={hit.deezerAlbumId} />
                           <span className="flex min-w-0 flex-col gap-0.5">
-                            <span className="break-words font-medium text-ink">{hit.title}</span>
-                            <span className="break-words text-meta text-ink-soft">
-                              {hit.artist}
-                            </span>
+                            <RecordName name={hit.title} className="font-medium text-ink" />
+                            <RecordName
+                              name={hit.artist}
+                              keptLines="one"
+                              className="text-meta text-ink-soft"
+                            />
                           </span>
                         </ListBoxItem>
                       )}

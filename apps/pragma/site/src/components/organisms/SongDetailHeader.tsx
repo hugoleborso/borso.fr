@@ -3,8 +3,10 @@
 import type { JSX, ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SongRecord } from '../../lib/queries/songs.queries';
-import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
+import { isExtremeName, selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
+import { composeClassName } from '../atoms/class-name.utils';
 import { ButtonLink } from '../atoms/ButtonLink';
+import { RecordName } from '../atoms/RecordName';
 import { PageHeader } from '../molecules/PageHeader';
 import { SongPreviewButton } from '../molecules/SongPreviewButton';
 import { StatusChip } from '../molecules/StatusChip';
@@ -32,18 +34,29 @@ export function SongDetailHeader({
   children,
 }: SongDetailHeaderProps): JSX.Element {
   const { t } = useTranslation();
+  const hasSourceTracks = song.sourceTracks.length > 0;
 
   return (
     <PageHeader
+      isTightOnLowPhone
+      isBackBesideCover={hasSourceTracks}
       className="mb-0 sm:mb-0 lg:mb-0 computer-with-strip:pt-0 computer-with-strip:pb-0 max-sm:short-screen:pb-1 max-sm:short-screen:[&_[data-page-header-children]]:mt-1"
       back={{ to: '/catalog', label: t('catalog.title') }}
       leading={
-        <div className="relative shrink-0 pr-2 pb-2">
+        <div
+          className={composeClassName(
+            'relative shrink-0 pr-2 pb-2',
+            hasSourceTracks && 'low-phone:pb-0',
+          )}
+        >
           <SongCover
             title={song.title}
             deezerAlbumId={song.deezerAlbumId}
             sourceTracks={song.sourceTracks}
             size="sheet"
+            className={
+              hasSourceTracks ? 'low-phone:size-14 low-phone-with-strip:size-11' : undefined
+            }
           />
           {previewUrl === null ? null : (
             <SongPreviewButton
@@ -55,13 +68,28 @@ export function SongDetailHeader({
       }
       title={song.title}
       subtitle={
-        <span className="mt-1 block max-sm:short-screen:mt-0 max-sm:short-screen:leading-tight">
+        <span
+          className={composeClassName(
+            'mt-1 block max-sm:short-screen:mt-0 max-sm:short-screen:leading-tight',
+            isExtremeName(song.artist) && 'low-phone:flex low-phone:items-center low-phone:gap-1',
+          )}
+        >
           {song.artist.length > 0 ? (
-            <span className={ARTIST_CLASS_BY_SIZE[selectTitleSize(song.artist)]}>
+            <RecordName
+              name={song.artist}
+              keptLines="one"
+              isInList={false}
+              className={composeClassName(
+                'inline',
+                ARTIST_CLASS_BY_SIZE[selectTitleSize(song.artist)],
+              )}
+            >
               {song.artist}{' '}
-            </span>
+            </RecordName>
           ) : null}
-          <StatusChip status={song.status} />
+          <span className="low-phone:shrink-0">
+            <StatusChip status={song.status} />
+          </span>
         </span>
       }
       actions={
@@ -75,7 +103,9 @@ export function SongDetailHeader({
         </ButtonLink>
       }
     >
-      <div className="flex flex-col gap-2 computer-with-strip:gap-1">{children}</div>
+      <div className="flex flex-col gap-2 low-phone:gap-0.5 computer-with-strip:gap-1">
+        {children}
+      </div>
     </PageHeader>
   );
 }

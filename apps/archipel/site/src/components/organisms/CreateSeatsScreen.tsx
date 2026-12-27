@@ -48,15 +48,15 @@ export function CreateSeatsScreen() {
   };
 
   return (
-    <PageShell isScrollable>
+    <PageShell isScrollable canTighten>
       <ScreenHeader
         title={t('seats.title')}
         backLabel={t('back')}
         onBack={() => goBack({ name: 'create-rules' })}
         aside={<StepDots count={2} current={1} />}
       />
-      <div className="flex flex-1 flex-col gap-[5px]">
-        <div className="bg-parchment rounded-panel shadow-panel flex min-h-16 items-center gap-2 overflow-hidden py-1.5 pr-2 pl-2.5">
+      <div className="flex flex-1 flex-col gap-[5px] short:gap-[3px]">
+        <div className="bg-parchment rounded-panel shadow-panel flex min-h-16 items-center gap-2 overflow-hidden py-1.5 short:min-h-13 short:py-px pr-2 pl-2.5">
           <ColourDisc fill={hostPaint.body} ink={hostPaint.ink} size={40}>
             <GameIcon concept="ui.host" size={20} />
           </ColourDisc>

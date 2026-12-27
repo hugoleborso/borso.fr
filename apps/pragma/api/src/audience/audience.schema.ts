@@ -1,3 +1,4 @@
+import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
 import { pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 
@@ -38,7 +39,6 @@ export const audienceSuggestionTable = pgTable('audience_suggestion', {
 });
 
 const TRACK_ID_MAX = 64;
-const SEARCH_QUERY_MAX = 256;
 
 export const concertParamSchema = z.object({ sessionId: z.guid() });
 
@@ -56,5 +56,5 @@ export const suggestionCreateSchema = z
   .strict();
 
 export const audienceSearchQuerySchema = z.object({
-  q: z.string().min(1).max(SEARCH_QUERY_MAX),
+  q: z.string().min(1).max(SEARCH_QUERY_MAX_LENGTH),
 });

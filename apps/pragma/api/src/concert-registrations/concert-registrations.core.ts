@@ -70,6 +70,12 @@ export function buildPosterObjectKey(params: BuildPosterObjectKeyParams): string
   return `${POSTER_OBJECT_PREFIX}/${params.sessionId}/${params.randomId}.${extension}`;
 }
 
+export function buildPosterAddress(sessionId: string, objectKey: string | null): string | null {
+  if (objectKey === null) return null;
+  const fileName = objectKey.slice(objectKey.lastIndexOf('/') + 1);
+  return `/api/concert-registrations/concerts/${sessionId}/poster?file=${encodeURIComponent(fileName)}`;
+}
+
 export function isPosterKeyAcceptable(
   objectKey: string | null | undefined,
   sessionId: string,

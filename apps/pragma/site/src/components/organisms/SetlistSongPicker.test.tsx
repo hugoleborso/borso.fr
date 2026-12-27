@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render as renderAlone, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -298,5 +299,25 @@ describe('the Add songs sheet', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('shows the search of the typed title when another tab was opened before it started', () => {
+    render(<SetlistSongPicker {...buildProps()} />);
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Psycho Chicken' } });
+    const [catalogueTab, setlistsTab] = screen.getAllByRole('tab');
+    if (catalogueTab === undefined || setlistsTab === undefined) throw new Error('two tabs');
+    fireEvent.click(setlistsTab);
+    act(() => {
+      vi.advanceTimersByTime(SEARCH_PAUSE_MS);
+    });
+    expect(songSearch.useSongSearch).toHaveBeenLastCalledWith('');
+    fireEvent.click(catalogueTab);
+    expect(screen.getByRole('searchbox')).toHaveProperty('value', 'Psycho Chicken');
+    expect(songSearch.useSongSearch).toHaveBeenLastCalledWith('Psycho Chicken');
+  });
+
+  it('takes no title longer than a song may have, since the typed title can become one', () => {
+    render(<SetlistSongPicker {...buildProps()} />);
+    expect(screen.getByRole('searchbox')).toHaveProperty('maxLength', SONG_TEXT_FIELD_MAX_LENGTH);
   });
 });

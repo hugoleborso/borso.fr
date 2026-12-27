@@ -1,9 +1,10 @@
 /** @Feature bars */
 
-import { type JSX, useMemo, useState } from 'react';
+import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
+import { type JSX, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
-import { debounce } from '../../lib/debounce.utils';
+import { useSettledValue } from '../../lib/settled-value.hook';
 import { useIsOnline } from '../../lib/online-status.hook';
 import { useBarPlaceSearch } from '../../lib/queries/bars.queries';
 import { Card } from '../atoms/Card';
@@ -11,6 +12,7 @@ import { Icon } from '../atoms/Icon';
 import { OfflineGlyph } from '../atoms/OfflineGlyph';
 import { inputVariants } from '../atoms/input.variants';
 import { composeClassName } from '../atoms/class-name.utils';
+import { RecordName } from '../atoms/RecordName';
 import { FailureSentence } from '../molecules/FailureSentence';
 
 const DEBOUNCE_MS = 600;
@@ -38,15 +40,11 @@ export function BarPlaceSearch({ onPick }: BarPlaceSearchProps): JSX.Element {
   const { t } = useTranslation();
   const isOnline = useIsOnline();
   const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const publishDebouncedQuery = useMemo(
-    () => debounce((nextQuery: string) => setDebouncedQuery(nextQuery), DEBOUNCE_MS),
-    [],
-  );
+  const { settledValue: debouncedQuery, settleLater } = useSettledValue('', DEBOUNCE_MS);
 
   const changeQuery = (nextQuery: string): void => {
     setQuery(nextQuery);
-    publishDebouncedQuery(nextQuery.trim());
+    settleLater(nextQuery.trim());
   };
 
   const search = useBarPlaceSearch(isOnline ? debouncedQuery : '');
@@ -61,7 +59,11 @@ export function BarPlaceSearch({ onPick }: BarPlaceSearchProps): JSX.Element {
           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-soft pointer-events-none">
             {isOnline ? <Icon name="search" /> : <OfflineGlyph />}
           </span>
-          <Input placeholder={t('bars.searchPlaceholder')} className={SEARCH_INPUT_CLASS} />
+          <Input
+            maxLength={SEARCH_QUERY_MAX_LENGTH}
+            placeholder={t('bars.searchPlaceholder')}
+            className={SEARCH_INPUT_CLASS}
+          />
         </SearchField>
         {search.error === null ? null : (
           <FailureSentence error={search.error} className="mt-3">
@@ -86,7 +88,7 @@ export function BarPlaceSearch({ onPick }: BarPlaceSearchProps): JSX.Element {
           {(hit) => (
             <ListBoxItem id={hit.placeId} textValue={hit.name} className={HIT_CLASS}>
               <span className="flex min-w-0 flex-col items-start">
-                <span className="text-meta font-medium text-ink">{hit.name}</span>
+                <RecordName name={hit.name} className="text-meta font-medium text-ink" />
                 <span className="text-meta text-ink-soft">{hit.address ?? ''}</span>
               </span>
               <Icon name="chevR" className="ml-auto text-ink-faint" />

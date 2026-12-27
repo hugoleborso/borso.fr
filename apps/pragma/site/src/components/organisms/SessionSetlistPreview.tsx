@@ -3,6 +3,8 @@
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
+import { composeClassName } from '../atoms/class-name.utils';
+import { isExtremeName } from '../../lib/title-size.utils';
 import { indexRows } from '../../lib/found-row.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
@@ -24,6 +26,7 @@ export interface SessionSetlistPreviewProps {
   readonly menuItems: readonly MenuItem[];
 }
 
+const LOW_PHONE_CUT_CLASS = 'low-phone:line-clamp-1';
 const NO_ROWS: readonly never[] = [];
 const TOTAL_DURATION_KEY = {
   minutes: 'home.totalMinutes',
@@ -68,7 +71,15 @@ export function SessionSetlistPreview({
           to={`/setlists/${setlistId}`}
           className="flex min-h-11 min-w-0 flex-1 flex-col justify-center py-2 text-ink no-underline"
         >
-          <span className="break-words font-display text-title">{setlistName}</span>
+          <span
+            title={setlistName}
+            className={composeClassName(
+              'line-clamp-2 break-words font-display text-title',
+              isExtremeName(setlistName) && LOW_PHONE_CUT_CLASS,
+            )}
+          >
+            {setlistName}
+          </span>
           <ReadStatus outcome={outcome}>
             <span className="text-meta text-ink-soft">{summary}</span>
           </ReadStatus>
@@ -86,7 +97,15 @@ export function SessionSetlistPreview({
                 size="sm"
               />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <span className="break-words font-display text-body text-ink">{row.title}</span>
+                <span
+                  title={row.title}
+                  className={composeClassName(
+                    'line-clamp-2 break-words font-display text-body text-ink',
+                    isExtremeName(row.title) && LOW_PHONE_CUT_CLASS,
+                  )}
+                >
+                  {row.title}
+                </span>
                 <LineupSlots
                   column={buildLineupColumn({ instruments, lineup: row.lineup, members })}
                 />

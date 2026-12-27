@@ -1,3 +1,4 @@
+import { seedWithStableIds } from '@borso/shared/persistence/database/local-schema';
 import { SEED_MEMBERS } from '../api/src/__test/test-seed-fixture.core';
 import { seedMonth } from '../api/src/__test/test-seed.service';
 import { getDatabase } from '../api/src/database/client';
@@ -20,7 +21,10 @@ function composePseudoList(isAdmin: boolean): string {
 async function prepareDevelopmentDatabase(): Promise<void> {
   await applyMigrations();
   usePhotoStore(openLocalPhotoStore(DEVELOPMENT_PHOTOS_FOLDER));
-  const summary = await seedMonth(new Date());
+  const summary = await seedWithStableIds(
+    'mois-des-darons',
+    async () => await seedMonth(new Date()),
+  );
   await getDatabase().$client.end();
   process.stdout.write(
     `[dev:db] migrations applied, month seeded around ${summary.now}: ${String(summary.tasks)} tasks, ${String(summary.successes)} successes, shared password "${summary.password}"\n` +

@@ -145,6 +145,15 @@ describe('placeNeighbours', () => {
     expect(new Set(layout.placed.map((placed) => placed.x))).toEqual(new Set([-345, 345]));
   });
 
+  it('keeps the picked neighbour drawn, in its own order, when the canvas has no room for all', () => {
+    const small = { width: 375, height: 200 };
+    const readIds = (pickedId: string | null) =>
+      placeNeighbours(neighbours(13), small, measureText, pickedId).placed.map(({ id }) => id);
+    const unpicked = readIds(null);
+    expect(unpicked).not.toContain('12');
+    expect(readIds('12')).toEqual([...unpicked.slice(0, -1), '12']);
+  });
+
   it('fills a column up to the last pixel of the canvas', () => {
     const plain = Array.from({ length: 14 }, (_unused, index) =>
       neighbour(String(index), { role: '' }),
@@ -179,20 +188,20 @@ describe('placeNeighbours', () => {
     expect(layout.zoom).toBe(1);
     const [firstLeft, secondLeft] = layout.placed;
     expect(firstLeft).toMatchObject({ id: 'n08', x: -34, angle: Math.PI });
-    expect(firstLeft?.y).toBeCloseTo((36 - 8 * 29.575) / 2 + 6.6);
-    expect((secondLeft?.y ?? 0) - (firstLeft?.y ?? 0)).toBeCloseTo(29.575);
+    expect(firstLeft?.y).toBeCloseTo((36 - 8 * 31.3) / 2 + 6.6);
+    expect((secondLeft?.y ?? 0) - (firstLeft?.y ?? 0)).toBeCloseTo(31.3);
     expect(layout.placed[8]).toMatchObject({ id: 'n09', x: 34, angle: 0 });
     expect(layout.placed.slice(0, 8).every((placed) => placed.x < 0)).toBe(true);
     expect(layout.shownIds.has('n29')).toBe(true);
     expect(layout.shownIds.has('n10')).toBe(false);
-    expect(layout.clearRadius).toBeCloseTo(4 * 29.575 + 90);
+    expect(layout.clearRadius).toBeCloseTo(4 * 31.3 + 90);
   });
 
   it('spreads the columns on a wide canvas, and centres a shorter right column', () => {
     const layout = placeNeighbours(neighbours(13), { width: 640, height: 300 }, measureText);
     expect(layout.placed[0]?.x).toBe(-165);
     expect(layout.clearRadius).toBe(255);
-    expect(layout.placed[7]?.y).toBeCloseTo((36 - 6 * 29.575) / 2 + 6.6);
+    expect(layout.placed[7]?.y).toBeCloseTo((36 - 6 * 31.3) / 2 + 6.6);
   });
 
   it('shows two on a canvas not yet measured', () => {

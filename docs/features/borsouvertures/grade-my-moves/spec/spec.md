@@ -22,7 +22,7 @@ The operator, when he reads one of his games. Each move carries a grade, as in t
 4. A *miss* loses 15 points or more right after an error of the opponent that gave him 10 points or more, and leaves him no more than 5 points under what he had before that error. If it leaves him lower than that, he also spoiled his own position, and it is a blunder.
 5. *Brilliant* is a best or excellent move that gives up a knight, a bishop, a rook or a queen for less than its value, in a position not already won with any other move, and that does not leave him worse. An exchange of equal value is not a sacrifice.
 6. *Great* is the best move when every other legal move loses 10 points or more. A forced move, the only legal one, is *best* and never brilliant or great.
-7. A loss in a position already lost, under 20 points, is never a miss or a blunder, as today.
+7. A loss in a position already lost, under 20 points, is never a miss or a blunder.
 
 ### On the page of a game
 
@@ -44,7 +44,7 @@ The operator, when he reads one of his games. Each move carries a grade, as in t
 
 ### Everywhere
 
-17. The analysis of a game does not become more than one and a half times as long as today, measured on the same games before and after. If it does, the implementer reports the numbers and stops there.
+17. The analysis of a game takes at most one and a half times as long as before this change, measured on the same games before and after. If it takes longer, the implementer reports the numbers and stops there.
 18. The page keeps the layout of [one-glance-screens](../../one-glance-screens/spec/spec.md), behaviours 6 to 11 and 14, at each size listed there, in French and in English.
 
 ## Data shape

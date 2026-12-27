@@ -27,7 +27,7 @@ A strategy card names its plans by catalogue id. Each plan of a card keeps the m
 1. **A choice is a plan.** Every choice of the first step is a label of the catalogue. It holds no move, no square and no piece notation. A card cannot hold a choice from outside the catalogue, because the schema refuses it.
 2. **The question gives no move away.** It asks for the plan. It may describe the position in one short sentence, and never names the move or the square that answers it.
 3. **The four plans are really different.** No two choices of a card are the same aim in other words, and each wrong one is a plan a club player would consider in that position.
-4. **The reason is strategic.** The second step asks why, as today. The right reason names the feature of the position that calls for the plan, such as a bad bishop, a king in the centre or a hole. A wrong reason is false in that position.
+4. **The reason is strategic.** The second step asks why. The right reason names the feature of the position that calls for the plan, such as a bad bishop, a king in the centre or a hole. A wrong reason is false in that position.
 5. **The move comes last.** Once the card is answered, the board draws an arrow of the board's own style for the move that starts the plan, and the explanation names that move and what follows.
 6. **The plan is sound.** `check:training` still scores the move that starts each plan. The answer's move stays close to the best one, and each wrong plan's move stays clearly worse, by the margins of today.
 7. **A card that only asks for a move leaves.** When the right answer of a position is a tactic or a single accurate move, and no plan of the catalogue describes it, the card is removed or gets another position.

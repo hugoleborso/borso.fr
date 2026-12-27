@@ -36,7 +36,7 @@ export function FinishRacePrompt({ edition, totalRunners }: FinishRacePromptProp
   }
 
   return (
-    <div className="flex shrink-0 items-center justify-between gap-3 border-2 px-3 py-0.5 border-ink bg-banner-warn text-ink">
+    <div className="flex shrink-0 items-center justify-between gap-3 border-2 px-3 py-0.5 short:border-y-0 short:py-0 border-ink bg-banner-warn text-ink">
       <div className="flex flex-col gap-0.5 text-[13px]">
         <p className="m-0 leading-tight">
           <strong>{t('admin.finish.title')}</strong>{' '}

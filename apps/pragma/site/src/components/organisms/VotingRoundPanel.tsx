@@ -140,7 +140,7 @@ export function VotingRoundPanel({
             className="flex items-baseline justify-between gap-3 border-b border-rule pb-1.5"
           >
             <span className="font-mono text-meta text-ink-soft">{line.openedAtLabel}</span>
-            <span className="text-meta text-ink text-right">
+            <span className="min-w-0 text-meta text-ink text-right break-words">
               {OUTCOME_LABEL[line.outcome.kind](line.outcome)}
             </span>
           </li>

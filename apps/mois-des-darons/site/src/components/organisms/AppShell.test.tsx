@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import { usePlace } from '../../lib/navigation.store';
+import { measureClassLength } from '../../styles/css-length.test-utils';
 import { AppShell } from './AppShell';
 
 function ShellProbe({ phase }: { readonly phase: 'running' | 'over' }) {
@@ -42,5 +43,19 @@ describe('AppShell', () => {
     rerender(<ShellProbe phase="over" />);
     expect(screen.queryByRole('button', { name: "C'est fait" })).toBeNull();
     expect(screen.getByRole('button', { name: 'Palmarès' })).toBeTruthy();
+  });
+
+  it('writes each name of the bar inside its button on the smallest phone', () => {
+    const phone = { width: 320, height: 568 };
+    const widestNameInEms = 5.6;
+    render(<ShellProbe phase="running" />);
+    const names = screen.getAllByRole('button');
+    const text = measureClassLength(
+      screen.getByRole('button', { name: 'Classement' }),
+      'max-[22.5rem]:text',
+      phone,
+    );
+    expect(text).toBeGreaterThanOrEqual(11);
+    expect(widestNameInEms * text).toBeLessThanOrEqual(phone.width / names.length);
   });
 });

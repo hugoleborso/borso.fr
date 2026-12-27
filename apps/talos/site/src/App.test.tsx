@@ -621,7 +621,8 @@ describe('the application shell', () => {
     const banner = tree.container.querySelector('[role="status"].h-\\(--offline-banner-height\\)');
     expect(banner?.textContent).toBe('Hors ligne');
     const shell = banner?.closest(String.raw`.\[--offline-banner-height\:3\.25rem\]`);
-    expect(shell?.querySelector('main > div')?.className).toContain('var(--offline-banner-height');
+    expect(shell?.className).toContain('100svh-var(--tab-bar-room)-var(--offline-banner-height');
+    expect(shell?.querySelector('main > div')?.className).toContain('h-(--screen-frame-height)');
     vi.restoreAllMocks();
     act(() => {
       globalThis.dispatchEvent(new Event('online'));

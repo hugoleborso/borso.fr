@@ -45,7 +45,7 @@ export function RefusedChanges({ refused, ...controls }: RefusedChangesProps): J
       }
     >
       <div className="flex items-center gap-2 pr-1 pl-4">
-        <p role="alert" className="m-0 min-w-0 flex-1 py-2 max-sm:py-1">
+        <p role="alert" className="m-0 min-w-0 flex-1 py-2">
           {isReasonTold ? (
             <RefusalReason answer={first.refusedWith} />
           ) : (

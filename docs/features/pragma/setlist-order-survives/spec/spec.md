@@ -14,7 +14,7 @@ option E. Cause: [the dantotsu](../../../../dantotsus/the-offline-cache-that-ans
 1. Online, every API read reaches the network. The service worker answers
    no `/api/` request from a cache.
 2. The service worker keeps serving the app shell, the fingerprinted assets
-   and push notifications as today.
+   and push notifications.
 3. The TanStack Query cache is saved to `localStorage` and restored at
    start-up, so a member who opens the app offline reads what the app last
    held, optimistic writes included.

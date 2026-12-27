@@ -16,6 +16,8 @@ import { PageHeader } from '../../components/molecules/PageHeader';
 import { SetlistEditor } from '../../components/organisms/SetlistEditor';
 import { SetlistHeaderActions } from '../../components/organisms/SetlistHeaderActions';
 import { SongsOffSpotifySheet } from '../../components/organisms/SongsOffSpotifySheet';
+import { FoldOnPhone } from '../../components/atoms/FoldOnPhone';
+import { useHeaderFold } from '../../components/molecules/header-fold.hook';
 import { useFailureSaid } from '../../components/molecules/failure-said.hook';
 import { useTimedOffer } from '../../components/molecules/timed-offer.hook';
 import { SetlistViewTabs } from '../../components/molecules/SetlistViewTabs';
@@ -42,6 +44,7 @@ import {
   type SetlistView,
 } from './setlist-view.core';
 
+const LINEUP_LIST = '[data-lineup-grid]';
 const NO_ROWS: readonly never[] = [];
 const PLAYLIST_OUTCOME_MS = 5000;
 const LINE_SEPARATOR = ' · ';
@@ -90,11 +93,15 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
     requestedMemberId: searchParams.get(MEMBER_FILTER_PARAM),
     signedInMemberId: signedInMember.data?.memberId ?? null,
   });
+  const isLineupShown = viewChoice.view === 'lineup';
+  const headerFold = useHeaderFold(LINEUP_LIST);
   const showView = (view: SetlistView, memberId: string | null): void => {
+    headerFold.unfold();
     setSearchParams(buildSetlistViewParams(view, memberId), { replace: true });
   };
 
   const selectView = (view: SetlistView): void => {
+    if (view === viewChoice.view) return;
     recordProductEvent('setlist_view_changed', { view: describeSetlistViewForEvent(view) });
     showView(view, viewChoice.memberId);
   };
@@ -131,7 +138,11 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
 
   const displayedName = selectSetlistDisplayName(setlist.name, t('setlist.untitled'));
   const spotifyPlaylist = setlist.spotifyPlaylist ?? null;
-  const tracksLeftOut = listTracksLeftOut(spotifyPlaylist, setlistEntries, songsQuery.data?.songs);
+  const tracksLeftOut = listTracksLeftOut(
+    viewChoice.view === 'songs' ? spotifyPlaylist : null,
+    setlistEntries,
+    songsQuery.data?.songs,
+  );
   const isVoting = isSetlistVoting(setlist.status);
   const parent = header.parentSession;
   const backLabel =
@@ -153,19 +164,21 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
 
   return (
     <section
-      data-fits-screen
-      className="flex min-h-0 max-w-[960px] flex-1 flex-col px-4 pt-1 sm:px-9 sm:pt-7"
+      ref={isLineupShown ? headerFold.followList : undefined}
+      data-fits-screen={viewChoice.view === 'lineup' ? true : undefined}
+      className="flex max-w-[960px] flex-col px-4 pt-1 pb-4 low-phone:pt-0 low-phone-with-strip:pb-0 data-[fits-screen]:min-h-0 data-[fits-screen]:flex-1 data-[fits-screen]:pb-0 sm:px-9 sm:py-7"
     >
       <PageHeader
         back={{ to: header.backTo, label: backLabel }}
         title={displayedName}
         subtitle={
           <>
-            {summaryLine}
-            <SongsOffSpotifySheet tracks={tracksLeftOut} />
+            <span className={notice === null ? undefined : 'max-sm:hidden'}>{summaryLine}</span>
+            <SongsOffSpotifySheet tracks={tracksLeftOut} isHiddenOnPhone={notice !== null} />
           </>
         }
         className="mb-2 sm:mb-4"
+        isFoldedOnPhone={isLineupShown ? headerFold.isFolded : undefined}
         actions={
           <SetlistHeaderActions
             setlistId={setlistId}
@@ -180,7 +193,11 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
           />
         }
       >
-        {isVoting ? <VoteInProgressBanner setlistId={setlist.id} /> : null}
+        {isVoting ? (
+          <FoldOnPhone isFolded={headerFold.isFolded}>
+            <VoteInProgressBanner setlistId={setlist.id} />
+          </FoldOnPhone>
+        ) : null}
         {notice === null ? null : (
           <p
             ref={noticeLine}

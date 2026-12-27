@@ -1,13 +1,18 @@
-import { createHash } from 'node:crypto';
+import nodeCrypto, { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
+import { syncBuiltinESMExports } from 'node:module';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import postgres from 'postgres';
 
 const MIGRATION_FILE_PATTERN = /^\d+_[A-Za-z0-9_-]+\.sql$/;
+const MIGRATIONS_FROM_SETUP_FILE = '../api/src/database/migrations';
 const STATEMENT_BREAKPOINT = '--> statement-breakpoint';
 const CLOSE_TIMEOUT_SECONDS = 5;
+const UUID_NODE_LENGTH = 12;
 
-function readMigrationStatements(migrationsDirectory: string): readonly string[] {
+function readMigrationStatements(setupFileUrl: string): readonly string[] {
+  const migrationsDirectory = fileURLToPath(new URL(MIGRATIONS_FROM_SETUP_FILE, setupFileUrl));
   return readdirSync(migrationsDirectory)
     .filter((name) => MIGRATION_FILE_PATTERN.test(name))
     .toSorted()
@@ -36,31 +41,66 @@ async function rebuildSchema(sql: postgres.Sql, statements: readonly string[]): 
   for (const statement of statements) await sql.unsafe(statement);
 }
 
-export async function recreateLocalSchema(
-  databaseUrl: string,
-  migrationsDirectory: string,
-): Promise<void> {
-  const statements = readMigrationStatements(migrationsDirectory);
-  await runOnDatabase(databaseUrl, (sql) => rebuildSchema(sql, statements));
+export async function recreateLocalSchema(app: string, setupFileUrl: string): Promise<void> {
+  const statements = readMigrationStatements(setupFileUrl);
+  await runOnDatabase(requireDatabaseUrl(app), (sql) => rebuildSchema(sql, statements));
 }
 
-export async function keepOrRecreateLocalSchema(
-  databaseUrl: string,
-  migrationsDirectory: string,
-): Promise<'kept' | 'recreated'> {
-  const statements = readMigrationStatements(migrationsDirectory);
+export async function keepOrRecreateLocalSchema(app: string, setupFileUrl: string): Promise<void> {
+  const statements = readMigrationStatements(setupFileUrl);
   const fingerprint = createHash('sha256').update(statements.join('\n')).digest('hex');
-  return await runOnDatabase(databaseUrl, async (sql) => {
+  const isKept = await runOnDatabase(requireDatabaseUrl(app), async (sql) => {
     const [schema] = await sql<{ fingerprint: string | null }[]>`
       select obj_description(oid, 'pg_namespace') as fingerprint from pg_namespace where nspname = 'public'`;
-    if (schema?.fingerprint === fingerprint) return 'kept';
+    if (schema?.fingerprint === fingerprint) return true;
     await rebuildSchema(sql, statements);
     await sql.unsafe(`COMMENT ON SCHEMA public IS '${fingerprint}'`);
-    return 'recreated';
+    return false;
+  });
+  process.stdout.write(
+    isKept
+      ? `[dev:db] migrations unchanged, so the local data is kept; scripts/local-postgres.sh wipe ${app} empties it\n`
+      : '[dev:db] migrations applied to an empty database\n',
+  );
+}
+
+async function countInsteadOfDrawing<Answer>(work: () => Promise<Answer>): Promise<Answer> {
+  const draws = [nodeCrypto, globalThis.crypto].map((source) => ({
+    source,
+    draw: source.randomUUID.bind(source),
+  }));
+  let count = 0;
+  const countUuid = (): ReturnType<typeof nodeCrypto.randomUUID> => {
+    count += 1;
+    return `00000000-0000-4000-8000-${String(count).padStart(UUID_NODE_LENGTH, '0')}`;
+  };
+  for (const { source } of draws) source.randomUUID = countUuid;
+  syncBuiltinESMExports();
+  try {
+    return await work();
+  } finally {
+    for (const { source, draw } of draws) source.randomUUID = draw;
+    syncBuiltinESMExports();
+  }
+}
+
+export async function seedWithStableIds<Answer>(
+  app: string,
+  seed: () => Promise<Answer>,
+): Promise<Answer> {
+  return await runOnDatabase(requireDatabaseUrl(app), async (sql) => {
+    const columns = await sql<{ table: string; column: string }[]>`
+      select table_name as table, column_name as column from information_schema.columns
+      where table_schema = 'public' and column_default = 'gen_random_uuid()'`;
+    for (const { table, column } of columns) {
+      await sql.unsafe(`CREATE SEQUENCE "stable_${table}"; ALTER TABLE "${table}" ALTER COLUMN "${column}" SET DEFAULT
+        overlay(overlay(md5('${table}' || nextval('"stable_${table}"')) placing '4' from 13) placing '8' from 17)::uuid`);
+    }
+    return await countInsteadOfDrawing(seed);
   });
 }
 
-export function requireDatabaseUrl(app: string): string {
+function requireDatabaseUrl(app: string): string {
   const databaseUrl = process.env.DATABASE_URL;
   if (databaseUrl === undefined || databaseUrl.length === 0) {
     throw new Error(

@@ -79,7 +79,7 @@ It would be worth reversing the "never stored" half if replaying the log at star
 - **Costs:** every append rewrites the whole serialised log, on the main thread, and the record has a fixed quota the app does not control (web platform behaviour, not measured here).
 - **Rejection rationale:** it loses as the log grows, and the log only grows.
 
-### Option E — Store no progress, as today (rejected)
+### Option E — Store no progress (rejected)
 
 - **Raised by:** author
 - **Summary:** Not doing it. The drills stay as they are.

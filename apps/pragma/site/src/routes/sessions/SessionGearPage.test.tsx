@@ -18,6 +18,7 @@ import { SessionGearPage } from './SessionGearPage';
 import { BandProvider } from '../../lib/band/band-provider.test-utils';
 import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 
+const LOCKED_LIST_CLASS = 'in-data-fits-screen:overflow-y-auto';
 const CONCERT_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
 const EARLIER_CONCERT_ID = 'bbbbbbbb-2222-4222-8222-222222222222';
 const BORSO = { id: 'cccccccc-3333-4333-8333-333333333333', firstName: 'Borso', color: '#2d5fa0' };
@@ -419,6 +420,15 @@ describe('the gear page of a concert', () => {
       expect(readShownRows()).toEqual(['Show Micro voix', 'Show XLR 3', 'Show Console']);
     });
 
+    it('leaves the notch of a phone on its side out of the width of the list', async () => {
+      stubGearApi({ items: STAGED });
+      renderGearPage();
+      const row = await screen.findByRole('button', { name: 'Show Micro voix' });
+      expect(row.closest('[class*="stage-landscape:grid-cols-"]')?.className).toContain(
+        'calc(20rem+env(safe-area-inset-right))',
+      );
+    });
+
     it('gives the stage its own tab on a phone, so the list never sits under it', async () => {
       stubPhoneScreen();
       stubGearApi({ items: STAGED });
@@ -431,9 +441,18 @@ describe('the gear page of a concert', () => {
       ]);
       expect(stageTab.getAttribute('aria-selected')).toBe('true');
       expect(screen.queryAllByRole('button', { name: /^Show / })).toEqual([]);
+      expect(document.querySelector('[data-fits-screen]')).toBeNull();
 
       fireEvent.click(screen.getByRole('tab', { name: 'Gear' }));
       expect(readShownRows()).toEqual(['Show Micro voix', 'Show XLR 3', 'Show Console']);
+      const lockedScreen = document.querySelector('[data-fits-screen]');
+      expect(lockedScreen).not.toBeNull();
+      expect(lockedScreen?.querySelector('ul')?.className).toContain(LOCKED_LIST_CLASS);
+
+      fireEvent.click(screen.getByRole('tab', { name: 'Channels' }));
+      expect(document.querySelector('[data-fits-screen] ul')?.className).toContain(
+        LOCKED_LIST_CLASS,
+      );
     });
 
     it('filters by holder and hides what is installed', async () => {

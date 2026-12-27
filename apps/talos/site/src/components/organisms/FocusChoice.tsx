@@ -38,6 +38,13 @@ import {
 } from './focus-choice.core';
 
 const TODAY_PATH = '/';
+const ROOM_CLASS_NAME = [
+  '[--room:clamp(0.125rem,calc((var(--screen-frame-height)-var(--content))/var(--shares)),0.75rem)]',
+  '[--content:25.75rem] short:[--content:23.625rem] [--shares:13]',
+  'has-[[data-load-failed]]:[--content:28.375rem] short:has-[[data-load-failed]]:[--content:25.875rem]',
+  'has-[[data-load-failed]]:[--shares:14]',
+  '[&>header]:pt-[calc(var(--room)*4/3)] [&>header]:pb-[calc(var(--room)*5/3)]',
+].join(' ');
 
 // @FollowsBlueprint organism-mutation-panel
 export function FocusChoice(): JSX.Element {
@@ -121,7 +128,7 @@ function FocusChoiceForm({
     recommended: RECOMMENDED_FOCUS_ITEMS,
   });
   return (
-    <ScreenFrame>
+    <ScreenFrame className={ROOM_CLASS_NAME}>
       <PageTitle
         subtitle={
           <>
@@ -135,14 +142,14 @@ function FocusChoiceForm({
         {t('focus.choice.title')}
       </PageTitle>
       {onRetry === null ? null : (
-        <div className="mb-3 shrink-0">
-          <QueryState isPending={isRetrying} onRetry={onRetry} />
+        <div className="mb-(--room) shrink-0">
+          <QueryState layout="row" isPending={isRetrying} onRetry={onRetry} />
         </div>
       )}
       {list.length === 0 && onRetry === null ? (
         <p className="m-0 py-2 text-body-sm text-ink-muted">{t('focus.choice.empty')}</p>
       ) : null}
-      <ScrollingList className="flex flex-col flex-1 gap-2 *:shrink-0">
+      <ScrollingList className="flex flex-col flex-1 gap-[calc(var(--room)*2/3)] *:shrink-0">
         {list.map((candidate) => (
           <FocusCandidateCard
             key={candidate.title}
@@ -163,7 +170,7 @@ function FocusChoiceForm({
           event.preventDefault();
           void ownItemForm.handleSubmit();
         }}
-        className="flex items-center gap-2 mt-3 shrink-0"
+        className="flex items-center gap-2 mt-(--room) shrink-0"
       >
         <ownItemForm.Field name="title">
           {(field) => (
@@ -187,7 +194,7 @@ function FocusChoiceForm({
       <Button
         variant="primary"
         size="lg"
-        className="w-full mt-3 mb-4 shrink-0"
+        className="w-full mt-(--room) mb-[calc(var(--room)*4/3)] shrink-0 short:mb-0"
         disabled={isCurrentFocusUnknown || !canValidateSelection(kept) || replaceFocus.isPending}
         onClick={() => {
           replaceFocus.mutate(

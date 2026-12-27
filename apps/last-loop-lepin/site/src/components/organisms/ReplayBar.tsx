@@ -53,7 +53,7 @@ export function ReplayBar({
   return (
     <section
       aria-label={t('archived-race.replay-label')}
-      className="flex shrink-0 flex-col gap-1 border-t-2 border-ink bg-card px-3.5 pb-1 pt-2 print:hidden"
+      className="flex shrink-0 flex-col gap-1 border-t-2 border-ink bg-card px-3.5 pb-1 pt-2 short:pt-1 print:hidden"
     >
       <div className="mx-auto grid w-full max-w-2xl grid-cols-[44px_minmax(0,1fr)_136px] items-center gap-x-2.5 gap-y-1 sm:grid-cols-[44px_minmax(0,1fr)_168px] sm:gap-y-0">
         <button
@@ -110,7 +110,7 @@ export function ReplayBar({
           <span
             key={`${mark.key}-label`}
             aria-hidden="true"
-            className="absolute top-6 -translate-x-1/2 font-mono text-[9px] text-ink-3"
+            className="absolute top-6 -translate-x-1/2 font-mono text-[11px] text-ink-3"
             style={{ left: `${mark.fraction * PERCENT}%` }}
           >
             {t('archived-race.loop-mark', { loop: mark.loopIndex })}

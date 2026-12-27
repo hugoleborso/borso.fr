@@ -15,13 +15,13 @@ export function RoundReveal({ game }: RoundRevealProps) {
   if (game.lastRound === null || stories.length === 0) return null;
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col">
-      <h2 className="mb-1 shrink-0 text-center text-[0.625rem] font-black uppercase leading-tight tracking-widest text-ink-soft">
+    <section className="flex min-h-0 flex-1 flex-col short:flex-none">
+      <h2 className="mb-1 shrink-0 text-center text-tiny short:mb-2.5 font-black uppercase leading-tight tracking-widest text-ink-soft">
         {t('reveal.title', { number: game.lastRound.roundNumber })}
       </h2>
       <ul
         key={game.lastRound.roundNumber}
-        className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start gap-1"
+        className="grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start narrow:grid-cols-1 narrow:gap-2.5 gap-1"
       >
         {stories.map((story) => (
           <RoundStoryRow

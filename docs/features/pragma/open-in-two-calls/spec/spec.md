@@ -44,7 +44,7 @@ A warm open refetches every mounted query older than 5 minutes in one burst (`st
 | Return to a hidden tab | ticket, then about 8 refetches | at most 2 |
 | Lint of a `.map` fan-out or an awaited read in a loop | passes | refused by `borso/no-request-fan-out-in-site` |
 
-**The opening screen.** It shows only when nothing is cached: a first open, a cache older than its 7 days, or right after sign-in. A warm open renders the cached screen at once, as today.
+**The opening screen.** It shows only when nothing is cached: a first open, a cache older than its 7 days, or right after sign-in. A warm open renders the cached screen at once.
 
 - **Layout at 375 px.** A full `h-dvh` page on the surface token, no horizontal scroll. The mark is centred at 9 rem wide (`sm:` 11 rem). One caption sits under it, "Tuning up…" (`opening.loading`, French "On s'accorde…"), in `role="status"`. The mark is `aria-hidden`.
 - **The mark.** An inline SVG traced from `public/icons/pragma-logo.png`, in four groups: the left note, the three keys, the right note, and the pale offset echo the PNG already carries. No vector of the mark exists in the repo today (measured, the PNG is 755 × 522 RGB and the only source).
@@ -71,7 +71,7 @@ sequenceDiagram
   T->>API: POST /api/read-batch { reads: [...] } (cookie)
   API->>API: app.fetch each read in parallel, through every middleware and gate
   API-->>T: 200 { answers: [{ status, contentType, body }] } in order
-  T-->>Q: one Response per caller, typed by hc as today
+  T-->>Q: one Response per caller, typed by hc
   Note over T: at most 2 read requests in flight. A third group waits.
   Q->>T: next wave (setlists of the next session, ticket) same tick
   T->>API: POST /api/read-batch
@@ -97,7 +97,7 @@ Edge cases.
 Error cases.
 
 - One read fails inside a batch (`4xx`, `5xx`, or an unhandled throw answered `500` by `answerUnhandledError`). Only that caller sees the failure. The others get their data (D9).
-- `401` with an ended-session body on any item. `fetchWatchingSessionEnd` sees it per item, as today, and `onSessionEnded` clears band data. The gate sends the member to `/login`.
+- `401` with an ended-session body on any item. `fetchWatchingSessionEnd` sees it per item, and `onSessionEnded` clears band data. The gate sends the member to `/login`.
 - The batch itself fails (network error, `5xx`, or a throttle `429` or `503` from API Gateway). Every caller in the group gets that failure. `retry: 1` resends them once, again as one group.
 - A cold open whose first batch fails. The opening screen shows the failure and its retry. Today a probe network failure sends the member to `/login` instead (measured in `session-gate.core.ts`, an undefined probe that is not pending reads as sign-in required).
 - A malformed batch (not JSON, no reads, more than 10, a path outside `/api/`, `/api/read-batch` itself, or a header outside the allowed list). The API answers `400` with `read-batch-invalid` and runs nothing.
@@ -264,5 +264,5 @@ Risks.
 
 - `read-batch-failed`. The transport reports a failed batch to Sentry with its status and size. Today a failed API call reports nothing (measured, dantotsu). Alert at 3 in 10 minutes.
 - `read-batch-invalid`. The API reports a `400` on the batch route through the existing error reporting adapter, since only a client bug sends one. Alert on the first.
-- A read that throws inside a batch is reported by `answerUnhandledError` per read, as today.
+- A read that throws inside a batch is reported by `answerUnhandledError` per read.
 - A Lambda throttle never reaches Sentry. The 3S board's `Throttles` count is the only detector until dantotsu option C ships.

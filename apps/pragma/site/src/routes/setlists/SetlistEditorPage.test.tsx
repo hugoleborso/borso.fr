@@ -120,23 +120,6 @@ describe('the setlist editor page', () => {
     for (const stub of activeStubs.splice(0)) stub.restore();
   });
 
-  it('stays still on the screen, so a notice over it takes its room from the list of songs, which scrolls alone', async () => {
-    stubSetlistApi();
-    renderEditorPage();
-    const title = await screen.findByRole('heading', { level: 1, name: 'Concert' });
-    const page = title.closest('section');
-    if (page === null) throw new Error('no page');
-    expect(page.hasAttribute('data-fits-screen')).toBe(true);
-    const songs = (await within(page).findAllByRole('list')).find((list) => list.tagName === 'UL');
-    if (songs === undefined) throw new Error('no list of songs');
-    const scrollsAlone = ['relative', 'min-h-0', 'flex-1', 'overflow-y-auto'];
-    expect([...songs.classList]).toEqual(expect.arrayContaining(scrollsAlone));
-    for (let box = songs.parentElement; box !== page; box = box?.parentElement ?? page) {
-      expect([...(box?.classList ?? [])]).toEqual(expect.arrayContaining(['min-h-0', 'flex-1']));
-    }
-    expect([...page.classList]).toEqual(expect.arrayContaining(['min-h-0', 'flex-1']));
-  });
-
   it('pins the view tabs with the title, so the list slides under them', async () => {
     stubSetlistApi();
     renderEditorPage();
@@ -148,10 +131,43 @@ describe('the setlist editor page', () => {
         .getAllByRole('tab')
         .map((tab) => tab.textContent),
     ).toEqual(['Songs', 'Lineup', 'My part']);
+    expect(document.querySelector('[data-fits-screen]')).toBeNull();
+    expect(title.closest('section')?.classList.contains('low-phone:pt-0')).toBe(true);
     fireEvent.click(within(header).getByRole('tab', { name: 'Lineup' }));
+    expect(document.querySelector('[data-fits-screen]')).not.toBeNull();
     expect(within(header).getByRole('tab', { name: 'Lineup' }).getAttribute('aria-selected')).toBe(
       'true',
     );
+  });
+
+  it('folds the header and the vote over a scrolled line-up, until another tab is chosen', async () => {
+    stubSetlistApi(undefined, {
+      '/api/setlists': { setlists: [{ ...SETLIST, status: 'voting' }] },
+      '/api/members': { members: [{ id: 'tom', firstName: 'Tom', color: '#3a9b9b' }] },
+      '/api/instruments': {
+        instruments: [{ id: 'bass', name: 'Bass', icon: 'bass', position: 0, family: 'strings' }],
+      },
+      '/api/songs': { songs: SONGS.map((row) => ({ ...row, defaultLineup: { tom: ['bass'] } })) },
+    });
+    renderEditorPage();
+    const vote = await screen.findByRole('link', { name: /vote/iu });
+    const listFolded = (): boolean[] =>
+      [screen.getByText(/^2\ssongs/u), vote].map(
+        (element) => element.closest('[data-folded=true]') !== null,
+      );
+    fireEvent.click(screen.getByRole('tab', { name: 'Lineup' }));
+    await waitFor(() => expect(document.querySelector('[data-lineup-grid]')).not.toBeNull());
+    const lineup = document.querySelector('[data-lineup-grid]');
+    if (lineup === null) throw new Error('no line-up');
+    expect(listFolded()).toEqual([false, false]);
+    Object.defineProperty(lineup, 'scrollHeight', { value: 900 });
+    lineup.scrollTop = 60;
+    fireEvent.scroll(lineup);
+    expect(listFolded()).toEqual([true, true]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Lineup' }));
+    expect(listFolded()).toEqual([true, true]);
+    fireEvent.click(screen.getByRole('tab', { name: 'Songs' }));
+    expect(listFolded()).toEqual([false, false]);
   });
 
   it('names the concert once, on the way back to it, and not again under the title', async () => {
@@ -165,7 +181,8 @@ describe('the setlist editor page', () => {
     const header = title.closest('header');
     if (header === null) throw new Error('no page header');
     const back = await within(header).findByRole('link', { name: /^Concert · .*Dec/u });
-    expect(within(header).getAllByText(/Dec/u)).toEqual([back]);
+    const names = within(header).getAllByText(/Dec/u);
+    expect(names.map((name) => name.closest('a'))).toEqual([back]);
     await waitFor(() => expect(title.nextElementSibling?.textContent).toMatch(/^2\ssongs/u));
   });
 

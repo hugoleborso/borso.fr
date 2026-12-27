@@ -211,7 +211,7 @@ async function seedConcertSetlist(songIds: readonly string[], actor: WriteActor)
   const created = await createSetlist({ name: SEED_SETLIST_NAME, sessionId: concert.id }, actor);
   if (created.kind === 'session-not-found')
     throw new Error('seeded concert vanished before its setlist was written');
-  await patchAnnouncement({ sessionId: concert.id, message: CONCERT_PUBLIC_MESSAGE, now });
+  await patchAnnouncement({ sessionId: concert.id, message: CONCERT_PUBLIC_MESSAGE });
   for (const [index, songId] of songIds.entries()) {
     const detail = SEED_SONGS[index]?.entry ?? BLANK_ENTRY_DETAIL;
     await appendEntry(

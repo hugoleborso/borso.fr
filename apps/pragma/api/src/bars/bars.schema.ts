@@ -1,3 +1,4 @@
+import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
 import {
   BAR_CAPACITY_MAX,
   BAR_CITY_MAX_LENGTH,
@@ -64,16 +65,15 @@ export const barCreateSchema = z.object({
 });
 
 export const barUpdateSchema = z.object({ ...barFieldShape, seen: seenValuesSchema }).partial();
-const SEARCH_QUERY_MAX = 256;
 
 export const barSearchQuerySchema = z.object({
-  query: z.string().trim().min(1).max(SEARCH_QUERY_MAX),
+  query: z.string().trim().min(1).max(SEARCH_QUERY_MAX_LENGTH),
 });
 
 export const barIdParamSchema = z.object({ id: z.guid() });
 export const barReferenceToolInputSchema = z.object({ bar: referenceSchema });
 export const barListToolInputSchema = z.object({
-  query: z.string().max(SEARCH_QUERY_MAX).optional(),
+  query: z.string().max(SEARCH_QUERY_MAX_LENGTH).optional(),
   status: z.enum(BAR_STATUSES).optional(),
 });
 export const barSaveToolInputSchema = z

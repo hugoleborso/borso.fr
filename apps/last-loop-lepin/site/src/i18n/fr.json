@@ -404,8 +404,7 @@
       "done": "Mot de passe provisoire défini pour {{email}}.",
       "not-found": "Aucun compte avec mot de passe pour cette adresse.",
       "failed": "Réinitialisation impossible. Réessaie.",
-      "row-action": "Nouveau mot de passe",
-      "cancel": "Annuler"
+      "row-action": "Nouveau mot de passe"
     }
   },
   "account": {
