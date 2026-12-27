@@ -1,3 +1,4 @@
+import { LongText } from './LongText';
 import { Fragment, type JSX } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Checkbox, type CheckboxEmphasis } from '../atoms/Checkbox';
@@ -25,6 +26,8 @@ export interface TodoRowLink {
   readonly label: string;
 }
 
+const WRAPPED_TEXT_LENGTH = 110;
+
 const NOTE_CLASS_NAME: Readonly<Record<TodoRowNoteTone, string>> = {
   muted: 'text-ink-muted',
   danger: 'text-danger font-semibold',
@@ -48,6 +51,31 @@ export interface TodoRowProps {
   readonly readyLink?: TodoRowLink;
 }
 
+function WholeOnDemand({
+  text,
+  notes,
+  preview,
+}: {
+  readonly text: string;
+  readonly notes: readonly TodoRowNote[];
+  readonly preview: JSX.Element;
+}): JSX.Element {
+  if (notes.every((note) => note.text.length <= WRAPPED_TEXT_LENGTH)) return preview;
+  return (
+    <div className="flex flex-col max-h-36">
+      <LongText
+        title={text}
+        titleLine={preview}
+        whole={[text, ...notes.map((note) => note.text)].map((line) => (
+          <p key={line} className="m-0 mb-3 text-reading wrap-anywhere">
+            {line}
+          </p>
+        ))}
+      />
+    </div>
+  );
+}
+
 function ReadyLine({
   recap,
   link,
@@ -57,7 +85,14 @@ function ReadyLine({
 }): JSX.Element {
   return (
     <div className="flex items-center gap-1 -mt-2 pb-2 pr-2 text-caption text-ink-muted">
-      {recap === null ? null : <span className="min-w-0 wrap-anywhere">{recap}</span>}
+      {recap === null ? null : (
+        <span className="flex flex-col min-w-0 max-h-11">
+          <LongText
+            title={link.label}
+            titleLine={<span className="block wrap-anywhere">{recap}</span>}
+          />
+        </span>
+      )}
       <a
         href={link.href}
         target="_blank"
@@ -138,40 +173,56 @@ export function TodoRow({
           emphasis={emphasis}
         />
         <div className="min-w-0 flex-1">
-          <button
-            type="button"
-            tabIndex={onOpen === undefined ? -1 : 0}
-            onClick={onOpen}
-            className="block w-full py-3 pr-2 text-left bg-transparent border-0 font-[inherit] text-[inherit] cursor-pointer"
-          >
-            <p className="m-0 text-body-sm wrap-anywhere">
-              <span className={isDone ? 'text-ink-muted line-through' : 'text-ink'}>{text}</span>
-              {tags.map((tag) => (
-                <Fragment key={tag.label}>
-                  {' '}
-                  <Chip tone={tag.tone} className="h-5 align-[1px]">
-                    {tag.label}
-                  </Chip>
-                </Fragment>
-              ))}
-            </p>
-            {notes.map((note) => (
-              <p
-                key={note.text}
-                className={composeClassName('m-0 mt-0.5 text-caption', NOTE_CLASS_NAME[note.tone])}
+          <WholeOnDemand
+            text={text}
+            notes={notes}
+            preview={
+              <button
+                type="button"
+                tabIndex={onOpen === undefined ? -1 : 0}
+                onClick={onOpen}
+                className="block w-full py-3 pr-2 text-left bg-transparent border-0 font-[inherit] text-[inherit] cursor-pointer"
               >
-                {note.text}
-              </p>
-            ))}
-            {dueLabel === null ? null : (
-              <div className="flex flex-wrap gap-1.5 mt-1.5">
-                <Chip tone={isDone ? 'neutral' : dueTone}>
-                  <Icon name={dueIcon} size={13} />
-                  {dueLabel}
-                </Chip>
-              </div>
-            )}
-          </button>
+                <p className="m-0 text-body-sm wrap-anywhere">
+                  <span
+                    className={composeClassName(
+                      isDone ? 'text-ink-muted line-through' : 'text-ink',
+                      text.length > WRAPPED_TEXT_LENGTH && 'line-clamp-3',
+                    )}
+                  >
+                    {text}
+                  </span>
+                  {tags.map((tag) => (
+                    <Fragment key={tag.label}>
+                      {' '}
+                      <Chip tone={tag.tone} className="h-5 align-[1px]">
+                        {tag.label}
+                      </Chip>
+                    </Fragment>
+                  ))}
+                </p>
+                {notes.map((note) => (
+                  <p
+                    key={note.text}
+                    className={composeClassName(
+                      'm-0 mt-0.5 text-caption',
+                      NOTE_CLASS_NAME[note.tone],
+                    )}
+                  >
+                    {note.text}
+                  </p>
+                ))}
+                {dueLabel === null ? null : (
+                  <div className="flex flex-wrap gap-1.5 mt-1.5">
+                    <Chip tone={isDone ? 'neutral' : dueTone}>
+                      <Icon name={dueIcon} size={13} />
+                      {dueLabel}
+                    </Chip>
+                  </div>
+                )}
+              </button>
+            }
+          />
           {readyLink === undefined ? null : <ReadyLine recap={readyRecap} link={readyLink} />}
         </div>
       </div>

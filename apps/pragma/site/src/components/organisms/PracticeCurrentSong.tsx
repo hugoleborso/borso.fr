@@ -3,6 +3,7 @@
 import type { CoverTile } from '@domain/source-track.core';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
+import { RecordName } from '../atoms/RecordName';
 import { PageTitle } from '../atoms/PageTitle';
 import { RoundAction } from '../atoms/RoundAction';
 import { LineupSlots } from '../molecules/LineupSlots';
@@ -61,7 +62,7 @@ export function PracticeCurrentSong(props: PracticeCurrentSongProps): JSX.Elemen
             className={LOW_SCREEN_TITLE_CLASS_BY_SIZE[selectTitleSize(props.title)]}
           />
           <p className="m-0 break-words text-meta text-ink-soft">
-            {props.artist}
+            <RecordName name={props.artist} isInList={false} className="inline" />
             {keyParts.length === 0 ? null : (
               <span className="ml-2 inline-block font-mono text-ink">
                 {keyParts.join(DETAIL_SEPARATOR)}

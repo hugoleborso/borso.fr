@@ -15,7 +15,7 @@ import {
 } from '@site/lib/seat-strip.core';
 import { useSpokenAwards } from '@site/lib/spoken-names.hook';
 import { clsx } from 'clsx';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface SeatStripProps {
@@ -54,6 +54,7 @@ export function SeatStrip({
 }: SeatStripProps) {
   const { t } = useTranslation('game');
   const withAwards = useSpokenAwards();
+  const detailId = useId();
   const [detailed, setDetailed] = useState<SeatIndex | null>(null);
   const shape = { isWide, isRush, seatCount: seats.length };
   const isCrowded = isRowCrowded(seats.length);
@@ -101,6 +102,7 @@ export function SeatStrip({
               isCrowded={isCrowded}
               isStretched={isStretched}
               isExpanded={isOwn ? undefined : isDetailed}
+              detailId={detailId}
               onPress={isOwn ? onOpenOwnSeat : () => setDetailed(isDetailed ? null : panel.seat)}
             />
           );
@@ -113,7 +115,7 @@ export function SeatStrip({
         )}
       </div>
       {opened === null ? null : (
-        <div className="animate-pop absolute inset-x-0 top-full z-30 mt-1">
+        <div id={detailId} className="animate-pop absolute inset-x-0 top-full z-30 mt-1">
           <SeatDetail panel={opened.panel} name={nameOf(opened.panel.seat)} />
         </div>
       )}

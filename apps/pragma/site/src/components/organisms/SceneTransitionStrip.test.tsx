@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import { SceneTransitionStrip } from './SceneTransitionStrip';
 
@@ -54,6 +54,27 @@ describe('SceneTransitionStrip', () => {
     const closeButton = container.querySelector<HTMLButtonElement>('dialog [data-sheet-close]');
     expect(closeButton?.type).toBe('submit');
     expect(closeButton?.form?.method).toBe('dialog');
+  });
+
+  it('shows the first lines of a long note, and the whole of it alone once asked', () => {
+    const heights = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(500);
+    act(() => {
+      root.render(
+        <SceneTransitionStrip
+          nextTitle="Midnight Drive"
+          nextTonality={null}
+          transition={{ isRisky: false, members: [] }}
+          note="Léa announces the next song."
+        />,
+      );
+    });
+    act(() => container.querySelector('button')?.click());
+    expect(container.querySelector('dialog [data-text-viewer]')).toBeNull();
+    act(() => container.querySelector<HTMLButtonElement>('dialog [data-opens-text]')?.click());
+    const viewer = container.querySelector('dialog [data-text-viewer]');
+    expect(viewer?.textContent).toBe('Léa announces the next song.');
+    expect(container.querySelector('dialog section')).toBeNull();
+    heights.mockRestore();
   });
 
   it('removes the popup once the dialog has closed', () => {

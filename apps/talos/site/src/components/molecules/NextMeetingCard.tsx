@@ -22,7 +22,9 @@ function MeetingLines({
       <span className="font-mono text-(length:--text-focus) leading-(--text-focus--line-height) font-bold tabular-nums">
         {time}
       </span>
-      <span className="text-body-sm font-semibold truncate">{title}</span>
+      <span className="text-body-sm font-semibold truncate" title={title}>
+        {title}
+      </span>
       {othersLine === null ? null : (
         <span className="text-caption text-ink-muted">{othersLine}</span>
       )}

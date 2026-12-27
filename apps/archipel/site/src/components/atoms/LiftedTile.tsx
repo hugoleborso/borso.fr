@@ -17,7 +17,7 @@ export function LiftedTile({ centre, children }: LiftedTileProps) {
     y: centre.y + HEX_RADIUS * lampTile.shadowShift.y,
   };
   return (
-    <g data-tile-mark="chosen">
+    <g data-floats-over data-tile-mark="chosen">
       {Object.values(lampTile.shadowSpread).map((spread) => (
         <polygon
           key={spread}

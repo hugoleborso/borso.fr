@@ -66,7 +66,7 @@ export function DeckDailyReview({ decks, progress }: DeckDailyReviewProps) {
           />
         )}
       </div>
-      <div className="mt-2">
+      <div className="mt-2 [[data-band]~main_&]:shorter:mt-0">
         <NewCardsPerDaySelect newCardsPerDay={newCardsPerDay} />
       </div>
     </div>

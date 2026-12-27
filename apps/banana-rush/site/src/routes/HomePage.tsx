@@ -91,11 +91,12 @@ export function HomePage() {
             onChange={(event) => {
               setCode(normalizeJoinCode(event.target.value));
             }}
-            className="min-w-0 flex-1 rounded-chunk border-[3px] border-ink bg-cream-sunk px-4 py-2.5 text-center text-2xl font-black uppercase tracking-[0.3em] outline-none focus-visible:bg-peel-soft"
+            className="min-w-0 flex-1 rounded-chunk border-[3px] border-ink bg-cream-sunk px-4 py-2.5 text-center text-2xl font-black uppercase tracking-[0.3em] outline-none focus-visible:bg-peel-soft narrow:px-1 narrow:tracking-widest"
           />
           <ChunkyButton
             tone="leaf"
             size="medium"
+            className="narrow:px-2"
             disabled={!canJoin}
             onClick={() => {
               void navigate(`/partie/${normalized}`);

@@ -129,7 +129,7 @@ export function SongSourceTracksField({
             <ol
               aria-label={title}
               // eslint-disable-next-line borso/no-vertical-scroll-container -- the source tracks, the one list of a form whose page does not scroll
-              className="m-0 min-h-14 list-none max-sm:short-screen:min-h-11 divide-y divide-rule overflow-y-auto p-0"
+              className="m-0 min-h-18.5 list-none max-sm:short-screen:min-h-11 divide-y divide-rule overflow-y-auto p-0"
             >
               {sourceTracks.map((track) => (
                 <SourceTrackRow

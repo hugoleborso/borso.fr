@@ -111,6 +111,17 @@
         animation: message-reveal 1.5s ease-out 4s forwards;
       }
 
+      @media (max-height: 30rem) {
+        h1 {
+          margin-top: 12px;
+        }
+
+        .main-image {
+          width: min(300px, 45svh);
+          margin: 12px;
+        }
+      }
+
       @keyframes background-drift {
         0%,
         100% {

@@ -77,7 +77,7 @@ export function StationListEditor({ stations, locale, onStationsChange }: Statio
           </li>
         ))}
       </ul>
-      <div className="grid grid-cols-[minmax(0,1fr)_96px] items-end gap-2">
+      <div className="grid grid-cols-[minmax(0,1fr)_104px] items-end gap-2">
         <FormField
           id="station-name"
           label={t('admin.config.station-name')}

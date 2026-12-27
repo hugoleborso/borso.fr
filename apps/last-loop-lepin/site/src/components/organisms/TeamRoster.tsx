@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { initialsAvatar } from '../../lib/initials.utils';
 import { selectLabel } from '../../lib/label.utils';
+import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import type { TeamDto } from '../../lib/race.types';
 import { composeTeamJoinPath } from '../../routes/route.core';
@@ -14,6 +15,11 @@ const WAIVER_CHIP_CLASS_BY_STATE = {
   signed: 'bg-forest text-paper',
   missing: 'border border-ink text-ink',
 } as const;
+
+const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'short:text-[13px]',
+  long: 'text-[11px] leading-[1.1]',
+};
 
 interface TeamRosterProps {
   readonly team: TeamDto;
@@ -43,7 +49,12 @@ export function TeamRoster({ team, bibLabel, origin }: TeamRosterProps) {
               <span className="flex h-9 w-9 short:h-7 short:w-7 shrink-0 items-center justify-center rounded-full bg-forest font-display text-[15px] font-black uppercase text-paper">
                 {initialsAvatar(member.displayName).initials}
               </span>
-              <span className="min-w-0 flex-1 break-words font-semibold leading-tight short:text-[13px]">
+              <span
+                className={clsx(
+                  'min-w-0 flex-1 break-words font-semibold leading-tight',
+                  NAME_CLASS_BY_SIZE[selectNameSize(member.displayName)],
+                )}
+              >
                 {member.displayName}
               </span>
               <span className="shrink-0 font-mono text-[11px] uppercase text-ink-3">

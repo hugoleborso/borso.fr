@@ -176,7 +176,10 @@ export function SessionGearPage(): JSX.Element {
           onOpenSheet={openSheet}
         />
       ) : (
-        <div className="flex max-w-[960px] flex-col gap-3 px-4 py-4 sm:px-9 sm:py-7 lg:p-0">
+        <div
+          data-fits-screen
+          className="flex min-h-0 max-w-[960px] flex-1 flex-col gap-3 px-4 py-4 sm:px-9 sm:py-7 lg:p-0"
+        >
           <GearChecklistSections
             checklist={checklist}
             members={members}

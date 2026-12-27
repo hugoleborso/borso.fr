@@ -39,6 +39,7 @@ const FILES_CUTTING_A_LONG_TEXT = [
   './components/molecules/SketchClipBlock.tsx',
   './components/molecules/StageGearRow.tsx',
   './components/molecules/UndoSnackbar.tsx',
+  './components/organisms/SceneTransitionPreview.tsx',
   './components/organisms/SessionSetlistPreview.tsx',
   './components/organisms/SketchTimeline.tsx',
   './routes/sessions/PracticeModePage.tsx',

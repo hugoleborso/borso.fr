@@ -137,7 +137,7 @@ export function SetlistOrderList({
         <SortableContext items={rowIds} strategy={verticalListSortingStrategy}>
           <ol
             // eslint-disable-next-line borso/no-vertical-scroll-container -- the songs are one list of like rows, the only thing that scrolls on this screen
-            className="relative m-0 flex min-h-11 list-none flex-col overflow-y-auto overscroll-contain p-0 *:shrink-0"
+            className="relative m-0 flex min-h-11 list-none flex-col overflow-y-auto overscroll-contain cramped-room:overscroll-auto p-0 *:shrink-0"
           >
             {rows.map((row) => (
               <SortableOrderRow

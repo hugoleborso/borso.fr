@@ -37,7 +37,7 @@ export function DecksScreen({ decks }: AppScreenProps) {
   const { boardStyle } = useAppState();
   const [shownSection, setShownSection] = useState<DecksSection>('today');
   return (
-    <div className="flex flex-col gap-4 pt-2 w-full max-w-xl mx-auto">
+    <div className="flex flex-col gap-4 pt-2 w-full max-w-xl mx-auto [[data-band]~main_&]:shorter:gap-2 [[data-band]~main_&]:shorter:pt-0">
       <SectionTabs
         tabs={DECKS_SECTIONS.map((section) => ({
           id: section,

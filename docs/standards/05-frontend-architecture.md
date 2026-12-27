@@ -69,9 +69,11 @@ Every application covers these six screens and is checked on no other (operator,
 The list is the exam, never the design. A layout ties what must fit to the room
 it has, and holds no rule for one height. A defect on a size outside the list can
 reach production, which is the price of a check that ends.
-`pnpm exec tsx scripts/browser/screens.ts <folder>` shoots the page open in
-`agent-browser` on the six, and says which ones scroll. Run it on each screen you
-change, before the validator does.
+`pnpm screens <app>` opens every screen of an application on the six and names
+what does not fit ([10](./10-testing.md), *Every screen fits*). Run it on each
+change, before the validator does. `pnpm exec tsx scripts/browser/screens.ts
+<folder>` gives the same measures, and pictures, for the one page open in
+`agent-browser`.
 
 Both rules serve the same reader, who opens the application to do one thing and
 should see it without reading or searching.

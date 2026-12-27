@@ -1,3 +1,4 @@
+import { LongText } from './LongText';
 import type { JSX } from 'react';
 import { Link } from 'react-router-dom';
 import { Chip } from '../atoms/Chip';
@@ -37,44 +38,52 @@ export function CommitmentRow({
   const isAwaited = variant === 'awaited';
   return (
     <li className="border-b border-line last:border-b-0">
-      <Link
-        to={href}
-        {...press.handlers}
-        className={composeClassName(
-          'relative flex items-start gap-1 min-h-13 no-underline',
-          isAwaited ? 'text-ink-muted' : 'text-ink',
-          PRESSABLE_CLASS_NAME,
-        )}
-      >
-        {rail === undefined ? null : <MeanderRail {...rail} />}
-        <span className="relative flex items-center justify-center w-11 h-11 shrink-0">
-          <span className="flex items-center justify-center w-7 h-7 rounded-md bg-patina-soft text-patina">
-            <Icon name={VARIANT_ICON[variant]} size={16} />
-          </span>
-        </span>
-        <span className="min-w-0 flex-1 py-3 pr-2">
-          {kindLabel === undefined ? null : (
-            <span className="block text-caption text-patina">{kindLabel}</span>
-          )}
-          <span className="block text-body-sm wrap-anywhere">
-            {lead === null ? null : (
-              <>
-                <span className="font-semibold">{lead}</span>
-                <span aria-hidden="true"> · </span>
-              </>
-            )}
-            {text}
-          </span>
-          {dueLabel === undefined ? null : (
-            <span className="flex flex-wrap gap-1.5 mt-1.5">
-              <Chip tone={dueTone}>
-                <Icon name="calendar" size={13} />
-                {dueLabel}
-              </Chip>
-            </span>
-          )}
-        </span>
-      </Link>
+      <div className="flex flex-col max-h-32">
+        <LongText
+          title={text}
+          whole={<p className="m-0 text-reading wrap-anywhere">{text}</p>}
+          titleLine={
+            <Link
+              to={href}
+              {...press.handlers}
+              className={composeClassName(
+                'relative flex items-start gap-1 min-h-13 no-underline',
+                isAwaited ? 'text-ink-muted' : 'text-ink',
+                PRESSABLE_CLASS_NAME,
+              )}
+            >
+              {rail === undefined ? null : <MeanderRail {...rail} />}
+              <span className="relative flex items-center justify-center w-11 h-11 shrink-0">
+                <span className="flex items-center justify-center w-7 h-7 rounded-md bg-patina-soft text-patina">
+                  <Icon name={VARIANT_ICON[variant]} size={16} />
+                </span>
+              </span>
+              <span className="min-w-0 flex-1 py-3 pr-2">
+                {kindLabel === undefined ? null : (
+                  <span className="block text-caption text-patina">{kindLabel}</span>
+                )}
+                <span className="block text-body-sm wrap-anywhere">
+                  {lead === null ? null : (
+                    <>
+                      <span className="font-semibold">{lead}</span>
+                      <span aria-hidden="true"> · </span>
+                    </>
+                  )}
+                  {text}
+                </span>
+                {dueLabel === undefined ? null : (
+                  <span className="flex flex-wrap gap-1.5 mt-1.5">
+                    <Chip tone={dueTone}>
+                      <Icon name="calendar" size={13} />
+                      {dueLabel}
+                    </Chip>
+                  </span>
+                )}
+              </span>
+            </Link>
+          }
+        />
+      </div>
     </li>
   );
 }

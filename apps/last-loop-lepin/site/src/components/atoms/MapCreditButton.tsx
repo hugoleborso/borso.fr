@@ -2,16 +2,18 @@ import { useTranslation } from 'react-i18next';
 
 interface MapCreditButtonProps {
   readonly isShown: boolean;
+  readonly creditId: string;
   readonly onToggle: () => void;
 }
 
 // @FollowsBlueprint atom-plain
-export function MapCreditButton({ isShown, onToggle }: MapCreditButtonProps) {
+export function MapCreditButton({ isShown, creditId, onToggle }: MapCreditButtonProps) {
   const { t } = useTranslation();
   return (
     <button
       type="button"
       aria-expanded={isShown}
+      aria-controls={creditId}
       aria-label={t('course-map.credit')}
       title={t('course-map.credit')}
       onClick={onToggle}

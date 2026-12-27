@@ -18,7 +18,11 @@ export interface SceneTransitionStripProps {
 export function SceneTransitionStrip(props: SceneTransitionStripProps): JSX.Element {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
-  const close = (): void => setIsOpen(false);
+  const [isReadingNote, setIsReadingNote] = useState(false);
+  const close = (): void => {
+    setIsOpen(false);
+    setIsReadingNote(false);
+  };
   return (
     <>
       <SceneTransitionPreview layout="strip" onOpen={() => setIsOpen(true)} {...props} />
@@ -41,7 +45,21 @@ export function SceneTransitionStrip(props: SceneTransitionStripProps): JSX.Elem
                 data-sheet-close
               />
             </form>
-            <SceneTransitionPreview layout="card" {...props} />
+            {isReadingNote ? (
+              <p
+                data-text-viewer
+                // eslint-disable-next-line borso/no-vertical-scroll-container -- the whole note, opened on purpose from its first lines
+                className="m-0 max-h-[60svh] overflow-y-auto overscroll-contain whitespace-pre-wrap font-display text-body italic text-stage-ink wrap-anywhere"
+              >
+                {props.note}
+              </p>
+            ) : (
+              <SceneTransitionPreview
+                layout="card"
+                onReadNote={() => setIsReadingNote(true)}
+                {...props}
+              />
+            )}
           </div>
         </dialog>
       ) : null}

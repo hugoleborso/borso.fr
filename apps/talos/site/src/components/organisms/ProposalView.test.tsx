@@ -93,6 +93,10 @@ function openLink(path: string): MountedTree {
   return mountWithClient(createIsolatedQueryClient(), <App />);
 }
 
+function readViewer(): string | undefined {
+  return document.querySelector('dialog[open]')?.textContent;
+}
+
 describe('the direct link to a proposal card', () => {
   let fetchStub: FetchStub | null = null;
 
@@ -162,14 +166,12 @@ describe('the direct link to a proposal card', () => {
     fetchStub = serveApp();
     const tree = openLink(`/proposals/${DONE_SLUG}`);
     await flushUntil(() => findButton(tree, 'Brouillon') !== undefined);
-    const readViewer = (): string | undefined =>
-      tree.container.querySelector('dialog[open]')?.textContent;
     act(() => {
       tree.container.querySelector('li')?.click();
     });
     expect(readViewer()).toContain('le plombier a rappelé');
     act(() => {
-      tree.container.querySelector<HTMLButtonElement>('dialog [aria-label="Fermer"]')?.click();
+      document.querySelector<HTMLButtonElement>('dialog [aria-label="Fermer"]')?.click();
     });
     act(() => {
       findButton(tree, 'Brouillon')?.click();

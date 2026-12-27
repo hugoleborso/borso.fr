@@ -22,8 +22,8 @@ const LINES_CLASS_BY_FIT = {
 } as const satisfies Readonly<Record<ReadableTextFit, string>>;
 const OPENER_CLASS =
   'absolute inset-x-0 -inset-y-1 z-10 h-auto min-h-0 items-end justify-end rounded-sm px-0 py-1 ' +
-  'text-ink-soft active:scale-100';
-const FADE_CLASS = 'bg-linear-to-t from-raised from-20% to-transparent to-45% hover:bg-transparent';
+  'text-ink-soft hover:bg-transparent active:scale-100';
+const FADE_CLASS = 'bg-linear-to-t from-raised from-20% to-transparent to-45%';
 
 // @FollowsBlueprint molecule-local-state
 export function ReadableText({

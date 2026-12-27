@@ -11,8 +11,6 @@ const OFFLINE_STATUS = 503;
 const DEFAULT_NOTIFICATION_TITLE = 'Talos';
 const DEFAULT_NOTIFICATION_URL = '/';
 const NOTIFICATION_ICON = '/icons/icon-192.png';
-const FONT_HOSTS = new Set(['fonts.googleapis.com', 'fonts.gstatic.com']);
-const FONT_CACHE = `${CACHE_VERSION}-fonts`;
 
 function isHtmlResponse(response) {
   const contentType = response.headers.get('content-type');
@@ -77,17 +75,6 @@ async function cacheFirst(request) {
   return response;
 }
 
-async function cacheFirstForFonts(request) {
-  const cached = await caches.match(request);
-  if (cached !== undefined) return cached;
-  const response = await fetch(request);
-  if (response.ok) {
-    const cache = await caches.open(FONT_CACHE);
-    await cache.put(request, response.clone());
-  }
-  return response;
-}
-
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_ASSETS)));
   self.skipWaiting();
@@ -100,7 +87,7 @@ self.addEventListener('activate', (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => ![SHELL_CACHE, DATA_CACHE, FONT_CACHE].includes(key))
+            .filter((key) => ![SHELL_CACHE, DATA_CACHE].includes(key))
             .map((key) => caches.delete(key)),
         ),
       )
@@ -112,11 +99,6 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== READ_METHOD) return;
   const url = new URL(request.url);
-
-  if (FONT_HOSTS.has(url.hostname)) {
-    event.respondWith(cacheFirstForFonts(request));
-    return;
-  }
 
   if (isCachedApiPath(url.pathname)) {
     event.respondWith(networkFirstForApi(request));
