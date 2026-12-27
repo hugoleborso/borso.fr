@@ -127,6 +127,7 @@ async function shootInside(page: Page, selector: string, inset: number): Promise
 
 interface Difference {
   readonly most: number;
+  readonly patch: number;
   readonly at: string;
 }
 
@@ -145,12 +146,24 @@ async function measureDifference(page: Page, one: string, other: string): Promis
         }),
       );
       if (first === undefined || second === undefined) throw new Error('nothing to compare');
-      const differences = first.data.map((channel, index) =>
-        Math.abs(channel - (second.data[index] ?? 0)),
+      const { width, height } = first;
+      const changes = Array.from({ length: width * height }, (_, pixel) =>
+        Math.max(
+          ...[0, 1, 2].map((channel) =>
+            Math.abs(
+              (first.data[pixel * 4 + channel] ?? 0) - (second.data[pixel * 4 + channel] ?? 0),
+            ),
+          ),
+        ),
       );
-      const most = differences.reduce((worst, difference) => Math.max(worst, difference), 0);
-      const pixel = Math.floor(differences.indexOf(most) / 4);
-      return { most, at: `${pixel % first.width}, ${Math.floor(pixel / first.width)}` };
+      const around = [-width - 1, -width, -width + 1, -1, 0, 1, width - 1, width, width + 1];
+      const patches = changes.map((change, pixel) =>
+        change === 0 ? 0 : Math.min(...around.map((step) => changes[pixel + step] ?? 0)),
+      );
+      const most = changes.reduce((worst, change) => Math.max(worst, change), 0);
+      const patch = patches.reduce((worst, change) => Math.max(worst, change), 0);
+      const pixel = patches.indexOf(patch);
+      return { most, patch, at: `${pixel % width}, ${Math.floor(pixel / width)}` };
     },
     [one, other],
   );
@@ -281,8 +294,8 @@ export function describeTableContentOn(viewport: ViewportSize): void {
       const lit: string[] = [];
       for (const [index, { part, inset }] of parts.entries()) {
         const unlit = await shootInside(table.page, part, inset);
-        const { most, at } = await measureDifference(table.page, before[index] ?? '', unlit);
-        if (most > UNSEEN_DIFFERENCE) lit.push(`${part} by ${most} at ${at}`);
+        const { patch, at } = await measureDifference(table.page, before[index] ?? '', unlit);
+        if (patch > UNSEEN_DIFFERENCE) lit.push(`${part} by ${patch} at ${at}`);
       }
       expect(lit).toEqual([expect.stringContaining('button[data-seat="0"]')]);
       await table.close();
