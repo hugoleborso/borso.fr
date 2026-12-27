@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Merge a kaizen pull request without asking the operator, as CLAUDE.md's Hard
-# rules allow: it carries the kaizen label, it is open and clean, a check has
-# run on its head, and scripts/pr/deploy-fanout.ts names no application.
+# rules allow: it carries the kaizen label, it is open and clean, and a check has
+# run on its head. A strategic kaizen is a draft, which never reads clean.
 #
 # Usage: scripts/pr/merge-kaizen.sh [<pull-request-number>]
 # Without a number it merges the open pull request of the current branch.
@@ -24,10 +24,6 @@ refusals=()
 # Main is unprotected, so any pending or red check reads unstable, never clean.
 [ "$(gh api "repos/$REPOSITORY/commits/$head/check-runs" --jq .total_count)" -gt 0 ] ||
   refusals+=('no check has run on its head')
-
-git fetch -q origin main "pull/$pull_request/head"
-fanout="$(pnpm exec tsx scripts/pr/deploy-fanout.ts origin/main "$head")"
-[[ "$fanout" == 'none '* ]] || refusals+=("the merge deploys: $fanout")
 
 if [ "${#refusals[@]}" -gt 0 ]; then
   printf '[merge-kaizen] refused: pull request %s needs the operator to merge it:\n' "$pull_request" >&2

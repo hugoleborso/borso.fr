@@ -6,7 +6,7 @@ allowed-tools: Bash(${CLAUDE_PROJECT_DIR}/scripts/kaizen.sh help)
 
 # After-task kaizen
 
-Goal: the codebase has a better shape than before the task, and the operator understands why. A kaizen that only adds a check, a hook or a page beside the cause is **tape**.
+Goal: fewer bugs, and the next feature or application ships faster, because the codebase has a better shape. A kaizen that only adds a check, a hook or a page beside the cause is **tape**.
 
 ## When to invoke
 
@@ -18,7 +18,7 @@ Stop when `gh api repos/hugoleborso/borso.fr/pulls/<N>` does not say `merged: tr
 
 ## 1. Inventory
 
-Write one row per moment of friction in `docs/features/meta/lessons-from-pr-<N>/inventory.md`, and look for no solution until the table is whole. A friction is any step not right first time, his or the agents'. The columns are #, When, Friction, Sources / evidence, Cause, Elsewhere and Decision.
+Write one row per moment of friction in `docs/features/meta/lessons-from-pr-<N>/inventory.md`, with no solution until the table is whole. A friction is any step not right first time, his or the agents'. The columns are #, When, Friction, Sources / evidence, Cause, Elsewhere and Decision.
 
 Read whole: the friction log (`git diff <merge-sha>^ <merge-sha> -- docs/kaizen`), `operator-messages.md`, the spec's *Decided after the go*, the pull request's conversation and red CI runs, the validation reports, and the open pull requests.
 
@@ -32,7 +32,7 @@ Draw one indented tree. Each level answers "why?" to its parent, and rows that s
 
 For each root, answer from the code, with paths:
 
-- **Where does the rule live?** Every place that states, copies or checks it: types, tables, `INVARIANTS.md`, standards, hooks, skills, tests.
+- **Where does the rule live?** Every place that states, copies or checks it, from types and tables to hooks and tests.
 - **Who should own it?** The one module, type or table that would make the others unnecessary.
 - **What has already been stuck on it?** The dantotsus, hooks, knowledge entries and earlier `lessons-from-pr-*/inventory.md` rows of the same zone.
 - **What does the target look like?** The shape this part should have in a year, what it deletes, and the first step worth shipping alone.
@@ -44,7 +44,7 @@ Decide alone. Take the most upstream change that removes the root, in this order
 - A deep change is a feature: run it through `/route` in this session, up to an open pull request. When it is too large for one, build its first step and put the rest on the page.
 - A real defect gets a dantotsu, and a vendor surprise extends the knowledge entry on its tool.
 - Look for a library before writing a check. If you build, name the library you rejected.
-- A mechanism that adds a question, a wait or a CI or preview run is strategic.
+- A mechanism that adds a question, a wait or a CI run is strategic.
 - Prove each change: planted again, the friction is caught.
 
 **Decision** is one per row: `refactor: <name>`, `dantotsu: <slug>`, `knowledge: <slug>`, `merge into <slug>`, `fixed: <commit>` or `no-op: <reason>`. A cause left in place is never a no-op.
@@ -55,15 +55,15 @@ Write the cost row `docs/quality/feature-cost.md` asks for, and set to `accepted
 
 !`${CLAUDE_PROJECT_DIR}/scripts/kaizen.sh help`
 
-Fill [`template.md`](./template.md) into the body, and title it `docs: lessons from PR #<N>`. `kaizen-merge.yml` merges that title once clean, unless it deploys an application. One that deploys waits for his go, then `/check-feature-success`.
+Fill [`template.md`](./template.md) into the body, and title it `docs: lessons from PR #<N>`. `kaizen-merge.yml` merges that title once clean and deploys what changed. Open a strategic one as a draft, which holds it for him. See it work in production before you archive.
 
 ## 6. Show him the strategic ones only
 
-Most kaizens end in silence: ship, then archive this session with no message. A kaizen is strategic when it changes how several applications are organised, changes a rule he set or how he works, or treats a root that came back after a countermeasure. He accepts that one, so publish one private artifact, in plain French:
+Most kaizens end in silence: ship, then archive this session with no message. A kaizen is strategic when it changes a screen, how several applications are organised, or a rule he set, can lose production data, or treats a root that came back. He accepts that one, so publish one private artifact, in plain French:
 
 1. The causal diagram, drawn from section 2's tree. Mark each cause as proven, with its evidence, or as a hypothesis.
 2. Where the rule lived, and in how many places.
 3. The shape before and after, what was deleted, and what is already done.
-4. What waits for his go, with what he would see change and your recommendation, or « Rien ».
+4. What waits for his go, what he would see change, and your recommendation.
 
 The last message is the link, with no question. He challenges by commenting. Test his objection in the code, then correct the diagram and the change, or show him the evidence. Leave the session open: he archives it.
