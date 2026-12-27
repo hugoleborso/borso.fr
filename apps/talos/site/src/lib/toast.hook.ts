@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   buildFailureToast,
+  isFailureToast,
   selectToastDuration,
   type ToastAction,
   type ToastContent,
@@ -32,6 +33,11 @@ export function dismissToast(): void {
   publishToast(null);
 }
 
+export function dismissFailureToast(): void {
+  const isFailureShown = isFailureToast(toastStore.shownToast);
+  if (isFailureShown) dismissToast();
+}
+
 export function showToast(content: ToastContent): void {
   clearTimeout(toastStore.dismissTimer);
   publishToast({ ...content, id: toastStore.nextToastId });
@@ -47,7 +53,7 @@ function subscribeToToasts(onStoreChange: () => void): () => void {
   };
 }
 
-function readShownToast(): ShownToast | null {
+export function readShownToast(): ShownToast | null {
   return toastStore.shownToast;
 }
 

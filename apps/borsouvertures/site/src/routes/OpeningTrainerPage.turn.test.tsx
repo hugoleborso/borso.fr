@@ -5,6 +5,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '@/i18n/i18n';
 import { buildExampleDocument } from '@/decks/deck.test-utils';
+import { readGameBookRequest, readOpeningIndexRequest } from '@/games/game-openings.setup';
 import { buildPlayedGame } from '@/games/games.test-utils';
 import { keepPlayedGames } from '@/games/played-games.store';
 import { openScreen } from '@/navigation/navigation.store';
@@ -71,6 +72,7 @@ describe('a phone turned sideways and back', () => {
     stubBoardGeometry();
     setPlayerName('chesscom', 'invented-reader');
     await keepPlayedGames('invented-reader', [buildPlayedGame()]);
+    await Promise.all([readOpeningIndexRequest(), readGameBookRequest()]);
   });
 
   beforeEach(async () => {
@@ -116,7 +118,7 @@ describe('a phone turned sideways and back', () => {
 
   it('leaves the games where they were, and never moves the page itself', async () => {
     await selectGamesTab();
-    screen.getByRole('button', { name: /invented-opponent/ });
+    expect(screen.getByRole('button', { name: /invented-opponent/ })).toBeDefined();
     getShell().scrollTop = 500;
     const moveThePage = vi.spyOn(Element.prototype, 'scrollTop', 'set');
     turnThePhoneAndBack();

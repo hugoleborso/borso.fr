@@ -7,7 +7,10 @@ const stage = prepareStage();
 
 beforeEach(() => {
   const game = makeFixtureGame('bidding', 9);
-  stage.show(<BiddingScreen game={game} onScores={vi.fn()} />, { game });
+  stage.show(
+    <BiddingScreen game={game} moveFailure={null} onMovePhase={vi.fn()} onScores={vi.fn()} />,
+    { game },
+  );
 });
 
 describe('BiddingScreen', () => {

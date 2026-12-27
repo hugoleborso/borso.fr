@@ -294,6 +294,7 @@ export function HomeScreen() {
         <PirateSheet
           key={editedSeat}
           player={edited}
+          failureCode={null}
           onChange={(player) => {
             setTable(replacePlayer(table, editedSeat, player));
             setLastPirate(player.avatar);

@@ -1,3 +1,4 @@
+import type { MutationStatus } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +9,7 @@ import { listPresent } from '../../lib/optional.utils';
 import type { RankedRunnerDto } from '../../lib/race.types';
 import { selectStanding } from '../../routes/runner-profile.core';
 import { Icon } from '../atoms/Icon';
+import { ErrorText } from '../atoms/ErrorText';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
@@ -30,7 +32,7 @@ interface FollowSheetProps {
   readonly progressBySlug: ReadonlyMap<string, number>;
   readonly loopDistanceMetres: number;
   readonly followedSlugs: ReadonlySet<string>;
-  readonly isFollowPending: boolean;
+  readonly followStatus: MutationStatus;
   readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
   readonly onPick: (runnerSlug: string) => void;
   readonly onClose: () => void;
@@ -43,7 +45,7 @@ export function FollowSheet({
   progressBySlug,
   loopDistanceMetres,
   followedSlugs,
-  isFollowPending,
+  followStatus,
   onToggleFollow,
   onPick,
   onClose,
@@ -125,7 +127,7 @@ export function FollowSheet({
                 >
                   <button
                     type="button"
-                    className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 border-0 bg-transparent px-2 text-left text-ink"
+                    className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 border-0 bg-transparent px-2 py-1.5 text-left text-ink"
                     aria-label={t('follow.sheet.pick', { name: entry.runner.displayName })}
                     onClick={() => {
                       onPick(entry.runner.slug);
@@ -170,7 +172,7 @@ export function FollowSheet({
                   <FollowStar
                     runnerName={entry.runner.displayName}
                     isFollowing={isFollowing}
-                    isPending={isFollowPending}
+                    isPending={followStatus === 'pending'}
                     onToggle={() => {
                       onToggleFollow(entry.runner.slug, isFollowing);
                     }}
@@ -179,6 +181,9 @@ export function FollowSheet({
               );
             })}
           </ul>
+        </Show>
+        <Show when={followStatus === 'error'}>
+          <ErrorText>{t('follow.failed')}</ErrorText>
         </Show>
         <FollowAlertSwitch />
       </div>

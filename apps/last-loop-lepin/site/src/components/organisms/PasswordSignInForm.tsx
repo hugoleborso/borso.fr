@@ -2,7 +2,12 @@ import clsx from 'clsx';
 import { useForm } from '@tanstack/react-form';
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MINIMUM_PASSWORD_LENGTH } from '@domain/account-limits.core';
+import {
+  MAXIMUM_DISPLAY_NAME_LENGTH,
+  MAXIMUM_EMAIL_LENGTH,
+  MAXIMUM_PASSWORD_LENGTH,
+  MINIMUM_PASSWORD_LENGTH,
+} from '@domain/account-limits.core';
 import { listPresent } from '../../lib/optional.utils';
 import { usePasswordSignIn, usePasswordSignUp } from '../../lib/queries/auth';
 import { Button } from '../atoms/Button';
@@ -107,6 +112,7 @@ export function PasswordSignInForm({
         <form.Field name="displayName">
           {(field) => (
             <FormField
+              maximumLength={MAXIMUM_DISPLAY_NAME_LENGTH}
               id={DISPLAY_NAME_ID}
               label={t('account.password.display-name')}
               value={field.state.value}
@@ -123,6 +129,7 @@ export function PasswordSignInForm({
         <form.Field name="email">
           {(field) => (
             <FormField
+              maximumLength={MAXIMUM_EMAIL_LENGTH}
               id={EMAIL_ID}
               label={t('account.password.email')}
               type="email"
@@ -138,6 +145,7 @@ export function PasswordSignInForm({
         <form.Field name="password">
           {(field) => (
             <FormField
+              maximumLength={MAXIMUM_PASSWORD_LENGTH}
               id={PASSWORD_ID}
               label={t('account.password.password')}
               type="password"
@@ -165,6 +173,7 @@ export function PasswordSignInForm({
           <form.Field name="newPassword">
             {(field) => (
               <FormField
+                maximumLength={MAXIMUM_PASSWORD_LENGTH}
                 id={NEW_PASSWORD_ID}
                 label={t('account.password.new-password')}
                 type="password"

@@ -526,3 +526,107 @@ describe('GameScreen, a card aimed at the board', () => {
     expect(countTargets()).toBe(0);
   });
 });
+
+function readNotice(): string | null {
+  return document.querySelector('[role=alert]')?.textContent ?? null;
+}
+
+function cheer(): void {
+  press(translate('reaction.open'));
+  press(translate('reaction.cheer'));
+}
+
+describe('GameScreen, with no network', () => {
+  const failed = i18next.t('failed', { ns: 'lobby' });
+  const fetchStub = vi.fn<typeof fetch>();
+
+  beforeEach(() => {
+    fetchStub.mockReset();
+    fetchStub.mockImplementation(
+      async () => await Promise.reject(new TypeError('Failed to fetch')),
+    );
+    vi.stubGlobal('fetch', fetchStub);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function loseTheNextAnswer(): void {
+    fetchStub.mockImplementation(async () => await new Promise<Response>(() => undefined));
+  }
+
+  it('says above the open decision sheet that the move failed, until it is tried again', async () => {
+    show(asking(SHEET_DECISIONS.steal, 1));
+    const steal = () =>
+      act(() =>
+        document.querySelector<HTMLButtonElement>('[role=dialog] button:not([disabled])')?.click(),
+      );
+    steal();
+    await settle();
+    expect(fetchStub).toHaveBeenCalledOnce();
+    expect(readNotice()).toBe(failed);
+    expect(document.querySelectorAll('[role=dialog]')).toHaveLength(1);
+    loseTheNextAnswer();
+    steal();
+    await settle();
+    expect(fetchStub).toHaveBeenCalledTimes(2);
+    expect(readNotice()).toBeNull();
+  });
+
+  it('says that the answer to an exchange failed, and keeps the offer', async () => {
+    const offer = {
+      id: 4,
+      from: 1,
+      give: { wood: 1 },
+      receive: { ore: 1 },
+      recipients: [0],
+      answers: [],
+      expiresAt: null,
+    };
+    const refuse = { type: 'answer-trade', offer: 4, answer: { kind: 'refuse' } } as const;
+    show(makeFixtureView({ phase: 'main', trades: [offer], legalActions: [refuse] }));
+    press(translate('trade.refuse'));
+    await settle();
+    expect(readNotice()).toBe(failed);
+    expect(document.querySelectorAll('[data-testid=trade-tray]')).toHaveLength(1);
+  });
+
+  it('says that a reaction failed, until another one is tried', async () => {
+    show(makeFixtureView({ phase: 'main' }));
+    cheer();
+    await settle();
+    expect(readNotice()).toBe(failed);
+    loseTheNextAnswer();
+    cheer();
+    await settle();
+    expect(readNotice()).toBeNull();
+  });
+
+  it('says that a reaction failed when the server turns it down', async () => {
+    fetchStub.mockResolvedValue(new Response('{}', { status: 500 }));
+    show(makeFixtureView({ phase: 'main' }));
+    cheer();
+    await settle();
+    expect(readNotice()).toBe(failed);
+  });
+
+  it('says inside its sheet that taking the seat back failed, until it is tried again', async () => {
+    const plain = makeFixtureView({ phase: 'main' });
+    const controller = {
+      kind: 'taken-over',
+      reason: 'absent',
+      since: '2026-12-21T10:00:00.000Z',
+    } as const;
+    show({
+      ...plain,
+      seats: plain.seats.map((seat) => (seat.seat === 0 ? { ...seat, controller } : seat)),
+    });
+    press(translate('resume.button'));
+    await settle();
+    expect(document.querySelector('[role=dialog] [role=alert]')?.textContent).toBe(failed);
+    loseTheNextAnswer();
+    press(translate('resume.button'));
+    await settle();
+    expect(readNotice()).toBeNull();
+  });
+});

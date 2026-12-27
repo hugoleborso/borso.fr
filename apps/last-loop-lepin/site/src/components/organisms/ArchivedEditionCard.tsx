@@ -2,6 +2,7 @@ import clsx from 'clsx';
 import { useTranslation } from 'react-i18next';
 import { apiUrl } from '../../lib/api';
 import { formatRaceDate } from '../../lib/formatters.utils';
+import { listPresent } from '../../lib/optional.utils';
 import { useArchivedEditionPodium } from '../../lib/queries/standings';
 import type { RaceEditionDto } from '../../lib/race.types';
 import { composeArchivedRacePath } from '../../routes/archived-race.core';
@@ -24,7 +25,8 @@ interface ArchivedEditionCardProps {
 export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProps) {
   const { t } = useTranslation();
   const archive = useArchivedEditionPodium(edition.slug);
-  const podium = archive.data?.podium ?? [];
+  const summary = archive.data;
+  const podium = summary?.podium ?? [];
   const startsAt = new Date(edition.startsAt);
 
   return (
@@ -40,11 +42,10 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
             </span>
             <span className="font-mono text-[12px] uppercase">
               {edition.displayName}
-              {' · '}
-              {t('archives.loops-and-starters', {
-                loops: archive.data?.loopCount ?? 0,
-                starters: archive.data?.starterCount ?? 0,
-              })}
+              {listPresent(summary).map(
+                ({ loopCount, starterCount }) =>
+                  ` · ${t('archives.loops-and-starters', { loops: loopCount, starters: starterCount })}`,
+              )}
             </span>
           </header>
           <div className="flex w-24 shrink-0 flex-col items-center justify-center gap-0.5 snug:flex-row snug:flex-wrap snug:content-center snug:gap-x-1.5 snug:gap-y-0 border-l-2 border-dashed border-ink bg-sky">
@@ -52,14 +53,14 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
               <Icon name="course" size={STANDING_ICON_SIZE_PX} />
             </span>
             <span className="font-display text-[34px] snug:text-[28px] font-black leading-none tabular-nums">
-              {archive.data?.standingCount ?? 0}
+              {summary?.standingCount ?? t('common.empty-value')}
             </span>
             <span className="font-mono text-[11px] uppercase snug:w-full snug:text-center snug:leading-tight">
               {t('archives.standing')}
             </span>
           </div>
         </div>
-        <Show when={archive.isError}>
+        <Show when={archive.isLoadingError}>
           <p className="m-0 border-t-2 border-dashed border-ink px-4 py-3 text-ink-3">
             {t('archives.standings-unavailable')}
           </p>

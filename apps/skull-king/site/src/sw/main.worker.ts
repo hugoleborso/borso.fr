@@ -1,10 +1,13 @@
 /// <reference lib="webworker" />
 /** @DependsOnExternal browser-service-worker */
 
+import { CARD_IMAGES } from '../lib/card-faces.core';
 import {
+  isCardImagePath,
   isFingerprintedAssetPath,
   isLiveGamePath,
   isShellRequest,
+  SHELL_FONTS,
   SHELL_PATHS,
 } from './sw-cache.utils';
 
@@ -17,7 +20,7 @@ const READ_METHOD = 'GET';
 
 async function fillShellCache(): Promise<void> {
   const cache = await caches.open(SHELL_CACHE);
-  await cache.addAll([...SHELL_PATHS]);
+  await cache.addAll([...SHELL_PATHS, ...SHELL_FONTS, ...CARD_IMAGES]);
 }
 
 async function forgetEarlierCaches(): Promise<void> {
@@ -77,8 +80,8 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  const isFingerprintedAsset = isFingerprintedAssetPath(url.pathname);
-  if (isFingerprintedAsset) {
+  const isKeptAsset = isFingerprintedAssetPath(url.pathname) || isCardImagePath(url.pathname);
+  if (isKeptAsset) {
     event.respondWith(cacheFirst(request));
   }
 });

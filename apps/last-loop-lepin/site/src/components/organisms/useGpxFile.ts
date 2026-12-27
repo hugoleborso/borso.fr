@@ -10,6 +10,7 @@ export interface GpxFileState {
   readonly file: File | null;
   readonly errorKey: GpxErrorKey | null;
   readonly pickFile: (file: File | null) => void;
+  readonly forgetFile: (sent: File | null) => void;
   readonly reportError: (errorKey: GpxErrorKey | null) => void;
   readonly readRequired: () => Promise<GpxReadResult>;
   readonly readOptional: () => Promise<GpxReadResult>;
@@ -30,6 +31,10 @@ export function useGpxFile(): GpxFileState {
     setErrorKey(null);
   }
 
+  function forgetFile(sent: File | null): void {
+    setFile((held) => (held === sent ? null : held));
+  }
+
   async function readText(): Promise<string | null> {
     return file?.text().catch(() => null) ?? null;
   }
@@ -42,5 +47,13 @@ export function useGpxFile(): GpxFileState {
     return selectOptionalGpxResult(file !== null, await readText());
   }
 
-  return { file, errorKey, pickFile, reportError: setErrorKey, readRequired, readOptional };
+  return {
+    file,
+    errorKey,
+    pickFile,
+    forgetFile,
+    reportError: setErrorKey,
+    readRequired,
+    readOptional,
+  };
 }

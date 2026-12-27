@@ -293,6 +293,70 @@ describe('LobbyScreen', () => {
     expect(window.location.pathname).toBe('/KX7PQ');
   });
 
+  it('says inside the colour sheet that the colour failed, and on the lobby once the sheet is closed', async () => {
+    const fetchStub = vi.fn(async () => await Promise.reject(new TypeError('Failed to fetch')));
+    vi.stubGlobal('fetch', fetchStub);
+    mount(
+      withQueries(<LobbyScreen cache={makeFixtureCache({ status: 'lobby' })} token="host-token" />),
+    );
+    press(translate('join.colour'));
+    expect(document.querySelector('[role=alert]')).toBeNull();
+    act(() =>
+      document
+        .querySelector<HTMLElement>(
+          '[role=dialog] [aria-checked=false]:not([disabled]), [role=dialog] [aria-pressed=false]:not([disabled])',
+        )
+        ?.click(),
+    );
+    await settle();
+    expect(fetchStub).toHaveBeenCalledOnce();
+    expect(document.querySelectorAll('[role=alert]')).toHaveLength(1);
+    expect(document.querySelector('[role=dialog] [role=alert]')?.textContent).toBe(
+      translate('failed'),
+    );
+    press(i18next.t('sheet.close', { ns: 'common' }));
+    expect(document.querySelector('[role=dialog]')).toBeNull();
+    expect(document.querySelector('[role=alert]')?.textContent).toBe(translate('failed'));
+  });
+
+  it('says inside the robots sheet that the robots failed, until they are saved again', async () => {
+    const fetchStub = vi.fn<typeof fetch>(
+      async () => await Promise.reject(new TypeError('Failed to fetch')),
+    );
+    vi.stubGlobal('fetch', fetchStub);
+    mount(
+      withQueries(<LobbyScreen cache={makeFixtureCache({ status: 'lobby' })} token="host-token" />),
+    );
+    press(translate('bots'));
+    press(translate('save'));
+    await settle();
+    expect(document.querySelectorAll('[role=alert]')).toHaveLength(1);
+    expect(document.querySelector('[role=dialog] [role=alert]')?.textContent).toBe(
+      translate('failed'),
+    );
+    fetchStub.mockImplementation(async () => await new Promise<Response>(() => undefined));
+    press(translate('save'));
+    await settle();
+    expect(document.querySelector('[role=alert]')).toBeNull();
+  });
+
+  it('keeps the failure of one sheet out of the other', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => await Promise.reject(new TypeError('Failed to fetch'))),
+    );
+    mount(
+      withQueries(<LobbyScreen cache={makeFixtureCache({ status: 'lobby' })} token="host-token" />),
+    );
+    press(translate('bots'));
+    press(translate('save'));
+    await settle();
+    press(i18next.t('sheet.close', { ns: 'common' }));
+    press(translate('join.colour'));
+    expect(document.querySelector('[role=dialog]')).not.toBeNull();
+    expect(document.querySelector('[role=dialog] [role=alert]')).toBeNull();
+  });
+
   it('shows the host a QR code of the invite link', () => {
     mount(
       withQueries(<LobbyScreen cache={makeFixtureCache({ status: 'lobby' })} token="host-token" />),

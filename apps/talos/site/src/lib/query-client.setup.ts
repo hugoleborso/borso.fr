@@ -12,6 +12,7 @@ import { showAppBadge } from './app-badge.adapter';
 import { todayKeys } from './queries/today.queries';
 import { sessionKeys, SIGNED_OUT } from './queries/session.queries';
 import { isEndedSessionFailure } from './session-end.core';
+import { dismissFailureToast } from './toast.hook';
 
 const DEFAULT_STALE_TIME_MS = 30_000;
 
@@ -23,12 +24,13 @@ function endSessionOn(failure: unknown): void {
 export const queryClient: QueryClient = new QueryClient({
   queryCache: new QueryCache({ onError: endSessionOn }),
   mutationCache: new MutationCache({
+    onMutate: dismissFailureToast,
     onError: (_error, _variables, _context, mutation, { client }) =>
       keepLaterChanges(mutation, client),
   }),
   defaultOptions: {
     queries: { staleTime: DEFAULT_STALE_TIME_MS, retry: 1 },
-    mutations: { retry: 0 },
+    mutations: { retry: 0, networkMode: 'always' },
   },
 });
 

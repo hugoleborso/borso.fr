@@ -153,8 +153,10 @@ Before reaching for that, ask whether the projection is derivable, because it
 usually is. `current` on `last-loop-lepin` is a pure selection over the very
 list the mutation just rewrote, so it lives in `apps/last-loop-lepin/domain/`
 and both sides apply it: the endpoint to answer the first read, and `onMutate`
-to keep the answer current without one. A refetch is the fallback for a
-projection the client genuinely cannot compute, not the first move.
+to keep the answer current without one. It does so only where the list is the
+source of the answer: a race just started is the current one, whatever a list
+read earlier says. A refetch is the fallback for a projection the client
+genuinely cannot compute, not the first move.
 
 The two accounts are
 [`docs/dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md`](../dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md)

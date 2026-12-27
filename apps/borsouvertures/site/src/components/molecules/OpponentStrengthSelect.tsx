@@ -29,7 +29,7 @@ export function OpponentStrengthSelect({ strength }: OpponentStrengthSelectProps
   const { t } = useTranslation();
   const label = t('opponent.strength.label');
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 sideways:gap-2">
       <span className="font-bold">{label}</span>
       <Select
         value={strength}

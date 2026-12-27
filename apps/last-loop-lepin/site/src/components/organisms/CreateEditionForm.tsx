@@ -1,5 +1,4 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectLabel } from '../../lib/label.utils';
 import { listPresent } from '../../lib/optional.utils';
@@ -7,7 +6,6 @@ import { useCreateEdition } from '../../lib/queries/editions';
 import type { RaceEditionDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
-import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
 import { CardHeader } from '../atoms/CardHeader';
 import { type AdminErrorMessage, selectEditionWriteError } from './admin-errors.core';
@@ -27,6 +25,7 @@ interface CreateEditionFormProps {
   readonly currentEdition: RaceEditionDto | null;
   readonly titleKey: 'admin.setup.create-title' | 'admin.setup.create-another-title';
   readonly now: Date;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 /**
@@ -35,10 +34,14 @@ interface CreateEditionFormProps {
  * @BlueprintUsage Use for a screen region that collects fields and writes them through a mutation.
  * @BlueprintDescription Holds one `useForm` whose `defaultValues`, `validators` and payload all come from `edition-form.core.ts`, so the schema, the starting values and the request body are pure and tested away from React. Field values are read with `useSelector` rather than mirrored into `useState`, the submit handler calls `mutateAsync` directly instead of watching a flag in an effect, and a rejected write becomes a translation key through `selectEditionWriteError`.
  */
-export function CreateEditionForm({ currentEdition, titleKey, now }: CreateEditionFormProps) {
+export function CreateEditionForm({
+  currentEdition,
+  titleKey,
+  now,
+  onFailureChange,
+}: CreateEditionFormProps) {
   const { t } = useTranslation();
   const gpx = useGpxFile();
-  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const createEdition = useCreateEdition();
   const endFollowingStart = useEndFollowingStart();
 
@@ -46,7 +49,7 @@ export function CreateEditionForm({ currentEdition, titleKey, now }: CreateEditi
     defaultValues: buildCreateFormDefaults(currentEdition, now),
     validators: { onChange: editionFormValuesSchema },
     onSubmit: async ({ value, formApi }) => {
-      setFailure(null);
+      onFailureChange(null);
       const read = await gpx.readRequired();
       gpx.reportError(read.errorKey);
       for (const xml of listPresent(read.xml)) {
@@ -57,7 +60,7 @@ export function CreateEditionForm({ currentEdition, titleKey, now }: CreateEditi
             formApi.reset();
           })
           .catch((error: unknown) => {
-            setFailure(selectEditionWriteError(error));
+            onFailureChange(selectEditionWriteError(error));
           });
       }
     },
@@ -134,12 +137,7 @@ export function CreateEditionForm({ currentEdition, titleKey, now }: CreateEditi
           isGpxRequired
           gpxErrorKey={gpx.errorKey}
         />
-        <Show when={failure !== null}>
-          <ErrorText className="short:col-span-full">
-            {t(failure?.key ?? 'common.error-detail', failure?.parameters)}
-          </ErrorText>
-        </Show>
-        <div className="flex flex-wrap items-center gap-2 short:items-end short:**:[button]:py-1 short:**:[button]:leading-tight">
+        <div className="flex flex-wrap items-center gap-2 short:items-end short:**:[button]:px-2 short:**:[button]:py-1 short:**:[button]:leading-tight">
           <Button type="submit" variant="primary" disabled={createEdition.isPending}>
             {t(
               selectLabel(

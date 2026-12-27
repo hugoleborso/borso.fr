@@ -10,6 +10,7 @@ interface InputProps {
   readonly type?: InputKind;
   readonly required?: boolean;
   readonly minimumLength?: number;
+  readonly maximumLength?: number;
   readonly minimum?: number;
   readonly maximum?: number;
   readonly step?: number;
@@ -27,6 +28,7 @@ export function Input({
   type = 'text',
   required = false,
   minimumLength,
+  maximumLength,
   minimum,
   maximum,
   step,
@@ -47,6 +49,7 @@ export function Input({
       onBlur={onBlur}
       required={required}
       minLength={minimumLength}
+      maxLength={maximumLength}
       min={minimum}
       max={maximum}
       step={step}

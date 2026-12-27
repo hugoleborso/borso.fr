@@ -27,6 +27,7 @@ import { EntryCorrectionSheet } from './EntryCorrectionSheet';
 
 export interface ScoresScreenProps {
   readonly game: GameView;
+  readonly moveFailure: Error | null;
   readonly onContinue: () => void;
   readonly onRematch: (joinCode: string) => void;
 }
@@ -39,7 +40,7 @@ interface OpenCell {
 }
 
 // @FollowsBlueprint organism-query-owning
-export function ScoresScreen({ game, onContinue, onRematch }: ScoresScreenProps) {
+export function ScoresScreen({ game, moveFailure, onContinue, onRematch }: ScoresScreenProps) {
   const { t } = useTranslation();
   const rematch = useRematch(game.joinCode);
   const claimSeat = useClaimSeat(game.joinCode);
@@ -116,7 +117,7 @@ export function ScoresScreen({ game, onContinue, onRematch }: ScoresScreenProps)
       )}
 
       <footer className="flex flex-col gap-3 px-4 pt-3 border-t border-outline pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks short:gap-2 short:pt-2 short:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <ErrorNote code={readRejectionCode(rematch.error ?? claimSeat.error)} />
+        <ErrorNote code={readRejectionCode(rematch.error ?? claimSeat.error ?? moveFailure)} />
         {isFinished ? (
           <Button
             variant="primary"

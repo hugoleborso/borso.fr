@@ -10,6 +10,7 @@ import { addDaysToIsoDay, DISPLAY_LOCALE, formatShortDay } from '../../lib/calen
 import { type NamedTodo, useDeleteTodo, useUpdateTodo } from '../../lib/queries/todos.queries';
 import { buildTodoHref } from '../../lib/wikilinks.core';
 import { selectTodoEmphasis } from './today-agenda.core';
+import type { TodoDraft } from './todo-form.core';
 import { TodoEditForm } from './TodoEditForm';
 import {
   describeDue,
@@ -54,8 +55,10 @@ export function ListedTodoRow({
   const { t } = useTranslation();
   const navigate = useNavigate();
   const updateTodo = useUpdateTodo(todo.list);
+  const editTodo = useUpdateTodo(todo.list);
   const deleteTodo = useDeleteTodo(todo.list);
   const [isEditing, setIsEditing] = useState(false);
+  const [refusedDraft, setRefusedDraft] = useState<TodoDraft | null>(null);
   const status = selectDueStatus(todo, today, addDaysToIsoDay(today, 1));
   const details = projectTodoRowDetails(todo, status, isDetailed);
   const toggle = (): void => {
@@ -69,10 +72,23 @@ export function ListedTodoRow({
       <TodoEditForm
         text={todo.storedText}
         dueDate={todo.dueDate}
-        onCancel={() => setIsEditing(false)}
-        onSave={(patch) => {
+        refusedDraft={refusedDraft}
+        onCancel={() => {
           setIsEditing(false);
-          updateTodo.mutate({ id: todo.id, ...patch });
+          setRefusedDraft(null);
+        }}
+        onSave={(patch, draft) => {
+          setIsEditing(false);
+          setRefusedDraft(null);
+          editTodo.mutate(
+            { id: todo.id, ...patch },
+            {
+              onError: () => {
+                setRefusedDraft(draft);
+                setIsEditing(true);
+              },
+            },
+          );
         }}
       />
     );

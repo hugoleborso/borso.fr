@@ -17,7 +17,7 @@ interface RunnerProfileHeaderProps {
   readonly editionName: string | null;
   readonly bib: number | null;
   readonly rank: string;
-  readonly validatedCount: number;
+  readonly validatedCount: number | null;
   readonly badge: ReactNode;
   readonly isFollowable: boolean;
   readonly isFollowing: boolean;
@@ -66,7 +66,9 @@ export function RunnerProfileHeader({
             t('runner-profile.header', { bib: buildRunnerBibLabel(shownBib), rank }),
           )}
           <Show when={bib === null}>{t('runner-profile.header-no-bib', { rank })}</Show>
-          {` · ${t('runner-profile.validated-count', { count: validatedCount })}`}
+          {listPresent(validatedCount).map(
+            (count) => ` · ${t('runner-profile.validated-count', { count })}`,
+          )}
         </span>
         <Show when={isFollowable}>
           <span className="flex shrink-0 bg-paper">

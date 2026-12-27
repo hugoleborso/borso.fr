@@ -75,6 +75,24 @@ export function jsonResponse(body: unknown, status = 200): Response {
   });
 }
 
+export interface HeldAnswer<Answer> {
+  readonly promise: Promise<Answer>;
+  readonly resolve: (answer: Answer) => void;
+  readonly reject: (failure: Error) => void;
+}
+
+export function holdAnswer<Answer>(): HeldAnswer<Answer> {
+  const settle: Omit<HeldAnswer<Answer>, 'promise'>[] = [];
+  const promise = new Promise<Answer>((resolve, reject) => {
+    settle.push({ resolve, reject });
+  });
+  return {
+    promise,
+    resolve: (answer) => settle[0]?.resolve(answer),
+    reject: (failure) => settle[0]?.reject(failure),
+  };
+}
+
 const NEXT_TASK_DELAY_MS = 0;
 
 export async function flushTasks(): Promise<void> {
