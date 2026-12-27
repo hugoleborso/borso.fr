@@ -807,6 +807,41 @@ describe('BoardsPage', () => {
     expect(screen.queryByRole('button', { name: /^Modifier/u })).toBeNull();
   });
 
+  it('keeps the question open on a draft that took the place of a refused copy', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'own' });
+    const waiting = { versionId: 'v1', content: SENT };
+    const { readListAgain } = visitBoards({ boards: [{ ...OWN_DRAFT, waiting }] });
+    await screen.findByRole('radio', { name: 'En attente', checked: true });
+    await readListAgain([{ ...OWN_DRAFT, isLastVersionRefused: true }]);
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer ce tableau' }));
+    await readListAgain([{ ...OWN_DRAFT, waiting }]);
+    expect(screen.getByRole('heading', { name: 'Supprimer ce tableau ?' })).toBeTruthy();
+  });
+
+  it('shows a board published once an admin accepts it, though it opened on its draft', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'own' });
+    const waiting = { versionId: 'v1', content: SENT };
+    visitBoards({
+      boards: [OWN_DRAFT],
+      isAdmin: true,
+      proposal: { status: 201, body: { board: { ...OWN_DRAFT, waiting } } },
+      decision: { status: 200, body: { board: { ...OWN_DRAFT, published: SENT } } },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Proposer' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Accepter' }));
+    expect(await screen.findByRole('radio', { name: 'Publié', checked: true })).toBeTruthy();
+  });
+
+  it('sends the name still being typed before the deletion', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'own' });
+    const { requests } = visitBoards({ boards: [OWN_DRAFT], deletion: { status: 204 } });
+    fireEvent.change(await screen.findByLabelText('Nom'), { target: { value: 'Il dort' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer ce tableau' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    expect(await screen.findByText('Aucun tableau')).toBeTruthy();
+    expect(requests.map(({ method }) => method)).toEqual(['PUT', 'DELETE']);
+  });
+
   it('closes a board already deleted from another device, as after a deletion', async () => {
     replaceWith({ ...openScreen('boards'), boardId: 'own' });
     visitBoards({

@@ -310,20 +310,6 @@ describe('BoardComposer', () => {
     expect(screen.getAllByRole('button', { name: 'Ajouter un composant' })).toHaveLength(8);
   });
 
-  it('saves a name still being typed before it deletes the board', async () => {
-    const { saved } = compose({ components: [] });
-    fireEvent.change(await screen.findByLabelText('Nom'), { target: { value: 'Il dort' } });
-    expect(saved).toEqual([]);
-    fireEvent.click(screen.getByRole('button', { name: 'Supprimer ce tableau' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
-    await vi.waitFor(
-      () => {
-        expect(saved.map(({ name }) => name)).toEqual(['Il dort']);
-      },
-      { timeout: 300 },
-    );
-  });
-
   it('saves a name still being typed when its author leaves', async () => {
     const { saved } = compose({ components: [] });
     fireEvent.change(await screen.findByLabelText('Nom'), { target: { value: 'Il dort' } });

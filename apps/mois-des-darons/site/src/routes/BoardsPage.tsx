@@ -27,16 +27,12 @@ export function BoardsPage({ member, competition }: ScreenPageProps) {
   const { boardId, boardVersion, componentId } = place;
   const boards = useBoards();
   const [decisionFailure, setDecisionFailure] = useState<unknown>(null);
-  const [firstShown, setFirstShown] = useState<OpenedBoard | null>(null);
-  const isStillOpen = firstShown?.id === boardId;
-  const versionOpenedOn = isStillOpen ? getVersionAddressName(firstShown.version) : null;
-  const opened = findOpenedBoard(
-    boards.data?.boards ?? [],
-    boardId,
-    boardVersion ?? versionOpenedOn,
-  );
-  const isAnotherBoard = opened?.id !== firstShown?.id;
-  if (isAnotherBoard) setFirstShown(opened);
+  const [lastShown, setLastShown] = useState<OpenedBoard | null>(null);
+  const isStillOpen = lastShown?.id === boardId;
+  const lastVersion = isStillOpen ? getVersionAddressName(lastShown.version) : null;
+  const opened = findOpenedBoard(boards.data?.boards ?? [], boardId, boardVersion ?? lastVersion);
+  const hasMoved = opened?.id !== lastShown?.id || opened?.version !== lastShown?.version;
+  if (hasMoved) setLastShown(opened);
 
   if (boardId !== null && boards.data === undefined) {
     return boards.isError ? <LoadFailure onRetry={() => void boards.refetch()} /> : null;
