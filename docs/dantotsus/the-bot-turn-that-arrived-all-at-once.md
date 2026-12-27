@@ -25,7 +25,7 @@ The operator on 2026-12-24: « les bots jouent beaucoup trop vite. Genre, ils fo
 
 ## Causal chain
 
-- Several bot moves reached the screen in one update
+- Eleven bot moves reached the screen in 0.7 s, each at most 0.2 s after the one before (measured by replaying the parent of the fix)
   - Why? One wake of the server applied up to 12 records before it answered, and the phone draws what it receives
     - Why? After a bot's first move, the next was due whatever the clock said
 
@@ -36,18 +36,20 @@ The operator on 2026-12-24: « les bots jouent beaucoup trop vite. Genre, ils fo
       }
       ```
 
-      - Why? The spec asked that « a bot plays after about 2 s », and the 2 s ran once, before the first move of the chain
+      - Why? The brief of the coding agent asked for it, « Chain bot moves within one request up to a bounded count », while the plan it named says « `bot-due` work is one decision per request » (`docs/features/archipel/core-game/plan/plan.md`)
+        - Why? Nothing made the agent stop on the contradiction. `spec-brief-runs-a-skill.core.ts` accepts a brief that names a plan, and never reads what the brief adds to it
 
 ## Root cause of occurrence
 
-*Thought the two seconds were the time a bot needs before it starts, actually they are the time a player needs to see each move.* (Material)
+*Thought a brief that names the plan carries the plan, actually it can restate it wrongly, and the agent obeys the brief.* (Method)
 
-The settled default was one sentence, « a dropped seat goes to its bot after 30 s and a bot plays after about 2 s ». It names a delay and not whom it serves, so chaining the moves kept it to the letter.
+Why the brief asked for the chaining left no trace in the session that wrote it.
 
 ## Detection failure causes
 
 - **Technical review:** the report of 2026-12-21 06:56 passed the row on the constant, `BOT_THINK_MILLISECONDS = 2000`, and quoted `isChainingBots` in another row.
-- **Visual validation:** the runs checked states in still pictures. Each state was right, and no row asked how long it stayed on screen.
+- **Visual validation:** the runs checked states in still pictures. Each state was right. On 2026-12-23 row D63 timed a bot's offer at 0.3 s and noted that the roll, the offer, the purchase and the end of the turn came together. The fix that followed made the offer alone wait.
+- **Tests:** one required the defect, « or at once while bots are chaining ».
 
 ## Countermeasure
 
