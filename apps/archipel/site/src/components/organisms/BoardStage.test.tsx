@@ -182,6 +182,7 @@ describe('BoardStage', () => {
     mount(<BoardStage {...stageProps({ refusal })} />);
     const badge = findLabelled('close');
     expect(badge?.className).toContain('bg-panel');
+    expect(badge?.parentElement?.className).toContain('z-20');
     expect(badge?.querySelector('[data-figure-icon=settlement]')).not.toBeNull();
   });
 

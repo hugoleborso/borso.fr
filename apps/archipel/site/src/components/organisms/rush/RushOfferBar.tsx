@@ -3,10 +3,11 @@ import { CountBadge } from '@site/components/atoms/CountBadge';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { LogCards } from '@site/components/molecules/LogCards';
-import type { LogSeat } from '@site/lib/log-line.core';
+import { isOfferCrowded, type LogSeat } from '@site/lib/log-line.core';
 import { SeatFace } from '@site/components/molecules/SeatFace';
 import { listShownCards } from '@site/lib/log-entries.core';
 import { useSpokenTerms } from '@site/lib/spoken-names.hook';
+import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 
 interface RushOfferBarProps {
@@ -20,7 +21,8 @@ interface RushOfferBarProps {
 
 const FACE_SIZE = 30;
 const ARROW_SIZE = 18;
-const CARDS_CLASS = 'flex min-w-0 flex-wrap items-center gap-1 text-[1.625rem]';
+const MOST_LARGE_KINDS_A_SIDE = 2;
+const CARDS_CLASS = 'flex min-w-min flex-wrap items-center gap-1';
 
 // @FollowsBlueprint organism-presentational
 export function RushOfferBar({
@@ -35,6 +37,12 @@ export function RushOfferBar({
   const { t: translateGame } = useTranslation('game');
   const spokenTerms = useSpokenTerms();
   const hasManyOffers = offerCount > 1;
+  const [given, asked] = [listShownCards(offer.give), listShownCards(offer.receive)];
+  const isCounted = isOfferCrowded([...given, ...asked]);
+  const hasLongSide = Math.max(given.length, asked.length) > MOST_LARGE_KINDS_A_SIDE;
+  const cardsClass = clsx(CARDS_CLASS, isCounted ? 'text-base' : 'text-[1.625rem]', {
+    'narrow:text-base': hasLongSide,
+  });
   return (
     <div
       className="on-panel bg-panel mt-auto flex min-h-14.5 short:min-h-13 w-full shrink-0 items-center gap-1.5 rounded-[18px] py-1.5 pr-2 pl-2.5 shadow-[0_8px_22px_rgb(6_30_45/0.35)] lg:w-82.5 lg:self-end [[data-testid=confirm-bar]~&]:mt-0 lg:[[data-testid=trade-tray]~&]:mt-0"
@@ -49,12 +57,12 @@ export function RushOfferBar({
         <SeatFace colour={proposer.colour} isBot={proposer.isBot} size={FACE_SIZE} withBust />
       )}
       <span className="flex min-w-0 flex-1 items-center gap-1.5">
-        <span className={CARDS_CLASS} data-offer-side="give">
-          <LogCards cards={listShownCards(offer.give)} />
+        <span className={cardsClass} data-offer-side="give">
+          <LogCards cards={given} isSmall={isCounted} isCounted={isCounted} />
         </span>
         <GameIcon concept="ui.next" size={ARROW_SIZE} className="text-ink-soft shrink-0" />
-        <span className={CARDS_CLASS} data-offer-side="receive">
-          <LogCards cards={listShownCards(offer.receive)} />
+        <span className={cardsClass} data-offer-side="receive">
+          <LogCards cards={asked} isSmall={isCounted} isCounted={isCounted} />
         </span>
       </span>
       <IconButton

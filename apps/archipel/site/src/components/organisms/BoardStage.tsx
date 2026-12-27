@@ -134,7 +134,7 @@ export function BoardStage(props: BoardStageProps) {
       ) : null}
       {refusal === null ? null : (
         <span
-          className="pointer-events-none absolute inset-0 flex items-center justify-center"
+          className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center"
           key={`refusal-${refusal.id}`}
         >
           <span

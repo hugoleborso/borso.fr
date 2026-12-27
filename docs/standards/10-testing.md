@@ -89,6 +89,13 @@ Component and integration tests hold everything else. The `back-e2e` project is
 integration, whatever its name says, because it opens no browser. So is a test
 under `apps/<app>/browser/` that measures one screen, which jsdom cannot do.
 
+A browser test of a layout never measures one part against another by name. The
+helper that draws the state ends on a check of every pair of parts, as
+`listContacts` does in Archipel, so a contact nobody thought of fails too. A
+new state of a screen joins the list of states that check draws
+([dantotsu](../dantotsus/the-rush-offer-drawn-over-the-answers.md)). Opening a
+page costs more than drawing the next state on it, so one test draws many.
+
 ## Test naming
 
 A test name states the behaviour and the condition, as a sentence someone could

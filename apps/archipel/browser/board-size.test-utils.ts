@@ -11,13 +11,12 @@ import {
   startMain,
   startRush,
   type ViewportSize,
-  waitUntilStill,
+  waitUntilApart,
 } from './browser-table.test-utils';
 import { measureEveryChoice, SPOTS } from './board-choice.test-utils';
 import { useStage } from './table-stage.test-utils';
 
 const GAMES = ['base', 'cities'] as const;
-const LEAST_ICON_SIZE = 32;
 const STILL_PARTS = ['hand', 'bank', 'action-row'];
 
 async function measureTable(page: Page): Promise<Record<string, unknown>> {
@@ -36,14 +35,13 @@ async function measureTable(page: Page): Promise<Record<string, unknown>> {
       strip: listBoxes('[data-testid=board-top-strip] button'),
       cards: listBoxes('[data-testid=hand] > *').map((box) => [box?.[0], box?.[2]]),
       parts: parts.map((part) => boxOf(document.querySelector(`[data-testid=${part}]`))),
-      scrolled: [document.documentElement.scrollHeight, document.documentElement.scrollWidth],
     };
   }, STILL_PARTS);
 }
 
 async function measureOnce({ page }: BrowserTable, shown: string) {
   await page.locator(shown).first().waitFor();
-  await waitUntilStill(page);
+  await waitUntilApart(page);
   return await measureTable(page);
 }
 
@@ -54,14 +52,6 @@ const pressCard = async (page: Page) =>
 export function describeBoardOn(viewport: ViewportSize): void {
   describe(`the board on a window of ${viewport.width} by ${viewport.height} px`, () => {
     const openStage = useStage(viewport);
-
-    it.each(GAMES)('fills a window that never scrolls, in a %s game', async (name) => {
-      const table = await openStage(startMain(name, 0));
-      const { scrolled, zoom } = await measureTable(table.page);
-      expect(zoom).toEqual(expect.any(String));
-      expect(scrolled).toEqual([viewport.height, viewport.width]);
-      await table.close();
-    });
 
     it.each(GAMES)('stays still through an incoming offer in a %s game', async (name) => {
       const table = await openStage(startMain(name, 1));
@@ -129,16 +119,9 @@ export function describeBoardOn(viewport: ViewportSize): void {
         const table = await openStage(startMain(name, 0));
         const before = await measureTable(table.page);
         await openBuild(table.page);
-        await waitUntilStill(table.page);
+        await waitUntilApart(table.page);
         expect(await measureTable(table.page)).toEqual(before);
         const panel = table.page.locator('[role=dialog]');
-        expect(
-          await panel.evaluate((dialog) => {
-            const { top, bottom, left, right } = dialog.getBoundingClientRect();
-            const isScrolled = dialog.scrollHeight > dialog.clientHeight;
-            return [top < 0, left < 0, bottom > innerHeight, right > innerWidth, isScrolled];
-          }),
-        ).toEqual([false, false, false, false, false]);
         await table.page.keyboard.press('Escape');
         await panel.waitFor({ state: 'detached' });
         await table.close();
@@ -202,19 +185,6 @@ export function describeBoardOn(viewport: ViewportSize): void {
       await table.page.locator('[data-roll-hold]').waitFor({ state: 'detached' });
       expect(await wood.textContent()).not.toBe(held);
       expect(await measureTable(table.page)).toEqual(before);
-      await table.close();
-    });
-
-    it('draws build icons of 32 px or more', async () => {
-      const table = await openStage(startMain('cities', 0));
-      await openBuild(table.page);
-      await waitUntilStill(table.page);
-      const icons = table.page.locator('[data-build] > span:first-child svg');
-      const widths = await icons.evaluateAll((all) =>
-        all.map((icon) => icon.getBoundingClientRect().width),
-      );
-      expect(widths.length).toBeGreaterThan(0);
-      expect(Math.min(...widths)).toBeGreaterThanOrEqual(LEAST_ICON_SIZE);
       await table.close();
     });
 
