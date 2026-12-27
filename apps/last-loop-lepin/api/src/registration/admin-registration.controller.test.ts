@@ -36,7 +36,7 @@ import { insertPunch } from '../punch/punch.repository';
 import { listEditionPassages } from '../passage/passage.service';
 import { listEditionPunches, listManualDidNotFinishes } from '../punch/punch.service';
 import { removeSetupEdition } from '../edition/edition-removal.service';
-import { clearEditionRunners, listRunners } from '../runner/runner.service';
+import { clearEditionRoster, listRunners } from '../runner/runner.service';
 import { sweepRegistrations } from './registration-sweep.service';
 
 const failures = vi.hoisted(() => ({ reportTaggedFailure: vi.fn(), isHandoverFailing: false }));
@@ -228,7 +228,7 @@ describe('admin registration controller', () => {
     const { requestId } = await clickAs('camille');
     const organiser = await organiserSessionCookie();
     await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser);
-    await clearEditionRunners(REGISTRATION_EDITION);
+    await clearEditionRoster(getDatabase(), REGISTRATION_EDITION);
     const paid = await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser);
     expect(paid.status).toBe(200);
     expect(settledSchema.parse(await paid.json()).registration.paymentStatus).toBe('paid');

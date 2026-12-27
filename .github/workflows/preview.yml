@@ -339,20 +339,12 @@ jobs:
       # comment claimed front-end-only apps "short-circuit at the DNS
       # layer", but `*.preview.borso.fr` is a wildcard, so the API hostname
       # resolves and CloudFront answers a status like any other host.
-      #
-      # `last-loop-lepin` validates a `fixture` QUERY parameter and rejects
-      # a call without one, so this step posted a bare URL and took a 400 on
-      # every preview deploy since the endpoint was written. It failed as a
-      # `::warning::`, which is a line nobody reads in a green run. Found by
-      # the preview validation, not by the workflow. `pragma` takes no
-      # parameter, so an empty query string is right for it.
       - name: Auto-seed preview (non-prod fixture)
         if: steps.plan.outputs.skip != 'true'
         shell: bash
         env:
           APP: ${{ matrix.app }}
           SEED_URL: ${{ env.VITE_API_BASE }}/api/__test/seed
-          SEED_QUERY: ${{ matrix.app == 'last-loop-lepin' && '?fixture=race-down-to-one-survivor' || '' }}
         run: |
           set -uo pipefail
           if [ ! -d "apps/${APP}/api" ]; then
@@ -371,35 +363,22 @@ jobs:
             echo "[seed] ${APP} writes no fixture (no apps/${APP}/api/src/__test); nothing to seed"
             exit 0
           fi
-          # Skip only the combination that destroys data: a preview schema
-          # cloned from production AND a seed that wipes before it writes.
-          # pragma is both, so seeding would throw the clone away on every
-          # deploy and leave a fixture behind — the opposite of what the clone
-          # is for. Its auth row arrives with the clone too, so there is
-          # nothing to bootstrap either.
-          #
-          # last-loop-lepin also clones, but its seed only upserts, so the
-          # fixture lands alongside the cloned edition and seeding stays
-          # correct. Testing "clones" alone would have silently changed that.
-          #
-          # Both halves are read from the repository rather than listed here,
-          # so the rule cannot drift from the code it describes, and the
-          # default stays "seed" for any new full-stack app.
-          if grep -rq 'cloneFromSchema' "apps/${APP}/cdk/lib/stack.ts" &&
-             grep -rq 'deleteAllDomainRows' "apps/${APP}/api/src/__test/"; then
-            echo "[seed] ${APP} clones production and its seed wipes; skipping the destructive fixture"
+          # A preview cloned from production keeps its clone, and what a validator
+          # wrote in it: every push deploys again, and a seed wipes first.
+          if grep -q 'cloneFromSchema' "apps/${APP}/cdk/lib/stack.ts"; then
+            echo "[seed] ${APP} clones production; keeping the clone"
             exit 0
           fi
-          status=$(curl -sS --max-time 30 -o /tmp/seed-response.txt -w "%{http_code}" -X POST "${SEED_URL}${SEED_QUERY}" 2>/dev/null || echo "000")
+          status=$(curl -sS --max-time 30 -o /tmp/seed-response.txt -w "%{http_code}" -X POST "${SEED_URL}" 2>/dev/null || echo "000")
           case "$status" in
             200|201)
-              echo "[seed] ${SEED_URL}${SEED_QUERY} -> $status :: $(cat /tmp/seed-response.txt)"
+              echo "[seed] ${SEED_URL} -> $status :: $(cat /tmp/seed-response.txt)"
               ;;
             *)
               # This app has an API, so a seed that does not answer 200 is a
               # broken preview rather than a cosmetic problem. Fail rather
               # than warn, because warning is what let the 400 sit unnoticed.
-              echo "::error::[seed] ${SEED_URL}${SEED_QUERY} -> $status (preview deployed but seed failed): $(cat /tmp/seed-response.txt 2>/dev/null || echo '<no response body>')"
+              echo "::error::[seed] ${SEED_URL} -> $status (preview deployed but seed failed): $(cat /tmp/seed-response.txt 2>/dev/null || echo '<no response body>')"
               exit 1
               ;;
           esac
