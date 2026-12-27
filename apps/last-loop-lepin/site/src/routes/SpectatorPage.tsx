@@ -1,7 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
-import { ErrorText } from '../components/atoms/ErrorText';
 import { Button } from '../components/atoms/Button';
 import { RaceReadState } from '../components/molecules/RaceReadState';
 import { WhenRead } from '../components/molecules/WhenRead';
@@ -18,6 +17,7 @@ import { EditionAnnouncement } from '../components/organisms/EditionAnnouncement
 import { FollowedRunnersStrip } from '../components/organisms/FollowedRunnersStrip';
 import { FollowSheet } from '../components/organisms/FollowSheet';
 import { buildLiveFeed, type LiveAction } from '../components/organisms/live-feed.core';
+import { LiveFailure } from '../components/organisms/LiveFailure';
 import { LiveTabs } from '../components/organisms/LiveTabs';
 import { LiveTicker } from '../components/organisms/LiveTicker';
 import { RaceFeedPanel } from '../components/organisms/RaceFeedPanel';
@@ -43,6 +43,7 @@ import {
 import { selectPunchLoopIndex } from '@domain/punch-loop.core';
 import { listPresent } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
+import { useApplyPushBell } from '../lib/queries/push.queries';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
 import { useCurrentEdition } from '../lib/queries/editions';
 import { useFollowedRunners, useToggleFollow } from '../lib/queries/follows.queries';
@@ -81,7 +82,8 @@ export function SpectatorPage() {
   const followed = useFollowedRunners(racingSlug);
   const toggleFollow = useToggleFollow(racingSlug);
   const [latestAction, setLatestAction] = useState<LiveAction>('follow');
-  const liveAction = { latestAction, onAttempt: setLatestAction };
+  const sheetBell = useApplyPushBell();
+  const liveAction = { latestAction, onAttempt: setLatestAction, sheetBell };
   const signedIn = useSignedInAccount();
   const account = signedIn.data?.account ?? null;
   const myRegistration = useMyRegistration(racingSlug, account !== null);
@@ -172,9 +174,7 @@ export function SpectatorPage() {
               runnersInRace={areRunnersRead ? countStandingRunners(ranked) : null}
               isRaceOver={isOver}
             />
-            <Show when={toggleFollow.isError && latestAction === 'follow'}>
-              <ErrorText>{t('follow.failed')}</ErrorText>
-            </Show>
+            <LiveFailure {...liveAction} follow={toggleFollow} isSheetOpen={isFollowSheetOpen} />
             <LiveTabs
               panels={{
                 map: (

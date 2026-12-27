@@ -94,6 +94,7 @@ export function ShotgunForm({
 }: ShotgunFormProps) {
   const { t, i18n } = useTranslation();
   const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
+  const shownFailure = isLatestAction ? failure : null;
   const [selectedTab, setSelectedTab] = useState<RegistrationFormTab>(() =>
     selectOpeningTab(
       deriveShotgunFormGaps(
@@ -220,7 +221,7 @@ export function ShotgunForm({
           })}
         />
       </Show>
-      {listPresent(isLatestAction ? failure : null).map((key) => (
+      {listPresent(shownFailure).map((key) => (
         <Fragment key={key}>
           <ShrinkingGap />
           <ErrorText>{t(key, { values: storedValues })}</ErrorText>
@@ -239,6 +240,7 @@ export function ShotgunForm({
   return (
     <form
       className="contents max-sm:*:aria-hidden:basis-1"
+      data-refusal={shownFailure}
       onSubmit={(event) => {
         event.preventDefault();
         if (canSubmit) void form.handleSubmit();

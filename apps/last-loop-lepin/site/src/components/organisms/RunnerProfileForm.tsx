@@ -40,6 +40,7 @@ export function RunnerProfileForm({
 }: RunnerProfileFormProps) {
   const { t, i18n } = useTranslation();
   const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
+  const shownFailure = isLatestAction ? failure : null;
   const [storedValues, setStoredValues] = useState('');
   const replaceProfile = useReplaceProfile();
   const form = useForm({
@@ -75,6 +76,7 @@ export function RunnerProfileForm({
     <form
       className="contents"
       data-testid="runner-profile-form"
+      data-refusal={shownFailure}
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -92,7 +94,7 @@ export function RunnerProfileForm({
           form.setFieldValue(`edited.${name}`, value);
         }}
       />
-      {listPresent(isLatestAction ? failure : null).map((key) => (
+      {listPresent(shownFailure).map((key) => (
         <ErrorText key={key}>{t(key, { values: storedValues })}</ErrorText>
       ))}
       <ShrinkingGap />

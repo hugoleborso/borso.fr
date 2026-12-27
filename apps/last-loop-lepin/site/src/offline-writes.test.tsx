@@ -222,11 +222,13 @@ function openWithoutNetworkForWrites(pathname: string, world: World): LoseNetwor
   };
 }
 
-function refusePushPermission(): void {
+function refusePushPermission(
+  requestPermission: () => Promise<NotificationPermission> = async () => Promise.resolve('default'),
+): void {
   vi.stubGlobal('PushManager', vi.fn());
   vi.stubGlobal('Notification', {
     permission: 'default',
-    requestPermission: async () => Promise.resolve('default'),
+    requestPermission,
   });
   Object.defineProperty(navigator, 'serviceWorker', {
     configurable: true,
@@ -931,7 +933,7 @@ describe('a write the network refuses', () => {
     },
   );
 
-  it('says nothing of an older failure on the live page once the follow sheet is closed', async () => {
+  it('says the latest failure alone on the live page once the follow sheet is closed', async () => {
     refusePushPermission();
     const loseNetwork = openWithoutNetworkForWrites('/', { ...RACE_DAY, isOrganiser: false });
     const listAlerts = () => screen.queryAllByRole('alert').map((alert) => alert.textContent);
@@ -952,7 +954,31 @@ describe('a write the network refuses', () => {
     expect(listAlerts()).toEqual([french.push.failed]);
     await userEvent.click(sheet.getByRole('button', { name: french.common.action.close }));
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(listAlerts()).toEqual([]);
+    expect(listAlerts()).toEqual([french.push.failed]);
+  });
+
+  it('says once on the live page that the alerts failed when the sheet closed before the answer', async () => {
+    const answers: ((permission: NotificationPermission) => void)[] = [];
+    refusePushPermission(
+      async () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    );
+    openWithoutNetworkForWrites('/', { ...RACE_DAY, isOrganiser: false });
+    await openTab('Coureurs');
+    await tap(french.follow.sheet.open);
+    const sheet = within(await screen.findByRole('dialog'));
+    await userEvent.click(sheet.getByRole('switch'));
+    await waitFor(() => {
+      expect(answers).toHaveLength(1);
+    });
+    await userEvent.click(sheet.getByRole('button', { name: french.common.action.close }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    answers.pop()?.('default');
+    expect(await readAlert()).toBe(french.push.failed);
+    await tap('Suivre Alice');
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('drops the refusal of a follow once a runner punches, and not when the question opens', async () => {

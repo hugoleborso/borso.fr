@@ -1,6 +1,7 @@
 import { listVisibleCharacters } from './visible-characters.utils';
 
-const EMOJI_PATTERN = /\p{Extended_Pictographic}|\p{Regional_Indicator}/u;
+const EMOJI_PATTERN =
+  /\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji}\p{Variation_Selector}?\p{Enclosing_Mark}/u;
 const HASH_INITIAL = 5381;
 const HASH_MULTIPLIER = 33;
 const OKLCH_LIGHTNESS = 0.72;

@@ -178,6 +178,65 @@ describe('ShotgunPage', () => {
     },
   );
 
+  it.each([
+    {
+      form: 'the details',
+      registration: HOLDING,
+      claimDeadline: FAR_FUTURE,
+      button: english.shotgun.profile.save,
+    },
+    {
+      form: 'the bib',
+      registration: null,
+      claimDeadline: SETTINGS.shotgunOpensAt,
+      button: english.shotgun.submit,
+    },
+  ])(
+    'takes the room of a detail changed meanwhile in $form from the list of the clicks, and from it alone',
+    async ({ registration, claimDeadline, button }) => {
+      const click = { ...CLICK, claimDeadline };
+      localStorage.setItem(UNCLAIMED_REQUESTS_STORAGE_KEY, JSON.stringify([click]));
+      const refusals = [
+        { error: 'request-withdrawn' },
+        { error: 'change-conflict', fields: ['phone'] },
+      ];
+      vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+        const { pathname } = new URL(input instanceof Request ? input.url : input, 'http://test');
+        if (pathname.endsWith('/lookup')) return Response.json({ unclaimedRequests: [click] });
+        if (init?.method === 'PUT') return Response.json(refusals.shift(), { status: 409 });
+        if (pathname === '/api/me/profile') return Response.json({ profile: WITHOUT_LICENCE });
+        if (pathname === '/api/me/registration') return Response.json({ registration });
+        return Response.json(ANSWERS[pathname] ?? {});
+      });
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <ShotgunPage />
+        </QueryClientProvider>,
+      );
+      await userEvent.type(
+        await screen.findByLabelText(english.profile['licence-or-pps']),
+        'PPS-B',
+      );
+      for (const tab of screen.queryAllByRole('tab', { name: english.shotgun.tabs.bib })) {
+        await userEvent.click(tab);
+      }
+      for (const box of screen.queryAllByRole('checkbox')) await userEvent.click(box);
+      const list = await screen.findByRole('list', { name: english.shotgun.claim.list });
+      const given = "short:in-[:has([data-refusal^='common.changed-meanwhile'])]:";
+      expect(list.className).toContain(`${given}min-h-[48px]`);
+      expect(list.parentElement?.className).toContain(`${given}shrink-[999]`);
+      const save = screen.getByRole('button', { name: button });
+      const isRoomGiven = () =>
+        list.closest(":has([data-refusal^='common.changed-meanwhile'])") !== null;
+      await userEvent.click(save);
+      await screen.findByText(english.registration.error['request-withdrawn']);
+      expect(isRoomGiven()).toBe(false);
+      await userEvent.click(save);
+      await screen.findByText(/^Changed meanwhile/);
+      expect(isRoomGiven()).toBe(true);
+    },
+  );
+
   it('shows the latest failure alone between the alerts and the bib', async () => {
     const refusedPermission = {
       permission: 'default',

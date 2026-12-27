@@ -6,6 +6,7 @@ import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 import { formatCoveredKilometres } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
 import { listPresent } from '../../lib/optional.utils';
+import type { useApplyPushBell } from '../../lib/queries/push.queries';
 import type { RankedRunnerDto } from '../../lib/race.types';
 import { selectStanding } from '../../routes/runner-profile.core';
 import { Icon } from '../atoms/Icon';
@@ -35,6 +36,7 @@ interface FollowSheetProps {
   readonly followedSlugs: ReadonlySet<string>;
   readonly followStatus: MutationStatus;
   readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
+  readonly sheetBell: ReturnType<typeof useApplyPushBell>;
   readonly latestAction: LiveAction;
   readonly onAttempt: (action: LiveAction) => void;
   readonly onPick: (runnerSlug: string) => void;
@@ -50,6 +52,7 @@ export function FollowSheet({
   followedSlugs,
   followStatus,
   onToggleFollow,
+  sheetBell,
   latestAction,
   onAttempt,
   onPick,
@@ -192,6 +195,7 @@ export function FollowSheet({
           <ErrorText>{t('follow.failed')}</ErrorText>
         </Show>
         <FollowAlertSwitch
+          applyBell={sheetBell}
           isLatestAction={latestAction === 'sheet-alert'}
           onAttempt={() => {
             onAttempt('sheet-alert');
