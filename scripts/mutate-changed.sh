@@ -175,14 +175,16 @@ files_of_this_shard() {
 }
 
 # One run per workspace over its changed gated files. A changed test pulls in
-# its sibling source. Arguments: label, workspace, regex of gated paths inside
+# its sibling source, and one part of a split test, `price.sales.core.test.ts`,
+# the source it was split from. Arguments: label, workspace, regex of gated paths inside
 # it, regex of the paths its tests can import, then pnpm's workspace flags.
 mutate_changed_in() {
   local label="$1" directory="$2" gated="$3" scope="$4" files dealing patterns
   shift 4
   files=$(echo "$changed" |
     { if [ "$directory" = . ]; then cat; else sed -n "s|^$directory/||p"; fi; } |
-    sed -E 's/\.(core|utils|adapter|hook)\.test\.tsx?$/.\1.ts/' |
+    sed -E -e 's/^(.*)\.[^./]+\.(core|utils|adapter|hook)\.test\.tsx?$/&\n\1.\2.ts/' |
+    sed -E -e 's/\.(core|utils|adapter|hook)\.test\.tsx?$/.\1.ts/' |
     { grep -E "$gated" || true; } |
     while read -r file; do if [ -n "$file" ] && [ -f "$directory/$file" ]; then echo "$file"; fi; done |
     sort -u)

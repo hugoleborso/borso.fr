@@ -1,7 +1,6 @@
 import { type BandCollectionName, READ_GROUPS } from '@domain/read-group.core';
 import { hashKey } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { matchPath } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { i18next } from './i18n/i18n.setup';
 import { App } from './App';
@@ -29,6 +28,7 @@ const FIRST_VIEW = 'the page as it opens';
 const SETTLE_TURNS = 60;
 const QUIET_TURNS = 3;
 const TURN_MS = 2;
+const LONGEST_START_MS = 5_000;
 const WALK_TIMEOUT_MS = 60_000;
 const VIEW_SEPARATOR = ': ';
 const ALWAYS_TRUE: ReadonlySet<string> = new Set([
@@ -93,8 +93,7 @@ function listLostWarnings(whole: ReadonlySet<string>, shown: ShownByView): reado
 }
 
 function findBandList(read: string): BandCollectionName | null {
-  const route = Object.keys(READ_GROUPS).find((path) => matchPath(path, read) !== null);
-  const group = READ_GROUPS[read] ?? (route === undefined ? undefined : READ_GROUPS[route]);
+  const group = READ_GROUPS[read];
   return group?.kind === 'on-the-phone' ? group.collection : null;
 }
 
@@ -135,7 +134,10 @@ export function describePagesWithOneReadMissing(isWalked: (address: string) => b
           <App />
         </BandProvider>,
       );
-      await passTimeUntil(() => expect(readBandStatus()).toBe('started'), 1);
+      await passTimeUntil(() => expect(readBandStatus()).toBe('started'), {
+        stepMs: 1,
+        longestMs: LONGEST_START_MS,
+      });
       const settle = async (): Promise<void> => {
         let quietTurns = 0;
         for (let turn = 0; turn < SETTLE_TURNS && quietTurns < QUIET_TURNS; turn += 1) {

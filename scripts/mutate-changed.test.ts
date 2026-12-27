@@ -254,6 +254,11 @@ describe('mutate-changed.sh on a file main already has', () => {
       { [SOURCE]: CHANGED, [TEST]: 'first();\n' },
       'price.core.ts',
     ],
+    [
+      'every line when a part split from its test is new',
+      { ['apps/web/site/src/price.sales.core.test.ts']: 'third();\n' },
+      'price.core.ts',
+    ],
     ['nothing when a comment is added', { [SOURCE]: `// words\n${LINES.join('\n')}` }, undefined],
   ])('mutates %s', (_what, files, mutated) => {
     expect(changePrice(files)).toBe(mutated);

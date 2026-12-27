@@ -1,7 +1,12 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { type FileDiff, listChangedStatements, readDiff } from './changed-statements.core.ts';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import {
+  type FileDiff,
+  isTestOf,
+  listChangedStatements,
+  readDiff,
+} from './changed-statements.core.ts';
 
 const [mergeBase = '', directory = '.', ...files] = process.argv.slice(2);
 
@@ -18,10 +23,13 @@ function diffOf(path: string): FileDiff {
 }
 
 function isTestWeaker(path: string): boolean {
-  const tests = ['.test.ts', '.test.tsx'].map((ending) => path.replace(/\.tsx?$/u, ending));
-  return tests.some((test) =>
-    isInMergeBase(test) ? diffOf(test).hasRemovedLines : existsSync(test),
-  );
+  const folder = dirname(path);
+  const before = readGit('ls-tree', '--name-only', mergeBase, '--', `${folder}/`).split('\n');
+  const now = readdirSync(folder).map((name) => join(folder, name));
+  const files = new Set([...before, ...now]);
+  return [...files]
+    .filter((file) => isTestOf(path, file, files))
+    .some((test) => (isInMergeBase(test) ? diffOf(test).hasRemovedLines : existsSync(test)));
 }
 
 function listPatterns(file: string): readonly string[] {

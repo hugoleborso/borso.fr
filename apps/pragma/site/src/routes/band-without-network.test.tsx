@@ -43,6 +43,7 @@ import {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAYS_UNTIL_THE_CONCERT_IS_PAST = 8;
+const DISK_WAIT = { longestMs: 5_000 } as const;
 const SETTLE_TURNS = 200;
 const QUIET_TURNS = 3;
 const FRIEND_ADDRESS = 'grace@example.com';
@@ -302,7 +303,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
       const isWholeBandKept =
         listKeptCollections(phone.diskAfterSignIn).length === BAND_COLLECTION_NAMES.length;
       if (!isWholeBandKept) throw new Error('a collection is not on the disk after signing in');
-    });
+    }, DISK_WAIT);
     closeApp();
     for (const address of ADDRESSES) {
       await openOnlineKeepingNothing(address);
@@ -404,7 +405,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
 
   it('does not say that it is gone while the lists are read again, once the network is back', async () => {
     await openOffline('/setlists/made-since');
-    await passTimeUntil(() => expect(hasFailedRead()).toBe(true));
+    await passTimeUntil(() => expect(hasFailedRead()).toBe(true), DISK_WAIT);
     phone.network?.restore();
     phone.network = stubFetch(() => new Promise<never>(() => undefined));
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
@@ -425,7 +426,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
     await passTimeUntil(async () => {
       const rows = listKeptRows(JSON.parse(await readDisk()), 'setlists');
       expect(JSON.stringify(rows)).not.toContain(CONCERT_SETLIST);
-    });
+    }, DISK_WAIT);
   });
 
   it('says that a setlist deleted with no network is gone, even after the app was opened again', async () => {
@@ -505,7 +506,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
     await bandRowsStorage.removeItem(PERSISTED_CACHE_KEY);
     localStorage.setItem(PERSISTED_CACHE_KEY, buildCopyOfEarlierVersion());
     await openOffline(`/setlists/${setlistId}`);
-    await passTimeUntil(() => expect(hasFailedRead()).toBe(true));
+    await passTimeUntil(() => expect(hasFailedRead()).toBe(true), DISK_WAIT);
     await settle(false);
 
     const readFailed = i18next.t('common.readFailed');
@@ -515,7 +516,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
 
   it('still shows the setlist when the app is opened again, after reads the network cut', async () => {
     await openOffline(SETLIST_ADDRESS);
-    await passTimeUntil(() => expect(hasFailedRead()).toBe(true));
+    await passTimeUntil(() => expect(hasFailedRead()).toBe(true), DISK_WAIT);
     await settle(false);
     expect(listShownTexts()).not.toContain(i18next.t('common.readFailed'));
     closeApp();
@@ -536,7 +537,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
       phone.network?.restore();
       phone.network = stubFetch(fail);
       openApp('/setlists');
-      await passTimeUntil(() => expect(hasFailedRead()).toBe(true));
+      await passTimeUntil(() => expect(hasFailedRead()).toBe(true), DISK_WAIT);
       const said = new Set<string>();
       const watching = new MutationObserver(() =>
         listShownTexts().forEach((text) => said.add(text)),
@@ -545,7 +546,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
       connect();
 
       const setlist = `a[href="${SETLIST_ADDRESS}"]`;
-      await passTimeUntil(() => expect(document.querySelector(setlist)).not.toBeNull());
+      await passTimeUntil(() => expect(document.querySelector(setlist)).not.toBeNull(), DISK_WAIT);
       watching.disconnect();
       expect([...said]).not.toContain(i18next.t('setlist.indexEmpty'));
     },
@@ -568,7 +569,10 @@ describe('the band on a phone that signed in, then lost the network', () => {
     await openOffline(SETLIST_ADDRESS);
 
     expect(document.body.textContent).toContain('Dreams');
-    await passTimeUntil(async () => expect(await readDisk()).not.toContain(FRIEND_ADDRESS));
+    await passTimeUntil(
+      async () => expect(await readDisk()).not.toContain(FRIEND_ADDRESS),
+      DISK_WAIT,
+    );
     expect(listKeptCollections(await readDisk())).toEqual(
       BAND_COLLECTION_NAMES.filter((name) => name !== 'registrations').toSorted(),
     );

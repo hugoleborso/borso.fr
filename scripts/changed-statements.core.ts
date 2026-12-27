@@ -28,6 +28,15 @@ export function readDiff(diff: string): FileDiff {
   };
 }
 
+// @FollowsBlueprint core-decision
+export function isTestOf(source: string, file: string, siblings: ReadonlySet<string>): boolean {
+  const tested = file.replace(/\.test\.tsx?$/u, '');
+  if (tested === file) return false;
+  if (tested === source.replace(/\.tsx?$/u, '')) return true;
+  if (siblings.has(`${tested}.ts`) || siblings.has(`${tested}.tsx`)) return false;
+  return tested.replace(/\.[^./]+(\.[^./]+)$/u, '$1') === source.replace(/\.tsx?$/u, '');
+}
+
 function listStatements(path: string, source: string): readonly LineRange[] {
   const lineAt = (offset: number): number => source.slice(0, offset).split('\n').length;
   return parseSync(path, source).program.body.map(({ start, end }) => ({

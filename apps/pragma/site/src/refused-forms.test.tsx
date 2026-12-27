@@ -67,6 +67,7 @@ const FORMS: readonly Form[] = [
   { address: '/instruments', open: ['Add an instrument'] },
   { address: '/account' },
 ];
+const LONGEST_START_MS = 5_000;
 const WHY_NOT_WALKED: Readonly<Record<string, string>> = {
   'POST /api/setlists/:id/entries': 'puts back a removed song, with nothing to type',
   'POST /api/setlists/:id/breaks': 'adds a break with no label yet',
@@ -181,7 +182,10 @@ describe('a form whose change the server refuses', () => {
           <App />
         </BandProvider>,
       );
-      await passTimeUntil(() => expect(readBandStatus()).toBe('started'), 1);
+      await passTimeUntil(() => expect(readBandStatus()).toBe('started'), {
+        stepMs: 1,
+        longestMs: LONGEST_START_MS,
+      });
       await settle();
       for (const name of open) {
         press(name);

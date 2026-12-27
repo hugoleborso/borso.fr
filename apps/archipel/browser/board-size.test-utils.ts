@@ -7,6 +7,7 @@ import {
 } from '@site/components/organisms/board-fixtures.core';
 import { type Browser, chromium, type Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { measureEveryChoice, SPOTS } from './board-choice.test-utils';
 import {
   type BrowserTable,
   dealTo,
@@ -241,19 +242,16 @@ export function describeBoardOn(viewport: ViewportSize): void {
 
     it('keeps the bubble of every spot whole inside the board', async () => {
       const table = await openStage(startMain('cities', 0), viewport);
-      const board = await table.page.locator('[data-board]').boundingBox();
-      const spots = table.page.locator('[data-board] g[role=button]');
-      const count = await spots.count();
+      const count = await table.page.locator(SPOTS).count();
       expect(count).toBeGreaterThan(0);
-      for (let index = 0; index < count; index += 1) {
-        await spots.nth(index).press('Enter');
-        const bubble = await table.page.locator('[data-testid=board-choice]').boundingBox();
-        if (board === null || bubble === null) throw new Error('nothing to measure');
-        expect(bubble.x).toBeGreaterThanOrEqual(board.x);
-        expect(bubble.y).toBeGreaterThanOrEqual(board.y);
-        expect(bubble.x + bubble.width).toBeLessThanOrEqual(board.x + board.width);
-        expect(bubble.y + bubble.height).toBeLessThanOrEqual(board.y + board.height);
-        await table.page.keyboard.press('Escape');
+      const choices = await measureEveryChoice(table.page);
+      expect(choices).toHaveLength(count);
+      for (const { board, box, isClosed } of choices) {
+        expect(box.left).toBeGreaterThanOrEqual(board.left);
+        expect(box.top).toBeGreaterThanOrEqual(board.top);
+        expect(box.right).toBeLessThanOrEqual(board.right);
+        expect(box.bottom).toBeLessThanOrEqual(board.bottom);
+        expect(isClosed).toBe(true);
       }
       await table.close();
     });

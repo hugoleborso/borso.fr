@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listChangedStatements, readDiff } from './changed-statements.core';
+import { isTestOf, listChangedStatements, readDiff } from './changed-statements.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('readDiff', () => {
@@ -64,5 +64,22 @@ describe('listChangedStatements', () => {
 
   it('gives nothing when nothing changed', () => {
     expect(listChangedStatements('full.core.ts', SOURCE, [])).toEqual([]);
+  });
+});
+
+describe('isTestOf', () => {
+  const SIBLINGS = new Set(['a/price.sales.core.ts', 'a/tax.sales.hook.tsx']);
+
+  it.each([
+    ['its own test', 'a/price.core.ts', 'a/price.core.test.ts', true],
+    ['a test that draws a page', 'a/tax.hook.tsx', 'a/tax.hook.test.tsx', true],
+    ['a part split from its test', 'a/price.core.ts', 'a/price.games.core.test.ts', true],
+    ['the test of a source beside it', 'a/price.core.ts', 'a/price.sales.core.test.ts', false],
+    ['the test of a page beside it', 'a/tax.hook.ts', 'a/tax.sales.hook.test.tsx', false],
+    ['the test of another layer', 'a/price.core.ts', 'a/price.games.utils.test.ts', false],
+    ['the test of a longer name', 'a/price.core.ts', 'a/old-price.core.test.ts', false],
+    ['a file that is no test', 'a/price.core.ts', 'a/price.core.ts', false],
+  ])('answers for %s', (_what, source, file, isTest) => {
+    expect(isTestOf(source, file, SIBLINGS)).toBe(isTest);
   });
 });

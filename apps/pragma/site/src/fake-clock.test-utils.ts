@@ -1,7 +1,7 @@
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
 
-const LONGEST_WAIT_MS = 5_000;
+const LONGEST_WAIT_MS = 1_000;
 const WAIT_STEP_MS = 50;
 
 export function startFakeClock(): void {
@@ -15,8 +15,11 @@ export async function passTime(milliseconds: number): Promise<void> {
 }
 
 // @FollowsBlueprint test-fixtures-object-mother
-export async function passTimeUntil(check: () => unknown, stepMs = WAIT_STEP_MS): Promise<void> {
-  for (let passed = 0; passed < LONGEST_WAIT_MS; passed += stepMs) {
+export async function passTimeUntil(
+  check: () => unknown,
+  { stepMs = WAIT_STEP_MS, longestMs = LONGEST_WAIT_MS } = {},
+): Promise<void> {
+  for (let passed = 0; passed < longestMs; passed += stepMs) {
     try {
       await check();
       return;
