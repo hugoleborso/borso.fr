@@ -5,8 +5,8 @@ Swept in a session of its own. Sources: `operator-messages.md`, the friction log
 | # | When | Friction | Sources / evidence | Cause | Elsewhere | Decision |
 | --- | --- | --- | --- | --- | --- | --- |
 | 01 | 18:05 | The walk was clean here and red in five CI jobs. In Last Loop it named 10 defects no user has | run 52149585853 and its pictures | Root 1. Fonts came from Google, which the walk blocks, so each machine drew its own | none | fixed: `cc712c2d7`, in #622, where the walk also names a font asked from another host |
-| 02 | 18:05 | In the same run, a score of Borsouvertures and a field of Pragma, in fonts the sites ship | the same run | Root 1. The CI browser rounds each letter to a whole pixel, and the one here does not | PR #616 row 11, eight hours earlier | dantotsu: the-letters-the-ci-runner-drew-wider |
-| 03 | 18:01 | A test of the measure passed here and failed in CI | log 18:01, `06d3d8fab` | Root 1. The test started its own browser, with neither setting | `grep -rn "chromium.launch"` found seven launches with three different settings | merge into the-letters-the-ci-runner-drew-wider |
+| 02 | 18:05 | In the same run, a score of Borsouvertures and a field of Pragma, in fonts the sites ship | the same run | Root 1. The CI browser rounds each letter to a whole pixel, and the one here does not | PR #616 row 11, eight hours earlier | dantotsu: the-score-wider-than-its-column. The score was 101 px wide in a column of 88 on both machines, and the rounding only showed it |
+| 03 | 18:01 | A test of the measure passed here and failed in CI | log 18:01, `06d3d8fab` | Root 1. The test started its own browser, with neither setting | `grep -rn "chromium.launch"` found seven launches with three different settings | refactor: `launchChromium` starts every browser that measures a page |
 | 04 | 14:21 to 17:47 | The live look named controls that nobody loses, in three visual rounds of five | visual reports 1441 and 1622 (row 12b), technical reports 1622 (A07) and 1727 (A06) | Root 2. Two measures of one thing. #617 wrote the second while this branch held the first, and the merge kept both | PR #615 row 10, PR #618 row 13 | refactor: `screens.ts` keeps the shared measure alone |
 | 05 | 02:44, 03:51, 15:08, 16:45, 17:11 | Two validators waited for each other's walks. Nine applications took 57 minutes for 25 of walking | five log lines | Root 3. Both walked the same commit, and the lock knew only that a walk was running | PR #616 root 2 | refactor: a caller that waited for the same walk takes its result |
 | 06 | 01:41 to 11:42 | Five technical rounds failed, with 10, 5, 2, 1 and 2 blocking findings | the reports of 0141, 0543, 0810, 0939 and 1109 | Root 4. The command had tests for what it names, and none for what it must not let through: a page that loads, fails, freezes or crashes | none | fixed: in #622, each finding has a test that plants it |
@@ -24,6 +24,7 @@ Swept in a session of its own. Sources: `operator-messages.md`, the friction log
 | 18 | 2026-12-26 22:06 | The walk's brief proposed to cut names, and a test of Last Loop refuses it | log line | The application's own rule | none | no-op: the test held |
 | 19 | the session's end | The operator was told that Last Loop would keep its fonts offline, which was wrong | `operator-messages.md` | Said before it was read | none | no-op: corrected in the next message |
 | 20 | whole task | `npx` once, a swallowed push twice, three briefs refused | `hook:` lines | Each is the station that holds its rule | PR #616 row 20 | no-op: the refusal names what to send |
+| 21 | 21:20, this sweep | The operator refused the first eradication: it changed how a page is measured and left the score outside its column | his two messages; 667 x 375 still showed 101 px in 90 after #622 | Root 5 | PR #616 row 11 was closed the same way | dantotsu: the-score-wider-than-its-column. `/after-task-kaizen` now measures what a red check names, and asks whether the defect would remain with every check deleted |
 
 The two ADRs of the merge are accepted.
 
@@ -38,12 +39,17 @@ The two ADRs of the merge are accepted.
     - **Root 3.** The lock protects the machine and forgets what the walk before it proved
   - Reviews found what the command let through
     - **Root 4.** A check was tested on what it says, and not on what it must refuse
+  - The first answer of this sweep was a setting of the browser
+    - **Root 5.** The method measured the defects a user saw, and took a red check for a disagreement between machines. Green elsewhere became the standard
 
 ## Structure
 
+- **What size a text has.** Its box owns it. `@Blueprint atom-text-sized-by-its-box` is the example, and `pnpm screens` names a text wider than its box.
 - **How a browser starts.** `scripts/browser/chromium.setup.ts` owns it, with `fonts.conf` beside it. The lint configuration refuses `chromium` from `playwright` anywhere else. One launch keeps its own, in `apps/pragma/browser/band-phone.test-utils.ts`, with its reason on the line. The browser of `agent-browser` is started by that tool and does not read this file.
 - **What does not fit.** `scripts/screens/layout-scan.ts` owns what is cut, covered or squeezed, and `SCROLL_SCAN` what scrolls. In a year `apps/archipel/browser/contacts.test-utils.ts`, which finds two parts in contact, would be one more kind of defect of the same measure. That is not built here.
 
 ## What the live look no longer names
 
 A control covered on less than a fifth of its height, or on its sides alone while its text is whole. The false names of the reports were a link whose empty margin alone was covered, a password field under its own button, and a link shortened with « … ».
+
+`apps/borso-fr/scripts/screenshot.mjs` is deleted. It shot one page on three sizes, and `scripts/browser/screens.ts` shoots any page on the six.

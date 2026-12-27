@@ -201,6 +201,11 @@ describe('scanLayout', () => {
       '<p style="white-space:nowrap;margin-left:300px">A long name here</p>',
     ],
     [
+      'wider than its box',
+      'a figure of a fixed size in a column of a third, with no neighbour touched',
+      '<dl style="display:grid;grid-template-columns:repeat(3,1fr);width:240px"><div style="min-width:0"><b style="font-size:40px">10/10</b></div></dl>',
+    ],
+    [
       'off the side',
       'a button past the side',
       '<button style="margin-left:360px;width:60px">Go</button>',
@@ -295,12 +300,16 @@ describe('scanLayout', () => {
       '<div style="position:relative;width:200px;height:100px"><button aria-label="Enlarge" style="position:absolute;inset:0"></button><div style="position:relative;height:100px;background:white"><p>Who works?</p></div></div>',
     ],
     [
+      'a figure sized by its column',
+      '<dl style="margin-top:20px;display:grid;grid-template-columns:repeat(3,1fr);width:240px"><div style="min-width:0;container-type:inline-size"><b style="font-size:min(40px,33cqi)">10/10</b></div></dl>',
+    ],
+    [
       'the veil of a sheet under its panel',
       '<dialog open style="position:fixed;inset:0;width:100%;height:100%;margin:0;padding:0;border:0"><button aria-label="Close" style="position:fixed;inset:0;width:100%;height:100%"></button><div style="position:relative;margin-top:100px;height:400px;background:white">Panel</div></dialog>',
     ],
     [
       'the lines a preview hides with a clip path',
-      '<div style="position:fixed;inset:0"><p style="margin:0;width:20px;height:900px;clip-path:inset(0 0 860px)">a long text of many short words that goes on and on and on and on until it is far below the end of the screen and then on again and on</p><button data-opens-text aria-label="Read all" style="position:absolute;top:50px;left:200px"></button></div>',
+      '<div style="position:fixed;inset:0"><p style="margin:0;width:28px;font-size:8px;height:900px;clip-path:inset(0 0 860px)">a long text of many short words that goes on and on and on and on until it is far below the end of the screen and then on again and on</p><button data-opens-text aria-label="Read all" style="position:absolute;top:50px;left:200px"></button></div>',
     ],
     [
       'a list far down a text opened on purpose',

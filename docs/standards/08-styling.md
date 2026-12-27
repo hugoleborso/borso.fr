@@ -97,6 +97,13 @@ responsive prefix, so that a long class list stays scannable.
 <button className="flex items-center gap-2 h-10 px-4 text-sm font-medium bg-accent text-white hover:bg-accent/90 lg:h-12">
 ```
 
+## A text that holds on one line takes its size from its box
+
+Columns in proportion with letters of a fixed size break on the narrowest screen.
+Make the box a `@container` and give the text a token such as
+`min(2.25rem, 33cqi)`. Copy `@Blueprint atom-text-sized-by-its-box`. A text that
+may wrap or shorten keeps a fixed step.
+
 ## Mobile comes first
 
 Write the unprefixed classes for the 375 pixel layout, and add `sm:`, `md:`,
@@ -105,6 +112,8 @@ and `lg:` for wider screens. See
 
 ## Enforced by
 
+- `gate:screens` names a text wider than its box, on the six sizes, even when it
+  touches nothing.
 - `oxlint:borso/no-component-css-imports` rejects an import of a `.css` file
   from anywhere other than the application entry point.
 - `oxlint:borso/no-string-concatenated-class-names` rejects a template literal

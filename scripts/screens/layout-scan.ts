@@ -6,7 +6,8 @@ export type LayoutDefectKind =
   | 'covered'
   | 'no whole row'
   | 'squeezed field'
-  | 'off the side';
+  | 'off the side'
+  | 'wider than its box';
 
 export interface LayoutDefect {
   readonly kind: LayoutDefectKind;
@@ -291,6 +292,19 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       );
   };
 
+  const judgeBox = ({ element, name, readBox }: Target): void => {
+    let block: Element | null = element;
+    while (block !== null && /^(?:inline|contents)$/u.test(styleOf(block).display))
+      block = block.parentElement;
+    if (block === null || block === document.body || block instanceof SVGElement) return;
+    if (styleOf(block).overflowX !== 'visible' || isTilted(element)) return;
+    if (readFrames(block).frames.some((frame) => isScrollable(frame, 'X'))) return;
+    const own = block.getBoundingClientRect();
+    const ink = readBox();
+    if (Math.max(ink.right - own.right, own.left - ink.left) > ROUNDING_PX)
+      report('wider than its box', name, `${px(widthOf(ink))} px in a box of ${px(own.width)} px`);
+  };
+
   const listTexts = (): Target[] => {
     const found: Target[] = [];
     const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
@@ -475,6 +489,7 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
   const controls = listControls();
   const targets = [...texts, ...controls];
   for (const target of targets) judgeFrames(target, target.readBox());
+  for (const text of texts) judgeBox(text);
 
   for (const field of scope.querySelectorAll<
     HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement

@@ -272,6 +272,7 @@
   --bead-width: 1.125rem;
   --radius-ground: 26px;
   --ground-lift: 1.625rem;
+  --text-figure: min(2.25rem, 33cqi);
   --text-combo: 1.5625rem;
   --text-combo--line-height: 1;
   --pad-combo: 10px;

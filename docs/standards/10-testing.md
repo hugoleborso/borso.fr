@@ -263,7 +263,7 @@ every machine. A character that file lacks is still drawn in a font of the machi
 
 It names a page or an element that scrolls outside the one list, a text or a
 control that is cut, covered or past the side of the screen, a list that shows
-no whole row, a field too small for its text, and a screen that did not open.
+no whole row, a text wider than its box, a field too small for its text, and a screen that did not open.
 
 `screen-walk.ts` lists what to open, and `@Blueprint test-screen-walk` is the
 one to copy.

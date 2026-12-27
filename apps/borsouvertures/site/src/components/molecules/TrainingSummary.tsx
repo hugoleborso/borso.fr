@@ -115,7 +115,7 @@ export function TrainingSummary({
               <DisplayTitle text={t(TITLE_KEY_BY_TIER[tier])} size="celebration" />
             </BuildStep>
           </div>
-          <dl className="grid grid-cols-3 gap-3 max-[22.5rem]:grid-cols-[repeat(3,auto)] max-[22.5rem]:justify-between max-[22.5rem]:gap-2">
+          <dl className="grid grid-cols-3 gap-3">
             <BuildStep order={4}>
               <TrainingFigure
                 value={t('training.summary.share', {
