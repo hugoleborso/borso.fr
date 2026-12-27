@@ -22,8 +22,10 @@ import {
   hasInvalidField,
   hasInvalidPrice,
   listInvalidSettingsFields,
+  type PaymentLabelRoom,
   SEAT_COUNTER_BOUNDS,
   type SeatCounterName,
+  selectPaymentLabelRoom,
   SETTINGS_TABS,
   type SettingsTab,
   stepCounter,
@@ -45,6 +47,11 @@ const TAB_LABEL_KEY = {
   stations: 'admin.config.stations',
   organisers: 'admin.config.organisers-tab',
 } as const satisfies Readonly<Record<SettingsTab, string>>;
+
+const FIELD_PAIR_CLASS_BY_ROOM = {
+  clear: 'grid grid-cols-2 items-end gap-3 short:gap-1 short:not-sideways:[&>div]:gap-0.5',
+  none: 'grid grid-cols-2 items-end gap-3 short:gap-1 short:[@media(height>=36rem)]:[&>div]:gap-0.5',
+} as const satisfies Readonly<Record<PaymentLabelRoom, string>>;
 
 const STEP_DOWN = -1;
 const STEP_UP = 1;
@@ -71,6 +78,7 @@ export function RegistrationSettingsForm({
   );
   const invalidFields = new Set(listInvalidSettingsFields(values));
   const isIbanInvalid = invalidFields.has('payeeIban');
+  const paymentLabelRoom = selectPaymentLabelRoom(invalidFields);
   const isPriceInvalid = hasInvalidPrice(invalidFields);
 
   return (
@@ -186,10 +194,7 @@ export function RegistrationSettingsForm({
           </div>
         </Show>
         <Show when={selectedTab === 'payment'}>
-          <div
-            data-labels="beside-sideways"
-            className="grid grid-cols-2 items-end gap-3 short:gap-1"
-          >
+          <div data-labels="beside-sideways" className={FIELD_PAIR_CLASS_BY_ROOM[paymentLabelRoom]}>
             <FormField
               maximumLength={MAXIMUM_TYPED_NUMBER_LENGTH}
               id="config-price"
@@ -234,10 +239,7 @@ export function RegistrationSettingsForm({
             />
           </div>
           <ShrinkingGap />
-          <div
-            data-labels="beside-sideways"
-            className="grid grid-cols-2 items-end gap-3 short:gap-1"
-          >
+          <div data-labels="beside-sideways" className={FIELD_PAIR_CLASS_BY_ROOM[paymentLabelRoom]}>
             <FormField
               id="config-wero"
               label={t('admin.config.wero')}

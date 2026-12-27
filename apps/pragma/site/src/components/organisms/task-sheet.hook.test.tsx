@@ -88,12 +88,14 @@ describe('useTaskSheet', () => {
     expect(sheet.current.openSheet).toEqual({
       draftKey: 'new',
       values: BLANK_TASK_FORM,
+      seen: null,
       isEditing: false,
     });
     act(() => sheet.current.openNewTask('session-1'));
     expect(sheet.current.openSheet).toEqual({
       draftKey: 'new:session-1',
       values: { ...BLANK_TASK_FORM, sessionId: 'session-1' },
+      seen: null,
       isEditing: false,
     });
     act(() => sheet.current.close());
@@ -104,7 +106,7 @@ describe('useTaskSheet', () => {
     const stub = answerWith(() => jsonResponse({ task: TASK }, 201));
     const sheet = await renderInBand(useTaskSheet);
     act(() => sheet.current.openNewTask());
-    await act(() => sheet.current.save(FILLED_FORM));
+    await act(() => sheet.current.save(FILLED_FORM, null));
     expect(listWrites(stub)).toEqual(['POST /api/tasks']);
     expect(await readSentBody(stub)).toMatchObject({ title: 'Buy strings', dueDate: null });
     expect(sheet.current.openSheet).toBeNull();
@@ -117,9 +119,10 @@ describe('useTaskSheet', () => {
     expect(sheet.current.openSheet).toEqual({
       draftKey: TASK.id,
       values: formValuesFromTask(TASK),
+      seen: TASK,
       isEditing: true,
     });
-    await act(() => sheet.current.save(FILLED_FORM));
+    await act(() => sheet.current.save(FILLED_FORM, TASK));
     expect(listWrites(stub)).toEqual(['PUT /api/tasks/task-1']);
     expect(await readSentBody(stub)).toEqual({
       title: 'Buy strings',
@@ -130,11 +133,20 @@ describe('useTaskSheet', () => {
     expect(sheet.current.openSheet).toBeNull();
   });
 
+  it('names the task as the sheet opened on it, not as the phone holds it at the press', async () => {
+    const stub = answerWith(() => jsonResponse({ task: TASK }), {
+      '/api/tasks': { tasks: [{ ...TASK, title: 'Book the bus' }] },
+    });
+    const sheet = await renderInBand(useTaskSheet);
+    await act(() => sheet.current.save({ ...formValuesFromTask(TASK), title: 'Walk' }, TASK));
+    expect(await readSentBody(stub)).toEqual({ title: 'Walk', seen: { title: 'Book the van' } });
+  });
+
   it('sends nothing and stays open when the title is blank', async () => {
     const stub = answerWith(() => jsonResponse({ task: TASK }, 201));
     const sheet = await renderInBand(useTaskSheet);
     act(() => sheet.current.openNewTask());
-    await act(() => sheet.current.save(BLANK_TASK_FORM));
+    await act(() => sheet.current.save(BLANK_TASK_FORM, null));
     expect(listWrites(stub)).toEqual([]);
     expect(sheet.current.openSheet).not.toBeNull();
   });
@@ -188,7 +200,7 @@ describe('useTaskSheet', () => {
     const sheet = await renderInBand(useTaskSheet);
     act(() => sheet.current.openNewTask());
     await act(async () => {
-      await expect(sheet.current.save(FILLED_FORM)).rejects.toMatchObject({ status: 404 });
+      await expect(sheet.current.save(FILLED_FORM, null)).rejects.toMatchObject({ status: 404 });
     });
     expect(sheet.current.openSheet).not.toBeNull();
     await waitFor(() =>

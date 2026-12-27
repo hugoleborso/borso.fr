@@ -101,7 +101,7 @@ export interface SeenReorder {
   readonly conflictingParts: readonly string[];
 }
 
-const ORDER_PART = 'order';
+export const ORDER_PART = 'order';
 
 // @FollowsBlueprint core-decision
 export function listOrderConflicts(

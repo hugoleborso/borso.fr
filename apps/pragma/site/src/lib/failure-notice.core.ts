@@ -4,11 +4,15 @@ import { BandStoppedError } from './band/change-waiter.utils';
 import { isRecordGone } from './missing-record.utils';
 import { selectUnkeptFailureKey } from './needs-network.utils';
 import { PasskeyPromptClosedError } from './passkey-prompt.utils';
+import { isVotingRoundClosed } from './queries/voting-round-refusal.core';
 
 const IDENTIFIER = /[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}/giu;
 
 export type FailedReadKey = Extract<ParseKeys, 'common.readFailed' | 'common.readGone'>;
-export type FailedChangeKey = Extract<ParseKeys, 'common.writeFailed' | 'common.needsNetwork'>;
+export type FailedChangeKey = Extract<
+  ParseKeys,
+  'audience.roundClosed' | 'common.writeFailed' | 'common.needsNetwork'
+>;
 
 export interface ReadProgress {
   readonly status: 'pending' | 'error' | 'success';
@@ -131,7 +135,10 @@ export function selectUntoldChange(
 ): FailedChangeKey | null {
   const untold = failed.findLast(({ error }) => !said.has(error));
   if (untold === undefined) return null;
-  return selectUnkeptFailureKey(untold.error, 'common.writeFailed');
+  const refusalKey = isVotingRoundClosed(untold.error)
+    ? 'audience.roundClosed'
+    : 'common.writeFailed';
+  return selectUnkeptFailureKey(untold.error, refusalKey);
 }
 
 const ERRORS_TOLD_ELSEWHERE = [

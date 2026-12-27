@@ -4,7 +4,6 @@ import { RunnerPhotoRejectedError, RunnerPhotoUploadFailedError } from './runner
 import {
   forgetSettingsSaveFailure,
   ORGANISER_SIGN_OUT_FAILURE,
-  SETTINGS_SAVE_FAILURE,
   selectEditionDeleteError,
   selectEditionSaveError,
   selectShownNames,
@@ -196,14 +195,24 @@ describe('selectPunchError', () => {
   });
 });
 
+const LOST_ACCESS: readonly (readonly [string, Error, string])[] = [
+  ['a lost session', new ApiError(401, { error: 'sign-in-required' }), 'admin.session-expired'],
+  ['a lost right', new ApiError(403, { error: 'organiser-required' }), 'admin.organisers-only'],
+  ['a lost network', new TypeError('Failed to fetch'), 'self-punch.no-connection'],
+];
+
 describe('selectRegistrationActionError', () => {
   it('reads the refusal of the server', () => {
     const refusal = new ApiError(409, { error: 'edition-not-found' });
     expect(selectRegistrationActionError(refusal).key).toBe('registration.error.edition-not-found');
   });
 
-  it('reads a lost connection as a generic failure', () => {
-    expect(selectRegistrationActionError(new TypeError('Failed to fetch')).key).toBe(
+  it.each(LOST_ACCESS)('names %s', (_cause, error, key) => {
+    expect(selectRegistrationActionError(error).key).toBe(key);
+  });
+
+  it('says a generic sentence for a refusal it does not know', () => {
+    expect(selectRegistrationActionError(new ApiError(500, null)).key).toBe(
       'registration.error.generic',
     );
   });
@@ -264,6 +273,15 @@ describe('selectEditionSaveError', () => {
   });
 });
 
+const REFUSED_SAVES: typeof LOST_ACCESS = [
+  ...LOST_ACCESS,
+  [
+    'a deleted edition',
+    new ApiError(404, { error: 'edition-not-found' }),
+    'registration.error.edition-not-found',
+  ],
+];
+
 describe('selectSettingsSaveError', () => {
   it('names each setting and each station that changed meanwhile', () => {
     const changed = [
@@ -277,25 +295,26 @@ describe('selectSettingsSaveError', () => {
     });
   });
 
+  it.each(REFUSED_SAVES)('names %s', (_cause, error, key) => {
+    expect(selectSettingsSaveError(error).key).toBe(key);
+  });
+
   it('says that any other save failed', () => {
-    expect(selectSettingsSaveError(new ApiError(500, null))).toBe(SETTINGS_SAVE_FAILURE);
+    expect(selectSettingsSaveError(new ApiError(500, null)).key).toBe('admin.config.save-failed');
     const { body } = buildRefusal('col');
     const unanswered = Object.assign(new TypeError('Failed to fetch'), { body });
-    expect(selectSettingsSaveError(unanswered)).toBe(SETTINGS_SAVE_FAILURE);
+    expect(selectSettingsSaveError(unanswered).key).toBe('self-punch.no-connection');
   });
 });
 
 describe('forgetSettingsSaveFailure', () => {
   it('forgets the refusal of a save, and nothing else', () => {
-    expect(forgetSettingsSaveFailure(SETTINGS_SAVE_FAILURE)).toBeNull();
+    const offline = new TypeError('Failed to fetch');
+    const elsewhere = selectRegistrationActionError(offline);
+    expect(forgetSettingsSaveFailure(selectSettingsSaveError(offline))).toBeNull();
+    expect(forgetSettingsSaveFailure(elsewhere)).toBe(elsewhere);
     expect(forgetSettingsSaveFailure(selectSettingsSaveError(buildRefusal('col')))).toBeNull();
     expect(forgetSettingsSaveFailure(ORGANISER_SIGN_OUT_FAILURE)).toBe(ORGANISER_SIGN_OUT_FAILURE);
     expect(forgetSettingsSaveFailure(null)).toBeNull();
-  });
-});
-
-describe('SETTINGS_SAVE_FAILURE', () => {
-  it('says that the save failed', () => {
-    expect(SETTINGS_SAVE_FAILURE.key).toBe('admin.config.save-failed');
   });
 });

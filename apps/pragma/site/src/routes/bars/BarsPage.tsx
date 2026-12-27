@@ -62,6 +62,8 @@ import {
   selectVisibleBarsView,
   sortBarsByName,
 } from './bars-page.core';
+import { replaceOpened, selectTypedFields } from '../../lib/form-values.utils';
+import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 const NO_BARS: readonly BarRow[] = [];
@@ -71,6 +73,7 @@ export function BarsPage(): JSX.Element {
   const { t } = useTranslation();
   const [view, setView] = useState<BarsView>('list');
   const [formInitial, setFormInitial] = useState<BarFormInitial | null>(null);
+  const [openedBar, setOpenedBar] = useState<BarRow | null>(null);
   const [writeCount, setWriteCount] = useState<number>(0);
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
   const [isTemplateOpen, setIsTemplateOpen] = useState(false);
@@ -159,7 +162,16 @@ export function BarsPage(): JSX.Element {
       skip: (): void => undefined,
       create: (input) =>
         followSaving(lockFormDuring(createBar.mutateAsync({ id: newBar.id, ...input })), followUp),
-      update: (input) => followSaving(updateBar.mutateAsync(input), followUp),
+      update: ({ id: barId, ...input }) => {
+        if (openedBar === null) return;
+        const typed = selectTypedFields(input, openedBar);
+        const sentBar = { ...openedBar, ...input };
+        setOpenedBar(sentBar);
+        followSaving(updateBar.mutateAsync({ id: barId, ...typed, seen: openedBar }), {
+          ...followUp,
+          onError: () => setOpenedBar((current) => replaceOpened(current, sentBar, openedBar)),
+        });
+      },
     });
   };
 
@@ -174,13 +186,14 @@ export function BarsPage(): JSX.Element {
   };
 
   const openBar = (barId: string): void => {
+    setOpenedBar(findKnown(indexRows(bars), barId) ?? null);
     setFormInitial(selectFormForBar(bars, barId, BLANK_BAR_FORM));
   };
 
   const moveBarToStatus = (status: BarStatus, draggedId: string): void => {
     const dropByIntent = {
       ignore: (): void => undefined,
-      move: (): void => updateBar.mutate({ id: draggedId, status }),
+      move: (): void => updateBar.mutate({ id: draggedId, status, seen: 'as-shown' }),
     } as const;
     dropByIntent[selectDragDropIntent(draggedId)]();
   };
@@ -220,6 +233,7 @@ export function BarsPage(): JSX.Element {
             {template === null ? null : (
               <OutreachTemplateAction
                 template={template}
+                stored={outreachTemplateQuery.data?.body ?? null}
                 isOpen={isTemplateOpen}
                 onOpenChange={setIsTemplateOpen}
                 saving={saveTemplate}

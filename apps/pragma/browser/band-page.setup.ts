@@ -8,6 +8,7 @@ import {
   persistQueryClientRestore,
   persistQueryClientSubscribe,
 } from '@tanstack/react-query-persist-client';
+import { z } from 'zod';
 
 const WAITING_CHANGES = {
   databaseName: 'pragma-changes',
@@ -21,8 +22,20 @@ const earlierOutbox = openRecordStore(indexedDB, {
   databaseName: 'pragma-outbox',
 });
 
+const keptChangeSchema = z.object({
+  text: z
+    .string()
+    .transform((kept): unknown => JSON.parse(kept))
+    .pipe(z.object({ metadata: z.object({ serverErrors: z.number().default(0) }) })),
+});
+
 async function leaveInEarlierOutbox(changes: readonly EarlierChange[]): Promise<void> {
   for (const change of changes) await earlierOutbox.put(change);
+}
+
+async function countKeptServerErrors(): Promise<number> {
+  const records = z.array(keptChangeSchema).parse(await waitingChanges.list());
+  return Math.max(0, ...records.map(({ text }) => text.metadata.serverErrors));
 }
 
 async function open(): Promise<void> {
@@ -48,6 +61,7 @@ const page = {
   edit,
   listTitles: () => readBand().collections.songs.toArray.map(({ title }) => title),
   countWaiting: async () => (await waitingChanges.list()).length,
+  countKeptServerErrors,
   leaveInEarlierOutbox,
   countInEarlierOutbox: async () => (await earlierOutbox.list()).length,
   listRefused: () =>

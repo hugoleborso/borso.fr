@@ -30,6 +30,7 @@ import {
 import { createApp } from '../app';
 import { getDatabase } from '../database/client';
 import { sweepRegistrations } from './registration-sweep.service';
+import { requireEditionWithin } from '../edition/edition.service';
 import { updateShotgunRequest } from './registration.repository';
 import {
   editionParticipantClaimsTable,
@@ -695,19 +696,20 @@ describe('shotgun claim', () => {
       async () =>
         await claimShotgunRequest(accountId, newer.requestId, newer.claimToken, new Date()),
       async (transaction) => {
+        const edition = await requireEditionWithin(transaction, REGISTRATION_EDITION);
         const olderClaim = {
           ...endedClaim,
           role: 'solo',
           shotgunRequestId: older.requestId,
         } as const;
-        await didMoveParticipantClaim(transaction, olderClaim, ended.requestId);
-        await movePaymentReferenceWithin(transaction, ended.paymentReference, older.requestId);
-        await updateShotgunRequest(transaction, older.requestId, {
+        await didMoveParticipantClaim(edition, olderClaim, ended.requestId);
+        await movePaymentReferenceWithin(edition, ended.paymentReference, older.requestId);
+        await updateShotgunRequest(edition, older.requestId, {
           accountId,
           claimDeadline: null,
           paymentReference: ended.paymentReference,
         });
-        await didDeleteMoneylessEndedRequestWithin(transaction, ended.requestId, accountId);
+        await didDeleteMoneylessEndedRequestWithin(edition, ended.requestId, accountId);
       },
     );
 
@@ -734,18 +736,19 @@ describe('shotgun claim', () => {
       holdReadsOfTable('edition_settings'),
       async () => await getMyRegistration(accountId, REGISTRATION_EDITION, new Date()),
       async (transaction) => {
+        const edition = await requireEditionWithin(transaction, REGISTRATION_EDITION);
         const olderClaim = {
           ...newerClaim,
           role: 'solo',
           shotgunRequestId: older.requestId,
         } as const;
-        await didMoveParticipantClaim(transaction, olderClaim, newer.requestId);
-        await movePaymentReferenceWithin(transaction, paymentReference, older.requestId);
-        await updateShotgunRequest(transaction, newer.requestId, {
+        await didMoveParticipantClaim(edition, olderClaim, newer.requestId);
+        await movePaymentReferenceWithin(edition, paymentReference, older.requestId);
+        await updateShotgunRequest(edition, newer.requestId, {
           withdrawnAt: new Date(),
           paymentReference: null,
         });
-        await updateShotgunRequest(transaction, older.requestId, {
+        await updateShotgunRequest(edition, older.requestId, {
           accountId,
           claimDeadline: null,
           paymentReference,

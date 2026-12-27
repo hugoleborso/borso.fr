@@ -28,6 +28,7 @@ import {
   INSTRUMENT_FAMILY_LABEL_KEY,
   selectInstrumentDeletionEffect,
 } from './instruments-page.core';
+import { replaceOpened, selectTypedFields } from '../../lib/form-values.utils';
 import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 interface EditedInstrument {
@@ -55,13 +56,19 @@ export function InstrumentsPage(): JSX.Element {
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
 
   const saveInstrument = async (values: InstrumentFormValues): Promise<void> => {
-    const instrumentId = edited?.instrumentId ?? null;
+    if (edited === null) return;
+    const { instrumentId, values: seen } = edited;
     await whenSaved(
       instrumentId === null
         ? lockFormDuring(create.mutateAsync({ id: newInstrument.id, ...values }))
-        : update.mutateAsync({ id: instrumentId, ...values }),
+        : update.mutateAsync({
+            id: instrumentId,
+            ...selectTypedFields(values, seen),
+            seen,
+          }),
       () => setEdited(null),
     );
+    setEdited((current) => replaceOpened(current, edited, { instrumentId, values }));
   };
 
   const instruments = useMemo(() => list.data?.instruments ?? NO_ROWS, [list.data]);

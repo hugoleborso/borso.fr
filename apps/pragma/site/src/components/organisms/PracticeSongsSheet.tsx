@@ -2,7 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { findKnown } from '../../lib/found-row.utils';
+import { findKnown, indexRows, listStillThere } from '../../lib/found-row.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
@@ -19,7 +19,11 @@ import {
   listPickableSongIds,
   type PooledSetlist,
   planPracticeSongsSave,
+  NO_TICKS,
   poolPickedSongIds,
+  type PracticeTicks,
+  selectTickedSongIds,
+  toggleTick,
   togglePickedId,
 } from '../../routes/sessions/practice-songs.core';
 import { Button } from '../atoms/Button';
@@ -81,12 +85,22 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
   const [query, setQuery] = useState('');
   const { songIds: practiceSongIds, songsById, entriesBySetlistId } = props.practiceSongs;
   const preparedConcertId = props.practice.preparedConcertId ?? null;
-  const [pickedConcertIds, setPickedConcertIds] = useState<readonly string[]>(
+  const [chosenConcertIds, setChosenConcertIds] = useState<readonly string[]>(
     preparedConcertId === null ? NO_ROWS : [preparedConcertId],
   );
   const [sourceTab, setSourceTab] = useState<SourceTab>('concerts');
-  const [pickedSetlistIds, setPickedSetlistIds] = useState<readonly string[]>(NO_ROWS);
-  const [tickedSongIds, setTickedSongIds] = useState<readonly string[]>(practiceSongIds);
+  const [chosenSetlistIds, setChosenSetlistIds] = useState<readonly string[]>(NO_ROWS);
+  const [setlistIdsSeen] = useState(() => props.practiceSetlists.map((setlist) => setlist.id));
+  const [ticks, setTicks] = useState<PracticeTicks>(NO_TICKS);
+  const tickedSongIds = selectTickedSongIds(practiceSongIds, ticks);
+  const pickedConcertIds = listStillThere(
+    indexRows(sessionsQuery.data?.sessions),
+    chosenConcertIds,
+  );
+  const pickedSetlistIds = listStillThere(
+    indexRows(setlistsQuery.data?.setlists),
+    chosenSetlistIds,
+  );
 
   const dateOf = (concert: PracticeSongsConcert): string =>
     formatSessionDate(concert.date, i18n.language);
@@ -131,7 +145,9 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
         plan: planPracticeSongsSave({
           practiceId: props.practice.id,
           practiceSetlists: props.practiceSetlists,
+          setlistIdsSeen,
           entriesBySetlistId,
+          songsById,
           tickedSongIds,
         }),
       }),
@@ -154,7 +170,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
             leading={<Icon name="audience" className="shrink-0 text-accent" />}
             isChecked={pickedConcertIds.includes(concert.id)}
             isDisabled={false}
-            onToggle={() => setPickedConcertIds((picked) => togglePickedId(picked, concert.id))}
+            onToggle={() => setChosenConcertIds((picked) => togglePickedId(picked, concert.id))}
           />
         </li>
       )),
@@ -173,7 +189,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
             leading={<Icon name="setlist" className="shrink-0 text-accent" />}
             isChecked={pickedSetlistIds.includes(setlist.id)}
             isDisabled={false}
-            onToggle={() => setPickedSetlistIds((picked) => togglePickedId(picked, setlist.id))}
+            onToggle={() => setChosenSetlistIds((picked) => togglePickedId(picked, setlist.id))}
           />
         </li>
       )),
@@ -266,7 +282,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
                 }
                 isChecked={tickedSongIds.includes(songId)}
                 isDisabled={saveSongs.isPending}
-                onToggle={() => setTickedSongIds((ticked) => togglePickedId(ticked, songId))}
+                onToggle={() => setTicks((current) => toggleTick(practiceSongIds, current, songId))}
               />
             </li>
           );

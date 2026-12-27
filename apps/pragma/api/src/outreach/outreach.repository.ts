@@ -1,6 +1,9 @@
 import { eq, sql } from 'drizzle-orm';
 import { getDatabase } from '../database/client';
-import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
+import {
+  refuseUnseenChange,
+  type SeenValues,
+} from '@borso/shared/persistence/database/seen-change';
 
 import { OUTREACH_TEMPLATE_ROW_ID, outreachTemplateTable } from './outreach.schema';
 

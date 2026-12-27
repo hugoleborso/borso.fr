@@ -1,7 +1,9 @@
 import {
   type ConfirmedChanges,
   countConfirmedChanges,
-  readWithEveryConfirmedChange,
+  forgetEtag,
+  readFromNow,
+  readTaggedUnlessChanged,
 } from './confirmed-changes.utils';
 import { BAND_COLLECTION_NAMES, type BandCollectionName } from '@domain/read-group.core';
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
@@ -14,6 +16,7 @@ import { BAND_LISTS, type BandList } from './band-lists.setup';
 import {
   bandListKey,
   type BandRows,
+  isReadSince,
   judgePresence,
   type KeptList,
   selectNextConcertId,
@@ -87,12 +90,6 @@ function isRowOf<Row extends object>(value: object): value is Row {
   return Object.keys(value).length > 0;
 }
 
-export function forgetEtag(queryClient: QueryClient, queryKey: QueryKey): void {
-  const query = queryClient.getQueryCache().find<KeptList<unknown>>({ queryKey, exact: true });
-  const kept = query?.state.data;
-  if (kept !== undefined) query?.setState({ data: { ...kept, etag: null } });
-}
-
 function describeRows<Row extends object>(
   queryClient: QueryClient,
   queryKey: QueryKey,
@@ -104,12 +101,12 @@ function describeRows<Row extends object>(
   const findKept = (key: string): Row | undefined =>
     readKept()?.rows.find((row) => list.keyOf(row) === key);
   const write = async ({ type, key, modified, changes }: KeptMutation, answer: unknown) => {
-    const kept = findKept(key);
     const isDeletion = type === 'delete';
     if (isDeletion) {
-      if (kept !== undefined) await collection.utils.writeDelete(key);
+      await collection.utils.writeDelete(key);
       return;
     }
+    const kept = findKept(key);
     const isGone = type === 'update' && kept === undefined && readKept() !== undefined;
     if (isGone) throw new Error(`a changed row of ${queryKey.join(' ')} left its list`);
     const answered = selectAnsweredFields(
@@ -138,19 +135,22 @@ function describeRows<Row extends object>(
   };
   const keepAnswered = async (rows: readonly object[]): Promise<void> => {
     confirmedChanges.add();
-    const isRead = readKept() !== undefined;
-    if (!isRead) return;
-    await collection.utils.writeUpsert(rows.filter((row) => isRowOf<Row>(row)));
-    forgetEtag(queryClient, queryKey);
+    const isReading = queryClient.getQueryState(queryKey)?.fetchStatus !== 'idle';
+    if (readKept() !== undefined) {
+      await collection.utils.writeUpsert(rows.filter((row) => isRowOf<Row>(row)));
+      forgetEtag(queryClient, queryKey);
+    }
+    if (isReading) void readFromNow(queryClient, { queryKey, exact: true });
   };
   return {
     presenceOf: (key) => judgePresence(readKept(), findKept(key) !== undefined),
     find: (key) => collection.get(key),
     show,
-    confirm: async (mutation, answer) => {
+    confirm: async (mutation, answer, madeAt) => {
       confirmedChanges.add();
       await write(mutation, answer);
       forgetEtag(queryClient, queryKey);
+      return !isReadSince(queryClient.getQueryState(queryKey), madeAt);
     },
     keepAnswered,
     mergeAnswered: async (answers) =>
@@ -178,7 +178,7 @@ function openCollection<Row extends object>(
   }: {
     readonly signal: AbortSignal;
   }): Promise<KeptList<Row>> =>
-    await readWithEveryConfirmedChange(confirmedChanges, async () => await readRows(signal));
+    await readTaggedUnlessChanged(confirmedChanges, async () => await readRows(signal));
   queryClient.setQueryDefaults(queryKey, {
     persister: undefined,
     meta: told,

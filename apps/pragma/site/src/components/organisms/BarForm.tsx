@@ -4,6 +4,7 @@ import { BAR_NAME_MAX_LENGTH, BAR_NOTES_MAX_LENGTH } from '@domain/bar-profile.c
 import { useForm } from '@tanstack/react-form';
 import { type JSX, type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { indexRows, keepIfStillThere } from '../../lib/found-row.utils';
 import { Button } from '../atoms/Button';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import {
@@ -81,7 +82,9 @@ export function BarForm({
     defaultValues,
     validators: { onChange: barFormValuesSchema },
     onSubmit: ({ value }) => {
-      onSubmit(initial.id, buildBarPayloadFromFormValues(value));
+      const bar = buildBarPayloadFromFormValues(value);
+      const ownerMemberId = keepIfStillThere(indexRows(owners), bar.ownerMemberId);
+      onSubmit(initial.id, { ...bar, ownerMemberId });
     },
     onSubmitInvalid: () => setPart('bar'),
   });

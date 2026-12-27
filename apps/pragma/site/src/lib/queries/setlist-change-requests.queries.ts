@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { api } from '../api.client';
 import type { BandChangeRequests } from '../band/change-runner.setup';
 import { nameWhatWasSeen, readSubject } from './change-request-body.core';
+import { describeItemsSeen } from './setlists.utils';
 
 const linkedSessionInput = z.object({ sessionId: z.string() });
 const restoredEntryInput = z.object({
@@ -25,6 +26,7 @@ const insertedBreakInput = z.object({ afterEntryId: z.string() });
 const closedVoteInput = z.object({
   songIds: z.array(z.string()),
   entryIds: z.array(z.string()),
+  seen: z.object({ itemsSeen: z.array(z.looseObject({ id: z.string() })) }).optional(),
 });
 
 const RUNNING_ORDER = [
@@ -219,13 +221,19 @@ export const SETLIST_CHANGE_REQUESTS = {
   closeVote: {
     written: 'setlists',
     movesMoreRowsOf: RUNNING_ORDER,
-    send: async (change) =>
-      await api.api.setlists[':id'].close.$post(
-        {
-          param: { id: readSubject(change, 'setlists').id },
-          json: closedVoteInput.parse(change.input),
-        },
+    send: async (change) => {
+      const { seen, ...closing } = closedVoteInput.parse(change.input);
+      return await api.api.setlists[':id'].close.$post(
+        { param: { id: readSubject(change, 'setlists').id }, json: { ...closing, ...seen } },
         change.options,
-      ),
+      );
+    },
+    seeNow: ({ mutations: [setlist] }, { setlistEntries, setlistBreaks }) => {
+      const lists = [setlistEntries, setlistBreaks];
+      const isRead = lists.every(({ utils }) => utils.dataUpdatedAt > 0);
+      if (!isRead) return undefined;
+      const rows = { entries: setlistEntries.toArray, breaks: setlistBreaks.toArray };
+      return { itemsSeen: describeItemsSeen(setlist?.key ?? '', rows) };
+    },
   },
 } as const satisfies BandChangeRequests;

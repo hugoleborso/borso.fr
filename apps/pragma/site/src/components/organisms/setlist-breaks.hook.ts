@@ -11,10 +11,17 @@ import { listSetlistItems } from '../../lib/queries/setlist-items.queries';
 import { listIdsBefore, type PlacedBreak, type RemovedItem } from './setlist-breaks.core';
 import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
 
+export type RenameBreak = (
+  breakId: string,
+  label: string,
+  labelSeen: string,
+  onRefused: () => void,
+) => void;
+
 export interface SetlistBreakListProps {
   readonly breaks: readonly PlacedBreak[] | undefined;
   readonly onAddBreakAfter: (afterEntryId: string) => void;
-  readonly onRenameBreak: (breakId: string, label: string) => void;
+  readonly onRenameBreak: RenameBreak;
   readonly onRemoveBreak: (breakId: string) => void;
 }
 
@@ -35,7 +42,9 @@ export function useSetlistBreakActions(setlistId: string): SetlistBreakActions {
       breaks: breaksQuery.data?.breaks,
       onAddBreakAfter: (afterEntryId) =>
         insertBreak.mutate(identifyCreation({ setlistId, afterEntryId })),
-      onRenameBreak: (breakId, label) => renameBreak.mutate({ setlistId, breakId, label }),
+      onRenameBreak: (breakId, label, labelSeen, onRefused) => {
+        renameBreak.mutateAsync({ setlistId, breakId, label, labelSeen }).catch(onRefused);
+      },
       onRemoveBreak: (breakId) => deleteBreak.mutate({ setlistId, breakId }),
     },
     rememberPlace: (entryId) => {

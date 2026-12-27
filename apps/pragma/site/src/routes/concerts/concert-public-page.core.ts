@@ -58,8 +58,3 @@ export class PosterRefusal extends Error {
     this.refusalKey = refusalKey;
   }
 }
-
-export function normaliseMessage(message: string): string | null {
-  const trimmed = message.trim();
-  return trimmed.length === 0 ? null : trimmed;
-}

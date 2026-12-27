@@ -66,9 +66,12 @@ export function planNextSave(state: LatestTextSaveState): string | null {
   return state.inFlightTexts.length > 0 ? null : selectUnsentText(state);
 }
 
+export function selectLastSentText(state: LatestTextSaveState): string {
+  return state.inFlightTexts.at(-1) ?? state.keptTexts.at(-1) ?? state.savedText;
+}
+
 export function selectUnsentText(state: LatestTextSaveState): string | null {
-  const lastSentText = state.inFlightTexts.at(-1) ?? state.keptTexts.at(-1) ?? state.savedText;
-  return state.latestText === lastSentText ? null : state.latestText;
+  return state.latestText === selectLastSentText(state) ? null : state.latestText;
 }
 
 export function selectUntriedText(state: LatestTextSaveState): string | null {

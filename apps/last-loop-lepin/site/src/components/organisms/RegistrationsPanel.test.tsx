@@ -123,9 +123,7 @@ describe('RegistrationsPanel', () => {
     render(<OrganiserPage />);
     const refund = screen.getByRole('button', { name: 'Marquer remboursé' });
     await userEvent.click(refund);
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Une erreur est survenue. Réessaie.',
-    );
+    expect((await screen.findByRole('alert')).textContent).toBe('Pas de connexion. Réessaie.');
     runAction.mockResolvedValueOnce(undefined);
     await userEvent.click(refund);
     expect(screen.queryByRole('alert')).toBeNull();

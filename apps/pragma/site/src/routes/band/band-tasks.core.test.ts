@@ -8,6 +8,12 @@ import {
   findTaskGroup,
   formValuesFromTask,
   payloadFromFormValues,
+  closeTaskDraft,
+  linkedIdFromValue,
+  nameTaskSent,
+  refuseTaskDraft,
+  resumeTaskDraft,
+  selectTaskChange,
   selectFormAfterDeletion,
   toDateInputValue,
   toIsoDueDate,
@@ -236,5 +242,123 @@ describe('findTaskGroup', () => {
     expect(findTaskGroup(groups, undefined)?.memberName).toBe('Ada');
     expect(findTaskGroup(groups, 'gone')?.memberName).toBe('Ada');
     expect(findTaskGroup([], undefined)).toBeNull();
+  });
+});
+
+describe('resumeTaskDraft', () => {
+  const seen = task({ title: 'Buy strings', notes: 'Nickel' });
+  const now = task({ title: 'Buy picks', notes: 'Steel' });
+  const opened = { values: formValuesFromTask(now), seen: now };
+  const typed = { ...formValuesFromTask(seen), title: 'Buy sticks' };
+
+  it('opens on the task as it is when no draft was kept', () => {
+    expect(resumeTaskDraft(null, opened)).toBe(opened);
+  });
+
+  it('puts what was typed over the task as it is, and still names what was under the typing', () => {
+    expect(resumeTaskDraft({ values: typed, seen, isRefused: false }, opened)).toEqual({
+      values: { ...opened.values, title: 'Buy sticks' },
+      seen: { ...now, title: 'Buy strings' },
+    });
+  });
+
+  it('names the task as it is once its author was told of the refusal', () => {
+    expect(resumeTaskDraft({ values: typed, seen, isRefused: true }, opened)).toEqual({
+      values: { ...opened.values, title: 'Buy sticks' },
+      seen: now,
+    });
+  });
+
+  it('gives back the whole draft when either side holds no task to compare', () => {
+    expect(resumeTaskDraft({ values: typed, seen: null }, opened)).toEqual({
+      values: typed,
+      seen: now,
+    });
+    expect(resumeTaskDraft({ values: typed, seen }, { ...opened, seen: null })).toEqual({
+      values: typed,
+      seen: null,
+    });
+  });
+
+  it('gives back the whole draft of a new task', () => {
+    const blank = { values: BLANK_TASK_FORM, seen: null };
+    expect(resumeTaskDraft({ values: typed, seen: null, isRefused: false }, blank)).toEqual({
+      values: typed,
+      seen: null,
+    });
+  });
+});
+
+describe('closeTaskDraft', () => {
+  const seen = task({ title: 'Buy strings' });
+  const opened = { values: formValuesFromTask(seen), seen };
+  const typed = { ...opened.values, title: 'Buy sticks' };
+
+  it('names the task this opening showed, not the one an earlier draft saw', () => {
+    const earlier = { values: typed, seen: task({ title: 'Buy picks' }), isRefused: true };
+    expect(closeTaskDraft(seen, typed, earlier)).toEqual({
+      values: typed,
+      seen,
+      isRefused: false,
+    });
+    expect(closeTaskDraft(seen, typed, null).isRefused).toBe(false);
+  });
+
+  it('remembers a refusal met during this opening', () => {
+    const refused = { values: opened.values, seen, isRefused: true };
+    expect(closeTaskDraft(seen, typed, refused)).toEqual({
+      values: typed,
+      seen,
+      isRefused: true,
+    });
+    const sent = { ...refused, isRefused: false };
+    expect(closeTaskDraft(seen, typed, sent).isRefused).toBe(false);
+  });
+});
+
+describe('nameTaskSent', () => {
+  const seen = task({ title: 'Buy strings', dueDate: '2026-05-01T08:00:00.000Z' });
+
+  it('names what was sent of the fields that were sent, and the rest as it was seen', () => {
+    const sent = { ...formValuesFromTask(seen), title: ' Buy sticks ' };
+    expect(nameTaskSent(seen, sent)).toEqual({ ...seen, title: 'Buy sticks' });
+  });
+
+  it('names what was seen when nothing could be sent, and nothing of a new task', () => {
+    const untitled = { ...formValuesFromTask(seen), title: ' ' };
+    expect(nameTaskSent(seen, untitled)).toBe(seen);
+    expect(nameTaskSent(null, formValuesFromTask(seen))).toBeNull();
+  });
+});
+
+describe('refuseTaskDraft', () => {
+  const seen = task({ title: 'Buy strings' });
+  const sent = { values: formValuesFromTask(seen), seen: { ...seen, title: 'Buy sticks' } };
+
+  it('takes back what was seen before the save, and keeps what was typed since', () => {
+    const since = { values: { ...sent.values, notes: 'Steel' }, seen: sent.seen };
+    expect(refuseTaskDraft(since, sent, seen)).toEqual({ ...since, seen, isRefused: true });
+    expect(refuseTaskDraft(null, sent, seen)).toEqual({ ...sent, seen, isRefused: true });
+  });
+
+  it('leaves alone the draft of a later opening', () => {
+    const later = { values: sent.values, seen };
+    expect(refuseTaskDraft(later, sent, seen)).toBe(later);
+  });
+});
+
+describe('linkedIdFromValue', () => {
+  it('reads the empty choice as no link', () => {
+    expect(linkedIdFromValue('')).toBeNull();
+    expect(linkedIdFromValue('song-1')).toBe('song-1');
+  });
+});
+
+describe('selectTaskChange', () => {
+  it('sends the typed fields alone, and no due date that only changed its writing', () => {
+    const seen = task({ dueDate: '2026-05-01T08:00:00.000Z' });
+    const written = payloadFromFormValues({ ...formValuesFromTask(seen), notes: 'Steel' });
+    expect(written).not.toBeNull();
+    expect(selectTaskChange(written ?? seen, seen)).toEqual({ notes: 'Steel' });
   });
 });

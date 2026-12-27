@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { followAnswer, whenAnsweredOrKept } from '../../lib/saving-follow-up.setup';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { useSaveContactDetails, useSignedInMember } from '../../lib/queries/me.queries';
+import { selectTypedFields } from '../../lib/form-values.utils';
 import { Card } from '../atoms/Card';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { ContactDetailsForm } from './ContactDetailsForm';
@@ -20,18 +21,21 @@ export function ContactDetailsCard(): JSX.Element {
       <h3 className="sr-only">{t('account.contactDetails')}</h3>
       <ReadStatus outcome={selectReadOutcome([member])}>
         <ContactDetailsForm
-          initial={{ phone: member.data?.phone ?? '', email: member.data?.email ?? '' }}
+          stored={{ phone: member.data?.phone ?? null, email: member.data?.email ?? null }}
           message={contactMessage}
-          onSubmit={async (values) => {
+          onSubmit={async (contact, seen, onRefused) => {
             setContactMessage(null);
             const saving = saveContactDetails.mutateAsync({
-              phone: values.phone.length === 0 ? null : values.phone,
-              email: values.email.length === 0 ? null : values.email,
+              ...selectTypedFields(contact, seen),
+              seen,
             });
             followAnswer(saving, {
               onKept: () => setContactMessage(t('common.keptOnPhone')),
               onAnswered: () => setContactMessage(t('account.contactDetailsSaved')),
-              onRefused: () => setContactMessage(null),
+              onRefused: () => {
+                setContactMessage(null);
+                onRefused();
+              },
             });
             await whenAnsweredOrKept(saving);
           }}

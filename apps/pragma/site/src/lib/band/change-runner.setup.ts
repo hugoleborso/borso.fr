@@ -1,7 +1,7 @@
 import type { BandCollectionName } from '@domain/read-group.core';
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import type { ApiRoot } from '@domain/stale-scope.core';
-import type { QueryClient } from '@tanstack/react-query';
+import type { Query, QueryClient } from '@tanstack/react-query';
 import { ApiError } from '../api.client';
 import { keepRefusalQuiet } from '../kept-refusal.store';
 import { NetworkDropError } from '../read-batch.core';
@@ -10,6 +10,7 @@ import { canAnswerEndedSession, isEndedSessionBody } from '../session-end.core';
 import { type BandAlert, isOverdue, selectRefusalAlert } from './band-alert.core';
 import type { BandCollections, OpenedCollections } from './band-collections.setup';
 import { readBandListName } from './band-lists.core';
+import { readFromNow } from './confirmed-changes.utils';
 import {
   DELETE_METHOD,
   describeEarlierRow,
@@ -153,21 +154,24 @@ interface Refusal {
 
 const NO_LISTS: ReadonlySet<BandCollectionName> = new Set();
 
+function isList({ queryKey }: Query): boolean {
+  return readBandListName(queryKey) !== null;
+}
+
 // @FollowsBlueprint machine-singleton
 export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
   const { queryClient, memberId, opened, requests, refusals } = settings;
 
   function readAgain(written: string | null, { upToDate, inDoubt }: AnsweredLists): void {
-    void queryClient.invalidateQueries({
-      predicate: ({ queryKey }) => {
-        const name = readBandListName(queryKey);
-        const isInDoubt = name !== null && inDoubt.has(name);
-        const isUpToDate = name !== null && upToDate.has(name);
-        const isWritten =
-          written !== null && selectWrittenRootsBehind(queryKey[0]).includes(written);
-        return isInDoubt || (!isUpToDate && isWritten);
-      },
-    });
+    const isBehind = ({ queryKey }: Query): boolean => {
+      const name = readBandListName(queryKey);
+      const isInDoubt = name !== null && inDoubt.has(name);
+      const isUpToDate = name !== null && upToDate.has(name);
+      const isWritten = written !== null && selectWrittenRootsBehind(queryKey[0]).includes(written);
+      return isInDoubt || (!isUpToDate && isWritten);
+    };
+    void readFromNow(queryClient, { predicate: (query) => isList(query) && isBehind(query) });
+    void queryClient.invalidateQueries({ predicate: (query) => !isList(query) && isBehind(query) });
   }
 
   function finish(attempt: ChangeAttempt, outcome: ChangeOutcome, lists: AnsweredLists): void {
@@ -218,18 +222,16 @@ export function createChangeRunner(settings: ChangeRunnerSettings): RunChange {
         : selectReplacedRefusals(refusals.listOf(memberId), { memberId, madeAt, subject });
     for (const { key } of replaced) refusals.drop(key);
     const upToDate = new Set<BandCollectionName>();
+    const behind = new Set<BandCollectionName>(requests[attempt.request]?.movesMoreRowsOf);
     const isHandedOver = attempt.request === HANDED_OVER;
     for (const mutation of isHandedOver ? [] : changedRows) {
       const rows = opened.rowsByName.get(mutation.collection);
-      const isConfirmed = await rows?.confirm(mutation, answer).then(
-        () => true,
-        () => false,
-      );
-      const isUpToDate = isConfirmed === true;
+      const answered = await rows?.confirm(mutation, answer, madeAt).catch(() => false);
+      const isUpToDate = answered === true;
       if (isUpToDate) upToDate.add(mutation.collection);
-      else upToDate.delete(mutation.collection);
+      else behind.add(mutation.collection);
     }
-    for (const name of requests[attempt.request]?.movesMoreRowsOf ?? []) upToDate.delete(name);
+    for (const name of behind) upToDate.delete(name);
     finish(attempt, { kind: 'accepted', answer }, { upToDate, inDoubt: NO_LISTS });
   }
 

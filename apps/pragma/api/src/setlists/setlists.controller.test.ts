@@ -10,6 +10,7 @@ import {
   testDatabase,
   truncateAllTables,
 } from '../../../test/database-utils';
+import { compositionTable } from '../compositions/compositions.schema';
 import { sessionTable } from '../sessions/sessions.schema';
 import { sessionSetlistTable, setlistEntryTable, setlistTable } from './setlists.schema';
 import { findOrCreateAudienceChoiceSetlist } from './setlists.service';
@@ -74,6 +75,15 @@ function holdSetlistRow(setlistId: string): LockHold {
       .for('update');
 }
 
+function holdEntryRow(entryId: string): LockHold {
+  return async (transaction) =>
+    await transaction
+      .select({ id: setlistEntryTable.id })
+      .from(setlistEntryTable)
+      .where(eq(setlistEntryTable.id, entryId))
+      .for('update');
+}
+
 function holdSessionRow(sessionId: string): LockHold {
   return async (transaction) =>
     await transaction
@@ -116,6 +126,32 @@ async function seed(
     songIds.push((await readJson(songResponse, songEnvelope)).song.id);
   }
   return { setlistId, songIds };
+}
+
+async function openChangeAndDeletion() {
+  const { app, cookieHeader } = await buildAuthenticatedApp();
+  const { setlistId, songIds } = await seed(app, cookieHeader);
+  const [formerSongId, songId] = songIds;
+  const entriesPath = `/api/setlists/${setlistId}/entries`;
+  const { entry } = await readJson(
+    await jsonRequest(app, entriesPath, {
+      method: 'POST',
+      body: { songId: formerSongId },
+      cookieHeader,
+    }),
+    singleEntryEnvelope,
+  );
+  return {
+    entry,
+    deleteSong: async () =>
+      await jsonRequest(app, `/api/songs/${songId}`, { method: 'DELETE', cookieHeader }),
+    changeEntry: async () =>
+      await jsonRequest(app, `${entriesPath}/${entry.id}`, {
+        method: 'PUT',
+        body: { songId },
+        cookieHeader,
+      }),
+  };
 }
 
 async function openSetlistOfThree() {
@@ -779,6 +815,53 @@ describe('setlists controller (back-e2e)', () => {
       cookieHeader,
     });
     expect([append.status, reorder.status, removal.status]).toEqual([404, 404, 404]);
+    expect(await testDatabase().select().from(setlistEntryTable)).toEqual([]);
+  });
+
+  it('answers 404 song-not-found to an entry added with or changed to a song that is gone', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const { setlistId, songIds } = await seed(app, cookieHeader);
+    const entriesPath = `/api/setlists/${setlistId}/entries`;
+    const { entry } = await readJson(
+      await jsonRequest(app, entriesPath, {
+        method: 'POST',
+        body: { songId: songIds[0] },
+        cookieHeader,
+      }),
+      singleEntryEnvelope,
+    );
+    const body = { songId: UNKNOWN_ID };
+    const append = await jsonRequest(app, entriesPath, { method: 'POST', body, cookieHeader });
+    const change = await jsonRequest(app, `${entriesPath}/${entry.id}`, {
+      method: 'PUT',
+      body,
+      cookieHeader,
+    });
+    expect([append.status, await append.json()]).toEqual([404, { error: 'song-not-found' }]);
+    expect([change.status, await change.json()]).toEqual([404, { error: 'song-not-found' }]);
+  });
+
+  it('refuses to change an entry to a song being deleted, and keeps its former song', async () => {
+    const { entry, deleteSong, changeEntry } = await openChangeAndDeletion();
+    const [deletion, change] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable(getTableName(compositionTable)),
+      deleteSong,
+      changeEntry,
+    );
+    expect([deletion.status, change.status]).toEqual([200, 404]);
+    expect(await testDatabase().select().from(setlistEntryTable)).toMatchObject([
+      { id: entry.id, songId: entry.songId },
+    ]);
+  });
+
+  it('deletes an entry with the song it was just changed to', async () => {
+    const { entry, deleteSong, changeEntry } = await openChangeAndDeletion();
+    const [change, deletion] = await runSecondWhileFirstWaitsOnHold(
+      holdEntryRow(entry.id),
+      changeEntry,
+      deleteSong,
+    );
+    expect([change.status, deletion.status]).toEqual([200, 200]);
     expect(await testDatabase().select().from(setlistEntryTable)).toEqual([]);
   });
 

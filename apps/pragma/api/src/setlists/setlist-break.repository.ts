@@ -1,7 +1,10 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
-import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
+import {
+  refuseUnseenChange,
+  type SeenValues,
+} from '@borso/shared/persistence/database/seen-change';
 
 import { setlistBreakTable } from './setlists.schema';
 
@@ -101,6 +104,18 @@ export async function deleteBreakWithin(
     .where(and(eq(setlistBreakTable.id, breakId), eq(setlistBreakTable.setlistId, setlistId)))
     .returning({ id: setlistBreakTable.id });
   return selectDeletionOutcome(deleted.length);
+}
+
+export async function removeBreaksSeenWithin(
+  executor: DatabaseExecutor,
+  setlistId: string,
+  seenIds: readonly string[] | undefined,
+): Promise<SetlistBreakRow[]> {
+  const isSeen = seenIds && inArray(setlistBreakTable.id, [...seenIds]);
+  return await executor
+    .delete(setlistBreakTable)
+    .where(and(eq(setlistBreakTable.setlistId, setlistId), isSeen))
+    .returning(BREAK_PROJECTION);
 }
 
 export async function setBreakPositionWithin(

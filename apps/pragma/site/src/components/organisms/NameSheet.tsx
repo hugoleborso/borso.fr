@@ -1,7 +1,7 @@
 /** @Feature sketches */
 
 import { useForm } from '@tanstack/react-form';
-import type { JSX } from 'react';
+import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../atoms/Button';
 import { Input } from '../atoms/Input';
@@ -14,7 +14,7 @@ export interface NameSheetProps {
   readonly initialName: string;
   readonly isNew: boolean;
   readonly deleteLabel: string;
-  readonly onSave: (name: string) => void;
+  readonly onSave: (name: string, nameSeen: string) => void;
   readonly onDelete: () => void;
   readonly onClose: () => void;
 }
@@ -34,12 +34,13 @@ export function NameSheet({
   onClose,
 }: NameSheetProps): JSX.Element {
   const { t } = useTranslation();
+  const [nameSeen] = useState(initialName);
   const form = useForm({
-    defaultValues: { name: initialName },
+    defaultValues: { name: nameSeen },
     onSubmit: ({ value }) => {
       const name = value.name.trim();
       if (name.length === 0) return;
-      onSave(name);
+      onSave(name, nameSeen);
     },
   });
 

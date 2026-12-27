@@ -123,7 +123,7 @@ function SetlistOrder({ setlistId }: { setlistId: string }): JSX.Element {
             pinnedArea={pinnedArea}
             onReorder={(orderedIds) => reorder.mutate({ setlistId, entryIds: orderedIds })}
             onEnergyChange={(entryId, level) =>
-              updateEntry.mutate({ setlistId, entryId, energy: level })
+              updateEntry.mutate({ setlistId, entryId, energy: level, seen: 'as-shown' })
             }
           />
         </ReadStatus>

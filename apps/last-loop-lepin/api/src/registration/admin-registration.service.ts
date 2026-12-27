@@ -1,10 +1,11 @@
 import { collectAccountsById } from '../auth/auth.service';
 import { getEditionSettings } from '../edition/edition-settings.service';
+import { runInKeptEdition } from '../edition/edition.service';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { buildBibLabel } from '@domain/bib-label.core';
 import { notifyAccounts } from '../notifications/notifications.service';
-import { createConfirmedRunner, getRunner } from '../runner/runner.service';
+import { createConfirmedRunner, findRunner } from '../runner/runner.service';
 import { handOverFreedSeats } from './registration-sweep.service';
 import {
   buildTeamViews,
@@ -16,7 +17,7 @@ import {
   refuseRegistration,
   RegistrationRefusedError,
   type SettledRequest,
-  settleRequestInOneTransaction,
+  settleRequestOfExistingEdition,
   withdrawRequest,
 } from './registration-facts.service';
 import { buildPaymentRefusal } from './registration-failure.core';
@@ -105,15 +106,16 @@ async function listConfirmedAccountIds(request: ShotgunRequestRecord): Promise<r
 
 async function pushBibConfirmed(request: ShotgunRequestRecord, now: Date): Promise<void> {
   if (request.runnerSlug === null || request.paidAt === null) return;
-  const runner = await getRunner(request.editionSlug, request.runnerSlug);
-  if (runner.bib === null) return;
+  const runner = await findRunner(request.editionSlug, request.runnerSlug);
+  const bib = runner?.bib ?? null;
+  if (bib === null) return;
   await notifyAccounts(
     await listConfirmedAccountIds(request),
     {
       kind: 'bib-confirmed',
       requestId: request.id,
       paidAt: request.paidAt,
-      bibLabel: buildBibLabel(runner.bib, request.kind),
+      bibLabel: buildBibLabel(bib, request.kind),
     },
     { occurredAt: now, now },
   );
@@ -132,14 +134,14 @@ async function settlePayment(
   const pending = await getRequestById(requestId);
   const displayName = await selectConfirmedRunnerName(pending);
   const settings = await getEditionSettings(pending.editionSlug);
-  return settleRequestInOneTransaction(requestId, async (executor, request) => {
+  return settleRequestOfExistingEdition(requestId, async (edition, request) => {
     if (!isRequestClaimed(request)) throw refusePayment('request-unclaimed');
     const refusal = selectUnpayableRequestRefusal(request, settings);
     if (refusal !== null) throw refusePayment(refusal);
     const runnerSlug =
       request.runnerSlug ??
       (
-        await createConfirmedRunner(executor, {
+        await createConfirmedRunner(edition.executor, {
           editionSlug: request.editionSlug,
           displayName,
           kind: request.kind,
@@ -196,5 +198,5 @@ export async function markRegistrationWithdrawn(
 }
 
 export async function clearEditionRegistrations(editionSlug: string): Promise<void> {
-  await deleteEditionRegistrations(editionSlug);
+  await runInKeptEdition(editionSlug, deleteEditionRegistrations);
 }

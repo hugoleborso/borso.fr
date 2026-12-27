@@ -123,6 +123,13 @@ const UNSIGNED_REGISTRATION: RegistrationDto = {
   waiver: { currentVersion: '2027-01', acceptedVersion: null, acceptedAt: null },
 };
 
+const WAITING_REGISTRATION: RegistrationDto = {
+  ...UNSIGNED_REGISTRATION,
+  status: 'waitlisted',
+  waitlistPosition: 1,
+  paymentInstructions: null,
+};
+
 interface World {
   readonly edition: RaceEditionDto | null;
   readonly isOrganiser: boolean;
@@ -214,6 +221,20 @@ function openWithoutNetworkForWrites(pathname: string, world: World): LoseNetwor
   };
 }
 
+function refusePushPermission(
+  requestPermission: () => Promise<NotificationPermission> = async () => Promise.resolve('default'),
+): void {
+  vi.stubGlobal('PushManager', vi.fn());
+  vi.stubGlobal('Notification', {
+    permission: 'default',
+    requestPermission,
+  });
+  Object.defineProperty(navigator, 'serviceWorker', {
+    configurable: true,
+    value: { register: async () => Promise.resolve({}), addEventListener: () => undefined },
+  });
+}
+
 const untilDrawn = async () =>
   act(async () => {
     await new Promise((resolve) => {
@@ -236,6 +257,8 @@ function openThenLoseReads(pathname: string, world: World): (path: string) => Pr
     await untilDrawn();
   };
 }
+
+const openTab = async (name: string) => userEvent.click(await screen.findByRole('tab', { name }));
 
 const tap = async (name: string | RegExp) =>
   userEvent.click(await screen.findByRole('button', { name }));
@@ -266,6 +289,7 @@ describe('a write the network refuses', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, 'serviceWorker');
     window.history.pushState(null, '', '/');
   });
 
@@ -736,7 +760,7 @@ describe('a write the network refuses', () => {
     await tap(french.admin.tab.config);
     await tap(french.admin.config.save);
     await loseNetwork();
-    expect(await readAlert()).toBe(french.admin.config['save-failed']);
+    expect(await readAlert()).toBe(NO_CONNECTION);
     await tap(french.admin.config.save);
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -746,7 +770,7 @@ describe('a write the network refuses', () => {
     await tap(tabs.config);
     await tap(french.admin.config.save);
     await loseNetwork();
-    expect(await readAlert()).toBe(french.admin.config['save-failed']);
+    expect(await readAlert()).toBe(NO_CONNECTION);
     await tap(/Augmenter.*olo/);
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -758,7 +782,7 @@ describe('a write the network refuses', () => {
     await tap(tabs.runners);
     await tap(tabs.config);
     await loseNetwork();
-    expect(await readAlert()).toBe(french.admin.config['save-failed']);
+    expect(await readAlert()).toBe(NO_CONNECTION);
     await tap(/Augmenter.*olo/);
     expect(screen.queryByRole('alert')).toBeNull();
     await tap(french.admin.lock.submit);
@@ -846,6 +870,167 @@ describe('a write the network refuses', () => {
     expect((await sheet.findByRole('alert')).textContent).toBe(french.follow.failed);
   });
 
+  it.each([
+    {
+      page: 'the live page',
+      open: '/',
+      world: { ...RACE_DAY, isOrganiser: false },
+      reach: async () => openTab('Coureurs'),
+      bell: { role: 'button', name: french.push.bell['off-registration'] },
+      action: 'Suivre Alice',
+      refusal: french.follow.failed,
+    },
+    {
+      page: 'the follow sheet',
+      open: '/',
+      world: { ...RACE_DAY, isOrganiser: false },
+      reach: async () => {
+        await openTab('Coureurs');
+        await tap(french.follow.sheet.open);
+      },
+      bell: { role: 'switch', name: french.follow.sheet['alert-label'] },
+      action: 'Suivre Alice',
+      refusal: french.follow.failed,
+    },
+    {
+      page: 'the payment page of a waiting runner',
+      open: '/paiement',
+      world: { ...RACE_DAY, isOrganiser: false, registration: WAITING_REGISTRATION },
+      reach: async () => undefined,
+      bell: { role: 'button', name: french.push.bell['off-registration'] },
+      action: french.payment.withdraw,
+      refusal: NO_CONNECTION,
+    },
+  ] as const)(
+    'shows the latest failure alone between the alerts and the other action of $page',
+    async ({ open, world, reach, bell, action, refusal }) => {
+      refusePushPermission();
+      const loseNetwork = openWithoutNetworkForWrites(open, world);
+      await reach();
+      const dialog = screen.queryByRole('dialog');
+      const surface = within(dialog ?? document.body);
+      const listAlerts = () => surface.queryAllByRole('alert').map((alert) => alert.textContent);
+      const pressBell = async () => userEvent.click(await surface.findByRole(bell.role, bell));
+      const act = async () => {
+        const [button] = await surface.findAllByRole('button', { name: action });
+        await userEvent.click(button ?? document.body);
+      };
+      await pressBell();
+      await waitFor(() => {
+        expect(listAlerts()).toEqual([french.push.failed]);
+      });
+      await act();
+      expect(listAlerts()).toEqual([]);
+      await loseNetwork();
+      await waitFor(() => {
+        expect(listAlerts()).toEqual([refusal]);
+      });
+      await pressBell();
+      await waitFor(() => {
+        expect(listAlerts()).toEqual([french.push.failed]);
+      });
+    },
+  );
+
+  it('says the latest failure alone on the live page once the follow sheet is closed', async () => {
+    refusePushPermission();
+    const loseNetwork = openWithoutNetworkForWrites('/', { ...RACE_DAY, isOrganiser: false });
+    const listAlerts = () => screen.queryAllByRole('alert').map((alert) => alert.textContent);
+    await openTab('Coureurs');
+    await tap(french.push.bell['off-registration']);
+    await waitFor(() => {
+      expect(listAlerts()).toEqual([french.push.failed]);
+    });
+    await tap(french.follow.sheet.open);
+    const sheet = within(await screen.findByRole('dialog'));
+    await userEvent.click(sheet.getByRole('button', { name: 'Suivre Alice' }));
+    await loseNetwork();
+    expect((await sheet.findByRole('alert')).textContent).toBe(french.follow.failed);
+    await userEvent.click(sheet.getByRole('switch'));
+    await waitFor(() => {
+      expect(sheet.getByRole('alert').textContent).toBe(french.push.failed);
+    });
+    expect(listAlerts()).toEqual([french.push.failed]);
+    await userEvent.click(sheet.getByRole('button', { name: french.common.action.close }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(listAlerts()).toEqual([french.push.failed]);
+  });
+
+  it('says once on the live page that the alerts failed when the sheet closed before the answer', async () => {
+    const answers: ((permission: NotificationPermission) => void)[] = [];
+    refusePushPermission(
+      async () =>
+        new Promise((resolve) => {
+          answers.push(resolve);
+        }),
+    );
+    openWithoutNetworkForWrites('/', { ...RACE_DAY, isOrganiser: false });
+    await openTab('Coureurs');
+    await tap(french.follow.sheet.open);
+    const sheet = within(await screen.findByRole('dialog'));
+    await userEvent.click(sheet.getByRole('switch'));
+    await waitFor(() => {
+      expect(answers).toHaveLength(1);
+    });
+    await userEvent.click(sheet.getByRole('button', { name: french.common.action.close }));
+    expect(screen.queryByRole('alert')).toBeNull();
+    answers.pop()?.('default');
+    expect(await readAlert()).toBe(french.push.failed);
+    await tap('Suivre Alice');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('drops the refusal of a follow once a runner punches, and not when the question opens', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/', RACE_DAY);
+    const listAlerts = () => screen.queryAllByRole('alert').map((alert) => alert.textContent);
+    const openPunch = async () => tap(french.live.focus.punch);
+    const closePunch = async () => tap(french['self-punch'].dismiss);
+    const [star] = await screen.findAllByRole('button', { name: 'Suivre Alice' });
+    await userEvent.click(star ?? document.body);
+    await loseNetwork();
+    expect(await readAlert()).toBe(french.follow.failed);
+    await openPunch();
+    await closePunch();
+    expect(listAlerts()).toEqual([french.follow.failed]);
+    await openPunch();
+    await tap(french['self-punch']['confirm-action']);
+    expect(listAlerts()).toEqual([]);
+    await loseNetwork();
+    expect(listAlerts()).toEqual([]);
+    await closePunch();
+    expect(listAlerts()).toEqual([french['self-punch'].interrupted]);
+  });
+
+  it('says once on the live page that a punch failed when its dialog closed before the answer', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/', RACE_DAY);
+    await tap(french.live.focus.punch);
+    await tap(french['self-punch']['confirm-action']);
+    await tap(french['self-punch'].dismiss);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    await loseNetwork();
+    expect(await readAlert()).toBe(french['self-punch'].interrupted);
+    await tap(french.live.focus.punch);
+    expect(screen.queryByRole('alert')).toBeNull();
+    await tap(french['self-punch']['confirm-action']);
+    await tap(french['self-punch'].dismiss);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('blames the server in the punch dialog, and never the runner, when a punch fails on it', async () => {
+    openWithoutNetworkForWrites('/', RACE_DAY);
+    const answerRead = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) =>
+      init?.method === 'POST'
+        ? Response.json({ error: 'internal' }, { status: 500 })
+        : answerRead(input, init),
+    );
+    await tap(french.live.focus.punch);
+    await tap(french['self-punch']['confirm-action']);
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(await dialog.findByText(french['self-punch'].interrupted)).toBeDefined();
+  });
+
   it('shows one failure at a time to an organiser, the latest', async () => {
     const loseNetwork = openWithoutNetworkForWrites('/admin', {
       ...RACE_DAY,
@@ -887,10 +1072,10 @@ describe('a write the network refuses', () => {
     await tap(french.payment.sign);
     await loseNetwork();
     const panel = () => within(screen.getByRole('tabpanel'));
-    expect((await panel().findByRole('alert')).textContent).toBe(GENERIC_FAILURE);
+    expect((await panel().findByRole('alert')).textContent).toBe(NO_CONNECTION);
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     await openTab(new RegExp(french.payment.transfer));
-    expect(await readAlert()).toBe(GENERIC_FAILURE);
+    expect(await readAlert()).toBe(NO_CONNECTION);
     await openTab(new RegExp(french.payment['waiver-tab']));
     await tap(french.payment.sign);
     expect(screen.queryByRole('alert')).toBeNull();
@@ -908,7 +1093,7 @@ describe('a write the network refuses', () => {
     );
     await tap(french.payment.withdraw);
     await loseNetwork();
-    expect(await readAlert()).toBe(GENERIC_FAILURE);
+    expect(await readAlert()).toBe(NO_CONNECTION);
     expect(within(screen.getByRole('tabpanel')).queryByRole('alert')).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildVoteBoard, readMemberPoints, selectClosingProposal } from './voting.utils';
+import { buildVoteBoard, readMemberPoints } from './voting.utils';
 
 const VOTING = { status: 'voting', targetSongCount: 2 } as const;
 
@@ -50,17 +50,5 @@ describe('buildVoteBoard', () => {
   it('aims at the usual number of songs when the setlist names none', () => {
     const board = buildVoteBoard({ status: 'locked', targetSongCount: null }, [], 'ada');
     expect(board).toMatchObject({ status: 'locked', targetSongCount: 15 });
-  });
-});
-
-describe('selectClosingProposal', () => {
-  it('proposes nothing before the board is read, nor before the first vote', () => {
-    expect(selectClosingProposal(undefined)).toBeUndefined();
-    expect(selectClosingProposal(buildVoteBoard(VOTING, [], 'ada'))).toBeUndefined();
-  });
-
-  it('proposes the songs with votes', () => {
-    const board = buildVoteBoard(VOTING, [vote('ada', 'song-a', 2)], 'ada');
-    expect(selectClosingProposal(board)).toBeDefined();
   });
 });

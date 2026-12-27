@@ -156,11 +156,11 @@ async function retireRaceEdition(): Promise<void> {
 async function applyRegistrationFixture(now: Date): Promise<SeedResult> {
   const plan = planRegistrationFixture(now);
   await retireRaceEdition();
-  await clearEditionRegistrations(REGISTRATION_EDITION_SLUG);
   await clearEditionRunners(REGISTRATION_EDITION_SLUG);
   await seedEdition(
     buildFixtureEdition(plan.raceWindow, REGISTRATION_EDITION_SLUG, REGISTRATION_EDITION_NAME),
   );
+  await clearEditionRegistrations(REGISTRATION_EDITION_SLUG);
   const existing = await getEditionSettings(REGISTRATION_EDITION_SLUG);
   await seedEditionSettings(
     {

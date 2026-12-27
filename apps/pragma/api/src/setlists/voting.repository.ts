@@ -1,13 +1,11 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
-import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
-
 import {
-  setlistBreakTable,
-  setlistEntryTable,
-  setlistTable,
-  setlistVoteTable,
-} from './setlists.schema';
+  refuseUnseenChange,
+  type SeenValues,
+} from '@borso/shared/persistence/database/seen-change';
+import { claimSetlistWithin } from './setlists.repository';
+import { setlistEntryTable, setlistTable, setlistVoteTable } from './setlists.schema';
 
 export interface VoteRow {
   setlistId: string;
@@ -98,12 +96,23 @@ export async function deleteVoteWithin(
 export async function deleteVotesOfMember(
   executor: DatabaseExecutor,
   memberId: string,
-): Promise<void> {
-  await executor.delete(setlistVoteTable).where(eq(setlistVoteTable.memberId, memberId));
+): Promise<number> {
+  const deleted = await executor
+    .delete(setlistVoteTable)
+    .where(eq(setlistVoteTable.memberId, memberId))
+    .returning({ songId: setlistVoteTable.songId });
+  return deleted.length;
 }
 
-export async function deleteVotesOfSong(executor: DatabaseExecutor, songId: string): Promise<void> {
-  await executor.delete(setlistVoteTable).where(eq(setlistVoteTable.songId, songId));
+export async function deleteVotesOfSong(
+  executor: DatabaseExecutor,
+  songId: string,
+): Promise<number> {
+  const deleted = await executor
+    .delete(setlistVoteTable)
+    .where(eq(setlistVoteTable.songId, songId))
+    .returning({ songId: setlistVoteTable.songId });
+  return deleted.length;
 }
 
 interface ProposedEntry {
@@ -112,14 +121,12 @@ interface ProposedEntry {
   readonly position: number;
 }
 
-export async function replaceEntriesWithProposalWithin(
+export async function insertProposalWithin(
   executor: DatabaseExecutor,
   setlistId: string,
   proposed: readonly ProposedEntry[],
   status: string,
 ): Promise<void> {
-  await executor.delete(setlistEntryTable).where(eq(setlistEntryTable.setlistId, setlistId));
-  await executor.delete(setlistBreakTable).where(eq(setlistBreakTable.setlistId, setlistId));
   if (proposed.length > 0) {
     await executor
       .insert(setlistEntryTable)
@@ -139,12 +146,7 @@ export async function updateVoteSettings(
   seen?: SeenValues,
 ): Promise<number> {
   return await getDatabase().transaction(async (executor) => {
-    const [stored] = await executor
-      .update(setlistTable)
-      .set({ name: sql`${setlistTable.name}` })
-      .where(eq(setlistTable.id, setlistId))
-      .returning({ status: setlistTable.status, targetSongCount: setlistTable.targetSongCount });
-    refuseUnseenChange(seen, settings, stored ?? {});
+    refuseUnseenChange(seen, settings, (await claimSetlistWithin(executor, setlistId)) ?? {});
     const updated = await executor
       .update(setlistTable)
       .set(settings)

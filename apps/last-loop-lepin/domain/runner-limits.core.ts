@@ -1,4 +1,5 @@
 export const MAXIMUM_RUNNER_NAME_LENGTH = 120;
+export const MINIMUM_RUNNER_SLUG_LENGTH = 2;
 export const MAXIMUM_RUNNER_SLUG_LENGTH = 64;
 
 export const MINIMUM_BIB = 1;

@@ -54,6 +54,8 @@ const MODE_LABEL_KEYS = {
 interface PasswordSignInFormProps {
   readonly initialEmail: string;
   readonly onForgotten: (typedEmail: string) => void;
+  readonly isLatestAction: boolean;
+  readonly onAttempt: () => void;
   readonly onSignedIn?: () => void;
 }
 
@@ -61,6 +63,8 @@ interface PasswordSignInFormProps {
 export function PasswordSignInForm({
   initialEmail,
   onForgotten,
+  isLatestAction,
+  onAttempt,
   onSignedIn,
 }: PasswordSignInFormProps) {
   const { t } = useTranslation();
@@ -82,6 +86,7 @@ export function PasswordSignInForm({
   const form = useForm({
     defaultValues: { email: initialEmail, password: '', displayName: '', newPassword: '' },
     onSubmit: ({ value }) => {
+      onAttempt();
       submitByMode[mode](value);
     },
   });
@@ -188,7 +193,7 @@ export function PasswordSignInForm({
           </form.Field>
         </Show>
       </div>
-      {listPresent(failure).map((error) => (
+      {listPresent(isLatestAction ? failure : null).map((error) => (
         <Fragment key="password-sign-in-error">
           <ShrinkingGap />
           <ErrorText>{t(selectSignInErrorKey(error), SIGN_IN_ERROR_VALUES)}</ErrorText>

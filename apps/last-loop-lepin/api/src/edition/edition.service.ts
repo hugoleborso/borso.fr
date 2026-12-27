@@ -1,6 +1,6 @@
 import { DEFAULT_INTERVAL_MINUTES, isEditionScheduleOrdered } from '@domain/edition-limits.core';
 import { type GpxTrack, parseGpx } from '../helpers/gpx/gpx.core';
-import type { DatabaseExecutor } from '../database/client';
+import type { DatabaseExecutor, DatabaseTransaction } from '../database/client';
 import { computeSunriseSunset } from '../helpers/sun/sun.core';
 import {
   type EditionFields,
@@ -14,6 +14,8 @@ import {
   findEditionBySlug,
   findEditionForUpdate,
   didInsertEdition,
+  keepEditionWithin,
+  type KeptEdition,
   listEditions,
   didUpdateEditionInSetup,
   runInOneTransaction,
@@ -25,6 +27,7 @@ import type { GpxMetadata, RaceEdition } from './edition.types';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
+export { hasEdition, keepEditionWithin, type KeptEdition } from './edition.repository';
 export { EDITION_ENDS_BEFORE_START_REASON } from '@domain/edition-limits.core';
 export { EDITION_PART_CHANGED_ERROR } from '@domain/edition-merge.core';
 
@@ -143,6 +146,24 @@ export async function lockEdition(executor: DatabaseExecutor, slug: string): Pro
   if (edition === null) throw new EditionNotFoundError(`edition "${slug}" not found`);
   addWideEventFields({ 'edition.slug': edition.slug, 'edition.status': edition.status });
   return edition;
+}
+
+export async function requireEditionWithin(
+  executor: DatabaseTransaction,
+  slug: string,
+): Promise<KeptEdition> {
+  const edition = await keepEditionWithin(executor, slug);
+  if (edition === null) throw new EditionNotFoundError(`edition "${slug}" not found`);
+  return edition;
+}
+
+export async function runInKeptEdition<Result>(
+  slug: string,
+  work: (edition: KeptEdition) => Promise<Result>,
+): Promise<Result> {
+  return await runInOneTransaction(async (executor) =>
+    work(await requireEditionWithin(executor, slug)),
+  );
 }
 
 export async function getEditionOrNull(slug: string): Promise<RaceEdition | null> {

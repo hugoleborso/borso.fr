@@ -62,12 +62,12 @@ function RenameForm({ title, sentence }: RenameFormProps): JSX.Element {
       <input
         aria-label={title}
         type="button"
-        onClick={() => rename.mutate({ id: 'task-1', title })}
+        onClick={() => rename.mutate({ id: 'task-1', title, seen: 'as-shown' })}
       />
       <input
         aria-label={`${title} 2`}
         type="button"
-        onClick={() => rename.mutate({ id: 'task-2', title })}
+        onClick={() => rename.mutate({ id: 'task-2', title, seen: 'as-shown' })}
       />
       {rename.error === null || sentence === undefined ? null : (
         <FailureSentence error={rename.error}>{sentence}</FailureSentence>
@@ -81,7 +81,7 @@ function ArtistForm(): JSX.Element {
   const isRead = useSongsList().data !== undefined;
   if (!isRead) return <p>Reading</p>;
   return (
-    <button type="button" onClick={() => mutate({ id: 'song-1', artist: 'Ohm' })}>
+    <button type="button" onClick={() => mutate({ id: 'song-1', artist: 'Ohm', seen: 'as-shown' })}>
       Ohm
     </button>
   );
@@ -94,7 +94,7 @@ function SourceTracksForm(): JSX.Element {
   return (
     <button
       type="button"
-      onClick={() => mutate({ id: 'song-1', sourceTracks: TRACKS.toReversed() })}
+      onClick={() => mutate({ id: 'song-1', sourceTracks: TRACKS.toReversed(), seen: 'as-shown' })}
     >
       Reorder
     </button>

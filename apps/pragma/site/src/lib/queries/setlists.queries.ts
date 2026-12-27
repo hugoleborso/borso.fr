@@ -105,19 +105,25 @@ export function useCreateSetlist() {
   return useBandChange(createSetlist);
 }
 
+interface SetlistRename {
+  readonly setlistId: string;
+  readonly name: string;
+  readonly nameSeen: string;
+}
+
 // @FollowsBlueprint query-band-change
 export function useRenameSetlist() {
   const { setlists } = readBand().collections;
-  return useBandChange(
-    ({ setlistId, name }: { readonly setlistId: string; readonly name: string }) =>
-      changeBandRow('renameSetlist', 'setlists', setlistId, {
-        patch: { name },
-        draw: () => {
-          setlists.update(setlistId, (setlist) => {
-            Object.assign(setlist, { name });
-          });
-        },
-      }),
+  return useBandChange(({ setlistId, name, nameSeen }: SetlistRename) =>
+    changeBandRow('renameSetlist', 'setlists', setlistId, {
+      patch: { name },
+      draw: () => {
+        setlists.update(setlistId, (setlist) => {
+          Object.assign(setlist, { name });
+        });
+      },
+      seen: { name: nameSeen },
+    }),
   );
 }
 
@@ -144,6 +150,7 @@ export function useLinkSetlistToSession() {
           Object.assign(setlist, linkToSession(setlist, place));
         });
       },
+      seen: 'as-shown',
       input: { sessionId },
     }),
   );
@@ -159,6 +166,7 @@ export function unlinkSetlist({ setlistId, sessionId }: SessionLink): BandChange
         Object.assign(setlist, unlinkFromSession(setlist, sessionId));
       });
     },
+    seen: 'as-shown',
     input: { sessionId },
   });
 }

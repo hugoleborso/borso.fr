@@ -9,6 +9,7 @@ import { UPLOAD_URL_EXPIRES_SECONDS } from '../uploads/uploads.types';
 export const CONCERT_REGISTRATION_REFUSALS = [
   'not-an-upcoming-concert',
   'not-a-concert',
+  'empty-update',
   'already-registered',
   'disposable-email',
   'invalid-registration-token',

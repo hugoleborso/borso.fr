@@ -108,7 +108,10 @@ export function SongEditPage(): JSX.Element {
           navigateTo(`/catalog/${newSongId}`, { replace: true }),
         );
       } else {
-        const change = value.seenSong === null ? body : describeSongChange(body, value.seenSong);
+        const change =
+          value.seenSong === null
+            ? { ...body, seen: { ...BLANK_SONG_DRAFT }, sourceTracksSeen: [] }
+            : describeSongChange(body, value.seenSong);
         if (change !== null) updateSong.mutate({ id: songId, ...change });
         returnTo(`/catalog/${songId}`);
       }

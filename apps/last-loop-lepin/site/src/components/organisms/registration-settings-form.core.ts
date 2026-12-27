@@ -271,3 +271,12 @@ export function hasInvalidField(
 export function hasInvalidPrice(invalidFields: ReadonlySet<SettingsFieldName>): boolean {
   return invalidFields.has('price') || invalidFields.has('relayPrice');
 }
+
+export type PaymentLabelRoom = 'clear' | 'none';
+
+export function selectPaymentLabelRoom(
+  invalidFields: ReadonlySet<SettingsFieldName>,
+): PaymentLabelRoom {
+  const isRowAboveIban = hasInvalidPrice(invalidFields) || invalidFields.has('payeeIban');
+  return isRowAboveIban && invalidFields.has('whatsappUrl') ? 'none' : 'clear';
+}

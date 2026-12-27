@@ -2,7 +2,7 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
-import { refuseUnseenChange } from '../helpers/persistence/seen-change.core';
+import { refuseUnseenChange } from '@borso/shared/persistence/database/seen-change';
 import {
   lineupOverrideSchema,
   type SetlistEntryPersistedUpdate,
@@ -125,41 +125,55 @@ export async function listAllEntries(): Promise<SetlistEntryRow[]> {
   return rows.map((row) => rowToEntry(row));
 }
 
-export async function updateEntry(
+export async function updateEntryWithin(
+  executor: DatabaseExecutor,
   setlistId: string,
   entryId: string,
   { seen, ...updates }: SetlistEntryPersistedUpdate,
 ): Promise<SetlistEntryRow | null> {
-  return await getDatabase().transaction(async (executor) => {
-    const isEntryOfSetlist = and(
-      eq(setlistEntryTable.id, entryId),
-      eq(setlistEntryTable.setlistId, setlistId),
-    );
-    const [stored] = await executor
-      .update(setlistEntryTable)
-      .set({ notes: sql`${setlistEntryTable.notes}` })
-      .where(isEntryOfSetlist)
-      .returning(ENTRY_PROJECTION);
-    refuseUnseenChange(seen, updates, stored === undefined ? {} : rowToEntry(stored));
-    const [row] = await executor
-      .update(setlistEntryTable)
-      .set(encodeEntryUpdate(updates))
-      .where(isEntryOfSetlist)
-      .returning(ENTRY_PROJECTION);
-    return row === undefined ? null : rowToEntry(row);
-  });
+  const isEntryOfSetlist = and(
+    eq(setlistEntryTable.id, entryId),
+    eq(setlistEntryTable.setlistId, setlistId),
+  );
+  const [stored] = await executor
+    .update(setlistEntryTable)
+    .set({ notes: sql`${setlistEntryTable.notes}` })
+    .where(isEntryOfSetlist)
+    .returning(ENTRY_PROJECTION);
+  refuseUnseenChange(seen, updates, stored === undefined ? {} : rowToEntry(stored));
+  const [row] = await executor
+    .update(setlistEntryTable)
+    .set(encodeEntryUpdate(updates))
+    .where(isEntryOfSetlist)
+    .returning(ENTRY_PROJECTION);
+  return row === undefined ? null : rowToEntry(row);
 }
 
-export async function deleteEntryWithin(
+export async function deleteEntriesWithin(
   executor: DatabaseExecutor,
   setlistId: string,
-  entryId: string,
+  entryIds: readonly string[],
 ): Promise<DeletionOutcome> {
   const deleted = await executor
     .delete(setlistEntryTable)
-    .where(and(eq(setlistEntryTable.id, entryId), eq(setlistEntryTable.setlistId, setlistId)))
+    .where(
+      and(inArray(setlistEntryTable.id, [...entryIds]), eq(setlistEntryTable.setlistId, setlistId)),
+    )
     .returning({ id: setlistEntryTable.id });
   return selectDeletionOutcome(deleted.length);
+}
+
+export async function removeEntriesSeenWithin(
+  executor: DatabaseExecutor,
+  setlistId: string,
+  seenIds: readonly string[] | undefined,
+): Promise<SetlistEntryRow[]> {
+  const isSeen = seenIds && inArray(setlistEntryTable.id, [...seenIds]);
+  const removed = await executor
+    .delete(setlistEntryTable)
+    .where(and(eq(setlistEntryTable.setlistId, setlistId), isSeen))
+    .returning(ENTRY_PROJECTION);
+  return removed.map((row) => rowToEntry(row));
 }
 
 export async function setEntryPositionWithin(

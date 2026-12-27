@@ -2,8 +2,10 @@ import { sql } from 'drizzle-orm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import {
+  holdWritesToTable,
   openConnectionsForConcurrentRequests,
   organiserSessionCookie,
+  runSecondWhileFirstWaitsOnHold,
   runWithWritesToTableHeld,
   sessionCookieFor,
   truncateAllTables,
@@ -19,6 +21,7 @@ import {
 } from '../../../test/registration-utils';
 import { createApp } from '../app';
 import { getDatabase } from '../database/client';
+import { listEditionRequests } from './registration.repository';
 
 const failures = vi.hoisted(() => ({ reportTaggedFailure: vi.fn() }));
 vi.mock(import('../helpers/observability/error-reporting.adapter'), async (importOriginal) => ({
@@ -110,6 +113,24 @@ describe('registration controller', () => {
       error: 'shotgun-not-open',
       opensAt: SHOTGUN_OPENS_AT.toISOString(),
     });
+  });
+
+  it('answers a click while another click of the edition is still being written', async () => {
+    const camille = await signInRunner(app, 'camille');
+    const louis = await signInRunner(app, 'louis');
+    await openConnectionsForConcurrentRequests();
+    const [held, later] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('teams'),
+      async () => await click(camille, { kind: 'relay', teamName: 'Les Lacs' }),
+      async () => {
+        const answer = await click(louis);
+        return { status: answer.status, recorded: await listEditionRequests(REGISTRATION_EDITION) };
+      },
+    );
+    expect(held.status).toBe(201);
+    expect(later.status).toBe(201);
+    expect(later.recorded).toEqual([expect.objectContaining({ kind: 'solo' })]);
+    expect(await listEditionRequests(REGISTRATION_EDITION)).toHaveLength(2);
   });
 
   it('tags a refused click and a click whose commit keeps conflicting for the shotgun alert', async () => {
@@ -229,6 +250,61 @@ describe('registration controller', () => {
     });
     expect(answer.status).toBe(200);
     expect(await answer.json()).toMatchObject({ profile: COMPLETE_PROFILE });
+  });
+
+  it('keeps the profile fields a change does not name', async () => {
+    const cookie = await signInRunner(app, 'camille');
+    const answer = await app.request('/api/me/profile', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({ phone: '+33 6 98 76 54 32' }),
+    });
+    expect(answer.status).toBe(200);
+    expect(await answer.json()).toMatchObject({
+      profile: { ...COMPLETE_PROFILE, phone: '+33 6 98 76 54 32' },
+    });
+  });
+
+  it('refuses the second of two changes of one detail, and takes it once its author saw the first', async () => {
+    const cookie = await signInRunner(app, 'camille');
+    const change = async (phone: string, seen: string | null) =>
+      await app.request('/api/me/profile', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', cookie },
+        body: JSON.stringify({ phone, seen: { phone: seen } }),
+      });
+    const { phone: opened } = COMPLETE_PROFILE;
+
+    expect((await change('+33 6 11 11 11 11', opened)).status).toBe(200);
+    const refused = await change('+33 6 22 22 22 22', opened);
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toEqual({ error: 'change-conflict', fields: ['phone'] });
+    const read = await app.request('/api/me/profile', { headers: { cookie } });
+    expect(await read.json()).toMatchObject({ profile: { phone: '+33 6 11 11 11 11' } });
+    expect((await change('+33 6 22 22 22 22', '+33 6 11 11 11 11')).status).toBe(200);
+  });
+
+  it('refuses the second of two changes of one detail sent at once, and keeps the first', async () => {
+    const cookie = await signInRunner(app, 'camille');
+    const change = async (phone: string) =>
+      await app.request('/api/me/profile', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', cookie },
+        body: JSON.stringify({ phone, seen: { phone: COMPLETE_PROFILE.phone } }),
+      });
+
+    const answers = await runSecondWhileFirstWaitsOnHold(
+      async (transaction) =>
+        await transaction.execute(
+          sql`SELECT id FROM accounts WHERE id = ${testAccount('camille').id} FOR UPDATE`,
+        ),
+      async () => await change('+33 6 11 11 11 11'),
+      async () => await change('+33 6 22 22 22 22'),
+    );
+
+    expect(answers.map(({ status }) => status)).toEqual([200, 409]);
+    const read = await app.request('/api/me/profile', { headers: { cookie } });
+    expect(await read.json()).toMatchObject({ profile: { phone: '+33 6 11 11 11 11' } });
   });
 
   it('asks for a signed-in account before reading a profile', async () => {

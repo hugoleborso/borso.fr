@@ -1,6 +1,6 @@
 import type { SeatStatus } from '@domain/seat-allocation.core';
 import type { EditionSettings } from '../edition/edition-settings.service';
-import type { DatabaseExecutor } from '../database/client';
+import type { KeptEdition } from '../edition/edition.service';
 import {
   type EditionAllocation,
   readEditionAllocation,
@@ -43,58 +43,58 @@ interface FormerPlace {
 }
 
 async function dropTeamOfWithin(
-  executor: DatabaseExecutor,
+  edition: KeptEdition,
   request: ShotgunRequestRecord,
 ): Promise<void> {
-  if (request.teamId !== null) await deleteTeamWithin(executor, request.teamId);
+  if (request.teamId !== null) await deleteTeamWithin(edition, request.teamId);
 }
 
 // @FollowsBlueprint service-orchestration
 export async function releaseFormerPlaceWithin(
-  executor: DatabaseExecutor,
+  edition: KeptEdition,
   former: FormerPlace,
 ): Promise<void> {
-  if (await hasParticipantClaimOnForUpdate(executor, former.request.id)) return;
+  if (await hasParticipantClaimOnForUpdate(edition.executor, former.request.id)) return;
   if (!former.hadEnded) {
-    await updateShotgunRequest(executor, former.request.id, {
+    await updateShotgunRequest(edition, former.request.id, {
       teamId: null,
       paymentReference: null,
     });
-    await dropTeamOfWithin(executor, former.request);
+    await dropTeamOfWithin(edition, former.request);
     return;
   }
   const isDeleted = await didDeleteMoneylessEndedRequestWithin(
-    executor,
+    edition,
     former.request.id,
     former.accountId,
   );
-  if (isDeleted) await dropTeamOfWithin(executor, former.request);
+  if (isDeleted) await dropTeamOfWithin(edition, former.request);
 }
 
 async function takeEndedPlaceWithin(
-  executor: DatabaseExecutor,
+  edition: KeptEdition,
   claim: ParticipantClaim,
   settings: EditionSettings,
   now: Date,
 ): Promise<HeldPlace> {
-  const held = await findHeldPlaceWithin(executor, claim.editionSlug, claim.accountId);
+  const held = await findHeldPlaceWithin(edition.executor, claim.editionSlug, claim.accountId);
   if (held === null) throw new PlaceRaceError('the participant claim vanished before the read');
-  const allocation = await readEditionAllocation(settings, now, executor);
+  const allocation = await readEditionAllocation(settings, now, edition.executor);
   if (!isPlaceEnded(getHeldPlaceStatus(allocation, held))) {
     throw refuseRegistration('already-registered');
   }
-  refuseOnRace(await didMoveParticipantClaim(executor, claim, held.request.id));
+  refuseOnRace(await didMoveParticipantClaim(edition, claim, held.request.id));
   addWideEventFields({ 'registration.replaced_request_id': held.request.id });
   return held;
 }
 
 // @FollowsBlueprint service-orchestration
 export async function claimAccountPlaceWithin(
-  executor: DatabaseExecutor,
+  edition: KeptEdition,
   claim: ParticipantClaim,
   settings: EditionSettings,
   now: Date,
 ): Promise<HeldPlace | null> {
-  if (await didClaimParticipation(executor, claim)) return null;
-  return takeEndedPlaceWithin(executor, claim, settings, now);
+  if (await didClaimParticipation(edition, claim)) return null;
+  return takeEndedPlaceWithin(edition, claim, settings, now);
 }

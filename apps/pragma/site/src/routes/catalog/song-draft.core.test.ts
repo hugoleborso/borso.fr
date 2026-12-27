@@ -396,6 +396,10 @@ function typeSeconds(durationSeconds: number | null) {
   });
 }
 
+function seenOf({ sourceTracks: _sourceTracks, ...seen }: Song) {
+  return seen;
+}
+
 describe('what a save of the song form names', () => {
   const second = { ...SOURCE_TRACK, deezerTrackId: '2100', durationSeconds: 108 };
   const mashup = {
@@ -436,27 +440,30 @@ describe('what a save of the song form names', () => {
     expect(saveAfter(summed, removeSecond)).toEqual({
       sourceTracks: [SOURCE_TRACK],
       sourceTracksSeen: [SOURCE_TRACK.deezerTrackId, second.deezerTrackId],
-      seen: {},
+      seen: seenOf(summed),
     });
     expect(saveAfter(typed, removeSecond)).toEqual({
       sourceTracks: [SOURCE_TRACK],
       sourceTracksSeen: [SOURCE_TRACK.deezerTrackId, second.deezerTrackId],
-      seen: {},
+      seen: seenOf(typed),
     });
   });
 
   it('names the duration a member typed with the one they saw, even when they type the sum itself', () => {
     expect(saveAfter(summed, typeSeconds(330))).toEqual({
       durationSeconds: 330,
-      seen: { durationSeconds: 400 },
+      sourceTracksSeen: ['92720046', '2100'],
+      seen: seenOf(summed),
     });
     expect(saveAfter(summed, typeSeconds(400))).toEqual({
       durationSeconds: 400,
-      seen: { durationSeconds: 400 },
+      sourceTracksSeen: ['92720046', '2100'],
+      seen: seenOf(summed),
     });
     expect(saveAfter(typed, typeSeconds(null))).toEqual({
       durationSeconds: null,
-      seen: { durationSeconds: 330 },
+      sourceTracksSeen: ['92720046', '2100'],
+      seen: seenOf(typed),
     });
   });
 
@@ -465,7 +472,8 @@ describe('what a save of the song form names', () => {
     expect(renamed).toEqual({
       artist: 'Volt',
       album: null,
-      seen: { artist: 'The Embers', album: 'Embers' },
+      sourceTracksSeen: [],
+      seen: seenOf(API_SONG),
     });
     expect(saveAfter(API_SONG, (draft) => draft)).toBeNull();
     expect(

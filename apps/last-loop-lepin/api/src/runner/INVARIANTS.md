@@ -12,3 +12,9 @@ Held by: `runner.service.test.ts` › createRunner answers RunnerBibTakenError t
 
 - A confirmed runner takes the lowest free bib of its kind, solo from 1 and relay after the relay offset, and two confirmations at once never share one.
 Held by: `runner.service.test.ts` › createConfirmedRunner gives two simultaneous confirmations two different bibs
+
+- Every name the runner form accepts gives a runner with a valid slug of its own.
+Held by: `runner.controller.test.ts` › accepts every name the form accepts, each under a valid slug of its own
+
+- A name that keeps fewer than two letters or digits, such as emoji, gives a plain word as slug.
+Held by: `domain/runner-slug.core.test.ts` › falls back to a plain word for %s, which keeps fewer than two slug characters

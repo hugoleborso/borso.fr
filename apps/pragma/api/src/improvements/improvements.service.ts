@@ -9,13 +9,13 @@ import {
   type ImprovementRow,
   deleteImprovement,
   deleteVote,
+  didUpsertVote,
   findImprovementById,
   insertImprovement,
   listImprovements,
   listVotes,
   listVotesForImprovement,
   updateImprovement,
-  upsertVote,
 } from './improvements.repository';
 import type { improvementCreateSchema, improvementUpdateSchema } from './improvements.schema';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
@@ -97,7 +97,7 @@ export async function castVote(
 ): Promise<ImprovementView | null> {
   const row = await findImprovementById(improvementId);
   if (row === null) return null;
-  await upsertVote(improvementId, memberId, now);
+  if (!(await didUpsertVote(improvementId, memberId, now))) return null;
   return await withTally(row, memberId);
 }
 

@@ -3,7 +3,12 @@ import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { jsonRequest } from '../../../test/auth-utils';
-import { testDatabase, truncateAllTables } from '../../../test/database-utils';
+import {
+  holdWritesToTable,
+  runSecondWhileFirstWaitsOnHold,
+  testDatabase,
+  truncateAllTables,
+} from '../../../test/database-utils';
 import {
   type AssistantBand,
   callTool,
@@ -329,6 +334,25 @@ describe('setlists tools (back-e2e)', () => {
     });
   });
 
+  it('names the setlist it created when one of its songs is being deleted', async () => {
+    const band = await prepareAssistantBand();
+    const songId = await createSong(band, 'Creep');
+
+    const [, refused] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('composition'),
+      async () => await callTool(band.assistant, 'delete', { kind: 'song', id: songId }),
+      async () =>
+        await callTool(band.assistant, 'save_setlist', { name: 'Saturday', songs: [songId] }),
+    );
+
+    const [setlist] = await testDatabase().select().from(setlistTable);
+    expect(refused).toEqual({
+      isError: true,
+      body: { error: 'song-not-found', setlistId: setlist?.id },
+    });
+    expect(await testDatabase().select().from(setlistEntryTable)).toEqual([]);
+  });
+
   it('pushes each setlist change to the other members only', async () => {
     const band = await prepareAssistantBand();
     const songId = await createSong(band, 'Creep');
@@ -348,6 +372,44 @@ describe('setlists tools (back-e2e)', () => {
       [deviceEndpoint('lea-phone'), `setlist:${setlistId}`],
       [deviceEndpoint('lea-phone'), `setlist:${setlistId}`],
     ]);
+  });
+
+  it('takes the line-up of an entry as the assistant read it, two instruments and a member sitting out included', async () => {
+    const band = await prepareAssistantBand();
+    const songId = await createSong(band, 'Creep');
+    await seedInstrument(band.hugo, { name: 'Guitare', family: 'harmonic' });
+    await seedInstrument(band.hugo, { name: 'Chant', family: 'vocal' });
+    await callTool(band.assistant, 'save_song', {
+      song: songId,
+      defaultLineup: { Léa: ['Guitare', 'Chant'], Hugo: null },
+    });
+    const setlistId = await createSetlist(band, { songs: ['Creep'] });
+    const lineupsSchema = z.object({
+      entries: z.array(z.object({ lineup: z.unknown(), lineupOverride: z.unknown().optional() })),
+    });
+    const read = async () =>
+      lineupsSchema.parse(
+        (await callTool(band.assistant, 'get_setlist', { setlist: setlistId })).body,
+      ).entries[0];
+    const change = async (lineupOverride: object | null) =>
+      await callTool(band.assistant, 'update_setlist_entry', {
+        setlist: setlistId,
+        entry: songId,
+        lineupOverride,
+        seen: { lineupOverride: (await read())?.lineupOverride ?? null },
+      });
+
+    expect(await read()).toEqual({
+      lineup: { Léa: ['Guitare', 'Chant'], Hugo: [] },
+    });
+    const first = await change({ Léa: ['Chant', 'Guitare'], Hugo: null });
+    const second = await change({ Hugo: 'Chant' });
+
+    expect([first.isError, second.isError]).toEqual([false, false]);
+    expect(await read()).toEqual({
+      lineup: { Léa: ['Guitare', 'Chant'], Hugo: 'Chant' },
+      lineupOverride: { Hugo: 'Chant' },
+    });
   });
 
   it('adds a break after a song by title, reads it back in place, renames it and removes it', async () => {

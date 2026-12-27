@@ -9,6 +9,7 @@ import { OutreachTemplateSheet } from './OutreachTemplateSheet';
 
 export interface OutreachTemplateActionProps {
   readonly template: string;
+  readonly stored: string | null;
   readonly isOpen: boolean;
   readonly onOpenChange: (isOpen: boolean) => void;
   readonly saving: ReturnType<typeof useSaveOutreachTemplate>;
@@ -17,6 +18,7 @@ export interface OutreachTemplateActionProps {
 // @FollowsBlueprint organism-presentational
 export function OutreachTemplateAction({
   template,
+  stored,
   isOpen,
   onOpenChange,
   saving,
@@ -34,16 +36,19 @@ export function OutreachTemplateAction({
       </Button>
       {isOpen ? (
         <OutreachTemplateSheet
-          key={template}
           template={template}
+          stored={stored}
           message={message}
           onClose={() => onOpenChange(false)}
-          onSave={(body) => {
+          onSave={(body, bodySeen, onRefused) => {
             setMessage(null);
-            followAnswer(saving.mutateAsync({ body }), {
+            followAnswer(saving.mutateAsync({ body, bodySeen }), {
               onKept: () => setMessage(t('common.keptOnPhone')),
               onAnswered: () => setMessage(t('bars.outreachTemplateSaved')),
-              onRefused: () => setMessage(null),
+              onRefused: () => {
+                setMessage(null);
+                onRefused();
+              },
             });
           }}
         />

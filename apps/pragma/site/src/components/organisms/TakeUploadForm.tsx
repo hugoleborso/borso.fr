@@ -4,6 +4,7 @@ import { useForm } from '@tanstack/react-form';
 import { type JSX, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatSessionDate } from '../../lib/formatters.utils';
+import { indexRows, keepIfStillThere } from '../../lib/found-row.utils';
 import { useIsOnline } from '../../lib/online-status.hook';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
 import {
@@ -52,6 +53,7 @@ export function TakeUploadForm({
   const isOnline = useIsOnline();
   const sessionsQuery = useSessionsList();
   const sessions = sessionsQuery.data?.sessions ?? NO_SESSIONS;
+  const sessionsById = indexRows(sessionsQuery.data?.sessions);
   const practices = useMemo(() => selectPracticeOptions(sessions), [sessions]);
   const [queueFailure, setQueueFailure] = useState<TakeNotSavedReason | null>(null);
 
@@ -73,7 +75,7 @@ export function TakeUploadForm({
       const outcome = await queueTake(
         {
           songId,
-          sessionId: readSessionChoice(value.sessionId),
+          sessionId: keepIfStillThere(sessionsById, readSessionChoice(value.sessionId)),
           recordedAt,
           durationSeconds: roundDurationSeconds(durationMilliseconds),
           rawContentType: value.file.type,
@@ -183,7 +185,7 @@ export function TakeUploadForm({
               {(field) => (
                 <Select
                   id="take-upload-session"
-                  value={field.state.value}
+                  value={keepIfStillThere(sessionsById, field.state.value) ?? ''}
                   options={[
                     { value: '', label: t('takes.uploadForm.noSession') },
                     ...practices.map((practice) => ({

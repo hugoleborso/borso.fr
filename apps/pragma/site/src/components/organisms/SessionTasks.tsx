@@ -65,7 +65,7 @@ export function SessionTasks({ sessionId, pinnedArea }: SessionTasksProps): JSX.
           onDelete={taskSheet.requestDeletion}
         />
       )}
-      <TaskSheetHost controller={taskSheet} members={members} songs={songs} />
+      <TaskSheetHost controller={taskSheet} members={membersQuery.data?.members} songs={songs} />
     </section>
   );
 }

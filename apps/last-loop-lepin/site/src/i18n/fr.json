@@ -14,6 +14,11 @@
       "back": "Retour"
     },
     "error-detail": "{{detail}}",
+    "changed-meanwhile": "Déjà modifié ({{values}}). Revalide pour remplacer.",
+    "changed-meanwhile-unread": "Déjà modifié. Revalide pour voir la nouvelle valeur.",
+    "stored-value": "{{label}} : {{value}}",
+    "stored-fields_one": "{{label}} et {{count}} autre",
+    "stored-fields_other": "{{label}} et {{count}} autres",
     "to-complete": "À compléter"
   },
   "nav": {
@@ -678,7 +683,7 @@
       "runner-has-raced": "Dossard déjà pointé ou passé à un poste. Corrige d'abord dans Corrections.",
       "request-not-found": "Cette inscription n'existe plus.",
       "waiver-version-unknown": "Le règlement a changé. Recharge la page et signe à nouveau.",
-      "edition-not-found": "Cette édition n'existe pas.",
+      "edition-not-found": "Cette édition n'existe plus.",
       "generic": "Une erreur est survenue. Réessaie.",
       "price-unset": "Prix non fixé. Renseigne-le dans Inscriptions avant de marquer payé.",
       "claim-token-invalid": "Ce clic a été fait depuis un autre navigateur.",

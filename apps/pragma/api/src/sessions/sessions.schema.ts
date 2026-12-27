@@ -5,7 +5,7 @@ import {
 } from '@domain/input-limits.core';
 import { integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 
 import { pageInputShape, referenceSchema } from '../mcp/tool-input.schema';
 import { SESSION_WINDOWS } from './session-tool.core';
@@ -29,10 +29,10 @@ export const sessionTable = pgTable('session', {
 export const SESSION_ORIGINS = ['free_slot'] as const;
 export const SESSION_KINDS = ['concert', 'practice'] as const;
 
-export const friendsCountSchema = z.record(
-  z.guid(),
-  z.number().int().min(0).max(FRIENDS_PER_MEMBER_MAX),
-);
+const friendsOfMemberSchema = z.number().int().min(0).max(FRIENDS_PER_MEMBER_MAX);
+const namedFriendsCountSchema = z.record(referenceSchema, friendsOfMemberSchema);
+
+export const friendsCountSchema = z.record(z.guid(), friendsOfMemberSchema);
 
 const concertFieldShape = {
   kind: z.literal('concert'),
@@ -102,7 +102,11 @@ export const sessionSaveToolInputSchema = z.object({
   ...z.object(practiceFieldShape).partial().shape,
   session: referenceSchema.optional(),
   kind: z.enum(SESSION_KINDS).optional(),
+  friendsCountPerMember: namedFriendsCountSchema.optional(),
   seen: seenValuesSchema.optional(),
+});
+export const sessionSeenToolInputSchema = z.looseObject({
+  friendsCountPerMember: namedFriendsCountSchema.nullable().optional(),
 });
 export const sessionFindToolInputSchema = z.object({
   when: z.enum(SESSION_WINDOWS).default('upcoming'),

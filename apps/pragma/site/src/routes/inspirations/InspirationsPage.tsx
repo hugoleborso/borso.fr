@@ -26,16 +26,17 @@ import {
   useUpdateInspiration,
 } from '../../lib/queries/inspirations.queries';
 import { useSignedInMember } from '../../lib/queries/me.queries';
+import { replaceOpened, selectTypedFields } from '../../lib/form-values.utils';
 import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 interface EditedInspiration {
-  readonly inspirationId: string | null;
+  readonly seen: InspirationRecord | null;
   readonly values: InspirationFormValues;
 }
 
 const NO_INSPIRATIONS: readonly InspirationRecord[] = [];
 const NEW_INSPIRATION: EditedInspiration = {
-  inspirationId: null,
+  seen: null,
   values: startInspirationForm(null),
 };
 
@@ -54,9 +55,10 @@ export function InspirationsPage(): JSX.Element {
   const inspirations = list.data?.inspirations ?? NO_INSPIRATIONS;
 
   const saveInspiration = async (fields: InspirationFieldsShape): Promise<void> => {
-    const inspirationId = edited?.inspirationId ?? null;
+    if (edited === null) return;
+    const { seen } = edited;
     await whenSaved(
-      inspirationId === null
+      seen === null
         ? lockFormDuring(
             create.mutateAsync({
               id: newInspiration.id,
@@ -64,13 +66,24 @@ export function InspirationsPage(): JSX.Element {
               author: signedInMember.data ?? null,
             }),
           )
-        : update.mutateAsync({ id: inspirationId, changes: fields }),
+        : update.mutateAsync({
+            id: seen.id,
+            changes: selectTypedFields(fields, seen),
+            seen,
+          }),
       () => setEdited(null),
+    );
+    if (seen === null) return;
+    setEdited((current) =>
+      replaceOpened(current, edited, { ...edited, seen: { ...seen, ...fields } }),
     );
   };
 
   const editInspiration = (inspiration: InspirationRecord): void => {
-    setEdited({ inspirationId: inspiration.id, values: startInspirationForm(inspiration) });
+    setEdited({
+      seen: inspiration,
+      values: startInspirationForm(inspiration),
+    });
   };
 
   return (
@@ -88,8 +101,8 @@ export function InspirationsPage(): JSX.Element {
       />
       {edited === null ? null : (
         <InspirationForm
-          key={edited.inspirationId ?? 'new'}
-          isNew={edited.inspirationId === null}
+          key={edited.seen?.id ?? 'new'}
+          isNew={edited.seen === null}
           initialValues={edited.values}
           onSave={saveInspiration}
           onClose={() => setEdited(null)}

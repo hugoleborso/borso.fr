@@ -44,8 +44,6 @@ export type ShotgunRequestChange = Partial<
     | 'paidAt'
     | 'paidByAccountId'
     | 'paidAmountCents'
-    | 'refundedAt'
-    | 'refundedByAccountId'
     | 'withdrawnAt'
     | 'runnerSlug'
     | 'accountId'
@@ -54,6 +52,13 @@ export type ShotgunRequestChange = Partial<
     | 'paymentReference'
   >
 >;
+
+export interface RefundChange {
+  readonly paymentStatus: 'refunded';
+  readonly refundedAt: Date;
+  readonly refundedByAccountId: string;
+  readonly runnerSlug: null;
+}
 
 export type ShotgunRequestOwner =
   | { readonly kind: 'account'; readonly accountId: string }

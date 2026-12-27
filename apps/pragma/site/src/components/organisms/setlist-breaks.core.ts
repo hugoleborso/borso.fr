@@ -72,6 +72,20 @@ export function selectChangedLabel(draft: string, savedLabel: string): string | 
   return trimmed === savedLabel ? null : trimmed;
 }
 
+export interface TypedLabel {
+  readonly text: string;
+  readonly seen: string;
+}
+
+// @FollowsBlueprint core-view-projection
+export function takeBackSentLabel(
+  typed: TypedLabel | null,
+  refused: string,
+  seen: string,
+): TypedLabel | null {
+  return typed?.seen === refused ? { ...typed, seen } : typed;
+}
+
 export function isSubmitKey(key: string): boolean {
   return key === 'Enter';
 }

@@ -7,6 +7,7 @@ import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRow } from '../band/band-read.hook';
 import { askBand, changeBandRow, keepAnsweredRows, readBand } from '../band/band.setup';
+import type { ChangeOf } from '../band/refused-changes.core';
 import { namePosterSeen } from './change-request-body.core';
 import { savePoster } from './concert-poster.queries';
 
@@ -28,12 +29,13 @@ export function useConcertAnnouncement(sessionId: string) {
   return useBandRow(['announcements'], announcement, { ownerId: sessionId });
 }
 
-type AnnouncementEdit = Pick<Announcement, 'sessionId' | 'message' | 'prizeLabel' | 'prizeIcon'>;
+type AnnouncementEdit = Pick<Announcement, 'sessionId'> &
+  ChangeOf<Partial<Pick<Announcement, 'message' | 'prizeLabel' | 'prizeIcon'>>>;
 
 // @FollowsBlueprint query-band-change
 export function useSaveConcertAnnouncement() {
   const { announcements } = readBand().collections;
-  return useBandChange(({ sessionId, ...patch }: AnnouncementEdit) =>
+  return useBandChange(({ sessionId, seen, ...patch }: AnnouncementEdit) =>
     changeBandRow('saveAnnouncement', 'announcements', sessionId, {
       patch,
       draw: () => {
@@ -41,6 +43,7 @@ export function useSaveConcertAnnouncement() {
           Object.assign(announcement, patch);
         });
       },
+      seen,
     }),
   );
 }
@@ -56,6 +59,7 @@ export function useRemoveConcertPoster() {
           Object.assign(announcement, NO_POSTER);
         });
       },
+      seen: 'as-shown',
       input: { sessionId, posterS3Key: null, ...namePosterSeen(announcements.get(sessionId)) },
     }),
   );

@@ -1,7 +1,7 @@
 import { and, type AnyColumn, eq, isNotNull, isNull, or, type SQL, sql } from 'drizzle-orm';
 import type { SourceTrackInput } from '@domain/source-track.core';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
-import type { SeenValues } from '../helpers/persistence/seen-change.core';
+import type { SeenValues } from '@borso/shared/persistence/database/seen-change';
 import { isOwnTrackOnlySave } from './song-source-tracks.core';
 import {
   encodeUpdate,

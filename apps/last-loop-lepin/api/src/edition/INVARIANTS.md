@@ -17,6 +17,10 @@ Held by: `edition.service.test.ts` › createEdition answers EditionAlreadyExist
 Held by: `edition.service.test.ts` › removeSetupEdition refuses an edition that has already started
 - An edition started at the same instant is neither deleted nor rescheduled.
 Held by: `edition.service.test.ts` › never lets a write that %s an edition land on one started meanwhile
+- An edition being deleted takes neither a start nor a new runner.
+Held by: `edition.service.test.ts` › refuses %s that reaches an edition being deleted, and keeps nothing
+- A seat marked paid just before its edition is deleted leaves no runner behind.
+Held by: `api/src/registration/admin-registration.controller.test.ts` › keeps no runner when an edition is deleted while a seat of it is being marked paid
 - The schedule, the track and the name of an edition can change only while it
   is in setup.
 Held by: `edition.service.test.ts` › refuses to replace the schedule, the track or the name once the edition has started
@@ -68,3 +72,6 @@ Held by: `edition-settings.controller.test.ts` › refuses the later of two chan
 
 - A relay team pays the relay team price, and the bib price while the edition has none.
 Held by: `edition-settings.core.test.ts` › charges a relay team its own price, and the bib price while none is set
+
+- Two organisers who both empty the relay team price agree, so neither is refused.
+Held by: `edition-settings.core.test.ts` › takes a relay team price two organisers both emptied

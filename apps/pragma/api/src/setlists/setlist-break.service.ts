@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import type { z } from 'zod';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
-import type { SeenValues } from '../helpers/persistence/seen-change.core';
+import type { SeenValues } from '@borso/shared/persistence/database/seen-change';
 
 import type { WriteActor } from '../notifications/notifications.service';
 import { countSongsBefore, placeBreakAfter, type SetlistItem } from '@domain/setlist-order.core';

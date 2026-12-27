@@ -11,7 +11,7 @@ import {
 } from '@domain/input-limits.core';
 import { integer, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 import { masteryScoreSchema } from '../mastery/mastery.schema';
 import {
   detailInputShape,

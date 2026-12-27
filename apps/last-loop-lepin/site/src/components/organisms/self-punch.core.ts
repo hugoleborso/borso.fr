@@ -12,6 +12,7 @@ export type SelfPunchStateKind =
   | 'permission-denied'
   | 'timeout'
   | 'business-error'
+  | 'server-failure'
   | 'network-error';
 
 export type SelfPunchBusinessReason =
@@ -42,6 +43,7 @@ export type SelfPunchEvent =
   | { readonly type: 'server-success'; readonly loopIndex: number }
   | { readonly type: 'server-out-of-zone' }
   | { readonly type: 'server-business-error'; readonly reason: SelfPunchBusinessReason }
+  | { readonly type: 'server-failure' }
   | { readonly type: 'network-error' }
   | { readonly type: 'retry' };
 
@@ -85,6 +87,8 @@ export function nextStep(_current: SelfPunchState, event: SelfPunchEvent): SelfP
       return { kind: 'out-of-zone' };
     case 'server-business-error':
       return { kind: 'business-error', businessReason: event.reason };
+    case 'server-failure':
+      return { kind: 'server-failure' };
     case 'network-error':
       return { kind: 'network-error' };
     case 'retry':
@@ -105,6 +109,21 @@ const BUSINESS_REASONS: readonly SelfPunchBusinessReason[] = [
   'ran-by-required',
   'ran-by-not-in-team',
 ];
+
+export const REJECTION_KEY_BY_REASON = {
+  'race-not-started': 'self-punch.rejected.race-not-started',
+  'race-finished': 'self-punch.rejected.race-finished',
+  'already-punched-this-loop': 'self-punch.rejected.already-punched-this-loop',
+  'runner-not-in-race': 'self-punch.rejected.runner-not-in-race',
+  'not-your-bib': 'self-punch.rejected.not-your-bib',
+  'ran-by-required': 'self-punch.rejected.ran-by-required',
+  'ran-by-not-in-team': 'self-punch.rejected.ran-by-not-in-team',
+  'sign-in-required': 'self-punch.rejected.sign-in-required',
+} as const satisfies Readonly<Record<SelfPunchBusinessReason, string>>;
+
+export type SelfPunchFailureKey =
+  | (typeof REJECTION_KEY_BY_REASON)[SelfPunchBusinessReason]
+  | 'self-punch.interrupted';
 
 const UNAUTHORISED_STATUS = 401;
 
@@ -127,7 +146,8 @@ export function selectRejectionEvent(body: unknown): SelfPunchEvent {
   const errorField = isRecord(body) ? body.error : undefined;
   if (errorField === OUT_OF_ZONE_ERROR) return { type: 'server-out-of-zone' };
   const reason = BUSINESS_REASONS.find((candidate) => candidate === errorField);
-  return { type: 'server-business-error', reason: reason ?? 'runner-not-in-race' };
+  if (reason === undefined) return { type: 'server-failure' };
+  return { type: 'server-business-error', reason };
 }
 
 export function selectFailureEvent(error: unknown): SelfPunchEvent {
@@ -136,6 +156,12 @@ export function selectFailureEvent(error: unknown): SelfPunchEvent {
   }
   if (error instanceof ApiError) return selectRejectionEvent(error.body);
   return { type: 'network-error' };
+}
+
+export function selectPunchFailureKey(error: unknown): SelfPunchFailureKey {
+  const event = selectFailureEvent(error);
+  if (event.type !== 'server-business-error') return 'self-punch.interrupted';
+  return REJECTION_KEY_BY_REASON[event.reason];
 }
 
 export function canConfirmSelfPunch(

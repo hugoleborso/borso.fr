@@ -76,10 +76,19 @@ interface ShotgunCardProps {
   readonly nowMs: number;
   readonly locale: string;
   readonly place: ShotgunCardPlace;
+  readonly isLatestAction?: boolean;
+  readonly onAttempt?: () => void;
 }
 
 // @FollowsBlueprint organism-presentational
-export function ShotgunCard({ settings, nowMs, locale, place }: ShotgunCardProps) {
+export function ShotgunCard({
+  settings,
+  nowMs,
+  locale,
+  place,
+  isLatestAction = true,
+  onAttempt,
+}: ShotgunCardProps) {
   const { t } = useTranslation();
   const phase = selectShotgunPhase(settings.shotgunOpensAt, nowMs);
   const opensAt = listPresent(settings.shotgunOpensAt).map((instant) => new Date(instant));
@@ -166,7 +175,11 @@ export function ShotgunCard({ settings, nowMs, locale, place }: ShotgunCardProps
           })}
         />
       </Show>
-      <PushAlertToggle scope={selectPushBellScope(phase)} />
+      <PushAlertToggle
+        scope={selectPushBellScope(phase)}
+        isLatestAction={isLatestAction}
+        onAttempt={onAttempt}
+      />
       <Show when={place === 'home'}>
         <ActionLink href={SHOTGUN_PATH}>
           {t(selectLabel(isFull, 'shotgun.full.waitlist', 'shotgun.take-my-bib'))}

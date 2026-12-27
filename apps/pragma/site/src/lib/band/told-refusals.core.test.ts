@@ -66,10 +66,13 @@ describe('describeToldRefusal', () => {
     });
   });
 
-  it('reads the rows of a request that asked nothing apart from them', () => {
-    const refused = buildRefusedChange({ metadata: { ...CHANGE_METADATA, input: null } });
-    expect(tell(refused, 'songs').typedTexts).toEqual(['So What']);
-  });
+  it.each([[null], [{ seen: { title: 'Naima' } }]])(
+    'reads the rows of a request that asked nothing apart from them, as with %o',
+    (input) => {
+      const refused = buildRefusedChange({ metadata: { ...CHANGE_METADATA, input } });
+      expect(tell(refused, 'songs').typedTexts).toEqual(['So What']);
+    },
+  );
 
   it('tells no word of a refusal that holds neither a row nor anything asked apart', () => {
     expect(tell(buildRefusedChange({ mutations: [] }), 'songs')).toMatchObject({

@@ -1,4 +1,4 @@
-import { resolveSetlistStatus, type SetlistStatus } from '@domain/setlist-vote.core';
+import type { SetlistStatus } from '@domain/setlist-vote.core';
 import {
   resolveSetlistSpotifyPlaylist,
   type SetlistSpotifyPlaylist,
@@ -86,7 +86,7 @@ export function buildSetlistSummaries(
     readonly id: string;
     readonly name: string;
     readonly kind: string | null;
-    readonly status: string | null;
+    readonly status: SetlistStatus;
     readonly spotifyPlaylist: SetlistSpotifyPlaylist | null;
   }[],
   songCounts: readonly SetlistSongCount[],
@@ -106,7 +106,7 @@ export function buildSetlistSummaries(
     id: setlist.id,
     name: setlist.name,
     kind: resolveSetlistKind(setlist.kind),
-    status: resolveSetlistStatus(setlist.status),
+    status: setlist.status,
     songCount: songCountBySetlistId.get(setlist.id)?.songCount ?? 0,
     songIds: songCountBySetlistId.get(setlist.id)?.songIds ?? [],
     sessionIds: sessionIdsBySetlistId.get(setlist.id) ?? [],

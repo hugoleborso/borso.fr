@@ -10,15 +10,16 @@ import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead, useBandRow } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import type { ChangeOf } from '../band/refused-changes.core';
 import { buildOptimisticSession, selectAskedApart } from './optimistic-session.core';
 import type { Identified } from './repeated-creation.core';
 
 export type SessionRecord = BandRow<'sessions'>;
 export type ListedSession = SessionRecord;
 type SessionCreateVariables = Identified<Parameters<typeof api.api.sessions.$post>[0]['json']>;
-type SessionUpdateVariables = { id: string } & Parameters<
-  (typeof api.api.sessions)[':id']['$put']
->[0]['json'];
+type SessionBody = Parameters<(typeof api.api.sessions)[':id']['$put']>[0]['json'];
+
+type SessionUpdateVariables = { id: string } & ChangeOf<SessionBody>;
 
 const EMPTY_ANNOUNCEMENT = {
   message: null,
@@ -73,7 +74,7 @@ export function useCreateSession() {
 // @FollowsBlueprint query-band-change
 export function useUpdateSession() {
   const { sessions } = readBand().collections;
-  return useBandChange(({ id, ...patch }: SessionUpdateVariables) =>
+  return useBandChange(({ id, seen, ...patch }: SessionUpdateVariables) =>
     changeBandRow('updateSession', 'sessions', id, {
       patch,
       draw: () => {
@@ -81,6 +82,7 @@ export function useUpdateSession() {
           Object.assign(session, patch);
         });
       },
+      seen,
     }),
   );
 }

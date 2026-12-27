@@ -333,6 +333,7 @@ describe('screens in Safari on a small phone', () => {
     render(
       <TaskForm
         draftKey="new"
+        seen={null}
         values={{
           title: '',
           notes: '',

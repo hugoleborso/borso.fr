@@ -1,3 +1,7 @@
+import { listVisibleCharacters } from './visible-characters.utils';
+
+const EMOJI_PATTERN =
+  /\p{Extended_Pictographic}|\p{Regional_Indicator}|\p{Emoji}\p{Variation_Selector}?\p{Enclosing_Mark}/u;
 const HASH_INITIAL = 5381;
 const HASH_MULTIPLIER = 33;
 const OKLCH_LIGHTNESS = 0.72;
@@ -21,16 +25,17 @@ function djb2Hash(input: string): number {
 }
 
 function pickInitials(displayName: string): string {
-  const wordInitials = Array.from(displayName.matchAll(WORD_PATTERN), (match) =>
-    match[0].charAt(0),
+  const words = Array.from(displayName.matchAll(WORD_PATTERN), ([word]) =>
+    listVisibleCharacters(word),
   );
-  const [firstInitial, ...laterInitials] = wordInitials;
-  if (firstInitial === undefined) return NO_NAME_INITIALS;
-  const lastInitial = laterInitials.at(-1);
-  if (lastInitial === undefined) {
-    return displayName.trim().slice(0, INITIALS_MAX_LENGTH).toUpperCase();
-  }
-  return (firstInitial + lastInitial).toUpperCase();
+  const [firstWord, ...laterWords] = words;
+  if (firstWord === undefined) return NO_NAME_INITIALS;
+  const lastWord = laterWords.at(-1);
+  const characters = lastWord === undefined ? firstWord : [...firstWord.slice(0, 1), ...lastWord];
+  const initials = characters.slice(0, INITIALS_MAX_LENGTH);
+  const isWiderThanTheMark = initials.every((character) => EMOJI_PATTERN.test(character));
+  const shown = isWiderThanTheMark ? initials.slice(0, 1) : initials;
+  return shown.join('').toUpperCase();
 }
 
 // @FollowsBlueprint utils-pure-module

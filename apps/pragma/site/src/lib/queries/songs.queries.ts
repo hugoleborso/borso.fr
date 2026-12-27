@@ -11,7 +11,12 @@ import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead, useBandRow } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
 import type { Identified } from './repeated-creation.core';
-import { buildOptimisticSong, describeSongUpdate, mergeSongUpdate } from './song-cache.core';
+import {
+  buildOptimisticSong,
+  describeSongUpdate,
+  mergeSongUpdate,
+  type SongSeen,
+} from './song-cache.core';
 
 export const songKeys = {
   all: ['songs'] as const,
@@ -25,9 +30,8 @@ export type ExternalSongHit = InferResponseType<
 >['hits'][number];
 export type SongRecord = BandRow<'songs'>;
 type SongCreateVariables = Parameters<typeof api.api.songs.$post>[0]['json'];
-type SongUpdateVariables = { id: string } & Parameters<
-  (typeof api.api.songs)[':id']['$put']
->[0]['json'];
+type SongUpdateVariables = { id: string } & SongSeen &
+  Omit<Parameters<(typeof api.api.songs)[':id']['$put']>[0]['json'], 'seen' | 'sourceTracksSeen'>;
 
 /**
  * @Blueprint query-band-read
@@ -116,17 +120,20 @@ export function useCreateSong() {
 // @FollowsBlueprint query-band-change
 export function useUpdateSong() {
   const { songs } = readBand().collections;
-  return useBandChange(({ id, seen, sourceTracksSeen, ...patch }: SongUpdateVariables) =>
-    changeBandRow('updateSong', 'songs', id, {
+  return useBandChange((variables: SongUpdateVariables) => {
+    const { id, seen: _seen, sourceTracksSeen: _sourceTracksSeen, ...patch } = variables;
+    const { seen, ...input } = describeSongUpdate(patch, variables, songs.get(id));
+    return changeBandRow<object>('updateSong', 'songs', id, {
       patch,
-      input: describeSongUpdate(patch, { seen, sourceTracksSeen }, songs.get(id)),
+      seen,
+      input,
       draw: () => {
         songs.update(id, (song) => {
           Object.assign(song, mergeSongUpdate(song, patch));
         });
       },
-    }),
-  );
+    });
+  });
 }
 
 // @FollowsBlueprint query-band-change

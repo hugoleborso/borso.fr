@@ -1,12 +1,13 @@
 import { selectRunnerProfileGap } from '@domain/runner-profile.core';
 import { selectWaitlistPosition } from '@domain/seat-allocation.core';
 import {
-  type AccountProfile,
+  type AccountProfileChange,
   type AccountWithProfile,
   getAccountWithProfile,
   replaceAccountProfile,
 } from '../auth/auth.service';
-import { getEditionSettings } from '../edition/edition-settings.service';
+import { getEditionSettingsOfExistingEdition } from '../edition/edition-settings.service';
+import { runInKeptEdition } from '../edition/edition.service';
 import {
   buildTeamViews,
   type EditionFacts,
@@ -49,10 +50,10 @@ export async function getMyProfile(accountId: string): Promise<AccountWithProfil
 
 export async function replaceMyProfile(
   accountId: string,
-  profile: AccountProfile,
+  change: AccountProfileChange,
   now: Date,
 ): Promise<AccountWithProfile> {
-  return replaceAccountProfile(accountId, profile, now);
+  return replaceAccountProfile(accountId, change, now);
 }
 
 interface AccountPlace {
@@ -137,7 +138,7 @@ export async function declareTransferSent(
   now: Date,
 ): Promise<RegistrationView> {
   const request = await getOwnedRequest(accountId, editionSlug);
-  const settings = await getEditionSettings(editionSlug);
+  const settings = await getEditionSettingsOfExistingEdition(editionSlug);
   const allocation = getAllocation(await readEditionAllocation(settings, now), request.id);
   if (allocation.status !== 'holding') throw refuseRegistration('not-holding');
   const profileRefusal = selectRunnerProfileGap(
@@ -145,7 +146,9 @@ export async function declareTransferSent(
     settings.requiresLicenceOrPps,
   );
   if (profileRefusal !== null) throw refuseRegistration(profileRefusal);
-  await didDeclareTransfer(request.id, now);
+  await runInKeptEdition(editionSlug, async (edition) =>
+    didDeclareTransfer(edition, request.id, now),
+  );
   return getMyRegistration(accountId, editionSlug, now);
 }
 

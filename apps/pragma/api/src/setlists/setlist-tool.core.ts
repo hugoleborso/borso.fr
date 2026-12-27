@@ -1,11 +1,11 @@
 import { type Lineup, resolveLineup } from '@domain/lineup.core';
-import { resolveSetlistStatus } from '@domain/setlist-vote.core';
+import type { SetlistStatus } from '@domain/setlist-vote.core';
 import {
   matchReference,
   type ReferenceCandidate,
   type ReferenceMatch,
 } from '../helpers/reference/reference.core';
-import { type LineupNames, nameLineup } from '../instruments/lineup-names.core';
+import { type LineupNames, type NamedLineup, nameLineup } from '../instruments/lineup-names.core';
 import type { FieldIssue } from '../mcp/tool-refusal.core';
 import type { z } from 'zod';
 import type { setlistBreakSaveToolInputSchema } from './setlists.schema';
@@ -31,7 +31,7 @@ export interface OrderedEntry {
 export interface NamedSetlist {
   readonly id: string;
   readonly name: string;
-  readonly status: string | null;
+  readonly status: SetlistStatus;
 }
 
 export interface EntryToolView {
@@ -43,7 +43,8 @@ export interface EntryToolView {
   readonly key: string | null;
   readonly capo: number | null;
   readonly notes: string;
-  readonly lineup: Record<string, string>;
+  readonly lineup: NamedLineup;
+  readonly lineupOverride: NamedLineup | null;
 }
 
 export type ReorderRequest =
@@ -84,12 +85,14 @@ export function projectEntriesForTool(
         capo: entry.capo,
         notes: entry.notes,
         lineup: nameLineup(resolveLineup(defaultLineup, entry.lineupOverride), names),
+        lineupOverride:
+          entry.lineupOverride === null ? null : nameLineup(entry.lineupOverride, names),
       };
     });
 }
 
 export function describeSetlist(setlist: NamedSetlist) {
-  return { id: setlist.id, name: setlist.name, status: resolveSetlistStatus(setlist.status) };
+  return { id: setlist.id, name: setlist.name, status: setlist.status };
 }
 
 // @FollowsBlueprint core-projection

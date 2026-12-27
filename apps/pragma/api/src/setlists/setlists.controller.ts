@@ -36,7 +36,7 @@ import {
   addEntries,
   appendEntry,
   patchEntry,
-  removeEntryAndCompact,
+  removeEntriesAndCompact,
   reorderEntries,
 } from './setlist-entry.service';
 import {
@@ -113,6 +113,7 @@ export function buildSetlistsRouter() {
           now: new Date(),
         });
         if (outcome.kind === 'setlist-not-found') return context.json({ error: 'not-found' }, 404);
+        if (outcome.kind === 'song-not-found') return context.json({ error: outcome.kind }, 404);
         if (outcome.kind === 'not-voting') return context.json({ error: 'not-voting' }, 409);
         if (outcome.kind === 'budget-exhausted') {
           return context.json({ error: 'budget-exhausted', budget: outcome.budget }, 409);
@@ -136,6 +137,7 @@ export function buildSetlistsRouter() {
         const { id } = context.req.valid('param');
         const outcome = await closeVote({ setlistId: id, ...context.req.valid('json') });
         if (outcome.kind === 'setlist-not-found') return context.json({ error: 'not-found' }, 404);
+        if (outcome.kind === 'song-not-found') return context.json({ error: outcome.kind }, 404);
         if (outcome.kind === 'not-voting') return context.json({ error: 'not-voting' }, 409);
         if (outcome.kind === 'no-votes') return context.json({ error: 'no-votes' }, 409);
         return context.json({ ok: true });
@@ -202,8 +204,8 @@ export function buildSetlistsRouter() {
         const { id } = context.req.valid('param');
         const input = context.req.valid('json');
         const appended = await appendEntry(id, input, readActor(context));
-        if (appended.kind === 'not-found') return context.json({ error: 'not-found' }, 404);
-        if (appended.kind === 'id-taken') return context.json({ error: 'id-taken' }, 409);
+        if (appended.kind === 'id-taken') return context.json({ error: appended.kind }, 409);
+        if (appended.kind !== 'ok') return context.json({ error: appended.kind }, 404);
         return context.json({ entry: appended.entry }, 201);
       },
     )
@@ -229,7 +231,7 @@ export function buildSetlistsRouter() {
         const input = context.req.valid('json');
         const updated = await patchEntry(id, entryId, input, readActor(context));
         if (updated.kind === 'empty') return context.json({ error: 'empty-update' }, 400);
-        if (updated.kind === 'not-found') return context.json({ error: 'not-found' }, 404);
+        if (updated.kind !== 'ok') return context.json({ error: updated.kind }, 404);
         return context.json({ entry: updated.entry });
       },
     )
@@ -238,7 +240,7 @@ export function buildSetlistsRouter() {
       zValidator('param', setlistEntryIdParamSchema),
       async (context) => {
         const { id, entryId } = context.req.valid('param');
-        const outcome = await removeEntryAndCompact(id, entryId, readActor(context));
+        const outcome = await removeEntriesAndCompact(id, [entryId], readActor(context));
         if (outcome === 'not-found') return context.json({ error: 'not-found' }, 404);
         return context.json({ id: entryId, deleted: true });
       },
