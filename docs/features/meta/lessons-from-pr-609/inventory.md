@@ -50,6 +50,7 @@ Lines about one wall share a row.
 | 40 | operator 03:24 | « Fusionne la PR 609 » | `operator-messages.md`; the merge reply said the shared template was unchanged, and `git diff 8ea69dfb2^ 8ea69dfb2 --stat -- infra/shared` prints nothing | Direction | none | no-op: direction |
 | 41 | this sweep 03:28 | A search agent asked to read the six reports and the spec was refused as a brief that restates a spec | this branch's log, `hook:spec-brief-runs-a-skill` | The hook read any brief that names a spec as a brief that builds from it | `agent-runs-in-worktree`, which already knows `Explore` builds nothing | fixed: this pull request lets a search agent read a spec |
 | 42 | this sweep 03:28 to 03:38 | Three briefs were refused for a missing worktree, base line or work folder, and one bad edit of a hook file switched every hook off for one call | this branch's log; « hooks-down » | Probes sent as agents, and a backtick inside a template | PR #597 row 01 | no-op: each refusal printed the line to add, and the hooks said they were down at the next call |
+| 43 | this sweep 03:57 to 04:31 | Four reviews of this sweep failed, three of them on the reader of test titles, each on another shape of call | technical reports 0357, 0407, 0413 and 0421; the fifth, 0427, passes | Three patterns in turn tried to say where a table of cases ends, and a table is any expression. The premise was written down only after the second refusal | row 03 | merge into the-test-a-held-by-line-could-not-name, whose reader is now the parser the repository installs |
 
 ## Asked before shipping
 
