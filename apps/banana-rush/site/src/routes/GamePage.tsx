@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router-dom';
 import { normalizeJoinCode } from '@domain/join-code.core';
@@ -27,11 +27,17 @@ import {
 import { useRoundClock } from '@site/lib/round-clock.hook';
 import { isJoinable, isRoundOver, isTurnedAway } from '@site/lib/game-phase.core';
 
+const WAIT_AFTER_REFUSAL_MS = 1_000;
+
+function readWaitAfter(failure: Error | null): number {
+  return failure === null ? 0 : WAIT_AFTER_REFUSAL_MS;
+}
+
 /**
  * @Blueprint route-owning-its-live-connection
  * @BlueprintName Route Owning Its Live Connection
  * @BlueprintUsage Use for the one screen in an application that has to stay current with what other people are doing.
- * @BlueprintDescription Opens the push channel at the level that owns the record and lets every organism below read the same cache key, so no update is threaded through props and no child knows a socket exists. The seat is read from browser storage rather than from the address, which is what lets a player close the page and come back to the same monkey; a reader with no seat is shown the join form instead of being turned away, so one address serves both the invitation and the game. The only effect here fires the request a passing deadline calls for, guarded so a countdown sitting at zero asks once rather than on every tick.
+ * @BlueprintDescription Opens the push channel at the level that owns the record and lets every organism below read the same cache key, so no update is threaded through props and no child knows a socket exists. The seat is read from browser storage rather than from the address, which is what lets a player close the page and come back to the same monkey; a reader with no seat is shown the join form instead of being turned away, so one address serves both the invitation and the game. The two effects here send what nobody pressed, the end of a round and the seat at the next table. Each mutation is keyed by what it is for, so a new round or a new table resets it, and its state says whether to ask. So a countdown sitting at zero asks once rather than on every tick, a refusal is asked again after a wait, and leaving the screen or the round drops the attempt that was waiting.
  */
 export function GamePage() {
   const { t } = useTranslation();
@@ -47,9 +53,10 @@ export function GamePage() {
   useGameSocket(config.data?.websocketUrl ?? null, joinCode, token);
 
   const game = gameQuery.data;
+  const currentRound = game?.currentRound ?? null;
   const startGame = useStartGame(joinCode, token ?? '');
-  const placeBid = usePlaceBid(joinCode, token ?? '');
-  const resolveRound = useResolveRound(joinCode, token ?? '');
+  const placeBid = usePlaceBid(joinCode, token ?? '', currentRound);
+  const resolveRound = useResolveRound(joinCode, token ?? '', currentRound);
   const rematch = useRematch(joinCode, token ?? '');
   const claimRematchSeat = useClaimRematchSeat(joinCode, token ?? '');
   const joinGame = useJoinGame();
@@ -60,40 +67,43 @@ export function GamePage() {
     game?.roundTimerSeconds ?? null,
   );
 
-  const askedForRound = useRef<number | null>(null);
-  const isRoundExpired = isRoundOver(secondsRemaining, game?.status ?? null);
-  const currentRound = game?.currentRound ?? null;
+  const { mutate: closeRound, error: closingFailure } = resolveRound;
+  const isRoundToClose =
+    isRoundOver(secondsRemaining, game?.status ?? null) &&
+    token !== null &&
+    (resolveRound.isIdle || resolveRound.isError);
 
   // eslint-disable-next-line borso/no-use-effect -- synchronises with an external system: the round deadline passed on the wall clock and the server has to be told, which is a request rather than anything this component renders
   useEffect(() => {
-    if (!isRoundExpired || currentRound === null || token === null) return;
-    if (askedForRound.current === currentRound) return;
-    askedForRound.current = currentRound;
-    resolveRound.mutate(undefined, {
-      onError: () => {
-        askedForRound.current = null;
-      },
-    });
-  }, [isRoundExpired, currentRound, token, resolveRound]);
+    if (!isRoundToClose) return;
+    const attempt = setTimeout(closeRound, readWaitAfter(closingFailure));
+    return () => {
+      clearTimeout(attempt);
+    };
+  }, [isRoundToClose, closingFailure, closeRound]);
 
   const rematchJoinCode = game?.rematchJoinCode ?? null;
-  const claimedRematch = useRef<string | null>(null);
+  const { mutate: claimSeat, error: claimFailure } = claimRematchSeat;
+  const isSeatToClaim =
+    rematchJoinCode !== null &&
+    token !== null &&
+    loadSeat(rematchJoinCode) === null &&
+    (claimRematchSeat.isIdle || claimRematchSeat.isError);
 
   // eslint-disable-next-line borso/no-use-effect -- synchronises with an external system: the rematch is announced by another phone over the socket, and this phone has to exchange its old token for the seat waiting for it before it can render the new table
   useEffect(() => {
-    if (rematchJoinCode === null || token === null) return;
-    if (claimedRematch.current === rematchJoinCode) return;
-    if (loadSeat(rematchJoinCode) !== null) return;
-    claimedRematch.current = rematchJoinCode;
-    claimRematchSeat.mutate(undefined, {
-      onSuccess: (seated) => {
-        void navigate(`/partie/${seated.game.joinCode}`);
-      },
-      onError: () => {
-        claimedRematch.current = null;
-      },
-    });
-  }, [rematchJoinCode, token, claimRematchSeat, navigate]);
+    if (!isSeatToClaim) return;
+    const attempt = setTimeout(() => {
+      claimSeat(undefined, {
+        onSuccess: (seated) => {
+          void navigate(`/partie/${seated.game.joinCode}`);
+        },
+      });
+    }, readWaitAfter(claimFailure));
+    return () => {
+      clearTimeout(attempt);
+    };
+  }, [isSeatToClaim, claimFailure, claimSeat, navigate]);
 
   const areYouSeated =
     seat !== null && game?.players.some((player) => player.id === seat.playerId) === true;
