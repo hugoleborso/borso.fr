@@ -51,6 +51,7 @@ export default defineConfig({
             'api/src/**/*.schema.test.ts',
           ],
           globalSetup: ['./test/setup-postgres.ts'],
+          setupFiles: ['@borso/shared/build/clear-of-midnight'],
           pool: 'forks',
           maxWorkers: 1,
           fileParallelism: false,

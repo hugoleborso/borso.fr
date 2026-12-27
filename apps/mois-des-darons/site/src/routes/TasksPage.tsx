@@ -85,7 +85,7 @@ export function TasksPage({ member, competition }: ScreenPageProps) {
             key={openedTask.id}
             task={openedTask}
             isDone={doneTaskIds.has(openedTask.id)}
-            reader={{ isAdmin: member.isAdmin, phase, now }}
+            reader={{ memberId: member.id, isAdmin: member.isAdmin, phase, now }}
             onDeclare={() => {
               navigateTo({ ...openScreen('declare'), taskId: openedTask.id });
             }}

@@ -21,6 +21,7 @@ const LABEL_KEY_BY_CODE: {
   'competition-over': 'refusal.competition-over',
   'goal-locked': 'refusal.goal-locked',
   'task-not-found': 'refusal.task-not-found',
+  'task-not-owned': 'refusal.task-not-owned',
   'task-title-ambiguous': 'refusal.task-title-ambiguous',
   'task-not-adopted': 'refusal.task-not-adopted',
   'vote-closed': 'refusal.vote-closed',

@@ -7,7 +7,7 @@ import { type JSX, type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { followSaving, whenAnsweredOrKept } from '../../lib/saving-follow-up.setup';
 import { useAddSongsDraft } from '../../lib/add-songs-draft.store';
-import { useSettledValue } from '../../lib/settled-value.hook';
+import { useSettledValue } from '@borso/shared/settled-value/settled-value.hook';
 import { useIsOnline } from '../../lib/online-status.hook';
 import { useAddSetlistEntries } from '../../lib/queries/setlist-entries.queries';
 import { selectTakenTrack } from '../../lib/queries/song-save-refusal.core';

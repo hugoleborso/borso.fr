@@ -5,7 +5,7 @@ import { buildYoutubeSearchUrl, parseYoutubeVideoId } from '@domain/inspiration.
 import { useForm, useSelector } from '@tanstack/react-form';
 import { type JSX, useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSettledValue } from '../../lib/settled-value.hook';
+import { useSettledValue } from '@borso/shared/settled-value/settled-value.hook';
 import { useIsOnline } from '../../lib/online-status.hook';
 import type { InspirationFieldsShape } from '../../lib/queries/inspirations.queries';
 import { useSongSearch } from '../../lib/queries/songs.queries';

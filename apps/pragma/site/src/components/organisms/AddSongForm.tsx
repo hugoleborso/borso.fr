@@ -5,7 +5,7 @@ import { useForm, useSelector } from '@tanstack/react-form';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
-import { useSettledValue } from '../../lib/settled-value.hook';
+import { useSettledValue } from '@borso/shared/settled-value/settled-value.hook';
 import { listChangedFields } from '../../lib/form-values.utils';
 import { useIsOnline } from '../../lib/online-status.hook';
 import { focusFieldAboveKeyboard } from '../../lib/keyboard-reveal.adapter';

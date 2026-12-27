@@ -43,6 +43,7 @@ import noRefetchOfOptimisticallyWrittenQuery from './no-refetch-of-optimisticall
 import noRequestFanOutInSite from './no-request-fan-out-in-site.js';
 import optimisticMutationDeclaresScope from './optimistic-mutation-declares-scope.js';
 import noServerStateInUseState from './no-server-state-in-use-state.js';
+import noStateSetFromTimer from './no-state-set-from-timer.js';
 import noStepNamedValue from './no-step-named-value.js';
 import noStringConcatenatedClassNames from './no-string-concatenated-class-names.js';
 import noTypeAssertionExceptUnknown from './no-type-assertion-except-unknown.js';
@@ -107,6 +108,7 @@ export const borsoPlugin = {
     'no-request-fan-out-in-site': noRequestFanOutInSite,
     'optimistic-mutation-declares-scope': optimisticMutationDeclaresScope,
     'no-server-state-in-use-state': noServerStateInUseState,
+    'no-state-set-from-timer': noStateSetFromTimer,
     'no-step-named-value': noStepNamedValue,
     'no-string-concatenated-class-names': noStringConcatenatedClassNames,
     'no-type-assertion-except-unknown': noTypeAssertionExceptUnknown,

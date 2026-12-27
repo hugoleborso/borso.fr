@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useSettledValue } from '@borso/shared/settled-value/settled-value.hook';
 
 export interface TimedOffer<TValue> {
   readonly offered: TValue | null;
@@ -6,33 +6,21 @@ export interface TimedOffer<TValue> {
   readonly withdraw: (value: TValue) => void;
 }
 
-/**
- * @Blueprint hook-timer-owned-by-handlers
- * @BlueprintName Hook Whose Timer Is Started And Cleared By Its Own Handlers
- * @BlueprintUsage Use for a timer that begins on one call and ends on another, where no effect is needed because nothing outside React starts it.
- * @BlueprintDescription Holds the pending timer in a ref, starts it in the handler that presents the value and clears it before each new offer, so the timer has no lifecycle of its own to synchronise and no `useEffect`. Clearing before each start is what keeps a second presentation from being withdrawn by the first one's timer.
- */
+// @FollowsBlueprint hook-stateful-helper
 export function useTimedOffer<TValue>(durationMs: number): TimedOffer<TValue> {
-  const [offered, setOffered] = useState<TValue | null>(null);
-  const pendingTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  const clearPending = (): void => {
-    clearTimeout(pendingTimer.current);
-    pendingTimer.current = undefined;
-  };
-
+  const { settledValue, read, settleNow, settleLater } = useSettledValue<TValue | null>(
+    null,
+    durationMs,
+  );
   return {
-    offered,
+    offered: settledValue,
     present: (value) => {
-      clearPending();
-      setOffered(value);
-      pendingTimer.current = setTimeout(() => {
-        pendingTimer.current = undefined;
-        setOffered(null);
-      }, durationMs);
+      settleNow(value);
+      settleLater(null);
     },
     withdraw: (value) => {
-      setOffered((current) => (value === current ? null : current));
+      const isStillOffered = read() === value;
+      if (isStillOffered) settleNow(null);
     },
   };
 }

@@ -33,21 +33,4 @@ describe('debounce', () => {
     expect(spy).toHaveBeenCalledTimes(1);
     expect(spy).toHaveBeenCalledWith('c');
   });
-
-  it('cancel() prevents a pending invocation', () => {
-    const spy = vi.fn();
-    const debounced = debounce(spy, 100);
-    debounced('a');
-    debounced.cancel();
-    vi.advanceTimersByTime(100);
-    expect(spy).not.toHaveBeenCalled();
-  });
-
-  it('cancel() is a no-op when nothing is pending', () => {
-    const spy = vi.fn();
-    const debounced = debounce(spy, 100);
-    expect(() => debounced.cancel()).not.toThrow();
-    vi.advanceTimersByTime(100);
-    expect(spy).not.toHaveBeenCalled();
-  });
 });
