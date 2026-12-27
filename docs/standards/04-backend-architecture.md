@@ -107,8 +107,9 @@ const isRecorded = await runInOneTransaction(async (executor) => {
 if (!isRecorded) throw await buildConflictError(punch);
 ```
 
-A unique index is not a substitute on Aurora DSQL, which builds every non
-primary index asynchronously, and a partial one is refused outright. The
+A unique index holds a rule over every row of a table, once the deploy that adds
+it has ended ([11. Database](./11-database.md)). Aurora DSQL refuses a partial
+one outright, so a rule over some rows takes the claim table. The
 blueprints are `repository-write-refused-by-the-primary-key`,
 `repository-owned-transaction-losing-a-race-quietly` and
 `schema-dsql-constraints`.
@@ -340,6 +341,6 @@ says on its line which file adds the field.
 - `test:games.controller.test.ts` seats more players at once than the table
   holds, and two players on one monkey, and asserts the extra ones are refused.
 - `reviewer` checks that a rule about rows another request can write, or state
-  another process holds, is held by a primary key or a single conditional write
+  another process holds, is held by a key, a unique index or a single conditional write
   rather than by a check over rows read earlier. It is the scale pass of
   `/technical-validation`.

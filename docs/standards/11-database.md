@@ -142,15 +142,18 @@ return the state from before the commit. The front end therefore reconciles
 from the mutation response rather than refetching. See
 [06. Data fetching](./06-data-fetching.md).
 
-A uniqueness rule is held by a primary key, never by a unique index and never
-by a check in code. The one exception is a unique index an ADR grants, as
-[ADR-2026-10-24T0932](../adr/2026-10-24T0932-one-catalogue-song-per-deezer-track-by-unique-index.md)
-does for pragma, where the migration runner waits for the build before the
-deploy goes on (its 2026-10-25 revision). DSQL refuses a partial index, builds every other index
-asynchronously so it refuses nothing while the build runs, and a check over rows
-read earlier is passed by two concurrent requests alike. When the natural key
-cannot be the table's own primary key, because the rule covers only some rows
-or the row needs a surrogate id, a claim table whose primary key is the unique
+A uniqueness rule is held by a primary key or by a unique index, never by a
+check in code. DSQL builds an index asynchronously and refuses nothing while the
+build runs, so the migration runner every application deploys with waits for
+the build and fails the deploy when it fails or stays invalid
+(`infra/cdk/src/internal/migration-runner/index-build-jobs.utils.ts`, and the
+2026-10-25 revision of
+[ADR-2026-10-24T0932](../adr/2026-10-24T0932-one-catalogue-song-per-deezer-track-by-unique-index.md)).
+A unique index therefore needs no record of its own, the operator's choice of
+2026-12-27. DSQL refuses a partial index, and a check over rows read earlier
+is passed by two concurrent requests alike. When the natural key
+cannot be a key or an index of the table, because the rule covers only some
+rows, a claim table whose primary key is the unique
 triple holds it, written and deleted in the same transaction as the row it
 guards. `loop_punch_claims` in `last-loop-lepin` and `seat_claim` in
 `banana-rush` are the shape, and
