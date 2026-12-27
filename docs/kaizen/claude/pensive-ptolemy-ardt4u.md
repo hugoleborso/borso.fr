@@ -49,3 +49,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 04:21] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash cd /home/user/borso.fr/apps/last-loop-lepin/site/src; cat components/atoms/TabButton.tsx components/ … /organisms/NavigationBar.tsx 2>&1; git diff --stat -- App.tsx components/organisms/NavigationBar.tsx)
 - [2026-12-27 04:56] `visual-offline-2026-12-27-0600` after a new seed, a runner renamed with psql keeps the new name and a passage recorded before is still there (where: POST /api/__test/seed?fixture=top-with-dnf-candidates)
 - [2026-12-27 05:22] `technical-offline-2026-12-27-0740` with the start of an edition waiting first and its rescheduling second, the rescheduling landed first in one run, and the start in another (where: runSecondWhileFirstWaitsOnHold, packages/shared/persistence/database/lock-waiters.adapter.ts)
+- [2026-12-27 05:32] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-27 05:32] `hook:spec-brief-runs-a-skill` a brief names a spec but not what to walk in it (where: Agent)
