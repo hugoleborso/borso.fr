@@ -35,6 +35,21 @@ export function AbsenceSheet({ summary, colour, resumeStatus, onResume }: Absenc
     projectAbsence(summary);
   const title = turns === null ? t('resume.title') : t('resume.titleOfTurns', { turns });
   const hasResumeFailed = resumeStatus === 'error';
+  const heading = (
+    <>
+      <h2
+        className={clsx(
+          'font-display leading-[1.1]',
+          turns === null ? 'text-[1.3125rem]' : 'text-2xl',
+        )}
+      >
+        {title}
+      </h2>
+      {reason === null ? null : (
+        <p className="text-ink-soft text-row">{t(selectTakeoverLabelKey(reason))}</p>
+      )}
+    </>
+  );
   const cards = (shown: HandCardCounts) => <CountedCards cards={shown} isCounted={isCounted} />;
   return (
     <div className="contents landscape:max-lg:[--sheet-width:44rem]">
@@ -43,16 +58,12 @@ export function AbsenceSheet({ summary, colour, resumeStatus, onResume }: Absenc
           <header className="flex items-center gap-3.5 pt-2.5">
             <RobotFace colour={colour} size={FACE_SIZE} className="shrink-0" />
             <div className="flex min-w-0 flex-col gap-1">
-              <h2
-                className={clsx(
-                  'font-display leading-[1.1]',
-                  turns === null ? 'text-[1.3125rem]' : 'text-2xl',
-                )}
-              >
-                {title}
-              </h2>
-              {reason === null ? null : (
-                <p className="text-ink-soft text-row">{t(selectTakeoverLabelKey(reason))}</p>
+              {hasResumeFailed ? (
+                <p role="alert" className="text-no text-lg">
+                  {translateLobby('failed')}
+                </p>
+              ) : (
+                heading
               )}
             </div>
           </header>
@@ -94,21 +105,14 @@ export function AbsenceSheet({ summary, colour, resumeStatus, onResume }: Absenc
               </AbsenceRow>
             )}
           </ul>
-          <div className="flex flex-col gap-2">
-            {hasResumeFailed ? (
-              <p role="alert" className="text-no text-center text-sm">
-                {translateLobby('failed')}
-              </p>
-            ) : null}
-            <TableButton
-              tone="go"
-              size="wide"
-              isDisabled={resumeStatus === 'pending'}
-              onPress={onResume}
-            >
-              {t('resume.button')}
-            </TableButton>
-          </div>
+          <TableButton
+            tone="go"
+            size="wide"
+            isDisabled={resumeStatus === 'pending'}
+            onPress={onResume}
+          >
+            {t('resume.button')}
+          </TableButton>
         </div>
       </SheetPanel>
     </div>

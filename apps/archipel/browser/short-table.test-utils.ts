@@ -250,6 +250,14 @@ function startAbsentCities(): GameState {
   return { ...seated, seats: takeOver(seated, (seat) => seat === 0) };
 }
 
+async function failToResume(page: Page): Promise<void> {
+  await page.route('**/api/games/*/resume', async (route) => {
+    await route.fulfill({ status: 500, json: {} });
+  });
+  await page.getByRole('dialog').getByRole('button').click();
+  await page.getByRole('dialog').getByRole('alert').waitFor();
+}
+
 const pressFirst = (name: RegExp) => async (page: Page) => {
   await page.getByRole('button', { name }).first().click();
 };
@@ -269,4 +277,9 @@ export const TABLE_SHEETS: readonly {
   { name: 'the menu', start: startSeaAndCitiesOfSix, open: pressFirst(/^Menu/) },
   { name: 'the reactions', start: startSeaAndCitiesOfSix, open: pressFirst(/réagir|réaction/i) },
   { name: 'the longest absence', start: startAbsentCities },
+  {
+    name: 'the longest absence, once taking the seat back failed',
+    start: startAbsentCities,
+    open: failToResume,
+  },
 ];

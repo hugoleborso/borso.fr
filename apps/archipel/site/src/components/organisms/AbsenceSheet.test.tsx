@@ -89,13 +89,14 @@ describe('AbsenceSheet', () => {
     expect(screen.getByRole<HTMLButtonElement>('button').disabled).toBe(true);
   });
 
-  it('says inside the sheet that taking the seat back failed, and offers it again', () => {
+  it('says that taking the seat back failed where the title stood, and offers it again', () => {
     show(FIVE_TURNS);
     expect(screen.queryByRole('alert')).toBeNull();
     cleanup();
     show(FIVE_TURNS, 'error');
     const sheet = within(screen.getByRole('dialog'));
     expect(sheet.getByRole('alert').textContent).toBe(i18next.t('failed', { ns: 'lobby' }));
+    expect(sheet.queryByRole('heading')).toBeNull();
     expect(sheet.getByRole<HTMLButtonElement>('button').disabled).toBe(false);
   });
 });
