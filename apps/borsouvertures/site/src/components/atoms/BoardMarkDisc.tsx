@@ -31,6 +31,7 @@ export function BoardMarkDisc({ tone, box }: BoardMarkDiscProps) {
         strokeLinecap="round"
         strokeLinejoin="round"
         className={look.discClass}
+        data-floats-over
         style={place}
       >
         <path d={look.glyphPath} />
