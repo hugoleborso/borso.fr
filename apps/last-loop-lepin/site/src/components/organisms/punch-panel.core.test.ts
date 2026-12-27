@@ -16,6 +16,7 @@ import {
   projectPunchLoopClock,
   withoutPendingPunch,
   withPendingPunch,
+  withPunchBack,
 } from './punch-panel.core';
 
 const RACE_START = '2026-06-13T04:00:00.000Z';
@@ -102,6 +103,18 @@ describe('withoutPendingPunch', () => {
   it('leaves an empty overlay for a loop that recorded nothing', () => {
     const overlay = withoutPendingPunch(EMPTY_PUNCH_OVERLAY, 3, 'alice');
     expect(overlay).toEqual({ loopIndex: 3, runnerSlugs: new Set() });
+  });
+});
+
+describe('withPunchBack', () => {
+  it('shows the punch again beside the others of its loop', () => {
+    const overlay = withPunchBack(withPendingPunch(EMPTY_PUNCH_OVERLAY, 3, 'bob'), 3, 'alice');
+    expect(overlay).toEqual({ loopIndex: 3, runnerSlugs: new Set(['bob', 'alice']) });
+  });
+
+  it('leaves the punches of a later loop alone', () => {
+    const later = withPendingPunch(EMPTY_PUNCH_OVERLAY, 4, 'bob');
+    expect(withPunchBack(later, 3, 'alice')).toBe(later);
   });
 });
 

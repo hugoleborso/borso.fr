@@ -181,7 +181,7 @@ export interface PlayOutcome {
   readonly revision: number;
 }
 
-export function usePlayAction(code: string, token: string | null) {
+export function usePlayAction(code: string, token: string | null, onError: () => void) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (variables: {
@@ -201,6 +201,7 @@ export function usePlayAction(code: string, token: string | null) {
         revision: answer.view.revision,
       };
     },
+    onError,
   });
 }
 
@@ -217,13 +218,16 @@ export async function requestAdvance(
   storeAnswer(queryClient, await response.json());
 }
 
-export function useSendReaction(code: string, token: string | null) {
+export function useSendReaction(code: string, token: string | null, onError: () => void) {
   return useMutation({
     mutationFn: async (reaction: Reaction) => {
-      await gameRoute.reactions
-        .$post({ param: { code }, json: { reaction, target: null } }, authorise(token))
-        .catch(() => undefined);
+      const response = await gameRoute.reactions.$post(
+        { param: { code }, json: { reaction, target: null } },
+        authorise(token),
+      );
+      await refuseUnlessAccepted(response);
     },
+    onError,
   });
 }
 

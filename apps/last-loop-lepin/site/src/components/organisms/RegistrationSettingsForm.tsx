@@ -1,8 +1,12 @@
-import { useForm, useSelector } from '@tanstack/react-form';
-import { useState } from 'react';
+import {
+  MAXIMUM_IBAN_LENGTH,
+  MAXIMUM_TYPED_NUMBER_LENGTH,
+  MAXIMUM_URL_LENGTH,
+  MAXIMUM_WERO_HANDLE_LENGTH,
+} from '@domain/registration-limits.core';
+import { type Dispatch, type SetStateAction, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectLabel } from '../../lib/label.utils';
-import { useReplaceEditionSettings } from '../../lib/queries/edition-settings.queries';
 import type { EditionSettingsDto } from '../../lib/race.types';
 import { ErrorText } from '../atoms/ErrorText';
 import { MonoNote } from '../atoms/MonoNote';
@@ -12,10 +16,9 @@ import { TabPanel } from '../atoms/TabPanel';
 import { DatePickerField } from '../molecules/DatePickerField';
 import { FormField } from '../molecules/FormField';
 import { TabStrip } from '../molecules/TabStrip';
+import type { AdminErrorMessage } from './admin-errors.core';
 import { OrganiserListEditor } from './OrganiserListEditor';
 import {
-  buildSettingsFormDefaults,
-  buildSettingsPayload,
   hasInvalidField,
   hasInvalidPrice,
   listInvalidSettingsFields,
@@ -25,6 +28,7 @@ import {
   type SettingsTab,
   stepCounter,
 } from './registration-settings-form.core';
+import { useRegistrationSettingsForm } from './registration-settings-form.hook';
 import { StationListEditor } from './StationListEditor';
 
 const COUNTERS = [
@@ -45,12 +49,11 @@ const TAB_LABEL_KEY = {
 const STEP_DOWN = -1;
 const STEP_UP = 1;
 
-type SaveOutcome = 'idle' | 'saved' | 'failed';
-
 interface RegistrationSettingsFormProps {
   readonly settings: EditionSettingsDto;
   readonly locale: string;
   readonly signedInEmail: string;
+  readonly onFailureChange: Dispatch<SetStateAction<AdminErrorMessage | null>>;
 }
 
 // @FollowsBlueprint organism-form
@@ -58,34 +61,22 @@ export function RegistrationSettingsForm({
   settings,
   locale,
   signedInEmail,
+  onFailureChange,
 }: RegistrationSettingsFormProps) {
   const { t } = useTranslation();
   const [selectedTab, setSelectedTab] = useState<SettingsTab>('shotgun');
-  const [outcome, setOutcome] = useState<SaveOutcome>('idle');
-  const replaceSettings = useReplaceEditionSettings(settings.editionSlug);
-
-  const form = useForm({
-    defaultValues: buildSettingsFormDefaults(settings),
-    onSubmit: async ({ value }) => {
-      setOutcome('idle');
-      await replaceSettings
-        .mutateAsync(buildSettingsPayload(value))
-        .then(() => {
-          setOutcome('saved');
-        })
-        .catch(() => {
-          setOutcome('failed');
-        });
-    },
-  });
-  const values = useSelector(form.store, (state) => state.values);
+  const { form, values, setField, isSaved, isSaving, isRefused } = useRegistrationSettingsForm(
+    settings,
+    onFailureChange,
+  );
   const invalidFields = new Set(listInvalidSettingsFields(values));
+  const isIbanInvalid = invalidFields.has('payeeIban');
   const isPriceInvalid = hasInvalidPrice(invalidFields);
 
   return (
     <form
       className="mx-auto flex min-h-0 w-full max-w-[560px] flex-1 flex-col gap-3"
-      data-tight={invalidFields.size > 0}
+      data-tight={isRefused || invalidFields.size > 0}
       onSubmit={(event) => {
         event.preventDefault();
         void form.handleSubmit();
@@ -105,24 +96,29 @@ export function RegistrationSettingsForm({
       <ShrinkingGap />
       <TabPanel idPrefix={ID_PREFIX} value={selectedTab}>
         <Show when={selectedTab === 'shotgun'}>
-          <DatePickerField
-            id="config-shotgun-opens-at"
-            label={t('admin.config.shotgun-opens-at')}
-            kind="date-time"
-            value={values.shotgunOpensAt}
-            onValueChange={(value) => {
-              form.setFieldValue('shotgunOpensAt', value);
-            }}
-          />
+          <div className="contents" data-labels="beside">
+            <DatePickerField
+              id="config-shotgun-opens-at"
+              label={t('admin.config.shotgun-opens-at')}
+              kind="date-time"
+              value={values.shotgunOpensAt}
+              onValueChange={(value) => {
+                setField('shotgunOpensAt', value);
+              }}
+            />
+          </div>
           <Show when={invalidFields.has('shotgunOpensAt')}>
             <ShrinkingGap />
             <ErrorText className="short:-my-1">{t('admin.config.invalid-date')}</ErrorText>
           </Show>
           <ShrinkingGap />
-          <div className="grid grid-cols-2 items-end gap-3 short:gap-1">
+          <div className="grid grid-cols-2 items-end gap-3 short:gap-1 sideways:grid-cols-4">
             {COUNTERS.map((counter) => (
-              <div key={counter.name} className="flex flex-col gap-1.5 short:gap-0.5">
-                <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight">
+              <div
+                key={counter.name}
+                className="flex flex-col gap-1.5 short:gap-0.5 short:in-data-[tight=true]:gap-0"
+              >
+                <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight short:in-data-[tight=true]:leading-none">
                   {t(counter.labelKey)}
                 </span>
                 <div className="flex items-stretch border-2 border-ink">
@@ -131,7 +127,7 @@ export function RegistrationSettingsForm({
                     className="min-h-12 min-w-12 short:min-h-11 font-display text-[24px] font-black"
                     aria-label={t('admin.config.decrease', { label: t(counter.labelKey) })}
                     onClick={() => {
-                      form.setFieldValue(
+                      setField(
                         counter.name,
                         stepCounter(
                           values[counter.name],
@@ -151,7 +147,7 @@ export function RegistrationSettingsForm({
                     className="min-h-12 min-w-12 short:min-h-11 font-display text-[24px] font-black"
                     aria-label={t('admin.config.increase', { label: t(counter.labelKey) })}
                     onClick={() => {
-                      form.setFieldValue(
+                      setField(
                         counter.name,
                         stepCounter(
                           values[counter.name],
@@ -166,8 +162,11 @@ export function RegistrationSettingsForm({
                 </div>
               </div>
             ))}
-            <label htmlFor="config-pps" className="flex flex-col gap-1.5 short:gap-0.5">
-              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight">
+            <label
+              htmlFor="config-pps"
+              className="flex flex-col gap-1.5 short:gap-0.5 short:in-data-[tight=true]:gap-0"
+            >
+              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight short:in-data-[tight=true]:leading-none">
                 {t('admin.config.requires-licence')}
               </span>
               <span className="flex min-h-13 short:min-h-12 items-center justify-center border-2 border-ink bg-bg-elev">
@@ -179,7 +178,7 @@ export function RegistrationSettingsForm({
                   className="h-6 w-6 accent-[var(--color-forest)]"
                   checked={values.requiresLicenceOrPps}
                   onChange={(event) => {
-                    form.setFieldValue('requiresLicenceOrPps', event.target.checked);
+                    setField('requiresLicenceOrPps', event.target.checked);
                   }}
                 />
               </span>
@@ -187,51 +186,66 @@ export function RegistrationSettingsForm({
           </div>
         </Show>
         <Show when={selectedTab === 'payment'}>
-          <div className="grid grid-cols-2 items-end gap-3 short:gap-1">
+          <div
+            data-labels="beside-sideways"
+            className="grid grid-cols-2 items-end gap-3 short:gap-1"
+          >
             <FormField
+              maximumLength={MAXIMUM_TYPED_NUMBER_LENGTH}
               id="config-price"
               label={t('admin.config.price')}
               value={values.price}
               onValueChange={(value) => {
-                form.setFieldValue('price', value);
+                setField('price', value);
               }}
             />
             <FormField
+              maximumLength={MAXIMUM_TYPED_NUMBER_LENGTH}
               id="config-relay-price"
               label={t('admin.config.relay-price')}
               value={values.relayPrice}
               onValueChange={(value) => {
-                form.setFieldValue('relayPrice', value);
+                setField('relayPrice', value);
               }}
             />
           </div>
-          <Show when={isPriceInvalid}>
+          <Show when={isPriceInvalid || isIbanInvalid}>
             <ShrinkingGap />
-            <ErrorText className="short:-my-1">{t('admin.config.invalid-price')}</ErrorText>
+            <div className="flex flex-wrap justify-between gap-x-3 short:-my-1">
+              <Show when={isPriceInvalid}>
+                <ErrorText>{t('admin.config.invalid-price')}</ErrorText>
+              </Show>
+              <Show when={isIbanInvalid}>
+                <ErrorText className="ml-auto">{t('admin.config.invalid-iban')}</ErrorText>
+              </Show>
+            </div>
           </Show>
           <ShrinkingGap />
-          <FormField
-            id="config-iban"
-            label={t('admin.config.iban')}
-            autoComplete="off"
-            value={values.payeeIban}
-            onValueChange={(value) => {
-              form.setFieldValue('payeeIban', value);
-            }}
-          />
-          <Show when={invalidFields.has('payeeIban')}>
-            <ShrinkingGap />
-            <ErrorText className="short:-my-1">{t('admin.config.invalid-iban')}</ErrorText>
-          </Show>
+          <div className="contents" data-labels="beside">
+            <FormField
+              maximumLength={MAXIMUM_IBAN_LENGTH}
+              id="config-iban"
+              label={t('admin.config.iban')}
+              autoComplete="off"
+              value={values.payeeIban}
+              onValueChange={(value) => {
+                setField('payeeIban', value);
+              }}
+            />
+          </div>
           <ShrinkingGap />
-          <div className="grid grid-cols-2 items-end gap-3 short:gap-1">
+          <div
+            data-labels="beside-sideways"
+            className="grid grid-cols-2 items-end gap-3 short:gap-1"
+          >
             <FormField
               id="config-wero"
               label={t('admin.config.wero')}
               autoComplete="off"
+              maximumLength={MAXIMUM_WERO_HANDLE_LENGTH}
               value={values.weroHandle}
               onValueChange={(value) => {
-                form.setFieldValue('weroHandle', value);
+                setField('weroHandle', value);
               }}
             />
             <FormField
@@ -239,15 +253,18 @@ export function RegistrationSettingsForm({
               label={t('admin.config.whatsapp')}
               type="url"
               autoComplete="off"
+              maximumLength={MAXIMUM_URL_LENGTH}
               value={values.whatsappUrl}
               onValueChange={(value) => {
-                form.setFieldValue('whatsappUrl', value);
+                setField('whatsappUrl', value);
               }}
             />
           </div>
           <Show when={invalidFields.has('whatsappUrl')}>
             <ShrinkingGap />
-            <ErrorText className="short:-my-1">{t('admin.config.invalid-whatsapp')}</ErrorText>
+            <ErrorText className="short:-mt-1 short:-mb-0.5 short:font-display! short:text-[11px]! short:leading-none!">
+              {t('admin.config.invalid-whatsapp')}
+            </ErrorText>
           </Show>
         </Show>
         <Show when={selectedTab === 'stations'}>
@@ -255,7 +272,7 @@ export function RegistrationSettingsForm({
             stations={values.stations}
             locale={locale}
             onStationsChange={(stations) => {
-              form.setFieldValue('stations', stations);
+              setField('stations', stations);
             }}
           />
         </Show>
@@ -264,26 +281,22 @@ export function RegistrationSettingsForm({
             emails={values.organiserEmails}
             signedInEmail={signedInEmail}
             onEmailsChange={(emails) => {
-              form.setFieldValue('organiserEmails', emails);
+              setField('organiserEmails', emails);
             }}
           />
         </Show>
       </TabPanel>
-      <Show when={outcome === 'saved'}>
+      <Show when={isSaved}>
         <ShrinkingGap />
         <MonoNote>{t('admin.config.saved')}</MonoNote>
-      </Show>
-      <Show when={outcome === 'failed'}>
-        <ShrinkingGap />
-        <ErrorText>{t('admin.config.save-failed')}</ErrorText>
       </Show>
       <ShrinkingGap />
       <button
         type="submit"
-        disabled={invalidFields.size > 0 || replaceSettings.isPending}
-        className="flex min-h-12 shrink-0 items-center justify-center border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
+        disabled={invalidFields.size > 0 || isSaving}
+        className="flex min-h-12 short:min-h-11 shrink-0 items-center justify-center border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
       >
-        {t(selectLabel(replaceSettings.isPending, 'admin.config.saving', 'admin.config.save'))}
+        {t(selectLabel(isSaving, 'admin.config.saving', 'admin.config.save'))}
       </button>
     </form>
   );

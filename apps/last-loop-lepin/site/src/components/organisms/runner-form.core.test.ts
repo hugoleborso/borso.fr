@@ -23,6 +23,10 @@ describe('slugifyRunnerName', () => {
     expect(slugifyRunnerName("Jean-Luc  d'Arc")).toBe('jean-luc-d-arc');
   });
 
+  it('stays within the length the server takes', () => {
+    expect(slugifyRunnerName('a'.repeat(120))).toBe('a'.repeat(64));
+  });
+
   it('trims dashes from both ends', () => {
     expect(slugifyRunnerName('  Bob!  ')).toBe('bob');
   });

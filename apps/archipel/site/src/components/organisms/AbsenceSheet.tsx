@@ -10,13 +10,14 @@ import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 import { CountedCards } from '@site/components/molecules/CountedCards';
 import { BUILT_CONCEPTS, projectAbsence } from '@site/lib/absence-sheet.core';
 import { selectBuiltLabelKey, selectTakeoverLabelKey } from '@site/lib/game-labels.core';
+import type { MutationStatus } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 
 interface AbsenceSheetProps {
   readonly summary: AbsenceSummary | null;
   readonly colour: PlayerColour;
-  readonly isResuming: boolean;
+  readonly resumeStatus: MutationStatus;
   readonly onResume: () => void;
 }
 
@@ -27,11 +28,13 @@ const MOST_LARGE_PIECES = 4;
 const ARROW_SIZE = 18;
 
 // @FollowsBlueprint organism-presentational
-export function AbsenceSheet({ summary, colour, isResuming, onResume }: AbsenceSheetProps) {
+export function AbsenceSheet({ summary, colour, resumeStatus, onResume }: AbsenceSheetProps) {
   const { t } = useTranslation('game');
+  const { t: translateLobby } = useTranslation('lobby');
   const { turns, reason, dice, received, stolen, built, points, isCounted } =
     projectAbsence(summary);
   const title = turns === null ? t('resume.title') : t('resume.titleOfTurns', { turns });
+  const hasResumeFailed = resumeStatus === 'error';
   const cards = (shown: HandCardCounts) => <CountedCards cards={shown} isCounted={isCounted} />;
   return (
     <div className="contents landscape:max-lg:[--sheet-width:44rem]">
@@ -91,9 +94,21 @@ export function AbsenceSheet({ summary, colour, isResuming, onResume }: AbsenceS
               </AbsenceRow>
             )}
           </ul>
-          <TableButton tone="go" size="wide" isDisabled={isResuming} onPress={onResume}>
-            {t('resume.button')}
-          </TableButton>
+          <div className="flex flex-col gap-2">
+            {hasResumeFailed ? (
+              <p role="alert" className="text-no text-center text-sm">
+                {translateLobby('failed')}
+              </p>
+            ) : null}
+            <TableButton
+              tone="go"
+              size="wide"
+              isDisabled={resumeStatus === 'pending'}
+              onPress={onResume}
+            >
+              {t('resume.button')}
+            </TableButton>
+          </div>
         </div>
       </SheetPanel>
     </div>

@@ -18,14 +18,19 @@ interface CreateBoardFormProps {
 // @FollowsBlueprint organism-form
 export function CreateBoardForm({ onCreated }: CreateBoardFormProps) {
   const { t } = useTranslation();
-  const createBoard = useCreateBoard(onCreated);
+  const createBoard = useCreateBoard();
   const [isRefused, setIsRefused] = useState(false);
   const form = useForm({
     defaultValues: EMPTY_BOARD_FORM,
     onSubmit: ({ value }) => {
       const board = readNewBoard(value.name);
       setIsRefused(board === null);
-      if (board !== null) createBoard.mutate(board);
+      if (board === null) return;
+      createBoard.mutate(board, {
+        onSuccess: ({ id }) => {
+          onCreated(id);
+        },
+      });
     },
   });
   const name = useSelector(form.store, (state) => state.values.name);

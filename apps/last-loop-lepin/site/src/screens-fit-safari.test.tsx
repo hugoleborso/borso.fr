@@ -13,14 +13,18 @@ import {
   CALENDAR_POPOVER_CLASS_BY_DENSITY,
 } from './components/molecules/date-picker-styles';
 import { HomeScreenHint } from './components/molecules/HomeScreenHint';
+import { AdminFailure } from './components/organisms/AdminFailure';
+import { selectPunchError } from './components/organisms/admin-errors.core';
 import { BibKeypad } from './components/organisms/BibKeypad';
+import { FinishRacePrompt } from './components/organisms/FinishRacePrompt';
 import { RegistrationSettingsForm } from './components/organisms/RegistrationSettingsForm';
 import { RunnerList } from './components/organisms/RunnerList';
 import { OPENING_SHOTGUN_CHOICE } from './components/organisms/shotgun-card.core';
 import { ShotgunForm } from './components/organisms/ShotgunForm';
 import { SignInStep } from './components/organisms/SignInStep';
 import { i18next } from './i18n/i18n';
-import type { EditionSettingsDto, RankedRunnerDto } from './lib/race.types';
+import { ApiError } from './lib/api-error';
+import type { EditionSettingsDto, RaceEditionDto, RankedRunnerDto } from './lib/race.types';
 
 const tokens = readFileSync(path.join(import.meta.dirname, 'styles/tokens.css'), 'utf8');
 
@@ -72,6 +76,23 @@ const SETTINGS: EditionSettingsDto = {
   payeeIban: null,
   weroHandle: null,
   whatsappUrl: null,
+};
+
+const EDITION: RaceEditionDto = {
+  slug: 'lepin-2027',
+  displayName: 'Last Loop Lépin 2027',
+  startsAt: '2027-06-12T04:00:00.000Z',
+  endsAt: '2027-06-12T20:00:00.000Z',
+  sunriseAt: '2027-06-12T03:45:00.000Z',
+  sunsetAt: '2027-06-12T19:45:00.000Z',
+  intervalMinutes: 60,
+  status: 'live',
+  gpx: {
+    distanceMeters: 5_800,
+    elevationGainMeters: 250,
+    trackJson: { points: [] },
+    startLatLng: { lat: 45.55, lng: 5.78 },
+  },
 };
 
 function readSteps(element: Element | null | undefined, pattern: RegExp): number {
@@ -153,7 +174,14 @@ describe('screens-fit-safari', () => {
   });
 
   it('1. tightens a taller phone too while a refusal adds its messages', async () => {
-    show(<RegistrationSettingsForm settings={SETTINGS} locale="fr" signedInEmail="a@b.fr" />);
+    show(
+      <RegistrationSettingsForm
+        settings={SETTINGS}
+        locale="fr"
+        signedInEmail="a@b.fr"
+        onFailureChange={vi.fn()}
+      />,
+    );
     await userEvent.click(screen.getByRole('tab', { name: 'Paiement' }));
     const price = screen.getByLabelText('Prix du dossard (€)');
     const readTightness = () => price.closest('[data-tight]')?.getAttribute('data-tight');
@@ -234,9 +262,19 @@ describe('screens-fit-safari', () => {
       return step !== undefined && Number(step) * SPACING_STEP_PX < TOUCH_TARGET_PX;
     });
     expect(smaller).toEqual([]);
-    show(<BibKeypad tiles={[]} isPending={false} onPunch={vi.fn()} lastMark={null} />);
+    show(
+      <BibKeypad isTight={false} tiles={[]} isPending={false} onPunch={vi.fn()} lastMark={null} />,
+    );
     expect(screen.getByRole('button', { name: 'Chiffre 1' }).className).toContain('min-h-11');
     expect(screen.getByRole('button', { name: 'Pointer' }).className).toContain('min-h-12');
+  });
+
+  it('3. draws the four edges of the finish prompt', () => {
+    show(<FinishRacePrompt edition={EDITION} totalRunners={4} onFailureChange={vi.fn()} />);
+    const box = screen.getByRole('button', { name: 'Terminer la course' }).parentElement
+      ?.parentElement;
+    expect(box?.className.split(' ')).toContain('border-2');
+    expect(box?.className).not.toMatch(/:border/);
   });
 
   it('5. applies only under the height of the smallest iPhone, on a phone', () => {
@@ -270,4 +308,23 @@ describe('screens-fit-safari', () => {
       .filter((className) => /(^|:)items-/.test(className));
     expect(alignments).toEqual(['items-end-safe', 'sm:items-center-safe']);
   });
+});
+
+describe('a failure naming a long runner', () => {
+  it.each([
+    [40, false],
+    [120, true],
+  ])(
+    'writes a name of %i characters whole, smaller past forty and on a short phone',
+    (length, isSmaller) => {
+      const name = 'W'.repeat(length);
+      const refusal = selectPunchError(new ApiError(409, null), name);
+      cleanup();
+      show(<AdminFailure failure={refusal} />);
+      const alert = screen.getByRole('alert');
+      expect(alert.textContent).toContain(name);
+      expect(alert.classList.contains('leading-none!')).toBe(isSmaller);
+      expect(alert.className).toMatch(/(^| )(short:)?leading-none!/);
+    },
+  );
 });

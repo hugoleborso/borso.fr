@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildDefaultEditionSettings,
   isShotgunOpen,
+  mergeEditionSettings,
   projectPublicRegistrationSettings,
   selectRelayPriceCents,
   selectSeatCounts,
@@ -86,5 +87,49 @@ describe('edition settings', () => {
     expect(isShotgunOpen(settings, new Date(OPENING.getTime() - 1))).toBe(false);
     expect(isShotgunOpen(settings, OPENING)).toBe(true);
     expect(isShotgunOpen(buildDefaultEditionSettings('x'), OPENING)).toBe(false);
+  });
+});
+
+describe('mergeEditionSettings', () => {
+  const saved = {
+    ...buildDefaultEditionSettings('lepin-2027'),
+    priceCents: 4_000,
+    updatedAt: OPENING,
+  };
+  const { stations, organiserEmails, ...unpriced } = buildDefaultEditionSettings('lepin-2027');
+  const withPrices = (priceCents: number | null, relayPriceCents: number | null) => ({
+    fields: { ...unpriced, priceCents, relayPriceCents },
+    stations,
+    organiserEmails,
+  });
+
+  it('keeps the relay team price a form showed when the bib price it came from changes', () => {
+    const { merged, conflicts } = mergeEditionSettings(
+      withPrices(4_000, 4_000),
+      withPrices(5_000, 4_000),
+      saved,
+    );
+    expect(merged).toMatchObject({ priceCents: 5_000, relayPriceCents: 4_000 });
+    expect(conflicts).toEqual([]);
+  });
+
+  it('keeps a first relay team price beside a first bib price set by another organiser', () => {
+    const { merged, conflicts } = mergeEditionSettings(
+      withPrices(null, null),
+      withPrices(null, 10_000),
+      saved,
+    );
+    expect(merged).toMatchObject({ priceCents: 4_000, relayPriceCents: 10_000 });
+    expect(conflicts).toEqual([]);
+  });
+
+  it('names the relay team price both changed, and leaves the edition its own', () => {
+    const { merged, conflicts } = mergeEditionSettings(
+      withPrices(4_000, 4_000),
+      withPrices(4_000, 9_000),
+      { ...saved, relayPriceCents: 10_000 },
+    );
+    expect(conflicts).toEqual([{ part: 'relayPriceCents', stationName: null }]);
+    expect(merged.editionSlug).toBe('lepin-2027');
   });
 });

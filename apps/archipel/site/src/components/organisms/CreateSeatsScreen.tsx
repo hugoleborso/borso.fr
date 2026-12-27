@@ -82,7 +82,11 @@ export function CreateSeatsScreen() {
           }
         />
       </div>
-      {createGame.isError ? <p className="text-no text-sm">{t('failed')}</p> : null}
+      {createGame.isError ? (
+        <p role="alert" className="text-no text-sm">
+          {t('failed')}
+        </p>
+      ) : null}
       <TableButton
         tone="primary"
         size="action"

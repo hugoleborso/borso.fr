@@ -1,8 +1,9 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ButtonLink } from '../components/atoms/ButtonLink';
-import { Card, CardBody } from '../components/atoms/Card';
+import { RaceReadState } from '../components/molecules/RaceReadState';
 import { Screen } from '../components/atoms/Screen';
+import { WhenRead } from '../components/molecules/WhenRead';
 import { Show } from '../components/atoms/Show';
 import { CourseSummary } from '../components/molecules/CourseSummary';
 import { ArchiveBanner } from '../components/atoms/ArchiveBanner';
@@ -22,6 +23,7 @@ import { RunnerList } from '../components/organisms/RunnerList';
 import { currentLoopIndex } from '../components/organisms/runner-splits.core';
 import { projectNextLoopBoundaryMs } from '../components/organisms/spectator.core';
 import { formatRaceDate } from '../lib/formatters.utils';
+import { isNotFoundError } from '../lib/api-error.utils';
 import { listPresent } from '../lib/optional.utils';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
 import { useEdition } from '../lib/queries/editions';
@@ -69,9 +71,10 @@ interface ArchivedRaceProps {
   readonly input: ReplayInput;
   readonly stations: readonly StationDto[];
   readonly passages: readonly StationPassageDto[];
+  readonly isPositionRead: boolean;
 }
 
-function ArchivedRace({ input, stations, passages }: ArchivedRaceProps) {
+function ArchivedRace({ input, stations, passages, isPositionRead }: ArchivedRaceProps) {
   const { t, i18n } = useTranslation();
   const bounds = selectReplayBounds(input);
   const [playback, setPlayback] = useState<ReplayPlayback>(() => openPlayback(bounds));
@@ -146,6 +149,7 @@ function ArchivedRace({ input, stations, passages }: ArchivedRaceProps) {
                     loopDistanceMetres={edition.gpx.distanceMeters}
                     loopFraction={progress.get(entry.runner.slug) ?? null}
                     isRaceOver={isAtEnd}
+                    isPositionRead={isPositionRead}
                     follow={null}
                   />
                 ))}
@@ -162,7 +166,11 @@ function ArchivedRace({ input, stations, passages }: ArchivedRaceProps) {
                 follow={null}
               />
             ),
-            feed: <LiveFeed entries={feed} followedSlugs={null} />,
+            feed: (
+              <WhenRead isRead={isPositionRead}>
+                <LiveFeed entries={feed} followedSlugs={null} />
+              </WhenRead>
+            ),
           }}
         />
       </Screen>
@@ -196,8 +204,16 @@ export function ArchivedRacePage({ editionSlug }: ArchivedRacePageProps) {
   const events = useArchivedLiveEvents(finishedSlug);
   const passages = useArchivedEditionPassages(finishedSlug);
   const settings = usePublicRegistrationSettings(finishedSlug);
-  const isOutsideArchives = edition.isError || (edition.data !== undefined && finishedSlug === '');
-  const hasFailed = standings.isError || events.isError;
+  const isOutsideArchives =
+    isNotFoundError(edition.error) || (edition.data !== undefined && finishedSlug === '');
+  const hasFailed =
+    (edition.isLoadingError && !isOutsideArchives) ||
+    standings.isLoadingError ||
+    events.isLoadingError;
+  const isReading =
+    !isOutsideArchives &&
+    !hasFailed &&
+    [edition, standings, events].some(({ data }) => data === undefined);
   const finished = finishedSlug === '' ? null : (edition.data?.edition ?? null);
   const finalStandings = standings.data?.standings ?? null;
 
@@ -211,15 +227,7 @@ export function ArchivedRacePage({ editionSlug }: ArchivedRacePageProps) {
           </ButtonLink>
         </div>
       </Show>
-      <Show when={hasFailed}>
-        <div className="flex flex-col gap-4 p-4 sm:p-6">
-          <Card>
-            <CardBody className="font-mono text-[12px] text-danger">
-              {t('spectator.server-unreachable')}
-            </CardBody>
-          </Card>
-        </div>
-      </Show>
+      <RaceReadState isReading={isReading} hasFailed={hasFailed} />
       {listPresent(finished).map((raceEdition) =>
         listPresent(finalStandings).map((final) =>
           listPresent(events.data ?? null).map((loadedEvents) => (
@@ -228,6 +236,7 @@ export function ArchivedRacePage({ editionSlug }: ArchivedRacePageProps) {
               input={{ edition: raceEdition, finalStandings: final, events: loadedEvents }}
               stations={settings.data?.registration.stations ?? EMPTY_STATIONS}
               passages={passages.data?.passages ?? EMPTY_PASSAGES}
+              isPositionRead={passages.data !== undefined && settings.data !== undefined}
             />
           )),
         ),

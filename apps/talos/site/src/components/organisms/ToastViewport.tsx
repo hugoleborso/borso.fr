@@ -1,7 +1,10 @@
-import type { JSX } from 'react';
+import { type ReactNode, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
+import { composeClassName } from '../atoms/class-name.utils';
 import { Toast } from '../molecules/Toast';
-import type { ToastAction } from '../../lib/toast.core';
+import { readTopModalDialog, subscribeToModalDialogs } from '../../lib/modal-dialog.adapter';
+import { isFailureToast, type ToastAction } from '../../lib/toast.core';
 import { dismissToast, useShownToast } from '../../lib/toast.hook';
 
 function dismissingFirst(action: ToastAction): ToastAction {
@@ -14,14 +17,25 @@ function dismissingFirst(action: ToastAction): ToastAction {
   };
 }
 
+const PAGE_PLACE_CLASS_NAME =
+  'fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] [body:has([data-docked-composer])_&]:bottom-[calc(8.5rem+max(8px,env(safe-area-inset-bottom)))]';
+
+const DIALOG_PLACE_CLASS_NAME =
+  'sticky top-0 order-first shrink-0 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2';
+
 // @FollowsBlueprint organism-query-owning
-export function ToastViewport(): JSX.Element {
+export function ToastViewport(): ReactNode {
   const { t } = useTranslation();
   const toast = useShownToast();
-  return (
+  const dialogMakingPageInert = useSyncExternalStore(subscribeToModalDialogs, readTopModalDialog);
+  const failureHost = isFailureToast(toast) ? dialogMakingPageInert : null;
+  const viewport = (
     <div
       aria-live="polite"
-      className="fixed inset-x-0 z-50 px-4 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] [body:has([data-docked-composer])_&]:bottom-[calc(8.25rem+env(safe-area-inset-bottom))] pointer-events-none"
+      className={composeClassName(
+        'z-50 px-4 pointer-events-none',
+        failureHost === null ? PAGE_PLACE_CLASS_NAME : DIALOG_PLACE_CLASS_NAME,
+      )}
     >
       <div className="max-w-[560px] mx-auto pointer-events-auto">
         {toast === null ? null : (
@@ -37,4 +51,5 @@ export function ToastViewport(): JSX.Element {
       </div>
     </div>
   );
+  return failureHost === null ? viewport : createPortal(viewport, failureHost);
 }

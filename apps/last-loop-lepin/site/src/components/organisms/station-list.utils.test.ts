@@ -58,6 +58,13 @@ describe('sortStationsByDistance', () => {
 });
 
 describe('addStation', () => {
+  it('keeps the id of a long name within what the server takes, its number included', () => {
+    const name = 'a'.repeat(80);
+    const first = addStation([], { name, kilometres: '1' }) ?? [];
+    const both = addStation(first, { name, kilometres: '2' }) ?? [];
+    expect(both.map((station) => station.id)).toEqual(['a'.repeat(40), `${'a'.repeat(38)}-2`]);
+  });
+
   it('adds a station at its place along the loop', () => {
     expect(addStation([CHURCH], { name: ' Plage ', kilometres: '2,1' })).toEqual([LAKE, CHURCH]);
   });
@@ -72,6 +79,8 @@ describe('addStation', () => {
   it('refuses a draft without a name or with a distance it cannot read', () => {
     expect(addStation([LAKE], { name: '  ', kilometres: '1' })).toBeNull();
     expect(addStation([LAKE], { name: 'Pont', kilometres: 'far' })).toBeNull();
+    expect(addStation([], { name: 'Pont', kilometres: '100' })).toHaveLength(1);
+    expect(addStation([], { name: 'Pont', kilometres: '100,1' })).toBeNull();
   });
 });
 

@@ -64,6 +64,15 @@ export function withoutPendingPunch(
   return { loopIndex, runnerSlugs };
 }
 
+export function withPunchBack(
+  overlay: PunchOverlay,
+  loopIndex: number,
+  runnerSlug: string,
+): PunchOverlay {
+  if (overlay.loopIndex !== loopIndex) return overlay;
+  return withPendingPunch(overlay, loopIndex, runnerSlug);
+}
+
 export interface PunchTile {
   readonly entry: RankedRunnerDto;
   readonly isPunched: boolean;

@@ -381,6 +381,32 @@ describe('AccountScreen', () => {
     });
   });
 
+  it.each([
+    ['PATCH /api/me', 'profile.save'],
+    ['POST /api/accounts/passkeys/options', 'profile.addPasskey'],
+    ['POST /api/accounts/sign-out', 'profile.signOut'],
+  ] as const)(
+    'takes the refusal of %s away while it is tried again',
+    async (refusedRoute, action) => {
+      vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
+        return undefined;
+      });
+      serve({
+        ...STRANGER,
+        'GET /api/me': { status: 200, body: { player: KEPT_PLAYER } },
+        [refusedRoute]: { status: 400, body: { error: 'invalid-input' } },
+      });
+      const { user } = showAccount();
+      await user.click(await screen.findByRole('button', { name: translate(action) }));
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        translate('refusal.invalid-input'),
+      );
+      vi.stubGlobal('fetch', async () => new Promise<Response>(() => undefined));
+      await user.click(screen.getByRole('button', { name: translate(action) }));
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
+
   it('shows only the latest refusal of the sign-up, whichever way was tried', async () => {
     vi.stubGlobal('PublicKeyCredential', function PublicKeyCredential() {
       return null;

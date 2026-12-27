@@ -24,13 +24,12 @@ import * as screen from '@site/lib/game-screen.core';
 import { projectRefusalEntry } from '@site/lib/log-entries.core';
 import { selectLogButtonShape } from '@site/lib/log-button.core';
 import { useLogWords } from '@site/lib/log-words.hook';
+import { useGameSend } from '@site/lib/game-send.hook';
 import { projectLog, selectLogBarEntry } from '@site/lib/log-order.core';
 import { paintSeat } from '@site/lib/panel-status.core';
 import { useBuildPlanning } from '@site/lib/planned-builds.hook';
 import { usePlayerNames } from '@site/lib/player-name.hook';
-import { usePlayAction } from '@site/lib/queries/game.queries';
 import { useShownReaction } from '@site/lib/reaction.store';
-import { useRefusedSend } from '@site/lib/refused-send.hook';
 import * as rush from '@site/lib/rush-screen.core';
 import * as trade from '@site/lib/trade-draft.core';
 import { useTradeDesk } from '@site/lib/trade-desk.hook';
@@ -50,9 +49,13 @@ interface GameScreenProps {
 export function GameScreen({ cache, token }: GameScreenProps) {
   const { t: translateLog } = useTranslation('log');
   const { view } = cache;
-  const play = usePlayAction(cache.code, token);
   const { shown, tumbling, settle } = useHeldRoll(cache);
   const own = screen.selectOwnSeat(view);
+  const [sheet, setSheet] = useState<OpenSheet>(null);
+  const sending = useGameSend(cache.code, token, own, view.revision, () =>
+    setSheet((open) => (open === 'build' ? null : open)),
+  );
+  const { play, refusals, live: lastRefusal, send } = sending;
   const nameOf = usePlayerNames(cache.table);
   const shownReaction = useShownReaction();
   const deadline = own === null ? null : selectActiveDeadline(view);
@@ -64,15 +67,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
   const [prepared, setPrepared] = useState<Action | null>(null);
   const pending = screen.isOwingDecision(view) ? null : prepared;
   const awaited = hand.selectAwaitedAction(pending, play, view.revision);
-  const [sheet, setSheet] = useState<OpenSheet>(null);
   const planning = useBuildPlanning(cache.code, view, chosenBuild);
-  const {
-    refusals,
-    live: lastRefusal,
-    send,
-  } = useRefusedSend(play, own, view.revision, () =>
-    setSheet((open) => (open === 'build' ? null : open)),
-  );
   const panels = screen.projectPanels(shown);
   const ownPanel = panels.find((panel) => panel.seat === own) ?? null;
   const ownColour = ownPanel?.colour ?? null;
@@ -289,6 +284,7 @@ export function GameScreen({ cache, token }: GameScreenProps) {
         isBankShown={!isWide}
         canOpenBuild={build.isInOwnSeat}
         sheet={sheet}
+        failure={sending.failure}
         logLines={logLines}
         nameOf={nameOf}
         seatOf={seatOf}

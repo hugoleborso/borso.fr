@@ -134,7 +134,9 @@ export function VictoryScreen({
         ) : null}
       </ActionRow>
       {hasRematchFailed ? (
-        <p className="text-no text-center text-sm">{t('victory.rematchFailed')}</p>
+        <p role="alert" className="text-no text-center text-sm">
+          {t('victory.rematchFailed')}
+        </p>
       ) : null}
       {isRematchOffered ? (
         <TableButton

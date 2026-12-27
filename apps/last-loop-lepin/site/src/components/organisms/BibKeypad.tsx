@@ -23,8 +23,8 @@ const KEY_CLASS =
 const FUNCTION_KEY_CLASS = 'bg-bg-elev-2';
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
-  regular: 'leading-tight',
-  long: 'text-[11px] leading-[1.1]',
+  regular: 'leading-tight short:font-display short:text-[16px] short:leading-none',
+  long: 'text-[11px] leading-[1.1] short:font-display short:leading-none',
 };
 
 interface KeypadKeyView {
@@ -48,19 +48,20 @@ const KEYPAD_KEYS: readonly KeypadKeyView[] = [...DIGIT_KEYS, ...BOTTOM_ROW_KEYS
 interface BibKeypadProps {
   readonly tiles: readonly PunchTile[];
   readonly isPending: boolean;
+  readonly isTight: boolean;
   readonly onPunch: (runner: RunnerDto) => void;
   readonly lastMark: ReactNode;
 }
 
 // @FollowsBlueprint organism-state-machine
-export function BibKeypad({ tiles, isPending, onPunch, lastMark }: BibKeypadProps) {
+export function BibKeypad({ tiles, isPending, isTight, onPunch, lastMark }: BibKeypadProps) {
   const { t } = useTranslation();
   const [keypad, setKeypad] = useState<BibKeypadState>(EMPTY_BIB_KEYPAD);
   const match = findByBib(
     tiles.map((tile) => ({ bib: tile.entry.runner.bib, tile })),
     selectTypedBib(keypad),
   );
-  const isNobodyLeft = tiles.length === 0;
+  const isPacked = isTight || tiles.length === 0;
   const typed = formatTypedBib(keypad);
   const shownName = match?.tile.entry.runner.displayName ?? t('common.empty-value');
   const canPunch = match !== null && !match.tile.isPunched && !isPending;
@@ -79,28 +80,28 @@ export function BibKeypad({ tiles, isPending, onPunch, lastMark }: BibKeypadProp
     <div
       className={clsx(
         'flex min-h-0 flex-1 flex-col gap-1.5',
-        isNobodyLeft ? 'short:gap-0.5' : 'short:gap-1 short:pb-1',
+        isPacked ? 'short:gap-0' : 'short:gap-1 short:pb-1',
       )}
     >
       <div className="flex shrink-0 items-stretch border-2 border-ink">
         <div
           className={clsx(
-            'flex flex-none items-center gap-3 px-4 py-1 sm:flex-1',
-            isNobodyLeft && 'short:py-0',
+            'flex flex-none items-center gap-3 px-4 py-1 short:gap-1 short:px-2 sm:flex-1',
+            isPacked && 'short:py-0',
           )}
         >
           <span className="font-mono text-[11px] tracking-[0.12em] text-ink-3">#</span>
           <span
             className={clsx(
-              'min-w-20 font-display text-[40px] leading-none tabular-nums text-ink',
-              isNobodyLeft ? 'short:text-[24px]' : 'short:text-[32px]',
+              'min-w-20 short:min-w-14 font-display text-[40px] leading-none tabular-nums text-ink',
+              isPacked ? 'short:text-[24px]' : 'short:text-[32px]',
             )}
           >
             {typed === '' ? t('common.empty-value') : typed}
           </span>
         </div>
         <div
-          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 border-l-2 border-dashed border-ink bg-sky px-2 text-center"
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 short:gap-0 border-l-2 border-dashed border-ink bg-sky px-2 text-center"
           aria-live="polite"
         >
           <span
@@ -135,7 +136,7 @@ export function BibKeypad({ tiles, isPending, onPunch, lastMark }: BibKeypadProp
       <div
         className={clsx(
           'grid min-h-[188px] max-h-80 flex-1 grid-cols-3 grid-rows-4 gap-1',
-          isNobodyLeft ? 'short:min-h-44 short:gap-y-0' : 'short:gap-y-0.5',
+          isPacked ? 'short:min-h-44 short:gap-y-0' : 'short:gap-y-0.5',
         )}
       >
         {KEYPAD_KEYS.map((view) => (

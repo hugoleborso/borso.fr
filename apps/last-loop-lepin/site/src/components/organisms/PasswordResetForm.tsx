@@ -1,29 +1,43 @@
 import { useForm } from '@tanstack/react-form';
 import { useTranslation } from 'react-i18next';
-import { MINIMUM_PASSWORD_LENGTH } from '@domain/account-limits.core';
-import { listPresent, listWhen } from '../../lib/optional.utils';
+import {
+  MAXIMUM_EMAIL_LENGTH,
+  MAXIMUM_PASSWORD_LENGTH,
+  MINIMUM_PASSWORD_LENGTH,
+} from '@domain/account-limits.core';
+import { listWhen } from '../../lib/optional.utils';
 import { usePasswordReset } from '../../lib/queries/auth';
 import { Button } from '../atoms/Button';
-import { ErrorText } from '../atoms/ErrorText';
 import { MonoNote } from '../atoms/MonoNote';
 import { Show } from '../atoms/Show';
 import { FormField } from '../molecules/FormField';
-import { selectPasswordResetErrorKey } from './password-reset.core';
+import { type AdminErrorMessage, selectPasswordResetError } from './admin-errors.core';
 
 interface PasswordResetFormProps {
   readonly idPrefix: string;
   readonly email: string;
   readonly asksEmail: boolean;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-form
-export function PasswordResetForm({ idPrefix, email, asksEmail }: PasswordResetFormProps) {
+export function PasswordResetForm({
+  idPrefix,
+  email,
+  asksEmail,
+  onFailureChange,
+}: PasswordResetFormProps) {
   const { t } = useTranslation();
   const reset = usePasswordReset();
   const form = useForm({
     defaultValues: { email, temporaryPassword: '' },
-    onSubmit: ({ value }) => {
-      reset.mutate({ email: value.email.trim(), temporaryPassword: value.temporaryPassword });
+    onSubmit: async ({ value }) => {
+      onFailureChange(null);
+      await reset
+        .mutateAsync({ email: value.email.trim(), temporaryPassword: value.temporaryPassword })
+        .catch((error: unknown) => {
+          onFailureChange(selectPasswordResetError(error));
+        });
     },
   });
 
@@ -39,12 +53,14 @@ export function PasswordResetForm({ idPrefix, email, asksEmail }: PasswordResetF
         <form.Field name="email">
           {(field) => (
             <FormField
+              maximumLength={MAXIMUM_EMAIL_LENGTH}
               id={`${idPrefix}-email`}
               label={t('admin.password-reset.email')}
               type="email"
               value={field.state.value}
               onValueChange={(value) => {
                 reset.reset();
+                onFailureChange(null);
                 field.handleChange(value);
               }}
               onBlur={field.handleBlur}
@@ -57,6 +73,7 @@ export function PasswordResetForm({ idPrefix, email, asksEmail }: PasswordResetF
       <form.Field name="temporaryPassword">
         {(field) => (
           <FormField
+            maximumLength={MAXIMUM_PASSWORD_LENGTH}
             id={`${idPrefix}-temporary-password`}
             label={t('admin.password-reset.temporary-password')}
             value={field.state.value}
@@ -68,9 +85,6 @@ export function PasswordResetForm({ idPrefix, email, asksEmail }: PasswordResetF
           />
         )}
       </form.Field>
-      {listPresent(reset.error).map((error) => (
-        <ErrorText key="password-reset-error">{t(selectPasswordResetErrorKey(error))}</ErrorText>
-      ))}
       {listWhen(reset.isSuccess, reset.variables?.email ?? '').map((resetEmail) => (
         <MonoNote key="password-reset-done">
           {t('admin.password-reset.done', { email: resetEmail })}

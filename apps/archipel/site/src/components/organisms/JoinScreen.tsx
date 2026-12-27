@@ -114,7 +114,11 @@ export function JoinScreen({ cache, onJoined }: JoinScreenProps) {
           onChoose={setColour}
         />
       </div>
-      {joinGame.isError ? <p className="text-no text-sm">{t('failed')}</p> : null}
+      {joinGame.isError ? (
+        <p role="alert" className="text-no text-sm">
+          {t('failed')}
+        </p>
+      ) : null}
       <TableButton
         tone="primary"
         size="action"

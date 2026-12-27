@@ -21,12 +21,17 @@ export interface RefusedSend {
   readonly send: (action: Action, onDone?: () => void) => void;
 }
 
+export interface SendWatch {
+  readonly onSend: () => void;
+  readonly onRefused: () => void;
+}
+
 // @FollowsBlueprint hook-stateful-helper
 export function useRefusedSend(
   play: PlaySender,
   own: SeatIndex | null,
   revision: number,
-  onRefused: () => void,
+  { onSend, onRefused }: SendWatch,
 ): RefusedSend {
   const [refusals, setRefusals] = useState<readonly RefusalNote[]>([]);
   const { settledValue: expiredThroughId, settleLater } = useSettledValue(
@@ -35,6 +40,7 @@ export function useRefusedSend(
   );
   const lastId = useRef(0);
   const send = (action: Action, onDone?: () => void) => {
+    onSend();
     play.mutate(
       { action, revisionSeen: revision },
       {

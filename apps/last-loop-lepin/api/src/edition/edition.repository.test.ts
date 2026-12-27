@@ -7,7 +7,7 @@ import {
   findEditionBySlug,
   didInsertEdition,
   listEditions,
-  updateEditionStatus,
+  didUpdateEditionStatus,
 } from './edition.repository';
 import { editionsTable } from './edition.schema';
 
@@ -60,9 +60,9 @@ describe('edition.repository', () => {
     expect(list.map((entry) => entry.slug).toSorted()).toEqual(['lepin-a', 'lepin-b']);
   });
 
-  it('updateEditionStatus changes the row', async () => {
+  it('didUpdateEditionStatus changes the row', async () => {
     await didInsertEdition(makeEdition({ status: 'setup' }));
-    await updateEditionStatus('lepin-2026', 'live');
+    await didUpdateEditionStatus('lepin-2026', 'live');
     const reloaded = await findEditionBySlug('lepin-2026');
     expect(reloaded?.status).toBe('live');
   });

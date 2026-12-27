@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import '@site/i18n/i18n.setup';
 import type { AbsenceSummary } from '@domain/views/live-message.types';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { MutationStatus } from '@tanstack/react-query';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AbsenceSheet } from './AbsenceSheet';
@@ -28,10 +29,10 @@ const ONE_TURN: AbsenceSummary = {
   received: { wood: 1, brick: 1 },
 };
 
-function show(summary: AbsenceSummary | null, isResuming = false) {
+function show(summary: AbsenceSummary | null, resumeStatus: MutationStatus = 'idle') {
   const onResume = vi.fn();
   render(
-    <AbsenceSheet summary={summary} colour="red" isResuming={isResuming} onResume={onResume} />,
+    <AbsenceSheet summary={summary} colour="red" resumeStatus={resumeStatus} onResume={onResume} />,
   );
   return onResume;
 }
@@ -81,10 +82,20 @@ describe('AbsenceSheet', () => {
   });
 
   it('stays open until the seat is taken back, and waits for the answer once pressed', () => {
-    show(FIVE_TURNS, true);
+    show(FIVE_TURNS, 'pending');
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(screen.getByRole('dialog')).toBeTruthy();
     expect(screen.getAllByRole('button')).toHaveLength(1);
     expect(screen.getByRole<HTMLButtonElement>('button').disabled).toBe(true);
+  });
+
+  it('says inside the sheet that taking the seat back failed, and offers it again', () => {
+    show(FIVE_TURNS);
+    expect(screen.queryByRole('alert')).toBeNull();
+    cleanup();
+    show(FIVE_TURNS, 'error');
+    const sheet = within(screen.getByRole('dialog'));
+    expect(sheet.getByRole('alert').textContent).toBe(i18next.t('failed', { ns: 'lobby' }));
+    expect(sheet.getByRole<HTMLButtonElement>('button').disabled).toBe(false);
   });
 });

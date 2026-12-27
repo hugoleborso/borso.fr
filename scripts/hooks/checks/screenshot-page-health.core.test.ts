@@ -75,6 +75,7 @@ interface CoverPlace {
   readonly isParent?: boolean;
   readonly isShown?: boolean;
   readonly isOutside?: boolean;
+  readonly modal?: 'around-the-button' | 'elsewhere';
 }
 
 function scanCoveredButton(place: CoverPlace): unknown {
@@ -83,7 +84,11 @@ function scanCoveredButton(place: CoverPlace): unknown {
     parentElement: panel,
     tagName: 'DIV',
     contains: () => place.isParent === true,
-    closest: () => (place.isInControl === true ? {} : null),
+    closest: (selector: string) => {
+      if (selector !== 'dialog:modal') return place.isInControl === true ? {} : null;
+      if (place.modal === undefined) return null;
+      return { contains: () => place.modal === 'around-the-button' };
+    },
     getBoundingClientRect: () => ({ height: place.height ?? 52 }),
   };
   const page = {
@@ -191,7 +196,7 @@ describe('screenshotPageHealth', () => {
     expect(await scanTab('http://localhost:5173/')).toBe('[]');
   });
 
-  it.each([
+  it.each<readonly [string, CoverPlace, readonly string[]]>([
     ['names a button under a clear box', {}, [COVERED]],
     ['names the button by its label', { label: 'Close' }, [COVERED.replace('Back', 'Close')]],
     ['names a button inside a list that shows it', { listBox: {} }, [COVERED]],
@@ -220,6 +225,8 @@ describe('screenshotPageHealth', () => {
     ['accepts a button its own parent answers for', { isParent: true }, []],
     ['accepts a hidden button', { isShown: false }, []],
     ['accepts a button outside the window', { isOutside: true }, []],
+    ['accepts a button behind an open modal', { modal: 'elsewhere' }, []],
+    ['names a button covered inside an open modal', { modal: 'around-the-button' }, [COVERED]],
   ])('%s', async (_shape, place, findings) => {
     expect(JSON.parse(String(await scanCoveredButton(place)))).toEqual(findings);
   });
