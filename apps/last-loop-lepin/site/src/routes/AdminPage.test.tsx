@@ -235,6 +235,29 @@ describe('AdminPage', () => {
     },
   );
 
+  it('shows the saved track and name, even when the next read fails', async () => {
+    const saved = {
+      ...EDITION,
+      displayName: 'Mine',
+      gpx: { ...EDITION.gpx, distanceMeters: 7_400 },
+    };
+    const queryClient = openAdminPage(EDITION, GONE, [EDITION, LAST_YEAR]);
+    await press(tab.setup);
+    expect(await screen.findByText(/^GPX · 5,8/)).toBeDefined();
+    vi.stubGlobal('fetch', async (_input: string | URL | Request, init?: RequestInit) =>
+      init?.method === 'PUT'
+        ? Response.json({ edition: saved })
+        : Response.json({ error: 'unavailable' }, { status: 503 }),
+    );
+    await press(setup['update-action']);
+    await waitFor(() => {
+      expect(queryClient.getQueryState(editionKeys.current())?.status).toBe('error');
+    });
+    expect(screen.getByText(/^GPX · 7,4/)).toBeDefined();
+    expect(queryClient.getQueryData(editionKeys.list())).toEqual({ editions: [saved, LAST_YEAR] });
+    expect(queryClient.getQueryData(editionKeys.detail(EDITION.slug))).toEqual({ edition: saved });
+  });
+
   it.each([
     ['no list was read', null, undefined],
     ['the list was read', [EDITION, LAST_YEAR], { editions: [LAST_YEAR] }],

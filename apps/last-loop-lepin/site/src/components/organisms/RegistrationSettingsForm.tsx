@@ -14,6 +14,7 @@ import { TabPanel } from '../atoms/TabPanel';
 import { DatePickerField } from '../molecules/DatePickerField';
 import { FormField } from '../molecules/FormField';
 import { TabStrip } from '../molecules/TabStrip';
+import { type AdminErrorMessage, selectSettingsWriteError } from './admin-errors.core';
 import { OrganiserListEditor } from './OrganiserListEditor';
 import {
   buildSettingsFormDefaults,
@@ -48,8 +49,6 @@ const TAB_LABEL_KEY = {
 const STEP_DOWN = -1;
 const STEP_UP = 1;
 
-type SaveOutcome = 'idle' | 'saved' | 'failed' | 'changed-meanwhile';
-
 interface RegistrationSettingsFormProps {
   readonly settings: EditionSettingsDto;
   readonly locale: string;
@@ -64,14 +63,16 @@ export function RegistrationSettingsForm({
 }: RegistrationSettingsFormProps) {
   const { t, i18n } = useTranslation();
   const [selectedTab, setSelectedTab] = useState<SettingsTab>('shotgun');
-  const [outcome, setOutcome] = useState<SaveOutcome>('idle');
+  const [isSaved, setIsSaved] = useState(false);
+  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const [storedValues, setStoredValues] = useState('');
   const replaceSettings = useReplaceEditionSettings(settings.editionSlug);
 
   const form = useForm({
     defaultValues: { seen: settings, edited: buildSettingsFormDefaults(settings) },
     onSubmit: async ({ value, formApi }) => {
-      setOutcome('idle');
+      setIsSaved(false);
+      setFailure(null);
       await replaceSettings
         .mutateAsync(buildSettingsPayload(value))
         .then((answer) => {
@@ -84,10 +85,11 @@ export function RegistrationSettingsForm({
           formApi.setFieldValue('seen', reopened.seen);
           formApi.setFieldValue('edited', reopened.edited);
           setStoredValues(describeStoredValues(i18n, STORED_SETTINGS_FIELDS, answer));
-          setOutcome(answer.refusal === null ? 'saved' : 'changed-meanwhile');
+          if (answer.refusal !== null) throw answer.refusal;
+          setIsSaved(true);
         })
-        .catch(() => {
-          setOutcome('failed');
+        .catch((error: unknown) => {
+          setFailure(selectSettingsWriteError(error));
         });
     },
   });
@@ -282,17 +284,13 @@ export function RegistrationSettingsForm({
           />
         </Show>
       </TabPanel>
-      <Show when={outcome === 'saved'}>
+      <Show when={isSaved}>
         <ShrinkingGap />
         <MonoNote>{t('admin.config.saved')}</MonoNote>
       </Show>
-      <Show when={outcome === 'changed-meanwhile'}>
+      <Show when={failure !== null}>
         <ShrinkingGap />
-        <ErrorText>{t('common.changed-meanwhile', { values: storedValues })}</ErrorText>
-      </Show>
-      <Show when={outcome === 'failed'}>
-        <ShrinkingGap />
-        <ErrorText>{t('admin.config.save-failed')}</ErrorText>
+        <ErrorText>{t(failure?.key ?? 'common.error', { values: storedValues })}</ErrorText>
       </Show>
       <ShrinkingGap />
       <button

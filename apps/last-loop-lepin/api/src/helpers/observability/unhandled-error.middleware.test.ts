@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { HTTPException } from 'hono/http-exception';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { ChangeConflictError } from '@borso/shared/persistence/database/seen-change';
+import { ChangeConflictError } from '@borso/shared/persistence/database/change-conflict';
 import { buildUnhandledErrorAnswer } from './unhandled-error.middleware';
 
 const TEAPOT_STATUS = 418;

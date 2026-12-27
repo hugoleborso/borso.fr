@@ -14,11 +14,8 @@ import { ErrorText } from '../atoms/ErrorText';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
 import { BottomSheet } from '../molecules/BottomSheet';
-import {
-  type RegistrationErrorKey,
-  selectRegistrationErrorKey,
-  selectSeatStatusLabelKey,
-} from './registration-status.core';
+import { selectRegistrationActionErrorKey } from './admin-errors.core';
+import { selectSeatStatusLabelKey } from './registration-status.core';
 import {
   countRegistrations,
   formatRankLabel,
@@ -48,7 +45,9 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
   const markRefunded = useAdminRegistrationAction(edition.slug, 'refunded');
   const markWithdrawn = useAdminRegistrationAction(edition.slug, 'withdrawn');
   const [view, setView] = useState<'list' | 'password'>('list');
-  const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
+  const [failure, setFailure] = useState<ReturnType<
+    typeof selectRegistrationActionErrorKey
+  > | null>(null);
   const [resettingRequestId, setResettingRequestId] = useState<string | null>(null);
   const mutationByAction = { paid: markPaid, refunded: markRefunded, withdrawn: markWithdrawn };
   const rows = registrations.data?.registrations ?? EMPTY_ROWS;
@@ -69,7 +68,7 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
         { requestId },
         {
           onError: (error) => {
-            setFailure(selectRegistrationErrorKey(error));
+            setFailure(selectRegistrationActionErrorKey(error));
           },
         },
       );

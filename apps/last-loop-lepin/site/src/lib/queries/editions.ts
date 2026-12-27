@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { api, readApiError } from '../api';
-import { isRefusedForOldValues } from '../change-conflict.utils';
+import { readAgainAfterRefusal } from '../change-conflict.utils';
 
 // @FollowsBlueprint query-module
 export const editionKeys = {
@@ -84,11 +84,26 @@ export function useReplaceEdition() {
       const { slug, ...body } = variables;
       const response = await api.api.admin.editions[':slug'].$put({ param: { slug }, json: body });
       if (response.ok) return { stored: (await response.json()).edition, refusal: null };
-      const refusal = await readApiError(response);
-      if (!isRefusedForOldValues(refusal)) throw refusal;
-      return { stored: (await fetchEdition(slug)).edition, refusal };
+      return await readAgainAfterRefusal(
+        await readApiError(response),
+        async () => (await fetchEdition(slug)).edition,
+      );
     },
-    onSuccess: () => {
+    onSuccess: ({ stored }) => {
+      queryClient.setQueryData<CachedEditionList>(editionKeys.list(), (cached) =>
+        cached === undefined
+          ? cached
+          : {
+              editions: cached.editions.map((edition) =>
+                edition.slug === stored.slug ? stored : edition,
+              ),
+            },
+      );
+      queryClient.setQueryData<CachedCurrentEdition>(editionKeys.current(), (cached) => {
+        if (cached?.edition?.slug !== stored.slug) return cached;
+        return { edition: stored };
+      });
+      queryClient.setQueryData(editionKeys.detail(stored.slug), { edition: stored });
       void queryClient.invalidateQueries({ queryKey: editionKeys.all });
     },
   });

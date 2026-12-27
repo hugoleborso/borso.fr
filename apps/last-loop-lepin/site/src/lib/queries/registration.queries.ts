@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { pickThrottledRetryDelay, shouldRetryThrottledClick } from '../throttled-click.utils';
 import { keepUnclaimedRequest, type UnclaimedRequestDto } from '../unclaimed-request.utils';
 import { api, readApiError } from '../api';
-import { isRefusedForOldValues } from '../change-conflict.utils';
+import { readAgainAfterRefusal } from '../change-conflict.utils';
 import { editionSettingsKeys } from './edition-settings.queries';
 
 // @FollowsBlueprint query-module
@@ -103,9 +103,10 @@ export function useReplaceProfile() {
     mutationFn: async (variables: ProfileVariables) => {
       const response = await api.api.me.profile.$put({ json: variables });
       if (response.ok) return { stored: (await response.json()).profile, refusal: null };
-      const refusal = await readApiError(response);
-      if (!isRefusedForOldValues(refusal)) throw refusal;
-      return { stored: (await fetchMyProfile()).profile, refusal };
+      return await readAgainAfterRefusal(
+        await readApiError(response),
+        async () => (await fetchMyProfile()).profile,
+      );
     },
     onSuccess: ({ stored }) => {
       queryClient.setQueryData(registrationKeys.profile(), { profile: stored });

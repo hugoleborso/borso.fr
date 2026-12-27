@@ -24,12 +24,14 @@ const OPENED: EditionSettingsDto = {
   stations: [],
 };
 
-function openForm(answers: readonly Response[]): readonly unknown[] {
+function openForm(answers: readonly (Response | Error)[]): readonly unknown[] {
   const sent: unknown[] = [];
   const answersLeft = [...answers];
   vi.stubGlobal('fetch', async (_input: string | URL | Request, init?: RequestInit) => {
     if (typeof init?.body === 'string') sent.push(JSON.parse(init.body));
-    return answersLeft.shift() ?? Response.error();
+    const answer = answersLeft.shift() ?? Response.error();
+    if (answer instanceof Error) throw answer;
+    return answer;
   });
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -99,5 +101,36 @@ describe('RegistrationSettingsForm', () => {
     await screen.findByText(config.saved);
     expect(sent.at(-1)).toEqual({ soloSeats: 51, seen: { soloSeats: 70 } });
     expect(screen.queryByText(refusal)).toBeNull();
+  });
+
+  it.each([
+    [
+      'a lost session',
+      [Response.json({ error: 'sign-in-required' }, { status: 401 })],
+      english.common['session-lost'],
+    ],
+    ['a lost network', [new TypeError('Failed to fetch')], english.common['no-connection']],
+    [
+      'an edition that is gone',
+      [Response.json({ error: 'edition-not-found' }, { status: 404 })],
+      english.admin.setup['edition-gone'],
+    ],
+    ['another failure', [new Response(null, { status: 500 })], english.common.error],
+    [
+      'seats changed meanwhile that cannot be read again',
+      [
+        Response.json({ error: 'change-conflict', fields: ['soloSeats'] }, { status: 409 }),
+        new TypeError('Failed to fetch'),
+      ],
+      'Changed meanwhile. Submit again to see the new value.',
+    ],
+  ])('says %s in words, and keeps what was typed', async (_name, answers, message) => {
+    const { config } = english.admin;
+    openForm(answers);
+    await press('button', config.increase.replace('{{label}}', config['solo-seats']));
+    await press('button', config.save);
+    expect(await screen.findByText(message)).toBeDefined();
+    expect(screen.queryByText(config.saved)).toBeNull();
+    expect(screen.getByText('51')).toBeDefined();
   });
 });

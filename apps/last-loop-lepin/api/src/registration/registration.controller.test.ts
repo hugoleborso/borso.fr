@@ -4,6 +4,7 @@ import { z } from 'zod';
 import {
   openConnectionsForConcurrentRequests,
   organiserSessionCookie,
+  runSecondWhileFirstWaitsOnHold,
   runWithWritesToTableHeld,
   sessionCookieFor,
   truncateAllTables,
@@ -261,6 +262,29 @@ describe('registration controller', () => {
     const read = await app.request('/api/me/profile', { headers: { cookie } });
     expect(await read.json()).toMatchObject({ profile: { phone: '+33 6 11 11 11 11' } });
     expect((await change('+33 6 22 22 22 22', '+33 6 11 11 11 11')).status).toBe(200);
+  });
+
+  it('refuses the second of two changes of one detail sent at once, and keeps the first', async () => {
+    const cookie = await signInRunner(app, 'camille');
+    const change = async (phone: string) =>
+      await app.request('/api/me/profile', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', cookie },
+        body: JSON.stringify({ phone, seen: { phone: COMPLETE_PROFILE.phone } }),
+      });
+
+    const answers = await runSecondWhileFirstWaitsOnHold(
+      async (transaction) =>
+        await transaction.execute(
+          sql`SELECT id FROM accounts WHERE id = ${testAccount('camille').id} FOR UPDATE`,
+        ),
+      async () => await change('+33 6 11 11 11 11'),
+      async () => await change('+33 6 22 22 22 22'),
+    );
+
+    expect(answers.map(({ status }) => status)).toEqual([200, 409]);
+    const read = await app.request('/api/me/profile', { headers: { cookie } });
+    expect(await read.json()).toMatchObject({ profile: { phone: '+33 6 11 11 11 11' } });
   });
 
   it('asks for a signed-in account before reading a profile', async () => {

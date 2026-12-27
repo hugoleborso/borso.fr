@@ -2,7 +2,12 @@ import { z } from 'zod';
 import { EDITION_ALREADY_STARTED_REASON } from '@domain/edition-limits.core';
 import { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
 import { ApiError } from '../../lib/api-error';
-import { isEndsBeforeStart, listFieldsChangedMeanwhile } from '../../lib/change-conflict.utils';
+import {
+  ChangedMeanwhileUnreadError,
+  isEndsBeforeStart,
+  listFieldsChangedMeanwhile,
+} from '../../lib/change-conflict.utils';
+import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
 import type { PhotoRejection } from './runner-form.core';
 import { RunnerPhotoRejectedError, RunnerPhotoUploadFailedError } from './runner-photo.errors';
 
@@ -27,6 +32,7 @@ export type AdminErrorKey =
   | 'admin.punch.already-punched'
   | 'admin.not-organiser'
   | 'common.changed-meanwhile'
+  | 'common.changed-meanwhile-unread'
   | 'common.session-lost'
   | 'common.no-connection'
   | 'common.error';
@@ -69,6 +75,16 @@ function readStatus(error: unknown): number | null {
   return null;
 }
 
+// @FollowsBlueprint core-error-to-key
+export function selectSettingsWriteError(error: unknown): AdminErrorMessage {
+  if (error instanceof ChangedMeanwhileUnreadError) {
+    return buildMessage('common.changed-meanwhile-unread');
+  }
+  if (listFieldsChangedMeanwhile(error).length > 0) return buildMessage('common.changed-meanwhile');
+  if (readStatus(error) === NOT_FOUND_STATUS) return buildMessage('admin.setup.edition-gone');
+  return fallbackMessage(error);
+}
+
 /**
  * @Blueprint core-error-to-key
  * @BlueprintName Core Error To Translation Key
@@ -76,14 +92,14 @@ function readStatus(error: unknown): number | null {
  * @BlueprintDescription Takes `unknown`, narrows it with `instanceof ApiError` rather than a type assertion, and returns an `AdminErrorMessage` whose `key` is one of a closed union of translation keys plus the interpolation parameters that key needs. Every path ends in a message, because anything unnamed falls through to `fallbackMessage`, which names a lost session and a lost network and never shows the error's own text. The parameters object is always complete, so a component never has to check which fields a given key uses.
  */
 export function selectEditionWriteError(error: unknown): AdminErrorMessage {
-  if (!(error instanceof ApiError)) return fallbackMessage(error);
-  if (listFieldsChangedMeanwhile(error).length > 0) return buildMessage('common.changed-meanwhile');
+  if (!(error instanceof ApiError) || listFieldsChangedMeanwhile(error).length > 0) {
+    return selectSettingsWriteError(error);
+  }
   if (alreadyStartedBodySchema.safeParse(error.body).success) {
     return buildMessage('admin.setup.edit-locked');
   }
   if (error.status === CONFLICT_STATUS) return buildMessage('admin.setup.slug-taken');
-  if (error.status === NOT_FOUND_STATUS) return buildMessage('admin.setup.edition-gone');
-  if (error.status !== BAD_REQUEST_STATUS) return fallbackMessage(error);
+  if (error.status !== BAD_REQUEST_STATUS) return selectSettingsWriteError(error);
   if (isEndsBeforeStart(error)) {
     return buildMessage('admin.setup.ends-before-start');
   }
@@ -119,6 +135,13 @@ export function selectRunnerCreateError(error: unknown): AdminErrorMessage {
   if (readStatus(error) === CONFLICT_STATUS) return buildMessage('admin.runners.slug-taken');
   if (readStatus(error) === NOT_FOUND_STATUS) return buildMessage('admin.setup.edition-gone');
   return fallbackMessage(error);
+}
+
+export function selectRegistrationActionErrorKey(
+  error: unknown,
+): RegistrationErrorKey | AdminErrorKey {
+  const key = selectRegistrationErrorKey(error);
+  return key === 'registration.error.generic' ? fallbackMessage(error).key : key;
 }
 
 export function selectPunchError(error: unknown, runnerName: string): AdminErrorMessage {

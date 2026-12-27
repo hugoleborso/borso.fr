@@ -1,10 +1,10 @@
-import { refuseUnseenChange } from '@borso/shared/persistence/database/seen-change';
+import { refuseConflictingChange } from '@borso/shared/persistence/database/seen-change';
 import { handOverSeatsWithoutFailing, settleSeats } from '../registration/seat-handover.service';
 import {
   applySettingsChange,
   buildDefaultEditionSettings,
   type EditionSettings,
-  selectRelayPriceCents,
+  listUnseenSettings,
 } from './edition-settings.core';
 import {
   findEditionSettings,
@@ -59,10 +59,7 @@ export async function replaceEditionSettings(
       updatedAt: now,
       updatedByAccountId,
     };
-    refuseUnseenChange(seen, changed, {
-      ...existing,
-      relayPriceCents: selectRelayPriceCents(existing),
-    });
+    refuseConflictingChange(listUnseenSettings(seen, changed, existing));
     await upsertEditionSettingsWithin(executor, changed);
     return changed;
   });

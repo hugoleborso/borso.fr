@@ -3,7 +3,9 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import french from '../../i18n/fr.json';
 import { i18next } from '../../i18n/i18n';
+import { ApiError } from '../../lib/api-error';
 import type { AdminRegistrationRowDto, RaceEditionDto } from '../../lib/race.types';
 
 const EDITION: RaceEditionDto = {
@@ -44,9 +46,25 @@ const ROW: AdminRegistrationRowDto = {
   bibLabel: '1',
 };
 
+const HOLDING_ROW: AdminRegistrationRowDto = {
+  ...ROW,
+  requestId: 'request-2',
+  status: 'holding',
+  paymentStatus: 'unpaid',
+  displayName: 'Bob Roux',
+  usesPassword: false,
+};
+
+const payment = vi.hoisted((): { failure: unknown } => ({ failure: null }));
+
 vi.mock('../../lib/queries/registration.queries', () => ({
-  useAdminRegistrations: () => ({ data: { registrations: [ROW] }, isSuccess: true }),
-  useAdminRegistrationAction: () => ({ mutate: vi.fn(), isPending: false }),
+  useAdminRegistrations: () => ({ data: { registrations: [ROW, HOLDING_ROW] }, isSuccess: true }),
+  useAdminRegistrationAction: () => ({
+    mutate: (_variables: unknown, { onError }: { onError: (error: unknown) => void }) => {
+      onError(payment.failure);
+    },
+    isPending: false,
+  }),
 }));
 
 const { RegistrationsPanel } = await import('./RegistrationsPanel');
@@ -78,5 +96,26 @@ describe('RegistrationsPanel', () => {
     expect(screen.getByRole('list').querySelector('input')).toBeNull();
     await userEvent.click(within(sheet).getByRole('button', { name: 'Fermer' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it.each([
+    ['a lost session', new ApiError(401, null), french.common['session-lost']],
+    ['a lost network', new TypeError('Failed to fetch'), french.common['no-connection']],
+    [
+      'an edition that is gone',
+      new ApiError(404, { error: 'edition-not-found' }),
+      french.admin.setup['edition-gone'],
+    ],
+  ])('says %s in words when a payment fails', async (_name, failure, message) => {
+    payment.failure = failure;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RegistrationsPanel edition={EDITION} locale="fr" />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(
+      screen.getByRole('button', { name: french.admin.registrations.action.paid }),
+    );
+    expect(await screen.findByText(message)).toBeDefined();
   });
 });

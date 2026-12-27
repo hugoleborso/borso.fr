@@ -166,4 +166,18 @@ describe('a profile changed meanwhile on another device', () => {
     if (main !== null) await press('tab', english.shotgun.tabs.details);
     expect(screen.getByLabelText<HTMLInputElement>(english.profile.phone).value).toBe('0700000000');
   });
+
+  it('is said when the profile cannot be read again', async () => {
+    vi.stubGlobal('fetch', async (_input: string | URL | Request, init?: RequestInit) => {
+      if (init?.method !== 'PUT') throw new TypeError('Failed to fetch');
+      return Response.json({ error: 'change-conflict', fields: ['phone'] }, { status: 409 });
+    });
+    render(<QueryClientProvider client={new QueryClient()}>{PROFILE_FORM}</QueryClientProvider>);
+    await userEvent.type(screen.getByLabelText(english.profile.phone), '0700000000');
+    await press('button', english.shotgun.profile.save);
+    expect(
+      await screen.findByText('Changed meanwhile. Submit again to see the new value.'),
+    ).toBeDefined();
+    expect(screen.getByLabelText<HTMLInputElement>(english.profile.phone).value).toBe('0700000000');
+  });
 });

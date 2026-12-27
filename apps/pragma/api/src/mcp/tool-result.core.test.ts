@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ChangeConflictError } from '@borso/shared/persistence/database/seen-change';
+import { ChangeConflictError } from '@borso/shared/persistence/database/change-conflict';
 import { ToolRefusedError } from './tool-refusal.core';
 import {
   describeChangeConflict,

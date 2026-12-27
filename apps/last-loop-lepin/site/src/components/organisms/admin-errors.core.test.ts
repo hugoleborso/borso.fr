@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
+import { ChangedMeanwhileUnreadError } from '../../lib/change-conflict.utils';
 import { RunnerPhotoRejectedError, RunnerPhotoUploadFailedError } from './runner-photo.errors';
 import {
   selectEditionDeleteError,
   selectEditionWriteError,
   selectPunchError,
+  selectRegistrationActionErrorKey,
   selectRunnerCreateError,
+  selectSettingsWriteError,
   selectShownFailure,
 } from './admin-errors.core';
 
@@ -37,6 +40,13 @@ describe('selectEditionWriteError', () => {
   it('says a field was changed meanwhile', () => {
     const body = { error: 'change-conflict', fields: ['displayName'] };
     expect(selectEditionWriteError(new ApiError(409, body)).key).toBe('common.changed-meanwhile');
+    expect(selectSettingsWriteError(new ApiError(409, body)).key).toBe('common.changed-meanwhile');
+  });
+
+  it('says a field was changed meanwhile when its new value could not be read', () => {
+    const unread = new ChangedMeanwhileUnreadError();
+    expect(selectEditionWriteError(unread).key).toBe('common.changed-meanwhile-unread');
+    expect(selectSettingsWriteError(unread).key).toBe('common.changed-meanwhile-unread');
   });
 
   it('says what to check when the values are refused, without the text of the validator', () => {
@@ -62,6 +72,8 @@ describe('selectEditionWriteError', () => {
     [new Error('boom'), 'common.error'],
   ])('answers %s with a sentence of its own on every action', (error, key) => {
     expect(selectEditionWriteError(error).key).toBe(key);
+    expect(selectSettingsWriteError(error).key).toBe(key);
+    expect(selectRegistrationActionErrorKey(error)).toBe(key);
     expect(selectEditionDeleteError(error).key).toBe(key);
     expect(selectRunnerCreateError(error).key).toBe(key);
     expect(selectPunchError(error, 'Alice').key).toBe(key);
@@ -76,6 +88,27 @@ describe('selectEditionWriteError', () => {
       key: 'admin.setup.slug-taken',
       parameters: { name: '', contentType: '' },
     });
+  });
+});
+
+describe('selectSettingsWriteError', () => {
+  it('explains that the edition was deleted meanwhile', () => {
+    expect(selectSettingsWriteError(new ApiError(404, null)).key).toBe('admin.setup.edition-gone');
+  });
+
+  it('never speaks of the name or the GPX, which the settings do not hold', () => {
+    expect(selectSettingsWriteError(new ApiError(400, ZOD_BODY)).key).toBe('common.error');
+  });
+});
+
+describe('selectRegistrationActionErrorKey', () => {
+  it('names the refusal the server gave, an edition that is gone included', () => {
+    expect(
+      selectRegistrationActionErrorKey(new ApiError(404, { error: 'edition-not-found' })),
+    ).toBe('registration.error.edition-not-found');
+    expect(selectRegistrationActionErrorKey(new ApiError(409, { error: 'not-holding' }))).toBe(
+      'registration.error.not-holding',
+    );
   });
 });
 

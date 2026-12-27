@@ -1,3 +1,7 @@
+import {
+  listConflictingFields,
+  type SeenValues,
+} from '@borso/shared/persistence/database/seen-change';
 import type { SeatCounts } from '@domain/seat-allocation.core';
 import { normaliseEmail } from '../auth/auth.core';
 import type { EditionSettingsInput } from './edition-settings.schema';
@@ -113,6 +117,26 @@ export function applySettingsChange(
         ? existing.organiserEmails
         : [...new Set(organiserEmails.map(normaliseEmail))],
   };
+}
+
+function readRelayPriceAsPaid(settings: EditionSettings): EditionSettings {
+  return { ...settings, relayPriceCents: selectRelayPriceCents(settings) };
+}
+
+// @FollowsBlueprint core-decision
+export function listUnseenSettings(
+  seen: SeenValues | undefined,
+  changed: EditionSettings,
+  existing: EditionSettings,
+): readonly string[] {
+  const conflictingAsPaid = listConflictingFields(
+    seen,
+    readRelayPriceAsPaid(changed),
+    readRelayPriceAsPaid(existing),
+  );
+  return listConflictingFields(seen, changed, existing).filter((field) =>
+    conflictingAsPaid.includes(field),
+  );
 }
 
 export function selectSeatCounts(settings: EditionSettings): SeatCounts {

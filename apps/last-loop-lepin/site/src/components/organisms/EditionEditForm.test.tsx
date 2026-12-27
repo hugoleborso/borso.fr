@@ -166,6 +166,30 @@ describe('EditionEditForm', () => {
     expect(await screen.findAllByText(english.admin.setup['ends-before-start'])).toHaveLength(1);
   });
 
+  it.each([
+    [
+      'a name changed meanwhile',
+      { status: 409, body: { error: 'change-conflict', fields: ['displayName'] } },
+      'Changed meanwhile. Submit again to see the new value.',
+    ],
+    [
+      'an end before the start',
+      { status: 400, body: { error: 'x', reason: 'ends-before-start' } },
+      english.admin.setup['ends-before-start'],
+    ],
+  ])('says %s, not the failure of the read that follows', async (_name, refused, message) => {
+    const { sent } = openForm([
+      Response.json(refused.body, { status: refused.status }),
+      Response.json({ error: 'unavailable' }, { status: 503 }),
+    ]);
+    await userEvent.clear(readNameField());
+    await userEvent.type(readNameField(), 'Mine');
+    await save();
+    expect(await screen.findByText(message)).toBeDefined();
+    expect(readNameField().value).toBe('Mine');
+    expect(sent).toEqual([{ displayName: 'Mine', seen: { displayName: OPENED.displayName } }]);
+  });
+
   it('keeps what was typed when the change is refused', async () => {
     openForm([Response.json({ error: 'edition-already-started' }, { status: 409 })]);
     await userEvent.clear(readNameField());

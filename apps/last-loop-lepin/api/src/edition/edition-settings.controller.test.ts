@@ -138,6 +138,7 @@ describe('edition settings controller', () => {
     ['opening', 'shotgunOpensAt', '2027-02-01T11:00:00.000Z', null],
     ['number of seats', 'soloSeats', 60, 70],
     ['price', 'priceCents', 5_000, 6_000],
+    ['relay price', 'relayPriceCents', 9_000, 11_000],
     ['text', 'whatsappUrl', 'https://chat.whatsapp.com/A', 'https://chat.whatsapp.com/B'],
     ['list of stations', 'stations', [LAKE], [{ ...LAKE, name: 'Plage' }]],
     ['list of organisers', 'organiserEmails', ['a@example.fr'], ['b@example.fr']],
@@ -171,6 +172,41 @@ describe('edition settings controller', () => {
     await changeSettings(cookie, { ...PRICE_CHANGE, seen: { priceCents: 4_000 } });
     const relay = { relayPriceCents: 10_000, seen: { relayPriceCents: 4_000 } };
     expect((await changeSettings(cookie, relay)).status).toBe(200);
+  });
+
+  const UNPRICED = { priceCents: null, relayPriceCents: null };
+  const RELAY_PRICE_SEEN = { seen: { relayPriceCents: 9_000 } };
+
+  it.each([
+    [
+      'two organisers both empty the relay price',
+      { relayPriceCents: 9_000 },
+      { relayPriceCents: null, ...RELAY_PRICE_SEEN },
+      { relayPriceCents: null, ...RELAY_PRICE_SEEN },
+      { priceCents: 4_000, relayPriceCents: null },
+    ],
+    [
+      'one organiser sets the first bib price, and another the first relay price',
+      UNPRICED,
+      { priceCents: 5_000, seen: { priceCents: null } },
+      { relayPriceCents: 10_000, seen: { relayPriceCents: null } },
+      { priceCents: 5_000, relayPriceCents: 10_000 },
+    ],
+    [
+      'one organiser sets the first relay price, and another the first bib price',
+      UNPRICED,
+      { relayPriceCents: 10_000, seen: { relayPriceCents: null } },
+      { priceCents: 5_000, seen: { priceCents: null } },
+      { priceCents: 5_000, relayPriceCents: 10_000 },
+    ],
+  ])('accepts both changes when %s', async (_name, opened, first, second, stored) => {
+    const cookie = await organiserSessionCookie();
+    await putSettings(cookie, 'lepin-2027', opened);
+    expect((await changeSettings(cookie, first)).status).toBe(200);
+    expect(await changeSettings(cookie, second)).toMatchObject({
+      status: 200,
+      body: { settings: stored },
+    });
   });
 
   it('keeps what a relay team pays when only the bib price changes', async () => {

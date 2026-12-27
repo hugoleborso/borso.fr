@@ -17,6 +17,7 @@
     "session-lost": "Session terminée. Reconnecte-toi.",
     "no-connection": "Pas de connexion. Réessaie.",
     "changed-meanwhile": "Modifié entre-temps. {{values}}. Valide à nouveau pour remplacer.",
+    "changed-meanwhile-unread": "Modifié entre-temps. Valide à nouveau pour voir la nouvelle valeur.",
     "stored-value": "{{label}} : {{value}}",
     "to-complete": "À compléter"
   },
@@ -372,7 +373,6 @@
       "whatsapp": "Lien du groupe WhatsApp",
       "invalid-whatsapp": "Saisis un lien complet qui commence par https://.",
       "saved": "Enregistré",
-      "save-failed": "L'enregistrement a échoué. Réessaie.",
       "save": "Enregistrer",
       "saving": "Enregistrement…",
       "organisers-tab": "Orgas"

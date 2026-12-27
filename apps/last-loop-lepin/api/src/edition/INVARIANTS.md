@@ -44,6 +44,11 @@ Held by: `edition.service.test.ts` › refuses the second of two names sent at o
 Held by: `edition-settings.controller.test.ts` › refuses the second of two changes of one %s, and takes it once its author saw the first
 - A change that asks for the value already stored is accepted, whatever its author saw.
 Held by: `../../packages/shared/persistence/database/seen-change.core.test.ts` › names no field that types the value the row already holds
+- The price of a relay team is refused only when it differs from the one its author
+  saw and the one asked for, both as it is stored and as a team pays it.
+Held by: `edition-settings.core.test.ts` › names no relay price asked for as it is stored or as a team pays it
+- The first bib price and the first relay price are both kept, in either order.
+Held by: `edition-settings.controller.test.ts` › accepts both changes when %s
 
 ## Slug
 

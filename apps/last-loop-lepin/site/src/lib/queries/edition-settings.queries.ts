@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getCurrentTime } from '../../clock-store';
 import { selectScheduleRefetchIntervalMs } from '../../components/organisms/shotgun-card.core';
 import { api, readApiError } from '../api';
-import { isRefusedForOldValues } from '../change-conflict.utils';
+import { readAgainAfterRefusal } from '../change-conflict.utils';
 
 // @FollowsBlueprint query-module
 export const editionSettingsKeys = {
@@ -68,9 +68,10 @@ export function useReplaceEditionSettings(editionSlug: string) {
         json: variables,
       });
       if (response.ok) return { stored: (await response.json()).settings, refusal: null };
-      const refusal = await readApiError(response);
-      if (!isRefusedForOldValues(refusal)) throw refusal;
-      return { stored: (await fetchAdminEditionSettings(editionSlug)).settings, refusal };
+      return await readAgainAfterRefusal(
+        await readApiError(response),
+        async () => (await fetchAdminEditionSettings(editionSlug)).settings,
+      );
     },
     onSuccess: ({ stored }) => {
       queryClient.setQueryData(editionSettingsKeys.admin(editionSlug), { settings: stored });

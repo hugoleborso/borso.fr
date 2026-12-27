@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
+import { ChangedMeanwhileUnreadError } from '../../lib/change-conflict.utils';
 import type { RegistrationDto } from '../../lib/race.types';
 import {
   canDeclareTransfer,
@@ -169,6 +170,9 @@ describe('selectRegistrationErrorKey', () => {
   it('says a detail was changed meanwhile', () => {
     const body = { error: 'change-conflict', fields: ['phone'] };
     expect(selectRegistrationErrorKey(new ApiError(409, body))).toBe('common.changed-meanwhile');
+    expect(selectRegistrationErrorKey(new ChangedMeanwhileUnreadError())).toBe(
+      'common.changed-meanwhile-unread',
+    );
   });
 
   it('names the refusal the server gave', () => {

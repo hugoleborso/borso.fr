@@ -3,6 +3,7 @@ import {
   applySettingsChange,
   buildDefaultEditionSettings,
   isShotgunOpen,
+  listUnseenSettings,
   projectPublicRegistrationSettings,
   selectRelayPriceCents,
   selectSeatCounts,
@@ -122,5 +123,51 @@ describe('applySettingsChange', () => {
     expect(
       applySettingsChange(SAVED, { priceCents: 5_000, relayPriceCents: 9_000 }).relayPriceCents,
     ).toBe(9_000);
+  });
+});
+
+describe('listUnseenSettings', () => {
+  const PRICED = { ...buildDefaultEditionSettings('lepin-2027'), priceCents: 4_000 };
+
+  function listUnseen(
+    seenRelayPrice: number | null,
+    change: { readonly priceCents?: number; readonly relayPriceCents?: number | null },
+    stored: { readonly priceCents: number | null; readonly relayPriceCents: number | null },
+  ): readonly string[] {
+    const existing = { ...PRICED, ...stored };
+    const changed = applySettingsChange(existing, change);
+    return listUnseenSettings({ relayPriceCents: seenRelayPrice }, changed, existing);
+  }
+
+  it('names a relay price another organiser changed to a different one', () => {
+    const repriced = { priceCents: 4_000, relayPriceCents: 9_000 };
+    expect(listUnseen(10_000, { relayPriceCents: 11_000 }, repriced)).toEqual(['relayPriceCents']);
+    expect(listUnseen(10_000, { relayPriceCents: null }, repriced)).toEqual(['relayPriceCents']);
+    const emptied = { priceCents: 4_000, relayPriceCents: null };
+    expect(listUnseen(10_000, { relayPriceCents: 11_000 }, emptied)).toEqual(['relayPriceCents']);
+  });
+
+  it('names no relay price its author saw, as it is stored or as a team pays it', () => {
+    const emptied = { priceCents: 4_000, relayPriceCents: null };
+    expect(listUnseen(4_000, { relayPriceCents: 11_000 }, emptied)).toEqual([]);
+    expect(listUnseen(null, { relayPriceCents: 11_000 }, emptied)).toEqual([]);
+  });
+
+  it('names no relay price asked for as it is stored or as a team pays it', () => {
+    const emptied = { priceCents: 4_000, relayPriceCents: null };
+    expect(listUnseen(9_000, { relayPriceCents: null }, emptied)).toEqual([]);
+    expect(listUnseen(9_000, { relayPriceCents: null, priceCents: 5_000 }, emptied)).toEqual([]);
+    expect(listUnseen(9_000, { relayPriceCents: 4_000 }, emptied)).toEqual([]);
+    const typed = { priceCents: 4_000, relayPriceCents: 4_000 };
+    expect(listUnseen(9_000, { relayPriceCents: null }, typed)).toEqual([]);
+  });
+
+  it('names every other setting that moved unseen, and none for a page that says nothing seen', () => {
+    const changed = applySettingsChange(PRICED, { priceCents: 6_000, soloSeats: 60 });
+    expect(listUnseenSettings({ priceCents: 3_000, soloSeats: 40 }, changed, PRICED)).toEqual([
+      'priceCents',
+      'soloSeats',
+    ]);
+    expect(listUnseenSettings(undefined, changed, PRICED)).toEqual([]);
   });
 });

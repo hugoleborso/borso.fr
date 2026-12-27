@@ -1,6 +1,6 @@
 import type { Context, ErrorHandler } from 'hono';
 import { HTTPException } from 'hono/http-exception';
-import { readChangeConflict } from '@borso/shared/persistence/database/seen-change';
+import { readChangeConflict } from '@borso/shared/persistence/database/change-conflict';
 import { reportUnhandledError } from './error-reporting.adapter';
 import { addWideEventFields } from './wide-event.adapter';
 
