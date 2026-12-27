@@ -240,7 +240,6 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       const bottom = top + (frame.clientHeight || outer.height) * zoomY;
       const isCutAcross = !free.X && isClipping(frame, 'X');
       const isCutDown = !free.Y && isClipping(frame, 'Y') && !isPreviewed;
-      if (isCutAcross && (box.right <= left || box.left >= right)) return;
       const across = isCutAcross ? Math.max(left - box.left, box.right - right) : 0;
       const down = isCutDown ? Math.max(top - box.top, box.bottom - bottom) : 0;
       if (Math.max(across, down) <= ROUNDING_PX) continue;
@@ -359,7 +358,11 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
         continue;
       }
       if (hit.closest('label')?.contains(element) === true) continue;
-      if (isOpenedOver(hit, element)) continue;
+      if (
+        isOpenedOver(hit, element) ||
+        !hit.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+      )
+        continue;
       if (isPaintedAt(hit, x, y)) return hit;
     }
     return null;
@@ -400,7 +403,6 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     ];
   };
   const readCover = (target: Target): { cover: Element; share: string } | null => {
-    if (styleOf(target.element).pointerEvents === 'none') return null;
     const box = target.readBox();
     const { frames } = readFrames(target.element);
     const seen = [...(target.isText ? [target.element] : []), ...frames]
@@ -420,6 +422,9 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       : { cover, share: `${String(covers.length)} of ${String(points.length)} points` };
   };
 
+  const touchable = new CSSStyleSheet();
+  touchable.replaceSync('* { pointer-events: auto !important }');
+  document.adoptedStyleSheets.push(touchable);
   const texts = listTexts();
   const controls = listControls();
   const targets = [...texts, ...controls];
@@ -552,6 +557,7 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     if (covered === undefined || covered === null || covers.includes(null)) continue;
     report('covered', target.name, covered.share, covered.cover);
   }
+  document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== touchable);
   if (places.length > 0)
     await new Promise((resolve) => {
       requestAnimationFrame(() => {

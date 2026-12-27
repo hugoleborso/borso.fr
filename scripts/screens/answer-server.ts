@@ -27,6 +27,7 @@ const TYPES: Readonly<Record<string, string>> = {
 };
 const NOT_FOUND = 404;
 const FOUND = 200;
+const FAILED = 500;
 
 export interface AnswerServer {
   readonly url: string;
@@ -95,7 +96,10 @@ export async function startAnswerServer(
     const [path = '/'] = (request.url ?? '/').split('?');
     const file = request.method === 'GET' && !path.startsWith('/api') ? findFile(path) : null;
     if (file === null) {
-      void answerRequest(request, response);
+      answerRequest(request, response).catch((error: unknown) => {
+        unanswered.add(`${request.method ?? 'GET'} ${path} (its answer throws ${String(error)})`);
+        response.writeHead(FAILED).end();
+      });
       return;
     }
     response.writeHead(FOUND, {

@@ -1,4 +1,5 @@
 import type { JSX, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { markAsDialogInitialFocus, openAsModalDialog } from '../../lib/modal-dialog.adapter';
 import { buttonVariants } from './button.variants';
 import { Icon } from './Icon';
@@ -20,7 +21,7 @@ export function TextViewer({
   onClose,
   children,
 }: TextViewerProps): JSX.Element {
-  return (
+  return createPortal(
     <dialog
       ref={openAsModalDialog}
       aria-label={title}
@@ -61,6 +62,7 @@ export function TextViewer({
           </div>
         </ViewerText>
       </div>
-    </dialog>
+    </dialog>,
+    document.body,
   );
 }

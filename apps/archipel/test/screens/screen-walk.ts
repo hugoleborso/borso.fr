@@ -1,5 +1,6 @@
 import { MAXIMUM_NICKNAME_LENGTH } from '@domain/game-settings.types';
 import { MAXIMUM_GROUP_NAME_LENGTH } from '@domain/group.types';
+import { FIXED_SCREENS, type Screen } from '@site/lib/navigation.core';
 import { composeSeatTokenKey, PROFILE_KEY } from '@site/lib/device-profile.core';
 import {
   refuse,
@@ -593,6 +594,24 @@ export const screenWalk: ScreenWalk = {
     ...TABLE_SCREENS,
     ...PLAY_SCREENS,
   ],
+  routes: {
+    ...Object.fromEntries(Object.keys(FIXED_SCREENS).map((path) => [path, path])),
+    ...({
+      home: 'home',
+      'create-rules': 'new game, rules',
+      'create-seats': 'new game, seats',
+      game: 'game, turn, six',
+      account: 'account, sign in',
+      settings: 'settings',
+      history: 'history',
+      'game-summary': 'summary',
+      statistics: 'statistics, dice',
+      replay: 'replay',
+      groups: 'groups',
+      group: 'group, ranking',
+      'not-found': 'unknown address',
+    } satisfies Record<Screen['name'], string>),
+  },
   leftOut: [],
   answers: ANSWERS,
   socket: { path: SOCKET_PATH, greet: () => greet() },

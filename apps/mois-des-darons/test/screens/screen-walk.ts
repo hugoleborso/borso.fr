@@ -41,6 +41,7 @@ import {
   VOTE_CAST_ID,
   VOTE_REFUSED_ID,
 } from './month.fixture';
+import type { ScreenName } from '@site/lib/navigation.core';
 import { CLIENT_NAME_LENGTH, CONSENT, GRANTS, TEAM, TEAM_MEMBER_NAME } from './team.fixture';
 
 const AFTER_RETRY: WalkStep = { run: 'new Promise((done) => setTimeout(done, 2500))' };
@@ -924,6 +925,15 @@ export const screenWalk: ScreenWalk = {
     ...BOARD_SCREENS,
     CRASH_SCREEN,
   ],
+  routes: {
+    standings: 'standings running',
+    tasks: 'tasks running, to do',
+    declare: 'declare, choice',
+    feed: 'feed',
+    me: 'me running',
+    assistant: 'assistant',
+    boards: 'boards running',
+  } satisfies Record<ScreenName, string>,
   leftOut: [],
   answers: {
     'GET /api/successes': () => SUCCESSES,

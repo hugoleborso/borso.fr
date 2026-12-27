@@ -242,6 +242,9 @@ one to copy.
   command fails when it shows on no screen. The walk then measures again offline.
 - `leftOut` names a declared route nobody opens, with its reason. A route
   declared as `path={TALK_PATH}` is named `TALK_PATH`.
+- `routes` is for a site without `<Route>`. It gives each route of the site's own
+  table the name or address of the screen that opens it, and `satisfies` makes a
+  new route break the type check.
 
 Four attributes tell the measure what the design decided. `data-text-viewer`
 marks a long text opened on purpose, `data-opens-text` the control that opens

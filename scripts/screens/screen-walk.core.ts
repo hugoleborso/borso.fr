@@ -40,15 +40,23 @@ export function listDeclaredRoutes(sources: readonly string[]): readonly string[
 
 export function listRouteFaults(
   declared: readonly string[],
-  { screens, leftOut }: Pick<ScreenWalk, 'screens' | 'leftOut'>,
+  { screens, leftOut, routes }: Pick<ScreenWalk, 'screens' | 'leftOut' | 'routes'>,
 ): readonly string[] {
+  if (declared.length === 0 && routes === undefined)
+    return ['the site declares no <Route>, so its walk lists its routes itself'];
   const named = [...screens, ...leftOut].flatMap(({ route }) =>
     route === undefined ? [] : [route],
+  );
+  const opened = new Set(
+    screens.flatMap(({ name, address }) => [name, address.replace(/\?.*$/u, '')]),
   );
   return [
     ...declared
       .filter((route) => !named.includes(route))
       .map((route) => `the site declares the route ${route} and the walk does not name it`),
+    ...Object.entries({ ...routes })
+      .filter(([, screen]) => !opened.has(screen))
+      .map(([route, screen]) => `the route ${route} is opened by ${screen}, which no screen is`),
     ...[...new Set(named)]
       .filter((route) => !declared.includes(route))
       .map((route) => `the walk names the route ${route} and the site declares no such route`),
@@ -56,6 +64,17 @@ export function listRouteFaults(
       .filter(({ because }) => because.trim() === '')
       .map(({ route }) => `the route ${route} is left out without a reason`),
   ];
+}
+
+export function selectVisits(
+  visits: readonly Visit[],
+  { only = '', shard }: { readonly only?: string | undefined; readonly shard: string },
+): readonly Visit[] {
+  const named = new RegExp(only, 'u');
+  const [own = 1, count = 1] = shard.split('/').map(Number);
+  return visits
+    .filter(({ name }) => named.test(name))
+    .filter((_visit, index) => index % count === own - 1);
 }
 
 function planScreen(walk: ScreenWalk, screen: WalkedScreen): readonly Visit[] {
@@ -74,8 +93,6 @@ function planScreen(walk: ScreenWalk, screen: WalkedScreen): readonly Visit[] {
     keptFull: [...(walk.keptFull ?? []), ...(screen.keptFull ?? [])],
   };
   const data = screen.data ?? EVERY_DATA;
-  const conditionsWith = (shown: ScreenData): readonly Condition[] =>
-    shown === 'none' ? conditions.filter((condition) => condition === 'plain') : conditions;
   const sheets = (screen.sheets ?? []).flatMap((sheet) =>
     (sheet.data ?? data).map((shown) => ({
       ...opened,
@@ -84,14 +101,14 @@ function planScreen(walk: ScreenWalk, screen: WalkedScreen): readonly Visit[] {
       shows: sheet.shows ?? OPEN_SHEET,
       answers: { ...opened.answers, ...sheet.answers },
       data: shown,
-      conditions: conditionsWith(shown),
+      conditions,
     })),
   );
   return [
     ...data.map((shown) => ({
       ...opened,
       data: shown,
-      conditions: conditionsWith(shown),
+      conditions,
     })),
     ...sheets,
   ];

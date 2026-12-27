@@ -69,6 +69,21 @@ describe('scanLayout', () => {
       '<button style="position:absolute;top:0">Go</button><div style="position:fixed;inset:0 0 auto;height:40px;background:red">Banner</div>',
     ],
     [
+      'cut',
+      'a button pushed whole out of its row',
+      '<div style="display:flex;width:200px;overflow:hidden"><p style="flex:none;width:200px">A name</p><button style="flex:none">Delete</button></div>',
+    ],
+    [
+      'covered',
+      'a text under a bar that lets a tap through',
+      '<p>Text</p><div style="position:fixed;inset:0 0 auto;height:40px;background:red;pointer-events:none"></div>',
+    ],
+    [
+      'covered',
+      'a button that takes no tap under a banner',
+      '<button style="position:absolute;top:0;pointer-events:none">Go</button><div style="position:fixed;inset:0 0 auto;height:40px;background:red">Banner</div>',
+    ],
+    [
       'covered',
       'a title over another text',
       '<p>Setlists</p><h1 style="position:absolute;top:0;left:0">Friday</h1>',

@@ -37,10 +37,10 @@ export const editionSettingsTable = pgTable('edition_settings', {
 export const organiserEmailsColumnSchema = z.array(z.string());
 
 const MAXIMUM_STATION_ID_LENGTH = 40;
-const MAXIMUM_STATION_NAME_LENGTH = 80;
+export const MAXIMUM_STATION_NAME_LENGTH = 80;
 const MAXIMUM_STATION_DISTANCE_METERS = 100_000;
 const MAXIMUM_STATIONS = 30;
-const MAXIMUM_WERO_HANDLE_LENGTH = 80;
+export const MAXIMUM_WERO_HANDLE_LENGTH = 80;
 const MAXIMUM_URL_LENGTH = 500;
 const MAXIMUM_ORGANISERS = 30;
 

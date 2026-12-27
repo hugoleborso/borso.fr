@@ -65,6 +65,7 @@ export interface WalkedSocket {
 export interface ScreenWalk {
   readonly now: string;
   readonly screens: readonly WalkedScreen[];
+  readonly routes?: Readonly<Record<string, string>>;
   readonly leftOut: readonly RouteLeftOut[];
   readonly answers: Answers;
   readonly batch?: BatchedReads;

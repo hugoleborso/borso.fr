@@ -1,3 +1,7 @@
+import {
+  MAXIMUM_STATION_NAME_LENGTH,
+  MAXIMUM_WERO_HANDLE_LENGTH,
+} from '@api/edition/edition-settings.schema';
 // @FollowsBlueprint test-screen-walk
 import { MAXIMUM_DISPLAY_NAME_LENGTH, MAXIMUM_EMAIL_LENGTH } from '@domain/account-limits.core';
 import { MAXIMUM_EDITION_NAME_LENGTH } from '@domain/edition-limits.core';
@@ -15,6 +19,7 @@ import {
   type WalkedSheet,
   type WalkStep,
 } from '../../../../scripts/screens/screen-walk.types';
+import { ROUTE_BY_PATH, type RouteName } from '@site/routes/route.core';
 import type { Answer, Api } from './api.fixture';
 import {
   ARCHIVE_LIST,
@@ -54,8 +59,6 @@ type Me = Answer<Api['auth']['me']['$get']>;
 type MyRegistration = Answer<Api['me']['registration']['$get']>['registration'];
 type Settings = Answer<Api['editions'][':slug']['registration']['$get']>['registration'];
 
-const STATION_NAME_LENGTH = 80;
-const WERO_HANDLE_LENGTH = 80;
 const RACING = '2027-09-18T09:25:00.000Z';
 const BEFORE_OPENING = '2027-03-01T10:00:00.000Z';
 const OPENED = '2027-03-02T10:00:00.000Z';
@@ -958,18 +961,38 @@ export const screenWalk: ScreenWalk = {
     ...ARCHIVE_SCREENS,
     ...ADMIN_SCREENS,
   ],
+  routes: {
+    ...Object.fromEntries(Object.keys(ROUTE_BY_PATH).map((path) => [path, path])),
+    ...({
+      spectator: 'live, spectator address',
+      admin: 'admin, runners',
+      archives: 'archives',
+      'archived-race': 'archived race',
+      account: 'account, signed out',
+      shotgun: 'shotgun, visitor',
+      payment: 'payment, transfer unsigned',
+      confirmation: 'confirmation, confirmed',
+      receipt: 'receipt',
+      team: 'team, complete',
+      'team-join': 'join, free seat',
+      waiver: 'waiver',
+      privacy: 'privacy',
+      runner: 'runner, live',
+      'not-found': 'not found',
+    } satisfies Record<RouteName, string>),
+  },
   leftOut: [],
   answers: ANSWERS,
   longestTexts: {
     displayName: MAXIMUM_RUNNER_NAME_LENGTH,
     currentRunnerName: MAXIMUM_DISPLAY_NAME_LENGTH,
-    name: Math.max(MAXIMUM_TEAM_NAME_LENGTH, STATION_NAME_LENGTH),
+    name: Math.max(MAXIMUM_TEAM_NAME_LENGTH, MAXIMUM_STATION_NAME_LENGTH),
     teamName: MAXIMUM_TEAM_NAME_LENGTH,
     email: MAXIMUM_EMAIL_LENGTH,
     organiserEmails: MAXIMUM_EMAIL_LENGTH,
     emergencyContactName: MAXIMUM_CONTACT_NAME_LENGTH,
     licenceOrPpsNumber: MAXIMUM_LICENCE_LENGTH,
-    weroHandle: WERO_HANDLE_LENGTH,
+    weroHandle: MAXIMUM_WERO_HANDLE_LENGTH,
     'GET /api/editions/current displayName': MAXIMUM_EDITION_NAME_LENGTH,
     'GET /api/auth/me displayName': MAXIMUM_DISPLAY_NAME_LENGTH,
     'GET /api/me/profile displayName': MAXIMUM_DISPLAY_NAME_LENGTH,

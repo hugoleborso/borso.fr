@@ -260,7 +260,15 @@ const SETLIST_SCREENS: readonly Listed[] = [
   { route: '/setlists/:setlistId/order' },
   {
     route: '/setlists/:setlistId/scene',
-    sheets: [onRow('transition', buttonLike('^Voir la transition'))],
+    sheets: [
+      onRow('transition', buttonLike('^Voir la transition')),
+      {
+        name: 'transition note',
+        steps: [buttonLike('^Voir la transition'), 'dialog [data-opens-text]'],
+        shows: 'dialog [data-text-viewer]',
+        data: ['extreme'],
+      },
+    ],
   },
   { route: '/setlists/:setlistId/audience' },
   { route: '/setlists/:setlistId/vote', name: 'before the vote' },

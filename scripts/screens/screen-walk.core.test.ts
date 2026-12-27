@@ -5,6 +5,7 @@ import {
   listDeclaredRoutes,
   listRouteFaults,
   planVisits,
+  selectVisits,
   selectLongestTexts,
   stretchTexts,
 } from './screen-walk.core';
@@ -56,13 +57,59 @@ describe('listRouteFaults', () => {
   });
 });
 
+describe('listRouteFaults for a site without <Route>', () => {
+  const screens = [
+    { name: 'home', address: '/' },
+    { name: 'race, live', address: '/live?race=1' },
+  ];
+
+  it('asks for the routes of the walk, and is content once each names a screen', () => {
+    expect(listRouteFaults([], { screens, leftOut: [] })).toEqual([
+      'the site declares no <Route>, so its walk lists its routes itself',
+    ]);
+    const routes = { home: 'home', '/live': '/live' };
+    expect(listRouteFaults([], { screens, leftOut: [], routes })).toEqual([]);
+  });
+
+  it('names a route whose screen nobody walks', () => {
+    const routes = { home: 'home', '/privacy': '/privacy' };
+    expect(listRouteFaults([], { screens, leftOut: [], routes })).toEqual([
+      'the route /privacy is opened by /privacy, which no screen is',
+    ]);
+  });
+});
+
+describe('selectVisits', () => {
+  const visits = planVisits({
+    ...WALK,
+    screens: ['home', 'songs', 'song'].map((name) => ({
+      name,
+      address: '/',
+      data: ['usual'] as const,
+    })),
+  });
+  const listNames = (options: Parameters<typeof selectVisits>[1]) =>
+    selectVisits(visits, options).map(({ name }) => name);
+
+  it('keeps the screens whose name matches, or all of them', () => {
+    expect(listNames({ shard: '1/1' })).toEqual(['home', 'songs', 'song']);
+    expect(listNames({ only: '^song', shard: '1/1' })).toEqual(['songs', 'song']);
+  });
+
+  it('gives each shard its part, and loses none', () => {
+    expect(listNames({ shard: '1/2' })).toEqual(['home', 'song']);
+    expect(listNames({ shard: '2/2' })).toEqual(['songs']);
+    expect(listNames({ shard: '1' })).toEqual(['home', 'songs', 'song']);
+  });
+});
+
 describe('planVisits', () => {
   it('opens a screen with each data, and in each condition when it has data', () => {
     const visits = planVisits({ ...WALK, banner: { steps: ['button'], shows: '#banner' } });
     expect(visits.map(({ data, conditions }) => [data, conditions])).toEqual([
       ['usual', ['plain', 'banner', 'offline']],
       ['extreme', ['plain', 'banner', 'offline']],
-      ['none', ['plain']],
+      ['none', ['plain', 'banner', 'offline']],
     ]);
     expect(visits[0]).toMatchObject({
       name: 'home',

@@ -86,8 +86,8 @@ export function LongText({
       </div>
       {isOpen ? (
         <TextViewer
-          title={title}
-          isTitleShown={(whole ?? children) !== undefined}
+          title={title === '' ? t('common.read-all') : title}
+          isTitleShown={title !== '' && (whole ?? children) !== undefined}
           closeLabel={t('common.close')}
           onClose={() => setIsOpen(false)}
         >

@@ -48,7 +48,6 @@ const NAMES_OUTSIDE_A_LIST_OF_RECORDS = [
   './components/organisms/RegistrationFollowUpSheet.tsx field.state.value.artist',
   './components/organisms/RegistrationFollowUpSheet.tsx field.state.value.title',
   './components/organisms/RegistrationFollowUpSheet.tsx title',
-  './components/organisms/SceneTransitionPreview.tsx nextTitle',
   './components/organisms/SketchTimeline.tsx tick.label',
   './components/organisms/SongDetailHeader.tsx song.artist',
   './components/organisms/SongSearch.tsx hit.artist',

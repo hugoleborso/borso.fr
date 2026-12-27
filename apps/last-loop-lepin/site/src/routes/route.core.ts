@@ -30,7 +30,7 @@ const RUNNER_SLUG_PATTERN = /^[a-z0-9-]+$/;
 const TEAM_JOIN_PATH_PREFIX = '/e/';
 const TEAM_JOIN_CODE_PATTERN = /^[A-HJ-NP-Z2-9]{4}$/;
 
-const ROUTE_BY_PATH: Readonly<Record<string, RouteName>> = {
+export const ROUTE_BY_PATH: Readonly<Record<string, RouteName>> = {
   '/': 'spectator',
   '/spectator': 'spectator',
   '/admin': 'admin',

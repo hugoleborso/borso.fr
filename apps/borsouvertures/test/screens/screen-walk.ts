@@ -8,6 +8,7 @@ import {
   type WalkedSheet,
   type WalkStep,
 } from '../../../../scripts/screens/screen-walk.types';
+import type { AppScreenKind } from '@/navigation/app-screen.core';
 import { ANALYSED, PLAYER_NAME, type StoredGames, UNANALYSED, WIDE_NAMED } from './games.fixture';
 import {
   BIG_DAY,
@@ -637,6 +638,20 @@ export const screenWalk: ScreenWalk = {
     ...PROGRESS_SCREENS,
     ...CREDITS_SCREENS,
   ],
+  routes: {
+    coach: 'coach',
+    train: 'train',
+    games: 'games',
+    game: 'game, to replay',
+    progress: 'progress',
+    'training-session': 'tactics',
+    'review-session': 'review, trap',
+    'line-session': 'line, guided',
+    decks: 'decks, today',
+    deck: 'deck, my lines',
+    explore: 'explore',
+    credits: 'credits',
+  } satisfies Record<AppScreenKind, string>,
   leftOut: [],
   answers: {
     'GET /api/auth/session': () => SIGNED_IN,

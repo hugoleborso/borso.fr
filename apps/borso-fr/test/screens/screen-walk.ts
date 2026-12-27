@@ -1,3 +1,5 @@
+import { globSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import type {
   ScreenWalk,
   WalkedScreen,
@@ -5,6 +7,9 @@ import type {
   WalkStep,
 } from '../../../../scripts/screens/screen-walk.types';
 
+const PAGES = globSync('**/*.html', {
+  cwd: fileURLToPath(new URL('../../site', import.meta.url)),
+}).map((file) => `/${file.replace(/index\.html$/u, '')}`);
 const TODAY = '2026-12-26T12:00:00.000Z';
 const EDITION_YEARS = [2025, 2026] as const;
 const MONTH_NAMES = [
@@ -97,6 +102,7 @@ export const screenWalk: ScreenWalk = {
       }),
     ),
   ],
+  routes: Object.fromEntries(PAGES.map((page) => [page, page])),
   leftOut: [],
   answers: {},
   wrongScreens: [],
