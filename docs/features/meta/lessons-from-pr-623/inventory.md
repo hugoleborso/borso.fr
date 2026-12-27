@@ -49,4 +49,4 @@ The moves listed in `still-table.test-utils.ts` wait for the operator and are no
 | The nine applications compared with themselves, on this machine | 279 s | 153 s, with the same nine digests on both sides |
 | One application changed, then one that cannot build, out of two | not tried | the changed one named, then both named |
 
-The two durations come from one run each, with other work beside both. The time on GitHub is not measured yet.
+The two durations come from one run each, with other work beside both. On GitHub the gain is smaller. The step took 143 s in the first run of this pull request, where five earlier runs that reached every application took 159 to 204 s.
