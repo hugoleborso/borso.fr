@@ -10,7 +10,7 @@ Goal: fewer bugs, and the next feature or application ships faster, because the 
 
 ## When to invoke
 
-Every kaizen has a session of its own, whatever asked for it and whenever. In a session that did any other work, call `create_session` with this skill and its subject, and do none of it there.
+Every kaizen has a session of its own, whatever asked for it and whenever. In a session that did any other work, call `create_session` with this skill, titled by the worst defect as he would tell it (« Kaizen : le plateau qui rétrécit à chaque échange »), and do none of it there.
 
 One starts after each merged pull request that changed an application, `packages/shared/` or `infra/`. A kaizen's own pull request and a dependency bump start none.
 
@@ -57,7 +57,7 @@ Write the cost row `docs/quality/feature-cost.md` asks for, and set to `accepted
 
 !`${CLAUDE_PROJECT_DIR}/scripts/kaizen.sh help`
 
-Fill [`template.md`](./template.md) into the body, and title it `docs: lessons from PR #<N>`. `kaizen-merge.yml` merges that title once clean and deploys what changed. Open a strategic one as a draft, which holds it for him. See it work in production before you archive.
+Fill [`template.md`](./template.md) into the body, and title it by what changed (`fix(archipel): keep the board its size under an offer`). `kaizen-merge.yml` merges the branch once clean and deploys. Open a strategic one as a draft, which holds it for him. See it work in production before you archive.
 
 ## 6. Show him the strategic ones only
 
