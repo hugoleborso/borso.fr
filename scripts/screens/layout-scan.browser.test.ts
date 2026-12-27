@@ -135,6 +135,16 @@ describe('scanLayout', () => {
     ],
     [
       'squeezed field',
+      'a hint wider than its field, in letters larger than the text',
+      '<style>input::placeholder{font-size:24px}</style><input aria-label="Name" placeholder="First name" style="box-sizing:border-box;width:110px;font-size:16px;padding:0 5px">',
+    ],
+    [
+      'cut',
+      'an accent its own font draws too high, on a page that lines its figures up',
+      '<div style="position:fixed;inset:0"><h1 style="font:96px monospace;font-variant-numeric:tabular-nums">À</h1></div>',
+    ],
+    [
+      'squeezed field',
       'a field too narrow to type in',
       '<input aria-label="Name" style="width:30px">',
     ],
@@ -210,6 +220,14 @@ describe('scanLayout', () => {
     [
       'a control of a cropped picture beside a group that is not displayed',
       '<div style="position:absolute;left:200px;top:200px;width:60px;height:40px;overflow:hidden"><svg width="60" height="40" style="display:block"><g role="button" aria-label="Tile"><g style="display:none"><line x2="9"></line></g><svg width="60" height="40"><rect width="60" height="40" fill="green"></rect></svg></g></svg></div>',
+    ],
+    [
+      'a hint that just fits between wide margins',
+      '<input aria-label="Name" placeholder="First name" style="box-sizing:border-box;width:150px;font:16px serif;padding:4px 30px">',
+    ],
+    [
+      'an accent its own font leaves room to, on a page that lines its figures up',
+      '<div style="position:fixed;inset:0"><h1 style="margin-top:-4px;font:96px serif;font-variant-numeric:tabular-nums">À</h1></div>',
     ],
     [
       'the page behind an open sheet',

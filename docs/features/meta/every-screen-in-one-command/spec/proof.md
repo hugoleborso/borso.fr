@@ -39,5 +39,14 @@ The visual validation then put back the original cut, one row of pixels smaller,
 and the command accepted it. The tolerance at the edge of the screen went from
 1.5 px to 0.5 px, and a test holds an accent half a pixel out.
 
+The command still accepted it, because it measured the text in another font than
+the one drawn. It now builds the font from its parts, and names the original cut.
+
+```text
+cut: text "À venir", 1 px past the top of the screen
+    /app at 375x553, no data, banner
+    also 320x568 | extreme, usual
+```
+
 The first run named nothing here, because the walk of Pragma raised a banner that
 never showed. The command now fails when a banner shows on no screen.

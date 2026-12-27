@@ -137,10 +137,11 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     return listed;
   };
 
-  const readInk = (text: string, element: Element) => {
-    const { font, letterSpacing, textTransform } = styleOf(element);
+  const readInk = (text: string, element: Element, pseudo: string | null = null) => {
+    const { fontStyle, fontWeight, fontSize, fontFamily, letterSpacing, textTransform } =
+      getComputedStyle(element, pseudo);
     if (canvas === null) return null;
-    canvas.font = font;
+    canvas.font = `${fontStyle} ${fontWeight} ${fontSize} ${fontFamily}`;
     canvas.letterSpacing = letterSpacing === 'normal' ? '0px' : letterSpacing;
     return canvas.measureText(textTransform === 'uppercase' ? text.toUpperCase() : text);
   };
@@ -479,12 +480,14 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     if (!isSeen(field) || PLAIN_FIELDS.test(field.type) || field.type === 'hidden') continue;
     const style = styleOf(field);
     const fontPx = Number.parseFloat(style.fontSize);
-    const left = Number.parseFloat(style.paddingLeft);
-    const right = Number.parseFloat(style.paddingRight);
-    const top = Number.parseFloat(style.paddingTop);
-    const bottom = Number.parseFloat(style.paddingBottom);
-    const room = field.clientWidth - left - right;
-    const height = field.clientHeight - top - bottom;
+    const sumOf = (...sizes: readonly string[]): number =>
+      sizes.reduce((sum, size) => sum + Number.parseFloat(size), 0);
+    const room =
+      field.offsetWidth -
+      sumOf(style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth);
+    const height =
+      field.offsetHeight -
+      sumOf(style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth);
     const isSelect = field instanceof HTMLSelectElement;
     const shown = isSelect
       ? (field.selectedOptions[0]?.text ?? '')
@@ -493,8 +496,11 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
         : /number|date|time|month|week/u.test(field.type) || field.inputMode === 'numeric'
           ? field.value
           : '';
+    const isPlaceholder = !isSelect && field.value === '';
     const isDrawnByEngine = /date|time|month|week/u.test(field.type);
-    const wanted = isDrawnByEngine ? 0 : (readInk(shown, field)?.width ?? 0) || 0;
+    const wanted = isDrawnByEngine
+      ? 0
+      : (readInk(shown, field, isPlaceholder ? '::placeholder' : null)?.width ?? 0) || 0;
     const isLimited = !isSelect && field.maxLength > 0 && field.maxLength <= LEAST_FIELD_EMS * 2;
     if (height + ROUNDING_PX < fontPx)
       report(
@@ -606,6 +612,7 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       requestAnimationFrame(() => {
         requestAnimationFrame(resolve);
       });
+      setTimeout(resolve, 500);
     });
   return defects;
 }

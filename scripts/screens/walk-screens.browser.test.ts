@@ -142,7 +142,8 @@ describe('walkScreens', () => {
   });
 
   it('measures a page that draws no frame', async () => {
-    const still = '<p>Home</p><script>window.requestAnimationFrame = () => 0</script>';
+    const still =
+      '<p>Home</p><ul style="height:100px;overflow-y:auto"><li>One</li><li style="height:300px">Two</li></ul><script>window.requestAnimationFrame = () => 0</script>';
     const { faults, measured } = await walkPage(still);
     expect(faults).toEqual([]);
     expect(measured).toHaveLength(12);
