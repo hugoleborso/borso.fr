@@ -23,14 +23,14 @@ const IMAGE_SCAN = `(async () => {
     const isClipped = getComputedStyle(parent).overflow !== 'visible' && (x < left || x > right || y < top || y > bottom);
     return !isClipped && isInSight(parent, x, y);
   };
-  const modal = document.querySelector('dialog:modal');
   const covered = [...document.querySelectorAll('a[href],button')].flatMap((control) => {
-    if (modal !== null && !modal.contains(control)) return [];
     const box = control.getBoundingClientRect();
     const x = box.left + box.width / 2;
     const y = box.top + box.height / 2;
     const hit = document.elementFromPoint(x, y);
     if (hit === null || control.contains(hit) || hit.contains(control) || hit.closest('a,button,label') || !isClearOver(hit, control)) return [];
+    const modalOnTop = hit.closest('dialog:modal');
+    if (modalOnTop !== null && !modalOnTop.contains(control)) return [];
     if (hit.getBoundingClientRect().height >= innerHeight || !isInSight(control, x, y) || !control.checkVisibility({ visibilityProperty: true })) return [];
     return ['nobody can tap "' + (control.getAttribute('aria-label') || control.textContent).trim().slice(0, 40) + '", which a ' + hit.tagName.toLowerCase() + ' with no background covers'];
   });

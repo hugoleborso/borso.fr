@@ -54,7 +54,7 @@ function readScan(): string {
 function scanTab(href: string): unknown {
   return runInNewContext(readScan(), {
     location: { href },
-    document: { querySelector: () => null, querySelectorAll: () => [] },
+    document: { querySelectorAll: () => [] },
   });
 }
 
@@ -84,7 +84,11 @@ function scanCoveredButton(place: CoverPlace): unknown {
     parentElement: panel,
     tagName: 'DIV',
     contains: () => place.isParent === true,
-    closest: () => (place.isInControl === true ? {} : null),
+    closest: (selector: string) => {
+      if (selector !== 'dialog:modal') return place.isInControl === true ? {} : null;
+      if (place.modal === undefined) return null;
+      return { contains: () => place.modal === 'around-the-button' };
+    },
     getBoundingClientRect: () => ({ height: place.height ?? 52 }),
   };
   const page = {
@@ -115,8 +119,6 @@ function scanCoveredButton(place: CoverPlace): unknown {
       overflow: element === list ? (place.listOverflow ?? 'auto') : 'visible',
     }),
     document: {
-      querySelector: () =>
-        place.modal === undefined ? null : { contains: () => place.modal === 'around-the-button' },
       querySelectorAll: (selector: string) => (selector === 'a[href],button' ? [button] : []),
       elementFromPoint: (x: number, y: number) =>
         place.isOutside === true || x !== 34 || y !== 28 ? null : cover,

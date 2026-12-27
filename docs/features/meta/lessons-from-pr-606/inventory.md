@@ -25,6 +25,7 @@ Sources: the 13 lines the merge added under `docs/kaizen`, the operator's messag
 | 17 | this sweep, review | The question about an assistant opened again by itself | report 0125, A04 | A list read before the disconnection answered after it, and nothing cancelled that read | `boards.queries.ts` cancels it | fixed: this pull request, with a test that fails without it |
 | 18 | this sweep, visual run | An assistant disconnected elsewhere stayed in the list under a message saying it was gone | report 0125, D1 | A refusal did not read the list again | tasks and boards do | fixed: this pull request, with a test that fails without it |
 | 19 | operator, 01:30 | A subagent's plain reads waited for his permission | « Pourquoi est-ce que tes sous-agents doivent me demander des choses, des autorisations? » One call waited 64 s | Inferred: a dozen reads chained in one long command, which Claude Code could not check as safe. The brief asked for no short command | none | fixed: this pull request, `CLAUDE.md` asks for short commands in every brief |
+| 20 | visual run 0206, 02:24 | The page check called a button behind an open dialog covered, on a healthy screen | `[page-health]` printed « nobody can tap "Réglages" » | The check read the background of the dialog, not its scrim | none | fixed: this pull request, a control behind the dialog on top is not reported, and a covered button inside it still is |
 
 ## What a member can check
 
