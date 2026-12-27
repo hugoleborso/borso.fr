@@ -8,7 +8,6 @@ import { selectSetupSeat } from '@domain/rules/setup.core';
 import type { SeatAbsence } from '@domain/views/live-message.types';
 import {
   findForcedSteal,
-  findLastMove,
   isOwingTheSameAnswer,
   selectBotMoment,
   sortByOldestMove,
@@ -191,9 +190,7 @@ export function isFrozen(presence: Presence): boolean {
 
 function isDue(state: GameState, deadline: Deadline, { records, now }: DueContext): boolean {
   if (Date.parse(deadline.at) <= now.getTime()) return true;
-  return (
-    deadline.kind === 'bot-due' && isOwingTheSameAnswer(state, findLastMove(records), deadline.seat)
-  );
+  return deadline.kind === 'bot-due' && isOwingTheSameAnswer(state, records, deadline.seat);
 }
 
 export function selectDueWork(state: GameState, context: DueContext): DueWork[] {
