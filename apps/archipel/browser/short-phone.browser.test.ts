@@ -1,6 +1,7 @@
 import type { Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
-import { launchStage, waitUntilStill } from './browser-table.test-utils';
+import { waitUntilStill } from './browser-table.test-utils';
+import { launchStage } from './table-stage.test-utils';
 import { measureFit, openScreen, type ScreenFit, SCREENS } from './short-phone.test-utils';
 
 const PHONE_IN_SAFARI = { width: 375, height: 540 };

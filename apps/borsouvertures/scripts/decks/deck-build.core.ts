@@ -242,9 +242,18 @@ function mapIdeaTexts(
 ): { textByKey: Map<PositionKey, string>; problems: string[] } {
   const textByKey = new Map<PositionKey, string>();
   const problems: string[] = [];
+  const pathUciByPathSan = new Map(
+    // Stryker disable next-line ArrayDeclaration: equivalent mutant, since a path missing from the map is replayed to the same result
+    readerMoves.map((move) => [move.pathSan.join(PATH_SEPARATOR), move.pathUci]),
+  );
   for (const section of file.sections) {
     const label = `ideas.${language}.md, "${section.heading}"`;
-    const path = replayPath(section.movesSan);
+    const knownPathUci = pathUciByPathSan.get(section.movesSan.join(PATH_SEPARATOR));
+    const path: ReplayedPath =
+      // Stryker disable next-line ConditionalExpression: equivalent mutant, since replaying a known path gives the path of the map
+      knownPathUci === undefined
+        ? replayPath(section.movesSan)
+        : { pathUci: knownPathUci, problem: null };
     const readerMove = readerMoves.find((move) => move.pathUci === path.pathUci);
     const known = readerMove === undefined ? undefined : textByKey.get(readerMove.ideaPositionKey);
     if (path.problem !== null) {

@@ -6,9 +6,17 @@ is relative to `apps/archipel/`.
 
 ## Bot
 
-- A bot never plays a move the reducer refuses, at any level and in any mode, so a
+- A Débutant never plays a move the reducer refuses, in any mode, so a game of bots
+  alone always reaches a winner.
+Held by: `bot-policy.beginner-games.core.test.ts` › finishes $label with no refused record
+
+- An Amateur never plays a move the reducer refuses, in any mode, so a game of bots
+  alone always reaches a winner.
+Held by: `bot-policy.casual-games.core.test.ts` › finishes $label with no refused record
+
+- A Confirmé and an Expert never play a move the reducer refuses, in any mode, so a
   game of bots alone always reaches a winner.
-Held by: `whole-bot-games.core.test.ts` › finishes $label with no refused record
+Held by: `bot-policy.seasoned-games.core.test.ts` › finishes $label with no refused record
 
 - A bot decides from its own seat view, so the hidden cards of the other seats never
   change its move.
@@ -73,7 +81,7 @@ Held by: `casual-trade.core.test.ts` › gives away a card that pays for a ship 
 
 - An Amateur accepts at least 80 % of the three-for-one offers and 65 % of the two-for-one
   offers it can honour, from partners who could not win that turn.
-Held by: `bot-game-moments.core.test.ts` › accepts at least 80 % of three cards for one and 65 % of two for one in $label
+Held by: `bot-policy.core.test.ts` › accepts at least 80 % of three cards for one and 65 % of two for one in $label
 
 - An Amateur gives a card that breaks a purchase only when the trade completes a better one.
 Held by: `casual-trade.core.test.ts` › breaks a purchase only for a better one the trade completes

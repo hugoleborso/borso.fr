@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { GameSettings } from '@domain/game-settings.types';
 import { createInitialState } from '@domain/rules/initial-state.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
@@ -111,7 +112,16 @@ export interface FramedBoard {
   readonly servedCorners: readonly Shape[];
 }
 
-export function frameBoard(scene: BoardScene, viewport: Viewport): FramedBoard {
+const FRAMED = new WeakMap<BoardScene, Map<Viewport, FramedBoard>>();
+
+export function frameBoardOnce(scene: BoardScene, viewport: Viewport): FramedBoard {
+  const known = FRAMED.get(scene) ?? new Map<Viewport, FramedBoard>();
+  const framed = known.get(viewport) ?? frameBoard(scene, viewport);
+  FRAMED.set(scene, known.set(viewport, framed));
+  return framed;
+}
+
+function frameBoard(scene: BoardScene, viewport: Viewport): FramedBoard {
   const { landCentres, ports, tiles } = scene.layout;
   const board = openBoard(scene, viewport);
   return {
@@ -132,14 +142,14 @@ export function reopenWith(framed: FramedBoard, figures: BoardScene['figures']):
   return { ...framed, scene, board: openBoard(scene, framed.viewport, framed.board) };
 }
 
-export function listFrames({ expansions }: Pick<GameSettings, 'expansions'>): Viewport[] {
-  const table = expansions.includes('cities') ? 'cities' : 'classic';
-  return FRAMES_READ_IN_THE_APP[table].map(([width, height]) => ({
-    left: 0,
-    top: 0,
-    width,
-    height,
-  }));
+const FRAMES = new Map<object, readonly Viewport[]>();
+
+export function listFrames({ expansions }: Pick<GameSettings, 'expansions'>): readonly Viewport[] {
+  const sizes = FRAMES_READ_IN_THE_APP[expansions.includes('cities') ? 'cities' : 'classic'];
+  const frames =
+    FRAMES.get(sizes) ?? sizes.map(([width, height]) => ({ left: 0, top: 0, width, height }));
+  FRAMES.set(sizes, frames);
+  return frames;
 }
 
 export function standOnServedCorners(
@@ -158,11 +168,33 @@ export function standOnServedCorners(
   return { ...scene.figures, standing };
 }
 
+const SCENES: BoardScene[] = [];
+
 export function composeOpening(settings: GameSettings, stage: 'start' | 'midgame'): BoardScene {
   const state =
     stage === 'start' ? createInitialState(settings) : driveFixtureGame(settings, 'midgame');
   const view = buildSeatView(state, { kind: 'seat', seat: 0 });
-  return composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+  const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+  const same = SCENES.find((known) => isDeepStrictEqual(known, scene));
+  if (same === undefined) SCENES.push(scene);
+  return same ?? scene;
+}
+
+type FaultsByQuestion = Map<string, readonly string[]>;
+
+const FAULTS = new WeakMap<BoardScene, Map<readonly Viewport[], FaultsByQuestion>>();
+
+export function listFaultsOnce(
+  scene: BoardScene,
+  frames: readonly Viewport[],
+  question: string,
+  list: (frame: Viewport) => readonly string[],
+): readonly string[] {
+  const ofScene = FAULTS.get(scene) ?? new Map<readonly Viewport[], FaultsByQuestion>();
+  const ofFrames: FaultsByQuestion = ofScene.get(frames) ?? new Map();
+  const faults = ofFrames.get(question) ?? frames.flatMap(list);
+  FAULTS.set(scene, ofScene.set(frames, ofFrames.set(question, faults)));
+  return faults;
 }
 
 function listCutTiles({ drawnTiles }: FramedBoard, frame: Shape): string[] {

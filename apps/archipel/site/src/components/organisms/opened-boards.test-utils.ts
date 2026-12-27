@@ -16,16 +16,16 @@ import {
 } from '@site/lib/board/figure-atlas.core';
 import { traceSign } from '@site/lib/board/board-port.utils';
 import { traceFrame } from '@site/lib/board/port-placing.core';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { makeFixtureSettings } from './board-fixtures.core';
 import { placeBlocker, placePirate } from './board-figures.core';
 import { requireTileLayout } from './board-places.core';
 import {
   composeOpening,
-  frameBoard,
-  type FramedBoard,
+  frameBoardOnce,
   isOnTheDrawnBoard,
   listFaults,
+  listFaultsOnce,
   listFrames,
   listOutlinesOver,
   reopenWith,
@@ -33,11 +33,15 @@ import {
   traceRate,
 } from './board-opening.test-utils';
 import { type BoardScene } from './board-scene.core';
+import type { Viewport } from './board-viewport.core';
 
 const ROUNDING = 1e-9;
 const HALF = 0.5;
 const READABLE_PIRATE = { rateHiddenPixels: 0.5, pirateHiddenPixels: 5, fromScale: 30 };
-const SEAT_COUNTS: readonly SeatCount[] = [2, 3, 4, 5, 6];
+const EVERY_TABLE: readonly SeatCount[] = [2, 3, 4, 5, 6];
+const LARGE_TABLE = 5;
+export const SMALL_TABLES = EVERY_TABLE.filter((seatCount) => seatCount < LARGE_TABLE);
+export const LARGE_TABLES = EVERY_TABLE.filter((seatCount) => seatCount >= LARGE_TABLE);
 const GENERATED_SEEDS = ['a', 'b', 'c'];
 const CLASSIC_PIECES: readonly StandingSprite[] = ['settlement', 'city'];
 const CITIES_PIECES: readonly StandingSprite[] = [
@@ -92,34 +96,43 @@ function sailPirateTo(scene: BoardScene, tile: number) {
   };
 }
 
-function measureHiddenByPirate(
-  sailed: FramedBoard,
-  { index, outline }: { readonly index: number; readonly outline: Shape },
-): number {
-  const { board, scene, viewport } = sailed;
-  const stand = board.ports[index];
-  if (stand === undefined) throw new Error('no port');
-  const pixels = viewport.width / board.opened.width;
-  if (pixels < READABLE_PIRATE.fromScale) return 0;
-  const rate = traceRate(stand, board.smallestFont);
-  const hiddenRate = listOutlinesOver(scene).map((piece) => measureClash(rate, piece));
-  const hiddenPirate = measureClash(traceSign(stand), outline);
-  return Math.max(
-    0,
-    Math.max(0, ...hiddenRate) * pixels - READABLE_PIRATE.rateHiddenPixels,
-    hiddenPirate * pixels - READABLE_PIRATE.pirateHiddenPixels,
-  );
+function listPortsUnderThePirate(scene: BoardScene, frame: Viewport): string[] {
+  const { fromScale, rateHiddenPixels, pirateHiddenPixels } = READABLE_PIRATE;
+  const empty = frameBoardOnce(scene, frame);
+  const pixels = frame.width / empty.board.opened.width;
+  if (pixels < fromScale) return [];
+  return scene.layout.ports.flatMap((port, index) => {
+    const { figures, outline } = sailPirateTo(scene, port.tile);
+    const sailed = reopenWith(empty, figures);
+    const stand = sailed.board.ports[index];
+    if (stand === undefined) throw new Error('no port');
+    const rate = traceRate(stand, sailed.board.smallestFont);
+    const hiddenRate = listOutlinesOver(sailed.scene).map((piece) => measureClash(rate, piece));
+    const hiddenPirate = measureClash(traceSign(stand), outline);
+    const most = Math.max(
+      Math.max(0, ...hiddenRate) * pixels - rateHiddenPixels,
+      hiddenPirate * pixels - pirateHiddenPixels,
+    );
+    return most <= 0 ? [] : [`${frame.width} x ${frame.height}: port ${index}, ${most} px over`];
+  });
 }
 
-// @FollowsBlueprint test-exhaustive-domain
-export function describeOpenedBoards(expansions: readonly Expansion[]): void {
-  const named = expansions.join(' and ') || 'no expansion';
-  const tables = SEAT_COUNTS.map((seatCount) => ({
-    seatCount,
-    name: `${seatCount} seats, ${named}`,
-  }));
+function listCutOutlines(scene: BoardScene, outlines: readonly Shape[], frame: Viewport): string[] {
+  const opened = traceFrame(frameBoardOnce(scene, frame).board.opened);
+  const most = Math.max(...outlines.map((outline) => measureSpill(outline, opened)));
+  return most < ROUNDING ? [] : [`${frame.width} x ${frame.height}: a figure is cut by ${most}`];
+}
 
-  describe.each(tables)('the board a table of $name opens on', ({ seatCount }) => {
+export function describeOpenedBoards(
+  expansions: readonly Expansion[],
+  seatCounts: readonly SeatCount[] = EVERY_TABLE,
+): void {
+  describe.each(
+    seatCounts.map((seatCount) => ({
+      seatCount,
+      name: `${seatCount} seats, ${expansions.join(' and ') || 'no expansion'}`,
+    })),
+  )('the board a table of $name opens on', ({ seatCount }) => {
     const settings: GameSettings = {
       ...makeFixtureSettings('base'),
       expansions: [...expansions],
@@ -135,58 +148,63 @@ export function describeOpenedBoards(expansions: readonly Expansion[]): void {
       })),
     ];
     const frames = listFrames(settings);
+    const scenes = new Map<GameSettings, BoardScene>();
+    const composeStart = (map: GameSettings): BoardScene => {
+      const scene = scenes.get(map) ?? composeOpening(map, 'start');
+      scenes.set(map, scene);
+      return scene;
+    };
     const pieces = expansions.includes('cities')
       ? [...CLASSIC_PIECES, ...CITIES_PIECES]
       : CLASSIC_PIECES;
-    const opened: { readonly scene: BoardScene; readonly framed: readonly FramedBoard[] }[] = [];
 
-    beforeAll(() => {
+    it('shows every tile, number and port whole and clear, with no piece', () => {
       for (const map of maps) {
-        const scene = composeOpening(map, 'start');
-        opened.push({ scene, framed: frames.map((frame) => frameBoard(scene, frame)) });
+        const scene = composeStart(map);
+        const faults = listFaultsOnce(scene, frames, 'no piece', (frame) =>
+          listFaults(frameBoardOnce(scene, frame)),
+        );
+        expect(faults).toEqual([]);
       }
     });
 
-    it('shows every tile, number and port whole and clear, with no piece', () => {
-      for (const { framed } of opened) expect(framed.flatMap(listFaults)).toEqual([]);
-    });
-
     it.each(pieces)('keeps them so with a %s on one, then the other, served corner', (sprite) => {
-      for (const { scene, framed } of opened) {
-        const settled = ([0, 1] as const).map((corner) =>
-          standOnServedCorners(scene, sprite, corner),
-        );
-        expect(
-          settled.flatMap((figures) =>
-            framed.flatMap((empty) => listFaults(reopenWith(empty, figures))),
-          ),
-        ).toEqual([]);
+      for (const map of maps) {
+        const scene = composeStart(map);
+        for (const corner of [0, 1] as const) {
+          const figures = standOnServedCorners(scene, sprite, corner);
+          const faults = listFaultsOnce(scene, frames, `${sprite} on corner ${corner}`, (frame) =>
+            listFaults(reopenWith(frameBoardOnce(scene, frame), figures)),
+          );
+          expect(faults).toEqual([]);
+        }
       }
     });
 
     it('moors each port clear of the pirate wherever the board is large enough', () => {
-      for (const { scene, framed } of expansions.includes('sea') ? opened : []) {
-        for (const [index, port] of scene.layout.ports.entries()) {
-          const { figures, outline } = sailPirateTo(scene, port.tile);
-          for (const empty of framed)
-            expect(measureHiddenByPirate(reopenWith(empty, figures), { index, outline })).toBe(0);
-        }
+      for (const map of expansions.includes('sea') ? maps : []) {
+        const scene = composeStart(map);
+        const faults = listFaultsOnce(scene, frames, 'pirate', (frame) =>
+          listPortsUnderThePirate(scene, frame),
+        );
+        expect(faults).toEqual([]);
       }
     });
 
     it('keeps them so among the pieces of a game under way', () => {
       const scene = composeOpening(settings, 'midgame');
-      expect(frames.flatMap((frame) => listFaults(frameBoard(scene, frame)))).toEqual([]);
+      const faults = frames.flatMap((frame) => listFaults(frameBoardOnce(scene, frame)));
+      expect(faults).toEqual([]);
     });
 
     it('cuts no piece and no yellow disc under a chosen one, wherever it may stand', () => {
-      for (const { scene, framed } of opened) {
+      for (const map of maps) {
+        const scene = composeStart(map);
         const outlines = listOutlinesOfEveryFigure(scene, pieces);
-        for (const { board } of framed) {
-          const frame = traceFrame(board.opened);
-          const spills = outlines.map((outline) => measureSpill(outline, frame));
-          expect(Math.max(...spills)).toBeLessThan(ROUNDING);
-        }
+        const faults = listFaultsOnce(scene, frames, `${pieces.join()} cut`, (frame) =>
+          listCutOutlines(scene, outlines, frame),
+        );
+        expect(faults).toEqual([]);
       }
     });
   });

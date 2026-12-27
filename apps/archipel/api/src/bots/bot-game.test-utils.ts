@@ -18,12 +18,7 @@ import {
 import { listProgressDrawers, readRedDie } from '@domain/cities/progress-draw.core';
 import type { DicePair, DieFace } from '@domain/dice.types';
 import type { BotProfile, GameSettings, SeatIndex } from '@domain/game-settings.types';
-import {
-  DEVELOPMENT_CARDS,
-  type GameState,
-  type SeatController,
-  type TradeOffer,
-} from '@domain/game-state.types';
+import { DEVELOPMENT_CARDS, type GameState, type SeatController } from '@domain/game-state.types';
 import { reduceRecord } from '@domain/reduce.core';
 import { listCopies } from '@domain/rules/game-fixture.test-utils';
 import { HAND_CARDS, readCount } from '@domain/rules/hand.core';
@@ -38,7 +33,14 @@ export const MOMENT = '2026-12-20T10:00:00.000Z';
 
 const DIE_SIDES = 6;
 const SEEDS_TRIED = 20;
+
 export const RECORD_BUDGET = 4000;
+
+export interface GameCase {
+  readonly label: string;
+  readonly settings: Partial<GameSettings>;
+  readonly seed: number;
+}
 
 // @FollowsBlueprint test-fixtures-object-mother
 export function makeBotSettings(overrides: Partial<GameSettings> = {}): GameSettings {
@@ -218,18 +220,6 @@ function listAwaitedSeats(state: GameState): SeatIndex[] {
   return state.seats.map((current) => (current.seat + state.revision) % count);
 }
 
-export interface BotGameCase {
-  readonly label: string;
-  readonly settings: Partial<GameSettings>;
-  readonly seed: number;
-}
-
-export const listStyledBots = (level: BotProfile['level']): BotProfile[] => [
-  { level, style: 'merchant' },
-  { level, style: 'builder' },
-  { level, style: 'cautious' },
-];
-
 export interface BotGame {
   readonly initial: GameState;
   readonly records: readonly ActionRecord[];
@@ -315,6 +305,18 @@ export function playBotGame(options: BotGameOptions): BotGame {
   return { initial, records, final: state };
 }
 
+export function playWholeGame(
+  level: BotProfile['level'],
+  { settings, seed }: Pick<GameCase, 'settings' | 'seed'>,
+): BotGame {
+  return playBotGame({
+    settings: makeBotSettings({ ...settings, mapSeed: `s${seed}` }),
+    profiles: listEveryStyle(level),
+    seed,
+    recordBudget: RECORD_BUDGET,
+  });
+}
+
 export function playBotGameShowing(
   options: BotGameOptions,
   isShown: (game: BotGame) => boolean,
@@ -324,6 +326,22 @@ export function playBotGameShowing(
     if (isShown(game)) return game;
   }
   throw new Error(`None of ${SEEDS_TRIED} bot games from seed ${options.seed} shows the case`);
+}
+
+export function listStates(game: BotGame): GameState[] {
+  let state = game.initial;
+  return game.records.map((record) => {
+    state = apply(state, record);
+    return state;
+  });
+}
+
+export function listEveryStyle(level: BotProfile['level']): BotProfile[] {
+  return [
+    { level, style: 'merchant' },
+    { level, style: 'builder' },
+    { level, style: 'cautious' },
+  ];
 }
 
 export function viewOf(state: GameState, seat: SeatIndex): SeatView {
@@ -350,18 +368,5 @@ export function inSetup(state: GameState): GameState {
       awaiting: 'settlement',
       lastBuilding: null,
     },
-  };
-}
-
-export function makeOffer(change: Partial<TradeOffer> = {}): TradeOffer {
-  return {
-    id: 3,
-    from: 1,
-    give: { ore: 1 },
-    receive: { wood: 1 },
-    recipients: [0],
-    answers: [],
-    expiresAt: null,
-    ...change,
   };
 }

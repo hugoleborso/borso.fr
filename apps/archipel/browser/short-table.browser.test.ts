@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import {
   dealTo,
   HAND,
-  launchStage,
   measureSeats,
   offer,
   openBuild,
@@ -10,6 +9,7 @@ import {
   startMain,
   waitUntilStill,
 } from './browser-table.test-utils';
+import { launchStage } from './table-stage.test-utils';
 import { measureFit } from './short-phone.test-utils';
 import {
   listCoveredBySideOf,

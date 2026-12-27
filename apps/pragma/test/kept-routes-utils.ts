@@ -1,6 +1,7 @@
 import { isKeptWrite } from '@domain/kept-write.core';
 import { vi } from 'vitest';
 import { z } from 'zod';
+import { EACH, type KeptField, type KeptRoute } from './kept-routes-file-utils';
 
 const jsonSchemaByHandler = vi.hoisted(() => new WeakMap<object, unknown>());
 
@@ -15,18 +16,6 @@ vi.mock('@hono/zod-validator', () => ({
   },
 }));
 
-export interface KeptField {
-  readonly path: readonly string[];
-  readonly isChosen: boolean;
-}
-
-export interface KeptRoute {
-  readonly method: string;
-  readonly path: string;
-  readonly fields: readonly KeptField[];
-  readonly numbers: readonly KeptField[];
-}
-
 interface FieldSchema {
   readonly type?: string;
   readonly format?: string;
@@ -39,7 +28,6 @@ interface FieldSchema {
   readonly oneOf?: readonly FieldSchema[];
 }
 
-const EACH = '0';
 const ANY_NAME = 'any';
 
 function listFields(
@@ -77,11 +65,4 @@ export async function listKeptRoutes(): Promise<readonly KeptRoute[]> {
     const numbers = listFields(described, ['number', 'integer']);
     return [{ method, path, fields: listFields(described, ['string']), numbers }];
   });
-}
-
-// @FollowsBlueprint test-fixtures-object-mother
-export function buildBody(path: readonly string[], value: string): object {
-  const [name = '', ...inner] = path;
-  const held = inner.length === 0 ? value : buildBody(inner, value);
-  return name === EACH ? [held] : { [name]: held };
 }

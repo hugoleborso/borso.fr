@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import type { BotProfile } from '@domain/game-settings.types';
-import type { GameState, PendingDecision } from '@domain/game-state.types';
+import { mulberry32, type RandomDraw } from '@borso/shared/random/seeded-generator';
+import { RESOURCES, type Resource } from '@domain/board/board.types';
+import { BOT_STYLES, type BotProfile } from '@domain/game-settings.types';
+import type { GameState, PendingDecision, TradeOffer } from '@domain/game-state.types';
 import { makeCitiesMain, withPath } from '@domain/cities/cities-fixture.test-utils';
 import { reduceAll } from '@domain/reduce.core';
-import { countCards } from '@domain/rules/hand.core';
+import { requireSeat, requireTurn } from '@domain/rules/game-access.core';
+import { countCards, readCount } from '@domain/rules/hand.core';
 import {
   act,
   listPathEdges,
@@ -16,13 +19,17 @@ import {
 } from '@domain/rules/game-fixture.test-utils';
 import {
   type BotGame,
+  listEveryStyle,
+  listStates,
   makeBotSettings,
-  makeOffer,
   playBotGame,
   playBotGameShowing,
+  RECORD_BUDGET,
   viewOf,
 } from './bot-game.test-utils';
+import { pickAtRandom } from './bot-decision.core';
 import { decideBotAction } from './bot-policy.core';
+import { canPartnerWinAfter } from './bot-trade.core';
 
 const BEGINNER: BotProfile = { level: 'beginner', style: 'merchant' };
 const CASUAL: BotProfile = { level: 'casual', style: 'builder' };
@@ -53,6 +60,19 @@ function hideOthers(state: GameState, seat: number): GameState {
 
 function sumCounts(counts: Readonly<Partial<Record<string, number>>>): number {
   return Object.values(counts).reduce<number>((total, count) => total + (count ?? 0), 0);
+}
+
+function makeOffer(change: Partial<TradeOffer> = {}): TradeOffer {
+  return {
+    id: 3,
+    from: 1,
+    give: { ore: 1 },
+    receive: { wood: 1 },
+    recipients: [0],
+    answers: [],
+    expiresAt: null,
+    ...change,
+  };
 }
 
 const PARTNER_PATH: readonly number[] = [30, 29, 19, 18, 8, 7];
@@ -330,6 +350,41 @@ describe('decideBotAction', () => {
   });
 });
 
+function listOffersToHonour(state: GameState, seat: number, given: number): TradeOffer[] {
+  const from = requireTurn(state).seat;
+  const holds = (holder: number, card: Resource) =>
+    readCount(requireSeat(state, holder).hand, card);
+  return RESOURCES.filter((give) => holds(from, give) >= given).flatMap((give) =>
+    RESOURCES.filter((receive) => receive !== give && holds(seat, receive) > 0).map((receive) =>
+      makeOffer({ from, give: { [give]: given }, receive: { [receive]: 1 }, recipients: [seat] }),
+    ),
+  );
+}
+
+function listAnswersOfAmateurs(game: BotGame, given: number, draw: RandomDraw): string[] {
+  const rolled = listStates(game).filter(
+    (state) => state.phase === 'main' && state.diceHistory.at(-1)?.revision === state.revision,
+  );
+  return rolled.flatMap((state) =>
+    state.seats.flatMap(({ seat }) => {
+      if (seat === state.turn?.seat) return [];
+      const view = viewOf(state, seat);
+      const offers = listOffersToHonour(state, seat, given).filter(
+        (offer) => !canPartnerWinAfter(view, offer.from, offer),
+      );
+      const offer = pickAtRandom(offers, draw);
+      if (offer === undefined) return [];
+      const style = BOT_STYLES[seat % BOT_STYLES.length] ?? 'merchant';
+      const legalActions = (['accept', 'refuse'] as const).map(
+        (kind) => ({ type: 'answer-trade', offer: offer.id, answer: { kind } }) as const,
+      );
+      const offered = { ...view, trades: [offer], legalActions };
+      const action = decideBotAction(offered, { level: 'casual', style }, draw);
+      return action?.type === 'answer-trade' ? [action.answer.kind] : [];
+    }),
+  );
+}
+
 describe('a bot game a test looks for by what it shows', () => {
   const options = {
     settings: makeBotSettings({ seatCount: 2 }),
@@ -351,4 +406,31 @@ describe('a bot game a test looks for by what it shows', () => {
       'None of 20 bot games from seed 1 shows the case',
     );
   });
+});
+
+describe('an Amateur offered extra cards by a partner who could not win', () => {
+  it.each([
+    { label: 'the base game', settings: {}, seeds: [1, 2, 3] },
+    { label: 'the city expansion', settings: { expansions: ['cities'] as const }, seeds: [1, 2] },
+  ])(
+    'accepts at least 80 % of three cards for one and 65 % of two for one in $label',
+    ({ settings, seeds }) => {
+      const draw = mulberry32(1);
+      const games = seeds.map((seed) =>
+        playBotGame({
+          settings: makeBotSettings({ ...settings, mapLayout: 'generated', mapSeed: `s${seed}` }),
+          profiles: listEveryStyle('casual'),
+          seed,
+          recordBudget: RECORD_BUDGET,
+        }),
+      );
+      const [three = 0, two = 0] = [3, 2].map((given) => {
+        const answers = games.flatMap((game) => listAnswersOfAmateurs(game, given, draw));
+        expect(answers.length).toBeGreaterThan(200);
+        return answers.filter((answer) => answer === 'accept').length / answers.length;
+      });
+      expect(three).toBeGreaterThanOrEqual(0.8);
+      expect(two).toBeGreaterThanOrEqual(0.65);
+    },
+  );
 });

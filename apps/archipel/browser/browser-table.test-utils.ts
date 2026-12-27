@@ -18,8 +18,7 @@ import {
 } from '@site/components/organisms/board-fixtures.core';
 import { driveFixtureGame } from '@site/components/organisms/board-fixtures.test-utils';
 import { composeSeatTokenKey } from '@site/lib/device-profile.core';
-import { type Browser, chromium, type Page, type Route } from 'playwright';
-import { afterAll, beforeAll, inject } from 'vitest';
+import type { Browser, Page, Route } from 'playwright';
 
 export const HAND = { wood: 4, brick: 4, wheat: 4, wool: 4, ore: 4 };
 const TERMS = { give: { wood: 1 }, receive: { ore: 1 } };
@@ -33,7 +32,6 @@ const TAKEN_OVER = {
   since: '2026-12-26T18:00:00.000Z',
 } as const;
 const DRAWN = { developmentCard: 'knight' } as const;
-const WITHOUT_LIVE_SEA = ['--disable-3d-apis'];
 const REFUSED_STATUS = 409;
 const MISSING_STATUS = 404;
 
@@ -61,32 +59,6 @@ const LONGEST_ABSENCE: AbsenceSummary = {
 export interface ViewportSize {
   readonly width: number;
   readonly height: number;
-}
-
-export const TABLE_WINDOWS: readonly ViewportSize[] = [
-  { width: 1440, height: 900 },
-  { width: 1280, height: 720 },
-  { width: 1024, height: 768 },
-  { width: 375, height: 667 },
-];
-
-export interface Stage {
-  readonly address: string;
-  readonly browser: Browser;
-}
-
-export function launchStage(): () => Stage {
-  let browser: Browser | null = null;
-  beforeAll(async () => {
-    browser = await chromium.launch({ args: WITHOUT_LIVE_SEA });
-  });
-  afterAll(async () => {
-    await browser?.close();
-  });
-  return () => {
-    if (browser === null) throw new Error('nothing is started');
-    return { address: inject('siteAddress'), browser };
-  };
 }
 
 function seatTable(

@@ -494,6 +494,26 @@ describe('CI timing', () => {
     expect(listUnitSuiteSamples(runs, 'talos')).toEqual([]);
   });
 
+  it('adds up the unit suite of an application that CI splits over steps and shards', () => {
+    const ungatedStep = timed(
+      'Pure suites that hold no gated file',
+      '2026-10-13T14:03:00Z',
+      '2026-10-13T14:03:30Z',
+    );
+    const gated = pragmaJob(60);
+    const split: CiRun = {
+      ...CI_RUN,
+      jobs: [
+        { ...gated, steps: [...gated.steps, ungatedStep] },
+        { ...gated, name: 'app-tests (pragma-ungated) (1/2)', steps: [ungatedStep] },
+        { ...gated, name: 'app-tests (pragma-ungated) (12/12)', steps: [ungatedStep] },
+      ],
+    };
+    expect(listUnitSuiteSamples([split], 'pragma')).toEqual([
+      { at: '2026-10-13T14:00:00Z', seconds: 150 },
+    ]);
+  });
+
   it('times the root suite of the build job for the repository row', () => {
     expect(listUnitSuiteSamples(runs, 'repository')).toEqual([
       { at: '2026-10-13T14:00:00Z', seconds: 13 },

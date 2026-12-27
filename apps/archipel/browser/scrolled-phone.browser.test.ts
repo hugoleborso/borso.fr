@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { launchStage, openTable } from './browser-table.test-utils';
+import { openTable } from './browser-table.test-utils';
+import { launchStage } from './table-stage.test-utils';
 import { listOutOfReach, openScreen, SCREENS } from './short-phone.test-utils';
 import { startSeaAndCitiesOfSix } from './short-table.test-utils';
 

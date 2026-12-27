@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const STANDARD_14_CI_JOB_CUTOFF_MINUTES = 10;
+const STANDARD_14_HANGING_JOB_MINUTES = 10;
 const CI_WORKFLOW = readFileSync(
   resolve(import.meta.dirname, '../.github/workflows/ci.yml'),
   'utf8',
@@ -22,17 +22,17 @@ const jobTimeouts = (workflow: string): Map<string, number | undefined> => {
   );
 };
 
-describe('ci.yml runtime budget', () => {
+describe('ci.yml time limits', () => {
   it('reads every job of the workflow', () => {
     expect(jobTimeouts(CI_WORKFLOW).size).toBeGreaterThan(1);
   });
 
   it.each([...jobTimeouts(CI_WORKFLOW)])('caps job %s within ten minutes', (_job, timeout) => {
     expect(timeout).toBeDefined();
-    expect(timeout).toBeLessThanOrEqual(STANDARD_14_CI_JOB_CUTOFF_MINUTES);
+    expect(timeout).toBeLessThanOrEqual(STANDARD_14_HANGING_JOB_MINUTES);
   });
 
-  it('refuses a job capped past the cutoff', () => {
+  it('refuses a job capped past ten minutes', () => {
     const workflow = 'jobs:\n  fast:\n    timeout-minutes: 10\n  slow:\n    timeout-minutes: 60\n';
     expect(jobTimeouts(workflow)).toEqual(
       new Map([
