@@ -9,9 +9,9 @@ It follows the sections of [`dantotsu/_template.md`](../../../docs/dantotsus/_te
 | Problème | What he saw beside what he should have seen, replayed on the real screen, with the difference marked. His own words when he reported it |
 | Cause | The causal chain, each node in screen words with what was measured, down to the faulty line and then past it, to the work condition that made its author write it. It ends on the root cause, one sentence: « il croyait …, en fait … », with something to press that shows it |
 | Correction | The one node of the chain that changed, before and after, and the replay that shows the defect gone |
-| Éradication | The code that makes the defect impossible to write, here and wherever the same cause exists. The defect planted again, and what refused it |
+| Éradication | The code that makes the defect impossible to write, shown on the page as the few lines that hold it, before and after, each with one sentence that says what it does in the application. Then the defect planted again, and what refused it |
 
-An eradication is code that ships with the kaizen: a type, a single function every path goes through, a constraint of the database, a lint rule, then a test when none of those can hold it. A question to ask in the spec, a step in a skill, a line in a document or anything someone must remember is a wish, so it never appears in that tab. Read the code after the fix before you claim it: the path that let the defect through is often still there.
+An eradication is code that ships with the kaizen: a type, a single function every path goes through, a constraint of the database, a lint rule, then a test when none of those can hold it. A question to ask in the spec, a step in a skill, a line in a document or anything someone must remember is a wish, so it never appears in that tab. When it is worth keeping, *Correction* says it, and it ships in its skill. Read the code after the fix before you claim it: the path that let the defect through is often still there.
 
 A reader who covers *Correction* and *Éradication* can guess both from *Cause*. When they cannot, the cause is not dug far enough, or the proposal answers something else. A step that is not done yet says « À décider », with what he would see change, what it costs and your recommendation.
 

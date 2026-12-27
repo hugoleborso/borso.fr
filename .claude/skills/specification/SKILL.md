@@ -19,7 +19,7 @@ A spec is **a conversation, not a writing task**. Ask one closed question at a t
 4. **Do step 12 explicitly.** Call out every problem/solution misalignment to him.
 5. **Empty the question list.** Dispatch one `Explore` agent on the committed spec with this brief: "Run the *Empty the question list* step of /specification on `<spec path>`. You will build, check and ship this feature with nobody to ask. Return every question you would have, from four seats." The seats:
    - **Implementer.** Each behaviour two people would code differently, and each sentence that leans on what the code does today, checked in the code.
-   - **Visual validator.** Each changed screen in each state: empty, one item, the longest text the schema accepts, loading, refused, no network, not connected, signed in as another member, phone sideways, smallest phone. Each choice of look, which he makes on a mockup.
+   - **Visual validator.** Each changed screen in each state: empty, one item, the longest text the schema accepts, loading, refused, no network, not connected, signed in as another member, phone sideways, smallest phone. Each choice of look, made on a mockup. What moves alone, he sees move there.
    - **Reviewer.** Each ADR trigger, each new table or column, each record two members can change at once, each unmerged branch that rewrites the same files.
    - **Production.** Each secret, console, IAM right, vendor quota, dispatch and existing row the release needs.
 

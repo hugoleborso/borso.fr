@@ -7,7 +7,7 @@ One tab per step of the template:
 | Tab | What it holds |
 | --- | --- |
 | Pourquoi | Who it is for, what changes for them, and the success figure with its baseline, threshold and delay |
-| Résultat | What he will see, the link to the mockup artifact, and by name every changed screen that has no mockup |
+| Résultat | What he will see, the link to the mockup artifact, and by name every changed screen that has no mockup. A screen that moves or waits on its own plays there at two or three speeds, and he picks one |
 | Cas d'usage | The journey as a diagram, then the edge and error cases |
 | Questions, options et décisions | His decisions and those made for him, under two separate headings. Each has its options and the reason each refused one was refused. Each library choice is a table comparing the candidates on the threshold of `docs/standards/13-dependencies.md` and on what each covers |
 | Changements | The data and the parts that change, as a diagram |
