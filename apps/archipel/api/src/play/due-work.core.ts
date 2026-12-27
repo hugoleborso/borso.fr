@@ -6,7 +6,13 @@ import { listTakeoverDeadlines } from '@domain/rules/deadline.core';
 import { isRushRunning } from '@domain/rush/rush-clock.core';
 import { selectSetupSeat } from '@domain/rules/setup.core';
 import type { SeatAbsence } from '@domain/views/live-message.types';
-import { selectBotMoment, sortByOldestMove } from './bot-pace.core';
+import {
+  findForcedSteal,
+  findLastMove,
+  isOwingTheSameAnswer,
+  selectBotMoment,
+  sortByOldestMove,
+} from './bot-pace.core';
 
 export const MAXIMUM_DUE_RECORDS_PER_REQUEST = 12;
 export const STALL_THRESHOLD_MILLISECONDS = 60_000;
@@ -100,18 +106,6 @@ function listBotDeadlines(state: GameState, records: readonly ActionRecord[]): D
   });
 }
 
-export interface ForcedSteal {
-  readonly seat: SeatIndex;
-  readonly victim: SeatIndex;
-}
-
-export function findForcedSteal(state: GameState): ForcedSteal | null {
-  const steal = state.pending.find((decision) => decision.kind === 'steal');
-  if (steal === undefined) return null;
-  const [victim, ...others] = steal.victims;
-  return victim === undefined || others.length > 0 ? null : { seat: steal.seat, victim };
-}
-
 function listStealDeadlines(state: GameState, records: readonly ActionRecord[]): Deadline[] {
   const steal = findForcedSteal(state);
   const last = records.at(-1);
@@ -195,10 +189,17 @@ export function isFrozen(presence: Presence): boolean {
   return presence.connectedSeats.length === 0 && presence.callerSeat === null;
 }
 
+function isDue(state: GameState, deadline: Deadline, { records, now }: DueContext): boolean {
+  if (Date.parse(deadline.at) <= now.getTime()) return true;
+  return (
+    deadline.kind === 'bot-due' && isOwingTheSameAnswer(state, findLastMove(records), deadline.seat)
+  );
+}
+
 export function selectDueWork(state: GameState, context: DueContext): DueWork[] {
   if (isFrozen(context.presence)) return [];
   const due = listScheduledDeadlines(state, context.presence.absences, context.records)
-    .filter((deadline) => Date.parse(deadline.at) <= context.now.getTime())
+    .filter((deadline) => isDue(state, deadline, context))
     .map((deadline) => readDeadlineWork(state, deadline));
   return [...listResumptions(state), ...due];
 }
