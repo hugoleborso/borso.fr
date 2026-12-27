@@ -8,7 +8,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import french from '../../i18n/fr.json';
 import { i18next } from '../../i18n/i18n';
 import { listPresent } from '../../lib/optional.utils';
-import { useCurrentEdition } from '../../lib/queries/editions';
+import { editionKeys, useCurrentEdition } from '../../lib/queries/editions';
 import { queryClient } from '../../lib/query-client.setup';
 import type { EditionSettingsDto, RaceEditionDto } from '../../lib/race.types';
 import type { AdminErrorMessage } from './admin-errors.core';
@@ -291,6 +291,37 @@ describe('two organisers who change one edition', () => {
       expect(screen.queryByRole('button', { name: setup.starting })).toBeNull();
       expect(screen.queryByRole('button', { name: setup['start-action'] })).toBeNull();
     });
+  });
+
+  it('shows the started race, and not the last one of a list read before it was created', async () => {
+    vi.stubGlobal('confirm', () => true);
+    await openPanels();
+    const lastYear = { ...EDITION, slug: 'lepin-2026', status: 'finished' };
+    queryClient.setQueryData(editionKeys.list(), { editions: [lastYear] });
+    const live = { ...EDITION, status: 'live' };
+    answerNext({ edition: live });
+    await tap(setup['start-action']);
+    await waitFor(() => {
+      expect(queryClient.getQueryData(editionKeys.current())).toEqual({ edition: live });
+    });
+    expect(queryClient.getQueryData(editionKeys.list())).toEqual({ editions: [lastYear] });
+  });
+
+  it('shows the race finished before the server answers', async () => {
+    vi.stubGlobal('confirm', () => true);
+    server.edition = { ...EDITION, status: 'live' };
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Panels />
+      </QueryClientProvider>,
+    );
+    const release = answerNextOnceReleased({ edition: { ...EDITION, status: 'finished' } });
+    await userEvent.click(await screen.findByRole('button', { name: french.admin.finish.action }));
+    await untilSent(1);
+    expect(queryClient.getQueryData(editionKeys.current())).toMatchObject({
+      edition: { status: 'finished' },
+    });
+    release();
   });
 
   it('shows the edition started when it started while its change was typed', async () => {

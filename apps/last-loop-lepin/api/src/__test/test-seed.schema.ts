@@ -1,7 +1,6 @@
 import { z } from 'zod';
-import { MAXIMUM_EMAIL_LENGTH } from '@domain/account-limits.core';
+import { MAXIMUM_EMAIL_LENGTH, TEST_SUBJECT_PREFIX } from '@domain/account-limits.core';
 
-const TEST_SUBJECT_PREFIX = 'test-';
 const MAXIMUM_TEST_SUBJECT_LENGTH = TEST_SUBJECT_PREFIX.length + MAXIMUM_EMAIL_LENGTH;
 const MAXIMUM_DISPLAY_NAME_LENGTH = 120;
 

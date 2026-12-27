@@ -91,7 +91,6 @@ function writeTheStatusIntoTheCaches(
     })),
   };
   if (nextList !== undefined) queryClient.setQueryData(editionKeys.list(), nextList);
-  writeTheCurrentEditionDerivedFrom(queryClient, nextList);
   writeTheStatusIntoTheCurrentEdition(queryClient, variables);
 }
 
