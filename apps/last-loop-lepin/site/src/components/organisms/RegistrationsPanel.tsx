@@ -13,7 +13,6 @@ import { Button } from '../atoms/Button';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
 import { BottomSheet } from '../molecules/BottomSheet';
-import { AdminFailure } from './AdminFailure';
 import { type AdminErrorMessage, selectRegistrationActionError } from './admin-errors.core';
 import { selectSeatStatusLabelKey } from './registration-status.core';
 import {
@@ -35,17 +34,11 @@ const EMPTY_ROWS: readonly AdminRegistrationRowDto[] = [];
 interface RegistrationsPanelProps {
   readonly edition: RaceEditionDto;
   readonly locale: string;
-  readonly failure: AdminErrorMessage | null;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-mutation-panel
-export function RegistrationsPanel({
-  edition,
-  locale,
-  failure,
-  onFailureChange,
-}: RegistrationsPanelProps) {
+export function RegistrationsPanel({ edition, locale, onFailureChange }: RegistrationsPanelProps) {
   const { t } = useTranslation();
   const registrations = useAdminRegistrations(edition.slug);
   const markPaid = useAdminRegistrationAction(edition.slug, 'paid');
@@ -86,7 +79,6 @@ export function RegistrationsPanel({
         onSelect={setView}
       />
       <Show when={view === 'password'}>
-        <AdminFailure failure={failure} />
         <PasswordResetCard place="tab" />
       </Show>
       <Show when={view === 'list'}>
@@ -96,7 +88,6 @@ export function RegistrationsPanel({
         <Show when={registrations.isSuccess && rows.length === 0}>
           <p className="m-0 text-ink-3">{t('admin.registrations.empty')}</p>
         </Show>
-        <AdminFailure failure={failure} />
         <Show when={rows.length > 0}>
           <ul
             // eslint-disable-next-line borso/no-vertical-scroll-container -- The entries are the one list of this screen.

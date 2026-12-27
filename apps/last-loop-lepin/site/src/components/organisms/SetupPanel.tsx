@@ -18,18 +18,11 @@ interface SetupPanelProps {
   readonly currentEdition: RaceEditionDto | null;
   readonly locale: string;
   readonly now: Date;
-  readonly failure: AdminErrorMessage | null;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-presentational
-export function SetupPanel({
-  currentEdition,
-  locale,
-  now,
-  failure,
-  onFailureChange,
-}: SetupPanelProps) {
+export function SetupPanel({ currentEdition, locale, now, onFailureChange }: SetupPanelProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<'current' | 'new'>('current');
   const isCurrentShown = currentEdition !== null && view === 'current';
@@ -48,19 +41,13 @@ export function SetupPanel({
       </Show>
       <Show when={isCurrentShown}>
         {listPresent(selectEditableEdition(currentEdition)).map((edition) => (
-          <EditionEditForm
-            key={edition.slug}
-            edition={edition}
-            failure={failure}
-            onFailureChange={onFailureChange}
-          />
+          <EditionEditForm key={edition.slug} edition={edition} onFailureChange={onFailureChange} />
         ))}
         {listPresent(selectStartedEdition(currentEdition)).map((edition) => (
           <StartedEditionCard
             key={edition.slug}
             edition={edition}
             locale={locale}
-            failure={failure}
             onFailureChange={onFailureChange}
           />
         ))}
@@ -70,7 +57,6 @@ export function SetupPanel({
           currentEdition={currentEdition}
           titleKey={selectCreateFormTitleKey(currentEdition)}
           now={now}
-          failure={failure}
           onFailureChange={onFailureChange}
         />
       </Show>

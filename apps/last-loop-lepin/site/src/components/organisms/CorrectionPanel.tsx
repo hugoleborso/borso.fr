@@ -14,7 +14,6 @@ import { Card, CardBody } from '../atoms/Card';
 import { Pill } from '../atoms/Pill';
 import { Show } from '../atoms/Show';
 import { TimeOfDayField } from '../molecules/TimeOfDayField';
-import { AdminFailure } from './AdminFailure';
 import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
 import {
   buildCorrectedFinishedAt,
@@ -31,7 +30,6 @@ const PUNCH_TIME_CELL_CLASS =
 
 interface CorrectionPanelProps {
   readonly edition: RaceEditionDto;
-  readonly failure: AdminErrorMessage | null;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
@@ -195,7 +193,7 @@ function RunnerPunches({
 }
 
 // @FollowsBlueprint organism-query-owning
-export function CorrectionPanel({ edition, failure, onFailureChange }: CorrectionPanelProps) {
+export function CorrectionPanel({ edition, onFailureChange }: CorrectionPanelProps) {
   const { t } = useTranslation();
   const roster = useRunnerRoster(edition.slug);
   const events = useLiveEvents(edition.slug);
@@ -206,7 +204,6 @@ export function CorrectionPanel({ edition, failure, onFailureChange }: Correctio
   return (
     <Card label={t('admin.corrections.title')}>
       <CardBody className="gap-3 short:gap-1 short:px-1 short:py-1">
-        <AdminFailure failure={failure} />
         <Show when={runners.length === 0}>
           <div className="text-ink-3">{t('admin.corrections.empty')}</div>
         </Show>

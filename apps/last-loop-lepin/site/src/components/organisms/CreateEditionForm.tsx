@@ -8,7 +8,6 @@ import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { Show } from '../atoms/Show';
 import { CardHeader } from '../atoms/CardHeader';
-import { AdminFailure } from './AdminFailure';
 import { type AdminErrorMessage, selectEditionWriteError } from './admin-errors.core';
 import {
   buildCreateEditionPayload,
@@ -26,7 +25,6 @@ interface CreateEditionFormProps {
   readonly currentEdition: RaceEditionDto | null;
   readonly titleKey: 'admin.setup.create-title' | 'admin.setup.create-another-title';
   readonly now: Date;
-  readonly failure: AdminErrorMessage | null;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
@@ -40,7 +38,6 @@ export function CreateEditionForm({
   currentEdition,
   titleKey,
   now,
-  failure,
   onFailureChange,
 }: CreateEditionFormProps) {
   const { t } = useTranslation();
@@ -140,7 +137,6 @@ export function CreateEditionForm({
           isGpxRequired
           gpxErrorKey={gpx.errorKey}
         />
-        <AdminFailure failure={failure} className="short:col-span-full" />
         <div className="flex flex-wrap items-center gap-2 short:items-end short:**:[button]:py-1 short:**:[button]:leading-tight">
           <Button type="submit" variant="primary" disabled={createEdition.isPending}>
             {t(

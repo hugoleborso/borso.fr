@@ -168,3 +168,7 @@ export function selectRegistrationActionError(error: unknown): AdminErrorMessage
 }
 
 export const SETTINGS_SAVE_FAILURE: AdminErrorMessage = buildMessage('admin.config.save-failed');
+
+export const ORGANISER_SIGN_OUT_FAILURE: AdminErrorMessage = buildMessage(
+  'registration.error.generic',
+);

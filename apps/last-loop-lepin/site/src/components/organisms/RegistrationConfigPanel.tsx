@@ -8,7 +8,6 @@ interface RegistrationConfigPanelProps {
   readonly edition: RaceEditionDto;
   readonly locale: string;
   readonly signedInEmail: string;
-  readonly failure: AdminErrorMessage | null;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
@@ -17,7 +16,6 @@ export function RegistrationConfigPanel({
   edition,
   locale,
   signedInEmail,
-  failure,
   onFailureChange,
 }: RegistrationConfigPanelProps) {
   const settings = useAdminEditionSettings(edition.slug);
@@ -27,7 +25,6 @@ export function RegistrationConfigPanel({
       settings={loadedSettings}
       locale={locale}
       signedInEmail={signedInEmail}
-      failure={failure}
       onFailureChange={onFailureChange}
     />
   ));

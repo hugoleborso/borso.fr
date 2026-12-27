@@ -1,13 +1,19 @@
 // @vitest-environment jsdom
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import french from './i18n/fr.json';
 import { i18next } from './i18n/i18n';
+import { listPresent } from './lib/optional.utils';
 import { editionKeys } from './lib/queries/editions';
 import { queryClient } from './lib/query-client.setup';
-import type { RaceEditionDto, RankedRunnerDto, RegistrationDto } from './lib/race.types';
+import type {
+  EditionSettingsDto,
+  RaceEditionDto,
+  RankedRunnerDto,
+  RegistrationDto,
+} from './lib/race.types';
 
 vi.mock('./components/organisms/CourseMap', () => ({ CourseMap: () => null }));
 vi.mock('./lib/text-room.adapter', () => ({
@@ -42,6 +48,23 @@ const LIVE_EDITION: RaceEditionDto = {
   },
 };
 const SETUP_EDITION: RaceEditionDto = { ...LIVE_EDITION, status: 'setup' };
+const ENDED_EDITION: RaceEditionDto = { ...LIVE_EDITION, endsAt: fromNow(-0.1) };
+
+const SETTINGS: EditionSettingsDto = {
+  editionSlug: SLUG,
+  shotgunOpensAt: null,
+  soloSeats: 20,
+  relaySeats: 4,
+  relayTeamSize: 4,
+  priceCents: 4_000,
+  relayPriceCents: 10_000,
+  requiresLicenceOrPps: true,
+  stations: [],
+  organiserEmails: [],
+  payeeIban: null,
+  weroHandle: null,
+  whatsappUrl: null,
+};
 
 const RACING_RUNNER: RankedRunnerDto = {
   runner: {
@@ -102,10 +125,11 @@ const UNSIGNED_REGISTRATION: RegistrationDto = {
 };
 
 interface World {
-  readonly edition: RaceEditionDto;
+  readonly edition: RaceEditionDto | null;
   readonly isOrganiser: boolean;
   readonly ranked: readonly RankedRunnerDto[];
   readonly registration?: RegistrationDto;
+  readonly settings?: EditionSettingsDto;
 }
 
 const RACE_DAY: World = { edition: LIVE_EDITION, isOrganiser: true, ranked: [RACING_RUNNER] };
@@ -113,7 +137,7 @@ const RACE_DAY: World = { edition: LIVE_EDITION, isOrganiser: true, ranked: [RAC
 function answerFor(pathname: string, world: World): unknown {
   const answers: Readonly<Record<string, unknown>> = {
     '/api/editions/current': { edition: world.edition },
-    '/api/editions': { editions: [world.edition] },
+    '/api/editions': { editions: listPresent(world.edition) },
     [`/api/standings/${SLUG}`]: {
       standings: { ranked: world.ranked, relayRanked: [], raceEnded: false, fastestLap: [] },
       mostRecentCorrectionAt: null,
@@ -129,6 +153,8 @@ function answerFor(pathname: string, world: World): unknown {
     '/api/me/registration': { registration: world.registration ?? null },
     [`/api/editions/${SLUG}/runners`]: { runners: [RACING_RUNNER.runner] },
     [`/api/editions/${SLUG}/runners/alice/punches`]: { punches: [PUNCH] },
+    [`/api/admin/editions/${SLUG}/settings`]:
+      world.settings === undefined ? undefined : { settings: world.settings },
     [`/api/follows/${SLUG}`]: { runnerSlugs: [] },
   };
   return answers[pathname];
@@ -341,6 +367,65 @@ describe('a write the network refuses', () => {
     await tap(french.admin.tab.setup);
     await loseNetwork();
     expect(await readAlert()).toBe(NO_CONNECTION);
+  });
+
+  it.each([
+    ['« Pointage » once the end time has passed', french.admin.tab.punch, ENDED_EDITION],
+    ['« Coureurs »', french.admin.tab.runners, LIVE_EDITION],
+    ['« Corrections »', french.admin.tab.corrections, LIVE_EDITION],
+    ['« Inscriptions » not read yet', french.admin.tab.config, LIVE_EDITION],
+    ['« Inscrits »', french.admin.tab.registrations, LIVE_EDITION],
+  ] as const)('says that a withdrawal failed on %s', async (_tab, openedSince, edition) => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', { ...RACE_DAY, edition });
+    await tap(french.admin.tab['did-not-finish']);
+    await tap(/^En course/);
+    await tap(french.admin['did-not-finish']['withdraw-action']);
+    await tap(openedSince);
+    await loseNetwork();
+    expect(await readAlert()).toBe(NO_CONNECTION);
+  });
+
+  it.each([french.admin.tab.setup, french.admin.tab.runners])(
+    'says on « %s » that the first edition was not created',
+    async (openedSince) => {
+      const loseNetwork = openWithoutNetworkForWrites('/admin', {
+        edition: null,
+        isOrganiser: true,
+        ranked: [],
+      });
+      await tap(french.admin.tab.setup);
+      const track = Object.assign(new File(['<gpx/>'], 'lepin.gpx'), {
+        text: async () => Promise.resolve('<gpx/>'),
+      });
+      await userEvent.upload(await screen.findByLabelText(french.admin.setup.gpx), track);
+      const create = screen.getByRole('button', { name: french.admin.setup['create-action'] });
+      fireEvent.submit(create.closest('form')!);
+      await tap(openedSince);
+      await loseNetwork();
+      expect(await readAlert()).toBe(NO_CONNECTION);
+    },
+  );
+
+  it('says that a runner was not added', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', RACE_DAY);
+    await tap(french.admin.tab.runners);
+    await userEvent.click(await screen.findByText(french.admin.runners.add));
+    await userEvent.type(await screen.findByLabelText(french.admin.runners.name), 'Bruno');
+    await userEvent.type(screen.getByLabelText(french.admin.runners.bib), '7');
+    const [, submit] = screen.getAllByText(french.admin.runners.add);
+    await userEvent.click(submit!);
+    await loseNetwork();
+    expect(await readAlert()).toBe(NO_CONNECTION);
+  });
+
+  it('says that the settings were not saved, until the next try', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', { ...RACE_DAY, settings: SETTINGS });
+    await tap(french.admin.tab.config);
+    await tap(french.admin.config.save);
+    await loseNetwork();
+    expect(await readAlert()).toBe(french.admin.config['save-failed']);
+    await tap(french.admin.config.save);
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('says the latest failure alone when an action of a tab, then the sign-out, fail', async () => {

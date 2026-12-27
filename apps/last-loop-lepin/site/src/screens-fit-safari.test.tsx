@@ -14,7 +14,7 @@ import {
 } from './components/molecules/date-picker-styles';
 import { HomeScreenHint } from './components/molecules/HomeScreenHint';
 import { AdminFailure } from './components/organisms/AdminFailure';
-import { selectPunchError, SETTINGS_SAVE_FAILURE } from './components/organisms/admin-errors.core';
+import { selectPunchError } from './components/organisms/admin-errors.core';
 import { BibKeypad } from './components/organisms/BibKeypad';
 import { FinishRacePrompt } from './components/organisms/FinishRacePrompt';
 import { RegistrationSettingsForm } from './components/organisms/RegistrationSettingsForm';
@@ -179,7 +179,6 @@ describe('screens-fit-safari', () => {
         settings={SETTINGS}
         locale="fr"
         signedInEmail="a@b.fr"
-        failure={null}
         onFailureChange={vi.fn()}
       />,
     );
@@ -268,21 +267,12 @@ describe('screens-fit-safari', () => {
     expect(screen.getByRole('button', { name: 'Pointer' }).className).toContain('min-h-12');
   });
 
-  it('3. draws the four edges of the finish prompt, with the failure on a line of its own', () => {
-    show(
-      <FinishRacePrompt
-        edition={EDITION}
-        totalRunners={4}
-        failure={SETTINGS_SAVE_FAILURE}
-        onFailureChange={vi.fn()}
-      />,
-    );
-    const failure = screen.getByRole('alert');
-    const box = failure.parentElement;
-    expect(box?.contains(screen.getByRole('button', { name: 'Terminer la course' }))).toBe(true);
-    expect(box?.className.split(' ')).toEqual(expect.arrayContaining(['border-2', 'flex-wrap']));
+  it('3. draws the four edges of the finish prompt', () => {
+    show(<FinishRacePrompt edition={EDITION} totalRunners={4} onFailureChange={vi.fn()} />);
+    const box = screen.getByRole('button', { name: 'Terminer la course' }).parentElement
+      ?.parentElement;
+    expect(box?.className.split(' ')).toContain('border-2');
     expect(box?.className).not.toMatch(/:border/);
-    expect(failure.className.split(' ')).toContain('basis-full');
   });
 
   it('5. applies only under the height of the smallest iPhone, on a phone', () => {

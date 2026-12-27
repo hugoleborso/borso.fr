@@ -12,7 +12,6 @@ import { TabPanel } from '../atoms/TabPanel';
 import { DatePickerField } from '../molecules/DatePickerField';
 import { FormField } from '../molecules/FormField';
 import { TabStrip } from '../molecules/TabStrip';
-import { AdminFailure } from './AdminFailure';
 import { type AdminErrorMessage, SETTINGS_SAVE_FAILURE } from './admin-errors.core';
 import { OrganiserListEditor } from './OrganiserListEditor';
 import {
@@ -51,7 +50,6 @@ interface RegistrationSettingsFormProps {
   readonly settings: EditionSettingsDto;
   readonly locale: string;
   readonly signedInEmail: string;
-  readonly failure: AdminErrorMessage | null;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
@@ -60,7 +58,6 @@ export function RegistrationSettingsForm({
   settings,
   locale,
   signedInEmail,
-  failure,
   onFailureChange,
 }: RegistrationSettingsFormProps) {
   const { t } = useTranslation();
@@ -277,10 +274,6 @@ export function RegistrationSettingsForm({
       <Show when={isSaved}>
         <ShrinkingGap />
         <MonoNote>{t('admin.config.saved')}</MonoNote>
-      </Show>
-      <Show when={failure !== null}>
-        <ShrinkingGap />
-        <AdminFailure failure={failure} />
       </Show>
       <ShrinkingGap />
       <button

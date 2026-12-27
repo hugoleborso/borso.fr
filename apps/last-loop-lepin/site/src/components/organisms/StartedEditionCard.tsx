@@ -11,7 +11,6 @@ import type { RaceEditionDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
 import { Card, CardBody } from '../atoms/Card';
 import { CardHeader } from '../atoms/CardHeader';
-import { AdminFailure } from './AdminFailure';
 import { type AdminErrorMessage, selectEditionWriteError } from './admin-errors.core';
 import { type EditionStatusTransition, selectNextTransition } from './edition-form.core';
 
@@ -36,17 +35,11 @@ const ACTION_KEY_BY_TRANSITION = {
 interface StartedEditionCardProps {
   readonly edition: RaceEditionDto;
   readonly locale: string;
-  readonly failure: AdminErrorMessage | null;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-mutation-panel
-export function StartedEditionCard({
-  edition,
-  locale,
-  failure,
-  onFailureChange,
-}: StartedEditionCardProps) {
+export function StartedEditionCard({ edition, locale, onFailureChange }: StartedEditionCardProps) {
   const { t } = useTranslation();
   const transition = useTransitionEditionStatus((error) => {
     onFailureChange(selectEditionWriteError(error));
@@ -90,7 +83,6 @@ export function StartedEditionCard({
             sunset: formatTimeOfDay(new Date(edition.sunsetAt), locale),
           })}
         </div>
-        <AdminFailure failure={failure} />
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" onClick={applyTransition} disabled={transition.isPending}>
             {t(

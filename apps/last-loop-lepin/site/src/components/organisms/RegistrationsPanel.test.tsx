@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { i18next } from '../../i18n/i18n';
 import type { AdminRegistrationRowDto, RaceEditionDto } from '../../lib/race.types';
+import { AdminFailure } from './AdminFailure';
 import type { AdminErrorMessage } from './admin-errors.core';
 
 const EDITION: RaceEditionDto = {
@@ -59,12 +60,8 @@ function OrganiserPage() {
   const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   return (
     <QueryClientProvider client={new QueryClient()}>
-      <RegistrationsPanel
-        edition={EDITION}
-        locale="fr"
-        failure={failure}
-        onFailureChange={setFailure}
-      />
+      <AdminFailure failure={failure} />
+      <RegistrationsPanel edition={EDITION} locale="fr" onFailureChange={setFailure} />
     </QueryClientProvider>
   );
 }
@@ -86,12 +83,7 @@ describe('RegistrationsPanel', () => {
   it('asks for the new password in a sheet, so the rows of the list keep their height', async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <RegistrationsPanel
-          edition={EDITION}
-          locale="fr"
-          failure={null}
-          onFailureChange={vi.fn()}
-        />
+        <RegistrationsPanel edition={EDITION} locale="fr" onFailureChange={vi.fn()} />
       </QueryClientProvider>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Nouveau mot de passe' }));

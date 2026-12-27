@@ -19,7 +19,6 @@ import { HeadlineTicket } from '../atoms/HeadlineTicket';
 import { Select } from '../atoms/Select';
 import { Show } from '../atoms/Show';
 import { UndoBar } from '../atoms/UndoBar';
-import { AdminFailure } from './AdminFailure';
 import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
 import { BibKeypad } from './BibKeypad';
 import {
@@ -70,7 +69,7 @@ interface PunchPanelProps {
   readonly ranked: readonly RankedRunnerDto[];
   readonly now: Date;
   readonly isFinishPrompted: boolean;
-  readonly failure: AdminErrorMessage | null;
+  readonly isFailureShown: boolean;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
@@ -85,7 +84,7 @@ export function PunchPanel({
   ranked,
   now,
   isFinishPrompted,
-  failure,
+  isFailureShown,
   onFailureChange,
 }: PunchPanelProps) {
   const { t } = useTranslation();
@@ -234,7 +233,7 @@ export function PunchPanel({
           punched: punchedCount,
           runners: tiles.length,
         })}
-        isTight={isFinishPrompted || failure !== null}
+        isTight={isFinishPrompted || isFailureShown}
       />
       <div className="grid shrink-0 auto-cols-fr grid-flow-col gap-1.5">
         <Show when={stations.length > 0}>
@@ -253,7 +252,6 @@ export function PunchPanel({
         </Show>
         <PunchModeSwitch mode={mode} onModeChange={setMode} />
       </div>
-      <AdminFailure failure={failure} />
       <Show when={tiles.length === 0 && !isFinishPrompted}>
         <div className="text-ink-3">{t('admin.punch.nobody')}</div>
       </Show>

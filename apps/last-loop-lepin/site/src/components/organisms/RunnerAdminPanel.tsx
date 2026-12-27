@@ -14,7 +14,6 @@ import { Show } from '../atoms/Show';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { AdminRunnerRow } from '../molecules/AdminRunnerRow';
 import { FormField } from '../molecules/FormField';
-import { AdminFailure } from './AdminFailure';
 import { type AdminErrorMessage, selectRunnerCreateError } from './admin-errors.core';
 import {
   readBibNumber,
@@ -33,12 +32,11 @@ const BIB_FIELD_STYLE = { width: 80 } as const;
 
 interface RunnerAdminPanelProps {
   readonly edition: RaceEditionDto;
-  readonly failure: AdminErrorMessage | null;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-form
-export function RunnerAdminPanel({ edition, failure, onFailureChange }: RunnerAdminPanelProps) {
+export function RunnerAdminPanel({ edition, onFailureChange }: RunnerAdminPanelProps) {
   const { t } = useTranslation();
   const roster = useRunnerRoster(edition.slug);
   const createRunner = useCreateRunner();
@@ -153,12 +151,8 @@ export function RunnerAdminPanel({ edition, failure, onFailureChange }: RunnerAd
                 </Button>
               </div>
             </div>
-            <AdminFailure failure={failure} />
           </form>
         </Card>
-      </Show>
-      <Show when={isListShown}>
-        <AdminFailure failure={failure} />
       </Show>
       <Show when={isEmptyListShown}>
         <p className="m-0 text-ink-3">{t('admin.runners.empty')}</p>

@@ -22,7 +22,6 @@ import {
   editionFormValuesSchema,
   selectScheduleErrorKey,
 } from './edition-form.core';
-import { AdminFailure } from './AdminFailure';
 import { EditionFormFields } from './EditionFormFields';
 import { useEndFollowingStart } from './end-following-start.hook';
 import { useGpxFile } from './useGpxFile';
@@ -31,12 +30,11 @@ const ID_PREFIX = 'setup';
 
 interface EditionEditFormProps {
   readonly edition: RaceEditionDto;
-  readonly failure: AdminErrorMessage | null;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-form
-export function EditionEditForm({ edition, failure, onFailureChange }: EditionEditFormProps) {
+export function EditionEditForm({ edition, onFailureChange }: EditionEditFormProps) {
   const { t, i18n } = useTranslation();
   const gpx = useGpxFile();
   const replaceEdition = useReplaceEdition();
@@ -160,7 +158,6 @@ export function EditionEditForm({ edition, failure, onFailureChange }: EditionEd
           isGpxRequired={false}
           gpxErrorKey={gpx.errorKey}
         />
-        <AdminFailure failure={failure} className="short:-my-1" />
         <div className="grid grid-cols-3 gap-2 short:grid-cols-[auto_auto_auto] short:gap-1 sm:flex">
           <Button type="submit" variant="primary" size="small" disabled={isBusy}>
             {t(

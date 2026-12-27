@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n';
 import { ApiError } from '../../lib/api-error';
 import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
+import { AdminFailure } from './AdminFailure';
+import type { AdminErrorMessage } from './admin-errors.core';
 
 const registerPunch = vi.fn();
 const voidPunch = vi.fn();
@@ -37,9 +39,18 @@ const { PunchPanel: ControlledPunchPanel } = await import('./PunchPanel');
 
 type PunchPanelProps = ComponentProps<typeof ControlledPunchPanel>;
 
-function PunchPanel(props: Omit<PunchPanelProps, 'failure' | 'onFailureChange'>) {
-  const [failure, setFailure] = useState<PunchPanelProps['failure']>(null);
-  return <ControlledPunchPanel {...props} failure={failure} onFailureChange={setFailure} />;
+function PunchPanel(props: Omit<PunchPanelProps, 'isFailureShown' | 'onFailureChange'>) {
+  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
+  return (
+    <>
+      <AdminFailure failure={failure} />
+      <ControlledPunchPanel
+        {...props}
+        isFailureShown={failure !== null}
+        onFailureChange={setFailure}
+      />
+    </>
+  );
 }
 
 const RACE_START = '2026-06-13T04:00:00.000Z';

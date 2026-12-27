@@ -83,7 +83,7 @@ describe('CorrectionPanel', () => {
   });
 
   it('requests no runner punches on opening, then only those of the runner opened', async () => {
-    render(<CorrectionPanel edition={EDITION} failure={null} onFailureChange={vi.fn()} />, {
+    render(<CorrectionPanel edition={EDITION} onFailureChange={vi.fn()} />, {
       wrapper: Wrapper,
     });
     expect(listRunnersWhosePunchesAreRequested()).toEqual([]);

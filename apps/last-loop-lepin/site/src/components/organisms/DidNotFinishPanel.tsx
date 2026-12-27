@@ -8,7 +8,6 @@ import { Button } from '../atoms/Button';
 import { Show } from '../atoms/Show';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { AdminRunnerRow } from '../molecules/AdminRunnerRow';
-import { AdminFailure } from './AdminFailure';
 import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
 import {
   selectMissedLoop,
@@ -21,7 +20,6 @@ interface DidNotFinishPanelProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
   readonly isFinishPrompted: boolean;
-  readonly failure: AdminErrorMessage | null;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
@@ -46,7 +44,6 @@ export function DidNotFinishPanel({
   edition,
   ranked,
   isFinishPrompted,
-  failure,
   onFailureChange,
 }: DidNotFinishPanelProps) {
   const { t } = useTranslation();
@@ -213,7 +210,6 @@ export function DidNotFinishPanel({
         selected={view}
         onSelect={setView}
       />
-      <AdminFailure failure={failure} />
       <Show when={shown.length === 0 && !isSaidByPrompt}>
         <p className="m-0 text-ink-3">{t(EMPTY_KEY[view])}</p>
       </Show>
