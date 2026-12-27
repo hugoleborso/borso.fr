@@ -1,11 +1,37 @@
 import { digestTrack } from '@domain/track-digest.core';
 import { describe, expect, it } from 'vitest';
 import { makeEdition } from '../../../test/fixtures';
-import { mergeSetupEdition } from './edition.core';
+import type { RaceEdition } from './edition.types';
+import { mergeSetupEdition, selectCurrentEdition } from './edition.core';
 
 const SAVED = makeEdition({ status: 'setup' });
 const SEEN = { ...SAVED, trackDigest: digestTrack(SAVED.gpx) };
 const NEW_GPX = { ...SAVED.gpx, distanceMeters: 6_600, elevationGainMeters: 300 };
+
+const startingIn = (slug: string, status: RaceEdition['status'], month: string) =>
+  makeEdition({
+    slug,
+    status,
+    startsAt: new Date(`${month}-01T08:00:00Z`),
+    endsAt: new Date(`${month}-01T20:00:00Z`),
+  });
+const SETUP_EARLY = startingIn('early', 'setup', '2026-03');
+const SETUP_LATE = startingIn('late', 'setup', '2026-09');
+const FINISHED_OLD = startingIn('old', 'finished', '2024-03');
+const FINISHED_RECENT = startingIn('recent', 'finished', '2025-03');
+const LIVE = startingIn('live', 'live', '2026-06');
+
+// @FollowsBlueprint test-pure-unit
+describe('selectCurrentEdition', () => {
+  it.each([
+    ['the live edition over any other', [SETUP_EARLY, FINISHED_RECENT, LIVE], LIVE],
+    ['the setup edition starting soonest', [SETUP_LATE, FINISHED_RECENT, SETUP_EARLY], SETUP_EARLY],
+    ['the finished edition that ended last', [FINISHED_OLD, FINISHED_RECENT], FINISHED_RECENT],
+    ['nothing when there is no edition', [], null],
+  ])('picks %s', (_case, editions, current) => {
+    expect(selectCurrentEdition(editions)).toBe(current);
+  });
+});
 
 // @FollowsBlueprint test-pure-unit
 describe('mergeSetupEdition', () => {

@@ -29,6 +29,7 @@ export function CommitmentDetail({ path }: CommitmentDetailProps): JSX.Element {
   const [isConfirming, setIsConfirming] = useState(false);
   const page = usePage(normalisePagePath(path));
   const onLinkClick = useInAppLinkClick();
+  // eslint-disable-next-line borso/no-default-on-unread-data -- the name of the file is the title of a page that has none
   const title = page.data?.title ?? selectPageName(path);
   const pageTitles = page.data?.pageTitles;
   const titleText = readTitleText(title, pageTitles);

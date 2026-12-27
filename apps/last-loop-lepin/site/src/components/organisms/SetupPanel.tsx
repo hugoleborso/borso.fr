@@ -24,7 +24,11 @@ interface SetupPanelProps {
 // @FollowsBlueprint organism-presentational
 export function SetupPanel({ currentEdition, locale, now, onFailureChange }: SetupPanelProps) {
   const { t } = useTranslation();
-  const [view, setView] = useState<'current' | 'new'>('current');
+  const [view, setView] = useState<'current' | 'new' | 'first-created'>('current');
+  const isLeftEmpty = currentEdition === null && view === 'current';
+  if (isLeftEmpty) setView('new');
+  const isFirstCreated = currentEdition !== null && view === 'first-created';
+  if (isFirstCreated) setView('current');
   const isCurrentShown = currentEdition !== null && view === 'current';
   return (
     <>
@@ -35,7 +39,7 @@ export function SetupPanel({ currentEdition, locale, now, onFailureChange }: Set
             { value: 'current', label: t('admin.setup.current-edition-title') },
             { value: 'new', label: t('admin.setup.new-edition-title') },
           ]}
-          selected={view}
+          selected={isCurrentShown ? 'current' : 'new'}
           onSelect={setView}
         />
       </Show>
@@ -58,6 +62,9 @@ export function SetupPanel({ currentEdition, locale, now, onFailureChange }: Set
           titleKey={selectCreateFormTitleKey(currentEdition)}
           now={now}
           onFailureChange={onFailureChange}
+          onCreated={() => {
+            if (currentEdition === null) setView('first-created');
+          }}
         />
       </Show>
     </>

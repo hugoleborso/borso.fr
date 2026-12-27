@@ -118,10 +118,10 @@ describe('admin edition controller', () => {
     expect(event).toContain('"edition.conflicting_parts":"displayName, intervalMinutes"');
   });
 
-  it('names the edition that becomes the current one when it deletes an edition', async () => {
+  it('names the current edition in the answer to every write of an edition', async () => {
     const cookie = await adminCookie();
-    for (const year of ['2027', '2028']) {
-      await postEdition(
+    for (const year of ['2028', '2027']) {
+      const created = await postEdition(
         {
           slug: `lepin-${year}`,
           displayName: `Last Loop Lépin ${year}`,
@@ -131,7 +131,33 @@ describe('admin edition controller', () => {
         },
         cookie,
       );
+      expect(await created.json()).toMatchObject({ currentEdition: { slug: `lepin-${year}` } });
     }
+    const seen = await readSeen('lepin-2027');
+    const later = { ...seen, startsAt: '2029-09-18T06:00:00Z', endsAt: '2029-09-18T22:00:00Z' };
+    const moved = await putEdition('lepin-2027', later, seen, cookie);
+    expect(await moved.json()).toMatchObject({
+      edition: { slug: 'lepin-2027' },
+      currentEdition: { slug: 'lepin-2028' },
+    });
+    const putStatus = async (status: string): Promise<unknown> => {
+      const response = await app.request('/api/admin/editions/lepin-2027/status', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', cookie },
+        body: JSON.stringify({ status }),
+      });
+      return response.json();
+    };
+    expect(await putStatus('live')).toMatchObject({
+      currentEdition: { slug: 'lepin-2027', status: 'live' },
+    });
+    expect(await putStatus('finished')).toMatchObject({ currentEdition: { slug: 'lepin-2028' } });
+    expect(await putStatus('live')).toMatchObject({
+      error: 'edition-part-changed',
+      parts: ['status'],
+      current: { slug: 'lepin-2027', status: 'finished' },
+    });
+    await putStatus('setup');
     const deleteEdition = async (slug: string): Promise<unknown> => {
       const response = await app.request(`/api/admin/editions/${slug}`, {
         method: 'DELETE',

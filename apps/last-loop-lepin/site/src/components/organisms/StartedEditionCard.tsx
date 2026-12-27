@@ -58,7 +58,7 @@ export function StartedEditionCard({ edition, locale, onFailureChange }: Started
     <Card label={t('admin.setup.current-edition-title')}>
       <CardHeader
         hint={
-          <span className="font-mono tabular-nums text-ink-3">
+          <span className="min-w-0 break-words font-mono tabular-nums text-ink-3">
             {t('admin.setup.edition-summary', {
               name: edition.displayName,
               status: t(STATUS_KEY_BY_STATUS[edition.status]),

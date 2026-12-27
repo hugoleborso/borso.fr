@@ -6,7 +6,6 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import french from './i18n/fr.json';
 import { i18next } from './i18n/i18n';
 import { listPresent } from './lib/optional.utils';
-import { editionKeys } from './lib/queries/editions';
 import { queryClient } from './lib/query-client.setup';
 import type {
   EditionSettingsDto,
@@ -346,19 +345,18 @@ describe('a write the network refuses', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
-  it('says that the edition was not deleted, on the form that comes back', async () => {
-    queryClient.setQueryData(editionKeys.list(), { editions: [SETUP_EDITION] });
+  it('says that the edition was not deleted, on the form that stays', async () => {
     const loseNetwork = openWithoutNetworkForWrites('/admin', {
       ...RACE_DAY,
       edition: SETUP_EDITION,
     });
     await tap(french.admin.tab.setup);
     await tap(french.admin.setup.delete);
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: START_RACE })).toBeNull();
-    });
     await loseNetwork();
-    expect(await screen.findByRole('button', { name: START_RACE })).toBeDefined();
+    expect(await screen.findByRole('button', { name: START_RACE })).toHaveProperty(
+      'disabled',
+      false,
+    );
     expect(await readAlert()).toBe(NO_CONNECTION);
   });
 
@@ -777,6 +775,7 @@ describe('a write the network refuses', () => {
     });
     await tap(tabs.setup);
     await tap(french.admin.setup.delete);
+    expect(await screen.findByRole('button', { name: french.admin.setup.deleting })).toBeDefined();
     await tap(tabs.runners);
     await tap(tabs.setup);
     expect(await screen.findByRole('button', { name: french.admin.setup.delete })).toHaveProperty(

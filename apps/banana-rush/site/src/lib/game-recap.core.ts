@@ -53,3 +53,14 @@ export function isPreviousStepBlocked(pageIndex: number): boolean {
 export function isNextStepBlocked(pageIndex: number, pageCount: number): boolean {
   return pageIndex >= pageCount - ONE_PAGE;
 }
+
+export type ReadingState = 'waiting' | 'failed' | 'read';
+
+// @FollowsBlueprint core-decision
+export function selectReadingState(query: {
+  readonly status: 'pending' | 'error' | 'success';
+  readonly isPaused: boolean;
+}): ReadingState {
+  if (query.status === 'success') return 'read';
+  return query.status === 'error' || query.isPaused ? 'failed' : 'waiting';
+}

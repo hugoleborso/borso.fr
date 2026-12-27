@@ -12,7 +12,13 @@ import { eq } from 'drizzle-orm';
 import { parseGpx } from '../helpers/gpx/gpx.core';
 import { editionsTable } from './edition.schema';
 import { computeSunriseSunset } from '../helpers/sun/sun.core';
+import { listPassagesForEdition } from '../passage/passage.repository';
+import { stationPassagesTable } from '../passage/passage.schema';
+import { listEditionPunches, seedPunch } from '../punch/punch.service';
+import { runnersTable } from '../runner/runner.schema';
 import { createRunner, listRunners } from '../runner/runner.service';
+import { getDatabase } from '../database/client';
+import { removeSetupEdition } from './edition-removal.service';
 import {
   createEdition,
   EditionAlreadyExistsError,
@@ -22,7 +28,6 @@ import {
   EditionScheduleInvertedError,
   getAllEditions,
   getEdition,
-  removeSetupEdition,
   replaceSetupEdition,
   transitionEditionStatus,
 } from './edition.service';
@@ -64,6 +69,34 @@ const MINIMAL_GPX = `<?xml version="1.0"?><gpx><trk><trkseg>
   <trkpt lat="45.55" lon="5.78"><ele>400</ele></trkpt>
   <trkpt lat="45.555" lon="5.785"><ele>500</ele></trkpt>
 </trkseg></trk></gpx>`;
+
+const passageIn = (editionSlug: string) => ({
+  editionSlug,
+  runnerSlug: 'runner-one',
+  loopIndex: 1,
+  stationId: 'col',
+  passedAt: new Date(),
+  source: 'admin',
+  recordedByAccountId: 'organiser',
+  createdAt: new Date(),
+});
+
+const PUNCH_BEFORE_THE_REMOVAL = {
+  id: '00000000-0000-4000-8000-000000000001',
+  editionSlug: 'lepin-svc-cascade',
+  runnerSlug: 'runner-one',
+  loopIndex: 1,
+  finishedAt: new Date('2026-09-19T05:00:00Z'),
+  correctedAt: null,
+  voidedAt: null,
+  source: 'admin',
+  clientLat: null,
+  clientLng: null,
+  clientAccuracyM: null,
+  distanceFromCenterM: null,
+  userAgent: null,
+  ranByAccountId: null,
+} as const;
 
 function input(slug = 'lepin-svc-1') {
   return {
@@ -180,16 +213,70 @@ describe('edition.service', () => {
 
   it('transitionEditionStatus is a no-op when the status is already current', async () => {
     await createEdition(input('lepin-svc-status'));
-    await expect(transitionEditionStatus('lepin-svc-status', 'setup')).resolves.toBeUndefined();
+    await expect(transitionEditionStatus('lepin-svc-status', 'setup')).resolves.toMatchObject({
+      status: 'setup',
+    });
     const edition = await getEdition('lepin-svc-status');
     expect(edition.status).toBe('setup');
   });
 
-  it('transitionEditionStatus moves setup → live', async () => {
+  it('transitionEditionStatus moves setup → live → finished → setup', async () => {
     await createEdition(input('lepin-svc-go-live'));
-    await transitionEditionStatus('lepin-svc-go-live', 'live');
-    const edition = await getEdition('lepin-svc-go-live');
-    expect(edition.status).toBe('live');
+    for (const status of ['live', 'finished', 'setup'] as const) {
+      expect(await transitionEditionStatus('lepin-svc-go-live', status)).toEqual(
+        await getEdition('lepin-svc-go-live'),
+      );
+      expect((await getEdition('lepin-svc-go-live')).status).toBe(status);
+    }
+  });
+
+  it('refuses a start pressed on an old page once the race is finished, and leaves it finished', async () => {
+    await createEdition(input('lepin-svc-old-page'));
+    await transitionEditionStatus('lepin-svc-old-page', 'live');
+    const finished = await transitionEditionStatus('lepin-svc-old-page', 'finished');
+
+    await expect(transitionEditionStatus('lepin-svc-old-page', 'live')).rejects.toMatchObject({
+      name: 'EditionPartChangedError',
+      parts: ['status'],
+      current: finished,
+    });
+    expect(await getEdition('lepin-svc-old-page')).toEqual(finished);
+  });
+
+  it('answers a start with the name another organiser gave the edition while it started', async () => {
+    await createEdition(input('lepin-svc-renamed'));
+    await openConnectionsForConcurrentRequests();
+    const started = await runWhileWaitingOnHold(
+      async (transaction) =>
+        await transaction
+          .update(editionsTable)
+          .set({ displayName: 'New name' })
+          .where(eq(editionsTable.slug, 'lepin-svc-renamed')),
+      async () => await transitionEditionStatus('lepin-svc-renamed', 'live'),
+      async () => await Promise.resolve(),
+    );
+    expect(started).toMatchObject({ displayName: 'New name', status: 'live' });
+  });
+
+  it('removes a passage recorded while the edition is being deleted', async () => {
+    const editionSlug = 'lepin-svc-late-passage';
+    await createEdition(input(editionSlug));
+    await createRunner({ editionSlug, slug: 'runner-one', displayName: 'Runner One' });
+    await openConnectionsForConcurrentRequests();
+    await runWhileWaitingOnHold(
+      async (transaction) =>
+        await transaction
+          .select()
+          .from(runnersTable)
+          .where(eq(runnersTable.editionSlug, editionSlug))
+          .for('update'),
+      async () => {
+        await removeSetupEdition(editionSlug);
+      },
+      async (transaction) =>
+        await transaction.insert(stationPassagesTable).values(passageIn(editionSlug)),
+    );
+    expect(await listPassagesForEdition(editionSlug)).toEqual([]);
   });
 
   it('getAllEditions returns the row count', async () => {
@@ -199,7 +286,7 @@ describe('edition.service', () => {
     expect(editions.length).toBeGreaterThanOrEqual(2);
   });
 
-  it('removeSetupEdition takes the roster and its bibs with it, so the slug comes back empty', async () => {
+  it('removeSetupEdition takes the runners, bibs, punches and passages with it', async () => {
     const runnerWithBib = {
       editionSlug: 'lepin-svc-cascade',
       slug: 'runner-one',
@@ -209,12 +296,16 @@ describe('edition.service', () => {
     await createEdition(input('lepin-svc-cascade'));
     await createRunner(runnerWithBib);
     expect(await listRunners('lepin-svc-cascade')).toHaveLength(1);
+    await getDatabase().insert(stationPassagesTable).values(passageIn('lepin-svc-cascade'));
+    await seedPunch(PUNCH_BEFORE_THE_REMOVAL);
 
     await removeSetupEdition('lepin-svc-cascade');
     expect(await listRunners('lepin-svc-cascade')).toHaveLength(0);
 
     await createEdition(input('lepin-svc-cascade'));
     expect(await listRunners('lepin-svc-cascade')).toHaveLength(0);
+    expect(await listPassagesForEdition('lepin-svc-cascade')).toEqual([]);
+    expect(await listEditionPunches('lepin-svc-cascade')).toEqual([]);
     await createRunner({ ...runnerWithBib, slug: 'runner-two' });
     expect((await listRunners('lepin-svc-cascade')).map((runner) => runner.bib)).toEqual([7]);
   });

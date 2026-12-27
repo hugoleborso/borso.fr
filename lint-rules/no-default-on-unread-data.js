@@ -2,7 +2,7 @@ import { forEachDescendant } from './ast-walk.js';
 
 const MESSAGE =
   '`{{read}}` may never have been read, and nothing in this file asks. This default then ' +
-  'states an empty list, a zero or a "none" that nobody read. Say it with `ReadStatus`, or pass ' +
+  'states an empty list, a zero or a "none" that nobody read. Draw it only once it is read, or pass ' +
   'the missing value on and let the reader of it handle `undefined`. ' +
   'See docs/standards/06-data-fetching.md.';
 
@@ -37,7 +37,7 @@ function listDataOwners(node) {
 
 function isMissingValue(node) {
   return (
-    (node.type === 'Literal' && node.value === null) ||
+    (node.type === 'Literal' && (node.value === null || node.value === '')) ||
     (node.type === 'Identifier' && node.name === 'undefined')
   );
 }
