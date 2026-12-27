@@ -140,10 +140,15 @@ export function PunchPanel({
     onFailureChange(null);
     setOverlay((current) => withPendingPunch(current, loopIndex, runner.slug));
     if (station !== null) {
-      recordPassage.mutate(
-        { editionSlug: edition.slug, runnerSlug: runner.slug, loopIndex, stationId: station.id },
-        {
-          onSuccess: () => {
+      void recordPassage
+        .mutateAsync({
+          editionSlug: edition.slug,
+          runnerSlug: runner.slug,
+          loopIndex,
+          stationId: station.id,
+        })
+        .then(
+          () => {
             setLastMark({
               kind: 'passage',
               stationId: station.id,
@@ -152,34 +157,30 @@ export function PunchPanel({
               loopIndex,
             });
           },
-          onError: (error: unknown) => {
+          (error: unknown) => {
             undoPending(runner, error);
           },
-        },
-      );
+        );
       return;
     }
-    registerPunch.mutate(
-      { editionSlug: edition.slug, runnerSlug: runner.slug },
-      {
-        onSuccess: (body: unknown) => {
-          recordAnalyticsEvent('loop_punched', {
-            editionSlug: edition.slug,
-            runnerSlug: runner.slug,
-          });
-          const punchId = readPunchId(body);
-          if (punchId === null) return;
-          setLastMark({
-            kind: 'punch',
-            punchId,
-            runnerSlug: runner.slug,
-            label: describeRunnerForPunch(runner),
-            loopIndex,
-          });
-        },
-        onError: (error: unknown) => {
-          undoPending(runner, error);
-        },
+    void registerPunch.mutateAsync({ editionSlug: edition.slug, runnerSlug: runner.slug }).then(
+      (body: unknown) => {
+        recordAnalyticsEvent('loop_punched', {
+          editionSlug: edition.slug,
+          runnerSlug: runner.slug,
+        });
+        const punchId = readPunchId(body);
+        if (punchId === null) return;
+        setLastMark({
+          kind: 'punch',
+          punchId,
+          runnerSlug: runner.slug,
+          label: describeRunnerForPunch(runner),
+          loopIndex,
+        });
+      },
+      (error: unknown) => {
+        undoPending(runner, error);
       },
     );
   }
@@ -197,9 +198,9 @@ export function PunchPanel({
     };
     const requests = buildUndoRequests(mark, edition.slug);
     for (const variables of listPresent(requests.voidPunch))
-      voidPunch.mutate(variables, { onError });
+      voidPunch.mutateAsync(variables).catch(onError);
     for (const variables of listPresent(requests.deletePassage)) {
-      deletePassage.mutate(variables, { onError });
+      deletePassage.mutateAsync(variables).catch(onError);
     }
   }
 

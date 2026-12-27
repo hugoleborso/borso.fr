@@ -15,14 +15,14 @@ const deletePassage = vi.fn();
 const COL_STATION = { id: 'col', name: 'Col de la Crusille', distanceMeters: 2_400 };
 
 vi.mock('../../lib/queries/punches', () => ({
-  useRegisterPunch: () => ({ mutate: registerPunch, isPending: false }),
-  useVoidPunch: () => ({ mutate: voidPunch, isPending: false }),
+  useRegisterPunch: () => ({ mutateAsync: registerPunch, isPending: false }),
+  useVoidPunch: () => ({ mutateAsync: voidPunch, isPending: false }),
 }));
 
 vi.mock('../../lib/queries/passages.queries', () => ({
   useEditionPassages: () => ({ data: { passages: [] } }),
-  useRecordPassage: () => ({ mutate: recordPassage, isPending: false }),
-  useDeletePassage: () => ({ mutate: deletePassage, isPending: false }),
+  useRecordPassage: () => ({ mutateAsync: recordPassage, isPending: false }),
+  useDeletePassage: () => ({ mutateAsync: deletePassage, isPending: false }),
 }));
 
 vi.mock('../../lib/queries/edition-settings.queries', () => ({
@@ -84,16 +84,8 @@ function Wrapper({ children }: { readonly children: ReactNode }) {
 }
 
 async function punchAliceThenUndo(refusal: Error) {
-  registerPunch.mockImplementation(
-    (_variables: unknown, options: { readonly onSuccess: (body: unknown) => void }) => {
-      options.onSuccess({ punch: { id: 'punch-1' } });
-    },
-  );
-  voidPunch.mockImplementationOnce(
-    (_variables: unknown, options: { readonly onError: (error: unknown) => void }) => {
-      options.onError(refusal);
-    },
-  );
+  registerPunch.mockResolvedValue({ punch: { id: 'punch-1' } });
+  voidPunch.mockRejectedValueOnce(refusal);
   const user = userEvent.setup();
   render(
     <PunchPanel
@@ -112,10 +104,10 @@ async function punchAliceThenUndo(refusal: Error) {
 // @FollowsBlueprint test-component-render
 describe('PunchPanel', () => {
   beforeEach(() => {
-    registerPunch.mockReset();
-    voidPunch.mockReset();
-    recordPassage.mockReset();
-    deletePassage.mockReset();
+    registerPunch.mockReset().mockResolvedValue(null);
+    voidPunch.mockReset().mockResolvedValue(null);
+    recordPassage.mockReset().mockResolvedValue(null);
+    deletePassage.mockReset().mockResolvedValue(null);
   });
 
   afterEach(() => {
@@ -232,11 +224,7 @@ describe('PunchPanel', () => {
   });
 
   it('offers to undo the last punch, and voids it when the organiser asks', async () => {
-    registerPunch.mockImplementation(
-      (_variables: unknown, options: { readonly onSuccess: (body: unknown) => void }) => {
-        options.onSuccess({ punch: { id: 'punch-1' } });
-      },
-    );
+    registerPunch.mockResolvedValue({ punch: { id: 'punch-1' } });
     const user = userEvent.setup();
     render(
       <PunchPanel
@@ -251,10 +239,11 @@ describe('PunchPanel', () => {
     );
     await user.click(screen.getByRole('button', { name: /Alice/ }));
     await user.click(screen.getByRole('button', { name: /undo|annuler/i }));
-    expect(voidPunch).toHaveBeenCalledWith(
-      { punchId: 'punch-1', editionSlug: 'lepin-2026', runnerSlug: 'alice' },
-      expect.anything(),
-    );
+    expect(voidPunch).toHaveBeenCalledWith({
+      punchId: 'punch-1',
+      editionSlug: 'lepin-2026',
+      runnerSlug: 'alice',
+    });
   });
 
   it('gives the undo back when it is refused, with the punch still shown, and forgets the message on the next try', async () => {
@@ -290,10 +279,12 @@ describe('PunchPanel', () => {
     await user.selectOptions(screen.getByRole('combobox'), 'col');
     await user.click(screen.getByRole('button', { name: /Alice/ }));
     expect(registerPunch).not.toHaveBeenCalled();
-    expect(recordPassage).toHaveBeenCalledWith(
-      { editionSlug: 'lepin-2026', runnerSlug: 'alice', loopIndex: 1, stationId: 'col' },
-      expect.anything(),
-    );
+    expect(recordPassage).toHaveBeenCalledWith({
+      editionSlug: 'lepin-2026',
+      runnerSlug: 'alice',
+      loopIndex: 1,
+      stationId: 'col',
+    });
   });
 
   it('punches the runner whose bib the organiser types on the keypad', async () => {
@@ -312,9 +303,6 @@ describe('PunchPanel', () => {
     await user.click(screen.getByRole('button', { name: /keypad|clavier/i }));
     await user.click(screen.getByRole('button', { name: /(Digit|Chiffre) 1$/ }));
     await user.click(screen.getByRole('button', { name: /^(punch|pointer)$/i }));
-    expect(registerPunch).toHaveBeenCalledWith(
-      { editionSlug: 'lepin-2026', runnerSlug: 'alice' },
-      expect.anything(),
-    );
+    expect(registerPunch).toHaveBeenCalledWith({ editionSlug: 'lepin-2026', runnerSlug: 'alice' });
   });
 });

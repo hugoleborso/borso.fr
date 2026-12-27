@@ -6,6 +6,7 @@ import {
   selectEditionPanelTab,
   selectOpeningAdminTab,
   isRaceOverInPractice,
+  isPanelFailureShownInPanel,
   isTabBlockedByMissingEdition,
   selectTabState,
   isPasswordResetAlone,
@@ -45,6 +46,17 @@ describe('selectTabState', () => {
 
   it('leaves the other tabs inactive', () => {
     expect(selectTabState('punch', 'setup')).toBe('inactive');
+  });
+});
+
+describe('isPanelFailureShownInPanel', () => {
+  it.each([
+    ['punch', true],
+    ['corrections', true],
+    ['did-not-finish', false],
+    ['setup', false],
+  ] as const)('answers for the tab %s', (tab, isShown) => {
+    expect(isPanelFailureShownInPanel(tab)).toBe(isShown);
   });
 });
 

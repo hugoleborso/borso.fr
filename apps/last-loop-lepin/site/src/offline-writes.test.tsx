@@ -322,6 +322,22 @@ describe('a write the network refuses', () => {
     },
   );
 
+  it.each([
+    ['a punch', french.admin.tab.punch, [/Alice/]],
+    [
+      'the cancelling of a punch',
+      french.admin.tab.corrections,
+      [/^Alice/, french.admin.corrections['void-action']],
+    ],
+  ] as const)('says that %s failed on the tab opened since', async (_action, tab, taps) => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', RACE_DAY);
+    await tap(tab);
+    for (const name of taps) await tap(name);
+    await tap(french.admin.tab.setup);
+    await loseNetwork();
+    expect(await readAlert()).toBe(NO_CONNECTION);
+  });
+
   it('says inside the follow sheet that a runner is not followed, until the next try', async () => {
     const loseNetwork = openWithoutNetworkForWrites('/', { ...RACE_DAY, isOrganiser: false });
     await userEvent.click(await screen.findByRole('tab', { name: 'Coureurs' }));

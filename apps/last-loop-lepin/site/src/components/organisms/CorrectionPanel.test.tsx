@@ -14,8 +14,8 @@ vi.mock('../../lib/queries/punches', () => ({
     punchesRequests(runnerSlug, isEnabled);
     return { data: undefined };
   },
-  useCorrectPunch: () => ({ mutate: vi.fn(), isPending: false }),
-  useVoidPunch: () => ({ mutate: vi.fn(), isPending: false }),
+  useCorrectPunch: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useVoidPunch: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
 function buildRunner(slug: string, bib: number): RunnerDto {
@@ -83,7 +83,9 @@ describe('CorrectionPanel', () => {
   });
 
   it('requests no runner punches on opening, then only those of the runner opened', async () => {
-    render(<CorrectionPanel edition={EDITION} />, { wrapper: Wrapper });
+    render(<CorrectionPanel edition={EDITION} failure={null} onFailureChange={vi.fn()} />, {
+      wrapper: Wrapper,
+    });
     expect(listRunnersWhosePunchesAreRequested()).toEqual([]);
     await userEvent.click(screen.getByRole('button', { name: /bruno/ }));
     expect(listRunnersWhosePunchesAreRequested()).toEqual(['bruno']);

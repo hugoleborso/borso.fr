@@ -31,6 +31,8 @@ const PUNCH_TIME_CELL_CLASS =
 
 interface CorrectionPanelProps {
   readonly edition: RaceEditionDto;
+  readonly failure: AdminErrorMessage | null;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 interface RunnerPunchesProps {
@@ -67,17 +69,16 @@ function PunchTimeField({
   function saveCorrection(): void {
     onFailureChange(null);
     for (const corrected of listPresent(correctedFinishedAt)) {
-      correctPunch.mutate(
-        { punchId, editionSlug, runnerSlug: runner.slug, finishedAt: corrected },
-        {
-          onSuccess: () => {
+      void correctPunch
+        .mutateAsync({ punchId, editionSlug, runnerSlug: runner.slug, finishedAt: corrected })
+        .then(
+          () => {
             recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
           },
-          onError: (error: unknown) => {
+          (error: unknown) => {
             onFailureChange(selectPunchError(error, runner.displayName));
           },
-        },
-      );
+        );
     }
   }
 
@@ -114,15 +115,12 @@ function RunnerPunches({
 
   function cancelPunch(punchId: string): void {
     onFailureChange(null);
-    voidPunch.mutate(
-      { punchId, editionSlug, runnerSlug: runner.slug },
-      {
-        onSuccess: () => {
-          recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
-        },
-        onError: (error: unknown) => {
-          onFailureChange(selectPunchError(error, runner.displayName));
-        },
+    void voidPunch.mutateAsync({ punchId, editionSlug, runnerSlug: runner.slug }).then(
+      () => {
+        recordAnalyticsEvent('correction_applied', { editionSlug, punchId });
+      },
+      (error: unknown) => {
+        onFailureChange(selectPunchError(error, runner.displayName));
       },
     );
   }
@@ -197,13 +195,12 @@ function RunnerPunches({
 }
 
 // @FollowsBlueprint organism-query-owning
-export function CorrectionPanel({ edition }: CorrectionPanelProps) {
+export function CorrectionPanel({ edition, failure, onFailureChange }: CorrectionPanelProps) {
   const { t } = useTranslation();
   const roster = useRunnerRoster(edition.slug);
   const events = useLiveEvents(edition.slug);
   const loopFinishes = events.data?.loopFinishes ?? [];
   const [openRunnerSlug, setOpenRunnerSlug] = useState<string | null>(null);
-  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const runners = roster.data?.runners ?? [];
 
   return (
@@ -228,7 +225,7 @@ export function CorrectionPanel({ edition }: CorrectionPanelProps) {
                 onToggle={() => {
                   setOpenRunnerSlug((current) => selectToggledRunner(current, runner.slug));
                 }}
-                onFailureChange={setFailure}
+                onFailureChange={onFailureChange}
               />
             ))}
           </ul>
