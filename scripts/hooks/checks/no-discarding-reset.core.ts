@@ -91,10 +91,7 @@ function saveDiscards(command: string, spans: readonly CommandSpan[]): string {
   return saved;
 }
 
-function hasNothingToDiscard(spans: readonly CommandSpan[], world: HookWorld): boolean {
-  const [lone, ...others] = spans.map(({ words }) => readDiscard(words));
-  if (lone === null || lone === undefined || others.length > 0) return false;
-  const { gitOptions, paths } = lone;
+function isClean({ gitOptions, paths }: Discard, world: HookWorld): boolean {
   if (![...gitOptions, ...paths].every((word) => LITERAL_PATH.test(word))) return false;
   const tracked = world.run('git', [...gitOptions, ...TRACKED_CHANGES, ...paths]);
   return tracked.status === 0 && tracked.stdout === '';
@@ -108,7 +105,10 @@ export const noDiscardingReset: Check = {
     if (typeof command !== 'string') return PASS;
     const spans = listCommandSpans(command);
     const saved = saveDiscards(command, spans);
-    if (saved === command || hasNothingToDiscard(spans, world)) return PASS;
+    const dirty = spans
+      .map(({ words }) => readDiscard(words))
+      .map((it) => it && !isClean(it, world));
+    if (saved === command || (spans.length === 1 && !dirty.includes(true))) return PASS;
     return refuse(RULE, 'discarded uncommitted work without saving it first', [
       'A hard reset, a checkout or a restore drops uncommitted work with no way back.',
       'Send this instead, which first has git diff save what it drops to a patch in ~/.cache/discarded-work:',

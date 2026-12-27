@@ -70,15 +70,13 @@ None in an application. The validators reset in a second call, in the plain form
 -  if (lone?.gitOptions.length !== 0 || others.length > 0) return false;
 -  const { paths } = lone;
 -  if (!paths.every((path) => LITERAL_PATH.test(path))) return false;
-+  if (lone === null || lone === undefined || others.length > 0) return false;
-+  const { gitOptions, paths } = lone;
 +  if (![...gitOptions, ...paths].every((word) => LITERAL_PATH.test(word))) return false;
 +  const tracked = world.run('git', [...gitOptions, ...TRACKED_CHANGES, ...paths]);
 ```
 
 The options of the command go to `git status` as they are, so the tree read is the tree the command changes. An option the hook cannot read as plain text, such as `"$W"` or `core.x=1`, is still refused.
 
-**Proof it can fail:** the three tests of a clean checkout run on the hook as it was.
+**Proof it can fail:** the three tests of a clean checkout run on the hook as it was, and the mutation run of the changed hooks leaves no survivor (219 killed, 1 timed out).
 
 ```
 × passes "git -C /w/agent-1 reset --hard claude/x", after reading the checkout it names
