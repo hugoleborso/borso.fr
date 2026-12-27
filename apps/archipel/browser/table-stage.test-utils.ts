@@ -8,7 +8,8 @@ import {
   type ViewportSize,
 } from './browser-table.test-utils';
 
-const WITHOUT_LIVE_SEA = ['--disable-3d-apis'];
+const WITHOUT_LIVE_SEA = '--disable-3d-apis';
+const LETTERS_AS_WIDE_AS_ON_A_PHONE = '--font-render-hinting=none';
 
 interface Stage {
   readonly address: string;
@@ -24,7 +25,7 @@ type OpenStage = (
 export function launchStage(): () => Stage {
   let browser: Browser | null = null;
   beforeAll(async () => {
-    browser = await chromium.launch({ args: WITHOUT_LIVE_SEA });
+    browser = await chromium.launch({ args: [WITHOUT_LIVE_SEA, LETTERS_AS_WIDE_AS_ON_A_PHONE] });
   });
   afterAll(async () => {
     await browser?.close();
