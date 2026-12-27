@@ -6,6 +6,7 @@ describe('limitTypedCount', () => {
   it.each([
     ['101', '100'],
     ['100', '100'],
+    ['0100', '0100'],
     ['099', '099'],
     ['', ''],
   ])('keeps "%s" typed under a maximum of 100 as "%s"', (typed, kept) => {
