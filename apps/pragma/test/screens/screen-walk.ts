@@ -12,6 +12,7 @@ import type {
   WalkedScreen,
   WalkedSheet,
 } from '../../../../scripts/screens/screen-walk.types';
+import fr from '../../site/src/i18n/fr.json';
 import { SCREEN_IDS, TODAY, viewer, VOTED_SETLIST_ID } from './band.fixture';
 import { ANSWERS, SOCKET_PATH } from './reads.fixture';
 import { COMPOSITION_ID } from './stage.fixture';
@@ -361,6 +362,8 @@ const STATE_SCREENS: readonly Listed[] = [
     name: 'unknown song',
     answers: UNKNOWN_SONG_ANSWERS,
     data: ['usual'],
+    isFailed: true,
+    shows: `text=${fr.catalog.songNotFound}`,
   },
   {
     route: '/oauth/consent',
@@ -451,6 +454,15 @@ export const screenWalk: ScreenWalk = {
   wrongScreens: [
     'main [role=alert]:not(.text-ink, .text-ink-soft)',
     '[data-failure-notice] [role=alert]',
+    ...[
+      fr.crash.title,
+      fr.common.readGone,
+      fr.catalog.songNotFound,
+      fr.scene.unknownSong,
+      fr.sessions.sessionNotFound,
+      fr.setlist.notFound,
+      fr.sketch.notFound,
+    ].map((text) => `text=${text}`),
   ],
   longestTexts: {
     title: limits.SONG_TEXT_FIELD_MAX_LENGTH,

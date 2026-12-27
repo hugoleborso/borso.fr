@@ -284,9 +284,13 @@ async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
   const walking = openVisit(page, opened).catch((error: unknown) => {
     wrong.push(describeFailure(error));
   });
-  const hasAnswered = await isDoneWithin(walking, visitLimitMs);
-  if (!hasAnswered) wrong.push('stops answering');
-  const faults = new Set([...wrong, ...describeUnanswered(server)]);
+  const isAnswering =
+    (await isDoneWithin(walking, visitLimitMs)) &&
+    (await isDoneWithin(page.evaluate('undefined'), STEP_TIMEOUT_MS));
+  const faults = new Set([
+    ...(isAnswering ? wrong : ['stops answering']),
+    ...describeUnanswered(server),
+  ]);
   const { name, data } = visit;
   for (const fault of faults)
     walked.found.push({
@@ -298,7 +302,7 @@ async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
       data,
       condition: 'plain',
     });
-  if (hasAnswered && faults.size > 0) await shoot(page, shots, [name, data, 'did not open', size]);
+  if (isAnswering && faults.size > 0) await shoot(page, shots, [name, data, 'did not open', size]);
   await isDoneWithin(context.close(), CLOSE_LIMIT_MS);
 }
 

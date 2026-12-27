@@ -630,7 +630,6 @@ const sessionScreens: readonly WalkedScreen[] = [
   { route: '*', name: 'unknown address', address: '/zzz', landsOn: '/', data: USUAL },
 ];
 
-// @FollowsBlueprint test-screen-walk
 const NOT_FOUND_TEXTS = [
   fr['brain.page.not-found'],
   fr['todo.detail.not-found'],
@@ -639,6 +638,7 @@ const NOT_FOUND_TEXTS = [
   fr['proposals.not-found'],
 ];
 
+// @FollowsBlueprint test-screen-walk
 export const screenWalk: ScreenWalk = {
   now: NOW,
   wrongScreens: [

@@ -154,6 +154,22 @@ describe('walkScreens', () => {
     expect(faults).toEqual(['did not open: stops answering']);
   });
 
+  it('names a page that freezes under a step, and goes on to the next screen', async () => {
+    const body = '<button onclick="for (;;);">Go</button>';
+    const screen = { address: '/', data: ['usual'] } as const;
+    const { found, measured, pictures } = await walkPage(body, {
+      screens: [
+        { ...screen, name: 'stuck', steps: ['text=Go'] },
+        { ...screen, name: 'home' },
+      ],
+    });
+    expect([...new Set(found.map(({ screen: name, measure }) => `${name}: ${measure}`))]).toEqual([
+      'stuck: stops answering',
+    ]);
+    expect(measured).toHaveLength(12);
+    expect(pictures).toEqual([]);
+  });
+
   it('asks the answers again once the banner is up', async () => {
     const { faults, bannersSeen } = await walkPage('<p id="banner">Install</p>', {
       banner: { steps: [{ run: 'void fetch("/api/late")' }], shows: '#banner' },

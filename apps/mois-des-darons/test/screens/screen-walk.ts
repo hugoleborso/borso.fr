@@ -91,6 +91,7 @@ interface Opening {
   readonly name: string;
   readonly address: string;
   readonly shows: string;
+  readonly isFailed?: boolean;
   readonly phase?: CompetitionPhase;
   readonly member?: Member | null;
   readonly steps?: readonly WalkStep[];
@@ -904,6 +905,7 @@ const BOARD_SCREENS: readonly WalkedScreen[] = [
 
 const CRASH_SCREEN = screen({
   name: 'crash',
+  isFailed: true,
   address: '/?ecran=taches',
   shows: 'text=Recharger',
   answers: { 'GET /api/tasks': () => ({ tasks: [{ id: 'unreadable' }] }) },
@@ -965,5 +967,5 @@ export const screenWalk: ScreenWalk = {
     offText: INPUT_BOUNDS.lightTextLength.maximum,
     clientName: CLIENT_NAME_LENGTH,
   },
-  wrongScreens: [LOAD_FAILED],
+  wrongScreens: [LOAD_FAILED, `text=${common.crash.title}`],
 };

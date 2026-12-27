@@ -271,8 +271,10 @@ one to copy.
   screen by `aria-busy` and by each text of the French locale whose key is named
   `loading`, so name the key that way. `isLoading` marks a screen walked for its
   loading.
-- `wrongScreens` holds a selector for each failure the site can draw, its text
-  imported from the French locale. `isFailed` marks a screen walked for one, and
+- `wrongScreens` holds a selector for each failure the site can draw: a read that
+  fails, a thing not found, and the crash screen, whose error React keeps from
+  the page. Import the text from the French locale, or select by role when one
+  selector covers them all. `isFailed` marks a screen walked for one, and
   every screen whose own answers fail a read with a 5xx.
 - `banner` holds the `steps` that raise every banner and what it `shows`. The
   command fails when it shows on no screen. The walk then measures again offline.

@@ -5,7 +5,6 @@ import {
   day,
   memberId,
   readEntries,
-  readSongs,
   readTakes,
   setlistId,
   setlists,
@@ -163,7 +162,7 @@ export const UNREAD_ANSWERS: Answers = {
 };
 
 export const UNKNOWN_SONG_ANSWERS: Answers = {
-  'GET /api/songs': () => readSongs(),
+  'GET /api/songs': () => ({ songs: songs.filter(({ id }) => id !== songId(0)) }),
   'GET /api/songs/:id': () => refuse(404),
 };
 
