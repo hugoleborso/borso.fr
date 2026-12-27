@@ -1,10 +1,62 @@
 import type { BlockerKind } from '@domain/sea/sea.types';
+import type { Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
 import { startMain, type ViewportSize } from './browser-table.test-utils';
 import { useStage } from './table-stage.test-utils';
 
+const SPOTS = '[data-board] g[role=button]';
+const BUBBLE = '[data-testid=board-choice]';
 const CHOSEN_TILE =
   '[data-tile-mark=chosen] > g > polygon:last-child, [data-tile-mark=chosen] > polygon:nth-of-type(2)';
+
+async function measureEveryChoice(page: Page) {
+  return await page.evaluate(
+    async ({ spots, chosen, bubble }) => {
+      // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
+      const boxOf = (element: Element | null | undefined, outline = 0) => {
+        if (element === null || element === undefined) throw new Error('nothing to measure');
+        const { left, right, top, bottom } = element.getBoundingClientRect();
+        return {
+          left: left - outline,
+          right: right + outline,
+          top: top - outline,
+          bottom: bottom + outline,
+        };
+      };
+      // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
+      const press = async (key: string) => {
+        document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+        await new Promise((resolve) => {
+          setTimeout(resolve);
+        });
+      };
+      const choices = [];
+      for (const index of document.querySelectorAll(spots).keys()) {
+        document.querySelectorAll<SVGGElement>(spots)[index]?.focus();
+        await press('Enter');
+        for (const animation of document.querySelector(bubble)?.getAnimations() ?? []) {
+          animation.finish();
+        }
+        const tile = [...document.querySelectorAll<SVGPolygonElement>(chosen)].at(-1);
+        const outline =
+          tile === undefined
+            ? 0
+            : (Number.parseFloat(getComputedStyle(tile).strokeWidth) *
+                (tile.getScreenCTM()?.a ?? 0)) /
+              2;
+        const measured = {
+          board: boxOf(document.querySelector('[data-board]')),
+          tile: boxOf(tile, outline),
+          box: boxOf(document.querySelector(bubble)),
+        };
+        await press('Escape');
+        choices.push({ ...measured, isClosed: document.querySelector(bubble) === null });
+      }
+      return choices;
+    },
+    { spots: SPOTS, chosen: CHOSEN_TILE, bubble: BUBBLE },
+  );
+}
 
 // @FollowsBlueprint test-exhaustive-domain
 export function describeBlockerMoveOn(viewport: ViewportSize): void {
@@ -23,31 +75,23 @@ export function describeBlockerMoveOn(viewport: ViewportSize): void {
         const pending = [{ kind: 'move-blocker', seat: 0, blockers: owed }] as const;
         const opening = startMain(name, 0);
         const table = await openStage({ ...opening, phase: 'awaiting-decisions', pending });
-        const spots = table.page.locator('[data-board] g[role=button]');
-        const bubble = table.page.locator('[data-testid=board-choice]');
+        const spots = table.page.locator(SPOTS);
         const count = await spots.count();
         expect(count).toBeGreaterThan(0);
-        for (let index = 0; index < count; index += 1) {
-          await spots.nth(index).press('Enter');
-          const [board, tile, box] = await Promise.all([
-            table.page.locator('[data-board]').boundingBox(),
-            table.page.locator(CHOSEN_TILE).last().boundingBox(),
-            bubble.boundingBox(),
-          ]);
-          if (board === null || tile === null || box === null)
-            throw new Error('nothing to measure');
-          expect(box.x).toBeGreaterThanOrEqual(board.x);
-          expect(box.y).toBeGreaterThanOrEqual(board.y);
-          expect(box.x + box.width).toBeLessThanOrEqual(board.x + board.width);
-          expect(box.y + box.height).toBeLessThanOrEqual(board.y + board.height);
+        const choices = await measureEveryChoice(table.page);
+        expect(choices).toHaveLength(count);
+        for (const { board, tile, box, isClosed } of choices) {
+          expect(box.left).toBeGreaterThanOrEqual(board.left);
+          expect(box.top).toBeGreaterThanOrEqual(board.top);
+          expect(box.right).toBeLessThanOrEqual(board.right);
+          expect(box.bottom).toBeLessThanOrEqual(board.bottom);
           const isApart =
-            box.x >= tile.x + tile.width ||
-            box.x + box.width <= tile.x ||
-            box.y >= tile.y + tile.height ||
-            box.y + box.height <= tile.y;
+            box.left >= tile.right ||
+            box.right <= tile.left ||
+            box.top >= tile.bottom ||
+            box.bottom <= tile.top;
           expect(isApart).toBe(true);
-          await table.page.keyboard.press('Escape');
-          await bubble.waitFor({ state: 'detached' });
+          expect(isClosed).toBe(true);
         }
         expect(table.sent).toEqual([]);
         await spots.last().press('Enter');

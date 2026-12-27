@@ -8,15 +8,16 @@ This spec was written after the code.
 
 ## Behaviours
 
-1. Every test that ran before still runs, with the same assertions. A file that is split keeps each of its cases. No test is skipped, no coverage or mutation threshold is lower, no time limit is longer, and no file is newly excluded.
+1. Every test that ran before still runs, with the same assertions or stricter ones. A file that is split keeps each of its cases. No test is skipped, no coverage or mutation threshold is lower, no time limit is longer, and no file is newly excluded.
 2. Each pure file of an application is still held to 100 % coverage, file by file. Pragma and Archipel split their pure suite in two projects, and collect coverage over the tests of the gated files alone. A gated file no test covers still fails, and each test file belongs to exactly one project.
 3. The database suites of Pragma and Archipel run on several workers, one database per worker, so a test never sees the rows of a file that runs beside it.
-4. The mutation of a pull request grades the statements it changed, and the whole of a file whose test it changed. The whole tree is graded on `main`.
+4. The mutation of a pull request grades the statements it changed, and the whole of a file that is new, or whose test is new or lost a line. The whole tree is graded on `main`.
 5. A change to a module of `packages/shared/` runs the tests of the applications that import it, directly or through another shared module. A file nothing traces runs those of every application.
 6. A test file that takes more than 20 % of its suite and more than 30 s fails its job and is named, in the pure suites and in the browser suite of Archipel. Local runs carry no such check, because a file run alone is its whole suite.
 7. `main` warns when the median time of a CI job passes 280 s, and fails past 336 s. A pull request is never refused for its time.
 8. The decks Borsouvertures ships are the same as before, and are built by replaying each line once.
-9. A person sees no change in any application.
+9. The bubble that asks for the move of the robber or the pirate is measured at its final size on every tile. The test used to measure it while it grew, up to 24 px short.
+10. A person sees no change in any application.
 
 ## Success
 
