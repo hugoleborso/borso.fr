@@ -61,7 +61,12 @@ function OrganiserPage() {
   return (
     <QueryClientProvider client={new QueryClient()}>
       <AdminFailure failure={failure} />
-      <RegistrationsPanel edition={EDITION} locale="fr" onFailureChange={setFailure} />
+      <RegistrationsPanel
+        edition={EDITION}
+        locale="fr"
+        failure={failure}
+        onFailureChange={setFailure}
+      />
     </QueryClientProvider>
   );
 }
@@ -83,7 +88,12 @@ describe('RegistrationsPanel', () => {
   it('asks for the new password in a sheet, so the rows of the list keep their height', async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <RegistrationsPanel edition={EDITION} locale="fr" onFailureChange={vi.fn()} />
+        <RegistrationsPanel
+          edition={EDITION}
+          locale="fr"
+          failure={null}
+          onFailureChange={vi.fn()}
+        />
       </QueryClientProvider>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Nouveau mot de passe' }));
@@ -108,5 +118,18 @@ describe('RegistrationsPanel', () => {
     await userEvent.click(refund);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(runAction).toHaveBeenCalledTimes(2);
+  });
+
+  it('says inside the sheet that a new password was not set', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    render(<OrganiserPage />);
+    await userEvent.click(screen.getByRole('button', { name: 'Nouveau mot de passe' }));
+    const sheet = within(screen.getByRole('dialog', { name: 'Nouveau mot de passe' }));
+    await userEvent.type(sheet.getByLabelText('Mot de passe provisoire'), 'boucle-de-juin-2027');
+    await userEvent.click(sheet.getByRole('button', { name: 'Définir' }));
+    expect((await sheet.findByRole('alert')).textContent).toBe(
+      'Réinitialisation impossible. Réessaie.',
+    );
+    vi.unstubAllGlobals();
   });
 });

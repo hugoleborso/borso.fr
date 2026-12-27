@@ -5,6 +5,7 @@ import {
   SETTINGS_SAVE_FAILURE,
   selectEditionDeleteError,
   selectEditionWriteError,
+  selectPasswordResetError,
   selectPunchError,
   selectRegistrationActionError,
   selectRunnerCreateError,
@@ -183,6 +184,14 @@ describe('selectRegistrationActionError', () => {
   it('reads a lost connection as a generic failure', () => {
     expect(selectRegistrationActionError(new TypeError('Failed to fetch')).key).toBe(
       'registration.error.generic',
+    );
+  });
+});
+
+describe('selectPasswordResetError', () => {
+  it('says that no account has this address', () => {
+    expect(selectPasswordResetError(new ApiError(404, null)).key).toBe(
+      'admin.password-reset.not-found',
     );
   });
 });

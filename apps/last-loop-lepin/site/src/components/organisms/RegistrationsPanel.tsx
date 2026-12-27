@@ -25,6 +25,7 @@ import {
   selectActionVariant,
   selectRowDisplayName,
 } from './registrations-panel.core';
+import { AdminFailure } from './AdminFailure';
 import { PasswordResetCard } from './PasswordResetCard';
 import { PasswordResetForm } from './PasswordResetForm';
 import { selectKindLabelKey } from './shotgun-card.core';
@@ -34,11 +35,17 @@ const EMPTY_ROWS: readonly AdminRegistrationRowDto[] = [];
 interface RegistrationsPanelProps {
   readonly edition: RaceEditionDto;
   readonly locale: string;
+  readonly failure: AdminErrorMessage | null;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-mutation-panel
-export function RegistrationsPanel({ edition, locale, onFailureChange }: RegistrationsPanelProps) {
+export function RegistrationsPanel({
+  edition,
+  locale,
+  onFailureChange,
+  failure,
+}: RegistrationsPanelProps) {
   const { t } = useTranslation();
   const registrations = useAdminRegistrations(edition.slug);
   const markPaid = useAdminRegistrationAction(edition.slug, 'paid');
@@ -79,7 +86,7 @@ export function RegistrationsPanel({ edition, locale, onFailureChange }: Registr
         onSelect={setView}
       />
       <Show when={view === 'password'}>
-        <PasswordResetCard place="tab" />
+        <PasswordResetCard place="tab" onFailureChange={onFailureChange} />
       </Show>
       <Show when={view === 'list'}>
         <p className="m-0 shrink-0 font-mono text-[11px] short:leading-tight uppercase tabular-nums text-ink-3">
@@ -163,6 +170,7 @@ export function RegistrationsPanel({ edition, locale, onFailureChange }: Registr
                       <Button
                         size="small"
                         onClick={() => {
+                          onFailureChange(null);
                           setResettingRequestId(row.requestId);
                         }}
                       >
@@ -210,7 +218,9 @@ export function RegistrationsPanel({ edition, locale, onFailureChange }: Registr
                 idPrefix={`password-reset-${row.requestId}`}
                 email={row.email}
                 asksEmail={false}
+                onFailureChange={onFailureChange}
               />
+              <AdminFailure failure={failure} />
             </BottomSheet>
           ))}
       </Show>

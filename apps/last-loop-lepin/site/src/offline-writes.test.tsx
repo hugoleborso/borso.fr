@@ -406,6 +406,33 @@ describe('a write the network refuses', () => {
     },
   );
 
+  async function sendNewPassword(): Promise<void> {
+    const words = french.admin['password-reset'];
+    await tap(french.admin.tab.registrations);
+    await userEvent.click(await screen.findByText(french.admin.registrations['segment-password']));
+    await userEvent.type(await screen.findByLabelText(words.email), 'alice@example.test');
+    await userEvent.type(screen.getByLabelText(words['temporary-password']), 'boucle-de-juin-2027');
+    await tap(words.submit);
+  }
+
+  it('says on the tab opened since that a new password was not set', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', RACE_DAY);
+    await sendNewPassword();
+    await tap(french.admin.tab.punch);
+    await loseNetwork();
+    expect(await readAlert()).toBe(french.admin['password-reset'].failed);
+  });
+
+  it('says the latest failure alone when a new password, then the sign-out, fail', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', RACE_DAY);
+    await sendNewPassword();
+    await loseNetwork();
+    expect(await readAlert()).toBe(french.admin['password-reset'].failed);
+    await tap(french.admin.lock.submit);
+    await loseNetwork();
+    expect(await readAlert()).toBe(GENERIC_FAILURE);
+  });
+
   it('says that a runner was not added', async () => {
     const loseNetwork = openWithoutNetworkForWrites('/admin', RACE_DAY);
     await tap(french.admin.tab.runners);

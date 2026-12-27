@@ -53,7 +53,7 @@ interface EditionTabProps {
   readonly now: Date;
   readonly signedInEmail: string;
   readonly isFinishPrompted: boolean;
-  readonly isFailureShown: boolean;
+  readonly failure: AdminErrorMessage | null;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
@@ -67,20 +67,25 @@ const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) =>
       onFailureChange={onFailureChange}
     />
   ),
-  registrations: ({ edition, locale, onFailureChange }) => (
-    <RegistrationsPanel edition={edition} locale={locale} onFailureChange={onFailureChange} />
+  registrations: ({ edition, locale, failure, onFailureChange }) => (
+    <RegistrationsPanel
+      edition={edition}
+      locale={locale}
+      failure={failure}
+      onFailureChange={onFailureChange}
+    />
   ),
   runners: ({ edition, onFailureChange }) => (
     <RunnerAdminPanel edition={edition} onFailureChange={onFailureChange} />
   ),
-  punch: ({ edition, ranked, now, isFinishPrompted, isFailureShown, onFailureChange }) => (
+  punch: ({ edition, ranked, now, isFinishPrompted, failure, onFailureChange }) => (
     <div className="contents short:*:gap-0.5" data-hides-bottom-navigation>
       <PunchPanel
         edition={edition}
         ranked={ranked}
         now={now}
         isFinishPrompted={isFinishPrompted}
-        isFailureShown={isFailureShown}
+        isFailureShown={failure !== null}
         onFailureChange={onFailureChange}
       />
     </div>
@@ -206,7 +211,7 @@ export function AdminPage() {
                   now={now}
                   signedInEmail={account?.email ?? ''}
                   isFinishPrompted={editionNeedingFinish !== null}
-                  isFailureShown={latestFailure !== null}
+                  failure={latestFailure}
                   onFailureChange={setLatestFailure}
                 />
               );
@@ -214,7 +219,7 @@ export function AdminPage() {
           )}
 
           <Show when={isPasswordResetOnly}>
-            <PasswordResetCard place="page" />
+            <PasswordResetCard place="page" onFailureChange={setLatestFailure} />
           </Show>
         </Screen>
       </Show>
