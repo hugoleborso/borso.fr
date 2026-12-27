@@ -254,7 +254,7 @@ Lives in: `domain/game-state.types.ts`, `api/src/play/`
 
 Invariants: `api/src/play/INVARIANTS.md`
 
-- Code: `Deadline`, `selectDueWork`, `listScheduledDeadlines`, `selectBotMoment`, `BOT_REST_MILLISECONDS`
+- Code: `Deadline`, `selectDueWork`, `listScheduledDeadlines`, `selectBotMoment`, `didPlayersSeeTheLastMove`, `BOT_REST_MILLISECONDS`
 
 ## Absence
 

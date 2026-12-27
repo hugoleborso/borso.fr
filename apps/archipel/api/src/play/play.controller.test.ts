@@ -28,7 +28,7 @@ import {
 import * as Sentry from '@sentry/aws-serverless';
 import { z } from 'zod';
 import type { Action } from '@domain/action.types';
-import type { TradeOffer } from '@domain/game-state.types';
+import type { GameState, TradeOffer } from '@domain/game-state.types';
 import { CONFLICTED_WRITE_MAX_ATTEMPTS } from '@borso/shared/persistence/database/conflict-abort';
 import { MAXIMUM_SEATS } from '../games/games.service';
 import { pickIndexAtRandom } from './random-outcome.adapter';
@@ -59,6 +59,7 @@ const conflictFieldsSchema = z.looseObject({
   conflict_retries: z.number().optional(),
   conflict_retries_exhausted: z.boolean().optional(),
 });
+const refusedMoveSchema = z.looseObject({ 'play.bot_moves_too_soon': z.number() });
 const productEventSchema = z.object({
   event: z.string(),
   mode: z.string(),
@@ -98,6 +99,29 @@ async function playWhileCommitsAbort(
     write.mockRestore();
     await removeSimulatedConflict();
   }
+}
+
+async function openTableOnBotTurn(
+  change: Partial<GameState>,
+): Promise<{ readonly code: string; readonly token: string; readonly started: GameSnapshot }> {
+  const hosted = await hostAGame({
+    settings: CLASSIC_SETTINGS,
+    bots: [{ seat: BOT_SEAT, level: 'solid', style: 'merchant' }],
+  });
+  const token = readSeatToken(hosted);
+  const started = await startTheGame(hosted.code, token);
+  await rewriteSnapshot(hosted.code, (state) => ({
+    ...state,
+    phase: 'main',
+    setup: null,
+    turn: { seat: BOT_SEAT, number: 1, hasRolled: true, buildWindow: null },
+    seats: state.seats.map((seat) => ({
+      ...seat,
+      hand: { wood: 1, wheat: 3, wool: 3, ore: 3 },
+    })),
+    ...change,
+  }));
+  return { code: hosted.code, token, started };
 }
 
 async function readActingSeat(game: StartedGame): Promise<{ token: string; view: GameSnapshot }> {
@@ -483,6 +507,55 @@ describe('play controller (back-e2e)', () => {
       answer = woken;
     }
     expect(answer.view.legalActions.length).toBeGreaterThan(0);
+  });
+
+  it('writes one bot move when three clients wake the server at the same moment', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    const { code, token, started } = await openTableOnBotTurn({});
+    vi.setSystemTime(START_MOMENT.getTime() + LATE_WAKE_MILLISECONDS);
+    await Promise.all(
+      Array.from(
+        { length: CONCURRENT_WAKES },
+        async () => await advance(code, started.view.revision, token),
+      ),
+    );
+    const woken = await readGameView(code, token);
+    expect(woken.log.slice(started.log.length)).toMatchObject([{ actor: { kind: 'bot' } }]);
+  });
+
+  it('writes one move of a bot whose offer ran out on a silent player, then rests', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(START_MOMENT);
+    const { code, token, started } = await openTableOnBotTurn({
+      trades: [
+        {
+          id: 1,
+          from: BOT_SEAT,
+          give: { wood: 1 },
+          receive: { brick: 1 },
+          recipients: [0],
+          answers: [],
+          expiresAt: new Date(START_MOMENT.getTime() + LATE_WAKE_MILLISECONDS).toISOString(),
+        },
+      ],
+    });
+    vi.setSystemTime(START_MOMENT.getTime() + LATE_WAKE_MILLISECONDS);
+    const write = vi.spyOn(process.stdout, 'write');
+    const woken = await advance(code, started.view.revision, token);
+    const refusals = write.mock.calls.flatMap(([line]) => {
+      const wake = refusedMoveSchema.safeParse(JSON.parse(String(line)));
+      return wake.success ? [wake.data['play.bot_moves_too_soon']] : [];
+    });
+    write.mockRestore();
+    expect(refusals).toStrictEqual([1]);
+    expect(woken.log.slice(started.log.length)).toMatchObject([
+      { actor: { kind: 'bot', seat: BOT_SEAT }, action: { type: 'buy-development-card' } },
+      { actor: { kind: 'clock' }, action: { type: 'offer-expired' } },
+    ]);
+    vi.setSystemTime(Date.now() + BOT_REST_MILLISECONDS);
+    const rested = await advance(code, woken.view.revision, token);
+    expect(rested.log.slice(woken.log.length)).toMatchObject([{ actor: { kind: 'bot' } }]);
   });
 
   it('has two bots answer one offer in the same wake', async () => {

@@ -42,7 +42,7 @@ import {
 } from './due-work.core';
 import { resolvePickIndex } from './random-outcome.setup';
 import { appendToLoaded, applyEntry, reuseLoaded, selectGameStatus } from './record-draft.core';
-import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
+import { addWideEventFields, countInWideEvent } from '../helpers/observability/wide-event.adapter';
 
 type ChooseEntries = (
   executor: DatabaseExecutor,
@@ -70,10 +70,16 @@ async function appendChosen(
   context: CommitContext,
 ): Promise<Commit> {
   const entryResult = applyEntry(loaded.state, chosen.actor, chosen.entry, {
+    records: loaded.records,
     revisionSeen: context.revisionSeen,
     at: context.now.toISOString(),
     pick: resolvePickIndex(),
   });
+  const isTooSoon = entryResult.kind === 'too-soon';
+  if (isTooSoon) {
+    countInWideEvent('play.bot_moves_too_soon', 1);
+    return { seen: loaded, loaded, isApplied: false, refusal: null, actor: null };
+  }
   if (entryResult.kind === 'refused') {
     return { seen: loaded, loaded, isApplied: false, refusal: entryResult.refusal, actor: null };
   }

@@ -12,7 +12,6 @@ import { makeRushGame, rollAt, secondsLater } from '@domain/rush/rush-fixture.te
 import { describe, expect, it } from 'vitest';
 import {
   type DueContext,
-  findForcedSteal,
   findStall,
   isBotDriven,
   isFrozen,
@@ -25,7 +24,7 @@ import {
   STALL_THRESHOLD_MILLISECONDS,
   withScheduledDeadlines,
 } from './due-work.core';
-import { BOT_REST_MILLISECONDS } from './bot-pace.core';
+import { BOT_REST_MILLISECONDS, findForcedSteal } from './bot-pace.core';
 import { resolveDueEntry } from './bot-driver.core';
 import { applyEntry } from './record-draft.core';
 import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
@@ -120,11 +119,12 @@ function leaveUnanswered(
       const chosen = resolveDueEntry(current, work, WHOLE_TABLE.connectedSeats, () => 0);
       if (chosen === null) throw new Error(`Nothing to play for ${work.kind}`);
       const drafted = applyEntry(current, chosen.actor, chosen.entry, {
+        records,
         revisionSeen: current.revision,
         at: moment,
         pick: () => 0,
       });
-      if (drafted.kind === 'refused') throw new Error(`Refused ${drafted.refusal}`);
+      if (drafted.kind !== 'applied') throw new Error(`Not written: ${JSON.stringify(drafted)}`);
       played.push({ second, type: chosen.entry.type });
       current = drafted.state;
       records = [...records, drafted.record];
@@ -317,6 +317,28 @@ describe('selectDueWork', () => {
     ]);
     const tooSoon = playedAt(shift(rested, 1), { actor: { kind: 'bot', seat: 1 } });
     expect(selectDueWork(state, context({ records: tooSoon }))).toStrictEqual([]);
+  });
+
+  it('asks a bot at once for the answer another bot just gave, and dates its next move a rest later', () => {
+    const table = controlledBy(controlledBy(makeMainPhase(0), 1, BOT), 2, BOT);
+    const state = { ...table, trades: [makeOffer({ answers: [refusedBy(1)] })] };
+    const records = playedAt(MOMENT, {
+      actor: { kind: 'bot', seat: 1 },
+      action: { type: 'answer-trade', offer: 4, answer: { kind: 'refuse' } },
+    });
+    expect(selectDueWork(state, context({ records }))).toStrictEqual([{ kind: 'bot', seat: 2 }]);
+    const seatTakenBack = playedAt(MOMENT, {
+      actor: { kind: 'clock' },
+      action: { type: 'seat-resumed', seat: 1 },
+    });
+    expect(
+      selectDueWork(state, context({ records: [...records, ...seatTakenBack] })),
+    ).toStrictEqual([{ kind: 'bot', seat: 2 }]);
+    expect(listScheduledDeadlines(state, [], records)).toStrictEqual([
+      { kind: 'bot-due', seat: 2, at: shift(MOMENT, BOT_REST_MILLISECONDS) },
+    ]);
+    const timed = withDeadlines([{ kind: 'build-window', seat: 2, at: LATER }], state);
+    expect(selectDueWork(timed, context({ records }))).toStrictEqual([{ kind: 'bot', seat: 2 }]);
   });
 
   it('holds a bot whose offer a player has not answered, until the offer expires', () => {

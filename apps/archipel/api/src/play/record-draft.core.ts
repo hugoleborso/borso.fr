@@ -4,9 +4,11 @@ import { isServerEvent, prepareAction, reduceRecord } from '@domain/reduce.core'
 import { type Play, refusePlay } from '@domain/rules/play.core';
 import { prepareServerEvent } from '@domain/rules/server-event.core';
 import type { LoadedGame, StoredGame } from '../games/game-answer.core';
+import { didPlayersSeeTheLastMove } from './bot-pace.core';
 import { drawOutcome, type PickIndex } from './outcome-draw.core';
 
 export interface DraftContext {
+  readonly records: readonly ActionRecord[];
   readonly revisionSeen: number;
   readonly at: string;
   readonly pick: PickIndex;
@@ -14,6 +16,7 @@ export interface DraftContext {
 
 export type EntryResult =
   | { readonly kind: 'refused'; readonly refusal: Refusal }
+  | { readonly kind: 'too-soon' }
   | { readonly kind: 'applied'; readonly record: ActionRecord; readonly state: GameState };
 
 function prepareEntry(state: GameState, actor: Actor, entry: Action | ServerEvent): Play {
@@ -30,6 +33,12 @@ export function applyEntry(
   entry: Action | ServerEvent,
   context: DraftContext,
 ): EntryResult {
+  if (
+    actor.kind === 'bot' &&
+    !didPlayersSeeTheLastMove(state, context.records, actor.seat, entry, context.at)
+  ) {
+    return { kind: 'too-soon' };
+  }
   const play = prepareEntry(state, actor, entry);
   if (play.refusal !== null) return { kind: 'refused', refusal: play.refusal };
   const record: ActionRecord = {
