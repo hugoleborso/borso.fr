@@ -1,6 +1,6 @@
 import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { launchChromium } from '../../../scripts/browser/chromium.setup.ts';
 
 const PAGE_URL = 'http://localhost:5173/art/mondrian/?seed=DEADBEEF&palette=classic';
 const OUTPUT_DIR = fileURLToPath(new URL('../.screenshots', import.meta.url));
@@ -14,7 +14,7 @@ const VIEWPORTS = [
 
 async function takeScreenshots() {
   await mkdir(OUTPUT_DIR, { recursive: true });
-  const browser = await chromium.launch();
+  const browser = await launchChromium();
   try {
     for (const viewport of VIEWPORTS) {
       const context = await browser.newContext({

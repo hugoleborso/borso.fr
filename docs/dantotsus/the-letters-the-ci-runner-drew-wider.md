@@ -48,7 +48,7 @@ Five jobs of that run were red. Most of their defects, in Last Loop and Talos, h
 
 Replay it with two launches and one text. The score at 36 px measures 100.88 px by default here, and 103.00 px with `--font-render-hinting=full`.
 
-The answer was already in the repository. PR #616 had set `--font-render-hinting=none` in `apps/archipel/browser/table-stage.test-utils.ts` eight hours before. It was a constant of one suite, so nothing showed it to who wrote another launch. The shipping session found the flag again at 18:24, and wrote that it was « un réglage standard qui supprime l'arrondi » (transcript). At the merge, six calls of `chromium.launch` held three different settings.
+The answer was already in the repository. PR #616 had set `--font-render-hinting=none` in `apps/archipel/browser/table-stage.test-utils.ts` eight hours before. It was a constant of one suite, so nothing showed it to who wrote another launch. The shipping session found the flag again at 18:24, and wrote that it was « un réglage standard qui supprime l'arrondi » (transcript). At the merge, seven calls of `chromium.launch` held three different settings.
 
 ## Detection failure causes
 
@@ -59,7 +59,7 @@ The answer was already in the repository. PR #616 had set `--font-render-hinting
 
 ## Countermeasure
 
-`launchChromium` of `scripts/browser/chromium.setup.ts` starts the browser of the walk, of its tests, of the browser suite of Archipel, of the dashboard check and of the task-speed run. It holds the letter widths and the system fonts, and a caller only adds its own flags.
+`launchChromium` of `scripts/browser/chromium.setup.ts` starts the browser of the walk, of its tests, of the browser suite of Archipel, of the dashboard check, of the task-speed run and of the screenshots of borso.fr. It holds the letter widths and the system fonts, and a caller only adds its own flags.
 
 ## Eradication
 
@@ -81,4 +81,4 @@ The answer was already in the repository. PR #616 had set `--font-render-hinting
 apps/pragma/browser/band-phone.test-utils.ts:8:31: error eslint(no-restricted-imports): 'chromium' import from 'playwright' is restricted. help: Launch Chromium with launchChromium of scripts/browser/chromium.setup.ts, so a text has the same width here and on the CI runner.
 ```
 
-**Similar instances:** `grep -rn "chromium.launch\|launchPersistentContext" apps scripts --include=*.ts` finds the launcher and one launch in `apps/pragma/browser/band-phone.test-utils.ts`. That one reads stored records, measures no text and keeps its profile across restarts, so it carries its reason on the line. `agent-browser` starts its own browser and is not covered.
+**Similar instances:** `grep -rn "chromium.launch\|launchPersistentContext" apps scripts --include=*.ts --include=*.mjs` finds the launcher and one launch in `apps/pragma/browser/band-phone.test-utils.ts`. That one reads stored records, measures no text and keeps its profile across restarts, so it carries its reason on the line. `agent-browser` starts its own browser and is not covered.
