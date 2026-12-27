@@ -87,6 +87,7 @@ function sheetProps(
     shouldOfferResume: false,
     timeAway: null,
     isResuming: false,
+    hasResumeFailed: false,
     nameOf: () => 'Hugo',
     seatOf: () => ({ name: 'Hugo', colour: 'blue' }),
     sentenceOf: () => 'rolled',
@@ -187,6 +188,14 @@ describe('GameSheets', () => {
     expect(document.body.textContent).toContain('3:40');
     press(translate('resume.button'));
     expect(props.onResume).toHaveBeenCalledOnce();
+  });
+
+  it('says inside the return sheet that taking the seat back failed', () => {
+    const failed = i18next.t('failed', { ns: 'lobby' });
+    mount(<GameSheets {...sheetProps({ shouldOfferResume: true })} />);
+    expect(document.querySelector('[role=alert]')).toBeNull();
+    mount(<GameSheets {...sheetProps({ shouldOfferResume: true, hasResumeFailed: true })} />);
+    expect(document.querySelector('[role=dialog] [role=alert]')?.textContent).toBe(failed);
   });
 
   it('keeps the return sheet open until the seat is taken back: no closing layer, and Escape leaves it', () => {

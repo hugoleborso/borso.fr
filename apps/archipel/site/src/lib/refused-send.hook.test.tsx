@@ -33,12 +33,14 @@ function RefusalProbe({
   play,
   revision,
   onDone,
+  onSend = () => undefined,
 }: {
   readonly play: Play;
   readonly revision: number;
   readonly onDone?: () => void;
+  readonly onSend?: () => void;
 }) {
-  const { refusals, live, send } = useRefusedSend(play, 0, revision);
+  const { refusals, live, send } = useRefusedSend(play, 0, revision, onSend);
   return (
     <div>
       <p data-testid="refusals">
@@ -132,6 +134,16 @@ describe('useRefusedSend', () => {
     expect(readText('refusals')).toBe('');
     expect(readText('live')).toBe('none');
     expect(vi.mocked(playTableSounds)).not.toHaveBeenCalled();
+  });
+
+  it('announces each send before it leaves, so the failure of the one before goes away', () => {
+    const steps: string[] = [];
+    const play: Play = { mutate: () => steps.push('sent') };
+    render(<RefusalProbe play={play} revision={8} onSend={() => steps.push('announced')} />);
+    act(() => {
+      screen.getByText('send').click();
+    });
+    expect(steps).toEqual(['announced', 'sent']);
   });
 
   it('sends the action with the revision on screen, and calls back once it is applied', () => {

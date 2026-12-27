@@ -77,6 +77,17 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
   const humanIndexes = listHumanGuestIndexes(cache.table);
   const ownColour = cache.table.find((entry) => entry.seat === own)?.colour ?? null;
   const isReady = isViewerReady(cache);
+  const hasColourFailed =
+    isColourOpen && changeLobby.isError && changeLobby.variables.colour !== undefined;
+  const hasBotsFailed =
+    botDraft !== null && changeLobby.isError && changeLobby.variables.bots !== undefined;
+  const hasFailedInSheet = hasColourFailed || hasBotsFailed;
+  const hasLobbyFailed = changeLobby.isError && !hasFailedInSheet;
+  const failure = (
+    <p role="alert" className="text-no text-sm">
+      {t('failed')}
+    </p>
+  );
 
   const readSeatName = (seat: LobbySeat) => {
     if (seat.presence === 'open') return t('waiting');
@@ -187,9 +198,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
           />
         ))}
       </ul>
-      {startGame.isError || changeLobby.isError || leaveLobby.isError ? (
-        <p className="text-no text-sm">{t('failed')}</p>
-      ) : null}
+      {startGame.isError || hasLobbyFailed || leaveLobby.isError ? failure : null}
       {isConfirmingLeave ? (
         <ConfirmLeaveRow
           question={t('leaveConfirm.question')}
@@ -258,6 +267,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
               name: cache.table.find((entry) => entry.seat === index + HOST_SEATS)?.nickname ?? '',
             }))}
           />
+          {hasBotsFailed ? failure : null}
           <TableButton
             tone="primary"
             size="action"
@@ -289,6 +299,7 @@ export function LobbyScreen({ cache, token }: LobbyScreenProps) {
               changeLobby.mutate({ colour }, { onSuccess: () => setIsColourOpen(false) })
             }
           />
+          {hasColourFailed ? failure : null}
         </SheetPanel>
       ) : null}
     </PageShell>

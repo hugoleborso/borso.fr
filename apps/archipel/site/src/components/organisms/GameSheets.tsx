@@ -46,6 +46,7 @@ interface GameSheetsProps {
   readonly shouldOfferResume: boolean;
   readonly timeAway: ReactNode;
   readonly isResuming: boolean;
+  readonly hasResumeFailed: boolean;
   readonly nameOf: (seat: SeatIndex) => string;
   readonly seatOf: (seat: SeatIndex) => LogSeat | null;
   readonly sentenceOf: (line: LogEntry) => string;
@@ -64,6 +65,7 @@ const RESUME_LOG_LINES = 4;
 // @FollowsBlueprint organism-presentational
 export function GameSheets(props: GameSheetsProps) {
   const { t } = useTranslation('game');
+  const { t: translateLobby } = useTranslation('lobby');
   const { sheet, ownPanel, ownPaint } = props;
   const close = () => props.onOpen(null);
   const isLogOpen = sheet === 'log';
@@ -174,6 +176,11 @@ export function GameSheets(props: GameSheetsProps) {
               </li>
             ))}
           </ul>
+          {props.hasResumeFailed ? (
+            <p role="alert" className="text-no text-sm">
+              {translateLobby('failed')}
+            </p>
+          ) : null}
           <div className="flex gap-2">
             <IconButton
               concept="marker.log"
