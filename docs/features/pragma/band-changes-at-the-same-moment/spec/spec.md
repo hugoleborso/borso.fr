@@ -123,3 +123,4 @@ The first count proves little today, because the table holds no vote at all.
 - A song another member adds to a practice while its songs are being chosen appears ticked, and stays.
 - Saving the songs of a practice unlinks only the shared setlists its author saw linked when the sheet opened. One linked since stays linked, and its songs are not copied into the setlist of the practice. Held by `apps/pragma/site/src/routes/open-forms.test.tsx`, unlinks the shared setlist its author saw, and leaves the one linked while the songs are chosen.
 - Clearing a note, a key or the name of a break never refuses a close, because the close erases it too.
+- A deletion always goes through, even over a change its author never saw, and nobody is told that the change went with it (operator, 2026-12-27). A change that arrives after the deletion is still refused, and its author is told.
