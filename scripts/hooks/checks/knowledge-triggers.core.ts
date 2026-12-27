@@ -22,19 +22,19 @@ interface KnowledgeEntry {
 
 interface Moment {
   readonly kind: TriggerKind;
-  readonly subject: string;
+  readonly subjects: readonly string[];
 }
 
 const KNOWLEDGE_DIRECTORY = 'docs/knowledge';
 const LOOKUP = '.claude/knowledge-triggers.json';
 const MAXIMUM_ENTRIES = 3;
+const STATUS_WIDTH = 'XY '.length;
 const OUTPUT_HEAD = 20000;
 const OUTPUT_TAIL = 20000;
 const WRITE_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
-const PATH_TOKEN_SEPARATORS = /[ \t;|&<>()=\n]+/u;
 const CASE_INSENSITIVE_PREFIX = '(?i)';
 const MOMENTS: Readonly<Record<TriggerKind, string>> = {
-  paths: 'The file this call writes',
+  paths: 'A file changed here',
   commands: 'The command about to run',
   output: 'What that call printed',
 };
@@ -164,15 +164,15 @@ function selectMoment(input: HookInput): Moment | null {
   if (input.hook_event_name === 'PreToolUse' && WRITE_TOOLS.has(tool)) {
     return {
       kind: 'paths',
-      subject: firstPresent(toolInput['file_path'], toolInput['notebook_path']),
+      subjects: [firstPresent(toolInput['file_path'], toolInput['notebook_path'])],
     };
   }
-  if (input.hook_event_name === 'PreToolUse' && tool === 'Bash') {
-    return { kind: 'commands', subject: firstPresent(toolInput['command']) };
+  if (input.hook_event_name === 'PreToolUse') {
+    return { kind: 'commands', subjects: [firstPresent(toolInput['command'])] };
   }
   if (!isOutputTool(input, tool)) return null;
   if (/\.md\b/u.test(jqToString(input.tool_input ?? null))) return null;
-  return { kind: 'output', subject: readOutput(input) };
+  return { kind: 'output', subjects: [readOutput(input)] };
 }
 
 function compileOrSkip(pattern: string): RegExp[] {
@@ -183,33 +183,24 @@ function compileOrSkip(pattern: string): RegExp[] {
   }
 }
 
-export function splitPathTokens(command: string): string[] {
-  const tokens = command.split(PATH_TOKEN_SEPARATORS);
-  return tokens.at(-1) === '' ? tokens.slice(0, -1) : tokens;
-}
-
 function matchEntries(
   entries: readonly KnowledgeEntry[],
-  kind: TriggerKind,
-  subject: string,
-): string[] {
-  const isNamedByPattern = (entry: KnowledgeEntry): boolean =>
-    entry[kind].flatMap(compileOrSkip).some((pattern) => pattern.test(subject));
-  const tokens = kind === 'commands' ? splitPathTokens(subject) : [];
-  const isNamingAPath = (entry: KnowledgeEntry): boolean =>
-    entry.paths
+  { kind, subjects }: Moment,
+): KnowledgeEntry[] {
+  return entries.filter((entry) =>
+    entry[kind]
       .flatMap(compileOrSkip)
-      .some((pattern) => tokens.some((token) => pattern.test(token)));
-  const byPattern = entries.filter(isNamedByPattern).map((entry) => entry.path);
-  const byPath = entries.filter(isNamingAPath).map((entry) => entry.path);
-  return [...new Set([...byPattern, ...byPath])];
+      .some((pattern) => subjects.some((subject) => pattern.test(subject))),
+  );
 }
 
 function selectMatches(entries: readonly KnowledgeEntry[], moment: Moment): string[] {
-  const matched = matchEntries(entries, moment.kind, moment.subject);
-  if (moment.kind !== 'commands' || matched.length === 0) return matched;
-  const invoked = dropTrailingNewlines(stripStringBodies(moment.subject));
-  return matchEntries(entries, 'commands', invoked);
+  const matched = matchEntries(entries, moment);
+  if (moment.kind !== 'commands') return matched.map(({ path }) => path);
+  const invoked = moment.subjects.map((command) =>
+    dropTrailingNewlines(stripStringBodies(command)),
+  );
+  return matchEntries(matched, { kind: 'commands', subjects: invoked }).map(({ path }) => path);
 }
 
 function openSeenFile(input: HookInput, world: HookWorld): string | null {
@@ -245,18 +236,25 @@ export function renderKnowledgeContext(
   );
 }
 
-function runKnowledgeTriggers(input: HookInput, world: HookWorld): Verdict {
-  const moment = selectMoment(input);
+function printMatches(moment: Moment | null, input: HookInput, world: HookWorld): Verdict {
   if (moment === null) return PASS;
-  const lookup = readFreshLookup(world);
-  const subject = dropTrailingNewlines(moment.subject);
-  if (subject === '') return PASS;
-  const entries = parseLookup(lookup);
-  const matched = selectMatches(entries, { kind: moment.kind, subject });
+  const subjects = moment.subjects.map(dropTrailingNewlines).filter(Boolean);
+  if (subjects.length === 0) return PASS;
+  const entries = parseLookup(readFreshLookup(world));
+  const matched = selectMatches(entries, { kind: moment.kind, subjects });
   if (matched.length === 0) return PASS;
   const selected = selectFresh(matched, openSeenFile(input, world), world);
   if (selected.length === 0) return PASS;
   return { kind: 'context', text: renderKnowledgeContext(entries, selected, moment.kind) };
+}
+
+function runKnowledgeTriggers(input: HookInput, world: HookWorld): Verdict {
+  return printMatches(selectMoment(input), input, world);
+}
+
+function listUncommittedFiles(world: HookWorld): string[] {
+  const { stdout } = world.run('git', ['status', '--porcelain', '--untracked-files=all']);
+  return stdout.split('\n').flatMap((line) => line.slice(STATUS_WIDTH).split(' -> '));
 }
 
 export const knowledgeTriggersBeforeTool: Check = {
@@ -266,13 +264,17 @@ export const knowledgeTriggersBeforeTool: Check = {
 };
 
 export const knowledgeTriggersAfterTool: Check = {
-  name: 'knowledge-triggers',
+  ...knowledgeTriggersBeforeTool,
   tools: /^(?:Bash|mcp__.*)$/u,
-  run: runKnowledgeTriggers,
 };
 
 export const knowledgeTriggersOnFailure: Check = {
-  name: 'knowledge-triggers',
+  ...knowledgeTriggersAfterTool,
   tools: /^Bash$/u,
-  run: runKnowledgeTriggers,
+};
+
+export const knowledgeTriggersOnChangedFiles: Check = {
+  ...knowledgeTriggersOnFailure,
+  run: (input, world) =>
+    printMatches({ kind: 'paths', subjects: listUncommittedFiles(world) }, input, world),
 };

@@ -3,9 +3,9 @@ import type { CommandResult, HookInput, HookWorld } from '../check.core.ts';
 import { PASS } from '../check.core.ts';
 import {
   knowledgeTriggersBeforeTool as knowledgeTriggers,
+  knowledgeTriggersOnChangedFiles,
   parseLookup,
   renderKnowledgeContext,
-  splitPathTokens,
   toJavaScriptPattern,
 } from './knowledge-triggers.core.ts';
 
@@ -45,7 +45,6 @@ const ANYTHING = {
   commands: ['^'],
   output: ['^'],
 };
-const ANY_PATH = { ...NO_TRIGGERS, path: 'docs/knowledge/any-path.md', summary: 'p', paths: ['.'] };
 const ALONE = {
   ...NO_TRIGGERS,
   path: 'docs/knowledge/alone.md',
@@ -174,20 +173,6 @@ describe('parseLookup', () => {
   });
 });
 
-describe('splitPathTokens splits as tr and jq -R did', () => {
-  it('keeps a leading empty token and drops a trailing one', () => {
-    expect(splitPathTokens(';a b|c;')).toEqual(['', 'a', 'b', 'c']);
-  });
-
-  it('reads an empty command as no token', () => {
-    expect(splitPathTokens('')).toEqual([]);
-  });
-
-  it('keeps a last token that is not empty', () => {
-    expect(splitPathTokens('a b')).toEqual(['a', 'b']);
-  });
-});
-
 describe('renderKnowledgeContext', () => {
   it('lists the selected entries in lookup order, plural when there are several', () => {
     expect(renderKnowledgeContext([BROWSER, UPLOADS], [UPLOADS.path, BROWSER.path], 'output')).toBe(
@@ -207,7 +192,7 @@ describe('knowledgeTriggers, the moments it reads', () => {
     };
 
     expect(contextOf(input)).toBe(
-      '[knowledge] The file this call writes matches a knowledge entry written after the same' +
+      '[knowledge] A file changed here matches a knowledge entry written after the same' +
         ' moment cost a session before. Read it before concluding anything:\n\n' +
         '- `docs/knowledge/invariants.md`: Invariants headings.',
     );
@@ -264,8 +249,8 @@ describe('knowledgeTriggers, the moments it reads', () => {
     expect(contextOf(bash("cat <<'EOF'\nagent-browser open\nEOF\n"))).toBeNull();
   });
 
-  it('matches a path a command names, because git mv rewrites a file with no Write', () => {
-    expect(contextOf(bash('git mv apps/a/INVARIANTS.md apps/a/B.md'))).toContain('invariants.md');
+  it('reads no path out of a command, which may only read the file', () => {
+    expect(contextOf(bash('cat apps/a/INVARIANTS.md'))).toBeNull();
   });
 
   it('passes a command that matches nothing, and a call with no command', () => {
@@ -296,11 +281,6 @@ describe('knowledgeTriggers, the moments it reads', () => {
     };
 
     expect(contextOf(bash('echo a"x"b'), lookupOf(quoted))).toBeNull();
-  });
-
-  it('reads the path tokens of a command only, never of what a call printed', () => {
-    expect(contextOf(printed('apps/a/INVARIANTS.md'))).toBeNull();
-    expect(contextOf(printed('hello'), lookupOf(ANY_PATH))).toBeNull();
   });
 
   it('drops every trailing line break of the subject, and only those', () => {
@@ -406,6 +386,43 @@ describe('knowledgeTriggers, the moments it reads', () => {
       PASS,
     );
     expect(fake.calls).toEqual([]);
+  });
+});
+
+describe('knowledgeTriggersOnChangedFiles', () => {
+  const heredoc = bash("cd apps/a && python3 - <<'EOF'\nopen('INVARIANTS.md', 'w')\nEOF", {
+    hook_event_name: 'PostToolUse',
+  });
+  const changing = (stdout: string) => {
+    const { world } = createWorld({ results: { git: { ...OK, stdout } } });
+    return knowledgeTriggersOnChangedFiles.run(heredoc, world);
+  };
+
+  it.each([
+    ['rewritten by a script', ' M README.md\n M apps/a/INVARIANTS.md\n'],
+    ['created', '?? apps/a/INVARIANTS.md\n'],
+    ['renamed', 'R  apps/a/INVARIANTS.md -> apps/a/B.md\n'],
+  ])('prints the entry of a file %s, which no command names', (_change, status) => {
+    expect(changing(status)).toMatchObject({
+      kind: 'context',
+      text: expect.stringContaining('invariants.md'),
+    });
+  });
+
+  it('asks git for each uncommitted file, those of a new folder included', () => {
+    const { world, calls } = createWorld();
+    expect(knowledgeTriggersOnChangedFiles.run(heredoc, world)).toBe(PASS);
+    expect(calls).toEqual([
+      {
+        command: 'git',
+        args: ['status', '--porcelain', '--untracked-files=all'],
+        input: undefined,
+      },
+    ]);
+  });
+
+  it('prints nothing for a file no entry names', () => {
+    expect(changing(' M README.md\n')).toBe(PASS);
   });
 });
 
