@@ -2,6 +2,7 @@ import { selectCurrentEdition } from '@domain/edition-selection.core';
 import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { api, readApiError } from '../api';
+import { isNotFoundError } from '../api-error.utils';
 import { replaceEntityBySlug, rewriteEntityWithSlug } from './optimistic.utils';
 
 const EDITIONS_WRITE_SCOPE = { id: 'editions-writes' } as const;
@@ -37,6 +38,25 @@ export function rollBackTheEditionCaches(
     return;
   }
   queryClient.setQueryData(editionKeys.current(), previousCurrent);
+}
+
+interface EditionCachesSnapshot {
+  readonly previousList: CachedEditionList | undefined;
+  readonly previousCurrent: CachedCurrentEdition | undefined;
+}
+
+function settleARefusedEditionWrite(
+  queryClient: QueryClient,
+  error: unknown,
+  snapshot: EditionCachesSnapshot | undefined,
+): void {
+  const isAlreadyGone = isNotFoundError(error);
+  if (isAlreadyGone) {
+    void queryClient.resetQueries({ queryKey: editionKeys.current(), exact: true });
+    void queryClient.resetQueries({ queryKey: editionKeys.list(), exact: true });
+    return;
+  }
+  rollBackTheEditionCaches(queryClient, snapshot?.previousList, snapshot?.previousCurrent);
 }
 
 function writeTheStatusIntoTheCurrentEdition(
@@ -172,7 +192,7 @@ export function useDeleteEdition(onFailure: (error: unknown) => void) {
       });
     },
     onError: (error, _variables, context) => {
-      rollBackTheEditionCaches(queryClient, context?.previousList, context?.previousCurrent);
+      settleARefusedEditionWrite(queryClient, error, context);
       onFailure(error);
     },
   });
@@ -210,7 +230,7 @@ export function useTransitionEditionStatus(onFailure: (error: unknown) => void) 
       return snapshot;
     },
     onError: (error, _variables, context) => {
-      rollBackTheEditionCaches(queryClient, context?.previousList, context?.previousCurrent);
+      settleARefusedEditionWrite(queryClient, error, context);
       onFailure(error);
     },
   });

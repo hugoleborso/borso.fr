@@ -2,7 +2,7 @@ import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
 import { Button } from '../components/atoms/Button';
-import { Card, CardBody } from '../components/atoms/Card';
+import { RaceReadState } from '../components/molecules/RaceReadState';
 import { WhenRead } from '../components/molecules/WhenRead';
 import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
@@ -17,10 +17,9 @@ import { EditionAnnouncement } from '../components/organisms/EditionAnnouncement
 import { FollowedRunnersStrip } from '../components/organisms/FollowedRunnersStrip';
 import { FollowSheet } from '../components/organisms/FollowSheet';
 import { buildLiveFeed } from '../components/organisms/live-feed.core';
-import { LiveFeed } from '../components/organisms/LiveFeed';
 import { LiveTabs } from '../components/organisms/LiveTabs';
 import { LiveTicker } from '../components/organisms/LiveTicker';
-import { PushAlertToggle } from '../components/organisms/PushAlertToggle';
+import { RaceFeedPanel } from '../components/organisms/RaceFeedPanel';
 import { RaceOverBanner } from '../components/organisms/RaceOverBanner';
 import {
   buildRunnerFocus,
@@ -91,7 +90,9 @@ export function SpectatorPage() {
   const ranked = standings.data?.standings.ranked ?? EMPTY_RANKED;
   const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_RELAY_RANKED;
   const areRunnersRead = standings.data !== undefined;
-  const isFeedRead = areRunnersRead && events.data !== undefined && passages.data !== undefined;
+  const isPositionRead = [events, passages, registrationSettings].every(
+    ({ data }) => data !== undefined,
+  );
   const everyEntry = [...ranked, ...relayRanked];
   const stations = registrationSettings.data?.registration.stations ?? EMPTY_STATIONS;
   const passageRows = passages.data?.passages ?? EMPTY_PASSAGES;
@@ -104,15 +105,10 @@ export function SpectatorPage() {
 
   return (
     <>
-      <Show when={currentEdition.isLoadingError}>
-        <div className="flex flex-col gap-4 p-4 sm:p-6">
-          <Card>
-            <CardBody className="font-mono text-[12px] text-danger">
-              {t('spectator.server-unreachable')}
-            </CardBody>
-          </Card>
-        </div>
-      </Show>
+      <RaceReadState
+        isReading={currentEdition.isPending}
+        hasFailed={currentEdition.isLoadingError}
+      />
       <Show when={isShowingAnnouncement(currentEdition.data !== undefined, edition)}>
         <EditionAnnouncement
           edition={edition}
@@ -165,7 +161,9 @@ export function SpectatorPage() {
             />
             <LiveTicker
               size="tall"
-              loopIndex={currentLoopIndex(raceEdition, raceClockMs)}
+              loopIndex={
+                isOver && !areRunnersRead ? null : currentLoopIndex(raceEdition, raceClockMs)
+              }
               msUntilTop={projectNextLoopBoundaryMs(raceEdition, raceClockMs) - raceClockMs}
               runnersInRace={areRunnersRead ? countStandingRunners(ranked) : null}
               isRaceOver={isOver}
@@ -205,6 +203,7 @@ export function SpectatorPage() {
                             loopDistanceMetres={raceEdition.gpx.distanceMeters}
                             loopFraction={progress.get(entry.runner.slug) ?? null}
                             isRaceOver={isOver}
+                            isPositionRead={isPositionRead}
                             follow={{
                               isFollowing,
                               isPending: toggleFollow.isPending,
@@ -256,14 +255,11 @@ export function SpectatorPage() {
                   </WhenRead>
                 ),
                 feed: (
-                  <>
-                    <div className="shrink-0 border-2 border-ink bg-forest p-3 text-paper">
-                      <PushAlertToggle scope="my-registration" />
-                    </div>
-                    <WhenRead isRead={isFeedRead}>
-                      <LiveFeed entries={feed} followedSlugs={followedSlugs} />
-                    </WhenRead>
-                  </>
+                  <RaceFeedPanel
+                    entries={feed}
+                    followedSlugs={followedSlugs}
+                    isRead={areRunnersRead && isPositionRead}
+                  />
                 ),
               }}
             />

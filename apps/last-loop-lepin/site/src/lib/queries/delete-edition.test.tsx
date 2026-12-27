@@ -15,12 +15,15 @@ const setupEdition = (slug: string) => ({
 async function openTheCurrentEdition(slugs: readonly string[], isListRead: boolean) {
   const remaining = slugs.map(setupEdition);
   const held: (() => void)[] = [];
-  vi.stubGlobal('fetch', async (_input: unknown, init?: RequestInit) => {
+  vi.stubGlobal('fetch', async (input: string | URL, init?: RequestInit) => {
     if (init?.method !== 'DELETE') return Response.json({ edition: remaining[0] ?? null });
     await new Promise<void>((resolve) => {
       held.push(resolve);
     });
-    remaining.shift();
+    const slug = String(input).split('/').at(-1);
+    const index = remaining.findIndex((edition) => edition.slug === slug);
+    if (index === -1) return Response.json({ error: 'edition-not-found' }, { status: 404 });
+    remaining.splice(index, 1);
     return Response.json({ currentEdition: remaining[0] ?? null });
   });
   const queryClient = new QueryClient();
@@ -90,6 +93,17 @@ describe('useDeleteEdition', () => {
     await page.answerNextDelete();
     await waitFor(() => {
       expect(page.currentSlug()).toBe('lepin-2028');
+    });
+  });
+
+  it('does not bring back an edition deleted twice before the first answer', async () => {
+    const page = await openTheCurrentEdition(['lepin-2026', 'lepin-2027'], false);
+    await page.deleteEdition('lepin-2026');
+    await page.deleteEdition('lepin-2026');
+    await page.answerNextDelete();
+    await page.answerNextDelete();
+    await waitFor(() => {
+      expect(page.currentSlug()).toBe('lepin-2027');
     });
   });
 

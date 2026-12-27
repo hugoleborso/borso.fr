@@ -15,6 +15,8 @@ Held by: `edition.controller.test.ts` › answers 400 ends-before-start, never 5
 Held by: `edition.service.test.ts` › createEdition answers EditionAlreadyExistsError to the second of two simultaneous creates
 - An edition that has started can no longer be deleted.
 Held by: `edition.service.test.ts` › removeSetupEdition refuses an edition that has already started
+- An edition started at the same instant is neither deleted nor rescheduled.
+Held by: `edition.service.test.ts` › never lets a write that %s an edition land on one started meanwhile
 - The schedule, the track and the name of an edition can change only while it
   is in setup.
 Held by: `edition.service.test.ts` › refuses to replace the schedule, the track or the name once the edition has started

@@ -5,13 +5,13 @@ import { computeSunriseSunset } from '../helpers/sun/sun.core';
 import { clearEditionPunchHistoryWithin } from '../punch/punch.service';
 import { clearEditionRoster } from '../runner/runner.service';
 import {
-  deleteEdition,
+  didDeleteEditionInSetup,
   findEditionBySlug,
   didInsertEdition,
   listEditions,
-  updateEditionSetup,
+  didUpdateEditionInSetup,
   runInOneTransaction,
-  updateEditionStatus,
+  didUpdateEditionStatus,
   upsertEdition,
 } from './edition.repository';
 import type { GpxMetadata, RaceEdition } from './edition.types';
@@ -183,7 +183,7 @@ export async function transitionEditionStatus(
   const edition = await getEdition(slug);
   addWideEventFields({ 'edition.to_status': status });
   if (edition.status === status) return;
-  await updateEditionStatus(slug, status);
+  if (!(await didUpdateEditionStatus(slug, status))) throw new EditionNotFoundError(slug);
 }
 
 export interface UpdateSetupEditionInput {
@@ -227,19 +227,22 @@ export async function replaceSetupEdition(
             startLatLng: newTrack.startLatLng,
           },
   };
-  await updateEditionSetup(slug, replaced);
+  if (!(await didUpdateEditionInSetup(slug, replaced))) throw new EditionNotInSetupError(slug);
   return replaced;
 }
 
 export async function removeSetupEdition(slug: string): Promise<RaceEdition | null> {
   const existing = await getEdition(slug);
   if (existing.status !== 'setup') throw new EditionNotInSetupError(slug);
+  const editions = await listEditions();
   await runInOneTransaction(async (executor) => {
+    if (!(await didDeleteEditionInSetup(executor, slug))) throw new EditionNotInSetupError(slug);
     await clearEditionPunchHistoryWithin(executor, slug);
     await clearEditionRoster(executor, slug);
-    await deleteEdition(executor, slug);
   });
-  return getCurrentEdition();
+  const nextCurrent = selectCurrentEdition(editions.filter((edition) => edition.slug !== slug));
+  addWideEventFields({ 'edition.next_current_slug': nextCurrent?.slug });
+  return nextCurrent;
 }
 
 export async function seedEdition(edition: RaceEdition): Promise<void> {

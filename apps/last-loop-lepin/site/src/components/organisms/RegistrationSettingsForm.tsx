@@ -82,6 +82,13 @@ export function RegistrationSettingsForm({
   });
   const values = useSelector(form.store, (state) => state.values);
   const invalidFields = new Set(listInvalidSettingsFields(values));
+  const setField: typeof form.setFieldValue = (...edit) => {
+    if (replaceSettings.isError) {
+      replaceSettings.reset();
+      onFailureChange(null);
+    }
+    form.setFieldValue(...edit);
+  };
   const isPriceInvalid = hasInvalidPrice(invalidFields);
 
   return (
@@ -114,7 +121,7 @@ export function RegistrationSettingsForm({
               kind="date-time"
               value={values.shotgunOpensAt}
               onValueChange={(value) => {
-                form.setFieldValue('shotgunOpensAt', value);
+                setField('shotgunOpensAt', value);
               }}
             />
           </div>
@@ -135,7 +142,7 @@ export function RegistrationSettingsForm({
                     className="min-h-12 min-w-12 short:min-h-11 font-display text-[24px] font-black"
                     aria-label={t('admin.config.decrease', { label: t(counter.labelKey) })}
                     onClick={() => {
-                      form.setFieldValue(
+                      setField(
                         counter.name,
                         stepCounter(
                           values[counter.name],
@@ -155,7 +162,7 @@ export function RegistrationSettingsForm({
                     className="min-h-12 min-w-12 short:min-h-11 font-display text-[24px] font-black"
                     aria-label={t('admin.config.increase', { label: t(counter.labelKey) })}
                     onClick={() => {
-                      form.setFieldValue(
+                      setField(
                         counter.name,
                         stepCounter(
                           values[counter.name],
@@ -183,7 +190,7 @@ export function RegistrationSettingsForm({
                   className="h-6 w-6 accent-[var(--color-forest)]"
                   checked={values.requiresLicenceOrPps}
                   onChange={(event) => {
-                    form.setFieldValue('requiresLicenceOrPps', event.target.checked);
+                    setField('requiresLicenceOrPps', event.target.checked);
                   }}
                 />
               </span>
@@ -191,13 +198,16 @@ export function RegistrationSettingsForm({
           </div>
         </Show>
         <Show when={selectedTab === 'payment'}>
-          <div className="grid grid-cols-2 items-end gap-3 short:gap-1">
+          <div
+            data-labels="beside-sideways"
+            className="grid grid-cols-2 items-end gap-3 short:gap-1"
+          >
             <FormField
               id="config-price"
               label={t('admin.config.price')}
               value={values.price}
               onValueChange={(value) => {
-                form.setFieldValue('price', value);
+                setField('price', value);
               }}
             />
             <FormField
@@ -205,7 +215,7 @@ export function RegistrationSettingsForm({
               label={t('admin.config.relay-price')}
               value={values.relayPrice}
               onValueChange={(value) => {
-                form.setFieldValue('relayPrice', value);
+                setField('relayPrice', value);
               }}
             />
           </div>
@@ -221,7 +231,7 @@ export function RegistrationSettingsForm({
               autoComplete="off"
               value={values.payeeIban}
               onValueChange={(value) => {
-                form.setFieldValue('payeeIban', value);
+                setField('payeeIban', value);
               }}
             />
           </div>
@@ -230,14 +240,17 @@ export function RegistrationSettingsForm({
             <ErrorText className="short:-my-1">{t('admin.config.invalid-iban')}</ErrorText>
           </Show>
           <ShrinkingGap />
-          <div className="grid grid-cols-2 items-end gap-3 short:gap-1">
+          <div
+            data-labels="beside-sideways"
+            className="grid grid-cols-2 items-end gap-3 short:gap-1"
+          >
             <FormField
               id="config-wero"
               label={t('admin.config.wero')}
               autoComplete="off"
               value={values.weroHandle}
               onValueChange={(value) => {
-                form.setFieldValue('weroHandle', value);
+                setField('weroHandle', value);
               }}
             />
             <FormField
@@ -247,7 +260,7 @@ export function RegistrationSettingsForm({
               autoComplete="off"
               value={values.whatsappUrl}
               onValueChange={(value) => {
-                form.setFieldValue('whatsappUrl', value);
+                setField('whatsappUrl', value);
               }}
             />
           </div>
@@ -261,7 +274,7 @@ export function RegistrationSettingsForm({
             stations={values.stations}
             locale={locale}
             onStationsChange={(stations) => {
-              form.setFieldValue('stations', stations);
+              setField('stations', stations);
             }}
           />
         </Show>
@@ -270,7 +283,7 @@ export function RegistrationSettingsForm({
             emails={values.organiserEmails}
             signedInEmail={signedInEmail}
             onEmailsChange={(emails) => {
-              form.setFieldValue('organiserEmails', emails);
+              setField('organiserEmails', emails);
             }}
           />
         </Show>

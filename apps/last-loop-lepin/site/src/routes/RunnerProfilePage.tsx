@@ -125,6 +125,11 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
                 passages={passages.data?.passages ?? EMPTY_PASSAGES}
                 loopFinishes={punchRows.filter((punch) => punch.voidedAt === null)}
                 nowMs={nowMs}
+                isPositionRead={
+                  passages.data !== undefined &&
+                  settings.data !== undefined &&
+                  punches.data !== undefined
+                }
               />
             ))}
             <WhenRead isRead={edition.data !== undefined && punches.data !== undefined}>

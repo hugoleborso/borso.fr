@@ -39,7 +39,7 @@ export function FormField({
 }: FormFieldProps) {
   return (
     <div
-      className="flex flex-col gap-1.5 short:in-data-[labels=beside]:flex-row short:in-data-[labels=beside]:items-center short:in-data-[labels=beside]:gap-2 short:in-data-[labels=beside]:[&>label]:w-24 short:in-data-[labels=beside]:[&>label]:shrink-0 short:gap-0.5 sideways:gap-0 short:in-data-[tight=true]:gap-0"
+      className="flex flex-col gap-1.5 sideways:in-data-[labels=beside-sideways]:flex-row sideways:in-data-[labels=beside-sideways]:items-center sideways:in-data-[labels=beside-sideways]:gap-2 sideways:in-data-[labels=beside-sideways]:[&>label]:w-24 sideways:in-data-[labels=beside-sideways]:[&>label]:shrink-0 short:in-data-[labels=beside]:flex-row short:in-data-[labels=beside]:items-center short:in-data-[labels=beside]:gap-2 short:in-data-[labels=beside]:[&>label]:w-24 short:in-data-[labels=beside]:[&>label]:shrink-0 short:gap-0.5 sideways:gap-0 short:in-data-[tight=true]:gap-0"
       style={style}
     >
       <Label htmlFor={id}>{label}</Label>

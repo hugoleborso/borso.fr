@@ -24,6 +24,12 @@ const GPX_STARTING_IN_BRITTANY = `<?xml version="1.0"?><gpx><trk><trkseg>
   <trkpt lat="48.115" lon="-1.675"><ele>45</ele></trkpt>
 </trkseg></trk></gpx>`;
 
+const RESCHEDULED = {
+  displayName: 'Rescheduled',
+  startsAt: new Date('2027-09-18T06:00:00Z'),
+  endsAt: new Date('2027-09-18T20:00:00Z'),
+};
+
 const MINIMAL_GPX = `<?xml version="1.0"?><gpx><trk><trkseg>
   <trkpt lat="45.55" lon="5.78"><ele>400</ele></trkpt>
   <trkpt lat="45.555" lon="5.785"><ele>500</ele></trkpt>
@@ -190,6 +196,37 @@ describe('edition.service', () => {
     await createRunner({ ...runnerWithBib, slug: 'runner-two' });
     expect((await listRunners('lepin-svc-cascade')).map((runner) => runner.bib)).toEqual([7]);
   });
+
+  it.each([
+    ['deletes', async (slug: string) => removeSetupEdition(slug)],
+    ['reschedules', async (slug: string) => replaceSetupEdition(slug, RESCHEDULED)],
+  ])(
+    'never lets a write that %s an edition land on one started meanwhile',
+    async (_what, write) => {
+      const slug = 'lepin-svc-start-race';
+      await createEdition(input(slug));
+      await createRunner({ editionSlug: slug, slug: 'runner-one', displayName: 'Runner One' });
+      await openConnectionsForConcurrentRequests();
+
+      const [started, written] = await runWithWritesToTableHeld(
+        'editions',
+        2,
+        async () => await Promise.allSettled([transitionEditionStatus(slug, 'live'), write(slug)]),
+      );
+
+      const remaining = await getAllEditions();
+      expect(remaining.map((edition) => edition.status)).toEqual(
+        started.status === 'fulfilled' ? ['live'] : [],
+      );
+      expect(await listRunners(slug)).toHaveLength(remaining.length);
+      expect(remaining[0]?.displayName).not.toBe(
+        written.status === 'rejected' ? RESCHEDULED.displayName : null,
+      );
+      expect([started.status, written.status]).toContain(
+        _what === 'deletes' ? 'rejected' : 'fulfilled',
+      );
+    },
+  );
 
   it('removeSetupEdition refuses an edition that has already started', async () => {
     await createEdition(input('lepin-svc-live-delete'));

@@ -155,8 +155,7 @@ function answerFor(pathname: string, world: World): unknown {
       },
     },
     '/api/admin/registrations': { registrations: [] },
-    [`/api/editions/${SLUG}/registration`]:
-      world.settings === undefined ? undefined : { registration: world.settings },
+    [`/api/editions/${SLUG}/registration`]: { registration: world.settings ?? SETTINGS },
     '/api/me/registration': { registration: world.registration ?? null },
     [`/api/editions/${SLUG}/runners`]: { runners: world.ranked.map((entry) => entry.runner) },
     [`/api/editions/${SLUG}/runners/alice/punches`]: { punches: [PUNCH] },
@@ -223,6 +222,9 @@ const untilDrawn = async () =>
     });
   });
 
+const listRefusedReads = () =>
+  queryClient.getQueryCache().findAll({ predicate: ({ state }) => state.status === 'error' });
+
 function openThenLoseReads(pathname: string, world: World): (path: string) => Promise<void> {
   const unread: string[] = [];
   openWithoutNetworkForWrites(pathname, { ...world, unread });
@@ -231,10 +233,7 @@ function openThenLoseReads(pathname: string, world: World): (path: string) => Pr
     await act(async () => {
       await queryClient.refetchQueries();
     });
-    const refused = queryClient
-      .getQueryCache()
-      .findAll({ predicate: ({ state }) => state.status === 'error' });
-    expect(refused.length).toBeGreaterThan(0);
+    expect(listRefusedReads().length).toBeGreaterThan(0);
     await untilDrawn();
   };
 }
@@ -498,6 +497,7 @@ describe('a write the network refuses', () => {
   const STANDINGS = `/api/standings/${SLUG}`;
   const EVENTS = `${STANDINGS}/events`;
   const REGISTRATIONS = '/api/admin/registrations';
+  const STATIONS = `/api/editions/${SLUG}/registration`;
   const PODIUM = `${STANDINGS}/podium`;
   const ROSTER = `/api/editions/${SLUG}/runners`;
   const PASSAGES = `/api/editions/${SLUG}/passages`;
@@ -515,6 +515,7 @@ describe('a write the network refuses', () => {
     [tabs.corrections, ROSTER, loading, french.admin.corrections.empty],
     [tabs.corrections, EVENTS, '—', '0 boucle'],
     [tabs.registrations, REGISTRATIONS, loading, french.admin.registrations.empty],
+    [tabs.config, `/api/admin/editions/${SLUG}/settings`, loading, french.admin.config.save],
     [tabs.punch, CURRENT_EDITION, loading, french.admin['no-active-edition']],
     [tabs.setup, CURRENT_EDITION, loading, french.admin.setup['create-action']],
   ])('does not announce as none, on « %s », what is not read', async (tab, path, said, unsaid) => {
@@ -557,12 +558,15 @@ describe('a write the network refuses', () => {
     expect(screen.queryByText(french['course-card']['no-runner'])).toBeNull();
   });
 
-  it.each([EVENTS, PASSAGES])('waits for %s before it draws the live feed', async (path) => {
-    openWithoutNetworkForWrites('/', { ...RACE_DAY, unread: [path] });
-    await waitFor(() => {
-      expect(screen.queryAllByText(loading)).toHaveLength(1);
-    });
-  });
+  it.each([EVENTS, PASSAGES, STATIONS])(
+    'waits for %s before it draws the live feed',
+    async (path) => {
+      openWithoutNetworkForWrites('/', { ...RACE_DAY, unread: [path] });
+      await waitFor(() => {
+        expect(screen.queryAllByText(loading)).toHaveLength(1);
+      });
+    },
+  );
 
   it('does not announce that no race is archived while the editions are not read', async () => {
     openWithoutNetworkForWrites('/archives', { ...RACE_DAY, unread: ['/api/editions'] });
@@ -582,7 +586,7 @@ describe('a write the network refuses', () => {
   it('does not count the punches of a runner while they are not read', async () => {
     openWithoutNetworkForWrites('/r/alice', { ...RACE_DAY, unread: [ALICE_PUNCHES] });
     expect(await screen.findByRole('heading', { name: 'Alice' })).toBeDefined();
-    expect(await screen.findByText(loading)).toBeDefined();
+    expect(await screen.findAllByText(loading)).toHaveLength(2);
     expect(screen.queryByText(/validée/)).toBeNull();
     expect(screen.queryByText(french['runner-profile']['no-loop'])).toBeNull();
   });
@@ -592,7 +596,7 @@ describe('a write the network refuses', () => {
     expect(await screen.findByText(loading)).toBeDefined();
     await waitFor(
       () => {
-        expect(queryClient.isFetching()).toBe(0);
+        expect(listRefusedReads()).toHaveLength(1);
       },
       { timeout: 3000 },
     );
@@ -614,6 +618,9 @@ describe('a write the network refuses', () => {
     ['/', STANDINGS, RACE_DAY, 'Alice'],
     ['/archives', PODIUM, FINISHED_RACE, /4 partant/],
     [`/archives/${SLUG}`, STANDINGS, FINISHED_RACE, 'Alice'],
+    [`/archives/${SLUG}`, EVENTS, FINISHED_RACE, 'Alice'],
+    [`/archives/${SLUG}`, `/api/editions/${SLUG}`, FINISHED_RACE, 'Alice'],
+    ['/', CURRENT_EDITION, RACE_DAY, 'Alice'],
   ])('keeps on %s what was read of %s when a later read fails', async (page, path, world, read) => {
     const loseRead = openThenLoseReads(page, world);
     const before = (await screen.findAllByText(read)).length;
@@ -621,6 +628,7 @@ describe('a write the network refuses', () => {
     await loseRead(path);
     expect(screen.queryAllByText(read).length).toBeGreaterThanOrEqual(before);
     expect(screen.queryByText(loading)).toBeNull();
+    expect(screen.queryByText(french.archives['standings-unavailable'])).toBeNull();
     expect(screen.queryByText(french.spectator['server-unreachable'])).toBeNull();
   });
 
@@ -653,6 +661,46 @@ describe('a write the network refuses', () => {
     expect(screen.queryByText('0/1')).toBeNull();
   });
 
+  it.each([PASSAGES, STATIONS])(
+    'does not place a runner on the loop before %s is read',
+    async (path) => {
+      openWithoutNetworkForWrites('/r/alice', { ...RACE_DAY, unread: [path] });
+      expect(await screen.findByRole('heading', { name: 'Alice' })).toBeDefined();
+      await untilDrawn();
+      expect(screen.getByText(loading)).toBeDefined();
+      expect(screen.queryByRole('list', { name: /oucle/ })).toBeNull();
+    },
+  );
+
+  it('does not say which loop a finished race reached while its standings are not read', async () => {
+    openWithoutNetworkForWrites('/', { ...FINISHED_RACE, unread: [STANDINGS] });
+    expect((await screen.findByText(french.live.ticker.loop)).parentElement?.textContent).toBe(
+      `${french.live.ticker.loop}—`,
+    );
+  });
+
+  it.each(['/', `/archives/${SLUG}`])(
+    'says that %s is loading until its race is read',
+    async (page) => {
+      openWithoutNetworkForWrites(page, { ...FINISHED_RACE, unread: [CURRENT_EDITION, STANDINGS] });
+      expect(await screen.findByText(loading)).toBeDefined();
+      expect(
+        await screen.findByText(french.spectator['server-unreachable'], {}, { timeout: 3000 }),
+      ).toBeDefined();
+      expect(screen.queryByText(loading)).toBeNull();
+    },
+  );
+
+  it('draws an archived race whose passages are not read without its feed nor the runner on the loop', async () => {
+    openWithoutNetworkForWrites(`/archives/${SLUG}`, { ...FINISHED_RACE, unread: [PASSAGES] });
+    expect(await screen.findAllByText('Alice')).not.toHaveLength(0);
+    await untilDrawn();
+    expect(screen.getAllByText(loading)).toHaveLength(1);
+    await userEvent.click(screen.getByRole('tab', { name: 'Fil' }));
+    expect(screen.getAllByText(loading).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Boucle 1/)).toBeNull();
+  });
+
   it('says that a runner the server does not know is missing', async () => {
     openWithoutNetworkForWrites('/r/nobody', RACE_DAY);
     expect(
@@ -679,6 +727,16 @@ describe('a write the network refuses', () => {
     await loseNetwork();
     expect(await readAlert()).toBe(french.admin.config['save-failed']);
     await tap(french.admin.config.save);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('forgets that the settings were not saved once a field changes', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', { ...RACE_DAY, settings: SETTINGS });
+    await tap(tabs.config);
+    await tap(french.admin.config.save);
+    await loseNetwork();
+    expect(await readAlert()).toBe(french.admin.config['save-failed']);
+    await tap(/Augmenter.*olo/);
     expect(screen.queryByRole('alert')).toBeNull();
   });
 

@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { editionsTable, gpxMetadataSchema, isEditionStatus } from './edition.schema';
 import type { EditionStatus, RaceEdition } from './edition.types';
@@ -105,12 +105,27 @@ export async function listEditions(): Promise<readonly RaceEdition[]> {
   return rows.map((row) => rowToEdition(row));
 }
 
-export async function updateEditionStatus(slug: string, status: EditionStatus): Promise<void> {
-  await getDatabase().update(editionsTable).set({ status }).where(eq(editionsTable.slug, slug));
+export async function didUpdateEditionStatus(
+  slug: string,
+  status: EditionStatus,
+): Promise<boolean> {
+  const updated = await getDatabase()
+    .update(editionsTable)
+    .set({ status })
+    .where(eq(editionsTable.slug, slug))
+    .returning({ slug: editionsTable.slug });
+  return updated.length > 0;
 }
 
-export async function updateEditionSetup(slug: string, edition: RaceEdition): Promise<void> {
-  await getDatabase()
+function matchEditionStillInSetup(slug: string) {
+  return and(eq(editionsTable.slug, slug), eq(editionsTable.status, 'setup'));
+}
+
+export async function didUpdateEditionInSetup(
+  slug: string,
+  edition: RaceEdition,
+): Promise<boolean> {
+  const updated = await getDatabase()
     .update(editionsTable)
     .set({
       displayName: edition.displayName,
@@ -121,11 +136,20 @@ export async function updateEditionSetup(slug: string, edition: RaceEdition): Pr
       intervalMinutes: edition.intervalMinutes,
       gpx: JSON.stringify(edition.gpx),
     })
-    .where(eq(editionsTable.slug, slug));
+    .where(matchEditionStillInSetup(slug))
+    .returning({ slug: editionsTable.slug });
+  return updated.length > 0;
 }
 
-export async function deleteEdition(executor: DatabaseExecutor, slug: string): Promise<void> {
-  await executor.delete(editionsTable).where(eq(editionsTable.slug, slug));
+export async function didDeleteEditionInSetup(
+  executor: DatabaseExecutor,
+  slug: string,
+): Promise<boolean> {
+  const deleted = await executor
+    .delete(editionsTable)
+    .where(matchEditionStillInSetup(slug))
+    .returning({ slug: editionsTable.slug });
+  return deleted.length > 0;
 }
 
 /**
