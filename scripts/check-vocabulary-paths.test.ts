@@ -352,6 +352,8 @@ describe('check-vocabulary-paths.sh', () => {
       "  it.runIf(HAS_DATABASE)(titleOf('a computed title'), () => {});",
       "  it('refuses a thing after a computed title', () => {\n    expect(read('a text after it')).toBe(1);\n  });",
       "  it.each(tableOf(KIND)('wide'))('refuses a thing of a %s table', () => {});",
+      "  it.skipIf(IS_CI).each([1])('refuses a thing chained after %s', () => {});",
+      "  it('refuses a thing that isn\\'t named', () => {});",
       "  it.todo('names a thing later');",
       '});',
     ].join('\n');
@@ -377,6 +379,8 @@ describe('check-vocabulary-paths.sh', () => {
     expect(withTitle('a computed title')).toBe(1);
     expect(withTitle('refuses a thing of a %s table')).toBe(0);
     expect(withTitle('wide')).toBe(1);
+    expect(withTitle('refuses a thing chained after %s')).toBe(0);
+    expect(withTitle("refuses a thing that isn't named")).toBe(0);
     expect(withTitle('groups things')).toBe(1);
     expect(withTitle('names a thing later')).toBe(1);
   });
