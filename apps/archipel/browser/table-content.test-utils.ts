@@ -271,13 +271,21 @@ export function describeTableContentOn(viewport: ViewportSize): void {
           for (const count of AWARD_COUNTS) {
             const revision = table.read().revision + 1;
             await table.show({ ...giveAwards(opening, holder, count, 1), revision });
+            const shown = async () =>
+              (await measurePanels(table.page))
+                .filter(({ awards, marks }) => awards + marks > 0)
+                .map(({ seat, awards, marks }) => ({ seat, awards, marks }));
+            const expected = [
+              { seat: 1, awards: holder === 1 ? count : 0, marks: 1 },
+              { seat: 2, awards: holder === 2 ? count : 0, marks: 0 },
+            ].filter(({ awards, marks }) => awards + marks > 0);
+            await expect.poll(shown, { timeout: 10_000 }).toEqual(expected);
+            await waitUntilStill(table.page);
             const panels = await measurePanels(table.page);
             sizes.add(JSON.stringify(panels.map(({ size }) => size)));
             expect(panels).toHaveLength(seatCount - 1);
             expect(panels.flatMap(({ faults }) => faults)).toEqual([]);
             expect(Math.min(...panels.map(({ cards }) => cards))).toBeGreaterThanOrEqual(10);
-            expect(panels.find(({ seat }) => seat === holder)?.awards).toBe(count);
-            expect(panels.filter(({ marks }) => marks > 0).map(({ seat }) => seat)).toEqual([1]);
           }
         }
         expect(sizes.size).toBe(1);
