@@ -396,3 +396,8 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 03:29] `fix-lastloop` the replay scripts hard-set W and default DB to the validator's own database, and their fresh helper deletes every edition of whatever DB names (where: scratchpad visual-edition-changed-by-two-organisers lib.sh:5)
 - [2026-12-27 03:29] `fix-lastloop` the named test sent the rename second only, and row 04b, the other order, reached the browser check (where: docs/features/last-loop-lepin/edition-changed-by-two-organisers/spec/spec.md behaviour 4)
 - [2026-12-27 03:29] `main` the operator could not understand the tab: it was sent without /humanizer, and it proposed a question in the spec instead of code (where: artifact 40c58d5d, tab Éradication)
+- [2026-12-27 03:37] `fix-pragma` a run limited to 58 test files printed 1289 lines of coverage errors, none about a touched file (where: vitest run --project core --coverage <touched files>, from apps/pragma)
+- [2026-12-27 03:37] `fix-pragma` the folder given to this agent already held 40 files of an earlier agent, server file copies included (where: /tmp/claude-0/s/407491191301/scratchpad/fix-pragma/)
+- [2026-12-27 03:38] `bot-lock` a bot whose offer expired on a silent player wrote up to 9 moves in one request, all at the same instant, with no planted defect (where: apps/archipel/api/src/play/play.service.ts advanceGame, origin/main 8ea69dfb2, stepped-clock games on local Postgres)
+- [2026-12-27 03:38] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/simultaneous-writes)
+- [2026-12-27 03:40] `main` the operator found this session renamed without their accord (where: set_session_title on this session)

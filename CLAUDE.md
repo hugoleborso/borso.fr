@@ -47,6 +47,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 
 - borso.fr is the operator's personal project, on personal time. The Notion, Slack, Gmail, Google Drive and Calendar connectors belong to their employer. Never write to them from this repo. Read one only when the operator names it, and keep what this repo produces inside this repo.
 - Never merge to `main` without the operator's go for that feature, given at the end of its spec or in his own message. A merge deploys every changed app to prod, in parallel. Two standing exceptions, each once CI is green. `.github/workflows/kaizen-merge.yml` merges and deploys a `kaizen` pull request, which `/after-task-kaizen` opens as a draft when it is strategic. Merge a fix the operator ordered, such as "Fix main", once `scripts/pr/deploy-fanout.ts` prints no application.
+- Never rename a session without the operator's accord. The title given at its creation, and the ending `/check-feature-success` writes on its own session, are the two he already agreed to.
 - Never run a deploy locally. Call reserved names through `run` (`pnpm --filter <pkg> run deploy`, same for `destroy`).
 - English in identifiers, schemas, comments, commits and specs. Visible text goes through i18n, in each locale the app's `i18n.setup.ts` declares. Translate the operator's French or slang before it reaches code.
 - Product invariants, on every screen of every app, phone and desktop, mockups and specs included (`docs/standards/05-frontend-architecture.md`):

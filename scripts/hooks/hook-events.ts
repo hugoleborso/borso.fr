@@ -1,4 +1,5 @@
 // @FollowsBlueprint core-lookup-table
+import { sessionTitleIsTheOperators } from './checks/session-title-is-the-operators.core.ts';
 import type { Check, HookEvent } from './check.core.ts';
 import { agentAfterRoute } from './checks/agent-after-route.core.ts';
 import { agentRunsInWorktree } from './checks/agent-runs-in-worktree.core.ts';
@@ -65,6 +66,7 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     worktreeAgentStartsOnBranch,
     specBriefRunsASkill,
     noRelayedMergeClearance,
+    sessionTitleIsTheOperators,
     kaizenSweepIsSeeded,
     mockupReadsVisualRules,
     mockupCopy,
