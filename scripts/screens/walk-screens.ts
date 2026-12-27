@@ -14,7 +14,7 @@ const STEP_TIMEOUT_MS = 10_000;
 const SETTLED_AGAIN_MS = 200;
 const LAST_RETRY_MS = 1500;
 const SERVER_FAILURE = 500;
-const STOPS_ANSWERING = 'stops answering';
+const LEAVES = 'freezes, crashes or reloads on its own';
 const FRAME_LIMIT_MS = 500;
 const VISIT_LIMIT_MS = 120_000;
 const CLOSE_LIMIT_MS = 5000;
@@ -155,7 +155,7 @@ async function listFailures(
 
 function describeFailure(error: unknown): string {
   const text = stripVTControlCharacters(String(error));
-  if (/context was destroyed|Target crashed/u.test(text)) return STOPS_ANSWERING;
+  if (/context was destroyed|Target crashed/u.test(text)) return LEAVES;
   const awaited = /waiting for (.*)/u.exec(text)?.[1];
   return awaited === undefined ? (text.split('\n')[0] ?? text) : `finds no ${awaited}`;
 }
@@ -293,10 +293,7 @@ async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
   const isAnswering =
     (await isDoneWithin(walking, visitLimitMs)) &&
     (await isDoneWithin(page.evaluate('undefined'), STEP_TIMEOUT_MS));
-  const faults = new Set([
-    ...(isAnswering ? wrong : [STOPS_ANSWERING]),
-    ...describeUnanswered(server),
-  ]);
+  const faults = new Set([...(isAnswering ? wrong : [LEAVES]), ...describeUnanswered(server)]);
   const { name, data } = visit;
   for (const fault of faults)
     walked.found.push({

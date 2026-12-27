@@ -320,33 +320,33 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     return found;
   };
   const readDrawnBox = (element: Element): Box => {
-    const drawn = [...element.querySelectorAll('svg svg *')].filter(
-      (shape) => shape instanceof SVGGraphicsElement && !(shape instanceof SVGSVGElement),
+    const shapes = [...element.querySelectorAll('*')].filter(
+      (shape) =>
+        shape instanceof SVGGraphicsElement &&
+        !shape.matches('svg,g,a,switch') &&
+        shape.closest('defs,symbol,clipPath,mask,pattern,marker') === null,
     );
-    if (!(element instanceof SVGGElement) || drawn.length === 0)
-      return element.getBoundingClientRect();
-    const boxes = [...element.querySelectorAll('image,path,polygon,ellipse,circle,rect,text')].map(
-      (shape) => {
-        const crop = shape.parentElement?.closest('svg svg');
-        const matrix =
-          crop?.parentElement instanceof SVGGraphicsElement
-            ? crop.parentElement.getScreenCTM()
-            : null;
-        if (!(crop instanceof SVGSVGElement) || matrix === null)
-          return shape.getBoundingClientRect();
-        const { x, y, width, height } = crop;
-        const [left, top] = [x.baseVal.value, y.baseVal.value];
-        const corner = new DOMPoint(left, top).matrixTransform(matrix);
-        const far = new DOMPoint(left + width.baseVal.value, top + height.baseVal.value);
-        const { x: right, y: bottom } = far.matrixTransform(matrix);
-        return intersect(shape.getBoundingClientRect(), {
-          left: corner.x,
-          top: corner.y,
-          right,
-          bottom,
-        });
-      },
-    );
+    const isCropped = shapes.some((shape) => shape.parentElement?.closest('svg svg') !== null);
+    if (!(element instanceof SVGGElement) || !isCropped) return element.getBoundingClientRect();
+    const boxes = shapes.map((shape) => {
+      const crop = shape.parentElement?.closest('svg svg');
+      const matrix =
+        crop?.parentElement instanceof SVGGraphicsElement
+          ? crop.parentElement.getScreenCTM()
+          : null;
+      if (!(crop instanceof SVGSVGElement) || matrix === null) return shape.getBoundingClientRect();
+      const { x, y, width, height } = crop;
+      const [left, top] = [x.baseVal.value, y.baseVal.value];
+      const corner = new DOMPoint(left, top).matrixTransform(matrix);
+      const far = new DOMPoint(left + width.baseVal.value, top + height.baseVal.value);
+      const { x: right, y: bottom } = far.matrixTransform(matrix);
+      return intersect(shape.getBoundingClientRect(), {
+        left: corner.x,
+        top: corner.y,
+        right,
+        bottom,
+      });
+    });
     return {
       left: Math.min(...boxes.map(({ left }) => left)),
       top: Math.min(...boxes.map(({ top }) => top)),
@@ -428,13 +428,6 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       own.height >= heightOf(whole) - EDGE_PX * 2
     );
   };
-  const isDrawnAgain = ({ element, isText, readBox }: Target, cover: Element): boolean => {
-    if (!isText || cover.textContent.trim() !== element.textContent.trim()) return false;
-    const [own, other] = [readBox(), cover.getBoundingClientRect()];
-    const across = Math.abs(own.left + own.right - other.left - other.right) / 2;
-    const down = Math.abs(own.top + own.bottom - other.top - other.bottom) / 2;
-    return across <= widthOf(own) / 2 && down <= heightOf(own) / 2;
-  };
   const listPoints = (box: Box, isText: boolean, isCentreOnly: boolean): [number, number][] => {
     const [width, height] = [widthOf(box), heightOf(box)];
     const [x, y] = [box.left + width / 2, box.top + height / 2];
@@ -464,7 +457,7 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     const covers = points
       .map(([x, y]) => findCover(target.element, x, y))
       .filter((cover) => cover !== null)
-      .filter((cover) => !isUnderItsTile(target, cover) && !isDrawnAgain(target, cover));
+      .filter((cover) => !isUnderItsTile(target, cover));
     const [cover] = covers;
     return cover === undefined
       ? null

@@ -95,13 +95,28 @@ describe('scanLayout', () => {
     ],
     [
       'covered',
-      'a number beside the same number',
-      '<div style="position:relative"><p style="position:absolute;margin:0">12</p><p style="position:absolute;margin:0;left:12px">12</p></div>',
+      'a text over its own copy',
+      '<div style="position:relative"><p style="position:absolute;margin:0">Total 12</p><p style="position:absolute;margin:0;top:5px">Total 12</p></div>',
     ],
     [
       'cut',
       'a cropped picture its frame cuts',
       '<div style="width:100px;height:100px;overflow:hidden"><svg width="200" height="100"><g role="button" aria-label="Tile"><svg x="80" y="10" width="60" height="40" viewBox="400 0 60 40"><rect width="900" height="300" fill="green"></rect></svg></g></svg></div>',
+    ],
+    [
+      'cut',
+      'a cropped use its frame cuts',
+      '<div style="width:100px;height:100px;overflow:hidden"><svg width="200" height="100"><g role="button" aria-label="Tile"><svg x="80" y="10" width="60" height="40"><defs><rect id="r" width="60" height="40"></rect></defs><use href="#r"></use></svg></g></svg></div>',
+    ],
+    [
+      'cut',
+      'a cropped line its frame cuts',
+      '<div style="width:100px;height:100px;overflow:hidden"><svg width="200" height="100"><g role="button" aria-label="Tile"><svg x="80" y="10" width="60" height="40"><line x2="60" y2="40" stroke="green"></line></svg></g></svg></div>',
+    ],
+    [
+      'cut',
+      'a cropped polyline its frame cuts',
+      '<div style="width:100px;height:100px;overflow:hidden"><svg width="200" height="100"><g role="button" aria-label="Tile"><svg x="80" y="10" width="60" height="40"><polyline points="0,0 60,40" stroke="green"></polyline></svg></g></svg></div>',
     ],
     [
       'covered',
@@ -183,10 +198,6 @@ describe('scanLayout', () => {
     [
       'a time axis whose rows go on to the side',
       `<div data-scrolls-sideways style="height:100px;width:200px;overflow:auto"><ul><li style="white-space:nowrap">A row far too long for its narrow list</li>${rows(9, 50)}</ul></div>`,
-    ],
-    [
-      'a tile drawn again, larger, over itself',
-      '<div style="position:relative"><p style="position:absolute;margin:0">12</p><p style="position:absolute;margin:0;top:2px;font-size:18px">12</p></div>',
     ],
     [
       'a control drawn from a cropped sheet of pictures',

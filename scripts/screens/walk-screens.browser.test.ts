@@ -151,7 +151,7 @@ describe('walkScreens', () => {
   it('names a page that stops answering, and ends', async () => {
     const stuck = '<p>Home</p><script>setTimeout(() => { for (;;); }, 50)</script>';
     const { faults } = await walkPage(stuck, {}, 3000);
-    expect(faults).toEqual(['did not open: stops answering']);
+    expect(faults).toEqual(['did not open: freezes, crashes or reloads on its own']);
   });
 
   it.each([
@@ -168,7 +168,7 @@ describe('walkScreens', () => {
       ],
     });
     expect([...new Set(found.map(({ screen: name, measure }) => `${name}: ${measure}`))]).toEqual([
-      'stuck: stops answering',
+      'stuck: freezes, crashes or reloads on its own',
     ]);
     expect(measured).toHaveLength(12);
   });
