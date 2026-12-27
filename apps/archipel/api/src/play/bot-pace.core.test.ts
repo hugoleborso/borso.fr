@@ -91,6 +91,15 @@ describe('selectBotMoment', () => {
     expect(selectBotMoment(rush, played.slice(1), 2)).toBe(shift(1400 + BOT_REST_MILLISECONDS));
   });
 
+  it('ignores a seat taken back, which moves nothing on the board', () => {
+    const resumed: ServerEvent = { type: 'seat-resumed', seat: 0 };
+    const newTurn: GameState = { ...makeMainPhase(1), phase: 'roll' };
+    const turnEnded = [recordOf(BOT, { type: 'end-turn' }), recordOf(CLOCK, resumed)];
+    expect(selectBotMoment(newTurn, turnEnded, 2)).toBe(shift(BOT_REST_BETWEEN_TURNS_MILLISECONDS));
+    const rushed = [recordOf(BOT, ROAD), recordOf(CLOCK, resumed, 1000)];
+    expect(selectBotMoment(makeRushGame(), rushed, 2)).toBe(shift(BOT_REST_MILLISECONDS));
+  });
+
   it('still rests before answering an offer a player just made in a rush', () => {
     const offerTrade: Action = {
       type: 'offer-trade',

@@ -18,15 +18,16 @@ This spec was written after the code, for the pull request.
 
 1. The record of a bot's move is refused until the last move has rested, 1.5 s
    after a move and 2.5 s after a roll or between two turns, whichever code asks
-   for it.
+   for it. A seat taken back is not a move, so it changes no rest. A seat taken
+   over by its bot counts as a move.
 2. A bot whose offer expired on a silent player plays one move, then rests like
    any other.
 3. Three clients that wake the server at the same moment get one bot move.
 4. Three entries need no rest: the answer to a question another bot just
    answered, the close of the bot's own expired offer, and a steal with one
    victim. A bot due for one of them cannot play another move with it.
-5. In a live rush the rest runs from the last bot move or roll, so a fast player
-   never starves the bots.
+5. In a live rush the rest runs from the last bot move or the last event of the
+   clock, a roll above all, so a fast player never starves the bots.
 6. A refused move leaves the game as it was, and the wide event of the request
    counts it in `play.bot_moves_too_soon`.
 

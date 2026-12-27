@@ -85,17 +85,21 @@ function isPlayedByHand(record: ActionRecord): boolean {
   return record.actor.kind === 'seat';
 }
 
+function isSeatTakenBack(record: ActionRecord): boolean {
+  return record.action.type === 'seat-resumed';
+}
+
 function computeBotMoment(
   state: GameState,
   records: readonly ActionRecord[],
   last: ActionRecord,
   seat: SeatIndex,
 ): number {
-  const paced =
-    state.phase === 'rush-live'
-      ? (records.findLast((record) => !isPlayedByHand(record)) ?? last)
-      : last;
-  return Math.max(computeRestedAt(state, paced), ...listOfferMoments(state, records, seat));
+  const isRush = state.phase === 'rush-live';
+  const paced = records.findLast(
+    (record) => !isSeatTakenBack(record) && !(isRush && isPlayedByHand(record)),
+  );
+  return Math.max(computeRestedAt(state, paced ?? last), ...listOfferMoments(state, records, seat));
 }
 
 // @FollowsBlueprint core-decision

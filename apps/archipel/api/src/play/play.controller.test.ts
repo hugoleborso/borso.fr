@@ -59,6 +59,7 @@ const conflictFieldsSchema = z.looseObject({
   conflict_retries: z.number().optional(),
   conflict_retries_exhausted: z.boolean().optional(),
 });
+const refusedMoveSchema = z.looseObject({ 'play.bot_moves_too_soon': z.number() });
 const productEventSchema = z.object({
   event: z.string(),
   mode: z.string(),
@@ -540,7 +541,14 @@ describe('play controller (back-e2e)', () => {
       ],
     });
     vi.setSystemTime(START_MOMENT.getTime() + LATE_WAKE_MILLISECONDS);
+    const write = vi.spyOn(process.stdout, 'write');
     const woken = await advance(code, started.view.revision, token);
+    const refusals = write.mock.calls.flatMap(([line]) => {
+      const wake = refusedMoveSchema.safeParse(JSON.parse(String(line)));
+      return wake.success ? [wake.data['play.bot_moves_too_soon']] : [];
+    });
+    write.mockRestore();
+    expect(refusals).toStrictEqual([1]);
     expect(woken.log.slice(started.log.length)).toMatchObject([
       { actor: { kind: 'bot', seat: BOT_SEAT }, action: { type: 'buy-development-card' } },
       { actor: { kind: 'clock' }, action: { type: 'offer-expired' } },

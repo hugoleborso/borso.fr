@@ -16,6 +16,9 @@ Held by: `play.controller.test.ts` › freezes a game nobody seated wakes, and l
   turns.
 Held by: `bot-pace.core.test.ts` › rests after the last move, whoever made it, longer after a roll and between two turns
 
+- A seat taken back is not a move, so it neither starts nor shortens the rest of a bot.
+Held by: `bot-pace.core.test.ts` › ignores a seat taken back, which moves nothing on the board
+
 - A bot's record is written only once the last move has rested, whoever asks for it, except the
   answer another bot just gave, the close of its own expired offer and a steal with one victim.
 Held by: `record-draft.core.test.ts` › writes no second move of a bot before the first has rested, whoever asks for it
@@ -29,8 +32,8 @@ Held by: `play.controller.test.ts` › plays one bot move per wake, however late
 - Bots that owe an answer to the same question answer in the same wake.
 Held by: `play.controller.test.ts` › has two bots answer one offer in the same wake
 
-- In a live rush the rest runs from the last bot move or roll, so a fast player never starves
-  the bots.
+- In a live rush the rest runs from the last bot move or event of the clock, so a fast
+  player never starves the bots.
 Held by: `bot-pace.core.test.ts` › counts the rest of a live rush from the last bot move or roll, so a fast player never starves the bots
 
 - In a live rush the bot that moved least recently goes first.
