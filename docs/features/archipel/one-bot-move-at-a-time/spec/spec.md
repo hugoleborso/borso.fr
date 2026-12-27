@@ -40,8 +40,8 @@ This spec was written after the code, for the pull request.
 | Bot moves under 1.5 s after the one before, outside the entries of behaviour 4, over the bot games of a week | unknown in production, 178 of 210 when the old defect is planted on `main` | 0 |
 
 Read it in the log group `/aws/lambda/archipel-prod-api`, from `play.records` and
-`game.map_seed`. Sort
-the records of one game by moment and leave out each `seat-resumed`. When
+`game.map_seed`. Take the events of one game in the order of `game.revision`, never by
+moment, because two requests can overlap. Leave out each `seat-resumed`. When
 `game.mode` is `rush`, leave out the records of a `seat` too, as behaviour 5 says. A
 `bot` record under 1.5 s after the record before it is a miss, unless it is one of
 these:
