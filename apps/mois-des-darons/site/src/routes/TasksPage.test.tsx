@@ -126,6 +126,13 @@ async function proposeTitle(title: string) {
   return within(screen.getByRole('dialog'));
 }
 
+async function comeBackToTheWindow(): Promise<void> {
+  await act(async () => {
+    document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+    await Promise.resolve();
+  });
+}
+
 // @FollowsBlueprint test-jsdom-gap-stub
 beforeAll(() => {
   HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
@@ -371,10 +378,7 @@ describe('TasksPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Changer les draps/u }));
     expect(window.location.search).toContain('tache=voting');
     answer('GET /api/tasks', [200, { tasks: [] }]);
-    await act(async () => {
-      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
-      await Promise.resolve();
-    });
+    await comeBackToTheWindow();
     await vi.waitFor(() => {
       expect(window.location.search).toBe('?ecran=taches&vue=au-vote');
     });
@@ -417,6 +421,29 @@ describe('TasksPage', () => {
     expect(screen.getByRole('dialog', { name: 'Trier ses papiers' })).toBeTruthy();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(readSentBody('POST')).toBeUndefined();
+  });
+
+  it('drops from the question a task deleted meanwhile, then gives back what was typed', async () => {
+    const twin = { ...VOTING, id: 'twin', title: 'Changer ses draps' };
+    const { answer } = visitTasks({
+      answers: { 'GET /api/tasks': [200, { tasks: [...TASKS, twin] }] },
+    });
+    const sheet = await proposeTitle('Changer des draps');
+    expect(sheet.getByRole('button', { name: /Changer les draps/u })).toBeTruthy();
+
+    answer('GET /api/tasks', [200, { tasks: [ADOPTED, twin] }]);
+    await comeBackToTheWindow();
+    await vi.waitFor(() => {
+      expect(sheet.queryByRole('button', { name: /Changer les draps/u })).toBeNull();
+    });
+    expect(sheet.getByRole('button', { name: /Changer ses draps/u })).toBeTruthy();
+
+    answer('GET /api/tasks', [200, { tasks: [ADOPTED] }]);
+    await comeBackToTheWindow();
+    expect((await sheet.findByLabelText<HTMLInputElement>('Titre')).value).toBe(
+      'Changer des draps',
+    );
+    expect(sheet.getByLabelText<HTMLInputElement>('Détail (facultatif)').value).toBe('Au garage');
   });
 
   it('sends the proposal as typed when the member insists', async () => {

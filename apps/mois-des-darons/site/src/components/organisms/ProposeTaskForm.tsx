@@ -30,7 +30,7 @@ interface ProposeTaskFormProps {
 
 interface ProposalDoubt {
   readonly proposal: TaskProposalValues;
-  readonly similarTasks: readonly Task[];
+  readonly similarTaskIds: readonly string[];
 }
 
 // @FollowsBlueprint organism-form
@@ -61,15 +61,19 @@ export function ProposeTaskForm({
         return;
       }
       proposeTask.reset();
-      setDoubt({ proposal, similarTasks });
+      setDoubt({ proposal, similarTaskIds: similarTasks.map(({ id }) => id) });
     },
   });
   const values = useSelector(form.store, (state) => state.values);
 
-  if (doubt !== null) {
+  const similarTasks = (doubt?.similarTaskIds ?? []).flatMap(
+    (taskId) => tasks.find(({ id }) => id === taskId) ?? [],
+  );
+
+  if (doubt !== null && similarTasks.length > 0) {
     return (
       <SimilarTasksQuestion
-        similarTasks={doubt.similarTasks}
+        similarTasks={similarTasks}
         doneTaskIds={doneTaskIds}
         now={now}
         failure={proposeTask.error}

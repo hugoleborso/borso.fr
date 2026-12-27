@@ -8,7 +8,7 @@ A member of Mois des darons who proposes a task that already exists sees it befo
 
 1. `Proposer` on a title that looks like an existing task sends nothing. The sheet shows `Elle existe peut-être déjà`, the tasks it looks like, `Ne pas proposer` and `Proposer quand même`.
 2. The tasks shown are at most 3, the closest first, whatever their status. Each row is the one of the task list, so it tells the points, the time left or why the task was discarded.
-3. A tap on one of them closes the proposal and opens that task.
+3. A tap on one of them closes the proposal and opens that task. The rows follow the list: a task deleted meanwhile leaves the question, and once none is left the fields come back as they were typed.
 4. `Ne pas proposer` closes the sheet and sends nothing. It is greyed while a proposal is on its way.
 5. `Proposer quand même` sends the proposal as it was typed, detail and limit included. A failure, being offline included, shows in the sheet, which stays open. Nothing is kept to be sent later. The answer to a proposal whose sheet was closed closes no other sheet.
 6. A title that looks like no task is sent at once, as before.

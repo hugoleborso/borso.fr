@@ -22,3 +22,7 @@
 2026-12-27	api-change-needs-validation	refuse	1
 2026-12-27	gh-pr-create	refuse	1
 2026-12-27	no-swallowed-push	refuse	1
+2026-12-27	agent-work-folder	acted	1
+2026-12-27	api-change-needs-validation	refuse	1
+2026-12-27	screens-shown	block	1
+2026-12-27	worktree-dependencies	context	2
