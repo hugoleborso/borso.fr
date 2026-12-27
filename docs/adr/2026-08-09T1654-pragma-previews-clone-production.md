@@ -132,3 +132,11 @@ joins `tablesToReplace`; `auth_user` is cloned like `member`. Every other
 `auth_*` table and `assistant_grant_use` is blocked. The old tables keep their
 rows until a later pull request drops them.
 
+## Amendment, 2026-12-27: no cloned preview is seeded by a deploy
+
+`preview.yml` now skips the seed for every app whose stack passes
+`cloneFromSchema`, whatever its seed does. The rule above also read the seed for
+`deleteAllDomainRows`, and kept seeding `last-loop-lepin` because its seed only
+added rows. Since PR #617 that seed removes every edition first, so each push
+wiped the clone, and what a validator had written in it. A validator that needs
+a fixture there calls `POST /api/__test/seed?fixture=<name>`.

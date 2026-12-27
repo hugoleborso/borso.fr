@@ -122,7 +122,9 @@ const SIGN_IN_ENVIRONMENT_BY_STAGE: Readonly<
   }),
   preview: (props) => ({
     ...composeOptionalVariable('GOOGLE_CLIENT_ID', props.googleClientId),
-    ORGANISER_BOOTSTRAP_EMAILS: props.organiserBootstrapEmails ?? PREVIEW_ORGANISER_EMAIL,
+    ORGANISER_BOOTSTRAP_EMAILS: [PREVIEW_ORGANISER_EMAIL, props.organiserBootstrapEmails ?? []]
+      .flat()
+      .join(','),
   }),
 };
 

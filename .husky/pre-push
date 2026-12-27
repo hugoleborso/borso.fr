@@ -98,6 +98,8 @@ if git rev-parse --verify --quiet origin/main >/dev/null; then
   fi
 fi
 
+scripts/branches-in-conflict.sh >&2 || true
+
 # The base this push is gated against: the remote sha on an ordinary push, main
 # for a new or rewritten branch, and the automatic merge of the two gated
 # states on the push that merges main in. scripts/pre-push-range.sh holds the
