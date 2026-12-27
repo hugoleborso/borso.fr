@@ -7,6 +7,7 @@ import {
   SETTINGS_SAVE_FAILURE,
   selectEditionDeleteError,
   selectEditionSaveError,
+  selectShownNames,
   selectEditionWriteError,
   selectPasswordResetError,
   selectPunchError,
@@ -234,6 +235,21 @@ describe('selectPasswordResetError', () => {
 function buildRefusal(stationName: string | null, part = 'stations') {
   return new ApiError(409, { error: 'edition-part-changed', changed: [{ part, stationName }] });
 }
+
+describe('selectShownNames', () => {
+  it('names every part that fits on one line, and counts the others', () => {
+    expect(selectShownNames([])).toBe('');
+    expect(selectShownNames(['Nom', 'Fin'])).toBe('Nom, Fin');
+    const [half, tail] = ['a'.repeat(19), 'b'.repeat(19)];
+    expect(selectShownNames([half, tail])).toBe(`${half}, ${tail}`);
+    expect(selectShownNames([half, `${tail}b`, 'Fin'])).toBe(`${half} +2`);
+  });
+
+  it('never cuts the first name, however long', () => {
+    const name = 'a'.repeat(80);
+    expect(selectShownNames([name, 'Fin'])).toBe(`${name} +1`);
+  });
+});
 
 describe('selectEditionSaveError', () => {
   const inverted = new ApiError(400, { reason: 'ends-before-start' });

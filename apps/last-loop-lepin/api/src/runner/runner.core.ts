@@ -1,7 +1,7 @@
+import { MAXIMUM_RUNNER_SLUG_LENGTH } from '@domain/runner-limits.core';
 import type { LoopPunch } from '../punch/punch.types';
 import type { RunnerKind } from './runner.types';
 
-const MAX_SLUG_LENGTH = 64;
 const DIACRITIC_PATTERN = /[̀-ͯ]/g;
 const NON_SLUG_PATTERN = /[^a-z0-9]+/g;
 const TRIM_DASH_PATTERN = /^-+|-+$/g;
@@ -11,7 +11,7 @@ export function slugifyDisplayName(displayName: string): string {
   const lowered = displayName.toLowerCase();
   const decomposed = lowered.normalize('NFD').replace(DIACRITIC_PATTERN, '');
   const dashed = decomposed.replace(NON_SLUG_PATTERN, '-').replace(TRIM_DASH_PATTERN, '');
-  return dashed.slice(0, MAX_SLUG_LENGTH);
+  return dashed.slice(0, MAXIMUM_RUNNER_SLUG_LENGTH);
 }
 
 export function elapsedSinceRaceStartMs(
@@ -30,9 +30,11 @@ const FIRST_SLUG_SUFFIX = 2;
 
 export function listRunnerSlugCandidates(displayName: string, count: number): readonly string[] {
   const base = slugifyDisplayName(displayName) || FALLBACK_RUNNER_SLUG;
-  return Array.from({ length: count }, (_unused, index) =>
-    index === 0 ? base : `${base}-${index - 1 + FIRST_SLUG_SUFFIX}`,
-  );
+  return Array.from({ length: count }, (_unused, index) => {
+    if (index === 0) return base;
+    const ending = `-${index - 1 + FIRST_SLUG_SUFFIX}`;
+    return `${base.slice(0, MAXIMUM_RUNNER_SLUG_LENGTH - ending.length)}${ending}`;
+  });
 }
 
 // @FollowsBlueprint core-decision

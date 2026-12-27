@@ -260,6 +260,39 @@ describe('two organisers who change one edition', () => {
     expect(save.closest('form')?.dataset.tight).toBe('true');
   });
 
+  it('names the parts that fit on one line, and counts the others', async () => {
+    await openPanels();
+    await retype(setup.name, 'Mine');
+    const parts = ['displayName', 'startsAt', 'endsAt', 'intervalMinutes', 'track'];
+    answerNext({ error: PART_CHANGED, parts, current: { ...EDITION, displayName: 'T' } }, 409);
+    await tap(setup['update-action']);
+    expect((await screen.findByRole('alert')).textContent).toMatch(
+      /^Changé entre-temps : .+ \+\d\.$/,
+    );
+  });
+
+  it('keeps what was typed when the start of the race is refused, and shows the race once it is started', async () => {
+    vi.stubGlobal('confirm', () => true);
+    await openPanels();
+    await retype(setup.name, 'Mine');
+    await tap(setup['start-action']);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      french['self-punch']['no-connection'],
+    );
+    expectField(setup.name, 'Mine');
+
+    const release = answerNextOnceReleased({ edition: { ...EDITION, status: 'live' } });
+    await tap(setup['start-action']);
+    expect(screen.getByRole('button', { name: setup.starting })).toHaveProperty('disabled', true);
+    expectField(setup.name, 'Mine');
+    await untilSent(2);
+    release();
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: setup.starting })).toBeNull();
+      expect(screen.queryByRole('button', { name: setup['start-action'] })).toBeNull();
+    });
+  });
+
   it('shows the edition started when it started while its change was typed', async () => {
     await openPanels();
     await retype(setup.name, 'Mine');

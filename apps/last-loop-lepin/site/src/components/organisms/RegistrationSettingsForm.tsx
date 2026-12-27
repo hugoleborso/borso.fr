@@ -114,8 +114,11 @@ export function RegistrationSettingsForm({
           <ShrinkingGap />
           <div className="grid grid-cols-2 items-end gap-3 short:gap-1 sideways:grid-cols-4">
             {COUNTERS.map((counter) => (
-              <div key={counter.name} className="flex flex-col gap-1.5 short:gap-0.5">
-                <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight">
+              <div
+                key={counter.name}
+                className="flex flex-col gap-1.5 short:gap-0.5 short:in-data-[tight=true]:gap-0"
+              >
+                <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight short:in-data-[tight=true]:leading-none">
                   {t(counter.labelKey)}
                 </span>
                 <div className="flex items-stretch border-2 border-ink">
@@ -159,8 +162,11 @@ export function RegistrationSettingsForm({
                 </div>
               </div>
             ))}
-            <label htmlFor="config-pps" className="flex flex-col gap-1.5 short:gap-0.5">
-              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight">
+            <label
+              htmlFor="config-pps"
+              className="flex flex-col gap-1.5 short:gap-0.5 short:in-data-[tight=true]:gap-0"
+            >
+              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight short:in-data-[tight=true]:leading-none">
                 {t('admin.config.requires-licence')}
               </span>
               <span className="flex min-h-13 short:min-h-12 items-center justify-center border-2 border-ink bg-bg-elev">
@@ -256,7 +262,7 @@ export function RegistrationSettingsForm({
           </div>
           <Show when={invalidFields.has('whatsappUrl')}>
             <ShrinkingGap />
-            <ErrorText className="short:relative short:-top-px short:-my-1">
+            <ErrorText className="short:-mt-1 short:-mb-0.5 short:font-display! short:text-[11px]! short:leading-none!">
               {t('admin.config.invalid-whatsapp')}
             </ErrorText>
           </Show>

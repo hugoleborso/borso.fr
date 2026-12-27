@@ -79,6 +79,22 @@ function writeTheStatusIntoTheCurrentEdition(
   });
 }
 
+function writeTheStatusIntoTheCaches(
+  queryClient: QueryClient,
+  variables: TransitionEditionStatusVariables,
+): void {
+  const cachedList = queryClient.getQueryData<CachedEditionList>(editionKeys.list());
+  const nextList = cachedList && {
+    editions: replaceEntityBySlug(cachedList.editions, variables.slug, (edition) => ({
+      ...edition,
+      status: variables.status,
+    })),
+  };
+  if (nextList !== undefined) queryClient.setQueryData(editionKeys.list(), nextList);
+  writeTheCurrentEditionDerivedFrom(queryClient, nextList);
+  writeTheStatusIntoTheCurrentEdition(queryClient, variables);
+}
+
 function writeTheSavedEditionIntoTheCaches(
   queryClient: QueryClient,
   saved: CachedEditionList['editions'][number],
@@ -244,20 +260,12 @@ export function useTransitionEditionStatus(onFailure: (error: unknown) => void) 
     },
     onMutate: async (variables) => {
       const snapshot = await snapshotTheEditionCaches(queryClient);
-      const nextList =
-        snapshot.previousList === undefined
-          ? undefined
-          : {
-              editions: replaceEntityBySlug(
-                snapshot.previousList.editions,
-                variables.slug,
-                (edition) => ({ ...edition, status: variables.status }),
-              ),
-            };
-      if (nextList !== undefined) queryClient.setQueryData(editionKeys.list(), nextList);
-      writeTheCurrentEditionDerivedFrom(queryClient, nextList);
-      writeTheStatusIntoTheCurrentEdition(queryClient, variables);
+      if (snapshot.previousCurrent?.edition?.status === 'setup') return snapshot;
+      writeTheStatusIntoTheCaches(queryClient, variables);
       return snapshot;
+    },
+    onSuccess: (_answer, variables) => {
+      writeTheStatusIntoTheCaches(queryClient, variables);
     },
     onError: (error, _variables, context) => {
       settleARefusedEditionWrite(queryClient, error, context);

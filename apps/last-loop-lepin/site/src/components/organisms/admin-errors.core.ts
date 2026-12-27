@@ -292,6 +292,22 @@ export function forgetSettingsSaveFailure(
   return SETTINGS_SAVE_FAILURE_KEYS.has(failure?.key) ? null : failure;
 }
 
+const LONGEST_LIST_OF_CHANGED_NAMES = 40;
+const NAME_SEPARATOR = ', ';
+
+export function selectShownNames(names: readonly string[]): string {
+  const [first = '', ...others] = names;
+  let shown = first;
+  let hiddenCount = others.length;
+  for (const name of others) {
+    const longer = `${shown}${NAME_SEPARATOR}${name}`;
+    if (longer.length > LONGEST_LIST_OF_CHANGED_NAMES) break;
+    shown = longer;
+    hiddenCount -= 1;
+  }
+  return hiddenCount === 0 ? shown : `${shown} +${hiddenCount}`;
+}
+
 export const ORGANISER_SIGN_OUT_FAILURE: AdminErrorMessage = buildMessage(
   'registration.error.generic',
 );

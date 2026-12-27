@@ -283,16 +283,17 @@ describe('a write the network refuses', () => {
     },
   );
 
-  it('says that the race did not start, on the form that comes back, until the next try', async () => {
+  it('says that the race did not start, on the form that stays, until the next try', async () => {
     const loseNetwork = openWithoutNetworkForWrites('/admin', {
       ...RACE_DAY,
       edition: SETUP_EDITION,
     });
     await tap(french.admin.tab.setup);
     await tap(START_RACE);
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: START_RACE })).toBeNull();
-    });
+    expect(screen.getByRole('button', { name: french.admin.setup.starting })).toHaveProperty(
+      'disabled',
+      true,
+    );
     await loseNetwork();
     expect(await screen.findByRole('button', { name: START_RACE })).toBeDefined();
     expect(await readAlert()).toBe(NO_CONNECTION);

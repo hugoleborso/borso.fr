@@ -102,7 +102,7 @@ export function EditionFormFields({
         />
       </div>
       <Show when={scheduleErrorKey !== null}>
-        <ErrorText className="short:col-span-full">
+        <ErrorText className="short:col-span-full short:font-display! short:text-[11px]! short:leading-none!">
           {t(scheduleErrorKey ?? 'admin.setup.ends-before-start')}
         </ErrorText>
       </Show>
