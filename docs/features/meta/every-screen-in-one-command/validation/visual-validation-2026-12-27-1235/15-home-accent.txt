@@ -1,0 +1,33 @@
+== the home without its room at the top, measured by the command of the branch
+195c195
+<       className="flex min-h-0 max-w-[640px] flex-1 flex-col px-4 pt-3 low-phone:pt-2 low-phone-with-strip:pt-0.5 sm:px-9 sm:pt-7 lg:gap-4"
+---
+>       className="flex min-h-0 max-w-[640px] flex-1 flex-col px-4 pt-3 low-phone:pt-2 low-phone-with-strip:pt-0 sm:px-9 sm:pt-7 lg:gap-4"
+200c200
+<         className="mb-0 low-phone:pt-[calc(0.5rem+var(--top-inset))] low-phone:pb-0 low-phone-with-strip:pt-[calc(0.25rem+var(--top-inset))] lg:mb-0"
+---
+>         className="mb-0 low-phone:pt-0 low-phone:pb-0 lg:mb-0"
+no defect on 1 screen, 54 measures, exit 0 (first run, repeated once with the same result)
+
+== the same build, measured with the font the page draws
+cut: text "À venir", 1 px past the top of the screen
+    /app at 375x553, no data, banner
+    also 320x568 | usual, extreme
+[screens] pragma: 1 defect on 1 screen, 54 measures, 4 s
+exit 1
+
+== Pragma as it is on the branch, measured with the font the page draws
+squeezed field: input "Solo, intro…", "Solo, intro…" takes 83 px in 78 px
+    /catalog/:songId/edit (chords) at 320x568, usual data
+    also extreme, none | banner, offline | 1 more screen
+squeezed field: input "Prénom ou email", "Prénom ou email" takes 122 px in 99 px
+    /sessions/:sessionId (registrations, drawn) at 375x553, usual data
+    also 390x650, 320x568 | extreme | banner, offline
+squeezed field: input "Chercher ou créer un morceau", "Chercher ou créer un morceau" takes 221 px in 190 px
+    /setlists/:setlistId (empty) > song choice at 320x568, usual data
+    also extreme, none | banner, offline | 1 more screen
+squeezed field: input "Chercher un bar sur OpenStreetMap", "Nom du bar, puis la ville" takes 173 px in 156 px
+    /bars > new bar at 320x568, usual data
+    also extreme, none | banner, offline
+[screens] pragma: 4 defects on 149 screens and sheets, 7038 measures, 254 s
+exit 1

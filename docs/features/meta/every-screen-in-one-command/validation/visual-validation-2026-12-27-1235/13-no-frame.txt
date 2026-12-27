@@ -1,0 +1,3 @@
+no list, no frame | 12 measures | no defect | 18369 ms
+a list, frames | 12 measures | no defect | 1286 ms
+a list, no frame | 0 measures | did not open: freezes, crashes or reloads on its own | 30196 ms
