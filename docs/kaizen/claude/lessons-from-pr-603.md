@@ -11,3 +11,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-26 23:35] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
 - [2026-12-26 23:35] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
 - [2026-12-26 23:54] `visual-lessons-from-pr-603-2026-12-26-2347` The page measured 1280x720 and the PNG came out 375x667, cropped (where: agent-browser screenshot after playwright setViewportSize over CDP)
+- [2026-12-27 00:33] `hook:merge-on-moved-base` tried to merge a pull request beside base commits no CI run tested with it (where: Bash gh api repos/hugoleborso/borso.fr/pulls/605/merge -X PUT -f merge_method=squash -f sha=cae4d3bb47823f5c682776f443cfcab2a8674b4a --jq '"\(.merged) \(.sha)"')
