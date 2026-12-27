@@ -257,8 +257,9 @@ name matches, `--shots <folder>` saves a picture of each defect and
 The page reaches no address but the command's own server. A site that loads its
 fonts from another one would be measured in the fallback font of the machine, so
 the command refuses it. Ship them with the site, from `@fontsource`.
-`scripts/screens/fonts.conf` gives each system font name one file on every
-machine. A character that file lacks is still drawn in a font of the machine.
+`launchChromium` of `scripts/browser/chromium.setup.ts` starts every browser that
+measures a page, with the same letter widths and one file per system font name on
+every machine. A character that file lacks is still drawn in a font of the machine.
 
 It names a page or an element that scrolls outside the one list, a text or a
 control that is cut, covered or past the side of the screen, a list that shows

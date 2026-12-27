@@ -255,6 +255,7 @@ jobs:
           filters: |
             measure:
               - 'scripts/screens/**'
+              - 'scripts/browser/{chromium.setup.ts,fonts.conf}'
               - 'scripts/screens.sh'
               - 'scripts/hooks/checks/screen-fits.core.ts'
       - uses: actions/setup-node@v7
@@ -350,6 +351,7 @@ jobs:
           filters: |
             measure:
               - 'scripts/screens/**'
+              - 'scripts/browser/{chromium.setup.ts,fonts.conf}'
               - 'vitest.screens.config.ts'
       - uses: pnpm/action-setup@v6
         if: steps.filter.outputs.measure == 'true'

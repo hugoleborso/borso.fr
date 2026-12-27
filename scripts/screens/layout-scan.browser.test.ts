@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
-import { type Browser, chromium, type Page } from 'playwright';
+import type { Browser, Page } from 'playwright';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { launchChromium } from '../browser/chromium.setup';
 import type { LayoutDefect } from './layout-scan';
 import { LAYOUT_SCAN } from './layout-scan-script';
 
@@ -31,7 +32,7 @@ async function scan(html: string, shouldFit = true): Promise<readonly LayoutDefe
 // @FollowsBlueprint test-artifact-audit
 describe('scanLayout', () => {
   beforeAll(async () => {
-    opened.browser = await chromium.launch();
+    opened.browser = await launchChromium();
     opened.page = await opened.browser.newPage({ viewport: PHONE });
   });
   afterAll(async () => {
@@ -68,6 +69,21 @@ describe('scanLayout', () => {
       'covered',
       'the last row under a fixed bar with no room left for it',
       `<ul>${rows(20, 50)}</ul><div style="${BAR}">Bar</div>`,
+    ],
+    [
+      'covered',
+      'a button of an open sheet under a bar',
+      `<section role="dialog" style="position:fixed;inset:0;background:white"><button style="position:absolute;bottom:0;height:44px">Go</button></section><div style="${BAR}">Bar</div>`,
+    ],
+    [
+      'covered',
+      'a fixed button under a bar, on a page that scrolls',
+      `<button style="position:fixed;bottom:0;height:44px">Go</button><div style="${BAR}">Bar</div><p style="height:900px">Text</p>`,
+    ],
+    [
+      'covered',
+      'a button whose top alone is under a bar',
+      '<button style="position:absolute;left:20px;top:10px;width:120px;height:44px">Save</button><div style="position:fixed;inset:0 0 auto;height:20px;background:red"></div>',
     ],
     [
       'covered',

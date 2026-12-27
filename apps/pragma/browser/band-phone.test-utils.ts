@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { type BatchedAnswer, READ_BATCH_PATH, type ReadBatch } from '@domain/read-batch.core';
 import { FakeBandServer } from '@site/lib/band/fake-band-server.test-utils';
+// eslint-disable-next-line no-restricted-imports -- these tests read stored records and measure no text, on a profile kept across restarts
 import { type BrowserContext, chromium, type Page, webkit } from 'playwright';
 import { build } from 'vite';
 import type { BandPage } from './band-page.setup';
