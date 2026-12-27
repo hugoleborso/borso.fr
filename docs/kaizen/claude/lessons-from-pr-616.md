@@ -16,3 +16,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 15:24] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash cd /home/user/borso.fr; pnpm exec oxfmt apps/archipel/browser >/dev/null; T=apps/archipel/site/src/c … t -- $T echo BAR; sed -i "s/A_SIDE = 2/A_SIDE = 20/" $R; run; git checkout -- $R; git status --short)
 - [2026-12-27 15:26] `hook:no-swallowed-push` piped git push or git commit without pipefail (where: Bash cd /home/user/borso.fr; python3 - <<'E' p='docs/features/meta/lessons-from-pr-616/inventory.md'; s=o … ssion: https://claude.ai/code/session_01K69KnCpE7yJFfihKubnE3Y" 2>&1 | tail -5; git log --oneline -1)
 - [2026-12-27 15:26] `hook:no-swallowed-push` piped git push or git commit without pipefail (where: Bash cd /home/user/borso.fr; git push -u origin claude/lessons-from-pr-616 2>&1 | tail -8; git status -sb | head -3)
+- [2026-12-27 15:27] `hook:agent-runs-in-worktree` a subagent call has no worktree isolation (where: Agent)
+- [2026-12-27 15:27] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
