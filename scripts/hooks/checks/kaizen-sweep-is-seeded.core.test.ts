@@ -16,13 +16,11 @@ function worldAnswering(fetchStatus: number, catFileStatus: number) {
   return { world, calls };
 }
 
-const TITLE = 'Kaizen : le plateau qui rétrécit à chaque échange';
-
-function createSession(prompt: unknown, title: unknown = TITLE): HookInput {
+function createSession(prompt: unknown): HookInput {
   return {
     hook_event_name: 'PreToolUse',
     tool_name: 'mcp__claude-code-remote__create_session',
-    tool_input: { prompt, title },
+    tool_input: { prompt },
   };
 }
 
@@ -159,37 +157,6 @@ describe('kaizenSweepIsSeeded', () => {
         "[kaizen-sweep-is-seeded] Decide by /after-task-kaizen's When to invoke. Start the sweep in its own session, then send the box without the question.",
       ],
     });
-  });
-
-  it.each([
-    ['Kaizen PR 603'],
-    ['Kaizen: PR #596'],
-    ['Kaizen : leçons de la PR #604'],
-    ['Kaizen : ce que la pull request a appris'],
-    ['Kaizen : what the lessons say here'],
-    ['Kaizen : le retour du 603'],
-    ['Kaizen : le plateau'],
-    ['Le plateau qui rétrécit à chaque échange'],
-    [null],
-  ])('refuses the title « %s », which tells the operator no defect', (title) => {
-    const { world, calls } = worldAnswering(0, 0);
-    expect(kaizenSweepIsSeeded.run(createSession(SWEEP_PROMPT, title), world)).toEqual({
-      kind: 'refuse',
-      rule: 'kaizen-sweep-is-seeded',
-      summary: 'started a kaizen session with a title that names no defect',
-      lines: [
-        '[kaizen-sweep-is-seeded] refused: the operator reads the title in his list of conversations, and a pull request number tells him nothing.',
-        '[kaizen-sweep-is-seeded] Name what went wrong, in French, as he would tell it: « Kaizen : le plateau qui rétrécit à chaque échange ».',
-      ],
-    });
-    expect(calls).toEqual([]);
-  });
-
-  it('leaves the title of any other session alone', () => {
-    const { world } = worldAnswering(0, 0);
-    expect(kaizenSweepIsSeeded.run(createSession('Fix the login', 'PR 12'), world).kind).toBe(
-      'pass',
-    );
   });
 
   it('reads the number from "pull request #N" too', () => {

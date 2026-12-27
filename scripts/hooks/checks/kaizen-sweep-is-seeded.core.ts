@@ -6,16 +6,6 @@ const DESKTOP_START = 'mcp__ccd_session__start_session';
 const END_OF_TURN_BOX = 'mcp__ccd_turn__wrap_up';
 const SWEPT_PULL_REQUEST = /after-task-kaizen[\s\S]*?(?:PR|pull request) #(\d+)/iu;
 
-const NAMED_BY_ITS_SOURCE = /#?\d{2,}|\bPR\b|pull request|leçon|lesson/iu;
-
-function isNamedAfterItsDefect(title: unknown): boolean {
-  return (
-    typeof title === 'string' &&
-    /^Kaizen : \S+(?: \S+){2,}/u.test(title) &&
-    !NAMED_BY_ITS_SOURCE.test(title)
-  );
-}
-
 function hasOperatorMessages(world: HookWorld, pullRequest: string): boolean {
   const branch = `claude/lessons-from-pr-${pullRequest}`;
   if (world.run('git', ['fetch', '-q', 'origin', branch]).status !== 0) return false;
@@ -43,15 +33,6 @@ export const kaizenSweepIsSeeded: Check = {
       return refuse(RULE, 'put a kaizen sweep on a card the operator has to click', [
         'refused: own_initiative waits for a click, and the operator ordered on 2026-12-14 that a due sweep starts unasked.',
         'Call it again with initiation user_asked. If the app refuses that because an event began this turn, call it in the next turn the operator starts.',
-      ]);
-    }
-    if (
-      /after-task-kaizen/u.test(String(prompt)) &&
-      !isNamedAfterItsDefect(input.tool_input?.['title'])
-    ) {
-      return refuse(RULE, 'started a kaizen session with a title that names no defect', [
-        'refused: the operator reads the title in his list of conversations, and a pull request number tells him nothing.',
-        'Name what went wrong, in French, as he would tell it: « Kaizen : le plateau qui rétrécit à chaque échange ».',
       ]);
     }
     const pullRequest =

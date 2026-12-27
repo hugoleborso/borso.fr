@@ -16,7 +16,7 @@ section's checkpoints.
 | Letting a developer write a Dantotsu without reviewing it with them | The developer won't be able to spot their own misconceptions and will likely stop doing the exercise, as they won't get much out of it |
 | Stopping at just filling out the "Dantotsu form" | Developers will feel it's a waste of time and, to avoid hurting the tech lead's feelings, will say they don't have time for future sessions |
 | "It was just a careless mistake" | Dantotsu becomes a bureaucratic activity documenting flaws, which kills the motivation to become a better engineer, in addition to overlooking improvement potential. |
-| Using the user story name as the title or a title which doesn't spark curiosity | The piece is only read by the developer and the tech lead, so the learning doesn't spread beyond the team |
+| A title that tells a story ("The board that shrank at every offer") or names the user story, instead of the gap to the standard ("Archipel: the board is 700 px high under an offer instead of 824 px") | The reader cannot tell what was wrong, nor what right looks like, without opening the piece |
 | Presenting the issue from a technical rather than a user perspective | The developer doesn't focus on the value their code brings to the end user |
 | Investigating only a local bug without checking for similar cases in the codebase | Bugs aren't prevented from happening again elsewhere |
 | Limiting the analysis to purely technical aspects (when we should look especially at business misunderstandings) | The developer doesn't improve their business modeling skills and will likely introduce similar defects again |

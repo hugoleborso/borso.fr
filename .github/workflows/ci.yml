@@ -83,7 +83,8 @@ jobs:
       # are added, and nothing else read them before the page was built.
       - if: >-
           github.event_name == 'pull_request' &&
-          startsWith(github.head_ref, 'claude/lessons-from-pr-')
+          (startsWith(github.head_ref, 'claude/lessons-from-pr-') ||
+          startsWith(github.event.pull_request.title, 'docs: lessons from PR'))
         run: pnpm exec tsx scripts/quality/working-conditions.ts
       # And that a document a script, hook or workflow cites is there. The
       # markdown link check does not read them, so their citations went unread.
@@ -631,7 +632,8 @@ jobs:
   kaizen-balance:
     if: >-
       github.event_name == 'pull_request' &&
-      startsWith(github.head_ref, 'claude/lessons-from-pr-')
+      (startsWith(github.head_ref, 'claude/lessons-from-pr-') ||
+      startsWith(github.event.pull_request.title, 'docs: lessons from PR'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

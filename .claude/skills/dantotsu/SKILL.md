@@ -5,7 +5,7 @@ description: Use when the user asks for a Dantotsu, a root-cause analysis (RCA),
 
 # Dantotsu: one defect, understood to its misconception
 
-A dantotsu investigates one defect until the developer understands the belief that made the faulty code feel right, then makes that class of defect unable to return. Read [`standard.md`](./standard.md) first, for the spirit, the typical mistakes and the reframes.
+A dantotsu investigates one defect until the developer understands the belief that made the faulty code feel right, then makes that class of defect unable to return. Read [`standard.md`](./standard.md) first.
 
 ## Two modes
 
@@ -22,7 +22,7 @@ When the request does not say which, it is analysis.
 
 ## The entry
 
-Copy [`docs/dantotsus/_template.md`](../../../docs/dantotsus/_template.md) to `docs/dantotsus/<slug>.md`. Its `##` headings are the only sections, in that order, and `scripts/quality/check-dantotsu-front-matter.ts` refuses an entry that adds or drops one, or whose front matter a tool cannot read. The title names the problem, never the solution. A section is done when each of its checkpoints holds.
+Copy [`docs/dantotsus/_template.md`](../../../docs/dantotsus/_template.md) to `docs/dantotsus/<slug>.md`. Its `##` headings are the only sections, in that order. `scripts/quality/check-dantotsu-front-matter.ts` holds them, the front matter and the title. The title is the measured gap, `<app or tool>: <what was measured> instead of <the standard>`, and the slug its short form. A section is done when each of its checkpoints holds.
 
 ### User impact
 
