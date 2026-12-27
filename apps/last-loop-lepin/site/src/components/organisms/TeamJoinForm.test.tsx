@@ -46,7 +46,13 @@ const TEAM_FORM = (
 );
 
 const PROFILE_FORM = (
-  <RunnerProfileForm profile={SAVED} requiresLicenceOrPps={false} nextPath="/confirmation" />
+  <RunnerProfileForm
+    profile={SAVED}
+    requiresLicenceOrPps={false}
+    nextPath="/confirmation"
+    isLatestAction
+    onAttempt={() => null}
+  />
 );
 
 const SHOTGUN_FORM = (
@@ -60,6 +66,8 @@ const SHOTGUN_FORM = (
     card={null}
     choice={{ kind: 'solo', teamName: '' }}
     onChoiceChange={() => null}
+    isLatestAction
+    onAttempt={() => null}
   />
 );
 

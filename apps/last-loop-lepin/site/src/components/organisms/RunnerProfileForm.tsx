@@ -26,6 +26,8 @@ interface RunnerProfileFormProps {
   readonly profile: RunnerProfileDto | null;
   readonly requiresLicenceOrPps: boolean;
   readonly nextPath: string;
+  readonly isLatestAction: boolean;
+  readonly onAttempt: () => void;
 }
 
 // @FollowsBlueprint organism-form
@@ -33,6 +35,8 @@ export function RunnerProfileForm({
   profile,
   requiresLicenceOrPps,
   nextPath,
+  isLatestAction,
+  onAttempt,
 }: RunnerProfileFormProps) {
   const { t, i18n } = useTranslation();
   const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
@@ -42,6 +46,7 @@ export function RunnerProfileForm({
     defaultValues: { seen: profile, edited: buildProfileFormDefaults(profile) },
     onSubmit: async ({ value, formApi }) => {
       setFailure(null);
+      onAttempt();
       await replaceProfile
         .mutateAsync(buildProfilePayload(value))
         .then((answer) => {
@@ -87,7 +92,7 @@ export function RunnerProfileForm({
           form.setFieldValue(`edited.${name}`, value);
         }}
       />
-      {listPresent(failure).map((key) => (
+      {listPresent(isLatestAction ? failure : null).map((key) => (
         <ErrorText key={key}>{t(key, { values: storedValues })}</ErrorText>
       ))}
       <ShrinkingGap />

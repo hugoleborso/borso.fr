@@ -19,6 +19,7 @@ import {
   selectRegistrationStep,
   selectPaidAmountCents,
   selectSeatStatusLabelKey,
+  selectPaymentRefusalPlace,
   selectPaymentView,
 } from './registration-status.core';
 
@@ -298,6 +299,27 @@ describe('isRunnerProfileRefusal', () => {
     expect(isRunnerProfileRefusal('registration.error.not-holding')).toBe(false);
     expect(isRunnerProfileRefusal('registration.error.generic')).toBe(false);
   });
+});
+
+describe('selectPaymentRefusalPlace', () => {
+  it.each([
+    ['declare', 'transfer-and-waiver', 'transfer', 'transfer'],
+    ['declare', 'transfer-and-waiver', 'waiver', 'page'],
+    ['declare', 'transfer', 'waiver', 'transfer'],
+    ['declare', 'waiver', 'transfer', 'page'],
+    ['declare', 'none', 'transfer', 'page'],
+    ['sign', 'transfer-and-waiver', 'waiver', 'waiver'],
+    ['sign', 'transfer-and-waiver', 'transfer', 'page'],
+    ['sign', 'waiver', 'transfer', 'waiver'],
+    ['sign', 'transfer', 'waiver', 'page'],
+    ['withdraw', 'none', 'transfer', 'page'],
+    ['withdraw', 'transfer', 'transfer', 'page'],
+  ] as const)(
+    'says the refusal of %s, with the view %s and the tab %s, beside its button or on the %s',
+    (action, view, selected, place) => {
+      expect(selectPaymentRefusalPlace(action, view, selected)).toBe(place);
+    },
+  );
 });
 
 describe('selectPaymentView', () => {

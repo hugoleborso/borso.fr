@@ -1,10 +1,10 @@
 import type { i18n as I18n, ParseKeys } from 'i18next';
 import { listFieldsChangedMeanwhile } from './change-conflict.utils';
 import type { RecordAnswer } from './changed-fields.utils';
+import { cutBetweenCharacters } from './visible-characters.utils';
 
 const EMPTY_VALUE = '—';
 const MAXIMUM_VALUE_LENGTH = 20;
-const HALF_CHARACTER_PATTERN = /\p{Surrogate}$/u;
 
 interface StoredValue {
   readonly labelKey: ParseKeys;
@@ -20,7 +20,7 @@ export interface StoredField<Stored> {
 function shorten(value: string | null): string {
   if (value === null || value === '') return EMPTY_VALUE;
   if (value.length <= MAXIMUM_VALUE_LENGTH) return value;
-  return `${value.slice(0, MAXIMUM_VALUE_LENGTH).replace(HALF_CHARACTER_PATTERN, '')}…`;
+  return `${cutBetweenCharacters(value, MAXIMUM_VALUE_LENGTH)}…`;
 }
 
 // @FollowsBlueprint utils-pure-module

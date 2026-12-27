@@ -74,6 +74,8 @@ interface ShotgunFormProps {
   readonly card: ReactNode;
   readonly choice: ShotgunChoice;
   readonly onChoiceChange: (choice: ShotgunChoice) => void;
+  readonly isLatestAction: boolean;
+  readonly onAttempt: () => void;
 }
 
 // @FollowsBlueprint organism-form
@@ -87,6 +89,8 @@ export function ShotgunForm({
   card,
   choice,
   onChoiceChange,
+  isLatestAction,
+  onAttempt,
 }: ShotgunFormProps) {
   const { t, i18n } = useTranslation();
   const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
@@ -109,6 +113,7 @@ export function ShotgunForm({
     defaultValues: { seen: profile, edited: buildProfileFormDefaults(profile) },
     onSubmit: async ({ value, formApi }) => {
       setFailure(null);
+      onAttempt();
       if (!isSignedIn) {
         await requestSeat
           .mutateAsync(buildShotgunRequestPayload(editionSlug, choice))
@@ -215,7 +220,7 @@ export function ShotgunForm({
           })}
         />
       </Show>
-      {listPresent(failure).map((key) => (
+      {listPresent(isLatestAction ? failure : null).map((key) => (
         <Fragment key={key}>
           <ShrinkingGap />
           <ErrorText>{t(key, { values: storedValues })}</ErrorText>

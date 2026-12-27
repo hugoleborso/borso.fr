@@ -50,6 +50,12 @@ describe('readStoredValues', () => {
     expect(readName(`${'a'.repeat(19)}🏃 du lac`)).toBe(`${'a'.repeat(19)}…`);
     expect(readName(`${'a'.repeat(18)}🏃 du lac`)).toBe(`${'a'.repeat(18)}🏃…`);
   });
+
+  it.each(['👨‍👩‍👧‍👦', '🇫🇷'])('keeps %s whole or leaves it out', (character) => {
+    const before = 'a'.repeat(20 - character.length);
+    expect(readName(`${before}${character} du lac`)).toBe(`${before}${character}…`);
+    expect(readName(`${before}a${character} du lac`)).toBe(`${before}a…`);
+  });
 });
 
 describe('describeStoredValues', () => {

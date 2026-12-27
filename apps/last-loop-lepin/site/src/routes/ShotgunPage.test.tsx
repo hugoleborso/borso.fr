@@ -2,14 +2,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import english from '../i18n/en.json';
+import french from '../i18n/fr.json';
 import { i18next } from '../i18n/i18n';
 import type {
   PublicRegistrationSettingsDto,
   RegistrationDto,
   RunnerProfileDto,
 } from '../lib/race.types';
+import { UNCLAIMED_REQUESTS_STORAGE_KEY } from '../lib/unclaimed-request.utils';
 import { ShotgunPage } from './ShotgunPage';
 
 const SLUG = 'lepin-2027';
@@ -62,6 +64,17 @@ const WITHOUT_LICENCE: RunnerProfileDto = {
 
 const FAR_FUTURE = '2099-05-15T04:00:00.000Z';
 
+const CLICK = {
+  requestId: 'click-1',
+  editionSlug: SLUG,
+  kind: 'solo',
+  status: 'holding',
+  rank: 3,
+  waitlistPosition: null,
+  claimDeadline: FAR_FUTURE,
+  claimToken: 'token-1',
+};
+
 const ANSWERS: Readonly<Record<string, unknown>> = {
   '/api/editions/current': {
     edition: { slug: SLUG, displayName: 'Last Loop', startsAt: FAR_FUTURE, endsAt: FAR_FUTURE },
@@ -96,12 +109,14 @@ function openPageWhoseLicenceAnotherDeviceFills(): void {
 
 // @FollowsBlueprint test-component-render
 describe('ShotgunPage', () => {
-  beforeAll(async () => {
+  beforeEach(async () => {
     await i18next.changeLanguage('en');
   });
 
   afterEach(() => {
     cleanup();
+    localStorage.clear();
+    Reflect.deleteProperty(navigator, 'serviceWorker');
     vi.unstubAllGlobals();
   });
 
@@ -120,5 +135,81 @@ describe('ShotgunPage', () => {
     expect(screen.getByLabelText<HTMLInputElement>(english.profile['licence-or-pps']).value).toBe(
       'PPS-B',
     );
+  });
+
+  it.each([
+    { locale: 'en', texts: english },
+    { locale: 'fr', texts: french },
+  ] as const)(
+    'shows in $locale the refusal of the last action alone, between a click to claim and the details',
+    async ({ locale, texts }) => {
+      await i18next.changeLanguage(locale);
+      localStorage.setItem(UNCLAIMED_REQUESTS_STORAGE_KEY, JSON.stringify([CLICK]));
+      vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+        const { pathname } = new URL(input instanceof Request ? input.url : input, 'http://test');
+        if (pathname.endsWith('/lookup')) return Response.json({ unclaimedRequests: [CLICK] });
+        if (pathname.endsWith('/claim')) {
+          return Response.json({ error: 'claim-token-invalid' }, { status: 403 });
+        }
+        if (pathname !== '/api/me/profile') return Response.json(ANSWERS[pathname] ?? {});
+        if (init?.method !== 'PUT') return Response.json({ profile: WITHOUT_LICENCE });
+        return Response.json({ error: 'request-withdrawn' }, { status: 409 });
+      });
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <ShotgunPage />
+        </QueryClientProvider>,
+      );
+      const listAlerts = () => screen.queryAllByRole('alert').map((alert) => alert.textContent);
+      const licence = await screen.findByLabelText(texts.profile['licence-or-pps']);
+      await userEvent.type(licence, 'PPS-B');
+      const claim = await screen.findByRole('button', { name: texts.shotgun.claim.submit });
+      const save = screen.getByRole('button', { name: texts.shotgun.profile.save });
+      for (const [button, refusal] of [
+        [save, 'request-withdrawn'],
+        [claim, 'claim-token-invalid'],
+        [save, 'request-withdrawn'],
+      ] as const) {
+        await userEvent.click(button);
+        await waitFor(() => {
+          expect(listAlerts()).toEqual([texts.registration.error[refusal]]);
+        });
+      }
+    },
+  );
+
+  it('shows the latest failure alone between the alerts and the bib', async () => {
+    const refusedPermission = {
+      permission: 'default',
+      requestPermission: async () => Promise.resolve('default'),
+    };
+    vi.stubGlobal('PushManager', vi.fn());
+    vi.stubGlobal('Notification', refusedPermission);
+    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: {} });
+    vi.stubGlobal('fetch', async (input: string | URL | Request) => {
+      const { pathname } = new URL(input instanceof Request ? input.url : input, 'http://test');
+      if (pathname === '/api/auth/me') return Response.json({ account: null });
+      if (pathname === '/api/shotgun-requests') {
+        return Response.json({ error: 'shotgun-not-open', opensAt: null }, { status: 409 });
+      }
+      return Response.json(ANSWERS[pathname] ?? {});
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <ShotgunPage />
+      </QueryClientProvider>,
+    );
+    const take = await screen.findByRole('button', { name: english.shotgun.submit });
+    const bell = screen.getByRole('button', { name: english.push.bell['off-registration'] });
+    for (const [button, refusal] of [
+      [bell, english.push.failed],
+      [take, english.registration.error['shotgun-not-open']],
+      [bell, english.push.failed],
+    ] as const) {
+      await userEvent.click(button);
+      await waitFor(() => {
+        expect(screen.queryAllByRole('alert').map((alert) => alert.textContent)).toEqual([refusal]);
+      });
+    }
   });
 });

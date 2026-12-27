@@ -31,8 +31,13 @@ const HOME_SCREEN_STEP_KEYS = [
 const TRACK_CLASS_BY_LOOK = { on: 'bg-forest', off: 'bg-card' } as const;
 const KNOB_CLASS_BY_LOOK = { on: 'left-[25px]', off: 'left-[3px]' } as const;
 
+interface FollowAlertSwitchProps {
+  readonly isLatestAction: boolean;
+  readonly onAttempt: () => void;
+}
+
 // @FollowsBlueprint organism-mutation-panel
-export function FollowAlertSwitch() {
+export function FollowAlertSwitch({ isLatestAction, onAttempt }: FollowAlertSwitchProps) {
   const { t, i18n } = useTranslation();
   const [deviceId, setDeviceId] = useState(readKnownDeviceId);
   const [isHintOpen, setIsHintOpen] = useState(false);
@@ -51,6 +56,7 @@ export function FollowAlertSwitch() {
     setIsHintOpen(true);
   };
   const applyAction = () => {
+    onAttempt();
     applyBell.mutate(
       {
         action: selectPushBellAction(FOLLOW_ALERT_SCOPE, isOn),
@@ -107,7 +113,7 @@ export function FollowAlertSwitch() {
           }}
         />
       </Show>
-      <Show when={applyBell.isError}>
+      <Show when={applyBell.isError && isLatestAction}>
         <p role="alert" className="m-0 font-mono text-[12px] text-danger">
           {t('push.failed')}
         </p>

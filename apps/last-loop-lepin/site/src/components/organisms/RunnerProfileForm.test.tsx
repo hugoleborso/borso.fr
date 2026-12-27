@@ -35,7 +35,13 @@ describe('RunnerProfileForm', () => {
     });
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <RunnerProfileForm profile={SAVED} requiresLicenceOrPps nextPath="/confirmation" />
+        <RunnerProfileForm
+          profile={SAVED}
+          requiresLicenceOrPps
+          nextPath="/confirmation"
+          isLatestAction
+          onAttempt={() => null}
+        />
       </QueryClientProvider>,
     );
     await userEvent.type(screen.getByLabelText(english.profile['licence-or-pps']), 'PPS-1');

@@ -90,6 +90,34 @@ export function selectPaymentView(registration: RegistrationDto): PaymentView {
   return isUnsigned ? 'waiver' : 'none';
 }
 
+export type PaymentTab = 'transfer' | 'waiver';
+
+export type PaymentAction = 'declare' | 'sign' | 'withdraw' | 'alert';
+
+const OPEN_TAB_BY_VIEW: Readonly<Record<PaymentView, (selected: PaymentTab) => PaymentTab | null>> =
+  {
+    'transfer-and-waiver': (selected) => selected,
+    transfer: () => 'transfer',
+    waiver: () => 'waiver',
+    none: () => null,
+  };
+
+const TAB_BY_ACTION: Readonly<Record<PaymentAction, PaymentTab | null>> = {
+  declare: 'transfer',
+  sign: 'waiver',
+  withdraw: null,
+  alert: null,
+};
+
+export function selectPaymentRefusalPlace(
+  action: PaymentAction,
+  view: PaymentView,
+  selected: PaymentTab,
+): PaymentTab | 'page' {
+  const tab = TAB_BY_ACTION[action];
+  return tab !== null && tab === OPEN_TAB_BY_VIEW[view](selected) ? tab : 'page';
+}
+
 export function isTeamFull(completeness: TeamCompletenessDto): boolean {
   return completeness.memberCount >= completeness.size;
 }

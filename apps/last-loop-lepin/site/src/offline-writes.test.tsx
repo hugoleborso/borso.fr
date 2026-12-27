@@ -124,6 +124,13 @@ const UNSIGNED_REGISTRATION: RegistrationDto = {
   waiver: { currentVersion: '2027-01', acceptedVersion: null, acceptedAt: null },
 };
 
+const WAITING_REGISTRATION: RegistrationDto = {
+  ...UNSIGNED_REGISTRATION,
+  status: 'waitlisted',
+  waitlistPosition: 1,
+  paymentInstructions: null,
+};
+
 interface World {
   readonly edition: RaceEditionDto | null;
   readonly isOrganiser: boolean;
@@ -215,6 +222,18 @@ function openWithoutNetworkForWrites(pathname: string, world: World): LoseNetwor
   };
 }
 
+function refusePushPermission(): void {
+  vi.stubGlobal('PushManager', vi.fn());
+  vi.stubGlobal('Notification', {
+    permission: 'default',
+    requestPermission: async () => Promise.resolve('default'),
+  });
+  Object.defineProperty(navigator, 'serviceWorker', {
+    configurable: true,
+    value: { register: async () => Promise.resolve({}), addEventListener: () => undefined },
+  });
+}
+
 const untilDrawn = async () =>
   act(async () => {
     await new Promise((resolve) => {
@@ -237,6 +256,8 @@ function openThenLoseReads(pathname: string, world: World): (path: string) => Pr
     await untilDrawn();
   };
 }
+
+const openTab = async (name: string) => userEvent.click(await screen.findByRole('tab', { name }));
 
 const tap = async (name: string | RegExp) =>
   userEvent.click(await screen.findByRole('button', { name }));
@@ -267,6 +288,7 @@ describe('a write the network refuses', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    Reflect.deleteProperty(navigator, 'serviceWorker');
     window.history.pushState(null, '', '/');
   });
 
@@ -846,6 +868,68 @@ describe('a write the network refuses', () => {
     const sheet = within(await screen.findByRole('dialog'));
     expect((await sheet.findByRole('alert')).textContent).toBe(french.follow.failed);
   });
+
+  it.each([
+    {
+      page: 'the live page',
+      open: '/',
+      world: { ...RACE_DAY, isOrganiser: false },
+      reach: async () => openTab('Coureurs'),
+      bell: { role: 'button', name: french.push.bell['off-registration'] },
+      action: 'Suivre Alice',
+      refusal: french.follow.failed,
+    },
+    {
+      page: 'the follow sheet',
+      open: '/',
+      world: { ...RACE_DAY, isOrganiser: false },
+      reach: async () => {
+        await openTab('Coureurs');
+        await tap(french.follow.sheet.open);
+      },
+      bell: { role: 'switch', name: french.follow.sheet['alert-label'] },
+      action: 'Suivre Alice',
+      refusal: french.follow.failed,
+    },
+    {
+      page: 'the payment page of a waiting runner',
+      open: '/paiement',
+      world: { ...RACE_DAY, isOrganiser: false, registration: WAITING_REGISTRATION },
+      reach: async () => undefined,
+      bell: { role: 'button', name: french.push.bell['off-registration'] },
+      action: french.payment.withdraw,
+      refusal: NO_CONNECTION,
+    },
+  ] as const)(
+    'shows the latest failure alone between the alerts and the other action of $page',
+    async ({ open, world, reach, bell, action, refusal }) => {
+      refusePushPermission();
+      const loseNetwork = openWithoutNetworkForWrites(open, world);
+      await reach();
+      const dialog = screen.queryByRole('dialog');
+      const surface = within(dialog ?? document.body);
+      const listAlerts = () => surface.queryAllByRole('alert').map((alert) => alert.textContent);
+      const pressBell = async () => userEvent.click(await surface.findByRole(bell.role, bell));
+      const act = async () => {
+        const [button] = await surface.findAllByRole('button', { name: action });
+        await userEvent.click(button ?? document.body);
+      };
+      await pressBell();
+      await waitFor(() => {
+        expect(listAlerts()).toEqual([french.push.failed]);
+      });
+      await act();
+      expect(listAlerts()).toEqual([]);
+      await loseNetwork();
+      await waitFor(() => {
+        expect(listAlerts()).toEqual([refusal]);
+      });
+      await pressBell();
+      await waitFor(() => {
+        expect(listAlerts()).toEqual([french.push.failed]);
+      });
+    },
+  );
 
   it('shows one failure at a time to an organiser, the latest', async () => {
     const loseNetwork = openWithoutNetworkForWrites('/admin', {

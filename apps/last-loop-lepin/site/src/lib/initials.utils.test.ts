@@ -67,6 +67,18 @@ describe('initialsAvatar', () => {
     }
   });
 
+  it.each([
+    ['⚽🏃', '⚽'],
+    ['🏃 du ⚽', '🏃'],
+    ['A🏃', 'A🏃'],
+    ['👨‍👩‍👧‍👦 Roux', '👨‍👩‍👧‍👦R'],
+    ['Roux 🇫🇷', 'R🇫🇷'],
+    ['🇫🇷🇮🇹', '🇫🇷'],
+    ['e\u0301lodie', 'E\u0301L'],
+  ])('takes whole characters, as a person sees them, from %s', (name, initials) => {
+    expect(initialsAvatar(name).initials).toBe(initials);
+  });
+
   it('uppercases initials regardless of input casing', () => {
     expect(initialsAvatar('marie curie').initials).toBe('MC');
     expect(initialsAvatar('hugo').initials).toBe('HU');

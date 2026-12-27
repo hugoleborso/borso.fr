@@ -1,6 +1,7 @@
 import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
+import { ErrorText } from '../components/atoms/ErrorText';
 import { Button } from '../components/atoms/Button';
 import { RaceReadState } from '../components/molecules/RaceReadState';
 import { WhenRead } from '../components/molecules/WhenRead';
@@ -79,6 +80,7 @@ export function SpectatorPage() {
   const events = useLiveEvents(racingSlug);
   const followed = useFollowedRunners(racingSlug);
   const toggleFollow = useToggleFollow(racingSlug);
+  const [isAlertLatestAction, setIsAlertLatestAction] = useState(false);
   const signedIn = useSignedInAccount();
   const account = signedIn.data?.account ?? null;
   const myRegistration = useMyRegistration(racingSlug, account !== null);
@@ -100,6 +102,7 @@ export function SpectatorPage() {
   const isOrganiser = account?.isOrganiser ?? false;
   const ownRunnerSlug = myRegistration.data?.registration?.runnerSlug ?? null;
   const toggle = (runnerSlug: string, isFollowing: boolean) => {
+    setIsAlertLatestAction(false);
     toggleFollow.mutate({ runnerSlug, isFollowing });
   };
 
@@ -168,10 +171,8 @@ export function SpectatorPage() {
               runnersInRace={areRunnersRead ? countStandingRunners(ranked) : null}
               isRaceOver={isOver}
             />
-            <Show when={toggleFollow.isError}>
-              <p role="alert" className="m-0 font-mono text-[12px] text-danger">
-                {t('follow.failed')}
-              </p>
+            <Show when={toggleFollow.isError && !isAlertLatestAction}>
+              <ErrorText>{t('follow.failed')}</ErrorText>
             </Show>
             <LiveTabs
               panels={{
@@ -259,6 +260,10 @@ export function SpectatorPage() {
                     entries={feed}
                     followedSlugs={followedSlugs}
                     isRead={areRunnersRead && isPositionRead}
+                    isLatestAction={isAlertLatestAction}
+                    onAttempt={() => {
+                      setIsAlertLatestAction(true);
+                    }}
                   />
                 ),
               }}

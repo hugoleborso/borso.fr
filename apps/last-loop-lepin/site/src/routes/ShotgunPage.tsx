@@ -42,6 +42,8 @@ import {
 } from '../lib/queries/unclaimed-request.queries';
 import { isClaimable } from '../lib/unclaimed-request.utils';
 
+type ShotgunAction = 'claim' | 'seat' | 'profile' | 'alert';
+
 // @FollowsBlueprint route-list-page
 export function ShotgunPage() {
   const { t, i18n } = useTranslation();
@@ -62,6 +64,7 @@ export function ShotgunPage() {
   const [choice, setChoice] = useState(OPENING_SHOTGUN_CHOICE);
   const [hasAskedToSignIn, setHasAskedToSignIn] = useState(false);
   const [hasOpenedProfile, setHasOpenedProfile] = useState(false);
+  const [latestAction, setLatestAction] = useState<ShotgunAction>('claim');
   const publicSettings = settings.data?.registration ?? null;
   const myRegistration = registration.data?.registration ?? null;
   const myProfile = profile.data?.profile ?? null;
@@ -87,6 +90,7 @@ export function ShotgunPage() {
   const isCardShown = publicSettings !== null && formInputs.length > 0;
   const isSigningIn = isSignedOut && hasAskedToSignIn;
   const claimEveryRequest = () => {
+    setLatestAction('claim');
     claim.mutate({ editionSlug, unclaimedRequests: claimableRequests });
   };
   const askToSignIn = () => {
@@ -126,6 +130,10 @@ export function ShotgunPage() {
                     profile={opened}
                     requiresLicenceOrPps={publicSettings?.requiresLicenceOrPps ?? false}
                     nextPath={selectRegistrationPath(live)}
+                    isLatestAction={latestAction === 'profile'}
+                    onAttempt={() => {
+                      setLatestAction('profile');
+                    }}
                   />
                 ))}
                 <ShrinkingGap />
@@ -146,7 +154,7 @@ export function ShotgunPage() {
             onSignIn={askToSignIn}
           />
         </Show>
-        {listPresent(claim.error).map((error) => (
+        {listPresent(latestAction === 'claim' ? claim.error : null).map((error) => (
           <ErrorText key="claim-error">{t(selectRegistrationErrorKey(error))}</ErrorText>
         ))}
         {listPresent(publicSettings).map((registrationSettings) =>
@@ -162,12 +170,20 @@ export function ShotgunPage() {
                 isSignedIn={isSignedIn}
                 choice={choice}
                 onChoiceChange={setChoice}
+                isLatestAction={latestAction === 'seat'}
+                onAttempt={() => {
+                  setLatestAction('seat');
+                }}
                 card={
                   <ShotgunCard
                     settings={registrationSettings}
                     nowMs={nowMs}
                     locale={i18n.language}
                     place="shotgun"
+                    isLatestAction={latestAction === 'alert'}
+                    onAttempt={() => {
+                      setLatestAction('alert');
+                    }}
                   />
                 }
               />

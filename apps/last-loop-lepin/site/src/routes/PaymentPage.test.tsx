@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import english from '../i18n/en.json';
@@ -132,6 +132,67 @@ describe('PaymentPage', () => {
       expect(
         await screen.findAllByText(texts.registration.error['edition-not-found']),
       ).toHaveLength(1);
+    },
+  );
+
+  it.each([
+    { locale: 'en', texts: english },
+    { locale: 'fr', texts: french },
+  ] as const)(
+    'shows in $locale the refusal of the last action tried alone, gone as soon as another is pressed',
+    async ({ locale, texts }) => {
+      await i18next.changeLanguage(locale);
+      const isConfirmed = vi.fn<() => boolean>().mockReturnValue(true);
+      vi.stubGlobal('confirm', isConfirmed);
+      const answers: ((answer: Response) => void)[] = [];
+      vi.stubGlobal('fetch', async (input: string | URL | Request) => {
+        const { pathname } = new URL(input instanceof Request ? input.url : input, 'http://test');
+        if (pathname.startsWith('/api/me/registration/') || pathname === '/api/me/waiver') {
+          return new Promise<Response>((resolve) => {
+            answers.push(resolve);
+          });
+        }
+        if (pathname === '/api/me/registration') return Response.json({ registration: TO_PAY });
+        return Response.json(ANSWERS[pathname] ?? {});
+      });
+      render(
+        <QueryClientProvider client={new QueryClient()}>
+          <PaymentPage />
+        </QueryClientProvider>,
+      );
+      const press = async (name: string) => {
+        await userEvent.click(await screen.findByRole('button', { name }));
+      };
+      const openTab = async (name: string) => {
+        await userEvent.click(await screen.findByRole('tab', { name: new RegExp(name) }));
+      };
+      const listAlerts = () => screen.queryAllByRole('alert').map((alert) => alert.textContent);
+      const refuse = async (code: 'not-holding' | 'waiver-version-unknown' | 'seat-expired') => {
+        await waitFor(() => {
+          expect(answers).toHaveLength(1);
+        });
+        expect(listAlerts()).toEqual([]);
+        answers.pop()?.(Response.json({ error: code, opensAt: null }, { status: 409 }));
+        await waitFor(() => {
+          expect(listAlerts()).toEqual([texts.registration.error[code]]);
+        });
+      };
+
+      await press(texts.payment.declare);
+      await refuse('not-holding');
+      await openTab(texts.payment['waiver-tab']);
+      expect(listAlerts()).toEqual([texts.registration.error['not-holding']]);
+      await userEvent.click(screen.getByRole('checkbox'));
+      await press(texts.payment.sign);
+      await refuse('waiver-version-unknown');
+      await press(texts.payment.withdraw);
+      await refuse('seat-expired');
+      await openTab(texts.payment.transfer);
+      await press(texts.payment.declare);
+      await refuse('not-holding');
+      isConfirmed.mockReturnValue(false);
+      await press(texts.payment.withdraw);
+      expect(listAlerts()).toEqual([]);
     },
   );
 });

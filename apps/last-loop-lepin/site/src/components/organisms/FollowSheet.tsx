@@ -53,6 +53,8 @@ export function FollowSheet({
 }: FollowSheetProps) {
   const { t, i18n } = useTranslation();
   const [search, setSearch] = useState('');
+  const [latestAction, setLatestAction] = useState<'follow' | 'alert'>('follow');
+  const isFollowLatest = latestAction === 'follow';
   const query = { search, followedSlugs };
   const shown = [
     ...filterRunnerList(entries, { ...query, filter: 'all' }),
@@ -174,6 +176,7 @@ export function FollowSheet({
                     isFollowing={isFollowing}
                     isPending={followStatus === 'pending'}
                     onToggle={() => {
+                      setLatestAction('follow');
                       onToggleFollow(entry.runner.slug, isFollowing);
                     }}
                   />
@@ -182,10 +185,15 @@ export function FollowSheet({
             })}
           </ul>
         </Show>
-        <Show when={followStatus === 'error'}>
+        <Show when={followStatus === 'error' && isFollowLatest}>
           <ErrorText>{t('follow.failed')}</ErrorText>
         </Show>
-        <FollowAlertSwitch />
+        <FollowAlertSwitch
+          isLatestAction={latestAction === 'alert'}
+          onAttempt={() => {
+            setLatestAction('alert');
+          }}
+        />
       </div>
     </dialog>
   );

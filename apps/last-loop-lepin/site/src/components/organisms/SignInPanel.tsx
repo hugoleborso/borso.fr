@@ -1,4 +1,4 @@
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { listPresent } from '../../lib/optional.utils';
 import { useGoogleSignIn, useSignInConfiguration, useTestSignIn } from '../../lib/queries/auth';
@@ -27,6 +27,8 @@ const TEXT_KEYS_BY_PLACE = {
   },
 } as const;
 
+type SignInAction = 'google' | 'test' | 'password';
+
 interface SignInPanelProps {
   readonly place: SignInPanelPlace;
   readonly onSignedIn?: () => void;
@@ -42,7 +44,10 @@ export function SignInPanel({ place, onSignedIn }: SignInPanelProps) {
   const { mutate: signInWithGoogle } = googleSignIn;
   const googleClientId = configuration.data?.googleClientId ?? null;
   const isTestSignInOpen = configuration.data?.testSignIn ?? false;
-  const failure = googleSignIn.error ?? testSignIn.error;
+  const [latestAction, setLatestAction] = useState<SignInAction>('google');
+  const failure = { google: googleSignIn.error, test: testSignIn.error, password: null }[
+    latestAction
+  ];
 
   return (
     <section aria-label={t('account.password.sign-in')} className="contents">
@@ -54,6 +59,7 @@ export function SignInPanel({ place, onSignedIn }: SignInPanelProps) {
           <GoogleSignInButton
             clientId={clientId}
             onCredential={(credential) => {
+              setLatestAction('google');
               signInWithGoogle({ credential }, { onSuccess: onSignedIn });
             }}
           />
@@ -83,12 +89,19 @@ export function SignInPanel({ place, onSignedIn }: SignInPanelProps) {
       ))}
       <Show when={textKeys.offersPassword}>
         <ShrinkingGap />
-        <PasswordAccess onSignedIn={onSignedIn} />
+        <PasswordAccess
+          isLatestAction={latestAction === 'password'}
+          onAttempt={() => {
+            setLatestAction('password');
+          }}
+          onSignedIn={onSignedIn}
+        />
       </Show>
       <Show when={isTestSignInOpen}>
         <TestSignInForm
           isPending={testSignIn.isPending}
           onSubmit={(variables) => {
+            setLatestAction('test');
             testSignIn.mutate(variables, { onSuccess: onSignedIn });
           }}
         />
