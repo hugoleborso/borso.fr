@@ -3,8 +3,10 @@ import { switchLocale } from '@site/i18n/i18n.setup';
 import { gameKeys } from '@site/lib/queries/game.queries';
 import { GAME } from '@site/screen-room.test-utils';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { act } from 'react';
+import { createRoot } from 'react-dom/client';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { RoundRecap } from './RoundRecap';
 
 function drawRecap(rounds: readonly object[] | undefined): string {
@@ -19,6 +21,10 @@ function drawRecap(rounds: readonly object[] | undefined): string {
 
 // @FollowsBlueprint test-component-render
 describe('RoundRecap', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
   beforeAll(async () => {
     await switchLocale('fr');
   });
@@ -27,5 +33,33 @@ describe('RoundRecap', () => {
     expect(drawRecap(undefined)).toContain('Ça charge…');
     expect(drawRecap(undefined)).not.toContain('Aucun tour');
     expect(drawRecap([])).toContain('Aucun tour');
+  });
+
+  it('says that the rounds could not be read, in place of a loading that never ends', async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')));
+    const page = document.createElement('div');
+    const root = createRoot(page);
+    await act(async () => {
+      root.render(
+        <QueryClientProvider
+          client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+        >
+          <RoundRecap game={GAME} onClose={vi.fn()} />
+        </QueryClientProvider>,
+      );
+      await Promise.resolve();
+    });
+    await vi.waitFor(async () => {
+      await act(async () => {
+        await Promise.resolve();
+      });
+      expect(page.querySelector('[role=alert]')?.textContent).toContain('peau de banane');
+    });
+    expect(page.textContent).not.toContain('Ça charge');
+    expect(page.textContent).not.toContain('Aucun tour');
+    act(() => {
+      root.unmount();
+    });
   });
 });

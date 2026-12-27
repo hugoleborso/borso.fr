@@ -15,13 +15,15 @@ The organisers of Last Loop, who saw last year's race after pressing « Démarre
 - **K12** An edition goes from setup to live to finished, and back to setup. A start pressed on an old page once the race is finished is refused with « Changé entre-temps : Statut. », and the page shows the edition the server names the current one.
 - **K5** A race fixture of the test seed starts from no edition at all. `top-with-dnf-candidates` is two minutes into its second loop at every time of the hour.
 
+- **K13** The name of a started or finished edition stays inside its card, whatever its 120 letters.
+
 ### Every site
 
 - **K6** `borso/no-default-on-unread-data` runs on every site, not on Pragma's alone. An empty text passes, because it draws nothing. Each exception says on its line why the default states nothing.
 
 ### Banana Rush
 
-- **K7** The recap of the rounds says « Ça charge… » until the rounds are read, and « Aucun tour n'a été joué. » only once they are.
+- **K7** The recap of the rounds says « Ça charge… » until the rounds are read, and « Aucun tour n'a été joué. » only once they are. When they cannot be read, it says so.
 
 ### Mois des darons
 
