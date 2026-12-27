@@ -81,6 +81,8 @@ function untangle<TPort>(moored: readonly TPort[], moorings: Moorings<TPort>): S
   });
   let latest = weigh(moored);
   let calmest = latest;
+  // Stryker disable next-line ConditionalExpression: equivalent mutant, no settling is calmer than one without a tangle, only slower to look for.
+  if (latest.tangle === 0) return latest;
   for (const isFarFirst of [false, true])
     do {
       latest = weigh(moorAgain(latest.ports, moorings, isFarFirst));

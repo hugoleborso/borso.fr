@@ -6,7 +6,7 @@ import { MARK } from '@site/lib/board/board-proportions.utils';
 import { measureClash } from '@site/lib/board/board-shape.utils';
 import { SEEN_DEPTH } from '@site/lib/board/board-tilt.utils';
 import { outlineFigure, readRoadSprite } from '@site/lib/board/figure-atlas.core';
-import { buildFixtureView } from './board-fixtures.core';
+import { buildFixtureView } from './board-fixtures.test-utils';
 import {
   type FiguresRequest,
   isLiftedFigure,

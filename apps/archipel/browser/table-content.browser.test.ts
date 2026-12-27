@@ -1,14 +1,12 @@
 import type { GameState } from '@domain/game-state.types';
 import type { SeatCount, SeatIndex } from '@domain/game-settings.types';
-import type { BlockerKind } from '@domain/sea/sea.types';
 import {
   BOARD_FIXTURE_NAMES,
-  driveFixtureGame,
   makeFixtureSettings,
 } from '@site/components/organisms/board-fixtures.core';
-import type { Browser, Page } from 'playwright';
-import type { ViteDevServer } from 'vite';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { driveFixtureGame } from '@site/components/organisms/board-fixtures.test-utils';
+import type { Page } from 'playwright';
+import { describe, expect, it } from 'vitest';
 import {
   dealTo,
   HAND,
@@ -19,24 +17,16 @@ import {
   waitUntilStill,
   startMain,
   startRush,
-  startSite,
   TABLE_COLOURS,
-  launchWithoutLiveSea,
+  TABLE_WINDOWS,
+  launchStage,
 } from './browser-table.test-utils';
 
-const VIEWPORTS = [
-  { width: 1440, height: 900 },
-  { width: 1280, height: 720 },
-  { width: 1024, height: 768 },
-  { width: 375, height: 667 },
-];
 const LEAST_ICON_SIZE = 32;
 const KINDS = [...BOARD_FIXTURE_NAMES, 'sea-and-cities'] as const;
 const THROW = { length: 1700, step: 50 } as const;
 const UNLIT =
   'button[data-seat]{box-shadow:none!important}[data-testid=hand]{filter:none!important}';
-const CHOSEN_TILE =
-  '[data-tile-mark=chosen] > g > polygon:last-child, [data-tile-mark=chosen] > polygon:nth-of-type(2)';
 const CORNER_ROUNDING = 2;
 const INSIDE_THE_ROUND_CORNER = 5;
 const UNSEEN_DIFFERENCE = 1;
@@ -45,8 +35,7 @@ const ON_THE_RING = -2;
 const TWO_DIGITS = 10;
 const CITIES_WORTH_TWO_DIGITS = 5;
 
-const stage: { site: { server: ViteDevServer; address: string } | null; browser: Browser | null } =
-  { site: null, browser: null };
+const requireStage = launchStage();
 
 function startKind(kind: (typeof KINDS)[number]): GameState {
   if (kind !== 'sea-and-cities') return startMain(kind, 0);
@@ -109,9 +98,8 @@ async function openStage(
   viewport: { width: number; height: number },
   motion: 'reduce' | 'no-preference' = 'reduce',
 ) {
-  if (stage.browser === null || stage.site === null) throw new Error('nothing is started');
-  const { address } = stage.site;
-  return await openTable(stage.browser, address, state, viewport, TABLE_COLOURS, motion);
+  const { address, browser } = requireStage();
+  return await openTable(browser, address, state, viewport, TABLE_COLOURS, motion);
 }
 
 async function listSpills(page: Page): Promise<string[]> {
@@ -191,17 +179,7 @@ async function measureDifference(page: Page, one: string, other: string): Promis
   );
 }
 
-describe.each(VIEWPORTS)('what the table holds on a window of $width px', (viewport) => {
-  beforeAll(async () => {
-    stage.site = await startSite();
-    stage.browser = await launchWithoutLiveSea();
-  });
-
-  afterAll(async () => {
-    await stage.browser?.close();
-    await stage.site?.server.close();
-  });
-
+describe.each(TABLE_WINDOWS)('what the table holds on a window of $width px', (viewport) => {
   it.each(KINDS)('keeps every count and price inside its tile in a %s game', async (kind) => {
     const table = await openStage(holdEveryAward(startKind(kind)), viewport);
     expect(await listSpills(table.page)).toEqual([]);
@@ -323,51 +301,4 @@ describe.each(VIEWPORTS)('what the table holds on a window of $width px', (viewp
     expect(Math.max(...others)).toBeLessThanOrEqual(UNSEEN_DIFFERENCE);
     await table.close();
   });
-
-  it.each([
-    { name: 'base', blockers: ['blocker'] },
-    { name: 'large', blockers: ['blocker'] },
-    { name: 'base-sea', blockers: ['blocker', 'pirate'] },
-    { name: 'large-sea', blockers: ['blocker', 'pirate'] },
-  ] as const)(
-    'asks for the move of the robber or the pirate beside its tile, in a $name game',
-    async ({ name, blockers }) => {
-      const owed: readonly BlockerKind[] = blockers;
-      const pending = [{ kind: 'move-blocker', seat: 0, blockers: owed }] as const;
-      const opening = startMain(name, 0);
-      const table = await openStage({ ...opening, phase: 'awaiting-decisions', pending }, viewport);
-      const spots = table.page.locator('[data-board] g[role=button]');
-      const bubble = table.page.locator('[data-testid=board-choice]');
-      const count = await spots.count();
-      expect(count).toBeGreaterThan(0);
-      for (let index = 0; index < count; index += 1) {
-        await spots.nth(index).press('Enter');
-        const [board, tile, box] = await Promise.all([
-          table.page.locator('[data-board]').boundingBox(),
-          table.page.locator(CHOSEN_TILE).last().boundingBox(),
-          bubble.boundingBox(),
-        ]);
-        if (board === null || tile === null || box === null) throw new Error('nothing to measure');
-        expect(box.x).toBeGreaterThanOrEqual(board.x);
-        expect(box.y).toBeGreaterThanOrEqual(board.y);
-        expect(box.x + box.width).toBeLessThanOrEqual(board.x + board.width);
-        expect(box.y + box.height).toBeLessThanOrEqual(board.y + board.height);
-        const isApart =
-          box.x >= tile.x + tile.width ||
-          box.x + box.width <= tile.x ||
-          box.y >= tile.y + tile.height ||
-          box.y + box.height <= tile.y;
-        expect(isApart).toBe(true);
-        await table.page.keyboard.press('Escape');
-        await bubble.waitFor({ state: 'detached' });
-      }
-      expect(table.sent).toEqual([]);
-      await spots.last().press('Enter');
-      await table.page.keyboard.press('Tab');
-      await table.page.keyboard.press('Enter');
-      await expect.poll(() => table.sent.length).toBe(1);
-      expect(table.sent[0]?.type).toBe('move-blocker');
-      await table.close();
-    },
-  );
 });

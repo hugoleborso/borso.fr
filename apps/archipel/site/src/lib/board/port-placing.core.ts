@@ -53,12 +53,17 @@ export interface AnchoredPirate {
   readonly outline: Shape;
 }
 
+export interface TracedLand {
+  readonly tiles: readonly Shape[];
+  readonly corners: readonly Shape[];
+  readonly numbers: readonly Shape[];
+}
+
 export interface PortRoom {
   readonly frame: Bounds;
   readonly scale: number;
-  readonly tokenRadius: number;
   readonly keepsToItsTile: boolean;
-  readonly landCentres: readonly Point[];
+  readonly land: TracedLand;
   readonly pieces: readonly Shape[];
   readonly pirate: AnchoredPirate | null;
   readonly controls: readonly Shape[];
@@ -86,6 +91,14 @@ function listLandCorners(landCentres: readonly Point[]): Point[] {
   return corners.filter(
     (corner, index) => corners.findIndex((other) => isSamePoint(other, corner)) === index,
   );
+}
+
+export function traceLand(landCentres: readonly Point[], tokenRadius: number): TracedLand {
+  return {
+    tiles: landCentres.map(traceTile),
+    corners: listLandCorners(landCentres).map(traceCornerRoom),
+    numbers: landCentres.map((centre) => traceGroundDisc(centre, tokenRadius)),
+  };
 }
 
 function findCalmestBerth(
@@ -126,20 +139,23 @@ function moorPort(
   return { ...port, sign: placeBerth(port, scale, berth), scale };
 }
 
-function outline(port: PortLayout): PortOutline {
-  return { sign: traceSign(port), piers: traceWholePiers(port) };
+function outlineOnce(): (port: PortLayout) => PortOutline {
+  const outlines = new Map<PortLayout, PortOutline>();
+  return (port) => {
+    const outline = outlines.get(port) ?? { sign: traceSign(port), piers: traceWholePiers(port) };
+    outlines.set(port, outline);
+    return outline;
+  };
 }
 
 // @FollowsBlueprint core-view-projection
 export function standPorts(anchors: readonly PortAnchor[], room: PortRoom): PortLayout[] {
-  const land = room.landCentres.map(traceTile);
-  const corners = listLandCorners(room.landCentres).map(traceCornerRoom);
-  const forbidden = [
-    room.pirate?.outline,
-    ...room.controls,
-    ...room.landCentres.map((centre) => traceGroundDisc(centre, room.tokenRadius)),
-  ].filter((shape) => shape !== undefined);
+  const { tiles, corners, numbers } = room.land;
+  const forbidden = [room.pirate?.outline, ...room.controls, ...numbers].filter(
+    (shape) => shape !== undefined,
+  );
   const frame = traceFrame(room.frame);
+  const outline = outlineOnce();
   const surround = (
     port: PortAnchor,
     { scale, furthest }: { readonly scale: number; readonly furthest: number },
@@ -152,9 +168,9 @@ export function standPorts(anchors: readonly PortAnchor[], room: PortRoom): Port
       shores: room.keepsToItsTile ? [traceTile(port.sea)] : [],
       forbidden: keepNear(forbidden),
       forbiddenWeight: FORBIDDEN_WEIGHT.eased,
-      taken: keepNear(others.map(traceSign)),
-      takenPiers: keepNear(others.flatMap(traceWholePiers)),
-      land: keepNear(land),
+      taken: keepNear(others.map((other) => outline(other).sign)),
+      takenPiers: keepNear(others.flatMap((other) => outline(other).piers)),
+      land: keepNear(tiles),
       corners: keepNear(corners),
       pieces: keepNear(room.pieces),
     };

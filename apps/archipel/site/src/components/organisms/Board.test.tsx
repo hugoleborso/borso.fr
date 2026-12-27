@@ -11,7 +11,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Board } from './Board';
-import { buildFixtureView } from './board-fixtures.core';
+import { buildFixtureView } from './board-fixtures.test-utils';
 import { openBoard } from './board-opening.core';
 import { composeBoardScene } from './board-scene.core';
 import { computeFit } from './board-viewport.core';

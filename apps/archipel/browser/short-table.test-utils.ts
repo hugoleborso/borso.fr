@@ -1,10 +1,8 @@
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { GameState } from '@domain/game-state.types';
 import { act } from '@domain/rules/game-fixture.test-utils';
-import {
-  driveFixtureGame,
-  makeFixtureSettings,
-} from '@site/components/organisms/board-fixtures.core';
+import { makeFixtureSettings } from '@site/components/organisms/board-fixtures.core';
+import { driveFixtureGame } from '@site/components/organisms/board-fixtures.test-utils';
 import type { Page } from 'playwright';
 import { dealTo, HAND, openBuild } from './browser-table.test-utils';
 

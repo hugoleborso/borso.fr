@@ -101,6 +101,37 @@ const TOO_SMALL_TO_CLEAR = {
   ofBoard: Infinity,
 };
 
+export interface FramedBoard {
+  readonly scene: BoardScene;
+  readonly viewport: Viewport;
+  readonly board: OpenedBoard;
+  readonly drawnTiles: readonly { readonly id: number; readonly shape: Shape }[];
+  readonly land: readonly Shape[];
+  readonly numbers: readonly Shape[];
+  readonly servedCorners: readonly Shape[];
+}
+
+export function frameBoard(scene: BoardScene, viewport: Viewport): FramedBoard {
+  const { landCentres, ports, tiles } = scene.layout;
+  const board = openBoard(scene, viewport);
+  return {
+    scene,
+    viewport,
+    board,
+    drawnTiles: tiles
+      .filter((tile) => scene.drawsSea || tile.isLand)
+      .map(({ id, centre }) => ({ id, shape: traceTile(centre) })),
+    land: landCentres.map(traceTile),
+    numbers: landCentres.map((centre) => traceGroundDisc(centre, board.tokenRadius)),
+    servedCorners: ports.flatMap((port) => port.corners.map(traceCornerRoom)),
+  };
+}
+
+export function reopenWith(framed: FramedBoard, figures: BoardScene['figures']): FramedBoard {
+  const scene = { ...framed.scene, figures };
+  return { ...framed, scene, board: openBoard(scene, framed.viewport, framed.board) };
+}
+
 export function listFrames({ expansions }: Pick<GameSettings, 'expansions'>): Viewport[] {
   const table = expansions.includes('cities') ? 'cities' : 'classic';
   return FRAMES_READ_IN_THE_APP[table].map(([width, height]) => ({
@@ -115,7 +146,7 @@ export function standOnServedCorners(
   scene: BoardScene,
   sprite: StandingSprite,
   corner: 0 | 1,
-): BoardScene {
+): BoardScene['figures'] {
   const standing = scene.layout.ports.map((port, index) => ({
     key: `${sprite}-${index}`,
     address: { kind: 'vertex', vertex: index } as const,
@@ -124,7 +155,7 @@ export function standOnServedCorners(
     at: port.corners[corner],
     isPlanned: false,
   }));
-  return { ...scene, figures: { ...scene.figures, standing } };
+  return { ...scene.figures, standing };
 }
 
 export function composeOpening(settings: GameSettings, stage: 'start' | 'midgame'): BoardScene {
@@ -134,11 +165,10 @@ export function composeOpening(settings: GameSettings, stage: 'start' | 'midgame
   return composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
 }
 
-function listCutTiles(scene: BoardScene, frame: Shape): string[] {
-  return scene.layout.tiles
-    .filter((tile) => scene.drawsSea || tile.isLand)
-    .filter(({ centre }) => measureSpill(traceTile(centre), frame) > ROUNDING)
-    .map((tile) => `tile ${tile.id} is cut`);
+function listCutTiles({ drawnTiles }: FramedBoard, frame: Shape): string[] {
+  return drawnTiles
+    .filter(({ shape }) => measureSpill(shape, frame) > ROUNDING)
+    .map(({ id }) => `tile ${id} is cut`);
 }
 
 function listSmallTexts(scene: BoardScene, opening: OpenedBoard, pixelsPerUnit: number): string[] {
@@ -183,19 +213,20 @@ export function listOutlinesOver({ figures }: BoardScene): Shape[] {
   );
 }
 
-function listPortFaults(scene: BoardScene, opening: OpenedBoard, viewport: Viewport): string[] {
-  const { opened, smallestFont, tokenRadius, ports } = opening;
-  const { landCentres } = scene.layout;
-  const pixelsPerUnit = viewport.width / opened.width;
+function listPortFaults(framed: FramedBoard, frame: Shape, pixelsPerUnit: number): string[] {
+  const { scene, viewport, board, land, numbers, servedCorners } = framed;
+  const { opened, smallestFont, ports } = board;
   const allowance = readAllowance(pixelsPerUnit);
-  const frame = traceFrame(opened);
-  const numbers = landCentres.map((centre) => traceGroundDisc(centre, tokenRadius));
   const controls = measureControlKeepOuts(opened, viewport);
-  const land = landCentres.map(traceTile);
-  const corners = ports.flatMap((port) => port.corners.map(traceCornerRoom));
-  return ports.flatMap((port: PortLayout, index) => {
-    const sign = traceSign(port);
-    const others = ports.slice(index + 1).map(traceSign);
+  const pieces = listOutlinesOver(scene);
+  const outlined = ports.map((port) => ({
+    sign: traceSign(port),
+    piers: traceWholePiers(port),
+    rate: traceRate(port, smallestFont),
+  }));
+  return outlined.flatMap(({ sign, piers, rate }, index) => {
+    const others = outlined.slice(index + 1);
+    const otherPiers = others.flatMap((other) => other.piers);
     const clashOnto = (shapes: readonly Shape[]) =>
       findDeepest(shapes, (shape) => measureClash(sign, shape));
     const depths = {
@@ -205,12 +236,13 @@ function listPortFaults(scene: BoardScene, opening: OpenedBoard, viewport: Viewp
       },
       'covers a number': { depth: clashOnto(numbers), most: allowance.ofPort },
       'lies under a control': { depth: clashOnto(controls), most: INVISIBLE_PIXELS },
-      'covers another port': { depth: clashOnto(others), most: allowance.ofPort },
+      'covers another port': {
+        depth: clashOnto(others.map((other) => other.sign)),
+        most: allowance.ofPort,
+      },
       'crosses the piers of another port': {
-        depth: findDeepest(traceWholePiers(port), (pier) =>
-          findDeepest(ports.slice(index + 1).flatMap(traceWholePiers), (other) =>
-            measureClash(pier, other),
-          ),
+        depth: findDeepest(piers, (pier) =>
+          findDeepest(otherPiers, (other) => measureClash(pier, other)),
         ),
         most: INVISIBLE_PIXELS,
       },
@@ -218,11 +250,9 @@ function listPortFaults(scene: BoardScene, opening: OpenedBoard, viewport: Viewp
         depth: clashOnto(land),
         most: allowance.ofBoard,
       },
-      'covers a corner it serves': { depth: clashOnto(corners), most: allowance.ofCorner },
+      'covers a corner it serves': { depth: clashOnto(servedCorners), most: allowance.ofCorner },
       'has its rate under a piece': {
-        depth: findDeepest(listOutlinesOver(scene), (outline) =>
-          measureClash(traceRate(port, smallestFont), outline),
-        ),
+        depth: findDeepest(pieces, (outline) => measureClash(rate, outline)),
         most: allowance.ofRate,
       },
     };
@@ -243,17 +273,18 @@ function listHiddenNumbers(scene: BoardScene, opening: OpenedBoard, viewport: Vi
     .map(() => 'a number lies under a control');
 }
 
-export function listFaults(scene: BoardScene, viewport: Viewport): string[] {
-  const opening = openBoard(scene, viewport);
-  const { opened } = opening;
+export function listFaults(framed: FramedBoard): string[] {
+  const { scene, viewport, board } = framed;
+  const { opened } = board;
+  const frame = traceFrame(opened);
   const pixelsPerUnit = viewport.width / opened.width;
   const isStretched = Math.abs(pixelsPerUnit - viewport.height / opened.height) > ROUNDING;
   return [
     ...(isStretched ? ['the opening does not fit the frame'] : []),
-    ...listHiddenNumbers(scene, opening, viewport),
-    ...listCutTiles(scene, traceFrame(opened)),
-    ...listSmallTexts(scene, opening, pixelsPerUnit),
-    ...listPortFaults(scene, opening, viewport),
+    ...listHiddenNumbers(scene, board, viewport),
+    ...listCutTiles(framed, frame),
+    ...listSmallTexts(scene, board, pixelsPerUnit),
+    ...listPortFaults(framed, frame, pixelsPerUnit),
   ].map((fault) => `${viewport.width} x ${viewport.height}: ${fault}`);
 }
 

@@ -17,7 +17,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import i18next from 'i18next';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listUpright, placeFigures } from './board-figures.core';
-import { buildFixtureView } from './board-fixtures.core';
+import { buildFixtureView } from './board-fixtures.test-utils';
 import { frameOpening, openBoard } from './board-opening.core';
 import { composeBoardScene } from './board-scene.core';
 import { GameScreen } from './GameScreen';

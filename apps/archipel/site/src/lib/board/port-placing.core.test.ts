@@ -19,6 +19,7 @@ import {
   standPorts,
   traceCornerRoom,
   traceFrame,
+  traceLand,
   traceTile,
 } from './port-placing.core';
 
@@ -57,7 +58,7 @@ function faceCoast(degrees: number, tile = 1): PortAnchor {
 
 const FACING_DOWN = faceCoast(90);
 const FACING_RIGHT = faceCoast(0, 2);
-const OPEN_SEA: PortRoom = {
+const OPEN_SEA = {
   frame: { left: -5, top: -5, width: 10, height: 10 },
   scale: 1,
   tokenRadius: 0.2,
@@ -68,11 +69,17 @@ const OPEN_SEA: PortRoom = {
   controls: [],
 };
 
-function moor(ports: readonly PortAnchor[], room: Partial<PortRoom> = {}): PortLayout[] {
-  return standPorts(ports, { ...OPEN_SEA, ...room });
+interface TestedRoom extends Omit<PortRoom, 'land'> {
+  readonly landCentres: readonly Point[];
+  readonly tokenRadius: number;
 }
 
-function moorOne(port: PortAnchor, room: Partial<PortRoom> = {}): PortLayout {
+function moor(ports: readonly PortAnchor[], room: Partial<TestedRoom> = {}): PortLayout[] {
+  const { landCentres, tokenRadius, ...around } = { ...OPEN_SEA, ...room };
+  return standPorts(ports, { ...around, land: traceLand(landCentres, tokenRadius) });
+}
+
+function moorOne(port: PortAnchor, room: Partial<TestedRoom> = {}): PortLayout {
   const [moored] = moor([port], room);
   if (moored === undefined) throw new Error('no port');
   return moored;

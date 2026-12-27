@@ -5,7 +5,7 @@ import { layOutBoard } from '@site/lib/board/board-layout.core';
 import type { BoardAddress } from '@site/lib/board/board-targets.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
-import { buildFixtureView } from './board-fixtures.core';
+import { buildFixtureView } from './board-fixtures.test-utils';
 import { composeBoardScene, findTargetByKey, layOutView, readDrawnView } from './board-scene.core';
 
 function isPlanned(figure: { readonly isPlanned: boolean }): boolean {

@@ -17,11 +17,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  type BoardFixtureName,
-  driveFixtureGame,
-  makeFixtureSettings,
-} from './board-fixtures.core';
+import { type BoardFixtureName, makeFixtureSettings } from './board-fixtures.core';
+import { driveFixtureGame } from './board-fixtures.test-utils';
 import { GameScreen } from './GameScreen';
 
 const translate = i18next.getFixedT(null, 'game');

@@ -1,13 +1,5 @@
-import type { Browser } from 'playwright';
-import type { ViteDevServer } from 'vite';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import {
-  launchWithoutLiveSea,
-  measureSeats,
-  openTable,
-  startSite,
-  waitUntilStill,
-} from './browser-table.test-utils';
+import { describe, expect, it } from 'vitest';
+import { launchStage, measureSeats, openTable, waitUntilStill } from './browser-table.test-utils';
 import { measureFit } from './short-phone.test-utils';
 import {
   measureActionGap,
@@ -25,23 +17,7 @@ const PHONE = { width: 375, height: 667 };
 const SMALLEST_TEXT = 11;
 const SMALLEST_TAP = 44;
 
-const stage: { site: { server: ViteDevServer; address: string } | null; browser: Browser | null } =
-  { site: null, browser: null };
-
-function requireStage(): { address: string; browser: Browser } {
-  if (stage.browser === null || stage.site === null) throw new Error('nothing is started');
-  return { address: stage.site.address, browser: stage.browser };
-}
-
-beforeAll(async () => {
-  stage.site = await startSite();
-  stage.browser = await launchWithoutLiveSea();
-});
-
-afterAll(async () => {
-  await stage.browser?.close();
-  await stage.site?.server.close();
-});
+const requireStage = launchStage();
 
 // @FollowsBlueprint test-exhaustive-domain
 describe('a table of six on the smallest phone in Safari', () => {

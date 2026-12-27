@@ -7,7 +7,12 @@ import {
 } from '@site/lib/board/board-legibility.core';
 import { measureNearestBerth } from '@site/lib/board/board-port.utils';
 import { isWithin, type Shape, traceBox } from '@site/lib/board/board-shape.utils';
-import { standPorts, type PortLayout } from '@site/lib/board/port-placing.core';
+import {
+  standPorts,
+  type PortLayout,
+  type TracedLand,
+  traceLand,
+} from '@site/lib/board/port-placing.core';
 import { anchorPirate, outlinePieces } from './board-obstacles.core';
 import type { BoardScene } from './board-scene.core';
 import { computeFit, type Viewport } from './board-viewport.core';
@@ -42,6 +47,13 @@ const SHARES_OF_THE_ROOM = Array.from(
   { length: STEPS_ACROSS_THE_ROOM + 1 },
   (_, step) => step / STEPS_ACROSS_THE_ROOM,
 );
+const SLIDES_NEAREST_THE_CENTRE_FIRST = SHARES_OF_THE_ROOM.flatMap((above) =>
+  SHARES_OF_THE_ROOM.map((before) => ({
+    above,
+    before,
+    away: Math.hypot(before - CENTRED, above - CENTRED),
+  })),
+).toSorted((left, right) => left.away - right.away);
 const NUMBER_WEIGHT = 100;
 const HALF = 2;
 
@@ -103,23 +115,19 @@ export function countHidden(
   ).length;
 }
 
-function listOpenings(bounds: Bounds, viewport: Viewport): Bounds[] {
+function* walkOpenings(bounds: Bounds, viewport: Viewport): Generator<Bounds> {
   const { pixelsPerUnit } = computeFit(bounds, viewport);
-  return OPENING_SCALES.flatMap((scale) => {
+  for (const scale of OPENING_SCALES) {
     const width = viewport.width / (pixelsPerUnit * scale);
     const height = viewport.height / (pixelsPerUnit * scale);
-    return SHARES_OF_THE_ROOM.flatMap((above) =>
-      SHARES_OF_THE_ROOM.map((before) => ({
+    for (const { above, before } of SLIDES_NEAREST_THE_CENTRE_FIRST)
+      yield {
         left: bounds.left - (width - bounds.width) * before,
         top: bounds.top - (height - bounds.height) * above,
         width,
         height,
-        away: Math.hypot(before - CENTRED, above - CENTRED),
-      })),
-    )
-      .toSorted((left, right) => left.away - right.away)
-      .map(({ away: _away, ...opened }) => opened);
-  });
+      };
+  }
 }
 
 export function frameOpening(
@@ -133,7 +141,7 @@ export function frameOpening(
 ): Bounds {
   const seaCentres = ports.map((port) => port.sea);
   let best = { opened: bounds, hidden: Infinity };
-  for (const opened of listOpenings(bounds, viewport)) {
+  for (const opened of walkOpenings(bounds, viewport)) {
     const hidden =
       countHidden(opened, { size, centres: landCentres, mark: 'number' }, viewport) *
         NUMBER_WEIGHT +
@@ -150,6 +158,7 @@ export interface BoardOpening {
   readonly smallestFont: number;
   readonly tokenRadius: number;
   readonly controls: readonly Shape[];
+  readonly land: TracedLand;
 }
 
 export interface OpenedBoard extends BoardOpening {
@@ -160,15 +169,18 @@ export function openLayout(layout: BoardLayout, viewport: Viewport | null): Boar
   const isMeasured = viewport !== null && viewport.width * viewport.height > 0;
   if (!isMeasured) {
     const tokenRadius = measureTokenRadius(layout.size, 0);
-    return { opened: layout.bounds, smallestFont: 0, tokenRadius, controls: [] };
+    const land = traceLand(layout.landCentres, tokenRadius);
+    return { opened: layout.bounds, smallestFont: 0, tokenRadius, controls: [], land };
   }
   const opened = frameOpening(layout, viewport);
   const smallestFont = measureSmallestFont(computeFit(opened, viewport).pixelsPerUnit);
+  const tokenRadius = measureTokenRadius(layout.size, smallestFont);
   return {
     opened,
     smallestFont,
-    tokenRadius: measureTokenRadius(layout.size, smallestFont),
+    tokenRadius,
     controls: measureControlKeepOuts(opened, viewport),
+    land: traceLand(layout.landCentres, tokenRadius),
   };
 }
 
@@ -178,13 +190,12 @@ export function openBoard(
   opening: BoardOpening = openLayout(scene.layout, viewport),
 ): OpenedBoard {
   const { layout } = scene;
-  const { opened, smallestFont, tokenRadius, controls } = opening;
+  const { opened, smallestFont, controls, land } = opening;
   const ports = standPorts(layout.ports, {
     frame: opened,
     scale: measurePortScale(layout.size, smallestFont),
-    tokenRadius,
     keepsToItsTile: scene.drawsSea,
-    landCentres: layout.landCentres,
+    land,
     pieces: outlinePieces(scene),
     pirate: anchorPirate(scene.figures),
     controls,

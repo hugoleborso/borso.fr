@@ -4,7 +4,6 @@ import {
   BUILT_PIECES,
   type TableSeat,
 } from '@domain/views/live-message.types';
-import { fileURLToPath } from 'node:url';
 import type { Action, ActionRecord, RandomOutcome } from '@domain/action.types';
 import type { HandCardCounts } from '@domain/board/board.types';
 import type { PlayerColour, SeatIndex } from '@domain/game-settings.types';
@@ -15,12 +14,12 @@ import { scheduleRushRoll } from '@domain/rush/rush-clock.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import {
   type BoardFixtureName,
-  driveFixtureGame,
   makeFixtureSettings,
 } from '@site/components/organisms/board-fixtures.core';
+import { driveFixtureGame } from '@site/components/organisms/board-fixtures.test-utils';
 import { composeSeatTokenKey } from '@site/lib/device-profile.core';
 import { type Browser, chromium, type Page, type Route } from 'playwright';
-import { createServer, type ViteDevServer } from 'vite';
+import { afterAll, beforeAll, inject } from 'vitest';
 
 export const HAND = { wood: 4, brick: 4, wheat: 4, wool: 4, ore: 4 };
 const TERMS = { give: { wood: 1 }, receive: { ore: 1 } };
@@ -28,8 +27,8 @@ const LATER_THAN_THE_TEST = '2099-12-21T00:00:00.000Z';
 const CODE = 'KX7PQ';
 const OWN_SEAT: SeatIndex = 0;
 const DRAWN = { developmentCard: 'knight' } as const;
-const SITE_CONFIG = fileURLToPath(new URL('../vite.config.ts', import.meta.url));
-const SITE_CACHE = fileURLToPath(new URL('../node_modules/.vite-browser', import.meta.url));
+const WITHOUT_LIVE_SEA = ['--disable-3d-apis'];
+const ANSWER_READ = 'answer-read';
 const REFUSED_STATUS = 409;
 const MISSING_STATUS = 404;
 
@@ -59,21 +58,30 @@ export interface ViewportSize {
   readonly height: number;
 }
 
-export async function launchWithoutLiveSea(): Promise<Browser> {
-  return await chromium.launch({ args: ['--disable-3d-apis'] });
+export const TABLE_WINDOWS: readonly ViewportSize[] = [
+  { width: 1440, height: 900 },
+  { width: 1280, height: 720 },
+  { width: 1024, height: 768 },
+  { width: 375, height: 667 },
+];
+
+export interface Stage {
+  readonly address: string;
+  readonly browser: Browser;
 }
 
-export async function startSite(): Promise<{ server: ViteDevServer; address: string }> {
-  const server = await createServer({
-    configFile: SITE_CONFIG,
-    cacheDir: SITE_CACHE,
-    logLevel: 'error',
-    server: { port: 0, proxy: {} },
+export function launchStage(): () => Stage {
+  let browser: Browser | null = null;
+  beforeAll(async () => {
+    browser = await chromium.launch({ args: WITHOUT_LIVE_SEA });
   });
-  await server.listen();
-  const address = server.resolvedUrls?.local[0];
-  if (address === undefined) throw new Error('The site server has no address');
-  return { server, address };
+  afterAll(async () => {
+    await browser?.close();
+  });
+  return () => {
+    if (browser === null) throw new Error('nothing is started');
+    return { address: inject('siteAddress'), browser };
+  };
 }
 
 function seatTable(state: GameState, colours: readonly PlayerColour[]): TableSeat[] {
@@ -159,16 +167,35 @@ export async function openTable(
   await page.addInitScript((key) => {
     localStorage.setItem(key, 'token');
   }, composeSeatTokenKey(CODE));
+  await page.addInitScript((event) => {
+    const ask = fetch.bind(globalThis);
+    globalThis.fetch = async (...request) => {
+      const response = await ask(...request);
+      const read = response.json.bind(response);
+      response.json = async () => {
+        const answer: { view?: { revision: number } } = await read();
+        dispatchEvent(new Event(`${event} ${answer.view?.revision}`));
+        return answer;
+      };
+      return response;
+    };
+  }, ANSWER_READ);
   await page.goto(new URL(CODE, address).href);
   await page.locator('[data-board] [role=button], [data-board] image').first().waitFor();
   const show = async (next: GameState) => {
     state = next;
-    const answered = page.waitForResponse((response) => response.url().endsWith(`/games/${CODE}`));
-    await page.evaluate(() => {
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
-    await answered;
-    await page.waitForTimeout(100);
+    await page.evaluate(async (read) => {
+      const drawFrame = async () =>
+        await new Promise((resolve) => {
+          requestAnimationFrame(resolve);
+        });
+      await new Promise((resolve) => {
+        addEventListener(read, resolve, { once: true });
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await drawFrame();
+      await drawFrame();
+    }, `${ANSWER_READ} ${next.revision}`);
   };
   return {
     page,

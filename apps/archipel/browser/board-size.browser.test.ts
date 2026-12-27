@@ -2,12 +2,11 @@ import type { DicePair } from '@domain/dice.types';
 import type { GameState } from '@domain/game-state.types';
 import {
   BOARD_FIXTURE_NAMES,
-  driveFixtureGame,
   makeFixtureSettings,
 } from '@site/components/organisms/board-fixtures.core';
-import type { Browser, Page } from 'playwright';
-import type { ViteDevServer } from 'vite';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { driveFixtureGame } from '@site/components/organisms/board-fixtures.test-utils';
+import type { Page } from 'playwright';
+import { describe, expect, it } from 'vitest';
 import {
   type BrowserTable,
   dealTo,
@@ -17,8 +16,7 @@ import {
   openTable,
   startMain,
   startRush,
-  startSite,
-  launchWithoutLiveSea,
+  launchStage,
   waitUntilStill,
 } from './browser-table.test-utils';
 
@@ -50,8 +48,7 @@ const ROLLS: readonly DicePair[] = [
 ];
 const STILL_PARTS = ['hand', 'bank', 'action-row'];
 
-const stage: { site: { server: ViteDevServer; address: string } | null; browser: Browser | null } =
-  { site: null, browser: null };
+const requireStage = launchStage();
 
 async function measureTable(page: Page): Promise<Record<string, unknown>> {
   return await page.evaluate((parts) => {
@@ -75,8 +72,8 @@ async function measureTable(page: Page): Promise<Record<string, unknown>> {
 }
 
 async function openStage(state: GameState, viewport: { width: number; height: number }) {
-  if (stage.browser === null || stage.site === null) throw new Error('nothing is started');
-  return await openTable(stage.browser, stage.site.address, state, viewport);
+  const { address, browser } = requireStage();
+  return await openTable(browser, address, state, viewport);
 }
 
 async function measureOnce({ page }: BrowserTable, shown: string) {
@@ -99,16 +96,6 @@ async function readClippedLine(page: Page): Promise<string | null> {
 
 const pressCard = async (page: Page) =>
   await page.locator('[data-testid=hand] [data-card=wood]').first().click();
-
-beforeAll(async () => {
-  stage.site = await startSite();
-  stage.browser = await launchWithoutLiveSea();
-});
-
-afterAll(async () => {
-  await stage.browser?.close();
-  await stage.site?.server.close();
-});
 
 describe.each([...VIEWPORTS, ...TIGHT_VIEWPORTS])(
   'a draft on a window of $width x $height px',
