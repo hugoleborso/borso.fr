@@ -1,0 +1,23 @@
+# Large text is a share of the screen, in the nine applications
+
+## Who it is for
+
+Whoever opens an application on a screen narrower than 375 px, where a line of large text could leave its box. The next maintainer inherits one scale and one lint.
+
+## Behaviours
+
+1. A text of 20 px or more is `min(<its size>, <px / 375> of the screen's width)`. At 375 px wide and above, no text changes size.
+2. At 320 px wide, a text of 20 px or more is 85.3 % of its size at 375 px, in each application. A text under 20 px keeps its size.
+3. The concert ticket of Pragma's public landing keeps every size it had (operator, 2026-12-26).
+4. The three figures at the end of a training session of Borsouvertures stay inside their columns on the six sizes of `SCREENS`, with « 10/10 », « +70 » and « ×10 ».
+5. The dates of Talos's week view (graph, Semaine) hold in their box and stay aligned.
+6. oxlint refuses `text-[<20 px or more>]` in a site, and `check-stylesheet-contents` refuses a `--text-*` token of 20 px or more with a fixed size.
+7. `pnpm screens` names a text wider than its box, and every application is clean.
+8. Every browser that measures a page starts through `launchChromium`.
+9. `scripts/browser/screens.ts` prints the shared measure alone.
+10. A caller of `scripts/screens.sh` that waited for the same walk, on the same committed files, takes its clean result.
+
+## Out of scope
+
+- The code by which Archipel, Mois des darons, Last Loop and Talos fit a text in its room. It handles names of any length, which a scale does not.
+- Margins and gaps, which hold the 44 px a finger needs.

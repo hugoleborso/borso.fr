@@ -37,12 +37,7 @@ export function AbsenceSheet({ summary, colour, resumeStatus, onResume }: Absenc
   const hasResumeFailed = resumeStatus === 'error';
   const heading = (
     <>
-      <h2
-        className={clsx(
-          'font-display leading-[1.1]',
-          turns === null ? 'text-[1.3125rem]' : 'text-2xl',
-        )}
-      >
+      <h2 className={clsx('font-display leading-[1.1]', turns === null ? 'type-21' : 'text-2xl')}>
         {title}
       </h2>
       {reason === null ? null : (

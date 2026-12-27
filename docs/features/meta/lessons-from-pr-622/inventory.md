@@ -24,7 +24,7 @@ Swept in a session of its own. Sources: `operator-messages.md`, the friction log
 | 18 | 2026-12-26 22:06 | The walk's brief proposed to cut names, and a test of Last Loop refuses it | log line | The application's own rule | none | no-op: the test held |
 | 19 | the session's end | The operator was told that Last Loop would keep its fonts offline, which was wrong | `operator-messages.md` | Said before it was read | none | no-op: corrected in the next message |
 | 20 | whole task | `npx` once, a swallowed push twice, three briefs refused | `hook:` lines | Each is the station that holds its rule | PR #616 row 20 | no-op: the refusal names what to send |
-| 21 | 21:20, this sweep | The operator refused the first eradication: it changed how a page is measured and left the score outside its column | his two messages; 667 x 375 still showed 101 px in 90 after #622 | Root 5 | PR #616 row 11 was closed the same way | dantotsu: the-score-wider-than-its-column. `/after-task-kaizen` now measures what a red check names, and asks whether the defect would remain with every check deleted |
+| 21 | 21:20 to 22:20, this sweep | The operator refused three answers: a setting of the browser, a size fitted by hand to one figure, then a lint on one application out of nine | his messages | Root 5 | PR #616 row 11 was closed where it showed | dantotsu: the-score-wider-than-its-column, and `/after-task-kaizen` now starts at the one place every application goes through, and fixes them all |
 
 The two ADRs of the merge are accepted.
 
@@ -40,11 +40,11 @@ The two ADRs of the merge are accepted.
   - Reviews found what the command let through
     - **Root 4.** A check was tested on what it says, and not on what it must refuse
   - The first answer of this sweep was a setting of the browser
-    - **Root 5.** The method measured the defects a user saw, and took a red check for a disagreement between machines. Green elsewhere became the standard
+    - **Root 5.** The method asked for causes, and never for the one place that could hold the rule. It also told the sweep to ship a first step and leave the rest on the page, so each answer was a piece
 
 ## Structure
 
-- **What size a text has.** Its box owns it. `@Blueprint atom-text-sized-by-its-box` is the example, and `pnpm screens` names a text wider than its box.
+- **What size a text has.** `packages/shared/styles/type-scale.css` owns it for the nine applications, and `borso/no-fixed-large-text` refuses the way around. A text in a box that does not follow the screen copies `@Blueprint atom-text-sized-by-its-box`.
 - **How a browser starts.** `scripts/browser/chromium.setup.ts` owns it, with `fonts.conf` beside it. The lint configuration refuses `chromium` from `playwright` anywhere else. One launch keeps its own, in `apps/pragma/browser/band-phone.test-utils.ts`, with its reason on the line. The browser of `agent-browser` is started by that tool and does not read this file.
 - **What does not fit.** `scripts/screens/layout-scan.ts` owns what is cut, covered or squeezed, and `SCROLL_SCAN` what scrolls. In a year `apps/archipel/browser/contacts.test-utils.ts`, which finds two parts in contact, would be one more kind of defect of the same measure. That is not built here.
 

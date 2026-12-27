@@ -42,7 +42,7 @@ export function CountdownPanel({
           className="absolute inset-x-[-10%] top-[58%] h-[calc(11.5rem-var(--shell-shortage)*0.4)] -translate-y-1/2 -rotate-4 bg-brick lg:top-1/2 lg:h-76"
         />
         <PageBody>
-          <h1 className="relative top-5 my-auto lg:top-0 -rotate-4 pl-5 font-display text-[length:calc(10rem-var(--shell-shortage)*0.35)] leading-none text-paper lg:pl-0 lg:text-[17rem] lg:leading-none">
+          <h1 className="relative top-5 my-auto lg:top-0 -rotate-4 pl-5 font-display text-[length:calc(10rem-var(--shell-shortage)*0.35)] leading-none text-paper lg:pl-0 lg:type-272 lg:leading-none">
             <span aria-hidden="true">{t('standings.countdown', { days: daysLeft })}</span>
             <span className="sr-only">{t('standings.countdown-label', { count: daysLeft })}</span>
           </h1>

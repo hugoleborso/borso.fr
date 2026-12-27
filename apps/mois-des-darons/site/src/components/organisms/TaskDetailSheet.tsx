@@ -25,7 +25,7 @@ import { TaskLimitPanel } from './TaskLimitPanel';
 import { VotePanel } from './VotePanel';
 import { FittedName } from '../atoms/FittedName';
 
-const WORD_CLASS = 'font-display text-[2.75rem] leading-tight text-brick';
+const WORD_CLASS = 'font-display type-44 leading-tight text-brick';
 
 interface TaskDetailSheetProps {
   readonly task: Task;

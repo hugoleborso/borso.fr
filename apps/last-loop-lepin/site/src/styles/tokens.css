@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@borso/shared/styles/type-scale';
 
 @custom-variant short {
   @media (height < 41.6875rem) and (width < 64rem) {

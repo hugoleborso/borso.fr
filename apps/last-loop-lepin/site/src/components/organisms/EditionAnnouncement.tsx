@@ -82,7 +82,7 @@ export function EditionAnnouncement({
         return (
           <Fragment key={announced.slug}>
             <header className="flex shrink-0 flex-col gap-3 short:gap-1.5 lg:col-span-2 lg:flex-row lg:items-center lg:justify-between">
-              <h1 className="m-0 whitespace-nowrap font-display text-[34px] short:text-[26px] font-black uppercase leading-none lg:text-[52px]">
+              <h1 className="m-0 whitespace-nowrap font-display type-34 short:type-26 font-black uppercase leading-none lg:type-52">
                 {t('nav.brand')}
               </h1>
               <DateTicket

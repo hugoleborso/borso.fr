@@ -69,7 +69,7 @@ const CROWDED_DISC_SIZE = 23;
 const PACKED_DISC_SIZE = 22;
 const CROWDED_RING_ROOM_CLASS = 'mx-px first:ml-0 last:mr-0 narrow:mx-[3px]';
 const POINTS_CLASS: Readonly<Record<CountsRoom['points'], string>> = {
-  line: 'min-w-6 text-right text-[1.4375rem] [text-box:trim-both_cap_alphabetic]',
+  line: 'min-w-6 text-right type-23 [text-box:trim-both_cap_alphabetic]',
   large: 'text-lg leading-4.5',
   medium: 'text-base leading-none',
   small: 'text-sm leading-none',

@@ -2,7 +2,7 @@ import clsx from 'clsx';
 
 export type MiniStatTone = 'ink' | 'accent';
 
-const VALUE_CLASS_NAME = 'font-labours-serif text-[36px] leading-none';
+const VALUE_CLASS_NAME = 'font-labours-serif type-36 leading-none';
 
 const VALUE_COLOR_BY_TONE: Readonly<Record<MiniStatTone, string>> = {
   ink: 'text-labours-ink',

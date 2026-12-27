@@ -53,7 +53,7 @@ export function FilmstripCard({ month, isActive, isCurrentMonth, onSelect }: Fil
       </div>
       <div
         title={t(month.nameKey)}
-        className="mb-1.5 truncate font-labours-serif text-[17px] max-labours-stack:shorter:text-[13px] leading-none tracking-[-0.01em] labours-display:text-[20px]"
+        className="mb-1.5 truncate font-labours-serif text-[17px] max-labours-stack:shorter:text-[13px] leading-none tracking-[-0.01em] labours-display:type-20"
       >
         {t(month.nameKey)}
       </div>

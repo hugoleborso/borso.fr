@@ -283,7 +283,7 @@ export function PunchPanel({
                   }}
                   disabled={isPending}
                 >
-                  <span className="font-display text-[24px] leading-none tabular-nums">
+                  <span className="font-display type-24 leading-none tabular-nums">
                     {selectRunnerBibText(runner.bib)}
                   </span>
                   <span className="max-w-full break-words font-display text-[11px] font-bold leading-[1.1] tracking-[-0.02em] lg:text-[13px] lg:tracking-normal">

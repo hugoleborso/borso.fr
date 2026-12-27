@@ -24,13 +24,13 @@ Write one row per moment of friction in `docs/features/meta/lessons-from-pr-<N>/
 
 Read whole: the friction log (`git diff <merge-sha>^ <merge-sha> -- docs/kaizen`), `operator-messages.md`, the spec's *Decided after the go*, the pull request's conversation and red CI runs, the validation reports, and the open pull requests.
 
-A question or decision after the go is always a row, caused in the spec phase. A cause a log line states is a hypothesis.
+A decision after the go is always a row, caused in the spec. A cause a log states is a hypothesis.
 
 ## 2. Causal tree
 
 Draw one indented tree, where each level answers "why?" to its parent, and rows that share a cause meet at it. Go past the first cause you could act on, and number the roots. For a defect a user saw or a red check named, the tree starts from the causal chain of [`standard.md`](../dantotsu/standard.md): replay it and measure each node.
 
-Take a red check at its word: measure what it names against what holds it, a text against its box, before you ask why another run was green. Green elsewhere says only that nothing there looked.
+« I did not check » is no cause, and a rule that asks someone to check is tape. Ask what made the wrong line the easiest one to write.
 
 ## 3. Read the structure
 
@@ -39,19 +39,19 @@ For each root, answer from the code, with paths:
 - **Where does the rule live?** Every place that states, copies or checks it, from types to tests.
 - **Who should own it?** The one module, type or table that makes the others unnecessary.
 - **What has already been stuck on it?** The dantotsus, hooks, knowledge entries and earlier `lessons-from-pr-*/inventory.md` rows of the same zone.
-- **What does the target look like?** Its shape in a year, what it deletes, and the first step worth shipping alone.
+- **What does the target look like?** Its shape in a year, and what it deletes.
 
 ## 4. Change the shape
 
-Decide alone. Take the most upstream change that removes the root, in this order: the structure of the code or the data, then a type, then a tool, then a document, then a skill. For a root already treated, start at least one level above the countermeasure that failed.
+Decide alone. Look first for the one place every application goes through, a theme, a type, a shared module, and write the rule there, so that the right line becomes the easiest one. Go down a level only when that place cannot hold it: the structure, then a type, then a lint, then a document, then a skill. For a root already treated, start at least one level above the countermeasure that failed.
 
 Change how the thing is made, never only how it is measured. With every test, lint rule and CI job deleted, would the application still hold the defect? If so, the change is tape. A check only guards the next one.
 
-- A deep change is a feature: run it through `/route` here, up to an open pull request. Too large for one, build its first step and put the rest on the page.
+- A deep change is a feature: run it through `/route` here, up to an open pull request. Fix every application in that one.
 - A real defect gets a dantotsu, and a vendor surprise extends the knowledge entry on its tool.
 - Look for a library before building, and name the one you rejected.
 - A mechanism that adds a question, a wait or a CI run is strategic.
-- Prove each change: plant the friction again.
+- Plant the friction again.
 
 **Decision** is one per row: `refactor: <name>`, `dantotsu: <slug>`, `knowledge: <slug>`, `merge into <slug>`, `fixed: <commit>` or `no-op: <reason>`. A cause left in place is never a no-op.
 

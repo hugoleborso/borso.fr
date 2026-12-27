@@ -27,10 +27,10 @@ export function LaboursHero({ edition, year }: LaboursHeroProps) {
           <div className="mb-2 max-labours-stack:shorter:mb-1 font-labours-sans text-[12px] font-semibold tracking-[0.22em] text-labours-muted uppercase">
             {t('twelve-labours.hero.edition-label')}
           </div>
-          <h2 className="m-0 font-labours-serif text-[88px] max-labours-stack:shorter:text-[60px] leading-[0.82] font-normal tracking-[-0.045em] text-labours-ink labours-stack:text-[180px]">
+          <h2 className="m-0 font-labours-serif type-88 max-labours-stack:shorter:type-60 leading-[0.82] font-normal tracking-[-0.045em] text-labours-ink labours-stack:type-180">
             {year}
           </h2>
-          <div className="mt-3 max-labours-stack:shorter:mt-2 max-w-[520px] font-labours-serif text-[26px] leading-[1.2] text-labours-ink italic labours-stack:text-[30px]">
+          <div className="mt-3 max-labours-stack:shorter:mt-2 max-w-[520px] font-labours-serif type-26 leading-[1.2] text-labours-ink italic labours-stack:type-30">
             {t(edition.titleKey)}
             <span className="text-labours-accent">.</span>
           </div>
@@ -43,7 +43,7 @@ export function LaboursHero({ edition, year }: LaboursHeroProps) {
             <div className="font-labours-sans text-[11px] font-medium tracking-[0.18em] text-labours-muted uppercase">
               {t('twelve-labours.hero.tally-label')}
             </div>
-            <div className="font-labours-serif text-[52px] leading-[0.9] text-labours-ink labours-stack:text-[72px]">
+            <div className="font-labours-serif type-52 leading-[0.9] text-labours-ink labours-stack:type-72">
               {formatScore(score.completed)}
               <span className="text-labours-accent">/</span>
               {score.total}
@@ -73,7 +73,7 @@ export function LaboursHero({ edition, year }: LaboursHeroProps) {
         <div className="mb-1.5 font-labours-sans text-[11px] font-semibold tracking-[0.22em] text-labours-accent uppercase">
           {t('twelve-labours.project.label')}
         </div>
-        <div className="font-labours-serif text-[18px] leading-[1.3] text-labours-ink italic labours-stack:text-[20px]">
+        <div className="font-labours-serif text-[18px] leading-[1.3] text-labours-ink italic labours-stack:type-20">
           {t('twelve-labours.project.description')}
         </div>
       </div>

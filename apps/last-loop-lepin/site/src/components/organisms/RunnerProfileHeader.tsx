@@ -8,8 +8,8 @@ import { Show } from '../atoms/Show';
 import { FollowStar } from './FollowStar';
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
-  regular: 'text-[22px]',
-  long: 'text-[13px] sm:text-[22px]',
+  regular: 'type-22',
+  long: 'text-[13px] sm:type-22',
 };
 
 const EDITION_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {

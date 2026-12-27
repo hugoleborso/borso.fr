@@ -51,4 +51,18 @@ describe('check-stylesheet-contents', () => {
     expect(result.stdout).toContain('apps/demo ships more than one stylesheet');
     expect(result.status).toBe(1);
   });
+
+  it('refuses a large text size that no screen can shrink', () => {
+    const sizes = '--text-title: 22px;\n  --text-hero: 2.5rem;\n  --text-body: 1rem;';
+    const { status, stdout } = checkApplication({ 'tokens.css': `@theme {\n  ${sizes}\n}\n` });
+    expect(status).toBe(1);
+    expect(stdout).toContain('--text-title: 22px;');
+    expect(stdout).toContain('--text-hero: 2.5rem;');
+    expect(stdout).not.toContain('--text-body');
+  });
+
+  it('accepts a large text size that is a share of the screen', () => {
+    const stylesheet = '@theme {\n  --text-title: min(22px, 5.8667vw);\n}\n';
+    expect(checkApplication({ 'tokens.css': stylesheet }).status).toBe(0);
+  });
 });

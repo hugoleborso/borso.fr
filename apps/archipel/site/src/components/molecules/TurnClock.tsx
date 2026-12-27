@@ -9,10 +9,10 @@ interface TurnClockProps {
 
 const FACE_BY_PLACE = {
   strip:
-    'h-9.5 min-w-0 rounded-full before:w-[11px] after:w-3.5 narrow:before:w-2 narrow:after:w-2.5 *:shrink-0 [&>svg]:mr-[7px] text-[1.375rem] shadow-raised lg:h-12 lg:after:w-4.5 lg:[&>svg]:mr-2 lg:text-[1.75rem]',
-  seats: 'min-w-0 flex-1 justify-center gap-[5px] rounded-tile text-[1.6875rem] shadow-tile',
+    'h-9.5 min-w-0 rounded-full before:w-[11px] after:w-3.5 narrow:before:w-2 narrow:after:w-2.5 *:shrink-0 [&>svg]:mr-[7px] type-22 shadow-raised lg:h-12 lg:after:w-4.5 lg:[&>svg]:mr-2 lg:type-28',
+  seats: 'min-w-0 flex-1 justify-center gap-[5px] rounded-tile type-27 shadow-tile',
   'crowded-seats':
-    'min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-tile text-[1.375rem] narrow:text-lg shadow-tile',
+    'min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-tile type-22 narrow:text-lg shadow-tile',
 } as const;
 const CLOCK_ICON_SIZE = 20;
 const PAUSE_ICON_SIZE = 24;

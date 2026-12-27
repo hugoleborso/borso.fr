@@ -14,8 +14,8 @@ const CELL_CLASS_BY_SIZE: Readonly<Record<FigureStripSize, string>> = {
 };
 
 const VALUE_CLASS_BY_SIZE: Readonly<Record<FigureStripSize, string>> = {
-  compact: 'text-[26px]',
-  large: 'text-[36px]',
+  compact: 'type-26',
+  large: 'type-36',
 };
 
 const UNIT_CLASS_BY_SIZE: Readonly<Record<FigureStripSize, string>> = {

@@ -64,7 +64,7 @@ export function ReplayBar({
         >
           {isRunning ? '❚❚' : '▶'}
         </button>
-        <strong className="font-display text-[22px] font-black leading-none" aria-live="off">
+        <strong className="font-display type-22 font-black leading-none" aria-live="off">
           {t(label.key, {
             loop: label.loop,
             clock: formatHourMinute(new Date(label.clockMs)),

@@ -40,7 +40,7 @@ export function RushOfferBar({
   const [given, asked] = [listShownCards(offer.give), listShownCards(offer.receive)];
   const isCounted = isOfferCrowded([...given, ...asked]);
   const hasLongSide = Math.max(given.length, asked.length) > MOST_LARGE_KINDS_A_SIDE;
-  const cardsClass = clsx(CARDS_CLASS, isCounted ? 'text-base' : 'text-[1.625rem]', {
+  const cardsClass = clsx(CARDS_CLASS, isCounted ? 'text-base' : 'type-26', {
     'narrow:text-base': hasLongSide,
   });
   return (

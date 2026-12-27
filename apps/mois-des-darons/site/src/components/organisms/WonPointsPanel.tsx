@@ -12,7 +12,7 @@ import { selectTaskTitleFit, type TaskTitleFit } from '../atoms/task-title.core'
 import { findOwnTotal } from './won-points-panel.core';
 
 const CLASS_BY_TITLE_FIT: Readonly<Record<TaskTitleFit, string>> = {
-  short: 'text-[2.5rem] leading-[1.15] lg:text-6xl lg:leading-[1.15]',
+  short: 'type-40 leading-[1.15] lg:text-6xl lg:leading-[1.15]',
   long: 'text-[length:calc(1.875rem-var(--shell-shortage)*0.09)] leading-[1.15] lg:text-5xl lg:leading-[1.15]',
 };
 

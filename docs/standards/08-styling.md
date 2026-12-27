@@ -97,6 +97,14 @@ responsive prefix, so that a long class list stays scannable.
 <button className="flex items-center gap-2 h-10 px-4 text-sm font-medium bg-accent text-white hover:bg-accent/90 lg:h-12">
 ```
 
+## Large text is a share of the screen
+
+`packages/shared/styles/type-scale.css`, which each `tokens.css` imports, makes
+every size of 20 px or more shrink with a screen narrower than 375 px. A line
+that fits at 375 px with a little room then fits on a narrower screen. Use `text-xl` to `text-9xl`,
+or `type-26` for a size the scale lacks. Smaller text keeps its size, because it
+wraps.
+
 ## A text that holds on one line takes its size from its box
 
 Columns in proportion with letters of a fixed size break on the narrowest screen.
@@ -112,6 +120,9 @@ and `lg:` for wider screens. See
 
 ## Enforced by
 
+- `oxlint:borso/no-fixed-large-text` rejects `text-[26px]`, and
+  `check-stylesheet-contents` a `--text-*` token of 20 px or more with a fixed
+  size.
 - `gate:screens` names a text wider than its box, on the six sizes, even when it
   touches nothing.
 - `oxlint:borso/no-component-css-imports` rejects an import of a `.css` file

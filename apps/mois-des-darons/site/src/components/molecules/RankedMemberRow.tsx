@@ -23,7 +23,7 @@ export function RankedMemberRow({ member, isOwn }: RankedMemberRowProps) {
         isOwn ? 'bg-butter-deep' : 'bg-paper',
       )}
     >
-      <span className="min-w-6 font-display text-[1.625rem] leading-none">{ranked?.rank}</span>
+      <span className="min-w-6 font-display type-26 leading-none">{ranked?.rank}</span>
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">
         <FittedName
           className={clsx(
@@ -47,7 +47,7 @@ export function RankedMemberRow({ member, isOwn }: RankedMemberRowProps) {
       {ranked === null ? null : (
         <span
           className={clsx(
-            'font-display text-[2rem] leading-none',
+            'font-display type-32 leading-none',
             ranked.rank === 1 ? 'text-brick' : null,
           )}
         >

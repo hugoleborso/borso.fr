@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import '@borso/shared/styles/type-scale';
 
 @custom-variant while-typing {
   @media (pointer: coarse) {
@@ -180,11 +181,11 @@
   --font-sans: 'Geist Variable', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
   --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
 
-  --text-display: 30px;
+  --text-display: min(30px, 8vw);
   --text-display--line-height: 34px;
   --text-display--font-weight: 520;
   --text-display--letter-spacing: -0.015em;
-  --text-heading: 22px;
+  --text-heading: min(22px, 5.8667vw);
   --text-heading--line-height: 28px;
   --text-heading--font-weight: 520;
   --text-heading--letter-spacing: -0.01em;
@@ -200,9 +201,9 @@
   --text-label--font-weight: 550;
   --text-label--letter-spacing: 0.01em;
 
-  --text-stage-hero: 36px;
+  --text-stage-hero: min(36px, 9.6vw);
   --text-stage-hero--line-height: 40px;
-  --text-stage-title: 24px;
+  --text-stage-title: min(24px, 6.4vw);
   --text-stage-title--line-height: 30px;
   --text-stage-body: 16px;
   --text-stage-body--line-height: 24px;

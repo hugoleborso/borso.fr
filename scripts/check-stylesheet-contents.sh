@@ -295,6 +295,19 @@ while read -r stylesheet; do
   done < <(/usr/bin/grep -n 'font-feature-settings' "$stylesheet" || true)
 done <<<"$(list_application_stylesheets)"
 
+# A token of 20 px or more is a share of the screen too, as in
+# packages/shared/styles/type-scale.css. The concert ticket of Pragma keeps its
+# sizes (operator, 2026-12-26).
+while read -r stylesheet; do
+  [ -n "$stylesheet" ] || continue
+  while IFS=: read -r rule_line declaration; do
+    printf '\033[31m[stylesheet-contents] FAIL\033[0m %s:%s %s  keeps its size on every screen. Write min(<size>, <px / 3.75>vw).\n' \
+      "$stylesheet" "$rule_line" "$declaration"
+    failed=1
+  done < <(/usr/bin/grep -nE '^ *--text-[a-z0-9-]+: *(([2-9][0-9]|[0-9]{3,})(\.[0-9]+)?px|(1\.(2[5-9]|[3-9])[0-9]*|([2-9]|[0-9]{2,})(\.[0-9]+)?)rem);' "$stylesheet" |
+    /usr/bin/grep -vE -- '--text-ticket-|--line-height|--letter-spacing' || true)
+done <<<"$(list_application_stylesheets)"
+
 while read -r application; do
   [ -n "$application" ] || continue
   printf '\033[31m[stylesheet-contents] FAIL\033[0m %s ships more than one stylesheet\n' "$application"

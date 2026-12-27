@@ -25,7 +25,7 @@ export function FeaturedMonth({ month }: FeaturedMonthProps) {
     <article className="grid min-h-40 flex-1 grid-cols-1 grid-rows-[auto_minmax(0,1fr)] gap-3 max-labours-stack:shorter:gap-2 border-t border-labours-rule pt-3 max-labours-stack:shorter:pt-2 labours-stack:min-h-0 labours-stack:grid-cols-[320px_minmax(0,1fr)] labours-stack:grid-rows-1 labours-stack:gap-12 labours-stack:pt-5">
       <div className="flex min-h-0 flex-col gap-2 labours-stack:gap-4">
         <div className="flex items-end justify-between gap-3 labours-stack:flex-col-reverse labours-stack:items-stretch labours-stack:gap-4">
-          <h2 className="m-0 font-labours-serif text-[36px] max-labours-stack:shorter:text-[26px] leading-[0.9] font-normal tracking-[-0.02em] text-labours-ink labours-stack:text-[72px]">
+          <h2 className="m-0 font-labours-serif type-36 max-labours-stack:shorter:type-26 leading-[0.9] font-normal tracking-[-0.02em] text-labours-ink labours-stack:type-72">
             {monthName}.
           </h2>
           <div className="flex shrink-0 flex-col items-end gap-0.5 labours-stack:flex-row labours-stack:items-baseline labours-stack:justify-between">

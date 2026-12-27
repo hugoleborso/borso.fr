@@ -33,6 +33,7 @@
     "./query-cache/later-changes": "./query-cache/later-changes.setup.ts",
     "./random/seeded-generator": "./random/seeded-generator.utils.ts",
     "./settled-value/settled-value.hook": "./settled-value/settled-value.hook.ts",
+    "./styles/type-scale": "./styles/type-scale.css",
     "./styles/class-length.test-utils": "./styles/class-length.test-utils.ts"
   },
   "scripts": {

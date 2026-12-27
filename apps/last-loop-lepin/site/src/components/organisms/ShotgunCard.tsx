@@ -110,7 +110,7 @@ export function ShotgunCard({
         <Title
           id="shotgun-card-title"
           className={clsx(
-            'm-0 font-display text-[34px] short:text-[26px] font-black uppercase leading-none',
+            'm-0 font-display type-34 short:type-26 font-black uppercase leading-none',
             TITLE_CLASS_BY_PLACE[place],
           )}
         >
@@ -152,7 +152,7 @@ export function ShotgunCard({
               key={unit.part}
               className="flex items-baseline justify-center gap-1 border-2 border-paper/60 py-1 short:py-0.5"
             >
-              <span className="font-display text-[26px] font-black tabular-nums leading-none">
+              <span className="font-display type-26 font-black tabular-nums leading-none">
                 {countdown[unit.part]}
               </span>
               <span className="font-mono text-[11px] uppercase tracking-[0.1em]">

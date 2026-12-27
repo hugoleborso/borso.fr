@@ -142,7 +142,7 @@ export function PaymentPage() {
             <dt className="font-mono text-[12px] font-semibold uppercase tracking-[2px]">
               {t('payment.waitlist-rank')}
             </dt>
-            <dd className="m-0 font-display text-[32px] font-black leading-none tabular-nums">
+            <dd className="m-0 font-display type-32 font-black leading-none tabular-nums">
               {current.waitlistPosition ?? t('common.empty-value')}
             </dd>
           </dl>

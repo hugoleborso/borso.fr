@@ -132,7 +132,7 @@ export function RegistrationSettingsForm({
                 <div className="flex items-stretch border-2 border-ink">
                   <button
                     type="button"
-                    className="min-h-12 min-w-12 short:min-h-11 font-display text-[24px] font-black"
+                    className="min-h-12 min-w-12 short:min-h-11 font-display type-24 font-black"
                     aria-label={t('admin.config.decrease', { label: t(counter.labelKey) })}
                     onClick={() => {
                       setField(
@@ -147,12 +147,12 @@ export function RegistrationSettingsForm({
                   >
                     −
                   </button>
-                  <span className="flex flex-1 items-center justify-center bg-bg-elev font-display text-[26px] font-black tabular-nums">
+                  <span className="flex flex-1 items-center justify-center bg-bg-elev font-display type-26 font-black tabular-nums">
                     {values[counter.name]}
                   </span>
                   <button
                     type="button"
-                    className="min-h-12 min-w-12 short:min-h-11 font-display text-[24px] font-black"
+                    className="min-h-12 min-w-12 short:min-h-11 font-display type-24 font-black"
                     aria-label={t('admin.config.increase', { label: t(counter.labelKey) })}
                     onClick={() => {
                       setField(
@@ -296,7 +296,7 @@ export function RegistrationSettingsForm({
       <button
         type="submit"
         disabled={invalidFields.size > 0 || isSaving}
-        className="flex min-h-12 short:min-h-11 shrink-0 items-center justify-center border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
+        className="flex min-h-12 short:min-h-11 shrink-0 items-center justify-center border-2 border-ink bg-rust px-4 font-display type-22 font-black uppercase text-on-rust disabled:opacity-50"
       >
         {t(selectLabel(isSaving, 'admin.config.saving', 'admin.config.save'))}
       </button>

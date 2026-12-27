@@ -15,7 +15,7 @@ import type { ClaimFooter } from './shotgun-card.core';
 import { formatMinutesAndSeconds, selectKindLabelKey } from './shotgun-card.core';
 
 const FOOTER_BUTTON_CLASS =
-  'flex min-h-12 shrink-0 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50';
+  'flex min-h-12 shrink-0 items-center justify-between gap-2 border-2 border-ink bg-rust px-4 font-display type-22 font-black uppercase text-on-rust disabled:opacity-50';
 
 interface UnclaimedRequestPanelProps {
   readonly unclaimedRequests: readonly UnclaimedRequestDto[];

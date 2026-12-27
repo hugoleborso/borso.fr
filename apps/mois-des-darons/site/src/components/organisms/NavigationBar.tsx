@@ -32,7 +32,7 @@ const LOOK_BY_KIND = {
   action: {
     item: 'flex-1 lg:absolute lg:inset-y-0 lg:right-0',
     button:
-      'bg-brick text-paper hover:bg-brick-deep lg:px-8.5 lg:font-display lg:text-[1.375rem] lg:font-normal lg:uppercase',
+      'bg-brick text-paper hover:bg-brick-deep lg:px-8.5 lg:font-display lg:type-22 lg:font-normal lg:uppercase',
     current: 'inset-shadow-[0_4px_0_var(--color-ink)] lg:inset-shadow-[0_-4px_0_var(--color-ink)]',
     icon: 'size-6',
     strokeWidth: 3,

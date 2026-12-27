@@ -1,0 +1,15 @@
+@theme {
+  --text-xl: min(1.25rem, 5.3333vw);
+  --text-2xl: min(1.5rem, 6.4vw);
+  --text-3xl: min(1.875rem, 8vw);
+  --text-4xl: min(2.25rem, 9.6vw);
+  --text-5xl: min(3rem, 12.8vw);
+  --text-6xl: min(3.75rem, 16vw);
+  --text-7xl: min(4.5rem, 19.2vw);
+  --text-8xl: min(6rem, 25.6vw);
+  --text-9xl: min(8rem, 34.1333vw);
+}
+
+@utility type-* {
+  font-size: min(calc(--value(integer) / 16 * 1rem), calc(--value(integer) / 375 * 100vw));
+}

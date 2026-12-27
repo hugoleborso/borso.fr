@@ -15,12 +15,12 @@ const ACCOUNT_PATH = '/compte';
 const PAYMENT_PATH = '/paiement';
 const CALENDAR_UID_DOMAIN = 'last-loop-lepin.borso.fr';
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
-  regular: 'text-[20px]',
-  long: 'text-[14px] lg:text-[20px]',
+  regular: 'type-20',
+  long: 'text-[14px] lg:type-20',
 };
 
 const OUTLINED_LINK_CLASS =
-  'flex min-h-12 items-center justify-between gap-2 border-2 border-ink bg-bg-elev px-4 font-display text-[20px] font-black uppercase text-ink no-underline';
+  'flex min-h-12 items-center justify-between gap-2 border-2 border-ink bg-bg-elev px-4 font-display type-20 font-black uppercase text-ink no-underline';
 
 interface ConfirmedBibCardProps {
   readonly edition: RaceEditionDto;
@@ -68,7 +68,7 @@ export function ConfirmedBibCard({
           {listPresent(registration.bibLabel).map((bibLabel) => (
             <span
               key="bib"
-              className="font-display text-[40px] font-black leading-none text-forest"
+              className="font-display type-40 font-black leading-none text-forest"
               aria-label={t('confirmation.bib', { bib: bibLabel })}
             >
               {bibLabel}

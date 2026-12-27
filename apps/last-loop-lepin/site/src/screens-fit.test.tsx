@@ -1126,7 +1126,7 @@ describe('screens-fit', () => {
     open('/recu', { account: 'runner', registration: CONFIRMED, profile: FILLED_PROFILE });
     expect(await screen.findByText(/émis par les organisateurs/)).toBeDefined();
     expect(screen.queryByText('Édition')).toBeNull();
-    expect(screen.getByRole('heading', { level: 1 }).className).toContain('text-[28px]');
+    expect(screen.getByRole('heading', { level: 1 }).className).toContain('type-28');
   });
 
   it('18. scrolls the roster of a team above the link that invites', async () => {

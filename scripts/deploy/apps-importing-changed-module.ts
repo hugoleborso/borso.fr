@@ -4,7 +4,7 @@ import { listSourceFiles } from '../source-files.adapter.ts';
 import { mapSpecifiers, selectAppsReachedBy } from './shared-module-importers.core.ts';
 
 const SHARED = 'packages/shared';
-const CODE = '**/*.{ts,tsx,js,mjs,cjs}';
+const CODE = '**/*.{ts,tsx,js,mjs,cjs,css}';
 
 interface Manifest {
   readonly name: string;

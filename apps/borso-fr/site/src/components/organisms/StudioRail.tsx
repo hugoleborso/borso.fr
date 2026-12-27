@@ -109,7 +109,7 @@ export function StudioRail({
         <span className="inline-block h-2 w-2 shrink-0 bg-atelier-ink" aria-hidden="true" />
         <span>{t('mondrian.brandmark')}</span>
       </div>
-      <h1 className="m-0 w-full font-atelier-serif text-[38px] leading-[0.95] font-normal tracking-[-0.01em] text-atelier-ink italic atelier-roomy:text-[44px] atelier-desk:text-[clamp(38px,4.2vw,56px)]">
+      <h1 className="m-0 w-full font-atelier-serif type-38 leading-[0.95] font-normal tracking-[-0.01em] text-atelier-ink italic atelier-roomy:type-44 atelier-desk:text-[clamp(38px,4.2vw,56px)]">
         <i>{t('mondrian.title')}</i>
         <span className="mt-2 block font-atelier-mono text-[11px] tracking-[0.3em] not-italic uppercase opacity-60">
           {t('mondrian.generator-tag')}
