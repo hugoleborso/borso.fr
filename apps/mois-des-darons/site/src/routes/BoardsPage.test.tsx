@@ -261,6 +261,7 @@ function visitBoards({
       listed = boardsNow;
       await act(async () => {
         await client.invalidateQueries({ queryKey: ['boards'] });
+        await new Promise((resolve) => setTimeout(resolve));
       });
     },
     listSentBodies: () =>
@@ -284,6 +285,7 @@ beforeEach(() => {
     addEventListener: () => undefined,
     removeEventListener: () => undefined,
   }));
+  window.history.replaceState(null, '');
   replaceWith(openScreen('boards'));
 });
 
@@ -500,7 +502,9 @@ describe('BoardsPage', () => {
       target: { value: '3' },
     });
     const sheet = await enlarge('Points du groupe');
-    expect(window.location.search).toBe('?ecran=tableaux&tableau=moving&composant=figure');
+    expect(window.location.search).toBe(
+      '?ecran=tableaux&tableau=moving&version=publie&composant=figure',
+    );
     expect(sheet.getByRole('slider').getAttribute('aria-valuetext')).toBe("Jusqu'au 4 janvier");
     expect(sheet.getAllByRole('columnheader').map((one) => one.textContent)).toEqual([
       'Jour',
@@ -792,6 +796,16 @@ describe('BoardsPage', () => {
       );
     },
   );
+
+  it('keeps the question on a component open when the draft is published meanwhile', async () => {
+    replaceWith({ ...openScreen('boards'), boardId: 'own' });
+    const { readListAgain } = visitBoards({ boards: [OWN_DRAFT] });
+    const [component] = await screen.findAllByRole('button', { name: /^Modifier/u });
+    await userEvent.click(component!);
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer ce composant' }));
+    await readListAgain([{ ...OWN_DRAFT, published: SENT }]);
+    expect(screen.getByRole('heading', { name: 'Supprimer ce composant ?' })).toBeTruthy();
+  });
 
   it('closes a board already deleted from another device, as after a deletion', async () => {
     replaceWith({ ...openScreen('boards'), boardId: 'own' });

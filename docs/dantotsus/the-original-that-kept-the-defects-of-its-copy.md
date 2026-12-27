@@ -64,7 +64,7 @@ A board closes as a task does, by both paths, and the question stays live. Tried
 
 - `DeletionButton` holds the bin, the question, the failure and the pending state. The task, the board and the component of a board use it. Its button is disabled while a deletion runs and for nothing else. `ConfirmSheet`, which let each caller choose, is deleted.
 - `closeMissing` closes whatever is opened in the list of tasks or of boards once that list, read again, no longer holds it, a component open over the board included.
-- Opening the question on a board writes the version it shows in the address. A draft opened from the list named none, so once published the screen moved to the published version and took the question with it (the browser check of this sweep, D1).
+- Opening the question on a board, or one of its components, writes the version it shows in the address. A draft opened from the list named none, so once published the screen moved to the published version and took the question with it (the browser check of this sweep, D1).
 - Both deletions read « already gone » as deleted, through the one function that reads an answer.
 
 **Proof it can fail:** the tests `says that a board is published when that happens while the question is open`, `closes a board already deleted from another device, as after a deletion` and `leaves the address of a board the list no longer holds once it is read again` fail on the code of `main`.

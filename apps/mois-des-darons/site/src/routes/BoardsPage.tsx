@@ -46,7 +46,8 @@ export function BoardsPage({ member, competition }: ScreenPageProps) {
       onBack: closeBoard,
     };
     const openComponent = (openedId: string) => {
-      openInPlace({ ...place, componentId: openedId });
+      const shownVersion = getVersionAddressName(opened.version);
+      openInPlace({ ...place, boardVersion: shownVersion, componentId: openedId });
     };
     const closeComponent = () => {
       closeInPlace({ ...place, componentId: null });
