@@ -1,3 +1,7 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import type { HookInput, HookWorld } from '../check.core.ts';
 import { noDiscardingReset } from './no-discarding-reset.core.ts';
@@ -9,6 +13,7 @@ const DIRTY_WORLD: HookWorld = {
   run: () => ({ status: 0, stdout: ' M a.ts\n', stderr: '' }),
 };
 
+const IDENTITY = ['-c', 'user.name=t', '-c', 'user.email=t@t'];
 const SAVE = '{ mkdir -p "$HOME/.cache/discarded-work" &&';
 const PATCH = '> "$HOME/.cache/discarded-work"/"$(date +%Y%m%dT%H%M%S%N)".patch &&';
 
@@ -120,11 +125,34 @@ describe('noDiscardingReset', () => {
     ])('passes %j, after reading only the paths it names', (command, paths) => {
       expect(noDiscardingReset.run(bash(command), cleanWorld).kind).toBe('pass');
       expect(run).toHaveBeenLastCalledWith('git', [
+        '-C',
+        '.',
         'status',
         '--porcelain',
         '--untracked-files=no',
         ...paths,
       ]);
+    });
+
+    it('reads the tree from the folder the command runs in', () => {
+      const input = { ...bash('git checkout -- a.ts'), cwd: '/repository/sub' };
+      expect(noDiscardingReset.run(input, cleanWorld).kind).toBe('pass');
+      expect(run).toHaveBeenLastCalledWith('git', [
+        '-C',
+        '/repository/sub',
+        'status',
+        '--porcelain',
+        '--untracked-files=no',
+        '--',
+        'a.ts',
+      ]);
+    });
+
+    it('reads no tree for a command that is already saved or holds a second step', () => {
+      run.mockClear();
+      noDiscardingReset.run(bash('echo x > a.ts && git reset --hard'), cleanWorld);
+      noDiscardingReset.run(bash('git status'), cleanWorld);
+      expect(run).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -133,6 +161,8 @@ describe('noDiscardingReset', () => {
     ])('passes %j, after reading the checkout it names', (command, paths) => {
       expect(noDiscardingReset.run(bash(command), cleanWorld).kind).toBe('pass');
       expect(run).toHaveBeenLastCalledWith('git', [
+        '-C',
+        '.',
         '-C',
         command.split(' ')[2],
         'status',
@@ -157,6 +187,34 @@ describe('noDiscardingReset', () => {
       run.mockReturnValueOnce({ status: 128, stdout: '', stderr: 'fatal' });
       expect(noDiscardingReset.run(bash('git reset --hard'), cleanWorld).kind).toBe('refuse');
     });
+  });
+
+  it('refuses a discard sent from a subfolder of a real repository whose file there changed', () => {
+    const root = mkdtempSync(join(tmpdir(), 'reset-hook-'));
+    const git = (...args: string[]) => spawnSync('git', [...IDENTITY, ...args], { cwd: root });
+    mkdirSync(join(root, 'sub'));
+    writeFileSync(join(root, 'sub/a.ts'), 'one');
+    git('init', '-q');
+    git('add', '.');
+    git('commit', '-qm', 'one');
+    const world: HookWorld = {
+      ...DIRTY_WORLD,
+      run: (command, args) => {
+        const { status, stdout, stderr } = spawnSync(command, args, {
+          cwd: root,
+          encoding: 'utf8',
+        });
+        return { status: status ?? 1, stdout, stderr };
+      },
+    };
+    const send = (command: string) =>
+      noDiscardingReset.run({ ...bash(command), cwd: join(root, 'sub') }, world).kind;
+
+    expect(send('git checkout -- a.ts')).toBe('pass');
+    expect(send('git -C .. reset --hard')).toBe('pass');
+    writeFileSync(join(root, 'sub/a.ts'), 'two');
+    expect(send('git checkout -- a.ts')).toBe('refuse');
+    expect(send('git -C .. reset --hard')).toBe('refuse');
   });
 
   it('lets a call with no command through', () => {

@@ -30,7 +30,7 @@ read_test_titles() {
   LC_ALL=C awk '
     function emit(file,    rest, call, title) {
       rest = text
-      while (match(rest, /((^|[^A-Za-z0-9_.$])(it|test)(\.(only|skip|concurrent|sequential|fails))*|\]([ ]+as[ ]+const)?[ ]*\)|(^|[^A-Za-z0-9_.$])(it|test)\.(each|skipIf|runIf)\([^;]*\))\([ ]*('"'"'[^'"'"']*'"'"'|"[^"]*"|`[^`]*`)/)) {
+      while (match(rest, /((^|[^A-Za-z0-9_.$])(it|test)(\.(only|skip|concurrent|sequential|fails))*|\]([ ]+as[ ]+const)?[ ]*\)|(^|[^A-Za-z0-9_.$])(it|test)\.(each|skipIf|runIf)\([^;{]*\))\([ ]*('"'"'[^'"'"']*'"'"'|"[^"]*"|`[^`]*`)/)) {
         call = substr(rest, RSTART, RLENGTH)
         rest = substr(rest, RSTART + RLENGTH)
         match(call, /('"'"'[^'"'"']*'"'"'|"[^"]*"|`[^`]*`)$/)

@@ -71,17 +71,16 @@ None in an application. The validators reset in a second call, in the plain form
 -  const { paths } = lone;
 -  if (!paths.every((path) => LITERAL_PATH.test(path))) return false;
 +  if (![...gitOptions, ...paths].every((word) => LITERAL_PATH.test(word))) return false;
-+  const tracked = world.run('git', [...gitOptions, ...TRACKED_CHANGES, ...paths]);
++  const tracked = world.run('git', ['-C', folder, ...gitOptions, ...TRACKED_CHANGES, ...paths]);
 ```
 
-The options of the command go to `git status` as they are, so the tree read is the tree the command changes. An option the hook cannot read as plain text, such as `"$W"` or `core.x=1`, is still refused.
+`folder` is the folder the command runs in, and the options of the command follow it as they are, so the tree read is the tree the command changes. The review of this sweep found the hook had read a path from the top of the checkout whatever folder the command ran in, so a discard sent from a subfolder was read at the wrong place. A test now sends both forms from a subfolder of a real repository. An option the hook cannot read as plain text, such as `"$W"` or `core.x=1`, is still refused.
 
-**Proof it can fail:** the three tests of a clean checkout run on the hook as it was, and the mutation run of the changed hooks leaves no survivor (219 killed, 1 timed out).
+**Proof it can fail:** the three tests of a clean checkout run on the hook as it was, and the mutation run of the changed hooks leaves no survivor (222 killed, 1 timed out).
 
 ```
 × passes "git -C /w/agent-1 reset --hard claude/x", after reading the checkout it names
 × passes "git -C ../other checkout -- a.ts", after reading the checkout it names
-Tests  3 failed | 44 passed (47)
 ```
 
 Through the live hook, `git -C <scratch repository> reset --hard` ran on a clean tree and was refused once a tracked file was changed.

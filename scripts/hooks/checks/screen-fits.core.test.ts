@@ -37,7 +37,9 @@ describe('screenFits', () => {
       'agent-browser screenshot /tmp/a.png && agent-browser --session phone screenshot /tmp/b.png';
     expect(screenFits.run(buildInput(command), world)).toEqual({
       kind: 'context',
-      text: expect.stringMatching(/^\[screen-fits\][\s\S]*Product invariants/u),
+      text: expect.stringMatching(
+        /^\[screen-fits\][\s\S]*Product invariants[\s\S]*screens\.ts <folder> first\.$/u,
+      ),
     });
     expect(screenFits.run(buildInput(command), world)).toMatchObject({
       text: expect.stringContaining(`${TALL}\n${TALL}`),

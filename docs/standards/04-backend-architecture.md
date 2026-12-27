@@ -341,6 +341,6 @@ says on its line which file adds the field.
 - `test:games.controller.test.ts` seats more players at once than the table
   holds, and two players on one monkey, and asserts the extra ones are refused.
 - `reviewer` checks that a rule about rows another request can write, or state
-  another process holds, is held by a primary key or a single conditional write
+  another process holds, is held by a key, a unique index or a single conditional write
   rather than by a check over rows read earlier. It is the scale pass of
   `/technical-validation`.

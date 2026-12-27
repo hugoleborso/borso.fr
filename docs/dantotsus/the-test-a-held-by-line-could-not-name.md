@@ -76,10 +76,10 @@ The rule under Song names the test that fails when songs lose `seeNow`, and the 
 
 ```diff
 -|(it|test)\.each\([A-Za-z0-9_.$]+\))
-+|(^|[^A-Za-z0-9_.$])(it|test)\.(each|skipIf|runIf)\([^;]*\))
++|(^|[^A-Za-z0-9_.$])(it|test)\.(each|skipIf|runIf)\([^;{]*\))
 ```
 
-The title is now read from the end of the match, since a table may hold quoted text of its own.
+The title is now read from the end of the match, since a table may hold quoted text of its own. The table may hold no `{`, so the match cannot run on into the body of the test and take a text there for the title, which the review of this sweep caught. A computed table that holds a brace is refused by the gate, and says so at the commit.
 
 **Proof it can fail:** the gate before this sweep refuses the corrected line, as quoted above. Its test gained a title under `it.skipIf(…)(` and one under `it.each(CASES.flatMap(…))(`. A first attempt that dropped the `]` form made the real gate refuse 26 lines of six applications, which is how the two forms were found to be both needed.
 
