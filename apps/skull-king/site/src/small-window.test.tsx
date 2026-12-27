@@ -37,6 +37,7 @@ const STEP = 44;
 const TABS = 44;
 const USUAL_BONUS_GAP = 6;
 const TALLEST_SHEET = 0.9 * SAFARI;
+const PANEL = 'dialog > div:not(:has(> [role="alert"]))';
 const FULL_BONUSES = {
   standardFourteen: 3,
   blackFourteen: 1,
@@ -201,25 +202,34 @@ describe('a small phone in Safari, its bars shown', () => {
     expect(height + measureFailure(gap)).toBeLessThanOrEqual(SAFARI);
   });
 
-  it('holds the ten parts of a pirate in its sheet', () => {
+  it('holds the ten parts of a pirate in its sheet, and a failure above it', () => {
     const [player] = makeFixturePlayers();
     if (player === undefined) throw new Error('the fixture seats nobody');
     const act = vi.fn();
     stage.show(
-      <PirateSheet player={player} onChange={act} onRemove={act} onClaim={act} onClose={act} />,
+      <PirateSheet
+        player={player}
+        failureCode="unexpected-failure"
+        onChange={act}
+        onRemove={act}
+        onClaim={act}
+        onClose={act}
+      />,
     );
     const largeButton = 56;
     const height =
       HAIRLINE +
-      measure('dialog > div', 'pt') +
+      measure(PANEL, 'pt') +
       measure('dialog .porthole', 'size') +
       TABS +
       5 * STEP +
       4 * measure('[role="tabpanel"] .grid', 'gap-y') +
       Math.max(largeButton, measure('button[aria-label="Terminé"]', 'h')) +
-      3 * measure('dialog > div', 'gap') +
-      measure('dialog > div', 'pb');
+      3 * measure(PANEL, 'gap') +
+      measure(PANEL, 'pb');
     expect(height).toBeLessThanOrEqual(TALLEST_SHEET);
+    const underFailure = measure('dialog > div:has(> [role="alert"])', 'pb');
+    expect(TALLEST_SHEET + measureFailure(underFailure)).toBeLessThanOrEqual(SAFARI);
   });
 
   it('holds the correction of a round with every bonus and a failure', () => {

@@ -82,6 +82,7 @@ export function makeFixtureMyGame(joinCode: string, openedAt: string): MyGame {
 export interface StageSetup {
   readonly game?: GameView;
   readonly myGames?: readonly MyGame[];
+  readonly address?: string;
 }
 
 export interface ScreenStage {
@@ -143,7 +144,7 @@ export function prepareStage(): ScreenStage {
       act(() => {
         mounted.root?.render(
           <QueryClientProvider client={makeSeededClient(setup)}>
-            <MemoryRouter>{screen}</MemoryRouter>
+            <MemoryRouter initialEntries={[setup.address ?? '/']}>{screen}</MemoryRouter>
           </QueryClientProvider>,
         );
       });

@@ -1,7 +1,13 @@
 /** @Feature game */
 
 import type { RoundPhase } from '@domain/round.core';
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { api, ApiError } from '../api.client';
 import { readFailureCode } from '../api-failure.core';
 import {
@@ -138,6 +144,14 @@ export function useOptimisticGameWrite<TVariables>(
       queryClient.setQueryData<GameCache>(key, (cache) => dropPendingEdit(cache, pending));
     },
   });
+}
+
+export function useLatestGameWriteFailure(joinCode: string): Error | null {
+  const failures = useMutationState({
+    filters: { mutationKey: gameKeys.writes(joinCode) },
+    select: (mutation) => mutation.state.error,
+  });
+  return failures.at(-1) ?? null;
 }
 
 export interface EntryWrite {

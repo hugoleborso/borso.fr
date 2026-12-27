@@ -6,6 +6,7 @@ import { PLAYER_NAME_MAX_LENGTH } from '@domain/player-mark.core';
 import { SKIN_HEX } from '@site/lib/pirate-portrait.core';
 import { type RosterPlayer, selectRename } from '@site/lib/roster.core';
 import { Button } from '../atoms/Button';
+import { ErrorNote } from '../atoms/ErrorNote';
 import { Glyph } from '../atoms/Glyph';
 import { PlayerMark } from '../atoms/PlayerMark';
 import { SectionTabs } from '../atoms/SectionTabs';
@@ -21,6 +22,7 @@ const PANEL_LOOKS = { shown: '', hidden: 'invisible' } as const;
 
 export interface PirateSheetProps {
   readonly player: RosterPlayer;
+  readonly failureCode: string | null;
   readonly onChange: (player: RosterPlayer) => void;
   readonly onRemove: (() => void) | null;
   readonly onClaim: (() => void) | null;
@@ -28,7 +30,14 @@ export interface PirateSheetProps {
 }
 
 // @FollowsBlueprint organism-presentational
-export function PirateSheet({ player, onChange, onRemove, onClaim, onClose }: PirateSheetProps) {
+export function PirateSheet({
+  player,
+  failureCode,
+  onChange,
+  onRemove,
+  onClaim,
+  onClose,
+}: PirateSheetProps) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState(player);
   const [tab, setTab] = useState<PirateTab>('traits');
@@ -48,6 +57,7 @@ export function PirateSheet({ player, onChange, onRemove, onClaim, onClose }: Pi
     <Sheet
       label={t('pirate.title')}
       closeLabel={t('common.close')}
+      notice={failureCode === null ? null : <ErrorNote code={failureCode} />}
       onClose={() => {
         commitName();
         onClose();

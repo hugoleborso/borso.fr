@@ -3,7 +3,12 @@ import { isEveryBidPlaced, ROUND_COUNT, selectCardCount } from '@domain/round.co
 import { selectBidStepEdit, selectCountSteps, stepBid } from '@site/lib/count-stepper.core';
 import { selectEntry, selectRound, sumBids } from '@site/lib/game-scores.core';
 import type { GameView } from '@site/lib/game-view.core';
-import { useMovePhase, useReadLatestEntry, useWriteEntry } from '@site/lib/queries/game.queries';
+import {
+  useLatestGameWriteFailure,
+  useMovePhase,
+  useReadLatestEntry,
+  useWriteEntry,
+} from '@site/lib/queries/game.queries';
 import { readRejectionCode } from '@site/lib/rejection-code.core';
 import clsx from 'clsx';
 import { Button } from '../atoms/Button';
@@ -25,6 +30,7 @@ export function BiddingScreen({ game, onScores }: BiddingScreenProps) {
   const { t } = useTranslation();
   const writeEntry = useWriteEntry(game.joinCode);
   const movePhase = useMovePhase(game.joinCode);
+  const latestFailure = useLatestGameWriteFailure(game.joinCode);
   const readLatestEntry = useReadLatestEntry(game.joinCode);
   const roundNumber = game.currentRound;
   const round = selectRound(game, roundNumber);
@@ -84,7 +90,7 @@ export function BiddingScreen({ game, onScores }: BiddingScreenProps) {
       </ScrollList>
 
       <footer className="flex flex-col gap-3 px-4 pt-3 border-t border-outline pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks">
-        <ErrorNote code={readRejectionCode(writeEntry.error ?? movePhase.error)} />
+        <ErrorNote code={readRejectionCode(writeEntry.error ?? latestFailure)} />
         <div className="flex items-center gap-3">
           <span
             aria-label={t('bidding.bidSum', { count: bidSum, total: cardCount })}

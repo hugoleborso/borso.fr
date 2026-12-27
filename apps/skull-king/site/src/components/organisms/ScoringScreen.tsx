@@ -6,6 +6,7 @@ import { selectNextBidAdjustment, stepRascalBet } from '@site/lib/game-edits.cor
 import { selectRound } from '@site/lib/game-scores.core';
 import type { GameEntry, GameView } from '@site/lib/game-view.core';
 import {
+  useLatestGameWriteFailure,
   useMovePhase,
   useReadLatestEntry,
   useWriteEntry,
@@ -41,6 +42,7 @@ export function ScoringScreen({ game, onScores, onRoundClosed }: ScoringScreenPr
   const writeEntry = useWriteEntry(game.joinCode);
   const writeRound = useWriteRound(game.joinCode);
   const movePhase = useMovePhase(game.joinCode);
+  const latestFailure = useLatestGameWriteFailure(game.joinCode);
   const readLatestEntry = useReadLatestEntry(game.joinCode);
 
   const roundNumber = game.currentRound;
@@ -153,7 +155,7 @@ export function ScoringScreen({ game, onScores, onRoundClosed }: ScoringScreenPr
 
       <footer className="flex flex-col gap-3 border-t border-outline px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks short:gap-1 short:pt-1 short:pb-[max(0.25rem,env(safe-area-inset-bottom))]">
         <ErrorNote
-          code={readRejectionCode(writeEntry.error ?? writeRound.error ?? movePhase.error)}
+          code={readRejectionCode(writeEntry.error ?? writeRound.error ?? latestFailure)}
         />
         <div className="flex items-center gap-2">
           <TrickTally
