@@ -15,3 +15,6 @@
 2026-12-27	worktree-dependencies	context	2
 2026-12-27	merge-deploys-prod	context	1
 2026-12-27	notification-gets-no-reply	context	1
+2026-12-27	knowledge-triggers	context	1
+2026-12-27	no-whole-browser-suite	refuse	1
+2026-12-27	notification-gets-no-reply	context	2

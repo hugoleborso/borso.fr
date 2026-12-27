@@ -8,7 +8,7 @@ is relative to `apps/archipel/`.
 
 - A bot never plays a move the reducer refuses, at any level and in any mode, so a
   game of bots alone always reaches a winner.
-Held by: `bot-policy.core.test.ts` › finishes $label with no refused record
+Held by: `bot-policy.whole-games.core.test.ts` › finishes $label with no refused record
 
 - A bot decides from its own seat view, so the hidden cards of the other seats never
   change its move.

@@ -539,7 +539,10 @@ jobs:
         if: steps.filter.outputs.table == 'true'
       - run: pnpm exec playwright install --with-deps chromium
         if: steps.filter.outputs.table == 'true'
-      - run: pnpm --filter @borso-app/archipel run test:browser
+      - run: >-
+          pnpm --filter @borso-app/archipel run test:browser
+          --reporter=default --reporter=github-actions
+          --reporter=../../scripts/test-file-share.setup.ts
         if: steps.filter.outputs.table == 'true'
 
   # The band's rows and its waiting changes in real engines: they survive a

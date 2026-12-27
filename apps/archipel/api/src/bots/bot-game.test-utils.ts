@@ -34,6 +34,14 @@ export const MOMENT = '2026-12-20T10:00:00.000Z';
 const DIE_SIDES = 6;
 const SEEDS_TRIED = 20;
 
+export const RECORD_BUDGET = 4000;
+
+export interface GameCase {
+  readonly label: string;
+  readonly settings: Partial<GameSettings>;
+  readonly seed: number;
+}
+
 // @FollowsBlueprint test-fixtures-object-mother
 export function makeBotSettings(overrides: Partial<GameSettings> = {}): GameSettings {
   return {
@@ -306,6 +314,22 @@ export function playBotGameShowing(
     if (isShown(game)) return game;
   }
   throw new Error(`None of ${SEEDS_TRIED} bot games from seed ${options.seed} shows the case`);
+}
+
+export function listStates(game: BotGame): GameState[] {
+  let state = game.initial;
+  return game.records.map((record) => {
+    state = apply(state, record);
+    return state;
+  });
+}
+
+export function listEveryStyle(level: BotProfile['level']): BotProfile[] {
+  return [
+    { level, style: 'merchant' },
+    { level, style: 'builder' },
+    { level, style: 'cautious' },
+  ];
 }
 
 export function viewOf(state: GameState, seat: SeatIndex): SeatView {

@@ -1,11 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32, type RandomDraw } from '@borso/shared/random/seeded-generator';
 import { RESOURCES, type Resource } from '@domain/board/board.types';
-import { BOT_STYLES, type BotProfile, type GameSettings } from '@domain/game-settings.types';
+import { BOT_STYLES, type BotProfile } from '@domain/game-settings.types';
 import type { GameState, PendingDecision, TradeOffer } from '@domain/game-state.types';
 import { makeCitiesMain, withPath } from '@domain/cities/cities-fixture.test-utils';
 import { reduceAll } from '@domain/reduce.core';
-import { BLOCKER_TOTAL } from '@domain/rules/dice.core';
 import { requireSeat, requireTurn } from '@domain/rules/game-access.core';
 import { countCards, readCount } from '@domain/rules/hand.core';
 import {
@@ -20,9 +19,12 @@ import {
 } from '@domain/rules/game-fixture.test-utils';
 import {
   type BotGame,
+  listEveryStyle,
+  listStates,
   makeBotSettings,
   playBotGame,
   playBotGameShowing,
+  RECORD_BUDGET,
   viewOf,
 } from './bot-game.test-utils';
 import { pickAtRandom } from './bot-decision.core';
@@ -34,7 +36,6 @@ const CASUAL: BotProfile = { level: 'casual', style: 'builder' };
 const SOLID: BotProfile = { level: 'solid', style: 'cautious' };
 const EXPERT: BotProfile = { level: 'expert', style: 'merchant' };
 const EVERY_LEVEL: readonly BotProfile[] = [BEGINNER, CASUAL, SOLID, EXPERT];
-const RECORD_BUDGET = 4000;
 const WHEAT_SIX = 23;
 const ORE_FIVE = 26;
 const SAME_DRAW = (): number => 0.4;
@@ -349,118 +350,6 @@ describe('decideBotAction', () => {
   });
 });
 
-interface GameCase {
-  readonly label: string;
-  readonly settings: Partial<GameSettings>;
-  readonly seed: number;
-}
-
-const BEGINNER_GAMES: readonly GameCase[] = [
-  { label: 'classic, 2 seats', settings: { seatCount: 2 }, seed: 6 },
-  { label: 'classic, 4 seats', settings: { seatCount: 4 }, seed: 6 },
-  { label: 'classic, 6 seats with build windows', settings: { seatCount: 6 }, seed: 1 },
-  { label: 'rush, 3 seats', settings: { mode: 'rush', seatCount: 3 }, seed: 2 },
-  { label: 'sea, 2 seats', settings: { expansions: ['sea'], seatCount: 2 }, seed: 1 },
-  { label: 'cities, 4 seats', settings: { expansions: ['cities'], seatCount: 4 }, seed: 6 },
-  {
-    label: 'friendly blocker and balanced dice, 3 seats',
-    settings: { friendlyBlocker: true, dice: 'balanced', seatCount: 3 },
-    seed: 2,
-  },
-];
-
-const CASUAL_GAMES: readonly GameCase[] = [
-  { label: 'classic, 3 seats', settings: { seatCount: 3 }, seed: 4 },
-  { label: 'classic, 5 seats with build windows', settings: { seatCount: 5 }, seed: 1 },
-  { label: 'rush, 2 seats', settings: { mode: 'rush', seatCount: 2 }, seed: 1 },
-  { label: 'rush, 6 seats', settings: { mode: 'rush', seatCount: 6 }, seed: 2 },
-  { label: 'sea, 2 seats', settings: { expansions: ['sea'], seatCount: 2 }, seed: 2 },
-  { label: 'cities, 4 seats', settings: { expansions: ['cities'], seatCount: 4 }, seed: 5 },
-  {
-    label: 'friendly blocker and balanced dice, 4 seats',
-    settings: { friendlyBlocker: true, dice: 'balanced', seatCount: 4 },
-    seed: 3,
-  },
-];
-
-const SOLID_GAMES: readonly GameCase[] = [
-  { label: 'classic, 3 seats', settings: { seatCount: 3 }, seed: 4 },
-  { label: 'rush, 2 seats', settings: { mode: 'rush', seatCount: 2 }, seed: 6 },
-  { label: 'sea, 2 seats', settings: { expansions: ['sea'], seatCount: 2 }, seed: 2 },
-  { label: 'cities, 2 seats', settings: { expansions: ['cities'], seatCount: 2 }, seed: 3 },
-];
-
-const EXPERT_GAMES: readonly GameCase[] = [
-  { label: 'classic, 2 seats', settings: { seatCount: 2 }, seed: 3 },
-  { label: 'rush, 2 seats', settings: { mode: 'rush', seatCount: 2 }, seed: 4 },
-  { label: 'sea, 2 seats', settings: { expansions: ['sea'], seatCount: 2 }, seed: 5 },
-  { label: 'cities, 2 seats', settings: { expansions: ['cities'], seatCount: 2 }, seed: 1 },
-];
-
-function listStates(game: BotGame): GameState[] {
-  let state = game.initial;
-  return game.records.map((record) => {
-    state = reduceAll(state, [record]);
-    return state;
-  });
-}
-
-function isWaitingWhileTheClockRuns(state: GameState): boolean {
-  return state.phase === 'rush-live' && state.pending.length > 0;
-}
-
-function listChosenDice({ records }: BotGame) {
-  return records.flatMap(({ action, revision }) =>
-    action.type === 'play-progress-card' && action.card.kind === 'choose-dice'
-      ? [{ revision, dice: action.card.dice }]
-      : [],
-  );
-}
-
-function hasRolledSeven(state: GameState): boolean {
-  const [first, second] = state.diceHistory.at(-1)?.dice ?? [1, 1];
-  return first + second === BLOCKER_TOTAL;
-}
-
-const STYLED = (level: BotProfile['level']): BotProfile[] => [
-  { level, style: 'merchant' },
-  { level, style: 'builder' },
-  { level, style: 'cautious' },
-];
-
-const CITIES_PAIRINGS: readonly (GameCase & { readonly level: BotProfile['level'] })[] = [
-  {
-    label: 'balanced dice, 4 beginners',
-    level: 'beginner',
-    settings: { expansions: ['cities'], dice: 'balanced' },
-    seed: 6,
-  },
-  {
-    label: 'balanced dice, 4 amateurs',
-    level: 'casual',
-    settings: { expansions: ['cities'], dice: 'balanced' },
-    seed: 14,
-  },
-  {
-    label: 'rush, 4 beginners',
-    level: 'beginner',
-    settings: { expansions: ['cities'], mode: 'rush' },
-    seed: 3,
-  },
-  {
-    label: 'rush, 4 amateurs',
-    level: 'casual',
-    settings: { expansions: ['cities'], mode: 'rush' },
-    seed: 10,
-  },
-  {
-    label: 'rush and balanced dice, 3 seasoned bots',
-    level: 'solid',
-    settings: { expansions: ['cities'], mode: 'rush', dice: 'balanced', seatCount: 3 },
-    seed: 2,
-  },
-];
-
 function listOffersToHonour(state: GameState, seat: number, given: number): TradeOffer[] {
   const from = requireTurn(state).seat;
   const holds = (holder: number, card: Resource) =>
@@ -530,7 +419,7 @@ describe('an Amateur offered extra cards by a partner who could not win', () => 
       const games = seeds.map((seed) =>
         playBotGame({
           settings: makeBotSettings({ ...settings, mapLayout: 'generated', mapSeed: `s${seed}` }),
-          profiles: STYLED('casual'),
+          profiles: listEveryStyle('casual'),
           seed,
           recordBudget: RECORD_BUDGET,
         }),
@@ -544,77 +433,4 @@ describe('an Amateur offered extra cards by a partner who could not win', () => 
       expect(two).toBeGreaterThanOrEqual(0.65);
     },
   );
-});
-
-describe('a whole game of the city expansion paired with another option', () => {
-  it.each(CITIES_PAIRINGS)(
-    'ends without a stall, every play able to happen, with $label',
-    ({ level, settings, seed }) => {
-      const game = playBotGameShowing(
-        {
-          settings: makeBotSettings({ ...settings, mapSeed: `s${seed}` }),
-          profiles: STYLED(level),
-          seed,
-          recordBudget: RECORD_BUDGET,
-        },
-        ({ records }) => records.some(({ action }) => action.type === 'play-progress-card'),
-      );
-      const states = listStates(game);
-      expect(game.final.winner).not.toBeNull();
-      expect(states.filter((state) => state.phase === 'rush-paused').every(hasRolledSeven)).toBe(
-        true,
-      );
-    },
-  );
-
-  it('waits on decisions while the clock of a rush runs', () => {
-    const game = playBotGameShowing(
-      {
-        settings: makeBotSettings({ expansions: ['cities'], mode: 'rush', mapSeed: 's10' }),
-        profiles: STYLED('casual'),
-        seed: 10,
-        recordBudget: RECORD_BUDGET,
-      },
-      (played) => listStates(played).some(isWaitingWhileTheClockRuns),
-    );
-    expect(game.final.winner).not.toBeNull();
-  });
-
-  it('plays the chosen dice with balanced dice, and the coming roll shows them', () => {
-    const game = playBotGameShowing(
-      {
-        settings: makeBotSettings({ expansions: ['cities'], dice: 'balanced', mapSeed: 's11' }),
-        profiles: STYLED('casual'),
-        seed: 11,
-        recordBudget: RECORD_BUDGET,
-      },
-      (played) => listChosenDice(played).length > 0,
-    );
-    const chosen = listChosenDice(game);
-    expect(
-      chosen.map(
-        ({ revision }) =>
-          game.final.diceHistory.find((roll) => roll.revision > revision)?.dice ?? null,
-      ),
-    ).toEqual(chosen.map(({ dice }) => dice));
-  });
-});
-
-describe.each([
-  { level: 'beginner' as const, games: BEGINNER_GAMES },
-  { level: 'casual' as const, games: CASUAL_GAMES },
-  { level: 'solid' as const, games: SOLID_GAMES },
-  { level: 'expert' as const, games: EXPERT_GAMES },
-])('a whole game of $level bots', ({ level, games }) => {
-  it.each(games)('finishes $label with no refused record', ({ settings, seed }) => {
-    const game = playBotGame({
-      settings: makeBotSettings({ ...settings, mapSeed: `s${seed}` }),
-      profiles: STYLED(level),
-      seed,
-      recordBudget: RECORD_BUDGET,
-    });
-    expect(game.final.phase).toBe('finished');
-    expect(game.final.winner).not.toBeNull();
-    expect(game.records.length).toBeLessThan(RECORD_BUDGET);
-  });
 });
