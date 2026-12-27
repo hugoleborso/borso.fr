@@ -30,6 +30,8 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     'ul,ol,tbody,[role=list],[role=listbox],[role=feed],[role=grid],[role=table],[role=rowgroup]';
   const CONTROLS =
     'button,a[href],input:not([type=hidden]),select,textarea,summary,[role=button],[role=tab],[role=link],[role=checkbox],[role=radio],[role=switch],[role=slider],[role=menuitem]';
+  const SELECT_ARROW_PX = 20;
+  const SEARCH_CROSS = { px: 3.25, perFontPx: 0.75 };
   const MODALS = '[role=dialog],[role=alertdialog],dialog[open]';
   const POPOVERS =
     '[role=menu],[role=listbox],[role=tooltip],[role=dialog],[popover],[data-trigger],[data-floats-over]';
@@ -482,8 +484,14 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     const fontPx = Number.parseFloat(style.fontSize);
     const sumOf = (...sizes: readonly string[]): number =>
       sizes.reduce((sum, size) => sum + Number.parseFloat(size), 0);
+    const browserControls: Readonly<Record<string, number>> = {
+      search: SEARCH_CROSS.px + SEARCH_CROSS.perFontPx * fontPx,
+      'select-one': SELECT_ARROW_PX,
+    };
+    const drawnByBrowser = style.appearance === 'none' ? 0 : (browserControls[field.type] ?? 0);
     const room =
       field.offsetWidth -
+      drawnByBrowser -
       sumOf(style.paddingLeft, style.paddingRight, style.borderLeftWidth, style.borderRightWidth);
     const height =
       field.offsetHeight -
@@ -500,7 +508,9 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     const isDrawnByEngine = /date|time|month|week/u.test(field.type);
     const wanted = isDrawnByEngine
       ? 0
-      : (readInk(shown, field, isPlaceholder ? '::placeholder' : null)?.width ?? 0) || 0;
+      : (readInk(shown, field, isPlaceholder ? '::placeholder' : null)?.actualBoundingBoxRight ??
+          0) ||
+        0;
     const isLimited = !isSelect && field.maxLength > 0 && field.maxLength <= LEAST_FIELD_EMS * 2;
     if (height + ROUNDING_PX < fontPx)
       report(
@@ -511,7 +521,8 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     else if (
       !(field instanceof HTMLTextAreaElement) &&
       style.textOverflow !== 'ellipsis' &&
-      wanted > room + ROUNDING_PX
+      (wanted > room + ROUNDING_PX ||
+        (field.type === 'number' && field.scrollWidth > field.clientWidth + ROUNDING_PX))
     )
       report(
         'squeezed field',

@@ -145,6 +145,21 @@ describe('scanLayout', () => {
     ],
     [
       'squeezed field',
+      'a number cut by the arrows of its field',
+      '<input aria-label="Name" type="number" value="12345" style="font:16px serif;padding:0 5px;box-sizing:border-box;width:60px">',
+    ],
+    [
+      'squeezed field',
+      'a hint cut by the cross of its search field',
+      '<input aria-label="Name" type="search" placeholder="First name" style="font:16px serif;padding:0 5px;box-sizing:border-box;width:90px">',
+    ],
+    [
+      'squeezed field',
+      'a choice cut by its arrow',
+      '<select aria-label="Name" style="font:16px serif;padding:0 5px;box-sizing:border-box;width:90px"><option>First names</option></select>',
+    ],
+    [
+      'squeezed field',
       'a field too narrow to type in',
       '<input aria-label="Name" style="width:30px">',
     ],
@@ -228,6 +243,10 @@ describe('scanLayout', () => {
     [
       'an accent its own font leaves room to, on a page that lines its figures up',
       '<div style="position:fixed;inset:0"><h1 style="margin-top:-4px;font:96px serif;font-variant-numeric:tabular-nums">À</h1></div>',
+    ],
+    [
+      'a number, a hint and a choice whole beside what the browser draws',
+      '<input aria-label="A" type="number" value="12345" style="font:16px serif;padding:0 5px;box-sizing:border-box;width:75px"><input aria-label="B" type="search" placeholder="First name" style="font:16px serif;padding:0 5px;box-sizing:border-box;width:110px"><select aria-label="C" style="font:16px serif;padding:0 5px;box-sizing:border-box;width:110px"><option>First names</option></select>',
     ],
     [
       'the page behind an open sheet',

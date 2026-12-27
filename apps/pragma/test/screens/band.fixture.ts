@@ -1,3 +1,4 @@
+import { FRIENDS_PER_MEMBER_MAX } from '@domain/input-limits.core';
 import type { InferResponseType } from 'hono/client';
 import type { api } from '@site/lib/api.client';
 
@@ -87,7 +88,7 @@ export const sessions: Session[] = [
     preparedConcertId: null,
     venue: 'Le Petit Bain',
     capacity: 120,
-    friendsCountPerMember: {},
+    friendsCountPerMember: { [memberId(0)]: 12, [memberId(1)]: FRIENDS_PER_MEMBER_MAX },
   },
   ...times(12, (index) => ({
     id: uuid(4, index + 2),

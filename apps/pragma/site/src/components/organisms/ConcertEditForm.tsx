@@ -114,7 +114,7 @@ export function ConcertEditForm({
                     <MemberMark color={member.color} shape="dot" />
                     <RecordName name={member.firstName} className="leading-tight" />
                   </span>
-                  <div className="w-13 shrink-0 sm:w-17">
+                  <div className="w-18 shrink-0 sm:w-20">
                     <Input
                       type="number"
                       min={0}
