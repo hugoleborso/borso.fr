@@ -60,7 +60,7 @@ O4 does not cover them, because each one is wrong before or beside the message.
 - **G1** A refused undo of a punch brings the undo bar back, so it can be pressed again, unless the punch no longer exists.
 - **G2** A refusal of the server reads as a sentence in each locale, never as « API 400 ».
 - **G3** A punch that looked done, or a punch that looked cancelled, says that it failed on the tab opened since.
-- **G4** The page of the organisers shows the latest failure alone, and does not scroll at 375 x 553.
+- **G4** The page of the organisers shows the latest failure alone, and does not scroll at 375 x 553, with a name of up to 120 characters in ordinary words. The name is whole, and written smaller past 40 characters, as `docs/features/last-loop-lepin/screens-fit/spec/spec.md` rules. 120 capital W in one word fit no size, and may scroll.
 - **G5** A long name stays inside the live feed, and clear of the lines of its row in the follow sheet.
 - **G6** The follow sheet opens without the failure of a follow pressed in the list before. A refused waiver says so under « Signer », and at the bottom of the page when another tab is open.
 

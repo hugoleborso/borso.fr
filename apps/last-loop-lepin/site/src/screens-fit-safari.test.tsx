@@ -13,7 +13,8 @@ import {
   CALENDAR_POPOVER_CLASS_BY_DENSITY,
 } from './components/molecules/date-picker-styles';
 import { HomeScreenHint } from './components/molecules/HomeScreenHint';
-import { SETTINGS_SAVE_FAILURE } from './components/organisms/admin-errors.core';
+import { AdminFailure } from './components/organisms/AdminFailure';
+import { selectPunchError, SETTINGS_SAVE_FAILURE } from './components/organisms/admin-errors.core';
 import { BibKeypad } from './components/organisms/BibKeypad';
 import { FinishRacePrompt } from './components/organisms/FinishRacePrompt';
 import { RegistrationSettingsForm } from './components/organisms/RegistrationSettingsForm';
@@ -22,6 +23,7 @@ import { OPENING_SHOTGUN_CHOICE } from './components/organisms/shotgun-card.core
 import { ShotgunForm } from './components/organisms/ShotgunForm';
 import { SignInStep } from './components/organisms/SignInStep';
 import { i18next } from './i18n/i18n';
+import { ApiError } from './lib/api-error';
 import type { EditionSettingsDto, RaceEditionDto, RankedRunnerDto } from './lib/race.types';
 
 const tokens = readFileSync(path.join(import.meta.dirname, 'styles/tokens.css'), 'utf8');
@@ -313,5 +315,20 @@ describe('screens-fit-safari', () => {
       .className.split(' ')
       .filter((className) => /(^|:)items-/.test(className));
     expect(alignments).toEqual(['items-end-safe', 'sm:items-center-safe']);
+  });
+});
+
+describe('a failure naming a long runner', () => {
+  it.each([
+    [40, false],
+    [120, true],
+  ])('writes a name of %i characters whole, smaller past forty', (length, isSmaller) => {
+    const name = 'W'.repeat(length);
+    const refusal = selectPunchError(new ApiError(409, null), name);
+    cleanup();
+    show(<AdminFailure failure={refusal} />);
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toContain(name);
+    expect(alert.className.includes('leading-none!')).toBe(isSmaller);
   });
 });

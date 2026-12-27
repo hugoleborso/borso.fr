@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { EDITION_ENDS_BEFORE_START_REASON } from '@domain/edition-limits.core';
 import { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
 import { ApiError } from '../../lib/api-error';
-import { shortenName } from '../../lib/name-size.utils';
 import type { PhotoRejection } from './runner-form.core';
 import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
 import { RunnerPhotoRejectedError, RunnerPhotoUploadFailedError } from './runner-photo.errors';
@@ -158,11 +157,10 @@ export function selectRunnerCreateError(error: unknown): AdminErrorMessage {
 }
 
 export function selectPunchError(error: unknown, runnerName: string): AdminErrorMessage {
-  const name = shortenName(runnerName);
   if (readStatus(error) === CONFLICT_STATUS) {
-    return buildMessage('admin.punch.already-punched', { name });
+    return buildMessage('admin.punch.already-punched', { name: runnerName });
   }
-  return fallbackMessage(error, name);
+  return fallbackMessage(error, runnerName);
 }
 
 export function selectRegistrationActionError(error: unknown): AdminErrorMessage {
