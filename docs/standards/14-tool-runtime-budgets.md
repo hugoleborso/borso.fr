@@ -18,7 +18,7 @@ or, as a last resort, runs later. It is never exempted.
 | The pre-push hook | 60 s for a change confined to one application | wall clock | not gated yet; see the last section |
 | CI on a pull request | 5 min, less 20 s for the job another one waits for | median of each job over its last ten green runs since `ci.yml` last changed, queue apart | `scripts/quality/check-ci-job-times.ts`, in `full-suite.yml`: a warning past 280 s, a failure past 336 s |
 | A CI job that hangs | 10 min | wall clock of the job | `timeout-minutes: 10` on every job of `ci.yml`, checked by `scripts/ci-runtime-budget.test.ts` |
-| One test file of an application's pure suite, or of archipel's browser suite | 20 % of the suite's test time, once past 30 s | time of its tests | `scripts/test-file-share.setup.ts`, a reporter of `ci.yml` |
+| One test file of an application's pure suite, or of archipel's browser suite | 20 % of the whole suite's test time, once past 30 s. In a shard, the suite counts as the shard's time times the number of shards | time of its tests | `scripts/test-file-share.setup.ts`, a reporter of `ci.yml` |
 | One application's unit suite | 30 s | wall clock | not gated yet; see the last section |
 
 "Reads less" means the check declares its scope, the paths it reads, and runs

@@ -70,8 +70,7 @@ export const validationRunsAsItsAgent: Check = {
     }
     const requested = input.tool_input?.['skill'];
     const validation = VALIDATIONS.find(({ skill }) => skill === requested);
-    const isSubagent = input.agent_id !== undefined && input.agent_id !== '';
-    if (validation === undefined || !isSubagent) return PASS;
+    if (validation === undefined || !input.agent_id) return PASS;
     const { skill, validator } = validation;
     return refuse(
       RULE,

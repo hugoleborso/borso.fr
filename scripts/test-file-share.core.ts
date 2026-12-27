@@ -11,8 +11,8 @@ export const LARGEST_SHARE = 0.2;
 export const SHORTEST_LONG_FILE_MS = 30_000;
 
 // @FollowsBlueprint core-decision
-export function selectOversizedFiles(files: readonly FileTime[]): readonly FileShare[] {
-  const total = files.reduce((sum, { milliseconds }) => sum + milliseconds, 0);
+export function selectOversizedFiles(files: readonly FileTime[], shards: number): FileShare[] {
+  const total = shards * files.reduce((sum, { milliseconds }) => sum + milliseconds, 0);
   return files
     .map((file) => ({ ...file, share: file.milliseconds / total }))
     .filter(
