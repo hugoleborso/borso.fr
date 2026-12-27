@@ -150,10 +150,11 @@ describe('GameDock', () => {
     expect(props.onRefuseOffer).toHaveBeenCalledOnce();
   });
 
-  it('keeps the ten letters of the proposer name on a received offer, with no clipping box', () => {
-    expect(mountProposer('Maximilien')?.textContent).toBe('Maximilien');
-    expect(mountProposer('Maximilien')?.className).not.toMatch(/truncate|max-w/);
-    expect(mountProposer('Maximiliennne')?.textContent).toBe('Maximilien…');
+  it('writes the whole name of the proposer on a received offer, over two lines at need', () => {
+    const party = mountProposer('Capitaine Barbe-Rousse B');
+    expect(party?.textContent).toBe('Capitaine Barbe-Rousse B');
+    expect(party?.className.split(' ')).toContain('wrap-anywhere');
+    expect(party?.className).not.toMatch(/truncate|line-clamp|nowrap/);
   });
 
   it('keeps the accept button disabled while the seat cannot pay the offer, and refuse open', () => {

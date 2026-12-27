@@ -74,11 +74,23 @@ describe('selectSeatLook', () => {
   ] as const)(
     'draws in %o a closed seat %s, an open one %s and the own open one %s',
     (shape, closed, open, own) => {
-      expect(selectSeatLook(makeSeat(), shape)).toBe(closed);
-      expect(selectSeatLook(makeSeat({ isOpen: true }), shape)).toBe(open);
-      expect(selectSeatLook(makeSeat({ isOpen: true, isOwn: true }), shape)).toBe(own);
+      expect(selectSeatLook(makeSeat(), 'Zoé', shape)).toBe(closed);
+      expect(selectSeatLook(makeSeat({ isOpen: true }), 'Zoé', shape)).toBe(open);
+      expect(selectSeatLook(makeSeat({ isOpen: true, isOwn: true }), 'Zoé', shape)).toBe(own);
     },
   );
+
+  it.each([
+    ['WWWWWW', 4, 'open'],
+    ['WWWWWW.', 4, 'open-over-name'],
+    ['WWWWWW.', 5, 'open-over-name'],
+    ['WWWWWW.', 3, 'open'],
+  ] as const)('opens %s over its name only when a row of %i has no room beside', (...row) => {
+    const [name, seatCount, look] = row;
+    const seat = makeSeat({ isOpen: true });
+    expect(selectSeatLook(seat, name, { ...PHONE, seatCount })).toBe(look);
+    expect(selectSeatLook(makeSeat(), name, { ...PHONE, seatCount: 4 })).toBe('beside');
+  });
 
   it('names the open seat and every line of a wide table, never a closed seat', () => {
     const looks = ['line', 'open', 'open-over-name', 'beside', 'below'] as const;

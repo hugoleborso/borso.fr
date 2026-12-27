@@ -161,14 +161,14 @@ describe('OwnOfferTray', () => {
   it.each([
     [3, 'grid-flow-col'],
     [5, 'grid-cols-3'],
-  ] as const)('lays out %i answers so each name keeps its ten letters', (count, className) => {
+  ] as const)('lays out %i answers with the whole name of each seat', (count, className) => {
     const recipients = ([1, 2, 3, 4, 5] as const).slice(0, count);
     mount(
       <OwnOfferTray {...trayProps({ recipients, answers: [], nameOf: () => 'Bartholomew' })} />,
     );
     const buttons = [...document.querySelectorAll('[data-answer]')];
     expect(buttons.map((button) => button.textContent)).toStrictEqual(
-      recipients.map(() => 'Bartholome…'),
+      recipients.map(() => 'Bartholomew'),
     );
     expect(buttons[0]?.parentElement?.className.split(' ')).toContain(className);
   });

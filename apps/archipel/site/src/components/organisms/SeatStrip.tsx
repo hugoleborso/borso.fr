@@ -70,7 +70,7 @@ export function SeatStrip({
         className={clsx(
           'relative z-10 flex',
           selectFrame({ isWide, isRush, isCompact }),
-          !isWide && (isCrowded ? 'gap-1' : 'gap-1.5'),
+          !isWide && (isCrowded ? 'gap-1 narrow:gap-0.5' : 'gap-1.5'),
         )}
       >
         {seats.map((seat) => {
@@ -90,7 +90,7 @@ export function SeatStrip({
                 }),
                 listHeldAwards(panel),
               )}
-              look={selectSeatLook(seat, shape)}
+              look={selectSeatLook(seat, name, shape)}
               isCrowded={isCrowded}
               isStretched={isStretched}
               isExpanded={isOwn ? undefined : isDetailed}

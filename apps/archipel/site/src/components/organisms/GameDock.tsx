@@ -9,7 +9,6 @@ import { OwnOfferTray } from '@site/components/organisms/OwnOfferTray';
 import { TradeActions } from '@site/components/organisms/TradeActions';
 import { TradeTray } from '@site/components/organisms/TradeTray';
 import { type DockMode, type HandCardState, selectBankRate } from '@site/lib/game-hand.core';
-import { shortenNickname } from '@site/lib/nickname.utils';
 import { useSpokenTerms } from '@site/lib/spoken-names.hook';
 import type { SeatPaint } from '@site/styles/player-colours.utils';
 import type { TradeDraft } from '@site/lib/trade-draft.core';
@@ -118,11 +117,11 @@ export function GameDock(props: GameDockProps) {
         }
         party={
           <span
-            className="ml-auto shrink-0 rounded-chip ring-1 ring-piece-outline/50 px-1.5 text-sm font-semibold whitespace-nowrap"
+            className="ml-auto max-w-full min-w-0 rounded-chip ring-1 ring-piece-outline/50 px-1.5 text-sm font-semibold wrap-anywhere"
             style={{ backgroundColor: proposer?.body, color: proposer?.ink }}
             data-testid="offer-proposer"
           >
-            {shortenNickname(proposer?.name ?? '')}
+            {proposer?.name ?? ''}
           </span>
         }
         aside={

@@ -148,6 +148,31 @@ describe('LogButton', () => {
     expect(gains[0]?.parentElement?.className).toContain('flex-wrap');
   });
 
+  it('keeps a theft between two long names on one line, each name cut only by the room left', () => {
+    const props = buttonProps({
+      seatOf: (seat) => ({ name: 'W'.repeat(23) + String(seat), colour: 'blue', isBot: false }),
+      latest: {
+        key: 'record-5',
+        seat: 0,
+        parts: [
+          { kind: 'icon', concept: 'action.steal' },
+          { kind: 'seat', seat: 1 },
+        ],
+        sentence: 'steal',
+        refusal: null,
+        filter: null,
+      },
+    });
+    mount(<LogButton {...props} />);
+    const thief = document.querySelector('[data-log-name]');
+    const parts = thief?.nextElementSibling;
+    expect(parts?.className).toBe('contents');
+    expect(thief?.className).not.toContain('shrink-999');
+    const [victim] = parts?.querySelectorAll('.truncate') ?? [];
+    expect(victim?.textContent).toBe(`${'W'.repeat(23)}1`);
+    expect(victim?.className).not.toContain('max-w');
+  });
+
   it('is a round button with no line when the player acts', () => {
     const latest = {
       key: 'road',

@@ -110,7 +110,10 @@ const listNames = () =>
   [...document.querySelectorAll('[data-seat-name]')].map((name) => name.textContent);
 const isStretched = () => getSeat(3).className.split(' ').includes('flex-1');
 const isNameUnder = (seat: number) =>
-  getSeat(seat).querySelector('[data-seat-name]')?.parentElement?.className.includes('order-last');
+  getSeat(seat)
+    .querySelector('[data-seat-name]')
+    ?.parentElement?.className.split(' ')
+    .includes('order-last');
 const listValues = () =>
   [...document.querySelectorAll('[data-seat-detail] [role=img]')].map((value) =>
     value.getAttribute('aria-label'),
@@ -187,6 +190,14 @@ describe('SeatStrip', () => {
     expect(isNameUnder(4)).toBe(true);
     mountStrip({ seats: seatsOf(seatCount(6), 0) });
     expect(isNameUnder(0)).toBe(false);
+  });
+
+  it('puts a name too long for the counts beside it under them, from four seats', () => {
+    const seats = seatsOf(PANELS, 1);
+    mountStrip({ seats, nameOf: () => 'Capitaine Barbe-Rousse B' });
+    expect(isNameUnder(1)).toBe(true);
+    mountStrip({ seats: seats.slice(0, 3), nameOf: () => 'Capitaine Barbe-Rousse B' });
+    expect(isNameUnder(1)).toBe(false);
   });
 
   it('makes room for counts of two digits on a crowded phone', () => {

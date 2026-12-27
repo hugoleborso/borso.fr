@@ -4,7 +4,6 @@ import { GameIcon } from '@site/components/atoms/GameIcon';
 import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
 import { DieFaceMark } from '@site/components/atoms/replay/DieFaceMark';
 import { RECORD_LABEL_KEY, type RecordLine } from '@site/lib/replay/replay-record.core';
-import { shortenNickname } from '@site/lib/nickname.utils';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useTranslation } from 'react-i18next';
 
@@ -32,7 +31,7 @@ export function RecordLogLine({ line, seat }: RecordLogLineProps) {
       ) : (
         <>
           {seat === null ? null : (
-            <span className="flex max-w-26 shrink-0 items-center gap-1 font-medium">
+            <span className="flex min-w-0 max-w-full shrink-999 items-center gap-1 font-medium">
               <span
                 aria-hidden="true"
                 className="size-2.5 shrink-0 rounded-full border"
@@ -41,8 +40,12 @@ export function RecordLogLine({ line, seat }: RecordLogLineProps) {
                   borderColor: paintPlayerColour(seat.colour).edge,
                 }}
               />
-              <span className="truncate leading-4" title={nameSeat(seat)} aria-hidden="true">
-                {shortenNickname(nameSeat(seat))}
+              <span
+                className="min-w-0 truncate leading-4"
+                title={nameSeat(seat)}
+                aria-hidden="true"
+              >
+                {nameSeat(seat)}
               </span>
               <span className="sr-only">{nameSeat(seat)}</span>
             </span>

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { countWrappedLines, estimateTextEms, measureTwoLineEms } from './text-room.utils';
+import {
+  countWrappedLines,
+  estimateTextEms,
+  fitFontInTwoLines,
+  measureTwoLineEms,
+} from './text-room.utils';
 
 const LETTERS = Array.from({ length: 95 }, (_, index) => String.fromCodePoint(32 + index));
 
@@ -52,11 +57,57 @@ describe('countWrappedLines', () => {
 
 describe('measureTwoLineEms', () => {
   it.each([
-    ['keeps one word whole', 'WW', 1.8],
-    ['puts two words on two lines, without the space between them', 'WWW WW', 2.7],
-    ['balances three words over the two lines', 'W WW WWW', 2.88],
-    ['breaks after a hyphen, which stays on the first line', 'WW-W', 2.16],
+    ['keeps one word whole', 'WW', 2],
+    ['puts two words on two lines, without the space between them', 'WWW WW', 3],
+    ['balances three words over the two lines', 'W WW WWW', 3.25],
+    ['breaks after a hyphen, which stays on the first line', 'WW-W', 2.45],
   ])('%s', (_rule, name, ems) => {
     expect(measureTwoLineEms(name)).toBeCloseTo(ems);
+  });
+
+  it.each([
+    [0.25, " ',.`il"],
+    [0.3, ':;Ij|'],
+    [0.35, '![]'],
+    [0.4, '"()frt{}'],
+    [0.45, '-/1\\_'],
+    [0.5, '*sz'],
+    [0.55, '2357?FJLacekvx'],
+    [0.6, '$689EPT^bdghnopquy'],
+    [0.65, '#&+4<=>BKRSYZ~'],
+    [0.7, '0ADX'],
+    [0.75, 'CGHUV'],
+    [0.8, 'NOQ'],
+    [0.85, '%w'],
+    [0.9, 'Mm'],
+    [1, '@W'],
+  ] as const)('counts %s em for each of %s in a name', (ems, letters) => {
+    const shown = LETTERS.filter((letter) => {
+      const width = measureTwoLineEms(`${letter}W`) - 1;
+      return letter === ' ' ? ems === 0.25 : Math.abs(width - ems) < 0.01;
+    });
+    expect(shown.filter((letter) => letter !== '-' && letter !== '?').join('')).toBe(
+      letters.replace(/[-?]/, ''),
+    );
+  });
+});
+
+function readShares(name: string): readonly number[] {
+  const font = fitFontInTwoLines(name, '17px');
+  expect(font).toMatch(/^max\(min\([\d.]+cqw, 17px\), min\([\d.]+cqw, 12px\)\)$/);
+  return Array.from(font.matchAll(/([\d.]+)cqw/g), ([, share]) => 100 / Number(share));
+}
+
+describe('fitFontInTwoLines', () => {
+  it.each([
+    ['cuts one word in two halves', 'WWWWWWWW', 8, 4],
+    ['leaves the odd letter on one line', 'WWWWW', 5, 3],
+    ['cuts a long word before a short one, which stays with its end', 'WWWWWW W', 6, 4],
+    ['keeps two words that cutting would not enlarge', 'WWW WWW', 3, 3.25],
+    ['gives one letter its whole line', 'W', 1, 1],
+  ])('%s', (_rule, name, wholeEms, brokenEms) => {
+    const [whole, broken] = readShares(name);
+    expect(whole).toBeCloseTo(wholeEms, 3);
+    expect(broken).toBeCloseTo(brokenEms, 3);
   });
 });

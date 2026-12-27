@@ -1,5 +1,6 @@
 import type { SeatView } from '@domain/views/seat-view.types';
 import { countOwnPanel, type PanelState, selectOwnSeat } from './game-screen.core';
+import { measureTwoLineEms } from './text-room.utils';
 import { selectTurnSeat } from './turn-light.core';
 
 export type SeatPlace = 'line' | 'beside' | 'below';
@@ -30,6 +31,8 @@ export interface CountsRoom {
 const FIRST_OF_TWO_DIGITS = 10;
 const CROWDED_ROW = 5;
 const FULL_ROW = 6;
+const PACKED_ROW = 4;
+const MOST_EMS_BESIDE_THE_COUNTS = 6;
 
 // @FollowsBlueprint core-view-projection
 export function listStripSeats(view: SeatView, panels: readonly PanelState[]): StripSeat[] {
@@ -45,10 +48,16 @@ export function listStripSeats(view: SeatView, panels: readonly PanelState[]): S
   });
 }
 
-export function selectSeatLook({ isOwn, isOpen }: StripSeat, shape: StripShape): SeatLook {
+export function selectSeatLook(
+  { isOwn, isOpen }: StripSeat,
+  name: string,
+  shape: StripShape,
+): SeatLook {
   const place = selectSeatPlace(shape);
   if (place === 'line' || !isOpen) return place;
-  return isRowFull(shape.seatCount) && !isOwn ? 'open-over-name' : 'open';
+  if (isRowFull(shape.seatCount) && !isOwn) return 'open-over-name';
+  const isLong = measureTwoLineEms(name) > MOST_EMS_BESIDE_THE_COUNTS;
+  return isLong && shape.seatCount >= PACKED_ROW ? 'open-over-name' : 'open';
 }
 
 export function isNamedLook(look: SeatLook): boolean {

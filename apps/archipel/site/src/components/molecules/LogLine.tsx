@@ -32,15 +32,21 @@ const ARROW_SIZE = 18;
 function OtherSeat({
   seat,
   isNamed,
+  isInOneLine,
 }: {
   readonly seat: LogSeat | null;
   readonly isNamed: boolean;
+  readonly isInOneLine: boolean;
 }) {
   if (seat === null) return null;
   return (
-    <span className="inline-flex min-w-0 items-center gap-1">
+    <span className={clsx('inline-flex items-center gap-1', isInOneLine ? 'min-w-18' : 'min-w-0')}>
       <SeatFace colour={seat.colour} isBot={seat.isBot} size={OTHER_FACE_SIZE} withBust />
-      <span className={isNamed ? 'max-w-28 truncate text-sm font-semibold' : 'sr-only'}>
+      <span
+        className={
+          isNamed ? clsx('truncate text-sm font-semibold', { 'max-w-28': !isInOneLine }) : 'sr-only'
+        }
+      >
         {seat.name}
       </span>
     </span>
@@ -54,7 +60,7 @@ function LinePart({ part, actor, seatOf, isCompact, isSmall }: PartProps) {
         concept={part.concept}
         colour={actor?.colour ?? null}
         size={ICON_SIZE}
-        className="text-ink-soft"
+        className="text-ink-soft shrink-0"
       />
     );
   }
@@ -76,7 +82,9 @@ function LinePart({ part, actor, seatOf, isCompact, isSmall }: PartProps) {
   if (part.kind === 'swap') {
     return <GameIcon concept="ui.next" size={ARROW_SIZE} className="text-ink-soft" />;
   }
-  if (part.kind === 'seat') return <OtherSeat seat={seatOf(part.seat)} isNamed />;
+  if (part.kind === 'seat') {
+    return <OtherSeat seat={seatOf(part.seat)} isNamed isInOneLine={isCompact} />;
+  }
   if (part.kind === 'gain') {
     return (
       <span
@@ -86,13 +94,18 @@ function LinePart({ part, actor, seatOf, isCompact, isSmall }: PartProps) {
         )}
         data-testid="log-gain"
       >
-        {part.seat === null ? null : <OtherSeat seat={seatOf(part.seat)} isNamed={!isCompact} />}
+        {part.seat === null ? null : (
+          <OtherSeat seat={seatOf(part.seat)} isNamed={!isCompact} isInOneLine={isCompact} />
+        )}
         <LogCards cards={part.cards} isSmall={isSmall} />
       </span>
     );
   }
   return (
-    <span className="inline-flex flex-wrap items-center gap-1" data-testid="log-cards">
+    <span
+      className={clsx('inline-flex items-center gap-1', isCompact ? 'shrink-0' : 'flex-wrap')}
+      data-testid="log-cards"
+    >
       <LogCards cards={listShownCards(part.cards)} isSmall={isSmall} />
     </span>
   );
@@ -109,6 +122,7 @@ export function LogLine({
 }: LogLineProps) {
   const isNamed = actor !== null && !(isRefusal && isCompact);
   const isSmall = isLineCrowded(parts);
+  const isBetweenSeats = isCompact && parts.some((part) => part.kind === 'seat');
   return (
     <span
       className={clsx(
@@ -125,7 +139,9 @@ export function LogLine({
           <SeatFace colour={actor.colour} isBot={actor.isBot} size={FACE_SIZE} withBust />
           <span
             className={clsx('truncate text-base font-semibold', {
-              'min-w-12 shrink-999': isCompact,
+              'min-w-12': isCompact,
+              'shrink-999': isCompact && !isBetweenSeats,
+              'grow basis-auto': isBetweenSeats,
               'max-w-4/5': !isCompact,
             })}
             data-log-name
@@ -135,11 +151,15 @@ export function LogLine({
         </>
       ) : null}
       <span
-        className={clsx(
-          'flex min-w-0 items-center gap-x-1.5 gap-y-0.5',
-          isRefusal ? 'min-w-1/2 flex-1' : 'flex-wrap',
-          { 'ml-auto justify-end': isNamed && !isRefusal },
-        )}
+        className={
+          isBetweenSeats
+            ? 'contents'
+            : clsx(
+                'flex min-w-0 items-center gap-x-1.5 gap-y-0.5',
+                isRefusal ? 'min-w-1/2 flex-1' : 'flex-wrap',
+                { 'ml-auto justify-end': isNamed && !isRefusal },
+              )
+        }
       >
         {parts.map((part, index) => (
           <LinePart

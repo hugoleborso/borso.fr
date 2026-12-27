@@ -12,7 +12,7 @@ import {
   selectCountsRoom,
   type StripSeat,
 } from '@site/lib/seat-strip.core';
-import { measureTwoLineEms } from '@site/lib/text-room.utils';
+import { fitFontInTwoLines } from '@site/lib/text-room.utils';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { clsx } from 'clsx';
 
@@ -37,12 +37,13 @@ const DISC_SIZES: Readonly<Record<SeatLook, number>> = {
 const ROBOT_MARGIN = 2;
 const PERSON_SHARE = 0.6;
 const STATUS_SIZE = 11;
-const WHOLE_LINE = 100;
 const CARD_ICON_SIZES: Readonly<Record<CountsRoom['cards'], number>> = {
   line: 16,
   room: 12,
   tight: 9,
 };
+const NAME_UNDER_WHEN_NARROW_CLASS =
+  'narrow:order-last narrow:w-full narrow:flex-none narrow:text-center narrow:text-balance';
 const POINTS_CLASS: Readonly<Record<CountsRoom['points'], string>> = {
   line: 'min-w-6 text-right text-[1.4375rem]',
   large: 'text-lg leading-none',
@@ -51,16 +52,17 @@ const POINTS_CLASS: Readonly<Record<CountsRoom['points'], string>> = {
 };
 
 const TILE_CLASS: Readonly<Record<SeatLook, string>> = {
-  line: 'w-full gap-2.5 pr-3.5 pl-2.5',
-  open: 'flex-1',
-  'open-over-name': 'flex-1 flex-wrap content-center justify-center gap-x-2 px-1.5',
+  line: 'w-full gap-2.5 pr-3.5 pl-2.5 [--name-most:17px]',
+  open: 'flex-1 [--name-most:17px] narrow:flex-wrap narrow:content-center narrow:justify-center narrow:gap-x-2 narrow:px-1 narrow:[--name-most:13px]',
+  'open-over-name':
+    'flex-1 flex-wrap content-center justify-center gap-x-2 px-1.5 [--name-most:13px] narrow:px-1',
   beside: 'justify-center gap-[3px]',
   below: 'flex-col justify-center gap-0.5',
 };
 
 const COUNTS_CLASS: Readonly<Record<SeatLook, string>> = {
   line: 'flex-row-reverse items-center gap-3',
-  open: 'flex-col items-center gap-1',
+  open: 'flex-col items-center gap-1 narrow:flex-row narrow:gap-1.5',
   'open-over-name': 'items-center gap-1.5',
   beside: 'flex-col items-center gap-1',
   below: 'items-center gap-[3px]',
@@ -135,10 +137,10 @@ export function SeatTile({
 }: SeatTileProps) {
   const isUnder = look === 'open-over-name';
   const isNamed = isNamedLook(look);
-  const closedWidth = isCrowded ? 'w-11 shrink-0' : 'w-15 shrink-0';
+  const roomyWidth = look === 'below' ? 'w-15 shrink-0 narrow:w-12' : 'w-15 shrink-0';
+  const closedWidth = isCrowded ? 'w-11 shrink-0 narrow:w-10' : roomyWidth;
   const closedRoom = isStretched ? 'flex-1' : closedWidth;
   const openRoom = isCrowded ? 'gap-1.5 px-1.5' : 'gap-[7px] px-2';
-  const nameWidth = `${WHOLE_LINE / measureTwoLineEms(name)}cqw`;
   return (
     <button
       type="button"
@@ -155,14 +157,22 @@ export function SeatTile({
         isNamed ? null : closedRoom,
       )}
     >
-      <SeatMark panel={panel} size={DISC_SIZES[look]} />
+      <span className={clsx('flex shrink-0', { 'narrow:[zoom:0.72]': look === 'open' })}>
+        <SeatMark panel={panel} size={DISC_SIZES[look]} />
+      </span>
       {isNamed ? (
-        <span className={clsx('@container min-w-0', isUnder ? 'order-last w-full' : 'flex-1')}>
+        <span
+          className={clsx(
+            '@container min-w-0',
+            isUnder ? 'order-last w-full' : 'flex-1',
+            look === 'open' && NAME_UNDER_WHEN_NARROW_CLASS,
+          )}
+        >
           <span
             className={clsx('block leading-[1.12] font-semibold wrap-anywhere', {
-              'text-center': isUnder,
+              'text-center text-balance': isUnder,
             })}
-            style={{ fontSize: `clamp(12px, ${nameWidth}, ${isUnder ? '13px' : '17px'})` }}
+            style={{ fontSize: fitFontInTwoLines(name, 'var(--name-most)') }}
             data-seat-name
           >
             {name}
