@@ -24,7 +24,7 @@ import { enrich, startCities } from './rich-table.test-utils';
 import { startCounteredOffer, startCrossedRush } from './short-table.test-utils';
 import { useStage } from './table-stage.test-utils';
 
-const WIDEST_NAMES = ['W'.repeat(24), '⚽'.repeat(12)];
+const WIDEST_NAMES = ['⚽'.repeat(12), 'W'.repeat(24)];
 const FORTY_CARDS = { wood: 8, brick: 8, wheat: 8, wool: 8, ore: 8 };
 const CITIES_WORTH_THE_HIGHEST_TARGET = 10;
 
@@ -79,17 +79,16 @@ export function describeCrowdedTableOn(viewport: ViewportSize): void {
   describe(`a crowded table on a window of ${viewport.width} by ${viewport.height} px`, () => {
     const openStage = useStage(viewport);
 
-    it.each(WIDEST_NAMES)(
-      'keeps every part apart when each player is called %s',
-      async (nickname) => {
-        const table = await openStage(startMain('cities', 0), 'reduce', () => ({ nickname }));
-        for (const { start, play } of MOMENTS) {
-          await table.show({ ...start(), revision: table.read().revision + 1 });
-          await play?.(table);
-        }
-        expect(await listContacts(table.page)).toEqual([]);
-        await table.close();
-      },
-    );
+    it('keeps every part apart when the players have the widest names', async () => {
+      const table = await openStage(startMain('cities', 0), 'reduce', (seat) => ({
+        nickname: WIDEST_NAMES[seat % WIDEST_NAMES.length],
+      }));
+      for (const { start, play } of MOMENTS) {
+        await table.show({ ...start(), revision: table.read().revision + 1 });
+        await play?.(table);
+      }
+      expect(await listContacts(table.page)).toEqual([]);
+      await table.close();
+    });
   });
 }

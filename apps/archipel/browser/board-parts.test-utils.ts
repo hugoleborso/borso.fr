@@ -1,6 +1,5 @@
 import type { DicePair } from '@domain/dice.types';
 import type { GameState } from '@domain/game-state.types';
-import { BOARD_FIXTURE_NAMES } from '@site/components/organisms/board-fixtures.core';
 import type { Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
 import { dealTo, startMain, type ViewportSize, waitUntilApart } from './browser-table.test-utils';
@@ -77,7 +76,7 @@ export function describeLogLineOn(viewport: ViewportSize): void {
   describe(`the latest line of the log on a window of ${viewport.width} by ${viewport.height} px`, () => {
     const openStage = useStage(viewport);
 
-    it.each(BOARD_FIXTURE_NAMES)(
+    it.each(['base', 'cities', 'large'] as const)(
       'shows the whole log line of every roll of a %s game',
       async (name) => {
         const table = await openStage(dealTo(startMain(name, 1), {}));

@@ -197,9 +197,10 @@ export async function waitUntilStill(page: Page): Promise<void> {
           ({ playState, effect }) =>
             playState !== 'finished' && Number.isFinite(effect?.getComputedTiming().endTime),
         );
-    const drawn = [...document.querySelectorAll('image')].map(({ href }) =>
-      Object.assign(new Image(), { src: href.baseVal }).decode(),
+    const pictures = new Set(
+      [...document.querySelectorAll('image')].map(({ href }) => href.baseVal),
     );
+    const drawn = [...pictures].map((src) => Object.assign(new Image(), { src }).decode());
     await Promise.all([document.fonts.ready, ...drawn]);
     for (let moving = listMoving(); moving.length > 0; moving = listMoving()) {
       await Promise.allSettled(moving.map(({ finished }) => finished));

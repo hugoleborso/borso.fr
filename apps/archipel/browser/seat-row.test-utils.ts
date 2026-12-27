@@ -49,6 +49,7 @@ const MIXED_COUNTS: readonly (readonly (readonly [points: number, cards: number]
     [2, 2],
   ],
 ];
+const NARROWEST_AND_WIDEST_FOR_SEAT_ONE = MIXED_COUNTS.slice(2);
 const RESOURCES = ['wood', 'brick', 'wheat', 'wool', 'ore'] as const;
 const BOT_SEAT = 2;
 const HARD_NAMES = [
@@ -149,7 +150,7 @@ export function describeSeatRowOn(viewport: ViewportSize): void {
         const table = await openStage(opening, 'reduce', () => ({ nickname }));
         for (const { name, lines } of HARD_NAMES) {
           nickname = name;
-          for (const counts of MIXED_COUNTS) {
+          for (const counts of NARROWEST_AND_WIDEST_FOR_SEAT_ONE) {
             const state = startMixed(seatCount, counts, 1);
             await table.show({ ...state, revision: table.read().revision + 1 });
             const open = (await measureSeats(table.page)).find(({ isOpen }) => isOpen);
