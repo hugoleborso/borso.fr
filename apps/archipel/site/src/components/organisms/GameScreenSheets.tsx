@@ -5,6 +5,7 @@ import type { LogSeat } from '@site/lib/log-line.core';
 import { AbsenceSheet } from '@site/components/organisms/AbsenceSheet';
 import { BankRow } from '@site/components/organisms/BankRow';
 import { GameSheets, type OpenSheet } from '@site/components/organisms/GameSheets';
+import { useAbsencePanel } from '@site/lib/absence-panel.hook';
 import type { BuildChoice } from '@site/lib/build-choices.core';
 import { projectProgressCards } from '@site/lib/cities-screen.core';
 import { projectDevelopmentCards } from '@site/lib/development-cards.core';
@@ -38,13 +39,18 @@ export function GameScreenSheets(props: GameScreenSheetsProps) {
   const { view } = cache;
   const sendReaction = useSendReaction(cache.code, token);
   const resumeSeat = useResumeSeat(cache.code, token);
-  if (ownPanel?.isTakenOver === true) {
+  const isAway = ownPanel?.isTakenOver === true;
+  const absence = useAbsencePanel(cache.absence, isAway);
+  if (ownPanel !== null && absence.isOpen) {
     return (
       <AbsenceSheet
-        summary={cache.absence}
+        summary={absence.summary}
         colour={ownPanel.colour}
         isResuming={resumeSeat.isPending}
-        onResume={() => resumeSeat.mutate()}
+        onResume={() => {
+          absence.answer();
+          if (isAway) resumeSeat.mutate();
+        }}
       />
     );
   }
