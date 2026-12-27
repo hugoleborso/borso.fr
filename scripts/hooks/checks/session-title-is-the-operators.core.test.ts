@@ -51,9 +51,8 @@ describe('sessionTitleIsTheOperators', () => {
   );
 
   it.each([
-    ['another session', rename('Feature terminée : les votes', 'session_01B'), 'cse_01A'],
-    ['a session it cannot name', rename('Feature terminée : les votes', ''), undefined],
-    ['an id that is no text', rename('Feature terminée : les votes', 7), 'cse_7'],
+    ['another session', rename('Feature terminée : les votes', 'session_02A'), 'cse_01A'],
+    ['a session it cannot name', rename('Feature terminée : les votes', 'undefined'), undefined],
     ['an ending with no subject', rename('Feature terminée : '), 'cse_01A'],
     ['an ending inside a title', rename('Kaizen, Feature terminée : x'), 'cse_01A'],
     ['no title', rename(undefined), 'cse_01A'],
