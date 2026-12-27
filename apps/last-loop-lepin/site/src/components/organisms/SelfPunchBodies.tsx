@@ -250,6 +250,7 @@ const BODY_BY_STATE: Readonly<Record<SelfPunchStateKind, (props: BodyProps) => R
   'permission-denied': InterruptedBody,
   timeout: InterruptedBody,
   'business-error': RejectedBody,
+  'server-failure': InterruptedBody,
   'network-error': NoConnectionBody,
 };
 

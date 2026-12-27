@@ -150,6 +150,12 @@ describe('nextStep — self-punch FSM', () => {
     });
   });
 
+  it('server-failure → server-failure', () => {
+    expect(nextStep({ kind: 'awaiting-geo' }, { type: 'server-failure' })).toEqual<SelfPunchState>({
+      kind: 'server-failure',
+    });
+  });
+
   it('network-error → network-error', () => {
     expect(nextStep({ kind: 'awaiting-geo' }, { type: 'network-error' })).toEqual<SelfPunchState>({
       kind: 'network-error',
@@ -210,18 +216,9 @@ describe('selectRejectionEvent', () => {
     });
   });
 
-  it('falls back to the not registered reason for an unnamed refusal', () => {
-    expect(selectRejectionEvent({ error: 'mystery' })).toEqual({
-      type: 'server-business-error',
-      reason: 'runner-not-in-race',
-    });
-  });
-
-  it('falls back to the not registered reason for a body that is not an object', () => {
-    expect(selectRejectionEvent(null)).toEqual({
-      type: 'server-business-error',
-      reason: 'runner-not-in-race',
-    });
+  it('blames the server, and never the runner, for a failure without a known reason', () => {
+    expect(selectRejectionEvent({ error: 'mystery' })).toEqual({ type: 'server-failure' });
+    expect(selectRejectionEvent(null)).toEqual({ type: 'server-failure' });
   });
 });
 
@@ -256,6 +253,8 @@ describe('selectPunchFailureKey', () => {
   it.each([
     [new TypeError('Failed to fetch'), 'self-punch.interrupted'],
     [new ApiError(422, { error: 'out-of-zone' }), 'self-punch.interrupted'],
+    [new ApiError(500, { error: 'internal' }), 'self-punch.interrupted'],
+    [new ApiError(400, { error: 'runner-not-in-race' }), 'self-punch.rejected.runner-not-in-race'],
     [new ApiError(409, { error: 'race-finished' }), 'self-punch.rejected.race-finished'],
     [new ApiError(401, { error: 'sign-in required' }), 'self-punch.rejected.sign-in-required'],
   ])('names the punch that %s refused as %s', (error, key) => {

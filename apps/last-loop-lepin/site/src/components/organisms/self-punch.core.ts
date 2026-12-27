@@ -12,6 +12,7 @@ export type SelfPunchStateKind =
   | 'permission-denied'
   | 'timeout'
   | 'business-error'
+  | 'server-failure'
   | 'network-error';
 
 export type SelfPunchBusinessReason =
@@ -42,6 +43,7 @@ export type SelfPunchEvent =
   | { readonly type: 'server-success'; readonly loopIndex: number }
   | { readonly type: 'server-out-of-zone' }
   | { readonly type: 'server-business-error'; readonly reason: SelfPunchBusinessReason }
+  | { readonly type: 'server-failure' }
   | { readonly type: 'network-error' }
   | { readonly type: 'retry' };
 
@@ -85,6 +87,8 @@ export function nextStep(_current: SelfPunchState, event: SelfPunchEvent): SelfP
       return { kind: 'out-of-zone' };
     case 'server-business-error':
       return { kind: 'business-error', businessReason: event.reason };
+    case 'server-failure':
+      return { kind: 'server-failure' };
     case 'network-error':
       return { kind: 'network-error' };
     case 'retry':
@@ -142,7 +146,8 @@ export function selectRejectionEvent(body: unknown): SelfPunchEvent {
   const errorField = isRecord(body) ? body.error : undefined;
   if (errorField === OUT_OF_ZONE_ERROR) return { type: 'server-out-of-zone' };
   const reason = BUSINESS_REASONS.find((candidate) => candidate === errorField);
-  return { type: 'server-business-error', reason: reason ?? 'runner-not-in-race' };
+  if (reason === undefined) return { type: 'server-failure' };
+  return { type: 'server-business-error', reason };
 }
 
 export function selectFailureEvent(error: unknown): SelfPunchEvent {
