@@ -1,8 +1,10 @@
 const MILLISECONDS_PER_MINUTE = 60_000;
 const MINUTES_PER_HOUR = 60;
+const HOURS_PER_DAY = 24;
+const HOURS_COUNTED_IN_DAYS_FROM = 48;
 
 export type TimeLeft =
-  | { readonly unit: 'hours' | 'minutes'; readonly amount: number }
+  | { readonly unit: 'days' | 'hours' | 'minutes'; readonly amount: number }
   | { readonly unit: 'none' };
 
 export function computeServerNow(serverNow: string, readAt: number, clientNow: number): Date {
@@ -16,10 +18,13 @@ export function selectTimeLeft(closesAt: string | null, now: Date): TimeLeft | n
   if (milliseconds <= 0) return { unit: 'none' };
   const minutes = Math.floor(milliseconds / MILLISECONDS_PER_MINUTE);
   if (minutes < MINUTES_PER_HOUR) return { unit: 'minutes', amount: Math.max(minutes, 1) };
-  return { unit: 'hours', amount: Math.floor(minutes / MINUTES_PER_HOUR) };
+  const hours = Math.floor(minutes / MINUTES_PER_HOUR);
+  if (hours < HOURS_COUNTED_IN_DAYS_FROM) return { unit: 'hours', amount: hours };
+  return { unit: 'days', amount: Math.floor(hours / HOURS_PER_DAY) };
 }
 
 const LABEL_KEY_BY_UNIT = {
+  days: 'tasks.time-left.days',
   hours: 'tasks.time-left.hours',
   minutes: 'tasks.time-left.minutes',
   none: 'tasks.time-left.none',
