@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/atoms/Button';
+import { FailureMessage } from '@/components/atoms/FailureMessage';
 import { Modal } from '@/components/atoms/Modal';
 import { SectionTabs } from '@/components/atoms/SectionTabs';
 import { TabPanel } from '@/components/atoms/TabPanel';
@@ -90,6 +91,7 @@ function GeneralSettings({ onSignIn, onLeave }: GeneralSettingsProps) {
             signOut.mutate();
           }}
         />
+        {signOut.isError ? <FailureMessage message={t('account.refusal.unavailable')} /> : null}
       </div>
     </div>
   );
