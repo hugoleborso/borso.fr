@@ -253,10 +253,11 @@
         background: var(--leaf);
         border-top: 1px solid var(--rule);
         display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+        grid-template-columns: repeat(6, minmax(0, 1fr));
         padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px));
       }
       nav button {
+        grid-column: span 2;
         min-height: 44px;
         font-size: 14px;
         font-weight: 500;
@@ -268,6 +269,10 @@
         border-radius: 10px;
         white-space: nowrap;
         padding: 0 4px;
+      }
+      nav button:nth-child(4):nth-last-child(2),
+      nav button:nth-child(5):last-child {
+        grid-column: span 3;
       }
       nav button[aria-selected='true'] {
         background: var(--asoft);
@@ -570,7 +575,7 @@
         }
         nav {
           grid-row: 2;
-          grid-template-columns: repeat(6, auto);
+          display: flex;
           justify-content: center;
           gap: 6px;
           border-bottom: 1px solid var(--rule);

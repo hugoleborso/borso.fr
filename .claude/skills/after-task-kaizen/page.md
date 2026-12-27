@@ -10,4 +10,12 @@ The operator reads it to learn how his software fails and to accept or challenge
 | Organisation | Where the rule lived and in how many places, beside the shape after the change and what it deletes |
 | Proposition | What is already in production, then what waits for his go. For each, what he would see change, and your recommendation |
 
-A replay needs the code before the fix: check that commit out in a worktree and run it with `scripts/dev-server.sh`. What you did not observe is written as a hypothesis, on the page too. A tab with nothing to say reads « Rien » and why.
+A replay runs the version that was live when he saw the defect, which can differ from the parent of the fix. Check that commit out in a worktree and run it with `scripts/dev-server.sh`. Say on the page when the data is seeded.
+
+- Look for the real event in the production traces and logs, and re-read each dated fact there just before you publish.
+- When the replay contradicts the dantotsu, correct the dantotsu in the same pull request.
+- Two paths to one defect are two chains, behind a toggle.
+- At 375 px, crop a screenshot to the part that differs, and quote its message in the caption.
+- What you did not observe is written as a hypothesis, on the page too.
+- A tab with nothing to say reads « Rien » and why.
+- He answers by commenting on the page or in the chat, so the *Proposition* tab holds no button.
