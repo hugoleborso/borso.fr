@@ -63,16 +63,21 @@ export async function listContacts(page: Page): Promise<readonly string[]> {
       const isScrolled = (holder: Element) =>
         /auto|scroll/.test(getComputedStyle(holder).overflowY) &&
         holder.scrollHeight > holder.clientHeight + 1;
-      const cutToSeen = (box: Box, holder: Element): Box =>
-        getComputedStyle(holder).overflowX === 'visible'
-          ? box
-          : share(box, holder.getBoundingClientRect());
-      const cutToReach = (box: Box, holder: Element): Box => {
+      const page = document.querySelector('main');
+      const areaOf = (holder: Element): Box => {
         const { left, right, top, bottom } = holder.getBoundingClientRect();
+        if (holder !== page) return { left, right, top, bottom };
+        const start = top - holder.scrollTop;
+        return { left, right, top: start, bottom: start + holder.scrollHeight };
+      };
+      const cutToSeen = (box: Box, holder: Element): Box =>
+        getComputedStyle(holder).overflowX === 'visible' ? box : share(box, areaOf(holder));
+      const cutToReach = (box: Box, holder: Element): Box => {
+        const area = areaOf(holder);
         if (getComputedStyle(holder).textOverflow === 'ellipsis')
-          return share(box, { left, right, top: -Infinity, bottom: Infinity });
-        return isScrolled(holder)
-          ? share(box, { left: -Infinity, right: Infinity, top, bottom })
+          return share(box, { ...area, top: -Infinity, bottom: Infinity });
+        return holder !== page && isScrolled(holder)
+          ? share(box, { ...area, left: -Infinity, right: Infinity })
           : box;
       };
       const drawIcon = (icon: SVGSVGElement): Part => {
@@ -164,8 +169,8 @@ export async function listContacts(page: Page): Promise<readonly string[]> {
         let holder = text === null ? element.parentElement : element;
         while (holder !== null && holder !== document.body && !isPainted(holder))
           holder = holder.parentElement;
-        if (holder === null || holder === document.body) return false;
-        if (element.closest(badge) !== null) return false;
+        if (holder === null || holder === document.body || element.closest(badge) !== null)
+          return false;
         const frame = holder.getBoundingClientRect();
         const rounded = Number.parseFloat(getComputedStyle(holder).borderTopLeftRadius);
         const radius = Math.min(rounded, frame.width / 2, frame.height / 2);
@@ -178,11 +183,13 @@ export async function listContacts(page: Page): Promise<readonly string[]> {
         );
         return isOut(box, frame) || (text !== null && isPastCorner);
       };
-      const screen = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+      const screen =
+        page !== null && root === document.body
+          ? areaOf(page)
+          : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
       const shouldFit = innerWidth >= leastFit.width && innerHeight >= leastFit.height;
-      const scrolled = [...document.querySelectorAll('main')].filter(isScrolled);
       return [
-        ...(shouldFit ? scrolled.map((page) => `${nameOf(page)} scrolls`) : []),
+        ...(shouldFit && page !== null && isScrolled(page) ? ['the table scrolls'] : []),
         ...seen.flatMap((one, index) =>
           seen
             .slice(index + 1)

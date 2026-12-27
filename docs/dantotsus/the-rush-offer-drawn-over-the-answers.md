@@ -107,7 +107,7 @@ widest names on the six screens. The measurements of one part at a time leave.
 **Proof it can fail:** with the old tray, the crowded table fails at 320 x 568
 and 375 x 553. With the badge of the open seat at its full size, six tests of
 two files fail at 375 px and name the face that leaves its seat.
-`contacts.browser.test.ts` plants six more in a page, a seat outside the
+`contacts.browser.test.ts` plants eight more in a page, a seat outside the
 window among them, and reads their names.
 
 **Limit:** it sees contacts and spills. A disc off centre, digits on two

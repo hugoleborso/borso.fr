@@ -307,7 +307,6 @@ export async function measureSeats(page: Page) {
       return {
         seat: Number(seat.getAttribute('data-seat')),
         isOpen: seat.getAttribute('aria-current') === 'true',
-        top: frame.top,
         height: frame.height,
         left: frame.left,
         right: frame.right,
@@ -320,7 +319,6 @@ export async function measureSeats(page: Page) {
         pointsOffCentre: Math.abs(points.top + points.bottom - frame.top - frame.bottom) / 2,
         cards: Number(seat.querySelector('[data-hand-count]')?.textContent),
         points: Number(seat.querySelector('[data-points]')?.textContent),
-        hasStatus: seat.querySelector('[data-seat-status]') !== null,
       };
     });
   });

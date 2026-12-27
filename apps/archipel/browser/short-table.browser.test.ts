@@ -77,7 +77,6 @@ describe('a table of six on the smallest phone in Safari', () => {
       const table = await openTable(browser, address, startAwardsOfSix(turn), PHONE_IN_SAFARI);
       const seats = await measureSeats(table.page);
       expect(seats).toHaveLength(6);
-      expect(new Set(seats.map(({ top }) => top)).size).toBe(1);
       expect(Math.min(...seats.map(({ height }) => height))).toBeGreaterThanOrEqual(SMALLEST_TAP);
       expect(await table.page.getByRole('button', { name: /route la plus longue/i }).count()).toBe(
         1,

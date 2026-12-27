@@ -31,8 +31,7 @@ is_older_main() {
   git merge-base --is-ancestor "$1" "$base" 2>/dev/null && git merge-base --is-ancestor "$base" origin/main 2>/dev/null
 }
 
-reached=HEAD
-passed=''
+reached=HEAD passed=''
 while read -r from head gates; do
   is_same_code "$head" "$reached" || continue
   passed="$passed $gates"

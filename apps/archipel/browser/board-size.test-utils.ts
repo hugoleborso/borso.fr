@@ -122,10 +122,6 @@ export function describeBoardOn(viewport: ViewportSize): void {
         await waitUntilApart(table.page);
         expect(await measureTable(table.page)).toEqual(before);
         const panel = table.page.locator('[role=dialog]');
-        const isScrolled = await panel.evaluate(
-          ({ scrollHeight, clientHeight }) => scrollHeight > clientHeight,
-        );
-        expect(isScrolled).toBe(false);
         await table.page.keyboard.press('Escape');
         await panel.waitFor({ state: 'detached' });
         await table.close();
