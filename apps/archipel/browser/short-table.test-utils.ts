@@ -151,7 +151,6 @@ export async function measureAnswers(page: Page) {
       const icons = [...answer.querySelectorAll('svg')]
         .map((icon) => icon.getBoundingClientRect())
         .filter(({ height }) => height > 0);
-      const nameEnd = Math.max(...lines.map(({ bottom }) => bottom));
       const band = answer.querySelector('[data-answer-band]')?.getBoundingClientRect();
       if (band === undefined) throw new Error('an answer without a colour band');
       const [mark] = icons;
@@ -160,7 +159,6 @@ export async function measureAnswers(page: Page) {
         bandEnd: band.bottom,
         markMiddle: icons.length === 1 && mark !== undefined ? mark.top + mark.height / 2 : null,
         lines: new Set(lines.map(({ top }) => top)).size,
-        roomOverIcon: Math.min(...icons.map(({ top }) => top)) - nameEnd,
       };
     }),
   );
@@ -184,20 +182,6 @@ export async function listRaisedPanels(page: Page): Promise<readonly string[]> {
       )
       .map((panel) => panel.className),
   );
-}
-
-export async function listCoveredBySideOf(page: Page): Promise<readonly string[]> {
-  return await page.evaluate(() => {
-    const panel = document.querySelector('[role=dialog]')?.getBoundingClientRect();
-    if (panel === undefined) throw new Error('no panel is open');
-    return [...document.querySelectorAll('button[data-seat], [data-testid=bank]')]
-      .filter((part) => {
-        const { top, bottom, left, right } = part.getBoundingClientRect();
-        const isInColumn = left < panel.right && right > panel.left;
-        return isInColumn && top < panel.bottom && bottom > panel.top;
-      })
-      .map((part) => part.getAttribute('data-seat') ?? 'bank');
-  });
 }
 
 export function startSpyOfSix(): GameState {

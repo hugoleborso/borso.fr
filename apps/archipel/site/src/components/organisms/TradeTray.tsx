@@ -40,7 +40,7 @@ function TrayRow({ label, cards, labelOf, pressOf, isDraft, children }: TrayRowP
       className={clsx('flex items-center', {
         'gap-1.75': !isCrowded,
         'gap-1 max-lg:flex-wrap': isCrowded,
-        'flex-wrap cramped:gap-1': !isDraft,
+        'flex-wrap cramped:gap-x-1 cramped:gap-y-2': !isDraft,
       })}
       role="group"
       aria-label={label}

@@ -33,6 +33,8 @@ const readSide = (side: string) =>
     (card) => `${card.getAttribute('data-card')} ${card.textContent}`,
   );
 
+const countPictures = () => document.querySelectorAll('[data-card=wood] > .rounded-card').length;
+
 // @FollowsBlueprint test-component-render
 describe('RushOfferBar', () => {
   beforeAll(async () => {
@@ -47,6 +49,16 @@ describe('RushOfferBar', () => {
     expect(screen.getByRole('group').getAttribute('aria-label')).toBe(
       'Offre de Ada. Tu donnes 3 cartes minerai. Tu reçois 2 cartes bois.',
     );
+  });
+
+  it('draws one picture of each kind with its count once the pictures take too much room', () => {
+    const props = barProps({});
+    const give = { wood: 2, brick: 2, wheat: 2, wool: 2 };
+    const { rerender } = render(<RushOfferBar {...props} offer={{ ...props.offer, give }} />);
+    expect(countPictures()).toBe(1);
+    expect(readSide('give')).toEqual(['wood 2', 'brick 2', 'wheat 2', 'wool 2']);
+    rerender(<RushOfferBar {...props} />);
+    expect(countPictures()).toBe(2);
   });
 
   it('answers with its two buttons, the yes one off without the cards', () => {

@@ -60,7 +60,7 @@ export function OwnOfferTray({
           <ul
             className={clsx(
               // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the tray, the answers of the other players
-              '-mb-1 cramped:mb-0 grid min-h-0 auto-rows-max gap-x-1 overflow-y-auto',
+              '-mx-1 -mt-1 -mb-1 cramped:mb-0 grid min-h-0 auto-rows-max gap-x-1 overflow-y-auto px-1 pt-1',
               hasTwoRows
                 ? 'grid-cols-3 landscape:max-lg:auto-cols-fr landscape:max-lg:grid-flow-col landscape:max-lg:grid-cols-none'
                 : 'auto-cols-fr grid-flow-col',

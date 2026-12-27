@@ -17,6 +17,7 @@ Friends who play a rush of Archipel on a phone see every answer to their own off
 7. The pipeline commits the friction a validator logged with the validator's report.
 
 8. The red mark of a refused action stands over the tray of an offer, not under it.
+9. A received offer of more than eight pictures draws one picture of each kind with its count, smaller, so that seven kinds for one, each way, stay clear of its buttons and of the own offer on the six screens.
 
 ## Out of scope
 

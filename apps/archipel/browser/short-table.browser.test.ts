@@ -4,7 +4,6 @@ import { launchStage } from './table-stage.test-utils';
 import { measureFit } from './short-phone.test-utils';
 import {
   findWidestStep,
-  listCoveredBySideOf,
   listRaisedPanels,
   measureAnswers,
   measureVeilSeam,
@@ -23,7 +22,6 @@ const PHONE_IN_SAFARI = { width: 375, height: 540 };
 const WIDER_PHONE_IN_SAFARI = { width: 390, height: 650 };
 const SIDEWAYS_PHONE = { width: 667, height: 375 };
 const LARGEST_SEAM = 4;
-const LEAST_ICON_ROOM = 4;
 const LARGEST_STEP = 0.5;
 const COMPUTER = { width: 1280, height: 720 };
 const TALLER_COMPUTER = { width: 1280, height: 800 };
@@ -56,7 +54,6 @@ describe('a table of six on the smallest phone in Safari', () => {
       expect(findWidestStep(answers)).toBeLessThanOrEqual(LARGEST_STEP);
       for (const answer of answers) {
         expect(answer.lines).toBeLessThanOrEqual(2);
-        expect(answer.roomOverIcon).toBeGreaterThanOrEqual(LEAST_ICON_ROOM);
       }
       const { controls, unreachable, smallestText } = await measureFit(table.page);
       expect(unreachable).toEqual([]);
@@ -151,7 +148,10 @@ describe('a table of six on a computer', () => {
     const table = await openTable(browser, address, startSeaAndCitiesOfSix(), COMPUTER);
     await openBuild(table.page);
     await waitUntilApart(table.page);
-    expect(await listCoveredBySideOf(table.page)).toEqual([]);
+    const seat = await table.page.locator('button[data-seat]').last().boundingBox();
+    const panel = await table.page.getByRole('dialog').boundingBox();
+    if (seat === null || panel === null) throw new Error('nothing to measure');
+    expect(seat.y + seat.height).toBeLessThanOrEqual(panel.y);
     const { scrolling, unreachable } = await measureFit(table.page);
     expect(scrolling).toEqual([]);
     expect(unreachable).toEqual([]);

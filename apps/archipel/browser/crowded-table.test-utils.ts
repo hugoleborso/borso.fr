@@ -1,4 +1,4 @@
-import type { GameState } from '@domain/game-state.types';
+import type { GameState, TradeOffer } from '@domain/game-state.types';
 import type { SeatCount, SeatIndex } from '@domain/game-settings.types';
 import { describe, expect, it } from 'vitest';
 import { startClocked } from './board-parts.test-utils';
@@ -39,10 +39,19 @@ function startAbsent(seatCount: SeatCount, turn: SeatIndex): GameState {
   return { ...rich, seats: takeOver(rich, (seat) => seat !== 0) };
 }
 
+const { coin, ...SEVEN_KINDS } = WIDEST_DISCARD;
+
+function startOffersOf(terms: Pick<TradeOffer, 'give' | 'receive'>): GameState {
+  const state = startCrossedRush('cities');
+  return { ...state, trades: state.trades.map((trade) => ({ ...trade, ...terms })) };
+}
+
 const MOMENTS: readonly CrowdedMoment[] = [
   { start: () => startClocked('cities') },
   { start: () => startPausedRush('cities') },
   { start: () => startCrossedRush('cities') },
+  { start: () => startOffersOf({ give: SEVEN_KINDS, receive: { coin } }) },
+  { start: () => startOffersOf({ give: { coin }, receive: SEVEN_KINDS }) },
   { start: () => startCounteredOffer('cities', 6) },
   { start: () => startMain('cities', 1), play: async (table) => await table.play(1, offer(1)) },
   ...([4, 5, 6] as const).flatMap((seatCount) => [
