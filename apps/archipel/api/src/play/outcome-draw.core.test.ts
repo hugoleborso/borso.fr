@@ -60,8 +60,12 @@ function isAccepted(state: GameState, entry: Action | ServerEvent, pick: PickInd
           seat: state.turn?.seat ?? 0,
         };
   return (
-    applyEntry(state, actor, entry, { revisionSeen: state.revision, at: MOMENT, pick }).kind ===
-    'applied'
+    applyEntry(state, actor, entry, {
+      records: [],
+      revisionSeen: state.revision,
+      at: MOMENT,
+      pick,
+    }).kind === 'applied'
   );
 }
 
@@ -184,7 +188,12 @@ describe('drawOutcome', () => {
       roller,
       { kind: 'seat', seat: roller.turn?.seat ?? 0 },
       { type: 'roll' },
-      { revisionSeen: roller.revision, at: MOMENT, pick: pickBySize({ 6: BARBARIAN_SIDE }) },
+      {
+        records: [],
+        revisionSeen: roller.revision,
+        at: MOMENT,
+        pick: pickBySize({ 6: BARBARIAN_SIDE }),
+      },
     );
     if (rolled.kind !== 'applied') throw new Error('the roll is refused');
     const waiting: GameState = {
@@ -201,6 +210,7 @@ describe('drawOutcome', () => {
       'A progress reward is drawn for a seat',
     );
     const drafted = applyEntry(waiting, { kind: 'seat', seat: 2 }, reward, {
+      records: [],
       revisionSeen: waiting.revision,
       at: MOMENT,
       pick: pickFirst,

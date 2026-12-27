@@ -16,6 +16,13 @@ Held by: `play.controller.test.ts` › freezes a game nobody seated wakes, and l
   turns.
 Held by: `bot-pace.core.test.ts` › rests after the last move, whoever made it, longer after a roll and between two turns
 
+- A bot's record is written only once the last move has rested, whoever asks for it, except the
+  answer another bot just gave, the close of its own expired offer and a steal with one victim.
+Held by: `record-draft.core.test.ts` › writes no second move of a bot before the first has rested, whoever asks for it
+
+- A bot whose offer ran out on a silent player plays one move, then rests like any other.
+Held by: `play.controller.test.ts` › writes one move of a bot whose offer ran out on a silent player, then rests
+
 - One wake plays one bot move, however late the wake is.
 Held by: `play.controller.test.ts` › plays one bot move per wake, however late the wake, and dates the next one a rest later
 

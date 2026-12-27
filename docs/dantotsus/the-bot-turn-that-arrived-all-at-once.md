@@ -4,9 +4,9 @@ introduced-at: implementation
 detected-at: production
 severity: medium
 related-pr: '#556'
-fix-commits: [806a33221]
+fix-commits: [806a33221, self]
 eradication-level: 1
-eradication-paths: [apps/archipel/api/src/play/bot-pace.core.ts, apps/archipel/api/src/play/due-work.core.ts]
+eradication-paths: [apps/archipel/api/src/play/bot-pace.core.ts, apps/archipel/api/src/play/record-draft.core.ts]
 time-to-detect: days
 tags: [archipel, bots, visual-validation]
 zone: apps/archipel/api/src/play/due-work.core.ts
@@ -55,19 +55,32 @@ The settled default was one sentence, « a dropped seat goes to its bot after 30
 
 ## Eradication
 
-**Type:** structural impossibility (level 1). The moment of a bot's move is computed from the record before it, so a second move is never due in the request that wrote the first.
+**Type:** structural impossibility (level 1). `applyEntry` is the only function that makes a record. It now refuses a bot's record until the last one has rested, whatever the scheduling code asks. The scheduler reads its date from the same `selectBotMoment`.
 
-**Reference:** commit [`806a33221`](https://github.com/hugoleborso/borso.fr/commit/806a33221), merged by #580.
+Commit `806a33221` had left the rule in the scheduler's date alone. The loop of `advanceGame` still wrote up to 12 records in one request, and one exception to the date was still open. A bot whose offer expired on a silent player stayed due at the expiry, so it played the rest of its turn at once. On `main` at `8ea69dfb2`, a request wrote `place-road`, `place-road` and `end-turn` 0 ms apart, and another wrote 9 bot moves (measured on the API with a local Postgres).
 
 ```diff
--function isDue(state: GameState, deadline: Deadline, context: DueContext): boolean {
--  if (Date.parse(deadline.at) <= context.now.getTime()) return true;
--  if (deadline.kind !== 'bot-due' || !context.isChainingBots) return false;
--  return !isHeldByItsOffer(state, deadline.seat);
--}
-+    .filter((deadline) => Date.parse(deadline.at) <= context.now.getTime())
++  if (
++    actor.kind === 'bot' &&
++    !didPlayersSeeTheLastMove(state, context.records, actor.seat, entry, context.at)
++  ) {
++    return { kind: 'too-soon' };
++  }
+   const play = prepareEntry(state, actor, entry);
 ```
 
-**Proof it can fail:** `play.controller.test.ts` › « plays one bot move per wake, however late the wake, and dates the next one a rest later » holds it, and the second technical review of #580 ran it green.
+Three entries need no rest: the answer another bot just gave to the same question, the close of a bot's own expired offer, and a steal with one victim. The rule reads the entry itself, so a bot that is due for one of them cannot play something else with it.
 
-**Similar instances:** `grep -rn "isChaining" apps` finds none left. The bots of Skull King were not measured.
+**Tried:** `isChainingBots` was planted back as `806a33221` removed it, and three bots played on the API with a real clock.
+
+| | Most bot moves in one request | Bot moves under 1.5 s after the one before |
+| --- | --- | --- |
+| Planted on `main` | 13 | 178 of 210 |
+| Planted with the lock | 2 | 6 of 54, all bots answering one offer |
+| The lock alone | 2 | 6 of 54, all bots answering one offer |
+
+The request of a refused move says so in its wide event: `"play.records_applied":1` and `"play.bot_moves_too_soon":1`.
+
+**What it does not cover:** a late wake can still write a bot's answer and the trade of the expired offer it answers together. The lock holds when a move is recorded, not when a phone draws it. Code that writes to `game_action` without `applyEntry` would pass beside it.
+
+**Similar instances:** `grep -rnE "setTimeout|setInterval" apps/*/site/src apps/*/api/src` lists what advances by itself. In the other applications each step is set by the timer of the one before, or by one interval, and no server loop writes several.

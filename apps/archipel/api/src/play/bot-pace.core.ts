@@ -15,6 +15,18 @@ const TURN_ENDS: ReadonlySet<EntryType> = new Set<EntryType>([
   'build-window-closed',
 ]);
 
+export interface ForcedSteal {
+  readonly seat: SeatIndex;
+  readonly victim: SeatIndex;
+}
+
+export function findForcedSteal(state: GameState): ForcedSteal | null {
+  const steal = state.pending.find((decision) => decision.kind === 'steal');
+  if (steal === undefined) return null;
+  const [victim, ...others] = steal.victims;
+  return victim === undefined || others.length > 0 ? null : { seat: steal.seat, victim };
+}
+
 function selectRest(state: GameState, record: ActionRecord): number {
   const { type } = record.action;
   if (ROLLS.has(type)) return BOT_REST_AFTER_ROLL_MILLISECONDS;
@@ -35,9 +47,13 @@ function isAwaitingAnswerOf(state: GameState, offerId: number, seat: SeatIndex):
   );
 }
 
-function isOwingTheSameAnswer(state: GameState, record: ActionRecord, seat: SeatIndex): boolean {
-  if (record.actor.kind !== 'bot') return false;
-  const { action } = record;
+export function isOwingTheSameAnswer(
+  state: GameState,
+  last: ActionRecord | undefined,
+  seat: SeatIndex,
+): boolean {
+  if (last?.actor.kind !== 'bot') return false;
+  const { action } = last;
   switch (action.type) {
     case 'answer-trade':
       return isAwaitingAnswerOf(state, action.offer, seat);
@@ -45,6 +61,9 @@ function isOwingTheSameAnswer(state: GameState, record: ActionRecord, seat: Seat
       return state.phase === 'build-window';
     case 'vote-done':
       return state.phase === 'rush-live';
+    case 'move-blocker':
+    case 'steal':
+      return false;
     default:
       return state.pending.some(
         (decision) => decision.seat === seat && decision.kind === action.type,
@@ -66,6 +85,19 @@ function isPlayedByHand(record: ActionRecord): boolean {
   return record.actor.kind === 'seat';
 }
 
+function computeBotMoment(
+  state: GameState,
+  records: readonly ActionRecord[],
+  last: ActionRecord,
+  seat: SeatIndex,
+): number {
+  const paced =
+    state.phase === 'rush-live'
+      ? (records.findLast((record) => !isPlayedByHand(record)) ?? last)
+      : last;
+  return Math.max(computeRestedAt(state, paced), ...listOfferMoments(state, records, seat));
+}
+
 // @FollowsBlueprint core-decision
 export function selectBotMoment(
   state: GameState,
@@ -73,14 +105,57 @@ export function selectBotMoment(
   seat: SeatIndex,
 ): string | null {
   const last = records.at(-1);
-  if (last === undefined) return null;
-  if (isOwingTheSameAnswer(state, last, seat)) return last.at;
-  const paced =
-    state.phase === 'rush-live'
-      ? (records.findLast((record) => !isPlayedByHand(record)) ?? last)
-      : last;
-  const moments = [computeRestedAt(state, paced), ...listOfferMoments(state, records, seat)];
-  return new Date(Math.max(...moments)).toISOString();
+  return last === undefined
+    ? null
+    : new Date(computeBotMoment(state, records, last, seat)).toISOString();
+}
+
+type Entry = ActionRecord['action'];
+
+function readAnsweredOffer(entry: Entry): number | null {
+  // Stryker disable next-line ConditionalExpression: equivalent mutant, no other answer two bots share carries an offer
+  return entry.type === 'answer-trade' ? entry.offer : null;
+}
+
+function isJoiningTheLastAnswer(
+  state: GameState,
+  last: ActionRecord,
+  bot: SeatIndex,
+  entry: Entry,
+): boolean {
+  return (
+    last.action.type === entry.type &&
+    readAnsweredOffer(last.action) === readAnsweredOffer(entry) &&
+    isOwingTheSameAnswer(state, last, bot)
+  );
+}
+
+function isClosingAnExpiredOffer(state: GameState, entry: Entry, moment: string): boolean {
+  if (entry.type !== 'confirm-trade' && entry.type !== 'withdraw-trade') return false;
+  const expiresAt = state.trades.find((offer) => offer.id === entry.offer)?.expiresAt ?? null;
+  // Stryker disable next-line ConditionalExpression: equivalent mutant, a null date parses to NaN, which is never earlier
+  return expiresAt !== null && Date.parse(expiresAt) <= Date.parse(moment);
+}
+
+function isForcedSteal(state: GameState, entry: Entry): boolean {
+  return entry.type === 'steal' && findForcedSteal(state) !== null;
+}
+
+export function didPlayersSeeTheLastMove(
+  state: GameState,
+  records: readonly ActionRecord[],
+  bot: SeatIndex,
+  entry: Entry,
+  moment: string,
+): boolean {
+  const last = records.at(-1);
+  if (last === undefined) return false;
+  return (
+    Date.parse(moment) >= computeBotMoment(state, records, last, bot) ||
+    isJoiningTheLastAnswer(state, last, bot, entry) ||
+    isClosingAnExpiredOffer(state, entry, moment) ||
+    isForcedSteal(state, entry)
+  );
 }
 
 export function sortByOldestMove(
