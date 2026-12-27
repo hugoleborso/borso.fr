@@ -107,7 +107,8 @@ After a merge, `/check-feature-success` does what is left: the owed `shared-depl
 ## Checking a screen
 
 - `scripts/dev-server.sh start <app>` runs the whole app here: site, API and a seeded local Postgres. It prints the URL and the seeded sign-in, and `stop <app>` stops exactly that server. Uploads need a preview, because no bucket runs locally. Reproduce a screen bug there, never on a copied DOM.
-- `agent-browser` checks layout, styles, contrast and content. Call it directly; it needs no flag here. Never run `agent-browser install`. Measure a screen on the sizes it must fit with `pnpm exec tsx scripts/browser/screens.ts <folder> --session <label>`, and never on sizes of your own.
+- `pnpm screens <app>` opens every screen on the six sizes, with usual, longest and no data, and names what scrolls, is cut, covered or squeezed (`docs/standards/10-testing.md`, *Every screen fits*). Run it before you open a screen by hand, and give each new screen or state its entry in the walk.
+- `agent-browser` checks what the command cannot judge: layout, styles, contrast and content. Call it directly; it needs no flag here. Never run `agent-browser install`. Measure a live page on the sizes it must fit with `pnpm exec tsx scripts/browser/screens.ts <folder> --session <label>`, and never on sizes of your own.
 - `scripts/phone.sh touch '<selector>'` checks a tap on a phone, `scripts/phone.sh touch '<selector>' 900` a long press, and `scripts/phone.sh drag '<from>' '<to>'` a drag, with `300` after it for a row that lifts only after a long press. A click is neither. Traps are in `docs/knowledge/driving-previews-with-agent-browser-and-argent.md`.
 - `scripts/iphone.sh <steps file> <output folder>` opens a preview in Safari on an iPhone simulator, for the notch, the address bar, the keyboard and the sideways screen.
 

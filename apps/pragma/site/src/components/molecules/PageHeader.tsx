@@ -95,7 +95,17 @@ export function PageHeader({
         </FoldOnPhone>
       )}
       {crumb !== undefined && crumb !== null && (
-        <Overline className="mb-2 hidden sm:block">{crumb}</Overline>
+        <Overline className="mb-2 hidden sm:block">
+          <span
+            title={typeof crumb === 'string' ? crumb : undefined}
+            className={composeClassName(
+              'block',
+              typeof crumb === 'string' && hasExtremeName(crumb) && 'line-clamp-1',
+            )}
+          >
+            {crumb}
+          </span>
+        </Overline>
       )}
       <div
         className={composeClassName(

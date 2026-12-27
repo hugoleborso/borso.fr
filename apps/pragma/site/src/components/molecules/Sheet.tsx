@@ -5,6 +5,7 @@ import { keepFocusInside } from '../../lib/modal-dialog.adapter';
 import { selectTitleSize, type TitleSize } from '../../lib/title-size.utils';
 import { composeClassName } from '../atoms/class-name.utils';
 import { IconButton } from '../atoms/IconButton';
+import { RecordName } from '../atoms/RecordName';
 import { useSheetSwipe } from './sheet-swipe.hook';
 import { SHEET_BODY_CLASS, type SheetVariantProps, sheetVariants } from './sheet.variants';
 
@@ -113,7 +114,11 @@ export function Sheet({
                     : TOOL_TITLE_CLASS,
                 )}
               >
-                {title}
+                {isTitleARecordName && typeof title === 'string' ? (
+                  <RecordName name={title} />
+                ) : (
+                  title
+                )}
               </h2>
               {headerExtra}
               <IconButton

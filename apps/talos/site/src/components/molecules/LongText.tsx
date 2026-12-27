@@ -11,6 +11,7 @@ export interface LongTextProps {
   readonly titleLine?: ReactNode;
   readonly frame?: 'none' | 'card' | 'sunk';
   readonly children?: ReactNode;
+  readonly whole?: ReactNode;
 }
 
 const FRAME_CLASS_NAME = {
@@ -19,10 +20,10 @@ const FRAME_CLASS_NAME = {
   sunk: 'rounded-md bg-sunk',
 } as const;
 
-const TEXT_BOX_CLASS_NAME = {
+const TEXT_ROOM_CLASS_NAME = {
   none: undefined,
-  card: 'px-5 pt-5 pb-4',
-  sunk: 'px-4 py-3',
+  card: 'mx-5 mt-5 mb-4',
+  sunk: 'mx-4 my-3',
 } as const;
 
 const READ_ALL_CLASS_NAME = {
@@ -31,8 +32,8 @@ const READ_ALL_CLASS_NAME = {
   sunk: 'h-10 border-t border-line',
 } as const;
 
-function isOnLink(target: EventTarget): boolean {
-  return target instanceof Element && target.closest('a') !== null;
+function isOnOwnControl(target: EventTarget): boolean {
+  return target instanceof Element && target.closest('a, button:not([data-read-all])') !== null;
 }
 
 // @FollowsBlueprint molecule-local-state
@@ -41,6 +42,7 @@ export function LongText({
   titleLine,
   frame = 'none',
   children,
+  whole,
 }: LongTextProps): JSX.Element {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
@@ -55,21 +57,24 @@ export function LongText({
         )}
         onClick={(event) => {
           if (event.currentTarget.querySelector(`[${CLIPPED_ATTRIBUTE}]`) === null) return;
-          if (isOnLink(event.target)) return;
+          if (isOnOwnControl(event.target)) return;
           setIsOpen(true);
         }}
       >
-        <div className={composeClassName('flex flex-col min-h-0', TEXT_BOX_CLASS_NAME[frame])}>
-          <div ref={trackClippedText} data-cut-text="" className="min-h-0 overflow-clip">
-            <div>
-              {titleLine}
-              {children}
-            </div>
+        <div
+          ref={trackClippedText}
+          data-cut-text=""
+          className={composeClassName('min-h-0 overflow-clip', TEXT_ROOM_CLASS_NAME[frame])}
+        >
+          <div>
+            {titleLine}
+            {children}
           </div>
         </div>
         <button
           type="button"
           data-read-all=""
+          data-opens-text=""
           aria-label={t('common.read-all')}
           className={composeClassName(
             'hidden group-has-data-clipped:flex items-center justify-center shrink-0 w-full bg-transparent text-ink-soft -outline-offset-2 cursor-pointer',
@@ -81,12 +86,12 @@ export function LongText({
       </div>
       {isOpen ? (
         <TextViewer
-          title={title}
-          isTitleShown={children !== undefined}
+          title={title === '' ? t('common.read-all') : title}
+          isTitleShown={title !== '' && (whole ?? children) !== undefined}
           closeLabel={t('common.close')}
           onClose={() => setIsOpen(false)}
         >
-          {children ?? titleLine}
+          {whole ?? children ?? titleLine}
         </TextViewer>
       ) : null}
     </>

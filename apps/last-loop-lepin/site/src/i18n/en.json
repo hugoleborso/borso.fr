@@ -852,7 +852,7 @@
       "public": "Everyone sees on the public pages: runner names, photos, bibs, loops, times and ranking, team names, and for a relay who ran each loop.",
       "team": "Your relay team sees its members and whether each one signed the waiver.",
       "error-reports": "Sentry, in its EU region, receives error reports and request timings. They can carry your account identifier, never your name, your e-mail, your cookies or what you type.",
-      "browser-services": "Your browser also contacts Google for sign-in and fonts, IGN for the map tiles, and your browser's push service for alerts."
+      "browser-services": "Your browser also contacts Google for sign-in, IGN for the map tiles, and your browser's push service for alerts."
     },
     "hosting": {
       "title": "Where",

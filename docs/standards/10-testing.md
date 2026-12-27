@@ -244,8 +244,69 @@ When a mutant survives, the fix is a new assertion, and it is not an exclusion.
 Add a Stryker disable comment only for a mutant that is genuinely equivalent,
 e.g., a change that cannot alter behaviour, and say why on the line.
 
+## Every screen fits
+
+`pnpm screens <app>` opens every screen and sheet of an application in Chromium,
+on the six sizes of [05](./05-frontend-architecture.md), and prints one entry
+per defect. It serves the built site and answers its API from the fixtures of
+`apps/<app>/test/screens/`, so no server and no database run. Read its output
+before you open a screen by hand. `--only <pattern>` keeps the screens whose
+name matches, `--shots <folder>` saves a picture of each defect and
+`--skip-build` measures the last build again.
+
+The page reaches no address but the command's own server. A site that loads its
+fonts from another one would be measured in the fallback font of the machine, so
+the command refuses it. Ship them with the site, from `@fontsource`.
+`scripts/screens/fonts.conf` gives each system font name one file on every
+machine. A character that file lacks is still drawn in a font of the machine.
+
+It names a page or an element that scrolls outside the one list, a text or a
+control that is cut, covered or past the side of the screen, a list that shows
+no whole row, a field too small for its text, and a screen that did not open.
+
+`screen-walk.ts` lists what to open, and `@Blueprint test-screen-walk` is the
+one to copy.
+
+- `screens` holds an address, the `steps` that reach the state, what it `shows`
+  and its `sheets`. A state only an answer creates, such as a finished game,
+  gives its own `answers`.
+- `answers` maps `GET /api/songs/:id` or `GET /api/pages/*` to a fixture typed
+  by the application's own API types, so an API change breaks the type check and
+  not the walk.
+- Each screen opens three times. `usual` serves the fixtures. `extreme`
+  stretches the fields of `longestTexts` to the limit the application enforces,
+  imported from it, one item in words and the next in one unbroken word. `none`
+  empties every list but those of `keptFull`.
+- A screen is measured once it no longer loads. The command knows a loading
+  screen by `aria-busy` and by each text of the French locale whose key is named
+  `loading`, so name the key that way. `isLoading` marks a screen walked for its
+  loading.
+- `wrongScreens` holds a selector for each failure the site can draw: a read that
+  fails, a thing not found, and the crash screen, whose error React keeps from
+  the page. Import the text from the French locale, or select by role when one
+  selector covers them all. `isFailed` marks a screen walked for one, and
+  every screen whose own answers fail a read with a 5xx.
+- `banner` holds the `steps` that raise every banner and what it `shows`. The
+  command fails when it shows on no screen. The walk then measures again offline.
+- `leftOut` names a declared route nobody opens, with its reason. A route
+  declared as `path={TALK_PATH}` is named `TALK_PATH`.
+- `routes` is for a site without `<Route>`. It gives each route of the site's own
+  table the name or address of the screen that opens it, and `satisfies` makes a
+  new route break the type check.
+
+Four attributes tell the measure what the design decided. `data-text-viewer`
+marks a long text opened on purpose, `data-opens-text` the control that opens
+the whole of a text shown by its first lines, `data-scrolls-sideways` a time
+axis, and `data-floats-over` a layer a spec floats over the board of a game, a
+point its data places on a map, a chart or a board, or an answer to a tap that
+the reader closes. The last one accepts everything under the layer, controls
+included, so a banner that stays never carries it. What the layer itself holds
+is still measured.
+
 ## Enforced by
 
+- `gate:screens` runs `pnpm screens` in the `screens` job of `ci.yml` for each
+  application a pull request changes, and fails on any defect.
 - `gate:vitest-coverage` fails when a gated file falls below the per-file
   thresholds of `coverageGate()` in `scripts/vitest-coverage-gate.ts`, which
   every `vitest.config.ts` imports. `scripts/check-app-registration.sh` refuses

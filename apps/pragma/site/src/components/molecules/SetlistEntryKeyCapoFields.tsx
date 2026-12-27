@@ -7,10 +7,9 @@ import { composeClassName } from '../atoms/class-name.utils';
 import { inputVariants } from '../atoms/input.variants';
 import { type SetlistEntryForm } from './setlist-entry-form.hook';
 
-const FIELD_CLASS = composeClassName(
-  inputVariants({ size: 'sm' }),
-  'w-12 px-1 text-center font-mono',
-);
+const FIELD_CLASS = composeClassName(inputVariants({ size: 'sm' }), 'px-1 text-center font-mono');
+const KEY_FIELD_CLASS = composeClassName(FIELD_CLASS, 'w-22');
+const CAPO_FIELD_CLASS = composeClassName(FIELD_CLASS, 'w-12');
 const LABEL_CLASS = 'flex items-center gap-1.5 text-label tracking-wider uppercase text-ink-soft';
 
 interface SetlistEntryKeyCapoFieldsProps {
@@ -42,7 +41,7 @@ export function SetlistEntryKeyCapoFields({
               }}
               onBlur={field.handleBlur}
               maxLength={KEY_OVERRIDE_MAX_LENGTH}
-              className={FIELD_CLASS}
+              className={KEY_FIELD_CLASS}
             />
           </label>
         )}
@@ -63,7 +62,7 @@ export function SetlistEntryKeyCapoFields({
                 onCapoType(next);
               }}
               onBlur={field.handleBlur}
-              className={FIELD_CLASS}
+              className={CAPO_FIELD_CLASS}
             />
           </label>
         )}

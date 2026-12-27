@@ -24,6 +24,7 @@ interface SeatTileProps {
   readonly isCrowded: boolean;
   readonly isStretched: boolean;
   readonly isExpanded: boolean | undefined;
+  readonly detailId: string;
   readonly onPress: () => void;
 }
 
@@ -174,6 +175,7 @@ export function SeatTile({
   isCrowded,
   isStretched,
   isExpanded,
+  detailId,
   onPress,
 }: SeatTileProps) {
   const isUnder = look === 'open-over-name';
@@ -191,6 +193,7 @@ export function SeatTile({
       onClick={onPress}
       aria-label={label}
       aria-expanded={isExpanded}
+      aria-controls={isExpanded === true ? detailId : undefined}
       aria-current={panel.isActive ? 'true' : undefined}
       data-seat={panel.seat}
       className={clsx(

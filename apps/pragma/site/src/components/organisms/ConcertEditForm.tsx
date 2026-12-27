@@ -1,6 +1,11 @@
 /** @Feature sessions */
 
-import { CONCERT_VENUE_MAX_LENGTH, FRIENDS_PER_MEMBER_MAX } from '@domain/input-limits.core';
+import {
+  CONCERT_CAPACITY_MAX,
+  CONCERT_VENUE_MAX_LENGTH,
+  FRIENDS_PER_MEMBER_MAX,
+} from '@domain/input-limits.core';
+import { limitTypedCount } from '../../lib/typed-count.utils';
 import { useForm } from '@tanstack/react-form';
 import type { JSX } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -61,8 +66,8 @@ export function ConcertEditForm({
         void form.handleSubmit();
       }}
     >
-      <div className="grid grid-cols-3 gap-3">
-        <div className="col-span-2">
+      <div className="grid grid-cols-[minmax(0,2fr)_minmax(6.5rem,1fr)] gap-3">
+        <div>
           <label className={LABEL_CLASS} htmlFor="session-venue">
             {t('sessions.venue')}
           </label>
@@ -89,8 +94,11 @@ export function ConcertEditForm({
                 id="session-capacity"
                 type="number"
                 min={0}
+                max={CONCERT_CAPACITY_MAX}
                 value={field.state.value}
-                onChange={(event) => field.handleChange(event.target.value)}
+                onChange={(event) =>
+                  field.handleChange(limitTypedCount(event.target.value, CONCERT_CAPACITY_MAX))
+                }
                 onBlur={field.handleBlur}
               />
             )}
@@ -114,7 +122,7 @@ export function ConcertEditForm({
                     <MemberMark color={member.color} shape="dot" />
                     <RecordName name={member.firstName} className="leading-tight" />
                   </span>
-                  <div className="w-13 shrink-0 sm:w-17">
+                  <div className="w-18 shrink-0 sm:w-20">
                     <Input
                       type="number"
                       min={0}

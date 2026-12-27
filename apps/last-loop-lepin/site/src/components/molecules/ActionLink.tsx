@@ -12,7 +12,8 @@ const ACTION_LINK_BASE_CLASS =
 const ACTION_LINK_CLASS_BY_VARIANT: Readonly<Record<ActionLinkVariant, string>> = {
   primary: 'bg-rust px-4 text-[20px] text-on-rust',
   secondary: 'bg-bg-elev px-4 text-[20px] text-ink short:px-3 short:text-[16px]',
-  compact: 'bg-bg-elev px-3 text-[16px] leading-tight text-ink',
+  compact:
+    'bg-bg-elev px-3 text-[16px] leading-tight text-ink max-[374px]:px-1 max-[374px]:text-[13px]',
 };
 
 interface ActionLinkProps {

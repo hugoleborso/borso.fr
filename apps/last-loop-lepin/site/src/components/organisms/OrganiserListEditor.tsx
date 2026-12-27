@@ -1,14 +1,21 @@
 import { MAXIMUM_EMAIL_LENGTH } from '@domain/account-limits.core';
 import { MAXIMUM_ORGANISERS } from '@domain/registration-limits.core';
+import clsx from 'clsx';
 import { selectLabel } from '../../lib/label.utils';
 import { useState } from 'react';
 import { Icon } from '../atoms/Icon';
 import { useTranslation } from 'react-i18next';
+import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
 import { FormField } from '../molecules/FormField';
 import { addOrganiserEmail, removeOrganiserEmail } from './registration-settings-form.core';
+
+const EMAIL_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'text-[13px]',
+  long: 'text-[11px] leading-tight',
+};
 
 interface OrganiserListEditorProps {
   readonly emails: readonly string[];
@@ -47,7 +54,14 @@ export function OrganiserListEditor({
             key={email}
             className="flex min-h-12 items-center gap-3 border-b border-line px-3 last:border-b-0"
           >
-            <span className="min-w-0 flex-1 break-words font-mono text-[13px]">{email}</span>
+            <span
+              className={clsx(
+                'min-w-0 flex-1 break-all font-mono',
+                EMAIL_CLASS_BY_SIZE[selectNameSize(email)],
+              )}
+            >
+              {email}
+            </span>
             <Show when={email !== signedInEmail}>
               <button
                 type="button"

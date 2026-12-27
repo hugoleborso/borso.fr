@@ -47,8 +47,10 @@ export function RecurringTaskRow({
             <StateDot isAlert={isDue} label={stateLabel} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="block text-body-sm text-ink truncate">{title}</span>
-            <span className="block text-caption text-ink-muted truncate">
+            <span className="block text-body-sm text-ink truncate" title={title}>
+              {title}
+            </span>
+            <span className="relative block text-caption text-ink-muted truncate">
               {cadence} · <span className="sr-only">{lastRunLabel} </span>
               {lastRun} → <span className="sr-only">{nextRunLabel} </span>
               <span className={isDue ? 'font-semibold text-danger' : undefined}>{nextRun}</span>

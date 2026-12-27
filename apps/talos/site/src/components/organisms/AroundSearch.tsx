@@ -60,7 +60,7 @@ export function AroundSearch({
             if (exactId === null || !isSuggestionPick(event.nativeEvent)) return;
             centreOn(exactId);
           }}
-          className="w-full min-h-11 px-3 rounded-md border border-line bg-surface text-body text-ink"
+          className="w-full min-h-11 px-3 rounded-md border border-line bg-surface text-body text-ink truncate"
         />
         <datalist id={datalistId}>
           {listSearchTitles(nodes, degrees).map((title) => (

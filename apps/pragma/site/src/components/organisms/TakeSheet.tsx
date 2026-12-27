@@ -124,7 +124,7 @@ export function TakeSheet({ take, songTitle, onClose }: TakeSheetProps): JSX.Ele
 
   return (
     <Sheet
-      title={songTitle}
+      title={<RecordName name={songTitle} keptLines="one" />}
       label={t('takes.player.title')}
       isTitleARecordName
       onClose={onClose}

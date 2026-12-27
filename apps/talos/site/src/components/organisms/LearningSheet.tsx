@@ -86,6 +86,7 @@ export function LearningSheet({
           ) : (
             <div
               data-learning-diff=""
+              data-text-viewer
               // eslint-disable-next-line borso/no-vertical-scroll-container -- the one list of the sheet is the lines of the diff.
               className="min-h-0 overflow-auto overscroll-contain rounded-sm border border-line bg-surface-raised"
             >
@@ -114,7 +115,14 @@ export function LearningSheet({
             </span>
           )}
         </div>
-        <h2 className="m-0 text-heading text-ink">{learning.title}</h2>
+        <div className="flex flex-col shrink-0 max-h-18">
+          <LongText
+            title={learning.title}
+            titleLine={
+              <h2 className="m-0 text-heading text-ink wrap-anywhere">{learning.title}</h2>
+            }
+          />
+        </div>
         {isUndecided ? (
           <ProposalDecisionForm
             slug={learning.slug}
@@ -129,11 +137,16 @@ export function LearningSheet({
           <>
             <ContentTabs tabs={tabs} />
             <div className="shrink-0">
-              {learning.decisions.map((decision) => (
-                <p key={decision} className="m-0 text-caption text-ink-muted">
-                  {decision}
-                </p>
-              ))}
+              <div className="flex flex-col max-h-18">
+                <LongText
+                  title={learning.title}
+                  titleLine={learning.decisions.map((decision) => (
+                    <p key={decision} className="m-0 text-caption text-ink-muted">
+                      {decision}
+                    </p>
+                  ))}
+                />
+              </div>
               {isRevocable ? (
                 <div className="mt-1 -ml-3">
                   <RevokeDecisionButton

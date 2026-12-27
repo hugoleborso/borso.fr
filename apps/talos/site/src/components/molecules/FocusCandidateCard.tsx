@@ -1,3 +1,4 @@
+import { LongText } from './LongText';
 import type { JSX } from 'react';
 import { composeClassName } from '../atoms/class-name.utils';
 
@@ -10,6 +11,8 @@ export interface FocusCandidateCardProps {
   readonly onToggle: () => void;
   readonly onHorizonChanged: (horizon: string) => void;
 }
+
+const WRAPPED_REASON_LENGTH = 110;
 
 // @FollowsBlueprint molecule-presentational
 export function FocusCandidateCard({
@@ -29,32 +32,50 @@ export function FocusCandidateCard({
         isKept ? 'border-ink bg-surface-raised shadow-1' : 'border-line bg-surface',
       )}
     >
-      <button
-        type="button"
-        aria-pressed={isKept}
-        onClick={onToggle}
-        className="flex items-start gap-3 w-full min-h-13 px-3 py-(--room) text-left bg-transparent border-0 font-[inherit] text-[inherit] cursor-pointer"
-      >
-        <span
-          aria-hidden="true"
-          className={composeClassName(
-            'flex items-center justify-center shrink-0 size-7 rounded-full border text-caption font-semibold',
-            isKept ? 'bg-patina border-patina text-on-patina' : 'border-line-strong',
-          )}
-        >
-          {rank}
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block text-body-sm font-semibold text-ink wrap-anywhere short:leading-tight">
-            {title}
-          </span>
-          {why === null ? null : (
-            <span className="mt-0.5 text-caption text-ink-muted line-clamp-2 wrap-anywhere short:leading-tight">
-              {why}
-            </span>
-          )}
-        </span>
-      </button>
+      <div className="flex flex-col max-h-40">
+        <LongText
+          title={title}
+          whole={
+            <>
+              <p className="m-0 text-heading text-ink wrap-anywhere">{title}</p>
+              <p className="mt-3 mb-0 text-reading text-ink">{why}</p>
+            </>
+          }
+          titleLine={
+            <button
+              type="button"
+              aria-pressed={isKept}
+              onClick={onToggle}
+              className="flex items-start gap-3 w-full min-h-13 px-3 py-(--room) text-left bg-transparent border-0 font-[inherit] text-[inherit] cursor-pointer"
+            >
+              <span
+                aria-hidden="true"
+                className={composeClassName(
+                  'flex items-center justify-center shrink-0 size-7 rounded-full border text-caption font-semibold',
+                  isKept ? 'bg-patina border-patina text-on-patina' : 'border-line-strong',
+                )}
+              >
+                {rank}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-body-sm font-semibold text-ink wrap-anywhere short:leading-tight">
+                  {title}
+                </span>
+                {why === null ? null : (
+                  <span
+                    className={composeClassName(
+                      'block mt-0.5 text-caption text-ink-muted wrap-anywhere short:leading-tight',
+                      why.length <= WRAPPED_REASON_LENGTH && 'line-clamp-2',
+                    )}
+                  >
+                    {why}
+                  </span>
+                )}
+              </span>
+            </button>
+          }
+        />
+      </div>
       {isKept ? (
         <label className="flex items-center gap-2 px-3 pb-(--room) pl-13 text-caption text-ink-muted">
           {horizonLabel}

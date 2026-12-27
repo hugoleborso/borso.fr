@@ -227,7 +227,9 @@ describe('the graph in three views', () => {
     tree = await openGraph('/brain/graph?view=week', 'Nouveaux liens · 1');
     const mounted = tree;
     expect(mounted.container.textContent).toContain('Nouvelles pages · 2');
-    const rows = [...mounted.container.querySelectorAll('li button')].map((row) => row.textContent);
+    const rows = [...mounted.container.querySelectorAll('li button:not([data-read-all])')].map(
+      (row) => row.textContent,
+    );
     expect(rows[0]).toContain('Alice MartinPersonne');
     expect(rows[1]).toContain('Projet AtlasProjet');
     expect(rows).toHaveLength(2);
@@ -236,7 +238,7 @@ describe('the graph in three views', () => {
     );
     if (linksTab === undefined) throw new Error('no links tab');
     fireEvent.click(linksTab);
-    const linkRow = mounted.container.querySelector('li button');
+    const linkRow = mounted.container.querySelector('li button:not([data-read-all])');
     expect(linkRow?.textContent).toContain('Alice Martin travaille sur Projet Atlas');
     if (linkRow === null) throw new Error('no link row');
     fireEvent.click(linkRow);

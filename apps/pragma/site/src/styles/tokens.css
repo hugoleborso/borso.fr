@@ -316,6 +316,12 @@
     scroll-padding-top: var(--below-page-header);
   }
 
+  @media (width < 64rem) {
+    html:has([data-bottom-actions]) {
+      scroll-padding-bottom: calc(8rem + env(safe-area-inset-bottom));
+    }
+  }
+
   :where(
     [data-sheet-body]:has(textarea:not([rows='1'])),
     [data-sheet-body] :has(textarea:not([rows='1']))

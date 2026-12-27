@@ -23,7 +23,7 @@ export function OwnScore({ member, ranking, phase }: OwnScoreProps) {
   const { placeKey, rank, points, figureSize } = composeOwnScore(member.id, ranking, phase);
   const isOver = phase === 'over';
   return (
-    <header className="relative flex h-(--score-height) shrink-0 flex-col px-5 pt-[min(1.5rem,var(--score-height)-7.75rem+var(--shell-shortage)*0.42)] lg:pl-0">
+    <header className="relative flex h-(--score-height) shrink-0 flex-col px-5 pt-[max(0.125rem,min(1.5rem,var(--score-height)-7.75rem+var(--shell-shortage)*0.42))] lg:pl-0">
       <h1
         className={clsx(
           isOver

@@ -4,6 +4,7 @@ packages:
   - packages/*
 
 catalog:
+  '@fontsource/cormorant-garamond': 5.3.1
   '@aws-sdk/client-apigatewaymanagementapi': '^3.1190.0'
   '@aws-sdk/client-backup': '^3.1190.0'
   '@aws-sdk/client-s3': '^3.1190.0'
