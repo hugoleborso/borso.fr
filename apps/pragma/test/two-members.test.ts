@@ -49,6 +49,8 @@ const entryListEnvelope = z.object({
 });
 const boardSchema = z.object({ status: z.string(), targetSongCount: z.number() });
 const sessionEnvelope = z.object({ session: z.object({ id: z.guid() }) });
+const taskEnvelope = z.object({ task: z.object({ id: z.guid() }) });
+const taskListEnvelope = z.object({ tasks: z.array(z.object({ title: z.string() })) });
 const posterEnvelope = z.object({ posterS3Key: z.string().nullable() });
 const PRESIGNER_ENV = {
   AWS_ACCESS_KEY_ID: 'AKIA-PRAGMA-TEST',
@@ -435,22 +437,26 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     expect(await phoneFirst.readPosterKey()).toBeNull();
   });
 
-  it('refuses the later title of a task kept with no network, and tells its author what they typed', async () => {
-    const created = await askAsBoris('/api/tasks', {
-      method: 'POST',
-      body: { title: 'Rent a van' },
-    });
-    const { id } = (await readJson(created, z.object({ task: z.object({ id: z.guid() }) }))).task;
+  async function openTask(title: string) {
+    const created = await askAsBoris('/api/tasks', { method: 'POST', body: { title } });
+    const { id } = (await readJson(created, taskEnvelope)).task;
     const phone = await openPhone(anna);
     const { result } = renderHook(() => ({ list: useTasksList(), update: useUpdateTask() }), {
       wrapper: phone.wrapper,
     });
-    const titlesOnPhone = () => result.current.list.data?.tasks.map(({ title }) => title);
-    await waitFor(() => expect(titlesOnPhone()).toEqual(['Rent a van']), {
-      timeout: ANSWER_TIMEOUT_MS,
-    });
+    const expectTitleOnPhone = async (shown: string) =>
+      await waitFor(
+        () => expect(result.current.list.data?.tasks.map((task) => task.title)).toEqual([shown]),
+        { timeout: ANSWER_TIMEOUT_MS },
+      );
+    await expectTitleOnPhone(title);
+    return { id, phone, update: () => result.current.update, expectTitleOnPhone };
+  }
+
+  it('refuses the later title of a task kept with no network, and tells its author what they typed', async () => {
+    const { id, phone, update, expectTitleOnPhone } = await openTask('Rent a van');
     phone.leaveNetwork();
-    act(() => result.current.update.mutate({ id, title: 'Rent a truck', notes: 'Ask Leo' }));
+    act(() => update().mutate({ id, title: 'Rent a truck', notes: 'Ask Leo' }));
     await askAsBoris(`/api/tasks/${id}`, { method: 'PUT', body: { title: 'Borrow a van' } });
 
     phone.findNetworkAgain();
@@ -463,9 +469,61 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     expect(readBandRefusals()).toMatchObject([
       { name: 'Rent a van', typedTexts: ['Rent a truck', 'Ask Leo'] },
     ]);
-    await waitFor(() => expect(titlesOnPhone()).toEqual(['Borrow a van']), {
+    await expectTitleOnPhone('Borrow a van');
+  });
+
+  it('refuses a task title sent again over what a third member wrote since, then takes it once the phone drew that', async () => {
+    const chloe = await buildAuthenticatedApp('Chloe');
+    const { id, phone, update, expectTitleOnPhone } = await openTask('Rent a van');
+    const path = `/api/tasks/${id}`;
+    const readTitles = async () =>
+      (await readJson(await askAsBoris('/api/tasks'), taskListEnvelope)).tasks.map(
+        ({ title }) => title,
+      );
+    const sendRefusedAgain = async () => {
+      const [refused, ...others] = phone.refusals();
+      if (refused === undefined) throw new Error('nothing was refused');
+      expect(others).toEqual([]);
+      await act(
+        async () =>
+          await readBand()
+            .changes.sendAgain(refused)
+            .answered.catch(() => undefined),
+      );
+      return refused.key;
+    };
+    phone.leaveNetwork();
+    act(() => update().mutate({ id, title: 'Rent a truck' }));
+    await askAsBoris(path, { method: 'PUT', body: { title: 'Borrow a van' } });
+    phone.findNetworkAgain();
+    await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    await expectTitleOnPhone('Borrow a van');
+    const third = await jsonRequest(chloe.app, path, {
+      method: 'PUT',
+      body: { title: 'Hire a van', seen: { title: 'Borrow a van' } },
+      cookieHeader: chloe.cookieHeader,
+    });
+    expect(third.status).toBe(200);
+
+    const firstKey = await sendRefusedAgain();
+
+    await waitFor(() => expect(phone.refusals().map(({ key }) => key)).not.toContain(firstKey), {
       timeout: ANSWER_TIMEOUT_MS,
     });
+    await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
+    expect(phone.refusals()[0]).toMatchObject({
+      status: 409,
+      body: { error: 'change-conflict', fields: ['title'] },
+    });
+    expect(await readTitles()).toEqual(['Hire a van']);
+    await expectTitleOnPhone('Hire a van');
+
+    await sendRefusedAgain();
+
+    await waitFor(async () => expect(await readTitles()).toEqual(['Rent a truck']), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+    expect(phone.refusals()).toEqual([]);
   });
 
   it('keeps the song one created then added, both with no network, and the new order of the other', async () => {

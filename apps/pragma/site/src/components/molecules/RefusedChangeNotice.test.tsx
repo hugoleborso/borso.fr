@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -236,6 +236,20 @@ describe('the notice of a refused change', () => {
       for (const restore of restores.splice(0)) restore();
     });
 
+    function stubLayoutBeside(readHeight: (isBesideShow: boolean) => number): void {
+      restores.push(stubLayout({ clientHeight: 40 }));
+      Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+        configurable: true,
+        get(this: HTMLElement) {
+          const bar = this.closest('p')?.parentElement;
+          const isCrossStandingIn =
+            this.hasAttribute('data-measured') && bar?.querySelector('[inert]') != null;
+          return readHeight(bar?.querySelector('[aria-expanded]') != null && !isCrossStandingIn);
+        },
+      });
+      restores.push(() => Reflect.deleteProperty(HTMLElement.prototype, 'scrollHeight'));
+    }
+
     function showAlone(change: ToldRefusal): void {
       render(
         <RefusedChanges
@@ -274,6 +288,28 @@ describe('the notice of a refused change', () => {
       expect(screen.getByRole('alert').textContent).toBe(
         `The server refused a change. Songs · ${name}`,
       );
+    });
+
+    it('takes the form its width gives, whatever form it had before', () => {
+      let isFontLoaded = false;
+      stubLayoutBeside((isBesideShow) => (isFontLoaded && !isBesideShow ? 40 : 60));
+      const name = 'The Setlist Two Members Reordered To Two Different Orders Ok';
+      showAlone({ ...REFUSAL, root: 'setlists', name, typedTexts: [] });
+      expect(screen.getByRole('button', { name: 'Show' })).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Drop this change' })).toBeNull();
+      isFontLoaded = true;
+      act(() => void document.fonts.dispatchEvent(new Event('loadingdone')));
+      expect(screen.queryByRole('button', { name: 'Show' })).toBeNull();
+      expect(screen.getAllByRole('button', { name: 'Drop this change' })).toHaveLength(1);
+      expect(screen.getByRole('alert').textContent).toBe(
+        `The server refused a change. Setlists · ${name}`,
+      );
+    });
+
+    it('keeps Show where the message is cut beside the cross, whatever room it has beside Show', () => {
+      stubLayoutBeside((isBesideShow) => (isBesideShow ? 40 : 60));
+      showAlone({ ...REFUSAL, typedTexts: [] });
+      expect(screen.getByRole('button', { name: 'Show' })).toBeTruthy();
     });
 
     it('does not repeat behind Show a title told whole above', () => {
