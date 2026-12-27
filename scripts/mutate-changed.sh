@@ -6,8 +6,9 @@
 # 244 s push on PR #216, and every push that touched a gated file paid it.
 # Gated files are the `.core`, `.utils`, `.adapter` and `.hook` modules of each app, the
 # `.core` and `.utils` modules under scripts/, the `.utils` modules of
-# infra/cdk, and the `.core`, `.utils` and `.adapter` modules of packages/. A changed test file pulls in its sibling source, because weakening
-# a test is how a mutant comes back to life without the source moving.
+# infra/cdk, and the `.core`, `.utils` and `.adapter` modules of packages/. A
+# changed test file pulls in the source `changed-statements.core.ts` finds for it,
+# because weakening a test is how a mutant comes back without the source moving.
 #
 # Only the statements of a module that hold a changed line are mutated, a
 # function most often (`changed-statements.ts`). Stryker keeps a mutant only when
@@ -76,17 +77,7 @@ every_change="$changed"
 merge_base=$(git merge-base "$base" HEAD)
 # A path naming nothing filtered every change out: `talos` passed a .core.ts on PR #501.
 for scope in "$@"; do [ -e "$scope" ] || { echo "[mutate-changed] no path $scope from the root" >&2; exit 2; }; done
-if [ "$#" -gt 0 ]; then
-  changed=$(for scope in "$@"; do
-    echo "$changed" | awk -v scope="${scope%/}" '
-      { tested = $0; sub(/\.test\.tsx?$/, ".ts", tested); split_from = tested }
-      tested != $0 && match(tested, /\.[^.\/]+\.[^.\/]+\.ts$/) {
-        ending = substr(tested, RSTART + 1); sub(/^[^.]+/, "", ending)
-        split_from = substr(tested, 1, RSTART - 1) ending
-      }
-      $0 == scope || tested == scope || split_from == scope || index($0, scope "/") == 1'
-  done | sort -u)
-fi
+changed=$(echo "$changed" | node "$(dirname "${BASH_SOURCE[0]}")/paths-to-grade.ts" "$@" | sort -u)
 # A workspace's Stryker and Vitest configs, its browser one apart, are read by
 # every run and listed by no gated file, so a change to them alone dry-runs it
 # (docs/dantotsus/a-config-change-no-mutation-run-read.md). A changed `mutate`
@@ -179,20 +170,16 @@ files_of_this_shard() {
     }' | sort
 }
 
-# One run per workspace over its changed gated files. A changed test pulls in
-# its sibling source, and one part of a split test, `price.sales.core.test.ts`,
-# the source it was split from. Arguments: label, workspace, regex of gated paths inside
-# it, regex of the paths its tests can import, then pnpm's workspace flags.
+# One run per workspace over its changed gated files. Arguments: label, workspace,
+# regex of gated paths inside it, regex of the paths its tests can import, then
+# pnpm's workspace flags.
 mutate_changed_in() {
   local label="$1" directory="$2" gated="$3" scope="$4" files dealing patterns
   shift 4
   files=$(echo "$changed" |
     { if [ "$directory" = . ]; then cat; else sed -n "s|^$directory/||p"; fi; } |
-    sed -E -e 's/^(.*)\.[^./]+\.(core|utils|adapter|hook)\.test\.tsx?$/&\n\1.\2.ts/' |
-    sed -E -e 's/\.(core|utils|adapter|hook)\.test\.tsx?$/.\1.ts/' |
     { grep -E "$gated" || true; } |
-    while read -r file; do if [ -n "$file" ] && [ -f "$directory/$file" ]; then echo "$file"; fi; done |
-    sort -u)
+    while read -r file; do if [ -n "$file" ] && [ -f "$directory/$file" ]; then echo "$file"; fi; done)
   [ -z "$files" ] && return
   if [ "$printing_shards" = true ]; then
     gated_bytes=$((gated_bytes + $(echo "$files" | sed "s|^|$directory/|" | xargs cat | wc -c)))
@@ -252,11 +239,7 @@ newly_mutated() {
 not_mutated_by_shards() {
   local prefix="$1/"
   [ "$1" = . ] && prefix=""
-  tr ',' '\n' |
-    while read -r file; do
-      if [ -n "$file" ] && ! echo "$mutated_by_shards" | grep -qxF "$prefix$file"; then echo "$file"; fi
-    done |
-    paste -sd, -
+  tr ',' '\n' | sed "/^$/d; s|^|$prefix|" | { grep -vxF "$mutated_by_shards" || true; } | sed "s|^$prefix||" | paste -sd, -
 }
 for workspace in $(echo "$setup_workspaces" | awk -v shard="${shard%/*}" -v shards="$shards" -v before="$((file_shards % shards))" '(NR + before) % shards == shard % shards'); do
   added=$(newly_mutated "$workspace")

@@ -18,6 +18,7 @@
         "scripts/kaizen/*.ts",
         "scripts/hooks/hook.ts",
         "scripts/changed-statements.ts",
+        "scripts/paths-to-grade.ts",
         "scripts/test-file-share.setup.ts",
         "scripts/**/*.test.ts",
         "lint-rules/js-plugins/*.js",

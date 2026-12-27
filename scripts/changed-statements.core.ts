@@ -29,14 +29,32 @@ export function readDiff(diff: string): FileDiff {
   };
 }
 
+type KnownFiles = Pick<ReadonlySet<string>, 'has'>;
+
 // @FollowsBlueprint core-decision
-export function isTestOf(source: string, file: string, siblings: ReadonlySet<string>): boolean {
+export function listSourcesOf(file: string, files: KnownFiles): readonly string[] {
   const tested = TEST_FILE.exec(file)?.[1];
-  if (tested === undefined) return false;
+  if (tested === undefined) return [];
   const splitFrom = tested.split('.').toSpliced(-2, 1).join('.');
-  const candidates = [tested, splitFrom].map((name) => [`${name}.ts`, `${name}.tsx`]);
-  const sources = candidates.find((paths) => paths.some((path) => siblings.has(path)));
-  return sources?.includes(source) === true;
+  return (
+    [tested, splitFrom]
+      .map((name) => [`${name}.ts`, `${name}.tsx`].filter((path) => files.has(path)))
+      .find((sources) => sources.length > 0) ?? []
+  );
+}
+
+// @FollowsBlueprint core-decision
+export function listPathsToGrade(
+  changed: readonly string[],
+  scopes: readonly string[],
+  files: KnownFiles,
+): readonly string[] {
+  const isInScope = (path: string): boolean =>
+    scopes.length === 0 || scopes.some((scope) => path === scope || path.startsWith(`${scope}/`));
+  return changed
+    .map((file) => [file, ...listSourcesOf(file, files)])
+    .filter((paths) => paths.some(isInScope))
+    .flat();
 }
 
 function listStatements(path: string, source: string): readonly LineRange[] {
