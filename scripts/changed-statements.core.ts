@@ -10,7 +10,6 @@ export interface FileDiff {
   readonly hasRemovedLines: boolean;
 }
 
-const TEST_FILE = /(.*)\.test\.tsx?$/u;
 const HUNK_HEADER = /^@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@/gmu;
 
 // @FollowsBlueprint core-decision
@@ -27,16 +26,6 @@ export function readDiff(diff: string): FileDiff {
     })),
     hasRemovedLines: hunks.some(({ removed }) => removed > 0),
   };
-}
-
-// @FollowsBlueprint core-decision
-export function isTestOf(source: string, file: string, siblings: ReadonlySet<string>): boolean {
-  const tested = TEST_FILE.exec(file)?.[1];
-  if (tested === undefined) return false;
-  const splitFrom = tested.split('.').toSpliced(-2, 1).join('.');
-  const candidates = [tested, splitFrom].map((name) => [`${name}.ts`, `${name}.tsx`]);
-  const sources = candidates.find((paths) => paths.some((path) => siblings.has(path)));
-  return sources?.includes(source) === true;
 }
 
 function listStatements(path: string, source: string): readonly LineRange[] {

@@ -25,6 +25,8 @@ This spec was written after the code.
 | --- | --- | --- |
 | Wall time of `ci.yml` on a pull request, over the green runs of a week | 32 of 53 replayed runs under 300 s, by simulation, 4 before the first change | 300 s at most, runs that waited for a runner apart |
 
+Measured after the merge, 40 green runs of `ci.yml` from 2026-12-20 to the opening of #610 reached 11 test jobs or more. Their median wall time was 512 s, from 395 to 999 s, waits for a runner included. The 423 s above is the first run of #610 itself.
+
 Read it with `gh api repos/hugoleborso/borso.fr/actions/workflows/ci.yml/runs`. The account runs 20 jobs at once, so a run that starts beside others waits, and no change to `ci.yml` removes that wait.
 
 ## Out of scope

@@ -31,6 +31,7 @@ const TURN_MS = 2;
 const LONGEST_START_MS = 5_000;
 const WALK_TIMEOUT_MS = 60_000;
 const VIEW_SEPARATOR = ': ';
+const WALKED_READS = '../../test/__snapshots__/one-missing-read.txt';
 const ALWAYS_TRUE: ReadonlySet<string> = new Set([
   'The latest data could not be loaded. Check the connection.',
   'Close this message',
@@ -183,6 +184,10 @@ export function describePagesWithOneReadMissing(isWalked: (address: string) => b
           statementsByAddress.set(address, new Set(listStatements(texts)));
         }
         expect(unanswered).toEqual([]);
+        const walked = [...readsByAddress].map(([address, reads]) =>
+          [address, ...[...reads].toSorted()].join('\n  '),
+        );
+        await expect(`${walked.join('\n')}\n`).toMatchFileSnapshot(WALKED_READS);
       },
       WALK_TIMEOUT_MS,
     );
