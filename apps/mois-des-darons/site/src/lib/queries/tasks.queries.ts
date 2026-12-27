@@ -50,7 +50,7 @@ function useSettleTask() {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useProposeTask(onProposed: () => void) {
+export function useProposeTask() {
   const settleTask = useSettleTask();
   return useMutation({
     mutationFn: async (body: TaskProposalBody) => {
@@ -58,10 +58,7 @@ export function useProposeTask(onProposed: () => void) {
       await refuseUnlessAccepted(response);
       return (await response.json()).task;
     },
-    onSuccess: (task) => {
-      settleTask.onSuccess(task);
-      onProposed();
-    },
+    onSuccess: settleTask.onSuccess,
   });
 }
 

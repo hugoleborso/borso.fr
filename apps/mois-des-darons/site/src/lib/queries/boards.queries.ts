@@ -82,7 +82,6 @@ function useSendDraft(boardId: string, request: DraftRequest) {
   const unsavedKey = boardsKeys.unsaved(boardId);
   return useMutation({
     scope: nameWriteQueue(boardId),
-    networkMode: 'always',
     mutationFn: async (content: BoardContent) => {
       const route = ROUTE_BY_REQUEST[request];
       const response = await route({ param: { id: boardId }, json: content });
@@ -135,7 +134,6 @@ export function useDeleteBoard(boardId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     scope: nameWriteQueue(boardId),
-    networkMode: 'always',
     mutationFn: async () => {
       await refuseUnlessAccepted(await deletionRoute({ param: { id: boardId } }));
     },
@@ -161,7 +159,6 @@ interface DecisionRequest {
 export function useDecideVersion(boardId: string, onFailure: (failure: unknown) => void) {
   const queryClient = useQueryClient();
   return useMutation({
-    networkMode: 'always',
     mutationFn: async ({ versionId, isAccepted }: DecisionRequest) => {
       const response = await decisionRoute({ param: { id: versionId }, json: { isAccepted } });
       await refuseUnlessAccepted(response);

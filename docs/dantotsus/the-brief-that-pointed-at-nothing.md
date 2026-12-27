@@ -54,7 +54,7 @@ The start agent is asked whether the spec shows a user something on a screen.
 
 ## Eradication
 
-**Type:** structural impossibility (level 1) for the path. One constant writes it in both briefs. Each slice now runs its changed tests with coverage, then `scripts/mutate-changed.sh` from the commit it started on, so a gap is met by the agent that wrote it.
+**Type:** structural impossibility (level 1) for the path. One constant writes it in both briefs. Each slice now runs its changed tests with coverage, then `scripts/mutate-changed.sh` from the commit it started on, so a gap is met by the agent that wrote it. The mutation run has since moved out of the slices, into one step of the script before the first review, because a slice ran it again over files a later slice changed. The review still meets no surviving mutant. What is lost is that the agent that wrote the test kills its mutants.
 
 **Reference:** the commit adding this file.
 

@@ -17,7 +17,10 @@ Held by: `competition-phase.core.test.ts` › starts running at the Paris midnig
 Held by: `task-status.core.test.ts` › leaves a single refusal out of the mean
 - A second refusal discards a task at once, whatever the points voted.
 Held by: `task-status.core.test.ts` › discards the task at the second refusal, without waiting for the 24 hours
-- A vote closes 24 hours after the first points, even when every admin has voted,
+- A vote that got its first points in 2026 closes at the start of the month, so
+  everyone can vote until then and the tasks are ready on the first day.
+Held by: `task-status.core.test.ts` › keeps a vote started in 2026, at %s, open until the Paris midnight of 1 January
+- From 1 January a vote closes 24 hours after the first points, even when every admin has voted,
   so an admin can still change their mind.
 Held by: `task-status.core.test.ts` › keeps the vote open until 24 hours after the first points, then adopts the task
 - Until someone gives points, a vote has no closing time. A lone refusal does not

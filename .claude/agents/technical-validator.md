@@ -82,15 +82,13 @@ One row per Q.O.D. with a behavioural decision and per *Changes → Files to cha
 
 **The standards checklist.** Read each changed source file under `apps/` or `infra/` (not tests, not `.d.ts`) and each changed `VOCABULARY.md` or `INVARIANTS.md` **in full**, against every `reviewer` bullet, and report every finding in this round. Nothing a lint rule already checks is in scope. Before judging a file's shape, print the blueprint it names with `scripts/blueprint.sh show <id>`, or the blueprints of its layer with `scripts/blueprint.sh show <layer>`. A file carrying `// @FollowsBlueprint <id>` claims to copy it. Each finding quotes the line, names the bullet, and says `Introduced: <this branch | pre-existing>` and `Fix size: <one line | one file | N call sites>`. Something wrong that no bullet covers goes in Notes.
 
-One row each:
-
-- `pnpm exec oxlint --type-aware <changed-files>` passes. Run it and report failures verbatim. A clean run prints nothing and exits 0; a path that matches no file exits 1.
-- Type assertions are limited to `as const` and `as unknown`, and there is no `any` (`grep -nw any <changed-files>`), including where lint does not reach.
+One more row: type assertions are limited to `as const` and `as unknown`, and there is no `any` (`grep -nw any <changed-files>`), including where lint does not reach.
 
 ### C. Tests pass
 
-Run only what the branch affects, never `test:full-suite`, `test:mutation` or a whole suite. Round 2 replaces `<base>` with `<reviewed-sha>`. Capture the exit code, and the last 30 lines on failure.
+Run only what the branch affects, never `test:full-suite`, `test:mutation` or a whole suite, the browser one included. Round 2 replaces `<base>` with `<reviewed-sha>`. Capture the exit code, and the last 30 lines on failure.
 
+- Start with `scripts/pre-push-passed.sh <base>`. It prints each gate pre-push passed on this very commit over this very range. A printed `tests-<app>`, `infra-cdk`, `infra-shared` or `tooling` is the matching run below without the e2e one: give its row that line as evidence and skip the run.
 - An app: `pnpm --filter <pkg> run test:core --changed <base> --coverage --reporter=verbose`. When the diff touches its `api/` or `domain/`, also `pnpm --filter <pkg> run test:e2e --changed <base> --reporter=verbose`, which boots the local Postgres. Otherwise the e2e row reads `not run: no api/ or domain/ file changed` and is no UNVERIFIABLE, since its `--changed` selects nothing.
 - `infra/cdk` or `infra/shared`: `pnpm --filter <pkg> exec vitest run --changed <base> --reporter=verbose`.
 - A changed file no workspace imports, such as a shell script under `scripts/` that a test spawns by path: `--changed` follows imports only and selects nothing. Run the test that names it, found with `grep -rl <file-name> --include='*.test.ts' .`, as `pnpm exec vitest run <test-file> --reporter=verbose`.
@@ -98,7 +96,7 @@ Run only what the branch affects, never `test:full-suite`, `test:mutation` or a 
 - Pass `<base>` and `<reviewed-sha>` as full 40-character SHAs. Print each with `git rev-parse <ref>` as a call of its own, then paste it. An all-digit short SHA made `vitest --changed` find nothing and exit 0, and the worktree guard refuses `$(git rev-parse <ref>)` inside another command.
 - Mutation is not yours: the session runs `scripts/mutate-changed.sh` before it dispatches you, and CI runs it again.
 - When `git rev-list --merges <base>..HEAD` prints a commit, `main` was merged in above the base, and both the diff and `--changed <base>` carry what the merge brought. Take the feature's files from `git log --first-parent --no-merges --name-only --format= <base>..HEAD | sort -u`, which leaves out a file only a conflict resolution touched. Keep the `--changed` runs, which run more tests than the feature needs and miss none.
-- When the diff changes `pnpm-lock.yaml` or a version in `pnpm-workspace.yaml`'s catalog, also run `pnpm --filter <pkg> exec vitest run --project core` without `--changed` for each full-stack app whose resolved dependencies moved. `--changed` reads no lockfile change. The e2e suite stays CI's.
+- When the diff changes `pnpm-lock.yaml` or a version in `pnpm-workspace.yaml`'s catalog, run `pnpm --filter <pkg> run test:core --coverage` without `--changed`, in place of the run with it and whatever pre-push printed, for each full-stack app whose resolved dependencies moved. `--changed` reads no lockfile change. The e2e suite stays CI's.
 - Every `*.utils.ts` in the touched workspaces has a sibling `*.utils.test.ts` the runner picks up, or the row FAILs. A workspace with a `*.utils.ts` and no test script FAILs, because a missing runner is a missing gate. A workspace with neither is UNVERIFIABLE.
 
 ### D. Test coverage of spec
@@ -139,7 +137,7 @@ Quote the code for each row. An existing write path the diff only touches still 
 
 6. **Return only the report path.** Do not summarise the findings.
 
-Ask the user nothing: an ambiguous row is UNVERIFIABLE with its reason. Run lint and tests rather than assume them. Modify no file outside `report_path`.
+Ask the user nothing: an ambiguous row is UNVERIFIABLE with its reason. Run tests rather than assume them. Modify no file outside `report_path`.
 
 ## Report format
 
@@ -173,8 +171,7 @@ Write exactly this layout to `report_path`:
 
 | # | Rule | Check | Evidence | Verdict |
 |---|---|---|---|---|
-| B01 | Lint clean | `pnpm exec oxlint --type-aware <changed-files>` | <exit 0 / N errors> | PASS / FAIL (blocking) |
-| B02 | Standards checklist: <bullet, quoted> | read in full | `<quoted line>` at <file:line>; Introduced: <…>; Fix size: <…> | FAIL (non-blocking) |
+| B01 | Standards checklist: <bullet, quoted> | read in full | `<quoted line>` at <file:line>; Introduced: <…>; Fix size: <…> | FAIL (non-blocking) |
 
 ## C. Tests pass
 

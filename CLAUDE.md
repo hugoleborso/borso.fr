@@ -31,7 +31,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 - Name the data shape (types, tables, payloads) before writing code.
 - `/technical-validation` is one agent with typed blocking and non-blocking findings, at most two rounds. The second round reads only the diff since the reviewed SHA. Code changed after the last review gets one more of what changed, before the pull request opens.
 - Triage every finding skeptically. Fix it, dismiss it with a concrete reason, or ask.
-- The validator runs the core tests plus the e2e files the change touches. The full e2e suite is CI's.
+- The validator runs the e2e files the change touches, and the core tests unless pre-push has just passed them on the same commit and range. The full e2e and browser suites are CI's.
 - `/visual-validation` runs once, at the end.
 
 ## Before writing code
