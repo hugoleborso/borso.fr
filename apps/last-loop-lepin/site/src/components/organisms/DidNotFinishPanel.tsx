@@ -5,10 +5,10 @@ import { useCatchupPunch, useRecordDidNotFinish } from '../../lib/queries/punche
 import type { RaceEditionDto, RankedRunnerDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
 import { Button } from '../atoms/Button';
-import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { AdminRunnerRow } from '../molecules/AdminRunnerRow';
+import { AdminFailure } from './AdminFailure';
 import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
 import {
   selectMissedLoop,
@@ -21,6 +21,8 @@ interface DidNotFinishPanelProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
   readonly isFinishPrompted: boolean;
+  readonly failure: AdminErrorMessage | null;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 type DidNotFinishView = 'pending' | 'out' | 'in-race';
@@ -40,43 +42,47 @@ const EMPTY_KEY = {
 } as const satisfies Readonly<Record<DidNotFinishView, string>>;
 
 // @FollowsBlueprint organism-mutation-panel
-export function DidNotFinishPanel({ edition, ranked, isFinishPrompted }: DidNotFinishPanelProps) {
+export function DidNotFinishPanel({
+  edition,
+  ranked,
+  isFinishPrompted,
+  failure,
+  onFailureChange,
+}: DidNotFinishPanelProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<DidNotFinishView>('pending');
   const [busySlug, setBusySlug] = useState<string | null>(null);
-  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const recordDidNotFinish = useRecordDidNotFinish();
   const catchupPunch = useCatchupPunch();
   const lists = splitByDidNotFinish(ranked);
 
   function reportFailure(error: unknown, runnerName: string): void {
     setBusySlug(null);
-    setFailure(selectPunchError(error, runnerName));
+    onFailureChange(selectPunchError(error, runnerName));
   }
 
   function confirmOut(entry: RankedRunnerDto): void {
     setBusySlug(entry.runner.slug);
-    setFailure(null);
-    recordDidNotFinish.mutate(
-      {
+    onFailureChange(null);
+    void recordDidNotFinish
+      .mutateAsync({
         editionSlug: edition.slug,
         runnerSlug: entry.runner.slug,
         outAtLoop: selectOutAtLoop(entry),
         reason: 'manual',
-      },
-      {
-        onSuccess: () => {
+      })
+      .then(
+        () => {
           setBusySlug(null);
           recordAnalyticsEvent('dnf_validated', {
             editionSlug: edition.slug,
             runnerSlug: entry.runner.slug,
           });
         },
-        onError: (error: unknown) => {
+        (error: unknown) => {
           reportFailure(error, entry.runner.displayName);
         },
-      },
-    );
+      );
   }
 
   function withdraw(entry: RankedRunnerDto): void {
@@ -101,22 +107,21 @@ export function DidNotFinishPanel({ edition, ranked, isFinishPrompted }: DidNotF
     );
     for (const confirmed of listWhen(isConfirmed, entry)) {
       setBusySlug(confirmed.runner.slug);
-      setFailure(null);
-      catchupPunch.mutate(
-        { editionSlug: edition.slug, runnerSlug: confirmed.runner.slug, loopIndex },
-        {
-          onSuccess: () => {
+      onFailureChange(null);
+      void catchupPunch
+        .mutateAsync({ editionSlug: edition.slug, runnerSlug: confirmed.runner.slug, loopIndex })
+        .then(
+          () => {
             setBusySlug(null);
             recordAnalyticsEvent('correction_applied', {
               editionSlug: edition.slug,
               runnerSlug: confirmed.runner.slug,
             });
           },
-          onError: (error: unknown) => {
+          (error: unknown) => {
             reportFailure(error, confirmed.runner.displayName);
           },
-        },
-      );
+        );
     }
   }
 
@@ -208,9 +213,7 @@ export function DidNotFinishPanel({ edition, ranked, isFinishPrompted }: DidNotF
         selected={view}
         onSelect={setView}
       />
-      <Show when={failure !== null}>
-        <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
-      </Show>
+      <AdminFailure failure={failure} />
       <Show when={shown.length === 0 && !isSaidByPrompt}>
         <p className="m-0 text-ink-3">{t(EMPTY_KEY[view])}</p>
       </Show>

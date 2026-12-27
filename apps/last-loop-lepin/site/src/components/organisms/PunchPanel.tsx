@@ -78,7 +78,7 @@ interface PunchPanelProps {
  * @Blueprint organism-mutation-panel
  * @BlueprintName Organism Mutation Panel
  * @BlueprintUsage Use for a panel whose controls each fire a mutation and have to look applied before the server answers.
- * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then calls the mutation, and `onError` puts the overlay back with `withoutPendingPunch`, so the optimistic state is a value rather than an effect watching the request. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. The tiles themselves come from `listPunchTiles`, a pure projection over the standings, the clock and the overlay.
+ * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then awaits `mutateAsync`, whose refusal puts the overlay back with `withoutPendingPunch` and reaches the page even once the panel is gone, so the optimistic state is a value rather than an effect watching the request. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. The tiles themselves come from `listPunchTiles`, a pure projection over the standings, the clock and the overlay.
  */
 export function PunchPanel({
   edition,

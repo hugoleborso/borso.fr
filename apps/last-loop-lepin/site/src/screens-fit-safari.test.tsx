@@ -153,7 +153,15 @@ describe('screens-fit-safari', () => {
   });
 
   it('1. tightens a taller phone too while a refusal adds its messages', async () => {
-    show(<RegistrationSettingsForm settings={SETTINGS} locale="fr" signedInEmail="a@b.fr" />);
+    show(
+      <RegistrationSettingsForm
+        settings={SETTINGS}
+        locale="fr"
+        signedInEmail="a@b.fr"
+        failure={null}
+        onFailureChange={vi.fn()}
+      />,
+    );
     await userEvent.click(screen.getByRole('tab', { name: 'Paiement' }));
     const price = screen.getByLabelText('Prix du dossard (€)');
     const readTightness = () => price.closest('[data-tight]')?.getAttribute('data-tight');

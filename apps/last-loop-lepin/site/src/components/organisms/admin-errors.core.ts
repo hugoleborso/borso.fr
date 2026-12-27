@@ -3,6 +3,7 @@ import { EDITION_ENDS_BEFORE_START_REASON } from '@domain/edition-limits.core';
 import { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
 import { ApiError } from '../../lib/api-error';
 import type { PhotoRejection } from './runner-form.core';
+import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
 import { RunnerPhotoRejectedError, RunnerPhotoUploadFailedError } from './runner-photo.errors';
 import { summariseZodError } from './setup-form.utils';
 
@@ -29,8 +30,8 @@ export type AdminErrorKey =
   | 'admin.punch.station-gone'
   | 'admin.session-expired'
   | 'admin.organisers-only'
-  | 'registration.error.edition-not-found'
-  | 'registration.error.generic'
+  | 'admin.config.save-failed'
+  | RegistrationErrorKey
   | 'self-punch.rejected.race-finished'
   | 'self-punch.no-connection'
   | 'common.error-detail';
@@ -161,3 +162,9 @@ export function selectPunchError(error: unknown, runnerName: string): AdminError
   }
   return fallbackMessage(error, runnerName);
 }
+
+export function selectRegistrationActionError(error: unknown): AdminErrorMessage {
+  return buildMessage(selectRegistrationErrorKey(error));
+}
+
+export const SETTINGS_SAVE_FAILURE: AdminErrorMessage = buildMessage('admin.config.save-failed');

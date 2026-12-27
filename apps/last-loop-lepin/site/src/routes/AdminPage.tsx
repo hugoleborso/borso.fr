@@ -7,12 +7,10 @@ import { ErrorText } from '../components/atoms/ErrorText';
 import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
 import type { AdminErrorMessage } from '../components/organisms/admin-errors.core';
-import { AdminFailure } from '../components/organisms/AdminFailure';
 import {
   ADMIN_TABS,
   type AdminTabName,
   type EditionPanelTab,
-  isPanelFailureShownInPanel,
   isPasswordResetAlone,
   isTabBlockedByMissingEdition,
   selectEditionNeedingFinish,
@@ -47,7 +45,7 @@ const EMPTY_RANKED: readonly RankedRunnerDto[] = [];
 
 type FailureOnPage =
   | { readonly place: 'sign-out' }
-  | { readonly place: 'race' | 'panel'; readonly message: AdminErrorMessage };
+  | { readonly place: 'prompt' | 'panel'; readonly message: AdminErrorMessage };
 
 interface EditionTabProps {
   readonly edition: RaceEditionDto;
@@ -56,38 +54,55 @@ interface EditionTabProps {
   readonly now: Date;
   readonly signedInEmail: string;
   readonly isFinishPrompted: boolean;
-  readonly panelFailure: AdminErrorMessage | null;
-  readonly onPanelFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly failure: AdminErrorMessage | null;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint component-lookup-table
 const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) => ReactNode>> = {
-  config: ({ edition, locale, signedInEmail }) => (
-    <RegistrationConfigPanel edition={edition} locale={locale} signedInEmail={signedInEmail} />
+  config: ({ edition, locale, signedInEmail, failure, onFailureChange }) => (
+    <RegistrationConfigPanel
+      edition={edition}
+      locale={locale}
+      signedInEmail={signedInEmail}
+      failure={failure}
+      onFailureChange={onFailureChange}
+    />
   ),
-  registrations: ({ edition, locale }) => <RegistrationsPanel edition={edition} locale={locale} />,
-  runners: ({ edition }) => <RunnerAdminPanel edition={edition} />,
-  punch: ({ edition, ranked, now, isFinishPrompted, panelFailure, onPanelFailureChange }) => (
+  registrations: ({ edition, locale, failure, onFailureChange }) => (
+    <RegistrationsPanel
+      edition={edition}
+      locale={locale}
+      failure={failure}
+      onFailureChange={onFailureChange}
+    />
+  ),
+  runners: ({ edition, failure, onFailureChange }) => (
+    <RunnerAdminPanel edition={edition} failure={failure} onFailureChange={onFailureChange} />
+  ),
+  punch: ({ edition, ranked, now, isFinishPrompted, failure, onFailureChange }) => (
     <div className="contents short:*:gap-0.5" data-hides-bottom-navigation>
       <PunchPanel
         edition={edition}
         ranked={ranked}
         now={now}
         isFinishPrompted={isFinishPrompted}
-        failure={panelFailure}
-        onFailureChange={onPanelFailureChange}
+        failure={failure}
+        onFailureChange={onFailureChange}
       />
     </div>
   ),
-  'did-not-finish': ({ edition, ranked, isFinishPrompted }) => (
-    <DidNotFinishPanel edition={edition} ranked={ranked} isFinishPrompted={isFinishPrompted} />
-  ),
-  corrections: ({ edition, panelFailure, onPanelFailureChange }) => (
-    <CorrectionPanel
+  'did-not-finish': ({ edition, ranked, isFinishPrompted, failure, onFailureChange }) => (
+    <DidNotFinishPanel
       edition={edition}
-      failure={panelFailure}
-      onFailureChange={onPanelFailureChange}
+      ranked={ranked}
+      isFinishPrompted={isFinishPrompted}
+      failure={failure}
+      onFailureChange={onFailureChange}
     />
+  ),
+  corrections: ({ edition, failure, onFailureChange }) => (
+    <CorrectionPanel edition={edition} failure={failure} onFailureChange={onFailureChange} />
   ),
 };
 
@@ -112,17 +127,14 @@ export function AdminPage() {
     rankedWithRelays.length,
     countStandingRunners(rankedWithRelays),
   );
-  const raceFailure = latestFailure?.place === 'race' ? latestFailure.message : null;
+  const promptFailure = latestFailure?.place === 'prompt' ? latestFailure.message : null;
   const panelFailure = latestFailure?.place === 'panel' ? latestFailure.message : null;
-  const raceFailureOutsidePrompt = editionNeedingFinish === null ? raceFailure : null;
-  const failureLeftBehind = isPanelFailureShownInPanel(tab) ? null : panelFailure;
-  const failureOnTab = raceFailureOutsidePrompt ?? failureLeftBehind;
   const isPasswordResetOnly = isPasswordResetAlone(tab, edition !== null);
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const now = new Date(nowMs);
 
-  function showRaceFailure(message: AdminErrorMessage | null): void {
-    setLatestFailure(message === null ? null : { place: 'race', message });
+  function showPromptFailure(message: AdminErrorMessage | null): void {
+    setLatestFailure(message === null ? null : { place: 'prompt', message });
   }
 
   function showPanelFailure(message: AdminErrorMessage | null): void {
@@ -183,8 +195,8 @@ export function AdminPage() {
               key={closingEdition.slug}
               edition={closingEdition}
               totalRunners={rankedWithRelays.length}
-              failure={raceFailure}
-              onFailureChange={showRaceFailure}
+              failure={promptFailure}
+              onFailureChange={showPromptFailure}
             />
           ))}
 
@@ -193,13 +205,9 @@ export function AdminPage() {
               currentEdition={edition}
               locale={i18n.language}
               now={now}
-              failure={failureOnTab}
-              onFailureChange={showRaceFailure}
+              failure={panelFailure}
+              onFailureChange={showPanelFailure}
             />
-          </Show>
-
-          <Show when={tab !== 'setup'}>
-            <AdminFailure failure={failureOnTab} />
           </Show>
 
           <Show when={isTabBlockedByMissingEdition(tab, edition !== null)}>
@@ -220,8 +228,8 @@ export function AdminPage() {
                   now={now}
                   signedInEmail={account?.email ?? ''}
                   isFinishPrompted={editionNeedingFinish !== null}
-                  panelFailure={panelFailure}
-                  onPanelFailureChange={showPanelFailure}
+                  failure={panelFailure}
+                  onFailureChange={showPanelFailure}
                 />
               );
             }),

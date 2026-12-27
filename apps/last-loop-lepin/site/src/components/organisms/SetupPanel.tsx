@@ -5,7 +5,6 @@ import type { RaceEditionDto } from '../../lib/race.types';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
 import { CreateEditionForm } from './CreateEditionForm';
-import { AdminFailure } from './AdminFailure';
 import type { AdminErrorMessage } from './admin-errors.core';
 import {
   selectCreateFormTitleKey,
@@ -67,11 +66,12 @@ export function SetupPanel({
         ))}
       </Show>
       <Show when={!isCurrentShown}>
-        <AdminFailure failure={failure} />
         <CreateEditionForm
           currentEdition={currentEdition}
           titleKey={selectCreateFormTitleKey(currentEdition)}
           now={now}
+          failure={failure}
+          onFailureChange={onFailureChange}
         />
       </Show>
     </>

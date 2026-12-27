@@ -329,6 +329,11 @@ describe('a write the network refuses', () => {
       french.admin.tab.corrections,
       [/^Alice/, french.admin.corrections['void-action']],
     ],
+    [
+      'a withdrawal',
+      french.admin.tab['did-not-finish'],
+      [/^En course/, french.admin['did-not-finish']['withdraw-action']],
+    ],
   ] as const)('says that %s failed on the tab opened since', async (_action, tab, taps) => {
     const loseNetwork = openWithoutNetworkForWrites('/admin', RACE_DAY);
     await tap(tab);
@@ -336,6 +341,18 @@ describe('a write the network refuses', () => {
     await tap(french.admin.tab.setup);
     await loseNetwork();
     expect(await readAlert()).toBe(NO_CONNECTION);
+  });
+
+  it('says the latest failure alone when an action of a tab, then the sign-out, fail', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', RACE_DAY);
+    await tap(french.admin.tab['did-not-finish']);
+    await tap(/^En course/);
+    await tap(french.admin['did-not-finish']['withdraw-action']);
+    await loseNetwork();
+    expect(await readAlert()).toBe(NO_CONNECTION);
+    await tap(french.admin.lock.submit);
+    await loseNetwork();
+    expect(await readAlert()).toBe(GENERIC_FAILURE);
   });
 
   it('says inside the follow sheet that a runner is not followed, until the next try', async () => {

@@ -10,15 +10,12 @@ import {
 } from '../../lib/queries/registration.queries';
 import type { AdminRegistrationRowDto, RaceEditionDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
-import { ErrorText } from '../atoms/ErrorText';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
 import { BottomSheet } from '../molecules/BottomSheet';
-import {
-  type RegistrationErrorKey,
-  selectRegistrationErrorKey,
-  selectSeatStatusLabelKey,
-} from './registration-status.core';
+import { AdminFailure } from './AdminFailure';
+import { type AdminErrorMessage, selectRegistrationActionError } from './admin-errors.core';
+import { selectSeatStatusLabelKey } from './registration-status.core';
 import {
   countRegistrations,
   formatRankLabel,
@@ -38,17 +35,23 @@ const EMPTY_ROWS: readonly AdminRegistrationRowDto[] = [];
 interface RegistrationsPanelProps {
   readonly edition: RaceEditionDto;
   readonly locale: string;
+  readonly failure: AdminErrorMessage | null;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-mutation-panel
-export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps) {
+export function RegistrationsPanel({
+  edition,
+  locale,
+  failure,
+  onFailureChange,
+}: RegistrationsPanelProps) {
   const { t } = useTranslation();
   const registrations = useAdminRegistrations(edition.slug);
   const markPaid = useAdminRegistrationAction(edition.slug, 'paid');
   const markRefunded = useAdminRegistrationAction(edition.slug, 'refunded');
   const markWithdrawn = useAdminRegistrationAction(edition.slug, 'withdrawn');
   const [view, setView] = useState<'list' | 'password'>('list');
-  const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
   const [resettingRequestId, setResettingRequestId] = useState<string | null>(null);
   const mutationByAction = { paid: markPaid, refunded: markRefunded, withdrawn: markWithdrawn };
   const rows = registrations.data?.registrations ?? EMPTY_ROWS;
@@ -64,15 +67,10 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
         }),
       );
     for (const requestId of listWhen(isConfirmed, row.requestId)) {
-      setFailure(null);
-      mutationByAction[action].mutate(
-        { requestId },
-        {
-          onError: (error) => {
-            setFailure(selectRegistrationErrorKey(error));
-          },
-        },
-      );
+      onFailureChange(null);
+      mutationByAction[action].mutateAsync({ requestId }).catch((error: unknown) => {
+        onFailureChange(selectRegistrationActionError(error));
+      });
     }
   }
 
@@ -88,6 +86,7 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
         onSelect={setView}
       />
       <Show when={view === 'password'}>
+        <AdminFailure failure={failure} />
         <PasswordResetCard place="tab" />
       </Show>
       <Show when={view === 'list'}>
@@ -97,9 +96,7 @@ export function RegistrationsPanel({ edition, locale }: RegistrationsPanelProps)
         <Show when={registrations.isSuccess && rows.length === 0}>
           <p className="m-0 text-ink-3">{t('admin.registrations.empty')}</p>
         </Show>
-        {listPresent(failure).map((key) => (
-          <ErrorText key={key}>{t(key)}</ErrorText>
-        ))}
+        <AdminFailure failure={failure} />
         <Show when={rows.length > 0}>
           <ul
             // eslint-disable-next-line borso/no-vertical-scroll-container -- The entries are the one list of this screen.

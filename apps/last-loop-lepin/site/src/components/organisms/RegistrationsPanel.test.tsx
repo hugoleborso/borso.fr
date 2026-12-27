@@ -68,7 +68,12 @@ describe('RegistrationsPanel', () => {
   it('asks for the new password in a sheet, so the rows of the list keep their height', async () => {
     render(
       <QueryClientProvider client={new QueryClient()}>
-        <RegistrationsPanel edition={EDITION} locale="fr" />
+        <RegistrationsPanel
+          edition={EDITION}
+          locale="fr"
+          failure={null}
+          onFailureChange={vi.fn()}
+        />
       </QueryClientProvider>,
     );
     await userEvent.click(screen.getByRole('button', { name: 'Nouveau mot de passe' }));

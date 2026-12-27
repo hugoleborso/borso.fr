@@ -8,13 +8,13 @@ import { useCreateRunner, useRunnerRoster } from '../../lib/queries/runners';
 import type { RaceEditionDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
-import { ErrorText } from '../atoms/ErrorText';
 import { FileInput } from '../atoms/FileInput';
 import { Label } from '../atoms/Label';
 import { Show } from '../atoms/Show';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { AdminRunnerRow } from '../molecules/AdminRunnerRow';
 import { FormField } from '../molecules/FormField';
+import { AdminFailure } from './AdminFailure';
 import { type AdminErrorMessage, selectRunnerCreateError } from './admin-errors.core';
 import {
   readBibNumber,
@@ -33,10 +33,12 @@ const BIB_FIELD_STYLE = { width: 80 } as const;
 
 interface RunnerAdminPanelProps {
   readonly edition: RaceEditionDto;
+  readonly failure: AdminErrorMessage | null;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-form
-export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
+export function RunnerAdminPanel({ edition, failure, onFailureChange }: RunnerAdminPanelProps) {
   const { t } = useTranslation();
   const roster = useRunnerRoster(edition.slug);
   const createRunner = useCreateRunner();
@@ -44,7 +46,6 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
   const [view, setView] = useState<'list' | 'add'>('list');
   const [photoFieldKey, setPhotoFieldKey] = useState(0);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
 
   function emptyPhotoField(): void {
     setPhotoFile(null);
@@ -55,7 +56,7 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
     defaultValues: RUNNER_FORM_DEFAULTS,
     validators: { onChange: runnerFormValuesSchema },
     onSubmit: async ({ value, formApi }) => {
-      setFailure(null);
+      onFailureChange(null);
       const slug = slugifyRunnerName(value.displayName);
       try {
         const photoKey = await photoUpload.uploadPhoto(slug, photoFile);
@@ -69,7 +70,7 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
         emptyPhotoField();
         formApi.reset();
       } catch (error: unknown) {
-        setFailure(selectRunnerCreateError(error));
+        onFailureChange(selectRunnerCreateError(error));
       }
     },
   });
@@ -152,11 +153,12 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
                 </Button>
               </div>
             </div>
-            <Show when={failure !== null}>
-              <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
-            </Show>
+            <AdminFailure failure={failure} />
           </form>
         </Card>
+      </Show>
+      <Show when={isListShown}>
+        <AdminFailure failure={failure} />
       </Show>
       <Show when={isEmptyListShown}>
         <p className="m-0 text-ink-3">{t('admin.runners.empty')}</p>

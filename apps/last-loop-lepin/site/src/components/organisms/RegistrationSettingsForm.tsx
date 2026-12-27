@@ -12,6 +12,8 @@ import { TabPanel } from '../atoms/TabPanel';
 import { DatePickerField } from '../molecules/DatePickerField';
 import { FormField } from '../molecules/FormField';
 import { TabStrip } from '../molecules/TabStrip';
+import { AdminFailure } from './AdminFailure';
+import { type AdminErrorMessage, SETTINGS_SAVE_FAILURE } from './admin-errors.core';
 import { OrganiserListEditor } from './OrganiserListEditor';
 import {
   buildSettingsFormDefaults,
@@ -45,12 +47,12 @@ const TAB_LABEL_KEY = {
 const STEP_DOWN = -1;
 const STEP_UP = 1;
 
-type SaveOutcome = 'idle' | 'saved' | 'failed';
-
 interface RegistrationSettingsFormProps {
   readonly settings: EditionSettingsDto;
   readonly locale: string;
   readonly signedInEmail: string;
+  readonly failure: AdminErrorMessage | null;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-form
@@ -58,23 +60,26 @@ export function RegistrationSettingsForm({
   settings,
   locale,
   signedInEmail,
+  failure,
+  onFailureChange,
 }: RegistrationSettingsFormProps) {
   const { t } = useTranslation();
   const [selectedTab, setSelectedTab] = useState<SettingsTab>('shotgun');
-  const [outcome, setOutcome] = useState<SaveOutcome>('idle');
+  const [isSaved, setIsSaved] = useState(false);
   const replaceSettings = useReplaceEditionSettings(settings.editionSlug);
 
   const form = useForm({
     defaultValues: buildSettingsFormDefaults(settings),
     onSubmit: async ({ value }) => {
-      setOutcome('idle');
+      setIsSaved(false);
+      onFailureChange(null);
       await replaceSettings
         .mutateAsync(buildSettingsPayload(value))
         .then(() => {
-          setOutcome('saved');
+          setIsSaved(true);
         })
         .catch(() => {
-          setOutcome('failed');
+          onFailureChange(SETTINGS_SAVE_FAILURE);
         });
     },
   });
@@ -269,13 +274,13 @@ export function RegistrationSettingsForm({
           />
         </Show>
       </TabPanel>
-      <Show when={outcome === 'saved'}>
+      <Show when={isSaved}>
         <ShrinkingGap />
         <MonoNote>{t('admin.config.saved')}</MonoNote>
       </Show>
-      <Show when={outcome === 'failed'}>
+      <Show when={failure !== null}>
         <ShrinkingGap />
-        <ErrorText>{t('admin.config.save-failed')}</ErrorText>
+        <AdminFailure failure={failure} />
       </Show>
       <ShrinkingGap />
       <button

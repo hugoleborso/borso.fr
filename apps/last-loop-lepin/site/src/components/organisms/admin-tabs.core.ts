@@ -47,10 +47,6 @@ export function selectTabState(currentTab: AdminTabName, tab: AdminTabName): Nav
   return 'inactive';
 }
 
-export function isPanelFailureShownInPanel(tab: AdminTabName): boolean {
-  return tab === 'punch' || tab === 'corrections';
-}
-
 export function isTabBlockedByMissingEdition(tab: AdminTabName, hasEdition: boolean): boolean {
   if (hasEdition) return false;
   return tab !== 'setup';
