@@ -27,7 +27,7 @@ import { useSignedInMember } from '../../lib/queries/me.queries';
 import { useSetlistBreaks } from '../../lib/queries/setlist-breaks.queries';
 import { useSetlistEntries } from '../../lib/queries/setlist-entries.queries';
 import { useSetlist } from '../../lib/queries/setlists.queries';
-import { describeItemsSeen } from '../../lib/queries/setlists.utils';
+import { describeItemsSeen, type ItemSeen } from '../../lib/queries/setlists.utils';
 import { useSongsList } from '../../lib/queries/songs.queries';
 import {
   useCloseVote,
@@ -52,9 +52,12 @@ import { selectSetlistDisplayName } from '@domain/setlist-name.core';
 import { ReadStatus } from '../../components/molecules/ReadStatus';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 
+const NO_ITEM: readonly ItemSeen[] = [];
+const LOADING_CLASS = 'px-4 sm:px-9';
+
 interface TypedTarget {
   readonly count: number;
-  readonly seen: number;
+  readonly seen: number | null;
 }
 
 // @FollowsBlueprint organism-query-owning
@@ -74,6 +77,7 @@ export function SetlistVotePage(): JSX.Element {
   const setVoteStatus = useSetVoteStatus(setlistId);
   const closeVote = useCloseVote(setlistId);
   const [isClosingOpen, setIsClosingOpen] = useState<boolean>(false);
+  const [itemsRefused, setItemsRefused] = useState<readonly ItemSeen[]>(NO_ITEM);
   const [wasRefused, setWasRefused] = useState<boolean>(false);
   const [typedTarget, setTypedTarget] = useState<TypedTarget | null>(null);
   const [cardIndex, setCardIndex] = useState<number>(0);
@@ -98,6 +102,7 @@ export function SetlistVotePage(): JSX.Element {
   const isBallotVisible = isBallotShown(isVoting, votePanel) && signedInMember.data !== undefined;
   const isTallyVisible = isTallyShown(pageState, votePanel);
   const namesOutcome = selectReadOutcome([songs]);
+  const closingOutcome = selectReadOutcome([songs, heldSongs, heldBreaks]);
   const isShowingClosing = pageState === 'closing';
   const itemsHeld =
     heldSongs.data === undefined || heldBreaks.data === undefined
@@ -122,19 +127,24 @@ export function SetlistVotePage(): JSX.Element {
       scoreSong.mutate({ songId, points });
     },
   };
-  const targetShown = board.data?.targetSongCount ?? DEFAULT_TARGET_SONG_COUNT;
+  const targetStored = setlist.data?.setlist.targetSongCount ?? null;
+  const targetTyped = typedTarget?.count ?? null;
   const voteSeen = {
     status: board.data?.status ?? 'locked',
-    targetSongCount: typedTarget?.seen ?? targetShown,
+    targetSongCount: typedTarget === null ? targetStored : typedTarget.seen,
   };
   const openWithTarget = (): void => {
-    setVoteStatus.mutate({ status: 'voting', targetSongCount, seen: voteSeen });
+    setVoteStatus.mutate({ status: 'voting', targetSongCount: targetTyped, seen: voteSeen });
     setTypedTarget(null);
   };
   const closeOrReview = {
     'review-proposal': () => setIsClosingOpen(true),
     'lock-unchanged': () => {
-      const locking = { status: 'locked', targetSongCount, seen: voteSeen } as const;
+      const locking = {
+        status: 'locked',
+        targetSongCount: targetTyped,
+        seen: voteSeen,
+      } as const;
       followSaving(setVoteStatus.mutateAsync(locking), {
         onSaved: () => returnTo(`/setlists/${setlistId}`),
         onError: () => setTypedTarget((current) => current ?? typedTarget),
@@ -241,26 +251,32 @@ export function SetlistVotePage(): JSX.Element {
       </PageHeader>
 
       {isShowingClosing && board.data !== undefined ? (
-        <ReadStatus outcome={selectReadOutcome([songs, heldSongs, heldBreaks])}>
-          {itemsHeld === null ? null : (
-            <VoteClosePanel
-              proposal={proposeClosing(board.data.tallies, board.data.targetSongCount)}
-              tallies={board.data.tallies}
-              songsById={songsById}
-              addableSongs={songList}
-              targetSongCount={board.data.targetSongCount}
-              itemsHeld={itemsHeld}
-              isClosing={closeVote.isPending}
-              onCancel={() => setIsClosingOpen(false)}
-              onClose={(closing) => {
-                followSaving(closeVote.mutateAsync(closing), {
-                  onSaved: () => returnTo(`/setlists/${setlistId}`),
-                  onError: () => setIsClosingOpen(false),
-                });
-              }}
-            />
-          )}
-        </ReadStatus>
+        <div className={closingOutcome === 'loading' ? LOADING_CLASS : undefined}>
+          <ReadStatus outcome={closingOutcome}>
+            {itemsHeld === null ? null : (
+              <VoteClosePanel
+                proposal={proposeClosing(board.data.tallies, board.data.targetSongCount)}
+                tallies={board.data.tallies}
+                songsById={songsById}
+                addableSongs={songList}
+                targetSongCount={board.data.targetSongCount}
+                itemsHeld={itemsHeld}
+                itemsRefused={itemsRefused}
+                isClosing={closeVote.isPending}
+                onCancel={() => setIsClosingOpen(false)}
+                onClose={(closing) => {
+                  followSaving(closeVote.mutateAsync(closing), {
+                    onSaved: () => returnTo(`/setlists/${setlistId}`),
+                    onError: () => {
+                      setItemsRefused(closing.itemsSeen);
+                      setIsClosingOpen(false);
+                    },
+                  });
+                }}
+              />
+            )}
+          </ReadStatus>
+        </div>
       ) : null}
 
       {isBallotVisible && isDeck && songs.data !== undefined ? (
@@ -281,9 +297,15 @@ export function SetlistVotePage(): JSX.Element {
       ) : null}
 
       {isTallyVisible && board.data !== undefined ? (
-        <ReadStatus outcome={namesOutcome}>
-          <VoteTally tallies={board.data.tallies} songsById={songsById} membersById={membersById} />
-        </ReadStatus>
+        <div className={namesOutcome === 'loading' ? LOADING_CLASS : undefined}>
+          <ReadStatus outcome={namesOutcome}>
+            <VoteTally
+              tallies={board.data.tallies}
+              songsById={songsById}
+              membersById={membersById}
+            />
+          </ReadStatus>
+        </div>
       ) : null}
       {stripAction === null ? null : <BottomActions>{stripAction}</BottomActions>}
     </section>

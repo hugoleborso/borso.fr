@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import { QueryClient } from '@tanstack/react-query';
 import {
   act,
   cleanup,
@@ -9,12 +8,11 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react';
-import { createElement, type JSX, type ReactNode } from 'react';
+import { createElement } from 'react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import '@site/i18n/i18n.setup';
-import { BandProvider } from '@site/lib/band/band-provider.test-utils';
 import { readBand } from '@site/lib/band/band.setup';
 import {
   useAddSetlistEntries,
@@ -32,19 +30,16 @@ import { useTasksList, useUpdateTask } from '@site/lib/queries/tasks.queries';
 import { useCloseVote, useSetVoteStatus, useVoteBoard } from '@site/lib/queries/voting.queries';
 import { readBandRefusals } from '@site/lib/band/told-refusals.store';
 import { useCreateSong, useSongsList, useUpdateSong } from '@site/lib/queries/songs.queries';
-import { rememberSessionMarker } from '@site/lib/session-marker.adapter';
 import { SetlistVotePage } from '@site/routes/setlists/SetlistVotePage';
 import {
   type AuthenticatedApp,
   buildAuthenticatedApp,
-  DEFAULT_CLIENT_ADDRESS,
   jsonRequest,
   type JsonRequestOptions,
-  lambdaEnvironmentFrom,
   readJson,
-  TEST_HOST,
 } from './auth-utils';
 import { testDatabase, truncateAllTables } from './database-utils';
+import { openPhone } from './phone-utils';
 
 const songSchema = z.object({
   id: z.guid(),
@@ -79,37 +74,6 @@ function buildChart(text: string) {
 
 function listEntriesOnPhone() {
   return readBand().collections.setlistEntries.toArray;
-}
-
-async function openPhone({ app, cookieHeader, memberId }: AuthenticatedApp) {
-  const network = { isCut: false };
-  globalThis.fetch = async (input, init) => {
-    if (network.isCut) throw new TypeError('Failed to fetch');
-    const request =
-      input instanceof Request ? input : new Request(new URL(String(input), TEST_HOST), init);
-    request.headers.set('cookie', cookieHeader);
-    const environment = lambdaEnvironmentFrom(DEFAULT_CLIENT_ADDRESS);
-    return await app.request(request, undefined, environment);
-  };
-  rememberSessionMarker();
-  const client = new QueryClient({ defaultOptions: { mutations: { networkMode: 'always' } } });
-  const wrapper = ({ children }: { readonly children: ReactNode }): JSX.Element =>
-    createElement(BandProvider, { client, memberId, isSendingChanges: true }, children);
-  return {
-    network,
-    wrapper,
-    leaveNetwork: () => {
-      network.isCut = true;
-      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    },
-    findNetworkAgain: () => {
-      network.isCut = false;
-      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
-      act(() => void window.dispatchEvent(new Event('online')));
-    },
-    refresh: async () => await act(async () => await client.invalidateQueries()),
-    refusals: () => readBand().refusals.listOf(memberId),
-  };
 }
 
 // @FollowsBlueprint test-back-e2e
@@ -707,7 +671,9 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     const untouched = [first, second, third].map(({ songId }) => songId);
     expect(await listSongsOnServer(setlistId)).toEqual(untouched);
 
+    expect(screen.queryByText(/changed/)).toBeNull();
     await closing.press('Close the vote');
+    await screen.findByText('Note changed: First');
     await closing.press('Make this the setlist');
 
     await waitFor(async () => expect(await listSongsOnServer(setlistId)).toEqual([third.songId]), {

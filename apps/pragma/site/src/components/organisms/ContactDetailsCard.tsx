@@ -8,14 +8,7 @@ import { useSaveContactDetails, useSignedInMember } from '../../lib/queries/me.q
 import { selectTypedFields } from '../../lib/form-values.utils';
 import { Card } from '../atoms/Card';
 import { ReadStatus } from '../molecules/ReadStatus';
-import { ContactDetailsForm, type ContactDetailsValues } from './ContactDetailsForm';
-
-function readContact({ phone, email }: ContactDetailsValues) {
-  return {
-    phone: phone.length === 0 ? null : phone,
-    email: email.length === 0 ? null : email,
-  };
-}
+import { ContactDetailsForm } from './ContactDetailsForm';
 
 // @FollowsBlueprint organism-query-owning
 export function ContactDetailsCard(): JSX.Element {
@@ -28,13 +21,13 @@ export function ContactDetailsCard(): JSX.Element {
       <h3 className="sr-only">{t('account.contactDetails')}</h3>
       <ReadStatus outcome={selectReadOutcome([member])}>
         <ContactDetailsForm
-          initial={{ phone: member.data?.phone ?? '', email: member.data?.email ?? '' }}
+          stored={{ phone: member.data?.phone ?? null, email: member.data?.email ?? null }}
           message={contactMessage}
-          onSubmit={async (values, opened, onRefused) => {
+          onSubmit={async (contact, seen, onRefused) => {
             setContactMessage(null);
             const saving = saveContactDetails.mutateAsync({
-              ...selectTypedFields(readContact(values), readContact(opened)),
-              seen: readContact(opened),
+              ...selectTypedFields(contact, seen),
+              seen,
             });
             followAnswer(saving, {
               onKept: () => setContactMessage(t('common.keptOnPhone')),

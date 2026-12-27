@@ -48,8 +48,9 @@ export function TransitionCommentModal({
   const saveComment = (): void => {
     if (draft === null) return;
     const seen = drafts.kept?.seen ?? { comment: stored };
-    const sent = drafts.keepSent(draft);
-    followSaving(save.mutateAsync({ a: songAId, b: songBId, comment: draft, seen }), {
+    const comment = draft.trim();
+    const sent = drafts.keepSent(draft, comment);
+    followSaving(save.mutateAsync({ a: songAId, b: songBId, comment, seen }), {
       onSavedAnywhere: () => {
         recordProductEvent('transition_comment_saved');
         drafts.forgetSent(sent);

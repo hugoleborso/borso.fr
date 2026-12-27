@@ -102,6 +102,7 @@ it('closes a vote on the order its songs were dropped in', async () => {
       addableSongs={[]}
       targetSongCount={NAMES.length}
       itemsHeld={ITEMS_HELD}
+      itemsRefused={[]}
       isClosing={false}
       onClose={onClose}
       onCancel={() => undefined}

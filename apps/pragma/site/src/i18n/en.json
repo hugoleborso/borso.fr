@@ -977,6 +977,18 @@
     "panelResults": "Results",
     "budgetLabel": "Points left",
     "cardLabel": "Song to score",
+    "changedSince": {
+      "song": "Song changed: {{title}}",
+      "energy": "Energy changed: {{title}}",
+      "key": "Key changed: {{title}}",
+      "capo": "Capo changed: {{title}}",
+      "note": "Note changed: {{title}}",
+      "lineup": "Line-up changed: {{title}}",
+      "name": "Name changed: {{title}}",
+      "order": "Order changed",
+      "others_one": ", {{count}} other",
+      "others_other": ", {{count}} others"
+    },
     "closeOverTarget": "Too many songs, because of ties. Remove the extra ones.",
     "closeSubmit": "Make this the setlist",
     "closeTitle": "Proposed running order",

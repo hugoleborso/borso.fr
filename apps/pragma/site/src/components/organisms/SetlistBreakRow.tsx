@@ -5,11 +5,16 @@ import { type JSX, type KeyboardEvent, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Icon } from '../atoms/Icon';
 import { Menu } from '../molecules/Menu';
-import { isSubmitKey, selectChangedLabel } from './setlist-breaks.core';
+import {
+  isSubmitKey,
+  selectChangedLabel,
+  takeBackSentLabel,
+  type TypedLabel,
+} from './setlist-breaks.core';
 
 export interface SetlistBreakRowProps {
   readonly label: string;
-  readonly onRename: (label: string, labelSeen: string) => void;
+  readonly onRename: (label: string, labelSeen: string, onRefused: () => void) => void;
   readonly onRemove: () => void;
 }
 
@@ -21,12 +26,16 @@ function blurOnEnter(event: KeyboardEvent<HTMLInputElement>): void {
 // @FollowsBlueprint organism-presentational
 export function SetlistBreakRow({ label, onRename, onRemove }: SetlistBreakRowProps): JSX.Element {
   const { t } = useTranslation();
-  const [typed, setTyped] = useState<{ text: string; seen: string } | null>(null);
+  const [typed, setTyped] = useState<TypedLabel | null>(null);
   const saveTyped = (): void => {
     if (typed === null) return;
     setTyped(null);
-    const changedLabel = selectChangedLabel(typed.text, typed.seen);
-    if (changedLabel !== null) onRename(changedLabel, typed.seen);
+    const { text, seen } = typed;
+    const changedLabel = selectChangedLabel(text, seen);
+    if (changedLabel === null) return;
+    onRename(changedLabel, seen, () =>
+      setTyped((current) => takeBackSentLabel(current, changedLabel, seen)),
+    );
   };
   return (
     <li

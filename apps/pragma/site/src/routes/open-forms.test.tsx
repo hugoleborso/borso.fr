@@ -13,6 +13,7 @@ import {
   stubBand,
   whenBandIsRead,
 } from '../lib/band/band-start.test-utils';
+import { readBandRefusals } from '../lib/band/told-refusals.store';
 import {
   createIsolatedQueryClient,
   deferred,
@@ -779,6 +780,28 @@ describe('a form left open while another member saves the same thing', () => {
     pressSave('Save');
     const [, second] = await readWrites(stub, 2);
     expect(second?.body).toEqual({ title: 'Sent, and more', seen: { title: 'Picks' } });
+  });
+
+  it('names the stored name of a break when its rename is refused while it is typed on', async () => {
+    const answer = deferred<Response>();
+    const breaks = { '/api/setlists/breaks': { breaks: [PAUSE] } };
+    stub = stubBand({ ...LISTS, ...breaks }, async () => (await answer.promise).clone());
+    await openForm({
+      path: '/setlists/:setlistId',
+      address: '/setlists/set-1',
+      page: <SetlistEditorPage />,
+      open: [],
+    });
+    const field = await screen.findByDisplayValue('Bar');
+    fireEvent.change(field, { target: { value: 'Raf' } });
+    fireEvent.blur(field);
+    await readWrites(stub, 1);
+    fireEvent.change(field, { target: { value: 'Raffle' } });
+    answer.resolve(jsonResponse({ error: 'change-conflict' }, 409));
+    await waitFor(() => expect(readBandRefusals()).toHaveLength(1));
+    fireEvent.blur(field);
+    const [, second] = await readWrites(stub, 2);
+    expect(second?.body).toEqual({ label: 'Raffle', seen: { label: 'Bar' } });
   });
 
   it('keeps ticked, and in the practice, a song added while its songs are chosen', async () => {

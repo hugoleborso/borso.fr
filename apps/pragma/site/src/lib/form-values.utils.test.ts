@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   listChangedFields,
+  nameTextSeen,
   pickFields,
+  readTypedText,
   selectTypedFields,
   replaceOpened,
 } from './form-values.utils';
@@ -58,5 +60,25 @@ describe('replaceOpened', () => {
     expect(replaceOpened(null, opened, sent)).toBeNull();
     const later = { title: 'Strings' };
     expect(replaceOpened(later, opened, sent)).toBe(later);
+  });
+});
+
+describe('readTypedText', () => {
+  it('reads a blank text as none and drops the outer spaces of a written one', () => {
+    expect(readTypedText('   ')).toBeNull();
+    expect(readTypedText('  Venez nombreux\n')).toBe('Venez nombreux');
+  });
+});
+
+describe('nameTextSeen', () => {
+  it('names an empty field as it is stored, none or an empty text', () => {
+    expect(nameTextSeen('', null)).toBeNull();
+    expect(nameTextSeen('', '')).toBe('');
+    expect(nameTextSeen('', 'Am')).toBeNull();
+  });
+
+  it('names a shown text as it is, whatever is stored since', () => {
+    expect(nameTextSeen('Am', 'Am')).toBe('Am');
+    expect(nameTextSeen('Am', 'Dm')).toBe('Am');
   });
 });

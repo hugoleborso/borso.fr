@@ -17,6 +17,7 @@ import {
 import { buildLineupColumn, type SlotInstrument } from '../molecules/lineup-slots.core';
 import { SetlistBreakRow } from './SetlistBreakRow';
 import { groupBreaksBySongsBefore, type PlacedBreak } from './setlist-breaks.core';
+import type { RenameBreak } from './setlist-breaks.hook';
 import { TransitionStrip } from './TransitionStrip';
 import {
   selectTransitionNote,
@@ -61,7 +62,7 @@ export interface SetlistEntriesListProps {
   readonly onOpenTransition: (leftSongId: string, rightSongId: string) => void;
   readonly breaks?: readonly PlacedBreak[] | undefined;
   readonly onAddBreakAfter?: (entryId: string) => void;
-  readonly onRenameBreak?: (breakId: string, label: string, labelSeen: string) => void;
+  readonly onRenameBreak?: RenameBreak;
   readonly onRemoveBreak?: (breakId: string) => void;
 }
 
@@ -78,7 +79,7 @@ export function SetlistEntriesList(props: SetlistEntriesListProps): JSX.Element 
       <SetlistBreakRow
         key={setlistBreak.id}
         label={setlistBreak.label}
-        onRename={(label, labelSeen) => props.onRenameBreak?.(setlistBreak.id, label, labelSeen)}
+        onRename={(...renamed) => props.onRenameBreak?.(setlistBreak.id, ...renamed)}
         onRemove={() => props.onRemoveBreak?.(setlistBreak.id)}
       />
     ));

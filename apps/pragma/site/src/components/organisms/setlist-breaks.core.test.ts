@@ -8,6 +8,7 @@ import {
   type PlacedBreak,
   selectBreakTitle,
   selectChangedLabel,
+  takeBackSentLabel,
   toOrderRows,
 } from './setlist-breaks.core';
 
@@ -53,6 +54,16 @@ describe('break labels', () => {
   it('answers the trimmed draft only when it differs from the saved label', () => {
     expect(selectChangedLabel(' Intermission ', 'Intermission')).toBeNull();
     expect(selectChangedLabel(' Tune ', 'Intermission')).toBe('Tune');
+  });
+
+  it('names again the label seen before a refused one, under the text typed since', () => {
+    expect(takeBackSentLabel({ text: 'Raffle', seen: 'Raf' }, 'Raf', 'Bar')).toEqual({
+      text: 'Raffle',
+      seen: 'Bar',
+    });
+    const typedLater = { text: 'Raffle', seen: 'Tuning' };
+    expect(takeBackSentLabel(typedLater, 'Raf', 'Bar')).toBe(typedLater);
+    expect(takeBackSentLabel(null, 'Raf', 'Bar')).toBeNull();
   });
 
   it('submits on Enter only', () => {

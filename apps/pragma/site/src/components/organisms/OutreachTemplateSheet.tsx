@@ -12,19 +12,27 @@ import { Sheet } from '../molecules/Sheet';
 
 export interface OutreachTemplateSheetProps {
   readonly template: string;
+  readonly stored: string | null;
   readonly message: string | null;
-  readonly onSave: (body: string, bodySeen: string, onRefused: () => void) => void;
+  readonly onSave: (body: string, bodySeen: string | null, onRefused: () => void) => void;
   readonly onClose: () => void;
+}
+
+interface OpenedTemplate {
+  readonly body: string;
+  readonly seen: string | null;
 }
 
 // @FollowsBlueprint route-form
 export function OutreachTemplateSheet(props: OutreachTemplateSheetProps): JSX.Element {
   const { t } = useTranslation();
+  const opened: OpenedTemplate = { body: props.template, seen: props.stored };
   const form = useForm({
-    defaultValues: { body: props.template, seen: props.template },
+    defaultValues: opened,
     onSubmit: ({ value: { body, seen }, formApi }) => {
-      formApi.setFieldValue('seen', body);
-      props.onSave(body, seen, () => formApi.setFieldValue('seen', seen));
+      const sent = body.trim();
+      formApi.setFieldValue('seen', sent);
+      props.onSave(sent, seen, () => formApi.setFieldValue('seen', seen));
     },
   });
 

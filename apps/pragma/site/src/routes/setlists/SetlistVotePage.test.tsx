@@ -212,6 +212,56 @@ describe('the setlist vote page', () => {
     });
   });
 
+  it('names the first change since a refused close and counts the others, until the member leaves', async () => {
+    const entry = { id: 'entry-0', setlistId: SETLIST_ID, songId: 'song-1', position: 0 };
+    const settings = { energy: null, keyOverride: null, capo: null, notes: '' };
+    const held = { ...entry, ...settings, lineupOverride: null };
+    const lists: Record<string, object> = { '/api/setlists/entries': { entries: [held] } };
+    stub?.restore();
+    stub = stubFetch((request) => {
+      const list = lists[new URL(request.url).pathname];
+      if (request.method === 'POST') {
+        lists['/api/setlists/entries'] = { entries: [{ ...held, notes: 'Slow', capo: 2 }] };
+        return Promise.resolve(jsonResponse({ error: 'change-conflict' }, 409));
+      }
+      return Promise.resolve(list === undefined ? answerVoteApi(request) : jsonResponse(list));
+    });
+    const client = createIsolatedQueryClient();
+    await openVotePage(client, true);
+    const openClosing = async () =>
+      fireEvent.click(await screen.findByRole('button', { name: 'Close the vote' }));
+    const readTold = () => screen.queryByText(/changed/)?.textContent;
+    await openClosing();
+    const submit = await screen.findByRole('button', { name: 'Make this the setlist' });
+    expect(readTold()).toBeUndefined();
+    fireEvent.click(submit);
+    await screen.findByRole('button', { name: 'Close the vote' });
+    act(() => seedBandList(client, 'setlistEntries', [{ ...held, notes: 'Slow', capo: 2 }]));
+    await openClosing();
+    await waitFor(() => expect(readTold()).toBe('Capo changed: So What, 1 other'));
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await openClosing();
+    await waitFor(() => expect(readTold()).toBe('Capo changed: So What, 1 other'));
+  });
+
+  it('starts the word Loading on the margin of the page', async () => {
+    stub?.restore();
+    stub = stubFetch(async () => await deferred<Response>().promise);
+    const client = createIsolatedQueryClient();
+    const opened = openVotePage(client);
+    await act(async () => {
+      seedBandList(client, 'setlists', [SETLIST]);
+      seedBandList(client, 'setlistVotes', [VOTE]);
+      seedBandList(client, 'songs', SONGS);
+      seedBandList(client, 'members', []);
+      seedBandList(client, 'me', [{ memberId: 'member-1', firstName: 'Hugo' }]);
+    });
+    await opened;
+    fireEvent.click(screen.getByRole('button', { name: 'Close the vote' }));
+    const loading = await screen.findByText('Loading…');
+    expect(loading.closest('.px-4.sm\\:px-9')).not.toBeNull();
+  });
+
   it('keeps the changes of the member closing the vote when a scored song is deleted', async () => {
     const client = await openClosingWithBothSongs();
     act(() => {

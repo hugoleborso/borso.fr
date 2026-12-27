@@ -233,6 +233,7 @@ export function BarsPage(): JSX.Element {
             {template === null ? null : (
               <OutreachTemplateAction
                 template={template}
+                stored={outreachTemplateQuery.data?.body ?? null}
                 isOpen={isTemplateOpen}
                 onOpenChange={setIsTemplateOpen}
                 saving={saveTemplate}

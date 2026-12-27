@@ -22,6 +22,7 @@ import { useLongPressDragSensors } from '../molecules/drag-sensors.hook';
 import { RecordName } from '../atoms/RecordName';
 import { SectionTabs } from '../molecules/SectionTabs';
 import type { TallySong } from './VoteTally';
+import { listChangesSince } from './vote-close-changes.core';
 import { VoteProposalRow } from './VoteProposalRow';
 
 export interface VoteClosePanelProps {
@@ -31,6 +32,7 @@ export interface VoteClosePanelProps {
   readonly addableSongs: readonly TallySong[];
   readonly targetSongCount: number;
   readonly itemsHeld: readonly ItemSeen[];
+  readonly itemsRefused: readonly ItemSeen[];
   readonly isClosing: boolean;
   readonly onClose: (closing: VoteClosing) => void;
   readonly onCancel: () => void;
@@ -46,6 +48,7 @@ export function VoteClosePanel({
   addableSongs,
   targetSongCount,
   itemsHeld,
+  itemsRefused,
   isClosing,
   onClose,
   onCancel,
@@ -63,6 +66,18 @@ export function VoteClosePanel({
   const { drop } = useDroppedOrder(keptSongIds, setKeptSongIds);
   const sensors = useLongPressDragSensors({ coordinateGetter: sortableKeyboardCoordinates });
 
+  const [firstChange, ...otherChanges] = listChangesSince(
+    itemsRefused,
+    itemsSeen,
+    songsById,
+    t('setlist.break.orderTitle'),
+  );
+  const changeSentence = [
+    firstChange === undefined ? '' : t(firstChange.key, { title: firstChange.title }),
+    otherChanges.length === 0
+      ? ''
+      : t('voting.changedSince.others', { count: otherChanges.length }),
+  ].join('');
   const isOverTarget = keptSongIds.length > targetSongCount;
   const leftOutSongs = addableSongs.filter((song) => !keptSongIds.includes(song.id));
 
@@ -75,6 +90,11 @@ export function VoteClosePanel({
             {keptSongIds.length} / {targetSongCount}
           </span>
         </header>
+        {firstChange === undefined ? null : (
+          <p className="m-0 text-meta text-danger low-phone-with-strip:leading-tight" role="status">
+            <RecordName name={changeSentence} namesInSentence={[firstChange.title]} />
+          </p>
+        )}
         {isOverTarget ? (
           <p
             className="text-meta text-ink-soft m-0 low-phone-with-strip:leading-tight"

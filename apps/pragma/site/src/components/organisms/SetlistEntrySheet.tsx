@@ -37,6 +37,7 @@ import { SongViewTabs } from '../molecules/SongViewTabs';
 import { formatDuration } from '../molecules/song-duration.utils';
 import { TextSaveStatus } from '../molecules/TextSaveStatus';
 import { SongCover } from '../molecules/SongCover';
+import { nameTextSeen } from '../../lib/form-values.utils';
 import { useEntryNoteSave } from './entry-note-save.hook';
 import { SongChartPreviews } from './SongChartPreviews';
 import { SongTakes } from './SongTakes';
@@ -125,7 +126,10 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
     save: (text, seenText) =>
       props.onSave(entry.id, {
         keyOverride: readKey(text),
-        seen: seenText === null ? 'as-shown' : { keyOverride: readKey(seenText) },
+        seen:
+          seenText === null
+            ? 'as-shown'
+            : { keyOverride: nameTextSeen(seenText, entry.keyOverride) },
       }),
   });
   const capoSave = useLatestTextSave({

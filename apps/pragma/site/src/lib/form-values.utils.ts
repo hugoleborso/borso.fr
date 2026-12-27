@@ -36,3 +36,15 @@ export function replaceOpened<Opened>(
 ): Opened | null {
   return current === opened ? next : current;
 }
+
+// @FollowsBlueprint utils-pure-module
+export function readTypedText(typed: string): string | null {
+  const text = typed.trim();
+  return text.length === 0 ? null : text;
+}
+
+// @FollowsBlueprint utils-pure-module
+export function nameTextSeen(shown: string, stored: string | null): string | null {
+  if (shown === stored) return stored;
+  return shown === '' ? null : shown;
+}

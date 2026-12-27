@@ -1,3 +1,4 @@
+import { resolveSetlistStatus } from '@domain/setlist-vote.core';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import {
@@ -151,7 +152,11 @@ export async function updateVoteSettings(
       .set({ name: sql`${setlistTable.name}` })
       .where(eq(setlistTable.id, setlistId))
       .returning({ status: setlistTable.status, targetSongCount: setlistTable.targetSongCount });
-    refuseUnseenChange(seen, settings, stored ?? {});
+    refuseUnseenChange(
+      seen,
+      settings,
+      stored === undefined ? {} : { ...stored, status: resolveSetlistStatus(stored.status) },
+    );
     const updated = await executor
       .update(setlistTable)
       .set(settings)

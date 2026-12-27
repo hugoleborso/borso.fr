@@ -17,7 +17,7 @@ const useTransitionTextDraft = createSheetDraftStore<TransitionText>();
 export interface TransitionDraft {
   readonly kept: TransitionText | null;
   readonly type: (text: string, shown: CommentSeen) => void;
-  readonly keepSent: (text: string) => TransitionText;
+  readonly keepSent: (text: string, comment: string) => TransitionText;
   readonly forgetSent: (sent: TransitionText) => void;
   readonly noteRefused: (text: string) => void;
 }
@@ -30,8 +30,8 @@ export function useTransitionDraft(songAId: string, songBId: string): Transition
   return {
     kept: draft,
     type: (text, shown) => revise((kept) => ({ text, seen: kept === null ? shown : kept.seen })),
-    keepSent: (text) => {
-      const sent = { text, seen: { comment: text } };
+    keepSent: (text, comment) => {
+      const sent = { text, seen: { comment } };
       keep(sent);
       return sent;
     },
