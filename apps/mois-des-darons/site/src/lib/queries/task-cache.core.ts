@@ -1,3 +1,4 @@
+import { ApiError } from '../api-failure.core';
 import type { Task } from './tasks.queries';
 
 const OVERDUE_VOTE_REFRESH_MILLISECONDS = 5_000;
@@ -12,6 +13,15 @@ export function writeTask(known: KnownTasks | undefined, task: Task): KnownTasks
   const isKnown = known.tasks.some(({ id }) => id === task.id);
   if (!isKnown) return { tasks: [task, ...known.tasks] };
   return { tasks: known.tasks.map((candidate) => (candidate.id === task.id ? task : candidate)) };
+}
+
+export function removeTask(known: KnownTasks | undefined, taskId: string): KnownTasks | undefined {
+  if (known === undefined) return undefined;
+  return { tasks: known.tasks.filter(({ id }) => id !== taskId) };
+}
+
+export function isTaskGone(failure: unknown): boolean {
+  return failure instanceof ApiError && failure.code === 'task-not-found';
 }
 
 export function selectRefreshDelay(tasks: readonly Task[], now: Date | null): number | false {

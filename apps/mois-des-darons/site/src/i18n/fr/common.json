@@ -59,6 +59,7 @@
     "competition-over": "Le mois est terminé.",
     "goal-locked": "Ton objectif est figé depuis le 1er janvier.",
     "task-not-found": "Cette tâche n'existe pas.",
+    "task-not-owned": "Cette tâche a été proposée par quelqu'un d'autre.",
     "task-title-ambiguous": "Plusieurs tâches portent ce titre.",
     "task-not-adopted": "Cette tâche n'est pas encore adoptée.",
     "vote-closed": "Le vote est clos.",
@@ -271,6 +272,9 @@
     "propose": "Proposer une tâche",
     "points": "points",
     "proposed-by": "Proposée par {{pseudo}}",
+    "delete": "Supprimer cette tâche",
+    "delete-question": "Supprimer cette tâche ?",
+    "remove": "Supprimer",
     "limit": {
       "label": "Limite",
       "change": "Changer la limite",

@@ -41,6 +41,7 @@ const VOTING = {
   ownVote: null,
 } as const;
 const ADMIN = {
+  memberId: 'm2',
   isAdmin: true,
   phase: 'running',
   now: new Date('2027-01-17T11:00:00.000Z'),
@@ -152,6 +153,24 @@ describe('every screen fits', () => {
     const description = screen.getByText(/Garder le reçu/u);
     expect(description.className).toContain('line-clamp-1');
     expect(description.closest('[class*=":hidden"]')).toBeNull();
+  });
+
+  it('leaves the room of the deletion to the limit while it is chosen', async () => {
+    renderScreen(
+      <TaskDetailSheet
+        task={VOTING}
+        isDone={false}
+        reader={ADMIN}
+        onDeclare={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+    const limitButton = screen.getByRole('button', { name: 'Changer la limite' });
+    expect(screen.getByRole('button', { name: 'Supprimer cette tâche' })).toBeTruthy();
+    await userEvent.click(limitButton);
+    expect(screen.queryByRole('button', { name: 'Supprimer cette tâche' })).toBeNull();
+    await userEvent.click(limitButton);
+    expect(screen.getByRole('button', { name: 'Supprimer cette tâche' })).toBeTruthy();
   });
 
   it('says one thing about a vote, the refused number before the last failure', async () => {
