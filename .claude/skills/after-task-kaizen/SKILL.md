@@ -10,7 +10,7 @@ Goal: fewer bugs, and the next feature or application ships faster, because the 
 
 ## When to invoke
 
-After each merged pull request that changed an application, `packages/shared/` or `infra/`, always in a new session. A kaizen's own pull request and a dependency bump start none.
+After each merged pull request that changed an application, `packages/shared/` or `infra/`, always in a new session. A kaizen's own pull request and a dependency bump start none. A kaizen he asks for, or one that turns up in a session at work on something else, also gets a new session through `create_session`, so the working session keeps its subject and its title.
 
 The shipping session first commits `operator-messages.md` on `claude/lessons-from-pr-<N>`, the branch the `kaizen-sweep-is-seeded` hook checks. That hook says what the file holds. Its prompt names the merged pull request and this skill, and never opens with `/`.
 
