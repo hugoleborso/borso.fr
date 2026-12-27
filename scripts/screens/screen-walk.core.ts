@@ -42,8 +42,7 @@ export function listDeclaredRoutes(sources: readonly string[]): readonly string[
 
 function listTexts(value: unknown, isLoading: boolean): readonly string[] {
   if (typeof value === 'string') return isLoading ? [value] : [];
-  if (typeof value !== 'object' || value === null) return [];
-  return Object.entries(value).flatMap(([key, inner]) =>
+  return Object.entries(value ?? {}).flatMap(([key, inner]) =>
     listTexts(inner, isLoading || key.split('.').includes('loading')),
   );
 }
