@@ -14,7 +14,7 @@ The budget, as `scripts/pr/check-pr-body.ts` holds it today:
 
 ## Steps
 
-1. **Grade the whole branch.** Run `scripts/mutate-changed.sh origin/main` in the background and kill each survivor. A fix round grades only its own lines.
+1. **Grade a branch no `/technical-validation` graded.** Run `scripts/mutate-changed.sh origin/main` in the background and kill each survivor.
 2. **Write the body file you will post.** Copy [`template.md`](./template.md) to the scratchpad as `body.md`, fill it, and end it with the attribution lines the session's reminder gives. Every section is optional, and an absent one says there was nothing. The title lives only in the call's `title` field.
 3. **Fill it from the tree, not from memory.**
    - **Decisions**: one row per ADR that a commit on the branch, a comment the diff touches or the plan references, linked from the ADR cell. A decision with no ADR keeps an empty ADR cell and a line in *Notable* saying so.

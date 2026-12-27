@@ -11,7 +11,7 @@ export const meta = {
     { title: 'Plan', detail: '/technical-conception, one agent' },
     {
       title: 'Implement',
-      detail: 'one fresh agent per plan slice, and one per fix round',
+      detail: 'one fresh agent per plan slice, one that grades them all, and one per fix round',
       model: 'opus',
     },
     {
@@ -266,7 +266,7 @@ async function integrate(phaseTitle) {
   return verdict;
 }
 
-async function implement(task, previousReport, patch) {
+async function implement(task, previousReport, patch, gradedFrom) {
   const label = labelFor('implementation');
   const result = await agent(
     [
@@ -280,8 +280,13 @@ async function implement(task, previousReport, patch) {
       '- before writing code, name the goal, the smallest change that meets it, and the data shape with its organising structure;',
       '- before a new file, run `scripts/blueprint.sh show <id>` with the blueprint id the plan names for it, copy that shape and mark the code `// @FollowsBlueprint <id>`. The commit refuses a new unmarked file under apps/ in a layer whose files mostly carry a marker;',
       '- a hook checks the page after each `agent-browser screenshot` of changed UI. When it prints `[page-health]`, the slice is not done;',
-      `- test only what changed, with \`pnpm --filter ${workspace} exec vitest run --project core --changed ${work.head} --coverage\` and, for an api/ or domain/ change, \`pnpm --filter ${workspace} run test:e2e --changed ${work.head}\`. Then kill each survivor of \`scripts/mutate-changed.sh ${work.head}\`, run with run_in_background;`,
-      '- the lint gate has two halves and you run both on the files you changed: `pnpm exec oxlint --type-aware <files>` and `node_modules/.bin/oxfmt --check <files>`.',
+      `- test only what changed, with \`pnpm --filter ${workspace} exec vitest run --project core --changed ${work.head} --coverage\`, for an api/ or domain/ change \`pnpm --filter ${workspace} run test:e2e --changed ${work.head}\`, and for a screen that a file of the app's browser/ folder measures, \`pnpm --filter ${workspace} run test:browser <that file>\`;`,
+      '- to pick a number, such as a size, a scale or a weight, compute what every candidate gives in one script, then run the test once, on the one you keep;',
+      ...(gradedFrom
+        ? [
+            `- kill each survivor of \`scripts/mutate-changed.sh ${gradedFrom}\`, run with run_in_background.`,
+          ]
+        : []),
       '',
       `A decision reserved for the operator stops you: a new third-party dependency or external service, a new secret, a new obligation to a third party visible in prod, a schema column driven by an external service, or any scope beyond the ratified spec. Commit what is done, write the trigger to state.json as pendingAdr, and return status blocked with next.kind escalate and next.reason "${ADR_TRIGGER}: <the decision>".`,
       'A product call returns status question with next.kind answer-needed, the question and its options.',
@@ -337,16 +342,23 @@ if (firstStage <= STAGES.indexOf('implement')) {
   phase('Implement');
   const done = firstStage === STAGES.indexOf('implement') ? start.slicesDone : 0;
   for (let index = done; index < work.slices.length; index += 1) {
-    const isLast = index === work.slices.length - 1;
     const verdict = await implement(
       `Implement slice ${index + 1} of ${work.slices.length} of the plan, and nothing beyond it: ${work.slices[index]}`,
       '',
-      { slicesDone: index + 1, stage: isLast ? 'technical' : 'implement' },
+      { slicesDone: index + 1, stage: 'implement' },
     );
     log(`slice ${index + 1}/${work.slices.length}: ${verdict.status}, ${verdict.summary}`);
     const exit = exitFor(verdict, 'needs-operator');
     if (exit) return leave(exit, 'Implement');
   }
+  const graded = await implement(
+    'Every slice of the plan is built, and none has run the mutation tests. Run them on the whole branch, as the last point of the list below says, and change nothing else.',
+    '',
+    { stage: 'technical' },
+    'origin/main',
+  );
+  const exit = exitFor(graded, 'needs-operator');
+  if (exit) return leave(exit, 'Implement');
 }
 
 const VALIDATIONS = {
@@ -473,6 +485,7 @@ async function fix(kind, reviewed, patch) {
     `Fix round after the ${kind} validation. Take each FAIL row, each finding and each question of the report. Fix it, or dismiss it with a concrete reason in a commit message. The spec, the plan and the gates already answer most questions: return one only for a product call none of them decides. Before editing a file, read that file against the \`reviewer\` bullets of docs/standards/ and fix what else you find, because the next run reads only the commits after this one.`,
     reviewed.report,
     { [kind]: { ...reviewed, ...patch } },
+    work.head,
   );
   return exitFor(round, 'needs-operator');
 }

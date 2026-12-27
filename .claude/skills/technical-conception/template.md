@@ -38,7 +38,7 @@ Delete the block-quoted prompt under each heading once the section is written.
 
 > *Numbered, reproducible, verifiable. Gates that need human judgement are listed as `human:`.*
 
-> *Generator `--check` gates (architecture-graph, blueprint, convention-drift, `reports.sh`) are not pre-flight gates, and neither are `pnpm install`, typecheck, lint or knip. Pre-commit, pre-push and CI already run them. A plan copied from an older plan drops them.*
+> *Generator `--check` gates (architecture-graph, blueprint, convention-drift, `reports.sh`) are not pre-flight gates, and neither are `pnpm install`, typecheck, lint, knip, mutation or a whole test suite. The flow and CI already run them. A plan copied from an older plan drops them.*
 
 1. `pnpm --filter <pkg> build`.
 2. <feature-specific checks, one per line>.
