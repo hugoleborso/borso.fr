@@ -3,7 +3,7 @@ import { listPresent } from '../../lib/optional.utils';
 import type { useToggleFollow } from '../../lib/queries/follows.queries';
 import type { useApplyPushBell } from '../../lib/queries/push.queries';
 import { ErrorText } from '../atoms/ErrorText';
-import { type LiveAction, selectLiveFailureKey } from './live-feed.core';
+import { type LiveAction, selectLiveFailureKey } from './live-failure.core';
 
 interface LiveFailureProps {
   readonly latestAction: LiveAction;

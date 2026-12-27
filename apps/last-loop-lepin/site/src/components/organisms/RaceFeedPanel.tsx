@@ -1,5 +1,6 @@
 import { WhenRead } from '../molecules/WhenRead';
-import type { LiveAction, LiveFeedEntry } from './live-feed.core';
+import type { LiveAction } from './live-failure.core';
+import type { LiveFeedEntry } from './live-feed.core';
 import { LiveFeed } from './LiveFeed';
 import { PushAlertToggle } from './PushAlertToggle';
 

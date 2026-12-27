@@ -16,7 +16,8 @@ import {
 import { EditionAnnouncement } from '../components/organisms/EditionAnnouncement';
 import { FollowedRunnersStrip } from '../components/organisms/FollowedRunnersStrip';
 import { FollowSheet } from '../components/organisms/FollowSheet';
-import { buildLiveFeed, type LiveAction } from '../components/organisms/live-feed.core';
+import type { LiveAction } from '../components/organisms/live-failure.core';
+import { buildLiveFeed } from '../components/organisms/live-feed.core';
 import { LiveFailure } from '../components/organisms/LiveFailure';
 import { LiveTabs } from '../components/organisms/LiveTabs';
 import { LiveTicker } from '../components/organisms/LiveTicker';
@@ -84,8 +85,7 @@ export function SpectatorPage() {
   const [latestAction, setLatestAction] = useState<LiveAction>('follow');
   const sheetBell = useApplyPushBell();
   const liveAction = { latestAction, onAttempt: setLatestAction, sheetBell };
-  const signedIn = useSignedInAccount();
-  const account = signedIn.data?.account ?? null;
+  const account = useSignedInAccount().data?.account ?? null;
   const myRegistration = useMyRegistration(racingSlug, account !== null);
   const [chosenSlug, setChosenSlug] = useState<string | null>(null);
   const [punchingRunner, setPunchingRunner] = useState<RankedRunnerDto | null>(null);

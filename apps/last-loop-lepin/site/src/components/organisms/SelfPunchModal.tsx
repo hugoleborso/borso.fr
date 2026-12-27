@@ -5,7 +5,7 @@ import { useSignedInAccount } from '../../lib/queries/auth';
 import { useSelfPunch } from '../../lib/queries/punches';
 import { useMyRegistration } from '../../lib/queries/registration.queries';
 import type { RankedRunnerDto, TeamMemberDto } from '../../lib/race.types';
-import type { LiveAction } from './live-feed.core';
+import type { LiveAction } from './live-failure.core';
 import {
   initialSelfPunchState,
   nextStep,

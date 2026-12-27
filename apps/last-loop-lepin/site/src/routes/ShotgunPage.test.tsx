@@ -107,6 +107,20 @@ function openPageWhoseLicenceAnotherDeviceFills(): void {
   );
 }
 
+function isRoomGiven(): boolean {
+  return document.querySelector("[data-refusal^='common.changed-meanwhile']") !== null;
+}
+
+function stubRefusedAlerts() {
+  const refusedPermission = {
+    permission: 'default',
+    requestPermission: async () => Promise.resolve('default'),
+  };
+  vi.stubGlobal('PushManager', vi.fn());
+  vi.stubGlobal('Notification', refusedPermission);
+  Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: {} });
+}
+
 // @FollowsBlueprint test-component-render
 describe('ShotgunPage', () => {
   beforeEach(async () => {
@@ -184,16 +198,21 @@ describe('ShotgunPage', () => {
       registration: HOLDING,
       claimDeadline: FAR_FUTURE,
       button: english.shotgun.profile.save,
+      nextAction: english.shotgun.claim.submit,
+      nextRefusal: english.registration.error['claim-token-invalid'],
     },
     {
       form: 'the bib',
       registration: null,
       claimDeadline: SETTINGS.shotgunOpensAt,
       button: english.shotgun.submit,
+      nextAction: english.push.bell['off-registration'],
+      nextRefusal: english.push.failed,
     },
   ])(
     'takes the room of a detail changed meanwhile in $form from the list of the clicks, and from it alone',
-    async ({ registration, claimDeadline, button }) => {
+    async ({ registration, claimDeadline, button, nextAction, nextRefusal }) => {
+      stubRefusedAlerts();
       const click = { ...CLICK, claimDeadline };
       localStorage.setItem(UNCLAIMED_REQUESTS_STORAGE_KEY, JSON.stringify([click]));
       const refusals = [
@@ -203,6 +222,9 @@ describe('ShotgunPage', () => {
       vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
         const { pathname } = new URL(input instanceof Request ? input.url : input, 'http://test');
         if (pathname.endsWith('/lookup')) return Response.json({ unclaimedRequests: [click] });
+        if (pathname.endsWith('/claim')) {
+          return Response.json({ error: 'claim-token-invalid' }, { status: 403 });
+        }
         if (init?.method === 'PUT') return Response.json(refusals.shift(), { status: 409 });
         if (pathname === '/api/me/profile') return Response.json({ profile: WITHOUT_LICENCE });
         if (pathname === '/api/me/registration') return Response.json({ registration });
@@ -226,25 +248,20 @@ describe('ShotgunPage', () => {
       expect(list.className).toContain(`${given}min-h-[48px]`);
       expect(list.parentElement?.className).toContain(`${given}shrink-[999]`);
       const save = screen.getByRole('button', { name: button });
-      const isRoomGiven = () =>
-        list.closest(":has([data-refusal^='common.changed-meanwhile'])") !== null;
       await userEvent.click(save);
       await screen.findByText(english.registration.error['request-withdrawn']);
       expect(isRoomGiven()).toBe(false);
       await userEvent.click(save);
       await screen.findByText(/^Changed meanwhile/);
       expect(isRoomGiven()).toBe(true);
+      await userEvent.click(screen.getByRole('button', { name: nextAction }));
+      await screen.findByText(nextRefusal);
+      expect(isRoomGiven()).toBe(false);
     },
   );
 
   it('shows the latest failure alone between the alerts and the bib', async () => {
-    const refusedPermission = {
-      permission: 'default',
-      requestPermission: async () => Promise.resolve('default'),
-    };
-    vi.stubGlobal('PushManager', vi.fn());
-    vi.stubGlobal('Notification', refusedPermission);
-    Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: {} });
+    stubRefusedAlerts();
     vi.stubGlobal('fetch', async (input: string | URL | Request) => {
       const { pathname } = new URL(input instanceof Request ? input.url : input, 'http://test');
       if (pathname === '/api/auth/me') return Response.json({ account: null });

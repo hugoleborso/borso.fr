@@ -17,7 +17,7 @@ import { formatRank } from '../molecules/leaderboard-chip.utils';
 import { StandingMark } from '../molecules/StandingMark';
 import { FollowAlertSwitch } from './FollowAlertSwitch';
 import { FollowStar } from './FollowStar';
-import type { LiveAction } from './live-feed.core';
+import type { LiveAction } from './live-failure.core';
 import { listFollowedRunners } from './runner-focus.core';
 import { filterRunnerList } from './runner-list.core';
 
