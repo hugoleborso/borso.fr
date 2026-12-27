@@ -16,7 +16,7 @@
     "preview": "vite preview",
     "lint": "../../scripts/lint-workspace.sh",
     "typecheck": "tsc -p tsconfig.cdk.json --noEmit && tsc -p tsconfig.sw.json --noEmit && tsc --noEmit",
-    "test:core": "vitest run --project core",
+    "test:core": "vitest run --project core --project core-ungated",
     "test:e2e": "DATABASE_URL=$(../../scripts/local-postgres.sh start archipel) vitest run --project back-e2e",
     "test:browser": "../../scripts/browser/playwright-browsers.sh > /dev/null && vitest run --config vitest.browser.config.ts",
     "test:full-suite": "pnpm run test:core && pnpm run test:e2e",

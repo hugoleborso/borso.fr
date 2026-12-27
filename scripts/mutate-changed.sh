@@ -87,7 +87,9 @@ fi
 # (docs/dantotsus/a-config-change-no-mutation-run-read.md). A changed `mutate`
 # glob also mutates the files it newly selects, because a dry run scores nothing
 # (docs/dantotsus/the-full-suite-that-mutated-hooks-gated-on-change-only.md).
-# The shared Stryker files reach every workspace.
+# The shared Stryker files reach every workspace. A `vitest.config` runs nothing
+# where `stryker.config.js` names the mutation config instead, since Stryker never
+# opens it there.
 if echo "$changed" | grep -qxE 'stryker\.shared\.js|stryker-zero-test-guard\.js'; then
   setup_workspaces=$(find . -maxdepth 3 -name stryker.config.js -not -path '*/node_modules/*' |
     sed -E 's|^\./||; s|/?stryker\.config\.js$||; s|^$|.|')
@@ -96,7 +98,11 @@ else
     { grep -E '(^|/)(stryker\.config\.js|vitest(\.mutation|\.timeout)?\.config\.[cm]?[jt]s)$' || true; } |
     while read -r config; do
       workspace=$(dirname "$config")
-      if [ -f "$workspace/stryker.config.js" ]; then echo "$workspace"; fi
+      [ -f "$workspace/stryker.config.js" ] || continue
+      case "$(basename "$config")" in
+        vitest.config.*) grep -q 'configFile:.*vitest\.mutation\.config' "$workspace/stryker.config.js" && continue ;;
+      esac
+      echo "$workspace"
     done)
 fi
 setup_workspaces=$(echo "$setup_workspaces" | sed '/^$/d' | sort -u)

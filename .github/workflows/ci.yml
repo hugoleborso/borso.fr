@@ -2,7 +2,9 @@
 # on every PR and every push to main.
 #
 # `app-tests` runs one job per changed app, with a Postgres of its own. Pragma's
-# end-to-end suites are jobs apart, to keep each inside the five-minute budget.
+# ungated and end-to-end suites are jobs apart, to keep each inside the
+# five-minute budget. The account runs 20 jobs at once, so a new job makes
+# another one wait on the pull request that reaches every app.
 # `mutation` runs on pull requests only. `commitlint` also holds the type check
 # and two package suites, so it runs on main too, without its pull request steps.
 
@@ -325,14 +327,32 @@ jobs:
       # script pre-push runs. `--coverage` applies the per-file thresholds of
       # scripts/vitest-coverage-gate.ts, and the last reporter fails on one test
       # file the other workers wait for.
+      #
+      # Archipel and pragma collect coverage over their `core` project alone,
+      # the tests of the gated files. Their other pure tests are the
+      # `core-ungated` project, which runs without it: V8 counting blocks nearly
+      # doubled the time of archipel's tests, and no threshold needs them.
       - name: Pure suites and the per-file coverage gate
         run: >-
-          pnpm --filter "@borso-app/$APP" run test:core --coverage
+          pnpm --filter "@borso-app/$APP"
+          ${{ contains(fromJson('["archipel", "pragma"]'), matrix.app) && 'exec vitest run --project core' || 'run test:core' }}
+          --coverage
           --reporter=default --reporter=github-actions
           --reporter=../../scripts/test-file-share.setup.ts
+      - name: Pure suites that hold no gated file
+        if: matrix.app == 'archipel'
+        run: >-
+          pnpm --filter "@borso-app/$APP" exec vitest run --project core-ungated
+          --reporter=default --reporter=github-actions
+          --reporter=../../scripts/test-file-share.setup.ts
+      # Of pragma's two database suites, the assistants' one (the OAuth server,
+      # the MCP endpoint and every `*-tools.controller.test.ts`) runs here and
+      # `back-e2e` in a job of its own.
       - name: Back-end end-to-end suite
-        if: hashFiles(format('apps/{0}/api/**', matrix.app)) != '' && matrix.app != 'pragma'
-        run: pnpm --filter "@borso-app/$APP" exec vitest run --project back-e2e
+        if: hashFiles(format('apps/{0}/api/**', matrix.app)) != ''
+        run: >-
+          pnpm --filter "@borso-app/$APP" exec vitest run
+          --project ${{ matrix.app == 'pragma' && 'back-e2e-assistants' || 'back-e2e' }}
 
   # pragma's back-e2e suite, beside its pure ones. Each Vitest worker has a
   # database of its own, cloned from the migrated one, so files run in parallel.
@@ -370,36 +390,19 @@ jobs:
       - name: Back-end end-to-end suite
         run: pnpm --filter @borso-app/pragma exec vitest run --project back-e2e
 
-  # pragma's assistant suites (the OAuth server, the MCP endpoint and every
-  # `*-tools.controller.test.ts`) form the `back-e2e-assistants` project in
-  # apps/pragma/vitest.config.ts, which the `back-e2e` project excludes. They
-  # run here, beside `app-tests (pragma)`, with a Postgres of their own: in one
-  # job together the two suites are inferred to run past five minutes. No
-  # coverage is collected by either database suite; the per-file thresholds hold
-  # over the `core` project, which stays whole in `app-tests (pragma)`.
-  app-tests-pragma-assistants:
-    name: app-tests (pragma-assistants)
+  # pragma's pure tests that belong to no gated file, its component and page tests
+  # above all. They need no Postgres and collect no coverage, so the two shards
+  # leave no report to merge: `app-tests (pragma)` judges every gated file.
+  app-tests-pragma-ungated:
+    name: app-tests (pragma-ungated) (${{ matrix.shard }})
     needs: detect
     if: contains(fromJson(needs.detect.outputs.apps), 'pragma')
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: app
-          POSTGRES_PASSWORD: app
-          POSTGRES_DB: app
-        ports:
-          - 5432:5432
-        options: >-
-          --tmpfs /var/lib/postgresql/data
-          --health-cmd "pg_isready -U app"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      DATABASE_URL: postgres://app:app@localhost:5432/app
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/2', '2/2']
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -408,8 +411,12 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Assistant end-to-end suite
-        run: pnpm --filter @borso-app/pragma exec vitest run --project back-e2e-assistants
+      - name: Pure suites that hold no gated file
+        run: >-
+          pnpm --filter @borso-app/pragma exec vitest run --project core-ungated
+          --shard=${{ matrix.shard }}
+          --reporter=default --reporter=github-actions
+          --reporter=../../scripts/test-file-share.setup.ts
 
   # Stryker on the gated files the pull request changes. It ran in pre-push
   # until 2026-10-29, where it took 194 s of one 244 s push.
@@ -537,15 +544,12 @@ jobs:
 
   # The band's rows and its waiting changes in real engines: they survive a
   # browser that closes with no network, which jsdom has no disk to show. WebKit
-  # is the engine of the iPhones, and no agent container holds it. The filter
-  # sits on the steps, as above.
+  # is the engine of the iPhones, and no agent container holds it. Both engines
+  # share one runner, because each job counts against the account's 20. The
+  # filter sits on the steps, as above.
   pragma-band:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -568,12 +572,18 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
         if: steps.filter.outputs.band == 'true'
-      - run: pnpm --filter @borso-app/pragma exec playwright install --with-deps ${{ matrix.engine }}
+      - run: pnpm --filter @borso-app/pragma exec playwright install --with-deps chromium webkit
         if: steps.filter.outputs.band == 'true'
-      - run: pnpm --filter @borso-app/pragma run test:browser
+      - name: The band in Chromium
+        run: pnpm --filter @borso-app/pragma run test:browser
         if: steps.filter.outputs.band == 'true'
         env:
-          PRAGMA_BROWSER_ENGINE: ${{ matrix.engine }}
+          PRAGMA_BROWSER_ENGINE: chromium
+      - name: The band in WebKit
+        run: pnpm --filter @borso-app/pragma run test:browser
+        if: ${{ !cancelled() && steps.filter.outputs.band == 'true' }}
+        env:
+          PRAGMA_BROWSER_ENGINE: webkit
 
   deck-content:
     runs-on: ubuntu-latest
