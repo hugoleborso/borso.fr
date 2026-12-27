@@ -4,9 +4,8 @@ import { ErrorText } from '../atoms/ErrorText';
 import { type AdminErrorMessage, selectShownNames } from './admin-errors.core';
 
 const TEXT_CLASS_BY_NAME_SIZE: Readonly<Record<NameSize, string>> = {
-  regular:
-    'short:-my-0.5 sideways:-my-1 short:font-display! short:text-[11px]! short:leading-none!',
-  long: 'short:-my-0.5 font-display! text-[11px]! leading-none!',
+  regular: 'short:-mt-0.75 short:-mb-px short:font-display! short:text-[11px]! short:leading-none!',
+  long: 'short:-mt-0.75 short:-mb-px font-display! text-[11px]! leading-none!',
 };
 
 interface AdminFailureProps {
