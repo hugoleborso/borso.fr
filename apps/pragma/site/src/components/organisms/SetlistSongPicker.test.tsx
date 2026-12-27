@@ -159,6 +159,34 @@ describe('the Add songs sheet', () => {
     });
   });
 
+  it('counts and sends only the picks still in the list once a picked song is deleted', () => {
+    const props = buildProps();
+    const { rerender } = render(<SetlistSongPicker {...props} />);
+    fireEvent.click(checkbox('Jolene'));
+    fireEvent.click(checkbox('Dreams'));
+    const songs = props.songs.filter(({ id }) => id !== 'jolene');
+    rerender(
+      <QueryClientProvider client={createIsolatedQueryClient()}>
+        <SetlistSongPicker {...props} songs={songs} />
+      </QueryClientProvider>,
+    );
+    expect(checkbox('Dreams').getAttribute('aria-checked')).toBe('true');
+    expect(checkbox('Dreams').textContent).toContain('1');
+    fireEvent.click(screen.getByRole('button', { name: 'Add 1 song' }));
+    expect(batch.mutateAsync).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ songIds: ['dreams'] }),
+    );
+  });
+
+  it('keeps the picks while the songs are unread', () => {
+    const props = buildProps();
+    const first = render(<SetlistSongPicker {...props} />);
+    fireEvent.click(checkbox('Jolene'));
+    first.unmount();
+    render(<SetlistSongPicker {...props} songs={[]} areSongsRead={false} />);
+    expect(screen.getByRole('button', { name: 'Add 1 song' })).toBeTruthy();
+  });
+
   it('empties the search after a pick, so the next title is typed straight away', () => {
     render(<SetlistSongPicker {...buildProps()} />);
     const search = screen.getByRole('searchbox');

@@ -52,8 +52,7 @@ const MINUTE_MS = SECONDS_PER_MINUTE * MILLISECONDS_PER_SECOND;
 const HOUR_MS = MINUTES_PER_HOUR * MINUTE_MS;
 const RACE_DURATION_HOURS = 16;
 const SURVIVOR_RACE_STARTED_HOURS_AGO = -3;
-const TOP_RACE_STARTED_HOURS_AGO = -1;
-const TOP_OVERSHOOT_MINUTES = 2;
+const TOP_RACE_STARTED_MINUTES_AGO = 62;
 const FINISHED_RACE_ENDED_MINUTES_AGO = 5;
 const SURVIVOR_LOOP_COUNT = 5;
 const CHASER_LOOP_COUNT = 3;
@@ -133,8 +132,7 @@ function planRaceDownToOneSurvivor(now: Date): SeedPlan {
 }
 
 function planTopWithDidNotFinishCandidates(now: Date): SeedPlan {
-  const alignedStart = alignedToTopOfHour(now, TOP_RACE_STARTED_HOURS_AGO);
-  const startsAt = new Date(alignedStart.getTime() - TOP_OVERSHOOT_MINUTES * MINUTE_MS);
+  const startsAt = new Date(now.getTime() - TOP_RACE_STARTED_MINUTES_AGO * MINUTE_MS);
   const endsAt = offsetFromStart(startsAt, RACE_DURATION_HOURS);
   return {
     raceWindow: { startsAt, endsAt, status: 'live' },

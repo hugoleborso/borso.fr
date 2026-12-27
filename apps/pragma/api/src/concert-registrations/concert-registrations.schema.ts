@@ -1,8 +1,6 @@
 import { pgTable, text, timestamp, unique, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { hasAnyField } from '../helpers/persistence/partial-update.utils';
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
-
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 import { CONCERT_PRIZE_ICONS } from '@domain/concert-prize.core';
 import {
   CONCERT_PRIZE_LABEL_MAX_LENGTH,
@@ -74,8 +72,7 @@ export const announcementPatchSchema = z
     prizeIcon: z.enum(CONCERT_PRIZE_ICONS).optional(),
     seen: seenValuesSchema.optional(),
   })
-  .strict()
-  .refine(hasAnyField, { message: 'nothing to update' });
+  .strict();
 
 export const posterUploadSchema = z
   .object({

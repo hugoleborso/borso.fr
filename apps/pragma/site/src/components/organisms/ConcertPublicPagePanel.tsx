@@ -7,6 +7,7 @@ import { Button as PressableButton, FileTrigger } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { API_BASE } from '../../lib/api.client';
+import { readTypedText, selectTypedFields } from '../../lib/form-values.utils';
 import { useIsOnline } from '../../lib/online-status.hook';
 import {
   useConcertAnnouncement,
@@ -16,7 +17,6 @@ import {
 } from '../../lib/queries/concert-announcement.queries';
 import {
   findPosterFileRefusal,
-  normaliseMessage,
   POSTER_FILE_TYPES,
   type PosterRefusalKey,
   PRIZE_LABEL_MAX_LENGTH,
@@ -50,30 +50,48 @@ const announcementFormSchema = z.object({
   prizeLabel: z.string().max(PRIZE_LABEL_MAX_LENGTH),
   prizeIcon: z.enum(CONCERT_PRIZE_ICONS),
   message: z.string().max(PUBLIC_MESSAGE_MAX_LENGTH),
+  seen: z.object({
+    prizeLabel: z.string().nullable(),
+    prizeIcon: z.enum(CONCERT_PRIZE_ICONS),
+    message: z.string().nullable(),
+  }),
 });
 
 export interface ConcertPublicPagePanelProps {
   readonly sessionId: string;
 }
 
-interface AnnouncementValues {
-  readonly prizeLabel: string;
+interface StoredAnnouncement {
+  readonly prizeLabel: string | null;
   readonly prizeIcon: ConcertPrizeIcon;
-  readonly message: string;
+  readonly message: string | null;
 }
 
 interface AnnouncementFormProps {
-  readonly initialValues: AnnouncementValues;
-  readonly onSave: (values: AnnouncementValues) => void;
+  readonly stored: StoredAnnouncement;
+  readonly onSave: (sent: StoredAnnouncement, seen: StoredAnnouncement) => Promise<unknown>;
 }
 
 // @FollowsBlueprint route-form
-function AnnouncementForm({ initialValues, onSave }: AnnouncementFormProps): JSX.Element {
+function AnnouncementForm({ stored, onSave }: AnnouncementFormProps): JSX.Element {
   const { t } = useTranslation();
   const form = useForm({
-    defaultValues: initialValues,
+    defaultValues: {
+      prizeLabel: stored.prizeLabel ?? '',
+      prizeIcon: stored.prizeIcon,
+      message: stored.message ?? '',
+      seen: stored,
+    },
     validators: { onChange: announcementFormSchema },
-    onSubmit: ({ value }) => onSave(value),
+    onSubmit: ({ value: { prizeLabel, prizeIcon, message, seen }, formApi }) => {
+      const sent = {
+        prizeLabel: readTypedText(prizeLabel),
+        prizeIcon,
+        message: readTypedText(message),
+      };
+      formApi.setFieldValue('seen', sent);
+      onSave(sent, seen).catch(() => formApi.setFieldValue('seen', seen));
+    },
   });
   return (
     <form
@@ -170,14 +188,11 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
     removePoster.mutate({ sessionId });
   };
 
-  const saveAnnouncement = (values: AnnouncementValues): void => {
-    save.mutate({
-      sessionId,
-      prizeLabel: normaliseMessage(values.prizeLabel),
-      prizeIcon: values.prizeIcon,
-      message: normaliseMessage(values.message),
-    });
-  };
+  const saveAnnouncement = async (
+    sent: StoredAnnouncement,
+    seen: StoredAnnouncement,
+  ): Promise<unknown> =>
+    await save.mutateAsync({ sessionId, ...selectTypedFields(sent, seen), seen });
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2.5 low-phone:gap-1">
@@ -254,10 +269,10 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
         >
           {announcement.data === undefined ? null : (
             <AnnouncementForm
-              initialValues={{
-                prizeLabel: announcement.data.prizeLabel ?? '',
+              stored={{
+                prizeLabel: announcement.data.prizeLabel,
                 prizeIcon: announcement.data.prizeIcon,
-                message: announcement.data.message ?? '',
+                message: announcement.data.message,
               }}
               onSave={saveAnnouncement}
             />

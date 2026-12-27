@@ -34,7 +34,6 @@ describe('runner.service', () => {
   it('createRunner inserts + listRunners returns it', async () => {
     const runner = await createRunner({
       editionSlug: 'lepin-2026',
-      slug: 'alice',
       displayName: 'Alice',
       bib: 1,
     });
@@ -46,51 +45,37 @@ describe('runner.service', () => {
   it('createRunner defaults photoKey + bib to null', async () => {
     const runner = await createRunner({
       editionSlug: 'lepin-2026',
-      slug: 'bob',
       displayName: 'Bob',
     });
     expect(runner.photoKey).toBeNull();
     expect(runner.bib).toBeNull();
   });
 
-  it('createRunner throws RunnerAlreadyExistsError on duplicate slug', async () => {
-    await createRunner({
-      editionSlug: 'lepin-2026',
-      slug: 'carla',
-      displayName: 'Carla',
-    });
-    await expect(
-      createRunner({
-        editionSlug: 'lepin-2026',
-        slug: 'carla',
-        displayName: 'Carla again',
-      }),
-    ).rejects.toBeInstanceOf(RunnerAlreadyExistsError);
-  });
-
-  it('createRunner answers RunnerAlreadyExistsError to the second of two simultaneous creates', async () => {
+  it('createRunner gives two runners of one name, created at once, two slugs', async () => {
     await openConnectionsForConcurrentRequests();
-    const draft = { editionSlug: 'lepin-2026', slug: 'dora', displayName: 'Dora' };
+    const draft = { editionSlug: 'lepin-2026', displayName: 'Dora' };
 
-    const outcomes = await runWithWritesToTableHeld(
+    const created = await runWithWritesToTableHeld(
       'runners',
       2,
-      async () => await Promise.allSettled([createRunner(draft), createRunner(draft)]),
+      async () => await Promise.all([createRunner(draft), createRunner(draft)]),
     );
 
-    const refusals = outcomes.flatMap((outcome): unknown[] =>
-      outcome.status === 'rejected' ? [outcome.reason] : [],
-    );
-    expect(refusals).toHaveLength(1);
-    expect(refusals[0]).toBeInstanceOf(RunnerAlreadyExistsError);
-    expect(await listRunners('lepin-2026')).toHaveLength(1);
+    expect(created.map((runner) => runner.slug).toSorted()).toEqual(['dora', 'dora-2']);
+    expect(await listRunners('lepin-2026')).toHaveLength(2);
+  });
+
+  it('createRunner answers RunnerAlreadyExistsError once a name has no slug left', async () => {
+    const draft = { editionSlug: 'lepin-2026', displayName: 'Dora' };
+    for (let index = 0; index < 50; index += 1) await createRunner(draft);
+    await expect(createRunner(draft)).rejects.toBeInstanceOf(RunnerAlreadyExistsError);
   });
 
   it('createRunner answers RunnerBibTakenError to the second of two simultaneous creates of one bib', async () => {
     await openConnectionsForConcurrentRequests();
     const drafts = [
-      { editionSlug: 'lepin-2026', slug: 'emma', displayName: 'Emma', bib: 7 },
-      { editionSlug: 'lepin-2026', slug: 'fred', displayName: 'Fred', bib: 7 },
+      { editionSlug: 'lepin-2026', displayName: 'Emma', bib: 7 },
+      { editionSlug: 'lepin-2026', displayName: 'Fred', bib: 7 },
     ];
 
     const outcomes = await runWithWritesToTableHeld(
@@ -108,8 +93,8 @@ describe('runner.service', () => {
   });
 
   it('createRunner lets several runners of one edition carry no bib', async () => {
-    await createRunner({ editionSlug: 'lepin-2026', slug: 'gina', displayName: 'Gina' });
-    await createRunner({ editionSlug: 'lepin-2026', slug: 'hugo', displayName: 'Hugo' });
+    await createRunner({ editionSlug: 'lepin-2026', displayName: 'Gina' });
+    await createRunner({ editionSlug: 'lepin-2026', displayName: 'Hugo' });
     expect(await listRunners('lepin-2026')).toHaveLength(2);
   });
 
@@ -118,7 +103,7 @@ describe('runner.service', () => {
   });
 
   it('createConfirmedRunner gives the lowest free solo bib, and relay bibs after the relay offset', async () => {
-    await createRunner({ editionSlug: 'lepin-2026', slug: 'ida', displayName: 'Ida', bib: 1 });
+    await createRunner({ editionSlug: 'lepin-2026', displayName: 'Ida', bib: 1 });
     const solo = await confirmRunner({
       editionSlug: 'lepin-2026',
       displayName: 'Camille Roux',
@@ -174,7 +159,7 @@ describe('runner.service', () => {
 
   it('createConfirmedRunner refuses when every bib of the range is taken', async () => {
     for (let bib = 1001; bib < 2000; bib += 1) {
-      await createRunner({ editionSlug: 'lepin-2026', slug: `r${bib}`, displayName: 'R', bib });
+      await createRunner({ editionSlug: 'lepin-2026', displayName: `R${bib}`, bib });
     }
     await expect(
       confirmRunner({

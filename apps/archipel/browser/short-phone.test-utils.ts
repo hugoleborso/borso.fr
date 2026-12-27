@@ -3,7 +3,7 @@ import { makeFixtureSettings } from '@site/components/organisms/board-fixtures.c
 import type { PlayerView } from '@site/lib/account/account.queries';
 import type { StatisticsAnswer } from '@site/lib/history/history.queries';
 import type { Browser, Page } from 'playwright';
-import type { ViewportSize } from './browser-table.test-utils';
+import { type ViewportSize, waitUntilStill } from './browser-table.test-utils';
 
 const MISSING_STATUS = 404;
 const REFUSED_STATUS = 409;
@@ -20,6 +20,13 @@ const GUEST: PlayerView = {
   isGuest: true,
   email: null,
   signInMethods: [],
+};
+
+const LONGEST_EMAIL_OWNER: PlayerView = {
+  ...GUEST,
+  isGuest: false,
+  email: `${'w'.repeat(64)}@${'w'.repeat(178)}.fr`,
+  signInMethods: ['password'],
 };
 
 const STATISTICS: StatisticsAnswer = {
@@ -63,7 +70,6 @@ const STATISTICS: StatisticsAnswer = {
 const ANSWERS: Readonly<Record<string, { readonly status?: number; readonly json: unknown }>> = {
   '/api/config': { json: { websocketUrl: null } },
   '/api/accounts/config': { json: { googleClientId: 'client' } },
-  '/api/me': { json: { player: GUEST } },
   '/api/accounts/sign-up': { status: REFUSED_STATUS, json: { error: 'email-taken' } },
   '/api/games/KX7PQ/statistics': { json: STATISTICS },
   '/api/games/KX7PQ/replay': {
@@ -82,6 +88,7 @@ const pressUntilGone = async (page: Page, name: string) => {
 export const SCREENS: readonly {
   readonly name: string;
   readonly path: string;
+  readonly player?: PlayerView;
   readonly prepare?: (page: Page) => Promise<void>;
 }[] = [
   { name: 'the rules of a new game', path: 'new' },
@@ -105,12 +112,14 @@ export const SCREENS: readonly {
       await page.getByRole('alert').first().waitFor();
     },
   },
+  { name: 'a profile with the longest address', path: 'account', player: LONGEST_EMAIL_OWNER },
   { name: 'the dice of a finished game', path: 'history/KX7PQ/stats' },
   {
     name: 'the exchanges of a finished game',
     path: 'history/KX7PQ/stats',
     prepare: async (page) => {
       await page.getByRole('tab', { name: 'Ressources' }).click();
+      await page.getByRole('tab', { name: 'Ressources', selected: true }).waitFor();
     },
   },
   {
@@ -126,23 +135,23 @@ export const SCREENS: readonly {
 export async function openScreen(
   browser: Browser,
   address: string,
-  { path, prepare }: (typeof SCREENS)[number],
+  { path, player = GUEST, prepare }: (typeof SCREENS)[number],
   viewport: ViewportSize,
 ): Promise<Page> {
-  const context = await browser.newContext({
+  const page = await browser.newPage({
     viewport,
     serviceWorkers: 'block',
     reducedMotion: 'reduce',
     locale: 'fr-FR',
   });
-  const page = await context.newPage();
   await page.route('https://accounts.google.com/**', async (route) => {
     await route.abort();
   });
   await page.route(
     (url) => url.pathname.startsWith('/api/'),
     async (route) => {
-      const { status = 200, json } = ANSWERS[new URL(route.request().url()).pathname] ?? {
+      const answers: typeof ANSWERS = { ...ANSWERS, '/api/me': { json: { player } } };
+      const { status = 200, json } = answers[new URL(route.request().url()).pathname] ?? {
         status: MISSING_STATUS,
         json: {},
       };
@@ -152,9 +161,7 @@ export async function openScreen(
   await page.goto(new URL(path, address).href);
   await page.waitForLoadState('networkidle');
   await prepare?.(page);
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-  });
+  await waitUntilStill(page);
   return page;
 }
 

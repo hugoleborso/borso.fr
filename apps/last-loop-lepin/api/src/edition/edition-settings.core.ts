@@ -1,3 +1,9 @@
+import {
+  type ChangedSettingsPart,
+  type Merge,
+  mergeSettings,
+  type SettingsParts,
+} from '@domain/edition-merge.core';
 import type { SeatCounts } from '@domain/seat-allocation.core';
 
 export interface Station {
@@ -92,6 +98,59 @@ export function selectSeatCounts(settings: EditionSettings): SeatCounts {
   return { solo: settings.soloSeats, relay: settings.relaySeats };
 }
 
+const NO_SEATS: SeatCounts = { solo: 0, relay: 0 };
+
+// @FollowsBlueprint core-decision
+export function selectSeatsToGive(settings: EditionSettings, isEditionKept: boolean): SeatCounts {
+  return isEditionKept ? selectSeatCounts(settings) : NO_SEATS;
+}
+
 export function isShotgunOpen(settings: EditionSettings, now: Date): boolean {
   return settings.shotgunOpensAt !== null && settings.shotgunOpensAt.getTime() <= now.getTime();
+}
+
+export type SettingsFields = Omit<
+  EditionSettings,
+  'editionSlug' | 'organiserEmails' | 'stations' | 'updatedAt' | 'updatedByAccountId'
+>;
+
+export type EditionSettingsParts = SettingsParts<SettingsFields>;
+export type ChangedPart = ChangedSettingsPart<keyof SettingsFields>;
+
+function readSavedParts(
+  saved: EditionSettings,
+  seen: EditionSettingsParts,
+  wanted: EditionSettingsParts,
+): EditionSettingsParts {
+  const isEmptySeenOrWanted =
+    seen.fields.relayPriceCents === null || wanted.fields.relayPriceCents === null;
+  const relayPriceCents = isEmptySeenOrWanted
+    ? saved.relayPriceCents
+    : selectRelayPriceCents(saved);
+  return {
+    fields: { ...saved, relayPriceCents },
+    stations: saved.stations,
+    organiserEmails: saved.organiserEmails,
+  };
+}
+
+export function mergeEditionSettings(
+  seen: EditionSettingsParts,
+  wanted: EditionSettingsParts,
+  saved: EditionSettings,
+): Merge<EditionSettings, ChangedPart> {
+  const { merged, conflicts } = mergeSettings({
+    seen,
+    wanted,
+    saved: readSavedParts(saved, seen, wanted),
+  });
+  return {
+    merged: {
+      ...saved,
+      ...merged.fields,
+      stations: merged.stations,
+      organiserEmails: merged.organiserEmails,
+    },
+    conflicts,
+  };
 }

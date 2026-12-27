@@ -1,7 +1,7 @@
 import { TRANSITION_COMMENT_MAX_LENGTH } from '@domain/input-limits.core';
 import { pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 
 // @FollowsBlueprint schema-table-and-input
 export const transitionCommentTable = pgTable(

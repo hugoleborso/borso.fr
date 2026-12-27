@@ -57,7 +57,7 @@ export function ReplayPlayer({ source, seats, keyRevisions, onBack }: ReplayPlay
     [source.records, keyRevisions],
   );
   const lastRecord = source.records[playback.applied - 1];
-  const line = lastRecord === undefined ? null : describeReplayRecord(lastRecord);
+  const line = lastRecord === undefined ? null : describeReplayRecord(lastRecord, source.records);
   const lastTurn = readLastTurn(timeline);
   const turn = readTurnNumber(state);
   const nextMark = findNextMark(marks, playback.applied);

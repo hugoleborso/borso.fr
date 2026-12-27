@@ -143,6 +143,18 @@ Held by: `admin-registration.controller.test.ts` › hands the seat to the first
 - A seat a raised seat count adds goes to the first on the waitlist at once.
 Held by: `admin-registration.controller.test.ts` › hands the new seats over at once when an organiser raises the seat count
 
+- Every write to an entry, a team, a waiver or a claim keeps its edition from being deleted until it is done, and is refused once the edition is gone.
+Held by: `deleted-edition.controller.test.ts` › refuses $write and writes nothing
+
+- A refund is the one write a deleted edition still takes, and nothing follows it: no expiry, no release, no lost click and no seat.
+Held by: `deleted-edition.controller.test.ts` › records a refund and touches no other entry, whatever the handover would do
+
+- Clicks of one edition never wait on each other.
+Held by: `registration.controller.test.ts` › answers a click while another click of the edition is still being written
+
+- An unpaid entry of a deleted edition is read as waiting, with no seat and no deadline, by the organisers and by its runner.
+Held by: `admin-registration.controller.test.ts` › shows no seat of a deleted edition, to the organiser or to the runner, at every read
+
 - A handover racing the sweep promotes the next runner once and pushes the seat once, and the deadline stays the one the first handover gave.
 Held by: `registration-sweep.service.test.ts` › promotes the next runner once and pushes once when a withdrawal hands its seat over while the sweep runs
 

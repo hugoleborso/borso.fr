@@ -96,7 +96,7 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
   );
 
   const saveSongLineup = (lineup: LineupRecord | null): void => {
-    updateSong.mutate({ id: song.id, defaultLineup: toLineupPayload(lineup) });
+    updateSong.mutate({ id: song.id, defaultLineup: toLineupPayload(lineup), seen: 'as-shown' });
   };
 
   return (
@@ -136,7 +136,9 @@ export function SongDetail(props: SongDetailProps): JSX.Element {
                   <SongEnergyField
                     baseEnergy={song.baseEnergy}
                     size="wide"
-                    onChange={(level) => updateSong.mutate({ id: song.id, baseEnergy: level })}
+                    onChange={(level) =>
+                      updateSong.mutate({ id: song.id, baseEnergy: level, seen: 'as-shown' })
+                    }
                   />
                 </Card>
                 {song.sourceTracks.length === 0 ? null : (

@@ -80,12 +80,13 @@ bundle or from an assistant, and is applied as it is sent.
 18. A refused change of 13 and 15 reaches its author through the notice of a
     refused change, with the name of the thing and what they had typed. No new
     sentence.
-19. A change waiting on the disk carries what its author saw when they saved.
+19. A change waiting on the disk carries what its author saw when they opened
+    the form they saved, or at the tap for a change made in one tap.
 20. The tools of the assistants that update a row take what the assistant read,
     the same way.
 21. The wide event of a refused update says which part conflicted.
 22. A refused change sent again names what its author's phone shows when it is
-    sent, in place of what they saw when they saved. Ada's title of a task is
+    sent, in place of what they saw first. Ada's title of a task is
     refused over Bob's, her phone shows Bob's, and Cleo types another: sent
     again, Ada's change is refused with 409 and the stored value is left as it
     is. Sent again from a phone that shows Cleo's value, it is applied.

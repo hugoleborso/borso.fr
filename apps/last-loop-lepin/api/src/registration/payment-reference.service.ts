@@ -4,9 +4,10 @@ import {
   PAYMENT_REFERENCE_CODE_LENGTH,
 } from '@domain/payment-reference.core';
 import type { DatabaseExecutor } from '../database/client';
-import { didClaimPaymentReference } from './registration.repository';
+import type { KeptEdition } from '../edition/edition.service';
 import { selectKeptReference } from './shotgun-claim.core';
 import {
+  didClaimPaymentReference,
   hasParticipantClaimOnForUpdate,
   movePaymentReferenceWithin,
 } from './shotgun-claim.repository';
@@ -21,11 +22,11 @@ class PaymentReferenceTakenError extends Error {
 }
 
 async function claimPaymentReferenceWithin(
-  executor: DatabaseExecutor,
+  edition: KeptEdition,
   reference: string,
   requestId: string,
 ): Promise<void> {
-  if (!(await didClaimPaymentReference(executor, reference, requestId))) {
+  if (!(await didClaimPaymentReference(edition, reference, requestId))) {
     throw new PaymentReferenceTakenError(reference);
   }
 }
@@ -67,10 +68,10 @@ async function isPlaceShared(
 
 // @FollowsBlueprint service-orchestration
 export async function settleReferenceWithin(
-  executor: DatabaseExecutor,
+  edition: KeptEdition,
   choice: ReferenceChoice,
 ): Promise<string> {
-  const isFormerShared = await isPlaceShared(executor, choice.formerPlace);
+  const isFormerShared = await isPlaceShared(edition.executor, choice.formerPlace);
   const kept = selectKeptReference(
     choice.formerPlace?.request ?? null,
     choice.accountId,
@@ -78,9 +79,9 @@ export async function settleReferenceWithin(
   );
   addWideEventFields({ 'registration.is_reference_kept': kept !== null });
   if (kept === null) {
-    await claimPaymentReferenceWithin(executor, choice.drawnReference, choice.requestId);
+    await claimPaymentReferenceWithin(edition, choice.drawnReference, choice.requestId);
     return choice.drawnReference;
   }
-  await movePaymentReferenceWithin(executor, kept, choice.requestId);
+  await movePaymentReferenceWithin(edition, kept, choice.requestId);
   return kept;
 }

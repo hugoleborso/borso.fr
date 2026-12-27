@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import type { BandCollectionName } from '@domain/read-group.core';
+import { BLANK_SONG_DRAFT } from '../../routes/catalog/song-draft.core';
+import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -149,6 +151,11 @@ const PLAIN = { energy: null, keyOverride: null, capo: null, notes: '', lineupOv
 const OPENER = { id: 'entry-1', setlistId: 'set-1', songId: 'song-1', position: 0, ...PLAIN };
 const PAUSE = { id: 'break-1', setlistId: 'set-1', position: 1, label: 'Bar', songsBefore: 1 };
 const CLOSER = { id: 'entry-2', setlistId: 'set-1', songId: 'song-2', position: 2, ...PLAIN };
+const ITEMS_SEEN = [
+  { id: 'entry-1', songId: 'song-1', ...PLAIN },
+  { id: 'break-1', label: 'Bar' },
+  { id: 'entry-2', songId: 'song-2', ...PLAIN },
+];
 const VOTE = { setlistId: 'set-1', memberId: ADA, songId: 'song-1', points: 2, updatedAt: '2026' };
 const UNPLACED = {
   isInstalled: false,
@@ -363,6 +370,7 @@ const CASES: readonly Case[] = [
           defaultLineup: { [ADA]: ['bass'] },
           deezerTrackId: '3135556',
           sourceTracks: [],
+          seen: 'as-shown',
         });
     },
     list: 'songs',
@@ -414,6 +422,7 @@ const CASES: readonly Case[] = [
           defaultLineup: { [ADA]: ['bass'] },
           deezerTrackId: null,
           sourceTracks: [PICKED_TRACK],
+          seen: 'as-shown',
         });
     },
     list: 'songs',
@@ -439,7 +448,7 @@ const CASES: readonly Case[] = [
           deezerTrackId: null,
           sourceTracks: [PICKED_TRACK],
           sourceTracksSeen: ['2100'],
-          seen: { deezerTrackId: null },
+          seen: { ...BLANK_SONG_DRAFT, deezerTrackId: null },
         });
     },
     list: 'songs',
@@ -467,6 +476,7 @@ const CASES: readonly Case[] = [
               Object.assign(song, patch);
             });
           },
+          seen: 'as-shown',
         }),
       );
       return () => mutateAsync(SUMMED_TRACKS);
@@ -508,7 +518,14 @@ const CASES: readonly Case[] = [
     on: 'the name of an instrument',
     useChange: () => {
       const { mutateAsync } = useUpdateInstrument();
-      return () => mutateAsync({ id: 'bass', name: 'Fretless', family: 'harmonic', icon: 'bass' });
+      return () =>
+        mutateAsync({
+          id: 'bass',
+          name: 'Fretless',
+          family: 'harmonic',
+          icon: 'bass',
+          seen: 'as-shown',
+        });
     },
     list: 'instruments',
     sent: {
@@ -572,7 +589,7 @@ const CASES: readonly Case[] = [
     on: 'the colour of a member',
     useChange: () => {
       const { mutateAsync } = useUpdateMember();
-      return () => mutateAsync({ id: ADA, firstName: 'Ada', color: '#999999' });
+      return () => mutateAsync({ id: ADA, firstName: 'Ada', color: '#999999', seen: 'as-shown' });
     },
     list: 'members',
     sent: {
@@ -656,7 +673,8 @@ const CASES: readonly Case[] = [
     on: 'a note that exists',
     useChange: () => {
       const { mutateAsync } = useSaveTransitionComment();
-      return () => mutateAsync({ a: 'song-1', b: 'song-2', comment: 'Fast' });
+      return () =>
+        mutateAsync({ a: 'song-1', b: 'song-2', comment: 'Fast', seen: { comment: 'Slow' } });
     },
     list: 'transitionNotes',
     sent: {
@@ -670,7 +688,8 @@ const CASES: readonly Case[] = [
     on: 'the first note of the other way round',
     useChange: () => {
       const { mutateAsync } = useSaveTransitionComment();
-      return () => mutateAsync({ a: 'song-2', b: 'song-1', comment: 'Wait' });
+      return () =>
+        mutateAsync({ a: 'song-2', b: 'song-1', comment: 'Wait', seen: { comment: null } });
     },
     list: 'transitionNotes',
     sent: {
@@ -684,7 +703,7 @@ const CASES: readonly Case[] = [
     on: 'the address, beside a phone number left as it was',
     useChange: () => {
       const { mutateAsync } = useSaveContactDetails();
-      return () => mutateAsync({ phone: '+331', email: 'ada@x.org' });
+      return () => mutateAsync({ phone: '+331', email: 'ada@x.org', seen: 'as-shown' });
     },
     list: 'me',
     sent: { route: 'PUT /api/me/contact', body: { seen: { email: null }, email: 'ada@x.org' } },
@@ -792,6 +811,7 @@ const CASES: readonly Case[] = [
         mutateAsync({
           id: 'concert-1',
           venue: 'La Java',
+          seen: 'as-shown',
           capacity: 120,
           friendsCountPerMember: { [ADA]: 2 },
         });
@@ -849,7 +869,7 @@ const CASES: readonly Case[] = [
     on: 'its name',
     useChange: () => {
       const { mutateAsync } = useRenameSetlist();
-      return () => mutateAsync({ setlistId: 'set-1', name: 'The night' });
+      return () => mutateAsync({ setlistId: 'set-1', name: 'The night', nameSeen: 'The evening' });
     },
     list: 'setlists',
     sent: {
@@ -917,7 +937,13 @@ const CASES: readonly Case[] = [
     useChange: () => {
       const { mutateAsync } = useUpdateSetlistEntry();
       return () =>
-        mutateAsync({ setlistId: 'set-1', entryId: 'entry-1', notes: 'Slow', capo: null });
+        mutateAsync({
+          setlistId: 'set-1',
+          entryId: 'entry-1',
+          notes: 'Slow',
+          capo: null,
+          seen: 'as-shown',
+        });
     },
     list: 'setlistEntries',
     sent: {
@@ -1002,7 +1028,8 @@ const CASES: readonly Case[] = [
     on: 'its label',
     useChange: () => {
       const { mutateAsync } = useRenameSetlistBreak();
-      return () => mutateAsync({ setlistId: 'set-1', breakId: 'break-1', label: 'Raffle' });
+      return () =>
+        mutateAsync({ setlistId: 'set-1', breakId: 'break-1', label: 'Raffle', labelSeen: 'Bar' });
     },
     list: 'setlistBreaks',
     sent: {
@@ -1049,7 +1076,7 @@ const CASES: readonly Case[] = [
     on: 'a vote that ends, with the same number of songs',
     useChange: () => {
       const { mutateAsync } = useSetVoteStatus('set-1');
-      return () => mutateAsync({ status: 'locked', targetSongCount: 10 });
+      return () => mutateAsync({ status: 'locked', targetSongCount: 10, seen: 'as-shown' });
     },
     list: 'setlists',
     sent: {
@@ -1063,7 +1090,7 @@ const CASES: readonly Case[] = [
     on: 'another number of songs',
     useChange: () => {
       const { mutateAsync } = useSetVoteStatus('set-1');
-      return () => mutateAsync({ status: 'voting', targetSongCount: 12 });
+      return () => mutateAsync({ status: 'voting', targetSongCount: 12, seen: 'as-shown' });
     },
     list: 'setlists',
     sent: {
@@ -1077,12 +1104,16 @@ const CASES: readonly Case[] = [
     on: 'the songs it keeps in place of those listed',
     useChange: () => {
       const { mutateAsync } = useCloseVote('set-1');
-      return () => mutateAsync({ songIds: ['song-3', 'song-1', 'song-4'] });
+      return () => mutateAsync({ songIds: ['song-3', 'song-1', 'song-4'], itemsSeen: ITEMS_SEEN });
     },
     list: 'setlistEntries',
     sent: {
       route: 'POST /api/setlists/set-1/close',
-      body: { songIds: ['song-3', 'song-1', 'song-4'], entryIds: [NEW_ID, NEW_ID, NEW_ID] },
+      body: {
+        songIds: ['song-3', 'song-1', 'song-4'],
+        entryIds: [NEW_ID, NEW_ID, NEW_ID],
+        itemsSeen: ITEMS_SEEN,
+      },
     },
     shown: [
       { songId: 'song-3', position: 0 },
@@ -1118,7 +1149,13 @@ const CASES: readonly Case[] = [
     useChange: () => {
       const { mutateAsync } = useUpdateGearItem();
       return () =>
-        mutateAsync({ sessionId: 'concert-0', id: 'gear-1', status: 'have', memberId: BOB });
+        mutateAsync({
+          sessionId: 'concert-0',
+          id: 'gear-1',
+          status: 'have',
+          memberId: BOB,
+          seen: 'as-shown',
+        });
     },
     list: 'gearItems',
     sent: {
@@ -1132,7 +1169,8 @@ const CASES: readonly Case[] = [
     on: 'the label alone',
     useChange: () => {
       const { mutateAsync } = useUpdateGearItem();
-      return () => mutateAsync({ sessionId: 'concert-0', id: 'gear-1', label: 'Bass amp' });
+      return () =>
+        mutateAsync({ sessionId: 'concert-0', id: 'gear-1', label: 'Bass amp', seen: 'as-shown' });
     },
     list: 'gearItems',
     sent: {
@@ -1182,7 +1220,7 @@ const CASES: readonly Case[] = [
     on: 'its title, beside notes left as they were',
     useChange: () => {
       const { mutateAsync } = useUpdateTask();
-      return () => mutateAsync({ id: 'task-1', title: 'Picks', notes: 'Nickel' });
+      return () => mutateAsync({ id: 'task-1', title: 'Picks', notes: 'Nickel', seen: 'as-shown' });
     },
     list: 'tasks',
     sent: { route: 'PUT /api/tasks/task-1', body: { seen: { title: 'Strings' }, title: 'Picks' } },
@@ -1215,7 +1253,7 @@ const CASES: readonly Case[] = [
     on: 'its title',
     useChange: () => {
       const { mutateAsync } = useRenameComposition();
-      return () => mutateAsync({ id: 'compo-1', title: 'Avignon' });
+      return () => mutateAsync({ id: 'compo-1', title: 'Avignon', titleSeen: 'New 7' });
     },
     list: 'compositions',
     sent: {
@@ -1266,7 +1304,8 @@ const CASES: readonly Case[] = [
     on: 'its name',
     useChange: () => {
       const { mutateAsync } = useRenameSketchLane();
-      return () => mutateAsync({ compositionId: 'compo-1', laneId: 'lane-1', name: 'Kit' });
+      return () =>
+        mutateAsync({ compositionId: 'compo-1', laneId: 'lane-1', name: 'Kit', nameSeen: 'Drums' });
     },
     list: 'sketchLanes',
     sent: {
@@ -1369,7 +1408,11 @@ const CASES: readonly Case[] = [
     useChange: () => {
       const { mutateAsync } = useUpdateInspiration();
       return () =>
-        mutateAsync({ id: 'insp-1', changes: { ...INSPIRATION_FIELDS, note: 'the bass' } });
+        mutateAsync({
+          id: 'insp-1',
+          changes: { ...INSPIRATION_FIELDS, note: 'the bass' },
+          seen: 'as-shown',
+        });
     },
     list: 'inspirations',
     sent: {
@@ -1384,7 +1427,11 @@ const CASES: readonly Case[] = [
     useChange: () => {
       const { mutateAsync } = useUpdateInspiration();
       return () =>
-        mutateAsync({ id: 'insp-1', changes: { ...INSPIRATION_FIELDS, endSeconds: 70 } });
+        mutateAsync({
+          id: 'insp-1',
+          changes: { ...INSPIRATION_FIELDS, endSeconds: 70 },
+          seen: 'as-shown',
+        });
     },
     list: 'inspirations',
     sent: {
@@ -1427,7 +1474,8 @@ const CASES: readonly Case[] = [
     on: 'its status',
     useChange: () => {
       const { mutateAsync } = useUpdateImprovement();
-      return () => mutateAsync({ id: 'better-1', title: 'Dark mode', status: 'shipped' });
+      return () =>
+        mutateAsync({ id: 'better-1', title: 'Dark mode', status: 'shipped', seen: 'as-shown' });
     },
     list: 'improvements',
     sent: {
@@ -1485,7 +1533,8 @@ const CASES: readonly Case[] = [
     on: 'its status, beside the support it already had',
     useChange: () => {
       const { mutateAsync } = useUpdateBar();
-      return () => mutateAsync({ id: 'bar-1', status: 'booked', availableSupport: [] });
+      return () =>
+        mutateAsync({ id: 'bar-1', status: 'booked', availableSupport: [], seen: 'as-shown' });
     },
     list: 'bars',
     sent: { route: 'PUT /api/bars/bar-1', body: { seen: { status: 'lead' }, status: 'booked' } },
@@ -1533,7 +1582,7 @@ const CASES: readonly Case[] = [
     on: 'the message to the bars',
     useChange: () => {
       const { mutateAsync } = useSaveOutreachTemplate();
-      return () => mutateAsync({ body: 'Good evening' });
+      return () => mutateAsync({ body: 'Good evening', bodySeen: 'Hello' });
     },
     list: 'outreachTemplate',
     sent: {
@@ -1600,6 +1649,7 @@ const CASES: readonly Case[] = [
           message: 'Free entry',
           prizeLabel: '2 tickets',
           prizeIcon: 'ticket',
+          seen: 'as-shown',
         });
     },
     list: 'announcements',
@@ -1703,6 +1753,13 @@ const SEEN_NOW: Readonly<
   reorderSetlist: {
     change: { mutations: [], input: { setlistId: 'set-1', entryIds: ['entry-2', 'entry-1'] } },
     seen: { entryIdsSeen: ['entry-1', 'break-1', 'entry-2'] },
+  },
+  closeVote: {
+    change: {
+      mutations: [{ ...SONG_CHANGE, collection: 'setlists', key: 'set-1' }],
+      input: { songIds: ['song-1'], entryIds: ['entry-3'] },
+    },
+    seen: { itemsSeen: ITEMS_SEEN },
   },
   reorderInstruments: {
     change: { mutations: [], input: { instrumentIds: ['drums', 'bass'] } },
@@ -1825,6 +1882,27 @@ describe('a change of the band', () => {
       expect(requests[request]?.seeNow?.(change, readBand().collections)).toEqual(seen);
     },
   );
+
+  it('sends a close kept on the disk before it named what its author saw', async () => {
+    const input = { songIds: ['song-1'], entryIds: ['entry-3'] };
+    answer.resolve(jsonResponse({}));
+    await BAND_CHANGE_REQUESTS.closeVote.send({
+      mutations: [
+        {
+          ...SONG_CHANGE,
+          collection: 'setlists',
+          key: 'set-1',
+          original: { status: 'voting' },
+          modified: { status: 'locked' },
+        },
+      ],
+      input,
+      options: { headers: { [PRAGMA_REQUEST_HEADERS.idempotencyKey]: 'close-1' } },
+    });
+    expect(await Promise.all(stub.calls.map(readSent))).toEqual([
+      { route: 'POST /api/setlists/set-1/close', body: input },
+    ]);
+  });
 
   it('plays each request that names again what the phone holds', () => {
     const requests: BandChangeRequests = BAND_CHANGE_REQUESTS;

@@ -1,5 +1,6 @@
 import { selectFirstBib, selectLastBib } from '@domain/registration-limits.core';
 import type { DatabaseExecutor } from '../database/client';
+import { runInKeptEdition } from '../edition/edition.service';
 import { listEditionPunches } from '../punch/punch.service';
 import type { LoopPunch } from '../punch/punch.types';
 import { type RunnerDto, toRunnerDto } from './runner.dto.utils';
@@ -9,7 +10,6 @@ import {
   deleteAllEditionRunners,
   deleteRunnerAndBibClaim,
   didClaimBib,
-  didInsertConfirmedRunner,
   didInsertRunner,
   findRunner,
   findRunnerForUpdate,
@@ -22,7 +22,9 @@ import {
 import type { ConfirmedRunner, Runner, RunnerKind, RunnerParticipation } from './runner.types';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
+export { EditionNotFoundError } from '../edition/edition.service';
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
+export { findRunner } from './runner.repository';
 export { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
 
 // @FollowsBlueprint named-domain-error
@@ -47,7 +49,6 @@ export class RunnerNotFoundError extends Error {
 
 export interface CreateRunnerInput {
   readonly editionSlug: string;
-  readonly slug: string;
   readonly displayName: string;
   readonly photoKey?: string | null;
   readonly bib?: number | null;
@@ -61,22 +62,16 @@ export async function createRunnerAsDto(input: CreateRunnerInput): Promise<Runne
 // @FollowsBlueprint service-orchestration
 export async function createRunner(input: CreateRunnerInput): Promise<Runner> {
   addWideEventFields({ 'runner.has_bib': input.bib != null });
-  const runner: Runner = {
-    editionSlug: input.editionSlug,
-    slug: input.slug,
-    displayName: input.displayName,
-    photoKey: input.photoKey ?? null,
-    bib: input.bib ?? null,
-  };
-  await runInOneTransaction(async (executor) => {
-    if (!(await didInsertRunner(executor, runner))) {
-      throw new RunnerAlreadyExistsError(
-        `runner "${input.slug}" already in edition "${input.editionSlug}"`,
-      );
-    }
+  return await runInKeptEdition(input.editionSlug, async ({ executor }) => {
+    const runner = await insertUnderFirstFreeSlug(executor, {
+      editionSlug: input.editionSlug,
+      displayName: input.displayName,
+      photoKey: input.photoKey ?? null,
+      bib: input.bib ?? null,
+    });
     await claimBibUnlessTaken(executor, runner);
+    return runner;
   });
-  return runner;
 }
 
 async function claimBibUnlessTaken(executor: DatabaseExecutor, runner: Runner): Promise<void> {
@@ -133,12 +128,6 @@ export async function clearEditionRoster(
   await deleteAllEditionRunners(executor, editionSlug);
 }
 
-export async function clearEditionRunners(editionSlug: string): Promise<void> {
-  await runInOneTransaction(async (executor) => {
-    await deleteAllEditionRunners(executor, editionSlug);
-  });
-}
-
 export async function seedRunner(runner: Runner): Promise<void> {
   await runInOneTransaction(async (executor) => {
     if (!(await didInsertRunner(executor, runner))) return;
@@ -157,13 +146,13 @@ export interface ConfirmRunnerInput {
   readonly teamId: string | null;
 }
 
-async function insertUnderFirstFreeSlug(
+async function insertUnderFirstFreeSlug<NewRunner extends Omit<Runner, 'slug'>>(
   executor: DatabaseExecutor,
-  runner: Omit<ConfirmedRunner, 'slug'>,
-): Promise<ConfirmedRunner> {
+  runner: NewRunner,
+): Promise<NewRunner & { readonly slug: string }> {
   for (const slug of listRunnerSlugCandidates(runner.displayName, SLUG_CANDIDATES_PER_NAME)) {
     const candidate = { ...runner, slug };
-    if (await didInsertConfirmedRunner(executor, candidate)) return candidate;
+    if (await didInsertRunner(executor, candidate)) return candidate;
   }
   throw new RunnerAlreadyExistsError(`no free slug left in edition "${runner.editionSlug}"`);
 }

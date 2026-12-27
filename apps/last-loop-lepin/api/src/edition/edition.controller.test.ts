@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { digestTrack } from '@domain/track-digest.core';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { organiserSessionCookie, truncateAllTables } from '../../../test/database-utils';
 import { createApp } from '../app';
@@ -13,6 +14,20 @@ const editionEnvelopeSchema = z.object({
       distanceMeters: z.number(),
       elevationGainMeters: z.number(),
       startLatLng: z.object({ lat: z.number(), lng: z.number() }),
+    }),
+  }),
+});
+
+const storedEditionSchema = z.object({
+  edition: z.object({
+    displayName: z.string(),
+    startsAt: z.string(),
+    endsAt: z.string(),
+    intervalMinutes: z.number(),
+    gpx: z.object({
+      distanceMeters: z.number(),
+      elevationGainMeters: z.number(),
+      trackJson: z.object({ points: z.array(z.object({ lat: z.number(), lng: z.number() })) }),
     }),
   }),
 });
@@ -56,6 +71,107 @@ describe('admin edition controller', () => {
       body: JSON.stringify(input),
     });
   }
+
+  async function readSeen(slug: string) {
+    const answer = await app.request(`/api/editions/${slug}`);
+    const { gpx, ...fields } = storedEditionSchema.parse(await answer.json()).edition;
+    return { ...fields, trackDigest: digestTrack(gpx) };
+  }
+
+  async function putEdition(slug: string, change: object, seen: object, cookie: string) {
+    return app.request(`/api/admin/editions/${slug}`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({ ...change, seen }),
+    });
+  }
+
+  it('answers 409 with the part that changed meanwhile and the saved edition, and logs the part', async () => {
+    const cookie = await adminCookie();
+    await postEdition(
+      {
+        slug: 'lepin-2027',
+        displayName: 'Lépin 2027',
+        startsAt: '2027-05-15T05:00:00+02:00',
+        endsAt: '2027-05-15T20:00:00+02:00',
+        gpxXml: MINIMAL_GPX,
+      },
+      cookie,
+    );
+    const seen = await readSeen('lepin-2027');
+    const change = { displayName: 'first', intervalMinutes: 45 };
+    const first = await putEdition('lepin-2027', { ...seen, ...change }, seen, cookie);
+    const { edition } = z.object({ edition: z.unknown() }).parse(await first.json());
+
+    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    const later = { ...seen, displayName: 'later', intervalMinutes: 30 };
+    const refusal = await putEdition('lepin-2027', later, seen, cookie);
+    const event = write.mock.calls.map(([line]) => String(line)).join('');
+    write.mockRestore();
+
+    expect(refusal.status).toBe(409);
+    expect(await refusal.json()).toEqual({
+      error: 'edition-part-changed',
+      parts: ['displayName', 'intervalMinutes'],
+      current: edition,
+    });
+    expect(event).toContain('"edition.conflicting_parts":"displayName, intervalMinutes"');
+  });
+
+  it('names the current edition in the answer to every write of an edition', async () => {
+    const cookie = await adminCookie();
+    for (const year of ['2028', '2027']) {
+      const created = await postEdition(
+        {
+          slug: `lepin-${year}`,
+          displayName: `Last Loop Lépin ${year}`,
+          startsAt: `${year}-09-18T06:00:00+02:00`,
+          endsAt: `${year}-09-18T22:00:00+02:00`,
+          gpxXml: MINIMAL_GPX,
+        },
+        cookie,
+      );
+      expect(await created.json()).toMatchObject({ currentEdition: { slug: `lepin-${year}` } });
+    }
+    const seen = await readSeen('lepin-2027');
+    const later = { ...seen, startsAt: '2029-09-18T06:00:00Z', endsAt: '2029-09-18T22:00:00Z' };
+    const moved = await putEdition('lepin-2027', later, seen, cookie);
+    expect(await moved.json()).toMatchObject({
+      edition: { slug: 'lepin-2027' },
+      currentEdition: { slug: 'lepin-2028' },
+    });
+    const putStatus = async (status: string): Promise<unknown> => {
+      const response = await app.request('/api/admin/editions/lepin-2027/status', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', cookie },
+        body: JSON.stringify({ status }),
+      });
+      return response.json();
+    };
+    expect(await putStatus('live')).toMatchObject({
+      currentEdition: { slug: 'lepin-2027', status: 'live' },
+    });
+    expect(await putStatus('finished')).toMatchObject({ currentEdition: { slug: 'lepin-2028' } });
+    expect(await putStatus('live')).toMatchObject({
+      error: 'edition-part-changed',
+      parts: ['status'],
+      current: { slug: 'lepin-2027', status: 'finished' },
+    });
+    await putStatus('setup');
+    const deleteEdition = async (slug: string): Promise<unknown> => {
+      const response = await app.request(`/api/admin/editions/${slug}`, {
+        method: 'DELETE',
+        headers: { cookie },
+      });
+      return response.json();
+    };
+    expect(await deleteEdition('lepin-2027')).toMatchObject({
+      slug: 'lepin-2027',
+      deleted: true,
+      currentEdition: { slug: 'lepin-2028' },
+    });
+    expect(await deleteEdition('lepin-2028')).toMatchObject({ currentEdition: null });
+  });
 
   it('creates an edition with parsed GPX and computed sunrise/sunset', async () => {
     const cookie = await adminCookie();
@@ -153,13 +269,17 @@ describe('admin edition controller', () => {
       },
       cookie,
     );
-    const replaced = await app.request('/api/admin/editions/lepin-2033', {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify({ displayName: 'inverted', ...inverted }),
-    });
+    const replaced = await putEdition(
+      'lepin-2033',
+      { displayName: 'inverted', ...inverted },
+      await readSeen('lepin-2033'),
+      cookie,
+    );
     expect(replaced.status).toBe(400);
-    expect(reasonEnvelopeSchema.parse(await replaced.json()).reason).toBe('ends-before-start');
+    expect(await replaced.json()).toMatchObject({
+      reason: 'ends-before-start',
+      current: { displayName: 'valid' },
+    });
   });
 
   it.each([
@@ -219,11 +339,12 @@ describe('admin edition controller', () => {
       cookie,
     );
 
-    const response = await app.request('/api/admin/editions/lepin-2032', {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify({ slug: 'lepin-renamed', displayName: 'renamed', ...schedule }),
-    });
+    const response = await putEdition(
+      'lepin-2032',
+      { slug: 'lepin-renamed', displayName: 'renamed', ...schedule },
+      await readSeen('lepin-2032'),
+      cookie,
+    );
 
     expect(response.status).toBe(200);
     const stored = await getAllEditions();

@@ -6,7 +6,7 @@ import {
 } from '@domain/inspiration.core';
 import { integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 import { hasAnyField } from '../helpers/persistence/partial-update.utils';
 
 const PASSAGE_REFUSED_MESSAGE = 'passage-refused';

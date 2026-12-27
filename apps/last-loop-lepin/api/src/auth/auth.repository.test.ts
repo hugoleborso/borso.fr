@@ -8,7 +8,7 @@ import {
   deleteSignInUser,
   didInsertSignInUser,
   didRefreshSignInUser,
-  didUpdateAccountProfile,
+  findAccountProfileForUpdate,
   findAccountWithProfile,
   findEmailHolder,
   findGoogleSubjectOwner,
@@ -19,6 +19,7 @@ import {
   listAccountSignInRows,
   purgeExpiredSessions,
   upsertAccountIdentity,
+  updateAccountProfile,
 } from './auth.repository';
 import {
   countSignInAttempt,
@@ -110,7 +111,7 @@ describe('auth.repository', () => {
       phone: null,
       licenceOrPpsNumber: null,
     };
-    expect(await didUpdateAccountProfile(CAMILLE.id, profile, NOW)).toBe(true);
+    await updateAccountProfile(getDatabase(), CAMILLE.id, profile, NOW);
     await upsertAccountIdentity(getDatabase(), { ...CAMILLE, displayName: 'Camille R.' }, NOW);
     expect(await findAccountWithProfile(CAMILLE.id)).toEqual({
       ...CAMILLE,
@@ -119,15 +120,8 @@ describe('auth.repository', () => {
     });
   });
 
-  it('updates no profile and finds no account behind an unknown subject', async () => {
-    const profile = {
-      birthDate: null,
-      emergencyContactName: null,
-      emergencyContactPhone: null,
-      phone: null,
-      licenceOrPpsNumber: null,
-    };
-    expect(await didUpdateAccountProfile('google-sub-ghost', profile, NOW)).toBe(false);
+  it('finds no profile and no account behind an unknown subject', async () => {
+    expect(await findAccountProfileForUpdate(getDatabase(), 'google-sub-ghost')).toBeNull();
     expect(await findAccountWithProfile('google-sub-ghost')).toBeNull();
   });
 

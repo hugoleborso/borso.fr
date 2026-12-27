@@ -1,4 +1,10 @@
-import { MAXIMUM_INTERVAL_MINUTES, MINIMUM_INTERVAL_MINUTES } from '@domain/edition-limits.core';
+import {
+  MAXIMUM_EDITION_NAME_LENGTH,
+  MAXIMUM_EDITION_SLUG_LENGTH,
+  MAXIMUM_INTERVAL_MINUTES,
+  MINIMUM_EDITION_SLUG_LENGTH,
+  MINIMUM_INTERVAL_MINUTES,
+} from '@domain/edition-limits.core';
 import { useTranslation } from 'react-i18next';
 import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
@@ -7,7 +13,6 @@ import { FormField } from '../molecules/FormField';
 import { type GpxErrorKey, GpxFileField } from '../molecules/GpxFileField';
 import type { ScheduleErrorKey } from './edition-form.core';
 
-const MINIMUM_SLUG_LENGTH = 3;
 const INTERVAL_STEP_MINUTES = 1;
 
 export interface EditionFieldBinding {
@@ -59,7 +64,8 @@ export function EditionFormFields({
           onValueChange={slug.onValueChange}
           onBlur={slug.onBlur}
           required
-          minimumLength={MINIMUM_SLUG_LENGTH}
+          minimumLength={MINIMUM_EDITION_SLUG_LENGTH}
+          maximumLength={MAXIMUM_EDITION_SLUG_LENGTH}
           readOnly={isSlugLocked}
           disabled={isSlugLocked}
         />
@@ -69,6 +75,7 @@ export function EditionFormFields({
           value={displayName.value}
           onValueChange={displayName.onValueChange}
           onBlur={displayName.onBlur}
+          maximumLength={MAXIMUM_EDITION_NAME_LENGTH}
           required
         />
       </div>
@@ -95,7 +102,7 @@ export function EditionFormFields({
         />
       </div>
       <Show when={scheduleErrorKey !== null}>
-        <ErrorText className="short:col-span-full">
+        <ErrorText className="short:col-span-full short:font-display! short:text-[11px]! short:leading-none!">
           {t(scheduleErrorKey ?? 'admin.setup.ends-before-start')}
         </ErrorText>
       </Show>

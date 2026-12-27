@@ -78,6 +78,22 @@ describe('useEntryNoteSave', () => {
     await waitFor(() => expect(note.read().display).toBe('saved'));
   });
 
+  it('names the note its author typed over, then the one the phone holds when asked again', async () => {
+    server.stub.restore();
+    server.stub = stubBand(
+      { '/api/setlists/entries': { entries: [{ ...ENTRY, notes: 'Fast' }] } },
+      async () => jsonResponse({ error: 'change-conflict' }, 409),
+    );
+    const note = await openNote();
+    type(note, 'Slow');
+    await waitFor(() => expect(note.read().display).toBe('failed'));
+    act(() => note.read().retry());
+    await waitFor(() => expect(listWrites(server.stub)).toHaveLength(2));
+    const [first, second] = server.stub.calls.filter(({ method }) => method === 'PUT');
+    expect(await first?.clone().json()).toEqual({ notes: 'Slow', seen: { notes: '' } });
+    expect(await second?.clone().json()).toEqual({ notes: 'Slow', seen: { notes: 'Fast' } });
+  });
+
   it('says that the note is not saved, with the error its line claims', async () => {
     const note = await openNote();
     type(note, 'Slow');

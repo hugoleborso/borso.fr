@@ -217,6 +217,15 @@ describe('setlist voting schemas', () => {
       setlistCloseSchema.safeParse({ songIds: ['11111111-2222-3333-4444-555555555555'] }).success,
     ).toBe(true);
   });
+
+  it('keeps what a close says its author saw, and refuses an item with no identifier', () => {
+    const songIds = ['11111111-2222-3333-4444-555555555555'];
+    const itemsSeen = [{ id: songIds[0], notes: 'Slow' }];
+    expect(setlistCloseSchema.parse({ songIds, itemsSeen })).toStrictEqual({ songIds, itemsSeen });
+    expect(setlistCloseSchema.safeParse({ songIds, itemsSeen: [{ notes: '' }] }).success).toBe(
+      false,
+    );
+  });
 });
 
 describe('setlistEntryBatchCreateSchema', () => {

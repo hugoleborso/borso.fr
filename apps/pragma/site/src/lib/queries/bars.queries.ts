@@ -8,6 +8,7 @@ import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import type { ChangeOf } from '../band/refused-changes.core';
 import type { Identified } from './repeated-creation.core';
 
 export const barKeys = {
@@ -17,9 +18,9 @@ export const barKeys = {
 
 type BarRow = BandRow<'bars'>;
 type BarCreateVariables = Identified<Parameters<typeof api.api.bars.$post>[0]['json']>;
-type BarUpdateVariables = { id: string } & Parameters<
-  (typeof api.api.bars)[':id']['$put']
->[0]['json'];
+type BarUpdateVariables = { id: string } & ChangeOf<
+  Parameters<(typeof api.api.bars)[':id']['$put']>[0]['json']
+>;
 
 const NEW_BAR_DEFAULTS: Omit<BarRow, 'id' | 'name' | 'status'> = {
   notes: '',
@@ -74,7 +75,7 @@ export function useCreateBar() {
 // @FollowsBlueprint query-band-change
 export function useUpdateBar() {
   const { bars } = readBand().collections;
-  return useBandChange(({ id, ...patch }: BarUpdateVariables) =>
+  return useBandChange(({ id, seen, ...patch }: BarUpdateVariables) =>
     changeBandRow('updateBar', 'bars', id, {
       patch,
       draw: () => {
@@ -82,6 +83,7 @@ export function useUpdateBar() {
           Object.assign(bar, patch);
         });
       },
+      seen,
     }),
   );
 }

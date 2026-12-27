@@ -41,6 +41,7 @@ import {
 const STATUS_BY_REFUSAL = {
   'not-an-upcoming-concert': 422,
   'not-a-concert': 422,
+  'empty-update': 400,
   'already-registered': 409,
   'disposable-email': 422,
   'invalid-registration-token': 403,

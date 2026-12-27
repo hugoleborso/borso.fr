@@ -5,6 +5,7 @@ import {
   describeMutations,
   describeNewChange,
   forgetWhatWasSeen,
+  nameWhatAuthorSaw,
   nameWhatIsSeenNow,
   type KeptMutation,
   listThings,
@@ -259,6 +260,19 @@ describe('selectCarriedChanges', () => {
   });
 });
 
+describe('nameWhatAuthorSaw', () => {
+  it('adds the values a form opened on to what the change asks', () => {
+    const seen = { label: 'Pause' };
+    expect(nameWhatAuthorSaw({ sessionId: 's1' }, seen)).toEqual({ sessionId: 's1', seen });
+    expect(nameWhatAuthorSaw(undefined, seen)).toEqual({ seen });
+  });
+
+  it('adds nothing to a change made in one tap on what is shown', () => {
+    expect(nameWhatAuthorSaw({ sessionId: 's1' }, 'as-shown')).toEqual({ sessionId: 's1' });
+    expect(nameWhatAuthorSaw(undefined, 'as-shown')).toBeUndefined();
+  });
+});
+
 describe('forgetWhatWasSeen', () => {
   it('drops what a change saw when it is sent again, and keeps the rest of what it carries', () => {
     const input = { body: { artist: 'Ohm' }, seen: { artist: 'Volt' } };
@@ -282,6 +296,11 @@ describe('nameWhatIsSeenNow', () => {
     });
     expect(seeNow).toHaveBeenCalledExactlyOnceWith(typed);
     expect(nameWhatIsSeenNow(typed, () => 'held')).toEqual({ ...typed, seen: 'held' });
+  });
+
+  it('keeps what a change saw while the phone has not read the lists it names', () => {
+    const input = { songIds: ['a'], seen: { itemsSeen: [{ id: 'entry-1' }] } };
+    expect(nameWhatIsSeenNow(input, () => undefined)).toEqual(input);
   });
 
   it('drops what was seen of a request that names nothing the phone holds', () => {

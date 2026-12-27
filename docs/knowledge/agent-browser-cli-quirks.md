@@ -609,3 +609,9 @@ Attached with `connectOverCDP`, `browser.contexts()[0].pages()[0]` was Chrome's 
 - A script attached with `connectOverCDP` can print its last line and stay alive for 10 to 40 minutes after `browser.close()`. End it with `process.exit()`.
 - Four sweeps in parallel on one session change each other's viewport, insets and network state. Run one sweep per session.
 - A script written for another run can exit 0 and print nothing. Count the cases it measured before you read an empty answer as a pass.
+
+## Traps seen on PR #616 (December 2026)
+
+- While `agent-browser record` ran, Archipel ignored presses that it answered in six new games without recording. The webm also jumps every 4.27 s, at its keyframes, where the canvas read in the page does not. Frames taken with `Page.startScreencast` over CDP gave the film. Playwright's `recordVideo` left no file.
+- An idle session keeps drawing. Eleven of them on pages with a live WebGL sea took about a third of a core each, and a test run of 107 s took over ten minutes. `.claude/settings.json` sets `AGENT_BROWSER_IDLE_TIMEOUT_MS` to ten minutes, so a session left longer than that starts again on an empty page, signed out. Close a session when its script ends.
+- `reload` can time out after 25 s waiting for `load` on a running game, and the page is usable. Wait for an element instead.

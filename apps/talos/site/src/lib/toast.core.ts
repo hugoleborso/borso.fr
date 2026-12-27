@@ -36,6 +36,10 @@ export function selectToastDuration(toast: Pick<ToastContent, 'tone' | 'action'>
   return UNDOABLE_CONFIRMATION_DURATION_MS;
 }
 
+export function isFailureToast(toast: Pick<ToastContent, 'tone'> | null): boolean {
+  return toast?.tone === 'danger';
+}
+
 function readServerMessage(failure: unknown): string | null {
   if (typeof failure !== 'object' || failure === null || !('body' in failure)) return null;
   const { body } = failure;

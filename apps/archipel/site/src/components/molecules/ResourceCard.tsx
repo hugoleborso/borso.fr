@@ -12,12 +12,16 @@ interface ResourceCardProps {
   readonly isDimmed?: boolean;
   readonly isRaised?: boolean;
   readonly onPress?: () => void;
-  readonly size?: 'hand' | 'small';
+  readonly size?: 'hand' | 'small' | 'tray';
 }
 
-const ICON_CLASS = { hand: 'lg:size-9', small: '' } as const;
-const ICON_SIZE = { hand: 28, small: 20 } as const;
-const FACE_SIZE = { hand: 'h-12 w-full lg:h-16', small: 'h-10 w-full' } as const;
+const ICON_CLASS = { hand: 'lg:size-9', small: '', tray: '' } as const;
+const ICON_SIZE = { hand: 28, small: 20, tray: 24 } as const;
+const FACE_SIZE = {
+  hand: 'shadow-raised h-12 w-full lg:h-16',
+  small: 'h-10 w-full',
+  tray: 'aspect-square w-full',
+} as const;
 
 // @FollowsBlueprint molecule-presentational
 export function ResourceCard({
@@ -40,7 +44,7 @@ export function ResourceCard({
       data-card={card}
     >
       {rate === null ? null : (
-        <span className="bg-ink-chip text-on-dark rounded-chip absolute -top-2 left-0 z-10 px-1 text-xs leading-4">
+        <span className="bg-ink-on-panel text-on-dark rounded-full absolute -top-2 left-0 z-10 px-1 text-xs leading-4">
           {`${rate}:1`}
         </span>
       )}
@@ -52,7 +56,7 @@ export function ResourceCard({
         />
       </CardFace>
       {count === null ? null : (
-        <span className="absolute right-0 -bottom-1.5">
+        <span className="absolute -right-0.5 -bottom-1.5">
           <CountBadge value={count} />
         </span>
       )}

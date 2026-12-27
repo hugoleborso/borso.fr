@@ -1,53 +1,31 @@
 import type { NumberToken } from '@domain/board/board.types';
 import type { Point } from './board-geometry.core';
 import { MARK } from './board-proportions.utils';
-
-export interface TokenLook {
-  readonly stroke: number;
-  readonly strokeOpacity: number;
-  readonly font: number;
-  readonly face: string;
-  readonly ink: string;
-}
+import { projectGround } from './board-tilt.utils';
 
 const LUCKIEST_TOTAL = 7;
 const MOST_PIPS = 6;
-const PIP_SPACING_IN_RADII = 0.22;
-const PIP_DROP_IN_RADII = 0.6;
 const HALF = 2;
-
-const QUIET_LOOK: Omit<TokenLook, 'font'> = {
-  stroke: MARK.token.quietStroke,
-  strokeOpacity: MARK.token.quietStrokeOpacity,
-  face: 'var(--color-token-face)',
-  ink: 'var(--color-token-ink)',
-};
-
-const HOT_LOOK: Omit<TokenLook, 'font'> = {
-  stroke: MARK.token.hotStroke,
-  strokeOpacity: MARK.token.hotStrokeOpacity,
-  face: 'var(--color-token-face)',
-  ink: 'var(--color-token-red)',
-};
+const HALF_TURN_DEGREES = 180;
 
 // @FollowsBlueprint core-appearance
 export function isHotToken(token: NumberToken): boolean {
   return Math.abs(LUCKIEST_TOTAL - token) === 1;
 }
 
-export function listPipCentres(radius: number, token: NumberToken): Point[] {
-  const count = MOST_PIPS - Math.abs(LUCKIEST_TOTAL - token);
-  return Array.from({ length: count }, (_, index) => ({
-    x: (index - (count - 1) / HALF) * radius * PIP_SPACING_IN_RADII,
-    y: radius * PIP_DROP_IN_RADII,
-  }));
+export function readTokenInk(token: NumberToken): string {
+  return isHotToken(token) ? 'var(--color-token-red)' : 'var(--color-token-ink)';
 }
 
-export function readTokenLook(token: NumberToken): TokenLook {
-  const isWide = token > MARK.token.widestSingleDigit;
-  const isHot = isHotToken(token);
-  const fonts = isHot
-    ? { narrow: MARK.token.hotFont, wide: MARK.token.hotWideFont }
-    : { narrow: MARK.token.font, wide: MARK.token.wideFont };
-  return { ...(isHot ? HOT_LOOK : QUIET_LOOK), font: isWide ? fonts.wide : fonts.narrow };
+export function listPipCentres(radius: number, token: NumberToken): Point[] {
+  const count = MOST_PIPS - Math.abs(LUCKIEST_TOTAL - token);
+  const { arc, spacingDegrees } = MARK.token.pips;
+  return Array.from({ length: count }, (_, index) => {
+    const degrees = (index - (count - 1) / HALF) * spacingDegrees;
+    const angle = (degrees * Math.PI) / HALF_TURN_DEGREES;
+    return projectGround({
+      x: Math.sin(angle) * radius * arc,
+      y: Math.cos(angle) * radius * arc,
+    });
+  });
 }

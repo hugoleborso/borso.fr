@@ -3,7 +3,7 @@ import {
   type ReferenceCandidate,
   type ReferenceMatch,
 } from '../helpers/reference/reference.core';
-import { readChangeConflict } from '../helpers/persistence/seen-change.core';
+import { readChangeConflict } from '@borso/shared/persistence/database/change-conflict';
 import type { ToolRefusal } from './mcp.types';
 
 export const LISTED_CANDIDATES_MAX = 10;

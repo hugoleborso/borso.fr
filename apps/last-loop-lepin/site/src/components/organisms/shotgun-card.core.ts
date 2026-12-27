@@ -10,7 +10,14 @@ import type {
   RunnerProfileDto,
   SeatStatusDto,
 } from '../../lib/race.types';
+import {
+  type EditedRecord,
+  nameWhatWasSeen,
+  pickChangedFields,
+} from '../../lib/changed-fields.utils';
+import { formatShortDay } from '../../lib/formatters.utils';
 import type { NavigationItemState } from '../../routes/route.core';
+import { selectPickerLocale } from '../molecules/date-picker-value.utils';
 import { isPlaceLive } from './registration-status.core';
 
 export type ShotgunPhase = 'unscheduled' | 'before-opening' | 'open';
@@ -150,15 +157,7 @@ function readOptionalText(value: string): string | null {
   return trimmed;
 }
 
-export interface ProfilePayload {
-  readonly birthDate: string;
-  readonly emergencyContactName: string;
-  readonly emergencyContactPhone: string;
-  readonly phone: string | null;
-  readonly licenceOrPpsNumber: string | null;
-}
-
-export function buildProfilePayload(values: RunnerProfileFormValues): ProfilePayload {
+function buildFullProfilePayload(values: RunnerProfileFormValues) {
   return {
     birthDate: values.birthDate,
     emergencyContactName: values.emergencyContactName.trim(),
@@ -167,6 +166,50 @@ export function buildProfilePayload(values: RunnerProfileFormValues): ProfilePay
     licenceOrPpsNumber: readOptionalText(values.licenceOrPpsNumber),
   };
 }
+
+export type ProfilePayload = Partial<ReturnType<typeof buildFullProfilePayload>> & {
+  readonly seen: Record<string, unknown>;
+};
+
+export function buildProfilePayload({
+  seen,
+  edited,
+}: EditedRecord<RunnerProfileDto | null, RunnerProfileFormValues>): ProfilePayload {
+  const opened = buildProfileFormDefaults(seen);
+  return nameWhatWasSeen(
+    seen ?? {},
+    pickChangedFields(buildFullProfilePayload(opened), buildFullProfilePayload(edited)),
+  );
+}
+
+export const STORED_PROFILE_FIELDS = [
+  {
+    field: 'birthDate',
+    labelKey: 'profile.birth-date',
+    read: ({ birthDate }: RunnerProfileDto, locale: string) =>
+      birthDate === null ? null : formatShortDay(birthDate, selectPickerLocale(locale)),
+  },
+  {
+    field: 'emergencyContactName',
+    labelKey: 'profile.emergency-name',
+    read: (profile: RunnerProfileDto) => profile.emergencyContactName,
+  },
+  {
+    field: 'emergencyContactPhone',
+    labelKey: 'profile.emergency-phone',
+    read: (profile: RunnerProfileDto) => profile.emergencyContactPhone,
+  },
+  {
+    field: 'phone',
+    labelKey: 'profile.phone',
+    read: (profile: RunnerProfileDto) => profile.phone,
+  },
+  {
+    field: 'licenceOrPpsNumber',
+    labelKey: 'profile.licence-or-pps',
+    read: (profile: RunnerProfileDto) => profile.licenceOrPpsNumber,
+  },
+] as const;
 
 export type ShotgunRequestPayload =
   | { readonly editionSlug: string; readonly kind: 'solo' }

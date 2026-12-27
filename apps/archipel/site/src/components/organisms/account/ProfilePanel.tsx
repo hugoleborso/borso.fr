@@ -57,16 +57,17 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
   const addPasskey = useAddPasskey();
   const signOut = useSignOut();
   const choices = selectProfileChoices(player, isPasskeySupported());
-  const [latest, setLatest] = useState<ProfileNotice | null>(null);
+  const [latest, setLatest] = useState<ProfileNotice | null | undefined>();
   const welcome: ProfileNotice | null =
     arrival === null ? null : { tone: 'success', key: ARRIVAL_NOTICE_KEY[arrival] };
-  const notice = latest ?? welcome;
+  const notice = latest === undefined ? welcome : latest;
 
   function refuse(error: Error) {
     setLatest({ tone: 'refusal', key: selectRefusalKey(error) });
   }
 
   function addAccessKey() {
+    setLatest(null);
     addPasskey.mutate(undefined, {
       onSuccess: () => setLatest({ tone: 'success', key: 'profile.passkeyAdded' }),
       onError: refuse,
@@ -75,6 +76,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
 
   function save(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
+    setLatest(null);
     const form = new FormData(event.currentTarget);
     profileChange.mutate(
       { nickname: readTextField(form, 'nickname'), colour: readChosenColour(form) },
@@ -96,7 +98,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
           defaultValue={player.nickname}
         />
         <fieldset>
-          <legend className="text-muted text-sm">{t('profile.colour')}</legend>
+          <legend className="text-ink-soft text-sm">{t('profile.colour')}</legend>
           <div className="grid grid-cols-6 gap-1">
             {PLAYER_COLOURS.map((colour) => (
               <label
@@ -129,7 +131,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
           ))}
         </ul>
         {player.email === null ? null : (
-          <p className="text-muted text-sm wrap-anywhere">{player.email}</p>
+          <p className="text-ink-soft line-clamp-2 text-sm wrap-anywhere">{player.email}</p>
         )}
         {notice === null ? null : <AccountNotice tone={notice.tone}>{t(notice.key)}</AccountNotice>}
         {choices.canAddPasskey ? (
@@ -145,6 +147,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
         size="bar"
         isBusy={signOut.isPending}
         onPress={() => {
+          setLatest(null);
           signOut.mutate(undefined, { onSuccess: onSignedOut, onError: refuse });
         }}
       >

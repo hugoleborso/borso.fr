@@ -43,6 +43,14 @@ Held by: `api/src/database/copy-accounts-migration.test.ts` › copies each acco
 - A Google subject signed in before the switch opens the same account after it.
 Held by: `auth.service.test.ts` › keeps the account id of a Google sign-in made before the switch
 
+- A change of the runner profile writes only the details it names, and keeps the others.
+Held by: `api/src/registration/registration.controller.test.ts` › keeps the profile fields a change does not name
+
+## Seen value
+
+- Of two changes of one profile detail, the first is kept, and the second is refused until its author has seen the first.
+Held by: `api/src/registration/registration.controller.test.ts` › refuses the second of two changes of one detail, and takes it once its author saw the first
+
 ## Password credential
 
 - One email has at most one password account, whatever its case.

@@ -21,6 +21,7 @@ export {
   listSessions,
 } from './sessions.repository';
 export {
+  buildSeenUpdate,
   confirmUpdate,
   defineDeletion,
   defineTool,
@@ -29,7 +30,7 @@ export {
 } from '../mcp/mcp.service';
 import { refuseUnresolvedReference } from '../mcp/mcp.service';
 import { isIdentifierReference } from '../helpers/reference/reference.core';
-import { readLineupNames } from '../instruments/instruments.service';
+import { readLineupNames, resolveMemberId } from '../instruments/instruments.service';
 import {
   matchSessionReference,
   projectSessionForTool,
@@ -154,6 +155,21 @@ export async function resolveSessionId(reference: string, now: Date): Promise<st
   const match = matchSessionReference(await getSessions(now), reference, now);
   if (match.kind === 'found') return match.id;
   return refuseUnresolvedReference('session', reference, match);
+}
+
+interface NamedFriendsCounts {
+  readonly friendsCountPerMember?: Readonly<Record<string, number>> | null | undefined;
+}
+
+export async function resolveFriendsCounts<Fields extends NamedFriendsCounts>(
+  fields: Fields,
+): Promise<Fields> {
+  const { friendsCountPerMember: named } = fields;
+  if (named === undefined || named === null) return fields;
+  const counts = Object.entries(named).map(
+    async ([member, count]) => [await resolveMemberId(member), count] as const,
+  );
+  return { ...fields, friendsCountPerMember: Object.fromEntries(await Promise.all(counts)) };
 }
 
 export type SessionToolView = ReturnType<typeof projectSessionForTool>;

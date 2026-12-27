@@ -2,7 +2,10 @@ import { and, asc, count, eq, inArray, isNull, max, notInArray, or, sql } from '
 import { z } from 'zod';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
-import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
+import {
+  refuseUnseenChange,
+  type SeenValues,
+} from '@borso/shared/persistence/database/seen-change';
 
 import { DEFAULT_GEAR_STATUS, GEAR_STATUSES, type GearStatus } from '@domain/gear-status.core';
 import { FIXED_STAGE_OBJECTS, STAGE_OBJECTS, type StageObject } from '@domain/stage-plot.core';

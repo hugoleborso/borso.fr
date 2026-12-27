@@ -3,6 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
 import { api, refuseUnlessAccepted } from '../api.client';
+import { ApiError } from '../api-failure.core';
 import {
   readConsentRequest,
   refuseExpiredRequest,
@@ -16,7 +17,6 @@ const disconnectRoute = api.api['assistant-grants'][':id'].$delete;
 const consentRoute = api.api.oauth.consent;
 
 type GrantsAnswer = InferResponseType<typeof grantsRoute>;
-export type AssistantGrant = GrantsAnswer['grants'][number];
 export type ConsentDecision = InferRequestType<typeof consentRoute.$post>['json']['decision'];
 
 export const assistantGrantsKeys = {
@@ -37,20 +37,24 @@ export function useAssistantGrants() {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useDisconnectAssistant(onDisconnected: () => void) {
+export function useDisconnectAssistant() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (grantId: string) => {
       await refuseUnlessAccepted(await disconnectRoute({ param: { id: grantId } }));
       return grantId;
     },
-    onSuccess: (grantId) => {
-      onDisconnected();
+    onSuccess: async (grantId) => {
+      await queryClient.cancelQueries({ queryKey: assistantGrantsKeys.all });
       queryClient.setQueryData<GrantsAnswer>(assistantGrantsKeys.all, (known) =>
         known === undefined
           ? undefined
           : { grants: known.grants.filter((grant) => grant.id !== grantId) },
       );
+    },
+    onError: async (failure) => {
+      if (!(failure instanceof ApiError)) return;
+      await queryClient.invalidateQueries({ queryKey: assistantGrantsKeys.all });
     },
   });
 }

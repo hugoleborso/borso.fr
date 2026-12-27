@@ -24,6 +24,7 @@ export function TaskSheetHost({ controller, members, songs }: TaskSheetHostProps
           key={openSheet.draftKey}
           draftKey={openSheet.draftKey}
           values={openSheet.values}
+          seen={openSheet.seen}
           isEditing={openSheet.isEditing}
           members={members}
           songs={songs}

@@ -1,3 +1,4 @@
+import type { MutationStatus } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -5,15 +6,18 @@ import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 import { formatCoveredKilometres } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
 import { listPresent } from '../../lib/optional.utils';
+import type { useApplyPushBell } from '../../lib/queries/push.queries';
 import type { RankedRunnerDto } from '../../lib/race.types';
 import { selectStanding } from '../../routes/runner-profile.core';
 import { Icon } from '../atoms/Icon';
+import { ErrorText } from '../atoms/ErrorText';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
 import { StandingMark } from '../molecules/StandingMark';
 import { FollowAlertSwitch } from './FollowAlertSwitch';
 import { FollowStar } from './FollowStar';
+import type { LiveAction } from './live-failure.core';
 import { listFollowedRunners } from './runner-focus.core';
 import { filterRunnerList } from './runner-list.core';
 
@@ -30,8 +34,11 @@ interface FollowSheetProps {
   readonly progressBySlug: ReadonlyMap<string, number>;
   readonly loopDistanceMetres: number;
   readonly followedSlugs: ReadonlySet<string>;
-  readonly isFollowPending: boolean;
+  readonly followStatus: MutationStatus;
   readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
+  readonly sheetBell: ReturnType<typeof useApplyPushBell>;
+  readonly latestAction: LiveAction;
+  readonly onAttempt: (action: LiveAction) => void;
   readonly onPick: (runnerSlug: string) => void;
   readonly onClose: () => void;
   readonly isRaceOver: boolean;
@@ -43,14 +50,18 @@ export function FollowSheet({
   progressBySlug,
   loopDistanceMetres,
   followedSlugs,
-  isFollowPending,
+  followStatus,
   onToggleFollow,
+  sheetBell,
+  latestAction,
+  onAttempt,
   onPick,
   onClose,
   isRaceOver,
 }: FollowSheetProps) {
   const { t, i18n } = useTranslation();
   const [search, setSearch] = useState('');
+  const isFollowLatest = latestAction === 'follow';
   const query = { search, followedSlugs };
   const shown = [
     ...filterRunnerList(entries, { ...query, filter: 'all' }),
@@ -125,7 +136,7 @@ export function FollowSheet({
                 >
                   <button
                     type="button"
-                    className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 border-0 bg-transparent px-2 text-left text-ink"
+                    className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 border-0 bg-transparent px-2 py-1.5 text-left text-ink"
                     aria-label={t('follow.sheet.pick', { name: entry.runner.displayName })}
                     onClick={() => {
                       onPick(entry.runner.slug);
@@ -170,7 +181,7 @@ export function FollowSheet({
                   <FollowStar
                     runnerName={entry.runner.displayName}
                     isFollowing={isFollowing}
-                    isPending={isFollowPending}
+                    isPending={followStatus === 'pending'}
                     onToggle={() => {
                       onToggleFollow(entry.runner.slug, isFollowing);
                     }}
@@ -180,7 +191,16 @@ export function FollowSheet({
             })}
           </ul>
         </Show>
-        <FollowAlertSwitch />
+        <Show when={followStatus === 'error' && isFollowLatest}>
+          <ErrorText>{t('follow.failed')}</ErrorText>
+        </Show>
+        <FollowAlertSwitch
+          applyBell={sheetBell}
+          isLatestAction={latestAction === 'sheet-alert'}
+          onAttempt={() => {
+            onAttempt('sheet-alert');
+          }}
+        />
       </div>
     </dialog>
   );

@@ -36,6 +36,7 @@ const VIEW_BODY: Readonly<Record<ProposalBoardView, () => JSX.Element>> = {
 function ProposalHistory({ today }: { readonly today: string }): JSX.Element | null {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  // eslint-disable-next-line borso/no-default-on-unread-data -- the button of the history is not drawn while it is empty
   const { settled } = partitionProposals(useProposals().data ?? [], today);
   if (settled.length === 0) return null;
   return (
@@ -55,6 +56,7 @@ function ProposalHistory({ today }: { readonly today: string }): JSX.Element | n
 function LearningHistory({ today }: { readonly today: string }): JSX.Element | null {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  // eslint-disable-next-line borso/no-default-on-unread-data -- the button of the history is not drawn while it is empty
   const { decided } = partitionLearnings(useProposals().data ?? [], today);
   if (decided.length === 0) return null;
   return (

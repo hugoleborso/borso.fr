@@ -35,11 +35,10 @@ function openBoards() {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   });
-  const onCreated = vi.fn<(boardId: string) => void>();
   const { result } = renderHook(
     () => ({
       boards: useBoards(),
-      creation: useCreateBoard(onCreated),
+      creation: useCreateBoard(),
       saving: useSaveDraft('board'),
       unsaved: useUnsavedDraft('board'),
     }),
@@ -62,7 +61,6 @@ function openBoards() {
   };
   return {
     result,
-    onCreated,
     answerNext,
     answerList: async (...boards: readonly Board[]) => {
       await answerNext('GET', Response.json({ boards, members: [] }));
@@ -142,7 +140,7 @@ describe('useSaveDraft', () => {
 
 describe('useCreateBoard', () => {
   it('keeps the new board when a list read before it answers after it', async () => {
-    const { result, onCreated, answerNext, answerList, listNames } = await openStoredBoard();
+    const { result, answerNext, answerList, listNames } = await openStoredBoard();
     act(() => {
       void result.current.boards.refetch();
       result.current.creation.mutate(FIRST);
@@ -150,7 +148,7 @@ describe('useCreateBoard', () => {
     const created = buildBoard({ id: 'created', draft: FIRST });
     await answerNext('POST', Response.json({ board: created }, { status: 201 }));
     await waitFor(() => {
-      expect(onCreated).toHaveBeenCalledWith('created');
+      expect(result.current.creation.data?.id).toBe('created');
     });
     await answerList(buildBoard({ id: 'board', draft: STORED }));
     await waitFor(() => {

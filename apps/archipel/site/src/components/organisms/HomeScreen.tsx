@@ -1,24 +1,24 @@
 import { ColourSwatch } from '@site/components/atoms/account/ColourSwatch';
-import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
+import { LogoIsland } from '@site/components/atoms/LogoIsland';
 import { PageShell } from '@site/components/atoms/PageShell';
-import { PointsCoin } from '@site/components/atoms/PointsCoin';
+import { RobotFace } from '@site/components/atoms/RobotFace';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
 import { TableButton } from '@site/components/atoms/TableButton';
-import { TableCard } from '@site/components/atoms/TableCard';
 import { TextField } from '@site/components/atoms/TextField';
 import { HomeTile } from '@site/components/molecules/HomeTile';
 import { useMe } from '@site/lib/account/account.queries';
 import { loadProfile, loadSeatToken } from '@site/lib/device-profile.store';
 import { isCompleteJoinCode, normalizeJoinCode } from '@domain/join-code.core';
-import { composeSoloBody, DEFAULT_BOT_LEVEL } from '@site/lib/game-draft.core';
+import { composeSoloBody } from '@site/lib/game-draft.core';
 import { resetDraft } from '@site/lib/game-draft.store';
 import { selectResumableGame } from '@site/lib/home-screen.core';
 import { navigateTo } from '@site/lib/navigation.store';
+import { LOGO_BOUNDS, LOGO_LAND, LOGO_WIDER_SAND } from '@site/lib/sea/logo-land.utils';
 import { useCreateGame, useGame } from '@site/lib/queries/game.queries';
-import { paintPlayerColour } from '@site/styles/player-colours.utils';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSeaShore } from './sea-shore.hook';
 
 const SOLO_PREVIEW_COLOURS = ['blue', 'orange', 'white'] as const;
 
@@ -33,8 +33,19 @@ export function HomeScreen() {
   const [typedCode, setTypedCode] = useState<string | null>(null);
   const createGame = useCreateGame();
   const signedInPlayer = useMe();
+  // eslint-disable-next-line borso/no-default-on-unread-data -- the swatch without a colour is the one drawn for nobody known
+  const ownColour = signedInPlayer.data?.colour ?? 'none';
+  const [logo, setLogo] = useState<HTMLImageElement | null>(null);
+  useSeaShore({
+    land: LOGO_LAND,
+    widerSand: LOGO_WIDER_SAND,
+    whole: LOGO_BOUNDS,
+    visible: LOGO_BOUNDS,
+    frame: logo,
+  });
 
   const playSolo = () => {
+    // eslint-disable-next-line borso/no-default-on-unread-data -- the name kept on this phone stands in, and it was typed by the same person
     const known = signedInPlayer.data?.nickname ?? profile.nickname;
     const nickname = known === '' ? t('defaultNickname') : known;
     createGame.mutate(composeSoloBody(nickname), {
@@ -49,86 +60,57 @@ export function HomeScreen() {
 
   return (
     <PageShell>
-      <header className="flex h-16 shrink-0 items-center gap-3">
-        <GameIcon concept="marker.island-bonus" size={40} className="text-gold" />
-        <h1 className="font-display flex-1 text-[1.875rem] leading-12 font-semibold">
-          {t('title')}
-        </h1>
+      <div className="room flex min-h-0 flex-1 flex-col">
         <button
           type="button"
           aria-label={t('account')}
           onClick={() => navigateTo({ name: 'account', search: '' })}
-          className="brass-button face-paper flex size-12 shrink-0 items-center justify-center rounded-full"
+          className="raised-button face-quiet absolute top-2 right-3 flex size-12 items-center justify-center rounded-full"
         >
-          <ColourSwatch colour={signedInPlayer.data?.colour ?? 'none'} size="profile">
+          <ColourSwatch colour={ownColour} size="profile">
             <GameIcon concept="ui.account" size={28} />
           </ColourSwatch>
         </button>
-      </header>
-      {resumable === null ? null : (
-        <TableCard isHighlighted>
-          <div className="flex items-center gap-2">
-            <GameIcon
-              concept={resumable.mode === 'rush' ? 'ui.mode-rush' : 'ui.mode-classic'}
-              size={22}
-              className="text-gold-deep"
+        <header className="flex min-h-41 flex-1 flex-col items-center justify-center px-2 pt-4 pb-5 wide-room:min-h-20 wide-room:flex-row wide-room:justify-start wide-room:gap-3 wide-room:py-2">
+          <LogoIsland ref={setLogo} />
+          <h1 className="font-display title-sand text-logo shrink-0">{t('title')}</h1>
+        </header>
+        <div className="flex shrink-0 flex-col gap-3 px-2 pb-3">
+          {resumable === null ? null : (
+            <TableButton
+              tone="primary"
+              size="action"
+              onPress={() => navigateTo({ name: 'game', code: resumable.code })}
+            >
+              <span className="leading-6 text-balance">{t(resumable.labelKey)}</span>
+            </TableButton>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            <HomeTile
+              concept="ui.create"
+              label={t('create')}
+              onPress={() => {
+                resetDraft();
+                navigateTo({ name: 'create-rules' });
+              }}
             />
-            <span className="text-row flex-1">
-              {t(resumable.status === 'lobby' ? 'lobbyOpen' : 'gameLive')}
+            <HomeTile concept="ui.join" label={t('join')} onPress={() => setTypedCode('')} />
+          </div>
+          <TableButton tone="paper" size="row" onPress={playSolo} isBusy={createGame.isPending}>
+            <span className="text-action flex-1 text-left leading-6 text-balance">{t('solo')}</span>
+            <span className="flex gap-3">
+              {SOLO_PREVIEW_COLOURS.map((colour) => (
+                <RobotFace key={colour} colour={colour} size={32} />
+              ))}
             </span>
-            {resumable.isOwnTurn ? (
-              <span className="text-ink-soft text-label flex items-center gap-1">
-                <GameIcon concept="ui.waiting" size={16} />
-                {t('yourTurn')}
-              </span>
-            ) : null}
-          </div>
-          <div className="flex items-center gap-1">
-            {resumable.colours.map((colour) => {
-              const paint = paintPlayerColour(colour);
-              return <ColourDisc key={colour} fill={paint.body} ink={paint.ink} size={28} />;
-            })}
-            <span className="flex-1" />
-            <PointsCoin points={resumable.points} size="score" />
-            <span className="text-ink-soft text-sm">{`/ ${resumable.pointTarget}`}</span>
-          </div>
-          <TableButton
-            tone="primary"
-            size="action"
-            onPress={() => navigateTo({ name: 'game', code: resumable.code })}
-          >
-            <GameIcon concept="ui.resume" size={22} />
-            {t('resume')}
           </TableButton>
-        </TableCard>
-      )}
-      <div className="flex gap-2">
-        <HomeTile
-          concept="ui.create"
-          label={t('create')}
-          onPress={() => {
-            resetDraft();
-            navigateTo({ name: 'create-rules' });
-          }}
-        />
-        <HomeTile concept="ui.join" label={t('join')} onPress={() => setTypedCode('')} />
+        </div>
+        {createGame.isError ? (
+          <p role="alert" className="text-no text-sm">
+            {t('failed')}
+          </p>
+        ) : null}
       </div>
-      <TableButton tone="paper" size="row" onPress={playSolo} isBusy={createGame.isPending}>
-        <GameIcon concept="marker.bot" size={30} />
-        <span className="flex-1 text-center text-base">{t('solo')}</span>
-        <span className="flex -space-x-2">
-          {SOLO_PREVIEW_COLOURS.map((colour) => {
-            const paint = paintPlayerColour(colour);
-            return (
-              <ColourDisc key={colour} fill={paint.body} ink={paint.ink} size={26} isDashed>
-                <GameIcon concept={`bot-level.${DEFAULT_BOT_LEVEL}`} size={14} />
-              </ColourDisc>
-            );
-          })}
-        </span>
-        <GameIcon concept="ui.more" size={20} />
-      </TableButton>
-      {createGame.isError ? <p className="text-no text-sm">{t('failed')}</p> : null}
       {typedCode === null ? null : (
         <SheetPanel dim="light" label={t('join')} onDismiss={() => setTypedCode(null)}>
           <form

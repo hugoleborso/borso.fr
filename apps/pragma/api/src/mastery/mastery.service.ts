@@ -6,7 +6,7 @@ import {
 } from '../instruments/instruments.service';
 import { nameScoreChanges, nameScores } from './mastery-tool.core';
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
-import type { SeenValues } from '../helpers/persistence/seen-change.core';
+import type { SeenValues } from '@borso/shared/persistence/database/seen-change';
 import {
   deleteMasteryDefault,
   deleteMasteryOverride,

@@ -1,41 +1,28 @@
-import type { HandCardCounts } from '@domain/board/board.types';
 import type { TradeOffer } from '@domain/game-state.types';
 import { CountBadge } from '@site/components/atoms/CountBadge';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { IconButton } from '@site/components/molecules/IconButton';
-import { ResourceCard } from '@site/components/molecules/ResourceCard';
-import type { OfferParty } from '@site/components/organisms/GameDock';
-import { selectCardLabelKey } from '@site/lib/game-labels.core';
-import { listTrayCards } from '@site/lib/trade-draft.core';
-import { shortenNickname } from '@site/lib/nickname.utils';
+import { LogCards } from '@site/components/molecules/LogCards';
+import { isOfferCrowded, type LogSeat } from '@site/lib/log-line.core';
+import { SeatFace } from '@site/components/molecules/SeatFace';
+import { listShownCards } from '@site/lib/log-entries.core';
+import { useSpokenTerms } from '@site/lib/spoken-names.hook';
+import { clsx } from 'clsx';
 import { useTranslation } from 'react-i18next';
 
 interface RushOfferBarProps {
   readonly offer: TradeOffer;
   readonly offerCount: number;
-  readonly proposer: OfferParty | null;
+  readonly proposer: LogSeat | null;
   readonly isSending: boolean;
   readonly canAccept: boolean;
   readonly onAnswer: (kind: 'accept' | 'refuse') => void;
 }
 
-function OfferCards({ cards }: { readonly cards: HandCardCounts }) {
-  const { t } = useTranslation('game');
-  return (
-    <>
-      {listTrayCards(cards).map(({ card, count }) => (
-        <span key={card} className="w-8 shrink-0">
-          <ResourceCard
-            card={card}
-            size="small"
-            label={t(selectCardLabelKey(card))}
-            count={count}
-          />
-        </span>
-      ))}
-    </>
-  );
-}
+const FACE_SIZE = 30;
+const ARROW_SIZE = 18;
+const MOST_LARGE_KINDS_A_SIDE = 2;
+const CARDS_CLASS = 'flex min-w-min flex-wrap items-center gap-1';
 
 // @FollowsBlueprint organism-presentational
 export function RushOfferBar({
@@ -48,42 +35,49 @@ export function RushOfferBar({
 }: RushOfferBarProps) {
   const { t } = useTranslation('rush');
   const { t: translateGame } = useTranslation('game');
+  const spokenTerms = useSpokenTerms();
   const hasManyOffers = offerCount > 1;
+  const [given, asked] = [listShownCards(offer.give), listShownCards(offer.receive)];
+  const isCounted = isOfferCrowded([...given, ...asked]);
+  const hasLongSide = Math.max(given.length, asked.length) > MOST_LARGE_KINDS_A_SIDE;
+  const cardsClass = clsx(CARDS_CLASS, isCounted ? 'text-base' : 'text-[1.625rem]', {
+    'narrow:text-base': hasLongSide,
+  });
   return (
     <div
-      className="bg-parchment-light rounded-panel shadow-tile flex min-h-14 short:min-h-13 w-full shrink-0 lg:max-w-md items-center gap-1.5 px-3"
+      className="on-panel bg-panel mt-auto flex min-h-14.5 short:min-h-13 w-full shrink-0 items-center gap-1.5 rounded-[18px] py-1.5 pr-2 pl-2.5 shadow-[0_8px_22px_rgb(6_30_45/0.35)] lg:w-82.5 lg:self-end [[data-testid=confirm-bar]~&]:mt-0 lg:[[data-testid=trade-tray]~&]:mt-0"
       role="group"
-      aria-label={t('offer.label', { name: proposer?.name ?? '' })}
+      aria-label={t('offer.label', {
+        name: proposer?.name ?? '',
+        ...spokenTerms({ give: offer.receive, receive: offer.give }),
+      })}
       data-testid="rush-offer"
     >
-      <span className="flex min-w-0 flex-1 flex-wrap items-center justify-center gap-x-1.5 gap-y-1 py-1">
-        <span
-          className="shrink-0 rounded-chip ring-1 ring-piece-outline/50 px-1.5 text-xs font-semibold whitespace-nowrap"
-          style={{ backgroundColor: proposer?.body, color: proposer?.ink }}
-        >
-          {shortenNickname(proposer?.name ?? '')}
+      {proposer === null ? null : (
+        <SeatFace colour={proposer.colour} isBot={proposer.isBot} size={FACE_SIZE} withBust />
+      )}
+      <span className="flex min-w-0 flex-1 items-center gap-1.5">
+        <span className={cardsClass} data-offer-side="give">
+          <LogCards cards={given} isSmall={isCounted} isCounted={isCounted} />
         </span>
-        <span className="flex min-w-0 flex-wrap items-center justify-center gap-x-1.5 gap-y-2 pb-1">
-          <GameIcon concept="action.take-cards" size={16} className="text-yes shrink-0" />
-          <OfferCards cards={offer.give} />
-          <GameIcon concept="action.offer-trade" size={16} className="text-ink-soft shrink-0" />
-          <OfferCards cards={offer.receive} />
+        <GameIcon concept="ui.next" size={ARROW_SIZE} className="text-ink-soft shrink-0" />
+        <span className={cardsClass} data-offer-side="receive">
+          <LogCards cards={asked} isSmall={isCounted} isCounted={isCounted} />
         </span>
       </span>
       <IconButton
         concept="marker.refuse"
         label={translateGame('trade.refuse')}
-        tone="stop"
-        size="round"
+        size="square"
         isDisabled={isSending}
         onPress={() => onAnswer('refuse')}
       />
-      <span className="relative">
+      <span className="relative flex shrink-0">
         <IconButton
           concept="marker.accept"
           label={translateGame('trade.accept')}
           tone="go"
-          size="round"
+          size="square"
           isDisabled={isSending || !canAccept}
           onPress={() => onAnswer('accept')}
         />

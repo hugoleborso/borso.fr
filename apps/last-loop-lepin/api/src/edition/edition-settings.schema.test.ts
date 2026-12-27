@@ -5,6 +5,7 @@ import {
   editionSettingsTable,
   organiserEmailsColumnSchema,
   stationsColumnSchema,
+  updateEditionSettingsInputSchema,
 } from './edition-settings.schema';
 
 function settingsInput(overrides: Record<string, unknown> = {}): unknown {
@@ -100,5 +101,11 @@ describe('edition-settings.schema', () => {
       );
     }
     expect(editionSettingsInputSchema.parse(settingsInput()).relayPriceCents).toBe(10_000);
+  });
+
+  it('refuses a change that does not say what its author saw', () => {
+    const { data } = editionSettingsInputSchema.safeParse(settingsInput());
+    expect(updateEditionSettingsInputSchema.safeParse(data).success).toBe(false);
+    expect(updateEditionSettingsInputSchema.safeParse({ ...data, seen: data }).success).toBe(true);
   });
 });

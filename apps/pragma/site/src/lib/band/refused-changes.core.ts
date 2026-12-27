@@ -219,6 +219,33 @@ export function readRefusedChanges(changes: readonly unknown[], memberId: string
   });
 }
 
+type SeenValue = string | number | boolean | object | null;
+
+export type SeenOf<Body> = { readonly [Field in keyof Body]-?: SeenValue };
+
+export type SeenByAuthor<Body> = SeenOf<Body> | 'as-shown';
+
+export type ChangeOf<Body> = Body extends unknown
+  ? Omit<Body, 'seen'> & { readonly seen: SeenByAuthor<Omit<Body, 'seen'>> }
+  : never;
+
+type OneFieldChange<Body, Field extends keyof Body> = Required<Pick<Body, Field>> &
+  Partial<Record<Exclude<keyof Body, Field>, undefined>> & {
+    readonly seen: SeenOf<Pick<Body, Field>>;
+  };
+
+export type FieldChangeOf<Body> =
+  | (Body & { readonly seen: 'as-shown' })
+  | { [Field in keyof Body]-?: OneFieldChange<Body, Field> }[keyof Body];
+
+// @FollowsBlueprint core-projection
+export function nameWhatAuthorSaw(
+  input: object | undefined,
+  seen: object | 'as-shown',
+): object | undefined {
+  return seen === 'as-shown' ? input : { ...input, seen };
+}
+
 // @FollowsBlueprint core-projection
 export function forgetWhatWasSeen(input: unknown): unknown {
   if (typeof input !== 'object' || input === null || !('seen' in input)) return input;
@@ -233,5 +260,7 @@ export function nameWhatIsSeenNow(
 ): unknown {
   const typed = forgetWhatWasSeen(input);
   const isSeenNamed = seeNow !== undefined && typeof typed === 'object' && typed !== null;
-  return isSeenNamed ? { ...typed, seen: seeNow(typed) } : typed;
+  if (!isSeenNamed) return typed;
+  const seenNow = seeNow(typed);
+  return seenNow === undefined ? input : { ...typed, seen: seenNow };
 }

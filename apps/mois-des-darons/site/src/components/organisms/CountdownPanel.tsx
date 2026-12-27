@@ -60,7 +60,7 @@ export function CountdownPanel({
             <ListRow
               leading={<Icon name="tasks" className="size-7 shrink-0" />}
               title={t('standings.ready-tasks', { count: readyTasks })}
-              end={readyTasks}
+              end={tasks.data === undefined ? undefined : readyTasks}
               onOpen={onOpenTasks}
             />
             <ListRow

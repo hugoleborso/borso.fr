@@ -73,7 +73,7 @@ describe('history names', () => {
       </ul>,
     );
     const coins = [...document.querySelectorAll('li')].map(
-      (row) => row.querySelector('.bg-gold')?.textContent ?? null,
+      (row) => row.querySelector('.bg-sun')?.textContent ?? null,
     );
     expect(coins).toStrictEqual([null, '10']);
   });
@@ -170,7 +170,7 @@ describe('history names', () => {
     expect(stack?.className.split(' ')).toEqual(
       expect.arrayContaining(['@container', 'min-w-0', 'flex-1', 'justify-end']),
     );
-    expect(document.querySelector('li .bg-gold')?.className).toContain('size-[26px]');
+    expect(document.querySelector('li .bg-sun')?.className).toContain('size-[26px]');
     expect(document.querySelector('li svg.lucide-chevron-right')?.getAttribute('class')).toContain(
       'size-[18px]',
     );

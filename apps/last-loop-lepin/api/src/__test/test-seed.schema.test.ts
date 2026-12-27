@@ -26,6 +26,11 @@ describe('testSignInInputSchema', () => {
     expect(testSignInInputSchema.safeParse(VALID).success).toBe(true);
   });
 
+  it('accepts the subject made from the longest address', () => {
+    const subject = `test-${'a'.repeat(254)}`;
+    expect(testSignInInputSchema.safeParse({ ...VALID, subject }).success).toBe(true);
+  });
+
   it('refuses an address that is not an email', () => {
     expect(testSignInInputSchema.safeParse({ ...VALID, email: 'organiser' }).success).toBe(false);
   });

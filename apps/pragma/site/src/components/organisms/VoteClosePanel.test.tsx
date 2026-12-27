@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import { indexRows } from '../../lib/found-row.utils';
@@ -8,6 +9,7 @@ import { VoteClosePanel } from './VoteClosePanel';
 
 const SONGS = ['One', 'Two', 'Three'].map((title) => ({ id: title, title, artist: 'Band' }));
 const SONGS_BY_ID = indexRows(SONGS);
+const ITEMS_HELD = [{ id: 'entry-1', songId: 'One' }];
 
 // @FollowsBlueprint test-component-render
 describe('VoteClosePanel', () => {
@@ -24,9 +26,15 @@ describe('VoteClosePanel', () => {
           { songId: 'One', points: 3, voterCount: 1, pointsByMember: {} },
           { songId: 'Two', points: 3, voterCount: 1, pointsByMember: {} },
         ]}
+        tallies={[
+          { songId: 'One', points: 3, voterCount: 1, pointsByMember: {} },
+          { songId: 'Two', points: 3, voterCount: 1, pointsByMember: {} },
+        ]}
         songsById={SONGS_BY_ID}
         addableSongs={SONGS}
         targetSongCount={1}
+        itemsHeld={ITEMS_HELD}
+        itemsRefused={[]}
         isClosing={false}
         onClose={onClose}
         onCancel={vi.fn()}
@@ -45,7 +53,38 @@ describe('VoteClosePanel', () => {
     await user.click(screen.getByRole('button', { name: 'Add a song' }));
     expect(screen.getByRole('tab', { name: 'Kept (3)' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Make this the setlist' }));
-    expect(onClose).toHaveBeenCalledExactlyOnceWith(['One', 'Two', 'Three']);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith({
+      songIds: ['One', 'Two', 'Three'],
+      itemsSeen: ITEMS_HELD,
+    });
+  });
+
+  it('counts, lists and sends only the kept songs that are still there', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const drawPanel = (songs: typeof SONGS): JSX.Element => (
+      <VoteClosePanel
+        proposal={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
+        tallies={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
+        songsById={indexRows(songs)}
+        addableSongs={songs}
+        targetSongCount={2}
+        itemsHeld={ITEMS_HELD}
+        itemsRefused={[]}
+        isClosing={false}
+        onClose={onClose}
+        onCancel={vi.fn()}
+      />
+    );
+    const { rerender } = render(drawPanel(SONGS));
+    await user.click(screen.getByRole('tab', { name: 'Left out (2)' }));
+    await user.click(screen.getAllByRole('button', { name: 'Add a song' })[0] ?? document.body);
+    expect(screen.getByRole('tab', { name: 'Kept (2)' })).toBeTruthy();
+    rerender(drawPanel(SONGS.filter(({ id }) => id !== 'Two')));
+    await user.click(screen.getByRole('tab', { name: 'Kept (1)' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Make this the setlist' }));
+    expect(onClose).toHaveBeenCalledExactlyOnceWith({ songIds: ['One'], itemsSeen: ITEMS_HELD });
   });
 
   it('wraps a long title in both tabs, gives the buttons a line of their own, and lets nothing slide under the tabs', async () => {
@@ -53,9 +92,12 @@ describe('VoteClosePanel', () => {
     render(
       <VoteClosePanel
         proposal={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
+        tallies={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
         songsById={SONGS_BY_ID}
         addableSongs={SONGS}
         targetSongCount={1}
+        itemsHeld={ITEMS_HELD}
+        itemsRefused={[]}
         isClosing={false}
         onClose={vi.fn()}
         onCancel={vi.fn()}
@@ -74,9 +116,12 @@ describe('VoteClosePanel', () => {
     render(
       <VoteClosePanel
         proposal={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
+        tallies={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
         songsById={SONGS_BY_ID}
         addableSongs={SONGS}
         targetSongCount={1}
+        itemsHeld={ITEMS_HELD}
+        itemsRefused={[]}
         isClosing={false}
         onClose={vi.fn()}
         onCancel={vi.fn()}

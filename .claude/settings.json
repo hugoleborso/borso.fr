@@ -3,7 +3,8 @@
   "outputStyle": "Concise",
   "env": {
     "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "1",
-    "AGENT_BROWSER_ARGS": "--window-size=1280,863"
+    "AGENT_BROWSER_ARGS": "--window-size=1280,863",
+    "AGENT_BROWSER_IDLE_TIMEOUT_MS": "600000"
   },
   "permissions": {
     "allow": [

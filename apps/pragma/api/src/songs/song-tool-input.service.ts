@@ -1,7 +1,7 @@
 import type { z } from 'zod';
 import { listNameCandidates } from '../instruments/lineup-names.core';
 import {
-  type NamedLineupInput,
+  type NamedLineup,
   readLineupNames,
   resolveNamedLineupOrRefuse,
 } from '../instruments/instruments.service';
@@ -38,7 +38,7 @@ async function resolveChartInstrumentsOrRefuse(
 }
 
 interface SongToolReferences {
-  readonly defaultLineup: NamedLineupInput | undefined;
+  readonly defaultLineup: NamedLineup | undefined;
   readonly charts: readonly SongChartToolInput[] | undefined;
   readonly sourceTracks: readonly SourceTrackToolInput[] | undefined;
 }

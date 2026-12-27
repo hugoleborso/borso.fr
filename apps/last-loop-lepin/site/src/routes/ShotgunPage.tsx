@@ -42,6 +42,8 @@ import {
 } from '../lib/queries/unclaimed-request.queries';
 import { isClaimable } from '../lib/unclaimed-request.utils';
 
+type ShotgunAction = 'claim' | 'seat' | 'profile' | 'alert';
+
 // @FollowsBlueprint route-list-page
 export function ShotgunPage() {
   const { t, i18n } = useTranslation();
@@ -61,9 +63,12 @@ export function ShotgunPage() {
   const claim = useClaimShotgunRequests();
   const [choice, setChoice] = useState(OPENING_SHOTGUN_CHOICE);
   const [hasAskedToSignIn, setHasAskedToSignIn] = useState(false);
+  const [hasOpenedProfile, setHasOpenedProfile] = useState(false);
+  const [latestAction, setLatestAction] = useState<ShotgunAction>('claim');
   const publicSettings = settings.data?.registration ?? null;
   const myRegistration = registration.data?.registration ?? null;
   const myProfile = profile.data?.profile ?? null;
+  // eslint-disable-next-line borso/no-default-on-unread-data -- a request kept on this phone is only drawn, no sentence says there is none
   const unclaimedRequests = unclaimed.data ?? [];
   const claimableRequests = unclaimedRequests.filter((stored) => isClaimable(stored, nowMs));
   const formInputs = listWhen(
@@ -75,15 +80,18 @@ export function ShotgunPage() {
     }),
     { profile: myProfile, waiverVersion: waiver.data?.waiver.version ?? null },
   );
-  const profileToComplete = listWhen(
+  const isProfileToComplete =
+    myRegistration !== null &&
+    isPlaceLive(myRegistration.status) &&
     profile.isSuccess &&
-      !isRunnerProfileComplete(myProfile, publicSettings?.requiresLicenceOrPps ?? false),
-    myProfile,
-  );
+    !isRunnerProfileComplete(myProfile, publicSettings?.requiresLicenceOrPps ?? false);
+  if (isProfileToComplete && !hasOpenedProfile) setHasOpenedProfile(true);
+  const openedProfile = listWhen(isProfileToComplete || hasOpenedProfile, myProfile);
 
   const isCardShown = publicSettings !== null && formInputs.length > 0;
   const isSigningIn = isSignedOut && hasAskedToSignIn;
   const claimEveryRequest = () => {
+    setLatestAction('claim');
     claim.mutate({ editionSlug, unclaimedRequests: claimableRequests });
   };
   const askToSignIn = () => {
@@ -117,12 +125,16 @@ export function ShotgunPage() {
             {listWhen(isPlaceLive(existing.status), existing).map((live) => (
               <Fragment key="live-place">
                 <ShrinkingGap />
-                {profileToComplete.map((incomplete) => (
+                {openedProfile.map((opened) => (
                   <RunnerProfileForm
                     key="runner-profile"
-                    profile={incomplete}
+                    profile={opened}
                     requiresLicenceOrPps={publicSettings?.requiresLicenceOrPps ?? false}
                     nextPath={selectRegistrationPath(live)}
+                    isLatestAction={latestAction === 'profile'}
+                    onAttempt={() => {
+                      setLatestAction('profile');
+                    }}
                   />
                 ))}
                 <ShrinkingGap />
@@ -143,7 +155,7 @@ export function ShotgunPage() {
             onSignIn={askToSignIn}
           />
         </Show>
-        {listPresent(claim.error).map((error) => (
+        {listPresent(latestAction === 'claim' ? claim.error : null).map((error) => (
           <ErrorText key="claim-error">{t(selectRegistrationErrorKey(error))}</ErrorText>
         ))}
         {listPresent(publicSettings).map((registrationSettings) =>
@@ -159,12 +171,20 @@ export function ShotgunPage() {
                 isSignedIn={isSignedIn}
                 choice={choice}
                 onChoiceChange={setChoice}
+                isLatestAction={latestAction === 'seat'}
+                onAttempt={() => {
+                  setLatestAction('seat');
+                }}
                 card={
                   <ShotgunCard
                     settings={registrationSettings}
                     nowMs={nowMs}
                     locale={i18n.language}
                     place="shotgun"
+                    isLatestAction={latestAction === 'alert'}
+                    onAttempt={() => {
+                      setLatestAction('alert');
+                    }}
                   />
                 }
               />

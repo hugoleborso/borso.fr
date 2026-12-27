@@ -32,6 +32,7 @@ export function CreateSeatsScreen() {
   const [nickname, setNickname] = useState(() => loadProfile().nickname);
   const createGame = useCreateGame();
   const account = useMe();
+  // eslint-disable-next-line borso/no-default-on-unread-data -- red is the colour a host without an account plays, and the server deals the real one
   const hostColour = account.data?.colour ?? HOST_COLOUR;
   const hostPaint = paintPlayerColour(hostColour);
   const seatColours = predictSeatColours(draft.settings.seatCount, [
@@ -56,7 +57,7 @@ export function CreateSeatsScreen() {
         aside={<StepDots count={2} current={1} />}
       />
       <div className="flex flex-1 flex-col gap-[5px] short:gap-[3px]">
-        <div className="bg-parchment rounded-panel shadow-panel flex min-h-16 items-center gap-2 overflow-hidden py-1.5 short:min-h-13 short:py-px pr-2 pl-2.5">
+        <div className="bg-panel-face rounded-panel shadow-panel flex min-h-16 items-center gap-2 overflow-hidden py-1.5 short:min-h-13 short:py-px pr-2 pl-2.5">
           <ColourDisc fill={hostPaint.body} ink={hostPaint.ink} size={40}>
             <GameIcon concept="ui.host" size={20} />
           </ColourDisc>
@@ -82,7 +83,11 @@ export function CreateSeatsScreen() {
           }
         />
       </div>
-      {createGame.isError ? <p className="text-no text-sm">{t('failed')}</p> : null}
+      {createGame.isError ? (
+        <p role="alert" className="text-no text-sm">
+          {t('failed')}
+        </p>
+      ) : null}
       <TableButton
         tone="primary"
         size="action"

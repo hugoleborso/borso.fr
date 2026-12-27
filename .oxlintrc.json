@@ -566,6 +566,7 @@
         "borso/no-vertical-scroll-container": "error",
         "borso/no-dynamic-translation-keys": "error",
         "borso/no-discarded-await-before-navigation": "error",
+        "borso/no-default-on-unread-data": "error",
         "borso/no-refetch-of-optimistically-written-query": "error",
         "borso/no-request-fan-out-in-site": "error",
         "borso/optimistic-mutation-declares-scope": "error",
@@ -577,7 +578,6 @@
       "rules": {
         "borso/no-arbitrary-tailwind-value": "error",
         "borso/no-bare-row-lookup": "error",
-        "borso/no-default-on-unread-data": "error",
         "borso/no-direct-query-cache-write": "error",
         "borso/no-raw-interactive-element": "error"
       }

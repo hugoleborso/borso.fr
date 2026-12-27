@@ -1,5 +1,5 @@
 import { and, eq, isNotNull, lte } from 'drizzle-orm';
-import { getDatabase } from '../database/client';
+import { type DatabaseExecutor, getDatabase } from '../database/client';
 import type { EditionSettings } from './edition-settings.core';
 import {
   editionSettingsTable,
@@ -48,7 +48,15 @@ export async function upsertOrganiserEmails(write: OrganiserListWrite): Promise<
 
 // @FollowsBlueprint repository-row-mapper
 export async function findEditionSettings(editionSlug: string): Promise<EditionSettings | null> {
-  const rows = await getDatabase()
+  return findEditionSettingsWithin(getDatabase(), editionSlug);
+}
+
+// @FollowsBlueprint repository-row-mapper
+export async function findEditionSettingsWithin(
+  executor: DatabaseExecutor,
+  editionSlug: string,
+): Promise<EditionSettings | null> {
+  const rows = await executor
     .select()
     .from(editionSettingsTable)
     .where(eq(editionSettingsTable.editionSlug, editionSlug))
@@ -68,12 +76,20 @@ export interface EditionSettingsWrite extends Omit<EditionSettings, 'updatedAt'>
 
 // @FollowsBlueprint repository-idempotent-upsert
 export async function upsertEditionSettings(write: EditionSettingsWrite): Promise<void> {
+  await upsertEditionSettingsWithin(getDatabase(), write);
+}
+
+// @FollowsBlueprint repository-idempotent-upsert
+export async function upsertEditionSettingsWithin(
+  executor: DatabaseExecutor,
+  write: EditionSettingsWrite,
+): Promise<void> {
   const values = {
     ...write,
     organiserEmails: JSON.stringify(write.organiserEmails),
     stations: JSON.stringify(write.stations),
   };
-  await getDatabase()
+  await executor
     .insert(editionSettingsTable)
     .values(values)
     .onConflictDoUpdate({ target: editionSettingsTable.editionSlug, set: values });

@@ -1,3 +1,9 @@
+import { requireSeat } from '@domain/rules/game-access.core';
+import {
+  type AbsenceSummary,
+  BUILT_PIECES,
+  type TableSeat,
+} from '@domain/views/live-message.types';
 import type { Action, ActionRecord, RandomOutcome } from '@domain/action.types';
 import type { HandCardCounts } from '@domain/board/board.types';
 import type { PlayerColour, SeatIndex } from '@domain/game-settings.types';
@@ -5,21 +11,28 @@ import type { GameState } from '@domain/game-state.types';
 import { reduceRecord } from '@domain/reduce.core';
 import { act, makeRecord, withHand } from '@domain/rules/game-fixture.test-utils';
 import { scheduleRushRoll } from '@domain/rush/rush-clock.core';
-import type { TableSeat } from '@domain/views/live-message.types';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import {
   type BoardFixtureName,
-  driveFixtureGame,
   makeFixtureSettings,
 } from '@site/components/organisms/board-fixtures.core';
+import { driveFixtureGame } from '@site/components/organisms/board-fixtures.test-utils';
 import { composeSeatTokenKey } from '@site/lib/device-profile.core';
 import type { Browser, Page, Route } from 'playwright';
+import { expect } from 'vitest';
+import { listContacts } from './contacts.test-utils';
 
 export const HAND = { wood: 4, brick: 4, wheat: 4, wool: 4, ore: 4 };
 const TERMS = { give: { wood: 1 }, receive: { ore: 1 } };
-const LATER_THAN_THE_TEST = '2099-12-21T00:00:00.000Z';
+const NEARLY_TEN_MINUTES = 599_000;
+export const LATER_THAN_THE_TEST = new Date(Date.now() + NEARLY_TEN_MINUTES).toISOString();
 const CODE = 'KX7PQ';
 const OWN_SEAT: SeatIndex = 0;
+const TAKEN_OVER = {
+  kind: 'taken-over',
+  reason: 'turn-timer',
+  since: '2026-12-26T18:00:00.000Z',
+} as const;
 const DRAWN = { developmentCard: 'knight' } as const;
 const REFUSED_STATUS = 409;
 const MISSING_STATUS = 404;
@@ -32,14 +45,29 @@ export const TABLE_COLOURS: readonly PlayerColour[] = [
   'green',
   'orange',
 ];
-const NICKNAMES = ['Camille', 'Hugo', 'Inès', 'Maximilien', 'Théo', 'Léa'];
+const NICKNAMES = ['Camille', 'Hugo', 'Inès', 'Maximilienne Wilhelmine', 'Théo', 'Léa'];
+
+const EVERY_CARD = { wood: 9, brick: 9, wheat: 9, wool: 9, ore: 9, paper: 9, cloth: 9, coin: 9 };
+const LONGEST_ABSENCE: AbsenceSummary = {
+  reason: 'turn-timer',
+  turns: 12,
+  dice: null,
+  received: EVERY_CARD,
+  stolen: EVERY_CARD,
+  built: BUILT_PIECES.map((piece) => ({ piece, count: 2 })),
+  points: { before: 4, after: 9 },
+};
 
 export interface ViewportSize {
   readonly width: number;
   readonly height: number;
 }
 
-function seatTable(state: GameState, colours: readonly PlayerColour[]): TableSeat[] {
+function seatTable(
+  state: GameState,
+  colours: readonly PlayerColour[],
+  changeSeat: ChangeSeat,
+): TableSeat[] {
   return state.seats.map(({ seat }) => ({
     seat,
     kind: 'human',
@@ -47,8 +75,11 @@ function seatTable(state: GameState, colours: readonly PlayerColour[]): TableSea
     colour: colours[seat] ?? 'red',
     bot: null,
     isReady: true,
+    ...changeSeat(seat),
   }));
 }
+
+export type ChangeSeat = (seat: SeatIndex) => Partial<TableSeat>;
 
 export interface BrowserTable {
   readonly page: Page;
@@ -71,30 +102,31 @@ export async function openTable(
   viewport: ViewportSize,
   colours: readonly PlayerColour[] = TABLE_COLOURS,
   reducedMotion: 'reduce' | 'no-preference' = 'reduce',
+  changeSeat: ChangeSeat = () => ({}),
 ): Promise<BrowserTable> {
   let state = opening;
   let log: readonly ActionRecord[] = [];
   const sent: Action[] = [];
-  const context = await browser.newContext({
+  const page = await browser.newPage({
     viewport,
     serviceWorkers: 'block',
     reducedMotion,
     locale: 'fr-FR',
   });
-  const page = await context.newPage();
   const answer = () => ({
     code: CODE,
     status: 'live',
     hostSeat: OWN_SEAT,
     rematchCode: null,
     groupId: null,
-    table: seatTable(state, colours),
+    table: seatTable(state, colours, changeSeat),
     view: buildSeatView(
       state,
       { kind: 'seat', seat: OWN_SEAT },
       state.seats.map(({ seat }) => seat),
     ),
     log,
+    absence: requireSeat(state, OWN_SEAT).controller.kind === 'taken-over' ? LONGEST_ABSENCE : null,
   });
   const playSent = async (route: Route) => {
     const { action }: { action: Action } = route.request().postDataJSON();
@@ -123,14 +155,20 @@ export async function openTable(
   }, composeSeatTokenKey(CODE));
   await page.goto(new URL(CODE, address).href);
   await page.locator('[data-board] [role=button], [data-board] image').first().waitFor();
+  const holdApart = async () => {
+    if (reducedMotion === 'reduce') await waitUntilApart(page);
+  };
+  await holdApart();
   const show = async (next: GameState) => {
     state = next;
-    const answered = page.waitForResponse((response) => response.url().endsWith(`/games/${CODE}`));
-    await page.evaluate(() => {
-      document.dispatchEvent(new Event('visibilitychange'));
-    });
-    await answered;
-    await page.waitForTimeout(100);
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await page.locator(`[data-revision="${next.revision}"]`).waitFor();
+    const isMotionReduced = await page.evaluate(
+      () => matchMedia('(prefers-reduced-motion: reduce)').matches,
+    );
+    if (!isMotionReduced) return;
+    await page.locator('[data-roll-hold]').waitFor({ state: 'detached' });
+    await holdApart();
   };
   return {
     page,
@@ -142,9 +180,47 @@ export async function openTable(
       await show(act(state, seat, action, outcome));
     },
     close: async () => {
-      await context.close();
+      await holdApart();
+      await page.close();
     },
   };
+}
+
+const decodedPictures = new WeakMap<Page, readonly string[]>();
+
+export async function waitUntilStill(page: Page): Promise<void> {
+  const pictures = await page.evaluate(
+    async (decoded) => {
+      // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
+      const listMoving = () =>
+        document
+          .getAnimations()
+          .filter(
+            ({ playState, effect }) =>
+              playState !== 'finished' && Number.isFinite(effect?.getComputedTiming().endTime),
+          );
+      const shown = [...document.querySelectorAll('image')].map(({ href }) => href.baseVal);
+      const fresh = [...new Set(shown)].filter((address) => !decoded.includes(address));
+      const drawn = fresh.map((src) => Object.assign(new Image(), { src }).decode());
+      await Promise.all([document.fonts.ready, ...drawn]);
+      for (let moving = listMoving(); moving.length > 0; moving = listMoving()) {
+        await Promise.allSettled(moving.map(({ finished }) => finished));
+      }
+      return [...decoded, ...fresh];
+    },
+    decodedPictures.get(page) ?? [],
+  );
+  decodedPictures.set(page, pictures);
+}
+
+export async function waitUntilApart(page: Page): Promise<void> {
+  await waitUntilStill(page);
+  expect(await listContacts(page)).toEqual([]);
+}
+
+export async function openBuild(page: Page): Promise<void> {
+  await page.locator('[data-testid=build-button]').click();
+  await page.getByRole('dialog').waitFor();
 }
 
 export function dealTo(state: GameState, hand: HandCardCounts): GameState {
@@ -158,14 +234,98 @@ export function startMain(name: BoardFixtureName, seat: SeatIndex): GameState {
   return dealTo({ ...midgame, phase: 'main', pending: [], turn }, HAND);
 }
 
-export function startRush(): GameState {
-  const opening = startMain('base', 0);
-  const settings = { ...opening.settings, mode: 'rush' } as const;
+export function takeOver(
+  state: GameState,
+  isTaken: (seat: SeatIndex) => boolean,
+): GameState['seats'] {
+  return state.seats.map((seat) =>
+    isTaken(seat.seat) ? { ...seat, controller: TAKEN_OVER } : seat,
+  );
+}
+
+export function turnToRush(state: GameState): GameState {
+  const settings = { ...state.settings, mode: 'rush' } as const;
   const rush = { interval: 9, votedDone: [], nextBlockerMover: 0 } as const;
-  return scheduleRushRoll({ ...opening, settings }, rush, LATER_THAN_THE_TEST);
+  return scheduleRushRoll({ ...state, settings }, rush, LATER_THAN_THE_TEST);
+}
+
+export function startRush(name: BoardFixtureName = 'base'): GameState {
+  return turnToRush(startMain(name, 0));
 }
 
 export function offer(from: SeatIndex): Action {
   const recipients = ([0, 1, 2, 3] as const).filter((seat) => seat !== from);
   return { type: 'offer-trade', ...TERMS, recipients };
+}
+
+export async function measureSeats(page: Page) {
+  return await page.evaluate(() => {
+    const pen = document.createElement('canvas').getContext('2d');
+    // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
+    const round = (pixels: number) => Math.round(pixels * 10) / 10;
+    const enlargement = 16;
+    const measureInk = (counts: Element) => {
+      const digits = [...counts.childNodes].findLast(({ nodeType }) => nodeType === Node.TEXT_NODE);
+      if (digits === undefined || pen === null) throw new Error('no digits to measure');
+      const text = document.createRange();
+      text.selectNodeContents(digits);
+      const { fontWeight, fontSize, fontFamily } = getComputedStyle(counts);
+      const content = digits.textContent ?? '';
+      pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+      const line = pen.measureText(content);
+      pen.font = `${fontWeight} calc(${fontSize} * ${enlargement}) ${fontFamily}`;
+      const ink = pen.measureText(content);
+      const { top, bottom } = text.getBoundingClientRect();
+      const scale = (bottom - top) / (line.fontBoundingBoxAscent + line.fontBoundingBoxDescent);
+      const baseline = top + line.fontBoundingBoxAscent * scale;
+      return {
+        top: baseline - (ink.actualBoundingBoxAscent * scale) / enlargement,
+        bottom: baseline + (ink.actualBoundingBoxDescent * scale) / enlargement,
+        baseline,
+        fontSize,
+      };
+    };
+    // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
+    const listLines = (name: Element | null): string[] => {
+      const letters = name?.firstChild;
+      if (letters === null || letters === undefined) return [];
+      const spot = document.createRange();
+      const lines = new Map<number, string>();
+      let end = 0;
+      for (const letter of letters.textContent ?? '') {
+        spot.setStart(letters, end);
+        end += letter.length;
+        spot.setEnd(letters, end);
+        const { top } = spot.getBoundingClientRect();
+        lines.set(top, `${lines.get(top) ?? ''}${letter}`);
+      }
+      return [...lines.values()];
+    };
+    return [...document.querySelectorAll('button[data-seat]')].map((seat) => {
+      const frame = seat.getBoundingClientRect();
+      const card = seat.querySelector('[data-hand-count] svg *')?.getBoundingClientRect();
+      const [points, held] = [...seat.querySelectorAll('[data-points], [data-hand-count]')].map(
+        measureInk,
+      );
+      const face = seat.querySelector('[data-seat-face]')?.getBoundingClientRect();
+      if (face === undefined || points === undefined || held === undefined)
+        throw new Error('a seat has no face or no counts');
+      return {
+        seat: Number(seat.getAttribute('data-seat')),
+        isOpen: seat.getAttribute('aria-current') === 'true',
+        height: frame.height,
+        left: frame.left,
+        right: frame.right,
+        layout: {
+          face: [face.width, face.height, face.top].map(round),
+          points: [points.fontSize, round(points.baseline)],
+          cards: [held.fontSize, round(held.baseline), round(card?.width ?? 0)],
+        },
+        nameLines: listLines(seat.querySelector('[data-seat-name]')),
+        pointsOffCentre: Math.abs(points.top + points.bottom - frame.top - frame.bottom) / 2,
+        cards: Number(seat.querySelector('[data-hand-count]')?.textContent),
+        points: Number(seat.querySelector('[data-points]')?.textContent),
+      };
+    });
+  });
 }

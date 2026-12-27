@@ -11,7 +11,7 @@ interface ToggleSliderProps {
 const SLIDER_CLASS = 'inline-flex self-start items-stretch min-h-11 p-1 rounded-card bg-surface';
 
 const SIDE_BASE =
-  'inline-flex items-center justify-center min-w-12 px-3 rounded-choice text-base font-bold ' +
+  'inline-flex items-center justify-center min-w-12 px-3 sideways:px-2.5 rounded-choice text-base font-bold ' +
   'transition-[background-color,color] duration-150 ease-out-quick';
 
 // @FollowsBlueprint component-lookup-table

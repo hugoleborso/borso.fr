@@ -5,7 +5,7 @@ import { layOutBoard } from '@site/lib/board/board-layout.core';
 import type { BoardAddress } from '@site/lib/board/board-targets.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 import { paintPlayerColour } from '@site/styles/player-colours.utils';
-import { buildFixtureView } from './board-fixtures.core';
+import { buildFixtureView } from './board-fixtures.test-utils';
 import { composeBoardScene, findTargetByKey, layOutView, readDrawnView } from './board-scene.core';
 
 function isPlanned(figure: { readonly isPlanned: boolean }): boolean {
@@ -42,8 +42,8 @@ describe('composeBoardScene', () => {
     const scene = compose(view);
     expect(scene.figures.roads).toHaveLength(view.roads.length);
     expect(scene.figures.blockers).toHaveLength(1);
-    expect(scene.paintedTiles.every(({ tile }) => tile.isLand)).toBe(true);
-    expect(scene.layout.landCentres).toEqual(scene.paintedTiles.map(({ tile }) => tile.centre));
+    expect(scene.paintedTiles.every((tile) => tile.isLand)).toBe(true);
+    expect(scene.layout.landCentres).toEqual(scene.paintedTiles.map((tile) => tile.centre));
     expect(scene.hiddenTiles).toEqual([]);
   });
 

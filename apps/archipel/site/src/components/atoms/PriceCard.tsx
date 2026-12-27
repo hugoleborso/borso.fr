@@ -1,30 +1,26 @@
+import type { Resource } from '@domain/board/board.types';
 import { clsx } from 'clsx';
 import type { ReactNode } from 'react';
-
-export type PriceInk = 'wood' | 'brick' | 'wheat' | 'wool' | 'ore';
+import { CARD_FACE_CLASS } from './card-face.variants';
 
 interface PriceCardProps {
-  readonly ink: PriceInk;
+  readonly card: Resource;
+  readonly isHeld: boolean;
   readonly children: ReactNode;
 }
 
-const PRICE_INK_CLASS: Readonly<Record<PriceInk, string>> = {
-  wood: 'text-price-wood',
-  brick: 'text-price-brick',
-  wheat: 'text-price-wheat',
-  wool: 'text-price-wool',
-  ore: 'text-price-ore',
-};
+const MISSING_CARD_CLASS = 'border-[1.5px] border-dashed border-ink-soft text-ink-soft';
 
 // @FollowsBlueprint atom-lookup-variants
-export function PriceCard({ ink, children }: PriceCardProps) {
+export function PriceCard({ card, isHeld, children }: PriceCardProps) {
   return (
     <span
       className={clsx(
-        'price-card inline-flex items-center justify-center rounded-chip bg-white ring-1 ring-ink/25 ring-inset',
-        PRICE_INK_CLASS[ink],
+        'price-card rounded-card flex shrink-0 items-center justify-center',
+        isHeld ? CARD_FACE_CLASS[card] : MISSING_CARD_CLASS,
       )}
-      data-price={ink}
+      data-price={card}
+      data-held={isHeld}
     >
       {children}
     </span>

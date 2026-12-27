@@ -32,3 +32,19 @@ export function findKnown<Row extends object>(
 ): Row | undefined {
   return id === null ? undefined : selectKnown(findRow(rowsById, id));
 }
+
+export function listStillThere<Row extends object>(
+  rowsById: RowsById<Row>,
+  pickedIds: readonly string[],
+): string[] {
+  return pickedIds.filter((id) => findRow(rowsById, id) !== 'gone');
+}
+
+export function keepIfStillThere<Row extends object>(
+  rowsById: RowsById<Row>,
+  chosenId: string | null,
+): string | null {
+  // Stryker disable next-line ConditionalExpression: equivalent mutant, without this line no choice is looked up under a name no row has and comes back as no choice.
+  if (chosenId === null) return null;
+  return findRow(rowsById, chosenId) === 'gone' ? null : chosenId;
+}

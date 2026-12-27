@@ -7,7 +7,7 @@ import {
 } from '@domain/take-upload.core';
 import { index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 
 import { isAtMostOneTakeFilterNamed } from './takes.core';
 import { pageInputShape, referenceSchema } from '../mcp/tool-input.schema';

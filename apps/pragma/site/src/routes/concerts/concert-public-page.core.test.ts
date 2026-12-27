@@ -3,7 +3,6 @@ import {
   checkPoster,
   findPosterFileRefusal,
   isPdfPoster,
-  normaliseMessage,
   POSTER_MAX_BYTES,
   PosterRefusal,
 } from './concert-public-page.core';
@@ -46,10 +45,5 @@ describe('the public page of a concert', () => {
     expect(refusal.name).toBe('PosterRefusal');
     expect(refusal.message).toBe('sessions.posterTooLarge');
     expect(refusal.refusalKey).toBe('sessions.posterTooLarge');
-  });
-
-  it('clears a blank message and trims a written one', () => {
-    expect(normaliseMessage('   ')).toBeNull();
-    expect(normaliseMessage('  Venez nombreux\n')).toBe('Venez nombreux');
   });
 });

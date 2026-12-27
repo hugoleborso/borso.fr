@@ -7,6 +7,7 @@ import {
   withDevelopmentCards,
 } from '@domain/rules/game-fixture.test-utils';
 import { reduceAll } from '@domain/reduce.core';
+import type { AbsenceSummary } from '@domain/views/live-message.types';
 import { describe, expect, it } from 'vitest';
 import {
   ANSWER_ACCEPTED,
@@ -25,6 +26,16 @@ import {
   type StoredSeat,
   withRefusal,
 } from './game-answer.core';
+
+const ABSENCE: AbsenceSummary = {
+  reason: 'absent',
+  turns: 0,
+  dice: null,
+  received: {},
+  stolen: {},
+  built: [],
+  points: { before: 2, after: 2 },
+};
 
 const HOST: StoredSeat = {
   seatIndex: 0,
@@ -120,6 +131,7 @@ describe('buildGameAnswer', () => {
         seats: [HOST],
         state,
         records,
+        absence: ABSENCE,
         viewer,
         connectedSeats: [0],
       }),
@@ -132,6 +144,7 @@ describe('buildGameAnswer', () => {
       table: buildTable([HOST]),
       view: buildSeatView(state, viewer, [0]),
       log: buildLogView(records, viewer),
+      absence: ABSENCE,
     });
   });
 });
@@ -227,6 +240,7 @@ describe('withRefusal and selectAnswerStatus', () => {
     seats: [HOST],
     state: makeLobby(),
     records: [],
+    absence: null,
     viewer: { kind: 'spectator' },
     connectedSeats: [],
   });

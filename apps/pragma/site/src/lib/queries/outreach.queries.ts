@@ -15,12 +15,18 @@ export function useOutreachTemplate() {
   return useBandRead(['outreachTemplate'], template);
 }
 
+interface OutreachTemplateChange {
+  readonly body: string;
+  readonly bodySeen: string | null;
+}
+
 // @FollowsBlueprint query-band-change
 export function useSaveOutreachTemplate() {
   const { outreachTemplate } = readBand().collections;
-  return useBandChange(({ body }: { readonly body: string }) =>
+  return useBandChange(({ body, bodySeen }: OutreachTemplateChange) =>
     changeBandRow('saveOutreachTemplate', 'outreachTemplate', ONLY_ROW, {
       patch: { body },
+      seen: { body: bodySeen },
       draw: () => {
         outreachTemplate.update(ONLY_ROW, (template) => {
           Object.assign(template, { body });

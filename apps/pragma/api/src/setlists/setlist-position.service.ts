@@ -38,12 +38,13 @@ export async function writeItemOrderWithin(
   executor: DatabaseExecutor,
   runningOrder: readonly SetlistItem[],
   orderedIds: readonly string[],
+  firstPosition = 0,
 ): Promise<void> {
   addWideEventFields({ 'setlist.items_written': orderedIds.length });
   const kindById = new Map(runningOrder.map((item) => [item.id, item.kind]));
-  for (const [position, id] of orderedIds.entries()) {
+  for (const [offset, id] of orderedIds.entries()) {
     const kind = kindById.get(id) ?? 'song';
-    await POSITION_WRITERS[kind](executor, id, position);
+    await POSITION_WRITERS[kind](executor, id, firstPosition + offset);
   }
 }
 

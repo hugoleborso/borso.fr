@@ -4,6 +4,7 @@ import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 
 import { notifyBand, type WriteActor } from '../notifications/notifications.service';
 import { didClaimSessionWithin } from '../sessions/sessions.service';
+import { didClaimSongWithin } from '../songs/songs.service';
 import {
   buildSetlistSummaries,
   isSetlistRenamable,
@@ -197,11 +198,12 @@ export async function findOrCreateAudienceChoiceSetlist(
 export { didClaimSetlistWithin, runInOneSetlistTransaction } from './setlists.repository';
 export { confirmUpdate, defineTool, type ToolAnswer } from '../mcp/mcp.service';
 
-export async function appendSongToClaimedSetlistWithin(
+export async function appendSongUnlessGoneWithin(
   executor: DatabaseExecutor,
   setlistId: string,
   songId: string,
 ): Promise<void> {
+  if (!(await didClaimSongWithin(executor, songId))) return;
   const position = await nextItemPositionWithin(executor, setlistId);
   await insertEntryWithin(executor, {
     setlistId,

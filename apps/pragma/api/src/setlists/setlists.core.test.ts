@@ -75,7 +75,7 @@ describe('projectSetlist', () => {
     id: 'a',
     name: 'Set 1',
     kind: 'manual',
-    status: null,
+    status: 'locked',
     targetSongCount: 12,
     spotifyPlaylistId: 'playlist-1',
     spotifyPlaylistAccountId: 'account-1',
@@ -88,7 +88,7 @@ describe('projectSetlist', () => {
         id: 'a',
         name: 'Set 1',
         kind: 'manual',
-        status: null,
+        status: 'locked',
         targetSongCount: 12,
         spotifyPlaylist: EXPORTED_PLAYLIST,
       }),
@@ -162,7 +162,7 @@ describe('buildSetlistSummaries', () => {
   it('reads a setlist with no counted row as empty', () => {
     expect(
       buildSetlistSummaries(
-        [{ id: 'a', name: '', kind: 'manual', status: null, spotifyPlaylist: null }],
+        [{ id: 'a', name: '', kind: 'manual', status: 'locked', spotifyPlaylist: null }],
         [],
         [],
       ),
@@ -183,7 +183,7 @@ describe('buildSetlistSummaries', () => {
   it('ignores a link pointing at a setlist outside the list', () => {
     expect(
       buildSetlistSummaries(
-        [{ id: 'a', name: '', kind: 'manual', status: null, spotifyPlaylist: null }],
+        [{ id: 'a', name: '', kind: 'manual', status: 'locked', spotifyPlaylist: null }],
         [],
         [{ setlistId: 'z', sessionId: 's' }],
       ),

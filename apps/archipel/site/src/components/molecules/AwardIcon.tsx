@@ -12,7 +12,7 @@ interface AwardIconProps {
 export function AwardIcon({ concept, colour, size }: AwardIconProps) {
   return (
     <span
-      className="bg-gold text-gold-ink rounded-chip inline-flex shrink-0 items-center justify-center"
+      className="bg-sun text-ink-on-panel rounded-chip inline-flex shrink-0 items-center justify-center"
       data-award={concept}
     >
       <ConceptIcon concept={concept} colour={colour} size={size} />

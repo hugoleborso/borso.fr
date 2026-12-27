@@ -190,5 +190,6 @@ describe('normalise and isSamePoint', () => {
     expect(isSamePoint({ x: 1, y: 1 }, { x: 1 + 1e-9, y: 1 })).toBe(true);
     expect(isSamePoint({ x: 1, y: 1 }, { x: 1.1, y: 1 })).toBe(false);
     expect(isSamePoint({ x: 0, y: 0 }, { x: 1e-6, y: 0 })).toBe(false);
+    expect(isSamePoint({ x: 0, y: 0 }, { x: 0, y: 1e-6 })).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 import type { Action, ActionType } from '@domain/action.types';
 import type { PlayerColour } from '@domain/game-settings.types';
 import type { SeatView } from '@domain/views/seat-view.types';
+import { SeaVeil } from '@site/components/atoms/SeaVeil';
 import { TurnFrame } from '@site/components/atoms/TurnFrame';
 import { BoardChoice } from '@site/components/molecules/BoardChoice';
 import {
@@ -64,7 +65,7 @@ export function Board({
   const [choosing, setChoosing] = useState<HeldChoice | null>(null);
   const moment = readDecisionMoment(view);
   const measured = useMeasuredViewport();
-  const { scene, movingFrom, choice, opened, smallestFont, ports } = useBoardScene(
+  const { scene, movingFrom, choice, opened, smallestFont, tokenRadius, ports } = useBoardScene(
     { view, seatColours, shownTypes, plans, awaited, areHints: manner === 'hint' },
     { moment, held, choosing },
     measured.viewport,
@@ -106,53 +107,54 @@ export function Board({
   const ownColour = selectOwnColour(view, seatColours);
   const light = lightTurn(view, seatColours);
   return (
-    <div className="shadow-frame rounded-panel game-surface bg-frame-wood relative h-full w-full p-1.5 short:p-1">
-      <div
-        className="bg-sea-frame relative h-full w-full overflow-hidden rounded-xl"
-        data-board
-        data-testid="board"
-      >
-        <BoardFrame
-          bounds={opened}
-          measured={measured}
-          label={t('board.label')}
-          onTap={routeTapAt}
-          onActivate={activate}
-          renderOver={
-            choice === null
-              ? null
-              : ({ visible, viewport }) => (
-                  <BoardChoice
-                    actions={choice.actions}
-                    colour={ownColour}
-                    place={placeBubble(
-                      locateAddress(scene.layout, choice.address),
-                      choice.actions.length + Number(choice.canStartMove),
-                      visible,
-                      viewport,
-                      choice.address.kind,
-                    )}
-                    canStartMove={choice.canStartMove}
-                    labelOf={(action) => t(readChoiceLabelKey(action))}
-                    secondStep={{ concept: secondStep.concept, label: t(secondStep.labelKey) }}
-                    onPick={handlers.act}
-                    onStartMove={() => handlers.startMove(choice.address)}
-                    onDismiss={handlers.letGo}
-                  />
-                )
-          }
-        >
-          {areImagesReady ? (
-            <BoardDrawing
-              scene={scene}
-              ports={ports}
-              smallestFont={smallestFont}
-              refusal={shownRefusal}
-              ownColour={ownColour}
-              labelOf={labelOf}
-            />
-          ) : null}
-        </BoardFrame>
+    <div className="game-surface relative h-full w-full">
+      {areImagesReady && scene.marks.isDimmed ? <SeaVeil /> : null}
+      <div className="absolute -inset-1 overflow-clip">
+        <div className="absolute inset-1" data-board data-testid="board">
+          <BoardFrame
+            bounds={opened}
+            land={scene.layout.shoreCentres}
+            measured={measured}
+            label={t('board.label')}
+            onTap={routeTapAt}
+            onActivate={activate}
+            renderOver={
+              choice === null
+                ? null
+                : ({ visible, viewport }) => (
+                    <BoardChoice
+                      actions={choice.actions}
+                      colour={ownColour}
+                      place={placeBubble(
+                        locateAddress(scene.layout, choice.address),
+                        choice.actions.length + Number(choice.canStartMove),
+                        visible,
+                        viewport,
+                        choice.address.kind,
+                      )}
+                      canStartMove={choice.canStartMove}
+                      labelOf={(action) => t(readChoiceLabelKey(action))}
+                      secondStep={{ concept: secondStep.concept, label: t(secondStep.labelKey) }}
+                      onPick={handlers.act}
+                      onStartMove={() => handlers.startMove(choice.address)}
+                      onDismiss={handlers.letGo}
+                    />
+                  )
+            }
+          >
+            {areImagesReady ? (
+              <BoardDrawing
+                scene={scene}
+                ports={ports}
+                smallestFont={smallestFont}
+                tokenRadius={tokenRadius}
+                refusal={shownRefusal}
+                ownColour={ownColour}
+                labelOf={labelOf}
+              />
+            ) : null}
+          </BoardFrame>
+        </div>
       </div>
       {light === null ? null : <TurnFrame key={light.seat} fill={light.fill} />}
     </div>

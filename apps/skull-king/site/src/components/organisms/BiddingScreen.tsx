@@ -3,7 +3,7 @@ import { isEveryBidPlaced, ROUND_COUNT, selectCardCount } from '@domain/round.co
 import { selectBidStepEdit, selectCountSteps, stepBid } from '@site/lib/count-stepper.core';
 import { selectEntry, selectRound, sumBids } from '@site/lib/game-scores.core';
 import type { GameView } from '@site/lib/game-view.core';
-import { useMovePhase, useReadLatestEntry, useWriteEntry } from '@site/lib/queries/game.queries';
+import { type PhaseMove, useReadLatestEntry, useWriteEntry } from '@site/lib/queries/game.queries';
 import { readRejectionCode } from '@site/lib/rejection-code.core';
 import clsx from 'clsx';
 import { Button } from '../atoms/Button';
@@ -17,14 +17,15 @@ import { CountStepper } from '../molecules/CountStepper';
 
 export interface BiddingScreenProps {
   readonly game: GameView;
+  readonly moveFailure: Error | null;
+  readonly onMovePhase: (move: PhaseMove) => void;
   readonly onScores: () => void;
 }
 
 // @FollowsBlueprint organism-query-owning
-export function BiddingScreen({ game, onScores }: BiddingScreenProps) {
+export function BiddingScreen({ game, moveFailure, onMovePhase, onScores }: BiddingScreenProps) {
   const { t } = useTranslation();
   const writeEntry = useWriteEntry(game.joinCode);
-  const movePhase = useMovePhase(game.joinCode);
   const readLatestEntry = useReadLatestEntry(game.joinCode);
   const roundNumber = game.currentRound;
   const round = selectRound(game, roundNumber);
@@ -84,7 +85,7 @@ export function BiddingScreen({ game, onScores }: BiddingScreenProps) {
       </ScrollList>
 
       <footer className="flex flex-col gap-3 px-4 pt-3 border-t border-outline pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks">
-        <ErrorNote code={readRejectionCode(writeEntry.error ?? movePhase.error)} />
+        <ErrorNote code={readRejectionCode(writeEntry.error ?? moveFailure)} />
         <div className="flex items-center gap-3">
           <span
             aria-label={t('bidding.bidSum', { count: bidSum, total: cardCount })}
@@ -102,7 +103,7 @@ export function BiddingScreen({ game, onScores }: BiddingScreenProps) {
             disabled={!canPlay}
             className="flex-1"
             onClick={() => {
-              movePhase.mutate({ round: roundNumber, phase: 'scoring' });
+              onMovePhase({ round: roundNumber, phase: 'scoring' });
             }}
           >
             <Glyph name="play" className="size-6" />

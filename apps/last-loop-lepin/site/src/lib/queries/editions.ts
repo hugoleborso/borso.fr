@@ -1,64 +1,36 @@
-import { selectCurrentEdition } from '@domain/edition-selection.core';
-import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  type QueryClient,
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { api, readApiError } from '../api';
-import { replaceEntityBySlug, rewriteEntityWithSlug } from './optimistic.utils';
-
-const EDITIONS_WRITE_SCOPE = { id: 'editions-writes' } as const;
 
 // @FollowsBlueprint query-module
 export const editionKeys = {
   all: ['editions'] as const,
   list: () => [...editionKeys.all, 'list'] as const,
   current: () => [...editionKeys.all, 'current'] as const,
-  detail: (slug: string) => [...editionKeys.all, 'detail', slug] as const,
+  details: () => [...editionKeys.all, 'detail'] as const,
+  detail: (slug: string) => [...editionKeys.details(), slug] as const,
 };
 
-type CachedCurrentEdition = InferResponseType<typeof api.api.editions.current.$get>;
+type CurrentEditionAnswer = InferResponseType<typeof api.api.editions.current.$get>;
 
-function writeTheCurrentEditionDerivedFrom(
+async function showTheCurrentEditionAnswered(
   queryClient: QueryClient,
-  list: CachedEditionList | undefined,
-): void {
-  if (list === undefined) return;
-  queryClient.setQueryData<CachedCurrentEdition>(editionKeys.current(), {
-    edition: selectCurrentEdition(list.editions),
-  });
-}
-
-export function rollBackTheEditionCaches(
-  queryClient: QueryClient,
-  previousList: CachedEditionList | undefined,
-  previousCurrent: CachedCurrentEdition | undefined,
-): void {
-  if (previousList !== undefined) queryClient.setQueryData(editionKeys.list(), previousList);
-  if (previousCurrent === undefined) {
-    void queryClient.resetQueries({ queryKey: editionKeys.current(), exact: true });
-    return;
-  }
-  queryClient.setQueryData(editionKeys.current(), previousCurrent);
-}
-
-function writeTheStatusIntoTheCurrentEdition(
-  queryClient: QueryClient,
-  variables: TransitionEditionStatusVariables,
-): void {
-  const cached = queryClient.getQueryData<CachedCurrentEdition>(editionKeys.current());
-  if (cached === undefined) return;
-  queryClient.setQueryData<CachedCurrentEdition>(editionKeys.current(), {
-    edition: rewriteEntityWithSlug(cached.edition, variables.slug, (edition) => ({
-      ...edition,
-      status: variables.status,
-    })),
-  });
-}
-
-async function snapshotTheEditionCaches(queryClient: QueryClient) {
+  edition: CurrentEditionAnswer['edition'],
+): Promise<void> {
   await queryClient.cancelQueries({ queryKey: editionKeys.all });
-  return {
-    previousList: queryClient.getQueryData<CachedEditionList>(editionKeys.list()),
-    previousCurrent: queryClient.getQueryData<CachedCurrentEdition>(editionKeys.current()),
-  };
+  queryClient.setQueryData<CurrentEditionAnswer>(editionKeys.current(), { edition });
+  void queryClient.invalidateQueries({ queryKey: editionKeys.list() });
+  void queryClient.invalidateQueries({ queryKey: editionKeys.details() });
+}
+
+export function useIsEditionBeingWritten(): boolean {
+  return useIsMutating({ mutationKey: editionKeys.all }) > 0;
 }
 
 export type CreateEditionVariables = Parameters<typeof api.api.admin.editions.$post>[0]['json'];
@@ -70,8 +42,6 @@ export type ReplaceEditionVariables = { readonly slug: string } & Parameters<
 export type TransitionEditionStatusVariables = { readonly slug: string } & Parameters<
   (typeof api.api.admin.editions)[':slug']['status']['$put']
 >[0]['json'];
-
-type CachedEditionList = InferResponseType<typeof api.api.editions.$get>;
 
 export function useCurrentEdition() {
   return useQuery({
@@ -116,7 +86,10 @@ export function useCreateEdition() {
       if (!response.ok) throw await readApiError(response);
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: async ({ currentEdition }) => {
+      await showTheCurrentEditionAnswered(queryClient, currentEdition);
+    },
+    onError: () => {
       void queryClient.invalidateQueries({ queryKey: editionKeys.all });
     },
   });
@@ -132,17 +105,19 @@ export function useReplaceEdition() {
       if (!response.ok) throw await readApiError(response);
       return response.json();
     },
-    onSuccess: () => {
+    onSuccess: async ({ currentEdition }) => {
+      await showTheCurrentEditionAnswered(queryClient, currentEdition);
+    },
+    onError: () => {
       void queryClient.invalidateQueries({ queryKey: editionKeys.all });
     },
   });
 }
 
-// @FollowsBlueprint query-optimistic-mutation
-export function useDeleteEdition() {
+// @FollowsBlueprint query-pessimistic-mutation
+export function useDeleteEdition(onFailure: (error: unknown) => void) {
   const queryClient = useQueryClient();
   return useMutation({
-    scope: EDITIONS_WRITE_SCOPE,
     mutationKey: editionKeys.all,
     mutationFn: async (variables: { slug: string }) => {
       const response = await api.api.admin.editions[':slug'].$delete({
@@ -151,31 +126,20 @@ export function useDeleteEdition() {
       if (!response.ok) throw await readApiError(response);
       return response.json();
     },
-    onMutate: async (variables) => {
-      const snapshot = await snapshotTheEditionCaches(queryClient);
-      const nextList =
-        snapshot.previousList === undefined
-          ? undefined
-          : {
-              editions: snapshot.previousList.editions.filter(
-                (edition) => edition.slug !== variables.slug,
-              ),
-            };
-      if (nextList !== undefined) queryClient.setQueryData(editionKeys.list(), nextList);
-      writeTheCurrentEditionDerivedFrom(queryClient, nextList);
-      return snapshot;
+    onSuccess: async ({ currentEdition }) => {
+      await showTheCurrentEditionAnswered(queryClient, currentEdition);
     },
-    onError: (_error, _variables, context) => {
-      rollBackTheEditionCaches(queryClient, context?.previousList, context?.previousCurrent);
+    onError: (error) => {
+      void queryClient.invalidateQueries({ queryKey: editionKeys.all });
+      onFailure(error);
     },
   });
 }
 
-// @FollowsBlueprint query-optimistic-mutation
-export function useTransitionEditionStatus() {
+// @FollowsBlueprint query-pessimistic-mutation
+export function useTransitionEditionStatus(onFailure: (error: unknown) => void) {
   const queryClient = useQueryClient();
   return useMutation({
-    scope: EDITIONS_WRITE_SCOPE,
     mutationKey: editionKeys.all,
     mutationFn: async (variables: TransitionEditionStatusVariables) => {
       const response = await api.api.admin.editions[':slug'].status.$put({
@@ -185,25 +149,12 @@ export function useTransitionEditionStatus() {
       if (!response.ok) throw await readApiError(response);
       return response.json();
     },
-    onMutate: async (variables) => {
-      const snapshot = await snapshotTheEditionCaches(queryClient);
-      const nextList =
-        snapshot.previousList === undefined
-          ? undefined
-          : {
-              editions: replaceEntityBySlug(
-                snapshot.previousList.editions,
-                variables.slug,
-                (edition) => ({ ...edition, status: variables.status }),
-              ),
-            };
-      if (nextList !== undefined) queryClient.setQueryData(editionKeys.list(), nextList);
-      writeTheCurrentEditionDerivedFrom(queryClient, nextList);
-      writeTheStatusIntoTheCurrentEdition(queryClient, variables);
-      return snapshot;
+    onSuccess: async ({ currentEdition }) => {
+      await showTheCurrentEditionAnswered(queryClient, currentEdition);
     },
-    onError: (_error, _variables, context) => {
-      rollBackTheEditionCaches(queryClient, context?.previousList, context?.previousCurrent);
+    onError: (error) => {
+      void queryClient.invalidateQueries({ queryKey: editionKeys.all });
+      onFailure(error);
     },
   });
 }

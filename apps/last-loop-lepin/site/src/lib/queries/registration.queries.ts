@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { pickThrottledRetryDelay, shouldRetryThrottledClick } from '../throttled-click.utils';
 import { keepUnclaimedRequest, type UnclaimedRequestDto } from '../unclaimed-request.utils';
 import { api, readApiError } from '../api';
+import { readAgainAfterRefusal } from '../change-conflict.utils';
 import { editionSettingsKeys } from './edition-settings.queries';
 
 // @FollowsBlueprint query-module
@@ -44,14 +45,16 @@ export function useMyRegistration(editionSlug: string, isEnabled = true) {
   });
 }
 
+async function fetchMyProfile() {
+  const response = await api.api.me.profile.$get();
+  if (!response.ok) throw await readApiError(response);
+  return response.json();
+}
+
 export function useMyProfile(isEnabled = true) {
   return useQuery({
     queryKey: registrationKeys.profile(),
-    queryFn: async () => {
-      const response = await api.api.me.profile.$get();
-      if (!response.ok) throw await readApiError(response);
-      return response.json();
-    },
+    queryFn: fetchMyProfile,
     enabled: isEnabled,
   });
 }
@@ -99,11 +102,14 @@ export function useReplaceProfile() {
   return useMutation({
     mutationFn: async (variables: ProfileVariables) => {
       const response = await api.api.me.profile.$put({ json: variables });
-      if (!response.ok) throw await readApiError(response);
-      return response.json();
+      if (response.ok) return { stored: (await response.json()).profile, refusal: null };
+      return await readAgainAfterRefusal(
+        await readApiError(response),
+        async () => (await fetchMyProfile()).profile,
+      );
     },
-    onSuccess: (answer) => {
-      queryClient.setQueryData(registrationKeys.profile(), answer);
+    onSuccess: ({ stored }) => {
+      queryClient.setQueryData(registrationKeys.profile(), { profile: stored });
     },
   });
 }

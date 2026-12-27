@@ -14,7 +14,7 @@ describe('SeatDisc', () => {
     const disc = container.querySelector('span');
     expect(disc?.textContent).toBe('T');
     expect(disc?.className).toContain('bg-shoal-near');
-    expect(disc?.className).toContain('text-ink');
+    expect(disc?.className).toContain('on-panel');
     expect(disc?.className).not.toContain('text-on-dark');
   });
 

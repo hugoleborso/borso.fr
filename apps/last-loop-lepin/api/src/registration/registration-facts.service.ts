@@ -6,7 +6,9 @@ import {
   getEditionSettings,
   getEditionSettingsOfExistingEdition,
   selectSeatCounts,
+  selectSeatsToGive,
 } from '../edition/edition-settings.service';
+import { hasEdition, type KeptEdition, runInKeptEdition } from '../edition/edition.service';
 import {
   projectPublicRegistrationSettings,
   type PublicRegistrationSettings,
@@ -32,6 +34,7 @@ import {
   listEditionRequests,
   listEditionWaiverAcceptances,
   listMembersOfTeams,
+  recordRefund,
   runInOneTransaction,
   updateShotgunRequest,
 } from './registration.repository';
@@ -78,7 +81,9 @@ export async function readEditionAllocation(
   executor?: DatabaseExecutor,
 ): Promise<EditionAllocation> {
   const requests = await listEditionRequests(settings.editionSlug, executor);
-  const allocations = allocateSeats(requests, selectSeatCounts(settings), now);
+  const isEditionKept = await hasEdition(settings.editionSlug, executor);
+  const seats = selectSeatsToGive(settings, isEditionKept);
+  const allocations = allocateSeats(requests, seats, now);
   addWideEventFields({
     'edition.slug': settings.editionSlug,
     'registration.edition_requests': requests.length,
@@ -198,25 +203,33 @@ export interface SettledRequest {
 }
 
 type SettleRequest = (
-  executor: DatabaseExecutor,
+  edition: KeptEdition,
   request: ShotgunRequestRecord,
 ) => Promise<ShotgunRequestChange>;
 
+async function getRequestForUpdateWithin(
+  executor: DatabaseExecutor,
+  requestId: string,
+): Promise<ShotgunRequestRecord> {
+  addWideEventFields({ 'registration.request_id': requestId });
+  const request = await findShotgunRequestForUpdate(executor, requestId);
+  if (request === null) throw refuseRegistration('request-not-found');
+  return request;
+}
+
 // @FollowsBlueprint service-orchestration
-export async function settleRequestInOneTransaction(
+export async function settleRequestOfExistingEdition(
   requestId: string,
   settle: SettleRequest,
 ): Promise<SettledRequest> {
-  addWideEventFields({ 'registration.request_id': requestId });
-  const { changedFields, ...settled } = await runInOneTransaction(async (executor) => {
-    const before = await findShotgunRequestForUpdate(executor, requestId);
-    if (before === null) throw refuseRegistration('request-not-found');
-    const change = await settle(executor, before);
-    if (Object.keys(change).length > 0) await updateShotgunRequest(executor, before.id, change);
-    return { before, after: { ...before, ...change }, changedFields: Object.keys(change) };
+  const { editionSlug } = await getRequestById(requestId);
+  return runInKeptEdition(editionSlug, async (edition) => {
+    const before = await getRequestForUpdateWithin(edition.executor, requestId);
+    const change = await settle(edition, before);
+    if (Object.keys(change).length > 0) await updateShotgunRequest(edition, before.id, change);
+    addWideEventFields({ 'registration.changed': Object.keys(change) });
+    return { before, after: { ...before, ...change } };
   });
-  addWideEventFields({ 'registration.changed': changedFields });
-  return settled;
 }
 
 async function hasRunnerRaced(
@@ -243,9 +256,9 @@ async function releaseRunnerWithin(
 
 // @FollowsBlueprint service-orchestration
 export async function withdrawRequest(requestId: string, now: Date): Promise<SettledRequest> {
-  return settleRequestInOneTransaction(requestId, async (executor, request) => {
+  return settleRequestOfExistingEdition(requestId, async (edition, request) => {
     if (request.withdrawnAt !== null) return {};
-    await releaseRunnerWithin(executor, request);
+    await releaseRunnerWithin(edition.executor, request);
     return { withdrawnAt: now, runnerSlug: null };
   });
 }
@@ -256,15 +269,19 @@ export async function refundRequest(
   organiserAccountId: string,
   now: Date,
 ): Promise<SettledRequest> {
-  return settleRequestInOneTransaction(requestId, async (executor, request) => {
-    if (request.paymentStatus === 'refunded') return {};
-    await releaseRunnerWithin(executor, request);
-    return {
+  return runInOneTransaction(async (executor) => {
+    const before = await getRequestForUpdateWithin(executor, requestId);
+    if (before.paymentStatus === 'refunded') return { before, after: before };
+    await releaseRunnerWithin(executor, before);
+    const refund = {
       paymentStatus: 'refunded',
       refundedAt: now,
       refundedByAccountId: organiserAccountId,
       runnerSlug: null,
-    };
+    } as const;
+    await recordRefund(executor, before.id, refund);
+    addWideEventFields({ 'registration.changed': Object.keys(refund) });
+    return { before, after: { ...before, ...refund } };
   });
 }
 

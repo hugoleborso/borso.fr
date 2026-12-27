@@ -45,7 +45,7 @@ export function BoardChoice({
   useOutsidePress(BOARD_SURFACE, onDismiss);
   return (
     <div
-      className="bg-parchment-light shadow-tile rounded-field animate-pop absolute z-20 flex flex-wrap items-center justify-center gap-2 p-2"
+      className="on-panel bg-panel shadow-tile rounded-field animate-pop absolute z-20 flex flex-wrap items-center justify-center gap-2 p-2"
       style={place}
       role="group"
       data-testid="board-choice"

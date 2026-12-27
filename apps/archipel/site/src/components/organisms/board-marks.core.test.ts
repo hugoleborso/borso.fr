@@ -37,16 +37,16 @@ function mark(
 
 // @FollowsBlueprint test-pure-unit
 describe('readTileTreatment', () => {
-  it('lights the tiles the robber or the pirate may go to, and inlays brass in any other', () => {
+  it('lights the tiles the robber or the pirate may go to, and inlays yellow in any other', () => {
     expect([ROBBER, PIRATE, SWEEP].map((action) => readTileTreatment([action]))).toEqual([
       'lamp',
       'lamp',
       'lamp',
     ]);
-    expect(readTileTreatment([MERCHANT])).toBe('brass');
+    expect(readTileTreatment([MERCHANT])).toBe('sun');
     expect(readTileTreatment([MERCHANT, ROBBER])).toBe('lamp');
-    expect(readTileTreatment([])).toBe('brass');
-    expect(readTileTreatment([{ type: 'end-turn' }])).toBe('brass');
+    expect(readTileTreatment([])).toBe('sun');
+    expect(readTileTreatment([{ type: 'end-turn' }])).toBe('sun');
   });
 });
 
@@ -150,7 +150,7 @@ describe('placeMarks', () => {
       isDimmed: true,
     });
     expect(mark([MERCHANT])).toMatchObject({
-      tiles: [{ treatment: 'brass', tile: layout.tiles[5] }],
+      tiles: [{ treatment: 'sun', tile: layout.tiles[5] }],
       isDimmed: false,
     });
   });
@@ -194,7 +194,7 @@ describe('placeMarks', () => {
       tiles: [{ target: null, treatment: 'lamp' }],
     });
     expect(mark([], { kind: 'tile', tile: 3 })).toMatchObject({
-      tiles: [{ target: null, treatment: 'brass' }],
+      tiles: [{ target: null, treatment: 'sun' }],
     });
   });
 });

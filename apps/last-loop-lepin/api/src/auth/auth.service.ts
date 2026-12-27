@@ -1,3 +1,7 @@
+import {
+  refuseUnseenChange,
+  type SeenValues,
+} from '@borso/shared/persistence/database/seen-change';
 import type { DatabaseExecutor } from '../database/client';
 import { listOrganiserEmails } from '../edition/edition-settings.service';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
@@ -33,7 +37,8 @@ import {
   deleteSignInUser,
   didInsertSignInUser,
   didRefreshSignInUser,
-  didUpdateAccountProfile,
+  findAccountProfileForUpdate,
+  updateAccountProfile,
   findAccountWithProfile,
   findEmailHolder,
   findGoogleSubjectOwner,
@@ -50,7 +55,7 @@ import { deletePasswordCredential, forgetSignInAttempts } from './password-accou
 import { type GoogleIdentityVerifier, verifyGoogleIdToken } from './google-identity.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
-export type { AccountIdentity, AccountProfile, AccountWithProfile } from './auth.repository';
+export type { AccountIdentity, AccountWithProfile } from './auth.repository';
 
 // @FollowsBlueprint service-facade-reexport
 export { httpStatusForAuthDenial } from './auth.core';
@@ -285,15 +290,22 @@ export async function getAccountWithProfile(accountId: string): Promise<AccountW
   return account;
 }
 
+export interface AccountProfileChange extends Partial<AccountProfile> {
+  readonly seen?: SeenValues | undefined;
+}
+
 // @FollowsBlueprint service-orchestration
 export async function replaceAccountProfile(
   accountId: string,
-  profile: AccountProfile,
+  { seen, ...change }: AccountProfileChange,
   now: Date,
 ): Promise<AccountWithProfile> {
-  if (!(await didUpdateAccountProfile(accountId, profile, now))) {
-    throw new AccountNotFoundError(`account "${accountId}" not found`);
-  }
+  await runInOneTransaction(async (executor) => {
+    const stored = await findAccountProfileForUpdate(executor, accountId);
+    if (stored === null) throw new AccountNotFoundError(`account "${accountId}" not found`);
+    refuseUnseenChange(seen, change, stored);
+    await updateAccountProfile(executor, accountId, change, now);
+  });
   return getAccountWithProfile(accountId);
 }
 

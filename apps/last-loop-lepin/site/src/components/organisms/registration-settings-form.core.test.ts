@@ -1,4 +1,6 @@
+import { MAXIMUM_ORGANISERS, MAXIMUM_STATIONS } from '@domain/registration-limits.core';
 import { describe, expect, it } from 'vitest';
+import { ApiError } from '../../lib/api-error';
 import type { EditionSettingsDto } from '../../lib/race.types';
 import {
   addOrganiserEmail,
@@ -8,13 +10,17 @@ import {
   listInvalidSettingsFields,
   normaliseIban,
   parseEuroAmount,
+  readRefusedSettings,
   type RegistrationSettingsFormValues,
   removeOrganiserEmail,
   SEAT_COUNTER_BOUNDS,
   stepCounter,
   hasInvalidField,
+  selectPaymentLabelRoom,
   hasInvalidPrice,
   SETTINGS_TABS,
+  type SettingsEditValues,
+  takeSavedSettings,
 } from './registration-settings-form.core';
 
 const PLAGE = { id: 'plage', name: 'Plage', distanceMeters: 2_100 };
@@ -53,10 +59,15 @@ const VALUES: RegistrationSettingsFormValues = {
   stations: [PLAGE],
 };
 
+const EDITED: SettingsEditValues = {
+  ...VALUES,
+  seen: buildSettingsFormDefaults(buildSettings()).seen,
+};
+
 // @FollowsBlueprint test-pure-unit
 describe('buildSettingsFormDefaults', () => {
   it('opens empty fields for the settings an edition does not have yet', () => {
-    expect(buildSettingsFormDefaults(buildSettings())).toEqual({
+    expect(buildSettingsFormDefaults(buildSettings()).seen).toEqual({
       shotgunOpensAt: '',
       soloSeats: 50,
       relaySeats: 0,
@@ -166,6 +177,19 @@ describe('listInvalidSettingsFields', () => {
     ).toEqual(['shotgunOpensAt', 'price', 'relayPrice', 'payeeIban', 'whatsappUrl']);
   });
 
+  it('refuses more stations or organisers than an edition holds', () => {
+    const stations = Array.from({ length: MAXIMUM_STATIONS }, () => PLAGE);
+    const organiserEmails = Array.from({ length: MAXIMUM_ORGANISERS }, () => 'a@example.test');
+    expect(listInvalidSettingsFields({ ...VALUES, stations, organiserEmails })).toEqual([]);
+    expect(
+      listInvalidSettingsFields({
+        ...VALUES,
+        stations: [...stations, PLAGE],
+        organiserEmails: [...organiserEmails, 'b@example.test'],
+      }),
+    ).toEqual(['stations', 'organiserEmails']);
+  });
+
   it('refuses a price above the ceiling', () => {
     expect(listInvalidSettingsFields({ ...VALUES, price: '1000' })).toEqual([]);
     expect(listInvalidSettingsFields({ ...VALUES, price: '1001' })).toEqual(['price']);
@@ -175,7 +199,7 @@ describe('listInvalidSettingsFields', () => {
 
 describe('buildSettingsPayload', () => {
   it('sends the opening as an instant, the price in cents and a clean IBAN', () => {
-    expect(buildSettingsPayload(VALUES)).toEqual({
+    expect(buildSettingsPayload(EDITED)).toEqual({
       shotgunOpensAt: new Date('2027-01-17T12:00').toISOString(),
       soloSeats: 50,
       relaySeats: 6,
@@ -188,13 +212,27 @@ describe('buildSettingsPayload', () => {
       requiresLicenceOrPps: true,
       organiserEmails: ['hugo@example.test'],
       stations: [PLAGE],
+      seen: {
+        shotgunOpensAt: null,
+        soloSeats: 50,
+        relaySeats: 0,
+        relayTeamSize: 4,
+        priceCents: null,
+        relayPriceCents: null,
+        payeeIban: null,
+        weroHandle: null,
+        whatsappUrl: null,
+        requiresLicenceOrPps: false,
+        organiserEmails: ['hugo@example.test'],
+        stations: [PLAGE],
+      },
     });
   });
 
   it('trims the payee handle and the group link', () => {
     expect(
       buildSettingsPayload({
-        ...VALUES,
+        ...EDITED,
         weroHandle: ' 06 12 34 56 78 ',
         whatsappUrl: ' https://chat.whatsapp.com/abc ',
       }),
@@ -207,7 +245,7 @@ describe('buildSettingsPayload', () => {
   it('sends the empty fields as null', () => {
     expect(
       buildSettingsPayload({
-        ...VALUES,
+        ...EDITED,
         shotgunOpensAt: '',
         price: '',
         relayPrice: '',
@@ -223,6 +261,38 @@ describe('buildSettingsPayload', () => {
       weroHandle: null,
       whatsappUrl: null,
     });
+  });
+});
+
+describe('takeSavedSettings', () => {
+  it('keeps what was typed, takes the rest from the saved settings, and has now seen them', () => {
+    const { seen } = buildSettingsFormDefaults(buildSettings());
+    const col = { id: 'col', name: 'Col', distanceMeters: 900 };
+    const saved = buildSettings({
+      soloSeats: 60,
+      relaySeats: 8,
+      stations: [col],
+      organiserEmails: ['hugo@example.test', 'lou@example.test'],
+    });
+    const typed = { ...seen, soloSeats: 70, organiserEmails: ['tanguy@example.test'], seen };
+    const held = takeSavedSettings(typed, seen, saved);
+    expect(held).toEqual({
+      ...buildSettingsFormDefaults(saved),
+      soloSeats: 70,
+      stations: [col],
+      organiserEmails: ['lou@example.test', 'tanguy@example.test'],
+    });
+  });
+});
+
+describe('readRefusedSettings', () => {
+  it('reads the saved settings a refusal carries, and nothing off any other failure', () => {
+    const current = buildSettings({ soloSeats: 60 });
+    expect(readRefusedSettings(new ApiError(409, { current }))?.soloSeats).toBe(60);
+    expect(readRefusedSettings(new ApiError(400, null))).toBeNull();
+    expect(
+      readRefusedSettings(Object.assign(new TypeError('Failed to fetch'), { body: { current } })),
+    ).toBeNull();
   });
 });
 
@@ -257,12 +327,30 @@ describe('removeOrganiserEmail', () => {
   });
 });
 
+describe('selectPaymentLabelRoom', () => {
+  it.each([
+    [[], 'clear'],
+    [['whatsappUrl'], 'clear'],
+    [['price', 'relayPrice', 'payeeIban'], 'clear'],
+    [['price', 'whatsappUrl'], 'none'],
+    [['relayPrice', 'whatsappUrl'], 'none'],
+    [['payeeIban', 'whatsappUrl'], 'none'],
+  ] as const)('with %s wrong, gives the labels of the payment tab %s room', (wrong, room) => {
+    expect(selectPaymentLabelRoom(new Set(wrong))).toBe(room);
+  });
+});
+
 describe('hasInvalidField', () => {
   it('marks only the tab that holds the invalid field', () => {
     const invalidDate = new Set(['shotgunOpensAt'] as const);
     const invalidIban = new Set(['payeeIban'] as const);
     expect(SETTINGS_TABS.filter((tab) => hasInvalidField(tab, invalidDate))).toEqual(['shotgun']);
     expect(SETTINGS_TABS.filter((tab) => hasInvalidField(tab, invalidIban))).toEqual(['payment']);
+    const tooMany = new Set(['stations', 'organiserEmails'] as const);
+    expect(SETTINGS_TABS.filter((tab) => hasInvalidField(tab, tooMany))).toEqual([
+      'stations',
+      'organisers',
+    ]);
   });
 });
 

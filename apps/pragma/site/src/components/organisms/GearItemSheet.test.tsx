@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
 import { listChannelChoices } from '../../routes/sessions/gear-channel.core';
-import { type GearItemDraft, GearItemSheet } from './GearItemSheet';
+import { type GearItemDraft, GearItemSheet, type GearItemSheetProps } from './GearItemSheet';
 
 const BORSO = { id: 'cccccccc-3333-4333-8333-333333333333', firstName: 'Borso', color: '#2d5fa0' };
 const COSYN = { id: 'dddddddd-4444-4444-8444-444444444444', firstName: 'Cosyn', color: '#fa8072' };
@@ -31,11 +31,12 @@ async function saveEdited(saved: readonly GearItemDraft[]): Promise<GearItemDraf
 function renderSheet(
   initial: GearItemDraft | null = null,
   channels = EVERY_SOURCE,
+  lists: Pick<GearItemSheetProps, 'members'> = { members: [BORSO, COSYN] },
 ): GearItemDraft[] {
   const saved: GearItemDraft[] = [];
   render(
     <GearItemSheet
-      members={[BORSO, COSYN]}
+      members={lists.members}
       channels={channels}
       initial={initial}
       onSave={async (draft) => {
@@ -77,6 +78,19 @@ describe('the gear item sheet', () => {
       holding: { status: 'have', memberId: COSYN.id },
       stageObject: null,
     });
+  });
+
+  it('puts an item held by a member who left back to find, and saves it so', async () => {
+    const held = { ...SONO, holding: { status: 'have', memberId: COSYN.id } } as const;
+    const saved = renderSheet(held, EVERY_SOURCE, { members: [BORSO] });
+    expect(screen.getByRole('radio', { name: 'To find' })).toHaveProperty('checked', true);
+    expect((await saveEdited(saved))?.holding).toEqual({ status: 'to_find', memberId: null });
+  });
+
+  it('keeps the holder of an item while the members are unread', async () => {
+    const held = { ...SONO, holding: { status: 'have', memberId: COSYN.id } } as const;
+    const saved = renderSheet(held, EVERY_SOURCE, { members: undefined });
+    expect((await saveEdited(saved))?.holding).toEqual(held.holding);
   });
 
   it('refuses a blank label and keeps the sheet open', async () => {

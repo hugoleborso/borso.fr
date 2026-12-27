@@ -1,8 +1,10 @@
+import { MAXIMUM_TEAM_NAME_LENGTH } from '@domain/registration-limits.core';
 import { useForm, useSelector } from '@tanstack/react-form';
 import clsx from 'clsx';
 import { Fragment, type ReactNode, useState } from 'react';
 import { Icon } from '../atoms/Icon';
 import { useTranslation } from 'react-i18next';
+import { reopenRecord } from '../../lib/changed-fields.utils';
 import { navigate } from '../../lib/navigation';
 import { listPresent } from '../../lib/optional.utils';
 import {
@@ -11,6 +13,7 @@ import {
   useRequestSeat,
 } from '../../lib/queries/registration.queries';
 import type { PublicRegistrationSettingsDto, RunnerProfileDto } from '../../lib/race.types';
+import { describeStoredValues } from '../../lib/stored-values.utils';
 import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
 import { ShrinkingGap } from '../atoms/ShrinkingGap';
@@ -44,6 +47,7 @@ import {
   selectSeatTally,
   selectSubmitLabelKey,
   type ShotgunChoice,
+  STORED_PROFILE_FIELDS,
 } from './shotgun-card.core';
 
 const ID_PREFIX = 'shotgun';
@@ -70,6 +74,8 @@ interface ShotgunFormProps {
   readonly card: ReactNode;
   readonly choice: ShotgunChoice;
   readonly onChoiceChange: (choice: ShotgunChoice) => void;
+  readonly isLatestAction: boolean;
+  readonly onAttempt: () => void;
 }
 
 // @FollowsBlueprint organism-form
@@ -83,9 +89,12 @@ export function ShotgunForm({
   card,
   choice,
   onChoiceChange,
+  isLatestAction,
+  onAttempt,
 }: ShotgunFormProps) {
   const { t, i18n } = useTranslation();
   const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
+  const shownFailure = isLatestAction ? failure : null;
   const [selectedTab, setSelectedTab] = useState<RegistrationFormTab>(() =>
     selectOpeningTab(
       deriveShotgunFormGaps(
@@ -96,14 +105,16 @@ export function ShotgunForm({
     ),
   );
   const [hasAcceptedWaiver, setHasAcceptedWaiver] = useState(false);
+  const [storedValues, setStoredValues] = useState('');
   const replaceProfile = useReplaceProfile();
   const requestSeat = useRequestSeat();
   const acceptWaiver = useAcceptWaiver();
 
   const form = useForm({
-    defaultValues: buildProfileFormDefaults(profile),
-    onSubmit: async ({ value }) => {
+    defaultValues: { seen: profile, edited: buildProfileFormDefaults(profile) },
+    onSubmit: async ({ value, formApi }) => {
       setFailure(null);
+      onAttempt();
       if (!isSignedIn) {
         await requestSeat
           .mutateAsync(buildShotgunRequestPayload(editionSlug, choice))
@@ -114,7 +125,19 @@ export function ShotgunForm({
       }
       await replaceProfile
         .mutateAsync(buildProfilePayload(value))
-        .then(async () => requestSeat.mutateAsync(buildShotgunRequestPayload(editionSlug, choice)))
+        .then(async (answer) => {
+          const reopened = reopenRecord(
+            value,
+            formApi.state.values.edited,
+            answer,
+            buildProfileFormDefaults,
+          );
+          formApi.setFieldValue('seen', reopened.seen);
+          formApi.setFieldValue('edited', reopened.edited);
+          setStoredValues(describeStoredValues(i18n, STORED_PROFILE_FIELDS, answer));
+          if (answer.refusal !== null) throw answer.refusal;
+          return await requestSeat.mutateAsync(buildShotgunRequestPayload(editionSlug, choice));
+        })
         .then(async () =>
           acceptWaiver.mutateAsync({ editionSlug, textVersion: waiverVersion }).catch(() => null),
         )
@@ -126,7 +149,7 @@ export function ShotgunForm({
         });
     },
   });
-  const values = useSelector(form.store, (state) => state.values);
+  const values = useSelector(form.store, (state) => state.values.edited);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
   const gaps = deriveShotgunFormGaps(
     { ...values, ...choice },
@@ -140,6 +163,7 @@ export function ShotgunForm({
   const teamName = (
     <Show when={choice.kind === 'relay'}>
       <FormField
+        maximumLength={MAXIMUM_TEAM_NAME_LENGTH}
         id={`${ID_PREFIX}-team-name`}
         label={t('shotgun.team-name')}
         required
@@ -197,10 +221,10 @@ export function ShotgunForm({
           })}
         />
       </Show>
-      {listPresent(failure).map((key) => (
+      {listPresent(shownFailure).map((key) => (
         <Fragment key={key}>
           <ShrinkingGap />
-          <ErrorText>{t(key)}</ErrorText>
+          <ErrorText>{t(key, { values: storedValues })}</ErrorText>
         </Fragment>
       ))}
     </>
@@ -216,6 +240,7 @@ export function ShotgunForm({
   return (
     <form
       className="contents max-sm:*:aria-hidden:basis-1"
+      data-refusal={shownFailure}
       onSubmit={(event) => {
         event.preventDefault();
         if (canSubmit) void form.handleSubmit();
@@ -235,7 +260,7 @@ export function ShotgunForm({
                 values={values}
                 requiresLicenceOrPps={settings.requiresLicenceOrPps}
                 onFieldChange={(name, value) => {
-                  form.setFieldValue(name, value);
+                  form.setFieldValue(`edited.${name}`, value);
                 }}
               />
               <ShrinkingGap />

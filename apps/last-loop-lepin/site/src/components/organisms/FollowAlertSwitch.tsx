@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { readPushCapabilities } from '../../lib/push-subscription.adapter';
 import {
   readKnownDeviceId,
-  useApplyPushBell,
+  type useApplyPushBell,
   useDeviceSubscription,
 } from '../../lib/queries/push.queries';
 import { Icon } from '../atoms/Icon';
@@ -31,13 +31,22 @@ const HOME_SCREEN_STEP_KEYS = [
 const TRACK_CLASS_BY_LOOK = { on: 'bg-forest', off: 'bg-card' } as const;
 const KNOB_CLASS_BY_LOOK = { on: 'left-[25px]', off: 'left-[3px]' } as const;
 
+interface FollowAlertSwitchProps {
+  readonly applyBell: ReturnType<typeof useApplyPushBell>;
+  readonly isLatestAction: boolean;
+  readonly onAttempt: () => void;
+}
+
 // @FollowsBlueprint organism-mutation-panel
-export function FollowAlertSwitch() {
+export function FollowAlertSwitch({
+  applyBell,
+  isLatestAction,
+  onAttempt,
+}: FollowAlertSwitchProps) {
   const { t, i18n } = useTranslation();
   const [deviceId, setDeviceId] = useState(readKnownDeviceId);
   const [isHintOpen, setIsHintOpen] = useState(false);
   const subscription = useDeviceSubscription(deviceId);
-  const applyBell = useApplyPushBell();
   const permission = selectPushPermission(readPushCapabilities());
   const isOn = isPushBellOn(FOLLOW_ALERT_SCOPE, subscription.data?.subscription ?? null);
   const state = selectPushBellState({
@@ -51,6 +60,7 @@ export function FollowAlertSwitch() {
     setIsHintOpen(true);
   };
   const applyAction = () => {
+    onAttempt();
     applyBell.mutate(
       {
         action: selectPushBellAction(FOLLOW_ALERT_SCOPE, isOn),
@@ -107,7 +117,7 @@ export function FollowAlertSwitch() {
           }}
         />
       </Show>
-      <Show when={applyBell.isError}>
+      <Show when={applyBell.isError && isLatestAction}>
         <p role="alert" className="m-0 font-mono text-[12px] text-danger">
           {t('push.failed')}
         </p>

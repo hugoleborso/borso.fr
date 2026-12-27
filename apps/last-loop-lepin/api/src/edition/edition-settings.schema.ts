@@ -4,9 +4,16 @@ import { storedInstantSchema } from '../helpers/validation/stored-value.schema';
 import { SLUG_CHARACTERS_PATTERN } from '@domain/edition-limits.core';
 import {
   IBAN_PATTERN,
+  MAXIMUM_ORGANISERS,
   MAXIMUM_PRICE_CENTS,
   MAXIMUM_RELAY_TEAM_SIZE,
   MAXIMUM_SEATS_PER_KIND,
+  MAXIMUM_STATIONS,
+  MAXIMUM_STATION_DISTANCE_METERS,
+  MAXIMUM_STATION_ID_LENGTH,
+  MAXIMUM_STATION_NAME_LENGTH,
+  MAXIMUM_URL_LENGTH,
+  MAXIMUM_WERO_HANDLE_LENGTH,
   MINIMUM_RELAY_TEAM_SIZE,
 } from '@domain/registration-limits.core';
 
@@ -35,14 +42,6 @@ export const editionSettingsTable = pgTable('edition_settings', {
 });
 
 export const organiserEmailsColumnSchema = z.array(z.string());
-
-const MAXIMUM_STATION_ID_LENGTH = 40;
-const MAXIMUM_STATION_NAME_LENGTH = 80;
-const MAXIMUM_STATION_DISTANCE_METERS = 100_000;
-const MAXIMUM_STATIONS = 30;
-const MAXIMUM_WERO_HANDLE_LENGTH = 80;
-const MAXIMUM_URL_LENGTH = 500;
-const MAXIMUM_ORGANISERS = 30;
 
 const stationSchema = z.object({
   id: z.string().min(1).max(MAXIMUM_STATION_ID_LENGTH).regex(SLUG_CHARACTERS_PATTERN),
@@ -81,3 +80,9 @@ export const editionSettingsInputSchema = z.object({
 });
 
 export type EditionSettingsInput = z.infer<typeof editionSettingsInputSchema>;
+
+export const updateEditionSettingsInputSchema = editionSettingsInputSchema.extend({
+  seen: editionSettingsInputSchema,
+});
+
+export type UpdateEditionSettingsInput = z.infer<typeof updateEditionSettingsInputSchema>;

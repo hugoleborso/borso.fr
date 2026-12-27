@@ -114,7 +114,7 @@ will return.
 
 | It can | Optimistic | `onMutate` writes the predicted state and `onError` restores the snapshot. Nothing refetches. `query-optimistic-mutation`. |
 | Everything but the identifier | Optimistic insert | `onMutate` writes the row under an identifier the client generates and keeps it in the context, and `onSuccess` swaps that row for the one the response carries. Nothing refetches. `query-optimistic-insert`. |
-| It cannot | Pessimistic | No `onMutate`. `onSuccess` invalidates the affected key, and the header says why the optimistic path is refused. `query-pessimistic-mutation`. |
+| It cannot | Pessimistic | No `onMutate`. `onSuccess` writes what the response holds, then invalidates the affected key, and the header says why the optimistic path is refused. `query-pessimistic-mutation`. |
 | No cached query holds the result | Uncached | A `mutationFn` and nothing else, with the header naming whatever does surface the write. `query-uncached-mutation`. |
 
 `onError` puts back the list as it was before its own write, so alone it would
@@ -128,6 +128,11 @@ Reach for pessimistic only when the server computes something, e.g., a parsed
 file, a derived timestamp, a generated identifier. A status change, a delete
 and a reorder are all fully determined by the request, so they are optimistic
 and a spinner on one of them is a defect rather than a style.
+
+A refusal can arrive after the panel that would show it has left the screen.
+React Query drops the callbacks given to `mutate` once that panel unmounts, so
+such a refusal is reported from the options of `useMutation`, as
+`useDeleteEdition` does.
 
 ## A mutation that wrote the cache never refetches it
 
@@ -149,17 +154,18 @@ beside an optimistic write of `editionKeys.list()` passes on its own.
 `reportUnusedDisableDirectives` is on, so writing a disable there now fails for
 the opposite reason.
 
-Before reaching for that, ask whether the projection is derivable, because it
-usually is. `current` on `last-loop-lepin` is a pure selection over the very
-list the mutation just rewrote, so it lives in `apps/last-loop-lepin/domain/`
-and both sides apply it: the endpoint to answer the first read, and `onMutate`
-to keep the answer current without one. A refetch is the fallback for a
-projection the client genuinely cannot compute, not the first move.
+A pick over rows the server holds, such as which edition of `last-loop-lepin`
+is the current one, is never made in the browser. Another organiser may have
+added or moved a row since the list was read, so a pick over that list is wrong
+as soon as the list is old. The server picks, every write of an edition answers
+with `currentEdition`, and the page shows that answer. No second cache entry is
+derived from it, and nothing refetches it.
 
-The two accounts are
-[`docs/dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md`](../dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md)
+The three accounts are
+[`docs/dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md`](../dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md),
+[`docs/dantotsus/the-blueprint-that-mandated-the-refetch-that-undid-it.md`](../dantotsus/the-blueprint-that-mandated-the-refetch-that-undid-it.md)
 and
-[`docs/dantotsus/the-blueprint-that-mandated-the-refetch-that-undid-it.md`](../dantotsus/the-blueprint-that-mandated-the-refetch-that-undid-it.md).
+[`docs/dantotsus/the-current-edition-the-browser-picked-from-an-old-list.md`](../dantotsus/the-current-edition-the-browser-picked-from-an-old-list.md).
 
 ## The one allowed direct fetch
 
@@ -263,8 +269,8 @@ same request just created.
 ## A default never stands for data nobody read
 
 `list.data?.bars ?? []` turns a read that failed into an empty list, and the
-screen then says that there is nothing. Show the list inside `ReadStatus`, or
-pass `undefined` on, so that the component that writes "none" or a count has to
+screen then says that there is nothing. Show the list inside `ReadStatus` of
+pragma or `WhenRead` of last-loop-lepin, or pass `undefined` on, so that the component that writes "none" or a count has to
 handle the missing read. A failed read or write is said by `FailureNotice`. A
 screen with a more precise sentence renders it with `FailureSentence` and the
 error, and the notice then leaves that failure alone.
@@ -342,7 +348,8 @@ one test serve every site.
 - `oxlint:borso/no-server-state-in-use-state` rejects a `useEffect` that calls
   `fetch` or an API client method and then sets state.
 - `oxlint:borso/no-default-on-unread-data` rejects a `??` default on the `data`
-  of a read that nothing else in the file asks about.
+  of a read that nothing else in the file asks about, in every site. An empty
+  text passes, because it draws nothing.
 - `oxlint:borso/no-bare-row-lookup` rejects a song, member, session, setlist,
   instrument or bar looked up by id without `findRow` or `findKnown`.
 - `oxlint:borso/no-discarded-await-before-navigation` rejects a write whose
@@ -371,9 +378,8 @@ one test serve every site.
 - `oxlint:no-restricted-imports` rejects a database package imported from a
   site. The typed client is the only way across, and a bundler pulling `pg` into
   a browser build fails at run time rather than at build time.
-- `reviewer` checks that a mutation whose full result the client already holds
-  reconciles from the response rather than refetching, because an immediate read
-  after a write can be served a pre-commit snapshot.
+- `reviewer` checks that a pessimistic mutation writes what the response holds,
+  then invalidates the affected key, because the read that follows can fail.
 - `oxlint:borso/optimistic-mutation-declares-scope` rejects a `useMutation`
   whose options carry `onMutate` and no `scope`.
 - `reviewer` checks that a form goes through `useForm` rather than a chain of

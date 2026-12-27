@@ -1,4 +1,4 @@
-import { listWrittenFields } from '../helpers/persistence/seen-change.core';
+import { listWrittenFields } from '@borso/shared/persistence/database/seen-change';
 
 export interface UpdateConfirmation {
   readonly id: string;

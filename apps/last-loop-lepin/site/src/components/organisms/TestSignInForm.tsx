@@ -1,3 +1,8 @@
+import {
+  MAXIMUM_DISPLAY_NAME_LENGTH,
+  MAXIMUM_EMAIL_LENGTH,
+  TEST_SUBJECT_PREFIX,
+} from '@domain/account-limits.core';
 import { useForm } from '@tanstack/react-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
@@ -28,7 +33,7 @@ export function TestSignInForm({ isPending, onSubmit }: TestSignInFormProps) {
     validators: { onChange: testSignInFormSchema },
     onSubmit: ({ value }) => {
       onSubmit({
-        subject: `test-${value.email.toLowerCase()}`,
+        subject: `${TEST_SUBJECT_PREFIX}${value.email.toLowerCase()}`,
         email: value.email,
         displayName: value.displayName.trim(),
       });
@@ -49,6 +54,7 @@ export function TestSignInForm({ isPending, onSubmit }: TestSignInFormProps) {
           <form.Field name="email">
             {(field) => (
               <FormField
+                maximumLength={MAXIMUM_EMAIL_LENGTH}
                 id={TEST_SIGN_IN_EMAIL_ID}
                 label={t('account.test-sign-in.email')}
                 value={field.state.value}
@@ -62,6 +68,7 @@ export function TestSignInForm({ isPending, onSubmit }: TestSignInFormProps) {
           <form.Field name="displayName">
             {(field) => (
               <FormField
+                maximumLength={MAXIMUM_DISPLAY_NAME_LENGTH}
                 id={TEST_SIGN_IN_NAME_ID}
                 label={t('account.test-sign-in.display-name')}
                 value={field.state.value}

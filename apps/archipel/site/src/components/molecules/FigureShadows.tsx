@@ -10,7 +10,6 @@ interface FigureShadowsProps {
     readonly sprite: FigureSprite;
     readonly at: Point;
     readonly isPlanned?: boolean;
-    readonly scale?: number;
   }[];
 }
 
@@ -21,8 +20,8 @@ export function FigureShadows({ figures, fallsOnTokens = false }: FigureShadowsP
       clipPath={fallsOnTokens ? undefined : `url(#${OFF_TOKENS_CLIP_ID})`}
       className="pointer-events-none"
     >
-      {figures.map(({ key, sprite, at, isPlanned = false, scale }) => (
-        <FigureShadow key={key} sprite={sprite} at={at} scale={scale} isPlanned={isPlanned} />
+      {figures.map(({ key, sprite, at, isPlanned = false }) => (
+        <FigureShadow key={key} sprite={sprite} at={at} isPlanned={isPlanned} />
       ))}
     </g>
   );

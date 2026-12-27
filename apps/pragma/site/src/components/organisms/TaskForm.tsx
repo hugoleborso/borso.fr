@@ -3,7 +3,7 @@
 import { TASK_NOTES_MAX_LENGTH, TASK_TITLE_MAX_LENGTH } from '@domain/input-limits.core';
 import { TASK_STATUSES, type TaskStatus } from '@domain/task-status.core';
 import { useForm } from '@tanstack/react-form';
-import { type JSX, useRef } from 'react';
+import { type JSX, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
@@ -16,31 +16,35 @@ import { memberInitial } from '../atoms/member-palette.utils';
 import { RecordName } from '../atoms/RecordName';
 import { Sheet } from '../molecules/Sheet';
 import { Select } from '../atoms/Select';
-import { TASK_STATUS_LABEL_KEY } from '../../routes/band/band-tasks.core';
+import {
+  closeTaskDraft,
+  linkedIdFromValue,
+  nameTaskSent,
+  refuseTaskDraft,
+  type OpenedTask,
+  resumeTaskDraft,
+  TASK_STATUS_LABEL_KEY,
+  type TaskDraft,
+  type TaskFormShape,
+} from '../../routes/band/band-tasks.core';
+import { indexRows, keepIfStillThere } from '../../lib/found-row.utils';
 import { createSheetDraftStore } from '../../lib/sheet-draft.store';
 
-export interface TaskFormValues {
-  readonly title: string;
-  readonly notes: string;
-  readonly status: TaskStatus;
-  readonly assigneeId: string | null;
-  readonly songId: string | null;
-  readonly sessionId: string | null;
-  readonly dueDate: string;
-}
+export type TaskFormValues = TaskFormShape;
 
-export interface TaskFormProps {
+export interface TaskFormProps extends OpenedTask {
   readonly draftKey: string;
-  readonly values: TaskFormValues;
   readonly isEditing: boolean;
-  readonly members: readonly {
-    readonly id: string;
-    readonly firstName: string;
-    readonly color: string;
-  }[];
+  readonly members:
+    | readonly {
+        readonly id: string;
+        readonly firstName: string;
+        readonly color: string;
+      }[]
+    | undefined;
   readonly songs: readonly { readonly id: string; readonly title: string }[] | undefined;
   readonly sessions: readonly { readonly id: string; readonly label: string }[] | undefined;
-  readonly onSubmit: (values: TaskFormValues) => Promise<void>;
+  readonly onSubmit: (values: TaskFormValues, seen: OpenedTask['seen']) => Promise<void>;
   readonly onClose: () => void;
 }
 
@@ -55,31 +59,46 @@ const TASK_STATUS_ICON = {
 } as const satisfies Readonly<Record<TaskStatus, IconName>>;
 const NOTES_ROWS = 2;
 
-const useTaskDraft = createSheetDraftStore<TaskFormValues>();
-
-function linkedIdFromValue(value: string): string | null {
-  return value === NO_LINK_VALUE ? null : value;
-}
+const useTaskDraft = createSheetDraftStore<TaskDraft>();
 
 // @FollowsBlueprint organism-form
 export function TaskForm(props: TaskFormProps): JSX.Element {
   const { t } = useTranslation();
-  const { songs, sessions } = props;
+  const { members, songs, sessions } = props;
+  const membersById = indexRows(members);
+  const songsById = indexRows(songs);
+  const sessionsById = indexRows(sessions);
   const kept = useTaskDraft(props.draftKey);
   const savedValues = useRef<TaskFormValues | null>(null);
+  const [opened] = useState(() => resumeTaskDraft(kept.draft, props));
+  const seenNow = useRef(opened.seen);
   const form = useForm({
-    defaultValues: kept.draft ?? props.values,
+    defaultValues: opened.values,
     onSubmit: async ({ value }) => {
-      kept.keep(value);
-      await props.onSubmit(value);
+      const seen = seenNow.current;
+      const submitted = {
+        ...value,
+        assigneeId: keepIfStillThere(membersById, value.assigneeId),
+        songId: keepIfStillThere(songsById, value.songId),
+        sessionId: keepIfStillThere(sessionsById, value.sessionId),
+      };
+      const sent = { values: value, seen: nameTaskSent(seen, submitted), isRefused: false };
+      seenNow.current = sent.seen;
+      kept.keep(sent);
+      await props.onSubmit(submitted, seen).catch((error: unknown) => {
+        seenNow.current = seen;
+        kept.revise((draft) => refuseTaskDraft(draft, sent, seen));
+        throw error;
+      });
       savedValues.current = value;
-      kept.settle(value, form.state.values);
+      const isAsSent = form.state.values === value;
+      kept.settle(sent, isAsSent ? sent : { ...sent, values: form.state.values });
     },
   });
 
   const closeKeepingDraft = (): void => {
     const isUnsaved = form.state.isDirty && form.state.values !== savedValues.current;
-    if (isUnsaved) kept.keep(form.state.values);
+    if (isUnsaved) kept.keep(closeTaskDraft(seenNow.current, form.state.values, kept.draft));
     props.onClose();
   };
 
@@ -156,14 +175,14 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
                 </li>
                 <li>
                   <Chip
-                    pressed={field.state.value === null}
+                    pressed={keepIfStillThere(membersById, field.state.value) === null}
                     onPress={() => field.handleChange(null)}
                   >
                     <Icon name="members" />
                     {t('tasks.unassigned')}
                   </Chip>
                 </li>
-                {props.members.map((member) => (
+                {members?.map((member) => (
                   <li key={member.id}>
                     <Chip
                       pressed={field.state.value === member.id}
@@ -218,7 +237,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
                 {(field) => (
                   <Select
                     id="task-song"
-                    value={field.state.value ?? NO_LINK_VALUE}
+                    value={keepIfStillThere(songsById, field.state.value) ?? NO_LINK_VALUE}
                     options={[
                       { value: NO_LINK_VALUE, label: t('tasks.noSong') },
                       ...songs.map((song) => ({ value: song.id, label: song.title })),
@@ -238,7 +257,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
                 {(field) => (
                   <Select
                     id="task-session"
-                    value={field.state.value ?? NO_LINK_VALUE}
+                    value={keepIfStillThere(sessionsById, field.state.value) ?? NO_LINK_VALUE}
                     options={[
                       { value: NO_LINK_VALUE, label: t('tasks.noSession') },
                       ...sessions.map((session) => ({

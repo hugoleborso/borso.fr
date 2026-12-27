@@ -1,3 +1,4 @@
+import { MAXIMUM_EMAIL_LENGTH } from '@domain/account-limits.core';
 import { useForm } from '@tanstack/react-form';
 import { useTranslation } from 'react-i18next';
 import { listPresent } from '../../lib/optional.utils';
@@ -16,16 +17,24 @@ const EMAIL_ID = 'password-reset-link-email';
 
 interface PasswordResetLinkFormProps {
   readonly initialEmail: string;
+  readonly isLatestAction: boolean;
+  readonly onAttempt: () => void;
   readonly onBack: () => void;
 }
 
 // @FollowsBlueprint organism-form
-export function PasswordResetLinkForm({ initialEmail, onBack }: PasswordResetLinkFormProps) {
+export function PasswordResetLinkForm({
+  initialEmail,
+  isLatestAction,
+  onAttempt,
+  onBack,
+}: PasswordResetLinkFormProps) {
   const { t } = useTranslation();
   const request = usePasswordResetLinkRequest();
   const form = useForm({
     defaultValues: { email: initialEmail },
     onSubmit: ({ value }) => {
+      onAttempt();
       request.mutate({ email: value.email.trim() });
     },
   });
@@ -43,6 +52,7 @@ export function PasswordResetLinkForm({ initialEmail, onBack }: PasswordResetLin
           <form.Field name="email">
             {(field) => (
               <FormField
+                maximumLength={MAXIMUM_EMAIL_LENGTH}
                 id={EMAIL_ID}
                 label={t('account.password.email')}
                 type="email"
@@ -54,7 +64,7 @@ export function PasswordResetLinkForm({ initialEmail, onBack }: PasswordResetLin
               />
             )}
           </form.Field>
-          {listPresent(request.error).map((error) => (
+          {listPresent(isLatestAction ? request.error : null).map((error) => (
             <ErrorText key="password-reset-link-error">
               {t(selectForgottenPasswordErrorKey(error), PASSWORD_RESET_ERROR_VALUES)}
             </ErrorText>

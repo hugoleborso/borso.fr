@@ -22,14 +22,14 @@ interface GoalFormProps {
 // @FollowsBlueprint organism-form
 export function GoalForm({ goalPoints, isLockedAtOnce, onSaved, children }: GoalFormProps) {
   const { t } = useTranslation();
-  const changeGoal = useChangeGoal(onSaved);
+  const changeGoal = useChangeGoal();
   const [isRefused, setIsRefused] = useState(false);
   const form = useForm({
     defaultValues: { goal: goalPoints === null ? '' : String(goalPoints) },
     onSubmit: ({ value }) => {
       const picked = readGoalPoints(value.goal);
       setIsRefused(picked === null);
-      if (picked !== null) changeGoal.mutate(picked);
+      if (picked !== null) changeGoal.mutate(picked, { onSuccess: onSaved });
     },
   });
   const goal = useSelector(form.store, (state) => state.values.goal);

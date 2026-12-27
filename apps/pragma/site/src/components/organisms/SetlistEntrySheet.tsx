@@ -37,6 +37,7 @@ import { SongViewTabs } from '../molecules/SongViewTabs';
 import { formatDuration } from '../molecules/song-duration.utils';
 import { TextSaveStatus } from '../molecules/TextSaveStatus';
 import { SongCover } from '../molecules/SongCover';
+import { nameTextSeen } from '../../lib/form-values.utils';
 import { useEntryNoteSave } from './entry-note-save.hook';
 import { SongChartPreviews } from './SongChartPreviews';
 import { SongTakes } from './SongTakes';
@@ -91,6 +92,14 @@ export interface SetlistEntrySheetProps {
   readonly onClose: () => void;
 }
 
+function readKey(text: string): string | null {
+  return text === '' ? null : text;
+}
+
+function readCapo(text: string): number | null {
+  return text === '' ? null : Number(text);
+}
+
 // @FollowsBlueprint organism-form
 export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
   const { t } = useTranslation();
@@ -114,11 +123,22 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
   });
   const keySave = useLatestTextSave({
     savedText: entry.keyOverride ?? '',
-    save: (text) => props.onSave(entry.id, { keyOverride: text.length === 0 ? null : text }),
+    save: (text, seenText) =>
+      props.onSave(entry.id, {
+        keyOverride: readKey(text),
+        seen:
+          seenText === null
+            ? 'as-shown'
+            : { keyOverride: nameTextSeen(seenText, entry.keyOverride) },
+      }),
   });
   const capoSave = useLatestTextSave({
     savedText: entry.capo === null ? '' : String(entry.capo),
-    save: (text) => props.onSave(entry.id, { capo: text === '' ? null : Number(text) }),
+    save: (text, seenText) =>
+      props.onSave(entry.id, {
+        capo: readCapo(text),
+        seen: seenText === null ? 'as-shown' : { capo: readCapo(seenText) },
+      }),
   });
   const lineupRows = describeEntryLineup({
     songDefaultLineup: song.defaultLineup,
@@ -145,10 +165,12 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
     const saveTo = {
       'song-default': () => {
         props.onSaveSongLineup(toLineupPayload(edited));
-        if (entry.lineupOverride !== null) props.onUpdate(entry.id, { lineupOverride: null });
+        if (entry.lineupOverride !== null)
+          props.onUpdate(entry.id, { lineupOverride: null, seen: 'as-shown' });
       },
-      'entry-override': () => props.onUpdate(entry.id, { lineupOverride: toLineupPayload(edited) }),
-      'entry-cleared': () => props.onUpdate(entry.id, { lineupOverride: null }),
+      'entry-override': () =>
+        props.onUpdate(entry.id, { lineupOverride: toLineupPayload(edited), seen: 'as-shown' }),
+      'entry-cleared': () => props.onUpdate(entry.id, { lineupOverride: null, seen: 'as-shown' }),
     } as const;
     saveTo[selectLineupSaveTarget(isBuildingSongLineup, edited)]();
   };
@@ -221,7 +243,9 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
                     entryEnergy={entry.energy}
                     songEnergy={song.baseEnergy}
                     size="wide"
-                    onPublish={(level) => props.onUpdate(entry.id, { energy: level })}
+                    onPublish={(level) =>
+                      props.onUpdate(entry.id, { energy: level, seen: 'as-shown' })
+                    }
                   />
                 </div>
                 <div className="flex flex-col gap-1">
@@ -245,7 +269,9 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
                 isOverridingSong={lineupRows.some((row) => row.isChangedTonight)}
                 isFocusedOnOpen={props.focus === 'lineup'}
                 onToggle={toggleInstrument}
-                onUseSongLineup={() => props.onUpdate(entry.id, { lineupOverride: null })}
+                onUseSongLineup={() =>
+                  props.onUpdate(entry.id, { lineupOverride: null, seen: 'as-shown' })
+                }
               />
             ),
             chords: (

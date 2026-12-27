@@ -1,10 +1,13 @@
-import type { DicePair } from '@domain/dice.types';
+import type { DicePair, DieFace as DieValue } from '@domain/dice.types';
 import { DIE_FACES } from '@domain/rules/dice.core';
+import { DieFace } from '@site/components/atoms/DieFace';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import type { IconConcept } from '@site/components/atoms/game-icons.core';
 import { clsx } from 'clsx';
+import type { ReactNode } from 'react';
 
-const FACE_ICON_SIZE = 80;
+const DIE_SIZE = 80;
+const EVENT_ICON_SIZE = 50;
 
 const CUBE_FACE_CLASSES = [
   'transform-[translateZ(2.5rem)]',
@@ -22,7 +25,7 @@ interface TumblingDiceProps {
 }
 
 interface CubeProps {
-  readonly faces: readonly IconConcept[];
+  readonly faces: readonly ReactNode[];
   readonly tumble: string;
   readonly isEvent: boolean;
 }
@@ -36,7 +39,7 @@ const EVENT_FACES = [
   'marker.barbarians',
 ] as const satisfies readonly IconConcept[];
 
-function putInFront(front: IconConcept, faces: readonly IconConcept[]): IconConcept[] {
+function putInFront<Face>(front: Face, faces: readonly Face[]): Face[] {
   return [front, ...faces.filter((face) => face !== front)];
 }
 
@@ -51,12 +54,12 @@ function Cube({ faces, tumble, isEvent }: CubeProps) {
             <span
               key={placement}
               className={clsx(
-                'absolute inset-0 flex items-center justify-center rounded-lg text-white backface-hidden',
+                'absolute inset-0 flex items-center justify-center rounded-[26%] backface-hidden',
                 placement,
-                isEvent ? 'bg-no' : 'bg-ink',
+                isEvent ? 'bg-destructive text-on-dark' : 'bg-white',
               )}
             >
-              <GameIcon concept={face} size={FACE_ICON_SIZE} />
+              {face}
             </span>
           );
         })}
@@ -68,15 +71,18 @@ function Cube({ faces, tumble, isEvent }: CubeProps) {
 // @FollowsBlueprint molecule-presentational
 export function TumblingDice({ dice, eventFace, onRest }: TumblingDiceProps) {
   const [first, second] = dice;
-  const numbered = DIE_FACES.map((value): IconConcept => `die.${value}`);
+  const drawNumbers = (front: DieValue) =>
+    putInFront(front, DIE_FACES).map((value) => (
+      <DieFace key={value} value={value} size={DIE_SIZE} />
+    ));
   return (
     <div
       className={clsx(
         'animate-dice-rest pointer-events-none absolute inset-0 z-10 flex items-center justify-center @container-size motion-reduce:hidden',
-        '[--dice-rest-scale:0.375] [--dice-rest-top:1.6875rem] lg:[--dice-rest-top:2.375rem]',
+        '[--dice-rest-scale:0.425] [--dice-rest-top:1.6875rem] lg:[--dice-rest-scale:0.44] lg:[--dice-rest-top:2.625rem]',
         eventFace === null
-          ? '[--dice-rest-right:2.75rem] lg:[--dice-rest-right:4.125rem] lg:[--dice-rest-scale:0.52]'
-          : '[--dice-rest-right:3.8125rem] lg:[--dice-rest-right:5.875rem] lg:[--dice-rest-scale:0.49]',
+          ? '[--dice-rest-right:2.65625rem] lg:[--dice-rest-right:4.28125rem]'
+          : '[--dice-rest-right:3.875rem] lg:[--dice-rest-right:5.9375rem]',
       )}
       aria-hidden="true"
       data-tumbling-dice
@@ -94,18 +100,16 @@ export function TumblingDice({ dice, eventFace, onRest }: TumblingDiceProps) {
             : '[--throw-across:clamp(0rem,50cqw_-_11.8rem,9rem)] lg:[--throw-across:clamp(0rem,40cqw_-_11.8rem,9rem)]',
         )}
       >
-        <Cube
-          faces={putInFront(`die.${first}`, numbered)}
-          tumble="animate-die-tumble"
-          isEvent={false}
-        />
-        <Cube
-          faces={putInFront(`die.${second}`, numbered)}
-          tumble="animate-die-tumble-late"
-          isEvent={false}
-        />
+        <Cube faces={drawNumbers(first)} tumble="animate-die-tumble" isEvent={false} />
+        <Cube faces={drawNumbers(second)} tumble="animate-die-tumble-late" isEvent={false} />
         {eventFace === null ? null : (
-          <Cube faces={putInFront(eventFace, EVENT_FACES)} tumble="animate-die-tumble" isEvent />
+          <Cube
+            faces={putInFront<IconConcept>(eventFace, EVENT_FACES).map((concept, index) => (
+              <GameIcon key={index} concept={concept} size={EVENT_ICON_SIZE} />
+            ))}
+            tumble="animate-die-tumble"
+            isEvent
+          />
         )}
       </div>
     </div>

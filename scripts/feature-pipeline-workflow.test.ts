@@ -221,6 +221,7 @@ describe('the feature-pipeline workflow script', () => {
   it('leaves the FAIL screenshots to the agent that opens the pull request, which writes no tracked file first', async () => {
     const run = await replay(SPEC);
     const recorder = find(run, 'visual-validation-01-record').prompt;
+    expect(recorder).toContain('git status --porcelain -- docs/kaizen');
     const opener = find(run, 'open-pr-01').prompt;
 
     expect(recorder).toContain('Publish nothing: the agent that opens the pull request does');

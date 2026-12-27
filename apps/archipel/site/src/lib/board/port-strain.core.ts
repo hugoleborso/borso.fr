@@ -2,9 +2,9 @@ import { measureClash, measureSpill, type Shape } from './board-shape.utils';
 
 export const FORBIDDEN_WEIGHT = { eased: 100, strict: 1000 } as const;
 const CROWDED_WEIGHT = 40;
-const CROSSED_PIER_WEIGHT = 10;
+const CROSSED_PIER_WEIGHT = 30;
+const STRAY_WEIGHT = 5;
 const CORNER_WEIGHT = 2;
-const SAIL_OVER_LAND_WEIGHT = 0.6;
 
 export interface Surroundings {
   readonly frame: Shape;
@@ -19,9 +19,7 @@ export interface Surroundings {
 }
 
 export interface StandOutline {
-  readonly sail: Shape;
-  readonly hull: Shape;
-  readonly tracePiers: () => readonly Shape[];
+  readonly sign: Shape;
   readonly traceWholePiers: () => readonly Shape[];
 }
 
@@ -40,7 +38,7 @@ function sumOver<TItem>(
 
 // @FollowsBlueprint utils-geometry
 export function measureStrain(
-  { sail, hull, tracePiers, traceWholePiers }: StandOutline,
+  { sign, traceWholePiers }: StandOutline,
   {
     frame,
     shores,
@@ -54,24 +52,15 @@ export function measureStrain(
   }: Surroundings,
   most = Infinity,
 ): number {
-  const clash = (shape: Shape) => measureClash(sail, shape) + measureClash(hull, shape);
+  const clash = (shape: Shape) => measureClash(sign, shape);
   const costs = [
-    () => (measureSpill(sail, frame) + measureSpill(hull, frame)) * forbiddenWeight,
+    () => measureSpill(sign, frame) * forbiddenWeight,
     () => sumOver(forbidden, clash, most / forbiddenWeight) * forbiddenWeight,
     () => sumOver(taken, clash) * CROWDED_WEIGHT,
-    () => sumOver(shores, (shore) => measureSpill(hull, shore)),
+    () => sumOver(pieces, clash) * CROWDED_WEIGHT,
+    () => sumOver(shores, (shore) => measureSpill(sign, shore)) * STRAY_WEIGHT,
     () => sumOver(corners, clash) * CORNER_WEIGHT,
-    () =>
-      sumOver(
-        land,
-        (tile) => measureClash(hull, tile) + measureClash(sail, tile) * SAIL_OVER_LAND_WEIGHT,
-      ),
-    () =>
-      sumOver(
-        pieces,
-        (figure) => measureClash(sail, figure) * CROWDED_WEIGHT + measureClash(hull, figure),
-      ),
-    () => sumOver(tracePiers(), (pier) => measureClash(sail, pier)),
+    () => sumOver(land, clash),
     () =>
       sumOver(traceWholePiers(), (pier) =>
         sumOver(takenPiers, (other) => measureClash(pier, other)),

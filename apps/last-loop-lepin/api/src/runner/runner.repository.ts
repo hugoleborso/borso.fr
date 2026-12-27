@@ -15,7 +15,7 @@ const RUNNER_COLUMNS = {
 // @FollowsBlueprint repository-write-refused-by-the-primary-key
 export async function didInsertRunner(
   executor: DatabaseExecutor,
-  runner: Runner,
+  runner: Runner | ConfirmedRunner,
 ): Promise<boolean> {
   const written = await executor
     .insert(runnersTable)
@@ -84,19 +84,6 @@ export async function listRunnersForEdition(editionSlug: string): Promise<readon
     .select(RUNNER_COLUMNS)
     .from(runnersTable)
     .where(eq(runnersTable.editionSlug, editionSlug));
-}
-
-// @FollowsBlueprint repository-write-refused-by-the-primary-key
-export async function didInsertConfirmedRunner(
-  executor: DatabaseExecutor,
-  runner: ConfirmedRunner,
-): Promise<boolean> {
-  const written = await executor
-    .insert(runnersTable)
-    .values(runner)
-    .onConflictDoNothing({ target: [runnersTable.editionSlug, runnersTable.slug] })
-    .returning({ slug: runnersTable.slug });
-  return written.length > 0;
 }
 
 export async function setRunnerBib(

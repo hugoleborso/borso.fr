@@ -5,6 +5,7 @@ import { useForm } from '@tanstack/react-form';
 import { type JSX, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { indexRows, keepIfStillThere } from '../../lib/found-row.utils';
 import { lockFormDuring, whenSaved } from '../../lib/saving-follow-up.setup';
 import { useCreateSession } from '../../lib/queries/sessions.queries';
 import { Button } from '../atoms/Button';
@@ -68,6 +69,8 @@ export function CreateSessionDialog({
     [existingConcerts],
   );
 
+  const concertsById = indexRows(existingConcerts);
+
   const finishCreating = (): void => {
     onCreated(id);
     onClose();
@@ -106,7 +109,7 @@ export function CreateSessionDialog({
         id,
         kind: 'practice' as const,
         date: iso,
-        preparedConcertId: value.preparedConcertId,
+        preparedConcertId: keepIfStillThere(concertsById, value.preparedConcertId),
         origin,
       };
       await whenSaved(lockFormDuring(createSession.mutateAsync(session)), finishCreating);
@@ -221,7 +224,7 @@ export function CreateSessionDialog({
               {(field) => (
                 <Select
                   id="create-session-prepared"
-                  value={field.state.value ?? ''}
+                  value={keepIfStillThere(concertsById, field.state.value) ?? ''}
                   options={[
                     { value: '', label: t('sessions.noPreparedConcert') },
                     ...futureConcerts.map((concert) => ({

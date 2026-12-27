@@ -26,9 +26,8 @@ import { getDatabase } from '../database/client';
 import { getEditionSettings } from '../edition/edition-settings.service';
 import { withdrawRequest } from './registration-facts.service';
 import { sweepRegistrations } from './registration-sweep.service';
-import { didStartHolding } from './registration.repository';
 import { shotgunRequestsTable } from './registration.schema';
-import { settleSeats } from './seat-handover.service';
+import { didGiveSeat, settleSeats } from './seat-handover.service';
 import { markRegistrationPaid } from './admin-registration.service';
 import { findMyRegistration } from './registration.service';
 
@@ -245,7 +244,7 @@ describe('registration sweep', () => {
       const { requestId } = await readMine(louis);
       await close(requestId);
 
-      expect(await didStartHolding(requestId, AFTER_OPENING)).toBe(false);
+      expect(await didGiveSeat(REGISTRATION_EDITION, requestId, AFTER_OPENING)).toBe(false);
     },
   );
 

@@ -2,7 +2,12 @@ import clsx from 'clsx';
 import { useForm } from '@tanstack/react-form';
 import { Fragment, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { MINIMUM_PASSWORD_LENGTH } from '@domain/account-limits.core';
+import {
+  MAXIMUM_DISPLAY_NAME_LENGTH,
+  MAXIMUM_EMAIL_LENGTH,
+  MAXIMUM_PASSWORD_LENGTH,
+  MINIMUM_PASSWORD_LENGTH,
+} from '@domain/account-limits.core';
 import { listPresent } from '../../lib/optional.utils';
 import { usePasswordSignIn, usePasswordSignUp } from '../../lib/queries/auth';
 import { Button } from '../atoms/Button';
@@ -49,6 +54,8 @@ const MODE_LABEL_KEYS = {
 interface PasswordSignInFormProps {
   readonly initialEmail: string;
   readonly onForgotten: (typedEmail: string) => void;
+  readonly isLatestAction: boolean;
+  readonly onAttempt: () => void;
   readonly onSignedIn?: () => void;
 }
 
@@ -56,6 +63,8 @@ interface PasswordSignInFormProps {
 export function PasswordSignInForm({
   initialEmail,
   onForgotten,
+  isLatestAction,
+  onAttempt,
   onSignedIn,
 }: PasswordSignInFormProps) {
   const { t } = useTranslation();
@@ -77,6 +86,7 @@ export function PasswordSignInForm({
   const form = useForm({
     defaultValues: { email: initialEmail, password: '', displayName: '', newPassword: '' },
     onSubmit: ({ value }) => {
+      onAttempt();
       submitByMode[mode](value);
     },
   });
@@ -107,6 +117,7 @@ export function PasswordSignInForm({
         <form.Field name="displayName">
           {(field) => (
             <FormField
+              maximumLength={MAXIMUM_DISPLAY_NAME_LENGTH}
               id={DISPLAY_NAME_ID}
               label={t('account.password.display-name')}
               value={field.state.value}
@@ -123,6 +134,7 @@ export function PasswordSignInForm({
         <form.Field name="email">
           {(field) => (
             <FormField
+              maximumLength={MAXIMUM_EMAIL_LENGTH}
               id={EMAIL_ID}
               label={t('account.password.email')}
               type="email"
@@ -138,6 +150,7 @@ export function PasswordSignInForm({
         <form.Field name="password">
           {(field) => (
             <FormField
+              maximumLength={MAXIMUM_PASSWORD_LENGTH}
               id={PASSWORD_ID}
               label={t('account.password.password')}
               type="password"
@@ -165,6 +178,7 @@ export function PasswordSignInForm({
           <form.Field name="newPassword">
             {(field) => (
               <FormField
+                maximumLength={MAXIMUM_PASSWORD_LENGTH}
                 id={NEW_PASSWORD_ID}
                 label={t('account.password.new-password')}
                 type="password"
@@ -179,7 +193,7 @@ export function PasswordSignInForm({
           </form.Field>
         </Show>
       </div>
-      {listPresent(failure).map((error) => (
+      {listPresent(isLatestAction ? failure : null).map((error) => (
         <Fragment key="password-sign-in-error">
           <ShrinkingGap />
           <ErrorText>{t(selectSignInErrorKey(error), SIGN_IN_ERROR_VALUES)}</ErrorText>

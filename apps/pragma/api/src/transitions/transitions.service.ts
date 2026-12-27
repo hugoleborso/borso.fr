@@ -1,5 +1,5 @@
 import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
-import type { SeenValues } from '../helpers/persistence/seen-change.core';
+import type { SeenValues } from '@borso/shared/persistence/database/seen-change';
 
 import { notifyBand, type WriteActor } from '../notifications/notifications.service';
 import { findSongById } from '../songs/songs.service';

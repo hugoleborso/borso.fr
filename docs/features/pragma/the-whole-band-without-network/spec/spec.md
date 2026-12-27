@@ -41,7 +41,7 @@ No new screen. The existing screens show with no network what they show today. T
 ### Writing
 
 8. A change made with no network shows at once, survives closing the app, and leaves by itself when the network returns, once, in the order it was made.
-9. Only the fields a member changed leave. When two members changed different fields of one thing, both hold. When both changed the same field, the last to arrive wins, without a message.
+9. Only the fields a member changed leave. When two members changed different fields of one thing, both hold. When both changed the same field, the later one is refused and its author is told (behaviour 15 of the source-tracks-merged-across-members spec).
 10. A new order of a setlist applies even when somebody added or removed a song meanwhile. The added song stays right after the song it followed, or first when it was first. The removed song stays removed. Between two orders, the later one is refused and its author is told (operator, 2026-12-26, behaviour 13 of the source-tracks-merged-across-members spec).
 11. A change whose thing was deleted by somebody else gives one message. It names what was deleted, shows what was typed so it can be copied, and leaves by itself once seen. It covers a thing the change depends on without naming it: the lane of a clip, the song of a setlist entry or of a commented take.
 12. Another refusal stays until the member drops it, sends it again or changes the same thing with success.

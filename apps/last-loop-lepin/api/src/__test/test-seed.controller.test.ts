@@ -1,9 +1,16 @@
+import { eq } from 'drizzle-orm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { TEST_ORGANISER_EMAIL, truncateAllTables } from '../../../test/database-utils';
 import { createApp } from '../app';
 import { findEditionBySlug } from '../edition/edition.repository';
+import { getEditionSettings, seedEditionSettings } from '../edition/edition-settings.service';
 import { smoothedElevationGainMeters } from '../helpers/geo/geo.core';
+import { getDatabase } from '../database/client';
+import { listPassagesForEdition } from '../passage/passage.repository';
+import { stationPassagesTable } from '../passage/passage.schema';
+import { loopPunchClaimsTable } from '../punch/punch.schema';
 import { listRunnersForEdition } from '../runner/runner.repository';
+import { runnersTable } from '../runner/runner.schema';
 
 const TEST_SEED_FLAG = 'ALLOW_TEST_SEED';
 
@@ -65,6 +72,33 @@ describe('__test/test-seed.controller', () => {
     expect(edition).not.toBeNull();
   });
 
+  it('starts again from the runners, the passages and the editions of the fixture', async () => {
+    await seed('registration-open');
+    await seed('top-with-dnf-candidates');
+    const [alice] = await listRunnersForEdition('lepin-2026');
+    await getDatabase()
+      .update(runnersTable)
+      .set({ displayName: 'Renamed' })
+      .where(eq(runnersTable.slug, alice?.slug ?? ''));
+    await getDatabase().insert(stationPassagesTable).values({
+      editionSlug: 'lepin-2026',
+      runnerSlug: 'alice',
+      loopIndex: 2,
+      stationId: 'col',
+      passedAt: new Date(),
+      source: 'admin',
+      recordedByAccountId: 'validator',
+      createdAt: new Date(),
+    });
+
+    expect((await seed('top-with-dnf-candidates')).status).toBe(200);
+
+    const names = (await listRunnersForEdition('lepin-2026')).map((runner) => runner.displayName);
+    expect(names.toSorted()).toEqual(['Alice', 'Bob', 'Carla', 'Dan']);
+    expect(await listPassagesForEdition('lepin-2026')).toEqual([]);
+    expect(await findEditionBySlug('lepin-2027')).toBeNull();
+  });
+
   it('finishes the live race edition when registration-open is seeded, so the 2027 edition becomes current', async () => {
     expect((await seed('race-down-to-one-survivor')).status).toBe(200);
     expect((await findEditionBySlug('lepin-2026'))?.status).toBe('live');
@@ -74,6 +108,30 @@ describe('__test/test-seed.controller', () => {
     expect((await findEditionBySlug('lepin-2026'))?.status).toBe('finished');
     const current = await createApp().request('/api/editions/current');
     expect(await current.json()).toMatchObject({ edition: { slug: 'lepin-2027' } });
+  });
+
+  it('starts registration-open again from the settings and the punches of the fixture', async () => {
+    await seed('registration-open');
+    const fresh = await getEditionSettings('lepin-2027');
+    await seedEditionSettings(
+      { ...fresh, organiserEmails: ['late@example.fr'], weroHandle: '06 00 00 00 00' },
+      new Date(),
+    );
+    await getDatabase().insert(loopPunchClaimsTable).values({
+      editionSlug: 'lepin-2027',
+      runnerSlug: 'alice',
+      loopIndex: 1,
+      punchId: '00000000-0000-4000-8000-000000000001',
+    });
+
+    expect((await seed('registration-open')).status).toBe(200);
+
+    expect({ ...(await getEditionSettings('lepin-2027')), updatedAt: null }).toEqual({
+      ...fresh,
+      shotgunOpensAt: expect.any(Date),
+      updatedAt: null,
+    });
+    expect(await getDatabase().select().from(loopPunchClaimsTable)).toEqual([]);
   });
 
   it('seeds registration-open on an empty database', async () => {

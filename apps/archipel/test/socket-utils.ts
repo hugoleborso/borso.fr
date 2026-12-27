@@ -24,7 +24,7 @@ export async function enterTable(
   code: string,
   token: string | null,
 ): Promise<SocketReply> {
-  return await sendFrame(connectionId, buildTableEntryFrame(code, token));
+  return await sendFrame(connectionId, buildTableEntryFrame(code, token, null));
 }
 
 export async function disconnect(connectionId: string): Promise<SocketReply> {

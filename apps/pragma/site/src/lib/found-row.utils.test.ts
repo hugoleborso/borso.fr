@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { findKnown, findRow, indexRows, selectKnown } from './found-row.utils';
+import {
+  findKnown,
+  findRow,
+  indexRows,
+  keepIfStillThere,
+  listStillThere,
+  selectKnown,
+} from './found-row.utils';
 
 const NAIMA = { id: 'song-1', title: 'Naima' };
 const DREAMS = { id: 'song-2', title: 'Dreams' };
@@ -31,5 +38,30 @@ describe('findKnown', () => {
 
   it('finds nothing for a link that points nowhere, whatever the rows are called', () => {
     expect(findKnown({ null: NAIMA }, null)).toBeUndefined();
+  });
+});
+
+describe('listStillThere', () => {
+  it('drops the picks that are gone, and keeps the others in the order they were picked', () => {
+    const songsById = indexRows([NAIMA, DREAMS]);
+    expect(listStillThere(songsById, ['song-2', 'song-3', 'song-1'])).toEqual(['song-2', 'song-1']);
+  });
+
+  it('keeps every pick while the list is unread', () => {
+    expect(listStillThere(undefined, ['song-3'])).toEqual(['song-3']);
+  });
+});
+
+describe('keepIfStillThere', () => {
+  it('forgets a choice that is gone alone', () => {
+    const songsById = indexRows([NAIMA]);
+    expect(keepIfStillThere(songsById, 'song-1')).toBe('song-1');
+    expect(keepIfStillThere(songsById, 'song-3')).toBeNull();
+    expect(keepIfStillThere(undefined, 'song-3')).toBe('song-3');
+  });
+
+  it('leaves no choice as no choice', () => {
+    expect(keepIfStillThere(undefined, null)).toBeNull();
+    expect(keepIfStillThere(indexRows([NAIMA]), null)).toBeNull();
   });
 });

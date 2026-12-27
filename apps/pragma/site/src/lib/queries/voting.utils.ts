@@ -1,6 +1,5 @@
 import {
   computeBudget,
-  proposeClosing,
   resolveTargetSongCount,
   tally,
   type SongTally,
@@ -43,10 +42,4 @@ export function buildVoteBoard(
         .toSorted()
         .at(-1) ?? null,
   };
-}
-
-// @FollowsBlueprint utils-pure-module
-export function selectClosingProposal(board: VoteBoard | undefined) {
-  const hasVotes = board !== undefined && board.tallies.length > 0;
-  return hasVotes ? proposeClosing(board.tallies, board.targetSongCount) : undefined;
 }

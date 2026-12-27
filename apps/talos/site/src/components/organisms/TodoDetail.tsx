@@ -26,6 +26,7 @@ import { useDeleteTodo, useTodos, useUpdateTodo } from '../../lib/queries/todos.
 import { buildTodoHref, buildTodoListHref } from '../../lib/wikilinks.core';
 import { CommitmentWithSources } from './CommitmentWithSources';
 import { SourceList } from './SourceList';
+import type { TodoDraft } from './todo-form.core';
 import { TodoEditForm } from './TodoEditForm';
 import {
   describeDue,
@@ -53,8 +54,10 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
   const goBack = useBackNavigation(buildTodoListHref(list));
   const todos = useTodos(list);
   const updateTodo = useUpdateTodo(list);
+  const editTodo = useUpdateTodo(list);
   const deleteTodo = useDeleteTodo(list);
   const [isEditing, setIsEditing] = useState(false);
+  const [refusedDraft, setRefusedDraft] = useState<TodoDraft | null>(null);
   const todo = todos.data?.items.find((candidate) => candidate.id === id);
   const press = usePressGesture({
     onLongPress: () => {
@@ -96,14 +99,23 @@ export function TodoDetail({ id, list }: TodoDetailProps): JSX.Element {
                 <TodoEditForm
                   text={todo.storedText}
                   dueDate={todo.dueDate}
-                  onCancel={() => setIsEditing(false)}
-                  onSave={(patch) => {
+                  refusedDraft={refusedDraft}
+                  onCancel={() => {
                     setIsEditing(false);
-                    updateTodo.mutate(
+                    setRefusedDraft(null);
+                  }}
+                  onSave={(patch, draft) => {
+                    setIsEditing(false);
+                    setRefusedDraft(null);
+                    editTodo.mutate(
                       { id: todo.id, ...patch },
                       {
                         onSuccess: (savedTodo) => {
                           void navigate(buildTodoHref(savedTodo.id, list), { replace: true });
+                        },
+                        onError: () => {
+                          setRefusedDraft(draft);
+                          setIsEditing(true);
                         },
                       },
                     );

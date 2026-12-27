@@ -1,3 +1,4 @@
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 import { integer, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { isPaymentReference } from '@domain/payment-reference.core';
@@ -101,13 +102,16 @@ const MAXIMUM_WAIVER_VERSION_LENGTH = 40;
 
 const phoneSchema = z.string().trim().regex(PHONE_PATTERN, 'a phone number');
 
-export const profileInputSchema = z.object({
-  birthDate: z.iso.date(),
-  emergencyContactName: z.string().trim().min(1).max(MAXIMUM_CONTACT_NAME_LENGTH),
-  emergencyContactPhone: phoneSchema,
-  phone: phoneSchema.nullable(),
-  licenceOrPpsNumber: z.string().trim().min(1).max(MAXIMUM_LICENCE_LENGTH).nullable(),
-});
+export const profileInputSchema = z
+  .object({
+    birthDate: z.iso.date(),
+    emergencyContactName: z.string().trim().min(1).max(MAXIMUM_CONTACT_NAME_LENGTH),
+    emergencyContactPhone: phoneSchema,
+    phone: phoneSchema.nullable(),
+    licenceOrPpsNumber: z.string().trim().min(1).max(MAXIMUM_LICENCE_LENGTH).nullable(),
+    seen: seenValuesSchema,
+  })
+  .partial();
 
 export const shotgunRequestInputSchema = z.discriminatedUnion('kind', [
   z.object({ editionSlug: editionSlugSchema, kind: z.literal('solo') }),

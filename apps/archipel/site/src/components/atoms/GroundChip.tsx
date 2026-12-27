@@ -12,7 +12,6 @@ interface GroundChipProps {
   readonly side: string;
   readonly stroke: string;
   readonly strokeWidth: number;
-  readonly strokeOpacity?: number;
 }
 
 // @FollowsBlueprint atom-plain
@@ -24,7 +23,6 @@ export function GroundChip({
   side,
   stroke,
   strokeWidth,
-  strokeOpacity = 1,
 }: GroundChipProps) {
   const { shadowShift, shadowOpacity } = MARK.chip;
   const top = raiseAbove(at, thickness);
@@ -39,13 +37,7 @@ export function GroundChip({
         fillOpacity={shadowOpacity}
         className="fill-piece-shadow"
       />
-      <path
-        data-chip-side
-        d={edge}
-        strokeWidth={strokeWidth}
-        strokeOpacity={strokeOpacity}
-        style={{ fill: side, stroke }}
-      />
+      <path data-chip-side d={edge} strokeWidth={strokeWidth} style={{ fill: side, stroke }} />
       <path d={edge} fill={`url(#${CHIP_SHADE_ID})`} />
       <ellipse
         cx={top.x}
@@ -53,7 +45,6 @@ export function GroundChip({
         rx={radius}
         ry={radius * SEEN_DEPTH}
         strokeWidth={strokeWidth}
-        strokeOpacity={strokeOpacity}
         style={{ fill: face, stroke }}
       />
     </>

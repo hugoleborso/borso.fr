@@ -99,6 +99,51 @@ describe('sessions tools (back-e2e)', () => {
     });
   });
 
+  it('takes the friends of each member by name, and as the assistant read them', async () => {
+    const band = await prepareAssistantBand();
+    const { id } = createdSchema.parse(
+      (
+        await callTool(band.assistant, 'save_session', {
+          kind: 'concert',
+          date: PRACTICE_DATE,
+          venue: 'La Maroquinerie',
+          capacity: 500,
+          friendsCountPerMember: { Léa: 2 },
+        })
+      ).body,
+    );
+    const change = async (friendsCountPerMember: object, seen: object | null) =>
+      await callTool(band.assistant, 'save_session', {
+        session: id,
+        friendsCountPerMember,
+        seen: { friendsCountPerMember: seen },
+      });
+    const read = async () =>
+      sessionBodySchema.parse((await callTool(band.assistant, 'get_session', { session: id })).body)
+        .session.friendsCountPerMember;
+
+    const accepted = await change({ Léa: 3, Hugo: 1 }, { Léa: 2 });
+    const late = await change({ Léa: 5 }, { Léa: 2 });
+    const unread = await change({ Léa: 5 }, null);
+
+    expect(accepted.isError).toBe(false);
+    expect([late.isError, unread.isError]).toEqual([true, true]);
+    expect(await read()).toEqual({ Léa: 3, Hugo: 1 });
+  });
+
+  it('refuses to add a session that says what its author saw, and adds none', async () => {
+    const band = await prepareAssistantBand();
+
+    const refused = await callTool(band.assistant, 'save_session', {
+      kind: 'practice',
+      date: PRACTICE_DATE,
+      seen: { date: PRACTICE_DATE },
+    });
+
+    expect(refused.isError).toBe(true);
+    expect(await testDatabase().select().from(sessionTable)).toEqual([]);
+  });
+
   it('answers the refusal codes the routes answer', async () => {
     const band = await prepareAssistantBand();
     const unknownId = randomUUID();

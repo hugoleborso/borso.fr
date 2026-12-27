@@ -86,6 +86,7 @@ They cover replies, documents, commits and PR bodies.
 - Run `scripts/reports.sh` once, after every agent has finished.
 - When your brief, the plan, the spec and the code disagree, stop on that point and report it. Never pick one in silence.
 - Each agent works in `<scratchpad>/<its-label>/` and logs friction with `scripts/kaizen.sh log --from <its-label> --where "<command, URL or file:line>" "<what it saw>"`. Put that line in every brief.
+- Every brief asks for short commands, one or two reads per Bash call. A long chain can stop and ask the operator for permission.
 
 ## Commits, pull requests, merges
 
@@ -101,7 +102,7 @@ They cover replies, documents, commits and PR bodies.
 
 Log friction as it happens with `scripts/kaizen.sh log --where "<command, URL or file:line>" "<what you saw>"`. Write what you saw and where, never the cause or the fix: the sweep starts from the bare observation, and a cause written in the moment steers it toward the guess you already had. The log is a tracked file of the branch, committed with the rest of the work.
 
-After a merge, `/check-feature-success` does what is left: the owed `shared-deploy`, the wait for production, the kaizen session, the scheduled success check and the session's new title. A feature session is never archived by an agent. Every kaizen runs in a session of its own, never in the one that did the work. It decides and builds alone, and says nothing to the operator unless the change is strategic. Then it shows him one private page with its causal diagram, which he accepts or challenges.
+After a merge, `/check-feature-success` does what is left: the owed `shared-deploy`, the kaizen session, the scheduled success check and the session's new title. A feature session is never archived by an agent. Every kaizen runs in a session of its own, never in the one that did the work. It decides and builds alone, and says nothing to the operator unless the change is strategic. Then it shows him one private page with its causal diagram, which he accepts or challenges.
 
 ## Checking a screen
 

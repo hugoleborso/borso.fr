@@ -2,9 +2,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 import { useSignedInAccount } from '../../lib/queries/auth';
-import { useSelfPunch } from '../../lib/queries/punches';
+import type { useSelfPunch } from '../../lib/queries/punches';
 import { useMyRegistration } from '../../lib/queries/registration.queries';
 import type { RankedRunnerDto, TeamMemberDto } from '../../lib/race.types';
+import type { LiveAction } from './live-failure.core';
 import {
   initialSelfPunchState,
   nextStep,
@@ -23,6 +24,8 @@ interface SelfPunchModalProps {
   readonly runner: RankedRunnerDto;
   readonly editionSlug: string;
   readonly loopIndex: number;
+  readonly punch: ReturnType<typeof useSelfPunch>;
+  readonly onAttempt: (action: LiveAction) => void;
   readonly onClose: () => void;
 }
 
@@ -33,20 +36,28 @@ interface SelfPunchModalProps {
  * @BlueprintDescription Holds one `useState` over the union `SelfPunchState` and never writes it directly: every change goes through `nextStep`, the pure reducer in `self-punch.core.ts`, and a rejected request becomes an event through `selectFailureEvent` before it reaches the reducer. The state's `kind` then indexes `BODY_BY_STATE`, a frozen record of body components, so adding a state without a body is a type error and the shell contains no branch.
  */
 
-export function SelfPunchModal({ runner, editionSlug, loopIndex, onClose }: SelfPunchModalProps) {
+export function SelfPunchModal({
+  runner,
+  editionSlug,
+  loopIndex,
+  punch,
+  onAttempt,
+  onClose,
+}: SelfPunchModalProps) {
   const { t } = useTranslation();
   const [state, setState] = useState<SelfPunchState>(() =>
     nextStep(initialSelfPunchState, { type: 'open', runner, loopIndex }),
   );
   const [ranBySlotIndex, setRanBySlotIndex] = useState<number | null>(null);
-  const selfPunch = useSelfPunch();
   const signedIn = useSignedInAccount();
   const registration = useMyRegistration(editionSlug, (signedIn.data?.account ?? null) !== null);
+  // eslint-disable-next-line borso/no-default-on-unread-data -- a relay runner opens this sheet from the same read, so it has answered
   const relayMembers = registration.data?.registration?.team?.members ?? NO_RELAY_MEMBERS;
 
   function confirmPunch(): void {
+    onAttempt('punch');
     setState((current) => nextStep(current, { type: 'confirm-tap' }));
-    selfPunch.mutate(
+    punch.mutate(
       {
         editionSlug,
         runnerSlug: runner.runner.slug,

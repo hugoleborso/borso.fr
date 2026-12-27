@@ -5,6 +5,7 @@ import { createRunnerInputSchema } from './runner.schema';
 import {
   BIB_TAKEN_REASON,
   createRunnerAsDto,
+  EditionNotFoundError,
   getRunnerAsDto,
   listPunchesForRunner,
   listRunnersAsDto,
@@ -49,6 +50,8 @@ const adminRunnerRouter = new Hono()
       const runner = await createRunnerAsDto(context.req.valid('json'));
       return context.json({ runner }, 201);
     } catch (error) {
+      if (error instanceof EditionNotFoundError)
+        return context.json({ error: 'edition-not-found' }, 404);
       if (error instanceof RunnerAlreadyExistsError)
         return context.json({ error: error.message, reason: 'slug-taken' }, 409);
       if (error instanceof RunnerBibTakenError)

@@ -79,7 +79,7 @@ export function DiscardSheet({
           ) : (
             <span
               key={card}
-              className="border-parchment-edge/50 rounded-card h-12 flex-1 border-2 border-dashed"
+              className="border-hairline/50 rounded-card h-12 flex-1 border-2 border-dashed"
             />
           ),
         )}

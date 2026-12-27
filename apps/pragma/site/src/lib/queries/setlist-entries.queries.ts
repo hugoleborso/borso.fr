@@ -12,6 +12,7 @@ import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import type { FieldChangeOf } from '../band/refused-changes.core';
 import type { BandChange } from '../band/change-waiter.utils';
 import { type ReadOutcome, selectReadOutcome } from '../read-outcome.utils';
 import { readEntryAppends } from './entry-appends.store';
@@ -83,9 +84,12 @@ export function useAddSetlistEntries() {
   return useBandChange(addSetlistEntries);
 }
 
-export type SetlistEntryPatch = Parameters<
-  (typeof api.api.setlists)[':id']['entries'][':entryId']['$put']
->[0]['json'];
+export type SetlistEntryPatch = FieldChangeOf<
+  Omit<
+    Parameters<(typeof api.api.setlists)[':id']['entries'][':entryId']['$put']>[0]['json'],
+    'seen'
+  >
+>;
 
 interface NamedEntry {
   readonly setlistId: string;
@@ -96,15 +100,16 @@ interface NamedEntry {
 export function useUpdateSetlistEntry() {
   const { setlistEntries } = readBand().collections;
   return useBandChange(
-    ({ setlistId: _setlistId, entryId, ...fields }: NamedEntry & SetlistEntryPatch) => {
+    ({ setlistId: _setlistId, entryId, seen, ...fields }: NamedEntry & SetlistEntryPatch) => {
       const patch = toEntryPatch(fields);
-      return changeBandRow('updateSetlistEntry', 'setlistEntries', entryId, {
+      return changeBandRow<object>('updateSetlistEntry', 'setlistEntries', entryId, {
         patch,
         draw: () => {
           setlistEntries.update(entryId, (entry) => {
             Object.assign(entry, patch);
           });
         },
+        seen,
       });
     },
   );

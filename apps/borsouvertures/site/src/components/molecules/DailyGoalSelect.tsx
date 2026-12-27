@@ -9,7 +9,7 @@ export function DailyGoalSelect() {
   const goal = useGoalOfToday();
   const label = t('top-bar.daily-goal.label');
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 sideways:gap-2">
       <span className="font-bold">{label}</span>
       <Select
         value={String(goal)}

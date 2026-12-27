@@ -1,12 +1,14 @@
 import { zValidator } from '@hono/zod-validator';
 import { Hono } from 'hono';
 import { requireOrganiser } from '../auth/auth.middleware';
-import { editionSettingsInputSchema } from './edition-settings.schema';
+import { updateEditionSettingsInputSchema } from './edition-settings.schema';
 import {
   answerInvalidInput,
+  EDITION_PART_CHANGED_ERROR,
   EditionNotFoundError,
   getEditionSettingsOfExistingEdition,
   replaceEditionSettings,
+  SettingsPartChangedError,
 } from './edition-settings.service';
 
 // @FollowsBlueprint controller-guarded-router
@@ -24,7 +26,7 @@ const adminEditionSettingsRouter = new Hono()
   })
   .put(
     '/:slug/settings',
-    zValidator('json', editionSettingsInputSchema, answerInvalidInput),
+    zValidator('json', updateEditionSettingsInputSchema, answerInvalidInput),
     async (context) => {
       try {
         const settings = await replaceEditionSettings(
@@ -37,6 +39,12 @@ const adminEditionSettingsRouter = new Hono()
       } catch (error) {
         if (error instanceof EditionNotFoundError) {
           return context.json({ error: 'edition-not-found' }, 404);
+        }
+        if (error instanceof SettingsPartChangedError) {
+          return context.json(
+            { error: EDITION_PART_CHANGED_ERROR, changed: error.changed, current: error.current },
+            409,
+          );
         }
         throw error;
       }

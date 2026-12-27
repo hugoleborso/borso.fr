@@ -32,13 +32,17 @@ export function readImprovement(
   return readCitiesSeat(state, seat).improvements[track];
 }
 
+export function computeImprovementCost(level: number, discount = 0): number {
+  return level + 1 - discount;
+}
+
 function readImprovementCost(
   state: GameState,
   seat: SeatIndex,
   track: ImprovementTrack,
   discount: number,
 ): number {
-  return readImprovement(state, seat, track) + 1 - discount;
+  return computeImprovementCost(readImprovement(state, seat, track), discount);
 }
 
 export function refuseImprovement(

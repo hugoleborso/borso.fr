@@ -12,7 +12,6 @@ const MAXIMUM_BIB = 9_999;
 function runner(overrides: Record<string, unknown> = {}): unknown {
   return {
     editionSlug: 'lepin-2026',
-    slug: 'alice',
     displayName: 'Alice',
     bib: 12,
     ...overrides,
@@ -47,11 +46,14 @@ describe('createRunnerInputSchema', () => {
     expect(createRunnerInputSchema.safeParse(runner()).success).toBe(true);
   });
 
+  it('drops the slug an older page still sends, because the server makes it', () => {
+    expect(createRunnerInputSchema.parse(runner({ slug: 'alice' }))).toEqual(runner());
+  });
+
   it('needs a bib, because the boundary always knows the dossard', () => {
     expect(
       createRunnerInputSchema.safeParse({
         editionSlug: 'lepin-2026',
-        slug: 'alice',
         displayName: 'Alice',
       }).success,
     ).toBe(false);
