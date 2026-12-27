@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  holdWritesToTable,
+  type StatementRunner,
+} from '@borso/shared/persistence/database/lock-waiters';
+import {
   openConnectionsForConcurrentRequests,
+  runSecondWhileFirstWaitsOnHold,
   runWithWritesToTableHeld,
   truncateAllTables,
 } from '../../../test/database-utils';
@@ -37,6 +42,16 @@ function input(slug = 'lepin-svc-1') {
     endsAt: new Date('2026-09-19T22:00:00+02:00'),
     gpxXml: MINIMAL_GPX,
   };
+}
+
+function holdEdition(slug: string) {
+  return async (transaction: StatementRunner) =>
+    await transaction.execute(`SELECT slug FROM editions WHERE slug = '${slug}' FOR UPDATE`);
+}
+
+async function settle<Result>(work: Promise<Result>): Promise<PromiseSettledResult<Result>> {
+  const [outcome] = await Promise.allSettled([work]);
+  return outcome;
 }
 
 // @FollowsBlueprint test-repository-integration
@@ -189,6 +204,64 @@ describe('edition.service', () => {
     expect(await listRunners('lepin-svc-cascade')).toHaveLength(0);
     await createRunner({ ...runnerWithBib, slug: 'runner-two' });
     expect((await listRunners('lepin-svc-cascade')).map((runner) => runner.bib)).toEqual([7]);
+  });
+
+  it('refuses to start an edition while it is being deleted', async () => {
+    await createEdition(input('lepin-svc-delete-first'));
+
+    const [removed, started] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('runners'),
+      async () => await settle(removeSetupEdition('lepin-svc-delete-first')),
+      async () => await settle(transitionEditionStatus('lepin-svc-delete-first', 'live')),
+    );
+
+    expect(removed.status).toBe('fulfilled');
+    expect(started).toMatchObject({ reason: expect.any(EditionNotFoundError) });
+    expect(await getAllEditions()).toEqual([]);
+  });
+
+  it.each([
+    ['delete', async (slug: string) => await removeSetupEdition(slug)],
+    [
+      'replace',
+      async (slug: string) =>
+        await replaceSetupEdition(slug, { ...input(slug), displayName: 'renamed' }),
+    ],
+  ])('refuses to %s an edition while it is being started', async (_name, change) => {
+    const slug = 'lepin-svc-start-first';
+    await createEdition(input(slug));
+
+    const [started, changed] = await runSecondWhileFirstWaitsOnHold(
+      holdEdition(slug),
+      async () => await settle(transitionEditionStatus(slug, 'live')),
+      async () => await settle<unknown>(change(slug)),
+    );
+
+    expect(started.status).toBe('fulfilled');
+    expect(changed).toMatchObject({ reason: expect.any(EditionNotInSetupError) });
+    expect(await getEdition(slug)).toMatchObject({ displayName: 'svc test', status: 'live' });
+  });
+
+  it('keeps the track one organiser uploads while another renames the edition', async () => {
+    const slug = 'lepin-svc-two-replaces';
+    await createEdition(input(slug));
+    const { startsAt, endsAt } = input(slug);
+
+    await runSecondWhileFirstWaitsOnHold(
+      holdEdition(slug),
+      async () =>
+        await replaceSetupEdition(slug, {
+          displayName: 'svc test',
+          startsAt,
+          endsAt,
+          gpxXml: GPX_STARTING_IN_BRITTANY,
+        }),
+      async () => await replaceSetupEdition(slug, { displayName: 'renamed', startsAt, endsAt }),
+    );
+
+    const stored = await getEdition(slug);
+    expect(stored.displayName).toBe('renamed');
+    expect(stored.gpx.startLatLng).toEqual({ lat: 48.11, lng: -1.68 });
   });
 
   it('removeSetupEdition refuses an edition that has already started', async () => {

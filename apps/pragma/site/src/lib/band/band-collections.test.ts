@@ -183,6 +183,7 @@ describe('the collections of the band', () => {
         changes: { title: 'Karma' },
       },
       { song: renamed },
+      Date.now(),
     );
     expect(opened.collections.songs.get('song-1')?.title).toBe('Karma');
     await queryClient.refetchQueries({ queryKey: bandListKey('songs') });

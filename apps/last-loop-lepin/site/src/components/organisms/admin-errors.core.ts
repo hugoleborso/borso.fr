@@ -8,6 +8,7 @@ import { summariseZodError } from './setup-form.utils';
 
 const CONFLICT_STATUS = 409;
 const BAD_REQUEST_STATUS = 400;
+const NOT_FOUND_STATUS = 404;
 
 export type AdminErrorKey =
   | 'admin.setup.slug-taken'
@@ -15,6 +16,8 @@ export type AdminErrorKey =
   | 'admin.setup.invalid-input-detail'
   | 'admin.setup.ends-before-start'
   | 'admin.setup.delete-locked'
+  | 'admin.setup.edit-locked'
+  | 'admin.setup.edition-gone'
   | 'admin.runners.slug-taken'
   | 'admin.runners.bib-taken'
   | 'admin.runners.photo-type-rejected'
@@ -61,6 +64,8 @@ function isBibTaken(error: unknown): boolean {
 
 const endsBeforeStartBodySchema = z.object({ reason: z.literal(EDITION_ENDS_BEFORE_START_REASON) });
 
+const alreadyStartedBodySchema = z.object({ error: z.literal('edition-already-started') });
+
 function readStatus(error: unknown): number | null {
   if (error instanceof ApiError) return error.status;
   return null;
@@ -74,7 +79,11 @@ function readStatus(error: unknown): number | null {
  */
 export function selectEditionWriteError(error: unknown): AdminErrorMessage {
   if (!(error instanceof ApiError)) return fallbackMessage(error);
+  if (alreadyStartedBodySchema.safeParse(error.body).success) {
+    return buildMessage('admin.setup.edit-locked');
+  }
   if (error.status === CONFLICT_STATUS) return buildMessage('admin.setup.slug-taken');
+  if (error.status === NOT_FOUND_STATUS) return buildMessage('admin.setup.edition-gone');
   if (error.status !== BAD_REQUEST_STATUS) return fallbackMessage(error);
   if (endsBeforeStartBodySchema.safeParse(error.body).success) {
     return buildMessage('admin.setup.ends-before-start');
@@ -86,6 +95,7 @@ export function selectEditionWriteError(error: unknown): AdminErrorMessage {
 
 export function selectEditionDeleteError(error: unknown): AdminErrorMessage {
   if (readStatus(error) === CONFLICT_STATUS) return buildMessage('admin.setup.delete-locked');
+  if (readStatus(error) === NOT_FOUND_STATUS) return buildMessage('admin.setup.edition-gone');
   return fallbackMessage(error);
 }
 

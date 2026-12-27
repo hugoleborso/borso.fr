@@ -22,6 +22,8 @@ Held by: `concert-registrations.controller.test.ts` › refuses a sign-up on a p
 Held by: `concert-registrations.controller.test.ts` › erases the sign-ups of a concert when the concert is deleted, so no email outlives it
 - A sign-up written while its concert is being deleted is not kept.
 Held by: `concert-registrations.controller.test.ts` › keeps no sign-up for a concert deleted while the sign-up was being written
+- The announcement of a concert being deleted is refused, never reported saved.
+Held by: `concert-registrations.controller.test.ts` › refuses the announcement of a concert being deleted
 
 ## Giveaway winner
 

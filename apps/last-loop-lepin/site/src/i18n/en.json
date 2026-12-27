@@ -279,6 +279,8 @@
       "deleting": "Deleting…",
       "delete-confirm": "Delete the edition \"{{name}}\"? This cannot be undone.",
       "delete-locked": "The edition has started: deletion is locked.",
+      "edit-locked": "The edition has started: editing is locked.",
+      "edition-gone": "This edition no longer exists.",
       "slug-taken": "An edition with this slug already exists. Choose another one.",
       "invalid-input": "Invalid data (check the GPX and the schedule).",
       "invalid-input-detail": "Invalid data → {{summary}}",

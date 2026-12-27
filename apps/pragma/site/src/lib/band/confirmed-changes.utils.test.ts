@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countConfirmedChanges, readWithEveryConfirmedChange } from './confirmed-changes.utils';
+import { countConfirmedChanges, readTaggedUnlessChanged } from './confirmed-changes.utils';
 
 // @FollowsBlueprint test-pure-unit
 describe('countConfirmedChanges', () => {
@@ -13,24 +13,20 @@ describe('countConfirmedChanges', () => {
 });
 
 // @FollowsBlueprint test-pure-unit
-describe('readWithEveryConfirmedChange', () => {
-  it('reads once when no change is confirmed meanwhile', async () => {
-    const reads: string[] = [];
-    const answer = await readWithEveryConfirmedChange(countConfirmedChanges(), async () => {
-      reads.push('read');
-      return reads.length;
-    });
-    expect(answer).toBe(1);
+describe('readTaggedUnlessChanged', () => {
+  const answer = { etag: 'v1', rows: ['Creep'] };
+
+  it('keeps the tag when no change is confirmed meanwhile', async () => {
+    const kept = await readTaggedUnlessChanged(countConfirmedChanges(), async () => answer);
+    expect(kept).toBe(answer);
   });
 
-  it('drops an answer that may be older than a change confirmed during the read', async () => {
+  it('drops the tag of a read during which a change was confirmed', async () => {
     const confirmed = countConfirmedChanges();
-    const answers = ['before the change', 'with the change'];
-    const answer = await readWithEveryConfirmedChange(confirmed, async () => {
-      const [next = ''] = answers.splice(0, 1);
-      if (answers.length === 1) confirmed.add();
-      return next;
+    const kept = await readTaggedUnlessChanged(confirmed, async () => {
+      confirmed.add();
+      return answer;
     });
-    expect(answer).toBe('with the change');
+    expect(kept).toEqual({ etag: null, rows: ['Creep'] });
   });
 });

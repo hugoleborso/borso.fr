@@ -269,13 +269,13 @@ export async function patchAnnouncement(
   params: PatchAnnouncementParams,
 ): Promise<AnnouncementOutcome> {
   addWideEventFields({ 'concert.id': params.sessionId });
-  const concert = await findConcertAnnouncement(params.sessionId);
-  if (!isConcert(concert)) return refuse('not-a-concert');
+  if (!isConcert(await findConcertAnnouncement(params.sessionId))) return refuse('not-a-concert');
   if (!isPosterKeyAcceptable(params.posterS3Key, params.sessionId)) {
     return refuse('foreign-poster-key');
   }
   const updated = await updateConcertAnnouncement(params.sessionId, toAnnouncementUpdate(params));
-  return { kind: 'ok', announcement: projectAnnouncement(updated ?? concert) };
+  if (updated === null) return refuse('not-a-concert');
+  return { kind: 'ok', announcement: projectAnnouncement(updated) };
 }
 
 export interface MintPosterUploadParams {

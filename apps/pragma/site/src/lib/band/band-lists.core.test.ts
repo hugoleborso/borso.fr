@@ -6,6 +6,7 @@ import {
   isBandListRead,
   isListRead,
   isPartMissing,
+  isReadSince,
   judgePresence,
   readBandListName,
   selectNextConcertId,
@@ -76,6 +77,19 @@ describe('isPartMissing', () => {
     expect(isPartMissing({ etag: null, rows: [] }, 'set-1')).toBe(false);
     const friends = { etag: null, rows: [], sessionId: 'concert-1' };
     expect(isPartMissing(friends, 'concert-0')).toBe(false);
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isReadSince', () => {
+  it.each([
+    ['nothing was read', undefined, false],
+    ['the last read ended before', { fetchStatus: 'idle', dataUpdatedAt: 99 }, false],
+    ['a read ended at the same moment', { fetchStatus: 'idle', dataUpdatedAt: 100 }, true],
+    ['a read is running', { fetchStatus: 'fetching', dataUpdatedAt: 99 }, true],
+    ['a read waits for the network', { fetchStatus: 'paused', dataUpdatedAt: 99 }, true],
+  ])('when %s', (_case, state, expected) => {
+    expect(isReadSince(state, 100)).toBe(expected);
   });
 });
 

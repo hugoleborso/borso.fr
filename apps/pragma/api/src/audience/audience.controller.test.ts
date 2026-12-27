@@ -3,10 +3,16 @@ import type { Hono } from 'hono';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { buildAuthenticatedApp, jsonRequest, readJson } from '../../../test/auth-utils';
-import { testDatabase, truncateAllTables } from '../../../test/database-utils';
+import {
+  holdWritesToTable,
+  runSecondWhileFirstWaitsOnHold,
+  testDatabase,
+  truncateAllTables,
+} from '../../../test/database-utils';
 import { stubPushService, subscribeDevice } from '../../../test/push-utils';
 import { AUDIENCE_SEARCH_BUDGET, AUDIENCE_WRITE_BUDGET } from './audience-rate-limit.middleware';
 import { votingRoundTable } from './audience.schema';
+import { castVote, openRound, readConcertState, retractVote } from './audience.service';
 
 const UNKNOWN_ID = '00000000-0000-0000-0000-000000000000';
 const A_BALLOT = 'a'.repeat(48);
@@ -749,6 +755,54 @@ describe('audience controller (back-e2e)', () => {
     expect(after.setlists.map((setlist) => [setlist.kind, setlist.songCount])).toEqual([
       ['audience_choice', 1],
     ]);
+  });
+
+  async function setUpVoteAtTheLastInstant() {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const sessionId = await createConcert(app, cookieHeader);
+    const songId = await createConcertReadySong(app, cookieHeader, 'Riff');
+    const opened = await openRound({ sessionId, now: new Date() });
+    if (opened.kind === 'refused') throw new Error(opened.reason);
+    const closesAt = new Date(opened.round.closesAt);
+    const vote = {
+      roundId: opened.round.id,
+      ballotToken: A_BALLOT,
+      songId,
+      now: new Date(closesAt.getTime() - 1),
+    };
+    const settle = async () =>
+      await readConcertState({ sessionId, ballotToken: null, now: closesAt });
+    return { vote, settle };
+  }
+
+  it('counts a vote still being written when the round settles', async () => {
+    const { vote, settle } = await setUpVoteAtTheLastInstant();
+
+    const [answer, settled] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('audience_vote'),
+      async () => await castVote(vote),
+      settle,
+    );
+
+    expect(answer.kind).toBe('ok');
+    expect(settled?.round?.winningSongId).toBe(vote.songId);
+  });
+
+  it.each([
+    ['vote', castVote, ANOTHER_BALLOT],
+    ['retraction', retractVote, A_BALLOT],
+  ])('refuses a %s sent while the round settles', async (_name, write, ballotToken) => {
+    const { vote, settle } = await setUpVoteAtTheLastInstant();
+    await castVote(vote);
+
+    const [settled, answer] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('setlist_entry'),
+      settle,
+      async () => await write({ ...vote, ballotToken }),
+    );
+
+    expect(settled?.round?.winningSongId).toBe(vote.songId);
+    expect(answer).toEqual({ kind: 'refused', reason: 'round-closed' });
   });
 
   it('settles a round nobody voted in as blank at the next read, and appends nothing', async () => {

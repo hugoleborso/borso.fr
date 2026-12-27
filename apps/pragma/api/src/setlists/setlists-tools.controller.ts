@@ -18,18 +18,21 @@ import {
   renameSetlist,
   type ToolAnswer,
 } from './setlists.service';
-import { patchEntry } from './setlist-entry.service';
 import {
-  appendSongs,
-  appendSongsWithoutNotice,
+  addEntries,
+  addEntriesWithoutNotice,
+  patchEntry,
+  removeEntriesAndCompact,
+} from './setlist-entry.service';
+import {
   defineDeletion,
   buildEntryUpdate,
   getSetlistsForTool,
+  listIds,
   readEntryTitlesInOrder,
   readSessionPlanForTool,
   readSetlistForTool,
   refuseCreationOnlyFields,
-  removeEntriesAndCompact,
   reorderEntriesForTool,
   resolveEntryId,
   resolveEntryIds,
@@ -57,7 +60,8 @@ async function runSetlistCreate(creation: SetlistCreation, actor: ToolActor): Pr
   if (outcome.kind === 'session-not-found') {
     return { kind: 'refused', body: { error: 'session-not-found' } };
   }
-  await appendSongsWithoutNotice(outcome.setlist.id, songIds);
+  const filled = await addEntriesWithoutNotice(outcome.setlist.id, { songIds });
+  if (filled.kind !== 'ok') return { kind: 'refused', body: { error: filled.kind } };
   return { kind: 'answered', body: { id: outcome.setlist.id, songs: songIds.length } };
 }
 
@@ -153,9 +157,10 @@ export const SETLIST_TOOLS = [
     inputSchema: setlistEntriesAddToolInputSchema,
     run: async ({ setlist, songs }, actor) => {
       const setlistId = await resolveSetlistId(setlist);
-      const outcome = await appendSongs(setlistId, await resolveSongIds(songs), actor);
-      if (outcome.kind === 'not-found') return NOT_FOUND;
-      return { kind: 'answered', body: { setlistId, entryIds: outcome.entryIds } };
+      const songIds = await resolveSongIds(songs);
+      const added = await addEntries(setlistId, { songIds }, actor);
+      if (added.kind !== 'ok') return { kind: 'refused', body: { error: added.kind } };
+      return { kind: 'answered', body: { setlistId, entryIds: listIds(added.entries) } };
     },
   }),
   defineTool({
@@ -170,7 +175,7 @@ export const SETLIST_TOOLS = [
       const update = await buildEntryUpdate(changes, lineupOverride);
       const outcome = await patchEntry(setlistId, entryId, update, actor);
       if (outcome.kind === 'empty') return { kind: 'refused', body: { error: 'empty-update' } };
-      if (outcome.kind === 'not-found') return NOT_FOUND;
+      if (outcome.kind !== 'ok') return { kind: 'refused', body: { error: outcome.kind } };
       return { kind: 'answered', body: confirmUpdate(entryId, update) };
     },
   }),

@@ -882,6 +882,26 @@ describe('concert registrations controller (back-e2e)', () => {
     expect((await readJson(refused, errorEnvelope)).error).toBe('not-a-concert');
   });
 
+  it('refuses the announcement of a concert being deleted', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const sessionId = await createConcert(app, cookieHeader);
+
+    const [deletion, saved] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('concert_registration'),
+      async () =>
+        await jsonRequest(app, `/api/sessions/${sessionId}`, { method: 'DELETE', cookieHeader }),
+      async () =>
+        await jsonRequest(app, `/api/concert-registrations/concerts/${sessionId}/announcement`, {
+          method: 'PATCH',
+          cookieHeader,
+          body: { message: 'Come!' },
+        }),
+    );
+
+    expect([deletion.status, saved.status]).toEqual([200, 422]);
+    expect((await readJson(saved, errorEnvelope)).error).toBe('not-a-concert');
+  });
+
   it('sets a prize with its icon, shows it on the public list, clears it, and refuses an unknown icon', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();
     const sessionId = await createConcert(app, cookieHeader);

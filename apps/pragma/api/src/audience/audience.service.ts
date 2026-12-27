@@ -16,7 +16,7 @@ import {
 } from '../songs/songs.service';
 import {
   hasClaimedRoundForSettlement,
-  deleteVote,
+  deleteVoteUnlessSettled,
   findConcertWithOpenRound,
   findLatestRoundOfConcert,
   findOpenRoundOfConcert,
@@ -24,10 +24,11 @@ import {
   findRoundById,
   insertRoundWithin,
   insertSuggestion,
-  recordVote,
+  recordVoteUnlessSettled,
   listRoundsOfConcert,
   listSuggestedSongIdsOfConcert,
   listVotesOfRound,
+  lockRoundAndListItsVotesWithin,
   listWinningSongIdsOfConcert,
   type AudienceVoteRow,
   type VotingRoundRow,
@@ -137,14 +138,14 @@ export async function findLiveConcert(now: Date): Promise<string | null> {
 
 async function settleIfDue(round: VotingRoundRow, now: Date): Promise<void> {
   const settlement = settleRound({ round, votes: await listVotesOfRound(round.id), now });
-  const write = selectSettlementWrite(settlement);
-  if (!write.shouldClaimTheRound) return;
-  const winningSongId = write.winningSongId;
+  if (!selectSettlementWrite(settlement).shouldClaimTheRound) return;
   const setlist = await findOrCreateAudienceChoiceSetlist(round.sessionId);
   if (setlist === null) return;
   await runInOneSetlistTransaction(async (executor) => {
     const isSetlistClaimed = await didClaimSetlistWithin(executor, setlist.id);
     if (!isSetlistClaimed) return;
+    const votes = await lockRoundAndListItsVotesWithin(executor, round.id);
+    const { winningSongId } = selectSettlementWrite(settleRound({ round, votes, now }));
     const hasClaimedTheRound = await hasClaimedRoundForSettlement(
       executor,
       round.id,
@@ -230,8 +231,7 @@ type OpenRoundRead = { kind: 'ok'; round: VotingRoundRow } | Refused;
 
 async function readOpenRound(roundId: string, now: Date): Promise<OpenRoundRead> {
   const round = await findRoundById(roundId);
-  if (round === null) return refuse('round-closed');
-  if (!isRoundOpen(round, now)) return refuse('round-closed');
+  if (round === null || !isRoundOpen(round, now)) return refuse('round-closed');
   return { kind: 'ok', round };
 }
 
@@ -261,12 +261,13 @@ export async function castVote(params: CastVoteParams): Promise<VoteOutcome> {
   const pool = await readConcertPool(read.round.sessionId);
   const isSongInPool = pool.songs.some((song) => song.id === params.songId);
   if (!isSongInPool) return refuse('song-not-in-pool');
-  const write = await recordVote({
+  const write = await recordVoteUnlessSettled({
     roundId: params.roundId,
     ballotToken: params.ballotToken,
     songId: params.songId,
     castAt: params.now,
   });
+  if (write === 'round-settled') return refuse('round-closed');
   if (write === 'already-present') return refuse('duplicate-vote');
   return { kind: 'ok' };
 }
@@ -282,7 +283,8 @@ export async function retractVote(params: RetractVoteParams): Promise<VoteOutcom
   addWideEventFields({ 'audience.round_id': params.roundId, 'song.id': params.songId });
   const read = await readOpenRound(params.roundId, params.now);
   if (read.kind === 'refused') return read;
-  await deleteVote(params.roundId, params.ballotToken, params.songId);
+  const write = await deleteVoteUnlessSettled(params.roundId, params.ballotToken, params.songId);
+  if (write === 'round-settled') return refuse('round-closed');
   return { kind: 'ok' };
 }
 

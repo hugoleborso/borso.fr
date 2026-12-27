@@ -124,13 +124,13 @@ export async function listAllEntries(): Promise<SetlistEntryRow[]> {
   return rows.map((row) => rowToEntry(row));
 }
 
-export async function updateEntry(
+export async function updateEntryWithin(
+  executor: DatabaseExecutor,
   setlistId: string,
   entryId: string,
   updates: SetlistEntryPersistedUpdate,
 ): Promise<SetlistEntryRow | null> {
-  const database = getDatabase();
-  const [row] = await database
+  const [row] = await executor
     .update(setlistEntryTable)
     .set(encodeEntryUpdate(updates))
     .where(and(eq(setlistEntryTable.id, entryId), eq(setlistEntryTable.setlistId, setlistId)))
@@ -138,14 +138,16 @@ export async function updateEntry(
   return row === undefined ? null : rowToEntry(row);
 }
 
-export async function deleteEntryWithin(
+export async function deleteEntriesWithin(
   executor: DatabaseExecutor,
   setlistId: string,
-  entryId: string,
+  entryIds: readonly string[],
 ): Promise<DeletionOutcome> {
   const deleted = await executor
     .delete(setlistEntryTable)
-    .where(and(eq(setlistEntryTable.id, entryId), eq(setlistEntryTable.setlistId, setlistId)))
+    .where(
+      and(inArray(setlistEntryTable.id, [...entryIds]), eq(setlistEntryTable.setlistId, setlistId)),
+    )
     .returning({ id: setlistEntryTable.id });
   return selectDeletionOutcome(deleted.length);
 }

@@ -23,6 +23,16 @@ describe('selectEditionWriteError', () => {
     expect(selectEditionWriteError(new ApiError(409, null)).key).toBe('admin.setup.slug-taken');
   });
 
+  it('explains that a started edition cannot be changed', () => {
+    expect(
+      selectEditionWriteError(new ApiError(409, { error: 'edition-already-started' })).key,
+    ).toBe('admin.setup.edit-locked');
+  });
+
+  it('explains that the edition was deleted meanwhile', () => {
+    expect(selectEditionWriteError(new ApiError(404, null)).key).toBe('admin.setup.edition-gone');
+  });
+
   it('summarises the failing field when the API sent a validation body', () => {
     const message = selectEditionWriteError(new ApiError(400, ZOD_BODY));
     expect(message.key).toBe('admin.setup.invalid-input-detail');
@@ -68,6 +78,10 @@ describe('selectEditionWriteError', () => {
 describe('selectEditionDeleteError', () => {
   it('explains that a started edition cannot be deleted', () => {
     expect(selectEditionDeleteError(new ApiError(409, null)).key).toBe('admin.setup.delete-locked');
+  });
+
+  it('explains that the edition was already deleted', () => {
+    expect(selectEditionDeleteError(new ApiError(404, null)).key).toBe('admin.setup.edition-gone');
   });
 
   it('reports the error message otherwise', () => {

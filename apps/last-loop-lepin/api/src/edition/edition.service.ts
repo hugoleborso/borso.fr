@@ -2,16 +2,18 @@ import { DEFAULT_INTERVAL_MINUTES, isEditionScheduleOrdered } from '@domain/edit
 import { selectCurrentEdition } from '@domain/edition-selection.core';
 import { type GpxTrack, parseGpx } from '../helpers/gpx/gpx.core';
 import { computeSunriseSunset } from '../helpers/sun/sun.core';
+import type { DatabaseExecutor } from '../database/client';
 import { clearEditionPunchHistoryWithin } from '../punch/punch.service';
 import { clearEditionRoster } from '../runner/runner.service';
 import {
+  claimEditionInSetup,
   deleteEdition,
+  didUpdateEditionStatus,
   findEditionBySlug,
   didInsertEdition,
   listEditions,
   updateEditionSetup,
   runInOneTransaction,
-  updateEditionStatus,
   upsertEdition,
 } from './edition.repository';
 import type { GpxMetadata, RaceEdition } from './edition.types';
@@ -183,7 +185,9 @@ export async function transitionEditionStatus(
   const edition = await getEdition(slug);
   addWideEventFields({ 'edition.to_status': status });
   if (edition.status === status) return;
-  await updateEditionStatus(slug, status);
+  if (!(await didUpdateEditionStatus(slug, status))) {
+    throw new EditionNotFoundError(`edition "${slug}" not found`);
+  }
 }
 
 export interface UpdateSetupEditionInput {
@@ -194,22 +198,14 @@ export interface UpdateSetupEditionInput {
   readonly gpxXml?: string;
 }
 
-// @FollowsBlueprint service-orchestration
-export async function replaceSetupEdition(
-  slug: string,
+function buildReplacedEdition(
+  existing: RaceEdition,
   input: UpdateSetupEditionInput,
-): Promise<RaceEdition> {
-  if (!isEditionScheduleOrdered(input.startsAt, input.endsAt)) {
-    throw new EditionScheduleInvertedError('startsAt must precede endsAt');
-  }
-  const existing = await getEdition(slug);
-  if (existing.status !== 'setup') throw new EditionNotInSetupError(slug);
-  const newTrack =
-    input.gpxXml === undefined || input.gpxXml.length === 0 ? null : parseGpx(input.gpxXml);
-  addWideEventFields({ 'edition.has_new_track': newTrack !== null });
+  newTrack: GpxTrack | null,
+): RaceEdition {
   const startLatLng = newTrack?.startLatLng ?? existing.gpx.startLatLng;
   const { sunriseAt, sunsetAt } = computeSunriseSunset(startLatLng, input.startsAt);
-  const replaced: RaceEdition = {
+  return {
     ...existing,
     displayName: input.displayName,
     startsAt: input.startsAt,
@@ -227,14 +223,40 @@ export async function replaceSetupEdition(
             startLatLng: newTrack.startLatLng,
           },
   };
-  await updateEditionSetup(slug, replaced);
-  return replaced;
+}
+
+async function claimSetupEdition(executor: DatabaseExecutor, slug: string): Promise<RaceEdition> {
+  const claimed = await claimEditionInSetup(executor, slug);
+  if (claimed === null) {
+    await getEdition(slug);
+    throw new EditionNotInSetupError(slug);
+  }
+  addWideEventFields({ 'edition.slug': claimed.slug, 'edition.status': claimed.status });
+  return claimed;
+}
+
+// @FollowsBlueprint service-orchestration
+export async function replaceSetupEdition(
+  slug: string,
+  input: UpdateSetupEditionInput,
+): Promise<RaceEdition> {
+  if (!isEditionScheduleOrdered(input.startsAt, input.endsAt)) {
+    throw new EditionScheduleInvertedError('startsAt must precede endsAt');
+  }
+  const newTrack =
+    input.gpxXml === undefined || input.gpxXml.length === 0 ? null : parseGpx(input.gpxXml);
+  addWideEventFields({ 'edition.has_new_track': newTrack !== null });
+  return await runInOneTransaction(async (executor) => {
+    const existing = await claimSetupEdition(executor, slug);
+    const replaced = buildReplacedEdition(existing, input, newTrack);
+    await updateEditionSetup(executor, slug, replaced);
+    return replaced;
+  });
 }
 
 export async function removeSetupEdition(slug: string): Promise<void> {
-  const existing = await getEdition(slug);
-  if (existing.status !== 'setup') throw new EditionNotInSetupError(slug);
   await runInOneTransaction(async (executor) => {
+    await claimSetupEdition(executor, slug);
     await clearEditionPunchHistoryWithin(executor, slug);
     await clearEditionRoster(executor, slug);
     await deleteEdition(executor, slug);

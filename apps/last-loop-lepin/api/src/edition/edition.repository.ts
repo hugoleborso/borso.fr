@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { editionsTable, gpxMetadataSchema, isEditionStatus } from './edition.schema';
 import type { EditionStatus, RaceEdition } from './edition.types';
@@ -105,12 +105,37 @@ export async function listEditions(): Promise<readonly RaceEdition[]> {
   return rows.map((row) => rowToEdition(row));
 }
 
-export async function updateEditionStatus(slug: string, status: EditionStatus): Promise<void> {
-  await getDatabase().update(editionsTable).set({ status }).where(eq(editionsTable.slug, slug));
+export async function didUpdateEditionStatus(
+  slug: string,
+  status: EditionStatus,
+): Promise<boolean> {
+  const updated = await getDatabase()
+    .update(editionsTable)
+    .set({ status })
+    .where(eq(editionsTable.slug, slug))
+    .returning({ slug: editionsTable.slug });
+  return updated.length > 0;
 }
 
-export async function updateEditionSetup(slug: string, edition: RaceEdition): Promise<void> {
-  await getDatabase()
+// @FollowsBlueprint repository-conditional-claim
+export async function claimEditionInSetup(
+  executor: DatabaseExecutor,
+  slug: string,
+): Promise<RaceEdition | null> {
+  const [claimed] = await executor
+    .update(editionsTable)
+    .set({ status: 'setup' })
+    .where(and(eq(editionsTable.slug, slug), eq(editionsTable.status, 'setup')))
+    .returning();
+  return claimed === undefined ? null : rowToEdition(claimed);
+}
+
+export async function updateEditionSetup(
+  executor: DatabaseExecutor,
+  slug: string,
+  edition: RaceEdition,
+): Promise<void> {
+  await executor
     .update(editionsTable)
     .set({
       displayName: edition.displayName,

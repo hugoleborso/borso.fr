@@ -1,4 +1,3 @@
-import type { DeletionOutcome } from '../helpers/persistence/deletion.core';
 import {
   type NamedLineupInput,
   readLineupNames,
@@ -22,13 +21,7 @@ import {
   type SessionToolView,
 } from '../sessions/sessions.service';
 import { getSongs } from '../songs/songs.service';
-import {
-  deleteEntryWithin,
-  insertEntryWithin,
-  listEntries,
-  listEntriesOfSetlists,
-} from './setlist-entry.repository';
-import { compactItemsWithin, nextItemPositionWithin } from './setlist-position.service';
+import { listEntries, listEntriesOfSetlists } from './setlist-entry.repository';
 import {
   attachTransitionComments,
   type CreationOnlyFields,
@@ -46,19 +39,12 @@ import {
   selectBreakToolAction,
 } from './setlist-tool.core';
 import type { SetlistSummary } from './setlists.core';
-import {
-  didClaimSetlistWithin,
-  findSetlistById,
-  listSetlists,
-  listSetlistsOfSession,
-  runInOneSetlistTransaction,
-} from './setlists.repository';
+import { findSetlistById, listSetlists, listSetlistsOfSession } from './setlists.repository';
 import {
   getAllSetlists,
   getSetlistsOfSession,
   linkSetlistToSession,
   type LinkOutcome,
-  notifySetlistChangedById,
   unlinkSetlistFromSession,
 } from './setlists.service';
 import { getBreaks } from './setlist-break.service';
@@ -103,6 +89,7 @@ export interface SetlistToolView {
 }
 
 export async function readSetlistForTool(setlistId: string): Promise<SetlistToolView | null> {
+  addWideEventFields({ 'setlist.id': setlistId });
   const [setlist, entries, songs, names, transitionComments, breaks] = await Promise.all([
     findSetlistById(setlistId),
     listEntries(setlistId),
@@ -221,62 +208,8 @@ export async function readEntryTitlesInOrder(setlistId: string): Promise<string[
   );
 }
 
-export type AppendSongsOutcome = { kind: 'ok'; entryIds: string[] } | { kind: 'not-found' };
-
-export async function appendSongsWithoutNotice(
-  setlistId: string,
-  songIds: readonly string[],
-): Promise<string[] | null> {
-  addWideEventFields({ 'setlist.id': setlistId, 'setlist.songs_added': songIds.length });
-  return await runInOneSetlistTransaction(async (executor) => {
-    const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
-    if (!isSetlistClaimed) return null;
-    const firstPosition = await nextItemPositionWithin(executor, setlistId);
-    const written: string[] = [];
-    for (const [offset, songId] of songIds.entries()) {
-      const entry = await insertEntryWithin(executor, {
-        setlistId,
-        songId,
-        position: firstPosition + offset,
-        energy: null,
-        lineupOverride: null,
-        keyOverride: null,
-        capo: null,
-        notes: '',
-      });
-      written.push(entry.id);
-    }
-    return written;
-  });
-}
-
-export async function appendSongs(
-  setlistId: string,
-  songIds: readonly string[],
-  actor: WriteActor,
-): Promise<AppendSongsOutcome> {
-  const entryIds = await appendSongsWithoutNotice(setlistId, songIds);
-  if (entryIds === null) return { kind: 'not-found' };
-  await notifySetlistChangedById(setlistId, actor);
-  return { kind: 'ok', entryIds };
-}
-
-export async function removeEntriesAndCompact(
-  setlistId: string,
-  entryIds: readonly string[],
-  actor: WriteActor,
-): Promise<DeletionOutcome> {
-  addWideEventFields({ 'setlist.id': setlistId, 'setlist.songs_removed': entryIds.length });
-  const outcome = await runInOneSetlistTransaction(async (executor): Promise<DeletionOutcome> => {
-    const isSetlistClaimed = await didClaimSetlistWithin(executor, setlistId);
-    if (!isSetlistClaimed) return 'not-found';
-    for (const entryId of entryIds) await deleteEntryWithin(executor, setlistId, entryId);
-    await compactItemsWithin(executor, setlistId);
-    return 'deleted';
-  });
-  if (outcome === 'not-found') return outcome;
-  await notifySetlistChangedById(setlistId, actor);
-  return outcome;
+export function listIds(rows: readonly { readonly id: string }[]): string[] {
+  return rows.map((row) => row.id);
 }
 
 export async function buildEntryUpdate(

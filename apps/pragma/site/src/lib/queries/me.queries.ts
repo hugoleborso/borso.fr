@@ -6,7 +6,7 @@ import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 import { ApiError, api } from '../api.client';
 import { useBandChange } from '../band/band-change.hook';
-import { forgetEtag } from '../band/band-collections.setup';
+import { forgetEtag } from '../band/confirmed-changes.utils';
 import { bandListKey } from '../band/band-lists.core';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
