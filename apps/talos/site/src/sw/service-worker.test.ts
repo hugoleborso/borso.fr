@@ -44,18 +44,14 @@ describe('sw.js, the worker that ships', () => {
     ]);
   });
 
-  it('deletes the caches of an earlier version on activate', async () => {
+  it('deletes the caches of an earlier version on activate, the one of the Google fonts included', async () => {
     const worker = loadServiceWorker(serveAlways(buildResponse('', 'text/plain')));
     worker.caches.seed('talos-v2-shell', '/icons/icon-192.png', buildResponse('', 'text/plain'));
     worker.caches.seed(SHELL_CACHE, '/kept', buildResponse('', 'text/plain'));
     worker.caches.seed(DATA_CACHE, '/api/today', buildResponse('{}', 'application/json'));
     worker.caches.seed('talos-v3-fonts', '/f.woff2', buildResponse('', 'font/woff2'));
     await worker.dispatch('activate', {});
-    expect([...worker.caches.namedCaches.keys()]).toEqual([
-      SHELL_CACHE,
-      DATA_CACHE,
-      'talos-v3-fonts',
-    ]);
+    expect([...worker.caches.namedCaches.keys()]).toEqual([SHELL_CACHE, DATA_CACHE]);
   });
 
   it('answers an API read from the network and keeps a copy', async () => {
@@ -162,22 +158,13 @@ describe('sw.js, the worker that ships', () => {
     expect((await worker.caches.match('/assets/z.bin'))?.body).toBe('bin');
   });
 
-  it('keeps the Google fonts after the first load so the type survives offline', async () => {
+  it('keeps a font of the site after the first load, so the type survives offline', async () => {
     const fetchStub = vi.fn(serveAlways(buildResponse('font', 'font/woff2')));
     const worker = loadServiceWorker(fetchStub);
-    const fontUrl = 'https://fonts.gstatic.com/s/newsreader/v1/a.woff2';
-    expect((await worker.respondTo({ url: fontUrl }))?.body).toBe('font');
-    expect((await worker.respondTo({ url: fontUrl }))?.body).toBe('font');
+    const url = `${ORIGIN}/assets/atkinson-hyperlegible-next-latin-400-normal-a1.woff2`;
+    expect((await worker.respondTo({ url }))?.body).toBe('font');
+    expect((await worker.respondTo({ url }))?.body).toBe('font');
     expect(fetchStub).toHaveBeenCalledOnce();
-    expect([...worker.caches.namedCaches.keys()]).toEqual(['talos-v3-fonts']);
-  });
-
-  it('does not keep a font the network refused', async () => {
-    const worker = loadServiceWorker(serveAlways(buildResponse('', 'text/plain', 404)));
-    await worker.respondTo({
-      url: 'https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next',
-    });
-    expect(worker.caches.namedCaches.size).toBe(0);
   });
 
   it('leaves any other request to the browser', async () => {

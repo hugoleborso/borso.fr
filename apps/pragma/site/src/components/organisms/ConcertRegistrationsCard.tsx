@@ -179,7 +179,7 @@ export function ConcertRegistrationsCard({
         <div className="flex flex-wrap items-center gap-2">
           {registeredPeople.length === 0 ? null : (
             <div className="relative min-w-36 flex-1">
-              <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-ink-soft">
+              <span className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-ink-soft">
                 <Icon name="search" />
               </span>
               <Input
@@ -188,7 +188,7 @@ export function ConcertRegistrationsCard({
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder={t('sessions.registrationsSearch')}
                 aria-label={t('sessions.registrationsSearch')}
-                className="pr-1 pl-9"
+                className="pr-1 pl-8"
               />
             </div>
           )}

@@ -52,3 +52,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 17:15] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
 - [2026-12-27 17:47] `visual-every-screen-in-one-command-2026-12-27-1727` The page-health hook relaunched the browser with --window-size=1280,863 and reported a blank tab, even with the same AGENT_BROWSER_ARGS typed on the command (where: agent-browser screenshot, typed after a script that sets AGENT_BROWSER_ARGS)
 - [2026-12-27 18:01] `main` a test on the monospace font of the machine passed here and failed on the CI runner, whose font differs (where: scripts/screens/layout-scan.browser.test.ts, job screens-measure)
+- [2026-12-27 18:19] `main` 10 defects on the CI runner and none here on the same commit, in a site whose fonts come from Google (where: job screens (last-loop-lepin 1/1), https://github.com/hugoleborso/borso.fr/actions/runs/52149585853)

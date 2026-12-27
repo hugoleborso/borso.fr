@@ -1,5 +1,6 @@
 import { cpus } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { stripVTControlCharacters } from 'node:util';
 import { type Browser, chromium, type Page } from 'playwright';
 import { SCREENS, SCROLL_SCAN } from '../hooks/checks/screen-fits.core';
@@ -21,10 +22,12 @@ const CLOSE_LIMIT_MS = 5000;
 const PAGES_PER_CORE = 2;
 const PHONE_WIDTH_LIMIT = 1000;
 const LAUNCH_ARGUMENTS = [
+  '--font-render-hinting=none',
   '--use-fake-ui-for-media-stream',
   '--use-fake-device-for-media-stream',
   '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost',
 ];
+const SYSTEM_FONTS = fileURLToPath(new URL('fonts.conf', import.meta.url));
 const SETTLE = `(async (quietMs, limitMs) => {
   const deadline = performance.now() + limitMs;
   let changedAt = performance.now();
@@ -201,6 +204,12 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
   const { visit, walk, server, walked, wrong } = opened;
   page.setDefaultTimeout(STEP_TIMEOUT_MS);
   page.on('pageerror', (error) => wrong.push(`throws ${error.message.split('\n')[0] ?? ''}`));
+  page.on('request', (request) => {
+    const { hostname, protocol } = new URL(request.url());
+    const isOfThePage = !protocol.startsWith('http') || hostname === 'localhost';
+    if (!isOfThePage && /^(?:font|stylesheet)$/u.test(request.resourceType()))
+      wrong.push(`loads its ${request.resourceType()} from ${hostname}, which the walk blocks`);
+  });
   await page.addInitScript(COUNT_READS);
   await page.addInitScript(MEASURE_SCREEN);
   await page.addInitScript((kept) => {
@@ -313,7 +322,10 @@ async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
 export async function walkScreens(options: WalkOptions): Promise<Readonly<Walked>> {
   const { folder, walk, visits, shots, loadingTexts, visitLimitMs = VISIT_LIMIT_MS } = options;
   const walked: Walked = { found: [], bannersSeen: new Set(), measured: [] };
-  const browser = await chromium.launch({ args: LAUNCH_ARGUMENTS });
+  const browser = await chromium.launch({
+    args: LAUNCH_ARGUMENTS,
+    env: { ...process.env, FONTCONFIG_FILE: SYSTEM_FONTS },
+  });
   const groups = [
     SCREENS.filter(({ width }) => width < PHONE_WIDTH_LIMIT),
     SCREENS.filter(({ width }) => width >= PHONE_WIDTH_LIMIT),

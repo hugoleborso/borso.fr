@@ -80,6 +80,11 @@ describe('walkScreens', () => {
       '<script>history.replaceState(null, "", "/login")</script>',
       'opened /login instead of /',
     ],
+    [
+      'a font of another site',
+      '<link rel="stylesheet" href="https://fonts.example.com/css2?family=Inter">',
+      'loads its stylesheet from fonts.example.com, which the walk blocks',
+    ],
     ['the screen of a failure', '<p id="not-found">Nothing here</p>', 'shows #not-found'],
   ])('says a screen did not open for %s, and shoots it', async (_case, body, fault) => {
     const { faults, pictures } = await walkPage(`<h1>Home</h1>${body}`);

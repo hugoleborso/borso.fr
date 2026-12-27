@@ -247,8 +247,10 @@ before you open a screen by hand. `--only <pattern>` keeps the screens whose
 name matches, `--shots <folder>` saves a picture of each defect and
 `--skip-build` measures the last build again.
 
-The page reaches no address but the command's own server. An application that
-loads its fonts from another site is measured in the fallback fonts.
+The page reaches no address but the command's own server. A site that loads its
+fonts from another one would be measured in the fallback font of the machine, so
+the command refuses it. Ship them with the site, from `@fontsource`.
+`scripts/screens/fonts.conf` gives each system font one file on every machine.
 
 It names a page or an element that scrolls outside the one list, a text or a
 control that is cut, covered or past the side of the screen, a list that shows
