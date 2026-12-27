@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest';
+import { CARD_IMAGES } from '../lib/card-faces.core';
 import {
+  isCardImagePath,
   isFingerprintedAssetPath,
   isLiveGamePath,
   isShellPath,
   isShellRequest,
   SHELL_PATHS,
 } from './sw-cache.utils';
+
+const CARD_FILES = import.meta.glob(['../../public/cards/*']);
+const SERVED_CARDS = Object.keys(CARD_FILES).map((path) => path.replace('../../public', ''));
 
 // @FollowsBlueprint test-pure-unit
 describe('isShellPath', () => {
@@ -31,6 +36,17 @@ describe('isFingerprintedAssetPath', () => {
   it('refuses anything else', () => {
     expect(isFingerprintedAssetPath('/api/games/ULUL')).toBe(false);
     expect(isFingerprintedAssetPath('/partie/ULUL')).toBe(false);
+  });
+});
+
+describe('isCardImagePath', () => {
+  it('recognises every card the site serves, so the results open offline with their cards', () => {
+    expect(CARD_IMAGES.toSorted()).toEqual(SERVED_CARDS.toSorted());
+    expect(CARD_IMAGES.every(isCardImagePath)).toBe(true);
+  });
+
+  it('refuses a picture that is no card', () => {
+    expect(isCardImagePath('/textures/brass.webp')).toBe(false);
   });
 });
 

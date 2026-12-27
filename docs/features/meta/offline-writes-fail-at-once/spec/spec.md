@@ -78,6 +78,7 @@ O4 does not cover them, because each one is wrong before or beside the message.
 
 - **G11** The failure message covers neither the close button of a sheet nor the quick form.
 - **G12** A refused edit of a task gives back what was typed, while its row is still on the screen.
+- **G13** Skull King: a screen opened offline for the first time shows its cards. The site keeps every card from the first visit.
 
 ## Out of scope
 
