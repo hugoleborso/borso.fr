@@ -21,11 +21,14 @@ import { useGpxFile } from './useGpxFile';
 
 const ID_PREFIX = 'create';
 
+export type SetupView = 'current' | 'new';
+
 interface CreateEditionFormProps {
   readonly currentEdition: RaceEditionDto | null;
   readonly titleKey: 'admin.setup.create-title' | 'admin.setup.create-another-title';
   readonly now: Date;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
+  readonly onViewChange: (view: SetupView) => void;
 }
 
 /**
@@ -39,6 +42,7 @@ export function CreateEditionForm({
   titleKey,
   now,
   onFailureChange,
+  onViewChange,
 }: CreateEditionFormProps) {
   const { t } = useTranslation();
   const gpx = useGpxFile();
@@ -50,6 +54,7 @@ export function CreateEditionForm({
     validators: { onChange: editionFormValuesSchema },
     onSubmit: async ({ value, formApi }) => {
       onFailureChange(null);
+      onViewChange('new');
       const read = await gpx.readRequired();
       gpx.reportError(read.errorKey);
       for (const xml of listPresent(read.xml)) {
@@ -58,6 +63,7 @@ export function CreateEditionForm({
           .then(() => {
             gpx.pickFile(null);
             formApi.reset();
+            if (currentEdition === null) onViewChange('current');
           })
           .catch((error: unknown) => {
             onFailureChange(selectEditionWriteError(error));

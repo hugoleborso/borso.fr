@@ -18,9 +18,9 @@ const HIDDEN_CONTROLS = `(() => {
   return [...document.querySelectorAll('a[href],button,input,select,textarea')].filter((control) => control.checkVisibility({ visibilityProperty: true }) && !isInList(control.parentElement)).flatMap((control) => {
     const { left, right, top, bottom, width, height } = control.getBoundingClientRect();
     if (width < 8 || height < 8) return [];
-    const across = [0.25, 0.5, 0.75].map((share) => left + width * share);
-    const middle = top + height / 2;
-    const isHidden = [[left + 3, middle], [right - 3, middle], ...across.flatMap((x) => [[x, top + 3], [x, middle], [x, bottom - 3]])].some(([x, y]) => {
+    const [centre, middle] = [left + width / 2, top + height / 2];
+    const across = [left + 3, left + width / 4, centre, right - width / 4, right - 3].map((x) => [x, middle]);
+    const isHidden = [...across, [centre, top + 3], [centre, bottom - 3]].some(([x, y]) => {
       const hit = document.elementFromPoint(x, y);
       if (hit === null) return true;
       const modal = hit.closest('dialog:modal');

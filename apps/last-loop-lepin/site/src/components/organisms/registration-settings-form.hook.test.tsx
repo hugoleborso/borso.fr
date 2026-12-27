@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { digestTrack } from '@domain/track-digest.core';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -60,7 +60,7 @@ const changedMeanwhile = (...names: readonly string[]) =>
   `Changé entre-temps : ${names.join(', ')}.`;
 
 interface Server {
-  edition: RaceEditionDto;
+  edition: RaceEditionDto | null;
   settings: EditionSettingsDto;
 }
 
@@ -107,6 +107,25 @@ function Panels() {
             onFailureChange={setFailure}
           />
         </div>
+      ))}
+    </>
+  );
+}
+
+function CreationPage() {
+  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
+  const current = useCurrentEdition();
+  return (
+    <>
+      <AdminFailure failure={failure} />
+      {listPresent(current.data).map(({ edition }) => (
+        <SetupPanel
+          key="setup"
+          currentEdition={edition}
+          locale="fr"
+          now={NOW}
+          onFailureChange={setFailure}
+        />
       ))}
     </>
   );
@@ -169,6 +188,12 @@ async function pickTrack(): Promise<void> {
   const field = document.querySelector<HTMLInputElement>('input[type="file"]');
   if (field === null) throw new Error('no file field');
   await userEvent.upload(field, new File(['<gpx/>'], 'mine.gpx'));
+}
+
+function submitTheCreation(): void {
+  const form = screen.getByRole('button', { name: setup['create-action'] }).closest('form');
+  if (form === null) throw new Error('no creation form');
+  fireEvent.submit(form);
 }
 
 const buildStation = (index: number) => ({
@@ -306,6 +331,40 @@ describe('two organisers who change one edition', () => {
     await tap(setup['start-action']);
     expect((await screen.findByRole('alert')).textContent).toBe(changedMeanwhile('Statut'));
     expect(await screen.findByRole('button', { name: setup.reopen })).toBeDefined();
+  });
+
+  it('keeps a refused creation typed when another organiser made the first edition', async () => {
+    server.edition = null;
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CreationPage />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('button', { name: setup['create-action'] });
+    await retype(setup.name, 'Mine');
+    await pickTrack();
+    server.edition = EDITION;
+    answerNext({ error: 'edition-already-exists' }, 409);
+    submitTheCreation();
+    expect((await screen.findByRole('alert')).textContent).toBe(setup['slug-taken']);
+    await screen.findByRole('button', { name: setup['new-edition-title'] });
+    expectField(setup.name, 'Mine');
+    expect(screen.getByText(/mine\.gpx/)).toBeDefined();
+  });
+
+  it('opens the first edition once it is created', async () => {
+    server.edition = null;
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CreationPage />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('button', { name: setup['create-action'] });
+    await pickTrack();
+    answerSaved(EDITION);
+    server.edition = EDITION;
+    submitTheCreation();
+    expect(await screen.findByRole('button', { name: setup['update-action'] })).toBeDefined();
   });
 
   it('moves to the edition the server names once the race is finished', async () => {

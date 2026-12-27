@@ -4,7 +4,7 @@ import { listPresent } from '../../lib/optional.utils';
 import type { RaceEditionDto } from '../../lib/race.types';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
-import { CreateEditionForm } from './CreateEditionForm';
+import { CreateEditionForm, type SetupView } from './CreateEditionForm';
 import type { AdminErrorMessage } from './admin-errors.core';
 import {
   selectCreateFormTitleKey,
@@ -24,7 +24,7 @@ interface SetupPanelProps {
 // @FollowsBlueprint organism-presentational
 export function SetupPanel({ currentEdition, locale, now, onFailureChange }: SetupPanelProps) {
   const { t } = useTranslation();
-  const [view, setView] = useState<'current' | 'new'>('current');
+  const [view, setView] = useState<SetupView>('current');
   const isCurrentShown = currentEdition !== null && view === 'current';
   return (
     <>
@@ -58,6 +58,7 @@ export function SetupPanel({ currentEdition, locale, now, onFailureChange }: Set
           titleKey={selectCreateFormTitleKey(currentEdition)}
           now={now}
           onFailureChange={onFailureChange}
+          onViewChange={setView}
         />
       </Show>
     </>
