@@ -3,7 +3,7 @@ import { sessionCookieFor, truncateAllTables } from '../../../test/database-util
 import { getDatabase } from '../database/client';
 import { makeEdition, makePunch, makeRunner } from '../../../test/fixtures';
 import { didInsertEdition } from '../edition/edition.repository';
-import { EditionNotFoundError } from '../edition/edition.service';
+import { EditionNotFoundError, runInKeptEdition } from '../edition/edition.service';
 import { insertPunch } from '../punch/punch.repository';
 import { didTakeTeamSlot } from '../registration/registration.repository';
 import { didInsertRunner } from '../runner/runner.repository';
@@ -66,12 +66,14 @@ describe('ranking.service', () => {
       accountId: 'google-sub-nina',
       teamId: 'team-lacustres',
     });
-    await didTakeTeamSlot(getDatabase(), {
-      teamId: 'team-lacustres',
-      slotIndex: 1,
-      accountId: 'google-sub-nina',
-      joinedAt: new Date('2027-01-17T12:00:00Z'),
-    });
+    await runInKeptEdition('lepin-2026', async (edition) =>
+      didTakeTeamSlot(edition, {
+        teamId: 'team-lacustres',
+        slotIndex: 1,
+        accountId: 'google-sub-nina',
+        joinedAt: new Date('2027-01-17T12:00:00Z'),
+      }),
+    );
     await insertPunch(
       getDatabase(),
       makePunch('les-lacustres', 1, '2026-09-19T06:50:00+02:00', {

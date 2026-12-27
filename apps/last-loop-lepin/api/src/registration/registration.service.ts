@@ -7,6 +7,7 @@ import {
   replaceAccountProfile,
 } from '../auth/auth.service';
 import { getEditionSettingsOfExistingEdition } from '../edition/edition-settings.service';
+import { runInKeptEdition } from '../edition/edition.service';
 import {
   buildTeamViews,
   type EditionFacts,
@@ -145,7 +146,9 @@ export async function declareTransferSent(
     settings.requiresLicenceOrPps,
   );
   if (profileRefusal !== null) throw refuseRegistration(profileRefusal);
-  await didDeclareTransfer(request.id, now);
+  await runInKeptEdition(editionSlug, async (edition) =>
+    didDeclareTransfer(edition, request.id, now),
+  );
   return getMyRegistration(accountId, editionSlug, now);
 }
 

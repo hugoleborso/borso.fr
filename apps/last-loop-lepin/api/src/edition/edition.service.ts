@@ -5,7 +5,7 @@ import {
 import { DEFAULT_INTERVAL_MINUTES, isEditionScheduleOrdered } from '@domain/edition-limits.core';
 import { type GpxTrack, parseGpx } from '../helpers/gpx/gpx.core';
 import { computeSunriseSunset } from '../helpers/sun/sun.core';
-import type { DatabaseExecutor } from '../database/client';
+import type { DatabaseExecutor, DatabaseTransaction } from '../database/client';
 import { clearEditionPunchHistoryWithin } from '../punch/punch.service';
 import { clearEditionRoster } from '../runner/runner.service';
 import { selectCurrentEdition } from './edition-selection.core';
@@ -15,7 +15,8 @@ import {
   didLockEditionWithin,
   didUpdateEditionStatus,
   findEditionBySlug,
-  isEditionKeptWithin,
+  keepEditionWithin,
+  type KeptEdition,
   didInsertEdition,
   listEditions,
   listEditionsWithin,
@@ -27,7 +28,7 @@ import type { GpxMetadata, RaceEdition } from './edition.types';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
-export { hasEdition, isEditionKeptWithin } from './edition.repository';
+export { hasEdition, keepEditionWithin, type KeptEdition } from './edition.repository';
 export {
   EDITION_ALREADY_STARTED_REASON,
   EDITION_ENDS_BEFORE_START_REASON,
@@ -238,12 +239,21 @@ function buildReplacedEdition(
 }
 
 export async function requireEditionWithin(
-  executor: DatabaseExecutor,
+  executor: DatabaseTransaction,
   slug: string,
-): Promise<void> {
-  if (!(await isEditionKeptWithin(executor, slug))) {
-    throw new EditionNotFoundError(`edition "${slug}" not found`);
-  }
+): Promise<KeptEdition> {
+  const edition = await keepEditionWithin(executor, slug);
+  if (edition === null) throw new EditionNotFoundError(`edition "${slug}" not found`);
+  return edition;
+}
+
+export async function runInKeptEdition<Result>(
+  slug: string,
+  work: (edition: KeptEdition) => Promise<Result>,
+): Promise<Result> {
+  return await runInOneTransaction(async (executor) =>
+    work(await requireEditionWithin(executor, slug)),
+  );
 }
 
 export async function lockEditionWithin(executor: DatabaseExecutor, slug: string): Promise<void> {

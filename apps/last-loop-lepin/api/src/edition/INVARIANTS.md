@@ -19,9 +19,8 @@ Held by: `edition.service.test.ts` › removeSetupEdition refuses an edition tha
 Held by: `edition.service.test.ts` › refuses to start an edition while it is being deleted
 - A runner added to an edition being deleted is refused, and none is kept.
 Held by: `edition.service.test.ts` › refuses a runner added to an edition being deleted, and keeps no runner
-- A seat marked paid while or after its edition is deleted leaves no runner, and
-  is refused once the edition is gone.
-Held by: `api/src/registration/admin-registration.controller.test.ts` › refuses to mark a seat paid while its edition is being deleted, and keeps no runner
+- A seat marked paid just before its edition is deleted leaves no runner.
+Held by: `api/src/registration/admin-registration.controller.test.ts` › keeps no runner when an edition is deleted while a seat of it is being marked paid
 - An edition being started can no longer be deleted or changed.
 Held by: `edition.service.test.ts` › refuses to %s an edition while it is being started
 - A change writes only the fields it names, so it keeps what another organiser

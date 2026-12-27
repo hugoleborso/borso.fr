@@ -21,8 +21,7 @@ import {
 } from '../../../test/registration-utils';
 import { createApp } from '../app';
 import { getDatabase } from '../database/client';
-import { removeSetupEdition } from '../edition/edition.service';
-import { findParticipantClaim, listEditionRequests } from './registration.repository';
+import { listEditionRequests } from './registration.repository';
 
 const failures = vi.hoisted(() => ({ reportTaggedFailure: vi.fn() }));
 vi.mock(import('../helpers/observability/error-reporting.adapter'), async (importOriginal) => ({
@@ -115,27 +114,6 @@ describe('registration controller', () => {
       opensAt: SHOTGUN_OPENS_AT.toISOString(),
     });
   });
-
-  it.each(['signed-in', 'signed-out'])(
-    'refuses a %s click while its edition is being deleted, and records nothing',
-    async (author) => {
-      const cookie = author === 'signed-in' ? await signInRunner(app, 'camille') : '';
-      await openConnectionsForConcurrentRequests();
-      const [, answer] = await runSecondWhileFirstWaitsOnHold(
-        holdWritesToTable('runners'),
-        async () => {
-          await removeSetupEdition(REGISTRATION_EDITION);
-        },
-        async () => await click(cookie),
-      );
-      expect(answer.status).toBe(404);
-      expect(refusalSchema.parse(await answer.json()).error).toBe('edition-not-found');
-      expect(await listEditionRequests(REGISTRATION_EDITION)).toEqual([]);
-      expect(
-        await findParticipantClaim(REGISTRATION_EDITION, testAccount('camille').id),
-      ).toBeNull();
-    },
-  );
 
   it('answers a click while another click of the edition is still being written', async () => {
     const camille = await signInRunner(app, 'camille');

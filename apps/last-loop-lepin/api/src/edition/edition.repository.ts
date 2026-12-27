@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import { type DatabaseExecutor, getDatabase } from '../database/client';
+import { type DatabaseExecutor, type DatabaseTransaction, getDatabase } from '../database/client';
 import { editionsTable, gpxMetadataSchema, isEditionStatus } from './edition.schema';
 import type { EditionStatus, RaceEdition } from './edition.types';
 
@@ -147,16 +147,24 @@ export async function hasEdition(
   return found.length > 0;
 }
 
-export async function isEditionKeptWithin(
-  executor: DatabaseExecutor,
+const KEPT = Symbol('edition kept from being deleted');
+
+export interface KeptEdition {
+  readonly [KEPT]: true;
+  readonly slug: string;
+  readonly executor: DatabaseTransaction;
+}
+
+export async function keepEditionWithin(
+  executor: DatabaseTransaction,
   slug: string,
-): Promise<boolean> {
+): Promise<KeptEdition | null> {
   const kept = await executor
     .select({ slug: editionsTable.slug })
     .from(editionsTable)
     .where(eq(editionsTable.slug, slug))
     .for('key share');
-  return kept.length > 0;
+  return kept.length > 0 ? { [KEPT]: true, slug, executor } : null;
 }
 
 // @FollowsBlueprint repository-conditional-claim
@@ -202,7 +210,7 @@ export async function deleteEdition(executor: DatabaseExecutor, slug: string): P
  * @BlueprintDescription Hands the executor to a callback rather than exposing the client, so the owning service composes the other slices' service calls into one transaction without importing their repositories. Every function it calls takes the executor as a required argument, because an optional `executor ?? getDatabase()` would make running the second half outside the transaction merely discouraged rather than impossible, and would add a branch no test covers.
  */
 export async function runInOneTransaction<Result>(
-  work: (executor: DatabaseExecutor) => Promise<Result>,
+  work: (executor: DatabaseTransaction) => Promise<Result>,
 ): Promise<Result> {
   return await getDatabase().transaction(work);
 }

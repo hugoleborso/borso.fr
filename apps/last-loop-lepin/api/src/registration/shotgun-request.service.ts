@@ -7,9 +7,8 @@ import {
   getEditionSettingsOfExistingEdition,
   isShotgunOpen,
 } from '../edition/edition-settings.service';
-import { requireEditionWithin } from '../edition/edition.service';
+import { type KeptEdition, runInKeptEdition } from '../edition/edition.service';
 import { isConflictAbort } from '@borso/shared/persistence/database/conflict-abort';
-import type { DatabaseExecutor } from '../database/client';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { DEFAULT_PAYMENT_METHOD } from './payment-method.core';
@@ -33,7 +32,6 @@ import {
   didTakeTeamSlot,
   insertShotgunRequest,
   insertTeam,
-  runInOneTransaction,
 } from './registration.repository';
 import { didGiveSeat } from './seat-handover.service';
 import type { ShotgunRequestInput } from './registration.schema';
@@ -84,9 +82,9 @@ function buildShotgunRequest(
   };
 }
 
-export async function insertTeamWithCaptain(executor: DatabaseExecutor, team: Team): Promise<void> {
-  await insertTeam(executor, team);
-  await didTakeTeamSlot(executor, {
+export async function insertTeamWithCaptain(edition: KeptEdition, team: Team): Promise<void> {
+  await insertTeam(edition, team);
+  await didTakeTeamSlot(edition, {
     teamId: team.id,
     slotIndex: CAPTAIN_SLOT_INDEX,
     accountId: team.captainAccountId,
@@ -96,12 +94,12 @@ export async function insertTeamWithCaptain(executor: DatabaseExecutor, team: Te
 
 // @FollowsBlueprint service-orchestration
 export async function didTakeAccountPlaceWithin(
-  executor: DatabaseExecutor,
+  edition: KeptEdition,
   accountId: string,
   request: Pick<ShotgunRequestRecord, 'id' | 'editionSlug' | 'kind'>,
   team: Team | null,
 ): Promise<boolean> {
-  const isClaimed = await didClaimParticipation(executor, {
+  const isClaimed = await didClaimParticipation(edition, {
     editionSlug: request.editionSlug,
     accountId,
     role: selectRoleForKind(request.kind),
@@ -109,7 +107,7 @@ export async function didTakeAccountPlaceWithin(
     teamId: team?.id ?? null,
   });
   if (!isClaimed) return false;
-  if (team !== null) await insertTeamWithCaptain(executor, team);
+  if (team !== null) await insertTeamWithCaptain(edition, team);
   return true;
 }
 interface AccountClick {
@@ -133,11 +131,10 @@ async function insertAccountRequestUnderReference(
     shotgunRequestId: requestId,
     teamId: team?.id ?? null,
   };
-  return runInOneTransaction(async (executor) => {
-    await requireEditionWithin(executor, input.editionSlug);
-    const endedPlace = await claimAccountPlaceWithin(executor, claim, click.settings, now);
-    if (team !== null) await insertTeamWithCaptain(executor, team);
-    const reference = await settleReferenceWithin(executor, {
+  return runInKeptEdition(input.editionSlug, async (edition) => {
+    const endedPlace = await claimAccountPlaceWithin(edition, claim, click.settings, now);
+    if (team !== null) await insertTeamWithCaptain(edition, team);
+    const reference = await settleReferenceWithin(edition, {
       accountId,
       formerPlace: endedPlace,
       drawnReference,
@@ -145,9 +142,9 @@ async function insertAccountRequestUnderReference(
     });
     const owner = { kind: 'account', accountId } as const;
     const request = buildShotgunRequest(requestId, owner, input, claim.teamId, reference, now);
-    await insertShotgunRequest(executor, request);
+    await insertShotgunRequest(edition, request);
     if (endedPlace !== null) {
-      await releaseFormerPlaceWithin(executor, {
+      await releaseFormerPlaceWithin(edition, {
         request: endedPlace.request,
         accountId,
         hadEnded: true,
@@ -172,9 +169,8 @@ async function insertShotgunRequestOf(
     );
   }
   const request = buildShotgunRequest(randomUUID(), owner, input, null, null, now);
-  await runInOneTransaction(async (executor) => {
-    await requireEditionWithin(executor, input.editionSlug);
-    await insertShotgunRequest(executor, request);
+  await runInKeptEdition(input.editionSlug, async (edition) => {
+    await insertShotgunRequest(edition, request);
   });
   return request;
 }

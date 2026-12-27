@@ -1,5 +1,6 @@
 import { and, eq, isNotNull, isNull, or } from 'drizzle-orm';
-import { type DatabaseExecutor, getDatabase } from '../database/client';
+import type { DatabaseExecutor } from '../database/client';
+import type { KeptEdition } from '../edition/edition.service';
 import { toShotgunRequest } from './registration.repository';
 import {
   editionParticipantClaimsTable,
@@ -40,11 +41,11 @@ export async function findHeldPlaceWithin(
 }
 
 export async function didMoveParticipantClaim(
-  executor: DatabaseExecutor,
+  edition: KeptEdition,
   claim: ParticipantClaim,
   fromRequestId: string,
 ): Promise<boolean> {
-  const written = await executor
+  const written = await edition.executor
     .update(editionParticipantClaimsTable)
     .set({ role: claim.role, shotgunRequestId: claim.shotgunRequestId, teamId: claim.teamId })
     .where(
@@ -58,20 +59,34 @@ export async function didMoveParticipantClaim(
   return written.length > 0;
 }
 
-export async function didDeleteLostClick(id: string): Promise<boolean> {
-  const deleted = await getDatabase()
+export async function didDeleteLostClick(edition: KeptEdition, id: string): Promise<boolean> {
+  const deleted = await edition.executor
     .delete(shotgunRequestsTable)
     .where(and(eq(shotgunRequestsTable.id, id), isNull(shotgunRequestsTable.accountId)))
     .returning({ id: shotgunRequestsTable.id });
   return deleted.length > 0;
 }
 
+// @FollowsBlueprint repository-write-refused-by-the-primary-key
+export async function didClaimPaymentReference(
+  edition: KeptEdition,
+  reference: string,
+  shotgunRequestId: string,
+): Promise<boolean> {
+  const written = await edition.executor
+    .insert(paymentReferenceClaimsTable)
+    .values({ reference, shotgunRequestId })
+    .onConflictDoNothing()
+    .returning({ reference: paymentReferenceClaimsTable.reference });
+  return written.length > 0;
+}
+
 export async function movePaymentReferenceWithin(
-  executor: DatabaseExecutor,
+  edition: KeptEdition,
   reference: string,
   toRequestId: string,
 ): Promise<void> {
-  await executor
+  await edition.executor
     .update(paymentReferenceClaimsTable)
     .set({ shotgunRequestId: toRequestId })
     .where(eq(paymentReferenceClaimsTable.reference, reference));
@@ -96,11 +111,11 @@ export async function hasParticipantClaimOnForUpdate(
 }
 
 export async function didDeleteMoneylessEndedRequestWithin(
-  executor: DatabaseExecutor,
+  edition: KeptEdition,
   id: string,
   accountId: string,
 ): Promise<boolean> {
-  const deleted = await executor
+  const deleted = await edition.executor
     .delete(shotgunRequestsTable)
     .where(
       and(
@@ -115,7 +130,7 @@ export async function didDeleteMoneylessEndedRequestWithin(
   return deleted.length > 0;
 }
 
-export async function deleteTeamWithin(executor: DatabaseExecutor, teamId: string): Promise<void> {
-  await executor.delete(teamMembersTable).where(eq(teamMembersTable.teamId, teamId));
-  await executor.delete(teamsTable).where(eq(teamsTable.id, teamId));
+export async function deleteTeamWithin(edition: KeptEdition, teamId: string): Promise<void> {
+  await edition.executor.delete(teamMembersTable).where(eq(teamMembersTable.teamId, teamId));
+  await edition.executor.delete(teamsTable).where(eq(teamsTable.id, teamId));
 }

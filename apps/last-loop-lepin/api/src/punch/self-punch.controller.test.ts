@@ -15,6 +15,7 @@ import {
   subscribeDevice,
 } from '../../../test/push-utils';
 import { didInsertEdition } from '../edition/edition.repository';
+import { runInKeptEdition } from '../edition/edition.service';
 import { didTakeTeamSlot } from '../registration/registration.repository';
 import { didInsertRunner } from '../runner/runner.repository';
 import { getDatabase } from '../database/client';
@@ -78,17 +79,19 @@ describe('self-punch controller (signed-in runner, relay member or organiser)', 
       teamId: RELAY_TEAM_ID,
     });
     const joinedAt = new Date('2027-01-17T12:00:00Z');
-    await didTakeTeamSlot(getDatabase(), {
-      teamId: RELAY_TEAM_ID,
-      slotIndex: 1,
-      accountId: ALICE.id,
-      joinedAt,
-    });
-    await didTakeTeamSlot(getDatabase(), {
-      teamId: RELAY_TEAM_ID,
-      slotIndex: 2,
-      accountId: NINA.id,
-      joinedAt,
+    await runInKeptEdition('lepin-2026', async (edition) => {
+      await didTakeTeamSlot(edition, {
+        teamId: RELAY_TEAM_ID,
+        slotIndex: 1,
+        accountId: ALICE.id,
+        joinedAt,
+      });
+      await didTakeTeamSlot(edition, {
+        teamId: RELAY_TEAM_ID,
+        slotIndex: 2,
+        accountId: NINA.id,
+        joinedAt,
+      });
     });
   });
 

@@ -1,6 +1,6 @@
 import { selectFirstBib, selectLastBib } from '@domain/registration-limits.core';
 import type { DatabaseExecutor } from '../database/client';
-import { requireEditionWithin } from '../edition/edition.service';
+import { runInKeptEdition } from '../edition/edition.service';
 import { listEditionPunches } from '../punch/punch.service';
 import type { LoopPunch } from '../punch/punch.types';
 import { type RunnerDto, toRunnerDto } from './runner.dto.utils';
@@ -62,8 +62,7 @@ export async function createRunnerAsDto(input: CreateRunnerInput): Promise<Runne
 // @FollowsBlueprint service-orchestration
 export async function createRunner(input: CreateRunnerInput): Promise<Runner> {
   addWideEventFields({ 'runner.has_bib': input.bib != null });
-  return await runInOneTransaction(async (executor) => {
-    await requireEditionWithin(executor, input.editionSlug);
+  return await runInKeptEdition(input.editionSlug, async ({ executor }) => {
     const runner = await insertUnderFirstFreeSlug(executor, {
       editionSlug: input.editionSlug,
       displayName: input.displayName,

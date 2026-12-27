@@ -1,5 +1,6 @@
 import { getAccountWithProfile } from '../auth/auth.service';
-import { getEditionSettings } from '../edition/edition-settings.service';
+import { getEditionSettingsOfExistingEdition } from '../edition/edition-settings.service';
+import { runInKeptEdition } from '../edition/edition.service';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import {
   buildTeamViews,
@@ -17,7 +18,6 @@ import {
   findTeam,
   listMembersOfTeams,
   listTeamMembers,
-  runInOneTransaction,
 } from './registration.repository';
 import type { ShotgunRequestRecord, Team, TeamMember, TeamView } from './registration.types';
 
@@ -57,22 +57,22 @@ async function takeLowestFreeSlot(
   now: Date,
   claimParticipation: Parameters<typeof didClaimParticipation>[1],
 ): Promise<void> {
-  await runInOneTransaction(async (executor) => {
+  await runInKeptEdition(claimParticipation.editionSlug, async (edition) => {
     const teamRequest = await findShotgunRequestForUpdate(
-      executor,
+      edition.executor,
       claimParticipation.shotgunRequestId,
     );
     if (teamRequest?.teamId !== teamId) throw refuseRegistration('team-not-found');
-    if (!(await didClaimParticipation(executor, claimParticipation))) {
+    if (!(await didClaimParticipation(edition, claimParticipation))) {
       throw refuseRegistration('already-registered');
     }
-    const members = await listTeamMembers(executor, [teamId]);
+    const members = await listTeamMembers(edition.executor, [teamId]);
     const freeSlots = listFreeSlotIndexes(
       members.map((member) => member.slotIndex),
       teamSize,
     );
     for (const slotIndex of freeSlots) {
-      if (await didTakeTeamSlot(executor, { teamId, slotIndex, accountId, joinedAt: now })) return;
+      if (await didTakeTeamSlot(edition, { teamId, slotIndex, accountId, joinedAt: now })) return;
     }
     throw refuseRegistration('team-full');
   });
@@ -81,7 +81,7 @@ async function takeLowestFreeSlot(
 // @FollowsBlueprint service-orchestration
 export async function joinTeam(accountId: string, code: string, now: Date): Promise<TeamView> {
   const { request, team } = await getTeamRequest(code);
-  const settings = await getEditionSettings(team.editionSlug);
+  const settings = await getEditionSettingsOfExistingEdition(team.editionSlug);
   const account = await getAccountWithProfile(accountId);
   const allocation = getAllocation(await readEditionAllocation(settings, now), request.id);
   const refusal = selectTeamJoinRefusal({

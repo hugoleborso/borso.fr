@@ -1,5 +1,6 @@
 import { collectAccountsById } from '../auth/auth.service';
 import { getEditionSettings } from '../edition/edition-settings.service';
+import { runInKeptEdition } from '../edition/edition.service';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { buildBibLabel } from '@domain/bib-label.core';
@@ -133,14 +134,14 @@ async function settlePayment(
   const pending = await getRequestById(requestId);
   const displayName = await selectConfirmedRunnerName(pending);
   const settings = await getEditionSettings(pending.editionSlug);
-  return settleRequestOfExistingEdition(requestId, async (executor, request) => {
+  return settleRequestOfExistingEdition(requestId, async (edition, request) => {
     if (!isRequestClaimed(request)) throw refusePayment('request-unclaimed');
     const refusal = selectUnpayableRequestRefusal(request, settings);
     if (refusal !== null) throw refusePayment(refusal);
     const runnerSlug =
       request.runnerSlug ??
       (
-        await createConfirmedRunner(executor, {
+        await createConfirmedRunner(edition.executor, {
           editionSlug: request.editionSlug,
           displayName,
           kind: request.kind,
@@ -197,5 +198,5 @@ export async function markRegistrationWithdrawn(
 }
 
 export async function clearEditionRegistrations(editionSlug: string): Promise<void> {
-  await deleteEditionRegistrations(editionSlug);
+  await runInKeptEdition(editionSlug, deleteEditionRegistrations);
 }

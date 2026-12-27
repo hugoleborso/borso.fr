@@ -17,7 +17,8 @@ const DATABASE_DEPENDENCY = 'database';
 
 type DrizzleClient = ReturnType<typeof drizzle<typeof schema>>;
 export type Database = DrizzleClient;
-export type DatabaseExecutor = Parameters<Parameters<Database['transaction']>[0]>[0] | Database;
+export type DatabaseTransaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+export type DatabaseExecutor = DatabaseTransaction | Database;
 
 interface DatabaseConfig {
   readonly endpoint: string;
