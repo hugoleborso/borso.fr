@@ -75,6 +75,7 @@ export type ChangedPartName =
 export interface AdminErrorMessage {
   readonly key: AdminErrorKey;
   readonly changedParts?: readonly ChangedPartName[];
+  readonly isSettingsSave?: true;
   readonly parameters: {
     readonly summary: string;
     readonly detail: string;
@@ -119,6 +120,11 @@ const refusalBodySchema = z.object({ error: z.string() });
 function selectRefusalKey(body: unknown): AdminErrorKey | undefined {
   const refusal = refusalBodySchema.safeParse(body);
   return refusal.success ? KEY_BY_REFUSAL_CODE.get(refusal.data.error) : undefined;
+}
+
+function selectCauseKey(error: unknown): AdminErrorKey | undefined {
+  if (error instanceof TypeError) return 'self-punch.no-connection';
+  return error instanceof ApiError ? selectRefusalKey(error.body) : undefined;
 }
 
 function fallbackMessage(error: unknown, runnerName = ''): AdminErrorMessage {
@@ -246,7 +252,7 @@ export function selectPunchError(error: unknown, runnerName: string): AdminError
 }
 
 export function selectRegistrationActionError(error: unknown): AdminErrorMessage {
-  return buildMessage(selectRegistrationErrorKey(error));
+  return buildMessage(selectCauseKey(error) ?? selectRegistrationErrorKey(error));
 }
 
 export interface SheetRefusal {
@@ -268,28 +274,29 @@ export function selectPasswordResetError(error: unknown): AdminErrorMessage {
   return buildMessage(selectPasswordResetErrorKey(error));
 }
 
-export const SETTINGS_SAVE_FAILURE: AdminErrorMessage = buildMessage('admin.config.save-failed');
-
 export function selectSettingsSaveError(error: unknown): AdminErrorMessage {
-  if (!(error instanceof ApiError)) return SETTINGS_SAVE_FAILURE;
-  const changed = settingsPartChangedBodySchema.safeParse(error.body);
-  if (!changed.success) return SETTINGS_SAVE_FAILURE;
+  const changed = settingsPartChangedBodySchema.safeParse(
+    error instanceof ApiError ? error.body : null,
+  );
+  if (!changed.success) {
+    return {
+      ...buildMessage(selectCauseKey(error) ?? 'admin.config.save-failed'),
+      isSettingsSave: true,
+    };
+  }
   return {
     ...buildMessage('admin.config.changed-meanwhile'),
+    isSettingsSave: true,
     changedParts: changed.data.changed.map(({ part, stationName }) =>
       stationName === null ? { labelKey: SETTINGS_PART_LABEL_KEYS[part] } : { name: stationName },
     ),
   };
 }
 
-const SETTINGS_SAVE_FAILURE_KEYS: ReadonlySet<AdminErrorKey | undefined> = new Set<
-  AdminErrorKey | undefined
->(['admin.config.save-failed', 'admin.config.changed-meanwhile']);
-
 export function forgetSettingsSaveFailure(
   failure: AdminErrorMessage | null,
 ): AdminErrorMessage | null {
-  return SETTINGS_SAVE_FAILURE_KEYS.has(failure?.key) ? null : failure;
+  return failure?.isSettingsSave === true ? null : failure;
 }
 
 const LONGEST_LIST_OF_CHANGED_NAMES = 40;

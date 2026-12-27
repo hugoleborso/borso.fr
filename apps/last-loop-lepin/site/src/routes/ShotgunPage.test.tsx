@@ -113,7 +113,7 @@ describe('ShotgunPage', () => {
     await waitFor(() => {
       expect(
         screen.getByText(
-          'Changed meanwhile. Licence or PPS number: PPS-A. Submit again to replace.',
+          'Changed meanwhile (Licence or PPS number: PPS-A). Submit again to replace.',
         ),
       ).toBeDefined();
     });

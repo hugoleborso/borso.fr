@@ -22,7 +22,7 @@ import { FormField } from '../molecules/FormField';
 import {
   formatEuros,
   type RegistrationErrorKey,
-  selectProfileErrorKey,
+  selectRegistrationErrorKey,
 } from './registration-status.core';
 import { FormGapsNote } from './FormGapsNote';
 import {
@@ -113,7 +113,7 @@ export function ShotgunForm({
         await requestSeat
           .mutateAsync(buildShotgunRequestPayload(editionSlug, choice))
           .catch((error: unknown) => {
-            setFailure(selectProfileErrorKey(error));
+            setFailure(selectRegistrationErrorKey(error));
           });
         return;
       }
@@ -139,7 +139,7 @@ export function ShotgunForm({
           navigate(PAYMENT_PATH);
         })
         .catch((error: unknown) => {
-          setFailure(selectProfileErrorKey(error));
+          setFailure(selectRegistrationErrorKey(error));
         });
     },
   });

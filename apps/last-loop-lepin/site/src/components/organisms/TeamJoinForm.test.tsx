@@ -159,7 +159,7 @@ describe('a profile changed meanwhile on another device', () => {
     await press('button', submit);
     expect(
       await screen.findByText(
-        'Changed meanwhile. Your phone: 0611111111. Submit again to replace.',
+        'Changed meanwhile (Your phone: 0611111111). Submit again to replace.',
       ),
     ).toBeDefined();
     expect(sent).toEqual(['PUT /api/me/profile', 'GET /api/me/profile']);

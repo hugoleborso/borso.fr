@@ -14,7 +14,7 @@
       "back": "Retour"
     },
     "error-detail": "{{detail}}",
-    "changed-meanwhile": "Déjà modifié. {{values}}. Revalide pour remplacer.",
+    "changed-meanwhile": "Déjà modifié ({{values}}). Revalide pour remplacer.",
     "changed-meanwhile-unread": "Déjà modifié. Revalide pour voir la nouvelle valeur.",
     "stored-value": "{{label}} : {{value}}",
     "stored-fields_one": "{{label}} et {{count}} autre",

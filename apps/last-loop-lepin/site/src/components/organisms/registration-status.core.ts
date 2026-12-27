@@ -161,27 +161,20 @@ export type RegistrationErrorKey =
   | 'self-punch.no-connection'
   | 'registration.error.generic';
 
+const UNAUTHORIZED_STATUS = 401;
+
 const refusalBodySchema = z.object({ error: z.enum(REGISTRATION_REFUSALS) });
 
 // @FollowsBlueprint core-error-to-key
 export function selectRegistrationErrorKey(error: unknown): RegistrationErrorKey {
   if (error instanceof ChangedMeanwhileUnreadError) return 'common.changed-meanwhile-unread';
+  if (error instanceof TypeError) return 'self-punch.no-connection';
   if (!(error instanceof ApiError)) return 'registration.error.generic';
+  if (error.status === UNAUTHORIZED_STATUS) return 'admin.session-expired';
   if (listFieldsChangedMeanwhile(error).length > 0) return 'common.changed-meanwhile';
   const refusal = refusalBodySchema.safeParse(error.body);
   if (!refusal.success) return 'registration.error.generic';
   return `registration.error.${refusal.data.error}`;
-}
-
-const UNAUTHORIZED_STATUS = 401;
-
-// @FollowsBlueprint core-error-to-key
-export function selectProfileErrorKey(error: unknown): RegistrationErrorKey {
-  if (error instanceof TypeError) return 'self-punch.no-connection';
-  if (error instanceof ApiError && error.status === UNAUTHORIZED_STATUS) {
-    return 'admin.session-expired';
-  }
-  return selectRegistrationErrorKey(error);
 }
 
 export interface PageRead {
@@ -196,7 +189,7 @@ export function selectFailedReadKey(
 ): RegistrationErrorKey | null {
   if (isSignedOut) return null;
   const failedRead = reads.find(({ data, error }) => data === undefined && error !== null);
-  return failedRead === undefined ? null : selectProfileErrorKey(failedRead.error);
+  return failedRead === undefined ? null : selectRegistrationErrorKey(failedRead.error);
 }
 
 const RUNNER_PROFILE_REFUSAL_KEYS: ReadonlySet<RegistrationErrorKey> = new Set([

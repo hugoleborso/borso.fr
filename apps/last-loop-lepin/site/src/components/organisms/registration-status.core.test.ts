@@ -13,7 +13,6 @@ import {
   isTeamFull,
   requiresWaiverSignature,
   selectFailedReadKey,
-  selectProfileErrorKey,
   selectRegistrationErrorKey,
   selectUnclaimedStatusLabelKey,
   selectRegistrationPath,
@@ -153,24 +152,6 @@ describe('formatEuros', () => {
   });
 });
 
-describe('selectProfileErrorKey', () => {
-  it('names a lost session and a lost network', () => {
-    expect(selectProfileErrorKey(new ApiError(401, { error: 'sign-in-required' }))).toBe(
-      'admin.session-expired',
-    );
-    expect(selectProfileErrorKey(new TypeError('Failed to fetch'))).toBe(
-      'self-punch.no-connection',
-    );
-  });
-
-  it('leaves every other failure to its own sentence', () => {
-    expect(selectProfileErrorKey(new ApiError(409, { error: 'team-full' }))).toBe(
-      'registration.error.team-full',
-    );
-    expect(selectProfileErrorKey({ status: 401 })).toBe('registration.error.generic');
-  });
-});
-
 describe('selectFailedReadKey', () => {
   const answered = { data: { edition: null }, error: null };
   const waiting = { data: undefined, error: null };
@@ -192,6 +173,16 @@ describe('selectFailedReadKey', () => {
 });
 
 describe('selectRegistrationErrorKey', () => {
+  it('names a lost session and a lost network', () => {
+    expect(selectRegistrationErrorKey(new ApiError(401, { error: 'sign-in-required' }))).toBe(
+      'admin.session-expired',
+    );
+    expect(selectRegistrationErrorKey(new TypeError('Failed to fetch'))).toBe(
+      'self-punch.no-connection',
+    );
+    expect(selectRegistrationErrorKey({ status: 401 })).toBe('registration.error.generic');
+  });
+
   it.each(['claim-token-invalid', 'click-already-claimed', 'claim-expired', 'request-unclaimed'])(
     'names the claim refusal %s',
     (refusal) => {
@@ -224,7 +215,7 @@ describe('selectRegistrationErrorKey', () => {
     );
   });
 
-  it('falls back to a generic failure for an unknown body or a network error', () => {
+  it('falls back to a generic failure for an unknown body or an unknown error', () => {
     expect(selectRegistrationErrorKey(new ApiError(500, { error: 'boom' }))).toBe(
       'registration.error.generic',
     );

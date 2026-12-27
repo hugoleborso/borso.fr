@@ -738,7 +738,7 @@ describe('a write the network refuses', () => {
     await tap(french.admin.tab.config);
     await tap(french.admin.config.save);
     await loseNetwork();
-    expect(await readAlert()).toBe(french.admin.config['save-failed']);
+    expect(await readAlert()).toBe(NO_CONNECTION);
     await tap(french.admin.config.save);
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -748,7 +748,7 @@ describe('a write the network refuses', () => {
     await tap(tabs.config);
     await tap(french.admin.config.save);
     await loseNetwork();
-    expect(await readAlert()).toBe(french.admin.config['save-failed']);
+    expect(await readAlert()).toBe(NO_CONNECTION);
     await tap(/Augmenter.*olo/);
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -760,7 +760,7 @@ describe('a write the network refuses', () => {
     await tap(tabs.runners);
     await tap(tabs.config);
     await loseNetwork();
-    expect(await readAlert()).toBe(french.admin.config['save-failed']);
+    expect(await readAlert()).toBe(NO_CONNECTION);
     await tap(/Augmenter.*olo/);
     expect(screen.queryByRole('alert')).toBeNull();
     await tap(french.admin.lock.submit);
@@ -888,10 +888,10 @@ describe('a write the network refuses', () => {
     await tap(french.payment.sign);
     await loseNetwork();
     const panel = () => within(screen.getByRole('tabpanel'));
-    expect((await panel().findByRole('alert')).textContent).toBe(GENERIC_FAILURE);
+    expect((await panel().findByRole('alert')).textContent).toBe(NO_CONNECTION);
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     await openTab(new RegExp(french.payment.transfer));
-    expect(await readAlert()).toBe(GENERIC_FAILURE);
+    expect(await readAlert()).toBe(NO_CONNECTION);
     await openTab(new RegExp(french.payment['waiver-tab']));
     await tap(french.payment.sign);
     expect(screen.queryByRole('alert')).toBeNull();
@@ -909,7 +909,7 @@ describe('a write the network refuses', () => {
     );
     await tap(french.payment.withdraw);
     await loseNetwork();
-    expect(await readAlert()).toBe(GENERIC_FAILURE);
+    expect(await readAlert()).toBe(NO_CONNECTION);
     expect(within(screen.getByRole('tabpanel')).queryByRole('alert')).toBeNull();
   });
 });
