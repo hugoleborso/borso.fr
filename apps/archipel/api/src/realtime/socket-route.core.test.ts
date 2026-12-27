@@ -45,8 +45,17 @@ describe('selectSocketRoute', () => {
 
   it('enters the connection whose frame names a game', () => {
     expect(
-      selectSocketRoute({ requestContext: FRAMED, body: buildTableEntryFrame('ABCD', 't1') }),
-    ).toEqual({ kind: 'enter', connectionId: 'c1', joinCode: 'ABCD', token: 't1' });
+      selectSocketRoute({
+        requestContext: FRAMED,
+        body: buildTableEntryFrame('ABCD', 't1', 'still'),
+      }),
+    ).toEqual({
+      kind: 'enter',
+      connectionId: 'c1',
+      joinCode: 'ABCD',
+      token: 't1',
+      sea: 'still',
+    });
   });
 
   it.each([
@@ -67,7 +76,7 @@ describe('selectSocketRoute', () => {
     expect(
       selectSocketRoute({
         requestContext: { connectionId: 'c1' },
-        body: buildTableEntryFrame('ABCD', null),
+        body: buildTableEntryFrame('ABCD', null, null),
       }),
     ).toEqual({ kind: 'ignore' });
   });
@@ -85,7 +94,7 @@ describe('selectSocketRoute', () => {
 describe('the route predicates and status', () => {
   const routes: readonly SocketRoute[] = [
     { kind: 'admit', joinCode: 'ABCD', token: null },
-    { kind: 'enter', connectionId: 'c1', joinCode: 'ABCD', token: null },
+    { kind: 'enter', connectionId: 'c1', joinCode: 'ABCD', token: null, sea: null },
     { kind: 'close', connectionId: 'c1' },
     { kind: 'refuse' },
     { kind: 'ignore' },

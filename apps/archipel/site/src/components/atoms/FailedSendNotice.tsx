@@ -7,7 +7,7 @@ export function FailedSendNotice() {
     <div className="pointer-events-none fixed inset-x-0 top-0 z-40 flex justify-center pt-safe">
       <p
         role="alert"
-        className="animate-pop bg-parchment-light text-no shadow-panel mx-3 mt-2 rounded-full px-3 py-1 text-sm"
+        className="animate-pop bg-panel-face text-no shadow-panel mx-3 mt-2 rounded-full px-3 py-1 text-sm"
       >
         {t('failed')}
       </p>

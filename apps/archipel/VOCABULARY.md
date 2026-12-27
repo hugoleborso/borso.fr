@@ -225,7 +225,8 @@ Invariants: `api/src/realtime/INVARIANTS.md`
 
 The one frame a phone sends on its socket, once open, to be registered as
 connected. It carries the game code and the seat token, or no token for a
-spectator. A connection that has not entered is not at the table.
+spectator, and the sea mode of the phone, which goes to the logs alone. A
+connection that has not entered is not at the table.
 
 Lives in: `domain/`, `api/src/realtime/`
 
@@ -270,13 +271,14 @@ Invariants: `api/src/realtime/INVARIANTS.md`
 ## Takeover
 
 A bot playing a human seat, because the human is absent or let a turn timer
-run out. The human takes the seat back with one tap.
+run out. The human takes the seat back with one tap, on a panel that sums up
+what the bot did since.
 
-Lives in: `domain/game-state.types.ts`, `domain/rules/`, `api/src/play/`
+Lives in: `domain/game-state.types.ts`, `domain/rules/`, `domain/views/`, `api/src/play/`
 
 Invariants: `api/src/play/INVARIANTS.md`
 
-- Code: `SeatController`, `TAKEOVER_GRACE_MILLISECONDS`, `listTakeoverDeadlines`, `TAKEOVER_BOT_PROFILE`, `selectResumption`
+- Code: `SeatController`, `TAKEOVER_GRACE_MILLISECONDS`, `listTakeoverDeadlines`, `TAKEOVER_BOT_PROFILE`, `selectResumption`, `AbsenceSummary`, `buildAbsenceSummary`
 
 ## Group
 
@@ -419,7 +421,7 @@ Invariants: `domain/rules/INVARIANTS.md`
 ## Harvest
 
 The cards a roll gives each seat from the tiles of its total, bank shortages
-applied. The log bar shows it after the dice, the roller's first.
+applied. The log button shows it after the dice, the roller's first.
 
 Lives in: `domain/rules/`, `site/src/lib/`
 
@@ -881,10 +883,11 @@ Lives in: `site/src/lib/board/`, `site/src/components/organisms/`
 
 ## Board mark
 
-What the board draws on a board target. The brass treatment inlays a tile, sets
-a round on an empty corner and a disc under a figure. The lamp treatment dims
-the board and keeps lit the edges and the tiles a blocker may go to. The chosen
-spot is the one an open choice, a move in progress or an action awaited names.
+What the board draws on a board target. The sun treatment inlays a tile in
+yellow, sets a yellow round on an empty corner and a yellow disc under a figure.
+The lamp treatment dims the board and keeps lit the edges and the tiles a
+blocker may go to. The chosen spot is the one an open choice, a move in progress
+or an action awaited names.
 
 Lives in: `site/src/components/organisms/`
 
@@ -896,22 +899,40 @@ A road, settlement or city a seat prepares on the board during another
 seat's classic turn. The French screen says « à préparer ». It shows as a
 ghost of the seat's own piece, stays on that phone only, and goes away once
 a piece stands on its spot. The board offers only spots the rules would
-allow, counting the planned builds as built.
+allow, counting the planned builds as built. On a phone it starts from the
+sheet of the own seat, because the latest line of the log fills the row of actions.
 
 Lives in: `site/src/lib/`
 
 - Code: `PlannedBuild`, `listPlanActions`, `listStandingPlans`, `isPlanningTime`, `useBuildPlanning`
 
-## Shoreline
+## Live sea
 
-How the board draws the coast: the sand around the land, its foam, and the
-shoals, the bands of water that clear as they near the beach. It bends by the
-place on the hex grid alone, so it never moves between two renders. The open
-sea has no tile. A hidden tile lies on sand like the land, until it is found.
+The water behind every screen, drawn on one canvas that outlives each change of
+screen. On a board it carries the foam and the pale shallows around the land. It
+measures the land once per island, then follows the board as it is moved, so its
+shape never changes with a zoom. The open sea has no tile. On the home screen the
+island is the **large logo**, the A of the app's icon in the terrains of the board,
+whose beach is wider than a board's.
 
-Lives in: `site/src/lib/board/`, `site/src/components/atoms/`
+It is `live`, or `still` when the device asks for less motion, or a plain
+`gradient` when the phone cannot draw it. That word is its **sea mode**.
 
-- Code: `Shoreline`, `formatShore`, `bendShore`
+Lives in: `site/src/lib/sea/`, `site/src/components/atoms/`,
+`site/src/components/organisms/`
+
+- Code: `LagoonSea`, `SeaScene`, `SeaView`, `SeaMode`, `bakeSeaMap`, `useSeaShore`, `LogoIsland`, `LOGO_LAND`
+
+## Sand bed
+
+The one beach the land tiles lie on, drawn whole before any terrain. Each tile
+lays three pictures: the beach with its edge, the flat sand that hides the
+edges of its neighbours, and the shade its slab casts. A hidden tile lies on no
+sand and has no foam, so nothing tells whether it holds land or sea.
+
+Lives in: `site/src/components/molecules/`, `site/src/lib/board/`
+
+- Code: `SandBed`, `SandPicture`, `cutTilePicture`
 
 ## Board tilt
 
@@ -924,17 +945,25 @@ Lives in: `site/src/lib/board/`
 
 - Code: `projectGround`, `formatGroundPlane`, `SEEN_DEPTH`
 
-## Port ship
+## Mist
 
-How the board draws a port: a merchant ship moored at sea off its two
-corners, with a wooden pier to each. Its sail carries the resource and the
-rate, or the rate alone when the port takes any resource. It belongs to no
-seat, unlike the ships players build. Ship and rate are one object, placed and
-moved whole.
+How the board draws a hidden tile: a bank of clouds in relief that drifts
+slowly, and stands still for a player who asked for less motion.
 
-Lives in: `site/src/lib/board/`
+Lives in: `site/src/components/molecules/`
 
-- Code: `standPorts`, `PortShip`, `PortPiers`
+- Code: `HiddenTile`, `mist`
+
+## Port sign
+
+How the board draws a port: a round sign on the water off its two corners, with
+a wooden pier to each. It takes the colour of its resource and carries the
+resource and the rate, or the rate alone when the port takes any resource. It
+grows with the size of the board, and with its rate on a small screen.
+
+Lives in: `site/src/lib/board/`, `site/src/components/molecules/`
+
+- Code: `MooredSign`, `standPorts`, `PortSign`, `PortPiers`
 
 ## Seat paint
 
@@ -945,16 +974,56 @@ Lives in: `site/src/styles/`
 
 - Code: `SeatPaint`, `paintPlayerColour`, `selectSeatColour`
 
+## Row of actions
+
+The row under the board that answers the moment. It stands beside the hand on a
+wide table. It holds « Construire », the log button and at most one yellow
+button, the main action. That is roll, end the turn, pass, or « Fini » with the
+count of votes in a rush. The log button is round while the player acts. It is
+wide with the latest line while the player waits, and it gives the whole
+sentence of a refusal. A wide table has no log button, because its log is always
+open.
+
+Lives in: `site/src/components/organisms/`
+
+- Code: `GameActionRow`, `MainActionButton`, `LogButton`, `selectLogButtonShape`
+
+## Trade panel
+
+The offer a player drafts, over the board. « Tu donnes » and « Tu reçois » show
+every card, and a press gives or asks for one. It holds its own actions: close,
+the bank with the rate of the card given, and « Proposer », or « Contre-offre »
+on a received offer. While a draft is open the row of actions holds the log
+button alone, so nobody ends a turn with an offer unsent. The same tray shows a
+received offer and the player's own once sent.
+
+Lives in: `site/src/components/organisms/`, `site/src/lib/`
+
+- Code: `TradeTray`, `TradeActions`, `useTradeDesk`, `TradeDraft`, `selectBankRate`
+
+## Build panel
+
+The pieces of the player, opened from « Construire »: the improvements of a
+cities game, then one row per piece with its price and how many are left. A card
+of a price the hand misses is an empty outline. A piece the server gives for free
+shows no price. It is a sheet on a phone, and covers the log on a wide table. It
+closes once a row is pressed, and the button then carries the name of the piece.
+It closes on a refused action too, so its sentence shows in the log.
+
+Lives in: `site/src/components/organisms/`, `site/src/lib/`
+
+- Code: `BuildPanel`, `BuildRow`, `BuildButton`, `selectBuildAccess`, `projectPrice`, `ImprovementRow`
+
 ## Camera
 
 The part of the board the screen shows. It opens close enough to read the
 tile numbers, on the land, and shows the whole board when that is close
 enough. The player pinches or scrolls to zoom up to three times and drags to
-pan, a little past the edge so a corner button never hides a port for good.
+pan, a little past the edge so a button of the strip never hides a port for good.
 
 Lives in: `site/src/components/organisms/`
 
-- Code: `Camera`, `useBoardCamera`, `frameWholeBoard`, `frameLegibly`, `settleCamera`
+- Code: `Camera`, `useBoardCamera`, `frameWholeBoard`, `settleCamera`
 
 ## Opening
 
@@ -1030,7 +1099,7 @@ Invariants: `api/src/bots/INVARIANTS.md`
 ## Wide table
 
 The running game on a window at least 1024 px wide, played or watched. The
-board, the hand and the build tiles are on the left, the opponents and the open
+board, the hand and the row of actions are on the left, the seats and the open
 log on the right. Below that width the screen keeps the phone order.
 
 Lives in: `site/src/components/organisms/`, `site/src/lib/`
@@ -1059,8 +1128,8 @@ Often confused with the **confirm bar**, which stays for a purchase that has no 
 ## Spot hint
 
 The discreet dot on a spot where the player can build something they can pay,
-while no build tile is chosen. It dims nothing. A chosen tile replaces the hints
-with the full marks of its own kind.
+while no piece is chosen in the **build panel**. It dims nothing. A chosen piece
+replaces the hints with the full marks of its own kind.
 
 Lives in: `site/src/components/atoms/SpotHint.tsx`
 
@@ -1075,16 +1144,36 @@ Lives in: `site/src/lib/bank.core.ts`, `site/src/components/organisms/BankRow.ts
 
 - Code: `BankRow`, `BankPile`, `projectBank`
 
+## Row of seats
+
+Every seat of the table in its order, the player's own included, above the board on
+a phone and beside it on a wide table. The seat that plays is the open seat. It is
+wider, ringed in yellow, and gives its name, or "À toi" to the player. A closed seat
+on a phone gives its colour, its points and its cards. No seat is open in a rush.
+
+Lives in: `site/src/lib/seat-strip.core.ts`, `site/src/components/organisms/SeatStrip.tsx`
+
+- Code: `SeatStrip`, `SeatTile`, `StripSeat`, `listStripSeats`
+
+## Board strip
+
+The strip over the top of the board: the menu, the clock, the reactions, the pause of a
+rush and the last dice. The board opens clear of it. On a phone in a rush, the clock
+everyone shares leaves it for the end of the row of seats.
+
+Lives in: `site/src/components/organisms/BoardTopStrip.tsx`
+
+- Code: `BoardTopStrip`, `TurnClock`, `SharedClock`, `CONTROL_KEEP_OUT_PIXELS`
+
 ## Turn light
 
 The colour of the seat that plays, as a hairline on the frame of the board. On the
-player's own turn their own tile and hand are lit too, and no light leaves them.
-The turn mark is the small arrow on the panel or the own tile
-of that seat. A seat that owes an answer out of its turn has an hourglass.
+player's own turn their hand is lit too, and no light leaves it. A seat that owes an
+answer out of its turn has an hourglass.
 
 Lives in: `site/src/lib/turn-light.core.ts`, `site/src/components/atoms/TurnFrame.tsx`
 
-- Code: `TurnLight`, `lightTurn`, `TurnFrame`, `TurnMark`
+- Code: `TurnLight`, `lightTurn`, `TurnFrame`
 
 ## Held roll
 

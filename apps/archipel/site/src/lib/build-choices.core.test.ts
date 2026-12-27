@@ -1,3 +1,4 @@
+import type { HandCardCounts } from '@domain/board/board.types';
 import { createInitialState } from '@domain/rules/initial-state.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import type { SeatView } from '@domain/views/seat-view.types';
@@ -9,12 +10,17 @@ import {
 import { describe, expect, it } from 'vitest';
 import { listBuildChoices, projectBuildTiles } from './build-choices.core';
 import { makeFixtureView } from './game-cache.test-utils';
+import { projectPrice } from './missing-cards.core';
 
 const TURN = { seat: 0, number: 5, hasRolled: true, buildWindow: null };
 
 function makeExpansionView(name: BoardFixtureName, change: Partial<SeatView> = {}): SeatView {
   const started = startFixtureGame(createInitialState(makeFixtureSettings(name)));
   return { ...buildSeatView(started, { kind: 'seat', seat: 0 }), ...change };
+}
+
+function withHand(view: SeatView, hand: HandCardCounts): SeatView {
+  return { ...view, ownHand: view.ownHand === null ? null : { ...view.ownHand, hand } };
 }
 
 // @FollowsBlueprint test-pure-unit
@@ -68,7 +74,45 @@ describe('projectBuildTiles', () => {
       supply?.cities,
       view.deckCounts.developmentCards,
     ]);
-    expect(tiles[0]?.cost).toStrictEqual({ wood: 1, brick: 1 });
+  });
+
+  it('prices each piece against the own hand', () => {
+    const view = withHand(makeExpansionView('cities', { legalActions: [] }), {
+      wood: 1,
+      wheat: 2,
+      ore: 1,
+    });
+    const prices = projectBuildTiles(view).map((tile) => [
+      tile.choice,
+      tile.price.map(({ card, isHeld }) => `${isHeld ? '+' : '-'}${card}`).join(' '),
+    ]);
+    expect(prices).toStrictEqual([
+      ['road', '+wood -brick'],
+      ['settlement', '+wood -brick +wheat -wool'],
+      ['city', '+wheat +wheat +ore -ore -ore'],
+      ['city-wall', '-brick -brick'],
+      ['defender', '-wool +ore'],
+    ]);
+  });
+
+  it('prices a ship and a development card', () => {
+    const tiles = projectBuildTiles(
+      withHand(makeExpansionView('base-sea', { legalActions: [] }), {}),
+    );
+    const priceOf = (choice: string) => tiles.find((tile) => tile.choice === choice)?.price;
+    expect(priceOf('ship')).toStrictEqual(projectPrice({ wood: 1, wool: 1 }, {}));
+    expect(priceOf('development-card')).toStrictEqual(
+      projectPrice({ wheat: 1, wool: 1, ore: 1 }, {}),
+    );
+  });
+
+  it('writes no price on a road the server gives, and the whole price on one it sells', () => {
+    const legalActions = [{ type: 'place-road', edge: 1 }] as const;
+    const main = { phase: 'main', setup: null, turn: TURN, legalActions } as const;
+    const poor = withHand(makeExpansionView('base', main), { wood: 1 });
+    expect(projectBuildTiles(poor)[0]?.price).toStrictEqual([]);
+    const rich = withHand(makeExpansionView('base', main), { wood: 1, brick: 1 });
+    expect(projectBuildTiles(rich)[0]?.price).toHaveLength(2);
   });
 
   it('counts the ships, the walls left and offers a defender for any defender action', () => {

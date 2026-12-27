@@ -10,6 +10,7 @@ import type {
 import { buildLogView } from '@domain/views/record-view.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
 import type { DatabaseExecutor } from '../database/client';
+import { type PlayedLog, readAbsence } from '../games/absence-reading.service';
 import { postToConnection } from './broadcast.adapter';
 import { resolveConnectionPoster } from './connection-poster.setup';
 import {
@@ -177,11 +178,11 @@ export async function readPresenceOf(gameCode: string): Promise<TablePresence> {
 
 // @FollowsBlueprint service-orchestration
 export async function broadcastGame(
-  gameCode: string,
+  log: PlayedLog,
   state: GameState,
-  records: readonly ActionRecord[],
+  fresh: readonly ActionRecord[],
 ): Promise<void> {
-  const connections = await listOpenConnections(lendRealtimeDatabase(), gameCode);
+  const connections = await listOpenConnections(lendRealtimeDatabase(), log.code);
   const connectedSeats = listConnectedSeats(connections);
   addWideEventFields({ 'broadcast.connected_seats': connectedSeats.length });
   await deliver(connections, (connection) => {
@@ -189,7 +190,8 @@ export async function broadcastGame(
     return {
       kind: 'view',
       view: buildSeatView(state, viewer, connectedSeats),
-      records: buildLogView(records, viewer),
+      records: buildLogView(fresh, viewer),
+      absence: readAbsence(log, viewer),
     };
   });
 }

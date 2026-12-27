@@ -1,7 +1,7 @@
 """Piece modelling kit. Units: 1 = one tile width. Ground x right, y up the screen, z up."""
 import bpy, math, os
 from mathutils import Vector
-TILT = math.radians(38)
+TILT = math.radians(22)
 C, S = math.cos(TILT), math.sin(TILT)
 # Paint of each player colour, from tokens.css, nudged only where the light needs headroom.
 PAINTS = {'red':'#aa121c','blue':'#2060d0','white':'#fdfbf6','orange':'#ec7414','pink':'#ec7ab4','black':'#4a4c63'}
@@ -141,12 +141,13 @@ def road_poly(name, width, inset=.012, L=1/math.sqrt(3), point=True):
     p=[(-h,0),(-h+c,-w),(h-c,-w),(h,0),(h-c,w),(-h+c,w)] if point else [(-h,-w),(h,-w),(h,w),(-h,w)]
     a=math.radians(ANG[name]); return [((x*math.cos(a)-y*math.sin(a)),(x*math.sin(a)+y*math.cos(a))) for x,y in p]
 
-def render(path, shadow=False):
+def render(path, shadow=False, shaded=False):
+    """The pieces alone, their shadow alone, or the pieces on their shadow."""
     sc=bpy.context.scene
     for o in sc.objects:
         if o.type in('MESH','CURVE'):
             isg='ground' in o
-            if isg: o.is_shadow_catcher=shadow; o.visible_camera=shadow
+            if isg: o.is_shadow_catcher=o.visible_camera=shadow or shaded
             else: o.visible_camera=not shadow
     # a soft shadow needs no detail: a third of the size, brought back up afterwards
     sc.render.resolution_percentage=34 if shadow else 100

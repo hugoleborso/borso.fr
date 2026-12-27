@@ -18,9 +18,9 @@ const ENTRANCE_CLASS: Readonly<Record<ScreenEntrance, string>> = {
 
 const SURFACE_CLASS: Readonly<Record<ScreenViewProps['surface'], string>> = {
   // eslint-disable-next-line borso/no-vertical-scroll-container -- scrolls the list of the groups screen, and keeps the last button within reach on a phone shorter than 667 px
-  paper: 'bg-paper overflow-y-auto',
+  paper: 'overflow-y-auto',
   // eslint-disable-next-line borso/no-vertical-scroll-container -- scrolls nothing at 375 by 540 and above, and keeps the hand within reach of a phone held sideways
-  table: 'bg-table overflow-x-hidden overflow-y-auto',
+  table: 'overflow-x-hidden overflow-y-auto',
 };
 
 // @FollowsBlueprint atom-lookup-variants
@@ -34,7 +34,7 @@ export function ScreenView({
     <main
       data-surface={surface}
       className={clsx(
-        'text-ink game-surface fixed inset-0 flex flex-col pt-safe px-safe has-[[data-sheet]]:z-30',
+        'peer text-ink game-surface fixed inset-0 flex flex-col pt-safe px-safe has-[[data-sheet]]:z-30 has-[[data-over-sea][open]]:opacity-0!',
         SURFACE_CLASS[surface],
         ENTRANCE_CLASS[entrance],
         { 'pb-17': hasNavigation },

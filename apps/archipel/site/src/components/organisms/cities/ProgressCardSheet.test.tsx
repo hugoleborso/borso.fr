@@ -63,7 +63,7 @@ function mountSheet(cards: readonly ProgressCardState[]) {
   const showing = (shown: readonly ProgressCardState[]) => (
     <ProgressCardSheet
       cards={shown}
-      seatOf={() => ({ name: 'Hugo', colour: 'blue' })}
+      seatOf={() => ({ name: 'Hugo', colour: 'blue', isBot: false })}
       onPlay={onPlay}
       onAim={onAim}
       onDismiss={vi.fn()}

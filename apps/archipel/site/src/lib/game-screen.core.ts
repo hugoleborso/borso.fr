@@ -57,6 +57,8 @@ export type CornerAction =
   | { readonly kind: 'paused' }
   | { readonly kind: 'wait' };
 
+export type ShownCorner = Exclude<CornerAction, { kind: 'wait' }>;
+
 export type OwnDecision =
   | Extract<ClassicDecision, { kind: 'discard' }>
   | Extract<ClassicDecision, { kind: 'steal' }>
@@ -146,13 +148,6 @@ export function projectPanels(cache: GameCache): PanelState[] {
       isMovingBlocker: seat.seat === blockerMover,
     };
   });
-}
-
-export function listOpponentPanels(
-  panels: readonly PanelState[],
-  own: SeatIndex | null,
-): PanelState[] {
-  return panels.filter((panel) => panel.seat !== own);
 }
 
 export function listSeatColours(cache: GameCache): PlayerColour[] {

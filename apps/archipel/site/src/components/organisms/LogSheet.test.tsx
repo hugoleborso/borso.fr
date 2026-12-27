@@ -82,6 +82,7 @@ function seatOf(seat: number) {
   return {
     name: seat === 0 ? 'Camille' : 'Hugo',
     colour: seat === 0 ? ('red' as const) : ('blue' as const),
+    isBot: false,
   };
 }
 
@@ -150,8 +151,8 @@ describe('LogSheet', () => {
       `Hugo${i18next.t('reaction.wow', { ns: 'game' })}`,
       `Camille${i18next.t('reaction.cheer', { ns: 'game' })}`,
     ]);
-    expect(lines[0]?.querySelectorAll('svg')).toHaveLength(2);
-    expect(lines[1]?.querySelectorAll('svg')).toHaveLength(1);
+    expect(lines[0]?.querySelectorAll('svg')).toHaveLength(3);
+    expect(lines[1]?.querySelectorAll('svg')).toHaveLength(2);
     press(translate('filter.all'));
     expect(document.querySelectorAll('ol li')).toHaveLength(3);
   });

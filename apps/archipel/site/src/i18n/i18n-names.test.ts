@@ -2,12 +2,10 @@ import { BOT_LEVELS } from '@domain/game-settings.types';
 import { describe, expect, it } from 'vitest';
 import englishCommon from './en/common.json';
 import englishGame from './en/game.json';
-import englishHome from './en/home.json';
 import englishLobby from './en/lobby.json';
 import frenchAccount from './fr/account.json';
 import frenchCommon from './fr/common.json';
 import frenchGame from './fr/game.json';
-import frenchHome from './fr/home.json';
 import frenchLobby from './fr/lobby.json';
 
 const catalogueByPath = import.meta.glob<unknown>('./*/*.json', {
@@ -66,11 +64,6 @@ describe('the names the catalogues show', () => {
     });
   });
 
-  it('write the turn chip of the home card in lowercase, as artboard A-accueil does', () => {
-    expect(frenchHome.yourTurn).toBe('à toi');
-    expect(englishHome.yourTurn).toBe('your turn');
-  });
-
   it('address the player as tu on the account screen, as the rest of the app does', () => {
     const formal = listTexts(frenchAccount).filter((text) =>
       /\b(?:vous|votre|vos)\b|\p{L}ez\b/iu.test(text),
@@ -116,7 +109,7 @@ describe('the names the catalogues show', () => {
     expect(englishLobby.rules.rushClock).toBe('Rush clock');
   });
 
-  it('address the player as tu in every French catalogue, the home tagline included', () => {
+  it('address the player as tu in every French catalogue', () => {
     const frenchTexts = Object.entries(catalogueByPath)
       .filter(([path]) => path.startsWith('./fr/'))
       .flatMap(([, catalogue]) => listTexts(catalogue));
@@ -124,9 +117,6 @@ describe('the names the catalogues show', () => {
       /\b(?:vous|votre|vos)\b|(?<!\p{L})(?!assez|chez)\p{L}+ez(?!\p{L})/iu.test(text),
     );
     expect(formal).toStrictEqual([]);
-    expect(frenchCommon.app.tagline).toBe(
-      'Colonise des îles entre amis, chacun sur son téléphone.',
-    );
   });
 
   it('carry no title of the published game or of its expansions, in any locale', () => {

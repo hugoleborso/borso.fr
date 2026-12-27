@@ -2,6 +2,7 @@ import { MAXIMUM_NICKNAME_LENGTH } from '@domain/game-settings.types';
 import { MAXIMUM_GROUP_NAME_LENGTH } from '@domain/group.types';
 import { FIXED_SCREENS, type Screen } from '@site/lib/navigation.core';
 import { composeSeatTokenKey, PROFILE_KEY } from '@site/lib/device-profile.core';
+import type { AbsenceSummary } from '@domain/views/live-message.types';
 import {
   refuse,
   type Answers,
@@ -13,8 +14,10 @@ import {
 } from '../../../../scripts/screens/screen-walk.types';
 import account from '@site/i18n/fr/account.json';
 import common from '@site/i18n/fr/common.json';
+import game from '@site/i18n/fr/game.json';
 import groups from '@site/i18n/fr/groups.json';
 import history from '@site/i18n/fr/history.json';
+import home from '@site/i18n/fr/home.json';
 import lobbyTexts from '@site/i18n/fr/lobby.json';
 import replay from '@site/i18n/fr/replay.json';
 import {
@@ -28,7 +31,14 @@ import {
   STATISTICS,
 } from './reads.fixture';
 import { finished, lobby, STATES, type TableState, WALKED_AT } from './states.fixture';
-import { answerOf, answerTable, CODE, greet } from './tables.fixture';
+import {
+  ABSENCE_OF_A_TURN,
+  ABSENCE_OF_MANY_TURNS,
+  answerOf,
+  answerTable,
+  CODE,
+  greet,
+} from './tables.fixture';
 
 const SOCKET_PATH = '/live';
 const SEAT_KEY = composeSeatTokenKey(CODE);
@@ -73,15 +83,16 @@ interface GameScreenOptions {
   readonly steps?: readonly WalkStep[];
   readonly shows?: string;
   readonly sheets?: readonly WalkedSheet[];
+  readonly absence?: AbsenceSummary;
 }
 
 function gameScreen(
   name: string,
   build: () => TableState,
-  { steps = [], shows = '[data-board]', sheets = [] }: GameScreenOptions = {},
+  { steps = [], shows = '[data-board]', sheets = [], absence }: GameScreenOptions = {},
 ): WalkedScreen {
   const table = build();
-  const answer = () => answerTable(table);
+  const answer = () => ({ ...answerTable(table), absence: absence ?? null });
   return {
     name: `game, ${name}`,
     address: `/${CODE}`,
@@ -101,20 +112,21 @@ function gameScreen(
 
 const MENU = opens('menu', 'Menu');
 const LOG = opens('log', 'Menu', 'Journal');
-const OWN_SEAT: WalkedSheet = { name: 'own seat', steps: [buttonLike('^Moi,')] };
+const OWN_SEAT: WalkedSheet = { name: 'own seat', steps: [buttonLike('^(Moi|À toi),')] };
 const REACTIONS = opens('reactions', 'Réagir');
 const OPPONENT: WalkedSheet = {
   name: 'opponent',
   steps: ['button[data-seat="1"]'],
   shows: '[data-seat-detail]',
 };
+const BUILD = opens('build', 'Construire');
 const HAND_CARD = buttonLike('^blé, ');
 
 const PLAY_SCREENS: readonly WalkedScreen[] = [
   gameScreen('placement, two', STATES.setUpOfTwo),
   gameScreen('placement, six', STATES.setUpOfSix),
   gameScreen('turn, two', STATES.turnOfTwo, {
-    sheets: [MENU, LOG, OWN_SEAT, REACTIONS, OPPONENT],
+    sheets: [MENU, LOG, OWN_SEAT, REACTIONS, OPPONENT, BUILD],
   }),
   gameScreen('turn, six', STATES.turnOfSix, {
     sheets: [
@@ -123,9 +135,10 @@ const PLAY_SCREENS: readonly WalkedScreen[] = [
       OWN_SEAT,
       REACTIONS,
       OPPONENT,
+      BUILD,
       {
         name: 'purchase',
-        steps: [buttonLike('^Carte de développement')],
+        steps: [button('Construire'), button(game.build['development-card'])],
         shows: '[data-testid=confirm-bar]',
       },
       { name: 'offer draft', steps: [HAND_CARD], shows: '[data-testid=trade-tray]' },
@@ -138,9 +151,10 @@ const PLAY_SCREENS: readonly WalkedScreen[] = [
     sheets: [
       {
         name: 'improvement',
-        steps: [buttonLike('^Commerce, ')],
+        steps: [button('Construire'), buttonLike('^Commerce, ')],
         shows: '[data-testid=confirm-bar]',
       },
+      BUILD,
       OWN_SEAT,
       OPPONENT,
     ],
@@ -208,7 +222,14 @@ const PLAY_SCREENS: readonly WalkedScreen[] = [
   }),
   gameScreen('taken over by a robot', STATES.takenOver, {
     shows: '[role=dialog]',
-    sheets: [opens('log', 'Journal')],
+  }),
+  gameScreen('taken over for one turn', STATES.takenOver, {
+    shows: `text=${game.resume.dice}`,
+    absence: ABSENCE_OF_A_TURN,
+  }),
+  gameScreen('taken over for many turns', STATES.takenOver, {
+    shows: `text=${game.resume.points}`,
+    absence: ABSENCE_OF_MANY_TURNS,
   }),
   gameScreen('spectator', STATES.spectated, { sheets: [MENU] }),
 ];
@@ -343,7 +364,7 @@ const HOME_SCREENS: readonly WalkedScreen[] = [
     name: 'home, solo refused',
     address: '/',
     answers: refusing('POST /api/games', UNAVAILABLE, 'unexpected-failure'),
-    steps: ['text=Solo rapide'],
+    steps: [button(home.solo)],
     data: ['usual'],
   },
   { name: 'new game, rules', address: '/new' },

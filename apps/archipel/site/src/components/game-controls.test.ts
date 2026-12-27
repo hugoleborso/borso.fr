@@ -274,18 +274,18 @@ const TURN_ACTION_CONTROLS: {
   'move-defender': { control: 'Board', sends: sendsFromBoard },
   'displace-defender': { control: 'Board', sends: sendsFromBoard },
   'chase-blocker': { control: 'Board', sends: sendsFromBoard },
-  roll: { control: 'BoardStage corner', sends: sendsFromCorner },
-  'end-turn': { control: 'BoardStage corner', sends: sendsFromCorner },
-  'pass-build-window': { control: 'BoardStage corner', sends: sendsFromCorner },
+  roll: { control: 'GameActionRow', sends: sendsFromCorner },
+  'end-turn': { control: 'GameActionRow', sends: sendsFromCorner },
+  'pass-build-window': { control: 'GameActionRow', sends: sendsFromCorner },
   'vote-done': {
-    control: 'BoardStage corner',
+    control: 'GameActionRow',
     sends: (offered) => {
       const corner = selectRushCorner(offering(makeFixtureView(RUSH_LIVE), offered));
       return corner === null ? null : readCornerAction(corner);
     },
   },
   'buy-development-card': {
-    control: 'BuildTile',
+    control: 'BuildPanel',
     sends: (offered) => {
       const tiles = projectBuildTiles(offering(makeFixtureView({ phase: 'main' }), offered));
       const tile = tiles.find((entry) => entry.choice === 'development-card');
@@ -303,7 +303,7 @@ const TURN_ACTION_CONTROLS: {
     },
   },
   'offer-trade': {
-    control: 'GameBottomRow',
+    control: 'TradeActions',
     sends: (offered) =>
       composeOffer({ give: offered.give, receive: offered.receive }, offered.recipients),
   },
@@ -313,15 +313,15 @@ const TURN_ACTION_CONTROLS: {
       offered.answer.kind === 'counter' ? null : composeAnswer(offered.offer, offered.answer.kind),
   },
   'confirm-trade': {
-    control: 'GameBottomRow',
+    control: 'OwnOfferTray',
     sends: (offered) => composeConfirm(offered.offer, offered.partner),
   },
   'withdraw-trade': {
-    control: 'GameBottomRow',
+    control: 'OwnOfferTray',
     sends: (offered) => composeWithdraw(offered.offer),
   },
   'trade-with-bank': {
-    control: 'GameBottomRow',
+    control: 'TradeActions',
     sends: (offered) => findBankTrade({ give: offered.give, receive: offered.receive }, [offered]),
   },
   'improve-city': {

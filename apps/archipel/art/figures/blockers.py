@@ -24,7 +24,8 @@ def robber(rgb,c):
 def skull(mat,d,at,yaw,s=1):
     p=[ball(.052,mat,(0,0,.02),(1,.55,.95)),place(box(.054,.034,-.052,-.012,mat,bevel=.008),at=(0,0,0)),
        ball(.0165,d,(-.021,-.026,.016)),ball(.0165,d,(.021,-.026,.016)),ball(.007,d,(0,-.028,-.010))]
-    group(p,at,yaw,s)
+    # leaning back as the robber's head does, so the camera sees a face and not a crown
+    group(p,at,yaw,s); p[0].parent.rotation_euler=(math.radians(-28),0,math.radians(yaw))
 def pirate(rgb,c):
     w=W('#2f1f17'); rail=W('#6b4630'); cloth=wood('cloth',lin('#2a2228'),rough=.6,coat=.03,grain=.16,edge=.4,scale=(40,6,40),edge_r=.01)
     s=[hull(.56,.21,.12,w,bevel=.012,sheer=.075),
@@ -34,5 +35,5 @@ def pirate(rgb,c):
        place(prism_y([(0,.50),(.11,.525),(0,.555)],.012,cloth,bevel=.003),at=(0,0,0))]
     group(s,(0,0,0),0,1)
     place(sail(.36,.33,cloth,z=.155,belly=.06),at=(-.005,-.015,0),yaw=250)
-    skull(O(BONE),dark(),(-.030,-.085,.315),-20,1.25)
+    skull(O(BONE),dark(),(-.034,-.112,.400),-20,1.25)
 PIECES={'robber':robber,'pirate':pirate}

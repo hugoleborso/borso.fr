@@ -32,6 +32,7 @@ export interface BoardTap {
 }
 
 export interface MeasuredViewport {
+  readonly frame: SVGSVGElement | null;
   readonly viewport: Viewport | null;
   readonly measureRef: RefCallback<SVGSVGElement>;
 }
@@ -47,16 +48,18 @@ export interface BoardCamera {
   };
 }
 
-function readViewport(element: Element): Viewport {
+export function readViewport(element: Element): Viewport {
   const box = element.getBoundingClientRect();
   return { left: box.left, top: box.top, width: box.width, height: box.height };
 }
 
 function measuredIntoOnceWithNoDependencyList(
   setMeasured: Dispatch<SetStateAction<Viewport | null>>,
+  setFrame: Dispatch<SetStateAction<SVGSVGElement | null>>,
 ): RefCallback<SVGSVGElement> {
   return (element) => {
     if (element === null) return;
+    setFrame(element);
     const measure = () => {
       const shown = readViewport(element);
       setMeasured((current) => replaceEqualDeep(current, shown));
@@ -72,8 +75,9 @@ function measuredIntoOnceWithNoDependencyList(
 // @FollowsBlueprint hook-stateful-helper
 export function useMeasuredViewport(): MeasuredViewport {
   const [viewport, setViewport] = useState<Viewport | null>(null);
-  const [measureRef] = useState(() => measuredIntoOnceWithNoDependencyList(setViewport));
-  return { viewport, measureRef };
+  const [frame, setFrame] = useState<SVGSVGElement | null>(null);
+  const [measureRef] = useState(() => measuredIntoOnceWithNoDependencyList(setViewport, setFrame));
+  return { frame, viewport, measureRef };
 }
 
 export function useBoardCamera(

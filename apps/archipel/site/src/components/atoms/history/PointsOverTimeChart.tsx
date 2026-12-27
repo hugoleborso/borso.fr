@@ -44,7 +44,7 @@ export function PointsOverTimeChart({ lines, pointTarget }: PointsOverTimeChartP
           x2={CHART_RIGHT}
           y1={targetHeight}
           y2={targetHeight}
-          className="stroke-gold"
+          className="stroke-sun"
           strokeWidth="2"
           strokeDasharray="6 4"
         />

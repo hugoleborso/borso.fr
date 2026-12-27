@@ -1,4 +1,4 @@
-import { BRASS_SHEEN_ID } from '@site/components/atoms/BoardDefs';
+import { SUN_SHEEN_ID } from '@site/components/atoms/BoardDefs';
 import { formatHex } from '@site/lib/board/board-drawing.utils';
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
@@ -17,13 +17,13 @@ export function LitSea({ centre }: LitSeaProps) {
         points={outline}
         strokeWidth={HEX_RADIUS * litSea.rim}
         fillOpacity={litSea.faceOpacity}
-        className="fill-lamp stroke-brass-edge"
+        className="fill-lamp stroke-sun-rim"
       />
       <polygon
         points={outline}
-        strokeWidth={HEX_RADIUS * litSea.brass}
+        strokeWidth={HEX_RADIUS * litSea.band}
         fill="none"
-        stroke={`url(#${BRASS_SHEEN_ID})`}
+        stroke={`url(#${SUN_SHEEN_ID})`}
       />
     </g>
   );

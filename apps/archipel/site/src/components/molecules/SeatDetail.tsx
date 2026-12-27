@@ -21,7 +21,7 @@ export function SeatDetail({ panel, name }: SeatDetailProps) {
   const paint = paintPlayerColour(panel.colour);
   return (
     <div
-      className="bg-parchment rounded-panel shadow-panel animate-pop overflow-hidden"
+      className="bg-panel-face rounded-panel shadow-panel animate-pop overflow-hidden"
       data-seat-detail={panel.seat}
     >
       <div
@@ -49,7 +49,7 @@ export function SeatDetail({ panel, name }: SeatDetailProps) {
             aria-label={t(cell.labelKey, { count: cell.value })}
             className={clsx(
               'rounded-card flex h-10 items-center justify-center gap-1.5 text-lg',
-              cell.isGold === true ? 'bg-gold text-gold-ink' : 'bg-paper-row/70',
+              cell.isGold === true ? 'bg-sun text-ink-on-panel' : 'bg-pale/70',
             )}
           >
             <ConceptIcon concept={cell.concept} colour={panel.colour} size={18} />
@@ -58,7 +58,7 @@ export function SeatDetail({ panel, name }: SeatDetailProps) {
         ))}
       </div>
       {panel.counter === null ? null : (
-        <div className="bg-paper-row/70 rounded-card mx-2 mb-2 flex min-h-10 items-center justify-center px-2 py-1">
+        <div className="bg-pale/70 rounded-card mx-2 mb-2 flex min-h-10 items-center justify-center px-2 py-1">
           <TermsLine
             terms={panel.counter}
             label={t('trade.counterReceived', { name, ...spokenTerms(panel.counter) })}

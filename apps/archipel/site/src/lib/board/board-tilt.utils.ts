@@ -1,6 +1,6 @@
 import type { Point } from './board-geometry.core';
 
-const CAMERA_TILT_DEGREES = 38;
+const CAMERA_TILT_DEGREES = 22;
 const HALF_TURN_DEGREES = 180;
 const CAMERA_TILT = (CAMERA_TILT_DEGREES * Math.PI) / HALF_TURN_DEGREES;
 const DECIMALS = 4;

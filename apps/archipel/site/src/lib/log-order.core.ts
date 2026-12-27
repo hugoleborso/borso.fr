@@ -30,7 +30,7 @@ export function projectLog(
     })),
     ...records.toReversed().map((record) => ({
       place: record.revision,
-      entry: attachHarvest(projectLogEntry(record), harvest),
+      entry: attachHarvest(projectLogEntry(record, records), harvest),
     })),
   ];
   return placed.toSorted((left, right) => right.place - left.place).map(({ entry }) => entry);

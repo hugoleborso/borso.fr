@@ -16,7 +16,7 @@ import {
   requireVertexPoint,
 } from './board-places.core';
 
-export type TileTreatment = 'brass' | 'lamp';
+export type TileTreatment = 'sun' | 'lamp';
 
 export type EdgeGlowReach = 'open' | 'occupied' | 'chosen';
 
@@ -71,7 +71,7 @@ interface MarkedSpot {
 
 // @FollowsBlueprint core-decision
 export function readTileTreatment(actions: readonly Action[]): TileTreatment {
-  return actions.some(isBlockerMove) ? 'lamp' : 'brass';
+  return actions.some(isBlockerMove) ? 'lamp' : 'sun';
 }
 
 function listMarkedSpots(request: MarksRequest, chosenKey: string | null): MarkedSpot[] {

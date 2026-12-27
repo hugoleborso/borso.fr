@@ -7,6 +7,7 @@ import type { SeatView } from '@domain/views/seat-view.types';
 import { readChoiceLabelKey } from '@site/lib/board/board-labels.core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@site/i18n/i18n.setup';
+import type { GameCache } from '@site/lib/game-cache.core';
 import { makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';
 import { stubWindowWidth } from '@site/lib/wide-table.test-utils';
 import { buildFixtureView } from './board-fixtures.core';
@@ -103,7 +104,6 @@ function answerWith(status: number, body: unknown) {
 }
 
 const translate = i18next.getFixedT(null, 'game');
-const translateLog = i18next.getFixedT(null, 'log');
 
 function measureLaidOutBoard(): DOMRect {
   return DOMRect.fromRect({ x: 0, y: 0, width: 375, height: 400 });
@@ -127,6 +127,12 @@ function isOffered(): boolean {
   return (
     document.querySelector(`[role=dialog][aria-label="${translate('resume.title')}"]`) !== null
   );
+}
+
+function planRoad(seat: number): void {
+  act(() => document.querySelector<HTMLElement>(`button[data-seat="${seat}"]`)?.click());
+  press(translate('build.title'));
+  press(translate('plan.tile', { build: translate('build.road') }));
 }
 
 // @FollowsBlueprint test-component-render
@@ -171,7 +177,8 @@ describe('GameScreen', () => {
     const view = { ...midgame, viewer: { kind: 'seat' as const, seat: waiting } };
     mount(withQueries(<GameScreen cache={makeFixtureCache({ view })} token="seat-token" />));
     expect(document.querySelectorAll('[data-planned][data-figure^=road]')).toHaveLength(0);
-    press(translate('plan.tile', { build: translate('build.road') }));
+    planRoad(waiting);
+    expect(findLabelled(translate('build.title'))).toBeNull();
     activateFirstTarget(translate('board.target.place-road'));
     expect(document.querySelectorAll('[data-planned][data-figure^=road]')).toHaveLength(1);
     expect(document.querySelector('[data-testid=confirm-bar]')).toBeNull();
@@ -210,7 +217,7 @@ describe('GameScreen', () => {
     expect(document.querySelectorAll('[data-testid=trade-tray]')).toHaveLength(1);
   });
 
-  it('keeps the way back on screen for as long as a robot holds the seat, through Escape, the dimmed layer and the log', () => {
+  it('keeps the way back on screen for as long as a robot holds the seat, through Escape, the dimmed layer and an open sheet', () => {
     const plain = makeFixtureView({ phase: 'main' });
     const takenOver = makeFixtureView({
       phase: 'main',
@@ -227,32 +234,67 @@ describe('GameScreen', () => {
           : seat,
       ),
     });
+    mount(withQueries(<GameScreen cache={makeFixtureCache({ view: plain })} token="seat-token" />));
+    act(() => {
+      findLabelled(translate('menu.title'))?.click();
+    });
+    expect(document.querySelectorAll('[role=dialog]')).toHaveLength(1);
     mount(
       withQueries(<GameScreen cache={makeFixtureCache({ view: takenOver })} token="seat-token" />),
     );
     expect(isOffered()).toBe(true);
+    expect(document.querySelectorAll('[role=dialog]')).toHaveLength(1);
     act(() => {
       document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
     expect(isOffered()).toBe(true);
     const closeName = i18next.t('sheet.close', { ns: 'common' });
     expect(findLabelled(closeName)).toBeNull();
-    const logName = translateLog('title');
+    mount(withQueries(<GameScreen cache={makeFixtureCache({ view: plain })} token="seat-token" />));
+    expect(isOffered()).toBe(false);
+  });
+
+  it('keeps what a robot played on screen once the clock gave the seat back, and closes it with no request', () => {
+    const fetchStub = vi.fn();
+    vi.stubGlobal('fetch', fetchStub);
+    const plain = makeFixtureView({ phase: 'main' });
+    const controller = {
+      kind: 'taken-over',
+      reason: 'turn-timer',
+      since: '2026-12-21T10:00:00.000Z',
+    } as const;
+    const takenOver = makeFixtureView({
+      phase: 'main',
+      seats: plain.seats.map((seat) => (seat.seat === 0 ? { ...seat, controller } : seat)),
+    });
+    const absence = {
+      reason: 'turn-timer',
+      turns: 1,
+      dice: [2, 6],
+      received: {},
+      stolen: {},
+      built: [],
+      points: { before: 2, after: 2 },
+    } as const;
+    const client = new QueryClient();
+    const show = (change: Partial<GameCache>) => {
+      mount(
+        <QueryClientProvider client={client}>
+          <GameScreen cache={makeFixtureCache(change)} token="seat-token" />
+        </QueryClientProvider>,
+      );
+    };
+    show({ view: takenOver, absence });
+    show({ view: plain });
+    expect(isOffered()).toBe(true);
+    fetchStub.mockClear();
     act(() => {
-      document
-        .querySelector<HTMLButtonElement>(
-          `[role=dialog][aria-label="${translate('resume.title')}"] button[aria-label="${logName}"]`,
-        )
+      [...document.querySelectorAll<HTMLElement>('[role=dialog] button')]
+        .find((button) => button.textContent === translate('resume.button'))
         ?.click();
     });
     expect(isOffered()).toBe(false);
-    expect(document.querySelector(`[role=dialog][aria-label="${logName}"]`)).not.toBeNull();
-    act(() => {
-      findLabelled(closeName)?.click();
-    });
-    expect(isOffered()).toBe(true);
-    mount(withQueries(<GameScreen cache={makeFixtureCache({ view: plain })} token="seat-token" />));
-    expect(isOffered()).toBe(false);
+    expect(fetchStub).not.toHaveBeenCalled();
   });
 
   it('shows a spectator every seat and no hand', () => {
@@ -423,7 +465,7 @@ describe('GameScreen, a decision the seat owes', () => {
     'sends it as well with a road chosen to plan, for $kind',
     async (...asked) => {
       show(citiesView(1));
-      press(translate('plan.tile', { build: translate('build.road') }));
+      planRoad(0);
       show(asking(asked, 1));
       expect(await sendFromTheBoard(asked[1])).toMatchObject({ action: asked[1] });
     },
@@ -450,6 +492,7 @@ describe('GameScreen, a decision the seat owes', () => {
       } as const;
       const improve: Action = { type: 'improve-city', track: 'trade' };
       show(citiesView(0, { ...rush, legalActions: [improve] }));
+      press(translate('build.title'));
       act(() => document.querySelector<HTMLButtonElement>('[data-track=trade]')?.click());
       expect(document.querySelector('[data-testid=confirm-bar]')).not.toBeNull();
       show({ ...asking(asked, 0), ...rush });

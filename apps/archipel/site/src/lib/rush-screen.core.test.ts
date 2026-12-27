@@ -11,6 +11,7 @@ import {
   listIncomingOffers,
   measureGameLength,
   readCornerTally,
+  selectMainAction,
   selectRushCorner,
 } from './rush-screen.core';
 
@@ -119,6 +120,24 @@ describe('selectRushCorner', () => {
       viewer: { kind: 'spectator' },
     } as const;
     expect(selectRushCorner(spectating)).toBeNull();
+  });
+});
+
+describe('selectMainAction', () => {
+  it('gives the vote of a rush first, then the action of the turn', () => {
+    const roll = { type: 'roll' } as const;
+    const vote = { type: 'vote-done' } as const;
+    const legalActions = [roll, vote];
+    expect(selectMainAction(withRush(LIVE, { legalActions })).kind).toBe('vote-done');
+    expect(selectMainAction(makeFixtureView({ legalActions }))).toEqual({
+      kind: 'roll',
+      action: roll,
+    });
+  });
+
+  it('gives nothing to a spectator, even while the rush is paused', () => {
+    const spectating = { ...withRush(PAUSED), viewer: { kind: 'spectator' } } as const;
+    expect(selectMainAction(spectating)).toStrictEqual({ kind: 'wait' });
   });
 });
 

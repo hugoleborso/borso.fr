@@ -50,6 +50,12 @@ afterEach(() => {
   stage.container?.remove();
 });
 
+function listRobotFaces(within: string): readonly (string | undefined)[] {
+  return [...document.querySelectorAll<SVGElement>(`${within} [data-robot-face]`)].map(
+    (face) => face.dataset.robotFace,
+  );
+}
+
 const translate = i18next.getFixedT(null, 'game');
 const PANELS = projectPanels(makeFixtureCache());
 const NAMES = ['Camille', 'Hugo', 'Robot', 'Inès'];
@@ -69,6 +75,11 @@ describe('StealSheet', () => {
     const names = [...document.querySelectorAll('section button span.wrap-anywhere')];
     expect(names).toHaveLength(count);
     for (const name of names) expect(name.className.split(' ')).toContain(size);
+  });
+
+  it('shows the robot victim alone by its face', () => {
+    mount(<StealSheet victims={PANELS} nameOf={nameOf} onSteal={vi.fn()} />);
+    expect(listRobotFaces('section')).toStrictEqual(['orange']);
   });
 
   it('offers one button per victim and steals from the tapped one', () => {

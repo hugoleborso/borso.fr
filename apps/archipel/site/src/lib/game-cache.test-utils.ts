@@ -52,6 +52,7 @@ export function makeFixtureCache(change: Partial<GameCache> = {}, seat: SeatInde
     absences: [],
     spectatorCount: 0,
     harvest: null,
+    absence: null,
     reactions: [],
     ...change,
   };

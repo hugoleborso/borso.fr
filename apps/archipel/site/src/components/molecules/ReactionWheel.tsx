@@ -35,7 +35,7 @@ export function ReactionWheel({ labelOf, onReact, centre }: ReactionWheelProps) 
             role="menuitem"
             aria-label={labelOf(reaction)}
             onClick={() => onReact(reaction)}
-            className="brass-button face-paper absolute flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full"
+            className="raised-button face-quiet absolute flex h-14 w-14 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full"
             style={{ left: place.left, top: place.top }}
           >
             <GameIcon concept={`reaction.${reaction}`} size={30} />
