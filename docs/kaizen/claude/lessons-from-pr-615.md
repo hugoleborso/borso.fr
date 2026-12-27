@@ -6,3 +6,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 09:59] `hook:worktree-agent-starts-on-branch` a worktree agent would start without uncommitted changes (where: Agent)
 - [2026-12-27 10:15] `visual-lessons-615-2026-12-27-1010` a red bar over a third of « Create » printed no partly hidden control on any of the four sizes (where: pnpm exec tsx scripts/browser/screens.ts on Archipel's home)
 - [2026-12-27 10:15] `visual-lessons-615-2026-12-27-1010` printed "" is partly hidden, -1 to 19 px twice on each of the four sizes, for an input nobody sees (where: scripts/browser/screens.ts on Last Loop /admin, Configuration)
+- [2026-12-27 10:18] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
