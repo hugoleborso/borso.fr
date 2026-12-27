@@ -23,6 +23,7 @@ const ASSISTANT_TEST_FILES = [
 
 const databaseSuite = {
   globalSetup: ['./test/setup-postgres.ts'],
+  setupFiles: ['@borso/shared/build/clear-of-midnight'],
   pool: 'forks' as const,
   maxWorkers: 1,
   fileParallelism: false,

@@ -101,6 +101,20 @@ render.
 rendering, and an effect does not, so it is the right tool and not only the
 tidier one.
 
+## A timer never sets React state
+
+A timer outlives the component that started it. A `setTimeout` or a `debounce`
+whose callback calls a state setter fires after the screen has closed, and in a
+test it fires after jsdom is gone and fails the whole run. Hold the value in
+`useSettledValue` of `@borso/shared/settled-value/settled-value.hook`, whose
+timer ends with its last reader. A step that repeats, such as a slider that
+plays, is a `setInterval` its element clears when it leaves
+([dantotsu](../dantotsus/the-timer-that-outlived-its-screen.md)).
+
+```ts
+const { settledValue, settleLater } = useSettledValue('', DEBOUNCE_MS);
+```
+
 ## Server state is never an effect
 
 Fetching in an effect and writing the result into `useState` is banned, and
@@ -138,6 +152,8 @@ are synchronising with.
 - `oxlint:borso/no-inline-subscribe-in-use-sync-external-store` rejects an
   inline `subscribe` or `getSnapshot` argument, which resubscribes on every
   render.
+- `oxlint:borso/no-state-set-from-timer` rejects a `setTimeout` or a `debounce`
+  whose callback calls a state setter.
 - `oxlint:borso/no-inline-ref-callback` rejects an arrow or function
   expression written directly in a JSX `ref`, which React detaches and
   reattaches on every render.

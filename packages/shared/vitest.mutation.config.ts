@@ -13,6 +13,5 @@ export default defineConfig({
       'settled-value/**/*.test.ts',
     ],
     environment: 'jsdom',
-    globals: false,
   },
 });
