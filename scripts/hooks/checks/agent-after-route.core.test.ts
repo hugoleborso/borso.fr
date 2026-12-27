@@ -75,18 +75,10 @@ describe('agentAfterRoute', () => {
     );
   });
 
-  it('refuses a subagent too, since it reads the same session transcript', () => {
+  it('passes a subagent, whose own skill calls the session transcript never shows', () => {
     const agent = { ...APP_EDIT, agent_id: 'a1', agent_type: 'general-purpose' };
-    expect(agentAfterRoute.run(agent, NOT_ROUTED).kind).toBe('refuse');
+    expect(agentAfterRoute.run(agent, NOT_ROUTED)).toBe(PASS);
   });
-
-  it.each(['technical-validator', 'visual-validator'])(
-    'passes a %s, which has no Skill tool and hands no application file back',
-    (agentType) => {
-      const validator = { ...APP_EDIT, agent_id: 'a1', agent_type: agentType };
-      expect(agentAfterRoute.run(validator, NOT_ROUTED)).toBe(PASS);
-    },
-  );
 
   it('passes while no file under apps/ has changed', () => {
     expect(agentAfterRoute.run(APP_EDIT, fakeWorld({ changedApps: '' }))).toBe(PASS);

@@ -1,6 +1,6 @@
 // @FollowsBlueprint utils-pure-module
 import { ADDED_SPEC_PATTERN, listBranchAddedFiles } from '../branch-files.core.ts';
-import { type Check, type HookWorld, PASS, refuse, VALIDATORS } from '../check.core.ts';
+import { type Check, type HookWorld, PASS, refuse } from '../check.core.ts';
 import { readPullRequestCall } from '../pull-request-call.core.ts';
 
 const FRAMING_SKILL_IN_TRANSCRIPT =
@@ -27,7 +27,7 @@ export const agentAfterRoute: Check = {
   tools: /^(Bash|Write|Edit|MultiEdit)$/u,
   run: (input, world) => {
     const appFile = readChangedAppFile(world);
-    if (appFile === null || VALIDATORS.has(String(input.agent_type))) return PASS;
+    if (input.agent_id || appFile === null) return PASS;
     // Stryker disable next-line StringLiteral: equivalent mutant, an unreadable transcript stands in as text the framing pattern never matches, and Stryker's placeholder text matches it no more than the empty string does.
     const transcript = (input.transcript_path ? world.readText(input.transcript_path) : '') ?? '';
     const lastMerge = findLastMerge(transcript, world);

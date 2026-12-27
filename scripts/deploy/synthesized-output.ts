@@ -32,12 +32,7 @@ function didSucceed(command: string, args: readonly string[], directory: string)
   return result.status === 0;
 }
 
-function digestApp(root: string, app: string): OutputDigest {
-  const appDirectory = join(root, 'apps', app);
-  if (!existsSync(appDirectory)) return null;
-  const outputDirectory = join(appDirectory, SYNTH_OUTPUT_DIRECTORY);
-  rmSync(outputDirectory, { recursive: true, force: true });
-  if (!didSucceed('pnpm', ['run', 'synth'], appDirectory)) return null;
+function digestDirectory(outputDirectory: string): OutputDigest {
   const files = readdirSync(outputDirectory, { withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) => ({
@@ -48,7 +43,14 @@ function digestApp(root: string, app: string): OutputDigest {
 }
 
 function digestApps(root: string | null, apps: readonly string[]): Map<string, OutputDigest> {
-  return new Map(apps.map((app) => [app, root === null ? null : digestApp(root, app)]));
+  if (root === null) return new Map();
+  const present = apps.filter((app) => existsSync(join(root, 'apps', app)));
+  if (present.length === 0) return new Map();
+  const locateOutput = (app: string) => join(root, 'apps', app, SYNTH_OUTPUT_DIRECTORY);
+  for (const app of present) rmSync(locateOutput(app), { recursive: true, force: true });
+  const filters = present.map((app) => `--filter=./apps/${app}`);
+  if (!didSucceed('pnpm', [...filters, 'run', 'synth'], root)) return new Map();
+  return new Map(present.map((app) => [app, digestDirectory(locateOutput(app))]));
 }
 
 function extractRevision(revision: string, scratch: string, label: string): string | null {
