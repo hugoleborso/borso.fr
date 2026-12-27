@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
@@ -11,6 +11,7 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { SetlistVotePage } from './SetlistVotePage';
 import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { seedBandList } from '../../lib/band/band-start.test-utils';
 import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 
 const SETLIST_ID = 'aaaaaaaa-1111-4111-8111-111111111111';
@@ -50,9 +51,9 @@ function answerVoteApi(request: Request): Response {
   return jsonResponse(EMPTY_BAND_ANSWERS[pathname] ?? {});
 }
 
-async function openVotePage(): Promise<HTMLElement> {
+async function openVotePage(client = createIsolatedQueryClient()): Promise<HTMLElement> {
   render(
-    <BandProvider client={createIsolatedQueryClient()}>
+    <BandProvider client={client}>
       <MemoryRouter initialEntries={[`/setlists/${SETLIST_ID}/vote`]}>
         <Routes>
           <Route path="/setlists/:setlistId/vote" element={<SetlistVotePage />} />
@@ -63,6 +64,21 @@ async function openVotePage(): Promise<HTMLElement> {
   await screen.findByRole('tab', { name: 'My vote' });
   await screen.findByText('Take Five');
   return screen.getByRole('banner');
+}
+
+function readKeptRows(): (string | null)[] {
+  return screen.getAllByRole('listitem').map(({ textContent }) => textContent);
+}
+
+async function openClosingWithBothSongs() {
+  const client = createIsolatedQueryClient();
+  await openVotePage(client);
+  fireEvent.click(screen.getByRole('button', { name: 'Close the vote' }));
+  fireEvent.click(await screen.findByRole('tab', { name: 'Left out (1)' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add a song' }));
+  fireEvent.click(screen.getByRole('tab', { name: 'Kept (2)' }));
+  expect(readKeptRows()).toEqual(['1Take Five3', '2So What0']);
+  return client;
 }
 
 // @FollowsBlueprint test-component-render
@@ -105,5 +121,34 @@ describe('the setlist vote page', () => {
     expect(await screen.findByRole('tab', { name: 'Kept (1)' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Left out (1)' })).toBeTruthy();
     expect(screen.getAllByRole('list')).toHaveLength(1);
+  });
+
+  it('keeps the changes of the member closing the vote when a scored song is deleted', async () => {
+    const client = await openClosingWithBothSongs();
+    act(() => {
+      seedBandList(client, 'songs', SONGS.slice(1));
+      seedBandList(client, 'setlistVotes', []);
+    });
+    expect(await screen.findByRole('tab', { name: 'Kept (1)' })).toBeTruthy();
+    expect(readKeptRows()).toEqual(['1So What0']);
+  });
+
+  it('keeps those changes when another member scores a song, and shows the new points', async () => {
+    const client = await openClosingWithBothSongs();
+    fireEvent.click(screen.getAllByRole('button', { name: 'Move down' })[0] ?? document.body);
+    expect(readKeptRows()).toEqual(['1So What0', '2Take Five3']);
+    const otherVote = { ...VOTE, memberId: 'member-2', songId: 'song-1', points: 5 };
+    act(() => seedBandList(client, 'setlistVotes', [VOTE, otherVote]));
+    await waitFor(() => expect(readKeptRows()).toEqual(['1So What5', '2Take Five3']));
+  });
+
+  it('follows the ranking until the member changes the proposal', async () => {
+    const client = createIsolatedQueryClient();
+    await openVotePage(client);
+    fireEvent.click(screen.getByRole('button', { name: 'Close the vote' }));
+    await screen.findByRole('tab', { name: 'Kept (1)' });
+    const otherVote = { ...VOTE, memberId: 'member-2', songId: 'song-1', points: 5 };
+    act(() => seedBandList(client, 'setlistVotes', [VOTE, otherVote]));
+    await waitFor(() => expect(readKeptRows()).toEqual(['1So What5']));
   });
 });

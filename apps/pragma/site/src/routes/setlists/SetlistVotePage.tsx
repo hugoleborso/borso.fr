@@ -1,3 +1,4 @@
+import { proposeClosing } from '@domain/setlist-tally.core';
 import { DEFAULT_TARGET_SONG_COUNT } from '@domain/setlist-vote.core';
 /** @Feature setlist-voting */
 
@@ -31,7 +32,7 @@ import {
   useSetVoteStatus,
   useVoteBoard,
 } from '../../lib/queries/voting.queries';
-import { readMemberPoints, selectClosingProposal } from '../../lib/queries/voting.utils';
+import { readMemberPoints } from '../../lib/queries/voting.utils';
 import {
   DEFAULT_VOTE_PANEL,
   isBallotShown,
@@ -69,7 +70,6 @@ export function SetlistVotePage(): JSX.Element {
   const [voteMode, setVoteMode] = useState<VoteMode>(DEFAULT_VOTE_MODE);
   const [votePanel, setVotePanel] = useState<VotePanel>(DEFAULT_VOTE_PANEL);
   const [deckSeed] = useState<string>(() => crypto.randomUUID());
-  const proposal = isClosingOpen ? selectClosingProposal(board.data) : undefined;
 
   const isVoting = isVotingPageState(
     board.data?.status ?? 'locked',
@@ -87,9 +87,7 @@ export function SetlistVotePage(): JSX.Element {
   const isBallotVisible = isBallotShown(isVoting, votePanel) && signedInMember.data !== undefined;
   const isTallyVisible = isTallyShown(pageState, votePanel);
   const namesOutcome = selectReadOutcome([songs]);
-  const isShowingClosing =
-    pageState === 'closing' && proposal !== undefined && namesOutcome === 'read';
-  const proposedSongIds = (proposal ?? []).map((tally) => tally.songId).join(',');
+  const isShowingClosing = pageState === 'closing' && namesOutcome === 'read';
   const songList = songs.data?.songs ?? [];
   const deckSongs = selectShuffledDeck(songList, deckSeed);
   const boardData = board.data;
@@ -220,13 +218,13 @@ export function SetlistVotePage(): JSX.Element {
         </div>
       </PageHeader>
 
-      {isShowingClosing ? (
+      {isShowingClosing && board.data !== undefined ? (
         <VoteClosePanel
-          key={proposedSongIds}
-          proposal={proposal}
+          proposal={proposeClosing(board.data.tallies, board.data.targetSongCount)}
+          tallies={board.data.tallies}
           songsById={songsById}
           addableSongs={songList}
-          targetSongCount={board.data?.targetSongCount ?? 0}
+          targetSongCount={board.data.targetSongCount}
           isClosing={closeVote.isPending}
           onCancel={() => setIsClosingOpen(false)}
           onClose={(songIds) => {

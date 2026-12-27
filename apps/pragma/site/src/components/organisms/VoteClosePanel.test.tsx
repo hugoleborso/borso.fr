@@ -25,6 +25,10 @@ describe('VoteClosePanel', () => {
           { songId: 'One', points: 3, voterCount: 1, pointsByMember: {} },
           { songId: 'Two', points: 3, voterCount: 1, pointsByMember: {} },
         ]}
+        tallies={[
+          { songId: 'One', points: 3, voterCount: 1, pointsByMember: {} },
+          { songId: 'Two', points: 3, voterCount: 1, pointsByMember: {} },
+        ]}
         songsById={SONGS_BY_ID}
         addableSongs={SONGS}
         targetSongCount={1}
@@ -55,6 +59,7 @@ describe('VoteClosePanel', () => {
     const drawPanel = (songs: typeof SONGS): JSX.Element => (
       <VoteClosePanel
         proposal={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
+        tallies={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
         songsById={indexRows(songs)}
         addableSongs={songs}
         targetSongCount={2}
@@ -79,6 +84,7 @@ describe('VoteClosePanel', () => {
     render(
       <VoteClosePanel
         proposal={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
+        tallies={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
         songsById={SONGS_BY_ID}
         addableSongs={SONGS}
         targetSongCount={1}
@@ -100,6 +106,7 @@ describe('VoteClosePanel', () => {
     render(
       <VoteClosePanel
         proposal={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
+        tallies={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
         songsById={SONGS_BY_ID}
         addableSongs={SONGS}
         targetSongCount={1}

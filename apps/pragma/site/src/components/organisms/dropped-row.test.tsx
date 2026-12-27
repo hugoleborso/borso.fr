@@ -95,6 +95,7 @@ it('closes a vote on the order its songs were dropped in', async () => {
   render(
     <VoteClosePanel
       proposal={NAMES.map((songId) => ({ songId, points: 1, voterCount: 1, pointsByMember: {} }))}
+      tallies={NAMES.map((songId) => ({ songId, points: 1, voterCount: 1, pointsByMember: {} }))}
       songsById={indexRows(NAMES.map((title) => ({ id: title, title, artist: '' })))}
       addableSongs={[]}
       targetSongCount={NAMES.length}

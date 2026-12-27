@@ -24,6 +24,7 @@ import { VoteProposalRow } from './VoteProposalRow';
 
 export interface VoteClosePanelProps {
   readonly proposal: readonly SongTally[];
+  readonly tallies: readonly SongTally[];
   readonly songsById: RowsById<TallySong>;
   readonly addableSongs: readonly TallySong[];
   readonly targetSongCount: number;
@@ -37,6 +38,7 @@ type ProposalPart = 'kept' | 'left-out';
 // @FollowsBlueprint organism-mutation-panel
 export function VoteClosePanel({
   proposal,
+  tallies,
   songsById,
   addableSongs,
   targetSongCount,
@@ -45,10 +47,11 @@ export function VoteClosePanel({
   onCancel,
 }: VoteClosePanelProps): JSX.Element {
   const { t } = useTranslation();
-  const [pickedSongIds, setKeptSongIds] = useState<readonly string[]>(() =>
-    proposal.map((tally) => tally.songId),
+  const [changedSongIds, setKeptSongIds] = useState<readonly string[] | null>(null);
+  const keptSongIds = listStillThere(
+    songsById,
+    changedSongIds ?? proposal.map(({ songId }) => songId),
   );
-  const keptSongIds = listStillThere(songsById, pickedSongIds);
   const [shownPart, setShownPart] = useState<ProposalPart>('kept');
   const move = (from: number, target: number): void =>
     setKeptSongIds(arrayMove(keptSongIds, from, target));
@@ -104,7 +107,7 @@ export function VoteClosePanel({
                       key={songId}
                       songId={songId}
                       title={findKnown(songsById, songId)?.title ?? ''}
-                      points={proposal.find((tally) => tally.songId === songId)?.points ?? 0}
+                      points={tallies.find((tally) => tally.songId === songId)?.points ?? 0}
                       position={position}
                       isFirst={position === 0}
                       isLast={position === keptSongIds.length - 1}

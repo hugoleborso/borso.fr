@@ -5,7 +5,7 @@ import { waitFor } from '@testing-library/react';
 import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FailureNotice } from '../../components/organisms/FailureNotice';
-import '../../i18n/i18n.setup';
+import { i18next } from '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
   flushMicrotasks,
@@ -368,5 +368,25 @@ describe('the public vote page', () => {
     findButtonByText(tree.container, 'Ask')?.click();
     await flushUntil(() => readAlert() !== null);
     expect(readAlert()).toBe('The vote is closed.');
+  });
+
+  it('says that the vote is closed in French too', async () => {
+    localStorage.setItem(BALLOT_STORAGE_KEY, A_BALLOT);
+    await i18next.changeLanguage('fr');
+    try {
+      await renderVotePage((request) =>
+        Promise.resolve(
+          request.method === 'GET'
+            ? jsonResponse(openRoundState([]))
+            : jsonResponse({ error: 'round-closed' }, 409),
+        ),
+      );
+      await flushUntil(() => voteRow() !== null);
+      voteRow()?.click();
+      await flushUntil(() => readAlert() !== null);
+      expect(readAlert()).toBe('Le vote est clôturé.');
+    } finally {
+      await i18next.changeLanguage('en');
+    }
   });
 });

@@ -61,7 +61,9 @@ File names sit in `apps/pragma/site/src/`.
 | Take from a file | Session | `components/organisms/TakeUploadForm.test.tsx`, queues a take for a session %s |
 | After a concert sign-up | Member the visitor comes for | `components/organisms/gone-choices.test.tsx`, has a visitor name no member who left, and send nothing in their place |
 
-16. A visitor whose vote, retraction or song request arrives after the close is told "The vote is closed.", in French "Le vote est clôturé.". Every other refusal keeps its sentence. Held by `routes/vote/VotePage.test.tsx`, tells the visitor of %s made over %j and refused as %s: %s, and tells the visitor that the vote is closed when a song is asked for too late.
+   Closing a setlist vote also keeps the order, the additions and the removals of the member. Until they change something, the panel follows the ranking. Held by `routes/setlists/SetlistVotePage.test.tsx`, keeps the changes of the member closing the vote when a scored song is deleted, keeps those changes when another member scores a song, and shows the new points, and follows the ranking until the member changes the proposal.
+
+16. A visitor whose vote, retraction or song request arrives after the close is told "The vote is closed.", in French "Le vote est clôturé.". Every other refusal keeps its sentence. Held by `routes/vote/VotePage.test.tsx`, tells the visitor of %s made over %j and refused as %s: %s, and tells the visitor that the vote is closed when a song is asked for too late, and says that the vote is closed in French too.
 
 ## Data shapes
 
@@ -99,3 +101,4 @@ The first count proves little today, because the table holds no vote at all.
 - The same sentence answers a song asked for after the close, because the server gives the same reason.
 - A choice that is gone is left out when the screen is drawn and when it is sent. No second state follows the list, so none can lag behind it.
 - A bar whose owner left still reads "former member" in its form, and is saved without an owner. The server already clears that owner when the member is deleted.
+- Once a member has changed the proposal of a setlist vote, a new score no longer resets it. A song that enters the ranking then waits under "Left out", and every row shows its points of the moment.
