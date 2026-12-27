@@ -4,6 +4,7 @@ triggers:
   output:
     - 'the page scrolls down: \d+ px in \d+ px'
     - 'the page is locked with \d+ px under the window'
+    - 'moves \d+ px, all through one list'
 ---
 
 # A list that scrolls alone in a page that does not

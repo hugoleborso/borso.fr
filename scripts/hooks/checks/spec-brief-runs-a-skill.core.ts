@@ -15,7 +15,7 @@ export const specBriefRunsASkill: Check = {
   run(input) {
     const prompt = String(input.tool_input?.['prompt']);
     const agentType = String(input.tool_input?.['subagent_type']);
-    if (!SPEC_PATH.test(prompt) || VALIDATORS.has(agentType)) return PASS;
+    if (!SPEC_PATH.test(prompt) || [...VALIDATORS, 'Explore'].includes(agentType)) return PASS;
     const walks = [SKILL_NAMED, PLAN_PATH, BEHAVIOURS_WALK, ADR_SCRIPT];
     if (walks.some((walk) => walk.test(prompt))) return PASS;
     return refuse(RULE, 'a brief names a spec but not what to walk in it', [

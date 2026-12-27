@@ -14,6 +14,7 @@ const PAGE_LAYOUT = `(() => {
   probe.remove();
   return innerWidth + 'x' + innerHeight + ' with insets of ' + insets;
 })()`;
+const PAGE_FIT = `((root, travel = Math.max(root.scrollHeight - root.clientHeight, root.scrollWidth - root.clientWidth)) => travel === 0 ? 'the page does not scroll' : 'moves ' + travel + ' px, all through one list')(document.scrollingElement)`;
 const [folder = '', ...flags] = process.argv.slice(2);
 if (folder === '' || folder.startsWith('-')) {
   process.stderr.write(
@@ -24,6 +25,8 @@ if (folder === '' || folder.startsWith('-')) {
 mkdirSync(resolve(folder), { recursive: true });
 const browse = (...args: string[]) =>
   execFileSync('agent-browser', [...flags, ...args], { encoding: 'utf8' }).trim();
+
+const windowBefore = JSON.parse(browse('eval', '[innerWidth, innerHeight].map(String)'));
 
 for (const { width, height, fits } of SCREENS) {
   const size = `${String(width)}x${String(height)}`;
@@ -38,14 +41,14 @@ for (const { width, height, fits } of SCREENS) {
   const scan = fits
     ? browse('eval', SCROLL_SCAN)
     : 'may scroll: look that every part can be reached';
+  const fit: string = scan === '"[]"' ? JSON.parse(browse('eval', PAGE_FIT)) : scan;
+  process.stdout.write(`${size} ${fit}\n`);
   const misfits: readonly LayoutDefect[] = JSON.parse(
     browse('eval', `(${LAYOUT_SCAN})(${String(fits)})`),
-  );
-  process.stdout.write(
-    `${size} ${scan === '"[]"' ? 'scrolls nowhere but through one list' : scan}\n`,
   );
   for (const { kind, element, measure, by } of misfits)
     process.stdout.write(
       `  ${kind}: ${element}, ${measure}${by === undefined ? '' : `, by ${by}`}\n`,
     );
 }
+browse('set', 'viewport', ...windowBefore);

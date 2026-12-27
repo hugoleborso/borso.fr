@@ -72,6 +72,7 @@ describe('specBriefRunsASkill', () => {
     ['a brief that runs /dantotsu', `/dantotsu on ${SPEC}`, 'general-purpose'],
     ['the technical validator', `spec_path: ${SPEC}`, 'technical-validator'],
     ['the visual validator', `spec_path: ${SPEC}`, 'visual-validator'],
+    ['a search agent, which reads the spec and builds nothing', `Read ${SPEC} whole.`, 'Explore'],
     ['a brief that names no spec', 'Fix the tests the report names.', 'general-purpose'],
     ['a prompt that is not text', 7, undefined],
   ])('lets %s through', (_shape, prompt, subagentType) => {
