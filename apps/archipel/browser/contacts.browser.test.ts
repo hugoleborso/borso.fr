@@ -22,6 +22,18 @@ describe('the check of every pair of parts', () => {
       named: /^data-seat leaves the window$/,
     },
     {
+      defect: 'a seat that is nowhere in the window',
+      start: () => startMain('base', 0),
+      css: 'button[data-seat="0"] { translate: -400px 0 }',
+      named: /^data-seat leaves the window$/,
+    },
+    {
+      defect: 'a name its tile hides whole',
+      start: () => startCounteredOffer('cities', 6),
+      css: '[data-answer-name] { translate: 0 -100px }',
+      named: /^data-answer-name .* leaves its surface$/,
+    },
+    {
       defect: 'a hand that pushes the table past the window',
       start: () => startMain('base', 0),
       css: '[data-testid=hand] { translate: 0 30px }',
