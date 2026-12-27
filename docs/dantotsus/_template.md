@@ -14,7 +14,7 @@ weak-point: <id>                    # optional; an id from docs/quality/weak-poi
 recurs: [<earlier-slug>, …]         # the entry this repeats, or none (<why it is a different class>)
 ---
 
-# <The problem, not its solution, phrased to spark curiosity>
+# <App or tool>: <what was measured> instead of <the standard>
 
 ## User impact
 
