@@ -27,3 +27,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 03:51] `visual-every-screen-in-one-command` calls of a few seconds waited more than 6 minutes for a walk of another worktree and hit the Bash timeout (where: scripts/screens.sh lock)
 - [2026-12-27 03:51] `visual-every-screen-in-one-command` an error thrown in setTimeout or requestAnimationFrame raised no pageerror (where: scripts/screens/check-screens.ts, page.clock.setFixedTime)
 - [2026-12-27 05:03] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
+- [2026-12-27 05:17] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
+- [2026-12-27 05:17] `hook:no-swallowed-push` sent git push or git commit errors to /dev/null (where: Bash cd /home/user/borso.fr; S=/tmp/claude-0/s/738271180700/scratchpad; git add docs/kaizen docs/quality; … lls .claude/workflows scripts/pr | tail -20; git diff HEAD -- CLAUDE.md | grep "^[-+]" | cut -c1-700)
