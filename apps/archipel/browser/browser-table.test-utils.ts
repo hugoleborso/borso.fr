@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { requireSeat } from '@domain/rules/game-access.core';
 import {
   type AbsenceSummary,
@@ -9,7 +8,6 @@ import type { Action, ActionRecord, RandomOutcome } from '@domain/action.types';
 import type { HandCardCounts } from '@domain/board/board.types';
 import type { PlayerColour, SeatIndex } from '@domain/game-settings.types';
 import type { GameState } from '@domain/game-state.types';
-import { JOIN_CODE_LENGTH } from '@domain/join-code.core';
 import { reduceRecord } from '@domain/reduce.core';
 import { act, makeRecord, withHand } from '@domain/rules/game-fixture.test-utils';
 import { scheduleRushRoll } from '@domain/rush/rush-clock.core';
@@ -28,7 +26,7 @@ export const HAND = { wood: 4, brick: 4, wheat: 4, wool: 4, ore: 4 };
 const TERMS = { give: { wood: 1 }, receive: { ore: 1 } };
 const NEARLY_TEN_MINUTES = 599_000;
 export const LATER_THAN_THE_TEST = new Date(Date.now() + NEARLY_TEN_MINUTES).toISOString();
-const idlePages = new WeakMap<Browser, Page>();
+const CODE = 'KX7PQ';
 const OWN_SEAT: SeatIndex = 0;
 const TAKEN_OVER = {
   kind: 'taken-over',
@@ -39,7 +37,7 @@ const DRAWN = { developmentCard: 'knight' } as const;
 const REFUSED_STATUS = 409;
 const MISSING_STATUS = 404;
 
-const TABLE_COLOURS: readonly PlayerColour[] = [
+export const TABLE_COLOURS: readonly PlayerColour[] = [
   'red',
   'blue',
   'white',
@@ -65,12 +63,16 @@ export interface ViewportSize {
   readonly height: number;
 }
 
-function seatTable(state: GameState, changeSeat: ChangeSeat): TableSeat[] {
+function seatTable(
+  state: GameState,
+  colours: readonly PlayerColour[],
+  changeSeat: ChangeSeat,
+): TableSeat[] {
   return state.seats.map(({ seat }) => ({
     seat,
     kind: 'human',
     nickname: NICKNAMES[seat] ?? '',
-    colour: TABLE_COLOURS[seat] ?? 'red',
+    colour: colours[seat] ?? 'red',
     bot: null,
     isReady: true,
     ...changeSeat(seat),
@@ -98,25 +100,26 @@ export async function openTable(
   address: string,
   opening: GameState,
   viewport: ViewportSize,
+  colours: readonly PlayerColour[] = TABLE_COLOURS,
   reducedMotion: 'reduce' | 'no-preference' = 'reduce',
   changeSeat: ChangeSeat = () => ({}),
 ): Promise<BrowserTable> {
   let state = opening;
   let log: readonly ActionRecord[] = [];
   const sent: Action[] = [];
-  const code = randomUUID().slice(0, JOIN_CODE_LENGTH).replaceAll(/[01]/gu, 'Z').toUpperCase();
-  const idle = idlePages.get(browser);
-  idlePages.delete(browser);
-  const page = idle ?? (await browser.newPage({ serviceWorkers: 'block', locale: 'fr-FR' }));
-  await page.setViewportSize(viewport);
-  await page.emulateMedia({ reducedMotion });
+  const page = await browser.newPage({
+    viewport,
+    serviceWorkers: 'block',
+    reducedMotion,
+    locale: 'fr-FR',
+  });
   const answer = () => ({
-    code,
+    code: CODE,
     status: 'live',
     hostSeat: OWN_SEAT,
     rematchCode: null,
     groupId: null,
-    table: seatTable(state, changeSeat),
+    table: seatTable(state, colours, changeSeat),
     view: buildSeatView(
       state,
       { kind: 'seat', seat: OWN_SEAT },
@@ -143,21 +146,14 @@ export async function openTable(
   await page.route(isApiCall, async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (path === '/api/config') await route.fulfill({ json: { websocketUrl: null } });
-    else if (path === `/api/games/${code}/actions`) await playSent(route);
-    else if (path.startsWith(`/api/games/${code}`)) await route.fulfill({ json: answer() });
+    else if (path === `/api/games/${CODE}/actions`) await playSent(route);
+    else if (path.startsWith(`/api/games/${CODE}`)) await route.fulfill({ json: answer() });
     else await route.fulfill({ status: MISSING_STATUS, json: {} });
   });
-  if (idle === undefined) await page.goto(address);
-  await page.evaluate(
-    ([key, path]) => {
-      localStorage.setItem(key, 'token');
-      document.querySelector('[data-revision]')?.setAttribute('data-left', '');
-      history.pushState({ depth: 0 }, '', path);
-      dispatchEvent(new PopStateEvent('popstate'));
-    },
-    [composeSeatTokenKey(code), `/${code}`] as const,
-  );
-  await page.locator('[data-left]').waitFor({ state: 'detached' });
+  await page.addInitScript((key) => {
+    localStorage.setItem(key, 'token');
+  }, composeSeatTokenKey(CODE));
+  await page.goto(new URL(CODE, address).href);
   await page.locator('[data-board] [role=button], [data-board] image').first().waitFor();
   const holdApart = async () => {
     if (reducedMotion === 'reduce') await waitUntilApart(page);
@@ -185,32 +181,36 @@ export async function openTable(
     },
     close: async () => {
       await holdApart();
-      await page.unrouteAll();
-      await page.mouse.move(0, 0);
-      idlePages.set(browser, page);
+      await page.close();
     },
   };
 }
 
+const decodedPictures = new WeakMap<Page, readonly string[]>();
+
 export async function waitUntilStill(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
-    const listMoving = () =>
-      document
-        .getAnimations()
-        .filter(
-          ({ playState, effect }) =>
-            playState !== 'finished' && Number.isFinite(effect?.getComputedTiming().endTime),
-        );
-    const pictures = new Set(
-      [...document.querySelectorAll('image')].map(({ href }) => href.baseVal),
-    );
-    const drawn = [...pictures].map((src) => Object.assign(new Image(), { src }).decode());
-    await Promise.all([document.fonts.ready, ...drawn]);
-    for (let moving = listMoving(); moving.length > 0; moving = listMoving()) {
-      await Promise.allSettled(moving.map(({ finished }) => finished));
-    }
-  });
+  const pictures = await page.evaluate(
+    async (decoded) => {
+      // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
+      const listMoving = () =>
+        document
+          .getAnimations()
+          .filter(
+            ({ playState, effect }) =>
+              playState !== 'finished' && Number.isFinite(effect?.getComputedTiming().endTime),
+          );
+      const shown = [...document.querySelectorAll('image')].map(({ href }) => href.baseVal);
+      const fresh = [...new Set(shown)].filter((address) => !decoded.includes(address));
+      const drawn = fresh.map((src) => Object.assign(new Image(), { src }).decode());
+      await Promise.all([document.fonts.ready, ...drawn]);
+      for (let moving = listMoving(); moving.length > 0; moving = listMoving()) {
+        await Promise.allSettled(moving.map(({ finished }) => finished));
+      }
+      return [...decoded, ...fresh];
+    },
+    decodedPictures.get(page) ?? [],
+  );
+  decodedPictures.set(page, pictures);
 }
 
 export async function waitUntilApart(page: Page): Promise<void> {
