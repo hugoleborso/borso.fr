@@ -405,6 +405,17 @@ describe('checkFeatureRecords', () => {
       ).toEqual([]);
     });
 
+    it('takes a later technical PASS for the whole branch, whatever app it names', () => {
+      const later =
+        'docs/features/pragma/sign-up/validation/technical-validation-2026-12-10-0900.md';
+      const shown = {
+        [`HEAD:${TECHNICAL}`]: '- Touched workspaces: `@borso-app/pragma`\n## Verdict: FAIL\n',
+        [`HEAD:${later}`]: `${REPORT_BODY}- Touched workspaces: \`@borso-app/talos\`\n## Verdict: PASS\n`,
+      };
+
+      expect(check({ rows: added([ROUTE, SPEC, TECHNICAL, later]), shown })).toEqual([]);
+    });
+
     it('refuses a technical FAIL too', () => {
       const shown = { [`HEAD:${TECHNICAL}`]: `${REPORT_BODY}## Verdict: FAIL\n` };
 
