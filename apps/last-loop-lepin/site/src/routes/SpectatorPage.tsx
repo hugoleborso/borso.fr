@@ -90,6 +90,8 @@ export function SpectatorPage() {
 
   const ranked = standings.data?.standings.ranked ?? EMPTY_RANKED;
   const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_RELAY_RANKED;
+  const areRunnersRead = standings.data !== undefined;
+  const isFeedRead = areRunnersRead && events.data !== undefined && passages.data !== undefined;
   const everyEntry = [...ranked, ...relayRanked];
   const stations = registrationSettings.data?.registration.stations ?? EMPTY_STATIONS;
   const passageRows = passages.data?.passages ?? EMPTY_PASSAGES;
@@ -102,7 +104,7 @@ export function SpectatorPage() {
 
   return (
     <>
-      <Show when={currentEdition.isError}>
+      <Show when={currentEdition.isLoadingError}>
         <div className="flex flex-col gap-4 p-4 sm:p-6">
           <Card>
             <CardBody className="font-mono text-[12px] text-danger">
@@ -111,7 +113,7 @@ export function SpectatorPage() {
           </Card>
         </div>
       </Show>
-      <Show when={isShowingAnnouncement(currentEdition.isSuccess, edition)}>
+      <Show when={isShowingAnnouncement(currentEdition.data !== undefined, edition)}>
         <EditionAnnouncement
           edition={edition}
           settings={registrationSettings.data?.registration}
@@ -165,7 +167,7 @@ export function SpectatorPage() {
               size="tall"
               loopIndex={currentLoopIndex(raceEdition, raceClockMs)}
               msUntilTop={projectNextLoopBoundaryMs(raceEdition, raceClockMs) - raceClockMs}
-              runnersInRace={standings.data === undefined ? null : countStandingRunners(ranked)}
+              runnersInRace={areRunnersRead ? countStandingRunners(ranked) : null}
               isRaceOver={isOver}
             />
             <Show when={toggleFollow.isError}>
@@ -184,6 +186,7 @@ export function SpectatorPage() {
                       stations={stations}
                       observedFractions={observedFractions}
                       onPickRunner={setChosenSlug}
+                      areRunnersRead={areRunnersRead}
                       footer={<CourseSummary edition={raceEdition} />}
                       runner={listPresent(focusedRunner).map((entry) => {
                         const isFollowing = followedSlugs.has(entry.runner.slug);
@@ -227,7 +230,7 @@ export function SpectatorPage() {
                   </>
                 ),
                 list: (
-                  <WhenRead isRead={standings.data !== undefined}>
+                  <WhenRead isRead={areRunnersRead}>
                     <FollowedRunnersStrip
                       followed={listFollowedRunners(everyEntry, followedSlugs)}
                       focusedSlug={focusedRunner?.runner.slug ?? null}
@@ -257,7 +260,7 @@ export function SpectatorPage() {
                     <div className="shrink-0 border-2 border-ink bg-forest p-3 text-paper">
                       <PushAlertToggle scope="my-registration" />
                     </div>
-                    <WhenRead isRead={events.data !== undefined}>
+                    <WhenRead isRead={isFeedRead}>
                       <LiveFeed entries={feed} followedSlugs={followedSlugs} />
                     </WhenRead>
                   </>

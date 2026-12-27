@@ -186,47 +186,49 @@ export function AdminPage() {
             />
           ))}
 
-          <Show when={tab === 'setup'}>
-            <SetupPanel
-              currentEdition={edition}
-              locale={i18n.language}
-              now={now}
-              onFailureChange={setLatestFailure}
-            />
-          </Show>
+          <WhenRead isRead={currentEdition.data !== undefined}>
+            <Show when={tab === 'setup'}>
+              <SetupPanel
+                currentEdition={edition}
+                locale={i18n.language}
+                now={now}
+                onFailureChange={setLatestFailure}
+              />
+            </Show>
 
-          <Show when={isTabBlockedByMissingEdition(tab, edition !== null)}>
-            <Card>
-              <CardBody className="text-ink-3">{t('admin.no-active-edition')}</CardBody>
-            </Card>
-          </Show>
+            <Show when={isTabBlockedByMissingEdition(tab, edition !== null)}>
+              <Card>
+                <CardBody className="text-ink-3">{t('admin.no-active-edition')}</CardBody>
+              </Card>
+            </Show>
 
-          {listPresent(edition).map((activeEdition) =>
-            listPresent(selectEditionPanelTab(tab)).map((panelTab) => {
-              const Panel = PANEL_BY_TAB[panelTab];
-              return (
-                <WhenRead
-                  key={panelTab}
-                  isRead={isPanelRead(panelTab, standings.data !== undefined)}
-                >
-                  <Panel
-                    edition={activeEdition}
-                    ranked={rankedWithRelays}
-                    locale={i18n.language}
-                    now={now}
-                    signedInEmail={account?.email ?? ''}
-                    isFinishPrompted={editionNeedingFinish !== null}
-                    failure={latestFailure}
-                    onFailureChange={setLatestFailure}
-                  />
-                </WhenRead>
-              );
-            }),
-          )}
+            {listPresent(edition).map((activeEdition) =>
+              listPresent(selectEditionPanelTab(tab)).map((panelTab) => {
+                const Panel = PANEL_BY_TAB[panelTab];
+                return (
+                  <WhenRead
+                    key={panelTab}
+                    isRead={isPanelRead(panelTab, standings.data !== undefined)}
+                  >
+                    <Panel
+                      edition={activeEdition}
+                      ranked={rankedWithRelays}
+                      locale={i18n.language}
+                      now={now}
+                      signedInEmail={account?.email ?? ''}
+                      isFinishPrompted={editionNeedingFinish !== null}
+                      failure={latestFailure}
+                      onFailureChange={setLatestFailure}
+                    />
+                  </WhenRead>
+                );
+              }),
+            )}
 
-          <Show when={isPasswordResetOnly}>
-            <PasswordResetCard place="page" onFailureChange={setLatestFailure} />
-          </Show>
+            <Show when={isPasswordResetOnly}>
+              <PasswordResetCard place="page" onFailureChange={setLatestFailure} />
+            </Show>
+          </WhenRead>
         </Screen>
       </Show>
     </>

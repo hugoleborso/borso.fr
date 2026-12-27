@@ -2,6 +2,7 @@ import { useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
 import { Card, CardBody } from '../components/atoms/Card';
+import { WhenRead } from '../components/molecules/WhenRead';
 import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
 import { StandingBadge } from '../components/atoms/StandingBadge';
@@ -9,7 +10,8 @@ import { countValidPunches } from '../components/organisms/runner-loop-history.c
 import { RunnerProfileHeader } from '../components/organisms/RunnerProfileHeader';
 import { RunnerSplitsPanel } from '../components/organisms/RunnerSplitsPanel';
 import { RunnerStandingPanel } from '../components/organisms/RunnerStandingPanel';
-import { listPresent, listWhen } from '../lib/optional.utils';
+import { isNotFoundError } from '../lib/api-error.utils';
+import { listPresent } from '../lib/optional.utils';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
 import { useCurrentEdition, useEdition } from '../lib/queries/editions';
 import { useFollowedRunners, useToggleFollow } from '../lib/queries/follows.queries';
@@ -64,12 +66,13 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
     edition.data?.edition,
     standings.data?.standings.raceEnded === true,
   );
+  const isMissing = isNotFoundError(runner.error);
   const punchRows = punches.data?.punches ?? [];
   const isFollowing = new Set(followed.data?.runnerSlugs ?? EMPTY_FOLLOWED).has(runnerSlug);
 
   return (
     <>
-      <Show when={runner.isError}>
+      <Show when={isMissing}>
         <Screen width="cards">
           <Card>
             <CardBody className="font-mono text-[12px] text-danger">
@@ -78,7 +81,7 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
           </Card>
         </Screen>
       </Show>
-      <Show when={isLoadingRunnerProfile(runner.isError, runner.data !== undefined)}>
+      <Show when={isLoadingRunnerProfile(isMissing, runner.data !== undefined)}>
         <Screen width="cards">
           <Card>
             <CardBody className="text-ink-3">{t('common.loading')}</CardBody>
@@ -124,11 +127,11 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
                 nowMs={nowMs}
               />
             ))}
-            {listWhen(punches.data !== undefined, edition.data?.edition)
-              .flatMap(listPresent)
-              .map((timedEdition) => (
-                <RunnerSplitsPanel key="splits" timing={timedEdition} finishedLoops={punchRows} />
-              ))}
+            {listPresent(edition.data?.edition).map((timedEdition) => (
+              <WhenRead key="splits" isRead={punches.data !== undefined}>
+                <RunnerSplitsPanel timing={timedEdition} finishedLoops={punchRows} />
+              </WhenRead>
+            ))}
           </Screen>
         );
       })}

@@ -117,15 +117,19 @@ export function PunchPanel({
         );
   const isPending = registerPunch.isPending || recordPassage.isPending;
   const punchedCount = countPunchedTiles(tiles);
+  const hasReadPassers = station === null || passages.data !== undefined;
+  const unread = t('common.empty-value');
   const tileFilterChips: readonly FilterChip<PunchTileFilter>[] = [
     {
       value: 'to-punch',
-      label: t('admin.punch.filter-to-punch', { total: tiles.length - punchedCount }),
+      label: t('admin.punch.filter-to-punch', {
+        total: hasReadPassers ? tiles.length - punchedCount : unread,
+      }),
       tone: 'alert',
     },
     {
       value: 'punched',
-      label: t('admin.punch.filter-punched', { total: punchedCount }),
+      label: t('admin.punch.filter-punched', { total: hasReadPassers ? punchedCount : unread }),
       tone: 'done',
     },
   ];
@@ -294,6 +298,7 @@ export function PunchPanel({
         <BibKeypad
           tiles={tiles}
           isPending={isPending}
+          isTight={isFailureShown}
           onPunch={markRunner}
           lastMark={lastMarkBar}
         />

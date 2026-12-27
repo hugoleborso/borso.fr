@@ -6,6 +6,7 @@ import { selectLabel } from '../../lib/label.utils';
 import { formatBibLabel } from '../../lib/formatters.utils';
 import { useCreateRunner, useRunnerRoster } from '../../lib/queries/runners';
 import type { RaceEditionDto } from '../../lib/race.types';
+import { WhenRead } from '../molecules/WhenRead';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
 import { FileInput } from '../atoms/FileInput';
@@ -77,7 +78,7 @@ export function RunnerAdminPanel({ edition, onFailureChange }: RunnerAdminPanelP
   const isSending = createRunner.isPending || photoUpload.isPending;
 
   const isListShown = view === 'list';
-  const isEmptyListShown = isListShown && roster.isSuccess ? runners.length === 0 : false;
+  const isEmptyListShown = isListShown ? runners.length === 0 : false;
 
   return (
     <>
@@ -160,7 +161,9 @@ export function RunnerAdminPanel({ edition, onFailureChange }: RunnerAdminPanelP
         </Card>
       </Show>
       <Show when={isEmptyListShown}>
-        <p className="m-0 text-ink-3">{t('admin.runners.empty')}</p>
+        <WhenRead isRead={roster.data !== undefined}>
+          <p className="m-0 text-ink-3">{t('admin.runners.empty')}</p>
+        </WhenRead>
       </Show>
       <Show when={isListShown && runners.length > 0}>
         <ul

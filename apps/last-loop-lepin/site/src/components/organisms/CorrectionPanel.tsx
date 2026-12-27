@@ -9,6 +9,7 @@ import { useRunnerRoster } from '../../lib/queries/runners';
 import { useLiveEvents } from '../../lib/queries/standings';
 import type { RaceEditionDto, RunnerDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
+import { WhenRead } from '../molecules/WhenRead';
 import { Button } from '../atoms/Button';
 import { Card, CardBody } from '../atoms/Card';
 import { Pill } from '../atoms/Pill';
@@ -137,8 +138,12 @@ function RunnerPunches({
       </Button>
       <Show when={isOpen}>
         <ul>
-          <Show when={punches.isSuccess && rows.length === 0}>
-            <li className="py-1.5 text-ink-3">{t('admin.corrections.no-punch')}</li>
+          <Show when={rows.length === 0}>
+            <li className="py-1.5 text-ink-3">
+              <WhenRead isRead={punches.data !== undefined}>
+                {t('admin.corrections.no-punch')}
+              </WhenRead>
+            </li>
           </Show>
           {rows.map((punch) => (
             <li key={punch.id} className={PUNCH_ROW_CLASS}>
@@ -206,8 +211,10 @@ export function CorrectionPanel({ edition, onFailureChange }: CorrectionPanelPro
   return (
     <Card label={t('admin.corrections.title')}>
       <CardBody className="gap-3 short:gap-1 short:px-1 short:py-1">
-        <Show when={roster.isSuccess && runners.length === 0}>
-          <div className="text-ink-3">{t('admin.corrections.empty')}</div>
+        <Show when={runners.length === 0}>
+          <div className="text-ink-3">
+            <WhenRead isRead={roster.data !== undefined}>{t('admin.corrections.empty')}</WhenRead>
+          </div>
         </Show>
         <Show when={runners.length > 0}>
           <ul

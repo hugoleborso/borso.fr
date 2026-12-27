@@ -13,7 +13,12 @@ import { Button } from '../atoms/Button';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
 import { BottomSheet } from '../molecules/BottomSheet';
-import { type AdminErrorMessage, selectRegistrationActionError } from './admin-errors.core';
+import {
+  type AdminErrorMessage,
+  selectRegistrationActionError,
+  type SheetRefusal,
+  selectSheetFailure,
+} from './admin-errors.core';
 import { selectSeatStatusLabelKey } from './registration-status.core';
 import {
   countRegistrations,
@@ -53,7 +58,7 @@ export function RegistrationsPanel({
   const markWithdrawn = useAdminRegistrationAction(edition.slug, 'withdrawn');
   const [view, setView] = useState<'list' | 'password'>('list');
   const [resettingRequestId, setResettingRequestId] = useState<string | null>(null);
-  const [refusedRequestId, setRefusedRequestId] = useState<string | null>(null);
+  const [sheetRefusal, setSheetRefusal] = useState<SheetRefusal | null>(null);
   const mutationByAction = { paid: markPaid, refunded: markRefunded, withdrawn: markWithdrawn };
   const rows = registrations.data?.registrations ?? EMPTY_ROWS;
   const counts = countRegistrations(rows);
@@ -95,7 +100,7 @@ export function RegistrationsPanel({
             ? t('common.loading')
             : t('admin.registrations.counts', { ...counts })}
         </p>
-        <Show when={registrations.isSuccess && rows.length === 0}>
+        <Show when={registrations.data !== undefined && rows.length === 0}>
           <p className="m-0 text-ink-3">{t('admin.registrations.empty')}</p>
         </Show>
         <Show when={rows.length > 0}>
@@ -222,11 +227,11 @@ export function RegistrationsPanel({
                 email={row.email}
                 asksEmail={false}
                 onFailureChange={(refusal) => {
-                  setRefusedRequestId(refusal === null ? null : row.requestId);
+                  setSheetRefusal({ requestId: row.requestId, failure: refusal });
                   onFailureChange(refusal);
                 }}
               />
-              <AdminFailure failure={refusedRequestId === row.requestId ? failure : null} />
+              <AdminFailure failure={selectSheetFailure(sheetRefusal, row.requestId, failure)} />
             </BottomSheet>
           ))}
       </Show>

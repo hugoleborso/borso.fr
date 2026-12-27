@@ -4,7 +4,7 @@ import { ErrorText } from '../atoms/ErrorText';
 import type { AdminErrorMessage } from './admin-errors.core';
 
 const TEXT_CLASS_BY_NAME_SIZE: Readonly<Record<NameSize, string>> = {
-  regular: '',
+  regular: 'short:-my-0.5 sideways:-my-1',
   long: 'font-display! text-[11px]! leading-none!',
 };
 

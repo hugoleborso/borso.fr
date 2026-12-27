@@ -141,6 +141,7 @@ export function useReplaceEdition() {
 // @FollowsBlueprint query-optimistic-mutation
 export function useDeleteEdition(onFailure: (error: unknown) => void) {
   const queryClient = useQueryClient();
+  useEditionList();
   return useMutation({
     scope: EDITIONS_WRITE_SCOPE,
     mutationKey: editionKeys.all,

@@ -137,7 +137,7 @@ export function CreateEditionForm({
           isGpxRequired
           gpxErrorKey={gpx.errorKey}
         />
-        <div className="flex flex-wrap items-center gap-2 short:items-end short:**:[button]:py-1 short:**:[button]:leading-tight">
+        <div className="flex flex-wrap items-center gap-2 short:items-end short:**:[button]:px-2 short:**:[button]:py-1 short:**:[button]:leading-tight">
           <Button type="submit" variant="primary" disabled={createEdition.isPending}>
             {t(
               selectLabel(

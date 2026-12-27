@@ -133,6 +133,8 @@ interface World {
   readonly unread?: readonly string[];
 }
 
+const DRAWN_AFTER_MS = 50;
+
 const RACE_DAY: World = { edition: LIVE_EDITION, isOrganiser: true, ranked: [RACING_RUNNER] };
 
 function answerFor(pathname: string, world: World): unknown {
@@ -152,16 +154,22 @@ function answerFor(pathname: string, world: World): unknown {
       },
     },
     '/api/me/registration': { registration: world.registration ?? null },
-    [`/api/editions/${SLUG}/runners`]: { runners: [RACING_RUNNER.runner] },
+    [`/api/editions/${SLUG}/runners`]: { runners: world.ranked.map((entry) => entry.runner) },
     [`/api/editions/${SLUG}/runners/alice/punches`]: { punches: [PUNCH] },
     [`/api/admin/editions/${SLUG}/settings`]:
       world.settings === undefined ? undefined : { settings: world.settings },
     [`/api/standings/${SLUG}/events`]: { loopFinishes: [], runnersOut: [] },
     [`/api/editions/${SLUG}/runners/alice`]: { runner: RACING_RUNNER.runner },
     [`/api/editions/${SLUG}`]: { edition: world.edition },
+    [`/api/standings/${SLUG}/podium`]: {
+      podium: [],
+      loopCount: 5,
+      starterCount: 4,
+      standingCount: 1,
+    },
+    [`/api/editions/${SLUG}/passages`]: { passages: [] },
     [`/api/follows/${SLUG}`]: { runnerSlugs: [] },
   };
-  if (world.unread?.includes(pathname) === true) return undefined;
   return answers[pathname];
 }
 
@@ -178,6 +186,9 @@ function openWithoutNetworkForWrites(pathname: string, world: World): LoseNetwor
       });
     }
     const url = new URL(input instanceof Request ? input.url : input, 'http://localhost');
+    if (world.unread?.includes(url.pathname) === true) {
+      return Response.json({ error: 'unavailable' }, { status: 503 });
+    }
     const body = answerFor(url.pathname, world);
     return Response.json(body ?? { error: 'not-found' }, {
       status: body === undefined ? 404 : 200,
@@ -197,6 +208,26 @@ function openWithoutNetworkForWrites(pathname: string, world: World): LoseNetwor
     await act(async () => {
       refusals.pop()?.();
       await Promise.resolve();
+    });
+  };
+}
+
+function openThenLoseReads(pathname: string, world: World): (path: string) => Promise<void> {
+  const unread: string[] = [];
+  openWithoutNetworkForWrites(pathname, { ...world, unread });
+  return async (path) => {
+    unread.push(path);
+    await act(async () => {
+      await queryClient.refetchQueries();
+    });
+    const refused = queryClient
+      .getQueryCache()
+      .findAll({ predicate: ({ state }) => state.status === 'error' });
+    expect(refused.length).toBeGreaterThan(0);
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, DRAWN_AFTER_MS);
+      });
     });
   };
 }
@@ -459,8 +490,12 @@ describe('a write the network refuses', () => {
 
   const STANDINGS = `/api/standings/${SLUG}`;
   const EVENTS = `${STANDINGS}/events`;
+  const PODIUM = `${STANDINGS}/podium`;
   const ROSTER = `/api/editions/${SLUG}/runners`;
-  const ALICE_PUNCHES = `${ROSTER}/alice/punches`;
+  const PASSAGES = `/api/editions/${SLUG}/passages`;
+  const ALICE = `${ROSTER}/alice`;
+  const ALICE_PUNCHES = `${ALICE}/punches`;
+  const CURRENT_EDITION = '/api/editions/current';
   const loading = french.common.loading;
   const tabs = french.admin.tab;
 
@@ -468,8 +503,12 @@ describe('a write the network refuses', () => {
     [tabs.punch, STANDINGS, loading, french.admin.punch.nobody],
     [tabs['did-not-finish'], STANDINGS, loading, 'En course · 0'],
     [tabs.runners, ROSTER, 'Coureurs · —', french.admin.runners.empty],
+    [tabs.runners, ROSTER, loading, french.admin.runners.empty],
+    [tabs.corrections, ROSTER, loading, french.admin.corrections.empty],
     [tabs.corrections, EVENTS, '—', '0 boucle'],
     [tabs.registrations, ROSTER, loading, french.admin.registrations.empty],
+    [tabs.punch, CURRENT_EDITION, loading, french.admin['no-active-edition']],
+    [tabs.setup, CURRENT_EDITION, loading, french.admin.setup['create-action']],
   ])('does not announce as none, on « %s », what is not read', async (tab, path, said, unsaid) => {
     openWithoutNetworkForWrites('/admin', { ...RACE_DAY, unread: [path] });
     await tap(tab);
@@ -481,39 +520,90 @@ describe('a write the network refuses', () => {
     openWithoutNetworkForWrites('/admin', { ...RACE_DAY, unread: [ALICE_PUNCHES] });
     await tap(tabs.corrections);
     await tap(/^Alice/);
+    expect(await screen.findByText(loading)).toBeDefined();
     expect(screen.queryByText(french.admin.corrections['no-punch'])).toBeNull();
   });
 
-  it('keeps the count of the runners when a later read fails', async () => {
-    const unread: string[] = [];
-    openWithoutNetworkForWrites('/admin', { ...RACE_DAY, unread });
-    await tap(tabs.runners);
-    expect(await screen.findByText('Coureurs · 1')).toBeDefined();
-    unread.push(ROSTER);
-    await act(async () => queryClient.refetchQueries());
-    expect(screen.getByText('Coureurs · 1')).toBeDefined();
+  it.each([
+    [tabs.runners, RACE_DAY, 'Coureurs · 1'],
+    [tabs.runners, { ...RACE_DAY, ranked: [] }, french.admin.runners.empty],
+    [tabs.corrections, { ...RACE_DAY, ranked: [] }, french.admin.corrections.empty],
+  ])('keeps on « %s » what was read when a later read fails', async (tab, world, read) => {
+    const loseRead = openThenLoseReads('/admin', world);
+    await tap(tab);
+    expect(await screen.findByText(read)).toBeDefined();
+    await loseRead(ROSTER);
+    expect(screen.getByText(read)).toBeDefined();
+    expect(screen.queryByText('Coureurs · —')).toBeNull();
   });
 
   it('does not announce on the race page that nobody runs while the race is not read', async () => {
-    openWithoutNetworkForWrites('/', { ...RACE_DAY, unread: [STANDINGS, EVENTS] });
+    openWithoutNetworkForWrites('/', { ...RACE_DAY, unread: [STANDINGS] });
     expect(
       (await screen.findByText(french.live.ticker['in-race'])).parentElement?.textContent,
     ).toBe(`${french.live.ticker['in-race']}—`);
     expect(await screen.findAllByText(loading)).toHaveLength(2);
     expect(screen.queryByText(french.live['list-empty'])).toBeNull();
+    await userEvent.click(screen.getByRole('tab', { name: french['course-card'].runner }));
+    expect(screen.getAllByText(loading)).toHaveLength(3);
+    expect(screen.queryByText(french['course-card']['no-runner'])).toBeNull();
+  });
+
+  it.each([EVENTS, PASSAGES])('waits for %s before it draws the live feed', async (path) => {
+    openWithoutNetworkForWrites('/', { ...RACE_DAY, unread: [path] });
+    await waitFor(() => {
+      expect(screen.queryAllByText(loading)).toHaveLength(1);
+    });
   });
 
   it('does not announce that no race is archived while the editions are not read', async () => {
     openWithoutNetworkForWrites('/archives', { ...RACE_DAY, unread: ['/api/editions'] });
     expect(await screen.findByText(loading)).toBeDefined();
     expect(screen.queryByText(french.archives.empty)).toBeNull();
+    expect(screen.queryByText(/^0 édition/)).toBeNull();
+  });
+
+  it('does not count the loops and runners of an archive while its podium is not read', async () => {
+    const edition: RaceEditionDto = { ...LIVE_EDITION, status: 'finished' };
+    openWithoutNetworkForWrites('/archives', { ...RACE_DAY, edition, unread: [PODIUM] });
+    const standing = await screen.findByText(french.archives.standing);
+    expect(standing.parentElement?.textContent).toBe(`—${french.archives.standing}`);
+    expect(screen.queryByText(/partant/)).toBeNull();
   });
 
   it('does not count the punches of a runner while they are not read', async () => {
     openWithoutNetworkForWrites('/r/alice', { ...RACE_DAY, unread: [ALICE_PUNCHES] });
     expect(await screen.findByRole('heading', { name: 'Alice' })).toBeDefined();
+    expect(await screen.findByText(loading)).toBeDefined();
     expect(screen.queryByText(/validée/)).toBeNull();
     expect(screen.queryByText(french['runner-profile']['no-loop'])).toBeNull();
+  });
+
+  it('does not announce a runner as missing when their page is not read', async () => {
+    openWithoutNetworkForWrites('/r/alice', { ...RACE_DAY, unread: [ALICE] });
+    expect(await screen.findByText(loading)).toBeDefined();
+    await waitFor(
+      () => {
+        expect(queryClient.isFetching()).toBe(0);
+      },
+      { timeout: 3000 },
+    );
+    expect(screen.queryByText(french['runner-profile']['not-found'])).toBeNull();
+  });
+
+  it('keeps the page of a runner when a later read fails', async () => {
+    const loseRead = openThenLoseReads('/r/alice', RACE_DAY);
+    expect(await screen.findByRole('heading', { name: 'Alice' })).toBeDefined();
+    await loseRead(ALICE);
+    expect(screen.getByRole('heading', { name: 'Alice' })).toBeDefined();
+    expect(screen.queryByText(french['runner-profile']['not-found'])).toBeNull();
+  });
+
+  it('says that a runner the server does not know is missing', async () => {
+    openWithoutNetworkForWrites('/r/nobody', RACE_DAY);
+    expect(
+      await screen.findByText(french['runner-profile']['not-found'], {}, { timeout: 3000 }),
+    ).toBeDefined();
   });
 
   it('says that a runner was not added', async () => {

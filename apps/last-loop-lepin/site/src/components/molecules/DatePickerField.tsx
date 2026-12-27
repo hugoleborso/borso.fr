@@ -124,7 +124,7 @@ function PickerShell({
   return (
     <DatePicker<DateValue>
       id={id}
-      className="flex flex-col gap-1.5 short:gap-0.5 short:in-data-[tight=true]:gap-0"
+      className="flex flex-col gap-1.5 short:in-data-[labels=beside]:flex-row short:in-data-[labels=beside]:items-center short:in-data-[labels=beside]:gap-2 short:in-data-[labels=beside]:[&>:first-child]:w-24 short:in-data-[labels=beside]:[&>:first-child]:shrink-0 short:gap-0.5 short:in-data-[tight=true]:gap-0"
       style={style}
       value={value}
       onChange={onChange}

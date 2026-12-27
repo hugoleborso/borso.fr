@@ -262,7 +262,9 @@ describe('screens-fit-safari', () => {
       return step !== undefined && Number(step) * SPACING_STEP_PX < TOUCH_TARGET_PX;
     });
     expect(smaller).toEqual([]);
-    show(<BibKeypad tiles={[]} isPending={false} onPunch={vi.fn()} lastMark={null} />);
+    show(
+      <BibKeypad isTight={false} tiles={[]} isPending={false} onPunch={vi.fn()} lastMark={null} />,
+    );
     expect(screen.getByRole('button', { name: 'Chiffre 1' }).className).toContain('min-h-11');
     expect(screen.getByRole('button', { name: 'Pointer' }).className).toContain('min-h-12');
   });

@@ -22,6 +22,7 @@ import { RunnerList } from '../components/organisms/RunnerList';
 import { currentLoopIndex } from '../components/organisms/runner-splits.core';
 import { projectNextLoopBoundaryMs } from '../components/organisms/spectator.core';
 import { formatRaceDate } from '../lib/formatters.utils';
+import { isNotFoundError } from '../lib/api-error.utils';
 import { listPresent } from '../lib/optional.utils';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
 import { useEdition } from '../lib/queries/editions';
@@ -196,8 +197,12 @@ export function ArchivedRacePage({ editionSlug }: ArchivedRacePageProps) {
   const events = useArchivedLiveEvents(finishedSlug);
   const passages = useArchivedEditionPassages(finishedSlug);
   const settings = usePublicRegistrationSettings(finishedSlug);
-  const isOutsideArchives = edition.isError || (edition.data !== undefined && finishedSlug === '');
-  const hasFailed = standings.isError || events.isError;
+  const isOutsideArchives =
+    isNotFoundError(edition.error) || (edition.data !== undefined && finishedSlug === '');
+  const hasFailed =
+    (edition.isLoadingError && !isOutsideArchives) ||
+    standings.isLoadingError ||
+    events.isLoadingError;
   const finished = finishedSlug === '' ? null : (edition.data?.edition ?? null);
   const finalStandings = standings.data?.standings ?? null;
 

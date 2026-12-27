@@ -7,6 +7,7 @@ import {
   selectEditionWriteError,
   selectPasswordResetError,
   selectPunchError,
+  selectSheetFailure,
   selectRegistrationActionError,
   selectRunnerCreateError,
 } from './admin-errors.core';
@@ -185,6 +186,21 @@ describe('selectRegistrationActionError', () => {
     expect(selectRegistrationActionError(new TypeError('Failed to fetch')).key).toBe(
       'registration.error.generic',
     );
+  });
+});
+
+describe('selectSheetFailure', () => {
+  const failure = selectPasswordResetError(new Error('offline'));
+
+  it('says in the sheet what the sheet did last', () => {
+    expect(selectSheetFailure({ requestId: 'alice', failure }, 'alice', failure)).toBe(failure);
+  });
+
+  it('keeps out what another sheet, or another action, did', () => {
+    const later = selectRegistrationActionError(new Error('offline'));
+    expect(selectSheetFailure({ requestId: 'alice', failure }, 'bob', failure)).toBeNull();
+    expect(selectSheetFailure({ requestId: 'alice', failure }, 'alice', later)).toBeNull();
+    expect(selectSheetFailure(null, 'alice', later)).toBeNull();
   });
 });
 

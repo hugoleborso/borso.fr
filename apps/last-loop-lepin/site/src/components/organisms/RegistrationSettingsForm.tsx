@@ -107,21 +107,23 @@ export function RegistrationSettingsForm({
       <ShrinkingGap />
       <TabPanel idPrefix={ID_PREFIX} value={selectedTab}>
         <Show when={selectedTab === 'shotgun'}>
-          <DatePickerField
-            id="config-shotgun-opens-at"
-            label={t('admin.config.shotgun-opens-at')}
-            kind="date-time"
-            value={values.shotgunOpensAt}
-            onValueChange={(value) => {
-              form.setFieldValue('shotgunOpensAt', value);
-            }}
-          />
+          <div className="contents" data-labels="beside">
+            <DatePickerField
+              id="config-shotgun-opens-at"
+              label={t('admin.config.shotgun-opens-at')}
+              kind="date-time"
+              value={values.shotgunOpensAt}
+              onValueChange={(value) => {
+                form.setFieldValue('shotgunOpensAt', value);
+              }}
+            />
+          </div>
           <Show when={invalidFields.has('shotgunOpensAt')}>
             <ShrinkingGap />
             <ErrorText className="short:-my-1">{t('admin.config.invalid-date')}</ErrorText>
           </Show>
           <ShrinkingGap />
-          <div className="grid grid-cols-2 items-end gap-3 short:gap-1">
+          <div className="grid grid-cols-2 items-end gap-3 short:gap-1 sideways:grid-cols-4">
             {COUNTERS.map((counter) => (
               <div key={counter.name} className="flex flex-col gap-1.5 short:gap-0.5">
                 <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight">
@@ -212,15 +214,17 @@ export function RegistrationSettingsForm({
             <ErrorText className="short:-my-1">{t('admin.config.invalid-price')}</ErrorText>
           </Show>
           <ShrinkingGap />
-          <FormField
-            id="config-iban"
-            label={t('admin.config.iban')}
-            autoComplete="off"
-            value={values.payeeIban}
-            onValueChange={(value) => {
-              form.setFieldValue('payeeIban', value);
-            }}
-          />
+          <div className="contents" data-labels="beside">
+            <FormField
+              id="config-iban"
+              label={t('admin.config.iban')}
+              autoComplete="off"
+              value={values.payeeIban}
+              onValueChange={(value) => {
+                form.setFieldValue('payeeIban', value);
+              }}
+            />
+          </div>
           <Show when={invalidFields.has('payeeIban')}>
             <ShrinkingGap />
             <ErrorText className="short:-my-1">{t('admin.config.invalid-iban')}</ErrorText>
@@ -279,7 +283,7 @@ export function RegistrationSettingsForm({
       <button
         type="submit"
         disabled={invalidFields.size > 0 || replaceSettings.isPending}
-        className="flex min-h-12 shrink-0 items-center justify-center border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
+        className="flex min-h-12 short:min-h-11 shrink-0 items-center justify-center border-2 border-ink bg-rust px-4 font-display text-[22px] font-black uppercase text-on-rust disabled:opacity-50"
       >
         {t(selectLabel(replaceSettings.isPending, 'admin.config.saving', 'admin.config.save'))}
       </button>
