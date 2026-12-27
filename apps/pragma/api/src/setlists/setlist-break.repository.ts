@@ -1,6 +1,8 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
+
 import { setlistBreakTable } from './setlists.schema';
 
 export type SetlistBreakRow = typeof setlistBreakTable.$inferSelect;
@@ -67,14 +69,26 @@ export async function insertBreakWithin(
 export async function updateBreakLabel(
   setlistId: string,
   breakId: string,
-  label: string,
+  { label, seen }: { readonly label: string; readonly seen?: SeenValues | undefined },
 ): Promise<SetlistBreakRow | null> {
-  const [row] = await getDatabase()
-    .update(setlistBreakTable)
-    .set({ label })
-    .where(and(eq(setlistBreakTable.id, breakId), eq(setlistBreakTable.setlistId, setlistId)))
-    .returning(BREAK_PROJECTION);
-  return row ?? null;
+  return await getDatabase().transaction(async (executor) => {
+    const isBreakOfSetlist = and(
+      eq(setlistBreakTable.id, breakId),
+      eq(setlistBreakTable.setlistId, setlistId),
+    );
+    const [stored] = await executor
+      .update(setlistBreakTable)
+      .set({ label: sql`${setlistBreakTable.label}` })
+      .where(isBreakOfSetlist)
+      .returning(BREAK_PROJECTION);
+    refuseUnseenChange(seen, { label }, stored ?? {});
+    const [row] = await executor
+      .update(setlistBreakTable)
+      .set({ label })
+      .where(isBreakOfSetlist)
+      .returning(BREAK_PROJECTION);
+    return row ?? null;
+  });
 }
 
 export async function deleteBreakWithin(

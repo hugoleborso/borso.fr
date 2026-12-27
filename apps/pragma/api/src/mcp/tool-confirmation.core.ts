@@ -1,3 +1,5 @@
+import { listWrittenFields } from '../helpers/persistence/seen-change.core';
+
 export interface UpdateConfirmation {
   readonly id: string;
   readonly updated: readonly string[];
@@ -5,8 +7,5 @@ export interface UpdateConfirmation {
 
 // @FollowsBlueprint core-projection
 export function confirmUpdate(id: string, changes: object): UpdateConfirmation {
-  const updated = Object.entries(changes)
-    .filter(([, value]) => value !== undefined)
-    .map(([field]) => field);
-  return { id, updated };
+  return { id, updated: listWrittenFields(changes) };
 }

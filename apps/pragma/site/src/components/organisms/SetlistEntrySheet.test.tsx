@@ -205,7 +205,7 @@ describe('the entry sheet', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS);
     });
-    expect(await readSentNotes()).toEqual([{ notes: 'Finir sur le refrain' }]);
+    expect(await readSentNotes()).toEqual([{ notes: 'Finir sur le refrain', seen: { notes: '' } }]);
     expect(screen.getByText('Saved')).toBeTruthy();
     expect(recordProductEvent).toHaveBeenCalledExactlyOnceWith('entry_note_saved');
   });
@@ -224,7 +224,10 @@ describe('the entry sheet', () => {
     expect(screen.queryByText('The change could not be saved. Try again.')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await screen.findByText('Saved');
-    expect(await readSentNotes()).toEqual([{ notes: 'Tempo' }, { notes: 'Tempo' }]);
+    expect(await readSentNotes()).toEqual([
+      { notes: 'Tempo', seen: { notes: '' } },
+      { notes: 'Tempo', seen: { notes: '' } },
+    ]);
   });
 
   it('leaves the refusal of a note to the notice once the sheet is gone', async () => {
@@ -254,7 +257,9 @@ describe('the entry sheet', () => {
     fireEvent.change(notes, { target: { value: 'Finir sur le refrain' } });
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     await waitFor(async () => {
-      expect(await readSentNotes()).toEqual([{ notes: 'Finir sur le refrain' }]);
+      expect(await readSentNotes()).toEqual([
+        { notes: 'Finir sur le refrain', seen: { notes: '' } },
+      ]);
     });
     expect(onClose).toHaveBeenCalledOnce();
   });
@@ -393,7 +398,7 @@ describe('the entry sheet', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Record a take' }));
     await waitFor(async () => {
-      expect(await readSentNotes()).toEqual([{ notes: 'Tempo' }]);
+      expect(await readSentNotes()).toEqual([{ notes: 'Tempo', seen: { notes: '' } }]);
     });
     expect(onRecordTake).toHaveBeenCalledOnce();
     expect(screen.getAllByRole('dialog')).toHaveLength(1);

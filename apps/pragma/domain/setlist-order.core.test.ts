@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   arrangeReorder,
   arrangeReturnedSong,
+  arrangeSeenReorder,
   arrangeSongAt,
+  compareOrderChanges,
   countSongsBefore,
   countSongsBeforeEachBreak,
+  listOrderConflicts,
   mergeOrder,
   mergeSetlistItems,
   placeBreakAfter,
@@ -168,5 +171,86 @@ describe('selectNextItemPosition', () => {
 
   it('goes past the last item, even when a deleted song left a gap', () => {
     expect(selectNextItemPosition([SONG_A, PAUSE, SONG_C])).toBe(4);
+  });
+});
+
+function compare(seen: string, current: string, requested: string) {
+  return compareOrderChanges(seen.split(''), current.split(''), requested.split(''));
+}
+
+describe('compareOrderChanges', () => {
+  it('refuses two different orders of the items both kept', () => {
+    expect(compare('ABC', 'BAC', 'CBA')).toBe('conflict');
+    expect(compare('ABC', 'CBA', 'BAC')).toBe('conflict');
+    expect(compare('ABCD', 'BACD', 'ACB')).toBe('conflict');
+  });
+
+  it('takes an order whose author saw the current one, or asks for the current one', () => {
+    expect(compare('ABC', 'ABC', 'CBA')).toBe('requested');
+    expect(compare('ABC', 'CBA', 'CBA')).toBe('requested');
+    expect(compare('ABC', 'ABCD', 'BAC')).toBe('requested');
+    expect(compare('ABC', 'AC', 'CBA')).toBe('requested');
+  });
+
+  it('sees no new order when the request keeps the order its author saw', () => {
+    expect(compare('ABC', 'CBA', 'ABC')).toBe('none');
+    expect(compare('ABC', 'CBA', 'ABDC')).toBe('none');
+    expect(compare('ABC', 'BA', 'CAB')).toBe('none');
+    expect(compare('ABC', 'AB', 'CAB')).toBe('none');
+    expect(compare('', 'AB', 'BA')).toBe('none');
+  });
+
+  it('reads an order its author names with one item twice as if named once', () => {
+    expect(compare('AAB', 'AB', 'BA')).toBe('requested');
+    expect(compare('AAB', 'AB', 'AB')).toBe('none');
+  });
+});
+
+describe('listOrderConflicts', () => {
+  it('names the order when its author saw another order than the stored one', () => {
+    expect(listOrderConflicts(['a', 'b', 'c'], ['b', 'a', 'c'], ['c', 'b', 'a'])).toEqual([
+      'order',
+    ]);
+  });
+
+  it('names nothing when its author saw the stored order, or names nothing seen', () => {
+    expect(listOrderConflicts(['a', 'b', 'c'], ['a', 'b', 'c'], ['c', 'b', 'a'])).toEqual([]);
+    expect(listOrderConflicts(undefined, ['b', 'a', 'c'], ['c', 'b', 'a'])).toEqual([]);
+  });
+});
+
+describe('arrangeSeenReorder', () => {
+  const runningOrder = ['a', 'break', 'b', 'c'].map((id, position) => ({
+    id,
+    position,
+    kind: id === 'break' ? ('break' as const) : ('song' as const),
+  }));
+
+  it('applies an order that names nothing seen as it is asked', () => {
+    expect(arrangeSeenReorder(runningOrder, ['c', 'b', 'a'], undefined)).toEqual({
+      orderedIds: ['c', 'break', 'b', 'a'],
+      conflictingParts: [],
+    });
+  });
+
+  it('applies an order whose author saw the stored one', () => {
+    expect(arrangeSeenReorder(runningOrder, ['c', 'b', 'a'], ['a', 'break', 'b', 'c'])).toEqual({
+      orderedIds: ['c', 'break', 'b', 'a'],
+      conflictingParts: [],
+    });
+  });
+
+  it('names the order as the part that conflicts, and leaves the stored one', () => {
+    expect(arrangeSeenReorder(runningOrder, ['c', 'b', 'a'], ['b', 'a', 'c'])).toEqual({
+      orderedIds: ['a', 'break', 'b', 'c'],
+      conflictingParts: ['order'],
+    });
+  });
+
+  it('keeps the stored order when the request repeats the order its author saw', () => {
+    expect(arrangeSeenReorder(runningOrder, ['c', 'b', 'a'], ['c', 'b', 'a'])).toEqual({
+      orderedIds: ['a', 'break', 'b', 'c'],
+      conflictingParts: [],
+    });
   });
 });

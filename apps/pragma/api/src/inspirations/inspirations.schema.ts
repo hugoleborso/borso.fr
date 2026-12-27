@@ -6,6 +6,7 @@ import {
 } from '@domain/inspiration.core';
 import { integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
 import { hasAnyField } from '../helpers/persistence/partial-update.utils';
 
 const PASSAGE_REFUSED_MESSAGE = 'passage-refused';
@@ -46,7 +47,7 @@ export const inspirationCreateSchema = z
   .refine(isPassageAccepted, { message: PASSAGE_REFUSED_MESSAGE });
 
 export const inspirationUpdateSchema = z
-  .object(inspirationFieldsShape)
+  .object({ ...inspirationFieldsShape, seen: seenValuesSchema })
   .strict()
   .partial()
   .refine(hasAnyField, { message: NOTHING_CHANGED_MESSAGE })

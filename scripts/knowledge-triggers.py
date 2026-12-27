@@ -19,7 +19,8 @@ moments it applies to, and `check` refuses an entry that declares none:
         - 'FunctionThrottledError'
     ---
 
-`paths` are globs matched against the file a Write or an Edit targets: `**`
+`paths` are globs matched against the file a Write or an Edit targets, and after a
+Bash call against each file git holds as not committed: `**`
 crosses folders, `*` and `?` do not, and a glob matches at any folder boundary,
 so `infra/cdk/**` matches an absolute path or a worktree's copy too. `commands`
 are regular expressions searched in a Bash command after its quoted strings and

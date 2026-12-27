@@ -1,6 +1,7 @@
 import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
 
 // @FollowsBlueprint schema-table-and-input
 export const compositionTable = pgTable(
@@ -22,7 +23,9 @@ export const compositionCreateSchema = z
   .object({ id: z.guid(), title: compositionTitleSchema })
   .strict();
 
-export const compositionRenameSchema = z.object({ title: compositionTitleSchema }).strict();
+export const compositionRenameSchema = z
+  .object({ title: compositionTitleSchema, seen: seenValuesSchema.optional() })
+  .strict();
 
 export const compositionCatalogueSchema = z.object({ songId: z.guid().optional() }).strict();
 

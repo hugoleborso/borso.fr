@@ -19,3 +19,12 @@ Held by: `tasks.controller.test.ts` › keeps a task when the member it was assi
 Held by: `tasks.controller.test.ts` › keeps a task and drops its song when the song is deleted
 - Deleting the session a task names keeps the task.
 Held by: `tasks.controller.test.ts` › keeps a task and drops its session when the session is deleted
+- When two members type over one field of one task they both saw, the later one is
+  refused and its author is told. The stored value stays as it is.
+Held by: `test/two-changes-to-one-row.test.ts` › refuses the later of two changes of one field, whichever arrives first, and leaves the stored value
+- Two members who change two different fields of one task both keep their change,
+  whichever arrives first.
+Held by: `test/two-changes-to-one-row.test.ts` › keeps both changes of two different fields of $route, whichever arrives first
+- A change of a task kept with no network names what its author saw. Refused, it
+  tells its author the task and what they typed.
+Held by: `test/two-members.test.ts` › refuses the later title of a task kept with no network, and tells its author what they typed

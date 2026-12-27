@@ -211,6 +211,69 @@ describe('members controller (back-e2e)', () => {
     expect(remaining.instruments.map((row) => row.name)).toEqual(['Bass']);
   });
 
+  it('keeps the instrument each of two members gave one member, and the one each took away, whichever arrives first', async () => {
+    for (const isAdaFirst of [true, false]) {
+      await truncateAllTables(testDatabase());
+      const { app, cookieHeader, memberId } = await buildAuthenticatedApp();
+      const guitar = await createInstrument(app, cookieHeader, 'Guitar', 'harmonic');
+      const bass = await createInstrument(app, cookieHeader, 'Bass', 'harmonic');
+      const drums = await createInstrument(app, cookieHeader, 'Drums', 'percussive');
+      const voice = await createInstrument(app, cookieHeader, 'Voice', 'vocal');
+      const assign = async (instrumentIds: readonly string[], instrumentIdsSeen?: string[]) =>
+        await jsonRequest(app, `/api/members/${memberId}/instruments`, {
+          method: 'PUT',
+          body: { instrumentIds, instrumentIdsSeen },
+          cookieHeader,
+        });
+      await assign([guitar, bass]);
+      const seen = [guitar, bass];
+      const changes = [
+        [guitar, bass, drums],
+        [bass, voice],
+      ];
+      const [first = [], second = []] = isAdaFirst ? changes : changes.toReversed();
+
+      await assign(first, seen);
+      const later = await assign(second, seen);
+
+      const merged = await readJson(later, assignmentResponseSchema);
+      const listed = await readJson(
+        await jsonRequest(app, `/api/members/${memberId}/instruments`, { cookieHeader }),
+        instrumentListEnvelope,
+      );
+      expect(merged.instrumentIds.toSorted()).toEqual([bass, drums, voice].toSorted());
+      expect(listed.instruments.map((row) => row.name)).toEqual(['Bass', 'Drums', 'Voice']);
+    }
+  });
+
+  it('keeps the instrument each of two members gave one member at the same moment, and the one each took away', async () => {
+    const { app, cookieHeader, memberId } = await buildAuthenticatedApp();
+    const guitar = await createInstrument(app, cookieHeader, 'Guitar', 'harmonic');
+    const bass = await createInstrument(app, cookieHeader, 'Bass', 'harmonic');
+    const drums = await createInstrument(app, cookieHeader, 'Drums', 'percussive');
+    const voice = await createInstrument(app, cookieHeader, 'Voice', 'vocal');
+    const assign = async (instrumentIds: readonly string[], instrumentIdsSeen?: string[]) =>
+      await jsonRequest(app, `/api/members/${memberId}/instruments`, {
+        method: 'PUT',
+        body: { instrumentIds, instrumentIdsSeen },
+        cookieHeader,
+      });
+    await assign([guitar, bass]);
+    const seen = [guitar, bass];
+
+    const answers = await Promise.all([
+      assign([guitar, bass, drums], seen),
+      assign([bass, voice], seen),
+    ]);
+
+    expect(answers.map(({ status }) => status)).toEqual([200, 200]);
+    const listed = await readJson(
+      await jsonRequest(app, `/api/members/${memberId}/instruments`, { cookieHeader }),
+      instrumentListEnvelope,
+    );
+    expect(listed.instruments.map((row) => row.name)).toEqual(['Bass', 'Drums', 'Voice']);
+  });
+
   it('rejects an assignment that references an unknown instrument', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();
     const memberCreate = await jsonRequest(app, '/api/members', {

@@ -1,6 +1,8 @@
 import { IMPROVEMENT_TITLE_MAX_LENGTH } from '@domain/input-limits.core';
 import { pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+
 import { referenceSchema } from '../mcp/tool-input.schema';
 import { DEFAULT_IMPROVEMENT_KIND, IMPROVEMENT_KINDS } from '@domain/improvement.core';
 
@@ -44,7 +46,9 @@ export const improvementCreateSchema = z.object({
   kind: improvementFieldShape.kind.default(DEFAULT_IMPROVEMENT_KIND),
 });
 
-export const improvementUpdateSchema = z.object(improvementFieldShape).partial();
+export const improvementUpdateSchema = z
+  .object({ ...improvementFieldShape, seen: seenValuesSchema })
+  .partial();
 export const improvementIdParamSchema = z.object({ id: z.guid() });
 export const improvementSaveToolInputSchema = z
   .object({ improvement: referenceSchema.optional() })

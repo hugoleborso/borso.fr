@@ -3,6 +3,8 @@ import { STAGE_OBJECTS } from '@domain/stage-plot.core';
 import { DEFAULT_GEAR_STATUS, GEAR_STATUSES } from '@domain/gear-status.core';
 import { boolean, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+
 import { referenceSchema } from '../mcp/tool-input.schema';
 
 // @FollowsBlueprint schema-table-and-input
@@ -47,7 +49,10 @@ export const gearItemCreateSchema = z
   })
   .strict();
 
-export const gearItemUpdateSchema = z.object(gearItemFieldShape).strict().partial();
+export const gearItemUpdateSchema = z
+  .object({ ...gearItemFieldShape, seen: seenValuesSchema })
+  .strict()
+  .partial();
 
 export const gearItemCopySchema = z
   .object({
@@ -60,12 +65,15 @@ export const gearSessionParamSchema = z.object({ sessionId: z.guid() });
 
 export const gearItemParamSchema = z.object({ sessionId: z.guid(), id: z.guid() });
 
-export const gearItemSaveToolInputSchema = z.object({
-  session: referenceSchema,
-  item: referenceSchema.optional(),
+export const gearItemSeenToolInputSchema = z.object({
   label: gearItemFieldShape.label.optional(),
   holder: referenceSchema.nullable().optional(),
   installed: z.boolean().optional(),
+});
+export const gearItemSaveToolInputSchema = gearItemSeenToolInputSchema.extend({
+  session: referenceSchema,
+  item: referenceSchema.optional(),
+  seen: seenValuesSchema.optional(),
 });
 
 export const gearItemToolCreateSchema = z.object({ label: gearItemFieldShape.label });

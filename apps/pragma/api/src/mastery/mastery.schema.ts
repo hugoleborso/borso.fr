@@ -1,6 +1,7 @@
 import { MASTERY_SCORE_MAX, MASTERY_SCORE_MIN } from '@domain/input-limits.core';
 import { integer, pgTable, primaryKey, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
 
 // @FollowsBlueprint schema-table-and-input
 export const masteryDefaultTable = pgTable(
@@ -39,6 +40,7 @@ export const masteryDefaultRowSchema = z.object({
   memberId: z.guid(),
   instrumentId: z.guid(),
   score: masteryScoreSchema,
+  seen: seenValuesSchema.optional(),
 });
 
 export const masteryOverrideRowSchema = z.object({
@@ -46,6 +48,7 @@ export const masteryOverrideRowSchema = z.object({
   instrumentId: z.guid(),
   songId: z.guid(),
   score: masteryScoreSchema,
+  seen: seenValuesSchema.optional(),
 });
 
 export const masteryDefaultPathSchema = z.object({

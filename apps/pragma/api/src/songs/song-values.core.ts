@@ -1,6 +1,5 @@
-import { withoutSpotifyAnswers } from '@domain/source-track.core';
+import { resolveSavedDuration, withoutSpotifyAnswers } from '@domain/source-track.core';
 import type { z } from 'zod';
-import { resolveSavedDuration } from './song-source-tracks.core';
 import type { SongInsertShape } from './song-row.repository';
 import type { songCreateInputSchema } from './songs.schema';
 import type { DatedSpotifyTrack } from './spotify.core';

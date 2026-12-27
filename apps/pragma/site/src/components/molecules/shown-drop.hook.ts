@@ -1,7 +1,8 @@
 import type { DragEndEvent } from '@dnd-kit/core';
 import { useState } from 'react';
 import { projectOrder } from './energy-curve.utils';
-import { type Drop, isSameOrder, selectShown } from './shown-drop.utils';
+import { isSameOrder } from '@domain/setlist-order.core';
+import { type Drop, selectShown } from './shown-drop.utils';
 
 /**
  * @Blueprint hook-shown-until-the-source-answers

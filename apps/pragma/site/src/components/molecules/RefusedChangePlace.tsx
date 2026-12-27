@@ -12,10 +12,10 @@ export function RefusedChangePlace({ change }: RefusedChangePlaceProps): JSX.Ele
   const { t } = useTranslation();
   const section = t(selectSectionLabelKey(change.root));
   const deletion = change.isDeletion ? t('common.delete') : null;
-  const detail = change.deleted === null ? deletion : change.deleted.name;
+  const details = change.deleted === null ? [change.name, deletion] : [change.deleted.name];
   return (
     <span className="font-medium text-ink wrap-anywhere">
-      {[section, detail].filter((part) => part !== null).join(' · ')}
+      {[section, ...details].filter((part) => part != null).join(' · ')}
     </span>
   );
 }

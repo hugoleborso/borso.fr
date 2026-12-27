@@ -83,6 +83,9 @@ export function buildSongsRouter() {
         if (updatedSong.kind === 'holds-source-tracks') {
           return context.json({ error: 'song-holds-source-tracks' }, 400);
         }
+        if (updatedSong.kind === 'source-tracks-conflict') {
+          return context.json({ error: updatedSong.kind }, 409);
+        }
         if (updatedSong.kind === 'deezer-track-taken') {
           return context.json(
             {

@@ -33,8 +33,8 @@ export function buildMasteryRouter() {
       return context.json({ defaults });
     })
     .put('/defaults', zValidator('json', masteryDefaultRowSchema), async (context) => {
-      const row = context.req.valid('json');
-      await saveMasteryDefault(row);
+      const { seen, ...row } = context.req.valid('json');
+      await saveMasteryDefault({ ...row, seen });
       return context.json(row);
     })
     .delete(
@@ -64,8 +64,8 @@ export function buildMasteryRouter() {
       return context.json({ changes });
     })
     .put('/overrides', zValidator('json', masteryOverrideRowSchema), async (context) => {
-      const row = context.req.valid('json');
-      await saveMasteryOverride(row, readNow());
+      const { seen, ...row } = context.req.valid('json');
+      await saveMasteryOverride({ ...row, seen }, readNow());
       return context.json(row);
     })
     .delete(

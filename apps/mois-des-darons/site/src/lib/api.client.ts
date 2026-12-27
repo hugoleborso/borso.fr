@@ -1,6 +1,7 @@
 /** @DependsOnExternal mois-des-darons-api */
 
 import type { AppRouter } from '@api/app';
+import type { CompetitionRefusalCode } from '@domain/competition-refusal-codes.types';
 import { hc } from 'hono/client';
 import {
   composeAssistantAddress,
@@ -22,10 +23,14 @@ interface Answer {
 // @FollowsBlueprint typed-api-client
 export const api = hc<AppRouter>(API_BASE, { init: { credentials: 'include' } });
 
-export async function refuseUnlessAccepted(response: Answer): Promise<void> {
+export async function refuseUnlessAccepted(
+  response: Answer,
+  acceptedRefusal?: CompetitionRefusalCode,
+): Promise<void> {
   if (response.ok) return;
   const body: unknown = await response.json().catch(() => null);
-  throw new ApiError(response.status, readFailureCode(body));
+  const code = readFailureCode(body);
+  if (code !== acceptedRefusal) throw new ApiError(response.status, code);
 }
 
 export function getPortraitAddress(member: PortraitOwner): string | null {

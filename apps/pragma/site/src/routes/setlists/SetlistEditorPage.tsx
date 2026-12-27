@@ -166,7 +166,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
     <section
       ref={isLineupShown ? headerFold.followList : undefined}
       data-fits-screen={viewChoice.view === 'lineup' ? true : undefined}
-      className="flex max-w-[960px] flex-col px-4 pt-1 pb-4 low-phone-with-strip:pt-0 low-phone-with-strip:pb-0 data-[fits-screen]:min-h-0 data-[fits-screen]:flex-1 data-[fits-screen]:pb-0 sm:px-9 sm:py-7"
+      className="flex max-w-[960px] flex-col px-4 pt-1 pb-4 low-phone:pt-0 low-phone-with-strip:pb-0 data-[fits-screen]:min-h-0 data-[fits-screen]:flex-1 data-[fits-screen]:pb-0 sm:px-9 sm:py-7"
     >
       <PageHeader
         back={{ to: header.backTo, label: backLabel }}

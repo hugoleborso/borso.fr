@@ -10,7 +10,7 @@ Pick the tier on evidence, before the work starts. `scripts/hooks/checks/agent-a
 
 ## Size it first
 
-Answer all five by looking. A guessed blast radius picks the wrong tier.
+Answer all six by looking.
 
 | Axis | Question | How to answer it |
 | --- | --- | --- |
@@ -19,6 +19,7 @@ Answer all five by looking. A guessed blast radius picks the wrong tier.
 | Precedent | Does a blueprint cover every layer this touches? | `scripts/blueprint.sh list`, then `show <layer>` |
 | Reversibility | Does it touch a schema, a shared construct, a secret, prod infrastructure? | A migration, `infra/shared/`, or an ADR trigger of Tier 2 |
 | Proof | What would convince you it works? | A unit test, a browser pass, a device pass, or nothing available |
+| Neighbours | Does another branch rewrite these files? | `git diff --stat origin/main...origin/<branch> -- apps/<app>` per unmerged branch. The spec names that branch, so the plan gets a slice joining them |
 
 ## The tiers
 
@@ -44,16 +45,16 @@ Tiers 0 and 1 have no spec walk, so ask what is open, then the go of `/specifica
 
 ## Escalate when you find out you were wrong
 
-Sizing happens before the work, so it is sometimes wrong. Each signal means stop and route again.
+Each signal means stop and route again.
 
 - A fourth file you did not predict: Tier 0 becomes Tier 1.
 - Code you cannot write without a decision the user has not made: before the go, any tier becomes Tier 2. After it, decide and write it under *Decided after the go*.
 - The same edit needed in another application: Tier 3.
 - A gate failing for a reason unrelated to your change: its own task in the list, sized at its own tier. Folding it into the current task hides it.
-- A Tier 2 whose spec resolves to "add the field and render it" is a Tier 1. Drop the ceremony.
+- A Tier 2 whose spec resolves to "add the field and render it" is a Tier 1. Drop the rest.
 
-A feature is one branch and one pull request at every tier. Slices are commits on that branch. The operator rejected the seven stacked pull requests of PR #216 for that reason.
+A feature is one branch and one pull request at every tier. Slices are commits on that branch. The operator rejected the stacked pull requests of PR #216.
 
 ## Write the task list
 
-Create the tasks of the tier before starting, and say which tier and why in one sentence. Written down, a wrong tier shows later.
+Create the tasks of the tier before starting, and say which tier and why in one sentence.

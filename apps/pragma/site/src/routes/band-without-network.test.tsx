@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { BAND_COLLECTION_NAMES } from '@domain/read-group.core';
+import { BAND_COLLECTION_NAMES, type BandCollectionName } from '@domain/read-group.core';
 import { dehydrate, hashKey, QueryClientProvider } from '@tanstack/react-query';
 import {
   type PersistedClient,
@@ -10,7 +10,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite
 import { App } from '../App';
 import { i18next } from '../i18n/i18n.setup';
 import { bandRowsStorage } from '../lib/band/band-rows.adapter';
-import { bandListKey, readBandListName } from '../lib/band/band-lists.core';
+import { bandListKey, fillFieldsAddedSince, readBandListName } from '../lib/band/band-lists.core';
 import {
   changeBand,
   readBand,
@@ -238,13 +238,14 @@ function addLaterConcert(disk: string): string {
   return JSON.stringify(copy);
 }
 
-function listSongsKeptBeforeSourceTracks(): object[] {
-  const songs: unknown = Reflect.get(readBody('/api/songs') ?? {}, 'songs');
-  return [songs].flat().map((song) => {
-    const kept: Record<string, unknown> = { ...Object(song) };
-    delete kept.sourceTracks;
-    return kept;
+function readKeptBeforeFills(name: BandCollectionName, path: string, field: string): object {
+  const added = Object.keys(fillFieldsAddedSince(name, {}));
+  const rows: unknown = Reflect.get(readBody(path) ?? {}, field);
+  const kept = [rows].flat().map((row) => {
+    const fields = Object.entries(Object(row)).filter(([key]) => !added.includes(key));
+    return Object.fromEntries(fields);
   });
+  return { [field]: kept };
 }
 
 function buildCopyOfEarlierVersion(): string {
@@ -253,19 +254,20 @@ function buildCopyOfEarlierVersion(): string {
     const own = [rows].flat().filter((row) => Object(row).setlistId === CONCERT_SETLIST);
     return { [name]: own };
   };
-  const setlists: unknown = Reflect.get(readBody('/api/setlists') ?? {}, 'setlists');
-  const setlist: unknown = [setlists].flat().find((row) => Object(row).id === CONCERT_SETLIST);
+  const setlists = readKeptBeforeFills('setlists', '/api/setlists', 'setlists');
+  const listed: unknown = Reflect.get(setlists, 'setlists');
+  const setlist: unknown = [listed].flat().find((row) => Object(row).id === CONCERT_SETLIST);
   const client = createIsolatedQueryClient();
   const reads = [
     { queryKey: ['auth', 'session'], data: { authenticated: true } },
-    { queryKey: ['songs', 'list'], data: { songs: listSongsKeptBeforeSourceTracks() } },
+    { queryKey: ['songs', 'list'], data: readKeptBeforeFills('songs', '/api/songs', 'songs') },
     { queryKey: ['members', 'list'], data: readBody('/api/members') },
     { queryKey: ['instruments', 'list'], data: readBody('/api/instruments') },
     { queryKey: ['transition-comments', 'list'], data: readBody('/api/transition-comments') },
     { queryKey: ['me', 'profile'], data: readBody('/api/me') },
     { queryKey: ['spotify', 'connection'], data: readBody('/api/spotify/connection') },
     { queryKey: ['sessions', 'list'], data: readBody('/api/sessions') },
-    { queryKey: ['setlists', 'list'], data: readBody('/api/setlists') },
+    { queryKey: ['setlists', 'list'], data: setlists },
     { queryKey: ['setlists', 'detail', CONCERT_SETLIST], data: { setlist } },
     {
       queryKey: ['setlists', 'entries', CONCERT_SETLIST],
@@ -484,6 +486,15 @@ describe('the band on a phone that signed in, then lost the network', () => {
       [],
       [],
     ]);
+  });
+
+  it('shows the setlists an earlier version kept before a setlist had a playlist', async () => {
+    await bandRowsStorage.removeItem(PERSISTED_CACHE_KEY);
+    localStorage.setItem(PERSISTED_CACHE_KEY, buildCopyOfEarlierVersion());
+    await openOffline(SETLIST_ADDRESS);
+    expect(document.body.textContent).toContain('Dreams');
+    const kept = readBand().collections.setlists.toArray;
+    expect(kept.map(({ spotifyPlaylist }) => spotifyPlaylist)).toEqual([null, null]);
   });
 
   it.each([
