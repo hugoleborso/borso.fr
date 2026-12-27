@@ -61,8 +61,6 @@ export interface HookOutcome {
 
 export const PASS: Verdict = { kind: 'pass' };
 
-export const VALIDATORS: ReadonlySet<string> = new Set(['technical-validator', 'visual-validator']);
-
 export const ACTED: Verdict = { kind: 'pass', acted: true };
 
 export function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
