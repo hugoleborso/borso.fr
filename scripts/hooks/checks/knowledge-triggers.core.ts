@@ -153,11 +153,6 @@ function readOutput(input: HookInput): string {
   return response === null ? '' : truncateOutput(response);
 }
 
-function isOutputTool(input: HookInput, tool: string): boolean {
-  if (input.hook_event_name === 'PostToolUse') return tool === 'Bash' || tool.startsWith('mcp__');
-  return input.hook_event_name === 'PostToolUseFailure' && tool === 'Bash';
-}
-
 function selectMoment(input: HookInput): Moment | null {
   const tool = String(input.tool_name);
   const toolInput = input.tool_input ?? {};
@@ -170,7 +165,6 @@ function selectMoment(input: HookInput): Moment | null {
   if (input.hook_event_name === 'PreToolUse') {
     return { kind: 'commands', subjects: [firstPresent(toolInput['command'])] };
   }
-  if (!isOutputTool(input, tool)) return null;
   if (/\.md\b/u.test(jqToString(input.tool_input ?? null))) return null;
   return { kind: 'output', subjects: [readOutput(input)] };
 }

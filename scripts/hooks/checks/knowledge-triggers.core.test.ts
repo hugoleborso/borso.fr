@@ -3,7 +3,9 @@ import type { CommandResult, HookInput, HookWorld } from '../check.core.ts';
 import { PASS } from '../check.core.ts';
 import {
   knowledgeTriggersBeforeTool as knowledgeTriggers,
+  knowledgeTriggersAfterTool,
   knowledgeTriggersOnChangedFiles,
+  knowledgeTriggersOnFailure,
   parseLookup,
   renderKnowledgeContext,
   toJavaScriptPattern,
@@ -335,14 +337,14 @@ describe('knowledgeTriggers, the moments it reads', () => {
     const mcp = printed('UPLOADS_BUCKET not set', { tool_name: 'mcp__github__get_job_logs' });
 
     expect(contextOf(mcp)).toContain('uploads.md');
-    expect(contextOf({ ...mcp, hook_event_name: 'PostToolUseFailure' })).toBeNull();
+    expect(knowledgeTriggersOnFailure.tools?.test('mcp__github__get_job_logs')).toBe(false);
   });
 
-  it('reads what no other tool printed, and no call without a tool name', () => {
-    const { tool_name: _toolName, ...nameless } = printed('UPLOADS_BUCKET not set');
-
-    expect(contextOf(printed('UPLOADS_BUCKET not set', { tool_name: 'Read' }))).toBeNull();
-    expect(contextOf(nameless)).toBeNull();
+  it('listens to what Bash and an MCP server print, and to no other tool', () => {
+    const listened = ['Bash', 'mcp__x', 'Read', 'Write', 'BashOutput'].filter((tool) =>
+      knowledgeTriggersAfterTool.tools?.test(tool),
+    );
+    expect(listened).toEqual(['Bash', 'mcp__x']);
   });
 
   it('skips output read from a markdown document, which only quotes the error', () => {
@@ -376,16 +378,6 @@ describe('knowledgeTriggers, the moments it reads', () => {
 
     expect(contextOf(printed(long))).toContain('browser.md');
     expect(contextOf(printed(long))).toContain('uploads.md');
-  });
-
-  it('reads nothing for another tool or another event, and touches nothing', () => {
-    const fake = createWorld();
-
-    expect(knowledgeTriggers.run({ hook_event_name: 'PreToolUse' }, fake.world)).toBe(PASS);
-    expect(knowledgeTriggers.run({ hook_event_name: 'Stop', tool_name: 'Bash' }, fake.world)).toBe(
-      PASS,
-    );
-    expect(fake.calls).toEqual([]);
   });
 });
 
