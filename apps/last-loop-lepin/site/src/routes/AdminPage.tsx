@@ -44,6 +44,10 @@ import { countStandingRunners } from '../lib/runner-status.utils';
 
 const EMPTY_RANKED: readonly RankedRunnerDto[] = [];
 
+type FailureOnPage =
+  | { readonly place: 'sign-out' }
+  | { readonly place: 'race' | 'punch'; readonly message: AdminErrorMessage };
+
 interface EditionTabProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
@@ -51,6 +55,8 @@ interface EditionTabProps {
   readonly now: Date;
   readonly signedInEmail: string;
   readonly isFinishPrompted: boolean;
+  readonly punchFailure: AdminErrorMessage | null;
+  readonly onPunchFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint component-lookup-table
@@ -60,9 +66,16 @@ const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) =>
   ),
   registrations: ({ edition, locale }) => <RegistrationsPanel edition={edition} locale={locale} />,
   runners: ({ edition }) => <RunnerAdminPanel edition={edition} />,
-  punch: ({ edition, ranked, now, isFinishPrompted }) => (
+  punch: ({ edition, ranked, now, isFinishPrompted, punchFailure, onPunchFailureChange }) => (
     <div className="contents short:*:gap-0.5" data-hides-bottom-navigation>
-      <PunchPanel edition={edition} ranked={ranked} now={now} isFinishPrompted={isFinishPrompted} />
+      <PunchPanel
+        edition={edition}
+        ranked={ranked}
+        now={now}
+        isFinishPrompted={isFinishPrompted}
+        failure={punchFailure}
+        onFailureChange={onPunchFailureChange}
+      />
     </div>
   ),
   'did-not-finish': ({ edition, ranked, isFinishPrompted }) => (
@@ -79,7 +92,7 @@ export function AdminPage() {
   const account = signedIn.data?.account ?? null;
   const isOrganiser = account?.isOrganiser ?? false;
   const [chosenTab, setTab] = useState<AdminTabName | null>(null);
-  const [raceFailure, setRaceFailure] = useState<AdminErrorMessage | null>(null);
+  const [latestFailure, setLatestFailure] = useState<FailureOnPage | null>(null);
   const currentEdition = useCurrentEdition();
   const edition = currentEdition.data?.edition ?? null;
   const tab = chosenTab ?? selectOpeningAdminTab(edition);
@@ -92,10 +105,20 @@ export function AdminPage() {
     rankedWithRelays.length,
     countStandingRunners(rankedWithRelays),
   );
+  const raceFailure = latestFailure?.place === 'race' ? latestFailure.message : null;
+  const punchFailure = latestFailure?.place === 'punch' ? latestFailure.message : null;
   const failureOutsidePrompt = editionNeedingFinish === null ? raceFailure : null;
   const isPasswordResetOnly = isPasswordResetAlone(tab, edition !== null);
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
   const now = new Date(nowMs);
+
+  function showRaceFailure(message: AdminErrorMessage | null): void {
+    setLatestFailure(message === null ? null : { place: 'race', message });
+  }
+
+  function showPunchFailure(message: AdminErrorMessage | null): void {
+    setLatestFailure(message === null ? null : { place: 'punch', message });
+  }
 
   return (
     <>
@@ -125,7 +148,7 @@ export function AdminPage() {
                 )}
                 onClick={() => {
                   setTab(entry.name);
-                  setRaceFailure(null);
+                  setLatestFailure(null);
                 }}
               >
                 {t(entry.labelKey)}
@@ -134,11 +157,16 @@ export function AdminPage() {
             <OrganiserSignOutButton
               isPending={signOut.isPending}
               onSignOut={() => {
-                signOut.mutate();
+                setLatestFailure(null);
+                signOut.mutate(undefined, {
+                  onError: () => {
+                    setLatestFailure({ place: 'sign-out' });
+                  },
+                });
               }}
             />
           </nav>
-          <Show when={signOut.isError}>
+          <Show when={latestFailure?.place === 'sign-out'}>
             <ErrorText>{t('registration.error.generic')}</ErrorText>
           </Show>
           {listPresent(editionNeedingFinish).map((closingEdition) => (
@@ -147,7 +175,7 @@ export function AdminPage() {
               edition={closingEdition}
               totalRunners={rankedWithRelays.length}
               failure={raceFailure}
-              onFailureChange={setRaceFailure}
+              onFailureChange={showRaceFailure}
             />
           ))}
 
@@ -157,7 +185,7 @@ export function AdminPage() {
               locale={i18n.language}
               now={now}
               failure={failureOutsidePrompt}
-              onFailureChange={setRaceFailure}
+              onFailureChange={showRaceFailure}
             />
           </Show>
 
@@ -183,6 +211,8 @@ export function AdminPage() {
                   now={now}
                   signedInEmail={account?.email ?? ''}
                   isFinishPrompted={editionNeedingFinish !== null}
+                  punchFailure={punchFailure}
+                  onPunchFailureChange={showPunchFailure}
                 />
               );
             }),

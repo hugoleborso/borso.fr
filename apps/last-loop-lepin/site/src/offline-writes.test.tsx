@@ -7,7 +7,7 @@ import french from './i18n/fr.json';
 import { i18next } from './i18n/i18n';
 import { editionKeys } from './lib/queries/editions';
 import { queryClient } from './lib/query-client.setup';
-import type { RaceEditionDto, RankedRunnerDto } from './lib/race.types';
+import type { RaceEditionDto, RankedRunnerDto, RegistrationDto } from './lib/race.types';
 
 vi.mock('./components/organisms/CourseMap', () => ({ CourseMap: () => null }));
 vi.mock('./lib/text-room.adapter', () => ({
@@ -71,10 +71,41 @@ const PUNCH = {
   voidedAt: null,
 };
 
+const UNSIGNED_REGISTRATION: RegistrationDto = {
+  requestId: 'r1',
+  editionSlug: SLUG,
+  kind: 'solo',
+  role: 'solo',
+  status: 'holding',
+  rank: 1,
+  waitlistPosition: null,
+  deadline: fromNow(48),
+  requestedAt: fromNow(-1),
+  paymentStatus: 'unpaid',
+  paymentMethod: 'transfer',
+  paymentReference: '3L-7K2Q',
+  transferDeclaredAt: null,
+  paidAt: null,
+  paymentInstructions: {
+    amountCents: 4_000,
+    iban: 'FR7630006000011234567890189',
+    reference: '3L-7K2Q',
+    weroHandle: null,
+    deadline: fromNow(48),
+  },
+  amountDueCents: 4_000,
+  bibLabel: null,
+  runnerSlug: null,
+  whatsappUrl: null,
+  team: null,
+  waiver: { currentVersion: '2027-01', acceptedVersion: null, acceptedAt: null },
+};
+
 interface World {
   readonly edition: RaceEditionDto;
   readonly isOrganiser: boolean;
   readonly ranked: readonly RankedRunnerDto[];
+  readonly registration?: RegistrationDto;
 }
 
 const RACE_DAY: World = { edition: LIVE_EDITION, isOrganiser: true, ranked: [RACING_RUNNER] };
@@ -95,7 +126,7 @@ function answerFor(pathname: string, world: World): unknown {
         isOrganiser: world.isOrganiser,
       },
     },
-    '/api/me/registration': { registration: null },
+    '/api/me/registration': { registration: world.registration ?? null },
     [`/api/editions/${SLUG}/runners`]: { runners: [RACING_RUNNER.runner] },
     [`/api/editions/${SLUG}/runners/alice/punches`]: { punches: [PUNCH] },
     [`/api/follows/${SLUG}`]: { runnerSlugs: [] },
@@ -302,5 +333,92 @@ describe('a write the network refuses', () => {
     expect((await sheet.findByRole('alert')).textContent).toBe(french.follow.failed);
     await userEvent.click(star());
     expect(sheet.queryByRole('alert')).toBeNull();
+  });
+
+  it('opens the follow sheet without the failure of a follow pressed in the list', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/', { ...RACE_DAY, isOrganiser: false });
+    await userEvent.click(await screen.findByRole('tab', { name: 'Coureurs' }));
+    await tap('Suivre Alice');
+    await loseNetwork();
+    expect(await readAlert()).toBe(french.follow.failed);
+    await tap(french.follow.sheet.open);
+    await screen.findByRole('dialog');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says in the follow sheet that a follow still leaving when it opened failed', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/', { ...RACE_DAY, isOrganiser: false });
+    await userEvent.click(await screen.findByRole('tab', { name: 'Coureurs' }));
+    await tap('Suivre Alice');
+    await tap(french.follow.sheet.open);
+    await loseNetwork();
+    const sheet = within(await screen.findByRole('dialog'));
+    expect((await sheet.findByRole('alert')).textContent).toBe(french.follow.failed);
+  });
+
+  it('shows one failure at a time to an organiser, the latest', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', {
+      ...RACE_DAY,
+      ranked: [RUNNER_OUT],
+    });
+    await tap(french.admin.finish.action);
+    await loseNetwork();
+    expect(await readAlert()).toBe(NO_CONNECTION);
+    await tap(french.admin.lock.submit);
+    await loseNetwork();
+    expect(await readAlert()).toBe(GENERIC_FAILURE);
+    await tap(french.admin.finish.action);
+    await loseNetwork();
+    expect(await readAlert()).toBe(NO_CONNECTION);
+  });
+
+  it('replaces the failure of a punch with the one of the sign-out that follows', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', RACE_DAY);
+    await tap(french.admin.tab.punch);
+    await tap(/^Pointer .*Alice$/);
+    await loseNetwork();
+    expect(await readAlert()).toBe(NO_CONNECTION);
+    await tap(french.admin.lock.submit);
+    await loseNetwork();
+    expect(await readAlert()).toBe(GENERIC_FAILURE);
+  });
+
+  it('says beside « Signer » that the waiver was not signed, until the next try', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/paiement', {
+      edition: SETUP_EDITION,
+      isOrganiser: false,
+      ranked: [],
+      registration: UNSIGNED_REGISTRATION,
+    });
+    const openTab = async (name: RegExp) =>
+      userEvent.click(await screen.findByRole('tab', { name }));
+    await openTab(new RegExp(french.payment['waiver-tab']));
+    await userEvent.click(screen.getByRole('checkbox'));
+    await tap(french.payment.sign);
+    await loseNetwork();
+    const panel = () => within(screen.getByRole('tabpanel'));
+    expect((await panel().findByRole('alert')).textContent).toBe(GENERIC_FAILURE);
+    expect(screen.getAllByRole('alert')).toHaveLength(1);
+    await openTab(new RegExp(french.payment.transfer));
+    expect(await readAlert()).toBe(GENERIC_FAILURE);
+    await openTab(new RegExp(french.payment['waiver-tab']));
+    await tap(french.payment.sign);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says beside « Retirer mon inscription » that the withdrawal failed, not beside « Signer »', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/paiement', {
+      edition: SETUP_EDITION,
+      isOrganiser: false,
+      ranked: [],
+      registration: UNSIGNED_REGISTRATION,
+    });
+    await userEvent.click(
+      await screen.findByRole('tab', { name: new RegExp(french.payment['waiver-tab']) }),
+    );
+    await tap(french.payment.withdraw);
+    await loseNetwork();
+    expect(await readAlert()).toBe(GENERIC_FAILURE);
+    expect(within(screen.getByRole('tabpanel')).queryByRole('alert')).toBeNull();
   });
 });

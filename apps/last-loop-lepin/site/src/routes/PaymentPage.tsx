@@ -44,6 +44,11 @@ const ID_PREFIX = 'payment';
 
 type PaymentTab = 'transfer' | 'waiver';
 
+interface ActionFailure {
+  readonly action: 'sign' | 'withdraw';
+  readonly key: RegistrationErrorKey;
+}
+
 // @FollowsBlueprint route-list-page
 export function PaymentPage() {
   const { t, i18n } = useTranslation();
@@ -57,25 +62,29 @@ export function PaymentPage() {
   const acceptWaiver = useAcceptWaiver();
   const [selectedTab, setSelectedTab] = useState<PaymentTab>('transfer');
   const [hasTickedWaiver, setHasTickedWaiver] = useState(false);
-  const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
+  const [failure, setFailure] = useState<ActionFailure | null>(null);
   const [declareFailure, setDeclareFailure] = useState<RegistrationErrorKey | null>(null);
   const myRegistration = registration.data?.registration ?? null;
-
-  function reportFailure(error: unknown): void {
-    setFailure(selectRegistrationErrorKey(error));
-  }
 
   function withdrawAfterConfirmation(): void {
     const isConfirmed = globalThis.confirm(t('payment.confirm-withdraw'));
     for (const slug of listWhen(isConfirmed, editionSlug)) {
       setFailure(null);
-      withdraw.mutate(slug, { onError: reportFailure });
+      withdraw.mutate(slug, {
+        onError: (error) => {
+          setFailure({ action: 'withdraw', key: selectRegistrationErrorKey(error) });
+        },
+      });
     }
   }
 
   function renderRegistration(current: RegistrationDto) {
     const step = selectRegistrationStep(current.status);
     const view = selectPaymentView(current);
+    const isWaiverShown =
+      view === 'waiver' || (view === 'transfer-and-waiver' && selectedTab === 'waiver');
+    const isSaidBesideSign = failure?.action === 'sign' && isWaiverShown;
+    const failureKey = failure?.key ?? null;
     const place = view === 'transfer-and-waiver' ? 'tab' : 'page';
     const transfer = (
       <>
@@ -126,11 +135,16 @@ export function PaymentPage() {
         isTicked={hasTickedWaiver}
         onTickedChange={setHasTickedWaiver}
         isSigning={acceptWaiver.isPending}
+        failure={isSaidBesideSign ? failureKey : null}
         onSign={() => {
           setFailure(null);
           acceptWaiver.mutate(
             { editionSlug, textVersion: current.waiver.currentVersion },
-            { onError: reportFailure },
+            {
+              onError: (error) => {
+                setFailure({ action: 'sign', key: selectRegistrationErrorKey(error) });
+              },
+            },
           );
         }}
       />
@@ -182,7 +196,7 @@ export function PaymentPage() {
           <ShrinkingGap />
           <MonoNote tracking="wide">{t('payment.waiver-signed')}</MonoNote>
         </Show>
-        {listPresent(failure).map((key) => (
+        {listPresent(isSaidBesideSign ? null : failureKey).map((key) => (
           <ErrorText key={key}>{t(key)}</ErrorText>
         ))}
         <ShrinkingGap />

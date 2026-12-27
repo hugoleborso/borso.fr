@@ -15,12 +15,23 @@ export type AdminErrorKey =
   | 'admin.setup.invalid-input-detail'
   | 'admin.setup.ends-before-start'
   | 'admin.setup.delete-locked'
+  | 'admin.setup.edit-locked'
   | 'admin.runners.slug-taken'
   | 'admin.runners.bib-taken'
   | 'admin.runners.photo-type-rejected'
   | 'admin.runners.photo-too-large'
   | 'admin.runners.upload-failed'
   | 'admin.punch.already-punched'
+  | 'admin.punch.already-out'
+  | 'admin.punch.loop-not-started'
+  | 'admin.punch.punch-gone'
+  | 'admin.punch.runner-not-in-edition'
+  | 'admin.punch.station-gone'
+  | 'admin.session-expired'
+  | 'admin.organisers-only'
+  | 'registration.error.edition-not-found'
+  | 'registration.error.generic'
+  | 'self-punch.rejected.race-finished'
   | 'self-punch.no-connection'
   | 'common.error-detail';
 
@@ -50,7 +61,34 @@ function readErrorDetail(error: unknown): string {
   return '';
 }
 
-function fallbackMessage(error: unknown): AdminErrorMessage {
+const KEY_BY_REFUSAL_CODE: ReadonlyMap<string, AdminErrorKey> = new Map<string, AdminErrorKey>([
+  ['race-not-started', 'admin.punch.loop-not-started'],
+  ['race-finished', 'self-punch.rejected.race-finished'],
+  ['already-punched-this-loop', 'admin.punch.already-punched'],
+  ['already-out', 'admin.punch.already-out'],
+  ['runner-not-in-race', 'admin.punch.runner-not-in-edition'],
+  ['unknown-station', 'admin.punch.station-gone'],
+  ['punch-not-found', 'admin.punch.punch-gone'],
+  ['passage-not-found', 'admin.punch.punch-gone'],
+  ['edition-not-found', 'registration.error.edition-not-found'],
+  ['edition-already-started', 'admin.setup.edit-locked'],
+  ['sign-in-required', 'admin.session-expired'],
+  ['organiser-required', 'admin.organisers-only'],
+]);
+
+const refusalBodySchema = z.object({ error: z.string() });
+
+function selectRefusalKey(body: unknown): AdminErrorKey | undefined {
+  const refusal = refusalBodySchema.safeParse(body);
+  return refusal.success ? KEY_BY_REFUSAL_CODE.get(refusal.data.error) : undefined;
+}
+
+function fallbackMessage(error: unknown, runnerName = ''): AdminErrorMessage {
+  if (error instanceof ApiError) {
+    return buildMessage(selectRefusalKey(error.body) ?? 'registration.error.generic', {
+      name: runnerName,
+    });
+  }
   if (error instanceof TypeError) return buildMessage('self-punch.no-connection');
   return buildMessage('common.error-detail', { detail: readErrorDetail(error) });
 }
@@ -72,11 +110,13 @@ function readStatus(error: unknown): number | null {
  * @Blueprint core-error-to-key
  * @BlueprintName Core Error To Translation Key
  * @BlueprintUsage Use for turning a thrown value into the message a screen shows, without putting a status code in a component.
- * @BlueprintDescription Takes `unknown`, narrows it with `instanceof ApiError` rather than a type assertion, and returns an `AdminErrorMessage` whose `key` is one of a closed union of translation keys plus the interpolation parameters that key needs. Every path ends in a message, because anything unnamed falls through to `fallbackMessage`, which names a missing connection for the `TypeError` a refused `fetch` throws and otherwise carries the error's own text under `common.error-detail`. The parameters object is always complete, so a component never has to check which fields a given key uses.
+ * @BlueprintDescription Takes `unknown`, narrows it with `instanceof ApiError` rather than a type assertion, and returns an `AdminErrorMessage` whose `key` is one of a closed union of translation keys plus the interpolation parameters that key needs. Every path ends in a message, because anything unnamed falls through to `fallbackMessage`, which names the refusal code of an `ApiError`, or says a generic sentence for a code it does not know, names a missing connection for the `TypeError` a refused `fetch` throws, and otherwise carries the error's own text under `common.error-detail`. The parameters object is always complete, so a component never has to check which fields a given key uses.
  */
 export function selectEditionWriteError(error: unknown): AdminErrorMessage {
   if (!(error instanceof ApiError)) return fallbackMessage(error);
-  if (error.status === CONFLICT_STATUS) return buildMessage('admin.setup.slug-taken');
+  if (error.status === CONFLICT_STATUS) {
+    return buildMessage(selectRefusalKey(error.body) ?? 'admin.setup.slug-taken');
+  }
   if (error.status !== BAD_REQUEST_STATUS) return fallbackMessage(error);
   if (endsBeforeStartBodySchema.safeParse(error.body).success) {
     return buildMessage('admin.setup.ends-before-start');
@@ -119,5 +159,5 @@ export function selectPunchError(error: unknown, runnerName: string): AdminError
   if (readStatus(error) === CONFLICT_STATUS) {
     return buildMessage('admin.punch.already-punched', { name: runnerName });
   }
-  return fallbackMessage(error);
+  return fallbackMessage(error, runnerName);
 }

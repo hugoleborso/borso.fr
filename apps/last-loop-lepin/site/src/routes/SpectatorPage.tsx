@@ -232,6 +232,7 @@ export function SpectatorPage() {
                       focusedSlug={focusedRunner?.runner.slug ?? null}
                       onPick={setChosenSlug}
                       onOpenSheet={() => {
+                        if (toggleFollow.isError) toggleFollow.reset();
                         setIsFollowSheetOpen(true);
                       }}
                     />

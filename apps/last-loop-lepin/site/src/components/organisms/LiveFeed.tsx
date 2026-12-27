@@ -95,7 +95,7 @@ export function LiveFeed({ entries, followedSlugs }: LiveFeedProps) {
                     DOT_CLASS_BY_KIND[entry.kind],
                   )}
                 />
-                <span className="min-w-0 text-[14px]">
+                <span className="min-w-0 break-words text-[14px]">
                   <b>{who}</b> {what}
                 </span>
               </li>

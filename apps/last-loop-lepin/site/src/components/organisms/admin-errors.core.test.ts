@@ -39,8 +39,24 @@ describe('selectEditionWriteError', () => {
     ).toBe('admin.setup.ends-before-start');
   });
 
-  it('reports the error message for an API failure it does not name', () => {
-    expect(selectEditionWriteError(new ApiError(500, null)).key).toBe('common.error-detail');
+  it.each([null, { error: 'not-a-known-code' }, { error: { issues: [] } }])(
+    'says a sentence, and never the status, for an API failure it does not name',
+    (body) => {
+      expect(selectEditionWriteError(new ApiError(500, body))).toEqual({
+        ...EMPTY_DETAIL_MESSAGE,
+        key: 'registration.error.generic',
+      });
+    },
+  );
+
+  it.each([
+    [401, 'sign-in-required', 'admin.session-expired'],
+    [403, 'organiser-required', 'admin.organisers-only'],
+    [404, 'edition-not-found', 'registration.error.edition-not-found'],
+    [409, 'edition-already-exists', 'admin.setup.slug-taken'],
+    [409, 'edition-already-started', 'admin.setup.edit-locked'],
+  ])('names the refusal %i %s', (status, code, key) => {
+    expect(selectEditionWriteError(new ApiError(status, { error: code })).key).toBe(key);
   });
 
   it('reports the error message for any other failure', () => {
@@ -98,7 +114,7 @@ describe('selectRunnerCreateError', () => {
   });
 
   it('reports the error message otherwise', () => {
-    expect(selectRunnerCreateError(new ApiError(500, null)).key).toBe('common.error-detail');
+    expect(selectRunnerCreateError(new Error('nope')).key).toBe('common.error-detail');
   });
 
   it('names the format a photo was refused for', () => {
@@ -131,6 +147,22 @@ describe('selectPunchError', () => {
 
   it('reports the error message otherwise', () => {
     expect(selectPunchError(new Error('offline'), 'Alice').key).toBe('common.error-detail');
+  });
+
+  it.each([
+    [400, 'race-not-started', 'admin.punch.loop-not-started'],
+    [400, 'race-finished', 'self-punch.rejected.race-finished'],
+    [400, 'already-punched-this-loop', 'admin.punch.already-punched'],
+    [400, 'already-out', 'admin.punch.already-out'],
+    [400, 'runner-not-in-race', 'admin.punch.runner-not-in-edition'],
+    [400, 'unknown-station', 'admin.punch.station-gone'],
+    [404, 'punch-not-found', 'admin.punch.punch-gone'],
+    [404, 'passage-not-found', 'admin.punch.punch-gone'],
+  ])('names the refusal %i %s, with the runner', (status, code, key) => {
+    expect(selectPunchError(new ApiError(status, { error: code }), 'Alice')).toEqual({
+      key,
+      parameters: { ...EMPTY_DETAIL_MESSAGE.parameters, name: 'Alice' },
+    });
   });
 
   it('says that the connection is missing when the request never left', () => {

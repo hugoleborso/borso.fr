@@ -14,12 +14,12 @@ import {
 import { useRegisterPunch, useVoidPunch } from '../../lib/queries/punches';
 import type { RaceEditionDto, RankedRunnerDto, RunnerDto, StationDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
-import { ErrorText } from '../atoms/ErrorText';
 import { type FilterChip, FilterChips } from '../atoms/FilterChips';
 import { HeadlineTicket } from '../atoms/HeadlineTicket';
 import { Select } from '../atoms/Select';
 import { Show } from '../atoms/Show';
 import { UndoBar } from '../atoms/UndoBar';
+import { AdminFailure } from './AdminFailure';
 import { type AdminErrorMessage, selectPunchError } from './admin-errors.core';
 import { BibKeypad } from './BibKeypad';
 import {
@@ -43,7 +43,9 @@ import {
   selectRunnerBibText,
   withoutPendingPunch,
   withPendingPunch,
+  withPunchBack,
 } from './punch-panel.core';
+import { PunchModeSwitch } from './PunchModeSwitch';
 import { RaceOverBanner } from './RaceOverBanner';
 import { hasEditionEnded } from './spectator.core';
 
@@ -63,26 +65,13 @@ const TILE_CLASS_BY_TONE: Readonly<Record<PunchTileTone, string>> = {
   late: 'bg-bg-elev text-ink border-warn',
 };
 
-const MODE_BUTTON_CLASS =
-  'min-h-11 font-mono text-[12px] font-semibold uppercase tracking-[0.08em] transition-colors';
-
-const MODE_BUTTON_CLASS_BY_STATE = {
-  on: 'bg-ink text-paper',
-  off: 'bg-bg-elev text-ink',
-} as const;
-
-const PUNCH_MODES: readonly PunchMode[] = ['grid', 'keypad'];
-
-const MODE_LABEL_KEY = {
-  grid: 'admin.punch.mode-grid',
-  keypad: 'admin.punch.mode-keypad',
-} as const satisfies Readonly<Record<PunchMode, string>>;
-
 interface PunchPanelProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
   readonly now: Date;
   readonly isFinishPrompted: boolean;
+  readonly failure: AdminErrorMessage | null;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 /**
@@ -91,10 +80,16 @@ interface PunchPanelProps {
  * @BlueprintUsage Use for a panel whose controls each fire a mutation and have to look applied before the server answers.
  * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then calls the mutation, and `onError` puts the overlay back with `withoutPendingPunch`, so the optimistic state is a value rather than an effect watching the request. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. The tiles themselves come from `listPunchTiles`, a pure projection over the standings, the clock and the overlay.
  */
-export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPanelProps) {
+export function PunchPanel({
+  edition,
+  ranked,
+  now,
+  isFinishPrompted,
+  failure,
+  onFailureChange,
+}: PunchPanelProps) {
   const { t } = useTranslation();
   const [overlay, setOverlay] = useState<PunchOverlay>(EMPTY_PUNCH_OVERLAY);
-  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const [mode, setMode] = useState<PunchMode>('grid');
   const [tileFilter, setTileFilter] = useState<PunchTileFilter>('to-punch');
   const [punchPlace, setPunchPlace] = useState<string>(FINISH_PLACE);
@@ -138,11 +133,11 @@ export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPane
 
   function undoPending(runner: RunnerDto, error: unknown): void {
     setOverlay((current) => withoutPendingPunch(current, loopIndex, runner.slug));
-    setFailure(selectPunchError(error, runner.displayName));
+    onFailureChange(selectPunchError(error, runner.displayName));
   }
 
   function markRunner(runner: RunnerDto): void {
-    setFailure(null);
+    onFailureChange(null);
     setOverlay((current) => withPendingPunch(current, loopIndex, runner.slug));
     if (station !== null) {
       recordPassage.mutate(
@@ -190,10 +185,15 @@ export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPane
   }
 
   function undoLastMark(mark: LastMark): void {
+    onFailureChange(null);
     setLastMark(null);
     setOverlay((current) => withoutPendingPunch(current, mark.loopIndex, mark.runnerSlug));
     const onError = (error: unknown) => {
-      setFailure(selectPunchError(error, mark.label));
+      const refusal = selectPunchError(error, mark.label);
+      onFailureChange(refusal);
+      if (refusal.key === 'admin.punch.punch-gone') return;
+      setLastMark((current) => current ?? mark);
+      setOverlay((current) => withPunchBack(current, mark.loopIndex, mark.runnerSlug));
     };
     const requests = buildUndoRequests(mark, edition.slug);
     for (const variables of listPresent(requests.voidPunch))
@@ -250,28 +250,9 @@ export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPane
             />
           </label>
         </Show>
-        <div className="grid grid-cols-2 border-2 border-ink">
-          {PUNCH_MODES.map((candidate) => (
-            <button
-              type="button"
-              key={candidate}
-              aria-pressed={mode === candidate}
-              className={clsx(
-                MODE_BUTTON_CLASS,
-                MODE_BUTTON_CLASS_BY_STATE[mode === candidate ? 'on' : 'off'],
-              )}
-              onClick={() => {
-                setMode(candidate);
-              }}
-            >
-              {t(MODE_LABEL_KEY[candidate])}
-            </button>
-          ))}
-        </div>
+        <PunchModeSwitch mode={mode} onModeChange={setMode} />
       </div>
-      <Show when={failure !== null}>
-        <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
-      </Show>
+      <AdminFailure failure={failure} />
       <Show when={tiles.length === 0 && !isFinishPrompted}>
         <div className="text-ink-3">{t('admin.punch.nobody')}</div>
       </Show>

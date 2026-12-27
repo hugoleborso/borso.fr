@@ -127,7 +127,7 @@ export function FollowSheet({
                 >
                   <button
                     type="button"
-                    className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 border-0 bg-transparent px-2 text-left text-ink"
+                    className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 border-0 bg-transparent px-2 py-1.5 text-left text-ink"
                     aria-label={t('follow.sheet.pick', { name: entry.runner.displayName })}
                     onClick={() => {
                       onPick(entry.runner.slug);
