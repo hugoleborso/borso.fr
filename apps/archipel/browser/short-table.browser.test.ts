@@ -12,6 +12,7 @@ import {
 import { launchStage } from './table-stage.test-utils';
 import { measureFit } from './short-phone.test-utils';
 import {
+  findWidestStep,
   listCoveredBySideOf,
   listRaisedPanels,
   measureActionGap,
@@ -34,6 +35,7 @@ const NARROW_PHONE = { width: 320, height: 568 };
 const SIDEWAYS_PHONE = { width: 667, height: 375 };
 const LARGEST_SEAM = 4;
 const LEAST_ICON_ROOM = 4;
+const LARGEST_STEP = 0.5;
 const COMPUTER = { width: 1280, height: 720 };
 const TALLER_COMPUTER = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 667 };
@@ -62,17 +64,21 @@ describe('a table of six on the smallest phone in Safari', () => {
       await table.page.setViewportSize(window);
       await waitUntilStill(table.page);
       expect(await measureActionGap(table.page)).toBeGreaterThanOrEqual(0);
-      for (const answer of await measureAnswers(table.page)) {
-        expect(answer).toMatchObject({ isShaved: false });
+      const answers = await measureAnswers(table.page);
+      expect(findWidestStep(answers)).toBeLessThanOrEqual(LARGEST_STEP);
+      for (const answer of answers) {
+        expect(answer).toMatchObject({ isShaved: false, isCut: false });
         expect(answer.lines).toBeLessThanOrEqual(2);
         expect(answer.roomOverIcon).toBeGreaterThanOrEqual(LEAST_ICON_ROOM);
       }
       const { controls, unreachable, smallestText } = await measureFit(table.page);
       expect(unreachable).toEqual([]);
       expect(smallestText).toBeGreaterThanOrEqual(SMALLEST_TEXT);
-      const answers = Object.entries(controls).filter(([name]) => name.startsWith('Conclure'));
-      expect(answers.length).toBeGreaterThanOrEqual(4);
-      expect(Math.min(...answers.flatMap(([, size]) => size))).toBeGreaterThanOrEqual(SMALLEST_TAP);
+      const conclusions = Object.entries(controls).filter(([name]) => name.startsWith('Conclure'));
+      expect(conclusions.length).toBeGreaterThanOrEqual(4);
+      expect(Math.min(...conclusions.flatMap(([, size]) => size))).toBeGreaterThanOrEqual(
+        SMALLEST_TAP,
+      );
     }
     await table.close();
   });

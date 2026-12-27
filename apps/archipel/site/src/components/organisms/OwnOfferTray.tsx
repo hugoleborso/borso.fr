@@ -59,7 +59,7 @@ export function OwnOfferTray({
         answers={
           <div
             className={clsx(
-              'grid gap-1',
+              '-mb-1 grid gap-x-1',
               hasTwoRows
                 ? 'grid-cols-3 landscape:max-lg:auto-cols-fr landscape:max-lg:grid-flow-col landscape:max-lg:grid-cols-none'
                 : 'auto-cols-fr grid-flow-col',

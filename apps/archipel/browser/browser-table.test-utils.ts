@@ -247,20 +247,27 @@ export async function measureSeats(page: Page) {
     const pen = document.createElement('canvas').getContext('2d');
     // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
     const round = (pixels: number) => Math.round(pixels * 10) / 10;
+    const enlargement = 16;
+    const measureText = (part: Element, text: Range, content: string) => {
+      if (pen === null) throw new Error('no canvas');
+      const { fontWeight, fontSize, fontFamily } = getComputedStyle(part);
+      pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
+      const line = pen.measureText(content);
+      pen.font = `${fontWeight} calc(${fontSize} * ${enlargement}) ${fontFamily}`;
+      const ink = pen.measureText(content);
+      const { left, right, top, bottom } = text.getBoundingClientRect();
+      const scale = (bottom - top) / (line.fontBoundingBoxAscent + line.fontBoundingBoxDescent);
+      const baseline = top + line.fontBoundingBoxAscent * scale;
+      const inkTop = baseline - (ink.actualBoundingBoxAscent * scale) / enlargement;
+      const inkBottom = baseline + (ink.actualBoundingBoxDescent * scale) / enlargement;
+      return { left, right, top: inkTop, bottom: inkBottom, baseline, fontSize };
+    };
     const measureInk = (counts: Element) => {
       const digits = [...counts.childNodes].findLast(({ nodeType }) => nodeType === Node.TEXT_NODE);
-      if (digits === undefined || pen === null) throw new Error('no digits to measure');
-      const { fontWeight, fontSize, fontFamily } = getComputedStyle(counts);
-      pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
-      const ink = pen.measureText(digits.textContent ?? '');
+      if (digits === undefined) throw new Error('no digits to measure');
       const text = document.createRange();
       text.selectNodeContents(digits);
-      const { left, right, top, bottom } = text.getBoundingClientRect();
-      const scale = (bottom - top) / (ink.fontBoundingBoxAscent + ink.fontBoundingBoxDescent);
-      const baseline = top + ink.fontBoundingBoxAscent * scale;
-      const inkTop = baseline - ink.actualBoundingBoxAscent * scale;
-      const inkBottom = baseline + ink.actualBoundingBoxDescent * scale;
-      return { left, right, top: inkTop, bottom: inkBottom, baseline, fontSize };
+      return measureText(counts, text, digits.textContent ?? '');
     };
     // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
     const listLines = (name: Element | null): string[] => {
@@ -268,13 +275,24 @@ export async function measureSeats(page: Page) {
       if (letters === null || letters === undefined) return [];
       const spot = document.createRange();
       const lines = new Map<number, string>();
-      for (const [index, letter] of Array.from(letters.textContent ?? '').entries()) {
-        spot.setStart(letters, index);
-        spot.setEnd(letters, index + 1);
+      let end = 0;
+      for (const letter of letters.textContent ?? '') {
+        spot.setStart(letters, end);
+        end += letter.length;
+        spot.setEnd(letters, end);
         const { top } = spot.getBoundingClientRect();
         lines.set(top, `${lines.get(top) ?? ''}${letter}`);
       }
       return [...lines.values()];
+    };
+    const measureNameTop = (name: Element | null): number => {
+      const letters = name?.firstChild;
+      if (name === null || letters === null || letters === undefined) return Infinity;
+      const [firstLine = ''] = listLines(name);
+      const text = document.createRange();
+      text.setStart(letters, 0);
+      text.setEnd(letters, 1);
+      return measureText(name, text, firstLine).top;
     };
     const seats = [...document.querySelectorAll('button[data-seat]')];
     return seats.map((seat) => {
@@ -322,6 +340,10 @@ export async function measureSeats(page: Page) {
       );
       const inks = [...seat.querySelectorAll('[data-points], [data-hand-count]')].map(measureInk);
       const face = seat.querySelector('[data-seat-face]')?.getBoundingClientRect();
+      const drawnFace = [
+        ...seat.querySelectorAll('[data-seat-face], [data-seat-face] > :not([data-seat-status])'),
+      ].map((part) => part.getBoundingClientRect());
+      const nameTop = measureNameTop(seat.querySelector('[data-seat-name]'));
       const [points, held] = inks;
       if (face === undefined || points === undefined || held === undefined)
         throw new Error('a seat has no face or no counts');
@@ -354,6 +376,9 @@ export async function measureSeats(page: Page) {
         nameLines: listLines(seat.querySelector('[data-seat-name]')),
         roomUnderStatus:
           status === undefined || name === undefined ? null : name.top - status.bottom - statusRing,
+        roomUnderFace: nameTop - Math.max(...drawnFace.map(({ bottom }) => bottom)),
+        roomOverFace: Math.min(...drawnFace.map(({ top }) => top)) - frame.top,
+        pointsOffCentre: Math.abs(points.top + points.bottom - frame.top - frame.bottom) / 2,
         isInside: frame.left >= 0 && frame.right <= innerWidth,
         cards: Number(seat.querySelector('[data-hand-count]')?.textContent),
         points: Number(seat.querySelector('[data-points]')?.textContent),

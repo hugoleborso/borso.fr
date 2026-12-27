@@ -31,6 +31,8 @@ const UNSEEN_DIFFERENCE = 1;
 const REDRAWN_DIFFERENCE = 5;
 const ON_THE_RING = -2;
 const TWO_DIGITS = 10;
+const WIDE_TABLE_WIDTH = 1024;
+const MOST_OFF_CENTRE = 1;
 
 function startKind(kind: (typeof KINDS)[number]): GameState {
   if (kind !== 'sea-and-cities') return startMain(kind, 0);
@@ -184,6 +186,10 @@ export function describeTableContentOn(viewport: ViewportSize): void {
             expect(measured).toMatchObject({ isInside: true, faults: [] });
             expect(measured.cards).toBeGreaterThanOrEqual(TWO_DIGITS);
             expect(measured.points).toBeGreaterThanOrEqual(TWO_DIGITS);
+            const { points, cards } = measured.layout;
+            const isInColumn = viewport.width >= WIDE_TABLE_WIDTH;
+            expect(isInColumn ? points[1] : cards[1]).toBe(cards[1]);
+            expect(isInColumn ? measured.pointsOffCentre : 0).toBeLessThanOrEqual(MOST_OFF_CENTRE);
           }
         }
         expect(heights.size).toBe(1);

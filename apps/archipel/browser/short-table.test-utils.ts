@@ -177,13 +177,31 @@ export async function measureAnswers(page: Page) {
         .map((icon) => icon.getBoundingClientRect())
         .filter(({ height }) => height > 0);
       const nameEnd = Math.max(...lines.map(({ bottom }) => bottom));
+      const nameStart = Math.min(...lines.map(({ top }) => top));
+      const band = answer.querySelector('[data-answer-band]')?.getBoundingClientRect();
+      if (band === undefined) throw new Error('an answer without a colour band');
+      const [mark] = icons;
       return {
         isShaved,
+        isCut: nameStart < band.top || nameEnd > band.bottom,
+        row: Math.round(tile.top),
+        bandEnd: band.bottom,
+        markMiddle: icons.length === 1 && mark !== undefined ? mark.top + mark.height / 2 : null,
         lines: new Set(lines.map(({ top }) => top)).size,
         roomOverIcon: Math.min(...icons.map(({ top }) => top)) - nameEnd,
       };
     }),
   );
+}
+
+export function findWidestStep(answers: Awaited<ReturnType<typeof measureAnswers>>): number {
+  const spread = (heights: readonly number[]) => Math.max(...heights) - Math.min(...heights);
+  const steps = answers.flatMap(({ row }) => {
+    const beside = answers.filter((answer) => answer.row === row);
+    const marks = beside.flatMap(({ markMiddle }) => (markMiddle === null ? [] : [markMiddle]));
+    return [spread(beside.map(({ bandEnd }) => bandEnd)), marks.length > 0 ? spread(marks) : 0];
+  });
+  return Math.max(...steps);
 }
 
 export async function listRaisedPanels(page: Page): Promise<readonly string[]> {

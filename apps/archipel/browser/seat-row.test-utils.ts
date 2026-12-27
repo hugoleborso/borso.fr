@@ -70,11 +70,16 @@ const HARD_NAMES = [
   { name: 'Maximilienne-Alexandrine', lines: /^Maximilienne-\|?Alexandrine$/ },
   { name: '⚽'.repeat(12), lines: /^⚽+\|?⚽+$/ },
   { name: 'Zoé', lines: /^Zoé$/ },
+  { name: 'Marie-Christine', lines: /^Marie-\|?Christine$/ },
+  { name: 'Émile-Édouard Châtelain', lines: /^Émile-\|?Édouard \|?Châtelain$/ },
+  { name: '👑 Léa 👑', lines: /^👑 \|?Léa \|?👑$/ },
 ];
 const RING = 3;
 const MOST_SEATS_BESIDE_THEIR_COUNTS = 4;
 const LEAST_CLEAN_GAP = 1;
 const LEAST_ROOM_UNDER_STATUS = 1;
+const LEAST_ROOM_UNDER_FACE = 1.5;
+const LEAST_ROOM_OVER_FACE = 1.5;
 
 type SeatCounts = (typeof MIXED_COUNTS)[number];
 
@@ -185,7 +190,7 @@ export function describeSeatRowOn(viewport: ViewportSize): void {
         HARD_NAMES.map((hard) => ({ seatCount, ...hard })),
       ),
     )(
-      'hold the badge of the open one clear of $name, on two lines at most and cut at its hyphen, among $seatCount',
+      'hold the face and the badge of the open one clear of $name, on two lines at most and cut at its hyphen, among $seatCount',
       async ({ seatCount, name, lines }) => {
         const opening = startMixed(seatCount, [], 1);
         const table = await openStage(opening, 'reduce', () => ({ nickname: name }));
@@ -198,6 +203,9 @@ export function describeSeatRowOn(viewport: ViewportSize): void {
           const isClear =
             open?.isNameUnder === false || (open?.roomUnderStatus ?? 0) >= LEAST_ROOM_UNDER_STATUS;
           expect(isClear).toBe(true);
+          const roomUnderFace = open?.isNameUnder === false ? Infinity : open?.roomUnderFace;
+          expect(roomUnderFace).toBeGreaterThanOrEqual(LEAST_ROOM_UNDER_FACE);
+          expect(open?.roomOverFace).toBeGreaterThanOrEqual(LEAST_ROOM_OVER_FACE);
           expect(open?.nameLines.join('|')).toMatch(lines);
         }
         await table.close();

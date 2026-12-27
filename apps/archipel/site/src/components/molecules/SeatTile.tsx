@@ -30,18 +30,24 @@ interface SeatTileProps {
 const DISC_SIZES: Readonly<Record<SeatLook, number>> = {
   line: 32,
   open: 28,
-  'open-over-name': 28,
+  'open-over-name': 25,
   beside: 26,
   below: 25,
 };
 const MARK_CLASS: Readonly<Record<SeatLook, string>> = {
   line: '[--status-drop:-0.25rem]',
-  open: '[--status-drop:-0.25rem] narrow:[--status-drop:3px] narrow:[--status-side:-0.125rem] narrow:[zoom:0.72]',
+  open: '[--status-drop:-0.25rem] narrow:[--status-drop:3px] narrow:[--status-side:-0.125rem] narrow:[zoom:0.64]',
   'open-over-name': '[--status-drop:3px] [--status-side:-0.125rem] [zoom:0.72]',
   beside: '[--status-drop:-0.25rem] [--status-side:0rem]',
   below: '[--status-drop:-0.25rem]',
 };
-const ROBOT_MARGIN = 2;
+const ROBOT_MARGINS: Readonly<Record<SeatLook, number>> = {
+  line: 2,
+  open: 0,
+  'open-over-name': 0,
+  beside: 2,
+  below: 2,
+};
 const PERSON_SHARE = 0.6;
 const STATUS_SIZE = 11;
 const CARD_ICON_SIZES: Readonly<Record<CountsRoom['cards'], number>> = {
@@ -53,7 +59,7 @@ const CARD_ICON_SIZES: Readonly<Record<CountsRoom['cards'], number>> = {
 const NAME_UNDER_WHEN_NARROW_CLASS =
   'narrow:order-last narrow:w-full narrow:flex-none narrow:text-center narrow:text-balance';
 const CARDS_CLASS: Readonly<Record<CountsRoom['cards'], string>> = {
-  line: 'gap-0.5 text-row',
+  line: '-my-1 gap-0.5 text-row',
   room: 'gap-0.5 text-xs',
   tight: 'gap-0.5 text-xs',
   packed: 'gap-px text-[0.6875rem]',
@@ -62,7 +68,7 @@ const CROWDED_DISC_SIZE = 23;
 const PACKED_DISC_SIZE = 22;
 const CROWDED_RING_ROOM_CLASS = 'mx-px first:ml-0 last:mr-0 narrow:mx-[3px]';
 const POINTS_CLASS: Readonly<Record<CountsRoom['points'], string>> = {
-  line: 'min-w-6 text-right text-[1.4375rem]',
+  line: 'min-w-6 text-right text-[1.4375rem] [text-box:trim-both_cap_alphabetic]',
   large: 'text-lg leading-4.5',
   medium: 'text-base leading-none',
   small: 'text-sm leading-none',
@@ -70,29 +76,33 @@ const POINTS_CLASS: Readonly<Record<CountsRoom['points'], string>> = {
 
 const TILE_CLASS: Readonly<Record<SeatLook, string>> = {
   line: 'w-full gap-2.5 pr-3.5 pl-2.5 [--name-most:17px]',
-  open: 'flex-1 [--name-most:17px] narrow:flex-wrap narrow:content-center narrow:justify-center narrow:gap-x-2 narrow:px-1 narrow:[--name-most:13px]',
+  open: 'flex-1 [--name-most:17px] narrow:flex-wrap narrow:content-center narrow:justify-center narrow:gap-x-2 narrow:gap-y-[3px] narrow:px-1 narrow:[--name-most:12px]',
   'open-over-name':
-    'flex-1 flex-wrap content-center justify-center gap-x-2 px-1.5 [--name-most:12px] narrow:px-1',
+    'flex-1 flex-wrap content-center justify-center gap-x-2 gap-y-[3px] px-1.5 [--name-most:12px] narrow:px-1',
   beside: 'justify-center gap-[3px]',
   below: 'flex-col justify-center gap-0.5',
 };
 
 const COUNTS_CLASS: Readonly<Record<SeatLook, string>> = {
-  line: 'flex-row-reverse items-center gap-3',
-  open: 'flex-col items-center gap-1 narrow:flex-row narrow:items-baseline narrow:gap-1.5',
-  'open-over-name': 'items-baseline gap-1.5',
+  line: 'flex-row-reverse items-baseline gap-3',
+  open: 'flex-col items-center gap-1 narrow:-my-1 narrow:flex-row narrow:items-baseline narrow:gap-1.5',
+  'open-over-name': '-my-1 items-baseline gap-1.5',
   beside: 'flex-col items-center gap-1',
   below: 'items-baseline gap-[3px]',
 };
 
 const PACKED_COUNTS_CLASS: Readonly<Record<SeatLook, string>> = {
   ...COUNTS_CLASS,
-  open: 'flex-col items-center gap-1 narrow:flex-row narrow:items-baseline',
-  'open-over-name': 'items-baseline gap-1.5 narrow:gap-1',
+  open: 'flex-col items-center gap-1 narrow:-my-1 narrow:flex-row narrow:items-baseline',
+  'open-over-name': '-my-1 items-baseline gap-1.5 narrow:gap-1',
   below: 'mb-1.5 items-baseline gap-px',
 };
 
-function SeatMark({ panel, size }: { readonly panel: PanelState; readonly size: number }) {
+function SeatMark({
+  panel,
+  size,
+  look,
+}: Pick<SeatTileProps, 'look'> & { readonly panel: PanelState; readonly size: number }) {
   const paint = paintPlayerColour(panel.colour);
   const status = selectPanelStatusIcon(panel);
   return (
@@ -106,7 +116,7 @@ function SeatMark({ panel, size }: { readonly panel: PanelState; readonly size: 
           <PersonBust size={size * PERSON_SHARE} />
         </ColourDisc>
       ) : (
-        <RobotFace colour={panel.colour} size={size + ROBOT_MARGIN} />
+        <RobotFace colour={panel.colour} size={size + ROBOT_MARGINS[look]} />
       )}
       {status === null ? null : (
         <span
@@ -196,7 +206,11 @@ export function SeatTile({
       <span
         className={clsx('flex shrink-0', isPackedMark ? '[--status-drop:0px]' : MARK_CLASS[look])}
       >
-        <SeatMark panel={panel} size={isPackedMark ? PACKED_DISC_SIZE : roomyDiscSize} />
+        <SeatMark
+          panel={panel}
+          look={look}
+          size={isPackedMark ? PACKED_DISC_SIZE : roomyDiscSize}
+        />
       </span>
       {isNamed ? (
         <span
@@ -210,7 +224,9 @@ export function SeatTile({
           <span
             className={clsx(
               'block font-semibold wrap-anywhere',
-              isUnder ? 'text-center leading-[1.08] text-balance' : 'leading-[1.12]',
+              isUnder
+                ? 'text-center leading-[1.08] text-balance'
+                : 'leading-[1.12] narrow:leading-[1.08]',
             )}
             style={{ fontSize: fitFontInTwoLines(name, 'var(--name-most)') }}
             data-seat-name
