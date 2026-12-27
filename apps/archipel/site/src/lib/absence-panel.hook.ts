@@ -10,6 +10,7 @@ interface AbsencePanel {
 // @FollowsBlueprint hook-stateful-helper
 export function useAbsencePanel(current: AbsenceSummary | null, isAway: boolean): AbsencePanel {
   const [kept, setKept] = useState<AbsenceSummary | null>(null);
+  // Stryker disable next-line BooleanLiteral: equivalent mutant, keeping a summary sets this to false, and with none kept the reset changes nothing.
   const [isAnswered, setIsAnswered] = useState(false);
   const isNews = isAway && current !== null && current !== kept;
   const isOver = !isAway && isAnswered;
