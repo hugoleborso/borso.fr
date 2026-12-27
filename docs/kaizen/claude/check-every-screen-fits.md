@@ -50,3 +50,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 16:45] `visual-every-screen-in-one-command-2026-12-27-1622` Three validation runs waited several minutes for the lock another agent's walk held (where: pnpm screens pragma)
 - [2026-12-27 17:11] `technical-every-screen-in-one-command-2026-12-27-1622` a walk of 20 s took 381 s, printing that another walk runs on this machine (where: pnpm screens banana-rush)
 - [2026-12-27 17:15] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
+- [2026-12-27 17:47] `visual-every-screen-in-one-command-2026-12-27-1727` The page-health hook relaunched the browser with --window-size=1280,863 and reported a blank tab, even with the same AGENT_BROWSER_ARGS typed on the command (where: agent-browser screenshot, typed after a script that sets AGENT_BROWSER_ARGS)
