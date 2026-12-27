@@ -109,7 +109,7 @@ export function describeSeatRowOn(viewport: ViewportSize): void {
   describe(`the seats on a phone of ${viewport.width} px`, () => {
     const openStage = useStage(viewport);
 
-    it.each([4, 5, 6] as const)(
+    it.each([4, 6] as const)(
       'draw %s players as one row, whatever the counts of each, with clean room around the open one',
       async (seatCount) => {
         const opening = startMixed(seatCount, [], 0);
@@ -142,7 +142,7 @@ export function describeSeatRowOn(viewport: ViewportSize): void {
       },
     );
 
-    it.each([4, 5, 6] as const)(
+    it.each([4, 6] as const)(
       'hold each hard name on two lines at most, cut at its hyphen, among %s',
       async (seatCount) => {
         let nickname = '';

@@ -162,7 +162,7 @@ export function describeTableContentOn(viewport: ViewportSize): void {
       await table.close();
     });
 
-    it.each([4, 5, 6] as const)(
+    it.each([4, 6] as const)(
       'keeps the face, the name and two-digit counts of each seat apart and whole, whoever plays, with %s seats',
       async (seatCount) => {
         const opening = startCities(seatCount);

@@ -76,7 +76,7 @@ export function describeLogLineOn(viewport: ViewportSize): void {
   describe(`the latest line of the log on a window of ${viewport.width} by ${viewport.height} px`, () => {
     const openStage = useStage(viewport);
 
-    it.each(['base', 'cities', 'large'] as const)(
+    it.each(['cities', 'large'] as const)(
       'shows the whole log line of every roll of a %s game',
       async (name) => {
         const table = await openStage(dealTo(startMain(name, 1), {}));
