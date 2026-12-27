@@ -130,6 +130,8 @@ interface World {
   readonly ranked: readonly RankedRunnerDto[];
   readonly registration?: RegistrationDto;
   readonly settings?: EditionSettingsDto;
+  readonly areRunnersUnread?: boolean;
+  readonly arePunchesUnread?: boolean;
 }
 
 const RACE_DAY: World = { edition: LIVE_EDITION, isOrganiser: true, ranked: [RACING_RUNNER] };
@@ -151,8 +153,10 @@ function answerFor(pathname: string, world: World): unknown {
       },
     },
     '/api/me/registration': { registration: world.registration ?? null },
-    [`/api/editions/${SLUG}/runners`]: { runners: [RACING_RUNNER.runner] },
-    [`/api/editions/${SLUG}/runners/alice/punches`]: { punches: [PUNCH] },
+    [`/api/editions/${SLUG}/runners`]:
+      world.areRunnersUnread === true ? undefined : { runners: [RACING_RUNNER.runner] },
+    [`/api/editions/${SLUG}/runners/alice/punches`]:
+      world.arePunchesUnread === true ? undefined : { punches: [PUNCH] },
     [`/api/admin/editions/${SLUG}/settings`]:
       world.settings === undefined ? undefined : { settings: world.settings },
     [`/api/follows/${SLUG}`]: { runnerSlugs: [] },
@@ -431,6 +435,22 @@ describe('a write the network refuses', () => {
     await tap(french.admin.lock.submit);
     await loseNetwork();
     expect(await readAlert()).toBe(GENERIC_FAILURE);
+  });
+
+  it('does not say that nobody runs while the runners are not read', async () => {
+    openWithoutNetworkForWrites('/admin', { ...RACE_DAY, areRunnersUnread: true });
+    await tap(french.admin.tab.runners);
+    expect(await screen.findByText('Coureurs · —')).toBeDefined();
+    expect(screen.queryByText(french.admin.runners.empty)).toBeNull();
+    await tap(french.admin.tab.corrections);
+    expect(screen.queryByText(french.admin.corrections.empty)).toBeNull();
+  });
+
+  it('does not say that a runner has no punch while the punches are not read', async () => {
+    openWithoutNetworkForWrites('/admin', { ...RACE_DAY, arePunchesUnread: true });
+    await tap(french.admin.tab.corrections);
+    await tap(/^Alice/);
+    expect(screen.queryByText(french.admin.corrections['no-punch'])).toBeNull();
   });
 
   it('says that a runner was not added', async () => {

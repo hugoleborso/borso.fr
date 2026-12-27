@@ -77,14 +77,19 @@ export function RunnerAdminPanel({ edition, onFailureChange }: RunnerAdminPanelP
   const isSending = createRunner.isPending || photoUpload.isPending;
 
   const isListShown = view === 'list';
-  const isEmptyListShown = isListShown ? runners.length === 0 : false;
+  const isEmptyListShown = isListShown && roster.isSuccess ? runners.length === 0 : false;
 
   return (
     <>
       <SegmentedChoice
         label={t('admin.tab.runners')}
         options={[
-          { value: 'list', label: t('admin.runners.segment-list', { total: runners.length }) },
+          {
+            value: 'list',
+            label: t('admin.runners.segment-list', {
+              total: roster.isSuccess ? runners.length : t('common.empty-value'),
+            }),
+          },
           { value: 'add', label: t('admin.runners.add') },
         ]}
         selected={view}
