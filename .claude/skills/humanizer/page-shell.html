@@ -270,6 +270,13 @@
         white-space: nowrap;
         padding: 0 4px;
       }
+      nav:not(:has(button:nth-child(5))) {
+        grid-template-columns: none;
+        grid-auto-flow: column;
+      }
+      nav:not(:has(button:nth-child(5))) button {
+        grid-column: auto;
+      }
       nav button:nth-child(4):nth-last-child(2),
       nav button:nth-child(5):last-child {
         grid-column: span 3;
