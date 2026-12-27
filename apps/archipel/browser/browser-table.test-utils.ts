@@ -19,13 +19,15 @@ import {
 import { driveFixtureGame } from '@site/components/organisms/board-fixtures.test-utils';
 import { composeSeatTokenKey } from '@site/lib/device-profile.core';
 import type { Browser, Page, Route } from 'playwright';
+import { expect } from 'vitest';
+import { listContacts } from './contacts.test-utils';
 
 export const HAND = { wood: 4, brick: 4, wheat: 4, wool: 4, ore: 4 };
 const TERMS = { give: { wood: 1 }, receive: { ore: 1 } };
-const LATER_THAN_THE_TEST = '2099-12-21T00:00:00.000Z';
+const NEARLY_TEN_MINUTES = 599_000;
+export const LATER_THAN_THE_TEST = new Date(Date.now() + NEARLY_TEN_MINUTES).toISOString();
 const CODE = 'KX7PQ';
 const OWN_SEAT: SeatIndex = 0;
-const STATUS_RING = 1;
 const TAKEN_OVER = {
   kind: 'taken-over',
   reason: 'turn-timer',
@@ -154,6 +156,12 @@ export async function openTable(
   }, composeSeatTokenKey(CODE));
   await page.goto(new URL(CODE, address).href);
   await page.locator('[data-board] [role=button], [data-board] image').first().waitFor();
+  const holdApart = async () => {
+    if (reducedMotion !== 'reduce') return;
+    await waitUntilStill(page);
+    expect(await listContacts(page)).toEqual([]);
+  };
+  await holdApart();
   const show = async (next: GameState) => {
     state = next;
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
@@ -163,7 +171,7 @@ export async function openTable(
     );
     if (!isMotionReduced) return;
     await page.locator('[data-roll-hold]').waitFor({ state: 'detached' });
-    await waitUntilStill(page);
+    await holdApart();
   };
   return {
     page,
@@ -175,6 +183,7 @@ export async function openTable(
       await show(act(state, seat, action, outcome));
     },
     close: async () => {
+      await holdApart();
       await context.close();
     },
   };
@@ -240,34 +249,32 @@ export function offer(from: SeatIndex): Action {
   return { type: 'offer-trade', ...TERMS, recipients };
 }
 
-type InkBox = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
-
 export async function measureSeats(page: Page) {
-  return await page.evaluate((statusRing) => {
+  return await page.evaluate(() => {
     const pen = document.createElement('canvas').getContext('2d');
     // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
     const round = (pixels: number) => Math.round(pixels * 10) / 10;
     const enlargement = 16;
-    const measureText = (part: Element, text: Range, content: string) => {
-      if (pen === null) throw new Error('no canvas');
-      const { fontWeight, fontSize, fontFamily } = getComputedStyle(part);
+    const measureInk = (counts: Element) => {
+      const digits = [...counts.childNodes].findLast(({ nodeType }) => nodeType === Node.TEXT_NODE);
+      if (digits === undefined || pen === null) throw new Error('no digits to measure');
+      const text = document.createRange();
+      text.selectNodeContents(digits);
+      const { fontWeight, fontSize, fontFamily } = getComputedStyle(counts);
+      const content = digits.textContent ?? '';
       pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
       const line = pen.measureText(content);
       pen.font = `${fontWeight} calc(${fontSize} * ${enlargement}) ${fontFamily}`;
       const ink = pen.measureText(content);
-      const { left, right, top, bottom } = text.getBoundingClientRect();
+      const { top, bottom } = text.getBoundingClientRect();
       const scale = (bottom - top) / (line.fontBoundingBoxAscent + line.fontBoundingBoxDescent);
       const baseline = top + line.fontBoundingBoxAscent * scale;
-      const inkTop = baseline - (ink.actualBoundingBoxAscent * scale) / enlargement;
-      const inkBottom = baseline + (ink.actualBoundingBoxDescent * scale) / enlargement;
-      return { left, right, top: inkTop, bottom: inkBottom, baseline, fontSize };
-    };
-    const measureInk = (counts: Element) => {
-      const digits = [...counts.childNodes].findLast(({ nodeType }) => nodeType === Node.TEXT_NODE);
-      if (digits === undefined) throw new Error('no digits to measure');
-      const text = document.createRange();
-      text.selectNodeContents(digits);
-      return measureText(counts, text, digits.textContent ?? '');
+      return {
+        top: baseline - (ink.actualBoundingBoxAscent * scale) / enlargement,
+        bottom: baseline + (ink.actualBoundingBoxDescent * scale) / enlargement,
+        baseline,
+        fontSize,
+      };
     };
     // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
     const listLines = (name: Element | null): string[] => {
@@ -285,81 +292,18 @@ export async function measureSeats(page: Page) {
       }
       return [...lines.values()];
     };
-    const measureNameTop = (name: Element | null): number => {
-      const letters = name?.firstChild;
-      if (name === null || letters === null || letters === undefined) return Infinity;
-      const [firstLine = ''] = listLines(name);
-      const text = document.createRange();
-      text.setStart(letters, 0);
-      text.setEnd(letters, 1);
-      return measureText(name, text, firstLine).top;
-    };
-    const seats = [...document.querySelectorAll('button[data-seat]')];
-    return seats.map((seat) => {
+    return [...document.querySelectorAll('button[data-seat]')].map((seat) => {
       const frame = seat.getBoundingClientRect();
-      const parts = [
-        ...seat.querySelectorAll(
-          '[data-seat-face], [data-seat-name], [data-points], [data-hand-count]',
-        ),
-      ].map((part) => {
-        const text = document.createRange();
-        text.selectNodeContents(part);
-        const { top, bottom } = part.getBoundingClientRect();
-        const { left, right } = text.getBoundingClientRect();
-        return {
-          name: part
-            .getAttributeNames()
-            .filter((key) => key.startsWith('data-'))
-            .join(' '),
-          left,
-          right,
-          top,
-          bottom,
-        };
-      });
-      const spilled = parts.filter(
-        ({ left, right, top, bottom }) =>
-          left < frame.left || right > frame.right || top < frame.top || bottom > frame.bottom,
+      const card = seat.querySelector('[data-hand-count] svg *')?.getBoundingClientRect();
+      const [points, held] = [...seat.querySelectorAll('[data-points], [data-hand-count]')].map(
+        measureInk,
       );
-      const overlaps = parts.flatMap((one, index) =>
-        parts
-          .slice(index + 1)
-          .filter(
-            (other) =>
-              one.left < other.right &&
-              other.left < one.right &&
-              one.top < other.bottom &&
-              other.top < one.bottom,
-          )
-          .map((other) => `${one.name} over ${other.name}`),
-      );
-      const status = seat.querySelector('[data-seat-status]')?.getBoundingClientRect();
-      const name = seat.querySelector('[data-seat-name]')?.getBoundingClientRect();
-      const cards = [...seat.querySelectorAll('[data-hand-count] svg *')].map((shape) =>
-        shape.getBoundingClientRect(),
-      );
-      const inks = [...seat.querySelectorAll('[data-points], [data-hand-count]')].map(measureInk);
       const face = seat.querySelector('[data-seat-face]')?.getBoundingClientRect();
+      if (face === undefined || points === undefined || held === undefined)
+        throw new Error('a seat has no face or no counts');
       const drawnFace = [
         ...seat.querySelectorAll('[data-seat-face], [data-seat-face] > :not([data-seat-status])'),
       ].map((part) => part.getBoundingClientRect());
-      const nameTop = measureNameTop(seat.querySelector('[data-seat-name]'));
-      const [points, held] = inks;
-      if (face === undefined || points === undefined || held === undefined)
-        throw new Error('a seat has no face or no counts');
-      const radius = Number.parseFloat(getComputedStyle(seat).borderBottomLeftRadius);
-      const hasLeftCorner = ({ left, right, bottom }: InkBox) => {
-        const below = bottom - frame.bottom + radius;
-        const beside = Math.max(frame.left + radius - left, right - frame.right + radius);
-        return beside > radius || (below > 0 && beside > 0 && Math.hypot(below, beside) > radius);
-      };
-      const isUnderStatus = (part: InkBox | undefined, ring: number) =>
-        status !== undefined &&
-        part !== undefined &&
-        status.left - ring < part.right &&
-        status.right + ring > part.left &&
-        status.bottom + ring > part.top &&
-        status.top - ring < part.bottom;
       return {
         seat: Number(seat.getAttribute('data-seat')),
         isOpen: seat.getAttribute('aria-current') === 'true',
@@ -370,28 +314,15 @@ export async function measureSeats(page: Page) {
         layout: {
           face: [face.width, face.height, face.top].map(round),
           points: [points.fontSize, round(points.baseline)],
-          cards: [held.fontSize, round(held.baseline), round(cards[0]?.width ?? 0)],
+          cards: [held.fontSize, round(held.baseline), round(card?.width ?? 0)],
         },
-        isNameUnder: name !== undefined && name.top >= points.bottom,
         nameLines: listLines(seat.querySelector('[data-seat-name]')),
-        roomUnderStatus:
-          status === undefined || name === undefined ? null : name.top - status.bottom - statusRing,
-        roomUnderFace: nameTop - Math.max(...drawnFace.map(({ bottom }) => bottom)),
         roomOverFace: Math.min(...drawnFace.map(({ top }) => top)) - frame.top,
         pointsOffCentre: Math.abs(points.top + points.bottom - frame.top - frame.bottom) / 2,
-        isInside: frame.left >= 0 && frame.right <= innerWidth,
         cards: Number(seat.querySelector('[data-hand-count]')?.textContent),
         points: Number(seat.querySelector('[data-points]')?.textContent),
-        hasStatus: status !== undefined,
-        faults: [
-          ...spilled.map(({ name: part }) => `${part} spills`),
-          ...overlaps,
-          ...(isUnderStatus(name, 0) ? ['status over name'] : []),
-          ...(cards.some((card) => isUnderStatus(card, statusRing)) ? ['status over cards'] : []),
-          ...(inks.some((ink) => isUnderStatus(ink, statusRing)) ? ['status over digits'] : []),
-          ...(inks.some(hasLeftCorner) ? ['digits past the rounded corners'] : []),
-        ],
+        hasStatus: seat.querySelector('[data-seat-status]') !== null,
       };
     });
-  }, STATUS_RING);
+  });
 }

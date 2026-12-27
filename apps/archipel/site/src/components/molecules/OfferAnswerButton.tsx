@@ -43,7 +43,7 @@ export function OfferAnswerButton({ answer, name, paint, label, onPress }: Offer
       className="pressable rounded-tile shadow-button bg-panel-face row-span-2 mb-1 grid min-w-0 grid-rows-subgrid overflow-hidden off-face"
     >
       <span
-        className="flex min-h-9 items-center px-1.5 py-1 cramped:min-h-6"
+        className="flex min-h-9 items-center px-1.5 py-1 cramped:min-h-6 narrow:cramped:py-0.5"
         style={{ backgroundColor: paint?.body, color: paint?.ink }}
         data-answer-band
       >
@@ -59,7 +59,7 @@ export function OfferAnswerButton({ answer, name, paint, label, onPress }: Offer
           </span>
         </span>
       </span>
-      <span className="flex items-center justify-center gap-1 py-0.5 text-sm cramped:min-h-8 cramped-twice:min-h-5 cramped:flex-col cramped:gap-0.5 cramped:py-1">
+      <span className="flex items-center justify-center gap-1 py-0.5 text-sm cramped:min-h-8 cramped-twice:min-h-5 cramped:flex-col cramped:gap-0.5 cramped:py-1 narrow:cramped:min-h-5.5 narrow:cramped:py-px">
         {answer.counter === null ? (
           <GameIcon
             concept={MARK_ICON[answer.mark]}

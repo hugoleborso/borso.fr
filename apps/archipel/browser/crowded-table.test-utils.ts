@@ -1,0 +1,84 @@
+import type { GameState } from '@domain/game-state.types';
+import type { SeatCount, SeatIndex } from '@domain/game-settings.types';
+import { describe, expect, it } from 'vitest';
+import { startClocked } from './board-parts.test-utils';
+import {
+  type BrowserTable,
+  dealTo,
+  offer,
+  startMain,
+  takeOver,
+  turnToRush,
+  type ViewportSize,
+} from './browser-table.test-utils';
+import {
+  LONG_NAMED_SEAT,
+  startPausedRush,
+  startWideDiscard,
+  startWideRoll,
+  WIDEST_DISCARD,
+  WIDEST_ROLLS,
+} from './narrow-parts.test-utils';
+import { listContacts } from './contacts.test-utils';
+import { enrich, startCities } from './rich-table.test-utils';
+import { startCounteredOffer, startCrossedRush } from './short-table.test-utils';
+import { useStage } from './table-stage.test-utils';
+
+const WIDEST_NAMES = ['W'.repeat(24), '⚽'.repeat(12)];
+const FORTY_CARDS = { wood: 8, brick: 8, wheat: 8, wool: 8, ore: 8 };
+const CITIES_WORTH_THE_HIGHEST_TARGET = 10;
+
+interface CrowdedMoment {
+  readonly start: () => GameState;
+  readonly play?: (table: BrowserTable) => Promise<void>;
+}
+
+function startAbsent(seatCount: SeatCount, turn: SeatIndex): GameState {
+  const dealt = dealTo(startCities(seatCount), FORTY_CARDS);
+  const rich = enrich(dealt, turn, CITIES_WORTH_THE_HIGHEST_TARGET);
+  return { ...rich, seats: takeOver(rich, (seat) => seat !== 0) };
+}
+
+const MOMENTS: readonly CrowdedMoment[] = [
+  { start: () => startClocked('cities') },
+  { start: () => startPausedRush('cities') },
+  { start: () => startCrossedRush('cities') },
+  { start: () => startCounteredOffer('cities', 6) },
+  { start: () => startMain('cities', 1), play: async (table) => await table.play(1, offer(1)) },
+  ...([4, 5, 6] as const).flatMap((seatCount) => [
+    { start: () => startAbsent(seatCount, LONG_NAMED_SEAT) },
+    { start: () => turnToRush(startAbsent(seatCount, 0)) },
+  ]),
+  ...WIDEST_ROLLS.map((roll) => ({
+    start: () => startWideRoll(roll),
+    play: async (table: BrowserTable) => {
+      const outcome = { dice: roll.dice, eventDie: 'trade', progressCards: [] } as const;
+      await table.play(LONG_NAMED_SEAT, { type: 'roll' }, outcome);
+    },
+  })),
+  {
+    start: startWideDiscard,
+    play: async (table) =>
+      await table.play(LONG_NAMED_SEAT, { type: 'discard', cards: WIDEST_DISCARD }),
+  },
+];
+
+// @FollowsBlueprint test-exhaustive-domain
+export function describeCrowdedTableOn(viewport: ViewportSize): void {
+  describe(`a crowded table on a window of ${viewport.width} by ${viewport.height} px`, () => {
+    const openStage = useStage(viewport);
+
+    it.each(WIDEST_NAMES)(
+      'keeps every part apart when each player is called %s',
+      async (nickname) => {
+        const table = await openStage(startMain('cities', 0), 'reduce', () => ({ nickname }));
+        for (const { start, play } of MOMENTS) {
+          await table.show({ ...start(), revision: table.read().revision + 1 });
+          await play?.(table);
+        }
+        expect(await listContacts(table.page)).toEqual([]);
+        await table.close();
+      },
+    );
+  });
+}

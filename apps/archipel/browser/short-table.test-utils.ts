@@ -1,10 +1,10 @@
-import type { SeatIndex } from '@domain/game-settings.types';
+import type { Expansion, SeatCount, SeatIndex } from '@domain/game-settings.types';
 import type { GameState } from '@domain/game-state.types';
 import { act } from '@domain/rules/game-fixture.test-utils';
 import { makeFixtureSettings } from '@site/components/organisms/board-fixtures.core';
 import { driveFixtureGame } from '@site/components/organisms/board-fixtures.test-utils';
 import type { Page } from 'playwright';
-import { dealTo, HAND, openBuild, takeOver } from './browser-table.test-utils';
+import { dealTo, HAND, LATER_THAN_THE_TEST, openBuild, takeOver } from './browser-table.test-utils';
 
 const SEATS = [0, 1, 2, 3, 4, 5] as const satisfies readonly SeatIndex[];
 
@@ -19,10 +19,12 @@ const EVERY_KIND = {
   coin: 2,
 } as const;
 
-type Expansion = 'base' | 'cities';
-
-function startSeats(expansion: Expansion, seatCount: 5 | 6): GameState {
-  const settings = { ...makeFixtureSettings(expansion), seatCount } as const;
+function startSeats(
+  fixture: 'base' | 'cities',
+  seatCount: SeatCount,
+  expansions: readonly Expansion[] = makeFixtureSettings(fixture).expansions,
+): GameState {
+  const settings = { ...makeFixtureSettings(fixture), expansions, seatCount };
   const turn = { seat: 0, number: 40, hasRolled: true, buildWindow: null } as const;
   return dealTo(
     { ...driveFixtureGame(settings, 'midgame'), phase: 'main', pending: [], turn },
@@ -30,23 +32,10 @@ function startSeats(expansion: Expansion, seatCount: 5 | 6): GameState {
   );
 }
 
-function startSeaAndCities(seatCount: 4 | 6): GameState {
-  const settings = {
-    ...makeFixtureSettings('base'),
-    expansions: ['sea', 'cities'] as const,
-    seatCount,
-  } as const;
-  const turn = { seat: 0, number: 40, hasRolled: true, buildWindow: null } as const;
-  return dealTo(
-    { ...driveFixtureGame(settings, 'midgame'), phase: 'main', pending: [], turn },
-    HAND,
-  );
-}
+export const startSeaAndCitiesOfFour = () => startSeats('base', 4, ['sea', 'cities']);
+export const startSeaAndCitiesOfSix = () => startSeats('base', 6, ['sea', 'cities']);
 
-export const startSeaAndCitiesOfFour = () => startSeaAndCities(4);
-export const startSeaAndCitiesOfSix = () => startSeaAndCities(6);
-
-export function startCounteredOffer(expansion: Expansion, seatCount: 5 | 6): GameState {
+export function startCounteredOffer(expansion: 'base' | 'cities', seatCount: 5 | 6): GameState {
   const offered = act(startSeats(expansion, seatCount), 0, {
     type: 'offer-trade',
     give: { wood: 2, brick: 1 },
@@ -84,11 +73,11 @@ export function startLongestCounters(): GameState {
   return {
     ...countered,
     settings: { ...countered.settings, turnTimerSeconds: 120 },
-    deadlines: [{ kind: 'turn-timer', seat: 0, at: '2099-12-21T00:00:00.000Z' }],
+    deadlines: [{ kind: 'turn-timer', seat: 0, at: LATER_THAN_THE_TEST }],
   };
 }
 
-export function startCrossedRush(expansion: Expansion): GameState {
+export function startCrossedRush(expansion: 'base' | 'cities'): GameState {
   const seated = startSeats(expansion, 6);
   const rush: GameState = {
     ...seated,
@@ -99,11 +88,12 @@ export function startCrossedRush(expansion: Expansion): GameState {
       interval: 9,
       votedDone: [],
       nextBlockerMover: 0,
-      clock: { kind: 'running', nextRollAt: '2099-12-21T00:00:00.000Z' },
+      clock: { kind: 'running', nextRollAt: LATER_THAN_THE_TEST },
     },
   };
   const terms = { type: 'offer-trade', give: { wood: 1 }, receive: { ore: 1 } } as const;
-  const offered = act(rush, 0, { ...terms, recipients: SEATS.slice(1) });
+  const own = { ...terms, give: { wood: 2, brick: 1 }, receive: { ore: 2, wool: 1 } };
+  const offered = act(rush, 0, { ...own, recipients: SEATS.slice(1) });
   return act(offered, 1, { ...terms, recipients: [0] });
 }
 
@@ -117,15 +107,6 @@ export function startAwardsOfSix(turn: SeatIndex): GameState {
     awards: { ...table.awards, longestRoad: 2, largestArmy: 2 },
     cities: { ...cities, merchant: { seat: 2, tile: 0 } },
   };
-}
-
-export async function measureActionGap(page: Page): Promise<number> {
-  return await page.evaluate(() => {
-    const tray = document.querySelector('[data-testid=trade-tray]');
-    const actions = document.querySelector('[data-testid=action-row]');
-    if (tray === null || actions === null) throw new Error('nothing to measure');
-    return actions.getBoundingClientRect().top - tray.getBoundingClientRect().bottom;
-  });
 }
 
 export function startDimmed(): GameState {
@@ -162,28 +143,19 @@ export async function measureAnswers(page: Page) {
   return await page.evaluate(() =>
     [...document.querySelectorAll('[data-answer]')].map((answer) => {
       const tile = answer.getBoundingClientRect();
-      const radius = Number.parseFloat(getComputedStyle(answer).borderTopLeftRadius);
       const name = answer.querySelector('[data-answer-name]');
       if (name === null) throw new Error('an answer without a name');
       const text = document.createRange();
       text.selectNodeContents(name);
       const lines = [...text.getClientRects()];
-      const isShaved = lines.some(({ left, right, top }) => {
-        const above = tile.top + radius - top;
-        const beside = Math.max(tile.left + radius - left, right - tile.right + radius);
-        return above > 0 && beside > 0 && Math.hypot(above, beside) > radius;
-      });
       const icons = [...answer.querySelectorAll('svg')]
         .map((icon) => icon.getBoundingClientRect())
         .filter(({ height }) => height > 0);
       const nameEnd = Math.max(...lines.map(({ bottom }) => bottom));
-      const nameStart = Math.min(...lines.map(({ top }) => top));
       const band = answer.querySelector('[data-answer-band]')?.getBoundingClientRect();
       if (band === undefined) throw new Error('an answer without a colour band');
       const [mark] = icons;
       return {
-        isShaved,
-        isCut: nameStart < band.top || nameEnd > band.bottom,
         row: Math.round(tile.top),
         bandEnd: band.bottom,
         markMiddle: icons.length === 1 && mark !== undefined ? mark.top + mark.height / 2 : null,

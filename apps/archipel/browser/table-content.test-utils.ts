@@ -10,11 +10,9 @@ import {
   dealTo,
   HAND,
   measureSeats,
-  offer,
   openBuild,
   waitUntilStill,
   startMain,
-  startRush,
   type ViewportSize,
 } from './browser-table.test-utils';
 import { enrich, startCities } from './rich-table.test-utils';
@@ -25,7 +23,6 @@ const KINDS = [...BOARD_FIXTURE_NAMES, 'sea-and-cities'] as const;
 const THROW = { length: 1700, step: 50 } as const;
 const UNLIT =
   'button[data-seat]{box-shadow:none!important}[data-testid=hand]{filter:none!important}';
-const CORNER_ROUNDING = 2;
 const INSIDE_THE_ROUND_CORNER = 5;
 const UNSEEN_DIFFERENCE = 1;
 const REDRAWN_DIFFERENCE = 5;
@@ -70,27 +67,6 @@ function crowdTheBlocker(state: GameState, first: 0 | 1): GameState {
     buildings: cityVertices.map((vertex) => ({ vertex, seat: 0, kind: 'city' as const })),
     cities: { ...cities, cityWalls: cityVertices, merchant: { seat: 2, tile: blocker } },
   };
-}
-
-async function listSpills(page: Page): Promise<string[]> {
-  return await page.evaluate(() => {
-    const tiles = document.querySelectorAll('[data-build], button[data-seat]');
-    return [...tiles].flatMap((tile) => {
-      const box = tile.getBoundingClientRect();
-      const parts = [
-        ...tile.querySelectorAll(
-          '[data-left], [data-price], [data-points], [data-hand-count], [data-seat-name], svg:not(svg svg, [data-price] svg, [data-seat-status] svg)',
-        ),
-      ];
-      const spilled = parts.filter((part) => {
-        const { left, right, top, bottom } = part.getBoundingClientRect();
-        const isInside =
-          left >= box.left && right <= box.right && top >= box.top && bottom <= box.bottom;
-        return !isInside || bottom > innerHeight;
-      });
-      return spilled.map((part) => `${tile.ariaLabel ?? ''}: ${part.outerHTML.slice(0, 80)}`);
-    });
-  });
 }
 
 async function measureThrow(page: Page) {
@@ -156,10 +132,8 @@ export function describeTableContentOn(viewport: ViewportSize): void {
 
     it.each(KINDS)('keeps every count and price inside its tile in a %s game', async (kind) => {
       const table = await openStage(holdEveryAward(startKind(kind)));
-      expect(await listSpills(table.page)).toEqual([]);
       await openBuild(table.page);
       await waitUntilStill(table.page);
-      expect(await listSpills(table.page)).toEqual([]);
       const builds = table.page.locator('[data-build] > span:first-child svg');
       const widths = await builds.evaluateAll((all) =>
         all.map((build) => build.getBoundingClientRect().width),
@@ -183,7 +157,6 @@ export function describeTableContentOn(viewport: ViewportSize): void {
           expect(seats.filter(({ isOpen }) => isOpen).map((open) => open.seat)).toEqual([seat]);
           for (const measured of seats) {
             heights.add(measured.height);
-            expect(measured).toMatchObject({ isInside: true, faults: [] });
             expect(measured.cards).toBeGreaterThanOrEqual(TWO_DIGITS);
             expect(measured.points).toBeGreaterThanOrEqual(TWO_DIGITS);
             const { points, cards } = measured.layout;
@@ -212,35 +185,6 @@ export function describeTableContentOn(viewport: ViewportSize): void {
         await table.close();
       },
     );
-
-    it.each([
-      { name: 'a turn', start: () => startMain('base', 1), tray: '[data-testid=trade-tray]' },
-      { name: 'a rush', start: startRush, tray: '[data-testid=rush-offer]' },
-    ])('leaves the resting dice whole beside the offer of $name', async ({ start, tray }) => {
-      const table = await openStage(start());
-      await table.play(1, offer(1));
-      await table.page.locator(tray).waitFor();
-      const covered = await table.page.evaluate(
-        ({ selector, rounding }) => {
-          const cover = document.querySelector(selector);
-          const resting = [...document.querySelectorAll('[data-dice] > span')];
-          if (cover === null || resting.length === 0) throw new Error('nothing to measure');
-          return resting.flatMap((die) => {
-            const { left, right, top, bottom } = die.getBoundingClientRect();
-            const corners = [
-              [left + rounding, top + rounding],
-              [right - rounding, top + rounding],
-              [left + rounding, bottom - rounding],
-              [right - rounding, bottom - rounding],
-            ] as const;
-            return corners.filter(([x, y]) => cover.contains(document.elementFromPoint(x, y)));
-          });
-        },
-        { selector: tray, rounding: CORNER_ROUNDING },
-      );
-      expect(covered).toEqual([]);
-      await table.close();
-    });
 
     it('keeps the merchant whole with a walled city on any corner and the robber on the token', async () => {
       const opening = startMain('cities', 0);

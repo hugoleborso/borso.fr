@@ -1,21 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import {
-  dealTo,
-  HAND,
-  measureSeats,
-  offer,
-  openBuild,
-  openTable,
-  startMain,
-  waitUntilStill,
-} from './browser-table.test-utils';
+import { measureSeats, openBuild, openTable, waitUntilStill } from './browser-table.test-utils';
 import { launchStage } from './table-stage.test-utils';
 import { measureFit } from './short-phone.test-utils';
 import {
   findWidestStep,
   listCoveredBySideOf,
   listRaisedPanels,
-  measureActionGap,
   measureAnswers,
   measureVeilSeam,
   startAwardsOfSix,
@@ -31,7 +21,6 @@ import {
 
 const PHONE_IN_SAFARI = { width: 375, height: 540 };
 const WIDER_PHONE_IN_SAFARI = { width: 390, height: 650 };
-const NARROW_PHONE = { width: 320, height: 568 };
 const SIDEWAYS_PHONE = { width: 667, height: 375 };
 const LARGEST_SEAM = 4;
 const LEAST_ICON_ROOM = 4;
@@ -63,11 +52,9 @@ describe('a table of six on the smallest phone in Safari', () => {
     for (const window of [PHONE, WIDER_PHONE_IN_SAFARI, PHONE_IN_SAFARI]) {
       await table.page.setViewportSize(window);
       await waitUntilStill(table.page);
-      expect(await measureActionGap(table.page)).toBeGreaterThanOrEqual(0);
       const answers = await measureAnswers(table.page);
       expect(findWidestStep(answers)).toBeLessThanOrEqual(LARGEST_STEP);
       for (const answer of answers) {
-        expect(answer).toMatchObject({ isShaved: false, isCut: false });
         expect(answer.lines).toBeLessThanOrEqual(2);
         expect(answer.roomOverIcon).toBeGreaterThanOrEqual(LEAST_ICON_ROOM);
       }
@@ -92,33 +79,12 @@ describe('a table of six on the smallest phone in Safari', () => {
       expect(seats).toHaveLength(6);
       expect(new Set(seats.map(({ top }) => top)).size).toBe(1);
       expect(Math.min(...seats.map(({ height }) => height))).toBeGreaterThanOrEqual(SMALLEST_TAP);
-      for (const seat of seats) expect(seat).toMatchObject({ isInside: true, faults: [] });
       expect(await table.page.getByRole('button', { name: /route la plus longue/i }).count()).toBe(
         1,
       );
       const { smallestText } = await measureFit(table.page);
       expect(smallestText).toBeGreaterThanOrEqual(SMALLEST_TEXT);
-      await table.page.setViewportSize(NARROW_PHONE);
-      await waitUntilStill(table.page);
-      const narrow = await measureSeats(table.page);
-      expect(narrow.filter(({ hasStatus }) => hasStatus)).toHaveLength(5);
-      for (const seat of narrow) expect(seat.faults).toEqual([]);
       await table.close();
-    },
-  );
-
-  it.each([PHONE, WIDER_PHONE_IN_SAFARI, NARROW_PHONE, SIDEWAYS_PHONE])(
-    'keeps the state of each of four players off their cards at $width px',
-    async (window) => {
-      const { address, browser } = requireStage();
-      for (const hand of [HAND, { wood: 2 }]) {
-        const table = await openTable(browser, address, dealTo(startMain('base', 0), hand), window);
-        await table.play(0, offer(0));
-        const seats = await measureSeats(table.page);
-        expect(seats.filter(({ hasStatus }) => hasStatus)).toHaveLength(3);
-        for (const seat of seats) expect(seat.faults).toEqual([]);
-        await table.close();
-      }
     },
   );
 

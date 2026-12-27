@@ -11,7 +11,6 @@ import { dealTo, startRush } from './browser-table.test-utils';
 export const LONG_NAMED_SEAT: SeatIndex = 3;
 const CORNERS_OF_ONE_TILE = 3;
 const OTHER_TOKEN = 8;
-const CARD_ROUNDNESS = 0.3;
 const FULL_BANK = {
   wood: 24,
   brick: 24,
@@ -166,50 +165,21 @@ export function startPausedRush(name: 'base' | 'cities'): GameState {
 }
 
 export async function measureLogLine(page: Page) {
-  return await page.evaluate((roundnessOfCards) => {
-    const button = document.querySelector('[data-testid=log-button]');
-    if (button === null) throw new Error('no log button');
-    const pill = button.getBoundingClientRect();
-    const radius = pill.height / 2;
-    const listBoxes = (selector: string, roundness = 0) =>
-      [...button.querySelectorAll(selector)].map((part) => ({
-        name: selector,
-        box: part.getBoundingClientRect(),
-        roundness,
-      }));
-    const cards = listBoxes('[data-card] > :not(.sr-only)', roundnessOfCards);
-    const faces = listBoxes('[data-testid=log-gain] > :not([data-card]) > :first-child', 1 / 2);
-    const names = listBoxes('[data-log-name]');
-    const parts = [...cards, ...faces, ...names, ...listBoxes('[data-dice], svg.shrink-0')];
-    const hasLeft = ({ box, roundness }: (typeof parts)[number]) => {
-      const corner = box.height * roundness;
-      const { left, right, top, bottom } = box;
-      return [left + corner, right - corner].some((side) =>
-        [top + corner, bottom - corner].some((edge) => {
-          const across = Math.max(pill.left + radius - side, side - pill.right + radius, 0);
-          return Math.hypot(across, edge - pill.top - radius) + corner > radius;
-        }),
+  return await page.evaluate(() => {
+    // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
+    const listBoxes = (selector: string) =>
+      [...document.querySelectorAll(`[data-testid=log-button] ${selector}`)].map((part) =>
+        part.getBoundingClientRect(),
       );
-    };
-    const isCovering = (one: DOMRect, other: DOMRect) =>
-      Math.min(one.right, other.right) - Math.max(one.left, other.left) > 0.1 &&
-      Math.min(one.bottom, other.bottom) - Math.max(one.top, other.top) > 0.1;
+    const cards = listBoxes('[data-card] > :not(.sr-only)');
+    const faces = listBoxes('[data-testid=log-gain] > :not([data-card]) > :first-child');
     return {
       cards: cards.length,
       faces: faces.length,
-      leastCard: Math.min(...cards.map(({ box }) => box.height)),
-      nameWidth: Math.max(0, ...names.map(({ box }) => box.width)),
-      faults: [
-        ...parts.filter(hasLeft).map(({ name }) => `${name} leaves the pill`),
-        ...parts.flatMap(({ name, box }, index) =>
-          parts
-            .slice(index + 1)
-            .filter((other) => isCovering(box, other.box))
-            .map((other) => `${name} over ${other.name}`),
-        ),
-      ],
+      leastCard: Math.min(...cards.map(({ height }) => height)),
+      nameWidth: Math.max(0, ...listBoxes('[data-log-name]').map(({ width }) => width)),
     };
-  }, CARD_ROUNDNESS);
+  });
 }
 
 export async function measureStrip(page: Page) {
