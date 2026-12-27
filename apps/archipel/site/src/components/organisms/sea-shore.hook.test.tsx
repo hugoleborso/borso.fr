@@ -20,7 +20,27 @@ function shoreOf(frame: Element | null, land = [{ x: 0, y: 0 }]) {
   return { land, widerSand: 0.1, whole: { ...WHOLE }, visible: { ...VISIBLE }, frame };
 }
 
-afterEach(cleanup);
+function stubResizes() {
+  const resizes: (() => void)[] = [];
+  const observe = vi.fn();
+  const disconnect = vi.fn();
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      readonly observe = observe;
+      readonly disconnect = disconnect;
+      constructor(onResize: () => void) {
+        resizes.push(onResize);
+      }
+    },
+  );
+  return { resizes, observe, disconnect };
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 // @FollowsBlueprint test-component-render
 describe('useSeaShore', () => {
@@ -59,19 +79,7 @@ describe('useSeaShore', () => {
   });
 
   it('tells the sea again when the board or the box around it changes size, so a still sea follows it too', () => {
-    const resizes: (() => void)[] = [];
-    const observe = vi.fn();
-    const disconnect = vi.fn();
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        readonly observe = observe;
-        readonly disconnect = disconnect;
-        constructor(onResize: () => void) {
-          resizes.push(onResize);
-        }
-      },
-    );
+    const { resizes, observe, disconnect } = stubResizes();
     const box = document.createElement('div');
     const frame = makeFrame(20);
     box.append(frame);
@@ -84,7 +92,13 @@ describe('useSeaShore', () => {
     stop();
     unmount();
     expect(disconnect).toHaveBeenCalledOnce();
-    vi.unstubAllGlobals();
+  });
+
+  it('watches the board alone when no box holds it', () => {
+    const { observe } = stubResizes();
+    const frame = makeFrame(20);
+    renderHook(useSeaShore, { initialProps: shoreOf(frame) });
+    expect(observe.mock.calls).toStrictEqual([[frame]]);
   });
 
   it('takes the land away with the screen', () => {
