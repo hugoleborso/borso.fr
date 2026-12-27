@@ -351,10 +351,10 @@ const commitmentScreens: readonly WalkedScreen[] = [
     name: 'commitment not found',
     address: COMMITMENT,
     data: USUAL,
-    answers: { 'GET /api/pages/.+': () => refuse(404) },
+    answers: { 'GET /api/pages/*': () => refuse(404) },
     shows: 'text=Page introuvable',
   },
-  failedScreen('commitment', COMMITMENT, failed('pages/.+')),
+  failedScreen('commitment', COMMITMENT, failed('pages/*')),
 ];
 
 const BRIEF = `/history/briefs/${TODAY}`;
@@ -478,16 +478,16 @@ const brainScreens: readonly WalkedScreen[] = [
     name: 'brain page bare',
     address: PAGE,
     data: USUAL,
-    answers: { 'GET /api/pages/.+': () => NO_TEXT_PAGE },
+    answers: { 'GET /api/pages/*': () => NO_TEXT_PAGE },
   },
   {
     name: 'brain page not found',
     address: PAGE,
     data: USUAL,
-    answers: { 'GET /api/pages/.+': () => refuse(404) },
+    answers: { 'GET /api/pages/*': () => refuse(404) },
     shows: 'text=Page introuvable',
   },
-  failedScreen('brain page', PAGE, failed('pages/.+')),
+  failedScreen('brain page', PAGE, failed('pages/*')),
   {
     route: '/brain/graph',
     name: 'graph map',

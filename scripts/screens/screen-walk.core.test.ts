@@ -207,6 +207,14 @@ describe('findAnswer', () => {
     expect(findAnswer(answers, 'POST', '/api/songs/a')?.route).toBe('POST /api/songs/:id');
   });
 
+  it('answers every address under a star, and not the address above it', () => {
+    const pages = { 'GET /api/pages/*': () => 'page' };
+    expect(findAnswer(pages, 'GET', '/api/pages/a')?.params).toEqual({});
+    expect(findAnswer(pages, 'GET', '/api/pages/a/b/c')?.route).toBe('GET /api/pages/*');
+    expect(findAnswer(pages, 'GET', '/api/pages')).toBeNull();
+    expect(findAnswer(pages, 'GET', '/api/songs/a')).toBeNull();
+  });
+
   it.each([
     ['GET', '/api/songs'],
     ['GET', '/api/songs/a/b'],

@@ -231,8 +231,9 @@ one to copy.
 - `screens` holds an address, the `steps` that reach the state, what it `shows`
   and its `sheets`. A state only an answer creates, such as a finished game,
   gives its own `answers`.
-- `answers` maps `GET /api/songs/:id` to a fixture typed by the application's
-  own API types, so an API change breaks the type check and not the walk.
+- `answers` maps `GET /api/songs/:id` or `GET /api/pages/*` to a fixture typed
+  by the application's own API types, so an API change breaks the type check and
+  not the walk.
 - Each screen opens three times. `usual` serves the fixtures. `extreme`
   stretches the fields of `longestTexts` to the limit the application enforces,
   imported from it, one item in words and the next in one unbroken word. `none`

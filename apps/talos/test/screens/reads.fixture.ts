@@ -203,7 +203,7 @@ export const ANSWERS: Answers = {
   'GET /api/routine/runs': () => RUNS,
   'GET /api/push/public-key': () => PUSH_KEY,
   'GET /api/auth/passkeys': () => PASSKEYS,
-  'GET /api/pages/.+': () => PAGE,
+  'GET /api/pages/*': () => PAGE,
 };
 
 export const NO_TEXT_PAGE: PageAnswer = {

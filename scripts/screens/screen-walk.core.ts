@@ -155,9 +155,13 @@ export function findAnswer(answers: Answers, method: string, path: string): Foun
   const asked = `${method} ${path}`.split('/');
   for (const [route, answer] of Object.entries(answers)) {
     const names = route.split('/');
-    if (names.length !== asked.length) continue;
-    const parts = asked.map((given, index) => ({ given, name: names[index] ?? given }));
-    if (!parts.every(({ name, given }) => name.startsWith(':') || name === given)) continue;
+    const isEnded = names.at(-1) !== '*';
+    if (asked.length < names.length || (isEnded && asked.length > names.length)) continue;
+    const parts = asked.map((given, index) => ({ given, name: names[index] ?? '*' }));
+    const fits = parts.every(
+      ({ name, given }) => name === '*' || name.startsWith(':') || name === given,
+    );
+    if (!fits) continue;
     const params = parts
       .filter(({ name }) => name.startsWith(':'))
       .map(({ name, given }) => [name.slice(1), decodeURIComponent(given)] as const);
