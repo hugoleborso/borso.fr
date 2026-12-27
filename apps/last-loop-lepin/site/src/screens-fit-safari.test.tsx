@@ -314,13 +314,17 @@ describe('a failure naming a long runner', () => {
   it.each([
     [40, false],
     [120, true],
-  ])('writes a name of %i characters whole, smaller past forty', (length, isSmaller) => {
-    const name = 'W'.repeat(length);
-    const refusal = selectPunchError(new ApiError(409, null), name);
-    cleanup();
-    show(<AdminFailure failure={refusal} />);
-    const alert = screen.getByRole('alert');
-    expect(alert.textContent).toContain(name);
-    expect(alert.className.includes('leading-none!')).toBe(isSmaller);
-  });
+  ])(
+    'writes a name of %i characters whole, smaller past forty and on a short phone',
+    (length, isSmaller) => {
+      const name = 'W'.repeat(length);
+      const refusal = selectPunchError(new ApiError(409, null), name);
+      cleanup();
+      show(<AdminFailure failure={refusal} />);
+      const alert = screen.getByRole('alert');
+      expect(alert.textContent).toContain(name);
+      expect(alert.classList.contains('leading-none!')).toBe(isSmaller);
+      expect(alert.className).toMatch(/(^| )(short:)?leading-none!/);
+    },
+  );
 });
