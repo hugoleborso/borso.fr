@@ -357,9 +357,8 @@ case "$current_branch" in
     # docs/dantotsus/one-sample-could-not-tell-the-hook-from-the-runner.md.
     printf '   CI has not run on %s yet. Call the branch passing only once\n' "$(git rev-parse --short HEAD)" >&2
     printf '   get_check_runs for this sha is green.\n\n' >&2
-    # What CI refuses for want of a spec or a report, said before it runs. A
-    # notice and no refusal, the operator's choice of 2026-11-15. See
-    # docs/dantotsus/the-review-gate-that-only-watched-the-door.md.
+    # What CI refuses for want of a spec or a report. A notice, by the operator's
+    # choice: docs/dantotsus/the-review-gate-that-only-watched-the-door.md.
     pnpm exec tsx scripts/pr/check-feature-records.ts origin/main >&2 ||
       printf '⚠️  [pre-push] CI refuses a pull request in this state, for the reason above.\n\n' >&2
     ;;
