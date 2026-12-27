@@ -3,7 +3,7 @@ import { CountBadge } from '@site/components/atoms/CountBadge';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { IconButton } from '@site/components/molecules/IconButton';
 import { LogCards } from '@site/components/molecules/LogCards';
-import { countDrawnCopies, type LogSeat } from '@site/lib/log-line.core';
+import { isOfferCrowded, type LogSeat } from '@site/lib/log-line.core';
 import { SeatFace } from '@site/components/molecules/SeatFace';
 import { listShownCards } from '@site/lib/log-entries.core';
 import { useSpokenTerms } from '@site/lib/spoken-names.hook';
@@ -22,7 +22,6 @@ interface RushOfferBarProps {
 const FACE_SIZE = 30;
 const ARROW_SIZE = 18;
 const CARDS_CLASS = 'flex min-w-min flex-wrap items-center gap-1';
-const MOST_PICTURES = 7;
 
 // @FollowsBlueprint organism-presentational
 export function RushOfferBar({
@@ -38,8 +37,7 @@ export function RushOfferBar({
   const spokenTerms = useSpokenTerms();
   const hasManyOffers = offerCount > 1;
   const [given, asked] = [listShownCards(offer.give), listShownCards(offer.receive)];
-  const pictures = [...given, ...asked].map(({ count }) => countDrawnCopies(count));
-  const isCounted = pictures.reduce((total, copies) => total + copies, 0) > MOST_PICTURES;
+  const isCounted = isOfferCrowded([...given, ...asked]);
   const cardsClass = clsx(CARDS_CLASS, isCounted ? 'text-base' : 'text-[1.625rem]');
   return (
     <div

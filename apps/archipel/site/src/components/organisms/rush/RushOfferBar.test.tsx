@@ -59,6 +59,9 @@ describe('RushOfferBar', () => {
     expect(readSide('give')).toEqual(['wood 2', 'brick 2', 'wheat 2', 'wool 2']);
     rerender(<RushOfferBar {...props} />);
     expect(countPictures()).toBe(2);
+    const threes = { wood: 3, brick: 3, wheat: 3 };
+    rerender(<RushOfferBar {...props} offer={{ ...props.offer, give: threes }} />);
+    expect(document.querySelector('[data-offer-side=give]')?.className).toContain('text-base');
   });
 
   it('answers with its two buttons, the yes one off without the cards', () => {
