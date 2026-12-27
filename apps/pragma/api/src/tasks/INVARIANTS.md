@@ -28,3 +28,7 @@ Held by: `test/two-changes-to-one-row.test.ts` › keeps both changes of two dif
 - A change of a task kept with no network names what its author saw. Refused, it
   tells its author the task and what they typed.
 Held by: `test/two-members.test.ts` › refuses the later title of a task kept with no network, and tells its author what they typed
+- A task change sent again names what the phone holds then, so it is refused in
+  turn when a third member changed the same field since, and taken once the
+  phone drew that change.
+Held by: `test/two-members.test.ts` › refuses a task title sent again over what a third member wrote since, then takes it once the phone drew that

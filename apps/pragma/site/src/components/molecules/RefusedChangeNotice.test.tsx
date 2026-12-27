@@ -222,7 +222,7 @@ describe('the notice of a refused change', () => {
     },
   );
 
-  describe('about a thing whose title is very long', () => {
+  describe('whose message the bar may cut', () => {
     const title = 'W'.repeat(256);
     const deletion: ToldRefusal = {
       ...REFUSAL,

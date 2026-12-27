@@ -37,7 +37,7 @@ export const specBriefRunsASkill: Check = {
       const isTooLong = prompt.length > MOST_CHARACTERS_BESIDE_A_PLAN;
       return isBuildingFromPlan && isTooLong ? refuseSecondPlan(prompt.length) : PASS;
     }
-    if (!SPEC_PATH.test(prompt)) return PASS;
+    if (!SPEC_PATH.test(prompt) || agentType === 'Explore') return PASS;
     const walks = [SKILL_NAMED, BEHAVIOURS_WALK, ADR_SCRIPT];
     if (walks.some((walk) => walk.test(prompt))) return PASS;
     return refuse(RULE, 'a brief names a spec but not what to walk in it', [

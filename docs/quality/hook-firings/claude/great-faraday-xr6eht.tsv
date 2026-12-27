@@ -88,3 +88,4 @@
 2026-12-27	gh-pr-create	refuse	1
 2026-12-27	no-discarding-reset	refuse	2
 2026-12-27	one-pull-request-per-session	refuse	1
+2026-12-27	hooks-down	context	2

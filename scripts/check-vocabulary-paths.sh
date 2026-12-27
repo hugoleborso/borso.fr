@@ -8,6 +8,7 @@
 # apps/pragma, it once found no vocabulary and passed.
 set -euo pipefail
 
+TITLE_READER="$(dirname "$(realpath "${BASH_SOURCE[0]}")")/quality/test-titles.ts"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 failed=0
@@ -17,32 +18,6 @@ declare -A term_owner=()
 declare -A invariants_section=()
 invariants_records=()
 held_records=''
-
-# Prints `file<TAB>title` for every it or test of the files given, in one awk
-# pass: pragma has close to three hundred Held by lines, and one grep per line
-# cost 1.8 s of CPU on the commit. A title is read from the call that opens a
-# test, so a describe title is not a test, and a title holding an apostrophe is
-# written between double quotes or backticks, so all three quotes are read. A
-# file is read as one line, because a long title wraps under its call. The title
-# of an it.each follows the table it closes, as `])('title'`,
-# `] as const)('title'` or `.each(CASES)('title'`.
-read_test_titles() {
-  LC_ALL=C awk '
-    function emit(file,    rest, call, title) {
-      rest = text
-      while (match(rest, /((^|[^A-Za-z0-9_.$])(it|test)(\.(only|skip|concurrent|sequential|fails))*|\]([ ]+as[ ]+const)?[ ]*\)|(it|test)\.each\([A-Za-z0-9_.$]+\))\([ ]*('"'"'[^'"'"']*'"'"'|"[^"]*"|`[^`]*`)/)) {
-        call = substr(rest, RSTART, RLENGTH)
-        rest = substr(rest, RSTART + RLENGTH)
-        title = call
-        sub(/^[^'"'"'"`]*/, "", title)
-        print file "\t" substr(title, 2, length(title) - 2)
-      }
-    }
-    FNR == 1 && NR > 1 { emit(previous); text = "" }
-    { text = text " " $0; previous = FILENAME }
-    END { if (NR) emit(previous) }
-  ' "$@"
-}
 
 fail() {
   echo "  $1" >&2
@@ -190,7 +165,7 @@ check_held_lines() {
       !(($4) in present) { if ((getline line < $4) < 0) { print $2 " holds an invariant with " $5 ", which is not at " $4; next } close($4); present[$4] = 1 }
       $7 == 1 { print $2 " names " $5 " by its path; a test beside the invariants is named by its file name alone: " $3; next }
       !(($4 "\t" $6) in named) { print $2 " holds an invariant with a test " $5 " does not have: " $6 }
-    ' <(if [ "${#cited_paths[@]}" -gt 0 ]; then read_test_titles "${cited_paths[@]}"; fi) <(printf '%s\n' "$held_records")
+    ' <(if [ "${#cited_paths[@]}" -gt 0 ]; then node "$TITLE_READER" "${cited_paths[@]}"; fi) <(printf '%s\n' "$held_records")
   )
 }
 
