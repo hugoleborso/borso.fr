@@ -1,3 +1,4 @@
+import { MAXIMUM_ORGANISERS, MAXIMUM_STATIONS } from '@domain/registration-limits.core';
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
 import type { EditionSettingsDto } from '../../lib/race.types';
@@ -175,6 +176,19 @@ describe('listInvalidSettingsFields', () => {
     ).toEqual(['shotgunOpensAt', 'price', 'relayPrice', 'payeeIban', 'whatsappUrl']);
   });
 
+  it('refuses more stations or organisers than an edition holds', () => {
+    const stations = Array.from({ length: MAXIMUM_STATIONS }, () => PLAGE);
+    const organiserEmails = Array.from({ length: MAXIMUM_ORGANISERS }, () => 'a@example.test');
+    expect(listInvalidSettingsFields({ ...VALUES, stations, organiserEmails })).toEqual([]);
+    expect(
+      listInvalidSettingsFields({
+        ...VALUES,
+        stations: [...stations, PLAGE],
+        organiserEmails: [...organiserEmails, 'b@example.test'],
+      }),
+    ).toEqual(['stations', 'organiserEmails']);
+  });
+
   it('refuses a price above the ceiling', () => {
     expect(listInvalidSettingsFields({ ...VALUES, price: '1000' })).toEqual([]);
     expect(listInvalidSettingsFields({ ...VALUES, price: '1001' })).toEqual(['price']);
@@ -318,6 +332,11 @@ describe('hasInvalidField', () => {
     const invalidIban = new Set(['payeeIban'] as const);
     expect(SETTINGS_TABS.filter((tab) => hasInvalidField(tab, invalidDate))).toEqual(['shotgun']);
     expect(SETTINGS_TABS.filter((tab) => hasInvalidField(tab, invalidIban))).toEqual(['payment']);
+    const tooMany = new Set(['stations', 'organiserEmails'] as const);
+    expect(SETTINGS_TABS.filter((tab) => hasInvalidField(tab, tooMany))).toEqual([
+      'stations',
+      'organisers',
+    ]);
   });
 });
 

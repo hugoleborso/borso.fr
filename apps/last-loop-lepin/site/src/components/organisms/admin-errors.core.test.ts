@@ -6,6 +6,7 @@ import {
   ORGANISER_SIGN_OUT_FAILURE,
   SETTINGS_SAVE_FAILURE,
   selectEditionDeleteError,
+  selectEditionSaveError,
   selectEditionWriteError,
   selectPasswordResetError,
   selectPunchError,
@@ -233,6 +234,19 @@ describe('selectPasswordResetError', () => {
 function buildRefusal(stationName: string | null, part = 'stations') {
   return new ApiError(409, { error: 'edition-part-changed', changed: [{ part, stationName }] });
 }
+
+describe('selectEditionSaveError', () => {
+  const inverted = new ApiError(400, { reason: 'ends-before-start' });
+  const key = 'admin.setup.ends-before-start';
+
+  it('leaves out only what already stands under the dates', () => {
+    expect(selectEditionSaveError(inverted, key)).toBeNull();
+    expect(selectEditionSaveError(inverted, null)?.key).toBe(key);
+    expect(selectEditionSaveError(new TypeError('Failed to fetch'), key)?.key).toBe(
+      'self-punch.no-connection',
+    );
+  });
+});
 
 describe('selectSettingsSaveError', () => {
   it('names each setting and each station that changed meanwhile', () => {

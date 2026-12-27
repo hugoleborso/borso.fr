@@ -55,3 +55,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 05:42] `merge-edits` adding two keys to en.json made tsc fail there with TS2589, type instantiation excessively deep, in a file the change does not touch (where: apps/last-loop-lepin/site/src/components/organisms/LiveFeed.tsx:34)
 - [2026-12-27 06:05] `hook:worktree-agent-starts-on-branch` a worktree agent would start without uncommitted changes (where: Agent)
 - [2026-12-27 06:05] `hook:worktree-agent-starts-on-branch` a worktree agent would start without uncommitted changes (where: Agent)
+- [2026-12-27 06:37] `technical-offline-2026-12-27-1000` the definition the validator was started with lacked the sentence on dismissed findings and the unique-index rule that the file holds on the branch (where: .claude/agents/technical-validator.md:31)
+- [2026-12-27 06:38] `visual-offline-2026-12-27-0900` printed 'scrolls nowhere but through one list' for a screen whose three buttons go 14 px under the bottom bar and cannot be scrolled to (where: scripts/browser/screens.ts, last-loop-lepin /admin Configuration at 375x553)

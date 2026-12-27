@@ -286,11 +286,16 @@ describe('edition.service', () => {
   );
 
   it.each([
-    ['displayName', RENAMED, { displayName: 'other name', intervalMinutes: 30 }],
-    ['track', RETRACED, { gpxXml: THIRD_GPX, intervalMinutes: 30 }],
+    [['displayName'], RENAMED, { displayName: 'other name', intervalMinutes: 30 }],
+    [['track'], RETRACED, { gpxXml: THIRD_GPX, intervalMinutes: 30 }],
+    [
+      ['displayName', 'track'],
+      { ...RENAMED, ...RETRACED },
+      { displayName: 'other name', gpxXml: THIRD_GPX },
+    ],
   ])(
     'refuses the later of two changes to the %s, writes nothing of it, and takes it once seen',
-    async (part, first, second) => {
+    async (parts, first, second) => {
       const seen = await createEdition(input());
       await openConnectionsForConcurrentRequests();
 
@@ -304,7 +309,7 @@ describe('edition.service', () => {
       expect(refusal).toMatchObject([
         { status: 'rejected', reason: expect.any(EditionPartChangedError) },
       ]);
-      expect(refusal).toMatchObject([{ reason: { parts: [part], current: saved } }]);
+      expect(refusal).toMatchObject([{ reason: { parts, current: saved } }]);
       expect(await getEdition(seen.slug)).toEqual(saved);
 
       const { gpxXml, ...fields } = { gpxXml: null, ...second };

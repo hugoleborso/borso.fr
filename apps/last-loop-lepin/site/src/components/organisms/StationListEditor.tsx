@@ -1,3 +1,5 @@
+import { MAXIMUM_STATIONS, MAXIMUM_STATION_NAME_LENGTH } from '@domain/registration-limits.core';
+import { selectLabel } from '../../lib/label.utils';
 import { useState } from 'react';
 import { Icon } from '../atoms/Icon';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +27,7 @@ interface StationListEditorProps {
 // @FollowsBlueprint organism-presentational
 export function StationListEditor({ stations, locale, onStationsChange }: StationListEditorProps) {
   const { t } = useTranslation();
+  const isListFull = stations.length >= MAXIMUM_STATIONS;
   const [draft, setDraft] = useState<StationDraft>(EMPTY_DRAFT);
   const [isDraftRefused, setIsDraftRefused] = useState(false);
 
@@ -74,6 +77,7 @@ export function StationListEditor({ stations, locale, onStationsChange }: Statio
         <FormField
           id="station-name"
           label={t('admin.config.station-name')}
+          maximumLength={MAXIMUM_STATION_NAME_LENGTH}
           value={draft.name}
           onValueChange={(name) => {
             setDraft({ ...draft, name });
@@ -93,7 +97,8 @@ export function StationListEditor({ stations, locale, onStationsChange }: Statio
       </Show>
       <button
         type="button"
-        className="flex min-h-11 shrink-0 items-center justify-center gap-2 border-2 border-ink bg-bg-elev font-mono text-[12px] font-semibold uppercase"
+        disabled={isListFull}
+        className="flex min-h-11 shrink-0 items-center justify-center gap-2 border-2 border-ink bg-bg-elev font-mono text-[12px] font-semibold uppercase disabled:opacity-50"
         onClick={() => {
           const next = addStation(stations, draft);
           setIsDraftRefused(next === null);
@@ -103,7 +108,9 @@ export function StationListEditor({ stations, locale, onStationsChange }: Statio
           }
         }}
       >
-        {t('admin.config.add-station')}
+        {t(selectLabel(isListFull, 'admin.config.stations-full', 'admin.config.add-station'), {
+          maximum: MAXIMUM_STATIONS,
+        })}
       </button>
     </div>
   );

@@ -5,6 +5,8 @@ import {
   MAXIMUM_RELAY_TEAM_SIZE,
   MAXIMUM_SEATS_PER_KIND,
   MINIMUM_RELAY_TEAM_SIZE,
+  MAXIMUM_ORGANISERS,
+  MAXIMUM_STATIONS,
 } from '@domain/registration-limits.core';
 import { z } from 'zod';
 import { ApiError } from '../../lib/api-error';
@@ -129,7 +131,9 @@ export type SettingsFieldName =
   | 'price'
   | 'relayPrice'
   | 'payeeIban'
-  | 'whatsappUrl';
+  | 'whatsappUrl'
+  | 'stations'
+  | 'organiserEmails';
 
 function isEmptyOrEuroAmount(text: string): boolean {
   if (text.trim() === '') return true;
@@ -148,6 +152,8 @@ const FIELD_CHECKS: Readonly<
     values.payeeIban.trim() === '' || IBAN_PATTERN.test(normaliseIban(values.payeeIban)),
   whatsappUrl: (values) =>
     values.whatsappUrl.trim() === '' || WHATSAPP_URL_PATTERN.test(values.whatsappUrl.trim()),
+  stations: (values) => values.stations.length <= MAXIMUM_STATIONS,
+  organiserEmails: (values) => values.organiserEmails.length <= MAXIMUM_ORGANISERS,
 };
 
 const FIELD_NAMES: readonly SettingsFieldName[] = [
@@ -156,6 +162,8 @@ const FIELD_NAMES: readonly SettingsFieldName[] = [
   'relayPrice',
   'payeeIban',
   'whatsappUrl',
+  'stations',
+  'organiserEmails',
 ];
 
 export function listInvalidSettingsFields(
@@ -249,8 +257,8 @@ export const SETTINGS_TABS: readonly SettingsTab[] = [
 const INVALIDATABLE_FIELDS_BY_TAB: Readonly<Record<SettingsTab, readonly SettingsFieldName[]>> = {
   shotgun: ['shotgunOpensAt'],
   payment: ['price', 'relayPrice', 'payeeIban', 'whatsappUrl'],
-  stations: [],
-  organisers: [],
+  stations: ['stations'],
+  organisers: ['organiserEmails'],
 };
 
 export function hasInvalidField(

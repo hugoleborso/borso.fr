@@ -1,3 +1,4 @@
+import { MAXIMUM_URL_LENGTH, MAXIMUM_WERO_HANDLE_LENGTH } from '@domain/registration-limits.core';
 import { type Dispatch, type SetStateAction, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectLabel } from '../../lib/label.utils';
@@ -227,6 +228,7 @@ export function RegistrationSettingsForm({
               id="config-wero"
               label={t('admin.config.wero')}
               autoComplete="off"
+              maximumLength={MAXIMUM_WERO_HANDLE_LENGTH}
               value={values.weroHandle}
               onValueChange={(value) => {
                 setField('weroHandle', value);
@@ -237,6 +239,7 @@ export function RegistrationSettingsForm({
               label={t('admin.config.whatsapp')}
               type="url"
               autoComplete="off"
+              maximumLength={MAXIMUM_URL_LENGTH}
               value={values.whatsappUrl}
               onValueChange={(value) => {
                 setField('whatsappUrl', value);
@@ -245,7 +248,9 @@ export function RegistrationSettingsForm({
           </div>
           <Show when={invalidFields.has('whatsappUrl')}>
             <ShrinkingGap />
-            <ErrorText className="short:-my-1">{t('admin.config.invalid-whatsapp')}</ErrorText>
+            <ErrorText className="short:relative short:-top-px short:-my-1">
+              {t('admin.config.invalid-whatsapp')}
+            </ErrorText>
           </Show>
         </Show>
         <Show when={selectedTab === 'stations'}>

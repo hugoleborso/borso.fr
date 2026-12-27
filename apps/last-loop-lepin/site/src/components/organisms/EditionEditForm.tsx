@@ -15,6 +15,7 @@ import { Card } from '../atoms/Card';
 import {
   type AdminErrorMessage,
   selectEditionDeleteError,
+  selectEditionSaveError,
   selectEditionWriteError,
 } from './admin-errors.core';
 import {
@@ -66,11 +67,14 @@ export function EditionEditForm({ edition, onFailureChange }: EditionEditFormPro
             holdValues(takeSavedEdition(typed, value, answer.edition), typed !== value);
           })
           .catch((error: unknown) => {
-            onFailureChange(selectEditionWriteError(error));
             for (const saved of listPresent(readRefusedEdition(error))) {
               const typed = formApi.state.values;
               holdValues(takeSavedEdition(typed, typed.seen, saved), true);
             }
+            const { startsAt, endsAt } = formApi.state.values;
+            onFailureChange(
+              selectEditionSaveError(error, selectScheduleErrorKey(startsAt, endsAt)),
+            );
           });
       }
     },

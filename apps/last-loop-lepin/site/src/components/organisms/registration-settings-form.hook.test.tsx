@@ -167,6 +167,12 @@ async function pickTrack(): Promise<void> {
   await userEvent.upload(field, new File(['<gpx/>'], 'mine.gpx'));
 }
 
+const buildStation = (index: number) => ({
+  id: `s${index}`,
+  name: `S${index}`,
+  distanceMeters: index,
+});
+
 // @FollowsBlueprint test-component-render
 describe('two organisers who change one edition', () => {
   beforeAll(async () => {
@@ -266,10 +272,10 @@ describe('two organisers who change one edition', () => {
     });
   });
 
-  it('takes the saved schedule when the merged one would end before it starts', async () => {
+  it('says once, under the dates, that the merged schedule would end before it starts', async () => {
     await openPanels();
     await retype(setup.name, 'Mine');
-    const current = { ...EDITION, intervalMinutes: 45 };
+    const current = { ...EDITION, startsAt: '2027-05-15T19:00:00.000Z', intervalMinutes: 45 };
     answerNext({ error: 'x', reason: 'ends-before-start', current }, 400);
     await tap(setup['update-action']);
     expect((await screen.findByRole('alert')).textContent).toBe(setup['ends-before-start']);
@@ -366,6 +372,40 @@ describe('two organisers who change one edition', () => {
       { soloSeats: 21, relaySeats: 4, seen: { soloSeats: 20, relaySeats: 4 } },
       { soloSeats: 21, relaySeats: 8, seen: { soloSeats: 30, relaySeats: 8 } },
     ]);
+  });
+
+  it('says how many stations fit, and saves again once one is removed', async () => {
+    const seen = Array.from({ length: 29 }, (_, index) => buildStation(index));
+    server.settings = { ...SETTINGS, stations: seen };
+    await openPanels();
+    await userEvent.click(screen.getByRole('tab', { name: config.stations }));
+    await retype(config['station-name'], 'Mine');
+    await retype(config['station-kilometres'], '2');
+    await tap(config['add-station']);
+    const current = { ...SETTINGS, stations: [...seen, buildStation(29)] };
+    const changed = [{ part: 'stations', stationName: null }];
+    answerNext({ error: PART_CHANGED, changed, current }, 409);
+    await tap(config.save);
+
+    const add = await screen.findByRole('button', { name: '30 postes au plus' });
+    expect(add).toHaveProperty('disabled', true);
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: config.save })).toHaveProperty('disabled', true);
+    });
+    await tap('Retirer S3');
+    answerNext({ settings: current });
+    await tap(config.save);
+    await untilSent(2);
+  });
+
+  it('takes no text longer than the server does', async () => {
+    await openPanels();
+    expect(screen.getByLabelText(setup.name)).toHaveProperty('maxLength', 120);
+    await userEvent.click(screen.getByRole('tab', { name: /^Paiement/ }));
+    expect(screen.getByLabelText(config.wero)).toHaveProperty('maxLength', 80);
+    expect(screen.getByLabelText(config.whatsapp)).toHaveProperty('maxLength', 500);
+    await userEvent.click(screen.getByRole('tab', { name: config.stations }));
+    expect(screen.getByLabelText(config['station-name'])).toHaveProperty('maxLength', 80);
   });
 
   it('holds the settings that were saved, then follows a newer read, until a field is touched', async () => {

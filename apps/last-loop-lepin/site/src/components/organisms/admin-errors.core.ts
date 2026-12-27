@@ -201,6 +201,14 @@ export function selectEditionWriteError(error: unknown): AdminErrorMessage {
   return buildMessage('admin.setup.invalid-input-detail', { summary });
 }
 
+export function selectEditionSaveError(
+  error: unknown,
+  scheduleErrorUnderTheDates: AdminErrorKey | null,
+): AdminErrorMessage | null {
+  const failure = selectEditionWriteError(error);
+  return failure.key === scheduleErrorUnderTheDates ? null : failure;
+}
+
 export function selectEditionDeleteError(error: unknown): AdminErrorMessage {
   if (readStatus(error) === CONFLICT_STATUS) return buildMessage('admin.setup.delete-locked');
   return fallbackMessage(error);

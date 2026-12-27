@@ -1,3 +1,5 @@
+import { MAXIMUM_ORGANISERS } from '@domain/registration-limits.core';
+import { selectLabel } from '../../lib/label.utils';
 import { useState } from 'react';
 import { Icon } from '../atoms/Icon';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +22,7 @@ export function OrganiserListEditor({
   onEmailsChange,
 }: OrganiserListEditorProps) {
   const { t } = useTranslation();
+  const isListFull = emails.length >= MAXIMUM_ORGANISERS;
   const [draft, setDraft] = useState('');
   const [isDraftRefused, setIsDraftRefused] = useState(false);
 
@@ -71,7 +74,8 @@ export function OrganiserListEditor({
       </Show>
       <button
         type="button"
-        className="flex min-h-11 shrink-0 items-center justify-center gap-2 border-2 border-ink bg-bg-elev font-mono text-[12px] font-semibold uppercase"
+        disabled={isListFull}
+        className="flex min-h-11 shrink-0 items-center justify-center gap-2 border-2 border-ink bg-bg-elev font-mono text-[12px] font-semibold uppercase disabled:opacity-50"
         onClick={() => {
           const next = addOrganiserEmail(emails, draft);
           setIsDraftRefused(next === null);
@@ -81,7 +85,9 @@ export function OrganiserListEditor({
           }
         }}
       >
-        {t('admin.config.add-organiser')}
+        {t(selectLabel(isListFull, 'admin.config.organisers-full', 'admin.config.add-organiser'), {
+          maximum: MAXIMUM_ORGANISERS,
+        })}
       </button>
     </div>
   );
