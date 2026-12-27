@@ -7,7 +7,8 @@ export default class TestFileShareReporter implements Reporter {
       path: module.relativeModuleId,
       milliseconds: module.diagnostic().duration,
     }));
-    for (const file of selectOversizedFiles(files)) {
+    const shardCount = modules[0]?.project.vitest.config.shard?.count ?? 1;
+    for (const file of selectOversizedFiles(files, shardCount)) {
       console.error(`[test-file-share] ${describeOversizedFile(file)}`);
       process.exitCode = 1;
     }

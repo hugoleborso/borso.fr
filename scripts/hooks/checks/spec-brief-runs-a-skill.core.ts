@@ -1,5 +1,5 @@
 // @FollowsBlueprint utils-pure-module
-import { type Check, PASS, refuse, type Verdict, VALIDATORS } from '../check.core.ts';
+import { type Check, PASS, refuse, type Verdict } from '../check.core.ts';
 import { READ_ONLY_AGENTS } from './agent-runs-in-worktree.core.ts';
 
 const RULE = 'spec-brief-runs-a-skill';
@@ -30,7 +30,7 @@ export const specBriefRunsASkill: Check = {
   run(input) {
     const prompt = String(input.tool_input?.['prompt']);
     const agentType = String(input.tool_input?.['subagent_type']);
-    if (VALIDATORS.has(agentType)) return PASS;
+    if (agentType.endsWith('-validator')) return PASS;
     if (PLAN_PATH.test(prompt)) {
       const isBuildingFromPlan =
         !READ_ONLY_AGENTS.has(agentType) && !PLAN_WRITTEN_FIXED_OR_MERGED.test(prompt);

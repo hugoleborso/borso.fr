@@ -16,8 +16,7 @@ The operator, 2026-12-27, in his own message. He accepted the two gates and the 
 4. The merge hook does not send the session to read the runs of `main`. A session that starts while the last finished `full-suite` or `deploy` run of `main` is red is told so.
 5. A failure of the tooling job of `full-suite` is reported on its commit, as the other jobs are.
 6. The job that reads commit messages is named `history-and-types`, after what it does. The suites of `infra/cdk` and `packages/shared` run in it only when a file they read changed. `full-suite` still runs both on every push to `main`.
-7. A subagent that ran `/route` itself is not told to run it. One branch logged 315 such lines.
-8. A changed screen is opened in Safari on an iPhone simulator, on its preview, before the merge. It runs beside CI. When GitHub gives no Mac twice, the gap is written in the pull request and the merge goes on.
+7. A changed screen is opened in Safari on an iPhone simulator, on its preview, before the merge. It runs beside CI. When GitHub gives no Mac twice, the gap is written in the pull request and the merge goes on.
 
 ## Success
 
@@ -30,5 +29,6 @@ Both are read from GitHub and the merge commits, so no scheduled query of a prod
 
 ## Out of scope
 
+- A subagent told to run `/route` after it did. Pull request #625 fixed it, and this branch keeps that version.
 - Every screen of an app checked by one command, and the states of a game it opens. Pull request #622 brings both.
 - The step of `/check-feature-success` that opens the iPhone is an instruction. No hook reads whether it ran.
