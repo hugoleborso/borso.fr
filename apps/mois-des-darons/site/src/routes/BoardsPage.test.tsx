@@ -772,23 +772,26 @@ describe('BoardsPage', () => {
     expect(screen.queryByRole('button', { name: 'Supprimer ce tableau' })).toBeNull();
   });
 
-  it('says that a board is published when that happens while the question is open', async () => {
-    replaceWith({ ...openScreen('boards'), boardId: 'own', boardVersion: 'brouillon' });
-    const published = [{ ...OWN_DRAFT, published: SENT }];
-    const { readListAgain } = visitBoards({
-      boards: [OWN_DRAFT],
-      deletion: { status: 409, body: { error: 'board-published' }, boardsAfter: published },
-    });
-    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer ce tableau' }));
-    await readListAgain(published);
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: 'Supprimer ce tableau' })).toBeNull();
-    });
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
-    expect((await screen.findByRole('alert')).textContent).toBe(
-      'Un tableau publié ne se supprime pas.',
-    );
-  });
+  it.each(['brouillon', null])(
+    'says that a board is published when that happens while the question is open, on version %s of the address',
+    async (boardVersion) => {
+      replaceWith({ ...openScreen('boards'), boardId: 'own', boardVersion });
+      const published = [{ ...OWN_DRAFT, published: SENT }];
+      const { readListAgain } = visitBoards({
+        boards: [OWN_DRAFT],
+        deletion: { status: 409, body: { error: 'board-published' }, boardsAfter: published },
+      });
+      await userEvent.click(await screen.findByRole('button', { name: 'Supprimer ce tableau' }));
+      await readListAgain(published);
+      await waitFor(() => {
+        expect(screen.queryByRole('button', { name: 'Supprimer ce tableau' })).toBeNull();
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        'Un tableau publié ne se supprime pas.',
+      );
+    },
+  );
 
   it('closes a board already deleted from another device, as after a deletion', async () => {
     replaceWith({ ...openScreen('boards'), boardId: 'own' });

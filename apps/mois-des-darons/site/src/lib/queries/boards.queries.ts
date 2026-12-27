@@ -3,7 +3,7 @@
 import type { BoardContent } from '@domain/board.types';
 import { skipToken, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferRequestType, InferResponseType } from 'hono/client';
-import { api, refuseUnlessAccepted, refuseUnlessDeleted } from '../api.client';
+import { api, refuseUnlessAccepted } from '../api.client';
 import { closeMissing } from '../navigation.store';
 import {
   type DraftRequest,
@@ -145,7 +145,7 @@ export function useDeleteBoard(boardId: string) {
     networkMode: 'always',
     mutationFn: async () => {
       const response = await deletionRoute({ param: { id: boardId } });
-      await refuseUnlessDeleted(response, 'board-not-found');
+      await refuseUnlessAccepted(response, 'board-not-found');
     },
     onSuccess: async () => {
       await queryClient.cancelQueries({ queryKey: boardsKeys.all });

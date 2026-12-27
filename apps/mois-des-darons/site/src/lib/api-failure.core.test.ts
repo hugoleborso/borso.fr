@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ApiError, isRefusedWith, readFailureCode } from './api-failure.core';
+import { ApiError, readFailureCode } from './api-failure.core';
 
 // @FollowsBlueprint test-pure-unit
 describe('readFailureCode', () => {
@@ -13,14 +13,6 @@ describe('readFailureCode', () => {
       expect(readFailureCode(body)).toBe('unexpected-failure');
     },
   );
-});
-
-describe('isRefusedWith', () => {
-  it('knows one refusal from any other failure', () => {
-    expect(isRefusedWith(new ApiError(404, 'task-not-found'), 'task-not-found')).toBe(true);
-    expect(isRefusedWith(new ApiError(404, 'unexpected-failure'), 'task-not-found')).toBe(false);
-    expect(isRefusedWith(new TypeError('offline'), 'task-not-found')).toBe(false);
-  });
 });
 
 describe('ApiError', () => {

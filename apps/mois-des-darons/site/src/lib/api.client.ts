@@ -10,7 +10,7 @@ import {
   type PortraitOwner,
   selectApiBase,
 } from './api-address.core';
-import { ApiError, isRefusedWith, readFailureCode } from './api-failure.core';
+import { ApiError, readFailureCode } from './api-failure.core';
 
 const API_BASE = selectApiBase(import.meta.env.VITE_API_BASE);
 
@@ -23,19 +23,14 @@ interface Answer {
 // @FollowsBlueprint typed-api-client
 export const api = hc<AppRouter>(API_BASE, { init: { credentials: 'include' } });
 
-export async function refuseUnlessAccepted(response: Answer): Promise<void> {
+export async function refuseUnlessAccepted(
+  response: Answer,
+  acceptedRefusal?: CompetitionRefusalCode,
+): Promise<void> {
   if (response.ok) return;
   const body: unknown = await response.json().catch(() => null);
-  throw new ApiError(response.status, readFailureCode(body));
-}
-
-export async function refuseUnlessDeleted(
-  response: Answer,
-  goneCode: CompetitionRefusalCode,
-): Promise<void> {
-  await refuseUnlessAccepted(response).catch((error: unknown) => {
-    if (!isRefusedWith(error, goneCode)) throw error;
-  });
+  const code = readFailureCode(body);
+  if (code !== acceptedRefusal) throw new ApiError(response.status, code);
 }
 
 export function getPortraitAddress(member: PortraitOwner): string | null {

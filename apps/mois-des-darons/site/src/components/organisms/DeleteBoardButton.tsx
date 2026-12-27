@@ -7,7 +7,7 @@ import { DeletionButton } from '../molecules/DeletionButton';
 interface DeleteBoardButtonProps {
   readonly boardId: string;
   readonly canDelete: boolean;
-  readonly onConfirm: () => void;
+  readonly onAsk: () => void;
   readonly onDeleted: () => void;
 }
 
@@ -15,7 +15,7 @@ interface DeleteBoardButtonProps {
 export function DeleteBoardButton({
   boardId,
   canDelete,
-  onConfirm,
+  onAsk,
   onDeleted,
 }: DeleteBoardButtonProps) {
   const { t } = useTranslation();
@@ -28,8 +28,8 @@ export function DeleteBoardButton({
       action={t('boards.remove')}
       canDelete={canDelete}
       deletion={deletion}
+      onAsk={onAsk}
       onConfirm={() => {
-        onConfirm();
         deletion.mutate(undefined, { onSuccess: onDeleted });
       }}
     />
