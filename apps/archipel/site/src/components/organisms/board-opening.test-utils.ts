@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { Expansion, GameSettings, SeatCount } from '@domain/game-settings.types';
 import { createInitialState } from '@domain/rules/initial-state.core';
 import { buildSeatView } from '@domain/views/seat-view.core';
@@ -121,15 +122,21 @@ const TOO_SMALL_TO_CLEAR = {
   ofBoard: Infinity,
 };
 
+const FRAMES = new Map<object, readonly Viewport[]>();
+
 export function listFrames(settings: {
   readonly expansions: readonly Expansion[];
   readonly seatCount: SeatCount;
-}): Viewport[] {
+}): readonly Viewport[] {
   const isLarge = settings.seatCount >= LARGE_TABLE;
   const hasCities = settings.expansions.includes('cities');
   const large = hasCities ? FRAMES_READ_IN_THE_APP.largeCities : FRAMES_READ_IN_THE_APP.large;
   const small = hasCities ? FRAMES_READ_IN_THE_APP.smallCities : FRAMES_READ_IN_THE_APP.small;
-  return (isLarge ? large : small).map(([width, height]) => ({ left: 0, top: 0, width, height }));
+  const sizes = isLarge ? large : small;
+  const frames =
+    FRAMES.get(sizes) ?? sizes.map(([width, height]) => ({ left: 0, top: 0, width, height }));
+  FRAMES.set(sizes, frames);
+  return frames;
 }
 
 export function standOnServedCorners(
@@ -148,11 +155,33 @@ export function standOnServedCorners(
   return { ...scene, figures: { ...scene.figures, standing } };
 }
 
+const SCENES: BoardScene[] = [];
+
 export function composeOpening(settings: GameSettings, stage: 'start' | 'midgame'): BoardScene {
   const state =
     stage === 'start' ? createInitialState(settings) : driveFixtureGame(settings, 'midgame');
   const view = buildSeatView(state, { kind: 'seat', seat: 0 });
-  return composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+  const scene = composeBoardScene({ view, seatColours: [], shownTypes: null, movingFrom: null });
+  const same = SCENES.find((known) => isDeepStrictEqual(known, scene));
+  if (same === undefined) SCENES.push(scene);
+  return same ?? scene;
+}
+
+type FaultsByQuestion = Map<string, readonly string[]>;
+
+const FAULTS = new WeakMap<BoardScene, Map<readonly Viewport[], FaultsByQuestion>>();
+
+export function listFaultsOnce(
+  scene: BoardScene,
+  frames: readonly Viewport[],
+  question: string,
+  list: (frame: Viewport) => readonly string[],
+): readonly string[] {
+  const ofScene = FAULTS.get(scene) ?? new Map<readonly Viewport[], FaultsByQuestion>();
+  const ofFrames: FaultsByQuestion = ofScene.get(frames) ?? new Map();
+  const faults = ofFrames.get(question) ?? frames.flatMap(list);
+  FAULTS.set(scene, ofScene.set(frames, ofFrames.set(question, faults)));
+  return faults;
 }
 
 function listCutTiles(scene: BoardScene, frame: Shape): string[] {

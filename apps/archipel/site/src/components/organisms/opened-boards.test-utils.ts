@@ -2,7 +2,12 @@ import { type Expansion, type GameSettings, type SeatCount } from '@domain/game-
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 import { measureRise } from '@site/lib/board/board-tilt.utils';
-import { measureClash, measureSpill, traceShape } from '@site/lib/board/board-shape.utils';
+import {
+  measureClash,
+  measureSpill,
+  type Shape,
+  traceShape,
+} from '@site/lib/board/board-shape.utils';
 import {
   measureDisc,
   outlineFigure,
@@ -18,6 +23,7 @@ import {
   composeOpening,
   isOnTheDrawnBoard,
   listFaults,
+  listFaultsOnce,
   listFrames,
   listOutlinesBefore,
   openBoardOnce,
@@ -26,6 +32,7 @@ import {
   traceRate,
 } from './board-opening.test-utils';
 import { type BoardScene } from './board-scene.core';
+import type { Viewport } from './board-viewport.core';
 
 const ROUNDING = 1e-9;
 const HALF = 0.5;
@@ -88,6 +95,34 @@ function sailPirateTo(scene: BoardScene, tile: number) {
   };
 }
 
+function listPortsUnderThePirate(scene: BoardScene, frame: Viewport): string[] {
+  const { fromScale, rateHiddenPixels, pirateHiddenPixels } = READABLE_PIRATE;
+  if (frame.width / openLayoutOnce(scene, frame).opened.width < fromScale) return [];
+  return scene.layout.ports.flatMap((port, index) => {
+    const sailed = sailPirateTo(scene, port.tile);
+    const opened = openBoardOnce(sailed.scene, frame);
+    const stand = opened.ports[index];
+    if (stand === undefined) throw new Error('no port');
+    const pixels = frame.width / opened.opened.width;
+    const rate = traceRate(stand, opened.smallestFont);
+    const hiddenRate = listOutlinesBefore(sailed.scene, stand).map((outline) =>
+      measureClash(rate, outline),
+    );
+    const hiddenPirate = measureClash(traceSail(stand), sailed.outline);
+    const most = Math.max(
+      Math.max(0, ...hiddenRate) * pixels - rateHiddenPixels,
+      hiddenPirate * pixels - pirateHiddenPixels,
+    );
+    return most <= 0 ? [] : [`${frame.width} x ${frame.height}: port ${index}, ${most} px over`];
+  });
+}
+
+function listCutOutlines(scene: BoardScene, outlines: readonly Shape[], frame: Viewport): string[] {
+  const opened = traceFrame(openLayoutOnce(scene, frame).opened);
+  const most = Math.max(...outlines.map((outline) => measureSpill(outline, opened)));
+  return most < ROUNDING ? [] : [`${frame.width} x ${frame.height}: a figure is cut by ${most}`];
+}
+
 export function describeOpenedBoards(
   expansions: readonly Expansion[],
   seatCounts: readonly SeatCount[] = EVERY_TABLE,
@@ -126,48 +161,33 @@ export function describeOpenedBoards(
     it('shows every tile, number and port whole and clear, with no piece', () => {
       for (const map of maps) {
         const scene = composeStart(map);
-        expect(frames.flatMap((frame) => listFaults(scene, frame))).toEqual([]);
+        const faults = listFaultsOnce(scene, frames, 'no piece', (frame) =>
+          listFaults(scene, frame),
+        );
+        expect(faults).toEqual([]);
       }
     });
 
     it.each(pieces)('keeps them so with a %s on one, then the other, served corner', (sprite) => {
       for (const map of maps) {
         const scene = composeStart(map);
-        const settled = ([0, 1] as const).map((corner) =>
-          standOnServedCorners(scene, sprite, corner),
-        );
-        expect(settled.flatMap((one) => frames.flatMap((frame) => listFaults(one, frame)))).toEqual(
-          [],
-        );
+        for (const corner of [0, 1] as const) {
+          const settled = standOnServedCorners(scene, sprite, corner);
+          const faults = listFaultsOnce(scene, frames, `${sprite} on corner ${corner}`, (frame) =>
+            listFaults(settled, frame),
+          );
+          expect(faults).toEqual([]);
+        }
       }
     });
 
     it('moors each port clear of the pirate wherever the board is large enough', () => {
       for (const map of expansions.includes('sea') ? maps : []) {
         const scene = composeStart(map);
-        const largeEnough = frames.filter(
-          (frame) =>
-            frame.width / openLayoutOnce(scene, frame).opened.width >= READABLE_PIRATE.fromScale,
+        const faults = listFaultsOnce(scene, frames, 'pirate', (frame) =>
+          listPortsUnderThePirate(scene, frame),
         );
-        for (const frame of largeEnough) {
-          for (const [index, port] of scene.layout.ports.entries()) {
-            const sailed = sailPirateTo(scene, port.tile);
-            const opened = openBoardOnce(sailed.scene, frame);
-            const stand = opened.ports[index];
-            if (stand === undefined) throw new Error('no port');
-            const pixels = frame.width / opened.opened.width;
-            const rate = traceRate(stand, opened.smallestFont);
-            const hiddenRate = listOutlinesBefore(sailed.scene, stand).map((outline) =>
-              measureClash(rate, outline),
-            );
-            const hiddenPirate = measureClash(traceSail(stand), sailed.outline);
-            const most = Math.max(
-              Math.max(0, ...hiddenRate) * pixels - READABLE_PIRATE.rateHiddenPixels,
-              hiddenPirate * pixels - READABLE_PIRATE.pirateHiddenPixels,
-            );
-            expect(most).toBeLessThanOrEqual(0);
-          }
-        }
+        expect(faults).toEqual([]);
       }
     });
 
@@ -181,11 +201,10 @@ export function describeOpenedBoards(
       for (const map of maps) {
         const scene = composeStart(map);
         const outlines = listOutlinesOfEveryFigure(scene, pieces);
-        for (const frame of frames) {
-          const opened = traceFrame(openLayoutOnce(scene, frame).opened);
-          const spills = outlines.map((outline) => measureSpill(outline, opened));
-          expect(Math.max(...spills)).toBeLessThan(ROUNDING);
-        }
+        const faults = listFaultsOnce(scene, frames, `${pieces.join()} cut`, (frame) =>
+          listCutOutlines(scene, outlines, frame),
+        );
+        expect(faults).toEqual([]);
       }
     });
   });
