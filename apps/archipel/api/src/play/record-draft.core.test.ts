@@ -7,6 +7,7 @@ import {
 } from '@domain/rules/game-fixture.test-utils';
 import type { GameState } from '@domain/game-state.types';
 import { describe, expect, it } from 'vitest';
+import { BOT_REST_MILLISECONDS } from './bot-pace.core';
 import type { LoadedGame } from '../games/game-answer.core';
 import {
   appendToLoaded,
@@ -16,7 +17,12 @@ import {
   selectGameStatus,
 } from './record-draft.core';
 
-const CONTEXT: DraftContext = { revisionSeen: 3, at: MOMENT, pick: (size) => size - 1 };
+const CONTEXT: DraftContext = {
+  records: [],
+  revisionSeen: 3,
+  at: MOMENT,
+  pick: (size) => size - 1,
+};
 
 function readyToRoll(): GameState {
   return {
@@ -31,7 +37,7 @@ function readyToRoll(): GameState {
 describe('applyEntry', () => {
   it('builds the record at the next revision with the drawn outcome, then reduces it', () => {
     const drawn = applyEntry(readyToRoll(), { kind: 'seat', seat: 0 }, { type: 'roll' }, CONTEXT);
-    if (drawn.kind !== 'applied') throw new Error(drawn.refusal);
+    if (drawn.kind !== 'applied') throw new Error(drawn.kind);
     expect(drawn.record).toStrictEqual({
       revision: 8,
       actor: { kind: 'seat', seat: 0 },
@@ -77,13 +83,33 @@ describe('applyEntry', () => {
       { type: 'seat-taken-over', seat: 1, reason: 'turn-timer' },
       CONTEXT,
     );
-    if (drawn.kind !== 'applied') throw new Error(drawn.refusal);
+    if (drawn.kind !== 'applied') throw new Error(drawn.kind);
     expect(drawn.record.outcome).toBeNull();
     expect(drawn.state.seats[1]?.controller).toStrictEqual({
       kind: 'taken-over',
       reason: 'turn-timer',
       since: MOMENT,
     });
+  });
+
+  it('writes no second move of a bot before the first has rested, whoever asks for it', () => {
+    const state = makeMainPhase(1);
+    const bot = { kind: 'bot', seat: 1 } as const;
+    const first = makeRecord(state, bot, { type: 'end-turn' });
+    const writeAfter = (milliseconds: number) =>
+      applyEntry(
+        state,
+        bot,
+        { type: 'end-turn' },
+        {
+          ...CONTEXT,
+          records: [first],
+          at: new Date(Date.parse(MOMENT) + milliseconds).toISOString(),
+        },
+      );
+    expect(writeAfter(0)).toStrictEqual({ kind: 'too-soon' });
+    expect(writeAfter(BOT_REST_MILLISECONDS - 1)).toStrictEqual({ kind: 'too-soon' });
+    expect(writeAfter(BOT_REST_MILLISECONDS).kind).toBe('applied');
   });
 
   it('passes on the refusal the reducer gives once the entry was prepared', () => {
