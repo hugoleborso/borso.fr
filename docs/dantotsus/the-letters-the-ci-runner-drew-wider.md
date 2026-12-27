@@ -13,7 +13,7 @@ zone: scripts/screens
 recurs: none (PR #616 met the same cause and fixed it in one browser suite, without an entry)
 ---
 
-# Screen check: the score « 10/10 » is 103 px wide on the CI runner instead of 101 px on a phone
+# Screen check: the score « 10/10 » is 103 px wide on the CI runner instead of 101 px on the session's machine
 
 ## User impact
 
