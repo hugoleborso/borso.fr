@@ -1,6 +1,6 @@
 # The spec page
 
-The operator reads the spec here and never opens `spec.md`. The page is a private artifact in short, plain French, with a diagram wherever one replaces a paragraph. Publish it with the session's artifact tool, write its link under the title of the spec as `Page: <url>`, and republish the same artifact at each change of the spec. Its HTML stays in the scratchpad.
+The operator reads the spec here and never opens `spec.md`. The page is a private artifact in short, plain French, built as [`humanizer/PROVENANCE.md`](../humanizer/PROVENANCE.md) says. Publish it with the session's artifact tool, write its link under the title of the spec as `Page: <url>`, and republish the same artifact at each change of the spec. Its HTML stays in the scratchpad.
 
 One tab per step of the template:
 

@@ -59,11 +59,6 @@ Fill [`template.md`](./template.md) into the body, and title it `docs: lessons f
 
 ## 6. Show him the strategic ones only
 
-Most kaizens end in silence: ship, then archive this session with no message. A kaizen is strategic when it changes a screen, how several applications are organised, or a rule he set, can lose production data, or treats a root that came back. He accepts that one, so publish one private artifact, in plain French:
-
-1. The causal chain, drawn as `standard.md` says, then why nothing caught it. What was not observed is a hypothesis.
-2. Where the rule lived, and in how many places.
-3. The shape before and after, what was deleted, and what is already done.
-4. What waits for his go, what he would see change, and your recommendation.
+Most kaizens end in silence: ship, then archive this session with no message. A kaizen is strategic when it changes a screen, how several applications are organised, or a rule he set, can lose production data, or treats a root that came back. He accepts that one, so publish one private artifact as [`page.md`](./page.md) says.
 
 The last message is the link, with no question. He challenges by commenting. Test his objection in the code, then correct both, or show him the evidence. Leave the session open: he archives it.
