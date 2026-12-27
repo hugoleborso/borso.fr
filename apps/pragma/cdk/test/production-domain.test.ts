@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DsqlClusterStack } from '@borso/infra';
 import { App, Stack } from 'aws-cdk-lib';
+import { BUNDLING_STACKS } from 'aws-cdk-lib/cx-api';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
 import {
@@ -15,6 +16,7 @@ import {
 } from '../lib/constructs/production-domain.js';
 import { buildPragmaAppStack } from '../lib/stack.js';
 
+const NO_STACK: readonly string[] = [];
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WORKSPACE_ROOT = path.resolve(HERE, '..', '..');
 const ACCOUNT = '123456789012';
@@ -29,7 +31,7 @@ interface ProductionTemplates {
 const synthesized = new Map<'prod', ProductionTemplates>();
 
 function synthProduction(): ProductionTemplates {
-  const app = new App();
+  const app = new App({ context: { [BUNDLING_STACKS]: NO_STACK } });
   const env = { account: ACCOUNT, region: 'eu-west-3' };
   const clusterStack = new DsqlClusterStack(app, 'pragma-cluster', { app: 'pragma', env });
   const appStack = new Stack(app, 'pragma-prod', { env, crossRegionReferences: true });
