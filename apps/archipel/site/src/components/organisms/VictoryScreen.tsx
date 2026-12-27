@@ -29,6 +29,10 @@ interface VictoryScreenProps {
   readonly onRematch: (step: RematchStep) => void;
 }
 
+const CROWN_SIZE = 128;
+const ROBOT_IN_THE_CROWN = { size: 56, drop: 0 } as const;
+const PERSON_UNDER_THE_CROWN = { size: 44, drop: 22 } as const;
+
 // @FollowsBlueprint organism-presentational
 export function VictoryScreen({
   cache,
@@ -46,6 +50,8 @@ export function VictoryScreen({
   const { view } = cache;
   const ranked = rankSeats(projectPanels(cache), view.winner);
   const winner = ranked.find((panel) => panel.seat === view.winner) ?? ranked[0];
+  const isRobot = winner !== undefined && winner.botLevel !== null;
+  const face = isRobot ? ROBOT_IN_THE_CROWN : PERSON_UNDER_THE_CROWN;
   const length = measureGameLength(view);
   const isRush = length.unit === 'rolls';
   const minutes = countMinutes(measureRecordedSeconds(cache.log));
@@ -54,14 +60,14 @@ export function VictoryScreen({
     <PageShell>
       <div className="flex shrink-0 flex-col items-center gap-1 pt-2">
         <span className="relative flex h-32 w-32 items-center justify-center">
-          <GameIcon concept="ui.winner" size={128} className="text-sun absolute inset-0" />
+          <GameIcon concept="ui.winner" size={CROWN_SIZE} className="text-sun absolute inset-0" />
           {winner === undefined ? null : (
-            <span className="relative">
-              <SeatFace colour={winner.colour} isBot={winner.botLevel !== null} size={56} />
+            <span className="relative" style={{ top: face.drop }}>
+              <SeatFace colour={winner.colour} isBot={isRobot} size={face.size} />
             </span>
           )}
         </span>
-        <h1 className="font-display text-headline text-center">
+        <h1 className="font-display text-headline text-center wrap-anywhere">
           {winner === undefined ? '' : t('victory.wins', { name: nameOf(winner.seat) })}
         </h1>
         <p className="text-ink-soft text-label flex items-center gap-1">

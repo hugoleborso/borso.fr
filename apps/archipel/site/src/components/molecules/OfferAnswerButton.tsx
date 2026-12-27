@@ -43,12 +43,12 @@ export function OfferAnswerButton({ answer, name, paint, label, onPress }: Offer
       className="pressable rounded-tile shadow-button bg-panel-face flex min-h-14 cramped-twice:min-h-11 min-w-0 flex-col overflow-hidden off-face"
     >
       <span
-        className="flex min-h-9 items-center px-1.5 cramped:min-h-6 cramped:px-0.5"
+        className="flex min-h-9 items-center px-1.5 py-1 cramped:min-h-6"
         style={{ backgroundColor: paint?.body, color: paint?.ink }}
       >
         <span className="@container min-w-0 flex-1">
           <span
-            className="line-clamp-2 text-center leading-[1.15] wrap-anywhere"
+            className="block text-center leading-[1.15] wrap-anywhere"
             style={{
               fontSize: `max(${LEAST_NAME_SIZE}, ${fitFontInTwoLines(name, MOST_NAME_SIZE)})`,
             }}
@@ -58,7 +58,7 @@ export function OfferAnswerButton({ answer, name, paint, label, onPress }: Offer
           </span>
         </span>
       </span>
-      <span className="flex flex-1 items-center justify-center gap-1 py-0.5 text-sm cramped:flex-col cramped:gap-0.5 cramped:pt-0 cramped:pb-1">
+      <span className="flex flex-1 items-center justify-center gap-1 py-0.5 text-sm cramped:flex-col cramped:gap-0.5 cramped:py-1">
         {answer.counter === null ? (
           <GameIcon
             concept={MARK_ICON[answer.mark]}

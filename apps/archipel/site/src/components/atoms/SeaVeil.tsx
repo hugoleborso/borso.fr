@@ -5,7 +5,7 @@ export function SeaVeil() {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute -inset-1 -z-1 shadow-[0_0_0_100vmax_var(--color-piece-shadow)]"
+      className="pointer-events-none absolute -inset-1 -z-1 outline-piece-shadow outline-[100vmax]"
       style={{ opacity: MARK.veil.opacity }}
       data-sea-veil
     />

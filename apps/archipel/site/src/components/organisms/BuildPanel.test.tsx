@@ -149,7 +149,7 @@ describe('BuildPanel', () => {
 
   it('lies over the log on a wide table, dims nothing, and closes on Escape', () => {
     const props = renderPanel({ isWide: true });
-    expect(screen.getByRole('dialog', { name: 'Construire' }).className).toContain('absolute');
+    expect(screen.getByRole('dialog', { name: 'Construire' }).style.marginTop).toMatch(/^-\d+px$/);
     expect(document.querySelector('[data-sheet]')).toBeNull();
     fireEvent.keyDown(document.body, { key: 'Escape' });
     expect(props.onDismiss).toHaveBeenCalledOnce();

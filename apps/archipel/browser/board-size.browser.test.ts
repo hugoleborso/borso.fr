@@ -334,6 +334,7 @@ describe.each(VIEWPORTS)('the board on a window of $width by $height px', (viewp
   it('draws build icons of 32 px or more', async () => {
     const table = await openStage(startMain('cities', 0), viewport);
     await openBuild(table.page);
+    await waitUntilStill(table.page);
     const icons = table.page.locator('[data-build] > span:first-child svg');
     const widths = await icons.evaluateAll((all) =>
       all.map((icon) => icon.getBoundingClientRect().width),

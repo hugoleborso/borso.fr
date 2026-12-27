@@ -144,6 +144,13 @@ describe('frameOpening', () => {
     expect(countHidden(opened, numbers(underMenu), roomy)).toBe(0);
   });
 
+  it('leaves the board in the middle of a frame that holds no control', () => {
+    const roomy = { ...VIEWPORT, height: 300 };
+    const covered = layOut([{ x: 0.7, y: 0.15 }], [makePort({ x: 0.7, y: 0.15 })]);
+    expect(frameOpening(covered, roomy, false)).toEqual({ ...BOUNDS, top: -0.5, height: 3 });
+    expect(frameOpening(covered, roomy)).not.toEqual(frameOpening(covered, roomy, false));
+  });
+
   it('shrinks the board a little when sliding it is not enough, and no more than it needs', () => {
     const edge = [{ x: 0.7, y: 0.65 }];
     const opened = frameOpening(layOut(edge), VIEWPORT);
@@ -187,6 +194,8 @@ describe('openBoard', () => {
     expect(unmeasured.opened).toEqual(scene.layout.bounds);
     expect(unmeasured.smallestFont).toBe(0);
     expect(openLayout(scene.layout, null).controls).toEqual([]);
+    expect(openLayout(scene.layout, VIEWPORT).controls).not.toEqual([]);
+    expect(openLayout(scene.layout, VIEWPORT, false).controls).toEqual([]);
     expect(unmeasured.ports).toHaveLength(scene.layout.ports.length);
     expect(unmeasured.ports.every((port) => port.scale === MARK.port.scale.base)).toBe(true);
     expect(openBoard(scene, { ...VIEWPORT, height: 0 })).toEqual(unmeasured);

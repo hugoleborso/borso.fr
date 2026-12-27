@@ -58,7 +58,12 @@ const NUMBER_WEIGHT = 100;
 const HALF = 2;
 
 // @FollowsBlueprint utils-geometry
-export function measureControlKeepOuts(opened: Bounds, viewport: Viewport): Shape[] {
+export function measureControlKeepOuts(
+  opened: Bounds,
+  viewport: Viewport,
+  hasControls = true,
+): Shape[] {
+  if (!hasControls) return [];
   const { pixelsPerUnit } = computeFit(opened, viewport);
   const boxAt = (
     pixels: { readonly width: number; readonly height: number },
@@ -104,10 +109,10 @@ export function countHidden(
   opened: Bounds,
   { size, centres, mark }: MarkedCentres,
   viewport: Viewport,
+  controls: readonly Shape[] = measureControlKeepOuts(opened, viewport),
 ): number {
   const smallestFont = measureSmallestFont(computeFit(opened, viewport).pixelsPerUnit);
   const radius = ROOM_OF_MARK[mark](size, smallestFont);
-  const controls = measureControlKeepOuts(opened, viewport);
   return centres.filter(
     (centre) =>
       measureMargin(centre, opened) < radius ||
@@ -138,14 +143,15 @@ export function frameOpening(
     ports,
   }: Pick<BoardLayout, 'size' | 'bounds' | 'landCentres' | 'ports'>,
   viewport: Viewport,
+  hasControls = true,
 ): Bounds {
   const seaCentres = ports.map((port) => port.sea);
   let best = { opened: bounds, hidden: Infinity };
   for (const opened of walkOpenings(bounds, viewport)) {
-    const hidden =
-      countHidden(opened, { size, centres: landCentres, mark: 'number' }, viewport) *
-        NUMBER_WEIGHT +
-      countHidden(opened, { size, centres: seaCentres, mark: 'port' }, viewport);
+    const controls = measureControlKeepOuts(opened, viewport, hasControls);
+    const count = (centres: readonly Point[], mark: MarkedCentres['mark']) =>
+      countHidden(opened, { size, centres, mark }, viewport, controls);
+    const hidden = count(landCentres, 'number') * NUMBER_WEIGHT + count(seaCentres, 'port');
     if (hidden < best.hidden) best = { opened, hidden };
     // Stryker disable next-line ConditionalExpression: equivalent mutant, no later opening can hide less than nothing.
     if (hidden === 0) break;
@@ -165,21 +171,25 @@ export interface OpenedBoard extends BoardOpening {
   readonly ports: readonly PortLayout[];
 }
 
-export function openLayout(layout: BoardLayout, viewport: Viewport | null): BoardOpening {
+export function openLayout(
+  layout: BoardLayout,
+  viewport: Viewport | null,
+  hasControls = true,
+): BoardOpening {
   const isMeasured = viewport !== null && viewport.width * viewport.height > 0;
   if (!isMeasured) {
     const tokenRadius = measureTokenRadius(layout.size, 0);
     const land = traceLand(layout.landCentres, tokenRadius);
     return { opened: layout.bounds, smallestFont: 0, tokenRadius, controls: [], land };
   }
-  const opened = frameOpening(layout, viewport);
+  const opened = frameOpening(layout, viewport, hasControls);
   const smallestFont = measureSmallestFont(computeFit(opened, viewport).pixelsPerUnit);
   const tokenRadius = measureTokenRadius(layout.size, smallestFont);
   return {
     opened,
     smallestFont,
     tokenRadius,
-    controls: measureControlKeepOuts(opened, viewport),
+    controls: measureControlKeepOuts(opened, viewport, hasControls),
     land: traceLand(layout.landCentres, tokenRadius),
   };
 }

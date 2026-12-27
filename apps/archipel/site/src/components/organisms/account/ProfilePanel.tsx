@@ -129,7 +129,7 @@ export function ProfilePanel({ player, arrival, onSignedOut }: ProfilePanelProps
           ))}
         </ul>
         {player.email === null ? null : (
-          <p className="text-ink-soft text-sm wrap-anywhere">{player.email}</p>
+          <p className="text-ink-soft line-clamp-2 text-sm wrap-anywhere">{player.email}</p>
         )}
         {notice === null ? null : <AccountNotice tone={notice.tone}>{t(notice.key)}</AccountNotice>}
         {choices.canAddPasskey ? (

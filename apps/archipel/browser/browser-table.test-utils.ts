@@ -292,6 +292,15 @@ export async function measureSeats(page: Page) {
           )
           .map((other) => `${one.name} over ${other.name}`),
       );
+      const status = seat.querySelector('[data-seat-status]')?.getBoundingClientRect();
+      const name = seat.querySelector('[data-seat-name]')?.getBoundingClientRect();
+      const isNameCovered =
+        status !== undefined &&
+        name !== undefined &&
+        status.left < name.right &&
+        status.right > name.left &&
+        status.bottom > name.top &&
+        status.top < name.bottom;
       return {
         seat: Number(seat.getAttribute('data-seat')),
         isOpen: seat.getAttribute('aria-current') === 'true',
@@ -300,7 +309,12 @@ export async function measureSeats(page: Page) {
         isInside: frame.left >= 0 && frame.right <= innerWidth,
         cards: Number(seat.querySelector('[data-hand-count]')?.textContent),
         points: Number(seat.querySelector('[data-points]')?.textContent),
-        faults: [...spilled.map(({ name }) => `${name} spills`), ...overlaps],
+        hasStatus: status !== undefined,
+        faults: [
+          ...spilled.map(({ name: part }) => `${part} spills`),
+          ...overlaps,
+          ...(isNameCovered ? ['status over name'] : []),
+        ],
       };
     });
   });

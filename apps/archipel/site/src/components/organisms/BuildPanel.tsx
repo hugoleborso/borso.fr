@@ -26,6 +26,8 @@ interface BuildPanelProps {
   readonly onDismiss: () => void;
 }
 
+const ROOM_A_ROW_GIVES = 4;
+
 // @FollowsBlueprint organism-presentational
 export function BuildPanel({
   view,
@@ -40,11 +42,17 @@ export function BuildPanel({
   const { t } = useTranslation('game');
   useEscapeKey(isWide ? onDismiss : null, 'layer');
   const tracks = projectImprovementTracks(view);
+  const tiles = projectBuildTiles(view);
   const content = (
     <>
       {tracks.length === 0 ? null : <ImprovementRow tracks={tracks} onImprove={onImprove} />}
-      <div className={clsx('grid gap-2', { 'landscape:grid-cols-2': !isWide })}>
-        {projectBuildTiles(view).map((tile) => {
+      <div
+        className={clsx(
+          'grid gap-2',
+          isWide ? 'min-h-0 auto-rows-[minmax(0,3rem)]' : 'landscape:grid-cols-2',
+        )}
+      >
+        {tiles.map((tile) => {
           const isPlannable = canPlan(tile.choice);
           const name = t(selectBuildLabelKey(tile.choice));
           return (
@@ -71,7 +79,8 @@ export function BuildPanel({
       <section
         role="dialog"
         aria-label={t('build.title')}
-        className="bg-panel-face rounded-panel shadow-float animate-pop absolute inset-x-0 bottom-0 z-10 flex flex-col gap-2 p-3"
+        className="bg-panel-face rounded-panel shadow-float animate-pop relative flex max-h-full min-h-0 flex-col gap-2 px-3 py-2.5"
+        style={{ marginTop: `-${tiles.length * ROOM_A_ROW_GIVES}px` }}
       >
         {content}
       </section>

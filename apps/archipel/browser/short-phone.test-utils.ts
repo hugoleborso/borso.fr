@@ -22,6 +22,13 @@ const GUEST: PlayerView = {
   signInMethods: [],
 };
 
+const LONGEST_EMAIL_OWNER: PlayerView = {
+  ...GUEST,
+  isGuest: false,
+  email: `${'w'.repeat(64)}@${'w'.repeat(178)}.fr`,
+  signInMethods: ['password'],
+};
+
 const STATISTICS: StatisticsAnswer = {
   code: 'KX7PQ',
   mode: 'classic',
@@ -63,7 +70,6 @@ const STATISTICS: StatisticsAnswer = {
 const ANSWERS: Readonly<Record<string, { readonly status?: number; readonly json: unknown }>> = {
   '/api/config': { json: { websocketUrl: null } },
   '/api/accounts/config': { json: { googleClientId: 'client' } },
-  '/api/me': { json: { player: GUEST } },
   '/api/accounts/sign-up': { status: REFUSED_STATUS, json: { error: 'email-taken' } },
   '/api/games/KX7PQ/statistics': { json: STATISTICS },
   '/api/games/KX7PQ/replay': {
@@ -82,6 +88,7 @@ const pressUntilGone = async (page: Page, name: string) => {
 export const SCREENS: readonly {
   readonly name: string;
   readonly path: string;
+  readonly player?: PlayerView;
   readonly prepare?: (page: Page) => Promise<void>;
 }[] = [
   { name: 'the rules of a new game', path: 'new' },
@@ -105,6 +112,7 @@ export const SCREENS: readonly {
       await page.getByRole('alert').first().waitFor();
     },
   },
+  { name: 'a profile with the longest address', path: 'account', player: LONGEST_EMAIL_OWNER },
   { name: 'the dice of a finished game', path: 'history/KX7PQ/stats' },
   {
     name: 'the exchanges of a finished game',
@@ -126,7 +134,7 @@ export const SCREENS: readonly {
 export async function openScreen(
   browser: Browser,
   address: string,
-  { path, prepare }: (typeof SCREENS)[number],
+  { path, player = GUEST, prepare }: (typeof SCREENS)[number],
   viewport: ViewportSize,
 ): Promise<Page> {
   const context = await browser.newContext({
@@ -142,7 +150,8 @@ export async function openScreen(
   await page.route(
     (url) => url.pathname.startsWith('/api/'),
     async (route) => {
-      const { status = 200, json } = ANSWERS[new URL(route.request().url()).pathname] ?? {
+      const answers: typeof ANSWERS = { ...ANSWERS, '/api/me': { json: { player } } };
+      const { status = 200, json } = answers[new URL(route.request().url()).pathname] ?? {
         status: MISSING_STATUS,
         json: {},
       };

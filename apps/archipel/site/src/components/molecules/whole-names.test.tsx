@@ -9,6 +9,7 @@ import { projectPanels } from '@site/lib/game-screen.core';
 import { makeFixtureCache } from '@site/lib/game-cache.test-utils';
 import type { SeatLook } from '@site/lib/seat-strip.core';
 import { LobbySeatRow } from './LobbySeatRow';
+import { OfferAnswerButton } from './OfferAnswerButton';
 import { SeatTile } from './SeatTile';
 
 const LONGEST_NAME = 'W'.repeat(24);
@@ -54,6 +55,17 @@ describe('a name too long for its line', () => {
     ['on the open seat of a phone', drawOpenSeat('open')],
     ['under the counts of a full row', drawOpenSeat('open-over-name')],
     ['on the seats of a wide table', drawOpenSeat('line')],
+    [
+      'on the answer to an offer',
+      <OfferAnswerButton
+        key="answer"
+        answer={{ seat: 1, mark: 'waiting', counter: null, canConfirm: false }}
+        name={LONGEST_NAME}
+        paint={null}
+        label={LONGEST_NAME}
+        onPress={() => undefined}
+      />,
+    ],
   ])('wraps and is never cut %s', (_place, element) => {
     const container = document.createElement('div');
     document.body.append(container);
@@ -72,12 +84,12 @@ const FILES_THAT_CUT_A_TEXT = [
   '../atoms/history/SegmentedTabs.tsx',
   './BotSeatRow.tsx',
   './LogLine.tsx',
-  './OfferAnswerButton.tsx',
   './groups/GroupGameItem.tsx',
   './groups/GroupRow.tsx',
   './replay/RecordLogLine.tsx',
   '../organisms/RulesViewer.tsx',
   '../organisms/VictoryScreen.tsx',
+  '../organisms/account/ProfilePanel.tsx',
   '../organisms/history/GameSummaryScreen.tsx',
 ];
 

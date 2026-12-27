@@ -30,9 +30,16 @@ interface SeatTileProps {
 const DISC_SIZES: Readonly<Record<SeatLook, number>> = {
   line: 32,
   open: 28,
-  'open-over-name': 20,
+  'open-over-name': 28,
   beside: 26,
   below: 25,
+};
+const MARK_CLASS: Readonly<Record<SeatLook, string>> = {
+  line: '[--status-drop:-0.25rem]',
+  open: '[--status-drop:-0.25rem] narrow:[--status-drop:1px] narrow:[zoom:0.72]',
+  'open-over-name': '[--status-drop:1px] [zoom:0.72]',
+  beside: '[--status-drop:-0.25rem]',
+  below: '[--status-drop:-0.25rem]',
 };
 const ROBOT_MARGIN = 2;
 const PERSON_SHARE = 0.6;
@@ -82,7 +89,7 @@ function SeatMark({ panel, size }: { readonly panel: PanelState; readonly size: 
       )}
       {status === null ? null : (
         <span
-          className="bg-panel text-ink ring-ink absolute -right-1 -bottom-1 inline-flex size-4 items-center justify-center rounded-full ring-1"
+          className="bg-panel text-ink ring-ink absolute -right-1 bottom-(--status-drop) inline-flex size-4 items-center justify-center rounded-full ring-1"
           data-seat-status
         >
           <GameIcon concept={status} size={STATUS_SIZE} />
@@ -157,7 +164,7 @@ export function SeatTile({
         isNamed ? null : closedRoom,
       )}
     >
-      <span className={clsx('flex shrink-0', { 'narrow:[zoom:0.72]': look === 'open' })}>
+      <span className={clsx('flex shrink-0', MARK_CLASS[look])}>
         <SeatMark panel={panel} size={DISC_SIZES[look]} />
       </span>
       {isNamed ? (

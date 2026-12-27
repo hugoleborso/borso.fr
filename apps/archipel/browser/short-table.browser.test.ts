@@ -1,18 +1,37 @@
 import { describe, expect, it } from 'vitest';
-import { launchStage, measureSeats, openTable, waitUntilStill } from './browser-table.test-utils';
+import {
+  launchStage,
+  measureSeats,
+  openBuild,
+  openTable,
+  waitUntilStill,
+} from './browser-table.test-utils';
 import { measureFit } from './short-phone.test-utils';
 import {
+  listCoveredBySideOf,
+  listRaisedPanels,
   measureActionGap,
+  measureAnswers,
+  measureVeilSeam,
   startAwardsOfSix,
   startCounteredOffer,
   startCrossedRush,
+  startDimmed,
   startLongestCounters,
+  startSeaAndCitiesOfFour,
+  startSeaAndCitiesOfSix,
   startSpyOfSix,
   TABLE_SHEETS,
 } from './short-table.test-utils';
 
 const PHONE_IN_SAFARI = { width: 375, height: 540 };
 const WIDER_PHONE_IN_SAFARI = { width: 390, height: 650 };
+const NARROW_PHONE = { width: 320, height: 568 };
+const SIDEWAYS_PHONE = { width: 667, height: 375 };
+const LARGEST_SEAM = 4;
+const LEAST_ICON_ROOM = 4;
+const COMPUTER = { width: 1280, height: 720 };
+const TALLER_COMPUTER = { width: 1280, height: 800 };
 const PHONE = { width: 375, height: 667 };
 const SMALLEST_TEXT = 11;
 const SMALLEST_TAP = 44;
@@ -38,6 +57,11 @@ describe('a table of six on the smallest phone in Safari', () => {
     for (const window of [PHONE, WIDER_PHONE_IN_SAFARI, PHONE_IN_SAFARI]) {
       await table.page.setViewportSize(window);
       expect(await measureActionGap(table.page)).toBeGreaterThanOrEqual(0);
+      for (const answer of await measureAnswers(table.page)) {
+        expect(answer).toMatchObject({ isShaved: false });
+        expect(answer.lines).toBeLessThanOrEqual(2);
+        expect(answer.roomOverIcon).toBeGreaterThanOrEqual(LEAST_ICON_ROOM);
+      }
       const { controls, unreachable, smallestText } = await measureFit(table.page);
       expect(unreachable).toEqual([]);
       expect(smallestText).toBeGreaterThanOrEqual(SMALLEST_TEXT);
@@ -63,6 +87,10 @@ describe('a table of six on the smallest phone in Safari', () => {
       );
       const { smallestText } = await measureFit(table.page);
       expect(smallestText).toBeGreaterThanOrEqual(SMALLEST_TEXT);
+      await table.page.setViewportSize(NARROW_PHONE);
+      const narrow = await measureSeats(table.page);
+      expect(narrow.filter(({ hasStatus }) => hasStatus)).toHaveLength(5);
+      for (const seat of narrow) expect(seat.faults).toEqual([]);
       await table.close();
     },
   );
@@ -76,6 +104,7 @@ describe('a table of six on the smallest phone in Safari', () => {
     const { scrolling, unreachable, smallestText } = await measureFit(table.page);
     expect(scrolling).toEqual([]);
     expect(unreachable).toEqual([]);
+    expect(await listRaisedPanels(table.page)).toEqual([]);
     expect(smallestText).toBeGreaterThanOrEqual(SMALLEST_TEXT);
     await table.close();
   });
@@ -85,6 +114,50 @@ describe('a table of six on the smallest phone in Safari', () => {
     const table = await openTable(browser, address, startSpyOfSix(), PHONE_IN_SAFARI);
     await table.page.getByRole('button', { name: /^Cartes progrès/ }).click();
     await table.page.getByRole('button', { name: 'Espion' }).click();
+    const { scrolling, unreachable } = await measureFit(table.page);
+    expect(scrolling).toEqual([]);
+    expect(unreachable).toEqual([]);
+    await table.close();
+  });
+});
+
+describe('a dimmed sea', () => {
+  it('shows no line where the board ends between two pixels', async () => {
+    const { address, browser } = requireStage();
+    const table = await openTable(browser, address, startDimmed(), SIDEWAYS_PHONE);
+    await waitUntilStill(table.page);
+    expect(await measureVeilSeam(table.page)).toBeLessThanOrEqual(LARGEST_SEAM);
+    await table.close();
+  });
+});
+
+describe('a table of sea and cities on a computer', () => {
+  it.each([
+    { seats: 'four', start: startSeaAndCitiesOfFour, window: COMPUTER },
+    { seats: 'six', start: startSeaAndCitiesOfSix, window: TALLER_COMPUTER },
+  ])('shrinks the pieces to build before it hides the bank, at $seats', async (game) => {
+    const { address, browser } = requireStage();
+    const table = await openTable(browser, address, game.start(), game.window);
+    await openBuild(table.page);
+    await waitUntilStill(table.page);
+    const bank = await table.page.locator('[data-testid=bank]').boundingBox();
+    const panel = await table.page.getByRole('dialog').boundingBox();
+    const row = await table.page.locator('[data-build]').last().boundingBox();
+    if (bank === null || panel === null || row === null) throw new Error('nothing to measure');
+    expect(bank.x).toBeLessThan(panel.x + panel.width);
+    expect(bank.y + bank.height).toBeLessThanOrEqual(panel.y);
+    expect(row.height).toBeGreaterThanOrEqual(SMALLEST_TAP);
+    await table.close();
+  });
+});
+
+describe('a table of six on a computer', () => {
+  it('opens the pieces to build under the seats, over no part of one', async () => {
+    const { address, browser } = requireStage();
+    const table = await openTable(browser, address, startSeaAndCitiesOfSix(), COMPUTER);
+    await openBuild(table.page);
+    await waitUntilStill(table.page);
+    expect(await listCoveredBySideOf(table.page)).toEqual([]);
     const { scrolling, unreachable } = await measureFit(table.page);
     expect(scrolling).toEqual([]);
     expect(unreachable).toEqual([]);

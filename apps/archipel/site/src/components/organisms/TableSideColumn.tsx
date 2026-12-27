@@ -39,7 +39,7 @@ export function TableSideColumn({
   const { t } = useTranslation('log');
   const barbarians = projectBarbarianTrack(view);
   return (
-    <div className="contents lg:relative lg:flex lg:min-h-0 lg:w-72 lg:shrink-0 lg:flex-col lg:gap-1 xl:w-88">
+    <div className="contents lg:flex lg:min-h-0 lg:w-72 lg:shrink-0 lg:flex-col lg:gap-1 xl:w-88">
       <SeatStrip
         seats={listStripSeats(view, panels)}
         nameOf={nameOf}
@@ -49,25 +49,33 @@ export function TableSideColumn({
         sharedClock={sharedClock}
         onOpenOwnSeat={onOpenOwnSeat}
       />
-      {barbarians === null ? null : <BarbarianTrack barbarians={barbarians} colour={ownColour} />}
-      {isWide ? <BankRow view={view} /> : null}
-      {isWide ? (
-        <section
-          aria-label={t('title')}
-          className="bg-panel-face rounded-panel shadow-panel flex min-h-0 flex-1 flex-col gap-2 p-2"
-        >
-          <LogView
-            entries={entries}
-            pinned={pinned}
-            reactions={reactions}
-            ownColour={ownColour}
-            seatOf={seatOf}
-            sentenceOf={sentenceOf}
-            onDismiss={null}
-          />
-        </section>
-      ) : null}
-      {children}
+      <div className="contents lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
+        <div className="contents lg:flex lg:min-h-0 lg:flex-col lg:flex-wrap lg:overflow-x-clip lg:before:w-full lg:before:content-[''] lg:*:mb-1 lg:*:w-full">
+          {barbarians === null ? null : (
+            <BarbarianTrack barbarians={barbarians} colour={ownColour} />
+          )}
+          {isWide ? <BankRow view={view} /> : null}
+        </div>
+        <div className="contents lg:relative lg:flex lg:max-h-full lg:flex-1 lg:flex-col lg:justify-end">
+          {isWide ? (
+            <section
+              aria-label={t('title')}
+              className="bg-panel-face rounded-panel shadow-panel absolute inset-0 flex flex-col gap-2 p-2"
+            >
+              <LogView
+                entries={entries}
+                pinned={pinned}
+                reactions={reactions}
+                ownColour={ownColour}
+                seatOf={seatOf}
+                sentenceOf={sentenceOf}
+                onDismiss={null}
+              />
+            </section>
+          ) : null}
+          {children}
+        </div>
+      </div>
     </div>
   );
 }

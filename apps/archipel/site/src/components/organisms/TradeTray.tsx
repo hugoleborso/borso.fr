@@ -18,6 +18,7 @@ interface TradeTrayProps {
   readonly party?: ReactNode;
   readonly sent?: ReactNode;
   readonly footer?: ReactNode;
+  readonly answers?: ReactNode;
   readonly label?: string;
 }
 
@@ -82,6 +83,7 @@ export function TradeTray({
   party,
   sent,
   footer,
+  answers,
   label,
 }: TradeTrayProps) {
   const { t } = useTranslation('game');
@@ -95,7 +97,10 @@ export function TradeTray({
   };
   return (
     <div
-      className="on-panel bg-panel rounded-panel shadow-float flex w-full shrink-0 flex-col gap-3 px-3 pt-3 pb-3.5 cramped:gap-1 cramped:py-1 narrow:cramped:py-0.5 landscape:max-lg:flex-row landscape:max-lg:items-center lg:mt-auto lg:max-w-md"
+      className={clsx(
+        'on-panel bg-panel rounded-panel shadow-float flex w-full shrink-0 flex-col gap-3 px-3 pt-3 pb-3.5 cramped:gap-1 cramped:py-1 narrow:cramped:py-0.5 lg:mt-auto lg:max-w-md',
+        { 'landscape:max-lg:flex-row landscape:max-lg:items-center': answers === undefined },
+      )}
       role={label === undefined ? undefined : 'group'}
       aria-label={label}
       data-testid="trade-tray"
@@ -133,6 +138,7 @@ export function TradeTray({
       {footer === undefined ? null : (
         <div className="landscape:max-lg:w-42 landscape:max-lg:shrink-0">{footer}</div>
       )}
+      {answers}
     </div>
   );
 }

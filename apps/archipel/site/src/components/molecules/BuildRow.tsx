@@ -43,7 +43,7 @@ export function BuildRow(props: BuildRowProps) {
       data-planning={isPlanning}
       onClick={props.onPress}
       className={clsx(
-        'pressable focus-ring rounded-tile @container flex h-12 w-full min-w-0 shrink-0 items-center gap-2 border-[2.5px] px-2 text-left',
+        'pressable focus-ring rounded-tile @container flex h-12 max-h-full w-full min-w-0 shrink-0 items-center gap-2 border-[2.5px] px-2 text-left',
         selectFaceClass(props),
       )}
     >
