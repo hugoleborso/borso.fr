@@ -30,7 +30,11 @@ export function GraphListRow({
               onClick={onSelect}
               className="flex items-center gap-2.5 w-full min-h-11 py-2 text-left bg-transparent border-0 font-[inherit] cursor-pointer"
             >
-              {leading}
+              {leading === undefined ? null : (
+                <span className="flex max-h-22 shrink-0 items-center gap-2.5 self-stretch">
+                  {leading}
+                </span>
+              )}
               <span
                 className={composeClassName(
                   'min-w-0 flex-1',

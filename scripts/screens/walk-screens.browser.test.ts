@@ -75,7 +75,7 @@ describe('walkScreens', () => {
     ],
     ['the screen of a failure', '<p id="not-found">Nothing here</p>', 'shows #not-found'],
   ])('says a screen did not open for %s, and shoots it', async (_case, body, fault) => {
-    const { faults, pictures } = await walkPage(body);
+    const { faults, pictures } = await walkPage(`<h1>Home</h1>${body}`);
     expect(faults).toEqual([`did not open: ${fault}`]);
     expect(pictures.toSorted()).toEqual([
       'home-usual-did-not-open-1280x720.png',
@@ -89,6 +89,22 @@ describe('walkScreens', () => {
     expect(hidden.faults).toEqual(['did not open: does not show h1']);
   });
 
+  it.each([
+    ['', 'shows nothing'],
+    ['<p>Chargement…</p>', 'still loads'],
+    ['<p aria-busy="true">Songs</p>', 'still loads'],
+  ])('says that %s did not open', async (body, fault) => {
+    expect((await walkPage(body)).faults).toEqual([`did not open: ${fault}`]);
+  });
+
+  it('waits for a screen that loads, and accepts one walked for its loading', async () => {
+    const late =
+      '<p>Chargement…</p><script>setTimeout(() => { document.querySelector("p").textContent = "Songs"; }, 900)</script>';
+    expect((await walkPage(late)).faults).toEqual([]);
+    const loading = { name: 'loading', address: '/', isLoading: true } as const;
+    expect((await walkPage('<p>Chargement…</p>', { screens: [loading] })).faults).toEqual([]);
+  });
+
   it('asks the answers again once the banner is up', async () => {
     const { faults, bannersSeen } = await walkPage('<p id="banner">Install</p>', {
       banner: { steps: [{ run: 'void fetch("/api/late")' }], shows: '#banner' },
@@ -98,7 +114,7 @@ describe('walkScreens', () => {
   });
 
   it('names the screen whose answer throws, and goes on', async () => {
-    const { faults } = await walkPage('<script>fetch("/api/songs")</script>', {
+    const { faults } = await walkPage('<h1>Home</h1><script>fetch("/api/songs")</script>', {
       answers: {
         'GET /api/songs': () => {
           throw new Error('no fixture');

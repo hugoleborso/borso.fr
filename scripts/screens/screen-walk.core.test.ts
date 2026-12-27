@@ -94,6 +94,7 @@ describe('selectVisits', () => {
   it('keeps the screens whose name matches, or all of them', () => {
     expect(listNames({ shard: '1/1' })).toEqual(['home', 'songs', 'song']);
     expect(listNames({ only: '^song', shard: '1/1' })).toEqual(['songs', 'song']);
+    expect(listNames({ only: String.raw`^\p{L}{5}$`, shard: '1/1' })).toEqual(['songs']);
   });
 
   it('gives each shard its part, and loses none', () => {
@@ -118,6 +119,7 @@ describe('planVisits', () => {
       now: WALK.now,
       steps: [],
       shows: null,
+      isLoading: false,
       device: { session: '1' },
       keptFull: [],
     });
@@ -146,6 +148,7 @@ describe('planVisits', () => {
           landsOn: '/app',
           now: '2027-01-02T10:00:00.000Z',
           shows: 'h1',
+          isLoading: true,
           steps: ['tab'],
           data: ['usual'],
           conditions: ['plain'],
@@ -164,6 +167,7 @@ describe('planVisits', () => {
       now: '2027-01-02T10:00:00.000Z',
       steps: ['tab', 'button'],
       shows: '[role=dialog], [role=alertdialog], dialog[open]',
+      isLoading: true,
       device: { session: '1', theme: 'dark' },
       data: 'usual',
       conditions: ['plain'],

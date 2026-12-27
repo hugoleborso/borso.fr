@@ -15,6 +15,7 @@ export interface Visit {
   readonly now: string;
   readonly steps: readonly WalkStep[];
   readonly shows: string | null;
+  readonly isLoading: boolean;
   readonly answers: Answers;
   readonly device: Readonly<Record<string, string>>;
   readonly data: ScreenData;
@@ -48,7 +49,7 @@ export function listRouteFaults(
     route === undefined ? [] : [route],
   );
   const opened = new Set(
-    screens.flatMap(({ name, address }) => [name, address.replace(/\?.*$/u, '')]),
+    screens.flatMap(({ name, address }) => [name, address.replace(/\?.*/u, '')]),
   );
   return [
     ...declared
@@ -88,6 +89,7 @@ function planScreen(walk: ScreenWalk, screen: WalkedScreen): readonly Visit[] {
     now: screen.now ?? walk.now,
     steps: screen.steps ?? [],
     shows: screen.shows ?? null,
+    isLoading: screen.isLoading ?? false,
     answers: { ...walk.answers, ...screen.answers },
     device: { ...walk.device, ...screen.device },
     keptFull: [...(walk.keptFull ?? []), ...(screen.keptFull ?? [])],

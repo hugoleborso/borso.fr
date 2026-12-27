@@ -18,6 +18,8 @@ const FONT_FAMILY = "'Atkinson Hyperlegible Next', -apple-system, system-ui, san
 const LINE_FACTOR = 1.15;
 const TITLE_LINE_HEIGHT = LABEL_FONT.title.size * LINE_FACTOR;
 const ROLE_LINE_HEIGHT = LABEL_FONT.role.size * LINE_FACTOR;
+const TITLE_LINES_MAX = 4;
+const ELLIPSIS = '…';
 const WORD_SEPARATOR = ' ';
 const ROLE_SEPARATOR = ' · ';
 const TRAILING_PARENTHESIS_PATTERN = / \([^()]*\)$/;
@@ -48,6 +50,15 @@ function wrapWords(text: string, isFitting: (text: string) => boolean): string[]
     }, []);
 }
 
+function shortenLines(lines: readonly string[], isFitting: (text: string) => boolean): string[] {
+  if (lines.length <= TITLE_LINES_MAX) return [...lines];
+  const kept = lines.slice(0, TITLE_LINES_MAX);
+  const last = kept.slice(-1).join('');
+  const shortened = Array.from(last, (_letter, index) => last.slice(0, last.length - index));
+  const head = shortened.find((text) => isFitting(`${text}${ELLIPSIS}`)) ?? '';
+  return [...kept.slice(0, -1), `${head}${ELLIPSIS}`];
+}
+
 export function wrapLabel(
   neighbour: Pick<Neighbour, 'title' | 'role' | 'dateLine'>,
   room: number,
@@ -62,8 +73,8 @@ export function wrapLabel(
     ? [roleLine]
     : [neighbour.role, neighbour.dateLine];
   return {
-    titleLines: wrapWords(
-      neighbour.title.replace(TRAILING_PARENTHESIS_PATTERN, ''),
+    titleLines: shortenLines(
+      wrapWords(neighbour.title.replace(TRAILING_PARENTHESIS_PATTERN, ''), buildFitTest('title')),
       buildFitTest('title'),
     ),
     roleLines: roleParts

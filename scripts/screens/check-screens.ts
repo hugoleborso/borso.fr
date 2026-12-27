@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -31,10 +31,15 @@ if (!existsSync(walkFile)) {
   process.exit(1);
 }
 
-if (!options['skip-build'])
-  execFileSync('pnpm', ['--filter', `./apps/${app}`, 'run', 'build'], {
-    stdio: ['ignore', 'ignore', 'inherit'],
+if (!options['skip-build']) {
+  const build = spawnSync('pnpm', ['--filter', `./apps/${app}`, 'run', 'build'], {
+    encoding: 'utf8',
   });
+  if (build.status !== 0) {
+    process.stderr.write(`${build.stdout}${build.stderr}`);
+    process.exit(1);
+  }
+}
 if (!existsSync(join('apps', app, 'dist', 'index.html'))) {
   process.stderr.write(`${app} has no build to open, so run the command without --skip-build\n`);
   process.exit(1);

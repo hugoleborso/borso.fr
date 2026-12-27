@@ -74,6 +74,16 @@ describe('scanLayout', () => {
       '<div style="display:flex;width:200px;overflow:hidden"><p style="flex:none;width:200px">A name</p><button style="flex:none">Delete</button></div>',
     ],
     [
+      'cut',
+      'the accent of a title one pixel above the screen',
+      '<div style="position:fixed;inset:0"><h1 style="margin-top:-4.5px">À venir</h1></div>',
+    ],
+    [
+      'cut',
+      'the end of the rows of a list that scrolls down',
+      `<ul style="height:100px;width:200px;overflow-y:auto"><li style="white-space:nowrap">A row far too long for its narrow list</li>${rows(9, 50)}</ul>`,
+    ],
+    [
       'covered',
       'a text under a bar that lets a tap through',
       '<p>Text</p><div style="position:fixed;inset:0 0 auto;height:40px;background:red;pointer-events:none"></div>',

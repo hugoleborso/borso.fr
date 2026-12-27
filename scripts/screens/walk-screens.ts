@@ -40,7 +40,7 @@ const COUNT_READS = `(() => {
   const ask = window.fetch.bind(window);
   window.fetch = async (...request) => {
     window.openReads += 1;
-    try { return await ask(...request); } finally { setTimeout(() => { window.openReads -= 1; }); }
+    try { const answer = await ask(...request); await answer.clone().arrayBuffer(); return answer; } finally { setTimeout(() => { window.openReads -= 1; }); }
   };
 })()`;
 
@@ -62,6 +62,9 @@ const FIX_DATE = `((fixed) => {
     static now() { return fixed; }
   };
 })`;
+
+const LOADING = '[aria-busy=true], :text-matches("^(Chargement|Loading)(?! impossible)")';
+const BLANK_TEST = `document.body.innerText.trim() === '' && document.querySelector('img,svg,canvas,video,input') === null`;
 
 interface Walked {
   readonly found: FoundDefect[];
@@ -169,6 +172,19 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
     wrong.push(`opened ${readPath(page.url())} instead of ${readPath(visit.landsOn)}`);
   for (const selector of walk.wrongScreens)
     if (await page.locator(selector).first().isVisible()) wrong.push(`shows ${selector}`);
+  const isStillLoading = async (): Promise<boolean> =>
+    await page.locator(LOADING).filter({ visible: true }).first().isVisible();
+  if (!visit.isLoading) {
+    await page
+      .locator(LOADING)
+      .filter({ visible: true })
+      .first()
+      .waitFor({ state: 'hidden', timeout: SHOWN_TIMEOUT_MS })
+      .catch(() => undefined);
+    if (await isStillLoading()) wrong.push('still loads');
+    await settle(page);
+  }
+  if (await page.evaluate(BLANK_TEST)) wrong.push('shows nothing');
   if (visit.shows !== null) {
     const isShown = await page
       .locator(visit.shows)

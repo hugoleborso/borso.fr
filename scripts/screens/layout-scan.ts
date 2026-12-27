@@ -17,6 +17,7 @@ export interface LayoutDefect {
 
 export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDefect[]> {
   const ROUNDING_PX = 1.5;
+  const INK_ROUNDING_PX = 0.5;
   const DRAWN_PX = 2;
   const EDGE_PX = 3;
   const LEAST_CONTROL_SEEN = 0.75;
@@ -223,8 +224,14 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     const free = { X: false, Y: false };
     let isPreviewed = false;
     for (const frame of isText ? [element, ...frames] : frames) {
-      free.X ||= isScrollable(frame, 'X') && frame.scrollWidth > frame.clientWidth;
-      free.Y ||= isScrollable(frame, 'Y') && frame.scrollHeight > frame.clientHeight;
+      const isScrolledDown = isScrollable(frame, 'Y') && frame.scrollHeight > frame.clientHeight;
+      const isScrolledAcross = isScrollable(frame, 'X') && frame.scrollWidth > frame.clientWidth;
+      const isListPushedAcross =
+        isScrolledDown &&
+        isScrolledAcross &&
+        !frame.matches('[data-text-viewer],[data-scrolls-sideways]');
+      free.X ||= isScrolledAcross && !isListPushedAcross;
+      free.Y ||= isScrolledDown;
       isPreviewed ||= isPreview(frame);
       const outer = frame.getBoundingClientRect();
       const { borderTopWidth, borderLeftWidth } = styleOf(frame);
@@ -238,7 +245,7 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       const [zoomX, zoomY] = [outer.width / layoutWidth, outer.height / layoutHeight];
       const right = left + (frame.clientWidth || outer.width) * zoomX;
       const bottom = top + (frame.clientHeight || outer.height) * zoomY;
-      const isCutAcross = !free.X && isClipping(frame, 'X');
+      const isCutAcross = !free.X && (isClipping(frame, 'X') || isListPushedAcross);
       const isCutDown = !free.Y && isClipping(frame, 'Y') && !isPreviewed;
       const across = isCutAcross ? Math.max(left - box.left, box.right - right) : 0;
       const down = isCutDown ? Math.max(top - box.top, box.bottom - bottom) : 0;
@@ -273,7 +280,7 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     const above = isStuck ? -box.top : -(box.top + root.scrollTop);
     const below = isStuck ? box.bottom - innerHeight : 0;
     const lost = Math.max(above, below);
-    if (lost > (isText ? ROUNDING_PX : heightOf(box) * (1 - LEAST_CONTROL_SEEN)))
+    if (lost > (isText ? INK_ROUNDING_PX : heightOf(box) * (1 - LEAST_CONTROL_SEEN)))
       report(
         'cut',
         name,

@@ -38,7 +38,7 @@ export function MyGameCard({ game, onOpen }: MyGameCardProps) {
         ))}
       </span>
       {isFinished ? (
-        <span className="flex items-center gap-1">
+        <span className="flex flex-wrap items-center gap-1">
           <Glyph name="crown" className="size-5 text-accent" />
           {selectWinners(game).map((winner) => (
             <PlayerMark key={winner.seat} avatar={winner.avatar} color={winner.color} size="tiny" />
