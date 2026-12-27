@@ -47,11 +47,16 @@ function isAwaitingAnswerOf(state: GameState, offerId: number, seat: SeatIndex):
   );
 }
 
+function findLastMove(records: readonly ActionRecord[]): ActionRecord | undefined {
+  return records.findLast((record) => record.action.type !== 'seat-resumed');
+}
+
 export function isOwingTheSameAnswer(
   state: GameState,
-  last: ActionRecord | undefined,
+  records: readonly ActionRecord[],
   seat: SeatIndex,
 ): boolean {
+  const last = findLastMove(records);
   if (last?.actor.kind !== 'bot') return false;
   const { action } = last;
   switch (action.type) {
@@ -83,10 +88,6 @@ function listOfferMoments(
 
 function isPlayedByHand(record: ActionRecord): boolean {
   return record.actor.kind === 'seat';
-}
-
-export function findLastMove(records: readonly ActionRecord[]): ActionRecord | undefined {
-  return records.findLast((record) => record.action.type !== 'seat-resumed');
 }
 
 function computeBotMoment(
@@ -121,17 +122,8 @@ function readAnsweredOffer(entry: Entry): number | null {
   return entry.type === 'answer-trade' ? entry.offer : null;
 }
 
-function isJoiningTheLastAnswer(
-  state: GameState,
-  last: ActionRecord,
-  bot: SeatIndex,
-  entry: Entry,
-): boolean {
-  return (
-    last.action.type === entry.type &&
-    readAnsweredOffer(last.action) === readAnsweredOffer(entry) &&
-    isOwingTheSameAnswer(state, last, bot)
-  );
+function isTheSameAnswer(last: Entry, entry: Entry): boolean {
+  return last.type === entry.type && readAnsweredOffer(last) === readAnsweredOffer(entry);
 }
 
 function isClosingAnExpiredOffer(state: GameState, entry: Entry, moment: string): boolean {
@@ -156,7 +148,7 @@ export function didPlayersSeeTheLastMove(
   if (last === undefined) return false;
   return (
     Date.parse(moment) >= computeBotMoment(state, records, last, bot) ||
-    isJoiningTheLastAnswer(state, last, bot, entry) ||
+    (isTheSameAnswer(last.action, entry) && isOwingTheSameAnswer(state, records, bot)) ||
     isClosingAnExpiredOffer(state, entry, moment) ||
     isForcedSteal(state, entry)
   );
