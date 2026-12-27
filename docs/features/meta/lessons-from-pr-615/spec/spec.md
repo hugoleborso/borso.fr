@@ -32,7 +32,6 @@ The organisers of Last Loop, who saw last year's race after pressing « Démarre
 
 ### Tools
 
-- **K10** `show()` of Archipel's browser suite waits until the page is idle and every transition has ended, never a fixed time.
 - **K11** `scripts/browser/screens.ts` names each control partly hidden by something else, on the sizes a screen must fit.
 
 ## Decided alone

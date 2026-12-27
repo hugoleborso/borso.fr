@@ -33,7 +33,7 @@ export function ResourcePickSheet({
   return (
     <SheetPanel dim="medium" label={title}>
       <div className="flex items-center justify-center gap-2 text-2xl">
-        <GameIcon concept={concept} size={28} className="text-gold-deep" />
+        <GameIcon concept={concept} size={28} className="text-sun-deep" />
         <span>{`${countCards(picked)}/${required}`}</span>
       </div>
       <div className="flex items-center gap-2">

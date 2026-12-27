@@ -2,7 +2,7 @@ import type { ActionRecord, RandomOutcome } from '../action.types';
 import type { SeatIndex } from '../game-settings.types';
 import type { Viewer } from './seat-view.types';
 
-function readActorSeat(record: ActionRecord): SeatIndex | null {
+export function readActorSeat(record: ActionRecord): SeatIndex | null {
   // Stryker disable next-line ConditionalExpression,StringLiteral: equivalent mutant, a clock actor has no seat, so the mutant reads undefined, which equals no reader exactly like null.
   return record.actor.kind === 'clock' ? null : record.actor.seat;
 }

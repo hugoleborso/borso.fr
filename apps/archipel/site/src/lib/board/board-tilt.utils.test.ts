@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import {
   formatGroundPlane,
@@ -9,11 +11,16 @@ import {
 } from './board-tilt.utils';
 
 const PRECISION = 9;
-const TILT = (38 * Math.PI) / 180;
+const PIECE_KIT = fileURLToPath(new URL('../../../../art/figures/lib.py', import.meta.url));
+const RENDERED_DEGREES = Number(
+  /^TILT = math\.radians\((\d+)\)$/m.exec(readFileSync(PIECE_KIT, 'utf8'))?.[1],
+);
+const TILT = (22 * Math.PI) / 180;
 
 // @FollowsBlueprint test-pure-unit
 describe('the camera of the board', () => {
-  it('is the one the pieces are rendered from, tilted by thirty-eight degrees', () => {
+  it('is the one the pieces are rendered from, tilted by twenty-two degrees', () => {
+    expect(RENDERED_DEGREES).toBe(22);
     expect(SEEN_DEPTH).toBeCloseTo(Math.cos(TILT), PRECISION);
     expect(measureRise(2)).toBeCloseTo(2 * Math.sin(TILT), PRECISION);
   });
@@ -33,6 +40,6 @@ describe('the camera of the board', () => {
   });
 
   it('writes the plane of the ground around a point as an SVG transform', () => {
-    expect(formatGroundPlane({ x: 1.234567, y: -2 })).toBe('translate(1.2346 -2) scale(1 0.788)');
+    expect(formatGroundPlane({ x: 1.234567, y: -2 })).toBe('translate(1.2346 -2) scale(1 0.9272)');
   });
 });

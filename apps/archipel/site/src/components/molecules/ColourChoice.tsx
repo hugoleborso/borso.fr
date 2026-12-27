@@ -24,9 +24,9 @@ export function ColourChoice({ chosen, taken, label, colourLabel, onChoose }: Co
             aria-label={colourLabel(colour)}
             disabled={isTaken}
             onClick={() => onChoose(colour)}
-            className="pressable focus-ring flex h-12.5 items-center justify-center rounded-full disabled:opacity-35"
+            className="pressable focus-ring flex h-12.5 items-center justify-center rounded-full"
           >
-            <ColourBead colour={colour} />
+            <ColourBead colour={colour} isTaken={isTaken} />
           </button>
         );
       })}

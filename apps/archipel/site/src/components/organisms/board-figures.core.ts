@@ -3,7 +3,6 @@ import type { CitiesPublicState, SeaPublicState, SeatView } from '@domain/views/
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 import { projectGround } from '@site/lib/board/board-tilt.utils';
-import type { PortLayout } from '@site/lib/board/port-placing.core';
 import type { BoardLayout, PortAnchor, TileLayout } from '@site/lib/board/board-layout.core';
 import { type BoardAddress, keyOfAddress } from '@site/lib/board/board-targets.core';
 import {
@@ -148,20 +147,6 @@ export function placeFigures(request: FiguresRequest): PlacedFigures {
 
 export function listUpright(figures: PlacedFigures): readonly PlacedFigure[] {
   return sortFarToNear<FigureSprite>([...figures.standing, ...figures.blockers]);
-}
-
-export type Upright =
-  | { readonly kind: 'figure'; readonly at: Point; readonly figure: PlacedFigure }
-  | { readonly kind: 'port'; readonly at: Point; readonly port: PortLayout };
-
-export function listFarToNear(
-  figures: readonly PlacedFigure[],
-  ports: readonly PortLayout[],
-): readonly Upright[] {
-  return [
-    ...figures.map((figure) => ({ kind: 'figure' as const, at: figure.at, figure })),
-    ...ports.map((port) => ({ kind: 'port' as const, at: port.ship, port })),
-  ].toSorted((left, right) => left.at.y - right.at.y);
 }
 
 export function listAfloat(figures: PlacedFigures): readonly PlacedFigure[] {

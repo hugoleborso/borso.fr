@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import {
-  FIXTURE_CODE,
-  FIXTURE_TABLE,
-  makeFixtureCache,
-  makeFixtureView,
-} from './game-cache.test-utils';
+import { FIXTURE_CODE, makeFixtureCache, makeFixtureView } from './game-cache.test-utils';
 import { selectResumableGame } from './home-screen.core';
 
 const TURN = { seat: 0, number: 5, hasRolled: false, buildWindow: null };
+
+function playedBy(seat: number) {
+  return makeFixtureCache({
+    view: makeFixtureView({ phase: 'main', setup: null, turn: { ...TURN, seat } }),
+  });
+}
 
 // @FollowsBlueprint test-pure-unit
 describe('selectResumableGame', () => {
@@ -19,41 +20,18 @@ describe('selectResumableGame', () => {
     ).toBeNull();
   });
 
-  it('offers a lobby with the colours seated so far', () => {
-    expect(
-      selectResumableGame(makeFixtureCache({ status: 'lobby', table: FIXTURE_TABLE.slice(0, 2) })),
-    ).toEqual({
+  it('leads back to an open lobby, whoever sits there', () => {
+    expect(selectResumableGame(makeFixtureCache({ status: 'lobby' }))).toStrictEqual({
       code: FIXTURE_CODE,
-      status: 'lobby',
-      mode: 'classic',
-      colours: ['red', 'blue'],
-      points: 0,
-      pointTarget: 10,
-      isOwnTurn: false,
+      labelKey: 'resume.lobby',
     });
   });
 
   it('tells a live game whose turn it is', () => {
-    const live = makeFixtureCache({
-      view: makeFixtureView({ phase: 'main', setup: null, turn: TURN }),
+    expect(selectResumableGame(playedBy(0))).toStrictEqual({
+      code: FIXTURE_CODE,
+      labelKey: 'resume.ownTurn',
     });
-    expect(selectResumableGame(live)).toMatchObject({
-      status: 'live',
-      colours: ['red', 'blue', 'orange', 'white'],
-      isOwnTurn: true,
-    });
-    const other = makeFixtureCache({
-      view: makeFixtureView({ phase: 'main', setup: null, turn: { ...TURN, seat: 1 } }),
-    });
-    expect(selectResumableGame(other)?.isOwnTurn).toBe(false);
-  });
-});
-
-describe('selectResumableGame colours', () => {
-  it('shows the colours seated so far in a lobby and every seat in a live game', () => {
-    const lobby = makeFixtureCache({ status: 'lobby', table: FIXTURE_TABLE.slice(0, 2) });
-    expect(selectResumableGame(lobby)?.colours).toEqual(['red', 'blue']);
-    const live = makeFixtureCache({ table: FIXTURE_TABLE.slice(0, 2) });
-    expect(selectResumableGame(live)?.colours).toHaveLength(4);
+    expect(selectResumableGame(playedBy(1))?.labelKey).toBe('resume.game');
   });
 });

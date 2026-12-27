@@ -46,7 +46,6 @@
     "save": "Enregistrer",
     "saved": "Profil enregistré.",
     "methods": "Méthodes de connexion",
-    "noMethod": "Aucune pour l’instant.",
     "addPasskey": "Ajouter une clé d’accès",
     "passkeyAdded": "Clé d’accès ajoutée.",
     "signOut": "Se déconnecter"

@@ -17,11 +17,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  type BoardFixtureName,
-  driveFixtureGame,
-  makeFixtureSettings,
-} from './board-fixtures.core';
+import { type BoardFixtureName, makeFixtureSettings } from './board-fixtures.core';
+import { driveFixtureGame } from './board-fixtures.test-utils';
 import { GameScreen } from './GameScreen';
 
 const translate = i18next.getFixedT(null, 'game');
@@ -111,18 +108,21 @@ function pressSpot(kind: BoardActionType | 'move-pirate'): void {
 const listTypes = () => listSent().map((action) => action.type);
 const findFrame = () => document.querySelector<HTMLElement>('[data-turn-frame]');
 const listMarked = () =>
-  [...document.querySelectorAll('[data-turn-mark]')].map(
-    (mark) => mark.closest('button')?.dataset.seat ?? 'own',
+  [...document.querySelectorAll<HTMLElement>('button[data-seat][aria-current=true]')].map(
+    (seat) => seat.dataset.seat,
   );
-const listQuiet = () =>
-  [...document.querySelectorAll<HTMLElement>('[data-quiet=true]')].map(
-    (panel) => panel.dataset.seat,
-  );
+const statusOf = (seat: number) =>
+  document.querySelector<HTMLElement>(`button[data-seat="${seat}"] [data-seat-status] [data-icon]`)
+    ?.dataset.icon;
+const listNamed = () =>
+  [...document.querySelectorAll<HTMLElement>('[data-seat-name]')].map((name) => name.textContent);
 const isHandLit = () => screen.getByTestId('hand').dataset.lit;
 const listFigures = (within: string) =>
   [...document.querySelectorAll<HTMLElement>(`${within} [data-figure-icon]`)].map(
     (figure) => `${figure.dataset.figureColour ?? ''} ${figure.dataset.figureIcon ?? ''}`,
   );
+const openBuild = () =>
+  fireEvent.click(screen.getByRole('button', { name: translate('build.title') }));
 const findBubble = () => screen.queryByTestId('board-choice');
 // @FollowsBlueprint test-component-render
 describe('the feel of the table', () => {
@@ -155,7 +155,7 @@ describe('the feel of the table', () => {
       expect(builds.map(({ type }) => type)).toEqual(expect.arrayContaining([...kinds]));
       const spots = new Set(builds.map(({ spot }) => spot));
       expect(document.querySelectorAll('[data-spot-hint]')).toHaveLength(spots.size);
-      expect(document.querySelectorAll('[data-veil]')).toHaveLength(0);
+      expect(document.querySelectorAll('[data-veil], [data-sea-veil]')).toHaveLength(0);
       show(viewOf(withoutDefenders(startMain(1, name))));
       expect(document.querySelectorAll('[data-spot-hint]')).toHaveLength(0);
     },
@@ -205,22 +205,24 @@ describe('the feel of the table', () => {
   it('narrows the marks to the kind of the pressed tile', () => {
     const view = viewOf(startMain(0));
     mountTable(view);
+    openBuild();
     fireEvent.click(screen.getByRole('button', { name: translate('build.road') }));
     const roads = view.legalActions.filter((action) => action.type === 'place-road');
     expect(document.querySelectorAll('[data-edge-mark]')).toHaveLength(roads.length);
     expect(document.querySelectorAll('[data-corner-mark], [data-spot-hint]')).toHaveLength(0);
   });
 
-  it('floats every offer, draft and purchase over the board, and keeps the log strip under it', () => {
+  it('floats every offer, draft and purchase over the board, and keeps the log button under it', () => {
     const { show } = mountTable(viewOf(offerFrom(1)));
     const floats = screen.getByTestId('game-floats');
     expect(floats.contains(screen.getByTestId('trade-tray'))).toBe(true);
-    expect(screen.queryByTestId('log-strip')).not.toBeNull();
+    expect(screen.queryByTestId('log-button')).not.toBeNull();
     show(viewOf(startMain(0)));
     pressCard('wood');
     expect(floats.contains(screen.getByTestId('trade-tray'))).toBe(true);
-    expect(screen.queryByTestId('log-strip')).not.toBeNull();
+    expect(screen.queryByTestId('log-button')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: translate('cancel') }));
+    openBuild();
     fireEvent.click(screen.getByRole('button', { name: translate('build.development-card') }));
     expect(floats.contains(screen.getByTestId('confirm-bar'))).toBe(true);
   });
@@ -229,7 +231,7 @@ describe('the feel of the table', () => {
     const view = viewOf(startMain(0));
     mountTable(view);
     expect(screen.queryByTestId('bank')).toBeNull();
-    fireEvent.click(document.querySelector('[data-own-tile]') ?? document.body);
+    fireEvent.click(document.querySelector('button[data-seat="0"]') ?? document.body);
     expect(screen.getByRole('dialog').querySelectorAll('[data-bank]')).toHaveLength(6);
     cleanup();
     stubWindowWidth(WIDE);
@@ -238,19 +240,57 @@ describe('the feel of the table', () => {
     expect(document.querySelector('[data-bank=wood]')?.textContent).toBe(
       String(view.bank.wood ?? 0),
     );
-    fireEvent.click(document.querySelector('[data-own-tile]') ?? document.body);
+    fireEvent.click(document.querySelector('button[data-seat="0"]') ?? document.body);
     expect(screen.queryAllByTestId('bank')).toHaveLength(1);
   });
 
-  it('writes a price in coloured icons on white cards', () => {
+  it('writes a price in cards of the colours of the hand', () => {
     mountTable(viewOf(startMain(0)));
+    openBuild();
     const road = screen.getByRole('button', { name: translate('build.road') });
     const prices = [...road.querySelectorAll<HTMLElement>('[data-price]')];
     expect(prices.map((card) => card.dataset.price)).toEqual(['wood', 'brick']);
     for (const card of prices) {
-      expect(card.className).toContain('bg-white');
-      expect(card.className).toContain(`text-price-${card.dataset.price ?? ''}`);
+      expect(card.className).toContain(`bg-card-${card.dataset.price ?? ''}`);
     }
+  });
+
+  it.each([PHONE, WIDE])(
+    'takes the end of the turn away while a draft is open, and gives it back once it is closed, at %i px',
+    (width) => {
+      stubWindowWidth(width);
+      mountTable(viewOf(startMain(0)));
+      const findEnd = () => screen.queryByRole('button', { name: translate('corner.end-turn') });
+      expect(findEnd()).not.toBeNull();
+      pressCard('wood');
+      expect(findEnd()).toBeNull();
+      const tray = within(screen.getByTestId('trade-tray'));
+      expect(tray.queryByRole('button', { name: translate('trade.send') })).not.toBeNull();
+      expect(
+        tray.queryByRole('button', { name: translate('trade.bankAtRate', { rate: 4 }) }),
+      ).not.toBeNull();
+      fireEvent.click(tray.getByRole('button', { name: translate('cancel') }));
+      expect(findEnd()).not.toBeNull();
+    },
+  );
+
+  it('takes the end of the turn away too when a draft starts under a purchase to confirm', () => {
+    mountTable(viewOf(startMain(0)));
+    openBuild();
+    fireEvent.click(screen.getByRole('button', { name: translate('build.development-card') }));
+    pressCard('wood');
+    expect(screen.queryByTestId('confirm-bar')).not.toBeNull();
+    expect(screen.queryByRole('button', { name: translate('corner.end-turn') })).toBeNull();
+  });
+
+  it('gives a card pressed on the line of the draft', () => {
+    mountTable(viewOf(startMain(0)));
+    pressCard('wood');
+    const wool = { card: translate('resource.wool') };
+    fireEvent.click(screen.getByRole('button', { name: translate('trade.liftCard', wool) }));
+    expect(
+      screen.queryByRole('button', { name: translate('trade.giveCard', wool) }),
+    ).not.toBeNull();
   });
 
   it('refuses an offer in one press, which hides it before the server answers and for good', async () => {
@@ -343,20 +383,22 @@ describe('the feel of the table', () => {
     expect(screen.queryByRole('dialog')).not.toBeNull();
   });
 
-  it('lights the panel of the seat that plays, or the own tile and hand, and nobody in a rush', () => {
+  it('opens the seat that plays with its name, lights the own hand on the own turn, and opens nobody in a rush', () => {
     const { show } = mountTable(viewOf(startMain(1)));
     const blue = findFrame()?.style.borderColor;
     expect(isHandLit()).toBe('false');
     expect(listMarked()).toEqual(['1']);
-    expect(listQuiet()).toEqual(['2', '3']);
+    expect(listNamed()).toHaveLength(1);
+    expect(listNamed()).not.toContain(translate('panel.yourTurn'));
     show(viewOf(startMain(0)));
     expect(isHandLit()).toBe('true');
     expect(findFrame()?.style.borderColor).not.toBe(blue);
-    expect(listMarked()).toEqual(['own']);
+    expect(listMarked()).toEqual(['0']);
+    expect(listNamed()).toEqual([translate('panel.yourTurn')]);
     show({ ...viewOf(startMain(0)), phase: 'rush-live', turn: null, legalActions: [] });
     expect(findFrame()).toBeNull();
     expect(listMarked()).toEqual([]);
-    expect(listQuiet()).toEqual([]);
+    expect(listNamed()).toEqual([]);
   });
 
   it('frames the board with a hairline at most, and no glow, whoever plays', () => {
@@ -380,9 +422,8 @@ describe('the feel of the table', () => {
     'shows the builds of a $name game by their pieces, in the colour of the viewer',
     ({ name, figures }) => {
       mountTable(viewOf(startMain(0, name)));
-      const tiles = '[data-testid=bottom-row] > button:not([data-own-tile])';
-      expect(listFigures(tiles)).toEqual(figures.map((figure) => `red ${figure}`));
-      expect(listFigures('[data-own-tile]')[0]).toBe('red settlement');
+      openBuild();
+      expect(listFigures('[data-build]')).toEqual(figures.map((figure) => `red ${figure}`));
     },
   );
 
@@ -394,7 +435,7 @@ describe('the feel of the table', () => {
     const steps = ['settlement', 'road-rising', 'settlement', 'road-rising'];
     const group = `[aria-label="${translate('setup.label')}"]`;
     expect(listFigures(group)).toEqual(steps.map((figure) => `red ${figure}`));
-    expect(listFigures('[data-corner]')).toEqual(['red road-rising']);
+    expect(listFigures('[data-testid=main-action]')).toEqual(['red road-rising']);
   });
 
   it('shows the pieces of the bubble in the colour of the viewer, and those of a seat in its own', () => {
@@ -436,26 +477,19 @@ describe('the feel of the table', () => {
     },
   );
 
-  it('shows the longest road by a road in the colour of its holder, on the gold of an award', () => {
+  it('shows the longest road in the detail of its holder, by a road in its colour on the gold of an award', () => {
     const state = startMain(0);
     mountTable(viewOf({ ...state, awards: { ...state.awards, longestRoad: 1 } }));
-    expect(listFigures('button[data-seat="1"] [data-award="award.longest-road"]')).toEqual([
-      'blue road-rising',
-    ]);
-    const award = document.querySelector('[data-award="award.longest-road"]');
-    expect(award?.className.split(' ')).toContain('bg-gold');
+    fireEvent.click(document.querySelector('button[data-seat="1"]') ?? document.body);
+    expect(listFigures('[data-seat-detail="1"] .bg-sun')).toEqual(['blue road-rising']);
   });
 
   it('marks a seat that owes an answer out of its turn apart from the seat that plays', () => {
     mountTable(viewOf(offerFrom(1)));
-    const iconsOf = (seat: number) =>
-      [...document.querySelectorAll<HTMLElement>(`button[data-seat="${seat}"] [data-icon]`)].map(
-        (icon) => icon.dataset.icon,
-      );
-    expect(iconsOf(1)).toContain('marker.turn');
-    expect(iconsOf(2)).not.toContain('marker.turn');
-    expect(iconsOf(2)).toContain('marker.clock');
-    expect(document.querySelector('[data-own-tile] [data-awaited-mark]')).not.toBeNull();
+    expect(listMarked()).toEqual(['1']);
+    expect(statusOf(1)).toBeUndefined();
+    expect(statusOf(2)).toBe('marker.clock');
+    expect(statusOf(0)).toBe('marker.clock');
   });
 
   it('keeps the cards and the log line of a roll back until the dice rest, never the buttons', () => {

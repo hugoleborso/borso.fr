@@ -19,19 +19,21 @@ describe('MARK', () => {
     const { radius } = MARK.disc;
     expect(radius.city).toBeGreaterThan(radius.settlement);
     expect(radius['walled-city']).toBeGreaterThan(radius.city);
-    expect(MARK.brassTile.chosenBrass).toBeGreaterThan(MARK.brassTile.brass);
+    expect(MARK.sunTile.chosenBand).toBeGreaterThan(MARK.sunTile.band);
     expect(MARK.lampEdge.chosen.halo).toBeGreaterThan(MARK.lampEdge.occupied.halo);
     expect(MARK.lampEdge.occupied.halo).toBeGreaterThan(MARK.lampEdge.open.halo);
   });
 
-  it('gives the tiles and the number tokens a thickness the light tells apart', () => {
-    expect(MARK.tile.thickness).toBeGreaterThan(MARK.token.thickness);
+  it('gives the number tokens a thickness the light can show', () => {
     expect(MARK.token.thickness).toBeGreaterThan(0);
-    expect(MARK.tile.rightWallTone).toBeLessThan(MARK.tile.leftWallTone);
+  });
+
+  it('draws a port smaller than a number token on the base board', () => {
+    const { port, token } = MARK;
+    expect(port.radius * port.scale.base).toBeLessThan(token.radius * token.scale.base);
   });
 
   it('keeps every tile layer inside the sand', () => {
-    expect(MARK.tile.face).toBeLessThan(MARK.shore.radius);
-    expect(MARK.tile.innerLine).toBeLessThan(MARK.tile.face);
+    expect(MARK.tile.face).toBeLessThan(MARK.tile.beach.radius);
   });
 });

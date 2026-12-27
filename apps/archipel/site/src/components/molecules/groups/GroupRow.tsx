@@ -17,7 +17,7 @@ export function GroupRow({ group, moment, onOpen }: GroupRowProps) {
     <li>
       <button
         type="button"
-        className="focus-ring bg-parchment rounded-panel shadow-panel flex min-h-19 w-full items-center gap-2.5 px-3.5 text-left"
+        className="focus-ring bg-panel-face rounded-panel shadow-panel flex min-h-19 w-full items-center gap-2.5 px-3.5 text-left"
         aria-label={t('list.open', { name: group.name })}
         onClick={onOpen}
       >

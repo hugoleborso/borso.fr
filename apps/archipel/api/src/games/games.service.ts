@@ -11,6 +11,7 @@ import { addWideEventFields, countInWideEvent } from '../helpers/observability/w
 import { reportGameFailure, tagGameScope } from '../helpers/observability/error-reporting.adapter';
 import { findStall, type Presence, withScheduledDeadlines } from '../play/due-work.core';
 import { broadcastGame, broadcastTable, readPresenceOf } from '../realtime/realtime.service';
+import { type PlayedLog, readAbsence } from './absence-reading.service';
 import {
   describeGameFacts,
   buildGameAnswer,
@@ -105,6 +106,10 @@ export function reportStall(
   }
 }
 
+export function describePlayedLog({ game, records }: LoadedGame): PlayedLog {
+  return { code: game.code, settings: game.settings, records };
+}
+
 export async function describeGame(
   loaded: LoadedGame,
   viewer: Viewer,
@@ -124,6 +129,7 @@ export async function describeGame(
     seats,
     state: withScheduledDeadlines(loaded.state, presence.absences, loaded.records),
     records: loaded.records,
+    absence: readAbsence(describePlayedLog(loaded), viewer),
     viewer,
     connectedSeats: presence.connectedSeats,
   });
@@ -134,7 +140,7 @@ export async function publishLobby(loaded: LoadedGame): Promise<void> {
     async (executor) => await listSeats(executor, loaded.game.code),
   );
   await broadcastTable(loaded.game.code, buildTable(seats));
-  await broadcastGame(loaded.game.code, loaded.state, []);
+  await broadcastGame(describePlayedLog(loaded), loaded.state, []);
 }
 
 export async function readGame(code: string, token: string | null, now: Date): Promise<GameAnswer> {

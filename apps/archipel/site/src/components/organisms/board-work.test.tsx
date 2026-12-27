@@ -4,7 +4,6 @@ import { playCombinationGame } from '@domain/combinations/combination-game.test-
 import type { GameState } from '@domain/game-state.types';
 import type { SeatView } from '@domain/views/seat-view.types';
 import { layOutBoard } from '@site/lib/board/board-layout.core';
-import { formatShore } from '@site/lib/board/board-shore.utils';
 import { measureClash } from '@site/lib/board/board-shape.utils';
 import { cutFigureBody } from '@site/lib/board/figure-atlas.core';
 import { standPorts } from '@site/lib/board/port-placing.core';
@@ -18,14 +17,13 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import i18next from 'i18next';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { listUpright, placeFigures } from './board-figures.core';
-import { buildFixtureView } from './board-fixtures.core';
+import { buildFixtureView } from './board-fixtures.test-utils';
 import { frameOpening, openBoard } from './board-opening.core';
 import { composeBoardScene } from './board-scene.core';
 import { GameScreen } from './GameScreen';
 import { ReplayPlayer } from './replay/ReplayPlayer';
 
 vi.mock('@site/lib/board/board-layout.core', { spy: true });
-vi.mock('@site/lib/board/board-shore.utils', { spy: true });
 vi.mock('@site/lib/board/figure-atlas.core', { spy: true });
 vi.mock('@site/lib/board/port-placing.core', { spy: true });
 vi.mock('@site/lib/board/board-shape.utils', { spy: true });
@@ -46,7 +44,6 @@ const NO_WORK = {
   portSearches: 0,
   drawings: 0,
   bodies: 0,
-  shores: 0,
 };
 
 function countBoardWork(during: () => void) {
@@ -59,7 +56,6 @@ function countBoardWork(during: () => void) {
     portSearches: vi.mocked(standPorts).mock.calls.length,
     drawings: vi.mocked(listUpright).mock.calls.length,
     bodies: vi.mocked(cutFigureBody).mock.calls.length,
-    shores: vi.mocked(formatShore).mock.calls.length,
   };
 }
 
@@ -184,7 +180,6 @@ describe('the work a board costs the game screen', () => {
       portSearches: 1,
       drawings: expect.any(Number),
       bodies: expect.any(Number),
-      shores: 0,
     });
     const drawnBodies = vi.mocked(cutFigureBody).mock.calls.filter(([, colour]) => colour !== null);
     expect(drawnBodies).toHaveLength(1);

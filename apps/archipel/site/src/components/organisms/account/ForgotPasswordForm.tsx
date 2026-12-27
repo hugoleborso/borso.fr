@@ -21,7 +21,7 @@ export function ForgotPasswordForm() {
   return (
     <form className="flex flex-col gap-[5px]" onSubmit={submit}>
       <div className="flex h-24 items-center justify-center">
-        <KeyRound aria-hidden="true" className="text-oak size-16" strokeWidth={1.75} />
+        <KeyRound aria-hidden="true" className="text-ink-soft size-16" strokeWidth={1.75} />
       </div>
       <AccountField
         label={t('signIn.email')}

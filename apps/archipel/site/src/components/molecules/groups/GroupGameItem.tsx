@@ -30,7 +30,7 @@ export function GroupGameItem({ game, moment, replayName, onOpen, onReplay }: Gr
           className="flex shrink-0 items-center gap-1"
           aria-label={t('games.winner', { name: nameSeat(game.winner) })}
         >
-          <Crown aria-hidden="true" className="text-gold-deep size-4" />
+          <Crown aria-hidden="true" className="text-sun-deep size-4" />
           <SeatDisc nickname={game.winner.nickname} colour={game.winner.colour} size="small" />
         </span>
       )}

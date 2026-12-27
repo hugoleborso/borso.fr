@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#567'
 fix-commits: [b88a7347d]
 eradication-level: 4
-eradication-paths: [apps/archipel/browser/board-size.browser.test.ts, .github/workflows/ci.yml, apps/archipel/site/src/components/organisms/GameFloats.tsx]
+eradication-paths: [apps/archipel/browser/board-size.test-utils.ts, .github/workflows/ci.yml, apps/archipel/site/src/components/organisms/GameFloats.tsx]
 time-to-detect: hours
 tags: [archipel, layout, spec, visual-validation]
 zone: apps/archipel/site/src/components/organisms/GameScreen.tsx
@@ -66,7 +66,7 @@ Offers, drafts and confirmations float over the edge of the board, in `GameFloat
 +    expect(await measureOnce(table, '[data-testid=trade-tray]')).toEqual(before);
 ```
 
-`board-size.browser.test.ts` measures the table in a real Chromium before, during and after an offer, a draft, a purchase and the end of the setup, at 1440, 1024 and 375 px. The `archipel-table` job of `ci.yml` runs it on each pull request that touches the table.
+`board-size.test-utils.ts`, which one test file per window runs, measures the table in a real Chromium before, during and after an offer, a draft, a purchase and the end of the setup, at 1440, 1024 and 375 px. The `archipel-table` job of `ci.yml` runs it on each pull request that touches the table.
 
 **Proof it can fail:** with `GameFloats` put back in the flow on a scratch copy, « stays still through an incoming offer in a base game » fails at 1440 px. The board goes from `784` to `648` px high (measured in this sweep, then reverted).
 

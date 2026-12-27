@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { listBoardTargets } from '@site/lib/board/board-targets.core';
 import type { PlayerColour } from '@domain/game-settings.types';
 import { buildFixtureView } from './board-fixtures.core';
-import { openBoard } from './board-opening.core';
+import { openBoard, openLayout } from './board-opening.core';
 import { composeBoardScene } from './board-scene.core';
 import { type HeldSpots, type ShownBoard, useBoardScene } from './board-scene.hook';
 import type { Viewport } from './board-viewport.core';
@@ -61,6 +61,14 @@ describe('useBoardScene', () => {
         choice: null,
       });
     }
+  });
+
+  it('keeps the middle of the frame for the board of a finished game, which holds no control', () => {
+    const watched: SeatView = { ...MIDGAME, viewer: { kind: 'replay' } };
+    const { result } = probe({ shown: show(watched) });
+    const { layout } = result.current.scene;
+    expect(result.current.controls).toEqual([]);
+    expect(result.current.opened).toEqual(openLayout(layout, PHONE, false).opened);
   });
 
   it('answers the very same scene and ports when an equal board comes back', () => {

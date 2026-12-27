@@ -1,24 +1,28 @@
-import { NumberTokenMark } from '@site/components/atoms/NumberTokenMark';
+import { NumberTokenMark } from '@site/components/molecules/NumberTokenMark';
 import { HiddenTile } from '@site/components/molecules/HiddenTile';
 import { PaintedTile } from '@site/components/molecules/PaintedTile';
-import { readGlyphConcept } from '@site/lib/board/board-drawing.utils';
-import type { TileLayout } from '@site/lib/board/board-layout.core';
+import { isPaintedTile, type TileLayout } from '@site/lib/board/board-layout.core';
 
 interface TileFaceProps {
   readonly tile: TileLayout;
+  readonly tokenRadius: number;
   readonly smallestFont: number;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function TileFace({ tile, smallestFont }: TileFaceProps) {
-  const { centre, look, numberToken } = tile;
-  const glyph = readGlyphConcept(look);
-  if (glyph === null) return <HiddenTile centre={centre} />;
+export function TileFace({ tile, tokenRadius, smallestFont }: TileFaceProps) {
+  const { centre, numberToken } = tile;
+  if (!isPaintedTile(tile)) return <HiddenTile centre={centre} />;
   return (
     <>
-      <PaintedTile centre={centre} look={look} glyph={glyph} />
+      <PaintedTile centre={centre} look={tile.look} />
       {numberToken === null ? null : (
-        <NumberTokenMark centre={centre} token={numberToken} smallestFont={smallestFont} />
+        <NumberTokenMark
+          centre={centre}
+          token={numberToken}
+          radius={tokenRadius}
+          smallestFont={smallestFont}
+        />
       )}
     </>
   );

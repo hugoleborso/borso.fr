@@ -61,6 +61,12 @@ Held by: `record-view.core.test.ts` › shows a stolen card to the thief and the
 - In the log the cards a seat gives, takes or puts back show to that seat
   only.
 Held by: `record-view.core.test.ts` › shows the cards a seat chose to give, take or put back to that seat only
+- Only the seat a robot holds reads the summary of its absence, because it tells
+  the cards the seat received and lost.
+Held by: `absence-summary.core.test.ts` › says nothing to another seat, a spectator or a replay reader
+- The summary of an absence starts at the latest takeover, and is gone once the
+  seat is taken back.
+Held by: `absence-summary.core.test.ts` › starts at the latest takeover, and says nothing once the seat is taken back
 
 ## Replay
 

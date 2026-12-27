@@ -1,6 +1,7 @@
 import postgres from 'postgres';
 import { z } from 'zod';
 import { createLockHelpers } from '@borso/shared/persistence/database/lock-waiters';
+import type { Action } from '@domain/action.types';
 import type { GameState } from '@domain/game-state.types';
 import { getDatabase } from '@api/database/client';
 import { readSnapshot } from '@api/history/history-entry.core';
@@ -157,6 +158,12 @@ export interface StoredRecordRow {
   readonly actorKind: string;
   readonly entryType: string;
   readonly outcomeKeys: readonly string[];
+}
+
+export async function rewriteFirstRecord(code: string, action: Action): Promise<void> {
+  await testSql()`
+    UPDATE game_action SET action = ${JSON.stringify(action)}
+    WHERE game_code = ${code} AND revision = 1`;
 }
 
 const storedEntrySchema = z.looseObject({ type: z.string() });

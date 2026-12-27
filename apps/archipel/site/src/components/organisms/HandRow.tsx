@@ -59,14 +59,14 @@ export function HandRow({ cards, stack, isLit, onCardTap, onOpenStack }: HandRow
         className="pressable relative flex min-w-0 flex-1 flex-col"
         data-testid={`${stack.kind}-stack`}
       >
-        <CardFace colour={stack.kind} isDimmed={isEmpty} className="h-12 w-full lg:h-16">
-          <GameIcon
-            concept={STACK_ICONS[stack.kind]}
-            size={24}
-            className="text-on-dark lg:size-8"
-          />
+        <CardFace
+          colour={stack.kind}
+          isDimmed={isEmpty}
+          className="shadow-raised h-12 w-full lg:h-16"
+        >
+          <GameIcon concept={STACK_ICONS[stack.kind]} size={24} className="lg:size-8" />
         </CardFace>
-        <span className="absolute right-0 -bottom-1.5">
+        <span className="absolute -right-0.5 -bottom-1.5">
           <CountBadge value={stack.count} />
         </span>
       </button>

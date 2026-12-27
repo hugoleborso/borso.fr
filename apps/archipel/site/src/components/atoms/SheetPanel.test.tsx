@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import i18next from 'i18next';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@site/i18n/i18n.setup';
@@ -10,6 +10,10 @@ import { ScreenView } from './ScreenView';
 import { SheetPanel } from './SheetPanel';
 
 const LANGUAGES = ['fr', 'en'] as const;
+
+function countGrips(): number {
+  return document.querySelectorAll('.bg-faint').length;
+}
 
 // @FollowsBlueprint test-component-render
 describe('SheetPanel', () => {
@@ -50,6 +54,27 @@ describe('SheetPanel', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: i18next.t('common:sheet.close') }));
     expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws its grip, but not beside a title nor on a sheet that asks for none', () => {
+    const { rerender } = render(
+      <SheetPanel dim="light" label="Robots">
+        robots
+      </SheetPanel>,
+    );
+    expect(countGrips()).toBe(1);
+    rerender(
+      <SheetPanel dim="light" label="Robots" isTitled>
+        robots
+      </SheetPanel>,
+    );
+    expect(countGrips()).toBe(0);
+    rerender(
+      <SheetPanel dim="light" label="Robots" hasGrip={false}>
+        robots
+      </SheetPanel>,
+    );
+    expect(countGrips()).toBe(0);
   });
 
   it('closes on Escape, wherever the focus is', () => {
@@ -120,6 +145,27 @@ describe('SheetPanel', () => {
     );
   });
 
+  it('writes its title beside a button that closes it, when it is titled', () => {
+    const onDismiss = vi.fn();
+    render(
+      <SheetPanel dim="medium" label="Construire" isTitled onDismiss={onDismiss}>
+        pieces
+      </SheetPanel>,
+    );
+    expect(screen.getByRole('heading', { name: 'Construire' })).toBeTruthy();
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button'));
+    expect(onDismiss).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes no title on the others', () => {
+    render(
+      <SheetPanel dim="light" label="Robots" onDismiss={vi.fn()}>
+        robots
+      </SheetPanel>,
+    );
+    expect(screen.queryByRole('heading')).toBeNull();
+  });
+
   it('dims the board behind it at the strength its artboard draws', () => {
     render(
       <SheetPanel dim="strong" label="Réagir" onDismiss={vi.fn()}>
@@ -137,8 +183,9 @@ const ARTBOARD_DIM_BY_SHEET: Readonly<Record<string, readonly (readonly [string,
     ['light', 'menu, no artboard, as J-moi'],
     ['light', 'J-moi'],
     ['strong', 'J-reactions'],
-    ['deep', 'J-retour'],
   ],
+  'organisms/AbsenceSheet.tsx': [['medium', 'lagon-absence']],
+  'organisms/BuildPanel.tsx': [['medium', 'lagon-construire']],
   'organisms/LogSheet.tsx': [['medium', 'J-journal']],
   'organisms/DevelopmentCardSheet.tsx': [['medium', 'J-carte-developpement']],
   'organisms/cities/ProgressCardSheet.tsx': [['medium', 'J-carte-developpement']],

@@ -53,23 +53,25 @@
   "cancel": "Annuler",
   "confirm": "Confirmer",
   "build": {
+    "title": "Construire",
+    "chosen": "Construire, {{build}}",
     "road": "Route",
     "settlement": "Colonie",
     "city": "Ville",
-    "development-card": "Carte de développement",
+    "development-card": "Carte",
     "ship": "Bateau",
     "city-wall": "Rempart",
-    "defender": "Chevalier"
+    "defender": "Chevalier",
+    "improvement": "Amélioration"
   },
   "corner": {
-    "roll": "Lancer les dés",
-    "end-turn": "Finir le tour",
+    "roll": "Lancer",
     "pass-build-window": "Passer",
-    "wait": "En attente",
-    "place-settlement": "Place ta colonie",
-    "place-road": "Place ta route",
-    "vote-done": "Fini pour ce lancer",
-    "voted": "En attente des autres",
+    "end-turn": "Finir le tour",
+    "place-settlement": "Colonie",
+    "place-road": "Route",
+    "vote-done": "Fini",
+    "voted": "Fini",
     "paused": "En pause"
   },
   "dice": {
@@ -93,7 +95,8 @@
   },
   "panel": {
     "label": "{{name}}, {{points}}, {{cards}}",
-    "own": "Moi, {{points}}, {{cards}}",
+    "me": "Moi",
+    "yourTurn": "À toi",
     "points_one": "{{count}} point",
     "points_other": "{{count}} points",
     "cards_one": "{{count}} carte",
@@ -114,7 +117,17 @@
   },
   "resume": {
     "title": "Un robot a joué pour toi",
-    "button": "Reprendre la main"
+    "titleOfTurns": "Un robot a joué {{turns}} tours pour toi",
+    "reason": {
+      "absent": "Tu n’étais plus là.",
+      "turn-timer": "Ton temps était écoulé."
+    },
+    "dice": "Dés",
+    "received": "Reçu",
+    "stolen": "On t’a volé",
+    "built": "Construit",
+    "points": "Points",
+    "button": "Reprendre ma place"
   },
   "setup": {
     "label": "Placement de départ"
@@ -124,14 +137,15 @@
     "refuse": "Refuser l’échange",
     "bank": "Échanger avec la banque",
     "bankAtRate": "Échanger à {{rate}} contre 1",
-    "send": "Proposer aux joueurs",
+    "send": "Proposer",
     "withdraw": "Retirer l’offre",
-    "counter": "Envoyer la contre-offre",
+    "counter": "Contre-offre",
     "confirmWith": "Conclure avec {{name}}",
-    "receive": "Je reçois",
-    "give": "Je donne",
+    "receive": "Tu reçois",
+    "give": "Tu donnes",
     "receiveCard": "Demander une carte {{card}}",
     "giveCard": "Reprendre une carte {{card}}",
+    "liftCard": "Donner une carte {{card}}",
     "confirmCounterWith": "Conclure avec {{name}}. Tu donnes {{given}}. Tu reçois {{received}}.",
     "ownOffer": "Ton offre. Tu donnes {{given}}. Tu reçois {{received}}.",
     "counterReceived": "{{name}} fait une contre-offre. Tu donnes {{given}}. Tu reçois {{received}}.",

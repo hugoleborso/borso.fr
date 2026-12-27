@@ -87,8 +87,7 @@ function stageProps(
     eventDie: null,
     isPaused: false,
     blockerMover: null,
-    corner: { kind: 'roll', action: { type: 'roll' } },
-    clock: null,
+    deadline: null,
     isSpectating: false,
     spectatorCount: 0,
     refusal: null,
@@ -96,8 +95,8 @@ function stageProps(
     awaited: null,
     reaction: null,
     onAction: vi.fn(),
-    onCorner: vi.fn(),
     onOpenMenu: vi.fn(),
+    onOpenReactions: vi.fn(),
     ...change,
   };
 }
@@ -122,26 +121,18 @@ function findCornerDice(): HTMLElement | null {
 }
 
 function readCornerDieSize(): string | null | undefined {
-  return findCornerDice()?.querySelector('[data-icon]')?.getAttribute('width');
+  return findCornerDice()?.querySelector('[data-die]')?.getAttribute('width');
 }
 
 // @FollowsBlueprint test-component-render
 describe('BoardStage', () => {
-  it('plays the corner action and opens the menu', () => {
+  it('opens the menu and the reactions', () => {
     const props = stageProps({});
     mount(<BoardStage {...props} />);
-    press(translate('corner.roll'));
     press(translate('menu.open'));
-    expect(props.onCorner).toHaveBeenCalledOnce();
+    press(translate('reaction.open'));
     expect(props.onOpenMenu).toHaveBeenCalledOnce();
-  });
-
-  it('leaves the corner inert while waiting on someone else', () => {
-    mount(<BoardStage {...stageProps({ corner: { kind: 'wait' } })} />);
-    const corner = getButton(translate('corner.wait'));
-    expect(corner.disabled).toBe(true);
-    expect(corner.className).toContain('off-face');
-    expect(corner.className).not.toMatch(/border|shadow/);
+    expect(props.onOpenReactions).toHaveBeenCalledOnce();
   });
 
   it('shows the last dice, a refusal and a reaction', () => {
@@ -190,7 +181,7 @@ describe('BoardStage', () => {
     const refusal = { id: 4, refusal: 'distance-rule', label: 'close', spot: null } as const;
     mount(<BoardStage {...stageProps({ refusal })} />);
     const badge = findLabelled('close');
-    expect(badge?.className).toContain('bg-parchment-light');
+    expect(badge?.className).toContain('bg-panel');
     expect(badge?.querySelector('[data-figure-icon=settlement]')).not.toBeNull();
   });
 
@@ -208,20 +199,18 @@ describe('BoardStage', () => {
     expect(board?.closest('[class*=animate-shake]')?.className).not.toBe(first);
   });
 
-  it('shows the event die beside the dice, the rush pause and the vote tally', () => {
+  it('shows the event die beside the dice and the rush pause', () => {
     mount(
       <BoardStage
         {...stageProps({
           lastRoll: [3, 4],
           eventDie: 'barbarians',
           isPaused: true,
-          corner: { kind: 'voted', tally: { votes: 1, voters: 3 } },
         })}
       />,
     );
     expect(findLabelled(translate('dice.event.barbarians'))).not.toBeNull();
     expect(findLabelled(translate('pause'))).not.toBeNull();
-    expect(document.querySelector('[data-testid=corner-tally]')?.textContent).toBe('1/3');
     expect(document.querySelector('[data-testid=blocker-mover]')).toBeNull();
   });
 
@@ -241,9 +230,12 @@ describe('BoardStage', () => {
     expect(tumble?.className).toContain('motion-reduce:hidden');
     expect(tumble?.getAttribute('aria-hidden')).toBe('true');
     const fronts = [...(tumble?.querySelectorAll('[class*=animate-die-tumble]') ?? [])].map(
-      (cube) => cube.querySelector('[data-icon]')?.getAttribute('data-icon'),
+      (cube) => {
+        const [front] = cube.querySelectorAll<HTMLElement>('[data-die], [data-icon]');
+        return front?.dataset.die ?? front?.dataset.icon;
+      },
     );
-    expect(fronts).toStrictEqual(['die.2', 'die.5', 'track.trade']);
+    expect(fronts).toStrictEqual(['2', '5', 'track.trade']);
     expect(findCornerDice()?.closest('.animate-dice-arrive')).not.toBeNull();
     const cube = tumble?.querySelector('[class*=animate-die-tumble]');
     act(() => {
@@ -259,14 +251,14 @@ describe('BoardStage', () => {
     expect(findTumble()).not.toBeNull();
   });
 
-  it('shows the last roll at 52 px on a wide table and at 30 px on a phone', () => {
+  it('shows the last roll at 44 px on a wide table and at 34 px on a phone', () => {
     stubWindowWidth(1023);
     mount(<BoardStage {...stageProps({ lastRoll: [2, 5], eventDie: 'trade' })} />);
-    expect(readCornerDieSize()).toBe('30');
+    expect(readCornerDieSize()).toBe('34');
     mount(null);
     stubWindowWidth(1024);
     mount(<BoardStage {...stageProps({ lastRoll: [2, 5], eventDie: 'trade' })} />);
-    expect(readCornerDieSize()).toBe('52');
+    expect(readCornerDieSize()).toBe('44');
     vi.unstubAllGlobals();
   });
 
@@ -275,10 +267,9 @@ describe('BoardStage', () => {
     expect(findLabelled(translate('spectators', { count: 3 }))?.textContent).toBe('3');
   });
 
-  it('replaces the corner with a spectator badge', () => {
+  it('tells a spectator that he watches, with one badge', () => {
     mount(<BoardStage {...stageProps({ isSpectating: true, spectatorCount: 2 })} />);
     expect(findLabelled(translate('spectating'))?.textContent).toBe('2');
     expect(findLabelled(translate('spectators', { count: 2 }))).toBeNull();
-    expect(findLabelled(translate('corner.roll'))).toBeNull();
   });
 });

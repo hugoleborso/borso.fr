@@ -93,7 +93,7 @@ export function SeatsEditor({
         })}
       </ul>
       {hasBot ? (
-        <p className="bg-parchment rounded-panel shadow-panel text-ink-soft text-label flex min-h-11 short:min-h-7 flex-wrap items-center gap-x-3 px-3.5">
+        <p className="panel-row rounded-panel text-ink-soft text-label flex min-h-11 short:min-h-7 flex-wrap items-center gap-x-3 px-3.5">
           {BOT_STYLES.map((style) => (
             <span key={style} className="inline-flex items-center gap-1">
               <GameIcon concept={`bot-style.${style}`} size={18} />
