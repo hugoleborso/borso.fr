@@ -30,7 +30,13 @@ import {
   traceTile,
 } from '@site/lib/board/port-placing.core';
 import { driveFixtureGame } from './board-fixtures.core';
-import { measureControlKeepOuts, openBoard, type OpenedBoard } from './board-opening.core';
+import {
+  type BoardOpening,
+  measureControlKeepOuts,
+  openBoard,
+  type OpenedBoard,
+  openLayout,
+} from './board-opening.core';
 import { type BoardScene, composeBoardScene } from './board-scene.core';
 import type { Viewport } from './board-viewport.core';
 
@@ -267,8 +273,21 @@ function listHiddenNumbers(scene: BoardScene, opening: OpenedBoard, viewport: Vi
     .map(() => 'a number lies under a control');
 }
 
+const OPENINGS = new WeakMap<BoardScene['layout'], Map<Viewport, BoardOpening>>();
+
+export function openLayoutOnce(scene: BoardScene, viewport: Viewport): BoardOpening {
+  const known = OPENINGS.get(scene.layout) ?? new Map<Viewport, BoardOpening>();
+  const opening = known.get(viewport) ?? openLayout(scene.layout, viewport);
+  OPENINGS.set(scene.layout, known.set(viewport, opening));
+  return opening;
+}
+
+export function openBoardOnce(scene: BoardScene, viewport: Viewport): OpenedBoard {
+  return openBoard(scene, viewport, openLayoutOnce(scene, viewport));
+}
+
 export function listFaults(scene: BoardScene, viewport: Viewport): string[] {
-  const opening = openBoard(scene, viewport);
+  const opening = openBoardOnce(scene, viewport);
   const { opened } = opening;
   const pixelsPerUnit = viewport.width / opened.width;
   const isStretched = Math.abs(pixelsPerUnit - viewport.height / opened.height) > ROUNDING;

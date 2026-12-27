@@ -195,7 +195,8 @@ any mutant survives.
 
 Two places run it. The `mutation` job of `ci.yml` runs
 [`scripts/mutate-changed.sh`](../../scripts/mutate-changed.sh) on every pull
-request, scoped with `--mutate` to the pure files the branch changed, which is
+request, scoped with `--mutate` to the statements the branch changed in its pure
+files, and to a whole file when it is new or when its test lost a line. That is
 seconds to minutes rather than the fifteen to twenty-five minutes an unscoped
 run over one application costs. It ran in the pre-push hook until 2026-10-29,
 where it took 194 s of one 244 s push. A pull request with more pure files than
@@ -203,6 +204,10 @@ one runner grades in ten minutes is split over several runners, which
 `mutation-shards` sizes from the files' weight. [`full-suite.yml`](../../.github/workflows/full-suite.yml)
 then runs it unscoped on `main`, one job per application, with Stryker's
 `--incremental` file restored from the Actions cache.
+
+A pull request therefore no longer grades the untouched statements of a file it
+edits. A changed constant that only another function reads can leave a survivor
+there, which the unscoped run on `main` reports after the merge.
 
 Scoping the pull request gate is only honest because the unscoped run exists somewhere,
 and `main` is where it exists.

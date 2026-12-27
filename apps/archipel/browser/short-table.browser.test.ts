@@ -1,7 +1,6 @@
 import { type Browser, chromium } from 'playwright';
-import type { ViteDevServer } from 'vite';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { openTable, startSite } from './browser-table.test-utils';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { openTable } from './browser-table.test-utils';
 import { measureFit } from './short-phone.test-utils';
 import {
   measureCornerGap,
@@ -19,22 +18,19 @@ const PHONE = { width: 375, height: 667 };
 const SMALLEST_TEXT = 11;
 const SMALLEST_TAP = 44;
 
-const stage: { site: { server: ViteDevServer; address: string } | null; browser: Browser | null } =
-  { site: null, browser: null };
+const stage: { browser: Browser | null } = { browser: null };
 
 function requireStage(): { address: string; browser: Browser } {
-  if (stage.browser === null || stage.site === null) throw new Error('nothing is started');
-  return { address: stage.site.address, browser: stage.browser };
+  if (stage.browser === null) throw new Error('nothing is started');
+  return { address: inject('siteAddress'), browser: stage.browser };
 }
 
 beforeAll(async () => {
-  stage.site = await startSite();
   stage.browser = await chromium.launch();
 });
 
 afterAll(async () => {
   await stage.browser?.close();
-  await stage.site?.server.close();
 });
 
 // @FollowsBlueprint test-exhaustive-domain

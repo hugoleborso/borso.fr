@@ -14,7 +14,8 @@
 #
 # With paths as arguments it reads those files only, which is how pre-commit
 # calls it with the staged files; with none it reads every tracked file, which
-# is how CI calls it. The whole-tree read is about twelve seconds.
+# is how CI calls it. One perl reads the whole list: a process per file took
+# 24 s of the build job.
 set -euo pipefail
 
 # Paths are read from the repository root, so a run from apps/<app> checks the
@@ -29,19 +30,13 @@ list_subjects() {
   fi
 }
 
-failed=0
-while IFS= read -r path; do
-  [ -f "$path" ] || continue
-  case "$path" in
-    *.png | *.jpg | *.jpeg | *.gif | *.ico | *.webp | *.avif | *.pdf | *.woff | *.woff2 | *.ttf | *.otf | *.gz | *.zip | *.mp3 | *.mp4 | *.webm | *.wasm) continue ;;
-  esac
-  if ! tr -d '\000' <"$path" | cmp -s - "$path"; then
-    echo "  $path carries a NUL byte" >&2
-    failed=1
-  fi
-done < <(list_subjects "$@")
+carriers=$(list_subjects "$@" |
+  { grep -vE '\.(png|jpg|jpeg|gif|ico|webp|avif|pdf|woff|woff2|ttf|otf|gz|zip|mp3|mp4|webm|wasm)$' || true; } |
+  while IFS= read -r path; do [ ! -f "$path" ] || printf '%s\0' "$path"; done |
+  xargs -0 perl -ne 'if (/\0/) { print "$ARGV\n"; close ARGV }' /dev/null)
 
-if [ "$failed" -ne 0 ]; then
+if [ -n "$carriers" ]; then
+  sed 's/$/ carries a NUL byte/; s/^/  /' <<<"$carriers" >&2
   echo >&2
   echo "A NUL byte is legal in a string and invisible in every editor and diff." >&2
   echo "Find it with: cat -A <file> | grep '\\^@'" >&2

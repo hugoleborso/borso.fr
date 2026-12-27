@@ -7,8 +7,7 @@ import {
   makeFixtureSettings,
 } from '@site/components/organisms/board-fixtures.core';
 import { type Browser, chromium, type Page } from 'playwright';
-import type { ViteDevServer } from 'vite';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import {
   dealTo,
   HAND,
@@ -16,7 +15,6 @@ import {
   openTable,
   startMain,
   startRush,
-  startSite,
   TABLE_COLOURS,
 } from './browser-table.test-utils';
 
@@ -40,8 +38,7 @@ const TURN_MARK_RING = 1;
 const PANEL_MARGIN = 1;
 const AWARD_COUNTS = [0, 1, 2, 3] as const;
 
-const stage: { site: { server: ViteDevServer; address: string } | null; browser: Browser | null } =
-  { site: null, browser: null };
+const stage: { browser: Browser | null } = { browser: null };
 
 function startKind(kind: (typeof KINDS)[number]): GameState {
   if (kind !== 'sea-and-cities') return startMain(kind, 0);
@@ -111,9 +108,15 @@ async function openStage(
   viewport: { width: number; height: number },
   motion: 'reduce' | 'no-preference' = 'reduce',
 ) {
-  if (stage.browser === null || stage.site === null) throw new Error('nothing is started');
-  const { address } = stage.site;
-  return await openTable(stage.browser, address, state, viewport, TABLE_COLOURS, motion);
+  if (stage.browser === null) throw new Error('nothing is started');
+  return await openTable(
+    stage.browser,
+    inject('siteAddress'),
+    state,
+    viewport,
+    TABLE_COLOURS,
+    motion,
+  );
 }
 
 async function listSpills(page: Page): Promise<string[]> {
@@ -270,13 +273,11 @@ async function measureDifference(page: Page, one: string, other: string): Promis
 
 describe.each(VIEWPORTS)('what the table holds on a window of $width px', (viewport) => {
   beforeAll(async () => {
-    stage.site = await startSite();
     stage.browser = await chromium.launch();
   });
 
   afterAll(async () => {
     await stage.browser?.close();
-    await stage.site?.server.close();
   });
 
   it.each(KINDS)('keeps every count and price inside its tile in a %s game', async (kind) => {

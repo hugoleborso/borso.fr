@@ -5,9 +5,10 @@ import {
   type PersistedClient,
   PersistQueryClientProvider,
 } from '@tanstack/react-query-persist-client';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../App';
+import { passTime, passTimeUntil, startFakeClock } from '../fake-clock.test-utils';
 import { i18next } from '../i18n/i18n.setup';
 import { bandRowsStorage } from '../lib/band/band-rows.adapter';
 import { bandListKey, readBandListName } from '../lib/band/band-lists.core';
@@ -42,7 +43,6 @@ import {
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DAYS_UNTIL_THE_CONCERT_IS_PAST = 8;
-const DISK_TIMEOUT_MS = 5_000;
 const SETTLE_TURNS = 200;
 const QUIET_TURNS = 3;
 const FRIEND_ADDRESS = 'grace@example.com';
@@ -130,7 +130,7 @@ function listKeptCollections(disk: string): readonly string[] {
 async function settle(isWaitingForReads: boolean): Promise<void> {
   let shown = '';
   for (let turn = 0, quietTurns = 0; turn < SETTLE_TURNS && quietTurns < QUIET_TURNS; turn += 1) {
-    await act(() => new Promise((resolve) => setTimeout(resolve, 2)));
+    await passTime(2);
     const before = shown;
     shown = listShownTexts().join('\n');
     const isRead = !isWaitingForReads || queryClient.isFetching() === 0;
@@ -212,15 +212,16 @@ function hasFailedRead(): boolean {
 
 async function signIn(): Promise<void> {
   openApp('/login');
-  const username = await screen.findByLabelText(i18next.t('auth.usernameLabel'));
+  await passTimeUntil(() => screen.getByLabelText(i18next.t('auth.usernameLabel')));
+  const username = screen.getByLabelText(i18next.t('auth.usernameLabel'));
   fireEvent.change(username, { target: { value: 'ada' } });
   fireEvent.change(screen.getByLabelText(i18next.t('auth.passwordLabel')), {
     target: { value: 'a long enough password' },
   });
   const enter = screen.getByRole('button', { name: i18next.t('auth.submit') });
-  await waitFor(() => expect(enter).toHaveProperty('disabled', false));
+  await passTimeUntil(() => expect(enter).toHaveProperty('disabled', false));
   fireEvent.click(enter);
-  await waitFor(() => expect(location.pathname).toBe('/app'));
+  await passTimeUntil(() => expect(location.pathname).toBe('/app'));
 }
 
 function listKeptRows(copy: PersistedClient, name: 'sessions' | 'setlists'): object[] {
@@ -284,23 +285,22 @@ function buildCopyOfEarlierVersion(): string {
 // @FollowsBlueprint test-component-render
 describe('the band on a phone that signed in, then lost the network', () => {
   const shownOnline = new Map<string, ShownByView>();
+  const started = Date.now();
 
   beforeAll(async () => {
+    startFakeClock();
     vi.stubGlobal('indexedDB', createFakeRecordDatabase('key'));
     await bandRowsStorage.getItem(PERSISTED_CACHE_KEY);
     vi.unstubAllGlobals();
     stubBrowserMissingFromJsdom();
     connect();
     await signIn();
-    await waitFor(
-      async () => {
-        phone.diskAfterSignIn = await readDisk();
-        const isWholeBandKept =
-          listKeptCollections(phone.diskAfterSignIn).length === BAND_COLLECTION_NAMES.length;
-        if (!isWholeBandKept) throw new Error('a collection is not on the disk after signing in');
-      },
-      { timeout: DISK_TIMEOUT_MS },
-    );
+    await passTimeUntil(async () => {
+      phone.diskAfterSignIn = await readDisk();
+      const isWholeBandKept =
+        listKeptCollections(phone.diskAfterSignIn).length === BAND_COLLECTION_NAMES.length;
+      if (!isWholeBandKept) throw new Error('a collection is not on the disk after signing in');
+    });
     closeApp();
     for (const address of ADDRESSES) {
       await openOnlineKeepingNothing(address);
@@ -308,6 +308,10 @@ describe('the band on a phone that signed in, then lost the network', () => {
       closeApp();
     }
   }, 60_000);
+
+  afterAll(() => {
+    vi.useRealTimers();
+  });
 
   beforeEach(async () => {
     stubBrowserMissingFromJsdom();
@@ -324,7 +328,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
     phone.network = null;
     localStorage.clear();
     history.replaceState(null, '', '/');
-    vi.useRealTimers();
+    vi.setSystemTime(started);
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -356,7 +360,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
     connect();
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
     await openOffline('/setlists');
-    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    await passTimeUntil(() => expect(queryClient.isFetching()).toBe(0));
     cutNetwork();
     act(() => void window.dispatchEvent(new Event('offline')));
     act(() => {
@@ -372,7 +376,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
     connect();
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
     await openOffline('/setlists');
-    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    await passTimeUntil(() => expect(queryClient.isFetching()).toBe(0));
     cutNetwork();
     act(() => void window.dispatchEvent(new Event('offline')));
     act(() => {
@@ -393,12 +397,12 @@ describe('the band on a phone that signed in, then lost the network', () => {
     expect(listShownTexts()).not.toContain(SETLIST_GONE);
 
     for (const answer of held) answer();
-    await waitFor(() => expect(listShownTexts()).toContain(SETLIST_GONE));
+    await passTimeUntil(() => expect(listShownTexts()).toContain(SETLIST_GONE));
   });
 
   it('does not say that it is gone while the lists are read again, once the network is back', async () => {
     await openOffline('/setlists/made-since');
-    await waitFor(() => expect(hasFailedRead()).toBe(true), { timeout: DISK_TIMEOUT_MS });
+    await passTimeUntil(() => expect(hasFailedRead()).toBe(true));
     phone.network?.restore();
     phone.network = stubFetch(() => new Promise<never>(() => undefined));
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
@@ -416,13 +420,10 @@ describe('the band on a phone that signed in, then lost the network', () => {
 
     expect(listShownTexts()).toContain(SETLIST_GONE);
     expect(listShownTexts()).not.toContain(READ_FAILED);
-    await waitFor(
-      async () => {
-        const rows = listKeptRows(JSON.parse(await readDisk()), 'setlists');
-        expect(JSON.stringify(rows)).not.toContain(CONCERT_SETLIST);
-      },
-      { timeout: DISK_TIMEOUT_MS },
-    );
+    await passTimeUntil(async () => {
+      const rows = listKeptRows(JSON.parse(await readDisk()), 'setlists');
+      expect(JSON.stringify(rows)).not.toContain(CONCERT_SETLIST);
+    });
   });
 
   it('says that a setlist deleted with no network is gone, even after the app was opened again', async () => {
@@ -493,7 +494,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
     await bandRowsStorage.removeItem(PERSISTED_CACHE_KEY);
     localStorage.setItem(PERSISTED_CACHE_KEY, buildCopyOfEarlierVersion());
     await openOffline(`/setlists/${setlistId}`);
-    await waitFor(() => expect(hasFailedRead()).toBe(true), { timeout: DISK_TIMEOUT_MS });
+    await passTimeUntil(() => expect(hasFailedRead()).toBe(true));
     await settle(false);
 
     const readFailed = i18next.t('common.readFailed');
@@ -503,9 +504,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
 
   it('still shows the setlist when the app is opened again, after reads the network cut', async () => {
     await openOffline(SETLIST_ADDRESS);
-    await waitFor(() => expect(hasFailedRead()).toBe(true), {
-      timeout: DISK_TIMEOUT_MS,
-    });
+    await passTimeUntil(() => expect(hasFailedRead()).toBe(true));
     await settle(false);
     expect(listShownTexts()).not.toContain(i18next.t('common.readFailed'));
     closeApp();
@@ -526,7 +525,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
       phone.network?.restore();
       phone.network = stubFetch(fail);
       openApp('/setlists');
-      await waitFor(() => expect(hasFailedRead()).toBe(true), { timeout: DISK_TIMEOUT_MS });
+      await passTimeUntil(() => expect(hasFailedRead()).toBe(true));
       const said = new Set<string>();
       const watching = new MutationObserver(() =>
         listShownTexts().forEach((text) => said.add(text)),
@@ -535,9 +534,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
       connect();
 
       const setlist = `a[href="${SETLIST_ADDRESS}"]`;
-      await waitFor(() => expect(document.querySelector(setlist)).not.toBeNull(), {
-        timeout: DISK_TIMEOUT_MS,
-      });
+      await passTimeUntil(() => expect(document.querySelector(setlist)).not.toBeNull());
       watching.disconnect();
       expect([...said]).not.toContain(i18next.t('setlist.indexEmpty'));
     },
@@ -556,13 +553,11 @@ describe('the band on a phone that signed in, then lost the network', () => {
     await writeDisk(addLaterConcert(phone.diskAfterSignIn));
     expect(await readDisk()).toContain(FRIEND_ADDRESS);
     const later = Date.now() + DAYS_UNTIL_THE_CONCERT_IS_PAST * DAY_MS;
-    vi.useFakeTimers({ toFake: ['Date'], now: later, shouldAdvanceTime: true });
+    vi.setSystemTime(later);
     await openOffline(SETLIST_ADDRESS);
 
     expect(document.body.textContent).toContain('Dreams');
-    await waitFor(async () => expect(await readDisk()).not.toContain(FRIEND_ADDRESS), {
-      timeout: DISK_TIMEOUT_MS,
-    });
+    await passTimeUntil(async () => expect(await readDisk()).not.toContain(FRIEND_ADDRESS));
     expect(listKeptCollections(await readDisk())).toEqual(
       BAND_COLLECTION_NAMES.filter((name) => name !== 'registrations').toSorted(),
     );
@@ -572,7 +567,7 @@ describe('the band on a phone that signed in, then lost the network', () => {
     const network = connect();
     openApp('/band');
 
-    await waitFor(() => {
+    await passTimeUntil(() => {
       const paths = new Set(network.calls.map(({ url }) => new URL(url).pathname));
       const expected = [...Object.keys(EMPTY_BAND_ANSWERS), REGISTRATIONS_PATH];
       expect(expected.filter((path) => !paths.has(path))).toEqual([]);

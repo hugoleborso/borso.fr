@@ -9,6 +9,14 @@
 # infra/cdk, and the `.core`, `.utils` and `.adapter` modules of packages/. A changed test file pulls in its sibling source, because weakening
 # a test is how a mutant comes back to life without the source moving.
 #
+# Only the statements of a module that hold a changed line are mutated, a
+# function most often (`changed-statements.ts`). Stryker keeps a mutant only when
+# it lies whole inside the range it is given, so a range of the changed lines
+# alone would drop a condition or a block that starts one line above. A file is
+# graded whole when it is new, or when its test is new or lost a line, because a
+# weaker test brings back mutants of lines nobody touched. The full suite on main
+# grades every line.
+#
 # `--mutate` takes one comma-separated list of plain paths: the flag does not
 # accumulate, and a brace expression matches nothing.
 #
@@ -164,7 +172,7 @@ files_of_this_shard() {
 # its sibling source. Arguments: label, workspace, regex of gated paths inside
 # it, regex of the paths its tests can import, then pnpm's workspace flags.
 mutate_changed_in() {
-  local label="$1" directory="$2" gated="$3" scope="$4" files dealing
+  local label="$1" directory="$2" gated="$3" scope="$4" files dealing patterns
   shift 4
   files=$(echo "$changed" |
     { if [ "$directory" = . ]; then cat; else sed -n "s|^$directory/||p"; fi; } |
@@ -182,10 +190,16 @@ mutate_changed_in() {
   files=$(files_of_this_shard "$directory" "$files")
   dealt=$((dealt + dealing))
   [ -z "$files" ] && return
+  # shellcheck disable=SC2086 # one path a word, and no path holds a space
+  patterns=$(node "$(dirname "${BASH_SOURCE[0]}")/changed-statements.ts" "$merge_base" "$directory" $files)
+  if [ -z "$patterns" ]; then
+    echo "[mutate-changed] $label: no statement of $(echo "$files" | grep -c .) file(s) changed"
+    return
+  fi
   # shellcheck disable=SC2046 # the flags hold no space but the one between them
   run_mutation "$label: $(echo "$files" | grep -c .) file(s)" pnpm "$@" exec stryker run \
     $(incremental_for "$directory" "$scope" "$(echo "$files" | sed "s|^|$directory/|; s|^\./||")") \
-    --mutate "$(echo "$files" | paste -sd, -)"
+    --mutate "$patterns"
 }
 
 for app in $(echo "$changed" | sed -n 's|^apps/\([^/]*\)/.*|\1|p' | sort -u); do

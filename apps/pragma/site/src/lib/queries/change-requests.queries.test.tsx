@@ -3,7 +3,7 @@ import type { BandCollectionName } from '@domain/read-group.core';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { listKeptRoutes } from '../../../../test/kept-routes-utils';
+import { readKeptRoutes } from '../../../../test/kept-routes-file-utils';
 import { BandProvider } from '../band/band-provider.test-utils';
 import { whenBandStarted } from '../band/band-start.test-utils';
 import { readBand } from '../band/band.setup';
@@ -1561,6 +1561,8 @@ const CASES: readonly Case[] = [
   },
 ];
 
+const OFTEN = { interval: 1 } as const;
+
 const NO_SCREEN_WRITES_IT = [
   'PATCH /api/takes/:id/comments/:commentId',
   'PUT /api/mastery/overrides',
@@ -1596,8 +1598,8 @@ async function open({ useChange, list }: Case) {
     ),
   });
   await whenBandStarted();
-  await waitFor(() => expect(readBand().collections[list].isReady()).toBe(true));
-  await waitFor(() => expect(client.isFetching()).toBe(0));
+  await waitFor(() => expect(readBand().collections[list].isReady()).toBe(true), OFTEN);
+  await waitFor(() => expect(client.isFetching()).toBe(0), OFTEN);
   return result.current;
 }
 
@@ -1632,7 +1634,10 @@ describe('a change of the band', () => {
     async ({ sent, shown, list, ...change }) => {
       const make = await open({ sent, shown, list, ...change });
       const saving = make();
-      await waitFor(() => expect(stub.calls.some(({ method }) => method !== 'GET')).toBe(true));
+      await waitFor(
+        () => expect(stub.calls.some(({ method }) => method !== 'GET')).toBe(true),
+        OFTEN,
+      );
       expect(listRows(list)).toHaveLength(shown.length);
       for (const row of shown) {
         expect(listRows(list)).toContainEqual(expect.objectContaining(row));
@@ -1652,7 +1657,7 @@ describe('a change of the band', () => {
     await act(async () => {
       await expect(make()).rejects.toMatchObject({ status: 409, body: { error: 'refused' } });
     });
-    await waitFor(() => expect(listRows(change.list)).toEqual(before));
+    await waitFor(() => expect(listRows(change.list)).toEqual(before), OFTEN);
   });
 
   it('keeps the names that are on the disk of the phones', () => {
@@ -1665,8 +1670,8 @@ describe('a change of the band', () => {
     );
   });
 
-  it('has a request for each kept route of the roots it writes', async () => {
-    const routes = (await listKeptRoutes()).filter(({ path }) =>
+  it('has a request for each kept route of the roots it writes', () => {
+    const routes = readKeptRoutes().filter(({ path }) =>
       ROOTS_OF_THE_BAND.has(path.split('/')[2] ?? ''),
     );
     const missing = routes

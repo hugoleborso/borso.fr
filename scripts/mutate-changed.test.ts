@@ -42,7 +42,7 @@ function isolatedEnvironment(directory: string): NodeJS.ProcessEnv {
   };
 }
 
-function createRepository() {
+function createRepository(filesOnMain: Record<string, string> = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'mutate-changed-'));
   directories.push(directory);
   const environment = isolatedEnvironment(directory);
@@ -82,7 +82,7 @@ function createRepository() {
   writeFileSync(join(directory, '.fake-bin', 'pnpm'), FAKE_PNPM);
   chmodSync(join(directory, '.fake-bin', 'pnpm'), 0o755);
   writeFileSync(join(directory, '.gitignore'), '.fake-bin/\n.pnpm-calls\nreports/\n');
-  writeFiles(WORKSPACE_FILES);
+  writeFiles({ ...WORKSPACE_FILES, ...filesOnMain });
   runGit('init', '-q', '-b', 'main');
   runGit('add', '-A');
   runGit('commit', '-q', '-m', 'base');
@@ -139,7 +139,7 @@ describe('mutate-changed.sh on a change to the mutation setup alone', () => {
 
     expect(calls).toHaveLength(3);
     expect(calls[0]).toMatch(
-      /^--filter @borso-app\/web exec stryker run .*--mutate site\/src\/menu\.core\.ts$/,
+      /^--filter @borso-app\/web exec stryker run .*--mutate site\/src\/menu\.core\.ts:1-1$/,
     );
     expect(calls.slice(1)).toEqual([
       '--dir apps/game exec stryker run --dryRunOnly',
@@ -189,15 +189,57 @@ describe('mutate-changed.sh on a change to the mutation setup alone', () => {
 
 describe('mutate-changed.sh on an app hook', () => {
   it.each([
-    ['the hook', 'apps/web/site/src/copy.hook.ts'],
-    ['its test alone', 'apps/web/site/src/copy.hook.test.tsx'],
-  ])('mutates a hook when %s changed', (_change, changedPath) => {
+    ['the changed line when the hook', 'apps/web/site/src/copy.hook.ts', 'copy.hook.ts:1-1'],
+    ['the whole hook when its test alone', 'apps/web/site/src/copy.hook.test.tsx', 'copy.hook.ts'],
+  ])('mutates %s changed', (_change, changedPath, mutated) => {
     const repository = createRepository();
     repository.writeFiles({ [changedPath]: 'export const changed = 2;\n' });
 
     const { calls } = repository.mutateChanged();
 
-    expect(calls.at(-1)).toMatch(/--mutate site\/src\/copy\.hook\.ts$/u);
+    expect(calls.at(-1)?.split('--mutate site/src/')[1]).toBe(mutated);
+  });
+});
+
+describe('mutate-changed.sh on a file main already has', () => {
+  const SOURCE = 'apps/web/site/src/price.core.ts';
+  const TEST = 'apps/web/site/src/price.core.test.ts';
+  const LINES = [
+    'export function add(one: number, other: number): number {',
+    '  return one + other;',
+    '}',
+    '',
+    'export function take(one: number, other: number): number {',
+    '  return one - other;',
+    '}',
+    '',
+  ];
+  const CHANGED = LINES.with(5, '  return one - other - 0;').join('\n');
+
+  function changePrice(files: Record<string, string>): string | undefined {
+    const repository = createRepository({
+      [SOURCE]: LINES.join('\n'),
+      [TEST]: 'first();\nsecond();\n',
+    });
+    repository.writeFiles(files);
+    return repository.mutateChanged().calls[0]?.split('--mutate site/src/')[1];
+  }
+
+  it.each([
+    ['the whole function around a changed line', { [SOURCE]: CHANGED }, 'price.core.ts:5-7'],
+    [
+      'no more when its test only gains lines',
+      { [SOURCE]: CHANGED, [TEST]: 'first();\nsecond();\nthird();\n' },
+      'price.core.ts:5-7',
+    ],
+    [
+      'every line when its test loses one',
+      { [SOURCE]: CHANGED, [TEST]: 'first();\n' },
+      'price.core.ts',
+    ],
+    ['nothing when a comment is added', { [SOURCE]: `// words\n${LINES.join('\n')}` }, undefined],
+  ])('mutates %s', (_what, files, mutated) => {
+    expect(changePrice(files)).toBe(mutated);
   });
 });
 
@@ -270,7 +312,7 @@ describe('mutate-changed.sh on more files than one runner grades in time', () =>
     const callsByShard = ['1/2', '2/2'].map((shard) => repository.mutateChanged(0, shard).calls);
     expect(callsByShard.map((calls) => calls.map((call) => call.split('--mutate ')[1]))).toEqual([
       ['domain/score.core.ts'],
-      ['site/src/menu.core.ts'],
+      ['site/src/menu.core.ts:1-1'],
     ]);
   });
 });

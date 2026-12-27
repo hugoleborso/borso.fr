@@ -21,12 +21,13 @@ const ASSISTANT_TEST_FILES = [
   'api/src/**/*-tools.controller.test.ts',
 ];
 
+const FIRST_GROUP = 0;
 const databaseSuite = {
-  globalSetup: ['./test/setup-postgres.ts'],
-  setupFiles: ['@borso/shared/build/clear-of-midnight'],
+  globalSetup: ['./test/setup-worker-databases.ts'],
+  setupFiles: ['@borso/shared/build/clear-of-midnight', './test/worker-database.setup.ts'],
   pool: 'forks' as const,
-  maxWorkers: 1,
-  fileParallelism: false,
+  maxWorkers: 4,
+  sequence: { groupOrder: FIRST_GROUP },
   testTimeout: 30_000,
   hookTimeout: 60_000,
 };
@@ -40,8 +41,8 @@ const workspaceAliases = {
 /**
  * @Blueprint workspace-test-config
  * @BlueprintName Workspace Test Configuration
- * @BlueprintUsage Use for the vitest configuration of a full stack workspace, where fast pure tests and serial database tests have to share one run.
- * @BlueprintDescription Declares the two suites as projects rather than as separate configurations, so one command covers both, and gives each an explicit `sequence.groupOrder` because vitest refuses to schedule projects that disagree on `maxWorkers` inside a single group and aborts the whole run before a test executes. Coverage sits above the projects, since a run has one coverage configuration shared by all of them, and it is `coverageGate()` from `scripts/vitest-coverage-gate.ts`, whose per-file thresholds name the gated files rather than the whole tree. The pure project runs in Node, and a test that needs a page asks for jsdom in its first line, because building one costs each file more than most of them take to run.
+ * @BlueprintUsage Use for the vitest configuration of a full stack workspace, where fast pure tests and database tests have to share one run.
+ * @BlueprintDescription Declares the two suites as projects rather than as separate configurations, so one command covers both, and gives each an explicit `sequence.groupOrder` because vitest refuses to schedule projects that disagree on `maxWorkers` inside a single group and aborts the whole run before a test executes. The database projects share the first group, because each worker owns the database its number names, and vitest frees the last number of a group once the next group has started, which would put two workers on one database. Coverage sits above the projects, since a run has one coverage configuration shared by all of them, and it is `coverageGate()` from `scripts/vitest-coverage-gate.ts`, whose per-file thresholds name the gated files rather than the whole tree. The pure project runs in Node, and a test that needs a page asks for jsdom in its first line, because building one costs each file more than most of them take to run.
  */
 export default defineConfig({
   resolve: { alias: workspaceAliases },
@@ -73,7 +74,7 @@ export default defineConfig({
           ],
           globalSetup: ['../../scripts/vitest-cdk-outdir-teardown.js'],
           setupFiles: ['@borso/shared/build/jsdom-missing-apis'],
-          sequence: { groupOrder: 0 },
+          sequence: { groupOrder: FIRST_GROUP + 1 },
           testTimeout: 60_000,
         },
       },
@@ -85,7 +86,6 @@ export default defineConfig({
           include: ['api/src/**/*.test.ts', 'test/**/*.test.ts'],
           exclude: [...PURE_TEST_FILES, ...ASSISTANT_TEST_FILES],
           ...databaseSuite,
-          sequence: { groupOrder: 1 },
         },
       },
       {
@@ -96,7 +96,6 @@ export default defineConfig({
           include: ASSISTANT_TEST_FILES,
           exclude: PURE_TEST_FILES,
           ...databaseSuite,
-          sequence: { groupOrder: 2 },
         },
       },
     ],
