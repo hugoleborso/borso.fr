@@ -10,6 +10,7 @@ export type CompetitionRefusalCode =
   | 'competition-over'
   | 'goal-locked'
   | 'task-not-found'
+  | 'task-not-owned'
   | 'task-title-ambiguous'
   | 'task-not-adopted'
   | 'vote-closed'

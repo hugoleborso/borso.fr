@@ -154,6 +154,20 @@ Invariants: `api/src/tasks/INVARIANTS.md`
 Often confused with **refusal of a success**, which one admin decides alone
 after the fact.
 
+## Deletion of a task
+
+The author taking back a task they proposed, while its vote is open. The task
+and its votes are gone for everyone.
+
+Lives in: `api/src/tasks/`
+
+Invariants: `api/src/tasks/INVARIANTS.md`
+
+- Code: `deleteTask`, `assertTaskCanBeDeleted`
+
+Often confused with a **discarded** task, which the admins refused and which
+stays under « Écartées ».
+
 ## Success
 
 A member's declaration that they did a task, worth the task's points. « C'est

@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n.setup';
@@ -47,6 +47,7 @@ const VOTING = {
   status: { kind: 'voting', closesAt: '2027-01-17T17:00:00.000Z' },
   ownVote: null,
 };
+const OWN_VOTING = { ...VOTING, proposedBy: { memberId: 'me', pseudo: 'Pantoufle' } };
 const DISCARDED = {
   ...FACTS,
   id: 'discarded',
@@ -83,7 +84,9 @@ function visitTasks({ member = MEMBER, competition = RUNNING, answers = {} }: Vi
   const send = vi.fn<typeof fetch>((input, init) => {
     const { pathname } = new URL(input instanceof Request ? input.url : String(input), 'http://s');
     const [status, body] = answerByRequest.get(`${init?.method ?? 'GET'} ${pathname}`)!;
-    return Promise.resolve(Response.json(body, { status }));
+    const response =
+      body === undefined ? new Response(null, { status }) : Response.json(body, { status });
+    return Promise.resolve(response);
   });
   vi.stubGlobal('fetch', send);
   render(
@@ -94,6 +97,17 @@ function visitTasks({ member = MEMBER, competition = RUNNING, answers = {} }: Vi
     </QueryClientProvider>,
   );
   return {
+    answer: (request: string, answer: Answer) => {
+      answerByRequest.set(request, answer);
+    },
+    listRequests: () =>
+      send.mock.calls.map(([input, init]) => {
+        const { pathname } = new URL(
+          input instanceof Request ? input.url : String(input),
+          'http://s',
+        );
+        return `${init?.method ?? 'GET'} ${pathname}`;
+      }),
     readSentBody: (method: string) =>
       send.mock.calls.find(([, init]) => init?.method === method)?.[1]?.body,
   };
@@ -292,6 +306,80 @@ describe('TasksPage', () => {
     await vi.waitFor(() => {
       expect(within(screen.getByRole('dialog')).getAllByText('Chaque semaine')).toHaveLength(2);
     });
+  });
+
+  it('deletes the own task of a member after a question, then closes its detail', async () => {
+    openTask('voting');
+    const { listRequests } = visitTasks({
+      answers: {
+        'GET /api/tasks': [200, { tasks: [OWN_VOTING, ADOPTED] }],
+        'DELETE /api/tasks/voting': [204, undefined],
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer cette tâche' }));
+    const question = within(screen.getByRole('dialog', { name: 'Supprimer cette tâche ?' }));
+    await userEvent.click(question.getByRole('button', { name: 'Fermer' }));
+    expect(listRequests()).not.toContain('DELETE /api/tasks/voting');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer cette tâche' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(listRequests()).toContain('DELETE /api/tasks/voting');
+    expect(screen.queryByText('Changer les draps')).toBeNull();
+    expect(screen.getByText('Trier ses papiers')).toBeTruthy();
+    expect(window.location.search).toBe('?ecran=taches&vue=au-vote');
+  });
+
+  it('keeps the question open and says why a deletion is refused', async () => {
+    openTask('voting');
+    visitTasks({
+      answers: {
+        'GET /api/tasks': [200, { tasks: [OWN_VOTING] }],
+        'DELETE /api/tasks/voting': [409, { error: 'vote-closed' }],
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer cette tâche' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    const question = within(screen.getByRole('dialog', { name: 'Supprimer cette tâche ?' }));
+    expect((await question.findByRole('alert')).textContent).toBe('Le vote est clos.');
+  });
+
+  it('closes the detail of a task already deleted from another device, as after a deletion', async () => {
+    openTask('voting');
+    visitTasks({
+      answers: {
+        'GET /api/tasks': [200, { tasks: [OWN_VOTING] }],
+        'DELETE /api/tasks/voting': [404, { error: 'task-not-found' }],
+      },
+    });
+    await userEvent.click(await screen.findByRole('button', { name: 'Supprimer cette tâche' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Supprimer' }));
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
+    expect(window.location.search).toBe('?ecran=taches&vue=au-vote');
+  });
+
+  it('leaves the address of a task the list no longer holds once it is read again', async () => {
+    replaceWith({ ...openScreen('tasks'), view: 'au-vote' });
+    const { answer } = visitTasks({
+      answers: { 'GET /api/tasks': [200, { tasks: [OWN_VOTING] }] },
+    });
+    const entryCount = window.history.length;
+    await userEvent.click(await screen.findByRole('button', { name: /Changer les draps/u }));
+    expect(window.location.search).toContain('tache=voting');
+    answer('GET /api/tasks', [200, { tasks: [] }]);
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+      await Promise.resolve();
+    });
+    await vi.waitFor(() => {
+      expect(window.location.search).toBe('?ecran=taches&vue=au-vote');
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(window.history.length).toBe(entryCount + 1);
   });
 
   it('proposes a task, then shows it among the open votes', async () => {

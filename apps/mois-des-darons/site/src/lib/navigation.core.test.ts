@@ -3,6 +3,7 @@ import {
   composePlaceAddress,
   isConsentQuery,
   isOpenedInPlace,
+  isOpenedTaskMissing,
   openScreen,
   parsePlace,
   selectRailScreen,
@@ -143,5 +144,18 @@ describe('isOpenedInPlace', () => {
   it('knows the history entry a tap in a list made', () => {
     expect(isOpenedInPlace({ isOpenedInPlace: true })).toBe(true);
     expect([null, undefined, 'x', {}].map(isOpenedInPlace)).toEqual([false, false, false, false]);
+  });
+});
+
+describe('isOpenedTaskMissing', () => {
+  it('knows a task opened in the list that the list no longer holds', () => {
+    const place = { ...openScreen('tasks'), taskId: 'gone' };
+    expect(isOpenedTaskMissing(place, ['kept'])).toBe(true);
+    expect(isOpenedTaskMissing(place, ['kept', 'gone'])).toBe(false);
+  });
+
+  it('leaves alone the list without an opened task, and a task picked on another screen', () => {
+    expect(isOpenedTaskMissing(openScreen('tasks'), [])).toBe(false);
+    expect(isOpenedTaskMissing({ ...openScreen('declare'), taskId: 'gone' }, [])).toBe(false);
   });
 });

@@ -1,6 +1,7 @@
 import {
   changeTaskLimitForTool,
   defineTool,
+  deleteTaskForTool,
   listTasksForTool,
   proposeTaskForTool,
   runVoteTool,
@@ -9,7 +10,7 @@ import {
   taskLimitToolInputSchema,
   taskListToolInputSchema,
   taskProposalSchema,
-  taskRefusalToolInputSchema,
+  taskReferenceToolInputSchema,
   taskVoteToolInputSchema,
 } from './tasks.schema';
 
@@ -30,10 +31,19 @@ export const TASK_TOOLS = [
     name: 'propose_task',
     audience: 'member',
     description:
-      'Propose one task, with a short title in French. Read `list_tasks` first: if one means the same, ask the member before proposing. `limit` is how often a member may score it. Admins are alerted, and the vote closes 24 hours after the first points, or on 1 January 2027 when they came before it. It cannot be edited or deleted. Call once per idea.',
+      'Propose one task, with a short title in French. Read `list_tasks` first: if one means the same, ask the member before proposing. `limit` is how often a member may score it. Admins are alerted, and the vote closes 24 hours after the first points, or on 1 January 2027 when they came before it. It cannot be edited, only deleted before the vote closes. Call once per idea.',
     route: 'POST /api/tasks',
     inputSchema: taskProposalSchema,
     run: async (proposal, actor) => await proposeTaskForTool(proposal, actor),
+  }),
+  defineTool({
+    name: 'delete_task',
+    audience: 'member',
+    description:
+      'Delete a task (its id or exact title) the member proposed, while its vote is open. It is gone for good with its votes, so confirm with the user first.',
+    route: 'DELETE /api/tasks/:id',
+    inputSchema: taskReferenceToolInputSchema,
+    run: async ({ task }, actor) => await deleteTaskForTool(task, actor),
   }),
   defineTool({
     name: 'vote_on_task',
@@ -50,7 +60,7 @@ export const TASK_TOOLS = [
     description:
       'Admins only. Vote to refuse a task (its id or exact title). A second refusal discards it at once and for good, so confirm with the user first.',
     route: VOTE_ROUTE,
-    inputSchema: taskRefusalToolInputSchema,
+    inputSchema: taskReferenceToolInputSchema,
     run: runVoteTool(() => ({ kind: 'refusal' })),
   }),
   defineTool({
