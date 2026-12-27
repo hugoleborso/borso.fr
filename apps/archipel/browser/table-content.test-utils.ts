@@ -125,7 +125,12 @@ async function shootInside(page: Page, selector: string, inset: number): Promise
   return (await page.screenshot({ clip })).toString('base64');
 }
 
-async function measureDifference(page: Page, one: string, other: string): Promise<number> {
+interface Difference {
+  readonly most: number;
+  readonly at: string;
+}
+
+async function measureDifference(page: Page, one: string, other: string): Promise<Difference> {
   return await page.evaluate(
     async (shots) => {
       const [first, second] = await Promise.all(
@@ -136,14 +141,16 @@ async function measureDifference(page: Page, one: string, other: string): Promis
           const pen = new OffscreenCanvas(image.width, image.height).getContext('2d');
           if (pen === null) throw new Error('no canvas');
           pen.drawImage(image, 0, 0);
-          return pen.getImageData(0, 0, image.width, image.height).data;
+          return pen.getImageData(0, 0, image.width, image.height);
         }),
       );
       if (first === undefined || second === undefined) throw new Error('nothing to compare');
-      return first.reduce(
-        (most, channel, index) => Math.max(most, Math.abs(channel - (second[index] ?? 0))),
-        0,
+      const differences = first.data.map((channel, index) =>
+        Math.abs(channel - (second.data[index] ?? 0)),
       );
+      const most = differences.reduce((worst, difference) => Math.max(worst, difference), 0);
+      const pixel = Math.floor(differences.indexOf(most) / 4);
+      return { most, at: `${pixel % first.width}, ${Math.floor(pixel / first.width)}` };
     },
     [one, other],
   );
@@ -254,9 +261,8 @@ export function describeTableContentOn(viewport: ViewportSize): void {
         await table.show({ ...crowdTheBlocker(opening, first), revision });
         expect(await table.page.locator('[data-figure=walled-city]').count()).toBe(3);
         const crowded = await shootInside(table.page, disc, width / 4);
-        expect(await measureDifference(table.page, clear, crowded)).toBeLessThanOrEqual(
-          REDRAWN_DIFFERENCE,
-        );
+        const { most } = await measureDifference(table.page, clear, crowded);
+        expect(most).toBeLessThanOrEqual(REDRAWN_DIFFERENCE);
       }
       await table.close();
     });
@@ -272,14 +278,13 @@ export function describeTableContentOn(viewport: ViewportSize): void {
       const before: string[] = [];
       for (const { part, inset } of parts) before.push(await shootInside(table.page, part, inset));
       await table.page.addStyleTag({ content: UNLIT });
-      const differences: number[] = [];
+      const lit: string[] = [];
       for (const [index, { part, inset }] of parts.entries()) {
         const unlit = await shootInside(table.page, part, inset);
-        differences.push(await measureDifference(table.page, before[index] ?? '', unlit));
+        const { most, at } = await measureDifference(table.page, before[index] ?? '', unlit);
+        if (most > UNSEEN_DIFFERENCE) lit.push(`${part} by ${most} at ${at}`);
       }
-      const [ownSeat = 0, ...others] = differences;
-      expect(ownSeat).toBeGreaterThan(UNSEEN_DIFFERENCE);
-      expect(Math.max(...others)).toBeLessThanOrEqual(UNSEEN_DIFFERENCE);
+      expect(lit).toEqual([expect.stringContaining('button[data-seat="0"]')]);
       await table.close();
     });
   });
