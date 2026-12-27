@@ -1,4 +1,5 @@
 import { collectAccountsById } from '../auth/auth.service';
+import { requireEditionWithin } from '../edition/edition.service';
 import { getEditionSettings } from '../edition/edition-settings.service';
 import { reportTaggedFailure } from '../helpers/observability/error-reporting.adapter';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
@@ -133,6 +134,7 @@ async function settlePayment(
   const displayName = await selectConfirmedRunnerName(pending);
   const settings = await getEditionSettings(pending.editionSlug);
   return settleRequestInOneTransaction(requestId, async (executor, request) => {
+    await requireEditionWithin(executor, request.editionSlug);
     if (!isRequestClaimed(request)) throw refusePayment('request-unclaimed');
     const refusal = selectUnpayableRequestRefusal(request, settings);
     if (refusal !== null) throw refusePayment(refusal);

@@ -160,6 +160,12 @@ describe('selectRegistrationErrorKey', () => {
     },
   );
 
+  it('names the edition deleted before its bib is marked paid', () => {
+    expect(selectRegistrationErrorKey(new ApiError(404, { error: 'edition-not-found' }))).toBe(
+      'registration.error.edition-not-found',
+    );
+  });
+
   it('names the refusal the server gave', () => {
     expect(selectRegistrationErrorKey(new ApiError(409, { error: 'shotgun-not-open' }))).toBe(
       'registration.error.shotgun-not-open',

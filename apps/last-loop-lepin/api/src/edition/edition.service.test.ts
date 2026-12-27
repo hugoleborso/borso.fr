@@ -137,6 +137,18 @@ describe('edition.service', () => {
     expect(kept.gpx.startLatLng).toEqual({ lat: 45.55, lng: 5.78 });
   });
 
+  it('refuses a change to a started edition as started even when its track is unreadable', async () => {
+    await createEdition(input('lepin-svc-live-unreadable'));
+    await transitionEditionStatus('lepin-svc-live-unreadable', 'live');
+
+    await expect(
+      replaceSetupEdition('lepin-svc-live-unreadable', {
+        ...input(),
+        gpxXml: '<html>not a gpx</html>',
+      }),
+    ).rejects.toBeInstanceOf(EditionNotInSetupError);
+  });
+
   it('recomputes sunrise and sunset when the start moves and again when the track is replaced', async () => {
     await createEdition(input('lepin-svc-sun'));
     const winterStart = new Date('2026-12-19T06:00:00+01:00');

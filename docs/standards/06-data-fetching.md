@@ -129,6 +129,10 @@ file, a derived timestamp, a generated identifier. A status change, a delete
 and a reorder are all fully determined by the request, so they are optimistic
 and a spinner on one of them is a defect rather than a style.
 
+One more case is pessimistic: the predicted state removes the panel that would
+show the refusal. React Query drops the callbacks of a form that unmounted, so a
+refused start or deletion of an edition said nothing.
+
 ## A mutation that wrote the cache never refetches it
 
 A mutation carrying `onMutate` has already written the state it predicted, so

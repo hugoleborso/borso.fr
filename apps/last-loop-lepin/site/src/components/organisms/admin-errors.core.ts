@@ -1,5 +1,8 @@
 import { z } from 'zod';
-import { EDITION_ENDS_BEFORE_START_REASON } from '@domain/edition-limits.core';
+import {
+  EDITION_ALREADY_STARTED_REASON,
+  EDITION_ENDS_BEFORE_START_REASON,
+} from '@domain/edition-limits.core';
 import { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
 import { ApiError } from '../../lib/api-error';
 import type { PhotoRejection } from './runner-form.core';
@@ -64,7 +67,7 @@ function isBibTaken(error: unknown): boolean {
 
 const endsBeforeStartBodySchema = z.object({ reason: z.literal(EDITION_ENDS_BEFORE_START_REASON) });
 
-const alreadyStartedBodySchema = z.object({ error: z.literal('edition-already-started') });
+const alreadyStartedBodySchema = z.object({ error: z.literal(EDITION_ALREADY_STARTED_REASON) });
 
 function readStatus(error: unknown): number | null {
   if (error instanceof ApiError) return error.status;

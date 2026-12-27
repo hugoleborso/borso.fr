@@ -1,1 +1,5 @@
 2026-12-27	knowledge-triggers	context	2
+2026-12-27	knowledge-triggers	context	2
+2026-12-27	no-broad-kill	refuse	1
+2026-12-27	no-discarding-reset	refuse	1
+2026-12-27	npx-runs-pnpm-exec	refuse	1

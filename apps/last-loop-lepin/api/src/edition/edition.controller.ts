@@ -12,6 +12,7 @@ import {
   EditionNotFoundError,
   EditionNotInSetupError,
   EditionScheduleInvertedError,
+  EDITION_ALREADY_STARTED_REASON,
   EDITION_ENDS_BEFORE_START_REASON,
   getAllEditions,
   getCurrentEdition,
@@ -87,7 +88,7 @@ const adminEditionRouter = new Hono()
         if (error instanceof EditionNotFoundError)
           return context.json({ error: 'edition-not-found' }, 404);
         if (error instanceof EditionNotInSetupError)
-          return context.json({ error: 'edition-already-started' }, 409);
+          return context.json({ error: EDITION_ALREADY_STARTED_REASON }, 409);
         if (error instanceof EditionScheduleInvertedError)
           return context.json(
             { error: error.message, reason: EDITION_ENDS_BEFORE_START_REASON },
@@ -110,7 +111,7 @@ const adminEditionRouter = new Hono()
       if (error instanceof EditionNotFoundError)
         return context.json({ error: 'edition-not-found' }, 404);
       if (error instanceof EditionNotInSetupError)
-        return context.json({ error: 'edition-already-started' }, 409);
+        return context.json({ error: EDITION_ALREADY_STARTED_REASON }, 409);
       throw error;
     }
   })

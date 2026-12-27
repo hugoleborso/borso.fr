@@ -21,7 +21,10 @@ import type { GpxMetadata, RaceEdition } from './edition.types';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
-export { EDITION_ENDS_BEFORE_START_REASON } from '@domain/edition-limits.core';
+export {
+  EDITION_ALREADY_STARTED_REASON,
+  EDITION_ENDS_BEFORE_START_REASON,
+} from '@domain/edition-limits.core';
 
 function trackJsonOmittingAbsentSeries(track: GpxTrack): GpxMetadata['trackJson'] {
   const base: GpxMetadata['trackJson'] = { points: track.points };
@@ -253,11 +256,11 @@ export async function replaceSetupEdition(
   if (!isEditionScheduleOrdered(input.startsAt, input.endsAt)) {
     throw new EditionScheduleInvertedError('startsAt must precede endsAt');
   }
-  const newTrack =
-    input.gpxXml === undefined || input.gpxXml.length === 0 ? null : parseGpx(input.gpxXml);
-  addWideEventFields({ 'edition.has_new_track': newTrack !== null });
   return await runInOneTransaction(async (executor) => {
     const existing = await claimSetupEdition(executor, slug);
+    const newTrack =
+      input.gpxXml === undefined || input.gpxXml.length === 0 ? null : parseGpx(input.gpxXml);
+    addWideEventFields({ 'edition.has_new_track': newTrack !== null });
     const replaced = buildReplacedEdition(existing, input, newTrack);
     await updateEditionSetup(executor, slug, replaced);
     return replaced;

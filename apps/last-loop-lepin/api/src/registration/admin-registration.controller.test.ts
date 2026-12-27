@@ -35,6 +35,7 @@ import { didInsertPassage } from '../passage/passage.repository';
 import { insertPunch } from '../punch/punch.repository';
 import { listEditionPassages } from '../passage/passage.service';
 import { listEditionPunches, listManualDidNotFinishes } from '../punch/punch.service';
+import { removeSetupEdition } from '../edition/edition.service';
 import { listRunners } from '../runner/runner.service';
 import { sweepRegistrations } from './registration-sweep.service';
 
@@ -251,6 +252,49 @@ describe('admin registration controller', () => {
     expect(await listRunners(REGISTRATION_EDITION)).toEqual([
       expect.objectContaining({ slug: 'camille', bib: 1 }),
     ]);
+  });
+
+  it('refuses to mark a seat paid while its edition is being deleted, and keeps no runner', async () => {
+    const { requestId } = await clickAs('camille');
+    const organiser = await organiserSessionCookie();
+    await openConnectionsForConcurrentRequests();
+    const [, paid] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('runners'),
+      async () => {
+        await removeSetupEdition(REGISTRATION_EDITION);
+      },
+      async () => await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser),
+    );
+    expect(paid.status).toBe(404);
+    expect(refusalSchema.parse(await paid.json()).error).toBe('edition-not-found');
+    expect(await listRunners(REGISTRATION_EDITION)).toEqual([]);
+  });
+
+  it('keeps no runner when an edition is deleted while a seat of it is being marked paid', async () => {
+    const { requestId } = await clickAs('camille');
+    const organiser = await organiserSessionCookie();
+    await openConnectionsForConcurrentRequests();
+    const [paid] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('runner_bib_claims'),
+      async () => await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser),
+      async () => {
+        await removeSetupEdition(REGISTRATION_EDITION);
+      },
+    );
+    expect(paid.status).toBe(200);
+    expect(await listRunners(REGISTRATION_EDITION)).toEqual([]);
+    const again = await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser);
+    expect(again.status).toBe(404);
+  });
+
+  it('refuses to mark a seat paid once its edition is deleted, and keeps no runner', async () => {
+    const { requestId } = await clickAs('camille');
+    const organiser = await organiserSessionCookie();
+    await removeSetupEdition(REGISTRATION_EDITION);
+    const paid = await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser);
+    expect(paid.status).toBe(404);
+    expect(refusalSchema.parse(await paid.json()).error).toBe('edition-not-found');
+    expect(await listRunners(REGISTRATION_EDITION)).toEqual([]);
   });
 
   it('never leaves a withdrawn request with a runner on the roster when a withdrawal races a "Payé" tap', async () => {
