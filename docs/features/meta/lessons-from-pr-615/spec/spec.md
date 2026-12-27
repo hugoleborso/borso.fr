@@ -10,7 +10,7 @@ The organisers of Last Loop, who saw last year's race after pressing « Démarre
 
 - **K1** The server alone picks the current edition. Creating, changing, starting, finishing, reopening and deleting an edition each answer with `currentEdition`, and the page shows that answer, whatever list it read earlier.
 - **K2** While the server has not answered, the button pressed says that it is working and the edition stays on the screen. Before, a finished race and a deleted edition left the screen before the answer.
-- **K3** A refused write leaves the edition and what was typed on the screen, says why, and reads the edition again. A creation refused because another organiser made the first edition keeps its form open, under « Nouvelle édition ».
+- **K3** A refused write leaves the edition and what was typed on the screen, says why, and reads the edition again. When another organiser makes the first edition, a creation being typed or refused keeps its form open, under « Nouvelle édition ».
 - **K4** Deleting an edition deletes its passages with its runners, bibs and punches, a passage recorded at the same instant included. Its registrations and its settings stay, because a registration may be paid.
 - **K12** An edition goes from setup to live to finished, and back to setup. A start pressed on an old page once the race is finished is refused with « Changé entre-temps : Statut. », and the page shows the edition the server names the current one.
 - **K5** A race fixture of the test seed starts from no edition at all. `top-with-dnf-candidates` is two minutes into its second loop at every time of the hour.

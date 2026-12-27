@@ -80,6 +80,9 @@ export function CreateEditionForm({
       </Show>
       <form
         className="flex flex-col gap-2 px-3 py-2 short:grid short:grid-flow-dense short:grid-cols-[minmax(0,1fr)_104px] short:gap-1.5 short:py-1 sm:gap-3 sm:px-5 sm:py-3"
+        onChange={() => {
+          onViewChange('new');
+        }}
         onSubmit={(event) => {
           event.preventDefault();
           void form.handleSubmit();

@@ -352,6 +352,20 @@ describe('two organisers who change one edition', () => {
     expect(screen.getByText(/mine\.gpx/)).toBeDefined();
   });
 
+  it('keeps a creation being typed when a read brings the edition of another organiser', async () => {
+    server.edition = null;
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CreationPage />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('button', { name: setup['create-action'] });
+    await retype(setup.name, 'Mine');
+    await readAgain({ edition: EDITION });
+    expect(await screen.findByRole('button', { name: setup['new-edition-title'] })).toBeDefined();
+    expectField(setup.name, 'Mine');
+  });
+
   it('opens the first edition once it is created', async () => {
     server.edition = null;
     render(

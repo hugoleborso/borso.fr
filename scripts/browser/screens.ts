@@ -18,9 +18,10 @@ const HIDDEN_CONTROLS = `(() => {
   return [...document.querySelectorAll('a[href],button,input,select,textarea')].filter((control) => control.checkVisibility({ visibilityProperty: true }) && !isInList(control.parentElement)).flatMap((control) => {
     const { left, right, top, bottom, width, height } = control.getBoundingClientRect();
     if (width < 8 || height < 8) return [];
-    const radius = getComputedStyle(control).borderTopLeftRadius;
-    const [curveX, curveY] = [width, height].map((side) => Math.max(1, radius.endsWith('%') ? (side * parseFloat(radius)) / 100 : Math.min(parseFloat(radius), width / 2, height / 2)));
+    const style = getComputedStyle(control);
     const isOutsideTheCurve = (x, y) => {
+      const radius = style['border' + (y < top + height / 2 ? 'Top' : 'Bottom') + (x < left + width / 2 ? 'Left' : 'Right') + 'Radius'];
+      const [curveX, curveY] = [width, height].map((side) => Math.max(1, radius.endsWith('%') ? (side * parseFloat(radius)) / 100 : Math.min(parseFloat(radius), width / 2, height / 2)));
       const intoX = Math.max(left + curveX - x, x - right + curveX, 0) / curveX;
       const intoY = Math.max(top + curveY - y, y - bottom + curveY, 0) / curveY;
       return intoX > 0 && intoY > 0 && Math.hypot(intoX, intoY) > 0.95;
