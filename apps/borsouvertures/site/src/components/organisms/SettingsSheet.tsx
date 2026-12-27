@@ -43,7 +43,7 @@ const SECTION_CLASS =
   'flex flex-col gap-5 short:gap-2 sideways:grid sideways:grid-cols-2 sideways:gap-x-8 sideways:gap-y-3';
 
 const GENERAL_CLASS =
-  'flex flex-1 flex-col justify-between gap-1.5 sideways:grid sideways:grid-cols-2 sideways:gap-x-8 sideways:gap-y-1.5';
+  'flex flex-1 flex-col justify-between gap-1.5 sideways:grid sideways:grid-cols-2 sideways:gap-x-3 sideways:gap-y-1.5';
 
 interface GeneralSettingsProps {
   onSignIn: () => void;

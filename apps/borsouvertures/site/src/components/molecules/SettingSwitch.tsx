@@ -11,7 +11,7 @@ interface SettingSwitchProps {
 // @FollowsBlueprint molecule-presentational
 export function SettingSwitch({ label, isOn, offLabel, onLabel, onToggle }: SettingSwitchProps) {
   return (
-    <div className="flex flex-wrap content-center items-center justify-between gap-3">
+    <div className="flex flex-wrap content-center items-center justify-between gap-3 sideways:gap-2">
       <span className="font-bold">{label}</span>
       <ToggleSlider
         isOn={isOn}
