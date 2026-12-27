@@ -62,13 +62,16 @@ const QUERY_ROOT_BY_COLLECTION = {
 type AddedFields = () => Readonly<Record<string, unknown>>;
 
 // @FollowsBlueprint core-lookup-table
-const FIELDS_ADDED_SINCE_KEPT: Readonly<Record<string, AddedFields | undefined>> = {
+export const FIELDS_ADDED_SINCE_KEPT = {
+  announcements: () => ({ posterS3Key: null }),
+  setlists: () => ({ spotifyPlaylist: null }),
   songs: () => ({ sourceTracks: [] }),
 } satisfies Partial<Record<BandCollectionName, AddedFields>>;
 
 // @FollowsBlueprint core-projection
 export function fillFieldsAddedSince<Row extends object>(collection: string, row: Row): Row {
-  const added = FIELDS_ADDED_SINCE_KEPT[collection]?.() ?? {};
+  const fills: Readonly<Record<string, AddedFields | undefined>> = FIELDS_ADDED_SINCE_KEPT;
+  const added = fills[collection]?.() ?? {};
   const isComplete = Object.keys(added).every((field) => Object.hasOwn(row, field));
   return isComplete ? row : { ...added, ...row };
 }

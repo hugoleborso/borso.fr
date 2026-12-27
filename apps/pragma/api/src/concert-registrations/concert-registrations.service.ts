@@ -1,8 +1,9 @@
 import { randomBytes, randomUUID } from 'node:crypto';
-import { projectConcertPrize, readConcertPrizeIcon } from '@domain/concert-prize.core';
+import { projectConcertPrize } from '@domain/concert-prize.core';
 import { canonicalizeEmail, isDisposableEmail } from '@domain/registration-email.core';
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { getMembersSortedByFirstName } from '../members/members.service';
+import { hasAnyField } from '../helpers/persistence/partial-update.utils';
 import { isLostInsertRace, isUniqueViolation } from '../helpers/persistence/unique-violation.core';
 import type { DatabaseExecutor } from '../database/client';
 import { didClaimConcertWithin } from '../sessions/sessions.service';
@@ -19,7 +20,7 @@ import {
   buildPosterAddress,
   buildPosterObjectKey,
   EDIT_TOKEN_BYTES,
-  toAnnouncementUpdate,
+  describeAnnouncement,
   encodeEditToken,
   hashEditToken,
   isConcert,
@@ -247,10 +248,8 @@ export type AnnouncementOutcome = { kind: 'ok'; announcement: AnnouncementView }
 
 export function projectAnnouncement(concert: ConcertAnnouncementRow): AnnouncementView {
   return {
-    message: concert.publicMessage,
+    ...describeAnnouncement(concert),
     posterUrl: buildPosterAddress(concert.id, concert.posterS3Key),
-    prizeLabel: concert.prizeLabel,
-    prizeIcon: readConcertPrizeIcon(concert.prizeIcon),
   };
 }
 
@@ -270,10 +269,10 @@ export async function patchAnnouncement({
   ...changes
 }: PatchAnnouncementParams): Promise<AnnouncementOutcome> {
   addWideEventFields({ 'concert.id': sessionId });
-  if (Object.keys(changes).length === 0) return refuse('empty-update');
+  if (!hasAnyField(changes)) return refuse('empty-update');
   if (!isConcert(await findConcertAnnouncement(sessionId))) return refuse('not-a-concert');
   if (!isPosterKeyAcceptable(changes.posterS3Key, sessionId)) return refuse('foreign-poster-key');
-  const updated = await updateConcertAnnouncement(sessionId, toAnnouncementUpdate(changes));
+  const updated = await updateConcertAnnouncement(sessionId, changes);
   if (updated === null) return refuse('not-a-concert');
   return { kind: 'ok', announcement: projectAnnouncement(updated) };
 }

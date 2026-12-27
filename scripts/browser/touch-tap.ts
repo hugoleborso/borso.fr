@@ -29,7 +29,7 @@ const USAGE = [
   'Taps the first visible element matching the CSS selector, or, given text=<name>,',
   'the control (button, link, label, role) around the innermost element whose aria-label',
   'or text, as written or as rendered (CSS uppercase), is exactly <name>, a control before a',
-  'heading of the same name. It scrolls only to a target off screen, and waits until nothing',
+  'heading of the same name, and inside the modal when one is open. It scrolls only to a target off screen, and waits until nothing',
   "covers the target's centre, or else takes a point where the target shows, then taps with a real touch",
   'through CDP Input.dispatchTouchEvent on --socket (phone.sh passes its active tab),',
   'with touch emulation at the current viewport, and prints which events reached it.',

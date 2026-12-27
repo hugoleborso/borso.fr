@@ -3,6 +3,7 @@ import {
   setlistEntriesAddToolInputSchema,
   setlistEntriesRemoveToolInputSchema,
   setlistEntryChangeToolInputSchema,
+  setlistEntrySeenToolInputSchema,
   setlistLinkToolInputSchema,
   setlistListToolInputSchema,
   setlistReferenceToolInputSchema,
@@ -16,6 +17,7 @@ import {
   defineTool,
   removeSetlist,
   renameSetlist,
+  type SetlistRename,
   type ToolAnswer,
 } from './setlists.service';
 import {
@@ -27,6 +29,7 @@ import {
 import {
   defineDeletion,
   buildEntryUpdate,
+  buildSeenUpdate,
   getSetlistsForTool,
   listIds,
   readEntryTitlesInOrder,
@@ -68,12 +71,12 @@ async function runSetlistCreate(creation: SetlistCreation, actor: ToolActor): Pr
 
 async function runSetlistRename(
   reference: string,
-  name: string | undefined,
+  { name, seen }: Partial<SetlistRename>,
   actor: ToolActor,
 ): Promise<ToolAnswer> {
   if (name === undefined) return { kind: 'refused', body: { error: 'empty-update' } };
   const id = await resolveSetlistId(reference);
-  const outcome = await renameSetlist(id, name, actor);
+  const outcome = await renameSetlist(id, { name, seen }, actor);
   if (outcome.kind === 'not-found') return NOT_FOUND;
   if (outcome.kind === 'not-renamable') {
     return { kind: 'refused', body: { error: 'setlist-not-renamable' } };
@@ -86,7 +89,7 @@ export const SETLIST_TOOLS = [
   defineTool({
     name: 'get_session',
     description:
-      'Read one session with its setlists, their songs in order, who plays what, and the gear of a concert with who has it. `session`: id, `next`, `next-concert`, `next-practice`, `last`, or a day YYYY-MM-DD.',
+      "Read a session: its setlists, their songs in order, who plays what, a concert's gear and who has it. `session`: id, `next`, `next-concert`, `next-practice`, `last` or a day YYYY-MM-DD.",
     routes: [
       'GET /api/sessions/:id',
       'GET /api/setlists/by-session/:sessionId',
@@ -112,7 +115,7 @@ export const SETLIST_TOOLS = [
   defineTool({
     name: 'get_setlist',
     description:
-      'Read a setlist by name or id with its songs in order, who plays what, the comment on each transition into the next song, and its breaks, each placed after `afterSongCount` songs.',
+      'Read a setlist by name or id: songs in order, who plays what, the comment on each transition into the next song, and its breaks.',
     routes: [
       'GET /api/setlists/:id',
       'GET /api/setlists/:id/entries',
@@ -128,13 +131,13 @@ export const SETLIST_TOOLS = [
   defineTool({
     name: 'save_setlist',
     description:
-      'Create a setlist, linked to `session` if given and filled with `songs` (titles or ids) in order; or, with `setlist` (name or id), rename it. An audience choice setlist keeps its name.',
+      'Create a setlist, linked to `session` if given, filled with `songs` (titles or ids) in order; or, with `setlist` (name or id), rename it. An audience choice setlist keeps its name.',
     routes: ['POST /api/setlists', 'POST /api/setlists/:id/entries', 'PUT /api/setlists/:id'],
     inputSchema: setlistSaveToolInputSchema,
-    run: async ({ setlist, name, session, songs }, actor) => {
+    run: async ({ setlist, name, session, songs, seen }, actor) => {
       if (setlist === undefined) return await runSetlistCreate({ name, session, songs }, actor);
       refuseCreationOnlyFields({ session, songs });
-      return await runSetlistRename(setlist, name, actor);
+      return await runSetlistRename(setlist, { name, seen }, actor);
     },
   }),
   defineTool({
@@ -167,14 +170,19 @@ export const SETLIST_TOOLS = [
   defineTool({
     name: 'update_setlist_entry',
     description:
-      'Change some fields of one entry, named by song title or entry id. `lineupOverride` maps members to instruments by name for this entry only; null goes back to the song lineup.',
+      'Change fields of one entry (song title or entry id). `lineupOverride` maps members to instruments by name for this entry only; null goes back to the song lineup.',
     routes: ['PUT /api/setlists/:id/entries/:entryId'],
     inputSchema: setlistEntryChangeToolInputSchema,
-    run: async ({ setlist, entry, lineupOverride, ...changes }, actor) => {
+    run: async ({ setlist, entry, lineupOverride, seen, ...changes }, actor) => {
       const setlistId = await resolveSetlistId(setlist);
       const entryId = await resolveEntryId(setlistId, entry);
       const update = await buildEntryUpdate(changes, lineupOverride);
-      const outcome = await patchEntry(setlistId, entryId, update, actor);
+      const seenUpdate = await buildSeenUpdate(
+        seen,
+        setlistEntrySeenToolInputSchema,
+        async ({ lineupOverride: lineupSeen, ...read }) => await buildEntryUpdate(read, lineupSeen),
+      );
+      const outcome = await patchEntry(setlistId, entryId, { ...update, seen: seenUpdate }, actor);
       if (outcome.kind === 'empty') return { kind: 'refused', body: { error: 'empty-update' } };
       if (outcome.kind !== 'ok') return { kind: 'refused', body: { error: outcome.kind } };
       return { kind: 'answered', body: confirmUpdate(entryId, update) };
@@ -196,7 +204,7 @@ export const SETLIST_TOOLS = [
   defineTool({
     name: 'save_setlist_break',
     description:
-      'Add a break (a pause or the intermission) right `after` an entry (song title or entry id), with an optional `label`. With `break` (the breakId get_setlist answers), rename it to `label`, or delete it with `remove`.',
+      'Add a break (pause or intermission) right `after` an entry (song title or entry id), with an optional `label`. With `break` (a breakId of get_setlist), rename it to `label` or delete it with `remove`.',
     routes: [
       'POST /api/setlists/:id/breaks',
       'PUT /api/setlists/:id/breaks/:breakId',
@@ -209,7 +217,7 @@ export const SETLIST_TOOLS = [
   defineTool({
     name: 'reorder_setlist',
     description:
-      'Reorder a setlist with one of `order` (every entry), `move` (one entry to a 1-based position) or `swap` (two entries); entries are song titles or entry ids. Answers the new order.',
+      'Reorder a setlist with one of `order` (every entry), `move` (one entry to a 1-based position) or `swap` (two entries); entries are song titles or entry ids. `entryIdsSeen`: the order you read.',
     routes: ['PUT /api/setlists/:id/reorder'],
     inputSchema: setlistReorderReferencesToolInputSchema,
     run: async ({ setlist, ...references }, actor) => {

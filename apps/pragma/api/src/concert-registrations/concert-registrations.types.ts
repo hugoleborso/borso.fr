@@ -71,6 +71,7 @@ export interface UpcomingConcertView {
 
 export interface AnnouncementView {
   readonly message: string | null;
+  readonly posterS3Key: string | null;
   readonly posterUrl: string | null;
   readonly prizeLabel: string | null;
   readonly prizeIcon: ConcertPrizeIcon;

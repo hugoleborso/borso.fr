@@ -108,7 +108,7 @@ export async function patchBar(id: string, input: BarUpdateInput): Promise<BarWr
   return await runInOneBarTransaction(async (executor): Promise<BarWriteOutcome> => {
     const isOwnerMissing = await isOwnerMissingWithin(executor, updates.ownerMemberId);
     if (isOwnerMissing) return { kind: 'assignee-not-found' };
-    const bar = await updateBarWithin(executor, id, updates);
+    const bar = await updateBarWithin(executor, id, updates, input.seen);
     if (bar === null) return { kind: 'not-found' };
     return { kind: 'ok', bar };
   });

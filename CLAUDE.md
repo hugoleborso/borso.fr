@@ -51,6 +51,7 @@ One operator, many agents in parallel, each shipping one feature in its own sand
 - Product invariants, on every screen of every app, phone and desktop, mockups and specs included (`docs/standards/05-frontend-architecture.md`):
   - No unnecessary text, and never a long one.
   - Never any scroll, except through one list of the same elements, or a long text opened on purpose in a dedicated text viewer.
+- Concurrency invariant, in every app: when two people change one thing, both changes are kept where they touch different parts, as git merges. Where they touch the same part, the later one is refused and its author is told. A change never wins in silence (`docs/standards/04-backend-architecture.md`).
 - Logging invariant, in every app: each request, socket message and scheduled run emits one wide event that tells its whole story, business context included (`docs/standards/04-backend-architecture.md`).
 - Every page works at 375 px wide. Build mobile first, with `sm:`/`md:`/`lg:` on layout classes.
 - A `refactor:` or `chore:` commit that replaces a mechanism names the property the old one had and the new one drops.
@@ -104,8 +105,8 @@ After a merge, the same reply carries three follow-ups, and says so when one is 
 ## Checking a screen
 
 - `scripts/dev-server.sh start <app>` runs the whole app here: site, API and a seeded local Postgres. It prints the URL and the seeded sign-in, and `stop <app>` stops exactly that server. Uploads need a preview, because no bucket runs locally. Reproduce a screen bug there, never on a copied DOM.
-- `agent-browser` checks layout, styles, contrast and content. Call it directly; it needs no flag here. Never run `agent-browser install`.
-- `scripts/phone.sh touch '<selector>'` checks a tap on a phone, `scripts/phone.sh touch '<selector>' 900` a long press, and `scripts/phone.sh drag '<from>' '<to>'` a drag. A click is neither. Traps are in `docs/knowledge/driving-previews-with-agent-browser-and-argent.md`.
+- `agent-browser` checks layout, styles, contrast and content. Call it directly; it needs no flag here. Never run `agent-browser install`. Measure a screen on the sizes it must fit with `pnpm exec tsx scripts/browser/screens.ts <folder> --session <label>`, and never on sizes of your own.
+- `scripts/phone.sh touch '<selector>'` checks a tap on a phone, `scripts/phone.sh touch '<selector>' 900` a long press, and `scripts/phone.sh drag '<from>' '<to>'` a drag, with `300` after it for a row that lifts only after a long press. A click is neither. Traps are in `docs/knowledge/driving-previews-with-agent-browser-and-argent.md`.
 - `scripts/iphone.sh <steps file> <output folder>` opens a preview in Safari on an iPhone simulator, for the notch, the address bar, the keyboard and the sideways screen.
 
 ## AWS and production data

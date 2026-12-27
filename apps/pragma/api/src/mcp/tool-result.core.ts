@@ -1,4 +1,5 @@
 import type { ToolAnswer, ToolOutcome, ToolRefusal, ToolResult } from './mcp.types';
+import { readChangeConflict } from '../helpers/persistence/seen-change.core';
 import { readToolRefusal } from './tool-refusal.core';
 
 const INTERNAL_ERROR: ToolRefusal = { error: 'internal-error' };
@@ -44,4 +45,12 @@ export function selectThrownRefusal(error: unknown): ToolAnswer | null {
   const body = readToolRefusal(error);
   if (body === null) return null;
   return { kind: 'refused', body };
+}
+
+// @FollowsBlueprint core-projection
+export function describeChangeConflict(error: unknown): {
+  readonly 'change.conflicting_fields'?: string[];
+} {
+  const conflict = readChangeConflict(error);
+  return conflict === null ? {} : { 'change.conflicting_fields': [...conflict.fields] };
 }

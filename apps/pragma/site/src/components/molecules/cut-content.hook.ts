@@ -3,9 +3,13 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import type { ContentBox } from './cut-content.utils';
 
+const MEASURED_ATTRIBUTE = 'data-measured';
+
 function isCutAtFullWidth(element: HTMLElement, isCut: (box: ContentBox) => boolean): boolean {
   element.style.setProperty('padding-right', '0');
+  element.toggleAttribute(MEASURED_ATTRIBUTE, true);
   const isElementCut = isCut(element);
+  element.toggleAttribute(MEASURED_ATTRIBUTE, false);
   element.style.removeProperty('padding-right');
   return isElementCut;
 }

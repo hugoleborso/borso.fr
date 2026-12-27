@@ -883,21 +883,27 @@ describe('concert registrations controller (back-e2e)', () => {
     expect((await readJson(refused, errorEnvelope)).error).toBe('not-a-concert');
   });
 
-  it('refuses an announcement that changes nothing, and names the concert on the wide event', async () => {
-    const { app, cookieHeader } = await buildAuthenticatedApp();
-    const sessionId = await createConcert(app, cookieHeader);
-    const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
-    const refused = await jsonRequest(
-      app,
-      `/api/concert-registrations/concerts/${sessionId}/announcement`,
-      { method: 'PATCH', cookieHeader, body: {} },
-    );
-    expect(refused.status).toBe(400);
-    expect(await readJson(refused, errorEnvelope)).toEqual({ error: 'empty-update' });
-    expect(write.mock.calls.map(([line]) => String(line)).join('')).toContain(
-      `"concert.id":"${sessionId}"`,
-    );
-  });
+  it.each([
+    { sent: 'no field', body: {} },
+    { sent: 'only what its author saw', body: { seen: { message: null } } },
+  ])(
+    'refuses an announcement that sends $sent, and names the concert on the wide event',
+    async ({ body }) => {
+      const { app, cookieHeader } = await buildAuthenticatedApp();
+      const sessionId = await createConcert(app, cookieHeader);
+      const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+      const refused = await jsonRequest(
+        app,
+        `/api/concert-registrations/concerts/${sessionId}/announcement`,
+        { method: 'PATCH', cookieHeader, body },
+      );
+      expect(refused.status).toBe(400);
+      expect(await readJson(refused, errorEnvelope)).toEqual({ error: 'empty-update' });
+      expect(write.mock.calls.map(([line]) => String(line)).join('')).toContain(
+        `"concert.id":"${sessionId}"`,
+      );
+    },
+  );
 
   it('refuses the announcement of a concert being deleted', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();

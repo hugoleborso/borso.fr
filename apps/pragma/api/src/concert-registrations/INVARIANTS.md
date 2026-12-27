@@ -47,3 +47,15 @@ Held by: `concert-registrations.controller.test.ts` › stores a fingerprint of 
 - An amendment whose registration a member removed meanwhile adds no wished
   song to the catalogue.
 Held by: `concert-registrations.controller.test.ts` › answers 404 to an answer whose registration a member removed while it was being saved, and imports no song
+
+## Concert announcement
+
+- When two members type over one field of one concert announcement they both saw, the later one is
+  refused and its author is told. The stored value stays as it is.
+Held by: `test/two-changes-to-one-row.test.ts` › refuses the later of two changes of one field, whichever arrives first, and leaves the stored value
+- The poster is one of these fields. Of two members who each give a concert a poster, or take
+  it away, over the poster they both saw, the later one is refused and told.
+Held by: `test/two-members.test.ts` › refuses the later of two changes of one poster, whichever arrives first, and tells its author
+- Two members who change two different fields of one concert announcement both keep their change,
+  whichever arrives first.
+Held by: `test/two-changes-to-one-row.test.ts` › keeps both changes of two different fields of $route, whichever arrives first

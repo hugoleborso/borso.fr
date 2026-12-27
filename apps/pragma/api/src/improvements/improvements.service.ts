@@ -74,7 +74,7 @@ export async function patchImprovement(
   const updates = valuesFromUpdate(input);
   addWideEventFields({ 'improvement.id': id, 'improvement.changed': Object.keys(updates) });
   if (Object.keys(updates).length === 0) return { kind: 'empty' };
-  const row = await updateImprovement(id, updates);
+  const row = await updateImprovement(id, updates, input.seen);
   if (row === null) return { kind: 'not-found' };
   return { kind: 'ok', improvement: await withTally(row, viewerMemberId) };
 }

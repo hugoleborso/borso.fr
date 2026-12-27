@@ -31,7 +31,7 @@ Each race test runs both writes against a real Postgres, and holds the first one
 8. A setlist entry that names a song already gone is refused, whether it is added alone, added in a batch or changed to that song. Nothing of the batch is written. Held by `setlists/setlist-entry.service.test.ts`, refuses a song that is gone whichever way it comes in, and writes nothing. An entry changed to a song while that song is being deleted keeps its former song, or goes with the song when the change came first. Held by `setlists/setlists.controller.test.ts`, refuses to change an entry to a song being deleted, and keeps its former song, and deletes an entry with the song it was just changed to.
 9. Removing several entries at once removes those still there and closes the gap. When none is there, the answer is not found. Held by `setlists/setlist-entry.service.test.ts`, removes the entries still there in one call, and closes the gap.
 10. Taking a score off a song that is gone is accepted, because the result is the one asked for. Held by `setlists/voting.controller.test.ts`, takes the score off a song that is gone without a refusal.
-11. An announcement that changes nothing is refused as `empty-update`. It answered 500 before (measured on 2026-12-27). Held by `concert-registrations/concert-registrations.controller.test.ts`, refuses an announcement that changes nothing, and names the concert on the wide event.
+11. An announcement that changes nothing is refused as `empty-update`, even when it names what its author saw. It answered 500 before (measured on 2026-12-27). Held by `concert-registrations/concert-registrations.controller.test.ts`, refuses an announcement that sends $sent, and names the concert on the wide event.
 
 ### On the phone
 
@@ -92,7 +92,7 @@ The first count proves little today, because the table holds no vote at all.
 
 ## Out of scope
 
-- Two members who change the same field at once: the last one wins, as in [the spec of the waiting changes](../../writes-survive-the-network/spec/spec.md).
+- Two members who change the same field at once: the later one is refused, by behaviours 13 to 22 of [the changes merged across members](../../source-tracks-merged-across-members/spec/spec.md).
 - An audience vote for a song deleted during the round. It stays, and only the setlist entry is prevented.
 
 ## Decided after the go

@@ -10,6 +10,7 @@ import { ghPrCreate } from './checks/gh-pr-create.core.ts';
 import {
   knowledgeTriggersAfterTool,
   knowledgeTriggersBeforeTool,
+  knowledgeTriggersOnChangedFiles,
   knowledgeTriggersOnFailure,
 } from './checks/knowledge-triggers.core.ts';
 import { lintWrite } from './checks/lint-write.core.ts';
@@ -76,11 +77,12 @@ export const CHECKS_BY_EVENT: Readonly<Record<HookEvent, readonly Check[]>> = {
     lintWrite,
     unfinishedChecksAreNoVerdict,
     knowledgeTriggersAfterTool,
+    knowledgeTriggersOnChangedFiles,
     notificationGetsNoReply,
     screenshotPageHealth,
     screenFits,
   ],
-  PostToolUseFailure: [knowledgeTriggersOnFailure],
+  PostToolUseFailure: [knowledgeTriggersOnFailure, knowledgeTriggersOnChangedFiles],
   Stop: [screensShown],
   SessionStart: [sessionStart, sessionEnv],
 };

@@ -402,6 +402,49 @@ describe('songs tools (back-e2e)', () => {
     ]);
   });
 
+  it('merges the source tracks an assistant saves with the list it read, and refuses a second order', async () => {
+    const band = await prepareAssistantBand();
+    const [first, second, third] = ['1', '2', '3'].map((deezerTrackId) => ({
+      deezerTrackId,
+      title: `Track ${deezerTrackId}`,
+    }));
+    const created = createdSchema.parse(
+      (
+        await callTool(band.assistant, 'save_song', {
+          title: 'Pragma Struck',
+          status: 'idea',
+          sourceTracks: [first, second],
+        })
+      ).body,
+    );
+    const readStoredIds = async () =>
+      z
+        .array(z.looseObject({ deezerTrackId: z.string() }))
+        .parse(JSON.parse((await readSongRow(created.id))?.sourceTracks ?? 'null'))
+        .map((track) => track.deezerTrackId);
+    await callTool(band.assistant, 'save_song', {
+      song: 'Pragma Struck',
+      sourceTracks: [first, second, third],
+    });
+
+    const merged = await callTool(band.assistant, 'save_song', {
+      song: 'Pragma Struck',
+      sourceTracks: [second, first],
+      sourceTracksSeen: ['1', '2'],
+    });
+    const afterMerge = await readStoredIds();
+    const refused = await callTool(band.assistant, 'save_song', {
+      song: 'Pragma Struck',
+      sourceTracks: [third, second, first],
+      sourceTracksSeen: ['1', '2', '3'],
+    });
+
+    expect(merged).toEqual({ isError: false, body: { id: created.id, updated: ['sourceTracks'] } });
+    expect(afterMerge).toEqual(['2', '3', '1']);
+    expect(refused).toEqual({ isError: true, body: { error: 'source-tracks-conflict' } });
+    expect(await readStoredIds()).toEqual(['2', '3', '1']);
+  });
+
   it('names the version of a source track after its title', async () => {
     const band = await prepareAssistantBand();
     const created = createdSchema.parse(

@@ -20,6 +20,7 @@ describe('describeToldRefusal', () => {
       key: 'key-1',
       refusedAt: 2,
       deleted: null,
+      name: null,
       root: 'songs',
       createdId: undefined,
       isDeletion: false,

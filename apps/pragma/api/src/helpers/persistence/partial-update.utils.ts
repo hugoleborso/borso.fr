@@ -1,4 +1,6 @@
+import { listWrittenFields } from './seen-change.core';
+
 // @FollowsBlueprint schema-refine-pure-helper
 export function hasAnyField(update: object): boolean {
-  return Object.values(update).some((value) => value !== undefined);
+  return listWrittenFields(update).length > 0;
 }

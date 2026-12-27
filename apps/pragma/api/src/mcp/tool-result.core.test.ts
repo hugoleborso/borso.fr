@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { ChangeConflictError } from '../helpers/persistence/seen-change.core';
 import { ToolRefusedError } from './tool-refusal.core';
 import {
+  describeChangeConflict,
   selectFailureCode,
   selectThrownRefusal,
   selectToolOutcome,
@@ -89,5 +91,17 @@ describe('selectThrownRefusal', () => {
 
   it('answers nothing for any other thrown value', () => {
     expect(selectThrownRefusal(new RangeError('boom'))).toBeNull();
+  });
+});
+
+describe('describeChangeConflict', () => {
+  it('names the fields of a change its author did not see, as the wide event reads them', () => {
+    expect(describeChangeConflict(new ChangeConflictError(['artist', 'notes']))).toEqual({
+      'change.conflicting_fields': ['artist', 'notes'],
+    });
+  });
+
+  it('names nothing for any other thrown value', () => {
+    expect(describeChangeConflict(new ToolRefusedError({ error: 'song-not-found' }))).toEqual({});
   });
 });

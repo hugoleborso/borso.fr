@@ -218,8 +218,13 @@ export function readBand(): Band {
   return opened;
 }
 
-export function changeBand(request: BandChangeName, show: () => void, input?: unknown): BandChange {
-  return readBand().changes.change({ request, show, input });
+export function changeBand(
+  request: BandChangeName,
+  show: () => void,
+  input?: unknown,
+  about?: NamedRow,
+): BandChange {
+  return readBand().changes.change({ request, show, input, about });
 }
 
 export function askBand(request: BandChangeName, about: NamedRow, input: unknown): BandChange {

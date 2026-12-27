@@ -1,6 +1,8 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
+
 import {
   masteryDefaultTable,
   masteryOverrideTable,
@@ -24,6 +26,8 @@ export interface MasteryScoreChangeRow extends MasteryOverrideRow {
   changedAt: Date;
 }
 
+const NO_SCORE = { score: null };
+
 // @FollowsBlueprint repository-query
 export async function listMasteryDefaults(): Promise<MasteryDefaultRow[]> {
   const database = getDatabase();
@@ -37,15 +41,42 @@ export async function listMasteryDefaults(): Promise<MasteryDefaultRow[]> {
 }
 
 // @FollowsBlueprint repository-idempotent-upsert
-export async function upsertMasteryDefault(row: MasteryDefaultRow): Promise<void> {
-  const database = getDatabase();
-  await database
-    .insert(masteryDefaultTable)
-    .values(row)
-    .onConflictDoUpdate({
-      target: [masteryDefaultTable.memberId, masteryDefaultTable.instrumentId],
-      set: { score: row.score },
-    });
+export async function upsertMasteryDefault(
+  row: MasteryDefaultRow,
+  seen?: SeenValues,
+): Promise<void> {
+  await getDatabase().transaction(async (transaction) => {
+    const claimStored = async () =>
+      await transaction
+        .update(masteryDefaultTable)
+        .set({ score: sql`${masteryDefaultTable.score}` })
+        .where(
+          and(
+            eq(masteryDefaultTable.memberId, row.memberId),
+            eq(masteryDefaultTable.instrumentId, row.instrumentId),
+          ),
+        )
+        .returning({ score: masteryDefaultTable.score });
+    let [stored] = await claimStored();
+    if (stored === undefined) {
+      refuseUnseenChange(seen, row, NO_SCORE);
+      const first = await transaction
+        .insert(masteryDefaultTable)
+        .values(row)
+        .onConflictDoNothing()
+        .returning({ score: masteryDefaultTable.score });
+      if (first.length > 0) return;
+      [stored] = await claimStored();
+    }
+    refuseUnseenChange(seen, row, stored ?? NO_SCORE);
+    await transaction
+      .insert(masteryDefaultTable)
+      .values(row)
+      .onConflictDoUpdate({
+        target: [masteryDefaultTable.memberId, masteryDefaultTable.instrumentId],
+        set: { score: row.score },
+      });
+  });
 }
 
 export async function deleteMasteryDefault(
@@ -128,20 +159,48 @@ export async function listScoreChangesForSong(songId: string): Promise<MasterySc
 export async function upsertMasteryOverride(
   row: MasteryOverrideRow,
   changedAt: Date,
+  seen?: SeenValues,
 ): Promise<void> {
   const database = getDatabase();
   await database.transaction(async (transaction) => {
-    await transaction
-      .insert(masteryOverrideTable)
-      .values(row)
-      .onConflictDoUpdate({
-        target: [
-          masteryOverrideTable.memberId,
-          masteryOverrideTable.instrumentId,
-          masteryOverrideTable.songId,
-        ],
-        set: { score: row.score },
-      });
+    const claimStored = async () =>
+      await transaction
+        .update(masteryOverrideTable)
+        .set({ score: sql`${masteryOverrideTable.score}` })
+        .where(
+          and(
+            eq(masteryOverrideTable.memberId, row.memberId),
+            eq(masteryOverrideTable.instrumentId, row.instrumentId),
+            eq(masteryOverrideTable.songId, row.songId),
+          ),
+        )
+        .returning({ score: masteryOverrideTable.score });
+    let [stored] = await claimStored();
+    let isWritten = false;
+    if (stored === undefined) {
+      refuseUnseenChange(seen, row, NO_SCORE);
+      const first = await transaction
+        .insert(masteryOverrideTable)
+        .values(row)
+        .onConflictDoNothing()
+        .returning({ score: masteryOverrideTable.score });
+      isWritten = first.length > 0;
+      if (!isWritten) [stored] = await claimStored();
+    }
+    if (!isWritten) {
+      refuseUnseenChange(seen, row, stored ?? NO_SCORE);
+      await transaction
+        .insert(masteryOverrideTable)
+        .values(row)
+        .onConflictDoUpdate({
+          target: [
+            masteryOverrideTable.memberId,
+            masteryOverrideTable.instrumentId,
+            masteryOverrideTable.songId,
+          ],
+          set: { score: row.score },
+        });
+    }
     await transaction.insert(masteryScoreChangeTable).values({ ...row, changedAt });
   });
 }

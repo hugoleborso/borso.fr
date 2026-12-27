@@ -12,4 +12,9 @@ describe('a partial update', () => {
     expect(hasAnyField({})).toBe(false);
     expect(hasAnyField({ note: undefined })).toBe(false);
   });
+
+  it('changes nothing when it only names what its author saw', () => {
+    expect(hasAnyField({ seen: { note: 'Intro' } })).toBe(false);
+    expect(hasAnyField({ seen: { note: 'Intro' }, note: 'Outro' })).toBe(true);
+  });
 });

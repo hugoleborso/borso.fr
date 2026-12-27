@@ -129,7 +129,7 @@ export async function patchTask(id: string, input: TaskUpdateInput): Promise<Tas
   return await runInOneTaskTransaction(async (executor): Promise<TaskWriteOutcome> => {
     const refusal = await findLinkRefusalWithin(executor, updates);
     if (refusal !== null) return refusal;
-    const task = await updateTaskWithin(executor, id, updates);
+    const task = await updateTaskWithin(executor, id, updates, input.seen);
     if (task === null) return { kind: 'not-found' };
     return { kind: 'ok', task };
   });
@@ -162,6 +162,7 @@ export async function detachTasksOfSessionBeingDeleted(
 }
 
 export {
+  buildSeenUpdate,
   confirmUpdate,
   defineDeletion,
   defineTool,

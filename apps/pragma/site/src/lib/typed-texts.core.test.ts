@@ -53,6 +53,25 @@ describe('listTypedTexts', () => {
     expect(listTypedTexts({ youtubeVideoId: null })).toEqual([]);
   });
 
+  it('shows nothing of a source track, which a member picks in a search', () => {
+    const picked = {
+      deezerTrackId: '92719900',
+      title: 'Thunderstruck',
+      artist: 'AC/DC',
+      isrcs: ['AUAP09000014'],
+      spotifyTrackId: '57bgtoPSgt236HzfBOd8kj',
+      spotifyCheckedAt: '2026-12-26T10:00:00.000Z',
+    };
+    const reordered = { sourceTracks: [picked, { ...picked, title: 'Highway to Hell' }] };
+    expect(listTypedTexts(reordered)).toEqual([]);
+    expect(listTypedTexts({ ...reordered, notes: 'Slow' })).toEqual(['Slow']);
+  });
+
+  it('shows no field it does not know as typed, whatever it holds', () => {
+    const unknown = { spotifyCheckedAt: '2026-12-26T10:00:00.000Z', addedLater: { title: 'T' } };
+    expect(listTypedTexts(unknown)).toEqual([]);
+  });
+
   it.each([[null], [undefined], [3], [{ title: '  ' }], [[]]])('finds nothing in %j', (value) => {
     expect(listTypedTexts(value)).toEqual([]);
   });

@@ -8,7 +8,7 @@ import { NetworkDropError } from '../read-batch.core';
 import { selectWrittenRootsBehind } from '../queries/query-read-roots.core';
 import { canAnswerEndedSession, isEndedSessionBody } from '../session-end.core';
 import { type BandAlert, isOverdue, selectRefusalAlert } from './band-alert.core';
-import type { OpenedCollections } from './band-collections.setup';
+import type { BandCollections, OpenedCollections } from './band-collections.setup';
 import { readBandListName } from './band-lists.core';
 import { readFromNow } from './confirmed-changes.utils';
 import {
@@ -44,9 +44,12 @@ export interface ChangeAnswer {
   readonly json: () => Promise<unknown>;
 }
 
+export type ChangeSeenAgain = Pick<ChangeToSend, 'mutations' | 'input'>;
+
 export interface BandChangeRequest {
   readonly written: ApiRoot | ((input: unknown) => string | null);
   readonly send: (change: ChangeToSend) => Promise<ChangeAnswer>;
+  readonly seeNow?: (change: ChangeSeenAgain, held: BandCollections) => unknown;
   readonly movesMoreRowsOf?: readonly BandCollectionName[];
 }
 

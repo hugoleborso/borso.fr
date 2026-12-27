@@ -490,7 +490,7 @@ Seen on PR #507's sweep (2026-12-16).
 
 Each line was logged by a visual validator at the place named, and the sweep did not run it again.
 
-- `agent-browser wait '<selector>'` timed out at 25 s while the element was already there. It happened with `[role=tab]` on the 3L home page and with `.leaflet-drag-target` in the `phone` session, where an `eval` in the same session read the class. Poll with an `eval` script instead.
+- `agent-browser wait '<selector>'` timed out at 25 s while the element was already there. It happened with `[role=tab]` on the 3L home page and with `.leaflet-drag-target` in the `phone` session, where an `eval` in the same session read the class. Poll with an `eval` script instead. One cause is known: `wait` looks at the first match only. `wait 'section li'` waited on a 0 x 0 row of a hidden view while the list was drawn (PR #604). Name the visible container in the selector.
 - `agent-browser fill <ref> ""` printed `Done` and left the input's value in place. `press Control+a` then `press Backspace` cleared it.
 - `agent-browser find role button click --name <text>` printed `Done` with no button of that name. The page changed language anyway, so read the page state rather than the exit line.
 - `agent-browser click 'text=AERIAL'` found nothing while the snapshot named the button AERIAL. A loop over basemaps then ran on the one already shown. Click through snapshot refs.

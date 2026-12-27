@@ -23,6 +23,7 @@ import {
 import type { DatabaseExecutor } from '../database/client';
 import { didClaimSongWithin } from '../songs/songs.service';
 import { didClaimEverySongWithin } from './setlist-entry.service';
+import type { SeenValues } from '../helpers/persistence/seen-change.core';
 import {
   deleteVoteWithin,
   listAllVotes,
@@ -85,16 +86,18 @@ export async function setVoteStatus(params: {
   readonly setlistId: string;
   readonly status?: 'voting' | 'locked' | undefined;
   readonly targetSongCount: number | null;
+  readonly seen?: SeenValues | undefined;
 }): Promise<VoteStatusOutcome> {
   addWideEventFields({
     'setlist.id': params.setlistId,
     'vote.status': params.status,
     'vote.target_songs': params.targetSongCount,
   });
-  const updated = await updateVoteSettings(params.setlistId, {
-    status: params.status,
-    targetSongCount: params.targetSongCount ?? undefined,
-  });
+  const updated = await updateVoteSettings(
+    params.setlistId,
+    { status: params.status, targetSongCount: params.targetSongCount ?? undefined },
+    params.seen,
+  );
   return STATUS_OUTCOME_BY_WRITE[selectWriteOutcome(updated)];
 }
 

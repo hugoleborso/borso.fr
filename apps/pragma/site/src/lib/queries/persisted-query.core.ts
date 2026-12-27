@@ -38,11 +38,11 @@ type KeptQuery = DehydratedState['queries'][number];
 const keptRowsSchema = z.looseObject({ rows: z.array(z.looseObject({})) });
 
 // @FollowsBlueprint core-projection
-export function fillKeptSongs({ queryKey, state }: PersistableQuery): unknown {
-  if (readBandListName(queryKey) !== 'songs') return state.data;
+export function fillKeptRows({ queryKey, state }: PersistableQuery): unknown {
+  const name = readBandListName(queryKey);
   const kept = keptRowsSchema.safeParse(state.data);
-  if (!kept.success) return state.data;
-  return { ...kept.data, rows: kept.data.rows.map((row) => fillFieldsAddedSince('songs', row)) };
+  if (name === null || !kept.success) return state.data;
+  return { ...kept.data, rows: kept.data.rows.map((row) => fillFieldsAddedSince(name, row)) };
 }
 
 function reopenQuery(query: KeptQuery, isSameBuild: boolean): KeptQuery {
@@ -51,7 +51,7 @@ function reopenQuery(query: KeptQuery, isSameBuild: boolean): KeptQuery {
     ...query,
     state: {
       ...state,
-      data: fillKeptSongs(query),
+      data: fillKeptRows(query),
       status: 'success',
       error: null,
       errorUpdateCount: 0,

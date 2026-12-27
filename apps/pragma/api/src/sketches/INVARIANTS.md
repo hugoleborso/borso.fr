@@ -23,6 +23,9 @@ Held by: `sketches.controller.test.ts` › deletes a lane with its clips and kee
 Held by: `sketches.controller.test.ts` › leaves no orphan clip when its lane is deleted while it is placed
 - A clip moved off its lane while that lane is deleted is never left on it.
 Held by: `sketches.controller.test.ts` › leaves no orphan clip when it is moved off its lane while that lane is deleted
+- When two members type over one field of one lane they both saw, the later one is
+  refused and its author is told. The stored value stays as it is.
+Held by: `test/two-changes-to-one-row.test.ts` › refuses the later of two changes of one field, whichever arrives first, and leaves the stored value
 
 ## Sketch clip
 
@@ -37,3 +40,9 @@ Held by: `sketches.controller.test.ts` › refuses a placement whose clip id is 
 Held by: `sketches.controller.test.ts` › holds a move in time and a move onto another lane made by two members
 - Two moves of one clip at the same moment leave it at one of the two places.
 Held by: `sketches.controller.test.ts` › leaves the clip at one of two moves sent at the same moment
+- When two members type over one field of one clip they both saw, the later one is
+  refused and its author is told. The stored value stays as it is.
+Held by: `test/two-changes-to-one-row.test.ts` › refuses the later of two changes of one field, whichever arrives first, and leaves the stored value
+- Two members who change two different fields of one clip both keep their change,
+  whichever arrives first.
+Held by: `test/two-changes-to-one-row.test.ts` › keeps both changes of two different fields of $route, whichever arrives first

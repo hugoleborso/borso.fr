@@ -1,9 +1,11 @@
 import type { BandCollectionName } from '@domain/read-group.core';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   type BandDescription,
   describeMutations,
   describeNewChange,
+  forgetWhatWasSeen,
+  nameWhatIsSeenNow,
   type KeptMutation,
   listThings,
   nameSubject,
@@ -12,6 +14,7 @@ import {
   readRefusedChanges,
   type RefusedChange,
   selectAnsweredFields,
+  selectCarriedChanges,
   selectReplacedRefusals,
 } from './refused-changes.core';
 
@@ -219,5 +222,74 @@ describe('nameSubject', () => {
       BAND,
     );
     expect(nameSubject(things, 'Karma').map(({ name }) => name)).toEqual(['Karma', 'Creep']);
+  });
+});
+
+describe('selectCarriedChanges', () => {
+  const carried = { id: 'song-3', title: 'Zombie' };
+  const insert = {
+    collection: 'songs' as const,
+    type: 'insert' as const,
+    key: 'song-3',
+    original: {},
+    modified: carried,
+    changes: carried,
+  };
+  const kept = [insert];
+  const redraw = (key: string, collection: string) => ({
+    type: 'insert',
+    key,
+    original: {},
+    modified: { sourceTracks: [], ...carried },
+    changes: { sourceTracks: [], ...carried },
+    collection: { id: collection },
+  });
+
+  it('keeps of a change shown again the fields its first send carried, in their order', () => {
+    const changes = selectCarriedChanges(redraw('song-3', 'songs'), kept);
+    expect(JSON.stringify(changes)).toBe(JSON.stringify(carried));
+  });
+
+  it('keeps the field an update had before the change, and every field of a row it never kept', () => {
+    const update = [{ ...insert, type: 'update' as const, original: { sourceTracks: [] } }];
+    const whole = { sourceTracks: [], ...carried };
+    expect(selectCarriedChanges(redraw('song-3', 'songs'), update)).toEqual(whole);
+    expect(selectCarriedChanges(redraw('song-4', 'songs'), kept)).toEqual(whole);
+    expect(selectCarriedChanges(redraw('song-3', 'tasks'), kept)).toEqual(whole);
+  });
+});
+
+describe('forgetWhatWasSeen', () => {
+  it('drops what a change saw when it is sent again, and keeps the rest of what it carries', () => {
+    const input = { body: { artist: 'Ohm' }, seen: { artist: 'Volt' } };
+    expect(forgetWhatWasSeen(input)).toEqual({ body: { artist: 'Ohm' } });
+    expect(forgetWhatWasSeen({ setlistId: 'set-1' })).toEqual({ setlistId: 'set-1' });
+  });
+
+  it.each([undefined, null, true, 'seen'])('leaves %s as it is', (input) => {
+    expect(forgetWhatWasSeen(input)).toBe(input);
+  });
+});
+
+describe('nameWhatIsSeenNow', () => {
+  it('names again, from what the phone holds, what a change sent again carries as seen', () => {
+    const input = { setlistId: 'set-1', entryIds: ['b', 'a'], seen: { entryIdsSeen: ['a', 'b'] } };
+    const typed = { setlistId: 'set-1', entryIds: ['b', 'a'] };
+    const seeNow = vi.fn(() => ({ entryIdsSeen: ['a', 'c', 'b'] }));
+    expect(nameWhatIsSeenNow(input, seeNow)).toEqual({
+      ...typed,
+      seen: { entryIdsSeen: ['a', 'c', 'b'] },
+    });
+    expect(seeNow).toHaveBeenCalledExactlyOnceWith(typed);
+    expect(nameWhatIsSeenNow(typed, () => 'held')).toEqual({ ...typed, seen: 'held' });
+  });
+
+  it('drops what was seen of a request that names nothing the phone holds', () => {
+    const input = { body: { artist: 'Ohm' }, seen: { artist: 'Volt' } };
+    expect(nameWhatIsSeenNow(input, undefined)).toEqual({ body: { artist: 'Ohm' } });
+  });
+
+  it.each([undefined, null, true, 'seen'])('leaves %s as it is', (input) => {
+    expect(nameWhatIsSeenNow(input, () => 'held')).toBe(input);
   });
 });

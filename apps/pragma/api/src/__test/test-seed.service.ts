@@ -139,10 +139,9 @@ async function seedMembers(
       password: SEED_ADMIN_PASSWORD,
       now: new Date(),
     });
-    await assignInstrumentsToMember(
-      member.id,
-      selectInstrumentIds(seed.instrumentNames, instrumentIdByName),
-    );
+    await assignInstrumentsToMember(member.id, {
+      instrumentIds: selectInstrumentIds(seed.instrumentNames, instrumentIdByName),
+    });
   }
   return memberIdByName;
 }
@@ -234,7 +233,7 @@ async function seedConcertSetlist(songIds: readonly string[], actor: WriteActor)
 async function seedTransitionComment(songIds: readonly string[], actor: WriteActor): Promise<void> {
   const [, songB, songC] = songIds;
   if (songB === undefined || songC === undefined) return;
-  await saveTransitionComment(songB, songC, SEED_TRANSITION_COMMENT, actor);
+  await saveTransitionComment(songB, songC, { comment: SEED_TRANSITION_COMMENT }, actor);
 }
 
 export async function seedPreviewFixture(now: Date, feedOrigin: string): Promise<SeedSummary> {

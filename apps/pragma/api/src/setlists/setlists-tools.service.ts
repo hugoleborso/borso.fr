@@ -37,6 +37,7 @@ import {
   type ReorderRequest,
   type BreakToolRequest,
   selectBreakToolAction,
+  type ReorderReferences,
 } from './setlist-tool.core';
 import type { SetlistSummary } from './setlists.core';
 import { findSetlistById, listSetlists, listSetlistsOfSession } from './setlists.repository';
@@ -59,7 +60,7 @@ import type { SetlistEntryPersistedUpdate } from './setlists.schema';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { resolveSessionId } from '../sessions/sessions.service';
-export { defineDeletion, type ToolActor } from '../mcp/mcp.service';
+export { buildSeenUpdate, defineDeletion, type ToolActor } from '../mcp/mcp.service';
 export { resolveSongIds } from '../songs/songs.service';
 
 export async function resolveSetlistId(reference: string): Promise<string> {
@@ -162,12 +163,6 @@ export async function resolveEntryId(setlistId: string, reference: string): Prom
   return entryId ?? reference;
 }
 
-export interface ReorderReferences {
-  readonly order?: readonly string[] | undefined;
-  readonly move?: { readonly entry: string; readonly position: number } | undefined;
-  readonly swap?: readonly string[] | undefined;
-}
-
 async function resolveReorderRequest(
   setlistId: string,
   references: ReorderReferences,
@@ -195,9 +190,11 @@ export async function reorderEntriesForTool(
 ): Promise<ToolReorderResult> {
   const request = await resolveReorderRequest(setlistId, references);
   const currentIds = (await listEntries(setlistId)).map((entry) => entry.id);
-  const entryIds = planEntryOrder(currentIds, request);
+  const entryIdsSeen =
+    references.entryIdsSeen && (await resolveEntryIds(setlistId, references.entryIdsSeen));
+  const entryIds = planEntryOrder(entryIdsSeen ?? currentIds, request);
   if (entryIds === null) return { kind: 'empty' };
-  return await reorderEntries(setlistId, entryIds, actor);
+  return await reorderEntries(setlistId, { entryIds: [...entryIds], entryIdsSeen }, actor);
 }
 
 export async function readEntryTitlesInOrder(setlistId: string): Promise<string[]> {

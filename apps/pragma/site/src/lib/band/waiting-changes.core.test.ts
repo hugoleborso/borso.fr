@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { FIELDS_ADDED_SINCE_KEPT } from './band-lists.core';
 import { countWaiting, fillStoredChange, readStoredChange } from './waiting-changes.core';
 
 const KNOWN = new Set(['songs']);
@@ -66,6 +67,16 @@ describe('fillStoredChange', () => {
       ],
     });
   });
+
+  it.each(Object.entries(FIELDS_ADDED_SINCE_KEPT))(
+    'gives a row of %s changed before them every field the list gained since',
+    (collectionId, added) => {
+      const text = store({ mutations: [{ collectionId, modified: { id: 'kept' } }] });
+      expect(JSON.parse(fillStoredChange(text))).toMatchObject({
+        mutations: [{ collectionId, modified: { ...added(), id: 'kept' } }],
+      });
+    },
+  );
 
   it.each([
     ['is no JSON', '{'],

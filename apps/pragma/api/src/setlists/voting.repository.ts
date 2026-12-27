@@ -1,5 +1,7 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
+import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
+
 import {
   setlistBreakTable,
   setlistEntryTable,
@@ -145,12 +147,20 @@ export interface VoteSettings {
 export async function updateVoteSettings(
   setlistId: string,
   settings: VoteSettings,
+  seen?: SeenValues,
 ): Promise<number> {
-  const database = getDatabase();
-  const updated = await database
-    .update(setlistTable)
-    .set(settings)
-    .where(eq(setlistTable.id, setlistId))
-    .returning({ id: setlistTable.id });
-  return updated.length;
+  return await getDatabase().transaction(async (executor) => {
+    const [stored] = await executor
+      .update(setlistTable)
+      .set({ name: sql`${setlistTable.name}` })
+      .where(eq(setlistTable.id, setlistId))
+      .returning({ status: setlistTable.status, targetSongCount: setlistTable.targetSongCount });
+    refuseUnseenChange(seen, settings, stored ?? {});
+    const updated = await executor
+      .update(setlistTable)
+      .set(settings)
+      .where(eq(setlistTable.id, setlistId))
+      .returning({ id: setlistTable.id });
+    return updated.length;
+  });
 }

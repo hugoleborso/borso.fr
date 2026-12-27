@@ -84,7 +84,7 @@ describe('the entries of a setlist', () => {
       kind: 'not-found',
     });
     await expect(removeEntriesAndCompact(GONE_ID, [entryId], actor)).resolves.toBe('not-found');
-    await expect(reorderEntries(GONE_ID, [entryId], actor)).resolves.toStrictEqual({
+    await expect(reorderEntries(GONE_ID, { entryIds: [entryId] }, actor)).resolves.toStrictEqual({
       kind: 'not-found',
     });
     await expect(patchEntry(GONE_ID, entryId, { notes: 'x' }, actor)).resolves.toStrictEqual({
