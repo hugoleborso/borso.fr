@@ -1017,6 +1017,20 @@ describe('a write the network refuses', () => {
     expect(screen.queryByRole('alert')).toBeNull();
   });
 
+  it('blames the server in the punch dialog, and never the runner, when a punch fails on it', async () => {
+    openWithoutNetworkForWrites('/', RACE_DAY);
+    const answerRead = globalThis.fetch;
+    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) =>
+      init?.method === 'POST'
+        ? Response.json({ error: 'internal' }, { status: 500 })
+        : answerRead(input, init),
+    );
+    await tap(french.live.focus.punch);
+    await tap(french['self-punch']['confirm-action']);
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(await dialog.findByText(french['self-punch'].interrupted)).toBeDefined();
+  });
+
   it('shows one failure at a time to an organiser, the latest', async () => {
     const loseNetwork = openWithoutNetworkForWrites('/admin', {
       ...RACE_DAY,
