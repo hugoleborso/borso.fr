@@ -19,7 +19,10 @@ const HIDDEN_CONTROLS = `(() => {
     const { left, right, top, bottom, width, height } = control.getBoundingClientRect();
     if (width < 8 || height < 8) return [];
     const style = getComputedStyle(control);
-    const curveOf = (corner) => [width, height].map((side) => (style['border' + corner + 'Radius'].endsWith('%') ? side / 100 : 1) * parseFloat(style['border' + corner + 'Radius']) || 1);
+    const curveOf = (corner) => {
+      const radii = style['border' + corner + 'Radius'].split(' ');
+      return [[width, radii[0]], [height, radii.at(-1)]].map(([side, radius]) => (radius.endsWith('%') ? side / 100 : 1) * parseFloat(radius) || 1);
+    };
     const [topLeft, topRight, bottomLeft, bottomRight] = ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].map(curveOf);
     const shrink = Math.min(1, width / (topLeft[0] + topRight[0]), width / (bottomLeft[0] + bottomRight[0]), height / (topLeft[1] + bottomLeft[1]), height / (topRight[1] + bottomRight[1]));
     const isOutsideTheCurve = (x, y) => [[topLeft, x - left, y - top], [topRight, right - x, y - top], [bottomLeft, x - left, bottom - y], [bottomRight, right - x, bottom - y]].some(([curve, fromSide, fromEdge]) => {

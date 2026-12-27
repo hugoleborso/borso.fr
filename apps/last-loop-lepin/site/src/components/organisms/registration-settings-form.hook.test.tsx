@@ -215,7 +215,8 @@ describe('two organisers who change one edition', () => {
     answers.length = 0;
     vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
       if ((init?.method ?? 'GET') !== 'GET') {
-        sent.push(await new Request('http://localhost', init).json());
+        const body = await new Request('http://localhost', init).text();
+        sent.push(body === '' ? null : JSON.parse(body));
         const answer = answers.shift();
         if (answer === undefined) throw new TypeError('Failed to fetch');
         return answer();
@@ -372,7 +373,7 @@ describe('two organisers who change one edition', () => {
     expect(await screen.findByRole('button', { name: setup['update-action'] })).toBeDefined();
   });
 
-  it('opens the first edition once it is created', async () => {
+  it('opens the first edition once it is created, then the one the server names', async () => {
     server.edition = null;
     render(
       <QueryClientProvider client={queryClient}>
@@ -386,6 +387,12 @@ describe('two organisers who change one edition', () => {
     server.edition = created;
     submitTheCreation();
     expect(await screen.findByRole('button', { name: setup['update-action'] })).toBeDefined();
+
+    vi.stubGlobal('confirm', () => true);
+    answerNext({ currentEdition: { ...EDITION, slug: 'lepin-2028', displayName: 'Lépin 2028' } });
+    await tap(setup.delete);
+    await untilField(setup.name, 'Lépin 2028');
+    expect(screen.getByRole('button', { name: setup['update-action'] })).toBeDefined();
   });
 
   it('moves to the edition the server names once the race is finished', async () => {

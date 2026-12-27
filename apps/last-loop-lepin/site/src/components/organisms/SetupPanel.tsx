@@ -28,8 +28,12 @@ export function SetupPanel({ currentEdition, locale, now, onFailureChange }: Set
   const [firstCreatedSlug, setFirstCreatedSlug] = useState<string | null>(null);
   const isLeftEmpty = currentEdition === null && view === 'current';
   if (isLeftEmpty) setView('new');
-  const isCurrentShown =
-    currentEdition !== null && (view === 'current' || currentEdition.slug === firstCreatedSlug);
+  const isFirstCreated = firstCreatedSlug !== null && currentEdition?.slug === firstCreatedSlug;
+  if (isFirstCreated) {
+    setView('current');
+    setFirstCreatedSlug(null);
+  }
+  const isCurrentShown = currentEdition !== null && view === 'current';
   return (
     <>
       <Show when={currentEdition !== null}>
