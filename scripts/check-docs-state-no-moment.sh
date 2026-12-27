@@ -16,7 +16,7 @@ MOMENT='(has|have|had) (never|not( yet)?) (been )?(run|tried|tested|used|execute
 DOCUMENTS=(CLAUDE.md ':(glob).claude/**/*.md' ':(glob)apps/*/*.md' ':(glob)apps/**/INVARIANTS.md'
   ':(glob)docs/*.md' docs/architecture docs/adr docs/knowledge docs/operator-backlog docs/standards
   ':(glob)docs/features/**/spec/**' ':(glob)docs/features/**/plan/**'
-  ':(exclude).claude/skills/impeccable')
+  ':(exclude).claude/skills/impeccable' ':(exclude).claude/skills/humanizer/SKILL.md')
 
 found="$(git ls-files -z -- "${DOCUMENTS[@]}" | xargs -0 grep -niE "$MOMENT" -- /dev/null |
   sed -E 's/`[^`]*`//g; s/"[^"]*"//g; s/“[^”]*”//g' | grep -iE "$MOMENT" || true)"

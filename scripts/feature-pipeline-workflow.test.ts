@@ -118,7 +118,9 @@ function answerByDefault(label: string, count: number): Answer {
       findings: [],
     });
   }
-  if (label.startsWith('open-pr')) return finish({ url: 'https://github.com/o/r/pull/1' });
+  if (label.startsWith('open-pr')) {
+    return finish({ url: 'https://github.com/o/r/pull/1' });
+  }
   return undefined;
 }
 
@@ -182,7 +184,10 @@ describe('the feature-pipeline workflow script', () => {
       }),
     });
 
-    expect(run.outcome).toEqual({ outcome: 'pr-opened', url: 'https://github.com/o/r/pull/1' });
+    expect(run.outcome).toEqual({
+      outcome: 'pr-opened',
+      url: 'https://github.com/o/r/pull/1',
+    });
     expect(run.labels).toEqual([
       'start',
       'technical-conception-01',
@@ -290,7 +295,7 @@ describe('the feature-pipeline workflow script', () => {
     expect(find(closed, 'open-pr-01').prompt).not.toContain('row 34');
     expect(find(closed, 'open-pr-01').prompt).not.toContain('Question:');
     expect(asked.outcome).toEqual({
-      outcome: 'needs-human-input',
+      outcome: 'needs-decision',
       question: 'Still or not?',
       options: ['Still', 'Not'],
     });
@@ -403,14 +408,14 @@ describe('the feature-pipeline workflow script', () => {
     expect(find(run, 'open-pr-01').prompt).toContain('not-applicable');
   });
 
-  it('hands a FAIL on the second technical round to the operator, and never runs a third', async () => {
+  it('hands a FAIL on the second technical round to the main session, and never runs a third', async () => {
     const run = await replay(SPEC, {
       'technical-validation-01-record': fail('round-1.md'),
       'technical-validation-02-record': fail('round-2.md'),
     });
 
     expect(run.outcome).toEqual({
-      outcome: 'needs-operator',
+      outcome: 'needs-main-session',
       report: 'round-2.md',
       summary: 'blocking findings',
     });
@@ -427,7 +432,7 @@ describe('the feature-pipeline workflow script', () => {
       }),
     });
 
-    expect(run.outcome).toMatchObject({ outcome: 'needs-operator', report: 'round-1.md' });
+    expect(run.outcome).toMatchObject({ outcome: 'needs-main-session', report: 'round-1.md' });
     expect(run.labels).not.toContain('implementation-04');
   });
 
@@ -452,7 +457,7 @@ describe('the feature-pipeline workflow script', () => {
     expect(untouched.labels).not.toContain('technical-validation-02');
   });
 
-  it('hands the run to the operator when the review of the last changes fails, or never ends', async () => {
+  it('hands the run to the main session when the review of the last changes fails, or never ends', async () => {
     const visual = { 'visual-validation-01-record': fail('visual-1.md') };
     const finding = finish({ verdict: 'PASS', report: 'r.md', findings: ['B01'], sha: 's' });
     const failed = await replay(SPEC, {
@@ -465,8 +470,8 @@ describe('the feature-pipeline workflow script', () => {
       'technical-validation-03-record': finding,
     });
 
-    expect(failed.outcome).toMatchObject({ outcome: 'needs-operator', report: 'last.md' });
-    expect(endless.outcome).toMatchObject({ outcome: 'needs-operator', report: 'r.md' });
+    expect(failed.outcome).toMatchObject({ outcome: 'needs-main-session', report: 'last.md' });
+    expect(endless.outcome).toMatchObject({ outcome: 'needs-main-session', report: 'r.md' });
     expect(endless.labels).not.toContain('technical-validation-04');
     expect(endless.labels).not.toContain('open-pr-01');
   });
@@ -487,7 +492,7 @@ describe('the feature-pipeline workflow script', () => {
         slices: [],
         next: { kind: 'answer-needed', question: 'A or B?', options: ['A', 'B'] },
       },
-      { outcome: 'needs-human-input', question: 'A or B?', options: ['A', 'B'] },
+      { outcome: 'needs-decision', question: 'A or B?', options: ['A', 'B'] },
     ],
   ])('exits on %s', async (_shape, plan, outcome) => {
     const run = await replay(SPEC, { 'technical-conception-01': plan });
@@ -496,7 +501,21 @@ describe('the feature-pipeline workflow script', () => {
     expect(run.labels).not.toContain('implementation-01');
   });
 
-  it('lands the commits before it exits on a decision reserved for the operator', async () => {
+  it('lets an implementer add a library that passes the threshold, and stops it on a service or a secret', async () => {
+    const { prompt } = find(await replay(SPEC), 'implementation-01');
+
+    expect(prompt).toContain('A library the spec did not foresee does not stop you');
+    expect(prompt).toContain('docs/standards/13-dependencies.md');
+    expect(prompt).toContain('writes its ADR first: a new external service, a new secret');
+  });
+
+  it('starts no run on a spec whose success figure was never read', async () => {
+    expect(find(await replay(SPEC), 'start').prompt).toContain(
+      'its Success table holds a query, a baseline, a threshold and a delay',
+    );
+  });
+
+  it('lands the commits before it exits on a structural decision with no ADR', async () => {
     const run = await replay(SPEC, {
       'implementation-02': {
         status: 'blocked',
@@ -508,7 +527,7 @@ describe('the feature-pipeline workflow script', () => {
     });
 
     expect(run.outcome).toEqual({
-      outcome: 'needs-human-adr-ratification',
+      outcome: 'needs-adr',
       trigger: 'adr-trigger: a new external service',
       summary: 'needs a payment provider',
     });
@@ -560,23 +579,23 @@ describe('the feature-pipeline workflow script', () => {
       { start: { ...START, ready: false, reason: 'a perspective is open' } },
       1,
     ],
-  ])('asks the operator when it gets %s', async (_shape, args, answers, dispatched) => {
+  ])('refuses to start when it gets %s', async (_shape, args, answers, dispatched) => {
     const run = await replay(args, answers);
 
-    expect(run.outcome).toMatchObject({ outcome: 'needs-human-input' });
+    expect(run.outcome).toMatchObject({ outcome: 'spec-not-ready' });
     expect(run.dispatches).toHaveLength(dispatched);
   });
 
   it.each(['start', 'implementation-01', 'technical-validation-01-record', 'open-pr-01'])(
-    'hands the run to the operator when %s returns nothing',
+    'hands the run to the main session when %s returns nothing',
     async (label) => {
       expect((await replay(SPEC, { [label]: null })).outcome).toMatchObject({
-        outcome: 'needs-operator',
+        outcome: 'needs-main-session',
       });
     },
   );
 
-  it('hands a refused push to the operator with the message of the gate', async () => {
+  it('hands a refused push to the main session with the message of the gate', async () => {
     const run = await replay(SPEC, {
       'integrate-01': {
         status: 'failed',
@@ -588,7 +607,7 @@ describe('the feature-pipeline workflow script', () => {
     });
 
     expect(run.outcome).toEqual({
-      outcome: 'needs-operator',
+      outcome: 'needs-main-session',
       report: '',
       summary: 'pre-push: knip',
     });

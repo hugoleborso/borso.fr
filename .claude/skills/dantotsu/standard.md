@@ -16,7 +16,7 @@ section's checkpoints.
 | Letting a developer write a Dantotsu without reviewing it with them | The developer won't be able to spot their own misconceptions and will likely stop doing the exercise, as they won't get much out of it |
 | Stopping at just filling out the "Dantotsu form" | Developers will feel it's a waste of time and, to avoid hurting the tech lead's feelings, will say they don't have time for future sessions |
 | "It was just a careless mistake" | Dantotsu becomes a bureaucratic activity documenting flaws, which kills the motivation to become a better engineer, in addition to overlooking improvement potential. |
-| Using the user story name as the title or a title which doesn't spark curiosity | The piece is only read by the developer and the tech lead, so the learning doesn't spread beyond the team |
+| A title that tells a story ("The board that shrank at every offer") or names the user story, instead of the gap to the standard ("Archipel: the board is 700 px high under an offer instead of 824 px") | The reader cannot tell what was wrong, nor what right looks like, without opening the piece |
 | Presenting the issue from a technical rather than a user perspective | The developer doesn't focus on the value their code brings to the end user |
 | Investigating only a local bug without checking for similar cases in the codebase | Bugs aren't prevented from happening again elsewhere |
 | Limiting the analysis to purely technical aspects (when we should look especially at business misunderstandings) | The developer doesn't improve their business modeling skills and will likely introduce similar defects again |
@@ -47,30 +47,34 @@ vulnerabilities or performance issues)
 
 ### 2. Identify the Causal Chain
 
-Start from what the user saw and trace back the sequence of events
-inside the system.
+Trace the defect back through the machine until it shows what you did not
+know. The chain is a drawing, read from the symptom at the top down to the
+user's action, and five things make it one:
 
-Look for the first point where the behavior doesn't match
-expectations.
-
-If you need to look at the code of one of your dependencies, do it.
-
-Example:
+1. **The symptom, as the user perceives it.** Actual beside expected, in the
+   user's words and pictures.
+2. **Observable nodes.** Each node is one state of the machine: the file, the
+   expression, its ACTUAL value and its EXPECTED value. Read each value with a
+   tool (a debugger, a log, a query, a browser measure). A node nobody
+   observed is a guess, so mark it as a hypothesis or go and observe it. Two
+   nodes stand side by side when both feed the one above.
+3. **A reproducible trigger.** The user action at the bottom, replayed at will
+   in seconds. Build the replay first: it is what makes the nodes observable.
+4. **One line of defect.** Actual equals expected below it and leaves expected
+   at it, up to the symptom. It is the line the chosen fix changes. Two lines
+   of defect mean two chains, or a fix not chosen yet.
+5. **The cause of occurrence, in one sentence, beside the chain.** See step 3.
 
 ```
-User sees a red notification
-→ Because there was a 500 on an API call
-→ Because an uncaught exception was thrown
-→ Because a DB insert query failed
-→ Because a non-nullable field was missing
-→ Because the `name` field wasn't filled when saving the entity ← ❌ the faulty line of code
+SYMPTOM   the user saves a second movement    ACTUAL "data has changed"   EXPECTED "saved"
+  ↑ server/validation.ts   previousTotal !== expectedTotal   ACTUAL true   EXPECTED false
+  ↑ client/validation.ts   sum from June to May              ACTUAL 51691.26000000002   EXPECTED 51691.26
+  ↑ shared/model.ts        budget: Record<Month, number>     ❌ LINE OF DEFECT   EXPECTED a decimal type
+  ↑ client/form.ts         the check runs before each save   as expected
+TRIGGER   a second movement on the same row
 ```
 
-In your Dantotsu, include the faulty line of code, and add a comment
-describing the event chain
-
-You can include intermediary lines of code if they help understanding
-— but keep it minimal (no more than 20 lines).
+If a node sits in one of your dependencies, read its code.
 
 ### 3. Identify the Root Cause of Occurrence
 
@@ -78,7 +82,10 @@ This is the technical or business misconception that led the
 developer to write the faulty code.
 
 To find it, try to fill in the blanks: *"The developer thought ___,
-but actually ___"*
+but actually ___"*. Write the "actually" part as one sentence
+and prove it from first principles, with a demonstration anyone can replay,
+such as `(0.1 + 0.2) + 0.3 !== 0.1 + (0.2 + 0.3)`. A sentence you cannot
+demonstrate is still a hypothesis.
 
 To validate it's the right root cause, try to answer this question
 honestly: *"If the developer had known this, would they have written

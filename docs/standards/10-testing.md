@@ -68,6 +68,19 @@ menu moved to React Aria, and its negative twin kept passing with the guard it
 was written for deleted
 ([dantotsu](../dantotsus/a-test-that-could-see-inside-a-closed-menu.md)).
 
+## At most three end-to-end journeys per application
+
+An end-to-end journey drives the site in a real browser, against its API and a
+database, through several screens. An application keeps at most three, for the
+journeys whose failure would make it useless, such as signing in and saving the
+one thing it exists to save. They are the slowest tests and the first to break
+for a reason unrelated to the change, and CI has five minutes to answer
+([standard 14](./14-tool-runtime-budgets.md)).
+
+Component and integration tests hold everything else. The `back-e2e` project is
+integration, whatever its name says, because it opens no browser. So is a test
+under `apps/<app>/browser/` that measures one screen, which jsdom cannot do.
+
 ## Test naming
 
 A test name states the behaviour and the condition, as a sentence someone could
@@ -285,6 +298,7 @@ is still measured.
   `import.meta.glob([...])` puts the sources in the graph.
 - `oxlint:borso/test-file-has-sibling-source` fails when a `.core.ts` or
   `.utils.ts` file has no sibling test file.
+- `reviewer` checks that an application has at most three end-to-end journeys.
 - `reviewer` checks that a test name states the behaviour and the condition,
   and that a service test asserts on what the database holds rather than on
   which method was called.
