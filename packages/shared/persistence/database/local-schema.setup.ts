@@ -46,6 +46,30 @@ export async function recreateLocalSchema(app: string, setupFileUrl: string): Pr
   await runOnDatabase(requireDatabaseUrl(app), (sql) => rebuildSchema(sql, statements));
 }
 
+function databaseNameOfWorker(databaseUrl: string, worker: number | string): string {
+  return `${new URL(databaseUrl).pathname.slice(1)}_worker_${worker}`;
+}
+
+export function pointAtDatabaseOfWorker(databaseUrl: string, worker: number | string): string {
+  const url = new URL(databaseUrl);
+  url.pathname = `/${databaseNameOfWorker(databaseUrl, worker)}`;
+  return url.href;
+}
+
+export async function copyDatabasePerWorker(app: string, workerCount: number): Promise<void> {
+  const databaseUrl = requireDatabaseUrl(app);
+  const template = new URL(databaseUrl).pathname.slice(1);
+  const maintenanceUrl = new URL(databaseUrl);
+  maintenanceUrl.pathname = '/postgres';
+  await runOnDatabase(maintenanceUrl.href, async (sql) => {
+    for (let worker = 1; worker <= workerCount; worker += 1) {
+      const name = databaseNameOfWorker(databaseUrl, worker);
+      await sql.unsafe(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
+      await sql.unsafe(`CREATE DATABASE "${name}" TEMPLATE "${template}"`);
+    }
+  });
+}
+
 export async function keepOrRecreateLocalSchema(app: string, setupFileUrl: string): Promise<void> {
   const statements = readMigrationStatements(setupFileUrl);
   const fingerprint = createHash('sha256').update(statements.join('\n')).digest('hex');
@@ -100,7 +124,7 @@ export async function seedWithStableIds<Answer>(
   });
 }
 
-function requireDatabaseUrl(app: string): string {
+export function requireDatabaseUrl(app: string): string {
   const databaseUrl = process.env.DATABASE_URL;
   if (databaseUrl === undefined || databaseUrl.length === 0) {
     throw new Error(

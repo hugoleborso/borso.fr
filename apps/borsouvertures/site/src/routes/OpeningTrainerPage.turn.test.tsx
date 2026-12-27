@@ -15,6 +15,7 @@ import {
   listHoldersBelowTheRoot,
   openApplication,
   pressButton,
+  selectGamesTab,
   stubBoardGeometry,
   stubDecksFetch,
 } from './trainer-page.test-utils';
@@ -99,7 +100,7 @@ describe('a phone turned sideways and back', () => {
 
   it('gives the keys of a computer to what scrolls, from the first screen and after each tab', async () => {
     expect(document.activeElement).toBe(getShell());
-    await pressButton('Games');
+    await selectGamesTab();
     expect(getShell().contains(document.activeElement)).toBe(true);
   });
 
@@ -114,8 +115,8 @@ describe('a phone turned sideways and back', () => {
   });
 
   it('leaves the games where they were, and never moves the page itself', async () => {
-    await pressButton('Games');
-    await screen.findByRole('button', { name: /invented-opponent/ });
+    await selectGamesTab();
+    screen.getByRole('button', { name: /invented-opponent/ });
     getShell().scrollTop = 500;
     const moveThePage = vi.spyOn(Element.prototype, 'scrollTop', 'set');
     turnThePhoneAndBack();
@@ -125,11 +126,11 @@ describe('a phone turned sideways and back', () => {
   });
 
   it('comes back to the place of the list after a game is closed', async () => {
-    await pressButton('Games');
+    await selectGamesTab();
     getShell().scrollTop = 500;
-    await userEvent.click(await screen.findByRole('button', { name: /invented-opponent/ }));
+    await pressButton(/invented-opponent/);
     getShell().scrollTop = 0;
-    await userEvent.click(await screen.findByRole('button', { name: /^Back/ }));
+    await pressButton(/^Back/);
     expect(getShell().scrollTop).toBe(500);
   });
 });

@@ -31,8 +31,10 @@ one folder holding `<domain>.controller.ts`, `.service.ts`, `.repository.ts`,
 ## The two vitest projects
 
 A full-stack application has two kinds of test and they cannot share a runner
-configuration. `core` is pure and parallel. `back-e2e` boots one shared Postgres
-and therefore runs serial, single worker, no isolation.
+configuration. `core` is pure and parallel. `back-e2e` reads one Postgres, and
+most applications run it on a single worker over one database. Pragma gives each
+worker a database of its own, through `test/setup-worker-databases.ts` and
+`test/worker-database.setup.ts`, so copy those two files with its configuration.
 
 Copy `apps/pragma/vitest.config.ts` whole. Three things in it are load-bearing
 and each cost a debugging session to learn:

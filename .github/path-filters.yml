@@ -15,7 +15,8 @@
 # `catalog:`. React 19.0 -> 19.2.8 and jsdom 25 -> 30 both merged with a green
 # tick and no application suite run at all, because no app filter matched. In
 # `ci.yml` this key fans out to every app rather than naming one.
-# See docs/dantotsus/a-dependency-bump-that-no-app-filter-could-see.md.
+# See docs/dantotsus/a-dependency-bump-that-no-app-filter-could-see.md. It holds
+# the root files every app's suites run through for the same reason.
 #
 # In `deploy.yml` and `preview.yml` every key is only a candidate: those
 # workflows synthesize each candidate app at both commits with
@@ -25,8 +26,10 @@
 # See docs/dantotsus/a-dev-dependency-that-redeployed-every-app.md.
 #
 # The `shared` key matches `packages/shared/**`, code several apps import. It
-# names no app: each workflow adds the apps whose package.json depends on
-# `@borso/shared`, through `scripts/deploy/apps-importing-shared.sh`.
+# names no app: `deploy.yml` and `preview.yml` add the apps whose package.json
+# depends on `@borso/shared`, through `scripts/deploy/apps-importing-shared.sh`,
+# and `ci.yml` the apps that import a changed module of it, through
+# `scripts/deploy/apps-importing-changed-module.ts`.
 #
 # `infra/shared/**` is intentionally NOT a filter — its deploy flow is
 # manual/local-only (see docs/flows.md). It does not redeploy app stacks.
@@ -53,3 +56,9 @@ deps:
   - 'apps/*/package.json'
   - 'infra/*/package.json'
   - 'packages/*/package.json'
+  - '.npmrc'
+  - '.nvmrc'
+  - 'scripts/vitest-coverage-gate.ts'
+  - 'scripts/vitest-cdk-outdir-teardown.js'
+  - 'scripts/test-file-share.setup.ts'
+  - 'scripts/test-file-share.core.ts'

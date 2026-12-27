@@ -9,6 +9,14 @@
 # infra/cdk, and the `.core`, `.utils` and `.adapter` modules of packages/. A changed test file pulls in its sibling source, because weakening
 # a test is how a mutant comes back to life without the source moving.
 #
+# Only the statements of a module that hold a changed line are mutated, a
+# function most often (`changed-statements.ts`). Stryker keeps a mutant only when
+# it lies whole inside the range it is given, so a range of the changed lines
+# alone would drop a condition or a block that starts one line above. A file is
+# graded whole when it is new, or when its test is new or lost a line, because a
+# weaker test brings back mutants of lines nobody touched. The full suite on main
+# grades every line.
+#
 # `--mutate` takes one comma-separated list of plain paths: the flag does not
 # accumulate, and a brace expression matches nothing.
 #
@@ -70,8 +78,13 @@ merge_base=$(git merge-base "$base" HEAD)
 for scope in "$@"; do [ -e "$scope" ] || { echo "[mutate-changed] no path $scope from the root" >&2; exit 2; }; done
 if [ "$#" -gt 0 ]; then
   changed=$(for scope in "$@"; do
-    echo "$changed" | awk -v scope="${scope%/}" '{ tested = $0; sub(/\.test\.tsx?$/, ".ts", tested) }
-      $0 == scope || tested == scope || index($0, scope "/") == 1'
+    echo "$changed" | awk -v scope="${scope%/}" '
+      { tested = $0; sub(/\.test\.tsx?$/, ".ts", tested); split_from = tested }
+      tested != $0 && match(tested, /\.[^.\/]+\.[^.\/]+\.ts$/) {
+        ending = substr(tested, RSTART + 1); sub(/^[^.]+/, "", ending)
+        split_from = substr(tested, 1, RSTART - 1) ending
+      }
+      $0 == scope || tested == scope || split_from == scope || index($0, scope "/") == 1'
   done | sort -u)
 fi
 # A workspace's Stryker and Vitest configs, its browser one apart, are read by
@@ -79,7 +92,9 @@ fi
 # (docs/dantotsus/a-config-change-no-mutation-run-read.md). A changed `mutate`
 # glob also mutates the files it newly selects, because a dry run scores nothing
 # (docs/dantotsus/the-full-suite-that-mutated-hooks-gated-on-change-only.md).
-# The shared Stryker files reach every workspace.
+# The shared Stryker files reach every workspace. A `vitest.config` runs nothing
+# where `stryker.config.js` names the mutation config instead, since Stryker never
+# opens it there.
 if echo "$changed" | grep -qxE 'stryker\.shared\.js|stryker-zero-test-guard\.js'; then
   setup_workspaces=$(find . -maxdepth 3 -name stryker.config.js -not -path '*/node_modules/*' |
     sed -E 's|^\./||; s|/?stryker\.config\.js$||; s|^$|.|')
@@ -88,7 +103,11 @@ else
     { grep -E '(^|/)(stryker\.config\.js|vitest(\.mutation|\.timeout)?\.config\.[cm]?[jt]s)$' || true; } |
     while read -r config; do
       workspace=$(dirname "$config")
-      if [ -f "$workspace/stryker.config.js" ]; then echo "$workspace"; fi
+      [ -f "$workspace/stryker.config.js" ] || continue
+      case "$(basename "$config")" in
+        vitest.config.*) grep -q 'configFile:.*vitest\.mutation\.config' "$workspace/stryker.config.js" && continue ;;
+      esac
+      echo "$workspace"
     done)
 fi
 setup_workspaces=$(echo "$setup_workspaces" | sed '/^$/d' | sort -u)
@@ -161,14 +180,16 @@ files_of_this_shard() {
 }
 
 # One run per workspace over its changed gated files. A changed test pulls in
-# its sibling source. Arguments: label, workspace, regex of gated paths inside
+# its sibling source, and one part of a split test, `price.sales.core.test.ts`,
+# the source it was split from. Arguments: label, workspace, regex of gated paths inside
 # it, regex of the paths its tests can import, then pnpm's workspace flags.
 mutate_changed_in() {
-  local label="$1" directory="$2" gated="$3" scope="$4" files dealing
+  local label="$1" directory="$2" gated="$3" scope="$4" files dealing patterns
   shift 4
   files=$(echo "$changed" |
     { if [ "$directory" = . ]; then cat; else sed -n "s|^$directory/||p"; fi; } |
-    sed -E 's/\.(core|utils|adapter|hook)\.test\.tsx?$/.\1.ts/' |
+    sed -E -e 's/^(.*)\.[^./]+\.(core|utils|adapter|hook)\.test\.tsx?$/&\n\1.\2.ts/' |
+    sed -E -e 's/\.(core|utils|adapter|hook)\.test\.tsx?$/.\1.ts/' |
     { grep -E "$gated" || true; } |
     while read -r file; do if [ -n "$file" ] && [ -f "$directory/$file" ]; then echo "$file"; fi; done |
     sort -u)
@@ -182,10 +203,16 @@ mutate_changed_in() {
   files=$(files_of_this_shard "$directory" "$files")
   dealt=$((dealt + dealing))
   [ -z "$files" ] && return
+  # shellcheck disable=SC2086 # one path a word, and no path holds a space
+  patterns=$(node "$(dirname "${BASH_SOURCE[0]}")/changed-statements.ts" "$merge_base" "$directory" $files)
+  if [ -z "$patterns" ]; then
+    echo "[mutate-changed] $label: no statement of $(echo "$files" | grep -c .) file(s) changed"
+    return
+  fi
   # shellcheck disable=SC2046 # the flags hold no space but the one between them
   run_mutation "$label: $(echo "$files" | grep -c .) file(s)" pnpm "$@" exec stryker run \
     $(incremental_for "$directory" "$scope" "$(echo "$files" | sed "s|^|$directory/|; s|^\./||")") \
-    --mutate "$(echo "$files" | paste -sd, -)"
+    --mutate "$patterns"
 }
 
 for app in $(echo "$changed" | sed -n 's|^apps/\([^/]*\)/.*|\1|p' | sort -u); do

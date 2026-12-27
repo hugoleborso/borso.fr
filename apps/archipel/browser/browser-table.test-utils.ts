@@ -1,4 +1,3 @@
-import { fileURLToPath } from 'node:url';
 import type { Action, ActionRecord, RandomOutcome } from '@domain/action.types';
 import type { HandCardCounts } from '@domain/board/board.types';
 import type { PlayerColour, SeatIndex } from '@domain/game-settings.types';
@@ -15,7 +14,6 @@ import {
 } from '@site/components/organisms/board-fixtures.core';
 import { composeSeatTokenKey } from '@site/lib/device-profile.core';
 import type { Browser, Page, Route } from 'playwright';
-import { createServer, type ViteDevServer } from 'vite';
 
 export const HAND = { wood: 4, brick: 4, wheat: 4, wool: 4, ore: 4 };
 const TERMS = { give: { wood: 1 }, receive: { ore: 1 } };
@@ -23,8 +21,6 @@ const LATER_THAN_THE_TEST = '2099-12-21T00:00:00.000Z';
 const CODE = 'KX7PQ';
 const OWN_SEAT: SeatIndex = 0;
 const DRAWN = { developmentCard: 'knight' } as const;
-const SITE_CONFIG = fileURLToPath(new URL('../vite.config.ts', import.meta.url));
-const SITE_CACHE = fileURLToPath(new URL('../node_modules/.vite-browser', import.meta.url));
 const REFUSED_STATUS = 409;
 const MISSING_STATUS = 404;
 
@@ -41,19 +37,6 @@ const NICKNAMES = ['Camille', 'Hugo', 'Inès', 'Maximilien', 'Théo', 'Léa'];
 export interface ViewportSize {
   readonly width: number;
   readonly height: number;
-}
-
-export async function startSite(): Promise<{ server: ViteDevServer; address: string }> {
-  const server = await createServer({
-    configFile: SITE_CONFIG,
-    cacheDir: SITE_CACHE,
-    logLevel: 'error',
-    server: { port: 0, proxy: {} },
-  });
-  await server.listen();
-  const address = server.resolvedUrls?.local[0];
-  if (address === undefined) throw new Error('The site server has no address');
-  return { server, address };
 }
 
 function seatTable(state: GameState, colours: readonly PlayerColour[]): TableSeat[] {

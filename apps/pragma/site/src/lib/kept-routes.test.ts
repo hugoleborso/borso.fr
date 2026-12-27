@@ -1,5 +1,10 @@
 import { expect, it, describe } from 'vitest';
-import { buildBody, listKeptRoutes } from '../../../test/kept-routes-utils';
+import {
+  buildBody,
+  KEPT_ROUTES_FILE,
+  writeRoutesAsText,
+} from '../../../test/kept-routes-file-utils';
+import { listKeptRoutes } from '../../../test/kept-routes-utils';
 import { listTypedTexts, TYPED_NUMBERS } from './typed-texts.core';
 
 const WORDS = 'Words';
@@ -47,6 +52,10 @@ const routes = await listKeptRoutes();
 // @FollowsBlueprint test-pure-unit
 describe('the texts of every change the site keeps', () => {
   const fields = routes.flatMap((route) => route.fields);
+
+  it('are the ones the walks of the screens read from the file beside this test', async () => {
+    await expect(writeRoutesAsText(routes)).toMatchFileSnapshot(KEPT_ROUTES_FILE);
+  });
 
   it('shows a text a member types, unless it is hidden with a reason', () => {
     const hidden = fields.filter(({ path, isChosen }) => !isChosen && !isShown(path));

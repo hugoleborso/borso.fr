@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render } from '@testing-library/react';
+import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import './i18n/i18n.setup';
 import { App } from './App';
-import { buildBody, listKeptRoutes } from '../../test/kept-routes-utils';
+import { passTime, passTimeUntil, startFakeClock } from './fake-clock.test-utils';
+import { buildBody, readKeptRoutes } from '../../test/kept-routes-file-utils';
 import {
   createIsolatedQueryClient,
   type FetchStub,
@@ -17,7 +18,7 @@ import {
 } from './lib/session-marker.adapter';
 import { listTypedTexts } from './lib/typed-texts.core';
 import { BandProvider } from './lib/band/band-provider.test-utils';
-import { whenBandStarted } from './lib/band/band-start.test-utils';
+import { readBandStatus } from './lib/band/band.setup';
 import { ADA, readBody } from './one-missing-read.test-utils';
 
 interface Form {
@@ -66,6 +67,7 @@ const FORMS: readonly Form[] = [
   { address: '/instruments', open: ['Add an instrument'] },
   { address: '/account' },
 ];
+const LONGEST_START_MS = 5_000;
 const WHY_NOT_WALKED: Readonly<Record<string, string>> = {
   'POST /api/setlists/:id/entries': 'puts back a removed song, with nothing to type',
   'POST /api/setlists/:id/breaks': 'adds a break with no label yet',
@@ -123,12 +125,8 @@ function press(name: string): void {
   fireEvent.click(control);
 }
 
-async function wait(milliseconds: number): Promise<void> {
-  await act(() => new Promise((resolve) => setTimeout(resolve, milliseconds)));
-}
-
 async function settle(): Promise<void> {
-  for (let turn = 0; turn < 8; turn += 1) await wait(2);
+  for (let turn = 0; turn < 8; turn += 1) await passTime(2);
 }
 
 function wordsOf(body: string): readonly string[] {
@@ -142,6 +140,7 @@ describe('a form whose change the server refuses', () => {
   const typedInDuringCreation = new Set<string>();
 
   beforeEach(() => {
+    startFakeClock();
     vi.stubGlobal('matchMedia', () => ({
       matches: false,
       addEventListener: () => undefined,
@@ -157,6 +156,7 @@ describe('a form whose change the server refuses', () => {
     cleanup();
     forgetSessionMember();
     stub?.restore();
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     history.replaceState(null, '', '/');
   });
@@ -182,7 +182,10 @@ describe('a form whose change the server refuses', () => {
           <App />
         </BandProvider>,
       );
-      await whenBandStarted();
+      await passTimeUntil(() => expect(readBandStatus()).toBe('started'), {
+        stepMs: 1,
+        longestMs: LONGEST_START_MS,
+      });
       await settle();
       for (const name of open) {
         press(name);
@@ -198,7 +201,7 @@ describe('a form whose change the server refuses', () => {
         submit ?? buttons.find(({ textContent }) => /^(Save|Add a song)/.test(textContent));
       if (saving !== undefined) fireEvent.click(saving);
       await settle();
-      await wait(PAUSE_BEFORE_A_NOTE_LEAVES_MS);
+      await passTime(PAUSE_BEFORE_A_NOTE_LEAVES_MS);
       await settle();
 
       expect(words.size).toBeGreaterThan(0);
@@ -220,8 +223,8 @@ describe('a form whose change the server refuses', () => {
     ]);
   });
 
-  it('is walked above for every kept route that carries a text', async () => {
-    const carrying = (await listKeptRoutes()).filter(({ fields }) =>
+  it('is walked above for every kept route that carries a text', () => {
+    const carrying = readKeptRoutes().filter(({ fields }) =>
       fields.some(({ path }) => listTypedTexts(buildBody(path, 'word')).length > 0),
     );
     const unwalked = carrying.filter(({ method, path }) => {

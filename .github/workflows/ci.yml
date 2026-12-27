@@ -2,8 +2,11 @@
 # on every PR and every push to main.
 #
 # `app-tests` runs one job per changed app, with a Postgres of its own. Pragma's
-# end-to-end suites are jobs apart, to keep each inside the ten-minute budget.
-# `mutation` and `commitlint` run on pull requests only.
+# ungated and end-to-end suites are jobs apart, to keep each inside the
+# five-minute budget. The account runs 20 jobs at once, so a new job makes
+# another one wait on the pull request that reaches every app.
+# `mutation` runs on pull requests only. `commitlint` also holds the type check
+# and two package suites, so it runs on main too, without its pull request steps.
 
 name: ci
 
@@ -44,10 +47,6 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Every workspace, then the tooling no workspace owns (`scripts/`,
-      # `.claude/skills/`, `lint-rules/`). See
-      # docs/dantotsus/the-tooling-that-gates-everything-was-checked-by-nothing.md.
-      - run: pnpm run typecheck
       # oxlint over the repository with every rule, on top of the commit and push
       # hooks (docs/dantotsus/biome-lint-was-not-gated-anywhere.md). No cache: the run
       # measured 28 s over the repository on 2026-10-25.
@@ -208,15 +207,11 @@ jobs:
       # each broke it after merge. See
       # docs/dantotsus/the-manifest-check-that-only-ran-after-the-merge.md.
       - run: pnpm exec tsx scripts/architecture/architecture-graph.ts --check-externals
-      # Coverage is a CI-only flag. `@borso/infra` was built at the top of
-      # this job, which the shared-infra tests import.
-      - run: pnpm --filter @borso/infra exec vitest run --coverage
+      # Coverage is a CI-only flag.
       - run: pnpm --filter @borso/shared-infra exec vitest run --coverage
-      - run: pnpm --filter @borso/shared exec vitest run --coverage
-      - run: pnpm -r build
-      # The CDK synth the standards claim CI runs, which until now it did not:
-      # `pnpm -r build` is `vite build`, and the per-app stack tests call
-      # `build<App>Stack()` directly, so nothing exercised `cdk/bin/*.ts` — the
+      # The CDK synth the standards claim CI runs. Each app's `synth` runs its
+      # `vite build` first, so no step builds the sites apart. The per-app stack
+      # tests call `build<App>Stack()` directly, so nothing exercised `cdk/bin/*.ts` — the
       # file that reads STAGE, names the stacks and wires the cluster stack to
       # the app stack. A break there passes every gate and fails the automatic
       # prod deploy after the merge instead. `run synth` rather than `synth`
@@ -252,9 +247,14 @@ jobs:
         id: filter
         with:
           filters: .github/path-filters.yml
+          list-files: json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
       - id: compute
         env:
           CHANGES: ${{ steps.filter.outputs.changes }}
+          SHARED_FILES: ${{ steps.filter.outputs.shared_files }}
         run: |
           # App slugs are the directory names under apps/, which is exactly what
           # pnpm-workspace.yaml declares as `apps/*`. Reading them off the
@@ -264,15 +264,18 @@ jobs:
           all_apps=$(find apps -mindepth 1 -maxdepth 1 -type d -printf '%f\n' \
             | sort | jq -R . | jq -sc .)
           # `infra` and `deps` are the two fan-out keys: constructs are the
-          # contract every app builds on, and the catalog decides what every
-          # app resolves. Either one changing means every app is tested, and
-          # neither names an app, so neither can be matched below.
+          # contract every app builds on, and the catalog and the root
+          # configuration decide what every app resolves and how it is tested.
+          # Either one changing means every app is tested, and neither names an
+          # app, so neither can be matched below.
           if jq -e 'index("infra") or index("deps")' <<<"$CHANGES" >/dev/null; then
             echo "apps=$all_apps" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          # `shared` is packages/shared: every app that depends on it is tested.
-          importers=$(scripts/deploy/apps-importing-shared.sh "$CHANGES")
+          # `shared` is packages/shared: the apps that import a changed module
+          # are tested, and every app that depends on the package when a file
+          # that is no module of it changed, its manifest above all.
+          importers=$(node scripts/deploy/apps-importing-changed-module.ts "$SHARED_FILES")
           apps=$(jq -c --argjson all "$all_apps" --argjson importers "$importers" \
             '(. + $importers) | unique | map(select(. as $c | $all | index($c)))' <<<"$CHANGES")
           echo "apps=$apps" >> "$GITHUB_OUTPUT"
@@ -304,6 +307,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd "pg_isready -U app"
           --health-interval 5s
           --health-timeout 5s
@@ -321,16 +325,37 @@ jobs:
       - run: pnpm install --frozen-lockfile
       # Every app's `test:core` is the suite that needs no Postgres, the same
       # script pre-push runs. `--coverage` applies the per-file thresholds of
-      # scripts/vitest-coverage-gate.ts.
+      # scripts/vitest-coverage-gate.ts, and the last reporter fails on one test
+      # file the other workers wait for.
+      #
+      # Archipel and pragma collect coverage over their `core` project alone,
+      # the tests of the gated files. Their other pure tests are the
+      # `core-ungated` project, which runs without it: V8 counting blocks nearly
+      # doubled the time of archipel's tests, and no threshold needs them.
       - name: Pure suites and the per-file coverage gate
-        run: pnpm --filter "@borso-app/$APP" run test:core --coverage
+        run: >-
+          pnpm --filter "@borso-app/$APP"
+          ${{ contains(fromJson('["archipel", "pragma"]'), matrix.app) && 'exec vitest run --project core' || 'run test:core' }}
+          --coverage
+          --reporter=default --reporter=github-actions
+          --reporter=../../scripts/test-file-share.setup.ts
+      - name: Pure suites that hold no gated file
+        if: matrix.app == 'archipel'
+        run: >-
+          pnpm --filter "@borso-app/$APP" exec vitest run --project core-ungated
+          --reporter=default --reporter=github-actions
+          --reporter=../../scripts/test-file-share.setup.ts
+      # Of pragma's two database suites, the assistants' one (the OAuth server,
+      # the MCP endpoint and every `*-tools.controller.test.ts`) runs here and
+      # `back-e2e` in a job of its own.
       - name: Back-end end-to-end suite
-        if: hashFiles(format('apps/{0}/api/**', matrix.app)) != '' && matrix.app != 'pragma'
-        run: pnpm --filter "@borso-app/$APP" exec vitest run --project back-e2e
+        if: hashFiles(format('apps/{0}/api/**', matrix.app)) != ''
+        run: >-
+          pnpm --filter "@borso-app/$APP" exec vitest run
+          --project ${{ matrix.app == 'pragma' && 'back-e2e-assistants' || 'back-e2e' }}
 
-  # pragma's back-e2e suite on a runner of its own. Behind the pure suites and
-  # their coverage gate it finished at 9 min 58 s on pull request #222 and the
-  # runner cancelled the job at ten, with every step green.
+  # pragma's back-e2e suite, beside its pure ones. Each Vitest worker has a
+  # database of its own, cloned from the migrated one, so files run in parallel.
   app-tests-pragma-e2e:
     name: app-tests (pragma-e2e)
     needs: detect
@@ -347,6 +372,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
+          --tmpfs /var/lib/postgresql/data
           --health-cmd "pg_isready -U app"
           --health-interval 5s
           --health-timeout 5s
@@ -364,35 +390,19 @@ jobs:
       - name: Back-end end-to-end suite
         run: pnpm --filter @borso-app/pragma exec vitest run --project back-e2e
 
-  # pragma's assistant suites (the OAuth server, the MCP endpoint and every
-  # `*-tools.controller.test.ts`) form the `back-e2e-assistants` project in
-  # apps/pragma/vitest.config.ts, which the `back-e2e` project excludes. They
-  # run here, beside `app-tests (pragma)`, with a Postgres of their own: in one
-  # job together the two suites ran past the ten-minute budget. No coverage is
-  # collected by either database suite; the per-file thresholds hold over the
-  # `core` project, which stays whole in `app-tests (pragma)`.
-  app-tests-pragma-assistants:
-    name: app-tests (pragma-assistants)
+  # pragma's pure tests that belong to no gated file, its component and page tests
+  # above all. They need no Postgres and collect no coverage, so the two shards
+  # leave no report to merge: `app-tests (pragma)` judges every gated file.
+  app-tests-pragma-ungated:
+    name: app-tests (pragma-ungated) (${{ matrix.shard }})
     needs: detect
     if: contains(fromJson(needs.detect.outputs.apps), 'pragma')
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    services:
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: app
-          POSTGRES_PASSWORD: app
-          POSTGRES_DB: app
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U app"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      DATABASE_URL: postgres://app:app@localhost:5432/app
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/2', '2/2']
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -401,8 +411,12 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Assistant end-to-end suite
-        run: pnpm --filter @borso-app/pragma exec vitest run --project back-e2e-assistants
+      - name: Pure suites that hold no gated file
+        run: >-
+          pnpm --filter @borso-app/pragma exec vitest run --project core-ungated
+          --shard=${{ matrix.shard }}
+          --reporter=default --reporter=github-actions
+          --reporter=../../scripts/test-file-share.setup.ts
 
   # Stryker on the gated files the pull request changes. It ran in pre-push
   # until 2026-10-29, where it took 194 s of one 244 s push.
@@ -525,20 +539,20 @@ jobs:
         if: steps.filter.outputs.table == 'true'
       - run: pnpm exec playwright install --with-deps chromium
         if: steps.filter.outputs.table == 'true'
-      - run: pnpm --filter @borso-app/archipel run test:browser
+      - run: >-
+          pnpm --filter @borso-app/archipel run test:browser
+          --reporter=default --reporter=github-actions
+          --reporter=../../scripts/test-file-share.setup.ts
         if: steps.filter.outputs.table == 'true'
 
   # The band's rows and its waiting changes in real engines: they survive a
   # browser that closes with no network, which jsdom has no disk to show. WebKit
-  # is the engine of the iPhones, and no agent container holds it. The filter
-  # sits on the steps, as above.
+  # is the engine of the iPhones, and no agent container holds it. Both engines
+  # share one runner, because each job counts against the account's 20. The
+  # filter sits on the steps, as above.
   pragma-band:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        engine: [chromium, webkit]
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -561,12 +575,18 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
         if: steps.filter.outputs.band == 'true'
-      - run: pnpm --filter @borso-app/pragma exec playwright install --with-deps ${{ matrix.engine }}
+      - run: pnpm --filter @borso-app/pragma exec playwright install --with-deps chromium webkit
         if: steps.filter.outputs.band == 'true'
-      - run: pnpm --filter @borso-app/pragma run test:browser
+      - name: The band in Chromium
+        run: pnpm --filter @borso-app/pragma run test:browser
         if: steps.filter.outputs.band == 'true'
         env:
-          PRAGMA_BROWSER_ENGINE: ${{ matrix.engine }}
+          PRAGMA_BROWSER_ENGINE: chromium
+      - name: The band in WebKit
+        run: pnpm --filter @borso-app/pragma run test:browser
+        if: ${{ !cancelled() && steps.filter.outputs.band == 'true' }}
+        env:
+          PRAGMA_BROWSER_ENGINE: webkit
 
   deck-content:
     runs-on: ubuntu-latest
@@ -595,7 +615,6 @@ jobs:
         if: steps.filter.outputs.decks == 'true'
 
   commitlint:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -608,27 +627,43 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec commitlint --from origin/${{ github.base_ref }} --to HEAD --verbose
+      - if: github.event_name == 'pull_request'
+        run: pnpm exec commitlint --from origin/${{ github.base_ref }} --to HEAD --verbose
       # A dated validation report is true as of the day in
       # its own file name, so a repository-wide rename reaching into one
       # destroys the record rather than correcting it. This job rather than
       # `build`, because it is the one with the whole history and the base ref:
       # the check reads a range, and `build` checks out at depth 1, where a
       # `--cached` read would be a gate that always passes.
-      - run: ./scripts/check-dated-records-are-append-only.sh "origin/${{ github.base_ref }}"
+      - if: github.event_name == 'pull_request'
+        run: ./scripts/check-dated-records-are-append-only.sh "origin/${{ github.base_ref }}"
       # No interface text the branch adds or edits is longer than the limit.
       # Older long texts pass until someone edits them. Mirrors pre-commit.
-      - run: pnpm exec tsx scripts/pr/check-copy-length.ts "origin/${{ github.base_ref }}"
+      - if: github.event_name == 'pull_request'
+        run: pnpm exec tsx scripts/pr/check-copy-length.ts "origin/${{ github.base_ref }}"
       # Every commit of the range, not the final diff: a merge keeps each branch
       # commit in main's history, so an image added then deleted still lands.
-      - run: ./scripts/check-no-media-in-docs.sh "origin/${{ github.base_ref }}"
+      - if: github.event_name == 'pull_request'
+        run: ./scripts/check-no-media-in-docs.sh "origin/${{ github.base_ref }}"
       # A pull request that changes an app's API or site carries the spec and
       # the validation report(s) of that change, and its newest
       # technical report reviewed a commit of this branch. The Claude hook
       # `api-change-needs-validation` refuses the same at opening, for Claude
       # Code alone. Here and never in pre-push: a hosted container is lost when
       # it stops, so an unvalidated work-in-progress push has to go through.
-      - run: pnpm exec tsx scripts/pr/check-feature-records.ts "origin/${{ github.base_ref }}"
+      - if: github.event_name == 'pull_request'
+        run: pnpm exec tsx scripts/pr/check-feature-records.ts "origin/${{ github.base_ref }}"
+      # Out of `build`, which they made the slowest job of most pull requests.
+      # `!cancelled()` keeps a refused commit message from hiding a type error.
+      # Every workspace, then the tooling no workspace owns (`scripts/`,
+      # `.claude/skills/`, `lint-rules/`). See
+      # docs/dantotsus/the-tooling-that-gates-everything-was-checked-by-nothing.md.
+      - if: ${{ !cancelled() }}
+        run: pnpm run typecheck
+      - if: ${{ !cancelled() }}
+        run: pnpm --filter @borso/infra exec vitest run --coverage
+      - if: ${{ !cancelled() }}
+        run: pnpm --filter @borso/shared exec vitest run --coverage
 
   # A kaizen sweep removes at least as much as it adds. A red check here keeps
   # the session from merging the sweep itself, so the operator sees the count

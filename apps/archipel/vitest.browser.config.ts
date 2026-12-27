@@ -15,6 +15,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['browser/**/*.browser.test.ts'],
+    globalSetup: ['./browser/built-site.setup.ts'],
     testTimeout: 60_000,
     hookTimeout: 60_000,
   },
