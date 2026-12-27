@@ -48,7 +48,8 @@ export const SESSION_TOOLS = [
     run: async ({ session, seen, ...named }, actor) => {
       const fields = await resolveFriendsCounts(named);
       if (session === undefined) {
-        const created = await createSession(parseToolFields(sessionCreateSchema, fields), actor);
+        const creation = seen === undefined ? fields : { ...fields, seen };
+        const created = await createSession(parseToolFields(sessionCreateSchema, creation), actor);
         if (created.kind !== 'ok') return { kind: 'refused', body: { error: created.kind } };
         const { id, kind, date } = created.session;
         return { kind: 'answered', body: { id, kind, date: date.toISOString() } };

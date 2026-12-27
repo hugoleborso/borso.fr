@@ -155,7 +155,7 @@ describe('setlist voting (back-e2e)', () => {
     await truncateAllTables(testDatabase());
   });
 
-  it('reads a setlist that was never voted on as locked', async () => {
+  it('reads a setlist that was never voted on as locked, with no number of songs', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();
     const response = await jsonRequest(app, '/api/setlists', {
       method: 'POST',
@@ -167,7 +167,7 @@ describe('setlist voting (back-e2e)', () => {
       await jsonRequest(app, `/api/setlists/${created.setlist.id}/votes`, { cookieHeader }),
       boardSchema,
     );
-    expect(board.status).toBe('locked');
+    expect(board).toMatchObject({ status: 'locked', targetSongCount: null });
   });
 
   it('opens a vote, scores songs and reports the budget that is left', async () => {

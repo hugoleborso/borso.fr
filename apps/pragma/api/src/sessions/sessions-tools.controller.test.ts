@@ -131,6 +131,19 @@ describe('sessions tools (back-e2e)', () => {
     expect(await read()).toEqual({ Léa: 3, Hugo: 1 });
   });
 
+  it('refuses to add a session that says what its author saw, and adds none', async () => {
+    const band = await prepareAssistantBand();
+
+    const refused = await callTool(band.assistant, 'save_session', {
+      kind: 'practice',
+      date: PRACTICE_DATE,
+      seen: { date: PRACTICE_DATE },
+    });
+
+    expect(refused.isError).toBe(true);
+    expect(await testDatabase().select().from(sessionTable)).toEqual([]);
+  });
+
   it('answers the refusal codes the routes answer', async () => {
     const band = await prepareAssistantBand();
     const unknownId = randomUUID();

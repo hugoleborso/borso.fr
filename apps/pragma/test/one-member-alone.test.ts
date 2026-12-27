@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { eq } from 'drizzle-orm';
 import { createElement, type JSX } from 'react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
+import { setTimeout } from 'node:timers/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { barUpdateSchema } from '@api/bars/bars.schema';
@@ -12,6 +13,7 @@ import { gearItemUpdateSchema } from '@api/gear-items/gear-items.schema';
 import { improvementUpdateSchema } from '@api/improvements/improvements.schema';
 import { inspirationUpdateSchema } from '@api/inspirations/inspirations.schema';
 import { updateInstrumentSchema } from '@api/instruments/instruments.schema';
+import { masteryDefaultRowSchema, masteryOverrideRowSchema } from '@api/mastery/mastery.schema';
 import { memberContactSchema, memberTable, updateMemberSchema } from '@api/members/members.schema';
 import { outreachTemplateSaveSchema, outreachTemplateTable } from '@api/outreach/outreach.schema';
 import {
@@ -28,6 +30,7 @@ import {
 } from '@api/setlists/setlists.schema';
 import { sketchClipMoveSchema, sketchLaneRenameSchema } from '@api/sketches/sketches.schema';
 import { songUpdateInputSchema } from '@api/songs/songs.schema';
+import { takeCommentUpdateSchema } from '@api/takes/takes.schema';
 import { taskUpdateSchema } from '@api/tasks/tasks.schema';
 import { transitionCommentBodySchema } from '@api/transitions/transitions.schema';
 import '@borso/shared/build/jsdom-missing-apis';
@@ -71,6 +74,8 @@ const ID = {
   harp: '00000000-0000-4000-8000-000000000010',
   staged: '00000000-0000-4000-8000-000000000011',
   mic: '00000000-0000-4000-8000-000000000012',
+  otherLane: '00000000-0000-4000-8000-000000000014',
+  clip: '00000000-0000-4000-8000-000000000015',
   loading: '00000000-0000-4000-8000-000000000013',
 } as const;
 const listNeverFilled = (assigneeId: string): readonly (readonly [string, object])[] => [
@@ -125,6 +130,7 @@ const listNeverFilled = (assigneeId: string): readonly (readonly [string, object
       id: ID.first,
       title: 'Naima',
       status: 'idea',
+      spotifyTrackId: 'the stored track',
       charts: [{ kind: 'chordpro', instrumentIds: [], label: null, text: '[Am]' }],
     },
   ],
@@ -141,6 +147,11 @@ const listNeverFilled = (assigneeId: string): readonly (readonly [string, object
   [`/api/setlists/${ID.setlist}/entries`, { songId: ID.second }],
   ['/api/compositions', { id: ID.composition, title: 'New 7' }],
   [`/api/sketches/${ID.composition}/lanes`, { id: ID.lane, name: 'Drums', position: 0 }],
+  [`/api/sketches/${ID.composition}/lanes`, { id: ID.otherLane, name: 'Voices', position: 1 }],
+  [
+    `/api/sketches/${ID.composition}/clips`,
+    { id: ID.clip, laneId: ID.lane, inspirationId: ID.inspiration, offsetSeconds: 0 },
+  ],
 ];
 
 interface Screen {
@@ -165,11 +176,14 @@ const CHANGE_BY_FORM = {
   inspiration: inspirationUpdateSchema,
   instrument: updateInstrumentSchema,
   lane: sketchLaneRenameSchema,
+  mastery: masteryDefaultRowSchema,
   member: updateMemberSchema,
   message: outreachTemplateSaveSchema,
   practice: practiceUpdateSchema,
   setlist: setlistRenameSchema,
   song: songUpdateInputSchema,
+  songMastery: masteryOverrideRowSchema,
+  takeComment: takeCommentUpdateSchema,
   task: taskUpdateSchema,
   transition: transitionCommentBodySchema,
   vote: setlistVoteStatusSchema,
@@ -196,8 +210,8 @@ interface TypedField extends Screen {
 const SENT_BY_NO_ROW = {
   'announcement.posterS3Key': 'a file, held by the poster tests of two-members.test.ts',
   'break.label': 'held by "renames a break three times" below',
-  'clip.laneId': 'a clip that is dragged, held by the drag tests of SketchPage.test.tsx',
-  'clip.offsetSeconds': 'a clip that is dragged, held by the drag tests of SketchPage.test.tsx',
+  'clip.laneId': 'held by "moves a clip three times" below',
+  'clip.offsetSeconds': 'held by "moves a clip three times" below',
   'concert.date': 'no form changes the date of a session',
   'concert.kind': 'no form changes the kind of a session',
   'entry.songId': 'no form changes the song of an entry',
@@ -205,6 +219,9 @@ const SENT_BY_NO_ROW = {
   'gear.note': 'no form changes the note of an item',
   'gear.placement': 'no form changes the placement of an item',
   'instrument.position': 'the order of the list, held by instruments.controller.test.ts',
+  'mastery.instrumentId': 'held by "scores an instrument three times" below',
+  'mastery.memberId': 'held by "scores an instrument three times" below',
+  'mastery.score': 'held by "scores an instrument three times" below',
   'member.avatarS3Key': 'no form changes the picture of a member',
   'member.email': 'the form of the contact details sends it, as contact.email',
   'member.phone': 'the form of the contact details sends it, as contact.phone',
@@ -213,8 +230,13 @@ const SENT_BY_NO_ROW = {
   'practice.origin': 'no form changes where a practice came from',
   'song.sourceTracks': 'a list merged by its own names, held by songs.controller.test.ts',
   'song.sourceTracksSeen': 'the names the list above is merged by',
-  'song.spotifyTrackId': 'no form changes the Spotify track of a song',
   'song.tags': 'no form changes the tags of a song',
+  'songMastery.instrumentId': 'no screen scores a member on one song',
+  'songMastery.memberId': 'no screen scores a member on one song',
+  'songMastery.score': 'no screen scores a member on one song',
+  'songMastery.songId': 'no screen scores a member on one song',
+  'takeComment.atSeconds': 'no screen changes a comment, it is added or deleted',
+  'takeComment.body': 'no screen changes a comment, it is added or deleted',
   'vote.status': 'held by "opens a vote nobody ever opened" below',
   'vote.targetSongCount': 'held by "opens a vote nobody ever opened" below',
 } as const satisfies Partial<Record<SentField, string>>;
@@ -450,6 +472,7 @@ const FIELDS: readonly TypedField[] = [
         'song.album',
         'song.deezerTrackId',
         'song.deezerAlbumId',
+        'song.spotifyTrackId',
         'song.durationSeconds',
         'song.isrcs',
       ],
@@ -597,6 +620,37 @@ async function reach(typed: TypedField): Promise<void> {
   if (isLeft) await press(COME_BACK);
   if (!isFieldShown(typed)) for (const name of typed.open) await press(name);
   await waitFor(() => expect(isFieldShown(typed)).toBe(true), WAIT);
+}
+
+const SETTLING_MS = 20;
+const LANE_HEIGHT = 50;
+const CLIP_WIDTH = 96;
+const PIXELS_PER_SECOND = 8;
+
+function layOutSketch(): void {
+  HTMLElement.prototype.scrollIntoView = vi.fn();
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const lane = this.closest('[data-lane-id]');
+    if (lane === null) return new DOMRect(0, 0, 1000, 2 * LANE_HEIGHT);
+    const top = [...document.querySelectorAll('[data-lane-id]')].indexOf(lane) * LANE_HEIGHT;
+    const { offsetSeconds } = this.dataset;
+    return offsetSeconds === undefined
+      ? new DOMRect(0, top, 1000, LANE_HEIGHT)
+      : new DOMRect(Number(offsetSeconds) * PIXELS_PER_SECOND, top, CLIP_WIDTH, LANE_HEIGHT);
+  });
+}
+
+const findClip = () => document.querySelector<HTMLElement>('[data-clip-id]') ?? document.body;
+
+async function moveClip(arrows: readonly string[]): Promise<void> {
+  await waitFor(() => expect(findClip()).not.toBe(document.body), WAIT);
+  findClip().focus();
+  for (const code of ['Space', ...arrows, 'Space']) {
+    fireEvent.keyDown(findClip(), { code });
+    await act(async () => await setTimeout(SETTLING_MS));
+  }
 }
 
 const listNames = ({ sends }: TypedField) => sends.map((sent) => sent.split('.').at(-1));
@@ -808,6 +862,57 @@ describe('one member alone, who is never refused against their own change (back-
       fireEvent.blur(findField('Break label') ?? document.body);
       expect(await readRefusedOf(index + 1)).toEqual(NONE);
     }
+  });
+
+  it('scores an instrument three times, twice while a save is on its way', async () => {
+    const score = async (label: string, text: string) => {
+      await waitFor(() => expect(findField(label)).toBeDefined(), WAIT);
+      const field = findField(label) ?? document.body;
+      act(() => field.focus());
+      fireEvent.input(field, { target: { value: text } });
+      act(() => field.blur());
+    };
+    await show(
+      screenOf('/members', () => createElement(MembersPage), [], {
+        address: '/members?view=mastery',
+      }),
+    );
+    await score('Anna Bass', '5');
+    expect(await readRefusedOf(1)).toEqual(NONE);
+    const answer = phone.holdWrites();
+    await score('Anna Bass', '6');
+    await waitFor(() => expect(phone.received).toHaveLength(2), WAIT);
+    await score('Anna Bass', '7');
+    answer();
+    expect(await readRefusedOf(3)).toEqual(NONE);
+    const scored = { memberId: anna.memberId, instrumentId: ID.instrument };
+    expect(phone.answered.map(({ body }): unknown => JSON.parse(body))).toMatchObject([
+      { ...scored, score: 5 },
+      { ...scored, score: 6 },
+      { ...scored, score: 7 },
+    ]);
+  });
+
+  it('moves a clip three times, twice while a save is on its way', async () => {
+    layOutSketch();
+    await show(
+      screenOf('/compos/:compositionId/sketch', () => createElement(SketchPage), [], {
+        address: `/compos/${ID.composition}/sketch`,
+      }),
+    );
+    await moveClip(['ArrowRight', 'ArrowDown', 'ArrowDown']);
+    expect(await readRefusedOf(1)).toEqual(NONE);
+    const answer = phone.holdWrites();
+    await moveClip(['ArrowRight']);
+    await waitFor(() => expect(phone.received).toHaveLength(2), WAIT);
+    await moveClip(['ArrowUp', 'ArrowUp']);
+    answer();
+    expect(await readRefusedOf(3)).toEqual(NONE);
+    expect(phone.answered.map(({ body }): unknown => JSON.parse(body))).toMatchObject([
+      { laneId: ID.otherLane, offsetSeconds: 3 },
+      { offsetSeconds: 6 },
+      { laneId: ID.lane },
+    ]);
   });
 
   const votePage = screenOf('/setlists/:setlistId/vote', () => createElement(SetlistVotePage), [], {
