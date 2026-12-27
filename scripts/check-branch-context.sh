@@ -46,11 +46,6 @@ case "$current_branch" in
   *) exit 0 ;;
 esac
 
-# Refuse to inspect a detached HEAD (no branch to talk about).
-if [[ "$current_branch" == "HEAD" ]]; then
-  exit 0
-fi
-
 # Need origin/main as the merge reference. Skip cleanly if unavailable
 # (fresh clone without the remote, offline mode, etc.).
 if ! git rev-parse --verify --quiet origin/main >/dev/null; then
