@@ -524,6 +524,7 @@ describe('a write the network refuses', () => {
   ])('does not announce as none, on « %s », what is not read', async (tab, path, said, unsaid) => {
     openWithoutNetworkForWrites('/admin', { ...RACE_DAY, unread: [path] });
     await tap(tab);
+    await untilDrawn();
     expect(await screen.findByText(said)).toBeDefined();
     expect(screen.queryByText(unsaid)).toBeNull();
   });
@@ -581,6 +582,7 @@ describe('a write the network refuses', () => {
 
   it('does not announce that no race is archived while the editions are not read', async () => {
     openWithoutNetworkForWrites('/archives', { ...RACE_DAY, unread: ['/api/editions'] });
+    await untilDrawn();
     expect(await screen.findByText(loading)).toBeDefined();
     expect(screen.queryByText(french.archives.empty)).toBeNull();
     expect(screen.queryByText(/^0 édition/)).toBeNull();
