@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#610'
 fix-commits: [7607bedc3, self]
 eradication-level: 4
-eradication-paths: [apps/pragma/site/src/one-missing-read-walk.test-utils.tsx, apps/pragma/site/src/__snapshots__/one-missing-read.txt]
+eradication-paths: [apps/pragma/site/src/one-missing-read-walk.test-utils.tsx, apps/pragma/test/__snapshots__/one-missing-read.txt]
 time-to-detect: hours
 tags: [vitest, tests, pragma, ci]
 zone: apps/pragma/site/src/one-missing-read-walk.test-utils.tsx

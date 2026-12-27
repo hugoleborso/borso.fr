@@ -20,6 +20,7 @@ Swept in a session of its own. Sources: `operator-messages.md`, the friction log
 | 14 | the session | He pointed twice at conflicts on #610, asked what the agents were for, then asked for #610 alone | `operator-messages.md`; transcript 05:40:47 | One session carried several pull requests | PR #612 row 10; PR #609 rows 11 and 27 | no-op: `CLAUDE.md` already asks for one session and one pull request per ask |
 | 15 | 07:20 | One closed question, then his go to merge | `operator-messages.md` | The change had no spec ended by a go | row 05 | no-op: the go he gives is the rule |
 | 16 | this sweep 07:32 | A probe in a scratch repository was refused for a checkout that discards | this branch's log | The hook reads the command and not where it runs | PR #604 row 23 | no-op: rewritten in one call, as measured there |
+| 17 | this sweep 07:38 | The list of the walk's reads sat under `site/`, where the records check takes it for a screen | the notice of row 04, on this branch's first push | `apps/pragma/test/` already holds such a file | none | fixed: moved there before the pull request |
 
 No ADR was added by the merge.
 
@@ -40,7 +41,7 @@ No ADR was added by the merge.
 - **Which source a test belongs to.** `scripts/changed-statements.core.ts` owns it. `mutate-changed.sh` reads it through `paths-to-grade.ts`. In a year the whole choice of files and shards would be TypeScript, and the shell would only start Stryker. That is not built.
 - **A database per worker.** `packages/shared/persistence/database/local-schema.setup.ts` owns it. The next application that wants parallel database suites writes two calls.
 - **What a pull request owes.** `scripts/pr/feature-records.core.ts` owns it, for CI, the opening and now the push.
-- **What the walk covers.** `apps/pragma/site/src/__snapshots__/one-missing-read.txt` lists it.
+- **What the walk covers.** `apps/pragma/test/__snapshots__/one-missing-read.txt` lists it.
 
 ## Proof
 
