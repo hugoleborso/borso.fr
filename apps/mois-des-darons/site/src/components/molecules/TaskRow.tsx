@@ -53,24 +53,29 @@ export function TaskRow({ task, isDone, now, titleLines = 'all', onOpen }: TaskR
               {hasClosing ? <> · {closing}</> : null}
             </>
           }
+          endVariant="words"
           end={
             <span className="flex items-center gap-1.5">
               <span className="text-brick">
                 <Icon name="done" className="size-5" strokeWidth={3} />
               </span>
               <span className="sr-only">{t('tasks.vote.own')}</span>{' '}
-              {isPoints ? (
-                ownVote.points
-              ) : (
-                <span className={WORD_CLASS}>{t('tasks.vote.refusal')}</span>
-              )}
+              <span className="flex min-w-11 justify-end">
+                {isPoints ? (
+                  ownVote.points
+                ) : (
+                  <span className={WORD_CLASS}>{t('tasks.vote.refusal')}</span>
+                )}
+              </span>
             </span>
           }
         />
       );
     }
     if (!hasClosing) return <ListRow {...row} />;
-    return <ListRow {...row} end={<span className={WORD_CLASS}>{closing}</span>} />;
+    return (
+      <ListRow {...row} endVariant="words" end={<span className={WORD_CLASS}>{closing}</span>} />
+    );
   }
   if (isDiscarded) {
     return (
