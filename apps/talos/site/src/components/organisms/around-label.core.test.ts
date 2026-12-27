@@ -56,6 +56,24 @@ describe('wrapLabel', () => {
     ]);
   });
 
+  it('shortens a name past its fourth line, inside the same room, and keeps one of four lines', () => {
+    const label = { title: 'Anna Bella Carla Diana', role: '', dateLine: '' };
+    expect(wrapLabel(label, 30, measureText).titleLines).toEqual([
+      'Anna',
+      'Bella',
+      'Carla',
+      'Diana',
+    ]);
+    const { titleLines } = wrapLabel({ ...label, title: `${label.title} Emma` }, 30, measureText);
+    expect(titleLines).toEqual(['Anna', 'Bella', 'Carla', 'Dian…']);
+    expect(titleLines.every((line) => measureText(line, 'title') <= 30)).toBe(true);
+  });
+
+  it('ends a name with the ellipsis alone in a room no letter fits', () => {
+    const label = { title: 'abcde', role: '', dateLine: '' };
+    expect(wrapLabel(label, 0, measureText).titleLines).toEqual(['a', 'b', 'c', '…']);
+  });
+
   it('drops a trailing parenthesis from the name, and draws no line for an empty role', () => {
     expect(
       wrapLabel(

@@ -52,7 +52,7 @@ export function ProposalDecisionForm({
           <li key={option}>
             <Button
               variant="primary"
-              className="w-full text-center wrap-anywhere"
+              className="w-full px-2 py-1 text-center leading-tight wrap-anywhere"
               disabled={isPending}
               onClick={() => decide({ decision: 'acceptee', option })}
             >

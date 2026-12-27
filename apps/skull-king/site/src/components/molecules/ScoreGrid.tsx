@@ -97,7 +97,7 @@ export function ScoreGrid({ players, rounds, onOpenCell }: ScoreGridProps) {
     getRowId: (round) => String(round.number),
   });
   const layout = {
-    gridTemplateColumns: `1.25rem repeat(${String(players.length)}, minmax(2.75rem, 1fr))`,
+    gridTemplateColumns: `1.25rem repeat(${String(players.length)}, minmax(min(2.75rem, calc((100vw - 1.5rem) / ${String(players.length)})), 1fr))`,
   };
   return (
     <section

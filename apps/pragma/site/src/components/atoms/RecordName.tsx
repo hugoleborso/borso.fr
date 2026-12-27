@@ -19,9 +19,9 @@ const EXTREME_LINES_CLASS = {
   three: 'line-clamp-3',
 } as const satisfies Readonly<Record<KeptLines, string>>;
 const EXTREME_LINES_CLASS_OUTSIDE_A_LIST = {
-  one: 'max-sm:compact-screen:line-clamp-1',
-  two: 'max-sm:compact-screen:line-clamp-2',
-  three: 'max-sm:compact-screen:line-clamp-3',
+  one: 'compact-screen:line-clamp-1 max-sm:compact-screen:line-clamp-1',
+  two: 'compact-screen:line-clamp-2 max-sm:compact-screen:line-clamp-2',
+  three: 'compact-screen:line-clamp-3 max-sm:compact-screen:line-clamp-3',
 } as const satisfies Readonly<Record<KeptLines, string>>;
 
 // @FollowsBlueprint atom-plain

@@ -7,6 +7,7 @@ import { ScreenFrame } from '../atoms/ScreenFrame';
 import { ViewerText } from '../atoms/ViewerText';
 import { BackLink } from '../molecules/BackLink';
 import { EmptyState } from '../molecules/EmptyState';
+import { LongText } from '../molecules/LongText';
 import { QueryState } from '../molecules/QueryState';
 import { type ActionSheetContent, openActionSheet } from '../../lib/action-sheet.hook';
 import { useInAppLinkClick } from '../../lib/in-app-link.hook';
@@ -39,15 +40,22 @@ export function HistoryEntry({ entry }: HistoryEntryProps): JSX.Element {
     <ScreenFrame>
       <BackLink to={entry.backTo} label={t('common.back')} />
       <ViewerText>
-        <h1
-          {...press.handlers}
-          className={composeClassName(
-            'm-0 mt-1 mb-4 font-display text-display text-ink first-letter:uppercase',
-            PRESSABLE_CLASS_NAME,
-          )}
-        >
-          {entry.heading}
-        </h1>
+        <div className="flex flex-col mt-1 mb-4 max-h-30">
+          <LongText
+            title={entry.heading}
+            titleLine={
+              <h1
+                {...press.handlers}
+                className={composeClassName(
+                  'm-0 font-display text-display text-ink first-letter:uppercase wrap-anywhere',
+                  PRESSABLE_CLASS_NAME,
+                )}
+              >
+                {entry.heading}
+              </h1>
+            }
+          />
+        </div>
         {display.isMissing ? <EmptyState icon="activity" label={t('history.not-found')} /> : null}
         {display.isWaiting ? (
           <QueryState isPending={entry.isPending} onRetry={entry.refetch} />

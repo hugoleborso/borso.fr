@@ -43,7 +43,7 @@ export function FinalScoreboard({
             />
           ))}
         </div>
-        <p className="mt-1 text-lg font-black">
+        <p className="mt-1 text-lg font-black wrap-anywhere">
           {soleWinner === undefined
             ? t('final.winners')
             : t('final.winner', { nickname: soleWinner.nickname })}

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { BottomSheet } from '../atoms/BottomSheet';
 import { ScrollingList } from '../atoms/ScrollingList';
 import { WeatherDot } from '../atoms/WeatherDot';
+import { LongText } from '../molecules/LongText';
 import { QueryState } from '../molecules/QueryState';
 import { toIsoDay } from '../../lib/calendar-day.utils';
 import { useTodos } from '../../lib/queries/todos.queries';
@@ -56,11 +57,23 @@ export function FocusTopicSheet({ matched, onClose }: FocusTopicSheetProps): JSX
         <WeatherDot fillClassName={selectWeatherFillClass(weather)} />
         {wordsKey === null ? t('today.focus.label') : t(wordsKey)}
       </p>
-      <h2 className="m-0 mt-1 text-(length:--text-focus) leading-(--text-focus--line-height) font-bold text-ink">
-        {item.title}
-      </h2>
+      <div className="flex flex-col shrink-0 mt-1 max-h-21">
+        <LongText
+          title={item.title}
+          titleLine={
+            <h2 className="m-0 text-(length:--text-focus) leading-(--text-focus--line-height) font-bold text-ink wrap-anywhere">
+              {item.title}
+            </h2>
+          }
+        />
+      </div>
       {explanation === null ? null : (
-        <p className="m-0 mt-1 mb-2 text-body-sm text-ink-soft">{explanation}</p>
+        <div className="flex flex-col shrink-0 mt-1 mb-2 max-h-18">
+          <LongText
+            title={t('today.focus.label')}
+            titleLine={<p className="m-0 text-body-sm text-ink-soft">{explanation}</p>}
+          />
+        </div>
       )}
       {topic === null ? null : <TopicTodos topicPage={topic.page} />}
     </BottomSheet>

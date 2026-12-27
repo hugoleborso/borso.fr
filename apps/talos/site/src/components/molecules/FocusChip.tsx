@@ -29,7 +29,9 @@ export function FocusChip({
         )}
       >
         <WeatherDot fillClassName={dotClassName} />
-        <span className="min-w-0 wrap-anywhere">{title}</span>
+        <span className="min-w-0 wrap-anywhere line-clamp-2" title={title}>
+          {title}
+        </span>
         {weatherWords === null ? null : <span className="sr-only">{`, ${weatherWords}`}</span>}
       </button>
     </li>

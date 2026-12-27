@@ -18,8 +18,10 @@ const ROOM_GIVING_CLASS_PATTERN =
 const LINE_SHARING_CLASS_PATTERN =
   /^(flex|flex-wrap|grid|grid-cols-\[minmax\(0,1fr\)_auto\]|col-span-full|col-start-2|row-start-1|min-w-0|flex-auto|flex-\[[\d_.]+rem\]|items-baseline|self-baseline|self-center|items-center|flex-row|w-auto|contents|basis-(full|24)|order-[12]|max-w-(max|full)|whitespace-pre|overflow-hidden|break-all)$/;
 const NAME_CUTTING_CLASS_PATTERN = /^(line-clamp-[123]|truncate)$/;
+const BACK_LINK_FILE = './components/molecules/BackLink.tsx';
+const WORD_READ_ALOUD_CLASS = 'sr-only';
 const FILES_CUTTING_A_NAME = [
-  './components/molecules/BackLink.tsx',
+  BACK_LINK_FILE,
   './components/molecules/PageHeader.tsx',
   './components/organisms/SessionSetlistPreview.tsx',
   './routes/sessions/PracticeModePage.tsx',
@@ -38,19 +40,16 @@ const NAMES_OUTSIDE_A_LIST_OF_RECORDS = [
   './components/molecules/Menu.tsx item.label',
   './components/molecules/SectionTabs.tsx tab.label',
   './components/molecules/SegmentedChoice.tsx option.label',
-  './components/molecules/Sheet.tsx title',
   './components/molecules/SketchClipBlock.tsx clip.title',
   './components/organisms/AppShell.tsx signedInName',
   './components/organisms/ConcertSignUpSheet.tsx title',
   './components/organisms/ConcertTicket.tsx prize.label',
   './components/organisms/ConcertTicket.tsx venue',
   './components/organisms/FreeSlotsPanel.tsx title',
-  './components/organisms/PracticeCurrentSong.tsx props.artist',
   './components/organisms/RecordingSheet.tsx songTitle',
   './components/organisms/RegistrationFollowUpSheet.tsx field.state.value.artist',
   './components/organisms/RegistrationFollowUpSheet.tsx field.state.value.title',
   './components/organisms/RegistrationFollowUpSheet.tsx title',
-  './components/organisms/SceneTransitionPreview.tsx nextTitle',
   './components/organisms/SketchTimeline.tsx tick.label',
   './components/organisms/SongDetailHeader.tsx song.artist',
   './components/organisms/SongSearch.tsx hit.artist',
@@ -159,8 +158,12 @@ describe('screens in Safari on a small phone', () => {
     expect(listLowPhoneClasses(file)).not.toEqual([]);
   });
 
-  it('gives the room by spacing, title size and frame height, never by hiding', () => {
-    const utilities = Object.keys(SOURCES).flatMap(listLowPhoneClasses);
+  it('gives the room by spacing, title size and frame height, and hides only the word of the back arrow', () => {
+    const utilities = Object.keys(SOURCES).flatMap((file) =>
+      listLowPhoneClasses(file).filter(
+        (utility) => file !== BACK_LINK_FILE || utility !== WORD_READ_ALOUD_CLASS,
+      ),
+    );
     const allowed = [
       ROOM_GIVING_CLASS_PATTERN,
       LINE_SHARING_CLASS_PATTERN,

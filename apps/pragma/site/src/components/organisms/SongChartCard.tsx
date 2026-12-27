@@ -144,7 +144,7 @@ export function SongChartCard(props: SongChartCardProps): JSX.Element {
         selectedIds={props.card.instrumentIds}
         onChange={(instrumentIds) => props.onChange({ instrumentIds })}
       />
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap gap-1">
         <Button
           variant="secondary"
           icon="clipboard"

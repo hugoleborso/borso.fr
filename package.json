@@ -14,6 +14,7 @@
     "lint": "scripts/lint-repository.sh",
     "lint:fix": "scripts/lint-repository.sh --fix",
     "prepare": "husky",
+    "screens": "scripts/screens.sh",
     "test:full-suite": "vitest run",
     "test:lint-rules": "vitest run",
     "test:mutation": "stryker run",

@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { LatLngDto } from '../../lib/race.types';
 import { Icon } from '../atoms/Icon';
@@ -58,11 +58,13 @@ function BasemapThumbnail({ basemap, center }: { basemap: BasemapId; center: Lat
 export function BasemapSwitcher({ selected, center, onSelect }: BasemapSwitcherProps) {
   const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
+  const choicesId = useId();
   return (
-    <div className="absolute top-2 right-2 z-1001 flex flex-col items-end gap-2">
+    <div className="absolute top-2 right-2 z-1002 flex flex-col items-end gap-2">
       <button
         type="button"
         aria-expanded={isOpen}
+        aria-controls={choicesId}
         aria-label={t('course-map.basemap')}
         title={t('course-map.basemap')}
         onClick={() => {
@@ -74,6 +76,7 @@ export function BasemapSwitcher({ selected, center, onSelect }: BasemapSwitcherP
       </button>
       <Show when={isOpen}>
         <div
+          id={choicesId}
           role="group"
           aria-label={t('course-map.basemap')}
           className="flex gap-2.5 p-2.5 border-2 border-ink bg-bg-elev"

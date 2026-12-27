@@ -28,6 +28,7 @@ function drawOpenSeat(look: SeatLook): ReactNode {
       isCrowded={false}
       isStretched={false}
       isExpanded={false}
+      detailId="detail"
       onPress={() => undefined}
     />
   );

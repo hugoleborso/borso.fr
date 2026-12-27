@@ -49,6 +49,7 @@ export function BoardChoice({
       style={place}
       role="group"
       data-testid="board-choice"
+      data-floats-over
     >
       {actions.map((action, index) => (
         <IconButton

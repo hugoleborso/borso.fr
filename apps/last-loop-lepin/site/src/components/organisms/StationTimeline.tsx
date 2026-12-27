@@ -31,7 +31,10 @@ const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
 };
 
 const HIDDEN_POINT_CLASS = 'min-w-1 shrink-[9999] basis-2';
-const NAMED_POINT_CLASS = 'min-w-0 grow basis-[min-content]';
+const NAMED_POINT_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
+  regular: 'min-w-0 grow basis-[min-content]',
+  long: 'min-w-28 grow basis-[min-content]',
+};
 
 interface StationTimelineProps {
   readonly nodes: readonly TimelineNode[];
@@ -60,7 +63,11 @@ export function StationTimeline({ nodes, loopIndex }: StationTimelineProps) {
           key={node.key}
           className={clsx(
             'relative flex flex-col items-center gap-1 short:gap-0.5 text-center',
-            selectLabel(areAllShown || isAroundRunner, NAMED_POINT_CLASS, HIDDEN_POINT_CLASS),
+            selectLabel(
+              areAllShown || isAroundRunner,
+              NAMED_POINT_CLASS_BY_SIZE[selectNameSize(name)],
+              HIDDEN_POINT_CLASS,
+            ),
           )}
         >
           <span

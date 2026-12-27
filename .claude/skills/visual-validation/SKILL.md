@@ -17,9 +17,10 @@ The first run of a feature walks the whole spec, at the end. Every later run is 
 
 ## How this phase works
 
-0. **Push the branch first.** A `pre-push` gate that fails once the validator runs means stopping it and starting again.
-1. **Parse the argument.** `spec_path = docs/features/<app>/<slug>/spec/spec.md`. A kaizen sweep passes its `inventory.md` and names in `rows_to_check` each row whose screen it changed.
-2. **Build the run paths**, relative to the repository root, because the agent writes them in its own worktree.
+0. **Run `pnpm screens <app>` until it prints no defect.**
+1. **Push the branch.** A validator started before a green `pre-push` starts again.
+2. **Parse the argument.** `spec_path = docs/features/<app>/<slug>/spec/spec.md`. A kaizen sweep passes its `inventory.md` and names in `rows_to_check` each row whose screen it changed.
+3. **Build the run paths**, relative to the repository root, because the agent writes them in its own worktree.
    ```
    timestamp      = $(date -u +%Y-%m-%d-%H%M)
    validation_dir = docs/features/<app>/<slug>/validation
@@ -28,10 +29,10 @@ The first run of a feature walks the whole spec, at the end. Every later run is 
    work_dir       = <scratchpad>/visual-<slug>-<timestamp>
    fail_url       = $(scripts/pr/publish-screenshots.sh --url <validation_dir>/visual-validation-<timestamp>)
    ```
-3. **Dispatch** with `isolation: "worktree"`, those paths and the name of the app. Dispatch it once the last code review has passed and no edit is left, because a run reads the commit it starts on. The agent has no Artifact tool. So when the spec links a claude.ai design artifact, save it with yours and pass the file as `design_path`, and render the boards the spec leans on with `anthropic-skills:artifact-emulator` into a folder passed as `design_screenshots`. If the emulator stops, pass none and say so.
-4. **Wait by ending the turn.** The agent runs in the background whatever the call says.
-5. **Bring the run back.** Copy the report from the agent's worktree to `report_path` here, and move its `evidence_dir` to the same path here. Then drop the worktree with `git worktree remove --force <path>`. Give the verdict in one line, with the FAIL or UNVERIFIABLE rows verbatim. On FAIL, stop and fix. The fix agent gets the run's `work_dir` and measures the whole changed screen with its scripts, in every state of the *Test data*, before it hands back. A Notes bullet that describes something wrong on screen is a defect, whatever label the agent gave it, and is fixed in this pull request like a FAIL row. A `Question:` bullet is decided as CLAUDE.md's *The go is the last thing you ask* says, and logged as friction, because the spec's question pass missed that state.
-6. **Publish FAIL evidence.** Run `scripts/pr/publish-screenshots.sh <validation_dir>/visual-validation-<timestamp> <file>...` with each file a FAIL row cites, which puts them at the `fail_url` the report already cites. The rest stays in `.pending-upload/` until the pull request has a number, and the report keeps its `<n>` literal.
+4. **Dispatch** with `isolation: "worktree"`, those paths and the name of the app. Dispatch it once the last code review has passed and no edit is left. The agent has no Artifact tool. So when the spec links a claude.ai design artifact, save it with yours and pass the file as `design_path`, and render the boards the spec leans on with `anthropic-skills:artifact-emulator` into a folder passed as `design_screenshots`. If the emulator stops, pass none and say so.
+5. **Wait by ending the turn.** The agent runs in the background whatever the call says.
+6. **Bring the run back.** Copy the report from the agent's worktree to `report_path` here, and move its `evidence_dir` to the same path here. Then drop the worktree with `git worktree remove --force <path>`. Give the verdict in one line, with the FAIL or UNVERIFIABLE rows verbatim. On FAIL, stop and fix. The fix agent gets the run's `work_dir` and measures the whole changed screen with its scripts, in every state of the *Test data*, before it hands back. A Notes bullet that describes something wrong on screen is a defect, whatever label the agent gave it, and is fixed in this pull request like a FAIL row. A `Question:` bullet is decided as CLAUDE.md's *The go is the last thing you ask* says, and logged as friction, because the spec's question pass missed that state.
+7. **Publish FAIL evidence.** Run `scripts/pr/publish-screenshots.sh <validation_dir>/visual-validation-<timestamp> <file>...` with each file a FAIL row cites, which puts them at the `fail_url` the report already cites. The rest stays in `.pending-upload/` until the pull request has a number, and the report keeps its `<n>` literal.
 
 The skill returns `Verdict: <PASS | PASS_EXCEPT_UNVERIFIABLE (N unverifiable) | FAIL (N failing)> — see <report_path>`.
 

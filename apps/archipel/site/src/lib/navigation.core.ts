@@ -29,7 +29,7 @@ export interface HistoryEntry {
   readonly depth: number;
 }
 
-const FIXED_SCREENS: Readonly<Record<string, Screen>> = {
+export const FIXED_SCREENS: Readonly<Record<string, Screen>> = {
   '/': { name: 'home' },
   '/new': { name: 'create-rules' },
   '/new/seats': { name: 'create-seats' },

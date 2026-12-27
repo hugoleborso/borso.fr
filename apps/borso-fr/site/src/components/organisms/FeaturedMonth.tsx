@@ -49,10 +49,14 @@ export function FeaturedMonth({ month }: FeaturedMonthProps) {
         ))}
       </div>
       {/* eslint-disable-next-line borso/no-vertical-scroll-container -- the challenges of the chosen month, the one list of a page that does not scroll itself */}
-      <ol className="m-0 flex min-h-0 list-none flex-col gap-4 max-labours-stack:shorter:gap-2 overflow-y-auto overscroll-contain p-0">
+      <ol className="m-0 flex min-h-0 list-none flex-col gap-4 max-labours-stack:shorter:gap-2 overflow-y-auto overscroll-contain p-0 max-labours-stack:[container-type:size]">
         {listChosenCoverImages(month).map((coverImage) => (
           <li key={coverImage} className="labours-stack:hidden">
-            <img src={coverImage} alt={coverAlternativeText} className="block h-auto w-full" />
+            <img
+              src={coverImage}
+              alt={coverAlternativeText}
+              className="block h-auto max-h-[100cqh] w-full object-contain"
+            />
           </li>
         ))}
         {month.challenges.map((challenge, index) => (

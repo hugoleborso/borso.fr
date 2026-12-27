@@ -1,10 +1,14 @@
 /** @Feature setlists */
 
-import type { JSX, Ref } from 'react';
+import { type JSX, type Ref, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SceneTransition } from '../../routes/setlists/scene-transition.core';
 import { composeClassName } from '../atoms/class-name.utils';
 import { Icon } from '../atoms/Icon';
+import { IconButton } from '../atoms/IconButton';
+import { RecordName } from '../atoms/RecordName';
+import { useIsContentCut } from '../molecules/cut-content.hook';
+import { isCutBelow } from '../molecules/cut-content.utils';
 import { SceneTransitionLineup } from '../molecules/SceneTransitionLineup';
 
 export type SceneTransitionLayout = 'strip' | 'card';
@@ -16,6 +20,7 @@ export interface SceneTransitionPreviewProps {
   readonly transition: SceneTransition | null;
   readonly note: string;
   readonly onOpen?: () => void;
+  readonly onReadNote?: (() => void) | undefined;
   readonly cardRef?: Ref<HTMLElement>;
   readonly className?: string;
 }
@@ -25,12 +30,49 @@ const TITLE_CLASS_BY_LAYOUT = {
   card: 'font-display text-title',
 } as const satisfies Readonly<Record<SceneTransitionLayout, string>>;
 
+const NOTE_CLASS = 'block whitespace-pre-wrap font-display text-body italic text-stage-ink';
+
+function ShortenedNote({
+  note,
+  nextTitle,
+  onReadNote,
+}: {
+  readonly note: string;
+  readonly nextTitle: string;
+  readonly onReadNote: () => void;
+}): JSX.Element {
+  const { t } = useTranslation();
+  const [shownLines, setShownLines] = useState<HTMLElement | null>(null);
+  const isCut = useIsContentCut(shownLines, isCutBelow);
+  return (
+    <span className="flex items-end gap-2">
+      <span
+        ref={setShownLines}
+        className={composeClassName(NOTE_CLASS, 'line-clamp-3 min-w-0 flex-1 wrap-anywhere')}
+      >
+        {note}
+      </span>
+      {isCut ? (
+        <IconButton
+          data-opens-text
+          variant="stage"
+          size="sm"
+          icon="eye"
+          label={t('common.readAll', { name: nextTitle })}
+          onClick={onReadNote}
+        />
+      ) : null}
+    </span>
+  );
+}
+
 function PreviewBody({
   layout,
   nextTitle,
   nextTonality,
   transition,
   note,
+  onReadNote,
 }: Omit<SceneTransitionPreviewProps, 'onOpen' | 'cardRef' | 'className'>): JSX.Element {
   const { t } = useTranslation();
   const isRisky = transition?.isRisky === true;
@@ -41,9 +83,7 @@ function PreviewBody({
         <span className="shrink-0 text-label tracking-[0.18em] uppercase text-stage-ink-dim">
           {t('scene.transitionThen')}
         </span>
-        <span className={composeClassName('min-w-0 break-words', TITLE_CLASS_BY_LAYOUT[layout])}>
-          {nextTitle}
-        </span>
+        <RecordName name={nextTitle} className={TITLE_CLASS_BY_LAYOUT[layout]} />
         {nextTonality === null ? null : (
           <span className="shrink-0 font-mono text-meta text-stage-ink-dim">{nextTonality}</span>
         )}
@@ -57,10 +97,10 @@ function PreviewBody({
         </span>
       ) : null}
       {transition === null ? null : <SceneTransitionLineup members={transition.members} />}
-      {note === '' ? null : (
-        <span className="block whitespace-pre-wrap font-display text-body italic text-stage-ink">
-          {note}
-        </span>
+      {note === '' ? null : onReadNote === undefined ? (
+        <span className={NOTE_CLASS}>{note}</span>
+      ) : (
+        <ShortenedNote note={note} nextTitle={nextTitle} onReadNote={onReadNote} />
       )}
     </>
   );
@@ -79,7 +119,7 @@ function StripLine({
       <span className="shrink-0 text-label tracking-[0.18em] uppercase text-stage-ink-dim">
         {t('scene.transitionThen')}
       </span>
-      <span className="min-w-0 break-words text-meta font-medium">{nextTitle}</span>
+      <RecordName name={nextTitle} keptLines="one" className="text-meta font-medium" />
       {nextTonality === null ? null : (
         <span className="shrink-0 font-mono text-meta text-stage-ink-dim">{nextTonality}</span>
       )}

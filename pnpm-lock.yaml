@@ -36,6 +36,9 @@ catalogs:
     '@better-auth/passkey':
       specifier: 1.7.31
       version: 1.7.31
+    '@fontsource/cormorant-garamond':
+      specifier: 5.3.1
+      version: 5.3.1
     '@hono/aws-lambda':
       specifier: ^1.0.3
       version: 1.0.3
@@ -627,13 +630,25 @@ importers:
         specifier: workspace:*
         version: link:../../packages/shared
       '@fontsource/cormorant-garamond':
-        specifier: ^5.3.1
+        specifier: 'catalog:'
+        version: 5.3.1
+      '@fontsource/instrument-serif':
+        specifier: 5.3.1
         version: 5.3.1
       '@fontsource/jetbrains-mono':
         specifier: ^5.3.1
         version: 5.3.1
+      '@fontsource/major-mono-display':
+        specifier: 5.3.1
+        version: 5.3.1
       '@fontsource/playfair-display':
         specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/space-grotesk':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/space-mono':
+        specifier: 5.3.1
         version: 5.3.1
       '@sentry/react':
         specifier: 'catalog:'
@@ -880,6 +895,18 @@ importers:
       '@borso/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@fontsource/big-shoulders':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/fraunces':
+        specifier: 5.3.2
+        version: 5.3.2
+      '@fontsource/ibm-plex-mono':
+        specifier: 5.3.2
+        version: 5.3.2
+      '@fontsource/instrument-sans':
+        specifier: 5.3.1
+        version: 5.3.1
       '@hono/aws-lambda':
         specifier: 'catalog:'
         version: 1.0.3(hono@4.13.28)
@@ -1571,6 +1598,15 @@ importers:
       '@borso/shared':
         specifier: workspace:*
         version: link:../../packages/shared
+      '@fontsource/atkinson-hyperlegible-mono':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/atkinson-hyperlegible-next':
+        specifier: 5.3.1
+        version: 5.3.1
+      '@fontsource/cormorant-garamond':
+        specifier: 'catalog:'
+        version: 5.3.1
       '@hono/aws-lambda':
         specifier: 'catalog:'
         version: 1.0.3(hono@4.13.28)
@@ -3519,14 +3555,38 @@ packages:
   '@fontsource/anton@5.3.1':
     resolution: {integrity: sha512-pwBxmiujC534yqy9tn2AXtBTavn9tXFADurVOSJmcu6W3QFTNr4A9r+u/BP50dJBDljkByH+neXr7ISteKt0Fg==}
 
+  '@fontsource/atkinson-hyperlegible-mono@5.3.1':
+    resolution: {integrity: sha512-S+hQ0n4YYYihRpgrsIVri3syqkSVAnVEzJ1rSDoJ+rvjyL1JnRq3/105/h3qkqtCcLNcxY9cgX2txM8e+mt44g==}
+
+  '@fontsource/atkinson-hyperlegible-next@5.3.1':
+    resolution: {integrity: sha512-1rns40sm/+KEdu4BfW71d5UTU/+VzuilnIyPSs/kWNl0hzJs43MPhzD9FlUopzNWK+zLOILcYFauymy8tLJN/A==}
+
+  '@fontsource/big-shoulders@5.3.1':
+    resolution: {integrity: sha512-95TIfiLDfl050Ww2xmA7tzzs0UszfLTE6USP9IgfQ+fwU8fGFRd/vFCJk+A6YBwJnJ0udfxVkPimR/nX/1KduA==}
+
   '@fontsource/cormorant-garamond@5.3.1':
     resolution: {integrity: sha512-p4s1hwOL1LRi3yttsa53gytDm1PwcBI7ImJ5K/IRtLOxajZCCaQKLsNPE6VBs4e2YL3WkB6vEMon5ocHqPeO6w==}
 
   '@fontsource/figtree@5.3.1':
     resolution: {integrity: sha512-gFL+iWf8pq4tHWaeRzPyQlZZF/0hqDOUhkg1y+6pRmVFmOUGn7GqasNFTmlWoiolxzAvEVjUdHD39Qio8zcK8Q==}
 
+  '@fontsource/fraunces@5.3.2':
+    resolution: {integrity: sha512-l14CWHpshd4LpLBQKL9EqVq7i7MD3ku3VZHjmSuH5UVaGSA6jl1zEWoNroEuRslzJHOcoP8CIz8zOru+5oWReQ==}
+
+  '@fontsource/ibm-plex-mono@5.3.2':
+    resolution: {integrity: sha512-FTiS2Eikv25AeMo5qslJhEAV4VWzREQE37VzgXCd3ekccNCGaegEhJdj+rPTvAIxNbshImF1GzOcLFQR9d6T/w==}
+
+  '@fontsource/instrument-sans@5.3.1':
+    resolution: {integrity: sha512-7hsh0pFGn3jEAUkN5cxGUurdRQiUr/6RTdDbLMVpSk7Xj5gNnp2U81cwghtlzsb7cUJhZB5/ahVDzJhthaZcvg==}
+
+  '@fontsource/instrument-serif@5.3.1':
+    resolution: {integrity: sha512-Z1xRLMeqGfl774ebhwMG7LeOjheQVb/y8vonL7stYirkT/tKA506JJr2Pa0gwHBaiYMMf6CN+cw9bpPhBKdhHQ==}
+
   '@fontsource/jetbrains-mono@5.3.1':
     resolution: {integrity: sha512-3OfoLKmS/+uhTMWUhJRlrzkw/1L0fFQ76nMa6KEa4XooF2vI1h8kFIf2G7LOt9GMiYnXWHBfFKwDjrpjqy/5bQ==}
+
+  '@fontsource/major-mono-display@5.3.1':
+    resolution: {integrity: sha512-o7rqcvViZUoDsoYZzBcbERHvz+u/PcxVo7ze2bay9Mhx6//ndbRw9ClZqA8uda3EjgBie+k3kwg3q5BTjAfLeQ==}
 
   '@fontsource/oxanium@6.0.0':
     resolution: {integrity: sha512-XqU4f1koocXsWyS2IEmxo9390jo/lszPrjFdQQfWRBhyLPj+TdJw/4DPdXlq2vQJV3AcwwByA2A4fSuJc0EhPA==}
@@ -3536,6 +3596,12 @@ packages:
 
   '@fontsource/playfair-display@5.3.1':
     resolution: {integrity: sha512-PiMKXAJBm2zIICOFnOMVF/RR4i3ebwyrS/YSMq6w1qLEkQchKAJjHuDG73ikB0VPQ5yZk/h2K6tUxX+oFrubiQ==}
+
+  '@fontsource/space-grotesk@5.3.1':
+    resolution: {integrity: sha512-z5zh+8Ik923J2wJy51NxiDVcGEV5PAkYCXKJ4PMle6m6A6p4nIYKdTcN+MWxxRvsQG25/8Cg3FzY7gn0V9Xsnw==}
+
+  '@fontsource/space-mono@5.3.1':
+    resolution: {integrity: sha512-9GvOsaKXmry6gyltiNRn9fziPrYSHnAL6icqdl5KSujwjFFLaaaBjjSpZHg93LLYeoO9CQTTGpq+BH/bTmifDw==}
 
   '@hexagon/base64@1.1.28':
     resolution: {integrity: sha512-lhqDEAvWixy3bZ+UOYbPwUbBkwBq5C1LAJ/xPC8Oi+lL54oyakv/npbA0aU2hgCsx/1NUd4IBvV03+aUBWxerw==}
@@ -10555,17 +10621,37 @@ snapshots:
 
   '@fontsource/anton@5.3.1': {}
 
+  '@fontsource/atkinson-hyperlegible-mono@5.3.1': {}
+
+  '@fontsource/atkinson-hyperlegible-next@5.3.1': {}
+
+  '@fontsource/big-shoulders@5.3.1': {}
+
   '@fontsource/cormorant-garamond@5.3.1': {}
 
   '@fontsource/figtree@5.3.1': {}
 
+  '@fontsource/fraunces@5.3.2': {}
+
+  '@fontsource/ibm-plex-mono@5.3.2': {}
+
+  '@fontsource/instrument-sans@5.3.1': {}
+
+  '@fontsource/instrument-serif@5.3.1': {}
+
   '@fontsource/jetbrains-mono@5.3.1': {}
+
+  '@fontsource/major-mono-display@5.3.1': {}
 
   '@fontsource/oxanium@6.0.0': {}
 
   '@fontsource/paytone-one@6.0.0': {}
 
   '@fontsource/playfair-display@5.3.1': {}
+
+  '@fontsource/space-grotesk@5.3.1': {}
+
+  '@fontsource/space-mono@5.3.1': {}
 
   '@hexagon/base64@1.1.28': {}
 

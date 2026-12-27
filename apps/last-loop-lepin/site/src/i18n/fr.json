@@ -852,7 +852,7 @@
       "public": "Tout le monde voit sur les pages publiques : noms des coureurs, photos, dossards, boucles, temps et classement, noms d'équipe, et pour un relais qui a couru chaque boucle.",
       "team": "Ton équipe relais voit ses membres et si chacun a signé la décharge.",
       "error-reports": "Sentry, dans sa région UE, reçoit les rapports d'erreur et les temps des requêtes. Ils peuvent porter ton identifiant de compte, jamais ton nom, ton e-mail, tes cookies ou ce que tu tapes.",
-      "browser-services": "Ton navigateur contacte aussi Google pour la connexion et les polices, l'IGN pour les fonds de carte, et le service de notification de ton navigateur pour les alertes."
+      "browser-services": "Ton navigateur contacte aussi Google pour la connexion, l'IGN pour les fonds de carte, et le service de notification de ton navigateur pour les alertes."
     },
     "hosting": {
       "title": "Où",

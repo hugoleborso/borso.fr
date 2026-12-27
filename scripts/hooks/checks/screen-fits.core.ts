@@ -43,6 +43,7 @@ export const SCROLL_SCAN = `(() => {
   const measureInPage = (list, axis) => Math.min(measureRows(list, axis), isScroller(list) ? list.getBoundingClientRect()[axis.length] : Infinity);
   const describe = (element) => element === ROOT ? 'the page' : element.tagName.toLowerCase() + ' "' + (element.getAttribute('aria-label') || element.textContent).trim().slice(0, 40) + '"';
   const inspect = (element) => AXES.flatMap((axis) => {
+    if (axis.key === 'X' && element.matches('[data-scrolls-sideways]')) return [];
     const content = element[axis.content];
     const view = element[axis.view];
     if (view === 0 || content <= view + 1) return [];

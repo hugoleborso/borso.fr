@@ -1,13 +1,20 @@
 import clsx from 'clsx';
+import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { listPresent } from '../../lib/optional.utils';
 
 export type PageHeadingSize = 'large' | 'compact';
 
 const TITLE_CLASS = 'm-0 font-display font-black uppercase leading-[0.92] [overflow-wrap:anywhere]';
 
-const TITLE_CLASS_BY_SIZE: Readonly<Record<PageHeadingSize, string>> = {
-  large: 'text-[40px] sm:text-[52px] short:text-[30px]',
-  compact: 'text-[28px] short:text-[20px]',
+const TITLE_CLASS_BY_SIZE: Readonly<Record<PageHeadingSize, Readonly<Record<NameSize, string>>>> = {
+  large: {
+    regular: 'text-[40px] sm:text-[52px] short:text-[30px]',
+    long: 'text-[22px] sm:text-[52px] short:text-[18px]',
+  },
+  compact: {
+    regular: 'text-[28px] short:text-[20px]',
+    long: 'text-[18px] sm:text-[28px] short:text-[16px]',
+  },
 };
 
 interface PageHeadingProps {
@@ -28,7 +35,9 @@ export function PageHeading({ eyebrow, title, size = 'large' }: PageHeadingProps
           {shown}
         </span>
       ))}
-      <h1 className={clsx(TITLE_CLASS, TITLE_CLASS_BY_SIZE[size])}>{title}</h1>
+      <h1 className={clsx(TITLE_CLASS, TITLE_CLASS_BY_SIZE[size][selectNameSize(title)])}>
+        {title}
+      </h1>
     </header>
   );
 }

@@ -37,7 +37,7 @@ export function ToastViewport(): ReactNode {
         failureHost === null ? PAGE_PLACE_CLASS_NAME : DIALOG_PLACE_CLASS_NAME,
       )}
     >
-      <div className="max-w-[560px] mx-auto pointer-events-auto">
+      <div data-floats-over="" className="max-w-[560px] mx-auto pointer-events-auto">
         {toast === null ? null : (
           <Toast
             key={toast.id}

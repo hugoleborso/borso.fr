@@ -4,6 +4,7 @@ import { BottomSheet } from '../atoms/BottomSheet';
 import { Chip } from '../atoms/Chip';
 import { StackedTrack } from '../atoms/StackedTrack';
 import { WeatherDot } from '../atoms/WeatherDot';
+import { LongText } from '../molecules/LongText';
 import { DISPLAY_LOCALE, formatLongDay } from '../../lib/calendar-day.utils';
 import type { ListedWeekDay } from '../../lib/queries/week-load.queries';
 import { describeDuration, selectEveningTag } from './week-load.core';
@@ -42,11 +43,18 @@ export function WeekDaySheet({ day, onClose }: WeekDaySheetProps): JSX.Element {
         )}
         <li className={LINE_CLASS_NAME}>
           <WeatherDot fillClassName={NEUTRAL_DOT_CLASS_NAME} />
-          <span className="min-w-0 wrap-anywhere">
-            {day.evening === null
-              ? t('today.week.day.evening-free')
-              : t('today.week.day.evening', { evening: day.evening })}
-          </span>
+          <div className="flex flex-col min-w-0 max-h-18">
+            <LongText
+              title={title}
+              titleLine={
+                <span className="block wrap-anywhere">
+                  {day.evening === null
+                    ? t('today.week.day.evening-free')
+                    : t('today.week.day.evening', { evening: day.evening })}
+                </span>
+              }
+            />
+          </div>
           {tag === null ? null : (
             <Chip tone={tag.tone} className="h-5">
               {t(tag.labelKey)}
@@ -55,9 +63,18 @@ export function WeekDaySheet({ day, onClose }: WeekDaySheetProps): JSX.Element {
         </li>
         <li className={LINE_CLASS_NAME}>
           <WeatherDot fillClassName={day.sport === null ? NEUTRAL_DOT_CLASS_NAME : 'bg-success'} />
-          {day.sport === null
-            ? t('today.week.day.sport-rest')
-            : t('today.week.day.sport', { sport: day.sport })}
+          <div className="flex flex-col min-w-0 max-h-18">
+            <LongText
+              title={title}
+              titleLine={
+                <span className="block wrap-anywhere">
+                  {day.sport === null
+                    ? t('today.week.day.sport-rest')
+                    : t('today.week.day.sport', { sport: day.sport })}
+                </span>
+              }
+            />
+          </div>
         </li>
       </ul>
     </BottomSheet>

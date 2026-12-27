@@ -7,6 +7,7 @@ export default defineConfig({
       listRerunTriggers(new URL(folder, import.meta.url).href),
     ),
     include: ['lint-rules/**/*.test.js', 'scripts/**/*.test.ts'],
+    exclude: ['**/node_modules/**', 'scripts/**/*.browser.test.ts'],
     environment: 'node',
     setupFiles: ['scripts/git-hook-variables-cleared.setup.ts'],
     coverage: coverageGate({ include: [`scripts/${PURE_FILES}`] }),
