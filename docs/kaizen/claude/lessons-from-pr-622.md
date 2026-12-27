@@ -2,3 +2,6 @@
 
 Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merge.
 
+- [2026-12-27 19:41] `hook:no-test-double-dash` passed -- to a pnpm test script, which makes Vitest run every file (where: Bash (pnpm --filter @borso-app/archipel run test:browser -- browser/seat-row.phone browser/crowded-table. … | tail -15); S=/tmp/claude-0/s/115570833521/scratchpad; ls $S/out; python3 $S/dup.py mois-des-darons)
+- [2026-12-27 19:42] `hook:agent-runs-in-worktree` a subagent call has no worktree isolation (where: Agent)
+- [2026-12-27 19:43] `hook:no-swallowed-push` piped git push or git commit without pipefail (where: Bash T=$'\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/c … ile nobody committed still walks again.$T" 2>&1 | tail -20; git log --oneline -3; git status --short)

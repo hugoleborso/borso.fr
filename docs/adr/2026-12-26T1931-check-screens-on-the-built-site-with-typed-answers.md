@@ -1,6 +1,6 @@
 # ADR-2026-12-26T1931: Every screen is measured on the built site, with typed answers in place of the API
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-12-26
 - **Deciders:** hugoleborso
 - **Tags:** every-screen-in-one-command, front end, testing
