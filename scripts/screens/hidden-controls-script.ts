@@ -10,7 +10,10 @@ export const HIDDEN_CONTROLS = `(() => {
     const isBare = control.matches('a,button') && drawn.backgroundColor === 'rgba(0, 0, 0, 0)' && drawn.backgroundImage === 'none' && drawn.boxShadow === 'none' && ['Top', 'Right', 'Bottom', 'Left'].every((side) => drawn['border' + side + 'Width'] === '0px');
     const inside = document.createRange();
     inside.selectNodeContents(control);
-    const { left, right, top, bottom, width, height } = (isBare ? inside : control).getBoundingClientRect();
+    const [own, text] = [control.getBoundingClientRect(), (isBare ? inside : control).getBoundingClientRect()];
+    const [left, top] = [Math.max(own.left, text.left), Math.max(own.top, text.top)];
+    const [right, bottom] = [Math.min(own.right, text.right), Math.min(own.bottom, text.bottom)];
+    const [width, height] = [right - left, bottom - top];
     if (width < 8 || height < 8) return [];
     const style = getComputedStyle(control);
     const curveOf = (corner) => {

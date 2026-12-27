@@ -51,6 +51,10 @@ describe('HIDDEN_CONTROLS', () => {
   it.each([
     ['a free button', BUTTON],
     [
+      'a free link whose long text is shortened, beside another element',
+      '<div style="display:flex"><a href="#" style="flex:none;display:block;width:100px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">A very long name of a concert</a><p style="margin:0">Next to it</p></div>',
+    ],
+    [
       'a password under the button that shows it',
       '<div style="position:relative;width:200px"><input aria-label="Password" style="width:200px;height:44px;box-sizing:border-box"><button aria-label="Show" style="position:absolute;right:0;top:0;width:44px;height:44px"></button></div>',
     ],
