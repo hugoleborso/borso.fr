@@ -1,17 +1,15 @@
 import type { Page } from 'playwright';
 
 const LEAST_GAP = 1;
-const WIDTH_OF_A_LABEL_FOR_SCREEN_READERS = 1;
+const HIDDEN_FROM_SIGHT = 'inset(50%)';
 const LEAST_FIT = { width: 375, height: 540 };
-const ONE_DRAWING = ['[data-card]', '[data-seat-face]'];
 const BADGE = '[data-count-badge]';
-const UNDER_A_BADGE =
-  '[data-testid=hand] *, [data-testid=bank] *, [data-testid=trade-tray] *, [data-testid=rush-offer] *, [data-testid=progress-stack] *, [data-progress] *';
+const ONE_DRAWING = ['[data-card]', '[data-seat-face]', `:has(> span > ${BADGE})`];
 const LEFT_OUT = '[data-board], [data-turn-frame], [data-sea]';
 
 export async function listContacts(page: Page): Promise<readonly string[]> {
   return await page.evaluate(
-    ({ leastGap, labelWidth, leastFit, oneDrawing, badge, underBadge, leftOut }) => {
+    ({ leastGap, hiddenFromSight, leastFit, oneDrawing, badge, leftOut }) => {
       type Box = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
       interface Part {
         readonly element: Element;
@@ -70,6 +68,8 @@ export async function listContacts(page: Page): Promise<readonly string[]> {
         const start = top - holder.scrollTop;
         return { left, right, top: start, bottom: start + holder.scrollHeight };
       };
+      const isUnsighted = (holder: Element) =>
+        getComputedStyle(holder).clipPath === hiddenFromSight;
       const cutToSeen = (box: Box, holder: Element): Box =>
         getComputedStyle(holder).overflowX === 'visible' ? box : share(box, areaOf(holder));
       const cutToReach = (box: Box, holder: Element): Box => {
@@ -118,9 +118,7 @@ export async function listContacts(page: Page): Promise<readonly string[]> {
       };
       const parts = [...root.querySelectorAll('*')]
         .filter((element) => element.closest(leftOut) === null)
-        .filter((element) =>
-          listHolders(element).every(({ clientWidth }) => clientWidth !== labelWidth),
-        )
+        .filter((element) => !listHolders(element).some(isUnsighted))
         .filter((element) =>
           element.checkVisibility({ visibilityProperty: true, opacityProperty: true }),
         )
@@ -149,7 +147,6 @@ export async function listContacts(page: Page): Promise<readonly string[]> {
         .filter(({ whole }) => isSeen(whole));
       const seen = parts.filter(({ box }) => isSeen(box));
       const isDrawnOver = (one: Element, other: Element) =>
-        (one.closest(badge) !== null && other.matches(underBadge)) ||
         oneDrawing.some((drawing) => {
           const holder = one.closest(drawing);
           return holder !== null && holder === other.closest(drawing);
@@ -183,13 +180,14 @@ export async function listContacts(page: Page): Promise<readonly string[]> {
         );
         return isOut(box, frame) || (text !== null && isPastCorner);
       };
-      const screen =
-        page !== null && root === document.body
-          ? areaOf(page)
-          : { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+      const sight = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+      const screen = page !== null && root === document.body ? areaOf(page) : sight;
       const shouldFit = innerWidth >= leastFit.width && innerHeight >= leastFit.height;
       return [
         ...(shouldFit && page !== null && isScrolled(page) ? ['the table scrolls'] : []),
+        ...(page !== null && isOut(page.getBoundingClientRect(), sight)
+          ? ['the table leaves the window']
+          : []),
         ...seen.flatMap((one, index) =>
           seen
             .slice(index + 1)
@@ -204,11 +202,10 @@ export async function listContacts(page: Page): Promise<readonly string[]> {
     },
     {
       leastGap: LEAST_GAP,
-      labelWidth: WIDTH_OF_A_LABEL_FOR_SCREEN_READERS,
+      hiddenFromSight: HIDDEN_FROM_SIGHT,
       leastFit: LEAST_FIT,
       oneDrawing: ONE_DRAWING,
       badge: BADGE,
-      underBadge: UNDER_A_BADGE,
       leftOut: LEFT_OUT,
     },
   );

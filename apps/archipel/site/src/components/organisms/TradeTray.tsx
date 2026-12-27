@@ -104,18 +104,19 @@ export function TradeTray({
   return (
     <div
       className={clsx(
-        'on-panel bg-panel rounded-panel shadow-float flex w-full shrink-0 flex-col gap-3 px-3 pt-3 pb-3.5 cramped:gap-1 cramped:py-1 narrow:cramped:py-0.5 lg:mt-auto lg:max-w-md',
-        { 'landscape:max-lg:flex-row landscape:max-lg:items-center': answers === undefined },
+        'on-panel bg-panel rounded-panel shadow-float flex w-full flex-col gap-3 px-3 pt-3 pb-3.5 cramped:gap-2 cramped:py-1 narrow:cramped:py-0.5 lg:mt-auto lg:max-w-md',
+        answers === undefined
+          ? 'shrink-0 landscape:max-lg:flex-row landscape:max-lg:items-center'
+          : 'max-h-full min-h-0',
       )}
       role={label === undefined ? undefined : 'group'}
       aria-label={label}
       data-testid="trade-tray"
     >
-      <div className="flex items-center gap-2 landscape:max-lg:min-w-0 landscape:max-lg:flex-1">
+      <div className="flex shrink-0 items-center gap-2 landscape:max-lg:min-w-0 landscape:max-lg:flex-1">
         <div
           className={clsx('flex min-w-0 flex-1 flex-col gap-3', {
-            'short:flex-row short:flex-wrap short:gap-x-4 short:gap-y-2 cramped:gap-x-2 cramped:gap-y-0.5':
-              !isDraft,
+            'short:flex-row short:flex-wrap short:gap-x-4 short:gap-y-2 cramped:gap-x-2': !isDraft,
           })}
         >
           <TrayRow

@@ -35,6 +35,18 @@ describe('the check of every pair of parts', () => {
       named: /^data-answer-name .* leaves its surface$/,
     },
     {
+      defect: 'a table that ends under the window',
+      start: () => startMain('base', 0),
+      css: 'main { bottom: -60px !important }',
+      named: /^the table leaves the window$/,
+    },
+    {
+      defect: 'a name squeezed to one pixel',
+      start: () => startMain('cities', 1),
+      css: '[data-seat-name] { width: 1px }',
+      named: /^data-seat-name .* touches/,
+    },
+    {
       defect: 'a hand that pushes the table past the window',
       start: () => startMain('base', 0),
       css: '[data-testid=hand] { translate: 0 30px }',

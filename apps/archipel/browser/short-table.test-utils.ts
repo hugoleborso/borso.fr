@@ -92,7 +92,7 @@ export function startCrossedRush(expansion: 'base' | 'cities'): GameState {
     },
   };
   const terms = { type: 'offer-trade', give: { wood: 1 }, receive: { ore: 1 } } as const;
-  const own = { ...terms, give: { wood: 2, brick: 1 }, receive: { ore: 2, wool: 1 } };
+  const own = { ...terms, give: { wood: 2, brick: 1, wheat: 1 }, receive: { ore: 2, wool: 1 } };
   const offered = act(rush, 0, { ...own, recipients: SEATS.slice(1) });
   return act(offered, 1, { ...terms, recipients: [0] });
 }

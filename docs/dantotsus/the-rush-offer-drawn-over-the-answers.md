@@ -5,8 +5,8 @@ detected-at: production
 severity: medium
 related-pr: '#616'
 fix-commits: [self]
-eradication-level: 4
-eradication-paths: [apps/archipel/browser/contacts.test-utils.ts, apps/archipel/browser/browser-table.test-utils.ts, apps/archipel/browser/crowded-table.test-utils.ts]
+eradication-level: 1
+eradication-paths: [apps/archipel/site/src/components/organisms/TradeTray.tsx, apps/archipel/site/src/components/organisms/OwnOfferTray.tsx, apps/archipel/browser/contacts.test-utils.ts, apps/archipel/browser/browser-table.test-utils.ts, apps/archipel/browser/crowded-table.test-utils.ts]
 time-to-detect: hours
 tags: [archipel, layout, testing, review, cost]
 zone: apps/archipel/site/src/components/organisms/TradeTray.tsx
@@ -85,12 +85,23 @@ Six contacts reported over five rounds were all there at the first one.
 ## Countermeasure
 
 When it is short of room, the tray of a sent offer writes its labels smaller,
-draws its cards at 32 px and, under 360 px wide, tightens the answers. The
-overlap is 0 on the six screens.
+draws its cards at 32 px and, under 360 px wide, tightens the answers. The first
+version of this fix stopped there. It held two kinds of cards and failed on
+three, by 17 px, which the visual check found.
 
 ## Eradication
 
-**Type:** detection (level 4).
+**Type:** structural impossibility (level 1) for this overlap, detection
+(level 4) for every other pair of parts.
+
+The tray of a sent offer cannot be taller than its room. Its answers are the
+one list that scrolls inside it, so more cards or longer names never push it
+over the received offer.
+
+```diff
+-  'flex w-full shrink-0 flex-col …'
++  answers === undefined ? 'shrink-0 …' : 'max-h-full min-h-0'
+```
 
 **Reference:** the commit adding this file. `openTable`, `show`, `play` and
 `close` of the browser tests all end on the check, so no test can draw a still
@@ -107,7 +118,7 @@ widest names on the six screens. The measurements of one part at a time leave.
 **Proof it can fail:** with the old tray, the crowded table fails at 320 x 568
 and 375 x 553. With the badge of the open seat at its full size, six tests of
 two files fail at 375 px and name the face that leaves its seat.
-`contacts.browser.test.ts` plants eight more in a page, a seat outside the
+`contacts.browser.test.ts` plants ten more in a page, a seat outside the
 window among them, and reads their names.
 
 **Limit:** it sees contacts and spills. A disc off centre, digits on two
