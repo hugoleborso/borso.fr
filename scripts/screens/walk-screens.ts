@@ -12,6 +12,11 @@ import type { Condition, ScreenWalk, WalkStep } from './screen-walk.types';
 
 const STEP_TIMEOUT_MS = 10_000;
 const SETTLED_AGAIN_MS = 200;
+const LAST_RETRY_MS = 1500;
+const SERVER_FAILURE = 500;
+const FRAME_LIMIT_MS = 500;
+const VISIT_LIMIT_MS = 120_000;
+const CLOSE_LIMIT_MS = 5000;
 const PAGES_PER_CORE = 2;
 const PHONE_WIDTH_LIMIT = 1000;
 const LAUNCH_ARGUMENTS = [
@@ -24,7 +29,10 @@ const SETTLE = `(async (quietMs, limitMs) => {
   let changedAt = performance.now();
   const observer = new MutationObserver(() => { changedAt = performance.now(); });
   observer.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
-  const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+  const frame = () => new Promise((resolve) => {
+    requestAnimationFrame(resolve);
+    setTimeout(resolve, ${String(FRAME_LIMIT_MS)});
+  });
   await frame();
   do {
     for (const motion of document.getAnimations())
@@ -63,7 +71,6 @@ const FIX_DATE = `((fixed) => {
   };
 })`;
 
-const LOADING = '[aria-busy=true], :text-matches("^(Chargement|Loading)(?! impossible)")';
 const BLANK_TEST = `document.body.innerText.trim() === '' && document.querySelector('img,svg,canvas,video,input') === null`;
 
 interface Walked {
@@ -72,12 +79,20 @@ interface Walked {
   readonly measured: string[];
 }
 
-interface OpenedVisit {
-  readonly visit: Visit;
+interface WalkOptions {
+  readonly folder: string;
   readonly walk: ScreenWalk;
+  readonly visits: readonly Visit[];
+  readonly shots: string | null;
+  readonly loadingTexts: readonly string[];
+  readonly visitLimitMs?: number;
+}
+
+interface OpenedVisit extends Pick<WalkOptions, 'walk' | 'shots' | 'loadingTexts'> {
+  readonly visit: Visit;
   readonly server: AnswerServer;
   readonly sizes: typeof SCREENS;
-  readonly shots: string | null;
+  readonly visitLimitMs: number;
   readonly walked: Walked;
   readonly wrong: string[];
 }
@@ -96,9 +111,20 @@ async function settle(page: Page, quietMs = 60, limitMs = 3000): Promise<void> {
   await page.evaluate(`${SETTLE}(${String(quietMs)}, ${String(limitMs)})`);
 }
 
-async function listLoadingFaults(page: Page, isLoading: boolean): Promise<readonly string[]> {
+function selectLoading(loadingTexts: readonly string[]): string {
+  const quoted = loadingTexts.map((text) => JSON.stringify(text));
+  return [
+    '[aria-busy=true]',
+    ...quoted.flatMap((text) => [`:text-is(${text})`, `[aria-label=${text}]`]),
+  ].join(', ');
+}
+
+async function listLoadingFaults(
+  page: Page,
+  { visit: { isLoading }, loadingTexts }: OpenedVisit,
+): Promise<readonly string[]> {
   const deadline = Date.now() + STEP_TIMEOUT_MS;
-  const loading = page.locator(LOADING).filter({ visible: true }).first();
+  const loading = page.locator(selectLoading(loadingTexts)).filter({ visible: true }).first();
   for (;;) {
     const faults = [
       ...(!isLoading && (await loading.isVisible()) ? ['still loads'] : []),
@@ -107,6 +133,23 @@ async function listLoadingFaults(page: Page, isLoading: boolean): Promise<readon
     if (faults.length === 0 || Date.now() > deadline) return faults;
     await settle(page, SETTLED_AGAIN_MS);
   }
+}
+
+async function listFailures(
+  page: Page,
+  { walk, server: { refusedReads } }: OpenedVisit,
+): Promise<readonly string[]> {
+  if (refusedReads.size > 0) await page.waitForTimeout(LAST_RETRY_MS);
+  const shown: string[] = [];
+  for (const selector of walk.wrongScreens)
+    if (await page.locator(selector).filter({ visible: true }).first().isVisible())
+      shown.push(`shows ${selector}`);
+  return [
+    ...[...refusedReads]
+      .filter(([, status]) => status >= SERVER_FAILURE)
+      .map(([read, status]) => `asks ${read}, which fails with ${String(status)}`),
+    ...shown,
+  ];
 }
 
 function describeFailure(error: unknown): string {
@@ -183,10 +226,8 @@ async function openVisit(page: Page, opened: OpenedVisit): Promise<void> {
   const readPath = (address: string): string => new URL(address, server.url).pathname;
   if (readPath(page.url()) !== readPath(visit.landsOn))
     wrong.push(`opened ${readPath(page.url())} instead of ${readPath(visit.landsOn)}`);
-  wrong.push(...(await listLoadingFaults(page, visit.isLoading)));
-  if (!visit.isFailed)
-    for (const selector of walk.wrongScreens)
-      if (await page.locator(selector).first().isVisible()) wrong.push(`shows ${selector}`);
+  wrong.push(...(await listLoadingFaults(page, opened)));
+  if (!visit.isFailed) wrong.push(...(await listFailures(page, opened)));
   if (visit.shows !== null) {
     const isShown = await page
       .locator(visit.shows)
@@ -216,8 +257,18 @@ function describeUnanswered({ unanswered }: AnswerServer): readonly string[] {
   return [...unanswered].map((request) => `asks ${request}, which has no answer`);
 }
 
+async function isDoneWithin(work: Promise<void>, limitMs: number): Promise<boolean> {
+  let timer: NodeJS.Timeout | undefined;
+  const limit = new Promise<boolean>((resolve) => {
+    timer = setTimeout(resolve, limitMs, false);
+  });
+  const isDone = await Promise.race([work.then(() => true), limit]);
+  clearTimeout(timer);
+  return isDone;
+}
+
 async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
-  const { visit, server, sizes, shots, walked, wrong } = opened;
+  const { visit, server, sizes, shots, walked, wrong, visitLimitMs } = opened;
   const [first] = sizes;
   if (first === undefined) return;
   const { width, height } = first;
@@ -230,7 +281,11 @@ async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
     viewport: { width, height },
   });
   const page = await context.newPage();
-  await openVisit(page, opened).catch((error: unknown) => wrong.push(describeFailure(error)));
+  const walking = openVisit(page, opened).catch((error: unknown) => {
+    wrong.push(describeFailure(error));
+  });
+  const hasAnswered = await isDoneWithin(walking, visitLimitMs);
+  if (!hasAnswered) wrong.push('stops answering');
   const faults = new Set([...wrong, ...describeUnanswered(server)]);
   const { name, data } = visit;
   for (const fault of faults)
@@ -243,17 +298,12 @@ async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
       data,
       condition: 'plain',
     });
-  if (faults.size > 0) await shoot(page, shots, [name, data, 'did not open', size]);
-  await context.close();
+  if (hasAnswered && faults.size > 0) await shoot(page, shots, [name, data, 'did not open', size]);
+  await isDoneWithin(context.close(), CLOSE_LIMIT_MS);
 }
 
-export async function walkScreens(options: {
-  readonly folder: string;
-  readonly walk: ScreenWalk;
-  readonly visits: readonly Visit[];
-  readonly shots: string | null;
-}): Promise<Readonly<Walked>> {
-  const { folder, walk, visits, shots } = options;
+export async function walkScreens(options: WalkOptions): Promise<Readonly<Walked>> {
+  const { folder, walk, visits, shots, loadingTexts, visitLimitMs = VISIT_LIMIT_MS } = options;
   const walked: Walked = { found: [], bannersSeen: new Set(), measured: [] };
   const browser = await chromium.launch({ args: LAUNCH_ARGUMENTS });
   const groups = [
@@ -264,7 +314,16 @@ export async function walkScreens(options: {
   const work = async (): Promise<void> => {
     for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
       const server = await startAnswerServer(folder, walk, next.visit);
-      await walkOnce(browser, { ...next, walk, server, shots, walked, wrong: [] });
+      await walkOnce(browser, {
+        ...next,
+        walk,
+        server,
+        shots,
+        loadingTexts,
+        visitLimitMs,
+        walked,
+        wrong: [],
+      });
       server.close();
     }
   };

@@ -13,6 +13,7 @@ import {
   type WalkedSheet,
   type WalkStep,
 } from '../../../../scripts/screens/screen-walk.types';
+import fr from '../../site/src/i18n/fr.json';
 import { changeOperationSchema } from '../../api/src/memory/memory-changes.schema';
 import { NOW, PROPOSALS, TODAY } from './band.fixture';
 import { ANSWERS, NO_TEXT_PAGE, PAGE_PATH, SIGNED_OUT, UNREGISTERED } from './reads.fixture';
@@ -91,6 +92,7 @@ const failedScreen = (
   shows: button('Réessayer'),
   data: USUAL,
   conditions: ['plain'],
+  isFailed: true,
   ...more,
 });
 
@@ -622,9 +624,21 @@ const sessionScreens: readonly WalkedScreen[] = [
 ];
 
 // @FollowsBlueprint test-screen-walk
+const NOT_FOUND_TEXTS = [
+  fr['brain.page.not-found'],
+  fr['todo.detail.not-found'],
+  fr['drafts.not-found'],
+  fr['history.not-found'],
+  fr['proposals.not-found'],
+];
+
 export const screenWalk: ScreenWalk = {
   now: NOW,
-  wrongScreens: ['[data-testid=opening]'],
+  wrongScreens: [
+    '[data-testid=opening]',
+    '[data-load-failed]',
+    ...NOT_FOUND_TEXTS.map((text) => `main >> text="${text}"`),
+  ],
   leftOut: [],
   answers: ANSWERS,
   longestTexts: {

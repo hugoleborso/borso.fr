@@ -9,6 +9,7 @@ import {
   type WalkedSheet,
   type WalkStep,
 } from '../../../../scripts/screens/screen-walk.types';
+import common from '@site/i18n/fr/common.json';
 import {
   BOARDS,
   CHARTS_ID,
@@ -51,7 +52,7 @@ const ONCE_QUIET: WalkStep = {
 const WITH_ROWS: readonly ScreenData[] = ['usual', 'extreme'];
 const EMPTY_ONLY: readonly ScreenData[] = ['none'];
 const DIALOG = '[role=dialog], [role=alertdialog], dialog[open]';
-const LOAD_FAILED = 'text=Impossible de charger';
+const LOAD_FAILED = `text=${common['load-failure']}`;
 const DAYS_SO_FAR = 17;
 const DAYS_OF_JANUARY = 31;
 const BIG_SCALE = 100;
@@ -103,6 +104,7 @@ function screen({ phase = 'running', member = VIEWER, ...opening }: Opening): Wa
   const isUnreadable = opening.shows === LOAD_FAILED;
   return {
     data: WITH_ROWS,
+    isFailed: isUnreadable,
     ...opening,
     steps: [ONCE_QUIET, ...(opening.steps ?? []), ...(isUnreadable ? [AFTER_RETRY] : [])],
     now: NOW_BY_PHASE[phase],
@@ -963,5 +965,5 @@ export const screenWalk: ScreenWalk = {
     offText: INPUT_BOUNDS.lightTextLength.maximum,
     clientName: CLIENT_NAME_LENGTH,
   },
-  wrongScreens: [],
+  wrongScreens: [LOAD_FAILED],
 };

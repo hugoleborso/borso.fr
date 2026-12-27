@@ -31,3 +31,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 05:17] `hook:no-swallowed-push` sent git push or git commit errors to /dev/null (where: Bash cd /home/user/borso.fr; S=/tmp/claude-0/s/738271180700/scratchpad; git add docs/kaizen docs/quality; … lls .claude/workflows scripts/pr | tail -20; git diff HEAD -- CLAUDE.md | grep "^[-+]" | cut -c1-700)
 - [2026-12-27 05:18] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
 - [2026-12-27 05:18] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
+- [2026-12-27 06:32] `technical-every-screen-in-one-command-2026-12-27-0543` the walk printed nothing for 27 minutes at a load of 0; the one page left answered a timer and never ran a requestAnimationFrame callback (where: pnpm screens last-loop-lepin, live, map > basemap at 320x568, usual)

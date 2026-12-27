@@ -8,6 +8,7 @@ import {
   type WalkedSheet,
   type WalkStep,
 } from '../../../../scripts/screens/screen-walk.types';
+import fr from '@/i18n/fr.json';
 import type { AppScreenKind } from '@/navigation/app-screen.core';
 import { ANALYSED, PLAYER_NAME, type StoredGames, UNANALYSED, WIDE_NAMED } from './games.fixture';
 import {
@@ -669,6 +670,10 @@ export const screenWalk: ScreenWalk = {
     ],
     shows: '[data-band]',
   },
-  wrongScreens: [],
+  wrongScreens: [
+    `text=${fr.decks['load-failure'].title}`,
+    `text=${fr['load-failure'].title}`,
+    `text=${fr.training['load-failure'].title}`,
+  ],
   longestTexts: { openingName: MAX_OPENING_NAME_LENGTH },
 };

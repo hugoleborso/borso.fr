@@ -3,6 +3,7 @@ import {
   emptyLists,
   findAnswer,
   listDeclaredRoutes,
+  listLoadingTexts,
   listRouteFaults,
   planVisits,
   selectVisits,
@@ -35,6 +36,18 @@ describe('listDeclaredRoutes', () => {
     const source =
       '<Route path={TALK_PATH} element={<Talk />} /><Route path={`${LIST.main}/:id`} element={<One />} />';
     expect(listDeclaredRoutes([source])).toEqual(['TALK_PATH', '`${LIST.main}/:id`']);
+  });
+});
+
+describe('listLoadingTexts', () => {
+  it('reads each text whose key says loading, at any depth, once', () => {
+    const nested = {
+      loading: { openings: 'Chargement des ouvertures…' },
+      games: { loading: 'Je range…', title: 'Parties' },
+      'load-failure': 'Impossible',
+    };
+    const flat = { 'common.loading': 'Je range…', 'common.error': 'Raté', loading: [null, 3] };
+    expect(listLoadingTexts([nested, flat])).toEqual(['Chargement des ouvertures…', 'Je range…']);
   });
 });
 

@@ -40,6 +40,18 @@ export function listDeclaredRoutes(sources: readonly string[]): readonly string[
   return [...new Set(paths)].toSorted();
 }
 
+function listTexts(value: unknown, isLoading: boolean): readonly string[] {
+  if (typeof value === 'string') return isLoading ? [value] : [];
+  if (typeof value !== 'object' || value === null) return [];
+  return Object.entries(value).flatMap(([key, inner]) =>
+    listTexts(inner, isLoading || key.split('.').includes('loading')),
+  );
+}
+
+export function listLoadingTexts(locales: readonly unknown[]): readonly string[] {
+  return [...new Set(locales.flatMap((locale) => listTexts(locale, false)))];
+}
+
 export function listRouteFaults(
   declared: readonly string[],
   { screens, leftOut, routes }: Pick<ScreenWalk, 'screens' | 'leftOut' | 'routes'>,

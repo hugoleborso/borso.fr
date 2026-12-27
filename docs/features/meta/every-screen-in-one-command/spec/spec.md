@@ -22,15 +22,15 @@ A check that every screen fits costs one command, and no agent opens screens one
 6. A list that scrolls shows no whole row, on the four sizes marked *fits*.
 7. A field is too narrow or too low for its text, on the six sizes.
 8. A text or a control leaves the side of the screen, on the six sizes. A list scrolled sideways is not concerned.
-9. A screen that did not open is a defect: another address, an awaited element that is missing, a script error, a request the answers do not know. So is a screen that still loads, that shows nothing, or that shows a failure nobody asked for.
+9. A screen that did not open is a defect: another address, an awaited element that is missing, a script error, a request the answers do not know. So is a screen that still loads, that shows nothing, or that shows a failure nobody asked for. The loading texts come from the French locale of the application, each key named `loading`, and `aria-busy` counts too. A read that fails with a 5xx is one. `wrongScreens` names the failure screens of the application, and a screen walked for its failure says `isFailed`.
 10. A route the application declares and its walk does not name is a defect. So is a route left out without a reason. An application without `<Route>` lists its routes in its walk, typed by its own table, and each names the screen that opens it.
 11. `--only <pattern>` keeps the screens whose name matches, and `--shots <folder>` saves a picture of each defect, for the look case by case. `--shard <n>/<count>` walks one part, and `--skip-build` measures the last build again. A pattern that matches no screen fails.
 12. `scripts/browser/screens.ts`, which the visual validator runs on a live page, prints the same measures.
-13. CI runs the command for each application a pull request changes, and a defect blocks it. Each run ends inside the ten minutes of a CI job.
+13. CI runs the command for each application a pull request changes, and a defect blocks it. Each run ends inside the ten minutes of a CI job. A page that draws no frame is still measured, and one that stops answering is named and left after two minutes.
 14. Every application has a walk, and every walk is clean. A defect the command finds on `main` is fixed here.
 15. Defects of PR #595, put back in the code, are named by the command.
 16. A banner the walk raises and no screen shows is a defect.
-17. Four attributes state a choice of design, and nothing else is forgiven: `data-text-viewer` a long text opened on purpose, `data-opens-text` the control that opens the whole of a shortened text, `data-scrolls-sideways` a time axis, `data-floats-over` a layer drawn over a board, a point data places, or an answer the reader closes. `docs/standards/10-testing.md` says when each applies.
+17. A menu, a tooltip, a popover, a dialog and an opened drawer may cover the page. Four attributes state any other choice of design, and nothing else is forgiven: `data-text-viewer` a long text opened on purpose, `data-opens-text` the control that opens the whole of a shortened text, `data-scrolls-sideways` a time axis, `data-floats-over` a layer drawn over a board, a point data places, or an answer the reader closes. `docs/standards/10-testing.md` says when each applies.
 
 ## Out of scope
 

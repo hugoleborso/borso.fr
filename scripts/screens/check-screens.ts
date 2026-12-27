@@ -5,7 +5,13 @@ import { parseArgs } from 'node:util';
 import { listSourceFiles } from '../source-files.adapter';
 import { TEST_FILE_PATTERN } from '../test-file.core';
 import { describeDefects } from './defect-report.core';
-import { listDeclaredRoutes, listRouteFaults, planVisits, selectVisits } from './screen-walk.core';
+import {
+  listDeclaredRoutes,
+  listLoadingTexts,
+  listRouteFaults,
+  planVisits,
+  selectVisits,
+} from './screen-walk.core';
 import type { ScreenWalk } from './screen-walk.types';
 import { walkScreens } from './walk-screens';
 
@@ -50,6 +56,11 @@ const declared = listDeclaredRoutes(
     .filter((path) => !TEST_FILE_PATTERN.test(path))
     .map((path) => readFileSync(path, 'utf8')),
 );
+const loadingTexts = listLoadingTexts(
+  listSourceFiles(join('apps', app, 'site', 'src', 'i18n'), '{fr.json,fr/*.json}').map(
+    (path): unknown => JSON.parse(readFileSync(path, 'utf8')),
+  ),
+);
 const visits = selectVisits(planVisits(screenWalk), options);
 if (visits.length === 0) {
   process.stderr.write(`no screen of ${app} matches ${options.only ?? options.shard}\n`);
@@ -63,6 +74,7 @@ const { found, bannersSeen, measured } = await walkScreens({
   walk: screenWalk,
   visits,
   shots,
+  loadingTexts,
 });
 const isBannerLost =
   screenWalk.banner !== undefined && options.only === undefined && bannersSeen.size === 0;

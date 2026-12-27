@@ -11,6 +11,12 @@ import {
   type WalkedSheet,
   type WalkStep,
 } from '../../../../scripts/screens/screen-walk.types';
+import account from '@site/i18n/fr/account.json';
+import common from '@site/i18n/fr/common.json';
+import groups from '@site/i18n/fr/groups.json';
+import history from '@site/i18n/fr/history.json';
+import lobbyTexts from '@site/i18n/fr/lobby.json';
+import replay from '@site/i18n/fr/replay.json';
 import {
   GROUP_ID,
   GROUPS,
@@ -620,5 +626,15 @@ export const screenWalk: ScreenWalk = {
     nickname: MAXIMUM_NICKNAME_LENGTH,
     name: MAXIMUM_GROUP_NAME_LENGTH,
   },
-  wrongScreens: [],
+  wrongScreens: [
+    lobbyTexts.missing,
+    groups.list.failed,
+    groups.group.failed,
+    groups.refused.notFound,
+    replay.failed,
+    history.failed,
+    history.stats.failed,
+    account.unreachable,
+    common.notFound.message,
+  ].map((text) => `text=${text}`),
 };

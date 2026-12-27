@@ -254,9 +254,13 @@ one to copy.
   stretches the fields of `longestTexts` to the limit the application enforces,
   imported from it, one item in words and the next in one unbroken word. `none`
   empties every list but those of `keptFull`.
-- A screen is measured once it no longer loads. `isLoading` marks one walked for
-  its loading, and `isFailed` one walked for its failure, which `wrongScreens`
-  names everywhere else.
+- A screen is measured once it no longer loads. The command knows a loading
+  screen by `aria-busy` and by each text of the French locale whose key is named
+  `loading`, so name the key that way. `isLoading` marks a screen walked for its
+  loading.
+- `wrongScreens` holds a selector for each failure the site can draw, its text
+  imported from the French locale. `isFailed` marks a screen walked for one, and
+  every screen whose own answers fail a read with a 5xx.
 - `banner` holds the `steps` that raise every banner and what it `shows`. The
   command fails when it shows on no screen. The walk then measures again offline.
 - `leftOut` names a declared route nobody opens, with its reason. A route

@@ -19,6 +19,7 @@ import {
   type WalkedSheet,
   type WalkStep,
 } from '../../../../scripts/screens/screen-walk.types';
+import fr from '@site/i18n/fr.json';
 import { ROUTE_BY_PATH, type RouteName } from '@site/routes/route.core';
 import type { Answer, Api } from './api.fixture';
 import {
@@ -1004,5 +1005,13 @@ export const screenWalk: ScreenWalk = {
     'GET /api/me/registration displayName': MAXIMUM_DISPLAY_NAME_LENGTH,
     'GET /api/admin/registrations displayName': MAXIMUM_DISPLAY_NAME_LENGTH,
   },
-  wrongScreens: ['text=404 Not Found'],
+  wrongScreens: [
+    '404 Not Found',
+    fr.spectator['server-unreachable'],
+    fr['runner-profile']['not-found'],
+    fr['archived-race']['not-archived'],
+    fr['not-found'].message,
+    fr.team['join-not-found'],
+    fr.waiver.unavailable,
+  ].map((text) => `text=${text}`),
 };

@@ -32,6 +32,7 @@ const FAILED = 500;
 export interface AnswerServer {
   readonly url: string;
   readonly unanswered: Set<string>;
+  readonly refusedReads: Map<string, number>;
   readonly close: () => void;
 }
 
@@ -45,6 +46,7 @@ export async function startAnswerServer(
   visit: Visit,
 ): Promise<AnswerServer> {
   const unanswered = new Set<string>();
+  const refusedReads = new Map<string, number>();
 
   const read = (method: string, path: string, body: unknown): { status: number; body: string } => {
     const { pathname, searchParams: query } = new URL(path, 'http://answers.test');
@@ -55,7 +57,10 @@ export async function startAnswerServer(
     }
     const { data } = visit;
     const answer = found.answer({ params: found.params, query, body, data });
-    if (isRefusal(answer)) return { status: answer.refusedWith, body: JSON.stringify(answer.body) };
+    if (isRefusal(answer)) {
+      if (method === 'GET') refusedReads.set(`GET ${pathname}`, answer.refusedWith);
+      return { status: answer.refusedWith, body: JSON.stringify(answer.body) };
+    }
     if (data === 'extreme')
       return {
         status: FOUND,
@@ -116,6 +121,7 @@ export async function startAnswerServer(
   return {
     url: `http://localhost:${String(port)}`,
     unanswered,
+    refusedReads,
     close: () => {
       server.closeAllConnections();
       server.close();

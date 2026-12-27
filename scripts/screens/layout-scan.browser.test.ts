@@ -171,6 +171,10 @@ describe('scanLayout', () => {
       `<div style="overflow-x:auto"><ul style="display:flex;width:900px">${rows(9, 40)}</ul></div>`,
     ],
     [
+      'a time axis whose rows go on to the side',
+      `<div data-scrolls-sideways style="height:100px;width:200px;overflow:auto"><ul><li style="white-space:nowrap">A row far too long for its narrow list</li>${rows(9, 50)}</ul></div>`,
+    ],
+    [
       'the page behind an open sheet',
       '<button>Go</button><div role="dialog" style="position:fixed;inset:0;background:white">Sheet</div>',
     ],
