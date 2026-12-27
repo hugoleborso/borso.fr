@@ -100,6 +100,7 @@ export function SpectatorPage() {
   const everyEntry = [...ranked, ...relayRanked];
   const stations = registrationSettings.data?.registration.stations ?? EMPTY_STATIONS;
   const passageRows = passages.data?.passages ?? EMPTY_PASSAGES;
+  // eslint-disable-next-line borso/no-default-on-unread-data -- an unread star offers to follow, and following twice is following once
   const followedSlugs = new Set(followed.data?.runnerSlugs ?? EMPTY_FOLLOWED);
   const isOrganiser = account?.isOrganiser ?? false;
   const ownRunnerSlug = myRegistration.data?.registration?.runnerSlug ?? null;

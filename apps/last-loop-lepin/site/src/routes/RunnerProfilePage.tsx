@@ -59,6 +59,7 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
   const nowMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
 
   const entry = findRankedEntry(
+    // eslint-disable-next-line borso/no-default-on-unread-data -- a runner without a standing gets « — » and no badge
     [...(standings.data?.standings.ranked ?? []), ...(standings.data?.standings.relayRanked ?? [])],
     runnerSlug,
   );
@@ -68,6 +69,7 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
   );
   const isMissing = isNotFoundError(runner.error);
   const punchRows = punches.data?.punches ?? [];
+  // eslint-disable-next-line borso/no-default-on-unread-data -- an unread star offers to follow, and following twice is following once
   const isFollowing = new Set(followed.data?.runnerSlugs ?? EMPTY_FOLLOWED).has(runnerSlug);
 
   return (

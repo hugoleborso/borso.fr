@@ -14,7 +14,27 @@ export interface SeenEdition extends EditionFields {
   readonly trackDigest: number;
 }
 
-export type EditionPart = keyof EditionFields | 'track';
+export type EditionPart = keyof EditionFields | 'track' | 'status';
+
+export const STATUS_BEFORE = {
+  setup: 'finished',
+  live: 'setup',
+  finished: 'live',
+} as const satisfies Readonly<Record<RaceEdition['status'], RaceEdition['status']>>;
+
+// @FollowsBlueprint core-decision
+export function selectCurrentEdition(editions: readonly RaceEdition[]): RaceEdition | null {
+  const live = editions.find((edition) => edition.status === 'live');
+  if (live !== undefined) return live;
+  const soonestToStart = editions
+    .filter((edition) => edition.status === 'setup')
+    .toSorted((left, right) => left.startsAt.getTime() - right.startsAt.getTime())[0];
+  if (soonestToStart !== undefined) return soonestToStart;
+  const lastToEnd = editions.toSorted(
+    (left, right) => right.endsAt.getTime() - left.endsAt.getTime(),
+  )[0];
+  return lastToEnd ?? null;
+}
 
 export interface SetupEditionVersions {
   readonly seen: SeenEdition;

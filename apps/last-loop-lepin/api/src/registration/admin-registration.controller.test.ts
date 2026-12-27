@@ -35,7 +35,7 @@ import { didInsertPassage } from '../passage/passage.repository';
 import { insertPunch } from '../punch/punch.repository';
 import { listEditionPassages } from '../passage/passage.service';
 import { listEditionPunches, listManualDidNotFinishes } from '../punch/punch.service';
-import { removeSetupEdition } from '../edition/edition.service';
+import { removeSetupEdition } from '../edition/edition-removal.service';
 import { clearEditionRunners, listRunners } from '../runner/runner.service';
 import { sweepRegistrations } from './registration-sweep.service';
 

@@ -99,6 +99,7 @@ export function PunchPanel({
   const deletePassage = useDeletePassage();
   const settings = usePublicRegistrationSettings(edition.slug);
   const passages = useEditionPassages(edition.slug);
+  // eslint-disable-next-line borso/no-default-on-unread-data -- a place not read is not offered, and no sentence says there is none
   const stations = settings.data?.registration.stations ?? EMPTY_STATIONS;
 
   if (hasEditionEnded(edition, now.getTime())) return <RaceOverBanner editionSlug={edition.slug} />;

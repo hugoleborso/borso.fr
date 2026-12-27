@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { digestTrack } from '@domain/track-digest.core';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import french from '../../i18n/fr.json';
 import { i18next } from '../../i18n/i18n';
 import { listPresent } from '../../lib/optional.utils';
-import { editionKeys, useCurrentEdition } from '../../lib/queries/editions';
+import { useCurrentEdition } from '../../lib/queries/editions';
 import { queryClient } from '../../lib/query-client.setup';
 import type { EditionSettingsDto, RaceEditionDto } from '../../lib/race.types';
 import type { AdminErrorMessage } from './admin-errors.core';
@@ -61,7 +61,7 @@ const changedMeanwhile = (...names: readonly string[]) =>
   `Changé entre-temps : ${names.join(', ')}.`;
 
 interface Server {
-  edition: RaceEditionDto;
+  edition: RaceEditionDto | null;
   settings: EditionSettingsDto;
 }
 
@@ -71,6 +71,10 @@ const answers: (() => Response | Promise<Response>)[] = [];
 
 function answerNext(body: object, status = 200): void {
   answers.push(() => Response.json(body, { status }));
+}
+
+function answerSaved(edition: RaceEditionDto): void {
+  answerNext({ edition, currentEdition: edition });
 }
 
 function answerNextOnceReleased(body: object): () => void {
@@ -104,6 +108,25 @@ function Panels() {
             onFailureChange={setFailure}
           />
         </div>
+      ))}
+    </>
+  );
+}
+
+function CreationPage() {
+  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
+  const current = useCurrentEdition();
+  return (
+    <>
+      <AdminFailure failure={failure} />
+      {listPresent(current.data).map(({ edition }) => (
+        <SetupPanel
+          key="setup"
+          currentEdition={edition}
+          locale="fr"
+          now={NOW}
+          onFailureChange={setFailure}
+        />
       ))}
     </>
   );
@@ -171,6 +194,12 @@ async function pickTrack(): Promise<void> {
   await userEvent.upload(field, new File(['<gpx/>'], 'mine.gpx'));
 }
 
+function submitTheCreation(): void {
+  const form = screen.getByRole('button', { name: setup['create-action'] }).closest('form');
+  if (form === null) throw new Error('no creation form');
+  fireEvent.submit(form);
+}
+
 const buildStation = (index: number) => ({
   id: `s${index}`,
   name: `S${index}`,
@@ -190,7 +219,8 @@ describe('two organisers who change one edition', () => {
     answers.length = 0;
     vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
       if ((init?.method ?? 'GET') !== 'GET') {
-        sent.push(await new Request('http://localhost', init).json());
+        const body = await new Request('http://localhost', init).text();
+        sent.push(body === '' ? null : JSON.parse(body));
         const answer = answers.shift();
         if (answer === undefined) throw new TypeError('Failed to fetch');
         return answer();
@@ -224,7 +254,7 @@ describe('two organisers who change one edition', () => {
     expectField(setup.interval, '45');
     expect(screen.getByText(/^GPX · 6,6/)).toBeDefined();
 
-    answerNext({ edition: { ...current, displayName: 'Mine' } });
+    answerSaved({ ...current, displayName: 'Mine' });
     await tap(setup['update-action']);
     await untilSent(2);
     expect(sent).toMatchObject([
@@ -285,7 +315,7 @@ describe('two organisers who change one edition', () => {
     );
     expectField(setup.name, 'Mine');
 
-    const release = answerNextOnceReleased({ edition: { ...EDITION, status: 'live' } });
+    const release = answerNextOnceReleased({ currentEdition: { ...EDITION, status: 'live' } });
     await tap(setup['start-action']);
     expect(screen.getByRole('button', { name: setup.starting })).toHaveProperty('disabled', true);
     expectField(setup.name, 'Mine');
@@ -297,59 +327,101 @@ describe('two organisers who change one edition', () => {
     });
   });
 
-  it.each([
-    ['finished, in a list read before the new one was created', 'finished', []],
-    ['still live, in a list read before it was finished', 'live', [EDITION]],
-  ])('shows the started race, and not the last one %s', async (_case, status, listed) => {
+  it('says that the status changed when an old page starts a finished race, and shows it finished', async () => {
     vi.stubGlobal('confirm', () => true);
     await openPanels();
-    const lastYear = { ...EDITION, slug: 'lepin-2026', status };
-    queryClient.setQueryData(editionKeys.list(), { editions: [lastYear, ...listed] });
-    const live = { ...EDITION, status: 'live' };
-    answerNext({ edition: live });
+    const current = { ...EDITION, status: 'finished' } as const;
+    server.edition = current;
+    answerNext({ error: PART_CHANGED, parts: ['status'], current }, 409);
     await tap(setup['start-action']);
-    await waitFor(() => {
-      expect(queryClient.getQueryData(editionKeys.current())).toEqual({ edition: live });
-    });
-    expect(queryClient.getQueryData(editionKeys.list())).toEqual({
-      editions: [lastYear, ...listed.map(() => live)],
-    });
+    expect((await screen.findByRole('alert')).textContent).toBe(changedMeanwhile('Statut'));
+    expect(await screen.findByRole('button', { name: setup.reopen })).toBeDefined();
   });
 
-  it('shows the race finished before the server answers', async () => {
+  it('keeps a refused creation typed when another organiser made the first edition', async () => {
+    server.edition = null;
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CreationPage />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('button', { name: setup['create-action'] });
+    await retype(setup.name, 'Mine');
+    await pickTrack();
+    server.edition = EDITION;
+    answerNext({ error: 'edition-already-exists' }, 409);
+    submitTheCreation();
+    expect((await screen.findByRole('alert')).textContent).toBe(setup['slug-taken']);
+    await screen.findByRole('button', { name: setup['new-edition-title'] });
+    expectField(setup.name, 'Mine');
+    expect(screen.getByText(/mine\.gpx/)).toBeDefined();
+  });
+
+  it('keeps the start entered in a creation when a read brings the edition of another organiser', async () => {
+    server.edition = null;
+    render(
+      <QueryClientProvider client={queryClient}>
+        <CreationPage />
+      </QueryClientProvider>,
+    );
+    await screen.findByRole('button', { name: setup['create-action'] });
+    const [day] = screen.getAllByRole('spinbutton');
+    if (day === undefined) throw new Error('no day to change');
+    await userEvent.type(day, '{ArrowUp}');
+    const typedDay = day.textContent;
+    await readAgain({ edition: EDITION });
+    expect(await screen.findByRole('button', { name: setup['new-edition-title'] })).toBeDefined();
+    expect(screen.getByRole('button', { name: setup['create-action'] })).toBeDefined();
+    expect(screen.getAllByRole('spinbutton')[0]?.textContent).toBe(typedDay);
+    await tap(setup['current-edition-title']);
+    expect(await screen.findByRole('button', { name: setup['update-action'] })).toBeDefined();
+  });
+
+  it.each([
+    ['the one created', 'lepin-2026'],
+    ['one another organiser made', 'lepin-2027'],
+  ])(
+    'opens the edition the server names after a first creation, %s, then follows it',
+    async (_which, slug) => {
+      server.edition = null;
+      render(
+        <QueryClientProvider client={queryClient}>
+          <CreationPage />
+        </QueryClientProvider>,
+      );
+      await screen.findByRole('button', { name: setup['create-action'] });
+      await pickTrack();
+      const named = { ...EDITION, slug, displayName: 'Named' };
+      answerSaved(named);
+      server.edition = named;
+      submitTheCreation();
+      await untilField(setup.name, 'Named');
+      expect(screen.getByRole('button', { name: setup['update-action'] })).toBeDefined();
+
+      vi.stubGlobal('confirm', () => true);
+      answerNext({ currentEdition: { ...EDITION, slug: 'lepin-2028', displayName: 'Lépin 2028' } });
+      await tap(setup.delete);
+      await untilField(setup.name, 'Lépin 2028');
+      expect(screen.getByRole('button', { name: setup['update-action'] })).toBeDefined();
+    },
+  );
+
+  it('moves to the edition the server names once the race is finished', async () => {
     vi.stubGlobal('confirm', () => true);
+    const next = { ...EDITION, slug: 'lepin-2028', displayName: 'Lépin 2028' };
     server.edition = { ...EDITION, status: 'live' };
     render(
       <QueryClientProvider client={queryClient}>
         <Panels />
       </QueryClientProvider>,
     );
-    const release = answerNextOnceReleased({ edition: { ...EDITION, status: 'finished' } });
-    await userEvent.click(await screen.findByRole('button', { name: french.admin.finish.action }));
+    const finish = french.admin.setup['finish-race'];
+    const release = answerNextOnceReleased({ currentEdition: next });
+    await userEvent.click(await screen.findByRole('button', { name: finish }));
     await untilSent(1);
-    expect(queryClient.getQueryData(editionKeys.current())).toMatchObject({
-      edition: { status: 'finished' },
-    });
+    expect(screen.getByRole('button', { name: setup.updating })).toHaveProperty('disabled', true);
     release();
-  });
-
-  it('moves to the next edition once the race of a list just read is finished', async () => {
-    vi.stubGlobal('confirm', () => true);
-    const live = { ...EDITION, status: 'live' } as const;
-    const next = { ...EDITION, slug: 'lepin-2028' };
-    server.edition = live;
-    queryClient.setQueryData(editionKeys.list(), { editions: [live, next] });
-    render(
-      <QueryClientProvider client={queryClient}>
-        <Panels />
-      </QueryClientProvider>,
-    );
-    answerNext({ edition: { ...live, status: 'finished' } });
-    await userEvent.click(await screen.findByRole('button', { name: french.admin.finish.action }));
-    await untilSent(1);
-    await waitFor(() => {
-      expect(queryClient.getQueryData(editionKeys.current())).toEqual({ edition: next });
-    });
+    await untilField(setup.name, 'Lépin 2028');
   });
 
   it('shows the edition started when it started while its change was typed', async () => {
@@ -385,7 +457,7 @@ describe('two organisers who change one edition', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(changedMeanwhile(setup.gpx));
     expect(screen.getByText(/mine\.gpx/)).toBeDefined();
 
-    answerNext({ edition: current });
+    answerSaved(current);
     await tap(setup['update-action']);
     await untilSent(2);
     expect(sent).toMatchObject([
@@ -401,7 +473,7 @@ describe('two organisers who change one edition', () => {
     await openPanels();
     await retype(setup.name, 'Mine');
     const merged = { ...EDITION, displayName: 'Mine', intervalMinutes: 45 };
-    answerNext({ edition: merged });
+    answerSaved(merged);
     server.edition = merged;
     await tap(setup['update-action']);
     await untilField(setup.interval, '45');
@@ -425,7 +497,8 @@ describe('two organisers who change one edition', () => {
   it('keeps what is typed while the edition is being saved', async () => {
     await openPanels();
     await retype(setup.name, 'Mine');
-    const release = answerNextOnceReleased({ edition: { ...EDITION, displayName: 'Mine' } });
+    const saved = { ...EDITION, displayName: 'Mine' };
+    const release = answerNextOnceReleased({ edition: saved, currentEdition: saved });
     await tap(setup['update-action']);
     await untilSent(1);
     await userEvent.type(screen.getByLabelText(setup.name), ' two');

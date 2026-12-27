@@ -60,6 +60,7 @@ export function AppShell(): JSX.Element {
         tabs={TABS}
         activePath={location.pathname}
         badgeDestination={PROPOSALS_PATH}
+        // eslint-disable-next-line borso/no-default-on-unread-data -- the badge is not drawn at zero
         badgeCount={today.data?.pendingProposalCount ?? 0}
         trailing={<TalkToTalosLink />}
       />

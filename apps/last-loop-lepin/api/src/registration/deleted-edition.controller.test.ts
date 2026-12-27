@@ -19,7 +19,7 @@ import {
 import { createApp } from '../app';
 import { getDatabase } from '../database/client';
 import { getEditionSettings, seedEditionSettings } from '../edition/edition-settings.service';
-import { removeSetupEdition } from '../edition/edition.service';
+import { removeSetupEdition } from '../edition/edition-removal.service';
 import { runnersTable } from '../runner/runner.schema';
 import {
   editionParticipantClaimsTable,

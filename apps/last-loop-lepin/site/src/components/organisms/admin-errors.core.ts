@@ -47,6 +47,7 @@ const EDITION_PART_LABEL_KEYS = {
   endsAt: 'admin.setup.ends-at',
   intervalMinutes: 'admin.setup.interval',
   track: 'admin.setup.gpx',
+  status: 'account.registration.status',
 } as const;
 
 const SETTINGS_PART_LABEL_KEYS = {
@@ -147,7 +148,9 @@ const endsBeforeStartBodySchema = z.object({ reason: z.literal(EDITION_ENDS_BEFO
 
 const editionPartChangedBodySchema = z.object({
   error: z.literal(EDITION_PART_CHANGED_ERROR),
-  parts: z.array(z.enum(['displayName', 'startsAt', 'endsAt', 'intervalMinutes', 'track'])),
+  parts: z.array(
+    z.enum(['displayName', 'startsAt', 'endsAt', 'intervalMinutes', 'track', 'status']),
+  ),
 });
 
 const settingsPartChangedBodySchema = z.object({

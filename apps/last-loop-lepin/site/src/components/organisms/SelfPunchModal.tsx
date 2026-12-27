@@ -51,6 +51,7 @@ export function SelfPunchModal({
   const [ranBySlotIndex, setRanBySlotIndex] = useState<number | null>(null);
   const signedIn = useSignedInAccount();
   const registration = useMyRegistration(editionSlug, (signedIn.data?.account ?? null) !== null);
+  // eslint-disable-next-line borso/no-default-on-unread-data -- a relay runner opens this sheet from the same read, so it has answered
   const relayMembers = registration.data?.registration?.team?.members ?? NO_RELAY_MEMBERS;
 
   function confirmPunch(): void {

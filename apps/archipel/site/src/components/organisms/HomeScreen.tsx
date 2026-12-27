@@ -33,6 +33,8 @@ export function HomeScreen() {
   const [typedCode, setTypedCode] = useState<string | null>(null);
   const createGame = useCreateGame();
   const signedInPlayer = useMe();
+  // eslint-disable-next-line borso/no-default-on-unread-data -- the swatch without a colour is the one drawn for nobody known
+  const ownColour = signedInPlayer.data?.colour ?? 'none';
   const [logo, setLogo] = useState<HTMLImageElement | null>(null);
   useSeaShore({
     land: LOGO_LAND,
@@ -43,6 +45,7 @@ export function HomeScreen() {
   });
 
   const playSolo = () => {
+    // eslint-disable-next-line borso/no-default-on-unread-data -- the name kept on this phone stands in, and it was typed by the same person
     const known = signedInPlayer.data?.nickname ?? profile.nickname;
     const nickname = known === '' ? t('defaultNickname') : known;
     createGame.mutate(composeSoloBody(nickname), {
@@ -64,7 +67,7 @@ export function HomeScreen() {
           onClick={() => navigateTo({ name: 'account', search: '' })}
           className="raised-button face-quiet absolute top-2 right-3 flex size-12 items-center justify-center rounded-full"
         >
-          <ColourSwatch colour={signedInPlayer.data?.colour ?? 'none'} size="profile">
+          <ColourSwatch colour={ownColour} size="profile">
             <GameIcon concept="ui.account" size={28} />
           </ColourSwatch>
         </button>

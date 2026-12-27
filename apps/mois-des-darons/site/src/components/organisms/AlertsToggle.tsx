@@ -25,6 +25,7 @@ export function AlertsToggle() {
   const state = selectAlertsState(readPushCapabilities(), alerts.data ?? false);
   const noteKey = selectAlertsNoteKey(state);
   const isInstallNeeded = state === 'needs-install';
+  const isUnread = state === 'off' && alerts.data === undefined;
   const failure = switchAlerts.error;
   const note = noteKey === null ? null : t(noteKey);
 
@@ -38,7 +39,7 @@ export function AlertsToggle() {
           <Switch
             label={t('alerts.label')}
             isOn={state === 'on'}
-            isDisabled={isAlertsSwitchLocked(state) || switchAlerts.isPending}
+            isDisabled={isAlertsSwitchLocked(state) || switchAlerts.isPending || isUnread}
             onChange={(isWanted) => {
               if (isInstallNeeded) setIsInvited(true);
               else switchAlerts.mutate(isWanted);

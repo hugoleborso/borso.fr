@@ -123,16 +123,17 @@ export async function listEditions(): Promise<readonly RaceEdition[]> {
   return rows.map((row) => rowToEdition(row));
 }
 
-export async function didUpdateEditionStatus(
+// @FollowsBlueprint repository-query
+export async function updateEditionStatus(
   slug: string,
-  status: EditionStatus,
-): Promise<boolean> {
-  const updated = await getDatabase()
+  { from, to }: { readonly from: EditionStatus; readonly to: EditionStatus },
+): Promise<RaceEdition | null> {
+  const [updated] = await getDatabase()
     .update(editionsTable)
-    .set({ status })
-    .where(eq(editionsTable.slug, slug))
-    .returning({ slug: editionsTable.slug });
-  return updated.length > 0;
+    .set({ status: to })
+    .where(and(eq(editionsTable.slug, slug), eq(editionsTable.status, from)))
+    .returning();
+  return updated === undefined ? null : rowToEdition(updated);
 }
 
 // @FollowsBlueprint repository-query
