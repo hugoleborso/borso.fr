@@ -2,11 +2,18 @@
 
 The operator reads it to learn how his software fails and to accept or challenge what you propose. Build it as [`humanizer/PROVENANCE.md`](../humanizer/PROVENANCE.md) says, one page per defect. Its title is the gap to the standard in his words, « Archipel : le plateau fait 700 pixels de haut pendant un échange, au lieu de 824 », and never a story.
 
+It follows the sections of [`dantotsu/_template.md`](../../../docs/dantotsus/_template.md), one tab each, and each tab answers the one before it.
+
 | Tab | What it holds |
 | --- | --- |
 | Problème | What he saw beside what he should have seen, replayed on the real screen, with the difference marked. His own words when he reported it |
-| Cause | The causal chain of [`dantotsu/standard.md`](../dantotsu/standard.md), each node in screen words with what was measured. Then the one thing its author did not know, with something to press that shows it |
-| Proposition | The rule before and after the change, drawn as what decides what he sees, with what it deletes. Then what waits for his go: what he would see change, what it costs, your recommendation |
+| Cause | The causal chain, each node in screen words with what was measured, down to the faulty line and then past it, to the work condition that made its author write it. It ends on the root cause, one sentence: « il croyait …, en fait … », with something to press that shows it |
+| Correction | The one node of the chain that changed, before and after, and the replay that shows the defect gone |
+| Éradication | The mechanism that removes the root cause, so that no defect of the same kind can come back, here or in another application. The defect planted again in each place the rule applies, and what refused it. Where the same cause was found elsewhere |
+
+A reader who covers *Correction* and *Éradication* can guess both from *Cause*. When they cannot, the cause is not dug far enough, or the proposal answers something else. A step that is not done yet says « À décider », with what he would see change, what it costs and your recommendation.
+
+The belief of the author is read, never supposed. The faulty commit's `Claude-Session` line names the conversation, and `list_events` reads it. Find the message where the line was decided, and what the agent had read at that moment.
 
 A replay runs the version that was live when he saw the defect, which can differ from the parent of the fix. Check that commit out in a worktree and run it with `scripts/dev-server.sh`. Copy today's script in when that commit lacks it. Seed the values production holds when the defect depends on them, and say on the page that the data is seeded.
 
@@ -14,9 +21,8 @@ Then prove the cause: in that old version, change the faulty line alone and repl
 
 - Look for the real event in the production traces and logs, and re-read each dated fact there just before you publish.
 - When the replay contradicts the dantotsu, correct the dantotsu in the same pull request.
-- Plant the defect again in today's code, in each place the rule applies. What stays green is the proposal.
 - Two paths to one defect are two chains, behind a toggle.
 - At 375 px, crop a screenshot to the part that differs, and quote its message in the caption.
 - What you did not observe is written as a hypothesis, on the page too.
-- Three tabs and no more. Which checks the defect went through, and how the code is organised, stay in the dantotsu and the inventory: he does not know what to do with them. A check that must change is a proposal.
-- He answers by commenting on the page or in the chat, so the *Proposition* tab holds no button.
+- The checks the defect went through stay in the dantotsu. One that must change is part of the eradication.
+- He answers by commenting on the page or in the chat, so no tab holds a button for it.
