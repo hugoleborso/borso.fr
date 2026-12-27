@@ -139,7 +139,7 @@ export function useReplaceEdition() {
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useDeleteEdition() {
+export function useDeleteEdition(onFailure: (error: unknown) => void) {
   const queryClient = useQueryClient();
   return useMutation({
     scope: EDITIONS_WRITE_SCOPE,
@@ -165,14 +165,15 @@ export function useDeleteEdition() {
       writeTheCurrentEditionDerivedFrom(queryClient, nextList);
       return snapshot;
     },
-    onError: (_error, _variables, context) => {
+    onError: (error, _variables, context) => {
       rollBackTheEditionCaches(queryClient, context?.previousList, context?.previousCurrent);
+      onFailure(error);
     },
   });
 }
 
 // @FollowsBlueprint query-optimistic-mutation
-export function useTransitionEditionStatus() {
+export function useTransitionEditionStatus(onFailure: (error: unknown) => void) {
   const queryClient = useQueryClient();
   return useMutation({
     scope: EDITIONS_WRITE_SCOPE,
@@ -202,8 +203,9 @@ export function useTransitionEditionStatus() {
       writeTheStatusIntoTheCurrentEdition(queryClient, variables);
       return snapshot;
     },
-    onError: (_error, _variables, context) => {
+    onError: (error, _variables, context) => {
       rollBackTheEditionCaches(queryClient, context?.previousList, context?.previousCurrent);
+      onFailure(error);
     },
   });
 }

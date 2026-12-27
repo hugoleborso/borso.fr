@@ -21,6 +21,7 @@ export type AdminErrorKey =
   | 'admin.runners.photo-too-large'
   | 'admin.runners.upload-failed'
   | 'admin.punch.already-punched'
+  | 'self-punch.no-connection'
   | 'common.error-detail';
 
 export interface AdminErrorMessage {
@@ -50,6 +51,7 @@ function readErrorDetail(error: unknown): string {
 }
 
 function fallbackMessage(error: unknown): AdminErrorMessage {
+  if (error instanceof TypeError) return buildMessage('self-punch.no-connection');
   return buildMessage('common.error-detail', { detail: readErrorDetail(error) });
 }
 
@@ -70,7 +72,7 @@ function readStatus(error: unknown): number | null {
  * @Blueprint core-error-to-key
  * @BlueprintName Core Error To Translation Key
  * @BlueprintUsage Use for turning a thrown value into the message a screen shows, without putting a status code in a component.
- * @BlueprintDescription Takes `unknown`, narrows it with `instanceof ApiError` rather than a type assertion, and returns an `AdminErrorMessage` whose `key` is one of a closed union of translation keys plus the interpolation parameters that key needs. Every path ends in a message, because anything unnamed falls through to `fallbackMessage`, which carries the error's own text under `common.error-detail`. The parameters object is always complete, so a component never has to check which fields a given key uses.
+ * @BlueprintDescription Takes `unknown`, narrows it with `instanceof ApiError` rather than a type assertion, and returns an `AdminErrorMessage` whose `key` is one of a closed union of translation keys plus the interpolation parameters that key needs. Every path ends in a message, because anything unnamed falls through to `fallbackMessage`, which names a missing connection for the `TypeError` a refused `fetch` throws and otherwise carries the error's own text under `common.error-detail`. The parameters object is always complete, so a component never has to check which fields a given key uses.
  */
 export function selectEditionWriteError(error: unknown): AdminErrorMessage {
   if (!(error instanceof ApiError)) return fallbackMessage(error);

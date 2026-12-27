@@ -1,0 +1,238 @@
+// @vitest-environment jsdom
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import french from './i18n/fr.json';
+import { i18next } from './i18n/i18n';
+import { editionKeys } from './lib/queries/editions';
+import { queryClient } from './lib/query-client.setup';
+import type { RaceEditionDto, RankedRunnerDto } from './lib/race.types';
+
+vi.mock('./components/organisms/CourseMap', () => ({ CourseMap: () => null }));
+vi.mock('./lib/text-room.adapter', () => ({
+  measureTextWidth: () => Infinity,
+  watchTextRoom: () => vi.fn(),
+}));
+vi.mock('./observability/sentry', () => ({ recordAnalyticsEvent: () => undefined }));
+
+const { App } = await import('./App');
+
+const HOUR_MS = 3_600_000;
+const SLUG = 'lepin-2027';
+const NO_CONNECTION = french['self-punch']['no-connection'];
+const GENERIC_FAILURE = french.registration.error.generic;
+const START_RACE = french.admin.setup['start-action'];
+const fromNow = (hours: number) => new Date(Date.now() + hours * HOUR_MS).toISOString();
+
+const LIVE_EDITION: RaceEditionDto = {
+  slug: SLUG,
+  displayName: 'Last Loop Lépin 2027',
+  startsAt: fromNow(-1.5),
+  endsAt: fromNow(14),
+  sunriseAt: fromNow(-1),
+  sunsetAt: fromNow(12),
+  intervalMinutes: 60,
+  status: 'live',
+  gpx: {
+    distanceMeters: 5_800,
+    elevationGainMeters: 250,
+    trackJson: { points: [] },
+    startLatLng: { lat: 45.55, lng: 5.78 },
+  },
+};
+const SETUP_EDITION: RaceEditionDto = { ...LIVE_EDITION, status: 'setup' };
+
+const RACING_RUNNER: RankedRunnerDto = {
+  runner: {
+    editionSlug: SLUG,
+    slug: 'alice',
+    displayName: 'Alice',
+    photoKey: null,
+    photoUrl: null,
+    bib: 1,
+  },
+  rank: 1,
+  status: { kind: 'in-race', lastLoop: 1 },
+  lastLoopDurationMs: 3_000_000,
+  lastFinishedAt: fromNow(-0.6),
+};
+const RUNNER_OUT: RankedRunnerDto = {
+  ...RACING_RUNNER,
+  status: { kind: 'dnf', outAtLoop: 1, reason: 'late' },
+};
+
+interface World {
+  readonly edition: RaceEditionDto;
+  readonly isOrganiser: boolean;
+  readonly ranked: readonly RankedRunnerDto[];
+}
+
+const RACE_DAY: World = { edition: LIVE_EDITION, isOrganiser: true, ranked: [RACING_RUNNER] };
+
+function answerFor(pathname: string, world: World): unknown {
+  const answers: Readonly<Record<string, unknown>> = {
+    '/api/editions/current': { edition: world.edition },
+    '/api/editions': { editions: [world.edition] },
+    [`/api/standings/${SLUG}`]: {
+      standings: { ranked: world.ranked, relayRanked: [], raceEnded: false, fastestLap: [] },
+      mostRecentCorrectionAt: null,
+    },
+    '/api/auth/me': {
+      account: {
+        id: 'a1',
+        email: 'lou@example.test',
+        displayName: 'Lou',
+        isOrganiser: world.isOrganiser,
+      },
+    },
+    '/api/me/registration': { registration: null },
+    [`/api/follows/${SLUG}`]: { runnerSlugs: [] },
+  };
+  return answers[pathname];
+}
+
+type LoseNetwork = () => Promise<void>;
+
+function openWithoutNetworkForWrites(pathname: string, world: World): LoseNetwork {
+  const refusals: (() => void)[] = [];
+  vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
+    if ((init?.method ?? 'GET') !== 'GET') {
+      return new Promise<Response>((_resolve, reject) => {
+        refusals.push(() => {
+          reject(new TypeError('Failed to fetch'));
+        });
+      });
+    }
+    const url = new URL(input instanceof Request ? input.url : input, 'http://localhost');
+    const body = answerFor(url.pathname, world);
+    return Response.json(body ?? { error: 'not-found' }, {
+      status: body === undefined ? 404 : 200,
+    });
+  });
+  vi.stubGlobal('confirm', () => true);
+  window.history.pushState(null, '', pathname);
+  render(
+    <QueryClientProvider client={queryClient}>
+      <App />
+    </QueryClientProvider>,
+  );
+  return async () => {
+    await waitFor(() => {
+      expect(refusals).toHaveLength(1);
+    });
+    await act(async () => {
+      refusals.pop()?.();
+      await Promise.resolve();
+    });
+  };
+}
+
+const tap = async (name: string | RegExp) =>
+  userEvent.click(await screen.findByRole('button', { name }));
+
+async function readAlert(): Promise<string | null> {
+  return (await screen.findByRole('alert')).textContent;
+}
+
+// @FollowsBlueprint test-component-render
+describe('a write the network refuses', () => {
+  beforeAll(async () => {
+    await i18next.changeLanguage('fr');
+    HTMLDialogElement.prototype.showModal = function showModal(this: HTMLDialogElement) {
+      this.open = true;
+    };
+    HTMLDialogElement.prototype.close = function close(this: HTMLDialogElement) {
+      this.open = false;
+    };
+  });
+
+  beforeEach(() => {
+    localStorage.clear();
+    queryClient.clear();
+  });
+
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    window.history.pushState(null, '', '/');
+  });
+
+  it.each([
+    ['a runner', '/compte', false, french.account['sign-out']],
+    ['an organiser', '/admin', true, french.admin.lock.submit],
+  ])(
+    'tells %s that signing out failed, until the next try',
+    async (_who, pathname, isOrganiser, signOut) => {
+      const loseNetwork = openWithoutNetworkForWrites(pathname, { ...RACE_DAY, isOrganiser });
+      await tap(signOut);
+      await loseNetwork();
+      expect(await readAlert()).toBe(GENERIC_FAILURE);
+      await tap(signOut);
+      expect(screen.queryByRole('alert')).toBeNull();
+    },
+  );
+
+  it('says that the race did not start, on the form that comes back, until the next try', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', {
+      ...RACE_DAY,
+      edition: SETUP_EDITION,
+    });
+    await tap(french.admin.tab.setup);
+    await tap(START_RACE);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: START_RACE })).toBeNull();
+    });
+    await loseNetwork();
+    expect(await screen.findByRole('button', { name: START_RACE })).toBeDefined();
+    expect(await readAlert()).toBe(NO_CONNECTION);
+    await tap(START_RACE);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says that the edition was not deleted, on the form that comes back', async () => {
+    queryClient.setQueryData(editionKeys.list(), { editions: [SETUP_EDITION] });
+    const loseNetwork = openWithoutNetworkForWrites('/admin', {
+      ...RACE_DAY,
+      edition: SETUP_EDITION,
+    });
+    await tap(french.admin.tab.setup);
+    await tap(french.admin.setup.delete);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: START_RACE })).toBeNull();
+    });
+    await loseNetwork();
+    expect(await screen.findByRole('button', { name: START_RACE })).toBeDefined();
+    expect(await readAlert()).toBe(NO_CONNECTION);
+  });
+
+  it('says that the race did not finish, on the prompt that comes back, until the next try', async () => {
+    const finishRace = french.admin.finish.action;
+    const loseNetwork = openWithoutNetworkForWrites('/admin', {
+      ...RACE_DAY,
+      ranked: [RUNNER_OUT],
+    });
+    await tap(finishRace);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: finishRace })).toBeNull();
+    });
+    await loseNetwork();
+    expect(await screen.findByRole('button', { name: finishRace })).toBeDefined();
+    expect(await readAlert()).toBe(NO_CONNECTION);
+    await tap(finishRace);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says inside the follow sheet that a runner is not followed, until the next try', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/', { ...RACE_DAY, isOrganiser: false });
+    await userEvent.click(await screen.findByRole('tab', { name: 'Coureurs' }));
+    await tap(french.follow.sheet.open);
+    const sheet = within(await screen.findByRole('dialog'));
+    const star = () => sheet.getByRole('button', { name: 'Suivre Alice' });
+    await userEvent.click(star());
+    await loseNetwork();
+    expect((await sheet.findByRole('alert')).textContent).toBe(french.follow.failed);
+    await userEvent.click(star());
+    expect(sheet.queryByRole('alert')).toBeNull();
+  });
+});

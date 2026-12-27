@@ -5,6 +5,7 @@ import type { RaceEditionDto } from '../../lib/race.types';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
 import { CreateEditionForm } from './CreateEditionForm';
+import type { AdminErrorMessage } from './admin-errors.core';
 import {
   selectCreateFormTitleKey,
   selectEditableEdition,
@@ -23,6 +24,7 @@ interface SetupPanelProps {
 export function SetupPanel({ currentEdition, locale, now }: SetupPanelProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<'current' | 'new'>('current');
+  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const isCurrentShown = currentEdition !== null && view === 'current';
   return (
     <>
@@ -39,10 +41,21 @@ export function SetupPanel({ currentEdition, locale, now }: SetupPanelProps) {
       </Show>
       <Show when={isCurrentShown}>
         {listPresent(selectEditableEdition(currentEdition)).map((edition) => (
-          <EditionEditForm key={edition.slug} edition={edition} />
+          <EditionEditForm
+            key={edition.slug}
+            edition={edition}
+            failure={failure}
+            onFailureChange={setFailure}
+          />
         ))}
         {listPresent(selectStartedEdition(currentEdition)).map((edition) => (
-          <StartedEditionCard key={edition.slug} edition={edition} locale={locale} />
+          <StartedEditionCard
+            key={edition.slug}
+            edition={edition}
+            locale={locale}
+            failure={failure}
+            onFailureChange={setFailure}
+          />
         ))}
       </Show>
       <Show when={!isCurrentShown}>

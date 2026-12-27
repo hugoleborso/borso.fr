@@ -3,8 +3,10 @@ import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
 import { Card, CardBody } from '../components/atoms/Card';
+import { ErrorText } from '../components/atoms/ErrorText';
 import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
+import type { AdminErrorMessage } from '../components/organisms/admin-errors.core';
 import {
   ADMIN_TABS,
   type AdminTabName,
@@ -33,7 +35,7 @@ import { RunnerAdminPanel } from '../components/organisms/RunnerAdminPanel';
 import { SetupPanel } from '../components/organisms/SetupPanel';
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { listPresent } from '../lib/optional.utils';
-import { useSignedInAccount } from '../lib/queries/auth';
+import { useSignedInAccount, useSignOut } from '../lib/queries/auth';
 import { useCurrentEdition } from '../lib/queries/editions';
 import { useStandings } from '../lib/queries/standings';
 import type { RaceEditionDto, RankedRunnerDto } from '../lib/race.types';
@@ -72,9 +74,11 @@ const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) =>
 export function AdminPage() {
   const { t, i18n } = useTranslation();
   const signedIn = useSignedInAccount();
+  const signOut = useSignOut();
   const account = signedIn.data?.account ?? null;
   const isOrganiser = account?.isOrganiser ?? false;
   const [chosenTab, setTab] = useState<AdminTabName | null>(null);
+  const [finishFailure, setFinishFailure] = useState<AdminErrorMessage | null>(null);
   const currentEdition = useCurrentEdition();
   const edition = currentEdition.data?.edition ?? null;
   const tab = chosenTab ?? selectOpeningAdminTab(edition);
@@ -124,13 +128,23 @@ export function AdminPage() {
                 {t(entry.labelKey)}
               </button>
             ))}
-            <OrganiserSignOutButton />
+            <OrganiserSignOutButton
+              isPending={signOut.isPending}
+              onSignOut={() => {
+                signOut.mutate();
+              }}
+            />
           </nav>
+          <Show when={signOut.isError}>
+            <ErrorText>{t('registration.error.generic')}</ErrorText>
+          </Show>
           {listPresent(editionNeedingFinish).map((closingEdition) => (
             <FinishRacePrompt
               key={closingEdition.slug}
               edition={closingEdition}
               totalRunners={rankedWithRelays.length}
+              failure={finishFailure}
+              onFailureChange={setFinishFailure}
             />
           ))}
 

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   formatElevationMetres,
@@ -38,27 +37,28 @@ const ACTION_KEY_BY_TRANSITION = {
 interface StartedEditionCardProps {
   readonly edition: RaceEditionDto;
   readonly locale: string;
+  readonly failure: AdminErrorMessage | null;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-mutation-panel
-export function StartedEditionCard({ edition, locale }: StartedEditionCardProps) {
+export function StartedEditionCard({
+  edition,
+  locale,
+  failure,
+  onFailureChange,
+}: StartedEditionCardProps) {
   const { t } = useTranslation();
-  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
-  const transition = useTransitionEditionStatus();
+  const transition = useTransitionEditionStatus((error) => {
+    onFailureChange(selectEditionWriteError(error));
+  });
   const nextStatus: EditionStatusTransition = selectNextTransition(edition);
 
   function applyTransition(): void {
     const isConfirmed = globalThis.confirm(t(CONFIRM_KEY_BY_TRANSITION[nextStatus]));
-    setFailure(null);
+    onFailureChange(null);
     for (const slug of listWhen(isConfirmed, edition.slug)) {
-      transition.mutate(
-        { slug, status: nextStatus },
-        {
-          onError: (error: unknown) => {
-            setFailure(selectEditionWriteError(error));
-          },
-        },
-      );
+      transition.mutate({ slug, status: nextStatus });
     }
   }
 

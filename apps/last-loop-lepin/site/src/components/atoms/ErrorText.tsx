@@ -10,5 +10,9 @@ interface ErrorTextProps {
 
 // @FollowsBlueprint atom-plain
 export function ErrorText({ children, className }: ErrorTextProps) {
-  return <div className={clsx(ERROR_TEXT_CLASS, className)}>{children}</div>;
+  return (
+    <div role="alert" className={clsx(ERROR_TEXT_CLASS, className)}>
+      {children}
+    </div>
+  );
 }

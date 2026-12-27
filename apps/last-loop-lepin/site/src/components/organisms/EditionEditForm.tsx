@@ -1,5 +1,4 @@
 import { useForm, useSelector } from '@tanstack/react-form';
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { formatElevationMetres, formatLocaleKilometres } from '../../lib/formatters.utils';
 import { selectLabel } from '../../lib/label.utils';
@@ -33,30 +32,35 @@ const ID_PREFIX = 'setup';
 
 interface EditionEditFormProps {
   readonly edition: RaceEditionDto;
+  readonly failure: AdminErrorMessage | null;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-form
-export function EditionEditForm({ edition }: EditionEditFormProps) {
+export function EditionEditForm({ edition, failure, onFailureChange }: EditionEditFormProps) {
   const { t, i18n } = useTranslation();
   const gpx = useGpxFile();
-  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const replaceEdition = useReplaceEdition();
-  const deleteEdition = useDeleteEdition();
-  const transition = useTransitionEditionStatus();
+  const deleteEdition = useDeleteEdition((error) => {
+    onFailureChange(selectEditionDeleteError(error));
+  });
+  const transition = useTransitionEditionStatus((error) => {
+    onFailureChange(selectEditionWriteError(error));
+  });
   const endFollowingStart = useEndFollowingStart();
 
   const form = useForm({
     defaultValues: buildEditFormDefaults(edition),
     validators: { onChange: editionFormValuesSchema },
     onSubmit: async ({ value }) => {
-      setFailure(null);
+      onFailureChange(null);
       const read = await gpx.readOptional();
       gpx.reportError(read.errorKey);
       for (const xml of listWhen(read.errorKey === null, read.xml)) {
         await replaceEdition
           .mutateAsync(buildReplaceEditionPayload(edition.slug, value, xml))
           .catch((error: unknown) => {
-            setFailure(selectEditionWriteError(error));
+            onFailureChange(selectEditionWriteError(error));
           });
       }
     },
@@ -65,16 +69,9 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
 
   function startRace(): void {
     const isConfirmed = globalThis.confirm(t('admin.setup.confirm-live'));
-    setFailure(null);
+    onFailureChange(null);
     for (const slug of listWhen(isConfirmed, edition.slug)) {
-      transition.mutate(
-        { slug, status: 'live' },
-        {
-          onError: (error: unknown) => {
-            setFailure(selectEditionWriteError(error));
-          },
-        },
-      );
+      transition.mutate({ slug, status: 'live' });
     }
   }
 
@@ -82,16 +79,9 @@ export function EditionEditForm({ edition }: EditionEditFormProps) {
     const isConfirmed = globalThis.confirm(
       t('admin.setup.delete-confirm', { name: edition.displayName }),
     );
-    setFailure(null);
+    onFailureChange(null);
     for (const slug of listWhen(isConfirmed, edition.slug)) {
-      deleteEdition.mutate(
-        { slug },
-        {
-          onError: (error: unknown) => {
-            setFailure(selectEditionDeleteError(error));
-          },
-        },
-      );
+      deleteEdition.mutate({ slug });
     }
   }
 

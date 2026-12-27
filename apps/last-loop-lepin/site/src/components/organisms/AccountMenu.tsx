@@ -4,6 +4,7 @@ import { initialsAvatar } from '../../lib/initials.utils';
 import { type NameSize, selectNameSize } from '../../lib/name-size.utils';
 import { navigate } from '../../lib/navigation';
 import { useSignOut } from '../../lib/queries/auth';
+import { ErrorText } from '../atoms/ErrorText';
 import { InitialsAvatar } from '../atoms/InitialsAvatar';
 import { Show } from '../atoms/Show';
 
@@ -98,6 +99,9 @@ export function AccountMenu({ account }: AccountMenuProps) {
         </svg>
         {t(signOut.isPending ? 'account.signing-out' : 'account.sign-out')}
       </button>
+      <Show when={signOut.isError}>
+        <ErrorText>{t('registration.error.generic')}</ErrorText>
+      </Show>
     </section>
   );
 }

@@ -8,6 +8,7 @@ import { listPresent } from '../../lib/optional.utils';
 import type { RankedRunnerDto } from '../../lib/race.types';
 import { selectStanding } from '../../routes/runner-profile.core';
 import { Icon } from '../atoms/Icon';
+import { ErrorText } from '../atoms/ErrorText';
 import { ProgressBar } from '../atoms/ProgressBar';
 import { Show } from '../atoms/Show';
 import { formatRank } from '../molecules/leaderboard-chip.utils';
@@ -31,6 +32,7 @@ interface FollowSheetProps {
   readonly loopDistanceMetres: number;
   readonly followedSlugs: ReadonlySet<string>;
   readonly isFollowPending: boolean;
+  readonly hasFollowFailed: boolean;
   readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
   readonly onPick: (runnerSlug: string) => void;
   readonly onClose: () => void;
@@ -44,6 +46,7 @@ export function FollowSheet({
   loopDistanceMetres,
   followedSlugs,
   isFollowPending,
+  hasFollowFailed,
   onToggleFollow,
   onPick,
   onClose,
@@ -179,6 +182,9 @@ export function FollowSheet({
               );
             })}
           </ul>
+        </Show>
+        <Show when={hasFollowFailed}>
+          <ErrorText>{t('follow.failed')}</ErrorText>
         </Show>
         <FollowAlertSwitch />
       </div>

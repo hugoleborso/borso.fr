@@ -49,6 +49,13 @@ describe('selectEditionWriteError', () => {
     expect(message.parameters.detail).toBe('network down');
   });
 
+  it('names a missing connection instead of the text of the browser', () => {
+    expect(selectEditionWriteError(new TypeError('Failed to fetch'))).toEqual({
+      ...EMPTY_DETAIL_MESSAGE,
+      key: 'self-punch.no-connection',
+    });
+  });
+
   it('reports an empty detail for a thrown value that is not an error', () => {
     expect(selectEditionWriteError('boom').parameters.detail).toBe('');
   });

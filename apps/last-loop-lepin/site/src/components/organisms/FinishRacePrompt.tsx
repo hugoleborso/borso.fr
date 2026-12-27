@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { selectLabel } from '../../lib/label.utils';
 import { listWhen } from '../../lib/optional.utils';
@@ -12,26 +11,27 @@ import { type AdminErrorMessage, selectEditionWriteError } from './admin-errors.
 interface FinishRacePromptProps {
   readonly edition: RaceEditionDto;
   readonly totalRunners: number;
+  readonly failure: AdminErrorMessage | null;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-mutation-panel
-export function FinishRacePrompt({ edition, totalRunners }: FinishRacePromptProps) {
+export function FinishRacePrompt({
+  edition,
+  totalRunners,
+  failure,
+  onFailureChange,
+}: FinishRacePromptProps) {
   const { t } = useTranslation();
-  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
-  const transition = useTransitionEditionStatus();
+  const transition = useTransitionEditionStatus((error) => {
+    onFailureChange(selectEditionWriteError(error));
+  });
 
   function finishRace(): void {
     const isConfirmed = globalThis.confirm(t('admin.finish.confirm', { runners: totalRunners }));
-    setFailure(null);
+    onFailureChange(null);
     for (const slug of listWhen(isConfirmed, edition.slug)) {
-      transition.mutate(
-        { slug, status: 'finished' },
-        {
-          onError: (error: unknown) => {
-            setFailure(selectEditionWriteError(error));
-          },
-        },
-      );
+      transition.mutate({ slug, status: 'finished' });
     }
   }
 
