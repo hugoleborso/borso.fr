@@ -12,6 +12,7 @@ import postgres from 'postgres';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const WORKER_COUNT = 2;
+const SUITE = { name: 'probe', maxWorkers: WORKER_COUNT, sequence: { groupOrder: 0 } };
 const MIGRATIONS = {
   '0000_songs.sql':
     "CREATE TABLE songs (title text);\n--> statement-breakpoint\nINSERT INTO songs VALUES ('Naima');",
@@ -46,7 +47,7 @@ describe('copyDatabasePerWorker', () => {
       'pragma',
       pathToFileURL(join(disk.app, 'test', 'setup-postgres.ts')).href,
     );
-    await copyDatabasePerWorker('pragma', WORKER_COUNT);
+    await copyDatabasePerWorker('pragma', SUITE);
   };
 
   beforeAll(async () => {

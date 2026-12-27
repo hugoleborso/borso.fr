@@ -472,7 +472,8 @@ review.
   its spec and writes none. The newest technical report must name, on its
   `Reviewed:` line, a commit that is an ancestor of the head. A file whose comments alone changed
   is not counted, and neither is a site test or a site markdown file. It runs
-  in CI only, in the `history-and-types` job. A pre-push refusal would strand
+  in CI, in the `history-and-types` job, and `.husky/pre-push` prints its answer as a
+  notice. A pre-push refusal would strand
   unvalidated work in a hosted container that is lost when it stops. The hook
   `scripts/hooks/checks/api-change-needs-validation.core.ts` refuses the
   missing report when Claude Code opens the pull request, and both read

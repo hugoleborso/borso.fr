@@ -1,12 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import {
-  type FileDiff,
-  isTestOf,
-  listChangedStatements,
-  readDiff,
-} from './changed-statements.core.ts';
+import { type FileDiff, listChangedStatements, readDiff } from './changed-statements.core.ts';
+import { listSourcesOf } from './tested-sources.core.ts';
 
 const [mergeBase = '', directory = '.', ...files] = process.argv.slice(2);
 
@@ -28,7 +24,7 @@ function isTestWeaker(path: string): boolean {
   const now = readdirSync(folder).map((name) => join(folder, name));
   const files = new Set([...before, ...now]);
   return [...files]
-    .filter((file) => isTestOf(path, file, files))
+    .filter((file) => listSourcesOf(file, files).includes(path))
     .some((test) => (isInMergeBase(test) ? diffOf(test).hasRemovedLines : existsSync(test)));
 }
 

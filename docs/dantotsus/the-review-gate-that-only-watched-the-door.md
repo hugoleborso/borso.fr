@@ -93,8 +93,9 @@ The operator picked B on 2026-11-15 (« B of course »).
 operator's choice. It detects nothing a merge has to answer, so it sits below
 the detection rung.
 
-**Reference:** the commit adding this file. The notice is at
-`.husky/pre-push:378-380` today.
+**Reference:** the commit adding this file. Since the
+sweep of PR #610, `.husky/pre-push` prints the answer of
+`scripts/pr/check-feature-records.ts` in its place.
 
 ```diff
 +    branch_changes=$(git diff --name-only origin/main...HEAD 2>/dev/null || true)

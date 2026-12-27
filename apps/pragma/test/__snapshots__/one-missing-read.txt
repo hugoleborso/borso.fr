@@ -1,0 +1,300 @@
+/
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/concert-registrations/upcoming
+/login
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+/recover
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+/vote
+  /api/audience/concerts/44444444-1111-4111-8111-000000000001/state
+  /api/audience/live
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+/vote/44444444-1111-4111-8111-000000000001
+  /api/audience/concerts/44444444-1111-4111-8111-000000000001/state
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+/vote/44444444-1111-4111-8111-000000000002
+  /api/audience/concerts/44444444-1111-4111-8111-000000000002/state
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+/oauth/consent
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/oauth/consent
+/catalog/33333333-1111-4111-8111-000000000001/scene
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/instruments
+  /api/me
+  /api/songs
+/setlists/55555555-1111-4111-8111-000000000001/scene
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/instruments
+  /api/me
+  /api/members
+  /api/setlists
+  /api/setlists/entries
+  /api/songs
+  /api/transition-comments
+/app
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/instruments
+  /api/me
+  /api/members
+  /api/sessions
+  /api/setlists
+  /api/setlists/entries
+  /api/songs
+  /api/streaks
+  /api/tasks
+/catalog
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/concert-registrations/fan-wishes
+  /api/instruments
+  /api/me
+  /api/songs
+  /api/studies/overview
+/catalog/new
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/instruments
+  /api/me
+  /api/members
+  /api/songs
+/catalog/add
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/me
+/catalog/33333333-1111-4111-8111-000000000001/edit
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/instruments
+  /api/me
+  /api/members
+  /api/songs
+/catalog/33333333-1111-4111-8111-000000000001
+  /api/compositions
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/instruments
+  /api/me
+  /api/members
+  /api/sessions
+  /api/setlists
+  /api/setlists/entries
+  /api/songs
+  /api/takes
+  /api/takes/comments
+/sessions
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/me
+  /api/sessions
+/sessions/slots
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/free-slots
+  /api/me
+  /api/members
+  /api/sessions
+/sessions/44444444-1111-4111-8111-000000000001
+  /api/concert-registrations/announcements
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/gear-items
+  /api/instruments
+  /api/me
+  /api/members
+  /api/sessions
+  /api/setlists
+  /api/setlists/entries
+  /api/songs
+  /api/takes
+  /api/takes/comments
+  /api/tasks
+/sessions/44444444-1111-4111-8111-000000000002
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/me
+  /api/members
+  /api/sessions
+  /api/setlists
+  /api/setlists/entries
+  /api/songs
+  /api/takes
+  /api/takes/comments
+  /api/tasks
+/sessions/44444444-1111-4111-8111-000000000001/setlist
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/instruments
+  /api/me
+  /api/members
+  /api/sessions
+  /api/setlists
+  /api/setlists/breaks
+  /api/setlists/entries
+  /api/songs
+  /api/spotify/connection
+  /api/transition-comments
+/sessions/44444444-1111-4111-8111-000000000002/setlist
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/instruments
+  /api/me
+  /api/members
+  /api/sessions
+  /api/setlists
+  /api/setlists/breaks
+  /api/setlists/entries
+  /api/songs
+  /api/spotify/connection
+  /api/transition-comments
+/sessions/44444444-1111-4111-8111-000000000001/practice
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/instruments
+  /api/me
+  /api/members
+  /api/sessions
+  /api/setlists
+  /api/setlists/entries
+  /api/songs
+  /api/takes
+  /api/takes/comments
+  /api/transition-comments
+/sessions/44444444-1111-4111-8111-000000000002/practice
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/instruments
+  /api/me
+  /api/members
+  /api/sessions
+  /api/setlists
+  /api/setlists/entries
+  /api/songs
+  /api/takes
+  /api/takes/comments
+  /api/transition-comments
+/sessions/44444444-1111-4111-8111-000000000001/audience
+  /api/audience/concerts/44444444-1111-4111-8111-000000000001/rounds
+  /api/audience/concerts/44444444-1111-4111-8111-000000000001/state
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/me
+  /api/sessions
+/sessions/44444444-1111-4111-8111-000000000002/audience
+  /api/audience/concerts/44444444-1111-4111-8111-000000000002/rounds
+  /api/audience/concerts/44444444-1111-4111-8111-000000000002/state
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/me
+  /api/sessions
+/sessions/44444444-1111-4111-8111-000000000001/gear
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/gear-items
+  /api/me
+  /api/members
+  /api/sessions
+/sessions/44444444-1111-4111-8111-000000000002/gear
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/gear-items
+  /api/me
+  /api/members
+  /api/sessions
+/setlists
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/me
+  /api/sessions
+  /api/setlists
+  /api/setlists/entries
+/setlists/55555555-1111-4111-8111-000000000001
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/instruments
+  /api/me
+  /api/members
+  /api/sessions
+  /api/setlists
+  /api/setlists/breaks
+  /api/setlists/entries
+  /api/songs
+  /api/spotify/connection
+  /api/transition-comments
+/setlists/55555555-1111-4111-8111-000000000001/order
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/me
+  /api/setlists
+  /api/setlists/breaks
+  /api/setlists/entries
+  /api/songs
+/setlists/55555555-1111-4111-8111-000000000001/vote
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/me
+  /api/members
+  /api/setlists
+  /api/setlists/breaks
+  /api/setlists/entries
+  /api/setlists/votes
+  /api/songs
+/setlists/55555555-1111-4111-8111-000000000001/audience
+  /api/audience/concerts/44444444-1111-4111-8111-000000000001/rounds
+  /api/audience/concerts/44444444-1111-4111-8111-000000000001/state
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/me
+  /api/sessions
+  /api/setlists
+  /api/setlists/entries
+/bars
+  /api/bars
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/me
+  /api/members
+  /api/outreach/template
+/improvements
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/improvements
+  /api/me
+/studies
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/concert-registrations/fan-wishes
+  /api/instruments
+  /api/me
+  /api/songs
+  /api/studies/overview
+/band
+  /api/band-links
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/me
+  /api/spotify/connection
+/tasks
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/me
+  /api/members
+  /api/sessions
+  /api/songs
+  /api/tasks
+/compos
+  /api/compositions
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/me
+/compos/66666666-1111-4111-8111-000000000001/sketch
+  /api/compositions
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/inspirations
+  /api/me
+  /api/sketches/clips
+  /api/sketches/lanes
+/inspirations
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/inspirations
+  /api/me
+  /api/sketches/clips
+  /api/sketches/lanes
+/members
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/instruments
+  /api/mastery/defaults
+  /api/me
+  /api/members
+  /api/members/instruments
+/instruments
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/instruments
+  /api/me
+/account
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/me
+  /api/notifications/preferences
+*
+  /api/concert-registrations/concerts/44444444-1111-4111-8111-000000000001/registrations
+  /api/instruments
+  /api/me
+  /api/members
+  /api/sessions
+  /api/setlists
+  /api/setlists/entries
+  /api/songs
+  /api/streaks
+  /api/tasks
