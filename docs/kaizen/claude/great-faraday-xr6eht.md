@@ -327,3 +327,6 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-26 23:11] `hook:agent-after-route` apps/archipel/browser/board-size.browser.test.ts changed before /route ran (where: Bash cat > /tmp/claude-0/s/407491191301/scratchpad/ci/port.sh <<'E' set -e export PATH=/opt/node24/bin:$P … -dir=node_modules || true E bash /tmp/claude-0/s/407491191301/scratchpad/ci/port.sh 2>&1 | tail -100)
 - [2026-12-26 23:58] `ci` afterAll(applyMigrations) fails with FixtureParseError once the global setup function takes a parameter (where: apps/pragma/test/stable-seed.test.ts)
 - [2026-12-27 00:07] `main` a subagent that had run /route still got one friction line per Bash command, about twenty in an hour, kept here as one (where: scripts/hooks agent-after-route)
+- [2026-12-27 00:19] `hook:spec-brief-runs-a-skill` a brief names a spec but not what to walk in it (where: Agent)
+- [2026-12-27 00:20] `main` the operator was told a phone notification was planned for every success check, while the skill never asked for one: only the mashup task had it (where: .claude/skills/land/SKILL.md step 7)
+- [2026-12-27 00:20] `main` the operator had to ask for the missing notification to be logged: the session had fixed several of their corrections that day without writing a friction line for each (where: docs/kaizen/claude/great-faraday-xr6eht.md)

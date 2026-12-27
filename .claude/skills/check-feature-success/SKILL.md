@@ -21,7 +21,7 @@ The go is his answer under *Go* in the spec, or his own message that orders this
 
    On `success`, open the changed screen or route on its production address. On anything else, read the failed job and fix it in a new pull request. The same go covers it.
 6. **Start the kaizen**, unasked, as `/after-task-kaizen`'s *When to invoke* says.
-7. **Schedule the success check** when the spec has a *Success* table. Call `create_trigger` with `create_new_session_on_fire: true`, `run_once_at` set to today plus the table's delay, and the prompt of [`success-check.md`](./success-check.md) filled in. The prompt carries everything, because that session starts with no repository and this conversation may be gone.
+7. **Schedule the success check** when the spec has a *Success* table. Call `create_trigger` with `create_new_session_on_fire: true`, `notifications: {push: true}` so the result reaches his phone, `run_once_at` set to today plus the table's delay, and the prompt of [`success-check.md`](./success-check.md) filled in. The prompt carries everything, because that session starts with no repository and this conversation may be gone.
 8. **Tell him what was decided without him.** Add each row of *Decided after the go* to the spec page, and name each library added after the go in one chat line.
 9. **Rename this session, then send the link.** Every branch of this session is pushed, and every pull request it opened is merged or closed. Call `set_session_title` with the id `get_session` returns and « Feature terminée : <feature> ». The last message is the link of the video and nothing else, or the link of the pull request when no screen changed. Leave the session open: he archives it himself.
 
