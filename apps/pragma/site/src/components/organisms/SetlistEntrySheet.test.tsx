@@ -272,8 +272,11 @@ describe('the entry sheet', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Key' }), { target: { value: '' } });
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Capo' }), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(onSave).toHaveBeenCalledWith('entry-1', { keyOverride: null });
-    expect(onSave).toHaveBeenCalledWith('entry-1', { capo: null });
+    expect(onSave).toHaveBeenCalledWith('entry-1', {
+      keyOverride: null,
+      seen: { keyOverride: 'G' },
+    });
+    expect(onSave).toHaveBeenCalledWith('entry-1', { capo: null, seen: { capo: 1 } });
   });
 
   it('sends a refused key once, though the sheet closes after it', async () => {
@@ -283,7 +286,10 @@ describe('the entry sheet', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Key' }), { target: { value: 'Dm' } });
     await act(async () => await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(onSave).toHaveBeenCalledExactlyOnceWith('entry-1', { keyOverride: 'Dm' });
+    expect(onSave).toHaveBeenCalledExactlyOnceWith('entry-1', {
+      keyOverride: 'Dm',
+      seen: { keyOverride: null },
+    });
   });
 
   it('changes tonight’s lineup inline and resets it to the song’s lineup', async () => {

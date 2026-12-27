@@ -228,11 +228,12 @@ export const SETLIST_CHANGE_REQUESTS = {
         change.options,
       );
     },
-    seeNow: ({ mutations: [setlist] }, { setlistEntries, setlistBreaks }) => ({
-      itemsSeen: describeItemsSeen(setlist?.key ?? '', {
-        entries: setlistEntries.toArray,
-        breaks: setlistBreaks.toArray,
-      }),
-    }),
+    seeNow: ({ mutations: [setlist] }, { setlistEntries, setlistBreaks }) => {
+      const lists = [setlistEntries, setlistBreaks];
+      const isRead = lists.every(({ utils }) => utils.dataUpdatedAt > 0);
+      if (!isRead) return undefined;
+      const rows = { entries: setlistEntries.toArray, breaks: setlistBreaks.toArray };
+      return { itemsSeen: describeItemsSeen(setlist?.key ?? '', rows) };
+    },
   },
 } as const satisfies BandChangeRequests;

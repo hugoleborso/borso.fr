@@ -90,6 +90,13 @@ describe('readSubject', () => {
     expect(readSubject(changeOf('update'), 'tasks').original).toEqual(TASK);
   });
 
+  it('reads the values a form opened on in place of those the phone holds at the press', () => {
+    const change = { ...changeOf('update'), input: { seen: { title: 'Old strings' } } };
+    const sent = readSubject(change, 'tasks');
+    expect(sent.original).toEqual({ ...TASK, title: 'Old strings' });
+    expect(sent.row).toEqual({ ...TASK, title: 'New strings' });
+  });
+
   it.each(
     BAND_COLLECTION_NAMES.flatMap((name) => [[name, 'insert'] as const, [name, 'update'] as const]),
   )(

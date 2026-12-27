@@ -64,7 +64,7 @@ export function useCreateMember() {
 // @FollowsBlueprint query-band-change
 export function useUpdateMember() {
   const { members } = readBand().collections;
-  return useBandChange(({ id, ...patch }: MemberUpdateVariables) =>
+  return useBandChange(({ id, seen, ...patch }: MemberUpdateVariables) =>
     changeBandRow('updateMember', 'members', id, {
       patch,
       draw: () => {
@@ -72,6 +72,7 @@ export function useUpdateMember() {
           Object.assign(member, patch);
         });
       },
+      input: { seen },
     }),
   );
 }

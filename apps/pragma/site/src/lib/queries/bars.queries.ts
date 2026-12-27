@@ -74,7 +74,7 @@ export function useCreateBar() {
 // @FollowsBlueprint query-band-change
 export function useUpdateBar() {
   const { bars } = readBand().collections;
-  return useBandChange(({ id, ...patch }: BarUpdateVariables) =>
+  return useBandChange(({ id, seen, ...patch }: BarUpdateVariables) =>
     changeBandRow('updateBar', 'bars', id, {
       patch,
       draw: () => {
@@ -82,6 +82,7 @@ export function useUpdateBar() {
           Object.assign(bar, patch);
         });
       },
+      input: { seen },
     }),
   );
 }

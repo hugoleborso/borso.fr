@@ -73,7 +73,7 @@ export function useCreateSession() {
 // @FollowsBlueprint query-band-change
 export function useUpdateSession() {
   const { sessions } = readBand().collections;
-  return useBandChange(({ id, ...patch }: SessionUpdateVariables) =>
+  return useBandChange(({ id, seen, ...patch }: SessionUpdateVariables) =>
     changeBandRow('updateSession', 'sessions', id, {
       patch,
       draw: () => {
@@ -81,6 +81,7 @@ export function useUpdateSession() {
           Object.assign(session, patch);
         });
       },
+      input: { seen },
     }),
   );
 }

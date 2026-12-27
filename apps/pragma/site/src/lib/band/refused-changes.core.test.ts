@@ -284,6 +284,11 @@ describe('nameWhatIsSeenNow', () => {
     expect(nameWhatIsSeenNow(typed, () => 'held')).toEqual({ ...typed, seen: 'held' });
   });
 
+  it('keeps what a change saw while the phone has not read the lists it names', () => {
+    const input = { songIds: ['a'], seen: { itemsSeen: [{ id: 'entry-1' }] } };
+    expect(nameWhatIsSeenNow(input, () => undefined)).toEqual(input);
+  });
+
   it('drops what was seen of a request that names nothing the phone holds', () => {
     const input = { body: { artist: 'Ohm' }, seen: { artist: 'Volt' } };
     expect(nameWhatIsSeenNow(input, undefined)).toEqual({ body: { artist: 'Ohm' } });

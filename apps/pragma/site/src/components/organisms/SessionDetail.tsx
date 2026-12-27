@@ -48,6 +48,10 @@ import { SessionSetlistPreviews } from './SessionSetlistPreviews';
 import { SessionTakes } from './SessionTakes';
 import { SessionTasks } from './SessionTasks';
 import { SetlistSongPicker } from './SetlistSongPicker';
+import {
+  describeConcertChange,
+  startConcertForm,
+} from '../../routes/sessions/concert-details.core';
 import { useIdentifyCreation } from '../../lib/queries/creation-id.queries';
 
 export interface SessionDetailProps {
@@ -90,7 +94,8 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   const identifyCreation = useIdentifyCreation();
   const songsQuery = useSongsList();
   const nowEpochMs = useSyncExternalStore(subscribeClock, getCurrentTime, readServerTime);
-  const [isEditRequested, setIsEditRequested] = useState(false);
+  const [editedSession, setEditedSession] = useState<SessionRecord | null>(null);
+  const isEditRequested = editedSession !== null;
   const [pinnedArea, setPinnedArea] = useState<HTMLElement | null>(null);
   const [setlistChooser, setSetlistChooser] = useState<SetlistChooser>('closed');
   const [pickingInto, setPickingInto] = useState<CreatedSetlist | null>(null);
@@ -98,14 +103,8 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const friendsCounts = useMemo(() => parseFriendsCounts(session.friendsCountPerMember), [session]);
-  const concertFormInitial = useMemo<ConcertEditFormPayload>(
-    () => ({
-      venue: session.venue ?? '',
-      capacity: session.capacity === null ? '' : String(session.capacity),
-      friends: friendsCounts,
-    }),
-    [session, friendsCounts],
-  );
+  const sessionSeen = editedSession ?? session;
+  const concertFormInitial = useMemo(() => startConcertForm(sessionSeen), [sessionSeen]);
   const preparableConcerts = useMemo(
     () =>
       sessions === undefined
@@ -154,23 +153,20 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
   });
 
   const editConcert = (): void => {
-    setIsEditRequested(true);
+    setEditedSession(session);
     showView('details');
   };
 
   const saveConcertDetails = (payload: ConcertEditFormPayload): void => {
     if (session.kind !== 'concert') return;
-    const trimmedVenue = payload.venue.trim();
-    const trimmedCapacity = payload.capacity.trim();
     followSaving(
       updateSession.mutateAsync({
         id: session.id,
-        ...(trimmedVenue.length > 0 ? { venue: trimmedVenue } : {}),
-        ...(trimmedCapacity.length > 0 ? { capacity: Number(trimmedCapacity) } : {}),
-        friendsCountPerMember: payload.friends,
+        ...describeConcertChange(payload, sessionSeen),
+        seen: { ...sessionSeen },
       }),
       {
-        onSaved: () => setIsEditRequested(false),
+        onSaved: () => setEditedSession(null),
         onError: () => undefined,
       },
     );
@@ -213,7 +209,7 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
         members={members}
         initial={concertFormInitial}
         onSubmit={saveConcertDetails}
-        onCancel={() => setIsEditRequested(false)}
+        onCancel={() => setEditedSession(null)}
       />
     ) : (
       <div className="flex min-h-0 flex-col gap-2 sm:gap-3">

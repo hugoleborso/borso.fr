@@ -851,7 +851,10 @@ Invariants: `api/src/songs/INVARIANTS.md`
 
 What a member had on screen of the part a change touches, sent with the
 change: the list of source tracks, the order of a setlist or of the
-instruments, a field of a row of any band list.
+instruments, a field of a row of any band list, the songs and breaks a vote
+closes over. For a form, a sheet or the closing panel, it is the value at the
+moment the member opened it, whatever the phone has read since. For a change
+made in one tap, it is the value shown at the tap.
 The server reads the change against it, merges what touches another part, and
 refuses the later of two changes of the same part.
 

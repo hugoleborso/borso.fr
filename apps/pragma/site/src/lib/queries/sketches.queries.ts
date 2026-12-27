@@ -28,6 +28,7 @@ export interface LaneRemoval {
 
 export interface LaneRename extends LaneRemoval {
   readonly name: string;
+  readonly nameSeen: string;
 }
 
 export interface ClipPlacement {
@@ -93,7 +94,7 @@ export function useAddSketchLane() {
 // @FollowsBlueprint query-band-change
 export function useRenameSketchLane() {
   const { sketchLanes } = readBand().collections;
-  return useBandChange(({ laneId, name }: LaneRename) =>
+  return useBandChange(({ laneId, name, nameSeen }: LaneRename) =>
     changeBandRow('renameSketchLane', 'sketchLanes', laneId, {
       patch: { name },
       draw: () => {
@@ -101,6 +102,7 @@ export function useRenameSketchLane() {
           Object.assign(lane, { name });
         });
       },
+      input: { seen: { name: nameSeen } },
     }),
   );
 }

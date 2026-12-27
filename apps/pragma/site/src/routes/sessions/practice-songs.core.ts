@@ -36,6 +36,7 @@ export interface PracticeSongsSavePlan {
 export interface PracticeSongsSaveInput {
   readonly practiceId: string;
   readonly practiceSetlists: readonly PooledSetlist[];
+  readonly setlistIdsSeen: readonly string[];
   readonly entriesBySetlistId: Readonly<Record<string, readonly PracticeSongsEntry[]>>;
   readonly songsById: RowsById<object>;
   readonly tickedSongIds: readonly string[];
@@ -129,6 +130,35 @@ export function togglePickedId(pickedIds: readonly string[], id: string): string
   return [...pickedIds, id];
 }
 
+export interface PracticeTicks {
+  readonly added: readonly string[];
+  readonly removed: readonly string[];
+}
+
+export const NO_TICKS: PracticeTicks = { added: [], removed: [] };
+
+// @FollowsBlueprint core-view-projection
+export function selectTickedSongIds(
+  practiceSongIds: readonly string[],
+  { added, removed }: PracticeTicks,
+): readonly string[] {
+  const kept = practiceSongIds.filter((songId) => !removed.includes(songId));
+  return keepFirstOccurrences([...kept, ...added]);
+}
+
+// @FollowsBlueprint core-decision
+export function toggleTick(
+  practiceSongIds: readonly string[],
+  ticks: PracticeTicks,
+  songId: string,
+): PracticeTicks {
+  const isTicked = selectTickedSongIds(practiceSongIds, ticks).includes(songId);
+  const added = ticks.added.filter((id) => id !== songId);
+  const removed = ticks.removed.filter((id) => id !== songId);
+  if (isTicked) return { added, removed: [...removed, songId] };
+  return { added: practiceSongIds.includes(songId) ? added : [...added, songId], removed };
+}
+
 function isOwnedBy(setlist: PooledSetlist, practiceId: string): boolean {
   return setlist.sessionIds.length === 1 && setlist.sessionIds[0] === practiceId;
 }
@@ -143,17 +173,24 @@ export function planPracticeSongsSave(input: PracticeSongsSaveInput): PracticeSo
       entry,
     })),
   );
-  const ownedSongIds = new Set(ownedEntries.map(({ entry }) => entry.songId));
+  const linkedSince = shared.filter(({ id }) => !input.setlistIdsSeen.includes(id));
+  const heldEntries = [
+    ...ownedEntries.map(({ entry }) => entry),
+    ...linkedSince.flatMap(({ id }) => input.entriesBySetlistId[id] ?? NO_ENTRIES),
+  ];
+  const heldSongIds = new Set(heldEntries.map(({ songId }) => songId));
   return {
     ownSetlistId: owned[0]?.id ?? null,
     addSongIds: keepFirstOccurrences(
       listStillThere(input.songsById, input.tickedSongIds).filter(
-        (songId) => !ownedSongIds.has(songId),
+        (songId) => !heldSongIds.has(songId),
       ),
     ),
     removedEntries: ownedEntries
       .filter(({ entry }) => !input.tickedSongIds.includes(entry.songId))
       .map(({ setlistId, entry }) => ({ setlistId, entryId: entry.id })),
-    unlinkedSetlistIds: shared.map((setlist) => setlist.id),
+    unlinkedSetlistIds: shared
+      .map(({ id }) => id)
+      .filter((id) => input.setlistIdsSeen.includes(id)),
   };
 }

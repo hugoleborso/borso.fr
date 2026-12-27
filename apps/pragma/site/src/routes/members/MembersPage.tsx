@@ -44,6 +44,7 @@ import {
   sortInstrumentsByName,
   sortMembersByFirstName,
 } from './members-page.core';
+import { selectTypedFields } from '../../lib/form-values.utils';
 import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 const NO_MEMBERS: readonly MemberRow[] = [];
@@ -104,7 +105,15 @@ export function MembersPage(): JSX.Element {
           lockFormDuring(createMember.mutateAsync({ id: newMember.id, ...input })),
           followUp,
         ),
-      update: (input) => followSaving(updateMember.mutateAsync(input), followUp),
+      update: ({ id, ...input }) =>
+        followSaving(
+          updateMember.mutateAsync({
+            id,
+            ...selectTypedFields(input, selected ?? {}),
+            seen: { ...selected },
+          }),
+          followUp,
+        ),
     });
   };
 

@@ -7,6 +7,7 @@ import { Button as PressableButton, FileTrigger } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { API_BASE } from '../../lib/api.client';
+import { selectTypedFields } from '../../lib/form-values.utils';
 import { useIsOnline } from '../../lib/online-status.hook';
 import {
   useConcertAnnouncement,
@@ -46,11 +47,12 @@ const POSTER_TRIGGER_CLASS =
   'text-body text-ink hover:bg-hover disabled:cursor-not-allowed disabled:text-ink-soft ' +
   'data-focus-visible:outline-3 data-focus-visible:outline-focus';
 const PANEL_CARD_CLASS = 'flex flex-col gap-3.5 p-4';
-const announcementFormSchema = z.object({
+const announcementValuesSchema = z.object({
   prizeLabel: z.string().max(PRIZE_LABEL_MAX_LENGTH),
   prizeIcon: z.enum(CONCERT_PRIZE_ICONS),
   message: z.string().max(PUBLIC_MESSAGE_MAX_LENGTH),
 });
+const announcementFormSchema = announcementValuesSchema.extend({ seen: announcementValuesSchema });
 
 export interface ConcertPublicPagePanelProps {
   readonly sessionId: string;
@@ -62,18 +64,29 @@ interface AnnouncementValues {
   readonly message: string;
 }
 
+function readTypedAnnouncement({ prizeLabel, prizeIcon, message }: AnnouncementValues) {
+  return {
+    prizeLabel: normaliseMessage(prizeLabel),
+    prizeIcon,
+    message: normaliseMessage(message),
+  };
+}
+
 interface AnnouncementFormProps {
   readonly initialValues: AnnouncementValues;
-  readonly onSave: (values: AnnouncementValues) => void;
+  readonly onSave: (values: AnnouncementValues, seen: AnnouncementValues) => Promise<unknown>;
 }
 
 // @FollowsBlueprint route-form
 function AnnouncementForm({ initialValues, onSave }: AnnouncementFormProps): JSX.Element {
   const { t } = useTranslation();
   const form = useForm({
-    defaultValues: initialValues,
+    defaultValues: { ...initialValues, seen: initialValues },
     validators: { onChange: announcementFormSchema },
-    onSubmit: ({ value }) => onSave(value),
+    onSubmit: ({ value: { seen, ...typed }, formApi }) => {
+      formApi.setFieldValue('seen', typed);
+      onSave(typed, seen).catch(() => formApi.setFieldValue('seen', seen));
+    },
   });
   return (
     <form
@@ -170,13 +183,13 @@ export function ConcertPublicPagePanel({ sessionId }: ConcertPublicPagePanelProp
     removePoster.mutate({ sessionId });
   };
 
-  const saveAnnouncement = (values: AnnouncementValues): void => {
-    save.mutate({
-      sessionId,
-      prizeLabel: normaliseMessage(values.prizeLabel),
-      prizeIcon: values.prizeIcon,
-      message: normaliseMessage(values.message),
-    });
+  const saveAnnouncement = async (
+    values: AnnouncementValues,
+    valuesSeen: AnnouncementValues,
+  ): Promise<unknown> => {
+    const seen = readTypedAnnouncement(valuesSeen);
+    const typed = selectTypedFields(readTypedAnnouncement(values), seen);
+    return await save.mutateAsync({ sessionId, ...typed, seen });
   };
 
   return (

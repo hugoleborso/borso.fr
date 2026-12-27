@@ -72,6 +72,7 @@ export function useOrderPracticeSongs(
       plan: planPracticeSongsSave({
         practiceId: practice.id,
         practiceSetlists,
+        setlistIdsSeen: practiceSetlists.map(({ id }) => id),
         entriesBySetlistId: practiceSongs.entriesBySetlistId,
         songsById: practiceSongs.songsById,
         tickedSongIds: practiceSongs.songIds,

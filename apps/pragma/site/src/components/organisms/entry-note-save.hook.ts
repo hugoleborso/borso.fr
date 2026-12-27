@@ -33,11 +33,18 @@ export function useEntryNoteSave({
   const { type, flush, retry, status } = useLatestTextSave({
     savedText,
     onSaved,
-    save: (text) =>
-      updateEntry.mutateAsync({ setlistId, entryId, notes: text }).catch((error: unknown) => {
-        reportEntryNoteSaveFailed(setlistId);
-        throw error;
-      }),
+    save: (text, seenText) =>
+      updateEntry
+        .mutateAsync({
+          setlistId,
+          entryId,
+          notes: text,
+          seen: seenText === null ? undefined : { notes: seenText },
+        })
+        .catch((error: unknown) => {
+          reportEntryNoteSaveFailed(setlistId);
+          throw error;
+        }),
   });
   return {
     type: (text) => {

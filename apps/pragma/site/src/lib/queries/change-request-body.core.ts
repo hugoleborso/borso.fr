@@ -4,11 +4,14 @@ import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
 import { z } from 'zod';
 import { toLineupPayload } from '../../components/molecules/lineup-editor.core';
 import { sourceTrackSchema } from '../../routes/catalog/song-draft.core';
+import { pickFields } from '../form-values.utils';
 import type { BandRow } from '../band/band-lists.setup';
 import type { ChangeToSend } from '../band/change-runner.setup';
 
 const practiceInput = z.object({ origin: z.enum(['free_slot']).nullable() });
 const friendsCounts = z.record(z.string(), z.number()).catch({});
+
+const openedInput = z.object({ seen: z.record(z.string(), z.unknown()) });
 
 const sentSourceTracks = z.array(sourceTrackSchema);
 
@@ -31,7 +34,7 @@ function isRowOf<Name extends BandCollectionName>(
 
 // @FollowsBlueprint core-projection
 export function readSubject<Name extends BandCollectionName>(
-  { mutations: [subject] }: ChangeToSend,
+  { mutations: [subject], input }: ChangeToSend,
   name: Name,
 ): SentRow<Name> {
   if (subject === undefined) throw new Error(`a change of ${name} holds no row`);
@@ -39,11 +42,8 @@ export function readSubject<Name extends BandCollectionName>(
   const drawn = Object.entries(type === 'delete' ? original : modified);
   const row = Object.fromEntries(drawn.filter(([field]) => field in original || field in changes));
   if (!isRowOf(collection, name, row)) throw new Error(`a change of ${name} holds no row`);
-  return { id: key, row, changes, original };
-}
-
-function pickFields(values: Record<string, unknown>, fields: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(values).filter(([field]) => field in fields));
+  const opened = openedInput.safeParse(input);
+  return { id: key, row, changes, original: { ...original, ...opened.data?.seen } };
 }
 
 // @FollowsBlueprint core-projection

@@ -101,13 +101,14 @@ export function SketchEditor({ sketch, library }: SketchEditorProps): JSX.Elemen
   const clipLabelOf = (clip: TimelineClip): string =>
     t('sketch.clipLabel', { title: clip.title, start: formatDuration(clip.offsetSeconds) });
 
-  const saveLane = (name: string): void => {
+  const saveLane = (name: string, nameSeen: string): void => {
     const laneId = laneSheet?.laneId ?? null;
+    const isRenamed = name !== nameSeen;
     if (laneId === null) {
       const position = selectNextLanePosition(sketch.lanes);
       addLane.mutate(identifyCreation({ compositionId, name, position }));
-    } else {
-      renameLane.mutate({ compositionId, laneId, name });
+    } else if (isRenamed) {
+      renameLane.mutate({ compositionId, laneId, name, nameSeen });
     }
     setLaneSheet(null);
   };

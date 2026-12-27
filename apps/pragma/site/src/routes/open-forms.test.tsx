@@ -1,0 +1,595 @@
+// @vitest-environment jsdom
+import type { BandCollectionName } from '@domain/read-group.core';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import type { JSX } from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { afterEach, describe, expect, it } from 'vitest';
+import '../i18n/i18n.setup';
+import { BandProvider } from '../lib/band/band-provider.test-utils';
+import {
+  listWrites,
+  seedBandList,
+  stubBand,
+  whenBandIsRead,
+} from '../lib/band/band-start.test-utils';
+import { createIsolatedQueryClient, type FetchStub } from '../lib/queries/queries.test-utils';
+import { TasksPage } from './band/TasksPage';
+import { BarsPage } from './bars/BarsPage';
+import { SketchPage } from './compos/SketchPage';
+import { ImprovementsPage } from './improvements/ImprovementsPage';
+import { InspirationsPage } from './inspirations/InspirationsPage';
+import { InstrumentsPage } from './instruments/InstrumentsPage';
+import { MembersPage } from './members/MembersPage';
+import { SessionDetailPage } from './sessions/SessionDetailPage';
+import { SessionGearPage } from './sessions/SessionGearPage';
+import { SetlistEditorPage } from './setlists/SetlistEditorPage';
+
+const ADA = 'member-1';
+const TASK = {
+  id: 'task-1',
+  title: 'Strings',
+  notes: 'Nickel',
+  status: 'todo',
+  assigneeId: ADA,
+  songId: null,
+  sessionId: null,
+  dueDate: null,
+};
+const BAR = {
+  id: 'bar-1',
+  name: 'Le Zinc',
+  status: 'lead',
+  notes: '',
+  city: 'Lyon',
+  capacity: null,
+  contactName: null,
+  contactEmail: null,
+  contactPhone: null,
+  ownerMemberId: null,
+  concertMood: null,
+  availableSupport: [],
+};
+const IMPROVEMENT = {
+  id: 'better-1',
+  title: 'Dark mode',
+  details: 'At night',
+  status: 'idea',
+  kind: 'idea',
+  authorMemberId: ADA,
+  createdAt: '2026-10-01',
+  voteCount: 0,
+  votedByViewer: false,
+};
+const INSPIRATION = {
+  id: 'insp-1',
+  youtubeVideoId: 'dQw4w9WgXcQ',
+  title: 'Call Me Maybe',
+  artist: 'Carly',
+  deezerTrackId: null,
+  deezerAlbumId: null,
+  startSeconds: 52,
+  endSeconds: 64,
+  note: 'the trumpet',
+  authorMemberId: ADA,
+  authorName: 'Ada',
+  createdAt: '2026-11-13',
+};
+const BASS = { id: 'bass', name: 'Bass', family: 'harmonic', icon: 'bass', position: 0 };
+const MEMBER = { id: ADA, firstName: 'Ada', color: '#111111', phone: null, email: null };
+const CONCERT = {
+  id: 'concert-1',
+  kind: 'concert',
+  date: '2099-12-20T20:00:00.000Z',
+  venue: 'La Java',
+  capacity: 80,
+  preparedConcertId: null,
+  friendsCountPerMember: {},
+};
+const PRACTICE = {
+  ...CONCERT,
+  id: 'practice-1',
+  kind: 'practice',
+  venue: null,
+  capacity: null,
+};
+const AMP = {
+  id: 'gear-1',
+  sessionId: 'concert-1',
+  label: 'Amp',
+  status: 'to_find',
+  memberId: null,
+  position: 0,
+  isInstalled: false,
+  stageObject: null,
+  model: null,
+  placement: null,
+  note: null,
+};
+const ANNOUNCEMENT = {
+  sessionId: 'concert-1',
+  message: 'Free entry',
+  posterS3Key: null,
+  posterUrl: null,
+  prizeLabel: '3 beers',
+  prizeIcon: 'beer',
+};
+const SETLIST = {
+  id: 'set-1',
+  name: 'Evening',
+  kind: 'manual',
+  status: 'locked',
+  songCount: 2,
+  songIds: ['song-1', 'song-2'],
+  sessionIds: [],
+  targetSongCount: 10,
+  sessionPlaces: [],
+  spotifyPlaylist: null,
+};
+const SONGS = ['Naima', 'So What'].map((title, index) => ({
+  id: `song-${String(index + 1)}`,
+  title,
+  artist: 'Quartet',
+  status: 'repertoire',
+  notes: '',
+  links: [],
+  charts: [],
+  tags: [],
+  defaultLineup: {},
+  sourceTracks: [],
+  deezerAlbumId: null,
+  durationSeconds: null,
+  baseEnergy: null,
+  createdAt: '2026-10-01T00:00:00.000Z',
+}));
+const PLAIN = { energy: null, keyOverride: null, capo: null, notes: '', lineupOverride: null };
+const ENTRIES = SONGS.map(({ id: songId }, position) => ({
+  id: `entry-${String(position + 1)}`,
+  setlistId: 'set-1',
+  songId,
+  position,
+  ...PLAIN,
+}));
+const NOTE = { songAId: 'song-1', songBId: 'song-2', comment: 'Slow', updatedAt: '2026-10-01' };
+const COMPOSITION = { id: 'compo-1', title: 'New 7', songId: null, createdAt: '2026-11-13' };
+const LANE = { id: 'lane-1', compositionId: 'compo-1', name: 'Drums', position: 0 };
+
+const UNLINK_SEEN = 'DELETE /api/setlists/set-1/sessions/practice-1';
+const LISTS: Readonly<Record<string, object>> = {
+  '/api/tasks': { tasks: [TASK] },
+  '/api/bars': { bars: [BAR] },
+  '/api/improvements': { improvements: [IMPROVEMENT] },
+  '/api/inspirations': { inspirations: [INSPIRATION] },
+  '/api/instruments': { instruments: [BASS] },
+  '/api/members': { members: [MEMBER] },
+  '/api/me': { memberId: ADA, firstName: 'Ada', phone: null, email: null, calendarFeeds: [] },
+  '/api/sessions': { sessions: [CONCERT] },
+  '/api/gear-items': { items: [AMP] },
+  '/api/concert-registrations/announcements': { announcements: [ANNOUNCEMENT] },
+  '/api/concert-registrations/concerts/concert-1/registrations': { registrations: [] },
+  '/api/setlists': { setlists: [SETLIST] },
+  '/api/setlists/entries': { entries: ENTRIES },
+  '/api/songs': { songs: SONGS },
+  '/api/transition-comments': { comments: [NOTE] },
+  '/api/compositions': { compositions: [COMPOSITION] },
+  '/api/sketches/lanes': { lanes: [LANE] },
+};
+
+interface OpenForm {
+  readonly form: string;
+  readonly path: string;
+  readonly address: string;
+  readonly page: JSX.Element;
+  readonly open: readonly (string | RegExp)[];
+  readonly field: string;
+  readonly typed: string;
+  readonly list: BandCollectionName;
+  readonly rowsSince: readonly object[];
+  readonly save: string;
+  readonly sent: { readonly route: string; readonly body: object };
+}
+
+const FORMS: readonly OpenForm[] = [
+  {
+    form: 'a task',
+    path: '/tasks',
+    address: '/tasks',
+    page: <TasksPage />,
+    open: [/Strings/],
+    field: 'Title',
+    typed: 'New strings',
+    list: 'tasks',
+    rowsSince: [{ ...TASK, title: 'Buy strings', notes: 'Steel' }],
+    save: 'Save',
+    sent: {
+      route: 'PUT /api/tasks/task-1',
+      body: { title: 'New strings', seen: { title: 'Strings' } },
+    },
+  },
+  {
+    form: 'a bar',
+    path: '/bars',
+    address: '/bars',
+    page: <BarsPage />,
+    open: [/Le Zinc/],
+    field: 'Name',
+    typed: 'Le Comptoir',
+    list: 'bars',
+    rowsSince: [{ ...BAR, name: 'Zinc', city: 'Paris' }],
+    save: 'Save',
+    sent: {
+      route: 'PUT /api/bars/bar-1',
+      body: { name: 'Le Comptoir', seen: { name: 'Le Zinc' } },
+    },
+  },
+  {
+    form: 'an improvement',
+    path: '/improvements',
+    address: '/improvements',
+    page: <ImprovementsPage />,
+    open: ['Dark mode'],
+    field: 'Title',
+    typed: 'Night mode',
+    list: 'improvements',
+    rowsSince: [{ ...IMPROVEMENT, title: 'Black mode', details: 'On stage' }],
+    save: 'Save',
+    sent: {
+      route: 'PUT /api/improvements/better-1',
+      body: { title: 'Night mode', seen: { title: 'Dark mode' } },
+    },
+  },
+  {
+    form: 'an inspiration',
+    path: '/inspirations',
+    address: '/inspirations',
+    page: <InspirationsPage />,
+    open: [/Edit/],
+    field: 'Note',
+    typed: 'the brass',
+    list: 'inspirations',
+    rowsSince: [{ ...INSPIRATION, note: 'the horns', artist: 'Carly Rae Jepsen' }],
+    save: 'Save',
+    sent: {
+      route: 'PATCH /api/inspirations/insp-1',
+      body: { note: 'the brass', seen: { note: 'the trumpet' } },
+    },
+  },
+  {
+    form: 'an instrument',
+    path: '/instruments',
+    address: '/instruments',
+    page: <InstrumentsPage />,
+    open: [/Bass/],
+    field: 'Name',
+    typed: 'Double bass',
+    list: 'instruments',
+    rowsSince: [{ ...BASS, name: 'Fretless', family: 'other' }],
+    save: 'Save',
+    sent: {
+      route: 'PUT /api/instruments/bass',
+      body: { name: 'Double bass', seen: { name: 'Bass' } },
+    },
+  },
+  {
+    form: 'a member',
+    path: '/members',
+    address: '/members',
+    page: <MembersPage />,
+    open: ['Ada'],
+    field: 'First name',
+    typed: 'Adèle',
+    list: 'members',
+    rowsSince: [{ ...MEMBER, firstName: 'Adah', color: '#333333' }],
+    save: 'Save',
+    sent: {
+      route: 'PUT /api/members/member-1',
+      body: { firstName: 'Adèle', seen: { firstName: 'Ada' } },
+    },
+  },
+  {
+    form: 'a gear item',
+    path: '/sessions/:sessionId/gear',
+    address: '/sessions/concert-1/gear',
+    page: <SessionGearPage />,
+    open: ['Edit Amp'],
+    field: 'Item',
+    typed: 'Bass amp',
+    list: 'gearItems',
+    rowsSince: [{ ...AMP, label: 'Big amp', status: 'have', memberId: ADA }],
+    save: 'Save',
+    sent: {
+      route: 'PUT /api/gear-items/concert-1/gear-1',
+      body: { label: 'Bass amp', seen: { label: 'Amp' } },
+    },
+  },
+  {
+    form: 'the details of a concert',
+    path: '/sessions/:sessionId',
+    address: '/sessions/concert-1?view=details',
+    page: <SessionDetailPage />,
+    open: ['Edit'],
+    field: 'Venue',
+    typed: 'Le Trabendo',
+    list: 'sessions',
+    rowsSince: [{ ...CONCERT, venue: 'La Boule', capacity: 300 }],
+    save: 'Save',
+    sent: {
+      route: 'PUT /api/sessions/concert-1',
+      body: { venue: 'Le Trabendo', seen: { venue: 'La Java' } },
+    },
+  },
+  {
+    form: 'the announcement of a concert',
+    path: '/sessions/:sessionId',
+    address: '/sessions/concert-1?view=public',
+    page: <SessionDetailPage />,
+    open: ['Prize and message'],
+    field: 'Public message',
+    typed: 'Come early',
+    list: 'announcements',
+    rowsSince: [{ ...ANNOUNCEMENT, message: 'Doors at 8', prizeLabel: '5 beers' }],
+    save: 'Save',
+    sent: {
+      route: 'PATCH /api/concert-registrations/concerts/concert-1/announcement',
+      body: { message: 'Come early', seen: { message: 'Free entry' } },
+    },
+  },
+  {
+    form: 'the name of a setlist',
+    path: '/setlists/:setlistId',
+    address: '/setlists/set-1',
+    page: <SetlistEditorPage />,
+    open: ['More actions', 'Rename'],
+    field: 'Rename',
+    typed: 'Late evening',
+    list: 'setlists',
+    rowsSince: [{ ...SETLIST, name: 'Night' }],
+    save: 'Save',
+    sent: {
+      route: 'PUT /api/setlists/set-1',
+      body: { name: 'Late evening', seen: { name: 'Evening' } },
+    },
+  },
+  {
+    form: 'the note of a song in a setlist',
+    path: '/setlists/:setlistId',
+    address: '/setlists/set-1',
+    page: <SetlistEditorPage />,
+    open: ['Naima'],
+    field: 'Notes',
+    typed: 'Fast',
+    list: 'setlistEntries',
+    rowsSince: ENTRIES.map((entry) => ({ ...entry, notes: 'Slow' })),
+    save: 'Close',
+    sent: {
+      route: 'PUT /api/setlists/set-1/entries/entry-1',
+      body: { notes: 'Fast', seen: { notes: '' } },
+    },
+  },
+  {
+    form: 'the key of a song in a setlist',
+    path: '/setlists/:setlistId',
+    address: '/setlists/set-1',
+    page: <SetlistEditorPage />,
+    open: ['Naima'],
+    field: 'Key',
+    typed: 'Am',
+    list: 'setlistEntries',
+    rowsSince: ENTRIES.map((entry) => ({ ...entry, keyOverride: 'Dm' })),
+    save: 'Close',
+    sent: {
+      route: 'PUT /api/setlists/set-1/entries/entry-1',
+      body: { keyOverride: 'Am', seen: { keyOverride: null } },
+    },
+  },
+  {
+    form: 'the note between two songs',
+    path: '/setlists/:setlistId',
+    address: '/setlists/set-1',
+    page: <SetlistEditorPage />,
+    open: [/ransition/],
+    field: 'Transition comment',
+    typed: 'Straight in',
+    list: 'transitionNotes',
+    rowsSince: [{ ...NOTE, comment: 'Drums alone' }],
+    save: 'Save',
+    sent: {
+      route: 'PUT /api/transition-comments/song-1/song-2',
+      body: { comment: 'Straight in', seen: { comment: 'Slow' } },
+    },
+  },
+  {
+    form: 'the title of a composition',
+    path: '/compos/:compositionId/sketch',
+    address: '/compos/compo-1/sketch',
+    page: <SketchPage />,
+    open: ['Rename'],
+    field: 'Title',
+    typed: 'Seven',
+    list: 'compositions',
+    rowsSince: [{ ...COMPOSITION, title: 'New 8' }],
+    save: 'Save',
+    sent: {
+      route: 'PATCH /api/compositions/compo-1',
+      body: { title: 'Seven', seen: { title: 'New 7' } },
+    },
+  },
+  {
+    form: 'the name of a lane',
+    path: '/compos/:compositionId/sketch',
+    address: '/compos/compo-1/sketch',
+    page: <SketchPage />,
+    open: [/Drums/],
+    field: 'Lane name',
+    typed: 'Percussion',
+    list: 'sketchLanes',
+    rowsSince: [{ ...LANE, name: 'Kit' }],
+    save: 'Save',
+    sent: {
+      route: 'PATCH /api/sketches/compo-1/lanes/lane-1',
+      body: { name: 'Percussion', seen: { name: 'Drums' } },
+    },
+  },
+];
+
+async function press(name: string | RegExp): Promise<void> {
+  const findOffered = (): HTMLElement | undefined =>
+    [
+      ...screen.queryAllByRole('button', { name }),
+      ...screen.queryAllByRole('menuitem', { name }),
+      ...screen.queryAllByText(name),
+    ].at(0);
+  await waitFor(() => expect(findOffered()).toBeDefined());
+  fireEvent.click(findOffered() ?? document.body);
+}
+
+function pressSave(name: string): void {
+  const sheet = screen.queryByRole('dialog');
+  const buttons = (sheet === null ? screen : within(sheet)).getAllByRole('button', { name });
+  fireEvent.click(buttons.at(0) ?? document.body);
+}
+
+function readField(label: string): HTMLElement {
+  const isTextField = (element: HTMLElement) => element.matches('input, textarea');
+  const field = screen.queryAllByLabelText(label).find(isTextField);
+  if (field === undefined) throw new Error(`no field ${label}`);
+  return field;
+}
+
+async function openForm({
+  path,
+  address,
+  page,
+  open,
+}: Pick<OpenForm, 'path' | 'address' | 'page' | 'open'>) {
+  const client = createIsolatedQueryClient();
+  render(
+    <BandProvider client={client} isSendingChanges>
+      <MemoryRouter initialEntries={[address]}>
+        <Routes>
+          <Route path={path} element={page} />
+          <Route path="*" element={null} />
+        </Routes>
+      </MemoryRouter>
+    </BandProvider>,
+  );
+  await whenBandIsRead(client);
+  for (const name of open) await press(name);
+  return client;
+}
+
+function buildSharedSetlist(id: string): object {
+  const sessionIds = ['concert-1', 'practice-1'];
+  const sessionPlaces = sessionIds.map((sessionId) => ({ sessionId, position: 0 }));
+  return { ...SETLIST, id, sessionIds, sessionPlaces };
+}
+
+function listWritten(stub: FetchStub | null): readonly Request[] {
+  return stub?.calls.filter(({ method }) => method !== 'GET') ?? [];
+}
+
+async function readWrites(stub: FetchStub | null, count: number) {
+  await waitFor(() => expect(listWritten(stub)).toHaveLength(count));
+  return await Promise.all(
+    listWritten(stub).map(async (written) => {
+      const body: unknown = await written.clone().json();
+      return { route: `${written.method} ${new URL(written.url).pathname}`, body };
+    }),
+  );
+}
+
+// @FollowsBlueprint test-component-render
+describe('a form left open while another member saves the same thing', () => {
+  let stub: FetchStub | null = null;
+
+  afterEach(() => {
+    cleanup();
+    stub?.restore();
+  });
+
+  it.each(FORMS)(
+    'sends of $form what its author typed and what they saw, and nothing else',
+    async ({ field, typed, list, rowsSince, save, sent, ...form }) => {
+      stub = stubBand(LISTS);
+      const client = await openForm(form);
+      await waitFor(() => readField(field));
+      fireEvent.change(readField(field), { target: { value: typed } });
+      act(() => seedBandList(client, list, rowsSince));
+      pressSave(save);
+      expect(await readWrites(stub, 1)).toEqual([sent]);
+    },
+  );
+
+  it('names, at the second save of an announcement, what the first one wrote', async () => {
+    stub = stubBand(LISTS);
+    await openForm({
+      path: '/sessions/:sessionId',
+      address: '/sessions/concert-1?view=public',
+      page: <SessionDetailPage />,
+      open: ['Prize and message'],
+    });
+    await waitFor(() => readField('Public message'));
+    for (const message of ['Come early', 'Come late']) {
+      fireEvent.change(readField('Public message'), { target: { value: message } });
+      pressSave('Save');
+      await waitFor(() => expect(stub?.calls.some(({ method }) => method === 'PATCH')).toBe(true));
+    }
+    expect((await readWrites(stub, 2)).map(({ body }) => body)).toEqual([
+      { message: 'Come early', seen: { message: 'Free entry' } },
+      { message: 'Come late', seen: { message: 'Come early' } },
+    ]);
+  });
+
+  it('keeps ticked, and in the practice, a song added while its songs are chosen', async () => {
+    stub = stubBand({
+      ...LISTS,
+      '/api/sessions': { sessions: [PRACTICE] },
+      '/api/setlists': {
+        setlists: [
+          {
+            ...SETLIST,
+            sessionIds: ['practice-1'],
+            sessionPlaces: [{ sessionId: 'practice-1', position: 0 }],
+          },
+        ],
+      },
+      '/api/setlists/entries': { entries: ENTRIES.slice(0, 1) },
+    });
+    const client = await openForm({
+      path: '/sessions/:sessionId',
+      address: '/sessions/practice-1',
+      page: <SessionDetailPage />,
+      open: ['Choose songs', 'Next'],
+    });
+    act(() => seedBandList(client, 'setlistEntries', ENTRIES));
+    const added = await screen.findByRole('checkbox', { name: /So What/ });
+    expect(added).toHaveProperty('checked', true);
+    pressSave('Save');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(await readWrites(stub, 0)).toEqual([]);
+  });
+
+  it('unlinks the shared setlist its author saw, and leaves the one linked while the songs are chosen', async () => {
+    const band = stubBand({
+      ...LISTS,
+      '/api/sessions': { sessions: [CONCERT, PRACTICE] },
+      '/api/setlists': { setlists: [buildSharedSetlist('set-1')] },
+    });
+    stub = band;
+    const client = await openForm({
+      path: '/sessions/:sessionId',
+      address: '/sessions/practice-1',
+      page: <SessionDetailPage />,
+      open: ['Choose songs', 'Next'],
+    });
+    act(() =>
+      seedBandList(client, 'setlists', [
+        buildSharedSetlist('set-1'),
+        buildSharedSetlist('set-since'),
+      ]),
+    );
+    pressSave('Save');
+    await waitFor(() => expect(listWrites(band)).toContain(UNLINK_SEEN));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(listWrites(band).filter((write) => write.startsWith('DELETE'))).toEqual([UNLINK_SEEN]);
+  });
+});

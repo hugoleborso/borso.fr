@@ -68,6 +68,8 @@ async function dropTheFirstRowSecond(handleName: string): Promise<void> {
   }
 }
 
+const ITEMS_HELD = [{ id: 'break-1', label: 'Bar' }];
+
 function readShownNames(): (string | undefined)[] {
   const shown = [...document.querySelectorAll('li')].map((row) => row.textContent);
   return shown.map((text) => NAMES.find((name) => text.includes(name)));
@@ -99,6 +101,7 @@ it('closes a vote on the order its songs were dropped in', async () => {
       songsById={indexRows(NAMES.map((title) => ({ id: title, title, artist: '' })))}
       addableSongs={[]}
       targetSongCount={NAMES.length}
+      itemsHeld={ITEMS_HELD}
       isClosing={false}
       onClose={onClose}
       onCancel={() => undefined}
@@ -109,5 +112,8 @@ it('closes a vote on the order its songs were dropped in', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'Make this the setlist' }));
 
   expect(readShownNames()).toEqual(['Drums', 'Bass', 'Voice']);
-  expect(onClose).toHaveBeenCalledExactlyOnceWith(['Drums', 'Bass', 'Voice']);
+  expect(onClose).toHaveBeenCalledExactlyOnceWith({
+    songIds: ['Drums', 'Bass', 'Voice'],
+    itemsSeen: ITEMS_HELD,
+  });
 });

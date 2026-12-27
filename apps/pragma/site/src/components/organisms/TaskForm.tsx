@@ -3,7 +3,7 @@
 import { TASK_NOTES_MAX_LENGTH, TASK_TITLE_MAX_LENGTH } from '@domain/input-limits.core';
 import { TASK_STATUSES, type TaskStatus } from '@domain/task-status.core';
 import { useForm } from '@tanstack/react-form';
-import { type JSX, useRef } from 'react';
+import { type JSX, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AutoGrowTextarea } from '../atoms/AutoGrowTextarea';
 import { Button } from '../atoms/Button';
@@ -16,23 +16,22 @@ import { memberInitial } from '../atoms/member-palette.utils';
 import { RecordName } from '../atoms/RecordName';
 import { Sheet } from '../molecules/Sheet';
 import { Select } from '../atoms/Select';
-import { TASK_STATUS_LABEL_KEY } from '../../routes/band/band-tasks.core';
+import {
+  resumeTaskDraft,
+  TASK_STATUS_LABEL_KEY,
+  type TaskDraft,
+  type TaskFormShape,
+  type TaskShape,
+} from '../../routes/band/band-tasks.core';
 import { indexRows, keepIfStillThere } from '../../lib/found-row.utils';
 import { createSheetDraftStore } from '../../lib/sheet-draft.store';
 
-export interface TaskFormValues {
-  readonly title: string;
-  readonly notes: string;
-  readonly status: TaskStatus;
-  readonly assigneeId: string | null;
-  readonly songId: string | null;
-  readonly sessionId: string | null;
-  readonly dueDate: string;
-}
+export type TaskFormValues = TaskFormShape;
 
 export interface TaskFormProps {
   readonly draftKey: string;
   readonly values: TaskFormValues;
+  readonly seen: TaskShape | null;
   readonly isEditing: boolean;
   readonly members:
     | readonly {
@@ -43,7 +42,7 @@ export interface TaskFormProps {
     | undefined;
   readonly songs: readonly { readonly id: string; readonly title: string }[] | undefined;
   readonly sessions: readonly { readonly id: string; readonly label: string }[] | undefined;
-  readonly onSubmit: (values: TaskFormValues) => Promise<void>;
+  readonly onSubmit: (values: TaskFormValues, seen: TaskShape | null) => Promise<void>;
   readonly onClose: () => void;
 }
 
@@ -58,7 +57,7 @@ const TASK_STATUS_ICON = {
 } as const satisfies Readonly<Record<TaskStatus, IconName>>;
 const NOTES_ROWS = 2;
 
-const useTaskDraft = createSheetDraftStore<TaskFormValues>();
+const useTaskDraft = createSheetDraftStore<TaskDraft>();
 
 function linkedIdFromValue(value: string): string | null {
   return value === NO_LINK_VALUE ? null : value;
@@ -73,24 +72,34 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
   const sessionsById = indexRows(sessions);
   const kept = useTaskDraft(props.draftKey);
   const savedValues = useRef<TaskFormValues | null>(null);
+  const [opened] = useState(() => resumeTaskDraft(kept.draft, props));
   const form = useForm({
-    defaultValues: kept.draft ?? props.values,
+    defaultValues: opened.values,
     onSubmit: async ({ value }) => {
-      kept.keep(value);
-      await props.onSubmit({
-        ...value,
-        assigneeId: keepIfStillThere(membersById, value.assigneeId),
-        songId: keepIfStillThere(songsById, value.songId),
-        sessionId: keepIfStillThere(sessionsById, value.sessionId),
+      const sent = { values: value, seen: opened.seen, isRefused: false };
+      kept.keep(sent);
+      const saving = props.onSubmit(
+        {
+          ...value,
+          assigneeId: keepIfStillThere(membersById, value.assigneeId),
+          songId: keepIfStillThere(songsById, value.songId),
+          sessionId: keepIfStillThere(sessionsById, value.sessionId),
+        },
+        opened.seen,
+      );
+      await saving.catch((error: unknown) => {
+        kept.keep({ ...sent, isRefused: true });
+        throw error;
       });
       savedValues.current = value;
-      kept.settle(value, form.state.values);
+      const isAsSent = form.state.values === value;
+      kept.settle(sent, isAsSent ? sent : { ...sent, values: form.state.values });
     },
   });
 
   const closeKeepingDraft = (): void => {
     const isUnsaved = form.state.isDirty && form.state.values !== savedValues.current;
-    if (isUnsaved) kept.keep(form.state.values);
+    if (isUnsaved) kept.keep({ ...opened, ...kept.draft, values: form.state.values });
     props.onClose();
   };
 

@@ -63,7 +63,7 @@ export function useCreateImprovement() {
 // @FollowsBlueprint query-band-change
 export function useUpdateImprovement() {
   const { improvements } = readBand().collections;
-  return useBandChange(({ id, ...patch }: ImprovementUpdateVariables) =>
+  return useBandChange(({ id, seen, ...patch }: ImprovementUpdateVariables) =>
     changeBandRow('updateImprovement', 'improvements', id, {
       patch,
       draw: () => {
@@ -71,6 +71,7 @@ export function useUpdateImprovement() {
           Object.assign(improvement, patch);
         });
       },
+      input: { seen },
     }),
   );
 }

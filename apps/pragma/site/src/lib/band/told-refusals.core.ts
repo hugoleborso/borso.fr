@@ -33,7 +33,7 @@ function selectRoot(written: WrittenRoot, input: unknown): string {
 
 function readSentFields({ metadata: { input }, mutations }: RefusedChange): object {
   const typed = forgetWhatWasSeen(input);
-  const isAskedApart = typeof typed === 'object' && typed !== null;
+  const isAskedApart = typeof typed === 'object' && typed !== null && Object.keys(typed).length > 0;
   return isAskedApart ? typed : { ...mutations[0]?.changes };
 }
 

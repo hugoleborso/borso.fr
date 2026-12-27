@@ -29,7 +29,8 @@ export interface InspirationCreation {
 
 export interface InspirationEdit {
   readonly id: string;
-  readonly changes: InspirationFieldsShape;
+  readonly changes: Partial<InspirationFieldsShape>;
+  readonly seen?: object;
 }
 
 function useSketchCounts(): ReadonlyMap<string, number> | undefined {
@@ -84,7 +85,7 @@ export function useCreateInspiration() {
 // @FollowsBlueprint query-band-change
 export function useUpdateInspiration() {
   const { inspirations } = readBand().collections;
-  return useBandChange(({ id, changes }: InspirationEdit) =>
+  return useBandChange(({ id, changes, seen }: InspirationEdit) =>
     changeBandRow('updateInspiration', 'inspirations', id, {
       patch: changes,
       draw: () => {
@@ -92,6 +93,7 @@ export function useUpdateInspiration() {
           Object.assign(inspiration, changes);
         });
       },
+      input: { seen },
     }),
   );
 }

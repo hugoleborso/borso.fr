@@ -31,9 +31,11 @@ export interface GearItemCreation {
   readonly stageObject: GearItemRecord['stageObject'];
 }
 
-export type GearItemChange = { readonly sessionId: string; readonly id: string } & Partial<
-  Pick<GearItemRecord, 'label' | 'status' | 'memberId' | 'isInstalled' | 'stageObject'>
->;
+export type GearItemChange = {
+  readonly sessionId: string;
+  readonly id: string;
+  readonly seen?: object;
+} & Partial<Pick<GearItemRecord, 'label' | 'status' | 'memberId' | 'isInstalled' | 'stageObject'>>;
 
 function buildChecklist(
   concert: BandRow<'sessions'> | undefined,
@@ -85,7 +87,7 @@ export function useCreateGearItem() {
 // @FollowsBlueprint query-band-change
 export function useUpdateGearItem() {
   const { gearItems } = readBand().collections;
-  return useBandChange(({ sessionId: _sessionId, id, ...patch }: GearItemChange) =>
+  return useBandChange(({ sessionId: _sessionId, id, seen, ...patch }: GearItemChange) =>
     changeBandRow('updateGearItem', 'gearItems', id, {
       patch,
       draw: () => {
@@ -93,6 +95,7 @@ export function useUpdateGearItem() {
           Object.assign(item, patch);
         });
       },
+      input: { seen },
     }),
   );
 }

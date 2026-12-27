@@ -9,6 +9,7 @@ import { VoteClosePanel } from './VoteClosePanel';
 
 const SONGS = ['One', 'Two', 'Three'].map((title) => ({ id: title, title, artist: 'Band' }));
 const SONGS_BY_ID = indexRows(SONGS);
+const ITEMS_HELD = [{ id: 'entry-1', songId: 'One' }];
 
 // @FollowsBlueprint test-component-render
 describe('VoteClosePanel', () => {
@@ -32,6 +33,7 @@ describe('VoteClosePanel', () => {
         songsById={SONGS_BY_ID}
         addableSongs={SONGS}
         targetSongCount={1}
+        itemsHeld={ITEMS_HELD}
         isClosing={false}
         onClose={onClose}
         onCancel={vi.fn()}
@@ -50,7 +52,10 @@ describe('VoteClosePanel', () => {
     await user.click(screen.getByRole('button', { name: 'Add a song' }));
     expect(screen.getByRole('tab', { name: 'Kept (3)' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Make this the setlist' }));
-    expect(onClose).toHaveBeenCalledExactlyOnceWith(['One', 'Two', 'Three']);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith({
+      songIds: ['One', 'Two', 'Three'],
+      itemsSeen: ITEMS_HELD,
+    });
   });
 
   it('counts, lists and sends only the kept songs that are still there', async () => {
@@ -63,6 +68,7 @@ describe('VoteClosePanel', () => {
         songsById={indexRows(songs)}
         addableSongs={songs}
         targetSongCount={2}
+        itemsHeld={ITEMS_HELD}
         isClosing={false}
         onClose={onClose}
         onCancel={vi.fn()}
@@ -76,7 +82,7 @@ describe('VoteClosePanel', () => {
     await user.click(screen.getByRole('tab', { name: 'Kept (1)' }));
     expect(screen.getAllByRole('listitem')).toHaveLength(1);
     await user.click(screen.getByRole('button', { name: 'Make this the setlist' }));
-    expect(onClose).toHaveBeenCalledExactlyOnceWith(['One']);
+    expect(onClose).toHaveBeenCalledExactlyOnceWith({ songIds: ['One'], itemsSeen: ITEMS_HELD });
   });
 
   it('wraps a long title in both tabs, gives the buttons a line of their own, and lets nothing slide under the tabs', async () => {
@@ -88,6 +94,7 @@ describe('VoteClosePanel', () => {
         songsById={SONGS_BY_ID}
         addableSongs={SONGS}
         targetSongCount={1}
+        itemsHeld={ITEMS_HELD}
         isClosing={false}
         onClose={vi.fn()}
         onCancel={vi.fn()}
@@ -110,6 +117,7 @@ describe('VoteClosePanel', () => {
         songsById={SONGS_BY_ID}
         addableSongs={SONGS}
         targetSongCount={1}
+        itemsHeld={ITEMS_HELD}
         isClosing={false}
         onClose={vi.fn()}
         onCancel={vi.fn()}

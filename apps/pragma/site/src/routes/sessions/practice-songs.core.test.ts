@@ -4,9 +4,12 @@ import {
   listPickableSetlists,
   listPickableSongIds,
   listPracticeSongIds,
+  NO_TICKS,
   planPracticeSongsSave,
   poolPickedSongIds,
+  selectTickedSongIds,
   togglePickedId,
+  toggleTick,
 } from './practice-songs.core';
 
 const PRACTICE = 'practice-1';
@@ -151,6 +154,7 @@ describe('planPracticeSongsSave', () => {
         practiceId: PRACTICE,
         songsById: undefined,
         practiceSetlists: [],
+        setlistIdsSeen: [],
         entriesBySetlistId: {},
         tickedSongIds: ['s1', 's2', 's1'],
       }),
@@ -171,6 +175,7 @@ describe('planPracticeSongsSave', () => {
           { id: 'own', songIds: [], sessionIds: [PRACTICE] },
           { id: 'own-too', songIds: [], sessionIds: [PRACTICE] },
         ],
+        setlistIdsSeen: ['own', 'own-too'],
         entriesBySetlistId: {
           own: [
             { id: 'e1', songId: 's1', position: 0 },
@@ -196,6 +201,7 @@ describe('planPracticeSongsSave', () => {
           { id: 'shared', songIds: ['s1'], sessionIds: [PRACTICE, 'concert'] },
           { id: 'other', songIds: ['s9'], sessionIds: ['concert'] },
         ],
+        setlistIdsSeen: ['shared', 'other'],
         entriesBySetlistId: { shared: [{ id: 'e1', songId: 's1', position: 0 }] },
         tickedSongIds: ['s1'],
       }),
@@ -207,10 +213,36 @@ describe('planPracticeSongsSave', () => {
     });
   });
 
+  it('leaves linked a shared setlist linked since, and copies none of its songs', () => {
+    expect(
+      planPracticeSongsSave({
+        practiceId: PRACTICE,
+        songsById: undefined,
+        practiceSetlists: [
+          { id: 'shared', songIds: ['s1'], sessionIds: [PRACTICE, 'concert'] },
+          { id: 'since', songIds: ['s2'], sessionIds: [PRACTICE, 'concert'] },
+          { id: 'since-unread', songIds: [], sessionIds: [PRACTICE, 'concert'] },
+        ],
+        setlistIdsSeen: ['shared'],
+        entriesBySetlistId: {
+          shared: [{ id: 'e1', songId: 's1', position: 0 }],
+          since: [{ id: 'e2', songId: 's2', position: 0 }],
+        },
+        tickedSongIds: ['s1', 's2'],
+      }),
+    ).toEqual({
+      ownSetlistId: null,
+      addSongIds: ['s1'],
+      removedEntries: [],
+      unlinkedSetlistIds: ['shared'],
+    });
+  });
+
   it('adds no ticked song that is gone, and removes nothing in its place', () => {
     const own = {
       practiceId: PRACTICE,
       practiceSetlists: [{ id: 'own', songIds: [], sessionIds: [PRACTICE] }],
+      setlistIdsSeen: ['own'],
       entriesBySetlistId: { own: [{ id: 'e1', songId: 'gone-and-owned', position: 0 }] },
       tickedSongIds: ['gone-and-owned', 'gone', 's1'],
     };
@@ -220,6 +252,41 @@ describe('planPracticeSongsSave', () => {
     });
     expect(planPracticeSongsSave({ ...own, songsById: undefined })).toMatchObject({
       addSongIds: ['gone', 's1'],
+    });
+  });
+});
+
+describe('the ticks of a member over the songs of a practice', () => {
+  const unticked = toggleTick(['s1', 's2'], NO_TICKS, 's1');
+  const ticked = toggleTick(['s1', 's2'], unticked, 's3');
+
+  it('starts on the songs of the practice', () => {
+    expect(selectTickedSongIds(['s1', 's2'], NO_TICKS)).toEqual(['s1', 's2']);
+  });
+
+  it('keeps a song another member added since, and lets one they removed go', () => {
+    expect(selectTickedSongIds(['s1', 's4'], ticked)).toEqual(['s4', 's3']);
+  });
+
+  it('lists once a song both ticked', () => {
+    expect(selectTickedSongIds(['s3'], ticked)).toEqual(['s3']);
+  });
+
+  it('takes back a tick and an untick', () => {
+    expect(toggleTick(['s1', 's2'], unticked, 's1')).toEqual(NO_TICKS);
+    expect(selectTickedSongIds(['s1'], toggleTick(['s1', 's2'], ticked, 's3'))).toEqual([]);
+  });
+
+  it('leaves the other ticks in place', () => {
+    const two = toggleTick(['s1', 's2'], ticked, 's4');
+    expect(two).toEqual({ added: ['s3', 's4'], removed: ['s1'] });
+    expect(toggleTick(['s1', 's2'], two, 's2')).toEqual({
+      added: ['s3', 's4'],
+      removed: ['s1', 's2'],
+    });
+    expect(toggleTick(['s1', 's2'], two, 's4')).toEqual({
+      added: ['s3'],
+      removed: ['s1', 's4'],
     });
   });
 });

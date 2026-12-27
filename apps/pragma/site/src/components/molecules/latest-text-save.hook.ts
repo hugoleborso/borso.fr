@@ -7,6 +7,7 @@ import {
   type LatestTextSaveStatus,
   planNextSave,
   reduceLatestTextSave,
+  selectLastSentText,
   selectLatestTextSaveStatus,
   selectUnsentText,
   selectUntriedText,
@@ -23,7 +24,7 @@ export interface LatestTextSave {
 
 export interface LatestTextSaveOptions {
   readonly savedText: string;
-  readonly save: (text: string) => Promise<unknown>;
+  readonly save: (text: string, seenText: string | null) => Promise<unknown>;
   readonly pauseMs?: number;
   readonly onSaved?: (outcome: LatestTextSaveOutcome) => void;
 }
@@ -50,10 +51,13 @@ export function useLatestTextSave(options: LatestTextSaveOptions): LatestTextSav
     flushPending.current = null;
   };
 
-  const send = (text: string | null): void => {
-    if (text === null) return;
+  const send = (text: string | null, seenText = selectLastSentText(state.current)): void => {
+    if (text !== null) sendSeeing(text, seenText);
+  };
+
+  const sendSeeing = (text: string, seenText: string | null): void => {
     apply({ kind: 'saveStarted', text });
-    followAnswer(options.save(text), {
+    followAnswer(options.save(text, seenText), {
       onKept: () => {
         apply({ kind: 'saveKept', text });
         send(planNextSave(state.current));
@@ -94,7 +98,8 @@ export function useLatestTextSave(options: LatestTextSaveOptions): LatestTextSav
     flush,
     retry: () => {
       clearPending();
-      send(selectUnsentText(state.current));
+      const text = selectUnsentText(state.current);
+      if (text !== null) sendSeeing(text, null);
     },
     status,
   };

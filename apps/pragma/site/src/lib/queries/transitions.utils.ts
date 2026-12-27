@@ -10,10 +10,19 @@ function isSamePair(row: TransitionPair, songAId: string | undefined, songBId: s
 }
 
 // @FollowsBlueprint utils-pure-module
+export function findStoredComment(
+  rows: readonly (TransitionPair & { readonly comment: string })[],
+  songAId: string | undefined,
+  songBId: string,
+): string | null {
+  return rows.find((row) => isSamePair(row, songAId, songBId))?.comment ?? null;
+}
+
+// @FollowsBlueprint utils-pure-module
 export function findTransitionNote(
   rows: readonly (TransitionPair & { readonly comment: string })[],
   songAId: string | undefined,
   songBId: string,
 ): string {
-  return rows.find((row) => isSamePair(row, songAId, songBId))?.comment ?? '';
+  return findStoredComment(rows, songAId, songBId) ?? '';
 }

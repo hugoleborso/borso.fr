@@ -11,6 +11,8 @@ import {
 import type { JSX } from 'react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { ItemSeen } from '../../lib/queries/setlists.utils';
+import type { VoteClosing } from '../../lib/queries/voting.queries';
 import type { SongTally } from '../../lib/queries/voting.utils';
 import { Button } from '../atoms/Button';
 import { IconButton } from '../atoms/IconButton';
@@ -28,8 +30,9 @@ export interface VoteClosePanelProps {
   readonly songsById: RowsById<TallySong>;
   readonly addableSongs: readonly TallySong[];
   readonly targetSongCount: number;
+  readonly itemsHeld: readonly ItemSeen[];
   readonly isClosing: boolean;
-  readonly onClose: (songIds: readonly string[]) => void;
+  readonly onClose: (closing: VoteClosing) => void;
   readonly onCancel: () => void;
 }
 
@@ -42,11 +45,13 @@ export function VoteClosePanel({
   songsById,
   addableSongs,
   targetSongCount,
+  itemsHeld,
   isClosing,
   onClose,
   onCancel,
 }: VoteClosePanelProps): JSX.Element {
   const { t } = useTranslation();
+  const [itemsSeen] = useState(itemsHeld);
   const [changedSongIds, setKeptSongIds] = useState<readonly string[] | null>(null);
   const keptSongIds = listStillThere(
     songsById,
@@ -151,7 +156,7 @@ export function VoteClosePanel({
           variant="primary"
           className="flex-1"
           disabled={keptSongIds.length === 0 || isClosing}
-          onClick={() => onClose(keptSongIds)}
+          onClick={() => onClose({ songIds: keptSongIds, itemsSeen })}
         >
           {t('voting.closeSubmit')}
         </Button>

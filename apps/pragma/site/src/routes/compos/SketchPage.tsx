@@ -88,8 +88,9 @@ export function SketchPage(): JSX.Element {
           initialName={composition.title}
           isNew={false}
           deleteLabel={t('compos.delete')}
-          onSave={(title) => {
-            rename.mutate({ id: composition.id, title });
+          onSave={(title, titleSeen) => {
+            const isRenamed = title !== titleSeen;
+            if (isRenamed) rename.mutate({ id: composition.id, title, titleSeen });
             setIsRenaming(false);
           }}
           onDelete={() => {

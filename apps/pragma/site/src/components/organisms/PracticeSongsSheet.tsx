@@ -19,7 +19,11 @@ import {
   listPickableSongIds,
   type PooledSetlist,
   planPracticeSongsSave,
+  NO_TICKS,
   poolPickedSongIds,
+  type PracticeTicks,
+  selectTickedSongIds,
+  toggleTick,
   togglePickedId,
 } from '../../routes/sessions/practice-songs.core';
 import { Button } from '../atoms/Button';
@@ -86,7 +90,9 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
   );
   const [sourceTab, setSourceTab] = useState<SourceTab>('concerts');
   const [chosenSetlistIds, setChosenSetlistIds] = useState<readonly string[]>(NO_ROWS);
-  const [tickedSongIds, setTickedSongIds] = useState<readonly string[]>(practiceSongIds);
+  const [setlistIdsSeen] = useState(() => props.practiceSetlists.map((setlist) => setlist.id));
+  const [ticks, setTicks] = useState<PracticeTicks>(NO_TICKS);
+  const tickedSongIds = selectTickedSongIds(practiceSongIds, ticks);
   const pickedConcertIds = listStillThere(
     indexRows(sessionsQuery.data?.sessions),
     chosenConcertIds,
@@ -139,6 +145,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
         plan: planPracticeSongsSave({
           practiceId: props.practice.id,
           practiceSetlists: props.practiceSetlists,
+          setlistIdsSeen,
           entriesBySetlistId,
           songsById,
           tickedSongIds,
@@ -275,7 +282,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
                 }
                 isChecked={tickedSongIds.includes(songId)}
                 isDisabled={saveSongs.isPending}
-                onToggle={() => setTickedSongIds((ticked) => togglePickedId(ticked, songId))}
+                onToggle={() => setTicks((current) => toggleTick(practiceSongIds, current, songId))}
               />
             </li>
           );

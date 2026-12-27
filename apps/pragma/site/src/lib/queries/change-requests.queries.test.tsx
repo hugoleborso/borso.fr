@@ -855,7 +855,7 @@ const CASES: readonly Case[] = [
     on: 'its name',
     useChange: () => {
       const { mutateAsync } = useRenameSetlist();
-      return () => mutateAsync({ setlistId: 'set-1', name: 'The night' });
+      return () => mutateAsync({ setlistId: 'set-1', name: 'The night', nameSeen: 'The evening' });
     },
     list: 'setlists',
     sent: {
@@ -1083,7 +1083,7 @@ const CASES: readonly Case[] = [
     on: 'the songs it keeps in place of those listed',
     useChange: () => {
       const { mutateAsync } = useCloseVote('set-1');
-      return () => mutateAsync({ songIds: ['song-3', 'song-1', 'song-4'] });
+      return () => mutateAsync({ songIds: ['song-3', 'song-1', 'song-4'], itemsSeen: ITEMS_SEEN });
     },
     list: 'setlistEntries',
     sent: {
@@ -1225,7 +1225,7 @@ const CASES: readonly Case[] = [
     on: 'its title',
     useChange: () => {
       const { mutateAsync } = useRenameComposition();
-      return () => mutateAsync({ id: 'compo-1', title: 'Avignon' });
+      return () => mutateAsync({ id: 'compo-1', title: 'Avignon', titleSeen: 'New 7' });
     },
     list: 'compositions',
     sent: {
@@ -1276,7 +1276,8 @@ const CASES: readonly Case[] = [
     on: 'its name',
     useChange: () => {
       const { mutateAsync } = useRenameSketchLane();
-      return () => mutateAsync({ compositionId: 'compo-1', laneId: 'lane-1', name: 'Kit' });
+      return () =>
+        mutateAsync({ compositionId: 'compo-1', laneId: 'lane-1', name: 'Kit', nameSeen: 'Drums' });
     },
     list: 'sketchLanes',
     sent: {

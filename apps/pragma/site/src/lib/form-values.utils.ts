@@ -9,3 +9,21 @@ export function listChangedFields<Values extends object>(
   }
   return changed;
 }
+
+// @FollowsBlueprint utils-pure-module
+export function pickFields(values: object, fields: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(values).filter(([field]) => field in fields));
+}
+
+// @FollowsBlueprint utils-pure-module
+export function selectTypedFields<Values extends object>(
+  values: Values,
+  opened: object,
+): Partial<Values> {
+  const typed: Partial<Values> = {};
+  for (const field in values) {
+    const isAsOpened = JSON.stringify(values[field]) === JSON.stringify(Reflect.get(opened, field));
+    if (!isAsOpened) typed[field] = values[field];
+  }
+  return typed;
+}

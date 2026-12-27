@@ -96,7 +96,7 @@ interface NamedEntry {
 export function useUpdateSetlistEntry() {
   const { setlistEntries } = readBand().collections;
   return useBandChange(
-    ({ setlistId: _setlistId, entryId, ...fields }: NamedEntry & SetlistEntryPatch) => {
+    ({ setlistId: _setlistId, entryId, seen, ...fields }: NamedEntry & SetlistEntryPatch) => {
       const patch = toEntryPatch(fields);
       return changeBandRow('updateSetlistEntry', 'setlistEntries', entryId, {
         patch,
@@ -105,6 +105,7 @@ export function useUpdateSetlistEntry() {
             Object.assign(entry, patch);
           });
         },
+        input: { seen },
       });
     },
   );

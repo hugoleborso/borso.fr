@@ -42,10 +42,16 @@ export function useCreateComposition() {
   );
 }
 
+interface CompositionRename {
+  readonly id: string;
+  readonly title: string;
+  readonly titleSeen: string;
+}
+
 // @FollowsBlueprint query-band-change
 export function useRenameComposition() {
   const { compositions } = readBand().collections;
-  return useBandChange(({ id, title }: { readonly id: string; readonly title: string }) =>
+  return useBandChange(({ id, title, titleSeen }: CompositionRename) =>
     changeBandRow('renameComposition', 'compositions', id, {
       patch: { title },
       draw: () => {
@@ -53,6 +59,7 @@ export function useRenameComposition() {
           Object.assign(composition, { title });
         });
       },
+      input: { seen: { title: titleSeen } },
     }),
   );
 }

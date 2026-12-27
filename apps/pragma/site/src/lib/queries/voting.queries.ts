@@ -6,8 +6,8 @@ import { useBandChange } from '../band/band-change.hook';
 import { joinKey } from '../band/band-lists.setup';
 import { useBandRow } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
-import { buildPlainEntry, describeItemsSeen } from './setlists.utils';
-import { listSetlistItems } from './setlist-items.queries';
+import { buildPlainEntry, type ItemSeen } from './setlists.utils';
+import { listSetlistItems, placeSetlistItems } from './setlist-items.queries';
 import { buildVoteBoard } from './voting.utils';
 
 // @FollowsBlueprint query-band-read
@@ -64,13 +64,15 @@ export function useScoreSong(setlistId: string) {
 interface VoteStatusChange {
   readonly status: 'voting' | 'locked';
   readonly targetSongCount: number | null;
+  readonly targetSeen?: number | null;
 }
 
 // @FollowsBlueprint query-band-change
 export function useSetVoteStatus(setlistId: string) {
   const { setlists } = readBand().collections;
-  return useBandChange(({ status, targetSongCount }: VoteStatusChange) => {
+  return useBandChange(({ status, targetSongCount, targetSeen }: VoteStatusChange) => {
     const patch = targetSongCount === null ? { status } : { status, targetSongCount };
+    const seen = targetSeen === undefined ? undefined : { targetSongCount: targetSeen };
     return changeBandRow('setVoteStatus', 'setlists', setlistId, {
       patch,
       draw: () => {
@@ -78,33 +80,39 @@ export function useSetVoteStatus(setlistId: string) {
           Object.assign(setlist, patch);
         });
       },
+      input: { seen },
     });
   });
+}
+
+export interface VoteClosing {
+  readonly songIds: readonly string[];
+  readonly itemsSeen: readonly ItemSeen[];
 }
 
 // @FollowsBlueprint query-band-change
 export function useCloseVote(setlistId: string) {
   const { setlists, setlistEntries, setlistBreaks } = readBand().collections;
   const rowsOfKind = { song: setlistEntries, break: setlistBreaks };
-  return useBandChange(({ songIds }: { readonly songIds: readonly string[] }) => {
+  return useBandChange(({ songIds, itemsSeen }: VoteClosing) => {
     const entryIds = songIds.map(() => crypto.randomUUID());
-    const itemsSeen = describeItemsSeen(setlistId, {
-      entries: setlistEntries.toArray,
-      breaks: setlistBreaks.toArray,
-    });
+    const seenIds = new Set(itemsSeen.map(({ id }) => id));
     return changeBandRow('closeVote', 'setlists', setlistId, {
       patch: {},
       draw: () => {
         setlists.update(setlistId, (setlist) => {
           Object.assign(setlist, { status: 'locked' });
         });
-        for (const { id, kind } of listSetlistItems(setlistId)) {
+        const heldItems = listSetlistItems(setlistId);
+        for (const { id, kind } of heldItems.filter((item) => seenIds.has(item.id))) {
           rowsOfKind[kind].delete(id);
         }
         for (const [position, songId] of songIds.entries()) {
           const id = entryIds[position] ?? crypto.randomUUID();
           setlistEntries.insert(buildPlainEntry({ id, setlistId, songId, position }));
         }
+        const addedSince = heldItems.filter(({ id }) => !seenIds.has(id));
+        placeSetlistItems([...entryIds, ...addedSince.map(({ id }) => id)]);
       },
       input: { songIds, entryIds, seen: { itemsSeen } },
     });

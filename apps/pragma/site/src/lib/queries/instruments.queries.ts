@@ -54,7 +54,7 @@ export function useCreateInstrument() {
 // @FollowsBlueprint query-band-change
 export function useUpdateInstrument() {
   const { instruments } = readBand().collections;
-  return useBandChange(({ id, ...patch }: InstrumentUpdateVariables) =>
+  return useBandChange(({ id, seen, ...patch }: InstrumentUpdateVariables) =>
     changeBandRow('updateInstrument', 'instruments', id, {
       patch,
       draw: () => {
@@ -62,6 +62,7 @@ export function useUpdateInstrument() {
           Object.assign(instrument, patch);
         });
       },
+      input: { seen },
     }),
   );
 }

@@ -28,12 +28,15 @@ export function useConcertAnnouncement(sessionId: string) {
   return useBandRow(['announcements'], announcement, { ownerId: sessionId });
 }
 
-type AnnouncementEdit = Pick<Announcement, 'sessionId' | 'message' | 'prizeLabel' | 'prizeIcon'>;
+type AnnouncementEdit = Pick<Announcement, 'sessionId'> &
+  Partial<Pick<Announcement, 'message' | 'prizeLabel' | 'prizeIcon'>> & {
+    readonly seen?: object;
+  };
 
 // @FollowsBlueprint query-band-change
 export function useSaveConcertAnnouncement() {
   const { announcements } = readBand().collections;
-  return useBandChange(({ sessionId, ...patch }: AnnouncementEdit) =>
+  return useBandChange(({ sessionId, seen, ...patch }: AnnouncementEdit) =>
     changeBandRow('saveAnnouncement', 'announcements', sessionId, {
       patch,
       draw: () => {
@@ -41,6 +44,7 @@ export function useSaveConcertAnnouncement() {
           Object.assign(announcement, patch);
         });
       },
+      input: { seen },
     }),
   );
 }

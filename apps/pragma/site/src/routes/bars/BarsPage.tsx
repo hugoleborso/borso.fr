@@ -62,6 +62,8 @@ import {
   selectVisibleBarsView,
   sortBarsByName,
 } from './bars-page.core';
+import { selectTypedFields } from '../../lib/form-values.utils';
+import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 const NO_BARS: readonly BarRow[] = [];
@@ -71,6 +73,7 @@ export function BarsPage(): JSX.Element {
   const { t } = useTranslation();
   const [view, setView] = useState<BarsView>('list');
   const [formInitial, setFormInitial] = useState<BarFormInitial | null>(null);
+  const [openedBar, setOpenedBar] = useState<BarRow | null>(null);
   const [writeCount, setWriteCount] = useState<number>(0);
   const [pendingDeletionId, setPendingDeletionId] = useState<string | null>(null);
   const [isTemplateOpen, setIsTemplateOpen] = useState(false);
@@ -159,7 +162,15 @@ export function BarsPage(): JSX.Element {
       skip: (): void => undefined,
       create: (input) =>
         followSaving(lockFormDuring(createBar.mutateAsync({ id: newBar.id, ...input })), followUp),
-      update: (input) => followSaving(updateBar.mutateAsync(input), followUp),
+      update: ({ id: barId, ...input }) =>
+        followSaving(
+          updateBar.mutateAsync({
+            id: barId,
+            ...selectTypedFields(input, openedBar ?? {}),
+            seen: { ...openedBar },
+          }),
+          followUp,
+        ),
     });
   };
 
@@ -174,6 +185,7 @@ export function BarsPage(): JSX.Element {
   };
 
   const openBar = (barId: string): void => {
+    setOpenedBar(findKnown(indexRows(bars), barId) ?? null);
     setFormInitial(selectFormForBar(bars, barId, BLANK_BAR_FORM));
   };
 

@@ -63,6 +63,7 @@ export function SetlistHeaderActions({
       }),
   } as const satisfies Readonly<Record<SetlistStatus, () => void>>;
   const [draftName, setDraftName] = useState<string | null>(null);
+  const [nameSeen, setNameSeen] = useState(name);
   const [isConfirmingDeletion, setIsConfirmingDeletion] = useState(false);
 
   const connection = useSpotifyConnection();
@@ -92,7 +93,9 @@ export function SetlistHeaderActions({
 
   const saveName = (): void => {
     if (draftName === null) return;
-    renameSetlist.mutate({ setlistId, name: draftName.trim() });
+    const typedName = draftName.trim();
+    const isRenamed = typedName !== nameSeen;
+    if (isRenamed) renameSetlist.mutate({ setlistId, name: typedName, nameSeen });
     setDraftName(null);
   };
 
@@ -148,7 +151,10 @@ export function SetlistHeaderActions({
                 label: t('setlist.rename.label'),
                 icon: 'edit',
                 tone: 'default',
-                onSelect: () => setDraftName(name),
+                onSelect: () => {
+                  setNameSeen(name);
+                  setDraftName(name);
+                },
               },
               {
                 label: t('setlist.delete.button'),

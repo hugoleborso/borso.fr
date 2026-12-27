@@ -91,6 +91,14 @@ export interface SetlistEntrySheetProps {
   readonly onClose: () => void;
 }
 
+function readKey(text: string): string | null {
+  return text === '' ? null : text;
+}
+
+function readCapo(text: string): number | null {
+  return text === '' ? null : Number(text);
+}
+
 // @FollowsBlueprint organism-form
 export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
   const { t } = useTranslation();
@@ -114,11 +122,19 @@ export function SetlistEntrySheet(props: SetlistEntrySheetProps): JSX.Element {
   });
   const keySave = useLatestTextSave({
     savedText: entry.keyOverride ?? '',
-    save: (text) => props.onSave(entry.id, { keyOverride: text.length === 0 ? null : text }),
+    save: (text, seenText) =>
+      props.onSave(entry.id, {
+        keyOverride: readKey(text),
+        seen: seenText === null ? undefined : { keyOverride: readKey(seenText) },
+      }),
   });
   const capoSave = useLatestTextSave({
     savedText: entry.capo === null ? '' : String(entry.capo),
-    save: (text) => props.onSave(entry.id, { capo: text === '' ? null : Number(text) }),
+    save: (text, seenText) =>
+      props.onSave(entry.id, {
+        capo: readCapo(text),
+        seen: seenText === null ? undefined : { capo: readCapo(seenText) },
+      }),
   });
   const lineupRows = describeEntryLineup({
     songDefaultLineup: song.defaultLineup,

@@ -11,6 +11,7 @@ interface SavedNote {
   readonly a: string;
   readonly b: string;
   readonly comment: string;
+  readonly seen?: { readonly comment: string | null };
 }
 
 // @FollowsBlueprint query-band-read
@@ -28,20 +29,24 @@ export function useTransitionCommentsList() {
 // @FollowsBlueprint query-band-change
 export function useSaveTransitionComment() {
   const { transitionNotes } = readBand().collections;
-  return useBandChange(({ a, b, comment }: SavedNote) =>
-    changeBand('saveTransitionNote', () => {
-      const key = joinKey(a, b);
-      const isNoted = transitionNotes.has(key);
-      const updatedAt = new Date().toISOString();
-      if (!isNoted) {
-        transitionNotes.insert({ songAId: a, songBId: b, comment, updatedAt });
-        return;
-      }
-      const isUnchanged = transitionNotes.get(key)?.comment === comment;
-      if (isUnchanged) return;
-      transitionNotes.update(key, (note) => {
-        Object.assign(note, { comment, updatedAt });
-      });
-    }),
+  return useBandChange(({ a, b, comment, seen }: SavedNote) =>
+    changeBand(
+      'saveTransitionNote',
+      () => {
+        const key = joinKey(a, b);
+        const isNoted = transitionNotes.has(key);
+        const updatedAt = new Date().toISOString();
+        if (!isNoted) {
+          transitionNotes.insert({ songAId: a, songBId: b, comment, updatedAt });
+          return;
+        }
+        const isUnchanged = transitionNotes.get(key)?.comment === comment;
+        if (isUnchanged) return;
+        transitionNotes.update(key, (note) => {
+          Object.assign(note, { comment, updatedAt });
+        });
+      },
+      { seen },
+    ),
   );
 }

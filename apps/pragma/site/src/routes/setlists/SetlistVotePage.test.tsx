@@ -51,9 +51,12 @@ function answerVoteApi(request: Request): Response {
   return jsonResponse(EMPTY_BAND_ANSWERS[pathname] ?? {});
 }
 
-async function openVotePage(client = createIsolatedQueryClient()): Promise<HTMLElement> {
+async function openVotePage(
+  client = createIsolatedQueryClient(),
+  isSendingChanges = false,
+): Promise<HTMLElement> {
   render(
-    <BandProvider client={client}>
+    <BandProvider client={client} isSendingChanges={isSendingChanges}>
       <MemoryRouter initialEntries={[`/setlists/${SETLIST_ID}/vote`]}>
         <Routes>
           <Route path="/setlists/:setlistId/vote" element={<SetlistVotePage />} />
@@ -79,6 +82,10 @@ async function openClosingWithBothSongs() {
   fireEvent.click(screen.getByRole('tab', { name: 'Kept (2)' }));
   expect(readKeptRows()).toEqual(['1Take Five3', '2So What0']);
   return client;
+}
+
+function findWrite(stub: FetchStub | null): Request | undefined {
+  return stub?.calls.find(({ method }) => method !== 'GET');
 }
 
 // @FollowsBlueprint test-component-render
@@ -108,6 +115,32 @@ describe('the setlist vote page', () => {
     expect(within(header).queryByText('Points left')).toBeNull();
   });
 
+  it('applies the typed number over the one its author saw, then follows the setlist again', async () => {
+    const client = createIsolatedQueryClient();
+    await openVotePage(client, true);
+    fireEvent.click(screen.getByRole('tab', { name: 'Results' }));
+    const field = () => screen.getByLabelText('How many songs?');
+    fireEvent.change(field(), { target: { value: '4' } });
+    act(() => seedBandList(client, 'setlists', [{ ...SETLIST, targetSongCount: 7 }]));
+    expect(field()).toHaveProperty('value', '4');
+    fireEvent.click(screen.getByRole('button', { name: 'Apply' }));
+    await waitFor(() => expect(findWrite(stub)).toBeDefined());
+    expect(await findWrite(stub)?.clone().json()).toEqual({
+      targetSongCount: 4,
+      seen: { targetSongCount: 1 },
+    });
+    stub?.restore();
+    stub = stubFetch((request) =>
+      Promise.resolve(
+        new URL(request.url).pathname === '/api/setlists'
+          ? jsonResponse({ setlists: [{ ...SETLIST, targetSongCount: 9 }] })
+          : answerVoteApi(request),
+      ),
+    );
+    await act(async () => await client.invalidateQueries());
+    await waitFor(() => expect(field()).toHaveProperty('value', '9'));
+  });
+
   it('shows the card alone in swipe mode', async () => {
     await openVotePage();
     fireEvent.click(screen.getByRole('tab', { name: 'Swipe' }));
@@ -121,6 +154,34 @@ describe('the setlist vote page', () => {
     expect(await screen.findByRole('tab', { name: 'Kept (1)' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Left out (1)' })).toBeTruthy();
     expect(screen.getAllByRole('list')).toHaveLength(1);
+  });
+
+  it('offers no close before the phone has read the songs and the breaks of the setlist', async () => {
+    const entry = { id: 'entry-0', setlistId: SETLIST_ID, songId: 'song-1', position: 0 };
+    const settings = { energy: null, keyOverride: null, capo: null, notes: '' };
+    const held = { ...entry, ...settings, lineupOverride: null };
+    stub?.restore();
+    stub = stubFetch((request) => {
+      const isUnread = ['/api/setlists/entries', '/api/setlists/breaks'].includes(
+        new URL(request.url).pathname,
+      );
+      const isWrite = request.method !== 'GET';
+      if (isWrite) return Promise.resolve(jsonResponse({}));
+      return Promise.resolve(isUnread ? jsonResponse({}, 500) : answerVoteApi(request));
+    });
+    const client = createIsolatedQueryClient();
+    await openVotePage(client, true);
+    fireEvent.click(screen.getByRole('button', { name: 'Close the vote' }));
+    act(() => seedBandList(client, 'setlistEntries', [held]));
+    expect(screen.queryByRole('button', { name: 'Make this the setlist' })).toBeNull();
+    act(() => seedBandList(client, 'setlistBreaks', []));
+    fireEvent.click(await screen.findByRole('button', { name: 'Make this the setlist' }));
+    const listCloses = () => stub?.calls.filter(({ method }) => method === 'POST') ?? [];
+    await waitFor(() => expect(listCloses()).toHaveLength(1));
+    expect(await listCloses()[0]?.clone().json()).toMatchObject({
+      songIds: ['song-0'],
+      itemsSeen: [{ id: 'entry-0', songId: 'song-1', ...settings }],
+    });
   });
 
   it('keeps the changes of the member closing the vote when a scored song is deleted', async () => {

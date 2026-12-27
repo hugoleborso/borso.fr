@@ -233,5 +233,7 @@ export function nameWhatIsSeenNow(
 ): unknown {
   const typed = forgetWhatWasSeen(input);
   const isSeenNamed = seeNow !== undefined && typeof typed === 'object' && typed !== null;
-  return isSeenNamed ? { ...typed, seen: seeNow(typed) } : typed;
+  if (!isSeenNamed) return typed;
+  const seenNow = seeNow(typed);
+  return seenNow === undefined ? input : { ...typed, seen: seenNow };
 }

@@ -28,6 +28,7 @@ import {
   INSTRUMENT_FAMILY_LABEL_KEY,
   selectInstrumentDeletionEffect,
 } from './instruments-page.core';
+import { selectTypedFields } from '../../lib/form-values.utils';
 import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 interface EditedInstrument {
@@ -59,7 +60,11 @@ export function InstrumentsPage(): JSX.Element {
     await whenSaved(
       instrumentId === null
         ? lockFormDuring(create.mutateAsync({ id: newInstrument.id, ...values }))
-        : update.mutateAsync({ id: instrumentId, ...values }),
+        : update.mutateAsync({
+            id: instrumentId,
+            ...selectTypedFields(values, edited?.values ?? {}),
+            seen: { ...edited?.values },
+          }),
       () => setEdited(null),
     );
   };

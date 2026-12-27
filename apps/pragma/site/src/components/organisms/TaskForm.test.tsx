@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import { deferred } from '../../lib/queries/queries.test-utils';
 import { pressEscapeInSheet, tapSheetScrim } from '../molecules/sheet.test-utils';
+import type { TaskShape } from '../../routes/band/band-tasks.core';
 import { TaskForm, type TaskFormProps, type TaskFormValues } from './TaskForm';
 
 const BLANK: TaskFormValues = {
@@ -30,6 +31,7 @@ function renderTaskForm(
   draftKey: string,
   values: TaskFormValues = BLANK,
   members: typeof MEMBERS = [],
+  seen: TaskShape | null = null,
 ) {
   const onClose = vi.fn();
   const onSubmit = vi.fn(async (): Promise<void> => undefined);
@@ -37,6 +39,7 @@ function renderTaskForm(
     <TaskForm
       draftKey={draftKey}
       values={values}
+      seen={seen}
       isEditing={draftKey !== 'new'}
       members={members}
       songs={SONGS}
@@ -89,6 +92,7 @@ describe('the task sheet links', () => {
       <TaskForm
         draftKey="task-unread"
         values={{ ...BLANK, songId: 'song-cover' }}
+        seen={null}
         isEditing
         members={[]}
         songs={undefined}
@@ -136,6 +140,7 @@ describe('a task sheet whose choices are deleted while it is open', () => {
       <TaskForm
         draftKey={draftKey}
         values={LINKED}
+        seen={null}
         isEditing
         {...lists}
         onSubmit={onSubmit}
@@ -161,12 +166,15 @@ describe('a task sheet whose choices are deleted while it is open', () => {
     expect(screen.getByLabelText<HTMLSelectElement>('Song').value).toBe('');
     expect(screen.getByLabelText<HTMLSelectElement>('Session').value).toBe('');
     await save(onSubmit);
-    expect(onSubmit).toHaveBeenCalledWith({
-      ...LINKED,
-      assigneeId: null,
-      songId: null,
-      sessionId: null,
-    });
+    expect(onSubmit).toHaveBeenCalledWith(
+      {
+        ...LINKED,
+        assigneeId: null,
+        songId: null,
+        sessionId: null,
+      },
+      null,
+    );
   });
 
   it('saves them as they are while their lists are unread, or still hold them', async () => {
@@ -176,7 +184,7 @@ describe('a task sheet whose choices are deleted while it is open', () => {
       sessions: undefined,
     });
     await save(unread);
-    expect(unread).toHaveBeenCalledWith(LINKED);
+    expect(unread).toHaveBeenCalledWith(LINKED, null);
     cleanup();
     const listed = renderWithLists('task-listed', {
       members: MEMBERS,
@@ -184,7 +192,7 @@ describe('a task sheet whose choices are deleted while it is open', () => {
       sessions: SESSIONS,
     });
     await save(listed);
-    expect(listed).toHaveBeenCalledWith(LINKED);
+    expect(listed).toHaveBeenCalledWith(LINKED, null);
   });
 });
 

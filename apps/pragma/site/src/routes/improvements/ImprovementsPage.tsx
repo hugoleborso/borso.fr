@@ -43,6 +43,7 @@ import {
   selectImprovementDeletionEffect,
   selectStatusLabelKey,
 } from './improvements-page.core';
+import { selectTypedFields } from '../../lib/form-values.utils';
 import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
 interface EditedImprovement {
@@ -87,7 +88,11 @@ export function ImprovementsPage(): JSX.Element {
     await whenSaved(
       improvementId === null
         ? lockFormDuring(create.mutateAsync({ id: newImprovement.id, ...values }))
-        : update.mutateAsync({ id: improvementId, ...values }),
+        : update.mutateAsync({
+            id: improvementId,
+            ...selectTypedFields(values, edited?.values ?? {}),
+            seen: { ...edited?.values },
+          }),
       () => setEdited(null),
     );
   };

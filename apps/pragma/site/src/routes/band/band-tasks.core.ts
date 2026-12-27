@@ -1,5 +1,6 @@
 /** @Feature tasks */
 
+import { pickFields, selectTypedFields } from '../../lib/form-values.utils';
 import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { countOpenTasks, DEFAULT_TASK_STATUS, type TaskStatus } from '@domain/task-status.core';
 
@@ -163,6 +164,25 @@ export function formValuesFromTask(task: TaskShape): TaskFormShape {
   };
 }
 
+export interface OpenedTask {
+  readonly values: TaskFormShape;
+  readonly seen: TaskShape | null;
+}
+
+export interface TaskDraft extends OpenedTask {
+  readonly isRefused?: boolean | undefined;
+}
+
+// @FollowsBlueprint core-view-projection
+export function resumeTaskDraft(draft: TaskDraft | null, opened: OpenedTask): OpenedTask {
+  if (draft === null) return opened;
+  if (draft.seen === null || opened.seen === null) return { ...opened, values: draft.values };
+  const typed = selectTypedFields(draft.values, formValuesFromTask(draft.seen));
+  const seen: TaskShape = { ...opened.seen };
+  if (!draft.isRefused) Object.assign(seen, pickFields(draft.seen, typed));
+  return { values: { ...opened.values, ...typed }, seen };
+}
+
 export interface TaskWritePayload {
   readonly title: string;
   readonly notes: string;
@@ -186,6 +206,17 @@ export function payloadFromFormValues(values: TaskFormShape): TaskWritePayload |
     sessionId: values.sessionId,
     dueDate: toIsoDueDate(values.dueDate),
   };
+}
+
+// @FollowsBlueprint core-form-schema
+export function selectTaskChange(
+  taskWrite: TaskWritePayload,
+  seen: TaskShape,
+): Partial<TaskWritePayload> {
+  return selectTypedFields(taskWrite, {
+    ...seen,
+    dueDate: toIsoDueDate(toDateInputValue(seen.dueDate)),
+  });
 }
 
 export const BAND_VIEW_PARAM = 'view';

@@ -50,7 +50,7 @@ export function useCreateTask() {
 // @FollowsBlueprint query-band-change
 export function useUpdateTask() {
   const { tasks } = readBand().collections;
-  return useBandChange(({ id, ...patch }: TaskUpdateVariables) =>
+  return useBandChange(({ id, seen, ...patch }: TaskUpdateVariables) =>
     changeBandRow('updateTask', 'tasks', id, {
       patch,
       draw: () => {
@@ -58,6 +58,7 @@ export function useUpdateTask() {
           Object.assign(task, patch);
         });
       },
+      input: { seen },
     }),
   );
 }

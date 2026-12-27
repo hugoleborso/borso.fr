@@ -30,6 +30,7 @@ import { useSession } from '../../lib/queries/sessions.queries';
 import { useSessionLabel } from '../../lib/session-label.hook';
 import { listChannelChoices, selectStageObjectChange } from './gear-channel.core';
 import { isStagedGear } from './gear-stage.core';
+import { selectTypedFields } from '../../lib/form-values.utils';
 import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 import { useStageFullScreen } from './stage-full-screen.hook';
 
@@ -106,20 +107,23 @@ export function SessionGearPage(): JSX.Element {
     updateItem.mutate({ sessionId, ...change });
 
   const saveDraft = async (draft: GearItemDraft): Promise<void> => {
-    const written = { sessionId, label: draft.label, ...draft.holding };
+    const written = { label: draft.label, ...draft.holding };
     await whenSaved(
       editedItem === null
         ? lockFormDuring(
             createItem.mutateAsync({
+              sessionId,
               ...written,
               stageObject: draft.stageObject,
               id: newItem.id,
             }),
           )
         : updateItem.mutateAsync({
-            ...written,
+            sessionId,
+            ...selectTypedFields(written, editedItem),
             ...selectStageObjectChange(editedItem.stageObject, draft.stageObject),
             id: editedItem.id,
+            seen: editedItem,
           }),
       closeSavedSheet,
     );

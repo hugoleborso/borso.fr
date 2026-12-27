@@ -8,6 +8,8 @@ import {
   findTaskGroup,
   formValuesFromTask,
   payloadFromFormValues,
+  resumeTaskDraft,
+  selectTaskChange,
   selectFormAfterDeletion,
   toDateInputValue,
   toIsoDueDate,
@@ -236,5 +238,58 @@ describe('findTaskGroup', () => {
     expect(findTaskGroup(groups, undefined)?.memberName).toBe('Ada');
     expect(findTaskGroup(groups, 'gone')?.memberName).toBe('Ada');
     expect(findTaskGroup([], undefined)).toBeNull();
+  });
+});
+
+describe('resumeTaskDraft', () => {
+  const seen = task({ title: 'Buy strings', notes: 'Nickel' });
+  const now = task({ title: 'Buy picks', notes: 'Steel' });
+  const opened = { values: formValuesFromTask(now), seen: now };
+  const typed = { ...formValuesFromTask(seen), title: 'Buy sticks' };
+
+  it('opens on the task as it is when no draft was kept', () => {
+    expect(resumeTaskDraft(null, opened)).toBe(opened);
+  });
+
+  it('puts what was typed over the task as it is, and still names what was under the typing', () => {
+    expect(resumeTaskDraft({ values: typed, seen, isRefused: false }, opened)).toEqual({
+      values: { ...opened.values, title: 'Buy sticks' },
+      seen: { ...now, title: 'Buy strings' },
+    });
+  });
+
+  it('names the task as it is once its author was told of the refusal', () => {
+    expect(resumeTaskDraft({ values: typed, seen, isRefused: true }, opened)).toEqual({
+      values: { ...opened.values, title: 'Buy sticks' },
+      seen: now,
+    });
+  });
+
+  it('gives back the whole draft when either side holds no task to compare', () => {
+    expect(resumeTaskDraft({ values: typed, seen: null }, opened)).toEqual({
+      values: typed,
+      seen: now,
+    });
+    expect(resumeTaskDraft({ values: typed, seen }, { ...opened, seen: null })).toEqual({
+      values: typed,
+      seen: null,
+    });
+  });
+
+  it('gives back the whole draft of a new task', () => {
+    const blank = { values: BLANK_TASK_FORM, seen: null };
+    expect(resumeTaskDraft({ values: typed, seen: null, isRefused: false }, blank)).toEqual({
+      values: typed,
+      seen: null,
+    });
+  });
+});
+
+describe('selectTaskChange', () => {
+  it('sends the typed fields alone, and no due date that only changed its writing', () => {
+    const seen = task({ dueDate: '2026-05-01T08:00:00.000Z' });
+    const written = payloadFromFormValues({ ...formValuesFromTask(seen), notes: 'Steel' });
+    expect(written).not.toBeNull();
+    expect(selectTaskChange(written ?? seen, seen)).toEqual({ notes: 'Steel' });
   });
 });
