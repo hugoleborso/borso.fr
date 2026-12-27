@@ -8,6 +8,7 @@ import {
   formatItemDetail,
   isCableItem,
   isStagedGear,
+  keepHolderOfTile,
   listBandGear,
   listChannelRows,
   listConnectedItems,
@@ -87,6 +88,15 @@ describe('listHolderTiles', () => {
     ]);
     expect(tiles[0]?.installedPercent).toBeCloseTo(33.33);
     expect(tiles[1]?.installedPercent).toBe(0);
+  });
+});
+
+describe('keepHolderOfTile', () => {
+  it('filters by a holder only while its tile is shown', () => {
+    const tiles = listHolderTiles(ITEMS, [LEA]);
+    expect(keepHolderOfTile(tiles, 'lea')).toBe('lea');
+    expect(keepHolderOfTile(tiles, 'marc')).toBeNull();
+    expect(keepHolderOfTile(tiles, null)).toBeNull();
   });
 });
 

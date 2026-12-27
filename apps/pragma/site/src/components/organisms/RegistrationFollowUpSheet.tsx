@@ -6,6 +6,7 @@ import { type JSX, useState } from 'react';
 import { Autocomplete, Input, ListBox, ListBoxItem, SearchField } from 'react-aria-components';
 import { useTranslation } from 'react-i18next';
 import { useSettledValue } from '@borso/shared/settled-value/settled-value.hook';
+import { indexRows, keepIfStillThere } from '../../lib/found-row.utils';
 import { useSuggestionSearch } from '../../lib/queries/audience.queries';
 import {
   useAmendRegistration,
@@ -69,6 +70,7 @@ export function RegistrationFollowUpSheet({
 }: RegistrationFollowUpSheetProps): JSX.Element {
   const { t } = useTranslation();
   const members = useConcertMemberNames(true);
+  const membersById = indexRows(members.data?.members);
   const amend = useAmendRegistration();
   const form = useForm({
     defaultValues: NO_ANSWER,
@@ -76,7 +78,7 @@ export function RegistrationFollowUpSheet({
       amend.mutate(
         {
           registration,
-          comingForMemberId: value.comingForMemberId,
+          comingForMemberId: keepIfStillThere(membersById, value.comingForMemberId),
           wishedTrackId: value.wishedTrack?.id ?? null,
         },
         { onSuccess: onDone },
@@ -146,7 +148,8 @@ export function RegistrationFollowUpSheet({
           </Button>
           <form.Subscribe
             selector={(state) =>
-              state.values.comingForMemberId !== null || state.values.wishedTrack !== null
+              keepIfStillThere(membersById, state.values.comingForMemberId) !== null ||
+              state.values.wishedTrack !== null
             }
           >
             {(hasAnswer) => (

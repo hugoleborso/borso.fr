@@ -149,6 +149,7 @@ describe('planPracticeSongsSave', () => {
     expect(
       planPracticeSongsSave({
         practiceId: PRACTICE,
+        songsById: undefined,
         practiceSetlists: [],
         entriesBySetlistId: {},
         tickedSongIds: ['s1', 's2', 's1'],
@@ -165,6 +166,7 @@ describe('planPracticeSongsSave', () => {
     expect(
       planPracticeSongsSave({
         practiceId: PRACTICE,
+        songsById: undefined,
         practiceSetlists: [
           { id: 'own', songIds: [], sessionIds: [PRACTICE] },
           { id: 'own-too', songIds: [], sessionIds: [PRACTICE] },
@@ -189,6 +191,7 @@ describe('planPracticeSongsSave', () => {
     expect(
       planPracticeSongsSave({
         practiceId: PRACTICE,
+        songsById: undefined,
         practiceSetlists: [
           { id: 'shared', songIds: ['s1'], sessionIds: [PRACTICE, 'concert'] },
           { id: 'other', songIds: ['s9'], sessionIds: ['concert'] },
@@ -201,6 +204,22 @@ describe('planPracticeSongsSave', () => {
       addSongIds: ['s1'],
       removedEntries: [],
       unlinkedSetlistIds: ['shared', 'other'],
+    });
+  });
+
+  it('adds no ticked song that is gone, and removes nothing in its place', () => {
+    const own = {
+      practiceId: PRACTICE,
+      practiceSetlists: [{ id: 'own', songIds: [], sessionIds: [PRACTICE] }],
+      entriesBySetlistId: { own: [{ id: 'e1', songId: 'gone-and-owned', position: 0 }] },
+      tickedSongIds: ['gone-and-owned', 'gone', 's1'],
+    };
+    expect(planPracticeSongsSave({ ...own, songsById: { s1: {} } })).toMatchObject({
+      addSongIds: ['s1'],
+      removedEntries: [],
+    });
+    expect(planPracticeSongsSave({ ...own, songsById: undefined })).toMatchObject({
+      addSongIds: ['gone', 's1'],
     });
   });
 });

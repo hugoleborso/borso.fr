@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import { deferred } from '../../lib/queries/queries.test-utils';
 import { pressEscapeInSheet, tapSheetScrim } from '../molecules/sheet.test-utils';
-import { TaskForm, type TaskFormValues } from './TaskForm';
+import { TaskForm, type TaskFormProps, type TaskFormValues } from './TaskForm';
 
 const BLANK: TaskFormValues = {
   title: '',
@@ -111,6 +111,80 @@ describe('the task sheet links', () => {
     renderTaskForm('new:session-1', { ...BLANK, sessionId: 'session-1' });
     const field = screen.getByLabelText('Session');
     expect(field instanceof HTMLSelectElement ? field.value : null).toBe('session-1');
+  });
+});
+
+describe('a task sheet whose choices are deleted while it is open', () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  const LINKED = {
+    ...BLANK,
+    title: TYPED_TITLE,
+    assigneeId: 'member-1',
+    songId: 'song-cover',
+    sessionId: 'session-1',
+  };
+
+  function renderWithLists(
+    draftKey: string,
+    lists: Pick<TaskFormProps, 'members' | 'songs' | 'sessions'>,
+  ) {
+    const onSubmit = vi.fn(async (): Promise<void> => undefined);
+    render(
+      <TaskForm
+        draftKey={draftKey}
+        values={LINKED}
+        isEditing
+        {...lists}
+        onSubmit={onSubmit}
+        onClose={() => undefined}
+      />,
+    );
+    return onSubmit;
+  }
+
+  async function save(onSubmit: ReturnType<typeof renderWithLists>): Promise<void> {
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce());
+  }
+
+  it('shows no choice in their place, and saves none', async () => {
+    const onSubmit = renderWithLists('task-gone', {
+      members: MEMBERS.slice(1),
+      songs: [],
+      sessions: [],
+    });
+    const unassigned = screen.getByRole('button', { name: 'Unclaimed' });
+    expect(unassigned.getAttribute('aria-pressed')).toBe('true');
+    expect(screen.getByLabelText<HTMLSelectElement>('Song').value).toBe('');
+    expect(screen.getByLabelText<HTMLSelectElement>('Session').value).toBe('');
+    await save(onSubmit);
+    expect(onSubmit).toHaveBeenCalledWith({
+      ...LINKED,
+      assigneeId: null,
+      songId: null,
+      sessionId: null,
+    });
+  });
+
+  it('saves them as they are while their lists are unread, or still hold them', async () => {
+    const unread = renderWithLists('task-unread-lists', {
+      members: undefined,
+      songs: undefined,
+      sessions: undefined,
+    });
+    await save(unread);
+    expect(unread).toHaveBeenCalledWith(LINKED);
+    cleanup();
+    const listed = renderWithLists('task-listed', {
+      members: MEMBERS,
+      songs: SONGS,
+      sessions: SESSIONS,
+    });
+    await save(listed);
+    expect(listed).toHaveBeenCalledWith(LINKED);
   });
 });
 

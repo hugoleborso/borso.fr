@@ -1,7 +1,7 @@
 /** @Feature setlists */
 
 import type { CoverTile } from '@domain/source-track.core';
-import { indexRows } from '../../lib/found-row.utils';
+import { indexRows, listStillThere } from '../../lib/found-row.utils';
 import { dropFailure } from '../../lib/failure-notice.store';
 import { type JSX, type ReactNode, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -105,14 +105,15 @@ function SetlistSongPickerContent({
   const isSearchingService = source === 'catalogue' && shouldSearchMusicService(songs, query);
   const search = useSongSearch(isSearchingService && isOnline ? searchedTitle : '');
   const hits = isSearchingService ? (search.data?.hits ?? []) : [];
+  const pickedSongIds = listStillThere(areSongsRead ? songsById : undefined, draft.pickedSongIds);
   const rows = buildAddSongsRows({
     songs,
     setlistSongIds,
-    pickedSongIds: draft.pickedSongIds,
+    pickedSongIds,
     query,
     filter,
   });
-  const pickCount = draft.pickedSongIds.length;
+  const pickCount = pickedSongIds.length;
   const hasPicks = pickCount > 0;
   const emptyMessageKey = selectAddSongsEmptyMessageKey({
     filter,
@@ -160,12 +161,11 @@ function SetlistSongPickerContent({
   };
 
   const addPickedSongs = (): void => {
-    const pickCount = draft.pickedSongIds.length;
     followSaving(
       addEntries.mutateAsync({
         id: batch.id,
         setlistId,
-        songIds: draft.pickedSongIds,
+        songIds: pickedSongIds,
       }),
       {
         onSavedAnywhere: () => {
@@ -223,7 +223,7 @@ function SetlistSongPickerContent({
           setlistSongIds={setlistSongIds}
           songsById={songsById}
           pickedSetlistIds={pickedSetlistIds}
-          pickedSongIds={draft.pickedSongIds}
+          pickedSongIds={pickedSongIds}
           isDisabled={isBusy}
           onToggleSetlist={(next) => {
             setPickedSetlistIds(next.pickedSetlistIds);

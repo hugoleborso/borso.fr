@@ -8,7 +8,7 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
-import { ApiError, api, isResponseSuccessful } from '../api.client';
+import { ApiError, api, isResponseSuccessful, readErrorBody } from '../api.client';
 import {
   forgetBallotToken,
   readStoredBallotToken,
@@ -176,7 +176,10 @@ export function useCastVote() {
             ballotHeaders(ballotToken),
           ),
       });
-      if (!response.ok) throw new ApiError(response.status, `vote ${response.status}`, null);
+      if (!response.ok) {
+        const refusal = await readErrorBody(response);
+        throw new ApiError(response.status, `vote ${response.status}`, refusal);
+      }
       return response.json();
     },
     onMutate: async (variables) => {
@@ -213,7 +216,10 @@ export function useRetractVote() {
             ballotHeaders(ballotToken),
           ),
       });
-      if (!response.ok) throw new ApiError(response.status, `retract ${response.status}`, null);
+      if (!response.ok) {
+        const refusal = await readErrorBody(response);
+        throw new ApiError(response.status, `retract ${response.status}`, refusal);
+      }
       return response.json();
     },
     onMutate: async (variables) => {
@@ -254,7 +260,10 @@ export function useSuggestSong() {
             ballotHeaders(ballotToken),
           ),
       });
-      if (!response.ok) throw new ApiError(response.status, `suggest ${response.status}`, null);
+      if (!response.ok) {
+        const refusal = await readErrorBody(response);
+        throw new ApiError(response.status, `suggest ${response.status}`, refusal);
+      }
       return response.json();
     },
     onSuccess: (data, variables) => {

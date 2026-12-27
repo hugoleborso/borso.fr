@@ -1,6 +1,10 @@
 /** @Feature sessions */
 
-import { DEFAULT_GEAR_STATUS, type GearHolding } from '@domain/gear-status.core';
+import {
+  DEFAULT_GEAR_STATUS,
+  type GearHolding,
+  keepHoldingOfPresentMember,
+} from '@domain/gear-status.core';
 import { GEAR_ITEM_LABEL_MAX_LENGTH } from '@domain/input-limits.core';
 import type { StageObject } from '@domain/stage-plot.core';
 import { useForm } from '@tanstack/react-form';
@@ -41,7 +45,7 @@ export interface GearItemDraft {
 }
 
 export interface GearItemSheetProps {
-  readonly members: readonly GearItemSheetMember[];
+  readonly members: readonly GearItemSheetMember[] | undefined;
   readonly channels: readonly ChannelChoice[];
   readonly initial: GearItemDraft | null;
   readonly onSave: (draft: GearItemDraft) => Promise<void>;
@@ -95,6 +99,11 @@ export function GearItemSheet({
   const [messageKey, setMessageKey] = useState<ParseKeys | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
   const draft = initial ?? EMPTY_DRAFT;
+  const readHolding = (holderChoice: string): GearHolding => {
+    const holding = readGearHoldingChoice(holderChoice);
+    if (members === undefined) return holding;
+    return keepHoldingOfPresentMember(holding, new Set(members.map(({ id }) => id)));
+  };
   const form = useForm({
     defaultValues: {
       label: draft.label,
@@ -107,7 +116,7 @@ export function GearItemSheet({
       if (refusal !== null) return;
       await onSave({
         label: value.label.trim(),
-        holding: readGearHoldingChoice(value.holderChoice),
+        holding: readHolding(value.holderChoice),
         stageObject: readChannelChoice(value.channelChoice, draft.stageObject),
       });
     },
@@ -183,7 +192,7 @@ export function GearItemSheet({
             {(field) => (
               <RadioGroup
                 aria-label={t('gear.holderLegend')}
-                value={field.state.value}
+                value={gearHoldingChoiceKey(readHolding(field.state.value))}
                 onChange={field.handleChange}
                 orientation="horizontal"
                 className="m-0 mt-2 flex flex-wrap items-center gap-1.5"
@@ -195,7 +204,7 @@ export function GearItemSheet({
                   <Icon name="venue" size="lg" />
                 </HolderRadio>
                 <span aria-hidden="true" className="mx-0.5 h-7 w-px bg-rule" />
-                {members.map((member) => (
+                {members?.map((member) => (
                   <HolderRadio
                     key={member.id}
                     value={member.id}

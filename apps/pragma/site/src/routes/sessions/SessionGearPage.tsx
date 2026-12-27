@@ -54,8 +54,8 @@ export function SessionGearPage(): JSX.Element {
   const { sessionId = '' } = useParams<{ sessionId: string }>();
   const sessionQuery = useSession(sessionId);
   const checklistQuery = useGearChecklist(sessionId);
-  // eslint-disable-next-line borso/no-default-on-unread-data -- gear names the holder it finds and says nothing about the others
-  const members = useMembersList().data?.members ?? NO_MEMBERS;
+  const readMembers = useMembersList().data?.members;
+  const members = readMembers ?? NO_MEMBERS;
   const signedInMemberId = useSignedInMember().data?.memberId ?? null;
   const createItem = useCreateGearItem();
   const newItem = useNewRecordId();
@@ -138,7 +138,7 @@ export function SessionGearPage(): JSX.Element {
   const sheet =
     openedSheet === null ? null : (
       <GearItemSheet
-        members={members}
+        members={readMembers}
         channels={listChannelChoices(checklist.items, editedItem?.stageObject ?? null)}
         initial={editedItem === null ? null : toDraft(editedItem)}
         onSave={saveDraft}

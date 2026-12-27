@@ -56,7 +56,10 @@ export interface OrderPracticeSongs {
 export function useOrderPracticeSongs(
   practice: LabelledSession & { readonly id: string },
   practiceSetlists: readonly PooledSetlist[],
-  practiceSongs: Pick<PracticeSongs<PracticeListedSong>, 'entriesBySetlistId' | 'songIds'>,
+  practiceSongs: Pick<
+    PracticeSongs<PracticeListedSong>,
+    'entriesBySetlistId' | 'songIds' | 'songsById'
+  >,
 ): OrderPracticeSongs {
   const navigateTo = useNavigateTo();
   const labelOf = useSessionLabel();
@@ -70,6 +73,7 @@ export function useOrderPracticeSongs(
         practiceId: practice.id,
         practiceSetlists,
         entriesBySetlistId: practiceSongs.entriesBySetlistId,
+        songsById: practiceSongs.songsById,
         tickedSongIds: practiceSongs.songIds,
       }),
     });

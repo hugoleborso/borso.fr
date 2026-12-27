@@ -2,6 +2,7 @@
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { onlineManager } from '@tanstack/react-query';
 import { waitFor } from '@testing-library/react';
+import type { JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { FailureNotice } from '../../components/organisms/FailureNotice';
 import '../../i18n/i18n.setup';
@@ -14,6 +15,7 @@ import {
   type MountedTree,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { useSuggestSong } from '../../lib/queries/audience.queries';
 import { VotePage } from './VotePage';
 
 const A_CONCERT = 'aaaaaaaa-1111-4111-8111-111111111111';
@@ -317,5 +319,54 @@ describe('the public vote page', () => {
       (call) => call.method === 'POST' && call.url.includes('/votes'),
     );
     expect(write?.headers.get('x-ballot-token')).toBe(A_BALLOT);
+  });
+
+  it.each([
+    ['a vote', [], 'round-closed', 'The vote is closed.'],
+    ['a retraction', [RIFF_SONG_ID], 'round-closed', 'The vote is closed.'],
+    ['a vote', [], 'song-not-in-pool', 'The change could not be saved. Try again.'],
+  ])(
+    'tells the visitor of %s made over %j and refused as %s: %s',
+    async (_what, own, error, said) => {
+      localStorage.setItem(BALLOT_STORAGE_KEY, A_BALLOT);
+      await renderVotePage((request) =>
+        Promise.resolve(
+          request.method === 'GET'
+            ? jsonResponse(openRoundState(own))
+            : jsonResponse({ error }, 409),
+        ),
+      );
+      await flushUntil(() => voteRow() !== null);
+      voteRow()?.click();
+      await flushUntil(() => readAlert() !== null);
+      expect(readAlert()).toBe(said);
+    },
+  );
+
+  it('tells the visitor that the vote is closed when a song is asked for too late', async () => {
+    localStorage.setItem(BALLOT_STORAGE_KEY, A_BALLOT);
+    await renderVotePage((request) =>
+      Promise.resolve(
+        request.method === 'GET'
+          ? jsonResponse(openRoundState([]))
+          : jsonResponse({ error: 'round-closed' }, 409),
+      ),
+    );
+    function AskLate(): JSX.Element {
+      const suggest = useSuggestSong();
+      const song = { sessionId: A_CONCERT, trackId: 'dz-1', ballotToken: A_BALLOT };
+      return <button onClick={() => suggest.mutate(song)}>Ask</button>;
+    }
+    tree?.unmount();
+    tree = mountWithClient(
+      createIsolatedQueryClient(),
+      <>
+        <FailureNotice />
+        <AskLate />
+      </>,
+    );
+    findButtonByText(tree.container, 'Ask')?.click();
+    await flushUntil(() => readAlert() !== null);
+    expect(readAlert()).toBe('The vote is closed.');
   });
 });

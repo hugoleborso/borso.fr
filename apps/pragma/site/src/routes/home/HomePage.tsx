@@ -264,12 +264,7 @@ export function HomePage(): JSX.Element {
       ) : null}
       {panelBySection[section]}
 
-      <TaskSheetHost
-        controller={taskSheet}
-        // eslint-disable-next-line borso/no-default-on-unread-data -- the form presses no name for an assignee it does not know
-        members={membersQuery.data?.members ?? NO_ROWS}
-        songs={songs}
-      />
+      <TaskSheetHost controller={taskSheet} members={membersQuery.data?.members} songs={songs} />
       {isStreakSheetOpen && streaks !== undefined ? (
         <StreakSheet view={streaks} onClose={() => setIsStreakSheetOpen(false)} />
       ) : null}

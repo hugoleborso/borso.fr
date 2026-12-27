@@ -1015,6 +1015,7 @@
     "pageTitle": "The room picks the next song",
     "noConcertLive": "No vote is running right now. Ask the band, then refresh.",
     "noRoundOpen": "No vote is open at the moment. The band opens one from the stage.",
+    "roundClosed": "The vote is closed.",
     "refresh": "Refresh",
     "timeLeft": "Time left",
     "secondsLeft": "{{count}}s",

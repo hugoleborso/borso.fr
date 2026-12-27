@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { FailureNotice } from '../../components/organisms/FailureNotice';
 import { type GearPlacement, UNPLACED_GEAR } from '@domain/stage-plot.core';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BREAKPOINT_STAGE_ALONE } from '../../components/molecules/media-query-matching.hook';
@@ -16,6 +16,7 @@ import {
 } from '../../lib/queries/queries.test-utils';
 import { SessionGearPage } from './SessionGearPage';
 import { BandProvider } from '../../lib/band/band-provider.test-utils';
+import { seedBandList } from '../../lib/band/band-start.test-utils';
 import { EMPTY_BAND_ANSWERS } from '../../lib/band/fake-band-server.test-utils';
 
 const LOCKED_LIST_CLASS = 'in-data-fits-screen:overflow-y-auto';
@@ -461,6 +462,18 @@ describe('the gear page of a concert', () => {
       expect(screen.getByText('Nothing to show.')).toBeTruthy();
       fireEvent.click(venue);
       expect(readShownRows()).toEqual(['Show Micro voix', 'Show XLR 3']);
+    });
+
+    it('shows every item again once the member it filters by has left', async () => {
+      stubGearApi({ items: STAGED });
+      const queryClient = createIsolatedQueryClient();
+      renderGearPage(queryClient);
+      fireEvent.click(await screen.findByRole('button', { name: /^Cosyn: / }));
+      expect(screen.getByText('Nothing to show.')).toBeTruthy();
+      act(() => seedBandList(queryClient, 'members', [BORSO]));
+      await waitFor(() =>
+        expect(readShownRows()).toEqual(['Show Micro voix', 'Show XLR 3', 'Show Console']),
+      );
     });
 
     it('writes who has an item and whether it is installed, each on its own', async () => {

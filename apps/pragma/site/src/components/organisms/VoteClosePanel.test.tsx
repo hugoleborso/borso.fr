@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import type { JSX } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../../i18n/i18n.setup';
 import { indexRows } from '../../lib/found-row.utils';
@@ -46,6 +47,31 @@ describe('VoteClosePanel', () => {
     expect(screen.getByRole('tab', { name: 'Kept (3)' })).toBeTruthy();
     await user.click(screen.getByRole('button', { name: 'Make this the setlist' }));
     expect(onClose).toHaveBeenCalledExactlyOnceWith(['One', 'Two', 'Three']);
+  });
+
+  it('counts, lists and sends only the kept songs that are still there', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    const drawPanel = (songs: typeof SONGS): JSX.Element => (
+      <VoteClosePanel
+        proposal={[{ songId: 'One', points: 3, voterCount: 1, pointsByMember: {} }]}
+        songsById={indexRows(songs)}
+        addableSongs={songs}
+        targetSongCount={2}
+        isClosing={false}
+        onClose={onClose}
+        onCancel={vi.fn()}
+      />
+    );
+    const { rerender } = render(drawPanel(SONGS));
+    await user.click(screen.getByRole('tab', { name: 'Left out (2)' }));
+    await user.click(screen.getAllByRole('button', { name: 'Add a song' })[0] ?? document.body);
+    expect(screen.getByRole('tab', { name: 'Kept (2)' })).toBeTruthy();
+    rerender(drawPanel(SONGS.filter(({ id }) => id !== 'Two')));
+    await user.click(screen.getByRole('tab', { name: 'Kept (1)' }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(1);
+    await user.click(screen.getByRole('button', { name: 'Make this the setlist' }));
+    expect(onClose).toHaveBeenCalledExactlyOnceWith(['One']);
   });
 
   it('wraps a long title in both tabs, gives the buttons a line of their own, and lets nothing slide under the tabs', async () => {

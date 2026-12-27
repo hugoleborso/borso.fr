@@ -17,6 +17,7 @@ import { RecordName } from '../atoms/RecordName';
 import { Sheet } from '../molecules/Sheet';
 import { Select } from '../atoms/Select';
 import { TASK_STATUS_LABEL_KEY } from '../../routes/band/band-tasks.core';
+import { indexRows, keepIfStillThere } from '../../lib/found-row.utils';
 import { createSheetDraftStore } from '../../lib/sheet-draft.store';
 
 export interface TaskFormValues {
@@ -33,11 +34,13 @@ export interface TaskFormProps {
   readonly draftKey: string;
   readonly values: TaskFormValues;
   readonly isEditing: boolean;
-  readonly members: readonly {
-    readonly id: string;
-    readonly firstName: string;
-    readonly color: string;
-  }[];
+  readonly members:
+    | readonly {
+        readonly id: string;
+        readonly firstName: string;
+        readonly color: string;
+      }[]
+    | undefined;
   readonly songs: readonly { readonly id: string; readonly title: string }[] | undefined;
   readonly sessions: readonly { readonly id: string; readonly label: string }[] | undefined;
   readonly onSubmit: (values: TaskFormValues) => Promise<void>;
@@ -64,14 +67,22 @@ function linkedIdFromValue(value: string): string | null {
 // @FollowsBlueprint organism-form
 export function TaskForm(props: TaskFormProps): JSX.Element {
   const { t } = useTranslation();
-  const { songs, sessions } = props;
+  const { members, songs, sessions } = props;
+  const membersById = indexRows(members);
+  const songsById = indexRows(songs);
+  const sessionsById = indexRows(sessions);
   const kept = useTaskDraft(props.draftKey);
   const savedValues = useRef<TaskFormValues | null>(null);
   const form = useForm({
     defaultValues: kept.draft ?? props.values,
     onSubmit: async ({ value }) => {
       kept.keep(value);
-      await props.onSubmit(value);
+      await props.onSubmit({
+        ...value,
+        assigneeId: keepIfStillThere(membersById, value.assigneeId),
+        songId: keepIfStillThere(songsById, value.songId),
+        sessionId: keepIfStillThere(sessionsById, value.sessionId),
+      });
       savedValues.current = value;
       kept.settle(value, form.state.values);
     },
@@ -156,14 +167,14 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
                 </li>
                 <li>
                   <Chip
-                    pressed={field.state.value === null}
+                    pressed={keepIfStillThere(membersById, field.state.value) === null}
                     onPress={() => field.handleChange(null)}
                   >
                     <Icon name="members" />
                     {t('tasks.unassigned')}
                   </Chip>
                 </li>
-                {props.members.map((member) => (
+                {members?.map((member) => (
                   <li key={member.id}>
                     <Chip
                       pressed={field.state.value === member.id}
@@ -218,7 +229,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
                 {(field) => (
                   <Select
                     id="task-song"
-                    value={field.state.value ?? NO_LINK_VALUE}
+                    value={keepIfStillThere(songsById, field.state.value) ?? NO_LINK_VALUE}
                     options={[
                       { value: NO_LINK_VALUE, label: t('tasks.noSong') },
                       ...songs.map((song) => ({ value: song.id, label: song.title })),
@@ -238,7 +249,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
                 {(field) => (
                   <Select
                     id="task-session"
-                    value={field.state.value ?? NO_LINK_VALUE}
+                    value={keepIfStillThere(sessionsById, field.state.value) ?? NO_LINK_VALUE}
                     options={[
                       { value: NO_LINK_VALUE, label: t('tasks.noSession') },
                       ...sessions.map((session) => ({

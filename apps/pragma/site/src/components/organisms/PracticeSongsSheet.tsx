@@ -2,7 +2,7 @@
 
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { findKnown } from '../../lib/found-row.utils';
+import { findKnown, indexRows, listStillThere } from '../../lib/found-row.utils';
 import { selectReadOutcome } from '../../lib/read-outcome.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 import { useSessionsList } from '../../lib/queries/sessions.queries';
@@ -81,12 +81,20 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
   const [query, setQuery] = useState('');
   const { songIds: practiceSongIds, songsById, entriesBySetlistId } = props.practiceSongs;
   const preparedConcertId = props.practice.preparedConcertId ?? null;
-  const [pickedConcertIds, setPickedConcertIds] = useState<readonly string[]>(
+  const [chosenConcertIds, setChosenConcertIds] = useState<readonly string[]>(
     preparedConcertId === null ? NO_ROWS : [preparedConcertId],
   );
   const [sourceTab, setSourceTab] = useState<SourceTab>('concerts');
-  const [pickedSetlistIds, setPickedSetlistIds] = useState<readonly string[]>(NO_ROWS);
+  const [chosenSetlistIds, setChosenSetlistIds] = useState<readonly string[]>(NO_ROWS);
   const [tickedSongIds, setTickedSongIds] = useState<readonly string[]>(practiceSongIds);
+  const pickedConcertIds = listStillThere(
+    indexRows(sessionsQuery.data?.sessions),
+    chosenConcertIds,
+  );
+  const pickedSetlistIds = listStillThere(
+    indexRows(setlistsQuery.data?.setlists),
+    chosenSetlistIds,
+  );
 
   const dateOf = (concert: PracticeSongsConcert): string =>
     formatSessionDate(concert.date, i18n.language);
@@ -132,6 +140,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
           practiceId: props.practice.id,
           practiceSetlists: props.practiceSetlists,
           entriesBySetlistId,
+          songsById,
           tickedSongIds,
         }),
       }),
@@ -154,7 +163,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
             leading={<Icon name="audience" className="shrink-0 text-accent" />}
             isChecked={pickedConcertIds.includes(concert.id)}
             isDisabled={false}
-            onToggle={() => setPickedConcertIds((picked) => togglePickedId(picked, concert.id))}
+            onToggle={() => setChosenConcertIds((picked) => togglePickedId(picked, concert.id))}
           />
         </li>
       )),
@@ -173,7 +182,7 @@ export function PracticeSongsSheet(props: PracticeSongsSheetProps): JSX.Element 
             leading={<Icon name="setlist" className="shrink-0 text-accent" />}
             isChecked={pickedSetlistIds.includes(setlist.id)}
             isDisabled={false}
-            onToggle={() => setPickedSetlistIds((picked) => togglePickedId(picked, setlist.id))}
+            onToggle={() => setChosenSetlistIds((picked) => togglePickedId(picked, setlist.id))}
           />
         </li>
       )),

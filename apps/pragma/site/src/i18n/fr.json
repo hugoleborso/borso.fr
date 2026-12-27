@@ -1015,6 +1015,7 @@
     "pageTitle": "La salle choisit le prochain morceau",
     "noConcertLive": "Aucun vote en cours. Demande au groupe, puis actualise.",
     "noRoundOpen": "Aucun vote ouvert pour le moment. Le groupe en ouvre un depuis la scène.",
+    "roundClosed": "Le vote est clôturé.",
     "refresh": "Actualiser",
     "timeLeft": "Temps restant",
     "secondsLeft": "{{count}} s",

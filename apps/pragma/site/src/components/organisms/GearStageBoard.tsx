@@ -15,6 +15,7 @@ import {
   findConsoleNote,
   findSelectedItem,
   formatChannelSheet,
+  keepHolderOfTile,
   listChannelRows,
   listConnectedItems,
   listHolderTiles,
@@ -94,7 +95,9 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
   const { t } = useTranslation();
   const selection = useStageSelection(fullScreen);
   const { selectedKey, isCardOnlyFullScreen } = selection;
-  const [holderKey, setHolderKey] = useState<string | null>(null);
+  const [pickedHolderKey, setPickedHolderKey] = useState<string | null>(null);
+  const holderTiles = listHolderTiles(items, members);
+  const holderKey = keepHolderOfTile(holderTiles, pickedHolderKey);
   const [isInstalledHidden, setIsInstalledHidden] = useState(false);
   const isStageAlone = useIsMediaQueryMatching(BREAKPOINT_STAGE_ALONE);
   const [pickedTab, setTab] = useState<StageTab>('stage');
@@ -134,7 +137,7 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
   ];
   const filterByHolder = (pickedKey: string | null): void => {
     selection.forget();
-    setHolderKey(pickedKey);
+    setPickedHolderKey(pickedKey);
     bridge.fly('audience');
   };
   const toggleLayer = (layer: StageLayer): void =>
@@ -143,7 +146,7 @@ export function GearStageBoard(props: GearStageBoardProps): JSX.Element {
   const listControls = (
     <>
       <HolderTileGroup
-        tiles={listHolderTiles(items, members)}
+        tiles={holderTiles}
         venueName={venueName}
         pickedKey={holderKey}
         onPick={filterByHolder}

@@ -1,7 +1,7 @@
 /** @Feature setlist-voting */
 
 import { closestCenter, DndContext } from '@dnd-kit/core';
-import { findKnown, type RowsById } from '../../lib/found-row.utils';
+import { findKnown, listStillThere, type RowsById } from '../../lib/found-row.utils';
 import {
   arrayMove,
   SortableContext,
@@ -45,12 +45,13 @@ export function VoteClosePanel({
   onCancel,
 }: VoteClosePanelProps): JSX.Element {
   const { t } = useTranslation();
-  const [keptSongIds, setKeptSongIds] = useState<readonly string[]>(() =>
+  const [pickedSongIds, setKeptSongIds] = useState<readonly string[]>(() =>
     proposal.map((tally) => tally.songId),
   );
+  const keptSongIds = listStillThere(songsById, pickedSongIds);
   const [shownPart, setShownPart] = useState<ProposalPart>('kept');
   const move = (from: number, target: number): void =>
-    setKeptSongIds(arrayMove([...keptSongIds], from, target));
+    setKeptSongIds(arrayMove(keptSongIds, from, target));
   const { drop } = useDroppedOrder(keptSongIds, setKeptSongIds);
   const sensors = useLongPressDragSensors({ coordinateGetter: sortableKeyboardCoordinates });
 
@@ -96,7 +97,7 @@ export function VoteClosePanel({
         {
           kept: (
             <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop}>
-              <SortableContext items={[...keptSongIds]} strategy={verticalListSortingStrategy}>
+              <SortableContext items={keptSongIds} strategy={verticalListSortingStrategy}>
                 <ol className="list-none p-0 m-0 flex flex-col gap-2 low-phone:gap-1">
                   {keptSongIds.map((songId, position) => (
                     <VoteProposalRow

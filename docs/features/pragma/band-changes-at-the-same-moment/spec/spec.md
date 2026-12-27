@@ -41,6 +41,28 @@ File names sit in `apps/pragma/site/src/lib/band/`.
 13. A row deleted with no network never comes back while the next waiting change leaves. Held by `band-changes.test.ts`, never brings back a deleted row while the next change made with no network leaves.
 14. A list read while a change was confirmed drops its version tag, so the next read fetches it in full. Held by `confirmed-changes.utils.test.ts`, drops the tag of a read during which a change was confirmed.
 
+### On the screen
+
+File names sit in `apps/pragma/site/src/`.
+
+15. A choice whose row is deleted while it is picked is neither shown, counted nor sent, and the other choices stay. A list not read yet drops nothing.
+
+| Screen | What is picked | Test |
+| --- | --- | --- |
+| Add songs to a setlist | Songs | `components/organisms/SetlistSongPicker.test.tsx`, counts and sends only the picks still in the list once a picked song is deleted |
+| Songs of a practice | Concerts, setlists, songs | `components/organisms/gone-choices.test.tsx`, counts only the sources still there, and saves only the songs still there |
+| Order the songs of a practice | Songs | `components/organisms/practice-songs.hook.test.tsx`, saves the songs of a shared setlist in one of the practice, then opens its order |
+| Close a setlist vote | Kept songs | `components/organisms/VoteClosePanel.test.tsx`, counts, lists and sends only the kept songs that are still there |
+| Task | Assignee, song, session | `components/organisms/TaskForm.test.tsx`, shows no choice in their place, and saves none |
+| Bar | Owner | `components/organisms/gone-choices.test.tsx`, saves a bar %s |
+| Gear item | Holder | `components/organisms/GearItemSheet.test.tsx`, puts an item held by a member who left back to find, and saves it so |
+| Gear on the stage | Holder the list is filtered by | `routes/sessions/SessionGearPage.test.tsx`, shows every item again once the member it filters by has left |
+| New practice | Prepared concert | `components/organisms/gone-choices.test.tsx`, creates a practice %s |
+| Take from a file | Session | `components/organisms/TakeUploadForm.test.tsx`, queues a take for a session %s |
+| After a concert sign-up | Member the visitor comes for | `components/organisms/gone-choices.test.tsx`, has a visitor name no member who left, and send nothing in their place |
+
+16. A visitor whose vote, retraction or song request arrives after the close is told "The vote is closed.", in French "Le vote est clôturé.". Every other refusal keeps its sentence. Held by `routes/vote/VotePage.test.tsx`, tells the visitor of %s made over %j and refused as %s: %s, and tells the visitor that the vote is closed when a song is asked for too late.
+
 ## Data shapes
 
 No table or column changes. Four answers are new.
@@ -52,7 +74,7 @@ No table or column changes. Four answers are new.
 | `PATCH /api/concert-registrations/concerts/:sessionId/announcement` | `400 { "error": "empty-update" }` |
 | `save_setlist`, the assistant tool | `{ "error": "song-not-found", "setlistId": ... }` |
 
-The phone says these as it says every refused change, so no text is added.
+The phone says these as it says every refused change, so they add no text. The one new text is the sentence of behaviour 16. The server already answered `round-closed` in the body, and the phone dropped it.
 
 ## Success figure
 
@@ -70,3 +92,10 @@ The first count proves little today, because the table holds no vote at all.
 
 - Two members who change the same field at once: the last one wins, as in [the spec of the waiting changes](../../writes-survive-the-network/spec/spec.md).
 - An audience vote for a song deleted during the round. It stays, and only the setlist entry is prevented.
+
+## Decided after the go
+
+- A vote that arrives after the close says that the vote is closed, instead of "The change could not be saved. Try again.", because trying again cannot work. The sentence takes its words from the button "Close the vote", in French "Clôturer le vote". The existing "No vote is open at the moment. The band opens one from the stage." is not reused: the page already shows it under the notice, and it is false once the next round has opened.
+- The same sentence answers a song asked for after the close, because the server gives the same reason.
+- A choice that is gone is left out when the screen is drawn and when it is sent. No second state follows the list, so none can lag behind it.
+- A bar whose owner left still reads "former member" in its form, and is saved without an owner. The server already clears that owner when the member is deleted.

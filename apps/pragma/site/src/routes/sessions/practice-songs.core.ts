@@ -1,6 +1,7 @@
 /** @Feature sessions */
 
 import { CONCERT_KIND } from '@domain/upcoming-concerts.core';
+import { listStillThere, type RowsById } from '../../lib/found-row.utils';
 
 export interface PickableConcert {
   readonly id: string;
@@ -36,6 +37,7 @@ export interface PracticeSongsSaveInput {
   readonly practiceId: string;
   readonly practiceSetlists: readonly PooledSetlist[];
   readonly entriesBySetlistId: Readonly<Record<string, readonly PracticeSongsEntry[]>>;
+  readonly songsById: RowsById<object>;
   readonly tickedSongIds: readonly string[];
 }
 
@@ -145,7 +147,9 @@ export function planPracticeSongsSave(input: PracticeSongsSaveInput): PracticeSo
   return {
     ownSetlistId: owned[0]?.id ?? null,
     addSongIds: keepFirstOccurrences(
-      input.tickedSongIds.filter((songId) => !ownedSongIds.has(songId)),
+      listStillThere(input.songsById, input.tickedSongIds).filter(
+        (songId) => !ownedSongIds.has(songId),
+      ),
     ),
     removedEntries: ownedEntries
       .filter(({ entry }) => !input.tickedSongIds.includes(entry.songId))
