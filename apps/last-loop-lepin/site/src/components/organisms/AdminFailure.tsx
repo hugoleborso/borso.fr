@@ -16,7 +16,10 @@ interface AdminFailureProps {
 export function AdminFailure({ failure }: AdminFailureProps) {
   const { t } = useTranslation();
   if (failure === null) return null;
-  const name = failure.nameKey === undefined ? failure.parameters.name : t(failure.nameKey);
+  const name =
+    failure.changedParts
+      ?.map((part) => ('name' in part ? part.name : t(part.labelKey)))
+      .join(', ') ?? failure.parameters.name;
   const nameSize = selectNameSize(name);
   return (
     <ErrorText className={TEXT_CLASS_BY_NAME_SIZE[nameSize]}>

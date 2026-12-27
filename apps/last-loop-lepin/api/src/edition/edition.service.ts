@@ -71,10 +71,10 @@ export class EditionScheduleInvertedError extends Error {
 export class EditionPartChangedError extends Error {
   override readonly name = 'EditionPartChangedError';
   constructor(
-    readonly part: EditionPart,
+    readonly parts: readonly EditionPart[],
     readonly current: RaceEdition,
   ) {
-    super(`${part} changed meanwhile`);
+    super(`${parts.join(', ')} changed meanwhile`);
   }
 }
 
@@ -230,10 +230,9 @@ export async function replaceSetupEdition(
     const saved = await lockEdition(executor, slug);
     if (saved.status !== 'setup') throw new EditionNotInSetupError(slug);
     const { merged, conflicts } = mergeSetupEdition({ seen, wanted, newGpx, saved });
-    const [conflictingPart] = conflicts;
-    if (conflictingPart !== undefined) {
-      addWideEventFields({ 'edition.conflicting_part': conflictingPart });
-      throw new EditionPartChangedError(conflictingPart, saved);
+    if (conflicts.length > 0) {
+      addWideEventFields({ 'edition.conflicting_parts': conflicts.join(', ') });
+      throw new EditionPartChangedError(conflicts, saved);
     }
     if (!isEditionScheduleOrdered(merged.startsAt, merged.endsAt)) {
       throw new EditionScheduleInvertedError(saved);

@@ -304,7 +304,7 @@ describe('edition.service', () => {
       expect(refusal).toMatchObject([
         { status: 'rejected', reason: expect.any(EditionPartChangedError) },
       ]);
-      expect(refusal).toMatchObject([{ reason: { part, current: saved } }]);
+      expect(refusal).toMatchObject([{ reason: { parts: [part], current: saved } }]);
       expect(await getEdition(seen.slug)).toEqual(saved);
 
       const { gpxXml, ...fields } = { gpxXml: null, ...second };

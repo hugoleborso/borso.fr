@@ -47,10 +47,10 @@ export async function getEditionSettingsOfExistingEdition(
 export class SettingsPartChangedError extends Error {
   override readonly name = 'SettingsPartChangedError';
   constructor(
-    readonly changed: ChangedPart,
+    readonly changed: readonly ChangedPart[],
     readonly current: EditionSettings,
   ) {
-    super(`${changed.part} changed meanwhile`);
+    super(`${changed.map(({ part }) => part).join(', ')} changed meanwhile`);
   }
 }
 
@@ -87,13 +87,13 @@ export async function replaceEditionSettings(
       readSettingsParts(wanted),
       saved,
     );
-    const [changed] = conflicts;
-    if (changed !== undefined) {
+    if (conflicts.length > 0) {
       addWideEventFields({
-        'edition.conflicting_part': changed.part,
-        'edition.conflicting_station': changed.stationName ?? undefined,
+        'edition.conflicting_parts': conflicts
+          .map(({ part, stationName }) => stationName ?? part)
+          .join(', '),
       });
-      throw new SettingsPartChangedError(changed, saved);
+      throw new SettingsPartChangedError(conflicts, saved);
     }
     const written = { ...merged, updatedAt: now, updatedByAccountId };
     await upsertEditionSettingsWithin(executor, written);

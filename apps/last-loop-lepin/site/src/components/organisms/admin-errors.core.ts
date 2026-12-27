@@ -68,9 +68,13 @@ type EditionPartLabelKey = (typeof EDITION_PART_LABEL_KEYS)[keyof typeof EDITION
 type SettingsPartLabelKey =
   (typeof SETTINGS_PART_LABEL_KEYS)[keyof typeof SETTINGS_PART_LABEL_KEYS];
 
+export type ChangedPartName =
+  | { readonly labelKey: EditionPartLabelKey | SettingsPartLabelKey }
+  | { readonly name: string };
+
 export interface AdminErrorMessage {
   readonly key: AdminErrorKey;
-  readonly nameKey?: EditionPartLabelKey | SettingsPartLabelKey;
+  readonly changedParts?: readonly ChangedPartName[];
   readonly parameters: {
     readonly summary: string;
     readonly detail: string;
@@ -137,26 +141,30 @@ const endsBeforeStartBodySchema = z.object({ reason: z.literal(EDITION_ENDS_BEFO
 
 const editionPartChangedBodySchema = z.object({
   error: z.literal(EDITION_PART_CHANGED_ERROR),
-  part: z.enum(['displayName', 'startsAt', 'endsAt', 'intervalMinutes', 'track']),
+  parts: z.array(z.enum(['displayName', 'startsAt', 'endsAt', 'intervalMinutes', 'track'])),
 });
 
 const settingsPartChangedBodySchema = z.object({
   error: z.literal(EDITION_PART_CHANGED_ERROR),
-  part: z.enum([
-    'shotgunOpensAt',
-    'soloSeats',
-    'relaySeats',
-    'relayTeamSize',
-    'priceCents',
-    'relayPriceCents',
-    'payeeIban',
-    'weroHandle',
-    'whatsappUrl',
-    'requiresLicenceOrPps',
-    'stations',
-    'organiserEmails',
-  ]),
-  stationName: z.string().nullable(),
+  changed: z.array(
+    z.object({
+      part: z.enum([
+        'shotgunOpensAt',
+        'soloSeats',
+        'relaySeats',
+        'relayTeamSize',
+        'priceCents',
+        'relayPriceCents',
+        'payeeIban',
+        'weroHandle',
+        'whatsappUrl',
+        'requiresLicenceOrPps',
+        'stations',
+        'organiserEmails',
+      ]),
+      stationName: z.string().nullable(),
+    }),
+  ),
 });
 
 function readStatus(error: unknown): number | null {
@@ -175,8 +183,12 @@ export function selectEditionWriteError(error: unknown): AdminErrorMessage {
   if (error.status === CONFLICT_STATUS) {
     const changed = editionPartChangedBodySchema.safeParse(error.body);
     if (changed.success) {
-      const nameKey = EDITION_PART_LABEL_KEYS[changed.data.part];
-      return { ...buildMessage('admin.setup.changed-meanwhile'), nameKey };
+      return {
+        ...buildMessage('admin.setup.changed-meanwhile'),
+        changedParts: changed.data.parts.map((part) => ({
+          labelKey: EDITION_PART_LABEL_KEYS[part],
+        })),
+      };
     }
     return buildMessage(selectRefusalKey(error.body) ?? 'admin.setup.slug-taken');
   }
@@ -254,13 +266,11 @@ export function selectSettingsSaveError(error: unknown): AdminErrorMessage {
   if (!(error instanceof ApiError)) return SETTINGS_SAVE_FAILURE;
   const changed = settingsPartChangedBodySchema.safeParse(error.body);
   if (!changed.success) return SETTINGS_SAVE_FAILURE;
-  const { part, stationName } = changed.data;
-  if (stationName !== null) {
-    return buildMessage('admin.config.changed-meanwhile', { name: stationName });
-  }
   return {
     ...buildMessage('admin.config.changed-meanwhile'),
-    nameKey: SETTINGS_PART_LABEL_KEYS[part],
+    changedParts: changed.data.changed.map(({ part, stationName }) =>
+      stationName === null ? { labelKey: SETTINGS_PART_LABEL_KEYS[part] } : { name: stationName },
+    ),
   };
 }
 

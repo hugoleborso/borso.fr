@@ -134,16 +134,33 @@ describe('edition settings controller', () => {
   );
 
   it.each([
-    ['solo seats', { soloSeats: 60 }, { soloSeats: 70 }, { part: 'soloSeats', stationName: null }],
+    [
+      'solo seats',
+      { soloSeats: 60 },
+      { soloSeats: 70 },
+      [{ part: 'soloSeats', stationName: null }],
+      '"soloSeats"',
+    ],
     [
       'station',
       { stations: [{ ...COL, distanceMeters: 2_200 }] },
       { stations: [{ ...COL, distanceMeters: 2_300 }] },
-      { part: 'stations', stationName: 'Col' },
+      [{ part: 'stations', stationName: 'Col' }],
+      '"Col"',
+    ],
+    [
+      'setting and one station',
+      { soloSeats: 60, stations: [{ ...COL, distanceMeters: 2_200 }] },
+      { soloSeats: 70, stations: [{ ...COL, distanceMeters: 2_300 }] },
+      [
+        { part: 'soloSeats', stationName: null },
+        { part: 'stations', stationName: 'Col' },
+      ],
+      '"soloSeats, Col"',
     ],
   ])(
-    'refuses the later of two changes to one %s with its name and the saved settings, and takes it once seen',
-    async (_what, first, second, changed) => {
+    'refuses the later of two changes to one %s with each name and the saved settings, and takes it once seen',
+    async (_what, first, second, changed, logged) => {
       const cookie = await organiserSessionCookie();
       const seen = { ...UNSET, stations: [COL] };
       await putSettings(cookie, 'lepin-2027', seen);
@@ -159,11 +176,11 @@ describe('edition settings controller', () => {
       expect(refusal.status).toBe(409);
       expect(await refusal.json()).toEqual({
         error: 'edition-part-changed',
-        ...changed,
+        changed,
         current: saved,
       });
       expect(event).toContain('"refusal.reason":"edition-part-changed"');
-      expect(event).toContain(`"edition.conflicting_part":"${changed.part}"`);
+      expect(event).toContain(`"edition.conflicting_parts":${logged}`);
       expect(await readSettings(cookie)).toEqual(saved);
 
       const again = await putSettings(cookie, 'lepin-2027', wanted, { ...seen, ...first });

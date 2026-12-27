@@ -285,7 +285,7 @@
       "delete-confirm": "Delete the edition \"{{name}}\"? This cannot be undone.",
       "delete-locked": "The edition has started: deletion is locked.",
       "edit-locked": "The edition has started: editing is locked.",
-      "changed-meanwhile": "\"{{name}}\" changed meanwhile.",
+      "changed-meanwhile": "Changed meanwhile: {{name}}.",
       "slug-taken": "An edition with this slug already exists. Choose another one.",
       "invalid-input": "Invalid data (check the GPX and the schedule).",
       "invalid-input-detail": "Invalid data → {{summary}}",
@@ -377,7 +377,7 @@
       "invalid-whatsapp": "Enter a full link starting with https://.",
       "saved": "Saved",
       "save-failed": "Saving failed. Try again.",
-      "changed-meanwhile": "\"{{name}}\" changed meanwhile.",
+      "changed-meanwhile": "Changed meanwhile: {{name}}.",
       "save": "Save",
       "saving": "Saving…",
       "organisers-tab": "Organisers"

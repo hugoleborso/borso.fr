@@ -99,21 +99,23 @@ describe('admin edition controller', () => {
       cookie,
     );
     const seen = await readSeen('lepin-2027');
-    const first = await putEdition('lepin-2027', { ...seen, displayName: 'first' }, seen, cookie);
+    const change = { displayName: 'first', intervalMinutes: 45 };
+    const first = await putEdition('lepin-2027', { ...seen, ...change }, seen, cookie);
     const { edition } = z.object({ edition: z.unknown() }).parse(await first.json());
 
     const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
-    const refusal = await putEdition('lepin-2027', { ...seen, displayName: 'later' }, seen, cookie);
+    const later = { ...seen, displayName: 'later', intervalMinutes: 30 };
+    const refusal = await putEdition('lepin-2027', later, seen, cookie);
     const event = write.mock.calls.map(([line]) => String(line)).join('');
     write.mockRestore();
 
     expect(refusal.status).toBe(409);
     expect(await refusal.json()).toEqual({
       error: 'edition-part-changed',
-      part: 'displayName',
+      parts: ['displayName', 'intervalMinutes'],
       current: edition,
     });
-    expect(event).toContain('"edition.conflicting_part":"displayName"');
+    expect(event).toContain('"edition.conflicting_parts":"displayName, intervalMinutes"');
   });
 
   it('names the edition that becomes the current one when it deletes an edition', async () => {

@@ -42,7 +42,7 @@ const adminEditionSettingsRouter = new Hono()
         }
         if (error instanceof SettingsPartChangedError) {
           return context.json(
-            { error: EDITION_PART_CHANGED_ERROR, ...error.changed, current: error.current },
+            { error: EDITION_PART_CHANGED_ERROR, changed: error.changed, current: error.current },
             409,
           );
         }

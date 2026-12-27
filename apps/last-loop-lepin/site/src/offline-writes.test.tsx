@@ -785,13 +785,14 @@ describe('a write the network refuses', () => {
     ['the passages', [PASSAGES], 0],
     ['the places', [STATIONS], 0],
   ])(
-    'waits for every read before the line of places, with %s unread',
+    'waits for every read before the line of places, but not for the kilometres, with %s unread',
     async (_what, unread, lines) => {
       openWithoutNetworkForWrites('/', { ...RACE_DAY, unread });
       await userEvent.click(await screen.findByRole('tab', { name: french['course-card'].runner }));
       expect(await screen.findAllByRole('button', { name: 'Suivre Alice' })).toHaveLength(2);
       await untilDrawn();
       expect(screen.queryAllByRole('list', { name: /^Points de passage/ })).toHaveLength(lines);
+      expect(document.body.textContent).toMatch(/1er · 3,\d KM.*Alice3,\d km/s);
     },
   );
 

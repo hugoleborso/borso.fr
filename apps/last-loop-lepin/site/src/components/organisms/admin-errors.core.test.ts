@@ -30,12 +30,19 @@ describe('selectEditionWriteError', () => {
     expect(selectEditionWriteError(new ApiError(409, null)).key).toBe('admin.setup.slug-taken');
   });
 
-  it('names the part of the edition that changed meanwhile', () => {
+  it('names each part of the edition that changed meanwhile', () => {
     expect(
       selectEditionWriteError(
-        new ApiError(409, { error: 'edition-part-changed', part: 'startsAt', current: null }),
+        new ApiError(409, {
+          error: 'edition-part-changed',
+          parts: ['startsAt', 'track'],
+          current: null,
+        }),
       ),
-    ).toMatchObject({ key: 'admin.setup.changed-meanwhile', nameKey: 'admin.setup.starts-at' });
+    ).toMatchObject({
+      key: 'admin.setup.changed-meanwhile',
+      changedParts: [{ labelKey: 'admin.setup.starts-at' }, { labelKey: 'admin.setup.gpx' }],
+    });
   });
 
   it('summarises the failing field when the API sent a validation body', () => {
@@ -224,19 +231,20 @@ describe('selectPasswordResetError', () => {
 });
 
 function buildRefusal(stationName: string | null, part = 'stations') {
-  return new ApiError(409, { error: 'edition-part-changed', part, stationName });
+  return new ApiError(409, { error: 'edition-part-changed', changed: [{ part, stationName }] });
 }
 
 describe('selectSettingsSaveError', () => {
-  it('names the setting or the station that changed meanwhile', () => {
-    expect(selectSettingsSaveError(buildRefusal(null, 'payeeIban'))).toMatchObject({
+  it('names each setting and each station that changed meanwhile', () => {
+    const changed = [
+      { part: 'payeeIban', stationName: null },
+      { part: 'stations', stationName: 'Col' },
+    ];
+    const refusal = new ApiError(409, { error: 'edition-part-changed', changed });
+    expect(selectSettingsSaveError(refusal)).toMatchObject({
       key: 'admin.config.changed-meanwhile',
-      nameKey: 'admin.config.iban',
+      changedParts: [{ labelKey: 'admin.config.iban' }, { name: 'Col' }],
     });
-    const station = selectSettingsSaveError(buildRefusal('Col'));
-    expect(station.key).toBe('admin.config.changed-meanwhile');
-    expect(station.parameters.name).toBe('Col');
-    expect(station.nameKey).toBeUndefined();
   });
 
   it('says that any other save failed', () => {

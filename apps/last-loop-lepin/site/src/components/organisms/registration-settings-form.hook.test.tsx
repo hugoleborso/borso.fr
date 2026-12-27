@@ -56,7 +56,8 @@ const PART_CHANGED = 'edition-part-changed';
 const setup = french.admin.setup;
 const config = french.admin.config;
 
-const changedMeanwhile = (name: string) => `« ${name} » a changé entre-temps.`;
+const changedMeanwhile = (...names: readonly string[]) =>
+  `Changé entre-temps : ${names.join(', ')}.`;
 
 interface Server {
   edition: RaceEditionDto;
@@ -205,7 +206,7 @@ describe('two organisers who change one edition', () => {
     await openPanels();
     await retype(setup.name, 'Mine');
     const current = { ...EDITION, displayName: 'Theirs', intervalMinutes: 45, gpx: OTHER_TRACK };
-    answerNext({ error: PART_CHANGED, part: 'displayName', current }, 409);
+    answerNext({ error: PART_CHANGED, parts: ['displayName'], current }, 409);
     await tap(setup['update-action']);
 
     expect((await screen.findByRole('alert')).textContent).toBe(changedMeanwhile(setup.name));
@@ -226,6 +227,43 @@ describe('two organisers who change one edition', () => {
     ]);
   });
 
+  it('names every refused part, so that pressing again replaces none in silence', async () => {
+    await openPanels();
+    await retype(setup.name, 'Mine');
+    const edition = { ...EDITION, displayName: 'Theirs', intervalMinutes: 45 };
+    const parts = ['displayName', 'intervalMinutes'];
+    answerNext({ error: PART_CHANGED, parts, current: edition }, 409);
+    await tap(setup['update-action']);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      changedMeanwhile(setup.name, setup.interval),
+    );
+
+    await addSoloSeat();
+    const changed = [
+      { part: 'soloSeats', stationName: null },
+      { part: 'stations', stationName: 'Col' },
+    ];
+    answerNext({ error: PART_CHANGED, changed, current: { ...SETTINGS, soloSeats: 30 } }, 409);
+    await tap(config.save);
+    await waitFor(() => {
+      expect(screen.getByRole('alert').textContent).toBe(
+        changedMeanwhile(config['solo-seats'], 'Col'),
+      );
+    });
+  });
+
+  it('shows the edition started when it started while its change was typed', async () => {
+    await openPanels();
+    await retype(setup.name, 'Mine');
+    server.edition = { ...EDITION, status: 'live' };
+    answerNext({ error: 'edition-already-started' }, 409);
+    await tap(setup['update-action']);
+    expect((await screen.findByRole('alert')).textContent).toBe(setup['edit-locked']);
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: setup['update-action'] })).toBeNull();
+    });
+  });
+
   it('takes the saved schedule when the merged one would end before it starts', async () => {
     await openPanels();
     await retype(setup.name, 'Mine');
@@ -242,7 +280,7 @@ describe('two organisers who change one edition', () => {
     await pickTrack();
     const current = { ...EDITION, gpx: OTHER_TRACK };
     await readAgain({ edition: current });
-    answerNext({ error: PART_CHANGED, part: 'track', current }, 409);
+    answerNext({ error: PART_CHANGED, parts: ['track'], current }, 409);
     await tap(setup['update-action']);
     expect((await screen.findByRole('alert')).textContent).toBe(changedMeanwhile(setup.gpx));
     expect(screen.getByText(/mine\.gpx/)).toBeDefined();
@@ -308,7 +346,10 @@ describe('two organisers who change one edition', () => {
     await openPanels();
     await addSoloSeat();
     const current = { ...SETTINGS, soloSeats: 30, relaySeats: 8 };
-    answerNext({ error: PART_CHANGED, part: 'soloSeats', stationName: null, current }, 409);
+    answerNext(
+      { error: PART_CHANGED, changed: [{ part: 'soloSeats', stationName: null }], current },
+      409,
+    );
     await tap(config.save);
 
     expect((await screen.findByRole('alert')).textContent).toBe(
@@ -377,7 +418,10 @@ describe('two organisers who change one edition', () => {
 
     await addSoloSeat();
     const current = { ...saved, soloSeats: 30 };
-    answerNext({ error: PART_CHANGED, part: 'soloSeats', stationName: null, current }, 409);
+    answerNext(
+      { error: PART_CHANGED, changed: [{ part: 'soloSeats', stationName: null }], current },
+      409,
+    );
     await tap(config.save);
     await screen.findByRole('alert');
     expect(screen.queryByText(config.saved)).toBeNull();

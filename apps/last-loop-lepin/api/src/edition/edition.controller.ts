@@ -92,7 +92,7 @@ const adminEditionRouter = new Hono()
           return context.json({ error: 'edition-already-started' }, 409);
         if (error instanceof EditionPartChangedError)
           return context.json(
-            { error: EDITION_PART_CHANGED_ERROR, part: error.part, current: error.current },
+            { error: EDITION_PART_CHANGED_ERROR, parts: error.parts, current: error.current },
             409,
           );
         if (error instanceof EditionScheduleInvertedError)

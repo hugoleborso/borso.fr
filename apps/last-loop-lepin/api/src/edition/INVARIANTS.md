@@ -24,8 +24,8 @@ Held by: `edition.service.test.ts` › refuses to replace the schedule, the trac
 - Two organisers who change different parts of one edition at once keep both
   changes. The parts are each field and the track.
 Held by: `edition.service.test.ts` › keeps both changes of two organisers who change different parts at once: %s
-- When both change the same part, the later one is refused with the name of that
-  part and writes nothing.
+- When both change the same part, the later one is refused with the name of
+  every such part and writes nothing.
 Held by: `edition.service.test.ts` › refuses the later of two changes to the %s, writes nothing of it, and takes it once seen
 - The order of the schedule is checked on the merged values, never on what one
   organiser sent.
@@ -50,8 +50,8 @@ Held by: `edition-settings.schema.test.ts` › refuses two stations with one id,
   its own.
 Held by: `edition-settings.controller.test.ts` › keeps both first saves of two organisers who set different parts at once: %s
 - When both change the same setting or the same station, the later one is refused
-  with its name and writes nothing.
-Held by: `edition-settings.controller.test.ts` › refuses the later of two changes to one %s with its name and the saved settings, and takes it once seen
+  with the name of each and writes nothing.
+Held by: `edition-settings.controller.test.ts` › refuses the later of two changes to one %s with each name and the saved settings, and takes it once seen
 
 ## Relay team price
 
