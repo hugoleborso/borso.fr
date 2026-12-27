@@ -65,7 +65,7 @@ export function useScoreSong(setlistId: string) {
 interface VoteStatusChange {
   readonly status: 'voting' | 'locked';
   readonly targetSongCount: number | null;
-  readonly seen: SeenByAuthor;
+  readonly seen: SeenByAuthor<Pick<VoteStatusChange, 'status' | 'targetSongCount'>>;
 }
 
 // @FollowsBlueprint query-band-change

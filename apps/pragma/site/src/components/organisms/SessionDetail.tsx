@@ -2,6 +2,7 @@
 
 import { type JSX, useMemo, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
+import { replaceOpened } from '../../lib/form-values.utils';
 import { useSearchParams } from 'react-router-dom';
 import { type ScreenRead, selectReadOutcome } from '../../lib/read-outcome.utils';
 import { followSaving } from '../../lib/saving-follow-up.setup';
@@ -159,17 +160,14 @@ export function SessionDetail(props: SessionDetailProps): JSX.Element {
 
   const saveConcertDetails = (payload: ConcertEditFormPayload): void => {
     if (session.kind !== 'concert') return;
-    followSaving(
-      updateSession.mutateAsync({
-        id: session.id,
-        ...describeConcertChange(payload, sessionSeen),
-        seen: { ...sessionSeen },
-      }),
-      {
-        onSaved: () => setEditedSession(null),
-        onError: () => undefined,
-      },
-    );
+    const typed = describeConcertChange(payload, sessionSeen);
+    const sentSession = { ...sessionSeen, ...typed };
+    setEditedSession(sentSession);
+    followSaving(updateSession.mutateAsync({ id: session.id, ...typed, seen: sessionSeen }), {
+      onSaved: () => setEditedSession(null),
+      onError: () =>
+        setEditedSession((current) => replaceOpened(current, sentSession, sessionSeen)),
+    });
   };
 
   const setPreparedConcert = (concertId: string | null): void => {

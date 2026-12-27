@@ -12,7 +12,7 @@ import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
-import type { SeenByAuthor } from '../band/refused-changes.core';
+import type { ChangeOf } from '../band/refused-changes.core';
 import { applyVoteIntent, type VoteIntent } from './improvements.utils';
 import type { Identified } from './repeated-creation.core';
 
@@ -20,9 +20,8 @@ export type ImprovementRow = BandRow<'improvements'>;
 type ImprovementCreateVariables = Identified<
   Parameters<typeof api.api.improvements.$post>[0]['json']
 >;
-type ImprovementUpdateVariables = { id: string; seen: SeenByAuthor } & Omit<
-  Parameters<(typeof api.api.improvements)[':id']['$put']>[0]['json'],
-  'seen'
+type ImprovementUpdateVariables = { id: string } & ChangeOf<
+  Parameters<(typeof api.api.improvements)[':id']['$put']>[0]['json']
 >;
 
 const NEW_IMPROVEMENT_DEFAULTS = {

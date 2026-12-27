@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { listChangedFields, pickFields, selectTypedFields } from './form-values.utils';
+import {
+  listChangedFields,
+  pickFields,
+  selectTypedFields,
+  replaceOpened,
+} from './form-values.utils';
 
 const TAGS = ['live'];
 const VALUES = { title: 'Get Lucky', artist: 'Daft Punk', duration: Number.NaN, tags: TAGS };
@@ -42,5 +47,16 @@ describe('selectTypedFields', () => {
 describe('pickFields', () => {
   it('keeps the values of the named fields alone', () => {
     expect(pickFields(VALUES, { title: 'any', unknown: 'any' })).toEqual({ title: 'Get Lucky' });
+  });
+});
+
+describe('replaceOpened', () => {
+  it('moves on from the opening it was asked for, and leaves a later one alone', () => {
+    const opened = { title: 'Strings' };
+    const sent = { title: 'Picks' };
+    expect(replaceOpened(opened, opened, sent)).toBe(sent);
+    expect(replaceOpened(null, opened, sent)).toBeNull();
+    const later = { title: 'Strings' };
+    expect(replaceOpened(later, opened, sent)).toBe(later);
   });
 });

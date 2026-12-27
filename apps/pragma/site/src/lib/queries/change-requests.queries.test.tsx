@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { BandCollectionName } from '@domain/read-group.core';
+import { BLANK_SONG_DRAFT } from '../../routes/catalog/song-draft.core';
 import { PRAGMA_REQUEST_HEADERS } from '@domain/request-headers.core';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
@@ -447,7 +448,7 @@ const CASES: readonly Case[] = [
           deezerTrackId: null,
           sourceTracks: [PICKED_TRACK],
           sourceTracksSeen: ['2100'],
-          seen: { deezerTrackId: null },
+          seen: { ...BLANK_SONG_DRAFT, deezerTrackId: null },
         });
     },
     list: 'songs',

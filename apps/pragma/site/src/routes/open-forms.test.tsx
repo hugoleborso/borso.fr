@@ -15,6 +15,7 @@ import {
 } from '../lib/band/band-start.test-utils';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
   jsonResponse,
 } from '../lib/queries/queries.test-utils';
@@ -489,10 +490,14 @@ async function press(name: string | RegExp): Promise<void> {
   fireEvent.click(findOffered() ?? document.body);
 }
 
-function pressSave(name: string): void {
+function readSaveButton(name: string): HTMLElement {
   const sheet = screen.queryByRole('dialog');
   const buttons = (sheet === null ? screen : within(sheet)).getAllByRole('button', { name });
-  fireEvent.click(buttons.at(0) ?? document.body);
+  return buttons.at(0) ?? document.body;
+}
+
+function pressSave(name: string): void {
+  fireEvent.click(readSaveButton(name));
 }
 
 function readField(label: string): HTMLElement {
@@ -609,6 +614,14 @@ describe('a form left open while another member saves the same thing', () => {
   it.each([
     ['a bar', '/api/bars', { bars: [{ ...BAR, name: 'Zinc' }] }, 'Zinc'],
     ['the contact details', '/api/me', { ...SIGNED_IN, phone: '+332' }, '+332'],
+    ['a task', '/api/tasks', { tasks: [{ ...TASK, title: 'Picks' }] }, 'Picks'],
+    ['a member', '/api/members', { members: [{ ...MEMBER, firstName: 'Adah' }] }, 'Adah'],
+    [
+      'the details of a concert',
+      '/api/sessions',
+      { sessions: [{ ...CONCERT, venue: 'La Boule' }] },
+      'La Boule',
+    ],
     ['the message to the bars', '/api/outreach/template', { body: 'Good morning' }, 'Good morning'],
   ])(
     'is refused again at a second press on %s, which names what its author opened it on',
@@ -687,6 +700,86 @@ describe('a form left open while another member saves the same thing', () => {
       ]);
     },
   );
+
+  it.each([
+    'a task',
+    'a bar',
+    'an improvement',
+    'an inspiration',
+    'an instrument',
+    'a member',
+    'a gear item',
+    'the details of a concert',
+    'the announcement of a concert',
+    'the note between two songs',
+    'the contact details',
+    'the message to the bars',
+  ])('names, for what is typed on %s during its save, what that save wrote', async (name) => {
+    const { field, typed, save, sent, ...form } = getForm(name);
+    const answer = deferred<Response>();
+    stub = stubBand(LISTS, async () => (await answer.promise).clone());
+    await openForm(form);
+    await waitFor(() => readField(field));
+    fireEvent.change(readField(field), { target: { value: typed } });
+    pressSave(save);
+    await readWrites(stub, 1);
+    fireEvent.input(readField(field), { target: { value: `${typed} 2` } });
+    answer.resolve(jsonResponse({}));
+    await waitFor(() => expect(readSaveButton(save)).toHaveProperty('disabled', false));
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(readField(field)).toHaveProperty('value', `${typed} 2`);
+    pressSave(save);
+    const [, second] = await readWrites(stub, 2);
+    const [written] = Object.keys(sent.body);
+    expect(second?.body).toEqual({
+      [String(written)]: `${typed} 2`,
+      seen: { [String(written)]: typed },
+    });
+  });
+
+  it('names what the save wrote when a task is closed during it, then typed on', async () => {
+    const answer = deferred<Response>();
+    stub = stubBand(LISTS, async () => (await answer.promise).clone());
+    const task = getForm('a task');
+    await openForm(task);
+    await waitFor(() => readField('Title'));
+    fireEvent.change(readField('Title'), { target: { value: 'Sent' } });
+    pressSave('Save');
+    await readWrites(stub, 1);
+    fireEvent.change(readField('Title'), { target: { value: 'Sent, and more' } });
+    fireEvent.keyDown(readField('Title'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    answer.resolve(jsonResponse({}));
+    await press(/Sent/);
+    await waitFor(() => expect(readField('Title')).toHaveProperty('value', 'Sent, and more'));
+    pressSave('Save');
+    const [, second] = await readWrites(stub, 2);
+    expect(second?.body).toEqual({ title: 'Sent, and more', seen: { title: 'Sent' } });
+  });
+
+  it('keeps what is typed on a task while its save is being refused', async () => {
+    const answer = deferred<Response>();
+    const lists: Record<string, object> = { ...LISTS };
+    stub = stubBand(lists, async () => {
+      const refusal = (await answer.promise).clone();
+      lists['/api/tasks'] = { tasks: [{ ...TASK, title: 'Picks' }] };
+      return refusal;
+    });
+    await openForm(getForm('a task'));
+    await waitFor(() => readField('Title'));
+    fireEvent.change(readField('Title'), { target: { value: 'Sent' } });
+    pressSave('Save');
+    await readWrites(stub, 1);
+    fireEvent.change(readField('Title'), { target: { value: 'Sent, and more' } });
+    fireEvent.keyDown(readField('Title'), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    answer.resolve(jsonResponse({ error: 'change-conflict' }, 409));
+    await press(/Picks/);
+    await waitFor(() => expect(readField('Title')).toHaveProperty('value', 'Sent, and more'));
+    pressSave('Save');
+    const [, second] = await readWrites(stub, 2);
+    expect(second?.body).toEqual({ title: 'Sent, and more', seen: { title: 'Picks' } });
+  });
 
   it('keeps ticked, and in the practice, a song added while its songs are chosen', async () => {
     stub = stubBand({

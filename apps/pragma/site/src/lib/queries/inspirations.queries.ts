@@ -31,7 +31,7 @@ export interface InspirationCreation {
 export interface InspirationEdit {
   readonly id: string;
   readonly changes: Partial<InspirationFieldsShape>;
-  readonly seen: SeenByAuthor;
+  readonly seen: SeenByAuthor<InspirationFieldsShape>;
 }
 
 function useSketchCounts(): ReadonlyMap<string, number> | undefined {

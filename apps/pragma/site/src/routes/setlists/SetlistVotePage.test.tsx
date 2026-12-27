@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import '../../i18n/i18n.setup';
 import {
   createIsolatedQueryClient,
+  deferred,
   type FetchStub,
   jsonResponse,
   stubFetch,
@@ -139,6 +140,33 @@ describe('the setlist vote page', () => {
     );
     await act(async () => await client.invalidateQueries());
     await waitFor(() => expect(field()).toHaveProperty('value', '9'));
+  });
+
+  it('names the state it shows and the number just sent, when one is typed while the vote closes', async () => {
+    stub?.restore();
+    const answer = deferred<Response>();
+    stub = stubFetch(async (request) => {
+      if (request.method !== 'GET') return (await answer.promise).clone();
+      const isVoteList = new URL(request.url).pathname === '/api/setlists/votes';
+      return isVoteList ? jsonResponse({ votes: [] }) : answerVoteApi(request);
+    });
+    await openVotePage(createIsolatedQueryClient(), true);
+    fireEvent.click(screen.getByRole('tab', { name: 'Results' }));
+    const typeTarget = (value: string): void => {
+      fireEvent.input(screen.getByLabelText('How many songs?'), { target: { value } });
+    };
+    typeTarget('4');
+    fireEvent.click(screen.getByRole('button', { name: 'Close the vote' }));
+    const reopen = await screen.findByRole('button', { name: 'Open a vote' });
+    typeTarget('5');
+    fireEvent.click(reopen);
+    answer.resolve(jsonResponse({}));
+    const listSent = () => stub?.calls.filter(({ method }) => method !== 'GET') ?? [];
+    await waitFor(() => expect(listSent()).toHaveLength(2));
+    expect(await Promise.all(listSent().map((sent) => sent.clone().json()))).toEqual([
+      { status: 'locked', targetSongCount: 4, seen: { status: 'voting', targetSongCount: 1 } },
+      { status: 'voting', targetSongCount: 5, seen: { status: 'locked', targetSongCount: 4 } },
+    ]);
   });
 
   it('shows the card alone in swipe mode', async () => {

@@ -30,7 +30,7 @@ import { useSession } from '../../lib/queries/sessions.queries';
 import { useSessionLabel } from '../../lib/session-label.hook';
 import { listChannelChoices, selectStageObjectChange } from './gear-channel.core';
 import { isStagedGear } from './gear-stage.core';
-import { selectTypedFields } from '../../lib/form-values.utils';
+import { replaceOpened, selectTypedFields } from '../../lib/form-values.utils';
 import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 import { useStageFullScreen } from './stage-full-screen.hook';
 
@@ -96,7 +96,7 @@ export function SessionGearPage(): JSX.Element {
   const back = { to: `/sessions/${session.id}?view=details`, label: labelOf(session) };
   const editedItem = openedSheet?.editedItem ?? null;
   const closeSavedSheet = (): void =>
-    setOpenedSheet((current) => (current === openedSheet ? null : current));
+    setOpenedSheet((current) => replaceOpened(current, openedSheet, null));
 
   const openSheet = (item: GearItemRecord | null): void => {
     newItem.renew();
@@ -127,6 +127,9 @@ export function SessionGearPage(): JSX.Element {
           }),
       closeSavedSheet,
     );
+    if (editedItem === null) return;
+    const saved = { ...editedItem, ...written, stageObject: draft.stageObject };
+    setOpenedSheet((current) => replaceOpened(current, openedSheet, { editedItem: saved }));
   };
 
   const removeEditedItem =

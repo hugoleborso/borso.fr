@@ -8,7 +8,7 @@ import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRow } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
-import type { SeenByAuthor } from '../band/refused-changes.core';
+import type { ChangeOf } from '../band/refused-changes.core';
 import {
   buildGearCopies,
   type GearCopySource,
@@ -35,8 +35,9 @@ export interface GearItemCreation {
 export type GearItemChange = {
   readonly sessionId: string;
   readonly id: string;
-  readonly seen: SeenByAuthor;
-} & Partial<Pick<GearItemRecord, 'label' | 'status' | 'memberId' | 'isInstalled' | 'stageObject'>>;
+} & ChangeOf<
+  Partial<Pick<GearItemRecord, 'label' | 'status' | 'memberId' | 'isInstalled' | 'stageObject'>>
+>;
 
 function buildChecklist(
   concert: BandRow<'sessions'> | undefined,

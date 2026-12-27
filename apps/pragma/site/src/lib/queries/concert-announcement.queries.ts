@@ -7,7 +7,7 @@ import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRow } from '../band/band-read.hook';
 import { askBand, changeBandRow, keepAnsweredRows, readBand } from '../band/band.setup';
-import type { SeenByAuthor } from '../band/refused-changes.core';
+import type { ChangeOf } from '../band/refused-changes.core';
 import { namePosterSeen } from './change-request-body.core';
 import { savePoster } from './concert-poster.queries';
 
@@ -30,9 +30,7 @@ export function useConcertAnnouncement(sessionId: string) {
 }
 
 type AnnouncementEdit = Pick<Announcement, 'sessionId'> &
-  Partial<Pick<Announcement, 'message' | 'prizeLabel' | 'prizeIcon'>> & {
-    readonly seen: SeenByAuthor;
-  };
+  ChangeOf<Partial<Pick<Announcement, 'message' | 'prizeLabel' | 'prizeIcon'>>>;
 
 // @FollowsBlueprint query-band-change
 export function useSaveConcertAnnouncement() {

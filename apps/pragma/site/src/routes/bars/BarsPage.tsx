@@ -62,7 +62,7 @@ import {
   selectVisibleBarsView,
   sortBarsByName,
 } from './bars-page.core';
-import { selectTypedFields } from '../../lib/form-values.utils';
+import { replaceOpened, selectTypedFields } from '../../lib/form-values.utils';
 import { findKnown, indexRows } from '../../lib/found-row.utils';
 import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 
@@ -162,15 +162,16 @@ export function BarsPage(): JSX.Element {
       skip: (): void => undefined,
       create: (input) =>
         followSaving(lockFormDuring(createBar.mutateAsync({ id: newBar.id, ...input })), followUp),
-      update: ({ id: barId, ...input }) =>
-        followSaving(
-          updateBar.mutateAsync({
-            id: barId,
-            ...selectTypedFields(input, openedBar ?? {}),
-            seen: { ...openedBar },
-          }),
-          followUp,
-        ),
+      update: ({ id: barId, ...input }) => {
+        if (openedBar === null) return;
+        const typed = selectTypedFields(input, openedBar);
+        const sentBar = { ...openedBar, ...input };
+        setOpenedBar(sentBar);
+        followSaving(updateBar.mutateAsync({ id: barId, ...typed, seen: openedBar }), {
+          ...followUp,
+          onError: () => setOpenedBar((current) => replaceOpened(current, sentBar, openedBar)),
+        });
+      },
     });
   };
 

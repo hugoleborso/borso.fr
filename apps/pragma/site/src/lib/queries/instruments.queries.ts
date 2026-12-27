@@ -7,15 +7,17 @@ import type { api } from '../api.client';
 import { useBandChange } from '../band/band-change.hook';
 import { useBandRead } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
-import type { SeenByAuthor } from '../band/refused-changes.core';
+import type { ChangeOf } from '../band/refused-changes.core';
 import type { Identified } from './repeated-creation.core';
 
 type InstrumentCreateVariables = Identified<
   Parameters<typeof api.api.instruments.$post>[0]['json']
 >;
-type InstrumentUpdateVariables = { id: string; seen: SeenByAuthor } & Omit<
-  Parameters<(typeof api.api.instruments)[':id']['$put']>[0]['json'],
-  'seen'
+type InstrumentUpdateVariables = { id: string } & ChangeOf<
+  Pick<
+    Parameters<(typeof api.api.instruments)[':id']['$put']>[0]['json'],
+    'name' | 'family' | 'icon'
+  >
 >;
 
 interface InstrumentOrder {

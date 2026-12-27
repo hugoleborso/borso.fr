@@ -43,7 +43,7 @@ export function readSubject<Name extends BandCollectionName>(
   const row = Object.fromEntries(drawn.filter(([field]) => field in original || field in changes));
   if (!isRowOf(collection, name, row)) throw new Error(`a change of ${name} holds no row`);
   const opened = openedInput.safeParse(input);
-  return { id: key, row, changes, original: { ...original, ...opened.data?.seen } };
+  return { id: key, row, changes, original: opened.data?.seen ?? original };
 }
 
 // @FollowsBlueprint core-projection
@@ -150,5 +150,6 @@ export function selectSongBody(song: TypedRow<'songs'>, input: unknown) {
   const sent = pickFields(body, song.changes);
   if (seen === undefined) return sent;
   const { sourceTracksSeen } = 'sourceTracks' in sent ? seen : {};
-  return { ...sent, seen: pickFields(seen.seen, sent), sourceTracksSeen };
+  const { sourceTracks: _sourceTracks, ...namedByField } = sent;
+  return { ...sent, seen: pickFields(seen.seen, namedByField), sourceTracksSeen };
 }

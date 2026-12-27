@@ -184,6 +184,8 @@ describe('mergeSongUpdate', () => {
   });
 });
 
+const { sourceTracks: _sourceTracks, ...SEEN } = EXISTING_SONG;
+
 describe('describeSongUpdate', () => {
   const track = {
     deezerTrackId: 'deezer-0',
@@ -203,7 +205,7 @@ describe('describeSongUpdate', () => {
   const held = { artist: 'Volt', baseEnergy: null, sourceTracks: [heldTrack] };
 
   it('keeps the body as it is given, with what the form showed of it', () => {
-    const shown = { seen: { artist: 'Amp' }, sourceTracksSeen: ['deezer-1'] };
+    const shown = { seen: { ...SEEN, artist: 'Amp' }, sourceTracksSeen: ['deezer-1'] };
     expect(describeSongUpdate({ artist: 'Ohm', sourceTracks: [track] }, shown, held)).toEqual({
       artist: 'Ohm',
       sourceTracks: [track],
@@ -227,18 +229,18 @@ describe('describeSongUpdate', () => {
     });
   });
 
-  it('never fills in what a form did not say it showed', () => {
-    const shown = { seen: {}, sourceTracksSeen: undefined };
+  it('takes from the phone nothing a form said it showed', () => {
+    const shown = { seen: { ...SEEN, artist: 'Amp' }, sourceTracksSeen: [] };
     expect(
       describeSongUpdate({ artist: 'Ohm', sourceTracks: [track] }, shown, held).seen,
-    ).toStrictEqual({ seen: {}, sourceTracksSeen: undefined });
+    ).toStrictEqual({ seen: shown.seen, sourceTracksSeen: [] });
   });
 
   it('names no list seen for a change that leaves the source tracks alone', () => {
-    const shown = { seen: { artist: 'Amp' }, sourceTracksSeen: ['deezer-1'] };
+    const shown = { seen: { ...SEEN, artist: 'Amp' }, sourceTracksSeen: ['deezer-1'] };
     expect(describeSongUpdate({ artist: 'Ohm' }, shown, held)).toStrictEqual({
       artist: 'Ohm',
-      seen: { seen: { artist: 'Amp' } },
+      seen: { seen: shown.seen },
     });
     expect(nameSongHeld({ artist: 'Ohm' }, held)).toStrictEqual({ seen: { artist: 'Volt' } });
     expect(nameSongHeld({ sourceTracks: undefined }, held)).toStrictEqual({ seen: {} });

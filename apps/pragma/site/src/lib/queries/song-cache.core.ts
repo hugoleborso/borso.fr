@@ -1,3 +1,4 @@
+import type { SeenOf } from '../band/refused-changes.core';
 import { normalizeLineup } from '@domain/lineup.core';
 import { DEFAULT_SONG_ORIGIN } from '@domain/song-origin.core';
 import {
@@ -123,8 +124,8 @@ type SeenOfSong = Pick<SongUpdateVariables, 'seen' | 'sourceTracksSeen'>;
 export type SongSeen =
   | { readonly seen: 'as-shown'; readonly sourceTracksSeen?: undefined }
   | {
-      readonly seen: Record<string, unknown>;
-      readonly sourceTracksSeen: string[] | undefined;
+      readonly seen: SeenOf<Omit<SongPatch, 'sourceTracks'>>;
+      readonly sourceTracksSeen: string[];
     };
 
 export type SongUpdateInput = SongPatch & { readonly seen: SeenOfSong };

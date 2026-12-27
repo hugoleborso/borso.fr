@@ -27,3 +27,12 @@ export function selectTypedFields<Values extends object>(
   }
   return typed;
 }
+
+// @FollowsBlueprint utils-pure-module
+export function replaceOpened<Opened>(
+  current: Opened | null,
+  opened: Opened | null,
+  next: Opened | null,
+): Opened | null {
+  return current === opened ? next : current;
+}

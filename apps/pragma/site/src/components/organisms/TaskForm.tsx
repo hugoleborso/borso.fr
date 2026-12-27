@@ -18,12 +18,14 @@ import { Sheet } from '../molecules/Sheet';
 import { Select } from '../atoms/Select';
 import {
   closeTaskDraft,
+  linkedIdFromValue,
+  nameTaskSent,
+  refuseTaskDraft,
   type OpenedTask,
   resumeTaskDraft,
   TASK_STATUS_LABEL_KEY,
   type TaskDraft,
   type TaskFormShape,
-  type TaskShape,
 } from '../../routes/band/band-tasks.core';
 import { indexRows, keepIfStillThere } from '../../lib/found-row.utils';
 import { createSheetDraftStore } from '../../lib/sheet-draft.store';
@@ -42,7 +44,7 @@ export interface TaskFormProps extends OpenedTask {
     | undefined;
   readonly songs: readonly { readonly id: string; readonly title: string }[] | undefined;
   readonly sessions: readonly { readonly id: string; readonly label: string }[] | undefined;
-  readonly onSubmit: (values: TaskFormValues, seen: TaskShape | null) => Promise<void>;
+  readonly onSubmit: (values: TaskFormValues, seen: OpenedTask['seen']) => Promise<void>;
   readonly onClose: () => void;
 }
 
@@ -59,10 +61,6 @@ const NOTES_ROWS = 2;
 
 const useTaskDraft = createSheetDraftStore<TaskDraft>();
 
-function linkedIdFromValue(value: string): string | null {
-  return value === NO_LINK_VALUE ? null : value;
-}
-
 // @FollowsBlueprint organism-form
 export function TaskForm(props: TaskFormProps): JSX.Element {
   const { t } = useTranslation();
@@ -73,22 +71,23 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
   const kept = useTaskDraft(props.draftKey);
   const savedValues = useRef<TaskFormValues | null>(null);
   const [opened] = useState(() => resumeTaskDraft(kept.draft, props));
+  const seenNow = useRef(opened.seen);
   const form = useForm({
     defaultValues: opened.values,
     onSubmit: async ({ value }) => {
-      const sent = { values: value, seen: opened.seen, isRefused: false };
+      const seen = seenNow.current;
+      const submitted = {
+        ...value,
+        assigneeId: keepIfStillThere(membersById, value.assigneeId),
+        songId: keepIfStillThere(songsById, value.songId),
+        sessionId: keepIfStillThere(sessionsById, value.sessionId),
+      };
+      const sent = { values: value, seen: nameTaskSent(seen, submitted), isRefused: false };
+      seenNow.current = sent.seen;
       kept.keep(sent);
-      const saving = props.onSubmit(
-        {
-          ...value,
-          assigneeId: keepIfStillThere(membersById, value.assigneeId),
-          songId: keepIfStillThere(songsById, value.songId),
-          sessionId: keepIfStillThere(sessionsById, value.sessionId),
-        },
-        opened.seen,
-      );
-      await saving.catch((error: unknown) => {
-        kept.keep({ ...sent, isRefused: true });
+      await props.onSubmit(submitted, seen).catch((error: unknown) => {
+        seenNow.current = seen;
+        kept.revise((draft) => refuseTaskDraft(draft, sent, seen));
         throw error;
       });
       savedValues.current = value;
@@ -99,7 +98,7 @@ export function TaskForm(props: TaskFormProps): JSX.Element {
 
   const closeKeepingDraft = (): void => {
     const isUnsaved = form.state.isDirty && form.state.values !== savedValues.current;
-    if (isUnsaved) kept.keep(closeTaskDraft(opened, form.state.values, kept.draft));
+    if (isUnsaved) kept.keep(closeTaskDraft(seenNow.current, form.state.values, kept.draft));
     props.onClose();
   };
 

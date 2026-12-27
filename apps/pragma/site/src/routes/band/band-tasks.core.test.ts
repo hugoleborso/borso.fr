@@ -9,6 +9,9 @@ import {
   formValuesFromTask,
   payloadFromFormValues,
   closeTaskDraft,
+  linkedIdFromValue,
+  nameTaskSent,
+  refuseTaskDraft,
   resumeTaskDraft,
   selectTaskChange,
   selectFormAfterDeletion,
@@ -293,23 +296,61 @@ describe('closeTaskDraft', () => {
 
   it('names the task this opening showed, not the one an earlier draft saw', () => {
     const earlier = { values: typed, seen: task({ title: 'Buy picks' }), isRefused: true };
-    expect(closeTaskDraft(opened, typed, earlier)).toEqual({
+    expect(closeTaskDraft(seen, typed, earlier)).toEqual({
       values: typed,
       seen,
       isRefused: false,
     });
-    expect(closeTaskDraft(opened, typed, null).isRefused).toBe(false);
+    expect(closeTaskDraft(seen, typed, null).isRefused).toBe(false);
   });
 
   it('remembers a refusal met during this opening', () => {
     const refused = { values: opened.values, seen, isRefused: true };
-    expect(closeTaskDraft(opened, typed, refused)).toEqual({
+    expect(closeTaskDraft(seen, typed, refused)).toEqual({
       values: typed,
       seen,
       isRefused: true,
     });
     const sent = { ...refused, isRefused: false };
-    expect(closeTaskDraft(opened, typed, sent).isRefused).toBe(false);
+    expect(closeTaskDraft(seen, typed, sent).isRefused).toBe(false);
+  });
+});
+
+describe('nameTaskSent', () => {
+  const seen = task({ title: 'Buy strings', dueDate: '2026-05-01T08:00:00.000Z' });
+
+  it('names what was sent of the fields that were sent, and the rest as it was seen', () => {
+    const sent = { ...formValuesFromTask(seen), title: ' Buy sticks ' };
+    expect(nameTaskSent(seen, sent)).toEqual({ ...seen, title: 'Buy sticks' });
+  });
+
+  it('names what was seen when nothing could be sent, and nothing of a new task', () => {
+    const untitled = { ...formValuesFromTask(seen), title: ' ' };
+    expect(nameTaskSent(seen, untitled)).toBe(seen);
+    expect(nameTaskSent(null, formValuesFromTask(seen))).toBeNull();
+  });
+});
+
+describe('refuseTaskDraft', () => {
+  const seen = task({ title: 'Buy strings' });
+  const sent = { values: formValuesFromTask(seen), seen: { ...seen, title: 'Buy sticks' } };
+
+  it('takes back what was seen before the save, and keeps what was typed since', () => {
+    const since = { values: { ...sent.values, notes: 'Steel' }, seen: sent.seen };
+    expect(refuseTaskDraft(since, sent, seen)).toEqual({ ...since, seen, isRefused: true });
+    expect(refuseTaskDraft(null, sent, seen)).toEqual({ ...sent, seen, isRefused: true });
+  });
+
+  it('leaves alone the draft of a later opening', () => {
+    const later = { values: sent.values, seen };
+    expect(refuseTaskDraft(later, sent, seen)).toBe(later);
+  });
+});
+
+describe('linkedIdFromValue', () => {
+  it('reads the empty choice as no link', () => {
+    expect(linkedIdFromValue('')).toBeNull();
+    expect(linkedIdFromValue('song-1')).toBe('song-1');
   });
 });
 

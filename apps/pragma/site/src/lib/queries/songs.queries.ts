@@ -123,7 +123,7 @@ export function useUpdateSong() {
   return useBandChange((variables: SongUpdateVariables) => {
     const { id, seen: _seen, sourceTracksSeen: _sourceTracksSeen, ...patch } = variables;
     const { seen, ...input } = describeSongUpdate(patch, variables, songs.get(id));
-    return changeBandRow('updateSong', 'songs', id, {
+    return changeBandRow<object>('updateSong', 'songs', id, {
       patch,
       seen,
       input,

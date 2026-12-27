@@ -10,7 +10,7 @@ import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead, useBandRow } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
-import type { SeenByAuthor } from '../band/refused-changes.core';
+import type { ChangeOf } from '../band/refused-changes.core';
 import { buildOptimisticSession, selectAskedApart } from './optimistic-session.core';
 import type { Identified } from './repeated-creation.core';
 
@@ -19,9 +19,7 @@ export type ListedSession = SessionRecord;
 type SessionCreateVariables = Identified<Parameters<typeof api.api.sessions.$post>[0]['json']>;
 type SessionBody = Parameters<(typeof api.api.sessions)[':id']['$put']>[0]['json'];
 
-type WithoutSeen<Body> = Body extends unknown ? Omit<Body, 'seen'> : never;
-
-type SessionUpdateVariables = { id: string; seen: SeenByAuthor } & WithoutSeen<SessionBody>;
+type SessionUpdateVariables = { id: string } & ChangeOf<SessionBody>;
 
 const EMPTY_ANNOUNCEMENT = {
   message: null,

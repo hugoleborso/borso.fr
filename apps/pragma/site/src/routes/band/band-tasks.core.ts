@@ -173,9 +173,13 @@ export interface TaskDraft extends OpenedTask {
   readonly isRefused?: boolean | undefined;
 }
 
+export function linkedIdFromValue(value: string): string | null {
+  return value === '' ? null : value;
+}
+
 // @FollowsBlueprint core-view-projection
 export function closeTaskDraft(
-  { seen }: OpenedTask,
+  seen: TaskShape | null,
   values: TaskFormShape,
   earlier: TaskDraft | null,
 ): TaskDraft {
@@ -227,6 +231,23 @@ export function selectTaskChange(
     ...seen,
     dueDate: toIsoDueDate(toDateInputValue(seen.dueDate)),
   });
+}
+
+// @FollowsBlueprint core-view-projection
+export function nameTaskSent(seen: TaskShape | null, sent: TaskFormShape): TaskShape | null {
+  const taskWrite = payloadFromFormValues(sent);
+  if (seen === null || taskWrite === null) return seen;
+  return { ...seen, ...selectTaskChange(taskWrite, seen) };
+}
+
+// @FollowsBlueprint core-view-projection
+export function refuseTaskDraft(
+  draft: TaskDraft | null,
+  sent: TaskDraft,
+  seen: TaskShape | null,
+): TaskDraft {
+  if (draft !== null && draft.seen !== sent.seen) return draft;
+  return { ...sent, ...draft, seen, isRefused: true };
 }
 
 export const BAND_VIEW_PARAM = 'view';

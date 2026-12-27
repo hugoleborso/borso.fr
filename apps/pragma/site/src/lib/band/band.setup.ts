@@ -27,10 +27,10 @@ import { followBandRefusals } from './told-refusals.store';
 import { nameWhatAuthorSaw, type SeenByAuthor } from './refused-changes.core';
 import { openRefusedChanges, type RefusedChanges } from './refused-changes.setup';
 
-interface RowPatch {
-  readonly patch: object;
+interface RowPatch<Patch> {
+  readonly patch: Patch;
   readonly draw: () => void;
-  readonly seen: SeenByAuthor;
+  readonly seen: SeenByAuthor<NoInfer<Patch>>;
   readonly input?: object;
 }
 
@@ -256,17 +256,18 @@ export async function whenNextBandChangeIsKept(): Promise<void> {
   await (changes?.whenNextKept() ?? new Promise<never>(() => undefined));
 }
 
-export function changeBandRow(
+export function changeBandRow<Patch extends object>(
   request: BandChangeName,
   collection: BandCollectionName,
   key: string,
-  { patch, draw, seen, input }: RowPatch,
+  { patch, draw, seen, input }: RowPatch<Patch>,
 ): BandChange {
   const { collections, memberId, refusals } = readBand();
   const isGone = !collections[collection].has(key);
   if (isGone) {
     const name = phone.running?.opened?.nameLeftRow({ collection, key }) ?? null;
-    const change = { request, collection, key, name, fields: { ...patch } };
+    const typed: object = patch;
+    const change = { request, collection, key, name, fields: { ...typed } };
     return refuseChangeOfGoneRow(refusals, memberId, change);
   }
   return changeBand(request, draw, nameWhatAuthorSaw(input, seen));

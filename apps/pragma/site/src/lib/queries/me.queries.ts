@@ -11,7 +11,7 @@ import { bandListKey } from '../band/band-lists.core';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
-import type { SeenByAuthor } from '../band/refused-changes.core';
+import type { ChangeOf } from '../band/refused-changes.core';
 import { startPasskeyEnrolment } from '../passkey.adapter';
 import { freeSlotsKeys } from './free-slots.queries';
 import { rollBackWrite, writeKeepingStaleness } from './cache-write.queries';
@@ -72,9 +72,7 @@ export function usePasskeys(isEnabled: boolean) {
   });
 }
 
-type ContactEdit = Partial<Pick<SignedInMember, 'phone' | 'email'>> & {
-  readonly seen: SeenByAuthor;
-};
+type ContactEdit = ChangeOf<Partial<Pick<SignedInMember, 'phone' | 'email'>>>;
 
 // @FollowsBlueprint query-band-change
 export function useSaveContactDetails() {

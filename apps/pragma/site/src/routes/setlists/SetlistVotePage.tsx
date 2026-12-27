@@ -54,7 +54,7 @@ import { selectReadOutcome } from '../../lib/read-outcome.utils';
 
 interface TypedTarget {
   readonly count: number;
-  readonly seen: number | undefined;
+  readonly seen: number;
 }
 
 // @FollowsBlueprint organism-query-owning
@@ -122,22 +122,25 @@ export function SetlistVotePage(): JSX.Element {
       scoreSong.mutate({ songId, points });
     },
   };
-  const heldTarget = board.data?.targetSongCount;
-  const targetChange = {
-    targetSongCount,
-    seen: typedTarget === null ? 'as-shown' : { targetSongCount: typedTarget.seen },
-  } as const;
+  const targetShown = board.data?.targetSongCount ?? DEFAULT_TARGET_SONG_COUNT;
+  const voteSeen = {
+    status: board.data?.status ?? 'locked',
+    targetSongCount: typedTarget?.seen ?? targetShown,
+  };
   const openWithTarget = (): void => {
-    setVoteStatus.mutate({ status: 'voting', ...targetChange });
+    setVoteStatus.mutate({ status: 'voting', targetSongCount, seen: voteSeen });
     setTypedTarget(null);
   };
   const closeOrReview = {
     'review-proposal': () => setIsClosingOpen(true),
-    'lock-unchanged': () =>
-      followSaving(setVoteStatus.mutateAsync({ status: 'locked', ...targetChange }), {
+    'lock-unchanged': () => {
+      const locking = { status: 'locked', targetSongCount, seen: voteSeen } as const;
+      followSaving(setVoteStatus.mutateAsync(locking), {
         onSaved: () => returnTo(`/setlists/${setlistId}`),
-        onError: () => undefined,
-      }),
+        onError: () => setTypedTarget((current) => current ?? typedTarget),
+      });
+      setTypedTarget(null);
+    },
   } as const;
 
   const closeVoteButton = (
@@ -229,12 +232,7 @@ export function SetlistVotePage(): JSX.Element {
           {isTallyVisible && board.data !== undefined ? (
             <TargetSongCountField
               value={targetSongCount}
-              onChange={(count) =>
-                setTypedTarget({
-                  count,
-                  seen: typedTarget === null ? heldTarget : typedTarget.seen,
-                })
-              }
+              onChange={(count) => setTypedTarget({ count, seen: voteSeen.targetSongCount })}
               onCommit={openWithTarget}
               isVoting={isVoting}
             />

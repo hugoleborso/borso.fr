@@ -219,12 +219,29 @@ export function readRefusedChanges(changes: readonly unknown[], memberId: string
   });
 }
 
-export type SeenByAuthor = object | 'as-shown';
+type SeenValue = string | number | boolean | object | null;
+
+export type SeenOf<Body> = { readonly [Field in keyof Body]-?: SeenValue };
+
+export type SeenByAuthor<Body> = SeenOf<Body> | 'as-shown';
+
+export type ChangeOf<Body> = Body extends unknown
+  ? Omit<Body, 'seen'> & { readonly seen: SeenByAuthor<Omit<Body, 'seen'>> }
+  : never;
+
+type OneFieldChange<Body, Field extends keyof Body> = Required<Pick<Body, Field>> &
+  Partial<Record<Exclude<keyof Body, Field>, undefined>> & {
+    readonly seen: SeenOf<Pick<Body, Field>>;
+  };
+
+export type FieldChangeOf<Body> =
+  | (Body & { readonly seen: 'as-shown' })
+  | { [Field in keyof Body]-?: OneFieldChange<Body, Field> }[keyof Body];
 
 // @FollowsBlueprint core-projection
 export function nameWhatAuthorSaw(
   input: object | undefined,
-  seen: SeenByAuthor,
+  seen: object | 'as-shown',
 ): object | undefined {
   return seen === 'as-shown' ? input : { ...input, seen };
 }
