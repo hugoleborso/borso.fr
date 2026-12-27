@@ -1,0 +1,59 @@
+# An action made offline fails at once, and says so
+
+## Who it is for
+
+Whoever plays or works on a phone that loses its network, in Archipel, Banana Rush, Borsouvertures, Last Loop, Skull King and Talos. Mois des darons has it since PR #606.
+
+Today an action made offline waits without a word, and leaves by itself when the network comes back, even when its author has changed their mind. The cause is the default network mode of TanStack Query, analysed in `docs/dantotsus/the-proposal-that-left-after-its-author-gave-it-up.md`. The operator chose on 2026-12-27: « oui, échec tout de suite dans les six apps », for the option « le score n'est pas envoyé, un message le dit et tu réessaies ».
+
+## Behaviours, in every application
+
+- **O1** The query client sets `networkMode: 'always'` for every mutation. An action made offline is refused at once and is never sent later. A test of each application tells the library it is offline and checks both.
+- **O2** Each action a person makes shows a message when the network refuses it, where they can read it: inside the sheet when the sheet stays open, on the screen that replaced theirs when theirs is gone. The message uses the failure display and the sentence the application already has. A new sentence is written only when none fits, in each locale, and is short.
+- **O3** The message of an action goes away when the action is tried again.
+- **O4** Nothing else a person sees changes: no layout, no other text.
+
+## Behaviours by application
+
+Found by reading every `useMutation` of the six applications. An action not listed already shows its message.
+
+### Archipel
+
+- **A1** A move in the game (`usePlayAction`), an exchange included, says that it failed. The notice can be read with a decision sheet open.
+- **A2** Taking one's seat back (`useResumeSeat`) says inside its sheet that it failed.
+- **A3** A reaction (`useSendReaction`) that fails says so. The `.catch` that hid it goes away.
+- **A4** In the lobby, the failure of a colour or of the bots shows inside the sheet it was pressed in.
+
+### Banana Rush
+
+- **B1** The two automatic writes of `GamePage.tsx`, the end of a round and the seat at the next table, are nobody's action. They keep waiting for the network, with `networkMode: 'online'` on those two alone.
+- **B2** When the server refuses one of them, the next attempt waits at least one second. Today the effect starts again at once, as fast as the refusals come. The retries go on, because no server timer closes a round.
+
+### Borsouvertures
+
+- **C1** Signing out says that it failed. The sync of the progress does not go through a mutation and does not change.
+
+### Last Loop
+
+- **D1** Signing out says that it failed, for a runner and for an organiser.
+- **D2** The race-day screens print the browser's own « Failed to fetch ». They print the sentence the application already has for a missing connection, translated.
+- **D3** Starting a race, finishing it and deleting an edition say that they failed, though the optimistic write removes the form that was pressed.
+- **D4** Following a runner from the sheet says inside the sheet that it failed.
+
+### Skull King
+
+- **E1** Closing a round, starting to play and going back to the bids say that they failed, on the screen the person is then on.
+- **E2** Choosing another pirate says inside its sheet that it failed.
+- A score typed offline goes back to what it was, with the message the screen already has. The operator was given this case as the example.
+
+### Talos
+
+- **F1** Changing or deleting a task from the focus sheet says that it failed where it can be read with the sheet open.
+- **F2** A task typed in the quick form comes back in the field when it could not be saved, as long as nothing else was typed.
+
+## Out of scope
+
+- Reads, which still wait for the network.
+- The upload of a file, which is a plain `fetch` and already fails at once.
+- The signature of the waiver chained after a registration in Last Loop. It hides its failure on purpose, and the next page shows the waiver unsigned.
+- The colour chosen when joining a table of Archipel, when the network drops between its two requests. The seat is taken, and the colour is changed in the lobby.
