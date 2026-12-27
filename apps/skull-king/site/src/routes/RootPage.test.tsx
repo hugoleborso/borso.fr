@@ -27,9 +27,9 @@ function openGame(phase: RoundPhase, view = ''): void {
   stage.show(<RootPage />, { game, address: `/?game=${game.joinCode}${view}` });
 }
 
-function OtherPhone() {
+function OtherPhone({ phase, round }: { readonly phase: RoundPhase; readonly round: number }) {
   const queryClient = useQueryClient();
-  const game = makeFixtureGame('bidding', 10);
+  const game = makeFixtureGame(phase, round);
   return (
     <button
       type="button"
@@ -37,7 +37,7 @@ function OtherPhone() {
         queryClient.setQueryData(gameKeys.detail(game.joinCode), { server: game, pending: [] });
       }}
     >
-      Autre téléphone
+      {`${phase} ${round}`}
     </button>
   );
 }
@@ -99,19 +99,25 @@ describe('RootPage without a network', () => {
     expect(readFailure('footer')).toBe(FAILURE);
   });
 
-  it('takes the message away when another phone closes the round', async () => {
+  it('takes the message away for good when another phone closes the round, until the next refusal', async () => {
     const game = makeFixtureGame('scoring', 9);
     stage.show(
       <>
         <RootPage />
-        <OtherPhone />
+        <OtherPhone phase="bidding" round={10} />
+        <OtherPhone phase="scoring" round={9} />
       </>,
       { game, address: `/?game=${game.joinCode}` },
     );
     await press('Valider la manche');
     expect(readFailure('footer')).toBe(FAILURE);
-    await press('Autre téléphone');
+    await press('bidding 10');
     expect(readFailure('footer')).toBeNull();
+    await press('scoring 9');
+    expect(readFailure('footer')).toBeNull();
+    await press('Manche 9');
+    await press('Valider la manche');
+    expect(readFailure('footer')).toBe(FAILURE);
   });
 
   it('takes the message away when the round is closed again', async () => {

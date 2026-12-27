@@ -15,8 +15,4 @@ describe('isTableStillAt', () => {
   ] as const)('sees a table moved to %s', (_change, game) => {
     expect(isTableStillAt(place, game)).toBe(false);
   });
-
-  it('sees no place when nothing was moved', () => {
-    expect(isTableStillAt(undefined, place)).toBe(false);
-  });
 });

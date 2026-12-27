@@ -35,6 +35,7 @@ export function RootPage() {
   const view = readSideView(searchParams.get(VIEW_PARAMETER));
 
   const [rematchWatch, setRematchWatch] = useState<RematchWatch | null>(null);
+  const [overtakenRefusal, setOvertakenRefusal] = useState<Error | null>(null);
   const config = useConfig();
   const gameQuery = useGame(joinCode);
   const movePhase = useMovePhase(joinCode);
@@ -77,8 +78,10 @@ export function RootPage() {
   if (watched.follow !== null) return <Navigate to={buildGameSearch(watched.follow, 'invite')} />;
 
   const { currentRound, phase } = game;
-  const isMoveStillRefused = isTableStillAt(movePhase.variables?.from, game);
-  const moveFailure = isMoveStillRefused ? movePhase.error : null;
+  const hasTableMoved = movePhase.isError && !isTableStillAt(movePhase.variables.from, game);
+  const isRefusalOver = hasTableMoved && overtakenRefusal !== movePhase.error;
+  if (isRefusalOver) setOvertakenRefusal(movePhase.error);
+  const moveFailure = overtakenRefusal === movePhase.error ? null : movePhase.error;
   const moveTable = (move: PhaseMove) => {
     movePhase.mutate({ ...move, from: { currentRound, phase } });
   };
