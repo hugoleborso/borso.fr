@@ -18,3 +18,6 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 15:26] `hook:no-swallowed-push` piped git push or git commit without pipefail (where: Bash cd /home/user/borso.fr; git push -u origin claude/lessons-from-pr-616 2>&1 | tail -8; git status -sb | head -3)
 - [2026-12-27 15:27] `hook:agent-runs-in-worktree` a subagent call has no worktree isolation (where: Agent)
 - [2026-12-27 15:27] `hook:worktree-agent-starts-on-branch` a worktree brief lacks its base branch or the guard rule (where: Agent)
+- [2026-12-27 16:40] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git checkout -- apps)
+- [2026-12-27 16:45] `hook:no-whole-browser-suite` ran a whole browser suite, which CI runs on the pull request (where: Bash cd /home/user/borso.fr; for f in blocker-move board-parts seat-row table-content; do git show 5d8024 … or"; cd ../pragma; timeout 200 pnpm run test:browser 2>&1 | grep -E "Tests |Duration|×|Error" | head)
+- [2026-12-27 16:53] `main` the profile of a screen test shows jsxDEV, the React of development, while the setup says it tests the build that ships (where: apps/archipel/package.json test:browser)

@@ -11,6 +11,8 @@ export function describeBlockerMoveOn(viewport: ViewportSize): void {
 
     it.each([
       { name: 'base', blockers: ['blocker'] },
+      { name: 'large', blockers: ['blocker'] },
+      { name: 'base-sea', blockers: ['blocker', 'pirate'] },
       { name: 'large-sea', blockers: ['blocker', 'pirate'] },
     ] as const)(
       'asks for the move of the robber or the pirate beside its tile, in a $name game',
