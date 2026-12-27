@@ -807,16 +807,44 @@ describe('BoardsPage', () => {
     expect(screen.queryByRole('button', { name: /^Modifier/u })).toBeNull();
   });
 
-  it('keeps the question open on a draft that took the place of a refused copy', async () => {
-    replaceWith({ ...openScreen('boards'), boardId: 'own' });
-    const waiting = { versionId: 'v1', content: SENT };
-    const { readListAgain } = visitBoards({ boards: [{ ...OWN_DRAFT, waiting }] });
-    await screen.findByRole('radio', { name: 'En attente', checked: true });
-    await readListAgain([{ ...OWN_DRAFT, isLastVersionRefused: true }]);
-    await userEvent.click(screen.getByRole('button', { name: 'Supprimer ce tableau' }));
-    await readListAgain([{ ...OWN_DRAFT, waiting }]);
-    expect(screen.getByRole('heading', { name: 'Supprimer ce tableau ?' })).toBeTruthy();
-  });
+  describe.each([null, 'attente'])(
+    'a draft shown since its copy was refused, on version %s of the address',
+    (boardVersion) => {
+      const waiting = { versionId: 'v1', content: SENT };
+      const visitRefused = async () => {
+        replaceWith({ ...openScreen('boards'), boardId: 'own', boardVersion });
+        const visit = visitBoards({
+          boards: [{ ...OWN_DRAFT, waiting }],
+          proposal: { status: 201, body: { board: { ...OWN_DRAFT, waiting } } },
+        });
+        await screen.findByRole('radio', { name: 'En attente', checked: true });
+        await visit.readListAgain([{ ...OWN_DRAFT, isLastVersionRefused: true }]);
+        return visit;
+      };
+
+      it.each([
+        ['proposed again', { waiting }],
+        ['published', { published: SENT }],
+      ])(
+        'keeps its question open when the board is %s from another device',
+        async (_change, change) => {
+          const { readListAgain } = await visitRefused();
+          await userEvent.click(screen.getByRole('button', { name: 'Supprimer ce tableau' }));
+          await readListAgain([{ ...OWN_DRAFT, ...change }]);
+          expect(screen.getByRole('heading', { name: 'Supprimer ce tableau ?' })).toBeTruthy();
+        },
+      );
+
+      it('goes to the copy that waits once its author picks it', async () => {
+        const { readListAgain } = await visitRefused();
+        await readListAgain([{ ...OWN_DRAFT, waiting }]);
+        await userEvent.click(screen.getByRole('radio', { name: 'En attente' }));
+        expect(screen.getByRole<HTMLInputElement>('radio', { name: 'En attente' }).checked).toBe(
+          true,
+        );
+      });
+    },
+  );
 
   it('shows a board published once an admin accepts it, though it opened on its draft', async () => {
     replaceWith({ ...openScreen('boards'), boardId: 'own' });

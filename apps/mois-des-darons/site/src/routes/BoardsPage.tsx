@@ -27,10 +27,10 @@ export function BoardsPage({ member, competition }: ScreenPageProps) {
   const { boardId, boardVersion, componentId } = place;
   const boards = useBoards();
   const [decisionFailure, setDecisionFailure] = useState<unknown>(null);
-  const [lastShown, setLastShown] = useState<OpenedBoard | null>(null);
+  const [lastShown, setLastShown] = useState<Pick<OpenedBoard, 'id' | 'version'> | null>(null);
   const isStillOpen = lastShown?.id === boardId;
-  const lastVersion = isStillOpen ? getVersionAddressName(lastShown.version) : null;
-  const opened = findOpenedBoard(boards.data?.boards ?? [], boardId, boardVersion ?? lastVersion);
+  const askedVersion = isStillOpen ? getVersionAddressName(lastShown.version) : boardVersion;
+  const opened = findOpenedBoard(boards.data?.boards ?? [], boardId, askedVersion);
   const hasMoved = opened?.id !== lastShown?.id || opened?.version !== lastShown?.version;
   if (hasMoved) setLastShown(opened);
 
@@ -47,6 +47,7 @@ export function BoardsPage({ member, competition }: ScreenPageProps) {
       board: opened,
       now: competition.now,
       onVersionChange: (version: BoardVersion) => {
+        setLastShown({ id: opened.id, version });
         replaceWith({ ...place, boardVersion: getVersionAddressName(version) });
       },
       onBack: closeBoard,
