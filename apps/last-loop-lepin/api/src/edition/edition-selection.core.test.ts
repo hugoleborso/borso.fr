@@ -7,7 +7,7 @@ function edition(
   startsAt: string,
   endsAt: string,
 ) {
-  return { slug, status, startsAt, endsAt };
+  return { slug, status, startsAt: new Date(startsAt), endsAt: new Date(endsAt) };
 }
 
 const SETUP_EARLY = edition('early', 'setup', '2026-03-01T08:00:00Z', '2026-03-01T20:00:00Z');
@@ -37,22 +37,5 @@ describe('selectCurrentEdition', () => {
 
   it('returns nothing for an empty list', () => {
     expect(selectCurrentEdition([])).toBeNull();
-  });
-
-  it('reads dates the same whether they arrive as strings or as Date objects', () => {
-    const asDates = [
-      {
-        ...SETUP_LATE,
-        startsAt: new Date(SETUP_LATE.startsAt),
-        endsAt: new Date(SETUP_LATE.endsAt),
-      },
-      {
-        ...SETUP_EARLY,
-        startsAt: new Date(SETUP_EARLY.startsAt),
-        endsAt: new Date(SETUP_EARLY.endsAt),
-      },
-    ];
-
-    expect(selectCurrentEdition(asDates)?.slug).toBe('early');
   });
 });

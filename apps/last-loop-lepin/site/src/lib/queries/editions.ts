@@ -1,4 +1,3 @@
-import { selectCurrentEdition } from '@domain/edition-selection.core';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { api, readApiError } from '../api';
@@ -101,15 +100,15 @@ export function useDeleteEdition() {
       if (!response.ok) throw await readApiError(response);
       return response.json();
     },
-    onSuccess: async ({ slug }) => {
-      const list = queryClient.setQueryData<CachedEditionList>(editionKeys.list(), (cached) =>
+    onSuccess: async ({ slug, edition: editionLeft }) => {
+      queryClient.setQueryData<CachedEditionList>(editionKeys.list(), (cached) =>
         cached === undefined
           ? cached
           : { editions: cached.editions.filter((edition) => edition.slug !== slug) },
       );
       queryClient.setQueryData<CachedCurrentEdition>(editionKeys.current(), (cached) => {
         if (cached?.edition?.slug !== slug) return cached;
-        return { edition: list === undefined ? null : selectCurrentEdition(list.editions) };
+        return { edition: editionLeft };
       });
       await queryClient.invalidateQueries({ queryKey: editionKeys.all });
     },

@@ -1,10 +1,10 @@
 import { DEFAULT_INTERVAL_MINUTES, isEditionScheduleOrdered } from '@domain/edition-limits.core';
-import { selectCurrentEdition } from '@domain/edition-selection.core';
 import { type GpxTrack, parseGpx } from '../helpers/gpx/gpx.core';
 import { computeSunriseSunset } from '../helpers/sun/sun.core';
 import type { DatabaseExecutor } from '../database/client';
 import { clearEditionPunchHistoryWithin } from '../punch/punch.service';
 import { clearEditionRoster } from '../runner/runner.service';
+import { selectCurrentEdition } from './edition-selection.core';
 import {
   claimEditionInSetup,
   deleteEdition,
@@ -13,6 +13,7 @@ import {
   findEditionBySlug,
   didInsertEdition,
   listEditions,
+  listEditionsWithin,
   updateEditionSetup,
   runInOneTransaction,
   upsertEdition,
@@ -267,12 +268,13 @@ export async function replaceSetupEdition(
   });
 }
 
-export async function removeSetupEdition(slug: string): Promise<void> {
-  await runInOneTransaction(async (executor) => {
+export async function removeSetupEdition(slug: string): Promise<RaceEdition | null> {
+  return await runInOneTransaction(async (executor) => {
     await claimSetupEdition(executor, slug);
     await clearEditionPunchHistoryWithin(executor, slug);
     await clearEditionRoster(executor, slug);
     await deleteEdition(executor, slug);
+    return selectCurrentEdition(await listEditionsWithin(executor));
   });
 }
 

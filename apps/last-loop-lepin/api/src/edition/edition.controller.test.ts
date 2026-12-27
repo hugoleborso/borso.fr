@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { organiserSessionCookie, truncateAllTables } from '../../../test/database-utils';
 import { createApp } from '../app';
-import { getAllEditions } from './edition.service';
+import { getAllEditions, transitionEditionStatus } from './edition.service';
 
 const editionEnvelopeSchema = z.object({
   edition: z.object({
@@ -15,6 +15,12 @@ const editionEnvelopeSchema = z.object({
       startLatLng: z.object({ lat: z.number(), lng: z.number() }),
     }),
   }),
+});
+
+const deletionSchema = z.object({
+  slug: z.string(),
+  deleted: z.literal(true),
+  edition: editionEnvelopeSchema.shape.edition.nullable(),
 });
 
 const errorEnvelopeSchema = z.object({ error: z.string() });
@@ -209,6 +215,43 @@ describe('admin edition controller', () => {
     expect(stateResponse.status).toBe(200);
     const stateBody = editionEnvelopeSchema.parse(await stateResponse.json());
     expect(stateBody.edition.slug).toBe('lepin-2031');
+  });
+
+  it('answers a deletion with the current edition among those left, and null when none is left', async () => {
+    const cookie = await adminCookie();
+    for (const year of ['2026', '2027', '2028']) {
+      await postEdition(
+        {
+          slug: `lepin-${year}`,
+          displayName: `Last Loop Lépin ${year}`,
+          startsAt: `${year}-09-18T06:00:00+02:00`,
+          endsAt: `${year}-09-18T22:00:00+02:00`,
+          gpxXml: MINIMAL_GPX,
+        },
+        cookie,
+      );
+    }
+    await transitionEditionStatus('lepin-2026', 'finished');
+    const deleteEdition = async (slug: string) => {
+      const response = await app.request(`/api/admin/editions/${slug}`, {
+        method: 'DELETE',
+        headers: { cookie },
+      });
+      expect(response.status).toBe(200);
+      const body: unknown = await response.json();
+      const current = await app.request('/api/editions/current');
+      expect(body).toEqual({
+        slug,
+        deleted: true,
+        ...z.object({ edition: z.unknown() }).parse(await current.json()),
+      });
+      return deletionSchema.parse(body).edition;
+    };
+
+    expect((await deleteEdition('lepin-2027'))?.slug).toBe('lepin-2028');
+    expect((await deleteEdition('lepin-2028'))?.slug).toBe('lepin-2026');
+    await transitionEditionStatus('lepin-2026', 'setup');
+    expect(await deleteEdition('lepin-2026')).toBeNull();
   });
 
   it('keeps an edition under its slug when an update names another', async () => {

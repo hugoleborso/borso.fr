@@ -100,9 +100,15 @@ export async function findEditionBySlug(slug: string): Promise<RaceEdition | nul
   return row === undefined ? null : rowToEdition(row);
 }
 
-export async function listEditions(): Promise<readonly RaceEdition[]> {
-  const rows = await getDatabase().select().from(editionsTable);
+export async function listEditionsWithin(
+  executor: DatabaseExecutor,
+): Promise<readonly RaceEdition[]> {
+  const rows = await executor.select().from(editionsTable);
   return rows.map((row) => rowToEdition(row));
+}
+
+export async function listEditions(): Promise<readonly RaceEdition[]> {
+  return await listEditionsWithin(getDatabase());
 }
 
 export async function didUpdateEditionStatus(

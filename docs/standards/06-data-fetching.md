@@ -153,13 +153,12 @@ beside an optimistic write of `editionKeys.list()` passes on its own.
 `reportUnusedDisableDirectives` is on, so writing a disable there now fails for
 the opposite reason.
 
-Before reaching for that, ask whether the projection is derivable, because it
-usually is. `current` on `last-loop-lepin` is a pure selection over the list of
-editions, so it lives in `apps/last-loop-lepin/domain/` and both sides apply it:
-the endpoint to answer a read, and the `onSuccess` of a deletion to name the
-edition that is left, even when the read that follows fails. A refetch alone is
-the fallback for a projection the client genuinely cannot compute, not the first
-move.
+Before reaching for that, ask whether the answer of the write can carry the
+projection, because the server that wrote it can also read it. `current` on
+`last-loop-lepin` is a selection over the list of editions, which the site often
+never read. So the answer of a deletion names the edition that is left, read in
+the transaction that deleted the other one, and `onSuccess` writes it. The screen
+is then right even when the read that follows fails.
 
 The two accounts are
 [`docs/dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md`](../dantotsus/optimistic-reorder-reverted-by-stale-dsql-read.md)
@@ -374,9 +373,8 @@ one test serve every site.
 - `oxlint:no-restricted-imports` rejects a database package imported from a
   site. The typed client is the only way across, and a bundler pulling `pg` into
   a browser build fails at run time rather than at build time.
-- `reviewer` checks that a mutation whose full result the client already holds
-  reconciles from the response rather than refetching, because an immediate read
-  after a write can be served a pre-commit snapshot.
+- `reviewer` checks that a pessimistic mutation writes what the response holds,
+  then invalidates the affected key, because the read that follows can fail.
 - `oxlint:borso/optimistic-mutation-declares-scope` rejects a `useMutation`
   whose options carry `onMutate` and no `scope`.
 - `reviewer` checks that a form goes through `useForm` rather than a chain of

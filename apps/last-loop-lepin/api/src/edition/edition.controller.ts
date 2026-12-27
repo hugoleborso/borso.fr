@@ -105,8 +105,8 @@ const adminEditionRouter = new Hono()
   .delete('/:slug', async (context) => {
     const slug = context.req.param('slug');
     try {
-      await removeSetupEdition(slug);
-      return context.json({ slug, deleted: true });
+      const edition = await removeSetupEdition(slug);
+      return context.json({ slug, deleted: true, edition });
     } catch (error) {
       if (error instanceof EditionNotFoundError)
         return context.json({ error: 'edition-not-found' }, 404);

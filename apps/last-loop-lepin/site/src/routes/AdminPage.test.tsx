@@ -88,9 +88,9 @@ function openAdminPage(
         return Response.json({ error: answer.error }, { status: answer.status });
       }
       return Response.json(
-        stored === null
-          ? { slug: edition.slug, deleted: true }
-          : { slug: stored.slug, status: stored.status },
+        init?.method === 'DELETE'
+          ? { slug: edition.slug, deleted: true, edition: stored }
+          : { slug: edition.slug, status: stored?.status },
       );
     }
     if (isAnswered && answer.areLaterReadsFailing === true) {
@@ -179,8 +179,8 @@ describe('AdminPage', () => {
     ).toBeDefined();
   });
 
-  it('leaves the form of an edition once its deletion is accepted', async () => {
-    openAdminPage(EDITION, { status: 200, editionAfter: null });
+  it('shows the create form once the only edition is deleted, even when the next read fails', async () => {
+    openAdminPage(EDITION, { status: 200, editionAfter: null, areLaterReadsFailing: true });
     await press(french.admin.tab.setup);
     await press(french.admin.setup.delete);
     expect(await screen.findByText(french.admin.setup['create-title'])).toBeDefined();
@@ -213,26 +213,25 @@ describe('AdminPage', () => {
     },
   );
 
-  it('leaves the form of a deleted edition when no list was read and the next read fails', async () => {
-    openAdminPage(EDITION, { status: 200, editionAfter: null, areLaterReadsFailing: true }, null);
-    await press(tab.setup);
-    await press(setup.delete);
-    expect(await screen.findByText(setup['create-title'])).toBeDefined();
-  });
-
-  it('shows the edition left by an accepted deletion even when the next read fails', async () => {
-    const queryClient = openAdminPage(
-      EDITION,
-      { status: 200, editionAfter: null, areLaterReadsFailing: true },
-      [EDITION, LAST_YEAR],
-    );
-    await press(french.admin.tab.setup);
-    await press(french.admin.setup.delete);
-    expect(
-      await screen.findByText(`${LAST_YEAR.displayName} · ${french.admin.setup.status.finished}`),
-    ).toBeDefined();
-    expect(queryClient.getQueryData(editionKeys.list())).toEqual({ editions: [LAST_YEAR] });
-  });
+  it.each([
+    ['no list was read', null, undefined],
+    ['the list was read', [EDITION, LAST_YEAR], { editions: [LAST_YEAR] }],
+  ])(
+    'shows the edition left by a deletion when %s, even when the next read fails',
+    async (_name, listed, listAfter) => {
+      const queryClient = openAdminPage(
+        EDITION,
+        { status: 200, editionAfter: LAST_YEAR, areLaterReadsFailing: true },
+        listed,
+      );
+      await press(tab.setup);
+      await press(setup.delete);
+      expect(
+        await screen.findByText(`${LAST_YEAR.displayName} · ${setup.status.finished}`),
+      ).toBeDefined();
+      expect(queryClient.getQueryData(editionKeys.list())).toEqual(listAfter);
+    },
+  );
 
   it.each([
     ['a start', 'setup', tab.setup, setup['start-action'], setup.starting],

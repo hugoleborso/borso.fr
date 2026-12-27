@@ -30,7 +30,7 @@ Every test runs both writes against a real Postgres, and holds the first one on 
 
 ## Data shapes
 
-No table, column or payload changes. `POST /api/admin/runners` gains the answer `404 { "error": "edition-not-found" }`, the one the edition routes already give.
+No table or column changes. `DELETE /api/admin/editions/:slug` gains `edition`, the current edition among those left, or `null` when none is left, in the shape of `GET /api/editions/current`. `POST /api/admin/runners` gains the answer `404 { "error": "edition-not-found" }`, the one the edition routes already give.
 
 ## Success figure
 
@@ -51,4 +51,5 @@ No report of a lost change exists, so this guards against one. It repairs nothin
 | Decision | Why |
 | --- | --- |
 | A start, a finish, a reopening and a deletion show once the server has answered, even when the read that follows fails, with the button waiting | Shown before the answer, each one removed the panel that has to say the refusal |
+| The answer of a deletion names the edition left, and the page shows it | Without it the page could say that no edition exists while another one does |
 | A payment on a deleted edition is refused | It left a runner of an edition that is gone |
