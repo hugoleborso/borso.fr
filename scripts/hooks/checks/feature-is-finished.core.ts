@@ -1,6 +1,7 @@
 // @FollowsBlueprint utils-pure-module
 import { type Check, type HookInput, type HookWorld, PASS, type Verdict } from '../check.core.ts';
 import { readPullRequestCall } from '../pull-request-call.core.ts';
+import { AGREED_ENDING } from './session-title-is-the-operators.core.ts';
 import { listToolCalls, readRows, type ToolCall } from '../transcript.core.ts';
 
 const PRODUCT_PATH = /^(?:apps|packages\/shared|infra)\//u;
@@ -12,7 +13,6 @@ const SHA_LENGTH = 40;
 const START_SESSION = /^mcp__(?:claude-code-remote__create|ccd_session__start)_session$/u;
 const CREATE_TRIGGER = 'mcp__claude-code-remote__create_trigger';
 const RENAME_SESSION = 'mcp__claude-code-remote__set_session_title';
-const AGREED_ENDING = /^(?:Feature terminée|Bloqué) : \S/u;
 
 interface Merge {
   readonly number: string;
@@ -77,7 +77,7 @@ function listMissingSteps({ number, later }: Merge, world: HookWorld): string[] 
     !later.some(
       ({ name, input }) => name === RENAME_SESSION && AGREED_ENDING.test(String(input['title'])),
     )
-      ? [`the title « Feature terminée : … » of this session, after #${number} (step 8)`]
+      ? [`the title that ends this session, after #${number} (step 8)`]
       : []),
   ];
 }

@@ -19,7 +19,7 @@ const KAIZEN = kaizen('Run the after-task-kaizen skill on merged PR #7.');
 const CHECK = call('mcp__claude-code-remote__create_trigger', {});
 const rename = (title: string): object =>
   call('mcp__claude-code-remote__set_session_title', { title });
-const RENAME = rename('Feature terminée : x');
+const RENAME = rename('Bloqué : x');
 
 interface Merged {
   readonly answer?: string;
@@ -70,7 +70,7 @@ const block = (...missing: readonly string[]): object => ({
 });
 const NO_KAIZEN = '- the kaizen of #7, in a session of its own (step 5)';
 const NO_CHECK = '- the scheduled success check of #7 (step 6)';
-const NO_TITLE = '- the title « Feature terminée : … » of this session, after #7 (step 8)';
+const NO_TITLE = '- the title that ends this session, after #7 (step 8)';
 
 // @FollowsBlueprint test-pure-unit
 describe('featureIsFinished', () => {
@@ -93,7 +93,6 @@ describe('featureIsFinished', () => {
 
   it('passes once the three steps follow the merge', () => {
     expect(judge([merge(7), KAIZEN, CHECK, RENAME]).verdict).toBe(PASS);
-    expect(judge([merge(7), KAIZEN, CHECK, rename('Bloqué : y')]).verdict).toBe(PASS);
   });
 
   it('counts no step made before the merge', () => {
@@ -142,7 +141,7 @@ describe('featureIsFinished', () => {
     },
   );
 
-  it.each(['Pragma, feature terminée', 'Feature terminée : ', 'Une Feature terminée : x'])(
+  it.each(['Pragma', 'Bloqué : ', 'Un Bloqué : x'])(
     'does not take « %s » for the ending',
     (title) => {
       expect(judge([merge(7), KAIZEN, CHECK, rename(title)]).verdict).toEqual(block(NO_TITLE));
@@ -169,7 +168,7 @@ describe('featureIsFinished', () => {
   });
 
   it('takes no other tool for the check or the title', () => {
-    const note = call('mcp__claude-code-remote__send_later', { title: 'Feature terminée : x' });
+    const note = call('mcp__claude-code-remote__send_later', { title: 'Bloqué : x' });
 
     expect(judge([merge(7), KAIZEN, note]).verdict).toEqual(block(NO_CHECK, NO_TITLE));
   });
