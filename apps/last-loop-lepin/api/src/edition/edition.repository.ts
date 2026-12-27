@@ -117,6 +117,18 @@ export async function didUpdateEditionStatus(
   return updated.length > 0;
 }
 
+export async function didLockEditionWithin(
+  executor: DatabaseExecutor,
+  slug: string,
+): Promise<boolean> {
+  const locked = await executor
+    .select({ slug: editionsTable.slug })
+    .from(editionsTable)
+    .where(eq(editionsTable.slug, slug))
+    .for('update');
+  return locked.length > 0;
+}
+
 // @FollowsBlueprint repository-conditional-claim
 export async function claimEditionInSetup(
   executor: DatabaseExecutor,

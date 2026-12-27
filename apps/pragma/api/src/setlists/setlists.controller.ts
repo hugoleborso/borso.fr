@@ -114,6 +114,7 @@ export function buildSetlistsRouter() {
           now: new Date(),
         });
         if (outcome.kind === 'setlist-not-found') return context.json({ error: 'not-found' }, 404);
+        if (outcome.kind === 'song-not-found') return context.json({ error: outcome.kind }, 404);
         if (outcome.kind === 'not-voting') return context.json({ error: 'not-voting' }, 409);
         if (outcome.kind === 'budget-exhausted') {
           return context.json({ error: 'budget-exhausted', budget: outcome.budget }, 409);
@@ -137,6 +138,7 @@ export function buildSetlistsRouter() {
         const { id } = context.req.valid('param');
         const outcome = await closeVote({ setlistId: id, ...context.req.valid('json') });
         if (outcome.kind === 'setlist-not-found') return context.json({ error: 'not-found' }, 404);
+        if (outcome.kind === 'song-not-found') return context.json({ error: outcome.kind }, 404);
         if (outcome.kind === 'not-voting') return context.json({ error: 'not-voting' }, 409);
         if (outcome.kind === 'no-votes') return context.json({ error: 'no-votes' }, 409);
         return context.json({ ok: true });

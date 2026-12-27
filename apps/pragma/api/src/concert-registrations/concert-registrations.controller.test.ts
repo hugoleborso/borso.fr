@@ -882,6 +882,18 @@ describe('concert registrations controller (back-e2e)', () => {
     expect((await readJson(refused, errorEnvelope)).error).toBe('not-a-concert');
   });
 
+  it('refuses an announcement that changes nothing', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const sessionId = await createConcert(app, cookieHeader);
+    const refused = await jsonRequest(
+      app,
+      `/api/concert-registrations/concerts/${sessionId}/announcement`,
+      { method: 'PATCH', cookieHeader, body: {} },
+    );
+    expect(refused.status).toBe(400);
+    expect(await readJson(refused, errorEnvelope)).toEqual({ error: 'empty-update' });
+  });
+
   it('refuses the announcement of a concert being deleted', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();
     const sessionId = await createConcert(app, cookieHeader);

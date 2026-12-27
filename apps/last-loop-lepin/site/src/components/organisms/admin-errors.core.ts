@@ -120,6 +120,7 @@ export function selectRunnerCreateError(error: unknown): AdminErrorMessage {
   }
   if (isBibTaken(error)) return buildMessage('admin.runners.bib-taken');
   if (readStatus(error) === CONFLICT_STATUS) return buildMessage('admin.runners.slug-taken');
+  if (readStatus(error) === NOT_FOUND_STATUS) return buildMessage('admin.setup.edition-gone');
   return fallbackMessage(error);
 }
 

@@ -6,7 +6,7 @@ import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/writte
 import { masteryOverrideTable } from '../mastery/mastery.schema';
 import { deleteScoreHistoryOfDeletedSong } from '../mastery/mastery.service';
 import { setlistEntryTable } from '../setlists/setlists.schema';
-import { deleteVotesOfDeletedSong } from '../setlists/voting.service';
+import { deleteVotesOfDeletedSong } from '../setlists/vote-deletion.service';
 import { deleteTakesOfDeletedSong } from '../takes/takes.service';
 import { detachTasksOfSongBeingDeleted } from '../tasks/tasks.service';
 import {

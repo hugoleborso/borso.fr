@@ -13,10 +13,13 @@ import {
   SESSION_COOKIE_NAME,
 } from '../../../test/auth-utils';
 import {
+  holdWritesToTable,
+  runSecondWhileFirstWaitsOnHold,
   runWithWritesToTableHeld,
   testDatabase,
   truncateAllTables,
 } from '../../../test/database-utils';
+import { compositionTable } from '../compositions/compositions.schema';
 import { setlistEntryTable, setlistTable, setlistVoteTable } from './setlists.schema';
 
 const boardSchema = z.object({
@@ -436,6 +439,56 @@ describe('setlist voting (back-e2e)', () => {
     );
     expect(board.tallies).toEqual([]);
     expect(await testDatabase().select().from(setlistVoteTable)).toEqual([]);
+  });
+
+  it.each([
+    [
+      'close',
+      'POST' as const,
+      (songId: string) => ({ path: 'close', body: { songIds: [songId] } }),
+    ],
+    [
+      'score',
+      'PUT' as const,
+      (songId: string) => ({ path: `votes/${songId}`, body: { points: 2 } }),
+    ],
+  ])(
+    'refuses a %s naming a song being deleted, and keeps no trace of the song',
+    async (_name, method, describeWrite) => {
+      const { app, cookieHeader } = await buildAuthenticatedApp();
+      const setlistId = await createVotingSetlist(app, cookieHeader, 2);
+      const songId = await createSong(app, cookieHeader, 'Première');
+      await score(app, cookieHeader, setlistId, songId, 3);
+      const { path, body } = describeWrite(songId);
+
+      const [deletion, written] = await runSecondWhileFirstWaitsOnHold(
+        holdWritesToTable(getTableName(compositionTable)),
+        async () =>
+          await jsonRequest(app, `/api/songs/${songId}`, { method: 'DELETE', cookieHeader }),
+        async () =>
+          await jsonRequest(app, `/api/setlists/${setlistId}/${path}`, {
+            method,
+            body,
+            cookieHeader,
+          }),
+      );
+
+      expect([deletion.status, written.status]).toEqual([200, 404]);
+      expect(await written.json()).toEqual({ error: 'song-not-found' });
+      expect(await testDatabase().select().from(setlistEntryTable)).toEqual([]);
+      expect(await testDatabase().select().from(setlistVoteTable)).toEqual([]);
+      expect(await testDatabase().select().from(setlistTable)).toMatchObject([
+        { status: 'voting' },
+      ]);
+    },
+  );
+
+  it('takes the score off a song that is gone without a refusal', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const setlistId = await createVotingSetlist(app, cookieHeader, 2);
+    const songId = await createSong(app, cookieHeader, 'Première');
+    await jsonRequest(app, `/api/songs/${songId}`, { method: 'DELETE', cookieHeader });
+    expect((await score(app, cookieHeader, setlistId, songId, 0)).status).toBe(200);
   });
 
   it('reports when this member last scored, so the deck can mark what arrived after', async () => {

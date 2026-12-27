@@ -183,6 +183,7 @@ export function buildConcertRegistrationsRouter() {
       async (context) => {
         const { sessionId } = context.req.valid('param');
         const changes = context.req.valid('json');
+        if (Object.keys(changes).length === 0) return context.json({ error: 'empty-update' }, 400);
         const outcome = await patchAnnouncement({ sessionId, ...changes });
         if (outcome.kind === 'refused') {
           return context.json({ error: outcome.reason }, STATUS_BY_REFUSAL[outcome.reason]);

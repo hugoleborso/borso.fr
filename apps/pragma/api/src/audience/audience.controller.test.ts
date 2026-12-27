@@ -11,6 +11,7 @@ import {
 } from '../../../test/database-utils';
 import { stubPushService, subscribeDevice } from '../../../test/push-utils';
 import { AUDIENCE_SEARCH_BUDGET, AUDIENCE_WRITE_BUDGET } from './audience-rate-limit.middleware';
+import { setlistEntryTable } from '../setlists/setlists.schema';
 import { votingRoundTable } from './audience.schema';
 import { castVote, openRound, readConcertState, retractVote } from './audience.service';
 
@@ -772,7 +773,9 @@ describe('audience controller (back-e2e)', () => {
     };
     const settle = async () =>
       await readConcertState({ sessionId, ballotToken: null, now: closesAt });
-    return { vote, settle };
+    const deleteSong = async () =>
+      await jsonRequest(app, `/api/songs/${songId}`, { method: 'DELETE', cookieHeader });
+    return { vote, settle, deleteSong };
   }
 
   it('counts a vote still being written when the round settles', async () => {
@@ -803,6 +806,21 @@ describe('audience controller (back-e2e)', () => {
 
     expect(settled?.round?.winningSongId).toBe(vote.songId);
     expect(answer).toEqual({ kind: 'refused', reason: 'round-closed' });
+  });
+
+  it('settles a round whose winner is being deleted, and appends no entry without a song', async () => {
+    const { vote, settle, deleteSong } = await setUpVoteAtTheLastInstant();
+    await castVote(vote);
+
+    const [deletion, settled] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('composition'),
+      deleteSong,
+      settle,
+    );
+
+    expect(deletion.status).toBe(200);
+    expect(settled?.round?.winningSongId).toBe(vote.songId);
+    expect(await testDatabase().select().from(setlistEntryTable)).toEqual([]);
   });
 
   it('settles a round nobody voted in as blank at the next read, and appends nothing', async () => {

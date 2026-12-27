@@ -21,9 +21,9 @@ import {
   type WriteOutcome,
 } from './voting.core';
 import type { DatabaseExecutor } from '../database/client';
+import { didClaimSongWithin } from '../songs/songs.service';
+import { didClaimEverySongWithin } from './setlist-entry.service';
 import {
-  deleteVotesOfMember,
-  deleteVotesOfSong,
   deleteVoteWithin,
   listAllVotes,
   listVotesOfMember,
@@ -36,20 +36,6 @@ import {
   type VoteRow,
 } from './voting.repository';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-
-export async function deleteVotesOfDeletedMember(
-  executor: DatabaseExecutor,
-  memberId: string,
-): Promise<void> {
-  await deleteVotesOfMember(executor, memberId);
-}
-
-export async function deleteVotesOfDeletedSong(
-  executor: DatabaseExecutor,
-  songId: string,
-): Promise<void> {
-  await deleteVotesOfSong(executor, songId);
-}
 
 // @FollowsBlueprint service-passthrough
 export async function getAllVotes(): Promise<VoteRow[]> {
@@ -120,6 +106,7 @@ const STATUS_OUTCOME_BY_WRITE: Readonly<Record<WriteOutcome, VoteStatusOutcome>>
 export type ScoreOutcome =
   | { kind: 'ok'; budget: VoteBudget }
   | { kind: 'setlist-not-found' }
+  | { kind: 'song-not-found' }
   | { kind: 'not-voting' }
   | { kind: 'budget-exhausted'; budget: VoteBudget };
 
@@ -155,20 +142,23 @@ export async function scoreSong(params: SongScore): Promise<ScoreOutcome> {
     if (verdict.kind === 'budget-exhausted') {
       return { kind: 'budget-exhausted', budget: verdict.budget };
     }
-    const write = WRITE_BY_INTENT[selectScoreWriteIntent(params.points)];
-    await write(executor, params);
+    const didWrite = WRITE_BY_INTENT[selectScoreWriteIntent(params.points)];
+    if (!(await didWrite(executor, params))) return { kind: 'song-not-found' };
     return { kind: 'ok', budget: verdict.budget };
   });
 }
 
 const WRITE_BY_INTENT: Readonly<
-  Record<ScoreWriteIntent, (executor: DatabaseExecutor, score: SongScore) => Promise<void>>
+  Record<ScoreWriteIntent, (executor: DatabaseExecutor, score: SongScore) => Promise<boolean>>
 > = {
   remove: async (executor, { setlistId, memberId, songId }) => {
     await deleteVoteWithin(executor, setlistId, memberId, songId);
+    return true;
   },
   store: async (executor, { now, ...vote }) => {
+    if (!(await didClaimSongWithin(executor, vote.songId))) return false;
     await upsertVoteWithin(executor, { ...vote, updatedAt: now });
+    return true;
   },
 };
 
@@ -191,6 +181,7 @@ export async function readClosingProposal(setlistId: string): Promise<ProposalOu
 export type CloseOutcome =
   | { kind: 'ok' }
   | { kind: 'setlist-not-found' }
+  | { kind: 'song-not-found' }
   | { kind: 'not-voting' }
   | { kind: 'no-votes' };
 
@@ -206,6 +197,9 @@ export async function closeVote(params: {
     if (resolveSetlistStatus(setlist.status) !== SETLIST_VOTING) return { kind: 'not-voting' };
     const scored = tally(await listVotesOfSetlistWithin(executor, params.setlistId));
     if (scored.length === 0) return { kind: 'no-votes' };
+    if (!(await didClaimEverySongWithin(executor, params.songIds))) {
+      return { kind: 'song-not-found' };
+    }
     const proposed = params.songIds.map((songId, position) => ({
       id: params.entryIds?.[position],
       songId,

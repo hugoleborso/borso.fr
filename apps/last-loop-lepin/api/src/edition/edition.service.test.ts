@@ -220,6 +220,22 @@ describe('edition.service', () => {
     expect(await getAllEditions()).toEqual([]);
   });
 
+  it('refuses a runner added to an edition being deleted, and keeps no runner', async () => {
+    const slug = 'lepin-svc-runner-late';
+    await createEdition(input(slug));
+
+    const [removed, added] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('runners'),
+      async () => await settle(removeSetupEdition(slug)),
+      async () =>
+        await settle(createRunner({ editionSlug: slug, slug: 'alice', displayName: 'Alice' })),
+    );
+
+    expect(removed.status).toBe('fulfilled');
+    expect(added).toMatchObject({ reason: expect.any(EditionNotFoundError) });
+    expect(await listRunners(slug)).toEqual([]);
+  });
+
   it.each([
     ['delete', async (slug: string) => await removeSetupEdition(slug)],
     [

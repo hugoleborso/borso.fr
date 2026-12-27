@@ -19,8 +19,8 @@ export function countConfirmedChanges(): ConfirmedChanges {
 
 export function forgetEtag(queryClient: QueryClient, queryKey: QueryKey): void {
   const query = queryClient.getQueryCache().find<KeptList<unknown>>({ queryKey, exact: true });
-  const kept = query?.state.data;
-  if (kept !== undefined) query?.setState({ data: { ...kept, etag: null } });
+  if (query?.state.data === undefined) return;
+  query.setState({ data: { ...query.state.data, etag: null } });
 }
 
 export async function readFromNow(queryClient: QueryClient, lists: QueryFilters): Promise<void> {

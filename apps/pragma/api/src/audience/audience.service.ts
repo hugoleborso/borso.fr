@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { findSessionById } from '../sessions/sessions.service';
 import {
-  appendSongToClaimedSetlistWithin,
+  appendSongUnlessGoneWithin,
   didClaimSetlistWithin,
   findOrCreateAudienceChoiceSetlist,
   getManualSetlistSongIdsOfSession,
@@ -158,7 +158,7 @@ async function settleIfDue(round: VotingRoundRow, now: Date): Promise<void> {
       'audience.winning_song_id': winningSongId,
     });
     if (winningSongId === null) return;
-    await appendSongToClaimedSetlistWithin(executor, setlist.id, winningSongId);
+    await appendSongUnlessGoneWithin(executor, setlist.id, winningSongId);
   });
 }
 

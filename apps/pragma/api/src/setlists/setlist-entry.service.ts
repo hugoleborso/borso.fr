@@ -42,7 +42,7 @@ type AppendOutcome =
   | ({ readonly kind: 'ok' } & AppendedEntries)
   | { readonly kind: 'not-found' | 'song-not-found' | 'id-taken' };
 
-async function didClaimEverySongWithin(
+export async function didClaimEverySongWithin(
   executor: DatabaseExecutor,
   songIds: readonly string[],
 ): Promise<boolean> {

@@ -98,6 +98,10 @@ describe('selectRunnerCreateError', () => {
     expect(selectRunnerCreateError(new ApiError(409, null)).key).toBe('admin.runners.slug-taken');
   });
 
+  it('explains that the edition of the runner was deleted meanwhile', () => {
+    expect(selectRunnerCreateError(new ApiError(404, null)).key).toBe('admin.setup.edition-gone');
+  });
+
   it('names a bib another runner of the edition holds', () => {
     expect(selectRunnerCreateError(new ApiError(409, { reason: 'bib-taken' })).key).toBe(
       'admin.runners.bib-taken',

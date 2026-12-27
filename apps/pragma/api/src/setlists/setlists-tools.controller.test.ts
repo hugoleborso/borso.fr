@@ -3,7 +3,12 @@ import { eq } from 'drizzle-orm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 import { jsonRequest } from '../../../test/auth-utils';
-import { testDatabase, truncateAllTables } from '../../../test/database-utils';
+import {
+  holdWritesToTable,
+  runSecondWhileFirstWaitsOnHold,
+  testDatabase,
+  truncateAllTables,
+} from '../../../test/database-utils';
 import {
   type AssistantBand,
   callTool,
@@ -327,6 +332,25 @@ describe('setlists tools (back-e2e)', () => {
       emptyReorder: { isError: true, body: { error: 'empty-update' } },
       missingReorder: { isError: true, body: { error: 'entry-not-found', reference: unknownId } },
     });
+  });
+
+  it('names the setlist it created when one of its songs is being deleted', async () => {
+    const band = await prepareAssistantBand();
+    const songId = await createSong(band, 'Creep');
+
+    const [, refused] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('composition'),
+      async () => await callTool(band.assistant, 'delete', { kind: 'song', id: songId }),
+      async () =>
+        await callTool(band.assistant, 'save_setlist', { name: 'Saturday', songs: [songId] }),
+    );
+
+    const [setlist] = await testDatabase().select().from(setlistTable);
+    expect(refused).toEqual({
+      isError: true,
+      body: { error: 'song-not-found', setlistId: setlist?.id },
+    });
+    expect(await testDatabase().select().from(setlistEntryTable)).toEqual([]);
   });
 
   it('pushes each setlist change to the other members only', async () => {

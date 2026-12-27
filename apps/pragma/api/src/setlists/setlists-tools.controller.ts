@@ -60,9 +60,10 @@ async function runSetlistCreate(creation: SetlistCreation, actor: ToolActor): Pr
   if (outcome.kind === 'session-not-found') {
     return { kind: 'refused', body: { error: 'session-not-found' } };
   }
-  const filled = await addEntriesWithoutNotice(outcome.setlist.id, { songIds });
-  if (filled.kind !== 'ok') return { kind: 'refused', body: { error: filled.kind } };
-  return { kind: 'answered', body: { id: outcome.setlist.id, songs: songIds.length } };
+  const setlistId = outcome.setlist.id;
+  const filled = await addEntriesWithoutNotice(setlistId, { songIds });
+  if (filled.kind !== 'ok') return { kind: 'refused', body: { error: filled.kind, setlistId } };
+  return { kind: 'answered', body: { id: setlistId, songs: songIds.length } };
 }
 
 async function runSetlistRename(

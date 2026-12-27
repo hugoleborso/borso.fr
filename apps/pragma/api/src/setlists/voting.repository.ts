@@ -96,12 +96,23 @@ export async function deleteVoteWithin(
 export async function deleteVotesOfMember(
   executor: DatabaseExecutor,
   memberId: string,
-): Promise<void> {
-  await executor.delete(setlistVoteTable).where(eq(setlistVoteTable.memberId, memberId));
+): Promise<number> {
+  const deleted = await executor
+    .delete(setlistVoteTable)
+    .where(eq(setlistVoteTable.memberId, memberId))
+    .returning({ songId: setlistVoteTable.songId });
+  return deleted.length;
 }
 
-export async function deleteVotesOfSong(executor: DatabaseExecutor, songId: string): Promise<void> {
-  await executor.delete(setlistVoteTable).where(eq(setlistVoteTable.songId, songId));
+export async function deleteVotesOfSong(
+  executor: DatabaseExecutor,
+  songId: string,
+): Promise<number> {
+  const deleted = await executor
+    .delete(setlistVoteTable)
+    .where(eq(setlistVoteTable.songId, songId))
+    .returning({ songId: setlistVoteTable.songId });
+  return deleted.length;
 }
 
 interface ProposedEntry {

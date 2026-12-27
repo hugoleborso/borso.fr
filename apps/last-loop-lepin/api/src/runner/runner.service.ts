@@ -1,5 +1,6 @@
 import { selectFirstBib, selectLastBib } from '@domain/registration-limits.core';
 import type { DatabaseExecutor } from '../database/client';
+import { requireEditionWithin } from '../edition/edition.service';
 import { listEditionPunches } from '../punch/punch.service';
 import type { LoopPunch } from '../punch/punch.types';
 import { type RunnerDto, toRunnerDto } from './runner.dto.utils';
@@ -22,6 +23,7 @@ import {
 import type { ConfirmedRunner, Runner, RunnerKind, RunnerParticipation } from './runner.types';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
+export { EditionNotFoundError } from '../edition/edition.service';
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
 export { BIB_TAKEN_REASON } from '@domain/runner-limits.core';
 
@@ -69,6 +71,7 @@ export async function createRunner(input: CreateRunnerInput): Promise<Runner> {
     bib: input.bib ?? null,
   };
   await runInOneTransaction(async (executor) => {
+    await requireEditionWithin(executor, input.editionSlug);
     if (!(await didInsertRunner(executor, runner))) {
       throw new RunnerAlreadyExistsError(
         `runner "${input.slug}" already in edition "${input.editionSlug}"`,

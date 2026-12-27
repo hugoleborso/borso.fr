@@ -17,6 +17,8 @@ Held by: `edition.service.test.ts` › createEdition answers EditionAlreadyExist
 Held by: `edition.service.test.ts` › removeSetupEdition refuses an edition that has already started
 - An edition being deleted can no longer be started.
 Held by: `edition.service.test.ts` › refuses to start an edition while it is being deleted
+- A runner added to an edition being deleted is refused, and none is kept.
+Held by: `edition.service.test.ts` › refuses a runner added to an edition being deleted, and keeps no runner
 - An edition being started can no longer be deleted or changed.
 Held by: `edition.service.test.ts` › refuses to %s an edition while it is being started
 - A change that names no track keeps the track another organiser uploads at the

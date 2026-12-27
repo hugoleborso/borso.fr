@@ -39,6 +39,8 @@ Held by: `setlists.controller.test.ts` › applies an order to a setlist whose s
 - An append and a reorder landing at the same moment still leave every entry
   a position of its own.
 Held by: `setlists.controller.test.ts` › keeps positions distinct when an append and a reorder land at the same moment
+- An entry that names a song that is gone is refused, and writes nothing.
+Held by: `setlist-entry.service.test.ts` › refuses a song that is gone whichever way it comes in, and writes nothing
 - An entry written while its setlist is deleted is refused, and leaves
   nothing behind.
 Held by: `setlists.controller.test.ts` › refuses an entry for a setlist deleted while the entry was being written
@@ -77,6 +79,9 @@ Held by: `voting.controller.test.ts` › deletes the votes of a song with the so
 - A score that would pass the budget of its member is refused, even when two
   devices score at the same moment.
 Held by: `voting.controller.test.ts` › refuses one of two scores sent at the same moment that pass the budget together
+- A score or a close naming a song being deleted is refused, and leaves nothing
+  behind.
+Held by: `voting.controller.test.ts` › refuses a %s naming a song being deleted, and keeps no trace of the song
 - A vote closes once. Of two closes sent at the same moment, one applies whole
   and the other is refused.
 Held by: `voting.controller.test.ts` › applies one of two closes sent at the same moment, and refuses the other

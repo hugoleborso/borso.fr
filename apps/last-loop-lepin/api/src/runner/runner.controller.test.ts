@@ -101,6 +101,22 @@ describe('runner controller', () => {
     expect(conflictSchema.parse(await second.json()).reason).toBe('bib-taken');
   });
 
+  it('returns 404 when the edition of the new runner is gone', async () => {
+    const cookie = await adminCookie();
+    const refused = await app.request('/api/admin/runners', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify({
+        editionSlug: 'lepin-gone',
+        slug: 'joan',
+        displayName: 'Joan',
+        bib: 3,
+      }),
+    });
+    expect(refused.status).toBe(404);
+    expect(await refused.json()).toEqual({ error: 'edition-not-found' });
+  });
+
   it('requires admin cookie for write endpoints but not for read', async () => {
     const noCookieWrite = await app.request('/api/admin/runners', {
       method: 'POST',

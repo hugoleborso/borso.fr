@@ -8,6 +8,7 @@ import { clearEditionRoster } from '../runner/runner.service';
 import {
   claimEditionInSetup,
   deleteEdition,
+  didLockEditionWithin,
   didUpdateEditionStatus,
   findEditionBySlug,
   didInsertEdition,
@@ -223,6 +224,15 @@ function buildReplacedEdition(
             startLatLng: newTrack.startLatLng,
           },
   };
+}
+
+export async function requireEditionWithin(
+  executor: DatabaseExecutor,
+  slug: string,
+): Promise<void> {
+  if (!(await didLockEditionWithin(executor, slug))) {
+    throw new EditionNotFoundError(`edition "${slug}" not found`);
+  }
 }
 
 async function claimSetupEdition(executor: DatabaseExecutor, slug: string): Promise<RaceEdition> {
