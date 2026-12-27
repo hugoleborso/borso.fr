@@ -85,8 +85,8 @@ function isPlayedByHand(record: ActionRecord): boolean {
   return record.actor.kind === 'seat';
 }
 
-function isSeatTakenBack(record: ActionRecord): boolean {
-  return record.action.type === 'seat-resumed';
+export function findLastMove(records: readonly ActionRecord[]): ActionRecord | undefined {
+  return records.findLast((record) => record.action.type !== 'seat-resumed');
 }
 
 function computeBotMoment(
@@ -95,10 +95,10 @@ function computeBotMoment(
   last: ActionRecord,
   seat: SeatIndex,
 ): number {
-  const isRush = state.phase === 'rush-live';
-  const paced = records.findLast(
-    (record) => !isSeatTakenBack(record) && !(isRush && isPlayedByHand(record)),
-  );
+  const paced =
+    state.phase === 'rush-live'
+      ? findLastMove(records.filter((record) => !isPlayedByHand(record)))
+      : last;
   return Math.max(computeRestedAt(state, paced ?? last), ...listOfferMoments(state, records, seat));
 }
 
@@ -108,7 +108,7 @@ export function selectBotMoment(
   records: readonly ActionRecord[],
   seat: SeatIndex,
 ): string | null {
-  const last = records.at(-1);
+  const last = findLastMove(records);
   return last === undefined
     ? null
     : new Date(computeBotMoment(state, records, last, seat)).toISOString();
@@ -152,7 +152,7 @@ export function didPlayersSeeTheLastMove(
   entry: Entry,
   moment: string,
 ): boolean {
-  const last = records.at(-1);
+  const last = findLastMove(records);
   if (last === undefined) return false;
   return (
     Date.parse(moment) >= computeBotMoment(state, records, last, bot) ||

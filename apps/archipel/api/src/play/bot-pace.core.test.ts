@@ -98,6 +98,10 @@ describe('selectBotMoment', () => {
     expect(selectBotMoment(newTurn, turnEnded, 2)).toBe(shift(BOT_REST_BETWEEN_TURNS_MILLISECONDS));
     const rushed = [recordOf(BOT, ROAD), recordOf(CLOCK, resumed, 1000)];
     expect(selectBotMoment(makeRushGame(), rushed, 2)).toBe(shift(BOT_REST_MILLISECONDS));
+    const entry: Action = { type: 'discard', cards: { wood: 4 } };
+    const owed = owing([{ kind: 'discard', seat: 2, count: 4, cause: 'seven' }]);
+    const discarded = [recordOf(BOT, entry), recordOf(CLOCK, resumed)];
+    expect(didPlayersSeeTheLastMove(owed, discarded, 2, entry, shift(0))).toBe(true);
   });
 
   it('still rests before answering an offer a player just made in a rush', () => {

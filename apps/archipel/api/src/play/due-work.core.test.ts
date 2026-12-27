@@ -327,6 +327,13 @@ describe('selectDueWork', () => {
       action: { type: 'answer-trade', offer: 4, answer: { kind: 'refuse' } },
     });
     expect(selectDueWork(state, context({ records }))).toStrictEqual([{ kind: 'bot', seat: 2 }]);
+    const seatTakenBack = playedAt(MOMENT, {
+      actor: { kind: 'clock' },
+      action: { type: 'seat-resumed', seat: 1 },
+    });
+    expect(
+      selectDueWork(state, context({ records: [...records, ...seatTakenBack] })),
+    ).toStrictEqual([{ kind: 'bot', seat: 2 }]);
     expect(listScheduledDeadlines(state, [], records)).toStrictEqual([
       { kind: 'bot-due', seat: 2, at: shift(MOMENT, BOT_REST_MILLISECONDS) },
     ]);
