@@ -32,7 +32,7 @@ const ALLOWED_METHODS_HEADER = { Allow: 'POST' };
 const DELETION_TOOL = defineDeletionTool({
   name: 'delete',
   description:
-    'Delete one bar, gear_item, improvement, session, setlist, song, take or task, by id (or name). Irreversible: confirm with the user first.',
+    'Delete one thing of `kind`, by id (or name). Irreversible: confirm with the user first.',
   kinds: ['bar', 'gear_item', 'improvement', 'session', 'setlist', 'song', 'take', 'task'],
   deletions: {
     bar: BAR_DELETION,

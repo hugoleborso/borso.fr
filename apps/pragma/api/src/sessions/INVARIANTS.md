@@ -14,3 +14,9 @@ Held by: `sessions.controller.test.ts` › keeps a practice and drops the concer
 - A practice never prepares a concert that does not exist, even one deleted
   while the practice is written.
 Held by: `sessions.controller.test.ts` › never leaves a practice preparing a concert deleted while the link was written
+- When two members type over one field of one session they both saw, the later one is
+  refused and its author is told. The stored value stays as it is.
+Held by: `test/two-changes-to-one-row.test.ts` › refuses the later of two changes of one field, whichever arrives first, and leaves the stored value
+- Two members who change two different fields of one session both keep their change,
+  whichever arrives first.
+Held by: `test/two-changes-to-one-row.test.ts` › keeps both changes of two different fields of $route, whichever arrives first

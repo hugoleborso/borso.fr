@@ -882,6 +882,21 @@ describe('concert registrations controller (back-e2e)', () => {
     expect((await readJson(refused, errorEnvelope)).error).toBe('not-a-concert');
   });
 
+  it('refuses an announcement change that names no field, or only what its author saw', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const sessionId = await createConcert(app, cookieHeader);
+    const path = `/api/concert-registrations/concerts/${sessionId}/announcement`;
+
+    const empty = await jsonRequest(app, path, { method: 'PATCH', cookieHeader, body: {} });
+    const seenOnly = await jsonRequest(app, path, {
+      method: 'PATCH',
+      cookieHeader,
+      body: { seen: { message: null } },
+    });
+
+    expect([empty.status, seenOnly.status]).toEqual([400, 400]);
+  });
+
   it('sets a prize with its icon, shows it on the public list, clears it, and refuses an unknown icon', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();
     const sessionId = await createConcert(app, cookieHeader);

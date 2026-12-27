@@ -89,7 +89,7 @@ export async function renameLane(
   input: SketchLaneRenameInput,
 ): Promise<SketchLaneOutcome> {
   addWideEventFields({ 'composition.id': compositionId, 'sketch_lane.id': laneId });
-  const lane = await findRenamedLane(compositionId, laneId, input.name);
+  const lane = await findRenamedLane(compositionId, laneId, input);
   if (lane === null) return refuse('lane-not-found');
   return { kind: 'ok', lane };
 }

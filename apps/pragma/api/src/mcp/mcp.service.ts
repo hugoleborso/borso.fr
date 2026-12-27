@@ -110,3 +110,13 @@ export function parseToolFields<Schema extends z.ZodType>(
   if (checkedFields.success) return checkedFields.data;
   return refuseTool(describeInvalidFields(checkedFields.error.issues));
 }
+
+export async function buildSeenUpdate<Schema extends z.ZodType>(
+  seen: unknown,
+  schema: Schema,
+  build: (fields: z.output<Schema>) => Promise<object> | object,
+): Promise<Record<string, unknown> | undefined> {
+  if (seen === undefined) return undefined;
+  const built = await build(parseToolFields(schema, seen));
+  return Object.fromEntries(Object.entries(built).filter(([, value]) => value !== undefined));
+}

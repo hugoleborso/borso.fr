@@ -1,9 +1,12 @@
+import type { z } from 'zod';
 import {
   taskCreateFieldsSchema,
   taskListToolInputSchema,
   taskSaveToolInputSchema,
+  taskSeenToolInputSchema,
 } from './tasks.schema';
 import {
+  buildSeenUpdate,
   confirmUpdate,
   createTask,
   defineDeletion,
@@ -16,6 +19,8 @@ import {
   resolveTaskId,
   resolveTaskLinks,
 } from './tasks.service';
+
+type TaskToolFields = z.output<typeof taskSeenToolInputSchema>;
 
 const TASK_PAGE_SIZE = 30;
 
@@ -39,10 +44,10 @@ export const TASK_TOOLS = [
   defineTool({
     name: 'save_task',
     description:
-      'Add a task (`title` required), or, with `task` (title or id), change only the fields given. `assignee` is a name or `me`, `song` a title; null clears either.',
+      'Add a task (`title` required) or, with `task` (title or id), change the fields given. `assignee`: a name or `me`; `song`: a title; null clears either.',
     routes: ['POST /api/tasks', 'PUT /api/tasks/:id'],
     inputSchema: taskSaveToolInputSchema,
-    run: async ({ task, assignee, song, ...fields }, actor) => {
+    run: async ({ task, assignee, song, seen, ...fields }, actor) => {
       if (task === undefined) {
         const input = parseToolFields(taskCreateFieldsSchema, fields);
         const links = await resolveTaskLinks({ assignee, song }, actor.memberId);
@@ -51,11 +56,13 @@ export const TASK_TOOLS = [
         return { kind: 'answered', body: { id: outcome.task.id } };
       }
       const id = await resolveTaskId(task);
-      const update = {
-        ...fields,
-        ...(await resolveTaskLinks({ assignee, song }, actor.memberId)),
-      };
-      const outcome = await patchTask(id, update);
+      const build = async ({ assignee: member, song: title, ...plain }: TaskToolFields) => ({
+        ...plain,
+        ...(await resolveTaskLinks({ assignee: member, song: title }, actor.memberId)),
+      });
+      const update = await build({ assignee, song, ...fields });
+      const seenUpdate = await buildSeenUpdate(seen, taskSeenToolInputSchema, build);
+      const outcome = await patchTask(id, { ...update, seen: seenUpdate });
       if (outcome.kind === 'empty') return { kind: 'refused', body: { error: 'empty-update' } };
       if (outcome.kind !== 'ok') return { kind: 'refused', body: { error: outcome.kind } };
       return { kind: 'answered', body: confirmUpdate(id, update) };

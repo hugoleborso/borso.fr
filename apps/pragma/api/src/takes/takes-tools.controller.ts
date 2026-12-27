@@ -23,7 +23,7 @@ const TAKE_PAGE_SIZE = 10;
 export const TAKE_TOOLS = [
   defineTool({
     name: 'list_takes',
-    description: 'List the takes of a song (title or id), newest first, with comment counts.',
+    description: 'List the takes of a song (title or id), newest first.',
     routes: ['GET /api/takes'],
     inputSchema: takeListToolInputSchema,
     run: async ({ song, limit, cursor }) => {
@@ -49,7 +49,7 @@ export const TAKE_TOOLS = [
   defineTool({
     name: 'request_take_upload',
     description:
-      'Step 1 of adding a take from an audio file: pick a new UUID `takeId`; answers a presigned `uploadUrl`. PUT the file there with the same Content-Type and Content-Length before `expiresAt`, then call `create_take` with that id, `songId` and `objectKey`.',
+      'Step 1 to add a take from an audio file: pick a new UUID `takeId`; answers a presigned `uploadUrl`. PUT the file there, same Content-Type and Content-Length, before `expiresAt`, then call `create_take` with that id, `songId` and `objectKey`.',
     routes: ['POST /api/takes/sign'],
     inputSchema: takeSignToolInputSchema,
     run: async ({ song, ...input }, actor) => {
@@ -72,7 +72,7 @@ export const TAKE_TOOLS = [
   defineTool({
     name: 'create_take',
     description:
-      'Step 2, once uploaded: record the take on the song, and on `sessionId` if given; `source` is `upload` and `queued` false. The band is notified.',
+      'Step 2, once uploaded: record the take on the song, and on `sessionId` if given; `source` is `upload`, `queued` false. Band notified.',
     routes: ['POST /api/takes'],
     inputSchema: takeCreateSchema,
     run: async (input, actor) => {

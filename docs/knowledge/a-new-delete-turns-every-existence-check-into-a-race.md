@@ -39,6 +39,14 @@ The kaizen of PR #473 found the same gap in `todo.add`, which took a
 `commitmentSlug` without checking that the commitment exists. It now reads the
 commitment with the same lock and answers `commitment-not-found`.
 
+PR #604 met it again in mois-des-darons. A member declared a task done at the
+instant its author deleted it: the declaration answered 201 with 37 points, the
+deletion 204, and the success pointed to no task. The declaration now locks the
+task row first (`apps/mois-des-darons/api/src/successes/successes.service.ts`).
+This entry existed and was not printed, because a script had written the
+repository file
+([dantotsu](../dantotsus/the-script-that-changed-files-no-trigger-saw.md)).
+
 PR #478 found the same race in pragma, through an agent writing a test for a
 restored rule. A fan amending a concert registration picked a song to hear,
 and a member removed the registration during the save. The fan got 404, and

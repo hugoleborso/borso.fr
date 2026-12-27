@@ -6,6 +6,7 @@ import { PageHeader } from '../components/molecules/PageHeader';
 import { findVersionToDecide } from '../components/organisms/board-actions.core';
 import {
   type BoardVersion,
+  type OpenedBoard,
   canCompose,
   findOpenedBoard,
   getVersionAddressName,
@@ -26,7 +27,12 @@ export function BoardsPage({ member, competition }: ScreenPageProps) {
   const { boardId, boardVersion, componentId } = place;
   const boards = useBoards();
   const [decisionFailure, setDecisionFailure] = useState<unknown>(null);
-  const opened = findOpenedBoard(boards.data?.boards ?? [], boardId, boardVersion);
+  const [lastShown, setLastShown] = useState<Pick<OpenedBoard, 'id' | 'version'> | null>(null);
+  const isStillOpen = lastShown?.id === boardId;
+  const askedVersion = isStillOpen ? getVersionAddressName(lastShown.version) : boardVersion;
+  const opened = findOpenedBoard(boards.data?.boards ?? [], boardId, askedVersion);
+  const hasMoved = opened?.id !== lastShown?.id || opened?.version !== lastShown?.version;
+  if (hasMoved) setLastShown(opened);
 
   if (boardId !== null && boards.data === undefined) {
     return boards.isError ? <LoadFailure onRetry={() => void boards.refetch()} /> : null;
@@ -41,6 +47,7 @@ export function BoardsPage({ member, competition }: ScreenPageProps) {
       board: opened,
       now: competition.now,
       onVersionChange: (version: BoardVersion) => {
+        setLastShown({ id: opened.id, version });
         replaceWith({ ...place, boardVersion: getVersionAddressName(version) });
       },
       onBack: closeBoard,

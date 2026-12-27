@@ -1,6 +1,7 @@
 import { readCredentialOfMember } from '../auth/credentials.service';
 import { listCalendarFeeds } from '../calendar-feeds/calendar-feeds.service';
 import type { CalendarFeedSummary } from '../calendar-feeds/calendar-feeds.types';
+import type { SeenValues } from '../helpers/persistence/seen-change.core';
 import { getMembersSortedByFirstName, patchMember } from '../members/members.service';
 import { confirmUpdate, type ToolActor } from '../mcp/mcp.service';
 import { projectStreaksForTool } from '../streaks/streaks.core';
@@ -18,6 +19,12 @@ export {
   renamePasskey,
   startPasskeyRegistration,
 } from '../auth/passkey.service';
+
+interface ContactChanges {
+  readonly phone?: string | null | undefined;
+  readonly email?: string | null | undefined;
+  readonly seen?: SeenValues | undefined;
+}
 
 export interface SignedInMember {
   readonly memberId: string;
@@ -65,7 +72,7 @@ export async function readSignedInMemberOnOpening(
 
 export async function saveOwnContactDetails(
   memberId: string,
-  contact: { phone?: string | null; email?: string | null },
+  contact: ContactChanges,
 ): Promise<{ kind: 'ok'; member: SignedInMember } | { kind: 'empty' } | { kind: 'not-found' }> {
   const outcome = await patchMember(memberId, contact);
   if (outcome.kind !== 'ok') return outcome;
@@ -75,11 +82,6 @@ export async function saveOwnContactDetails(
 }
 
 export { defineTool } from '../mcp/mcp.service';
-
-interface ContactChanges {
-  readonly phone?: string | null;
-  readonly email?: string | null;
-}
 
 export type MeToolUpdateOutcome =
   | {
@@ -104,7 +106,8 @@ export async function updateMeForTool(
   actor: ToolActor,
   contact: ContactChanges,
 ): Promise<MeToolUpdateOutcome> {
-  const { updated } = confirmUpdate(actor.memberId, contact);
+  const { seen: _seen, ...changed } = contact;
+  const { updated } = confirmUpdate(actor.memberId, changed);
   addWideEventFields({ 'me.changed': updated });
   if (updated.length === 0) return { kind: 'refused', error: 'empty-update' };
   const saved = await saveOwnContactDetails(actor.memberId, contact);

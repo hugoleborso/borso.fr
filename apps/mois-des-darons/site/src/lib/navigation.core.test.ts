@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  findScreenBelow,
   composePlaceAddress,
   isConsentQuery,
-  isOpenedInPlace,
-  isOpenedTaskMissing,
+  isOpenedMissing,
   openScreen,
   parsePlace,
   selectRailScreen,
@@ -140,22 +140,30 @@ describe('selectRailScreen', () => {
   });
 });
 
-describe('isOpenedInPlace', () => {
-  it('knows the history entry a tap in a list made', () => {
-    expect(isOpenedInPlace({ isOpenedInPlace: true })).toBe(true);
-    expect([null, undefined, 'x', {}].map(isOpenedInPlace)).toEqual([false, false, false, false]);
+describe('findScreenBelow', () => {
+  it('names the screen a tap opened something over, and none for any other entry', () => {
+    expect(findScreenBelow({ above: 'boards' })).toBe('boards');
+    expect([null, undefined, 'x', {}, { above: 'x' }].map(findScreenBelow)).toEqual(
+      Array.from({ length: 5 }, () => null),
+    );
   });
 });
 
-describe('isOpenedTaskMissing', () => {
-  it('knows a task opened in the list that the list no longer holds', () => {
-    const place = { ...openScreen('tasks'), taskId: 'gone' };
-    expect(isOpenedTaskMissing(place, ['kept'])).toBe(true);
-    expect(isOpenedTaskMissing(place, ['kept', 'gone'])).toBe(false);
-  });
+describe('isOpenedMissing', () => {
+  it.each([
+    ['tasks', 'taskId'],
+    ['boards', 'boardId'],
+  ] as const)(
+    'knows what was opened in the list of %s that the list no longer holds',
+    (list, field) => {
+      const place = { ...openScreen(list), [field]: 'gone' };
+      expect(isOpenedMissing(place, list, ['kept'])).toBe(true);
+      expect(isOpenedMissing(place, list, ['kept', 'gone'])).toBe(false);
+    },
+  );
 
-  it('leaves alone the list without an opened task, and a task picked on another screen', () => {
-    expect(isOpenedTaskMissing(openScreen('tasks'), [])).toBe(false);
-    expect(isOpenedTaskMissing({ ...openScreen('declare'), taskId: 'gone' }, [])).toBe(false);
+  it('leaves alone a list with nothing opened, and a task picked on another screen', () => {
+    expect(isOpenedMissing(openScreen('tasks'), 'tasks', [])).toBe(false);
+    expect(isOpenedMissing({ ...openScreen('declare'), taskId: 'gone' }, 'tasks', [])).toBe(false);
   });
 });

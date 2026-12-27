@@ -7,6 +7,8 @@ import {
 } from '@domain/take-upload.core';
 import { index, integer, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+
 import { isAtMostOneTakeFilterNamed } from './takes.core';
 import { pageInputShape, referenceSchema } from '../mcp/tool-input.schema';
 
@@ -91,7 +93,11 @@ export const takeCommentCreateSchema = z
   .strict();
 
 const takeCommentChangesSchema = z
-  .object({ body: commentBodySchema.optional(), atSeconds: momentSchema.optional() })
+  .object({
+    body: commentBodySchema.optional(),
+    atSeconds: momentSchema.optional(),
+    seen: seenValuesSchema.optional(),
+  })
   .strict();
 
 export const takeCommentUpdateSchema = takeCommentChangesSchema.refine(

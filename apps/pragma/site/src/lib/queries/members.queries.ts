@@ -104,7 +104,14 @@ export function useAssignMemberInstruments() {
         }
         for (const instrumentId of added) memberInstruments.insert({ memberId, instrumentId });
       },
-      assignment,
+      {
+        ...assignment,
+        seen: {
+          instrumentIdsSeen: memberInstruments.toArray
+            .filter((played) => played.memberId === assignment.memberId)
+            .map((played) => played.instrumentId),
+        },
+      },
     ),
   );
 }

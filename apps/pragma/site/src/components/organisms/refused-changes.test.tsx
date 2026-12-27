@@ -12,6 +12,7 @@ import {
   flushTasks,
   jsonResponse,
 } from '../../lib/queries/queries.test-utils';
+import { useSongsList, useUpdateSong } from '../../lib/queries/songs.queries';
 import { useUpdateTask } from '../../lib/queries/tasks.queries';
 import { FailureSentence } from '../molecules/FailureSentence';
 import { Sheet } from '../molecules/Sheet';
@@ -28,6 +29,26 @@ const TASKS = ['task-1', 'task-2'].map((id) => ({
   dueDate: null,
 }));
 const REFUSED = 'The server refused a change.';
+const TRACKS = ['1', '2'].map((deezerTrackId) => ({
+  deezerTrackId,
+  deezerAlbumId: null,
+  title: `Track ${deezerTrackId}`,
+  artist: 'Volt',
+  durationSeconds: 200,
+  isrcs: [],
+  spotifyTrackId: null,
+  spotifyCheckedAt: null,
+}));
+const SONG = {
+  id: 'song-1',
+  title: 'Naima',
+  artist: 'Volt',
+  status: 'idea',
+  notes: '',
+  defaultLineup: {},
+  sourceTracks: TRACKS,
+  createdAt: '2026-10-01T00:00:00.000Z',
+};
 
 interface RenameFormProps {
   readonly title: string;
@@ -52,6 +73,31 @@ function RenameForm({ title, sentence }: RenameFormProps): JSX.Element {
         <FailureSentence error={rename.error}>{sentence}</FailureSentence>
       )}
     </>
+  );
+}
+
+function ArtistForm(): JSX.Element {
+  const { mutate } = useUpdateSong();
+  const isRead = useSongsList().data !== undefined;
+  if (!isRead) return <p>Reading</p>;
+  return (
+    <button type="button" onClick={() => mutate({ id: 'song-1', artist: 'Ohm' })}>
+      Ohm
+    </button>
+  );
+}
+
+function SourceTracksForm(): JSX.Element {
+  const { mutate } = useUpdateSong();
+  const isRead = useSongsList().data !== undefined;
+  if (!isRead) return <p>Reading</p>;
+  return (
+    <button
+      type="button"
+      onClick={() => mutate({ id: 'song-1', sourceTracks: TRACKS.toReversed() })}
+    >
+      Reorder
+    </button>
   );
 }
 
@@ -84,7 +130,7 @@ describe('the refused changes in the failure notice', () => {
 
   beforeEach(() => {
     status = 400;
-    stub = stubBand({ '/api/tasks': { tasks: TASKS } }, () =>
+    stub = stubBand({ '/api/tasks': { tasks: TASKS }, '/api/songs': { songs: [SONG] } }, () =>
       Promise.resolve(jsonResponse({ error: 'refused' }, status)),
     );
   });
@@ -111,6 +157,30 @@ describe('the refused changes in the failure notice', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(1);
     press('Drop this change');
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('names the song and shows what was typed when the later of two changes is refused', async () => {
+    status = 409;
+    await show(<ArtistForm />);
+    await screen.findByRole('button', { name: 'Ohm' });
+    press('Ohm');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(`${REFUSED} Songs · Naima`);
+    expect(readUnfolded()).toContain('Ohm');
+    const write = stub.calls.find((request) => request.method === 'PUT');
+    expect(await write?.json()).toEqual({ artist: 'Ohm', seen: { artist: 'Volt' } });
+  });
+
+  it('names the song when a change of its source tracks is refused, with no words of its own', async () => {
+    status = 409;
+    await show(<SourceTracksForm />);
+    await screen.findByRole('button', { name: 'Reorder' });
+    press('Reorder');
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe(`${REFUSED} Songs · Naima`);
+    const write = stub.calls.find((request) => request.method === 'PUT');
+    expect(await write?.json()).toMatchObject({ sourceTracksSeen: ['1', '2'] });
+    expect(screen.getByRole('button', { name: 'Drop this change' })).toBeTruthy();
   });
 
   it('keeps the words of a form that closed before the answer', async () => {
@@ -168,10 +238,12 @@ describe('the refused changes in the failure notice', () => {
     expect(await screen.findByText('2 changes were not saved.')).toBeTruthy();
     expect(screen.queryByText(REFUSED)).toBeNull();
     press('Show');
-    expect(screen.getAllByText(REFUSED)).toHaveLength(2);
+    expect(screen.queryByText(REFUSED)).toBeNull();
+    expect(screen.getAllByText('Tasks')).toHaveLength(2);
     await act(async () => {
       fireEvent.click(screen.getAllByRole('button', { name: 'Drop this change' })[0]!);
     });
-    await waitFor(() => expect(screen.queryAllByText(REFUSED)).toHaveLength(1));
+    await waitFor(() => expect(screen.getAllByText('Tasks')).toHaveLength(1));
+    expect(screen.getByRole('alert').textContent).toBe(REFUSED);
   });
 });

@@ -1,6 +1,8 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import { getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
+import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
+
 import { transitionCommentTable } from './transitions.schema';
 
 export interface TransitionCommentRow {
@@ -42,17 +44,40 @@ export async function findTransitionComment(
 export async function upsertTransitionComment(
   songAId: string,
   songBId: string,
-  comment: string,
+  { comment, seen }: { readonly comment: string; readonly seen?: SeenValues | undefined },
   now: Date,
 ): Promise<void> {
-  const database = getDatabase();
-  await database
-    .insert(transitionCommentTable)
-    .values({ songAId, songBId, comment })
-    .onConflictDoUpdate({
-      target: [transitionCommentTable.songAId, transitionCommentTable.songBId],
-      set: { comment, updatedAt: now },
-    });
+  await getDatabase().transaction(async (transaction) => {
+    const claimStored = async () =>
+      await transaction
+        .update(transitionCommentTable)
+        .set({ comment: sql`${transitionCommentTable.comment}` })
+        .where(
+          and(
+            eq(transitionCommentTable.songAId, songAId),
+            eq(transitionCommentTable.songBId, songBId),
+          ),
+        )
+        .returning({ comment: transitionCommentTable.comment });
+    const target = [transitionCommentTable.songAId, transitionCommentTable.songBId];
+    const values = { songAId, songBId, comment };
+    let [stored] = await claimStored();
+    if (stored === undefined) {
+      refuseUnseenChange(seen, { comment }, { comment: null });
+      const first = await transaction
+        .insert(transitionCommentTable)
+        .values(values)
+        .onConflictDoNothing({ target })
+        .returning({ id: transitionCommentTable.id });
+      if (first.length > 0) return;
+      [stored] = await claimStored();
+    }
+    refuseUnseenChange(seen, { comment }, stored ?? { comment: null });
+    await transaction
+      .insert(transitionCommentTable)
+      .values(values)
+      .onConflictDoUpdate({ target, set: { comment, updatedAt: now } });
+  });
 }
 
 export async function deleteTransitionComment(

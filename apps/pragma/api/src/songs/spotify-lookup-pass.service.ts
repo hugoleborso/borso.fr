@@ -34,14 +34,13 @@ async function recordAnswer(
   if (lookup.kind === 'unanswered') return null;
   const { songId, askedDeezerTrackId, isrcs } = target;
   const spotifyTrackId = lookup.kind === 'found' ? lookup.trackId : null;
+  const answer = { deezerTrackId: askedDeezerTrackId, isrcs, spotifyTrackId, checkedAt };
   if (target.isSourceTrack) {
-    const answer = { deezerTrackId: askedDeezerTrackId, isrcs, spotifyTrackId, checkedAt };
     const sourceTracks = await recordSourceTrackAnswer(songId, answer);
     if (sourceTracks === null) return null;
     return { id: songId, spotifyTrackId: null, spotifyCheckedAt: null, sourceTracks };
   }
-  const answer = { songId, askedDeezerTrackId, spotifyTrackId, checkedAt };
-  if (!(await hasRecordedSpotifyAnswer(answer))) return null;
+  if (!(await hasRecordedSpotifyAnswer(songId, answer))) return null;
   return { id: songId, spotifyTrackId, spotifyCheckedAt: checkedAt, sourceTracks: [] };
 }
 

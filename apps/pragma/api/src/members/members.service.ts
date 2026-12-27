@@ -8,6 +8,7 @@ import {
   listInstrumentsForMember,
   listMembers,
   type MemberInstrumentLink,
+  type MemberInstrumentsAssignment,
   type MemberInstrumentRow,
   type MemberPersistedShape,
   type MemberRow,
@@ -62,7 +63,7 @@ export async function patchMember(
   if (input.email !== undefined) updates.email = input.email;
   addWideEventFields({ 'member.changed_id': id, 'member.changed': Object.keys(updates) });
   if (Object.keys(updates).length === 0) return { kind: 'empty' };
-  const member = await updateMember(id, updates);
+  const member = await updateMember(id, updates, input.seen);
   if (member === null) return { kind: 'not-found' };
   return { kind: 'ok', member };
 }
@@ -85,18 +86,21 @@ export async function getAllMemberInstruments(): Promise<MemberInstrumentLink[]>
 }
 
 export type AssignInstrumentsResult =
-  | { kind: 'ok' }
+  | { kind: 'ok'; instrumentIds: readonly string[] }
   | { kind: 'member-not-found' }
   | { kind: 'instrument-not-found' };
 
 export async function assignInstrumentsToMember(
   memberId: string,
-  instrumentIds: readonly string[],
+  assignment: MemberInstrumentsAssignment,
 ): Promise<AssignInstrumentsResult> {
-  addWideEventFields({ 'member.changed_id': memberId, 'member.instruments': instrumentIds.length });
-  const replacement = await replaceMemberInstruments(memberId, instrumentIds);
-  if (replacement === 'replaced') return { kind: 'ok' };
-  return { kind: replacement };
+  addWideEventFields({
+    'member.changed_id': memberId,
+    'member.instruments': assignment.instrumentIds.length,
+  });
+  const replacement = await replaceMemberInstruments(memberId, assignment);
+  if (replacement.kind !== 'replaced') return replacement;
+  return { kind: 'ok', instrumentIds: replacement.instrumentIds };
 }
 
 export async function getMembersForTool(): Promise<MemberToolView[]> {

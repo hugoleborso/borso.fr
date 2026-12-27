@@ -29,7 +29,7 @@ export async function renameBreakForTool(
   actor: WriteActor,
 ): Promise<ToolAnswer> {
   addWideEventFields({ 'setlist_break.action': action.kind });
-  const renamed = await renameBreak(setlistId, action.breakId, action.label, actor);
+  const renamed = await renameBreak(setlistId, action.breakId, action, actor);
   if (renamed.kind === 'not-found') return BREAK_NOT_FOUND;
   return { kind: 'answered', body: { breakId: action.breakId, label: renamed.setlistBreak.label } };
 }

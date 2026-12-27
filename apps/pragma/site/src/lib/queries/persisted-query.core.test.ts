@@ -1,9 +1,10 @@
+import { BAND_COLLECTION_NAMES } from '@domain/read-group.core';
 import { dehydrate, QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { bandListKey } from '../band/band-lists.core';
+import { bandListKey, fillFieldsAddedSince } from '../band/band-lists.core';
 import { authKeys } from './auth.queries';
 import {
-  fillKeptSongs,
+  fillKeptRows,
   isQueryKeyPersisted,
   isQueryPersisted,
   OTHER_READS_MAX_AGE_MS,
@@ -81,7 +82,7 @@ async function keepReads(build: string) {
   return reopenKeptReads({ timestamp: 7, buster: 'build-1', clientState }, build, Date.now());
 }
 
-describe('fillKeptSongs', () => {
+describe('fillKeptRows', () => {
   const OLD_SONG = { id: 'song-1', title: 'Zombie' };
   const FILLED_SONG = { ...OLD_SONG, sourceTracks: [] };
   const MASHUP = { id: 'song-2', sourceTracks: [{ title: 'Thunderstruck' }] };
@@ -89,7 +90,7 @@ describe('fillKeptSongs', () => {
 
   it('gives no source track to a song kept before songs had them, and keeps the others', () => {
     const kept = { etag: '"songs-1"', rows: [OLD_SONG, MASHUP] };
-    expect(fillKeptSongs({ queryKey: SONGS_LIST, state: { data: kept } })).toEqual({
+    expect(fillKeptRows({ queryKey: SONGS_LIST, state: { data: kept } })).toEqual({
       etag: '"songs-1"',
       rows: [FILLED_SONG, MASHUP],
     });
@@ -97,17 +98,33 @@ describe('fillKeptSongs', () => {
 
   it('leaves every other read as it was kept', () => {
     const hits = { hits: [OLD_SONG] };
-    expect(fillKeptSongs({ queryKey: songKeys.search('zombie'), state: { data: hits } })).toBe(
-      hits,
-    );
+    expect(fillKeptRows({ queryKey: songKeys.search('zombie'), state: { data: hits } })).toBe(hits);
+    const rowsElsewhere = { rows: [OLD_SONG] };
+    expect(
+      fillKeptRows({ queryKey: songKeys.search('zombie'), state: { data: rowsElsewhere } }),
+    ).toBe(rowsElsewhere);
     const elsewhere = { etag: null, rows: [OLD_SONG] };
-    expect(fillKeptSongs({ queryKey: bandListKey('setlists'), state: { data: elsewhere } })).toBe(
+    expect(fillKeptRows({ queryKey: bandListKey('tasks'), state: { data: elsewhere } })).toEqual(
       elsewhere,
     );
-    expect(fillKeptSongs({ queryKey: SONGS_LIST, state: { data: 'unreadable' } })).toBe(
+    expect(fillKeptRows({ queryKey: SONGS_LIST, state: { data: 'unreadable' } })).toBe(
       'unreadable',
     );
   });
+
+  it.each(BAND_COLLECTION_NAMES)(
+    'fills a row of %s the phone reopens with every field its list gained since',
+    (name) => {
+      const client = new QueryClient();
+      client.setQueryData(bandListKey(name), { etag: null, rows: [{ id: 'kept' }] });
+      const kept = { timestamp: 7, buster: 'build-1', clientState: dehydrate(client) };
+      const [reopened] = reopenKeptReads(kept, 'build-2', Date.now()).clientState.queries;
+      expect(reopened?.state.data).toEqual({
+        etag: null,
+        rows: [fillFieldsAddedSince(name, { id: 'kept' })],
+      });
+    },
+  );
 
   it('fills the songs of the list the phone reopens', () => {
     const client = new QueryClient();

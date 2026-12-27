@@ -18,3 +18,6 @@ Held by: `compositions.controller.test.ts` › deletes a composition with its la
 - Deleting the song keeps the composition and its sketch, so it can be added
   to the catalogue again.
 Held by: `api/src/songs/songs.controller.test.ts` › keeps the composition and its sketch when its catalogue song is deleted, and clears the link
+- When two members type over one field of one composition they both saw, the later one is
+  refused and its author is told. The stored value stays as it is.
+Held by: `test/two-changes-to-one-row.test.ts` › refuses the later of two changes of one field, whichever arrives first, and leaves the stored value

@@ -184,7 +184,7 @@ export async function patchGearItem(
   return await runInOneGearItemTransaction(async (executor): Promise<GearItemPatchOutcome> => {
     const isHolderClaimed = await didClaimHolderWithin(executor, updates.memberId);
     if (!isHolderClaimed) return { kind: 'member-not-found' };
-    const updatedItem = await updateGearItemWithin(executor, sessionId, id, updates);
+    const updatedItem = await updateGearItemWithin(executor, sessionId, id, updates, input.seen);
     if (updatedItem === null) return { kind: 'not-found' };
     return { kind: 'ok', item: updatedItem };
   });
@@ -242,7 +242,13 @@ export async function copyGearItems(
   });
 }
 
-export { confirmUpdate, defineDeletion, defineTool, parseToolFields } from '../mcp/mcp.service';
+export {
+  buildSeenUpdate,
+  confirmUpdate,
+  defineDeletion,
+  defineTool,
+  parseToolFields,
+} from '../mcp/mcp.service';
 export { resolveSessionId } from '../sessions/sessions.service';
 export { buildGearToolUpdate } from './gear-item-tool.core';
 
