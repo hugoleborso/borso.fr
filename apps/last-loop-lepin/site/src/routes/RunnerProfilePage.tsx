@@ -9,7 +9,7 @@ import { countValidPunches } from '../components/organisms/runner-loop-history.c
 import { RunnerProfileHeader } from '../components/organisms/RunnerProfileHeader';
 import { RunnerSplitsPanel } from '../components/organisms/RunnerSplitsPanel';
 import { RunnerStandingPanel } from '../components/organisms/RunnerStandingPanel';
-import { listPresent } from '../lib/optional.utils';
+import { listPresent, listWhen } from '../lib/optional.utils';
 import { usePublicRegistrationSettings } from '../lib/queries/edition-settings.queries';
 import { useCurrentEdition, useEdition } from '../lib/queries/editions';
 import { useFollowedRunners, useToggleFollow } from '../lib/queries/follows.queries';
@@ -94,7 +94,7 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
               editionName={edition.data?.edition.displayName ?? null}
               bib={profile.bib}
               rank={rank}
-              validatedCount={countValidPunches(punchRows)}
+              validatedCount={punches.data === undefined ? null : countValidPunches(punchRows)}
               badge={listPresent(entry).map((ranked) => (
                 <StandingBadge key="badge" standing={selectStanding(ranked.status, isRaceOver)} />
               ))}
@@ -124,9 +124,11 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
                 nowMs={nowMs}
               />
             ))}
-            {listPresent(edition.data?.edition).map((timedEdition) => (
-              <RunnerSplitsPanel key="splits" timing={timedEdition} finishedLoops={punchRows} />
-            ))}
+            {listWhen(punches.data !== undefined, edition.data?.edition)
+              .flatMap(listPresent)
+              .map((timedEdition) => (
+                <RunnerSplitsPanel key="splits" timing={timedEdition} finishedLoops={punchRows} />
+              ))}
           </Screen>
         );
       })}

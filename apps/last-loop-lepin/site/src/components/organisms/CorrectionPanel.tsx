@@ -36,7 +36,7 @@ interface CorrectionPanelProps {
 interface RunnerPunchesProps {
   readonly runner: RunnerDto;
   readonly editionSlug: string;
-  readonly validLoopCount: number;
+  readonly validLoopCount: number | null;
   readonly isOpen: boolean;
   readonly onToggle: () => void;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
@@ -130,7 +130,9 @@ function RunnerPunches({
           {runner.displayName}
         </span>
         <span className="shrink-0 font-mono tabular-nums text-ink-3">
-          {t('admin.corrections.loop-count', { count: validLoopCount })}
+          {validLoopCount === null
+            ? t('common.empty-value')
+            : t('admin.corrections.loop-count', { count: validLoopCount })}
         </span>
       </Button>
       <Show when={isOpen}>
@@ -197,7 +199,7 @@ export function CorrectionPanel({ edition, onFailureChange }: CorrectionPanelPro
   const { t } = useTranslation();
   const roster = useRunnerRoster(edition.slug);
   const events = useLiveEvents(edition.slug);
-  const loopFinishes = events.data?.loopFinishes ?? [];
+  const loopFinishes = events.data?.loopFinishes;
   const [openRunnerSlug, setOpenRunnerSlug] = useState<string | null>(null);
   const runners = roster.data?.runners ?? [];
 
@@ -217,7 +219,11 @@ export function CorrectionPanel({ edition, onFailureChange }: CorrectionPanelPro
                 key={runner.slug}
                 runner={runner}
                 editionSlug={edition.slug}
-                validLoopCount={countRunnerLoopFinishes(loopFinishes, runner.slug)}
+                validLoopCount={
+                  loopFinishes === undefined
+                    ? null
+                    : countRunnerLoopFinishes(loopFinishes, runner.slug)
+                }
                 isOpen={openRunnerSlug === runner.slug}
                 onToggle={() => {
                   setOpenRunnerSlug((current) => selectToggledRunner(current, runner.slug));

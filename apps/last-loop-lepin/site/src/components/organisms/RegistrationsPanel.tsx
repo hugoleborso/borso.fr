@@ -91,7 +91,9 @@ export function RegistrationsPanel({
       </Show>
       <Show when={view === 'list'}>
         <p className="m-0 shrink-0 font-mono text-[11px] short:leading-tight uppercase tabular-nums text-ink-3">
-          {t('admin.registrations.counts', { ...counts })}
+          {registrations.data === undefined
+            ? t('common.loading')
+            : t('admin.registrations.counts', { ...counts })}
         </p>
         <Show when={registrations.isSuccess && rows.length === 0}>
           <p className="m-0 text-ink-3">{t('admin.registrations.empty')}</p>
@@ -220,7 +222,7 @@ export function RegistrationsPanel({
                 email={row.email}
                 asksEmail={false}
                 onFailureChange={(refusal) => {
-                  setRefusedRequestId(row.requestId);
+                  setRefusedRequestId(refusal === null ? null : row.requestId);
                   onFailureChange(refusal);
                 }}
               />

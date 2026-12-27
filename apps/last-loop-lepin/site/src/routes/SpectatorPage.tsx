@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
 import { Button } from '../components/atoms/Button';
 import { Card, CardBody } from '../components/atoms/Card';
+import { WhenRead } from '../components/molecules/WhenRead';
 import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
 import { CorrectionBanner } from '../components/molecules/CorrectionBanner';
@@ -164,7 +165,7 @@ export function SpectatorPage() {
               size="tall"
               loopIndex={currentLoopIndex(raceEdition, raceClockMs)}
               msUntilTop={projectNextLoopBoundaryMs(raceEdition, raceClockMs) - raceClockMs}
-              runnersInRace={countStandingRunners(ranked)}
+              runnersInRace={standings.data === undefined ? null : countStandingRunners(ranked)}
               isRaceOver={isOver}
             />
             <Show when={toggleFollow.isError}>
@@ -226,7 +227,7 @@ export function SpectatorPage() {
                   </>
                 ),
                 list: (
-                  <>
+                  <WhenRead isRead={standings.data !== undefined}>
                     <FollowedRunnersStrip
                       followed={listFollowedRunners(everyEntry, followedSlugs)}
                       focusedSlug={focusedRunner?.runner.slug ?? null}
@@ -249,14 +250,16 @@ export function SpectatorPage() {
                         onToggle: toggle,
                       }}
                     />
-                  </>
+                  </WhenRead>
                 ),
                 feed: (
                   <>
                     <div className="shrink-0 border-2 border-ink bg-forest p-3 text-paper">
                       <PushAlertToggle scope="my-registration" />
                     </div>
-                    <LiveFeed entries={feed} followedSlugs={followedSlugs} />
+                    <WhenRead isRead={events.data !== undefined}>
+                      <LiveFeed entries={feed} followedSlugs={followedSlugs} />
+                    </WhenRead>
                   </>
                 ),
               }}

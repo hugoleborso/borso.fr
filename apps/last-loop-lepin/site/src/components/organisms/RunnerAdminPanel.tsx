@@ -87,7 +87,7 @@ export function RunnerAdminPanel({ edition, onFailureChange }: RunnerAdminPanelP
           {
             value: 'list',
             label: t('admin.runners.segment-list', {
-              total: roster.isSuccess ? runners.length : t('common.empty-value'),
+              total: roster.data === undefined ? t('common.empty-value') : runners.length,
             }),
           },
           { value: 'add', label: t('admin.runners.add') },

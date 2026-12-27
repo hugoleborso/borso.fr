@@ -3,6 +3,7 @@ import { type ReactNode, useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
 import { Card, CardBody } from '../components/atoms/Card';
+import { WhenRead } from '../components/molecules/WhenRead';
 import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
 import {
@@ -14,6 +15,7 @@ import {
   ADMIN_TABS,
   type AdminTabName,
   type EditionPanelTab,
+  isPanelRead,
   isPasswordResetAlone,
   isTabBlockedByMissingEdition,
   selectEditionNeedingFinish,
@@ -203,17 +205,21 @@ export function AdminPage() {
             listPresent(selectEditionPanelTab(tab)).map((panelTab) => {
               const Panel = PANEL_BY_TAB[panelTab];
               return (
-                <Panel
+                <WhenRead
                   key={panelTab}
-                  edition={activeEdition}
-                  ranked={rankedWithRelays}
-                  locale={i18n.language}
-                  now={now}
-                  signedInEmail={account?.email ?? ''}
-                  isFinishPrompted={editionNeedingFinish !== null}
-                  failure={latestFailure}
-                  onFailureChange={setLatestFailure}
-                />
+                  isRead={isPanelRead(panelTab, standings.data !== undefined)}
+                >
+                  <Panel
+                    edition={activeEdition}
+                    ranked={rankedWithRelays}
+                    locale={i18n.language}
+                    now={now}
+                    signedInEmail={account?.email ?? ''}
+                    isFinishPrompted={editionNeedingFinish !== null}
+                    failure={latestFailure}
+                    onFailureChange={setLatestFailure}
+                  />
+                </WhenRead>
               );
             }),
           )}

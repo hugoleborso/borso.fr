@@ -173,4 +173,30 @@ describe('RegistrationsPanel', () => {
     });
     expect(within(screen.getByRole('dialog')).queryByRole('alert')).toBeNull();
   });
+
+  it('keeps the refused refund of a runner out of the sheet of another', async () => {
+    listRows.mockReturnValue([ROW, BOB]);
+    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    vi.stubGlobal('fetch', async () => new Promise<Response>(() => undefined));
+    const refusals: (() => void)[] = [];
+    runAction.mockImplementationOnce(
+      async () =>
+        new Promise<void>((_resolve, reject) => {
+          refusals.push(() => {
+            reject(new TypeError('Failed to fetch'));
+          });
+        }),
+    );
+    render(<OrganiserPage />);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Marquer remboursé' })[1]!);
+    await userEvent.click(screen.getAllByRole('button', { name: 'Nouveau mot de passe' })[0]!);
+    const sheet = within(screen.getByRole('dialog'));
+    await userEvent.type(sheet.getByLabelText('Mot de passe provisoire'), 'boucle-de-juin-2027');
+    await userEvent.click(sheet.getByRole('button', { name: 'Définir' }));
+    refusals.pop()?.();
+    await waitFor(() => {
+      expect(document.querySelectorAll('[role=alert]')).toHaveLength(1);
+    });
+    expect(sheet.queryByRole('alert')).toBeNull();
+  });
 });

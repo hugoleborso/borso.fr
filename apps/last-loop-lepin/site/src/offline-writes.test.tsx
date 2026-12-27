@@ -130,8 +130,7 @@ interface World {
   readonly ranked: readonly RankedRunnerDto[];
   readonly registration?: RegistrationDto;
   readonly settings?: EditionSettingsDto;
-  readonly areRunnersUnread?: boolean;
-  readonly arePunchesUnread?: boolean;
+  readonly unread?: readonly string[];
 }
 
 const RACE_DAY: World = { edition: LIVE_EDITION, isOrganiser: true, ranked: [RACING_RUNNER] };
@@ -153,14 +152,16 @@ function answerFor(pathname: string, world: World): unknown {
       },
     },
     '/api/me/registration': { registration: world.registration ?? null },
-    [`/api/editions/${SLUG}/runners`]:
-      world.areRunnersUnread === true ? undefined : { runners: [RACING_RUNNER.runner] },
-    [`/api/editions/${SLUG}/runners/alice/punches`]:
-      world.arePunchesUnread === true ? undefined : { punches: [PUNCH] },
+    [`/api/editions/${SLUG}/runners`]: { runners: [RACING_RUNNER.runner] },
+    [`/api/editions/${SLUG}/runners/alice/punches`]: { punches: [PUNCH] },
     [`/api/admin/editions/${SLUG}/settings`]:
       world.settings === undefined ? undefined : { settings: world.settings },
+    [`/api/standings/${SLUG}/events`]: { loopFinishes: [], runnersOut: [] },
+    [`/api/editions/${SLUG}/runners/alice`]: { runner: RACING_RUNNER.runner },
+    [`/api/editions/${SLUG}`]: { edition: world.edition },
     [`/api/follows/${SLUG}`]: { runnerSlugs: [] },
   };
+  if (world.unread?.includes(pathname) === true) return undefined;
   return answers[pathname];
 }
 
@@ -456,20 +457,63 @@ describe('a write the network refuses', () => {
     expect(await readAlert()).toBe(GENERIC_FAILURE);
   });
 
-  it('does not say that nobody runs while the runners are not read', async () => {
-    openWithoutNetworkForWrites('/admin', { ...RACE_DAY, areRunnersUnread: true });
-    await tap(french.admin.tab.runners);
-    expect(await screen.findByText('Coureurs · —')).toBeDefined();
-    expect(screen.queryByText(french.admin.runners.empty)).toBeNull();
-    await tap(french.admin.tab.corrections);
-    expect(screen.queryByText(french.admin.corrections.empty)).toBeNull();
+  const STANDINGS = `/api/standings/${SLUG}`;
+  const EVENTS = `${STANDINGS}/events`;
+  const ROSTER = `/api/editions/${SLUG}/runners`;
+  const ALICE_PUNCHES = `${ROSTER}/alice/punches`;
+  const loading = french.common.loading;
+  const tabs = french.admin.tab;
+
+  it.each([
+    [tabs.punch, STANDINGS, loading, french.admin.punch.nobody],
+    [tabs['did-not-finish'], STANDINGS, loading, 'En course · 0'],
+    [tabs.runners, ROSTER, 'Coureurs · —', french.admin.runners.empty],
+    [tabs.corrections, EVENTS, '—', '0 boucle'],
+    [tabs.registrations, ROSTER, loading, french.admin.registrations.empty],
+  ])('does not announce as none, on « %s », what is not read', async (tab, path, said, unsaid) => {
+    openWithoutNetworkForWrites('/admin', { ...RACE_DAY, unread: [path] });
+    await tap(tab);
+    expect(await screen.findByText(said)).toBeDefined();
+    expect(screen.queryByText(unsaid)).toBeNull();
   });
 
-  it('does not say that a runner has no punch while the punches are not read', async () => {
-    openWithoutNetworkForWrites('/admin', { ...RACE_DAY, arePunchesUnread: true });
-    await tap(french.admin.tab.corrections);
+  it('does not say in the corrections that a runner has no punch while they are not read', async () => {
+    openWithoutNetworkForWrites('/admin', { ...RACE_DAY, unread: [ALICE_PUNCHES] });
+    await tap(tabs.corrections);
     await tap(/^Alice/);
     expect(screen.queryByText(french.admin.corrections['no-punch'])).toBeNull();
+  });
+
+  it('keeps the count of the runners when a later read fails', async () => {
+    const unread: string[] = [];
+    openWithoutNetworkForWrites('/admin', { ...RACE_DAY, unread });
+    await tap(tabs.runners);
+    expect(await screen.findByText('Coureurs · 1')).toBeDefined();
+    unread.push(ROSTER);
+    await act(async () => queryClient.refetchQueries());
+    expect(screen.getByText('Coureurs · 1')).toBeDefined();
+  });
+
+  it('does not announce on the race page that nobody runs while the race is not read', async () => {
+    openWithoutNetworkForWrites('/', { ...RACE_DAY, unread: [STANDINGS, EVENTS] });
+    expect(
+      (await screen.findByText(french.live.ticker['in-race'])).parentElement?.textContent,
+    ).toBe(`${french.live.ticker['in-race']}—`);
+    expect(await screen.findAllByText(loading)).toHaveLength(2);
+    expect(screen.queryByText(french.live['list-empty'])).toBeNull();
+  });
+
+  it('does not announce that no race is archived while the editions are not read', async () => {
+    openWithoutNetworkForWrites('/archives', { ...RACE_DAY, unread: ['/api/editions'] });
+    expect(await screen.findByText(loading)).toBeDefined();
+    expect(screen.queryByText(french.archives.empty)).toBeNull();
+  });
+
+  it('does not count the punches of a runner while they are not read', async () => {
+    openWithoutNetworkForWrites('/r/alice', { ...RACE_DAY, unread: [ALICE_PUNCHES] });
+    expect(await screen.findByRole('heading', { name: 'Alice' })).toBeDefined();
+    expect(screen.queryByText(/validée/)).toBeNull();
+    expect(screen.queryByText(french['runner-profile']['no-loop'])).toBeNull();
   });
 
   it('says that a runner was not added', async () => {

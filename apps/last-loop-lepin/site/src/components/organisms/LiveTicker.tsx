@@ -6,7 +6,7 @@ import { TickerFigure, type TickerFigureSize } from '../atoms/TickerFigure';
 interface LiveTickerProps {
   readonly loopIndex: number;
   readonly msUntilTop: number;
-  readonly runnersInRace: number;
+  readonly runnersInRace: number | null;
   readonly isRaceOver: boolean;
   readonly size: TickerFigureSize;
 }
@@ -37,10 +37,10 @@ export function LiveTicker({
         size={size}
         label={
           isRaceOver
-            ? t('live.ticker.finishers', { count: runnersInRace })
+            ? t('live.ticker.finishers', { count: runnersInRace ?? 0 })
             : t('live.ticker.in-race')
         }
-        value={runnersInRace}
+        value={runnersInRace ?? t('common.empty-value')}
       />
     </dl>
   );
