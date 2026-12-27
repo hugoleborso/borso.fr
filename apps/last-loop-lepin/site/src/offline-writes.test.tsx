@@ -410,10 +410,13 @@ describe('a write the network refuses', () => {
     },
   );
 
-  async function sendNewPassword(): Promise<void> {
-    const words = french.admin['password-reset'];
+  async function openNewPassword(): Promise<void> {
     await tap(french.admin.tab.registrations);
     await userEvent.click(await screen.findByText(french.admin.registrations['segment-password']));
+  }
+
+  async function sendNewPassword(): Promise<void> {
+    const words = french.admin['password-reset'];
     await userEvent.type(await screen.findByLabelText(words.email), 'alice@example.test');
     await userEvent.type(screen.getByLabelText(words['temporary-password']), 'boucle-de-juin-2027');
     await tap(words.submit);
@@ -421,14 +424,30 @@ describe('a write the network refuses', () => {
 
   it('says on the tab opened since that a new password was not set', async () => {
     const loseNetwork = openWithoutNetworkForWrites('/admin', RACE_DAY);
+    await openNewPassword();
     await sendNewPassword();
     await tap(french.admin.tab.punch);
     await loseNetwork();
     expect(await readAlert()).toBe(french.admin['password-reset'].failed);
   });
 
+  it('says without an edition that a new password was not set, until the next try', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/admin', {
+      edition: null,
+      isOrganiser: true,
+      ranked: [],
+    });
+    await tap(french.admin.tab.registrations);
+    await sendNewPassword();
+    await loseNetwork();
+    expect(await readAlert()).toBe(french.admin['password-reset'].failed);
+    await tap(french.admin['password-reset'].submit);
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
   it('says the latest failure alone when a new password, then the sign-out, fail', async () => {
     const loseNetwork = openWithoutNetworkForWrites('/admin', RACE_DAY);
+    await openNewPassword();
     await sendNewPassword();
     await loseNetwork();
     expect(await readAlert()).toBe(french.admin['password-reset'].failed);

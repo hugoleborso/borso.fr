@@ -53,6 +53,7 @@ export function RegistrationsPanel({
   const markWithdrawn = useAdminRegistrationAction(edition.slug, 'withdrawn');
   const [view, setView] = useState<'list' | 'password'>('list');
   const [resettingRequestId, setResettingRequestId] = useState<string | null>(null);
+  const [refusedRequestId, setRefusedRequestId] = useState<string | null>(null);
   const mutationByAction = { paid: markPaid, refunded: markRefunded, withdrawn: markWithdrawn };
   const rows = registrations.data?.registrations ?? EMPTY_ROWS;
   const counts = countRegistrations(rows);
@@ -218,9 +219,12 @@ export function RegistrationsPanel({
                 idPrefix={`password-reset-${row.requestId}`}
                 email={row.email}
                 asksEmail={false}
-                onFailureChange={onFailureChange}
+                onFailureChange={(refusal) => {
+                  setRefusedRequestId(row.requestId);
+                  onFailureChange(refusal);
+                }}
               />
-              <AdminFailure failure={failure} />
+              <AdminFailure failure={refusedRequestId === row.requestId ? failure : null} />
             </BottomSheet>
           ))}
       </Show>

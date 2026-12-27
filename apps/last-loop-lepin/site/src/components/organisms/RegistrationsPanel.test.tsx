@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -47,10 +47,18 @@ const ROW: AdminRegistrationRowDto = {
   bibLabel: '1',
 };
 
+const BOB: AdminRegistrationRowDto = {
+  ...ROW,
+  requestId: 'request-2',
+  displayName: 'Bob Petit',
+  email: 'bob@example.test',
+};
+
+const listRows = vi.fn((): readonly AdminRegistrationRowDto[] => [ROW]);
 const runAction = vi.fn();
 
 vi.mock('../../lib/queries/registration.queries', () => ({
-  useAdminRegistrations: () => ({ data: { registrations: [ROW] }, isSuccess: true }),
+  useAdminRegistrations: () => ({ data: { registrations: listRows() }, isSuccess: true }),
   useAdminRegistrationAction: () => ({ mutateAsync: runAction, isPending: false }),
 }));
 
@@ -83,7 +91,11 @@ describe('RegistrationsPanel', () => {
     };
   });
 
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+    listRows.mockReset();
+  });
 
   it('asks for the new password in a sheet, so the rows of the list keep their height', async () => {
     render(
@@ -130,6 +142,35 @@ describe('RegistrationsPanel', () => {
     expect((await sheet.findByRole('alert')).textContent).toBe(
       'Réinitialisation impossible. Réessaie.',
     );
-    vi.unstubAllGlobals();
+    await userEvent.click(sheet.getByRole('button', { name: 'Fermer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Nouveau mot de passe' }));
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('keeps the refused password of a runner out of the sheet of another', async () => {
+    listRows.mockReturnValue([ROW, BOB]);
+    const refusals: (() => void)[] = [];
+    vi.stubGlobal(
+      'fetch',
+      async () =>
+        new Promise<Response>((_resolve, reject) => {
+          refusals.push(() => {
+            reject(new TypeError('Failed to fetch'));
+          });
+        }),
+    );
+    render(<OrganiserPage />);
+    const [openAlice, openBob] = screen.getAllByRole('button', { name: 'Nouveau mot de passe' });
+    await userEvent.click(openAlice!);
+    const sheet = within(screen.getByRole('dialog'));
+    await userEvent.type(sheet.getByLabelText('Mot de passe provisoire'), 'boucle-de-juin-2027');
+    await userEvent.click(sheet.getByRole('button', { name: 'Définir' }));
+    await userEvent.click(sheet.getByRole('button', { name: 'Fermer' }));
+    await userEvent.click(openBob!);
+    refusals.pop()?.();
+    await waitFor(() => {
+      expect(document.querySelectorAll('[role=alert]')).toHaveLength(1);
+    });
+    expect(within(screen.getByRole('dialog')).queryByRole('alert')).toBeNull();
   });
 });
