@@ -19,7 +19,8 @@ Held by: `navigation.core.test.ts` › falls back to the ranking for an address 
 
 ## Similar task
 
-- Two titles that share only a verb such as « aller » or « faire » are not alike.
+- Two titles that share only a verb such as « aller » or « faire » are not alike,
+  unless the new one holds nothing else.
 Held by: `similar-tasks.core.test.ts` › does not find a task for « %s »
 - A similar task never prevents a proposal. The member may send it anyway.
 Held by: `site/src/routes/TasksPage.test.tsx` › sends the proposal as typed when the member insists

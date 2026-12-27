@@ -9,8 +9,8 @@ A member of Mois des darons who proposes a task that already exists sees it befo
 1. `Proposer` on a title that looks like an existing task sends nothing. The sheet shows `Elle existe peut-être déjà`, the tasks it looks like, `Ne pas proposer` and `Proposer quand même`.
 2. The tasks shown are at most 3, the closest first, whatever their status. Each row is the one of the task list, so it tells the points, the time left or why the task was discarded.
 3. A tap on one of them closes the proposal and opens that task.
-4. `Ne pas proposer` closes the sheet and sends nothing.
-5. `Proposer quand même` sends the proposal as it was typed, detail and limit included. A failure shows in the sheet, which stays open.
+4. `Ne pas proposer` closes the sheet and sends nothing. It is greyed while a proposal is on its way.
+5. `Proposer quand même` sends the proposal as it was typed, detail and limit included. A failure, being offline included, shows in the sheet, which stays open. Nothing is kept to be sent later. The answer to a proposal whose sheet was closed closes no other sheet.
 6. A title that looks like no task is sent at once, as before.
 7. Two titles look alike when more than half of their words are shared, or when every word of the new one is in the old one. Case, accents, word endings, small words such as « de » or « son », and verbs that say nothing alone, such as « aller » or « faire », do not count, unless the title holds nothing else. A word of 6 letters or more counts as the longer one it starts, once the endings are off, so « congélo » is « congélateur ». « Don du sang » finds « Donner son sang ». « Aller chez le coiffeur » does not find « Aller chez le dentiste ».
 8. An assistant is told, in the description of `propose_task`, to read the tasks first and to ask the member before proposing one that means the same.
@@ -22,7 +22,7 @@ A member of Mois des darons who proposes a task that already exists sees it befo
 
 ## Screens
 
-The answer replaces the fields in the same sheet, so nothing scrolls at 375 px wide.
+The answer replaces the fields in the same sheet, so nothing scrolls at 375 px wide. A title there takes two lines at most, and a tap on it shows it whole.
 
 ## Out of scope
 

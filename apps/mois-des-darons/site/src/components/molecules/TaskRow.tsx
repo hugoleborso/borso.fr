@@ -12,14 +12,21 @@ interface TaskRowProps {
   readonly task: Task;
   readonly isDone: boolean;
   readonly now: Date;
+  readonly titleLines?: 'all' | 'two';
   readonly onOpen: () => void;
 }
 
 // @FollowsBlueprint molecule-presentational
-export function TaskRow({ task, isDone, now, onOpen }: TaskRowProps) {
+export function TaskRow({ task, isDone, now, titleLines = 'all', onOpen }: TaskRowProps) {
   const { t } = useTranslation();
   const { status } = task;
-  const row = { title: task.title, detail: t(selectLimitLabelKey(task.limit)), onOpen };
+  const isTitleCut = titleLines === 'two';
+  const title = isTitleCut ? (
+    <span className="line-clamp-2 wrap-anywhere">{task.title}</span>
+  ) : (
+    task.title
+  );
+  const row = { title, detail: t(selectLimitLabelKey(task.limit)), onOpen };
 
   const isVoting = status.kind === 'voting';
   const ownVote = 'ownVote' in task ? task.ownVote : null;

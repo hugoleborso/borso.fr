@@ -43,9 +43,12 @@ export function ProposeTaskForm({
   onProposed,
 }: ProposeTaskFormProps) {
   const { t } = useTranslation();
-  const proposeTask = useProposeTask(onProposed);
+  const proposeTask = useProposeTask();
   const [isRefused, setIsRefused] = useState(false);
   const [doubt, setDoubt] = useState<ProposalDoubt | null>(null);
+  const sendProposal = (proposal: TaskProposalValues) => {
+    proposeTask.mutate(proposal, { onSuccess: onProposed });
+  };
   const form = useForm({
     defaultValues: EMPTY_TASK_PROPOSAL,
     onSubmit: ({ value }) => {
@@ -54,7 +57,7 @@ export function ProposeTaskForm({
       if (proposal === null) return;
       const similarTasks = selectSimilarTasks(tasks, proposal.title);
       if (similarTasks.length === 0) {
-        proposeTask.mutate(proposal);
+        sendProposal(proposal);
         return;
       }
       proposeTask.reset();
@@ -74,7 +77,7 @@ export function ProposeTaskForm({
         onOpenTask={onOpenTask}
         onGiveUp={onGiveUp}
         onProposeAnyway={() => {
-          proposeTask.mutate(doubt.proposal);
+          sendProposal(doubt.proposal);
         }}
       />
     );

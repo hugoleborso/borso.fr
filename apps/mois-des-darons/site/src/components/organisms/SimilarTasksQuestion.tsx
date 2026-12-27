@@ -41,6 +41,7 @@ export function SimilarTasksQuestion({
             task={task}
             isDone={doneTaskIds.has(task.id)}
             now={now}
+            titleLines="two"
             onOpen={() => {
               onOpenTask(task.id);
             }}
