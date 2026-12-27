@@ -4,6 +4,7 @@ import '@fontsource/space-mono/400.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Galaxy } from './components/organisms/Galaxy';
+import { isWebglOffered } from './warp/webgl-support.adapter';
 import './styles/tokens.css';
 
 const GALAXY_PARAMS = {
@@ -25,8 +26,10 @@ if (!mountElement) throw new Error('#bg-canvas-wrap not found');
 
 const isReducedMotionPreferred = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-createRoot(mountElement).render(
-  <StrictMode>
-    <Galaxy {...GALAXY_PARAMS} isAnimationPaused={isReducedMotionPreferred} />
-  </StrictMode>,
-);
+const canDrawStars = isWebglOffered();
+if (canDrawStars)
+  createRoot(mountElement).render(
+    <StrictMode>
+      <Galaxy {...GALAXY_PARAMS} isAnimationPaused={isReducedMotionPreferred} />
+    </StrictMode>,
+  );

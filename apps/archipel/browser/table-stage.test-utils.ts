@@ -9,7 +9,6 @@ import {
   type ViewportSize,
 } from './browser-table.test-utils';
 
-const WITHOUT_LIVE_SEA = '--disable-3d-apis';
 const FRAMES_AS_FAST_AS_THEY_ARE_DRAWN = ['--disable-frame-rate-limit', '--disable-gpu-vsync'];
 
 interface Stage {
@@ -26,7 +25,7 @@ type OpenStage = (
 export function launchStage(): () => Stage {
   let browser: Browser | null = null;
   beforeAll(async () => {
-    browser = await launchChromium([WITHOUT_LIVE_SEA, ...FRAMES_AS_FAST_AS_THEY_ARE_DRAWN]);
+    browser = await launchChromium(FRAMES_AS_FAST_AS_THEY_ARE_DRAWN);
   });
   afterAll(async () => {
     await browser?.close();

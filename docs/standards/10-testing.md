@@ -259,7 +259,8 @@ fonts from another one would be measured in the fallback font of the machine, so
 the command refuses it. Ship them with the site, from `@fontsource`.
 `launchChromium` of `scripts/browser/chromium.setup.ts` starts every browser that
 measures a page, with the same letter widths and one file per system font name on
-every machine. A character that file lacks is still drawn in a font of the machine.
+every machine. It draws no 3D, which a machine without a graphics card draws on
+its processor. A character that file lacks is still drawn in a font of the machine.
 
 It names a page or an element that scrolls outside the one list, a text or a
 control that is cut, covered or past the side of the screen, a list that shows
