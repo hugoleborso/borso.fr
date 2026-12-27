@@ -1,18 +1,22 @@
 import { describe, expect, it } from 'vitest';
 import type { PortAnchor } from './board-layout.core';
+import { measureNearestBerth, measureSignRadius } from './board-port.utils';
 import { SEEN_DEPTH } from './board-tilt.utils';
 import {
+  type Berth,
   FINEST_STEP,
-  FIRST_BERTH,
   listBerthsAround,
   listBerthsBeside,
   measureDrift,
+  NEAREST_BERTH,
   placeBerth,
   SWEPT_BERTHS,
   WIDE_BERTHS,
 } from './port-berth.utils';
 
 const PRECISION = 9;
+const SCALE = 1.2;
+const NEAREST = measureNearestBerth(SCALE);
 const PORT: PortAnchor = {
   tile: 1,
   trade: { kind: 'generic' },
@@ -24,18 +28,24 @@ const PORT: PortAnchor = {
   outward: { x: 1, y: 0 },
 };
 
+const moorAt = (port: PortAnchor, berth: Berth) => ({
+  ...port,
+  sign: placeBerth(port, SCALE, berth),
+  scale: SCALE,
+});
+
 // @FollowsBlueprint test-pure-unit
 describe('the berths of a port', () => {
-  it('are counted from the middle of its coast, out to sea and along the shore', () => {
-    const { x, y } = placeBerth(PORT, { beyond: 0.5, aside: 0.2 });
-    expect(x).toBeCloseTo(1.5, PRECISION);
+  it('are counted from the nearest one off the middle of its coast, out to sea and along the shore', () => {
+    const { x, y } = placeBerth(PORT, SCALE, { beyond: 0.5, aside: 0.2 });
+    expect(x).toBeCloseTo(1 + NEAREST + 0.5, PRECISION);
     expect(y).toBeCloseTo(1 + 0.2 * SEEN_DEPTH, PRECISION);
   });
 
-  it('drift more along the shore than out to sea, and not at all at the first one', () => {
-    expect(measureDrift(FIRST_BERTH)).toBe(0);
-    expect(measureDrift({ beyond: 1.32, aside: 0 })).toBeCloseTo(0.12, PRECISION);
-    expect(measureDrift({ beyond: 0.32, aside: -1 })).toBeCloseTo(0.5, PRECISION);
+  it('drift more along the shore than out to sea, and not at all at the nearest one', () => {
+    expect(measureDrift(NEAREST_BERTH)).toBe(0);
+    expect(measureDrift({ beyond: 1, aside: 0 })).toBeCloseTo(0.27, PRECISION);
+    expect(measureDrift({ beyond: 0, aside: -1 })).toBeCloseTo(0.5, PRECISION);
   });
 
   it('are tried from the least drift, closer and further than the first sweep', () => {
@@ -60,11 +70,11 @@ describe('the berths of a port', () => {
   });
 
   it.each([0, 60, 135, 250])(
-    'are tried first beside the one the ship holds, from the shore out, on a coast that faces %i degrees',
+    'are tried first beside the one the sign holds, from the shore out, on a coast that faces %i degrees',
     (degrees) => {
       const angle = (degrees * Math.PI) / 180;
       const port = { ...PORT, outward: { x: Math.cos(angle), y: Math.sin(angle) } };
-      const beside = listBerthsBeside(port, placeBerth(port, { beyond: 1, aside: 0.4 }));
+      const beside = listBerthsBeside(moorAt(port, { beyond: 1, aside: 0.4 }));
       expect(beside).toHaveLength(169);
       const [first, second] = [beside[0], beside[1]];
       expect(first?.beyond).toBeCloseTo(0.7, PRECISION);
@@ -76,8 +86,14 @@ describe('the berths of a port', () => {
     },
   );
 
-  it('are never tried on the land side, while the coast itself may be', () => {
-    const onCoast = listBerthsBeside(PORT, placeBerth(PORT, { beyond: 0, aside: 0 }));
-    expect(Math.min(...onCoast.map(({ beyond }) => beyond))).toBe(0);
+  it('may come closer to the coast than the nearest one, and never put the sign on it', () => {
+    const beside = listBerthsBeside(moorAt(PORT, NEAREST_BERTH));
+    for (const berths of [beside, WIDE_BERTHS]) {
+      const closest = Math.min(...berths.map(({ beyond }) => beyond));
+      expect(closest).toBeLessThan(0);
+      const lastStep = { beyond: closest - FINEST_STEP.beyond, aside: 0 };
+      const { x } = placeBerth(PORT, SCALE, lastStep);
+      expect(x - measureSignRadius(SCALE)).toBeGreaterThan(1);
+    }
   });
 });

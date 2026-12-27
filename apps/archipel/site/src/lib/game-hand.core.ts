@@ -18,7 +18,12 @@ import {
 import { PLACEMENT_TYPES, type PressManner } from './board/board-targets.core';
 import { BUILD_ACTIONS, type BuildChoice } from './build-choices.core';
 import { readAnswer, readCounterForProposer } from './trade-answers.core';
-import { isDraftStarted, type TradeDraft } from './trade-draft.core';
+import {
+  isDraftStarted,
+  readBankRate,
+  type TradeDraft,
+  type TrayCardState,
+} from './trade-draft.core';
 
 export interface HandCardState {
   readonly card: HandCard;
@@ -67,6 +72,26 @@ export function projectHandCards(view: SeatView, draft: TradeDraft): HandCardSta
     lifted: draft.give[card] ?? 0,
     rate: rates?.[card] ?? null,
   }));
+}
+
+export type GivenPress = 'drop' | 'lift';
+
+export function selectGivenPress(
+  { card, isHeld }: TrayCardState,
+  hand: readonly HandCardState[],
+): GivenPress | null {
+  if (isHeld) return 'drop';
+  const canLift = hand.some((held) => held.card === card && held.count > 0);
+  return canLift ? 'lift' : null;
+}
+
+export function selectBankRate(
+  hand: readonly HandCardState[],
+  bankTrade: Action | null,
+): number | null {
+  if (bankTrade !== null) return readBankRate(bankTrade);
+  const [given, ...others] = hand.filter(({ lifted }) => lifted > 0);
+  return given === undefined || others.length > 0 ? null : given.rate;
 }
 
 export interface CardStack {
@@ -161,10 +186,10 @@ export function selectDockMode(
   return isDrafting ? 'draft' : 'log';
 }
 
-export type BottomMode = 'counter' | 'draft' | 'setup' | 'build';
+export type BottomMode = 'draft' | 'setup' | 'build';
 
-export function selectBottomMode(dock: DockMode, isSetup: boolean): BottomMode {
-  if (dock === 'counter' || dock === 'draft') return dock;
+export function selectBottomMode(draft: TradeDraft, isSetup: boolean): BottomMode {
+  if (isDraftStarted(draft)) return 'draft';
   return isSetup ? 'setup' : 'build';
 }
 

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { BRASS_SHEEN_ID } from '@site/components/atoms/BoardDefs';
+import { SUN_SHEEN_ID } from '@site/components/atoms/BoardDefs';
 import { formatHex, formatLift } from '@site/lib/board/board-drawing.utils';
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
@@ -33,7 +33,7 @@ export function LiftedTile({ centre, children }: LiftedTileProps) {
           strokeWidth={HEX_RADIUS * lampTile.rimStroke}
           strokeLinejoin="round"
           fill="none"
-          stroke={`url(#${BRASS_SHEEN_ID})`}
+          stroke={`url(#${SUN_SHEEN_ID})`}
         />
       </g>
     </g>

@@ -8,13 +8,14 @@ import { SHIP_COST } from '@domain/sea/ship.core';
 import type { SeatView } from '@domain/views/seat-view.types';
 import type { ShownConcept } from '@site/components/atoms/game-icons.core';
 import { selectOwnSeat } from './game-screen.core';
+import { type PriceCardState, projectPrice } from './missing-cards.core';
 
 export type BuildChoice = Purchase | 'ship' | 'city-wall' | 'defender';
 
 export interface BuildTileState {
   readonly choice: BuildChoice;
   readonly concept: ShownConcept;
-  readonly cost: HandCardCounts;
+  readonly price: readonly PriceCardState[];
   readonly isAvailable: boolean;
   readonly left: number | null;
 }
@@ -36,7 +37,7 @@ export const BUILD_ACTIONS: Readonly<Record<BuildChoice, readonly ActionType[]>>
   ],
 };
 
-const BUILD_CONCEPTS: Readonly<Record<BuildChoice, ShownConcept>> = {
+export const BUILD_CONCEPTS: Readonly<Record<BuildChoice, ShownConcept>> = {
   road: 'action.place-road',
   ship: 'action.place-ship',
   settlement: 'action.place-settlement',
@@ -44,6 +45,16 @@ const BUILD_CONCEPTS: Readonly<Record<BuildChoice, ShownConcept>> = {
   'development-card': 'action.buy-development-card',
   'city-wall': 'action.build-city-wall',
   defender: 'action.build-defender',
+};
+
+const PAID_ACTIONS: Readonly<Record<BuildChoice, ActionType>> = {
+  road: 'place-road',
+  ship: 'place-ship',
+  settlement: 'place-settlement',
+  city: 'place-city',
+  'development-card': 'buy-development-card',
+  'city-wall': 'build-city-wall',
+  defender: 'build-defender',
 };
 
 const BUILD_PRICES: Readonly<Record<BuildChoice, HandCardCounts>> = {
@@ -94,13 +105,24 @@ function readLeft(view: SeatView, own: SeatIndex | null, choice: BuildChoice): n
   }
 }
 
+function readPrice(
+  choice: BuildChoice,
+  hand: HandCardCounts,
+  legalTypes: ReadonlySet<ActionType>,
+): PriceCardState[] {
+  const price = projectPrice(BUILD_PRICES[choice], hand);
+  const isFree = legalTypes.has(PAID_ACTIONS[choice]) && price.some(({ isHeld }) => !isHeld);
+  return isFree ? [] : price;
+}
+
 export function projectBuildTiles(view: SeatView): BuildTileState[] {
   const own = selectOwnSeat(view);
+  const hand = view.ownHand?.hand ?? {};
   const legalTypes = new Set(view.legalActions.map((action) => action.type));
   return listBuildChoices(view).map((choice) => ({
     choice,
     concept: BUILD_CONCEPTS[choice],
-    cost: BUILD_PRICES[choice],
+    price: readPrice(choice, hand, legalTypes),
     isAvailable:
       view.phase !== 'setup' && BUILD_ACTIONS[choice].some((type) => legalTypes.has(type)),
     left: readLeft(view, own, choice),

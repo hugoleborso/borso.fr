@@ -9,7 +9,6 @@ import {
   countOwnPoints,
   isOfferable,
   listOfferedOfType,
-  listOpponentPanels,
   listOtherSeats,
   listRobbablePanels,
   listSeatColours,
@@ -192,14 +191,6 @@ describe('projectPanels', () => {
       null,
       null,
     ]);
-  });
-});
-
-describe('listOpponentPanels', () => {
-  it('leaves the own seat out', () => {
-    expect(
-      listOpponentPanels(projectPanels(makeFixtureCache()), 0).map((panel) => panel.seat),
-    ).toEqual([1, 2, 3]);
   });
 });
 

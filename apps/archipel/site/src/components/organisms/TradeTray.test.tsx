@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { RESOURCES } from '@domain/board/board.types';
 import '@site/i18n/i18n.setup';
+import type { HandCardState } from '@site/lib/game-hand.core';
 import i18next from 'i18next';
 import { act, type ReactNode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
@@ -67,32 +68,59 @@ function giveLabel(card: 'wool'): string {
   return translate('trade.giveCard', { card: translate(`resource.${card}`) });
 }
 
+function liftLabel(card: 'wood' | 'ore'): string {
+  return translate('trade.liftCard', { card: translate(`resource.${card}`) });
+}
+
+const HAND: readonly HandCardState[] = RESOURCES.map((card) => ({
+  card,
+  count: card === 'ore' ? 0 : 2,
+  lifted: card === 'wool' ? 2 : 0,
+  rate: 4,
+}));
+
+const listRowNames = () =>
+  [...document.querySelectorAll('[role=group] > span:first-child')].map((name) => name.textContent);
+
 // @FollowsBlueprint test-component-render
 describe('TradeTray', () => {
-  it('shows every card to ask for while drafting and cycles the tapped one', () => {
+  it('shows every card on both lines while drafting: a press asks for one, takes one back or gives one', () => {
     const onCycleReceived = vi.fn();
     const onDropGiven = vi.fn();
+    const onLiftGiven = vi.fn();
     mount(
       <TradeTray
         received={{ wood: 1 }}
         given={{ wool: 2 }}
+        hand={HAND}
         onCycleReceived={onCycleReceived}
         onDropGiven={onDropGiven}
-        offered={RESOURCES}
+        onLiftGiven={onLiftGiven}
       />,
     );
-    expect(findLabelled(receiveLabel('ore'))).not.toBeNull();
+    expect(document.querySelectorAll('[data-card]')).toHaveLength(RESOURCES.length * 2);
+    expect(listRowNames()).toEqual([translate('trade.give'), translate('trade.receive')]);
     press(receiveLabel('ore'));
     expect(onCycleReceived).toHaveBeenCalledWith('ore');
     press(giveLabel('wool'));
-    expect(onDropGiven).toHaveBeenCalledWith('wool');
-    expect(document.querySelector('[data-testid="drop-slot"]')).not.toBeNull();
+    expect(onLiftGiven).not.toHaveBeenCalled();
+    press(liftLabel('wood'));
+    expect(onLiftGiven).toHaveBeenCalledWith('wood');
+    expect(onDropGiven).toHaveBeenCalledExactlyOnceWith('wool');
   });
 
-  it('shows only the asked cards of a sent offer, which nobody can change', () => {
+  it('gives no card the hand does not hold', () => {
+    mount(<TradeTray received={{}} given={{ wool: 2 }} hand={HAND} onLiftGiven={vi.fn()} />);
+    expect(getButton(liftLabel('ore')).disabled).toBe(true);
+    expect(getButton(liftLabel('wood')).disabled).toBe(false);
+    expect(getButton(giveLabel('wool')).disabled).toBe(true);
+  });
+
+  it('shows only the cards of an offer from another seat, which nobody can change', () => {
     mount(<TradeTray received={{ wood: 1 }} given={{ wool: 2 }} />);
+    expect(document.querySelectorAll('[data-card]')).toHaveLength(2);
     expect(findLabelled(receiveLabel('ore'))).toBeNull();
     expect(getButton(receiveLabel('wood')).disabled).toBe(true);
-    expect(document.querySelector('[data-testid="drop-slot"]')).toBeNull();
+    expect(getButton(giveLabel('wool')).disabled).toBe(true);
   });
 });

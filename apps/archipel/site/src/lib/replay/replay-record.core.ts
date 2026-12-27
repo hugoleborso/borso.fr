@@ -1,6 +1,7 @@
 import type { ActionRecord, ActionType } from '@domain/action.types';
 import type { DicePair } from '@domain/dice.types';
 import type { SeatIndex } from '@domain/game-settings.types';
+import { selectNamedSeat } from '@site/lib/named-seat.core';
 
 export const LABELLED_RECORD_TYPES = [
   'place-settlement',
@@ -84,12 +85,24 @@ function readActionType(action: ActionRecord['action']): ActionType | null {
   }
 }
 
+function selectSubjectSeat(
+  record: ActionRecord,
+  records: readonly ActionRecord[],
+): SeatIndex | null {
+  const { action } = record;
+  const isAboutItsSeat = action.type === 'seat-taken-over' || action.type === 'seat-resumed';
+  return isAboutItsSeat ? action.seat : selectNamedSeat(record, records);
+}
+
 // @FollowsBlueprint core-decision
-export function describeReplayRecord(record: ActionRecord): RecordLine {
+export function describeReplayRecord(
+  record: ActionRecord,
+  records: readonly ActionRecord[],
+): RecordLine {
   const type = record.action.type;
   return {
     revision: record.revision,
-    seat: record.actor.kind === 'clock' ? null : record.actor.seat,
+    seat: selectSubjectSeat(record, records),
     label: isRecordLabel(type) ? type : 'other',
     actionType: readActionType(record.action),
     dice: record.outcome?.dice ?? null,

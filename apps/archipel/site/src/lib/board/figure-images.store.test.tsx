@@ -22,7 +22,7 @@ function stubDecoding(decode: (() => Promise<void>) | undefined): string[] {
 }
 
 async function mountProbe() {
-  const { useAreFigureImagesReady, prepareFigureImages, FIGURE_SHEETS } =
+  const { useAreFigureImagesReady, prepareBoardImages, FIGURE_SHEETS, TILE_SHEET_SOURCE } =
     await import('./figure-images.store');
   function Probe() {
     return <output>{useAreFigureImagesReady() ? 'ready' : 'waiting'}</output>;
@@ -30,7 +30,13 @@ async function mountProbe() {
   const container = document.createElement('div');
   const root = createRoot(container);
   act(() => root.render(<Probe />));
-  return { read: () => container.textContent, prepareFigureImages, FIGURE_SHEETS, root };
+  return {
+    read: () => container.textContent,
+    prepareBoardImages,
+    FIGURE_SHEETS,
+    TILE_SHEET_SOURCE,
+    root,
+  };
 }
 
 // @FollowsBlueprint test-hook-probe
@@ -42,16 +48,34 @@ describe('useAreFigureImagesReady', () => {
     const sources = stubDecoding(() => Promise.resolve());
     const probe = await mountProbe();
     expect(probe.read()).toBe('waiting');
-    await act(() => probe.prepareFigureImages());
-    expect(sources).toEqual([probe.FIGURE_SHEETS.bodies, probe.FIGURE_SHEETS.shadows]);
+    await act(() => probe.prepareBoardImages());
+    expect(sources).toEqual([
+      probe.FIGURE_SHEETS.bodies,
+      probe.FIGURE_SHEETS.shadows,
+      probe.TILE_SHEET_SOURCE,
+    ]);
     expect(probe.read()).toBe('ready');
     act(() => probe.root.unmount());
+  });
+
+  it('shows the board without waiting for the pictures of the tiles', async () => {
+    let decoded = 0;
+    stubDecoding(() => {
+      decoded += 1;
+      return decoded > 2 ? new Promise(() => undefined) : Promise.resolve();
+    });
+    const probe = await mountProbe();
+    await act(async () => {
+      void probe.prepareBoardImages();
+      await Promise.resolve();
+    });
+    await vi.waitFor(() => expect(probe.read()).toBe('ready'));
   });
 
   it('still shows the board when a sheet cannot be decoded', async () => {
     stubDecoding(() => Promise.reject(new Error('broken image')));
     const probe = await mountProbe();
-    await act(() => probe.prepareFigureImages());
+    await act(() => probe.prepareBoardImages());
     expect(probe.read()).toBe('ready');
   });
 

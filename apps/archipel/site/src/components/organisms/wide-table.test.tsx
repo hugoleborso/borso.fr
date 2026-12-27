@@ -139,6 +139,7 @@ function listShownSeats(): (string | undefined)[] {
 }
 
 function stubRefusal(): void {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
   const { code, status, hostSeat, table, view } = makeFixtureCache();
   const answer = { code, status, hostSeat, table, view, log: [], refused: 'wrong-phase' };
   vi.stubGlobal('fetch', async () => await Promise.resolve(Response.json(answer)));
@@ -199,12 +200,11 @@ describe('GameScreen on a wide window', () => {
     vi.useRealTimers();
   });
 
-  it('stacks one panel per opponent in seat order, each with its whole nickname', () => {
+  it('stacks every seat in seat order, each opponent with its whole nickname', () => {
     show({ table: LONG_NAMED_TABLE });
-    expect(listShownSeats()).toEqual(['1', '2', '3']);
-    const [panel] = document.querySelectorAll<HTMLElement>('button[data-seat]');
-    expect(panel?.textContent).toContain(LONG_NICKNAME);
-    expect(panel?.parentElement?.classList).toContain('grid-cols-1');
+    expect(listShownSeats()).toEqual(['0', '1', '2', '3']);
+    expect(select('button[data-seat="1"] [data-seat-name]').textContent).toBe(LONG_NICKNAME);
+    expect(select('button[data-seat="1"]').parentElement?.className).toContain('flex-col');
   });
 
   it('stacks every seat for a spectator, who gets the log and the reactions but no hand', () => {
@@ -270,8 +270,24 @@ describe('GameScreen on a wide window', () => {
     expect(list.textContent).not.toContain(sentence);
   });
 
+  it('closes the pieces when an action is refused, so its sentence is read in the log they covered', async () => {
+    stubRefusal();
+    show({ view: { ...buyingView(), legalActions: [{ type: 'end-turn' }] } });
+    press(translate('build.title'));
+    expect(document.querySelectorAll('[data-build]')).toHaveLength(4);
+    const endTurn = [...document.querySelectorAll('button')].find(
+      (button) => button.textContent === translate('corner.end-turn'),
+    );
+    act(() => endTurn?.click());
+    await act(async () => {
+      await vi.waitFor(() => {
+        expect(getOpenLog().textContent).toContain(translateLog('refusal.wrong-phase'));
+      });
+    });
+    expect(document.querySelectorAll('[data-build]')).toHaveLength(0);
+  });
+
   it('moves a refused action into the whole list once the time of the strip is over', async () => {
-    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
     stubRefusal();
     show({});
     await sendRefusedSettlement();
@@ -293,17 +309,24 @@ describe('GameScreen on a wide window', () => {
     expect(sortByPosition(inOrder)).toEqual(inOrder);
   });
 
-  it('shares one row between the hand, the build tiles and the buttons, under the improvement row', () => {
+  it('opens the pieces over the log from « Construire », beside the hand, and keeps the reactions in the strip above the board', () => {
     show({ view: citiesView() });
     const stack = select('[data-testid=progress-stack]');
-    const tile = select('[data-planning]');
+    const button = getLabelled(translate('build.title'));
     const reactions = getLabelled(translate('reaction.open'));
-    const inOrder = [getLabelled(translateCities('improvement.label')), stack, tile, reactions];
+    const inOrder = [reactions, stack, button];
     expect(sortByPosition(inOrder)).toEqual(inOrder);
-    const row = reactions.parentElement;
-    expect(row?.contains(stack)).toBe(true);
-    expect(row?.contains(tile)).toBe(true);
-    expect(row?.contains(getLabelled(translateCities('improvement.label')))).toBe(false);
+    expect(select('[data-testid=board-top-strip]').contains(reactions)).toBe(true);
+    const row = stack.closest(String.raw`.lg\:justify-end`);
+    expect(row?.contains(button)).toBe(true);
+    expect(document.querySelector('[data-build]')).toBeNull();
+    act(() => button.click());
+    const panel = select(`[role=dialog][aria-label="${translate('build.title')}"]`);
+    expect(panel.contains(getLabelled(translateCities('improvement.label')))).toBe(true);
+    expect(panel.querySelectorAll('[data-build]')).toHaveLength(5);
+    expect(getOpenLog().parentElement?.contains(panel)).toBe(true);
+    act(() => button.click());
+    expect(document.querySelector('[data-build]')).toBeNull();
   });
 
   it('drops the log strip and floats the skip button over the board', () => {
@@ -343,7 +366,9 @@ describe('GameScreen on a wide window', () => {
 
   it('floats the confirm bar of a purchase over the board, with one way to cancel', () => {
     show({ view: buyingView() });
+    press(translate('build.title'));
     press(translate('build.development-card'));
+    expect(document.querySelector('[data-build]')).toBeNull();
     expect(select('[data-testid=game-floats]').contains(select('[data-testid=confirm-bar]'))).toBe(
       true,
     );
@@ -414,12 +439,19 @@ describe('GameScreen on a wide window', () => {
 
   it('keeps the chosen build, then the pending action, when the window crosses 1024 px both ways', () => {
     show({ view: citiesView({ legalActions: [ROAD] }) });
+    press(translate('build.title'));
     press(translate('build.road'));
+    const chosen = translate('build.chosen', { build: translate('build.road') });
     for (const width of [PHONE, WIDE]) {
       resizeTo(width);
-      expect(getLabelled(translate('build.road')).getAttribute('aria-pressed')).toBe('true');
+      expect(listLabelled(chosen)).toHaveLength(1);
     }
+    press(chosen);
+    expect(getLabelled(translate('build.road')).getAttribute('aria-pressed')).toBe('true');
+    press(translate('build.road'));
+    expect(listLabelled(chosen)).toHaveLength(0);
     show({ view: buyingView() });
+    press(translate('build.title'));
     press(translate('build.development-card'));
     for (const width of [PHONE, WIDE]) {
       resizeTo(width);
@@ -427,24 +459,22 @@ describe('GameScreen on a wide window', () => {
     }
   });
 
-  it('keeps the phone below 1024 px, with its log strip, its short names and its rows of panels', () => {
+  it('keeps the phone below 1024 px, with its log strip, its row of seats and its reactions in the strip above the board', () => {
     resizeTo(PHONE);
     show({ table: LONG_NAMED_TABLE, view: citiesView() });
     expect(findOpenLog()).toBeNull();
-    const [panel] = document.querySelectorAll<HTMLElement>('button[data-seat]');
-    expect(panel?.textContent).toContain('Maximilien…');
-    expect(panel?.parentElement?.classList).toContain('grid-cols-3');
+    expect(listShownSeats()).toEqual(['0', '1', '2', '3']);
+    expect(select('button[data-seat="1"]').parentElement?.className).not.toContain('flex-col');
     const strip = getLabelled(translate('logStrip'));
     const reactions = getLabelled(translate('reaction.open'));
-    expect(reactions.parentElement).toBe(strip.parentElement);
+    expect(select('[data-testid=board-top-strip]').contains(reactions)).toBe(true);
     const inOrder = [
       select('button[data-seat="3"]'),
       select('[data-testid=barbarian-track]'),
       getLabelled(translate('menu.open')),
+      getLabelled(translate('build.title')),
       strip,
-      getLabelled(translateCities('improvement.label')),
       select('[data-testid=progress-stack]'),
-      select('[data-planning]'),
     ];
     expect(sortByPosition(inOrder)).toEqual(inOrder);
   });

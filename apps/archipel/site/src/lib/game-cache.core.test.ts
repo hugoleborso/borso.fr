@@ -2,6 +2,7 @@ import type { ActionRecord } from '@domain/action.types';
 import type { DicePair, DieFace } from '@domain/dice.types';
 import { listHarvest } from '@domain/rules/production.core';
 import { readNumberToken } from '@domain/board/coast.core';
+import type { AbsenceSummary } from '@domain/views/live-message.types';
 import { describe, expect, it } from 'vitest';
 import type { GameAnswer } from './api.client';
 import {
@@ -13,6 +14,16 @@ import {
   selectViewerColour,
 } from './game-cache.core';
 import { FIXTURE_TABLE, makeFixtureCache, makeFixtureView } from './game-cache.test-utils';
+
+const ABSENCE: AbsenceSummary = {
+  reason: 'absent',
+  turns: 1,
+  dice: [4, 5],
+  received: { wood: 1 },
+  stolen: {},
+  built: [],
+  points: { before: 3, after: 3 },
+};
 
 const CACHE = makeFixtureCache({ absences: [{ seat: 1, since: '2026-12-20T10:00:00.000Z' }] });
 
@@ -26,6 +37,7 @@ function makeAnswer(revision: number): GameAnswer {
     table: FIXTURE_TABLE,
     view: makeFixtureView({ revision, connectedSeats: [0, 3] }),
     log: [],
+    absence: null,
   };
 }
 
@@ -67,6 +79,7 @@ describe('receiveLiveMessage', () => {
         kind: 'view',
         view: makeFixtureView({ revision, phase: 'lobby' }),
         records: [],
+        absence: null,
       }).status,
     ).toBe('lobby');
     expect(
@@ -74,6 +87,7 @@ describe('receiveLiveMessage', () => {
         kind: 'view',
         view: makeFixtureView({ revision, phase: 'finished' }),
         records: [],
+        absence: null,
       }).status,
     ).toBe('finished');
     expect(
@@ -81,6 +95,7 @@ describe('receiveLiveMessage', () => {
         kind: 'view',
         view: makeFixtureView({ revision, phase: 'main', setup: null }),
         records: [],
+        absence: null,
       }).status,
     ).toBe('live');
   });
@@ -91,6 +106,7 @@ describe('receiveLiveMessage', () => {
         kind: 'view',
         view: makeFixtureView({ revision: -1 }),
         records: [],
+        absence: null,
       }),
     ).toBe(CACHE);
   });
@@ -166,8 +182,9 @@ describe('parseLiveMessage', () => {
       )?.kind,
     ).toBe('presence');
     expect(
-      parseLiveMessage(JSON.stringify({ kind: 'view', view: makeFixtureView(), records: [] }))
-        ?.kind,
+      parseLiveMessage(
+        JSON.stringify({ kind: 'view', view: makeFixtureView(), records: [], absence: null }),
+      )?.kind,
     ).toBe('view');
   });
 
@@ -183,7 +200,9 @@ describe('parseLiveMessage', () => {
     ];
     for (const malformed of malformedViews) {
       expect(
-        parseLiveMessage(JSON.stringify({ kind: 'view', view: malformed, records: [] })),
+        parseLiveMessage(
+          JSON.stringify({ kind: 'view', view: malformed, records: [], absence: null }),
+        ),
       ).toBeNull();
     }
     for (const malformed of [null, 5, { colour: 'red' }, { seat: 0 }]) {
@@ -191,7 +210,9 @@ describe('parseLiveMessage', () => {
     }
     for (const malformed of [null, 5, { action: { type: 'roll' } }, { revision: 1 }]) {
       expect(
-        parseLiveMessage(JSON.stringify({ kind: 'view', view, records: [malformed] })),
+        parseLiveMessage(
+          JSON.stringify({ kind: 'view', view, records: [malformed], absence: null }),
+        ),
       ).toBeNull();
     }
   });
@@ -229,11 +250,13 @@ describe('newest view wins at an equal revision', () => {
       table: FIXTURE_TABLE.slice(0, 2),
       view: cache.view,
       log: [],
+      absence: null,
     };
     expect(receiveAnswer(cache, sameRevision).table).toHaveLength(2);
     const pushed = { ...cache.view, connectedSeats: [3] };
     expect(
-      receiveLiveMessage(cache, { kind: 'view', view: pushed, records: [] }).connectedSeats,
+      receiveLiveMessage(cache, { kind: 'view', view: pushed, records: [], absence: null })
+        .connectedSeats,
     ).toEqual([3]);
   });
 
@@ -278,7 +301,7 @@ describe('appendRecords', () => {
     const cache = makeFixtureCache({ log: [recordAt(1)] });
     const view = makeFixtureView({ revision: cache.view.revision + 1 });
     expect(
-      receiveLiveMessage(cache, { kind: 'view', view, records: [recordAt(2)] }).log,
+      receiveLiveMessage(cache, { kind: 'view', view, records: [recordAt(2)], absence: null }).log,
     ).toHaveLength(2);
   });
 });
@@ -332,10 +355,16 @@ describe('measureRollHarvest', () => {
       kind: 'view',
       view: rolled,
       records: [rollAt(rolled.revision, PRODUCING_DICE)],
+      absence: null,
     });
     expect(harvested.harvest?.revision).toBe(rolled.revision);
     const built = makeFixtureView({ revision: rolled.revision + 1 });
-    const later = receiveLiveMessage(harvested, { kind: 'view', view: built, records: [] });
+    const later = receiveLiveMessage(harvested, {
+      kind: 'view',
+      view: built,
+      records: [],
+      absence: null,
+    });
     expect(later.harvest).toBe(harvested.harvest);
     const answered = receiveAnswer(harvested, {
       code: cache.code,
@@ -346,8 +375,48 @@ describe('measureRollHarvest', () => {
       table: FIXTURE_TABLE,
       view: rolled,
       log: [],
+      absence: null,
     });
     expect(answered.harvest).toBe(harvested.harvest);
     expect(receiveAnswer(undefined, makeAnswer(1)).harvest).toBeNull();
+  });
+});
+
+function parseView(carried: object) {
+  return parseLiveMessage(
+    JSON.stringify({ kind: 'view', view: makeFixtureView(), records: [], ...carried }),
+  );
+}
+
+describe('the summary of an absence', () => {
+  it('comes with an answer or a pushed view, and goes with the next one that has none', () => {
+    const answered = receiveAnswer(undefined, { ...makeAnswer(1), absence: ABSENCE });
+    expect(answered.absence).toBe(ABSENCE);
+    const view = makeFixtureView({ revision: 2 });
+    const resumed = receiveLiveMessage(answered, {
+      kind: 'view',
+      view,
+      records: [],
+      absence: null,
+    });
+    expect(resumed.absence).toBeNull();
+    const taken = receiveLiveMessage(resumed, {
+      kind: 'view',
+      view,
+      records: [],
+      absence: ABSENCE,
+    });
+    expect(taken.absence).toBe(ABSENCE);
+  });
+
+  it('is read from a pushed view, and is none from an older server or in a shape nobody knows', () => {
+    expect(parseView({ absence: ABSENCE })).toMatchObject({ absence: ABSENCE });
+    expect(parseView({})).toMatchObject({ kind: 'view', absence: null });
+    const { turns: _turns, ...withoutTurns } = ABSENCE;
+    const { points: _points, ...withoutPoints } = ABSENCE;
+    const { built: _built, ...withoutBuilt } = ABSENCE;
+    for (const unknown of [3, withoutTurns, withoutPoints, withoutBuilt]) {
+      expect(parseView({ absence: unknown })).toMatchObject({ kind: 'view', absence: null });
+    }
   });
 });

@@ -65,6 +65,8 @@ export function normalise(vector: Point): Point {
 }
 
 export function isSamePoint(left: Point, right: Point): boolean {
+  // Stryker disable next-line ConditionalExpression,EqualityOperator: equivalent mutant, points this far apart across are at least as far apart in all, only slower to measure.
+  if (Math.abs(right.x - left.x) >= CORNER_TOLERANCE) return false;
   return measureDistance(left, right) < CORNER_TOLERANCE;
 }
 

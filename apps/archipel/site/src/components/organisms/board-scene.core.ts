@@ -1,10 +1,14 @@
 import type { Action, ActionType } from '@domain/action.types';
 import type { PlayerColour } from '@domain/game-settings.types';
 import type { CitiesPublicState, SeatView } from '@domain/views/seat-view.types';
-import type { IconConcept } from '@site/components/atoms/game-icons.core';
-import { readGlyphConcept } from '@site/lib/board/board-drawing.utils';
 import { HEX_RADIUS, type Point } from '@site/lib/board/board-geometry.core';
-import { type BoardLayout, layOutBoard, type TileLayout } from '@site/lib/board/board-layout.core';
+import {
+  type BoardLayout,
+  isPaintedTile,
+  layOutBoard,
+  type PaintedTileLayout,
+  type TileLayout,
+} from '@site/lib/board/board-layout.core';
 import { MARK } from '@site/lib/board/board-proportions.utils';
 import {
   type BoardAddress,
@@ -35,11 +39,6 @@ export interface PlacedTarget {
   readonly at: Point;
 }
 
-export interface PaintedTileLayout {
-  readonly tile: TileLayout;
-  readonly glyph: IconConcept;
-}
-
 export interface BoardScene {
   readonly layout: BoardLayout;
   readonly drawsSea: boolean;
@@ -65,13 +64,6 @@ export interface SceneRequest {
   readonly plans?: readonly PlannedBuild[];
   readonly awaited?: Action | null;
   readonly areHints?: boolean;
-}
-
-function listPaintedTiles(tiles: readonly TileLayout[]): PaintedTileLayout[] {
-  return tiles.flatMap((tile) => {
-    const glyph = readGlyphConcept(tile.look);
-    return glyph === null ? [] : [{ tile, glyph }];
-  });
 }
 
 export function readDrawnView(
@@ -135,7 +127,7 @@ export function composeBoardScene(
   return {
     layout,
     drawsSea,
-    paintedTiles: listPaintedTiles(layout.tiles),
+    paintedTiles: layout.tiles.filter(isPaintedTile),
     hiddenTiles: layout.tiles.filter((tile) => tile.look === 'hidden'),
     figures,
     marks: placeMarks({

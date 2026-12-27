@@ -53,23 +53,25 @@
   "cancel": "Cancel",
   "confirm": "Confirm",
   "build": {
+    "title": "Build",
+    "chosen": "Build, {{build}}",
     "road": "Road",
     "settlement": "Settlement",
     "city": "City",
-    "development-card": "Development card",
+    "development-card": "Card",
     "ship": "Ship",
     "city-wall": "City wall",
-    "defender": "Knight"
+    "defender": "Knight",
+    "improvement": "Improvement"
   },
   "corner": {
-    "roll": "Roll the dice",
-    "end-turn": "End the turn",
+    "roll": "Roll",
     "pass-build-window": "Pass",
-    "wait": "Waiting",
-    "place-settlement": "Place your settlement",
-    "place-road": "Place your road",
-    "vote-done": "Done for this roll",
-    "voted": "Waiting for the others",
+    "end-turn": "End turn",
+    "place-settlement": "Settlement",
+    "place-road": "Road",
+    "vote-done": "Done",
+    "voted": "Done",
     "paused": "Paused"
   },
   "dice": {
@@ -93,7 +95,8 @@
   },
   "panel": {
     "label": "{{name}}, {{points}}, {{cards}}",
-    "own": "Me, {{points}}, {{cards}}",
+    "me": "Me",
+    "yourTurn": "Your turn",
     "points_one": "{{count}} point",
     "points_other": "{{count}} points",
     "cards_one": "{{count}} card",
@@ -114,7 +117,17 @@
   },
   "resume": {
     "title": "A bot played for you",
-    "button": "Take back control"
+    "titleOfTurns": "A bot played {{turns}} turns for you",
+    "reason": {
+      "absent": "You were away.",
+      "turn-timer": "Your time ran out."
+    },
+    "dice": "Dice",
+    "received": "Received",
+    "stolen": "Stolen from you",
+    "built": "Built",
+    "points": "Points",
+    "button": "Take my seat back"
   },
   "setup": {
     "label": "Starting placement"
@@ -124,14 +137,15 @@
     "refuse": "Refuse the trade",
     "bank": "Trade with the bank",
     "bankAtRate": "Trade at {{rate}} for 1",
-    "send": "Offer to the players",
+    "send": "Offer",
     "withdraw": "Withdraw the offer",
-    "counter": "Send the counter-offer",
+    "counter": "Counter-offer",
     "confirmWith": "Trade with {{name}}",
-    "receive": "I receive",
-    "give": "I give",
+    "receive": "You get",
+    "give": "You give",
     "receiveCard": "Ask for {{card}}",
     "giveCard": "Take back {{card}}",
+    "liftCard": "Give {{card}}",
     "confirmCounterWith": "Trade with {{name}}. You give {{given}}. You receive {{received}}.",
     "ownOffer": "Your offer. You give {{given}}. You receive {{received}}.",
     "counterReceived": "{{name}} makes a counter-offer. You give {{given}}. You receive {{received}}.",

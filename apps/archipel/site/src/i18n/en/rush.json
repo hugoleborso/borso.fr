@@ -1,5 +1,5 @@
 {
   "offer": {
-    "label": "Offer from {{name}}"
+    "label": "Offer from {{name}}. You give {{given}}. You receive {{received}}."
   }
 }

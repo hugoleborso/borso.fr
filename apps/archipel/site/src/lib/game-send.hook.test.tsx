@@ -7,7 +7,7 @@ import { useGameSend } from './game-send.hook';
 const fetchStub = vi.fn<typeof fetch>();
 
 function SendProbe() {
-  const { play, failure, send } = useGameSend('KX7PQ', 'seat-token', 0, 8);
+  const { play, failure, send } = useGameSend('KX7PQ', 'seat-token', 0, 8, () => undefined);
   return (
     <div>
       <p data-testid="state">{`${play.status} ${String(failure.isShown)}`}</p>

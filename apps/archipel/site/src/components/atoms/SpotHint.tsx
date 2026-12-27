@@ -39,7 +39,7 @@ export function SpotHint({ at, isChosen }: SpotHintProps) {
         rx={HEX_RADIUS * DOT.radius}
         ry={HEX_RADIUS * DOT.radius * SEEN_DEPTH}
         strokeWidth={HEX_RADIUS * DOT.stroke}
-        className="fill-brass-pale stroke-brass-edge"
+        className="fill-sun-soft stroke-sun-rim"
       />
     </g>
   );

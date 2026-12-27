@@ -8,11 +8,15 @@ function record(fields: Pick<ActionRecord, 'actor' | 'action' | 'outcome'>): Act
   return { revision: 4, at: RECORDED_MOMENT, revisionSeen: 3, ...fields };
 }
 
+function describeAlone(shown: ActionRecord) {
+  return describeReplayRecord(shown, [shown]);
+}
+
 // @FollowsBlueprint test-pure-unit
 describe('the line a replay shows for one record', () => {
   it('names the seat, the action and the dice of a roll', () => {
     expect(
-      describeReplayRecord(
+      describeAlone(
         record({
           actor: { kind: 'seat', seat: 1 },
           action: { type: 'roll' },
@@ -24,7 +28,7 @@ describe('the line a replay shows for one record', () => {
 
   it('gives a clock event no seat and no action icon', () => {
     expect(
-      describeReplayRecord(
+      describeAlone(
         record({
           actor: { kind: 'clock' },
           action: { type: 'rush-rolled', interval: 30 },
@@ -42,7 +46,7 @@ describe('the line a replay shows for one record', () => {
 
   it('labels an expansion action with the generic line but keeps its icon', () => {
     expect(
-      describeReplayRecord(
+      describeAlone(
         record({
           actor: { kind: 'bot', seat: 2 },
           action: { type: 'place-ship', edge: 1 },
@@ -60,7 +64,15 @@ describe('the line a replay shows for one record', () => {
     { type: 'offer-expired', offer: 1 },
   ] as const)('treats the server event $type as no player action', (action) => {
     expect(
-      describeReplayRecord(record({ actor: { kind: 'clock' }, action, outcome: null })).actionType,
+      describeAlone(record({ actor: { kind: 'clock' }, action, outcome: null })).actionType,
     ).toBeNull();
+  });
+
+  it.each([
+    { type: 'seat-taken-over', seat: 2, reason: 'absent' },
+    { type: 'seat-resumed', seat: 2 },
+    { type: 'build-window-closed', seat: 2 },
+  ] as const)('names the seat the server event $type is about', (action) => {
+    expect(describeAlone(record({ actor: { kind: 'clock' }, action, outcome: null })).seat).toBe(2);
   });
 });

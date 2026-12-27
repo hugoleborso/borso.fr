@@ -67,7 +67,7 @@ describe('bot names outside the game screen', () => {
     expect(label).not.toContain('truncate');
   });
 
-  it('cuts a long name of a replay line as the live log does, and still says it whole', () => {
+  it('leaves a long name of a replay line whole unless its line is full, and still says it whole', () => {
     mount(
       <RecordLogLine
         line={{ revision: 5, seat: 0, actionType: 'roll', label: 'roll', dice: [3, 4] }}
@@ -75,7 +75,7 @@ describe('bot names outside the game screen', () => {
       />,
     );
     const shown = document.querySelector('p [title]');
-    expect(shown?.textContent).toBe('Maximilien…');
+    expect(shown?.textContent).toBe('Maximilienne-Alexandrine');
     expect(shown?.getAttribute('title')).toBe('Maximilienne-Alexandrine');
     expect(shown?.classList).toContain('truncate');
     expect(document.querySelector('p .sr-only')?.textContent).toBe('Maximilienne-Alexandrine');

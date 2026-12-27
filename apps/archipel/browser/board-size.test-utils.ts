@@ -1,42 +1,24 @@
-import type { DicePair } from '@domain/dice.types';
-import type { GameState } from '@domain/game-state.types';
-import {
-  BOARD_FIXTURE_NAMES,
-  driveFixtureGame,
-  makeFixtureSettings,
-} from '@site/components/organisms/board-fixtures.core';
-import { type Browser, chromium, type Page } from 'playwright';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
-import { measureEveryChoice, SPOTS } from './board-choice.test-utils';
+import { makeFixtureSettings } from '@site/components/organisms/board-fixtures.core';
+import { driveFixtureGame } from '@site/components/organisms/board-fixtures.test-utils';
+import type { Page } from 'playwright';
+import { describe, expect, it } from 'vitest';
 import {
   type BrowserTable,
   dealTo,
   HAND,
   offer,
-  openTable,
+  openBuild,
   startMain,
   startRush,
   type ViewportSize,
+  waitUntilStill,
 } from './browser-table.test-utils';
+import { measureEveryChoice, SPOTS } from './board-choice.test-utils';
+import { useStage } from './table-stage.test-utils';
 
 const GAMES = ['base', 'cities'] as const;
-const WIDE_TABLE_WIDTH = 1024;
-const WIDE_ICON_SIZE = 32;
-const ROLLS: readonly DicePair[] = [
-  [1, 1],
-  [1, 2],
-  [2, 2],
-  [2, 3],
-  [3, 3],
-  [4, 4],
-  [4, 5],
-  [5, 5],
-  [5, 6],
-  [6, 6],
-];
-const STILL_PARTS = ['hand', 'bottom-row', 'bank', 'log-strip'];
-
-const stage: { browser: Browser | null } = { browser: null };
+const LEAST_ICON_SIZE = 32;
+const STILL_PARTS = ['hand', 'bank', 'action-row'];
 
 async function measureTable(page: Page): Promise<Record<string, unknown>> {
   return await page.evaluate((parts) => {
@@ -50,9 +32,8 @@ async function measureTable(page: Page): Promise<Record<string, unknown>> {
     return {
       board: boxOf(board),
       zoom: board?.querySelector('svg')?.getAttribute('viewBox'),
-      panels: listBoxes('button[data-seat]'),
-      names: listBoxes('button[data-seat] .truncate'),
-      ownTile: listBoxes('[data-own-tile]'),
+      seats: listBoxes('button[data-seat]'),
+      strip: listBoxes('[data-testid=board-top-strip] button'),
       cards: listBoxes('[data-testid=hand] > *').map((box) => [box?.[0], box?.[2]]),
       parts: parts.map((part) => boxOf(document.querySelector(`[data-testid=${part}]`))),
       scrolled: [document.documentElement.scrollHeight, document.documentElement.scrollWidth],
@@ -60,44 +41,22 @@ async function measureTable(page: Page): Promise<Record<string, unknown>> {
   }, STILL_PARTS);
 }
 
-async function openStage(state: GameState, viewport: ViewportSize) {
-  if (stage.browser === null) throw new Error('nothing is started');
-  return await openTable(stage.browser, inject('siteAddress'), state, viewport);
-}
-
 async function measureOnce({ page }: BrowserTable, shown: string) {
   await page.locator(shown).first().waitFor();
+  await waitUntilStill(page);
   return await measureTable(page);
-}
-
-async function readClippedLine(page: Page): Promise<string | null> {
-  return await page.evaluate(() => {
-    const strip = document.querySelector('[data-testid=log-strip] button');
-    if (strip === null) return null;
-    const box = strip.getBoundingClientRect();
-    const isCut = [...strip.querySelectorAll('[data-testid=log-gain], .truncate')].some((part) => {
-      const { top, bottom, right } = part.getBoundingClientRect();
-      return top < box.top || bottom > box.bottom || right > box.right;
-    });
-    return isCut ? strip.textContent : null;
-  });
 }
 
 const pressCard = async (page: Page) =>
   await page.locator('[data-testid=hand] [data-card=wood]').first().click();
 
+// @FollowsBlueprint test-exhaustive-domain
 export function describeBoardOn(viewport: ViewportSize): void {
   describe(`the board on a window of ${viewport.width} by ${viewport.height} px`, () => {
-    beforeAll(async () => {
-      stage.browser = await chromium.launch();
-    });
-
-    afterAll(async () => {
-      await stage.browser?.close();
-    });
+    const openStage = useStage(viewport);
 
     it.each(GAMES)('fills a window that never scrolls, in a %s game', async (name) => {
-      const table = await openStage(startMain(name, 0), viewport);
+      const table = await openStage(startMain(name, 0));
       const { scrolled, zoom } = await measureTable(table.page);
       expect(zoom).toEqual(expect.any(String));
       expect(scrolled).toEqual([viewport.height, viewport.width]);
@@ -105,7 +64,7 @@ export function describeBoardOn(viewport: ViewportSize): void {
     });
 
     it.each(GAMES)('stays still through an incoming offer in a %s game', async (name) => {
-      const table = await openStage(startMain(name, 1), viewport);
+      const table = await openStage(startMain(name, 1));
       const before = await measureTable(table.page);
       await table.play(1, offer(1));
       expect(await measureOnce(table, '[data-testid=trade-tray]')).toEqual(before);
@@ -118,7 +77,7 @@ export function describeBoardOn(viewport: ViewportSize): void {
     });
 
     it('stays still through two offers of a rush', async () => {
-      const table = await openStage(startRush(), viewport);
+      const table = await openStage(startRush());
       const before = await measureTable(table.page);
       await table.play(1, offer(1));
       expect(await measureOnce(table, '[data-testid=rush-offer]')).toEqual(before);
@@ -136,7 +95,7 @@ export function describeBoardOn(viewport: ViewportSize): void {
     it.each(GAMES)(
       'stays still through an own draft and an own offer in a %s game',
       async (name) => {
-        const table = await openStage(startMain(name, 0), viewport);
+        const table = await openStage(startMain(name, 0));
         const before = await measureTable(table.page);
         await pressCard(table.page);
         expect(await measureOnce(table, '[data-testid=trade-tray]')).toEqual(before);
@@ -153,9 +112,10 @@ export function describeBoardOn(viewport: ViewportSize): void {
     );
 
     it('stays still through a purchase waiting for its confirmation', async () => {
-      const table = await openStage(startMain('base', 0), viewport);
+      const table = await openStage(startMain('base', 0));
       const before = await measureTable(table.page);
-      await table.page.locator('[data-testid=bottom-row] > button').last().click();
+      await openBuild(table.page);
+      await table.page.locator('[data-build]').last().click();
       expect(await measureOnce(table, '[data-testid=confirm-bar]')).toEqual(before);
       await table.page.locator('[data-testid=confirm-bar] button').last().click();
       await table.page.locator('[data-testid=confirm-bar]').waitFor({ state: 'detached' });
@@ -163,20 +123,60 @@ export function describeBoardOn(viewport: ViewportSize): void {
       await table.close();
     });
 
+    it.each(GAMES)(
+      'stays still under the pieces, whole in the window, in a %s game',
+      async (name) => {
+        const table = await openStage(startMain(name, 0));
+        const before = await measureTable(table.page);
+        await openBuild(table.page);
+        await waitUntilStill(table.page);
+        expect(await measureTable(table.page)).toEqual(before);
+        const panel = table.page.locator('[role=dialog]');
+        expect(
+          await panel.evaluate((dialog) => {
+            const { top, bottom, left, right } = dialog.getBoundingClientRect();
+            const isScrolled = dialog.scrollHeight > dialog.clientHeight;
+            return [top < 0, left < 0, bottom > innerHeight, right > innerWidth, isScrolled];
+          }),
+        ).toEqual([false, false, false, false, false]);
+        await table.page.keyboard.press('Escape');
+        await panel.waitFor({ state: 'detached' });
+        await table.close();
+      },
+    );
+
     it('stays still from the setup to the first turn', async () => {
       const setup = driveFixtureGame(makeFixtureSettings('base'), 'setup');
-      const table = await openStage(setup, viewport);
-      const before = await measureTable(table.page);
+      const table = await openStage(setup);
+      const { seats: _closed, ...before } = await measureTable(table.page);
       const turn = { seat: 0, number: 1, hasRolled: false, buildWindow: null } as const;
       const revision = setup.revision + 1;
       await table.show({ ...setup, phase: 'roll', setup: null, turn, revision });
-      expect(await measureOnce(table, '[data-own-tile] [data-turn-mark]')).toEqual(before);
+      expect(await measureOnce(table, 'button[data-seat="0"][aria-current=true]')).toMatchObject(
+        before,
+      );
       await table.close();
     });
 
+    it.each(GAMES)(
+      'keeps the board still while each seat opens in its turn, in a %s game',
+      async (name) => {
+        const opening = startMain(name, 0);
+        const table = await openStage(opening);
+        const { seats: _open, ...before } = await measureTable(table.page);
+        for (const seat of [1, 2, 3, 0] as const) {
+          const turn = { seat, number: 41, hasRolled: true, buildWindow: null } as const;
+          await table.show({ ...opening, turn, revision: table.read().revision + 1 });
+          const played = `button[data-seat="${seat}"][aria-current=true]`;
+          expect(await measureOnce(table, played)).toMatchObject(before);
+        }
+        await table.close();
+      },
+    );
+
     it('stays still through a steal the server settles alone', async () => {
       const opening = startMain('base', 0);
-      const table = await openStage(opening, viewport);
+      const table = await openStage(opening);
       const before = await measureTable(table.page);
       const pending = [{ kind: 'steal', seat: 0, victims: [1] }] as const;
       const revision = opening.revision + 1;
@@ -188,7 +188,7 @@ export function describeBoardOn(viewport: ViewportSize): void {
 
     it('holds the cards of a new roll for a second, and moves nothing when they land', async () => {
       const opening = startMain('base', 0);
-      const table = await openStage(opening, viewport);
+      const table = await openStage(opening);
       await table.page.emulateMedia({ reducedMotion: 'no-preference' });
       const before = await measureTable(table.page);
       const wood = table.page.locator('[data-testid=hand] [data-card=wood]');
@@ -205,43 +205,21 @@ export function describeBoardOn(viewport: ViewportSize): void {
       await table.close();
     });
 
-    it.each(BOARD_FIXTURE_NAMES)(
-      'shows the whole log line of every roll of a %s game',
-      async (name) => {
-        const table = await openStage(dealTo(startMain(name, 0), {}), viewport);
-        const lines: (string | null)[] = [];
-        const gains: number[] = [];
-        for (const dice of ROLLS) {
-          const { turn, revision, ...rest } = table.read();
-          if (turn === null) throw new Error('nobody plays');
-          const opening = { ...turn, seat: 0, hasRolled: false } as const;
-          await table.show({ ...rest, phase: 'roll', turn: opening, revision: revision + 1 });
-          await table.play(0, { type: 'roll' }, { dice, eventDie: 'trade', progressCards: [] });
-          gains.push(await table.page.locator('[data-testid=log-gain]').count());
-          lines.push(await readClippedLine(table.page));
-        }
-        expect(Math.max(...gains)).toBeGreaterThan(0);
-        expect(lines.filter((line) => line !== null)).toEqual([]);
-        await table.close();
-      },
-    );
-
-    it('draws build icons of 32 px or more on a wide table', async () => {
-      const table = await openStage(startMain('cities', 0), viewport);
-      const icons = table.page.locator(
-        '[data-testid=bottom-row] [data-planning] > span:first-child svg',
-      );
+    it('draws build icons of 32 px or more', async () => {
+      const table = await openStage(startMain('cities', 0));
+      await openBuild(table.page);
+      await waitUntilStill(table.page);
+      const icons = table.page.locator('[data-build] > span:first-child svg');
       const widths = await icons.evaluateAll((all) =>
         all.map((icon) => icon.getBoundingClientRect().width),
       );
       expect(widths.length).toBeGreaterThan(0);
-      const isWide = viewport.width >= WIDE_TABLE_WIDTH;
-      expect(Math.min(...widths) >= WIDE_ICON_SIZE).toBe(isWide);
+      expect(Math.min(...widths)).toBeGreaterThanOrEqual(LEAST_ICON_SIZE);
       await table.close();
     });
 
     it('keeps the bubble of every spot whole inside the board', async () => {
-      const table = await openStage(startMain('cities', 0), viewport);
+      const table = await openStage(startMain('cities', 0));
       const count = await table.page.locator(SPOTS).count();
       expect(count).toBeGreaterThan(0);
       const choices = await measureEveryChoice(table.page);

@@ -4,9 +4,8 @@ import { type LucideIcon, MailCheck } from 'lucide-react';
 const notice = cva('text-left text-sm', {
   variants: {
     tone: {
-      refusal:
-        'rounded-card border border-red-800/40 bg-white/50 px-3 py-2 short:py-1 text-red-900',
-      success: 'rounded-card border-sea/50 text-ink border bg-white/50 px-3 py-2 short:py-1',
+      refusal: 'rounded-card border border-red-800/40 bg-panel px-3 py-2 short:py-1 text-red-900',
+      success: 'rounded-card on-panel border-sea/50 border bg-panel px-3 py-2 short:py-1',
       sent: 'rounded-panel bg-done-raised text-ink shadow-panel flex items-start gap-2.5 p-3',
     },
   },

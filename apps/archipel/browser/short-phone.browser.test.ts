@@ -1,5 +1,7 @@
-import { type Browser, chromium } from 'playwright';
-import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import type { Page } from 'playwright';
+import { describe, expect, it } from 'vitest';
+import { waitUntilStill } from './browser-table.test-utils';
+import { launchStage } from './table-stage.test-utils';
 import { measureFit, openScreen, type ScreenFit, SCREENS } from './short-phone.test-utils';
 
 const PHONE_IN_SAFARI = { width: 375, height: 540 };
@@ -10,11 +12,13 @@ const TALL_COMPUTER = { width: 1280, height: 900 };
 const FEWEST_ROWS = 2;
 const SMALLEST_TEXT = 11;
 
-const stage: { browser: Browser | null } = { browser: null };
+const requireStage = launchStage();
 
-function requireStage(): { address: string; browser: Browser } {
-  if (stage.browser === null) throw new Error('nothing is started');
-  return { address: inject('siteAddress'), browser: stage.browser };
+async function readOpacities(page: Page): Promise<readonly string[]> {
+  await waitUntilStill(page);
+  return await page.evaluate(() =>
+    [...document.querySelectorAll('main, nav')].map((part) => getComputedStyle(part).opacity),
+  );
 }
 
 const measured = new Map<string, ScreenFit>();
@@ -33,14 +37,6 @@ async function measureScreen(
   measured.set(key, fit);
   return fit;
 }
-
-beforeAll(async () => {
-  stage.browser = await chromium.launch();
-});
-
-afterAll(async () => {
-  await stage.browser?.close();
-});
 
 // @FollowsBlueprint test-exhaustive-domain
 describe.each(SCREENS)('$name, on the smallest phone in Safari', (screen) => {
@@ -71,3 +67,33 @@ describe.each(SCREENS)('$name, on the smallest phone in Safari', (screen) => {
     expect(heights).toEqual((await measureScreen(screen, taller)).heights);
   });
 });
+
+it.each([PHONE_IN_SAFARI, COMPUTER])(
+  'lays the rules over the sea alone at $width px, and gives the focus back once they close',
+  async (viewport) => {
+    const { address, browser } = requireStage();
+    const page = await openScreen(
+      browser,
+      address,
+      { name: 'the settings', path: 'settings' },
+      viewport,
+    );
+    const opener = page.getByRole('button', { name: 'Règles du jeu' });
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    const rules = page.getByRole('dialog');
+    await rules.waitFor();
+    const painted = await rules.evaluate((viewer) => [
+      getComputedStyle(viewer).backgroundColor,
+      getComputedStyle(viewer).backgroundImage,
+      getComputedStyle(viewer, '::backdrop').backgroundColor,
+    ]);
+    expect(painted).toEqual(['rgba(0, 0, 0, 0)', 'none', 'rgba(0, 0, 0, 0)']);
+    expect(await readOpacities(page)).toEqual(['0', '0']);
+    await page.keyboard.press('Escape');
+    await rules.waitFor({ state: 'detached' });
+    expect(await readOpacities(page)).toEqual(['1', '1']);
+    expect(await opener.evaluate((button) => button === document.activeElement)).toBe(true);
+    await page.context().close();
+  },
+);

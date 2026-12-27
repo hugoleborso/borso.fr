@@ -1,15 +1,15 @@
 import { clsx } from 'clsx';
 import type { PlayerColour } from '@domain/game-settings.types';
-import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { PointsCoin } from '@site/components/atoms/PointsCoin';
 import { AwardIcon } from '@site/components/molecules/AwardIcon';
 import { ConceptIcon } from '@site/components/molecules/ConceptIcon';
-import { paintPlayerColour } from '@site/styles/player-colours.utils';
+import { SeatFace } from '@site/components/molecules/SeatFace';
 
 interface ScoreRowProps {
   readonly rank: number;
   readonly name: string;
   readonly colour: PlayerColour;
+  readonly isBot: boolean;
   readonly points: number;
   readonly settlementsBuilt: number;
   readonly citiesBuilt: number;
@@ -23,6 +23,7 @@ export function ScoreRow({
   rank,
   name,
   colour,
+  isBot,
   points,
   settlementsBuilt,
   citiesBuilt,
@@ -30,7 +31,6 @@ export function ScoreRow({
   hasLargestArmy,
   isWinner,
 }: ScoreRowProps) {
-  const paint = paintPlayerColour(colour);
   return (
     <li
       className={clsx(
@@ -43,7 +43,7 @@ export function ScoreRow({
       >
         {rank}
       </span>
-      <ColourDisc fill={paint.body} ink={paint.ink} size={34} />
+      <SeatFace colour={colour} isBot={isBot} size={34} />
       <span className="text-row min-w-0 flex-1 leading-5 wrap-anywhere">{name}</span>
       <span className="text-label flex items-center gap-1">
         <ConceptIcon concept="action.place-settlement" colour={colour} size={16} />

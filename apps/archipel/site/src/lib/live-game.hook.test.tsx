@@ -4,6 +4,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseTableEntryFrame } from '@domain/table-entry.core';
+import { announceSeaMode } from './sea/sea-scene.store';
 import { TAKEOVER_GRACE_MILLISECONDS } from '@domain/rules/deadline.core';
 import type { GameCache } from './game-cache.core';
 import { makeFixtureCache, makeFixtureView } from './game-cache.test-utils';
@@ -203,12 +204,13 @@ describe('useLiveGame', () => {
     expect(latestSocket().url).toBe(`${SOCKET_URL}?code=${CODE}&token=${TOKEN}`);
   });
 
-  it('enters the table once its socket is open, and not before', () => {
+  it('enters the table once its socket is open, and not before, and says how the sea is drawn', () => {
+    announceSeaMode('still');
     mountProbe(SOCKET_URL);
     expect(latestSocket().sent).toStrictEqual([]);
     latestSocket().emit('open');
     expect(latestSocket().sent.map(parseTableEntryFrame)).toStrictEqual([
-      { kind: 'enter', code: CODE, token: TOKEN },
+      { kind: 'enter', code: CODE, token: TOKEN, sea: 'still' },
     ]);
   });
 

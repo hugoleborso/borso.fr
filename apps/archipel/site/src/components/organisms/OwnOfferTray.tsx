@@ -46,7 +46,6 @@ export function OwnOfferTray({
         given={offer.give}
         onCycleReceived={onCycleReceived}
         onDropGiven={onDropGiven}
-        hasDropSlot={false}
         aside={
           <IconButton
             concept="marker.refuse"
@@ -57,12 +56,12 @@ export function OwnOfferTray({
             onPress={onWithdraw}
           />
         }
-        footer={
+        answers={
           <div
             className={clsx(
-              'grid gap-1',
+              '-mb-1 grid gap-x-1',
               hasTwoRows
-                ? 'grid-cols-3 cramped:auto-cols-fr cramped:grid-flow-col cramped:grid-cols-none'
+                ? 'grid-cols-3 landscape:max-lg:auto-cols-fr landscape:max-lg:grid-flow-col landscape:max-lg:grid-cols-none'
                 : 'auto-cols-fr grid-flow-col',
             )}
             data-rows={hasTwoRows ? 'two' : 'one'}

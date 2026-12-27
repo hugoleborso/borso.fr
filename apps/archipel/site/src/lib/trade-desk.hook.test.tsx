@@ -207,13 +207,26 @@ describe('useTradeDesk', () => {
     expect(desk.read().draft).toEqual(EMPTY_DRAFT);
   });
 
-  it('trades with the bank and drops the draft once done, and does nothing without an exchange', () => {
-    const exchange: Action = { type: 'trade-with-bank', give: { wood: 4 }, receive: { ore: 1 } };
-    const desk = openDesk(viewOn(0));
+  it('sends the draft begun on a received offer as its counter-offer', () => {
+    const desk = openDesk(viewOn(1, [INCOMING]));
     draftTerms(desk);
-    desk.use(({ tradeWithBank }) => tradeWithBank(null));
+    desk.use(({ sendDraft }) => sendDraft());
+    expect(desk.listSent()).toEqual([
+      { type: 'answer-trade', offer: 8, answer: { kind: 'counter', ...TERMS } },
+    ]);
+    desk.finishLast();
+    expect(desk.read().draft).toEqual(EMPTY_DRAFT);
+  });
+
+  it('trades with the bank and drops the draft once done, and does nothing without an exchange', () => {
+    const exchange: Action = { type: 'trade-with-bank', ...TERMS };
+    const desk = openDesk({ ...viewOn(0), legalActions: [exchange] });
+    expect(desk.read().bankTrade).toBeNull();
+    desk.use(({ tradeWithBank }) => tradeWithBank());
     expect(desk.listSent()).toEqual([]);
-    desk.use(({ tradeWithBank }) => tradeWithBank(exchange));
+    draftTerms(desk);
+    expect(desk.read().bankTrade).toEqual(exchange);
+    desk.use(({ tradeWithBank }) => tradeWithBank());
     expect(desk.listSent()).toEqual([exchange]);
     desk.finishLast();
     expect(desk.read().draft).toEqual(EMPTY_DRAFT);

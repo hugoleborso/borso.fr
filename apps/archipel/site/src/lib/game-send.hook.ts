@@ -14,9 +14,10 @@ export function useGameSend(
   token: string | null,
   own: SeatIndex | null,
   revision: number,
+  onRefused: () => void,
 ): GameSend {
   const failure = useFailedSend();
   const play = usePlayAction(code, token, failure.show);
-  const refused = useRefusedSend(play, own, revision, failure.clear);
+  const refused = useRefusedSend(play, own, revision, { onSend: failure.clear, onRefused });
   return { ...refused, play, failure };
 }

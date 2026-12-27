@@ -2,8 +2,8 @@ import { measureClash, measureSpill, type Shape } from './board-shape.utils';
 
 const SEEN_CLASH = 0.0025;
 
-export interface ShipOutline {
-  readonly body: readonly Shape[];
+export interface PortOutline {
+  readonly sign: Shape;
   readonly piers: readonly Shape[];
 }
 
@@ -12,15 +12,15 @@ export interface Bay {
   readonly forbidden: readonly Shape[];
 }
 
-export interface Harbour<TShip> {
-  readonly moorInTurn: (scale: number) => readonly TShip[];
-  readonly moorBeside: (ship: TShip, others: readonly TShip[]) => TShip;
-  readonly moorAnywhere: (ship: TShip, others: readonly TShip[]) => TShip;
-  readonly measure: (ship: TShip, others: readonly TShip[]) => number;
+export interface Moorings<TPort> {
+  readonly moorInTurn: (scale: number) => readonly TPort[];
+  readonly moorBeside: (port: TPort, others: readonly TPort[]) => TPort;
+  readonly moorAnywhere: (port: TPort, others: readonly TPort[]) => TPort;
+  readonly measure: (port: TPort, others: readonly TPort[]) => number;
 }
 
-interface Fleet<TShip> {
-  readonly ships: readonly TShip[];
+interface Settling<TPort> {
+  readonly ports: readonly TPort[];
   readonly tangle: number;
 }
 
@@ -34,67 +34,69 @@ function listClashes(parts: readonly Shape[], shapes: readonly Shape[]): number[
 
 // @FollowsBlueprint utils-geometry
 export function measureTangle(
-  { body, piers }: ShipOutline,
+  { sign, piers }: PortOutline,
   { frame, forbidden }: Bay,
-  others: readonly ShipOutline[],
+  others: readonly PortOutline[],
 ): number {
-  const closed = [...forbidden, ...others.flatMap((other) => other.body)];
+  const closed = [...forbidden, ...others.map((other) => other.sign)];
   const crossed = others.flatMap((other) => other.piers);
   return (
-    measureSeen(body.map((part) => measureSpill(part, frame))) +
-    measureSeen(listClashes(body, closed)) +
+    measureSeen([measureSpill(sign, frame)]) +
+    measureSeen(listClashes([sign], closed)) +
     measureSeen(listClashes(piers, crossed))
   );
 }
 
-function moorAgain<TShip>(
-  moored: readonly TShip[],
-  { moorBeside, moorAnywhere, measure }: Harbour<TShip>,
+function moorAgain<TPort>(
+  moored: readonly TPort[],
+  { moorBeside, moorAnywhere, measure }: Moorings<TPort>,
   isFarFirst: boolean,
-): TShip[] {
-  const ships = [...moored];
-  const listOthers = (index: number) => ships.toSpliced(index, 1);
-  const moor = (ship: TShip, others: readonly TShip[]) => {
-    const beside = isFarFirst ? null : moorBeside(ship, others);
-    return beside !== null && measure(beside, others) === 0 ? beside : moorAnywhere(ship, others);
+): TPort[] {
+  const ports = [...moored];
+  const listOthers = (index: number) => ports.toSpliced(index, 1);
+  const moor = (port: TPort, others: readonly TPort[]) => {
+    const beside = isFarFirst ? null : moorBeside(port, others);
+    return beside !== null && measure(beside, others) === 0 ? beside : moorAnywhere(port, others);
   };
-  for (const [index, ship] of ships.entries()) {
+  for (const [index, port] of ports.entries()) {
     const others = listOthers(index);
-    if (measure(ship, others) === 0) continue;
-    const free = moor(ship, others);
-    const chosen = measure(free, others) === 0 ? free : moor(ship, []);
-    ships[index] = chosen;
-    for (const [other, bumped] of ships.entries())
+    if (measure(port, others) === 0) continue;
+    const free = moor(port, others);
+    const chosen = measure(free, others) === 0 ? free : moor(port, []);
+    ports[index] = chosen;
+    for (const [other, bumped] of ports.entries())
       if (other !== index && measure(bumped, [chosen]) > 0)
-        ships[other] = moor(bumped, listOthers(other));
+        ports[other] = moor(bumped, listOthers(other));
   }
-  return ships;
+  return ports;
 }
 
-function untangle<TShip>(moored: readonly TShip[], harbour: Harbour<TShip>): Fleet<TShip> {
-  const weigh = (ships: readonly TShip[]) => ({
-    ships,
-    tangle: ships.reduce(
-      (sum, ship, index) => sum + harbour.measure(ship, ships.toSpliced(index, 1)),
+function untangle<TPort>(moored: readonly TPort[], moorings: Moorings<TPort>): Settling<TPort> {
+  const weigh = (ports: readonly TPort[]) => ({
+    ports,
+    tangle: ports.reduce(
+      (sum, port, index) => sum + moorings.measure(port, ports.toSpliced(index, 1)),
       0,
     ),
   });
   let latest = weigh(moored);
   let calmest = latest;
+  // Stryker disable next-line ConditionalExpression: equivalent mutant, no settling is calmer than one without a tangle, only slower to look for.
+  if (latest.tangle === 0) return latest;
   for (const isFarFirst of [false, true])
     do {
-      latest = weigh(moorAgain(latest.ships, harbour, isFarFirst));
+      latest = weigh(moorAgain(latest.ports, moorings, isFarFirst));
       if (latest.tangle < calmest.tangle) calmest = latest;
     } while (latest === calmest);
   return calmest;
 }
 
-export function settleFleet<TShip>(
+export function settlePorts<TPort>(
   scale: { readonly wanted: number; readonly smallest: number },
-  harbour: Harbour<TShip>,
-): readonly TShip[] {
-  const wanted = untangle(harbour.moorInTurn(scale.wanted), harbour);
-  if (wanted.tangle === 0) return wanted.ships;
-  const smallest = untangle(harbour.moorInTurn(scale.smallest), harbour);
-  return (smallest.tangle < wanted.tangle ? smallest : wanted).ships;
+  moorings: Moorings<TPort>,
+): readonly TPort[] {
+  const wanted = untangle(moorings.moorInTurn(scale.wanted), moorings);
+  if (wanted.tangle === 0) return wanted.ports;
+  const smallest = untangle(moorings.moorInTurn(scale.smallest), moorings);
+  return (smallest.tangle < wanted.tangle ? smallest : wanted).ports;
 }

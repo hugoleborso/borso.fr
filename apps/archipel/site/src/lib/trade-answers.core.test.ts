@@ -1,7 +1,6 @@
 import type { TradeOffer } from '@domain/game-state.types';
 import { describe, expect, it } from 'vitest';
 import {
-  hasCounter,
   hasManyKinds,
   isDenseCounter,
   isLongCounter,
@@ -38,14 +37,6 @@ describe('the answers to an offer', () => {
     expect(readCounterForProposer(OFFER, 1)).toEqual({ give: { wool: 2 }, receive: { brick: 1 } });
     expect(readCounterForProposer(OFFER, 2)).toBeNull();
     expect(readCounterForProposer(OFFER, 3)).toBeNull();
-  });
-
-  it('says whether a counter-offer came back', () => {
-    expect(hasCounter(OFFER)).toBe(true);
-    expect(hasCounter({ ...OFFER, answers: [{ seat: 2, answer: { kind: 'accept' } }] })).toBe(
-      false,
-    );
-    expect(hasCounter({ ...OFFER, answers: [] })).toBe(false);
   });
 
   it('says whether one side of a counter-offer holds more kinds than a column', () => {
