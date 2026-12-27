@@ -192,7 +192,40 @@ describe('PaymentPage', () => {
       await refuse('not-holding');
       isConfirmed.mockReturnValue(false);
       await press(texts.payment.withdraw);
-      expect(listAlerts()).toEqual([]);
+      expect(listAlerts()).toEqual([texts.registration.error['not-holding']]);
+      await press(texts.payment.declare);
+      await press(texts.payment.withdraw);
+      await refuse('seat-expired');
     },
   );
+
+  it('still says that the transfer was refused when the runner cancels a withdrawal meanwhile', async () => {
+    await i18next.changeLanguage('en');
+    vi.stubGlobal('confirm', () => false);
+    const answers: ((answer: Response) => void)[] = [];
+    vi.stubGlobal('fetch', async (input: string | URL | Request) => {
+      const { pathname } = new URL(input instanceof Request ? input.url : input, 'http://test');
+      if (pathname.startsWith('/api/me/registration/')) {
+        return new Promise<Response>((resolve) => {
+          answers.push(resolve);
+        });
+      }
+      if (pathname === '/api/me/registration') return Response.json({ registration: TO_PAY });
+      return Response.json(ANSWERS[pathname] ?? {});
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <PaymentPage />
+      </QueryClientProvider>,
+    );
+    await userEvent.click(await screen.findByRole('button', { name: english.payment.declare }));
+    await userEvent.click(screen.getByRole('button', { name: english.payment.withdraw }));
+    await waitFor(() => {
+      expect(answers).toHaveLength(1);
+    });
+    answers.pop()?.(Response.json({ error: 'not-holding', opensAt: null }, { status: 409 }));
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      english.registration.error['not-holding'],
+    );
+  });
 });

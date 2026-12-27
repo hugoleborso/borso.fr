@@ -13,6 +13,8 @@ import {
 
 export type LiveFeedKind = 'passage' | 'loop' | 'best-lap' | 'out' | 'did-not-start' | 'loop-start';
 
+export type LiveAction = 'follow' | 'feed-alert' | 'sheet-alert' | 'punch';
+
 export interface LiveFeedEntry {
   readonly key: string;
   readonly at: string;

@@ -5,6 +5,7 @@ import { useSignedInAccount } from '../../lib/queries/auth';
 import { useSelfPunch } from '../../lib/queries/punches';
 import { useMyRegistration } from '../../lib/queries/registration.queries';
 import type { RankedRunnerDto, TeamMemberDto } from '../../lib/race.types';
+import type { LiveAction } from './live-feed.core';
 import {
   initialSelfPunchState,
   nextStep,
@@ -23,6 +24,7 @@ interface SelfPunchModalProps {
   readonly runner: RankedRunnerDto;
   readonly editionSlug: string;
   readonly loopIndex: number;
+  readonly onAttempt: (action: LiveAction) => void;
   readonly onClose: () => void;
 }
 
@@ -33,7 +35,13 @@ interface SelfPunchModalProps {
  * @BlueprintDescription Holds one `useState` over the union `SelfPunchState` and never writes it directly: every change goes through `nextStep`, the pure reducer in `self-punch.core.ts`, and a rejected request becomes an event through `selectFailureEvent` before it reaches the reducer. The state's `kind` then indexes `BODY_BY_STATE`, a frozen record of body components, so adding a state without a body is a type error and the shell contains no branch.
  */
 
-export function SelfPunchModal({ runner, editionSlug, loopIndex, onClose }: SelfPunchModalProps) {
+export function SelfPunchModal({
+  runner,
+  editionSlug,
+  loopIndex,
+  onAttempt,
+  onClose,
+}: SelfPunchModalProps) {
   const { t } = useTranslation();
   const [state, setState] = useState<SelfPunchState>(() =>
     nextStep(initialSelfPunchState, { type: 'open', runner, loopIndex }),
@@ -45,6 +53,7 @@ export function SelfPunchModal({ runner, editionSlug, loopIndex, onClose }: Self
   const relayMembers = registration.data?.registration?.team?.members ?? NO_RELAY_MEMBERS;
 
   function confirmPunch(): void {
+    onAttempt('punch');
     setState((current) => nextStep(current, { type: 'confirm-tap' }));
     selfPunch.mutate(
       {

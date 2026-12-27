@@ -931,6 +931,50 @@ describe('a write the network refuses', () => {
     },
   );
 
+  it('says nothing of an older failure on the live page once the follow sheet is closed', async () => {
+    refusePushPermission();
+    const loseNetwork = openWithoutNetworkForWrites('/', { ...RACE_DAY, isOrganiser: false });
+    const listAlerts = () => screen.queryAllByRole('alert').map((alert) => alert.textContent);
+    await openTab('Coureurs');
+    await tap(french.push.bell['off-registration']);
+    await waitFor(() => {
+      expect(listAlerts()).toEqual([french.push.failed]);
+    });
+    await tap(french.follow.sheet.open);
+    const sheet = within(await screen.findByRole('dialog'));
+    await userEvent.click(sheet.getByRole('button', { name: 'Suivre Alice' }));
+    await loseNetwork();
+    expect((await sheet.findByRole('alert')).textContent).toBe(french.follow.failed);
+    await userEvent.click(sheet.getByRole('switch'));
+    await waitFor(() => {
+      expect(sheet.getByRole('alert').textContent).toBe(french.push.failed);
+    });
+    expect(listAlerts()).toEqual([french.push.failed]);
+    await userEvent.click(sheet.getByRole('button', { name: french.common.action.close }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(listAlerts()).toEqual([]);
+  });
+
+  it('drops the refusal of a follow once a runner punches, and not when the question opens', async () => {
+    const loseNetwork = openWithoutNetworkForWrites('/', RACE_DAY);
+    const listAlerts = () => screen.queryAllByRole('alert').map((alert) => alert.textContent);
+    const openPunch = async () => tap(french.live.focus.punch);
+    const closePunch = async () => tap(french['self-punch'].dismiss);
+    const [star] = await screen.findAllByRole('button', { name: 'Suivre Alice' });
+    await userEvent.click(star ?? document.body);
+    await loseNetwork();
+    expect(await readAlert()).toBe(french.follow.failed);
+    await openPunch();
+    await closePunch();
+    expect(listAlerts()).toEqual([french.follow.failed]);
+    await openPunch();
+    await tap(french['self-punch']['confirm-action']);
+    expect(listAlerts()).toEqual([]);
+    await loseNetwork();
+    await closePunch();
+    expect(listAlerts()).toEqual([]);
+  });
+
   it('shows one failure at a time to an organiser, the latest', async () => {
     const loseNetwork = openWithoutNetworkForWrites('/admin', {
       ...RACE_DAY,

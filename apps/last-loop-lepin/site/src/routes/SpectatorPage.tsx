@@ -17,7 +17,7 @@ import {
 import { EditionAnnouncement } from '../components/organisms/EditionAnnouncement';
 import { FollowedRunnersStrip } from '../components/organisms/FollowedRunnersStrip';
 import { FollowSheet } from '../components/organisms/FollowSheet';
-import { buildLiveFeed } from '../components/organisms/live-feed.core';
+import { buildLiveFeed, type LiveAction } from '../components/organisms/live-feed.core';
 import { LiveTabs } from '../components/organisms/LiveTabs';
 import { LiveTicker } from '../components/organisms/LiveTicker';
 import { RaceFeedPanel } from '../components/organisms/RaceFeedPanel';
@@ -80,7 +80,8 @@ export function SpectatorPage() {
   const events = useLiveEvents(racingSlug);
   const followed = useFollowedRunners(racingSlug);
   const toggleFollow = useToggleFollow(racingSlug);
-  const [isAlertLatestAction, setIsAlertLatestAction] = useState(false);
+  const [latestAction, setLatestAction] = useState<LiveAction>('follow');
+  const liveAction = { latestAction, onAttempt: setLatestAction };
   const signedIn = useSignedInAccount();
   const account = signedIn.data?.account ?? null;
   const myRegistration = useMyRegistration(racingSlug, account !== null);
@@ -102,7 +103,7 @@ export function SpectatorPage() {
   const isOrganiser = account?.isOrganiser ?? false;
   const ownRunnerSlug = myRegistration.data?.registration?.runnerSlug ?? null;
   const toggle = (runnerSlug: string, isFollowing: boolean) => {
-    setIsAlertLatestAction(false);
+    setLatestAction('follow');
     toggleFollow.mutate({ runnerSlug, isFollowing });
   };
 
@@ -171,7 +172,7 @@ export function SpectatorPage() {
               runnersInRace={areRunnersRead ? countStandingRunners(ranked) : null}
               isRaceOver={isOver}
             />
-            <Show when={toggleFollow.isError && !isAlertLatestAction}>
+            <Show when={toggleFollow.isError && latestAction === 'follow'}>
               <ErrorText>{t('follow.failed')}</ErrorText>
             </Show>
             <LiveTabs
@@ -260,10 +261,7 @@ export function SpectatorPage() {
                     entries={feed}
                     followedSlugs={followedSlugs}
                     isRead={areRunnersRead && isPositionRead}
-                    isLatestAction={isAlertLatestAction}
-                    onAttempt={() => {
-                      setIsAlertLatestAction(true);
-                    }}
+                    {...liveAction}
                   />
                 ),
               }}
@@ -277,6 +275,7 @@ export function SpectatorPage() {
                 followedSlugs={followedSlugs}
                 followStatus={toggleFollow.status}
                 onToggleFollow={toggle}
+                {...liveAction}
                 onPick={(runnerSlug) => {
                   setChosenSlug(runnerSlug);
                   setIsFollowSheetOpen(false);
@@ -292,6 +291,7 @@ export function SpectatorPage() {
                 runner={runner}
                 editionSlug={raceEdition.slug}
                 loopIndex={selectPunchLoopIndex(raceEdition, nowMs)}
+                {...liveAction}
                 onClose={() => {
                   setPunchingRunner(null);
                 }}

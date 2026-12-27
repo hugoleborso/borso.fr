@@ -69,10 +69,9 @@ export function PaymentPage() {
   const myRegistration = registration.data?.registration ?? null;
 
   function withdrawAfterConfirmation(): void {
-    setLatestAction('withdraw');
-    withdraw.reset();
     const isConfirmed = globalThis.confirm(t('payment.confirm-withdraw'));
     for (const slug of listWhen(isConfirmed, editionSlug)) {
+      setLatestAction('withdraw');
       withdraw.mutate(slug);
     }
   }

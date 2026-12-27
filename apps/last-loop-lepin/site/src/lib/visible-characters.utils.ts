@@ -1,8 +1,10 @@
-const CHARACTER_SEGMENTER = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+const shared: { segmenter?: Intl.Segmenter } = {};
 
 // @FollowsBlueprint utils-pure-module
 export function listVisibleCharacters(text: string): readonly string[] {
-  return Array.from(CHARACTER_SEGMENTER.segment(text), ({ segment }) => segment);
+  if (!('Segmenter' in Intl)) return Array.from(text);
+  shared.segmenter ??= new Intl.Segmenter();
+  return Array.from(shared.segmenter.segment(text), ({ segment }) => segment);
 }
 
 export function cutBetweenCharacters(text: string, maximumLength: number): string {

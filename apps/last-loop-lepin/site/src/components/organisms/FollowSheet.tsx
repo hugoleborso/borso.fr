@@ -16,6 +16,7 @@ import { formatRank } from '../molecules/leaderboard-chip.utils';
 import { StandingMark } from '../molecules/StandingMark';
 import { FollowAlertSwitch } from './FollowAlertSwitch';
 import { FollowStar } from './FollowStar';
+import type { LiveAction } from './live-feed.core';
 import { listFollowedRunners } from './runner-focus.core';
 import { filterRunnerList } from './runner-list.core';
 
@@ -34,6 +35,8 @@ interface FollowSheetProps {
   readonly followedSlugs: ReadonlySet<string>;
   readonly followStatus: MutationStatus;
   readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
+  readonly latestAction: LiveAction;
+  readonly onAttempt: (action: LiveAction) => void;
   readonly onPick: (runnerSlug: string) => void;
   readonly onClose: () => void;
   readonly isRaceOver: boolean;
@@ -47,13 +50,14 @@ export function FollowSheet({
   followedSlugs,
   followStatus,
   onToggleFollow,
+  latestAction,
+  onAttempt,
   onPick,
   onClose,
   isRaceOver,
 }: FollowSheetProps) {
   const { t, i18n } = useTranslation();
   const [search, setSearch] = useState('');
-  const [latestAction, setLatestAction] = useState<'follow' | 'alert'>('follow');
   const isFollowLatest = latestAction === 'follow';
   const query = { search, followedSlugs };
   const shown = [
@@ -176,7 +180,6 @@ export function FollowSheet({
                     isFollowing={isFollowing}
                     isPending={followStatus === 'pending'}
                     onToggle={() => {
-                      setLatestAction('follow');
                       onToggleFollow(entry.runner.slug, isFollowing);
                     }}
                   />
@@ -189,9 +192,9 @@ export function FollowSheet({
           <ErrorText>{t('follow.failed')}</ErrorText>
         </Show>
         <FollowAlertSwitch
-          isLatestAction={latestAction === 'alert'}
+          isLatestAction={latestAction === 'sheet-alert'}
           onAttempt={() => {
-            setLatestAction('alert');
+            onAttempt('sheet-alert');
           }}
         />
       </div>

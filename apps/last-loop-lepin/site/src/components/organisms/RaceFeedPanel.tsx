@@ -1,5 +1,5 @@
 import { WhenRead } from '../molecules/WhenRead';
-import type { LiveFeedEntry } from './live-feed.core';
+import type { LiveAction, LiveFeedEntry } from './live-feed.core';
 import { LiveFeed } from './LiveFeed';
 import { PushAlertToggle } from './PushAlertToggle';
 
@@ -7,8 +7,8 @@ interface RaceFeedPanelProps {
   readonly entries: readonly LiveFeedEntry[];
   readonly followedSlugs: ReadonlySet<string>;
   readonly isRead: boolean;
-  readonly isLatestAction: boolean;
-  readonly onAttempt: () => void;
+  readonly latestAction: LiveAction;
+  readonly onAttempt: (action: LiveAction) => void;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -16,7 +16,7 @@ export function RaceFeedPanel({
   entries,
   followedSlugs,
   isRead,
-  isLatestAction,
+  latestAction,
   onAttempt,
 }: RaceFeedPanelProps) {
   return (
@@ -24,8 +24,10 @@ export function RaceFeedPanel({
       <div className="shrink-0 border-2 border-ink bg-forest p-3 text-paper">
         <PushAlertToggle
           scope="my-registration"
-          isLatestAction={isLatestAction}
-          onAttempt={onAttempt}
+          isLatestAction={latestAction === 'feed-alert'}
+          onAttempt={() => {
+            onAttempt('feed-alert');
+          }}
         />
       </div>
       <WhenRead isRead={isRead}>
