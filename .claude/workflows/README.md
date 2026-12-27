@@ -24,6 +24,9 @@ of each agent, and the outcomes.
   request. A subagent cannot commit in the shared checkout, because
   `scripts/hooks/checks/subagent-no-staging.core.ts` refuses it.
 - Implementation agents run with `model: 'opus'` and `isolation: 'worktree'`.
+- Each test has one home. A slice runs the tests of what it changed. One agent
+  runs the mutation tests on the whole branch before the review, and a fix
+  round on its own lines. CI runs the whole suites.
 - A validator is spawned as its own agent type, `technical-validator` or
   `visual-validator`. Each runs in its own worktree and writes its report
   there. Its brief is the template of its skill, which the script
