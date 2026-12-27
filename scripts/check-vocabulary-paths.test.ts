@@ -337,7 +337,7 @@ describe('check-vocabulary-paths.sh', () => {
     expect(runGate(tree)).toBe(0);
   });
 
-  it('reads the title of an it.each after its table, and never a describe title', () => {
+  describe('the titles of a test file', () => {
     const source = [
       "describe('groups things', () => {",
       "  it.each(['a', 'b'])('refuses a thing with no name in %s', () => {});",
@@ -357,31 +357,36 @@ describe('check-vocabulary-paths.sh', () => {
       "  it.todo('names a thing later');",
       '});',
     ].join('\n');
-    const withTitle = (title: string) =>
-      runGate({
-        ...withFile(INVARIANTS_PATH, INVARIANTS.replace('refuses a thing with no name', title)),
-        [TEST_PATH]: source,
-      });
 
-    expect(withTitle('refuses a thing with no name in %s')).toBe(0);
-    expect(withTitle('refuses a thing named %s')).toBe(0);
-    expect(withTitle('refuses a thing typed %s')).toBe(0);
-    expect(withTitle('refuses a thing skipped on %s')).toBe(0);
-    expect(withTitle('refuses a thing spread over %s')).toBe(0);
-    expect(withTitle('refuses a thing curried in %s')).toBe(0);
-    expect(withTitle('a text of the body')).toBe(1);
-    expect(withTitle('refuses a thing in one line of %s')).toBe(0);
-    expect(withTitle('one line')).toBe(1);
-    expect(withTitle('refuses a thing braced in %s')).toBe(0);
-    expect(withTitle('refuses a thing of type %s')).toBe(0);
-    expect(withTitle('refuses a thing after a computed title')).toBe(0);
-    expect(withTitle('a text after it')).toBe(1);
-    expect(withTitle('a computed title')).toBe(1);
-    expect(withTitle('refuses a thing of a %s table')).toBe(0);
-    expect(withTitle('wide')).toBe(1);
-    expect(withTitle('refuses a thing chained after %s')).toBe(0);
-    expect(withTitle("refuses a thing that isn't named")).toBe(0);
-    expect(withTitle('groups things')).toBe(1);
-    expect(withTitle('names a thing later')).toBe(1);
+    it.each([
+      ['refuses a thing with no name in %s', 0],
+      ['refuses a thing named %s', 0],
+      ['refuses a thing typed %s', 0],
+      ['refuses a thing skipped on %s', 0],
+      ['refuses a thing spread over %s', 0],
+      ['refuses a thing curried in %s', 0],
+      ['a text of the body', 1],
+      ['refuses a thing in one line of %s', 0],
+      ['one line', 1],
+      ['refuses a thing braced in %s', 0],
+      ['refuses a thing of type %s', 0],
+      ['refuses a thing after a computed title', 0],
+      ['a text after it', 1],
+      ['a computed title', 1],
+      ['refuses a thing of a %s table', 0],
+      ['wide', 1],
+      ['refuses a thing chained after %s', 0],
+      ["refuses a thing that isn't named", 0],
+      ['groups things', 1],
+      ['names a thing later', 1],
+    ])(
+      'reads the title of an it.each after its table, never a describe title: %s',
+      (title, status) => {
+        const invariants = INVARIANTS.replace('refuses a thing with no name', title);
+        expect(runGate({ ...withFile(INVARIANTS_PATH, invariants), [TEST_PATH]: source })).toBe(
+          status,
+        );
+      },
+    );
   });
 });
