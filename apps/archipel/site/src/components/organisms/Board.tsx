@@ -1,6 +1,7 @@
 import type { Action, ActionType } from '@domain/action.types';
 import type { PlayerColour } from '@domain/game-settings.types';
 import type { SeatView } from '@domain/views/seat-view.types';
+import { SeaVeil } from '@site/components/atoms/SeaVeil';
 import { TurnFrame } from '@site/components/atoms/TurnFrame';
 import { BoardChoice } from '@site/components/molecules/BoardChoice';
 import {
@@ -107,6 +108,7 @@ export function Board({
   const light = lightTurn(view, seatColours);
   return (
     <div className="game-surface relative h-full w-full">
+      {areImagesReady && scene.marks.isDimmed ? <SeaVeil /> : null}
       <div
         className="relative h-full w-full [clip-path:inset(-0.25rem)]"
         data-board

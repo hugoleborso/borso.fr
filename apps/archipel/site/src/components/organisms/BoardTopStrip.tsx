@@ -7,6 +7,7 @@ import { IconButton } from '@site/components/molecules/IconButton';
 import { TurnClock } from '@site/components/molecules/TurnClock';
 import { selectEventDieLabelKey } from '@site/lib/game-labels.core';
 import { clsx } from 'clsx';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 
 interface BoardTopStripProps {
@@ -16,6 +17,7 @@ interface BoardTopStripProps {
   readonly rollRevision: number | null;
   readonly isTumbling: boolean;
   readonly isWide: boolean;
+  readonly pause: ReactNode;
   readonly onOpenMenu: () => void;
   readonly onOpenReactions: () => void;
 }
@@ -34,6 +36,7 @@ export function BoardTopStrip({
   rollRevision,
   isTumbling,
   isWide,
+  pause,
   onOpenMenu,
   onOpenReactions,
 }: BoardTopStripProps) {
@@ -57,6 +60,7 @@ export function BoardTopStrip({
           size="strip"
           onPress={onOpenReactions}
         />
+        {pause}
       </div>
       {dice === null ? null : (
         <div

@@ -158,7 +158,7 @@ describe('the feel of the table', () => {
       expect(builds.map(({ type }) => type)).toEqual(expect.arrayContaining([...kinds]));
       const spots = new Set(builds.map(({ spot }) => spot));
       expect(document.querySelectorAll('[data-spot-hint]')).toHaveLength(spots.size);
-      expect(document.querySelectorAll('[data-veil]')).toHaveLength(0);
+      expect(document.querySelectorAll('[data-veil], [data-sea-veil]')).toHaveLength(0);
       show(viewOf(withoutDefenders(startMain(1, name))));
       expect(document.querySelectorAll('[data-spot-hint]')).toHaveLength(0);
     },

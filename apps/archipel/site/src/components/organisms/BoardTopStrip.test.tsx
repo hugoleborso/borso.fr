@@ -18,6 +18,7 @@ function stripProps(
     rollRevision: null,
     isTumbling: false,
     isWide: false,
+    pause: null,
     onOpenMenu: vi.fn(),
     onOpenReactions: vi.fn(),
     ...change,
@@ -49,6 +50,12 @@ describe('BoardTopStrip', () => {
     const clock = screen.getByRole('timer');
     expect(clock.previousElementSibling?.getAttribute('aria-label')).toBe(translate('menu.open'));
     expect(clock.nextElementSibling?.getAttribute('aria-label')).toBe(translate('reaction.open'));
+  });
+
+  it('ends its controls with the pause, so the pause never covers the board', () => {
+    render(<BoardTopStrip {...stripProps({ pause: <span data-pause /> })} />);
+    const reactions = screen.getByRole('button', { name: translate('reaction.open') });
+    expect(reactions.nextElementSibling?.hasAttribute('data-pause')).toBe(true);
   });
 
   it('shows the last roll on white dice and says its total, with the event die of a cities game', () => {

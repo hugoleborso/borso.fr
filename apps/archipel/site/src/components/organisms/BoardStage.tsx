@@ -56,6 +56,26 @@ interface BoardStageProps {
   readonly onOpenReactions: () => void;
 }
 
+function PauseChip({ mover }: { readonly mover: SeatPaint | null }) {
+  const { t } = useTranslation('game');
+  return (
+    <span
+      className="bg-panel shadow-raised flex h-9.5 items-center gap-1.5 rounded-full px-3 lg:h-12"
+      role="status"
+      aria-label={t('pause')}
+      data-pause
+    >
+      <GameIcon concept="ui.pause" size={22} />
+      <GameIcon concept="marker.blocker" size={22} />
+      {mover === null ? null : (
+        <span data-testid="blocker-mover">
+          <ColourDisc fill={mover.body} ink={mover.ink} size={22} />
+        </span>
+      )}
+    </span>
+  );
+}
+
 // @FollowsBlueprint organism-presentational
 export function BoardStage(props: BoardStageProps) {
   const { t } = useTranslation('game');
@@ -88,6 +108,7 @@ export function BoardStage(props: BoardStageProps) {
         eventDie={eventDie}
         isTumbling={isTumbling}
         isWide={isWide}
+        pause={isPaused ? <PauseChip mover={props.blockerMover} /> : null}
         onOpenMenu={props.onOpenMenu}
         onOpenReactions={props.onOpenReactions}
       />
@@ -110,22 +131,6 @@ export function BoardStage(props: BoardStageProps) {
           eventFace={roll.eventDie === null ? null : EVENT_DIE_CONCEPTS[roll.eventDie]}
           onRest={() => setRestedRevision(roll.revision)}
         />
-      ) : null}
-      {isPaused ? (
-        <span
-          className="bg-panel shadow-panel pointer-events-none absolute top-3 left-1/2 lg:top-7 flex -translate-x-1/2 items-center gap-1.5 rounded-full px-3 py-1"
-          role="status"
-          aria-label={t('pause')}
-          data-pause
-        >
-          <GameIcon concept="ui.pause" size={22} />
-          <GameIcon concept="marker.blocker" size={22} />
-          {props.blockerMover === null ? null : (
-            <span data-testid="blocker-mover">
-              <ColourDisc fill={props.blockerMover.body} ink={props.blockerMover.ink} size={22} />
-            </span>
-          )}
-        </span>
       ) : null}
       {refusal === null ? null : (
         <span

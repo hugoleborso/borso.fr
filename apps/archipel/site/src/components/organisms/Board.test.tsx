@@ -242,6 +242,7 @@ describe('Board', () => {
     const view = { ...base, legalActions };
     render(view);
     expect(document.querySelectorAll('[data-veil]')).toHaveLength(1);
+    expect(document.querySelectorAll('[data-sea-veil]')).toHaveLength(1);
     expect(document.querySelectorAll('[data-tile-mark=possible]')).toHaveLength(2);
     act(() => root.render(<Board view={view} onAction={vi.fn()} awaited={robber} />));
     expect(document.querySelectorAll('[data-tile-mark=possible]')).toHaveLength(1);
