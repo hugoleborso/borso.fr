@@ -64,6 +64,7 @@ export function ShotgunPage() {
   const publicSettings = settings.data?.registration ?? null;
   const myRegistration = registration.data?.registration ?? null;
   const myProfile = profile.data?.profile ?? null;
+  // eslint-disable-next-line borso/no-default-on-unread-data -- a request kept on this phone is only drawn, no sentence says there is none
   const unclaimedRequests = unclaimed.data ?? [];
   const claimableRequests = unclaimedRequests.filter((stored) => isClaimable(stored, nowMs));
   const formInputs = listWhen(

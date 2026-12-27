@@ -56,6 +56,7 @@ export function HomeScreen() {
   const seated = withAccountFirst(accountSeat, table);
   const absentRegulars = selectAbsentRegulars(regulars, seated);
   const canAdd = canSeatAnother(seated);
+  // eslint-disable-next-line borso/no-default-on-unread-data -- the button of the past games is drawn once there is one, no sentence says there is none
   const recentGames = sortNewestFirst(myGames.data ?? []);
   const shownRejection = isNaming ? null : readRejectionCode(createGame.error);
   const edited = editedSeat === null ? undefined : table[editedSeat];

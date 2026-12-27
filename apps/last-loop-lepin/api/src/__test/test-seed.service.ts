@@ -1,17 +1,14 @@
 import { randomUUID } from 'node:crypto';
+import { removeSetupEdition } from '../edition/edition-removal.service';
 import { getEditionSettings, seedEditionSettings } from '../edition/edition-settings.service';
 import {
   computeSunriseSunset,
+  getAllEditions,
   getEditionOrNull,
   seedEdition,
-  transitionEditionStatus,
 } from '../edition/edition.service';
 import type { RaceEdition } from '../edition/edition.types';
-import {
-  clearEditionPunchHistory,
-  seedManualDidNotFinish,
-  seedPunch,
-} from '../punch/punch.service';
+import { seedManualDidNotFinish, seedPunch } from '../punch/punch.service';
 import { clearEditionRegistrations } from '../registration/admin-registration.service';
 import { clearEditionRunners, listRunners, seedRunner } from '../runner/runner.service';
 import {
@@ -93,11 +90,19 @@ export interface SeedResult {
   readonly runnerCount: number;
 }
 
+async function removeEveryEdition(): Promise<void> {
+  for (const edition of await getAllEditions()) {
+    await seedEdition({ ...edition, status: 'setup' });
+    await clearEditionRegistrations(edition.slug);
+    await removeSetupEdition(edition.slug);
+  }
+}
+
 // @FollowsBlueprint service-orchestration
 async function applyRaceFixture(fixture: RaceFixtureName, now: Date): Promise<SeedResult> {
   const plan = planSeedFixture(fixture, now);
 
-  await clearEditionPunchHistory(EDITION_SLUG);
+  await removeEveryEdition();
   await seedEdition(buildFixtureEdition(plan.raceWindow));
 
   for (const sample of SAMPLE_RUNNERS) {
@@ -144,8 +149,8 @@ async function applyRaceFixture(fixture: RaceFixtureName, now: Date): Promise<Se
 }
 
 async function retireRaceEdition(): Promise<void> {
-  if ((await getEditionOrNull(EDITION_SLUG)) === null) return;
-  await transitionEditionStatus(EDITION_SLUG, 'finished');
+  const edition = await getEditionOrNull(EDITION_SLUG);
+  if (edition !== null) await seedEdition({ ...edition, status: 'finished' });
 }
 
 async function applyRegistrationFixture(now: Date): Promise<SeedResult> {

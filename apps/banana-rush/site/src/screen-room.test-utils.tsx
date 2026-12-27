@@ -24,7 +24,7 @@ const PLAYERS = MONKEY_AVATARS.map((avatar, index) => ({
   hasBid: false,
 }));
 
-const GAME: BroadcastGame = {
+export const GAME: BroadcastGame = {
   joinCode: 'WMWM',
   status: 'playing',
   maxPlayers: 8,

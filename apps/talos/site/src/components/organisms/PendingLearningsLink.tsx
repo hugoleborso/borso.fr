@@ -10,6 +10,7 @@ import { LEARNINGS_PATH } from './learning-board.core';
 export function PendingLearningsLink(): JSX.Element | null {
   const { t } = useTranslation();
   const today = useToday();
+  // eslint-disable-next-line borso/no-default-on-unread-data -- the link is not drawn at zero
   const count = today.data?.pendingLearningCount ?? 0;
   if (count === 0) return null;
   return (

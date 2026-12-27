@@ -78,11 +78,19 @@ describe('planSeedFixture', () => {
     }
   });
 
-  it('sets the top fixture two minutes past the last top of hour', () => {
+  it.each(['14:00:00', '14:37:24', '14:59:59'])(
+    'sets the top fixture two minutes into the second loop, seeded at %s',
+    (time) => {
+      const now = new Date(`2026-06-13T${time}.000Z`);
+      const { startsAt, status } = planSeedFixture('top-with-dnf-candidates', now).raceWindow;
+      expect(now.getTime() - startsAt.getTime()).toBe(62 * 60 * 1000);
+      expect(status).toBe('live');
+    },
+  );
+
+  it('keeps every punch of the top fixture in the past', () => {
     const plan = planSeedFixture('top-with-dnf-candidates', NOW);
-    const startsAt = plan.raceWindow.startsAt;
-    expect(startsAt.getMinutes()).toBe(58);
-    expect(plan.raceWindow.status).toBe('live');
+    expect(plan.punches.every((punch) => punch.finishedAt < NOW)).toBe(true);
   });
 
   it('gives the top fixture one closed loop for alice and bob and nothing else', () => {
