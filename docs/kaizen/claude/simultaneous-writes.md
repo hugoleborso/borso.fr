@@ -34,3 +34,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 11:43] `visual-edition-changed-1130` The worktree path, the database address and the evidence folder were written in lib.sh and had to be edited before the recheck could run. (where: the brief's work_dir scripts, lib.sh)
 - [2026-12-27 12:04] `fix-pragma-0750` The files that call the assistant tools were not run by the project back-e2e; four failures showed only in test:e2e, which also runs back-e2e-assistants. (where: pnpm exec vitest run --project back-e2e)
 - [2026-12-27 12:22] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git reset --hard claude/simultaneous-writes)
+- [2026-12-27 12:41] `main` failed once in a full core run at load average 10, passed 4 of 4 alone and in the next two full runs (where: registration-settings-form.hook.test.tsx, 'names the refused part of an edition')
