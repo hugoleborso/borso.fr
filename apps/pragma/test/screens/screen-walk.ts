@@ -458,6 +458,7 @@ export const screenWalk: ScreenWalk = {
       fr.crash.title,
       fr.common.readGone,
       fr.catalog.songNotFound,
+      fr.gear.stage.unavailable,
       fr.scene.unknownSong,
       fr.sessions.sessionNotFound,
       fr.setlist.notFound,

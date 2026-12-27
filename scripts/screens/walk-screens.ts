@@ -2,7 +2,7 @@ import { cpus } from 'node:os';
 import { join } from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
 import type { Browser, Page } from 'playwright';
-import { launchChromium } from '../browser/chromium.setup';
+import { launchChromium, WITHOUT_3D } from '../browser/chromium.setup';
 import { SCREENS, SCROLL_SCAN } from '../hooks/checks/screen-fits.core';
 import { startAnswerServer, type AnswerServer } from './answer-server';
 import type { FoundDefect } from './defect-report.core';
@@ -320,7 +320,10 @@ async function walkOnce(browser: Browser, opened: OpenedVisit): Promise<void> {
 export async function walkScreens(options: WalkOptions): Promise<Readonly<Walked>> {
   const { folder, walk, visits, shots, loadingTexts, visitLimitMs = VISIT_LIMIT_MS } = options;
   const walked: Walked = { found: [], bannersSeen: new Set(), measured: [] };
-  const browser = await launchChromium(LAUNCH_ARGUMENTS);
+  const browser = await launchChromium([
+    ...LAUNCH_ARGUMENTS,
+    ...(walk.has3dDecorOnly === true ? [WITHOUT_3D] : []),
+  ]);
   const groups = [
     SCREENS.filter(({ width }) => width < PHONE_WIDTH_LIMIT),
     SCREENS.filter(({ width }) => width >= PHONE_WIDTH_LIMIT),

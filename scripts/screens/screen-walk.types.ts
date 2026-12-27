@@ -65,6 +65,7 @@ export interface WalkedSocket {
 }
 
 export interface ScreenWalk {
+  readonly has3dDecorOnly?: boolean;
   readonly now: string;
   readonly screens: readonly WalkedScreen[];
   readonly routes?: Readonly<Record<string, string>>;

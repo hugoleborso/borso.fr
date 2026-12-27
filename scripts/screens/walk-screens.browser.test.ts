@@ -146,6 +146,16 @@ describe('walkScreens', () => {
     expect((await walkPage('<p>Chargement…</p>', { screens: [loading] })).faults).toEqual([]);
   });
 
+  it.each([
+    [true, 'without 3D'],
+    [false, 'with 3D'],
+  ])('opens a site whose 3D is decor only, %s, %s', async (has3dDecorOnly, drawn) => {
+    const body =
+      '<p></p><script>document.querySelector("p").textContent = document.createElement("canvas").getContext("webgl") ? "with 3D" : "without 3D"</script>';
+    const screen = { name: 'home', address: '/', data: ['usual'], shows: `text=${drawn}` } as const;
+    expect((await walkPage(body, { screens: [screen], has3dDecorOnly })).faults).toEqual([]);
+  });
+
   it('measures a page that draws no frame', async () => {
     const still =
       '<p>Home</p><ul style="height:100px;overflow-y:auto"><li>One</li><li style="height:300px">Two</li></ul><script>window.requestAnimationFrame = () => 0</script>';

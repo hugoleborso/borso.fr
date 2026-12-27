@@ -82,6 +82,7 @@ const compositionScreens = COMPOSITIONS.map(({ seed, palette }) =>
 // @FollowsBlueprint test-screen-walk
 export const screenWalk: ScreenWalk = {
   now: TODAY,
+  has3dDecorOnly: true,
   screens: [
     page('home', '/', {
       sheets: [

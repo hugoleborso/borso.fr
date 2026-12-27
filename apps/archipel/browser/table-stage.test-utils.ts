@@ -1,7 +1,7 @@
 import type { GameState } from '@domain/game-state.types';
 import type { Browser } from 'playwright';
 import { afterAll, beforeAll, inject } from 'vitest';
-import { launchChromium } from '../../../scripts/browser/chromium.setup';
+import { launchChromium, WITHOUT_3D } from '../../../scripts/browser/chromium.setup';
 import {
   type ChangeSeat,
   openTable,
@@ -25,7 +25,7 @@ type OpenStage = (
 export function launchStage(): () => Stage {
   let browser: Browser | null = null;
   beforeAll(async () => {
-    browser = await launchChromium(FRAMES_AS_FAST_AS_THEY_ARE_DRAWN);
+    browser = await launchChromium([WITHOUT_3D, ...FRAMES_AS_FAST_AS_THEY_ARE_DRAWN]);
   });
   afterAll(async () => {
     await browser?.close();
