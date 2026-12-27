@@ -246,10 +246,7 @@ function describeRecord(record: ActionRecord): Described {
   }
 }
 
-export function projectLogEntry(
-  record: ActionRecord,
-  records: readonly ActionRecord[] = [record],
-): LogEntry {
+export function projectLogEntry(record: ActionRecord, records: readonly ActionRecord[]): LogEntry {
   const described = describeRecord(record);
   return {
     key: `record-${record.revision}`,

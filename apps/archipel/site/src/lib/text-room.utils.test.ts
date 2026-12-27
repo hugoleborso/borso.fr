@@ -104,6 +104,7 @@ describe('fitFontInTwoLines', () => {
     ['leaves the odd letter on one line', 'WWWWW', 5, 3],
     ['cuts a long word before a short one, which stays with its end', 'WWWWWW W', 6, 4],
     ['keeps two words that cutting would not enlarge', 'WWW WWW', 3, 3.25],
+    ['makes room for a middle word that would spill on a third line', 'W WWW WW', 4.25, 4.25],
     ['gives one letter its whole line', 'W', 1, 1],
   ])('%s', (_rule, name, wholeEms, brokenEms) => {
     const [whole, broken] = readShares(name);

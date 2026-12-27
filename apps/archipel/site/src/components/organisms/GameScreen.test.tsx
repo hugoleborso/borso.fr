@@ -7,6 +7,7 @@ import type { SeatView } from '@domain/views/seat-view.types';
 import { readChoiceLabelKey } from '@site/lib/board/board-labels.core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@site/i18n/i18n.setup';
+import type { GameCache } from '@site/lib/game-cache.core';
 import { makeFixtureCache, makeFixtureView } from '@site/lib/game-cache.test-utils';
 import { stubWindowWidth } from '@site/lib/wide-table.test-utils';
 import { buildFixtureView } from './board-fixtures.core';
@@ -251,6 +252,49 @@ describe('GameScreen', () => {
     expect(findLabelled(closeName)).toBeNull();
     mount(withQueries(<GameScreen cache={makeFixtureCache({ view: plain })} token="seat-token" />));
     expect(isOffered()).toBe(false);
+  });
+
+  it('keeps what a robot played on screen once the clock gave the seat back, and closes it with no request', () => {
+    const fetchStub = vi.fn();
+    vi.stubGlobal('fetch', fetchStub);
+    const plain = makeFixtureView({ phase: 'main' });
+    const controller = {
+      kind: 'taken-over',
+      reason: 'turn-timer',
+      since: '2026-12-21T10:00:00.000Z',
+    } as const;
+    const takenOver = makeFixtureView({
+      phase: 'main',
+      seats: plain.seats.map((seat) => (seat.seat === 0 ? { ...seat, controller } : seat)),
+    });
+    const absence = {
+      reason: 'turn-timer',
+      turns: 1,
+      dice: [2, 6],
+      received: {},
+      stolen: {},
+      built: [],
+      points: { before: 2, after: 2 },
+    } as const;
+    const client = new QueryClient();
+    const show = (change: Partial<GameCache>) => {
+      mount(
+        <QueryClientProvider client={client}>
+          <GameScreen cache={makeFixtureCache(change)} token="seat-token" />
+        </QueryClientProvider>,
+      );
+    };
+    show({ view: takenOver, absence });
+    show({ view: plain });
+    expect(isOffered()).toBe(true);
+    fetchStub.mockClear();
+    act(() => {
+      [...document.querySelectorAll<HTMLElement>('[role=dialog] button')]
+        .find((button) => button.textContent === translate('resume.button'))
+        ?.click();
+    });
+    expect(isOffered()).toBe(false);
+    expect(fetchStub).not.toHaveBeenCalled();
   });
 
   it('shows a spectator every seat and no hand', () => {

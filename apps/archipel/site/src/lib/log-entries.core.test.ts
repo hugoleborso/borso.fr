@@ -24,21 +24,25 @@ function makeRecord(
   };
 }
 
+function projectAlone(record: ActionRecord) {
+  return projectLogEntry(record, [record]);
+}
+
 function describeAction(action: Action | ServerEvent, outcome: RandomOutcome | null = null) {
-  const { sentence, parts, filter } = projectLogEntry(makeRecord(action, outcome));
+  const { sentence, parts, filter } = projectAlone(makeRecord(action, outcome));
   return { sentence, parts, filter };
 }
 
 // @FollowsBlueprint test-pure-unit
 describe('projectLogEntry', () => {
   it('keys the line by revision and reads the actor seat', () => {
-    expect(projectLogEntry(makeRecord({ type: 'end-turn' }))).toMatchObject({
+    expect(projectAlone(makeRecord({ type: 'end-turn' }))).toMatchObject({
       key: 'record-3',
       seat: 1,
       refusal: null,
     });
     const clock: ActionRecord = { ...makeRecord({ type: 'end-turn' }), actor: { kind: 'clock' } };
-    expect(projectLogEntry(clock).seat).toBeNull();
+    expect(projectAlone(clock).seat).toBeNull();
   });
 
   it('shows the dice of a roll once they are known', () => {
@@ -347,7 +351,7 @@ describe('projectLogEntry for every trade and turn move', () => {
 });
 
 describe('attachHarvest', () => {
-  const roll = projectLogEntry(makeRecord({ type: 'roll' }, { dice: [2, 3] }));
+  const roll = projectAlone(makeRecord({ type: 'roll' }, { dice: [2, 3] }));
   const harvest = {
     revision: 3,
     gains: [
@@ -372,7 +376,7 @@ describe('attachHarvest', () => {
   });
 
   it('leaves a line of another revision, or every line without a harvest, as it is', () => {
-    const later = projectLogEntry(makeRecord({ type: 'end-turn' }, null, 4));
+    const later = projectAlone(makeRecord({ type: 'end-turn' }, null, 4));
     expect(attachHarvest(later, harvest)).toBe(later);
     expect(attachHarvest(roll, null)).toBe(roll);
   });
