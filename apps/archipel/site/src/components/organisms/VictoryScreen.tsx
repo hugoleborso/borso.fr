@@ -117,13 +117,13 @@ export function VictoryScreen({
             onPress={() => navigateTo({ name: 'group', groupId: keptGroupId })}
           >
             <GameIcon concept="ui.groups" size={20} />
-            <span className="truncate">{t('victory.openGroup')}</span>
+            <span className="truncate narrow:text-sm">{t('victory.openGroup')}</span>
           </TableButton>
         ) : null}
         {canKeepGroup && keptGroupId === null ? (
           <TableButton tone="paper" size="bar" onPress={() => setIsGrouping(true)}>
             <GameIcon concept="ui.groups" size={20} />
-            <span className="truncate">{t('victory.keepGroup')}</span>
+            <span className="truncate narrow:text-sm">{t('victory.keepGroup')}</span>
           </TableButton>
         ) : null}
       </ActionRow>

@@ -523,6 +523,13 @@
   & > svg {
     visibility: hidden;
   }
+  &[data-taken] {
+    width: 28px;
+    height: 28px;
+    & > svg {
+      visibility: visible;
+    }
+  }
   :is(label:has(:checked), [aria-checked='true']) > & {
     width: 36px;
     height: 36px;
