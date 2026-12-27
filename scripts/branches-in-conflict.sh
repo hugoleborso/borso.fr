@@ -6,6 +6,7 @@
 set -euo pipefail
 
 git fetch --quiet origin '+refs/heads/claude/*:refs/remotes/origin/claude/*' 2>/dev/null || true
+own_branch="origin/$(git branch --show-current)"
 own_code=$(git diff --name-only origin/main...HEAD -- apps infra packages scripts)
 [ -n "$own_code" ] || exit 0
 oldest=$(($(date +%s) - 2 * 24 * 60 * 60))
@@ -13,10 +14,10 @@ oldest=$(($(date +%s) - 2 * 24 * 60 * 60))
 merged=$(gh api 'repos/{owner}/{repo}/pulls?state=closed&sort=updated&direction=desc&per_page=100' \
   --jq '.[] | select(.merged_at) | .head.sha' 2>/dev/null || true)
 
-git for-each-ref --no-merged HEAD --no-contains HEAD refs/remotes/origin/claude \
+git for-each-ref --no-merged HEAD refs/remotes/origin/claude \
   --format='%(committerdate:unix) %(objectname) %(refname:short)' |
   while read -r committed tip branch; do
-    [ "$committed" -ge "$oldest" ] && ! grep -qxF "$tip" <<<"$merged" || continue
+    [ "$branch" != "$own_branch" ] && [ "$committed" -ge "$oldest" ] && ! grep -qxF "$tip" <<<"$merged" || continue
     files=$(git merge-tree --write-tree --name-only --no-messages HEAD "$tip" |
       sed 1d | grep -xF "$own_code" | paste -sd ' ' || true)
     [ -z "$files" ] || echo "[same-files] $branch, not merged, conflicts with this branch in: $files"

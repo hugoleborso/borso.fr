@@ -48,7 +48,7 @@ function createRepository() {
     runGit(['checkout', '-q', '-b', 'sibling', 'main']);
     const tip = commit(file, 'theirs\n', committedAt);
     runGit(['update-ref', 'refs/remotes/origin/claude/sibling', tip]);
-    runGit(['checkout', '-q', 'mine']);
+    runGit(['checkout', '-q', 'claude/mine']);
     return tip;
   };
   const printConflicts = (): string =>
@@ -58,10 +58,15 @@ function createRepository() {
   commit('apps/merge.ts', 'base\n');
   commit('notes.md', 'base\n');
   runGit(['update-ref', 'refs/remotes/origin/main', 'main']);
-  runGit(['checkout', '-q', '-b', 'mine']);
-  commit('apps/merge.ts', 'ours\n');
+  runGit(['checkout', '-q', '-b', 'claude/mine']);
   commit('notes.md', 'ours\n');
-  return { pushSibling, printConflicts, mergedTips };
+  commit('apps/merge.ts', 'ours\n');
+  const pushThenAmend = (): void => {
+    runGit(['update-ref', 'refs/remotes/origin/claude/mine', 'HEAD']);
+    writeFileSync(join(work, 'apps/merge.ts'), 'ours, again\n');
+    runGit(['commit', '-q', '-a', '--amend', '--no-edit']);
+  };
+  return { pushSibling, pushThenAmend, printConflicts, mergedTips };
 }
 
 afterEach(() => {
@@ -84,6 +89,12 @@ describe('branches-in-conflict.sh', () => {
   ])('leaves out a branch that %s', (_reason, file, committedAt) => {
     const { pushSibling, printConflicts } = createRepository();
     pushSibling(file, committedAt);
+    expect(printConflicts()).toBe('');
+  });
+
+  it('leaves out the branch itself, as GitHub held it before an amend', () => {
+    const { pushThenAmend, printConflicts } = createRepository();
+    pushThenAmend();
     expect(printConflicts()).toBe('');
   });
 
