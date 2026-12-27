@@ -249,6 +249,10 @@ describe('scanLayout', () => {
       '<input aria-label="A" type="number" value="12345" style="font:16px serif;padding:0 5px;box-sizing:border-box;width:75px"><input aria-label="B" type="search" placeholder="First name" style="font:16px serif;padding:0 5px;box-sizing:border-box;width:110px"><select aria-label="C" style="font:16px serif;padding:0 5px;box-sizing:border-box;width:110px"><option>First names</option></select>',
     ],
     [
+      'a choice of an open list, which draws no arrow',
+      '<select aria-label="Name" size="3" style="font:16px serif;width:90px"><option selected>First names</option></select>',
+    ],
+    [
       'the page behind an open sheet',
       '<button>Go</button><div role="dialog" style="position:fixed;inset:0;background:white">Sheet</div>',
     ],

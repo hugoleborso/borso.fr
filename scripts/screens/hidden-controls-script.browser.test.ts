@@ -51,6 +51,10 @@ describe('HIDDEN_CONTROLS', () => {
   it.each([
     ['a free button', BUTTON],
     [
+      'a password under the button that shows it',
+      '<div style="position:relative;width:200px"><input aria-label="Password" style="width:200px;height:44px;box-sizing:border-box"><button aria-label="Show" style="position:absolute;right:0;top:0;width:44px;height:44px"></button></div>',
+    ],
+    [
       'the page behind a sheet that is no dialog element',
       `${BUTTON}<section role="dialog" style="${SHEET}">Sheet</section>`,
     ],

@@ -48,3 +48,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 15:09] `visual-every-screen-in-one-command-2026-12-27-1441` correction of the line above: 10 to 15 controls, not 5 to 15 (where: the same screens.ts run on Pragma /bars)
 - [2026-12-27 16:45] `visual-every-screen-in-one-command-2026-12-27-1622` A typed screenshot without the AGENT_BROWSER_ARGS its script used relaunched the browser and shot a blank tab (where: agent-browser screenshot)
 - [2026-12-27 16:45] `visual-every-screen-in-one-command-2026-12-27-1622` Three validation runs waited several minutes for the lock another agent's walk held (where: pnpm screens pragma)
+- [2026-12-27 17:11] `technical-every-screen-in-one-command-2026-12-27-1622` a walk of 20 s took 381 s, printing that another walk runs on this machine (where: pnpm screens banana-rush)

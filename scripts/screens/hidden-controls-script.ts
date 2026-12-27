@@ -28,7 +28,8 @@ export const HIDDEN_CONTROLS = `(() => {
     const isHidden = points.filter(([x, y]) => !isOutsideTheCurve(x, y)).some(([x, y]) => {
       const hit = document.elementFromPoint(x, y);
       if (hit === null) return true;
-      return !(control.contains(hit) || hit.contains(control) || hit.closest('label'));
+      const isOnItsField = control.matches('input') && hit.closest('button') !== null && control.parentElement.contains(hit.closest('button'));
+      return !(isOnItsField || control.contains(hit) || hit.contains(control) || hit.closest('label'));
     });
     return isHidden ? ['"' + (control.getAttribute('aria-label') || control.textContent || control.name).trim().slice(0, 40) + '" is partly hidden, ' + Math.round(top) + ' to ' + Math.round(bottom) + ' px'] : [];
   }).join(', ');

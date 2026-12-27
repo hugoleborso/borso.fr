@@ -484,9 +484,10 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     const fontPx = Number.parseFloat(style.fontSize);
     const sumOf = (...sizes: readonly string[]): number =>
       sizes.reduce((sum, size) => sum + Number.parseFloat(size), 0);
+    const isSelect = field instanceof HTMLSelectElement;
     const browserControls: Readonly<Record<string, number>> = {
       search: SEARCH_CROSS.px + SEARCH_CROSS.perFontPx * fontPx,
-      'select-one': SELECT_ARROW_PX,
+      'select-one': isSelect && field.size > 1 ? 0 : SELECT_ARROW_PX,
     };
     const drawnByBrowser = style.appearance === 'none' ? 0 : (browserControls[field.type] ?? 0);
     const room =
@@ -496,7 +497,6 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     const height =
       field.offsetHeight -
       sumOf(style.paddingTop, style.paddingBottom, style.borderTopWidth, style.borderBottomWidth);
-    const isSelect = field instanceof HTMLSelectElement;
     const shown = isSelect
       ? (field.selectedOptions[0]?.text ?? '')
       : field.value === ''
