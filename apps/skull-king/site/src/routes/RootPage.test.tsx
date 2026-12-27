@@ -7,6 +7,10 @@ import {
   prepareStage,
   press,
 } from '@site/lib/screen-stage.test-utils';
+import { gameKeys } from '@site/lib/queries/game.queries';
+import { useQueryClient } from '@tanstack/react-query';
+import { act } from 'react';
+import { Link } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RootPage } from './RootPage';
 
@@ -23,12 +27,53 @@ function openGame(phase: RoundPhase, view = ''): void {
   stage.show(<RootPage />, { game, address: `/?game=${game.joinCode}${view}` });
 }
 
+function OtherPhone() {
+  const queryClient = useQueryClient();
+  const game = makeFixtureGame('bidding', 10);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        queryClient.setQueryData(gameKeys.detail(game.joinCode), { server: game, pending: [] });
+      }}
+    >
+      Autre téléphone
+    </button>
+  );
+}
+
 function readFailure(within: string): string | null {
   return document.querySelector(`${within} [role="alert"]`)?.textContent ?? null;
 }
 
 function holdTheNetwork(): void {
   vi.stubGlobal('fetch', () => new Promise(() => undefined));
+}
+
+function drawPirate(): string {
+  return document.querySelector('dialog .porthole')?.innerHTML ?? '';
+}
+
+function readTypedName(): string | undefined {
+  return document.querySelector<HTMLInputElement>('dialog input')?.value;
+}
+
+function renamePirate(name: string): Promise<void> {
+  const field = document.querySelector<HTMLInputElement>('dialog input');
+  if (field === null) throw new Error('no pirate is open');
+  return act(async () => {
+    field.focus();
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(field, name);
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+    await Promise.resolve();
+    field.blur();
+  });
+}
+
+function follow(link: string): void {
+  act(() => {
+    getNamed('a', link).click();
+  });
 }
 
 // @FollowsBlueprint test-component-render
@@ -54,6 +99,21 @@ describe('RootPage without a network', () => {
     expect(readFailure('footer')).toBe(FAILURE);
   });
 
+  it('takes the message away when another phone closes the round', async () => {
+    const game = makeFixtureGame('scoring', 9);
+    stage.show(
+      <>
+        <RootPage />
+        <OtherPhone />
+      </>,
+      { game, address: `/?game=${game.joinCode}` },
+    );
+    await press('Valider la manche');
+    expect(readFailure('footer')).toBe(FAILURE);
+    await press('Autre téléphone');
+    expect(readFailure('footer')).toBeNull();
+  });
+
   it('takes the message away when the round is closed again', async () => {
     openGame('scoring');
     await press('Valider la manche');
@@ -69,6 +129,94 @@ describe('RootPage without a network', () => {
     await press('Kraken joué');
     expect(getNamed('button', 'Kraken joué').getAttribute('aria-pressed')).toBe('false');
     expect(readFailure('footer')).toBe(FAILURE);
+  });
+
+  it('leaves the failure of a score on the results when the scores are opened', async () => {
+    openGame('scoring');
+    await press('Kraken joué');
+    expect(readFailure('footer')).toBe(FAILURE);
+    await press('Scores');
+    expect(getNamed('[role="tab"]', 'Classement')).not.toBeNull();
+    expect(readFailure('footer')).toBeNull();
+  });
+
+  it('leaves the failure of a correction in its sheet', async () => {
+    openGame('scoring', '&view=scores');
+    await press('Manches');
+    act(() => {
+      document.querySelector<HTMLElement>('[data-score-cell]')?.click();
+    });
+    await press('Kraken joué');
+    expect(readFailure('dialog')).toBe(FAILURE);
+    await press('Terminé');
+    expect(document.querySelector('dialog')).toBeNull();
+    expect(readFailure('footer')).toBeNull();
+  });
+
+  it('forgets a refused round move once the game was left for home', async () => {
+    const game = makeFixtureGame('scoring', 9);
+    const address = `/?game=${game.joinCode}`;
+    stage.show(
+      <>
+        <RootPage />
+        <Link to="/">accueil</Link>
+        <Link to={`${address}&view=scores`}>partie</Link>
+      </>,
+      { game, address },
+    );
+    await press('Valider la manche');
+    expect(readFailure('footer')).toBe(FAILURE);
+    follow('accueil');
+    expect(document.querySelector('h1')?.textContent).toBe('Skull King');
+    follow('partie');
+    expect(getNamed('[role="tab"]', 'Classement')).not.toBeNull();
+    expect(readFailure('footer')).toBeNull();
+  });
+
+  it('draws again the pirate the table keeps once a change is refused, and keeps the message', async () => {
+    openGame('bidding', '&view=invite');
+    await press('Modifier Anne');
+    const kept = drawPirate();
+    await press('Chapeau : suivant');
+    expect(drawPirate()).toBe(kept);
+    expect(readFailure('dialog')).toBe(FAILURE);
+    holdTheNetwork();
+    await press('Chapeau : suivant');
+    expect(drawPirate()).not.toBe(kept);
+  });
+
+  it('puts back the name the table keeps once a new one is refused', async () => {
+    openGame('bidding', '&view=invite');
+    await press('Modifier Anne');
+    await renamePirate('Zoé');
+    await press('Couleurs');
+    expect(readFailure('dialog')).toBe(FAILURE);
+    expect(readTypedName()).toBe('Anne');
+  });
+
+  it('keeps drawing a pirate still on its way when the change before it is refused', async () => {
+    const refusals: (() => void)[] = [];
+    vi.stubGlobal(
+      'fetch',
+      () =>
+        new Promise((_resolve, reject) => {
+          refusals.push(() => {
+            reject(new TypeError('Failed to fetch'));
+          });
+        }),
+    );
+    openGame('bidding', '&view=invite');
+    await press('Modifier Anne');
+    await press('Chapeau : suivant');
+    await press('Chapeau : suivant');
+    const latest = drawPirate();
+    refusals.forEach((refuse) => {
+      refuse();
+    });
+    await press('Couleurs');
+    expect(refusals.length).toBeGreaterThan(1);
+    expect(drawPirate()).toBe(latest);
+    expect(readFailure('dialog')).toBeNull();
   });
 
   it('says inside the sheet that the pirate could not be changed, until it is tried again', async () => {

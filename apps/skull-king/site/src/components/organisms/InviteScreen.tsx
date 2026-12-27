@@ -80,11 +80,14 @@ export function InviteScreen({ game, onPlay }: InviteScreenProps) {
           key={edited.id}
           player={edited}
           failureCode={isEditedChangedLast ? readRejectionCode(changePlayer.error) : null}
-          onChange={(player) => {
-            changePlayer.mutate({
-              playerId: edited.id,
-              edit: { name: player.name, color: player.color, avatar: player.avatar },
-            });
+          onChange={(player, onRefused) => {
+            changePlayer.mutate(
+              {
+                playerId: edited.id,
+                edit: { name: player.name, color: player.color, avatar: player.avatar },
+              },
+              { onError: onRefused },
+            );
             saveLastPirate(player.avatar);
           }}
           onRemove={null}

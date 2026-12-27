@@ -6,8 +6,7 @@ import { selectNextBidAdjustment, stepRascalBet } from '@site/lib/game-edits.cor
 import { selectRound } from '@site/lib/game-scores.core';
 import type { GameEntry, GameView } from '@site/lib/game-view.core';
 import {
-  useLatestRoundWriteFailure,
-  useMovePhase,
+  type PhaseMove,
   useReadLatestEntry,
   useWriteEntry,
   useWriteRound,
@@ -32,17 +31,23 @@ import { ResultCard } from './ResultCard';
 
 export interface ScoringScreenProps {
   readonly game: GameView;
+  readonly moveFailure: Error | null;
+  readonly onMovePhase: (move: PhaseMove) => void;
   readonly onScores: () => void;
   readonly onRoundClosed: () => void;
 }
 
 // @FollowsBlueprint organism-query-owning
-export function ScoringScreen({ game, onScores, onRoundClosed }: ScoringScreenProps) {
+export function ScoringScreen({
+  game,
+  moveFailure,
+  onMovePhase,
+  onScores,
+  onRoundClosed,
+}: ScoringScreenProps) {
   const { t } = useTranslation();
   const writeEntry = useWriteEntry(game.joinCode);
   const writeRound = useWriteRound(game.joinCode);
-  const movePhase = useMovePhase(game.joinCode);
-  const latestFailure = useLatestRoundWriteFailure(game.joinCode);
   const readLatestEntry = useReadLatestEntry(game.joinCode);
 
   const roundNumber = game.currentRound;
@@ -70,7 +75,7 @@ export function ScoringScreen({ game, onScores, onRoundClosed }: ScoringScreenPr
               variant="surface"
               aria-label={t('scoring.backToBids')}
               onClick={() => {
-                movePhase.mutate({ round: roundNumber, phase: 'bidding' });
+                onMovePhase({ round: roundNumber, phase: 'bidding' });
               }}
             >
               <Glyph name="pencil" className="size-5" />
@@ -154,9 +159,7 @@ export function ScoringScreen({ game, onScores, onRoundClosed }: ScoringScreenPr
       </ScrollList>
 
       <footer className="flex flex-col gap-3 border-t border-outline px-4 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))] bg-planks short:gap-1 short:pt-1 short:pb-[max(0.25rem,env(safe-area-inset-bottom))]">
-        <ErrorNote
-          code={readRejectionCode(writeEntry.error ?? writeRound.error ?? latestFailure)}
-        />
+        <ErrorNote code={readRejectionCode(writeEntry.error ?? writeRound.error ?? moveFailure)} />
         <div className="flex items-center gap-2">
           <TrickTally
             counted={check.counted}
@@ -178,7 +181,7 @@ export function ScoringScreen({ game, onScores, onRoundClosed }: ScoringScreenPr
             size="snugAction"
             className="flex-1"
             onClick={() => {
-              movePhase.mutate(selectClosingMove(roundNumber));
+              onMovePhase(selectClosingMove(roundNumber));
               onRoundClosed();
             }}
           >

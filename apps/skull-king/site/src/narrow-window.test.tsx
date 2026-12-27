@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { readFileSync } from 'node:fs';
+import { PirateEditor } from '@site/components/molecules/PirateEditor';
 import { HomeScreen } from '@site/components/organisms/HomeScreen';
 import { InviteScreen } from '@site/components/organisms/InviteScreen';
 import { ScoresScreen } from '@site/components/organisms/ScoresScreen';
+import en from '@site/i18n/en.json';
+import fr from '@site/i18n/fr.json';
+import { suggestAvatar } from '@domain/pirate-avatar.core';
 import { saveRegulars } from '@site/lib/roster.store';
 import {
   makeFixtureGame,
@@ -49,6 +53,23 @@ describe('the narrowest phone', () => {
     expect(portrait).toBeLessThanOrEqual(column + measure('ul', 'gap-x'));
   });
 
+  it('reads the name of each part of a pirate in full between its arrows', () => {
+    stage.show(<PirateEditor avatar={suggestAvatar(0)} onChange={vi.fn()} />);
+    const sheetPadding = 16;
+    const arrow = 44;
+    const widestAverageLetter = 0.6;
+    const editor =
+      NARROWEST - 2 * sheetPadding + 2 * measure('div:has(> [role="group"])', 'narrow:-mx');
+    const part = (editor - measure('div:has(> [role="group"])', 'narrow:gap-x')) / 2;
+    const room = part - 2 * arrow - 2 * measure('[role="group"]', 'narrow:gap');
+    const letter = widestAverageLetter * measure('[role="group"] > span', 'narrow:text');
+    const words = [fr, en].flatMap(({ pirate }) =>
+      Object.values(pirate.parts).flatMap((name) => name.split(/[ -]/u)),
+    );
+    const longest = Math.max(...words.map((word) => word.length));
+    expect(longest * letter).toBeLessThanOrEqual(room);
+  });
+
   it('stops the players of home on a whole row', () => {
     saveRegulars(makeFixturePlayers());
     stage.show(<HomeScreen />);
@@ -60,7 +81,10 @@ describe('the narrowest phone', () => {
 
   it('keeps a score of four figures inside its tile', () => {
     const game = makeFixtureGame('finished', 10);
-    stage.show(<ScoresScreen game={game} onContinue={vi.fn()} onRematch={vi.fn()} />, { game });
+    stage.show(
+      <ScoresScreen game={game} moveFailure={null} onContinue={vi.fn()} onRematch={vi.fn()} />,
+      { game },
+    );
     const total = document.querySelector('ol li > .tabular-nums');
     expect(total?.classList.contains('narrow:text-xl')).toBe(true);
   });

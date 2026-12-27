@@ -14,7 +14,8 @@ import {
   watchRematch,
 } from '@site/lib/game-address.core';
 import { useGameSocket } from '@site/lib/game-socket.hook';
-import { useConfig, useGame } from '@site/lib/queries/game.queries';
+import { useConfig, useGame, useMovePhase, type PhaseMove } from '@site/lib/queries/game.queries';
+import { isTableStillAt } from '@site/lib/table-place.core';
 import { readRejectionCode } from '@site/lib/rejection-code.core';
 import { Button } from '@site/components/atoms/Button';
 import { ErrorNote } from '@site/components/atoms/ErrorNote';
@@ -36,6 +37,7 @@ export function RootPage() {
   const [rematchWatch, setRematchWatch] = useState<RematchWatch | null>(null);
   const config = useConfig();
   const gameQuery = useGame(joinCode);
+  const movePhase = useMovePhase(joinCode);
   useGameSocket(config.data?.websocketUrl ?? null, joinCode);
 
   const show = (code: string, sideView: SideView | null) => {
@@ -74,6 +76,13 @@ export function RootPage() {
   if (isMoved) setRematchWatch(watched);
   if (watched.follow !== null) return <Navigate to={buildGameSearch(watched.follow, 'invite')} />;
 
+  const { currentRound, phase } = game;
+  const isMoveStillRefused = isTableStillAt(movePhase.variables?.from, game);
+  const moveFailure = isMoveStillRefused ? movePhase.error : null;
+  const moveTable = (move: PhaseMove) => {
+    movePhase.mutate({ ...move, from: { currentRound, phase } });
+  };
+
   const screen = selectGameScreen(game.phase, view);
   if (screen === 'invite') {
     return (
@@ -89,6 +98,8 @@ export function RootPage() {
     return (
       <BiddingScreen
         game={game}
+        moveFailure={moveFailure}
+        onMovePhase={moveTable}
         onScores={() => {
           show(joinCode, 'scores');
         }}
@@ -100,6 +111,8 @@ export function RootPage() {
       <ScoringScreen
         key={game.currentRound}
         game={game}
+        moveFailure={moveFailure}
+        onMovePhase={moveTable}
         onScores={() => {
           show(joinCode, 'scores');
         }}
@@ -112,6 +125,7 @@ export function RootPage() {
   return (
     <ScoresScreen
       game={game}
+      moveFailure={moveFailure}
       onContinue={() => {
         show(joinCode, null);
       }}

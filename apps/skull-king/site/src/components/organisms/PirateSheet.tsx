@@ -23,7 +23,7 @@ const PANEL_LOOKS = { shown: '', hidden: 'invisible' } as const;
 export interface PirateSheetProps {
   readonly player: RosterPlayer;
   readonly failureCode: string | null;
-  readonly onChange: (player: RosterPlayer) => void;
+  readonly onChange: (player: RosterPlayer, onRefused: () => void) => void;
   readonly onRemove: (() => void) | null;
   readonly onClaim: (() => void) | null;
   readonly onClose: () => void;
@@ -31,7 +31,7 @@ export interface PirateSheetProps {
 
 // @FollowsBlueprint organism-presentational
 export function PirateSheet({
-  player,
+  player: kept,
   failureCode,
   onChange,
   onRemove,
@@ -39,18 +39,23 @@ export function PirateSheet({
   onClose,
 }: PirateSheetProps) {
   const { t } = useTranslation();
-  const [draft, setDraft] = useState(player);
+  const [draft, setDraft] = useState<RosterPlayer | null>(null);
   const [tab, setTab] = useState<PirateTab>('traits');
-  const [draftName, setDraftName] = useState(player.name);
+  const [draftName, setDraftName] = useState<string | null>(null);
+  const player = draft ?? kept;
 
   const change = (next: RosterPlayer) => {
     setDraft(next);
-    onChange(next);
+    onChange(next, () => {
+      setDraft(null);
+    });
   };
 
   const commitName = () => {
-    const name = selectRename(draftName, draft.name);
-    if (name !== null) change({ ...draft, name });
+    const name = draftName === null ? null : selectRename(draftName, player.name);
+    if (name === null) return;
+    change({ ...player, name });
+    setDraftName(null);
   };
 
   return (
@@ -64,7 +69,7 @@ export function PirateSheet({
       }}
     >
       <div className="flex items-center gap-4">
-        <PlayerMark avatar={draft.avatar} color={draft.color} size="hero" />
+        <PlayerMark avatar={player.avatar} color={player.color} size="hero" />
         <div className="flex min-w-0 flex-1 flex-col gap-1">
           <h2 className="m-0 text-xs font-semibold tracking-widest text-muted uppercase">
             {t('pirate.title')}
@@ -72,7 +77,7 @@ export function PirateSheet({
           <label className="flex min-w-0">
             <span className="sr-only">{t('picker.name')}</span>
             <TextInput
-              value={draftName}
+              value={draftName ?? player.name}
               maxLength={PLAYER_NAME_MAX_LENGTH}
               onChange={(event) => {
                 setDraftName(event.target.value);
@@ -103,9 +108,9 @@ export function PirateSheet({
           )}
         >
           <PirateEditor
-            avatar={draft.avatar}
+            avatar={player.avatar}
             onChange={(avatar) => {
-              change({ ...draft, avatar });
+              change({ ...player, avatar });
             }}
           />
         </div>
@@ -119,10 +124,10 @@ export function PirateSheet({
           )}
         >
           <MarkPicker
-            avatar={draft.avatar}
-            color={draft.color}
+            avatar={player.avatar}
+            color={player.color}
             onColor={(color) => {
-              change({ ...draft, color });
+              change({ ...player, color });
             }}
           />
           <SwatchPicker
@@ -132,9 +137,9 @@ export function PirateSheet({
               name: t('pirate.skinTone', { number: index + 1 }),
               fill: `#${SKIN_HEX[tone]}`,
             }))}
-            selected={draft.avatar.skin}
+            selected={player.avatar.skin}
             onSelect={(skin) => {
-              change({ ...draft, avatar: { ...draft.avatar, skin } });
+              change({ ...player, avatar: { ...player.avatar, skin } });
             }}
           />
         </div>
@@ -143,7 +148,7 @@ export function PirateSheet({
         {onRemove === null ? null : (
           <Button
             variant="danger"
-            aria-label={t('picker.remove', { name: draft.name })}
+            aria-label={t('picker.remove', { name: player.name })}
             onClick={onRemove}
           >
             <Glyph name="trash" />

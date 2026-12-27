@@ -1,13 +1,7 @@
 /** @Feature game */
 
 import type { RoundPhase } from '@domain/round.core';
-import {
-  type QueryClient,
-  useMutation,
-  useMutationState,
-  useQuery,
-  useQueryClient,
-} from '@tanstack/react-query';
+import { type QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, ApiError } from '../api.client';
 import { readFailureCode } from '../api-failure.core';
 import {
@@ -21,17 +15,15 @@ import {
 } from '../game-cache.core';
 import type { EntryEdit, GameEdit, PlayerEdit, RoundEdit } from '../game-edits.core';
 import { selectLatestEntry } from '../game-scores.core';
+import type { TablePlace } from '../table-place.core';
 import type { GameEntry, GameView } from '../game-view.core';
 import { type RosterPlayer, selectSeatsToCreate } from '../roster.core';
-
-type WriteArea = 'round' | 'crew';
 
 export const gameKeys = {
   all: ['game'] as const,
   detail: (joinCode: string) => [...gameKeys.all, joinCode] as const,
   config: ['config'] as const,
-  writes: (joinCode: string, area: WriteArea) =>
-    [...gameKeys.all, joinCode, 'write', area] as const,
+  writes: (joinCode: string) => [...gameKeys.all, joinCode, 'write'] as const,
 };
 
 interface GameAnswer {
@@ -123,7 +115,6 @@ export function useRematch(joinCode: string) {
  */
 export function useOptimisticGameWrite<TVariables>(
   joinCode: string,
-  area: WriteArea,
   describeEdit: (variables: TVariables) => GameEdit,
   send: (variables: TVariables) => Promise<GameView>,
 ) {
@@ -131,7 +122,7 @@ export function useOptimisticGameWrite<TVariables>(
   const key = gameKeys.detail(joinCode);
   return useMutation({
     mutationFn: send,
-    mutationKey: gameKeys.writes(joinCode, area),
+    mutationKey: gameKeys.writes(joinCode),
     scope: { id: `game-${joinCode}` },
     onMutate: async (variables: TVariables) => {
       await queryClient.cancelQueries({ queryKey: key });
@@ -150,14 +141,6 @@ export function useOptimisticGameWrite<TVariables>(
   });
 }
 
-export function useLatestRoundWriteFailure(joinCode: string): Error | null {
-  const failures = useMutationState({
-    filters: { mutationKey: gameKeys.writes(joinCode, 'round') },
-    select: (mutation) => mutation.state.error,
-  });
-  return failures.at(-1) ?? null;
-}
-
 export interface EntryWrite {
   readonly roundNumber: number;
   readonly playerId: string;
@@ -167,7 +150,6 @@ export interface EntryWrite {
 export function useWriteEntry(joinCode: string) {
   return useOptimisticGameWrite(
     joinCode,
-    'round',
     (write: EntryWrite) => ({
       kind: 'entry',
       roundNumber: write.roundNumber,
@@ -192,7 +174,6 @@ export interface RoundWrite {
 export function useWriteRound(joinCode: string) {
   return useOptimisticGameWrite(
     joinCode,
-    'round',
     (write: RoundWrite) => ({ kind: 'round', roundNumber: write.roundNumber, edit: write.edit }),
     async (write) => {
       const response = await api.api.games[':code'].rounds[':round'].$put({
@@ -209,11 +190,14 @@ export interface PhaseMove {
   readonly phase: RoundPhase;
 }
 
+export interface TableMove extends PhaseMove {
+  readonly from: TablePlace;
+}
+
 export function useMovePhase(joinCode: string) {
   return useOptimisticGameWrite(
     joinCode,
-    'round',
-    (move: PhaseMove) => ({ kind: 'phase', round: move.round, phase: move.phase }),
+    (move: TableMove) => ({ kind: 'phase', round: move.round, phase: move.phase }),
     async (move) => {
       const response = await api.api.games[':code'].phase.$put({
         param: { code: joinCode },
@@ -232,7 +216,6 @@ export interface PlayerChange {
 export function useChangePlayer(joinCode: string) {
   return useOptimisticGameWrite(
     joinCode,
-    'crew',
     (change: PlayerChange) => ({ kind: 'player', playerId: change.playerId, edit: change.edit }),
     async (change) => {
       const response = await api.api.games[':code'].players[':playerId'].$patch({
