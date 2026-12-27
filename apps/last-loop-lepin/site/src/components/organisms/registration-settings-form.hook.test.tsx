@@ -293,18 +293,23 @@ describe('two organisers who change one edition', () => {
     });
   });
 
-  it('shows the started race, and not the last one of a list read before it was created', async () => {
+  it.each([
+    ['finished, in a list read before the new one was created', 'finished', []],
+    ['still live, in a list read before it was finished', 'live', [EDITION]],
+  ])('shows the started race, and not the last one %s', async (_case, status, listed) => {
     vi.stubGlobal('confirm', () => true);
     await openPanels();
-    const lastYear = { ...EDITION, slug: 'lepin-2026', status: 'finished' };
-    queryClient.setQueryData(editionKeys.list(), { editions: [lastYear] });
+    const lastYear = { ...EDITION, slug: 'lepin-2026', status };
+    queryClient.setQueryData(editionKeys.list(), { editions: [lastYear, ...listed] });
     const live = { ...EDITION, status: 'live' };
     answerNext({ edition: live });
     await tap(setup['start-action']);
     await waitFor(() => {
       expect(queryClient.getQueryData(editionKeys.current())).toEqual({ edition: live });
     });
-    expect(queryClient.getQueryData(editionKeys.list())).toEqual({ editions: [lastYear] });
+    expect(queryClient.getQueryData(editionKeys.list())).toEqual({
+      editions: [lastYear, ...listed.map(() => live)],
+    });
   });
 
   it('shows the race finished before the server answers', async () => {

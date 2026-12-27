@@ -92,6 +92,7 @@ function writeTheStatusIntoTheCaches(
   };
   if (nextList !== undefined) queryClient.setQueryData(editionKeys.list(), nextList);
   writeTheStatusIntoTheCurrentEdition(queryClient, variables);
+  if (variables.status !== 'finished') return;
   const isEditionListed = nextList?.editions.some((edition) => edition.slug === variables.slug);
   if (isEditionListed) writeTheCurrentEditionDerivedFrom(queryClient, nextList);
 }
