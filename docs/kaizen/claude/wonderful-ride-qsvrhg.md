@@ -43,3 +43,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-27 08:31] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash set -eo pipefail; cd /home/user/borso.fr; P=/tmp/claude-0/s/596737756571/scratchpad; W=.claude/workt …  | cat echo "--- unmerged"; git ls-files -u | wc -l; git status --short | grep -v '^[MADR] ' || true)
 - [2026-12-27 08:48] `technical-lagoon-look-2026-12-27-0835` printed no gate and exited 1 on 8c41ee4db, while the brief said pre-push passed on that commit (where: scripts/pre-push-passed.sh 72a3d7c2c3339ac636d0ed984c3309c1190c34f2)
 - [2026-12-27 09:05] `hook:pre-push-conflict` pre-push refused a branch that conflicts with origin/main (where: .husky/pre-push)
+- [2026-12-27 09:22] `visual-lagoon-look-2026-12-27-0850` the page measured 500 px wide until set viewport was called (where: agent-browser with AGENT_BROWSER_ARGS=--window-size=375,812)
+- [2026-12-27 09:22] `visual-lagoon-look-2026-12-27-0850` ten sessions stayed open after their scripts ended (where: agent-browser, one --session per parallel script)
