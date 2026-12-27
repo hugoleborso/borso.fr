@@ -1,3 +1,4 @@
+import { drawOutcome } from '@api/bots/bot-game.test-utils';
 import { requireSeat } from '@domain/rules/game-access.core';
 import {
   type AbsenceSummary,
@@ -31,7 +32,6 @@ const TAKEN_OVER = {
   reason: 'turn-timer',
   since: '2026-12-26T18:00:00.000Z',
 } as const;
-const DRAWN = { developmentCard: 'knight' } as const;
 const REFUSED_STATUS = 409;
 const MISSING_STATUS = 404;
 
@@ -83,7 +83,7 @@ export interface BrowserTable {
   readonly page: Page;
   readonly sent: Action[];
   readonly read: () => GameState;
-  readonly show: (state: GameState) => Promise<void>;
+  readonly show: (state: GameState, records?: readonly ActionRecord[]) => Promise<void>;
   readonly play: (seat: SeatIndex, action: Action, outcome?: RandomOutcome) => Promise<void>;
   readonly close: () => Promise<void>;
 }
@@ -131,7 +131,12 @@ export async function openTable(
     const { action }: { action: Action } = route.request().postDataJSON();
     sent.push(action);
     const actor = { kind: 'seat', seat: OWN_SEAT } as const;
-    const record = makeRecord(state, actor, action, DRAWN);
+    const record = makeRecord(
+      state,
+      actor,
+      action,
+      drawOutcome(state, action, () => 0),
+    );
     const reduced = reduceRecord(state, record);
     if (reduced.kind === 'refused') {
       const json = { ...answer(), refused: reduced.refusal };
@@ -154,8 +159,9 @@ export async function openTable(
   }, composeSeatTokenKey(CODE));
   await page.goto(new URL(CODE, address).href);
   await page.locator('[data-board] [role=button], [data-board] image').first().waitFor();
-  const show = async (next: GameState) => {
+  const show = async (next: GameState, records = log) => {
     state = next;
+    log = records;
     await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     await page.locator(`[data-revision="${next.revision}"]`).waitFor();
     const isMotionReduced = await page.evaluate(
