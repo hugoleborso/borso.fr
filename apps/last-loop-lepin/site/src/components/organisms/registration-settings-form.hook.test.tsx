@@ -352,7 +352,7 @@ describe('two organisers who change one edition', () => {
     expect(screen.getByText(/mine\.gpx/)).toBeDefined();
   });
 
-  it('keeps a creation being typed when a read brings the edition of another organiser', async () => {
+  it('keeps the start entered in a creation when a read brings the edition of another organiser', async () => {
     server.edition = null;
     render(
       <QueryClientProvider client={queryClient}>
@@ -360,10 +360,16 @@ describe('two organisers who change one edition', () => {
       </QueryClientProvider>,
     );
     await screen.findByRole('button', { name: setup['create-action'] });
-    await retype(setup.name, 'Mine');
+    const [day] = screen.getAllByRole('spinbutton');
+    if (day === undefined) throw new Error('no day to change');
+    await userEvent.type(day, '{ArrowUp}');
+    const typedDay = day.textContent;
     await readAgain({ edition: EDITION });
     expect(await screen.findByRole('button', { name: setup['new-edition-title'] })).toBeDefined();
-    expectField(setup.name, 'Mine');
+    expect(screen.getByRole('button', { name: setup['create-action'] })).toBeDefined();
+    expect(screen.getAllByRole('spinbutton')[0]?.textContent).toBe(typedDay);
+    await tap(setup['current-edition-title']);
+    expect(await screen.findByRole('button', { name: setup['update-action'] })).toBeDefined();
   });
 
   it('opens the first edition once it is created', async () => {
@@ -375,8 +381,9 @@ describe('two organisers who change one edition', () => {
     );
     await screen.findByRole('button', { name: setup['create-action'] });
     await pickTrack();
-    answerSaved(EDITION);
-    server.edition = EDITION;
+    const created = { ...EDITION, slug: 'lepin-2026' };
+    answerSaved(created);
+    server.edition = created;
     submitTheCreation();
     expect(await screen.findByRole('button', { name: setup['update-action'] })).toBeDefined();
   });

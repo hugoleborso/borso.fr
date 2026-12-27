@@ -19,13 +19,14 @@ const HIDDEN_CONTROLS = `(() => {
     const { left, right, top, bottom, width, height } = control.getBoundingClientRect();
     if (width < 8 || height < 8) return [];
     const style = getComputedStyle(control);
-    const isOutsideTheCurve = (x, y) => {
-      const radius = style['border' + (y < top + height / 2 ? 'Top' : 'Bottom') + (x < left + width / 2 ? 'Left' : 'Right') + 'Radius'];
-      const [curveX, curveY] = [width, height].map((side) => Math.max(1, radius.endsWith('%') ? (side * parseFloat(radius)) / 100 : Math.min(parseFloat(radius), width / 2, height / 2)));
-      const intoX = Math.max(left + curveX - x, x - right + curveX, 0) / curveX;
-      const intoY = Math.max(top + curveY - y, y - bottom + curveY, 0) / curveY;
+    const curveOf = (corner) => [width, height].map((side) => (style['border' + corner + 'Radius'].endsWith('%') ? side / 100 : 1) * parseFloat(style['border' + corner + 'Radius']) || 1);
+    const [topLeft, topRight, bottomLeft, bottomRight] = ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].map(curveOf);
+    const shrink = Math.min(1, width / (topLeft[0] + topRight[0]), width / (bottomLeft[0] + bottomRight[0]), height / (topLeft[1] + bottomLeft[1]), height / (topRight[1] + bottomRight[1]));
+    const isOutsideTheCurve = (x, y) => [[topLeft, x - left, y - top], [topRight, right - x, y - top], [bottomLeft, x - left, bottom - y], [bottomRight, right - x, bottom - y]].some(([curve, fromSide, fromEdge]) => {
+      const intoX = 1 - fromSide / (curve[0] * shrink);
+      const intoY = 1 - fromEdge / (curve[1] * shrink);
       return intoX > 0 && intoY > 0 && Math.hypot(intoX, intoY) > 0.95;
-    };
+    });
     const points = [left + 3, left + width / 4, left + width / 2, right - width / 4, right - 3].flatMap((x) => [top + 3, top + height / 2, bottom - 3].map((y) => [x, y]));
     const isHidden = points.filter(([x, y]) => !isOutsideTheCurve(x, y)).some(([x, y]) => {
       const hit = document.elementFromPoint(x, y);

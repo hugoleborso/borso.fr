@@ -4,7 +4,7 @@ import { listPresent } from '../../lib/optional.utils';
 import type { RaceEditionDto } from '../../lib/race.types';
 import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { Show } from '../atoms/Show';
-import { CreateEditionForm, type SetupView } from './CreateEditionForm';
+import { CreateEditionForm } from './CreateEditionForm';
 import type { AdminErrorMessage } from './admin-errors.core';
 import {
   selectCreateFormTitleKey,
@@ -24,8 +24,12 @@ interface SetupPanelProps {
 // @FollowsBlueprint organism-presentational
 export function SetupPanel({ currentEdition, locale, now, onFailureChange }: SetupPanelProps) {
   const { t } = useTranslation();
-  const [view, setView] = useState<SetupView>('current');
-  const isCurrentShown = currentEdition !== null && view === 'current';
+  const [view, setView] = useState<'current' | 'new'>('current');
+  const [firstCreatedSlug, setFirstCreatedSlug] = useState<string | null>(null);
+  const isLeftEmpty = currentEdition === null && view === 'current';
+  if (isLeftEmpty) setView('new');
+  const isCurrentShown =
+    currentEdition !== null && (view === 'current' || currentEdition.slug === firstCreatedSlug);
   return (
     <>
       <Show when={currentEdition !== null}>
@@ -35,8 +39,11 @@ export function SetupPanel({ currentEdition, locale, now, onFailureChange }: Set
             { value: 'current', label: t('admin.setup.current-edition-title') },
             { value: 'new', label: t('admin.setup.new-edition-title') },
           ]}
-          selected={view}
-          onSelect={setView}
+          selected={isCurrentShown ? 'current' : 'new'}
+          onSelect={(chosen) => {
+            setView(chosen);
+            setFirstCreatedSlug(null);
+          }}
         />
       </Show>
       <Show when={isCurrentShown}>
@@ -58,7 +65,9 @@ export function SetupPanel({ currentEdition, locale, now, onFailureChange }: Set
           titleKey={selectCreateFormTitleKey(currentEdition)}
           now={now}
           onFailureChange={onFailureChange}
-          onViewChange={setView}
+          onCreated={(slug) => {
+            if (currentEdition === null) setFirstCreatedSlug(slug);
+          }}
         />
       </Show>
     </>

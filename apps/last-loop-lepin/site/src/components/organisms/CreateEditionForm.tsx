@@ -21,14 +21,12 @@ import { useGpxFile } from './useGpxFile';
 
 const ID_PREFIX = 'create';
 
-export type SetupView = 'current' | 'new';
-
 interface CreateEditionFormProps {
   readonly currentEdition: RaceEditionDto | null;
   readonly titleKey: 'admin.setup.create-title' | 'admin.setup.create-another-title';
   readonly now: Date;
   readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
-  readonly onViewChange: (view: SetupView) => void;
+  readonly onCreated: (slug: string) => void;
 }
 
 /**
@@ -42,7 +40,7 @@ export function CreateEditionForm({
   titleKey,
   now,
   onFailureChange,
-  onViewChange,
+  onCreated,
 }: CreateEditionFormProps) {
   const { t } = useTranslation();
   const gpx = useGpxFile();
@@ -54,7 +52,6 @@ export function CreateEditionForm({
     validators: { onChange: editionFormValuesSchema },
     onSubmit: async ({ value, formApi }) => {
       onFailureChange(null);
-      onViewChange('new');
       const read = await gpx.readRequired();
       gpx.reportError(read.errorKey);
       for (const xml of listPresent(read.xml)) {
@@ -63,7 +60,7 @@ export function CreateEditionForm({
           .then(() => {
             gpx.pickFile(null);
             formApi.reset();
-            if (currentEdition === null) onViewChange('current');
+            onCreated(value.slug);
           })
           .catch((error: unknown) => {
             onFailureChange(selectEditionWriteError(error));
@@ -80,9 +77,6 @@ export function CreateEditionForm({
       </Show>
       <form
         className="flex flex-col gap-2 px-3 py-2 short:grid short:grid-flow-dense short:grid-cols-[minmax(0,1fr)_104px] short:gap-1.5 short:py-1 sm:gap-3 sm:px-5 sm:py-3"
-        onChange={() => {
-          onViewChange('new');
-        }}
         onSubmit={(event) => {
           event.preventDefault();
           void form.handleSubmit();
