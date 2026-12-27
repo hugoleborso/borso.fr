@@ -76,6 +76,24 @@ describe('edition settings controller', () => {
     expect(answer.status).toBe(400);
   });
 
+  it.each([
+    {
+      list: 'stations',
+      build: (index: number) => ({ id: `s${index}`, name: `Col ${index}`, distanceMeters: index }),
+    },
+    { list: 'organiserEmails', build: (index: number) => `orga-${index}@example.fr` },
+  ])('takes 30 $list and refuses the 31st, keeping the 30', async ({ list, build }) => {
+    const cookie = await organiserSessionCookie();
+    const thirty = Array.from({ length: 30 }, (_unused, index) => build(index));
+    expect((await putSettings(cookie, 'lepin-2027', { [list]: thirty })).status).toBe(200);
+    const refused = await putSettings(cookie, 'lepin-2027', { [list]: [...thirty, build(30)] });
+    expect(refused.status).toBe(400);
+    const read = await app.request('/api/admin/editions/lepin-2027/settings', {
+      headers: { cookie },
+    });
+    expect(await read.json()).toMatchObject({ settings: { [list]: thirty } });
+  });
+
   it('answers the default settings of an edition no organiser configured yet', async () => {
     const read = await app.request('/api/admin/editions/lepin-2027/settings', {
       headers: { cookie: await organiserSessionCookie() },

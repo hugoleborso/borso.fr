@@ -143,7 +143,10 @@ Held by: `admin-registration.controller.test.ts` › hands the seat to the first
 - A seat a raised seat count adds goes to the first on the waitlist at once.
 Held by: `admin-registration.controller.test.ts` › hands the new seats over at once when an organiser raises the seat count
 
-- A withdrawal is refused while or after its edition is deleted, whoever asks, and leaves the entry as it was.
+- A withdrawal is refused while its edition is being deleted, and leaves the entry as it was.
+Held by: `admin-registration.controller.test.ts` › refuses a withdrawal while its edition is being deleted, and gives the seat to nobody
+
+- A withdrawal is refused once its edition is deleted, whoever asks, and leaves the entry as it was.
 Held by: `admin-registration.controller.test.ts` › refuses a withdrawal %s asks for once the edition is deleted, keeps the entry and gives its seat to nobody
 
 - A click sent while its edition is being deleted is refused, signed in or not, and nothing of it is recorded.

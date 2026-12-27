@@ -208,7 +208,7 @@ describe('a list at its bound', () => {
       removal: 'Retirer orga-0@example.test',
     },
   ] as const)(
-    'says in $locale why one more is refused among the $list, until one is removed',
+    'says in $locale why one more is refused among the $list and keeps what was typed, until one is removed',
     async ({ locale, tab, drafts, add, sentence, removal }) => {
       await i18next.changeLanguage(locale);
       render(
@@ -227,6 +227,11 @@ describe('a list at its bound', () => {
       }
       await userEvent.click(screen.getByText(i18next.t(`admin.config.${add}`)));
       expect(screen.getByText(sentence)).toBeDefined();
+      expect(
+        Object.keys(drafts).map(
+          (label) => document.querySelector<HTMLInputElement>(`#${label}`)?.value,
+        ),
+      ).toEqual(Object.values(drafts));
       await userEvent.click(screen.getByLabelText(removal));
       expect(screen.queryByText(sentence)).toBeNull();
     },

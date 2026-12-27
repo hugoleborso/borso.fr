@@ -55,13 +55,13 @@ const HOLDING_ROW: AdminRegistrationRowDto = {
   usesPassword: false,
 };
 
-const payment = vi.hoisted((): { failure: unknown } => ({ failure: null }));
+const action = vi.hoisted((): { failure: unknown } => ({ failure: null }));
 
 vi.mock('../../lib/queries/registration.queries', () => ({
   useAdminRegistrations: () => ({ data: { registrations: [ROW, HOLDING_ROW] }, isSuccess: true }),
   useAdminRegistrationAction: () => ({
     mutate: (_variables: unknown, { onError }: { onError: (error: unknown) => void }) => {
-      onError(payment.failure);
+      onError(action.failure);
     },
     isPending: false,
   }),
@@ -81,7 +81,10 @@ describe('RegistrationsPanel', () => {
     };
   });
 
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllGlobals();
+  });
 
   it('asks for the new password in a sheet, so the rows of the list keep their height', async () => {
     render(
@@ -107,7 +110,7 @@ describe('RegistrationsPanel', () => {
       french.admin.setup['edition-gone'],
     ],
   ])('says %s in words when a payment fails', async (_name, failure, message) => {
-    payment.failure = failure;
+    action.failure = failure;
     render(
       <QueryClientProvider client={new QueryClient()}>
         <RegistrationsPanel edition={EDITION} locale="fr" />
@@ -117,5 +120,23 @@ describe('RegistrationsPanel', () => {
       screen.getByRole('button', { name: french.admin.registrations.action.paid }),
     );
     expect(await screen.findByText(message)).toBeDefined();
+  });
+
+  it('says that the edition is gone when a withdrawal is refused', async () => {
+    action.failure = new ApiError(404, { error: 'edition-not-found' });
+    vi.stubGlobal('confirm', () => true);
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <RegistrationsPanel edition={EDITION} locale="fr" />
+      </QueryClientProvider>,
+    );
+    const [, holdingRow] = screen.getAllByRole('listitem');
+    if (holdingRow === undefined) throw new Error('the list shows no second entry');
+    await userEvent.click(
+      within(holdingRow).getByRole('button', {
+        name: french.admin.registrations.action.withdrawn,
+      }),
+    );
+    expect(await screen.findByText("Cette édition n'existe plus.")).toBeDefined();
   });
 });
