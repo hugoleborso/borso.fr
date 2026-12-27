@@ -97,7 +97,7 @@ They cover replies, documents, commits and PR bodies.
 
 Log friction as it happens with `scripts/kaizen.sh log --where "<command, URL or file:line>" "<what you saw>"`. Write what you saw and where, never the cause or the fix: the sweep starts from the bare observation, and a cause written in the moment steers it toward the guess you already had. The log is a tracked file of the branch, committed with the rest of the work.
 
-After a merge, `/land` does what is left: the owed `shared-deploy`, the wait for production, the kaizen session, the scheduled success check and the session's new title. A feature session is never archived by an agent. A hosted sweep session archives itself, once its pull request is merged and the operator has closed the discussion it opened.
+After a merge, `/land` does what is left: the owed `shared-deploy`, the wait for production, the kaizen session, the scheduled success check and the session's new title. A feature session is never archived by an agent. A kaizen session decides and builds alone, then shows the operator one private page. It archives itself once nothing on that page waits for his go.
 
 ## Checking a screen
 

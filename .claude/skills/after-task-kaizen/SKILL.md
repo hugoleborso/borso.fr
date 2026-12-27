@@ -1,6 +1,6 @@
 ---
 name: after-task-kaizen
-description: Use after a pull request has merged, to find the root causes behind what went wrong during the task, question how the codebase is organised with the operator, and change its structure so the class of defect cannot return. Triggered by "/after-task-kaizen" or "kaizen pass on PR #N".
+description: Use after a pull request has merged, to find the root causes behind what went wrong during the task, question how the codebase is organised, change its structure alone so the class of defect cannot return, and show the operator one page. Triggered by "/after-task-kaizen" or "kaizen pass on PR #N".
 allowed-tools: Bash(${CLAUDE_PROJECT_DIR}/scripts/kaizen.sh help)
 ---
 
@@ -37,37 +37,33 @@ For each root, answer from the code, with paths:
 - **What has already been stuck on it?** The dantotsus, hooks, knowledge entries and earlier `lessons-from-pr-*/inventory.md` rows of the same zone.
 - **What does the target look like?** The shape this part should have a year from now, what it deletes, and the first step worth shipping alone.
 
-## 4. Dig with him
+## 4. Change the shape
 
-The analysis is where the operator learns, so hand him no finished verdict. Open the discussion in French, in one phone screen:
+Decide alone. Take the most upstream change that removes the root, in this order: the structure of the code or the data, then a type, then a tool, then a document, then a skill. For a root already treated, start at least one level above the countermeasure that failed.
 
-1. The deepest root, as a tree of three to five lines.
-2. Where the rule lives today, and in how many places.
-3. The target shape, what it deletes and what it touches.
-4. One open question, on the cause you are least sure of.
-
-Answer from the code, with a small drawing when it helps, and correct the tree as he digs. End on one closed question: the deep change, its first step alone, or leave it, with your recommendation.
-
-Rows with no structural root ship now. A row under discussion gets no patch meanwhile, and its decision reads `refactor: <name>`.
-
-## 5. Change the shape
-
-Take the most upstream change that removes the root, in this order: the structure of the code or the data, then a type, then a tool, then a document, then a skill. For a root already treated, start at least one level above the countermeasure that failed.
-
-- A deep change he chose is a feature. It starts at `/route` in this session, and his answer is its go when the question named the applications it deploys.
+- A deep change is a feature: run it through `/route` in this session, up to an open pull request. When it is too large for one, build its first step and put the rest on the page.
 - A real defect gets a dantotsu, and a vendor surprise extends the knowledge entry on its tool.
 - Look for a library before writing a check. If you build, name the library you rejected.
-- A mechanism that adds a question, a wait or a CI or preview run is his call, asked in section 4. Removing a question toward a rule CLAUDE.md already holds is a fix.
+- Never ship a mechanism that adds a question, a wait or a CI or preview run. Propose it on the page.
 - Prove each change: planted again, the friction is caught.
 
 **Decision** is one per row: `refactor: <name>`, `dantotsu: <slug>`, `knowledge: <slug>`, `merge into <slug>`, `fixed: <commit>` or `no-op: <reason>`. A cause left in place is never a no-op.
 
-## 6. Ship
+## 5. Ship
 
 Write the cost row `docs/quality/feature-cost.md` asks for, and set to `accepted` each ADR the merge added. Subtract before adding:
 
 !`${CLAUDE_PROJECT_DIR}/scripts/kaizen.sh help`
 
-Fill [`template.md`](./template.md) into the body, and title it `docs: lessons from PR #<N>`. `kaizen-merge.yml` merges that title once clean, unless it deploys an application. That one needs his go and `/land`.
+Fill [`template.md`](./template.md) into the body, and title it `docs: lessons from PR #<N>`. `kaizen-merge.yml` merges that title once clean, unless it deploys an application. A pull request that deploys one waits for his go, then `/land`.
 
-Archive this session once its pull requests are merged and he has answered section 4's closed question, or at the merge when no root is structural.
+## 6. Show him the page
+
+He learns from the page, so it is what he gets, in place of a discussion. Publish one private artifact, in short plain French, with a diagram wherever one replaces a paragraph:
+
+1. What went wrong, in his words, and the deepest root as a tree.
+2. Where the rule lived, and in how many places.
+3. The shape before and after, what was deleted, and what is already done.
+4. What waits for his go, with what he would see change and your recommendation, or « Rien ».
+
+The last message is the link, plus one closed question when something waits. Answer his comments on the page from the code. Archive this session once nothing waits.
