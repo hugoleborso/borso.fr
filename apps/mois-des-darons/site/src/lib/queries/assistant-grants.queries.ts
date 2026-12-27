@@ -16,7 +16,6 @@ const disconnectRoute = api.api['assistant-grants'][':id'].$delete;
 const consentRoute = api.api.oauth.consent;
 
 type GrantsAnswer = InferResponseType<typeof grantsRoute>;
-export type AssistantGrant = GrantsAnswer['grants'][number];
 export type ConsentDecision = InferRequestType<typeof consentRoute.$post>['json']['decision'];
 
 export const assistantGrantsKeys = {
@@ -37,7 +36,7 @@ export function useAssistantGrants() {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useDisconnectAssistant(onDisconnected: () => void) {
+export function useDisconnectAssistant() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (grantId: string) => {
@@ -45,7 +44,6 @@ export function useDisconnectAssistant(onDisconnected: () => void) {
       return grantId;
     },
     onSuccess: (grantId) => {
-      onDisconnected();
       queryClient.setQueryData<GrantsAnswer>(assistantGrantsKeys.all, (known) =>
         known === undefined
           ? undefined

@@ -6,7 +6,6 @@ import { useTranslation } from 'react-i18next';
 import { getAssistantAddress } from '../../lib/api.client';
 import { formatMonthDay } from '../../lib/day-label.utils';
 import {
-  type AssistantGrant,
   useAssistantGrants,
   useDisconnectAssistant,
 } from '../../lib/queries/assistant-grants.queries';
@@ -23,12 +22,10 @@ import { LoadFailure } from './LoadFailure';
 export function AssistantConnections() {
   const { t } = useTranslation();
   const connected = useAssistantGrants();
-  const [leaving, setLeaving] = useState<AssistantGrant | null>(null);
-  const closeSheet = () => {
-    setLeaving(null);
-  };
-  const disconnect = useDisconnectAssistant(closeSheet);
+  const [leavingId, setLeavingId] = useState<string | null>(null);
+  const disconnect = useDisconnectAssistant();
   const grants = connected.data?.grants ?? [];
+  const leaving = grants.find(({ id }) => id === leavingId);
 
   return (
     <>
@@ -60,7 +57,7 @@ export function AssistantConnections() {
                 title={t('assistant.disconnect', { name: grant.clientName })}
                 onClick={() => {
                   disconnect.reset();
-                  setLeaving(grant);
+                  setLeavingId(grant.id);
                 }}
               >
                 <Icon name="disconnect" />
@@ -69,11 +66,13 @@ export function AssistantConnections() {
           />
         ))}
       </ul>
-      {leaving === null ? null : (
+      {leaving === undefined ? null : (
         <Sheet
           title={t('assistant.confirm-title', { name: leaving.clientName })}
           titleLines="two"
-          onClose={closeSheet}
+          onClose={() => {
+            setLeavingId(null);
+          }}
         >
           <FailureNote failure={disconnect.error} />
           <Button

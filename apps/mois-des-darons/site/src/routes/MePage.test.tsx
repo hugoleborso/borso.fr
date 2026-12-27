@@ -125,6 +125,32 @@ describe('the page of a member', () => {
     expect(screen.getByText('Objectif verrouillé')).toBeTruthy();
   });
 
+  it('keeps the goal being typed when the answer of a closed sheet arrives', async () => {
+    visitMe({ phase: 'before' });
+    await userEvent.click(screen.getByRole('button', { name: /^Changer mon objectif/u }));
+    await userEvent.type(screen.getByLabelText('Points'), '0');
+    const answered = vi.fn();
+    vi.mocked(fetch).mockImplementationOnce(async () => {
+      await vi.waitFor(() => {
+        expect(screen.getByLabelText<HTMLInputElement>('Points').value).toBe('5001');
+      });
+      answered();
+      return Response.json({ member: { ...ADMIN, goalPoints: 5000 } });
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Valider' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Changer mon objectif/u }));
+    await userEvent.type(screen.getByLabelText('Points'), '1');
+    await vi.waitFor(() => {
+      expect(answered).toHaveBeenCalledOnce();
+      expect(fetch).toHaveBeenLastCalledWith(
+        expect.stringContaining('/api/standings'),
+        expect.anything(),
+      );
+    });
+    expect(screen.getByLabelText<HTMLInputElement>('Points').value).toBe('5001');
+  });
+
   it('freezes the portrait and the alerts once the month is over', () => {
     visitMe({ phase: 'over' });
     expect(screen.queryByLabelText('Choisir une photo')).toBeNull();

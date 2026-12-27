@@ -47,7 +47,7 @@ export function useBoards() {
 }
 
 // @FollowsBlueprint query-pessimistic-mutation
-export function useCreateBoard(onCreated: (boardId: string) => void) {
+export function useCreateBoard() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (body: BoardBody) => {
@@ -58,7 +58,6 @@ export function useCreateBoard(onCreated: (boardId: string) => void) {
     onSuccess: async (board) => {
       await queryClient.cancelQueries({ queryKey: boardsKeys.all });
       queryClient.setQueryData<BoardsAnswer>(boardsKeys.all, (known) => writeBoard(known, board));
-      onCreated(board.id);
     },
   });
 }
