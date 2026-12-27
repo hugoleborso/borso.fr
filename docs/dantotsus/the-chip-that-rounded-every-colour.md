@@ -72,8 +72,10 @@ holds when that prior wins.
 - **Testing:** `member-palette.utils.ts` was covered at 100%, which proved the
   rounding was correct. No test asserted that a chip paints the colour it is
   given.
-- **Functional validation:** every fixture colour sat near a swatch, so the
-  rounding was invisible on a preview.
+- **Functional validation:** the seed held a member in blue since 2026-06-05,
+  drawn teal, and the screenshot `03-signed-in-catalog.png` of the pragma
+  visual validation of 2026-09-14 shows it. The run checked votes, and no row
+  compared a chip with the colour stored.
 
 ## Countermeasure
 
@@ -98,6 +100,10 @@ colour without writing one. Measured this session,
 -      <Avatar initials={memberInitial(memberName)} color={color} size={size} />
 +      <Avatar initials={memberInitial(memberName)} color={memberColor} size={size} />
 ```
+
+The deletion covers the helper, not the class. Planted again on 2026-12-27, the
+rounding is caught by a test in the chip and in the setlist line-up. In the
+member picker of Tasks and in `TaskForm.tsx`, every test stays green (measured).
 
 **Proposed:** give the colour its own type. A branded `MemberColor` in
 `apps/pragma/domain/`, parsed once where a member is read, would replace

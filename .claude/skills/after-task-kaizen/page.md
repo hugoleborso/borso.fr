@@ -10,12 +10,13 @@ The operator reads it to learn how his software fails and to accept or challenge
 | Organisation | Where the rule lived and in how many places, beside the shape after the change and what it deletes |
 | Proposition | What is already in production, then what waits for his go. For each, what he would see change, and your recommendation |
 
-A replay runs the version that was live when he saw the defect, which can differ from the parent of the fix. Check that commit out in a worktree and run it with `scripts/dev-server.sh`. Say on the page when the data is seeded.
+A replay runs the version that was live when he saw the defect, which can differ from the parent of the fix. Check that commit out in a worktree and run it with `scripts/dev-server.sh`. Copy today's script in when that commit lacks it. Seed the values production holds when the defect depends on them, and say on the page that the data is seeded.
 
 Then prove the cause: in that old version, change the faulty line alone and replay from the same saved data.
 
 - Look for the real event in the production traces and logs, and re-read each dated fact there just before you publish.
 - When the replay contradicts the dantotsu, correct the dantotsu in the same pull request.
+- Plant the defect again in today's code, in each place the rule applies. What stays green is the proposal.
 - Two paths to one defect are two chains, behind a toggle.
 - At 375 px, crop a screenshot to the part that differs, and quote its message in the caption.
 - What you did not observe is written as a hypothesis, on the page too.
