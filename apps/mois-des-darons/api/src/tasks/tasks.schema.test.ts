@@ -7,7 +7,7 @@ import {
   taskLimitToolInputSchema,
   taskListToolInputSchema,
   taskProposalSchema,
-  taskRefusalToolInputSchema,
+  taskReferenceToolInputSchema,
   taskVoteToolInputSchema,
   voteSchema,
 } from './tasks.schema';
@@ -111,8 +111,8 @@ describe('the input of the task tools', () => {
     expect(taskVoteToolInputSchema.safeParse({ task, points: 5, adminId: 'a' }).success).toBe(
       false,
     );
-    expect(taskRefusalToolInputSchema.parse({ task: ` ${task} ` })).toEqual({ task });
-    expect(taskRefusalToolInputSchema.safeParse({ task, reason: 'Trop facile' }).success).toBe(
+    expect(taskReferenceToolInputSchema.parse({ task: ` ${task} ` })).toEqual({ task });
+    expect(taskReferenceToolInputSchema.safeParse({ task, reason: 'Trop facile' }).success).toBe(
       false,
     );
     expect(taskLimitToolInputSchema.safeParse({ task, limit: 'daily' }).success).toBe(true);

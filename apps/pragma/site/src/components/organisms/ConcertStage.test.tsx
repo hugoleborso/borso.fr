@@ -53,6 +53,28 @@ describe('ConcertStage', () => {
     }
   });
 
+  it('turns the colours of a pressed button around, so it does not look like the others', () => {
+    renderStage({ cables: true, names: false, musicians: true });
+    const [pressed] = screen.getAllByRole('button', { pressed: true });
+    expect(pressed?.classList.contains('aria-pressed:bg-stage-ink')).toBe(true);
+    expect(pressed?.classList.contains('aria-pressed:text-stage-bg')).toBe(true);
+  });
+
+  it('lets a tap through the empty part of its top row, which lies over the way back', () => {
+    renderStage({ cables: true, names: true, musicians: true });
+    const [topRow] = screen.getAllByRole('group');
+    expect(topRow?.classList.contains('pointer-events-none')).toBe(true);
+    expect(topRow?.classList.contains('*:pointer-events-auto')).toBe(true);
+  });
+
+  it('gives the way back the whole width of its disc', () => {
+    renderStage({ cables: true, names: true, musicians: true });
+    const link = screen.getByRole('link', { name: 'Sessions' });
+    expect(link.classList.contains('w-11')).toBe(true);
+    expect(link.classList.contains('min-h-11')).toBe(true);
+    expect(link.parentElement?.className).not.toMatch(/(^| )p[xlr]?-/);
+  });
+
   it('stacks its two rows of buttons in one column, so they never meet on a low stage', () => {
     renderStage({ cables: true, names: true, musicians: true });
     const rows = screen.getAllByRole('group');

@@ -101,6 +101,7 @@ function SetlistDetail({ setlistId }: { setlistId: string }): JSX.Element {
   };
 
   const selectView = (view: SetlistView): void => {
+    if (view === viewChoice.view) return;
     recordProductEvent('setlist_view_changed', { view: describeSetlistViewForEvent(view) });
     showView(view, viewChoice.memberId);
   };

@@ -55,6 +55,12 @@ second assumption contradicted a document one `grep` away.
   refused" against "it shows as the furthest level". The owner called two
   questions of this session unclear, and both named an internal notion with
   no example (transcript).
+- **Name the screen and the size.** On PR #595 three sentences of the list of
+  visible changes could not be checked as written: "Four screens cut at 667
+  are whole" named no screen, "takes the room its screen leaves" fitted two
+  readings, and "a phone on its side" named no size while 667 by 375 and 568
+  by 320 behave differently. The first cost a comparison with the base, and
+  the last hid a defect until the next run (reports 0654, 1133 and 1548).
 - **A bullet about the pull request is not behaviour.** C4.2 and D.2 of the
   computed pages spec asked for sentences in the pull request body. The
   validator runs before the pull request exists, so both rows were

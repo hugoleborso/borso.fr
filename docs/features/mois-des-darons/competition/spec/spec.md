@@ -50,8 +50,8 @@ One page. The current screen is held in the query string (`/?ecran=taches`), so 
 stateDiagram-v2
   [*] --> voting: proposed
   voting --> discarded: 2nd refusal, at once
-  voting --> discarded: 24 h after the first points, none left
-  voting --> adopted: 24 h after the first points, one points vote or more, under 2 refusals
+  voting --> discarded: the vote closes, no points left
+  voting --> adopted: the vote closes, one points vote or more, under 2 refusals
   adopted --> adopted: value = mean of the points votes, rounded
 ```
 
@@ -61,7 +61,7 @@ stateDiagram-v2
 2. They add a profile photo, taken with the camera or picked from their files.
 3. They propose a task: title, optional detail, limit (once, once a day, once a week, unlimited). It appears under `Au vote`, with the time left once an admin gave points. Every admin who turned alerts on receives a push, which opens the vote.
 4. An admin votes a number of points from 1 to 100, or refuses. They can change their vote while the vote is open. Until it closes, amounts and refusals are hidden from everyone, API answers included. An admin sees only their own vote.
-5. 24 hours after the first points the task moves to `À faire` with its points, or to `Écartées`. Everyone then sees who voted what.
+5. On 1 January, or 24 hours after the first points when they come later ([why](../../vote-start/spec/spec.md)), the task moves to `À faire` with its points, or to `Écartées`. Everyone then sees who voted what.
 6. From 1 January 2027 00:00 Paris time a member declares a success, with a photo or without. It counts at once.
 7. The feed shows it. The leaderboard and the records include it.
 8. One admin refuses a success and must give a reason. Its points leave the leaderboard at once and the feed marks it "Refusée". The author reads the reason and can declare again with a better proof.

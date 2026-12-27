@@ -5,6 +5,7 @@ import {
   askLimit,
   askProposal,
   askRefusal,
+  askTaskDeletion,
   askVote,
   declareSuccess,
   proposeTask,
@@ -60,6 +61,9 @@ describe('the event of a refused request', () => {
     expect(
       await readEventOf(async () => await askVote(browser, UNKNOWN_ID, { kind: 'refusal' })),
     ).toMatchObject(about);
+    expect(await readEventOf(async () => await askTaskDeletion(browser, UNKNOWN_ID))).toMatchObject(
+      about,
+    );
     expect(
       await readEventOf(async () => await askRefusal(browser, UNKNOWN_ID, 'Photo floue')),
     ).toMatchObject({ 'success.id': UNKNOWN_ID, ...over });
@@ -125,5 +129,20 @@ describe('the event of a vote', () => {
       expect(event).toMatchObject({ 'task.id': task.id, 'vote.count_before': count });
       expect(JSON.stringify(event)).not.toMatch(/"points"/u);
     }
+  });
+});
+
+describe('the event of a task deleted', () => {
+  it('counts the votes deleted with it, and says neither how they voted nor the title', async () => {
+    const { browser } = await setUpAdmin(DECEMBER);
+    const task = await proposeTask(browser);
+    await askVote(browser, task.id, { kind: 'points', points: 73 });
+    const event = await readEventOf(async () => await askTaskDeletion(browser, task.id));
+    expect(event).toMatchObject({
+      'task.id': task.id,
+      'vote.count_before': 1,
+      'product.events': ['task_deleted'],
+    });
+    expect(JSON.stringify(event)).not.toMatch(/"points"|bouilloire/u);
   });
 });

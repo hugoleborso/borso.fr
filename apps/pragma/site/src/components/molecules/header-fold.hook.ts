@@ -10,7 +10,7 @@ export interface HeaderFold {
   readonly followList: ReturnType<typeof followListUnderHeader>;
 }
 
-// @FollowsBlueprint hook-stateless-callback
+// @FollowsBlueprint hook-stateful-helper
 export function useHeaderFold(listSelector: string): HeaderFold {
   const [isFolded, setIsFolded] = useState(false);
   const [followList] = useState(() =>

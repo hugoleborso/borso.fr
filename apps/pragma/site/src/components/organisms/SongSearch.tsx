@@ -3,7 +3,7 @@
 import { SEARCH_QUERY_MAX_LENGTH } from '@domain/input-limits.core';
 import { type JSX, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useSettledValue } from '../../lib/settled-value.hook';
+import { useSettledValue } from '@borso/shared/settled-value/settled-value.hook';
 import { useIsOnline } from '../../lib/online-status.hook';
 import { type ExternalSongHit, useSongSearch } from '../../lib/queries/songs.queries';
 import { AlbumCover } from '../atoms/AlbumCover';

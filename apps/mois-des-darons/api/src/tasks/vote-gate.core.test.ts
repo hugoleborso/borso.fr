@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { CompetitionRefusalError } from '../helpers/errors/competition-refusal.types';
-import { assertVoteIsOpen } from './vote-gate.core';
+import { assertTaskCanBeDeleted, assertVoteIsOpen } from './vote-gate.core';
 
-const FIRST_POINTS_AT = new Date('2026-12-28T09:00:00.000Z');
-const LAST_INSTANT = new Date('2026-12-29T08:59:59.999Z');
-const CLOSING_INSTANT = new Date('2026-12-29T09:00:00.000Z');
+const FIRST_POINTS_AT = new Date('2027-01-04T09:00:00.000Z');
+const LAST_INSTANT = new Date('2027-01-05T08:59:59.999Z');
+const CLOSING_INSTANT = new Date('2027-01-05T09:00:00.000Z');
 const STARTED = { firstPointsAt: FIRST_POINTS_AT };
 const NOT_STARTED = { firstPointsAt: null };
 const REFUSAL = { kind: 'refusal', points: null, castAt: FIRST_POINTS_AT } as const;
@@ -45,6 +45,34 @@ describe('assertVoteIsOpen', () => {
   it('refuses a vote on a task nobody proposed', () => {
     expect(() => {
       assertVoteIsOpen(null, [], FIRST_POINTS_AT);
+    }).toThrow(new CompetitionRefusalError('task-not-found'));
+  });
+});
+
+describe('assertTaskCanBeDeleted', () => {
+  const OWN = { ...STARTED, proposedBy: 'author' };
+
+  it('lets the author delete until the last instant of the vote, votes cast or not', () => {
+    expect(() => {
+      assertTaskCanBeDeleted(OWN, [REFUSAL], { viewerId: 'author', now: LAST_INSTANT });
+    }).not.toThrow();
+  });
+
+  it('refuses the author once the vote is closed', () => {
+    expect(() => {
+      assertTaskCanBeDeleted(OWN, [], { viewerId: 'author', now: CLOSING_INSTANT });
+    }).toThrow(new CompetitionRefusalError('vote-closed'));
+  });
+
+  it.each([LAST_INSTANT, CLOSING_INSTANT])('refuses anybody else at %s', (now) => {
+    expect(() => {
+      assertTaskCanBeDeleted(OWN, [], { viewerId: 'admin', now });
+    }).toThrow(new CompetitionRefusalError('task-not-owned'));
+  });
+
+  it('refuses a task that is gone', () => {
+    expect(() => {
+      assertTaskCanBeDeleted(null, [], { viewerId: 'author', now: LAST_INSTANT });
     }).toThrow(new CompetitionRefusalError('task-not-found'));
   });
 });

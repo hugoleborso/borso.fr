@@ -107,6 +107,7 @@ push_base=$(printf '%s\n' "$range" | sed -n 1p)
 range_label=$(printf '%s\n' "$range" | sed -n 2p)
 
 changed=$(git diff --name-only "$push_base" HEAD)
+gated_head=$(git rev-parse HEAD)
 echo "[pre-push] gating $(echo "$changed" | grep -c . ) changed file(s) — range: $range_label"
 
 if [ -z "$changed" ]; then
@@ -124,6 +125,7 @@ fi
 gate_log_dir=$(mktemp -d)
 running_gates=''
 failed=''
+started_gates=''
 cores=$(nproc 2>/dev/null || echo 2)
 gate_limit=${BORSO_PRE_PUSH_JOBS:-$((cores / 2))}
 [ "$gate_limit" -ge 1 ] 2>/dev/null || gate_limit=1
@@ -170,6 +172,7 @@ start_gate() {
     reap_finished_gates
   done
   echo "[pre-push] start: $gate_name"
+  started_gates="$started_gates $gate_name"
   {
     if ( "$@" ) 8>&- >"$gate_log_dir/$gate_name.log" 2>&1; then gate_status=0; else gate_status=$?; fi
     echo "$gate_status" >"$gate_log_dir/$gate_name.status"
@@ -310,6 +313,9 @@ fi
 # Mutation testing runs in CI, on the pull request: scripts/mutate-changed.sh.
 
 wait_for_gates
+
+# shellcheck disable=SC2086 # one word per gate
+scripts/pre-push-passed.sh --record "$push_base" "$gated_head" $started_gates
 
 rm -rf "$gate_log_dir"
 exec 8>&-

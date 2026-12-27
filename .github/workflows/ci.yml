@@ -23,6 +23,10 @@ permissions:
 # in Sep 2026. Drop this once every action below ships a Node-24 release.
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: 'true'
+  # git waits forever on a connection that went silent. With a limit the fetch
+  # fails after 30 s, and actions/checkout tries it again.
+  GIT_HTTP_LOW_SPEED_LIMIT: 1000
+  GIT_HTTP_LOW_SPEED_TIME: 30
 
 jobs:
   build:
