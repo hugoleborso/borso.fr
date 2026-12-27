@@ -67,6 +67,20 @@ describe('selectSchemaProblems', () => {
     expect(check([buildEntry('valid')])).toEqual([]);
   });
 
+  it('refuses a title that states no gap to a standard, from the day the rule began', () => {
+    const story = '# The board that shrank at every offer\n';
+    const gap = '# Archipel: the board is 700 px high under an offer instead of 824 px\n';
+    const sections = '\n## User impact\n\n## Eradication\n';
+    expect(check([buildEntry('story', { date: '2026-12-28' }, story + sections)])).toEqual([
+      'story: the title `The board that shrank at every offer` states no gap to a standard; write "<app or tool>: <what was measured> instead of <the standard>"',
+    ]);
+    expect(check([buildEntry('gap', { date: '2026-12-28' }, gap + sections)])).toEqual([]);
+    expect(check([buildEntry('older', { date: '2026-12-27' }, story + sections)])).toEqual([]);
+    expect(check([buildEntry('undated', { date: null }, story)])).toEqual([
+      'undated: `date:` is missing',
+    ]);
+  });
+
   it('refuses an entry with no front matter', () => {
     expect(check([readDantotsuDocument('bare', '# Title\n')])).toEqual([
       'bare: has no front matter',

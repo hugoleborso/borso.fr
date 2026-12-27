@@ -35,9 +35,8 @@ const workspace = WORKSPACES[app] || `@borso-app/${app}`;
 
 if (featureDir === specPath || app === '') {
   return {
-    outcome: 'needs-human-input',
-    question: 'Which spec? Pass docs/features/<app>/<slug>/spec/spec.md as args.',
-    options: [],
+    outcome: 'spec-not-ready',
+    reason: 'Which spec? Pass docs/features/<app>/<slug>/spec/spec.md as args.',
   };
 }
 
@@ -167,14 +166,14 @@ function exitFor(verdict, whenBlocked) {
   if (verdict.status === 'done') return null;
   if (verdict.status === 'question') {
     return {
-      outcome: 'needs-human-input',
+      outcome: 'needs-decision',
       question: next.question || verdict.summary,
       options: next.options || [],
     };
   }
   if (String(next.reason || '').startsWith(ADR_TRIGGER)) {
     return {
-      outcome: 'needs-human-adr-ratification',
+      outcome: 'needs-adr',
       trigger: next.reason,
       summary: verdict.summary,
     };
@@ -189,6 +188,7 @@ const start = await agent(
     '',
     'Check, and answer ready: false with the first failure as reason:',
     `- ${specPath} exists, every perspective checkbox is ticked, and it carries no "> ⚠️ Missing" flag;`,
+    '- its Needs from the operator section has a proof on every row, or says there is none, its Success table holds a query, a baseline, a threshold and a delay, and its Go section holds a dated answer;',
     '- every ADR its Architectural choices section names exists under docs/adr/;',
     '- the checked-out branch is not main, and `git status --porcelain` prints nothing.',
     '',
@@ -203,8 +203,8 @@ const start = await agent(
   { label: 'start', schema: START_SCHEMA, effort: 'low' },
 );
 if (!start)
-  return { outcome: 'needs-operator', report: '', summary: 'the start agent returned nothing' };
-if (!start.ready) return { outcome: 'needs-human-input', question: start.reason, options: [] };
+  return { outcome: 'needs-main-session', report: '', summary: 'the start agent returned nothing' };
+if (!start.ready) return { outcome: 'spec-not-ready', reason: start.reason };
 
 const runDir = start.runDir;
 const counts = { ...start.counts };
@@ -288,8 +288,9 @@ async function implement(task, previousReport, patch, gradedFrom) {
           ]
         : []),
       '',
-      `A decision reserved for the operator stops you: a new third-party dependency or external service, a new secret, a new obligation to a third party visible in prod, a schema column driven by an external service, or any scope beyond the ratified spec. Commit what is done, write the trigger to state.json as pendingAdr, and return status blocked with next.kind escalate and next.reason "${ADR_TRIGGER}: <the decision>".`,
-      'A product call returns status question with next.kind answer-needed, the question and its options.',
+      `A structural decision the spec does not hold stops you, because the main session writes its ADR first: a new external service, a new secret, a new obligation to a third party visible in prod, or a schema column driven by an external service. Commit what is done, write the trigger to state.json as pendingAdr, and return status blocked with next.kind escalate and next.reason "${ADR_TRIGGER}: <the decision>".`,
+      'A library the spec did not foresee does not stop you. Code of our own for a problem a library already solves is what needs a reason, in an ADR. Pick the library, check it against the threshold of docs/standards/13-dependencies.md, add it, and write its ADR from `scripts/adr.sh new <slug>` and its row under "Decided after the go" in the spec. Never add one under the threshold.',
+      'The operator has left, so a product call the spec leaves open is yours. Take the option closest to the spec, its mockup and the standards, add it as a row under "Decided after the go" in the spec, and go on. Add no scope the spec does not hold.',
       '',
       record(label, 'implementation', patch),
     ].join('\n'),
@@ -321,7 +322,7 @@ if (firstStage <= STAGES.indexOf('plan')) {
         '',
         start.blueprints,
         '',
-        'You cannot ask the operator. An ambiguous spec decision returns status question with next.kind answer-needed. A spec too thin to plan from returns status blocked.',
+        'The operator has left. Decide an ambiguous spec decision yourself, by the option closest to the spec, its mockup and the standards, and add it as a row under "Decided after the go" in the spec. A spec too thin to plan from returns status blocked.',
         'Return as slices the titles of the implementation slices of the plan, in order, each one small enough for one agent. A plan that names none is one slice.',
         '',
         record(label, 'technical-conception', {
@@ -348,7 +349,7 @@ if (firstStage <= STAGES.indexOf('implement')) {
       { slicesDone: index + 1, stage: 'implement' },
     );
     log(`slice ${index + 1}/${work.slices.length}: ${verdict.status}, ${verdict.summary}`);
-    const exit = exitFor(verdict, 'needs-operator');
+    const exit = exitFor(verdict, 'needs-main-session');
     if (exit) return leave(exit, 'Implement');
   }
   const graded = await implement(
@@ -357,7 +358,7 @@ if (firstStage <= STAGES.indexOf('implement')) {
     { stage: 'technical' },
     'origin/main',
   );
-  const exit = exitFor(graded, 'needs-operator');
+  const exit = exitFor(graded, 'needs-main-session');
   if (exit) return leave(exit, 'Implement');
 }
 
@@ -482,12 +483,12 @@ function hasOpenWork(reviewed) {
 async function fix(kind, reviewed, patch) {
   work.isReviewed = false;
   const round = await implement(
-    `Fix round after the ${kind} validation. Take each FAIL row, each finding and each question of the report. Fix it, or dismiss it with a concrete reason in a commit message. The spec, the plan and the gates already answer most questions: return one only for a product call none of them decides. Before editing a file, read that file against the \`reviewer\` bullets of docs/standards/ and fix what else you find, because the next run reads only the commits after this one.`,
+    `Fix round after the ${kind} validation. Take each FAIL row, each finding and each question of the report. Fix it, or dismiss it with a concrete reason in a commit message. The spec, the plan and the gates answer most questions, and you decide the others. Before editing a file, read that file against the \`reviewer\` bullets of docs/standards/ and fix what else you find, because the next run reads only the commits after this one.`,
     reviewed.report,
     { [kind]: { ...reviewed, ...patch } },
     work.head,
   );
-  return exitFor(round, 'needs-operator');
+  return exitFor(round, 'needs-main-session');
 }
 
 async function validate(kind) {
@@ -504,7 +505,7 @@ async function validate(kind) {
     runs += 1;
     last = await review(kind, runs, runs === 1 ? '' : last.report);
     log(`${kind} validation, run ${runs}: ${last.verdict || last.status}, ${last.summary}`);
-    if (!last.verdict) return exitFor(last, 'needs-operator');
+    if (!last.verdict) return exitFor(last, 'needs-main-session');
     const next = last.next || {};
     if (last.verdict === 'FAIL' && (next.kind === 'escalate' || next.kind === 'replan')) break;
   }
@@ -516,7 +517,7 @@ async function conclude(kind, last) {
   reviews[kind] = last;
   if (last.verdict === 'FAIL') {
     return leave(
-      { outcome: 'needs-operator', report: last.report, summary: last.summary },
+      { outcome: 'needs-main-session', report: last.report, summary: last.summary },
       phaseTitle,
     );
   }
@@ -538,10 +539,10 @@ if (start.isUiInScope && firstStage <= STAGES.indexOf('visual')) {
 for (let run = TWO_RUNS + 1; !work.isReviewed; run += 1) {
   if (run > MOST_TECHNICAL_RUNS) {
     const summary = 'each review of the last changes left more to fix';
-    return { outcome: 'needs-operator', report: reviews.technical.report, summary };
+    return { outcome: 'needs-main-session', report: reviews.technical.report, summary };
   }
   const last = await review('technical', run, reviews.technical.report);
-  if (!last.verdict) return exitFor(last, 'needs-operator');
+  if (!last.verdict) return exitFor(last, 'needs-main-session');
   const exit = await conclude('technical', last);
   if (exit) return exit;
 }
@@ -549,7 +550,7 @@ for (let run = TWO_RUNS + 1; !work.isReviewed; run += 1) {
 phase('Ship');
 const integrated = await integrate('Ship');
 if (integrated.status !== 'done') {
-  return { outcome: 'needs-operator', report: '', summary: integrated.summary };
+  return { outcome: 'needs-main-session', report: '', summary: integrated.summary };
 }
 const disclosures = [
   ...(reviews.technical.disclosures || []),
@@ -575,4 +576,4 @@ const shipped =
     { label: shipLabel, schema: SHIP_SCHEMA },
   )) || NO_VERDICT;
 
-return exitFor(shipped, 'needs-operator') || { outcome: 'pr-opened', url: shipped.url };
+return exitFor(shipped, 'needs-main-session') || { outcome: 'pr-opened', url: shipped.url };

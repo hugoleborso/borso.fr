@@ -137,7 +137,7 @@ case "${1:-}" in
     asked="$(git -C "$REPO_ROOT" diff --unified=0 "$merge_base" -- 'docs/features/meta/lessons-*/inventory.md' |
       grep -E '^\+\|.*\| question[^|]*\|$' || true)"
     [ -z "$asked" ] || {
-      printf 'A sweep fixes the defects it finds and asks him nothing about them, even when the fix deploys an application. He merges it then. Fix these rows, or ask a product call before the sweep ships and write his answer.\n' >&2
+      printf 'A sweep fixes the defects it finds and asks him nothing about them, even when the fix deploys an application. Fix these rows, or ask a product call before the sweep ships and write his answer.\n' >&2
       printf '%s\n' "$asked"
       exit 1
     }
