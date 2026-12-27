@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { removeSetupEdition } from '../edition/edition-removal.service';
-import { getEditionSettings, seedEditionSettings } from '../edition/edition-settings.service';
+import { buildDefaultEditionSettings } from '../edition/edition-settings.core';
+import { seedEditionSettings } from '../edition/edition-settings.service';
 import {
   computeSunriseSunset,
   getAllEditions,
@@ -10,7 +11,7 @@ import {
 import type { RaceEdition } from '../edition/edition.types';
 import { seedManualDidNotFinish, seedPunch } from '../punch/punch.service';
 import { clearEditionRegistrations } from '../registration/admin-registration.service';
-import { clearEditionRunners, listRunners, seedRunner } from '../runner/runner.service';
+import { listRunners, seedRunner } from '../runner/runner.service';
 import {
   planRegistrationFixture,
   planSeedFixture,
@@ -90,8 +91,8 @@ export interface SeedResult {
   readonly runnerCount: number;
 }
 
-async function removeEveryEdition(): Promise<void> {
-  for (const edition of await getAllEditions()) {
+async function removeEditions(editions: readonly RaceEdition[]): Promise<void> {
+  for (const edition of editions) {
     await seedEdition({ ...edition, status: 'setup' });
     await clearEditionRegistrations(edition.slug);
     await removeSetupEdition(edition.slug);
@@ -102,7 +103,7 @@ async function removeEveryEdition(): Promise<void> {
 async function applyRaceFixture(fixture: RaceFixtureName, now: Date): Promise<SeedResult> {
   const plan = planSeedFixture(fixture, now);
 
-  await removeEveryEdition();
+  await removeEditions(await getAllEditions());
   await seedEdition(buildFixtureEdition(plan.raceWindow));
 
   for (const sample of SAMPLE_RUNNERS) {
@@ -156,15 +157,14 @@ async function retireRaceEdition(): Promise<void> {
 async function applyRegistrationFixture(now: Date): Promise<SeedResult> {
   const plan = planRegistrationFixture(now);
   await retireRaceEdition();
-  await clearEditionRunners(REGISTRATION_EDITION_SLUG);
+  const editions = await getAllEditions();
+  await removeEditions(editions.filter(({ slug }) => slug === REGISTRATION_EDITION_SLUG));
   await seedEdition(
     buildFixtureEdition(plan.raceWindow, REGISTRATION_EDITION_SLUG, REGISTRATION_EDITION_NAME),
   );
-  await clearEditionRegistrations(REGISTRATION_EDITION_SLUG);
-  const existing = await getEditionSettings(REGISTRATION_EDITION_SLUG);
   await seedEditionSettings(
     {
-      ...existing,
+      ...buildDefaultEditionSettings(REGISTRATION_EDITION_SLUG),
       shotgunOpensAt: plan.shotgunOpensAt,
       soloSeats: REGISTRATION_SOLO_SEATS,
       relaySeats: REGISTRATION_RELAY_SEATS,

@@ -6,7 +6,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DsqlClusterStack } from '@borso/infra';
 import { App, Stack } from 'aws-cdk-lib';
-import { BUNDLING_STACKS } from 'aws-cdk-lib/cx-api';
 import { Match, Template } from 'aws-cdk-lib/assertions';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { z } from 'zod';
@@ -21,7 +20,6 @@ const corsHeadersSchema = z.object({
   }),
 });
 
-const NO_STACK: readonly string[] = [];
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const WORKSPACE_ROOT = path.resolve(HERE, '..', '..');
 const FAKE_ASSETS_DIR = path.join(WORKSPACE_ROOT, 'site');
@@ -59,7 +57,7 @@ function synthAppStack(stage: 'prod' | 'preview'): Template {
 }
 
 function buildAppStackTemplate(stage: 'prod' | 'preview'): Template {
-  const app = new App({ context: { [BUNDLING_STACKS]: NO_STACK } });
+  const app = new App();
   const env = { account: '123456789012', region: 'eu-west-3' };
   const clusterStack = new DsqlClusterStack(app, 'pragma-cluster', {
     app: 'pragma',

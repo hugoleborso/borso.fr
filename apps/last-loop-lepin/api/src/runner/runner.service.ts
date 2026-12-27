@@ -128,12 +128,6 @@ export async function clearEditionRoster(
   await deleteAllEditionRunners(executor, editionSlug);
 }
 
-export async function clearEditionRunners(editionSlug: string): Promise<void> {
-  await runInOneTransaction(async (executor) => {
-    await deleteAllEditionRunners(executor, editionSlug);
-  });
-}
-
 export async function seedRunner(runner: Runner): Promise<void> {
   await runInOneTransaction(async (executor) => {
     if (!(await didInsertRunner(executor, runner))) return;

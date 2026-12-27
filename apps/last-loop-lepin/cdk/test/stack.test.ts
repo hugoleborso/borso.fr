@@ -433,7 +433,7 @@ describe('last-loop-lepin app stack', () => {
     expect(readApiVariables('preview')).not.toHaveProperty('GOOGLE_CLIENT_ID');
   });
 
-  it('passes a preview the client id and organisers it is given', () => {
+  it('passes a preview the client id and organisers it is given, beside the test organiser', () => {
     expect(
       buildBareAppStack('preview', {
         googleClientId: 'preview-client.apps.googleusercontent.com',
@@ -441,7 +441,7 @@ describe('last-loop-lepin app stack', () => {
       }),
     ).toMatchObject({
       GOOGLE_CLIENT_ID: 'preview-client.apps.googleusercontent.com',
-      ORGANISER_BOOTSTRAP_EMAILS: 'someone@example.fr',
+      ORGANISER_BOOTSTRAP_EMAILS: 'organiser@last-loop-lepin.test,someone@example.fr',
     });
   });
 

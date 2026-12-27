@@ -3,6 +3,7 @@ import * as path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { App, Stack } from 'aws-cdk-lib';
 import { Match, Template } from 'aws-cdk-lib/assertions';
+import { BUNDLING_STACKS } from 'aws-cdk-lib/cx-api';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { LambdaApi, type LambdaApiProps } from '../../src/constructs/lambda-api.js';
 import { outputValues, synthTemplate, TEST_ENV } from './helpers/template.js';
@@ -32,7 +33,7 @@ interface BundledAsset {
 }
 
 function synthBundle(overrides: Partial<LambdaApiProps> = {}): BundledAsset {
-  const app = new App();
+  const app = new App({ postCliContext: { [BUNDLING_STACKS]: ['**'] } });
   const stack = new Stack(app, 'TestStack', { env: TEST_ENV });
   new LambdaApi(stack, 'Api', { app: 'test-app', stage: 'prod', entry: ENTRY, ...overrides });
   Template.fromStack(stack);
@@ -147,6 +148,15 @@ describe('LambdaApi', () => {
 });
 
 describe('LambdaApi handler bundle', () => {
+  it('is written by no other test, because building it is most of the time of a synth', () => {
+    const app = new App();
+    const stack = new Stack(app, 'TestStack', { env: TEST_ENV });
+    new LambdaApi(stack, 'Api', { app: 'test-app', stage: 'prod', entry: ENTRY });
+    Template.fromStack(stack);
+    const written = fs.readdirSync(app.outdir, { recursive: true, encoding: 'utf-8' });
+    expect(written.filter((name) => name.endsWith('index.mjs'))).toEqual([]);
+  });
+
   afterEach(() => {
     shellCommands.length = 0;
   });

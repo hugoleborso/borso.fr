@@ -170,7 +170,7 @@ describe('OwnOfferTray', () => {
     expect(buttons.map((button) => button.textContent)).toStrictEqual(
       recipients.map(() => 'Bartholomew'),
     );
-    expect(buttons[0]?.parentElement?.className.split(' ')).toContain(className);
+    expect(buttons[0]?.closest('ul')?.className.split(' ')).toContain(className);
   });
 
   it('turns off the answer of a seat still thinking on the flat face, with no fading', () => {

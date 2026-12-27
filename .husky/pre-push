@@ -98,13 +98,17 @@ if git rev-parse --verify --quiet origin/main >/dev/null; then
   fi
 fi
 
+scripts/branches-in-conflict.sh >&2 || true
+
 # The base this push is gated against: the remote sha on an ordinary push, main
 # for a new or rewritten branch, and the automatic merge of the two gated
 # states on the push that merges main in. scripts/pre-push-range.sh holds the
 # reasons and scripts/pre-push-range.test.ts the cases.
+pushed_from=$push_base
 range=$(scripts/pre-push-range.sh "$push_base")
 push_base=$(printf '%s\n' "$range" | sed -n 1p)
 range_label=$(printf '%s\n' "$range" | sed -n 2p)
+git merge-base --is-ancestor "$pushed_from" HEAD 2>/dev/null || pushed_from=$push_base
 
 changed=$(git diff --name-only "$push_base" HEAD)
 gated_head=$(git rev-parse HEAD)
@@ -315,7 +319,7 @@ fi
 wait_for_gates
 
 # shellcheck disable=SC2086 # one word per gate
-scripts/pre-push-passed.sh --record "$push_base" "$gated_head" $started_gates
+scripts/pre-push-passed.sh --record "$pushed_from" "$gated_head" $started_gates
 
 rm -rf "$gate_log_dir"
 exec 8>&-
