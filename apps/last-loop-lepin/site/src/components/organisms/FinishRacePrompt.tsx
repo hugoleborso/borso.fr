@@ -45,7 +45,7 @@ export function FinishRacePrompt({ edition, totalRunners }: FinishRacePromptProp
           </small>
         </p>
         <Show when={failure !== null}>
-          <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
+          <ErrorText>{t(failure?.key ?? 'common.error', failure?.parameters)}</ErrorText>
         </Show>
       </div>
       <div className="shrink-0 whitespace-nowrap">

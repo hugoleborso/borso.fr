@@ -3,6 +3,7 @@ import { z } from 'zod';
 import {
   organiserSessionCookie,
   runnerSessionCookie,
+  runSecondWhileFirstWaitsOnHold,
   truncateAllTables,
 } from '../../../test/database-utils';
 import { makeEdition } from '../../../test/fixtures';
@@ -89,6 +90,94 @@ describe('edition settings controller', () => {
       headers: { cookie: await organiserSessionCookie() },
     });
     expect(read.status).toBe(404);
+  });
+
+  async function changeSettings(cookie: string, change: Record<string, unknown>) {
+    const answer = await app.request('/api/admin/editions/lepin-2027/settings', {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json', cookie },
+      body: JSON.stringify(change),
+    });
+    return { status: answer.status, body: await answer.json() };
+  }
+
+  const PRICE_CHANGE = { priceCents: 5_000 };
+  const STATIONS_CHANGE = { stations: [{ id: 'lac', name: 'Lac', distanceMeters: 900 }] };
+
+  it.each([
+    ['price arrives first', PRICE_CHANGE, STATIONS_CHANGE],
+    ['stations arrive first', STATIONS_CHANGE, PRICE_CHANGE],
+  ])(
+    'keeps the price of one organiser and the stations of another when the %s',
+    async (_name, first, second) => {
+      const cookie = await organiserSessionCookie();
+      await putSettings(cookie);
+
+      const answers = await runSecondWhileFirstWaitsOnHold(
+        async (transaction) =>
+          await transaction.execute(
+            "SELECT slug FROM editions WHERE slug = 'lepin-2027' FOR UPDATE",
+          ),
+        async () => await changeSettings(cookie, first),
+        async () => await changeSettings(cookie, second),
+      );
+
+      expect(answers.map(({ status }) => status)).toEqual([200, 200]);
+      const read = await app.request('/api/admin/editions/lepin-2027/settings', {
+        headers: { cookie },
+      });
+      expect(await read.json()).toMatchObject({
+        settings: { ...PRICE_CHANGE, ...STATIONS_CHANGE, soloSeats: 50, relaySeats: 5 },
+      });
+    },
+  );
+
+  const LAKE = { id: 'lac', name: 'Lac', distanceMeters: 900 };
+
+  it.each([
+    ['opening', 'shotgunOpensAt', '2027-02-01T11:00:00.000Z', null],
+    ['number of seats', 'soloSeats', 60, 70],
+    ['price', 'priceCents', 5_000, 6_000],
+    ['text', 'whatsappUrl', 'https://chat.whatsapp.com/A', 'https://chat.whatsapp.com/B'],
+    ['list of stations', 'stations', [LAKE], [{ ...LAKE, name: 'Plage' }]],
+    ['list of organisers', 'organiserEmails', ['a@example.fr'], ['b@example.fr']],
+  ])(
+    'refuses the second of two changes of one %s, and takes it once its author saw the first',
+    async (_name, field, first, second) => {
+      const cookie = await organiserSessionCookie();
+      const answerSchema = z.object({ settings: z.looseObject({}) });
+      const opened = answerSchema.parse(await (await putSettings(cookie)).json()).settings;
+      const seen = { [field]: opened[field] };
+
+      expect((await changeSettings(cookie, { [field]: first, seen })).status).toBe(200);
+      expect(await changeSettings(cookie, { [field]: second, seen })).toEqual({
+        status: 409,
+        body: { error: 'change-conflict', fields: [field] },
+      });
+      const read = await app.request('/api/admin/editions/lepin-2027/settings', {
+        headers: { cookie },
+      });
+      expect(await read.json()).toMatchObject({ settings: { [field]: first } });
+
+      expect((await changeSettings(cookie, { [field]: first, seen })).status).toBe(200);
+      const saw = { [field]: first };
+      expect((await changeSettings(cookie, { [field]: second, seen: saw })).status).toBe(200);
+    },
+  );
+
+  it('takes a relay price seen as the bib price while none was set', async () => {
+    const cookie = await organiserSessionCookie();
+    await putSettings(cookie, 'lepin-2027', { relayPriceCents: null });
+    await changeSettings(cookie, { ...PRICE_CHANGE, seen: { priceCents: 4_000 } });
+    const relay = { relayPriceCents: 10_000, seen: { relayPriceCents: 4_000 } };
+    expect((await changeSettings(cookie, relay)).status).toBe(200);
+  });
+
+  it('keeps what a relay team pays when only the bib price changes', async () => {
+    const cookie = await organiserSessionCookie();
+    await putSettings(cookie, 'lepin-2027', { relayPriceCents: null });
+    const { body } = await changeSettings(cookie, PRICE_CHANGE);
+    expect(body).toMatchObject({ settings: { priceCents: 5_000, relayPriceCents: 4_000 } });
   });
 
   it('shows the public the opening, quotas and stations, but not the IBAN, the Wero number or the group link', async () => {

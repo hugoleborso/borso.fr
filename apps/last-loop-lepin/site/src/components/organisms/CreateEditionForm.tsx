@@ -136,7 +136,7 @@ export function CreateEditionForm({ currentEdition, titleKey, now }: CreateEditi
         />
         <Show when={failure !== null}>
           <ErrorText className="short:col-span-full">
-            {t(failure?.key ?? 'common.error-detail', failure?.parameters)}
+            {t(failure?.key ?? 'common.error', failure?.parameters)}
           </ErrorText>
         </Show>
         <div className="flex flex-wrap items-center gap-2 short:items-end short:**:[button]:py-1 short:**:[button]:leading-tight">

@@ -193,11 +193,7 @@ describe('createApp — business context of the wide event', () => {
   });
 
   it.each([
-    [
-      '/api/admin/runners',
-      { slug: 'carla-martin', displayName: 'Carla Martin', bib: 3 },
-      'refused',
-    ],
+    ['/api/admin/runners', { displayName: 'Carla Martin', bib: 3 }, 'refused'],
     [
       '/api/admin/media/presign',
       { runnerSlug: 'carla-martin', contentType: 'image/jpeg' },

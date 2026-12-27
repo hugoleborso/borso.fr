@@ -6,7 +6,7 @@ import { didInsertEdition } from '../edition/edition.repository';
 import { EditionNotFoundError } from '../edition/edition.service';
 import { insertPunch } from '../punch/punch.repository';
 import { didTakeTeamSlot } from '../registration/registration.repository';
-import { didInsertConfirmedRunner, didInsertRunner } from '../runner/runner.repository';
+import { didInsertRunner } from '../runner/runner.repository';
 import { computeStandingsForEdition } from './ranking.service';
 
 // @FollowsBlueprint test-repository-integration
@@ -56,7 +56,7 @@ describe('ranking.service', () => {
       email: 'nina@example.fr',
       displayName: 'Nina',
     });
-    await didInsertConfirmedRunner(getDatabase(), {
+    await didInsertRunner(getDatabase(), {
       editionSlug: 'lepin-2026',
       slug: 'les-lacustres',
       displayName: 'Les Lacustres',

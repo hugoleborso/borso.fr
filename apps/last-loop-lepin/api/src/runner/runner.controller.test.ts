@@ -2,10 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { organiserSessionCookie, truncateAllTables } from '../../../test/database-utils';
 import { makeEdition, makeRunner } from '../../../test/fixtures';
+import { MAXIMUM_RUNNER_NAME_LENGTH } from '@domain/runner-limits.core';
 import { getDatabase } from '../database/client';
 import { createApp } from '../app';
 import { didInsertEdition } from '../edition/edition.repository';
 import { didInsertRunner } from './runner.repository';
+import { runnerSlugSchema } from './runner.schema';
 
 const runnerEnvelopeSchema = z.object({
   runner: z.object({
@@ -50,7 +52,6 @@ describe('runner controller', () => {
       headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify({
         editionSlug: 'lepin-2026',
-        slug: 'carla',
         displayName: 'Carla',
         bib: 3,
       }),
@@ -64,36 +65,47 @@ describe('runner controller', () => {
     expect(body.runners.map((entry) => entry.slug)).toContain('carla');
   });
 
-  it('returns 409 on duplicate slug for the same edition', async () => {
+  it('accepts every name the form accepts, each under a valid slug of its own', async () => {
     const cookie = await adminCookie();
-    const input = {
-      editionSlug: 'lepin-2026',
-      slug: 'dora',
-      displayName: 'Dora',
-      bib: 4,
-    };
-    const first = await app.request('/api/admin/runners', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify(input),
-    });
-    expect(first.status).toBe(201);
-    const second = await app.request('/api/admin/runners', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', cookie },
-      body: JSON.stringify(input),
-    });
-    expect(second.status).toBe(409);
-    expect(conflictSchema.parse(await second.json()).reason).toBe('slug-taken');
+    const names = [
+      'W'.repeat(MAXIMUM_RUNNER_NAME_LENGTH),
+      `${'W'.repeat(MAXIMUM_RUNNER_NAME_LENGTH - 1)}X`,
+      '⚽🏃',
+      '🦊🦊',
+      '李 A',
+      'Dora',
+      'Dora',
+    ];
+    const slugs: string[] = [];
+    for (const [index, displayName] of names.entries()) {
+      const answer = await app.request('/api/admin/runners', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', cookie },
+        body: JSON.stringify({ editionSlug: 'lepin-2026', displayName, bib: index + 1 }),
+      });
+      expect([displayName, answer.status]).toEqual([displayName, 201]);
+      const { runner } = runnerEnvelopeSchema.parse(await answer.json());
+      expect(runner.displayName).toBe(displayName);
+      slugs.push(runnerSlugSchema.parse(runner.slug));
+    }
+    expect(slugs).toEqual([
+      'w'.repeat(64),
+      `${'w'.repeat(62)}-2`,
+      'runner',
+      'runner-2',
+      'runner-3',
+      'dora',
+      'dora-2',
+    ]);
   });
 
   it('returns 409 with reason bib-taken when another runner of the edition holds the bib', async () => {
     const cookie = await adminCookie();
-    const create = (slug: string) =>
+    const create = (displayName: string) =>
       app.request('/api/admin/runners', {
         method: 'POST',
         headers: { 'content-type': 'application/json', cookie },
-        body: JSON.stringify({ editionSlug: 'lepin-2026', slug, displayName: slug, bib: 7 }),
+        body: JSON.stringify({ editionSlug: 'lepin-2026', displayName, bib: 7 }),
       });
     expect((await create('hana')).status).toBe(201);
     const second = await create('ines');
@@ -108,7 +120,6 @@ describe('runner controller', () => {
       headers: { 'content-type': 'application/json', cookie },
       body: JSON.stringify({
         editionSlug: 'lepin-gone',
-        slug: 'joan',
         displayName: 'Joan',
         bib: 3,
       }),
@@ -121,7 +132,7 @@ describe('runner controller', () => {
     const noCookieWrite = await app.request('/api/admin/runners', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ editionSlug: 'lepin-2026', slug: 'eve', displayName: 'Eve' }),
+      body: JSON.stringify({ editionSlug: 'lepin-2026', displayName: 'Eve' }),
     });
     expect(noCookieWrite.status).toBe(401);
 
@@ -173,7 +184,6 @@ describe('runner controller', () => {
         headers: { 'content-type': 'application/json', cookie },
         body: JSON.stringify({
           editionSlug: 'lepin-2026',
-          slug: 'frida',
           displayName: 'Frida',
           photoKey: 'lepin-2026/frida/x.jpg',
           bib: 5,
@@ -193,7 +203,6 @@ describe('runner controller', () => {
         headers: { 'content-type': 'application/json', cookie },
         body: JSON.stringify({
           editionSlug: 'lepin-2026',
-          slug: 'gabi',
           displayName: 'Gabi',
           photoKey: 'lepin-2026/gabi/x.jpg',
           bib: 6,

@@ -1,7 +1,7 @@
 import { selectRunnerProfileGap } from '@domain/runner-profile.core';
 import { selectWaitlistPosition } from '@domain/seat-allocation.core';
 import {
-  type AccountProfile,
+  type AccountProfileChange,
   type AccountWithProfile,
   getAccountWithProfile,
   replaceAccountProfile,
@@ -49,10 +49,10 @@ export async function getMyProfile(accountId: string): Promise<AccountWithProfil
 
 export async function replaceMyProfile(
   accountId: string,
-  profile: AccountProfile,
+  change: AccountProfileChange,
   now: Date,
 ): Promise<AccountWithProfile> {
-  return replaceAccountProfile(accountId, profile, now);
+  return replaceAccountProfile(accountId, change, now);
 }
 
 interface AccountPlace {

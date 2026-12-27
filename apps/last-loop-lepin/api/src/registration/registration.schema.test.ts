@@ -70,6 +70,11 @@ describe('registration.schema', () => {
     ).toBe(false);
   });
 
+  it('accepts one profile field alone, and still refuses to empty a required one', () => {
+    expect(profileInputSchema.parse({ phone: null })).toEqual({ phone: null });
+    expect(profileInputSchema.safeParse({ birthDate: null }).success).toBe(false);
+  });
+
   it('asks a relay click for a team name and a solo click for none', () => {
     expect(
       shotgunRequestInputSchema.safeParse({ editionSlug: 'lepin-2027', kind: 'solo' }).success,

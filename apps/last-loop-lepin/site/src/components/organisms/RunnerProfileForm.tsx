@@ -1,18 +1,24 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { reopenRecord } from '../../lib/changed-fields.utils';
 import { selectLabel } from '../../lib/label.utils';
 import { navigate } from '../../lib/navigation';
 import { listPresent } from '../../lib/optional.utils';
 import { useReplaceProfile } from '../../lib/queries/registration.queries';
 import type { RunnerProfileDto } from '../../lib/race.types';
+import { describeStoredValues } from '../../lib/stored-values.utils';
 import { ErrorText } from '../atoms/ErrorText';
 import { ShrinkingGap } from '../atoms/ShrinkingGap';
 import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
 import { FormGapsNote } from './FormGapsNote';
 import { deriveProfileFormGaps, hasNoGap } from './form-gaps.core';
 import { RunnerProfileFields } from './RunnerProfileFields';
-import { buildProfileFormDefaults, buildProfilePayload } from './shotgun-card.core';
+import {
+  buildProfileFormDefaults,
+  buildProfilePayload,
+  STORED_PROFILE_FIELDS,
+} from './shotgun-card.core';
 
 const ID_PREFIX = 'runner-profile';
 
@@ -28,16 +34,27 @@ export function RunnerProfileForm({
   requiresLicenceOrPps,
   nextPath,
 }: RunnerProfileFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
+  const [storedValues, setStoredValues] = useState('');
   const replaceProfile = useReplaceProfile();
   const form = useForm({
-    defaultValues: buildProfileFormDefaults(profile),
-    onSubmit: async ({ value }) => {
+    defaultValues: { seen: profile, edited: buildProfileFormDefaults(profile) },
+    onSubmit: async ({ value, formApi }) => {
       setFailure(null);
       await replaceProfile
         .mutateAsync(buildProfilePayload(value))
-        .then(() => {
+        .then((answer) => {
+          const reopened = reopenRecord(
+            value,
+            formApi.state.values.edited,
+            answer,
+            buildProfileFormDefaults,
+          );
+          formApi.setFieldValue('seen', reopened.seen);
+          formApi.setFieldValue('edited', reopened.edited);
+          setStoredValues(describeStoredValues(i18n, STORED_PROFILE_FIELDS, answer));
+          if (answer.refusal !== null) throw answer.refusal;
           navigate(nextPath);
         })
         .catch((error: unknown) => {
@@ -45,7 +62,7 @@ export function RunnerProfileForm({
         });
     },
   });
-  const values = useSelector(form.store, (state) => state.values);
+  const values = useSelector(form.store, (state) => state.values.edited);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
   const gaps = deriveProfileFormGaps(values, requiresLicenceOrPps);
 
@@ -67,11 +84,11 @@ export function RunnerProfileForm({
         values={values}
         requiresLicenceOrPps={requiresLicenceOrPps}
         onFieldChange={(name, value) => {
-          form.setFieldValue(name, value);
+          form.setFieldValue(`edited.${name}`, value);
         }}
       />
       {listPresent(failure).map((key) => (
-        <ErrorText key={key}>{t(key)}</ErrorText>
+        <ErrorText key={key}>{t(key, { values: storedValues })}</ErrorText>
       ))}
       <ShrinkingGap />
       <FormGapsNote gaps={gaps} />

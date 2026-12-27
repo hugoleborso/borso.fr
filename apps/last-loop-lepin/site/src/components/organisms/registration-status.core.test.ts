@@ -166,6 +166,11 @@ describe('selectRegistrationErrorKey', () => {
     );
   });
 
+  it('says a detail was changed meanwhile', () => {
+    const body = { error: 'change-conflict', fields: ['phone'] };
+    expect(selectRegistrationErrorKey(new ApiError(409, body))).toBe('common.changed-meanwhile');
+  });
+
   it('names the refusal the server gave', () => {
     expect(selectRegistrationErrorKey(new ApiError(409, { error: 'shotgun-not-open' }))).toBe(
       'registration.error.shotgun-not-open',

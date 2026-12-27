@@ -1,3 +1,4 @@
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
 import { boolean, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { storedInstantSchema } from '../helpers/validation/stored-value.schema';
@@ -60,7 +61,7 @@ const priceCentsSchema = z.number().int().min(0).max(MAXIMUM_PRICE_CENTS).nullab
 
 const seatCountSchema = z.number().int().min(0).max(MAXIMUM_SEATS_PER_KIND);
 
-export const editionSettingsInputSchema = z.object({
+const editionSettingsSchema = z.object({
   organiserEmails: z.array(z.email()).max(MAXIMUM_ORGANISERS),
   shotgunOpensAt: storedInstantSchema.nullable(),
   soloSeats: seatCountSchema,
@@ -79,5 +80,9 @@ export const editionSettingsInputSchema = z.object({
     .max(MAXIMUM_STATIONS)
     .refine(hasDistinctStationIds, { message: 'station ids must be distinct' }),
 });
+
+export const editionSettingsInputSchema = editionSettingsSchema
+  .extend({ seen: seenValuesSchema })
+  .partial();
 
 export type EditionSettingsInput = z.infer<typeof editionSettingsInputSchema>;

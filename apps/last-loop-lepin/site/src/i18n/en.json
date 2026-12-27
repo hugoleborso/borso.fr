@@ -13,7 +13,11 @@
       "retry": "Try again",
       "back": "Back"
     },
-    "error-detail": "{{detail}}",
+    "error": "Something went wrong. Try again.",
+    "session-lost": "Your session has ended. Sign in again.",
+    "no-connection": "No connection. Try again.",
+    "changed-meanwhile": "Changed meanwhile. {{values}}. Submit again to replace it.",
+    "stored-value": "{{label}}: {{value}}",
     "to-complete": "To complete"
   },
   "nav": {
@@ -177,7 +181,6 @@
     "already-punched": "Loop {{loop}} already punched. Punch the next one after the next top.",
     "already-out": "Runner already out. Ask the organisers to be reinstated.",
     "interrupted": "Punch interrupted. Try again.",
-    "no-connection": "No connection. Try again.",
     "rejected": {
       "race-not-started": "The race has not started yet.",
       "race-finished": "The race is over.",
@@ -251,7 +254,7 @@
       "bib-taken": "Another runner of this edition already has this bib.",
       "photo-type-rejected": "Format {{contentType}} is not supported (JPEG, PNG, WebP).",
       "photo-too-large": "Photo over 5 MB — refused on the client.",
-      "upload-failed": "The S3 upload failed ({{status}}).",
+      "upload-failed": "The photo was not sent. Try again.",
       "segment-list": "Runners · {{total}}"
     },
     "setup": {
@@ -282,8 +285,7 @@
       "edit-locked": "The edition has started: editing is locked.",
       "edition-gone": "This edition no longer exists.",
       "slug-taken": "An edition with this slug already exists. Choose another one.",
-      "invalid-input": "Invalid data (check the GPX and the schedule).",
-      "invalid-input-detail": "Invalid data → {{summary}}",
+      "invalid-input": "Check the name, the schedule and the GPX.",
       "ends-before-start": "The end must come after the start. Check the end date.",
       "confirm-live": "Start the race? The live standings become public.",
       "confirm-finished": "End the race? No further punch will be accepted.",
@@ -669,7 +671,7 @@
       "runner-has-raced": "This bib has a punch or a passage. Fix it in the Corrections tab first.",
       "request-not-found": "This registration no longer exists.",
       "waiver-version-unknown": "The rules changed. Reload the page and sign again.",
-      "edition-not-found": "This edition does not exist.",
+      "edition-not-found": "This edition no longer exists.",
       "generic": "Something went wrong. Try again.",
       "price-unset": "Price not set. Set it in the Registration tab before marking paid.",
       "claim-token-invalid": "This click was made from another browser.",

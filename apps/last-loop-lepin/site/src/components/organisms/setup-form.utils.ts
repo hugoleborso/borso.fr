@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 const TWO_DIGITS = 2;
 const FOUR_DIGITS = 4;
 
@@ -40,26 +38,4 @@ export function suggestNextSlug(currentSlug: string | undefined): string {
   if (match === null) return `${currentSlug}-next`;
   const year = Number.parseInt(match[0], 10);
   return `${currentSlug.slice(0, match.index)}${year + 1}`;
-}
-
-const zodValidationErrorSchema = z.object({
-  error: z.object({
-    issues: z
-      .array(
-        z.object({
-          path: z.array(z.union([z.string(), z.number()])).optional(),
-          message: z.string().optional(),
-        }),
-      )
-      .min(1),
-  }),
-});
-
-// @FollowsBlueprint core-parse-untrusted
-export function summariseZodError(body: unknown): string | null {
-  const validationError = zodValidationErrorSchema.safeParse(body);
-  if (!validationError.success) return null;
-  return validationError.data.error.issues
-    .map((issue) => `${(issue.path ?? []).join('.') || '?'}: ${issue.message ?? 'invalide'}`)
-    .join(' · ');
 }

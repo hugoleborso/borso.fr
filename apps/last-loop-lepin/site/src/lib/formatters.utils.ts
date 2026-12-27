@@ -22,6 +22,10 @@ export function formatDayMonthNumber(instant: Date): string {
   return `${padTwoDigits(instant.getDate())}/${padTwoDigits(instant.getMonth() + 1)}`;
 }
 
+export function formatShortMoment(instant: Date, locale: string): string {
+  return instant.toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
+}
+
 export function formatRaceDate(instant: Date, locale: string): string {
   return instant.toLocaleDateString(locale, {
     day: 'numeric',

@@ -24,12 +24,26 @@ Held by: `edition.service.test.ts` › refuses a runner added to an edition bein
 Held by: `api/src/registration/admin-registration.controller.test.ts` › refuses to mark a seat paid while its edition is being deleted, and keeps no runner
 - An edition being started can no longer be deleted or changed.
 Held by: `edition.service.test.ts` › refuses to %s an edition while it is being started
-- A change that names no track keeps the track another organiser uploads at the
-  same moment.
-Held by: `edition.service.test.ts` › keeps the track one organiser uploads while another renames the edition
+- A change writes only the fields it names, so it keeps what another organiser
+  saves at the same moment, in either order.
+Held by: `edition.service.test.ts` › keeps the track of one organiser and the rename of another when the %s
+- A change of the start or the end is judged with the schedule it lands on, not
+  the one its author saw.
+Held by: `edition.service.test.ts` › refuses the end of one organiser once it falls before the start another moved
 - The schedule, the track and the name of an edition can change only while it
   is in setup.
 Held by: `edition.service.test.ts` › refuses to replace the schedule, the track or the name once the edition has started
+
+## Seen value
+
+- Of two changes of one field of an edition, the first is kept, and the second is
+  refused until its author has seen the first.
+Held by: `edition.service.test.ts` › refuses the second of two names sent at once, and keeps the first
+- Of two changes of one setting, the first is kept, and the second is refused
+  until its author has seen the first.
+Held by: `edition-settings.controller.test.ts` › refuses the second of two changes of one %s, and takes it once its author saw the first
+- A change that asks for the value already stored is accepted, whatever its author saw.
+Held by: `api/src/helpers/persistence/seen-change.core.test.ts` › names no field that types the value the row already holds
 
 ## Slug
 
@@ -38,6 +52,10 @@ Held by: `edition.service.test.ts` › refuses to replace the schedule, the trac
 Held by: `edition.controller.test.ts` › keeps an edition under its slug when an update names another
 
 ## Edition settings
+
+- A change of the settings writes only the settings it names. The stations are
+  one setting, and so are the organisers.
+Held by: `edition-settings.controller.test.ts` › keeps the price of one organiser and the stations of another when the %s
 
 - The public registration settings never carry the IBAN, the Wero number, the group link or the organisers.
 Held by: `edition-settings.controller.test.ts` › shows the public the opening, quotas and stations, but not the IBAN, the Wero number or the group link
@@ -49,3 +67,7 @@ Held by: `edition-settings.schema.test.ts` › refuses two stations with one id,
 
 - A relay team pays the relay team price, and the bib price while the edition has none.
 Held by: `edition-settings.core.test.ts` › charges a relay team its own price, and the bib price while none is set
+
+- A change of the bib price alone keeps what a relay team pays, because the form
+  shows that price in the relay field.
+Held by: `edition-settings.core.test.ts` › keeps what a relay team pays when only the bib price changes

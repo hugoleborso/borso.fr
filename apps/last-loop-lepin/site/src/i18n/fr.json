@@ -13,7 +13,11 @@
       "retry": "Réessayer",
       "back": "Retour"
     },
-    "error-detail": "{{detail}}",
+    "error": "Une erreur est survenue. Réessaie.",
+    "session-lost": "Session terminée. Reconnecte-toi.",
+    "no-connection": "Pas de connexion. Réessaie.",
+    "changed-meanwhile": "Modifié entre-temps. {{values}}. Valide à nouveau pour remplacer.",
+    "stored-value": "{{label}} : {{value}}",
     "to-complete": "À compléter"
   },
   "nav": {
@@ -177,7 +181,6 @@
     "already-punched": "Boucle {{loop}} déjà pointée. La suivante se pointe après le prochain top.",
     "already-out": "Coureur éliminé. Vois avec l'organisation pour être réintégré.",
     "interrupted": "Pointage interrompu. Réessaie.",
-    "no-connection": "Pas de connexion. Réessaie.",
     "rejected": {
       "race-not-started": "La course n'est pas encore commencée.",
       "race-finished": "La course est terminée.",
@@ -251,7 +254,7 @@
       "bib-taken": "Un autre coureur de cette édition a déjà ce dossard.",
       "photo-type-rejected": "Format {{contentType}} non supporté (JPEG, PNG, WebP).",
       "photo-too-large": "Photo supérieure à 5 Mo — refusée côté client.",
-      "upload-failed": "L'envoi vers S3 a échoué ({{status}}).",
+      "upload-failed": "La photo n'a pas été envoyée. Réessaie.",
       "segment-list": "Coureurs · {{total}}"
     },
     "setup": {
@@ -282,8 +285,7 @@
       "edit-locked": "L'édition a démarré : modification verrouillée.",
       "edition-gone": "Cette édition n'existe plus.",
       "slug-taken": "Une édition avec ce slug existe déjà. Choisis-en un autre.",
-      "invalid-input": "Données invalides (vérifier le GPX et les horaires).",
-      "invalid-input-detail": "Données invalides → {{summary}}",
+      "invalid-input": "Vérifie le nom, les horaires et le GPX.",
       "ends-before-start": "La fin doit venir après le départ. Vérifie la date de fin.",
       "confirm-live": "Démarrer la course ? Le classement live devient public.",
       "confirm-finished": "Terminer la course ? Plus aucun pointage ne sera accepté.",
@@ -669,7 +671,7 @@
       "runner-has-raced": "Dossard déjà pointé ou passé à un poste. Corrige d'abord dans Corrections.",
       "request-not-found": "Cette inscription n'existe plus.",
       "waiver-version-unknown": "Le règlement a changé. Recharge la page et signe à nouveau.",
-      "edition-not-found": "Cette édition n'existe pas.",
+      "edition-not-found": "Cette édition n'existe plus.",
       "generic": "Une erreur est survenue. Réessaie.",
       "price-unset": "Prix non fixé. Renseigne-le dans Inscriptions avant de marquer payé.",
       "claim-token-invalid": "Ce clic a été fait depuis un autre navigateur.",

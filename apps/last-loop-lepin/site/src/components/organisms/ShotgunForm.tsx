@@ -3,6 +3,7 @@ import clsx from 'clsx';
 import { Fragment, type ReactNode, useState } from 'react';
 import { Icon } from '../atoms/Icon';
 import { useTranslation } from 'react-i18next';
+import { reopenRecord } from '../../lib/changed-fields.utils';
 import { navigate } from '../../lib/navigation';
 import { listPresent } from '../../lib/optional.utils';
 import {
@@ -11,6 +12,7 @@ import {
   useRequestSeat,
 } from '../../lib/queries/registration.queries';
 import type { PublicRegistrationSettingsDto, RunnerProfileDto } from '../../lib/race.types';
+import { describeStoredValues } from '../../lib/stored-values.utils';
 import { ErrorText } from '../atoms/ErrorText';
 import { Show } from '../atoms/Show';
 import { ShrinkingGap } from '../atoms/ShrinkingGap';
@@ -44,6 +46,7 @@ import {
   selectSeatTally,
   selectSubmitLabelKey,
   type ShotgunChoice,
+  STORED_PROFILE_FIELDS,
 } from './shotgun-card.core';
 
 const ID_PREFIX = 'shotgun';
@@ -96,13 +99,14 @@ export function ShotgunForm({
     ),
   );
   const [hasAcceptedWaiver, setHasAcceptedWaiver] = useState(false);
+  const [storedValues, setStoredValues] = useState('');
   const replaceProfile = useReplaceProfile();
   const requestSeat = useRequestSeat();
   const acceptWaiver = useAcceptWaiver();
 
   const form = useForm({
-    defaultValues: buildProfileFormDefaults(profile),
-    onSubmit: async ({ value }) => {
+    defaultValues: { seen: profile, edited: buildProfileFormDefaults(profile) },
+    onSubmit: async ({ value, formApi }) => {
       setFailure(null);
       if (!isSignedIn) {
         await requestSeat
@@ -114,7 +118,19 @@ export function ShotgunForm({
       }
       await replaceProfile
         .mutateAsync(buildProfilePayload(value))
-        .then(async () => requestSeat.mutateAsync(buildShotgunRequestPayload(editionSlug, choice)))
+        .then(async (answer) => {
+          const reopened = reopenRecord(
+            value,
+            formApi.state.values.edited,
+            answer,
+            buildProfileFormDefaults,
+          );
+          formApi.setFieldValue('seen', reopened.seen);
+          formApi.setFieldValue('edited', reopened.edited);
+          setStoredValues(describeStoredValues(i18n, STORED_PROFILE_FIELDS, answer));
+          if (answer.refusal !== null) throw answer.refusal;
+          return await requestSeat.mutateAsync(buildShotgunRequestPayload(editionSlug, choice));
+        })
         .then(async () =>
           acceptWaiver.mutateAsync({ editionSlug, textVersion: waiverVersion }).catch(() => null),
         )
@@ -126,7 +142,7 @@ export function ShotgunForm({
         });
     },
   });
-  const values = useSelector(form.store, (state) => state.values);
+  const values = useSelector(form.store, (state) => state.values.edited);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
   const gaps = deriveShotgunFormGaps(
     { ...values, ...choice },
@@ -200,7 +216,7 @@ export function ShotgunForm({
       {listPresent(failure).map((key) => (
         <Fragment key={key}>
           <ShrinkingGap />
-          <ErrorText>{t(key)}</ErrorText>
+          <ErrorText>{t(key, { values: storedValues })}</ErrorText>
         </Fragment>
       ))}
     </>
@@ -235,7 +251,7 @@ export function ShotgunForm({
                 values={values}
                 requiresLicenceOrPps={settings.requiresLicenceOrPps}
                 onFieldChange={(name, value) => {
-                  form.setFieldValue(name, value);
+                  form.setFieldValue(`edited.${name}`, value);
                 }}
               />
               <ShrinkingGap />

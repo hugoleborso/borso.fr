@@ -1,4 +1,6 @@
 import type { SeatCounts } from '@domain/seat-allocation.core';
+import { normaliseEmail } from '../auth/auth.core';
+import type { EditionSettingsInput } from './edition-settings.schema';
 
 export interface Station {
   readonly id: string;
@@ -86,6 +88,31 @@ export function selectRelayPriceCents(
   settings: Pick<EditionSettings, 'priceCents' | 'relayPriceCents'>,
 ): number | null {
   return settings.relayPriceCents ?? settings.priceCents;
+}
+
+function readShotgunOpening(opensAt: string | null): Date | null {
+  return opensAt === null ? null : new Date(opensAt);
+}
+
+// @FollowsBlueprint core-decision
+export function applySettingsChange(
+  existing: EditionSettings,
+  { shotgunOpensAt, organiserEmails, ...sameShape }: Omit<EditionSettingsInput, 'seen'>,
+): EditionSettings {
+  return {
+    ...existing,
+    relayPriceCents:
+      sameShape.priceCents === undefined
+        ? existing.relayPriceCents
+        : selectRelayPriceCents(existing),
+    ...sameShape,
+    shotgunOpensAt:
+      shotgunOpensAt === undefined ? existing.shotgunOpensAt : readShotgunOpening(shotgunOpensAt),
+    organiserEmails:
+      organiserEmails === undefined
+        ? existing.organiserEmails
+        : [...new Set(organiserEmails.map(normaliseEmail))],
+  };
 }
 
 export function selectSeatCounts(settings: EditionSettings): SeatCounts {

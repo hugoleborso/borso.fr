@@ -241,7 +241,7 @@ function NoConnectionBody({ onRetry }: BodyProps) {
   const { t } = useTranslation();
   return (
     <>
-      <p>{t('self-punch.no-connection')}</p>
+      <p>{t('common.no-connection')}</p>
       <Button variant="primary" onClick={onRetry}>
         {t('common.action.retry')}
       </Button>

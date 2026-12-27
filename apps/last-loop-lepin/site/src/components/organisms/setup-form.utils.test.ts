@@ -1,11 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  defaultEndsAt,
-  defaultStartsAt,
-  isoLocal,
-  suggestNextSlug,
-  summariseZodError,
-} from './setup-form.utils';
+import { defaultEndsAt, defaultStartsAt, isoLocal, suggestNextSlug } from './setup-form.utils';
 
 // @FollowsBlueprint test-pure-unit
 describe('isoLocal', () => {
@@ -62,39 +56,5 @@ describe('suggestNextSlug', () => {
 
   it('handles a bare 4-digit slug by incrementing as a year', () => {
     expect(suggestNextSlug('2026')).toBe('2027');
-  });
-});
-
-describe('summariseZodError', () => {
-  it('extracts path:message pairs joined with " · "', () => {
-    const body = {
-      error: {
-        issues: [
-          { path: ['slug'], message: 'too short' },
-          { path: ['gpx', 'points'], message: 'Invalid input' },
-          { path: ['startsAt'], message: 'Invalid datetime' },
-        ],
-      },
-    };
-    expect(summariseZodError(body)).toBe(
-      'slug: too short · gpx.points: Invalid input · startsAt: Invalid datetime',
-    );
-  });
-
-  it('uses ? as placeholder when path is missing', () => {
-    const body = { error: { issues: [{ message: 'invalid' }] } };
-    expect(summariseZodError(body)).toBe('?: invalid');
-  });
-
-  it('uses "invalide" as placeholder when message is missing', () => {
-    const body = { error: { issues: [{ path: ['gpxXml'] }] } };
-    expect(summariseZodError(body)).toBe('gpxXml: invalide');
-  });
-
-  it('returns null for non-matching shapes', () => {
-    expect(summariseZodError(null)).toBeNull();
-    expect(summariseZodError({})).toBeNull();
-    expect(summariseZodError({ error: { issues: [] } })).toBeNull();
-    expect(summariseZodError('not an object')).toBeNull();
   });
 });

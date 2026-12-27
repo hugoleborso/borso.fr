@@ -13,6 +13,7 @@ import {
   formatEditionYear,
   formatDayMonthNumber,
   formatRaceDate,
+  formatShortMoment,
   formatRaceDays,
   countDaysUntil,
   formatCoveredKilometres,
@@ -241,5 +242,11 @@ describe('formatBibLabel', () => {
 describe('formatLoopIndex', () => {
   it('pads a single digit loop index', () => {
     expect(formatLoopIndex(3)).toBe('03');
+  });
+});
+
+describe('formatShortMoment', () => {
+  it('writes the day and the time in the language of the page', () => {
+    expect(formatShortMoment(new Date(2027, 4, 15, 6, 5), 'fr')).toBe('15/05/2027 06:05');
   });
 });

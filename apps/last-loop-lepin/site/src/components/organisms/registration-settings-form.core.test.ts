@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { EditionSettingsDto } from '../../lib/race.types';
+import { readStoredValues } from '../../lib/stored-values.utils';
 import {
   addOrganiserEmail,
   buildSettingsFormDefaults,
@@ -12,6 +13,7 @@ import {
   removeOrganiserEmail,
   SEAT_COUNTER_BOUNDS,
   stepCounter,
+  STORED_SETTINGS_FIELDS,
   hasInvalidField,
   hasInvalidPrice,
   SETTINGS_TABS,
@@ -174,8 +176,25 @@ describe('listInvalidSettingsFields', () => {
 });
 
 describe('buildSettingsPayload', () => {
+  const SAVED = buildSettings({
+    shotgunOpensAt: new Date('2027-01-17T12:00').toISOString(),
+    relaySeats: 6,
+    priceCents: 4_000,
+    relayPriceCents: 10_000,
+    payeeIban: 'FR76 3000 6000 0112 3456 7890 189',
+    weroHandle: '06 12 34 56 78',
+    whatsappUrl: 'https://chat.whatsapp.com/abc',
+    requiresLicenceOrPps: true,
+  });
+
   it('sends the opening as an instant, the price in cents and a clean IBAN', () => {
-    expect(buildSettingsPayload(VALUES)).toEqual({
+    const seen = buildSettings({
+      soloSeats: 0,
+      relayTeamSize: 2,
+      organiserEmails: [],
+      stations: [],
+    });
+    expect(buildSettingsPayload({ seen, edited: VALUES })).toEqual({
       shotgunOpensAt: new Date('2027-01-17T12:00').toISOString(),
       soloSeats: 50,
       relaySeats: 6,
@@ -188,34 +207,47 @@ describe('buildSettingsPayload', () => {
       requiresLicenceOrPps: true,
       organiserEmails: ['hugo@example.test'],
       stations: [PLAGE],
+      seen: {
+        shotgunOpensAt: null,
+        soloSeats: 0,
+        relaySeats: 0,
+        relayTeamSize: 2,
+        priceCents: null,
+        relayPriceCents: null,
+        payeeIban: null,
+        weroHandle: null,
+        whatsappUrl: null,
+        requiresLicenceOrPps: false,
+        organiserEmails: [],
+        stations: [],
+      },
     });
   });
 
   it('trims the payee handle and the group link', () => {
-    expect(
-      buildSettingsPayload({
-        ...VALUES,
-        weroHandle: ' 06 12 34 56 78 ',
-        whatsappUrl: ' https://chat.whatsapp.com/abc ',
-      }),
-    ).toMatchObject({
-      weroHandle: '06 12 34 56 78',
-      whatsappUrl: 'https://chat.whatsapp.com/abc',
+    const edited = {
+      ...VALUES,
+      weroHandle: ' 07 12 34 56 78 ',
+      whatsappUrl: ' https://chat.whatsapp.com/xyz ',
+    };
+    expect(buildSettingsPayload({ seen: SAVED, edited })).toEqual({
+      weroHandle: '07 12 34 56 78',
+      whatsappUrl: 'https://chat.whatsapp.com/xyz',
+      seen: { weroHandle: SAVED.weroHandle, whatsappUrl: SAVED.whatsappUrl },
     });
   });
 
-  it('sends the empty fields as null', () => {
-    expect(
-      buildSettingsPayload({
-        ...VALUES,
-        shotgunOpensAt: '',
-        price: '',
-        relayPrice: '',
-        payeeIban: ' ',
-        weroHandle: '',
-        whatsappUrl: '',
-      }),
-    ).toMatchObject({
+  it('sends the emptied fields as null', () => {
+    const edited = {
+      ...VALUES,
+      shotgunOpensAt: '',
+      price: '',
+      relayPrice: '',
+      payeeIban: ' ',
+      weroHandle: '',
+      whatsappUrl: '',
+    };
+    expect(buildSettingsPayload({ seen: SAVED, edited })).toMatchObject({
       shotgunOpensAt: null,
       priceCents: null,
       relayPriceCents: null,
@@ -223,6 +255,61 @@ describe('buildSettingsPayload', () => {
       weroHandle: null,
       whatsappUrl: null,
     });
+  });
+
+  it('sends nothing its author did not change', () => {
+    expect(buildSettingsPayload({ seen: SAVED, edited: VALUES })).toEqual({ seen: {} });
+  });
+
+  it('names the relay price its author saw, which is the bib price while none is set', () => {
+    const seen = buildSettings({ priceCents: 4_000 });
+    const edited = { ...buildSettingsFormDefaults(seen), relayPrice: '100' };
+    expect(buildSettingsPayload({ seen, edited })).toEqual({
+      relayPriceCents: 10_000,
+      seen: { relayPriceCents: 4_000 },
+    });
+  });
+});
+
+describe('STORED_SETTINGS_FIELDS', () => {
+  const FIELDS = STORED_SETTINGS_FIELDS.map(({ field }) => field);
+
+  it('says in words the stored value of each setting a change can be refused for', () => {
+    const settings = buildSettings({
+      shotgunOpensAt: new Date('2027-01-17T12:00').toISOString(),
+      relaySeats: 6,
+      priceCents: 4_000,
+      relayPriceCents: 10_050,
+      payeeIban: 'FR76',
+      weroHandle: '06',
+      whatsappUrl: 'https://chat.whatsapp.com/abc',
+      stations: [PLAGE, { ...PLAGE, id: 'col', name: 'Col' }],
+      organiserEmails: ['a@example.test', 'b@example.test'],
+    });
+    expect(readStoredValues(STORED_SETTINGS_FIELDS, FIELDS, settings, 'fr')).toEqual([
+      { labelKey: 'admin.config.shotgun-opens-at', value: '17/01/2027 12:00' },
+      { labelKey: 'admin.config.solo-seats', value: '50' },
+      { labelKey: 'admin.config.relay-seats', value: '6' },
+      { labelKey: 'admin.config.relay-team-size', value: '4' },
+      { labelKey: 'admin.config.price', value: '40' },
+      { labelKey: 'admin.config.relay-price', value: '100,50' },
+      { labelKey: 'admin.config.iban', value: 'FR76' },
+      { labelKey: 'admin.config.wero', value: '06' },
+      { labelKey: 'admin.config.whatsapp', value: 'https://chat.whatsapp.com/abc' },
+      { labelKey: 'admin.config.stations', value: 'Plage, Col' },
+      { labelKey: 'admin.config.organisers', value: 'a@example.test, b@example.test' },
+    ]);
+  });
+
+  it('names a field for every setting, but the switch, which has no third value', () => {
+    const { editionSlug: _slug, requiresLicenceOrPps: _switch, ...conflicting } = buildSettings();
+    expect(FIELDS.toSorted()).toEqual(Object.keys(conflicting).toSorted());
+  });
+
+  it('shows an opening that was removed as empty', () => {
+    expect(
+      readStoredValues(STORED_SETTINGS_FIELDS, ['shotgunOpensAt'], buildSettings(), 'fr'),
+    ).toEqual([{ labelKey: 'admin.config.shotgun-opens-at', value: '—' }]);
   });
 });
 

@@ -168,6 +168,82 @@ describe('admin edition controller', () => {
     expect(reasonEnvelopeSchema.parse(await replaced.json()).reason).toBe('ends-before-start');
   });
 
+  it('changes only the fields it receives, and judges them with the ones it keeps', async () => {
+    const cookie = await adminCookie();
+    const created = await postEdition(
+      {
+        slug: 'lepin-2034',
+        displayName: 'Last Loop 2034',
+        startsAt: '2034-05-13T05:00:00+02:00',
+        endsAt: '2034-05-13T20:00:00+02:00',
+        gpxXml: MINIMAL_GPX,
+      },
+      cookie,
+    );
+    const { edition } = z.object({ edition: z.looseObject({}) }).parse(await created.json());
+    const change = async (body: Record<string, unknown>) =>
+      await app.request('/api/admin/editions/lepin-2034', {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json', cookie },
+        body: JSON.stringify(body),
+      });
+
+    const renamed = await change({ displayName: 'Renamed' });
+    expect(renamed.status).toBe(200);
+    expect(await renamed.json()).toEqual({ edition: { ...edition, displayName: 'Renamed' } });
+
+    const inverted = await change({ startsAt: '2034-05-13T21:00:00+02:00' });
+    expect(inverted.status).toBe(400);
+    expect(reasonEnvelopeSchema.parse(await inverted.json()).reason).toBe('ends-before-start');
+  });
+
+  const OTHER_GPX = MINIMAL_GPX.replaceAll('45.55', '45.65');
+  const THIRD_GPX = MINIMAL_GPX.replaceAll('45.55', '45.75');
+
+  it.each([
+    ['name', 'displayName', 'displayName', 'First', 'Second'],
+    ['start', 'startsAt', 'startsAt', '2034-05-13T04:00:00.000Z', '2034-05-13T05:00:00.000Z'],
+    ['end', 'endsAt', 'endsAt', '2034-05-13T19:00:00.000Z', '2034-05-13T20:00:00.000Z'],
+    ['loop length', 'intervalMinutes', 'intervalMinutes', 45, 30],
+    ['track', 'gpxXml', 'gpx', OTHER_GPX, THIRD_GPX],
+  ])(
+    'refuses the second of two changes of one %s, and takes it once its author saw the first',
+    async (_name, sentAs, field, first, second) => {
+      const cookie = await adminCookie();
+      const answerSchema = z.object({ edition: z.looseObject({}) });
+      const created = await postEdition(
+        {
+          slug: 'lepin-2034',
+          displayName: 'Last Loop 2034',
+          startsAt: '2034-05-13T05:00:00+02:00',
+          endsAt: '2034-05-13T20:00:00+02:00',
+          gpxXml: MINIMAL_GPX,
+        },
+        cookie,
+      );
+      const opened = answerSchema.parse(await created.json()).edition;
+      const change = async (value: unknown, seen: Record<string, unknown>) =>
+        await app.request('/api/admin/editions/lepin-2034', {
+          method: 'PUT',
+          headers: { 'content-type': 'application/json', cookie },
+          body: JSON.stringify({ [sentAs]: value, seen: { [field]: seen[field] } }),
+        });
+
+      const passed = await change(first, opened);
+      expect(passed.status).toBe(200);
+      const { edition: kept } = answerSchema.parse(await passed.json());
+
+      const refused = await change(second, opened);
+      expect(refused.status).toBe(409);
+      expect(await refused.json()).toEqual({ error: 'change-conflict', fields: [field] });
+      const read = await app.request('/api/editions/lepin-2034');
+      expect(answerSchema.parse(await read.json()).edition).toEqual(kept);
+
+      expect((await change(first, opened)).status).toBe(200);
+      expect((await change(second, kept)).status).toBe(200);
+    },
+  );
+
   it.each([
     { startsAt: '0000-05-15T05:00:00Z' },
     { endsAt: '9999-12-31T23:59:59-23:59' },

@@ -270,7 +270,7 @@ export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPane
         </div>
       </div>
       <Show when={failure !== null}>
-        <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
+        <ErrorText>{t(failure?.key ?? 'common.error', failure?.parameters)}</ErrorText>
       </Show>
       <Show when={tiles.length === 0 && !isFinishPrompted}>
         <div className="text-ink-3">{t('admin.punch.nobody')}</div>

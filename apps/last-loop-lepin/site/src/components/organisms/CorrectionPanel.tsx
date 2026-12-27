@@ -208,7 +208,7 @@ export function CorrectionPanel({ edition }: CorrectionPanelProps) {
     <Card label={t('admin.corrections.title')}>
       <CardBody className="gap-3 short:gap-1 short:px-1 short:py-1">
         <Show when={failure !== null}>
-          <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
+          <ErrorText>{t(failure?.key ?? 'common.error', failure?.parameters)}</ErrorText>
         </Show>
         <Show when={runners.length === 0}>
           <div className="text-ink-3">{t('admin.corrections.empty')}</div>

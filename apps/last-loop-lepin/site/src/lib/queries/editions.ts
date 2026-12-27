@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { InferResponseType } from 'hono/client';
 import { api, readApiError } from '../api';
+import { isRefusedForOldValues } from '../change-conflict.utils';
 
 // @FollowsBlueprint query-module
 export const editionKeys = {
@@ -35,14 +36,16 @@ export function useCurrentEdition() {
   });
 }
 
+async function fetchEdition(slug: string) {
+  const response = await api.api.editions[':slug'].$get({ param: { slug } });
+  if (!response.ok) throw await readApiError(response);
+  return response.json();
+}
+
 export function useEdition(slug: string) {
   return useQuery({
     queryKey: editionKeys.detail(slug),
-    queryFn: async () => {
-      const response = await api.api.editions[':slug'].$get({ param: { slug } });
-      if (!response.ok) throw await readApiError(response);
-      return response.json();
-    },
+    queryFn: async () => fetchEdition(slug),
     enabled: slug !== '',
   });
 }
@@ -80,8 +83,10 @@ export function useReplaceEdition() {
     mutationFn: async (variables: ReplaceEditionVariables) => {
       const { slug, ...body } = variables;
       const response = await api.api.admin.editions[':slug'].$put({ param: { slug }, json: body });
-      if (!response.ok) throw await readApiError(response);
-      return response.json();
+      if (response.ok) return { stored: (await response.json()).edition, refusal: null };
+      const refusal = await readApiError(response);
+      if (!isRefusedForOldValues(refusal)) throw refusal;
+      return { stored: (await fetchEdition(slug)).edition, refusal };
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: editionKeys.all });

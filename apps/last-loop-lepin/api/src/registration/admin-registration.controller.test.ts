@@ -36,7 +36,7 @@ import { insertPunch } from '../punch/punch.repository';
 import { listEditionPassages } from '../passage/passage.service';
 import { listEditionPunches, listManualDidNotFinishes } from '../punch/punch.service';
 import { removeSetupEdition } from '../edition/edition.service';
-import { listRunners } from '../runner/runner.service';
+import { clearEditionRunners, listRunners } from '../runner/runner.service';
 import { sweepRegistrations } from './registration-sweep.service';
 
 const failures = vi.hoisted(() => ({ reportTaggedFailure: vi.fn(), isHandoverFailing: false }));
@@ -217,6 +217,16 @@ describe('admin registration controller', () => {
         url: '/confirmation',
       }),
     ]);
+  });
+
+  it('answers a saved payment when its runner is deleted before the bib is announced', async () => {
+    const { requestId } = await clickAs('camille');
+    const organiser = await organiserSessionCookie();
+    await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser);
+    await clearEditionRunners(REGISTRATION_EDITION);
+    const paid = await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser);
+    expect(paid.status).toBe(200);
+    expect(settledSchema.parse(await paid.json()).registration.paymentStatus).toBe('paid');
   });
 
   it('refuses to mark paid a seat whose deadline passed, and lets the organiser refund it', async () => {

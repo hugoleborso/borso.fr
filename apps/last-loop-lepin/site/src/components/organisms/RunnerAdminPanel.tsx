@@ -1,4 +1,5 @@
 import { PHOTO_CONTENT_TYPES } from '@domain/runner-limits.core';
+import { buildRunnerSlug } from '@domain/runner-slug.core';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,14 +17,10 @@ import { SegmentedChoice } from '../atoms/SegmentedChoice';
 import { AdminRunnerRow } from '../molecules/AdminRunnerRow';
 import { FormField } from '../molecules/FormField';
 import { type AdminErrorMessage, selectRunnerCreateError } from './admin-errors.core';
-import {
-  readBibNumber,
-  RUNNER_FORM_DEFAULTS,
-  runnerFormValuesSchema,
-  slugifyRunnerName,
-} from './runner-form.core';
+import { readBibNumber, RUNNER_FORM_DEFAULTS, runnerFormValuesSchema } from './runner-form.core';
 import { useRunnerPhotoUpload } from './useRunnerPhotoUpload';
 
+const FIRST_OF_ITS_NAME = 1;
 const NAME_FIELD_ID = 'runner-name';
 const BIB_FIELD_ID = 'runner-bib';
 const PHOTO_FIELD_ID = 'runner-photo';
@@ -56,12 +53,13 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
     validators: { onChange: runnerFormValuesSchema },
     onSubmit: async ({ value, formApi }) => {
       setFailure(null);
-      const slug = slugifyRunnerName(value.displayName);
       try {
-        const photoKey = await photoUpload.uploadPhoto(slug, photoFile);
+        const photoKey = await photoUpload.uploadPhoto(
+          buildRunnerSlug(value.displayName, FIRST_OF_ITS_NAME),
+          photoFile,
+        );
         await createRunner.mutateAsync({
           editionSlug: edition.slug,
-          slug,
           displayName: value.displayName.trim(),
           bib: readBibNumber(value.bib),
           photoKey,
@@ -153,7 +151,7 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
               </div>
             </div>
             <Show when={failure !== null}>
-              <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
+              <ErrorText>{t(failure?.key ?? 'common.error', failure?.parameters)}</ErrorText>
             </Show>
           </form>
         </Card>

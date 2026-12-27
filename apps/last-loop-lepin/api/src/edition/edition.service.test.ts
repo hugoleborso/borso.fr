@@ -54,6 +54,14 @@ async function settle<Result>(work: Promise<Result>): Promise<PromiseSettledResu
   return outcome;
 }
 
+async function sendTrack(slug: string) {
+  return await replaceSetupEdition(slug, { gpxXml: GPX_STARTING_IN_BRITTANY });
+}
+
+async function rename(slug: string) {
+  return await replaceSetupEdition(slug, { displayName: 'renamed' });
+}
+
 // @FollowsBlueprint test-repository-integration
 describe('edition.service', () => {
   beforeEach(async () => {
@@ -201,7 +209,6 @@ describe('edition.service', () => {
   it('removeSetupEdition takes the roster and its bibs with it, so the slug comes back empty', async () => {
     const runnerWithBib = {
       editionSlug: 'lepin-svc-cascade',
-      slug: 'runner-one',
       displayName: 'Runner One',
       bib: 7,
     };
@@ -214,7 +221,7 @@ describe('edition.service', () => {
 
     await createEdition(input('lepin-svc-cascade'));
     expect(await listRunners('lepin-svc-cascade')).toHaveLength(0);
-    await createRunner({ ...runnerWithBib, slug: 'runner-two' });
+    await createRunner({ ...runnerWithBib, displayName: 'Runner Two' });
     expect((await listRunners('lepin-svc-cascade')).map((runner) => runner.bib)).toEqual([7]);
   });
 
@@ -239,8 +246,7 @@ describe('edition.service', () => {
     const [removed, added] = await runSecondWhileFirstWaitsOnHold(
       holdWritesToTable('runners'),
       async () => await settle(removeSetupEdition(slug)),
-      async () =>
-        await settle(createRunner({ editionSlug: slug, slug: 'alice', displayName: 'Alice' })),
+      async () => await settle(createRunner({ editionSlug: slug, displayName: 'Alice' })),
     );
 
     expect(removed.status).toBe('fulfilled');
@@ -270,26 +276,63 @@ describe('edition.service', () => {
     expect(await getEdition(slug)).toMatchObject({ displayName: 'svc test', status: 'live' });
   });
 
-  it('keeps the track one organiser uploads while another renames the edition', async () => {
-    const slug = 'lepin-svc-two-replaces';
-    await createEdition(input(slug));
-    const { startsAt, endsAt } = input(slug);
+  it.each([
+    ['track arrives first', sendTrack, rename],
+    ['rename arrives first', rename, sendTrack],
+  ])(
+    'keeps the track of one organiser and the rename of another when the %s',
+    async (_name, first, second) => {
+      const slug = 'lepin-svc-two-replaces';
+      await createEdition(input(slug));
 
-    await runSecondWhileFirstWaitsOnHold(
+      await runSecondWhileFirstWaitsOnHold(
+        holdEdition(slug),
+        async () => await first(slug),
+        async () => await second(slug),
+      );
+
+      const stored = await getEdition(slug);
+      expect(stored.displayName).toBe('renamed');
+      expect(stored.gpx.startLatLng).toEqual({ lat: 48.11, lng: -1.68 });
+      expect(stored.startsAt).toEqual(input(slug).startsAt);
+      expect(stored.endsAt).toEqual(input(slug).endsAt);
+    },
+  );
+
+  it('refuses the second of two names sent at once, and keeps the first', async () => {
+    const slug = 'lepin-svc-two-names';
+    const seen = { displayName: input(slug).displayName };
+    await createEdition(input(slug));
+
+    const [first, second] = await runSecondWhileFirstWaitsOnHold(
       holdEdition(slug),
-      async () =>
-        await replaceSetupEdition(slug, {
-          displayName: 'svc test',
-          startsAt,
-          endsAt,
-          gpxXml: GPX_STARTING_IN_BRITTANY,
-        }),
-      async () => await replaceSetupEdition(slug, { displayName: 'renamed', startsAt, endsAt }),
+      async () => await settle(replaceSetupEdition(slug, { displayName: 'First', seen })),
+      async () => await settle(replaceSetupEdition(slug, { displayName: 'Second', seen })),
     );
 
-    const stored = await getEdition(slug);
-    expect(stored.displayName).toBe('renamed');
-    expect(stored.gpx.startLatLng).toEqual({ lat: 48.11, lng: -1.68 });
+    expect(first.status).toBe('fulfilled');
+    expect(second).toMatchObject({ reason: { fields: ['displayName'] } });
+    expect((await getEdition(slug)).displayName).toBe('First');
+  });
+
+  it('refuses the end of one organiser once it falls before the start another moved', async () => {
+    const slug = 'lepin-svc-two-schedules';
+    const laterStart = new Date('2026-09-19T15:00:00+02:00');
+    await createEdition(input(slug));
+
+    const [moved, shortened] = await runSecondWhileFirstWaitsOnHold(
+      holdEdition(slug),
+      async () => await settle(replaceSetupEdition(slug, { startsAt: laterStart })),
+      async () =>
+        await settle(replaceSetupEdition(slug, { endsAt: new Date('2026-09-19T12:00:00+02:00') })),
+    );
+
+    expect(moved.status).toBe('fulfilled');
+    expect(shortened).toMatchObject({ reason: expect.any(EditionScheduleInvertedError) });
+    expect(await getEdition(slug)).toMatchObject({
+      startsAt: laterStart,
+      endsAt: input(slug).endsAt,
+    });
   });
 
   it('removeSetupEdition refuses an edition that has already started', async () => {
@@ -297,7 +340,6 @@ describe('edition.service', () => {
     await transitionEditionStatus('lepin-svc-live-delete', 'live');
     await createRunner({
       editionSlug: 'lepin-svc-live-delete',
-      slug: 'runner-two',
       displayName: 'Runner Two',
     });
 

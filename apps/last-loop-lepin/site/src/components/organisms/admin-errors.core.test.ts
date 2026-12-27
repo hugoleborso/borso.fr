@@ -6,15 +6,16 @@ import {
   selectEditionWriteError,
   selectPunchError,
   selectRunnerCreateError,
+  selectShownFailure,
 } from './admin-errors.core';
 
 const ZOD_BODY = {
   error: { issues: [{ path: ['startsAt'], message: 'Invalid datetime' }] },
 };
 
-const EMPTY_DETAIL_MESSAGE = {
-  key: 'common.error-detail',
-  parameters: { summary: '', detail: '', name: '', contentType: '', status: '' },
+const GENERIC_MESSAGE = {
+  key: 'common.error',
+  parameters: { name: '', contentType: '' },
 };
 
 // @FollowsBlueprint test-pure-unit
@@ -33,14 +34,15 @@ describe('selectEditionWriteError', () => {
     expect(selectEditionWriteError(new ApiError(404, null)).key).toBe('admin.setup.edition-gone');
   });
 
-  it('summarises the failing field when the API sent a validation body', () => {
-    const message = selectEditionWriteError(new ApiError(400, ZOD_BODY));
-    expect(message.key).toBe('admin.setup.invalid-input-detail');
-    expect(message.parameters.summary).toBe('startsAt: Invalid datetime');
+  it('says a field was changed meanwhile', () => {
+    const body = { error: 'change-conflict', fields: ['displayName'] };
+    expect(selectEditionWriteError(new ApiError(409, body)).key).toBe('common.changed-meanwhile');
   });
 
-  it('falls back to the generic message when the body is not a validation body', () => {
-    expect(selectEditionWriteError(new ApiError(400, null)).key).toBe('admin.setup.invalid-input');
+  it('says what to check when the values are refused, without the text of the validator', () => {
+    expect(selectEditionWriteError(new ApiError(400, ZOD_BODY)).key).toBe(
+      'admin.setup.invalid-input',
+    );
   });
 
   it('names an edition that would end before it starts', () => {
@@ -49,28 +51,30 @@ describe('selectEditionWriteError', () => {
     ).toBe('admin.setup.ends-before-start');
   });
 
-  it('reports the error message for an API failure it does not name', () => {
-    expect(selectEditionWriteError(new ApiError(500, null)).key).toBe('common.error-detail');
+  it('stays generic for an API failure it does not name', () => {
+    expect(selectEditionWriteError(new ApiError(500, null)).key).toBe('common.error');
   });
 
-  it('reports the error message for any other failure', () => {
-    const message = selectEditionWriteError(new Error('network down'));
-    expect(message.key).toBe('common.error-detail');
-    expect(message.parameters.detail).toBe('network down');
-  });
-
-  it('reports an empty detail for a thrown value that is not an error', () => {
-    expect(selectEditionWriteError('boom').parameters.detail).toBe('');
+  it.each([
+    [new ApiError(401, { error: 'sign-in-required' }), 'common.session-lost'],
+    [new ApiError(403, { error: 'organiser-required' }), 'admin.not-organiser'],
+    [new TypeError('Failed to fetch'), 'common.no-connection'],
+    [new Error('boom'), 'common.error'],
+  ])('answers %s with a sentence of its own on every action', (error, key) => {
+    expect(selectEditionWriteError(error).key).toBe(key);
+    expect(selectEditionDeleteError(error).key).toBe(key);
+    expect(selectRunnerCreateError(error).key).toBe(key);
+    expect(selectPunchError(error, 'Alice').key).toBe(key);
   });
 
   it('survives a rejection that carried nothing at all', () => {
-    expect(selectEditionWriteError(null)).toEqual(EMPTY_DETAIL_MESSAGE);
+    expect(selectEditionWriteError(null)).toEqual(GENERIC_MESSAGE);
   });
 
   it('leaves every parameter it does not fill empty', () => {
     expect(selectEditionWriteError(new ApiError(409, null))).toEqual({
       key: 'admin.setup.slug-taken',
-      parameters: { summary: '', detail: '', name: '', contentType: '', status: '' },
+      parameters: { name: '', contentType: '' },
     });
   });
 });
@@ -84,12 +88,12 @@ describe('selectEditionDeleteError', () => {
     expect(selectEditionDeleteError(new ApiError(404, null)).key).toBe('admin.setup.edition-gone');
   });
 
-  it('reports the error message otherwise', () => {
-    expect(selectEditionDeleteError(new Error('nope')).key).toBe('common.error-detail');
+  it('stays generic otherwise', () => {
+    expect(selectEditionDeleteError(new Error('nope')).key).toBe('common.error');
   });
 
   it('survives a rejection that carried nothing at all', () => {
-    expect(selectEditionDeleteError(undefined)).toEqual(EMPTY_DETAIL_MESSAGE);
+    expect(selectEditionDeleteError(undefined)).toEqual(GENERIC_MESSAGE);
   });
 });
 
@@ -108,8 +112,8 @@ describe('selectRunnerCreateError', () => {
     );
   });
 
-  it('reports the error message otherwise', () => {
-    expect(selectRunnerCreateError(new ApiError(500, null)).key).toBe('common.error-detail');
+  it('stays generic otherwise', () => {
+    expect(selectRunnerCreateError(new ApiError(500, null)).key).toBe('common.error');
   });
 
   it('names the format a photo was refused for', () => {
@@ -126,10 +130,10 @@ describe('selectRunnerCreateError', () => {
     ).toBe('admin.runners.photo-too-large');
   });
 
-  it('reports the status of a failed upload', () => {
+  it('says a photo was not sent, without the status of the answer', () => {
     const message = selectRunnerCreateError(new RunnerPhotoUploadFailedError(403));
     expect(message.key).toBe('admin.runners.upload-failed');
-    expect(message.parameters.status).toBe('403');
+    expect(message.parameters).toEqual({ name: '', contentType: '' });
   });
 });
 
@@ -140,7 +144,17 @@ describe('selectPunchError', () => {
     expect(message.parameters.name).toBe('Alice');
   });
 
-  it('reports the error message otherwise', () => {
-    expect(selectPunchError(new Error('offline'), 'Alice').key).toBe('common.error-detail');
+  it('stays generic otherwise', () => {
+    expect(selectPunchError(new Error('offline'), 'Alice').key).toBe('common.error');
+  });
+});
+
+describe('selectShownFailure', () => {
+  const failure = selectEditionWriteError(new ApiError(400, { reason: 'ends-before-start' }));
+
+  it('leaves out a failure the schedule already says under its dates', () => {
+    expect(selectShownFailure(failure, 'admin.setup.ends-before-start')).toBeNull();
+    expect(selectShownFailure(failure, null)).toBe(failure);
+    expect(selectShownFailure(null, null)).toBeNull();
   });
 });

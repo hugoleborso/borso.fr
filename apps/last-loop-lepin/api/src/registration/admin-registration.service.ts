@@ -5,7 +5,7 @@ import { reportTaggedFailure } from '../helpers/observability/error-reporting.ad
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 import { buildBibLabel } from '@domain/bib-label.core';
 import { notifyAccounts } from '../notifications/notifications.service';
-import { createConfirmedRunner, getRunner } from '../runner/runner.service';
+import { createConfirmedRunner, findRunner } from '../runner/runner.service';
 import { handOverFreedSeats } from './registration-sweep.service';
 import {
   buildTeamViews,
@@ -106,15 +106,16 @@ async function listConfirmedAccountIds(request: ShotgunRequestRecord): Promise<r
 
 async function pushBibConfirmed(request: ShotgunRequestRecord, now: Date): Promise<void> {
   if (request.runnerSlug === null || request.paidAt === null) return;
-  const runner = await getRunner(request.editionSlug, request.runnerSlug);
-  if (runner.bib === null) return;
+  const runner = await findRunner(request.editionSlug, request.runnerSlug);
+  const bib = runner?.bib ?? null;
+  if (bib === null) return;
   await notifyAccounts(
     await listConfirmedAccountIds(request),
     {
       kind: 'bib-confirmed',
       requestId: request.id,
       paidAt: request.paidAt,
-      bibLabel: buildBibLabel(runner.bib, request.kind),
+      bibLabel: buildBibLabel(bib, request.kind),
     },
     { occurredAt: now, now },
   );

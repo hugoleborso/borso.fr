@@ -92,7 +92,7 @@ export function StartedEditionCard({ edition, locale }: StartedEditionCardProps)
           })}
         </div>
         <Show when={failure !== null}>
-          <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
+          <ErrorText>{t(failure?.key ?? 'common.error', failure?.parameters)}</ErrorText>
         </Show>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" onClick={applyTransition} disabled={transition.isPending}>

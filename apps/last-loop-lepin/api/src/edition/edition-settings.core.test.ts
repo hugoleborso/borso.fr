@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applySettingsChange,
   buildDefaultEditionSettings,
   isShotgunOpen,
   projectPublicRegistrationSettings,
@@ -86,5 +87,40 @@ describe('edition settings', () => {
     expect(isShotgunOpen(settings, new Date(OPENING.getTime() - 1))).toBe(false);
     expect(isShotgunOpen(settings, OPENING)).toBe(true);
     expect(isShotgunOpen(buildDefaultEditionSettings('x'), OPENING)).toBe(false);
+  });
+});
+
+describe('applySettingsChange', () => {
+  const SAVED = {
+    ...buildDefaultEditionSettings('lepin-2027'),
+    shotgunOpensAt: OPENING,
+    organiserEmails: ['camille@example.fr'],
+    priceCents: 4_000,
+  };
+
+  it('keeps every setting the change does not name', () => {
+    expect(applySettingsChange(SAVED, {})).toEqual(SAVED);
+    expect(applySettingsChange(SAVED, { soloSeats: 60 })).toEqual({ ...SAVED, soloSeats: 60 });
+  });
+
+  it('moves the opening, or closes it', () => {
+    const moved = applySettingsChange(SAVED, { shotgunOpensAt: '2027-02-01T11:00:00Z' });
+    expect(moved.shotgunOpensAt).toEqual(new Date('2027-02-01T11:00:00Z'));
+    expect(applySettingsChange(SAVED, { shotgunOpensAt: null }).shotgunOpensAt).toBeNull();
+  });
+
+  it('writes each organiser once, in lower case', () => {
+    const change = { organiserEmails: ['Louis@Example.fr', 'louis@example.fr'] };
+    expect(applySettingsChange(SAVED, change).organiserEmails).toEqual(['louis@example.fr']);
+  });
+
+  it('keeps what a relay team pays when only the bib price changes', () => {
+    expect(applySettingsChange(SAVED, { priceCents: 5_000 })).toMatchObject({
+      priceCents: 5_000,
+      relayPriceCents: 4_000,
+    });
+    expect(
+      applySettingsChange(SAVED, { priceCents: 5_000, relayPriceCents: 9_000 }).relayPriceCents,
+    ).toBe(9_000);
   });
 });

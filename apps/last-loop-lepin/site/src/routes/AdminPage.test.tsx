@@ -44,6 +44,8 @@ const RUNNER_OUT: RankedRunnerDto = {
 const ORGANISER = { id: 'a1', email: 'o@example.test', displayName: 'Orga', isOrganiser: true };
 const GONE = { status: 404, error: 'edition-not-found', editionAfter: null };
 const ANSWER_DELAY_MS = 50;
+const LOST_SESSION = 'Session terminée. Reconnecte-toi.';
+const LOST_NETWORK = 'Pas de connexion. Réessaie.';
 
 const LAST_YEAR: RaceEditionDto = {
   ...EDITION,
@@ -156,6 +158,26 @@ describe('AdminPage', () => {
     await press(action);
     expect(await screen.findByText(message)).toBeDefined();
   });
+
+  it.each([
+    ['a lost session', Response.json({ error: 'sign-in-required' }, { status: 401 }), LOST_SESSION],
+    ['a lost network', new TypeError('Failed to fetch'), LOST_NETWORK],
+  ])(
+    'says %s in words when a start, a change or a deletion fails',
+    async (_name, outcome, message) => {
+      openAdminPage(EDITION, GONE);
+      await press(tab.setup);
+      await screen.findByRole('button', { name: setup['start-action'] });
+      vi.stubGlobal('fetch', async () => {
+        if (outcome instanceof Error) throw outcome;
+        return outcome.clone();
+      });
+      for (const action of [setup['start-action'], setup['update-action'], setup.delete]) {
+        await press(action);
+        expect(await screen.findByText(message)).toBeDefined();
+      }
+    },
+  );
 
   it('says why the end of the race is refused', async () => {
     openAdminPage({ ...EDITION, status: 'live' }, GONE);

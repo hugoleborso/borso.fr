@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { readStoredValues } from '../../lib/stored-values.utils';
 import type { PublicRegistrationSettingsDto } from '../../lib/race.types';
 import {
   selectClaimFooter,
@@ -24,6 +25,7 @@ import {
   selectScheduleRefetchIntervalMs,
   SHOTGUN_SCHEDULE_POLL_INTERVAL_MS,
   listKindsPricedOnCard,
+  STORED_PROFILE_FIELDS,
 } from './shotgun-card.core';
 
 const OPENS_AT = '2027-01-17T11:00:00.000Z';
@@ -150,24 +152,56 @@ describe('buildProfileFormDefaults', () => {
 });
 
 describe('buildProfilePayload', () => {
-  it('trims the fields and sends an empty optional field as null', () => {
+  const SAVED = {
+    birthDate: '1990-04-12',
+    emergencyContactName: 'Dominique Roux',
+    emergencyContactPhone: '0612345678',
+    phone: '0700000000',
+    licenceOrPpsNumber: 'PPS-1',
+  };
+
+  it('trims a first profile and leaves out the details left empty', () => {
     expect(
       buildProfilePayload({
-        ...FILLED,
-        emergencyContactName: ' Dominique ',
-        emergencyContactPhone: ' +33 6 12 34 56 78 ',
-        phone: '  ',
+        seen: null,
+        edited: {
+          ...FILLED,
+          emergencyContactName: ' Dominique ',
+          emergencyContactPhone: ' +33 6 12 34 56 78 ',
+          phone: '  ',
+          licenceOrPpsNumber: ' PPS-1 ',
+        },
       }),
     ).toEqual({
       birthDate: '1990-04-12',
       emergencyContactName: 'Dominique',
       emergencyContactPhone: '+33 6 12 34 56 78',
-      phone: null,
-      licenceOrPpsNumber: null,
+      licenceOrPpsNumber: 'PPS-1',
+      seen: {
+        birthDate: null,
+        emergencyContactName: null,
+        emergencyContactPhone: null,
+        licenceOrPpsNumber: null,
+      },
     });
-    expect(
-      buildProfilePayload({ ...FILLED, licenceOrPpsNumber: ' PPS-1 ' }).licenceOrPpsNumber,
-    ).toBe('PPS-1');
+  });
+
+  it('sends the one detail a runner changed and the one it replaces, null when emptied', () => {
+    const edited = { ...buildProfileFormDefaults(SAVED), phone: '' };
+    expect(buildProfilePayload({ seen: SAVED, edited })).toEqual({
+      phone: null,
+      seen: { phone: '0700000000' },
+    });
+  });
+
+  it('says the stored value of each detail a change can be refused for', () => {
+    expect(readStoredValues(STORED_PROFILE_FIELDS, Object.keys(SAVED), SAVED, 'fr')).toEqual([
+      { labelKey: 'profile.birth-date', value: '1990-04-12' },
+      { labelKey: 'profile.emergency-name', value: 'Dominique Roux' },
+      { labelKey: 'profile.emergency-phone', value: '0612345678' },
+      { labelKey: 'profile.phone', value: '0700000000' },
+      { labelKey: 'profile.licence-or-pps', value: 'PPS-1' },
+    ]);
   });
 });
 

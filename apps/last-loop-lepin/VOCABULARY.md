@@ -319,11 +319,22 @@ Lives in: `api/src/registration/`
 
 Invariants: `api/src/registration/INVARIANTS.md`
 
+## Seen value
+
+What a person had on the screen of the field a change touches, sent with the change: a
+field of an edition, of its settings or of a runner profile. The server refuses the
+change when the stored value is neither the one seen nor the one asked for.
+
+Lives in: `api/src/helpers/persistence/seen-change.core.ts`,
+`site/src/lib/changed-fields.utils.ts`
+
+Invariants: `api/src/edition/INVARIANTS.md`
+
 ## Slug
 
 The lower-case identifier an edition or a runner is addressed by.
 
-Lives in: `api/src/edition/` for the edition slug, `api/src/runner/` for the
+Lives in: `api/src/edition/` for the edition slug, `domain/runner-slug.core.ts` for the
 runner slug
 
 Invariants: `api/src/edition/INVARIANTS.md`

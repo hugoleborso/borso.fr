@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { ApiError } from '../../lib/api-error';
+import { listFieldsChangedMeanwhile } from '../../lib/change-conflict.utils';
 import type {
   RegistrationDto,
   SeatStatusDto,
@@ -151,6 +152,7 @@ export type RegistrationRefusalDto = (typeof REGISTRATION_REFUSALS)[number];
 
 export type RegistrationErrorKey =
   | `registration.error.${RegistrationRefusalDto}`
+  | 'common.changed-meanwhile'
   | 'registration.error.generic';
 
 const refusalBodySchema = z.object({ error: z.enum(REGISTRATION_REFUSALS) });
@@ -158,6 +160,7 @@ const refusalBodySchema = z.object({ error: z.enum(REGISTRATION_REFUSALS) });
 // @FollowsBlueprint core-error-to-key
 export function selectRegistrationErrorKey(error: unknown): RegistrationErrorKey {
   if (!(error instanceof ApiError)) return 'registration.error.generic';
+  if (listFieldsChangedMeanwhile(error).length > 0) return 'common.changed-meanwhile';
   const refusal = refusalBodySchema.safeParse(error.body);
   if (!refusal.success) return 'registration.error.generic';
   return `registration.error.${refusal.data.error}`;

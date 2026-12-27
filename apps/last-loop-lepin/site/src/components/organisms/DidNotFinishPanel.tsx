@@ -209,7 +209,7 @@ export function DidNotFinishPanel({ edition, ranked, isFinishPrompted }: DidNotF
         onSelect={setView}
       />
       <Show when={failure !== null}>
-        <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
+        <ErrorText>{t(failure?.key ?? 'common.error', failure?.parameters)}</ErrorText>
       </Show>
       <Show when={shown.length === 0 && !isSaidByPrompt}>
         <p className="m-0 text-ink-3">{t(EMPTY_KEY[view])}</p>

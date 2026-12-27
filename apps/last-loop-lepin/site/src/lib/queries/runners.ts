@@ -12,7 +12,6 @@ export const runnerKeys = {
 
 export interface CreateRunnerVariables {
   readonly editionSlug: string;
-  readonly slug: string;
   readonly displayName: string;
   readonly bib: number;
   readonly photoKey: string | null;

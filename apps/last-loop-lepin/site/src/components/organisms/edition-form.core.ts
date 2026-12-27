@@ -9,7 +9,13 @@ import {
   isEditionScheduleOrdered,
 } from '@domain/edition-limits.core';
 import { z } from 'zod';
+import {
+  type EditedRecord,
+  nameWhatWasSeen,
+  pickChangedFields,
+} from '../../lib/changed-fields.utils';
 import type { CreateEditionVariables, ReplaceEditionVariables } from '../../lib/queries/editions';
+import { formatLocaleKilometres, formatShortMoment } from '../../lib/formatters.utils';
 import type { RaceEditionDto } from '../../lib/race.types';
 import { defaultEndsAt, defaultStartsAt, isoLocal, suggestNextSlug } from './setup-form.utils';
 
@@ -86,6 +92,11 @@ export const editionFormValuesSchema = z
     path: ['endsAt'],
   });
 
+export const editedEditionSchema = z.object({
+  seen: z.custom<RaceEditionDto>(),
+  edited: editionFormValuesSchema,
+});
+
 export function readIntervalMinutes(raw: string): number {
   const asNumber = Number.parseInt(raw, 10);
   if (!Number.isFinite(asNumber)) return DEFAULT_INTERVAL_MINUTES;
@@ -110,12 +121,14 @@ export function buildCreateEditionPayload(
 
 export function buildReplaceEditionPayload(
   slug: string,
-  values: EditionFormValues,
+  { seen, edited }: EditedRecord<RaceEditionDto, EditionFormValues>,
   gpxXml: string | null,
 ): ReplaceEditionVariables {
-  const base = { slug, ...buildBasePayload(values) };
-  if (gpxXml === null) return base;
-  return { ...base, gpxXml };
+  const opened = buildEditFormDefaults(seen);
+  const changes = pickChangedFields(buildBasePayload(opened), buildBasePayload(edited));
+  if (gpxXml === null) return { slug, ...nameWhatWasSeen(seen, changes) };
+  const fields = [...Object.keys(changes), 'gpx'];
+  return { slug, ...nameWhatWasSeen(seen, { ...changes, gpxXml }, fields) };
 }
 
 export function buildEditFormDefaults(edition: RaceEditionDto): EditionFormValues {
@@ -171,3 +184,34 @@ export function selectCreateFormTitleKey(
   if (edition === null) return 'admin.setup.create-title';
   return 'admin.setup.create-another-title';
 }
+
+export const STORED_EDITION_FIELDS = [
+  {
+    field: 'displayName',
+    labelKey: 'admin.setup.name',
+    read: (edition: RaceEditionDto) => edition.displayName,
+  },
+  {
+    field: 'startsAt',
+    labelKey: 'admin.setup.starts-at',
+    read: (edition: RaceEditionDto, locale: string) =>
+      formatShortMoment(new Date(edition.startsAt), locale),
+  },
+  {
+    field: 'endsAt',
+    labelKey: 'admin.setup.ends-at',
+    read: (edition: RaceEditionDto, locale: string) =>
+      formatShortMoment(new Date(edition.endsAt), locale),
+  },
+  {
+    field: 'intervalMinutes',
+    labelKey: 'admin.setup.interval',
+    read: (edition: RaceEditionDto) => `${edition.intervalMinutes}`,
+  },
+  {
+    field: 'gpx',
+    labelKey: 'admin.setup.gpx',
+    read: (edition: RaceEditionDto, locale: string) =>
+      `${formatLocaleKilometres(edition.gpx.distanceMeters, locale)} km`,
+  },
+] as const;

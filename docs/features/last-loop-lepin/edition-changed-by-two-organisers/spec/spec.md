@@ -14,23 +14,43 @@ The smallest change that meets it: each write that depends on the state of an ed
 
 ## Behaviours
 
-Every test runs both writes against a real Postgres, and holds the first one on a lock until the second one waits or answers. `edition.service.test.ts` holds behaviours 1 to 5.
+Every test of the table runs both writes against a real Postgres, and holds the first one on a lock until the second one waits or answers. `edition.service.test.ts` holds behaviours 1 to 5.
 
 | # | Two organisers act at once | What happens | Test |
 | --- | --- | --- | --- |
 | 1 | One deletes the edition, the other starts it | The edition is deleted. The start is refused as "not found" | refuses to start an edition while it is being deleted |
 | 2 | One starts the edition, the other deletes it | The edition is live. The deletion is refused as "already started" | refuses to delete an edition while it is being started |
 | 3 | One starts the edition, the other changes its name, times or track | The edition is live with its old values. The change is refused as "already started" | refuses to replace an edition while it is being started |
-| 4 | One uploads a track, the other renames the edition without a track | Both changes are kept | keeps the track one organiser uploads while another renames the edition |
+| 4 | One uploads a track, the other renames the edition, from pages opened before either change | Both changes are kept, in either order | keeps the track of one organiser and the rename of another when the track or the rename arrives first |
+| 4b | One moves the start later, the other moves the end earlier, and the two together end before they start | The first change is kept. The second is refused as "ends before start" | refuses the end of one organiser once it falls before the start another moved |
 | 5 | One deletes the edition, the other adds a runner to it | The edition is deleted and no runner is left. The runner is refused as "not found" | refuses a runner added to an edition being deleted, and keeps no runner |
 | 6 | One deletes the edition, the other marks a registration of it as paid | The edition is deleted and no runner is left. The payment is refused as "not found" | the payment tests of `admin-registration.controller.test.ts` |
+| 6b | One marks a registration as paid, the other deletes the edition right after | The payment is saved and answered as saved. No bib is announced, because its runner is gone | answers a saved payment when its runner is deleted before the bib is announced, in `admin-registration.controller.test.ts` |
 
-7. The admin form says each refusal in every locale of the app. A change to a started edition reads "The edition has started: editing is locked." An edition that is gone reads "This edition no longer exists.", for a start, a change, a deletion and a new runner. `admin-errors.core.test.ts` holds the wording, and `AdminPage.test.tsx` that a refused start or deletion stays readable on the page.
+7. The admin form says each refusal in every locale of the app. A change to a started edition reads "The edition has started: editing is locked." An edition that is gone reads "This edition no longer exists.", for a start, a change, a deletion, a new runner and a payment. A lost session reads "Your session has ended. Sign in again." and a lost network reads "No connection. Try again.". A failure with no sentence of its own reads "Something went wrong. Try again.", never the text of the error. `admin-errors.core.test.ts` holds the wording, and `AdminPage.test.tsx` that a refused start or deletion stays readable on the page, and that a lost session and a lost network are said in French.
 8. A runner sent for an edition that never existed gets a 404. Held by `runner.controller.test.ts`, returns 404 when the edition of the new runner is gone.
+9. Every name the runner form accepts gives a runner. Its slug holds 64 characters at most, reads `runner` for a name of emoji, and takes a counter when another runner of the edition holds it. Two runners of one name are both accepted, the second as `dora-2`. Held by `runner.controller.test.ts`, accepts every name the form accepts, each under a valid slug of its own.
+10. A form that edits a saved record sends only the fields its author changed. It then shows what the server saved. `EditionEditForm.test.tsx`, `RegistrationSettingsForm.test.tsx` and `RunnerProfileForm.test.tsx` hold it. The settings and the runner's profile had the same defect as the edition. The server keeps the fields a change does not name, held by the "keeps the price of one organiser and the stations of another" tests of `edition-settings.controller.test.ts` and "keeps the profile fields a change does not name" in `registration.controller.test.ts`.
+
+11. Two people who change the same field from pages opened before either change: the first change is kept, and the second is refused whole. The list of stations counts as one field, the list of organisers as another, and the track as a third. The page reads "Changed meanwhile. Name: Lépin 2027. Submit again to replace it.", with the label and the stored value of each such field, cut after 120 characters. What the author typed stays in the fields, and the other fields show what the server holds. A second press replaces the value, now that its author has read it. Two people who ask for the same value are both accepted.
+
+| What two people change at once | Test |
+| --- | --- |
+| The name, the start, the end, the length of a loop or the track of an edition | refuses the second of two changes of one %s, in `edition.controller.test.ts` |
+| The same name, with both requests under way together | refuses the second of two names sent at once, and keeps the first, in `edition.service.test.ts` |
+| An opening, a number of seats, a price, a text, the stations or the organisers | refuses the second of two changes of one %s, in `edition-settings.controller.test.ts` |
+| A detail of one runner's profile, from two devices | refuses the second of two changes of one detail, in `registration.controller.test.ts` |
+| What the page says and keeps, then replaces | the "another organiser saved first" tests of `EditionEditForm.test.tsx` and `RegistrationSettingsForm.test.tsx`, and "a profile changed meanwhile on another device" in `TeamJoinForm.test.tsx` |
 
 ## Data shapes
 
 No table or column changes. `DELETE /api/admin/editions/:slug` gains `edition`, the current edition among those left, or `null` when none is left, in the shape of `GET /api/editions/current`. `POST /api/admin/runners` gains the answer `404 { "error": "edition-not-found" }`, the one the edition routes already give.
+
+Every field becomes optional in the bodies of `PUT /api/admin/editions/:slug`, `PUT /api/admin/editions/:slug/settings` and `PUT /api/me/profile`. A field left out keeps its saved value. The successful answers do not change.
+
+The same three bodies take an optional `seen`, an object holding, for each changed field, the value its author had on the screen. The track is named `gpx` there. Under the lock, a field whose stored value is neither the one seen nor the one asked for is refused with `409 { "error": "change-conflict", "fields": ["displayName"] }`, and nothing of the change is written. A request without `seen` is not compared, so a page opened before the deployment still replaces what it finds. The name and the shape are those of Pragma.
+
+`POST /api/admin/runners` no longer takes `slug`, because the server makes it from the name. A page opened before the deployment still sends it, and it is ignored.
 
 ## Success figure
 
@@ -42,7 +62,6 @@ No report of a lost change exists, so this guards against one. It repairs nothin
 
 ## Out of scope
 
-- Two organisers who change the same field: the last one wins, and nobody is told.
 - The 6 runners already left behind. Deleting them is a production write. No list of editions names theirs, so no screen should show them (inferred).
 - Registrations and seat requests of a deleted edition. The deletion clears the runners and the punches only, before and after this change.
 
@@ -53,3 +72,11 @@ No report of a lost change exists, so this guards against one. It repairs nothin
 | A start, a finish, a reopening and a deletion show once the server has answered, even when the read that follows fails, with the button waiting | Shown before the answer, each one removed the panel that has to say the refusal |
 | The answer of a deletion names the edition left, and the page shows it | Without it the page could say that no edition exists while another one does |
 | A payment on a deleted edition is refused | It left a runner of an edition that is gone |
+| That refused payment reads the same sentence as the other refusals, "This edition no longer exists." | One cause has one wording |
+| A form stays as it is after a refusal | What its author typed is not lost |
+| After a refusal the page reads the record again and names the stored value in the sentence, with the typed one left in its field | The person compares the two, and one more press decides |
+| A refused change is refused whole, its other fields included | One press gives one answer, and the second press sends them all |
+| A second end-before-start refusal rereads the record too | The schedule on the screen is then the one that was judged |
+| A profile refused in the seat or team form asks for no place | The runner reads the refusal before the place is taken |
+| Two runners of one name are both accepted, where the second was refused before | The slug is made by the server, which already counts namesakes for paid registrations |
+| A change of the bib price alone keeps what a relay team pays | The relay field shows the bib price while none is set, so its author reads that price as kept |

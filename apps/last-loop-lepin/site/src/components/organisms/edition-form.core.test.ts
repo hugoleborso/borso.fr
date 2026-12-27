@@ -1,15 +1,18 @@
 import { DEFAULT_INTERVAL_MINUTES } from '@domain/edition-limits.core';
 import { describe, expect, it } from 'vitest';
+import { readStoredValues } from '../../lib/stored-values.utils';
 import type { RaceEditionDto } from '../../lib/race.types';
 import {
   buildCreateEditionPayload,
   buildCreateFormDefaults,
   buildEditFormDefaults,
   buildReplaceEditionPayload,
+  editedEditionSchema,
   editionFormValuesSchema,
   type EditionFormValues,
   moveEndsAtWithStartsAt,
   readIntervalMinutes,
+  STORED_EDITION_FIELDS,
   selectCreateFormTitleKey,
   selectEditableEdition,
   selectNextTransition,
@@ -106,6 +109,15 @@ describe('editionFormValuesSchema', () => {
   });
 });
 
+describe('editedEditionSchema', () => {
+  it('judges what was edited, not what the page opened with', () => {
+    const seen = { ...buildEdition(), displayName: '' };
+    expect(editedEditionSchema.safeParse({ seen, edited: VALUES }).success).toBe(true);
+    const invalid = { ...VALUES, displayName: '' };
+    expect(editedEditionSchema.safeParse({ seen, edited: invalid }).success).toBe(false);
+  });
+});
+
 describe('readIntervalMinutes', () => {
   it('parses a numeric entry', () => {
     expect(readIntervalMinutes('45')).toBe(45);
@@ -127,15 +139,44 @@ describe('buildCreateEditionPayload', () => {
 });
 
 describe('buildReplaceEditionPayload', () => {
-  it('omits the GPX when the operator picked no file', () => {
-    const body = buildReplaceEditionPayload('lepin-2026', VALUES, null);
-    expect(body.gpxXml).toBeUndefined();
-    expect(body.slug).toBe('lepin-2026');
+  const seen = buildEdition();
+  const opened = buildEditFormDefaults(seen);
+
+  it('carries the changed fields alone, each with the value its author saw', () => {
+    const edited = { ...opened, startsAt: '2027-06-12T07:00', intervalMinutes: '50' };
+    expect(buildReplaceEditionPayload('lepin-2026', { seen, edited }, null)).toEqual({
+      slug: 'lepin-2026',
+      startsAt: new Date('2027-06-12T07:00').toISOString(),
+      intervalMinutes: 50,
+      seen: { startsAt: seen.startsAt, intervalMinutes: seen.intervalMinutes },
+    });
   });
 
-  it('includes the GPX when the operator picked one', () => {
-    const body = buildReplaceEditionPayload('lepin-2026', VALUES, '<gpx/>');
-    expect(body.gpxXml).toBe('<gpx/>');
+  it('carries the GPX with the track its author saw when only a file was picked', () => {
+    expect(buildReplaceEditionPayload('lepin-2026', { seen, edited: opened }, '<gpx/>')).toEqual({
+      slug: 'lepin-2026',
+      gpxXml: '<gpx/>',
+      seen: { gpx: seen.gpx },
+    });
+  });
+});
+
+describe('STORED_EDITION_FIELDS', () => {
+  it('says in words the stored value of each field a change can be refused for', () => {
+    const edition = {
+      ...buildEdition(),
+      startsAt: new Date('2027-05-15T06:00').toISOString(),
+      endsAt: new Date('2027-05-15T22:00').toISOString(),
+      gpx: { ...buildEdition().gpx, distanceMeters: 5_800 },
+    };
+    const fields = ['displayName', 'startsAt', 'endsAt', 'intervalMinutes', 'gpx'];
+    expect(readStoredValues(STORED_EDITION_FIELDS, fields, edition, 'fr')).toEqual([
+      { labelKey: 'admin.setup.name', value: 'Last Loop Lépin 2026' },
+      { labelKey: 'admin.setup.starts-at', value: '15/05/2027 06:00' },
+      { labelKey: 'admin.setup.ends-at', value: '15/05/2027 22:00' },
+      { labelKey: 'admin.setup.interval', value: '45' },
+      { labelKey: 'admin.setup.gpx', value: '5,80 km' },
+    ]);
   });
 });
 

@@ -1,3 +1,4 @@
+import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
 import { integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import {
@@ -95,7 +96,8 @@ export const createEditionInputSchema = z.object({
 
 export const updateEditionInputSchema = createEditionInputSchema
   .omit({ slug: true })
-  .extend({ gpxXml: z.string().min(1).optional() });
+  .extend({ seen: seenValuesSchema })
+  .partial();
 
 export const editionStatusUpdateSchema = z.object({
   status: z.enum(['setup', 'live', 'finished']),

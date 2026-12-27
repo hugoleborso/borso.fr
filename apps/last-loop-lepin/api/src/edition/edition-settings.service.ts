@@ -1,14 +1,22 @@
-import { normaliseEmail } from '../auth/auth.core';
+import { refuseUnseenChange } from '../helpers/persistence/seen-change.core';
 import { handOverSeatsWithoutFailing, settleSeats } from '../registration/seat-handover.service';
-import { buildDefaultEditionSettings, type EditionSettings } from './edition-settings.core';
+import {
+  applySettingsChange,
+  buildDefaultEditionSettings,
+  type EditionSettings,
+  selectRelayPriceCents,
+} from './edition-settings.core';
 import {
   findEditionSettings,
+  findEditionSettingsWithin,
   listEditionSlugsWithOpenedShotgun,
   listEveryOrganiserEmail,
   upsertEditionSettings,
+  upsertEditionSettingsWithin,
 } from './edition-settings.repository';
 import type { EditionSettingsInput } from './edition-settings.schema';
-import { EditionNotFoundError, getEdition } from './edition.service';
+import { runInOneTransaction } from './edition.repository';
+import { EditionNotFoundError, getEdition, requireEditionWithin } from './edition.service';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export { answerInvalidInput } from '../helpers/validation/invalid-input.middleware';
@@ -36,19 +44,28 @@ export async function getEditionSettingsOfExistingEdition(
 // @FollowsBlueprint service-orchestration
 export async function replaceEditionSettings(
   editionSlug: string,
-  input: EditionSettingsInput,
+  { seen, ...change }: EditionSettingsInput,
   updatedByAccountId: string | null,
   now: Date,
 ): Promise<EditionSettings> {
   await getEdition(editionSlug);
-  const settings: EditionSettings = {
-    ...input,
-    editionSlug,
-    organiserEmails: [...new Set(input.organiserEmails.map(normaliseEmail))],
-    shotgunOpensAt: input.shotgunOpensAt === null ? null : new Date(input.shotgunOpensAt),
-    updatedAt: now,
-    updatedByAccountId,
-  };
+  const settings = await runInOneTransaction(async (executor) => {
+    await requireEditionWithin(executor, editionSlug);
+    const existing =
+      (await findEditionSettingsWithin(executor, editionSlug)) ??
+      buildDefaultEditionSettings(editionSlug);
+    const changed = {
+      ...applySettingsChange(existing, change),
+      updatedAt: now,
+      updatedByAccountId,
+    };
+    refuseUnseenChange(seen, changed, {
+      ...existing,
+      relayPriceCents: selectRelayPriceCents(existing),
+    });
+    await upsertEditionSettingsWithin(executor, changed);
+    return changed;
+  });
   addWideEventFields({
     'settings.solo_seats': settings.soloSeats,
     'settings.relay_seats': settings.relaySeats,
@@ -56,7 +73,6 @@ export async function replaceEditionSettings(
     'settings.organisers': settings.organiserEmails.length,
     'settings.shotgun_opens_at': settings.shotgunOpensAt?.toISOString(),
   });
-  await upsertEditionSettings({ ...settings, updatedAt: now });
   await handOverSeatsWithoutFailing(async () =>
     settleSeats(async () => getEditionSettings(editionSlug), now),
   );

@@ -16,7 +16,7 @@ import {
 } from '../../../test/push-utils';
 import { didInsertEdition } from '../edition/edition.repository';
 import { didTakeTeamSlot } from '../registration/registration.repository';
-import { didInsertConfirmedRunner } from '../runner/runner.repository';
+import { didInsertRunner } from '../runner/runner.repository';
 import { getDatabase } from '../database/client';
 import { listEditionPunches } from './punch.service';
 
@@ -57,7 +57,7 @@ describe('self-punch controller (signed-in runner, relay member or organiser)', 
   beforeEach(async () => {
     await emptyEveryTable();
     await didInsertEdition(makeEdition({ status: 'live' }));
-    await didInsertConfirmedRunner(getDatabase(), {
+    await didInsertRunner(getDatabase(), {
       editionSlug: 'lepin-2026',
       slug: 'alice',
       displayName: 'Alice',
@@ -67,7 +67,7 @@ describe('self-punch controller (signed-in runner, relay member or organiser)', 
       accountId: ALICE.id,
       teamId: null,
     });
-    await didInsertConfirmedRunner(getDatabase(), {
+    await didInsertRunner(getDatabase(), {
       editionSlug: 'lepin-2026',
       slug: 'les-lacustres',
       displayName: 'Les Lacustres',
@@ -194,7 +194,7 @@ describe('self-punch controller (signed-in runner, relay member or organiser)', 
   });
 
   it('answers 404, never 500, for an edition that does not exist', async () => {
-    await didInsertConfirmedRunner(getDatabase(), {
+    await didInsertRunner(getDatabase(), {
       editionSlug: 'no-such-edition',
       slug: 'alice',
       displayName: 'Alice',

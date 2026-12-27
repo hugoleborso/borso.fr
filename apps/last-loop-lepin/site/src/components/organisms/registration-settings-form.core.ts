@@ -6,7 +6,13 @@ import {
   MINIMUM_RELAY_TEAM_SIZE,
 } from '@domain/registration-limits.core';
 import { z } from 'zod';
+import {
+  type EditedRecord,
+  nameWhatWasSeen,
+  pickChangedFields,
+} from '../../lib/changed-fields.utils';
 import type { EditionSettingsVariables } from '../../lib/queries/edition-settings.queries';
+import { formatShortMoment } from '../../lib/formatters.utils';
 import type { EditionSettingsDto, StationDto } from '../../lib/race.types';
 import { isoLocal } from './setup-form.utils';
 
@@ -131,9 +137,7 @@ export function listInvalidSettingsFields(
   return FIELD_NAMES.filter((name) => !FIELD_CHECKS[name](values));
 }
 
-export function buildSettingsPayload(
-  values: RegistrationSettingsFormValues,
-): EditionSettingsVariables {
+function buildFullPayload(values: RegistrationSettingsFormValues) {
   return {
     shotgunOpensAt:
       values.shotgunOpensAt === '' ? null : new Date(values.shotgunOpensAt).toISOString(),
@@ -150,6 +154,76 @@ export function buildSettingsPayload(
     stations: [...values.stations],
   };
 }
+
+export function buildSettingsPayload({
+  seen,
+  edited,
+}: EditedRecord<EditionSettingsDto, RegistrationSettingsFormValues>): EditionSettingsVariables {
+  const opened = buildSettingsFormDefaults(seen);
+  return nameWhatWasSeen(
+    { ...seen, relayPriceCents: seen.relayPriceCents ?? seen.priceCents },
+    pickChangedFields(buildFullPayload(opened), buildFullPayload(edited)),
+  );
+}
+
+export const STORED_SETTINGS_FIELDS = [
+  {
+    field: 'shotgunOpensAt',
+    labelKey: 'admin.config.shotgun-opens-at',
+    read: ({ shotgunOpensAt }: EditionSettingsDto, locale: string) =>
+      shotgunOpensAt === null ? null : formatShortMoment(new Date(shotgunOpensAt), locale),
+  },
+  {
+    field: 'soloSeats',
+    labelKey: 'admin.config.solo-seats',
+    read: (settings: EditionSettingsDto) => `${settings.soloSeats}`,
+  },
+  {
+    field: 'relaySeats',
+    labelKey: 'admin.config.relay-seats',
+    read: (settings: EditionSettingsDto) => `${settings.relaySeats}`,
+  },
+  {
+    field: 'relayTeamSize',
+    labelKey: 'admin.config.relay-team-size',
+    read: (settings: EditionSettingsDto) => `${settings.relayTeamSize}`,
+  },
+  {
+    field: 'priceCents',
+    labelKey: 'admin.config.price',
+    read: (settings: EditionSettingsDto) => buildSettingsFormDefaults(settings).price,
+  },
+  {
+    field: 'relayPriceCents',
+    labelKey: 'admin.config.relay-price',
+    read: (settings: EditionSettingsDto) => buildSettingsFormDefaults(settings).relayPrice,
+  },
+  {
+    field: 'payeeIban',
+    labelKey: 'admin.config.iban',
+    read: (settings: EditionSettingsDto) => settings.payeeIban,
+  },
+  {
+    field: 'weroHandle',
+    labelKey: 'admin.config.wero',
+    read: (settings: EditionSettingsDto) => settings.weroHandle,
+  },
+  {
+    field: 'whatsappUrl',
+    labelKey: 'admin.config.whatsapp',
+    read: (settings: EditionSettingsDto) => settings.whatsappUrl,
+  },
+  {
+    field: 'stations',
+    labelKey: 'admin.config.stations',
+    read: (settings: EditionSettingsDto) => settings.stations.map(({ name }) => name).join(', '),
+  },
+  {
+    field: 'organiserEmails',
+    labelKey: 'admin.config.organisers',
+    read: (settings: EditionSettingsDto) => settings.organiserEmails.join(', '),
+  },
+] as const;
 
 export function stepCounter(value: number, step: number, bounds: SeatCounterBounds): number {
   return Math.min(bounds.maximum, Math.max(bounds.minimum, value + step));

@@ -1,9 +1,11 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { reopenRecord } from '../../lib/changed-fields.utils';
 import { selectLabel } from '../../lib/label.utils';
 import { useReplaceEditionSettings } from '../../lib/queries/edition-settings.queries';
 import type { EditionSettingsDto } from '../../lib/race.types';
+import { describeStoredValues } from '../../lib/stored-values.utils';
 import { ErrorText } from '../atoms/ErrorText';
 import { MonoNote } from '../atoms/MonoNote';
 import { Show } from '../atoms/Show';
@@ -24,6 +26,7 @@ import {
   SETTINGS_TABS,
   type SettingsTab,
   stepCounter,
+  STORED_SETTINGS_FIELDS,
 } from './registration-settings-form.core';
 import { StationListEditor } from './StationListEditor';
 
@@ -45,7 +48,7 @@ const TAB_LABEL_KEY = {
 const STEP_DOWN = -1;
 const STEP_UP = 1;
 
-type SaveOutcome = 'idle' | 'saved' | 'failed';
+type SaveOutcome = 'idle' | 'saved' | 'failed' | 'changed-meanwhile';
 
 interface RegistrationSettingsFormProps {
   readonly settings: EditionSettingsDto;
@@ -59,26 +62,36 @@ export function RegistrationSettingsForm({
   locale,
   signedInEmail,
 }: RegistrationSettingsFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [selectedTab, setSelectedTab] = useState<SettingsTab>('shotgun');
   const [outcome, setOutcome] = useState<SaveOutcome>('idle');
+  const [storedValues, setStoredValues] = useState('');
   const replaceSettings = useReplaceEditionSettings(settings.editionSlug);
 
   const form = useForm({
-    defaultValues: buildSettingsFormDefaults(settings),
-    onSubmit: async ({ value }) => {
+    defaultValues: { seen: settings, edited: buildSettingsFormDefaults(settings) },
+    onSubmit: async ({ value, formApi }) => {
       setOutcome('idle');
       await replaceSettings
         .mutateAsync(buildSettingsPayload(value))
-        .then(() => {
-          setOutcome('saved');
+        .then((answer) => {
+          const reopened = reopenRecord(
+            value,
+            formApi.state.values.edited,
+            answer,
+            buildSettingsFormDefaults,
+          );
+          formApi.setFieldValue('seen', reopened.seen);
+          formApi.setFieldValue('edited', reopened.edited);
+          setStoredValues(describeStoredValues(i18n, STORED_SETTINGS_FIELDS, answer));
+          setOutcome(answer.refusal === null ? 'saved' : 'changed-meanwhile');
         })
         .catch(() => {
           setOutcome('failed');
         });
     },
   });
-  const values = useSelector(form.store, (state) => state.values);
+  const values = useSelector(form.store, (state) => state.values.edited);
   const invalidFields = new Set(listInvalidSettingsFields(values));
   const isPriceInvalid = hasInvalidPrice(invalidFields);
 
@@ -111,7 +124,7 @@ export function RegistrationSettingsForm({
             kind="date-time"
             value={values.shotgunOpensAt}
             onValueChange={(value) => {
-              form.setFieldValue('shotgunOpensAt', value);
+              form.setFieldValue('edited.shotgunOpensAt', value);
             }}
           />
           <Show when={invalidFields.has('shotgunOpensAt')}>
@@ -132,7 +145,7 @@ export function RegistrationSettingsForm({
                     aria-label={t('admin.config.decrease', { label: t(counter.labelKey) })}
                     onClick={() => {
                       form.setFieldValue(
-                        counter.name,
+                        `edited.${counter.name}`,
                         stepCounter(
                           values[counter.name],
                           STEP_DOWN,
@@ -152,7 +165,7 @@ export function RegistrationSettingsForm({
                     aria-label={t('admin.config.increase', { label: t(counter.labelKey) })}
                     onClick={() => {
                       form.setFieldValue(
-                        counter.name,
+                        `edited.${counter.name}`,
                         stepCounter(
                           values[counter.name],
                           STEP_UP,
@@ -179,7 +192,7 @@ export function RegistrationSettingsForm({
                   className="h-6 w-6 accent-[var(--color-forest)]"
                   checked={values.requiresLicenceOrPps}
                   onChange={(event) => {
-                    form.setFieldValue('requiresLicenceOrPps', event.target.checked);
+                    form.setFieldValue('edited.requiresLicenceOrPps', event.target.checked);
                   }}
                 />
               </span>
@@ -193,7 +206,7 @@ export function RegistrationSettingsForm({
               label={t('admin.config.price')}
               value={values.price}
               onValueChange={(value) => {
-                form.setFieldValue('price', value);
+                form.setFieldValue('edited.price', value);
               }}
             />
             <FormField
@@ -201,7 +214,7 @@ export function RegistrationSettingsForm({
               label={t('admin.config.relay-price')}
               value={values.relayPrice}
               onValueChange={(value) => {
-                form.setFieldValue('relayPrice', value);
+                form.setFieldValue('edited.relayPrice', value);
               }}
             />
           </div>
@@ -216,7 +229,7 @@ export function RegistrationSettingsForm({
             autoComplete="off"
             value={values.payeeIban}
             onValueChange={(value) => {
-              form.setFieldValue('payeeIban', value);
+              form.setFieldValue('edited.payeeIban', value);
             }}
           />
           <Show when={invalidFields.has('payeeIban')}>
@@ -231,7 +244,7 @@ export function RegistrationSettingsForm({
               autoComplete="off"
               value={values.weroHandle}
               onValueChange={(value) => {
-                form.setFieldValue('weroHandle', value);
+                form.setFieldValue('edited.weroHandle', value);
               }}
             />
             <FormField
@@ -241,7 +254,7 @@ export function RegistrationSettingsForm({
               autoComplete="off"
               value={values.whatsappUrl}
               onValueChange={(value) => {
-                form.setFieldValue('whatsappUrl', value);
+                form.setFieldValue('edited.whatsappUrl', value);
               }}
             />
           </div>
@@ -255,7 +268,7 @@ export function RegistrationSettingsForm({
             stations={values.stations}
             locale={locale}
             onStationsChange={(stations) => {
-              form.setFieldValue('stations', stations);
+              form.setFieldValue('edited.stations', stations);
             }}
           />
         </Show>
@@ -264,7 +277,7 @@ export function RegistrationSettingsForm({
             emails={values.organiserEmails}
             signedInEmail={signedInEmail}
             onEmailsChange={(emails) => {
-              form.setFieldValue('organiserEmails', emails);
+              form.setFieldValue('edited.organiserEmails', emails);
             }}
           />
         </Show>
@@ -272,6 +285,10 @@ export function RegistrationSettingsForm({
       <Show when={outcome === 'saved'}>
         <ShrinkingGap />
         <MonoNote>{t('admin.config.saved')}</MonoNote>
+      </Show>
+      <Show when={outcome === 'changed-meanwhile'}>
+        <ShrinkingGap />
+        <ErrorText>{t('common.changed-meanwhile', { values: storedValues })}</ErrorText>
       </Show>
       <Show when={outcome === 'failed'}>
         <ShrinkingGap />

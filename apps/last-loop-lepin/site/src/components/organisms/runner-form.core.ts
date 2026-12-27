@@ -7,10 +7,6 @@ import {
 } from '@domain/runner-limits.core';
 import { z } from 'zod';
 
-const COMBINING_MARKS = /[̀-ͯ]/g;
-const NON_SLUG_CHARACTERS = /[^a-z0-9]+/g;
-const LEADING_OR_TRAILING_DASHES = /^-+|-+$/g;
-
 const MINIMUM_NAME_LENGTH = 2;
 const BYTES_PER_KIBIBYTE = 1_024;
 const BYTES_PER_MEBIBYTE = BYTES_PER_KIBIBYTE * BYTES_PER_KIBIBYTE;
@@ -38,15 +34,6 @@ export const runnerFormValuesSchema = z.object({
       { message: 'bib-out-of-range' },
     ),
 });
-
-export function slugifyRunnerName(displayName: string): string {
-  return displayName
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(COMBINING_MARKS, '')
-    .replace(NON_SLUG_CHARACTERS, '-')
-    .replace(LEADING_OR_TRAILING_DASHES, '');
-}
 
 export function readBibNumber(raw: string): number {
   return Number.parseInt(raw, 10);
