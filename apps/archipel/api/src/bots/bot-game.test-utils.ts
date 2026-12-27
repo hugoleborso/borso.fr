@@ -305,6 +305,18 @@ export function playBotGame(options: BotGameOptions): BotGame {
   return { initial, records, final: state };
 }
 
+export function playWholeGame(
+  level: BotProfile['level'],
+  { settings, seed }: Pick<GameCase, 'settings' | 'seed'>,
+): BotGame {
+  return playBotGame({
+    settings: makeBotSettings({ ...settings, mapSeed: `s${seed}` }),
+    profiles: listEveryStyle(level),
+    seed,
+    recordBudget: RECORD_BUDGET,
+  });
+}
+
 export function playBotGameShowing(
   options: BotGameOptions,
   isShown: (game: BotGame) => boolean,
