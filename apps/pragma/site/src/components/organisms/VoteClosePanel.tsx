@@ -66,12 +66,7 @@ export function VoteClosePanel({
   const { drop } = useDroppedOrder(keptSongIds, setKeptSongIds);
   const sensors = useLongPressDragSensors({ coordinateGetter: sortableKeyboardCoordinates });
 
-  const [firstChange, ...otherChanges] = listChangesSince(
-    itemsRefused,
-    itemsSeen,
-    songsById,
-    t('setlist.break.orderTitle'),
-  );
+  const [firstChange, ...otherChanges] = listChangesSince(itemsRefused, itemsSeen, songsById);
   const changeSentence = [
     firstChange === undefined ? '' : t(firstChange.key, { title: firstChange.title }),
     otherChanges.length === 0
@@ -82,7 +77,7 @@ export function VoteClosePanel({
   const leftOutSongs = addableSongs.filter((song) => !keptSongIds.includes(song.id));
 
   return (
-    <section className="flex flex-col gap-3 px-4 low-phone:gap-1 sm:px-9">
+    <section className="-mb-7 flex flex-col gap-3 px-4 low-phone:-mb-5 low-phone:gap-1 sm:px-9 lg:mb-0">
       <div className="sticky top-(--below-page-header) z-10 flex flex-col gap-2 bg-paper pt-4 low-phone:gap-1 low-phone:pt-1 low-phone-with-strip:gap-0 low-phone-with-strip:pt-0 lg:-mt-4">
         <header className="flex items-baseline justify-between">
           <h2 className="text-body text-ink m-0">{t('voting.closeTitle')}</h2>

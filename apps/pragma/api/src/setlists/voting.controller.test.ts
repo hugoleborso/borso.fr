@@ -26,7 +26,7 @@ import { setlistEntryTable, setlistTable, setlistVoteTable } from './setlists.sc
 const boardSchema = z.object({
   status: z.enum(['voting', 'locked']),
   lastScoredAt: z.string().nullable(),
-  targetSongCount: z.number(),
+  targetSongCount: z.number().nullable(),
   budget: z.object({ total: z.number(), spent: z.number(), remaining: z.number() }),
   tallies: z.array(
     z.object({
@@ -565,6 +565,55 @@ describe('setlist voting (back-e2e)', () => {
     expect(await change({ status: 'voting', targetSongCount: 12 })).toBe(200);
     expect(await readBoard()).toMatchObject({ status: 'voting', targetSongCount: 12 });
   });
+
+  it('answers the state of a setlist nobody voted on as closed, on every route that answers it', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const answerSchema = z.object({ setlist: z.object({ id: z.guid(), status: z.unknown() }) });
+    const ask = async (path: string, method: 'GET' | 'POST' | 'PUT', body?: object) =>
+      answerSchema.parse(
+        await (await jsonRequest(app, path, { method, body, cookieHeader })).json(),
+      ).setlist;
+
+    const created = await ask('/api/setlists', 'POST', { name: 'Saturday' });
+    const renamed = await ask(`/api/setlists/${created.id}`, 'PUT', { name: 'Sunday' });
+    const read = await ask(`/api/setlists/${created.id}`, 'GET');
+    const listed = await readJson(
+      await jsonRequest(app, '/api/setlists', { cookieHeader }),
+      z.object({ setlists: z.array(z.object({ status: z.unknown() })) }),
+    );
+
+    expect([created, renamed, read, ...listed.setlists].map(({ status }) => status)).toEqual([
+      'locked',
+      'locked',
+      'locked',
+      'locked',
+    ]);
+  });
+
+  it.each([['locked'], [null]])(
+    'opens the vote of a setlist nobody voted on when its author saw its state as %s, and refuses it once another member closed or opened it',
+    async (statusSeen) => {
+      const { app, cookieHeader } = await buildAuthenticatedApp();
+      const created = await jsonRequest(app, '/api/setlists', {
+        method: 'POST',
+        body: { name: 'Saturday' },
+        cookieHeader,
+      });
+      const { setlist } = await readJson(created, setlistSchema);
+      const change = async (status: string, seen: unknown): Promise<number> =>
+        (
+          await jsonRequest(app, `/api/setlists/${setlist.id}/vote-status`, {
+            method: 'PUT',
+            body: { status, targetSongCount: 12, seen },
+            cookieHeader,
+          })
+        ).status;
+      const seen = { status: statusSeen, targetSongCount: null };
+
+      expect(await change('voting', seen)).toBe(200);
+      expect(await change('locked', seen)).toBe(409);
+    },
+  );
 
   it('drops the breaks of a setlist whose vote closes again', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();

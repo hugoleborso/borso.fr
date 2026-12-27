@@ -37,7 +37,7 @@ describe('nameEntity', () => {
 });
 
 describe('nameLineup', () => {
-  it('names each member with the instruments they hold, and leaves out a member sitting out', () => {
+  it('names each member with the instruments they hold, and none for a member sitting out', () => {
     expect(
       nameLineup(
         {
@@ -47,7 +47,7 @@ describe('nameLineup', () => {
         },
         NAMES,
       ),
-    ).toEqual({ Hugo: 'Batterie, Chant', 'member-gone': 'Guitare' });
+    ).toEqual({ Hugo: ['Batterie', 'Chant'], Léa: [], 'member-gone': 'Guitare' });
   });
 
   it('leaves out an instrument that no longer exists rather than answering its id', () => {
@@ -59,7 +59,7 @@ describe('nameLineup', () => {
         },
         NAMES,
       ),
-    ).toEqual({ Hugo: 'Chant' });
+    ).toEqual({ Hugo: 'Chant', Léa: [] });
   });
 });
 

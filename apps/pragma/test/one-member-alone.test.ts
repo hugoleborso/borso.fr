@@ -4,10 +4,32 @@ import { eq } from 'drizzle-orm';
 import { createElement, type JSX } from 'react';
 import { Link, MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { memberTable } from '@api/members/members.schema';
-import { outreachTemplateTable } from '@api/outreach/outreach.schema';
-import { sessionTable } from '@api/sessions/sessions.schema';
-import { setlistEntryTable } from '@api/setlists/setlists.schema';
+import { z } from 'zod';
+import { barUpdateSchema } from '@api/bars/bars.schema';
+import { compositionRenameSchema } from '@api/compositions/compositions.schema';
+import { announcementPatchSchema } from '@api/concert-registrations/concert-registrations.schema';
+import { gearItemUpdateSchema } from '@api/gear-items/gear-items.schema';
+import { improvementUpdateSchema } from '@api/improvements/improvements.schema';
+import { inspirationUpdateSchema } from '@api/inspirations/inspirations.schema';
+import { updateInstrumentSchema } from '@api/instruments/instruments.schema';
+import { memberContactSchema, memberTable, updateMemberSchema } from '@api/members/members.schema';
+import { outreachTemplateSaveSchema, outreachTemplateTable } from '@api/outreach/outreach.schema';
+import {
+  concertUpdateSchema,
+  practiceUpdateSchema,
+  sessionTable,
+} from '@api/sessions/sessions.schema';
+import {
+  setlistBreakUpdateSchema,
+  setlistEntryTable,
+  setlistEntryUpdateSchema,
+  setlistRenameSchema,
+  setlistVoteStatusSchema,
+} from '@api/setlists/setlists.schema';
+import { sketchClipMoveSchema, sketchLaneRenameSchema } from '@api/sketches/sketches.schema';
+import { songUpdateInputSchema } from '@api/songs/songs.schema';
+import { taskUpdateSchema } from '@api/tasks/tasks.schema';
+import { transitionCommentBodySchema } from '@api/transitions/transitions.schema';
 import '@borso/shared/build/jsdom-missing-apis';
 import '@site/i18n/i18n.setup';
 import { ContactDetailsCard } from '@site/components/organisms/ContactDetailsCard';
@@ -21,6 +43,7 @@ import { InstrumentsPage } from '@site/routes/instruments/InstrumentsPage';
 import { MembersPage } from '@site/routes/members/MembersPage';
 import { SessionDetailPage } from '@site/routes/sessions/SessionDetailPage';
 import { SessionGearPage } from '@site/routes/sessions/SessionGearPage';
+import { SetlistsPage } from '@site/routes/setlists/SetlistsPage';
 import { SetlistEditorPage } from '@site/routes/setlists/SetlistEditorPage';
 import { SetlistVotePage } from '@site/routes/setlists/SetlistVotePage';
 import { type AuthenticatedApp, buildAuthenticatedApp, jsonRequest } from './auth-utils';
@@ -43,6 +66,12 @@ const ID = {
   entry: '00000000-0000-4000-8000-00000000000b',
   composition: '00000000-0000-4000-8000-00000000000c',
   lane: '00000000-0000-4000-8000-00000000000d',
+  practice: '00000000-0000-4000-8000-00000000000e',
+  organ: '00000000-0000-4000-8000-00000000000f',
+  harp: '00000000-0000-4000-8000-000000000010',
+  staged: '00000000-0000-4000-8000-000000000011',
+  mic: '00000000-0000-4000-8000-000000000012',
+  loading: '00000000-0000-4000-8000-000000000013',
 } as const;
 const listNeverFilled = (assigneeId: string): readonly (readonly [string, object])[] => [
   ['/api/bars', { id: ID.bar, name: 'Le Zinc', status: 'lead' }],
@@ -63,6 +92,8 @@ const listNeverFilled = (assigneeId: string): readonly (readonly [string, object
     },
   ],
   ['/api/instruments', { id: ID.instrument, name: 'Bass', family: 'harmonic' }],
+  ['/api/instruments', { id: ID.organ, name: 'Organ', family: 'other' }],
+  ['/api/instruments', { id: ID.harp, name: 'Harp', family: 'other' }],
   [
     '/api/sessions',
     {
@@ -73,10 +104,39 @@ const listNeverFilled = (assigneeId: string): readonly (readonly [string, object
       capacity: 80,
     },
   ],
+  ['/api/sessions', { id: ID.practice, kind: 'practice', date: '2099-12-01T20:00:00.000Z' }],
   [`/api/gear-items/${ID.concert}`, { id: ID.gear, label: 'Amp' }],
+  ['/api/tasks', { id: ID.loading, title: 'Load in', assigneeId, sessionId: ID.concert }],
+  [
+    '/api/sessions',
+    {
+      id: ID.staged,
+      kind: 'concert',
+      date: '2099-12-22T20:00:00.000Z',
+      venue: 'Pop In',
+      capacity: 80,
+    },
+  ],
+  [`/api/gear-items/${ID.staged}`, { id: ID.mic, label: 'Mic', stageObject: 'guitar-amp-mic' }],
   ['/api/setlists', { id: ID.setlist }],
-  ['/api/songs', { id: ID.first, title: 'Naima', status: 'idea' }],
-  ['/api/songs', { id: ID.second, title: 'So What', status: 'idea' }],
+  [
+    '/api/songs',
+    {
+      id: ID.first,
+      title: 'Naima',
+      status: 'idea',
+      charts: [{ kind: 'chordpro', instrumentIds: [], label: null, text: '[Am]' }],
+    },
+  ],
+  [
+    '/api/songs',
+    {
+      id: ID.second,
+      title: 'So What',
+      status: 'idea',
+      defaultLineup: { [assigneeId]: [ID.instrument] },
+    },
+  ],
   [`/api/setlists/${ID.setlist}/entries`, { id: ID.entry, songId: ID.first }],
   [`/api/setlists/${ID.setlist}/entries`, { songId: ID.second }],
   ['/api/compositions', { id: ID.composition, title: 'New 7' }],
@@ -91,11 +151,73 @@ interface Screen {
   readonly save: string;
 }
 
+const CHANGE_BY_FORM = {
+  announcement: announcementPatchSchema,
+  bar: barUpdateSchema,
+  break: setlistBreakUpdateSchema,
+  clip: sketchClipMoveSchema,
+  composition: compositionRenameSchema,
+  concert: concertUpdateSchema,
+  contact: memberContactSchema,
+  entry: setlistEntryUpdateSchema,
+  gear: gearItemUpdateSchema,
+  improvement: improvementUpdateSchema,
+  inspiration: inspirationUpdateSchema,
+  instrument: updateInstrumentSchema,
+  lane: sketchLaneRenameSchema,
+  member: updateMemberSchema,
+  message: outreachTemplateSaveSchema,
+  practice: practiceUpdateSchema,
+  setlist: setlistRenameSchema,
+  song: songUpdateInputSchema,
+  task: taskUpdateSchema,
+  transition: transitionCommentBodySchema,
+  vote: setlistVoteStatusSchema,
+} as const;
+
+type Form = keyof typeof CHANGE_BY_FORM;
+type SentField = {
+  [
+    Name in Form
+  ]: `${Name}.${Exclude<keyof (typeof CHANGE_BY_FORM)[Name]['shape'], 'seen'> & string}`;
+}[Form];
+type Typed = readonly [string, string, string];
+type Row = readonly [sends: SentField | readonly SentField[], typed: Typed, then?: Follow];
+type Follow = (typed: string) => string | RegExp;
+
 interface TypedField extends Screen {
   readonly form: string;
   readonly field: string;
-  readonly typed: readonly [string, string, string];
+  readonly sends: readonly SentField[];
+  readonly typed: Typed;
+  readonly follow: Follow | undefined;
 }
+
+const SENT_BY_NO_ROW = {
+  'announcement.posterS3Key': 'a file, held by the poster tests of two-members.test.ts',
+  'break.label': 'held by "renames a break three times" below',
+  'clip.laneId': 'a clip that is dragged, held by the drag tests of SketchPage.test.tsx',
+  'clip.offsetSeconds': 'a clip that is dragged, held by the drag tests of SketchPage.test.tsx',
+  'concert.date': 'no form changes the date of a session',
+  'concert.kind': 'no form changes the kind of a session',
+  'entry.songId': 'no form changes the song of an entry',
+  'gear.model': 'no form changes the model of an item',
+  'gear.note': 'no form changes the note of an item',
+  'gear.placement': 'no form changes the placement of an item',
+  'instrument.position': 'the order of the list, held by instruments.controller.test.ts',
+  'member.avatarS3Key': 'no form changes the picture of a member',
+  'member.email': 'the form of the contact details sends it, as contact.email',
+  'member.phone': 'the form of the contact details sends it, as contact.phone',
+  'practice.date': 'no form changes the date of a session',
+  'practice.kind': 'no form changes the kind of a session',
+  'practice.origin': 'no form changes where a practice came from',
+  'song.sourceTracks': 'a list merged by its own names, held by songs.controller.test.ts',
+  'song.sourceTracksSeen': 'the names the list above is merged by',
+  'song.spotifyTrackId': 'no form changes the Spotify track of a song',
+  'song.tags': 'no form changes the tags of a song',
+  'vote.status': 'held by "opens a vote nobody ever opened" below',
+  'vote.targetSongCount': 'held by "opens a vote nobody ever opened" below',
+} as const satisfies Partial<Record<SentField, string>>;
 
 const TEXTS = [' Une première fois ', 'Une deuxième\u00A0', 'Une troisième'] as const;
 const KEYS = ['Am', ' Dm ', 'E'] as const;
@@ -113,151 +235,319 @@ function screenOf(
 function describeFields(
   what: string,
   opened: Screen,
-  fields: Readonly<Record<string, TypedField['typed']>>,
+  fields: Readonly<Record<string, Row>>,
 ): TypedField[] {
-  return Object.entries(fields).map(([field, typed]) => {
+  return Object.entries(fields).map(([field, [sends, typed, follow]]) => {
     const form = `${what}, ${field}`;
-    return { ...opened, form, field, typed };
+    return { ...opened, form, field, sends: [sends].flat(), typed, follow };
   });
 }
 
 const SETLIST_PATH = '/setlists/:setlistId';
 const SETLIST_ADDRESS = `/setlists/${ID.setlist}`;
 const SESSION_PATH = '/sessions/:sessionId';
+const GEAR_PATH = '/sessions/:sessionId/gear';
+const STAGED_ADDRESS = `/sessions/${ID.staged}/gear`;
 const SONG_PATH = '/catalog/:songId/edit';
 const setlistEditor = () => createElement(SetlistEditorPage);
 const sessionDetail = () => createElement(SessionDetailPage);
+const sessionGear = () => createElement(SessionGearPage);
 const songEdit = () => createElement(SongEditPage);
+
+const songSection = (section: string, open: Screen['open'] = []) =>
+  screenOf(SONG_PATH, songEdit, open, { address: `/catalog/${ID.first}/edit?section=${section}` });
+const findHit: Follow = (typed) => new RegExp(`Album of ${typed}`);
 
 const FIELDS: readonly TypedField[] = [
   ...describeFields(
     'a task',
     screenOf('/tasks', () => createElement(TasksPage), [/^(Strings|Une )/]),
-    { Title: TEXTS, Notes: TEXTS },
+    {
+      Title: ['task.title', TEXTS],
+      Notes: ['task.notes', TEXTS],
+      Status: ['task.status', ['in progress', 'to do', 'in progress']],
+      Song: ['task.songId', ['Naima', 'So What', 'No song']],
+      Session: ['task.sessionId', ['La Java', 'No session', 'La Java']],
+      'Due date': ['task.dueDate', ['2099-01-02', '2099-01-03', '2099-01-04']],
+    },
+  ),
+  ...describeFields(
+    'a task of a session',
+    screenOf(SESSION_PATH, sessionDetail, ['Load in'], {
+      address: `/sessions/${ID.concert}?view=tasks`,
+    }),
+    { Assignee: ['task.assigneeId', ['Unclaimed', 'Anna', 'Unclaimed']] },
   ),
   ...describeFields(
     'a bar',
     screenOf('/bars', () => createElement(BarsPage), [/Le Zinc|Une /]),
-    { Name: TEXTS, City: TEXTS, Capacity: NUMBERS, Notes: TEXTS, Phone: ['06', ' 07 ', '08'] },
+    {
+      Name: ['bar.name', TEXTS],
+      City: ['bar.city', TEXTS],
+      Capacity: ['bar.capacity', NUMBERS],
+      Notes: ['bar.notes', TEXTS],
+      Contact: ['bar.contactName', TEXTS],
+      Phone: ['bar.contactPhone', ['06', ' 07 ', '08']],
+      Email: ['bar.contactEmail', ['a@x.org', 'b@x.org', 'c@x.org']],
+      Status: ['bar.status', ['Contacted', 'Booked', 'Lead']],
+      Owner: ['bar.ownerMemberId', ['Anna', 'Unassigned', 'Anna']],
+      'Concert mood': ['bar.concertMood', ['Small, chill', 'Mid-size gig', 'Big, ticketed']],
+      'Support available': ['bar.availableSupport', ['PA system', 'Lights', 'Sound engineer']],
+    },
   ),
   ...describeFields(
     'an improvement',
     screenOf('/improvements', () => createElement(ImprovementsPage), [/^(Dark mode|Une )/]),
-    { Title: TEXTS, Details: TEXTS },
+    {
+      Title: ['improvement.title', TEXTS],
+      Details: ['improvement.details', TEXTS],
+      Kind: ['improvement.kind', ['Bug', 'Idea', 'Bug']],
+      Status: ['improvement.status', ['planned', 'building', 'idea']],
+    },
   ),
   ...describeFields(
     'an inspiration',
     screenOf('/inspirations', () => createElement(InspirationsPage), [/Edit/]),
-    { Note: TEXTS, Title: TEXTS },
+    {
+      Note: ['inspiration.note', TEXTS],
+      Title: ['inspiration.title', TEXTS],
+      Artist: ['inspiration.artist', TEXTS],
+      'Start (seconds)': ['inspiration.startSeconds', ['50', '51', '49']],
+      'End (seconds)': ['inspiration.endSeconds', ['65', '66', '67']],
+      'YouTube link': [
+        'inspiration.youtubeVideoId',
+        [
+          'https://youtu.be/AAAAAAAAAAA',
+          'https://youtu.be/BBBBBBBBBBB',
+          'https://youtu.be/CCCCCCCCCCC',
+        ],
+      ],
+    },
+  ),
+  ...describeFields(
+    'a picked inspiration',
+    screenOf('/inspirations', () => createElement(InspirationsPage), [/Edit/]),
+    {
+      Title: [
+        ['inspiration.deezerTrackId', 'inspiration.deezerAlbumId'],
+        ['Giant', 'Spain', 'Footprints'],
+        (typed) => new RegExp(`Artist of ${typed}`),
+      ],
+    },
   ),
   ...describeFields(
     'an instrument',
     screenOf('/instruments', () => createElement(InstrumentsPage), [/Bass|Une /]),
-    { Name: TEXTS },
+    {
+      Name: ['instrument.name', TEXTS],
+      Icon: ['instrument.icon', ['Choir', 'Brass', 'Strings']],
+      Family: ['instrument.family', ['vocal', 'percussive', 'other']],
+    },
   ),
   ...describeFields(
     'a member',
     screenOf('/members', () => createElement(MembersPage), [/Anna|Une /]),
-    { 'First name': TEXTS },
+    {
+      'First name': ['member.firstName', TEXTS],
+      Color: ['member.color', ['#112233', '#223344', '#334455']],
+    },
   ),
   ...describeFields(
     'a gear item',
-    screenOf('/sessions/:sessionId/gear', () => createElement(SessionGearPage), [/^Edit /], {
+    screenOf(GEAR_PATH, sessionGear, [/^Edit /], {
       address: `/sessions/${ID.concert}/gear`,
     }),
-    { Item: TEXTS },
+    {
+      Item: ['gear.label', TEXTS],
+      Holder: [
+        ['gear.status', 'gear.memberId'],
+        ['Anna has it', 'Asked of the venue', 'To find'],
+      ],
+    },
+  ),
+  ...describeFields(
+    'a gear item on the stage',
+    screenOf(GEAR_PATH, sessionGear, [/^(Show Mic|Edit)$/, 'Edit'], { address: STAGED_ADDRESS }),
+    { Channel: ['gear.stageObject', ['Guitar vocal mic', 'Lead vocal mic', 'Guitar amp mic']] },
   ),
   ...describeFields(
     'the details of a concert',
     screenOf(SESSION_PATH, sessionDetail, ['Edit'], {
       address: `/sessions/${ID.concert}?view=details`,
     }),
-    { Venue: TEXTS, Capacity: NUMBERS },
+    {
+      Venue: ['concert.venue', TEXTS],
+      Capacity: ['concert.capacity', NUMBERS],
+      'Expected friends count — Anna': ['concert.friendsCountPerMember', NUMBERS],
+    },
   ),
   ...describeFields(
     'the announcement of a concert',
     screenOf(SESSION_PATH, sessionDetail, ['Prize and message'], {
       address: `/sessions/${ID.concert}?view=public`,
     }),
-    { 'Public message': TEXTS, 'Prize to win': TEXTS },
+    {
+      'Public message': ['announcement.message', TEXTS],
+      'Prize to win': ['announcement.prizeLabel', TEXTS],
+      'Prize icon': ['announcement.prizeIcon', ['Gift', 'Ticket', 'T-shirt']],
+    },
   ),
   ...describeFields(
     'a setlist',
     screenOf(SETLIST_PATH, setlistEditor, ['More actions', 'Rename'], { address: SETLIST_ADDRESS }),
-    { Rename: TEXTS },
+    { Rename: ['setlist.name', TEXTS] },
   ),
   ...describeFields(
     'a song in a setlist',
     screenOf(SETLIST_PATH, setlistEditor, ['Naima'], { address: SETLIST_ADDRESS, save: 'Close' }),
-    { Notes: TEXTS, Key: KEYS, Capo: NUMBERS },
+    {
+      Notes: ['entry.notes', TEXTS],
+      Key: ['entry.keyOverride', KEYS],
+      Capo: ['entry.capo', NUMBERS],
+    },
   ),
   ...describeFields(
     'two songs in a row',
     screenOf(SETLIST_PATH, setlistEditor, [/ransition/], { address: SETLIST_ADDRESS }),
-    { 'Transition comment': TEXTS },
+    { 'Transition comment': ['transition.comment', TEXTS] },
   ),
   ...describeFields(
     'a composition',
     screenOf('/compos/:compositionId/sketch', () => createElement(SketchPage), ['Rename'], {
       address: `/compos/${ID.composition}/sketch`,
     }),
-    { Title: TEXTS },
+    { Title: ['composition.title', TEXTS] },
   ),
   ...describeFields(
     'a lane',
     screenOf('/compos/:compositionId/sketch', () => createElement(SketchPage), [/Drums|Une /], {
       address: `/compos/${ID.composition}/sketch`,
     }),
-    { 'Lane name': TEXTS },
+    { 'Lane name': ['lane.name', TEXTS] },
   ),
   ...describeFields(
     'the contact details',
     screenOf('/account', () => createElement(ContactDetailsCard)),
-    { Phone: ['0600 ', '0699', ' 0700'], Email: ['a@x.org', ' b@x.org ', 'c@x.org'] },
+    {
+      Phone: ['contact.phone', ['0600 ', '0699', ' 0700']],
+      Email: ['contact.email', ['a@x.org', ' b@x.org ', 'c@x.org']],
+    },
   ),
   ...describeFields(
     'the message to the bars',
     screenOf('/bars', () => createElement(BarsPage), ['Outreach message'], {
       save: 'Save the message',
     }),
-    { 'Outreach message': ['Hello\n', 'Hello you ', 'Hello again'] },
+    { 'Outreach message': ['message.body', ['Hello\n', 'Hello you ', 'Hello again']] },
+  ),
+  ...describeFields('a song', songSection('identity'), {
+    Title: ['song.title', TEXTS],
+    Artist: ['song.artist', TEXTS],
+    Status: ['song.status', ['To play', 'Rehearsed', 'Concert ready']],
+    Origin: ['song.origin', ['original', 'cover', 'original']],
+    'Search a song': [
+      [
+        'song.album',
+        'song.deezerTrackId',
+        'song.deezerAlbumId',
+        'song.durationSeconds',
+        'song.isrcs',
+      ],
+      ['Giant', 'Spain', 'Footprints'],
+      findHit,
+    ],
+  }),
+  ...describeFields('the links of a song', songSection('links'), {
+    'https://…': [
+      'song.links',
+      ['https://one.example', 'https://two.example', 'https://three.example'],
+      () => 'Add',
+    ],
+  }),
+  ...describeFields('the music of a song', songSection('music'), {
+    'Key — start': ['song.tonalityStart', KEYS],
+    'Key — end': ['song.tonalityEnd', KEYS],
+    'Base energy': ['song.baseEnergy', ['ArrowRight', 'ArrowRight', 'ArrowRight']],
+  }),
+  ...describeFields('the chords of a song', songSection('chords'), {
+    'Chords and lyrics': ['song.charts', ['[Am] One', '[Dm] Two', '[E] Three']],
+  }),
+  ...describeFields('the notes of a song', songSection('notes'), {
+    Structure: ['song.structureNotes', TEXTS],
+    Gimmicks: ['song.gimmickNotes', TEXTS],
+    'Free comments': ['song.notes', TEXTS],
+  }),
+  ...describeFields('the line-up of a song', songSection('lineup'), {
+    Instruments: ['song.defaultLineup', ['Bass', 'Organ', 'Harp']],
+  }),
+];
+
+const FIELDS_SAVED_AT_ONCE: readonly TypedField[] = [
+  ...describeFields(
+    'a song in a setlist',
+    screenOf(SETLIST_PATH, setlistEditor, ['So What'], { address: SETLIST_ADDRESS }),
+    { Energy: ['entry.energy', ['ArrowRight', 'ArrowRight', 'ArrowRight']] },
   ),
   ...describeFields(
-    'a song',
-    screenOf(SONG_PATH, songEdit, [], {
-      address: `/catalog/${ID.first}/edit?section=identity`,
+    'the line-up of a song in a setlist',
+    screenOf(SETLIST_PATH, setlistEditor, ['So What', 'Lineup'], { address: SETLIST_ADDRESS }),
+    { Instruments: ['entry.lineupOverride', ['Organ', 'Organ', 'Organ']] },
+  ),
+  ...describeFields(
+    'a gear item',
+    screenOf(GEAR_PATH, sessionGear, [], { address: STAGED_ADDRESS }),
+    { Installed: ['gear.isInstalled', ['Mic: installed', 'Mic: installed', 'Mic: installed']] },
+  ),
+  ...describeFields(
+    'a practice',
+    screenOf(SESSION_PATH, sessionDetail, [], {
+      address: `/sessions/${ID.practice}?view=details`,
     }),
-    { Title: TEXTS, Artist: TEXTS },
-  ),
-  ...describeFields(
-    'the music of a song',
-    screenOf(SONG_PATH, songEdit, [], { address: `/catalog/${ID.first}/edit?section=music` }),
-    { 'Key — start': KEYS },
-  ),
-  ...describeFields(
-    'the notes of a song',
-    screenOf(SONG_PATH, songEdit, [], { address: `/catalog/${ID.first}/edit?section=notes` }),
-    { Structure: TEXTS },
+    { 'Prepared concert': ['practice.preparedConcertId', ['La Java', '—', 'La Java']] },
   ),
 ];
 
 const NONE = { answered: [], told: [] };
 const COME_BACK = 'Come back to the page';
 
-const isTextField = (element: HTMLElement) => element.matches('input, textarea');
+const isTextField = (element: HTMLElement) => element.matches('input, textarea, select');
 
-function findField(label: string): HTMLElement | undefined {
+function readShown() {
   const sheet = screen.queryAllByRole('dialog').at(-1);
-  const shown = sheet === undefined ? screen : within(sheet);
-  return shown.queryAllByLabelText(label).find(isTextField);
+  return sheet === undefined ? screen : within(sheet);
 }
 
-function findOffered(name: string | RegExp): HTMLElement | undefined {
+function findField(label: string): HTMLElement | undefined {
+  const shown = readShown();
   return [
-    ...screen.queryAllByRole('button', { name }),
-    ...screen.queryAllByRole('menuitem', { name }),
-    ...screen.queryAllByText(name),
-  ].at(0);
+    ...shown.queryAllByLabelText(label),
+    ...shown.queryAllByLabelText((text) => text.startsWith(label)),
+    ...shown.queryAllByPlaceholderText(label),
+  ].find(isTextField);
+}
+
+function findChoice(name: string): HTMLElement | undefined {
+  const shown = readShown();
+  return (['radio', 'checkbox', 'button'] as const)
+    .flatMap((role) => shown.queryAllByRole(role, { name }))
+    .at(0);
+}
+
+const findSlider = (name: string) => readShown().queryByRole('slider', { name });
+
+const isFieldShown = ({ field, typed: [first] }: TypedField) =>
+  [findField(field), findSlider(field) ?? undefined, findChoice(first)].some(
+    (found) => found !== undefined,
+  );
+
+function findOffered(name: string | RegExp): HTMLElement | undefined {
+  return [readShown(), screen]
+    .flatMap((shown) => [
+      ...shown.queryAllByRole('button', { name }),
+      ...shown.queryAllByRole('menuitem', { name }),
+      ...shown.queryAllByText(name),
+    ])
+    .at(0);
 }
 
 async function press(name: string | RegExp): Promise<void> {
@@ -266,21 +556,83 @@ async function press(name: string | RegExp): Promise<void> {
 }
 
 function pressSave(name: string): void {
-  const sheet = screen.queryAllByRole('dialog').at(-1);
-  const buttons = (sheet === undefined ? screen : within(sheet)).getAllByRole('button', { name });
-  fireEvent.click(buttons.at(0) ?? document.body);
+  fireEvent.click(readShown().getAllByRole('button', { name }).at(0) ?? document.body);
 }
 
 function type(field: string, text: string): void {
-  fireEvent.input(findField(field) ?? document.body, { target: { value: text } });
+  const shown = findField(field);
+  if (shown instanceof HTMLSelectElement) {
+    const option = [...shown.options].find((each) => each.text.includes(text));
+    fireEvent.change(shown, { target: { value: option?.value } });
+    return;
+  }
+  fireEvent.input(shown ?? document.body, { target: { value: text } });
 }
 
-async function reach({ field, open }: TypedField): Promise<void> {
+const isChosen = (choice: HTMLElement) =>
+  choice.getAttribute('aria-pressed') === 'true' ||
+  (choice instanceof HTMLInputElement && choice.checked);
+
+async function fill({ field, follow, typed }: TypedField, text: string): Promise<void> {
+  const slider = findSlider(field);
+  if (slider !== null) {
+    fireEvent.keyDown(slider, { key: text });
+    return;
+  }
+  const shown = findField(field);
+  if (shown === undefined) {
+    const choice = findChoice(text) ?? document.body;
+    const isToggle = typed.every((each) => each === text);
+    if (isToggle || !isChosen(choice)) fireEvent.click(choice);
+    return;
+  }
+  const isTyped = isTextField(shown) && Reflect.get(shown, 'value') === text;
+  if (isTyped) return;
+  type(field, text);
+  if (follow !== undefined) await press(follow(text));
+}
+
+async function reach(typed: TypedField): Promise<void> {
   const isLeft = screen.queryByText(COME_BACK) !== null;
   if (isLeft) await press(COME_BACK);
-  if (findField(field) === undefined) for (const name of open) await press(name);
-  await waitFor(() => expect(findField(field)).toBeDefined(), WAIT);
+  if (!isFieldShown(typed)) for (const name of typed.open) await press(name);
+  await waitFor(() => expect(isFieldShown(typed)).toBe(true), WAIT);
 }
+
+const listNames = ({ sends }: TypedField) => sends.map((sent) => sent.split('.').at(-1));
+
+const buildDeezerTrack = (title: string) => ({
+  id: title.length * 1000,
+  title,
+  duration: 200 + title.length,
+  isrc: `ISRC${title}`,
+  artist: { name: `Artist of ${title}` },
+  album: { id: title.length, title: `Album of ${title}` },
+});
+
+function answerDeezer(): void {
+  const ask = globalThis.fetch;
+  globalThis.fetch = async (input, init) => {
+    const url = new URL(input instanceof Request ? input.url : String(input), 'http://phone.test');
+    if (url.hostname !== 'api.deezer.com') return await ask(input, init);
+    return Response.json({ data: [buildDeezerTrack(url.searchParams.get('q') ?? '')] });
+  };
+}
+
+describe('the fields one member fills', () => {
+  it('holds every field a form may send in a row, or says why no row sends it', () => {
+    const held = [
+      ...[...FIELDS, ...FIELDS_SAVED_AT_ONCE].flatMap(({ sends }) => sends),
+      ...Object.keys(SENT_BY_NO_ROW),
+    ];
+    const accepted = Object.entries(CHANGE_BY_FORM).flatMap(([form, { shape }]) =>
+      Object.keys(shape)
+        .filter((field) => field !== 'seen')
+        .map((field) => `${form}.${field}`),
+    );
+    expect(accepted.toSorted()).toEqual(held.toSorted());
+  });
+});
 
 // @FollowsBlueprint test-back-e2e
 describe('one member alone, who is never refused against their own change (back-e2e)', () => {
@@ -306,14 +658,19 @@ describe('one member alone, who is never refused against their own change (back-
     vi.restoreAllMocks();
   });
 
-  async function show({ path, address, page }: Screen): Promise<void> {
+  async function show(
+    { path, address, page }: Screen,
+    then?: Pick<Screen, 'path' | 'page'>,
+  ): Promise<void> {
     phone = await openPhone(anna);
+    answerDeezer();
     const shown = createElement(Route, { path, element: page() });
     const left = createElement(Route, {
       path: '*',
       element: createElement(Link, { to: address }, COME_BACK),
     });
-    const routes = createElement(Routes, null, shown, left);
+    const next = then && createElement(Route, { path: then.path, element: then.page() });
+    const routes = createElement(Routes, null, shown, next, left);
     render(createElement(MemoryRouter, { initialEntries: [address] }, routes), {
       wrapper: phone.wrapper,
     });
@@ -325,34 +682,58 @@ describe('one member alone, who is never refused against their own change (back-
     return { answered, told: phone.refusals() };
   }
 
+  const listSentFields = () =>
+    phone.answered.flatMap(({ body }) =>
+      Object.keys(z.record(z.string(), z.unknown()).parse(JSON.parse(body))),
+    );
+
+  it.each(FIELDS_SAVED_AT_ONCE)(
+    'saves at once, twice while a save is on its way: $form',
+    async (typed) => {
+      await show(typed);
+      const [first, second, third] = typed.typed;
+      await reach(typed);
+      await fill(typed, first);
+      expect(await readRefusedOf(1)).toEqual(NONE);
+      const answer = phone.holdWrites();
+      await fill(typed, second);
+      await waitFor(() => expect(phone.received).toHaveLength(2), WAIT);
+      await fill(typed, third);
+      answer();
+      expect(await readRefusedOf(3)).toEqual(NONE);
+      expect(listSentFields()).toEqual(expect.arrayContaining(listNames(typed)));
+    },
+  );
+
   it.each(FIELDS)('saves three times, each once the last is answered: $form', async (typed) => {
     await show(typed);
     for (const [index, text] of typed.typed.entries()) {
       await reach(typed);
-      type(typed.field, text);
+      await fill(typed, text);
       pressSave(typed.save);
       expect(await readRefusedOf(index + 1)).toEqual(NONE);
     }
+    expect(listSentFields()).toEqual(expect.arrayContaining(listNames(typed)));
   });
 
   it.each(FIELDS)('saves what is typed while the last save is on its way: $form', async (typed) => {
     await show(typed);
     const [first, second, third] = typed.typed;
     await reach(typed);
-    type(typed.field, first);
+    await fill(typed, first);
     const answer = phone.holdWrites();
     pressSave(typed.save);
     await waitFor(() => expect(phone.received).toHaveLength(1), WAIT);
     await reach(typed);
-    type(typed.field, second);
+    await fill(typed, second);
     answer();
     expect(await readRefusedOf(1)).toEqual(NONE);
     await reach(typed);
-    type(typed.field, second);
+    await fill(typed, second);
     pressSave(typed.save);
     expect(await readRefusedOf(2)).toEqual(NONE);
     await reach(typed);
-    type(typed.field, third);
+    await fill(typed, third);
     pressSave(typed.save);
     expect(await readRefusedOf(3)).toEqual(NONE);
   });
@@ -410,7 +791,7 @@ describe('one member alone, who is never refused against their own change (back-
     await store();
     await show(opened);
     await reach(opened);
-    type(opened.field, typed);
+    await fill(opened, typed);
     pressSave(opened.save);
     expect(await readRefusedOf(1)).toEqual(NONE);
   });
@@ -461,5 +842,34 @@ describe('one member alone, who is never refused against their own change (back-
     await press('More actions');
     await press(/vote/i);
     expect(await readRefusedOf(1)).toEqual(NONE);
+  });
+
+  it('creates a setlist, then opens its vote from the menu', async () => {
+    const editor = screenOf(SETLIST_PATH, setlistEditor);
+    await show(
+      screenOf('/setlists', () => createElement(SetlistsPage)),
+      editor,
+    );
+    await press('New setlist');
+    await waitFor(() => expect(findField('Name')).toBeDefined(), WAIT);
+    pressSave('Create');
+    await waitFor(() => expect(phone.answered).toHaveLength(1), WAIT);
+    await press('More actions');
+    await press(/vote/i);
+    await waitFor(() => expect(phone.answered).toHaveLength(2), WAIT);
+    expect(phone.answered.map(({ status }) => status)).toEqual([201, 200]);
+    expect(phone.refusals()).toEqual([]);
+  });
+
+  it('renames a setlist nobody ever voted on, then opens its vote from the menu', async () => {
+    const renaming = buildField('a setlist, Rename', 'Saturday');
+    await show(renaming);
+    await reach(renaming);
+    await fill(renaming, 'Saturday');
+    pressSave(renaming.save);
+    expect(await readRefusedOf(1)).toEqual(NONE);
+    await press('More actions');
+    await press(/vote/i);
+    expect(await readRefusedOf(2)).toEqual(NONE);
   });
 });

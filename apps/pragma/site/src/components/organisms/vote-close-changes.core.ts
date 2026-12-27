@@ -25,13 +25,11 @@ export interface ChangeSince {
 
 type SongTitles = RowsById<{ readonly id: string; readonly title: string }>;
 
-function nameItem(
-  { songId, label }: ItemSeen,
-  songsById: SongTitles,
-  unnamedBreakTitle: string,
-): string {
+const CLEARED_VALUES: ReadonlySet<unknown> = new Set([null, '']);
+
+function nameItem({ songId, label }: ItemSeen, songsById: SongTitles): string {
   if (typeof songId === 'string') return findKnown(songsById, songId)?.title ?? '';
-  return String(label) || unnamedBreakTitle;
+  return String(label);
 }
 
 // @FollowsBlueprint core-view-projection
@@ -39,7 +37,6 @@ export function listChangesSince(
   refused: readonly ItemSeen[],
   held: readonly ItemSeen[],
   songsById: SongTitles,
-  unnamedBreakTitle: string,
 ): ChangeSince[] {
   const refusedById = new Map(refused.map((item) => [item.id, item]));
   const heldIds = new Set(held.map(({ id }) => id));
@@ -50,8 +47,8 @@ export function listChangesSince(
   const changes: ChangeSince[] = stillThere.flatMap(({ item, seen }) => {
     const changed = selectTypedFields(item, seen);
     return Object.entries(CHANGE_KEY_BY_FIELD)
-      .filter(([field]) => field in changed)
-      .map(([, key]) => ({ title: nameItem(item, songsById, unnamedBreakTitle), key }));
+      .filter(([field]) => field in changed && !CLEARED_VALUES.has(item[field]))
+      .map(([, key]) => ({ title: nameItem(item, songsById), key }));
   });
   const isOrderKept = isSameOrder(
     refused.map(({ id }) => id).filter((id) => heldIds.has(id)),

@@ -54,7 +54,7 @@ const entryEnvelope = z.object({ entry: z.object({ id: z.guid() }) });
 const entryListEnvelope = z.object({
   entries: z.array(z.object({ id: z.guid(), songId: z.guid() })),
 });
-const boardSchema = z.object({ status: z.string(), targetSongCount: z.number() });
+const boardSchema = z.object({ status: z.string(), targetSongCount: z.number().nullable() });
 const sessionEnvelope = z.object({ session: z.object({ id: z.guid() }) });
 const taskEnvelope = z.object({ task: z.object({ id: z.guid() }) });
 const taskListEnvelope = z.object({ tasks: z.array(z.object({ title: z.string() })) });

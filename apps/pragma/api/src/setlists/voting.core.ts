@@ -1,5 +1,9 @@
 import { isSameOrder, mergeSetlistItems, ORDER_PART } from '@domain/setlist-order.core';
-import { listConflictingFields } from '@borso/shared/persistence/database/seen-change';
+import { resolveSetlistStatus } from '@domain/setlist-vote.core';
+import {
+  listConflictingFields,
+  type SeenValues,
+} from '@borso/shared/persistence/database/seen-change';
 import { PLAIN_ENTRY } from './setlist-entry.core';
 
 export type ScoreWriteIntent = 'remove' | 'store';
@@ -13,6 +17,11 @@ export type WriteOutcome = 'written' | 'missing';
 
 export function selectWriteOutcome(updatedRowCount: number): WriteOutcome {
   return updatedRowCount === 0 ? 'missing' : 'written';
+}
+
+// @FollowsBlueprint core-projection
+export function readVoteSettingsSeen(seen: SeenValues | undefined): SeenValues | undefined {
+  return seen?.status === null ? { ...seen, status: resolveSetlistStatus(seen.status) } : seen;
 }
 
 export function selectLastScoredAt(

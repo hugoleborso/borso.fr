@@ -9,7 +9,7 @@ import { type InstrumentToolView, projectInstrumentForTool } from './instrument-
 import {
   type LineupNames,
   listNameCandidates,
-  type NamedLineupInput,
+  type NamedLineup,
   resolveNamedLineup,
 } from './lineup-names.core';
 import {
@@ -132,7 +132,7 @@ export async function resolveInstrumentIds(references: readonly string[]): Promi
   return references.map((reference) => pickReference('instrument', candidates, reference));
 }
 
-export async function resolveNamedLineupOrRefuse(input: NamedLineupInput): Promise<Lineup> {
+export async function resolveNamedLineupOrRefuse(input: NamedLineup): Promise<Lineup> {
   const resolution = resolveNamedLineup(input, await readLineupNames());
   if (resolution.kind === 'unresolved') {
     return refuseUnresolvedReference(resolution.noun, resolution.reference, resolution.match);
@@ -146,4 +146,4 @@ export async function getInstrumentsForTool(): Promise<InstrumentToolView[]> {
 }
 
 export { defineTool } from '../mcp/mcp.service';
-export type { LineupNames, NamedLineupInput } from './lineup-names.core';
+export type { LineupNames, NamedLineup } from './lineup-names.core';

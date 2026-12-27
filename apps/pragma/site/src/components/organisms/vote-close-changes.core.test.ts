@@ -13,7 +13,7 @@ const SONGS_BY_ID = indexRows([
 ]);
 
 const listSince = (held: Parameters<typeof listChangesSince>[1]) =>
-  listChangesSince(REFUSED, held, SONGS_BY_ID, 'Break');
+  listChangesSince(REFUSED, held, SONGS_BY_ID);
 
 // @FollowsBlueprint test-pure-unit
 describe('listChangesSince', () => {
@@ -31,12 +31,24 @@ describe('listChangesSince', () => {
     ]);
   });
 
-  it.each([
-    ['Tuning', 'Tuning'],
-    ['', 'Break'],
-  ])('names a break renamed to "%s" by the name it has now', (label, title) => {
-    expect(listSince([NAIMA, { ...PAUSE, label }, SO_WHAT])).toEqual([
-      { title, key: 'voting.changedSince.name' },
+  it('names a break renamed since by the name it has now', () => {
+    expect(listSince([NAIMA, { ...PAUSE, label: 'Tuning' }, SO_WHAT])).toEqual([
+      { title: 'Tuning', key: 'voting.changedSince.name' },
+    ]);
+  });
+
+  it('leaves out what was cleared since, which refuses no close', () => {
+    const filled = {
+      energy: 3,
+      keyOverride: 'Am',
+      capo: 2,
+      notes: 'Slow',
+      lineupOverride: { anna: ['bass'] },
+    };
+    const refused = [{ ...NAIMA, ...filled }, PAUSE, SO_WHAT];
+    const held = [NAIMA, { ...PAUSE, label: '' }, { ...SO_WHAT, notes: 'Loud' }];
+    expect(listChangesSince(refused, held, SONGS_BY_ID)).toEqual([
+      { title: 'So What', key: 'voting.changedSince.note' },
     ]);
   });
 

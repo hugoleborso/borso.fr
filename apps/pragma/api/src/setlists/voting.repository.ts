@@ -1,11 +1,10 @@
-import { resolveSetlistStatus } from '@domain/setlist-vote.core';
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import {
   refuseUnseenChange,
   type SeenValues,
 } from '@borso/shared/persistence/database/seen-change';
-
+import { claimSetlistWithin } from './setlists.repository';
 import { setlistEntryTable, setlistTable, setlistVoteTable } from './setlists.schema';
 
 export interface VoteRow {
@@ -147,16 +146,7 @@ export async function updateVoteSettings(
   seen?: SeenValues,
 ): Promise<number> {
   return await getDatabase().transaction(async (executor) => {
-    const [stored] = await executor
-      .update(setlistTable)
-      .set({ name: sql`${setlistTable.name}` })
-      .where(eq(setlistTable.id, setlistId))
-      .returning({ status: setlistTable.status, targetSongCount: setlistTable.targetSongCount });
-    refuseUnseenChange(
-      seen,
-      settings,
-      stored === undefined ? {} : { ...stored, status: resolveSetlistStatus(stored.status) },
-    );
+    refuseUnseenChange(seen, settings, (await claimSetlistWithin(executor, setlistId)) ?? {});
     const updated = await executor
       .update(setlistTable)
       .set(settings)

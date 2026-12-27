@@ -1,5 +1,5 @@
 import {
-  type NamedLineupInput,
+  type NamedLineup,
   readLineupNames,
   resolveNamedLineupOrRefuse,
 } from '../instruments/instruments.service';
@@ -211,7 +211,7 @@ export function listIds(rows: readonly { readonly id: string }[]): string[] {
 
 export async function buildEntryUpdate(
   changes: Omit<SetlistEntryPersistedUpdate, 'lineupOverride' | 'songId'>,
-  lineupOverride: NamedLineupInput | null | undefined,
+  lineupOverride: NamedLineup | null | undefined,
 ): Promise<SetlistEntryPersistedUpdate> {
   if (lineupOverride === undefined) return changes;
   if (lineupOverride === null) return { ...changes, lineupOverride: null };

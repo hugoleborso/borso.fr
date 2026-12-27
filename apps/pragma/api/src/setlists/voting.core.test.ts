@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   listClosingConflicts,
+  readVoteSettingsSeen,
   selectLastScoredAt,
   selectScoreWriteIntent,
   selectWriteOutcome,
@@ -17,6 +18,21 @@ describe('voting.core write decisions', () => {
   it('reads an update that touched no row as a missing setlist', () => {
     expect(selectWriteOutcome(0)).toBe('missing');
     expect(selectWriteOutcome(1)).toBe('written');
+  });
+});
+
+describe('readVoteSettingsSeen', () => {
+  it('reads a state seen as none as closed, and keeps the rest of what was seen', () => {
+    expect(readVoteSettingsSeen({ status: null, targetSongCount: 12 })).toEqual({
+      status: 'locked',
+      targetSongCount: 12,
+    });
+  });
+
+  it('keeps as it was a state that was named, and a change that names none', () => {
+    expect(readVoteSettingsSeen({ status: 'voting' })).toEqual({ status: 'voting' });
+    expect(readVoteSettingsSeen({ targetSongCount: 12 })).toEqual({ targetSongCount: 12 });
+    expect(readVoteSettingsSeen(undefined)).toBeUndefined();
   });
 });
 

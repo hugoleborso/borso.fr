@@ -6,6 +6,11 @@ import {
   type SeenValues,
 } from '@borso/shared/persistence/database/seen-change';
 import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
+import {
+  resolveSetlistStatus,
+  SETLIST_LOCKED,
+  type SetlistStatus,
+} from '@domain/setlist-vote.core';
 import { selectAudienceChoiceSetlistId, selectNextLinkPosition } from './setlists.core';
 import {
   AUDIENCE_CHOICE_SETLIST_KIND,
@@ -22,14 +27,19 @@ const SETLIST_PROJECTION = {
   id: setlistTable.id,
   name: setlistTable.name,
   kind: setlistTable.kind,
-  status: setlistTable.status,
+  status: sql<SetlistStatus>`coalesce(${setlistTable.status}, ${SETLIST_LOCKED})`.mapWith(
+    resolveSetlistStatus,
+  ),
   targetSongCount: setlistTable.targetSongCount,
   spotifyPlaylistId: setlistTable.spotifyPlaylistId,
   spotifyPlaylistAccountId: setlistTable.spotifyPlaylistAccountId,
   spotifyPlaylistExportedAt: setlistTable.spotifyPlaylistExportedAt,
 } as const;
 
-export type SetlistRow = Pick<typeof setlistTable.$inferSelect, keyof typeof SETLIST_PROJECTION>;
+export type SetlistRow = Omit<
+  Pick<typeof setlistTable.$inferSelect, keyof typeof SETLIST_PROJECTION>,
+  'status'
+> & { readonly status: SetlistStatus };
 
 // @FollowsBlueprint repository-owned-transaction
 export async function runInOneSetlistTransaction<Result>(

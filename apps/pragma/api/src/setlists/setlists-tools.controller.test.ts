@@ -374,6 +374,44 @@ describe('setlists tools (back-e2e)', () => {
     ]);
   });
 
+  it('takes the line-up of an entry as the assistant read it, two instruments and a member sitting out included', async () => {
+    const band = await prepareAssistantBand();
+    const songId = await createSong(band, 'Creep');
+    await seedInstrument(band.hugo, { name: 'Guitare', family: 'harmonic' });
+    await seedInstrument(band.hugo, { name: 'Chant', family: 'vocal' });
+    await callTool(band.assistant, 'save_song', {
+      song: songId,
+      defaultLineup: { Léa: ['Guitare', 'Chant'], Hugo: null },
+    });
+    const setlistId = await createSetlist(band, { songs: ['Creep'] });
+    const lineupsSchema = z.object({
+      entries: z.array(z.object({ lineup: z.unknown(), lineupOverride: z.unknown().optional() })),
+    });
+    const read = async () =>
+      lineupsSchema.parse(
+        (await callTool(band.assistant, 'get_setlist', { setlist: setlistId })).body,
+      ).entries[0];
+    const change = async (lineupOverride: object | null) =>
+      await callTool(band.assistant, 'update_setlist_entry', {
+        setlist: setlistId,
+        entry: songId,
+        lineupOverride,
+        seen: { lineupOverride: (await read())?.lineupOverride ?? null },
+      });
+
+    expect(await read()).toEqual({
+      lineup: { Léa: ['Guitare', 'Chant'], Hugo: [] },
+    });
+    const first = await change({ Léa: ['Chant', 'Guitare'], Hugo: null });
+    const second = await change({ Hugo: 'Chant' });
+
+    expect([first.isError, second.isError]).toEqual([false, false]);
+    expect(await read()).toEqual({
+      lineup: { Léa: ['Guitare', 'Chant'], Hugo: 'Chant' },
+      lineupOverride: { Hugo: 'Chant' },
+    });
+  });
+
   it('adds a break after a song by title, reads it back in place, renames it and removes it', async () => {
     const band = await prepareAssistantBand();
     await createSong(band, 'Creep');
