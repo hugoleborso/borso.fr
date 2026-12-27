@@ -324,6 +324,25 @@ describe('two organisers who change one edition', () => {
     release();
   });
 
+  it('moves to the next edition once the race of a list just read is finished', async () => {
+    vi.stubGlobal('confirm', () => true);
+    const live = { ...EDITION, status: 'live' } as const;
+    const next = { ...EDITION, slug: 'lepin-2028' };
+    server.edition = live;
+    queryClient.setQueryData(editionKeys.list(), { editions: [live, next] });
+    render(
+      <QueryClientProvider client={queryClient}>
+        <Panels />
+      </QueryClientProvider>,
+    );
+    answerNext({ edition: { ...live, status: 'finished' } });
+    await userEvent.click(await screen.findByRole('button', { name: french.admin.finish.action }));
+    await untilSent(1);
+    await waitFor(() => {
+      expect(queryClient.getQueryData(editionKeys.current())).toEqual({ edition: next });
+    });
+  });
+
   it('shows the edition started when it started while its change was typed', async () => {
     await openPanels();
     await retype(setup.name, 'Mine');
