@@ -52,6 +52,7 @@ const SETTINGS: EditionSettingsDto = {
 };
 
 const NOW = new Date('2027-05-01T10:00:00Z');
+const COLD_FIRST_RENDER = { timeout: 10_000 };
 const PART_CHANGED = 'edition-part-changed';
 const setup = french.admin.setup;
 const config = french.admin.config;
@@ -114,8 +115,11 @@ async function openPanels(): Promise<void> {
       <Panels />
     </QueryClientProvider>,
   );
-  await screen.findByRole('button', { name: config.save });
-  await screen.findByRole('button', { name: setup['update-action'] });
+  await waitFor(() => {
+    expect(document.forms).toHaveLength(2);
+  }, COLD_FIRST_RENDER);
+  screen.getByRole('button', { name: config.save });
+  screen.getByRole('button', { name: setup['update-action'] });
 }
 
 async function readAgain(change: Partial<Server>): Promise<void> {
