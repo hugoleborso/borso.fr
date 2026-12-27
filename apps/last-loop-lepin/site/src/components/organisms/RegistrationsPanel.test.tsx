@@ -2,9 +2,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { i18next } from '../../i18n/i18n';
 import type { AdminRegistrationRowDto, RaceEditionDto } from '../../lib/race.types';
+import type { AdminErrorMessage } from './admin-errors.core';
 
 const EDITION: RaceEditionDto = {
   slug: 'lepin-2027',
@@ -44,12 +46,28 @@ const ROW: AdminRegistrationRowDto = {
   bibLabel: '1',
 };
 
+const runAction = vi.fn();
+
 vi.mock('../../lib/queries/registration.queries', () => ({
   useAdminRegistrations: () => ({ data: { registrations: [ROW] }, isSuccess: true }),
-  useAdminRegistrationAction: () => ({ mutate: vi.fn(), isPending: false }),
+  useAdminRegistrationAction: () => ({ mutateAsync: runAction, isPending: false }),
 }));
 
 const { RegistrationsPanel } = await import('./RegistrationsPanel');
+
+function OrganiserPage() {
+  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
+  return (
+    <QueryClientProvider client={new QueryClient()}>
+      <RegistrationsPanel
+        edition={EDITION}
+        locale="fr"
+        failure={failure}
+        onFailureChange={setFailure}
+      />
+    </QueryClientProvider>
+  );
+}
 
 // @FollowsBlueprint test-component-render
 describe('RegistrationsPanel', () => {
@@ -83,5 +101,20 @@ describe('RegistrationsPanel', () => {
     expect(screen.getByRole('list').querySelector('input')).toBeNull();
     await userEvent.click(within(sheet).getByRole('button', { name: 'Fermer' }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('says that a refund was not marked, until the next try', async () => {
+    vi.spyOn(globalThis, 'confirm').mockReturnValue(true);
+    runAction.mockRejectedValueOnce(new TypeError('Failed to fetch'));
+    render(<OrganiserPage />);
+    const refund = screen.getByRole('button', { name: 'Marquer remboursé' });
+    await userEvent.click(refund);
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Une erreur est survenue. Réessaie.',
+    );
+    runAction.mockResolvedValueOnce(undefined);
+    await userEvent.click(refund);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(runAction).toHaveBeenCalledTimes(2);
   });
 });
