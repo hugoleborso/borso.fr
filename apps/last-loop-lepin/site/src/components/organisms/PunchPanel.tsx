@@ -14,7 +14,6 @@ import {
 import { useRegisterPunch, useVoidPunch } from '../../lib/queries/punches';
 import type { RaceEditionDto, RankedRunnerDto, RunnerDto, StationDto } from '../../lib/race.types';
 import { recordAnalyticsEvent } from '../../observability/sentry';
-import { ErrorText } from '../atoms/ErrorText';
 import { type FilterChip, FilterChips } from '../atoms/FilterChips';
 import { HeadlineTicket } from '../atoms/HeadlineTicket';
 import { Select } from '../atoms/Select';
@@ -43,7 +42,9 @@ import {
   selectRunnerBibText,
   withoutPendingPunch,
   withPendingPunch,
+  withPunchBack,
 } from './punch-panel.core';
+import { PunchModeSwitch } from './PunchModeSwitch';
 import { RaceOverBanner } from './RaceOverBanner';
 import { hasEditionEnded } from './spectator.core';
 
@@ -63,38 +64,31 @@ const TILE_CLASS_BY_TONE: Readonly<Record<PunchTileTone, string>> = {
   late: 'bg-bg-elev text-ink border-warn',
 };
 
-const MODE_BUTTON_CLASS =
-  'min-h-11 font-mono text-[12px] font-semibold uppercase tracking-[0.08em] transition-colors';
-
-const MODE_BUTTON_CLASS_BY_STATE = {
-  on: 'bg-ink text-paper',
-  off: 'bg-bg-elev text-ink',
-} as const;
-
-const PUNCH_MODES: readonly PunchMode[] = ['grid', 'keypad'];
-
-const MODE_LABEL_KEY = {
-  grid: 'admin.punch.mode-grid',
-  keypad: 'admin.punch.mode-keypad',
-} as const satisfies Readonly<Record<PunchMode, string>>;
-
 interface PunchPanelProps {
   readonly edition: RaceEditionDto;
   readonly ranked: readonly RankedRunnerDto[];
   readonly now: Date;
   readonly isFinishPrompted: boolean;
+  readonly isFailureShown: boolean;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 /**
  * @Blueprint organism-mutation-panel
  * @BlueprintName Organism Mutation Panel
  * @BlueprintUsage Use for a panel whose controls each fire a mutation and have to look applied before the server answers.
- * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then calls the mutation, and `onError` puts the overlay back with `withoutPendingPunch`, so the optimistic state is a value rather than an effect watching the request. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. The tiles themselves come from `listPunchTiles`, a pure projection over the standings, the clock and the overlay.
+ * @BlueprintDescription Each tile's click handler writes an immutable overlay through `withPendingPunch` and then awaits `mutateAsync`, whose refusal puts the overlay back with `withoutPendingPunch` and reaches the page even once the panel is gone, so the optimistic state is a value rather than an effect watching the request. The overlay carries the loop it belongs to, so the next loop simply stops matching it and nothing has to clear it. The tiles themselves come from `listPunchTiles`, a pure projection over the standings, the clock and the overlay.
  */
-export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPanelProps) {
+export function PunchPanel({
+  edition,
+  ranked,
+  now,
+  isFinishPrompted,
+  isFailureShown,
+  onFailureChange,
+}: PunchPanelProps) {
   const { t } = useTranslation();
   const [overlay, setOverlay] = useState<PunchOverlay>(EMPTY_PUNCH_OVERLAY);
-  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
   const [mode, setMode] = useState<PunchMode>('grid');
   const [tileFilter, setTileFilter] = useState<PunchTileFilter>('to-punch');
   const [punchPlace, setPunchPlace] = useState<string>(FINISH_PLACE);
@@ -123,32 +117,41 @@ export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPane
         );
   const isPending = registerPunch.isPending || recordPassage.isPending;
   const punchedCount = countPunchedTiles(tiles);
+  const hasReadPassers = station === null || passages.data !== undefined;
+  const unread = t('common.empty-value');
   const tileFilterChips: readonly FilterChip<PunchTileFilter>[] = [
     {
       value: 'to-punch',
-      label: t('admin.punch.filter-to-punch', { total: tiles.length - punchedCount }),
+      label: t('admin.punch.filter-to-punch', {
+        total: hasReadPassers ? tiles.length - punchedCount : unread,
+      }),
       tone: 'alert',
     },
     {
       value: 'punched',
-      label: t('admin.punch.filter-punched', { total: punchedCount }),
+      label: t('admin.punch.filter-punched', { total: hasReadPassers ? punchedCount : unread }),
       tone: 'done',
     },
   ];
 
   function undoPending(runner: RunnerDto, error: unknown): void {
     setOverlay((current) => withoutPendingPunch(current, loopIndex, runner.slug));
-    setFailure(selectPunchError(error, runner.displayName));
+    onFailureChange(selectPunchError(error, runner.displayName));
   }
 
   function markRunner(runner: RunnerDto): void {
-    setFailure(null);
+    onFailureChange(null);
     setOverlay((current) => withPendingPunch(current, loopIndex, runner.slug));
     if (station !== null) {
-      recordPassage.mutate(
-        { editionSlug: edition.slug, runnerSlug: runner.slug, loopIndex, stationId: station.id },
-        {
-          onSuccess: () => {
+      void recordPassage
+        .mutateAsync({
+          editionSlug: edition.slug,
+          runnerSlug: runner.slug,
+          loopIndex,
+          stationId: station.id,
+        })
+        .then(
+          () => {
             setLastMark({
               kind: 'passage',
               stationId: station.id,
@@ -157,49 +160,50 @@ export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPane
               loopIndex,
             });
           },
-          onError: (error: unknown) => {
+          (error: unknown) => {
             undoPending(runner, error);
           },
-        },
-      );
+        );
       return;
     }
-    registerPunch.mutate(
-      { editionSlug: edition.slug, runnerSlug: runner.slug },
-      {
-        onSuccess: (body: unknown) => {
-          recordAnalyticsEvent('loop_punched', {
-            editionSlug: edition.slug,
-            runnerSlug: runner.slug,
-          });
-          const punchId = readPunchId(body);
-          if (punchId === null) return;
-          setLastMark({
-            kind: 'punch',
-            punchId,
-            runnerSlug: runner.slug,
-            label: describeRunnerForPunch(runner),
-            loopIndex,
-          });
-        },
-        onError: (error: unknown) => {
-          undoPending(runner, error);
-        },
+    void registerPunch.mutateAsync({ editionSlug: edition.slug, runnerSlug: runner.slug }).then(
+      (body: unknown) => {
+        recordAnalyticsEvent('loop_punched', {
+          editionSlug: edition.slug,
+          runnerSlug: runner.slug,
+        });
+        const punchId = readPunchId(body);
+        if (punchId === null) return;
+        setLastMark({
+          kind: 'punch',
+          punchId,
+          runnerSlug: runner.slug,
+          label: describeRunnerForPunch(runner),
+          loopIndex,
+        });
+      },
+      (error: unknown) => {
+        undoPending(runner, error);
       },
     );
   }
 
   function undoLastMark(mark: LastMark): void {
+    onFailureChange(null);
     setLastMark(null);
     setOverlay((current) => withoutPendingPunch(current, mark.loopIndex, mark.runnerSlug));
     const onError = (error: unknown) => {
-      setFailure(selectPunchError(error, mark.label));
+      const refusal = selectPunchError(error, mark.label);
+      onFailureChange(refusal);
+      if (refusal.key === 'admin.punch.punch-gone') return;
+      setLastMark((current) => current ?? mark);
+      setOverlay((current) => withPunchBack(current, mark.loopIndex, mark.runnerSlug));
     };
     const requests = buildUndoRequests(mark, edition.slug);
     for (const variables of listPresent(requests.voidPunch))
-      voidPunch.mutate(variables, { onError });
+      voidPunch.mutateAsync(variables).catch(onError);
     for (const variables of listPresent(requests.deletePassage)) {
-      deletePassage.mutate(variables, { onError });
+      deletePassage.mutateAsync(variables).catch(onError);
     }
   }
 
@@ -230,10 +234,10 @@ export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPane
         stubLabel={t('admin.punch.ticket.top-label')}
         stubValue={t('admin.punch.ticket.top-minutes', { minutes: clock.minutesToNextTop })}
         stubNote={t('admin.punch.ticket.punched', {
-          punched: punchedCount,
+          punched: hasReadPassers ? punchedCount : unread,
           runners: tiles.length,
         })}
-        isTight={isFinishPrompted || failure !== null}
+        isTight={isFinishPrompted || isFailureShown}
       />
       <div className="grid shrink-0 auto-cols-fr grid-flow-col gap-1.5">
         <Show when={stations.length > 0}>
@@ -250,28 +254,8 @@ export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPane
             />
           </label>
         </Show>
-        <div className="grid grid-cols-2 border-2 border-ink">
-          {PUNCH_MODES.map((candidate) => (
-            <button
-              type="button"
-              key={candidate}
-              aria-pressed={mode === candidate}
-              className={clsx(
-                MODE_BUTTON_CLASS,
-                MODE_BUTTON_CLASS_BY_STATE[mode === candidate ? 'on' : 'off'],
-              )}
-              onClick={() => {
-                setMode(candidate);
-              }}
-            >
-              {t(MODE_LABEL_KEY[candidate])}
-            </button>
-          ))}
-        </div>
+        <PunchModeSwitch mode={mode} onModeChange={setMode} />
       </div>
-      <Show when={failure !== null}>
-        <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
-      </Show>
       <Show when={tiles.length === 0 && !isFinishPrompted}>
         <div className="text-ink-3">{t('admin.punch.nobody')}</div>
       </Show>
@@ -314,6 +298,7 @@ export function PunchPanel({ edition, ranked, now, isFinishPrompted }: PunchPane
         <BibKeypad
           tiles={tiles}
           isPending={isPending}
+          isTight={isFailureShown}
           onPunch={markRunner}
           lastMark={lastMarkBar}
         />

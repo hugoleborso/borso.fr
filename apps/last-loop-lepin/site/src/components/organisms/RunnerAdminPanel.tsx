@@ -1,4 +1,4 @@
-import { PHOTO_CONTENT_TYPES } from '@domain/runner-limits.core';
+import { MAXIMUM_RUNNER_NAME_LENGTH, PHOTO_CONTENT_TYPES } from '@domain/runner-limits.core';
 import { useForm } from '@tanstack/react-form';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,9 +6,9 @@ import { selectLabel } from '../../lib/label.utils';
 import { formatBibLabel } from '../../lib/formatters.utils';
 import { useCreateRunner, useRunnerRoster } from '../../lib/queries/runners';
 import type { RaceEditionDto } from '../../lib/race.types';
+import { WhenRead } from '../molecules/WhenRead';
 import { Button } from '../atoms/Button';
 import { Card } from '../atoms/Card';
-import { ErrorText } from '../atoms/ErrorText';
 import { FileInput } from '../atoms/FileInput';
 import { Label } from '../atoms/Label';
 import { Show } from '../atoms/Show';
@@ -33,10 +33,11 @@ const BIB_FIELD_STYLE = { width: 80 } as const;
 
 interface RunnerAdminPanelProps {
   readonly edition: RaceEditionDto;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-form
-export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
+export function RunnerAdminPanel({ edition, onFailureChange }: RunnerAdminPanelProps) {
   const { t } = useTranslation();
   const roster = useRunnerRoster(edition.slug);
   const createRunner = useCreateRunner();
@@ -44,7 +45,6 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
   const [view, setView] = useState<'list' | 'add'>('list');
   const [photoFieldKey, setPhotoFieldKey] = useState(0);
   const [photoFile, setPhotoFile] = useState<File | null>(null);
-  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
 
   function emptyPhotoField(): void {
     setPhotoFile(null);
@@ -55,7 +55,7 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
     defaultValues: RUNNER_FORM_DEFAULTS,
     validators: { onChange: runnerFormValuesSchema },
     onSubmit: async ({ value, formApi }) => {
-      setFailure(null);
+      onFailureChange(null);
       const slug = slugifyRunnerName(value.displayName);
       try {
         const photoKey = await photoUpload.uploadPhoto(slug, photoFile);
@@ -69,7 +69,7 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
         emptyPhotoField();
         formApi.reset();
       } catch (error: unknown) {
-        setFailure(selectRunnerCreateError(error));
+        onFailureChange(selectRunnerCreateError(error));
       }
     },
   });
@@ -85,7 +85,12 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
       <SegmentedChoice
         label={t('admin.tab.runners')}
         options={[
-          { value: 'list', label: t('admin.runners.segment-list', { total: runners.length }) },
+          {
+            value: 'list',
+            label: t('admin.runners.segment-list', {
+              total: roster.data === undefined ? t('common.empty-value') : runners.length,
+            }),
+          },
           { value: 'add', label: t('admin.runners.add') },
         ]}
         selected={view}
@@ -107,6 +112,7 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
               <form.Field name="displayName">
                 {(field) => (
                   <FormField
+                    maximumLength={MAXIMUM_RUNNER_NAME_LENGTH}
                     id={NAME_FIELD_ID}
                     label={t('admin.runners.name')}
                     value={field.state.value}
@@ -152,14 +158,13 @@ export function RunnerAdminPanel({ edition }: RunnerAdminPanelProps) {
                 </Button>
               </div>
             </div>
-            <Show when={failure !== null}>
-              <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
-            </Show>
           </form>
         </Card>
       </Show>
       <Show when={isEmptyListShown}>
-        <p className="m-0 text-ink-3">{t('admin.runners.empty')}</p>
+        <WhenRead isRead={roster.data !== undefined}>
+          <p className="m-0 text-ink-3">{t('admin.runners.empty')}</p>
+        </WhenRead>
       </Show>
       <Show when={isListShown && runners.length > 0}>
         <ul

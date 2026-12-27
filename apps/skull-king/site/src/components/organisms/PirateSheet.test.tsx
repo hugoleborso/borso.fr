@@ -18,6 +18,7 @@ function showSheet(onChange = vi.fn()): void {
   stage.show(
     <PirateSheet
       player={player}
+      failureCode={null}
       onChange={onChange}
       onRemove={vi.fn()}
       onClaim={null}

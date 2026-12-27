@@ -13,6 +13,7 @@ import {
   selectStanding,
 } from '../../routes/runner-profile.core';
 import { Show } from '../atoms/Show';
+import { WhenRead } from '../molecules/WhenRead';
 import { buildRunnerFocus, type LoopFinish, type RunnerFocusInputs } from './runner-focus.core';
 import { StationTimeline } from './StationTimeline';
 
@@ -49,6 +50,7 @@ interface RunnerStandingPanelProps {
   readonly passages: readonly StationPassageDto[];
   readonly loopFinishes: readonly LoopFinish[];
   readonly nowMs: number;
+  readonly isPositionRead: boolean;
 }
 
 // @FollowsBlueprint organism-presentational
@@ -62,6 +64,7 @@ export function RunnerStandingPanel({
   passages,
   loopFinishes,
   nowMs,
+  isPositionRead,
 }: RunnerStandingPanelProps) {
   const { t } = useTranslation();
   const standing = selectStanding(entry.status, isRaceOver);
@@ -104,7 +107,9 @@ export function RunnerStandingPanel({
               className="flex flex-col gap-3 short:gap-1.5 border-2 border-ink bg-card px-4 py-3 short:py-1.5"
             >
               <h2 className={SECTION_LABEL_CLASS}>{t('runner-profile.position')}</h2>
-              <StationTimeline nodes={focus.nodes} loopIndex={focus.loopIndex} />
+              <WhenRead isRead={isPositionRead}>
+                <StationTimeline nodes={focus.nodes} loopIndex={focus.loopIndex} />
+              </WhenRead>
             </section>
           );
         })}

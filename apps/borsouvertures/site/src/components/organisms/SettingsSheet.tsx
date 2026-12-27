@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/atoms/Button';
+import { FailureMessage } from '@/components/atoms/FailureMessage';
 import { Modal } from '@/components/atoms/Modal';
 import { SectionTabs } from '@/components/atoms/SectionTabs';
 import { TabPanel } from '@/components/atoms/TabPanel';
@@ -42,7 +43,7 @@ const SECTION_CLASS =
   'flex flex-col gap-5 short:gap-2 sideways:grid sideways:grid-cols-2 sideways:gap-x-8 sideways:gap-y-3';
 
 const GENERAL_CLASS =
-  'flex flex-1 flex-col justify-between gap-1.5 sideways:grid sideways:grid-cols-2 sideways:gap-x-8 sideways:gap-y-3';
+  'flex flex-1 flex-col justify-between gap-1.5 sideways:grid sideways:grid-cols-2 sideways:gap-x-3 sideways:gap-y-1.5';
 
 interface GeneralSettingsProps {
   onSignIn: () => void;
@@ -75,7 +76,7 @@ function GeneralSettings({ onSignIn, onLeave }: GeneralSettingsProps) {
         onLabel={t('top-bar.move-sound.on')}
         onToggle={setMoveSoundOn}
       />
-      <div className="flex flex-wrap items-center gap-3 pt-4 short:pt-3 border-t border-rule sideways:pt-0 sideways:border-t-0">
+      <div className="flex flex-wrap items-center gap-3 pt-4 short:pt-3 border-t border-rule sideways:col-span-2 sideways:pt-1 sideways:border-t-0">
         <Button
           label={t('credits.link')}
           onActivate={() => {
@@ -90,6 +91,7 @@ function GeneralSettings({ onSignIn, onLeave }: GeneralSettingsProps) {
             signOut.mutate();
           }}
         />
+        {signOut.isError ? <FailureMessage message={t('account.refusal.unavailable')} /> : null}
       </div>
     </div>
   );

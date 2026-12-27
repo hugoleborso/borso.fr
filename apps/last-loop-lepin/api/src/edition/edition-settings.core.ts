@@ -1,3 +1,9 @@
+import {
+  type ChangedSettingsPart,
+  type Merge,
+  mergeSettings,
+  type SettingsParts,
+} from '@domain/edition-merge.core';
 import type { SeatCounts } from '@domain/seat-allocation.core';
 
 export interface Station {
@@ -94,4 +100,39 @@ export function selectSeatCounts(settings: EditionSettings): SeatCounts {
 
 export function isShotgunOpen(settings: EditionSettings, now: Date): boolean {
   return settings.shotgunOpensAt !== null && settings.shotgunOpensAt.getTime() <= now.getTime();
+}
+
+export type SettingsFields = Omit<
+  EditionSettings,
+  'editionSlug' | 'organiserEmails' | 'stations' | 'updatedAt' | 'updatedByAccountId'
+>;
+
+export type EditionSettingsParts = SettingsParts<SettingsFields>;
+export type ChangedPart = ChangedSettingsPart<keyof SettingsFields>;
+
+function readSavedParts(saved: EditionSettings, seen: EditionSettingsParts): EditionSettingsParts {
+  const relayPriceCents =
+    seen.fields.relayPriceCents === null ? saved.relayPriceCents : selectRelayPriceCents(saved);
+  return {
+    fields: { ...saved, relayPriceCents },
+    stations: saved.stations,
+    organiserEmails: saved.organiserEmails,
+  };
+}
+
+export function mergeEditionSettings(
+  seen: EditionSettingsParts,
+  wanted: EditionSettingsParts,
+  saved: EditionSettings,
+): Merge<EditionSettings, ChangedPart> {
+  const { merged, conflicts } = mergeSettings({ seen, wanted, saved: readSavedParts(saved, seen) });
+  return {
+    merged: {
+      ...saved,
+      ...merged.fields,
+      stations: merged.stations,
+      organiserEmails: merged.organiserEmails,
+    },
+    conflicts,
+  };
 }

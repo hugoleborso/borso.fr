@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   formatElevationMetres,
@@ -11,8 +10,6 @@ import { useTransitionEditionStatus } from '../../lib/queries/editions';
 import type { RaceEditionDto } from '../../lib/race.types';
 import { Button } from '../atoms/Button';
 import { Card, CardBody } from '../atoms/Card';
-import { ErrorText } from '../atoms/ErrorText';
-import { Show } from '../atoms/Show';
 import { CardHeader } from '../atoms/CardHeader';
 import { type AdminErrorMessage, selectEditionWriteError } from './admin-errors.core';
 import { type EditionStatusTransition, selectNextTransition } from './edition-form.core';
@@ -38,27 +35,22 @@ const ACTION_KEY_BY_TRANSITION = {
 interface StartedEditionCardProps {
   readonly edition: RaceEditionDto;
   readonly locale: string;
+  readonly onFailureChange: (failure: AdminErrorMessage | null) => void;
 }
 
 // @FollowsBlueprint organism-mutation-panel
-export function StartedEditionCard({ edition, locale }: StartedEditionCardProps) {
+export function StartedEditionCard({ edition, locale, onFailureChange }: StartedEditionCardProps) {
   const { t } = useTranslation();
-  const [failure, setFailure] = useState<AdminErrorMessage | null>(null);
-  const transition = useTransitionEditionStatus();
+  const transition = useTransitionEditionStatus((error) => {
+    onFailureChange(selectEditionWriteError(error));
+  });
   const nextStatus: EditionStatusTransition = selectNextTransition(edition);
 
   function applyTransition(): void {
     const isConfirmed = globalThis.confirm(t(CONFIRM_KEY_BY_TRANSITION[nextStatus]));
-    setFailure(null);
+    onFailureChange(null);
     for (const slug of listWhen(isConfirmed, edition.slug)) {
-      transition.mutate(
-        { slug, status: nextStatus },
-        {
-          onError: (error: unknown) => {
-            setFailure(selectEditionWriteError(error));
-          },
-        },
-      );
+      transition.mutate({ slug, status: nextStatus });
     }
   }
 
@@ -91,9 +83,6 @@ export function StartedEditionCard({ edition, locale }: StartedEditionCardProps)
             sunset: formatTimeOfDay(new Date(edition.sunsetAt), locale),
           })}
         </div>
-        <Show when={failure !== null}>
-          <ErrorText>{t(failure?.key ?? 'common.error-detail', failure?.parameters)}</ErrorText>
-        </Show>
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="primary" onClick={applyTransition} disabled={transition.isPending}>
             {t(

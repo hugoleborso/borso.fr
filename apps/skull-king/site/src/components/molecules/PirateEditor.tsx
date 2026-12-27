@@ -36,7 +36,9 @@ export function PirateEditor({ avatar, onChange }: PirateEditorProps) {
             >
               ‹
             </Button>
-            <span className="min-w-0 text-center text-xs font-semibold text-muted">{partName}</span>
+            <span className="min-w-0 text-center text-xs font-semibold text-muted narrow:text-[0.6875rem]">
+              {partName}
+            </span>
             <Button
               variant="raised"
               size="stepSquare"

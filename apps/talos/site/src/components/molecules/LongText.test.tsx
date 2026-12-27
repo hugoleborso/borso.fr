@@ -47,6 +47,11 @@ describe('LongText', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  it('stacks the viewer in a column, so a failure message takes its own room above the text', () => {
+    fireEvent.click(renderText(500));
+    expect(screen.getByRole('dialog').className).toMatch(/\bopen:flex flex-col\b/u);
+  });
+
   it('gives the first focus to the text, so the close button opens without a ring', () => {
     fireEvent.click(renderText(500));
     const focused = document.querySelector('dialog [autofocus]');

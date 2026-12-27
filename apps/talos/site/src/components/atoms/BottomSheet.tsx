@@ -17,10 +17,10 @@ const DIALOG_CLASS_NAME =
   'fixed inset-0 m-0 p-0 w-full max-w-none h-dvh max-h-none open:flex flex-col overflow-y-auto bg-transparent text-ink backdrop:bg-transparent';
 
 const SHEET_CLASS_NAME =
-  'relative flex flex-col shrink-0 w-full max-w-[560px] mt-auto mx-auto rounded-t-lg bg-surface-raised shadow-2 px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]';
+  'relative flex flex-col w-full max-w-[560px] mt-auto mx-auto rounded-t-lg bg-surface-raised shadow-2 px-4 pt-2 pb-[max(16px,env(safe-area-inset-bottom))]';
 
 const HEIGHT_CLASS_NAME = {
-  content: 'max-h-[85dvh] short:max-h-[92dvh]',
+  content: 'min-h-0 max-h-[85dvh] short:max-h-[92dvh]',
   full: 'h-[85dvh] short:h-[92dvh] min-h-[27rem]',
 } as const;
 

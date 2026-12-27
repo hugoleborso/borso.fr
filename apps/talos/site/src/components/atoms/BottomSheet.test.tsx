@@ -60,9 +60,23 @@ describe('BottomSheet', () => {
     const dialog = screen.getByRole('dialog');
     const sheet = dialog.querySelector('.h-\\[85dvh\\]');
     expect(sheet?.className).toMatch(/\bmin-h-\[\d+rem\]/u);
-    expect(sheet?.classList.contains('shrink-0')).toBe(true);
     expect(sheet?.classList.contains('absolute')).toBe(false);
     expect(dialog.classList.contains('overflow-y-auto')).toBe(true);
+  });
+
+  it('gives way to a message shown above it, whichever height it takes', () => {
+    const { dialog } = renderSheet();
+    const contentSheet = dialog.querySelector('.max-h-\\[85dvh\\]');
+    expect(contentSheet?.classList.contains('min-h-0')).toBe(true);
+    expect(contentSheet?.classList.contains('shrink-0')).toBe(false);
+    cleanup();
+    render(
+      <BottomSheet title="Un correctif" closeLabel="Fermer" height="full" onClose={vi.fn()}>
+        <p>Un mot</p>
+      </BottomSheet>,
+    );
+    const fullSheet = screen.getByRole('dialog').querySelector('.h-\\[85dvh\\]');
+    expect(fullSheet?.classList.contains('shrink-0')).toBe(false);
   });
 
   it('closes on its close button', async () => {

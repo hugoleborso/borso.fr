@@ -15,6 +15,7 @@ import {
 } from '../game-cache.core';
 import type { EntryEdit, GameEdit, PlayerEdit, RoundEdit } from '../game-edits.core';
 import { selectLatestEntry } from '../game-scores.core';
+import type { TablePlace } from '../table-place.core';
 import type { GameEntry, GameView } from '../game-view.core';
 import { type RosterPlayer, selectSeatsToCreate } from '../roster.core';
 
@@ -189,10 +190,14 @@ export interface PhaseMove {
   readonly phase: RoundPhase;
 }
 
+export interface TableMove extends PhaseMove {
+  readonly from: TablePlace;
+}
+
 export function useMovePhase(joinCode: string) {
   return useOptimisticGameWrite(
     joinCode,
-    (move: PhaseMove) => ({ kind: 'phase', round: move.round, phase: move.phase }),
+    (move: TableMove) => ({ kind: 'phase', round: move.round, phase: move.phase }),
     async (move) => {
       const response = await api.api.games[':code'].phase.$put({
         param: { code: joinCode },

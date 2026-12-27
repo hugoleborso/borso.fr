@@ -774,6 +774,28 @@ describe('screens-fit', () => {
     expect(await readCaptionClass(LONGER_NAME)).toContain('font-display');
   });
 
+  it('5. breaks a name of one long word in the feed, and keeps it off the lines of the follow sheet', async () => {
+    const name = 'W'.repeat(120);
+    open('/', {
+      edition: LIVE_EDITION,
+      ranked: nameAlice(name),
+      loopFinishes: [
+        {
+          runnerSlug: 'alice',
+          loopIndex: 1,
+          finishedAt: fromNow(-0.6),
+        },
+      ],
+    });
+    await tap('tab', 'Fil');
+    const inFeed = await screen.findByText(name, { selector: 'ol b' });
+    expect(inFeed.parentElement?.className).toContain('break-words');
+    await tap('tab', 'Coureurs');
+    await tap('button', french.follow.sheet.open);
+    const row = await screen.findByRole('button', { name: `Voir ${name} sur la carte` });
+    expect(row.className).toMatch(/(^|\s)min-h-14\s.*\spy-1\.5(\s|$)/);
+  });
+
   it('5. draws no list where no runner, team or event is found', async () => {
     open('/', {
       edition: LIVE_EDITION,

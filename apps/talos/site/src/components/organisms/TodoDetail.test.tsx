@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { TodoListName } from '@domain/todo-list.core';
+import { fireEvent, screen } from '@testing-library/react';
 import { act } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -173,6 +174,25 @@ describe('the detail of a todo', () => {
     expect(date?.className).toContain('w-full');
     expect(buttons?.contains(date)).toBe(false);
     expect(buttons?.textContent).toBe('AnnulerEnregistrer');
+  });
+
+  it('gives back the text of an edit the network refused', async () => {
+    stub = stubFetch(async (request) => {
+      if (request.method === 'PATCH') throw new TypeError('Failed to fetch');
+      const isList = new URL(request.url).pathname === '/api/todos';
+      return isList
+        ? jsonResponse({ items: [TODO] })
+        : jsonResponse({ error: 'Introuvable.' }, 404);
+    });
+    tree = mountDetail();
+    const mounted = tree;
+    await flushUntil(() => findButton(mounted, 'Modifier') !== undefined);
+    fireEvent.click(screen.getByRole('button', { name: 'Modifier' }));
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Envoyer le devis signé' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Enregistrer' }));
+    await flushUntil(() => screen.queryByRole('alert') !== null);
+    await flushUntil(() => screen.queryByRole('textbox') !== null);
+    expect(screen.getByRole<HTMLInputElement>('textbox').value).toBe('Envoyer le devis signé');
   });
 
   it('deletes the todo, goes back, and restores it in place from the toast', async () => {

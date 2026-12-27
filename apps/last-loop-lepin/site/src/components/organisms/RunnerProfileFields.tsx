@@ -1,3 +1,8 @@
+import {
+  MAXIMUM_CONTACT_NAME_LENGTH,
+  MAXIMUM_LICENCE_LENGTH,
+  MAXIMUM_PHONE_LENGTH,
+} from '@domain/registration-limits.core';
 import { useTranslation } from 'react-i18next';
 import { Show } from '../atoms/Show';
 import { DatePickerField } from '../molecules/DatePickerField';
@@ -35,6 +40,7 @@ export function RunnerProfileFields({
         }}
       />
       <FormField
+        maximumLength={MAXIMUM_PHONE_LENGTH}
         id={`${idPrefix}-phone`}
         label={t('profile.phone')}
         type="tel"
@@ -45,6 +51,7 @@ export function RunnerProfileFields({
         }}
       />
       <FormField
+        maximumLength={MAXIMUM_CONTACT_NAME_LENGTH}
         id={`${idPrefix}-emergency-name`}
         label={t('profile.emergency-name')}
         required
@@ -54,6 +61,7 @@ export function RunnerProfileFields({
         }}
       />
       <FormField
+        maximumLength={MAXIMUM_PHONE_LENGTH}
         id={`${idPrefix}-emergency-phone`}
         label={t('profile.emergency-phone')}
         type="tel"
@@ -65,6 +73,7 @@ export function RunnerProfileFields({
       />
       <Show when={requiresLicenceOrPps}>
         <FormField
+          maximumLength={MAXIMUM_LICENCE_LENGTH}
           id={`${idPrefix}-licence`}
           label={t('profile.licence-or-pps')}
           required

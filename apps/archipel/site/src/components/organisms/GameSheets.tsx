@@ -2,6 +2,7 @@ import type { DevelopmentCardPlay } from '@domain/action.types';
 import type { ProgressCardKind, ProgressCardPlay } from '@domain/cities/cities.types';
 import type { SeatIndex } from '@domain/game-settings.types';
 import type { Reaction } from '@domain/views/live-message.types';
+import type { MutationStatus } from '@tanstack/react-query';
 import { ColourDisc } from '@site/components/atoms/ColourDisc';
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { SheetPanel } from '@site/components/atoms/SheetPanel';
@@ -45,7 +46,7 @@ interface GameSheetsProps {
   readonly bank: ReactNode;
   readonly shouldOfferResume: boolean;
   readonly timeAway: ReactNode;
-  readonly isResuming: boolean;
+  readonly resumeStatus: MutationStatus;
   readonly nameOf: (seat: SeatIndex) => string;
   readonly seatOf: (seat: SeatIndex) => LogSeat | null;
   readonly sentenceOf: (line: LogEntry) => string;
@@ -64,10 +65,12 @@ const RESUME_LOG_LINES = 4;
 // @FollowsBlueprint organism-presentational
 export function GameSheets(props: GameSheetsProps) {
   const { t } = useTranslation('game');
+  const { t: translateLobby } = useTranslation('lobby');
   const { sheet, ownPanel, ownPaint } = props;
   const close = () => props.onOpen(null);
   const isLogOpen = sheet === 'log';
   const isResumeShown = props.shouldOfferResume && !isLogOpen;
+  const hasResumeFailed = props.resumeStatus === 'error';
   const shown = props.shouldOfferResume ? null : sheet;
   const isDevelopmentOpen = shown === 'development';
   const isProgressOpen = shown === 'progress';
@@ -174,6 +177,11 @@ export function GameSheets(props: GameSheetsProps) {
               </li>
             ))}
           </ul>
+          {hasResumeFailed ? (
+            <p role="alert" className="text-no text-sm">
+              {translateLobby('failed')}
+            </p>
+          ) : null}
           <div className="flex gap-2">
             <IconButton
               concept="marker.log"
@@ -185,7 +193,7 @@ export function GameSheets(props: GameSheetsProps) {
               tone="go"
               size="wide"
               className="flex-1"
-              isDisabled={props.isResuming}
+              isDisabled={props.resumeStatus === 'pending'}
               onPress={props.onResume}
               label={t('resume.button')}
             >

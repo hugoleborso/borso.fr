@@ -7,7 +7,7 @@ const BAR_CLASS = 'flex items-center border-2 border-ink bg-ink font-mono font-s
 
 const BAR_CLASS_BY_SHAPE: Readonly<Record<UndoBarShape, string>> = {
   row: 'mt-auto shrink-0 gap-3 pl-4 pr-0.5 text-[13px]',
-  cell: 'min-w-0 flex-[4] gap-1.5 pl-2 text-[11px]',
+  cell: 'min-w-0 flex-[4] gap-1.5 pl-2 text-[11px] short:py-0',
 };
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {

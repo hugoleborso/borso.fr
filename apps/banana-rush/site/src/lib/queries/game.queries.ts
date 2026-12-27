@@ -1,6 +1,11 @@
 /** @Feature game */
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  type UseMutationOptions,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { api, ApiError } from '../api.client';
 import { readFailureCode } from '../api-failure.core';
 import type { BroadcastGame } from '../game-broadcast.core';
@@ -14,6 +19,11 @@ export const gameKeys = {
   all: ['game'] as const,
   detail: (joinCode: string) => [...gameKeys.all, joinCode] as const,
   rounds: (joinCode: string) => [...gameKeys.all, joinCode, 'rounds'] as const,
+  bid: (joinCode: string, roundNumber: number | null) =>
+    [...gameKeys.all, joinCode, 'bid', roundNumber] as const,
+  resolution: (joinCode: string, roundNumber: number | null) =>
+    [...gameKeys.all, joinCode, 'resolution', roundNumber] as const,
+  rematchSeat: (joinCode: string) => [...gameKeys.all, joinCode, 'rematch-seat'] as const,
   config: ['config'] as const,
 };
 
@@ -82,9 +92,11 @@ export function useGameRounds(joinCode: string) {
 function useGameWrite<TVariables>(
   joinCode: string,
   send: (variables: TVariables) => Promise<BroadcastGame>,
+  options: Pick<UseMutationOptions, 'mutationKey' | 'networkMode'> = {},
 ) {
   const queryClient = useQueryClient();
   return useMutation({
+    ...options,
     mutationFn: send,
     onSuccess: (game) => {
       queryClient.setQueryData(gameKeys.detail(joinCode), game);
@@ -143,28 +155,36 @@ export function useStartGame(joinCode: string, token: string) {
   });
 }
 
-export function usePlaceBid(joinCode: string, token: string) {
-  return useGameWrite(joinCode, async (amount: number) => {
-    const response = await api.api.games[':code'].bids.$post(
-      { param: { code: joinCode }, json: { amount } },
-      { headers: authorized(token) },
-    );
-    if (!response.ok) return await refuse(response);
-    const body = await response.json();
-    return body.game;
-  });
+export function usePlaceBid(joinCode: string, token: string, roundNumber: number | null) {
+  return useGameWrite(
+    joinCode,
+    async (amount: number) => {
+      const response = await api.api.games[':code'].bids.$post(
+        { param: { code: joinCode }, json: { amount } },
+        { headers: authorized(token) },
+      );
+      if (!response.ok) return await refuse(response);
+      const body = await response.json();
+      return body.game;
+    },
+    { mutationKey: gameKeys.bid(joinCode, roundNumber) },
+  );
 }
 
-export function useResolveRound(joinCode: string, token: string) {
-  return useGameWrite(joinCode, async () => {
-    const response = await api.api.games[':code'].resolve.$post(
-      { param: { code: joinCode } },
-      { headers: authorized(token) },
-    );
-    if (!response.ok) return await refuse(response);
-    const body = await response.json();
-    return body.game;
-  });
+export function useResolveRound(joinCode: string, token: string, roundNumber: number | null) {
+  return useGameWrite(
+    joinCode,
+    async () => {
+      const response = await api.api.games[':code'].resolve.$post(
+        { param: { code: joinCode } },
+        { headers: authorized(token) },
+      );
+      if (!response.ok) return await refuse(response);
+      const body = await response.json();
+      return body.game;
+    },
+    { mutationKey: gameKeys.resolution(joinCode, roundNumber), networkMode: 'online' },
+  );
 }
 
 export function useRematch(joinCode: string, token: string) {
@@ -188,6 +208,8 @@ export function useRematch(joinCode: string, token: string) {
 export function useClaimRematchSeat(joinCode: string, token: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: gameKeys.rematchSeat(joinCode),
+    networkMode: 'online',
     mutationFn: async () => {
       const response = await api.api.games[':code'].seat.$post(
         { param: { code: joinCode } },

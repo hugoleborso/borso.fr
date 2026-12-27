@@ -2,7 +2,8 @@ import { useState, useSyncExternalStore } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
 import { Button } from '../components/atoms/Button';
-import { Card, CardBody } from '../components/atoms/Card';
+import { RaceReadState } from '../components/molecules/RaceReadState';
+import { WhenRead } from '../components/molecules/WhenRead';
 import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
 import { CorrectionBanner } from '../components/molecules/CorrectionBanner';
@@ -16,10 +17,9 @@ import { EditionAnnouncement } from '../components/organisms/EditionAnnouncement
 import { FollowedRunnersStrip } from '../components/organisms/FollowedRunnersStrip';
 import { FollowSheet } from '../components/organisms/FollowSheet';
 import { buildLiveFeed } from '../components/organisms/live-feed.core';
-import { LiveFeed } from '../components/organisms/LiveFeed';
 import { LiveTabs } from '../components/organisms/LiveTabs';
 import { LiveTicker } from '../components/organisms/LiveTicker';
-import { PushAlertToggle } from '../components/organisms/PushAlertToggle';
+import { RaceFeedPanel } from '../components/organisms/RaceFeedPanel';
 import { RaceOverBanner } from '../components/organisms/RaceOverBanner';
 import {
   buildRunnerFocus,
@@ -89,6 +89,10 @@ export function SpectatorPage() {
 
   const ranked = standings.data?.standings.ranked ?? EMPTY_RANKED;
   const relayRanked = standings.data?.standings.relayRanked ?? EMPTY_RELAY_RANKED;
+  const areRunnersRead = standings.data !== undefined;
+  const isPositionRead = [events, passages, registrationSettings].every(
+    ({ data }) => data !== undefined,
+  );
   const everyEntry = [...ranked, ...relayRanked];
   const stations = registrationSettings.data?.registration.stations ?? EMPTY_STATIONS;
   const passageRows = passages.data?.passages ?? EMPTY_PASSAGES;
@@ -101,16 +105,11 @@ export function SpectatorPage() {
 
   return (
     <>
-      <Show when={currentEdition.isError}>
-        <div className="flex flex-col gap-4 p-4 sm:p-6">
-          <Card>
-            <CardBody className="font-mono text-[12px] text-danger">
-              {t('spectator.server-unreachable')}
-            </CardBody>
-          </Card>
-        </div>
-      </Show>
-      <Show when={isShowingAnnouncement(currentEdition.isSuccess, edition)}>
+      <RaceReadState
+        isReading={currentEdition.isPending}
+        hasFailed={currentEdition.isLoadingError}
+      />
+      <Show when={isShowingAnnouncement(currentEdition.data !== undefined, edition)}>
         <EditionAnnouncement
           edition={edition}
           settings={registrationSettings.data?.registration}
@@ -162,9 +161,11 @@ export function SpectatorPage() {
             />
             <LiveTicker
               size="tall"
-              loopIndex={currentLoopIndex(raceEdition, raceClockMs)}
+              loopIndex={
+                isOver && !areRunnersRead ? null : currentLoopIndex(raceEdition, raceClockMs)
+              }
               msUntilTop={projectNextLoopBoundaryMs(raceEdition, raceClockMs) - raceClockMs}
-              runnersInRace={countStandingRunners(ranked)}
+              runnersInRace={areRunnersRead ? countStandingRunners(ranked) : null}
               isRaceOver={isOver}
             />
             <Show when={toggleFollow.isError}>
@@ -183,6 +184,7 @@ export function SpectatorPage() {
                       stations={stations}
                       observedFractions={observedFractions}
                       onPickRunner={setChosenSlug}
+                      areRunnersRead={areRunnersRead}
                       footer={<CourseSummary edition={raceEdition} />}
                       runner={listPresent(focusedRunner).map((entry) => {
                         const isFollowing = followedSlugs.has(entry.runner.slug);
@@ -201,6 +203,7 @@ export function SpectatorPage() {
                             loopDistanceMetres={raceEdition.gpx.distanceMeters}
                             loopFraction={progress.get(entry.runner.slug) ?? null}
                             isRaceOver={isOver}
+                            isPositionRead={isPositionRead}
                             follow={{
                               isFollowing,
                               isPending: toggleFollow.isPending,
@@ -226,12 +229,13 @@ export function SpectatorPage() {
                   </>
                 ),
                 list: (
-                  <>
+                  <WhenRead isRead={areRunnersRead}>
                     <FollowedRunnersStrip
                       followed={listFollowedRunners(everyEntry, followedSlugs)}
                       focusedSlug={focusedRunner?.runner.slug ?? null}
                       onPick={setChosenSlug}
                       onOpenSheet={() => {
+                        if (toggleFollow.isError) toggleFollow.reset();
                         setIsFollowSheetOpen(true);
                       }}
                     />
@@ -248,15 +252,14 @@ export function SpectatorPage() {
                         onToggle: toggle,
                       }}
                     />
-                  </>
+                  </WhenRead>
                 ),
                 feed: (
-                  <>
-                    <div className="shrink-0 border-2 border-ink bg-forest p-3 text-paper">
-                      <PushAlertToggle scope="my-registration" />
-                    </div>
-                    <LiveFeed entries={feed} followedSlugs={followedSlugs} />
-                  </>
+                  <RaceFeedPanel
+                    entries={feed}
+                    followedSlugs={followedSlugs}
+                    isRead={areRunnersRead && isPositionRead}
+                  />
                 ),
               }}
             />
@@ -267,7 +270,7 @@ export function SpectatorPage() {
                 progressBySlug={progress}
                 loopDistanceMetres={raceEdition.gpx.distanceMeters}
                 followedSlugs={followedSlugs}
-                isFollowPending={toggleFollow.isPending}
+                followStatus={toggleFollow.status}
                 onToggleFollow={toggle}
                 onPick={(runnerSlug) => {
                   setChosenSlug(runnerSlug);

@@ -77,3 +77,9 @@ export function selectEditionNeedingFinish(
   if (!isRaceOverInPractice(totalRunners, runnersInRace)) return null;
   return edition;
 }
+
+const TABS_READING_STANDINGS: ReadonlySet<EditionPanelTab> = new Set(['punch', 'did-not-finish']);
+
+export function isPanelRead(tab: EditionPanelTab, areStandingsRead: boolean): boolean {
+  return areStandingsRead || !TABS_READING_STANDINGS.has(tab);
+}

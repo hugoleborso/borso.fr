@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFailureToast, selectToastDuration } from './toast.core';
+import { buildFailureToast, isFailureToast, selectToastDuration } from './toast.core';
 
 describe('selectToastDuration', () => {
   const undo = { label: 'Annuler', onAction: () => undefined };
@@ -17,6 +17,15 @@ describe('selectToastDuration', () => {
   it('keeps a failure on screen until the owner closes it', () => {
     expect(selectToastDuration({ tone: 'danger' })).toBeNull();
     expect(selectToastDuration({ tone: 'danger', action: undo })).toBeNull();
+  });
+});
+
+// @FollowsBlueprint test-pure-unit
+describe('isFailureToast', () => {
+  it('is true of a failure alone', () => {
+    expect(isFailureToast({ tone: 'danger' })).toBe(true);
+    expect(isFailureToast({ tone: 'neutral' })).toBe(false);
+    expect(isFailureToast(null)).toBe(false);
   });
 });
 

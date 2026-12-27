@@ -1,5 +1,6 @@
 import clsx from 'clsx';
 import { useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { formatHourMinute, formatLoopDuration } from '../../lib/formatters.utils';
 import { Show } from '../atoms/Show';
@@ -28,7 +29,7 @@ const FILTER_LABEL_KEY = {
   followed: 'live.feed.followed',
 } as const;
 
-function describeEntry(entry: LiveFeedEntry, translate: ReturnType<typeof useTranslation>['t']) {
+function describeEntry(entry: LiveFeedEntry, translate: TFunction) {
   const duration = formatLoopDuration(entry.durationMs);
   const descriptions: Readonly<Record<LiveFeedKind, readonly [string, string]>> = {
     passage: [entry.runnerName, translate('live.feed.passage', { station: entry.stationName })],

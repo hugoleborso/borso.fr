@@ -162,6 +162,9 @@ on `/login`. Once signed in, move through the application's own links and keep
 member no longer exists and the login screen reports wrong credentials. Seed
 once, before signing in. Five failed sign-ins trip a fifteen-minute rate limit;
 `POST /api/__test/rate-limits/reset` clears it on a preview.
+On `mois-des-darons` ten sign-ins in fifteen minutes trip it, successful ones
+included. The form then stays and every list reads as empty. Sign each member in
+once and keep the cookies, or seed again, which clears the count.
 
 **pragma serves a reload from its saved cache.** The site keeps every API
 answer in `localStorage` under `pragma.query-cache`, fresh for five minutes. A

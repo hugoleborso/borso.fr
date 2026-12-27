@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import '../i18n/i18n.setup';
@@ -27,7 +27,6 @@ const ANSWERS = {
     records: [],
   },
   'GET /api/members': { members: TEAM },
-  'GET /api/assistant-grants': { grants: [GRANT] },
   'PUT /api/members/m2/admin': { member: { ...TEAM[2], isAdmin: true } },
   'POST /api/members/m2/password': { password: 'k7mq2wxp9rtd' },
   'POST /api/photos/sign': { uploadUrl: 'http://bucket/portrait', objectKey: 'portraits/p1' },
@@ -43,9 +42,16 @@ interface Visit {
   readonly phase?: 'before' | 'running' | 'over';
   readonly view?: string;
   readonly refused?: string;
+  readonly grants?: readonly (typeof GRANT)[];
 }
 
-function visitMe({ member = ADMIN, phase = 'running', view, refused }: Visit = {}) {
+function visitMe({
+  member = ADMIN,
+  phase = 'running',
+  view,
+  refused,
+  grants = [GRANT],
+}: Visit = {}) {
   const calls: string[] = [];
   vi.stubGlobal(
     'fetch',
@@ -56,7 +62,10 @@ function visitMe({ member = ADMIN, phase = 'running', view, refused }: Visit = {
       );
       const call = `${request.method} ${new URL(request.url).pathname}`;
       calls.push(call);
-      const answer = new Map<string, unknown>(Object.entries(ANSWERS)).get(call);
+      const answer = new Map<string, unknown>([
+        ...Object.entries(ANSWERS),
+        ['GET /api/assistant-grants', { grants }],
+      ]).get(call);
       const isRefused = answer === undefined || call === refused;
       return Promise.resolve(
         Response.json(isRefused ? { error: 'unexpected-failure' } : answer, {
@@ -123,6 +132,32 @@ describe('the page of a member', () => {
     visitMe();
     expect(screen.queryByRole('button', { name: /^Changer mon objectif/u })).toBeNull();
     expect(screen.getByText('Objectif verrouillé')).toBeTruthy();
+  });
+
+  it('keeps the goal being typed when the answer of a closed sheet arrives', async () => {
+    visitMe({ phase: 'before' });
+    await userEvent.click(screen.getByRole('button', { name: /^Changer mon objectif/u }));
+    await userEvent.type(screen.getByLabelText('Points'), '0');
+    const answered = vi.fn();
+    vi.mocked(fetch).mockImplementationOnce(async () => {
+      await vi.waitFor(() => {
+        expect(screen.getByLabelText<HTMLInputElement>('Points').value).toBe('5001');
+      });
+      answered();
+      return Response.json({ member: { ...ADMIN, goalPoints: 5000 } });
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Valider' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Changer mon objectif/u }));
+    await userEvent.type(screen.getByLabelText('Points'), '1');
+    await vi.waitFor(() => {
+      expect(answered).toHaveBeenCalledOnce();
+      expect(fetch).toHaveBeenLastCalledWith(
+        expect.stringContaining('/api/standings'),
+        expect.anything(),
+      );
+    });
+    expect(screen.getByLabelText<HTMLInputElement>('Points').value).toBe('5001');
   });
 
   it('freezes the portrait and the alerts once the month is over', () => {
@@ -195,6 +230,67 @@ describe('the assistants', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Déconnecter Claude' }));
     await userEvent.click(screen.getByRole('button', { name: 'Déconnecter' }));
     expect(await screen.findByText('Aucun assistant connecté')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('keeps the question about one assistant when the answer about another arrives', async () => {
+    const raycast = { ...GRANT, id: 'g2', clientName: 'Raycast' };
+    visitMe({ member: MEMBER, grants: [GRANT, raycast] });
+    await userEvent.click(await screen.findByRole('button', { name: 'Déconnecter Claude' }));
+    vi.mocked(fetch).mockImplementationOnce(async () => {
+      await screen.findByRole('dialog', { name: 'Déconnecter Raycast ?' });
+      return Response.json({});
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Déconnecter' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Déconnecter Raycast' }));
+    await vi.waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Déconnecter Claude' })).toBeNull();
+    });
+    expect(screen.getByRole('dialog', { name: 'Déconnecter Raycast ?' })).toBeTruthy();
+  });
+
+  it('takes away an assistant that was already disconnected elsewhere', async () => {
+    const grants = [GRANT];
+    visitMe({ member: MEMBER, refused: 'DELETE /api/assistant-grants/g1', grants });
+    await userEvent.click(await screen.findByRole('button', { name: 'Déconnecter Claude' }));
+    grants.pop();
+    await userEvent.click(screen.getByRole('button', { name: 'Déconnecter' }));
+    expect(await screen.findByText('Aucun assistant connecté')).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('leaves the question closed when a list read before the disconnection answers after it', async () => {
+    visitMe({ member: MEMBER });
+    await userEvent.click(await screen.findByRole('button', { name: 'Déconnecter Claude' }));
+    const answered = vi.fn();
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    let isFirstRead = true;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const request =
+        input instanceof Request ? input : new Request(new URL(String(input), 'http://site'), init);
+      if (!isFirstRead || request.method !== 'GET' || !request.url.endsWith('/assistant-grants')) {
+        return await answer(input, init);
+      }
+      isFirstRead = false;
+      await screen.findByText('Aucun assistant connecté');
+      answered();
+      return Response.json({ grants: [GRANT] });
+    });
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
+      await Promise.resolve();
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Déconnecter' }));
+    await vi.waitFor(() => {
+      expect(answered).toHaveBeenCalledOnce();
+    });
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve);
+      });
+    });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('keeps the confirmation open when the assistant stays connected', async () => {

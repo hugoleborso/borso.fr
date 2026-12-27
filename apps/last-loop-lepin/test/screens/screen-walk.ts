@@ -1,7 +1,3 @@
-import {
-  MAXIMUM_STATION_NAME_LENGTH,
-  MAXIMUM_WERO_HANDLE_LENGTH,
-} from '@api/edition/edition-settings.schema';
 // @FollowsBlueprint test-screen-walk
 import { MAXIMUM_DISPLAY_NAME_LENGTH, MAXIMUM_EMAIL_LENGTH } from '@domain/account-limits.core';
 import { MAXIMUM_EDITION_NAME_LENGTH } from '@domain/edition-limits.core';
@@ -9,6 +5,8 @@ import {
   MAXIMUM_CONTACT_NAME_LENGTH,
   MAXIMUM_LICENCE_LENGTH,
   MAXIMUM_TEAM_NAME_LENGTH,
+  MAXIMUM_STATION_NAME_LENGTH,
+  MAXIMUM_WERO_HANDLE_LENGTH,
 } from '@domain/registration-limits.core';
 import { MAXIMUM_RUNNER_NAME_LENGTH } from '@domain/runner-limits.core';
 import {

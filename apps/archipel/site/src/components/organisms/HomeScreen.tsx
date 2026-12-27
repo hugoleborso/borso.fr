@@ -128,7 +128,11 @@ export function HomeScreen() {
         </span>
         <GameIcon concept="ui.more" size={20} />
       </TableButton>
-      {createGame.isError ? <p className="text-no text-sm">{t('failed')}</p> : null}
+      {createGame.isError ? (
+        <p role="alert" className="text-no text-sm">
+          {t('failed')}
+        </p>
+      ) : null}
       {typedCode === null ? null : (
         <SheetPanel dim="light" label={t('join')} onDismiss={() => setTypedCode(null)}>
           <form

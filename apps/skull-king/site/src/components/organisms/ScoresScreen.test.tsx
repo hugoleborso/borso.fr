@@ -14,7 +14,10 @@ import { ScoresScreen } from './ScoresScreen';
 const stage = prepareStage();
 
 function showScores(game: GameView): void {
-  stage.show(<ScoresScreen game={game} onContinue={vi.fn()} onRematch={vi.fn()} />, { game });
+  stage.show(
+    <ScoresScreen game={game} moveFailure={null} onContinue={vi.fn()} onRematch={vi.fn()} />,
+    { game },
+  );
 }
 
 describe('ScoresScreen', () => {

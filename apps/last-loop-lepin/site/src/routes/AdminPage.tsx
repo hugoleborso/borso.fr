@@ -1,14 +1,27 @@
 import clsx from 'clsx';
-import { type ReactNode, useState, useSyncExternalStore } from 'react';
+import {
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import { getCurrentTime, readServerTime, subscribeClock } from '../clock-store';
 import { Card, CardBody } from '../components/atoms/Card';
+import { WhenRead } from '../components/molecules/WhenRead';
 import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
+import {
+  type AdminErrorMessage,
+  ORGANISER_SIGN_OUT_FAILURE,
+} from '../components/organisms/admin-errors.core';
+import { AdminFailure } from '../components/organisms/AdminFailure';
 import {
   ADMIN_TABS,
   type AdminTabName,
   type EditionPanelTab,
+  isPanelRead,
   isPasswordResetAlone,
   isTabBlockedByMissingEdition,
   selectEditionNeedingFinish,
@@ -33,7 +46,7 @@ import { RunnerAdminPanel } from '../components/organisms/RunnerAdminPanel';
 import { SetupPanel } from '../components/organisms/SetupPanel';
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { listPresent } from '../lib/optional.utils';
-import { useSignedInAccount } from '../lib/queries/auth';
+import { useSignedInAccount, useSignOut } from '../lib/queries/auth';
 import { useCurrentEdition } from '../lib/queries/editions';
 import { useStandings } from '../lib/queries/standings';
 import type { RaceEditionDto, RankedRunnerDto } from '../lib/race.types';
@@ -48,33 +61,65 @@ interface EditionTabProps {
   readonly now: Date;
   readonly signedInEmail: string;
   readonly isFinishPrompted: boolean;
+  readonly failure: AdminErrorMessage | null;
+  readonly onFailureChange: Dispatch<SetStateAction<AdminErrorMessage | null>>;
 }
 
 // @FollowsBlueprint component-lookup-table
 const PANEL_BY_TAB: Readonly<Record<EditionPanelTab, (props: EditionTabProps) => ReactNode>> = {
-  config: ({ edition, locale, signedInEmail }) => (
-    <RegistrationConfigPanel edition={edition} locale={locale} signedInEmail={signedInEmail} />
+  config: ({ edition, locale, signedInEmail, onFailureChange }) => (
+    <RegistrationConfigPanel
+      edition={edition}
+      locale={locale}
+      signedInEmail={signedInEmail}
+      onFailureChange={onFailureChange}
+    />
   ),
-  registrations: ({ edition, locale }) => <RegistrationsPanel edition={edition} locale={locale} />,
-  runners: ({ edition }) => <RunnerAdminPanel edition={edition} />,
-  punch: ({ edition, ranked, now, isFinishPrompted }) => (
+  registrations: ({ edition, locale, failure, onFailureChange }) => (
+    <RegistrationsPanel
+      edition={edition}
+      locale={locale}
+      failure={failure}
+      onFailureChange={onFailureChange}
+    />
+  ),
+  runners: ({ edition, onFailureChange }) => (
+    <RunnerAdminPanel edition={edition} onFailureChange={onFailureChange} />
+  ),
+  punch: ({ edition, ranked, now, isFinishPrompted, failure, onFailureChange }) => (
     <div className="contents short:*:gap-0.5" data-hides-bottom-navigation>
-      <PunchPanel edition={edition} ranked={ranked} now={now} isFinishPrompted={isFinishPrompted} />
+      <PunchPanel
+        edition={edition}
+        ranked={ranked}
+        now={now}
+        isFinishPrompted={isFinishPrompted}
+        isFailureShown={failure !== null}
+        onFailureChange={onFailureChange}
+      />
     </div>
   ),
-  'did-not-finish': ({ edition, ranked, isFinishPrompted }) => (
-    <DidNotFinishPanel edition={edition} ranked={ranked} isFinishPrompted={isFinishPrompted} />
+  'did-not-finish': ({ edition, ranked, isFinishPrompted, onFailureChange }) => (
+    <DidNotFinishPanel
+      edition={edition}
+      ranked={ranked}
+      isFinishPrompted={isFinishPrompted}
+      onFailureChange={onFailureChange}
+    />
   ),
-  corrections: ({ edition }) => <CorrectionPanel edition={edition} />,
+  corrections: ({ edition, onFailureChange }) => (
+    <CorrectionPanel edition={edition} onFailureChange={onFailureChange} />
+  ),
 };
 
 // @FollowsBlueprint route-list-page
 export function AdminPage() {
   const { t, i18n } = useTranslation();
   const signedIn = useSignedInAccount();
+  const signOut = useSignOut();
   const account = signedIn.data?.account ?? null;
   const isOrganiser = account?.isOrganiser ?? false;
   const [chosenTab, setTab] = useState<AdminTabName | null>(null);
+  const [latestFailure, setLatestFailure] = useState<AdminErrorMessage | null>(null);
   const currentEdition = useCurrentEdition();
   const edition = currentEdition.data?.edition ?? null;
   const tab = chosenTab ?? selectOpeningAdminTab(edition);
@@ -119,51 +164,77 @@ export function AdminPage() {
                 )}
                 onClick={() => {
                   setTab(entry.name);
+                  setLatestFailure(null);
                 }}
               >
                 {t(entry.labelKey)}
               </button>
             ))}
-            <OrganiserSignOutButton />
+            <OrganiserSignOutButton
+              isPending={signOut.isPending}
+              onSignOut={() => {
+                setLatestFailure(null);
+                signOut.mutate(undefined, {
+                  onError: () => {
+                    setLatestFailure(ORGANISER_SIGN_OUT_FAILURE);
+                  },
+                });
+              }}
+            />
           </nav>
+          <AdminFailure failure={latestFailure} />
           {listPresent(editionNeedingFinish).map((closingEdition) => (
             <FinishRacePrompt
               key={closingEdition.slug}
               edition={closingEdition}
               totalRunners={rankedWithRelays.length}
+              onFailureChange={setLatestFailure}
             />
           ))}
 
-          <Show when={tab === 'setup'}>
-            <SetupPanel currentEdition={edition} locale={i18n.language} now={now} />
-          </Show>
+          <WhenRead isRead={currentEdition.data !== undefined}>
+            <Show when={tab === 'setup'}>
+              <SetupPanel
+                currentEdition={edition}
+                locale={i18n.language}
+                now={now}
+                onFailureChange={setLatestFailure}
+              />
+            </Show>
 
-          <Show when={isTabBlockedByMissingEdition(tab, edition !== null)}>
-            <Card>
-              <CardBody className="text-ink-3">{t('admin.no-active-edition')}</CardBody>
-            </Card>
-          </Show>
+            <Show when={isTabBlockedByMissingEdition(tab, edition !== null)}>
+              <Card>
+                <CardBody className="text-ink-3">{t('admin.no-active-edition')}</CardBody>
+              </Card>
+            </Show>
 
-          {listPresent(edition).map((activeEdition) =>
-            listPresent(selectEditionPanelTab(tab)).map((panelTab) => {
-              const Panel = PANEL_BY_TAB[panelTab];
-              return (
-                <Panel
-                  key={panelTab}
-                  edition={activeEdition}
-                  ranked={rankedWithRelays}
-                  locale={i18n.language}
-                  now={now}
-                  signedInEmail={account?.email ?? ''}
-                  isFinishPrompted={editionNeedingFinish !== null}
-                />
-              );
-            }),
-          )}
+            {listPresent(edition).map((activeEdition) =>
+              listPresent(selectEditionPanelTab(tab)).map((panelTab) => {
+                const Panel = PANEL_BY_TAB[panelTab];
+                return (
+                  <WhenRead
+                    key={panelTab}
+                    isRead={isPanelRead(panelTab, standings.data !== undefined)}
+                  >
+                    <Panel
+                      edition={activeEdition}
+                      ranked={rankedWithRelays}
+                      locale={i18n.language}
+                      now={now}
+                      signedInEmail={account?.email ?? ''}
+                      isFinishPrompted={editionNeedingFinish !== null}
+                      failure={latestFailure}
+                      onFailureChange={setLatestFailure}
+                    />
+                  </WhenRead>
+                );
+              }),
+            )}
 
-          <Show when={isPasswordResetOnly}>
-            <PasswordResetCard place="page" />
-          </Show>
+            <Show when={isPasswordResetOnly}>
+              <PasswordResetCard place="page" onFailureChange={setLatestFailure} />
+            </Show>
+          </WhenRead>
         </Screen>
       </Show>
     </>

@@ -349,6 +349,22 @@ describe('BoardsPage', () => {
     expect(listSentBodies()).toEqual([]);
   });
 
+  it('stays on the list when the creation of a closed sheet answers late', async () => {
+    visitBoards();
+    await userEvent.click(await screen.findByRole('button', { name: 'Créer' }));
+    await userEvent.type(screen.getByLabelText('Nom'), 'Lève-tôt');
+    vi.mocked(fetch).mockImplementationOnce(async () => {
+      await waitFor(() => {
+        expect(screen.queryByRole('dialog')).toBeNull();
+      });
+      return Response.json({ board: CREATED }, { status: 201 });
+    });
+    await userEvent.click(screen.getAllByRole('button', { name: 'Créer' }).at(-1)!);
+    await userEvent.click(screen.getByRole('button', { name: 'Fermer' }));
+    expect(await screen.findByRole('button', { name: /Lève-tôt/u })).toBeTruthy();
+    expect(window.location.search).not.toContain('created');
+  });
+
   it('keeps the name typed when the creation is refused', async () => {
     visitBoards({ creation: [409, { error: 'competition-over' }] });
     await userEvent.click(await screen.findByRole('button', { name: 'Créer' }));

@@ -8,6 +8,7 @@ import {
   isRaceOverInPractice,
   isTabBlockedByMissingEdition,
   selectTabState,
+  isPanelRead,
   isPasswordResetAlone,
 } from './admin-tabs.core';
 
@@ -131,5 +132,18 @@ describe('isPasswordResetAlone', () => {
     expect(isPasswordResetAlone('registrations', false)).toBe(true);
     expect(isPasswordResetAlone('registrations', true)).toBe(false);
     expect(isPasswordResetAlone('punch', false)).toBe(false);
+  });
+});
+
+describe('isPanelRead', () => {
+  it('waits for the standings on the tabs that count the runners', () => {
+    expect(isPanelRead('punch', false)).toBe(false);
+    expect(isPanelRead('did-not-finish', false)).toBe(false);
+    expect(isPanelRead('punch', true)).toBe(true);
+  });
+
+  it('opens at once a tab that reads its own data', () => {
+    expect(isPanelRead('runners', false)).toBe(true);
+    expect(isPanelRead('config', false)).toBe(true);
   });
 });

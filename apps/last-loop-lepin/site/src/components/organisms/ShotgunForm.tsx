@@ -1,3 +1,4 @@
+import { MAXIMUM_TEAM_NAME_LENGTH } from '@domain/registration-limits.core';
 import { useForm, useSelector } from '@tanstack/react-form';
 import clsx from 'clsx';
 import { Fragment, type ReactNode, useState } from 'react';
@@ -140,6 +141,7 @@ export function ShotgunForm({
   const teamName = (
     <Show when={choice.kind === 'relay'}>
       <FormField
+        maximumLength={MAXIMUM_TEAM_NAME_LENGTH}
         id={`${ID_PREFIX}-team-name`}
         label={t('shotgun.team-name')}
         required
