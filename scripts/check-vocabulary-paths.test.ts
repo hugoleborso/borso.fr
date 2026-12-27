@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -78,7 +78,7 @@ function runGate(
   const directory = mkdtempSync(join(tmpdir(), 'vocabulary-gate-'));
   repositories.push(directory);
   mkdirSync(join(directory, 'scripts'));
-  copyFileSync(resolve(import.meta.dirname, GATE), join(directory, 'scripts', GATE));
+  symlinkSync(resolve(import.meta.dirname, GATE), join(directory, 'scripts', GATE));
   for (const [path, content] of Object.entries(tree)) {
     mkdirSync(dirname(join(directory, path)), { recursive: true });
     writeFileSync(join(directory, path), `${content}\n`);
@@ -349,6 +349,9 @@ describe('check-vocabulary-paths.sh', () => {
       "  it.each(CASES)('refuses a thing in one line of %s', (one) => expect(curry(one)('one line')).toBe(1));",
       "  it.each([{ name: 'a' }].map((one) => ({ ...one })))('refuses a thing braced in %s', () => {});",
       "  it.each<[Name, () => void]>([['c', () => {}]])('refuses a thing of type %s', () => {});",
+      "  it.runIf(HAS_DATABASE)(titleOf('a computed title'), () => {});",
+      "  it('refuses a thing after a computed title', () => {\n    expect(read('a text after it')).toBe(1);\n  });",
+      "  it.each(tableOf(KIND)('wide'))('refuses a thing of a %s table', () => {});",
       "  it.todo('names a thing later');",
       '});',
     ].join('\n');
@@ -369,6 +372,11 @@ describe('check-vocabulary-paths.sh', () => {
     expect(withTitle('one line')).toBe(1);
     expect(withTitle('refuses a thing braced in %s')).toBe(0);
     expect(withTitle('refuses a thing of type %s')).toBe(0);
+    expect(withTitle('refuses a thing after a computed title')).toBe(0);
+    expect(withTitle('a text after it')).toBe(1);
+    expect(withTitle('a computed title')).toBe(1);
+    expect(withTitle('refuses a thing of a %s table')).toBe(0);
+    expect(withTitle('wide')).toBe(1);
     expect(withTitle('groups things')).toBe(1);
     expect(withTitle('names a thing later')).toBe(1);
   });

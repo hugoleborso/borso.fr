@@ -8,6 +8,7 @@
 # apps/pragma, it once found no vocabulary and passed.
 set -euo pipefail
 
+TITLE_READER="$(dirname "$(realpath "${BASH_SOURCE[0]}")")/quality/test-titles.ts"
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 failed=0
@@ -17,32 +18,6 @@ declare -A term_owner=()
 declare -A invariants_section=()
 invariants_records=()
 held_records=''
-
-# Prints `file<TAB>title` for every it or test of the files given, in one awk
-# pass: one grep per Held by line cost 1.8 s of CPU on the commit. A file is read
-# as one line, because a long title wraps under its call. A describe title is
-# none. Under each, skipIf or runIf the title follows the first `)(` after the
-# call, since a table of cases is any expression and no pattern can close it.
-read_test_titles() {
-  LC_ALL=C awk '
-    function emit(file,    rest, curried, title) {
-      rest = text
-      while (match(rest, /(^|[^A-Za-z0-9_.$])(it|test)(\.(only|skip|concurrent|sequential|fails|each|skipIf|runIf))*[(<]/)) {
-        curried = substr(rest, RSTART, RLENGTH) ~ /(each|skipIf|runIf)[(<]$/
-        rest = substr(rest, RSTART + RLENGTH)
-        if (!match(rest, (curried ? "\\)\\([ ]*" : "^[ ]*") QUOTED)) continue
-        title = substr(rest, RSTART, RLENGTH)
-        rest = substr(rest, RSTART + RLENGTH)
-        match(title, QUOTED "$")
-        print file "\t" substr(title, RSTART + 1, RLENGTH - 2)
-      }
-    }
-    BEGIN { QUOTED = "(\047[^\047]*\047|\"[^\"]*\"|`[^`]*`)" }
-    FNR == 1 && NR > 1 { emit(previous); text = "" }
-    { text = text " " $0; previous = FILENAME }
-    END { if (NR) emit(previous) }
-  ' "$@"
-}
 
 fail() {
   echo "  $1" >&2
@@ -190,7 +165,7 @@ check_held_lines() {
       !(($4) in present) { if ((getline line < $4) < 0) { print $2 " holds an invariant with " $5 ", which is not at " $4; next } close($4); present[$4] = 1 }
       $7 == 1 { print $2 " names " $5 " by its path; a test beside the invariants is named by its file name alone: " $3; next }
       !(($4 "\t" $6) in named) { print $2 " holds an invariant with a test " $5 " does not have: " $6 }
-    ' <(if [ "${#cited_paths[@]}" -gt 0 ]; then read_test_titles "${cited_paths[@]}"; fi) <(printf '%s\n' "$held_records")
+    ' <(if [ "${#cited_paths[@]}" -gt 0 ]; then node "$TITLE_READER" "${cited_paths[@]}"; fi) <(printf '%s\n' "$held_records")
   )
 }
 

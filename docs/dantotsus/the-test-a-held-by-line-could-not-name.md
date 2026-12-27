@@ -6,7 +6,7 @@ severity: medium
 related-pr: '#478'
 fix-commits: [self]
 eradication-level: 2
-eradication-paths: [scripts/check-vocabulary-paths.sh, scripts/check-vocabulary-paths.test.ts]
+eradication-paths: [scripts/quality/test-titles.ts, scripts/check-vocabulary-paths.sh, scripts/check-vocabulary-paths.test.ts]
 time-to-detect: weeks
 tags: [gates, invariants, testing, review, pragma]
 zone: scripts/check-vocabulary-paths.sh
@@ -72,19 +72,18 @@ The rule under Song names the test that fails when songs lose `seeNow`, and the 
 
 **Type:** DevX check (level 2)
 
-**Reference:** the commit adding this file, and the two after it on the same pull request.
+**Reference:** the commit adding this file, and the three after it on the same pull request.
 
 ```diff
--|\]([ ]+as[ ]+const)?[ ]*\)|(it|test)\.each\([A-Za-z0-9_.$]+\))
-+curried = substr(rest, RSTART, RLENGTH) ~ /(each|skipIf|runIf)[(<]$/
-+if (!match(rest, (curried ? "\\)\\([ ]*" : "^[ ]*") QUOTED)) continue
+-    ' <(if [ "${#cited_paths[@]}" -gt 0 ]; then read_test_titles "${cited_paths[@]}"; fi) …
++    ' <(if [ "${#cited_paths[@]}" -gt 0 ]; then node "$TITLE_READER" "${cited_paths[@]}"; fi) …
 ```
 
-The reader no longer describes the table. It finds the call that opens a test, and under `each`, `skipIf` or `runIf` takes the text after the first `)(` that follows.
+The awk reader is gone. `scripts/quality/test-titles.ts` parses each cited file with `oxc-parser`, which the repository already installs, and prints the first argument of each call that opens a test. A call opens a test when what it calls is `it` or `test`, or the result of their `each`, `skipIf`, `runIf` or `for`.
 
-Two patterns were tried first and both failed the review of this sweep. One read up to the last `)(` before a semicolon and took a text of the test's body for the title. The next stopped at a brace and lost every table that holds one. Both rested on one premise, that a pattern can say where a table ends, and a table is any expression.
+Three patterns were tried first, and the review of this sweep refused each on another shape. One read up to the last `)(` before a semicolon and took a text of the test's body. The next stopped at a brace and lost every table that holds one. The third took the first `)(` and ran past a title that is not a quoted text. All three rested on one premise, that a pattern can say where a table of cases ends. A table is any expression, so only a parser closes it.
 
-**Proof it can fail:** the gate before this sweep refuses the corrected line, as quoted above. Its test holds a title under `skipIf`, under a computed table, under a typed table and under a table with braces, and refuses a text taken from a body of one line or of several. Over the 2,458 tracked test files, the reader finds 28 titles the reader of `main` missed and loses 5, each the title of a `describe.each`, which is no test.
+**Proof it can fail:** the gate before this sweep refuses the corrected line, as quoted above. Its test now holds a title under `skipIf`, under a computed, a typed and a braced table, after a title that is computed, and refuses every text taken from a body or from a table. Over the 2,458 tracked test files the parser reads 21,554 titles in 2.7 s. Against the reader of `main` it gains 24 and loses 13: five titles of a `describe.each`, one title `main` had cut at an escaped quote, and seven texts of the gate's own test that are no test.
 
 **What stays possible:** a `Held by` line can still name a test that exists and does not fail when the rule is false. Only breaking the rule shows it, which the review does and `a-held-by-test-can-pass-for-a-reason-its-rule-never-names` says.
 
