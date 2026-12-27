@@ -14,6 +14,10 @@ export const PURE_FILES = filesEndingIn(PURE_FILE_SUFFIXES);
 
 const GATED_FILES = filesEndingIn(GATED_FILE_SUFFIXES);
 
+export const TESTS_OF_GATED_FILES = filesEndingIn(
+  GATED_FILE_SUFFIXES.map((suffix) => `${suffix}.test`),
+);
+
 export function listRerunTriggers(configUrl: string): string[] {
   return ['{vitest,vite}.config.*', 'api/src/database/migrations/*.sql'].map((pattern) =>
     join(fileURLToPath(new URL('.', configUrl)), pattern),

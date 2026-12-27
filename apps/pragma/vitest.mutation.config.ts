@@ -17,7 +17,7 @@ export default defineConfig({
         },
         test: {
           name: 'pure',
-          environment: 'jsdom',
+          environment: 'node',
           setupFiles: ['@borso/shared/build/jsdom-missing-apis'],
           include: [
             'domain/**/*.core.test.ts',

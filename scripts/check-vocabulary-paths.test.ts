@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -71,10 +71,15 @@ function environmentWithoutGit(): NodeJS.ProcessEnv {
   );
 }
 
-function runGate(
+interface GateRun {
+  readonly status: number;
+  readonly failures: string;
+}
+
+function readGate(
   tree: Readonly<Record<string, string>>,
   prepare?: (directory: string, environment: NodeJS.ProcessEnv) => void,
-): number {
+): GateRun {
   const directory = mkdtempSync(join(tmpdir(), 'vocabulary-gate-'));
   repositories.push(directory);
   mkdirSync(join(directory, 'scripts'));
@@ -86,15 +91,23 @@ function runGate(
   const environment = environmentWithoutGit();
   execFileSync('git', ['init', '-q'], { cwd: directory, env: environment });
   prepare?.(directory, environment);
-  try {
-    execFileSync(join(directory, 'scripts', GATE), { stdio: 'pipe', env: environment });
-    return 0;
-  } catch (error) {
-    if (error instanceof Error && 'status' in error && typeof error.status === 'number') {
-      return error.status;
-    }
-    throw error;
-  }
+  const run = spawnSync(join(directory, 'scripts', GATE), { encoding: 'utf8', env: environment });
+  if (run.status === null) throw run.error ?? new Error(`${GATE} was stopped by ${run.signal}`);
+  return { status: run.status, failures: run.stderr };
+}
+
+function runGate(...gate: Parameters<typeof readGate>): number {
+  return readGate(...gate).status;
+}
+
+function invariantsHeldBy(titles: readonly string[]): string {
+  const rules = titles.flatMap((title) => [
+    '- A thing has a name.',
+    '',
+    `Held by: \`things.test.ts\` › ${title}`,
+    '',
+  ]);
+  return ['# Invariants of demo, in `api/src/things`', '', '## Thing', '', ...rules].join('\n');
 }
 
 function secondTermPointingAt(invariantsPath: string): string {
@@ -337,7 +350,7 @@ describe('check-vocabulary-paths.sh', () => {
     expect(runGate(tree)).toBe(0);
   });
 
-  describe('the titles of a test file', () => {
+  it('reads the title of an it.each after its table, and never a describe title', () => {
     const source = [
       "describe('groups things', () => {",
       "  it.each(['a', 'b'])('refuses a thing with no name in %s', () => {});",
@@ -357,36 +370,40 @@ describe('check-vocabulary-paths.sh', () => {
       "  it.todo('names a thing later');",
       '});',
     ].join('\n');
+    const read = [
+      'refuses a thing with no name in %s',
+      'refuses a thing named %s',
+      'refuses a thing typed %s',
+      'refuses a thing skipped on %s',
+      'refuses a thing spread over %s',
+      'refuses a thing curried in %s',
+      'refuses a thing in one line of %s',
+      'refuses a thing braced in %s',
+      'refuses a thing of type %s',
+      'refuses a thing after a computed title',
+      'refuses a thing of a %s table',
+      'refuses a thing chained after %s',
+      "refuses a thing that isn't named",
+    ];
+    const unread = [
+      'a text of the body',
+      'one line',
+      'a text after it',
+      'a computed title',
+      'wide',
+      'groups things',
+      'names a thing later',
+    ];
+    const { status, failures } = readGate({
+      ...withFile(INVARIANTS_PATH, invariantsHeldBy([...read, ...unread])),
+      [TEST_PATH]: source,
+    });
 
-    it.each([
-      ['refuses a thing with no name in %s', 0],
-      ['refuses a thing named %s', 0],
-      ['refuses a thing typed %s', 0],
-      ['refuses a thing skipped on %s', 0],
-      ['refuses a thing spread over %s', 0],
-      ['refuses a thing curried in %s', 0],
-      ['a text of the body', 1],
-      ['refuses a thing in one line of %s', 0],
-      ['one line', 1],
-      ['refuses a thing braced in %s', 0],
-      ['refuses a thing of type %s', 0],
-      ['refuses a thing after a computed title', 0],
-      ['a text after it', 1],
-      ['a computed title', 1],
-      ['refuses a thing of a %s table', 0],
-      ['wide', 1],
-      ['refuses a thing chained after %s', 0],
-      ["refuses a thing that isn't named", 0],
-      ['groups things', 1],
-      ['names a thing later', 1],
-    ])(
-      'reads the title of an it.each after its table, never a describe title: %s',
-      (title, status) => {
-        const invariants = INVARIANTS.replace('refuses a thing with no name', title);
-        expect(runGate({ ...withFile(INVARIANTS_PATH, invariants), [TEST_PATH]: source })).toBe(
-          status,
-        );
-      },
-    );
+    expect(status).toBe(1);
+    expect(
+      [...failures.matchAll(/a test things\.test\.ts does not have: (.+)/gu)].map(
+        ([, title]) => title,
+      ),
+    ).toEqual(unread);
   });
 });

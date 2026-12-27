@@ -1,7 +1,6 @@
 import { type Browser, chromium } from 'playwright';
-import type { ViteDevServer } from 'vite';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { openTable, startSite } from './browser-table.test-utils';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
+import { openTable } from './browser-table.test-utils';
 import { listOutOfReach, openScreen, SCREENS } from './short-phone.test-utils';
 import { startSeaAndCitiesOfSix } from './short-table.test-utils';
 
@@ -10,22 +9,19 @@ const WINDOWS = [
   { window: { width: 667, height: 375 }, leastBoard: { width: 490, height: 220 } },
 ] as const;
 
-const stage: { site: { server: ViteDevServer; address: string } | null; browser: Browser | null } =
-  { site: null, browser: null };
+const stage: { browser: Browser | null } = { browser: null };
 
 function requireStage(): { address: string; browser: Browser } {
-  if (stage.browser === null || stage.site === null) throw new Error('nothing is started');
-  return { address: stage.site.address, browser: stage.browser };
+  if (stage.browser === null) throw new Error('nothing is started');
+  return { address: inject('siteAddress'), browser: stage.browser };
 }
 
 beforeAll(async () => {
-  stage.site = await startSite();
   stage.browser = await chromium.launch();
 });
 
 afterAll(async () => {
   await stage.browser?.close();
-  await stage.site?.server.close();
 });
 
 // @FollowsBlueprint test-exhaustive-domain

@@ -26,7 +26,7 @@ A check that every screen fits costs one command, and no agent opens screens one
 10. A route the application declares and its walk does not name is a defect. So is a route left out without a reason. An application without `<Route>` lists its routes in its walk, typed by its own table, and each names the screen that opens it.
 11. `--only <pattern>` keeps the screens whose name matches, and `--shots <folder>` saves a picture of each defect, for the look case by case. `--shard <n>/<count>` walks one part, and `--skip-build` measures the last build again. A pattern that matches no screen fails.
 12. `scripts/browser/screens.ts`, which the visual validator runs on a live page, prints the same measures.
-13. CI runs the command for each application a pull request changes, and a defect blocks it. Each run ends inside the ten minutes of a CI job. A page that draws no frame is still measured, and one that stops answering is named and left after two minutes.
+13. CI runs the command for each application a pull request changes, and a defect blocks it. Each run ends inside the five minutes the operator set for CI, and the longest walks are split over several runners for it. A page that draws no frame is still measured, and one that stops answering is named and left after two minutes.
 14. Every application has a walk, and every walk is clean. A defect the command finds on `main` is fixed here.
 15. Defects of PR #595, put back in the code, are named by the command.
 16. A banner the walk raises and no screen shows is a defect.

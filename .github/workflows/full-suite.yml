@@ -163,6 +163,31 @@ jobs:
       - name: Mutation testing, every gated module under packages/shared
         run: pnpm --filter @borso/shared exec stryker run
 
+  # The five minutes a pull request may take, read off the last green runs of
+  # `ci.yml` rather than off one run, whose jobs move by a fifth from runner to
+  # runner. It warns past the budget and fails a fifth above it. It judges no
+  # pull request: the one that would fail is rarely the one that made the job
+  # slow. See docs/standards/14-tool-runtime-budgets.md.
+  pull-request-times:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec tsx scripts/quality/check-ci-job-times.ts
+        env:
+          GH_TOKEN: ${{ github.token }}
+
   # The backstop had no reader. It ran on main "where nobody is waiting on it",
   # which is true and was the whole problem: it went red on 2026-08-16 and
   # stayed red for twenty consecutive runs and four days, and the thing it was
@@ -175,7 +200,7 @@ jobs:
   # only on failure, so a green main stays silent.
   # See docs/dantotsus/the-backstop-nobody-was-standing-behind.md.
   report-failure:
-    needs: [app, infra]
+    needs: [app, infra, pull-request-times]
     if: failure()
     runs-on: ubuntu-latest
     steps:
@@ -191,7 +216,7 @@ jobs:
                 '**`full-suite` is red on `main`.**',
                 '',
                 'This is the unscoped backstop: every application, every suite,',
-                'mutation included. Nothing else runs it, so until it is green',
+                'mutation and the time of a pull request included. Nothing else runs it, so until it is green',
                 'again `main` carries a regression that no pull request will show.',
                 '',
                 `[Failing run \u2197](${run})`,
