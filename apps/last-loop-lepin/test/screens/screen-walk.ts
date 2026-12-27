@@ -393,6 +393,7 @@ const LIVE_SCREENS: readonly WalkedScreen[] = [
   },
   {
     name: 'live, server unreachable',
+    isFailed: true,
     address: '/',
     answers: { 'GET /api/editions/current': () => refuse(500) },
     steps: [{ run: 'new Promise((resolve) => setTimeout(resolve, 3000))' }],
@@ -670,6 +671,7 @@ const TEAM_SCREENS: readonly WalkedScreen[] = [
   { name: 'join, already registered', address: TEAM_ADDRESS, answers: paying(HELD) },
   {
     name: 'join, unknown code',
+    isFailed: true,
     address: TEAM_ADDRESS,
     answers: {
       ...paying(null),
@@ -777,11 +779,13 @@ const ARCHIVE_SCREENS: readonly WalkedScreen[] = [
   },
   {
     name: 'archived race, not archived',
+    isFailed: true,
     address: `/archives/${EDITION_SLUG}`,
     data: ['usual'],
   },
   {
     name: 'archived race, server unreachable',
+    isFailed: true,
     address: `/archives/${EMPTY_SLUG}`,
     answers: { 'GET /api/standings/:editionSlug': () => refuse(500) },
     data: ['usual'],
@@ -798,6 +802,7 @@ const ARCHIVE_SCREENS: readonly WalkedScreen[] = [
   },
   {
     name: 'runner, unknown',
+    isFailed: true,
     address: '/r/personne',
     answers: {
       'GET /api/editions/:editionSlug/runners/:runnerSlug': () =>
@@ -807,7 +812,7 @@ const ARCHIVE_SCREENS: readonly WalkedScreen[] = [
   },
   { name: 'waiver', address: '/reglement', data: ['usual'] },
   { name: 'privacy', address: '/confidentialite', data: ['usual'] },
-  { name: 'not found', address: '/nulle-part', data: ['usual'] },
+  { name: 'not found', isFailed: true, address: '/nulle-part', data: ['usual'] },
 ];
 
 const organiser = (edition: Edition | null): Answers => ({

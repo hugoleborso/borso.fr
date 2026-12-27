@@ -296,6 +296,7 @@ const TRAINING_SCREENS: readonly WalkedScreen[] = [
       until('Réessayer'),
     ],
     {
+      isFailed: true,
       shows: 'role=alert',
     },
   ),

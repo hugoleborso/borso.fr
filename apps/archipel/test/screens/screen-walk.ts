@@ -317,6 +317,7 @@ const TABLE_SCREENS: readonly WalkedScreen[] = [
   victoryScreen(6, GROUP_ID),
   {
     name: 'game, unknown code',
+    isFailed: true,
     address: `/${CODE}`,
     device: NOT_SEATED,
     answers: refusing('POST /api/games/:code/seats/me', NOT_FOUND, 'game-not-found'),
@@ -372,7 +373,7 @@ const HOME_SCREENS: readonly WalkedScreen[] = [
     address: '/settings',
     sheets: [{ name: 'rules', steps: [buttonLike('^Règles du jeu')] }],
   },
-  { name: 'unknown address', address: '/nowhere/at/all', data: ['usual'] },
+  { name: 'unknown address', isFailed: true, address: '/nowhere/at/all', data: ['usual'] },
 ];
 
 const SIGN_IN: readonly WalkStep[] = [
@@ -426,6 +427,7 @@ const ACCOUNT_SCREENS: readonly WalkedScreen[] = [
   accountScreen('new password', { address: '/account?reset=a-token' }),
   accountScreen('profile', { answers: {} }),
   accountScreen('unreachable', {
+    isFailed: true,
     answers: refusing('GET /api/me', UNAVAILABLE, 'unexpected-failure'),
     data: ['usual'],
     steps: [AFTER_THE_RETRY],
@@ -443,6 +445,7 @@ const HISTORY_SCREENS: readonly WalkedScreen[] = [
   },
   {
     name: 'history, failed',
+    isFailed: true,
     address: '/history',
     answers: refusing('GET /api/me/history', UNAVAILABLE, 'unexpected-failure'),
     data: ['usual'],
@@ -476,6 +479,7 @@ const HISTORY_SCREENS: readonly WalkedScreen[] = [
   },
   {
     name: 'summary, failed',
+    isFailed: true,
     address: `/history/${CODE}`,
     answers: refusing('GET /api/games/:code/statistics', UNAVAILABLE, 'unexpected-failure'),
     data: ['usual'],
@@ -497,6 +501,7 @@ const HISTORY_SCREENS: readonly WalkedScreen[] = [
   },
   {
     name: 'statistics, failed',
+    isFailed: true,
     address: `/history/${CODE}/stats`,
     answers: refusing('GET /api/games/:code/statistics', UNAVAILABLE, 'unexpected-failure'),
     data: ['usual'],
@@ -520,6 +525,7 @@ const HISTORY_SCREENS: readonly WalkedScreen[] = [
   },
   {
     name: 'replay, failed',
+    isFailed: true,
     address: `/history/${CODE}/replay`,
     answers: refusing('GET /api/games/:code/replay', UNAVAILABLE, 'unexpected-failure'),
     data: ['usual'],
@@ -541,6 +547,7 @@ const GROUP_SCREENS: readonly WalkedScreen[] = [
   },
   {
     name: 'groups, failed',
+    isFailed: true,
     address: '/groups',
     answers: refusing('GET /api/groups', UNAVAILABLE, 'unexpected-failure'),
     data: ['usual'],
@@ -581,6 +588,7 @@ const GROUP_SCREENS: readonly WalkedScreen[] = [
   },
   {
     name: 'group, failed',
+    isFailed: true,
     address: GROUP_ADDRESS,
     answers: refusing('GET /api/groups/:id', UNAVAILABLE, 'unexpected-failure'),
     data: ['usual'],

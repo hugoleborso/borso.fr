@@ -48,6 +48,8 @@ import {
 } from './stage.fixture';
 
 const members: Answer<Api['members']['$get']> = { members: MEMBERS };
+export const SOCKET_PATH = '/realtime';
+
 export const SIGNED_IN_MEMBER: Answer<Api['me']['$get']> = {
   ...viewer,
   username: 'hugo',
@@ -240,7 +242,10 @@ export const ANSWERS: Answers = {
   'GET /api/sketches/clips': () => ({ clips: sketch.sketch.clips }),
   'GET /api/notifications/preferences': () => preferences,
   'GET /api/assistant-grants': () => grants,
-  'GET /api/realtime/ticket': () => refuse(503),
+  'GET /api/realtime/ticket': () =>
+    ({ url: `wss://socket.test${SOCKET_PATH}`, ticket: 'ticket' }) satisfies Answer<
+      Api['realtime']['ticket']['$get']
+    >,
   'GET /api/spotify/connection': () => spotify,
   'POST /api/uploads/sign-get': () => signedDownload,
   'POST /api/audience/concerts/:id/ballot': () => ({ ballotToken: 'ballot' }),

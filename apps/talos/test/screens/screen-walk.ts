@@ -222,6 +222,7 @@ const todoScreens: readonly WalkedScreen[] = [
   },
   {
     name: 'todo not found',
+    isFailed: true,
     address: '/todos/absent',
     data: USUAL,
     shows: 'text=Tâche introuvable',
@@ -318,6 +319,7 @@ const proposalScreens: readonly WalkedScreen[] = [
   },
   {
     name: 'proposal not found',
+    isFailed: true,
     address: '/proposals/absent',
     data: USUAL,
     shows: 'text=introuvable',
@@ -351,6 +353,7 @@ const commitmentScreens: readonly WalkedScreen[] = [
   },
   {
     name: 'commitment not found',
+    isFailed: true,
     address: COMMITMENT,
     data: USUAL,
     answers: { 'GET /api/pages/*': () => refuse(404) },
@@ -395,6 +398,7 @@ const listScreens: readonly WalkedScreen[] = [
   },
   {
     name: 'past brief not found',
+    isFailed: true,
     address: BRIEF,
     data: USUAL,
     answers: { 'GET /api/history/briefs/:date': () => refuse(404) },
@@ -431,6 +435,7 @@ const listScreens: readonly WalkedScreen[] = [
   { name: 'draft sent', data: SHOWN, address: '/drafts/brouillon-9', shows: button('Copier') },
   {
     name: 'draft not found',
+    isFailed: true,
     address: '/drafts/absent',
     data: USUAL,
     shows: 'text=Brouillon introuvable',
@@ -456,6 +461,7 @@ const brainScreens: readonly WalkedScreen[] = [
   },
   {
     name: 'brain search failed',
+    isFailed: true,
     address: '/brain',
     data: USUAL,
     answers: failed('search'),
@@ -484,6 +490,7 @@ const brainScreens: readonly WalkedScreen[] = [
   },
   {
     name: 'brain page not found',
+    isFailed: true,
     address: PAGE,
     data: USUAL,
     answers: { 'GET /api/pages/*': () => refuse(404) },

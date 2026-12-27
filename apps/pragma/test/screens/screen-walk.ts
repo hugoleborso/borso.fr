@@ -13,7 +13,7 @@ import type {
   WalkedSheet,
 } from '../../../../scripts/screens/screen-walk.types';
 import { SCREEN_IDS, TODAY, viewer, VOTED_SETLIST_ID } from './band.fixture';
-import { ANSWERS } from './reads.fixture';
+import { ANSWERS, SOCKET_PATH } from './reads.fixture';
 import { COMPOSITION_ID } from './stage.fixture';
 import {
   CONSENT_ANSWERS,
@@ -447,6 +447,7 @@ export const screenWalk: ScreenWalk = {
     shows: '[data-top-strip]',
   },
   keptFull: ['GET /api/me', 'GET /api/instruments'],
+  socket: { path: SOCKET_PATH, greet: () => [] },
   wrongScreens: [
     'main [role=alert]:not(.text-ink, .text-ink-soft)',
     '[data-failure-notice] [role=alert]',
