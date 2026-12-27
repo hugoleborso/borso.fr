@@ -3,11 +3,11 @@ import { type HandCard, type HandCardCounts } from '@domain/board/board.types';
 import { HAND_CARDS } from '@domain/rules/hand.core';
 import type { DicePair } from '@domain/dice.types';
 import type { SeatIndex } from '@domain/game-settings.types';
-import { readActorSeat } from '@domain/views/record-view.core';
 import { showCardByFigure } from '@site/components/atoms/figure-icons.core';
 import type { ShownConcept } from '@site/components/atoms/game-icons.core';
 import type { RollHarvest } from './game-cache.core';
 import type { RefusedSpot } from './refused-spot.core';
+import { selectNamedSeat } from './named-seat.core';
 import { describeProgressRecord, type ProgressSentence } from './progress-log.core';
 
 export type LogPart =
@@ -246,11 +246,14 @@ function describeRecord(record: ActionRecord): Described {
   }
 }
 
-export function projectLogEntry(record: ActionRecord): LogEntry {
+export function projectLogEntry(
+  record: ActionRecord,
+  records: readonly ActionRecord[] = [record],
+): LogEntry {
   const described = describeRecord(record);
   return {
     key: `record-${record.revision}`,
-    seat: readActorSeat(record),
+    seat: selectNamedSeat(record, records),
     parts: described.parts,
     sentence: described.sentence,
     refusal: null,
