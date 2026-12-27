@@ -79,4 +79,4 @@ The client holds the mode for every write of the app, so a new one cannot forget
 Error: Test timed out in 60000ms.
 ```
 
-**Similar instances:** `grep -rn "new QueryClient(" apps/*/site/src` finds six other applications on the default: Archipel, Banana Rush, Borsouvertures, Last Loop, Skull King and Talos. Pragma sets the mode. What each should do offline is asked to the operator, because a write that waits can be wanted there.
+**Similar instances:** `grep -rn "new QueryClient(" apps/*/site/src` found six other applications on the default: Archipel, Banana Rush, Borsouvertures, Last Loop, Skull King and Talos. The operator chose that their actions fail at once too, and the pull request that adds this file does it. Setting the mode alone would have made some failures silent and two automatic writes of Banana Rush loop, so every write was read first, in `docs/features/meta/offline-writes-fail-at-once/spec/spec.md`. Pragma sets the mode already.

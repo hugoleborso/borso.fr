@@ -6,7 +6,7 @@ Sources: the 13 lines the merge added under `docs/kaizen`, the operator's messag
 
 | # | When | Friction | Sources / evidence | Cause | Elsewhere | Decision |
 | --- | --- | --- | --- | --- | --- | --- |
-| 01 | first visual run | A proposal given up offline left when the network came back, and nothing said the phone was offline | report 2345, rows 04b and 05c | The client left the network mode to its default, which makes a write wait | six other applications have the default | dantotsu: the-proposal-that-left-after-its-author-gave-it-up. What the six others should do is asked to the operator |
+| 01 | first visual run | A proposal given up offline left when the network came back, and nothing said the phone was offline | report 2345, rows 04b and 05c | The client left the network mode to its default, which makes a write wait | six other applications have the default | dantotsu: the-proposal-that-left-after-its-author-gave-it-up. The operator chose the same for the six others: `docs/features/meta/offline-writes-fail-at-once/spec/spec.md`, in this pull request |
 | 02 | first visual run | The answer to a closed proposal closed the next one | report 2345, row D1 | A callback given to `useMutation` outlives its form | a new board, the goal, the disconnection of an assistant | dantotsu: the-late-answer-that-closed-someone-elses-sheet |
 | 03 | first visual run | Three titles of 80 characters made the question scroll at 375 x 553 | report 2345, row 09 | This session had measured 375 x 540 with ordinary titles, not with the longest | PR #603 row 06, states nobody had measured | fixed: `613c02cac`, in #606. Two lines at most |
 | 04 | recheck | The checks and votes of the voted tasks did not line up | report 0006, row D2 | Each pair was centred in its own box, so it moved with the width of the number | the time left, centred the same way | fixed: `8fc961d2d`, in #606, both |
@@ -22,6 +22,9 @@ Sources: the 13 lines the merge added under `docs/kaizen`, the operator's messag
 | 14 | this sweep | `/route` had not run before the first change to an application | `hook:agent-after-route` | The session had routed the feature, not the sweep | PR #603 row 17 | no-op: the refusal came at the first call |
 | 15 | this sweep | Two checkouts over changed files were refused | `hook:no-discarding-reset` | A habit of the shell | row 11 | no-op: same as row 11 |
 | 16 | this sweep | The cost row, and the ADR the merge added | `get_session` | none | none | fixed: this pull request, `cost.md`, and ADR-2026-12-26T2331 is accepted |
+| 17 | this sweep, review | The question about an assistant opened again by itself | report 0125, A04 | A list read before the disconnection answered after it, and nothing cancelled that read | `boards.queries.ts` cancels it | fixed: this pull request, with a test that fails without it |
+| 18 | this sweep, visual run | An assistant disconnected elsewhere stayed in the list under a message saying it was gone | report 0125, D1 | A refusal did not read the list again | tasks and boards do | fixed: this pull request, with a test that fails without it |
+| 19 | operator, 01:30 | A subagent's plain reads waited for his permission | « Pourquoi est-ce que tes sous-agents doivent me demander des choses, des autorisations? » One call waited 64 s | Inferred: a dozen reads chained in one long command, which Claude Code could not check as safe. The brief asked for no short command | none | fixed: this pull request, `CLAUDE.md` asks for short commands in every brief |
 
 ## What a member can check
 
@@ -29,4 +32,5 @@ Rows 02 and 06 changed the site of Mois des darons, with no text or layout chang
 
 1. Create a board, close the sheet before it is saved. The list stays, and the board joins it. It does not open by itself.
 2. Change the goal, close the sheet before it is saved, open it again and type. The sheet stays open with what was typed.
-3. Disconnect an assistant. The question closes once the assistant has left the list, and stays open with its message when the disconnection fails.
+3. Disconnect an assistant. The question closes once the assistant has left the list, and stays open with its message when the network fails.
+4. Disconnect an assistant that was already disconnected elsewhere. It leaves the list, and the question closes.

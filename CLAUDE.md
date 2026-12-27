@@ -80,6 +80,7 @@ They cover replies, documents, commits and PR bodies.
 - Every subagent that can write runs with `isolation: "worktree"`, so neither it nor the main session sees the other's half-written files. A read-only one (`Explore`, `Plan`, `web-fetch`, `claude-code-guide`) runs without, because a worktree starts on main and it would read main. Subagents never commit. The main session brings a worktree's changes back in one piece and stages explicit paths, never `git add -A`. A dependency added in one app rewrites the root `pnpm-lock.yaml` every agent shares, so commit the lockfile once, after the last agent that adds a dependency has finished.
 - Run `scripts/reports.sh` once, after every agent has finished.
 - Each agent works in `<scratchpad>/<its-label>/` and logs friction with `scripts/kaizen.sh log --from <its-label> --where "<command, URL or file:line>" "<what it saw>"`. Put that line in every brief.
+- Every brief asks for short commands, one or two reads per Bash call. A long chain can stop and ask the operator for permission.
 
 ## Commits, pull requests, merges
 
