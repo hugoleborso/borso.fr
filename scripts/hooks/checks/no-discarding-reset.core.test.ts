@@ -113,7 +113,7 @@ describe('noDiscardingReset', () => {
     const cleanWorld: HookWorld = { ...DIRTY_WORLD, run };
 
     it.each([
-      ['git reset --hard claude/x', []],
+      ['git reset --hard claude/x', ['--']],
       ['git checkout -- a.ts', ['--', 'a.ts']],
       ['git checkout claude/x -- docs/x/spec.md', ['--', 'docs/x/spec.md']],
       ['git restore a.ts', ['--', 'a.ts']],
@@ -128,7 +128,23 @@ describe('noDiscardingReset', () => {
     });
 
     it.each([
-      'git -C ../other reset --hard',
+      ['git -C /w/agent-1 reset --hard claude/x', ['--']],
+      ['git -C ../other checkout -- a.ts', ['--', 'a.ts']],
+    ])('passes %j, after reading the checkout it names', (command, paths) => {
+      expect(noDiscardingReset.run(bash(command), cleanWorld).kind).toBe('pass');
+      expect(run).toHaveBeenLastCalledWith('git', [
+        '-C',
+        command.split(' ')[2],
+        'status',
+        '--porcelain',
+        '--untracked-files=no',
+        ...paths,
+      ]);
+    });
+
+    it.each([
+      'git -C "$W" reset --hard',
+      'git -C ../other -c core.x=1 reset --hard',
       'echo x > a.ts && git reset --hard',
       'git reset --hard && echo x > a.ts',
       'git checkout -- a.ts "$FILE"',

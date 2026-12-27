@@ -1,0 +1,88 @@
+---
+date: 2026-12-27
+introduced-at: implementation
+detected-at: review
+severity: medium
+related-pr: '#478'
+fix-commits: [self]
+eradication-level: 2
+eradication-paths: [scripts/check-vocabulary-paths.sh, scripts/check-vocabulary-paths.test.ts]
+time-to-detect: weeks
+tags: [gates, invariants, testing, review, pragma]
+zone: scripts/check-vocabulary-paths.sh
+recurs: none (the earlier entries on Held by lines are about a test that is gone, not one the gate cannot read)
+---
+
+# The test a Held by line could not name
+
+## User impact
+
+A band member saw nothing. The next maintainer of pragma reads, under the rule on a change sent again, a test that stays green when a song stops following the rule.
+
+| Moment, 27 December | Seen | Expected |
+| --- | --- | --- |
+| 02:14, third review | the test named under the rule stays green when a change sent again names the row seen at save time | red |
+| 02:15, the line is pointed at the task test | green again when songs lose `seeNow`, found at 02:21 | red |
+| 02:43, the body of PR #609 | « Two test-naming remarks of the last review are left as they are » | no known remark shipped |
+
+The two reviews measured both by breaking the rule in the code (technical reports 0206 and 0240, row B03).
+
+## Causal chain
+
+- PR #609 shipped a `Held by` line whose test does not hold its rule.
+  - Why? The session pointed the line at the task test after the third review, and the fourth found that test misses songs.
+    - Why not at the test that catches it? That test is `'%s sent again names as seen what the phone holds then'`, which runs for every request, and the gate refuses a line that names it.
+
+      ```
+      apps/pragma/api/src/songs/INVARIANTS.md holds an invariant with a test
+      site/src/lib/queries/change-requests.queries.test.tsx does not have:
+      %s sent again names as seen what the phone holds then
+      ```
+
+      This is the gate before this sweep, run on the corrected line.
+
+      - The test is declared as `it.each(Object.entries(SEEN_NOW))(`. The gate read a title after a table only when the table was a bare name or ended with `]`.
+
+        ```awk
+        (it|test)\.each\([A-Za-z0-9_.$]+\)   # ❌ CASES, never Object.entries(CASES)
+        ```
+
+  - An agent had met the same wall at 21:43, on `it.skipIf(…)(` and `it.each(CASES.flatMap(…))(`, and named another test.
+
+That the session chose the task test because of the refusal is inferred. The transcript shows the edit at 02:15:33 and no attempt at the other title.
+
+## Root cause of occurrence
+
+*Thought a table of cases is a name or a literal, actually it is any expression.* (Method)
+
+`apps/pragma/site/src/lib/queries/change-requests.queries.test.tsx` declares its test as `it.each(Object.entries(SEEN_NOW))(`, and Vitest runs it, once per request. The reader was written in PR #478 from the tests it had before it, all of them a name or a literal.
+
+## Detection failure causes
+
+- **The gate itself:** it answers « a test … does not have », the same words as for a test that is gone. Nothing says the title exists and was not read.
+- **The gate's tests:** three tables, a literal, a name and a literal `as const`.
+- **Review:** it found the weak line twice, by breaking the rule, and filed it as non-blocking.
+- **Ship:** the body listed both remarks, and the body check reads a budget, not a known defect.
+
+## Countermeasure
+
+The rule under Song names the test that fails when songs lose `seeNow`, and the rule the task test holds is written in `tasks/INVARIANTS.md`. Both reviews had measured which test fails for which break. The group of bar tests left under a wrong name is renamed.
+
+## Eradication
+
+**Type:** DevX check (level 2)
+
+**Reference:** the commit adding this file.
+
+```diff
+-|(it|test)\.each\([A-Za-z0-9_.$]+\))
++|(^|[^A-Za-z0-9_.$])(it|test)\.(each|skipIf|runIf)\([^;]*\))
+```
+
+The title is now read from the end of the match, since a table may hold quoted text of its own.
+
+**Proof it can fail:** the gate before this sweep refuses the corrected line, as quoted above. Its test gained a title under `it.skipIf(…)(` and one under `it.each(CASES.flatMap(…))(`. A first attempt that dropped the `]` form made the real gate refuse 26 lines of six applications, which is how the two forms were found to be both needed.
+
+**What stays possible:** a `Held by` line can still name a test that exists and does not fail when the rule is false. Only breaking the rule shows it, which the review does and `a-held-by-test-can-pass-for-a-reason-its-rule-never-names` says.
+
+**Similar instances:** `bash scripts/check-vocabulary-paths.sh` passes on every application, so no other line names a title the reader misses. `grep -rnE "(it|test)\.each\((Object|[A-Z_]+\.)" apps` lists the computed tables whose tests could not be named before. No test of an application uses `skipIf` today.

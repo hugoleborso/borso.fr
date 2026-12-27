@@ -343,6 +343,8 @@ describe('check-vocabulary-paths.sh', () => {
       "  it.each(['a', 'b'])('refuses a thing with no name in %s', () => {});",
       "  it.each(CASES)(\n    'refuses a thing named %s',\n    () => {},\n  );",
       "  it.each(['c', 'd'] as const)('refuses a thing typed %s', () => {});",
+      "  it.skipIf(process.env.CI === 'true')('refuses a thing skipped on %s', () => {});",
+      "  it.each(CASES.flatMap((one) => [one, [one]]))('refuses a thing spread over %s', () => {});",
       "  it.todo('names a thing later');",
       '});',
     ].join('\n');
@@ -355,6 +357,8 @@ describe('check-vocabulary-paths.sh', () => {
     expect(withTitle('refuses a thing with no name in %s')).toBe(0);
     expect(withTitle('refuses a thing named %s')).toBe(0);
     expect(withTitle('refuses a thing typed %s')).toBe(0);
+    expect(withTitle('refuses a thing skipped on %s')).toBe(0);
+    expect(withTitle('refuses a thing spread over %s')).toBe(0);
     expect(withTitle('groups things')).toBe(1);
     expect(withTitle('names a thing later')).toBe(1);
   });
