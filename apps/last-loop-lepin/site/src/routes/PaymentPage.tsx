@@ -24,6 +24,7 @@ import {
   selectRegistrationStep,
   selectSeatStatusLabelKey,
 } from '../components/organisms/registration-status.core';
+import { MissingPlaceNote } from '../components/organisms/MissingPlaceNote';
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { getCurrentTime } from '../clock-store';
 import { formatEditionYear } from '../lib/formatters.utils';
@@ -69,6 +70,7 @@ export function PaymentPage() {
     const isConfirmed = globalThis.confirm(t('payment.confirm-withdraw'));
     for (const slug of listWhen(isConfirmed, editionSlug)) {
       setFailure(null);
+      setDeclareFailure(null);
       withdraw.mutate(slug, { onError: reportFailure });
     }
   }
@@ -128,6 +130,7 @@ export function PaymentPage() {
         isSigning={acceptWaiver.isPending}
         onSign={() => {
           setFailure(null);
+          setDeclareFailure(null);
           acceptWaiver.mutate(
             { editionSlug, textVersion: current.waiver.currentVersion },
             { onError: reportFailure },
@@ -182,6 +185,11 @@ export function PaymentPage() {
           <ShrinkingGap />
           <MonoNote tracking="wide">{t('payment.waiver-signed')}</MonoNote>
         </Show>
+        <Show when={step === 'waitlisted'}>
+          {listPresent(declareFailure).map((key) => (
+            <ErrorText key={key}>{t(key)}</ErrorText>
+          ))}
+        </Show>
         {listPresent(failure).map((key) => (
           <ErrorText key={key}>{t(key)}</ErrorText>
         ))}
@@ -198,10 +206,11 @@ export function PaymentPage() {
 
   return (
     <Screen>
-      <Show when={signedIn.isSuccess && account === null}>
+      <Show when={signedIn.data?.account === null}>
         <SignInPanel place="account" />
       </Show>
-      <Show when={registration.isSuccess && myRegistration === null}>
+      <MissingPlaceNote />
+      <Show when={registration.data !== undefined && myRegistration === null}>
         <PageHeading eyebrow={t('payment.eyebrow')} title={t('payment.no-registration')} />
         <ActionLink href={SHOTGUN_PATH}>{t('payment.go-to-shotgun')}</ActionLink>
       </Show>

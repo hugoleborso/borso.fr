@@ -7,6 +7,7 @@ import { Show } from '../components/atoms/Show';
 import { ActionLink } from '../components/molecules/ActionLink';
 import { PageHeading } from '../components/atoms/PageHeading';
 import { selectRegistrationPath } from '../components/organisms/registration-status.core';
+import { MissingPlaceNote } from '../components/organisms/MissingPlaceNote';
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { TeamRoster } from '../components/organisms/TeamRoster';
 import { listPresent } from '../lib/optional.utils';
@@ -24,7 +25,7 @@ export function TeamPage() {
   const registration = useMyRegistration(editionSlug, account !== null);
   const myRegistration = registration.data?.registration ?? null;
   const team = myRegistration?.team ?? null;
-  const isTeamMissing = registration.isSuccess && team === null;
+  const isTeamMissing = registration.data !== undefined && team === null;
   const editionYear = formatEditionYear(
     currentEdition.data?.edition?.startsAt ?? null,
     new Date(getCurrentTime()),
@@ -32,9 +33,10 @@ export function TeamPage() {
 
   return (
     <Screen>
-      <Show when={signedIn.isSuccess && account === null}>
+      <Show when={signedIn.data?.account === null}>
         <SignInPanel place="account" />
       </Show>
+      <MissingPlaceNote />
       {listPresent(team).map((myTeam) => (
         <Fragment key={myTeam.code}>
           <PageHeading

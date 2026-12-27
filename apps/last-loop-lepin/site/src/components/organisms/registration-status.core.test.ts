@@ -12,6 +12,7 @@ import {
   isRunnerProfileRefusal,
   isTeamFull,
   requiresWaiverSignature,
+  selectFailedReadKey,
   selectProfileErrorKey,
   selectRegistrationErrorKey,
   selectUnclaimedStatusLabelKey,
@@ -165,6 +166,26 @@ describe('selectProfileErrorKey', () => {
       'registration.error.team-full',
     );
     expect(selectProfileErrorKey({ status: 401 })).toBe('registration.error.generic');
+  });
+});
+
+describe('selectFailedReadKey', () => {
+  const answered = { data: { edition: null }, error: null };
+  const waiting = { data: undefined, error: null };
+  const lost = { data: undefined, error: new TypeError('Failed to fetch') };
+
+  it('names the first read that failed with nothing to show', () => {
+    const refused = { data: undefined, error: new ApiError(401, null) };
+    expect(selectFailedReadKey(false, [answered, refused, lost])).toBe('common.session-lost');
+  });
+
+  it('names nothing while a read waits, or when a second read failed after an answer', () => {
+    const failedAgain = { data: { edition: null }, error: new ApiError(500, null) };
+    expect(selectFailedReadKey(false, [answered, waiting, failedAgain])).toBeNull();
+  });
+
+  it('names nothing to a runner who has to sign in first', () => {
+    expect(selectFailedReadKey(true, [lost])).toBeNull();
   });
 });
 

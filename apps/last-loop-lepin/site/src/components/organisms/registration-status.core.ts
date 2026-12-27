@@ -184,6 +184,21 @@ export function selectProfileErrorKey(error: unknown): RegistrationErrorKey {
   return selectRegistrationErrorKey(error);
 }
 
+export interface PageRead {
+  readonly data: unknown;
+  readonly error: unknown;
+}
+
+// @FollowsBlueprint core-error-to-key
+export function selectFailedReadKey(
+  isSignedOut: boolean,
+  reads: readonly PageRead[],
+): RegistrationErrorKey | null {
+  if (isSignedOut) return null;
+  const failedRead = reads.find(({ data, error }) => data === undefined && error !== null);
+  return failedRead === undefined ? null : selectProfileErrorKey(failedRead.error);
+}
+
 const RUNNER_PROFILE_REFUSAL_KEYS: ReadonlySet<RegistrationErrorKey> = new Set([
   'registration.error.profile-incomplete',
   'registration.error.licence-required',
