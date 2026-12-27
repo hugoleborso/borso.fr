@@ -74,6 +74,33 @@ describe('pre-push-passed.sh', () => {
     expect(ask(base)).toEqual(PASSED);
   });
 
+  it('ignores a document committed after the push', () => {
+    const { commit, record, ask } = createRepository();
+    const base = commit('a.ts');
+    record(base, commit('b.ts'));
+    commit('docs/report.md');
+
+    expect(ask(base)).toEqual(PASSED);
+  });
+
+  it('follows several pushes back to the base, and stops where one is missing', () => {
+    const { commit, record, ask } = createRepository();
+    const base = commit('a.ts');
+    const first = commit('b.ts');
+    record(base, first);
+    const reported = commit('docs/report.md');
+    const second = commit('c.ts');
+    record(reported, second);
+
+    expect(ask(base)).toEqual(PASSED);
+    expect(ask(first)).toEqual(PASSED);
+
+    const unrecorded = commit('d.ts');
+    record(unrecorded, commit('e.ts'));
+    expect(ask(base)).toEqual(NOTHING_PASSED);
+    expect(ask(unrecorded)).toEqual(PASSED);
+  });
+
   it('prints nothing for a narrower range, a later commit or an unknown base', () => {
     const { commit, record, ask } = createRepository();
     const base = commit('a.ts');
