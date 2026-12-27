@@ -66,6 +66,7 @@ The rest of `docs/standards/` is enforced by oxlint, the git hooks and CI. When 
 They cover replies, documents, commits and PR bodies.
 
 - The first line says the action or decision you need from the reader. If you need none, it says the result.
+- What the operator reads goes through `/humanizer` before he sees it, artifacts first. `.claude/skills/humanizer/PROVENANCE.md` says how it applies to him.
 - Write short declarative sentences, one thought each.
 - Use no long-dash character. Never join two halves of a sentence with a colon. A colon before a list is fine.
 - Terse is not an excuse to drop content. Details, tradeoffs, choices and open decisions stay.
