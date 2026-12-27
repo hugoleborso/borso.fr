@@ -4,7 +4,7 @@ import { act } from '@domain/rules/game-fixture.test-utils';
 import { makeFixtureSettings } from '@site/components/organisms/board-fixtures.core';
 import { driveFixtureGame } from '@site/components/organisms/board-fixtures.test-utils';
 import type { Page } from 'playwright';
-import { dealTo, HAND, openBuild } from './browser-table.test-utils';
+import { dealTo, HAND, openBuild, takeOver } from './browser-table.test-utils';
 
 const SEATS = [0, 1, 2, 3, 4, 5] as const satisfies readonly SeatIndex[];
 
@@ -19,19 +19,7 @@ const EVERY_KIND = {
   coin: 2,
 } as const;
 
-const TAKEN_OVER = {
-  kind: 'taken-over',
-  reason: 'turn-timer',
-  since: '2026-12-26T18:00:00.000Z',
-} as const;
-
 type Expansion = 'base' | 'cities';
-
-function takeOver(state: GameState, isTaken: (seat: SeatIndex) => boolean): GameState['seats'] {
-  return state.seats.map((seat) =>
-    isTaken(seat.seat) ? { ...seat, controller: TAKEN_OVER } : seat,
-  );
-}
 
 function startSeats(expansion: Expansion, seatCount: 5 | 6): GameState {
   const settings = { ...makeFixtureSettings(expansion), seatCount } as const;

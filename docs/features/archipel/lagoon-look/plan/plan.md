@@ -74,7 +74,7 @@ Each one leaves the app whole. The old look's names stay in place until the last
 | Own tile and its sheet | Own seat in the row, which opens the same sheet | Own seat in the side column |
 | Build tiles | « Construire » | « Construire », over the log |
 | Plans, on another's turn | « Construire » inside the own seat's sheet, because the log fills the row | « Construire » stays beside the board |
-| Bank | Its present sheet | Side column, as today |
+| Bank | Its present sheet | Side column |
 | Pause of a rush, spectators, barbarian track | Their present places over the board | Same |
 | Setup steps, choice of a target, confirmation | Row of actions, same mode logic | Same |
 

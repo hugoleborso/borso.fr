@@ -1,9 +1,12 @@
 import type { HandCardCounts } from '@domain/board/board.types';
 import { describe, expect, it } from 'vitest';
 import type { LogPart } from './log-entries.core';
-import { countDrawnCopies, isLineCrowded } from './log-line.core';
+import { countDrawnCopies, fitLine, isLineCrowded } from './log-line.core';
 
-const gain = (seat: 1 | null, counts: readonly number[]): LogPart => ({
+const DICE: LogPart = { kind: 'dice', dice: [6, 5] };
+const SIX_SEATS = [0, 1, 2, 3, 4, 5] as const;
+
+const gain = (seat: (typeof SIX_SEATS)[number] | null, counts: readonly number[]): LogPart => ({
   kind: 'gain',
   seat,
   cards: counts.map((count) => ({ card: 'wood', count })),
@@ -33,5 +36,83 @@ describe('isLineCrowded', () => {
     expect(isLineCrowded([gain(1, [2])])).toBe(false);
     expect(isLineCrowded([gain(1, [1, 1, 1])])).toBe(true);
     expect(isLineCrowded([{ kind: 'dice', dice: [3, 4] }])).toBe(false);
+  });
+});
+
+function readRows(card: string): number[][] {
+  const row = /min\(([\d.]+)px, max\(100cqw \/ ([\d.]+), \(100cqw - ([\d.]+)px\) \* 1000\)\)/g;
+  return Array.from(card.matchAll(row), (found) =>
+    found.slice(1).map((digits) => Number(Number(digits).toFixed(2))),
+  );
+}
+
+describe('fitLine', () => {
+  it.each([
+    [
+      'one card',
+      [DICE, gain(null, [1])],
+      '73.85px',
+      [
+        [26, 3.45, 72.85],
+        [20, 2.15, 40.85],
+        [12, 2.15, 25.8],
+      ],
+    ],
+    [
+      'the face and the count of another seat',
+      [DICE, gain(1, [1, 3]), gain(null, [2])],
+      '173.55px',
+      [
+        [20, 8.9, 172.55],
+        [20, 6.45, 124.55],
+        [12, 4.05, 48.6],
+      ],
+    ],
+    [
+      'a trade',
+      trade({ ore: 5 }),
+      '130.66px',
+      [
+        [26, 5.61, 129.66],
+        [20, 3.08, 58.3],
+        [12, 2.23, 26.76],
+      ],
+    ],
+  ] as const)(
+    'sizes the cards of %s to the longest of one, two or three rows',
+    (_case, parts, room, rows) => {
+      const line = fitLine(parts);
+      expect(line).toMatchObject({ parts, isOverfull: false, room });
+      expect(readRows(line.card)).toEqual(rows);
+      expect(line.card).toMatch(/^max\(min\(.*\), min\(.*\), min\(.*\)\)$/);
+    },
+  );
+
+  it('keeps each gain whole while three rows of cards hold them', () => {
+    expect(
+      fitLine([
+        gain(
+          null,
+          Array.from({ length: 11 }, () => 1),
+        ),
+      ]).isOverfull,
+    ).toBe(false);
+    const parts = [DICE, ...SIX_SEATS.map((seat) => gain(seat, [2, 1]))];
+    expect(fitLine(parts)).toMatchObject({ parts, isOverfull: false });
+  });
+
+  it('lets a gain go on in the next row once three rows cannot hold them whole', () => {
+    const parts = [DICE, ...SIX_SEATS.map((seat) => gain(seat, [2, 2]))];
+    const line = fitLine(parts);
+    expect(line.isOverfull).toBe(true);
+    expect(line.parts).toEqual([
+      DICE,
+      ...SIX_SEATS.flatMap((seat) => [gain(seat, [2]), gain(null, [2])]),
+    ]);
+    expect(readRows(line.card)).toEqual([
+      [20, 36.35, 724.85],
+      [20, 19.2, 382.85],
+      [12, 13.5, 162],
+    ]);
   });
 });

@@ -27,6 +27,11 @@ const LATER_THAN_THE_TEST = '2099-12-21T00:00:00.000Z';
 const CODE = 'KX7PQ';
 const OWN_SEAT: SeatIndex = 0;
 const STATUS_RING = 1;
+const TAKEN_OVER = {
+  kind: 'taken-over',
+  reason: 'turn-timer',
+  since: '2026-12-26T18:00:00.000Z',
+} as const;
 const DRAWN = { developmentCard: 'knight' } as const;
 const WITHOUT_LIVE_SEA = ['--disable-3d-apis'];
 const REFUSED_STATUS = 409;
@@ -231,11 +236,23 @@ export function startMain(name: BoardFixtureName, seat: SeatIndex): GameState {
   return dealTo({ ...midgame, phase: 'main', pending: [], turn }, HAND);
 }
 
-export function startRush(): GameState {
-  const opening = startMain('base', 0);
-  const settings = { ...opening.settings, mode: 'rush' } as const;
+export function takeOver(
+  state: GameState,
+  isTaken: (seat: SeatIndex) => boolean,
+): GameState['seats'] {
+  return state.seats.map((seat) =>
+    isTaken(seat.seat) ? { ...seat, controller: TAKEN_OVER } : seat,
+  );
+}
+
+export function turnToRush(state: GameState): GameState {
+  const settings = { ...state.settings, mode: 'rush' } as const;
   const rush = { interval: 9, votedDone: [], nextBlockerMover: 0 } as const;
-  return scheduleRushRoll({ ...opening, settings }, rush, LATER_THAN_THE_TEST);
+  return scheduleRushRoll({ ...state, settings }, rush, LATER_THAN_THE_TEST);
+}
+
+export function startRush(name: BoardFixtureName = 'base'): GameState {
+  return turnToRush(startMain(name, 0));
 }
 
 export function offer(from: SeatIndex): Action {
@@ -245,6 +262,26 @@ export function offer(from: SeatIndex): Action {
 
 export async function measureSeats(page: Page) {
   return await page.evaluate((statusRing) => {
+    const pen = document.createElement('canvas').getContext('2d');
+    const measureInk = (counts: Element): DOMRect => {
+      const digits = [...counts.childNodes].findLast(({ nodeType }) => nodeType === Node.TEXT_NODE);
+      if (digits === undefined || pen === null) throw new Error('no digits to measure');
+      const { font } = getComputedStyle(counts);
+      pen.font = font;
+      const ink = pen.measureText(digits.textContent ?? '');
+      const text = document.createRange();
+      text.selectNodeContents(digits);
+      const { left, right, top, bottom } = text.getBoundingClientRect();
+      const scale = (bottom - top) / (ink.fontBoundingBoxAscent + ink.fontBoundingBoxDescent);
+      const baseline = top + ink.fontBoundingBoxAscent * scale;
+      const inkTop = baseline - ink.actualBoundingBoxAscent * scale;
+      return new DOMRect(
+        left,
+        inkTop,
+        right - left,
+        baseline + ink.actualBoundingBoxDescent * scale - inkTop,
+      );
+    };
     const seats = [...document.querySelectorAll('button[data-seat]')];
     return seats.map((seat) => {
       const frame = seat.getBoundingClientRect();
@@ -286,7 +323,16 @@ export async function measureSeats(page: Page) {
       );
       const status = seat.querySelector('[data-seat-status]')?.getBoundingClientRect();
       const name = seat.querySelector('[data-seat-name]')?.getBoundingClientRect();
-      const cards = seat.querySelector('[data-hand-count] svg')?.getBoundingClientRect();
+      const cards = [...seat.querySelectorAll('[data-hand-count] svg *')].map((shape) =>
+        shape.getBoundingClientRect(),
+      );
+      const inks = [...seat.querySelectorAll('[data-points], [data-hand-count]')].map(measureInk);
+      const radius = Number.parseFloat(getComputedStyle(seat).borderBottomLeftRadius);
+      const hasLeftCorner = ({ left, right, bottom }: DOMRect) => {
+        const below = bottom - frame.bottom + radius;
+        const beside = Math.max(frame.left + radius - left, right - frame.right + radius);
+        return beside > radius || (below > 0 && beside > 0 && Math.hypot(below, beside) > radius);
+      };
       const isUnderStatus = (part: DOMRect | undefined, ring: number) =>
         status !== undefined &&
         part !== undefined &&
@@ -307,7 +353,9 @@ export async function measureSeats(page: Page) {
           ...spilled.map(({ name: part }) => `${part} spills`),
           ...overlaps,
           ...(isUnderStatus(name, 0) ? ['status over name'] : []),
-          ...(isUnderStatus(cards, statusRing) ? ['status over cards'] : []),
+          ...(cards.some((card) => isUnderStatus(card, statusRing)) ? ['status over cards'] : []),
+          ...(inks.some((ink) => isUnderStatus(ink, statusRing)) ? ['status over digits'] : []),
+          ...(inks.some(hasLeftCorner) ? ['digits past the rounded corners'] : []),
         ],
       };
     });

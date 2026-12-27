@@ -28,6 +28,15 @@ const EVENT_ICON_SIZE = 21;
 const WIDE_EVENT_ICON_SIZE = 27;
 const DIE_CLASS = 'shadow-tile rounded-[26%] inline-flex';
 
+function StripSpace({ isBetweenButtons = false }: { readonly isBetweenButtons?: boolean }) {
+  return (
+    <span
+      className={clsx('w-2 shrink-99 lg:w-2.5', isBetweenButtons ? 'min-w-[7px]' : 'min-w-1.5')}
+      aria-hidden="true"
+    />
+  );
+}
+
 // @FollowsBlueprint organism-presentational
 export function BoardTopStrip({
   deadline,
@@ -46,25 +55,34 @@ export function BoardTopStrip({
       className="pointer-events-none absolute inset-x-1.5 top-2 flex items-center justify-between *:pointer-events-auto lg:inset-x-5 lg:top-4.5"
       data-testid="board-top-strip"
     >
-      <div className="flex items-center gap-2 lg:gap-2.5">
+      <div className="flex min-w-0 items-center">
         <IconButton
           concept="marker.menu"
           label={t('menu.open')}
           size="strip"
           onPress={onOpenMenu}
         />
-        {deadline === null ? null : <TurnClock deadline={deadline} place="strip" />}
+        <StripSpace isBetweenButtons={deadline === null} />
+        {deadline === null ? null : (
+          <>
+            <TurnClock deadline={deadline} place="strip" />
+            <StripSpace />
+          </>
+        )}
         <IconButton
           concept="marker.reaction"
           label={t('reaction.open')}
           size="strip"
           onPress={onOpenReactions}
         />
+        {pause === null ? null : <StripSpace />}
         {pause}
       </div>
       {dice === null ? null : (
         <div
-          className={clsx('flex gap-[5px] lg:gap-[9px]', { 'animate-dice-arrive': isTumbling })}
+          className={clsx('ml-1.5 flex shrink-0 gap-[5px] lg:gap-[9px]', {
+            'animate-dice-arrive': isTumbling,
+          })}
           key={rollRevision}
         >
           <span

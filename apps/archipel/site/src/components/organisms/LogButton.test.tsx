@@ -166,7 +166,7 @@ describe('LogButton', () => {
     mount(<LogButton {...props} />);
     const thief = document.querySelector('[data-log-name]');
     const parts = thief?.nextElementSibling;
-    expect(parts?.className).toBe('contents');
+    expect(parts?.className).toContain('contents');
     expect(thief?.className).not.toContain('shrink-999');
     const [victim] = parts?.querySelectorAll('.truncate') ?? [];
     expect(victim?.textContent).toBe(`${'W'.repeat(23)}1`);

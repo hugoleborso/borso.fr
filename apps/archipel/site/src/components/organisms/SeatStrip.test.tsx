@@ -204,7 +204,7 @@ describe('SeatStrip', () => {
     const full = seatCount(6).map((panel) => ({ ...panel, points: 12, handCount: 14 }));
     mountStrip({ seats: seatsOf(full) });
     expect(getSeat(3).querySelector('[data-points]')?.className).toContain('text-sm');
-    expect(getSeat(3).querySelector('[data-hand-count] svg')?.getAttribute('width')).toBe('9');
+    expect(getSeat(3).querySelector('[data-hand-count] svg')?.getAttribute('width')).toBe('8');
     expect(getSeat(3).querySelector('[data-hand-count]')?.className).toContain('gap-px');
     mountStrip({ seats: seatsOf(seatCount(6)) });
     expect(getSeat(3).querySelector('[data-points]')?.className).toContain('text-base');

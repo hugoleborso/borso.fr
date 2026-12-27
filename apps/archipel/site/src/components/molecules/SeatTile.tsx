@@ -48,12 +48,20 @@ const CARD_ICON_SIZES: Readonly<Record<CountsRoom['cards'], number>> = {
   line: 16,
   room: 12,
   tight: 9,
+  packed: 8,
 };
 const NAME_UNDER_WHEN_NARROW_CLASS =
   'narrow:order-last narrow:w-full narrow:flex-none narrow:text-center narrow:text-balance';
+const CARDS_CLASS: Readonly<Record<CountsRoom['cards'], string>> = {
+  line: 'gap-0.5 text-row',
+  room: 'gap-0.5 text-xs',
+  tight: 'gap-0.5 text-xs',
+  packed: 'gap-px text-[0.6875rem]',
+};
+const PACKED_DISC_SIZE = 22;
 const POINTS_CLASS: Readonly<Record<CountsRoom['points'], string>> = {
   line: 'min-w-6 text-right text-[1.4375rem]',
-  large: 'text-lg leading-none',
+  large: 'text-lg leading-4.5',
   medium: 'text-base leading-none',
   small: 'text-sm leading-none',
 };
@@ -73,6 +81,13 @@ const COUNTS_CLASS: Readonly<Record<SeatLook, string>> = {
   'open-over-name': 'items-center gap-1.5',
   beside: 'flex-col items-center gap-1',
   below: 'items-center gap-[3px]',
+};
+
+const PACKED_COUNTS_CLASS: Readonly<Record<SeatLook, string>> = {
+  ...COUNTS_CLASS,
+  open: 'flex-col items-center gap-1 narrow:flex-row',
+  'open-over-name': 'items-center gap-1.5 narrow:gap-1',
+  below: 'mb-1.5 items-center gap-px',
 };
 
 function SeatMark({ panel, size }: { readonly panel: PanelState; readonly size: number }) {
@@ -102,26 +117,24 @@ function SeatMark({ panel, size }: { readonly panel: PanelState; readonly size: 
 function SeatCounts({
   panel,
   look,
-  isCrowded,
-}: Pick<SeatTileProps, 'look' | 'isCrowded'> & { readonly panel: PanelState }) {
-  const room = selectCountsRoom(panel, look, isCrowded);
+  room,
+}: Pick<SeatTileProps, 'look'> & { readonly panel: PanelState; readonly room: CountsRoom }) {
   return (
     <span
       className={clsx(
         'flex shrink-0 leading-none',
-        room.isPacked ? 'items-center gap-px' : COUNTS_CLASS[look],
+        room.isPacked ? PACKED_COUNTS_CLASS[look] : COUNTS_CLASS[look],
       )}
     >
-      <span className={clsx('font-display', POINTS_CLASS[room.points])} data-points>
+      <span
+        className={clsx('font-display', POINTS_CLASS[room.points])}
+        style={room.pointsFont === null ? undefined : { fontSize: room.pointsFont }}
+        data-points
+      >
         {panel.points}
       </span>
       <span
-        className={clsx(
-          'text-ink-soft flex items-center',
-          room.isPacked ? 'gap-px' : 'gap-0.5',
-          room.cards === 'line' ? 'text-row' : 'text-xs',
-          'leading-none',
-        )}
+        className={clsx('text-ink-soft flex items-center', CARDS_CLASS[room.cards], 'leading-none')}
         data-hand-count
       >
         <CardBacks size={CARD_ICON_SIZES[room.cards]} />
@@ -144,8 +157,11 @@ export function SeatTile({
 }: SeatTileProps) {
   const isUnder = look === 'open-over-name';
   const isNamed = isNamedLook(look);
+  const room = selectCountsRoom(panel, look, isCrowded);
+  const isPackedMark = room.isPacked && !isNamed;
   const roomyWidth = look === 'below' ? 'w-15 shrink-0 narrow:w-12' : 'w-15 shrink-0';
-  const closedWidth = isCrowded ? 'w-11 shrink-0 narrow:w-10' : roomyWidth;
+  const closedWidth = isCrowded ? 'w-11 shrink-0 narrow:w-10.5' : roomyWidth;
+  const crowdedLift = room.isPacked ? null : 'pb-1 narrow:pb-[5px]';
   const closedRoom = isStretched ? 'flex-1' : closedWidth;
   const openRoom = isCrowded ? 'gap-1.5 px-1.5' : 'gap-[7px] px-2';
   return (
@@ -161,11 +177,15 @@ export function SeatTile({
         TILE_CLASS[look],
         { 'ring-sun ring-3': isOpen },
         look === 'open' ? openRoom : null,
-        isNamed ? null : closedRoom,
+        isNamed
+          ? { 'narrow:gap-x-[clamp(0.25rem,100%-4.5rem,0.5rem)]!': room.isPacked }
+          : ['@container', closedRoom, isCrowded ? crowdedLift : null],
       )}
     >
-      <span className={clsx('flex shrink-0', MARK_CLASS[look])}>
-        <SeatMark panel={panel} size={DISC_SIZES[look]} />
+      <span
+        className={clsx('flex shrink-0', isPackedMark ? '[--status-drop:0px]' : MARK_CLASS[look])}
+      >
+        <SeatMark panel={panel} size={isPackedMark ? PACKED_DISC_SIZE : DISC_SIZES[look]} />
       </span>
       {isNamed ? (
         <span
@@ -176,9 +196,10 @@ export function SeatTile({
           )}
         >
           <span
-            className={clsx('block leading-[1.12] font-semibold wrap-anywhere', {
-              'text-center text-balance': isUnder,
-            })}
+            className={clsx(
+              'block font-semibold wrap-anywhere',
+              isUnder ? 'text-center leading-[1.08] text-balance' : 'leading-[1.12]',
+            )}
             style={{ fontSize: fitFontInTwoLines(name, 'var(--name-most)') }}
             data-seat-name
           >
@@ -186,7 +207,7 @@ export function SeatTile({
           </span>
         </span>
       ) : null}
-      <SeatCounts panel={panel} look={look} isCrowded={isCrowded} />
+      <SeatCounts panel={panel} look={look} room={room} />
     </button>
   );
 }

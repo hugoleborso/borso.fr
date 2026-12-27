@@ -1,8 +1,9 @@
 import { GameIcon } from '@site/components/atoms/GameIcon';
 import { RobotFace } from '@site/components/atoms/RobotFace';
 import { listShownCards, type LogPart } from '@site/lib/log-entries.core';
-import { isLineCrowded, type LogSeat } from '@site/lib/log-line.core';
+import { fitLine, isLineCrowded, type LineFit, type LogSeat } from '@site/lib/log-line.core';
 import { clsx } from 'clsx';
+import type { ReactNode } from 'react';
 import { ConceptIcon } from './ConceptIcon';
 import { LogCards } from './LogCards';
 import { SeatFace } from './SeatFace';
@@ -28,6 +29,8 @@ const FACE_SIZE = 24;
 const OTHER_FACE_SIZE = 20;
 const ICON_SIZE = 20;
 const ARROW_SIZE = 18;
+const ICON_CLASS = 'size-[min(1em,20px)] shrink-0';
+const FACE_CLASS = '*:first:size-[min(1em,20px)]! [&>span>svg]:size-2/3';
 
 function OtherSeat({
   seat,
@@ -43,6 +46,7 @@ function OtherSeat({
     <span
       className={clsx(
         'inline-flex items-center gap-1',
+        FACE_CLASS,
         isNamed && isInOneLine ? 'min-w-18' : 'min-w-0',
       )}
     >
@@ -65,7 +69,7 @@ function LinePart({ part, actor, seatOf, isCompact, isSmall }: PartProps) {
         concept={part.concept}
         colour={actor?.colour ?? null}
         size={ICON_SIZE}
-        className="text-ink-soft shrink-0"
+        className={clsx('text-ink-soft', ICON_CLASS)}
       />
     );
   }
@@ -74,7 +78,7 @@ function LinePart({ part, actor, seatOf, isCompact, isSmall }: PartProps) {
       <span
         role="img"
         aria-label={String(part.dice[0] + part.dice[1])}
-        className="font-display text-[1.1875rem] leading-5 whitespace-nowrap"
+        className="font-display text-[min(1em,1.1875rem)] leading-none whitespace-nowrap"
         data-dice={part.dice.join('-')}
       >
         {part.dice.join(' + ')}
@@ -82,10 +86,22 @@ function LinePart({ part, actor, seatOf, isCompact, isSmall }: PartProps) {
     );
   }
   if (part.kind === 'robot') {
-    return <RobotFace colour={seatOf(part.seat)?.colour ?? null} size={ICON_SIZE} />;
+    return (
+      <RobotFace
+        colour={seatOf(part.seat)?.colour ?? null}
+        size={ICON_SIZE}
+        className={ICON_CLASS}
+      />
+    );
   }
   if (part.kind === 'swap') {
-    return <GameIcon concept="ui.next" size={ARROW_SIZE} className="text-ink-soft" />;
+    return (
+      <GameIcon
+        concept="ui.next"
+        size={ARROW_SIZE}
+        className="text-ink-soft size-[min(0.9em,18px)] shrink-0"
+      />
+    );
   }
   if (part.kind === 'seat') {
     return <OtherSeat seat={seatOf(part.seat)} isNamed isInOneLine={isCompact} />;
@@ -94,7 +110,7 @@ function LinePart({ part, actor, seatOf, isCompact, isSmall }: PartProps) {
     return (
       <span
         className={clsx(
-          'inline-flex items-center gap-1',
+          'inline-flex items-center gap-[min(0.2em,4px)]',
           isCompact ? 'shrink-0 whitespace-nowrap' : 'min-w-0 flex-wrap justify-end',
         )}
         data-testid="log-gain"
@@ -108,10 +124,42 @@ function LinePart({ part, actor, seatOf, isCompact, isSmall }: PartProps) {
   }
   return (
     <span
-      className={clsx('inline-flex items-center gap-1', isCompact ? 'shrink-0' : 'flex-wrap')}
+      className={
+        isCompact
+          ? 'contents *:not-first:-ml-[min(0.1em,2px)]'
+          : 'inline-flex flex-wrap items-center gap-1'
+      }
       data-testid="log-cards"
     >
       <LogCards cards={listShownCards(part.cards)} isSmall={isSmall} />
+    </span>
+  );
+}
+
+function FittedParts({
+  fit: { card, room, isOverfull },
+  isNamed,
+  children,
+}: {
+  readonly fit: LineFit;
+  readonly isNamed: boolean;
+  readonly children: ReactNode;
+}) {
+  return (
+    <span
+      className={clsx('@container min-w-0', { 'ml-auto': isNamed })}
+      style={{ flexBasis: room }}
+    >
+      <span
+        className={clsx(
+          'flex flex-wrap items-center gap-y-0.5',
+          isOverfull ? 'gap-x-[0.15em]' : 'gap-x-[min(0.3em,6px)]',
+          { 'justify-end': isNamed },
+        )}
+        style={{ fontSize: card }}
+      >
+        {children}
+      </span>
     </span>
   );
 }
@@ -128,6 +176,26 @@ export function LogLine({
   const isNamed = actor !== null && !(isRefusal && isCompact);
   const isSmall = isLineCrowded(parts);
   const isBetweenSeats = isCompact && parts.some((part) => part.kind === 'seat');
+  const fit = isCompact && !isRefusal && !isBetweenSeats ? fitLine(parts) : null;
+  const shownParts = (
+    <>
+      {(fit?.parts ?? parts).map((part, index) => (
+        <LinePart
+          key={index}
+          part={part}
+          actor={actor}
+          seatOf={seatOf}
+          isCompact={isCompact}
+          isSmall={isSmall}
+        />
+      ))}
+      {isRefusal ? (
+        <span className="text-no min-w-0 flex-1 text-sm leading-5 text-balance">{sentence}</span>
+      ) : (
+        <span className="sr-only">{sentence}</span>
+      )}
+    </>
+  );
   return (
     <span
       className={clsx(
@@ -155,33 +223,26 @@ export function LogLine({
           </span>
         </>
       ) : null}
-      <span
-        className={
-          isBetweenSeats
-            ? 'contents'
-            : clsx(
-                'flex min-w-0 items-center gap-x-1.5 gap-y-0.5',
-                isRefusal ? 'min-w-1/2 flex-1' : 'flex-wrap',
-                { 'ml-auto justify-end': isNamed && !isRefusal },
-              )
-        }
-      >
-        {parts.map((part, index) => (
-          <LinePart
-            key={index}
-            part={part}
-            actor={actor}
-            seatOf={seatOf}
-            isCompact={isCompact}
-            isSmall={isSmall}
-          />
-        ))}
-        {isRefusal ? (
-          <span className="text-no min-w-0 flex-1 text-sm leading-5 text-balance">{sentence}</span>
-        ) : (
-          <span className="sr-only">{sentence}</span>
-        )}
-      </span>
+      {fit === null ? (
+        <span
+          className={clsx(
+            isSmall ? 'text-[1.25rem]' : 'text-[1.625rem]',
+            isBetweenSeats
+              ? 'contents'
+              : [
+                  'flex min-w-0 items-center gap-x-1.5 gap-y-0.5',
+                  isRefusal ? 'min-w-1/2 flex-1' : 'flex-wrap',
+                  { 'ml-auto justify-end': isNamed && !isRefusal },
+                ],
+          )}
+        >
+          {shownParts}
+        </span>
+      ) : (
+        <FittedParts fit={fit} isNamed={isNamed}>
+          {shownParts}
+        </FittedParts>
+      )}
     </span>
   );
 }

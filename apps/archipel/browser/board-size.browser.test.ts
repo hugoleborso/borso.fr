@@ -19,6 +19,16 @@ import {
   launchStage,
   waitUntilStill,
 } from './browser-table.test-utils';
+import {
+  LONG_NAMED_SEAT,
+  measureLogLine,
+  measureStrip,
+  startPausedRush,
+  startWideDiscard,
+  startWideRoll,
+  WIDEST_DISCARD,
+  WIDEST_ROLLS,
+} from './narrow-parts.test-utils';
 
 const VIEWPORTS = [
   { width: 1440, height: 900 },
@@ -27,7 +37,10 @@ const VIEWPORTS = [
   { width: 375, height: 540 },
 ];
 const SMALLEST_PHONE = { width: 320, height: 568 };
-const TIGHT_VIEWPORTS = [SMALLEST_PHONE, { width: 667, height: 375 }];
+const PHONE = { width: 375, height: 667 };
+const WIDER_PHONE = { width: 390, height: 844 };
+const SIDEWAYS_PHONE = { width: 667, height: 375 };
+const TIGHT_VIEWPORTS = [SMALLEST_PHONE, SIDEWAYS_PHONE];
 const GAMES = ['base', 'cities'] as const;
 const WIDE_TABLE_WIDTH = 1024;
 const LEAST_ICON_SIZE = 32;
@@ -45,8 +58,11 @@ const ROLLS: readonly DicePair[] = [
   [6, 6],
 ];
 const WIDEST_FACE_GAP = 8;
-const LEAST_DICE_GAP = 5;
-const LONGEST_CLOCK_SECONDS = 599;
+const LEAST_GAP = 5;
+const LONGEST_CLOCK_SECONDS = 659;
+const LEAST_PADDING = 4;
+const LEAST_CARD_SIZE = 10;
+const LEAST_NAME_WIDTH = 40;
 const STILL_PARTS = ['hand', 'bank', 'action-row'];
 
 const requireStage = launchStage();
@@ -378,16 +394,49 @@ describe.each([...VIEWPORTS, SMALLEST_PHONE])(
   },
 );
 
+describe.each([SMALLEST_PHONE, PHONE, WIDER_PHONE, SIDEWAYS_PHONE])(
+  'the widest latest line of the log on a window of $width by $height px',
+  (viewport) => {
+    it.each(WIDEST_ROLLS)('holds a roll of $name inside its pill', async (roll) => {
+      const table = await openStage(startWideRoll(roll), viewport);
+      const { dice, cards } = roll;
+      const outcome = { dice, eventDie: 'trade', progressCards: [] } as const;
+      await table.play(LONG_NAMED_SEAT, { type: 'roll' }, outcome);
+      const line = await measureLogLine(table.page);
+      expect(line).toMatchObject({ faults: [], cards, faces: 5 });
+      expect(line.leastCard).toBeGreaterThanOrEqual(LEAST_CARD_SIZE);
+      expect(line.nameWidth).toBeGreaterThanOrEqual(LEAST_NAME_WIDTH);
+      await table.close();
+    });
+
+    it('holds two cards of each kind put back inside its pill', async () => {
+      const table = await openStage(startWideDiscard(), viewport);
+      await table.play(LONG_NAMED_SEAT, { type: 'discard', cards: WIDEST_DISCARD });
+      const line = await measureLogLine(table.page);
+      expect(line).toMatchObject({ faults: [], cards: 16 });
+      expect(line.leastCard).toBeGreaterThanOrEqual(LEAST_CARD_SIZE);
+      await table.close();
+    });
+  },
+);
+
 describe.each([...VIEWPORTS, ...TIGHT_VIEWPORTS])(
   'the strip above the board on a window of $width x $height px',
   (viewport) => {
-    it.each(GAMES)(
-      'gives each button a touch area of 44 px, clear of the clock and the dice, in a %s game',
-      async (name) => {
-        const table = await openStage(startClocked(name), viewport);
+    it.each([
+      { name: 'the longest clock and two dice', start: () => startClocked('base'), count: 5 },
+      { name: 'the longest clock and three dice', start: () => startClocked('cities'), count: 6 },
+      { name: 'the pause of a rush and two dice', start: () => startPausedRush('base'), count: 5 },
+      {
+        name: 'the pause of a rush and three dice',
+        start: () => startPausedRush('cities'),
+        count: 6,
+      },
+    ])(
+      'gives each button a touch area of 44 px and holds every part apart, with $name',
+      async ({ start, count }) => {
+        const table = await openStage(start(), viewport);
         const strip = table.page.locator('[data-testid=board-top-strip]');
-        expect(await strip.getByRole('timer').count()).toBe(1);
-        expect(await strip.locator('[data-event-die]').count()).toBe(name === 'cities' ? 1 : 0);
         const buttons = strip.locator('button');
         expect(await buttons.count()).toBe(2);
         const missed = await buttons.evaluateAll(
@@ -409,10 +458,11 @@ describe.each([...VIEWPORTS, ...TIGHT_VIEWPORTS])(
           TOUCH_REACH,
         );
         expect(missed).toEqual([]);
-        const last = await buttons.last().boundingBox();
-        const dice = await strip.locator('[data-dice]').boundingBox();
-        if (last === null || dice === null) throw new Error('nothing to measure');
-        expect(dice.x - last.x - last.width).toBeGreaterThanOrEqual(LEAST_DICE_GAP);
+        const parts = await measureStrip(table.page);
+        expect(parts.count).toBe(count);
+        expect(parts.leastGap).toBeGreaterThanOrEqual(LEAST_GAP);
+        expect(parts.leastPadding).toBeGreaterThanOrEqual(LEAST_PADDING);
+        expect(parts.roomAtTheRight).toBeGreaterThanOrEqual(0);
         await table.close();
       },
     );

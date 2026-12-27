@@ -60,7 +60,7 @@ function PauseChip({ mover }: { readonly mover: SeatPaint | null }) {
   const { t } = useTranslation('game');
   return (
     <span
-      className="bg-panel shadow-raised flex h-9.5 items-center gap-1.5 rounded-full px-3 lg:h-12"
+      className="bg-panel shadow-raised flex h-9.5 min-w-0 items-center gap-1.5 rounded-full *:shrink-0 before:w-1.5 after:w-1.5 lg:h-12"
       role="status"
       aria-label={t('pause')}
       data-pause

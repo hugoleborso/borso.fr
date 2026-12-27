@@ -46,7 +46,7 @@ Mockups: <https://claude.ai/artifact/Ptq2vdoPHXj9Pa6vXAzERX>, pages « Lagon »,
 
 ### Playing
 
-10. The build pieces leave the bottom of the screen, at every width. A « Construire » button opens a panel with each piece and its price, where a missing card is an empty outline. On the wide table the panel opens over the log, so the board stays whole. In the cities game it also holds the three improvements, which leave the row above the hand. Pressing a buildable spot of the board still works as today.
+10. The build pieces leave the bottom of the screen, at every width. A « Construire » button opens a panel with each piece and its price, where a missing card is an empty outline. On the wide table the panel opens over the log, so the board stays whole. In the cities game it also holds the three improvements, which leave the row above the hand. Pressing a buildable spot of the board still builds there.
 11. The trade panel holds its own actions: close, the bank with its rate, and « Proposer ». « Finir le tour » is hidden while a draft is open.
 12. The seat being played opens with its whole name, or « À toi » on the viewer's turn. The others show their colour, points and cards.
 13. Each line of the log names its player, beside their face or their bot's. On the phone the log opens from a button. On the viewer's turn, and in a rush, it is round. Otherwise it fills the row and shows the latest line, name included. A refused action always shows its sentence there, whoever plays. On the wide table the log is always open. The menu stays at the top left of the board and the last dice at its top right. The clock leaves the corner button and stands next to the menu, and the button of the reactions follows it. The clock is red under ten seconds. In a rush on the phone the shared clock stands at the end of the row of seats, because no seat is open.
@@ -79,7 +79,7 @@ Mockups: <https://claude.ai/artifact/Ptq2vdoPHXj9Pa6vXAzERX>, pages « Lagon »,
 | Clocks | Paytone One with fixed slots, or a font of their own | Oxanium, among six fonts compared (operator, 2026-12-26) |
 | Size of the ports | as first drawn, or smaller | Smaller, 82 % on the base board (operator asked, 2026-12-26) |
 | Hidden tiles of the sea game | a question mark, or mist | Mist (operator, 2026-12-26) |
-| City improvements | a row always visible as today, or inside « Construire » | Inside « Construire » (operator, 2026-12-26) |
+| City improvements | a row always visible, or inside « Construire » | Inside « Construire » (operator, 2026-12-26) |
 | Shared clock of a rush | on the board, or in the row of seats where no seat is open | In the row of seats (operator, on the mockups, 2026-12-26) |
 | Clock under ten seconds | same colour, or red | Red (operator, on the mockups, 2026-12-26) |
 | Button of the reactions | next to the log button, or next to the clock | Next to the clock (author, 2026-12-26), because the row of the log is full at 375 px |

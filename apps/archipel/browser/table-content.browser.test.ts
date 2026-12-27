@@ -1,5 +1,6 @@
 import type { GameState } from '@domain/game-state.types';
 import type { SeatCount, SeatIndex } from '@domain/game-settings.types';
+import { countCards } from '@domain/rules/hand.core';
 import {
   BOARD_FIXTURE_NAMES,
   makeFixtureSettings,
@@ -14,6 +15,8 @@ import {
   offer,
   openBuild,
   openTable,
+  takeOver,
+  turnToRush,
   waitUntilStill,
   startMain,
   startRush,
@@ -21,6 +24,7 @@ import {
   TABLE_WINDOWS,
   launchStage,
 } from './browser-table.test-utils';
+import { LONG_NAMED_SEAT } from './narrow-parts.test-utils';
 
 const LEAST_ICON_SIZE = 32;
 const KINDS = [...BOARD_FIXTURE_NAMES, 'sea-and-cities'] as const;
@@ -34,6 +38,23 @@ const REDRAWN_DIFFERENCE = 5;
 const ON_THE_RING = -2;
 const TWO_DIGITS = 10;
 const CITIES_WORTH_TWO_DIGITS = 5;
+const CITIES_WORTH_THE_HIGHEST_TARGET = 10;
+const POINTS_OF_A_CITY = 2;
+const FORTY_CARDS = { wood: 8, brick: 8, wheat: 8, wool: 8, ore: 8 };
+const WIDEST_COUNTS = [
+  { cityCount: CITIES_WORTH_THE_HIGHEST_TARGET, hand: FORTY_CARDS },
+  { cityCount: 2, hand: FORTY_CARDS },
+  { cityCount: 4, hand: { wood: 10, ore: 9 } },
+  { cityCount: 2, hand: { wood: 8, ore: 4 } },
+  { cityCount: 4, hand: { wood: 9 } },
+  { cityCount: CITIES_WORTH_THE_HIGHEST_TARGET, hand: { wood: 8 } },
+];
+const PHONES = [
+  { width: 320, height: 568 },
+  { width: 375, height: 667 },
+  { width: 390, height: 844 },
+  { width: 667, height: 375 },
+];
 
 const requireStage = launchStage();
 
@@ -61,8 +82,8 @@ function startCities(seatCount: SeatCount): GameState {
   return dealTo({ ...midgame, phase: 'main', pending: [] }, HAND);
 }
 
-function enrich(state: GameState, turn: SeatIndex): GameState {
-  const vertices = state.board.vertices.slice(0, state.seats.length * CITIES_WORTH_TWO_DIGITS);
+function enrich(state: GameState, turn: SeatIndex, cityCount = CITIES_WORTH_TWO_DIGITS): GameState {
+  const vertices = state.board.vertices.slice(0, state.seats.length * cityCount);
   return {
     ...state,
     turn: { seat: turn, number: 40, hasRolled: true, buildWindow: null },
@@ -301,4 +322,34 @@ describe.each(TABLE_WINDOWS)('what the table holds on a window of $width px', (v
     expect(Math.max(...others)).toBeLessThanOrEqual(UNSEEN_DIFFERENCE);
     await table.close();
   });
+});
+
+describe.each(PHONES)('the seats on a phone of $width px', (viewport) => {
+  it.each(
+    ([4, 5, 6] as const).flatMap((seatCount) =>
+      (['classic', 'rush'] as const).map((mode) => ({ seatCount, mode })),
+    ),
+  )(
+    'hold the widest counts and the state of $seatCount players of a $mode game apart, inside their rounded corners',
+    async ({ seatCount, mode }) => {
+      const opening = startCities(seatCount);
+      const table = await openStage(opening, viewport);
+      for (const { cityCount, hand } of WIDEST_COUNTS) {
+        for (const turn of mode === 'rush' ? [0] : [0, LONG_NAMED_SEAT]) {
+          const rich = enrich(dealTo(opening, hand), turn, cityCount);
+          const seated = { ...rich, seats: takeOver(rich, (seat) => seat !== 0) };
+          const state = mode === 'rush' ? turnToRush(seated) : seated;
+          await table.show({ ...state, revision: table.read().revision + 1 });
+          const seats = await measureSeats(table.page);
+          expect(seats).toHaveLength(seatCount);
+          expect(seats.filter(({ hasStatus }) => hasStatus)).toHaveLength(seatCount - 1);
+          for (const seat of seats) {
+            expect(seat).toMatchObject({ isInside: true, faults: [], cards: countCards(hand) });
+            expect(seat.points).toBeGreaterThanOrEqual(cityCount * POINTS_OF_A_CITY);
+          }
+        }
+      }
+      await table.close();
+    },
+  );
 });

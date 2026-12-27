@@ -25,6 +25,10 @@ function stripProps(
   };
 }
 
+function listControls(): Element[] {
+  return [...document.querySelectorAll('button, [role="timer"], [data-pause]')];
+}
+
 // @FollowsBlueprint test-component-render
 describe('BoardTopStrip', () => {
   beforeAll(async () => {
@@ -47,15 +51,16 @@ describe('BoardTopStrip', () => {
     const { rerender } = render(<BoardTopStrip {...stripProps()} />);
     expect(screen.queryByRole('timer')).toBeNull();
     rerender(<BoardTopStrip {...stripProps({ deadline: '2099-01-01T00:00:00.000Z' })} />);
-    const clock = screen.getByRole('timer');
-    expect(clock.previousElementSibling?.getAttribute('aria-label')).toBe(translate('menu.open'));
-    expect(clock.nextElementSibling?.getAttribute('aria-label')).toBe(translate('reaction.open'));
+    expect(listControls()).toEqual([
+      screen.getByRole('button', { name: translate('menu.open') }),
+      screen.getByRole('timer'),
+      screen.getByRole('button', { name: translate('reaction.open') }),
+    ]);
   });
 
   it('ends its controls with the pause, so the pause never covers the board', () => {
     render(<BoardTopStrip {...stripProps({ pause: <span data-pause /> })} />);
-    const reactions = screen.getByRole('button', { name: translate('reaction.open') });
-    expect(reactions.nextElementSibling?.hasAttribute('data-pause')).toBe(true);
+    expect(listControls().at(-1)?.hasAttribute('data-pause')).toBe(true);
   });
 
   it('shows the last roll on white dice and says its total, with the event die of a cities game', () => {

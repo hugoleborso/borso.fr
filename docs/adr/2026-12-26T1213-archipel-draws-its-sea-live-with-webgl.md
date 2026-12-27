@@ -62,7 +62,7 @@ The operator wants waves in relief that move slowly and never jerk. The first mo
 ### Option D. Do nothing, a still sea (rejected)
 
 - **Raised by:** author
-- **Summary:** the shore drawn once in SVG, as today.
+- **Summary:** the shore drawn once in SVG.
 - **Strengths:** no cost on the battery.
 - **Costs:** the waves the operator asked for do not exist.
 - **Rejection rationale:** it loses on the users criterion. It remains what a device with reduced motion sees.

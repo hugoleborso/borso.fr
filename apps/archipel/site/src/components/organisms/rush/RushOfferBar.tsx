@@ -20,7 +20,7 @@ interface RushOfferBarProps {
 
 const FACE_SIZE = 30;
 const ARROW_SIZE = 18;
-const CARDS_CLASS = 'flex min-w-0 flex-wrap items-center gap-1';
+const CARDS_CLASS = 'flex min-w-0 flex-wrap items-center gap-1 text-[1.625rem]';
 
 // @FollowsBlueprint organism-presentational
 export function RushOfferBar({
