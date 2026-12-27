@@ -89,7 +89,11 @@ export function launchStage(): () => Stage {
   };
 }
 
-function seatTable(state: GameState, colours: readonly PlayerColour[]): TableSeat[] {
+function seatTable(
+  state: GameState,
+  colours: readonly PlayerColour[],
+  changeSeat: ChangeSeat,
+): TableSeat[] {
   return state.seats.map(({ seat }) => ({
     seat,
     kind: 'human',
@@ -97,8 +101,11 @@ function seatTable(state: GameState, colours: readonly PlayerColour[]): TableSea
     colour: colours[seat] ?? 'red',
     bot: null,
     isReady: true,
+    ...changeSeat(seat),
   }));
 }
+
+export type ChangeSeat = (seat: SeatIndex) => Partial<TableSeat>;
 
 export interface BrowserTable {
   readonly page: Page;
@@ -121,6 +128,7 @@ export async function openTable(
   viewport: ViewportSize,
   colours: readonly PlayerColour[] = TABLE_COLOURS,
   reducedMotion: 'reduce' | 'no-preference' = 'reduce',
+  changeSeat: ChangeSeat = () => ({}),
 ): Promise<BrowserTable> {
   let state = opening;
   let log: readonly ActionRecord[] = [];
@@ -138,7 +146,7 @@ export async function openTable(
     hostSeat: OWN_SEAT,
     rematchCode: null,
     groupId: null,
-    table: seatTable(state, colours),
+    table: seatTable(state, colours, changeSeat),
     view: buildSeatView(
       state,
       { kind: 'seat', seat: OWN_SEAT },
@@ -260,14 +268,18 @@ export function offer(from: SeatIndex): Action {
   return { type: 'offer-trade', ...TERMS, recipients };
 }
 
+type InkBox = Pick<DOMRect, 'left' | 'right' | 'top' | 'bottom'>;
+
 export async function measureSeats(page: Page) {
   return await page.evaluate((statusRing) => {
     const pen = document.createElement('canvas').getContext('2d');
-    const measureInk = (counts: Element): DOMRect => {
+    // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
+    const round = (pixels: number) => Math.round(pixels * 10) / 10;
+    const measureInk = (counts: Element) => {
       const digits = [...counts.childNodes].findLast(({ nodeType }) => nodeType === Node.TEXT_NODE);
       if (digits === undefined || pen === null) throw new Error('no digits to measure');
-      const { font } = getComputedStyle(counts);
-      pen.font = font;
+      const { fontWeight, fontSize, fontFamily } = getComputedStyle(counts);
+      pen.font = `${fontWeight} ${fontSize} ${fontFamily}`;
       const ink = pen.measureText(digits.textContent ?? '');
       const text = document.createRange();
       text.selectNodeContents(digits);
@@ -275,12 +287,22 @@ export async function measureSeats(page: Page) {
       const scale = (bottom - top) / (ink.fontBoundingBoxAscent + ink.fontBoundingBoxDescent);
       const baseline = top + ink.fontBoundingBoxAscent * scale;
       const inkTop = baseline - ink.actualBoundingBoxAscent * scale;
-      return new DOMRect(
-        left,
-        inkTop,
-        right - left,
-        baseline + ink.actualBoundingBoxDescent * scale - inkTop,
-      );
+      const inkBottom = baseline + ink.actualBoundingBoxDescent * scale;
+      return { left, right, top: inkTop, bottom: inkBottom, baseline, fontSize };
+    };
+    // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
+    const listLines = (name: Element | null): string[] => {
+      const letters = name?.firstChild;
+      if (letters === null || letters === undefined) return [];
+      const spot = document.createRange();
+      const lines = new Map<number, string>();
+      for (const [index, letter] of Array.from(letters.textContent ?? '').entries()) {
+        spot.setStart(letters, index);
+        spot.setEnd(letters, index + 1);
+        const { top } = spot.getBoundingClientRect();
+        lines.set(top, `${lines.get(top) ?? ''}${letter}`);
+      }
+      return [...lines.values()];
     };
     const seats = [...document.querySelectorAll('button[data-seat]')];
     return seats.map((seat) => {
@@ -327,13 +349,17 @@ export async function measureSeats(page: Page) {
         shape.getBoundingClientRect(),
       );
       const inks = [...seat.querySelectorAll('[data-points], [data-hand-count]')].map(measureInk);
+      const face = seat.querySelector('[data-seat-face]')?.getBoundingClientRect();
+      const [points, held] = inks;
+      if (face === undefined || points === undefined || held === undefined)
+        throw new Error('a seat has no face or no counts');
       const radius = Number.parseFloat(getComputedStyle(seat).borderBottomLeftRadius);
-      const hasLeftCorner = ({ left, right, bottom }: DOMRect) => {
+      const hasLeftCorner = ({ left, right, bottom }: InkBox) => {
         const below = bottom - frame.bottom + radius;
         const beside = Math.max(frame.left + radius - left, right - frame.right + radius);
         return beside > radius || (below > 0 && beside > 0 && Math.hypot(below, beside) > radius);
       };
-      const isUnderStatus = (part: DOMRect | undefined, ring: number) =>
+      const isUnderStatus = (part: InkBox | undefined, ring: number) =>
         status !== undefined &&
         part !== undefined &&
         status.left - ring < part.right &&
@@ -345,6 +371,17 @@ export async function measureSeats(page: Page) {
         isOpen: seat.getAttribute('aria-current') === 'true',
         top: frame.top,
         height: frame.height,
+        left: frame.left,
+        right: frame.right,
+        layout: {
+          face: [face.width, face.height, face.top].map(round),
+          points: [points.fontSize, round(points.baseline)],
+          cards: [held.fontSize, round(held.baseline), round(cards[0]?.width ?? 0)],
+        },
+        isNameUnder: name !== undefined && name.top >= points.bottom,
+        nameLines: listLines(seat.querySelector('[data-seat-name]')),
+        roomUnderStatus:
+          status === undefined || name === undefined ? null : name.top - status.bottom - statusRing,
         isInside: frame.left >= 0 && frame.right <= innerWidth,
         cards: Number(seat.querySelector('[data-hand-count]')?.textContent),
         points: Number(seat.querySelector('[data-points]')?.textContent),

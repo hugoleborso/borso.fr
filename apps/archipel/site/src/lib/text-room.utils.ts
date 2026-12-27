@@ -44,6 +44,7 @@ const ROUNDING_EMS = 1e-6;
 const WHOLE_LINE = 100;
 const TWO_LINES = 2;
 const READABLE_PIXELS = 12;
+const LEAST_GAIN_OF_A_CUT = 1.25;
 const BREAKS_AFTER_A_WORD = /(?<=[\s-])/;
 const PARTS_WITH_THEIR_SPACE = /\s?[^\s?-]*[?-]?/g;
 
@@ -107,7 +108,9 @@ function measureBrokenLineEms(name: string): number {
 }
 
 export function fitFontInTwoLines(name: string, most: string): string {
-  const whole = WHOLE_LINE / measureTwoLineEms(name);
-  const broken = WHOLE_LINE / measureBrokenLineEms(name);
-  return `max(min(${whole}cqw, ${most}), min(${broken}cqw, ${READABLE_PIXELS}px))`;
+  const [wholeEms, brokenEms] = [measureTwoLineEms(name), measureBrokenLineEms(name)];
+  const whole = `min(${WHOLE_LINE / wholeEms}cqw, ${most})`;
+  // Stryker disable next-line EqualityOperator: equivalent mutant, the rounding in the broken width keeps the two sides from ever being equal.
+  if (wholeEms < brokenEms * LEAST_GAIN_OF_A_CUT) return whole;
+  return `max(${whole}, min(${WHOLE_LINE / brokenEms}cqw, ${READABLE_PIXELS}px))`;
 }

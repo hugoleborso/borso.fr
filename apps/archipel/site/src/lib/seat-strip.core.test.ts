@@ -137,7 +137,7 @@ describe('selectCountsRoom', () => {
   ] as const)(
     'gives the %i points under a face what %i cards leave of the tile, crowded: %s',
     (points, handCount, isCrowded, size, pointsFont, cards, isPacked) => {
-      const room = selectCountsRoom({ points, handCount }, 'below', isCrowded);
+      const room = selectCountsRoom([{ points, handCount }], 'below', isCrowded);
       expect(room).toEqual({ points: size, pointsFont, cards, isPacked });
     },
   );
@@ -147,7 +147,8 @@ describe('selectCountsRoom', () => {
     [10, 12, 'beside', false, { points: 'large', cards: 'tight', isPacked: false }],
     [10, 20, 'beside', false, { points: 'large', cards: 'tight', isPacked: false }],
     [10, 40, 'beside', false, { points: 'large', cards: 'packed', isPacked: false }],
-    [9, 10, 'open', true, { points: 'large', cards: 'tight', isPacked: false }],
+    [9, 9, 'open', true, { points: 'large', cards: 'room', isPacked: false }],
+    [9, 10, 'open', true, { points: 'large', cards: 'packed', isPacked: true }],
     [10, 9, 'open', true, { points: 'large', cards: 'room', isPacked: true }],
     [10, 10, 'open', true, { points: 'large', cards: 'packed', isPacked: true }],
     [10, 10, 'open-over-name', true, { points: 'large', cards: 'packed', isPacked: true }],
@@ -156,10 +157,55 @@ describe('selectCountsRoom', () => {
   ] as const)(
     'gives %i points and %i cards their room %s, crowded: %s',
     (points, handCount, look, isCrowded, room) => {
-      const counts = { points, handCount };
-      expect(selectCountsRoom(counts, look, isCrowded)).toEqual({ ...room, pointsFont: null });
+      const row = [{ points, handCount }];
+      expect(selectCountsRoom(row, look, isCrowded)).toEqual({ ...room, pointsFont: null });
     },
   );
+});
+
+function rowOf(...counts: readonly (readonly [number, number])[]) {
+  return counts.map(([points, handCount]) => ({ points, handCount }));
+}
+
+describe('the room a row of closed seats shares', () => {
+  it.each([
+    [rowOf([4, 3], [10, 9]), true, 'small', 'packed', true],
+    [rowOf([4, 3], [6, 12]), true, 'medium', 'packed', true],
+    [rowOf([4, 3], [7, 5]), true, 'medium', 'room', false],
+    [rowOf([4, 3], [10, 9]), false, 'large', 'room', false],
+    [rowOf([4, 3], [6, 12], [7, 5]), false, 'large', 'tight', false],
+    [rowOf([4, 3], [11, 12]), false, 'large', 'packed', true],
+  ] as const)(
+    'gives every seat of %j under its face the layout of the widest, crowded: %s',
+    (row, isCrowded, points, cards, isPacked) => {
+      const room = selectCountsRoom(row, 'below', isCrowded);
+      expect(room).toMatchObject({ points, cards, isPacked });
+      expect(selectCountsRoom(row.toReversed(), 'below', isCrowded)).toMatchObject({
+        points,
+        cards,
+        isPacked,
+      });
+    },
+  );
+
+  it('draws the points at the size that fits each of its seats, and names equal rooms once', () => {
+    const row = rowOf([4, 40], [10, 9], [4, 40]);
+    expect(selectCountsRoom(row, 'below', true).pointsFont).toBe(
+      'min(14px, (100cqw - 27.85px) / 0.65, (100cqw - 19.6px) / 1.15)',
+    );
+  });
+
+  it('packs an open seat as soon as one of its counts takes two digits', () => {
+    expect(selectCountsRoom(rowOf([4, 3], [10, 9]), 'open', true).isPacked).toBe(true);
+  });
+
+  it.each([
+    [rowOf([4, 3], [7, 5]), 'room'],
+    [rowOf([4, 3], [11, 12]), 'tight'],
+    [rowOf([4, 40], [11, 12], [4, 3]), 'packed'],
+  ] as const)('gives the cards of %j beside the faces one size, %s', (row, cards) => {
+    expect(selectCountsRoom(row, 'beside', false).cards).toBe(cards);
+  });
 });
 
 describe('isClockAmongSeats', () => {

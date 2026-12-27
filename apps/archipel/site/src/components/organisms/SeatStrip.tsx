@@ -5,8 +5,10 @@ import { SeatTile } from '@site/components/molecules/SeatTile';
 import { TurnClock } from '@site/components/molecules/TurnClock';
 import { listHeldAwards } from '@site/lib/held-awards.core';
 import {
+  isNamedLook,
   isRowCrowded,
   isRowSpare,
+  selectCountsRoom,
   selectSeatLook,
   type SharedClock,
   type StripSeat,
@@ -57,6 +59,7 @@ export function SeatStrip({
   const isCrowded = isRowCrowded(seats.length);
   const isStretched = isRowSpare(seats, sharedClock);
   const opened = seats.find(({ panel, isOwn }) => panel.seat === detailed && !isOwn) ?? null;
+  const closed = seats.filter(({ isOpen }) => !isOpen).map(({ panel }) => panel);
   const nameSeat = ({ panel, isOwn, isOpen }: StripSeat) => {
     if (!isOwn) return nameOf(panel.seat);
     return isOpen ? t('panel.yourTurn') : t('panel.me');
@@ -76,6 +79,9 @@ export function SeatStrip({
         {seats.map((seat) => {
           const { panel, isOwn } = seat;
           const name = nameSeat(seat);
+          const look = selectSeatLook(seat, name, shape);
+          const isNamed = isNamedLook(look);
+          const sharing = isNamed ? [panel] : closed;
           const isDetailed = panel.seat === detailed;
           return (
             <SeatTile
@@ -90,7 +96,8 @@ export function SeatStrip({
                 }),
                 listHeldAwards(panel),
               )}
-              look={selectSeatLook(seat, name, shape)}
+              look={look}
+              room={selectCountsRoom(sharing, look, isCrowded)}
               isCrowded={isCrowded}
               isStretched={isStretched}
               isExpanded={isOwn ? undefined : isDetailed}

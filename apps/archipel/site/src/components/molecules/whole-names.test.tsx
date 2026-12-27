@@ -7,7 +7,7 @@ import '../../i18n/i18n.setup';
 import { PlayerBadge } from './account/PlayerBadge';
 import { projectPanels } from '@site/lib/game-screen.core';
 import { makeFixtureCache } from '@site/lib/game-cache.test-utils';
-import type { SeatLook } from '@site/lib/seat-strip.core';
+import { type SeatLook, selectCountsRoom } from '@site/lib/seat-strip.core';
 import { LobbySeatRow } from './LobbySeatRow';
 import { OfferAnswerButton } from './OfferAnswerButton';
 import { SeatTile } from './SeatTile';
@@ -24,6 +24,7 @@ function drawOpenSeat(look: SeatLook): ReactNode {
       name={LONGEST_NAME}
       label={LONGEST_NAME}
       look={look}
+      room={selectCountsRoom([PANEL], look, false)}
       isCrowded={false}
       isStretched={false}
       isExpanded={false}

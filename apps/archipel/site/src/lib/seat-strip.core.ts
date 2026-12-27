@@ -32,6 +32,7 @@ export interface CountsRoom {
   readonly isPacked: boolean;
 }
 
+const TIGHTEST_FIRST = ['packed', 'tight'] as const satisfies readonly ClosedCards[];
 const FIRST_OF_TWO_DIGITS = 10;
 const CROWDED_ROW = 5;
 const FULL_ROW = 6;
@@ -83,8 +84,16 @@ export function isRowSpare(seats: readonly StripSeat[], sharedClock: SharedClock
   return sharedClock === null && !seats.some((seat) => seat.isOpen);
 }
 
-function selectCards(handCount: number): ClosedCards {
-  return handCount < FIRST_OF_TWO_DIGITS ? 'room' : 'tight';
+function hasTwoDigits(count: number): boolean {
+  return count >= FIRST_OF_TWO_DIGITS;
+}
+
+function selectTightest(row: readonly ClosedCards[]): ClosedCards {
+  return TIGHTEST_FIRST.find((cards) => row.includes(cards)) ?? 'room';
+}
+
+function selectCards({ handCount }: Counts): ClosedCards {
+  return hasTwoDigits(handCount) ? 'tight' : 'room';
 }
 
 function measureCards(cards: ClosedCards, handCount: number): number {
@@ -92,40 +101,46 @@ function measureCards(cards: ClosedCards, handCount: number): number {
   return icon + gap + digits * estimateTextEms(String(handCount));
 }
 
-function selectPointsSize(points: number, isCrowded: boolean): keyof typeof POINT_PIXELS {
+function selectPointsSize(row: readonly Counts[], isCrowded: boolean): keyof typeof POINT_PIXELS {
   if (!isCrowded) return 'large';
-  return points >= FIRST_OF_TWO_DIGITS ? 'small' : 'medium';
+  return row.some(({ points }) => hasTwoDigits(points)) ? 'small' : 'medium';
 }
 
-function fitCountsBelow({ points, handCount }: Counts, isCrowded: boolean): CountsRoom {
-  const size = selectPointsSize(points, isCrowded);
-  const pointEms = estimateTextEms(String(points));
-  const roomy = selectCards(handCount);
-  const widest = isCrowded ? Math.max(points, handCount) : Math.min(points, handCount);
-  const isPacked = widest >= FIRST_OF_TWO_DIGITS;
-  const cards = isPacked ? 'packed' : roomy;
-  const place = isPacked || isCrowded ? 'packed' : 'roomy';
+function fitCountsBelow(row: readonly Counts[], isCrowded: boolean): CountsRoom {
+  const size = selectPointsSize(row, isCrowded);
+  const isPacked = row.some(({ points, handCount }) =>
+    hasTwoDigits(isCrowded ? Math.max(points, handCount) : Math.min(points, handCount)),
+  );
+  const cards = isPacked ? 'packed' : selectTightest(row.map(selectCards));
+  const side = SIDE_ROOM[isPacked || isCrowded ? 'packed' : 'roomy'];
   const gap = COUNTS_GAP[isPacked ? 'packed' : 'roomy'];
-  const taken = SIDE_ROOM[place] + gap + measureCards(cards, handCount);
-  const pointsFont = `min(${POINT_PIXELS[size]}px, (100cqw - ${taken}px) / ${pointEms})`;
+  const rooms = row.map(({ points, handCount }) => {
+    const taken = side + gap + measureCards(cards, handCount);
+    return `(100cqw - ${taken}px) / ${estimateTextEms(String(points))}`;
+  });
+  const pointsFont = `min(${[`${POINT_PIXELS[size]}px`, ...new Set(rooms)].join(', ')})`;
   return { points: size, pointsFont, cards, isPacked };
 }
 
-function selectCardsBeside(handCount: number): ClosedCards {
-  const cards = selectCards(handCount);
-  return measureCards(cards, handCount) > CARDS_BESIDE_THE_FACE ? 'packed' : cards;
+function selectCardsBeside(counts: Counts): ClosedCards {
+  const cards = selectCards(counts);
+  return measureCards(cards, counts.handCount) > CARDS_BESIDE_THE_FACE ? 'packed' : cards;
 }
 
-export function selectCountsRoom(counts: Counts, look: SeatLook, isCrowded: boolean): CountsRoom {
-  if (look === 'below') return fitCountsBelow(counts, isCrowded);
+export function selectCountsRoom(
+  row: readonly Counts[],
+  look: SeatLook,
+  isCrowded: boolean,
+): CountsRoom {
+  if (look === 'below') return fitCountsBelow(row, isCrowded);
   if (look === 'line') return { points: 'line', pointsFont: null, cards: 'line', isPacked: false };
-  const { points, handCount } = counts;
   if (look === 'beside') {
-    const cards = selectCardsBeside(handCount);
+    const cards = selectTightest(row.map(selectCardsBeside));
     return { points: 'large', pointsFont: null, cards, isPacked: false };
   }
-  const isPacked = isCrowded && points >= FIRST_OF_TWO_DIGITS;
-  const roomy = selectCards(handCount);
+  const isPacked =
+    isCrowded && row.some(({ points, handCount }) => hasTwoDigits(Math.max(points, handCount)));
+  const roomy = selectTightest(row.map(selectCards));
   const cards = isPacked && roomy === 'tight' ? 'packed' : roomy;
   return { points: 'large', pointsFont: null, cards, isPacked };
 }

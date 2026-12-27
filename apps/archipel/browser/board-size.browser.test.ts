@@ -61,6 +61,7 @@ const WIDEST_FACE_GAP = 8;
 const LEAST_GAP = 5;
 const LONGEST_CLOCK_SECONDS = 659;
 const LEAST_PADDING = 4;
+const MOST_OFF_CENTRE = 0.5;
 const LEAST_CARD_SIZE = 10;
 const LEAST_NAME_WIDTH = 40;
 const STILL_PARTS = ['hand', 'bank', 'action-row'];
@@ -424,17 +425,33 @@ describe.each([...VIEWPORTS, ...TIGHT_VIEWPORTS])(
   'the strip above the board on a window of $width x $height px',
   (viewport) => {
     it.each([
-      { name: 'the longest clock and two dice', start: () => startClocked('base'), count: 5 },
-      { name: 'the longest clock and three dice', start: () => startClocked('cities'), count: 6 },
-      { name: 'the pause of a rush and two dice', start: () => startPausedRush('base'), count: 5 },
+      {
+        name: 'the longest clock and two dice',
+        start: () => startClocked('base'),
+        count: 5,
+        paused: 0,
+      },
+      {
+        name: 'the longest clock and three dice',
+        start: () => startClocked('cities'),
+        count: 6,
+        paused: 0,
+      },
+      {
+        name: 'the pause of a rush and two dice',
+        start: () => startPausedRush('base'),
+        count: 5,
+        paused: 3,
+      },
       {
         name: 'the pause of a rush and three dice',
         start: () => startPausedRush('cities'),
         count: 6,
+        paused: 3,
       },
     ])(
-      'gives each button a touch area of 44 px and holds every part apart, with $name',
-      async ({ start, count }) => {
+      'gives each button a touch area of 44 px and holds every part apart, the pause at mid-height, with $name',
+      async ({ start, count, paused }) => {
         const table = await openStage(start(), viewport);
         const strip = table.page.locator('[data-testid=board-top-strip]');
         const buttons = strip.locator('button');
@@ -462,6 +479,8 @@ describe.each([...VIEWPORTS, ...TIGHT_VIEWPORTS])(
         expect(parts.count).toBe(count);
         expect(parts.leastGap).toBeGreaterThanOrEqual(LEAST_GAP);
         expect(parts.leastPadding).toBeGreaterThanOrEqual(LEAST_PADDING);
+        expect(parts.drawnInThePause).toBe(paused);
+        expect(parts.farthestOffCentre).toBeLessThanOrEqual(MOST_OFF_CENTRE);
         expect(parts.roomAtTheRight).toBeGreaterThanOrEqual(0);
         await table.close();
       },

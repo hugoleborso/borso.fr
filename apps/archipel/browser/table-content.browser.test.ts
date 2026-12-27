@@ -1,5 +1,7 @@
 import type { GameState } from '@domain/game-state.types';
 import type { SeatCount, SeatIndex } from '@domain/game-settings.types';
+import { TAKEOVER_BOT_PROFILE } from '@domain/rules/deadline.core';
+import { withHand } from '@domain/rules/game-fixture.test-utils';
 import { countCards } from '@domain/rules/hand.core';
 import {
   BOARD_FIXTURE_NAMES,
@@ -9,6 +11,7 @@ import { driveFixtureGame } from '@site/components/organisms/board-fixtures.test
 import type { Page } from 'playwright';
 import { describe, expect, it } from 'vitest';
 import {
+  type ChangeSeat,
   dealTo,
   HAND,
   measureSeats,
@@ -49,12 +52,60 @@ const WIDEST_COUNTS = [
   { cityCount: 4, hand: { wood: 9 } },
   { cityCount: CITIES_WORTH_THE_HIGHEST_TARGET, hand: { wood: 8 } },
 ];
+const MIXED_COUNTS: readonly (readonly (readonly [points: number, cards: number])[])[] = [
+  [
+    [4, 3],
+    [10, 9],
+    [7, 5],
+    [11, 12],
+    [6, 7],
+    [9, 12],
+  ],
+  [
+    [4, 3],
+    [10, 9],
+    [7, 5],
+    [6, 12],
+    [3, 4],
+    [2, 0],
+  ],
+  [
+    [5, 4],
+    [7, 5],
+    [10, 9],
+    [11, 12],
+    [20, 45],
+    [4, 40],
+  ],
+  [
+    [4, 3],
+    [20, 45],
+    [7, 5],
+    [3, 6],
+    [6, 7],
+    [2, 2],
+  ],
+];
+const RESOURCES = ['wood', 'brick', 'wheat', 'wool', 'ore'] as const;
+const BOT_SEAT = 2;
+const HARD_NAMES = [
+  { name: 'W'.repeat(24), lines: /^W+\|?W+$/ },
+  { name: 'Maximilienne-Alexandrine', lines: /^Maximilienne-\|?Alexandrine$/ },
+  { name: '⚽'.repeat(12), lines: /^⚽+\|?⚽+$/ },
+  { name: 'Zoé', lines: /^Zoé$/ },
+];
+const RING = 3;
+const MOST_SEATS_BESIDE_THEIR_COUNTS = 4;
+const LEAST_CLEAN_GAP = 1;
+const LEAST_ROOM_UNDER_STATUS = 1;
 const PHONES = [
   { width: 320, height: 568 },
   { width: 375, height: 667 },
   { width: 390, height: 844 },
   { width: 667, height: 375 },
 ];
+
+type SeatCounts = (typeof MIXED_COUNTS)[number];
 
 const requireStage = launchStage();
 
@@ -114,13 +165,51 @@ function crowdTheBlocker(state: GameState, first: 0 | 1): GameState {
   };
 }
 
+function startMixed(seatCount: SeatCount, counts: SeatCounts, turn: SeatIndex): GameState {
+  const midgame = driveFixtureGame({ ...makeFixtureSettings('base'), seatCount }, 'midgame');
+  const buildings = midgame.seats.flatMap(({ seat }) => {
+    const [points = 0] = counts[seat] ?? [];
+    const cityCount = Math.floor(points / POINTS_OF_A_CITY);
+    return midgame.board.vertices
+      .filter(({ id }) => id % seatCount === seat)
+      .slice(0, cityCount + (points % POINTS_OF_A_CITY))
+      .map(({ id }, index) => ({
+        vertex: id,
+        seat,
+        kind: index < cityCount ? ('city' as const) : ('settlement' as const),
+      }));
+  });
+  const dealt = midgame.seats.reduce((state, { seat }) => {
+    const [, cards = 0] = counts[seat] ?? [];
+    const share = Math.ceil(cards / RESOURCES.length);
+    const hand = RESOURCES.map((resource, index) => {
+      const left = Math.max(0, cards - share * index);
+      return [resource, Math.min(share, left)] as const;
+    });
+    return withHand(state, seat, Object.fromEntries(hand));
+  }, midgame);
+  return {
+    ...dealt,
+    buildings,
+    phase: 'main',
+    pending: [],
+    turn: { seat: turn, number: 40, hasRolled: true, buildWindow: null },
+    awards: { ...midgame.awards, longestRoad: null, largestArmy: null },
+    seats: takeOver(dealt, (seat) => seat !== 0 && seat !== BOT_SEAT),
+  };
+}
+
+const seatBot: ChangeSeat = (seat) =>
+  seat === BOT_SEAT ? { kind: 'bot', bot: TAKEOVER_BOT_PROFILE } : {};
+
 async function openStage(
   state: GameState,
   viewport: { width: number; height: number },
   motion: 'reduce' | 'no-preference' = 'reduce',
+  changeSeat?: ChangeSeat,
 ) {
   const { address, browser } = requireStage();
-  return await openTable(browser, address, state, viewport, TABLE_COLOURS, motion);
+  return await openTable(browser, address, state, viewport, TABLE_COLOURS, motion, changeSeat);
 }
 
 async function listSpills(page: Page): Promise<string[]> {
@@ -348,6 +437,60 @@ describe.each(PHONES)('the seats on a phone of $width px', (viewport) => {
             expect(seat.points).toBeGreaterThanOrEqual(cityCount * POINTS_OF_A_CITY);
           }
         }
+      }
+      await table.close();
+    },
+  );
+
+  it.each([4, 5, 6] as const)(
+    'draw %s players as one row, whatever the counts of each, with clean room around the open one',
+    async (seatCount) => {
+      const opening = startMixed(seatCount, [], 0);
+      const table = await openStage(opening, viewport, 'reduce', seatBot);
+      for (const counts of MIXED_COUNTS) {
+        const turns = opening.seats.map(({ seat }) => startMixed(seatCount, counts, seat));
+        for (const state of [turnToRush(startMixed(seatCount, counts, 0)), ...turns]) {
+          await table.show({ ...state, revision: table.read().revision + 1 });
+          const seats = await measureSeats(table.page);
+          const shown = seats.map(({ points, cards }) => [points, cards]);
+          expect(shown).toEqual(counts.slice(0, seatCount));
+          expect(seats.flatMap(({ faults }) => faults)).toEqual([]);
+          const layouts = seats.filter(({ isOpen }) => !isOpen).map(({ layout }) => layout);
+          expect(layouts).toEqual(layouts.map(() => layouts[0]));
+          const isStacked = state.turn !== null && seatCount <= MOST_SEATS_BESIDE_THEIR_COUNTS;
+          const uneven = layouts.filter(
+            ({ points, cards }) => !isStacked && points[1] !== cards[1],
+          );
+          expect(uneven).toEqual([]);
+          const gaps = seats.slice(1).map(({ left, isOpen }, index) => {
+            const before = seats[index];
+            const ring = isOpen || before?.isOpen === true ? RING : 0;
+            return left - (before?.right ?? 0) - ring;
+          });
+          expect(Math.min(...gaps)).toBeGreaterThanOrEqual(LEAST_CLEAN_GAP);
+        }
+      }
+      await table.close();
+    },
+  );
+
+  it.each(
+    ([4, 5, 6] as const).flatMap((seatCount) => HARD_NAMES.map((hard) => ({ seatCount, ...hard }))),
+  )(
+    'hold the badge of the open one clear of $name, on two lines at most and cut at its hyphen, among $seatCount',
+    async ({ seatCount, name, lines }) => {
+      const opening = startMixed(seatCount, [], 1);
+      const table = await openStage(opening, viewport, 'reduce', () => ({ nickname: name }));
+      for (const counts of MIXED_COUNTS) {
+        const state = startMixed(seatCount, counts, 1);
+        await table.show({ ...state, revision: table.read().revision + 1 });
+        const seats = await measureSeats(table.page);
+        expect(seats.flatMap(({ faults }) => faults)).toEqual([]);
+        const open = seats.find(({ isOpen }) => isOpen);
+        const isClear =
+          open?.isNameUnder === false || (open?.roomUnderStatus ?? 0) >= LEAST_ROOM_UNDER_STATUS;
+        expect(isClear).toBe(true);
+        expect(open?.nameLines.join('|')).toMatch(lines);
       }
       await table.close();
     },

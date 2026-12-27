@@ -68,7 +68,7 @@ function PauseChip({ mover }: { readonly mover: SeatPaint | null }) {
       <GameIcon concept="ui.pause" size={22} />
       <GameIcon concept="marker.blocker" size={22} />
       {mover === null ? null : (
-        <span data-testid="blocker-mover">
+        <span className="flex" data-testid="blocker-mover">
           <ColourDisc fill={mover.body} ink={mover.ink} size={22} />
         </span>
       )}

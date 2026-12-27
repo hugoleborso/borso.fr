@@ -91,6 +91,16 @@ Mockups: <https://claude.ai/artifact/Ptq2vdoPHXj9Pa6vXAzERX>, pages « Lagon »,
 
 **Out of scope:** the rules, the bots, the sounds, music.
 
+## Decided after the go
+
+| Decision | Refused option | Why |
+| --- | --- | --- |
+| A gold crown stands above the winner's disc on the victory screen | The laurels alone | It says at once who won |
+| All closed seats of a row share one layout, picked by the widest | Each seat fits its own counts | Faces and counts stay aligned |
+| The cards of the latest log line shrink to the room left | Hide some gains, or let them leave the pill | Every gain stays readable where it was |
+| After a reload the latest roll shows its dice without the cards received | Send the gains again | The full log does not hold them either, and the rules of the log are out of scope |
+| With six seats, sea and cities at 720 px high, the bank hides while the build panel is open | Shrink the seats or the panel | The bank is one tap away, and the seats are read all the time |
+
 ## Architectural choices
 
 | ADR | Decision | What it constrains downstream |

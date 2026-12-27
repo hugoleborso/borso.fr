@@ -210,6 +210,20 @@ describe('SeatStrip', () => {
     expect(getSeat(3).querySelector('[data-points]')?.className).toContain('text-base');
   });
 
+  it('draws every closed seat as the widest of them, and the open one by its own counts', () => {
+    const mixed = seatCount(6).map((panel) =>
+      panel.seat === 4 ? { ...panel, points: 11, handCount: 12 } : { ...panel, points: 4 },
+    );
+    const listCardSizes = () =>
+      mixed.map(({ seat }) =>
+        getSeat(seat).querySelector('[data-hand-count] svg')?.getAttribute('width'),
+      );
+    mountStrip({ seats: seatsOf(mixed, 1) });
+    expect(listCardSizes()).toEqual(['8', '12', '8', '8', '8', '8']);
+    mountStrip({ seats: seatsOf(mixed, 4) });
+    expect(listCardSizes()).toEqual(['12', '12', '12', '12', '8', '12']);
+  });
+
   it('stacks every seat with its name on a wide table, tighter when it is compact', () => {
     mountStrip({ isWide: true });
     expect(listNames()).toEqual(['Moi', 'Hugo', 'Robot', 'Inès']);

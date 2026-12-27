@@ -102,13 +102,23 @@ describe('fitFontInTwoLines', () => {
   it.each([
     ['cuts one word in two halves', 'WWWWWWWW', 8, 4],
     ['leaves the odd letter on one line', 'WWWWW', 5, 3],
+    ['makes room for a second line wider than the first', 'WWWWWWWWi', 8.25, 4.25],
     ['cuts a long word before a short one, which stays with its end', 'WWWWWW W', 6, 4],
-    ['keeps two words that cutting would not enlarge', 'WWW WWW', 3, 3.25],
-    ['makes room for a middle word that would spill on a third line', 'W WWW WW', 4.25, 4.25],
-    ['gives one letter its whole line', 'W', 1, 1],
+    ['cuts a word that then grows by more than a quarter', 'WWWWWi WW', 5.25, 4],
   ])('%s', (_rule, name, wholeEms, brokenEms) => {
     const [whole, broken] = readShares(name);
     expect(whole).toBeCloseTo(wholeEms, 3);
     expect(broken).toBeCloseTo(brokenEms, 3);
+  });
+
+  it.each([
+    ['two words that cutting would not enlarge', 'WWW WWW', 3],
+    ['three words of which a middle one would spill on a third line', 'W WWW WW', 4.25],
+    ['one letter on its line', 'W', 1],
+    ['a word that a cut would enlarge by a quarter alone', 'WWWWW WWW', 5],
+    ['a name cut after its hyphen, never before', 'Maximilienne-Alexandrine', 6.65],
+  ])('keeps whole %s', (_rule, name, wholeEms) => {
+    const [, share] = /^min\(([\d.]+)cqw, 17px\)$/.exec(fitFontInTwoLines(name, '17px')) ?? [];
+    expect(100 / Number(share)).toBeCloseTo(wholeEms, 3);
   });
 });

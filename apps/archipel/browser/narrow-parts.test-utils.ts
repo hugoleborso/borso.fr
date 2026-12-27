@@ -232,8 +232,20 @@ export async function measureStrip(page: Page) {
         right - last.getBoundingClientRect().right,
       ];
     });
+    // eslint-disable-next-line unicorn-js/consistent-function-scoping -- Playwright serialises this callback into the page, where an outer helper does not exist
+    const middleOf = (part: Element) => {
+      const { top, height } = part.getBoundingClientRect();
+      return top + height / 2;
+    };
+    const offCentre = [...strip.querySelectorAll('[data-pause]')].flatMap((pill) =>
+      [...pill.querySelectorAll(':scope > svg, [data-testid=blocker-mover] > *')].map((part) =>
+        Math.abs(middleOf(part) - middleOf(pill)),
+      ),
+    );
     return {
       count: boxes.length,
+      drawnInThePause: offCentre.length,
+      farthestOffCentre: Math.max(0, ...offCentre),
       boxes: boxes.map(({ left, right }) => [left, right]),
       leastGap: Math.min(
         ...boxes.slice(1).map((box, before) => box.left - (boxes[before]?.right ?? 0)),
