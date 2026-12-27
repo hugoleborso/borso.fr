@@ -5,7 +5,7 @@ description: Use when the user asks for a Dantotsu, a root-cause analysis (RCA),
 
 # Dantotsu: one defect, understood to its misconception
 
-A dantotsu investigates one defect until the developer understands the belief that made the faulty code feel right, then makes that class of defect unable to return. Read [`standard.md`](./standard.md) first, for the spirit, the typical mistakes and the reframes.
+A dantotsu investigates one defect until the developer understands the belief that made the faulty code feel right, then makes that class of defect unable to return. Read [`standard.md`](./standard.md) first.
 
 ## Two modes
 
@@ -22,7 +22,7 @@ When the request does not say which, it is analysis.
 
 ## The entry
 
-Copy [`docs/dantotsus/_template.md`](../../../docs/dantotsus/_template.md) to `docs/dantotsus/<slug>.md`. Its `##` headings are the only sections, in that order, and `scripts/quality/check-dantotsu-front-matter.ts` refuses an entry that adds or drops one, or whose front matter a tool cannot read. The title names the problem, never the solution. A section is done when each of its checkpoints holds.
+Copy [`docs/dantotsus/_template.md`](../../../docs/dantotsus/_template.md) to `docs/dantotsus/<slug>.md`. Its `##` headings are the only sections, in that order. `scripts/quality/check-dantotsu-front-matter.ts` holds them, the front matter and the title. The title is the measured gap, `<app or tool>: <what was measured> instead of <the standard>`, and the slug its short form. A section is done when each of its checkpoints holds.
 
 ### User impact
 
@@ -30,18 +30,18 @@ What the user saw against what they should have seen, without the solution, with
 
 ### Causal chain
 
-The sequence of events from what the user saw back to the faulty line.
+The drawing `standard.md` describes, from the symptom down to the trigger, as nested bullets.
 
-- Nested bullets, each under the one it explains, with "Why?" between them and one branch per cause.
-- Every point is an event that happened, never a missing solution ("we did not do X").
-- Names the faulty line, with at most 20 lines of code.
+- Each node is a machine state someone observed, with its actual and expected values. Never a missing solution.
+- The trigger replays in seconds, by a named command.
+- One line of defect, quoted, which the countermeasure changes.
 
 ### Root cause of occurrence
 
 The misconception that made the faulty code feel right, in the form *thought ___, actually ___*.
 
 - Names the misconception itself, not an element of the context, without "we did not know".
-- Is sourced: the documentation or source you read this session, with the quoted passage.
+- Is proven: a demonstration anyone can replay, or the source you read this session, quoted.
 - Passes the test: had the developer known the "actually" part, they would have written correct code first time.
 
 ### Detection failure causes

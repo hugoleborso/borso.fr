@@ -62,7 +62,7 @@ echo "$record"
 cat <<DEMANDS
 [adr] Fill every {{placeholder}} and delete the comments. The gates on a commit that touches $ADR_DIRECTORY/ ask for:
   - the heading id equal to the filename id (scripts/check-adr-numbers-resolve.sh)
-  - '## Criteria' before '## Decision', with a 'Raised by' column and one row raised by the operator (scripts/check-adr-criteria.sh)
+  - '## Criteria' before '## Decision', with a 'Raised by' column (scripts/check-adr-criteria.sh)
   - one record per UTC minute. If another branch took $id, rename the file and its heading to the next minute (scripts/check-numbered-sequences.sh)
   - English text (scripts/check-docs-are-english.sh)
 DEMANDS

@@ -10,6 +10,8 @@ The block-quoted prompt under each heading is guidance for the author; delete it
 
 # <Feature title — phrased as the user-visible outcome>
 
+Page: <private artifact URL, built as page.md says>
+
 ## Perspectives confronted
 
 > *Hard gate: every checkbox below must be ticked **and** carry a one-line justification before any other section is drafted. A box may be ticked only after the user has answered at least one question from that perspective, OR has explicitly confirmed that the perspective is degenerate for this feature. The main session asks with `AskUserQuestion`. A subagent has no such tool, so it returns the question to its caller and ticks the box once the answer comes back in its brief. Silent self-reported "N/A" is the failure mode this gate is built to prevent.*
@@ -29,7 +31,7 @@ Use only when the user knowingly defers the perspective for a follow-up; never a
 > *Describe what is requested. Describe how it contributes to the business or user value. Level 2: relate it to your product's critical performances.*
 
 - The user / business / customer value, in one paragraph.
-- **Output metric** (lagging, the end-state we care about): one measurable objective — revenue / quality / lead time / productivity / adoption / learning. A wish-list of four objectives means none of them. Output metrics are *not* asserted by `/visual-validation`.
+- **Output metric** (lagging, the end-state we care about): one measurable objective, whose figure is the *Success* table's. A wish-list of four objectives means none of them. Output metrics are *not* asserted by `/visual-validation`.
 - **Input metric(s)** (leading, controllable, observable): the behaviour(s) that — when consistently executed — produce the output metric. Each is a named flow or numeric threshold that a future Claude session can drive via `/visual-validation` or measure via analytics. See [`input-vs-output-metrics`](./standard.md#input-vs-output-metrics-amazon-flywheel) for the framing.
 - Any field observation (Gemba) that validates the **problem** exists, not just that the solution is wanted.
 
@@ -56,20 +58,41 @@ Use only when the user knowingly defers the perspective for a follow-up; never a
 
 > *List the hard points you need to solve. This part is needed to help your team understand your way of crafting the feature. Empower your reflection with LLM. Include ADRs, POCs, blueprints considered as support, and what has been put out of scope.*
 
-| Question | Options | Decision (date) |
-| --- | --- | --- |
-|  |  |  |
+| Question | Options, and why each refused one was refused | Decision (date) | Decided by |
+| --- | --- | --- | --- |
+|  |  |  | operator · session |
 
 - One row per hard point. Keep resolved decisions — future-you will need the reasoning.
 - Reference full ADRs (`docs/adr/`) and blueprints rather than duplicating their contents.
 - **Out of scope:** explicit list.
 
+## Needs from the operator
+
+> *Everything the release needs that only he can give: a secret, a console setting, a right, a dispatch, a device. Each row is proven before the go. None? Say so in one line and keep the heading.*
+
+| Need | What it unblocks | Proven by (command, result, date) |
+| --- | --- | --- |
+|  |  |  |
+
+## Go
+
+> *His dated answer to the go question, asked in the chat, which covers the merge, the deploy of the named applications, the library choices, the kaizen session and the success check. Written last.*
+
+## Decided after the go
+
+> *Left empty by the spec. Each decision the session took alone, with the option refused and why. `/check-feature-success` reports them.*
+
+| Decision | Refused option | Why |
+| --- | --- | --- |
+
 ## Architectural choices
 
 > *One row per decision this feature could not take on its own — a new
 > dependency, a new secret, a schema column driven by an external service, a
-> cross-cutting structural choice. Each is ratified as an ADR and committed
-> **before** any code is written. `/technical-conception` reads this table for
+> cross-cutting structural choice. The go ratifies each one, and the session
+> then writes its ADR and commits it **before** any code is written. Code of
+> our own for a problem a library already solves is a row too, with the reason
+> each library was refused. `/technical-conception` reads this table for
 > the ADR numbers its plan must reference, and `/feature-pipeline`'s stage 1
 > reads it to decide whether a run can start at all.*
 >
@@ -125,16 +148,20 @@ src/.../Existing.ts                  // UPDATE: <what>
 
 ### Analytics
 
-> *Split into input metrics (leading, controllable, instrumented in code) and output metrics (lagging, real-world, measured out-of-band). The input metrics are the ones CI / dashboards alert on; the output metrics are the ones a human reviews monthly to confirm the input metrics are still the right proxy.*
+> *Split into input metrics (leading, controllable, instrumented in code) and output metrics (lagging, real-world, measured out-of-band). The input metrics are the ones CI / dashboards alert on; the output metric is the *Success* figure, which a scheduled session reads once.*
 
 **Input metrics** (driven by named events, gated by thresholds):
 - Named events (e.g. `feature_action_completed`).
 - Metrics + thresholds (p50 / p75 / p90 where relevant).
 - Success criteria, ideally over a rolling window.
 
-**Output metric(s)** (lagging, measured out-of-band — **not** an automated CI gate):
-- Define how the team will check, monthly or per-quarter, whether the input metrics are still the right proxy for the output metric. *e.g. "monthly NPS survey", "self-report from the clan", "month-over-month retention cohort".*
-- If you cannot articulate how the output metric will be measured at all, the spec is hiding behind an unmeasurable goal — sharpen it or change it.
+### Success
+
+> *One figure read from the production database, about something people did, such as « members who saved a mashup », never a latency or a count of deploys. The query runs once before the go, with `scripts/db-read.sh`, to prove it and to record the baseline. Where it reads a table the feature creates, stand in for that table with an empty one, `WITH new_table AS (SELECT 1 AS id WHERE false) SELECT …`, and write the final query beside it. No go without this row.*
+
+| What people do | Query | Baseline (value, date) | Threshold | Checked how many days after production |
+| --- | --- | --- | --- | --- |
+|  |  |  |  |  |
 
 ### Zero-defect strategy
 - Named error classes, when each one fires, where it surfaces (Sentry tags, log fields).

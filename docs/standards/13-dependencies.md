@@ -32,6 +32,27 @@ workspace means the second workspace has nothing left to disagree with. That is
 the top of this repository's eradication ladder — structural impossibility
 rather than detection — and here it costs one line per dependency.
 
+## A new library passes a threshold
+
+Code of our own for a problem a library already solves is the choice that needs
+a reason. A library is welcome once it passes every row. The spec page shows
+them for each candidate, and the ADR keeps them for the one chosen.
+
+| Row | Passes when | Read with |
+| --- | --- | --- |
+| Name | It is the exact name the library's own documentation installs | that documentation |
+| Version age | The version added was published at least 7 days ago | `npm view <name> time --json` |
+| Maintained | Its last release is less than a year old | the same |
+| Source | Its repository is public | `npm view <name> repository.url` |
+| Licence | It is free, such as MIT, Apache-2.0, BSD or ISC | `npm view <name> license` |
+| Install script | Neither it nor what it brings runs one, unless `pnpm.onlyBuiltDependencies` in the root `package.json` lists it | the ignored build scripts `pnpm install` names |
+| Vulnerabilities | No known high or critical one, transitive packages included | `pnpm audit --audit-level=high` |
+| Downloads | People use it. No minimum is set, so write the weekly count | `https://api.npmjs.org/downloads/point/last-week/<name>` |
+
+A library that fails a row is shown to the operator during the spec, with the
+row it fails. After the go an agent adds only one that passes, and never adds a
+name to `pnpm.onlyBuiltDependencies` to make it pass.
+
 ## Named catalogs are for real disagreements
 
 Two workspaces sometimes need different majors for a reason. `pragma` and
@@ -89,6 +110,9 @@ reading that lockfile's diff.
   the same version, such as `vitest` and `@vitest/coverage-v8`, at different
   versions. Dependabot's grouping did not prevent that split: #115 bumped one
   and not the other.
+- `reviewer` checks that a library the diff adds has an ADR that shows each row of
+  the threshold, and that hand-written code for a solved problem has an ADR that
+  names the libraries read and the need each one fails.
 - `script:scripts/check-package-scripts-are-commands.sh` fails a `scripts`
   entry whose whole value is a bare semver, which is the shape a name-keyed
   regex leaves behind and never something a runner is called.

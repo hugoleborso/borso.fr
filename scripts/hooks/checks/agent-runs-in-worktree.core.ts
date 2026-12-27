@@ -3,7 +3,12 @@ import { type Check, PASS, refuse } from '../check.core.ts';
 
 const RULE = 'agent-runs-in-worktree';
 const ISOLATIONS = new Set(['worktree', 'remote']);
-const READ_ONLY_AGENTS = new Set(['Explore', 'Plan', 'claude-code-guide', 'web-fetch']);
+export const READ_ONLY_AGENTS: ReadonlySet<string> = new Set([
+  'Explore',
+  'Plan',
+  'claude-code-guide',
+  'web-fetch',
+]);
 
 export const agentRunsInWorktree: Check = {
   name: RULE,

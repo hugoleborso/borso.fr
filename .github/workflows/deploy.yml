@@ -27,6 +27,15 @@ name: deploy
 on:
   push:
     branches: [main]
+  # A merge made with GITHUB_TOKEN starts no push workflow, so kaizen-merge.yml
+  # dispatches this one with the commit main was at before its merge. Every app
+  # is then a candidate, and the synthesized output decides.
+  workflow_dispatch:
+    inputs:
+      base:
+        description: The main commit to compare with, as a full SHA
+        required: true
+        type: string
 
 permissions:
   id-token: write
@@ -59,6 +68,7 @@ jobs:
           fetch-depth: 2
       - uses: dorny/paths-filter@v4
         id: filter
+        if: github.event_name == 'push'
         with:
           filters: .github/path-filters.yml
           # No `base:` — paths-filter defaults to ${{ github.event.before }}
@@ -75,14 +85,14 @@ jobs:
           cache: pnpm
       - if: steps.filter.outputs.changes != '[]'
         env:
-          BASE: ${{ github.event.before }}
+          BASE: ${{ inputs.base || github.event.before }}
         run: |
           git fetch --no-tags --depth=1 origin "$BASE"
           pnpm install --frozen-lockfile
       - id: compute
         env:
-          CHANGES: ${{ steps.filter.outputs.changes }}
-          BASE: ${{ github.event.before }}
+          CHANGES: ${{ steps.filter.outputs.changes || '["infra"]' }}
+          BASE: ${{ inputs.base || github.event.before }}
         run: |
           all_apps=$(find apps -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort | jq -R . | jq -sc .)
           # `infra` and `deps` name no app and can move what every app builds.

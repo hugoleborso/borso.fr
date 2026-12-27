@@ -33,7 +33,7 @@ of each agent, and the outcomes.
   names and does not copy.
 - A validator runs twice at most. A FAIL or a finding on the first run starts
   one fix round and the second run. A FAIL on the second run exits with
-  `needs-operator`, and a finding on it gets one last fix round. So the pull
+  `needs-main-session`, and a finding on it gets one last fix round. So the pull
   request body carries no finding and no question, only the UNVERIFIABLE rows
   of each validator's last run.
 - The agent that opens the pull request writes no run record, because the
