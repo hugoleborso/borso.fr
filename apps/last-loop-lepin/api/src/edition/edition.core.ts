@@ -14,7 +14,13 @@ export interface SeenEdition extends EditionFields {
   readonly trackDigest: number;
 }
 
-export type EditionPart = keyof EditionFields | 'track';
+export type EditionPart = keyof EditionFields | 'track' | 'status';
+
+export const STATUS_BEFORE = {
+  setup: 'finished',
+  live: 'setup',
+  finished: 'live',
+} as const satisfies Readonly<Record<RaceEdition['status'], RaceEdition['status']>>;
 
 // @FollowsBlueprint core-decision
 export function selectCurrentEdition(editions: readonly RaceEdition[]): RaceEdition | null {

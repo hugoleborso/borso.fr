@@ -297,6 +297,17 @@ describe('two organisers who change one edition', () => {
     });
   });
 
+  it('says that the status changed when an old page starts a finished race, and shows it finished', async () => {
+    vi.stubGlobal('confirm', () => true);
+    await openPanels();
+    const current = { ...EDITION, status: 'finished' } as const;
+    server.edition = current;
+    answerNext({ error: PART_CHANGED, parts: ['status'], current }, 409);
+    await tap(setup['start-action']);
+    expect((await screen.findByRole('alert')).textContent).toBe(changedMeanwhile('Statut'));
+    expect(await screen.findByRole('button', { name: setup.reopen })).toBeDefined();
+  });
+
   it('moves to the edition the server names once the race is finished', async () => {
     vi.stubGlobal('confirm', () => true);
     const next = { ...EDITION, slug: 'lepin-2028', displayName: 'Lépin 2028' };

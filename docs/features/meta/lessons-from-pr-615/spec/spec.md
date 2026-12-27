@@ -11,7 +11,8 @@ The organisers of Last Loop, who saw last year's race after pressing « Démarre
 - **K1** The server alone picks the current edition. Creating, changing, starting, finishing, reopening and deleting an edition each answer with `currentEdition`, and the page shows that answer, whatever list it read earlier.
 - **K2** While the server has not answered, the button pressed says that it is working and the edition stays on the screen. Before, a finished race and a deleted edition left the screen before the answer.
 - **K3** A refused write leaves the edition and what was typed on the screen, says why, and reads the edition again.
-- **K4** Deleting an edition deletes its passages too, so an edition made again under the same slug starts empty.
+- **K4** Deleting an edition deletes its passages with its runners, bibs and punches, a passage recorded at the same instant included. Its registrations and its settings stay, because a registration may be paid.
+- **K12** An edition goes from setup to live to finished, and back to setup. A start pressed on an old page once the race is finished is refused with « Changé entre-temps : Statut. », and the page shows the race finished.
 - **K5** A race fixture of the test seed starts from no edition at all. `top-with-dnf-candidates` is two minutes into its second loop at every time of the hour.
 
 ### Every site
@@ -35,9 +36,11 @@ The organisers of Last Loop, who saw last year's race after pressing « Démarre
 ## Decided alone
 
 - K2 drops the optimistic write of two actions, each behind a confirmation. The client cannot name the row the server will return, which is the case where `docs/standards/06-data-fetching.md` asks for a pessimistic write.
+- K12 was found by the review of this sweep. Without it, an old page made a finished race live again and told nobody.
 - The list of editions as the one source was rejected. It weighs 68,785 bytes compressed in production against 25,220 for the current edition (measured on 2026-12-27), on phones in the mountains, and it grows each year.
 
 ## Out of scope
 
+- What happens to the paid registrations of a deleted edition. They stay under its slug, as before.
 - The punch screen of Last Loop, which the operator finds too crowded. It is a new layout, so it needs his go.
 - The failures of the organiser page. Each panel still hands its own to the page through `onFailureChange`.

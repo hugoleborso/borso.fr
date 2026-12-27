@@ -12,8 +12,8 @@ export async function removeSetupEdition(slug: string): Promise<void> {
   addWideEventFields({ 'edition.removed_slug': slug });
   await runInOneTransaction(async (executor) => {
     if (!(await didDeleteEditionInSetup(executor, slug))) throw new EditionNotInSetupError(slug);
+    await clearEditionRoster(executor, slug);
     await clearEditionPassagesWithin(executor, slug);
     await clearEditionPunchHistoryWithin(executor, slug);
-    await clearEditionRoster(executor, slug);
   });
 }

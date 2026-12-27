@@ -15,10 +15,12 @@ const PAGE_LAYOUT = `(() => {
 const PAGE_FIT = `((root, travel = Math.max(root.scrollHeight - root.clientHeight, root.scrollWidth - root.clientWidth)) => travel === 0 ? 'the page does not scroll' : 'moves ' + travel + ' px, all through one list')(document.scrollingElement)`;
 const HIDDEN_CONTROLS = `(() => {
   const isInList = (element) => element !== null && element !== document.body && (/auto|scroll/.test(getComputedStyle(element).overflowY) || isInList(element.parentElement));
-  return [...document.querySelectorAll('a[href],button,input,select')].filter((control) => control.checkVisibility({ visibilityProperty: true }) && !isInList(control)).flatMap((control) => {
+  return [...document.querySelectorAll('a[href],button,input,select,textarea')].filter((control) => control.checkVisibility({ visibilityProperty: true }) && !isInList(control.parentElement)).flatMap((control) => {
     const { left, right, top, bottom, width, height } = control.getBoundingClientRect();
     if (width < 8 || height < 8) return [];
-    const isHidden = [[left + width / 2, top + 3], [left + width / 2, bottom - 3]].some(([x, y]) => {
+    const across = [0.25, 0.5, 0.75].map((share) => left + width * share);
+    const middle = top + height / 2;
+    const isHidden = [[left + 3, middle], [right - 3, middle], ...across.flatMap((x) => [[x, top + 3], [x, middle], [x, bottom - 3]])].some(([x, y]) => {
       const hit = document.elementFromPoint(x, y);
       if (hit === null) return true;
       const modal = hit.closest('dialog:modal');

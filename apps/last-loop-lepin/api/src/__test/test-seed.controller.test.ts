@@ -70,7 +70,7 @@ describe('__test/test-seed.controller', () => {
     expect(edition).not.toBeNull();
   });
 
-  it('leaves nothing of what was done since the last seed', async () => {
+  it('starts again from the runners, the passages and the editions of the fixture', async () => {
     await seed('registration-open');
     await seed('top-with-dnf-candidates');
     const [alice] = await listRunnersForEdition('lepin-2026');

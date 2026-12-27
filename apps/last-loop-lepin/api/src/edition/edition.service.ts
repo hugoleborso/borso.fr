@@ -8,6 +8,7 @@ import {
   mergeSetupEdition,
   type SeenEdition,
   selectCurrentEdition,
+  STATUS_BEFORE,
 } from './edition.core';
 import {
   findEditionBySlug,
@@ -16,7 +17,7 @@ import {
   listEditions,
   didUpdateEditionInSetup,
   runInOneTransaction,
-  didUpdateEditionStatus,
+  updateEditionStatus,
   upsertEdition,
 } from './edition.repository';
 import type { UpdateEditionInput } from './edition.schema';
@@ -215,11 +216,11 @@ export async function transitionEditionStatus(
   slug: string,
   status: RaceEdition['status'],
 ): Promise<RaceEdition> {
-  const edition = await getEdition(slug);
-  addWideEventFields({ 'edition.to_status': status });
-  if (edition.status === status) return edition;
-  if (!(await didUpdateEditionStatus(slug, status))) throw new EditionNotFoundError(slug);
-  return { ...edition, status };
+  addWideEventFields({ 'edition.slug': slug, 'edition.to_status': status });
+  const moved = await updateEditionStatus(slug, { from: STATUS_BEFORE[status], to: status });
+  const edition = moved ?? (await getEdition(slug));
+  if (edition.status !== status) throw new EditionPartChangedError(['status'], edition);
+  return edition;
 }
 
 export interface UpdateSetupEditionInput extends EditionFields {

@@ -152,6 +152,11 @@ describe('admin edition controller', () => {
       currentEdition: { slug: 'lepin-2027', status: 'live' },
     });
     expect(await putStatus('finished')).toMatchObject({ currentEdition: { slug: 'lepin-2028' } });
+    expect(await putStatus('live')).toMatchObject({
+      error: 'edition-part-changed',
+      parts: ['status'],
+      current: { slug: 'lepin-2027', status: 'finished' },
+    });
     await putStatus('setup');
     const deleteEdition = async (slug: string): Promise<unknown> => {
       const response = await app.request(`/api/admin/editions/${slug}`, {

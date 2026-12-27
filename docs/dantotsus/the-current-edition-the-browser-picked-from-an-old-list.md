@@ -17,7 +17,7 @@ recurs: [the-blueprint-that-mandated-the-refetch-that-undid-it]
 
 ## User impact
 
-Found by the reviews of PR #615, run in jsdom. No organiser reported it.
+Found by the reviews of PR #615. No organiser reported it. The first row was replayed in a browser at 375 x 667, on the version live before that pull request, with seeded data.
 
 | | Seen | Expected |
 | --- | --- | --- |
@@ -58,6 +58,8 @@ Its reason was sound. A refetch right after the write could read the state from 
 - **Review:** the first four rounds on PR #615 read the messages of failures. The pick was read once a visual run deleted an edition and it stayed.
 
 ## Countermeasure
+
+With the pick removed from the old version and nothing else changed, the same replay shows the race just started.
 
 Every write of an edition answers with `currentEdition`, picked by the server from the rows it has just written, and the page shows it. Seen in a browser on the seeded application, with the list never read. Finishing `lepin-2026` moves the page to `lepin-2027`, and deleting `lepin-2027` moves it back.
 

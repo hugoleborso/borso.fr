@@ -5,13 +5,22 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   editionKeys,
+  useCreateEdition,
   useCurrentEdition,
   useDeleteEdition,
+  useReplaceEdition,
   useTransitionEditionStatus,
 } from './editions';
 
 const makeEdition = (slug: string, status: string) => ({ slug, status });
 const NEXT = makeEdition('lepin-2027', 'setup');
+const FIELDS = {
+  slug: 'lepin-2026',
+  displayName: 'Lépin 2026',
+  startsAt: '2026-06-13T04:00:00.000Z',
+  endsAt: '2026-06-13T20:00:00.000Z',
+};
+const SEEN = { ...FIELDS, intervalMinutes: 60, trackDigest: 0 };
 const LAST_YEAR_STILL_LIVE = makeEdition('lepin-2025', 'live');
 
 interface Server {
@@ -33,6 +42,8 @@ async function openTheCurrentEdition(server: Server, listed?: readonly object[])
       current: useCurrentEdition(),
       remove: useDeleteEdition(onFailure),
       transition: useTransitionEditionStatus(onFailure),
+      create: useCreateEdition(),
+      replace: useReplaceEdition(),
     }),
     {
       wrapper: ({ children }: { readonly children: ReactNode }) => (
@@ -47,6 +58,23 @@ async function openTheCurrentEdition(server: Server, listed?: readonly object[])
     onFailure,
     readShown: () => result.current.current.data?.edition,
     isListOutdated: () => queryClient.getQueryState(editionKeys.list())?.isInvalidated,
+    write: {
+      create: () => {
+        act(() => {
+          result.current.create.mutate({ ...FIELDS, gpxXml: '<gpx/>' });
+        });
+      },
+      replace: () => {
+        act(() => {
+          result.current.replace.mutate({ ...FIELDS, seen: SEEN });
+        });
+      },
+      transition: () => {
+        act(() => {
+          result.current.transition.mutate({ slug: 'lepin-2026', status: 'live' });
+        });
+      },
+    },
     remove: (slug: string) => {
       act(() => {
         result.current.remove.mutate({ slug });
@@ -115,4 +143,26 @@ describe('the current edition after a write', () => {
     });
     expect(page.onFailure).toHaveBeenCalledOnce();
   });
+
+  it.each(['create', 'replace', 'transition'] as const)(
+    'is the one the server names after « %s », and is read again when that is refused',
+    async (write) => {
+      const server: Server = {
+        current: null,
+        answerWrite: () => Response.json({ currentEdition: NEXT }),
+      };
+      const page = await openTheCurrentEdition(server);
+      page.write[write]();
+      await waitFor(() => {
+        expect(page.readShown()).toEqual(NEXT);
+      });
+
+      server.current = LAST_YEAR_STILL_LIVE;
+      server.answerWrite = () => Response.json({ error: 'refused' }, { status: 409 });
+      page.write[write]();
+      await waitFor(() => {
+        expect(page.readShown()).toEqual(LAST_YEAR_STILL_LIVE);
+      });
+    },
+  );
 });

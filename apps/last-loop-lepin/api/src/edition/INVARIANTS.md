@@ -36,7 +36,11 @@ Held by: `edition.service.test.ts` › refuses a merged schedule that would end 
 Held by: `edition.controller.test.ts` › names the current edition in the answer to every write of an edition
 - An edition that is deleted takes its runners, bibs, punches and passages with
   it.
-Held by: `edition.service.test.ts` › removeSetupEdition takes the roster, its bibs and its passages with it, so the slug comes back empty
+Held by: `edition.service.test.ts` › removeSetupEdition takes the runners, bibs, punches and passages with it
+
+- An edition goes from setup to live to finished, and back to setup. A press on
+  an old page that asks for any other move is refused with the saved edition.
+Held by: `edition.service.test.ts` › refuses a start pressed on an old page once the race is finished, and leaves it finished
 
 ## Slug
 

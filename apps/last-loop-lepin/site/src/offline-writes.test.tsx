@@ -775,6 +775,7 @@ describe('a write the network refuses', () => {
     });
     await tap(tabs.setup);
     await tap(french.admin.setup.delete);
+    expect(await screen.findByRole('button', { name: french.admin.setup.deleting })).toBeDefined();
     await tap(tabs.runners);
     await tap(tabs.setup);
     expect(await screen.findByRole('button', { name: french.admin.setup.delete })).toHaveProperty(

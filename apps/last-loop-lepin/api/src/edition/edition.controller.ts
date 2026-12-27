@@ -140,6 +140,11 @@ const adminEditionRouter = new Hono()
       } catch (error) {
         if (error instanceof EditionNotFoundError)
           return context.json({ error: 'edition-not-found' }, 404);
+        if (error instanceof EditionPartChangedError)
+          return context.json(
+            { error: EDITION_PART_CHANGED_ERROR, parts: error.parts, current: error.current },
+            409,
+          );
         throw error;
       }
     },

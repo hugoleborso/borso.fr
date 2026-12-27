@@ -89,6 +89,9 @@ export function useCreateEdition() {
     onSuccess: async ({ currentEdition }) => {
       await showTheCurrentEditionAnswered(queryClient, currentEdition);
     },
+    onError: () => {
+      void queryClient.invalidateQueries({ queryKey: editionKeys.all });
+    },
   });
 }
 

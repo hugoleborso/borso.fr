@@ -6,7 +6,6 @@ import {
   getAllEditions,
   getEditionOrNull,
   seedEdition,
-  transitionEditionStatus,
 } from '../edition/edition.service';
 import type { RaceEdition } from '../edition/edition.types';
 import { seedManualDidNotFinish, seedPunch } from '../punch/punch.service';
@@ -92,10 +91,10 @@ export interface SeedResult {
 }
 
 async function removeEveryEdition(): Promise<void> {
-  for (const { slug } of await getAllEditions()) {
-    await transitionEditionStatus(slug, 'setup');
-    await clearEditionRegistrations(slug);
-    await removeSetupEdition(slug);
+  for (const edition of await getAllEditions()) {
+    await seedEdition({ ...edition, status: 'setup' });
+    await clearEditionRegistrations(edition.slug);
+    await removeSetupEdition(edition.slug);
   }
 }
 
@@ -150,8 +149,8 @@ async function applyRaceFixture(fixture: RaceFixtureName, now: Date): Promise<Se
 }
 
 async function retireRaceEdition(): Promise<void> {
-  if ((await getEditionOrNull(EDITION_SLUG)) === null) return;
-  await transitionEditionStatus(EDITION_SLUG, 'finished');
+  const edition = await getEditionOrNull(EDITION_SLUG);
+  if (edition !== null) await seedEdition({ ...edition, status: 'finished' });
 }
 
 async function applyRegistrationFixture(now: Date): Promise<SeedResult> {
