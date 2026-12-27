@@ -97,6 +97,7 @@ Mockups: <https://claude.ai/artifact/Ptq2vdoPHXj9Pa6vXAzERX>, pages « Lagon »,
 | --- | --- | --- |
 | A gold crown stands above the winner's disc on the victory screen | The laurels alone | It says at once who won |
 | All closed seats of a row share one layout, picked by the widest | Each seat fits its own counts | Faces and counts stay aligned |
+| The answers to an own offer share one height of colour band per row | Each band fits its own name | Their marks line up |
 | The cards of the latest log line shrink to the room left | Hide some gains, or let them leave the pill | Every gain stays readable where it was |
 | After a reload the latest roll shows its dice without the cards received | Send the gains again | The page works the gains out from the change it saw, as before this feature |
 | With six seats, sea and cities at 720 px high, the bank hides while the build panel is open | Shrink the seats or the panel | The bank is one tap away, and the seats are read all the time |
