@@ -36,6 +36,7 @@ const MEMBER_WRITES: Readonly<Record<string, Record<string, unknown>>> = {
   set_goal: { goalPoints: 400 },
   propose_task: { title: 'Trier le garage', limit: 'once' },
   declare_success: { task: TITLE },
+  delete_task: { task: TITLE },
 };
 const ADMIN_WRITES: Readonly<Record<string, Record<string, unknown>>> = {
   vote_on_task: { task: TITLE, points: 37 },
@@ -127,6 +128,20 @@ describe('dictating ideas to an assistant', () => {
       });
     }
     expect(readSentNotifications(send)).toHaveLength(titles.length);
+  });
+});
+
+describe('taking back an idea through an assistant', () => {
+  it('deletes the own task of the member by its title, and refuses one of somebody else', async () => {
+    const author = await connectAs('Papa Poule', DECEMBER);
+    const admin = await connectAdmin('Mamie Gâteau', DECEMBER);
+    await author.browser.moveClock(DECEMBER);
+    const { id } = await proposeTask(author.browser, { title: TITLE });
+    expect(await admin.assistant.call('delete_task', { task: TITLE })).toEqual(
+      refusal('task-not-owned'),
+    );
+    expect(await author.assistant.read('delete_task', { task: TITLE })).toEqual({ deletedId: id });
+    expect(await readTasks(author.browser)).toEqual([]);
   });
 });
 

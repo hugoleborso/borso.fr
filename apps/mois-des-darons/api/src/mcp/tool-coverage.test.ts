@@ -4,7 +4,7 @@ import { createApp } from '../app';
 import { ASSISTANT_TOOLS } from './mcp.controller';
 import { compareRoutesWithTools, TOOL_EXCLUSIONS } from './tool-coverage.core';
 
-const TOOLS_MAX = 11;
+const TOOLS_MAX = 12;
 
 function readCoverage() {
   return compareRoutesWithTools(
