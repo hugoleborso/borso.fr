@@ -127,11 +127,11 @@ export function RunnerProfilePage({ editionSlug, runnerSlug }: RunnerProfilePage
                 nowMs={nowMs}
               />
             ))}
-            {listPresent(edition.data?.edition).map((timedEdition) => (
-              <WhenRead key="splits" isRead={punches.data !== undefined}>
-                <RunnerSplitsPanel timing={timedEdition} finishedLoops={punchRows} />
-              </WhenRead>
-            ))}
+            <WhenRead isRead={edition.data !== undefined && punches.data !== undefined}>
+              {listPresent(edition.data?.edition).map((timedEdition) => (
+                <RunnerSplitsPanel key="splits" timing={timedEdition} finishedLoops={punchRows} />
+              ))}
+            </WhenRead>
           </Screen>
         );
       })}

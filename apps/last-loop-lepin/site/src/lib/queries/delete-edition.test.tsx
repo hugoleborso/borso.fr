@@ -5,6 +5,58 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { editionKeys, useCurrentEdition, useDeleteEdition } from './editions';
 
+const setupEdition = (slug: string) => ({
+  slug,
+  status: 'setup',
+  startsAt: `${slug.slice(-4)}-06-13T04:00:00.000Z`,
+  endsAt: `${slug.slice(-4)}-06-13T20:00:00.000Z`,
+});
+
+async function openTheCurrentEdition(slugs: readonly string[], isListRead: boolean) {
+  const remaining = slugs.map(setupEdition);
+  const held: (() => void)[] = [];
+  vi.stubGlobal('fetch', async (_input: unknown, init?: RequestInit) => {
+    if (init?.method !== 'DELETE') return Response.json({ edition: remaining[0] ?? null });
+    await new Promise<void>((resolve) => {
+      held.push(resolve);
+    });
+    remaining.shift();
+    return Response.json({ currentEdition: remaining[0] ?? null });
+  });
+  const queryClient = new QueryClient();
+  if (isListRead) queryClient.setQueryData(editionKeys.list(), { editions: [...remaining] });
+  const { result } = renderHook(
+    () => ({ current: useCurrentEdition(), remove: useDeleteEdition(vi.fn()) }),
+    {
+      wrapper: ({ children }: { readonly children: ReactNode }) => (
+        <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+      ),
+    },
+  );
+  await waitFor(() => {
+    expect(result.current.current.data).toBeDefined();
+  });
+  return {
+    currentSlug: () => result.current.current.data?.edition?.slug,
+    deleteEdition: async (slug: string) =>
+      act(async () => {
+        result.current.remove.mutate({ slug });
+        await Promise.resolve();
+      }),
+    answerNextDelete: async () => {
+      await waitFor(() => {
+        expect(held).toHaveLength(1);
+      });
+      await act(async () => {
+        held.pop()?.();
+        await new Promise((resolve) => {
+          setTimeout(resolve, 20);
+        });
+      });
+    },
+  };
+}
+
 // @FollowsBlueprint test-query-hook
 describe('useDeleteEdition', () => {
   afterEach(() => {
@@ -12,38 +64,41 @@ describe('useDeleteEdition', () => {
     vi.unstubAllGlobals();
   });
 
-  it('shows the edition that becomes the current one, on a page that never showed the list', async () => {
-    const remaining = ['lepin-2026', 'lepin-2027'];
-    vi.stubGlobal('fetch', async (input: string | URL | Request, init?: RequestInit) => {
-      if (init?.method === 'DELETE') remaining.pop();
-      const url = new URL(input instanceof Request ? input.url : input, 'http://localhost');
-      const editions = remaining.map((slug) => ({
-        slug,
-        status: 'setup',
-        startsAt: `${slug.slice(-4)}-06-13T04:00:00.000Z`,
-      }));
-      return Response.json(
-        url.pathname === '/api/editions' ? { editions } : { edition: editions.at(-1) },
-      );
-    });
-    const queryClient = new QueryClient();
-    const { result } = renderHook(
-      () => ({ current: useCurrentEdition(), remove: useDeleteEdition(vi.fn()) }),
-      {
-        wrapper: ({ children }: { readonly children: ReactNode }) => (
-          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-        ),
-      },
-    );
+  it('shows the next current edition the server names, when the list was never read', async () => {
+    const page = await openTheCurrentEdition(['lepin-2026', 'lepin-2027'], false);
+    await page.deleteEdition('lepin-2026');
+    await page.answerNextDelete();
     await waitFor(() => {
-      expect(result.current.current.data?.edition?.slug).toBe('lepin-2027');
+      expect(page.currentSlug()).toBe('lepin-2027');
     });
+  });
+
+  it('never brings back an edition deleted just before', async () => {
+    const page = await openTheCurrentEdition(['lepin-2026', 'lepin-2027', 'lepin-2028'], true);
+    await page.deleteEdition('lepin-2026');
     await waitFor(() => {
-      expect(queryClient.getQueryData(editionKeys.list())).toBeDefined();
+      expect(page.currentSlug()).toBe('lepin-2027');
     });
-    await act(async () => result.current.remove.mutateAsync({ slug: 'lepin-2027' }));
+    await page.deleteEdition('lepin-2027');
     await waitFor(() => {
-      expect(result.current.current.data?.edition?.slug).toBe('lepin-2026');
+      expect(page.currentSlug()).toBe('lepin-2028');
+    });
+    await page.answerNextDelete();
+    await waitFor(() => {
+      expect(page.currentSlug()).toBe('lepin-2028');
+    });
+    await page.answerNextDelete();
+    await waitFor(() => {
+      expect(page.currentSlug()).toBe('lepin-2028');
+    });
+  });
+
+  it('shows no edition once the last one is deleted', async () => {
+    const page = await openTheCurrentEdition(['lepin-2026'], false);
+    await page.deleteEdition('lepin-2026');
+    await page.answerNextDelete();
+    await waitFor(() => {
+      expect(page.currentSlug()).toBeUndefined();
     });
   });
 });

@@ -234,7 +234,7 @@ export function PunchPanel({
         stubLabel={t('admin.punch.ticket.top-label')}
         stubValue={t('admin.punch.ticket.top-minutes', { minutes: clock.minutesToNextTop })}
         stubNote={t('admin.punch.ticket.punched', {
-          punched: punchedCount,
+          punched: hasReadPassers ? punchedCount : unread,
           runners: tiles.length,
         })}
         isTight={isFinishPrompted || isFailureShown}

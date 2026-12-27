@@ -136,6 +136,7 @@ interface World {
 const DRAWN_AFTER_MS = 50;
 
 const RACE_DAY: World = { edition: LIVE_EDITION, isOrganiser: true, ranked: [RACING_RUNNER] };
+const FINISHED_RACE: World = { ...RACE_DAY, edition: { ...LIVE_EDITION, status: 'finished' } };
 
 function answerFor(pathname: string, world: World): unknown {
   const answers: Readonly<Record<string, unknown>> = {
@@ -153,6 +154,9 @@ function answerFor(pathname: string, world: World): unknown {
         isOrganiser: world.isOrganiser,
       },
     },
+    '/api/admin/registrations': { registrations: [] },
+    [`/api/editions/${SLUG}/registration`]:
+      world.settings === undefined ? undefined : { registration: world.settings },
     '/api/me/registration': { registration: world.registration ?? null },
     [`/api/editions/${SLUG}/runners`]: { runners: world.ranked.map((entry) => entry.runner) },
     [`/api/editions/${SLUG}/runners/alice/punches`]: { punches: [PUNCH] },
@@ -212,6 +216,13 @@ function openWithoutNetworkForWrites(pathname: string, world: World): LoseNetwor
   };
 }
 
+const untilDrawn = async () =>
+  act(async () => {
+    await new Promise((resolve) => {
+      setTimeout(resolve, DRAWN_AFTER_MS);
+    });
+  });
+
 function openThenLoseReads(pathname: string, world: World): (path: string) => Promise<void> {
   const unread: string[] = [];
   openWithoutNetworkForWrites(pathname, { ...world, unread });
@@ -224,11 +235,7 @@ function openThenLoseReads(pathname: string, world: World): (path: string) => Pr
       .getQueryCache()
       .findAll({ predicate: ({ state }) => state.status === 'error' });
     expect(refused.length).toBeGreaterThan(0);
-    await act(async () => {
-      await new Promise((resolve) => {
-        setTimeout(resolve, DRAWN_AFTER_MS);
-      });
-    });
+    await untilDrawn();
   };
 }
 
@@ -490,6 +497,7 @@ describe('a write the network refuses', () => {
 
   const STANDINGS = `/api/standings/${SLUG}`;
   const EVENTS = `${STANDINGS}/events`;
+  const REGISTRATIONS = '/api/admin/registrations';
   const PODIUM = `${STANDINGS}/podium`;
   const ROSTER = `/api/editions/${SLUG}/runners`;
   const PASSAGES = `/api/editions/${SLUG}/passages`;
@@ -506,7 +514,7 @@ describe('a write the network refuses', () => {
     [tabs.runners, ROSTER, loading, french.admin.runners.empty],
     [tabs.corrections, ROSTER, loading, french.admin.corrections.empty],
     [tabs.corrections, EVENTS, '—', '0 boucle'],
-    [tabs.registrations, ROSTER, loading, french.admin.registrations.empty],
+    [tabs.registrations, REGISTRATIONS, loading, french.admin.registrations.empty],
     [tabs.punch, CURRENT_EDITION, loading, french.admin['no-active-edition']],
     [tabs.setup, CURRENT_EDITION, loading, french.admin.setup['create-action']],
   ])('does not announce as none, on « %s », what is not read', async (tab, path, said, unsaid) => {
@@ -588,6 +596,7 @@ describe('a write the network refuses', () => {
       },
       { timeout: 3000 },
     );
+    await untilDrawn();
     expect(screen.queryByText(french['runner-profile']['not-found'])).toBeNull();
   });
 
@@ -597,6 +606,51 @@ describe('a write the network refuses', () => {
     await loseRead(ALICE);
     expect(screen.getByRole('heading', { name: 'Alice' })).toBeDefined();
     expect(screen.queryByText(french['runner-profile']['not-found'])).toBeNull();
+  });
+
+  it.each([
+    ['/r/alice', ALICE_PUNCHES, RACE_DAY, /1 validée/],
+    ['/r/alice', `/api/editions/${SLUG}`, RACE_DAY, french['runner-profile']['splits-label']],
+    ['/', STANDINGS, RACE_DAY, 'Alice'],
+    ['/archives', PODIUM, FINISHED_RACE, /4 partant/],
+    [`/archives/${SLUG}`, STANDINGS, FINISHED_RACE, 'Alice'],
+  ])('keeps on %s what was read of %s when a later read fails', async (page, path, world, read) => {
+    const loseRead = openThenLoseReads(page, world);
+    const before = (await screen.findAllByText(read)).length;
+    await untilDrawn();
+    await loseRead(path);
+    expect(screen.queryAllByText(read).length).toBeGreaterThanOrEqual(before);
+    expect(screen.queryByText(loading)).toBeNull();
+    expect(screen.queryByText(french.spectator['server-unreachable'])).toBeNull();
+  });
+
+  it('keeps the registrations when a later read fails', async () => {
+    const loseRead = openThenLoseReads('/admin', { ...RACE_DAY, ranked: [] });
+    await tap(tabs.registrations);
+    expect(await screen.findByText(french.admin.registrations.empty)).toBeDefined();
+    await loseRead(REGISTRATIONS);
+    expect(screen.getByText(french.admin.registrations.empty)).toBeDefined();
+  });
+
+  it('says that the loops of a runner are not read while the edition is not', async () => {
+    openWithoutNetworkForWrites('/r/alice', { ...RACE_DAY, unread: [`/api/editions/${SLUG}`] });
+    expect(await screen.findByRole('heading', { name: 'Alice' })).toBeDefined();
+    await untilDrawn();
+    expect(screen.getByText(loading)).toBeDefined();
+  });
+
+  it('counts nobody at a station whose passages are not read', async () => {
+    const station = { id: 'col', name: 'Col du Banchet', distanceMeters: 2_000 };
+    openWithoutNetworkForWrites('/admin', {
+      ...RACE_DAY,
+      settings: { ...SETTINGS, stations: [station] },
+      unread: [PASSAGES],
+    });
+    await tap(tabs.punch);
+    await userEvent.selectOptions(await screen.findByRole('combobox'), station.id);
+    expect(await screen.findByText('—/1')).toBeDefined();
+    expect(screen.getByText('À pointer · —')).toBeDefined();
+    expect(screen.queryByText('0/1')).toBeNull();
   });
 
   it('says that a runner the server does not know is missing', async () => {

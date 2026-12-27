@@ -57,6 +57,35 @@ describe('admin edition controller', () => {
     });
   }
 
+  it('names the edition that becomes the current one when it deletes an edition', async () => {
+    const cookie = await adminCookie();
+    for (const year of ['2027', '2028']) {
+      await postEdition(
+        {
+          slug: `lepin-${year}`,
+          displayName: `Last Loop Lépin ${year}`,
+          startsAt: `${year}-09-18T06:00:00+02:00`,
+          endsAt: `${year}-09-18T22:00:00+02:00`,
+          gpxXml: MINIMAL_GPX,
+        },
+        cookie,
+      );
+    }
+    const deleteEdition = async (slug: string): Promise<unknown> => {
+      const response = await app.request(`/api/admin/editions/${slug}`, {
+        method: 'DELETE',
+        headers: { cookie },
+      });
+      return response.json();
+    };
+    expect(await deleteEdition('lepin-2027')).toMatchObject({
+      slug: 'lepin-2027',
+      deleted: true,
+      currentEdition: { slug: 'lepin-2028' },
+    });
+    expect(await deleteEdition('lepin-2028')).toMatchObject({ currentEdition: null });
+  });
+
   it('creates an edition with parsed GPX and computed sunrise/sunset', async () => {
     const cookie = await adminCookie();
     const response = await postEdition(

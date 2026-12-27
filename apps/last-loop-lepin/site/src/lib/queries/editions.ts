@@ -141,7 +141,6 @@ export function useReplaceEdition() {
 // @FollowsBlueprint query-optimistic-mutation
 export function useDeleteEdition(onFailure: (error: unknown) => void) {
   const queryClient = useQueryClient();
-  useEditionList();
   return useMutation({
     scope: EDITIONS_WRITE_SCOPE,
     mutationKey: editionKeys.all,
@@ -165,6 +164,12 @@ export function useDeleteEdition(onFailure: (error: unknown) => void) {
       if (nextList !== undefined) queryClient.setQueryData(editionKeys.list(), nextList);
       writeTheCurrentEditionDerivedFrom(queryClient, nextList);
       return snapshot;
+    },
+    onSuccess: ({ currentEdition }) => {
+      if (queryClient.isMutating({ mutationKey: editionKeys.all }) > 1) return;
+      queryClient.setQueryData<CachedCurrentEdition>(editionKeys.current(), {
+        edition: currentEdition,
+      });
     },
     onError: (error, _variables, context) => {
       rollBackTheEditionCaches(queryClient, context?.previousList, context?.previousCurrent);

@@ -231,7 +231,7 @@ export async function replaceSetupEdition(
   return replaced;
 }
 
-export async function removeSetupEdition(slug: string): Promise<void> {
+export async function removeSetupEdition(slug: string): Promise<RaceEdition | null> {
   const existing = await getEdition(slug);
   if (existing.status !== 'setup') throw new EditionNotInSetupError(slug);
   await runInOneTransaction(async (executor) => {
@@ -239,6 +239,7 @@ export async function removeSetupEdition(slug: string): Promise<void> {
     await clearEditionRoster(executor, slug);
     await deleteEdition(executor, slug);
   });
+  return getCurrentEdition();
 }
 
 export async function seedEdition(edition: RaceEdition): Promise<void> {
