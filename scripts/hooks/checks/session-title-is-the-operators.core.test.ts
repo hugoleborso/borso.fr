@@ -40,7 +40,7 @@ describe('sessionTitleIsTheOperators', () => {
     });
   });
 
-  it.each(['Feature terminée : les votes', 'Bloqué : le domaine manque'])(
+  it.each(['[Done] les votes', 'Bloqué : le domaine manque'])(
     'lets a session give itself the ending he agreed to: %s',
     (title) => {
       expect(sessionTitleIsTheOperators.run(rename(title), worldOf('cse_01A')).kind).toBe('pass');
@@ -51,10 +51,11 @@ describe('sessionTitleIsTheOperators', () => {
   );
 
   it.each([
-    ['another session', rename('Feature terminée : les votes', 'session_02A'), 'cse_01A'],
-    ['a session it cannot name', rename('Feature terminée : les votes', 'undefined'), undefined],
-    ['an ending with no subject', rename('Feature terminée : '), 'cse_01A'],
-    ['an ending inside a title', rename('Kaizen, Feature terminée : x'), 'cse_01A'],
+    ['another session', rename('[Done] les votes', 'session_02A'), 'cse_01A'],
+    ['a session it cannot name', rename('[Done] les votes', 'undefined'), undefined],
+    ['an ending with no subject', rename('[Done] '), 'cse_01A'],
+    ['an ending inside a title', rename('Kaizen, [Done] x'), 'cse_01A'],
+    ['the word without its brackets', rename('Done les votes'), 'cse_01A'],
     ['no title', rename(undefined), 'cse_01A'],
     ['no input', { hook_event_name: 'PreToolUse', tool_name: TOOL } satisfies HookInput, 'cse_01A'],
   ])('asks for %s', (_case, input, sessionId) => {
