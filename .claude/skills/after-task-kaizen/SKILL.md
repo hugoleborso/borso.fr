@@ -59,11 +59,11 @@ Fill [`template.md`](./template.md) into the body, and title it `docs: lessons f
 
 ## 6. Show him the page
 
-He learns from the page, so it is what he gets, in place of a discussion. Publish one private artifact, in short plain French, with a diagram wherever one replaces a paragraph:
+He learns from the page, so it is what he gets, in place of a discussion. Publish one private artifact, in short plain French:
 
-1. What went wrong, in his words, and the deepest root as a tree.
+1. The causal diagram, drawn from section 2's tree, from what went wrong down to the roots. Mark each cause as proven, with its evidence, or as a hypothesis, so he sees where to challenge.
 2. Where the rule lived, and in how many places.
 3. The shape before and after, what was deleted, and what is already done.
 4. What waits for his go, with what he would see change and your recommendation, or « Rien ».
 
-The last message is the link, plus one closed question when something waits. Answer his comments on the page from the code. Archive this session once nothing waits.
+The last message is the link, with no question. He challenges by commenting. Test his objection in the code before you answer, then correct the diagram and the change, or show him the evidence that holds. Leave the session open: he archives it.
