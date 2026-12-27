@@ -19,7 +19,7 @@ const KAIZEN = kaizen('Run the after-task-kaizen skill on merged PR #7.');
 const CHECK = call('mcp__claude-code-remote__create_trigger', {});
 const rename = (title: string): object =>
   call('mcp__claude-code-remote__set_session_title', { title });
-const RENAME = rename('Bloqué : x');
+const RENAME = rename('[Done] x');
 
 interface Merged {
   readonly answer?: string;
@@ -141,7 +141,7 @@ describe('featureIsFinished', () => {
     },
   );
 
-  it.each(['Pragma', 'Bloqué : ', 'Un Bloqué : x'])(
+  it.each(['Pragma', 'Bloqué : ', 'Un [Done] x'])(
     'does not take « %s » for the ending',
     (title) => {
       expect(judge([merge(7), KAIZEN, CHECK, rename(title)]).verdict).toEqual(block(NO_TITLE));
