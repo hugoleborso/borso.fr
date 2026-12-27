@@ -516,10 +516,16 @@ jobs:
 
   # The Archipel table in a real Chromium: no offer, draft, purchase or change of
   # turn may move the board by a pixel, which jsdom cannot measure. The filter
-  # sits on the steps, as above, so another app's pull request pays nothing.
+  # sits on the steps, as above, so another app's pull request pays nothing. Two
+  # shards, because the walks through whole games took one job past five minutes.
   archipel-table:
+    name: archipel-table (${{ matrix.shard }})
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1/2', '2/2']
     steps:
       - uses: actions/checkout@v7
       - uses: dorny/paths-filter@v4
@@ -529,6 +535,7 @@ jobs:
             table:
               - 'apps/archipel/site/**'
               - 'apps/archipel/domain/**'
+              - 'apps/archipel/api/src/bots/**'
               - 'apps/archipel/browser/**'
               - 'apps/archipel/*.config.ts'
               - 'apps/archipel/package.json'
@@ -545,6 +552,7 @@ jobs:
         if: steps.filter.outputs.table == 'true'
       - run: >-
           pnpm --filter @borso-app/archipel run test:browser
+          --shard=${{ matrix.shard }}
           --reporter=default --reporter=github-actions
           --reporter=../../scripts/test-file-share.setup.ts
         if: steps.filter.outputs.table == 'true'
