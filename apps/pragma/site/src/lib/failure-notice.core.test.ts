@@ -202,6 +202,15 @@ describe('selectUntoldChange', () => {
     expect(selectUntoldChange(failed, new WeakSet([cut]))).toBe('common.writeFailed');
     expect(selectUntoldChange(failed, new WeakSet([cut, REFUSAL]))).toBeNull();
   });
+
+  it.each([
+    [{ error: 'round-closed' }, 'audience.roundClosed'],
+    [{ error: 'duplicate-vote' }, 'common.writeFailed'],
+    [null, 'common.writeFailed'],
+  ])('tells a refusal that carries %j as %s', (body, key) => {
+    const error = new ApiError(409, 'vote 409', body);
+    expect(selectUntoldChange([{ mutationId: 1, identity: 'a', error }], NOTHING_SAID)).toBe(key);
+  });
 });
 
 describe('recordOutcome', () => {

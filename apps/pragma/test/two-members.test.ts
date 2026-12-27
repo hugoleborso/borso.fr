@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
-import { QueryClient } from '@tanstack/react-query';
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
-import { createElement, type JSX, type ReactNode } from 'react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import { createElement } from 'react';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
-import { BandProvider } from '@site/lib/band/band-provider.test-utils';
+import '@site/i18n/i18n.setup';
 import { readBand } from '@site/lib/band/band.setup';
 import {
   useAddSetlistEntries,
@@ -17,22 +25,21 @@ import {
   useRemoveConcertPoster,
 } from '@site/lib/queries/concert-announcement.queries';
 import { useSetlistsList } from '@site/lib/queries/setlists.queries';
+import { describeItemsSeen } from '@site/lib/queries/setlists.utils';
 import { useTasksList, useUpdateTask } from '@site/lib/queries/tasks.queries';
-import { useSetVoteStatus, useVoteBoard } from '@site/lib/queries/voting.queries';
+import { useCloseVote, useSetVoteStatus, useVoteBoard } from '@site/lib/queries/voting.queries';
 import { readBandRefusals } from '@site/lib/band/told-refusals.store';
 import { useCreateSong, useSongsList, useUpdateSong } from '@site/lib/queries/songs.queries';
-import { rememberSessionMarker } from '@site/lib/session-marker.adapter';
+import { SetlistVotePage } from '@site/routes/setlists/SetlistVotePage';
 import {
   type AuthenticatedApp,
   buildAuthenticatedApp,
-  DEFAULT_CLIENT_ADDRESS,
   jsonRequest,
   type JsonRequestOptions,
-  lambdaEnvironmentFrom,
   readJson,
-  TEST_HOST,
 } from './auth-utils';
 import { testDatabase, truncateAllTables } from './database-utils';
+import { openPhone } from './phone-utils';
 
 const songSchema = z.object({
   id: z.guid(),
@@ -47,7 +54,7 @@ const entryEnvelope = z.object({ entry: z.object({ id: z.guid() }) });
 const entryListEnvelope = z.object({
   entries: z.array(z.object({ id: z.guid(), songId: z.guid() })),
 });
-const boardSchema = z.object({ status: z.string(), targetSongCount: z.number() });
+const boardSchema = z.object({ status: z.string(), targetSongCount: z.number().nullable() });
 const sessionEnvelope = z.object({ session: z.object({ id: z.guid() }) });
 const taskEnvelope = z.object({ task: z.object({ id: z.guid() }) });
 const taskListEnvelope = z.object({ tasks: z.array(z.object({ title: z.string() })) });
@@ -65,34 +72,8 @@ function buildChart(text: string) {
   return { kind: 'chordpro' as const, text, instrumentIds: [], label: null };
 }
 
-async function openPhone({ app, cookieHeader, memberId }: AuthenticatedApp) {
-  const network = { isCut: false };
-  globalThis.fetch = async (input, init) => {
-    if (network.isCut) throw new TypeError('Failed to fetch');
-    const request =
-      input instanceof Request ? input : new Request(new URL(String(input), TEST_HOST), init);
-    request.headers.set('cookie', cookieHeader);
-    const environment = lambdaEnvironmentFrom(DEFAULT_CLIENT_ADDRESS);
-    return await app.request(request, undefined, environment);
-  };
-  rememberSessionMarker();
-  const client = new QueryClient({ defaultOptions: { mutations: { networkMode: 'always' } } });
-  const wrapper = ({ children }: { readonly children: ReactNode }): JSX.Element =>
-    createElement(BandProvider, { client, memberId, isSendingChanges: true }, children);
-  return {
-    network,
-    wrapper,
-    leaveNetwork: () => {
-      network.isCut = true;
-      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
-    },
-    findNetworkAgain: () => {
-      network.isCut = false;
-      vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true);
-      act(() => void window.dispatchEvent(new Event('online')));
-    },
-    refusals: () => readBand().refusals.listOf(memberId),
-  };
+function listEntriesOnPhone() {
+  return readBand().collections.setlistEntries.toArray;
 }
 
 // @FollowsBlueprint test-back-e2e
@@ -159,7 +140,9 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     const id = await createSong('Creep');
     const phone = await openSongs();
     phone.leaveNetwork();
-    act(() => phone.screen().update.mutate({ id, charts: [buildChart('[G]New')] }));
+    act(() =>
+      phone.screen().update.mutate({ id, charts: [buildChart('[G]New')], seen: 'as-shown' }),
+    );
     await waitFor(() => expect(phone.song()?.charts).toMatchObject([{ text: '[G]New' }]));
     await askAsBoris(`/api/songs/${id}`, { method: 'PUT', body: { tonalityStart: 'G' } });
     expect(await readSong(id)).toMatchObject({ charts: [{ text: '[Am]Old' }] });
@@ -178,7 +161,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     const id = await createSong('Creep');
     const phone = await openSongs();
     phone.leaveNetwork();
-    act(() => phone.screen().update.mutate({ id, tonalityStart: 'C' }));
+    act(() => phone.screen().update.mutate({ id, tonalityStart: 'C', seen: 'as-shown' }));
     await askAsBoris(`/api/songs/${id}`, { method: 'PUT', body: { tonalityStart: 'G' } });
 
     phone.findNetworkAgain();
@@ -212,7 +195,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     });
     const phone = await openSongs();
     phone.leaveNetwork();
-    act(() => phone.screen().update.mutate({ id, sourceTracks: reordered }));
+    act(() => phone.screen().update.mutate({ id, sourceTracks: reordered, seen: 'as-shown' }));
     await askAsBoris(`/api/songs/${id}`, {
       method: 'PUT',
       body: { sourceTracks: [first, second, third], sourceTracksSeen: ['1', '2'] },
@@ -239,7 +222,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     return entries.map(({ songId }) => songId);
   }
 
-  async function openSetlist() {
+  async function createSetlist(isVoting: boolean) {
     const setlistResponse = await askAsBoris('/api/setlists', {
       method: 'POST',
       body: { name: 'Set' },
@@ -257,6 +240,17 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     const first = await addSong('First');
     const second = await addSong('Second');
     const third = await addSong('Third');
+    if (isVoting) {
+      const path = `/api/setlists/${setlistId}`;
+      await askAsBoris(`${path}/vote-status`, { method: 'PUT', body: { status: 'voting' } });
+      await askAsBoris(`${path}/votes/${third.songId}`, { method: 'PUT', body: { points: 3 } });
+    }
+    return { setlistId, addSong, first, second, third };
+  }
+
+  async function openSetlist(isVoting = false) {
+    const created = await createSetlist(isVoting);
+    const { setlistId } = created;
     const phone = await openPhone(anna);
     const { result } = renderHook(
       () => ({
@@ -266,6 +260,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
         create: useCreateSong(),
         add: useAddSetlistEntries(),
         note: useUpdateSetlistEntry(),
+        close: useCloseVote(setlistId),
       }),
       { wrapper: phone.wrapper },
     );
@@ -283,15 +278,34 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     };
     return {
       ...phone,
-      setlistId,
-      addSong,
-      first,
-      second,
-      third,
+      ...created,
       expectOrder,
       songsOnPhone,
+      closeAsShown: (songIds: readonly string[]) => {
+        const { setlistEntries, setlistBreaks } = readBand().collections;
+        const rows = { entries: setlistEntries.toArray, breaks: setlistBreaks.toArray };
+        const itemsSeen = describeItemsSeen(setlistId, rows);
+        act(() => result.current.close.mutate({ songIds, itemsSeen }));
+      },
       screen: () => result.current,
     };
+  }
+
+  async function openClosingPanel() {
+    const created = await createSetlist(true);
+    const phone = await openPhone(anna);
+    const path = '/setlists/:setlistId/vote';
+    const address = `/setlists/${created.setlistId}/vote`;
+    const route = createElement(Route, { path, element: createElement(SetlistVotePage) });
+    const routes = createElement(Routes, null, route);
+    render(createElement(MemoryRouter, { initialEntries: [address] }, routes), {
+      wrapper: phone.wrapper,
+    });
+    const press = async (name: string) =>
+      fireEvent.click(await screen.findByRole('button', { name }, { timeout: ANSWER_TIMEOUT_MS }));
+    await press('Close the vote');
+    await screen.findByRole('button', { name: 'Make this the setlist' });
+    return { ...phone, ...created, press };
   }
 
   it('keeps the new order of one, the song the other added after the one it followed, and the removal', async () => {
@@ -339,7 +353,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     const id = await createSong('Creep');
     const phone = await openSongs();
     phone.leaveNetwork();
-    act(() => phone.screen().update.mutate({ id, tonalityStart: 'C' }));
+    act(() => phone.screen().update.mutate({ id, tonalityStart: 'C', seen: 'as-shown' }));
     await askAsBoris(`/api/songs/${id}`, { method: 'PUT', body: { tonalityStart: 'G' } });
     phone.findNetworkAgain();
     await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
@@ -456,7 +470,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
   it('refuses the later title of a task kept with no network, and tells its author what they typed', async () => {
     const { id, phone, update, expectTitleOnPhone } = await openTask('Rent a van');
     phone.leaveNetwork();
-    act(() => update().mutate({ id, title: 'Rent a truck', notes: 'Ask Leo' }));
+    act(() => update().mutate({ id, title: 'Rent a truck', notes: 'Ask Leo', seen: 'as-shown' }));
     await askAsBoris(`/api/tasks/${id}`, { method: 'PUT', body: { title: 'Borrow a van' } });
 
     phone.findNetworkAgain();
@@ -493,7 +507,7 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
       return refused.key;
     };
     phone.leaveNetwork();
-    act(() => update().mutate({ id, title: 'Rent a truck' }));
+    act(() => update().mutate({ id, title: 'Rent a truck', seen: 'as-shown' }));
     await askAsBoris(path, { method: 'PUT', body: { title: 'Borrow a van' } });
     phone.findNetworkAgain();
     await waitFor(() => expect(phone.refusals()).toHaveLength(1), { timeout: ANSWER_TIMEOUT_MS });
@@ -564,7 +578,9 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
       timeout: ANSWER_TIMEOUT_MS,
     });
     phone.leaveNetwork();
-    act(() => result.current.change.mutate({ status: 'voting', targetSongCount: 10 }));
+    act(() =>
+      result.current.change.mutate({ status: 'voting', targetSongCount: 10, seen: 'as-shown' }),
+    );
     await waitFor(() => expect(boardOnPhone()?.targetSongCount).toBe(10));
     await askAsBoris(`${path}/close`, { method: 'POST', body: { songIds: [songId] } });
 
@@ -580,12 +596,101 @@ describe('two members at once, one of them with no network (back-e2e)', () => {
     expect(phone.refusals()).toEqual([]);
   });
 
+  it('keeps the song the other added while the vote was closed with no network, after the songs kept', async () => {
+    const setlist = await openSetlist(true);
+    const { third } = setlist;
+    setlist.leaveNetwork();
+    setlist.closeAsShown([third.songId]);
+    await waitFor(() => expect(setlist.songsOnPhone()).toEqual([third.songId]));
+    const added = await setlist.addSong('Added meanwhile');
+
+    setlist.findNetworkAgain();
+
+    await setlist.expectOrder([third.songId, added.songId]);
+  });
+
+  it('refuses a vote closed with no network over a note the other wrote since, and tells its author', async () => {
+    const setlist = await openSetlist(true);
+    const { setlistId, first, second, third } = setlist;
+    const songIds = [first, second, third].map(({ songId }) => songId);
+    setlist.leaveNetwork();
+    setlist.closeAsShown([third.songId]);
+    await waitFor(() => expect(setlist.songsOnPhone()).toEqual([third.songId]));
+    await askAsBoris(`/api/setlists/${setlistId}/entries/${first.entryId}`, {
+      method: 'PUT',
+      body: { notes: 'Slow' },
+    });
+
+    setlist.findNetworkAgain();
+
+    await waitFor(() => expect(readBandRefusals()).toMatchObject([{ name: 'Set' }]), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+    expect(setlist.refusals()).toMatchObject([
+      { status: 409, body: { error: 'change-conflict', fields: ['notes'] } },
+    ]);
+    expect(await listSongsOnServer(setlistId)).toEqual(songIds);
+    await waitFor(() => expect(setlist.songsOnPhone()).toEqual(songIds));
+  });
+
+  it('keeps the song the other added while the closing panel was open, once the phone has read it', async () => {
+    const closing = await openClosingPanel();
+    const { setlistId, third } = closing;
+    const added = await closing.addSong('Added meanwhile');
+    await closing.refresh();
+    expect(listEntriesOnPhone().map(({ songId }) => songId)).toContain(added.songId);
+
+    await closing.press('Make this the setlist');
+
+    const kept = [third.songId, added.songId];
+    await waitFor(async () => expect(await listSongsOnServer(setlistId)).toEqual(kept), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+    expect(closing.refusals()).toEqual([]);
+  });
+
+  it('refuses a close over a note the other wrote while the closing panel was open, then takes it once the panel is opened again', async () => {
+    const closing = await openClosingPanel();
+    const { setlistId, first, second, third } = closing;
+    await askAsBoris(`/api/setlists/${setlistId}/entries/${first.entryId}`, {
+      method: 'PUT',
+      body: { notes: 'Slow' },
+    });
+    await closing.refresh();
+    expect(listEntriesOnPhone().map(({ notes }) => notes)).toContain('Slow');
+
+    await closing.press('Make this the setlist');
+
+    await waitFor(
+      () =>
+        expect(closing.refusals()).toMatchObject([
+          { status: 409, body: { error: 'change-conflict', fields: ['notes'] } },
+        ]),
+      { timeout: ANSWER_TIMEOUT_MS },
+    );
+    const untouched = [first, second, third].map(({ songId }) => songId);
+    expect(await listSongsOnServer(setlistId)).toEqual(untouched);
+
+    expect(screen.queryByText(/changed/)).toBeNull();
+    await closing.press('Close the vote');
+    await screen.findByText('Note changed: First');
+    await closing.press('Make this the setlist');
+
+    await waitFor(async () => expect(await listSongsOnServer(setlistId)).toEqual([third.songId]), {
+      timeout: ANSWER_TIMEOUT_MS,
+    });
+  });
+
   it('says once that the song was deleted, with the note typed on it', async () => {
     const setlist = await openSetlist();
     const { setlistId, first, second, third } = setlist;
     setlist.leaveNetwork();
     const { entryId } = second;
-    act(() => setlist.screen().note.mutate({ setlistId, entryId, notes: 'Slower tonight' }));
+    act(() =>
+      setlist
+        .screen()
+        .note.mutate({ setlistId, entryId, notes: 'Slower tonight', seen: 'as-shown' }),
+    );
     await askAsBoris(`/api/songs/${second.songId}`, { method: 'DELETE' });
 
     setlist.findNetworkAgain();

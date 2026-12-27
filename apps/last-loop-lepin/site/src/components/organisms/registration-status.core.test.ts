@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ApiError } from '../../lib/api-error';
+import { ChangedMeanwhileUnreadError } from '../../lib/change-conflict.utils';
 import type { RegistrationDto } from '../../lib/race.types';
 import {
   canDeclareTransfer,
@@ -11,12 +12,14 @@ import {
   isRunnerProfileRefusal,
   isTeamFull,
   requiresWaiverSignature,
+  selectFailedReadKey,
   selectRegistrationErrorKey,
   selectUnclaimedStatusLabelKey,
   selectRegistrationPath,
   selectRegistrationStep,
   selectPaidAmountCents,
   selectSeatStatusLabelKey,
+  selectPaymentRefusalPlace,
   selectPaymentView,
 } from './registration-status.core';
 
@@ -150,7 +153,37 @@ describe('formatEuros', () => {
   });
 });
 
+describe('selectFailedReadKey', () => {
+  const answered = { data: { edition: null }, error: null };
+  const waiting = { data: undefined, error: null };
+  const lost = { data: undefined, error: new TypeError('Failed to fetch') };
+
+  it('names the first read that failed with nothing to show', () => {
+    const refused = { data: undefined, error: new ApiError(401, null) };
+    expect(selectFailedReadKey(false, [answered, refused, lost])).toBe('admin.session-expired');
+  });
+
+  it('names nothing while a read waits, or when a second read failed after an answer', () => {
+    const failedAgain = { data: { edition: null }, error: new ApiError(500, null) };
+    expect(selectFailedReadKey(false, [answered, waiting, failedAgain])).toBeNull();
+  });
+
+  it('names nothing to a runner who has to sign in first', () => {
+    expect(selectFailedReadKey(true, [lost])).toBeNull();
+  });
+});
+
 describe('selectRegistrationErrorKey', () => {
+  it('names a lost session and a lost network', () => {
+    expect(selectRegistrationErrorKey(new ApiError(401, { error: 'sign-in-required' }))).toBe(
+      'admin.session-expired',
+    );
+    expect(selectRegistrationErrorKey(new TypeError('Failed to fetch'))).toBe(
+      'self-punch.no-connection',
+    );
+    expect(selectRegistrationErrorKey({ status: 401 })).toBe('registration.error.generic');
+  });
+
   it.each(['claim-token-invalid', 'click-already-claimed', 'claim-expired', 'request-unclaimed'])(
     'names the claim refusal %s',
     (refusal) => {
@@ -159,6 +192,20 @@ describe('selectRegistrationErrorKey', () => {
       );
     },
   );
+
+  it('names the edition deleted before its bib is marked paid', () => {
+    expect(selectRegistrationErrorKey(new ApiError(404, { error: 'edition-not-found' }))).toBe(
+      'registration.error.edition-not-found',
+    );
+  });
+
+  it('says a detail was changed meanwhile', () => {
+    const body = { error: 'change-conflict', fields: ['phone'] };
+    expect(selectRegistrationErrorKey(new ApiError(409, body))).toBe('common.changed-meanwhile');
+    expect(selectRegistrationErrorKey(new ChangedMeanwhileUnreadError())).toBe(
+      'common.changed-meanwhile-unread',
+    );
+  });
 
   it('names the refusal the server gave', () => {
     expect(selectRegistrationErrorKey(new ApiError(409, { error: 'shotgun-not-open' }))).toBe(
@@ -169,7 +216,7 @@ describe('selectRegistrationErrorKey', () => {
     );
   });
 
-  it('falls back to a generic failure for an unknown body or a network error', () => {
+  it('falls back to a generic failure for an unknown body or an unknown error', () => {
     expect(selectRegistrationErrorKey(new ApiError(500, { error: 'boom' }))).toBe(
       'registration.error.generic',
     );
@@ -252,6 +299,27 @@ describe('isRunnerProfileRefusal', () => {
     expect(isRunnerProfileRefusal('registration.error.not-holding')).toBe(false);
     expect(isRunnerProfileRefusal('registration.error.generic')).toBe(false);
   });
+});
+
+describe('selectPaymentRefusalPlace', () => {
+  it.each([
+    ['declare', 'transfer-and-waiver', 'transfer', 'transfer'],
+    ['declare', 'transfer-and-waiver', 'waiver', 'page'],
+    ['declare', 'transfer', 'waiver', 'transfer'],
+    ['declare', 'waiver', 'transfer', 'page'],
+    ['declare', 'none', 'transfer', 'page'],
+    ['sign', 'transfer-and-waiver', 'waiver', 'waiver'],
+    ['sign', 'transfer-and-waiver', 'transfer', 'page'],
+    ['sign', 'waiver', 'transfer', 'waiver'],
+    ['sign', 'transfer', 'waiver', 'page'],
+    ['withdraw', 'none', 'transfer', 'page'],
+    ['withdraw', 'transfer', 'transfer', 'page'],
+  ] as const)(
+    'says the refusal of %s, with the view %s and the tab %s, beside its button or on the %s',
+    (action, view, selected, place) => {
+      expect(selectPaymentRefusalPlace(action, view, selected)).toBe(place);
+    },
+  );
 });
 
 describe('selectPaymentView', () => {

@@ -59,12 +59,18 @@ interface NamedBreak {
   readonly breakId: string;
 }
 
+interface BreakRename extends NamedBreak {
+  readonly label: string;
+  readonly labelSeen: string;
+}
+
 // @FollowsBlueprint query-band-change
 export function useRenameSetlistBreak() {
   const { setlistBreaks } = readBand().collections;
-  return useBandChange(({ breakId, label }: NamedBreak & { readonly label: string }) =>
+  return useBandChange(({ breakId, label, labelSeen }: BreakRename) =>
     changeBandRow('renameSetlistBreak', 'setlistBreaks', breakId, {
       patch: { label },
+      seen: { label: labelSeen },
       draw: () => {
         setlistBreaks.update(breakId, (row) => {
           Object.assign(row, { label });

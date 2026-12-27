@@ -114,7 +114,7 @@ will return.
 
 | It can | Optimistic | `onMutate` writes the predicted state and `onError` restores the snapshot. Nothing refetches. `query-optimistic-mutation`. |
 | Everything but the identifier | Optimistic insert | `onMutate` writes the row under an identifier the client generates and keeps it in the context, and `onSuccess` swaps that row for the one the response carries. Nothing refetches. `query-optimistic-insert`. |
-| It cannot | Pessimistic | No `onMutate`. `onSuccess` invalidates the affected key, and the header says why the optimistic path is refused. `query-pessimistic-mutation`. |
+| It cannot | Pessimistic | No `onMutate`. `onSuccess` writes what the response holds, then invalidates the affected key, and the header says why the optimistic path is refused. `query-pessimistic-mutation`. |
 | No cached query holds the result | Uncached | A `mutationFn` and nothing else, with the header naming whatever does surface the write. `query-uncached-mutation`. |
 
 `onError` puts back the list as it was before its own write, so alone it would
@@ -128,6 +128,11 @@ Reach for pessimistic only when the server computes something, e.g., a parsed
 file, a derived timestamp, a generated identifier. A status change, a delete
 and a reorder are all fully determined by the request, so they are optimistic
 and a spinner on one of them is a defect rather than a style.
+
+A refusal can arrive after the panel that would show it has left the screen.
+React Query drops the callbacks given to `mutate` once that panel unmounts, so
+such a refusal is reported from the options of `useMutation`, as
+`useDeleteEdition` does.
 
 ## A mutation that wrote the cache never refetches it
 
@@ -371,9 +376,8 @@ one test serve every site.
 - `oxlint:no-restricted-imports` rejects a database package imported from a
   site. The typed client is the only way across, and a bundler pulling `pg` into
   a browser build fails at run time rather than at build time.
-- `reviewer` checks that a mutation whose full result the client already holds
-  reconciles from the response rather than refetching, because an immediate read
-  after a write can be served a pre-commit snapshot.
+- `reviewer` checks that a pessimistic mutation writes what the response holds,
+  then invalidates the affected key, because the read that follows can fail.
 - `oxlint:borso/optimistic-mutation-declares-scope` rejects a `useMutation`
   whose options carry `onMutate` and no `scope`.
 - `reviewer` checks that a form goes through `useForm` rather than a chain of

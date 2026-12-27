@@ -1,6 +1,7 @@
 /** @Feature setlists */
 
 import { type Lineup, normalizeLineup, type StoredLineup } from '@domain/lineup.core';
+import { mergeSetlistItems } from '@domain/setlist-order.core';
 import { resolveSetlistStatus } from '@domain/setlist-vote.core';
 import type { BandRow } from '../band/band-lists.setup';
 
@@ -31,6 +32,29 @@ export function buildPlainEntry(
     notes: '',
     lineupOverride: null,
   };
+}
+
+interface RowsHeld {
+  readonly entries: readonly EntryRow[];
+  readonly breaks: readonly BandRow<'setlistBreaks'>[];
+}
+
+export type ItemSeen = Readonly<Record<string, unknown>> & { readonly id: string };
+
+// @FollowsBlueprint utils-pure-module
+export function describeItemsSeen(setlistId: string, { entries, breaks }: RowsHeld): ItemSeen[] {
+  const isOfSetlist = (row: { readonly setlistId: string }) => row.setlistId === setlistId;
+  const songs = entries.filter(isOfSetlist);
+  const pauses = breaks.filter(isOfSetlist);
+  const orderedIds = mergeSetlistItems(songs, pauses).map(({ id }) => id);
+  const seen: ItemSeen[] = [
+    ...songs.map(({ id, songId, energy, keyOverride, capo, notes, lineupOverride }) => {
+      const settings = { energy, keyOverride, capo, notes, lineupOverride };
+      return { id, songId, ...settings };
+    }),
+    ...pauses.map(({ id, label }) => ({ id, label })),
+  ];
+  return seen.toSorted((left, right) => orderedIds.indexOf(left.id) - orderedIds.indexOf(right.id));
 }
 
 export interface EntryPatchInput {

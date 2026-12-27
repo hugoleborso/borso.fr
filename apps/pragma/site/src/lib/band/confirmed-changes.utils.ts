@@ -1,3 +1,6 @@
+import type { Query, QueryClient, QueryFilters, QueryKey } from '@tanstack/react-query';
+import type { KeptList } from './band-lists.core';
+
 export interface ConfirmedChanges {
   readonly count: () => number;
   readonly add: () => void;
@@ -14,14 +17,25 @@ export function countConfirmedChanges(): ConfirmedChanges {
   };
 }
 
-export async function readWithEveryConfirmedChange<Kept>(
+export function forgetEtag(queryClient: QueryClient, queryKey: QueryKey): void {
+  const query = queryClient.getQueryCache().find<KeptList<unknown>>({ queryKey, exact: true });
+  if (query?.state.data === undefined) return;
+  query.setState({ data: { ...query.state.data, etag: null } });
+}
+
+export async function readFromNow(queryClient: QueryClient, lists: QueryFilters): Promise<void> {
+  const isFirstRead = (query: Query): boolean =>
+    query.state.data === undefined && (lists.predicate?.(query) ?? true);
+  await queryClient.cancelQueries({ ...lists, predicate: isFirstRead });
+  await queryClient.invalidateQueries(lists);
+}
+
+export async function readTaggedUnlessChanged<Kept extends { readonly etag: string | null }>(
   confirmed: ConfirmedChanges,
   read: () => Promise<Kept>,
 ): Promise<Kept> {
-  for (;;) {
-    const countBefore = confirmed.count();
-    const kept = await read();
-    const isCurrent = confirmed.count() === countBefore;
-    if (isCurrent) return kept;
-  }
+  const countBefore = confirmed.count();
+  const kept = await read();
+  const isCurrent = confirmed.count() === countBefore;
+  return isCurrent ? kept : { ...kept, etag: null };
 }

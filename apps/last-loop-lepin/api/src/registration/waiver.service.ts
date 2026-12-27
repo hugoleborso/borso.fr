@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { runInKeptEdition } from '../edition/edition.service';
 import { refuseRegistration } from './registration-facts.service';
 import { findParticipantClaim, upsertWaiverAcceptance } from './registration.repository';
 import type { WaiverStatus } from './registration.types';
@@ -33,13 +34,15 @@ export async function acceptWaiver(
   const waiver = findWaiverText(textVersion);
   if (waiver === null) throw refuseRegistration('waiver-version-unknown');
   addWideEventFields({ 'waiver.version': waiver.version });
-  await upsertWaiverAcceptance({
-    editionSlug,
-    accountId,
-    textVersion,
-    textSha256: computeSha256(waiver.text),
-    acceptedAt: now,
-  });
+  await runInKeptEdition(editionSlug, async (edition) =>
+    upsertWaiverAcceptance(edition, {
+      editionSlug,
+      accountId,
+      textVersion,
+      textSha256: computeSha256(waiver.text),
+      acceptedAt: now,
+    }),
+  );
   return {
     currentVersion: CURRENT_WAIVER_VERSION,
     acceptedVersion: textVersion,

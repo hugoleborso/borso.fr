@@ -8,6 +8,7 @@ import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRow } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import type { ChangeOf } from '../band/refused-changes.core';
 import {
   buildGearCopies,
   type GearCopySource,
@@ -31,8 +32,11 @@ export interface GearItemCreation {
   readonly stageObject: GearItemRecord['stageObject'];
 }
 
-export type GearItemChange = { readonly sessionId: string; readonly id: string } & Partial<
-  Pick<GearItemRecord, 'label' | 'status' | 'memberId' | 'isInstalled' | 'stageObject'>
+export type GearItemChange = {
+  readonly sessionId: string;
+  readonly id: string;
+} & ChangeOf<
+  Partial<Pick<GearItemRecord, 'label' | 'status' | 'memberId' | 'isInstalled' | 'stageObject'>>
 >;
 
 function buildChecklist(
@@ -85,7 +89,7 @@ export function useCreateGearItem() {
 // @FollowsBlueprint query-band-change
 export function useUpdateGearItem() {
   const { gearItems } = readBand().collections;
-  return useBandChange(({ sessionId: _sessionId, id, ...patch }: GearItemChange) =>
+  return useBandChange(({ sessionId: _sessionId, id, seen, ...patch }: GearItemChange) =>
     changeBandRow('updateGearItem', 'gearItems', id, {
       patch,
       draw: () => {
@@ -93,6 +97,7 @@ export function useUpdateGearItem() {
           Object.assign(item, patch);
         });
       },
+      seen,
     }),
   );
 }

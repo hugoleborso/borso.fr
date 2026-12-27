@@ -1,19 +1,21 @@
+import type { z } from 'zod';
 import {
   claimSetlistWithin,
   findSetlistById,
   runInOneSetlistTransaction,
 } from './setlists.repository';
-import { resolveSetlistStatus, SETLIST_LOCKED, SETLIST_VOTING } from '@domain/setlist-vote.core';
+import { SETLIST_LOCKED, SETLIST_VOTING } from '@domain/setlist-vote.core';
 import {
   computeBudget,
   judgeScore,
   proposeClosing,
-  resolveTargetSongCount,
   type SongTally,
   tally,
   type VoteBudget,
 } from '@domain/setlist-tally.core';
 import {
+  listClosingConflicts,
+  readVoteSettingsSeen,
   type ScoreWriteIntent,
   selectScoreWriteIntent,
   selectLastScoredAt,
@@ -21,37 +23,29 @@ import {
   type WriteOutcome,
 } from './voting.core';
 import type { DatabaseExecutor } from '../database/client';
-import type { SeenValues } from '../helpers/persistence/seen-change.core';
-
+import { didClaimSongWithin } from '../songs/songs.service';
+import { didClaimEverySongWithin } from './setlist-entry.service';
 import {
-  deleteVotesOfMember,
-  deleteVotesOfSong,
+  refuseConflictingChange,
+  type SeenValues,
+} from '@borso/shared/persistence/database/seen-change';
+import { removeBreaksSeenWithin } from './setlist-break.repository';
+import { removeEntriesSeenWithin } from './setlist-entry.repository';
+import { listItemsWithin, writeItemOrderWithin } from './setlist-position.service';
+import type { setlistCloseSchema } from './setlists.schema';
+import {
   deleteVoteWithin,
+  insertProposalWithin,
   listAllVotes,
   listVotesOfMember,
   listVotesOfMemberWithin,
   listVotesOfSetlist,
   listVotesOfSetlistWithin,
-  replaceEntriesWithProposalWithin,
   updateVoteSettings,
   upsertVoteWithin,
   type VoteRow,
 } from './voting.repository';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-
-export async function deleteVotesOfDeletedMember(
-  executor: DatabaseExecutor,
-  memberId: string,
-): Promise<void> {
-  await deleteVotesOfMember(executor, memberId);
-}
-
-export async function deleteVotesOfDeletedSong(
-  executor: DatabaseExecutor,
-  songId: string,
-): Promise<void> {
-  await deleteVotesOfSong(executor, songId);
-}
 
 // @FollowsBlueprint service-passthrough
 export async function getAllVotes(): Promise<VoteRow[]> {
@@ -62,7 +56,7 @@ export async function getAllVotes(): Promise<VoteRow[]> {
 
 export interface VoteBoard {
   readonly status: 'voting' | 'locked';
-  readonly targetSongCount: number;
+  readonly targetSongCount: number | null;
   readonly budget: VoteBudget;
   readonly tallies: SongTally[];
   readonly lastScoredAt: string | null;
@@ -86,8 +80,8 @@ export async function readVoteBoard(
   return {
     kind: 'ok',
     board: {
-      status: resolveSetlistStatus(setlist.status),
-      targetSongCount: resolveTargetSongCount(setlist.targetSongCount),
+      status: setlist.status,
+      targetSongCount: setlist.targetSongCount,
       budget: computeBudget(setlist.targetSongCount, votesOfMember),
       tallies: tally(allVotes),
       lastScoredAt: selectLastScoredAt(votesOfMember),
@@ -111,7 +105,7 @@ export async function setVoteStatus(params: {
   const updated = await updateVoteSettings(
     params.setlistId,
     { status: params.status, targetSongCount: params.targetSongCount ?? undefined },
-    params.seen,
+    readVoteSettingsSeen(params.seen),
   );
   return STATUS_OUTCOME_BY_WRITE[selectWriteOutcome(updated)];
 }
@@ -124,6 +118,7 @@ const STATUS_OUTCOME_BY_WRITE: Readonly<Record<WriteOutcome, VoteStatusOutcome>>
 export type ScoreOutcome =
   | { kind: 'ok'; budget: VoteBudget }
   | { kind: 'setlist-not-found' }
+  | { kind: 'song-not-found' }
   | { kind: 'not-voting' }
   | { kind: 'budget-exhausted'; budget: VoteBudget };
 
@@ -144,7 +139,7 @@ export async function scoreSong(params: SongScore): Promise<ScoreOutcome> {
   return await runInOneSetlistTransaction(async (executor): Promise<ScoreOutcome> => {
     const setlist = await claimSetlistWithin(executor, params.setlistId);
     if (setlist === null) return { kind: 'setlist-not-found' };
-    if (resolveSetlistStatus(setlist.status) !== SETLIST_VOTING) return { kind: 'not-voting' };
+    if (setlist.status !== SETLIST_VOTING) return { kind: 'not-voting' };
     const votesOfMember = await listVotesOfMemberWithin(
       executor,
       params.setlistId,
@@ -159,20 +154,23 @@ export async function scoreSong(params: SongScore): Promise<ScoreOutcome> {
     if (verdict.kind === 'budget-exhausted') {
       return { kind: 'budget-exhausted', budget: verdict.budget };
     }
-    const write = WRITE_BY_INTENT[selectScoreWriteIntent(params.points)];
-    await write(executor, params);
+    const didWrite = WRITE_BY_INTENT[selectScoreWriteIntent(params.points)];
+    if (!(await didWrite(executor, params))) return { kind: 'song-not-found' };
     return { kind: 'ok', budget: verdict.budget };
   });
 }
 
 const WRITE_BY_INTENT: Readonly<
-  Record<ScoreWriteIntent, (executor: DatabaseExecutor, score: SongScore) => Promise<void>>
+  Record<ScoreWriteIntent, (executor: DatabaseExecutor, score: SongScore) => Promise<boolean>>
 > = {
   remove: async (executor, { setlistId, memberId, songId }) => {
     await deleteVoteWithin(executor, setlistId, memberId, songId);
+    return true;
   },
   store: async (executor, { now, ...vote }) => {
+    if (!(await didClaimSongWithin(executor, vote.songId))) return false;
     await upsertVoteWithin(executor, { ...vote, updatedAt: now });
+    return true;
   },
 };
 
@@ -186,7 +184,7 @@ export async function readClosingProposal(setlistId: string): Promise<ProposalOu
   addWideEventFields({ 'setlist.id': setlistId });
   const setlist = await findSetlistById(setlistId);
   if (setlist === null) return { kind: 'setlist-not-found' };
-  if (resolveSetlistStatus(setlist.status) !== SETLIST_VOTING) return { kind: 'not-voting' };
+  if (setlist.status !== SETLIST_VOTING) return { kind: 'not-voting' };
   const tallies = tally(await listVotesOfSetlist(setlistId));
   if (tallies.length === 0) return { kind: 'no-votes' };
   return { kind: 'ok', tallies: proposeClosing(tallies, setlist.targetSongCount) };
@@ -195,27 +193,41 @@ export async function readClosingProposal(setlistId: string): Promise<ProposalOu
 export type CloseOutcome =
   | { kind: 'ok' }
   | { kind: 'setlist-not-found' }
+  | { kind: 'song-not-found' }
   | { kind: 'not-voting' }
   | { kind: 'no-votes' };
 
-export async function closeVote(params: {
+interface VoteClose extends Readonly<z.infer<typeof setlistCloseSchema>> {
   readonly setlistId: string;
-  readonly songIds: readonly string[];
-  readonly entryIds?: readonly string[] | undefined;
-}): Promise<CloseOutcome> {
+}
+
+export async function closeVote(params: VoteClose): Promise<CloseOutcome> {
   addWideEventFields({ 'setlist.id': params.setlistId, 'vote.songs_kept': params.songIds.length });
   return await runInOneSetlistTransaction(async (executor): Promise<CloseOutcome> => {
     const setlist = await claimSetlistWithin(executor, params.setlistId);
     if (setlist === null) return { kind: 'setlist-not-found' };
-    if (resolveSetlistStatus(setlist.status) !== SETLIST_VOTING) return { kind: 'not-voting' };
+    if (setlist.status !== SETLIST_VOTING) return { kind: 'not-voting' };
     const scored = tally(await listVotesOfSetlistWithin(executor, params.setlistId));
     if (scored.length === 0) return { kind: 'no-votes' };
+    if (!(await didClaimEverySongWithin(executor, params.songIds))) {
+      return { kind: 'song-not-found' };
+    }
+    const seenIds = params.itemsSeen?.map(({ id }) => id);
+    const removed = {
+      entries: await removeEntriesSeenWithin(executor, params.setlistId, seenIds),
+      breaks: await removeBreaksSeenWithin(executor, params.setlistId, seenIds),
+    };
+    refuseConflictingChange(listClosingConflicts(params.itemsSeen, removed));
+    const addedSince = await listItemsWithin(executor, params.setlistId);
     const proposed = params.songIds.map((songId, position) => ({
       id: params.entryIds?.[position],
       songId,
       position,
     }));
-    await replaceEntriesWithProposalWithin(executor, params.setlistId, proposed, SETLIST_LOCKED);
+    await insertProposalWithin(executor, params.setlistId, proposed, SETLIST_LOCKED);
+    const keptIds = addedSince.map(({ id }) => id);
+    await writeItemOrderWithin(executor, addedSince, keptIds, proposed.length);
+    addWideEventFields({ 'vote.items_kept': keptIds.length });
     return { kind: 'ok' };
   });
 }

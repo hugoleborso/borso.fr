@@ -2,7 +2,7 @@ import { SKETCH_LANE_NAME_MAX_LENGTH } from '@domain/input-limits.core';
 import { SKETCH_OFFSET_LAST_SECOND, SKETCH_TIMELINE_START_SECONDS } from '@domain/sketch.core';
 import { index, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 import { hasAnyField } from '../helpers/persistence/partial-update.utils';
 
 const LANE_POSITION_LAST = 1_000;

@@ -5,7 +5,7 @@ import {
 } from '@domain/input-limits.core';
 import { pgTable, primaryKey, text, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 import { referenceSchema } from '../mcp/tool-input.schema';
 
 const HEX_COLOR_PATTERN = /^#[0-9a-fA-F]{3,8}$/;

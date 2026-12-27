@@ -236,6 +236,9 @@ over a spec that says otherwise.
    whole row with what one phone held breaks this rule, however short the time
    between the two.
 
+In Pragma, a deletion is the exception. It goes through over a change its author
+never saw, without a message (operator, 2026-12-27).
+
 A spec that meets two writers of one thing says which parts merge and which
 conflict, and its tests play both orders of arrival.
 

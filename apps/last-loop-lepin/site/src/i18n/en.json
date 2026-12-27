@@ -14,6 +14,11 @@
       "back": "Back"
     },
     "error-detail": "{{detail}}",
+    "changed-meanwhile": "Changed meanwhile ({{values}}). Submit again to replace.",
+    "changed-meanwhile-unread": "Changed meanwhile. Submit again to see the new value.",
+    "stored-value": "{{label}}: {{value}}",
+    "stored-fields_one": "{{label}} and {{count}} other",
+    "stored-fields_other": "{{label}} and {{count}} others",
     "to-complete": "To complete"
   },
   "nav": {
@@ -382,7 +387,7 @@
       "changed-meanwhile": "Changed meanwhile: {{name}}.",
       "save": "Save",
       "saving": "Saving…",
-      "organisers-tab": "Organisers"
+      "organisers-tab": "Access"
     },
     "registrations": {
       "counts": "{{confirmed}} confirmed · {{holding}} to pay ({{declared}} declared) · {{waitlisted}} waiting",
@@ -678,7 +683,7 @@
       "runner-has-raced": "This bib has a punch or a passage. Fix it in the Corrections tab first.",
       "request-not-found": "This registration no longer exists.",
       "waiver-version-unknown": "The rules changed. Reload the page and sign again.",
-      "edition-not-found": "This edition does not exist.",
+      "edition-not-found": "This edition no longer exists.",
       "generic": "Something went wrong. Try again.",
       "price-unset": "Price not set. Set it in the Registration tab before marking paid.",
       "claim-token-invalid": "This click was made from another browser.",

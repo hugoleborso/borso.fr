@@ -85,6 +85,17 @@ export function selectNextConcertId(sessions: readonly KeptSession[], now: Date)
   return selectNextSession(concerts, now)?.id ?? null;
 }
 
+interface ReadState {
+  readonly fetchStatus: string;
+  readonly dataUpdatedAt: number;
+}
+
+// @FollowsBlueprint core-decision
+export function isReadSince(state: ReadState | undefined, madeAt: number): boolean {
+  if (state === undefined) return false;
+  return state.fetchStatus !== 'idle' || state.dataUpdatedAt >= madeAt;
+}
+
 export function isListRead(
   list: KeptList<unknown> | undefined,
   owners?: string | readonly string[],
@@ -114,7 +125,7 @@ export interface BandRows {
   readonly find: (key: string) => object | undefined;
   readonly findLeft: (key: string) => object | undefined;
   readonly show: (mutation: KeptMutation) => void;
-  readonly confirm: (mutation: KeptMutation, answer: unknown) => Promise<void>;
+  readonly confirm: (mutation: KeptMutation, answer: unknown, madeAt: number) => Promise<boolean>;
   readonly keepAnswered: (rows: readonly object[]) => Promise<void>;
   readonly mergeAnswered: (fields: readonly AnsweredFields[]) => Promise<void>;
 }

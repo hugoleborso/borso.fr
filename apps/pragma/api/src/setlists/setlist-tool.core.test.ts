@@ -66,8 +66,8 @@ describe('listNamedCandidates', () => {
 });
 
 describe('describeSetlist', () => {
-  it('reads a setlist without a stored status as locked', () => {
-    expect(describeSetlist({ id: 'setlist-1', name: 'Saturday', status: null })).toEqual({
+  it('names a setlist with its state', () => {
+    expect(describeSetlist({ id: 'setlist-1', name: 'Saturday', status: 'locked' })).toEqual({
       id: 'setlist-1',
       name: 'Saturday',
       status: 'locked',
@@ -91,6 +91,7 @@ describe('projectEntriesForTool', () => {
         capo: null,
         notes: '',
         lineup: { Hugo: 'Batterie' },
+        lineupOverride: null,
       },
       {
         entryId: 'entry-2',
@@ -102,6 +103,7 @@ describe('projectEntriesForTool', () => {
         capo: 2,
         notes: 'Loud',
         lineup: { Léa: 'Guitare' },
+        lineupOverride: { Léa: 'Guitare' },
       },
     ]);
   });
@@ -124,7 +126,7 @@ describe('projectSetlistsWithEntries', () => {
     expect(
       projectSetlistsWithEntries(
         [
-          { id: 'setlist-1', name: 'Saturday', status: null },
+          { id: 'setlist-1', name: 'Saturday', status: 'locked' },
           { id: 'setlist-2', name: 'Encore', status: 'voting' },
         ],
         [CREEP_ENTRY, otherEntry],

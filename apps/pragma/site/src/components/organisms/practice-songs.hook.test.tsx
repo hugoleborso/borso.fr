@@ -20,6 +20,7 @@ import {
   jsonResponse,
   stubFetch,
 } from '../../lib/queries/queries.test-utils';
+import { indexRows } from '../../lib/found-row.utils';
 import { useOrderPracticeSongs, usePracticeSongs } from './practice-songs.hook';
 
 function buildSong(id: string, title: string) {
@@ -42,7 +43,7 @@ const OWN_ENTRIES = [
   { id: 'e2', setlistId: 'own', songId: 's2', position: 1 },
   { id: 'e3', setlistId: 'own', songId: 'deleted', position: 2 },
 ];
-const NOTHING_CHOSEN = { entriesBySetlistId: {}, songIds: [] };
+const NOTHING_CHOSEN = { entriesBySetlistId: {}, songIds: [], songsById: indexRows(SONGS) };
 const START_ADDRESS = `/sessions/${PRACTICE.id}`;
 
 function buildWrapper(queryClient: QueryClient) {
@@ -187,7 +188,8 @@ describe('useOrderPracticeSongs', () => {
     const shared = { id: 'shared', songIds: ['s1'], sessionIds: [PRACTICE.id, 'concert-1'] };
     const { result, stub } = await openPractice(async () => jsonResponse({}, 201), [shared], {
       entriesBySetlistId: { shared: [{ id: 'e1', songId: 's1', position: 0 }] },
-      songIds: ['s1'],
+      songIds: ['s1', 'deleted'],
+      songsById: indexRows(SONGS),
     });
     expect(result.current).toMatchObject({ isPending: false });
 
@@ -202,6 +204,11 @@ describe('useOrderPracticeSongs', () => {
       name: expect.stringMatching(/^Practice · .+ · Studio$/),
       sessionId: PRACTICE.id,
     });
+    const batch: unknown = await stub.calls
+      .find(({ url }) => url.endsWith('/entries/batch'))
+      ?.clone()
+      .json();
+    expect(batch).toMatchObject({ songIds: ['s1'] });
     const createdId = String(Reflect.get(Object(creation), 'id'));
     expect(listWrites(stub)).toEqual([
       'POST /api/setlists',

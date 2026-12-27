@@ -4,7 +4,7 @@ import {
   resolveSavedDuration,
 } from '@domain/source-track.core';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
-import { refuseUnseenChange } from '../helpers/persistence/seen-change.core';
+import { refuseUnseenChange } from '@borso/shared/persistence/database/seen-change';
 import { findSongByIdWithin, type SongRow } from './song-row.repository';
 import { mergeSavedSourceTracks } from './song-source-tracks.core';
 import {

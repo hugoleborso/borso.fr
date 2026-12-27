@@ -24,7 +24,7 @@ vi.mock('./registration.repository', async (importOriginal) => {
 const AFTER_OPENING = new Date(SHOTGUN_OPENS_AT.getTime() + 1_000);
 
 // @FollowsBlueprint test-repository-integration
-describe('settleRequestInOneTransaction', () => {
+describe('settleRequestOfExistingEdition', () => {
   beforeEach(async () => {
     vi.useFakeTimers({ toFake: ['Date'], now: AFTER_OPENING });
     await truncateAllTables();

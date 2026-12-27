@@ -1,7 +1,7 @@
 import { SONG_TEXT_FIELD_MAX_LENGTH } from '@domain/input-limits.core';
 import { index, pgTable, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 
 // @FollowsBlueprint schema-table-and-input
 export const compositionTable = pgTable(

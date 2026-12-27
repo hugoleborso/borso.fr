@@ -14,3 +14,12 @@ Held by: `audience.controller.test.ts` › opens one round when two are asked fo
 - A closed round's winner joins the concert's audience choice once, even when
   two reads settle the round at the same moment.
 Held by: `audience.controller.test.ts` › settles once at the close, appends one entry, and drops the winner from the pool
+- A vote taken before the close counts, even when it is still being written as
+  the round settles.
+Held by: `audience.controller.test.ts` › counts a vote still being written when the round settles
+- A winner deleted while the round settles joins no setlist, so no entry is left
+  without a song.
+Held by: `audience.controller.test.ts` › settles a round whose winner is being deleted, and appends no entry without a song
+- Once a round settles, a vote or a retraction is refused, even one sent at the
+  same moment.
+Held by: `audience.controller.test.ts` › refuses a %s sent while the round settles

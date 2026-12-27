@@ -33,11 +33,19 @@ export function useEntryNoteSave({
   const { type, flush, retry, status } = useLatestTextSave({
     savedText,
     onSaved,
-    save: (text) =>
-      updateEntry.mutateAsync({ setlistId, entryId, notes: text }).catch((error: unknown) => {
-        reportEntryNoteSaveFailed(setlistId);
-        throw error;
-      }),
+    save: (text, seenText) =>
+      updateEntry
+        .mutateAsync({
+          setlistId,
+          entryId,
+          notes: text,
+          // Stryker disable next-line StringLiteral: equivalent mutant, the compiler refuses any other string and readSubject skips a seen that is no object, so the request sent is the same.
+          seen: seenText === null ? 'as-shown' : { notes: seenText },
+        })
+        .catch((error: unknown) => {
+          reportEntryNoteSaveFailed(setlistId);
+          throw error;
+        }),
   });
   return {
     type: (text) => {

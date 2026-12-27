@@ -1,5 +1,9 @@
 import { z } from 'zod';
 import { ApiError } from '../../lib/api-error';
+import {
+  ChangedMeanwhileUnreadError,
+  listFieldsChangedMeanwhile,
+} from '../../lib/change-conflict.utils';
 import type {
   RegistrationDto,
   SeatStatusDto,
@@ -86,6 +90,34 @@ export function selectPaymentView(registration: RegistrationDto): PaymentView {
   return isUnsigned ? 'waiver' : 'none';
 }
 
+export type PaymentTab = 'transfer' | 'waiver';
+
+export type PaymentAction = 'declare' | 'sign' | 'withdraw' | 'alert';
+
+const OPEN_TAB_BY_VIEW: Readonly<Record<PaymentView, (selected: PaymentTab) => PaymentTab | null>> =
+  {
+    'transfer-and-waiver': (selected) => selected,
+    transfer: () => 'transfer',
+    waiver: () => 'waiver',
+    none: () => null,
+  };
+
+const TAB_BY_ACTION: Readonly<Record<PaymentAction, PaymentTab | null>> = {
+  declare: 'transfer',
+  sign: 'waiver',
+  withdraw: null,
+  alert: null,
+};
+
+export function selectPaymentRefusalPlace(
+  action: PaymentAction,
+  view: PaymentView,
+  selected: PaymentTab,
+): PaymentTab | 'page' {
+  const tab = TAB_BY_ACTION[action];
+  return tab !== null && tab === OPEN_TAB_BY_VIEW[view](selected) ? tab : 'page';
+}
+
 export function isTeamFull(completeness: TeamCompletenessDto): boolean {
   return completeness.memberCount >= completeness.size;
 }
@@ -151,16 +183,41 @@ export type RegistrationRefusalDto = (typeof REGISTRATION_REFUSALS)[number];
 
 export type RegistrationErrorKey =
   | `registration.error.${RegistrationRefusalDto}`
+  | 'common.changed-meanwhile'
+  | 'common.changed-meanwhile-unread'
+  | 'admin.session-expired'
+  | 'self-punch.no-connection'
   | 'registration.error.generic';
+
+const UNAUTHORIZED_STATUS = 401;
 
 const refusalBodySchema = z.object({ error: z.enum(REGISTRATION_REFUSALS) });
 
 // @FollowsBlueprint core-error-to-key
 export function selectRegistrationErrorKey(error: unknown): RegistrationErrorKey {
+  if (error instanceof ChangedMeanwhileUnreadError) return 'common.changed-meanwhile-unread';
+  if (error instanceof TypeError) return 'self-punch.no-connection';
   if (!(error instanceof ApiError)) return 'registration.error.generic';
+  if (error.status === UNAUTHORIZED_STATUS) return 'admin.session-expired';
+  if (listFieldsChangedMeanwhile(error).length > 0) return 'common.changed-meanwhile';
   const refusal = refusalBodySchema.safeParse(error.body);
   if (!refusal.success) return 'registration.error.generic';
   return `registration.error.${refusal.data.error}`;
+}
+
+export interface PageRead {
+  readonly data: unknown;
+  readonly error: unknown;
+}
+
+// @FollowsBlueprint core-error-to-key
+export function selectFailedReadKey(
+  isSignedOut: boolean,
+  reads: readonly PageRead[],
+): RegistrationErrorKey | null {
+  if (isSignedOut) return null;
+  const failedRead = reads.find(({ data, error }) => data === undefined && error !== null);
+  return failedRead === undefined ? null : selectRegistrationErrorKey(failedRead.error);
 }
 
 const RUNNER_PROFILE_REFUSAL_KEYS: ReadonlySet<RegistrationErrorKey> = new Set([

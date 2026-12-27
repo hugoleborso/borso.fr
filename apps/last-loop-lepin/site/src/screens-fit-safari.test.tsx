@@ -159,6 +159,8 @@ describe('screens-fit-safari', () => {
             card={null}
             choice={{ ...OPENING_SHOTGUN_CHOICE, kind: 'relay' }}
             onChoiceChange={vi.fn()}
+            isLatestAction
+            onAttempt={vi.fn()}
           />
         </Screen>
       </QueryClientProvider>,
@@ -189,7 +191,32 @@ describe('screens-fit-safari', () => {
     await userEvent.type(price, 'x');
     expect(readTightness()).toBe('true');
     const payment = SOURCES.find(([file]) => file.endsWith('/PaymentPage.tsx'))?.[1];
-    expect(payment).toContain('data-tight={declareFailure !== null}');
+    expect(payment).toContain('data-tight={hasRefusedTransfer}');
+  });
+
+  it('1. keeps the labels of the payment settings clear of the focus ring, a refusal included', async () => {
+    show(
+      <RegistrationSettingsForm
+        settings={SETTINGS}
+        locale="fr"
+        signedInEmail="a@b.fr"
+        onFailureChange={vi.fn()}
+      />,
+    );
+    await userEvent.click(screen.getByRole('tab', { name: 'Paiement' }));
+    const readPairs = () =>
+      ['Prix relais (€)', 'Identifiant Wero'].map(
+        (label) => screen.getByLabelText(label).parentElement?.parentElement?.className,
+      );
+    const clear = expect.stringContaining('short:not-sideways:[&>div]:gap-0.5');
+    await userEvent.type(screen.getByLabelText('Prix du dossard (€)'), 'x');
+    expect(readPairs()).toEqual([clear, clear]);
+    await userEvent.type(screen.getByLabelText('Lien du groupe WhatsApp'), 'x');
+    expect(readPairs()).not.toContainEqual(clear);
+    const clearWhenTaller = expect.stringContaining(
+      'short:[@media(height>=36rem)]:[&>div]:gap-0.5',
+    );
+    expect(readPairs()).toEqual([clearWhenTaller, clearWhenTaller]);
   });
 
   it('1. puts the address and the password of an account in one row under the way back', async () => {

@@ -8,6 +8,8 @@ is relative to `apps/pragma/`.
 
 - Deleting an improvement deletes its votes.
 Held by: `improvements.controller.test.ts` › deletes an improvement with its votes and answers 404 the second time
+- A vote for an improvement being deleted is refused, and none is kept.
+Held by: `improvements.controller.test.ts` › answers 404 to a vote for an improvement being deleted, and keeps no vote
 - When two members type over one field of one improvement they both saw, the later one is
   refused and its author is told. The stored value stays as it is.
 Held by: `test/two-changes-to-one-row.test.ts` › refuses the later of two changes of one field, whichever arrives first, and leaves the stored value

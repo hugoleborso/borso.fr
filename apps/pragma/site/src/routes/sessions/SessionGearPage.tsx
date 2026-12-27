@@ -30,6 +30,7 @@ import { useSession } from '../../lib/queries/sessions.queries';
 import { useSessionLabel } from '../../lib/session-label.hook';
 import { listChannelChoices, selectStageObjectChange } from './gear-channel.core';
 import { isStagedGear } from './gear-stage.core';
+import { replaceOpened, selectTypedFields } from '../../lib/form-values.utils';
 import { useNewRecordId } from '../../components/molecules/new-record-id.hook';
 import { useStageFullScreen } from './stage-full-screen.hook';
 
@@ -54,8 +55,8 @@ export function SessionGearPage(): JSX.Element {
   const { sessionId = '' } = useParams<{ sessionId: string }>();
   const sessionQuery = useSession(sessionId);
   const checklistQuery = useGearChecklist(sessionId);
-  // eslint-disable-next-line borso/no-default-on-unread-data -- gear names the holder it finds and says nothing about the others
-  const members = useMembersList().data?.members ?? NO_MEMBERS;
+  const readMembers = useMembersList().data?.members;
+  const members = readMembers ?? NO_MEMBERS;
   const signedInMemberId = useSignedInMember().data?.memberId ?? null;
   const createItem = useCreateGearItem();
   const newItem = useNewRecordId();
@@ -95,7 +96,7 @@ export function SessionGearPage(): JSX.Element {
   const back = { to: `/sessions/${session.id}?view=details`, label: labelOf(session) };
   const editedItem = openedSheet?.editedItem ?? null;
   const closeSavedSheet = (): void =>
-    setOpenedSheet((current) => (current === openedSheet ? null : current));
+    setOpenedSheet((current) => replaceOpened(current, openedSheet, null));
 
   const openSheet = (item: GearItemRecord | null): void => {
     newItem.renew();
@@ -106,23 +107,29 @@ export function SessionGearPage(): JSX.Element {
     updateItem.mutate({ sessionId, ...change });
 
   const saveDraft = async (draft: GearItemDraft): Promise<void> => {
-    const written = { sessionId, label: draft.label, ...draft.holding };
+    const written = { label: draft.label, ...draft.holding };
     await whenSaved(
       editedItem === null
         ? lockFormDuring(
             createItem.mutateAsync({
+              sessionId,
               ...written,
               stageObject: draft.stageObject,
               id: newItem.id,
             }),
           )
         : updateItem.mutateAsync({
-            ...written,
+            sessionId,
+            ...selectTypedFields(written, editedItem),
             ...selectStageObjectChange(editedItem.stageObject, draft.stageObject),
             id: editedItem.id,
+            seen: editedItem,
           }),
       closeSavedSheet,
     );
+    if (editedItem === null) return;
+    const saved = { ...editedItem, ...written, stageObject: draft.stageObject };
+    setOpenedSheet((current) => replaceOpened(current, openedSheet, { editedItem: saved }));
   };
 
   const removeEditedItem =
@@ -138,7 +145,7 @@ export function SessionGearPage(): JSX.Element {
   const sheet =
     openedSheet === null ? null : (
       <GearItemSheet
-        members={members}
+        members={readMembers}
         channels={listChannelChoices(checklist.items, editedItem?.stageObject ?? null)}
         initial={editedItem === null ? null : toDraft(editedItem)}
         onSave={saveDraft}
@@ -179,7 +186,7 @@ export function SessionGearPage(): JSX.Element {
             signedInMemberId={signedInMemberId}
             isCopying={copyItems.isPending}
             onCopy={(fromSessionId) => copyItems.mutate({ sessionId, fromSessionId })}
-            onHoldingChange={(id, holding) => changeItem({ id, ...holding })}
+            onHoldingChange={(id, holding) => changeItem({ id, ...holding, seen: 'as-shown' })}
             onOpenSheet={openSheet}
           />
           <BottomActions>

@@ -1,7 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
-
-export const CHANGE_CONFLICT = 'change-conflict';
+import { ChangeConflictError } from './change-conflict.core';
 
 export const seenValuesSchema = z.record(z.string(), z.unknown());
 
@@ -46,14 +45,6 @@ export function listConflictingFields(
   });
 }
 
-export class ChangeConflictError extends Error {
-  override readonly name = 'ChangeConflictError';
-
-  constructor(readonly fields: readonly string[]) {
-    super(CHANGE_CONFLICT);
-  }
-}
-
 export function refuseConflictingChange(parts: readonly string[]): void {
   if (parts.length > 0) throw new ChangeConflictError(parts);
 }
@@ -76,12 +67,4 @@ export function mergeSeenSet(
   const kept = stored.filter((id) => !seen.includes(id) || written.includes(id));
   const added = written.filter((id) => !seen.includes(id) && !stored.includes(id));
   return [...kept, ...added];
-}
-
-export function readChangeConflict(
-  error: unknown,
-): { readonly error: typeof CHANGE_CONFLICT; readonly fields: readonly string[] } | null {
-  return error instanceof ChangeConflictError
-    ? { error: CHANGE_CONFLICT, fields: error.fields }
-    : null;
 }

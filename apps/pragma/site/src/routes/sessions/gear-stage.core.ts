@@ -74,6 +74,13 @@ export function listHolderTiles(
   ];
 }
 
+export function keepHolderOfTile(
+  tiles: readonly HolderTile[],
+  pickedKey: string | null,
+): string | null {
+  return tiles.find(({ holderKey }) => holderKey === pickedKey)?.holderKey ?? null;
+}
+
 export interface StageListScope {
   readonly holderKey: string | null;
   readonly isInstalledHidden: boolean;

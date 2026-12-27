@@ -1,6 +1,6 @@
 import { desc, eq, sql } from 'drizzle-orm';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
-import { refuseUnseenChange } from '../helpers/persistence/seen-change.core';
+import { refuseUnseenChange } from '@borso/shared/persistence/database/seen-change';
 import { type CompositionRenameInput, compositionTable } from './compositions.schema';
 import type { CompositionRow } from './compositions.types';
 

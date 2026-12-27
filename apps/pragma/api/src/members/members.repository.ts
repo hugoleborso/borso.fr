@@ -2,7 +2,7 @@ import { asc, eq, isNotNull, sql } from 'drizzle-orm';
 import type { z } from 'zod';
 import { deleteCredentialsOfMember } from '../auth/credentials.service';
 import { deleteCalendarFeedOfMember } from '../calendar-feeds/calendar-feeds.service';
-import { deleteVotesOfDeletedMember } from '../setlists/voting.service';
+import { deleteVotesOfDeletedMember } from '../setlists/vote-deletion.service';
 import { deleteScoreHistoryOfDeletedMember } from '../mastery/mastery.service';
 import { deletePresencesOfDeletedMember } from '../streaks/presences.service';
 import { deletePushStateOfDeletedMember } from '../notifications/notifications.service';
@@ -15,7 +15,7 @@ import {
   mergeSeenSet,
   refuseUnseenChange,
   type SeenValues,
-} from '../helpers/persistence/seen-change.core';
+} from '@borso/shared/persistence/database/seen-change';
 import { selectWrittenRow } from '../helpers/persistence/written-row.utils';
 import { barTable } from '../bars/bars.schema';
 import { instrumentTable } from '../instruments/instruments.schema';

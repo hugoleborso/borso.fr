@@ -11,7 +11,7 @@ import {
 import { type InstrumentId, type Lineup, withoutInstrument } from '@domain/lineup.core';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
-import { refuseUnseenChange } from '../helpers/persistence/seen-change.core';
+import { refuseUnseenChange } from '@borso/shared/persistence/database/seen-change';
 import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import { memberInstrumentTable, memberTable } from '../members/members.schema';
 import { lineupOverrideSchema, setlistEntryTable } from '../setlists/setlists.schema';

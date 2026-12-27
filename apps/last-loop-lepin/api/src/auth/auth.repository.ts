@@ -198,17 +198,34 @@ export interface AccountProfile {
   readonly licenceOrPpsNumber: string | null;
 }
 
-export async function didUpdateAccountProfile(
+export async function findAccountProfileForUpdate(
+  executor: DatabaseExecutor,
   accountId: string,
-  profile: AccountProfile,
-  now: Date,
-): Promise<boolean> {
-  const written = await getDatabase()
-    .update(accountsTable)
-    .set({ ...profile, updatedAt: now })
+): Promise<AccountProfile | null> {
+  const [claimed] = await executor
+    .select({
+      birthDate: accountsTable.birthDate,
+      emergencyContactName: accountsTable.emergencyContactName,
+      emergencyContactPhone: accountsTable.emergencyContactPhone,
+      phone: accountsTable.phone,
+      licenceOrPpsNumber: accountsTable.licenceOrPpsNumber,
+    })
+    .from(accountsTable)
     .where(eq(accountsTable.id, accountId))
-    .returning({ id: accountsTable.id });
-  return written.length > 0;
+    .for('update');
+  return claimed ?? null;
+}
+
+export async function updateAccountProfile(
+  executor: DatabaseExecutor,
+  accountId: string,
+  change: Partial<AccountProfile>,
+  now: Date,
+): Promise<void> {
+  await executor
+    .update(accountsTable)
+    .set({ ...change, updatedAt: now })
+    .where(eq(accountsTable.id, accountId));
 }
 
 export interface AccountWithProfile extends AccountIdentity, AccountProfile {}

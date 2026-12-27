@@ -1,5 +1,5 @@
 import { and, eq } from 'drizzle-orm';
-import { type DatabaseExecutor, getDatabase } from '../database/client';
+import { type DatabaseExecutor, type DatabaseTransaction, getDatabase } from '../database/client';
 import { editionsTable, gpxMetadataSchema, isEditionStatus } from './edition.schema';
 import type { EditionStatus, RaceEdition } from './edition.types';
 
@@ -136,6 +136,38 @@ export async function updateEditionStatus(
   return updated === undefined ? null : rowToEdition(updated);
 }
 
+// @FollowsBlueprint repository-query
+export async function hasEdition(
+  slug: string,
+  executor: DatabaseExecutor = getDatabase(),
+): Promise<boolean> {
+  const found = await executor
+    .select({ slug: editionsTable.slug })
+    .from(editionsTable)
+    .where(eq(editionsTable.slug, slug));
+  return found.length > 0;
+}
+
+const KEPT = Symbol('edition kept from being deleted');
+
+export interface KeptEdition {
+  readonly [KEPT]: true;
+  readonly slug: string;
+  readonly executor: DatabaseTransaction;
+}
+
+export async function keepEditionWithin(
+  executor: DatabaseTransaction,
+  slug: string,
+): Promise<KeptEdition | null> {
+  const kept = await executor
+    .select({ slug: editionsTable.slug })
+    .from(editionsTable)
+    .where(eq(editionsTable.slug, slug))
+    .for('key share');
+  return kept.length > 0 ? { [KEPT]: true, slug, executor } : null;
+}
+
 function matchEditionStillInSetup(slug: string) {
   return and(eq(editionsTable.slug, slug), eq(editionsTable.status, 'setup'));
 }
@@ -179,7 +211,7 @@ export async function didDeleteEditionInSetup(
  * @BlueprintDescription Hands the executor to a callback rather than exposing the client, so the owning service composes the other slices' service calls into one transaction without importing their repositories. Every function it calls takes the executor as a required argument, because an optional `executor ?? getDatabase()` would make running the second half outside the transaction merely discouraged rather than impossible, and would add a branch no test covers.
  */
 export async function runInOneTransaction<Result>(
-  work: (executor: DatabaseExecutor) => Promise<Result>,
+  work: (executor: DatabaseTransaction) => Promise<Result>,
 ): Promise<Result> {
   return await getDatabase().transaction(work);
 }

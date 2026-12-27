@@ -8,13 +8,14 @@ import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import type { ChangeOf } from '../band/refused-changes.core';
 import type { Identified } from './repeated-creation.core';
 
 type TaskRow = BandRow<'tasks'>;
 type TaskCreateVariables = Identified<Parameters<typeof api.api.tasks.$post>[0]['json']>;
-type TaskUpdateVariables = { id: string } & Parameters<
-  (typeof api.api.tasks)[':id']['$put']
->[0]['json'];
+type TaskUpdateVariables = { id: string } & ChangeOf<
+  Parameters<(typeof api.api.tasks)[':id']['$put']>[0]['json']
+>;
 
 const NEW_TASK_DEFAULTS: Omit<TaskRow, 'id' | 'title'> = {
   notes: '',
@@ -50,7 +51,7 @@ export function useCreateTask() {
 // @FollowsBlueprint query-band-change
 export function useUpdateTask() {
   const { tasks } = readBand().collections;
-  return useBandChange(({ id, ...patch }: TaskUpdateVariables) =>
+  return useBandChange(({ id, seen, ...patch }: TaskUpdateVariables) =>
     changeBandRow('updateTask', 'tasks', id, {
       patch,
       draw: () => {
@@ -58,6 +59,7 @@ export function useUpdateTask() {
           Object.assign(task, patch);
         });
       },
+      seen,
     }),
   );
 }

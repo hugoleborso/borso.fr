@@ -8,6 +8,7 @@ import {
   isRegistrationConfirmed,
   selectRegistrationPath,
 } from '../components/organisms/registration-status.core';
+import { MissingPlaceNote } from '../components/organisms/MissingPlaceNote';
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { listPresent } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
@@ -27,13 +28,14 @@ export function ConfirmationPage() {
   const pending = listPresent(myRegistration).filter(
     (current) => !isRegistrationConfirmed(current),
   );
-  const isRegistrationMissing = registration.isSuccess && myRegistration === null;
+  const isRegistrationMissing = registration.data !== undefined && myRegistration === null;
 
   return (
     <Screen>
-      <Show when={signedIn.isSuccess && account === null}>
+      <Show when={signedIn.data?.account === null}>
         <SignInPanel place="account" />
       </Show>
+      <MissingPlaceNote />
       {listPresent(edition).map((activeEdition) =>
         confirmed.map((current) =>
           listPresent(account).map((signedInAccount) => (

@@ -1,10 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { ChangeConflictError } from './change-conflict.core';
 import {
-  ChangeConflictError,
   mergeSeenSet,
   listConflictingFields,
   listWrittenFields,
-  readChangeConflict,
   refuseConflictingChange,
   refuseUnseenChange,
   seenValuesSchema,
@@ -100,19 +99,7 @@ describe('listWrittenFields', () => {
   });
 });
 
-describe('readChangeConflict', () => {
-  it('reads the refusal of a conflicting change, and nothing of another failure', () => {
-    expect(readChangeConflict(new ChangeConflictError(['artist']))).toEqual({
-      error: 'change-conflict',
-      fields: ['artist'],
-    });
-    expect(new ChangeConflictError(['artist'])).toMatchObject({
-      name: 'ChangeConflictError',
-      message: 'change-conflict',
-    });
-    expect(readChangeConflict(new Error('change-conflict'))).toBeNull();
-  });
-
+describe('seenValuesSchema', () => {
   it('takes what was seen as any value under a field name', () => {
     expect(seenValuesSchema.parse({ artist: 'Volt', notes: null })).toEqual({
       artist: 'Volt',

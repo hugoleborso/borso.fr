@@ -6,11 +6,12 @@ import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 import { ApiError, api } from '../api.client';
 import { useBandChange } from '../band/band-change.hook';
-import { forgetEtag } from '../band/band-collections.setup';
+import { forgetEtag } from '../band/confirmed-changes.utils';
 import { bandListKey } from '../band/band-lists.core';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
-import { changeBand, readBand } from '../band/band.setup';
+import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import type { ChangeOf } from '../band/refused-changes.core';
 import { startPasskeyEnrolment } from '../passkey.adapter';
 import { freeSlotsKeys } from './free-slots.queries';
 import { rollBackWrite, writeKeepingStaleness } from './cache-write.queries';
@@ -71,14 +72,20 @@ export function usePasskeys(isEnabled: boolean) {
   });
 }
 
+type ContactEdit = ChangeOf<Partial<Pick<SignedInMember, 'phone' | 'email'>>>;
+
 // @FollowsBlueprint query-band-change
 export function useSaveContactDetails() {
   const { collections, memberId } = readBand();
-  return useBandChange((contact: Pick<SignedInMember, 'phone' | 'email'>) =>
-    changeBand('saveContactDetails', () => {
-      collections.me.update(memberId, (member) => {
-        Object.assign(member, contact);
-      });
+  return useBandChange(({ seen, ...patch }: ContactEdit) =>
+    changeBandRow('saveContactDetails', 'me', memberId, {
+      patch,
+      draw: () => {
+        collections.me.update(memberId, (member) => {
+          Object.assign(member, patch);
+        });
+      },
+      seen,
     }),
   );
 }

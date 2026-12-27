@@ -16,7 +16,7 @@ import {
 } from '@domain/input-limits.core';
 import { integer, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 import { namedLineupSchema, referenceSchema } from '../mcp/tool-input.schema';
 import { normalizeLineup, type StoredLineupValue } from '@domain/lineup.core';
 import { hasNoDuplicate, isEveryEntryNamed } from './setlists.schema.utils';
@@ -191,6 +191,7 @@ export const setlistCloseSchema = z
   .object({
     songIds: z.array(z.guid()).min(1),
     entryIds: z.array(z.guid()).refine(hasNoDuplicate).optional(),
+    itemsSeen: z.array(z.looseObject({ id: z.guid() })).optional(),
   })
   .refine(isEveryEntryNamed);
 

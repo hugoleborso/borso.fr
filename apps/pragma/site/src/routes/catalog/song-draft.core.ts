@@ -253,8 +253,8 @@ export function applySourceTracksToDraft(
 type SongPayload = NonNullable<ReturnType<typeof payloadFromDraft>>;
 
 export type SongChange = Partial<SongPayload> & {
-  seen: Record<string, unknown>;
-  sourceTracksSeen?: string[];
+  seen: Omit<Song, 'sourceTracks'>;
+  sourceTracksSeen: string[];
 };
 
 // @FollowsBlueprint core-projection
@@ -264,16 +264,10 @@ export function describeSongChange(body: SongPayload, seenSong: Song): SongChang
     ([field, value]) => JSON.stringify(value) !== JSON.stringify(seenBody[field]),
   );
   if (changed.length === 0) return null;
-  const seenRow: Record<string, unknown> = seenSong;
-  const seen = Object.fromEntries(
-    changed.flatMap(([field]) => (field === 'sourceTracks' ? [] : [[field, seenRow[field]]])),
-  );
-  const isListChanged = changed.some(([field]) => field === 'sourceTracks');
+  const { sourceTracks, ...seen } = seenSong;
   return {
     ...Object.fromEntries(changed),
     seen,
-    ...(isListChanged
-      ? { sourceTracksSeen: seenSong.sourceTracks.map((track) => track.deezerTrackId) }
-      : {}),
+    sourceTracksSeen: sourceTracks.map((track) => track.deezerTrackId),
   };
 }

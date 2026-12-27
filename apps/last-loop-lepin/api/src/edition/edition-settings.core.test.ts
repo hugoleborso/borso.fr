@@ -6,6 +6,7 @@ import {
   projectPublicRegistrationSettings,
   selectRelayPriceCents,
   selectSeatCounts,
+  selectSeatsToGive,
 } from './edition-settings.core';
 
 const OPENING = new Date('2027-01-17T11:00:00Z');
@@ -82,6 +83,12 @@ describe('edition settings', () => {
     ).toEqual({ solo: 3, relay: 2 });
   });
 
+  it('gives the seats of an edition that is kept, and none of a deleted one', () => {
+    const settings = { ...buildDefaultEditionSettings('x'), soloSeats: 3, relaySeats: 2 };
+    expect(selectSeatsToGive(settings, true)).toEqual({ solo: 3, relay: 2 });
+    expect(selectSeatsToGive(settings, false)).toEqual({ solo: 0, relay: 0 });
+  });
+
   it('opens the shotgun at its opening time and not a millisecond before', () => {
     const settings = { ...buildDefaultEditionSettings('x'), shotgunOpensAt: OPENING };
     expect(isShotgunOpen(settings, new Date(OPENING.getTime() - 1))).toBe(false);
@@ -121,6 +128,24 @@ describe('mergeEditionSettings', () => {
     );
     expect(merged).toMatchObject({ priceCents: 4_000, relayPriceCents: 10_000 });
     expect(conflicts).toEqual([]);
+  });
+
+  it('takes a relay team price two organisers both emptied', () => {
+    const { merged, conflicts } = mergeEditionSettings(
+      withPrices(4_000, 9_000),
+      withPrices(4_000, null),
+      { ...saved, relayPriceCents: null },
+    );
+    expect(merged).toMatchObject({ priceCents: 4_000, relayPriceCents: null });
+    expect(conflicts).toEqual([]);
+  });
+
+  it('refuses to empty a relay team price another organiser changed', () => {
+    const { conflicts } = mergeEditionSettings(withPrices(4_000, 9_000), withPrices(4_000, null), {
+      ...saved,
+      relayPriceCents: 10_000,
+    });
+    expect(conflicts).toEqual([{ part: 'relayPriceCents', stationName: null }]);
   });
 
   it('names the relay team price both changed, and leaves the edition its own', () => {

@@ -12,6 +12,7 @@ import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import type { ChangeOf } from '../band/refused-changes.core';
 import { applyVoteIntent, type VoteIntent } from './improvements.utils';
 import type { Identified } from './repeated-creation.core';
 
@@ -19,9 +20,9 @@ export type ImprovementRow = BandRow<'improvements'>;
 type ImprovementCreateVariables = Identified<
   Parameters<typeof api.api.improvements.$post>[0]['json']
 >;
-type ImprovementUpdateVariables = { id: string } & Parameters<
-  (typeof api.api.improvements)[':id']['$put']
->[0]['json'];
+type ImprovementUpdateVariables = { id: string } & ChangeOf<
+  Parameters<(typeof api.api.improvements)[':id']['$put']>[0]['json']
+>;
 
 const NEW_IMPROVEMENT_DEFAULTS = {
   details: '',
@@ -63,7 +64,7 @@ export function useCreateImprovement() {
 // @FollowsBlueprint query-band-change
 export function useUpdateImprovement() {
   const { improvements } = readBand().collections;
-  return useBandChange(({ id, ...patch }: ImprovementUpdateVariables) =>
+  return useBandChange(({ id, seen, ...patch }: ImprovementUpdateVariables) =>
     changeBandRow('updateImprovement', 'improvements', id, {
       patch,
       draw: () => {
@@ -71,6 +72,7 @@ export function useUpdateImprovement() {
           Object.assign(improvement, patch);
         });
       },
+      seen,
     }),
   );
 }
@@ -97,6 +99,7 @@ export function useVoteOnImprovement() {
   return useBandChange(({ id, intent }: VoteVariables) =>
     changeBandRow('voteOnImprovement', 'improvements', id, {
       patch: {},
+      seen: 'as-shown',
       draw: () => {
         improvements.update(id, (improvement) => {
           Object.assign(improvement, applyVoteIntent(improvement, intent));

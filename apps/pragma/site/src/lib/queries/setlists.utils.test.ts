@@ -3,6 +3,7 @@ import type { BandRow } from '../band/band-lists.setup';
 import {
   buildPlainEntry,
   buildRestoredEntry,
+  describeItemsSeen,
   groupEntriesBySetlist,
   linkToSession,
   type MinimalSetlistEntry,
@@ -166,5 +167,26 @@ describe('buildRestoredEntry', () => {
       lineupOverride: { m1: ['guitar'] },
       precedingIds: ['a', 'p'],
     });
+  });
+});
+
+describe('describeItemsSeen', () => {
+  it('names each song and break of one setlist in its running order, with what a member can change', () => {
+    const opener = { ...makeEntry({ notes: 'Slow' }), setlistId: 'a' };
+    const closer = {
+      ...makeEntry({ id: 'entry-2', songId: 'song-2', position: 2 }),
+      setlistId: 'a',
+    };
+    const pause = { id: 'break-1', setlistId: 'a', position: 1, label: 'Bar', songsBefore: 1 };
+    const rows = {
+      entries: [closer, opener, { ...opener, id: 'entry-3', setlistId: 'b' }],
+      breaks: [{ ...pause, id: 'break-2', setlistId: 'b' }, pause],
+    };
+    const plain = { energy: null, keyOverride: null, capo: null, lineupOverride: null };
+    expect(describeItemsSeen('a', rows)).toStrictEqual([
+      { id: 'entry-1', songId: 'song-1', ...plain, notes: 'Slow' },
+      { id: 'break-1', label: 'Bar' },
+      { id: 'entry-2', songId: 'song-2', ...plain, notes: '' },
+    ]);
   });
 });

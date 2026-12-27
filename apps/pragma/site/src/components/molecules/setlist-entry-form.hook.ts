@@ -2,6 +2,7 @@
 
 import { KEY_OVERRIDE_MAX_LENGTH, SETLIST_ENTRY_NOTES_MAX_LENGTH } from '@domain/input-limits.core';
 import { useForm } from '@tanstack/react-form';
+import { useState } from 'react';
 import { z } from 'zod';
 
 export const setlistEntryFormSchema = z.object({
@@ -13,8 +14,9 @@ export const setlistEntryFormSchema = z.object({
 export type SetlistEntryFormValues = z.infer<typeof setlistEntryFormSchema>;
 
 export function useSetlistEntryForm(defaultValues: SetlistEntryFormValues) {
+  const [openedValues] = useState(defaultValues);
   return useForm({
-    defaultValues,
+    defaultValues: openedValues,
     validators: { onChange: setlistEntryFormSchema },
   });
 }

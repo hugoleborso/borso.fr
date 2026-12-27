@@ -1,3 +1,4 @@
+import type { SeenOf } from '../band/refused-changes.core';
 import { normalizeLineup } from '@domain/lineup.core';
 import { DEFAULT_SONG_ORIGIN } from '@domain/song-origin.core';
 import {
@@ -120,6 +121,13 @@ type SongPatch = Omit<SongUpdateVariables, 'id' | 'seen' | 'sourceTracksSeen'>;
 
 type SeenOfSong = Pick<SongUpdateVariables, 'seen' | 'sourceTracksSeen'>;
 
+export type SongSeen =
+  | { readonly seen: 'as-shown'; readonly sourceTracksSeen?: undefined }
+  | {
+      readonly seen: SeenOf<Omit<SongPatch, 'sourceTracks'>>;
+      readonly sourceTracksSeen: string[];
+    };
+
 export type SongUpdateInput = SongPatch & { readonly seen: SeenOfSong };
 
 // @FollowsBlueprint core-projection
@@ -138,18 +146,16 @@ export function nameSongHeld(patch: object, held: Partial<SongRow> = {}): SeenOf
 // @FollowsBlueprint core-projection
 export function describeSongUpdate(
   patch: SongPatch,
-  shown: SeenOfSong,
+  shown: SongSeen,
   held: Partial<SongRow> = {},
 ): SongUpdateInput {
-  const heldNow = nameSongHeld(patch, held);
+  const { seen, sourceTracksSeen } = shown.seen === 'as-shown' ? nameSongHeld(patch, held) : shown;
   const isListChanged = patch.sourceTracks !== undefined;
   return {
     ...patch,
     seen: {
-      seen: shown.seen ?? heldNow.seen,
-      ...(isListChanged
-        ? { sourceTracksSeen: shown.sourceTracksSeen ?? heldNow.sourceTracksSeen }
-        : {}),
+      seen,
+      ...(isListChanged ? { sourceTracksSeen } : {}),
     },
   };
 }

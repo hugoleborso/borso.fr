@@ -90,6 +90,13 @@ describe('readSubject', () => {
     expect(readSubject(changeOf('update'), 'tasks').original).toEqual(TASK);
   });
 
+  it('reads the values a form opened on and fills in nothing from the phone', () => {
+    const change = { ...changeOf('update'), input: { seen: { title: 'Old strings' } } };
+    const sent = readSubject(change, 'tasks');
+    expect(sent.original).toEqual({ title: 'Old strings' });
+    expect(sent.row).toEqual({ ...TASK, title: 'New strings' });
+  });
+
   it.each(
     BAND_COLLECTION_NAMES.flatMap((name) => [[name, 'insert'] as const, [name, 'update'] as const]),
   )(
@@ -397,7 +404,7 @@ describe('the body a song change sends', () => {
     const input = {
       artist: 'Ohm',
       sourceTracks: [track],
-      seen: { seen: { artist: 'Amp' }, sourceTracksSeen: ['deezer-9'] },
+      seen: { seen: { artist: 'Amp', sourceTracks: [] }, sourceTracksSeen: ['deezer-9'] },
     };
     expect(send({ artist: 'Ohm', sourceTracks: [track], durationSeconds: 200 }, input)).toEqual({
       artist: 'Ohm',

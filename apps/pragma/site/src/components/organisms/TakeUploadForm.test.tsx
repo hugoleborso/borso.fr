@@ -32,10 +32,14 @@ function buildRecordedFile(): File {
   });
 }
 
-function renderForm(presetSessionId: string | null, onClose: () => void = vi.fn()): void {
-  sessions.useSessionsList.mockReturnValue({
-    data: { sessions: [FAR_PRACTICE, GIG_THAT_NIGHT, NEAR_PRACTICE] },
-  });
+const EVERY_SESSION = { data: { sessions: [FAR_PRACTICE, GIG_THAT_NIGHT, NEAR_PRACTICE] } };
+
+function renderForm(
+  presetSessionId: string | null,
+  onClose: () => void = vi.fn(),
+  read: object = EVERY_SESSION,
+): void {
+  sessions.useSessionsList.mockReturnValue(read);
   render(
     <QueryClientProvider client={createIsolatedQueryClient()}>
       <TakeUploadForm
@@ -108,6 +112,24 @@ describe('TakeUploadForm', () => {
         isFromPracticeMode: false,
       },
       file,
+    );
+  });
+
+  it.each([
+    ['deleted since', { data: { sessions: [NEAR_PRACTICE] } }, null],
+    ['still there, a concert included', EVERY_SESSION, GIG_THAT_NIGHT.id],
+    ['in a list not read yet', { data: undefined }, GIG_THAT_NIGHT.id],
+  ])('queues a take for a session %s', async (_case, read, sessionId) => {
+    const user = userEvent.setup();
+    recorder.readAudioDurationMilliseconds.mockResolvedValue(DURATION_MILLISECONDS);
+    queue.queueTake.mockResolvedValue('queued');
+    renderForm(GIG_THAT_NIGHT.id, vi.fn(), read);
+    await user.upload(screen.getByLabelText('Audio file'), buildRecordedFile());
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(queue.queueTake).toHaveBeenCalledOnce());
+    expect(queue.queueTake).toHaveBeenCalledWith(
+      expect.objectContaining({ sessionId }),
+      expect.any(File),
     );
   });
 });

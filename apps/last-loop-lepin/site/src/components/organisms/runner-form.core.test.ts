@@ -4,34 +4,11 @@ import {
   readPhotoContentType,
   runnerFormValuesSchema,
   selectPhotoRejection,
-  slugifyRunnerName,
 } from './runner-form.core';
 
 const MEGABYTE = 1024 * 1024;
 
 // @FollowsBlueprint test-pure-unit
-describe('slugifyRunnerName', () => {
-  it('lowercases and joins words with a dash', () => {
-    expect(slugifyRunnerName('Alice Martin')).toBe('alice-martin');
-  });
-
-  it('strips accents', () => {
-    expect(slugifyRunnerName('Hélène Côté')).toBe('helene-cote');
-  });
-
-  it('drops punctuation and collapses runs of separators', () => {
-    expect(slugifyRunnerName("Jean-Luc  d'Arc")).toBe('jean-luc-d-arc');
-  });
-
-  it('stays within the length the server takes', () => {
-    expect(slugifyRunnerName('a'.repeat(120))).toBe('a'.repeat(64));
-  });
-
-  it('trims dashes from both ends', () => {
-    expect(slugifyRunnerName('  Bob!  ')).toBe('bob');
-  });
-});
-
 describe('readBibNumber', () => {
   it('parses a padded numeric string', () => {
     expect(readBibNumber(' 007 ')).toBe(7);

@@ -16,6 +16,7 @@ import {
   SEAT_COUNTER_BOUNDS,
   stepCounter,
   hasInvalidField,
+  selectPaymentLabelRoom,
   hasInvalidPrice,
   SETTINGS_TABS,
   type SettingsEditValues,
@@ -323,6 +324,19 @@ describe('removeOrganiserEmail', () => {
     expect(removeOrganiserEmail(['a@example.test', 'b@example.test'], 'a@example.test')).toEqual([
       'b@example.test',
     ]);
+  });
+});
+
+describe('selectPaymentLabelRoom', () => {
+  it.each([
+    [[], 'clear'],
+    [['whatsappUrl'], 'clear'],
+    [['price', 'relayPrice', 'payeeIban'], 'clear'],
+    [['price', 'whatsappUrl'], 'none'],
+    [['relayPrice', 'whatsappUrl'], 'none'],
+    [['payeeIban', 'whatsappUrl'], 'none'],
+  ] as const)('with %s wrong, gives the labels of the payment tab %s room', (wrong, room) => {
+    expect(selectPaymentLabelRoom(new Set(wrong))).toBe(room);
   });
 });
 

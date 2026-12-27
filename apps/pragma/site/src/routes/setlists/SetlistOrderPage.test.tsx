@@ -213,6 +213,7 @@ describe('SetlistOrderPage', () => {
       setlistId: 'set-1',
       entryId: 'entry-1',
       energy: 6,
+      seen: 'as-shown',
     });
   });
 

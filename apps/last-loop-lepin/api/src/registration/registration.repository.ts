@@ -1,5 +1,6 @@
 import { and, eq, inArray, isNull, notInArray } from 'drizzle-orm';
-import { type DatabaseExecutor, getDatabase } from '../database/client';
+import { type DatabaseExecutor, type DatabaseTransaction, getDatabase } from '../database/client';
+import type { KeptEdition } from '../edition/edition.service';
 import {
   editionParticipantClaimsTable,
   participantRoleSchema,
@@ -14,6 +15,7 @@ import {
 } from './registration.schema';
 import type {
   ParticipantClaim,
+  RefundChange,
   ShotgunRequestChange,
   ShotgunRequestRecord,
   Team,
@@ -33,17 +35,17 @@ export function toShotgunRequest(row: ShotgunRequestRow): ShotgunRequestRecord {
 }
 
 export async function runInOneTransaction<Result>(
-  work: (executor: DatabaseExecutor) => Promise<Result>,
+  work: (executor: DatabaseTransaction) => Promise<Result>,
 ): Promise<Result> {
   return await getDatabase().transaction(work);
 }
 
 // @FollowsBlueprint repository-write-refused-by-the-primary-key
 export async function didClaimParticipation(
-  executor: DatabaseExecutor,
+  edition: KeptEdition,
   claim: ParticipantClaim,
 ): Promise<boolean> {
-  const written = await executor
+  const written = await edition.executor
     .insert(editionParticipantClaimsTable)
     .values(claim)
     .onConflictDoNothing()
@@ -51,37 +53,20 @@ export async function didClaimParticipation(
   return written.length > 0;
 }
 
-// @FollowsBlueprint repository-write-refused-by-the-primary-key
-export async function didClaimPaymentReference(
-  executor: DatabaseExecutor,
-  reference: string,
-  shotgunRequestId: string,
-): Promise<boolean> {
-  const written = await executor
-    .insert(paymentReferenceClaimsTable)
-    .values({ reference, shotgunRequestId })
-    .onConflictDoNothing()
-    .returning({ reference: paymentReferenceClaimsTable.reference });
-  return written.length > 0;
-}
-
 export async function insertShotgunRequest(
-  executor: DatabaseExecutor,
+  edition: KeptEdition,
   request: ShotgunRequestRecord,
 ): Promise<void> {
-  await executor.insert(shotgunRequestsTable).values(request);
+  await edition.executor.insert(shotgunRequestsTable).values(request);
 }
 
-export async function insertTeam(executor: DatabaseExecutor, team: Team): Promise<void> {
-  await executor.insert(teamsTable).values(team);
+export async function insertTeam(edition: KeptEdition, team: Team): Promise<void> {
+  await edition.executor.insert(teamsTable).values(team);
 }
 
 // @FollowsBlueprint repository-write-refused-by-the-primary-key
-export async function didTakeTeamSlot(
-  executor: DatabaseExecutor,
-  member: TeamMember,
-): Promise<boolean> {
-  const written = await executor
+export async function didTakeTeamSlot(edition: KeptEdition, member: TeamMember): Promise<boolean> {
+  const written = await edition.executor
     .insert(teamMembersTable)
     .values(member)
     .onConflictDoNothing()
@@ -192,8 +177,11 @@ export async function listEditionWaiverAcceptances(
 }
 
 // @FollowsBlueprint repository-idempotent-upsert
-export async function upsertWaiverAcceptance(acceptance: WaiverAcceptance): Promise<void> {
-  await getDatabase()
+export async function upsertWaiverAcceptance(
+  edition: KeptEdition,
+  acceptance: WaiverAcceptance,
+): Promise<void> {
+  await edition.executor
     .insert(waiverAcceptancesTable)
     .values(acceptance)
     .onConflictDoUpdate({
@@ -207,11 +195,12 @@ export async function upsertWaiverAcceptance(acceptance: WaiverAcceptance): Prom
 }
 
 async function didUpdateRequest(
+  edition: KeptEdition,
   id: string,
   values: Partial<typeof shotgunRequestsTable.$inferInsert>,
   ...conditions: Parameters<typeof and>
 ): Promise<boolean> {
-  const written = await getDatabase()
+  const written = await edition.executor
     .update(shotgunRequestsTable)
     .set(values)
     .where(and(eq(shotgunRequestsTable.id, id), ...conditions))
@@ -229,8 +218,13 @@ function listStillOpenConditions() {
   ];
 }
 
-export async function didStartHolding(id: string, holdingSince: Date): Promise<boolean> {
+export async function didStartHolding(
+  edition: KeptEdition,
+  id: string,
+  holdingSince: Date,
+): Promise<boolean> {
   return didUpdateRequest(
+    edition,
     id,
     { holdingSince },
     isNull(shotgunRequestsTable.holdingSince),
@@ -238,20 +232,24 @@ export async function didStartHolding(id: string, holdingSince: Date): Promise<b
   );
 }
 
-export async function didReleaseHolding(id: string): Promise<boolean> {
-  return didUpdateRequest(id, { holdingSince: null }, ...listStillOpenConditions());
+export async function didReleaseHolding(edition: KeptEdition, id: string): Promise<boolean> {
+  return didUpdateRequest(edition, id, { holdingSince: null }, ...listStillOpenConditions());
 }
 
-export async function didExpire(id: string, expiredAt: Date): Promise<boolean> {
-  return didUpdateRequest(id, { expiredAt }, ...listStillOpenConditions());
+export async function didExpire(
+  edition: KeptEdition,
+  id: string,
+  expiredAt: Date,
+): Promise<boolean> {
+  return didUpdateRequest(edition, id, { expiredAt }, ...listStillOpenConditions());
 }
 
 export async function didWithdrawOpenRequestWithin(
-  executor: DatabaseExecutor,
+  edition: KeptEdition,
   id: string,
   change: ShotgunRequestChange & { readonly withdrawnAt: Date },
 ): Promise<boolean> {
-  const written = await executor
+  const written = await edition.executor
     .update(shotgunRequestsTable)
     .set(change)
     .where(and(eq(shotgunRequestsTable.id, id), ...listStillOpenConditions()))
@@ -259,8 +257,13 @@ export async function didWithdrawOpenRequestWithin(
   return written.length > 0;
 }
 
-export async function didDeclareTransfer(id: string, declaredAt: Date): Promise<boolean> {
+export async function didDeclareTransfer(
+  edition: KeptEdition,
+  id: string,
+  declaredAt: Date,
+): Promise<boolean> {
   return didUpdateRequest(
+    edition,
     id,
     { paymentStatus: 'declared', transferDeclaredAt: declaredAt },
     ...listStillOpenConditions(),
@@ -283,49 +286,53 @@ export async function findShotgunRequestForUpdate(
 }
 
 export async function updateShotgunRequest(
-  executor: DatabaseExecutor,
+  edition: KeptEdition,
   id: string,
   change: ShotgunRequestChange,
 ): Promise<void> {
-  await executor.update(shotgunRequestsTable).set(change).where(eq(shotgunRequestsTable.id, id));
+  await edition.executor
+    .update(shotgunRequestsTable)
+    .set(change)
+    .where(eq(shotgunRequestsTable.id, id));
 }
 
-export async function deleteEditionRegistrations(editionSlug: string): Promise<void> {
-  const database = getDatabase();
-  const requests = await database
+export async function recordRefund(
+  executor: DatabaseTransaction,
+  id: string,
+  refund: RefundChange,
+): Promise<void> {
+  await executor.update(shotgunRequestsTable).set(refund).where(eq(shotgunRequestsTable.id, id));
+}
+
+export async function deleteEditionRegistrations({ executor, slug }: KeptEdition): Promise<void> {
+  const requests = await executor
     .select({ id: shotgunRequestsTable.id })
     .from(shotgunRequestsTable)
-    .where(eq(shotgunRequestsTable.editionSlug, editionSlug));
-  const teams = await database
+    .where(eq(shotgunRequestsTable.editionSlug, slug));
+  const teams = await executor
     .select({ id: teamsTable.id })
     .from(teamsTable)
-    .where(eq(teamsTable.editionSlug, editionSlug));
-  await database.transaction(async (transaction) => {
-    if (requests.length > 0) {
-      await transaction.delete(paymentReferenceClaimsTable).where(
-        inArray(
-          paymentReferenceClaimsTable.shotgunRequestId,
-          requests.map((request) => request.id),
-        ),
-      );
-    }
-    if (teams.length > 0) {
-      await transaction.delete(teamMembersTable).where(
-        inArray(
-          teamMembersTable.teamId,
-          teams.map((team) => team.id),
-        ),
-      );
-    }
-    await transaction.delete(teamsTable).where(eq(teamsTable.editionSlug, editionSlug));
-    await transaction
-      .delete(shotgunRequestsTable)
-      .where(eq(shotgunRequestsTable.editionSlug, editionSlug));
-    await transaction
-      .delete(editionParticipantClaimsTable)
-      .where(eq(editionParticipantClaimsTable.editionSlug, editionSlug));
-    await transaction
-      .delete(waiverAcceptancesTable)
-      .where(eq(waiverAcceptancesTable.editionSlug, editionSlug));
-  });
+    .where(eq(teamsTable.editionSlug, slug));
+  if (requests.length > 0) {
+    await executor.delete(paymentReferenceClaimsTable).where(
+      inArray(
+        paymentReferenceClaimsTable.shotgunRequestId,
+        requests.map((request) => request.id),
+      ),
+    );
+  }
+  if (teams.length > 0) {
+    await executor.delete(teamMembersTable).where(
+      inArray(
+        teamMembersTable.teamId,
+        teams.map((team) => team.id),
+      ),
+    );
+  }
+  await executor.delete(teamsTable).where(eq(teamsTable.editionSlug, slug));
+  await executor.delete(shotgunRequestsTable).where(eq(shotgunRequestsTable.editionSlug, slug));
+  await executor
+    .delete(editionParticipantClaimsTable)
+    .where(eq(editionParticipantClaimsTable.editionSlug, slug));
+  await executor.delete(waiverAcceptancesTable).where(eq(waiverAcceptancesTable.editionSlug, slug));
 }

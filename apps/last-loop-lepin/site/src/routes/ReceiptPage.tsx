@@ -4,6 +4,7 @@ import { Screen } from '../components/atoms/Screen';
 import { Show } from '../components/atoms/Show';
 import { ActionLink } from '../components/molecules/ActionLink';
 import { ReceiptSheet } from '../components/organisms/ReceiptSheet';
+import { MissingPlaceNote } from '../components/organisms/MissingPlaceNote';
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { listPresent } from '../lib/optional.utils';
 import { useSignedInAccount } from '../lib/queries/auth';
@@ -24,13 +25,14 @@ export function ReceiptPage() {
   const receipts = listPresent(registration.data?.registration ?? null).flatMap((current) =>
     listPresent(buildReceipt(current, edition?.displayName ?? '', account?.displayName ?? '')),
   );
-  const isReceiptMissing = registration.isSuccess && receipts.length === 0;
+  const isReceiptMissing = registration.data !== undefined && receipts.length === 0;
 
   return (
     <Screen>
-      <Show when={signedIn.isSuccess && account === null}>
+      <Show when={signedIn.data?.account === null}>
         <SignInPanel place="account" />
       </Show>
+      <MissingPlaceNote />
       {receipts.map((receipt) => (
         <ReceiptSheet key={receipt.paymentReference} receipt={receipt} locale={i18n.language} />
       ))}

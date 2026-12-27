@@ -75,6 +75,34 @@ describe('the changes of the band', () => {
     return await open({ database, queryClient: next, ...settings });
   }
 
+  function holdAnswers() {
+    let isHolding = true;
+    const answers: { readonly method: string; readonly release: () => void }[] = [];
+    network.restore();
+    network = stubFetch(async (request) => {
+      const answer = await server.answer(request);
+      const isHeld = isHolding && new URL(request.url).pathname.startsWith('/api/songs');
+      if (isHeld) {
+        await new Promise<void>((release) => answers.push({ method: request.method, release }));
+      }
+      return answer;
+    });
+    const release = async (method: string): Promise<void> => {
+      const released = answers.filter((answer) => answer.method === method);
+      for (const answer of released) answer.release();
+      answers.splice(0, answers.length, ...answers.filter((answer) => !released.includes(answer)));
+      await pass(20);
+    };
+    return {
+      release,
+      waiting: () => answers.map(({ method }) => method),
+      releaseAll: () => {
+        isHolding = false;
+        for (const answer of answers.splice(0)) answer.release();
+      },
+    };
+  }
+
   beforeEach(() => {
     localStorage.clear();
     vi.useFakeTimers({ now: OPENED_AT, shouldAdvanceTime: true });
@@ -356,6 +384,68 @@ describe('the changes of the band', () => {
     await phone.changes.sendAgain(refusal).answered;
     expect(server.sent).toHaveLength(2);
     expect(phone.refusals.listOf(MEMBER_ID)).toEqual([]);
+  });
+
+  it.each([
+    ['edits the row', 'during a read'],
+    ['deletes the row', 'during a read'],
+    ['edits the row', 'after a read'],
+    ['deletes the row', 'after a read'],
+    ['edits the row', 'during the first read'],
+    ['deletes the row', 'during the first read'],
+  ])(
+    'shows what the server holds when another member %s and the answer to the change comes %s',
+    async (other, moment) => {
+      await open();
+      const held = holdAnswers();
+      const { answered } = phone.editSong('song-1', { title: 'Karma' });
+      await vi.waitFor(() => expect(held.waiting()).toEqual(['PUT']));
+      server.songs = server.songs.flatMap((song) => {
+        if (song.id !== 'song-1') return [song];
+        return other === 'edits the row' ? [{ ...song, notes: 'slow' }] : [];
+      });
+      const songs = { queryKey: bandListKey('songs') };
+      const isFirstRead = moment === 'during the first read';
+      if (isFirstRead) act(() => void phone.queryClient.resetQueries(songs));
+      else void phone.queryClient.invalidateQueries(songs);
+      await vi.waitFor(() => expect(held.waiting()).toEqual(['PUT', 'GET']));
+      const isReadBefore = moment === 'after a read';
+      if (isReadBefore) await held.release('GET');
+      await held.release('PUT');
+      await answered;
+      held.releaseAll();
+      await pass(100);
+      expect(phone.opened.collections.songs.toArray).toMatchObject(server.songs);
+
+      await phone.queryClient.invalidateQueries(songs);
+      expect(phone.opened.collections.songs.toArray).toMatchObject(server.songs);
+    },
+  );
+
+  it('never brings back a deleted row while the next change made with no network leaves', async () => {
+    await open();
+    server.isCut = true;
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    globalThis.dispatchEvent(new Event('offline'));
+    await phone.deleteSong('song-1').kept;
+    const { kept, answered } = phone.editSong('song-2', { title: 'Next' });
+    await kept;
+    await pass(1_000);
+    const held = holdAnswers();
+    server.isCut = false;
+    online.mockReturnValue(true);
+    globalThis.dispatchEvent(new Event('online'));
+    await vi.waitFor(() => expect(held.waiting()).toContain('DELETE'));
+    void phone.queryClient.invalidateQueries({ queryKey: bandListKey('songs') });
+    await vi.waitFor(() => expect(held.waiting()).toContain('GET'));
+    await held.release('GET');
+    await held.release('DELETE');
+    await vi.waitFor(() => expect(held.waiting()).toContain('PUT'));
+    expect(phone.listTitles()).toEqual(['Next']);
+    held.releaseAll();
+    await answered;
+    await pass(100);
+    expect(phone.listTitles()).toEqual(['Next']);
   });
 
   it('removes a deleted row, and brings it back when the deletion is refused', async () => {

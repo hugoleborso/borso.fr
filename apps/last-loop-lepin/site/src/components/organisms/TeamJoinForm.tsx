@@ -1,6 +1,7 @@
 import { useForm, useSelector } from '@tanstack/react-form';
 import { type ReactNode, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { reopenRecord } from '../../lib/changed-fields.utils';
 import { selectLabel } from '../../lib/label.utils';
 import { navigate } from '../../lib/navigation';
 import { listPresent } from '../../lib/optional.utils';
@@ -10,6 +11,7 @@ import {
   useReplaceProfile,
 } from '../../lib/queries/registration.queries';
 import type { RunnerProfileDto } from '../../lib/race.types';
+import { describeStoredValues } from '../../lib/stored-values.utils';
 import { ErrorText } from '../atoms/ErrorText';
 import { ShrinkingGap } from '../atoms/ShrinkingGap';
 import { type RegistrationErrorKey, selectRegistrationErrorKey } from './registration-status.core';
@@ -22,7 +24,11 @@ import {
 } from './form-gaps.core';
 import { RegistrationFormTabs } from './RegistrationFormTabs';
 import { RunnerProfileFields } from './RunnerProfileFields';
-import { buildProfileFormDefaults, buildProfilePayload } from './shotgun-card.core';
+import {
+  buildProfileFormDefaults,
+  buildProfilePayload,
+  STORED_PROFILE_FIELDS,
+} from './shotgun-card.core';
 
 const ID_PREFIX = 'team-join';
 const TEAM_PATH = '/equipe';
@@ -45,7 +51,7 @@ export function TeamJoinForm({
   waiverVersion,
   roster,
 }: TeamJoinFormProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [failure, setFailure] = useState<RegistrationErrorKey | null>(null);
   const [hasAcceptedWaiver, setHasAcceptedWaiver] = useState(false);
   const [selectedTab, setSelectedTab] = useState<RegistrationFormTab>(() =>
@@ -53,16 +59,29 @@ export function TeamJoinForm({
       deriveProfileFormGaps(buildProfileFormDefaults(profile), requiresLicenceOrPps),
     ),
   );
+  const [storedValues, setStoredValues] = useState('');
   const replaceProfile = useReplaceProfile();
   const joinTeam = useJoinTeam();
   const acceptWaiver = useAcceptWaiver();
   const form = useForm({
-    defaultValues: buildProfileFormDefaults(profile),
-    onSubmit: async ({ value }) => {
+    defaultValues: { seen: profile, edited: buildProfileFormDefaults(profile) },
+    onSubmit: async ({ value, formApi }) => {
       setFailure(null);
       await replaceProfile
         .mutateAsync(buildProfilePayload(value))
-        .then(async () => joinTeam.mutateAsync(teamCode))
+        .then(async (answer) => {
+          const reopened = reopenRecord(
+            value,
+            formApi.state.values.edited,
+            answer,
+            buildProfileFormDefaults,
+          );
+          formApi.setFieldValue('seen', reopened.seen);
+          formApi.setFieldValue('edited', reopened.edited);
+          setStoredValues(describeStoredValues(i18n, STORED_PROFILE_FIELDS, answer));
+          if (answer.refusal !== null) throw answer.refusal;
+          return await joinTeam.mutateAsync(teamCode);
+        })
         .then(async () =>
           acceptWaiver.mutateAsync({ editionSlug, textVersion: waiverVersion }).catch(() => null),
         )
@@ -74,7 +93,7 @@ export function TeamJoinForm({
         });
     },
   });
-  const values = useSelector(form.store, (state) => state.values);
+  const values = useSelector(form.store, (state) => state.values.edited);
   const isSubmitting = useSelector(form.store, (state) => state.isSubmitting);
   const gaps = deriveProfileFormGaps(values, requiresLicenceOrPps);
   const canSubmit = hasNoGap(gaps) && hasAcceptedWaiver && !isSubmitting;
@@ -94,7 +113,7 @@ export function TeamJoinForm({
           <>
             {roster}
             {listPresent(failure).map((key) => (
-              <ErrorText key={key}>{t(key)}</ErrorText>
+              <ErrorText key={key}>{t(key, { values: storedValues })}</ErrorText>
             ))}
           </>
         }
@@ -105,7 +124,7 @@ export function TeamJoinForm({
               values={values}
               requiresLicenceOrPps={requiresLicenceOrPps}
               onFieldChange={(name, value) => {
-                form.setFieldValue(name, value);
+                form.setFieldValue(`edited.${name}`, value);
               }}
             />
             <ShrinkingGap />

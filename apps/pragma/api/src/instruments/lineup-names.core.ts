@@ -15,7 +15,7 @@ export interface LineupNames {
   readonly instruments: readonly NamedEntity[];
 }
 
-export type NamedLineupInput = Readonly<Record<string, string | readonly string[] | null>>;
+export type NamedLineup = Readonly<Record<string, string | readonly string[] | null>>;
 
 export type UnresolvedMatch = Exclude<ReferenceMatch, { kind: 'found' }>;
 
@@ -28,8 +28,6 @@ export type LineupResolution =
       readonly match: UnresolvedMatch;
     };
 
-const NAME_SEPARATOR = ', ';
-
 export function listNameCandidates(entities: readonly NamedEntity[]): ReferenceCandidate[] {
   return entities.map((entity) => ({ id: entity.id, label: entity.name }));
 }
@@ -39,16 +37,16 @@ export function nameEntity(entities: readonly NamedEntity[], id: string): string
 }
 
 // @FollowsBlueprint core-projection
-export function nameLineup(lineup: Lineup, names: LineupNames): Record<string, string> {
-  const named: Record<string, string> = {};
+export function nameLineup(lineup: Lineup, names: LineupNames): NamedLineup {
+  const named: Record<string, string | readonly string[]> = {};
   for (const [memberId, instrumentIds] of Object.entries(lineup)) {
     const instrumentNames = instrumentIds.flatMap((id) => {
       const instrument = names.instruments.find((candidate) => candidate.id === id);
       return instrument === undefined ? [] : [instrument.name];
     });
-    if (instrumentNames.length > 0) {
-      named[nameEntity(names.members, memberId)] = instrumentNames.join(NAME_SEPARATOR);
-    }
+    const [onlyName, ...otherNames] = instrumentNames;
+    named[nameEntity(names.members, memberId)] =
+      onlyName !== undefined && otherNames.length === 0 ? onlyName : instrumentNames;
   }
   return named;
 }
@@ -59,7 +57,7 @@ function listReferences(value: string | readonly string[] | null): readonly stri
 }
 
 // @FollowsBlueprint core-decision
-export function resolveNamedLineup(input: NamedLineupInput, names: LineupNames): LineupResolution {
+export function resolveNamedLineup(input: NamedLineup, names: LineupNames): LineupResolution {
   const members = listNameCandidates(names.members);
   const instruments = listNameCandidates(names.instruments);
   const lineup: Record<string, string[]> = {};

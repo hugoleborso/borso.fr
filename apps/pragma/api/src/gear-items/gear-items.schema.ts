@@ -3,7 +3,7 @@ import { STAGE_OBJECTS } from '@domain/stage-plot.core';
 import { DEFAULT_GEAR_STATUS, GEAR_STATUSES } from '@domain/gear-status.core';
 import { boolean, integer, pgTable, text, uuid } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
-import { seenValuesSchema } from '../helpers/persistence/seen-change.core';
+import { seenValuesSchema } from '@borso/shared/persistence/database/seen-change';
 
 import { referenceSchema } from '../mcp/tool-input.schema';
 

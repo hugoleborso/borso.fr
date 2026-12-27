@@ -1,7 +1,10 @@
 import { desc, eq, sql } from 'drizzle-orm';
 import { compositionTable } from '../compositions/compositions.schema';
 import { type DatabaseExecutor, getDatabase } from '../database/client';
-import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
+import {
+  refuseUnseenChange,
+  type SeenValues,
+} from '@borso/shared/persistence/database/seen-change';
 import { memberTable } from '../members/members.schema';
 import { sketchClipTable, sketchLaneTable } from '../sketches/sketches.schema';
 import { inspirationTable } from './inspirations.schema';

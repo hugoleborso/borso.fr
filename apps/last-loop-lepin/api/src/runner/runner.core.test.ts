@@ -5,42 +5,8 @@ import {
   listRunnerSlugCandidates,
   narrowRunnerKind,
   selectLowestFreeBib,
-  slugifyDisplayName,
 } from './runner.core';
 
-// @FollowsBlueprint test-pure-unit
-describe('slugifyDisplayName', () => {
-  it('lowercases and replaces whitespace with dashes', () => {
-    expect(slugifyDisplayName('Hugo Le Borso')).toBe('hugo-le-borso');
-  });
-
-  it('strips diacritics', () => {
-    expect(slugifyDisplayName('Éloïse Aïn')).toBe('eloise-ain');
-  });
-
-  it('collapses runs of punctuation into a single dash', () => {
-    expect(slugifyDisplayName("Marie-Hélène d'Aurillac")).toBe('marie-helene-d-aurillac');
-  });
-
-  it('trims leading and trailing dashes', () => {
-    expect(slugifyDisplayName('  ---Bob---  ')).toBe('bob');
-  });
-
-  it('caps at 64 characters', () => {
-    const veryLong = 'a'.repeat(120);
-    expect(slugifyDisplayName(veryLong).length).toBeLessThanOrEqual(64);
-  });
-
-  it('builds the default slug from the name in lower case, without accents, one dash between words', () => {
-    expect(slugifyDisplayName('  Éloïse   Le Bôrso!  ')).toBe('eloise-le-borso');
-  });
-
-  it('returns the empty string on whitespace-only input', () => {
-    expect(slugifyDisplayName('   ')).toBe('');
-  });
-});
-
-// @FollowsBlueprint test-pure-unit
 describe('elapsedSinceRaceStartMs', () => {
   const start = new Date('2026-09-19T06:00:00+02:00');
 
@@ -118,6 +84,18 @@ describe('listRunnerSlugCandidates', () => {
 
   it('falls back to a plain word when the name keeps no slug character', () => {
     expect(listRunnerSlugCandidates('🦊', 1)).toEqual(['runner']);
+  });
+
+  it('keeps the counter inside the length of a slug, without two dashes in a row', () => {
+    expect(listRunnerSlugCandidates('w'.repeat(120), 2)).toEqual([
+      'w'.repeat(64),
+      `${'w'.repeat(62)}-2`,
+    ]);
+    expect(listRunnerSlugCandidates(`${'w'.repeat(61)} abc`, 2)).toEqual([
+      `${'w'.repeat(61)}-ab`,
+      `${'w'.repeat(61)}-2`,
+    ]);
+    expect(listRunnerSlugCandidates('w'.repeat(64), 10)[9]).toBe(`${'w'.repeat(61)}-10`);
   });
 });
 

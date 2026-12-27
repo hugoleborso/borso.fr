@@ -1,7 +1,7 @@
 import { readCredentialOfMember } from '../auth/credentials.service';
 import { listCalendarFeeds } from '../calendar-feeds/calendar-feeds.service';
 import type { CalendarFeedSummary } from '../calendar-feeds/calendar-feeds.types';
-import type { SeenValues } from '../helpers/persistence/seen-change.core';
+import type { SeenValues } from '@borso/shared/persistence/database/seen-change';
 import { getMembersSortedByFirstName, patchMember } from '../members/members.service';
 import { confirmUpdate, type ToolActor } from '../mcp/mcp.service';
 import { projectStreaksForTool } from '../streaks/streaks.core';

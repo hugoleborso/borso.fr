@@ -6,6 +6,7 @@ import { openAsModalDialog } from '../../lib/modal-dialog.adapter';
 import { formatCoveredKilometres } from '../../lib/formatters.utils';
 import { initialsAvatar } from '../../lib/initials.utils';
 import { listPresent } from '../../lib/optional.utils';
+import type { useApplyPushBell } from '../../lib/queries/push.queries';
 import type { RankedRunnerDto } from '../../lib/race.types';
 import { selectStanding } from '../../routes/runner-profile.core';
 import { Icon } from '../atoms/Icon';
@@ -16,6 +17,7 @@ import { formatRank } from '../molecules/leaderboard-chip.utils';
 import { StandingMark } from '../molecules/StandingMark';
 import { FollowAlertSwitch } from './FollowAlertSwitch';
 import { FollowStar } from './FollowStar';
+import type { LiveAction } from './live-failure.core';
 import { listFollowedRunners } from './runner-focus.core';
 import { filterRunnerList } from './runner-list.core';
 
@@ -34,6 +36,9 @@ interface FollowSheetProps {
   readonly followedSlugs: ReadonlySet<string>;
   readonly followStatus: MutationStatus;
   readonly onToggleFollow: (runnerSlug: string, isFollowing: boolean) => void;
+  readonly sheetBell: ReturnType<typeof useApplyPushBell>;
+  readonly latestAction: LiveAction;
+  readonly onAttempt: (action: LiveAction) => void;
   readonly onPick: (runnerSlug: string) => void;
   readonly onClose: () => void;
   readonly isRaceOver: boolean;
@@ -47,12 +52,16 @@ export function FollowSheet({
   followedSlugs,
   followStatus,
   onToggleFollow,
+  sheetBell,
+  latestAction,
+  onAttempt,
   onPick,
   onClose,
   isRaceOver,
 }: FollowSheetProps) {
   const { t, i18n } = useTranslation();
   const [search, setSearch] = useState('');
+  const isFollowLatest = latestAction === 'follow';
   const query = { search, followedSlugs };
   const shown = [
     ...filterRunnerList(entries, { ...query, filter: 'all' }),
@@ -182,10 +191,16 @@ export function FollowSheet({
             })}
           </ul>
         </Show>
-        <Show when={followStatus === 'error'}>
+        <Show when={followStatus === 'error' && isFollowLatest}>
           <ErrorText>{t('follow.failed')}</ErrorText>
         </Show>
-        <FollowAlertSwitch />
+        <FollowAlertSwitch
+          applyBell={sheetBell}
+          isLatestAction={latestAction === 'sheet-alert'}
+          onAttempt={() => {
+            onAttempt('sheet-alert');
+          }}
+        />
       </div>
     </dialog>
   );

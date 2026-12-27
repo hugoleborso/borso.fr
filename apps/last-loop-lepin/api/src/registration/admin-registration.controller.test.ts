@@ -35,7 +35,8 @@ import { didInsertPassage } from '../passage/passage.repository';
 import { insertPunch } from '../punch/punch.repository';
 import { listEditionPassages } from '../passage/passage.service';
 import { listEditionPunches, listManualDidNotFinishes } from '../punch/punch.service';
-import { listRunners } from '../runner/runner.service';
+import { removeSetupEdition } from '../edition/edition-removal.service';
+import { clearEditionRunners, listRunners } from '../runner/runner.service';
 import { sweepRegistrations } from './registration-sweep.service';
 
 const failures = vi.hoisted(() => ({ reportTaggedFailure: vi.fn(), isHandoverFailing: false }));
@@ -47,9 +48,9 @@ vi.mock(import('./registration.repository'), async (importOriginal) => {
   const original = await importOriginal();
   return {
     ...original,
-    didStartHolding: async (requestId: string, now: Date) => {
+    didStartHolding: async (...seat: Parameters<typeof original.didStartHolding>) => {
       if (failures.isHandoverFailing) throw new Error('the database refused the handover');
-      return original.didStartHolding(requestId, now);
+      return original.didStartHolding(...seat);
     },
   };
 });
@@ -59,6 +60,7 @@ const rowsSchema = z.object({
     z.object({
       requestId: z.string(),
       status: z.string(),
+      deadline: z.string().nullable(),
       displayName: z.string(),
       teamName: z.string().nullable(),
       teamCompleteness: z
@@ -222,6 +224,16 @@ describe('admin registration controller', () => {
     ]);
   });
 
+  it('answers a saved payment when its runner is deleted before the bib is announced', async () => {
+    const { requestId } = await clickAs('camille');
+    const organiser = await organiserSessionCookie();
+    await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser);
+    await clearEditionRunners(REGISTRATION_EDITION);
+    const paid = await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser);
+    expect(paid.status).toBe(200);
+    expect(settledSchema.parse(await paid.json()).registration.paymentStatus).toBe('paid');
+  });
+
   it('refuses to mark paid a seat whose deadline passed, and lets the organiser refund it', async () => {
     const { requestId } = await clickAs('camille');
     vi.setSystemTime(new Date(AFTER_OPENING.getTime() + 73 * HOUR_MS));
@@ -255,6 +267,49 @@ describe('admin registration controller', () => {
     expect(await listRunners(REGISTRATION_EDITION)).toEqual([
       expect.objectContaining({ slug: 'camille', bib: 1 }),
     ]);
+  });
+
+  it('keeps no runner when an edition is deleted while a seat of it is being marked paid', async () => {
+    const { requestId } = await clickAs('camille');
+    const organiser = await organiserSessionCookie();
+    await openConnectionsForConcurrentRequests();
+    const [paid] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('runner_bib_claims'),
+      async () => await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser),
+      async () => {
+        await removeSetupEdition(REGISTRATION_EDITION);
+      },
+    );
+    expect(paid.status).toBe(200);
+    expect(await listRunners(REGISTRATION_EDITION)).toEqual([]);
+    const again = await postJson(app, `/api/admin/registrations/${requestId}/paid`, organiser);
+    expect(again.status).toBe(404);
+  });
+
+  it('shows no seat of a deleted edition, to the organiser or to the runner, at every read', async () => {
+    const { camille, louis } = await holdSeatWithOneWaiting();
+    const organiser = await organiserSessionCookie();
+    await removeSetupEdition(REGISTRATION_EDITION);
+    const seatless = { status: 'waitlisted', deadline: null };
+    for (const hours of [1, 2]) {
+      vi.setSystemTime(new Date(AFTER_OPENING.getTime() + hours * HOUR_MS));
+      expect(await listRows(organiser)).toEqual([
+        expect.objectContaining({ requestId: camille.requestId, ...seatless }),
+        expect.objectContaining({ requestId: louis.requestId, ...seatless }),
+      ]);
+      expect(await readMine(camille.cookie)).toEqual(seatless);
+      expect(await readMine(louis.cookie)).toEqual(seatless);
+    }
+    const refunded = await postJson(
+      app,
+      `/api/admin/registrations/${camille.requestId}/refunded`,
+      organiser,
+    );
+    expect(refunded.status).toBe(200);
+    expect(await listRows(organiser)).toContainEqual(
+      expect.objectContaining({ requestId: louis.requestId, ...seatless }),
+    );
+    expect(await readMine(louis.cookie)).toEqual(seatless);
   });
 
   it('never leaves a withdrawn request with a runner on the roster when a withdrawal races a "Payé" tap', async () => {

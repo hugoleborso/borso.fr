@@ -30,10 +30,12 @@ const HOME_SCREEN_STEP_KEYS = [
 
 interface PushAlertToggleProps {
   readonly scope: PushBellScope;
+  readonly isLatestAction?: boolean;
+  readonly onAttempt?: () => void;
 }
 
 // @FollowsBlueprint organism-mutation-panel
-export function PushAlertToggle({ scope }: PushAlertToggleProps) {
+export function PushAlertToggle({ scope, isLatestAction = true, onAttempt }: PushAlertToggleProps) {
   const { t, i18n } = useTranslation();
   const [deviceId, setDeviceId] = useState(readKnownDeviceId);
   const [isHintOpen, setIsHintOpen] = useState(false);
@@ -51,6 +53,7 @@ export function PushAlertToggle({ scope }: PushAlertToggleProps) {
     setIsHintOpen(true);
   };
   const applyAction = () => {
+    onAttempt?.();
     applyBell.mutate(
       {
         action: selectPushBellAction(scope, isOn),
@@ -83,7 +86,7 @@ export function PushAlertToggle({ scope }: PushAlertToggleProps) {
           }}
         />
       </Show>
-      <Show when={applyBell.isError}>
+      <Show when={applyBell.isError && isLatestAction}>
         <p role="alert" className="m-0 font-mono text-[12px] text-paper">
           {t('push.failed')}
         </p>

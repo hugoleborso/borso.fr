@@ -9,7 +9,10 @@ import { and, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { getDatabase } from '../database/client';
 import { type DeletionOutcome, selectDeletionOutcome } from '../helpers/persistence/deletion.core';
-import { refuseUnseenChange, type SeenValues } from '../helpers/persistence/seen-change.core';
+import {
+  refuseUnseenChange,
+  type SeenValues,
+} from '@borso/shared/persistence/database/seen-change';
 import { selectWrittenRow, type WrittenRow } from '../helpers/persistence/written-row.utils';
 import type { ImprovementVoteRecord } from './improvements.core';
 import { improvementTable, improvementVoteTable } from './improvements.schema';
@@ -130,13 +133,16 @@ export async function updateImprovement(
 }
 
 export async function deleteImprovement(id: string): Promise<DeletionOutcome> {
-  const database = getDatabase();
-  await database.delete(improvementVoteTable).where(eq(improvementVoteTable.improvementId, id));
-  const deleted = await database
-    .delete(improvementTable)
-    .where(eq(improvementTable.id, id))
-    .returning({ id: improvementTable.id });
-  return selectDeletionOutcome(deleted.length);
+  return await getDatabase().transaction(async (transaction) => {
+    const deleted = await transaction
+      .delete(improvementTable)
+      .where(eq(improvementTable.id, id))
+      .returning({ id: improvementTable.id });
+    await transaction
+      .delete(improvementVoteTable)
+      .where(eq(improvementVoteTable.improvementId, id));
+    return selectDeletionOutcome(deleted.length);
+  });
 }
 
 export async function listVotes(): Promise<ImprovementVoteRecord[]> {
@@ -162,19 +168,28 @@ export async function listVotesForImprovement(
     .where(eq(improvementVoteTable.improvementId, improvementId));
 }
 
-export async function upsertVote(
+// @FollowsBlueprint repository-owned-transaction-losing-a-race-quietly
+export async function didUpsertVote(
   improvementId: string,
   memberId: string,
   castAt: Date,
-): Promise<void> {
-  const database = getDatabase();
-  await database
-    .insert(improvementVoteTable)
-    .values({ improvementId, memberId, castAt })
-    .onConflictDoUpdate({
-      target: [improvementVoteTable.improvementId, improvementVoteTable.memberId],
-      set: { castAt },
-    });
+): Promise<boolean> {
+  return await getDatabase().transaction(async (transaction) => {
+    const locked = await transaction
+      .select({ id: improvementTable.id })
+      .from(improvementTable)
+      .where(eq(improvementTable.id, improvementId))
+      .for('update');
+    if (locked.length === 0) return false;
+    await transaction
+      .insert(improvementVoteTable)
+      .values({ improvementId, memberId, castAt })
+      .onConflictDoUpdate({
+        target: [improvementVoteTable.improvementId, improvementVoteTable.memberId],
+        set: { castAt },
+      });
+    return true;
+  });
 }
 
 export async function deleteVote(improvementId: string, memberId: string): Promise<void> {

@@ -14,10 +14,11 @@ import {
   useSaveTransitionComment,
   useTransitionCommentsList,
 } from '../../lib/queries/transitions.queries';
-import { findTransitionNote } from '../../lib/queries/transitions.utils';
+import { findStoredComment } from '../../lib/queries/transitions.utils';
 import { ReadStatus } from '../molecules/ReadStatus';
 
 const TRANSITION_NOTE_ROWS = 3;
+const NO_NOTES: readonly never[] = [];
 
 export interface TransitionCommentModalProps {
   readonly songAId: string;
@@ -38,21 +39,24 @@ export function TransitionCommentModal({
   const { t } = useTranslation();
   const notes = useTransitionCommentsList();
   const save = useSaveTransitionComment();
-  const kept = useTransitionDraft(songAId, songBId);
+  const drafts = useTransitionDraft(songAId, songBId);
 
-  const saved =
-    notes.data === undefined ? null : findTransitionNote(notes.data.comments, songAId, songBId);
-  const draft = kept.text ?? saved;
+  const stored = findStoredComment(notes.data?.comments ?? NO_NOTES, songAId, songBId);
+  const saved = notes.data === undefined ? null : (stored ?? '');
+  const draft = drafts.kept?.text ?? saved;
 
   const saveComment = (): void => {
     if (draft === null) return;
-    followSaving(save.mutateAsync({ a: songAId, b: songBId, comment: draft }), {
+    const seen = drafts.kept?.seen ?? { comment: stored };
+    const comment = draft.trim();
+    const sent = drafts.keepSent(draft, comment);
+    followSaving(save.mutateAsync({ a: songAId, b: songBId, comment, seen }), {
       onSavedAnywhere: () => {
         recordProductEvent('transition_comment_saved');
-        kept.forgetSent(draft);
+        drafts.forgetSent(sent);
       },
       onSaved: onClose,
-      onError: () => undefined,
+      onError: () => drafts.noteRefused(draft),
     });
   };
 
@@ -82,7 +86,7 @@ export function TransitionCommentModal({
           <AutoGrowTextarea
             size="md"
             value={draft}
-            onChange={(event) => kept.keep(event.target.value)}
+            onChange={(event) => drafts.type(event.target.value, { comment: stored })}
             aria-label={t('setlist.transitionCommentTitle')}
             rows={TRANSITION_NOTE_ROWS}
             maxLength={TRANSITION_COMMENT_MAX_LENGTH}

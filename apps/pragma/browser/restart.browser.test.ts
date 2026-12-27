@@ -19,6 +19,10 @@ function countWaiting(tab: Page): Promise<number> {
   return tab.evaluate(async () => await bandPage.countWaiting());
 }
 
+function countKeptServerErrors(tab: Page): Promise<number> {
+  return tab.evaluate(async () => await bandPage.countKeptServerErrors());
+}
+
 function returnOnline(tab: Page): Promise<void> {
   return tab.evaluate(() => bandPage.returnOnline());
 }
@@ -133,7 +137,13 @@ describe('the band on a phone that closes', () => {
       bandPage.edit('song-2', { title: 'Behind' });
     });
     await vi.waitFor(() => expect(site.server.sent.length).toBeGreaterThanOrEqual(3), PATIENCE);
+    site.server.isCut = true;
+    await vi.waitFor(
+      async () => expect(await countKeptServerErrors(tab)).toBe(site.server.sent.length),
+      PATIENCE,
+    );
     tab = await restart();
+    site.server.isCut = false;
     await vi.waitFor(async () => {
       await returnOnline(tab);
       expect(await countWaiting(tab)).toBe(0);

@@ -195,6 +195,7 @@ describe('concert registrations controller (back-e2e)', () => {
   });
 
   afterEach(() => {
+    vi.restoreAllMocks();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
   });
@@ -882,19 +883,46 @@ describe('concert registrations controller (back-e2e)', () => {
     expect((await readJson(refused, errorEnvelope)).error).toBe('not-a-concert');
   });
 
-  it('refuses an announcement change that names no field, or only what its author saw', async () => {
+  it.each([
+    { sent: 'no field', body: {} },
+    { sent: 'only what its author saw', body: { seen: { message: null } } },
+  ])(
+    'refuses an announcement that sends $sent, and names the concert on the wide event',
+    async ({ body }) => {
+      const { app, cookieHeader } = await buildAuthenticatedApp();
+      const sessionId = await createConcert(app, cookieHeader);
+      const write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+      const refused = await jsonRequest(
+        app,
+        `/api/concert-registrations/concerts/${sessionId}/announcement`,
+        { method: 'PATCH', cookieHeader, body },
+      );
+      expect(refused.status).toBe(400);
+      expect(await readJson(refused, errorEnvelope)).toEqual({ error: 'empty-update' });
+      expect(write.mock.calls.map(([line]) => String(line)).join('')).toContain(
+        `"concert.id":"${sessionId}"`,
+      );
+    },
+  );
+
+  it('refuses the announcement of a concert being deleted', async () => {
     const { app, cookieHeader } = await buildAuthenticatedApp();
     const sessionId = await createConcert(app, cookieHeader);
-    const path = `/api/concert-registrations/concerts/${sessionId}/announcement`;
 
-    const empty = await jsonRequest(app, path, { method: 'PATCH', cookieHeader, body: {} });
-    const seenOnly = await jsonRequest(app, path, {
-      method: 'PATCH',
-      cookieHeader,
-      body: { seen: { message: null } },
-    });
+    const [deletion, saved] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('concert_registration'),
+      async () =>
+        await jsonRequest(app, `/api/sessions/${sessionId}`, { method: 'DELETE', cookieHeader }),
+      async () =>
+        await jsonRequest(app, `/api/concert-registrations/concerts/${sessionId}/announcement`, {
+          method: 'PATCH',
+          cookieHeader,
+          body: { message: 'Come!' },
+        }),
+    );
 
-    expect([empty.status, seenOnly.status]).toEqual([400, 400]);
+    expect([deletion.status, saved.status]).toEqual([200, 422]);
+    expect((await readJson(saved, errorEnvelope)).error).toBe('not-a-concert');
   });
 
   it('sets a prize with its icon, shows it on the public list, clears it, and refuses an unknown icon', async () => {

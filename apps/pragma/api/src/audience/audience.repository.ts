@@ -141,42 +141,81 @@ export async function hasClaimedRoundForSettlement(
   return claimed.length > 0;
 }
 
+export async function lockRoundAndListItsVotesWithin(
+  executor: DatabaseExecutor,
+  roundId: string,
+): Promise<AudienceVoteRow[]> {
+  await executor
+    .select({ id: votingRoundTable.id })
+    .from(votingRoundTable)
+    .where(eq(votingRoundTable.id, roundId))
+    .for('update');
+  return await listVotesOfRoundWithin(executor, roundId);
+}
+
 // @FollowsBlueprint repository-query
 export async function listVotesOfRound(roundId: string): Promise<AudienceVoteRow[]> {
-  return await getDatabase()
+  return await listVotesOfRoundWithin(getDatabase(), roundId);
+}
+
+async function listVotesOfRoundWithin(
+  executor: DatabaseExecutor,
+  roundId: string,
+): Promise<AudienceVoteRow[]> {
+  return await executor
     .select(VOTE_PROJECTION)
     .from(audienceVoteTable)
     .where(eq(audienceVoteTable.roundId, roundId))
     .orderBy(asc(audienceVoteTable.castAt));
 }
 
-// @FollowsBlueprint repository-query
-export async function recordVote(values: VoteInsertShape): Promise<InsertionOutcome> {
-  const written = await getDatabase()
-    .insert(audienceVoteTable)
-    .values(values)
-    .onConflictDoNothing()
-    .returning({ songId: audienceVoteTable.songId });
-  return selectInsertionOutcome(written.length);
+async function isRoundHeldUnsettledWithin(
+  executor: DatabaseExecutor,
+  roundId: string,
+): Promise<boolean> {
+  const held = await executor
+    .select({ id: votingRoundTable.id })
+    .from(votingRoundTable)
+    .where(and(eq(votingRoundTable.id, roundId), isNull(votingRoundTable.settledAt)))
+    .for('key share');
+  return held.length > 0;
 }
 
-// @FollowsBlueprint repository-query
-export async function deleteVote(
+// @FollowsBlueprint repository-owned-transaction-losing-a-race-quietly
+export async function recordVoteUnlessSettled(
+  values: VoteInsertShape,
+): Promise<InsertionOutcome | 'round-settled'> {
+  return await getDatabase().transaction(async (transaction) => {
+    if (!(await isRoundHeldUnsettledWithin(transaction, values.roundId))) return 'round-settled';
+    const written = await transaction
+      .insert(audienceVoteTable)
+      .values(values)
+      .onConflictDoNothing()
+      .returning({ songId: audienceVoteTable.songId });
+    return selectInsertionOutcome(written.length);
+  });
+}
+
+// @FollowsBlueprint repository-owned-transaction-losing-a-race-quietly
+export async function deleteVoteUnlessSettled(
   roundId: string,
   ballotToken: string,
   songId: string,
-): Promise<DeletionOutcome> {
-  const deleted = await getDatabase()
-    .delete(audienceVoteTable)
-    .where(
-      and(
-        eq(audienceVoteTable.roundId, roundId),
-        eq(audienceVoteTable.ballotToken, ballotToken),
-        eq(audienceVoteTable.songId, songId),
-      ),
-    )
-    .returning({ songId: audienceVoteTable.songId });
-  return selectDeletionOutcome(deleted.length);
+): Promise<DeletionOutcome | 'round-settled'> {
+  return await getDatabase().transaction(async (transaction) => {
+    if (!(await isRoundHeldUnsettledWithin(transaction, roundId))) return 'round-settled';
+    const deleted = await transaction
+      .delete(audienceVoteTable)
+      .where(
+        and(
+          eq(audienceVoteTable.roundId, roundId),
+          eq(audienceVoteTable.ballotToken, ballotToken),
+          eq(audienceVoteTable.songId, songId),
+        ),
+      )
+      .returning({ songId: audienceVoteTable.songId });
+    return selectDeletionOutcome(deleted.length);
+  });
 }
 
 // @FollowsBlueprint repository-query

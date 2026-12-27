@@ -1,5 +1,5 @@
 import { findOutreachTemplateBody, upsertOutreachTemplateBody } from './outreach.repository';
-import type { SeenValues } from '../helpers/persistence/seen-change.core';
+import type { SeenValues } from '@borso/shared/persistence/database/seen-change';
 import { addWideEventFields } from '../helpers/observability/wide-event.adapter';
 
 export async function getOutreachTemplate(): Promise<{ body: string | null }> {

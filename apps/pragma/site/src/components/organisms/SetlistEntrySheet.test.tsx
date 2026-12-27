@@ -272,8 +272,11 @@ describe('the entry sheet', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Key' }), { target: { value: '' } });
     fireEvent.change(screen.getByRole('spinbutton', { name: 'Capo' }), { target: { value: '' } });
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(onSave).toHaveBeenCalledWith('entry-1', { keyOverride: null });
-    expect(onSave).toHaveBeenCalledWith('entry-1', { capo: null });
+    expect(onSave).toHaveBeenCalledWith('entry-1', {
+      keyOverride: null,
+      seen: { keyOverride: 'G' },
+    });
+    expect(onSave).toHaveBeenCalledWith('entry-1', { capo: null, seen: { capo: 1 } });
   });
 
   it('sends a refused key once, though the sheet closes after it', async () => {
@@ -283,7 +286,10 @@ describe('the entry sheet', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Key' }), { target: { value: 'Dm' } });
     await act(async () => await vi.advanceTimersByTimeAsync(SAVE_PAUSE_MS));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(onSave).toHaveBeenCalledExactlyOnceWith('entry-1', { keyOverride: 'Dm' });
+    expect(onSave).toHaveBeenCalledExactlyOnceWith('entry-1', {
+      keyOverride: 'Dm',
+      seen: { keyOverride: null },
+    });
   });
 
   it('changes tonight’s lineup inline and resets it to the song’s lineup', async () => {
@@ -298,6 +304,7 @@ describe('the entry sheet', () => {
     fireEvent.click(Array.from(leaChips.querySelectorAll('button'))[1] ?? leaChips);
     expect(onUpdate).toHaveBeenCalledWith('entry-1', {
       lineupOverride: { tom: ['bass'], lea: ['guitar'] },
+      seen: 'as-shown',
     });
     expect(screen.queryByRole('button', { name: "Use the song's lineup" })).toBeNull();
   });
@@ -313,7 +320,7 @@ describe('the entry sheet', () => {
     );
     expect(screen.getByText('Changed tonight')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: "Use the song's lineup" }));
-    expect(onUpdate).toHaveBeenCalledWith('entry-1', { lineupOverride: null });
+    expect(onUpdate).toHaveBeenCalledWith('entry-1', { lineupOverride: null, seen: 'as-shown' });
   });
 
   it('gives a song with no lineup its first lineup as the song’s own', async () => {
@@ -374,7 +381,7 @@ describe('the entry sheet', () => {
     const leaChips = screen.getByRole('group', { name: 'Léa — Instruments' });
     fireEvent.click(Array.from(leaChips.querySelectorAll('button'))[0] ?? leaChips);
     expect(onSaveSongLineup).toHaveBeenCalledWith({ tom: ['guitar'], lea: ['bass'] });
-    expect(onUpdate).toHaveBeenCalledWith('entry-1', { lineupOverride: null });
+    expect(onUpdate).toHaveBeenCalledWith('entry-1', { lineupOverride: null, seen: 'as-shown' });
   });
 
   it('clears the override when the last instrument is taken off', async () => {
@@ -387,7 +394,7 @@ describe('the entry sheet', () => {
     );
     const tomChips = screen.getByRole('group', { name: 'Tom — Instruments' });
     fireEvent.click(Array.from(tomChips.querySelectorAll('button'))[0] ?? tomChips);
-    expect(onUpdate).toHaveBeenCalledWith('entry-1', { lineupOverride: null });
+    expect(onUpdate).toHaveBeenCalledWith('entry-1', { lineupOverride: null, seen: 'as-shown' });
   });
 
   it('records a take after saving, without opening a second sheet itself', async () => {

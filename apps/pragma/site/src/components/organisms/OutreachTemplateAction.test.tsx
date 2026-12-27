@@ -21,6 +21,7 @@ function OpenAction(): JSX.Element {
   return (
     <OutreachTemplateAction
       template="Good evening"
+      stored="Hello"
       isOpen
       onOpenChange={() => undefined}
       saving={saving}

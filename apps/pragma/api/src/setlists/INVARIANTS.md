@@ -52,6 +52,12 @@ Held by: `setlists.controller.test.ts` › applies an order to a setlist whose s
 - An append and a reorder landing at the same moment still leave every entry
   a position of its own.
 Held by: `setlists.controller.test.ts` › keeps positions distinct when an append and a reorder land at the same moment
+- An entry that names a song that is gone is refused, and writes nothing.
+Held by: `setlist-entry.service.test.ts` › refuses a song that is gone whichever way it comes in, and writes nothing
+- An entry changed to a song being deleted keeps its former song.
+Held by: `setlists.controller.test.ts` › refuses to change an entry to a song being deleted, and keeps its former song
+- A song deleted just after an entry changed to it takes the entry with it.
+Held by: `setlists.controller.test.ts` › deletes an entry with the song it was just changed to
 - An entry written while its setlist is deleted is refused, and leaves
   nothing behind.
 Held by: `setlists.controller.test.ts` › refuses an entry for a setlist deleted while the entry was being written
@@ -99,8 +105,22 @@ Held by: `voting.controller.test.ts` › deletes the votes of a song with the so
 - A score that would pass the budget of its member is refused, even when two
   devices score at the same moment.
 Held by: `voting.controller.test.ts` › refuses one of two scores sent at the same moment that pass the budget together
+- A score or a close naming a song being deleted is refused, and leaves nothing
+  behind.
+Held by: `voting.controller.test.ts` › refuses a %s naming a song being deleted, and keeps no trace of the song
 - A vote closes once. Of two closes sent at the same moment, one applies whole
   and the other is refused.
 Held by: `voting.controller.test.ts` › applies one of two closes sent at the same moment, and refuses the other
+- A song or a break added since the author of a close looked stays in the
+  setlist, after the songs the close keeps, in the order it had.
+Held by: `voting.controller.test.ts` › keeps the songs and the breaks added since its author looked, after the songs a close keeps
+- A close over a song changed since its author looked is refused, and the
+  setlist and the vote stay as they are.
+Held by: `voting.controller.test.ts` › refuses a close over $change of a song changed since its author looked, and changes nothing
+- A close over a break or an order changed since its author looked is refused,
+  and the setlist and the vote stay as they are.
+Held by: `voting.controller.test.ts` › refuses a close over $change changed since its author looked, and changes nothing
+- A close never erases a note being written at the same moment.
+Held by: `voting.controller.test.ts` › refuses a close when a note its author never saw is being written, and keeps the note
 - A change of the number of songs alone never reopens a closed vote.
 Held by: `voting.controller.test.ts` › keeps a vote closed when only its number of songs changes afterwards

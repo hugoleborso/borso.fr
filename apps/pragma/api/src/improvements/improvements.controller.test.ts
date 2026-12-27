@@ -1,7 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { z } from 'zod';
 import { buildAuthenticatedApp, jsonRequest, readJson } from '../../../test/auth-utils';
-import { testDatabase, truncateAllTables } from '../../../test/database-utils';
+import {
+  holdWritesToTable,
+  runSecondWhileFirstWaitsOnHold,
+  testDatabase,
+  truncateAllTables,
+} from '../../../test/database-utils';
 import { improvementTable, improvementVoteTable } from './improvements.schema';
 
 const improvementSchema = z.object({
@@ -238,6 +243,21 @@ describe('improvements controller (back-e2e)', () => {
     const path = `/api/improvements/${created.improvement.id}`;
     expect((await jsonRequest(app, path, { method: 'DELETE', cookieHeader })).status).toBe(200);
     expect((await jsonRequest(app, path, { method: 'DELETE', cookieHeader })).status).toBe(404);
+    expect(await testDatabase().select().from(improvementVoteTable)).toEqual([]);
+  });
+
+  it('answers 404 to a vote for an improvement being deleted, and keeps no vote', async () => {
+    const { app, cookieHeader } = await buildAuthenticatedApp();
+    const { improvement } = await createImprovement(app, cookieHeader, { title: 'Remove me' });
+    const path = `/api/improvements/${improvement.id}`;
+
+    const [deletion, vote] = await runSecondWhileFirstWaitsOnHold(
+      holdWritesToTable('improvement_vote'),
+      async () => await jsonRequest(app, path, { method: 'DELETE', cookieHeader }),
+      async () => await jsonRequest(app, `${path}/vote`, { method: 'PUT', cookieHeader }),
+    );
+
+    expect([deletion.status, vote.status]).toEqual([200, 404]);
     expect(await testDatabase().select().from(improvementVoteTable)).toEqual([]);
   });
 });

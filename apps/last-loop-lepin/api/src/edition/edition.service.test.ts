@@ -261,7 +261,7 @@ describe('edition.service', () => {
   it('removes a passage recorded while the edition is being deleted', async () => {
     const editionSlug = 'lepin-svc-late-passage';
     await createEdition(input(editionSlug));
-    await createRunner({ editionSlug, slug: 'runner-one', displayName: 'Runner One' });
+    await createRunner({ editionSlug, displayName: 'Runner One' });
     await openConnectionsForConcurrentRequests();
     await runWhileWaitingOnHold(
       async (transaction) =>
@@ -289,7 +289,6 @@ describe('edition.service', () => {
   it('removeSetupEdition takes the runners, bibs, punches and passages with it', async () => {
     const runnerWithBib = {
       editionSlug: 'lepin-svc-cascade',
-      slug: 'runner-one',
       displayName: 'Runner One',
       bib: 7,
     };
@@ -306,7 +305,7 @@ describe('edition.service', () => {
     expect(await listRunners('lepin-svc-cascade')).toHaveLength(0);
     expect(await listPassagesForEdition('lepin-svc-cascade')).toEqual([]);
     expect(await listEditionPunches('lepin-svc-cascade')).toEqual([]);
-    await createRunner({ ...runnerWithBib, slug: 'runner-two' });
+    await createRunner(runnerWithBib);
     expect((await listRunners('lepin-svc-cascade')).map((runner) => runner.bib)).toEqual([7]);
   });
 
@@ -321,7 +320,7 @@ describe('edition.service', () => {
     async (_what, write) => {
       const slug = 'lepin-svc-start-race';
       const seen = await createEdition(input(slug));
-      await createRunner({ editionSlug: slug, slug: 'runner-one', displayName: 'Runner One' });
+      await createRunner({ editionSlug: slug, displayName: 'Runner One' });
       await openConnectionsForConcurrentRequests();
 
       const outcome = await runWhileWaitingOnHold(
@@ -339,6 +338,33 @@ describe('edition.service', () => {
       ]);
       expect(await getEdition(slug)).toEqual({ ...seen, status: 'live' });
       expect(await listRunners(slug)).toHaveLength(1);
+    },
+  );
+
+  it.each([
+    ['a start', async (slug: string) => transitionEditionStatus(slug, 'live')],
+    [
+      'a new runner',
+      async (slug: string) => createRunner({ editionSlug: slug, displayName: 'Alice' }),
+    ],
+  ])(
+    'refuses %s that reaches an edition being deleted, and keeps nothing',
+    async (_what, write) => {
+      const slug = 'lepin-svc-delete-first';
+      await createEdition(input(slug));
+
+      const [removed, late] = await runSecondWhileFirstWaitsOnHold(
+        holdWritesToTable('runners'),
+        async () => await Promise.allSettled([removeSetupEdition(slug)]),
+        async () => await Promise.allSettled([write(slug)]),
+      );
+
+      expect(removed).toMatchObject([{ status: 'fulfilled' }]);
+      expect(late).toMatchObject([
+        { status: 'rejected', reason: expect.any(EditionNotFoundError) },
+      ]);
+      expect(await getAllEditions()).toEqual([]);
+      expect(await listRunners(slug)).toEqual([]);
     },
   );
 
@@ -434,7 +460,6 @@ describe('edition.service', () => {
     await transitionEditionStatus('lepin-svc-live-delete', 'live');
     await createRunner({
       editionSlug: 'lepin-svc-live-delete',
-      slug: 'runner-two',
       displayName: 'Runner Two',
     });
 

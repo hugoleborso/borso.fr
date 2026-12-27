@@ -18,12 +18,15 @@ import {
   canWithdraw,
   hasSignedCurrentWaiver,
   isRunnerProfileRefusal,
+  type PaymentAction,
+  type PaymentTab,
+  selectPaymentRefusalPlace,
   selectPaymentView,
-  type RegistrationErrorKey,
   selectRegistrationErrorKey,
   selectRegistrationStep,
   selectSeatStatusLabelKey,
 } from '../components/organisms/registration-status.core';
+import { MissingPlaceNote } from '../components/organisms/MissingPlaceNote';
 import { SignInPanel } from '../components/organisms/SignInPanel';
 import { getCurrentTime } from '../clock-store';
 import { formatEditionYear } from '../lib/formatters.utils';
@@ -42,13 +45,6 @@ const SHOTGUN_PATH = '/shotgun';
 const CONFIRMATION_PATH = '/confirmation';
 const ID_PREFIX = 'payment';
 
-type PaymentTab = 'transfer' | 'waiver';
-
-interface ActionFailure {
-  readonly action: 'sign' | 'withdraw';
-  readonly key: RegistrationErrorKey;
-}
-
 // @FollowsBlueprint route-list-page
 export function PaymentPage() {
   const { t, i18n } = useTranslation();
@@ -62,29 +58,29 @@ export function PaymentPage() {
   const acceptWaiver = useAcceptWaiver();
   const [selectedTab, setSelectedTab] = useState<PaymentTab>('transfer');
   const [hasTickedWaiver, setHasTickedWaiver] = useState(false);
-  const [failure, setFailure] = useState<ActionFailure | null>(null);
-  const [declareFailure, setDeclareFailure] = useState<RegistrationErrorKey | null>(null);
+  const [latestAction, setLatestAction] = useState<PaymentAction>('declare');
+  const latestError = {
+    declare: declareTransfer.error,
+    sign: acceptWaiver.error,
+    withdraw: withdraw.error,
+    alert: null,
+  }[latestAction];
+  const failure = latestError === null ? null : selectRegistrationErrorKey(latestError);
   const myRegistration = registration.data?.registration ?? null;
 
   function withdrawAfterConfirmation(): void {
     const isConfirmed = globalThis.confirm(t('payment.confirm-withdraw'));
     for (const slug of listWhen(isConfirmed, editionSlug)) {
-      setFailure(null);
-      withdraw.mutate(slug, {
-        onError: (error) => {
-          setFailure({ action: 'withdraw', key: selectRegistrationErrorKey(error) });
-        },
-      });
+      setLatestAction('withdraw');
+      withdraw.mutate(slug);
     }
   }
 
   function renderRegistration(current: RegistrationDto) {
     const step = selectRegistrationStep(current.status);
     const view = selectPaymentView(current);
-    const isWaiverShown =
-      view === 'waiver' || (view === 'transfer-and-waiver' && selectedTab === 'waiver');
-    const isSaidBesideSign = failure?.action === 'sign' && isWaiverShown;
-    const failureKey = failure?.key ?? null;
+    const refusalPlace = selectPaymentRefusalPlace(latestAction, view, selectedTab);
+    const hasRefusedTransfer = latestAction === 'declare' && failure !== null;
     const place = view === 'transfer-and-waiver' ? 'tab' : 'page';
     const transfer = (
       <>
@@ -103,16 +99,12 @@ export function PaymentPage() {
             canDeclare={canDeclareTransfer(current)}
             isDeclaring={declareTransfer.isPending}
             onDeclare={() => {
-              setDeclareFailure(null);
-              declareTransfer.mutate(editionSlug, {
-                onError: (error) => {
-                  setDeclareFailure(selectRegistrationErrorKey(error));
-                },
-              });
+              setLatestAction('declare');
+              declareTransfer.mutate(editionSlug);
             }}
           />
         ))}
-        {listPresent(declareFailure).map((key) => (
+        {listPresent(refusalPlace === 'transfer' ? failure : null).map((key) => (
           <Fragment key={key}>
             <ShrinkingGap />
             <div className="flex flex-col gap-3 short:grid short:grid-cols-[3fr_4fr] short:items-center short:gap-2">
@@ -135,22 +127,15 @@ export function PaymentPage() {
         isTicked={hasTickedWaiver}
         onTickedChange={setHasTickedWaiver}
         isSigning={acceptWaiver.isPending}
-        failure={isSaidBesideSign ? failureKey : null}
+        failure={refusalPlace === 'waiver' ? failure : null}
         onSign={() => {
-          setFailure(null);
-          acceptWaiver.mutate(
-            { editionSlug, textVersion: current.waiver.currentVersion },
-            {
-              onError: (error) => {
-                setFailure({ action: 'sign', key: selectRegistrationErrorKey(error) });
-              },
-            },
-          );
+          setLatestAction('sign');
+          acceptWaiver.mutate({ editionSlug, textVersion: current.waiver.currentVersion });
         }}
       />
     );
     return (
-      <div key={current.requestId} className="contents" data-tight={declareFailure !== null}>
+      <div key={current.requestId} className="contents" data-tight={hasRefusedTransfer}>
         <PageHeading size="compact" title={t(selectSeatStatusLabelKey(current.status))} />
         <Show when={step === 'waitlisted'}>
           <dl className="m-0 flex items-baseline justify-between gap-3 border-2 border-ink bg-sky px-4 py-3">
@@ -162,7 +147,13 @@ export function PaymentPage() {
             </dd>
           </dl>
           <div className="border-2 border-ink bg-forest p-3 text-paper">
-            <PushAlertToggle scope="my-registration" />
+            <PushAlertToggle
+              scope="my-registration"
+              isLatestAction={latestAction === 'alert'}
+              onAttempt={() => {
+                setLatestAction('alert');
+              }}
+            />
           </div>
         </Show>
         <ShrinkingGap />
@@ -196,7 +187,7 @@ export function PaymentPage() {
           <ShrinkingGap />
           <MonoNote tracking="wide">{t('payment.waiver-signed')}</MonoNote>
         </Show>
-        {listPresent(isSaidBesideSign ? null : failureKey).map((key) => (
+        {listPresent(refusalPlace === 'page' ? failure : null).map((key) => (
           <ErrorText key={key}>{t(key)}</ErrorText>
         ))}
         <ShrinkingGap />
@@ -212,10 +203,11 @@ export function PaymentPage() {
 
   return (
     <Screen>
-      <Show when={signedIn.isSuccess && account === null}>
+      <Show when={signedIn.data?.account === null}>
         <SignInPanel place="account" />
       </Show>
-      <Show when={registration.isSuccess && myRegistration === null}>
+      <MissingPlaceNote />
+      <Show when={registration.data !== undefined && myRegistration === null}>
         <PageHeading eyebrow={t('payment.eyebrow')} title={t('payment.no-registration')} />
         <ActionLink href={SHOTGUN_PATH}>{t('payment.go-to-shotgun')}</ActionLink>
       </Show>

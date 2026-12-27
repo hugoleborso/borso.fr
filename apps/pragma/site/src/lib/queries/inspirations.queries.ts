@@ -8,6 +8,7 @@ import { useBandChange } from '../band/band-change.hook';
 import type { BandRow } from '../band/band-lists.setup';
 import { useBandRead } from '../band/band-read.hook';
 import { changeBand, changeBandRow, readBand } from '../band/band.setup';
+import type { SeenByAuthor } from '../band/refused-changes.core';
 import { listInspirationUses } from './sketches.utils';
 
 export type InspirationRecord = BandRow<'inspirations'>;
@@ -29,7 +30,8 @@ export interface InspirationCreation {
 
 export interface InspirationEdit {
   readonly id: string;
-  readonly changes: InspirationFieldsShape;
+  readonly changes: Partial<InspirationFieldsShape>;
+  readonly seen: SeenByAuthor<InspirationFieldsShape>;
 }
 
 function useSketchCounts(): ReadonlyMap<string, number> | undefined {
@@ -84,7 +86,7 @@ export function useCreateInspiration() {
 // @FollowsBlueprint query-band-change
 export function useUpdateInspiration() {
   const { inspirations } = readBand().collections;
-  return useBandChange(({ id, changes }: InspirationEdit) =>
+  return useBandChange(({ id, changes, seen }: InspirationEdit) =>
     changeBandRow('updateInspiration', 'inspirations', id, {
       patch: changes,
       draw: () => {
@@ -92,6 +94,7 @@ export function useUpdateInspiration() {
           Object.assign(inspiration, changes);
         });
       },
+      seen,
     }),
   );
 }
