@@ -77,7 +77,7 @@ A column that does not follow the screen, as on a phone on its side, takes its s
 **Proof it can fail:** the old line, planted again.
 
 ```text
-TrainingFigure.tsx:21:text-[36px]  is a large text that keeps its size on every screen. Write type-<whole px> in a class, min(<size>, <px / 3.75>vw) in a token.
+TrainingFigure.tsx:21:text-[36px]  is a large text that keeps its size on every screen, or shrinks twice on a narrow one. Write type-<whole px> alone in a class, min(<size>, <px / 3.75>vw) in a token.
 ```
 
 Behind them, a text wider than its box is now a defect of `pnpm screens`. With the old layout put back it answers here, with exact letters, where the old measure said `no defect`.
@@ -88,5 +88,7 @@ wider than its box: text "10/10", 101 px in a box of 88 px
 ```
 
 **Similar instances:** `pnpm screens` with the new measure on the nine applications, every data and size, without the banner and offline. One other case, in Talos: each date of the week view was 58 px wide in a box of 56, on every screen. Its box is now `w-[7ch]`, seven of its own letters.
+
+Four large texts had a second, smaller size for a narrow phone, so the scale shrank them twice. Those sizes are gone, and the check refuses a new one. It also reads the `<style>` of a page, where two family pages of borso.fr hid three sizes.
 
 **The browser of the checks.** Chromium rounds letters or not by the way it is started, and seven launches held three settings. `launchChromium` now holds one, and a lint rule refuses another. It makes two machines answer alike. It fixes no screen.

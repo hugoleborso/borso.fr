@@ -102,8 +102,9 @@ responsive prefix, so that a long class list stays scannable.
 `packages/shared/styles/type-scale.css`, which each `tokens.css` imports, makes
 every size of 20 px or more shrink with a screen narrower than 375 px. A line
 that fits at 375 px with a little room then fits on a narrower screen. Use `text-xl` to `text-9xl`,
-or `type-26` for a size the scale lacks. Smaller text keeps its size, because it
-wraps.
+or `type-26` for a size the scale lacks. Add no second
+size for a narrow phone, which would shrink the text twice. Smaller text keeps its
+size, because it wraps.
 
 ## A text that holds on one line takes its size from its box
 

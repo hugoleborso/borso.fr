@@ -6,20 +6,23 @@ Whoever opens an application on a screen narrower than 375 px, where a line of l
 
 ## Behaviours
 
-1. A text of 20 px or more is `min(<its size>, <px / 375> of the screen's width)`. At 375 px wide and above, no text changes size.
-2. At 320 px wide, a text of 20 px or more is 85.3 % of its size at 375 px, in each application. A text under 20 px keeps its size.
+1. A text of 20 px or more is `min(<its size>, <px / 375> of the screen's width)`. At 375 px wide and above, no text changes size, except the figures of behaviour 4 on a phone on its side.
+2. At 320 px wide, a text of 20 px or more is 85.3 % of its size at 375 px, in each application, with no second size for a narrow phone. Two texts follow their room instead: the figures of behaviour 4 and the invitation code of Skull King. A text under 20 px keeps its size.
 3. The concert ticket of Pragma's public landing keeps every size it had (operator, 2026-12-26).
 4. The three figures at the end of a training session of Borsouvertures stay inside their columns on the six sizes of `SCREENS`, with « 10/10 », « +70 » and « ×10 ».
 5. The dates of Talos's week view (graph, Semaine) hold in their box and stay aligned.
-6. `check-stylesheet-contents` refuses a fixed size of 20 px or more in a site, in a class wherever it is written, markup included, and in a `--text-*` token.
+6. `check-stylesheet-contents` refuses a fixed size of 20 px or more in a site, in a class wherever it is written, markup included, in the style of a page, and in a `--text-*` token. It refuses a second, narrow-phone size on a large text.
 7. `pnpm screens` names a text wider than its box, and every application is clean.
 8. Every browser that measures a page starts through `launchChromium`.
 9. `scripts/browser/screens.ts` prints the shared measure alone.
 10. A caller of `scripts/screens.sh` that waited for the same walk, on the same committed files, takes its clean result.
+11. The winner's crown in Skull King's ranking shows whole on every size.
 
 ## Out of scope
 
 - The code by which Archipel, Mois des darons, Last Loop and Talos fit a text in its room. It handles names of any length, which a scale does not.
 - The sizes of Mois des darons that follow the height left on the screen, such as its page title. They already change with the screen.
 - The lyrics on Pragma's stage, whose size the musician sets.
+- A word inside a drawing, such as « TALOS » in its medallion or a number of Archipel's board. It scales with its drawing.
+- The + and − of Last Loop's map, whose size the map library sets inside a button of a fixed size.
 - Margins and gaps, which hold the 44 px a finger needs.

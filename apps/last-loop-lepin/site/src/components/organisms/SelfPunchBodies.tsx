@@ -86,7 +86,7 @@ function PunchTicket({ runner, loopIndex }: PunchTicketProps) {
   return (
     <div className="flex border-2 border-ink bg-card">
       <div className="flex min-w-0 flex-1 flex-col px-4 py-3">
-        <span className="font-display type-56 max-[374px]:type-40 sideways:type-34 font-black uppercase leading-[0.92]">
+        <span className="font-display type-56 sideways:type-34 font-black uppercase leading-[0.92]">
           {t('self-punch.ticket-loop', { loop: loopIndex })}
         </span>
         <span
