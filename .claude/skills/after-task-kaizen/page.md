@@ -2,16 +2,16 @@
 
 The operator reads it to learn how his software fails and to accept or challenge what you propose. Build it as [`humanizer/PROVENANCE.md`](../humanizer/PROVENANCE.md) says, one page per defect. Its title is the gap to the standard in his words, « Archipel : le plateau fait 700 pixels de haut pendant un échange, au lieu de 824 », and never a story.
 
-It follows the sections of [`dantotsu/_template.md`](../../../docs/dantotsus/_template.md), one tab each, and each tab answers the one before it.
+It follows the sections of [`dantotsu/_template.md`](../../../docs/dantotsus/_template.md), one tab each, and each tab answers the one before it. The tabs inside *Correction* and *Éradication* keep the names below, on every page.
 
 | Tab | What it holds |
 | --- | --- |
 | Problème | What he saw beside what he should have seen, replayed on the real screen, with the difference marked. His own words when he reported it |
 | Cause | The causal chain, each node in screen words with what was measured, down to the faulty line and then past it, to the work condition that made its author write it. It ends on the root cause, one sentence: « il croyait …, en fait … », with something to press that shows it |
-| Correction | The one node of the chain that changed, before and after, and the replay that shows the defect gone |
-| Éradication | The code that makes the defect impossible to write, shown on the page as the few lines that hold it, before and after, each with one sentence that says what it does in the application. Then the defect planted again, and what refused it |
+| Correction | **Le diff**: the lines of the pull request, copied. **La preuve**: the same screen replayed on the live version and on the branch, both pictures, and a table of what was measured on each |
+| Éradication | **Le code**: the few lines that make the defect impossible to write, with their file and who calls them. **Défaut replanté**: the diff that plants it, the command run and its exact answer, then the same without it. **Alternatives**: one row per option tested, with its code, its link and the figure measured. **Limites**: each case it lets through, by its constant or its CSS |
 
-The tab opens on the options compared, those seen elsewhere with their link and ours, each with what the test gave.
+Every sentence there holds code, a measure or a limit. Read each « parce que » of *Cause* aloud: the node below must cause the one above, on one screen, with one set of figures.
 
 An eradication is code that ships with the kaizen: a type, a single function every path goes through, a constraint of the database, a size taken from its box. A lint rule or a test guards it and never stands alone in that tab. A question to ask in the spec, a step in a skill, a line in a document or anything someone must remember is a wish, so it never appears in that tab. When it is worth keeping, *Correction* says it, and it ships in its skill. Read the code after the fix before you claim it: the path that let the defect through is often still there.
 

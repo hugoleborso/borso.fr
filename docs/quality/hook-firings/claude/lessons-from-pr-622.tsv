@@ -125,3 +125,5 @@
 2026-12-28	screens-shown	block	1
 2026-12-28	notification-gets-no-reply	context	3
 2026-12-28	gh-pr-create	refuse	1
+2026-12-28	agent-work-folder	acted	1
+2026-12-28	no-discarding-reset	refuse	2

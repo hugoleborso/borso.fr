@@ -28,20 +28,25 @@ Nobody reported it. CI named it on the first run of PR #622: `covered: text "10/
 
 ## Causal chain
 
-- The score touches « +70 », because it is wider than its column. ACTUAL 101 px in 88 or 90, EXPECTED at most 88
-  - `a3d85571a`, 22 December 02:20, writes the line. In the font of that hour the score is 84.7 px wide in 88. **It fits**, with 3 px to spare
+Two paths lead to it, one per screen. Each line is caused by the one under it.
+
+**A phone on its side, 667 x 375**
+
+- The score leaves its column. ACTUAL 101 px, EXPECTED at most 90
+  - The column went from 163 to 90 px and the size of the score did not follow. ACTUAL 36 px, EXPECTED at most 32. ❌ `b0fdb01e1`, 26 December, sets this screen in two parts, `sideways:grid-cols-[2fr_3fr]`, and never touches `TrainingFigure.tsx`
+    - The size is written by hand, and nothing ties it to the column (Machine)
 
     ```tsx
-    <dd className="text-4xl font-heading …">{value}</dd> // 36 px, true that day only
+    <dd className="text-4xl font-heading …">{value}</dd> // 36 px, whatever the column
     ```
 
-  - The letters widen. `20f09637b`, 77 minutes later, gives the heading Caprasimo, and « 10/10 » goes from 84.7 to 100.9 px. The commit never touches `TrainingFigure.tsx`
-    - The font is a token, the size a class in another file, the column a class in a third. ❌ None refers to the two others (Machine)
-    - The spec of that day validates at 375 x 812 alone, so 320 px was nobody's screen (Material)
-  - The column narrows. `b0fdb01e1`, 26 December, sets a phone on its side in two parts, `sideways:grid-cols-[2fr_3fr]`, and the column of the figure falls to 90 px
-    - It answered rows about height and paid in width (Material)
-  - PR #622 (`cc712c2d7`) moves the columns again, only up to 360 px wide
-    - The walk had named the contact with the neighbour, not 101 px in 88, so its author read a lack of room. Inferred from the message and the diff
+**A small phone, 320 x 568, before PR #622**
+
+- The score leaves its column. ACTUAL 101 px, EXPECTED at most 88
+  - The font became wider and the size of the score did not follow. ACTUAL 36 px, EXPECTED at most 31. ❌ `20f09637b` gives the heading Caprasimo 77 minutes after `a3d85571a` writes the line, and « 10/10 » goes from 84.7 to 100.9 px. It never touches `TrainingFigure.tsx`
+    - The same size written by hand, and nothing ties it to the font (Machine)
+
+PR #622 (`cc712c2d7`) then moved the columns up to 360 px wide only, so the first path stayed online.
 
 - Trigger: the call of `keepLargeTextInItsBox` taken out of `apps/borsouvertures/site/src/main.tsx`, then `pnpm screens borsouvertures --only '^words, perfect summary$'`, which shows the row at 667 x 375. The row at 320 needs the merge before PR #622 too
 
@@ -75,6 +80,14 @@ Each ran in Chromium on « 10/10 », « 100/100 », « +1 270 » and « 1 234 56
 ## Countermeasure
 
 `TrainingFigure.tsx` is back to its first line, `text-4xl`, with nothing added. `keepLargeTextInItsBox` holds it, and the special columns of PR #622 are gone. At 320 px the scale of `type-scale.css` already brings the score to 30.7 px, which fits, and the script does the rest sideways. The walk of the summary is clean on the six sizes.
+
+Replayed on 28 December on `main` and on the branch, at 667 x 375:
+
+| | `main` | Branch |
+| --- | --- | --- |
+| Width of the score | 100.9 px | 89.6 px |
+| Width of its column | 89.6 px | 89.6 px |
+| Room before « +70 » | 0.7 px | 12 px |
 
 ## Eradication
 
