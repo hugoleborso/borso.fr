@@ -60,11 +60,21 @@ describe('check-tailwind-classes-generate', () => {
     'max-[374px]:text-[13px]',
     '[@media(width<375px)]:text-title',
     'min-[375px]:text-title',
+    'max-[400px]:text-title',
+    'narrow:[font:700_15px_serif]',
   ])('refuses %s, a size of letters kept for a narrow phone', (name) => {
     const source = `const a = clsx('flex', { "${name}": isLong });`;
     const { status, output } = judge({ 'src/a.tsx': source });
     expect(output).toContain(`src/a.tsx: ${name} keeps a size of letters for a narrow phone`);
     expect(status).toBe(1);
+  });
+
+  it('reads a template literal in any place, but for a word cut by a value and a drawing', () => {
+    const look = '{ plain: `${BASE} narrow:text-title gap-${step}` }';
+    const drawing = '`<path fill="none" stroke-width="5" />`';
+    const { output } = judge({ 'src/a.tsx': `const look = ${look};\nconst drawing = ${drawing};` });
+    expect(output).toContain('narrow:text-title keeps');
+    expect(output).not.toContain('no working rule');
   });
 
   it('refuses it in a page too', () => {
@@ -75,7 +85,7 @@ describe('check-tailwind-classes-generate', () => {
 
   it('lets through classes that generate, plain words, and a marker another class selects', () => {
     const page =
-      '<p class="gap-in [.gap-in_&]:hidden sideways:hidden gap-1.25 narrow:text-ink narrow:gap-1.25 @max-[18rem]:text-title min-[40rem]:text-title"></p>';
+      '<p class="gap-in [.gap-in_&]:hidden sideways:hidden gap-1.25 narrow:text-ink narrow:gap-1.25 @max-[18rem]:text-title max-[401px]:text-title min-[40rem]:text-title"></p>';
     expect(
       judge({
         'index.html': page,

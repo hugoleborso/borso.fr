@@ -14,12 +14,15 @@ const MEDIA_WIDTH = /@media[^{]*?width\s*[:<>=]+\s*([\d.]+)(px|r?em)/gu;
 interface SyntaxNode {
   readonly type: string;
   readonly value?: unknown;
+  readonly quasis?: readonly { readonly value: { readonly cooked: string } }[];
 }
 
 const SILENT = 'writes no working rule. Use a value or a variant that exists.';
 const PHONE_SIZE =
   'keeps a size of letters for a narrow phone. Write one for every screen, such as type-26 or min(15px, 4vw).';
 
+const MARKUP = /<[a-z]/u;
+const INTERPOLATED = '\0';
 const splitClasses = (value: string) => value.split(/\s+/u).filter(Boolean);
 
 function listClasses(path: string): string[] {
@@ -36,14 +39,19 @@ function listClasses(path: string): string[] {
   visitors['Program']?.(program);
   forEachDescendant(program, (node: SyntaxNode) => {
     visitors[node.type]?.(node);
-    const words = typeof node.value === 'string' ? splitClasses(node.value) : [];
+    const text =
+      node.quasis?.map(({ value }) => value.cooked).join(INTERPOLATED) ??
+      (typeof node.value === 'string' ? node.value : '');
+    const words = MARKUP.test(text)
+      ? []
+      : splitClasses(text).filter((word) => !word.includes(INTERPOLATED));
     if (words.length > 1 || words[0]?.includes(':') === true) classes.push(...words);
   });
   return classes;
 }
 
 function hasSizeForPhone(css: string): boolean {
-  if (!css.includes('font-size:')) return false;
+  if (!/\bfont(?:-size)?:/u.test(css)) return false;
   return [...css.matchAll(MEDIA_WIDTH)].some(
     ([, amount, unit]) => Number(amount) * (unit === 'px' ? 1 : 16) <= WIDEST_PHONE_BOUND,
   );
