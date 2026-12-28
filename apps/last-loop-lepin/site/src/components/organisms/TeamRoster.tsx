@@ -18,7 +18,7 @@ const WAIVER_CHIP_CLASS_BY_STATE = {
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: 'short:text-[13px]',
-  long: 'text-[11px] leading-[1.1]',
+  long: 'text-[11px]',
 };
 
 interface TeamRosterProps {
@@ -90,7 +90,7 @@ export function TeamRoster({ team, bibLabel, origin }: TeamRosterProps) {
             </li>
           ))}
         </ul>
-        <p className="m-0 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-sky px-3 py-2 short:py-1 font-mono text-[12px] uppercase">
+        <p className="m-0 flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-line bg-sky px-3 py-2 short:py-px font-mono text-[12px] uppercase">
           <span>
             {t('team.completeness', {
               signed: team.completeness.signedCount,

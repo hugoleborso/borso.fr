@@ -20,7 +20,7 @@
   --size-touch-target-floor: 44px;
 
   --font-display: 'Big Shoulders', 'Arial Narrow', system-ui, sans-serif;
-  --leading-capitals: 1.16;
+  --leading-capitals: calc(1.2em + 1px);
   --font-body: 'Instrument Sans', system-ui, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, monospace;
   --font-serif: 'Fraunces', Georgia, serif;
