@@ -244,6 +244,10 @@ describe('scanLayout', () => {
       `<ul style="height:200px;overflow-y:auto">${rows(20, 50)}</ul>`,
     ],
     [
+      'a message hung from an anchor of no width',
+      '<div style="display:flex"><span style="display:block;width:0"><p style="width:200px">It did not work</p></span></div>',
+    ],
+    [
       'a text shortened with an ellipsis',
       '<p style="width:60px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis">Anticonstitutionnellement</p>',
     ],

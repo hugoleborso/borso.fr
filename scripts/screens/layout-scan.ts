@@ -306,6 +306,7 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
       if (style.display === 'contents') continue;
       if (style.overflowX !== 'visible' || box === document.body) return;
       const { left, right, width } = box.getBoundingClientRect();
+      if (width <= 1) return;
       const [pulledLeft = 0, pulledRight = 0] = pulled;
       if (Math.max(ink.right - right - pulledRight, left - pulledLeft - ink.left) > ROUNDING_PX) {
         report('wider than its box', name, `${px(widthOf(ink))} px in a box of ${px(width)} px`);

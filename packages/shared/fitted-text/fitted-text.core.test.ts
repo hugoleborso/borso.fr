@@ -75,7 +75,7 @@ describe('isLargeText', () => {
 describe('computeShare', () => {
   it.each([
     ['a text inside', { left: 0, right: 80 }, [{ left: 0, right: 88 }], 1],
-    ['half a pixel outside', { left: 0, right: 88.5 }, [{ left: 0, right: 88 }], 1],
+    ['one pixel outside', { left: 0, right: 89 }, [{ left: 0, right: 88 }], 1],
     ['a box hidden for the eye', { left: 0, right: 80 }, [{ left: 0, right: 1 }], 1],
     [
       'a box hidden around another',

@@ -1,6 +1,7 @@
 import {
   computeShare,
   countHolders,
+  type FittedSize,
   type Holder,
   isHidden,
   isInlineDisplay,
@@ -74,7 +75,7 @@ function listLargeTexts(root: Element): readonly HTMLElement[] {
 // @FollowsBlueprint helper-module
 export function keepLargeTextInItsBox(): void {
   const boxesOf = new Map<HTMLElement, readonly Element[]>();
-  const shareOf = new Map<HTMLElement, number>();
+  const written = new Map<HTMLElement, FittedSize>();
   const frame = { id: 0 };
 
   function shrinkOnce(elements: readonly HTMLElement[]): readonly HTMLElement[] {
@@ -87,17 +88,20 @@ export function keepLargeTextInItsBox(): void {
       })
       .filter(({ share, isCut }) => share < 1 && !isCut);
     for (const { element, share, fontSize } of tight) {
-      const fitted = shrink(fontSize, shareOf.get(element) ?? 1, share);
-      shareOf.set(element, fitted.share);
+      const fitted = shrink(fontSize, written.get(element)?.share ?? 1, share);
+      written.set(element, fitted);
       element.style.fontSize = fitted.fontSize;
     }
     return tight.map(({ element }) => element);
   }
 
   function fit(elements: readonly HTMLElement[]): void {
-    const grown = elements.filter((element) => shareOf.delete(element));
-    for (const element of grown) element.style.fontSize = '';
-    Array.from({ length: PASSES }).reduce<readonly HTMLElement[]>(shrinkOnce, elements);
+    const own = elements.filter((element) =>
+      ['', written.get(element)?.fontSize].includes(element.style.fontSize),
+    );
+    for (const element of elements) written.delete(element);
+    for (const { style } of own) style.fontSize = '';
+    Array.from({ length: PASSES }).reduce<readonly HTMLElement[]>(shrinkOnce, own);
   }
 
   function fitAllSoon(): void {

@@ -75,7 +75,7 @@ export function BarsList({ bars, statusLabel, onSelect, onRemove }: BarsListProp
             <RecordNameWithFact
               name={row.original.city ?? ''}
               fact={formatCapacity(row.original.capacity)}
-              className="md:hidden text-meta font-mono text-ink-soft low-phone:max-w-full"
+              className="md:hidden text-meta font-mono text-ink-soft max-w-full"
             />
             <RecordName
               name={joinSummaryItems([row.original.ownerName, row.original.moodLabel])}

@@ -137,6 +137,16 @@ describe('keepLargeTextInItsBox', () => {
     expect((await measure()).size).toBeGreaterThan(12);
   });
 
+  it('never takes back a size the page writes later', async () => {
+    await open('<div style="width:90px"><dd>1234567</dd></div>');
+    await change("document.querySelector('dd').style.fontSize = '20px'");
+    await change("document.querySelector('dd').className = 'next'");
+    expect((await measure()).size).toBe(20);
+    await change("document.querySelector('dd').style.fontSize = ''");
+    await change("document.querySelector('dd').className = 'last'");
+    expect(await measure()).toMatchObject({ over: 0 });
+  });
+
   it('waits for the end of a slide before it judges the row', async () => {
     const slide = '<style>@keyframes in{from{transform:translateX(200px)}}</style>';
     const row = '<div style="display:flex;width:300px"><dd style="animation:in .2s">123</dd></div>';

@@ -230,9 +230,7 @@ const TRAINING_SCREENS: readonly WalkedScreen[] = [
       playThrough('Analyser', false),
       button('Analyser'),
     ],
-    {
-      shows: 'role=heading[name="Analyse"]',
-    },
+    { shows: 'role=heading[name="Analyse"]' },
   ),
   screen(
     'strategy, explanation',
@@ -251,18 +249,13 @@ const TRAINING_SCREENS: readonly WalkedScreen[] = [
   screen(
     'words, perfect summary',
     [TRAIN, COUNTED_UUIDS, skillTile('Lexique'), playThrough('Encore', true)],
-    {
-      shows: button('Encore'),
-    },
+    { shows: button('Encore') },
   ),
   screen(
     'words, goal reached',
     [TRAIN, COUNTED_UUIDS, skillTile('Lexique'), playThrough('Continuer', true)],
     {
-      answers: events({
-        ...BIG_DAY,
-        events: BIG_DAY.events.slice(0, 9),
-      }),
+      answers: events({ ...BIG_DAY, events: BIG_DAY.events.slice(0, 9) }),
       shows: button('Continuer'),
     },
   ),
@@ -274,9 +267,7 @@ const TRAINING_SCREENS: readonly WalkedScreen[] = [
   screen(
     'my games training, nothing to replay',
     [TRAIN, skillTile('Mes parties'), until('Rien à travailler')],
-    {
-      shows: button('Retour'),
-    },
+    { shows: button('Retour') },
   ),
   screen(
     'my games training',
@@ -295,10 +286,7 @@ const TRAINING_SCREENS: readonly WalkedScreen[] = [
       skillTile('Problèmes'),
       until('Réessayer'),
     ],
-    {
-      isFailed: true,
-      shows: 'role=alert',
-    },
+    { isFailed: true, shows: 'role=alert' },
   ),
 ];
 
@@ -317,10 +305,7 @@ const DECK_SCREENS: readonly WalkedScreen[] = [
     data: WITH_AND_WITHOUT,
     sheets: [state('decks', PANEL, tab('Decks'))],
   }),
-  screen('decks, nothing left', DECKS, {
-    answers: events(NO_EVENTS),
-    device: EVERY_CARD_SEEN,
-  }),
+  screen('decks, nothing left', DECKS, { answers: events(NO_EVENTS), device: EVERY_CARD_SEEN }),
   screen('decks, my lines', DECK_LIST, {
     answers: { 'GET /api/deck-line-events': () => MY_LINES },
     data: ['usual', 'extreme'],
@@ -545,10 +530,7 @@ const GAMES_SCREENS: readonly WalkedScreen[] = [
   screen(
     'games, analysis failed',
     [...withGames(UNANALYSED), GAMES, BROKEN_ENGINE, buttonLike('^Analyser')],
-    {
-      device: IMPORTED,
-      shows: "text=L'analyse a échoué",
-    },
+    { device: IMPORTED, shows: "text=L'analyse a échoué" },
   ),
   gamePage('to replay', ANALYSED, 0, [
     state('first blunder', button('Coup suivant'), blunderJump),

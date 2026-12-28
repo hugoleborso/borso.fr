@@ -1,6 +1,6 @@
 const LEAST_LARGE_PX = 17;
 const LEAST_SHARE = 0.5;
-const ROUNDING_PX = 0.5;
+const ROUNDING_PX = 1;
 const HUNDREDTHS = 100;
 const HIDDEN_PX = 1;
 
