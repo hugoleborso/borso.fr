@@ -57,7 +57,7 @@ function PaidTicket({ editionYear, amount }: PaidTicketProps) {
   return (
     <div className="flex border-2 border-ink bg-card" data-testid="paid-ticket">
       <div className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3">
-        <span className="font-display type-28 font-black uppercase leading-[0.92]">
+        <span className="font-display type-28 font-black uppercase leading-[1.05]">
           {t('account.registration.paid-edition', { year: editionYear })}
         </span>
         <span className="font-mono text-[12px] uppercase tabular-nums">

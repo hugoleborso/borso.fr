@@ -86,7 +86,7 @@ function PunchTicket({ runner, loopIndex }: PunchTicketProps) {
   return (
     <div className="flex border-2 border-ink bg-card">
       <div className="flex min-w-0 flex-1 flex-col px-4 py-3">
-        <span className="font-display type-56 sideways:type-34 font-black uppercase leading-[0.92]">
+        <span className="font-display type-56 sideways:type-34 font-black uppercase leading-[1.05]">
           {t('self-punch.ticket-loop', { loop: loopIndex })}
         </span>
         <span
@@ -99,7 +99,7 @@ function PunchTicket({ runner, loopIndex }: PunchTicketProps) {
         </span>
       </div>
       <div className="flex w-20 shrink-0 flex-col items-center justify-center gap-0.5 border-l-2 border-dashed border-ink bg-forest text-paper">
-        <span className="font-display type-30 font-black uppercase leading-[0.92]">
+        <span className="font-display type-30 font-black uppercase leading-[1.05]">
           {initialsAvatar(runner.runner.displayName).initials}
         </span>
         {listPresent(runner.runner.bib).map((bib) => (
