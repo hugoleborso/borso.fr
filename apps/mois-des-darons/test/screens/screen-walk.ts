@@ -130,7 +130,7 @@ const picture = (width: number, height: number): WalkStep => ({
 
 const pickFile = (selector: string, width: number, height: number): WalkStep => ({
   on: selector,
-  run: `async (input) => { const canvas = document.createElement('canvas'); canvas.width = ${String(width)}; canvas.height = ${String(height)}; canvas.getContext('2d').fillRect(0, 0, ${String(width)}, ${String(height)}); const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg')); const transfer = new DataTransfer(); transfer.items.add(new File([blob], 'photo.jpg', { type: 'image/jpeg' })); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); }`,
+  run: `(async () => { const canvas = document.createElement('canvas'); canvas.width = ${String(width)}; canvas.height = ${String(height)}; canvas.getContext('2d').fillRect(0, 0, ${String(width)}, ${String(height)}); const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg')); const input = document.querySelector('${selector}'); const transfer = new DataTransfer(); transfer.items.add(new File([blob], 'photo.jpg', { type: 'image/jpeg' })); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`,
 });
 
 const AS_IPHONE: WalkStep = {
