@@ -105,6 +105,11 @@ const standings = (
     mostRecentCorrectionAt,
   }),
 });
+const TIED = standings({
+  ...STANDINGS,
+  ranked: RANKED.map((entry) => ({ ...entry, rank: 'ex-aequo' })),
+});
+const IN_ENGLISH = button('Passer le site en anglais');
 const team = (memberCount: number): Answers => ({
   'GET /api/teams/:code': (): Answer<Api['teams'][':code']['$get']> => ({
     team: buildTeam(memberCount),
@@ -352,6 +357,13 @@ const LIVE_SCREENS: readonly WalkedScreen[] = [
     sheets: [dialogOf('follow', button('Suivre un coureur'))],
   },
   {
+    name: 'live, runners tied, in English',
+    address: '/',
+    now: RACING,
+    answers: TIED,
+    steps: [IN_ENGLISH, tab('live', 'list')],
+  },
+  {
     name: 'live, relays',
     address: '/',
     now: RACING,
@@ -406,120 +418,78 @@ const RELAY_CHOICE = buttonLike('^Relais');
 const TEAM_NAME_FIELD: WalkStep = { field: '#shotgun-team-name', text: 'Les Marmottes' };
 const EMPTY_PROFILE: Answers = { 'GET /api/me/profile': () => ({ profile: null }) };
 
+const shotgun = (name: string, rest: Partial<WalkedScreen>): WalkedScreen => ({
+  name: `shotgun, ${name}`,
+  address: '/shotgun',
+  now: OPENED,
+  ...rest,
+});
+
 const SHOTGUN_SCREENS: readonly WalkedScreen[] = [
-  {
-    name: 'shotgun, no edition',
-    address: '/shotgun',
+  shotgun('no edition', {
     answers: currentEdition(null),
     data: ['usual'],
-  },
-  {
-    name: 'shotgun, before opening',
-    address: '/shotgun',
+  }),
+  shotgun('before opening', {
     now: BEFORE_OPENING,
     answers: openShotgun(),
-  },
-  {
-    name: 'shotgun, visitor',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('visitor', {
     answers: openShotgun(),
-  },
-  {
-    name: 'shotgun, visitor relay',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('visitor relay', {
     answers: openShotgun(),
     steps: [RELAY_CHOICE],
-  },
-  {
-    name: 'shotgun, visitor refused',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('visitor refused', {
     answers: openShotgun({
       'POST /api/shotgun-requests': () => refuse(409, { error: 'shotgun-not-open' }),
     }),
     steps: [buttonLike('^Mon dossard')],
-  },
-  {
-    name: 'shotgun, visitor full relay',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('visitor full relay', {
     answers: openShotgun(settings({ relaySeatsLeft: 0 })),
     steps: [RELAY_CHOICE],
-  },
-  {
-    name: 'shotgun, visitor all full',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('visitor all full', {
     answers: openShotgun(settings({ soloSeatsLeft: 0, relaySeatsLeft: 0 })),
-  },
-  {
-    name: 'shotgun, sign-in step',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('sign-in step', {
     answers: openShotgun(),
     steps: [button('Se connecter')],
-  },
-  {
-    name: 'shotgun, signed in',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('signed in', {
     answers: openShotgun(signedIn()),
     steps: [RELAY_CHOICE],
-  },
-  {
-    name: 'shotgun, signed in details',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('signed in details', {
     answers: openShotgun(signedIn()),
     steps: [RELAY_CHOICE, tab('shotgun', 'details'), TEAM_NAME_FIELD],
-  },
-  {
-    name: 'shotgun, signed in without profile',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('signed in without profile', {
     answers: openShotgun({ ...signedIn(), ...EMPTY_PROFILE }),
     data: ['usual'],
-  },
-  {
-    name: 'shotgun, details empty',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('details empty', {
     answers: openShotgun({ ...signedIn(), ...EMPTY_PROFILE }),
     steps: [tab('shotgun', 'details')],
     data: ['usual'],
-  },
-  {
-    name: 'shotgun, already registered',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('already registered', {
     answers: openShotgun(signedIn(HELD)),
-  },
-  {
-    name: 'shotgun, profile to complete',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('profile to complete', {
     answers: openShotgun({ ...signedIn(HELD), ...EMPTY_PROFILE }),
-  },
-  {
-    name: 'shotgun, clicks to claim by visitor',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('clicks to claim by visitor', {
     device: CLICKED,
     answers: openShotgun(LOOKED_UP),
-  },
-  {
-    name: 'shotgun, clicks to claim',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('clicks to claim', {
     device: CLICKED,
     answers: openShotgun({ ...signedIn(), ...LOOKED_UP }),
-  },
-  {
-    name: 'shotgun, claim refused',
-    address: '/shotgun',
-    now: OPENED,
+  }),
+  shotgun('claim refused', {
     device: CLICKED,
     answers: openShotgun({
       ...signedIn(),
@@ -528,15 +498,13 @@ const SHOTGUN_SCREENS: readonly WalkedScreen[] = [
     }),
     steps: [button('Réclamer mon dossard')],
     data: ['usual'],
-  },
-  {
-    name: 'shotgun, clicks expired',
-    address: '/shotgun',
+  }),
+  shotgun('clicks expired', {
     now: '2027-03-02T11:00:00.000Z',
     device: CLICKED,
     answers: openShotgun(LOOKED_UP),
     data: PRESENT,
-  },
+  }),
 ];
 
 const paying = (registration: MyRegistration): Answers => ({
@@ -788,6 +756,13 @@ const ARCHIVE_SCREENS: readonly WalkedScreen[] = [
   },
   { name: 'runner, live', address: `/r/${RUNNER_SLUG}`, now: RACING, device: FOLLOWING },
   { name: 'runner, out', address: `/r/${OUT_SLUG}`, now: RACING },
+  {
+    name: 'runner, out and tied, in English',
+    address: `/r/${OUT_SLUG}`,
+    now: RACING,
+    answers: TIED,
+    steps: [IN_ENGLISH],
+  },
   {
     name: 'runner, archived',
     address: `/r/${ARCHIVE_SLUG}/${RUNNER_SLUG}`,
