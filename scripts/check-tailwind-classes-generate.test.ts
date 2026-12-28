@@ -61,6 +61,7 @@ describe('check-tailwind-classes-generate', () => {
     '[@media(width<375px)]:text-title',
     'min-[375px]:text-title',
     'max-[400px]:text-title',
+    '[@media(375px>width)]:text-title',
     'narrow:[font:700_15px_serif]',
   ])('refuses %s, a size of letters kept for a narrow phone', (name) => {
     const source = `const a = clsx('flex', { "${name}": isLong });`;

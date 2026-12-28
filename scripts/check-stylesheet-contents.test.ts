@@ -76,7 +76,10 @@ describe('check-stylesheet-contents', () => {
     ['the style of a page', 'mom.html', '<style>h1 { font-size: 3em; }</style>'],
     ['a calculation of a page', 'mom.html', '<style>h1 { font-size: calc(40px); }</style>'],
     ['a floor of a page', 'mom.html', '<style>h1 { font-size: max(40px, 9vw); }</style>'],
-    ['the short form of a page', 'mom.html', '<style>h1 { font: 700 40px/1 serif; }</style>'],
+    ['the short form of a page', 'mom.html', '<style>h1 { font:700 40px/1 serif; }</style>'],
+    ['the short form alone', 'mom.html', '<style>h1 { font: 2rem serif; }</style>'],
+    ['the short form in a class', 'a.tsx', '<b className="[font:700_40px_serif]" />'],
+    ['a floor in a class', 'a.tsx', '<b className="text-[max(40px,9vw)]" />'],
     ['a style of its own', 'mom.html', '<p style="font-size: 40px">Hi</p>'],
     ['a page of markup', 'index.html', '<a class="text-[22px]">Art</a>'],
   ])('refuses a large fixed text in %s', (_case, name, text) => {

@@ -9,7 +9,8 @@ const ROOT = resolve(import.meta.dirname, '..');
 const NOT_SHIPPED = /(?:^|\/)(?:node_modules|dist|coverage)\/|\.test(?:-utils)?\./u;
 const HTML_CLASSES = /class="([^"]*)"/gu;
 const WIDEST_PHONE_BOUND = 400;
-const MEDIA_WIDTH = /@media[^{]*?width\s*[:<>=]+\s*([\d.]+)(px|r?em)/gu;
+const MEDIA_WIDTH =
+  /@media[^{]*?(?:width\s*[:<>=]+\s*|(?=[\d.]+[a-z]+\s*[<>=]+\s*width))([\d.]+)(px|r?em)/gu;
 const SILENT = 'writes no working rule. Use a value or a variant that exists.';
 const PHONE_SIZE =
   'keeps a size of letters for a narrow phone. Write one for every screen, such as type-26 or min(15px, 4vw).';
