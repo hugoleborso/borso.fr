@@ -26,7 +26,7 @@ In Borsouvertures the score « 10/10 » was 101 px wide in a column of 88. It fi
 
 - `+` A new font, a new grid or a longer text no longer breaks a large text.
 - `+` The author of a screen writes the size of the design and nothing else.
-- `-` About 250 lines of our own to maintain, which run on every page.
+- `-` About 300 lines of our own to maintain, which run on every page.
 - `-` Nobody ships this on every text of a page. Shopify does it on one component and WordPress on one option of a block, so the odd cases are ours to find.
 - `~` `text-fit` of CSS replaces it the day the oldest Safari supported has it.
 
@@ -40,6 +40,7 @@ In Borsouvertures the score « 10/10 » was 101 px wide in a column of 88. It fi
   - Holds in every case tried, in Chromium and in Safari 26.2 on an iPhone simulator.
   - Three texts of the nine walks change size, the three that stuck out.
 - **Costs:**
+  - One change of the page costs about 0.5 ms on a page of 200 large texts, measured in Chromium on 28 December 2026.
   - The limits listed in the dantotsu, such as half of the size and the height.
 - **Rationale:** It passes the four criteria.
 
@@ -49,7 +50,7 @@ In Borsouvertures the score « 10/10 » was 101 px wide in a column of 88. It fi
 - **Summary:** The most used library for it, 302,262 downloads a week, MIT, version 2.4.3 of 17 December 2026.
 - **Strengths:** Maintained, with no code of ours to measure.
 - **Costs:** One call per text, written by hand.
-- **Rejection rationale:** It fails when the box narrows alone, in the run of 28 December, since it listens to the window. `textfit`, `react-textfit` and `react-fitty` had their last release in 2022, so they fail the threshold of standard 13. `@chenglou/pretext`, 2,261,351 downloads a week, measures a text and never reads its box, so the part to write stays the same.
+- **Rejection rationale:** It fails when the box narrows alone, in the run of 28 December, since it listens to the window. `textfit`, `react-textfit` and `react-fitty` had their last release in 2019, 2020 and 2021, so they fail the threshold of standard 13. `@chenglou/pretext`, 2,261,351 downloads a week, measures a text and never reads its box, so the part to write stays the same.
 
 ### Option C — `text-fit` of CSS (rejected)
 

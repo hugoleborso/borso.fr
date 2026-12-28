@@ -7,6 +7,7 @@ import {
   isInlineDisplay,
   isLargeText,
   isMoved,
+  isPushing,
   isTilted,
   joinSpans,
   layRooms,
@@ -39,6 +40,22 @@ describe('countHolders', () => {
     ['none out of nothing', [], 0],
   ])('counts %s', (_case, holders, count) => {
     expect(countHolders(holders)).toBe(count);
+  });
+});
+
+describe('isPushing', () => {
+  it.each([
+    ['the block of the text', 'block', 'row', undefined, true],
+    ['a row', 'flex', 'row', 'block', true],
+    ['a row in a line', 'inline-flex', 'row', 'block', true],
+    ['a grid', 'grid', 'row', 'block', true],
+    ['a grid in a line', 'inline-grid', 'row', 'block', true],
+    ['a block that holds a line', 'block', 'row', 'inline-block', true],
+    ['a column', 'flex', 'column', 'block', false],
+    ['a column in reverse', 'flex', 'column-reverse', 'block', false],
+    ['a block that holds a block', 'block', 'row', 'block', false],
+  ])('reads %s', (_case, display, flexDirection, innerDisplay, isPushed) => {
+    expect(isPushing({ display, flexDirection }, innerDisplay)).toBe(isPushed);
   });
 });
 

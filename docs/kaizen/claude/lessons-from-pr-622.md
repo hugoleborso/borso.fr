@@ -49,3 +49,6 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-28 20:28] `hook:agent-work-folder` a validator brief names no work folder of its own (where: Agent)
 - [2026-12-28 21:19] `technical-validator` it printed nothing and exited 1 on d04f5a5b6 and on 92747ce28, while the brief said pre-push had just passed (where: scripts/pre-push-passed.sh 0df5ac81fb0860b9e733c5e4debd3de2f0a846ae)
 - [2026-12-28 21:19] `technical-validator` one whole walk took 508, 682 and 971 s, and the branch moved while they ran (where: pnpm screens borsouvertures, archipel and pragma)
+- [2026-12-28 21:35] `visual-validator` the brief asks for the four looks of Borsouvertures, and the application has one look and four coach characters (where: apps/borsouvertures/site/src/theme)
+- [2026-12-28 21:35] `visual-validator` the walk stopped on a missing site/public/decks.json, and pnpm run build wrote it (where: pnpm exec vite build, apps/borsouvertures)
+- [2026-12-28 22:04] `technical-validator` the load stayed between 19 and 29 on 4 cores for 40 minutes, so no idle moment came to time the script (where: cat /proc/loadavg during the review of 22:00)

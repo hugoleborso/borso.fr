@@ -84,8 +84,7 @@ It stops at these limits, and `pnpm screens` names what passes them:
 
 - half of the size, so a text twice too long still leaves its box
 - the height: a text on two lines can leave a box one line high
-- a text placed apart (`absolute`, `fixed`), whose own box grows with it
-- a text whose size changes slowly, by a CSS transition, until the page changes again
+- a text placed apart (`absolute`, `fixed`) is held by its own box alone, which can grow with it
 - a tilted text, which reads wider than its box once turned
 - a text that scrolls sideways, ends in dots, sits in a field or a drawing, or has a size its page computes
 

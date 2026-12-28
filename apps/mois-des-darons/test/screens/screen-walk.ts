@@ -120,6 +120,8 @@ const sheet = (
 ): WalkedSheet => ({ name, steps, ...options });
 
 const refusedRead = (path: string): Answers => ({ [`GET ${path}`]: () => refuse(500) });
+const unreadable = (name: string, address: string, path: string): WalkedScreen =>
+  screen({ name, address, shows: LOAD_FAILED, answers: refusedRead(path), data: ['usual'] });
 
 const type = (field: string, text: string): WalkStep => ({ field, text });
 
@@ -206,13 +208,7 @@ const CONSENT_SCREENS: readonly WalkedScreen[] = [
     shows: 'text=Demande expirée',
     data: ['usual'],
   }),
-  screen({
-    name: 'consent, unreachable',
-    address: CONSENT_ADDRESS,
-    shows: LOAD_FAILED,
-    answers: refusedRead('/api/oauth/consent'),
-    data: ['usual'],
-  }),
+  unreadable('consent, unreachable', CONSENT_ADDRESS, '/api/oauth/consent'),
 ];
 
 const GOAL_SHEET = sheet('goal', [button('Choisir mon objectif')]);
@@ -288,13 +284,7 @@ const STANDINGS_SCREENS: readonly WalkedScreen[] = [
     shows: button('Choisir mon objectif'),
     sheets: [GOAL_SHEET],
   }),
-  screen({
-    name: 'standings, unreadable',
-    address: '/',
-    shows: LOAD_FAILED,
-    answers: refusedRead('/api/standings'),
-    data: ['usual'],
-  }),
+  unreadable('standings, unreadable', '/', '/api/standings'),
 ];
 
 const PROPOSE = 'Proposer une tâche';
@@ -416,13 +406,7 @@ const TASK_SCREENS: readonly WalkedScreen[] = [
     ]),
   ),
   ...TASK_DETAILS,
-  screen({
-    name: 'tasks, unreadable',
-    address: '/?ecran=taches',
-    shows: LOAD_FAILED,
-    answers: refusedRead('/api/tasks'),
-    data: ['usual'],
-  }),
+  unreadable('tasks, unreadable', '/?ecran=taches', '/api/tasks'),
 ];
 
 const DECLARE = '/?ecran=cest-fait';
@@ -432,32 +416,19 @@ const PICK_WIDE = pickFile(ALBUM, 3000, 1000);
 const PICK_TALL = pickFile(ALBUM, 1000, 3000);
 const SUBMIT = 'main button[type=submit]';
 
+const declared = (name: string, shows: string, rest: Partial<Opening> = {}): WalkedScreen =>
+  screen({ name: `declare, ${name}`, address: PICKED, shows, ...rest });
+
 const DECLARE_SCREENS: readonly WalkedScreen[] = [
   screen({ name: 'declare, choice', address: DECLARE, shows: 'main form >> visible=true' }),
-  screen({ name: 'declare, picked', address: PICKED, shows: SUBMIT }),
-  screen({
-    name: 'declare, wide photo',
-    address: PICKED,
-    shows: 'img[alt=Photo]',
-    steps: [PICK_WIDE],
-  }),
-  screen({
-    name: 'declare, tall photo',
-    address: PICKED,
-    shows: 'img[alt=Photo]',
-    steps: [PICK_TALL],
-  }),
-  screen({
-    name: 'declare, refused',
-    address: PICKED,
-    shows: 'role=alert',
+  declared('picked', SUBMIT),
+  declared('wide photo', 'img[alt=Photo]', { steps: [PICK_WIDE] }),
+  declared('tall photo', 'img[alt=Photo]', { steps: [PICK_TALL] }),
+  declared('refused', 'role=alert', {
     steps: [SUBMIT],
     answers: { 'POST /api/successes': () => refuse(409, { error: 'limit-reached' }) },
   }),
-  screen({
-    name: 'declare, refused with a photo',
-    address: PICKED,
-    shows: 'role=alert',
+  declared('refused with a photo', 'role=alert', {
     steps: [PICK_TALL, SUBMIT, AFTER_RETRY],
     answers: { 'POST /api/photos/sign': () => refuse(500) },
   }),
@@ -487,13 +458,7 @@ const DECLARE_SCREENS: readonly WalkedScreen[] = [
     shows: button('Voir le palmarès'),
     data: ['usual'],
   }),
-  screen({
-    name: 'declare, unreadable',
-    address: DECLARE,
-    shows: LOAD_FAILED,
-    answers: refusedRead('/api/successes'),
-    data: ['usual'],
-  }),
+  unreadable('declare, unreadable', DECLARE, '/api/successes'),
 ];
 
 const FEED = '/?ecran=fil';
@@ -559,13 +524,7 @@ const FEED_SCREENS: readonly WalkedScreen[] = [
       'POST /api/successes/:id/refusal': () => refuse(409, { error: 'success-already-refused' }),
     },
   ),
-  screen({
-    name: 'feed, unreadable',
-    address: FEED,
-    shows: LOAD_FAILED,
-    answers: refusedRead('/api/successes'),
-    data: ['usual'],
-  }),
+  unreadable('feed, unreadable', FEED, '/api/successes'),
 ];
 
 const ME_ADDRESS = '/?ecran=moi';
@@ -592,71 +551,40 @@ const teamSheets = (row: string, data: readonly ScreenData[]): readonly WalkedSh
   }),
 ];
 
+const mine = (name: string, shows: string, rest: Partial<Opening> = {}): WalkedScreen =>
+  screen({ name: `me, ${name}`, address: ME_ADDRESS, shows, ...rest });
+
 const ME_SCREENS: readonly WalkedScreen[] = [
   ...(['before', 'running', 'over'] as const).map((phase) =>
     screen({ name: `me ${phase}`, address: ME_ADDRESS, phase, shows: button('Se déconnecter') }),
   ),
-  screen({
-    name: 'me, member',
-    address: ME_ADDRESS,
-    member: MEMBER_ONLY,
-    shows: button('Se déconnecter'),
-  }),
-  screen({
-    name: 'me, no goal',
-    address: ME_ADDRESS,
+  mine('member', button('Se déconnecter'), { member: MEMBER_ONLY }),
+  mine('no goal', button('Choisir mon objectif'), {
     phase: 'before',
     member: NO_GOAL,
-    shows: button('Choisir mon objectif'),
     sheets: [GOAL_SHEET],
   }),
-  screen({
-    name: 'me, goal change',
-    address: ME_ADDRESS,
+  mine('goal change', buttonLike('Changer mon objectif'), {
     phase: 'before',
-    shows: buttonLike('Changer mon objectif'),
     sheets: [sheet('goal', [buttonLike('Changer mon objectif')])],
   }),
-  screen({
-    name: 'me, wide pseudo',
-    address: ME_ADDRESS,
-    member: WIDE,
-    shows: button('Se déconnecter'),
-    data: ['usual'],
-  }),
-  screen({
-    name: 'me, portrait refused',
-    address: ME_ADDRESS,
-    shows: 'role=alert',
+  mine('wide pseudo', button('Se déconnecter'), { member: WIDE, data: ['usual'] }),
+  mine('portrait refused', 'role=alert', {
     steps: [pickFile(PORTRAIT_INPUT, 1000, 1000), AFTER_RETRY],
     answers: { 'POST /api/photos/sign': () => refuse(500) },
   }),
-  screen({
-    name: 'me, sign out refused',
-    address: ME_ADDRESS,
-    shows: 'role=alert',
+  mine('sign out refused', 'role=alert', {
     steps: [button('Se déconnecter')],
     answers: { 'POST /api/accounts/sign-out': () => refuse(500) },
   }),
-  screen({
-    name: 'me, install for alerts',
-    address: ME_ADDRESS,
-    shows: DIALOG,
-    steps: [AS_IPHONE, 'role=switch'],
-  }),
+  mine('install for alerts', DIALOG, { steps: [AS_IPHONE, 'role=switch'] }),
   screen({
     name: 'team',
     address: TEAM_ADDRESS,
     shows: TEAM_ROW_EXTREME,
     sheets: [...teamSheets(TEAM_ROW, ['usual']), ...teamSheets(TEAM_ROW_EXTREME, ['extreme'])],
   }),
-  screen({
-    name: 'team, unreadable',
-    address: TEAM_ADDRESS,
-    shows: LOAD_FAILED,
-    answers: refusedRead('/api/members'),
-    data: ['usual'],
-  }),
+  unreadable('team, unreadable', TEAM_ADDRESS, '/api/members'),
   screen({
     name: 'assistant',
     address: ASSISTANT,
@@ -683,13 +611,7 @@ const ME_SCREENS: readonly WalkedScreen[] = [
     shows: 'text=Aucun assistant connecté >> visible=true',
     data: EMPTY_ONLY,
   }),
-  screen({
-    name: 'assistant, unreadable',
-    address: ASSISTANT,
-    shows: LOAD_FAILED,
-    answers: refusedRead('/api/assistant-grants'),
-    data: ['usual'],
-  }),
+  unreadable('assistant, unreadable', ASSISTANT, '/api/assistant-grants'),
 ];
 
 const BOARD_LIST = '/?ecran=tableaux';
@@ -762,13 +684,7 @@ const BOARD_SCREENS: readonly WalkedScreen[] = [
     shows: 'text=Aucun tableau',
     data: EMPTY_ONLY,
   }),
-  screen({
-    name: 'boards, unreadable',
-    address: BOARD_LIST,
-    shows: LOAD_FAILED,
-    answers: refusedRead('/api/boards'),
-    data: ['usual'],
-  }),
+  unreadable('boards, unreadable', BOARD_LIST, '/api/boards'),
   ...[SMALL_ID, CHARTS_ID, CROSSED_ID].map((id) =>
     onBoard({ name: id, address: board(id), shows: 'main section >> nth=0' }),
   ),

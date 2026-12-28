@@ -173,10 +173,25 @@ describe('keepLargeTextInItsBox', () => {
     expect(await measure()).toEqual({ size: 36, over: 0 });
   });
 
+  it('holds still a text whose size changes slowly', async () => {
+    await open(
+      '<style>dd{transition:font-size .1s}</style><div style="width:110px"><dd>1234567</dd></div>',
+    );
+    const sizes = await readPage().evaluate(
+      "(async () => { const seen = new Set(); const end = performance.now() + 600; while (performance.now() < end) { await new Promise(requestAnimationFrame); seen.add(getComputedStyle(document.querySelector('dd')).fontSize); } return [...seen]; })()",
+    );
+    expect(sizes).toHaveLength(1);
+    expect(await measure()).toMatchObject({ over: 0 });
+    expect(await readPage().evaluate("document.querySelector('dd').style.transition")).toBe('');
+  });
+
   it('never takes back a size the page writes later', async () => {
     await open('<div style="width:90px"><dd>1234567</dd></div>');
     await change("document.querySelector('dd').style.fontSize = '20px'");
     await change("document.querySelector('dd').className = 'next'");
+    expect((await measure()).size).toBe(20);
+    await change("globalThis.kept = document.querySelector('dd'); kept.remove()");
+    await change("document.querySelector('div').append(kept)");
     expect((await measure()).size).toBe(20);
     await change("document.querySelector('dd').style.fontSize = ''");
     await change("document.querySelector('dd').className = 'last'");
