@@ -52,3 +52,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-28 21:35] `visual-validator` the brief asks for the four looks of Borsouvertures, and the application has one look and four coach characters (where: apps/borsouvertures/site/src/theme)
 - [2026-12-28 21:35] `visual-validator` the walk stopped on a missing site/public/decks.json, and pnpm run build wrote it (where: pnpm exec vite build, apps/borsouvertures)
 - [2026-12-28 22:04] `technical-validator` the load stayed between 19 and 29 on 4 cores for 40 minutes, so no idle moment came to time the script (where: cat /proc/loadavg during the review of 22:00)
+- [2026-12-28 22:13] `visual-validator` did not open on a different screen at each of four runs while other agents loaded the machine (load 17 to 28 on 4 cores), then no defect (where: pnpm screens pragma --only 'gear|/improvements')

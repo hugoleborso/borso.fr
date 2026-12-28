@@ -173,6 +173,20 @@ describe('keepLargeTextInItsBox', () => {
     expect(await measure()).toEqual({ size: 36, over: 0 });
   });
 
+  it('keeps the height of its line, so what is under it stays in place', async () => {
+    const readTop = async () =>
+      await readPage().evaluate("document.querySelector('#under').getBoundingClientRect().top");
+    await open(
+      '<style>dd{height:auto;line-height:1}</style><div style="width:200px"><dd>1234567</dd><p id="under">x</p></div>',
+    );
+    const before = await readTop();
+    await change("document.querySelector('div').style.width = '90px'");
+    expect((await measure()).size).toBeLessThan(36);
+    expect(await readTop()).toBe(before);
+    await change("document.querySelector('div').style.width = '200px'");
+    expect(await readPage().evaluate("document.querySelector('dd').style.lineHeight")).toBe('');
+  });
+
   it('holds still a text whose size changes slowly', async () => {
     await open(
       '<style>dd{transition:font-size .1s}</style><div style="width:110px"><dd>1234567</dd></div>',

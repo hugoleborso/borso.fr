@@ -81,7 +81,7 @@ function listLargeTexts(root: Element): readonly HTMLElement[] {
 // @FollowsBlueprint browser-edge-module
 export function keepLargeTextInItsBox(): void {
   const boxesOf = new Map<HTMLElement, Watched>();
-  const written = new Map<Element, FittedSize>();
+  const written = new Map<Element, FittedSize & { readonly lineBefore: string }>();
   const heldTransitions = new Map<HTMLElement, string>();
   const isOwnSize = (element: Element): boolean =>
     element instanceof HTMLElement &&
@@ -90,11 +90,12 @@ export function keepLargeTextInItsBox(): void {
     element.closest('[style*=font]') !== null &&
     listHolders(element).some((holder) => holder.matches('[style*=font]') && !isOwnSize(holder));
 
-  function writeSize(element: HTMLElement, fontSize: string): void {
+  function writeSize(element: HTMLElement, fontSize: string, lineHeight: string): void {
     const { style } = element;
     heldTransitions.set(element, heldTransitions.get(element) ?? style.transition);
     style.transition = 'none';
     style.fontSize = fontSize;
+    style.lineHeight = lineHeight;
   }
 
   function releaseTransitions(): void {
@@ -116,20 +117,22 @@ export function keepLargeTextInItsBox(): void {
         );
         const share = computeShare(readInk(element), layRooms(holders));
         const isCut = holders.some(({ isCutWithDots }) => isCutWithDots);
-        return { element, share, isCut, fontSize: getComputedStyle(element).fontSize };
+        const { fontSize, lineHeight } = getComputedStyle(element);
+        return { element, share, isCut, fontSize, lineHeight };
       })
       .filter(({ share, isCut }) => share < 1 && !isCut);
-    for (const { element, share, fontSize } of tight) {
+    for (const { element, share, fontSize, lineHeight } of tight) {
       const fitted = shrink(fontSize, written.get(element)?.share ?? 1, share);
-      written.set(element, fitted);
-      writeSize(element, fitted.fontSize);
+      const lineBefore = written.get(element)?.lineBefore ?? element.style.lineHeight;
+      written.set(element, { ...fitted, lineBefore });
+      writeSize(element, fitted.fontSize, lineHeight);
     }
     return tight.map(({ element }) => element);
   }
 
   function giveBack(elements: readonly HTMLElement[]): void {
     const shrunk = elements.filter((text) => written.has(text) && isOwnSize(text));
-    for (const element of shrunk) writeSize(element, '');
+    for (const element of shrunk) writeSize(element, '', written.get(element)?.lineBefore ?? '');
     for (const element of elements) written.delete(element);
   }
 
