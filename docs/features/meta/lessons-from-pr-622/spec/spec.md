@@ -19,7 +19,7 @@ Whoever opens an application on a screen narrower than 375 px, where a line of l
 11. The winner's crown in Skull King's ranking shows whole on every size.
 12. The points of each round in Skull King's table stay inside their cell on every size.
 13. In Last Loop, a birth date (Mes infos) and « Choisir un fichier » (Configuration, Nouvelle édition) stay inside their field on every size.
-14. In Last Loop, the accents of a title in capitals on two lines stay clear of the line above, as in « Boucle 4 validée » and « Équipe complète », or in a page title that holds a typed name.
+14. In Last Loop, the accents of a title, a typed name or an error on two lines stay clear of the line above, in capitals or not, as in « Boucle 4 validée » and « Équipe complète ». A rank stays clear of what follows it, « ex aequo » included.
 
 ## Out of scope
 
