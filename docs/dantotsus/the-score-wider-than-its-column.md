@@ -89,7 +89,7 @@ wider than its box: text "10/10", 101 px in a box of 88 px
 
 **Similar instances:** `pnpm screens` with the new measure on the nine applications, every data and size, without the banner and offline. One other case, in Talos: each date of the week view was 58 px wide in a box of 56, on every screen. Its box is now `w-[7ch]`, seven of its own letters.
 
-Six large texts had a second, smaller size for a narrow phone, so the scale shrank them twice. A first check looked for the pair of sizes, and missed two that were written another way. No application keeps a size of letters for a narrow phone any more, small texts included, and the commit refuses one. That check asks Tailwind for the rule of each class, so it does not depend on how the class is written. The check of the fixed sizes also reads the `<style>` of a page, where two family pages of borso.fr hid three sizes.
+Six large texts had a second, smaller size for a narrow phone, so the scale shrank them twice. A first check looked for the pair of sizes, and missed two that were written another way. No application keeps a size of letters for a narrow phone any more, small texts included, and the commit refuses one. That check asks Tailwind which classes it reads and the rule of each one, as the build does. The check of the fixed sizes also reads the `<style>` of a page, where two family pages of borso.fr hid three sizes.
 
 The measure compared a text with its own box, which grows with it when it is centred. It now compares it with the row as well. That named three more, all at 320 px and all fixed. In Skull King, « +530 » is 41 px wide in a cell of 37 px. In Last Loop, a birth date and the button that picks a file leave their row.
 

@@ -190,7 +190,7 @@ and `lg:` for wider screens. See
   `tokens.css`. It rejects a class that yields no rule, such as `gap-1.125`, and
   one whose rule a browser drops, such as a `not-` variant of a query with two
   conditions. Tailwind reports neither. It also rejects one that sets a size of
-  letters for a narrow phone alone.
+  letters on one side of a width of 400 px or less, in every file Tailwind reads.
 - `reviewer` checks that a size in the page's flow is built on `svh`, never
   `dvh`. `dvh` follows Safari's toolbar, which collapses and expands while the
   page scrolls, so an element in the flow sized on it grows and shrinks under

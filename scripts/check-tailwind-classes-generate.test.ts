@@ -69,12 +69,13 @@ describe('check-tailwind-classes-generate', () => {
     expect(status).toBe(1);
   });
 
-  it('reads a template literal in any place, but for a word cut by a value and a drawing', () => {
-    const look = '{ plain: `${BASE} narrow:text-title gap-${step}` }';
-    const drawing = '`<path fill="none" stroke-width="5" />`';
-    const { output } = judge({ 'src/a.tsx': `const look = ${look};\nconst drawing = ${drawing};` });
-    expect(output).toContain('narrow:text-title keeps');
-    expect(output).not.toContain('no working rule');
+  it.each([
+    ['a key of an object', "{ 'narrow:text-title': isLong }"],
+    ['a template', '{ plain: `${BASE} narrow:text-title gap-${step}` }'],
+    ['markup in a string', '\'<p class="flex narrow:text-title">x</p>\''],
+  ])('reads it in %s, as the build does', (_case, value) => {
+    const { output } = judge({ 'src/a.ts': `export const look = ${value};` });
+    expect(output).toContain('src/a.ts: narrow:text-title keeps');
   });
 
   it('refuses it in a page too', () => {

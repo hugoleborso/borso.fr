@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { join, resolve } from 'node:path';
+import { extname, join, resolve } from 'node:path';
 import { parseSync } from 'oxc-parser';
 import { forEachDescendant } from '../lint-rules/ast-walk.js';
 import { buildClassStringVisitors } from '../lint-rules/class-strings.js';
@@ -10,19 +10,15 @@ const NOT_SHIPPED = /(?:^|\/)(?:node_modules|dist|coverage)\/|\.test(?:-utils)?\
 const HTML_CLASSES = /class="([^"]*)"/gu;
 const WIDEST_PHONE_BOUND = 400;
 const MEDIA_WIDTH = /@media[^{]*?width\s*[:<>=]+\s*([\d.]+)(px|r?em)/gu;
-
-interface SyntaxNode {
-  readonly type: string;
-  readonly value?: unknown;
-  readonly quasis?: readonly { readonly value: { readonly cooked: string } }[];
-}
-
 const SILENT = 'writes no working rule. Use a value or a variant that exists.';
 const PHONE_SIZE =
   'keeps a size of letters for a narrow phone. Write one for every screen, such as type-26 or min(15px, 4vw).';
 
-const MARKUP = /<[a-z]/u;
-const INTERPOLATED = '\0';
+interface SyntaxNode {
+  readonly type: string;
+  readonly value?: unknown;
+}
+
 const splitClasses = (value: string) => value.split(/\s+/u).filter(Boolean);
 
 function listClasses(path: string): string[] {
@@ -39,19 +35,14 @@ function listClasses(path: string): string[] {
   visitors['Program']?.(program);
   forEachDescendant(program, (node: SyntaxNode) => {
     visitors[node.type]?.(node);
-    const text =
-      node.quasis?.map(({ value }) => value.cooked).join(INTERPOLATED) ??
-      (typeof node.value === 'string' ? node.value : '');
-    const words = MARKUP.test(text)
-      ? []
-      : splitClasses(text).filter((word) => !word.includes(INTERPOLATED));
-    if (words.length > 1 || words[0]?.includes(':') === true) classes.push(...words);
+    const words = typeof node.value === 'string' ? splitClasses(node.value) : [];
+    if (words.length > 1) classes.push(...words);
   });
   return classes;
 }
 
-function hasSizeForPhone(css: string): boolean {
-  if (!/\bfont(?:-size)?:/u.test(css)) return false;
+function hasSizeForPhone(css: string | null): boolean {
+  if (css === null || !/\bfont(?:-size)?:/u.test(css)) return false;
   return [...css.matchAll(MEDIA_WIDTH)].some(
     ([, amount, unit]) => Number(amount) * (unit === 'px' ? 1 : 16) <= WIDEST_PHONE_BOUND,
   );
@@ -64,6 +55,7 @@ async function listFaultyClasses(app: string): Promise<string[]> {
   );
   const tailwind = fromVite.resolve('@tailwindcss/node');
   const { __unstable__loadDesignSystem: loadDesignSystem } = await import(tailwind);
+  const { Scanner } = fromVite('@tailwindcss/oxide');
   const { transform } = createRequire(tailwind)('lightningcss');
   const styles = join(site, 'src/styles');
   const system = await loadDesignSystem(readFileSync(join(styles, 'tokens.css'), 'utf8'), {
@@ -85,16 +77,26 @@ async function listFaultyClasses(app: string): Promise<string[]> {
   };
   const isMarker = (name: string) => names.some((other) => other.includes(`.${name}_`));
   const generated: (string | null)[] = system.candidatesToCss(names);
-  return names.flatMap((name, index) => {
+  const phoneSizes = files.flatMap((file) => {
+    const content = readFileSync(file, 'utf8');
+    const read: string[] = new Scanner({}).scanFiles([
+      { content, extension: extname(file).slice(1) },
+    ]);
+    const rules: (string | null)[] = system.candidatesToCss(read);
+    return read
+      .filter((_, index) => hasSizeForPhone(rules[index] ?? null))
+      .map((name) => `${file}: ${name} ${PHONE_SIZE}`);
+  });
+  const silent = names.flatMap((name, index) => {
     const css = generated[index] ?? null;
     const isSilent =
       css === null
         ? isUtility(name) && !isMarker(name)
         : transform({ filename: name, code: Buffer.from(css), errorRecovery: true }).warnings
             .length > 0;
-    const fault = isSilent ? SILENT : css !== null && hasSizeForPhone(css) ? PHONE_SIZE : null;
-    return fault === null ? [] : [`${String(owners.get(name))}: ${name} ${fault}`];
+    return isSilent ? [`${String(owners.get(name))}: ${name} ${SILENT}`] : [];
   });
+  return [...silent, ...phoneSizes];
 }
 
 const named = process.argv.slice(2);
