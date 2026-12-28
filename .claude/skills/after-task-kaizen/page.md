@@ -11,7 +11,7 @@ It follows the sections of [`dantotsu/_template.md`](../../../docs/dantotsus/_te
 | Correction | **Le diff**: the lines of the pull request, copied. **La preuve**: the same screen replayed on the live version and on the branch, both pictures, and a table of what was measured on each |
 | Éradication | **Le code**: the few lines that make the defect impossible to write, with their file and who calls them. **Défaut replanté**: the diff that plants it, the command run and its exact answer, then the same without it. **Alternatives**: one row per option tested, with its code, its link and the figure measured. **Limites**: each case it lets through, by its constant or its CSS |
 
-Every sentence there holds code, a measure or a limit. Read each « parce que » of *Cause* aloud: the node below must cause the one above, on one screen, with one set of figures.
+Every sentence there holds code, a measure or a limit, on one line of a phone when it can. Read each « parce que » of *Cause* aloud: the node below must cause the one above, on one screen, with one set of figures.
 
 An eradication is code that ships with the kaizen: a type, a single function every path goes through, a constraint of the database, a size taken from its box. A lint rule or a test guards it and never stands alone in that tab. A question to ask in the spec, a step in a skill, a line in a document or anything someone must remember is a wish, so it never appears in that tab. When it is worth keeping, *Correction* says it, and it ships in its skill. Read the code after the fix before you claim it: the path that let the defect through is often still there.
 
