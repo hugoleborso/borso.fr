@@ -123,8 +123,8 @@ and `lg:` for wider screens. See
 ## Enforced by
 
 - `check-stylesheet-contents` rejects a fixed size of 20 px or more, in a class
-  such as `text-[26px]` and in a `--text-*` token, and any size kept for a narrow
-  phone.
+  such as `text-[26px]` and in a `--text-*` token, and any size
+  under `narrow:` or `max-[…]:` at a phone's width.
 - `gate:screens` names a text wider than its box, on the six sizes, even when it
   touches nothing.
 - `oxlint:borso/no-component-css-imports` rejects an import of a `.css` file
