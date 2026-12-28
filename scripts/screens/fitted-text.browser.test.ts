@@ -44,6 +44,9 @@ async function measure(selector = 'dd'): Promise<{ readonly size: number; readon
   })()`);
 }
 
+const readLineHeight = async (): Promise<string> =>
+  await readPage().evaluate("getComputedStyle(document.querySelector('dd')).lineHeight");
+
 // @FollowsBlueprint test-artifact-audit
 describe('keepLargeTextInItsBox', () => {
   beforeAll(async () => {
@@ -155,6 +158,34 @@ describe('keepLargeTextInItsBox', () => {
       `const dd = document.querySelector('dd'); const badge = document.querySelector('#badge'); ${leave}`,
     );
     expect(await measure()).toEqual({ size: 36, over: 0 });
+  });
+
+  it.each([
+    [
+      'in a line inside a holder with no box',
+      '<div style="width:200px;white-space:nowrap"><small id="n"></small><span style="display:contents"><dd style="display:inline-block">1234567</dd></span></div>',
+    ],
+    [
+      'beside a floating word',
+      '<div style="width:200px"><small id="n" style="float:left"></small><dd style="white-space:nowrap">1234567</dd></div>',
+    ],
+    [
+      'in a column that wraps',
+      '<div style="width:200px;height:60px;display:flex;flex-flow:column wrap;align-content:start"><small id="n" style="height:50px"></small><dd style="flex:none">1234567</dd></div>',
+    ],
+  ])('fits it when a neighbour grows %s', async (_case, html) => {
+    await open(html);
+    await change("document.querySelector('#n').textContent = '99999'");
+    expect(await measure()).toMatchObject({ over: 0 });
+    expect((await measure()).size).toBeLessThan(36);
+  });
+
+  it('gives its line height back when the page writes a size', async () => {
+    await open('<style>dd{line-height:1.2}</style><div style="width:90px"><dd>1234567</dd></div>');
+    expect(await readLineHeight()).toBe('43.2px');
+    await change("document.querySelector('dd').style.fontSize = '20px'");
+    await change('');
+    expect(await readLineHeight()).toBe('24px');
   });
 
   it('fits a large text that arrives inside one already shrunk', async () => {

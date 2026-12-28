@@ -7,7 +7,6 @@ import {
   isInlineDisplay,
   isLargeText,
   isMoved,
-  isPushing,
   isTilted,
   joinSpans,
   layRooms,
@@ -24,18 +23,18 @@ function listHolders(element: Element): readonly Element[] {
   return parent === null ? [element] : [element, ...listHolders(parent)];
 }
 
-interface Watched {
-  readonly boxes: readonly Element[];
-  readonly rows: readonly Element[];
-}
-
-function readWatched(element: Element): Watched {
+function listBoxes(element: Element): readonly Element[] {
   const holders = listHolders(element);
   const styles = holders.map((holder) => getComputedStyle(holder));
   const isStraight = !styles.some(({ transform, rotate }) => isTilted(transform, rotate));
-  const boxes = holders.slice(0, countHolders(styles)).filter(() => isStraight);
-  const pushing = styles.map((style, index) => isPushing(style, styles[index - 1]?.display));
-  return { boxes, rows: boxes.filter((_box, index) => pushing[index]) };
+  return holders.slice(0, countHolders(styles)).filter(() => isStraight);
+}
+
+function readSpot(element: Element): string {
+  const contents = document.createRange();
+  contents.selectNodeContents(element);
+  const { left, right } = contents.getBoundingClientRect();
+  return `${String(left)} ${String(right)}`;
 }
 
 function readHolder(box: Element): Holder & { readonly isCutWithDots: boolean } {
@@ -78,10 +77,16 @@ function listLargeTexts(root: Element): readonly HTMLElement[] {
     .filter((element) => element.closest(NEVER_FITTED) === null);
 }
 
+interface WrittenSize extends FittedSize {
+  readonly lineHeight: string;
+  readonly lineBefore: string;
+}
+
 // @FollowsBlueprint browser-edge-module
 export function keepLargeTextInItsBox(): void {
-  const boxesOf = new Map<HTMLElement, Watched>();
-  const written = new Map<Element, FittedSize & { readonly lineBefore: string }>();
+  const boxesOf = new Map<HTMLElement, readonly Element[]>();
+  const spotOf = new WeakMap<HTMLElement, string>();
+  const written = new Map<Element, WrittenSize>();
   const heldTransitions = new Map<HTMLElement, string>();
   const isOwnSize = (element: Element): boolean =>
     element instanceof HTMLElement &&
@@ -105,16 +110,15 @@ export function keepLargeTextInItsBox(): void {
     }
     heldTransitions.clear();
   }
+
   const frame = { id: 0 };
 
   function shrinkOnce(elements: readonly HTMLElement[]): readonly HTMLElement[] {
-    const boxes = new Set(elements.flatMap((element) => boxesOf.get(element)?.boxes ?? []));
+    const boxes = new Set(elements.flatMap((element) => boxesOf.get(element) ?? []));
     const holderOf = new Map([...boxes].map((box) => [box, readHolder(box)]));
     const tight = elements
       .map((element) => {
-        const holders = (boxesOf.get(element)?.boxes ?? []).flatMap(
-          (box) => holderOf.get(box) ?? [],
-        );
+        const holders = (boxesOf.get(element) ?? []).flatMap((box) => holderOf.get(box) ?? []);
         const share = computeShare(readInk(element), layRooms(holders));
         const isCut = holders.some(({ isCutWithDots }) => isCutWithDots);
         const { fontSize, lineHeight } = getComputedStyle(element);
@@ -124,26 +128,37 @@ export function keepLargeTextInItsBox(): void {
     for (const { element, share, fontSize, lineHeight } of tight) {
       const fitted = shrink(fontSize, written.get(element)?.share ?? 1, share);
       const lineBefore = written.get(element)?.lineBefore ?? element.style.lineHeight;
-      written.set(element, { ...fitted, lineBefore });
-      writeSize(element, fitted.fontSize, lineHeight);
+      const line = element.childElementCount === 0 ? lineHeight : lineBefore;
+      written.set(element, { ...fitted, lineBefore, lineHeight: line });
+      writeSize(element, fitted.fontSize, line);
     }
     return tight.map(({ element }) => element);
   }
 
-  function giveBack(elements: readonly HTMLElement[]): void {
-    const shrunk = elements.filter((text) => written.has(text) && isOwnSize(text));
-    for (const element of shrunk) writeSize(element, '', written.get(element)?.lineBefore ?? '');
-    for (const element of elements) written.delete(element);
+  function giveBack(element: HTMLElement): void {
+    const size = written.get(element);
+    if (size === undefined) return;
+    const { fontSize, lineHeight } = element.style;
+    writeSize(
+      element,
+      fontSize === size.fontSize ? '' : fontSize,
+      lineHeight === size.lineHeight ? size.lineBefore : lineHeight,
+    );
+    written.delete(element);
   }
 
   function fit(texts: readonly HTMLElement[]): void {
     const gone = [...boxesOf.keys()].filter((element) => !element.isConnected);
-    for (const element of gone) boxesOf.delete(element);
     const own = texts.filter((element) => boxesOf.has(element) && !isSizedByThePage(element));
-    giveBack([...gone, ...own]);
+    for (const element of [...gone, ...texts]) giveBack(element);
+    for (const element of gone) boxesOf.delete(element);
     Array.from({ length: PASSES }).reduce<readonly HTMLElement[]>(shrinkOnce, own);
     releaseTransitions();
+    for (const element of texts) spotOf.set(element, readSpot(element));
   }
+
+  const listMoved = (): readonly HTMLElement[] =>
+    [...boxesOf.keys()].filter((element) => spotOf.get(element) !== readSpot(element));
 
   function fitSoon(): void {
     cancelAnimationFrame(frame.id);
@@ -157,9 +172,9 @@ export function keepLargeTextInItsBox(): void {
     const large = listLargeTexts(root).filter((text) => !isSizedByThePage(text));
     const texts = [...new Set([...known, ...large])];
     for (const text of texts) {
-      const watched = readWatched(text);
-      boxesOf.set(text, watched);
-      for (const box of watched.boxes) resized.observe(box);
+      const boxes = listBoxes(text);
+      boxesOf.set(text, boxes);
+      for (const box of boxes) resized.observe(box);
     }
     return texts;
   }
@@ -171,17 +186,16 @@ export function keepLargeTextInItsBox(): void {
       node instanceof Element ? node : node.parentElement,
     );
     const inside = [...new Set(roots)].flatMap((root) => (root?.isConnected ? watch(root) : []));
-    const places = [...new Set(changes.map(({ target }) => target))];
-    const pushed = [...boxesOf]
-      .filter(([, { rows }]) => rows.some((row) => places.some((place) => row.contains(place))))
-      .map(([text]) => text);
-    fit([...new Set([...inside, ...pushed])]);
+    fit([...new Set([...inside, ...listMoved()])]);
   }).observe(document.documentElement, {
     childList: true,
     characterData: true,
     subtree: true,
     attributeFilter: ['class'],
   });
+  new MutationObserver(() => {
+    requestAnimationFrame(() => fit(listMoved()));
+  }).observe(document.documentElement, { subtree: true, attributeFilter: ['style'] });
   const fitPage = (): void => {
     fit(watch(document.documentElement));
   };

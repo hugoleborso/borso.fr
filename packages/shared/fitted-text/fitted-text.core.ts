@@ -17,14 +17,6 @@ export interface FittedSize {
 export const isInlineDisplay = (display: string): boolean =>
   ['inline', 'contents'].includes(display);
 
-export function isPushing(
-  { display, flexDirection }: { readonly display: string; readonly flexDirection: string },
-  innerDisplay = 'inline',
-): boolean {
-  const isRow = display.endsWith('flex') && !flexDirection.startsWith('column');
-  return isRow || display.endsWith('grid') || innerDisplay.startsWith('inline');
-}
-
 export function isTilted(transform: string, rotate: string): boolean {
   const [, sideways = '0'] = transform.split(',');
   return rotate !== 'none' || Number.parseFloat(sideways) !== 0;

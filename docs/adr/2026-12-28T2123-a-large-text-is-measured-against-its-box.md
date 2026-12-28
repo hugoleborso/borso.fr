@@ -40,7 +40,7 @@ In Borsouvertures the score « 10/10 » was 101 px wide in a column of 88. It fi
   - Holds in every case tried, in Chromium and in Safari 26.2 on an iPhone simulator.
   - Three texts of the nine walks change size, the three that stuck out.
 - **Costs:**
-  - One change of the page costs about 0.5 ms on a page of 200 large texts, measured in Chromium on 28 December 2026.
+  - One change of the page costs about 1.2 ms on a page of 200 large texts, measured in Chromium on 28 December 2026.
   - The limits listed in the dantotsu, such as half of the size and the height.
 - **Rationale:** It passes the four criteria.
 
