@@ -78,8 +78,12 @@ describe('check-stylesheet-contents', () => {
     ['a floor of a page', 'mom.html', '<style>h1 { font-size: max(9vw, 40px); }</style>'],
     ['the short form of a page', 'mom.html', '<style>h1 { font:700 40px/1 serif; }</style>'],
     ['the short form alone', 'mom.html', '<style>h1 { font: 2rem serif; }</style>'],
+    ['a floor in the short form', 'a.html', '<p style="font:700 max(9vw, 40px)/1 serif">'],
+    ['a calculation in the short form', 'a.html', '<p style="font: var(--w) calc(40px) serif">'],
     ['the short form in a class', 'a.tsx', '<b className="[font:700_40px_serif]" />'],
     ['a floor in a class', 'a.tsx', '<b className="text-[max(40px,9vw)]" />'],
+    ['a second floor in a class', 'a.tsx', '<b className="text-[max(9vw,_40px)]" />'],
+    ['a floor after a calculation', 'a.html', '<p style="font-size:max(calc(1vw + 1px), 40px)">'],
     ['a style of its own', 'mom.html', '<p style="font-size: 40px">Hi</p>'],
     ['a page of markup', 'index.html', '<a class="text-[22px]">Art</a>'],
   ])('refuses a large fixed text in %s', (_case, name, text) => {
@@ -93,11 +97,15 @@ describe('check-stylesheet-contents', () => {
     expect(checkApplication({ 'tokens.css': STYLESHEET, 'index.html': page }).status).toBe(0);
   });
 
-  it.each(['text-[13px]', 'text-[11.3em]', 'type-26', 'text-[min(3rem,20cqi)]'])(
-    'accepts %s',
-    (name) => {
-      const text = `<b className="${name}" />`;
-      expect(checkApplication({ 'tokens.css': STYLESHEET, 'a.tsx': text }).status).toBe(0);
-    },
-  );
+  it.each([
+    'text-[13px]',
+    'text-[11.3em]',
+    'type-26',
+    'text-[max(13px,min(5vw,40px))]',
+    '[font:700_min(5vw,_40px)_serif]',
+    'text-[min(3rem,20cqi)]',
+  ])('accepts %s', (name) => {
+    const text = `<b className="${name}" />`;
+    expect(checkApplication({ 'tokens.css': STYLESHEET, 'a.tsx': text }).status).toBe(0);
+  });
 });
