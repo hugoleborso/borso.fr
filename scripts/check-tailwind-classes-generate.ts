@@ -12,8 +12,7 @@ const WIDEST_PHONE_BOUND = 400;
 const MEDIA_WIDTH =
   /(?<=@media[^{]*)(?<![\d.])([\d.]+)(px|r?em)(?:(?<=width\s*[:<>=]+\s*[\d.]+[a-z]+)|(?=\s*[<>=]+\s*width))/gu;
 const SILENT = 'writes no working rule. Use a value or a variant that exists.';
-const PHONE_SIZE =
-  'keeps a size of letters for a narrow phone. Write one for every screen, such as type-26 or min(15px, 4vw).';
+const PHONE_SIZE = 'keeps a size of letters for a narrow phone. Write one, as min(15px, 4vw).';
 
 interface SyntaxNode {
   readonly type: string;
