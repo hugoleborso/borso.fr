@@ -18,7 +18,7 @@ const WAIVER_CHIP_CLASS_BY_STATE = {
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: 'short:text-[13px]',
-  long: 'text-[11px]',
+  long: 'font-display text-[11px]',
 };
 
 interface TeamRosterProps {
@@ -44,7 +44,7 @@ export function TeamRoster({ team, bibLabel, origin }: TeamRosterProps) {
           {team.members.map((member) => (
             <li
               key={member.slotIndex}
-              className="flex min-h-14 short:min-h-9 items-center gap-2.5 border-b border-line px-3 short:gap-1.5 short:px-2 last:border-b-0"
+              className="flex min-h-14 short:min-h-9 items-center gap-2.5 border-b border-line px-3 py-1 short:gap-1.5 short:px-2 short:py-0.5 last:border-b-0"
             >
               <span className="flex h-9 w-9 short:h-7 short:w-7 shrink-0 items-center justify-center rounded-full bg-forest font-display text-[15px] font-black uppercase text-paper">
                 {initialsAvatar(member.displayName).initials}

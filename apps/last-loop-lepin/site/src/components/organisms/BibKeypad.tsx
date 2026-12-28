@@ -24,7 +24,7 @@ const FUNCTION_KEY_CLASS = 'bg-bg-elev-2';
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: 'leading-tight short:font-display short:text-[16px]',
-  long: '-my-0.5 text-[11px] leading-tight short:font-display',
+  long: 'text-[11px] leading-tight short:font-display',
 };
 
 interface KeypadKeyView {
@@ -101,7 +101,7 @@ export function BibKeypad({ tiles, isPending, isTight, onPunch, lastMark }: BibK
           </span>
         </div>
         <div
-          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 short:gap-0 border-l-2 border-dashed border-ink bg-sky px-2 text-center"
+          className="flex min-w-0 flex-1 flex-col items-center justify-center gap-1 short:gap-0 border-l-2 border-dashed border-ink bg-sky px-2 py-0.5 text-center"
           aria-live="polite"
         >
           <span

@@ -83,7 +83,7 @@ export function RunnerStandingPanel({
               })}
             </span>
           </div>
-          <div className="flex w-[30%] max-w-[120px] shrink-0 flex-col items-center justify-center gap-1 border-l-2 border-dashed border-ink bg-rust p-3 text-paper">
+          <div className="flex w-[30%] max-w-[120px] shrink-0 flex-col items-center justify-center gap-1 border-l-2 border-dashed border-ink bg-rust px-1 py-3 text-paper">
             <span className="text-center font-mono text-[11px] font-semibold uppercase tracking-[0.12em]">
               {t('runner-profile.final-rank')}
             </span>

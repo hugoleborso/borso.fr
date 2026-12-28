@@ -75,7 +75,7 @@ export function ArchivedEditionCard({ edition, locale }: ArchivedEditionCardProp
               <li key={entry.runner.slug} className="border-b border-line last:border-b-0">
                 <a
                   href={composeEditionRunnerPath(edition.slug, entry.runner.slug)}
-                  className="flex min-h-11 items-center gap-3 px-4 font-mono text-[13px] text-ink"
+                  className="flex min-h-11 items-center gap-3 px-4 py-1 font-mono text-[13px] text-ink"
                 >
                   <span className="w-min min-w-7 shrink-0 font-semibold tabular-nums">
                     {formatRank(entry.rank, t('common.ex-aequo'))}
