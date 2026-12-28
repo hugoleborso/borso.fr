@@ -137,6 +137,42 @@ describe('keepLargeTextInItsBox', () => {
     expect((await measure()).size).toBeGreaterThan(12);
   });
 
+  it.each([
+    ['a badge arrives', "badge('123')", 'badge.remove()'],
+    ['a badge grows', "badge('').firstChild.data = '123'", "badge.firstChild.data = ''"],
+    ['a word inside it grows', "dd.lastChild.textContent = '999'", "dd.lastChild.textContent = ''"],
+  ])('fits it when %s, and gives its size back after', async (_case, grow, leave) => {
+    await open(
+      '<div style="display:flex;width:145px"><dd style="flex:none">1234567<small style="font-size:14px"></small></dd></div>',
+    );
+    const add =
+      "const dd = document.querySelector('dd'); const badge = (text) => { const span = document.createElement('span'); span.id = 'badge'; span.style.cssText = 'font-size:14px;flex:none'; span.append(text); dd.before(span); return span; };";
+    await change(`${add} ${grow}`);
+    const tight = await measure();
+    expect(tight.over).toBe(0);
+    expect(tight.size).toBeLessThan(36);
+    await change(
+      `const dd = document.querySelector('dd'); const badge = document.querySelector('#badge'); ${leave}`,
+    );
+    expect(await measure()).toEqual({ size: 36, over: 0 });
+  });
+
+  it('fits a large text that arrives inside one already shrunk', async () => {
+    await open('<div style="width:90px"><dd>1234567</dd></div>');
+    await change(
+      `document.querySelector('dd').insertAdjacentHTML('beforeend', '<p class="late">123456</p>'); document.head.insertAdjacentHTML('beforeend', '<style>.late{font-size:40px}</style>')`,
+    );
+    expect(await measure('.late')).toMatchObject({ over: 0 });
+  });
+
+  it('gives its size back to a text that leaves the page and returns', async () => {
+    await open('<div style="width:90px"><dd>1234567</dd></div>');
+    await change("globalThis.kept = document.querySelector('dd'); kept.remove()");
+    await change("document.querySelector('div').style.width = '640px'");
+    await change("document.querySelector('div').append(kept)");
+    expect(await measure()).toEqual({ size: 36, over: 0 });
+  });
+
   it('never takes back a size the page writes later', async () => {
     await open('<div style="width:90px"><dd>1234567</dd></div>');
     await change("document.querySelector('dd').style.fontSize = '20px'");

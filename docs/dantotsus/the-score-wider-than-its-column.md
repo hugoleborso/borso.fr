@@ -85,6 +85,7 @@ It stops at these limits, and `pnpm screens` names what passes them:
 - half of the size, so a text twice too long still leaves its box
 - the height: a text on two lines can leave a box one line high
 - a text placed apart (`absolute`, `fixed`), whose own box grows with it
+- a text whose size changes slowly, by a CSS transition, until the page changes again
 - a tilted text, which reads wider than its box once turned
 - a text that scrolls sideways, ends in dots, sits in a field or a drawing, or has a size its page computes
 
@@ -106,7 +107,7 @@ The scale of `type-scale.css` stays for titles, as at Shopify and WordPress, and
 [stylesheet-contents] FAIL apps/demo/site/src/main.tsx never calls keepLargeTextInItsBox(), so its large texts can leave their box
 ```
 
-Each of its triggers was taken out in turn, and a test of `fitted-text.browser.test.ts` failed each time: the text, the box, the row, the font, the look. A second review then planted seven texts that left their box. Three rules were missing, a list that scrolls down, two rows, and a text that a class or a turned phone makes large, and each has its test.
+Each of its triggers was taken out in turn, and a test of `fitted-text.browser.test.ts` failed each time: the text, the box, the row, the font, the look. A second review then planted seven texts that left their box. Three rules were missing, a list that scrolls down, two rows, and a text that a class or a turned phone makes large, and each has its test. A code review planted four more, a neighbour that arrives or grows, a word inside that grows, and a text that arrives inside a shrunk one. Each has its test too.
 
 **Similar instances:** every screen of the nine walks at 320 x 568, 375 x 553 and 667 x 375, 657 285 texts read. Three stick out and are shrunk: « 10/10 » from 36 px to 32 on a phone on its side, « Bon entraînement » from 30.7 to 30.5 at 320 px, and « +9 » on a chord of Pragma to 17.6. The names and the boards of Mois des darons keep the sizes that application computes.
 

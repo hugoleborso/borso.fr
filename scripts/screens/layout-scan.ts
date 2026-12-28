@@ -312,7 +312,9 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
         report('wider than its box', name, `${px(widthOf(ink))} px in a box of ${px(width)} px`);
         return;
       }
-      if (/^(?:absolute|fixed)$/u.test(style.position) || style.transform !== 'none') return;
+      const { transform, translate, scale } = style;
+      if ([transform, translate, scale].some((move) => move !== 'none')) return;
+      if (/^(?:absolute|fixed)$/u.test(style.position)) return;
       pulled[0] = pulledLeft + Math.max(0, -Number.parseFloat(style.marginLeft));
       pulled[1] = pulledRight + Math.max(0, -Number.parseFloat(style.marginRight));
     }

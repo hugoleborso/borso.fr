@@ -47,3 +47,5 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-28 19:20] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash cd /home/user/borso.fr; git checkout origin/main -- apps/borsouvertures/site/src/components/atoms/Tr … lance | tail -1; sed -n '/name: /,/},/p' apps/mois-des-darons/test/screens/screen-walk.ts | head -60)
 - [2026-12-28 19:57] `dantotsu-reviewer` WebFetch answered 403 on both sources the options table links (where: https://core.trac.wordpress.org/changeset/61251 and https://www.npmjs.com/package/fitty)
 - [2026-12-28 20:28] `hook:agent-work-folder` a validator brief names no work folder of its own (where: Agent)
+- [2026-12-28 21:19] `technical-validator` it printed nothing and exited 1 on d04f5a5b6 and on 92747ce28, while the brief said pre-push had just passed (where: scripts/pre-push-passed.sh 0df5ac81fb0860b9e733c5e4debd3de2f0a846ae)
+- [2026-12-28 21:19] `technical-validator` one whole walk took 508, 682 and 971 s, and the branch moved while they ran (where: pnpm screens borsouvertures, archipel and pragma)

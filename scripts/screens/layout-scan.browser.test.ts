@@ -244,6 +244,10 @@ describe('scanLayout', () => {
       `<ul style="height:200px;overflow-y:auto">${rows(20, 50)}</ul>`,
     ],
     [
+      'a word slid out of the row that held it',
+      '<div style="display:flex;width:60px"><p style="translate:90px;width:50px">Word</p></div>',
+    ],
+    [
       'a message hung from an anchor of no width',
       '<div style="display:flex"><span style="display:block;width:0"><p style="width:200px">It did not work</p></span></div>',
     ],
