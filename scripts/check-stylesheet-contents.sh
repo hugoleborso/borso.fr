@@ -304,13 +304,14 @@ large_px='([2-9][0-9]|[0-9]{3,})(\.[0-9]+)?px'
 large_rem='(1\.(2[5-9]|[3-9])[0-9]*|([2-9]|[0-9]{2,})(\.[0-9]+)?)rem'
 large_em='(1\.(2[5-9]|[3-9])[0-9]*|([2-9]|[0-9]{2,})(\.[0-9]+)?)em'
 narrow_step='(narrow|max-\[[0-9.]+(rem|px)\]):'
+small_text='text-(xs|sm|base|lg|\[[0-9.]+(px|rem)\])'
 while IFS= read -r offence; do
   [ -n "$offence" ] || continue
   printf '\033[31m[stylesheet-contents] FAIL\033[0m %s  is a large text that keeps its size on every screen, or shrinks twice on a narrow one. Write type-<whole px> alone in a class, min(<size>, <px / 3.75>vw) in a token.\n' "$offence"
   failed=1
 done < <(
   git ls-files -z -- ':(glob)apps/*/site/**/*.css' ':(glob)apps/*/site/**/*.ts' ':(glob)apps/*/site/**/*.tsx' ':(glob)apps/*/site/**/*.html' |
-    xargs -0 /usr/bin/grep -noHE -- "(--text-[a-z0-9-]+: *($large_px|$large_rem);|(text-\[(length:)?|\[font-size:)(calc\()?($large_px|$large_rem)\)?\]|(text-\[(length:)?|font-size: *)clamp\(($large_px|$large_rem|$large_em)|font-size: *($large_px|$large_rem|$large_em);|$narrow_step(type-[0-9]|text-[2-9]?xl))" 2>/dev/null |
+    xargs -0 /usr/bin/grep -noHE -- "(--text-[a-z0-9-]+: *($large_px|$large_rem);|(text-\[(length:)?|\[font-size:)(calc\()?($large_px|$large_rem)\)?\]|(text-\[(length:)?|font-size: *)clamp\(($large_px|$large_rem|$large_em)|font-size: *($large_px|$large_rem|$large_em)([^0-9a-z)]|$)|$narrow_step(type-[0-9]|text-[2-9]?xl)|(type-[0-9]|text-[2-9]?xl)[^\"'\`]*$narrow_step$small_text)" 2>/dev/null |
     /usr/bin/grep -vE -- '--text-ticket-|--line-height|--letter-spacing' || true
 )
 

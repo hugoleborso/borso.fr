@@ -74,7 +74,13 @@ describe('check-stylesheet-contents', () => {
     ['a raw property', 'score.tsx', '<b className="[font-size:calc(40px)]" />'],
     ['a floor', 'rail.tsx', '<h1 className="text-[clamp(38px,4.2vw,56px)]" />'],
     ['the style of a page', 'mom.html', '<style>h1 { font-size: 3em; }</style>'],
+    ['a style of its own', 'mom.html', '<p style="font-size: 40px">Hi</p>'],
     ['a second step', 'score.tsx', '<b className="text-2xl narrow:text-xl" />'],
+    [
+      'a small second step',
+      'meter.ts',
+      "const VALUE = ' text-xl max-[22rem]:text-lg leading-none';",
+    ],
     ['a page of markup', 'index.html', '<a class="text-[22px]">Art</a>'],
   ])('refuses a large fixed text in %s', (_case, name, text) => {
     const { status, stdout } = checkApplication({ 'tokens.css': STYLESHEET, [name]: text });

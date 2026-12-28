@@ -200,6 +200,9 @@ const PLAY_SCREENS: readonly WalkedScreen[] = [
   }),
   gameScreen('rush', STATES.rush),
   gameScreen('rush offer', STATES.rushOffer, { shows: '[data-testid=rush-offer]' }),
+  gameScreen('rush offer, three kinds', STATES.rushOfferOfThreeKinds, {
+    shows: '[data-testid=rush-offer]',
+  }),
   gameScreen('rush, crossed offers', STATES.crossedRush),
   gameScreen('robber', STATES.robber, {
     sheets: [

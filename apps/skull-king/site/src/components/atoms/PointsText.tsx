@@ -9,7 +9,7 @@ const TONES: Readonly<Record<PointsTone, string>> = {
 
 const SIZES = {
   small: 'text-sm font-bold',
-  cell: 'text-base font-bold',
+  cell: 'text-[min(1rem,38cqi)] font-bold',
   large: 'text-2xl font-extrabold',
   huge: 'text-3xl font-extrabold',
 } as const;

@@ -89,6 +89,8 @@ wider than its box: text "10/10", 101 px in a box of 88 px
 
 **Similar instances:** `pnpm screens` with the new measure on the nine applications, every data and size, without the banner and offline. One other case, in Talos: each date of the week view was 58 px wide in a box of 56, on every screen. Its box is now `w-[7ch]`, seven of its own letters.
 
-Four large texts had a second, smaller size for a narrow phone, so the scale shrank them twice. Those sizes are gone, and the check refuses a new one. It also reads the `<style>` of a page, where two family pages of borso.fr hid three sizes.
+Five large texts had a second, smaller size for a narrow phone, so the scale shrank them twice. Those sizes are gone, and the check refuses a new one. It also reads the `<style>` of a page, where two family pages of borso.fr hid three sizes.
+
+The measure compared a text with its own box, which grows with it when it is centred. It now compares it with the row as well. That named one more, in Skull King: « +530 » is 41 px wide in a cell of 37 px at 320 px. Its cell sizes it now.
 
 **The browser of the checks.** Chromium rounds letters or not by the way it is started, and seven launches held three settings. `launchChromium` now holds one, and a lint rule refuses another. It makes two machines answer alike. It fixes no screen.

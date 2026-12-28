@@ -10,7 +10,7 @@ export interface ScoreCellProps {
   readonly onPress: () => void;
 }
 
-// @FollowsBlueprint atom-plain
+// @FollowsBlueprint atom-text-sized-by-its-box
 export function ScoreCell({ points, tone, detail, label, cellKey, onPress }: ScoreCellProps) {
   return (
     <button
@@ -18,7 +18,7 @@ export function ScoreCell({ points, tone, detail, label, cellKey, onPress }: Sco
       aria-label={label}
       data-score-cell={cellKey}
       onClick={onPress}
-      className="flex min-h-14 min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5"
+      className="@container flex min-h-14 min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5"
     >
       <PointsText text={points} tone={tone} size="cell" />
       <span className="text-xs tabular-nums text-muted-2">{detail}</span>

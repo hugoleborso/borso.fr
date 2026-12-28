@@ -211,6 +211,11 @@ describe('scanLayout', () => {
       '<ul style="height:100px;overflow-y:auto"><li style="display:flex;height:60px"><span style="width:20px;flex:none;white-space:nowrap">mer. 23</span></li><li style="height:60px">Two</li></ul>',
     ],
     [
+      'wider than its box',
+      'a centred score whose own box grew past its tile',
+      '<div style="display:flex;flex-direction:column;align-items:center;width:60px;margin:0 90px"><b style="font-size:40px">4740</b></div>',
+    ],
+    [
       'off the side',
       'a button past the side',
       '<button style="margin-left:360px;width:60px">Go</button>',
