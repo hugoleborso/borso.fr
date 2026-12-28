@@ -23,3 +23,4 @@ Appended by `scripts/kaizen.sh log`, read by `/after-task-kaizen` after the merg
 - [2026-12-28 04:46] `visual-lessons-from-pr-622-2026-12-28-0520` The Last Loop screen of the walk opened in English in agent-browser, so the French button names of the walk's steps matched nothing and the next wait ran 25 s (where: agent-browser find role button click --name)
 - [2026-12-28 04:51] `hook:no-discarding-reset` discarded uncommitted work without saving it first (where: Bash git checkout -- scripts/check-stylesheet-contents.sh)
 - [2026-12-28 04:52] `technical-lessons-from-pr-622-2026-12-28-0520` it printed nothing, while HEAD 264cd346d is on origin (where: scripts/pre-push-passed.sh 86081b17f456ba1e06af22e03c11423f1a01ef2a)
+- [2026-12-28 05:06] `technical-lessons-from-pr-622-2026-12-28-0540` it printed nothing and exited 1, so the core tests of Last Loop ran again here (where: scripts/pre-push-passed.sh 264cd346d67d8a477ddc8802e7589d606a1b1d91)

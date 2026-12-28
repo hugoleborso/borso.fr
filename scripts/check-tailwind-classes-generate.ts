@@ -10,7 +10,7 @@ const NOT_SHIPPED = /(?:^|\/)(?:node_modules|dist|coverage)\/|\.test(?:-utils)?\
 const HTML_CLASSES = /class="([^"]*)"/gu;
 const WIDEST_PHONE_BOUND = 400;
 const MEDIA_WIDTH =
-  /@media[^{]*?(?:width\s*[:<>=]+\s*|(?=[\d.]+[a-z]+\s*[<>=]+\s*width))([\d.]+)(px|r?em)/gu;
+  /(?<=@media[^{]*)(?<![\d.])([\d.]+)(px|r?em)(?:(?<=width\s*[:<>=]+\s*[\d.]+[a-z]+)|(?=\s*[<>=]+\s*width))/gu;
 const SILENT = 'writes no working rule. Use a value or a variant that exists.';
 const PHONE_SIZE =
   'keeps a size of letters for a narrow phone. Write one for every screen, such as type-26 or min(15px, 4vw).';
@@ -42,9 +42,9 @@ function listClasses(path: string): string[] {
   return classes;
 }
 
-function hasSizeForPhone(css: string | null): boolean {
-  if (css === null || !/\bfont(?:-size)?:/u.test(css)) return false;
-  return [...css.matchAll(MEDIA_WIDTH)].some(
+function hasSizeForPhone(css = ''): boolean {
+  const widths = /\bfont(?:-size)?:/u.test(css) ? [...css.matchAll(MEDIA_WIDTH)] : [];
+  return widths.some(
     ([, amount, unit]) => Number(amount) * (unit === 'px' ? 1 : 16) <= WIDEST_PHONE_BOUND,
   );
 }
@@ -85,7 +85,7 @@ async function listFaultyClasses(app: string): Promise<string[]> {
     ]);
     const rules: (string | null)[] = system.candidatesToCss(read);
     return read
-      .filter((_, index) => hasSizeForPhone(rules[index] ?? null))
+      .filter((_, index) => hasSizeForPhone(rules[index] ?? ''))
       .map((name) => `${file}: ${name} ${PHONE_SIZE}`);
   });
   const silent = names.flatMap((name, index) => {

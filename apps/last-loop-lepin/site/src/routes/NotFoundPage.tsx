@@ -9,7 +9,7 @@ export function NotFoundPage() {
       <p aria-hidden="true" className="m-0 font-display type-72 font-black leading-none text-rust">
         404
       </p>
-      <h1 className="m-0 font-display type-32 font-black uppercase leading-none">
+      <h1 className="m-0 font-display type-32 font-black uppercase leading-capitals">
         {t('not-found.title')}
       </h1>
       <p className="m-0 text-ink-3">{t('not-found.message')}</p>

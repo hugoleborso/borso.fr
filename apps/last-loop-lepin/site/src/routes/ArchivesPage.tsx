@@ -17,7 +17,7 @@ export function ArchivesPage() {
   return (
     <Screen width="cards">
       <header className="flex items-baseline justify-between gap-3">
-        <h1 className="m-0 font-display type-32 snug:type-24 font-black uppercase leading-none">
+        <h1 className="m-0 font-display type-32 snug:type-24 font-black uppercase leading-capitals">
           {t('archives.title')}
         </h1>
         <span className="font-mono text-[12px] uppercase text-ink-3">

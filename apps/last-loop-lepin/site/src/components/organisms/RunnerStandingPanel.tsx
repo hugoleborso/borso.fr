@@ -74,7 +74,7 @@ export function RunnerStandingPanel({
         <section className="flex border-2 border-ink bg-card">
           <div className="flex min-w-0 flex-1 flex-col gap-1 px-4 py-3 short:py-1.5">
             <span className={SECTION_LABEL_CLASS}>{t(OUT_TITLE_KEY_BY_KIND[standing.kind])}</span>
-            <strong className="font-display type-44 font-black uppercase leading-[1.05] text-rust">
+            <strong className="font-display type-44 font-black uppercase leading-capitals text-rust">
               {t(OUT_CODE_KEY_BY_KIND[standing.kind])}
             </strong>
             <span className="font-mono text-[12px] uppercase text-ink-3">

@@ -60,7 +60,7 @@ export function RunnerProfileHeader({
       <div className="flex items-center gap-2">
         <h1
           className={clsx(
-            'm-0 min-w-0 flex-1 break-words font-display font-black uppercase leading-none',
+            'm-0 min-w-0 flex-1 break-words font-display font-black uppercase leading-capitals',
             NAME_CLASS_BY_SIZE[selectNameSize(displayName)],
           )}
         >

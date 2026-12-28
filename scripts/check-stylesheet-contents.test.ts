@@ -75,7 +75,7 @@ describe('check-stylesheet-contents', () => {
     ['a floor', 'rail.tsx', '<h1 className="text-[clamp(38px,4.2vw,56px)]" />'],
     ['the style of a page', 'mom.html', '<style>h1 { font-size: 3em; }</style>'],
     ['a calculation of a page', 'mom.html', '<style>h1 { font-size: calc(40px); }</style>'],
-    ['a floor of a page', 'mom.html', '<style>h1 { font-size: max(40px, 9vw); }</style>'],
+    ['a floor of a page', 'mom.html', '<style>h1 { font-size: max(9vw, 40px); }</style>'],
     ['the short form of a page', 'mom.html', '<style>h1 { font:700 40px/1 serif; }</style>'],
     ['the short form alone', 'mom.html', '<style>h1 { font: 2rem serif; }</style>'],
     ['the short form in a class', 'a.tsx', '<b className="[font:700_40px_serif]" />'],
@@ -86,6 +86,11 @@ describe('check-stylesheet-contents', () => {
     const { status, stdout } = checkApplication({ 'tokens.css': STYLESHEET, [name]: text });
     expect(status).toBe(1);
     expect(stdout).toContain('keeps its size on every screen');
+  });
+
+  it('does not take the line height of a short font for its size', () => {
+    const page = '<style>p { font: 700 16px / 24px serif; }</style>';
+    expect(checkApplication({ 'tokens.css': STYLESHEET, 'index.html': page }).status).toBe(0);
   });
 
   it.each(['text-[13px]', 'text-[11.3em]', 'type-26', 'text-[min(3rem,20cqi)]'])(

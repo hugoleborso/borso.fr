@@ -295,10 +295,9 @@ while read -r stylesheet; do
   done < <(/usr/bin/grep -n 'font-feature-settings' "$stylesheet" || true)
 done <<<"$(list_application_stylesheets)"
 
-# A text of 20 px or more is a share of the screen, as
-# packages/shared/styles/type-scale.css writes it: in a token, and in a class
-# wherever the site writes it, a map or a page of markup included. The concert
-# ticket of Pragma keeps its sizes (operator, 2026-12-26).
+# A text of 20 px or more is a share of the screen, as packages/shared/styles/
+# type-scale.css writes it, in a token, a class or a page. The concert ticket of
+# Pragma keeps its sizes (operator, 2026-12-26).
 large_px='([2-9][0-9]|[0-9]{3,})(\.[0-9]+)?px'
 large_rem='(1\.(2[5-9]|[3-9])[0-9]*|([2-9]|[0-9]{2,})(\.[0-9]+)?)rem'
 large_em='(1\.(2[5-9]|[3-9])[0-9]*|([2-9]|[0-9]{2,})(\.[0-9]+)?)em'
@@ -308,7 +307,7 @@ while IFS= read -r offence; do
   failed=1
 done < <(
   git ls-files -z -- ':(glob)apps/*/site/**/*.css' ':(glob)apps/*/site/**/*.ts' ':(glob)apps/*/site/**/*.tsx' ':(glob)apps/*/site/**/*.html' |
-    xargs -0 /usr/bin/grep -noHE -- "(--text-[a-z0-9-]+: *($large_px|$large_rem);|(text-\[(length:)?|\[font-size:)(calc\()?($large_px|$large_rem)\)?\]|(text-\[(length:)?|font-size: *)clamp\(($large_px|$large_rem|$large_em)|text-\[(length:)?max\(($large_px|$large_rem)|font-size: *(max\(($large_px|$large_rem|$large_em)|calc\(($large_px|$large_rem|$large_em)\))|font(-size: *|: *|:[^];\"}/]*[ _])($large_px|$large_rem|$large_em)([^0-9a-z)]|$))" 2>/dev/null |
+    xargs -0 /usr/bin/grep -noHE -- "(--text-[a-z0-9-]+: *($large_px|$large_rem);|(text-\[(length:)?|\[font-size:)(calc\()?($large_px|$large_rem)\)?\]|(text-\[(length:)?|font-size: *)clamp\(($large_px|$large_rem|$large_em)|text-\[(length:)?max\(([^()]*,)?($large_px|$large_rem)|font-size: *(max\(([^()]*, *)?($large_px|$large_rem|$large_em)|calc\(($large_px|$large_rem|$large_em)\))|font(-size: *|: *|:[^];\"}/]*[ _])($large_px|$large_rem|$large_em)([^0-9a-z)]|$))" 2>/dev/null |
     /usr/bin/grep -vE -- '--text-ticket-|--line-height|--letter-spacing' || true
 )
 

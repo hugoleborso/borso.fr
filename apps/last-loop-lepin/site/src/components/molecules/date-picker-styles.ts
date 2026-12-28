@@ -30,7 +30,7 @@ export const CALENDAR_NAVIGATION_CLASS =
   'flex size-11 cursor-pointer items-center justify-center text-ink outline-none data-hovered:bg-bg-elev-2 data-disabled:text-ink-mute data-focus-visible:outline-2 data-focus-visible:outline-solid data-focus-visible:-outline-offset-2 data-focus-visible:outline-accent';
 
 export const CALENDAR_HEADING_CLASS =
-  'm-0 flex-1 text-center font-display type-20 font-black uppercase leading-none tracking-[0.02em]';
+  'm-0 flex-1 text-center font-display type-20 font-black uppercase leading-capitals tracking-[0.02em]';
 
 export const CALENDAR_WEEKDAY_CLASS =
   'pb-1 text-center text-[11px] font-medium uppercase tracking-[0.08em] max-[374px]:tracking-normal text-ink-3';

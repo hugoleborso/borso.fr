@@ -19,7 +19,7 @@ interface ReceiptSheetProps {
 export function ReceiptSheet({ receipt, locale }: ReceiptSheetProps) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 short:gap-2">
       <PageHeading size="compact" eyebrow={t('receipt.eyebrow')} title={receipt.editionName} />
       <dl className="m-0 flex flex-col border-2 border-ink bg-card px-4">
         <ReceiptRow label={t('receipt.holder')} value={receipt.holderName} />
