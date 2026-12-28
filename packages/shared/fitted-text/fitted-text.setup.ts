@@ -77,6 +77,18 @@ function listLargeTexts(root: Element): readonly HTMLElement[] {
     .filter((element) => element.closest(NEVER_FITTED) === null);
 }
 
+function onceAFrame(task: () => void): () => void {
+  const asked = { isPending: false };
+  return () => {
+    if (asked.isPending) return;
+    asked.isPending = true;
+    requestAnimationFrame(() => {
+      asked.isPending = false;
+      task();
+    });
+  };
+}
+
 interface WrittenSize extends FittedSize {
   readonly lineHeight: string;
   readonly lineBefore: string;
@@ -111,13 +123,11 @@ export function keepLargeTextInItsBox(): void {
     heldTransitions.clear();
   }
 
-  const frame = { id: 0, movedId: 0 };
-  const restyled = new MutationObserver(() => {
-    cancelAnimationFrame(frame.movedId);
-    frame.movedId = requestAnimationFrame(() => {
+  const restyled = new MutationObserver(
+    onceAFrame(() => {
       fit(listMoved());
-    });
-  });
+    }),
+  );
 
   function shrinkOnce(elements: readonly HTMLElement[]): readonly HTMLElement[] {
     const boxes = new Set(elements.flatMap((element) => boxesOf.get(element) ?? []));
@@ -167,10 +177,9 @@ export function keepLargeTextInItsBox(): void {
   const listMoved = (): readonly HTMLElement[] =>
     [...boxesOf.keys()].filter((element) => spotOf.get(element) !== readSpot(element));
 
-  function fitSoon(): void {
-    cancelAnimationFrame(frame.id);
-    frame.id = requestAnimationFrame(() => fit([...boxesOf.keys()]));
-  }
+  const fitSoon = onceAFrame(() => {
+    fit([...boxesOf.keys()]);
+  });
 
   const resized = new ResizeObserver(fitSoon);
 

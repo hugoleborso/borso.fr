@@ -202,6 +202,17 @@ describe('keepLargeTextInItsBox', () => {
     ).toBe('16.8px');
   });
 
+  it('follows a style that pushes it while another changes at every frame', async () => {
+    await open(
+      '<p id="busy">x</p><div style="display:flex;width:200px"><small id="n" style="flex:none"></small><dd style="flex:none">1234567</dd></div>',
+    );
+    await change(
+      "const busy = document.querySelector('#busy'); const spin = (now) => { busy.style.opacity = String(now % 1); requestAnimationFrame(spin); }; requestAnimationFrame(spin); document.querySelector('#n').style.width = '100px'",
+    );
+    await change('');
+    expect(await measure()).toMatchObject({ over: 0 });
+  });
+
   it('writes nothing more on a shrunk text that moves for ever', async () => {
     await open(
       '<style>@keyframes slide{to{translate:200px}}</style><section style="animation:slide 1s infinite"><div style="width:90px"><dd>1234567</dd></div></section>',
