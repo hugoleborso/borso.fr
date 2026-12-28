@@ -80,7 +80,7 @@ describe('check-stylesheet-contents', () => {
       'bar.ts',
       "clsx('type-26', { 'narrow:text-base': isLong })",
     ],
-    ['a second step on a child', 'a.tsx', '<Top className="max-[22rem]:[&_h1]:text-title" />'],
+    ['a second step on a child', 'a.tsx', '<Top className="narrow:*:text-sm" />'],
     ['a second step', 'score.tsx', '<b className="text-2xl narrow:text-xl" />'],
     [
       'a small second step',
@@ -99,6 +99,7 @@ describe('check-stylesheet-contents', () => {
     'text-[11.3em]',
     'type-26',
     'narrow:text-center',
+    'narrow:text-ink',
     'text-[min(3rem,20cqi)]',
   ])('accepts %s', (name) => {
     const text = `<b className="${name}" />`;
