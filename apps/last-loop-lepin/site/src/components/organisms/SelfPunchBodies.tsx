@@ -161,7 +161,7 @@ function SuccessBody({ runner, editionSlug, state }: BodyProps) {
         <span className="shrink-0 text-forest">
           <Icon name="check-circle" size={VALIDATED_ICON_SIZE_PX} />
         </span>
-        <span className="font-display type-44 font-black uppercase leading-[0.92]">
+        <span className="font-display type-44 font-black uppercase leading-[1.05]">
           {t('self-punch.success', { loop: state.validatedLoopIndex ?? 0 })}
         </span>
       </div>

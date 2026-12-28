@@ -19,6 +19,7 @@ Whoever opens an application on a screen narrower than 375 px, where a line of l
 11. The winner's crown in Skull King's ranking shows whole on every size.
 12. The points of each round in Skull King's table stay inside their cell on every size.
 13. In Last Loop, a birth date (Mes infos) and « Choisir un fichier » (Configuration, Nouvelle édition) stay inside their field on every size.
+14. In Last Loop, the accents of « Boucle 4 validée » and « Équipe complète » stay clear of the line above.
 
 ## Out of scope
 

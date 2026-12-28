@@ -74,6 +74,9 @@ describe('check-stylesheet-contents', () => {
     ['a raw property', 'score.tsx', '<b className="[font-size:calc(40px)]" />'],
     ['a floor', 'rail.tsx', '<h1 className="text-[clamp(38px,4.2vw,56px)]" />'],
     ['the style of a page', 'mom.html', '<style>h1 { font-size: 3em; }</style>'],
+    ['a calculation of a page', 'mom.html', '<style>h1 { font-size: calc(40px); }</style>'],
+    ['a floor of a page', 'mom.html', '<style>h1 { font-size: max(40px, 9vw); }</style>'],
+    ['the short form of a page', 'mom.html', '<style>h1 { font: 700 40px/1 serif; }</style>'],
     ['a style of its own', 'mom.html', '<p style="font-size: 40px">Hi</p>'],
     ['a page of markup', 'index.html', '<a class="text-[22px]">Art</a>'],
   ])('refuses a large fixed text in %s', (_case, name, text) => {
