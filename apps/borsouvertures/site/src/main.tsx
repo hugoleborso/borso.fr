@@ -1,4 +1,5 @@
 import './observability/error-reporting.setup';
+import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
 import { registerSW } from 'virtual:pwa-register';
 import React from 'react';
 import { createRoot } from 'react-dom/client';
@@ -7,6 +8,8 @@ import { OpeningTrainerPage } from '@/routes/OpeningTrainerPage';
 import '@/review/sync.setup';
 import { drawStoredPieceSet } from '@/state/appState';
 import './styles/tokens.css';
+
+keepLargeTextInItsBox();
 
 drawStoredPieceSet();
 registerSW();

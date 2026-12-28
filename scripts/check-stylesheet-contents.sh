@@ -311,6 +311,11 @@ done < <(
     /usr/bin/grep -vE -- '--text-ticket-|--line-height|--letter-spacing' || true
 )
 
+for entry in $(/usr/bin/grep -L 'keepLargeTextInItsBox()' apps/*/site/src/main.tsx 2>/dev/null); do
+  printf '\033[31m[stylesheet-contents] FAIL\033[0m %s never calls keepLargeTextInItsBox(), so its large texts can leave their box\n' "$entry"
+  failed=1
+done
+
 while read -r application; do
   [ -n "$application" ] || continue
   printf '\033[31m[stylesheet-contents] FAIL\033[0m %s ships more than one stylesheet\n' "$application"

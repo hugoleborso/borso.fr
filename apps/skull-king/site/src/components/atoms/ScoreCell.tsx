@@ -10,7 +10,12 @@ export interface ScoreCellProps {
   readonly onPress: () => void;
 }
 
-// @FollowsBlueprint atom-text-sized-by-its-box
+/**
+ * @Blueprint atom-text-sized-by-its-box
+ * @BlueprintName Atom Text Sized By Its Box
+ * @BlueprintUsage Use for a small text that holds on one line in a narrow box, such as a score in a table. Larger text needs nothing: `keepLargeTextInItsBox` measures it.
+ * @BlueprintDescription The box is a container and the letters take their size from it, in `cqi`, with the size of the design as the ceiling.
+ */
 export function ScoreCell({ points, tone, detail, label, cellKey, onPress }: ScoreCellProps) {
   return (
     <button

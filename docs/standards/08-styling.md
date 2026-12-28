@@ -107,12 +107,14 @@ narrow phone, such as `narrow:text-sm`, which shrinks a large text twice. Smalle
 text keeps its size, because it wraps. One that holds on one line in a tight box is
 `min(15px, 4vw)` too.
 
-## A text that holds on one line takes its size from its box
+## A large text never leaves its box
 
-Columns in proportion with letters of a fixed size break on the narrowest screen.
-Make the box a `@container` and give the text a token such as
-`min(2.25rem, 34cqi)`. Copy `@Blueprint atom-text-sized-by-its-box`. A text that
-may wrap or shorten keeps a fixed step.
+`keepLargeTextInItsBox` runs in each `main.tsx`. It measures each text of 17 px or more
+against its box and shrinks the ones that stick out, down to half of their size. So write
+the size of the design and nothing for a tight column: a longer text, a wider font or a
+narrower column is measured again. A text that scrolls sideways, ends in dots or has a
+size the code computes is left alone. A smaller text wraps, or copies
+`@Blueprint atom-text-sized-by-its-box`.
 
 ## Mobile comes first
 

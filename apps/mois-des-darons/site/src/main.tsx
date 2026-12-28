@@ -1,4 +1,5 @@
 import './observability/error-reporting.setup';
+import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
 import '@fontsource-variable/archivo/wght.css';
 import '@fontsource/anton/latin-400.css';
 import { QueryClientProvider } from '@tanstack/react-query';
@@ -10,6 +11,8 @@ import { queryClient } from './lib/query-client.setup';
 import './lib/service-worker.setup';
 import { RootPage } from './routes/RootPage';
 import './styles/tokens.css';
+
+keepLargeTextInItsBox();
 
 // @FollowsBlueprint site-entrypoint
 const rootElement = document.getElementById('root');

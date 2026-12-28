@@ -1,4 +1,5 @@
 import '@fontsource/big-shoulders/600.css';
+import { keepLargeTextInItsBox } from '@borso/shared/fitted-text/fitted-text';
 import '@fontsource/big-shoulders/700.css';
 import '@fontsource/big-shoulders/800.css';
 import '@fontsource/big-shoulders/900.css';
@@ -21,6 +22,8 @@ import './i18n/i18n';
 import { queryClient } from './lib/query-client.setup';
 import { initSentry } from './observability/sentry';
 import './styles/tokens.css';
+
+keepLargeTextInItsBox();
 
 initSentry();
 

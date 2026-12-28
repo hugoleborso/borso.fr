@@ -1,16 +1,16 @@
 ---
-date: 2026-12-27
+date: 2026-12-28
 introduced-at: implementation
 detected-at: ci
 severity: low
-related-pr: none (commit a3d85571a, straight on a feature branch of Borsouvertures)
+related-pr: none (commits 20f09637b and b0fdb01e1, straight on a feature branch of Borsouvertures)
 fix-commits: [self]
-eradication-level: 2
-eradication-paths: [packages/shared/styles/type-scale.css, scripts/check-stylesheet-contents.sh, scripts/check-tailwind-classes-generate.ts, apps/borsouvertures/site/src/components/atoms/TrainingFigure.tsx, scripts/screens/layout-scan.ts]
+eradication-level: 1
+eradication-paths: [packages/shared/fitted-text/fitted-text.setup.ts, packages/shared/fitted-text/fitted-text.core.ts, packages/shared/styles/type-scale.css, scripts/check-stylesheet-contents.sh]
 time-to-detect: days
 tags: [borsouvertures, layout, css, visual-validation, ci]
 zone: apps/borsouvertures/site/src/components/atoms/TrainingFigure.tsx
-recurs: none (no entry covers a text of a fixed size in a column in proportion)
+recurs: none (no entry covers a text and a column set apart)
 ---
 
 # Borsouvertures: the score « 10/10 » is 101 px wide instead of the 88 px of its column
@@ -28,69 +28,78 @@ Nobody reported it. CI named it on the first run of PR #622: `covered: text "10/
 
 ## Causal chain
 
-- The score touches « +70 »
-  - It is 13 px wider than its column, more than the 12 px between two columns
-    - The three columns share the screen, a third each, so they shrink with it
-    - The letters do not shrink. ACTUAL 36 px on every screen, EXPECTED a size its column can hold
+- The score touches « +70 », because it is wider than its column. ACTUAL 101 px in 88 or 90, EXPECTED at most 88
+  - `a3d85571a`, 22 December 02:20, writes the line. In the font of that hour the score is 84.7 px wide in 88. **It fits**, with 3 px to spare
 
-      ```tsx
-      <dd className="text-4xl font-heading …">{value}</dd> // ❌ 36 px whatever the column
-      ```
+    ```tsx
+    <dd className="text-4xl font-heading …">{value}</dd> // 36 px, true that day only
+    ```
 
-- Trigger: the old layout put back, then `pnpm screens borsouvertures --only '^words, perfect summary$'`
+  - The letters widen. `20f09637b`, 77 minutes later, gives the heading Caprasimo, and « 10/10 » goes from 84.7 to 100.9 px. The commit never touches `TrainingFigure.tsx`
+    - The font is a token, the size a class in another file, the column a class in a third. ❌ None refers to the two others (Machine)
+    - The spec of that day validates at 375 x 812 alone, so 320 px was nobody's screen (Material)
+  - The column narrows. `b0fdb01e1`, 26 December, sets a phone on its side in two parts, `sideways:grid-cols-[2fr_3fr]`, and the column of the figure falls to 90 px
+    - It answered rows about height and paid in width. Nothing tied that width to the letters (Machine)
+  - PR #622 (`cc712c2d7`) moves the columns again, only up to 360 px wide
+    - The walk had named the contact with the neighbour, not 101 px in 88, so its author read a lack of room. Inferred from the message and the diff
+
+- Trigger: the call of `keepLargeTextInItsBox` taken out of `apps/borsouvertures/site/src/main.tsx`, then `pnpm screens borsouvertures --only '^words, perfect summary$'`
 
 ## Root cause of occurrence
 
-*Thought columns in proportion are enough for a row to fit every screen, actually the text inside has a width of its own, and at a fixed size that width ignores the screen.*
+*Thought a size and a column that fit together stay together, actually each is set alone, so a new font, a new grid or a longer text breaks the pair without touching it.* (Machine)
 
-« 10/10 » is 2.80 times its font size wide. At 36 px that is 101 px, and no column under 101 px can hold it.
-
-What made the line easy to write is the scale itself. Every size of Tailwind is fixed, so `text-4xl` is the shortest thing to type and it holds only on the screen somebody looked at. Before this change the nine applications wrote 130 sizes of 20 px or more by hand, on top of the scale. Archipel, Mois des darons, Last Loop and Talos had each written their own code to fit a text in its room.
-
-PR #622 kept the belief. It changed the columns again, only up to 360 px wide, and left the letters at 36 px. The phone on its side kept the defect.
+Replayed: the same line, `text-4xl`, holds « 10/10 » in 84.7 px in Arial and 100.9 px in Caprasimo. The site has four looks, each with a font of its own, so no size written in a class can be right for all.
 
 ## Detection failure causes
 
 - **The walk of the screens:** it looked for a text that touches or is covered, and a text outside its box does neither until the neighbour is close.
-- **Two first answers of this kaizen:** a setting of the browser, then a size fitted by hand to this one figure. Both repaired the place the defect showed. The operator refused each, and named the rule: proportions, held by a lint, in every application.
+- **The visual round of 26 December:** it looked at this summary at 667 x 375 and passed it. Its row asked about scroll alone.
+- **This kaizen:** four answers came before the one below: a setting of the browser, a size fitted by hand, a share of the screen, a share of the column. Each came from the head of its author. The operator refused each, then asked what others do. The skill never asked it, and the reviewer of the repository was named by no skill.
+
+## Options
+
+Each ran in Chromium on « 10/10 », « 100/100 », « +1 270 » and « 1 234 567 » in the font of the site, on 320, 375, 667 and 1280 px, then with the font late, a box that narrows alone and a text that grows.
+
+| Option | Seen at | Result |
+| --- | --- | --- |
+| Leave it | ours | leaves its column on three screens of four, by 10 to 81 px |
+| A share of the screen | [Shopify Horizon, for its titles](https://github.com/Shopify/horizon/blob/main/snippets/theme-styles-variables.liquid), [WordPress](https://make.wordpress.org/core/2022/10/03/fluid-font-sizes-in-wordpress-6-1/) | leaves it on the same three. Good for titles, blind to a column |
+| A share of the box, 34 % | ours | holds « 10/10 », fails the three longer texts |
+| A size from the number of letters | ours | holds everywhere with this font. Another font changes the width of a letter, which is the cause itself |
+| Wrap the text | [Shopify Horizon, for its paragraphs](https://github.com/Shopify/horizon/blob/main/assets/base.css) | cuts a score in two lines |
+| `text-fit` of CSS | [Chrome 150](https://developer.chrome.com/blog/new-in-chrome-150) | holds everywhere, and [neither Safari nor Firefox has it](https://web-platform-dx.github.io/web-features-explorer/features/text-fit/) |
+| `fitty`, a library | [npm](https://www.npmjs.com/package/fitty) | fails when the font comes late or the box narrows alone, since it listens to the window |
+| Measure the text and its box | [Shopify Horizon, for its giant text](https://github.com/Shopify/horizon/blob/main/assets/jumbo-text.js), [WordPress 6.9](https://core.trac.wordpress.org/changeset/61251) | holds everywhere, whatever the font. **Chosen** |
 
 ## Countermeasure
 
-The figure takes its size from its column, with 36 px as the ceiling. The special columns of PR #622 are gone.
+`TrainingFigure.tsx` is back to its first line, `text-4xl`, with nothing added. `keepLargeTextInItsBox` holds it, and the special columns of PR #622 are gone. The walk of the summary is clean on the six sizes.
 
 ## Eradication
 
-**Type:** DevX check (level 2). A check of each commit refuses a large text of a fixed size, on the nine applications, and the one scale they import makes the right line the short one.
+**Type:** structural impossibility (level 1). A text of 17 px or more cannot stay wider than its box, in any application, whatever its author writes. Correction and eradication are one rule.
 
 **Reference:** the commit adding this file.
 
-```css
-/* packages/shared/styles/type-scale.css, imported by the nine tokens.css */
---text-4xl: min(2.25rem, 9.6vw);
-@utility type-* { font-size: min(…rem, …vw); }
+```ts
+// packages/shared/fitted-text/fitted-text.setup.ts, called by the nine main.tsx
+const share = computeShare(readInk(element), boxes.map(readRoom)); // 1 when it fits
+element.style.fontSize = shrink(fontSize, already, share).fontSize;
 ```
 
-36 px on a screen of 375 is 9.6 % of its width. Below 375 px the letters shrink with the screen, and so do the columns, so a line that fits at 375 with a little room fits at 320. The margins and the gaps do not shrink, which costs about 3 % of a third of the screen (88 px in place of 90.5). They stay, because they also hold the 44 px a finger needs. At 320 px the old score, with nothing else changed, is 86 px in its column of 88. The 130 sizes written by hand became `type-<px>`, and each large token of an application is a share of the screen too, but for the concert ticket of Pragma, which the operator keeps as it is.
+It measures again when the text, the font, the look or the box changes, before the paint for a new text. It stops at half of the size. The pages of borso.fr in plain HTML have no `main.tsx`, so they keep the share of the screen alone.
 
-A column that does not follow the screen, as on a phone on its side, takes its size from its box: `@Blueprint atom-text-sized-by-its-box`.
+The scale of `type-scale.css` stays for titles, as at Shopify and WordPress, and the commit refuses a large size out of it.
 
-**Proof it can fail:** the old line, planted again.
+**Proof it can fail:** an application without the call.
 
 ```text
-TrainingFigure.tsx:21:text-[36px]  is a large text that keeps its size on every screen. Write type-<whole px>, or min(<size>, <px / 3.75>vw).
+[stylesheet-contents] FAIL apps/demo/site/src/main.tsx never calls keepLargeTextInItsBox(), so its large texts can leave their box
 ```
 
-Behind them, a text wider than its box is now a defect of `pnpm screens`. With the old layout put back it answers here, with exact letters, where the old measure said `no defect`.
+Each of its triggers was taken out in turn, and a test of `fitted-text.browser.test.ts` failed each time: the text, the box, the row, the font, the look.
 
-```text
-wider than its box: text "10/10", 101 px in a box of 88 px
-    words, perfect summary at 320x568, usual data
-```
+**Similar instances:** every text of 17 px or more, on every screen of the walks at 320 x 568, 375 x 553 and 667 x 375. The script shrinks two that no check had named, the clock of Archipel, 20 px to 19.8, and « +9 » on a chord of Pragma. In Borsouvertures it shrinks « 10/10 » from 36 px to 32 on a phone on its side, and « Bon entraînement » from 30.7 to 30.5 at 320 px.
 
-**Similar instances:** `pnpm screens` with the new measure on the nine applications, every data and size, without the banner and offline. One other case, in Talos: each date of the week view was 58 px wide in a box of 56, on every screen. Its box is now `w-[7ch]`, seven of its own letters.
-
-Six large texts had a second, smaller size for a narrow phone, so the scale shrank them twice. A first check looked for the pair of sizes, and missed two that were written another way. No application keeps a size of letters for a narrow phone any more, small texts included, and the commit refuses one. That check asks Tailwind which classes it reads and the rule of each one, as the build does. The check of the fixed sizes also reads the `<style>` of a page, where two family pages of borso.fr hid three sizes.
-
-The measure compared a text with its own box, which grows with it when it is centred. It now compares it with the row as well. That named three more, all at 320 px and all fixed. In Skull King, « +530 » is 41 px wide in a cell of 37 px. In Last Loop, a birth date and the button that picks a file leave their row.
-
-**The browser of the checks.** Chromium rounds letters or not by the way it is started, and seven launches held three settings. `launchChromium` now holds one, and a lint rule refuses another. It makes two machines answer alike. It fixes no screen.
+Smaller texts are outside of it: a date of Talos, « +530 » in Skull King, a birth date in Last Loop. `pnpm screens` names a text wider than its box, and those were fixed one by one.

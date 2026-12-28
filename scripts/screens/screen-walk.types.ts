@@ -35,6 +35,12 @@ export interface WalkedScreen {
   readonly sheets?: readonly WalkedSheet[];
 }
 
+export const screen = (
+  name: string,
+  address: string,
+  rest: Partial<WalkedScreen> = {},
+): WalkedScreen => ({ name, address, ...rest });
+
 export interface RouteLeftOut {
   readonly route: string;
   readonly because: string;

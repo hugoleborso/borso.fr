@@ -2,11 +2,11 @@
 
 ## Who it is for
 
-Whoever opens an application on a screen narrower than 375 px, where a line of large text could leave its box. The next maintainer inherits one scale and one lint.
+Whoever opens an application on a screen narrower than 375 px, where a line of large text could leave its box. The next maintainer inherits one scale, one lint, and a text that never leaves its box.
 
 ## Behaviours
 
-1. A text of 20 px or more is `min(<its size>, <px / 375> of the screen's width)`. At 375 px wide and above, no text changes size, except three texts that follow their room: the figures of behaviour 4 on a phone on its side, the invitation code of Skull King, 58 px in place of 60 at 375, and an offer of three kinds of cards or more in Archipel's rush.
+1. A text of 20 px or more is `min(<its size>, <px / 375> of the screen's width)`. At 375 px wide and above, no text changes size, except texts that follow their room: those of behaviour 15, the invitation code of Skull King, 58 px in place of 60 at 375, and an offer of three kinds of cards or more in Archipel's rush.
 2. At 320 px wide, a text of 20 px or more is 85.3 % of its size at 375 px, in each application, with no second size for a narrow phone. The texts of behaviour 1 that follow their room are not concerned. A text under 20 px keeps its size, unless its own class makes it a share of the screen or of its box, as a one-line text in a tight box does. Each one this change made a share is within 1 px of its size on `main` at 320 px, but for the points of behaviour 12, 16 px down to 14 with eight players.
 3. The concert ticket of Pragma's public landing keeps every size it had (operator, 2026-12-26).
 4. The three figures at the end of a training session of Borsouvertures stay inside their columns on the six sizes of `SCREENS`, with « 10/10 », « +70 » and « ×10 ».
@@ -21,7 +21,11 @@ Whoever opens an application on a screen narrower than 375 px, where a line of l
 13. In Last Loop, a birth date (Mes infos) and « Choisir un fichier » (Configuration, Nouvelle édition) stay inside their field on every size.
 14. In Last Loop, the accents of a title, a typed name or an error on two lines stay clear of the line above, in capitals or not, as in « Boucle 4 validée » and « Équipe complète ». A rank stays clear of what follows it, « ex aequo » included.
 
+15. A text of 17 px or more never leaves its box, nor the row that holds it: `keepLargeTextInItsBox`, which each `main.tsx` calls, measures it and shrinks the one that sticks out, down to half of its size, and gives the size back when there is room. It measures again when the text, its font, the look or the box changes. It leaves alone a text that scrolls sideways, ends in dots, is hidden for the eye or has a size the code computes. `check-stylesheet-contents` refuses an application that never calls it.
+
 ## Out of scope
+
+- The pages of borso.fr written in HTML, which have no `main.tsx`. Their large texts follow the screen.
 
 - The code by which Archipel, Mois des darons, Last Loop and Talos fit a text in its room. It handles names of any length, which a scale does not.
 - The sizes of Mois des darons that follow the height left on the screen, such as its page title. They already change with the screen.

@@ -52,6 +52,13 @@ describe('check-stylesheet-contents', () => {
     expect(result.status).toBe(1);
   });
 
+  it('refuses an application that lets its large texts leave their box', () => {
+    const files = { 'app.css': STYLESHEET, 'main.tsx': 'createRoot(root).render(<App />);' };
+    expect(checkApplication(files).stdout).toContain('main.tsx never calls keepLargeTextInItsBox');
+    const kept = { ...files, 'main.tsx': `keepLargeTextInItsBox();\n${files['main.tsx']}` };
+    expect(checkApplication(kept).status).toBe(0);
+  });
+
   it('refuses a large text size that no screen can shrink', () => {
     const sizes = '--text-title: 22px;\n  --text-hero: 2.5rem;\n  --text-body: 1rem;';
     const { status, stdout } = checkApplication({ 'tokens.css': `@theme {\n  ${sizes}\n}\n` });

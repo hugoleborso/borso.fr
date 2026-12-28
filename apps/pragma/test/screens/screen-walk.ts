@@ -195,56 +195,37 @@ const SESSION_SCREENS: readonly Listed[] = [
   { route: '/sessions/slots' },
 ];
 
+const ofSetlist = (name: string, rest: Partial<Listed>): Listed => ({
+  route: '/setlists/:setlistId',
+  name,
+  data: WITH_ROWS,
+  ...rest,
+});
+const IN_SPOTIFY = [button('Plus d’actions'), 'role=menuitem[name=/la playlist/]'];
+
 const SETLIST_SCREENS: readonly Listed[] = [
   { route: '/setlists', sheets: [opens('new setlist', 'Nouvelle setlist')] },
-  {
-    route: '/setlists/:setlistId',
-    name: 'one song',
-    answers: ONE_SONG_ANSWERS,
-    data: WITH_ROWS,
-  },
-  {
-    route: '/setlists/:setlistId',
-    name: 'empty',
+  ofSetlist('one song', { answers: ONE_SONG_ANSWERS }),
+  ofSetlist('empty', {
     answers: EMPTY_SETLIST_ANSWERS,
-    data: WITH_ROWS,
     sheets: [opens('song choice', 'Ajouter')],
-  },
-  {
-    route: '/setlists/:setlistId',
-    name: 'vote open',
-    address: `/setlists/${VOTED_SETLIST_ID}`,
-    data: WITH_ROWS,
-  },
-  {
-    route: '/setlists/:setlistId',
-    name: 'missing from Spotify',
+  }),
+  ofSetlist('vote open', { address: `/setlists/${VOTED_SETLIST_ID}` }),
+  ofSetlist('missing from Spotify', {
     answers: PLAYLIST_ANSWERS,
-    data: WITH_ROWS,
     sheets: [{ name: 'list', steps: [buttonLike('absents de Spotify')] }],
-  },
-  {
-    route: '/setlists/:setlistId',
-    name: 'exported',
+  }),
+  ofSetlist('exported', {
     answers: PLAYLIST_ANSWERS,
-    steps: [button('Plus d’actions'), 'role=menuitem[name=/la playlist/]'],
+    steps: IN_SPOTIFY,
     shows: 'text=Playlist à jour !',
-    data: WITH_ROWS,
-  },
-  {
-    route: '/setlists/:setlistId',
-    name: 'export refused',
+  }),
+  ofSetlist('export refused', {
     answers: EXPORT_REFUSED_ANSWERS,
-    steps: [button('Plus d’actions'), 'role=menuitem[name=/la playlist/]'],
+    steps: IN_SPOTIFY,
     shows: 'text=La connexion à Spotify a expiré.',
-    data: WITH_ROWS,
-  },
-  {
-    route: '/setlists/:setlistId',
-    name: 'order copied',
-    steps: [button('Plus d’actions'), 'role=menuitem[name=/Copier/]'],
-    data: WITH_ROWS,
-  },
+  }),
+  ofSetlist('order copied', { steps: [button('Plus d’actions'), 'role=menuitem[name=/Copier/]'] }),
   ...listViews('/setlists/:setlistId', {
     songs: [
       onRow('entry', buttonLike('^01')),

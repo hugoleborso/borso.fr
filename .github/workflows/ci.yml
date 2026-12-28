@@ -353,6 +353,7 @@ jobs:
               - 'scripts/screens/**'
               - 'scripts/browser/{chromium.setup.ts,fonts.conf}'
               - 'vitest.screens.config.ts'
+              - 'packages/shared/fitted-text/**'
       - uses: pnpm/action-setup@v6
         if: steps.filter.outputs.measure == 'true'
       - uses: actions/setup-node@v7

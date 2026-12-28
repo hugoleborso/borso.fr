@@ -5,6 +5,7 @@ export default defineConfig({
     include: [
       'account-handling/**/*.test.ts',
       'persistence/**/*.test.ts',
+      'fitted-text/**/*.test.ts',
       'http/**/*.test.ts',
       'notifications/**/*.test.ts',
       'observability/**/*.test.ts',
