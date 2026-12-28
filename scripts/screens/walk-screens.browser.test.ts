@@ -104,6 +104,23 @@ describe('walkScreens', () => {
   });
 
   it.each([
+    [{ press: '#late' }],
+    [{ select: '#late', option: 'b' }],
+    [{ on: '#late', run: "document.querySelector('#late').click()" }],
+  ])('waits for the element of %j', async (step) => {
+    const late = '<select id=late onclick=done() onchange=done()><option>a<option>b</select>';
+    const { faults } = await walkPage(
+      `<p>Home</p><script>const done = () => document.body.append('Done'); setTimeout(() => document.body.insertAdjacentHTML('beforeend', '${late}'), 900)</script>`,
+      {
+        screens: [
+          { name: 'home', address: '/', data: ['usual'], steps: [step], shows: 'text=Done' },
+        ],
+      },
+    );
+    expect(faults).toEqual([]);
+  });
+
+  it.each([
     ['', 'shows nothing'],
     ['<p>Chargement…</p>', 'still loads'],
     ["<p>On s'accorde…</p>", 'still loads'],
