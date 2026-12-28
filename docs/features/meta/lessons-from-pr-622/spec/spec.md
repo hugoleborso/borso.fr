@@ -11,7 +11,7 @@ Whoever opens an application on a screen narrower than 375 px, where a line of l
 3. The concert ticket of Pragma's public landing keeps every size it had (operator, 2026-12-26).
 4. The three figures at the end of a training session of Borsouvertures stay inside their columns on the six sizes of `SCREENS`, with « 10/10 », « +70 » and « ×10 ».
 5. The dates of Talos's week view (graph, Semaine) hold in their box and stay aligned.
-6. `check-stylesheet-contents` refuses a fixed size of 20 px or more in a site, in a class wherever it is written, markup included, in the style of a page, and in a `--text-*` token. It refuses any size of letters, large or small, under `narrow:` or `max-[…]:` at a phone's width, the two variants the sites use, alone or before other variants. It reads no other way to write that width, such as `[@media(…)]:` or `min-[…]:`.
+6. `check-stylesheet-contents` refuses a fixed size of 20 px or more in a site, in a class wherever it is written, markup included, in the style of a page, and in a `--text-*` token. `check-tailwind-classes-generate` refuses a class whose rule, as Tailwind writes it, sets a size of letters, large or small, under a width of 400 px or less.
 7. `pnpm screens` names a text wider than its box, or than the row that holds that box, and every application is clean.
 8. Every browser that measures a page starts through `launchChromium`.
 9. `scripts/browser/screens.ts` prints the shared measure alone.

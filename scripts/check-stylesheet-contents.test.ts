@@ -75,17 +75,6 @@ describe('check-stylesheet-contents', () => {
     ['a floor', 'rail.tsx', '<h1 className="text-[clamp(38px,4.2vw,56px)]" />'],
     ['the style of a page', 'mom.html', '<style>h1 { font-size: 3em; }</style>'],
     ['a style of its own', 'mom.html', '<p style="font-size: 40px">Hi</p>'],
-    [
-      'a second step in another string',
-      'bar.ts',
-      "clsx('type-26', { 'narrow:text-base': isLong })",
-    ],
-    ['a second step', 'score.tsx', '<b className="text-2xl narrow:text-xl" />'],
-    [
-      'a small second step',
-      'meter.ts',
-      "const VALUE = ' text-xl max-[22rem]:text-lg leading-none';",
-    ],
     ['a page of markup', 'index.html', '<a class="text-[22px]">Art</a>'],
   ])('refuses a large fixed text in %s', (_case, name, text) => {
     const { status, stdout } = checkApplication({ 'tokens.css': STYLESHEET, [name]: text });
@@ -93,32 +82,11 @@ describe('check-stylesheet-contents', () => {
     expect(stdout).toContain('keeps its size on every screen');
   });
 
-  it.each([
-    'narrow:text-title',
-    'max-[22rem]:[&_h1]:text-title',
-    'narrow:*:text-sm',
-    'narrow:text-(length:--text-title)',
-    'narrow:text-[min(1rem,4vw)]',
-    'narrow:has-[[data-x]]:text-sm',
-    'narrow:group-data-[state=open]/menu:!text-sm',
-  ])('refuses %s, a size kept for a narrow phone', (name) => {
-    const tokens = '@theme {\n  --text-title: 19px;\n}\n';
-    const text = `<b className="${name}" />`;
-    const { status, stdout } = checkApplication({ 'tokens.css': tokens, 'a.tsx': text });
-    expect(status).toBe(1);
-    expect(stdout).toContain('has a size of its own on a narrow phone');
-  });
-
-  it.each([
-    'text-[13px]',
-    'text-[11.3em]',
-    'type-26',
-    'narrow:text-center',
-    'narrow:text-ink',
-    'narrow:text-[#fff]',
-    'text-[min(3rem,20cqi)]',
-  ])('accepts %s', (name) => {
-    const text = `<b className="${name}" />`;
-    expect(checkApplication({ 'tokens.css': STYLESHEET, 'a.tsx': text }).status).toBe(0);
-  });
+  it.each(['text-[13px]', 'text-[11.3em]', 'type-26', 'text-[min(3rem,20cqi)]'])(
+    'accepts %s',
+    (name) => {
+      const text = `<b className="${name}" />`;
+      expect(checkApplication({ 'tokens.css': STYLESHEET, 'a.tsx': text }).status).toBe(0);
+    },
+  );
 });
