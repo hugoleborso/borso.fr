@@ -14,7 +14,8 @@ export interface FittedSize {
   readonly fontSize: string;
 }
 
-export const isInlineDisplay = (display: string): boolean => /^(?:inline|contents)$/u.test(display);
+export const isInlineDisplay = (display: string): boolean =>
+  ['inline', 'contents'].includes(display);
 
 export function isTilted(transform: string, rotate: string): boolean {
   const [, sideways = '0'] = transform.split(',');
@@ -28,12 +29,12 @@ const countUntil = (index: number, all: number): number => (index === -1 ? all :
 export function countHolders(
   holders: readonly { readonly overflowX: string; readonly position: string }[],
 ): number {
-  const scroller = holders.findIndex(({ overflowX }) => /^(?:auto|scroll)$/u.test(overflowX));
+  const scroller = holders.findIndex(({ overflowX }) => ['auto', 'scroll'].includes(overflowX));
   const last = holders.findIndex(
     ({ overflowX, position }) =>
-      /^(?:hidden|clip)$/u.test(overflowX) || /^(?:absolute|fixed)$/u.test(position),
+      ['hidden', 'clip'].includes(overflowX) || ['absolute', 'fixed'].includes(position),
   );
-  return Math.min(countUntil(scroller, holders.length), countUntil(last, holders.length - 1) + 1);
+  return Math.min(countUntil(scroller, holders.length), countUntil(last, holders.length) + 1);
 }
 
 export function isLargeText(texts: readonly string[], fontSize: string): boolean {
@@ -60,7 +61,7 @@ const readPull = (margin: string): number => Math.max(0, -Number.parseFloat(marg
 
 export function layRooms(holders: readonly Holder[]): readonly Span[] {
   const moved = holders.findIndex((holder) => holder.isMoved);
-  const still = holders.slice(0, countUntil(moved, holders.length - 1) + 1);
+  const still = holders.slice(0, countUntil(moved, holders.length) + 1);
   const laid = still.map(({ left, right, isInline }, index) => {
     const inside = still.slice(0, index).map(({ margins }) => margins.map(readPull));
     return {

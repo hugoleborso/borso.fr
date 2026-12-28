@@ -119,6 +119,13 @@ const SONG_SCREENS: readonly Listed[] = [
 const GEAR = { route: '/sessions/:sessionId/gear', address: '/sessions/:concertId/gear' };
 const NEW_ITEM = opens('new item', 'Ajouter un item');
 
+const ofConcert = (name: string, view: string, rest: Partial<Listed>): Listed => ({
+  route: '/sessions/:sessionId',
+  name,
+  address: `/sessions/:concertId${view}`,
+  ...rest,
+});
+
 const SESSION_SCREENS: readonly Listed[] = [
   {
     route: '/sessions',
@@ -137,18 +144,8 @@ const SESSION_SCREENS: readonly Listed[] = [
     public: [opens('visitor code', 'QR code visiteur')],
     registrations: [],
   }).map((screen) => ({ ...screen, route: '/sessions/:sessionId' })),
-  {
-    route: '/sessions/:sessionId',
-    name: 'public, prize',
-    address: '/sessions/:concertId?view=public',
-    steps: ['text=Lot et message'],
-  },
-  {
-    route: '/sessions/:sessionId',
-    name: 'edition',
-    address: '/sessions/:concertId',
-    steps: [button('Modifier')],
-  },
+  ofConcert('public, prize', '?view=public', { steps: ['text=Lot et message'] }),
+  ofConcert('edition', '', { steps: [button('Modifier')] }),
   ...listViews('/sessions/:practiceId', { songs: [], tasks: [], takes: [TAKE] }).map((screen) => ({
     ...screen,
     route: '/sessions/:sessionId',
@@ -181,13 +178,10 @@ const SESSION_SCREENS: readonly Listed[] = [
     sheets: [onRow('item', 'role=button[name=/^Modifier /]'), NEW_ITEM],
   },
   { ...GEAR, name: 'to copy', answers: GEAR_COPY_ANSWERS, data: ['usual'] },
-  {
-    route: '/sessions/:sessionId',
-    name: 'registrations, drawn',
-    address: '/sessions/:concertId?view=registrations',
+  ofConcert('registrations, drawn', '?view=registrations', {
     answers: DRAWN_ANSWERS,
     data: WITH_ROWS,
-  },
+  }),
   { route: '/sessions/slots' },
 ];
 

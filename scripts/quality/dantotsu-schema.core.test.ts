@@ -401,7 +401,7 @@ describe('the template sections', () => {
     const facts = { ...FACTS, templateSections: ['## Options', '## Eradication'] };
     const title = '# Borsouvertures: the score is 101 px wide instead of 88 px\n';
     const table = (...rows: readonly string[]) =>
-      `${title}\n## Options\n\n| Option | Seen at | Result |\n| --- | --- | --- |\n${rows.join('\n')}\n\n## Eradication\n\n| a | b |\n`;
+      `${title}\n## Options\n\nTried as a | b |\n\n| Option | Seen at | Result |\n| --- | --- | --- |\n${rows.join('\n')}\n\n## Eradication\n\n| a | b |\n`;
     const [read, ours] = ['| A | [Shopify](https://a.example) | fits |', '| B | ours | leaves |'];
     const judge = (date: string, body: string) =>
       check([buildEntry('kept', { date }, body)], facts);
@@ -409,7 +409,9 @@ describe('the template sections', () => {
     expect(judge('2026-12-28', table(ours, ours, ours))).toEqual([
       expect.stringContaining('compares 3 option(s); write 3 or more, one of them linked'),
     ]);
-    expect(judge('2026-12-28', table(read, ours))).toHaveLength(1);
+    expect(judge('2026-12-28', table(read, ours))).toEqual([
+      expect.stringContaining('compares 2 option(s)'),
+    ]);
     const without = `${title}\n## Eradication\n`;
     expect(judge('2026-12-28', without)).toEqual(['kept: the section `## Options` is missing']);
     expect(judge('2026-12-27', without)).toEqual([]);

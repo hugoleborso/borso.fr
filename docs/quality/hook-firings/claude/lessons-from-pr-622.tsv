@@ -116,3 +116,7 @@
 2026-12-28	session-start	context	1
 2026-12-28	notification-gets-no-reply	context	1
 2026-12-28	worktree-dependencies	context	2
+2026-12-28	agent-work-folder	acted	2
+2026-12-28	agent-work-folder	refuse	1
+2026-12-28	knowledge-triggers	context	1
+2026-12-28	worktree-dependencies	context	4

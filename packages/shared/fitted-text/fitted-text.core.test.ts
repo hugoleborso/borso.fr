@@ -77,6 +77,15 @@ describe('computeShare', () => {
     ['a text inside', { left: 0, right: 80 }, [{ left: 0, right: 88 }], 1],
     ['half a pixel outside', { left: 0, right: 88.5 }, [{ left: 0, right: 88 }], 1],
     ['a box hidden for the eye', { left: 0, right: 80 }, [{ left: 0, right: 1 }], 1],
+    [
+      'a box hidden around another',
+      { left: 0, right: 80 },
+      [
+        { left: 0, right: 40 },
+        { left: 0, right: 1 },
+      ],
+      1,
+    ],
     ['a text past the right', { left: 0, right: 100 }, [{ left: 0, right: 80 }], 0.8],
     ['a centred text', { left: 10, right: 110 }, [{ left: 20, right: 100 }], 0.8],
     [

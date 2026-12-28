@@ -140,13 +140,14 @@ function checkSections(
 function checkOptions(document: DantotsuDocument): readonly string[] {
   const [, afterHeading] = document.body.split(`\n${OPTIONS_SECTION}\n`);
   if (afterHeading === undefined) return [];
-  const [section = ''] = afterHeading.split('\n## ');
-  const options = section
-    .split('\n')
+  const options = afterHeading
+    .split('\n## ')
+    .slice(0, 1)
+    .flatMap((section) => section.split('\n'))
     .filter((line) => line.startsWith('|'))
     .slice(TABLE_HEAD_ROWS);
-  const hasSource = options.some((option) => option.includes('](https://'));
-  if (options.length >= LEAST_OPTIONS && hasSource) return [];
+  const linked = options.filter((option) => option.includes('](https://'));
+  if (options.length >= LEAST_OPTIONS && linked.length > 0) return [];
   return [
     `${document.slug}: \`${OPTIONS_SECTION}\` compares ${String(options.length)} option(s); write ${String(LEAST_OPTIONS)} or more, one of them linked to the page of a team that ships it`,
   ];
