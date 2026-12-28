@@ -86,7 +86,7 @@ function PunchTicket({ runner, loopIndex }: PunchTicketProps) {
   return (
     <div className="flex border-2 border-ink bg-card">
       <div className="flex min-w-0 flex-1 flex-col px-4 py-3">
-        <span className="font-display type-56 sideways:type-34 font-black uppercase leading-capitals">
+        <span className="font-display type-56 sideways:type-34 font-black uppercase leading-tight">
           {t('self-punch.ticket-loop', { loop: loopIndex })}
         </span>
         <span
@@ -99,7 +99,7 @@ function PunchTicket({ runner, loopIndex }: PunchTicketProps) {
         </span>
       </div>
       <div className="flex w-20 shrink-0 flex-col items-center justify-center gap-0.5 border-l-2 border-dashed border-ink bg-forest text-paper">
-        <span className="font-display type-30 font-black uppercase leading-capitals">
+        <span className="font-display type-30 font-black uppercase leading-tight">
           {initialsAvatar(runner.runner.displayName).initials}
         </span>
         {listPresent(runner.runner.bib).map((bib) => (
@@ -161,7 +161,7 @@ function SuccessBody({ runner, editionSlug, state }: BodyProps) {
         <span className="shrink-0 text-forest">
           <Icon name="check-circle" size={VALIDATED_ICON_SIZE_PX} />
         </span>
-        <span className="font-display type-44 font-black uppercase leading-capitals">
+        <span className="font-display type-44 font-black uppercase leading-tight">
           {t('self-punch.success', { loop: state.validatedLoopIndex ?? 0 })}
         </span>
       </div>

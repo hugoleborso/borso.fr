@@ -28,7 +28,7 @@ export function TextViewer({ title, children, onClose }: TextViewerProps) {
       }}
     >
       <header className="flex shrink-0 items-center justify-between gap-3 border-b-2 border-ink py-2 pr-2 pl-5">
-        <h1 className="m-0 min-w-0 font-display type-26 font-black uppercase leading-capitals">
+        <h1 className="m-0 min-w-0 font-display type-26 font-black uppercase leading-tight">
           {title}
         </h1>
         <button

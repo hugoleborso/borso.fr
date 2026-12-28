@@ -79,7 +79,7 @@ export function RelayRanking({
                   href={composeEditionRunnerPath(editionSlug, team.runner.slug)}
                   className="flex min-h-14 short:min-h-15 min-w-0 flex-1 items-center gap-3 py-2 short:gap-1.5 short:py-0.5 text-ink"
                 >
-                  <span className="w-7 shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
+                  <span className="w-min min-w-7 shrink-0 font-mono text-[12px] tabular-nums text-ink-3">
                     {formatRank(team.rank, t('common.ex-aequo'))}
                   </span>
                   <span

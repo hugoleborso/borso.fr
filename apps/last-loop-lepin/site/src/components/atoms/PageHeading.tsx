@@ -4,8 +4,7 @@ import { listPresent } from '../../lib/optional.utils';
 
 export type PageHeadingSize = 'large' | 'compact';
 
-const TITLE_CLASS =
-  'm-0 font-display font-black uppercase leading-capitals [overflow-wrap:anywhere]';
+const TITLE_CLASS = 'm-0 font-display font-black uppercase leading-tight [overflow-wrap:anywhere]';
 
 const TITLE_CLASS_BY_SIZE: Readonly<Record<PageHeadingSize, Readonly<Record<NameSize, string>>>> = {
   large: {

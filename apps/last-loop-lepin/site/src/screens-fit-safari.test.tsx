@@ -350,8 +350,8 @@ describe('a failure naming a long runner', () => {
       show(<AdminFailure failure={refusal} />);
       const alert = screen.getByRole('alert');
       expect(alert.textContent).toContain(name);
-      expect(alert.classList.contains('leading-none!')).toBe(isSmaller);
-      expect(alert.className).toMatch(/(^| )(short:)?leading-none!/);
+      expect(alert.classList.contains('leading-tight!')).toBe(isSmaller);
+      expect(alert.className).toMatch(/(^| )(short:)?leading-tight!/);
     },
   );
 });

@@ -7,12 +7,12 @@ const BAR_CLASS = 'flex items-center border-2 border-ink bg-ink font-mono font-s
 
 const BAR_CLASS_BY_SHAPE: Readonly<Record<UndoBarShape, string>> = {
   row: 'mt-auto shrink-0 gap-3 pl-4 pr-0.5 text-[13px]',
-  cell: 'min-w-0 flex-[4] gap-1.5 pl-2 text-[11px] short:py-0',
+  cell: 'min-w-0 flex-[5] gap-1 pl-1.5 text-[11px] short:py-0',
 };
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
-  regular: 'font-body leading-[1.2]',
-  long: 'font-display text-[11px] leading-none',
+  regular: 'font-body leading-tight',
+  long: 'font-display text-[11px] leading-tight',
 };
 
 const PADDING_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {

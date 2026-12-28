@@ -126,7 +126,7 @@ export function RegistrationSettingsForm({
                 key={counter.name}
                 className="flex flex-col gap-1.5 short:gap-0.5 short:in-data-[tight=true]:gap-0"
               >
-                <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight short:in-data-[tight=true]:leading-none">
+                <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight">
                   {t(counter.labelKey)}
                 </span>
                 <div className="flex items-stretch border-2 border-ink">
@@ -174,7 +174,7 @@ export function RegistrationSettingsForm({
               htmlFor="config-pps"
               className="flex flex-col gap-1.5 short:gap-0.5 short:in-data-[tight=true]:gap-0"
             >
-              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight short:in-data-[tight=true]:leading-none">
+              <span className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink-3 short:leading-tight">
                 {t('admin.config.requires-licence')}
               </span>
               <span className="flex min-h-13 short:min-h-12 items-center justify-center border-2 border-ink bg-bg-elev">
@@ -264,7 +264,7 @@ export function RegistrationSettingsForm({
           </div>
           <Show when={invalidFields.has('whatsappUrl')}>
             <ShrinkingGap />
-            <ErrorText className="short:-mt-1 short:-mb-0.5 short:font-display! short:text-[11px]! short:leading-none!">
+            <ErrorText className="short:-mt-1 short:-mb-0.5 short:font-display! short:text-[11px]! short:leading-tight!">
               {t('admin.config.invalid-whatsapp')}
             </ErrorText>
           </Show>

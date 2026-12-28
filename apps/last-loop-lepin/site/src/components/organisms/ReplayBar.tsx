@@ -20,8 +20,8 @@ import { SegmentedChoice } from '../atoms/SegmentedChoice';
 const PERCENT = 100;
 
 const CAPTION_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
-  regular: 'font-mono leading-[15px]',
-  long: 'font-display font-semibold leading-[13px] lg:font-mono lg:font-normal lg:leading-[15px]',
+  regular: 'font-mono leading-tight',
+  long: 'font-display font-semibold leading-tight lg:font-mono lg:font-normal',
 };
 
 interface ReplayBarProps {

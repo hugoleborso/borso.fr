@@ -110,7 +110,7 @@ export function ShotgunCard({
         <Title
           id="shotgun-card-title"
           className={clsx(
-            'm-0 font-display type-34 short:type-26 font-black uppercase leading-capitals',
+            'm-0 font-display type-34 short:type-26 font-black uppercase leading-tight',
             TITLE_CLASS_BY_PLACE[place],
           )}
         >

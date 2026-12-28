@@ -19,7 +19,7 @@ const FIGURE_LABEL_CLASS = 'font-mono text-[11px] font-semibold uppercase text-i
 const FIGURE_VALUE_CLASS = 'm-0 font-display text-[18px] leading-tight font-black tabular-nums';
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
   regular: 'text-[18px] leading-tight',
-  long: 'text-[13px] leading-capitals lg:text-[18px]',
+  long: 'text-[13px] leading-tight lg:text-[18px]',
 };
 
 interface FocusFollowControls {

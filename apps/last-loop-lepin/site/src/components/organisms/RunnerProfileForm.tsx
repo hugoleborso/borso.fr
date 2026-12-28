@@ -82,7 +82,7 @@ export function RunnerProfileForm({
         void form.handleSubmit();
       }}
     >
-      <h2 className="m-0 font-display type-28 short:type-22 font-black uppercase leading-capitals">
+      <h2 className="m-0 font-display type-28 short:type-22 font-black uppercase leading-tight">
         {t('shotgun.profile.title')}
       </h2>
       <ShrinkingGap />

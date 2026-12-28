@@ -60,7 +60,7 @@ export function PaymentInstructionsCard({
           <span className="font-mono text-[12px] font-semibold uppercase tracking-[2px]">
             {t('payment.edition', { year: editionYear })}
           </span>
-          <span className="font-display type-26 short:type-22 font-black uppercase leading-capitals">
+          <span className="font-display type-26 short:type-22 font-black uppercase leading-tight">
             {t(KIND_TITLE_KEY_BY_KIND[kind])}
           </span>
         </div>

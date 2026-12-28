@@ -19,7 +19,7 @@ export function HeadlineTicket({
   return (
     <div className="flex shrink-0 border-2 border-ink bg-card text-ink">
       <div className={clsx('flex min-w-0 flex-1 flex-col justify-center px-3 py-1', paddingClass)}>
-        <h2 className="m-0 font-display type-32 short:type-22 font-black uppercase leading-capitals">
+        <h2 className="m-0 font-display type-32 short:type-22 font-black uppercase leading-tight">
           {headline}
         </h2>
       </div>
@@ -30,7 +30,7 @@ export function HeadlineTicket({
         )}
       >
         <span className="font-mono text-[11px] uppercase">{stubLabel}</span>
-        <span className="font-display type-28 short:type-22 font-black uppercase leading-capitals tabular-nums">
+        <span className="font-display type-28 short:type-22 font-black uppercase leading-tight tabular-nums">
           {stubValue}
         </span>
         <span className="font-mono text-[11px] tabular-nums">{stubNote}</span>
