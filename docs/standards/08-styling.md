@@ -102,9 +102,10 @@ responsive prefix, so that a long class list stays scannable.
 `packages/shared/styles/type-scale.css`, which each `tokens.css` imports, makes
 every size of 20 px or more shrink with a screen narrower than 375 px. A line
 that fits at 375 px with a little room then fits on a narrower screen. Use `text-xl` to `text-9xl`,
-or `type-26` for a size the scale lacks. Add no second
-size for a narrow phone, which would shrink the text twice. Smaller text keeps its
-size, because it wraps.
+or `type-26` for a size the scale lacks. Keep no size for a
+narrow phone, such as `narrow:text-sm`, which shrinks a large text twice. Smaller
+text keeps its size, because it wraps. One that holds on one line in a tight box is
+`min(15px, 4vw)` too.
 
 ## A text that holds on one line takes its size from its box
 
@@ -122,7 +123,8 @@ and `lg:` for wider screens. See
 ## Enforced by
 
 - `check-stylesheet-contents` rejects a fixed size of 20 px or more, in a class
-  such as `text-[26px]` and in a `--text-*` token.
+  such as `text-[26px]` and in a `--text-*` token, and any size kept for a narrow
+  phone.
 - `gate:screens` names a text wider than its box, on the six sizes, even when it
   touches nothing.
 - `oxlint:borso/no-component-css-imports` rejects an import of a `.css` file

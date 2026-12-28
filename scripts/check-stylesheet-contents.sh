@@ -298,21 +298,20 @@ done <<<"$(list_application_stylesheets)"
 # A text of 20 px or more is a share of the screen, as
 # packages/shared/styles/type-scale.css writes it: in a token, and in a class
 # wherever the site writes it, a map or a page of markup included. The concert
-# ticket of Pragma keeps its sizes (operator, 2026-12-26). A second, smaller size
-# for a narrow phone shrank such a text twice, so it is refused too.
+# ticket of Pragma keeps its sizes (operator, 2026-12-26). A size kept for a
+# narrow phone shrinks such a text twice, so none is accepted, however written.
 large_px='([2-9][0-9]|[0-9]{3,})(\.[0-9]+)?px'
 large_rem='(1\.(2[5-9]|[3-9])[0-9]*|([2-9]|[0-9]{2,})(\.[0-9]+)?)rem'
 large_em='(1\.(2[5-9]|[3-9])[0-9]*|([2-9]|[0-9]{2,})(\.[0-9]+)?)em'
-narrow_step='(narrow|max-\[[0-9.]+(rem|px)\]):'
-small_text='text-(xs|sm|base|lg|\[[0-9.]+(px|rem)\])'
+narrow_step='(narrow|max-\[(2[0-9.]+r?em|3[0-9.]+px)\]):(\[[^]]*\]:|[a-z-]+:)*!?(type-|text-[a-z]*|\[font-size)'
 while IFS= read -r offence; do
   [ -n "$offence" ] || continue
-  printf '\033[31m[stylesheet-contents] FAIL\033[0m %s  is a large text that keeps its size on every screen, or shrinks twice on a narrow one. Write type-<whole px> alone in a class, min(<size>, <px / 3.75>vw) in a token.\n' "$offence"
+  printf '\033[31m[stylesheet-contents] FAIL\033[0m %s  is a large text that keeps its size on every screen, or has a size of its own on a narrow phone. Write type-<whole px>, or min(<size>, <px / 3.75>vw).\n' "$offence"
   failed=1
 done < <(
   git ls-files -z -- ':(glob)apps/*/site/**/*.css' ':(glob)apps/*/site/**/*.ts' ':(glob)apps/*/site/**/*.tsx' ':(glob)apps/*/site/**/*.html' |
-    xargs -0 /usr/bin/grep -noHE -- "(--text-[a-z0-9-]+: *($large_px|$large_rem);|(text-\[(length:)?|\[font-size:)(calc\()?($large_px|$large_rem)\)?\]|(text-\[(length:)?|font-size: *)clamp\(($large_px|$large_rem|$large_em)|font-size: *($large_px|$large_rem|$large_em)([^0-9a-z)]|$)|$narrow_step(type-[0-9]|text-[2-9]?xl)|(type-[0-9]|text-[2-9]?xl)[^\"'\`]*$narrow_step$small_text)" 2>/dev/null |
-    /usr/bin/grep -vE -- '--text-ticket-|--line-height|--letter-spacing' || true
+    xargs -0 /usr/bin/grep -noHE -- "(--text-[a-z0-9-]+: *($large_px|$large_rem);|(text-\[(length:)?|\[font-size:)(calc\()?($large_px|$large_rem)\)?\]|(text-\[(length:)?|font-size: *)clamp\(($large_px|$large_rem|$large_em)|font-size: *($large_px|$large_rem|$large_em)([^0-9a-z)]|$)|$narrow_step)" 2>/dev/null |
+    /usr/bin/grep -vE -- '--text-ticket-|--line-height|--letter-spacing|:text-(left|center|right|start|end|balance|pretty|wrap|nowrap)$' || true
 )
 
 while read -r application; do

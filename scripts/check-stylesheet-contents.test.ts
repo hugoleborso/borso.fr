@@ -75,6 +75,12 @@ describe('check-stylesheet-contents', () => {
     ['a floor', 'rail.tsx', '<h1 className="text-[clamp(38px,4.2vw,56px)]" />'],
     ['the style of a page', 'mom.html', '<style>h1 { font-size: 3em; }</style>'],
     ['a style of its own', 'mom.html', '<p style="font-size: 40px">Hi</p>'],
+    [
+      'a second step in another string',
+      'bar.ts',
+      "clsx('type-26', { 'narrow:text-base': isLong })",
+    ],
+    ['a second step on a child', 'a.tsx', '<Top className="max-[22rem]:[&_h1]:text-title" />'],
     ['a second step', 'score.tsx', '<b className="text-2xl narrow:text-xl" />'],
     [
       'a small second step',
@@ -88,11 +94,14 @@ describe('check-stylesheet-contents', () => {
     expect(stdout).toContain('keeps its size on every screen');
   });
 
-  it.each(['text-[13px]', 'text-[11.3em]', 'type-26', 'text-[min(3rem,20cqi)]'])(
-    'accepts %s',
-    (name) => {
-      const text = `<b className="${name}" />`;
-      expect(checkApplication({ 'tokens.css': STYLESHEET, 'a.tsx': text }).status).toBe(0);
-    },
-  );
+  it.each([
+    'text-[13px]',
+    'text-[11.3em]',
+    'type-26',
+    'narrow:text-center',
+    'text-[min(3rem,20cqi)]',
+  ])('accepts %s', (name) => {
+    const text = `<b className="${name}" />`;
+    expect(checkApplication({ 'tokens.css': STYLESHEET, 'a.tsx': text }).status).toBe(0);
+  });
 });

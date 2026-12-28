@@ -50,6 +50,6 @@ describe('the text of every screen', () => {
         onSelected: () => undefined,
       }),
     );
-    expect(screen.getByRole('button').className).toMatch(/max-\[[\d.]+rem\]:text-label/u);
+    expect(screen.getByRole('button').className).toContain('text-[min(15px,4vw)]');
   });
 });

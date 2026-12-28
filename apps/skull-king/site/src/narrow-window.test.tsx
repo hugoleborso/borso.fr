@@ -22,6 +22,11 @@ function measure(selector: string, utility: string): number {
   return measureClassLength(document.querySelector(selector)?.className ?? '', utility, true);
 }
 
+function readShare(selector: string): number {
+  const classNames = document.querySelector(selector)?.className ?? '';
+  return Number(/text-\[min\([^,]+,(?<share>[\d.]+)vw\)\]/u.exec(classNames)?.groups?.share);
+}
+
 // @FollowsBlueprint test-component-render
 describe('the narrowest phone', () => {
   it('keeps four portraits and their rings apart on the narrowest phone', () => {
@@ -42,7 +47,7 @@ describe('the narrowest phone', () => {
       NARROWEST - 2 * sheetPadding + 2 * measure('div:has(> [role="group"])', 'narrow:-mx');
     const part = (editor - measure('div:has(> [role="group"])', 'narrow:gap-x')) / 2;
     const room = part - 2 * arrow - 2 * measure('[role="group"]', 'narrow:gap');
-    const letter = widestAverageLetter * measure('[role="group"] > span', 'narrow:text');
+    const letter = (widestAverageLetter * readShare('[role="group"] > span') * NARROWEST) / 100;
     const words = [fr, en].flatMap(({ pirate }) =>
       Object.values(pirate.parts).flatMap((name) => name.split(/[ -]/u)),
     );
