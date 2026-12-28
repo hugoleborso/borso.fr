@@ -18,6 +18,7 @@ Whoever opens an application on a screen narrower than 375 px, where a line of l
 10. A caller of `scripts/screens.sh` that waited for the same walk, on the same committed files, takes its clean result.
 11. The winner's crown in Skull King's ranking shows whole on every size.
 12. The points of each round in Skull King's table stay inside their cell on every size.
+13. In Last Loop, a birth date (Mes infos) and « Choisir un fichier » (Configuration, Nouvelle édition) stay inside their field on every size.
 
 ## Out of scope
 

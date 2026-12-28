@@ -91,6 +91,6 @@ wider than its box: text "10/10", 101 px in a box of 88 px
 
 Five large texts had a second, smaller size for a narrow phone, so the scale shrank them twice. Those sizes are gone, and the check refuses a new one. It also reads the `<style>` of a page, where two family pages of borso.fr hid three sizes.
 
-The measure compared a text with its own box, which grows with it when it is centred. It now compares it with the row as well. That named one more, in Skull King: « +530 » is 41 px wide in a cell of 37 px at 320 px. Its cell sizes it now.
+The measure compared a text with its own box, which grows with it when it is centred. It now compares it with the row as well. That named three more, all at 320 px and all fixed. In Skull King, « +530 » is 41 px wide in a cell of 37 px. In Last Loop, a birth date and the button that picks a file leave their row.
 
 **The browser of the checks.** Chromium rounds letters or not by the way it is started, and seven launches held three settings. `launchChromium` now holds one, and a lint rule refuses another. It makes two machines answer alike. It fixes no screen.
