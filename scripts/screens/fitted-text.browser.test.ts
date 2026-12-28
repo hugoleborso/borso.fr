@@ -188,6 +188,30 @@ describe('keepLargeTextInItsBox', () => {
     expect(await readLineHeight()).toBe('24px');
   });
 
+  it('leaves the lines of what it holds, and a line height the page writes later', async () => {
+    await open('<style>dd{line-height:1.2}</style><div style="width:90px"><dd>1234567</dd></div>');
+    await change("document.querySelector('dd').style.lineHeight = '60px'");
+    await change("document.querySelector('dd').className = 'next'");
+    expect(await readLineHeight()).toBe('60px');
+    await open(
+      '<style>dd{line-height:1.2}</style><div style="width:90px"><dd>1234567<p style="font-size:14px">x</p></dd></div>',
+    );
+    expect(await measure()).toMatchObject({ over: 0 });
+    expect(
+      await readPage().evaluate("getComputedStyle(document.querySelector('p')).lineHeight"),
+    ).toBe('16.8px');
+  });
+
+  it('writes nothing more on a shrunk text that moves for ever', async () => {
+    await open(
+      '<style>@keyframes slide{to{translate:200px}}</style><section style="animation:slide 1s infinite"><div style="width:90px"><dd>1234567</dd></div></section>',
+    );
+    const writes = await readPage().evaluate(
+      "new Promise((done) => { let count = 0; const seen = new MutationObserver((changes) => { count += changes.length; }); seen.observe(document.querySelector('dd'), { attributes: true }); setTimeout(() => { done(count); }, 400); })",
+    );
+    expect(writes).toBe(0);
+  });
+
   it('fits a large text that arrives inside one already shrunk', async () => {
     await open('<div style="width:90px"><dd>1234567</dd></div>');
     await change(

@@ -111,7 +111,13 @@ export function keepLargeTextInItsBox(): void {
     heldTransitions.clear();
   }
 
-  const frame = { id: 0 };
+  const frame = { id: 0, movedId: 0 };
+  const restyled = new MutationObserver(() => {
+    cancelAnimationFrame(frame.movedId);
+    frame.movedId = requestAnimationFrame(() => {
+      fit(listMoved());
+    });
+  });
 
   function shrinkOnce(elements: readonly HTMLElement[]): readonly HTMLElement[] {
     const boxes = new Set(elements.flatMap((element) => boxesOf.get(element) ?? []));
@@ -154,6 +160,7 @@ export function keepLargeTextInItsBox(): void {
     for (const element of gone) boxesOf.delete(element);
     Array.from({ length: PASSES }).reduce<readonly HTMLElement[]>(shrinkOnce, own);
     releaseTransitions();
+    restyled.takeRecords();
     for (const element of texts) spotOf.set(element, readSpot(element));
   }
 
@@ -193,9 +200,7 @@ export function keepLargeTextInItsBox(): void {
     subtree: true,
     attributeFilter: ['class'],
   });
-  new MutationObserver(() => {
-    requestAnimationFrame(() => fit(listMoved()));
-  }).observe(document.documentElement, { subtree: true, attributeFilter: ['style'] });
+  restyled.observe(document.documentElement, { subtree: true, attributeFilter: ['style'] });
   const fitPage = (): void => {
     fit(watch(document.documentElement));
   };
