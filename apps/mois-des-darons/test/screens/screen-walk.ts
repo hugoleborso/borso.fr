@@ -124,11 +124,13 @@ const refusedRead = (path: string): Answers => ({ [`GET ${path}`]: () => refuse(
 const type = (field: string, text: string): WalkStep => ({ field, text });
 
 const picture = (width: number, height: number): WalkStep => ({
+  on: 'dialog img',
   run: `document.querySelectorAll('dialog img').forEach((image) => { image.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}"><rect width="100%" height="100%" fill="gray"/></svg>'; })`,
 });
 
 const pickFile = (selector: string, width: number, height: number): WalkStep => ({
-  run: `(async () => { const canvas = document.createElement('canvas'); canvas.width = ${String(width)}; canvas.height = ${String(height)}; canvas.getContext('2d').fillRect(0, 0, ${String(width)}, ${String(height)}); const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg')); const input = document.querySelector('${selector}'); const transfer = new DataTransfer(); transfer.items.add(new File([blob], 'photo.jpg', { type: 'image/jpeg' })); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); })()`,
+  on: selector,
+  run: `async (input) => { const canvas = document.createElement('canvas'); canvas.width = ${String(width)}; canvas.height = ${String(height)}; canvas.getContext('2d').fillRect(0, 0, ${String(width)}, ${String(height)}); const blob = await new Promise((done) => canvas.toBlob(done, 'image/jpeg')); const transfer = new DataTransfer(); transfer.items.add(new File([blob], 'photo.jpg', { type: 'image/jpeg' })); input.files = transfer.files; input.dispatchEvent(new Event('change', { bubbles: true })); }`,
 });
 
 const AS_IPHONE: WalkStep = {
@@ -881,12 +883,7 @@ const BOARD_SCREENS: readonly WalkedScreen[] = [
     name: 'editor, filtered by member',
     address: editor('number'),
     shows: 'main li >> nth=0',
-    steps: [
-      radio('Filtres'),
-      {
-        run: "const select = document.querySelector('select'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, 'member'); select.dispatchEvent(new Event('change', { bubbles: true }))",
-      },
-    ],
+    steps: [radio('Filtres'), { select: 'select', option: 'member' }],
   }),
   onBoard({
     name: 'editor, slider on',

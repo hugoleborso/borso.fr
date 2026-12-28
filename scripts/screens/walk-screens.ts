@@ -104,7 +104,10 @@ async function takeSteps(page: Page, steps: readonly WalkStep[]): Promise<void> 
     if (typeof step === 'string') await page.locator(step).first().click();
     else if ('field' in step) await page.locator(step.field).first().fill(step.text);
     else if ('key' in step) await page.keyboard.press(step.key);
-    else await page.evaluate(step.run);
+    else if ('press' in step) await page.locator(step.press).first().dispatchEvent('click');
+    else if ('select' in step) await page.locator(step.select).first().selectOption(step.option);
+    else if (step.on === undefined) await page.evaluate(step.run);
+    else await page.locator(step.on).first().evaluate(step.run);
     await settle(page);
   }
 }

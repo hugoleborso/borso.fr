@@ -32,9 +32,9 @@ const COMPOSITIONS = [
   { seed: '8BADF00D', palette: 'primary' },
   { seed: '0C0FFEE0', palette: 'custom' },
 ] as const;
-const OPEN_RAIL: WalkStep = { run: "document.querySelector('button[aria-expanded]').click()" };
+const OPEN_RAIL: WalkStep = { press: 'button[aria-expanded]' };
 
-const OPEN_MENU: WalkStep = { run: "document.querySelector('#burger').click()" };
+const OPEN_MENU: WalkStep = { press: '#burger' };
 
 const button = (name: string): string => `role=button[name="${name}"]`;
 const sheet = (name: string, shows: string, ...steps: readonly WalkStep[]): WalkedSheet => ({
@@ -87,9 +87,7 @@ export const screenWalk: ScreenWalk = {
     page('home', '/', {
       sheets: [
         sheet('menu', button('Fermer le menu'), OPEN_MENU),
-        sheet('date request', 'role=dialog', OPEN_MENU, {
-          run: "document.querySelector('#date-request-trigger').click()",
-        }),
+        sheet('date request', 'role=dialog', OPEN_MENU, { press: '#date-request-trigger' }),
       ],
     }),
     page('family, mom', '/family/mom.html'),

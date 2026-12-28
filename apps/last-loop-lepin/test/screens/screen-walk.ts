@@ -69,9 +69,7 @@ const TEAM_ADDRESS = '/e/ABCD';
 
 const button = (name: string): string => `role=button[name="${name}"]`;
 const buttonLike = (name: string): string => `role=button[name=/${name}/]`;
-const press = (selector: string): WalkStep => ({
-  run: `document.querySelector('${selector}').click()`,
-});
+const press = (selector: string): WalkStep => ({ press: selector });
 const tab = (prefix: string, value: string): WalkStep => press(`#${prefix}-tab-${value}`);
 const courseView = (name: string): string => `role=tab[name="${name}"]`;
 const dialogOf = (name: string, ...steps: readonly WalkStep[]): WalkedSheet => ({
@@ -855,17 +853,9 @@ const ADMIN_SCREENS: readonly WalkedScreen[] = [
     data: ['usual'],
   },
   admin('punch', []),
-  admin(
-    'punch station',
-    [
-      {
-        run: "const select = document.querySelector('#punch-place'); Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(select, 'ravito'); select.dispatchEvent(new Event('change', { bubbles: true }))",
-      },
-    ],
-    {
-      data: PRESENT,
-    },
-  ),
+  admin('punch station', [{ select: '#punch-place', option: 'ravito' }], {
+    data: PRESENT,
+  }),
   admin('punched', [buttonLike('^Pointer .*Camille')], {
     answers: {
       ...RACING_ORGANISER,

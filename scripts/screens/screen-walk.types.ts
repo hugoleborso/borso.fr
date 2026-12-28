@@ -5,7 +5,9 @@ export type WalkStep =
   | string
   | { readonly field: string; readonly text: string }
   | { readonly key: string }
-  | { readonly run: string };
+  | { readonly press: string }
+  | { readonly select: string; readonly option: string }
+  | { readonly run: string; readonly on?: string };
 
 export interface WalkedSheet {
   readonly name: string;
