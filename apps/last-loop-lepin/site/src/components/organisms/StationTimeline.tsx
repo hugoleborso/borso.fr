@@ -26,8 +26,8 @@ const TEXT_CLASS_BY_STATE: Readonly<Record<TimelineNodeState, string>> = {
 };
 
 const NAME_CLASS_BY_SIZE: Readonly<Record<NameSize, string>> = {
-  regular: 'font-mono text-[11px] leading-tight short:leading-none',
-  long: 'font-display text-[11px] leading-[1.1] short:leading-none',
+  regular: 'font-mono text-[11px] leading-tight short:leading-capitals',
+  long: 'font-display text-[11px] leading-capitals',
 };
 
 const HIDDEN_POINT_CLASS = 'min-w-1 shrink-[9999] basis-2';
