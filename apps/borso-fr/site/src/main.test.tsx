@@ -12,6 +12,8 @@ const mountedGalaxy = vi.hoisted((): { pausedFlags: (boolean | undefined)[] } =>
 
 vi.mock('./observability/error-reporting.setup', () => ({}));
 
+vi.mock('@borso/shared/fitted-text/fitted-text', () => ({ keepLargeTextInItsBox: vi.fn() }));
+
 vi.mock('./warp/webgl-support.adapter', () => ({ isWebglOffered: () => browser.isDrawing3d }));
 
 vi.mock('./components/organisms/Galaxy', () => ({
