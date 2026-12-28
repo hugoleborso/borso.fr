@@ -306,6 +306,8 @@ const DECKS: readonly WalkStep[] = [TRAIN, button("Decks d'ouvertures")];
 const DECK_LIST: readonly WalkStep[] = [...DECKS, tab('Decks')];
 const deckRow = (name: string): string => `role=tabpanel >> role=button[name=/^${name}/]`;
 const ALBIN: readonly WalkStep[] = [...DECK_LIST, deckRow('Contre-gambit Albin')];
+const NEXT = button('Coup suivant');
+const REVIEW: readonly WalkStep[] = [PLAY_LINE, button('Revoir la ligne')];
 const lineRow = 'role=tabpanel >> li >> role=button >> nth=0';
 const EVERY_CARD_SEEN = settings({ newCardsPerDay: 0 });
 
@@ -346,7 +348,7 @@ const DECK_SCREENS: readonly WalkedScreen[] = [
     shows: tab('Lignes'),
     sheets: [
       state('line', button('Retirer'), lineRow),
-      state('line stepper', button('Coup suivant'), lineRow, PLAY_LINE, button('Revoir la ligne')),
+      state('line stepper', NEXT, lineRow, ...REVIEW),
     ],
   }),
   screen('deck game', [...ALBIN, tab('Jouer'), button('Commencer une partie')], {
@@ -374,24 +376,9 @@ const DECK_SCREENS: readonly WalkedScreen[] = [
         BROKEN_STORE,
         PLAY_LINE,
       ),
-      state(
-        'stepper, whole idea',
-        DIALOG,
-        PLAY_LINE,
-        button('Revoir la ligne'),
-        button('Coup suivant'),
-        button('Coup suivant'),
-        button('Tout lire'),
-      ),
-      state('stepper', button('Coup suivant'), PLAY_LINE, button('Revoir la ligne')),
-      state(
-        'stepper, idea',
-        button('Coup suivant'),
-        PLAY_LINE,
-        button('Revoir la ligne'),
-        button('Coup suivant'),
-        button('Coup suivant'),
-      ),
+      state('stepper, whole idea', DIALOG, ...REVIEW, NEXT, NEXT, button('Tout lire')),
+      state('stepper', NEXT, ...REVIEW),
+      state('stepper, idea', NEXT, ...REVIEW, NEXT, NEXT),
     ],
   }),
   screen('line, from memory', [...ALBIN, lineRow, PLAY_LINE], {
@@ -423,15 +410,7 @@ const EXPLORE_SCREENS: readonly WalkedScreen[] = [
     shows: button('Ajouter'),
     sheets: [
       state('all moves', DIALOG, buttonLike('^Tous les coups')),
-      state(
-        'five moves in',
-        button('Ajouter'),
-        firstMove,
-        firstMove,
-        firstMove,
-        firstMove,
-        firstMove,
-      ),
+      state('five moves in', button('Ajouter'), ...Array.from({ length: 5 }, () => firstMove)),
       state('all moves, deeper', DIALOG, firstMove, firstMove, buttonLike('^Tous les coups')),
       state(
         'out of book',

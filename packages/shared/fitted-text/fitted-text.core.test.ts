@@ -1,39 +1,55 @@
 import { describe, expect, it } from 'vitest';
 import {
   computeShare,
+  countHolders,
+  type Holder,
   isHidden,
   isInlineDisplay,
   isLargeText,
   isMoved,
-  isOverflowMeant,
-  isRowDisplay,
+  isTilted,
   joinSpans,
+  layRooms,
   shrink,
 } from './fitted-text.core';
 
-describe('the display of a box', () => {
+describe('isInlineDisplay', () => {
   it.each([
-    ['inline', true, false],
-    ['contents', true, false],
-    ['inline-block', false, false],
-    ['inline-flex', false, true],
-    ['grid', false, true],
-    ['block', false, false],
-  ])('reads %s', (display, isInline, isRow) => {
+    ['inline', true],
+    ['contents', true],
+    ['inline-block', false],
+    ['flex', false],
+  ])('reads %s', (display, isInline) => {
     expect(isInlineDisplay(display)).toBe(isInline);
-    expect(isRowDisplay(display)).toBe(isRow);
   });
 });
 
-describe('isOverflowMeant', () => {
+describe('countHolders', () => {
+  const shown = { overflowX: 'visible', position: 'static' };
+  const list = { overflowX: 'auto', position: 'static' };
   it.each([
-    ['auto', 'clip', true],
-    ['scroll', 'clip', true],
-    ['hidden', 'ellipsis', true],
-    ['hidden', 'clip', false],
-    ['visible', 'clip', false],
-  ])('reads %s and %s', (overflowX, textOverflow, isMeant) => {
-    expect(isOverflowMeant(overflowX, textOverflow)).toBe(isMeant);
+    ['every one that shows all', [shown, shown, shown], 3],
+    ['up to the one that cuts', [shown, { ...shown, overflowX: 'hidden' }, shown], 2],
+    ['up to the one that clips', [shown, { ...shown, overflowX: 'clip' }, shown], 2],
+    ['up to the one placed apart', [{ ...shown, position: 'absolute' }, shown], 1],
+    ['up to the one fixed', [shown, { ...shown, position: 'fixed' }, shown], 2],
+    ['those inside a list', [shown, shown, list, shown], 2],
+    ['those inside a frame that scrolls', [shown, { ...shown, overflowX: 'scroll' }], 1],
+    ['none for a text that scrolls itself', [list, shown], 0],
+    ['none out of nothing', [], 0],
+  ])('counts %s', (_case, holders, count) => {
+    expect(countHolders(holders)).toBe(count);
+  });
+});
+
+describe('isTilted', () => {
+  it.each([
+    ['none', 'none', false],
+    ['matrix(1, 0, 0, 1, 10, 0)', 'none', false],
+    ['matrix(0.99, -0.07, 0.07, 0.99, 0, 0)', 'none', true],
+    ['none', '-4deg', true],
+  ])('reads %s and %s', (transform, rotate, isTurned) => {
+    expect(isTilted(transform, rotate)).toBe(isTurned);
   });
 });
 
@@ -94,6 +110,36 @@ describe('joinSpans', () => {
   it('takes one pixel for hidden', () => {
     expect(isHidden({ left: 5, right: 6 })).toBe(true);
     expect(isHidden({ left: 5, right: 6.1 })).toBe(false);
+  });
+});
+
+const box = (left: number, right: number, pulls = ['0px', '0px'], isPlaced = true): Holder => ({
+  left,
+  right,
+  margins: [pulls[0] ?? '', pulls[1] ?? ''],
+  isInline: false,
+  isMoved: !isPlaced,
+});
+
+describe('layRooms', () => {
+  it('widens each box by the negative margins inside it', () => {
+    expect(
+      layRooms([box(8, 53, ['-2px', '-3px']), box(10, 50, ['4px', '-5px']), box(0, 60)]),
+    ).toMatchObject([
+      { left: 8, right: 53 },
+      { left: 8, right: 53 },
+      { left: -2, right: 68 },
+    ]);
+  });
+
+  it('counts the margin of an inline text, never its box', () => {
+    const word = { ...box(8, 20, ['-2px', '0px']), isInline: true };
+    expect(layRooms([word, box(10, 50)])).toMatchObject([{ left: 8, right: 50 }]);
+  });
+
+  it('stops at a box on the move', () => {
+    const rooms = layRooms([box(0, 90), box(200, 290, ['0px', '0px'], false), box(0, 100)]);
+    expect(rooms).toHaveLength(2);
   });
 });
 

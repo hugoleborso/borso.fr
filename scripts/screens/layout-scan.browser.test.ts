@@ -202,6 +202,16 @@ describe('scanLayout', () => {
     ],
     [
       'wider than its box',
+      'an inline block past the box that holds it',
+      '<div style="width:60px"><span style="display:inline-block">Anticonstitutionnellement</span></div>',
+    ],
+    [
+      'wider than its box',
+      'a word under two rows',
+      '<div style="width:60px;display:flex"><div style="display:flex"><p>Anticonstitutionnellement</p></div></div>',
+    ],
+    [
+      'wider than its box',
       'a figure of a fixed size in a column of a third, with no neighbour touched',
       '<dl style="display:grid;grid-template-columns:repeat(3,1fr);width:240px"><div style="min-width:0"><b style="font-size:40px">10/10</b></div></dl>',
     ],

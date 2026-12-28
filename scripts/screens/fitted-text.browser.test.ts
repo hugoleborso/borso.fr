@@ -102,6 +102,41 @@ describe('keepLargeTextInItsBox', () => {
     expect(await measure()).toMatchObject({ over: 0 });
   });
 
+  it.each([
+    [
+      'in a list that scrolls down',
+      '<ul style="overflow-y:auto;height:300px"><div style="width:90px"><dd>1234567</dd></div></ul>',
+    ],
+    [
+      'as an inline block',
+      '<div style="width:90px"><dd style="display:inline-block">1234567</dd></div>',
+    ],
+    [
+      'under two rows',
+      '<div style="width:90px;display:flex"><section style="display:flex"><dd>1234567</dd></section></div>',
+    ],
+  ])('shrinks a text %s', async (_case, html) => {
+    await open(html);
+    expect(await measure()).toMatchObject({ over: 0 });
+    expect((await measure()).size).toBeLessThan(36);
+  });
+
+  it('shrinks a small text that a class or a turned phone makes large', async () => {
+    const large = '.large,.wide{font-size:12px}.large{font-size:36px}';
+    const turned = '@media(orientation:landscape){.wide{font-size:36px}}';
+    const box = '<div style="width:90px"><dd class="wide">1234567</dd></div>';
+    await readPage().setViewportSize({ width: 375, height: 667 });
+    await open(`<style>${large}${turned}</style>${box}`);
+    expect((await measure()).size).toBe(12);
+    await change("document.querySelector('dd').className = 'large'");
+    expect(await measure()).toMatchObject({ over: 0 });
+    await change("document.querySelector('dd').className = 'wide'");
+    await readPage().setViewportSize({ width: 667, height: 375 });
+    await change('');
+    expect(await measure()).toMatchObject({ over: 0 });
+    expect((await measure()).size).toBeGreaterThan(12);
+  });
+
   it('waits for the end of a slide before it judges the row', async () => {
     const slide = '<style>@keyframes in{from{transform:translateX(200px)}}</style>';
     const row = '<div style="display:flex;width:300px"><dd style="animation:in .2s">123</dd></div>';
@@ -116,7 +151,7 @@ describe('keepLargeTextInItsBox', () => {
     ['small text', '<div style="width:20px"><dd style="font:12px Arial">1234567</dd></div>', 12],
     [
       'a list that scrolls sideways',
-      '<div style="width:90px;overflow-x:auto"><dd>1234567890</dd></div>',
+      '<div data-scrolls-sideways style="width:90px;overflow-x:auto"><dd>1234567890</dd></div>',
       36,
     ],
     [
@@ -128,6 +163,21 @@ describe('keepLargeTextInItsBox', () => {
       'a size the page computes itself',
       '<div style="width:90px"><dd style="font-size:30px">1234567890</dd></div>',
       30,
+    ],
+    [
+      'a text its margin pulls out of the row',
+      '<div style="display:flex;width:300px"><dd style="margin-left:-2px">1140</dd></div>',
+      36,
+    ],
+    [
+      'a word its margin pulls out of its block',
+      '<div style="width:300px"><dd style="display:inline;margin-left:-2px">80</dd></div>',
+      36,
+    ],
+    [
+      'a tilted text',
+      '<div style="width:100px;height:36px;rotate:-4deg"><dd style="line-height:20px;height:20px;width:max-content">1234</dd></div>',
+      36,
     ],
     [
       'a text beside one hidden for the eye',

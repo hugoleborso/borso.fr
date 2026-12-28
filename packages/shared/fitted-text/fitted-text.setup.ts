@@ -1,20 +1,21 @@
 import {
   computeShare,
+  countHolders,
+  type Holder,
   isHidden,
   isInlineDisplay,
   isLargeText,
   isMoved,
-  isOverflowMeant,
-  isRowDisplay,
+  isTilted,
   joinSpans,
+  layRooms,
   shrink,
   type Span,
 } from './fitted-text.core';
 
 const PASSES = 3;
-const ROW_AFTER_BLOCK = 2;
 const NEVER_FITTED =
-  '.sr-only,svg,script,style,noscript,select,textarea,[contenteditable=true],[style*=font-size]';
+  '.sr-only,svg,script,style,noscript,select,textarea,[contenteditable=true],[style*=font-size],[data-scrolls-sideways] *';
 
 function listHolders(element: Element): readonly Element[] {
   const parent = element.parentElement;
@@ -23,27 +24,20 @@ function listHolders(element: Element): readonly Element[] {
 
 function listBoxes(element: Element): readonly Element[] {
   const holders = listHolders(element);
-  const block = holders.findIndex((holder) => !isInlineDisplay(getComputedStyle(holder).display));
-  const row = holders
-    .slice(block + 1, block + ROW_AFTER_BLOCK)
-    .filter((holder) => isRowDisplay(getComputedStyle(holder).display));
-  return [...holders.slice(block, block + 1), ...row];
+  const styles = holders.map((holder) => getComputedStyle(holder));
+  const isStraight = !styles.some(({ transform, rotate }) => isTilted(transform, rotate));
+  return holders.slice(0, countHolders(styles)).filter(() => isStraight);
 }
 
-function listStillBoxes([block, ...rows]: readonly Element[]): readonly Element[] {
-  const blocks = [block].filter((box) => box !== undefined);
-  const isStill = blocks
-    .map((box) => getComputedStyle(box))
-    .every(({ transform, translate, scale }) => !isMoved([transform, translate, scale]));
-  return [...blocks, ...rows.filter(() => isStill)];
-}
-
-function readRoom(box: Element): Span {
+function readHolder(box: Element): Holder {
   const { left, right } = box.getBoundingClientRect();
-  const { borderLeftWidth, borderRightWidth } = getComputedStyle(box);
+  const style = getComputedStyle(box);
   return {
-    left: left + Number.parseFloat(borderLeftWidth),
-    right: right - Number.parseFloat(borderRightWidth),
+    left: left + Number.parseFloat(style.borderLeftWidth),
+    right: right - Number.parseFloat(style.borderRightWidth),
+    margins: [style.marginLeft, style.marginRight],
+    isInline: isInlineDisplay(style.display),
+    isMoved: isMoved([style.transform, style.translate, style.scale]),
   };
 }
 
@@ -61,11 +55,8 @@ function readInk(element: Element): Span {
   );
 }
 
-function canShrink(element: Element): boolean {
-  return listHolders(element)
-    .map((holder) => getComputedStyle(holder))
-    .every(({ overflowX, textOverflow }) => !isOverflowMeant(overflowX, textOverflow));
-}
+const isCutWithDots = (element: Element): boolean =>
+  getComputedStyle(element).textOverflow === 'ellipsis';
 
 function listLargeTexts(root: Element): readonly HTMLElement[] {
   return [root, ...root.querySelectorAll('*')]
@@ -89,13 +80,12 @@ export function keepLargeTextInItsBox(): void {
   function shrinkOnce(elements: readonly HTMLElement[]): readonly HTMLElement[] {
     const tight = elements
       .map((element) => {
-        const share = computeShare(
-          readInk(element),
-          listStillBoxes(boxesOf.get(element) ?? []).map(readRoom),
-        );
-        return { element, share, fontSize: getComputedStyle(element).fontSize };
+        const boxes = boxesOf.get(element) ?? [];
+        const share = computeShare(readInk(element), layRooms(boxes.map(readHolder)));
+        const isCut = [element, ...boxes].some(isCutWithDots);
+        return { element, share, isCut, fontSize: getComputedStyle(element).fontSize };
       })
-      .filter(({ element, share }) => share < 1 && canShrink(element));
+      .filter(({ share, isCut }) => share < 1 && !isCut);
     for (const { element, share, fontSize } of tight) {
       const fitted = shrink(fontSize, shareOf.get(element) ?? 1, share);
       shareOf.set(element, fitted.share);
@@ -133,15 +123,24 @@ export function keepLargeTextInItsBox(): void {
   }
 
   new MutationObserver((changes) => {
-    const written = changes.map(({ target }) => target).filter((node) => node instanceof Text);
     const added = changes.flatMap(({ addedNodes }) => [...addedNodes]);
+    const written = changes.filter(({ type }) => type !== 'childList').map(({ target }) => target);
     const roots = [...written, ...added].map((node) =>
       node instanceof Element ? node : node.parentElement,
     );
     for (const root of new Set(roots)) if (root?.isConnected) fitIn(root);
-  }).observe(document.documentElement, { childList: true, characterData: true, subtree: true });
-  new MutationObserver(fitAllSoon).observe(document.documentElement, { attributes: true });
+  }).observe(document.documentElement, {
+    childList: true,
+    characterData: true,
+    subtree: true,
+    attributeFilter: ['class'],
+  });
+  const fitPage = (): void => {
+    fitIn(document.documentElement);
+  };
+  new MutationObserver(fitPage).observe(document.documentElement, { attributes: true });
+  addEventListener('resize', fitPage);
   document.fonts.addEventListener('loadingdone', fitAllSoon);
   for (const end of ['animationend', 'transitionend']) document.addEventListener(end, fitAllSoon);
-  fitIn(document.body);
+  fitPage();
 }

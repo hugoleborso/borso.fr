@@ -110,7 +110,7 @@ text keeps its size, because it wraps. One that holds on one line in a tight box
 ## A large text never leaves its box
 
 `keepLargeTextInItsBox` runs in each `main.tsx`. It measures each text of 17 px or more
-against its box and shrinks the ones that stick out, down to half of their size. So write
+against every box around it, up to the first that cuts or scrolls, and shrinks the ones that stick out, down to half of their size. So write
 the size of the design and nothing for a tight column: a longer text, a wider font or a
 narrower column is measured again. A text that scrolls sideways, ends in dots or has a
 size the code computes is left alone. A smaller text wraps, or copies

@@ -16,12 +16,24 @@ export interface FittedSize {
 
 export const isInlineDisplay = (display: string): boolean => /^(?:inline|contents)$/u.test(display);
 
-export const isRowDisplay = (display: string): boolean => /flex|grid/u.test(display);
+export function isTilted(transform: string, rotate: string): boolean {
+  const [, sideways = '0'] = transform.split(',');
+  return rotate !== 'none' || Number.parseFloat(sideways) !== 0;
+}
 
 export const isMoved = (moves: readonly string[]): boolean => moves.some((move) => move !== 'none');
 
-export function isOverflowMeant(overflowX: string, textOverflow: string): boolean {
-  return ['auto', 'scroll'].includes(overflowX) || textOverflow === 'ellipsis';
+const countUntil = (index: number, all: number): number => (index === -1 ? all : index);
+
+export function countHolders(
+  holders: readonly { readonly overflowX: string; readonly position: string }[],
+): number {
+  const scroller = holders.findIndex(({ overflowX }) => /^(?:auto|scroll)$/u.test(overflowX));
+  const last = holders.findIndex(
+    ({ overflowX, position }) =>
+      /^(?:hidden|clip)$/u.test(overflowX) || /^(?:absolute|fixed)$/u.test(position),
+  );
+  return Math.min(countUntil(scroller, holders.length), countUntil(last, holders.length - 1) + 1);
 }
 
 export function isLargeText(texts: readonly string[], fontSize: string): boolean {
@@ -36,6 +48,28 @@ export function joinSpans(spans: readonly Span[]): Span {
     left: Math.min(...seen.map(({ left }) => left)),
     right: Math.max(...seen.map(({ right }) => right)),
   };
+}
+
+export interface Holder extends Span {
+  readonly margins: readonly [left: string, right: string];
+  readonly isInline: boolean;
+  readonly isMoved: boolean;
+}
+
+const readPull = (margin: string): number => Math.max(0, -Number.parseFloat(margin));
+
+export function layRooms(holders: readonly Holder[]): readonly Span[] {
+  const moved = holders.findIndex((holder) => holder.isMoved);
+  const still = holders.slice(0, countUntil(moved, holders.length - 1) + 1);
+  const laid = still.map(({ left, right, isInline }, index) => {
+    const inside = still.slice(0, index).map(({ margins }) => margins.map(readPull));
+    return {
+      left: inside.reduce((edge, [pull = 0]) => edge - pull, left),
+      right: inside.reduce((edge, [, pull = 0]) => edge + pull, right),
+      isInline,
+    };
+  });
+  return laid.filter(({ isInline }) => !isInline);
 }
 
 // @FollowsBlueprint core-decision

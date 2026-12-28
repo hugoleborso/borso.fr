@@ -299,18 +299,21 @@ export async function scanLayout(shouldFit: boolean): Promise<readonly LayoutDef
     if (block === null || block === document.body || block instanceof SVGElement) return;
     if (styleOf(block).overflowX !== 'visible' || isTilted(element)) return;
     if (block.closest('[data-scrolls-sideways]') !== null) return;
-    const row = block.parentElement;
-    const isGrownItem =
-      row !== null &&
-      /flex|grid/u.test(styleOf(row).display) &&
-      styleOf(row).overflowX === 'visible' &&
-      /^(?:static|relative)$/u.test(styleOf(block).position);
     const ink = readBox();
-    for (const box of isGrownItem ? [block, row] : [block]) {
+    const pulled = [0, 0];
+    for (let box: Element | null = block; box !== null; box = box.parentElement) {
+      const style = styleOf(box);
+      if (style.display === 'contents') continue;
+      if (style.overflowX !== 'visible' || box === document.body) return;
       const { left, right, width } = box.getBoundingClientRect();
-      if (Math.max(ink.right - right, left - ink.left) <= ROUNDING_PX) continue;
-      report('wider than its box', name, `${px(widthOf(ink))} px in a box of ${px(width)} px`);
-      return;
+      const [pulledLeft = 0, pulledRight = 0] = pulled;
+      if (Math.max(ink.right - right - pulledRight, left - pulledLeft - ink.left) > ROUNDING_PX) {
+        report('wider than its box', name, `${px(widthOf(ink))} px in a box of ${px(width)} px`);
+        return;
+      }
+      if (/^(?:absolute|fixed)$/u.test(style.position) || style.transform !== 'none') return;
+      pulled[0] = pulledLeft + Math.max(0, -Number.parseFloat(style.marginLeft));
+      pulled[1] = pulledRight + Math.max(0, -Number.parseFloat(style.marginRight));
     }
   };
 

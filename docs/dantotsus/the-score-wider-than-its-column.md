@@ -39,11 +39,11 @@ Nobody reported it. CI named it on the first run of PR #622: `covered: text "10/
     - The font is a token, the size a class in another file, the column a class in a third. ❌ None refers to the two others (Machine)
     - The spec of that day validates at 375 x 812 alone, so 320 px was nobody's screen (Material)
   - The column narrows. `b0fdb01e1`, 26 December, sets a phone on its side in two parts, `sideways:grid-cols-[2fr_3fr]`, and the column of the figure falls to 90 px
-    - It answered rows about height and paid in width. Nothing tied that width to the letters (Machine)
+    - It answered rows about height and paid in width (Material)
   - PR #622 (`cc712c2d7`) moves the columns again, only up to 360 px wide
     - The walk had named the contact with the neighbour, not 101 px in 88, so its author read a lack of room. Inferred from the message and the diff
 
-- Trigger: the call of `keepLargeTextInItsBox` taken out of `apps/borsouvertures/site/src/main.tsx`, then `pnpm screens borsouvertures --only '^words, perfect summary$'`
+- Trigger: the call of `keepLargeTextInItsBox` taken out of `apps/borsouvertures/site/src/main.tsx`, then `pnpm screens borsouvertures --only '^words, perfect summary$'`, which shows the row at 667 x 375. The row at 320 needs the merge before PR #622 too
 
 ## Root cause of occurrence
 
@@ -55,7 +55,7 @@ Replayed: the same line, `text-4xl`, holds « 10/10 » in 84.7 px in Arial and 1
 
 - **The walk of the screens:** it looked for a text that touches or is covered, and a text outside its box does neither until the neighbour is close.
 - **The visual round of 26 December:** it looked at this summary at 667 x 375 and passed it. Its row asked about scroll alone.
-- **This kaizen:** four answers came before the one below: a setting of the browser, a size fitted by hand, a share of the screen, a share of the column. Each came from the head of its author. The operator refused each, then asked what others do. The skill never asked it, and the reviewer of the repository was named by no skill.
+- **The check « wider than its box »:** it reads the block of a text and one row above, so a text whose parents all grew with it passes. It now reads each box up to the first that cuts.
 
 ## Options
 
@@ -64,31 +64,39 @@ Each ran in Chromium on « 10/10 », « 100/100 », « +1 270 » and « 1 234 56
 | Option | Seen at | Result |
 | --- | --- | --- |
 | Leave it | ours | leaves its column on three screens of four, by 10 to 81 px |
-| A share of the screen | [Shopify Horizon, for its titles](https://github.com/Shopify/horizon/blob/main/snippets/theme-styles-variables.liquid), [WordPress](https://make.wordpress.org/core/2022/10/03/fluid-font-sizes-in-wordpress-6-1/) | leaves it on the same three. Good for titles, blind to a column |
+| A share of the screen | [Shopify Horizon, for its titles of 48 px or more](https://github.com/Shopify/horizon/blob/main/snippets/theme-styles-variables.liquid), [WordPress](https://make.wordpress.org/core/2022/10/03/fluid-font-sizes-in-wordpress-6-1/) | leaves it on the same three. Good for titles, blind to a column |
 | A share of the box, 34 % | ours | holds « 10/10 », fails the three longer texts |
 | A size from the number of letters | ours | holds everywhere with this font. Another font changes the width of a letter, which is the cause itself |
-| Wrap the text | [Shopify Horizon, for its paragraphs](https://github.com/Shopify/horizon/blob/main/assets/base.css) | cuts a score in two lines |
+| Wrap the text | [Shopify Horizon, for every paragraph and title](https://github.com/Shopify/horizon/blob/main/assets/base.css) | cuts a score in two lines |
 | `text-fit` of CSS | [Chrome 150](https://developer.chrome.com/blog/new-in-chrome-150) | holds everywhere, and [neither Safari nor Firefox has it](https://web-platform-dx.github.io/web-features-explorer/features/text-fit/) |
-| `fitty`, a library | [npm](https://www.npmjs.com/package/fitty) | fails when the font comes late or the box narrows alone, since it listens to the window |
-| Measure the text and its box | [Shopify Horizon, for its giant text](https://github.com/Shopify/horizon/blob/main/assets/jumbo-text.js), [WordPress 6.9](https://core.trac.wordpress.org/changeset/61251) | holds everywhere, whatever the font. **Chosen** |
+| `fitty`, a library | [npm](https://www.npmjs.com/package/fitty) | fails when the box narrows alone, since it listens to the window. A late font needs a call of ours |
+| Measure the text and its box | [Shopify Horizon, for its giant text](https://github.com/Shopify/horizon/blob/main/assets/jumbo-text.js), [WordPress 6.9](https://make.wordpress.org/core/wordpress-6-9-field-guide/) | holds everywhere, whatever the font. **Chosen** |
 
 ## Countermeasure
 
-`TrainingFigure.tsx` is back to its first line, `text-4xl`, with nothing added. `keepLargeTextInItsBox` holds it, and the special columns of PR #622 are gone. The walk of the summary is clean on the six sizes.
+`TrainingFigure.tsx` is back to its first line, `text-4xl`, with nothing added. `keepLargeTextInItsBox` holds it, and the special columns of PR #622 are gone. At 320 px the scale of `type-scale.css` already brings the score to 30.7 px, which fits, and the script does the rest sideways. The walk of the summary is clean on the six sizes.
 
 ## Eradication
 
-**Type:** structural impossibility (level 1). A text of 17 px or more cannot stay wider than its box, in any application, whatever its author writes. Correction and eradication are one rule.
+**Type:** structural impossibility (level 1) for the width of a text of 17 px or more, in any application, whatever its author writes. Shopify measures one component and WordPress one option of a block. Measuring every large text is ours, so its edge cases have no precedent.
+
+It stops at these limits, and `pnpm screens` names what passes them:
+
+- half of the size, so a text twice too long still leaves its box
+- the height: a text on two lines can leave a box one line high
+- a text placed apart (`absolute`, `fixed`), whose own box grows with it
+- a tilted text, which reads wider than its box once turned
+- a text that scrolls sideways, ends in dots, sits in a field or a drawing, or has a size its page computes
 
 **Reference:** the commit adding this file.
 
 ```ts
 // packages/shared/fitted-text/fitted-text.setup.ts, called by the nine main.tsx
-const share = computeShare(readInk(element), boxes.map(readRoom)); // 1 when it fits
+const share = computeShare(readInk(element), layRooms(boxes.map(readHolder))); // 1 when it fits
 element.style.fontSize = shrink(fontSize, already, share).fontSize;
 ```
 
-It measures again when the text, the font, the look or the box changes, before the paint for a new text. It stops at half of the size. The pages of borso.fr in plain HTML have no `main.tsx`, so they keep the share of the screen alone.
+It measures again when the text, the font, the look, a class, the screen or the box changes, before the paint for a new text. The boxes are every parent up to the first that cuts or scrolls. The pages of borso.fr in plain HTML have no `main.tsx`, so they keep the share of the screen alone.
 
 The scale of `type-scale.css` stays for titles, as at Shopify and WordPress, and the commit refuses a large size out of it.
 
@@ -98,8 +106,8 @@ The scale of `type-scale.css` stays for titles, as at Shopify and WordPress, and
 [stylesheet-contents] FAIL apps/demo/site/src/main.tsx never calls keepLargeTextInItsBox(), so its large texts can leave their box
 ```
 
-Each of its triggers was taken out in turn, and a test of `fitted-text.browser.test.ts` failed each time: the text, the box, the row, the font, the look.
+Each of its triggers was taken out in turn, and a test of `fitted-text.browser.test.ts` failed each time: the text, the box, the row, the font, the look. A second review then planted seven texts that left their box. Three rules were missing, a list that scrolls down, two rows, and a text that a class or a turned phone makes large, and each has its test.
 
-**Similar instances:** every text of 17 px or more, on every screen of the walks at 320 x 568, 375 x 553 and 667 x 375. The script shrinks two that no check had named, the clock of Archipel, 20 px to 19.8, and « +9 » on a chord of Pragma. In Borsouvertures it shrinks « 10/10 » from 36 px to 32 on a phone on its side, and « Bon entraînement » from 30.7 to 30.5 at 320 px.
+**Similar instances:** every screen of the nine walks at 320 x 568, 375 x 553 and 667 x 375, 657 285 texts read. Three stick out and are shrunk: « 10/10 » from 36 px to 32 on a phone on its side, « Bon entraînement » from 30.7 to 30.5 at 320 px, and « +9 » on a chord of Pragma to 17.6. The names and the boards of Mois des darons keep the sizes that application computes.
 
 Smaller texts are outside of it: a date of Talos, « +530 » in Skull King, a birth date in Last Loop. `pnpm screens` names a text wider than its box, and those were fixed one by one.

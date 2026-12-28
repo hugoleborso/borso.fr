@@ -114,3 +114,5 @@
 2026-12-28	knowledge-triggers	context	2
 2026-12-28	no-discarding-reset	refuse	2
 2026-12-28	session-start	context	1
+2026-12-28	notification-gets-no-reply	context	1
+2026-12-28	worktree-dependencies	context	2

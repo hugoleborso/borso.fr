@@ -8,6 +8,7 @@ import {
 } from '@domain/bar-profile.core';
 import * as limits from '@domain/input-limits.core';
 import type {
+  Answers,
   ScreenWalk,
   WalkedScreen,
   WalkedSheet,
@@ -115,6 +116,9 @@ const SONG_SCREENS: readonly Listed[] = [
   })),
 ];
 
+const GEAR = { route: '/sessions/:sessionId/gear', address: '/sessions/:concertId/gear' };
+const NEW_ITEM = opens('new item', 'Ajouter un item');
+
 const SESSION_SCREENS: readonly Listed[] = [
   {
     route: '/sessions',
@@ -161,30 +165,22 @@ const SESSION_SCREENS: readonly Listed[] = [
     address: '/sessions/:concertId/audience',
     steps: [tab(part)],
   })),
-  { route: '/sessions/:sessionId/gear', address: '/sessions/:concertId/gear' },
+  GEAR,
   ...['Matériel', 'Pistes'].map((part) => ({
-    route: '/sessions/:sessionId/gear',
+    ...GEAR,
     name: part,
-    address: '/sessions/:concertId/gear',
     steps: [tab(part)],
     data: WITH_ROWS,
-    sheets: part === 'Matériel' ? [opens('new item', 'Ajouter un item')] : [],
+    sheets: part === 'Matériel' ? [NEW_ITEM] : [],
   })),
   {
-    route: '/sessions/:sessionId/gear',
+    ...GEAR,
     name: 'checklist',
-    address: '/sessions/:concertId/gear',
     answers: GEAR_CHECKLIST_ANSWERS,
     data: WITH_ROWS,
-    sheets: [onRow('item', 'role=button[name=/^Modifier /]'), opens('new item', 'Ajouter un item')],
+    sheets: [onRow('item', 'role=button[name=/^Modifier /]'), NEW_ITEM],
   },
-  {
-    route: '/sessions/:sessionId/gear',
-    name: 'to copy',
-    address: '/sessions/:concertId/gear',
-    answers: GEAR_COPY_ANSWERS,
-    data: ['usual'],
-  },
+  { ...GEAR, name: 'to copy', answers: GEAR_COPY_ANSWERS, data: ['usual'] },
   {
     route: '/sessions/:sessionId',
     name: 'registrations, drawn',
@@ -310,6 +306,13 @@ const BAND_SCREENS: readonly Listed[] = [
   },
 ];
 
+const failed = (name: string, answers: Answers): Omit<Listed, 'route'> => ({
+  name,
+  answers,
+  data: ['usual'],
+  isFailed: true,
+});
+
 const STATE_SCREENS: readonly Listed[] = [
   ...['info', 'chords'].map((view) => ({
     route: '/catalog/:songId',
@@ -335,15 +338,13 @@ const STATE_SCREENS: readonly Listed[] = [
     data: WITH_ROWS,
     sheets: [TAKE],
   },
-  { route: '/catalog', name: 'unread', answers: UNREAD_ANSWERS, data: ['usual'], isFailed: true },
-  { route: '/sessions', name: 'unread', answers: UNREAD_ANSWERS, data: ['usual'], isFailed: true },
-  { route: '/setlists', name: 'unread', answers: UNREAD_ANSWERS, data: ['usual'], isFailed: true },
+  ...['/catalog', '/sessions', '/setlists'].map((route) => ({
+    route,
+    ...failed('unread', UNREAD_ANSWERS),
+  })),
   {
     route: '/catalog/:songId',
-    name: 'unknown song',
-    answers: UNKNOWN_SONG_ANSWERS,
-    data: ['usual'],
-    isFailed: true,
+    ...failed('unknown song', UNKNOWN_SONG_ANSWERS),
     shows: `text=${fr.catalog.songNotFound}`,
   },
   {
