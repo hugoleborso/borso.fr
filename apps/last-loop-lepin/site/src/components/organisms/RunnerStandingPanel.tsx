@@ -87,7 +87,9 @@ export function RunnerStandingPanel({
             <span className="text-center font-mono text-[11px] font-semibold uppercase tracking-[0.12em]">
               {t('runner-profile.final-rank')}
             </span>
-            <strong className="font-display type-40 font-black leading-none">{rank}</strong>
+            <strong className="text-center font-display type-40 font-black leading-none">
+              {rank}
+            </strong>
           </div>
         </section>
       </Show>
