@@ -17,7 +17,7 @@ When the request does not say which, it is analysis.
 ## Before writing
 
 - Check the stock. `pnpm exec tsx .claude/skills/dantotsu/scripts/list.ts` lists the entries, and you read each one sharing two or more tags with this defect. A defect an entry already covers is a failure of that entry's eradication.
-- Reproduce the defect, or gather its artefacts.
+- Reproduce the defect.
 - If the feature is no longer used, propose deleting the code.
 
 ## The entry
@@ -51,12 +51,16 @@ A second question, separate from occurrence: why each layer that could have caug
 - Each cause names the specific reason that layer missed it.
 - "There was no test" is pushed one step further, to why no test covered the path.
 
+### Options
+
+Three ways or more to remove the cause, one read where it ships. Each was run on the defect and on harder cases, and its cell holds what was measured.
+
 ### Countermeasure
 
 The minimal change that restores the behaviour and shows the cause was understood.
 
+- Follows the same rule as the eradication.
 - Removes the misconception, rather than wrapping the failing path in a condition.
-- Names how it was verified.
 
 ### Eradication
 
@@ -64,8 +68,7 @@ The mechanism that guarantees this class of defect cannot come back. Keep this h
 
 - A mechanism, not a to-do list, at the highest rung reachable of the ladder in [`docs/dantotsus/README.md`](../../../docs/dantotsus/README.md): 1 structural impossibility, 2 DevX check, 3 vendor patch, 4 detection, 5 triggered knowledge entry. An edit to a skill, an agent, CLAUDE.md or a standard is level 5, however it is described.
 - It changes how the thing is made. A change to how it is measured only guards.
-- Subtract first.
-- Weigh each option by what it removes, not by its size. Recommend a new endpoint, a reshaped API or a migration when it eradicates and the smaller options only detect.
+- Weigh each option by what it removes, not by its size.
 - A list kept by hand is not an eradication, because a second copy drifts. Read the fact from the file that already holds it, or remove the need for it.
 - The mechanism has been tried: plant the defect on a scratch copy, run the check, paste its refusal, revert.
 - Similar instances were searched for and listed, with the command that found them.

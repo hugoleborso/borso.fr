@@ -31,6 +31,11 @@ export const SELF_COMMIT = 'self';
 export const TEMPLATE_SECTIONS_REQUIRED_FROM = '2026-11-01';
 
 export const GAP_TITLE_REQUIRED_FROM = '2026-12-28';
+export const OPTIONS_REQUIRED_FROM = '2026-12-28';
+
+const OPTIONS_SECTION = '## Options';
+const LEAST_OPTIONS = 3;
+const TABLE_HEAD_ROWS = 2;
 
 const GAP_TITLE_PATTERN = /\S instead of \S/;
 const SHARED_TAGS_FOR_A_RECURRENCE = 2;
@@ -120,13 +125,30 @@ function checkSections(
   const date = readField(document, 'date');
   if (date === undefined || date < TEMPLATE_SECTIONS_REQUIRED_FROM) return [];
   const headings = readSectionHeadings(document.body);
+  const isBeforeOptions = date < OPTIONS_REQUIRED_FROM;
   return [
     ...headings
       .filter((heading) => !templateSections.includes(heading))
       .map((heading) => `${document.slug}: \`${heading}\` is not a section of the template`),
     ...templateSections
       .filter((section) => !headings.includes(section))
+      .filter((section) => section !== OPTIONS_SECTION || !isBeforeOptions)
       .map((section) => `${document.slug}: the section \`${section}\` is missing`),
+  ];
+}
+
+function checkOptions(document: DantotsuDocument): readonly string[] {
+  const [, afterHeading] = document.body.split(`\n${OPTIONS_SECTION}\n`);
+  if (afterHeading === undefined) return [];
+  const [section = ''] = afterHeading.split('\n## ');
+  const options = section
+    .split('\n')
+    .filter((line) => line.startsWith('|'))
+    .slice(TABLE_HEAD_ROWS);
+  const hasSource = options.some((option) => option.includes('](https://'));
+  if (options.length >= LEAST_OPTIONS && hasSource) return [];
+  return [
+    `${document.slug}: \`${OPTIONS_SECTION}\` compares ${String(options.length)} option(s); write ${String(LEAST_OPTIONS)} or more, one of them linked to the page of a team that ships it`,
   ];
 }
 
@@ -296,6 +318,7 @@ export function selectSchemaProblems(
       ...checkTags(document),
       ...checkRecurs(document, corpus),
       ...checkSections(document, facts.templateSections),
+      ...checkOptions(document),
     );
   }
   return problems;

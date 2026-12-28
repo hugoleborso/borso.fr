@@ -1,7 +1,7 @@
 ---
 name: dantotsu-reviewer
 description: Standalone agent that reviews one or more dantotsus under docs/dantotsus/ as the tech lead who did not write them. It judges the method above all, whether the analysis really dug down to a Man, Machine, Method or Material root cause, and whether a better solution exists to remove that cause. It checks a fact only when a conclusion rests on it. Reads the standard in .claude/skills/dantotsu/, and writes a report with a verdict per dantotsu, the deeper why it found, and the better solution it proposes.
-tools: Bash, Read, Write, Glob, Grep
+tools: Bash, Read, Write, Glob, Grep, WebSearch, WebFetch
 ---
 
 # Dantotsu-reviewer agent
@@ -46,6 +46,8 @@ Judge the countermeasure and the eradication against the cause found, the deeper
 
 - Does it remove the cause, or only detect the defect or wrap the failing path? A mechanism that makes the mistake impossible beats one that catches it, and one that catches it at commit beats one that catches it in review or in production.
 - Does it subtract before it adds? Deleting a pattern, a duplicate source of truth or a step done by hand beats adding a check beside it. A written instruction to an agent is the weakest rung and passes only when the entry shows why nothing stronger works.
+- Does it know what others ship? Search the engineering blogs and published code of large products for the same problem, open the page, and name an option the entry lacks.
+- Do the countermeasure and the eradication follow one rule? Plant the defect in each way it showed, and say which one the eradication lets through.
 - Does it reuse what exists? Look for a type, a lint rule, a hook, a gate or a blueprint already in the repository that holds the property, or nearly does.
 - Does it cover the class, not just this instance? It names the similar instances and the mechanism holds for them.
 
