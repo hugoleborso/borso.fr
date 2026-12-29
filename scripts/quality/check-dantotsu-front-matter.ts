@@ -92,7 +92,7 @@ function main(): void {
     '\nA dantotsu is the record of a defect and of the change that removed it. ' +
       'The fields above are what the weak-point map and the recurrence list read, ' +
       'and a commit that does not resolve on main, a placeholder, a kind the ' +
-      'eradication paths do not support, or a way nobody ran is a record nobody can check. ' +
+      'eradication paths do not support, or a removal or a way nobody ran is a record nobody can check. ' +
       'The contract is in .claude/skills/dantotsu/standard.md.\n',
   );
   process.exitCode = 1;

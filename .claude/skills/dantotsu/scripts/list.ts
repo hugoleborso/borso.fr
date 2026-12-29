@@ -40,7 +40,8 @@ if (process.argv.includes('--help')) {
     [
       'Lists the dantotsu record, newest first, so a new entry can check the stock: an',
       'earlier entry sharing its tags is a defect whose eradication did not hold. Each row',
-      `carries ${COLUMNS.join(', ')}. The level is \`open\` when a way of the class passes.`,
+      `carries ${COLUMNS.join(', ')}. The level runs from 0,`,
+      'what let the defect in is gone, to 5, words alone, and is `open` when a way of the class passes.',
       '',
     ].join('\n'),
   );

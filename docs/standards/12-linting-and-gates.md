@@ -600,10 +600,11 @@ review.
   kind other than `knowledge` whose `eradication-paths` names no file other than
   markdown, and, from 2026-10-10, a new entry sharing two tags with an earlier
   one and not saying in `recurs:` whether it repeats it. From 2026-12-29 the
-  level is computed: the entry runs its mechanism on each way the defect can
+  level is computed. A `removed` entry names what is gone and the search that
+  finds no other copy. Any other runs its mechanism on each way the defect can
   show, one table row each, and is open while one passes. A refused row whose
-  script or test is missing, empty, or without the way in a title fails. An entry that repeats
-  another has to add its way to that one's table. An audit of the 168
+  script or test is missing, empty, or without the way fails. An entry that
+  repeats another has to add its way to that one's table. An audit of the 168
   entries found 53 with no resolvable fix commit, 26 with a placeholder, and
   23 claiming a level their eradication did not ship; an instruction edit is
   `knowledge`, however it is described. On a commit it resolves only the staged

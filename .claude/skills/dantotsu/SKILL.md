@@ -18,11 +18,11 @@ Find the belief that made the faulty code feel right and the work condition that
 - Read the entries sharing two tags with it (`pnpm exec tsx .claude/skills/dantotsu/scripts/list.ts`). One that covers it goes in `recurs:`, and gains a row that `passes`. Why its fix failed is the root to dig.
 - Reproduce the defect. If the feature is unused, propose deleting it.
 - Before you call a vendor's behaviour a bug, read in its documentation whether our use is normal.
-- Hand the causal chain and the root cause, alone in a file, to the `dantotsu-reviewer` agent. Done when each way it returns is a row of the *Eradication* table.
+- Hand the causal chain and the root cause, alone in a file, to the `dantotsu-reviewer` agent. Done when each way it returns is a row of the *Eradication* table, or cannot occur once what let the defect in is gone.
 
 ## The entry
 
-Copy the [template](../../../docs/dantotsus/_template.md) to `docs/dantotsus/<slug>.md`. A gate holds its headings, front matter, title and table. The slug is the short form of the title.
+Copy the [template](../../../docs/dantotsus/_template.md) to `docs/dantotsus/<slug>.md`. A gate holds its headings, front matter, title and proof. The slug is the short form of the title.
 
 **User impact.** What the user saw against what they should have seen. Exact numbers, with who measured.
 
@@ -43,7 +43,8 @@ Copy the [template](../../../docs/dantotsus/_template.md) to `docs/dantotsus/<sl
 
 - Delete the exemption, copy or step that let the defect in, then make the right line the easiest to write, on the ladder of [`docs/dantotsus/README.md`](../../../docs/dantotsus/README.md). An edit to a document is `knowledge`.
 - A check is inspection and stock. It ships only when no structure holds the way, and it replaces another. A command nobody is made to run holds nothing. Neither does a list kept by hand.
-- The table holds the defect, each way the reviewer returned and each instance a search found. Run the mechanism on every row, in a test titled with the way when one can. One `passes` leaves the entry open.
+- A `removed` entry names what is gone and the search that finds no other copy, and has no table.
+- Any other ends on a table. It holds the defect, each way the reviewer returned and each instance a search found. Run the mechanism on every row, in a test titled with the way when one can. One `passes` leaves the entry open.
 - A vendor patch stops at `patches/<lib>/`, with the upstream pull request's body beside it.
 
 ## Front matter

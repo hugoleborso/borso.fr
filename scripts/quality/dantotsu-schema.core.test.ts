@@ -399,7 +399,7 @@ describe('an entry from the day its ways are run', () => {
     ]);
     const unknown = { ...FROM_THAT_DAY, 'eradication-kind': 'gate' };
     expect(check([buildEntry('odd', unknown, RUN_WAYS)])).toEqual([
-      'odd: `eradication-kind: gate` is not one of structure | check | patch | detection | knowledge',
+      'odd: `eradication-kind: gate` is not one of removed | structure | check | patch | detection | knowledge',
     ]);
     const oneWay = buildBody('| a | `run` | refused |');
     expect(check([buildEntry('one', FROM_THAT_DAY, oneWay)])).toEqual([
@@ -422,9 +422,17 @@ describe('an entry from the day its ways are run', () => {
 
   it('refuses a closed way whose mechanism has gone', () => {
     const facts: SchemaFacts = { ...FACTS, readFile: () => null };
-    expect(check([buildEntry('gone', FROM_THAT_DAY, RUN_WAYS)], facts)).toEqual([
-      'gone: eradication path scripts/check-a.sh is missing or empty; run each way again',
+    const ways = buildBody('| a | `scripts/check-a.sh` | refused |', '| b | `run` | passes |');
+    expect(check([buildEntry('gone', FROM_THAT_DAY, ways)], facts)).toEqual([
+      'gone: "a" is refused by scripts/check-a.sh, which is missing or empty; run the way again',
     ]);
+  });
+
+  it('accepts a removal whose file is gone', () => {
+    const facts: SchemaFacts = { ...FACTS, readFile: () => null };
+    const removal = { ...FROM_THAT_DAY, 'eradication-kind': 'removed' };
+    const body = `${GAP_TITLE}\n## Eradication\n\n**Gone:** the list.\n**Search:** \`git grep list\`\n`;
+    expect(check([buildEntry('removal', removal, body)], facts)).toEqual([]);
   });
 
   it('refuses a check that names only markdown, quoted or not, and accepts knowledge', () => {

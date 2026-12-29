@@ -48,15 +48,16 @@ A mechanism holds the ways its author knew, and about half of the returns of Dec
 - Take the « thought » half of the root cause, and ask where else someone holding it would write the same mistake. Vary the spelling, the tool that makes the change, the file type, the folder or application, the state (empty, offline, a second run), and what carries it: code, test data, a brief, a question to the operator, an address two workers share.
 - Read the forms from whatever decides them, such as the grammar of the language, the compiler, git, or the list of tools. Never from memory.
 - Write each way as one concrete case that can be run, never as a category. Name the file or the input.
-- When the entry has a table, compare. A way it lacks, or a row whose run does not show its result, is DIG.
+- When the entry has a table, compare. A `removed` entry has none: run its search, and look for a copy it misses. A way it lacks, or a row whose run does not show its result, is DIG.
 
 ### 4. Does a better solution exist?
 
 Judge the countermeasure and the eradication against the cause found, the deeper one when you found it.
 
+- What goes? Name the exemption, copy, step, file or check whose disappearance would leave the belief nothing to act on, and what would break without it. An entry that adds while such a removal exists is DIG.
 - Does it remove the cause, or only detect the defect or wrap the failing path? A mechanism that makes the mistake impossible beats one that catches it, and one that catches it at commit beats one that catches it in review or in production.
 - Is it one more check? A check, a hook or a command added beside the defect is DIG until the entry shows which structure was tried and which existing check it replaces. A command nobody is made to run is REWORK.
-- Does it subtract before it adds? Deleting a pattern, a duplicate source of truth or a step done by hand beats adding a check beside it. A written instruction to an agent is the weakest rung and passes only when the entry shows why nothing stronger works.
+- A written instruction to an agent is the weakest rung and passes only when the entry shows why nothing stronger works.
 - Does it know what others ship? Search the engineering blogs and published code of large products for the same problem, open the page, and name an option the entry lacks.
 - Do the countermeasure and the eradication follow one rule?
 - Does it reuse what exists? Look for a type, a lint rule, a hook, a gate or a blueprint already in the repository that holds the property, or nearly does.

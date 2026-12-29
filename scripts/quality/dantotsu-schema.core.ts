@@ -7,6 +7,7 @@ import {
 } from './dantotsu-record.core';
 import {
   KIND_FIELD,
+  LEVEL_FIELD,
   LEVEL_OF_KIND,
   checkMechanismStillThere,
   checkReturnedWays,
@@ -50,8 +51,7 @@ const TABLE_HEAD_ROWS = 2;
 const GAP_TITLE_PATTERN = /\S instead of \S/;
 const SHARED_TAGS_FOR_A_RECURRENCE = 2;
 const OVERLAPPING_ENTRIES_NAMED = 3;
-const LEVEL_FIELD = 'eradication-level';
-const LEVELS_THAT_NEED_CODE: ReadonlySet<string> = new Set(['1', '2', '3', '4']);
+const LEVEL_OF_INSTRUCTIONS = '5';
 const MARKDOWN_EXTENSION = '.md';
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const SECTION_HEADING_PATTERN = /^#{2,6}\s+\S/;
@@ -239,7 +239,7 @@ function checkEradicationPaths(document: DantotsuDocument, facts: SchemaFacts): 
   const level =
     kind === undefined ? readField(document, LEVEL_FIELD) : LEVEL_OF_KIND.get(stripQuotes(kind));
   const namesCode = paths.some((path) => !path.endsWith(MARKDOWN_EXTENSION));
-  if (level !== undefined && LEVELS_THAT_NEED_CODE.has(stripQuotes(level)) && !namesCode) {
+  if (level !== undefined && stripQuotes(level) !== LEVEL_OF_INSTRUCTIONS && !namesCode) {
     problems.push(
       `${document.slug}: ${kind ?? `level ${level}`} names no eradication file other than markdown; ` +
         'an instruction edit is knowledge, level 5',

@@ -44,7 +44,7 @@ The line of defect, in `/dantotsu`:
 Ship the countermeasure and the eradication, and record them in the entry.
 ```
 
-- Trigger: `scripts/quality/dantotsu-ways.core.test.ts`, *five mechanisms that claimed level 2 and let the defect return*.
+- Trigger: the mechanisms of five earlier entries, each run on the way that came back. All five accepted it.
 
 ## Root cause of occurrence
 
@@ -98,10 +98,10 @@ this problem are in the table below.
 The level is no longer typed. An entry holds one table, its mechanism is run on
 each row, and one row that `passes` makes it open. An entry that says `recurs:`
 is refused until the earlier one carries its way. A refused row falls when the
-script or test that ran it is missing or empty, or when no test that runs there
-holds the way as a text, in its title or in the table its titles come from. A
-comment and a skipped test hold nothing. A row that passes also names what is
-still there.
+script or test that ran it is missing or empty, or when the test file does not
+hold the way as a text. The lint already refuses a comment and a skipped test
+there. A removal needs no table. It names what is gone and the search that finds
+no other copy.
 
 **Reference:** the commit adding this file.
 
@@ -116,10 +116,9 @@ still there.
 +- The table holds the reported defect, each way the reviewer returned and each instance a search found. […] One `passes` makes the entry open
 ```
 
-The gate, on this entry with four of the ways planted in turn, its slug cut from each line:
+The gate, on this entry with three of the ways planted in turn, its slug cut from each line:
 
 ```text
-`eradication-level:` left the template; the kind is in `eradication-kind:`, each way held or let through is a row, and the level is computed from them
 `## Eradication` runs its mechanism on 1 way(s) under `| Way | Run | Result |`; list the reported one and each the dantotsu-reviewer returned
 the-silent-class-left-as-a-proposal let this way through and does not say so; add to its `## Eradication`, […] the row […]
 "Five ways listed, three refused, and level 2 claimed" is refused by scripts/quality/dantotsu-ways.core.test.ts, which is missing or empty; run the way again
@@ -127,21 +126,17 @@ the-silent-class-left-as-a-proposal let this way through and does not say so; ad
 
 | Way | Run | Result |
 | --- | --- | --- |
-| A level typed by hand, beside a text that admits the gap | `scripts/quality/check-dantotsu-front-matter.ts`, planted in this entry | refused |
-| The gap told in a **What it lets through** paragraph | `scripts/quality/check-dantotsu-front-matter.ts`, planted in this entry | refused |
+| A level typed by hand, beside a text that admits the gap | `scripts/quality/check-dantotsu-front-matter.ts`, planted in this entry. The typed level is not read, the text neither | passes |
+| The gap told in a **What it lets through** paragraph | `scripts/quality/check-dantotsu-front-matter.ts`, planted in this entry | passes |
 | A table with the reported way alone | `scripts/quality/check-dantotsu-front-matter.ts`, planted in this entry | refused |
 | Five ways listed, three refused, and level 2 claimed | `scripts/quality/dantotsu-ways.core.test.ts` | refused |
-| `CREATE TABLE IF NOT EXISTS`, in a-table-the-harness-never-dropped | `scripts/quality/dantotsu-ways.core.test.ts` | refused |
-| `gap-1.125`, in a-tailwind-variant-that-compiled-to-nothing | `scripts/quality/dantotsu-ways.core.test.ts` | refused |
-| A change made through Bash, in the-hook-that-watched-only-the-agents | `scripts/quality/dantotsu-ways.core.test.ts` | refused |
-| `spawn_task`, in a-sweep-handed-off-after-a-merge-no-hook-saw | `scripts/quality/dantotsu-ways.core.test.ts` | refused |
-| Shapes with no path, in the-logos-drawn-from-memory | `scripts/quality/dantotsu-ways.core.test.ts` | refused |
 | A defect that returns, the earlier entry left as it was | `scripts/quality/check-dantotsu-front-matter.ts`, planted in this entry | refused |
 | `refused` beside a script that does not exist | `scripts/quality/check-dantotsu-front-matter.ts`, planted in this entry | refused |
 | The mechanism deleted later, or emptied with its path kept | `scripts/quality/check-dantotsu-front-matter.ts`, with the test of the rows above moved away, then emptied | refused |
-| A way written only in a comment of the test file | `scripts/quality/dantotsu-ways.core.test.ts` | refused |
-| A way whose test is skipped | `scripts/quality/dantotsu-ways.core.test.ts` | refused |
-| A way that passes beside a script that was deleted | `scripts/quality/dantotsu-ways.core.test.ts`, found in the entry on the keyboard that shrank a screen | refused |
+| A way written only in a comment of the test file | `node_modules/.bin/oxlint`, with a planted test. `borso/no-comments` refuses the comment | refused |
+| A way whose test is skipped | `node_modules/.bin/oxlint`, with a planted test. `vitest/no-disabled-tests` refuses each form of `skip` | refused |
+| A way whose test is an `it.todo` | `node_modules/.bin/oxlint`, with a planted test | passes |
+| A way that passes beside a script that was deleted | `scripts/quality/check-dantotsu-front-matter.ts`. Such a row claims nothing, so it is no longer read | passes |
 | An entry dated the day before the rule, to escape it | `scripts/quality/dantotsu-schema.core.test.ts`. The gate compares the entries with `origin/main` | refused |
 | A test that carries the way and checks something else | `scripts/quality/dantotsu-ways.core.ts`, read. It reads the texts, not the assertions | passes |
 | `refused` beside a script that exists and was never run | `scripts/quality/check-dantotsu-front-matter.ts`, planted in this entry | passes |

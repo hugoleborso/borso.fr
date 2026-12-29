@@ -5,8 +5,8 @@ detected-at: <layer>                # typing | linter | local | ci | review | qa
 severity: <level>                   # low | medium | high
 related-pr: '#<n>'                  # the PR where the defect first lived, or none (<reason>)
 fix-commits: [<sha>, …]             # commits on main that moved the eradication; [self] = the commit adding this file; or none (<reason>)
-eradication-kind: <kind>            # structure | check | patch | detection | knowledge; the level is computed from it and the table
-eradication-paths: [<path>, …]      # the files the eradication lives in; every kind but knowledge needs one that is not markdown
+eradication-kind: <kind>            # removed | structure | check | patch | detection | knowledge; the level is computed from it and the proof
+eradication-paths: [<path>, …]      # the files the eradication lives in, or that are gone; every kind but knowledge needs one that is not markdown
 time-to-detect: <minutes/hours/days>
 tags: [<topic>, …]                  # reuse existing tags: cdk, cloudfront, s3, ci, pnpm, dsql, github-actions, …
 zone: <path>                        # where the defect LIVED (not where the fix landed); must exist in the tree
@@ -56,7 +56,7 @@ is. Each one was built and run on the defect and on harder cases.>
 
 ## Eradication
 
-<What the mechanism is, and what makes the class impossible or refused.>
+<What is gone, or what makes the class impossible or refused.>
 
 **Reference:** commit [`<sha>`](url), or "the commit adding this file" for `fix-commits: [self]`. Its pull request is the one `git log` names, never a number guessed before it opens.
 
@@ -64,6 +64,11 @@ is. Each one was built and run on the defect and on harder cases.>
 - <removed>
 + <added>
 ```
+
+<A `removed` entry ends on these two lines, any other kind on the table.>
+
+**Gone:** <the exemption, copy, step or file that let the defect in>
+**Search:** `<command>`, <what it prints, which shows no other copy is left>
 
 | Way | Run | Result |
 | --- | --- | --- |
