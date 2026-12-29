@@ -1,6 +1,12 @@
+import { readFileSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { listUnnoticedWires } from './scripts/wiring-survivors.core.ts';
+import { composeWireKey } from './scripts/changed-wires.core.ts';
+import {
+  LINK_MUTATOR,
+  listUngradedWires,
+  listUnnoticedWires,
+} from './scripts/wiring-survivors.core.ts';
 import { defineStrykerConfig } from './stryker.shared.js';
 
 const requireFromStryker = createRequire(
@@ -15,103 +21,104 @@ const { expressionMutantPlacer } = await importFromInstrumenter(
   './mutant-placers/expression-mutant-placer.js',
 );
 
-const PROP_A_TEST_CAN_MISS =
-  /^(?:on[A-Z]|is[A-Z]|has[A-Z]|can[A-Z]|should[A-Z])|^(?:when|disabled|open|ref)$/u;
+const { WIRING_KEYS } = process.env;
+const wiresByFile = WIRING_KEYS ? JSON.parse(readFileSync(WIRING_KEYS, 'utf8')) : {};
+const changedWires = new Set(Object.values(wiresByFile).flatMap(Object.keys));
 
-function readAttributeName(path) {
-  const attribute = path.parentPath?.isJSXExpressionContainer() && path.parentPath.parentPath;
-  return attribute && attribute.isJSXAttribute() ? attribute.node.name.name : null;
-}
+const nothing = () => types.objectExpression([]);
 
-function isDroppableProp(path) {
-  return PROP_A_TEST_CAN_MISS.test(readAttributeName(path) ?? '');
-}
+const DROPPED_LINKS = [
+  {
+    kind: 'link',
+    isCut: (path) => path.isCallExpression() || path.isOptionalCallExpression(),
+    cut: (path) => [types.cloneNode(path.node.callee.object)],
+  },
+];
 
-function isShorthandFlag(path) {
-  return (
-    path.isJSXAttribute() && !path.node.value && PROP_A_TEST_CAN_MISS.test(path.node.name.name)
-  );
-}
-
-function isBareCall(path) {
-  const { parentPath } = path;
-  const isUnread =
-    parentPath?.isUnaryExpression({ operator: 'void' }) || parentPath?.isAwaitExpression();
-  return (
-    (isUnread ? parentPath.parentPath : parentPath)?.isExpressionStatement() &&
-    (path.isCallExpression() || path.isOptionalCallExpression())
-  );
-}
-
-function isTestStrykerLeaves(path) {
-  const { parentPath } = path;
-  return (
-    parentPath?.isConditionalExpression() &&
-    parentPath.node.test === path.node &&
-    !path.isBinaryExpression() &&
-    !path.isLogicalExpression()
-  );
-}
+const CUTS = [
+  { kind: 'statement', isCut: (path) => path.isStatement(), cut: () => [types.emptyStatement()] },
+  {
+    kind: 'property',
+    isCut: (path) => path.isObjectMember(),
+    cut: () => [types.spreadElement(nothing())],
+  },
+  {
+    kind: 'attribute',
+    isCut: (path) => path.isJSXAttribute(),
+    cut: () => [types.jsxSpreadAttribute(nothing())],
+  },
+  {
+    kind: 'element',
+    isCut: isInsideAnElement,
+    cut: () => [types.jsxExpressionContainer(types.nullLiteral())],
+  },
+  {
+    kind: 'value',
+    isCut: (path) => path.isExpression(),
+    cut: () => [types.identifier('undefined')],
+  },
+  {
+    kind: 'item',
+    isCut: (path) => path.isExpression(),
+    cut: () => [types.identifier('undefined')],
+  },
+  {
+    kind: 'condition',
+    isCut: (path) => path.isExpression(),
+    cut: () => [types.booleanLiteral(true), types.booleanLiteral(false)],
+  },
+];
 
 function isInsideAnElement(path) {
   return path.isJSXElement() && (path.parentPath.isJSXElement() || path.parentPath.isJSXFragment());
 }
 
-function isDroppableComponent(path) {
-  return isInsideAnElement(path) && !/^[a-z]/u.test(path.node.openingElement.name.name ?? '');
+function defineMutator(name, cuts) {
+  return {
+    name,
+    *mutate(path) {
+      for (const { kind, isCut, cut } of cuts) {
+        const isChanged = () => changedWires.has(composeWireKey({ kind, ...path.node.loc }));
+        if (isCut(path) && isChanged()) yield* cut(path);
+      }
+    },
+  };
 }
 
-const wiringMutator = {
-  name: 'Wiring',
-  *mutate(path) {
-    if (isDroppableComponent(path)) yield types.jsxExpressionContainer(types.nullLiteral());
-    if (path.isExpression() && (isDroppableProp(path) || isBareCall(path))) {
-      yield types.identifier('undefined');
-    }
-    if (isShorthandFlag(path)) {
-      yield types.jsxAttribute(
-        types.jsxIdentifier(path.node.name.name),
-        types.jsxExpressionContainer(types.identifier('undefined')),
-      );
-    }
-    if (isTestStrykerLeaves(path)) {
-      yield types.booleanLiteral(true);
-      yield types.booleanLiteral(false);
-    }
-  },
-};
-
-const KEPT_MUTATORS = new Set(['Wiring', 'ConditionalExpression']);
-
-allMutators.push(wiringMutator);
+allMutators.splice(
+  0,
+  allMutators.length,
+  defineMutator('Wiring', CUTS),
+  defineMutator(LINK_MUTATOR, DROPPED_LINKS),
+);
 
 const canPlaceExpression = expressionMutantPlacer.canPlace;
 
-function switchADroppedComponentOutsideTheText() {
+function switchADroppedElementOutsideTheText() {
   expressionMutantPlacer.canPlace = (path) => canPlaceExpression(path) && !isInsideAnElement(path);
 }
 
-switchADroppedComponentOutsideTheText();
+switchADroppedElementOutsideTheText();
 
-const IGNORER = 'no-test-reads-it';
 const REPORTER = 'unnoticed-wires';
-
-function isDrawingOnly(path) {
-  if (path.isJSXAttribute()) return path.node.name.name === 'className';
-  return path.isJSXElement() && path.node.openingElement.name.name === 'Icon';
-}
-
-const WHAT_TO_DO =
-  'Write the test of each one a behaviour of the spec needs, and leave the others.';
+const FAILURE_EXIT_CODE = 1;
 
 class UnnoticedWiresReporter {
   onMutationTestReportReady({ files }) {
-    const wires = listUnnoticedWires(files);
+    const unnoticed = listUnnoticedWires(files, wiresByFile);
+    const ungraded = listUngradedWires(files, wiresByFile);
+    writeFileSync(`${WIRING_KEYS}.graded`, '');
+    if (ungraded.length > 0) process.exitCode = FAILURE_EXIT_CODE;
     process.stdout.write(
       [
-        `\n[wiring-survivors] ${wires.length} wire(s) no test would miss`,
-        ...wires,
-        WHAT_TO_DO,
+        `\n[wiring-survivors] ${unnoticed.length} line(s) no test would miss`,
+        ...unnoticed,
+        ...(ungraded.length > 0
+          ? [
+              `[wiring-survivors] ${ungraded.length} line(s) not graded, so run them again`,
+              ...ungraded,
+            ]
+          : []),
         '',
       ].join('\n'),
     );
@@ -119,30 +126,20 @@ class UnnoticedWiresReporter {
 }
 
 export const strykerPlugins = [
-  {
-    kind: 'Ignore',
-    name: IGNORER,
-    value: {
-      shouldIgnore: (path) =>
-        isDrawingOnly(path) ? 'read by the browser suites and the visual validation' : undefined,
-    },
-  },
   { kind: 'Reporter', name: REPORTER, injectableClass: UnnoticedWiresReporter },
 ];
 
+const LONGER_THAN_A_TEST_THAT_FAILS_TWICE_MILLISECONDS = 90_000;
+
 const config = defineStrykerConfig({
   mutate: [],
-  vitest: { configFile: fileURLToPath(new URL('./vitest.wiring.config.ts', import.meta.url)) },
+  vitest: { configFile: fileURLToPath(new URL('./vitest.wiring.config.js', import.meta.url)) },
 });
 
 export default {
   ...config,
+  ignoreStatic: false,
+  timeoutMS: LONGER_THAN_A_TEST_THAT_FAILS_TWICE_MILLISECONDS,
   plugins: [...config.plugins, fileURLToPath(import.meta.url)],
-  ignorers: [IGNORER],
   reporters: ['progress-append-only', REPORTER],
-  mutator: {
-    excludedMutations: allMutators
-      .map(({ name }) => name)
-      .filter((name) => !KEPT_MUTATORS.has(name)),
-  },
 };

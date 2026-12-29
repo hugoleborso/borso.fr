@@ -104,7 +104,7 @@ Run only what the branch affects, never `test:full-suite`, `test:mutation` or a 
 `/technical-validation` and `/visual-validation` split the work, and each behavioural assertion belongs to exactly one. This category covers pure functions and deterministic non-DOM behaviour. Browser-runtime assertions are the visual validator's.
 
 1. Read the spec's *Test strategy* in full. Its "UI behavioural assertions — `/visual-validation`" sub-section lists every assertion that is not yours. Treat it as authoritative.
-2. Build the rows from the spec's *Use cases / edge cases* minus what is routed to `/visual-validation`. **Walk that section bullet by bullet, in its order, and split a bullet that makes two claims into two rows.** Never take the rows from *Test strategy*, which is the author's plan of tests and can leave out a case.
+2. Build the rows from the spec's *Use cases / edge cases* minus what is routed to `/visual-validation`. **Walk that section bullet by bullet, in its order, split a bullet that makes two claims into two rows, and give each `- Case:` line under a behaviour its own row.** Never take the rows from *Test strategy*, which is the author's plan of tests and can leave out a case.
 3. Write in the preamble: `N use cases routed to /visual-validation; out of scope for this report.` Emit no UNVERIFIABLE row for a routed assertion.
 4. For each row, quote the covering test's `describe`/`it` text, its `file:line`, **and the assertion line that would fail if the claim were false**. No test means FAIL.
    - A test that reaches the right function without setting up the row's condition does not cover it, however close its lines are. *"A new password equal to the old one is allowed"* is not covered by a test that always sends a different password.

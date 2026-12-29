@@ -75,3 +75,8 @@ gained its `test-setup.ts`, whose cleanup its hook test needed. Dry runs of
 borso-fr, talos and last-loop-lepin succeeded.
 
 **Library:** none. Stryker is already the role.
+
+| Way | Run | Result |
+| --- | --- | --- |
+| mutate-changed.sh on an app hook | `scripts/mutate-changed.test.ts` | refused |
+| A changed file with another suffix and no row, such as a component or a service, in [First reviews: 68 lines could be removed with every test green, instead of 0](./a-line-could-go-with-every-test-green.md) | `scripts/mutate-changed.sh f82bd34fe apps/talos`, in the validator's session, `TodoTopics.tsx` not among the 5 files | passes |
