@@ -75,7 +75,7 @@ the behaviours of the spec.* (Method)
 | Remove a call or a condition | [PIT's `VOID_METHOD_CALLS` and `REMOVE_CONDITIONALS`](https://pitest.org/quickstart/mutators/) | [Stryker lists no equivalent](https://stryker-mutator.io/docs/mutation-testing-elements/supported-mutators/) for a prop or a component, so we add one |
 | Every prop, on whole statements | ours | `last-loop-lepin/screens-fit`, 89 files: 4,042 mutants made, stopped |
 | Every prop, on changed lines | ours, on [Google's rule of grading changed lines only](https://arxiv.org/pdf/2102.11378v1) | same branch: 862 graded in 8 min, 598 lines to read, labels and ids most of them |
-| Handlers, flags, conditions, calls and components, on changed lines | ours, on the same paper's rule of hiding what no test should catch | same branch: 538 graded in 5 min 19 s, 162 lines, one line each |
+| Handlers, flags, conditions, calls and components, on changed lines | ours, on the same paper's rule of hiding what no test should catch | same branch: 577 graded in 5 min 22 s, 173 lines, one line each |
 
 ## Countermeasure
 
@@ -94,7 +94,7 @@ Replayed on the commits two reviews had refused:
 
 | Review | Untested behaviours it blocked on | Printed by the script |
 | --- | --- | --- |
-| PR #595 | 6 | REPLAY595 |
+| PR #595 | 6 | 4, with 13 lines to read in 3 min 8 s on the two files concerned. A duration and a class name escape it |
 | `last-loop-lepin/screens-fit` | 4 | 2. The other two sit on lines the branch had not changed |
 
 ## Eradication
